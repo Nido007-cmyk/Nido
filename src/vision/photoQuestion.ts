@@ -28,6 +28,7 @@
 
 import * as FileSystem from "expo-file-system/legacy";
 import { MODEL_CATALOG, type CatalogModel } from "../models/manifest";
+import { trimToCompleteSentences } from "../inference/completeSentences";
 
 export type PhotoLang = "es" | "en" | "pt";
 
@@ -168,6 +169,8 @@ export class NoPhotoModelError extends Error {
 /**
  * Contesta una pregunta sobre una foto. Borra SIEMPRE la copia de la foto
  * al acabar. Lanza NoPhotoModelError si no hay modelo de fotos descargado.
+ * Devuelve el texto y el modelo que contestó de verdad (auditoría de la
+ * casa F-2: la telemetría lo atribuye a ese, no al de chat).
  */
 export async function askAboutPhoto(opts: {
   imageUri: string;
@@ -177,7 +180,7 @@ export async function askAboutPhoto(opts: {
   engine: PhotoEngine;
   onToken?: (t: string) => void;
   present?: (asset: CatalogModel) => Promise<boolean>;
-}): Promise<string> {
+}): Promise<{ text: string; model: CatalogModel }> {
   const present = opts.present ?? assetPresent;
   try {
     const route = await photoRouteNow(opts.activeLlm, present);
@@ -192,7 +195,7 @@ export async function askAboutPhoto(opts: {
     }
     try {
       await engine.attachProjector(route.projector.filename);
-      return await engine.generate({
+      const text = await engine.generate({
         messages: [
           { role: "system", content: photoSystemPrompt(opts.lang) },
           { role: "user", content: opts.question },
@@ -203,6 +206,7 @@ export async function askAboutPhoto(opts: {
         temperature: 0.2,
         telemetryContext: { taskType: "photo" },
       });
+      return { text, model: route.model };
     } finally {
       await engine.detachProjector().catch(() => {});
       // El modelo de fotos no se queda residente: el siguiente turno de
@@ -212,4 +216,21 @@ export async function askAboutPhoto(opts: {
   } finally {
     await deletePhotoCopy(opts.imageUri);
   }
+}
+
+/**
+ * 0.1.126 (auditoría de la casa, F-1): cómo se asienta un turno de foto.
+ * Con la parada puesta, como en las demás rutas del chat: «cancelado», el
+ * texto cerrado en su última frase completa y la marca de parada. Un fallo
+ * es «failure» (su texto ya es el aviso). Si no, «success».
+ */
+export function settlePhotoTurn(input: {
+  text: string;
+  stopped: boolean;
+  failed: boolean;
+}): { text: string; outcome: "success" | "failure" | "cancelled"; stopped: boolean } {
+  if (input.stopped) {
+    return { text: trimToCompleteSentences(input.text, true), outcome: "cancelled", stopped: true };
+  }
+  return { text: input.text, outcome: input.failed ? "failure" : "success", stopped: false };
 }

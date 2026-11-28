@@ -27,9 +27,12 @@ import {
   photoModel,
   photoSystemPrompt,
   projectorFor,
+  settlePhotoTurn,
   sweepStalePhotoCopies,
   type PhotoEngine,
 } from "./photoQuestion";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const byId = (id: string) => MODEL_CATALOG.find((m) => m.id === id)!;
 const GEMMA = byId("gemma-4-e4b-it-q4_0");
@@ -123,7 +126,7 @@ describe("0.1.126 — askAboutPhoto", () => {
 
   it("ruta adjuntar: no descarga el modelo de chat; adjunta, pregunta con la imagen, suelta y BORRA la foto", async () => {
     const { engine, log } = fakeEngine(GEMMA.filename);
-    const text = await askAboutPhoto({
+    const { text, model } = await askAboutPhoto({
       imageUri: PHOTO,
       question: "¿Qué dice?",
       lang: "es",
@@ -132,13 +135,14 @@ describe("0.1.126 — askAboutPhoto", () => {
       present: async (a) => [GEMMA.id, "gemma-4-e4b-it-mmproj"].includes(a.id),
     });
     expect(text).toBe("Se ve un cartel.");
+    expect(model.id).toBe(GEMMA.id);
     expect(log).toEqual([`attach:models/gemma-4-e4b-it-mmproj.gguf`, `generate:${PHOTO}:¿Qué dice?`, "detach"]);
     expect(fs.deleted).toEqual([PHOTO]);
   });
 
   it("ruta cambiar: descarga el chat, carga el modelo de fotos contando su proyector, y lo descarga al acabar", async () => {
     const { engine, log } = fakeEngine(QWEN.filename);
-    await askAboutPhoto({
+    const answer = await askAboutPhoto({
       imageUri: PHOTO,
       question: "¿Qué es?",
       lang: "es",
@@ -156,6 +160,8 @@ describe("0.1.126 — askAboutPhoto", () => {
       "unload",
     ]);
     expect(fs.deleted).toEqual([PHOTO]);
+    // F-2: contestó LFM2-VL, no el modelo de chat.
+    expect(answer.model.id).toBe(VLM.id);
   });
 
   it("si la respuesta falla: suelta el proyector, descarga el modelo de fotos y borra la foto igual", async () => {
@@ -199,5 +205,36 @@ describe("0.1.126 — borrado de las copias de fotos", () => {
       "file:///cache/DocumentPicker/c.heic",
     ]);
     expect(isImageCopy("doc.pdf")).toBe(false);
+  });
+});
+
+describe("0.1.126 — auditoría de la casa F-1: la parada en un turno de foto", () => {
+  it("con la parada puesta: «cancelled», texto cerrado en su última frase completa y marca de parada", () => {
+    expect(settlePhotoTurn({ text: "Se ve un cartel rojo. Dice «Sali", stopped: true, failed: false })).toEqual({
+      text: "Se ve un cartel rojo.",
+      outcome: "cancelled",
+      stopped: true,
+    });
+  });
+
+  it("sin parada: «success», o «failure» si falló; el texto no se toca", () => {
+    expect(settlePhotoTurn({ text: "Un perro.", stopped: false, failed: false })).toEqual({ text: "Un perro.", outcome: "success", stopped: false });
+    expect(settlePhotoTurn({ text: "No pude mirar la foto", stopped: false, failed: true }).outcome).toBe("failure");
+  });
+
+  it("ChatScreen asienta el turno de foto con settlePhotoTurn y la parada real, y atribuye al modelo que contestó", () => {
+    const src = readFileSync(join(__dirname, "..", "ui", "ChatScreen.tsx"), "utf8");
+    const start = src.indexOf("// 0.1.126 (etapa 3): pregunta sobre una foto.");
+    const end = src.indexOf("// Ruta del agente (recordar / actuar):", start);
+    expect(start).toBeGreaterThan(0);
+    const block = src.slice(start, end);
+    expect(block).toContain("settlePhotoTurn({ text: photoText, stopped: stopRequestedRef.current, failed: photoFailed })");
+    expect(block).toContain("stopped: photoStopped");
+    expect(block).toContain("outcome: photoOutcome");
+    // F-2: el modelo que contestó, con la tarea «photo», en las dos cuentas.
+    expect(block).toContain("photoModelId = answer.model.id");
+    expect((block.match(/modelId: photoModelId/g) ?? []).length).toBe(2);
+    expect((block.match(/taskType: "photo"/g) ?? []).length).toBe(2);
+    expect(block).not.toContain("modelId: baseModelId");
   });
 });

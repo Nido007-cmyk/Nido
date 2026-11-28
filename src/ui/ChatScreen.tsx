@@ -1523,11 +1523,14 @@ export function ChatScreen({
     if (photo) {
       setPhoto(null);
       let photoText = "";
-      let photoOutcome: "success" | "failure" = "success";
+      let photoFailed = false;
+      // F-2 (auditoría de la casa): la respuesta se atribuye al modelo que
+      // contestó de verdad (LFM2-VL por la ruta de cambio), no al de chat.
+      let photoModelId: string | undefined = baseModelId;
       try {
         const { askAboutPhoto } = await import("../vision/photoQuestion");
         const active = await resolveActiveModel("llm").catch(() => undefined);
-        photoText = await askAboutPhoto({
+        const answer = await askAboutPhoto({
           imageUri: photo.uri,
           question: query,
           lang: uiLang,
@@ -1541,15 +1544,30 @@ export function ChatScreen({
             setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, text: live } : m)));
           },
         });
+        photoText = answer.text;
+        photoModelId = answer.model.id;
       } catch (e: any) {
-        photoOutcome = "failure";
+        photoFailed = true;
         photoText =
           e?.code === "no_photo_model"
             ? t("chatScreen.photo.noModel")
             : t("chatScreen.photo.failed", { reason: errorReason(t, e, i18n.language) });
       }
+      // F-1 (auditoría de la casa): la parada se honra como en las demás
+      // rutas: el turno es «cancelado», el texto se cierra en su última
+      // frase completa, la burbuja lleva la marca de parada y no hay título.
+      const { settlePhotoTurn } = await import("../vision/photoQuestion");
+      const settled = settlePhotoTurn({ text: photoText, stopped: stopRequestedRef.current, failed: photoFailed });
+      photoText = settled.text;
+      const photoOutcome = settled.outcome;
+      const photoStopped = settled.stopped;
       assistantText = photoText;
-      setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, text: photoText } : m)));
+      setMessages((prev) =>
+        prev.map((m) => (m.id === assistantId ? { ...m, text: photoText, stopped: photoStopped } : m)),
+      );
+      notification(
+        photoOutcome === "success" ? NotificationFeedbackType.Success : NotificationFeedbackType.Warning,
+      );
       const photoDurationMs = performance.now() - startTime;
       recordQueryStats({
         tokensGenerated,
@@ -1559,14 +1577,31 @@ export function ChatScreen({
         peakRssBytes: peakRss.stop(),
         timestamp: Date.now(),
         totalLatencyMs: photoDurationMs,
-        modelId: baseModelId,
-        taskType: "chat",
+        modelId: photoModelId,
+        taskType: "photo",
         adaptiveRoutingUsed: false,
         retrievalUsed: false,
         outcome: photoOutcome,
       });
+      recordExecution({
+        modelId: photoModelId,
+        taskType: "photo",
+        adaptiveRoutingUsed: false,
+        retrievalUsed: false,
+        totalLatencyMs: photoDurationMs,
+        tokensGenerated,
+        outcome: photoOutcome,
+      }).catch(() => {});
       if (photoText.trim().length > 0) await finishAssistantMessage(sessionId, assistantId, photoText);
       else await deleteMessage(assistantId);
+      // Como las demás rutas: título sin modelo, y ninguno si se paró.
+      if (isNewSession && memorySettingsRef.current.autoGenerateTitles && !photoStopped) {
+        const title = titleFromQuestion(query);
+        if (title) {
+          await setSessionTitle(sessionId, title).catch(() => {});
+          await refreshSessions();
+        }
+      }
       await pruneSessions(memorySettingsRef.current.maxSavedSessions);
       setGeneratingNow(false);
       setStopping(false);
