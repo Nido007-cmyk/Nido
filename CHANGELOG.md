@@ -4,6 +4,27 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.127-alpha - 2026-11-28
+
+Draft model for Qwen2.5-7B, experimental (third stage of
+the work to match and beat the best on-device AI apps).
+
+On phones with 8 GB of RAM or more, Settings → AI Models
+has a new switch, "Draft model for Qwen2.5-7B", off by
+default. With it on and Qwen2.5-0.5B downloaded, the small
+model proposes tokens and Qwen2.5-7B checks them in one
+go. The big model decides every token, so quality does
+not change. It is only used if it fits in memory without
+giving up context; otherwise the model loads as before.
+Measurements shows how many draft tokens were accepted.
+
+We measured before promising anything, with the same
+llama.cpp version the app uses, on a computer (not a
+phone): ×1.13 overall, ×2.28 on lists of numbers and about
+×1 on normal prose, with the same text. With Qwen2.5-1.5B
+it was slower (×0.83), so it is not offered for that
+model. Details in docs/perf/ESPECULATIVA_2026-11-28.md.
+
 ## 0.1.126-alpha - 2026-11-28
 
 Ask about a photo, on the phone and without internet

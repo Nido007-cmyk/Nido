@@ -64,6 +64,14 @@ import {
 } from "./promptDiskCache";
 import { APP_VERSION } from "../security/backup";
 import { PROVEN_LOADS_FILE, parseProvenLoads, recordProvenLoad, type ProvenLoads } from "./provenLoads";
+import {
+  SPECULATIVE_DRAFTS,
+  draftAcceptance,
+  draftResidentBytes,
+  speculativeDecision,
+  speculativeInitParams,
+} from "./speculative";
+import { getSpeculativeEnabled } from "../models/settings";
 import LLAMA_RN_PACKAGE from "llama.rn/package.json";
 
 export interface ChatMessageInput {
@@ -378,6 +386,8 @@ export interface LoadedModelInfo {
   contextNote?: string;
   /** 0.1.121: lo que tardó initLlama en cargar este modelo (ms). */
   loadMs?: number;
+  /** 0.1.127: id del borrador especulativo con que cargó (si lo hubo). */
+  speculativeDraft?: string;
 }
 
 /**
@@ -861,8 +871,8 @@ export class LlamaEngine {
    * respuesta» enseñaba las cifras de otra generación. La pantalla abre
    * cada turno con beginVisibleTurn() para no heredar las del anterior.
    */
-  private lastVisible: { timings: NativeTimings | null; tokensPerSec: number | null } | null = null;
-  get lastVisibleGeneration(): { timings: NativeTimings | null; tokensPerSec: number | null } | null {
+  private lastVisible: { timings: NativeTimings | null; tokensPerSec: number | null; draft?: { proposed: number; accepted: number } | null } | null = null;
+  get lastVisibleGeneration(): { timings: NativeTimings | null; tokensPerSec: number | null; draft?: { proposed: number; accepted: number } | null } | null {
     return this.lastVisible;
   }
   beginVisibleTurn(): void {
@@ -1000,6 +1010,44 @@ export class LlamaEngine {
     const record = this.crashGuard;
     if (!record || (record.crashes === 0 && record.pending === null)) return;
     void this.crashGuardWrite(confirmCrashGuardRecord(record));
+  }
+
+  // ---- 0.1.127 (etapa 3): decodificación especulativa (speculative.ts).
+
+  private async speculativeFor(targetId: string | undefined, totalRamBytes: number | null | undefined) {
+    let enabled = false;
+    try {
+      enabled = await getSpeculativeEnabled();
+    } catch {
+      enabled = false;
+    }
+    const present = new Map<string, boolean>();
+    const draftId = targetId ? SPECULATIVE_DRAFTS[targetId] : undefined;
+    const draft = draftId ? MODEL_CATALOG.find((m) => m.id === draftId) : undefined;
+    if (enabled && draft) {
+      try {
+        const info = (await FileSystem.getInfoAsync(`${FileSystem.documentDirectory}${draft.filename}`)) as {
+          exists: boolean;
+          size?: number;
+        };
+        present.set(draft.id, info.exists && info.size === draft.sizeBytes);
+      } catch {
+        present.set(draft.id, false);
+      }
+    }
+    return speculativeDecision({
+      enabled,
+      targetId,
+      totalRamBytes,
+      catalog: MODEL_CATALOG,
+      draftPresent: (d) => present.get(d.id) === true,
+    });
+  }
+
+  private lastDraftStats: { proposed: number; accepted: number } | null = null;
+  /** 0.1.127: tokens propuestos y aceptados del borrador en la última respuesta (null sin borrador). */
+  get lastSpeculativeStats(): { proposed: number; accepted: number } | null {
+    return this.lastDraftStats;
   }
 
   // ---- 0.1.126 (etapa 3): proyector de visión (mmproj) adjunto al
@@ -1526,6 +1574,34 @@ export class LlamaEngine {
         pinnedProfile = loadPlan.pinnedProfile;
       }
     }
+    // 0.1.127 (etapa 3): borrador especulativo solo si cabe SIN cambiar
+    // el plan (mismo contexto, mismo perfil): es opcional y nunca se paga
+    // con memoria de conversación. Sin lectura de RAM, no hay borrador.
+    let draftPath: string | null = null;
+    let draftId: string | null = null;
+    if (snapshot && (!verdict || verdict.fits)) {
+      const dec = await this.speculativeFor(catalogEntry?.id, snapshot.totalRamBytes);
+      if (dec.use) {
+        const extra = draftResidentBytes(dec.draft, nCtx);
+        const withDraftBase = { ...specBase, fileSizeBytes: specBase.fileSizeBytes + extra };
+        let fitsWithDraft: boolean;
+        if (!explicitCtx) {
+          const p2 = planModelLoad(withDraftBase, snapshot, { ceiling: nCtx, safety: crashSafety });
+          fitsWithDraft = !!p2 && p2.plan.verdict.fits && p2.plan.nCtx === nCtx && p2.pinnedProfile === pinnedProfile;
+        } else {
+          fitsWithDraft = checkRamBudget({ ...withDraftBase, nCtx }, snapshot)?.fits === true;
+        }
+        if (fitsWithDraft) {
+          try {
+            await assertTrustedModelFileByName(dec.draft.filename);
+            draftPath = `${FileSystem.documentDirectory}${dec.draft.filename}`;
+            draftId = dec.draft.id;
+          } catch {
+            // Un borrador que no pasa la puerta de confianza no se usa.
+          }
+        }
+      }
+    }
     // 0.1.121: tope de la caché de estados entre turnos (modelos
     // híbridos o de ventana; ver stateCacheBudgetMb). 0.1.123: con el
     // contexto YA elegido por el plan, porque el tope escala con él.
@@ -1638,16 +1714,27 @@ export class LlamaEngine {
       const loadStartedAt = Date.now();
       for (const profile of profilesToTry) {
         try {
-          this.context = await withStage("initLlama", () =>
-            initLlama(
-              llmInitParamsForProfile(
-                profile,
-                { model: modelPath, n_ctx: nCtx, n_threads: nThreads, state_cache_budget_mb: stateCacheMb },
-                loadBatch,
-                profile === "accel" && accelPick ? accelPick : undefined,
-              ) as never,
-            )
+          const params = llmInitParamsForProfile(
+            profile,
+            { model: modelPath, n_ctx: nCtx, n_threads: nThreads, state_cache_budget_mb: stateCacheMb },
+            loadBatch,
+            profile === "accel" && accelPick ? accelPick : undefined,
           );
+          // 0.1.127: con borrador, primero con él; si llama.cpp lo rechaza
+          // (vocabulario, memoria), el MISMO perfil sin él.
+          if (draftPath) {
+            try {
+              this.context = await withStage("initLlama", () =>
+                initLlama({ ...params, ...speculativeInitParams(draftPath!) } as never),
+              );
+              loadedProfile = profile;
+              break;
+            } catch {
+              draftPath = null;
+              draftId = null;
+            }
+          }
+          this.context = await withStage("initLlama", () => initLlama(params as never));
           loadedProfile = profile;
           break;
         } catch (e) {
@@ -1685,6 +1772,7 @@ export class LlamaEngine {
         sampling: catalogEntry?.capabilities?.sampling,
         stripReasoning: catalogEntry?.capabilities?.stripReasoning,
         loadMs: Date.now() - loadStartedAt,
+        ...(draftId ? { speculativeDraft: draftId } : {}),
       };
     } catch (e: any) {
       // The native error here (from llama.rn/llama.cpp) is often terse
@@ -2146,6 +2234,7 @@ export class LlamaEngine {
     let stopReason: TelemetryStopReason = "completed";
     let nativeTimings: NativeTimings | null = null;
     this.lastNativeTimings = null;
+    this.lastDraftStats = null;
     // 0.1.55: «NIDO está respondiendo…» mientras dure la generación, para que
     // Android no cierre la app si el usuario sale (answerKeepAlive). Solo
     // para respuestas que se ven escribirse (onToken), no para trabajos
@@ -2183,6 +2272,8 @@ export class LlamaEngine {
         const { text } = result;
         nativeTimings = fromNativeTimings((result as { timings?: unknown }).timings);
         this.lastNativeTimings = nativeTimings;
+        // 0.1.127: aceptación del borrador especulativo (si lo hubo).
+        this.lastDraftStats = draftAcceptance(result);
         const settled = text ?? started.getFull();
         // m-78 (F2-m7): el recorte de bucle sobre el texto asentado
         // SOLO si la guarda marcó bucle durante ESTA generación. Hasta
@@ -2267,7 +2358,7 @@ export class LlamaEngine {
       const ttftMs = firstTokenAt === null ? null : firstTokenAt - tStart;
       const genMs = totalMs - (ttftMs ?? 0);
       const sealedRate = sealedWriteRate(generatedTokens(nativeTimings, tokenCount), genMs);
-      if (onToken && tokenCount > 0) this.lastVisible = { timings: nativeTimings, tokensPerSec: sealedRate };
+      if (onToken && tokenCount > 0) this.lastVisible = { timings: nativeTimings, tokensPerSec: sealedRate, draft: this.lastDraftStats };
       recordInferenceEvent({
         ts: tStart,
         modelId: this.modelInfo?.filename ?? null,

@@ -55,6 +55,9 @@ export interface QueryStats {
   promptPerSec?: number;
   promptTokens?: number;
   cachedPromptTokens?: number;
+  /** 0.1.127: tokens del borrador especulativo propuestos y aceptados en la respuesta visible. */
+  draftProposed?: number;
+  draftAccepted?: number;
   peakRssBytes: number;
   timestamp: number;
   /**

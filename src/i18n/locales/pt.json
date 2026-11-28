@@ -1150,7 +1150,8 @@
     "promptTokensValue": "{{read}} tokens · {{cached}} do cache",
     "threadsValue": "{{n}} threads",
     "cpu": "Processador",
-    "decimalSeparator": ","
+    "decimalSeparator": ",",
+    "specStats": "{{accepted}} de {{proposed}} tokens do rascunho aceitos"
   },
   "calm": {
     "model": "Modelo",
@@ -1282,7 +1283,10 @@
     "privateHelloOnlyTitle": "Só saudação privada",
     "privateHelloOnlyDesc": "Ao chamar, seu telefone nunca diz às claras quem você é: não chama contatos com um NIDO antigo (anterior à 0.1.49) nem dispositivos que não são seus contatos. Vem ativada; se você a desativar, poderá chamar também quem não atualizou. Se você a ativar aqui por conta própria, ela também deixa de responder às saudações às claras que chegarem.",
     "recoveredTitle": "Ajustes redefinidos",
-    "recoveredNotice": "Suas configurações estavam danificadas e voltaram aos padrões de fábrica. Revise suas configurações, incluindo as ferramentas que você tinha desativado: elas podem ter sido ativadas de novo."
+    "recoveredNotice": "Suas configurações estavam danificadas e voltaram aos padrões de fábrica. Revise suas configurações, incluindo as ferramentas que você tinha desativado: elas podem ter sido ativadas de novo.",
+    "specTitle": "Rascunho para o Qwen2.5-7B (experimental)",
+    "specDesc": "Um modelo pequeno (Qwen2.5-0.5B, que precisa estar baixado) propõe tokens e o Qwen2.5-7B os confere de uma vez. O modelo grande decide cada token, então a qualidade não muda. A velocidade não é garantida: nos nossos testes subiu muito em texto bem previsível (listas, números) e quase nada em texto normal. Vale na próxima vez que o modelo carregar e só se couber na memória sem tirar contexto.",
+    "specSmallDevice": "Só em telefones com 8 GB de RAM ou mais."
   },
   "backup": {
     "dekTitle": "Backup criado",
@@ -1999,7 +2003,8 @@
               "Quando um modelo já respondeu neste telefone, o cartão dele também diz com quanta memória de conversa fez isso («Testado neste aparelho»). É o que aconteceu de verdade aqui; não muda quais modelos você pode carregar.",
               "A etiqueta amarela diz com quanta memória de conversa o modelo funciona agora (por exemplo, 1024 de 2048 tokens). Se você fechar outros apps e a memória liberar, ela pode ficar verde.",
               "«$t(modelSetupScreen.benchTitle)» mede o modelo carregado três vezes: mostra a velocidade de leitura e de escrita com o intervalo, e quanto tempo levou para carregar.",
-              "Na primeira vez que o assistente usa as ferramentas dele (lembretes, memória, notas) com um modelo, o NIDO guarda no telefone a leitura das instruções fixas do app (nunca a sua memória nem as suas conversas). Na próxima vez que você abrir o app, esses pedidos começam a responder antes. O apagamento total e o botão de pânico a eliminam."
+              "Na primeira vez que o assistente usa as ferramentas dele (lembretes, memória, notas) com um modelo, o NIDO guarda no telefone a leitura das instruções fixas do app (nunca a sua memória nem as suas conversas). Na próxima vez que você abrir o app, esses pedidos começam a responder antes. O apagamento total e o botão de pânico a eliminam.",
+              "Em telefones com 8 GB ou mais, «$t(settings.specTitle)» usa o Qwen2.5-0.5B como rascunho do Qwen2.5-7B: o modelo grande decide cada token, e a velocidade sobe sobretudo em listas e números. Em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). Em $t(modelSetupScreen.sections.telemetry) aparece quantos tokens do rascunho foram aceitos."
             ],
             "tip": "Se as respostas demoram muito ou o app fecha, tente um modelo menor."
           },
