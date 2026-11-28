@@ -4,6 +4,33 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.128-alpha - 2026-11-28
+
+Fixes from two deep audits of the published app.
+
+- Saying "please" or "thanks" at the end now works: "make a
+  note, please", "remind me to buy milk, please", "que
+  horas são, por gentileza" go straight to the right tool
+  instead of the small model, and the courtesy is no longer
+  saved inside your note, reminder or memory. When the
+  "thanks" is what you want to say (a message to someone,
+  "remind me to say thank you"), it stays.
+- If you tell NIDO the opposite of something it remembers
+  ("my dog isn't called Toby"), it keeps the last thing you
+  said instead of mixing both or keeping two facts that
+  contradict each other.
+- "My memory" now shows everything, with "Show more" when
+  there are many facts, notes or reminders, and each fact
+  says where it came from (you, or a NIDO contact).
+- Dictation with Whisper checks free memory again before
+  transcribing; if a model took that memory meanwhile, the
+  phone's recognizer takes over instead of risking a crash.
+  While you dictate, Send and the photo button wait.
+- Stop now works while NIDO is loading the photo model, and
+  an empty photo answer says so honestly.
+- The message for a turned-off tool points to the right
+  place: Settings → agent permissions.
+
 ## 0.1.127-alpha - 2026-11-28
 
 Draft model for Qwen2.5-7B, experimental (third stage of

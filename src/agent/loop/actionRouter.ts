@@ -15,6 +15,7 @@
  * Puro, sin dependencias, 100% testeable.
  */
 
+import { classifyPeelingCourtesy } from "./courtesy";
 import { nextOccurrence, type ReminderRepeat } from "../memory/reminderRepeat";
 import { evaluateExpression } from "../tools/calc";
 
@@ -697,6 +698,11 @@ export function detectReminderRepeat(text: string): RepeatSpec | null {
 }
 
 export function extractReminderAction(userText: string, now: Date = new Date()): ReminderAction | null {
+  // 0.1.128 (auditoría profunda M-1/M-2): «comprar leche, por favor» no es lo que se recuerda.
+  return classifyPeelingCourtesy(userText, (t) => extractReminderActionCore(t, now));
+}
+
+function extractReminderActionCore(userText: string, now: Date): ReminderAction | null {
   lastMissingText = null;
   lastInvalidWhen = false;
   // 0.1.37: un intervalo no soportado manda: una sola vez y aviso honesto,
@@ -1408,6 +1414,11 @@ export function timerOutOfRange(userText: string): "zero" | "tooLong" | null {
 }
 
 export function extractTimerAction(userText: string): TimerAction | null {
+  // 0.1.128 (auditoría profunda M-1): «pon un temporizador de 5 minutos, por favor».
+  return classifyPeelingCourtesy(userText, extractTimerActionCore);
+}
+
+function extractTimerActionCore(userText: string): TimerAction | null {
   const trimmed = userText.trim().replace(/[.!]+$/, "");
   if (!trimmed || trimmed.length > 120) return null;
   if (INTERROGATIVE_START_RE.test(trimmed)) return null;

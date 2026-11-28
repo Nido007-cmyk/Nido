@@ -44,6 +44,33 @@ const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.sli
 type Tab = "facts" | "notes" | "people" | "reminders";
 
 /**
+ * 0.1.128 (auditoría profunda M-5): páginas de la pantalla. Antes se
+ * cargaban 100 datos, 50 notas y 50 recordatorios y lo que pasaba del tope
+ * no se veía ni se podía borrar. Ahora cada pestaña enseña una página más
+ * con «Ver más» hasta que no queda nada (se pide una fila de más para saber
+ * si hay siguiente página).
+ */
+export const MEMORY_PAGE = { facts: 100, notes: 50, reminders: 50 } as const;
+
+/** Lo que se pide para `pages` páginas (una fila de más para saber si sigue). */
+export function memoryFetchLimit(kind: keyof typeof MEMORY_PAGE, pages: number): number {
+  return MEMORY_PAGE[kind] * Math.max(1, pages) + 1;
+}
+
+/** Corta la fila de más y dice si hay más. */
+export function memoryPage<T>(rows: T[], kind: keyof typeof MEMORY_PAGE, pages: number): { shown: T[]; hasMore: boolean } {
+  const n = MEMORY_PAGE[kind] * Math.max(1, pages);
+  return { shown: rows.slice(0, n), hasMore: rows.length > n };
+}
+
+/** 0.1.128 (M-6): de dónde viene un dato. */
+export function factSourceKey(source: Fact["source"] | undefined): string {
+  if (source === "peer") return "memoryManager.source.peer";
+  if (source === "inferred") return "memoryManager.source.inferred";
+  return "memoryManager.source.user";
+}
+
+/**
  * MemoryManagerScreen: permite al usuario ver y gestionar lo que NIDO
  * recuerda — facts, notas, personas y recordatorios. El backend ya existía
  * (memoryStore.ts) pero no tenía surface; esta pantalla cierra el gap
@@ -63,27 +90,47 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
   const [notes, setNotes] = useState<AgentNote[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
   const [reminders, setReminders] = useState<AgentReminder[]>([]);
+  // M-5: páginas cargadas por pestaña y si queda más.
+  const [pages, setPages] = useState({ facts: 1, notes: 1, reminders: 1 });
+  const [more, setMore] = useState({ facts: false, notes: false, reminders: false });
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const [f, n, p, r] = await Promise.all([
-        getFacts(100),
-        listNotes(50),
+        getFacts(memoryFetchLimit("facts", pages.facts)),
+        listNotes(memoryFetchLimit("notes", pages.notes)),
         getPeople(),
-        listReminders(50),
+        listReminders(memoryFetchLimit("reminders", pages.reminders)),
       ]);
-      setFacts(f);
-      setNotes(n);
+      const pf = memoryPage(f, "facts", pages.facts);
+      const pn = memoryPage(n, "notes", pages.notes);
+      const pr = memoryPage(r, "reminders", pages.reminders);
+      setFacts(pf.shown);
+      setNotes(pn.shown);
       setPeople(p);
-      setReminders(r);
+      setReminders(pr.shown);
+      setMore({ facts: pf.hasMore, notes: pn.hasMore, reminders: pr.hasMore });
     } catch (e) {
       // Error honesto: no crash silencioso
       console.warn("[MemoryManager] load failed:", e);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [pages]);
+
+  const loadMoreButton = (kind: keyof typeof MEMORY_PAGE) =>
+    more[kind] ? (
+      <Pressable
+        onPress={() => setPages((prev) => ({ ...prev, [kind]: prev[kind] + 1 }))}
+        style={styles.loadMoreBtn}
+        accessibilityRole="button"
+        accessibilityLabel={t("memoryManager.loadMore")}
+        testID={`memory-load-more-${kind}`}
+      >
+        <Text style={styles.loadMoreText}>{t("memoryManager.loadMore")}</Text>
+      </Pressable>
+    ) : null;
 
   useEffect(() => {
     load();
@@ -169,6 +216,8 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
               facts.map((f) => (
                 <View key={f.id} style={styles.card}>
                   <Text style={styles.cardText}>{f.content}</Text>
+                  {/* M-6: de dónde viene el dato (tuyo, de un contacto o deducido). */}
+                  <Text style={styles.cardMeta}>{t(factSourceKey(f.source))}</Text>
                   <Pressable
                     onPress={() =>
                       confirmDelete(
@@ -187,6 +236,7 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
                 </View>
               ))
             ))}
+          {tab === "facts" && loadMoreButton("facts")}
 
           {tab === "notes" &&
             (notes.length === 0 ? (
@@ -217,6 +267,7 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
                 </View>
               ))
             ))}
+          {tab === "notes" && loadMoreButton("notes")}
 
           {tab === "people" &&
             (people.length === 0 ? (
@@ -320,6 +371,7 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
                 </View>
               ))
             ))}
+          {tab === "reminders" && loadMoreButton("reminders")}
         </ScrollView>
       )}
     </View>
@@ -447,5 +499,21 @@ const getStyles = (colors: Colors) =>
       borderRadius: 9999,
       minHeight: 44,
       justifyContent: "center",
+    },
+    loadMoreBtn: {
+      alignSelf: "center",
+      paddingHorizontal: calmSpacing.cozy * 2,
+      paddingVertical: 10,
+      minHeight: 44,
+      justifyContent: "center",
+      borderRadius: 9999,
+      borderWidth: 1,
+      borderColor: colors.border.default,
+      marginTop: calmSpacing.cozy,
+    },
+    loadMoreText: {
+      fontFamily: fontFamilies.sans,
+      fontSize: 14,
+      color: colors.text.primary,
     },
   });

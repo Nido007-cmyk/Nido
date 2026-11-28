@@ -20,6 +20,7 @@ vi.mock("expo-file-system/legacy", () => ({
 import { MODEL_CATALOG, type CatalogModel } from "../models/manifest";
 import {
   NoPhotoModelError,
+  PhotoStoppedError,
   askAboutPhoto,
   chooseVisionRoute,
   deletePhotoCopy,
@@ -210,7 +211,7 @@ describe("0.1.126 — borrado de las copias de fotos", () => {
 
 describe("0.1.126 — auditoría de la casa F-1: la parada en un turno de foto", () => {
   it("con la parada puesta: «cancelled», texto cerrado en su última frase completa y marca de parada", () => {
-    expect(settlePhotoTurn({ text: "Se ve un cartel rojo. Dice «Sali", stopped: true, failed: false })).toEqual({
+    expect(settlePhotoTurn({ text: "Se ve un cartel rojo. Dice «Sali", stopped: true, failed: false, emptyText: "VACIO" })).toEqual({
       text: "Se ve un cartel rojo.",
       outcome: "cancelled",
       stopped: true,
@@ -218,8 +219,8 @@ describe("0.1.126 — auditoría de la casa F-1: la parada en un turno de foto",
   });
 
   it("sin parada: «success», o «failure» si falló; el texto no se toca", () => {
-    expect(settlePhotoTurn({ text: "Un perro.", stopped: false, failed: false })).toEqual({ text: "Un perro.", outcome: "success", stopped: false });
-    expect(settlePhotoTurn({ text: "No pude mirar la foto", stopped: false, failed: true }).outcome).toBe("failure");
+    expect(settlePhotoTurn({ text: "Un perro.", stopped: false, failed: false, emptyText: "VACIO" })).toEqual({ text: "Un perro.", outcome: "success", stopped: false });
+    expect(settlePhotoTurn({ text: "No pude mirar la foto", stopped: false, failed: true, emptyText: "VACIO" }).outcome).toBe("failure");
   });
 
   it("ChatScreen asienta el turno de foto con settlePhotoTurn y la parada real, y atribuye al modelo que contestó", () => {
@@ -228,7 +229,7 @@ describe("0.1.126 — auditoría de la casa F-1: la parada en un turno de foto",
     const end = src.indexOf("// Ruta del agente (recordar / actuar):", start);
     expect(start).toBeGreaterThan(0);
     const block = src.slice(start, end);
-    expect(block).toContain("settlePhotoTurn({ text: photoText, stopped: stopRequestedRef.current, failed: photoFailed })");
+    expect(block).toMatch(/settlePhotoTurn\(\{\s*text: photoText,\s*stopped: stopRequestedRef\.current,\s*failed: photoFailed,\s*emptyText: agentFallbackText\("emptyAnswer", uiLang\),\s*\}\)/);
     expect(block).toContain("stopped: photoStopped");
     expect(block).toContain("outcome: photoOutcome");
     // F-2: el modelo que contestó, con la tarea «photo», en las dos cuentas.
@@ -236,5 +237,88 @@ describe("0.1.126 — auditoría de la casa F-1: la parada en un turno de foto",
     expect((block.match(/modelId: photoModelId/g) ?? []).length).toBe(2);
     expect((block.match(/taskType: "photo"/g) ?? []).length).toBe(2);
     expect(block).not.toContain("modelId: baseModelId");
+  });
+});
+
+describe("0.1.128 — auditoría profunda H-2/H-3/H-4", () => {
+  const PHOTO = "file:///cache/DocumentPicker/abc.jpg";
+  const swapPresent = async (a: CatalogModel) => [QWEN.id, VLM.id, "lfm2-vl-450m-mmproj-q8_0"].includes(a.id);
+
+  it("H-2: parar durante la carga del modelo de fotos corta ANTES de generar, descarga el modelo de fotos y borra la foto", async () => {
+    const { engine, log } = fakeEngine(QWEN.filename);
+    let stop = false;
+    const realLoad = engine.load;
+    engine.load = async (f, o) => {
+      await realLoad(f, o);
+      stop = true; // la persona pulsa parar mientras carga
+    };
+    await expect(
+      askAboutPhoto({ imageUri: PHOTO, question: "x", lang: "es", activeLlm: QWEN, engine, present: swapPresent, shouldStop: () => stop }),
+    ).rejects.toBeInstanceOf(PhotoStoppedError);
+    expect(log.some((l) => l.startsWith("generate:"))).toBe(false);
+    expect(log.some((l) => l.startsWith("attach:"))).toBe(false);
+    expect(log[log.length - 1]).toBe("unload");
+    expect(fs.deleted).toEqual([PHOTO]);
+  });
+
+  it("H-2: parar durante el adjunto del proyector tampoco genera, y suelta el proyector", async () => {
+    const { engine, log } = fakeEngine(GEMMA.filename);
+    let stop = false;
+    engine.attachProjector = async (f) => {
+      log.push(`attach:${f}`);
+      stop = true;
+    };
+    await expect(
+      askAboutPhoto({
+        imageUri: PHOTO,
+        question: "x",
+        lang: "es",
+        activeLlm: GEMMA,
+        engine,
+        present: async (a) => [GEMMA.id, "gemma-4-e4b-it-mmproj"].includes(a.id),
+        shouldStop: () => stop,
+      }),
+    ).rejects.toBeInstanceOf(PhotoStoppedError);
+    expect(log.some((l) => l.startsWith("generate:"))).toBe(false);
+    expect(log[log.length - 1]).toBe("detach");
+    expect(fs.deleted).toEqual([PHOTO]);
+  });
+
+  it("H-2: con la parada puesta desde el principio no toca el motor", async () => {
+    const { engine, log } = fakeEngine(QWEN.filename);
+    await expect(
+      askAboutPhoto({ imageUri: PHOTO, question: "x", lang: "es", activeLlm: QWEN, engine, present: swapPresent, shouldStop: () => true }),
+    ).rejects.toBeInstanceOf(PhotoStoppedError);
+    expect(log).toEqual([]);
+    expect(fs.deleted).toEqual([PHOTO]);
+  });
+
+  it("H-2: sin parada, el turno va entero como antes", async () => {
+    const { engine, log } = fakeEngine(QWEN.filename);
+    const r = await askAboutPhoto({ imageUri: PHOTO, question: "x", lang: "es", activeLlm: QWEN, engine, present: swapPresent, shouldStop: () => false });
+    expect(r.text).toBe("Se ve un cartel.");
+    expect(log.filter((l) => l.startsWith("generate:"))).toHaveLength(1);
+  });
+
+  it("H-3: una respuesta vacía (fin inmediato) es «failure» con el texto honesto de la casa, nunca un éxito vacío", () => {
+    expect(settlePhotoTurn({ text: "", stopped: false, failed: false, emptyText: "No pude generar una respuesta." })).toEqual({
+      text: "No pude generar una respuesta.",
+      outcome: "failure",
+      stopped: false,
+    });
+    expect(settlePhotoTurn({ text: "  \n ", stopped: false, failed: false, emptyText: "E" }).outcome).toBe("failure");
+    // Parado sin texto sigue siendo «cancelado», no un fallo.
+    expect(settlePhotoTurn({ text: "", stopped: true, failed: false, emptyText: "E" }).outcome).toBe("cancelled");
+  });
+
+  it("H-2/H-4: ChatScreen pasa la parada y no cuenta velocidad sin tokens de este turno", () => {
+    const src = readFileSync(join(__dirname, "..", "ui", "ChatScreen.tsx"), "utf8");
+    const start = src.indexOf("// 0.1.126 (etapa 3): pregunta sobre una foto.");
+    const block = src.slice(start, src.indexOf("// Ruta del agente (recordar / actuar):", start));
+    expect(block).toContain("shouldStop: () => stopRequestedRef.current,");
+    expect(block).toContain('if (e?.code === "photo_stopped")');
+    expect(block).toContain("tokPerSec: tokensGenerated > 0 ? (llamaEngine.lastVisibleGeneration?.tokensPerSec ?? 0) : 0,");
+    // Y la cifra del motor se vació al empezar el turno (antes de la rama de la foto).
+    expect(src.indexOf("llamaEngine.beginVisibleTurn();")).toBeLessThan(start);
   });
 });

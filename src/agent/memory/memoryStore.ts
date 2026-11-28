@@ -121,7 +121,15 @@ export async function saveFact(input: {
   // corrupción ciega de la memoria del dueño por contenido remoto.
   const existing = await findSimilarFact(content, input.source ?? "user");
   if (existing) {
-    const merged = mergeFactContent(content, existing.content);
+    // 0.1.128 (auditoría profunda M-4, cura de la ronda 16 del gemelo de
+    // PC): si lo cazado es la NEGACIÓN del entrante (o al revés), no es un
+    // duplicado sino una CORRECCIÓN: la fila pasa a decir exactamente lo
+    // último que dijo el usuario. Sin esta rama, «no tomo café» guardado se
+    // tragaba el «tomo café» nuevo por contención (y la fusión nunca debe
+    // dejar una negación que el usuario acaba de desmentir).
+    const merged = negationContradiction(content, existing.content)
+      ? content
+      : mergeFactContent(content, existing.content);
     const updatedAt = new Date().toISOString();
     await writeMemoryTransaction(async (db) => {
       await db.runAsync("UPDATE facts SET content = ?, updated_at = ? WHERE id = ?;", [
@@ -187,9 +195,140 @@ export function mergeFactContent(incoming: string, stored: string): string {
   const a = normalizeFactText(incoming);
   const b = normalizeFactText(stored);
   if (a === b) return stored;
-  if (b.includes(a)) return stored;
-  if (a.includes(b)) return incoming;
+  // 0.1.128 (M-4): con distinta polaridad (uno negado y el otro no) la
+  // contención no fusiona nunca: quedarse el negado tragaría la afirmación
+  // que el usuario acaba de decir. Manda lo último dicho.
+  if (polarityDiffers(a, b)) return incoming;
+  // 0.1.128 (M-4): contención con frontera de palabra (como el gemelo de
+  // PC): «carnet» ya no contiene a «carne».
+  if (containsWithWordBoundary(b, a)) return stored;
+  if (containsWithWordBoundary(a, b)) return incoming;
   return incoming;
+}
+
+/** Contención de frases con frontera de palabra (los dos acolchados con un espacio). */
+export function containsWithWordBoundary(container: string, contained: string): boolean {
+  if (!contained) return false;
+  return ` ${container} `.includes(` ${contained} `);
+}
+
+/**
+ * 0.1.128 (auditoría profunda M-4): los marcadores de negación, sobre el
+ * texto ya normalizado (sin acentos: «não» → «nao»; las contracciones
+ * inglesas llegan partidas: «don't» → «don t»). La tabla es la del gemelo
+ * de PC (ronda 16): los compuestos van primero, para no dejar un «do»
+ * huérfano al quitar solo «not».
+ */
+const NEGATION_MARKERS: string[][] = [
+  ["ya", "no"],
+  ["no", "longer"],
+  ["ja", "nao"],
+  ["do", "not"],
+  ["does", "not"],
+  ["did", "not"],
+  ["don", "t"],
+  ["doesn", "t"],
+  ["didn", "t"],
+  ["isn", "t"],
+  ["aren", "t"],
+  ["can", "t"],
+  ["won", "t"],
+  ["no"],
+  ["not"],
+  ["nao"],
+  ["nunca"],
+  ["never"],
+  ["jamais"],
+];
+
+/**
+ * Relleno admisible al casar el resto (artículos, cópulas, temporales y
+ * sujetos opcionales): retirado el marcador, si lo que sobra es solo esto,
+ * es EL MISMO hecho. La tabla es la del gemelo de PC.
+ */
+const NEGATION_LEFTOVER_OK = new Set([
+  "el", "la", "los", "las", "un", "una", "unos", "unas", "the", "a", "an",
+  "o", "os", "as", "um", "uma", "de", "del", "do", "da", "es", "is", "e",
+  "ahora", "now", "agora", "desde", "since", "hoje", "today",
+  "actualmente", "currently",
+  "todavia", "aun", "ainda",
+  "yo", "eu", "i",
+]);
+
+/** Retira UNA ocurrencia de un marcador (compuestos primero); null si no hay. */
+function stripNegationMarker(norm: string): string[] | null {
+  const tokens = norm.split(" ").filter(Boolean);
+  for (const marker of NEGATION_MARKERS) {
+    for (let i = 0; i + marker.length <= tokens.length; i++) {
+      let hit = true;
+      for (let k = 0; k < marker.length; k++) {
+        if (tokens[i + k] !== marker[k]) {
+          hit = false;
+          break;
+        }
+      }
+      if (hit) return [...tokens.slice(0, i), ...tokens.slice(i + marker.length)];
+    }
+  }
+  return null;
+}
+
+/**
+ * ¿Casa el resto (sin el marcador) con el otro texto?
+ *  - igual, o
+ *  - uno contiene al otro con frontera y lo que sobra es relleno (es el
+ *    mismo hecho: la tabla de PC), o
+ *  - `allowDetail`: el resto NEGADO es el núcleo y el otro lo contiene con
+ *    más detalle («mi perro no se llama Toby» contra «mi perro se llama Toby
+ *    y es café»). Ese par no lo dirime PC (conviven): aquí sí, porque dos
+ *    filas que se contradicen no pueden entrar juntas en el contexto. Solo
+ *    cuando el detalle está en el lado AFIRMADO: «no me gusta el café frío»
+ *    contra «me gusta el café» no es par (el negado dice más).
+ */
+function restMatches(restTokens: string[], other: string, allowDetail: boolean): boolean {
+  const rest = restTokens.join(" ");
+  if (!rest) return false;
+  if (rest === other) return true;
+  const otherTokens = other.split(" ").filter(Boolean);
+  if (allowDetail && otherTokens.length > restTokens.length && containsWithWordBoundary(other, rest)) return true;
+  const [longer, shorter] = restTokens.length >= otherTokens.length ? [restTokens, otherTokens] : [otherTokens, restTokens];
+  const longerStr = longer.join(" ");
+  const shorterStr = shorter.join(" ");
+  if (!shorterStr || !containsWithWordBoundary(longerStr, shorterStr)) return false;
+  const padded = ` ${longerStr} `;
+  const idx = padded.indexOf(` ${shorterStr} `);
+  const leftover = [
+    ...padded.slice(0, idx).split(" ").filter(Boolean),
+    ...padded.slice(idx + shorterStr.length + 2).split(" ").filter(Boolean),
+  ];
+  return leftover.every((t) => NEGATION_LEFTOVER_OK.has(t));
+}
+
+/** ¿Uno de los dos lleva un marcador de negación y el otro no? */
+export function polarityDiffers(a: string, b: string): boolean {
+  const x = normalizeFactText(a);
+  const y = normalizeFactText(b);
+  return (stripNegationMarker(x) !== null) !== (stripNegationMarker(y) !== null);
+}
+
+/**
+ * 0.1.128 (auditoría profunda M-4): ¿se contradicen? Uno de los dos es el
+ * otro con un marcador de negación (al frente o en medio) y el resto casa.
+ * Es una CORRECCIÓN, nunca un duplicado: gana lo último dicho. La comparten
+ * la traída (findSimilarFact) y el dirimen (saveFact): si solo se
+ * extendiera una, la clase volvería por la otra puerta.
+ */
+export function negationContradiction(a: string, b: string): boolean {
+  const x = normalizeFactText(a);
+  const y = normalizeFactText(b);
+  if (!x || !y || x === y) return false;
+  const rx = stripNegationMarker(x);
+  const ry = stripNegationMarker(y);
+  // Los dos negados («no tomo café» / «no tomo té»): no es este caso.
+  if (rx !== null && ry !== null) return false;
+  if (rx !== null && restMatches(rx, y, true)) return true;
+  if (ry !== null && restMatches(ry, x, true)) return true;
+  return false;
 }
 
 /**
@@ -253,7 +392,14 @@ export async function findSimilarFact(
     const fn = normalizeFactText(f.content);
     if (!fn) continue;
     if (fn === norm) return f;
-    if (fn.includes(norm) || norm.includes(fn)) return f;
+    // 0.1.128 (M-4): la negación también trae (los pares miden 0,56–0,71 y
+    // ni la contención ni el Jaccard los cazaban: convivían contradictorios).
+    if (negationContradiction(content, f.content)) return f;
+    // Distinta polaridad sin contradicción («no me gusta el café frío» /
+    // «me gusta el café»): son dos hechos compatibles; ninguna fusión.
+    if (polarityDiffers(content, f.content)) continue;
+    // 0.1.128 (M-4): contención con frontera de palabra.
+    if (containsWithWordBoundary(fn, norm) || containsWithWordBoundary(norm, fn)) return f;
     if (factSimilarity(content, f.content) >= 0.75) return f;
   }
   return null;
@@ -314,7 +460,24 @@ export async function getOwnerFacts(limit = 100): Promise<Fact[]> {
     "SELECT id, content, category, confidence, source, created_at AS createdAt, updated_at AS updatedAt FROM facts WHERE source IN ('user','inferred') ORDER BY updated_at DESC LIMIT ?;",
     [limit]
   );
-  return rows as Fact[];
+  // 0.1.128 (M-4): las filas contradictorias que guardó una versión
+  // anterior no entran juntas en el contexto: gana la más reciente.
+  return dropContradictedFacts(rows as Fact[]);
+}
+
+/**
+ * 0.1.128 (auditoría profunda M-4): de una lista ordenada de más nueva a
+ * más vieja, quita cada hecho que contradice (negationContradiction) a uno
+ * más nuevo de la MISMA fuente. Para las filas que una versión anterior
+ * dejó conviviendo; las nuevas ya se dirimen al guardar.
+ */
+export function dropContradictedFacts(facts: Fact[]): Fact[] {
+  const kept: Fact[] = [];
+  for (const f of facts) {
+    if (kept.some((k) => k.source === f.source && negationContradiction(k.content, f.content))) continue;
+    kept.push(f);
+  }
+  return kept;
 }
 
 export async function deleteFact(id: string): Promise<void> {

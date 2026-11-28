@@ -8,6 +8,8 @@
  * 0.1.125 — «Whisper primero, Android de respaldo» (decisión del dueño).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const nativeFake = vi.hoisted(() => {
   type Listener = (event: never) => void;
@@ -243,5 +245,96 @@ describe("0.1.125 — dictado: Whisper primero, Android de respaldo", () => {
     expect(env.deleted).toEqual(["file:///cache/dictation-111.wav", "file:///cache/dictation-222.wav"]);
     await stopListening();
     await p;
+  });
+});
+
+describe("0.1.128 — auditoría profunda (H-1, H-6, H-7)", () => {
+  it("H-1: si al transcribir Whisper ya no cabe en la memoria de ahora, no transcribe: borra el audio y cae a Android sin contarlo como fallo", async () => {
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e));
+    await flush();
+    expect(nativeFake.startRecording).toHaveBeenCalledTimes(1);
+    // Mientras se graba, otro modelo se ha cargado: ya no hay sitio.
+    env.availBytes = 300 * 1024 * 1024;
+    await stopListening();
+    await vi.waitFor(() => {
+      if (nativeFake.startListening.mock.calls.length === 0) throw new Error("aún no");
+    });
+    expect(transcribeWithWhisper).not.toHaveBeenCalled();
+    expect(env.deleted.some((d) => /^file:\/\/\/cache\/dictation-\d+\.wav$/.test(d))).toBe(true);
+    nativeFake.emit("onResults", { text: "desde android" });
+    await expect(p).resolves.toBe("desde android");
+    expect(events.map((e) => e.type)).toEqual(["start", "end", "fallback", "result"]);
+    expect(events.find((e) => e.type === "fallback")).toMatchObject({ stage: "memory" });
+    expect(env.failures).toBeNull();
+  });
+
+  it("H-1: con memoria de sobra al transcribir, la puerta vuelve a pasar y transcribe", async () => {
+    const p = startListening();
+    await flush();
+    await stopListening();
+    await expect(p).resolves.toBe("hola desde whisper");
+    expect(transcribeWithWhisper).toHaveBeenCalledTimes(1);
+  });
+
+  it("H-6: si el nativo avisa de que el hilo no cerró el WAV, el audio se borra y la sesión cae a Android (sin transcribir un WAV sin cabecera)", async () => {
+    nativeFake.stopRecording.mockImplementation(async () => {
+      throw Object.assign(new Error("Recording thread did not finish in time"), { code: "E_RECORD_NOT_FINISHED" });
+    });
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e));
+    await flush();
+    await stopListening();
+    await vi.waitFor(() => {
+      if (nativeFake.startListening.mock.calls.length === 0) throw new Error("aún no");
+    });
+    expect(transcribeWithWhisper).not.toHaveBeenCalled();
+    expect(env.deleted.some((d) => /dictation-\d+\.wav$/.test(d))).toBe(true);
+    nativeFake.emit("onResults", { text: "android" });
+    await expect(p).resolves.toBe("android");
+    expect(events.find((e) => e.type === "fallback")).toMatchObject({ stage: "record" });
+  });
+
+  it("H-7: una segunda sesión mientras la primera graba resuelve null y no pisa la primera, que para y transcribe bien", async () => {
+    const first = startListening();
+    await flush();
+    await expect(startListening()).resolves.toBeNull();
+    expect(nativeFake.startRecording).toHaveBeenCalledTimes(1);
+    await stopListening();
+    await expect(first).resolves.toBe("hola desde whisper");
+    expect(nativeFake.stopRecording).toHaveBeenCalledTimes(1);
+    // Acabada la primera, una nueva sesión arranca con normalidad.
+    const again = startListening();
+    await vi.waitFor(() => {
+      if (nativeFake.startRecording.mock.calls.length < 2) throw new Error("aún no");
+    });
+    await stopListening();
+    await expect(again).resolves.toBe("hola desde whisper");
+  });
+
+  it("H-7: dos paradas seguidas no transcriben dos veces", async () => {
+    const p = startListening();
+    await flush();
+    await stopListening();
+    await stopListening();
+    await expect(p).resolves.toBe("hola desde whisper");
+    expect(nativeFake.stopRecording).toHaveBeenCalledTimes(1);
+    expect(transcribeWithWhisper).toHaveBeenCalledTimes(1);
+  });
+
+  it("H-6: el nativo espera a que el hilo cierre el WAV (cerrojo por grabación) y rechaza si no termina; un hilo viejo no apaga una grabación nueva", () => {
+    const kt = readFileSync(
+      join(__dirname, "..", "..", "modules", "voice-input", "android", "src", "main", "java", "expo", "modules", "voiceinput", "VoiceInputModule.kt"),
+      "utf8",
+    );
+    expect(kt).not.toMatch(/thread\.join\(3000\)/);
+    expect(kt).not.toMatch(/@Volatile private var recording\b/);
+    const stop = kt.slice(kt.indexOf('AsyncFunction("stopRecording")'), kt.indexOf('AsyncFunction("isAvailable")'));
+    expect(stop).toContain("current.finished.await(STOP_WAIT_MS, TimeUnit.MILLISECONDS)");
+    expect(stop).toContain('promise.reject("E_RECORD_NOT_FINISHED"');
+    // La cuenta atrás del cerrojo va DESPUÉS de escribir la cabecera y cerrar.
+    const fin = kt.slice(kt.indexOf("writeWavHeader(out, dataBytes, rate)"));
+    expect(fin.indexOf("out.close()")).toBeLessThan(fin.indexOf("rec.finished.countDown()"));
+    expect(kt).toContain("while (rec.active.get())");
   });
 });

@@ -21,6 +21,7 @@
  * Puro, sin dependencias, 100% testeable.
  */
 
+import { classifyPeelingCourtesy } from "./courtesy";
 import { INTERROGATIVE_START_RE, isOrderLead, stripDateWords } from "./actionRouter";
 
 /** Resultado de la extracción determinística. */
@@ -815,6 +816,11 @@ const DIET_ALLERGY_RES: RegExp[] = [
 ];
 
 export function extractImplicitFact(userText: string): RememberExtraction | null {
+  // 0.1.128 (auditoría profunda M-2): la cortesía no entra en la memoria larga.
+  return classifyPeelingCourtesy(userText, extractImplicitFactCore);
+}
+
+function extractImplicitFactCore(userText: string): RememberExtraction | null {
   const t = userText
     .trim()
     .replace(/[.!]+$/, "")
@@ -926,6 +932,11 @@ function factContentOpensWithInfinitive(content: string): boolean {
  * no guardar la pregunta como hecho.
  */
 export function extractRememberFact(userText: string): RememberExtraction | null {
+  // 0.1.128 (auditoría profunda M-2): «mi color favorito es el azul, por favor» se guarda sin «por favor».
+  return classifyPeelingCourtesy(userText, extractRememberFactCore);
+}
+
+function extractRememberFactCore(userText: string): RememberExtraction | null {
   // 0.1.41: el teclado mete a veces dos espacios seguidos («olvide  que»);
   // los patrones esperan uno.
   const trimmed = userText.trim().replace(/[ \t]{2,}/g, " ");

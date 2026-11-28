@@ -49,6 +49,9 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   available if you turn it on (it's off by default). You can ask in Spanish,
   English or Portuguese about something you saved in another of the three,
   and "forget my favorite color" deletes that one memory after you confirm.
+  If you say the opposite of something it remembers, the last thing you
+  said wins (0.1.128). "My memory" shows everything ("Show more") and where
+  each fact came from.
 - **Acts on your requests**: reminders (once, or every day, week, month or
   year), countdowns, notes, calendar events, unit conversions, arithmetic,
   opening links. Anything with an effect outside the app asks for your

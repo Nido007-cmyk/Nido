@@ -18,6 +18,12 @@ import { fontFamilies } from "./theme/typography";
 interface Props {
   disabled?: boolean;
   onTranscript: (text: string) => void;
+  /**
+   * 0.1.128 (auditoría profunda H-1): avisa a la pantalla de chat de que el
+   * dictado graba o transcribe, para que cierre el envío y la foto mientras
+   * tanto (la transcripción de Whisper gasta ~388 MB).
+   */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 function AuraRing({ active, delay, colors }: { active: boolean; delay: number; colors: [string, string] }) {
@@ -71,7 +77,7 @@ function AuraRing({ active, delay, colors }: { active: boolean; delay: number; c
  * de-Googled builds; shows a clear "unavailable" message there instead of
  * pretending to listen.
  */
-export function VoiceInputButton({ disabled, onTranscript }: Props) {
+export function VoiceInputButton({ disabled, onTranscript, onBusyChange }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   // Garden-palette aura: emerald -> gold (theme-aware, replaces the old neon rainbow).
@@ -83,6 +89,16 @@ export function VoiceInputButton({ disabled, onTranscript }: Props) {
   // transcripción en el teléfono: se ve y no se puede volver a pulsar.
   const [transcribing, setTranscribing] = useState(false);
   const pulse = useRef(new Animated.Value(1)).current;
+
+  // H-1: la pantalla sabe si el dictado está en curso (y deja de estarlo al
+  // desmontar el botón).
+  const busy = listening || transcribing;
+  const onBusyChangeRef = useRef(onBusyChange);
+  onBusyChangeRef.current = onBusyChange;
+  useEffect(() => {
+    onBusyChangeRef.current?.(busy);
+  }, [busy]);
+  useEffect(() => () => onBusyChangeRef.current?.(false), []);
 
   useEffect(() => {
     voiceInputAvailability()
@@ -134,7 +150,12 @@ export function VoiceInputButton({ disabled, onTranscript }: Props) {
         if (event.type === "fallback") {
           setTranscribing(false);
           setListening(true);
-          Alert.alert(t("voiceInputAlert.fallbackTitle"), t("voiceInputAlert.fallbackMessage"));
+          // H-1: si fue por memoria, no es un fallo de Whisper ni cuenta.
+          if (event.stage === "memory") {
+            Alert.alert(t("voiceInputAlert.fallbackMemoryTitle"), t("voiceInputAlert.fallbackMemoryMessage"));
+          } else {
+            Alert.alert(t("voiceInputAlert.fallbackTitle"), t("voiceInputAlert.fallbackMessage"));
+          }
         }
       });
       if (result) onTranscript(result);

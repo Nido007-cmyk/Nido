@@ -466,7 +466,13 @@
     },
     "deleteTitle": "Delete",
     "deleteMessage": "Delete this item from memory? This cannot be undone.",
-    "markDone": "Mark as done"
+    "markDone": "Mark as done",
+    "loadMore": "Show more",
+    "source": {
+      "user": "You said this",
+      "inferred": "NIDO inferred this",
+      "peer": "Sent by a NIDO contact"
+    }
   },
   "negotiations": {
     "emptyTitle": "No negotiations",
@@ -1237,7 +1243,9 @@
     "stopLabel": "Stop dictation",
     "transcribingLabel": "Transcribing on the phone…",
     "fallbackTitle": "Whisper could not handle this dictation",
-    "fallbackMessage": "The phone's Android recognizer takes over: say it again. If Whisper fails twice in a row, dictation will use Android directly until the next version of the app."
+    "fallbackMessage": "The phone's Android recognizer takes over: say it again. If Whisper fails twice in a row, dictation will use Android directly until the next version of the app.",
+    "fallbackMemoryTitle": "Not enough memory to transcribe with Whisper",
+    "fallbackMemoryMessage": "Right now the phone has no free memory to transcribe with Whisper (a model is working). The phone's Android recognizer takes over: say it again."
   },
   "tasks": {
     "approvalTitle": "Task request",
@@ -1612,7 +1620,7 @@
     "try": "Try it",
     "steps": "Steps",
     "tip": "Tip",
-    "toolOff": "This feature is turned off in $t(chatScreen.drawerItems.about) → $t(agentPermissions.toolsTitle). Turn it on there to try it.",
+    "toolOff": "This feature is turned off in $t(chatScreen.drawerItems.settings) → $t(settingsMore.agentSection). Turn it on there to try it.",
     "helpSection": "Help",
     "helpBody": "A short guide with examples you can tap to try each feature.",
     "helpButton": "Learn to use NIDO",
@@ -1731,7 +1739,9 @@
             "title": "Delete and correct",
             "what": "Ask NIDO in your own words to delete a reminder, a note or something it remembers about you.",
             "steps": [
-              "You can also see everything and delete it by hand in $t(chatScreen.drawerItems.memory)."
+              "You can also see everything and delete it by hand in $t(chatScreen.drawerItems.memory).",
+              "In $t(chatScreen.drawerItems.memory) each fact says where it comes from (whether you said it or a NIDO contact sent it), and “$t(memoryManager.loadMore)” shows the rest when there are many.",
+              "If you tell me the opposite of something I remember (“my dog isn't called Toby”), I keep the last thing you said: I don't store both."
             ],
             "examples": [
               "delete the reminder to call mom",
