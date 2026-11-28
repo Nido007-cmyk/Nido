@@ -1107,6 +1107,31 @@ const CURRENCY_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
  * Detecta una petición explícita para una de las herramientas cubiertas.
  * null si no hay patrón claro (el flujo normal sigue igual).
  */
+/**
+ * C-1 (re-auditoría del PR #426): los tipos que capturan texto libre del
+ * usuario en un campo (el conjunto cerrado de la doble pasada de PC,
+ * adaptado a esta unión). Si la cortesía iba tras la cópula y el texto
+ * sin pelar clasifica a uno de estos tipos igual que el pelado, la
+ * captura íntegra (con la cortesía dentro) es la buena. Fuera: los de
+ * valor derivado o numérico (time, weekday, convert, countdown), los
+ * arrancadores sin campos, openLink (su campo es una URL) y los que no
+ * capturan nada.
+ */
+const COURTESY_CAPTURE_KINDS: ReadonlySet<ToolAction["kind"]> = new Set([
+  "noteSave",
+  "noteRead",
+  "noteSearch",
+  "memoryForget",
+  "reminderFill",
+  "calendarCreate",
+  "nidoSend",
+  "noteDelete",
+  "reminderDelete",
+  "noteStarterFill",
+  "reminderStarterFill",
+  "messageStarterFill",
+]);
+
 export function extractToolAction(userText: string, now: Date = new Date()): ToolAction | null {
   // 0.1.128 (auditoría profunda M-1/M-2): la cortesía al cerrar se pela con doble pasada.
   // Un mensaje con su cuerpo dictado («manda a Ana: ven, por favor»): la
@@ -1115,6 +1140,7 @@ export function extractToolAction(userText: string, now: Date = new Date()): Too
     userText ?? "",
     (t) => extractToolActionCore(t, now),
     (raw) => raw.kind === "nidoSend" && typeof raw.text === "string" && raw.text.trim().length > 0,
+    (peeled, raw) => peeled.kind === raw.kind && peeled.lang === raw.lang && COURTESY_CAPTURE_KINDS.has(peeled.kind),
   );
 }
 

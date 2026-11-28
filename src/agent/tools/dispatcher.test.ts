@@ -361,6 +361,34 @@ describe("dispatchToolCallDetailed", () => {
   });
 });
 
+describe("C-3 (re-auditoría del PR #426): la letra de «desactivada» del despachador sale en la lengua del turno", () => {
+  it("es sin lang (fallo cerrado a «es»), en y pt con su letra entera", async () => {
+    const { dispatchToolCallDetailed } = await import("./dispatcher");
+    const { setDisabledTools } = await import("./toolPermissions");
+    const h = { delete_note: async () => "Nota borrada." };
+    setDisabledTools(["delete_note"]);
+    try {
+      const es = await dispatchToolCallDetailed({ name: "delete_note", arguments: { id: "n1" } }, h);
+      expect(es.status).toBe("disabled");
+      expect(es.text).toBe(
+        `La herramienta "delete_note" está desactivada por el usuario en los permisos del agente. No la uses; dile al usuario que puede activarla en Ajustes, en los permisos del agente.`
+      );
+      const en = await dispatchToolCallDetailed({ name: "delete_note", arguments: { id: "n1" } }, h, { lang: "en" });
+      expect(en.status).toBe("disabled");
+      expect(en.text).toBe(
+        `The "delete_note" tool is turned off by the user in the agent permissions. Do not use it; tell the user they can turn it on in Settings, in the agent permissions.`
+      );
+      const pt = await dispatchToolCallDetailed({ name: "delete_note", arguments: { id: "n1" } }, h, { lang: "pt" });
+      expect(pt.status).toBe("disabled");
+      expect(pt.text).toBe(
+        `A ferramenta "delete_note" está desativada pelo usuário nas permissões do agente. Não a uses; diz ao usuário que pode ativá-la nos Ajustes, nas permissões do agente.`
+      );
+    } finally {
+      setDisabledTools([]);
+    }
+  });
+});
+
 describe("CONF-2 · el rechazo en el handler asienta «cancelled», no «executed»", () => {
   beforeEach(() => {
     actionLog.clear();
