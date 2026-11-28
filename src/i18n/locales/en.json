@@ -1285,8 +1285,7 @@
     "recoveredTitle": "Settings reset",
     "recoveredNotice": "Your settings were damaged and went back to the factory defaults. Please review your settings, including any tools you had turned off: they may be on again.",
     "specTitle": "Draft model for Qwen2.5-7B (experimental)",
-    "specDesc": "A small model (Qwen2.5-0.5B, which must be downloaded) proposes tokens and Qwen2.5-7B checks them in one go. The big model decides every token, so quality does not change. Speed is not guaranteed: in our tests it went up a lot on very predictable text (lists, numbers) and barely on normal text. It applies the next time the model loads, and only if it fits in memory without giving up context.",
-    "specSmallDevice": "Only on phones with 8 GB of RAM or more."
+    "specDesc": "A small model (Qwen2.5-0.5B, which must be downloaded) proposes tokens and Qwen2.5-7B checks them in one go. The big model decides every token, so quality does not change. Speed is not guaranteed: in our tests it went up a lot on very predictable text (lists, numbers) and barely on normal text. It applies the next time the model loads, and only if it fits in memory without giving up context."
   },
   "backup": {
     "dekTitle": "Backup created",

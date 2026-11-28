@@ -896,7 +896,7 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.models")}</Text>}
-        {match(t("modelSetupScreen.sections.models"), t("modelSetupScreen.installedModels"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("settings.specTitle")) && (
+        {match(t("modelSetupScreen.sections.models"), t("modelSetupScreen.installedModels"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), specDeviceOk ? t("settings.specTitle") : "") && (
           <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
             <View style={styles.hapticRow}>
               <View style={{ flex: 1 }}>
@@ -923,22 +923,25 @@ export function ModelSetupScreen(props: Props) {
                 <Text style={styles.hapticRowValue}>{t("settings.npuAccelOthers", { models: NPU_SKIPPED_LABELS })}</Text>
               </>
             )}
-            {/* 0.1.127 (etapa 3): decodificación especulativa, apagada por defecto. */}
-            <View style={styles.hapticRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.hapticRowLabel}>{t("settings.specTitle")}</Text>
-                <Text style={styles.hapticRowValue}>{t("settings.specDesc")}</Text>
-                {!specDeviceOk && <Text style={styles.hapticRowValue}>{t("settings.specSmallDevice")}</Text>}
+            {/* 0.1.127 (etapa 3): decodificación especulativa, apagada por
+                defecto. Auditoría de la casa F-1: como la puerta de la NPU,
+                en un aparato de menos de 8 GB (o sin lectura de RAM) la fila
+                NI SE PINTA; no se ofrece en gris. */}
+            {specDeviceOk && (
+              <View style={styles.hapticRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.hapticRowLabel}>{t("settings.specTitle")}</Text>
+                  <Text style={styles.hapticRowValue}>{t("settings.specDesc")}</Text>
+                </View>
+                <Switch
+                  value={specEnabled}
+                  onValueChange={toggleSpec}
+                  accessibilityLabel={t("settings.specTitle")}
+                  trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                  thumbColor={colors.bg.card}
+                />
               </View>
-              <Switch
-                value={specEnabled && specDeviceOk}
-                onValueChange={toggleSpec}
-                disabled={!specDeviceOk}
-                accessibilityLabel={t("settings.specTitle")}
-                trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
-                thumbColor={colors.bg.card}
-              />
-            </View>
+            )}
             <Text style={styles.sectionHeading}>{t("modelSetupScreen.installedModels")}</Text>
             <FlatList
               data={[
