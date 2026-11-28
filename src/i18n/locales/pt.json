@@ -1285,8 +1285,7 @@
     "recoveredTitle": "Ajustes redefinidos",
     "recoveredNotice": "Suas configurações estavam danificadas e voltaram aos padrões de fábrica. Revise suas configurações, incluindo as ferramentas que você tinha desativado: elas podem ter sido ativadas de novo.",
     "specTitle": "Rascunho para o Qwen2.5-7B (experimental)",
-    "specDesc": "Um modelo pequeno (Qwen2.5-0.5B, que precisa estar baixado) propõe tokens e o Qwen2.5-7B os confere de uma vez. O modelo grande decide cada token, então a qualidade não muda. A velocidade não é garantida: nos nossos testes subiu muito em texto bem previsível (listas, números) e quase nada em texto normal. Vale na próxima vez que o modelo carregar e só se couber na memória sem tirar contexto.",
-    "specSmallDevice": "Só em telefones com 8 GB de RAM ou mais."
+    "specDesc": "Um modelo pequeno (Qwen2.5-0.5B, que precisa estar baixado) propõe tokens e o Qwen2.5-7B os confere de uma vez. O modelo grande decide cada token, então a qualidade não muda. A velocidade não é garantida: nos nossos testes subiu muito em texto bem previsível (listas, números) e quase nada em texto normal. Vale na próxima vez que o modelo carregar e só se couber na memória sem tirar contexto."
   },
   "backup": {
     "dekTitle": "Backup criado",

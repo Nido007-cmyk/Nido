@@ -1285,8 +1285,7 @@
     "recoveredTitle": "Ajustes restablecidos",
     "recoveredNotice": "Tus ajustes estaban dañados y volvieron a los valores de fábrica. Revisa tus ajustes, incluidas las herramientas que hubieras apagado: pudieron volver a encenderse.",
     "specTitle": "Borrador para Qwen2.5-7B (experimental)",
-    "specDesc": "Un modelo pequeño (Qwen2.5-0.5B, que hay que tener descargado) propone tokens y Qwen2.5-7B los comprueba de una vez. El modelo grande decide cada token, así que la calidad no cambia. La velocidad no está garantizada: en nuestras pruebas subió mucho en texto muy predecible (listas, números) y casi nada en texto normal. Se aplica la próxima vez que se cargue el modelo y solo si cabe en la memoria sin quitar contexto.",
-    "specSmallDevice": "Solo en teléfonos de 8 GB de RAM o más."
+    "specDesc": "Un modelo pequeño (Qwen2.5-0.5B, que hay que tener descargado) propone tokens y Qwen2.5-7B los comprueba de una vez. El modelo grande decide cada token, así que la calidad no cambia. La velocidad no está garantizada: en nuestras pruebas subió mucho en texto muy predecible (listas, números) y casi nada en texto normal. Se aplica la próxima vez que se cargue el modelo y solo si cabe en la memoria sin quitar contexto."
   },
   "backup": {
     "dekTitle": "Respaldo creado",

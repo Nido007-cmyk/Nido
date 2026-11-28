@@ -17,7 +17,7 @@
 // La maquinaria pesada (motor, descargas, pestañas hijas) va
 // sustituida; lo que se renderiza de verdad es la pantalla, su
 // sección de modelos y el acordeón real.
-import { jest, describe, it, expect, beforeEach } from "@jest/globals";
+import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
@@ -29,6 +29,15 @@ let mockNpuDevice: string | null = null;
 // too-heavy): null = ningún modelo cargado en el motor, aunque el
 // ajuste marque uno como activo.
 let mockResidentInfo: { filename: string; nCtx: number; memoryProfile?: string } | null = null;
+
+// 0.1.127 (auditoría F-1): RAM total que el aparato declara (null = sin
+// lectura) y el ajuste del borrador guardado.
+let mockTotalRam: number | null = null;
+let mockSpecEnabled = false;
+jest.mock("ram-monitor", () => ({
+  ...(jest.requireActual("ram-monitor") as object),
+  getDeviceTotalRamBytes: () => mockTotalRam,
+}));
 
 jest.mock("./theme", () => {
   const { daylightTheme } = require("./theme/colors");
@@ -88,6 +97,8 @@ jest.mock("../models/settings", () => ({
   getHapticsEnabled: async () => true,
   setHapticsEnabled: async () => {},
   getScreenCaptureAllowed: async () => false,
+  getSpeculativeEnabled: async () => mockSpecEnabled,
+  setSpeculativeEnabled: async () => {},
 }));
 
 jest.mock("../models/defaultModel", () => ({
@@ -217,6 +228,59 @@ describe("ModelSetupScreen · aceleración en la UI (0.1.112)", () => {
     expect(toggle.props.value ?? toggle.props.accessibilityState?.checked ?? false).toBe(false);
     // La explicación de la GPU convive con la del NPU.
     expect(screen.getByText("settings.gpuAccelDesc")).toBeTruthy();
+  });
+});
+
+describe("ModelSetupScreen · borrador del 7B (0.1.127, auditoría de la casa F-1)", () => {
+  const GiB = 1024 ** 3;
+  beforeEach(() => {
+    mockNpuDevice = null;
+    mockResidentInfo = null;
+    mockSpecEnabled = false;
+    mockTotalRam = null;
+  });
+
+  afterEach(() => {
+    mockTotalRam = null;
+    mockSpecEnabled = false;
+  });
+
+  it("en un aparato de menos de 8 GB (la Tab A9+, 3416 MiB) la fila del borrador NI SE PINTA, ni en gris", async () => {
+    mockTotalRam = 3416 * 1024 * 1024;
+    await renderModelsSection();
+    expect(screen.getByText("settings.gpuAccelDesc")).toBeTruthy();
+    expect(screen.queryByText("settings.specTitle")).toBeNull();
+    expect(screen.queryByLabelText("settings.specTitle")).toBeNull();
+    expect(screen.queryByText("settings.specDesc")).toBeNull();
+  });
+
+  it("justo por debajo de 8 GiB tampoco", async () => {
+    mockTotalRam = 8 * GiB - 1;
+    await renderModelsSection();
+    expect(screen.queryByLabelText("settings.specTitle")).toBeNull();
+  });
+
+  it("sin lectura de RAM tampoco (fallo cerrado)", async () => {
+    mockTotalRam = null;
+    await renderModelsSection();
+    expect(screen.queryByLabelText("settings.specTitle")).toBeNull();
+  });
+
+  it("con 8 GiB o más aparece habilitado y nace apagado", async () => {
+    mockTotalRam = 12 * GiB;
+    await renderModelsSection();
+    const toggle = await screen.findByLabelText("settings.specTitle");
+    expect(screen.getByText("settings.specDesc")).toBeTruthy();
+    expect(toggle.props.disabled ?? toggle.props.accessibilityState?.disabled ?? false).toBe(false);
+    expect(toggle.props.value ?? toggle.props.accessibilityState?.checked ?? false).toBe(false);
+  });
+
+  it("con 8 GiB exactos y el ajuste guardado encendido, aparece encendido", async () => {
+    mockTotalRam = 8 * GiB;
+    mockSpecEnabled = true;
+    await renderModelsSection();
+    const on = await screen.findByLabelText("settings.specTitle");
+    expect(on.props.value ?? on.props.accessibilityState?.checked).toBe(true);
   });
 });
 
