@@ -543,6 +543,15 @@ export function ChatScreen({
     pendingPhotoRef.current = p;
     setPendingPhoto(p);
   }, []);
+  // 0.1.128 (auditoría profunda H-1): el dictado graba o transcribe. Mientras
+  // tanto el envío y la foto se cierran: la transcripción de Whisper gasta
+  // ~388 MB y no puede coincidir con la carga de un modelo ni con un turno.
+  const [dictating, setDictatingState] = useState(false);
+  const dictatingRef = useRef(false);
+  const setDictating = useCallback((busy: boolean) => {
+    dictatingRef.current = busy;
+    setDictatingState(busy);
+  }, []);
   // 0.1.126: quitar la foto elegida también borra su copia de la caché.
   const dropPhoto = useCallback(() => {
     const prev = pendingPhotoRef.current;
@@ -550,6 +559,8 @@ export function ChatScreen({
     if (prev) void import("../vision/photoQuestion").then(({ deletePhotoCopy }) => deletePhotoCopy(prev.uri));
   }, [setPhoto]);
   const pickPhoto = useCallback(async () => {
+    // H-1: con el dictado grabando o transcribiendo, no se elige foto.
+    if (dictatingRef.current) return;
     try {
       const { photoRouteNow, deletePhotoCopy, sweepStalePhotoCopies } = await import("../vision/photoQuestion");
       // Copias de fotos de una sesión cortada antes de preguntar: fuera.
@@ -1271,6 +1282,9 @@ export function ChatScreen({
     // lo que causaba cierre inmediato del app al enviar la sugerencia
     // de recordatorio recién abierto el chat.
     if (!query || generating || !ready) return;
+    // H-1 (auditoría profunda): ninguna vía de envío (botón, teclado, chip,
+    // ejemplos) entra mientras el dictado graba o transcribe.
+    if (dictatingRef.current) return;
     // N3 (2026-09-28): synchronous in-flight guard. `setGeneratingNow(true)` is
     // batched, so two taps in the same tick both see stale `generating ===
     // false` through the closure. The ref is set synchronously here, before
@@ -1536,6 +1550,9 @@ export function ChatScreen({
           lang: uiLang,
           activeLlm: active,
           engine: llamaEngine,
+          // H-2 (auditoría profunda): parar durante la carga o el adjunto
+          // corta antes de generar, como la ruta del agente.
+          shouldStop: () => stopRequestedRef.current,
           onToken: (tok) => {
             if (ttftMs === null) ttftMs = performance.now() - startTime;
             tokensGenerated++;
@@ -1547,17 +1564,27 @@ export function ChatScreen({
         photoText = answer.text;
         photoModelId = answer.model.id;
       } catch (e: any) {
-        photoFailed = true;
-        photoText =
-          e?.code === "no_photo_model"
-            ? t("chatScreen.photo.noModel")
-            : t("chatScreen.photo.failed", { reason: errorReason(t, e, i18n.language) });
+        if (e?.code === "photo_stopped") {
+          // Parado antes de escribir: lo asienta settlePhotoTurn como «cancelado».
+          photoText = "";
+        } else {
+          photoFailed = true;
+          photoText =
+            e?.code === "no_photo_model"
+              ? t("chatScreen.photo.noModel")
+              : t("chatScreen.photo.failed", { reason: errorReason(t, e, i18n.language) });
+        }
       }
       // F-1 (auditoría de la casa): la parada se honra como en las demás
       // rutas: el turno es «cancelado», el texto se cierra en su última
       // frase completa, la burbuja lleva la marca de parada y no hay título.
       const { settlePhotoTurn } = await import("../vision/photoQuestion");
-      const settled = settlePhotoTurn({ text: photoText, stopped: stopRequestedRef.current, failed: photoFailed });
+      const settled = settlePhotoTurn({
+        text: photoText,
+        stopped: stopRequestedRef.current,
+        failed: photoFailed,
+        emptyText: agentFallbackText("emptyAnswer", uiLang),
+      });
       photoText = settled.text;
       const photoOutcome = settled.outcome;
       const photoStopped = settled.stopped;
@@ -1573,7 +1600,9 @@ export function ChatScreen({
         tokensGenerated,
         durationMs: photoDurationMs,
         ttftMs,
-        tokPerSec: llamaEngine.lastVisibleGeneration?.tokensPerSec ?? 0,
+        // H-4 (auditoría profunda): sin tokens escritos en ESTE turno no hay
+        // velocidad que contar, aunque el motor guarde la de otro.
+        tokPerSec: tokensGenerated > 0 ? (llamaEngine.lastVisibleGeneration?.tokensPerSec ?? 0) : 0,
         peakRssBytes: peakRss.stop(),
         timestamp: Date.now(),
         totalLatencyMs: photoDurationMs,
@@ -2899,6 +2928,8 @@ export function ChatScreen({
     // espera — y la generación viva quedaría sin su promesa. La única
     // vía de envío con generación en curso es la de emergencia, abajo.
     if (generating) return;
+    // H-1: ni se envía mientras el dictado graba o transcribe.
+    if (dictatingRef.current) return;
     followBottom.current = true;
     scrollToBottom(true);
     sendTaskRef.current = send().finally(() => {
@@ -3837,9 +3868,9 @@ export function ChatScreen({
               accessibilityRole="button"
               accessibilityLabel={t("chatScreen.photo.add")}
               onPress={() => void pickPhoto()}
-              disabled={!ready || generating}
+              disabled={!ready || generating || dictating}
               hitSlop={8}
-              style={[styles.photoBtn, (!ready || generating) && { opacity: 0.4 }]}
+              style={[styles.photoBtn, (!ready || generating || dictating) && { opacity: 0.4 }]}
               testID="chat-add-photo"
             >
               <NidoIcon name="add" size={20} color={colors.text.accentEmerald} />
@@ -3847,6 +3878,7 @@ export function ChatScreen({
             {voiceInputEnabled && (
               <VoiceInputButton
                 disabled={!ready || generating}
+                onBusyChange={setDictating}
                 onTranscript={(text) => {
                   // 0.1.38: el micrófono del chat es entrada de órdenes (dictado).
                   const prev = inputValueRef.current;
@@ -3903,9 +3935,9 @@ export function ChatScreen({
             ) : null}
             {!generating && (
               <Pressable accessibilityRole="button"
-                style={[styles.sendBtn, (!ready || (!input.trim() && !pendingPhoto)) && styles.sendBtnDisabled]}
+                style={[styles.sendBtn, (!ready || dictating || (!input.trim() && !pendingPhoto)) && styles.sendBtnDisabled]}
                 onPress={handleSend}
-                disabled={!ready || (!input.trim() && !pendingPhoto)}
+                disabled={!ready || dictating || (!input.trim() && !pendingPhoto)}
                 hitSlop={8}
                 accessibilityLabel={t("chatScreen.sendMessage")}
               >

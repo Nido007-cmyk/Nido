@@ -466,7 +466,13 @@
     },
     "deleteTitle": "Eliminar",
     "deleteMessage": "Eliminar este item da memória? Não pode ser desfeito.",
-    "markDone": "Marcar como feito"
+    "markDone": "Marcar como feito",
+    "loadMore": "Ver mais",
+    "source": {
+      "user": "Você disse isto",
+      "inferred": "O NIDO deduziu isto",
+      "peer": "Enviado por um contato do NIDO"
+    }
   },
   "negotiations": {
     "emptyTitle": "Sem negociações",
@@ -1237,7 +1243,9 @@
     "stopLabel": "Parar o ditado",
     "transcribingLabel": "Transcrevendo no telefone…",
     "fallbackTitle": "O Whisper não conseguiu com este ditado",
-    "fallbackMessage": "Segue o reconhecedor do Android do telefone: diga de novo. Se o Whisper falhar duas vezes seguidas, o ditado usará o Android diretamente até a próxima versão do app."
+    "fallbackMessage": "Segue o reconhecedor do Android do telefone: diga de novo. Se o Whisper falhar duas vezes seguidas, o ditado usará o Android diretamente até a próxima versão do app.",
+    "fallbackMemoryTitle": "Não há memória para transcrever com o Whisper",
+    "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). Segue o reconhecedor do Android do telefone: diga de novo."
   },
   "tasks": {
     "approvalTitle": "Solicitação de tarefa",
@@ -1612,7 +1620,7 @@
     "try": "Experimente",
     "steps": "Passos",
     "tip": "Dica",
-    "toolOff": "Esta função está desativada em $t(chatScreen.drawerItems.about) → $t(agentPermissions.toolsTitle). Ative-a lá para experimentar.",
+    "toolOff": "Esta função está desativada em $t(chatScreen.drawerItems.settings) → $t(settingsMore.agentSection). Ative-a lá para experimentar.",
     "helpSection": "Ajuda",
     "helpBody": "Um guia curto com exemplos que você pode tocar para experimentar cada função.",
     "helpButton": "Aprenda a usar o NIDO",
@@ -1731,7 +1739,9 @@
             "title": "Apagar e corrigir",
             "what": "Peça com suas palavras que o NIDO apague um lembrete, uma nota ou algo que ele lembra sobre você.",
             "steps": [
-              "Você também pode ver tudo e apagar à mão em $t(chatScreen.drawerItems.memory)."
+              "Você também pode ver tudo e apagar à mão em $t(chatScreen.drawerItems.memory).",
+              "Em $t(chatScreen.drawerItems.memory) cada dado diz de onde vem (se foi você quem disse ou se um contato do NIDO mandou), e «$t(memoryManager.loadMore)» mostra o resto quando há muitos.",
+              "Se você me disser o contrário de algo que eu lembro («meu cachorro não se chama Toby»), fico com a última coisa que você disse: não guardo as duas."
             ],
             "examples": [
               "apague o lembrete de ligar para a mamãe",

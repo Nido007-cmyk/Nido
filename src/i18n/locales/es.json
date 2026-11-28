@@ -457,7 +457,13 @@
     },
     "deleteTitle": "Eliminar",
     "deleteMessage": "¿Eliminar este elemento de la memoria? No se puede deshacer.",
-    "markDone": "Marcar como hecho"
+    "markDone": "Marcar como hecho",
+    "loadMore": "Ver más",
+    "source": {
+      "user": "Lo dijiste tú",
+      "inferred": "Lo dedujo NIDO",
+      "peer": "Lo mandó un contacto de NIDO"
+    }
   },
   "negotiations": {
     "emptyTitle": "Sin negociaciones",
@@ -1237,7 +1243,9 @@
     "stopLabel": "Detener el dictado",
     "transcribingLabel": "Transcribiendo en el teléfono…",
     "fallbackTitle": "Whisper no pudo con este dictado",
-    "fallbackMessage": "Sigue el reconocedor de Android del teléfono: vuelve a decirlo. Si Whisper falla dos veces seguidas, el dictado usará Android directamente hasta la próxima versión de la app."
+    "fallbackMessage": "Sigue el reconocedor de Android del teléfono: vuelve a decirlo. Si Whisper falla dos veces seguidas, el dictado usará Android directamente hasta la próxima versión de la app.",
+    "fallbackMemoryTitle": "No queda memoria para transcribir con Whisper",
+    "fallbackMemoryMessage": "Ahora mismo el teléfono no tiene memoria libre para transcribir con Whisper (hay un modelo trabajando). Sigue el reconocedor de Android del teléfono: vuelve a decirlo."
   },
   "tasks": {
     "approvalTitle": "Solicitud de tarea",
@@ -1612,7 +1620,7 @@
     "try": "Pruébalo",
     "steps": "Pasos",
     "tip": "Consejo",
-    "toolOff": "Esta función está desactivada en $t(chatScreen.drawerItems.about) → $t(agentPermissions.toolsTitle). Actívala ahí para probarla.",
+    "toolOff": "Esta función está desactivada en $t(chatScreen.drawerItems.settings) → $t(settingsMore.agentSection). Actívala ahí para probarla.",
     "helpSection": "Ayuda",
     "helpBody": "Una guía corta con ejemplos que puedes tocar para probar cada función.",
     "helpButton": "Aprende a usar NIDO",
@@ -1731,7 +1739,9 @@
             "title": "Borrar y corregir",
             "what": "Pide con tus palabras que NIDO borre un recordatorio, una nota o algo que recuerda de ti.",
             "steps": [
-              "También puedes verlo todo y borrarlo a mano en $t(chatScreen.drawerItems.memory)."
+              "También puedes verlo todo y borrarlo a mano en $t(chatScreen.drawerItems.memory).",
+              "En $t(chatScreen.drawerItems.memory) cada dato dice de dónde viene (si lo dijiste tú o te lo mandó un contacto de NIDO), y «$t(memoryManager.loadMore)» enseña el resto cuando hay muchos.",
+              "Si me dices lo contrario de algo que recuerdo («mi perro no se llama Toby»), me quedo con lo último que dijiste: no guardo las dos cosas."
             ],
             "examples": [
               "borra el recordatorio de llamar a mamá",

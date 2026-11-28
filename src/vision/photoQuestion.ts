@@ -159,6 +159,18 @@ export interface PhotoEngine {
   }): Promise<string>;
 }
 
+/**
+ * 0.1.128 (auditoría profunda H-2): la persona paró el turno de foto antes de
+ * que empezara a escribir (durante la descarga del modelo de chat, la carga
+ * del modelo de fotos o el adjunto del proyector). No es un fallo.
+ */
+export class PhotoStoppedError extends Error {
+  readonly code = "photo_stopped";
+  constructor() {
+    super("Photo question stopped");
+  }
+}
+
 export class NoPhotoModelError extends Error {
   readonly code = "no_photo_model";
   constructor() {
@@ -180,21 +192,38 @@ export async function askAboutPhoto(opts: {
   engine: PhotoEngine;
   onToken?: (t: string) => void;
   present?: (asset: CatalogModel) => Promise<boolean>;
+  /** H-2: la parada del chat, consultada entre etapas (como la ruta del agente). */
+  shouldStop?: () => boolean;
 }): Promise<{ text: string; model: CatalogModel }> {
   const present = opts.present ?? assetPresent;
+  const checkStop = () => {
+    if (opts.shouldStop?.()) throw new PhotoStoppedError();
+  };
   try {
     const route = await photoRouteNow(opts.activeLlm, present);
     if (!route) throw new NoPhotoModelError();
+    checkStop();
     const { engine } = opts;
     const extra = route.projector.sizeBytes + PHOTO_WORKING_BYTES;
-    if (route.kind === "swap") {
-      if (engine.isLoaded && engine.getModelInfo()?.filename !== route.model.filename) await engine.unload();
-      await engine.load(route.model.filename, { extraResidentBytes: extra });
-    } else if (!engine.isLoaded || engine.getModelInfo()?.filename !== route.model.filename) {
-      await engine.load(route.model.filename, { extraResidentBytes: extra });
+    let loadedHere = false;
+    try {
+      if (route.kind === "swap") {
+        if (engine.isLoaded && engine.getModelInfo()?.filename !== route.model.filename) await engine.unload();
+        checkStop();
+        loadedHere = true;
+        await engine.load(route.model.filename, { extraResidentBytes: extra });
+      } else if (!engine.isLoaded || engine.getModelInfo()?.filename !== route.model.filename) {
+        await engine.load(route.model.filename, { extraResidentBytes: extra });
+      }
+      checkStop();
+    } catch (e) {
+      // Parado (o fallido) antes de adjuntar: el modelo de fotos no se queda.
+      if (route.kind === "swap" && loadedHere) await engine.unload().catch(() => {});
+      throw e;
     }
     try {
       await engine.attachProjector(route.projector.filename);
+      checkStop();
       const text = await engine.generate({
         messages: [
           { role: "system", content: photoSystemPrompt(opts.lang) },
@@ -228,9 +257,18 @@ export function settlePhotoTurn(input: {
   text: string;
   stopped: boolean;
   failed: boolean;
+  /**
+   * 0.1.128 (auditoría profunda H-3): el texto honesto de la casa para una
+   * respuesta vacía (fin inmediato del modelo), como las demás rutas
+   * (agentFallbackText("emptyAnswer")). Nunca una burbuja borrada en
+   * silencio ni un «éxito» con 0 tokens.
+   */
+  emptyText: string;
 }): { text: string; outcome: "success" | "failure" | "cancelled"; stopped: boolean } {
   if (input.stopped) {
     return { text: trimToCompleteSentences(input.text, true), outcome: "cancelled", stopped: true };
   }
-  return { text: input.text, outcome: input.failed ? "failure" : "success", stopped: false };
+  if (input.failed) return { text: input.text, outcome: "failure", stopped: false };
+  if (input.text.trim().length === 0) return { text: input.emptyText, outcome: "failure", stopped: false };
+  return { text: input.text, outcome: "success", stopped: false };
 }

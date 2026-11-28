@@ -347,9 +347,9 @@ const MESSAGES: Record<Msg, Record<RouterLang, string>> = {
     pt: "Vários contatos correspondem. Qual deles? Diga o nome completo ou o número.",
   },
   disabled: {
-    es: "La herramienta «{{tool}}» está desactivada. Puedes activarla en Acerca de → Permisos del agente.",
-    en: "The “{{tool}}” tool is turned off. You can turn it on in About → Agent permissions.",
-    pt: "A ferramenta “{{tool}}” está desativada. Você pode ativá-la em Sobre → Permissões do agente.",
+    es: "La herramienta «{{tool}}» está desactivada. Puedes activarla en Ajustes, en los permisos del agente.",
+    en: "The “{{tool}}” tool is turned off. You can turn it on in Settings, in the agent permissions.",
+    pt: "A ferramenta “{{tool}}” está desativada. Você pode ativá-la nos Ajustes, nas permissões do agente.",
   },
   callOpened: {
     es: "Abrí el marcador con {{phone}}. Pulsa llamar para confirmar.",

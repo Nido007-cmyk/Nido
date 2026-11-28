@@ -10,7 +10,7 @@
  * The TEXT of every lesson lives in the locale files (guide.modules), so it
  * is translated like the rest of the app. This file says, for each lesson,
  * which agent tools it depends on (to tell the user when one is switched off
- * in About → Agent permissions) and, for each example in order, which path
+ * in Settings → Agent permissions and activity) and, for each example in order, which path
  * the app takes when it's sent. guideRouting.test.ts sends every example of
  * every language through the real routers: if a feature ever stops working
  * the way the guide promises, that test fails instead of the guide lying.
@@ -30,7 +30,7 @@ export type GuideRoute =
 
 export interface GuideLessonSpec {
   id: string;
-  /** Agent tools this lesson needs (About → Agent permissions). */
+  /** Agent tools this lesson needs (Settings → Agent permissions and activity). */
   tools?: string[];
   /** Expected path of each example, in the same order as in the locale files. */
   routes?: GuideRoute[];

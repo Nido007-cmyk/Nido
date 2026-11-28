@@ -17,7 +17,7 @@ export type VoiceEvent =
    * 0.1.125 (auditoría de la casa, E-1): Whisper falló en esta sesión y el
    * dictado sigue con el reconocedor de Android (hay que volver a hablar).
    */
-  | { type: "fallback"; stage: "record" | "transcribe"; message: string }
+  | { type: "fallback"; stage: "record" | "transcribe" | "memory"; message: string }
   | { type: "partial"; text: string }
   | { type: "result"; text: string }
   | { type: "error"; code: string; message: string };
@@ -111,6 +111,19 @@ const END_GRACE_MS = 1000;
 let whisperSession: { stop: () => void } | null = null;
 
 /**
+ * 0.1.128 (auditoría profunda H-7): hay como mucho UNA sesión de dictado a
+ * la vez. Una segunda llamada mientras la primera graba, escucha o
+ * transcribe resuelve null sin tocar la primera (antes pisaba la sesión de
+ * módulo y el cierre de la primera dejaba la segunda sin parada).
+ */
+let dictationActive = false;
+
+/** Para las pruebas: ¿hay una sesión de dictado en curso? */
+export function isDictationActive(): boolean {
+  return dictationActive;
+}
+
+/**
  * 0.1.125 (decisión del dueño: «Whisper primero, Android de respaldo»):
  * Whisper si su modelo está descargado, cabe en la memoria de ahora y no
  * está apartado por fallos seguidos; si no, el reconocedor de Android como
@@ -120,6 +133,16 @@ let whisperSession: { stop: () => void } | null = null;
  */
 export async function startListening(onEvent?: (event: VoiceEvent) => void): Promise<string | null> {
   if (!VoiceInputNative) return null;
+  if (dictationActive) return null;
+  dictationActive = true;
+  try {
+    return await startListeningSession(onEvent);
+  } finally {
+    dictationActive = false;
+  }
+}
+
+async function startListeningSession(onEvent?: (event: VoiceEvent) => void): Promise<string | null> {
   // E-2: barre los WAV que quedaron de una sesión cortada (proceso muerto
   // grabando): el audio no sobrevive a la sesión que lo grabó.
   await sweepDictationWavs();
@@ -179,11 +202,14 @@ function listenWithWhisper(onEvent?: (event: VoiceEvent) => void): Promise<strin
     let finished = false;
     let limitSub: EventSubscription | null = null;
     let wavPath: string | null = null;
+    // H-7: el cierre de esta sesión solo suelta SU referencia.
+    const mine = { stop: () => void stopAndTranscribe() };
+    let stopping = false;
     const done = (text: string | null) => {
       if (finished) return;
       finished = true;
       limitSub?.remove();
-      whisperSession = null;
+      if (whisperSession === mine) whisperSession = null;
       resolve(text);
     };
     // E-2: el audio se borra al acabar, salga bien o mal (transcribeWithWhisper
@@ -199,9 +225,17 @@ function listenWithWhisper(onEvent?: (event: VoiceEvent) => void): Promise<strin
       onEvent?.({ type: "fallback", stage, message: e instanceof Error ? e.message : String(e) });
       done(await listenWithAndroid(onEvent));
     };
+    // E-1/H-1: Whisper ya no cabe en la memoria al transcribir. No es un
+    // fallo de Whisper (no cuenta para apartarlo): la sesión cae al
+    // reconocedor de Android, y hay que volver a hablar.
+    const fallBackForMemory = async () => {
+      onEvent?.({ type: "fallback", stage: "memory", message: "not enough free memory to transcribe" });
+      done(await listenWithAndroid(onEvent));
+    };
     const stopAndTranscribe = async () => {
-      if (whisperSession === null) return;
-      whisperSession = null;
+      if (stopping || finished) return;
+      stopping = true;
+      if (whisperSession === mine) whisperSession = null;
       let rec: { path: string; durationMs: number } | null;
       try {
         rec = await native.stopRecording!();
@@ -213,6 +247,22 @@ function listenWithWhisper(onEvent?: (event: VoiceEvent) => void): Promise<strin
       if (!rec) {
         await deleteWav();
         return done(null);
+      }
+      // H-1 (auditoría profunda): la puerta de memoria se cobró al empezar
+      // a grabar, pero los ~388 MB se gastan AHORA, hasta 30 s después
+      // (puede haber un turno generando o un modelo de fotos cargado): se
+      // vuelve a cobrar con la memoria de este momento.
+      try {
+        const { whisperAsset, whisperFitsNow } = await import("./whisperDictation");
+        const { readRamSnapshot } = await import("../inference/ramBudget");
+        const asset = whisperAsset();
+        if (!asset || !whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) {
+          await deleteWav();
+          return fallBackForMemory();
+        }
+      } catch {
+        await deleteWav();
+        return fallBackForMemory();
       }
       onEvent?.({ type: "transcribing" });
       try {
@@ -236,11 +286,11 @@ function listenWithWhisper(onEvent?: (event: VoiceEvent) => void): Promise<strin
         const { dictationWavPath, WHISPER_MAX_RECORD_MS } = await import("./whisperDictation");
         wavPath = dictationWavPath(FileSystem.cacheDirectory ?? "");
         limitSub = native.addListener("onRecordLimit", () => void stopAndTranscribe());
-        whisperSession = { stop: () => void stopAndTranscribe() };
+        whisperSession = mine;
         await native.startRecording!(wavPath, WHISPER_MAX_RECORD_MS);
         onEvent?.({ type: "start" });
       } catch (e) {
-        whisperSession = null;
+        if (whisperSession === mine) whisperSession = null;
         limitSub?.remove();
         await deleteWav();
         // El permiso de micrófono denegado no es un fallo de Whisper: Android

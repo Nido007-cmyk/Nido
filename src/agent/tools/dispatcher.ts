@@ -259,7 +259,7 @@ export async function dispatchToolCallDetailed(
     actionLog.record(validated.tool.name, "disabled");
     return {
       status: "disabled",
-      text: `La herramienta "${validated.tool.name}" está desactivada por el usuario en los permisos del agente. No la uses; dile al usuario que puede activarla en Acerca de.`,
+      text: `La herramienta "${validated.tool.name}" está desactivada por el usuario en los permisos del agente. No la uses; dile al usuario que puede activarla en Ajustes, en los permisos del agente.`,
     };
   }
 

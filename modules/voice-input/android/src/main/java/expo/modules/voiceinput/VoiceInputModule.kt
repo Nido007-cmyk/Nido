@@ -27,6 +27,9 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Offline speech-to-text via Android's built-in SpeechRecognizer with
@@ -57,10 +60,19 @@ class VoiceInputModule : Module() {
   // WAV en la caché de la app, solo en el teléfono. La transcribe
   // whisper.cpp (src/voice/whisperDictation.ts) y el JS borra el fichero
   // en cuanto termina. Nada sale del teléfono.
-  @Volatile private var recording = false
+  //
+  // 0.1.128 (auditoría profunda H-6): cada grabación lleva su propia
+  // bandera y su cerrojo. stopRecording solo resuelve cuando el hilo ha
+  // escrito la cabecera WAV y cerrado el fichero; si no termina a tiempo,
+  // rechaza (el JS borra el audio y cae al reconocedor de Android) en vez
+  // de entregar un WAV con la cabecera a ceros. Un hilo viejo que acabe
+  // tarde ya no puede apagar una grabación nueva: solo toca su bandera.
+  private class RecordSession(val path: String, val startedAt: Long) {
+    val active = AtomicBoolean(true)
+    val finished = CountDownLatch(1)
+  }
+  @Volatile private var session: RecordSession? = null
   private var recordThread: Thread? = null
-  private var recordPath: String? = null
-  private var recordStartedAt = 0L
 
   override fun definition() = ModuleDefinition {
     Name("VoiceInput")
@@ -98,21 +110,25 @@ class VoiceInputModule : Module() {
     // Para la grabación y resuelve con { path, durationMs } (o null si no
     // había ninguna).
     AsyncFunction("stopRecording") { promise: Promise ->
-      val thread = recordThread
-      val path = recordPath
-      if (thread == null || path == null) {
+      val current = session
+      if (current == null) {
         promise.resolve(null)
         return@AsyncFunction
       }
-      recording = false
+      current.active.set(false)
       Thread {
-        try {
-          thread.join(3000)
+        val done = try {
+          current.finished.await(STOP_WAIT_MS, TimeUnit.MILLISECONDS)
         } catch (_: InterruptedException) {
+          false
         }
-        recordThread = null
-        recordPath = null
-        promise.resolve(mapOf("path" to path, "durationMs" to (System.currentTimeMillis() - recordStartedAt).toDouble()))
+        if (!done) {
+          // El hilo sigue escribiendo: el WAV aún no tiene cabecera.
+          promise.reject("E_RECORD_NOT_FINISHED", "Recording thread did not finish in time", null)
+          return@Thread
+        }
+        if (session === current) session = null
+        promise.resolve(mapOf("path" to current.path, "durationMs" to (System.currentTimeMillis() - current.startedAt).toDouble()))
       }.start()
     }
 
@@ -178,7 +194,7 @@ class VoiceInputModule : Module() {
     }
 
     OnDestroy {
-      recording = false
+      session?.active?.set(false)
       mainHandler.post {
         recognizer?.destroy()
         recognizer = null
@@ -266,7 +282,8 @@ class VoiceInputModule : Module() {
   }
 
   private fun beginRecording(path: String, maxMs: Int, promise: Promise) {
-    if (recording) {
+    // Una grabación activa, o un hilo anterior que aún no ha terminado.
+    if (session?.active?.get() == true || recordThread?.isAlive == true) {
       promise.reject("E_BUSY", "Already recording", null)
       return
     }
@@ -296,9 +313,8 @@ class VoiceInputModule : Module() {
       promise.reject("E_RECORD_FAILED", e.message ?: "Cannot open file", e)
       return
     }
-    recording = true
-    recordPath = file.absolutePath
-    recordStartedAt = System.currentTimeMillis()
+    val rec = RecordSession(file.absolutePath, System.currentTimeMillis())
+    session = rec
     val limit = if (maxMs > 0) maxMs.toLong() else 60_000L
     recordThread = Thread {
       val buf = ByteArray(minBuf)
@@ -306,13 +322,13 @@ class VoiceInputModule : Module() {
       var hitLimit = false
       try {
         record.startRecording()
-        while (recording) {
+        while (rec.active.get()) {
           val n = record.read(buf, 0, buf.size)
           if (n > 0) {
             out.write(buf, 0, n)
             dataBytes += n
           }
-          if (System.currentTimeMillis() - recordStartedAt >= limit) {
+          if (System.currentTimeMillis() - rec.startedAt >= limit) {
             hitLimit = true
             break
           }
@@ -325,11 +341,18 @@ class VoiceInputModule : Module() {
           writeWavHeader(out, dataBytes, rate)
           out.close()
         } catch (_: Exception) {}
-        recording = false
+        rec.active.set(false)
+        // La cabecera ya está escrita y el fichero cerrado: ahora sí.
+        rec.finished.countDown()
         if (hitLimit) sendEvent("onRecordLimit", mapOf<String, Any?>())
       }
     }.also { it.start() }
     promise.resolve(null)
+  }
+
+  private companion object {
+    /** Espera máxima de stopRecording a que el hilo cierre el WAV. */
+    const val STOP_WAIT_MS = 3000L
   }
 
   /** Cabecera RIFF/WAVE de 44 bytes para PCM 16 bits mono. */

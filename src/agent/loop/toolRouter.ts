@@ -24,6 +24,7 @@
  * Puro salvo las dependencias inyectadas. 100% testeable.
  */
 
+import { classifyPeelingCourtesy } from "./courtesy";
 import { mentionsTerm } from "./memoryEquiv";
 import { nextOccurrence } from "../memory/reminderRepeat";
 import { convertUnits } from "../tools/convert";
@@ -1107,6 +1108,17 @@ const CURRENCY_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
  * null si no hay patrón claro (el flujo normal sigue igual).
  */
 export function extractToolAction(userText: string, now: Date = new Date()): ToolAction | null {
+  // 0.1.128 (auditoría profunda M-1/M-2): la cortesía al cerrar se pela con doble pasada.
+  // Un mensaje con su cuerpo dictado («manda a Ana: ven, por favor»): la
+  // cortesía es para quien lo recibe y se queda.
+  return classifyPeelingCourtesy(
+    userText ?? "",
+    (t) => extractToolActionCore(t, now),
+    (raw) => raw.kind === "nidoSend" && typeof raw.text === "string" && raw.text.trim().length > 0,
+  );
+}
+
+function extractToolActionCore(userText: string, now: Date): ToolAction | null {
   const t = clean(userText ?? "");
   if (!t || t.length > 600) return null;
 
@@ -1698,9 +1710,9 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
   },
   opened: { es: "Abriendo {{url}}…", en: "Opening {{url}}…", pt: "Abrindo {{url}}…" },
   disabled: {
-    es: "La herramienta «{{tool}}» está desactivada. Puedes activarla en Acerca de → Permisos del agente.",
-    en: "The “{{tool}}” tool is turned off. You can turn it on in About → Agent permissions.",
-    pt: "A ferramenta “{{tool}}” está desativada. Você pode ativá-la em Sobre → Permissões do agente.",
+    es: "La herramienta «{{tool}}» está desactivada. Puedes activarla en Ajustes, en los permisos del agente.",
+    en: "The “{{tool}}” tool is turned off. You can turn it on in Settings, in the agent permissions.",
+    pt: "A ferramenta “{{tool}}” está desativada. Você pode ativá-la nos Ajustes, nas permissões do agente.",
   },
   cancelled: { es: "Entendido, no hice nada.", en: "Understood, I did nothing.", pt: "Entendido, não fiz nada." },
   failed: { es: "No pude completar la acción: {{reason}}", en: "I couldn't complete the action: {{reason}}", pt: "Não consegui concluir a ação: {{reason}}" },

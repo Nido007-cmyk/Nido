@@ -50,6 +50,9 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   recibes un resumen diario a las 8:00 (viene apagado). Puedes preguntar en
   español, inglés o portugués por algo que guardaste en otra de las tres, y
   «olvida mi color favorito» borra ese recuerdo después de que lo confirmes.
+  Si le dices lo contrario de algo que recuerda, gana lo último que dijiste
+  (0.1.128). «Mi memoria» lo enseña todo («Ver más») y de dónde viene cada
+  dato.
 - **Actúa cuando se lo pides**: recordatorios (una vez, o cada día, semana,
   mes o año), cuentas atrás, notas, eventos de calendario, conversión de
   unidades, cálculos, abrir enlaces. Todo lo que tiene efecto fuera de la
