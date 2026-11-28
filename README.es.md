@@ -72,6 +72,12 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   respuestas muestran los artículos de donde salen, con una línea que cuenta
   qué frases salen de ellos y cuáles del modelo sin fuente; si nada de la base
   encaja de verdad, no se muestra ninguna fuente.
+- **Borrador para Qwen2.5-7B, experimental** (0.1.127): en teléfonos de
+  8 GB o más puedes encender Ajustes → Modelos de IA → «Borrador para
+  Qwen2.5-7B»: Qwen2.5-0.5B propone tokens y Qwen2.5-7B los comprueba de una
+  vez, así que la calidad no cambia. Apagado por defecto y sin promesa de
+  velocidad: medido en un ordenador fue ×1,13 en total, ×2,28 en listas de
+  números y casi ×1 en prosa normal (docs/perf/ESPECULATIVA_2026-11-28.md).
 - **Preguntar sobre una foto, en el teléfono** (0.1.126): toca «+» en el
   chat, elige una foto y pregunta. En teléfonos pequeños con LFM2-VL-450M
   (unos 323 MB; español e inglés), y con la parte de visión del Gemma 4

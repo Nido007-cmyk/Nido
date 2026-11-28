@@ -337,6 +337,19 @@ Status). `scripts/setup-models.sh` hace la verificación sha256 autoritativa, un
 en la máquina de desarrollo, antes de que `expo prebuild` embeba los archivos en el
 build.
 
+## Decodificación especulativa (0.1.127, experimental)
+
+En aparatos con 8 GiB de RAM o más, con el ajuste encendido (apagado por
+defecto) y `qwen2.5-0.5b-instruct-q4km` descargado, `qwen2.5-7b-instruct-q4km`
+se carga con `speculative: { type: "draft-simple", n_max: 4, p_min: 0.6 }` de
+llama.rn y el 0.5B como borrador en CPU (`src/inference/speculative.ts`). Los
+pesos y la KV del borrador entran en el mismo plan de carga; si con él el
+modelo no conserva el mismo contexto y perfil, se carga sin él, y si llama.cpp
+rechaza la pareja, el mismo perfil carga sin borrador. Medido con llama.cpp
+b12445 en CPU (docs/perf/ESPECULATIVA_2026-11-28.md): 7B + 0.5B ×1,13 (×2,28
+al contar, ×0,93–×1,14 en prosa), mismo texto; 1.5B + 0.5B ×0,83, así que esa
+pareja no se ofrece.
+
 ## Fotos (0.1.126)
 
 Preguntar sobre una foto usa un proyector de visión (mmproj) encima de un

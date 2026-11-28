@@ -359,6 +359,19 @@ documented limitation — see `ARCHITECTURE.md` Status). `scripts/setup-models.s
 does the authoritative sha256 verification, once, on the dev machine, before
 `expo prebuild` bundles the files into the build.
 
+## Speculative decoding (0.1.127, experimental)
+
+On devices with 8 GiB of RAM or more, with the setting on (off by default)
+and `qwen2.5-0.5b-instruct-q4km` downloaded, `qwen2.5-7b-instruct-q4km` loads
+with llama.rn's `speculative: { type: "draft-simple", n_max: 4, p_min: 0.6 }`
+and the 0.5B as draft on CPU (`src/inference/speculative.ts`). The draft's
+weights and KV go into the same load plan; if the model would not keep the
+same context and profile with it, it loads without it, and if llama.cpp
+rejects the pair, the same profile loads without it. Measured with llama.cpp
+b12445 on CPU (docs/perf/ESPECULATIVA_2026-11-28.md): 7B + 0.5B ×1.13
+(×2.28 counting, ×0.93–×1.14 on prose), same text; 1.5B + 0.5B ×0.83, so that
+pair is not offered.
+
 ## Photos (0.1.126)
 
 Asking about a photo uses a vision projector (mmproj) on top of a language

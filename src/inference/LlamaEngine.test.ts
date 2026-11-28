@@ -264,6 +264,12 @@ vi.mock("ram-monitor", () => ({
 // is stubbed so engine behavior is tested in isolation.
 // m-80: el stub ya no es «siempre válido» a ciegas — un test puede poner
 // mockTrustError y probar que la carga se niega antes de initLlama.
+// 0.1.127: el ajuste de la decodificación especulativa (por defecto apagado).
+let mockSpeculativeEnabled = false;
+vi.mock("../models/settings", async (orig) => ({
+  ...(await orig<typeof import("../models/settings")>()),
+  getSpeculativeEnabled: async () => mockSpeculativeEnabled,
+}));
 vi.mock("../models/modelTrust", () => ({
   assertTrustedModelFileByName: vi.fn(async () => {
     if (mockTrustError) throw mockTrustError;
@@ -1418,6 +1424,84 @@ describe("P2.4 telemetry", () => {
       await engine.unload();
     } finally {
       mockStopVerdict = null;
+    }
+  });
+
+  it("0.1.127: decodificación especulativa — solo con el ajuste, aparato grande, borrador descargado y si cabe sin cambiar el plan", async () => {
+    const GiB = 1024 ** 3;
+    const MiB = 1024 ** 2;
+    const DRAFT = "qwen2.5-0.5b-instruct-q4km.gguf";
+    const TARGET = "models/qwen2.5-7b-instruct-q4km.gguf";
+    mockFileSizes["qwen2.5-7b-instruct-q4km.gguf"] = 4683074240;
+    mockFileSizes["qwen2.5-1.5b-instruct-q4km.gguf"] = 986048768;
+    const TIGHT_AVAIL = 5.6 * GiB; // el 7B cabe con su contexto; con el borrador, no
+    const lastInitParams = () => initCalls[initCalls.length - 1] as Record<string, unknown> | undefined;
+    try {
+      mockTotalRamBytes = 12 * GiB;
+      mockAvailMemory = { availBytes: 8 * GiB, thresholdBytes: 300 * MiB, lowMemory: false };
+      // Apagado (por defecto): sin borrador.
+      mockSpeculativeEnabled = false;
+      let engine = new LlamaEngine();
+      await engine.load(TARGET);
+      expect(engine.getModelInfo()?.speculativeDraft).toBeUndefined();
+      expect(lastInitParams()?.speculative).toBeUndefined();
+      await engine.unload();
+      // Encendido, aparato de 12 GiB, borrador descargado (el mock da su tamaño de catálogo): con borrador.
+      mockSpeculativeEnabled = true;
+      engine = new LlamaEngine();
+      await engine.load(TARGET);
+      expect(engine.getModelInfo()?.speculativeDraft).toBe("qwen2.5-0.5b-instruct-q4km");
+      expect(lastInitParams()?.speculative).toEqual({
+        type: "draft-simple",
+        n_max: 4,
+        p_min: 0.6,
+        draft: { model: `/docs/models/${DRAFT}`, n_gpu_layers: 0 },
+      });
+      await engine.unload();
+      // Si llama.cpp rechaza la pareja, el MISMO perfil carga sin borrador.
+      const prevReject = rejectInit;
+      rejectInit = (p: Record<string, unknown>) => !!p.speculative;
+      engine = new LlamaEngine();
+      await engine.load(TARGET);
+      expect(engine.getModelInfo()?.speculativeDraft).toBeUndefined();
+      expect(lastInitParams()?.speculative).toBeUndefined();
+      rejectInit = prevReject;
+      await engine.unload();
+      // Qwen2.5-1.5B: medido más lento con el borrador (×0,83) → sin pareja.
+      engine = new LlamaEngine();
+      await engine.load("models/qwen2.5-1.5b-instruct-q4km.gguf");
+      expect(engine.getModelInfo()?.speculativeDraft).toBeUndefined();
+      expect(lastInitParams()?.speculative).toBeUndefined();
+      await engine.unload();
+      // Aparato grande pero con poca memoria libre AHORA: el modelo cabe
+      // con su contexto, el borrador no → se carga sin borrador (nunca se
+      // quita contexto para meterlo).
+      mockAvailMemory = { availBytes: TIGHT_AVAIL, thresholdBytes: 300 * MiB, lowMemory: false };
+      engine = new LlamaEngine();
+      await engine.load(TARGET);
+      expect(engine.isLoaded).toBe(true);
+      expect(engine.getModelInfo()?.speculativeDraft).toBeUndefined();
+      expect(lastInitParams()?.speculative).toBeUndefined();
+      const ctxWithoutDraft = engine.getModelInfo()?.nCtx;
+      await engine.unload();
+      mockSpeculativeEnabled = false;
+      engine = new LlamaEngine();
+      await engine.load(TARGET);
+      expect(engine.getModelInfo()?.nCtx).toBe(ctxWithoutDraft);
+      await engine.unload();
+      mockSpeculativeEnabled = true;
+      // Aparato de menos de 8 GiB (7,9 GiB, con memoria libre de sobra): nunca.
+      mockTotalRamBytes = 7.9 * GiB;
+      mockAvailMemory = { availBytes: 7.6 * GiB, thresholdBytes: 300 * MiB, lowMemory: false };
+      engine = new LlamaEngine();
+      await engine.load(TARGET);
+      expect(engine.getModelInfo()?.speculativeDraft).toBeUndefined();
+      await engine.unload();
+    } finally {
+      mockSpeculativeEnabled = false;
+      mockAvailMemory = null;
+      delete mockFileSizes["qwen2.5-1.5b-instruct-q4km.gguf"];
+      delete mockFileSizes["qwen2.5-7b-instruct-q4km.gguf"];
     }
   });
 

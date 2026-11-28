@@ -44,6 +44,11 @@ interface Settings {
    * (whisperSuspended); un éxito o una versión nueva lo reinician.
    */
   whisperFailures?: { count: number; appVersion: string };
+  /**
+   * 0.1.127 (etapa 3): decodificación especulativa con borrador (solo en
+   * aparatos de 8 GiB o más; speculative.ts). Apagada por defecto.
+   */
+  speculativeEnabled?: boolean;
   readAloudEnabled?: boolean;
   /** 0.1.60: resumen diario de las 8:00. Opt-in (constitución §9). */
   dailySummaryEnabled?: boolean;
@@ -449,6 +454,18 @@ export async function getVoiceOnDeviceOnly(): Promise<boolean> {
 export async function setVoiceOnDeviceOnly(onDeviceOnly: boolean): Promise<void> {
   return mutateSettings((s) => {
     s.voiceOnDeviceOnly = onDeviceOnly;
+  });
+}
+
+/** 0.1.127: decodificación especulativa (por defecto apagada). */
+export async function getSpeculativeEnabled(): Promise<boolean> {
+  const s = await readSettings();
+  return s.speculativeEnabled ?? false;
+}
+
+export async function setSpeculativeEnabled(enabled: boolean): Promise<void> {
+  return mutateSettings((s) => {
+    s.speculativeEnabled = enabled;
   });
 }
 

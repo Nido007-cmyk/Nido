@@ -2756,6 +2756,9 @@ export function ChatScreen({
               cachedPromptTokens: visibleGen.timings.cacheN,
             }
           : {}),
+        ...(tokensGenerated > 0 && visibleGen?.draft
+          ? { draftProposed: visibleGen.draft.proposed, draftAccepted: visibleGen.draft.accepted }
+          : {}),
         peakRssBytes: peakRss.stop(),
         timestamp: Date.now(),
         totalLatencyMs: durationMs,

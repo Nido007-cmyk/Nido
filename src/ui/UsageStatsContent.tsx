@@ -437,6 +437,16 @@ export function UsageStatsContent() {
                 })}
               />
             ) : null}
+            {/* 0.1.127: aceptación del borrador especulativo (solo si lo hubo). */}
+            {stats.tokensGenerated > 0 && stats.draftProposed !== undefined && stats.draftAccepted !== undefined ? (
+              <TelemetryRow
+                label={t("settings.specTitle")}
+                value={t("usageStats.specStats", {
+                  accepted: String(stats.draftAccepted),
+                  proposed: String(stats.draftProposed),
+                })}
+              />
+            ) : null}
             <TelemetryRow
               label={t("usageStats.firstToken")}
               value={stats.tokensGenerated > 0 ? formatMs(stats.ttftMs) : "—"}

@@ -258,6 +258,31 @@ export function ModelSetupScreen(props: Props) {
   // NPU que la puerta reconozca y la opción NI SE VE (la puerta es el
   // diseño: lo que el aparato no corre bien no se ofrece).
   const [npuEnabled, setNpuEnabledState] = useState(false);
+  // 0.1.127 (etapa 3): decodificación especulativa (solo 8 GiB o más).
+  const [specEnabled, setSpecEnabledState] = useState(false);
+  const [specDeviceOk, setSpecDeviceOk] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { getSpeculativeEnabled } = await import("../models/settings");
+        const { SPECULATIVE_MIN_TOTAL_RAM } = await import("../inference/speculative");
+        const { getDeviceTotalRamBytes } = await import("ram-monitor");
+        setSpecEnabledState(await getSpeculativeEnabled());
+        setSpecDeviceOk((getDeviceTotalRamBytes() ?? 0) >= SPECULATIVE_MIN_TOTAL_RAM);
+      } catch {
+        setSpecDeviceOk(false);
+      }
+    })();
+  }, []);
+  const toggleSpec = useCallback(async (value: boolean) => {
+    setSpecEnabledState(value);
+    try {
+      const { setSpeculativeEnabled } = await import("../models/settings");
+      await setSpeculativeEnabled(value);
+    } catch {
+      setSpecEnabledState(!value);
+    }
+  }, []);
   const [npuDevice, setNpuDevice] = useState<string | null>(null);
   const [benchBusy, setBenchBusy] = useState(false);
   const [benchReport, setBenchReport] = useState<ModelBenchReport | null>(null);
@@ -871,7 +896,7 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.models")}</Text>}
-        {match(t("modelSetupScreen.sections.models"), t("modelSetupScreen.installedModels"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle")) && (
+        {match(t("modelSetupScreen.sections.models"), t("modelSetupScreen.installedModels"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("settings.specTitle")) && (
           <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
             <View style={styles.hapticRow}>
               <View style={{ flex: 1 }}>
@@ -898,6 +923,22 @@ export function ModelSetupScreen(props: Props) {
                 <Text style={styles.hapticRowValue}>{t("settings.npuAccelOthers", { models: NPU_SKIPPED_LABELS })}</Text>
               </>
             )}
+            {/* 0.1.127 (etapa 3): decodificación especulativa, apagada por defecto. */}
+            <View style={styles.hapticRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.hapticRowLabel}>{t("settings.specTitle")}</Text>
+                <Text style={styles.hapticRowValue}>{t("settings.specDesc")}</Text>
+                {!specDeviceOk && <Text style={styles.hapticRowValue}>{t("settings.specSmallDevice")}</Text>}
+              </View>
+              <Switch
+                value={specEnabled && specDeviceOk}
+                onValueChange={toggleSpec}
+                disabled={!specDeviceOk}
+                accessibilityLabel={t("settings.specTitle")}
+                trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                thumbColor={colors.bg.card}
+              />
+            </View>
             <Text style={styles.sectionHeading}>{t("modelSetupScreen.installedModels")}</Text>
             <FlatList
               data={[
