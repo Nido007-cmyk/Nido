@@ -120,7 +120,8 @@ describe("D/F3 deterministic self-knowledge titles", () => {
     // which keeps the KV cache prefix for the next question.
     const calls = CHAT_SCREEN_SRC.match(/generateSessionTitle\(query\)/g) ?? [];
     expect(calls.length).toBe(0);
-    expect((CHAT_SCREEN_SRC.match(/titleFromQuestion\(query\)/g) ?? []).length).toBe(2);
+    // 0.1.126: la tercera es la del turno de foto (también sin modelo).
+    expect((CHAT_SCREEN_SRC.match(/titleFromQuestion\(query\)/g) ?? []).length).toBe(3);
     expect(generateMock).not.toHaveBeenCalled();
   });
 

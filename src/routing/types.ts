@@ -35,6 +35,8 @@ export type TaskType =
   | "extract"
   | "translate"
   | "code"
+  /** 0.1.126: una pregunta sobre una foto (src/vision/photoQuestion.ts). */
+  | "photo"
   | "unknown";
 
 /**
