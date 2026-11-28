@@ -112,6 +112,56 @@ describe("sin sobre-pela: cuando la cortesía ES el contenido, queda íntegra", 
   });
 });
 
+describe("C-1 (re-auditoría del PR #426): la clase «es/é + forma de petición» no trunca el contenido", () => {
+  it("notas: tras la cópula, la cortesía ES el contenido atribuido", () => {
+    expect(extractToolAction("anota que la contraseña es por favor", now)).toMatchObject({
+      kind: "noteSave",
+      body: "la contraseña es por favor",
+    });
+    expect(extractToolAction("anota que la clave es please", now)).toMatchObject({
+      kind: "noteSave",
+      body: "la clave es please",
+    });
+  });
+
+  it("hechos (es/pt): la misma clase en la memoria larga", () => {
+    expect(extractRememberFact("recuerda que mi contraseña es por favor")).toMatchObject({
+      content: "mi contraseña es por favor",
+    });
+    expect(extractRememberFact("lembre que minha senha é por favor")).toMatchObject({
+      content: "minha senha é por favor",
+    });
+  });
+
+  it("guardas: la cortesía de mando se sigue pelando", () => {
+    expect(extractToolAction("anota que el tren sale a las seis, por favor", now)).toMatchObject({
+      kind: "noteSave",
+      body: "el tren sale a las seis",
+    });
+    expect(extractToolAction("qué hora es, porfa", now)).toMatchObject({ kind: "time", lang: "es" });
+    expect(extractToolAction("qué hora es porfa", now)).toMatchObject({ kind: "time", lang: "es" });
+  });
+});
+
+describe("C-2 (re-auditoría del PR #426): la cortesía que abre frase tras un punto se pela", () => {
+  const cases: Array<[string, Record<string, unknown>]> = [
+    ["crea una nota. Por favor", { kind: "noteStarter", lang: "es" }],
+    ["remind me. Please", { kind: "reminderStarter", lang: "en" }],
+    ["salva uma nota. Por favor", { kind: "noteStarter", lang: "pt" }],
+    ["lista mis notas. Gracias", { kind: "noteList", lang: "es" }],
+  ];
+  it.each(cases)("%s", (text, expected) => {
+    expect(extractToolAction(text, now)).toMatchObject(expected);
+  });
+
+  it("el título dentro de la misma frase sigue íntegro", () => {
+    expect(extractToolAction("anota que la canción se llama Por favor", now)).toMatchObject({
+      body: "la canción se llama Por favor",
+    });
+    expect(peelTrailingCourtesy("la canción se llama Por favor")).toBe("la canción se llama Por favor");
+  });
+});
+
 describe("las piezas", () => {
   it("peelTrailingCourtesy: formas medidas, como mucho dos encadenadas, nunca deja vacío", () => {
     expect(peelTrailingCourtesy("lista mis notas, gracias 🙏")).toBe("lista mis notas");

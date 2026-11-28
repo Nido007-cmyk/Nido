@@ -77,6 +77,13 @@ export interface DispatchOptions {
    * puede completar tarde). Por defecto, DEFAULT_TOOL_TIMEOUT_MS.
    */
   toolTimeoutMs?: number;
+  /**
+   * 0.1.128 (re-auditoría del PR #426, C-3): la lengua del turno. La
+   * instrucción de «desactivada» se la lee el MODELO y debe salir en
+   * el idioma del usuario, como la forma de PC. Opcional para no
+   * romper llamadores; sin ella, español (la lengua de la casa).
+   */
+  lang?: "es" | "en" | "pt";
 }
 
 /**
@@ -243,6 +250,22 @@ export interface DispatchOutcome {
  * devuelve también el estado, para que los pre-routers deterministas
  * respondan al usuario en su idioma sin interpretar el texto.
  */
+/**
+ * C-3 (re-auditoría del PR #426): la instrucción al modelo cuando la
+ * herramienta está desactivada, en la lengua del turno. La cláusula de
+ * ruta es la letra asentada («en Ajustes, en los permisos del agente»
+ * y sus espejos, la de los enrutadores); el resto conserva el contenido
+ * de siempre: desactivada por el usuario, no la uses, díselo.
+ */
+const DISABLED_TOOL_TEXT: Record<"es" | "en" | "pt", (name: string) => string> = {
+  es: (name) =>
+    `La herramienta "${name}" está desactivada por el usuario en los permisos del agente. No la uses; dile al usuario que puede activarla en Ajustes, en los permisos del agente.`,
+  en: (name) =>
+    `The "${name}" tool is turned off by the user in the agent permissions. Do not use it; tell the user they can turn it on in Settings, in the agent permissions.`,
+  pt: (name) =>
+    `A ferramenta "${name}" está desativada pelo usuário nas permissões do agente. Não a uses; diz ao usuário que pode ativá-la nos Ajustes, nas permissões do agente.`,
+};
+
 export async function dispatchToolCallDetailed(
   call: { name: string; arguments?: Record<string, unknown> | null },
   handlers: Record<string, ToolHandler>,
@@ -259,7 +282,7 @@ export async function dispatchToolCallDetailed(
     actionLog.record(validated.tool.name, "disabled");
     return {
       status: "disabled",
-      text: `La herramienta "${validated.tool.name}" está desactivada por el usuario en los permisos del agente. No la uses; dile al usuario que puede activarla en Ajustes, en los permisos del agente.`,
+      text: DISABLED_TOOL_TEXT[options.lang ?? "es"](validated.tool.name),
     };
   }
 

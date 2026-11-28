@@ -30,7 +30,12 @@
  *    espacio (sin coma) es contenido, un título («la canción se llama Por
  *    favor», «the song is called Please Please Please»); y una forma
  *    repetida («please please») tampoco se pela. Con coma delante, sí:
- *    «Crea una nota, Por favor».
+ *    «Crea una nota, Por favor». Y tras un punto que cierra la frase, la
+ *    cortesía que abre la siguiente se pela (C-2: «crea una nota. Por
+ *    favor», la forma típica del dictado).
+ *  - Tras la cópula («es», «é») la cortesía es el contenido atribuido
+ *    («la contraseña es por favor»): la doble pasada la conserva íntegra
+ *    en las capturas (C-1).
  *  - Doble pasada: se clasifica el texto pelado y el sin pelar. Si el
  *    pelado clasifica, manda el pelado (su captura es la íntegra, sin la
  *    cortesía), salvo que el sin pelar capture un cuerpo dictado para otra
@@ -96,18 +101,30 @@ function peelOnce(text: string): string | null {
   // cortesía es TODO lo dictado.
   if (/:\s*$/.test(before)) return null;
   const withComma = /[,;]/.test(sep);
+  // C-2 (re-auditoría del PR #426): si la cortesía abre una frase nueva
+  // tras un punto que cerró la anterior («crea una nota. Por favor», la
+  // forma típica que produce el dictado), no es un título ni un
+  // agradecimiento dictado: es la cortesía a NIDO, como las demás.
+  const sentenceBreak = /[.!?]\s*$/.test(before);
   // Título: mayúscula inicial y sin coma delante → contenido.
-  if (!withComma && /^\p{Lu}/u.test(form)) return null;
+  if (!withComma && !sentenceBreak && /^\p{Lu}/u.test(form)) return null;
   // Repetida («please please»): contenido.
-  const prevChunk = before.replace(/[\s,;]+$/, "").toLowerCase();
+  const prevChunk = before.replace(/[\s,;.!?]+$/, "").toLowerCase();
   if (prevChunk.endsWith(form.toLowerCase().replace(/\s+/g, " "))) return null;
   // Lo dicho o lo nombrado: «decir gracias», «word is please».
   const prevWord = (prevChunk.match(/([\p{L}\p{N}]+)$/u)?.[1] ?? "").toLowerCase();
   if (!withComma && CONTENT_INTRODUCERS.has(prevWord)) return null;
   // Agradecimiento: solo con coma y sin dos puntos antes (en un cuerpo
-  // dictado tras «:», el «gracias» es del cuerpo).
-  if (THANKS_RE.test(form.replace(/\s+/g, " ")) && (!withComma || before.includes(":"))) return null;
-  const out = before.replace(/[\s,;:]+$/, "").trimEnd();
+  // dictado tras «:», el «gracias» es del cuerpo). Tras un punto que
+  // cierra la frase, el agradecimiento que abre la siguiente se pela
+  // como las demás formas, salvo que un cuerpo tras «:» lo reclame.
+  if (
+    THANKS_RE.test(form.replace(/\s+/g, " ")) &&
+    (!withComma || before.includes(":")) &&
+    !(sentenceBreak && !before.includes(":"))
+  )
+    return null;
+  const out = (sentenceBreak ? before.replace(/[\s,;:!.?]+$/, "") : before.replace(/[\s,;:]+$/, "")).trimEnd();
   return out.length > 0 ? out : null;
 }
 
@@ -131,26 +148,45 @@ export function hasTrailingCourtesy(text: string): boolean {
 }
 
 /**
+ * La cópula como última palabra del texto pelado: «la contraseña es»,
+ * «minha senha é». Tras ella, la cortesía no es un ruego a NIDO: es el
+ * contenido atribuido («la contraseña ES "por favor"»).
+ */
+const COPULA_TAIL_RE = /(?:^|\s)(?:es|é)$/iu;
+
+/**
  * Doble pasada: con cortesía final, se clasifica el texto pelado y el sin
  * pelar.
  *  - Si el pelado no clasifica, manda el sin pelar (lo de siempre).
  *  - Si el sin pelar captura un cuerpo DICTADO para otra persona (un
  *    mensaje: `keepRaw`), manda el sin pelar: la cortesía es para ella.
+ *  - C-1 (re-auditoría del PR #426): si la cortesía iba tras la cópula
+ *    («anota que la contraseña es por favor») y el sin pelar clasifica
+ *    al mismo tipo con captura que el pelado (`sameCapture`), manda el
+ *    sin pelar: su captura es la íntegra, con la cortesía dentro. Es la
+ *    doble pasada de PC acotada a la clase de la cópula: sin cópula
+ *    («el tren sale a las seis, por favor») manda el pelado, y si el
+ *    sin pelar no clasifica («qué hora es, porfa»), también.
  *  - Si no, manda el pelado: su captura es la íntegra, sin la cortesía.
  */
 export function classifyPeelingCourtesy<T>(
   text: string,
   classify: (t: string) => T | null,
   keepRaw?: (raw: T) => boolean,
+  sameCapture?: (peeled: T, raw: T) => boolean,
 ): T | null {
   const raw = text ?? "";
   const peeled = peelTrailingCourtesy(raw);
   if (peeled === raw.trim()) return classify(raw);
   const fromPeeled = classify(peeled);
   if (fromPeeled === null) return classify(raw);
-  if (keepRaw) {
+  const copula = sameCapture !== undefined && COPULA_TAIL_RE.test(peeled);
+  if (keepRaw || copula) {
     const fromRaw = classify(raw);
-    if (fromRaw !== null && keepRaw(fromRaw)) return fromRaw;
+    if (fromRaw !== null) {
+      if (keepRaw && keepRaw(fromRaw)) return fromRaw;
+      if (copula && sameCapture!(fromPeeled, fromRaw)) return fromRaw;
+    }
   }
   return fromPeeled;
 }

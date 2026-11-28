@@ -1255,6 +1255,7 @@ async function runAgentLoopCore(
         dispatchToolCallDetailed({ name, arguments: args }, handlers, {
           policyContext: [],
           onConfirm: options.onConfirmTool,
+          lang: options.lang,
         }),
       isDisabled: isToolDisabled,
       recordFind: (status) => actionLog.record("find_contact", status),
@@ -1268,6 +1269,7 @@ async function runAgentLoopCore(
       dispatchToolCallDetailed({ name, arguments: args }, handlers, {
         policyContext: [],
         onConfirm: options.onConfirmTool,
+        lang: options.lang,
       }),
     isDisabled: isToolDisabled,
     listNotes: options.listNoteTitles,
@@ -1801,6 +1803,9 @@ async function runAgentLoopCore(
     // M-20 (T-10, 0.1.99): la señal del turno llega también al
     // despacho (plazo M-15 por defecto del propio dispatcher).
     signal: options.signal,
+    // C-3 (0.1.128): la lengua del turno, para la letra de
+    // «desactivada» del despachador.
+    lang: options.lang,
   };
 
   // Cierre estándar del turno cuando ya no se genera más (pasos

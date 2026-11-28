@@ -817,7 +817,10 @@ const DIET_ALLERGY_RES: RegExp[] = [
 
 export function extractImplicitFact(userText: string): RememberExtraction | null {
   // 0.1.128 (auditoría profunda M-2): la cortesía no entra en la memoria larga.
-  return classifyPeelingCourtesy(userText, extractImplicitFactCore);
+  // C-1: tras la cópula («minha senha é por favor») la cortesía es el
+  // contenido: este extractor solo captura hechos, así que cualquier
+  // resultado del texto sin pelar es la misma captura, íntegra.
+  return classifyPeelingCourtesy(userText, extractImplicitFactCore, undefined, () => true);
 }
 
 function extractImplicitFactCore(userText: string): RememberExtraction | null {
@@ -933,7 +936,10 @@ function factContentOpensWithInfinitive(content: string): boolean {
  */
 export function extractRememberFact(userText: string): RememberExtraction | null {
   // 0.1.128 (auditoría profunda M-2): «mi color favorito es el azul, por favor» se guarda sin «por favor».
-  return classifyPeelingCourtesy(userText, extractRememberFactCore);
+  // C-1: tras la cópula («mi contraseña es por favor») la cortesía es el
+  // contenido atribuido y se conserva íntegra (mismo criterio que en
+  // extractImplicitFact: la única captura de este extractor es el hecho).
+  return classifyPeelingCourtesy(userText, extractRememberFactCore, undefined, () => true);
 }
 
 function extractRememberFactCore(userText: string): RememberExtraction | null {
