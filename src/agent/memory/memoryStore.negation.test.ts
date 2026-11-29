@@ -348,6 +348,90 @@ const TABLA_H6: Array<[string, string, "replace" | "coexist"]> = [
   ["mi perro se llama Toby", "mi perro no se llama Toby ni Rex", "coexist"],
 ];
 
+// ---------------------------------------------------------------------------
+// LOTE DE LA CASA 0.1.131 — H-6 RESTO (re-auditoría de Claude sobre la
+// 0.1.130, hallazgo 6 a medias): la mayoría de los pares ya se resolvían,
+// pero tres seguían conviviendo, medidos por la auditoría guardando de
+// verdad y reproducidos por la casa con la misma sonda antes de curar:
+//  (a) el «nada» intensificador en medio del resto negado («no me gusta
+//      nada el té»): el sobrante de la clase (B) era solo «nada», que no
+//      era relleno admisible ni palabra del marco;
+//  (b) la corrección inglesa con «isn't»: el marcador se lleva la cópula
+//      («is») que el afirmado sí trae, así que la subsecuencia no casaba,
+//      y el sobrante abre con el sujeto de la corrección («she's called
+//      Nala») antes de repetir el marco;
+//  (c) la corrección que abre con relleno («ahora») antes de repetir el
+//      marco («…ahora trabajo en una escuela»).
+// La cura extiende la lectura del marco de la clase (B) sin tocar las
+// guardas: las tablas de arriba (TABLE, TABLA28, TABLA_H6) quedan
+// intactas y sus «coexist» siguen conviviendo.
+
+const TABLA_H6_RESTO: Array<[string, string, "replace" | "coexist"]> = [
+  // Los tres pares de la re-auditoría, en los dos órdenes.
+  ["me gusta el té", "no me gusta nada el té", "replace"],
+  ["no me gusta nada el té", "me gusta el té", "replace"],
+  ["my cat is called Luna", "my cat isn't called Luna, she's called Nala", "replace"],
+  ["my cat isn't called Luna, she's called Nala", "my cat is called Luna", "replace"],
+  ["trabajo en un banco", "ya no trabajo en un banco, ahora trabajo en una escuela", "replace"],
+  ["ya no trabajo en un banco, ahora trabajo en una escuela", "trabajo en un banco", "replace"],
+  // La misma clase (a) en portugués.
+  ["gosto de chá", "não gosto nada de chá", "replace"],
+  // Guardas de la extensión: el sobrante que no repite el marco ni es
+  // relleno sigue conviviendo, y la cantidad distinta no es negación.
+  ["tengo dos hijos", "no tengo tres hijos", "coexist"],
+  ["mi perro se llama Toby", "mi perro no se llama Toby ni Rex", "coexist"],
+  ["me gusta el café", "no me gusta el café con leche", "coexist"],
+  // Barrido de la revisión a fondo de este lote: la misma clase más
+  // allá de los pares listados por la auditoría, en los tres idiomas.
+  ["I like coffee", "I don't like coffee at all", "replace"],
+  ["me gusta el café", "no me gusta nada el café", "replace"],
+  ["trabalho num banco", "já não trabalho num banco, agora trabalho numa escola", "replace"],
+  ["my dog is called Rex", "my dog isn't called Rex, he's called Max", "replace"],
+  ["mi gato se llama Luna", "mi gato no se llama Luna, se llama Nala", "replace"],
+  ["vivo en Madrid", "ya no vivo en Madrid, ahora vivo en Valencia", "replace"],
+  ["mi perro se llama Toby", "mi perro ya no se llama Toby, ahora se llama Max", "replace"],
+  ["me gusta el té", "no me gusta nada el té verde", "coexist"],
+  ["my cat is called Luna", "my other cat isn't called Luna", "coexist"],
+  ["tengo un perro", "no tengo un perro guía", "coexist"],
+  ["gosto de chá", "não gosto de chá verde", "coexist"],
+];
+
+describe("H-6 resto (0.1.131) — el «nada» en medio, el «isn't» y el relleno antes del marco", () => {
+  it.each(TABLA_H6_RESTO)("«%s» + «%s» → %s", async (stored, incoming, outcome) => {
+    const a = await saveFact({ content: stored, source: "user" });
+    const b = await saveFact({ content: incoming, source: "user" });
+    const rows = await getFacts(50);
+    if (outcome === "replace") {
+      expect(b.id).toBe(a.id);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].content).toBe(incoming);
+    } else {
+      expect(b.id).not.toBe(a.id);
+      expect(rows.map((r) => r.content).sort()).toEqual([stored, incoming].sort());
+    }
+  });
+
+  it("las piezas puras del resto y sus guardas", () => {
+    expect(negationContradiction("me gusta el té", "no me gusta nada el té")).toBe(true);
+    expect(negationContradiction("my cat is called Luna", "my cat isn't called Luna, she's called Nala")).toBe(true);
+    expect(negationContradiction("trabajo en un banco", "ya no trabajo en un banco, ahora trabajo en una escuela")).toBe(true);
+    expect(negationContradiction("tengo dos hijos", "no tengo tres hijos")).toBe(false);
+    expect(negationContradiction("mi perro se llama Toby", "mi perro no se llama Toby ni Rex")).toBe(false);
+    expect(negationContradiction("me gusta el café", "no me gusta el café con leche")).toBe(false);
+    // Barrido de la revisión a fondo: el intensificador desnudo
+    // («at all» como pareja pegada, «really», «realmente») es
+    // relleno; el cuantificador del objeto no («all the coffee»,
+    // «todo el café» conviven), y «at all» con cola de contenido
+    // tampoco («at all in the morning» acota la negación).
+    expect(negationContradiction("I like coffee", "I don't like coffee at all")).toBe(true);
+    expect(negationContradiction("I like coffee", "I really don't like coffee")).toBe(true);
+    expect(negationContradiction("me gusta el café", "realmente no me gusta el café")).toBe(true);
+    expect(negationContradiction("I like coffee", "I don't like all the coffee")).toBe(false);
+    expect(negationContradiction("me gusta el café", "no me gusta todo el café")).toBe(false);
+    expect(negationContradiction("I like tea", "I don't like tea at all in the morning")).toBe(false);
+  });
+});
+
 describe("H-6 (0.1.130) — las correcciones con reemplazo y el detalle en medio", () => {
   it.each(TABLA_H6)("«%s» + «%s» → %s", async (stored, incoming, outcome) => {
     const a = await saveFact({ content: stored, source: "user" });

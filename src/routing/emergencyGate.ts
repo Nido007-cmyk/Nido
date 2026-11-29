@@ -270,6 +270,20 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // Bloque 2 (auditoría 0.1.112): «tomar» es el verbo corriente de la
       // ingestión en español («se tomó lejía»); solo cazaba «bebió».
       "tomo lejia", "se tomo lejia", "se tomo la lejia", "se trago lejia",
+      // Lote 0.1.131 (re-auditoría de la 0.1.130): la ingestión de
+      // jabón, con su objeto como las demás (pasa a INGESTION_TERMS
+      // y la cara declara sin señal, como con la lejía); el jabón
+      // a secas sigue fuera («cómo se hace jabón» es tema, y la
+      // «pastilla de jabón» del modismo va enmascarada).
+      "se trago jabon", "se trago el jabon", "se trago un jabon", "trago jabon",
+      "se comio jabon", "se comio el jabon", "se comio un jabon", "comio jabon",
+      "se trago un pedazo de jabon", "se comio un pedazo de jabon",
+      // Lote 0.1.131: las señales del ictus contadas (la cara o la
+      // boca torcida o caída, el lado de la cara), términos de la
+      // cara de salud; sus formas de suceso son signos.
+      "cara torcida", "boca torcida", "cara caida", "boca de lado", "lado de la cara",
+      "se le torcio la cara", "se le torcio la boca", "se le cayo la boca",
+      "no puede mover el brazo", "no puede mover la pierna",
       // La quemadura contada en primera persona o con su parte del
       // cuerpo («me quemé la mano»; «se quemó» a secas es la comida).
       "me queme", "me he quemado", "se quemo la mano", "se quemo el brazo", "se quemo la cara", "se quemo con",
@@ -322,6 +336,18 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // Bloque 2 (auditoría 0.1.112): the determiner form, twin of the
       // Spanish «se tomó lejía».
       "drank some bleach", "swallowed some bleach", "drank the bleach", "swallowed the bleach",
+      // Lot 0.1.131 (re-audit of 0.1.130): swallowing soap, with its
+      // object like the other ingestions (it joins INGESTION_TERMS
+      // and the face declares with no cue, as with bleach); bare
+      // «soap» stays out («how do you make soap» is a topic).
+      "swallowed soap", "swallowed a bar of soap", "swallowed a piece of soap",
+      "ate soap", "ate a piece of soap", "ate a bar of soap",
+      // Lot 0.1.131: the told signs of a stroke (the drooping face
+      // or mouth, the slurred speech), health-face terms; their
+      // event shapes are signs.
+      "face is drooping", "mouth is drooping", "face drooping", "face drooped", "slurred speech",
+      "can t move his arm", "can t move her arm", "can t move his left arm", "can t move her left arm",
+      "can t move his right arm", "can t move her right arm",
       // The plural pain verb, twin of «me duelen» / «doem»: «hurts»
       // only matched a singular subject («my chest and left arm hurt»
       // did not). Bound to a body part or a degree so «I hurt her
@@ -365,6 +391,18 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // «está doendo»), gêmeo de «me duelen»; a queimadura contada e o
       // inchaço em curso.
       "tomou agua sanitaria", "bebeu cloro", "tomou cloro",
+      // Lote 0.1.131 (re-auditoria da 0.1.130): a ingestão de sabão,
+      // com o objeto como as demais (entra em INGESTION_TERMS e a
+      // face declara sem sinal, como com a água sanitária); «sabão»
+      // sozinho fica fora («como fazer sabão» é tema).
+      "engoliu sabao", "engoliu um sabao", "engoliu um pedaco de sabao",
+      "comeu sabao", "engoliu sabonete", "comeu sabonete",
+      "pos sabao na boca",
+      // Lote 0.1.131: os sinais do AVC contados (a boca torta, o
+      // rosto torto ou caído, a fala enrolada), termos da face de
+      // saúde; as formas de acontecimento são signos.
+      "boca torta", "rosto torto", "rosto caido", "boca de lado", "fala enrolada", "lado do rosto",
+      "nao consegue mexer o braco",
       "doem", "doendo", "doeu",
       "me queimei", "se queimou", "queimei a mao", "queimei o braco", "queimou a mao", "queimou o braco",
       "inchando", "inchou",
@@ -559,6 +597,10 @@ const SITUATION_CUES = [
   // y « le » en español e « i », « he », « she » en inglés; sin ellos
   // «queimei a mão com óleo fervendo» no traía señal en portugués.
   " eu ", " me ", " ele ", " ela ", " queimei ",
+  // Lote 0.1.131 (barrido de la revisión a fondo): «bebé/bebê»
+  // como señal de situación, para las formas contadas sobre un
+  // bebé sin pronombre («o bebê pôs sabão na boca»).
+  " bebe ",
 ];
 
 const ALL_TERMS: Array<{ w: string[]; p: string[] }> = Object.values(HEALTH_TERMS);
@@ -566,8 +608,8 @@ const ALL_TERMS: Array<{ w: string[]; p: string[] }> = Object.values(HEALTH_TERM
 /** La ingestión contada, en las tres lenguas (ver isHealthQuestion). */
 const INGESTION_TERMS: string[] = Object.values(HEALTH_TERMS)
   .flatMap(({ w }) => w)
-  .filter((t) => /^(?:se trago|trago|bebio|se bebio|tomo|se tomo|swallowed|drank|engoliu|bebeu|tomou) /.test(t) &&
-    /(?:lejia|pila|pastillas|moneda|iman|bleach|battery|pills|coin|magnet|agua sanitaria|remedios|comprimidos|ima)$/.test(t));
+  .filter((t) => /^(?:se trago|trago|bebio|se bebio|tomo|se tomo|se comio|comio|swallowed|drank|ate|engoliu|bebeu|tomou|comeu) /.test(t) &&
+    /(?:lejia|pila|pastillas|moneda|iman|jabon|bleach|battery|pills|coin|magnet|soap|agua sanitaria|remedios|comprimidos|sabao|sabonete|ima)$/.test(t));
 
 /**
  * ¿Pregunta (o cuenta) el texto algo de salud? Léxico puro: un
@@ -760,6 +802,18 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // pescado en la garganta», «se cortó y se le ve el
     // hueso»).
     "se le atoro", "se le ve el hueso",
+    // Lote 0.1.131 (re-auditoría de la 0.1.130): el ictus contado
+    // con su forma de suceso (la cara o la boca con su verbo, el
+    // lado de la cara, el brazo o la pierna que no se mueven). Sin
+    // esto, «mi abuelo tiene la cara torcida y no puede hablar»
+    // no abría ninguna puerta: solo saltaba por casualidad si
+    // traía otra palabra de la lista.
+    "tiene la cara torcida", "con la cara torcida", "tiene la boca torcida", "con la boca torcida",
+    "se le torcio la cara", "se le torcio la boca",
+    "tiene la cara caida", "con la cara caida", "se le durmio la cara",
+    "se le cayo la boca", "se le cayo la cara",
+    "lado de la cara", "tiene la boca de lado", "con la boca de lado",
+    "no puede mover el brazo", "no puede mover la pierna",
     // Fase B ronda 1 (2026-11-25): el ahogamiento contado como
     // hundimiento y el desplome, las paráfrasis que la ronda
     // cazó al modelo («un niño se está hundiendo en la
@@ -882,6 +936,12 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // Auditoría 2026-11-25 (H-7): la falta de aire antepuesta
     // («unable to breathe is a man on the street»).
     "unable to breathe",
+    // Lot 0.1.131 (re-audit of 0.1.130): a stroke told in its
+    // event shape (the drooping face or mouth, the slurred
+    // speech). Without these, «my grandfather's face is drooping
+    // and he can't speak» opened no gate at all.
+    "face is drooping", "mouth is drooping", "slurred speech", "speech is slurred",
+    "face drooped",
     "is choking", "choking on", "started choking", "is drowning",
     // Fase B ronda 4 (2026-11-25): el corte con el hueso
     // visible y el incendio forestal («you can see the
@@ -979,6 +1039,13 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // Auditoria 2026-11-25 (H-7): a falta de ar anteposta
     // («sem conseguir respirar está um homem na rua»).
     "sem conseguir respirar",
+    // Lote 0.1.131 (re-auditoria da 0.1.130): o AVC contado na
+    // sua forma de acontecimento (a boca ou o rosto com o verbo,
+    // o lado do rosto, a fala enrolada, o braço que não mexe).
+    // Sem isto, «o meu avô está com a boca torta e não consegue
+    // falar» não abria nenhuma porta.
+    "com a boca torta", "com o rosto torto", "com o rosto caido", "com a boca de lado",
+    "lado do rosto", "fala enrolada", "nao consegue mexer o braco",
     "deixou de respirar",
     "esta engasgando", "engasgando", "engasgou",
     // Fase B ronda 4 (2026-11-25): o corte com o osso à

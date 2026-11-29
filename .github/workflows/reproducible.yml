@@ -6,12 +6,13 @@
 # en ese release: así cualquiera puede comprobar que el APK de GitHub sale
 # exactamente del código publicado (mismo método que usan Signal y Briar).
 #
-# Estado (0.1.130, auditoría sobre la 0.1.129): las dos compilaciones del CI
-# coinciden entre sí, pero la comparación contra el APK publicado NO pasa:
-# librnllama.so difiere (medido: 12,97 MB contra 14,48 MB; el publicado
-# lleva el bueno). Hasta que una corrida de comparación salga verde, la
-# casa no afirma que el APK publicado sea reproducible byte a byte; la
-# caza sigue en las ramas repro/**, que disparan este mismo workflow.
+# Estado (0.1.131): la comparación contra el APK publicado de la 0.1.130
+# SÍ pasa. La corrida 46317313371 sobre el commit publicado cerró verde
+# en sus dos pasos: las dos compilaciones salen idénticas entre sí y la
+# compilación coincide byte a byte con el APK de la release
+# v0.1.130-alpha. La reproducibilidad queda demostrada sobre la 0.1.130,
+# que es la release medida; cada release nueva arranca esta misma
+# comprobación contra su propio APK.
 #
 # Las dos compilaciones van sin la clave de firma de NIDO (firma de debug):
 # la firma no se compara, solo el contenido.

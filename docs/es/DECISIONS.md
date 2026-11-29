@@ -116,6 +116,15 @@ archivo (y la [constitución](NIDO_CONSTITUTION.md) si toca una regla firme).
   release publicada salga verde, NIDO no afirma que el APK publicado sea
   reproducible byte a byte; la caza sigue en las ramas `repro/**`, que
   corren el mismo workflow.
+- **Actualización del 2026-11-29 (0.1.131):** la comparación ya pasó. La
+  corrida de compilación reproducible sobre el commit publicado de la
+  0.1.130 (corrida 46317313371) cerró en verde en sus dos pasos: las dos
+  compilaciones independientes salen idénticas entre sí, y la
+  compilación coincide byte a byte con el APK de la release
+  v0.1.130-alpha publicada. La reproducibilidad byte a byte del APK
+  publicado queda demostrada sobre la 0.1.130, que es la release
+  medida; cada release nueva sigue arrancando la misma comprobación
+  contra su propio APK.
 - **Se revisa si:** la revisión de F-Droid encuentra un bloqueo (por ejemplo,
   cómo trata la descarga de modelos y packs).
 - **Enmendada por D13 (2026-11-06):** la parte de Google Play de esta
