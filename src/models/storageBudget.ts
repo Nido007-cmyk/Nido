@@ -33,7 +33,8 @@ export type StorageCheck =
   | { ok: true; projectedBytes: number }
   | { ok: false; reason: "budget" | "disk"; projectedBytes: number; message: string };
 
-const gb = (b: number) => `${(b / 1024 ** 3).toFixed(1)}GB`;
+// L-32: el cómputo divide por 1024³ (binario): la etiqueta es GiB.
+const gb = (b: number) => `${(b / 1024 ** 3).toFixed(1)}GiB`;
 
 export function checkStorageForDownload(input: StorageCheckInput): StorageCheck {
   const projectedBytes = APP_RESERVE_BYTES + input.usedBytes + input.reservedBytes + input.downloadBytes;

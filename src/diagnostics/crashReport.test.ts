@@ -35,7 +35,7 @@ describe("crashReport", () => {
     const text = formatCrashReport(report, "1.0.0");
     expect(text).toContain("NIDO 1.0.0 · samsung SM-X210 · Android SDK 35");
     expect(text.indexOf("CRASH_NATIVE")).toBeLessThan(text.indexOf("LOW_MEMORY"));
-    expect(text).toContain("RSS 2000 MB");
+    expect(text).toContain("RSS 2000 MiB");
     expect(text).toContain("libsqlcipher.so");
     expect(text).toContain("JavascriptException: boom");
   });

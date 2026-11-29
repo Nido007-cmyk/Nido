@@ -535,6 +535,40 @@ describe("LlamaEngine load/unload", () => {
     expect(engine.isLoaded).toBe(false);
   });
 
+  it("L-32: the RAM refusal names the unit toGb computes in (GiB)", async () => {
+    mockTotalRamBytes = 2 * 1024 ** 3;
+    mockRssBytes = 1024 ** 3;
+    const engine = new LlamaEngine();
+    const err = await engine.load("models/a.gguf").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    const message = (err as Error).message;
+    // toGb divide por GiB: el mensaje lo dice o miente en la unidad.
+    expect(message).toMatch(/needs roughly [\d.]+GiB of RAM, but this device only has about [\d.]+GiB free \(of [\d.]+GiB total\)/);
+    expect(message).not.toMatch(/GB(?!i)/);
+  });
+
+  it("L-32: the vision projector refusal also names GiB", async () => {
+    const MiB = 1024 ** 2;
+    mockFileSizes["p.gguf"] = 100 * MiB;
+    try {
+      const engine = new LlamaEngine();
+      await engine.load("models/a.gguf");
+      // La memoria baja llega DESPUÉS de cargar (como en el
+      // caso del proyector de la 0.1.126): si no, la carga
+      // misma muere en su propio veredicto de RAM.
+      mockAvailMemory = { availBytes: 300 * MiB, thresholdBytes: 216 * MiB, lowMemory: false };
+      const err = await engine.attachProjector("models/p.gguf").catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(Error);
+      // need = 100 + 128 + 128 MiB = 0.3 GiB; free = 300 - 216 MiB = 0.1 GiB.
+      expect((err as Error).message).toBe(
+        "vision projector needs 0.3 GiB free; 0.1 GiB free right now",
+      );
+    } finally {
+      mockAvailMemory = null;
+      delete mockFileSizes["p.gguf"];
+    }
+  });
+
   it("loads when the model fits the device budget", async () => {
     const engine = new LlamaEngine();
     await engine.load("models/a.gguf");
