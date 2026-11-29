@@ -419,19 +419,51 @@ const HEALTH_EXCLUSIONS = [
   "escribiendo un cuento", "escribiendo una novela", "escribiendo una historia", "escribiendo un guion",
   "writing a story", "writing a novel", "writing a script", "writing a short story",
   "escrevendo um conto", "escrevendo um romance", "escrevendo uma historia",
-  // Lote de la casa (L-29, pieza 3 de la gemela de B-8): los
-  // modismos y usos figurados de términos directos que la
-  // medición cobró declarando. Cada una pasó la prueba de
-  // asimetría contra su contraejemplo medido: la forma
-  // excluida no puede ser parte de una consulta de salud real
-  // («parto de risa» solo es el modismo, el parto real no se
-  // cuenta así; «sick and tired of» con «of» es el modismo y
-  // el parte literal sin «of» sigue declarando; «is such a
-  // pain» con «is» es el modismo y «i have such a pain in my
-  // chest» sigue declarando). Batería: emergencyGate.erratasB8.
+];
+
+/**
+ * Los modismos de L-29 (pieza 3 de la gemela de B-8) viven en
+ * su propia lista desde la 0.1.130 (H-1 de la auditoría sobre
+ * la 0.1.129), porque su instrumento ya no es el veto: como
+ * exclusiones de HEALTH_EXCLUSIONS vetaban el MENSAJE ENTERO
+ * en las dos caras, y una emergencia real contada junto al
+ * modismo («estoy que me parto de risa pero me duele el pecho
+ * y no puedo respirar») salía sin salud y sin emergencia,
+ * donde la 0.1.128 declaraba las dos. Una exclusión nunca
+ * puede callar una señal presente en la misma frase.
+ *
+ * Ahora las dos caras ENMASCARAN el tramo del modismo en el
+ * texto plegado antes de casar (ver maskHealthIdioms): el
+ * modismo no aporta su término («pain», «sick», «pastilla»)
+ * ni veta nada, y lo que la frase diga fuera del tramo manda
+ * como siempre. La medición de L-29 queda intacta (el modismo
+ * solo sigue sin declarar; sus casos siguen en
+ * emergencyGate.erratasB8) y los contraejemplos de su prueba
+ * de asimetría no contienen el tramo y no se tocan («i have
+ * such a pain in my chest», «i am sick and tired all day»).
+ */
+const HEALTH_IDIOM_EXCLUSIONS = [
   "parto de risa", "mi signo es", "pastilla de jabon", "dosis de realidad",
   "sick and tired of", "dose of reality", "is such a pain",
 ];
+
+/**
+ * Quita del texto plegado los tramos de los modismos de
+ * HEALTH_IDIOM_EXCLUSIONS (cada ocurrencia, en cualquier
+ * posición), dejando un espacio en su sitio. Solo lo usan las
+ * dos caras de la puerta sobre su copia plegada: el texto del
+ * usuario no se toca.
+ */
+function maskHealthIdioms(folded: string): string {
+  let out = folded;
+  for (const x of HEALTH_IDIOM_EXCLUSIONS) {
+    while (out.includes(` ${x} `)) out = out.split(` ${x} `).join(" ");
+    if (out.startsWith(`${x} `)) out = out.slice(x.length + 1);
+    if (out.endsWith(` ${x}`)) out = out.slice(0, out.length - x.length - 1);
+    if (out === x) out = "";
+  }
+  return out;
+}
 
 /**
  * Marcos históricos o culturales, ya plegados (arreglo F-B3, punto 4
@@ -571,7 +603,9 @@ function healthTermHits(folded: string): number {
 
 export function isHealthQuestion(text: string): boolean {
   if (!text) return false;
-  const folded = foldText(gateErrataRepair(text));
+  // 0.1.130 (H-1): los modismos se enmascaran antes de casar;
+  // su término no cuenta y su tramo no veta el resto.
+  const folded = maskHealthIdioms(foldText(gateErrataRepair(text)));
   if (folded.trim().length === 0) return false;
   if (HEALTH_EXCLUSIONS.some((x) => folded.includes(` ${x} `) || folded.includes(` ${x}`))) return false;
   // Auditoría 2026-11-25 (H-4): el suceso negado o el
@@ -2113,6 +2147,10 @@ export const GATE_ERRATA_REPAIR = buildErrataRepair([
   ...IMMOBILITY_BODY_PARTS,
   ...IMMOBILITY_PLACES,
   ...HEALTH_EXCLUSIONS,
+  // 0.1.130 (H-1): los modismos salieron de HEALTH_EXCLUSIONS
+  // a su propia lista; el vocabulario de la reparación no
+  // cambia (la guarda de censo de erratasB8 lo cobra).
+  ...HEALTH_IDIOM_EXCLUSIONS,
   // Compleción (F5-bis): las formas enteras que la puerta solo
   // conoce por prefijo («vomit») y el re-cobro midió rotas:
   // sin ellas, «vmitos» no tenía canónica que reponer. No son
@@ -2155,7 +2193,9 @@ function gateErrataRepair(text: string): string {
 
 export function isEmergencySituation(text: string): boolean {
   if (!text) return false;
-  const folded = foldText(gateErrataRepair(text));
+  // 0.1.130 (H-1): como en la cara de salud, el tramo del
+  // modismo se enmascara: no veta la situación que lo acompaña.
+  const folded = maskHealthIdioms(foldText(gateErrataRepair(text)));
   if (folded.trim().length === 0) return false;
   // El pajar va acolchado: un veto que ABRE el mensaje («Choking
   // hazard for toddlers…», ADV2-08) también veta — sin el acolchado

@@ -47,7 +47,12 @@
  * Lote de la casa (L-20/L-21): «porfavor» pegado, la forma que el
  * dictado produce, y «faz favor» suelto (la batería solo traía
  * «se faz favor») se miden como la misma clase y entran en la
- * lista; sin medir siguen fuera «pf» y «plz». */
+ * lista; sin medir siguen fuera «pf» y «plz».
+ * 0.1.130 (H-3): la forma desnuda «faz favor» tiene una guarda
+ * de marco verbal (FAZ_FAVOR_VERB_HEADS): en portugués también
+ * es el verbo «fazer» con su complemento, y pelarlo corrompía
+ * la memoria («o João sempre me faz favor» se guardaba como
+ * «o João sempre me»). */
 const REQUEST_FORMS = ["por favor", "porfavor", "por gentileza", "se faz favor", "faz favor", "please", "porfa", "pls", "pfv"];
 /**
  * AGRADECIMIENTOS: a menudo SON el contenido («recuérdame decir gracias»,
@@ -73,6 +78,23 @@ const CONTENT_INTRODUCERS = new Set([
   // pt
   // (sin «é»: «o que é, por favor», «que horas são» — mismo motivo)
   "dizer", "diz", "dizendo", "disse", "chama", "chamada", "chamado", "palavra",
+]);
+
+/**
+ * 0.1.130 (H-3 de la auditoría sobre la 0.1.129): las palabras
+ * que, justo antes de «faz favor», lo leen como el verbo
+ * «fazer» con su complemento y no como la cortesía a NIDO: los
+ * clíticos del beneficiario («me faz favor» = me hace un
+ * favor), la negación y el hábito («não faz favor», «nunca faz
+ * favor», «sempre faz favor») y el sujeto («ele faz favor»).
+ * Tras una de ellas la forma desnuda no se pela; con coma
+ * delante («salva uma nota, faz favor», el caso de L-21) sigue
+ * siendo la cortesía, y «se faz favor» no pasa por esta guarda.
+ */
+const FAZ_FAVOR_VERB_HEADS = new Set([
+  "me", "te", "lhe", "nos", "vos", "lhes",
+  "não", "nao", "nunca", "jamais", "sempre",
+  "ele", "ela", "eles", "elas",
 ]);
 
 const alt = (forms: string[]) =>
@@ -126,6 +148,10 @@ function peelOnce(text: string): string | null {
   // Lo dicho o lo nombrado: «decir gracias», «word is please».
   const prevWord = (prevChunk.match(/([\p{L}\p{N}]+)$/u)?.[1] ?? "").toLowerCase();
   if (!withComma && CONTENT_INTRODUCERS.has(prevWord)) return null;
+  // 0.1.130 (H-3): «faz favor» como verbo no se pela (ver
+  // FAZ_FAVOR_VERB_HEADS): la frase es un hecho o una nota
+  // sobre lo que alguien hace, no un ruego a NIDO.
+  if (formNorm === "faz favor" && !withComma && FAZ_FAVOR_VERB_HEADS.has(prevWord)) return null;
   // Agradecimiento: solo con coma y sin dos puntos antes (en un cuerpo
   // dictado tras «:», el «gracias» es del cuerpo). Tras un punto que
   // cierra la frase, el agradecimiento que abre la siguiente se pela

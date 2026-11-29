@@ -1016,16 +1016,32 @@ export function deviceRegion(): string | null {
   }
 }
 
+/**
+ * 0.1.130 (H-4 de la auditoría sobre la 0.1.129): SOLO la
+ * región que la persona eligió, o null. La pestaña de
+ * Emergencia solo guarda con setEmergencyRegion ante un
+ * cambio explícito, así que «guardada» y «elegida» coinciden.
+ * Es el accesor de los caminos del chat (los packs y la caída
+ * a la tabla fija): componer un número por la región del
+ * locale del teléfono, sin que nadie la haya elegido, sirve
+ * el número de otro país sin preguntar (quien viaja, o vive
+ * fuera con el teléfono en otro idioma). La validación de
+ * forma es la de L-27: la que el propio setter exige.
+ */
+export async function getChosenEmergencyRegion(): Promise<string | null> {
+  const s = await readSettings();
+  return typeof s.emergencyRegion === "string" && /^[A-Z]{2}$/.test(s.emergencyRegion)
+    ? s.emergencyRegion
+    : null;
+}
+
 /** 0.1.55: the Emergency tab's country; the device's region until the user picks one. */
 export async function getEmergencyRegion(): Promise<string | null> {
-  const s = await readSettings();
   // L-27: se sirve solo un código con la forma que el
   // propio setter exige (/^[A-Z]{2}$/, repetida junto al
   // accesor); si no, la región del dispositivo, que es
   // lo que el accesor ya sirve cuando el campo falta.
-  return typeof s.emergencyRegion === "string" && /^[A-Z]{2}$/.test(s.emergencyRegion)
-    ? s.emergencyRegion
-    : deviceRegion();
+  return (await getChosenEmergencyRegion()) ?? deviceRegion();
 }
 
 export async function setEmergencyRegion(code: string): Promise<void> {

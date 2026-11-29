@@ -125,11 +125,14 @@ vi.mock("./vectorIndex", () => ({
 
 // Lote paso 5: la elección de región, controlada por el mundo; el
 // resto del módulo de ajustes queda el real.
+// 0.1.130 (H-4): el camino de packs lee la elección GUARDADA
+// (getChosenEmergencyRegion); el doble cubre ese accesor, que es
+// el que el mundo controla.
 vi.mock("../models/settings", async (importOriginal) => {
   const orig = await importOriginal<typeof import("../models/settings")>();
   return {
     ...orig,
-    getEmergencyRegion: async () => {
+    getChosenEmergencyRegion: async () => {
       const w = W();
       if (w.chosenRegionThrows) throw new Error("almacén degradado (mundo falso)");
       return w.chosenRegion;

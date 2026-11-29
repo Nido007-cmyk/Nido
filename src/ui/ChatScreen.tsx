@@ -66,7 +66,7 @@ import { defaultLlmForDevice } from "../models/defaultModel";
 import { subscribeDownloads, listDownloadStates } from "../services/downloadManager";
 import {
   getActiveModelId,
-  getEmergencyRegion,
+  getChosenEmergencyRegion,
   getHidePromptIdeas,
   getGuideOnboardingDone,
   setGuideOnboardingDone,
@@ -1448,7 +1448,13 @@ export function ChatScreen({
       // vez de preguntar el país que la app ya sabe. Los packs ya
       // tuvieron su turno arriba (factsHit): esto es solo la casa sin
       // pack que cubra el país elegido.
-      const chosen = numberHit.countryUnknown.asked ? null : await getEmergencyRegion().catch(() => null);
+      // 0.1.130 (H-4): la elección es la GUARDADA
+      // (getChosenEmergencyRegion). Hasta la 0.1.129 este bloque
+      // leía getEmergencyRegion, que cae a la región del locale
+      // del teléfono cuando nadie eligió: el número se servía
+      // sin preguntar el país, con el comentario diciendo que
+      // la persona ya lo había elegido.
+      const chosen = numberHit.countryUnknown.asked ? null : await getChosenEmergencyRegion().catch(() => null);
       const tableHit = chosen ? emergencyTableTextForRegion(uiLang, chosen) : null;
       if (tableHit) {
         numberHit = tableHit;
@@ -1476,6 +1482,13 @@ export function ChatScreen({
     });
     const kbAnswer = photoRoute.route === "vision" ? null : photoRoute.text;
     if (kbAnswer !== null) {
+      // 0.1.130 (H-5 de la auditoría sobre la 0.1.129): esta rama
+      // cierra el turno con su retorno, antes del descarte de la
+      // foto del camino del modelo: la foto pendiente se descarta
+      // aquí (dropPhoto borra también su copia del disco). Hasta
+      // la 0.1.129 la copia sobrevivía al turno y el siguiente
+      // mensaje salía con esa foto adjunta.
+      dropPhoto();
       assistantText = kbAnswer;
       setMessages((prev) =>
         prev.map((m) =>
@@ -1553,7 +1566,11 @@ export function ChatScreen({
     // (0.1.126: antes, la pregunta sobre una foto, que tiene su propio
     // modelo y no pasa ni por el agente ni por la recuperación.)
     // 0.1.126 (etapa 3): pregunta sobre una foto.
-    const photo = photoTurn ? pendingPhotoRef.current : null;
+    // 0.1.130 (H-7): la foto se consume solo si decidePhotoRoute
+    // dijo visión. Hasta la 0.1.129 la rama miraba photoTurn a
+    // secas, y con el contenido pegado (ruta «normal») la visión
+    // contestaba igual contra el veredicto de la función.
+    const photo = photoRoute.route === "vision" ? pendingPhotoRef.current : null;
     if (photo) {
       setPhoto(null);
       let photoText = "";

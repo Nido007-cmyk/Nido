@@ -6,6 +6,13 @@
 # en ese release: así cualquiera puede comprobar que el APK de GitHub sale
 # exactamente del código publicado (mismo método que usan Signal y Briar).
 #
+# Estado (0.1.130, auditoría sobre la 0.1.129): las dos compilaciones del CI
+# coinciden entre sí, pero la comparación contra el APK publicado NO pasa:
+# librnllama.so difiere (medido: 12,97 MB contra 14,48 MB; el publicado
+# lleva el bueno). Hasta que una corrida de comparación salga verde, la
+# casa no afirma que el APK publicado sea reproducible byte a byte; la
+# caza sigue en las ramas repro/**, que disparan este mismo workflow.
+#
 # Las dos compilaciones van sin la clave de firma de NIDO (firma de debug):
 # la firma no se compara, solo el contenido.
 name: Reproducible build
@@ -76,7 +83,28 @@ jobs:
       - run: npx expo prebuild -p android --clean --non-interactive
       - name: Assemble release APK (debug-signed)
         working-directory: android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+        shell: bash
+        run: |
+          set -o pipefail
+          # 0.1.130 (H-8): la misma forma que el workflow de la release
+          # desde la 0.1.122: reintento SOLO ante fallos de red al
+          # resolver complementos o dependencias (la corrida contra la
+          # 0.1.129 murió en «Assemble release APK» por esa clase, sin
+          # reintento), y -PrnllamaBuildFromSource=false explícito,
+          # como la release desde la 0.1.110: esta compilación tiene
+          # que construir lo mismo que la que se publica.
+          for attempt in 1 2 3; do
+            if ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -PrnllamaBuildFromSource=false --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle-repro.log"; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ] && grep -qE "could not resolve plugin artifact|Could not resolve all (files|dependencies|artifacts)|Could not GET 'https://|Read timed out|Connection reset" "$RUNNER_TEMP/gradle-repro.log"; then
+              echo "::warning title=gradle::fallo de red al resolver (intento $attempt de 3); se reintenta en 60 s"
+              sleep 60
+              continue
+            fi
+            grep -A12 "What went wrong" "$RUNNER_TEMP/gradle-repro.log" | head -40 | while IFS= read -r l; do echo "::error title=gradle::$l"; done
+            exit 1
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: apk-${{ matrix.copy }}
