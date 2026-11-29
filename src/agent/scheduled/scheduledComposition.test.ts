@@ -32,6 +32,7 @@ const state = vi.hoisted(() => ({
   due: [] as ScheduledTask[],
   deleted: [] as string[],
   notified: [] as string[],
+  savedNotes: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock("../memory/memoryStore", () => ({
@@ -59,7 +60,10 @@ vi.mock("../tools/handlers", () => ({
     nido_read_inbox: async () => "Sin mensajes nuevos.",
     calculate: async () => "42",
     convert_units: async () => "ok",
-    save_note: async () => "Nota guardada.",
+    save_note: async (args: Record<string, unknown>) => {
+      state.savedNotes.push(args);
+      return "Nota guardada.";
+    },
     delete_note: async (args: Record<string, unknown>) => {
       state.deleted.push(String(args.id));
       return "Nota borrada.";
@@ -77,6 +81,12 @@ vi.mock("../../notify/notifications", () => ({
 
 import { runScheduledTasksNow } from "./runScheduled";
 import type { AgentEngine } from "../loop/agentLoop";
+import {
+  beginUserTurn,
+  extractToolAction,
+  notePendingStarter,
+  resetConversationState,
+} from "../loop/toolRouter";
 
 function fakeEngine(): AgentEngine & { calls: number } {
   const engine = {
@@ -116,6 +126,8 @@ beforeEach(() => {
   state.due = [];
   state.deleted = [];
   state.notified = [];
+  state.savedNotes = [];
+  resetConversationState();
   vi.clearAllMocks();
 });
 
@@ -172,5 +184,46 @@ describe("composición de tareas programadas (runScheduledTasksNow real)", () =>
     const results = await runScheduledTasksNow({ engine, lang: "es", strings });
     expect(state.deleted).toEqual([]);
     expect(results[0].toolsUsed).not.toContain("delete_note");
+  });
+});
+
+describe("lote de la casa · L-23 (V-2): las tareas no roban ni siembran lo pendiente del enrutador", () => {
+  const AHORA = new Date();
+
+  it("R1 · el robo con ejecución no ocurre: la instrucción de la tarea no rellena el arrancador del usuario", async () => {
+    // El usuario dejó el arrancador de nota abierto en el chat.
+    notePendingStarter("note", "es", AHORA);
+    state.due = [dueTask("prepara el informe semanal de gastos")];
+    const engine = fakeEngine();
+    const results = await runScheduledTasksNow({ engine, lang: "es", strings });
+    expect(results).toHaveLength(1);
+    // Ninguna nota se guarda con la instrucción como cuerpo…
+    expect(state.savedNotes).toEqual([]);
+    // …y el arrancador del usuario sigue abierto tras la tarea:
+    // su siguiente respuesta lo rellena, como si nada hubiera pasado.
+    beginUserTurn();
+    expect(extractToolAction("comprar leche", new Date())?.kind).toBe("noteStarterFill");
+  });
+
+  it("R3 · la tarea no siembra: su arrancador no queda anotado para el usuario", async () => {
+    state.due = [dueTask("save a note:")];
+    const engine = fakeEngine();
+    await runScheduledTasksNow({ engine, lang: "es", strings });
+    // Ningún arrancador queda abierto: la respuesta del usuario
+    // no rellena nada.
+    beginUserTurn();
+    expect(extractToolAction("comprar leche", new Date())).toBeNull();
+  });
+
+  it("V2 · la herramienta legal de tarea sigue ejecutando su forma completa", async () => {
+    state.due = [dueTask("guarda una nota: informe semanal listo")];
+    const engine = fakeEngine();
+    const results = await runScheduledTasksNow({ engine, lang: "es", strings });
+    expect(results[0].success).toBe(true);
+    // La nota SÍ se guarda, con el contenido de la instrucción…
+    expect(state.savedNotes).toEqual([{ title: "informe semanal listo", body: "informe semanal listo" }]);
+    // …y tras ella ningún pendiente queda anotado.
+    beginUserTurn();
+    expect(extractToolAction("comprar leche", new Date())).toBeNull();
   });
 });

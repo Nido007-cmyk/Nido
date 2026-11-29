@@ -86,6 +86,25 @@ describe("#116 · lo pendiente se consume una vez", () => {
   });
 });
 
+describe("lote de la casa · L-23 (V-2): la extracción en forma de tarea no consulta rellenos", () => {
+  // Lo pendiente del enrutador es estado de módulo sin dueño y
+  // la vía programada corre el mismo bucle: con { fills: false }
+  // la extracción no consulta ni el relleno de la pregunta ni el
+  // del arrancador; la forma por defecto (el chat, con persona)
+  // no cambia.
+  it("R2 · con la pregunta abierta, extractToolAction(texto, now, { fills: false }) devuelve null", () => {
+    notePendingReminderAsk(DUE, "es", NOW);
+    beginUserTurn();
+    expect(extractToolAction("comprar leche", NOW, { fills: false })).toBeNull();
+  });
+
+  it("V1 · el pendiente del usuario sobrevive: la extracción de chat sin opts sigue rellenando", () => {
+    notePendingReminderAsk(DUE, "es", NOW);
+    beginUserTurn();
+    expect(extractToolAction("comprar leche", NOW)?.kind).toBe("reminderFill");
+  });
+});
+
 describe("#116 · el reinicio olvida lo pendiente entero", () => {
   it("resetConversationState olvida la pregunta de recordatorio", () => {
     notePendingReminderAsk(DUE, "es", NOW);
