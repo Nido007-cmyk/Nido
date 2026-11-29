@@ -69,7 +69,9 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       },
       {
         id: "memory",
-        tools: ["remember_fact"],
+        // L-1 (S-4, decisión 4): save_person se declara con
+        // su paso: guardar a alguien como persona, no como dato.
+        tools: ["remember_fact", "save_person"],
         routes: ["remember", "remember", "remember", "remember", "remember", "remember", "remember"],
       },
       {
@@ -88,7 +90,8 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       { id: "documents", routes: ["knowledge"] },
       { id: "scanned", routes: ["knowledge"] },
       { id: "multilingual" },
-      { id: "linksFiles", tools: ["open_app", "read_picked_file"], routes: ["tool:openLink", "tool:pickFile"] },
+      // L-1 (S-4, decisión 7): analyze_table se declara con su paso.
+      { id: "linksFiles", tools: ["open_app", "read_picked_file", "analyze_table"], routes: ["tool:openLink", "tool:pickFile"] },
       // 0.1.117: la Biblioteca (paquetes, paquete firmado desde archivo, lector de guías).
       { id: "library" },
     ],
@@ -98,9 +101,14 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
     lessons: [
       {
         id: "p2p",
-        tools: ["nido_my_code", "nido_read_inbox", "nido_send_message", "nido_review_tasks"],
+        // L-1 (S-4, decisiones 13 y 14): aprobar y rechazar
+        // tareas se declaran con su paso y su letra de seguridad.
+        tools: ["nido_my_code", "nido_read_inbox", "nido_send_message", "nido_review_tasks", "nido_approve_task", "nido_reject_task"],
         routes: ["tool:nidoCode", "tool:nidoInbox", "tool:nidoSend", "tool:nidoTasks"],
       },
+      // L-1 (S-4, decisión 16): compartir un pack con un
+      // contacto. Sin tools: es función de superficie.
+      { id: "packShare" },
       { id: "outside" },
       { id: "voice" },
       // 0.1.126 (etapa 3): preguntar sobre una foto.

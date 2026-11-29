@@ -1755,6 +1755,9 @@
             "id": "memory",
             "title": "Memoria",
             "what": "Tu memoria funciona así. Lo que me cuentas se guarda en cuatro cajones: en Datos quedan los hechos sobre ti, como tu nombre, dónde vives o tu color favorito. En Personas quedan los demás: tu mamá, tu pareja, tus amigos. En Notas queda lo que me pides apuntar tal cual. Y en Recordatorios, lo que lleva fecha u hora. También puedes preguntarme de vuelta con tus palabras: «¿cómo se llama mi mamá?», «¿cuál es mi color favorito?». Te respondo desde lo que me contaste. Todo vive en este dispositivo, cifrado. Nada se sube a ningún servidor, y lo que quieras borrar, se borra.",
+            "steps": [
+              "También puedes decir «guarda a Ana como mi hermana»: la guardo como persona, con su parentesco, no como un dato suelto. Las personas guardadas se ven y se borran en el menú → $t(chatScreen.drawerItems.memory)."
+            ],
             "examples": [
               "Mi mamá se llama Carmen",
               "¿Cómo se llama mi mamá?",
@@ -1781,6 +1784,9 @@
             "id": "contacts",
             "title": "Contactos y llamadas",
             "what": "Busca en tus contactos y llama sin buscar el número.",
+            "steps": [
+              "Si me pides «envía un SMS a Ana: llego en diez minutos», te muestro el número, te pido confirmar y abro tu app de mensajes con el texto listo: el mensaje no sale hasta que tocas enviar allí."
+            ],
             "examples": [
               "busca el contacto Ana",
               "llama a Ana",
@@ -1868,6 +1874,9 @@
             "id": "linksFiles",
             "title": "Enlaces y archivos",
             "what": "Abre enlaces y analiza archivos de tu dispositivo, como una tabla CSV.",
+            "steps": [
+              "Elige un archivo CSV y pregunta por sus números: «¿cuál es el total de la columna importe?» o «¿qué producto se vendió más?». Leo el archivo en tu teléfono y te respondo con sus cuentas; nada sale del aparato."
+            ],
             "examples": [
               "abre https://es.wikipedia.org",
               "analiza un csv"
@@ -1899,7 +1908,9 @@
               "Abre el menú → NIDO en las dos tablets.",
               "En la pestaña $t(nido.tabContacts), muestra tu código QR y pega el código del otro como texto.",
               "Comprueben juntos la huella de verificación.",
-              "En la pestaña $t(nido.tabLink) toca $t(nido.connectButton) en cualquiera de las dos y escribe en $t(nido.tabChats)."
+              "En la pestaña $t(nido.tabLink) toca $t(nido.connectButton) en cualquiera de las dos y escribe en $t(nido.tabChats).",
+              "Si un contacto te encarga una tarea, la ves en la pantalla NIDO y también puedes preguntar aquí: «¿tengo tareas pendientes?». Aprobar una tarea no ejecuta nada en tu teléfono: solo deja registrado tu sí, y antes de decidir ves quién la pide, qué pide y cuándo llegó. Ninguna tarea se aprueba ni se ejecuta sola.",
+              "Dentro de una conversación, toca el temporizador y elige el tiempo: los mensajes nuevos desaparecen solos en los dos teléfonos al pasar ese tiempo. Para ti cuenta desde que envías; para tu contacto, desde que lo ve, y su NIDO adopta tu ajuste con tu próximo mensaje. Nadie puede impedir una foto de la pantalla con otra cámara."
             ],
             "examples": [
               "¿cuál es mi código NIDO?",
@@ -1908,6 +1919,17 @@
               "muéstrame mis tareas pendientes"
             ],
             "tip": "Si el otro no está al alcance, el mensaje espera cifrado y se envía solo cuando aparezca. Si se desconecta al rato con NIDO cerrado, toca «Permitir» en el aviso de batería de la pantalla NIDO."
+          },
+          {
+            "id": "packShare",
+            "title": "Compartir un paquete",
+            "what": "Puedes ofrecer uno de tus paquetes de conocimiento a un contacto de NIDO, sin internet.",
+            "steps": [
+              "Abre la $t(tabs.library) y el paquete que quieres compartir.",
+              "Toca compartir y elige un contacto emparejado: el otro ve la oferta con el nombre y el tamaño, y decide si acepta.",
+              "La transferencia va por Bluetooth y puede cancelarse. Si el paquete es demasiado grande o no hay nadie al alcance, NIDO te lo dice antes de ofrecer nada."
+            ],
+            "tip": "Compartir no gasta datos: todo viaja entre los dos teléfonos."
           },
           {
             "id": "outside",
