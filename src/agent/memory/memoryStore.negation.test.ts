@@ -191,3 +191,125 @@ describe("M-4 — las filas contradictorias heredadas no entran juntas al contex
     expect(owner.map((x) => x.id)).toEqual(["new"]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// LOTE DE LA CASA (2026-11-29) — L-6, L-12 y L-30 sobre la misma batería.
+//
+// Acto 0 del lote, medido contra el árbol publicado 0.1.128: la cura M-4
+// del PR #426 ya traía la frontera de palabra, el dirimen por negación y
+// la reducción medial, así que los casos firmados de L-6 y la tabla de
+// L-12 nacen verdes como guardas (la batería viva no los traía por la vía
+// de saveFact o con su letra exacta). L-30 nace en rojo: es el defecto.
+
+describe("L-6 (lote) — los casos de la cura 13 que la batería no traía por saveFact", () => {
+  it("caso 2 con su letra exacta: «ya no vivo en Tucson» guardado, «vivo en Tucson» entrante → queda el entrante", async () => {
+    const a = await saveFact({ content: "ya no vivo en Tucson", source: "user" });
+    const b = await saveFact({ content: "vivo en Tucson", source: "user" });
+    const rows = await getFacts(50);
+    expect(b.id).toBe(a.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].content).toBe("vivo en Tucson");
+  });
+
+  it("caso 4 por la vía real: «uso el carnet de conducir» guardado, «carne» entrante → nace su propia fila", async () => {
+    await saveFact({ content: "uso el carnet de conducir", source: "user" });
+    await saveFact({ content: "carne", source: "user" });
+    const rows = await getFacts(50);
+    expect(rows.map((r) => r.content).sort()).toEqual(["carne", "uso el carnet de conducir"].sort());
+  });
+});
+
+/** La tabla de 28 pares de la ronda 16 de PC (§2.1 de su prep), con el desenlace que el móvil mide. */
+const TABLA28: Array<[string, string, "dirime" | "coexist"]> = [
+  ["yo ya no vivo en Tucson", "yo vivo en Tucson", "dirime"], // PC-01
+  ["mi perro ya no se llama Toby", "mi perro se llama Toby", "dirime"], // PC-03
+  ["mi perro se llama Toby", "mi perro ya no se llama Toby", "dirime"], // PC-04
+  ["I live in Tucson", "I no longer live in Tucson", "dirime"], // PC-05
+  ["I no longer live in Tucson", "I live in Tucson", "dirime"], // PC-06
+  ["I don't live in Tucson", "I live in Tucson", "dirime"], // PC-07
+  ["I live in Tucson", "I don't live in Tucson", "dirime"], // PC-08
+  ["I do not live in Tucson", "I live in Tucson", "dirime"], // PC-09
+  ["eu já não moro em Tucson", "eu moro em Tucson", "dirime"], // PC-10
+  ["eu moro em Tucson", "eu já não moro em Tucson", "dirime"], // PC-11
+  ["todavía no vivo en Tucson", "vivo en Tucson", "dirime"], // PC-13
+  ["yo nunca tomo café", "yo tomo café", "dirime"], // PC-14
+  ["mi coche no es rojo", "mi coche es rojo", "dirime"], // PC-15
+  ["yo ya no vivo en Tucson", "vivo en Tucson", "dirime"], // PC-16
+  ["mi hermano ya no vive en Tucson", "mi hermano vive en Tucson", "dirime"], // PC-17
+  ["mi perro se llama Toby", "mi gato ya no se llama Toby", "coexist"], // PC-22
+  ["no me gusta el café", "me gusta el té", "coexist"], // PC-23
+  ["yo ya no vivo en Tucson", "yo ya no fumo", "coexist"], // PC-24
+  ["I live in Tucson", "eu já não moro em Tucson", "coexist"], // PC-27 (residuo declarado)
+  ["yo ya no vivo en Tucson", "vivo en Phoenix", "coexist"], // PC-28
+  // Esquinas de detalle con doctrina propia del móvil (M-4, auditada el
+  // 2026-11-28): el detalle en el lado NEGADO no es contradicción, es un
+  // hecho compatible que convive; PC dirime estos dos pares y el móvil
+  // no, a propósito (dirimir el PC-20 borraría «me gusta el café»).
+  ["me gusta el café", "no me gusta el café con leche", "coexist"], // PC-20
+  ["vivo en Tucson y no fumo", "vivo en Tucson", "coexist"], // PC-25
+];
+
+describe("L-12 (lote) — la clase medial, tabla de 28 pares de la ronda 16", () => {
+  it.each(TABLA28)("«%s» + «%s» → %s", async (stored, incoming, outcome) => {
+    const a = await saveFact({ content: stored, source: "user" });
+    const b = await saveFact({ content: incoming, source: "user" });
+    const rows = await getFacts(50);
+    if (outcome === "dirime") {
+      expect(b.id).toBe(a.id);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].content).toBe(incoming);
+    } else {
+      expect(b.id).not.toBe(a.id);
+      expect(rows.map((r) => r.content).sort()).toEqual([stored, incoming].sort());
+    }
+  });
+
+  it("PC-26 queda fuera de la clase de negación: lo dirime la pasada de atributo como corrección", async () => {
+    // «vivo en el norte» → «vivo en el sur»: sin marcador en ninguna de
+    // las dos casas; en el móvil la pasada de atributo (N-02) trata el
+    // marco «vivo en …» como clave de valor único y gana lo nuevo.
+    const a = await saveFact({ content: "vivo en el norte", source: "user" });
+    const b = await saveFact({ content: "vivo en el sur", source: "user" });
+    const rows = await getFacts(50);
+    expect(b.id).toBe(a.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].content).toBe("vivo en el sur");
+  });
+});
+
+describe("L-30 (lote) — la énclise portuguesa («chama-se») ante el dirimen de M-4", () => {
+  it("negationContradiction: la forma con guion y la brasileña dan lo mismo", () => {
+    expect(negationContradiction("o meu cão não se chama Toby", "o meu cão chama-se Toby")).toBe(true);
+    expect(negationContradiction("o meu cão não se chama Toby", "o meu cão se chama Toby")).toBe(true);
+    expect(negationContradiction("a minha cadela não se chama Luna", "a minha cadela chama-se Luna")).toBe(true);
+    expect(negationContradiction("ele não se chama Bruno", "ele chama-se Bruno")).toBe(true);
+  });
+
+  it.each([
+    ["o meu cão chama-se Toby", "o meu cão não se chama Toby"],
+    ["o meu cão não se chama Toby", "o meu cão chama-se Toby"],
+    ["a minha cadela chama-se Luna", "a minha cadela não se chama Luna"],
+    ["ele chama-se Bruno", "ele não se chama Bruno"],
+  ])("saveFact: «%s» + «%s» → una fila con lo entrante", async (stored, incoming) => {
+    const a = await saveFact({ content: stored, source: "user" });
+    const b = await saveFact({ content: incoming, source: "user" });
+    const rows = await getFacts(50);
+    expect(b.id).toBe(a.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].content).toBe(incoming);
+  });
+
+  it("la caída en el contexto: las dos filas heredadas no entran juntas", async () => {
+    const db = await getMemoryDb();
+    await db.runAsync(
+      "INSERT INTO facts (id, content, category, confidence, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?);",
+      ["old", "o meu cão chama-se Toby", "general", 1, "user", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"],
+    );
+    await db.runAsync(
+      "INSERT INTO facts (id, content, category, confidence, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?);",
+      ["new", "o meu cão não se chama Toby", "general", 1, "user", "2026-02-01T00:00:00Z", "2026-02-01T00:00:00Z"],
+    );
+    const owner = await getOwnerFacts(50);
+    expect(owner.map((x) => x.id)).toEqual(["new"]);
+  });
+});

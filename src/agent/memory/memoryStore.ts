@@ -350,6 +350,15 @@ const ENYE_MARK = "\uE001";
 export function normalizeFactText(s: string): string {
   return (s ?? "")
     .toLowerCase()
+    // L-30 (lote de la casa, 2026-11-29): la énclise portuguesa con guion
+    // («chama-se») es el mismo hecho que la próclise («se chama»), pero la
+    // puntuación de abajo parte el guion y deja «chama se», que no casa
+    // con «se chama» ni por igualdad ni por contención: el par negado
+    // («não se chama» / «chama-se») escapaba al dirimen de M-4 y las dos
+    // filas convivían. Se colapsa el orden enclítico del reflexivo aquí,
+    // sobre el guion y antes de partirlo; esto solo normaliza la
+    // comparación, nunca el texto que se persiste.
+    .replace(/(\p{L}+)-se(?![\p{L}])/gu, "se $1")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\u00F1/g, ENYE_MARK)
     .normalize("NFD")
