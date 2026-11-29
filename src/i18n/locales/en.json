@@ -605,6 +605,7 @@
       "marker": "[Photo]",
       "noModelTitle": "The photo model is missing",
       "noModel": "To ask about a photo, first download a photo model in Settings → Models → “Ask about photos”. It works without internet.",
+      "busy": "The model is busy with another answer. Wait for it to finish and ask about the photo again.",
       "failed": "I could not look at the photo: {{reason}}",
       "attached": "Photo ready for your question",
       "remove": "Remove the photo",

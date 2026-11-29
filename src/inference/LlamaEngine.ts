@@ -1858,6 +1858,17 @@ export class LlamaEngine {
   }
 
   /**
+   * Lote de la casa (L-10, #116): ¿hay una generación en vuelo?
+   * La sonda de la ruta de fotos: preguntar sobre una foto con
+   * el motor generando no debe desalojar el modelo (su ruta
+   * «cambiar» descarga) ni montar el proyector a mitad de
+   * generación. La verdad del motor es su conjunto `inFlight`.
+   */
+  isGenerating(): boolean {
+    return this.inFlight.size > 0;
+  }
+
+  /**
    * VEL-5 (0.1.110, acto 3): mide el contexto residente con bench()
    * del upstream, en la forma de modelBench.ts (las dos
    * configuraciones prefijadas, pico de memoria muestreado a 1 s y

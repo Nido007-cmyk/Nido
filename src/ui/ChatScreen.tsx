@@ -1592,7 +1592,9 @@ export function ChatScreen({
           photoText =
             e?.code === "no_photo_model"
               ? t("chatScreen.photo.noModel")
-              : t("chatScreen.photo.failed", { reason: errorReason(t, e, i18n.language) });
+              : e?.code === "photo_engine_busy"
+                ? t("chatScreen.photo.busy")
+                : t("chatScreen.photo.failed", { reason: errorReason(t, e, i18n.language) });
         }
       }
       // F-1 (auditoría de la casa): la parada se honra como en las demás
@@ -2877,8 +2879,15 @@ export function ChatScreen({
             // retraso de una ronda declarado en summarize.ts, diseño
             // y no defecto. El idioma de la instrucción es el de la
             // conversación (uiLang), no siempre inglés.
-            backgroundTaskRef.current = summarizeConversation(turnsToSummarize, previousSummary, uiLang)
+            // Lote de la casa, L-10 (#116): el resumen re-comprueba su
+            // vida tras la espera — si la persona cambió de conversación
+            // mientras se generaba, se descarta y no se escribe (la
+            // escritura en memoria es la de la conversación viva).
+            backgroundTaskRef.current = summarizeConversation(turnsToSummarize, previousSummary, uiLang, {
+              isCurrent: () => activeSessionIdRef.current === sid,
+            })
               .then(async (summary) => {
+                if (summary === null) return;
                 sessionSummaryRef.current = summary;
                 await setSessionSummary(sid, summary);
               })

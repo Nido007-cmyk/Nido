@@ -203,6 +203,7 @@
       "marker": "[Foto]",
       "noModelTitle": "Falta el modelo de fotos",
       "noModel": "Para preguntar sobre una foto, descarga primero un modelo de fotos en Ajustes → Modelos → «Preguntar sobre fotos». Funciona sin internet.",
+      "busy": "El modelo está ocupado con otra respuesta. Espera a que termine y vuelve a preguntar por la foto.",
       "failed": "No pude mirar la foto: {{reason}}",
       "attached": "Foto lista para tu pregunta",
       "remove": "Quitar la foto",

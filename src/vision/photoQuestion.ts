@@ -144,6 +144,14 @@ export async function deletePhotoCopy(uri: string): Promise<void> {
 
 export interface PhotoEngine {
   isLoaded: boolean;
+  /**
+   * Lote de la casa (L-10, #116): ¿hay una generación en vuelo?
+   * Opcional en la forma (los motores de prueba no la traen) y
+   * obligatorio en el motor real: preguntar sobre una foto con
+   * el motor generando no descarga ni adjunta nada, porque la
+   * ruta «cambiar» desalojaría el modelo a mitad de generación.
+   */
+  isGenerating?: () => boolean;
   getModelInfo(): { filename: string } | null;
   load(filename: string, opts?: { extraResidentBytes?: number }): Promise<void>;
   unload(): Promise<void>;
@@ -175,6 +183,18 @@ export class NoPhotoModelError extends Error {
   readonly code = "no_photo_model";
   constructor() {
     super("No photo model downloaded");
+  }
+}
+
+/**
+ * Lote de la casa (L-10, #116): el motor está generando. La
+ * pregunta sobre la foto se difiere sin tocar el motor: ni
+ * descarga, ni carga, ni adjunta el proyector.
+ */
+export class PhotoEngineBusyError extends Error {
+  readonly code = "photo_engine_busy";
+  constructor() {
+    super("Photo engine busy");
   }
 }
 
@@ -257,6 +277,11 @@ export async function askAboutPhoto(opts: {
     if (opts.shouldStop?.()) throw new PhotoStoppedError();
   };
   try {
+    // L-10 (#116): con el motor generando, la pregunta se difiere
+    // sin tocar nada — la ruta «cambiar» descargaría el modelo de
+    // chat a mitad de generación y la de «adjuntar» montaría el
+    // proyector sobre una generación en vuelo.
+    if (opts.engine.isGenerating?.()) throw new PhotoEngineBusyError();
     const route = await photoRouteNow(opts.activeLlm, present);
     if (!route) throw new NoPhotoModelError();
     checkStop();

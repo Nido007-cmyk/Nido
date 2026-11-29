@@ -91,11 +91,25 @@ function chunkTranscriptLines(lines: string[]): string[] {
   return chunks;
 }
 
+/**
+ * Lote de la casa (L-10, #116): la vida del trabajo de resumen.
+ * El resumen corre en segundo plano tras la respuesta, sobre el
+ * motor compartido, mientras la persona sigue en la app: al
+ * volver de cada espera se re-comprueba que su conversación
+ * sigue siendo la viva y que el trabajo no fue cancelado; si
+ * no, el resumen se descarta (null) y no se escribe en ninguna
+ * parte. Sin ciclo de vida, la conducta es la de siempre.
+ */
+export interface SummarizeLifecycle {
+  isCurrent: () => boolean;
+}
+
 export async function summarizeConversation(
   turns: ConversationTurn[],
   previousSummary?: string | null,
-  lang: SummaryLang = "en"
-): Promise<string> {
+  lang: SummaryLang = "en",
+  lifecycle?: SummarizeLifecycle
+): Promise<string | null> {
   const txt = SUMMARY_TEXT[lang] ?? SUMMARY_TEXT.en;
   const lines = turns.map((t) => `${t.role === "user" ? "User" : "Assistant"}: ${t.text}`);
   const chunks = chunkTranscriptLines(lines);
@@ -103,6 +117,7 @@ export async function summarizeConversation(
   // vacía) se conserva la conducta anterior: una pasada vacía.
   const effectiveChunks = chunks.length > 0 ? chunks : [""];
 
+  if (lifecycle && !lifecycle.isCurrent()) return null;
   let running: string | null = previousSummary ?? null;
   for (const chunk of effectiveChunks) {
     const userContent = `${running ? `${txt.existingLabel}\n${running}\n\n` : ""}${chunk}`;
@@ -119,6 +134,9 @@ export async function summarizeConversation(
           prompt: `${txt.instruction}\n${userContent}\n\nSummary:`,
         };
     const text = await llamaEngine.generate({ ...promptParams, nPredict: 150, temperature: 0.3, samplingPreset: "factual" });
+    // Tras la espera, la vida se re-comprueba antes de seguir:
+    // un resumen sin casa no se encadena ni se devuelve.
+    if (lifecycle && !lifecycle.isCurrent()) return null;
     running = text.trim();
   }
   return (running ?? "").trim();
