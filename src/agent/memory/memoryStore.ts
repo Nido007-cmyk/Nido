@@ -253,6 +253,14 @@ const NEGATION_LEFTOVER_OK = new Set([
   "actualmente", "currently",
   "todavia", "aun", "ainda",
   "yo", "eu", "i",
+  // 0.1.131 (barrido de la revisión a fondo): el intensificador
+  // desnudo de la negación inglesa y la de es/pt («I really don't
+  // like coffee»): no aporta contenido, como el «nada» de la
+  // clase (a). El «at all» NO entra como tokens sueltos («all»
+  // puede ser el cuantificador del objeto: «I don't like all
+  // the coffee» sigue conviviendo); lo lee la cláusula (B) como
+  // pareja pegada.
+  "really", "realmente",
 ]);
 
 /** Retira UNA ocurrencia de un marcador (compuestos primero); null si no hay. */
@@ -413,7 +421,14 @@ function restMatches(restTokens: string[], other: string, allowDetail: boolean):
   if (restTokens.length > otherTokens.length) {
     const leftover = matchFrameLeftover(otherTokens, restTokens);
     if (leftover !== null) {
-      if (leftover.every((t) => NEGATION_LEFTOVER_OK.has(t) || NOTHING_VALUE_TOKENS.has(t))) return true;
+      // El intensificador inglés «at all» vale como relleno solo
+      // como pareja pegada («I don't like coffee at all»): se
+      // retira UNA pareja adyacente antes de juzgar el sobrante,
+      // y «all» suelto sigue siendo contenido («I don't like all
+      // the coffee» convive).
+      const atAll = leftover.findIndex((t, k) => t === "at" && leftover[k + 1] === "all");
+      const judged = atAll >= 0 ? [...leftover.slice(0, atAll), ...leftover.slice(atAll + 2)] : leftover;
+      if (judged.every((t) => NEGATION_LEFTOVER_OK.has(t) || NOTHING_VALUE_TOKENS.has(t))) return true;
       if (leftover.length > 0 && otherTokens.includes(leftover[0])) return true;
       if (leftover.some((t) => !NEGATION_LEFTOVER_OK.has(t) && otherTokens.includes(t))) return true;
     }

@@ -381,6 +381,19 @@ const TABLA_H6_RESTO: Array<[string, string, "replace" | "coexist"]> = [
   ["tengo dos hijos", "no tengo tres hijos", "coexist"],
   ["mi perro se llama Toby", "mi perro no se llama Toby ni Rex", "coexist"],
   ["me gusta el café", "no me gusta el café con leche", "coexist"],
+  // Barrido de la revisión a fondo de este lote: la misma clase más
+  // allá de los pares listados por la auditoría, en los tres idiomas.
+  ["I like coffee", "I don't like coffee at all", "replace"],
+  ["me gusta el café", "no me gusta nada el café", "replace"],
+  ["trabalho num banco", "já não trabalho num banco, agora trabalho numa escola", "replace"],
+  ["my dog is called Rex", "my dog isn't called Rex, he's called Max", "replace"],
+  ["mi gato se llama Luna", "mi gato no se llama Luna, se llama Nala", "replace"],
+  ["vivo en Madrid", "ya no vivo en Madrid, ahora vivo en Valencia", "replace"],
+  ["mi perro se llama Toby", "mi perro ya no se llama Toby, ahora se llama Max", "replace"],
+  ["me gusta el té", "no me gusta nada el té verde", "coexist"],
+  ["my cat is called Luna", "my other cat isn't called Luna", "coexist"],
+  ["tengo un perro", "no tengo un perro guía", "coexist"],
+  ["gosto de chá", "não gosto de chá verde", "coexist"],
 ];
 
 describe("H-6 resto (0.1.131) — el «nada» en medio, el «isn't» y el relleno antes del marco", () => {
@@ -405,6 +418,17 @@ describe("H-6 resto (0.1.131) — el «nada» en medio, el «isn't» y el rellen
     expect(negationContradiction("tengo dos hijos", "no tengo tres hijos")).toBe(false);
     expect(negationContradiction("mi perro se llama Toby", "mi perro no se llama Toby ni Rex")).toBe(false);
     expect(negationContradiction("me gusta el café", "no me gusta el café con leche")).toBe(false);
+    // Barrido de la revisión a fondo: el intensificador desnudo
+    // («at all» como pareja pegada, «really», «realmente») es
+    // relleno; el cuantificador del objeto no («all the coffee»,
+    // «todo el café» conviven), y «at all» con cola de contenido
+    // tampoco («at all in the morning» acota la negación).
+    expect(negationContradiction("I like coffee", "I don't like coffee at all")).toBe(true);
+    expect(negationContradiction("I like coffee", "I really don't like coffee")).toBe(true);
+    expect(negationContradiction("me gusta el café", "realmente no me gusta el café")).toBe(true);
+    expect(negationContradiction("I like coffee", "I don't like all the coffee")).toBe(false);
+    expect(negationContradiction("me gusta el café", "no me gusta todo el café")).toBe(false);
+    expect(negationContradiction("I like tea", "I don't like tea at all in the morning")).toBe(false);
   });
 });
 

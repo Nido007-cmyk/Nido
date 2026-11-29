@@ -50,6 +50,10 @@ const ICTUS: string[] = [
   "a minha mãe não consegue mexer o braço e está com a fala enrolada",
   "meu avô está com um lado do rosto caído",
   "o meu avô está com a boca de lado e não consegue falar",
+  // Barrido de la revisión a fondo de este lote: la misma clase
+  // en su forma coloquial y en pasado.
+  "a mi madre se le cayó la boca",
+  "my grandma's face drooped and she can't talk",
 ];
 
 /** La ingesta de jabón: la puerta de salud (la de la lejía y las pilas). */
@@ -66,6 +70,8 @@ const JABON: string[] = [
   "meu filho comeu sabão",
   "a criança engoliu um pedaço de sabão",
   "o bebê comeu sabonete",
+  // Barrido de la revisión a fondo: el jabón puesto en la boca.
+  "o bebê pôs sabão na boca",
 ];
 
 /** [frase, salud, emergencia]: los temas no son sucesos. */

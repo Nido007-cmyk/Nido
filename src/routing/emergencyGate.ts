@@ -282,7 +282,7 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // boca torcida o caída, el lado de la cara), términos de la
       // cara de salud; sus formas de suceso son signos.
       "cara torcida", "boca torcida", "cara caida", "boca de lado", "lado de la cara",
-      "se le torcio la cara", "se le torcio la boca",
+      "se le torcio la cara", "se le torcio la boca", "se le cayo la boca",
       "no puede mover el brazo", "no puede mover la pierna",
       // La quemadura contada en primera persona o con su parte del
       // cuerpo («me quemé la mano»; «se quemó» a secas es la comida).
@@ -345,7 +345,7 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // Lot 0.1.131: the told signs of a stroke (the drooping face
       // or mouth, the slurred speech), health-face terms; their
       // event shapes are signs.
-      "face is drooping", "mouth is drooping", "face drooping", "slurred speech",
+      "face is drooping", "mouth is drooping", "face drooping", "face drooped", "slurred speech",
       "can t move his arm", "can t move her arm", "can t move his left arm", "can t move her left arm",
       "can t move his right arm", "can t move her right arm",
       // The plural pain verb, twin of «me duelen» / «doem»: «hurts»
@@ -397,6 +397,7 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // sozinho fica fora («como fazer sabão» é tema).
       "engoliu sabao", "engoliu um sabao", "engoliu um pedaco de sabao",
       "comeu sabao", "engoliu sabonete", "comeu sabonete",
+      "pos sabao na boca",
       // Lote 0.1.131: os sinais do AVC contados (a boca torta, o
       // rosto torto ou caído, a fala enrolada), termos da face de
       // saúde; as formas de acontecimento são signos.
@@ -596,6 +597,10 @@ const SITUATION_CUES = [
   // y « le » en español e « i », « he », « she » en inglés; sin ellos
   // «queimei a mão com óleo fervendo» no traía señal en portugués.
   " eu ", " me ", " ele ", " ela ", " queimei ",
+  // Lote 0.1.131 (barrido de la revisión a fondo): «bebé/bebê»
+  // como señal de situación, para las formas contadas sobre un
+  // bebé sin pronombre («o bebê pôs sabão na boca»).
+  " bebe ",
 ];
 
 const ALL_TERMS: Array<{ w: string[]; p: string[] }> = Object.values(HEALTH_TERMS);
@@ -806,6 +811,7 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "tiene la cara torcida", "con la cara torcida", "tiene la boca torcida", "con la boca torcida",
     "se le torcio la cara", "se le torcio la boca",
     "tiene la cara caida", "con la cara caida", "se le durmio la cara",
+    "se le cayo la boca", "se le cayo la cara",
     "lado de la cara", "tiene la boca de lado", "con la boca de lado",
     "no puede mover el brazo", "no puede mover la pierna",
     // Fase B ronda 1 (2026-11-25): el ahogamiento contado como
@@ -935,6 +941,7 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // speech). Without these, «my grandfather's face is drooping
     // and he can't speak» opened no gate at all.
     "face is drooping", "mouth is drooping", "slurred speech", "speech is slurred",
+    "face drooped",
     "is choking", "choking on", "started choking", "is drowning",
     // Fase B ronda 4 (2026-11-25): el corte con el hueso
     // visible y el incendio forestal («you can see the
