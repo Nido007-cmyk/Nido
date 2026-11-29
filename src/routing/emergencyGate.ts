@@ -419,6 +419,18 @@ const HEALTH_EXCLUSIONS = [
   "escribiendo un cuento", "escribiendo una novela", "escribiendo una historia", "escribiendo un guion",
   "writing a story", "writing a novel", "writing a script", "writing a short story",
   "escrevendo um conto", "escrevendo um romance", "escrevendo uma historia",
+  // Lote de la casa (L-29, pieza 3 de la gemela de B-8): los
+  // modismos y usos figurados de términos directos que la
+  // medición cobró declarando. Cada una pasó la prueba de
+  // asimetría contra su contraejemplo medido: la forma
+  // excluida no puede ser parte de una consulta de salud real
+  // («parto de risa» solo es el modismo, el parto real no se
+  // cuenta así; «sick and tired of» con «of» es el modismo y
+  // el parte literal sin «of» sigue declarando; «is such a
+  // pain» con «is» es el modismo y «i have such a pain in my
+  // chest» sigue declarando). Batería: emergencyGate.erratasB8.
+  "parto de risa", "mi signo es", "pastilla de jabon", "dosis de realidad",
+  "sick and tired of", "dose of reality", "is such a pain",
 ];
 
 /**
@@ -2055,7 +2067,44 @@ const SITUATION_TOPIC_FRAMES = [
 // abajo porque sus listas se definen a lo largo del fichero;
 // las dos funciones la llaman al entrar, ya con el módulo
 // entero cargado.
-const GATE_ERRATA_REPAIR = buildErrataRepair([
+/**
+ * Colisiones de la reparación de erratas (lote de la casa,
+ * L-29; gemela de B-8 de PC): formas rotas que SON una palabra
+ * corriente de alguna lengua de la casa («deu» es «dio» en
+ * portugués, «pin» es «alfiler» en inglés, «dele» es «de él»).
+ * Reponerlas fabrica un término o una señal que el usuario no
+ * escribió, y la frase corriente recibía el texto de salud. La
+ * reparación nunca reescribe una palabra que existe; la lista
+ * sale del censo de las formas rotas del vocabulario de esta
+ * puerta, re-derivado en la partida (957 palabras, 854 formas
+ * registradas) y se re-deriva cuando el vocabulario cambia
+ * (guarda de censo en la batería de L-29). Las grafías
+ * informales de la misma palabra («pra», «sta») no son
+ * colisión y se siguen normalizando. Dos notas del censo
+ * propio: «flor» ya es vocabulario de esta puerta (un lugar)
+ * y nunca se repone ni sin la lista, y «toro» y «fundando»
+ * entran por el censo de este árbol (sus canónicas, «atoro»
+ * de la señal «se le atoro» y «afundando», no están en el
+ * vocabulario de PC).
+ *
+ * «dele» y «dela» NO van en esta lista, a diferencia de PC:
+ * este árbol ya curó su clase en el publicado con una forma
+ * más fina (auditoría 2026-11-25, H-6): la restauración
+ * contextual de `gateErrataRepair` devuelve el posesivo
+ * portugués salvo tras pronombre de dolor, donde la errata
+ * española gobernada manda («me dele el pecho» llega a la
+ * puerta de salud). Vetarlas aquí en absoluto mataría esa
+ * errata gobernada; su cobro en esta partida es la batería
+ * de H-6 y las guardas de puerta de la batería de L-29.
+ */
+const GATE_ERRATA_COLLISIONS = [
+  "deu", "pin", "pede",
+  "yes", "flor", "frio", "cento", "pedo", "rally",
+  "pint", "cello", "miga", "selo", "hart", "pro",
+  "toro", "fundando",
+];
+
+export const GATE_ERRATA_REPAIR = buildErrataRepair([
   ...Object.values(HEALTH_TERMS).flatMap((fam) => [...fam.w, ...fam.p]),
   ...ALL_SIGNS,
   ...IMMOBILITY_SIGNS,
@@ -2070,7 +2119,7 @@ const GATE_ERRATA_REPAIR = buildErrataRepair([
   // términos nuevos: no casan nada por sí mismas, solo
   // alimentan la reparación.
   "vomitos", "vomite",
-]);
+], { neverRepair: GATE_ERRATA_COLLISIONS });
 
 /**
  * Auditoría 2026-11-25 (H-6): el posesivo portugués «dele»
