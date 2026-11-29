@@ -295,11 +295,24 @@ export function runSettingsMigrations(
 
 async function readSettings(): Promise<Settings> {
   let raw: unknown;
-  let sawFile = false;
+  // L-24 (la mitad móvil de G-6): la cabeza distingue las
+  // tres suertes de la lectura, y ninguna degradación
+  // queda muda. La comprobación de existencia va en su
+  // propio try: si la comprobación misma muere, no se
+  // sabe si había fichero, y leerlo como «fresco»
+  // dejaría que una mutación posterior sobrescribiera
+  // un fichero real con defaults sin rastro; degrada
+  // CON marcador, como el fichero ilegible.
+  let info: { exists: boolean };
   try {
-    const info = await FileSystem.getInfoAsync(SETTINGS_PATH);
-    if (!info.exists) return freshDefaults();
-    sawFile = true;
+    info = await FileSystem.getInfoAsync(SETTINGS_PATH);
+  } catch {
+    await noteSettingsRecovered();
+    return freshDefaults();
+  }
+  if (!info.exists) return freshDefaults();
+  const sawFile = true;
+  try {
     raw = JSON.parse(await FileSystem.readAsStringAsync(SETTINGS_PATH));
   } catch {
     // Fichero ilegible (JSON corrupto, E/S): degradar a defaults, como
@@ -311,11 +324,20 @@ async function readSettings(): Promise<Settings> {
     // apagada vuelve encendida), así que si el fichero EXISTÍA y no
     // se pudo leer, se deja un marcador durable que la pantalla
     // principal consume una sola vez para avisar al usuario.
-    if (sawFile) await noteSettingsRecovered();
+    await noteSettingsRecovered();
     return freshDefaults();
   }
-  const parsed: Settings =
-    typeof raw === "object" && raw !== null ? (raw as Settings) : { activeModelId: {} };
+  // G-6: lo que no sea un objeto plano (null, un número,
+  // un array) degrada como el JSON ilegible a efectos del
+  // marcador, y sin correr la cadena de migración, como
+  // aquella vía. Desaparece el objeto sustituto silencioso
+  // de antes (y el array que se servía esparcido por
+  // índices sobre los defaults).
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    await noteSettingsRecovered();
+    return freshDefaults();
+  }
+  const parsed = raw as Settings;
   if (parsed.format_version !== undefined) {
     checkFormatVersion({
       formatId: "settings.json",
