@@ -191,7 +191,7 @@ class RamMonitorModule : Module() {
           // UI_HIDDEN (20) y los de proceso en segundo plano
           // (40/60/80), que no son la señal «sin memoria con la app en
           // uso» y tumbaban generaciones y motores en segundo plano.
-          if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+          if (RamMonitorCore.isMemoryPressureLevel(level)) {
             try {
               sendEvent("onMemoryPressure", mapOf("level" to level))
             } catch (_: Throwable) {
@@ -225,7 +225,7 @@ class RamMonitorModule : Module() {
       val intent = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
       val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
       val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
-      if (level >= 0 && scale > 0) levelPct = level * 100 / scale
+      levelPct = RamMonitorCore.batteryLevelPct(level, scale)
       val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
       charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
         status == BatteryManager.BATTERY_STATUS_FULL
@@ -272,20 +272,10 @@ class RamMonitorModule : Module() {
     crashRecorderInstalled = true
   }
 
-  /**
-   * SEC-05, capa A (al escribir): corta del texto del fallo las rutas del
-   * sistema de ficheros y las URIs file:/content: — la miga que el mensaje
-   * de una IOException arrastra (ruta absoluta y nombre del fichero de la
-   * persona). Los marcos nunca contienen estas formas (son nombres de
-   * clase), así que la pila sobrevive entera y el mensaje conserva su
-   * forma. Nada más se toca aquí: el fragmento de las JSONException lo
-   * sanea la capa B en JS (maskCrashCrumbs, con tests); recortarlo en
-   * Kotlin sin arnés de tests nativos sería el riesgo contrario.
-   */
-  private fun scrubCrashText(text: String): String =
-    text
-      .replace(Regex("""/(data|storage|sdcard|mnt|vendor)/[^\s:]*"""), "<ruta>")
-      .replace(Regex("""(file|content)://[^\s]*"""), "<ruta>")
+  // SEC-05, capa A: el saneado vive en RamMonitorCore (con su
+  // comentario entero y su batería JVM); la capa B del fragmento
+  // de las JSONException sigue en JS (maskCrashCrumbs, con tests).
+  private fun scrubCrashText(text: String): String = RamMonitorCore.scrubCrashText(text)
 
   private fun readLastCrash(ctx: Context?): String? {
     if (ctx == null) return null
@@ -297,25 +287,7 @@ class RamMonitorModule : Module() {
     }
   }
 
-  private fun reasonName(reason: Int): String = when (reason) {
-    1 -> "EXIT_SELF"
-    2 -> "SIGNALED"
-    3 -> "LOW_MEMORY"
-    4 -> "CRASH"
-    5 -> "CRASH_NATIVE"
-    6 -> "ANR"
-    7 -> "INITIALIZATION_FAILURE"
-    8 -> "PERMISSION_CHANGE"
-    9 -> "EXCESSIVE_RESOURCE_USAGE"
-    10 -> "USER_REQUESTED"
-    11 -> "USER_STOPPED"
-    12 -> "DEPENDENCY_DIED"
-    13 -> "OTHER"
-    14 -> "FREEZER"
-    15 -> "PACKAGE_STATE_CHANGE"
-    16 -> "PACKAGE_UPDATED"
-    else -> "UNKNOWN($reason)"
-  }
+  private fun reasonName(reason: Int): String = RamMonitorCore.exitReasonName(reason)
 
   /**
    * Fragmento legible de la traza que guarda el sistema: texto para ANR; para
@@ -333,20 +305,8 @@ class RamMonitorModule : Module() {
         if (info.reason == ApplicationExitInfo.REASON_ANR) {
           String(bytes, Charsets.UTF_8).take(MAX_TRACE_CHARS)
         } else {
-          val out = StringBuilder()
-          val run = StringBuilder()
-          for (b in bytes) {
-            val c = b.toInt() and 0xff
-            if (c in 0x20..0x7e) {
-              run.append(c.toChar())
-            } else {
-              if (run.length >= 6) out.append(run).append('\n')
-              run.setLength(0)
-            }
-            if (out.length >= MAX_TRACE_CHARS) break
-          }
-          if (run.length >= 6) out.append(run)
-          out.toString().take(MAX_TRACE_CHARS)
+          // La extracción de imprimibles vive en RamMonitorCore.
+          RamMonitorCore.printableTraceText(bytes, MAX_TRACE_CHARS)
         }
       }
     } catch (_: Exception) {
@@ -410,14 +370,9 @@ class RamMonitorModule : Module() {
     var swapTotal = 0L
     var swapFree = 0L
     try {
-      RandomAccessFile("/proc/meminfo", "r").use { reader ->
-        var line: String?
-        while (reader.readLine().also { line = it } != null) {
-          val l = line!!
-          if (l.startsWith("SwapTotal:")) swapTotal = (l.replace(Regex("[^0-9]"), "").toLongOrNull() ?: 0L) * 1024L
-          if (l.startsWith("SwapFree:")) swapFree = (l.replace(Regex("[^0-9]"), "").toLongOrNull() ?: 0L) * 1024L
-        }
-      }
+      val lines = readProcLines("/proc/meminfo")
+      swapTotal = RamMonitorCore.procFieldBytes(lines, "SwapTotal:")
+      swapFree = RamMonitorCore.procFieldBytes(lines, "SwapFree:")
     } catch (_: Exception) {
     }
     return mapOf(
@@ -456,18 +411,18 @@ class RamMonitorModule : Module() {
     return out
   }
 
+  /** Las líneas de un fichero de /proc, en orden; lanza si no se puede leer. */
+  private fun readProcLines(path: String): List<String> =
+    RandomAccessFile(path, "r").use { reader ->
+      val acc = ArrayList<String>()
+      var line: String?
+      while (reader.readLine().also { line = it } != null) acc.add(line!!)
+      acc
+    }
+
   private fun readStatusKb(field: String): Long {
     return try {
-      RandomAccessFile("/proc/self/status", "r").use { reader ->
-        var line: String?
-        while (reader.readLine().also { line = it } != null) {
-          if (line!!.startsWith(field)) {
-            val kb = line!!.replace(Regex("[^0-9]"), "").toLongOrNull() ?: 0L
-            return kb * 1024L
-          }
-        }
-        0L
-      }
+      RamMonitorCore.procFieldBytes(readProcLines("/proc/self/status"), field)
     } catch (e: Exception) {
       0L
     }
@@ -475,16 +430,7 @@ class RamMonitorModule : Module() {
 
   private fun readRssBytes(): Long {
     return try {
-      RandomAccessFile("/proc/self/status", "r").use { reader ->
-        var line: String?
-        while (reader.readLine().also { line = it } != null) {
-          if (line!!.startsWith("VmRSS:")) {
-            val kb = line!!.replace(Regex("[^0-9]"), "").toLongOrNull() ?: 0L
-            return kb * 1024L
-          }
-        }
-        0L
-      }
+      RamMonitorCore.procFieldBytes(readProcLines("/proc/self/status"), "VmRSS:")
     } catch (e: Exception) {
       0L
     }

@@ -121,5 +121,6 @@ jobs:
           echo "$out" | grep -q "checked 40 queries, 0 mismatches"
       # 0.1.112 (bloque 6): primeras baterías JVM de nido-p2p (framing,
       # saludo, direcciones LAN, subred), nido-keyvault (blob sellado) y
-      # nido-ocr (tamaños, página escaneada, hashes de tessdata).
+      # nido-ocr (tamaños, página escaneada, hashes de tessdata); el lote
+      # de la casa suma la del ram-monitor (S-3 reducida).
       - run: KOTLINC="$RUNNER_TEMP/kotlinc/bin/kotlinc" node --no-warnings scripts/check-native-cores.mjs
