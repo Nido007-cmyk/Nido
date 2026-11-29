@@ -37,6 +37,14 @@ function formatBytes(bytes: number): string {
 
 /** Orden en que la tarjeta enseña los grupos de avisos: primero lo que no se pudo leer. */
 const WARNING_REASON_ORDER: ImportWarningReason[] = [
+  // 0.1.131 (revisión a fondo): «unsupported» abre la lista. El
+  // importador la produce desde la cura del ZIP y la pantalla
+  // tenía su cadena y su rama, pero sin estar en este orden el
+  // grupo nunca se formaba y el aviso no se enseñaba nunca: la
+  // persona no sabía que su fichero no había entrado. La
+  // completitud del orden contra el tipo la fija
+  // personalDocumentsWarnings.test.ts.
+  "unsupported",
   "ocrFailed",
   "ocrEmpty",
   "ocrTruncated",
