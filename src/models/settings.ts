@@ -151,6 +151,148 @@ export async function takeSettingsRecoveryNotice(): Promise<string | null> {
   }
 }
 
+/**
+ * L-11 del lote de la casa (#117, adopción BOAR 2.1.0):
+ * la cadena de migración de settings.json. La costura
+ * vive dentro de readSettings, el único sitio por el
+ * que pasa toda lectura de este árbol, así que un paso
+ * corre antes de la primera lectura servida por
+ * construcción. La forma es la de PC con los diseños
+ * que esta partida hereda de su auditoría profunda:
+ * G-1 la foto profunda de restauración, G-2 la
+ * escritura de vuelta que no rompe la lectura, G-3 la
+ * escritura de vuelta re-validada bajo la cola, G-4 el
+ * diagnóstico asentado una vez y G-5 la declaración
+ * restartEffectNoteKey como contrato de admisión.
+ * La migración suelta de temas (los ids viejos que
+ * pasan a Night Garden dentro de su setter) queda
+ * nombrada como deuda de forma en la prep de esta
+ * partida: migra un valor cosmético al escribirlo,
+ * nunca sirve un valor viejo, y esta cadena no la
+ * absorbe hoy.
+ */
+export interface SettingsMigrationStep {
+  id: string;
+  /**
+   * G-5: la declaración de efecto diferido del paso.
+   * Una clave de letra (i18n) que nombra el aviso de
+   * «esto surte efecto al reiniciar», o null cuando el
+   * paso no mueve ningún ajuste con efecto diferido.
+   * Obligatoria: un paso sin ella no entra en la
+   * cadena (ni se le consulta), como la versión no
+   * soportada no consulta la cadena.
+   */
+  restartEffectNoteKey: string | null;
+  recognizes: (
+    parsed: Record<string, unknown>,
+    context: SettingsMigrationContext,
+  ) => boolean;
+  apply: (
+    parsed: Record<string, unknown>,
+    context: SettingsMigrationContext,
+  ) => boolean;
+}
+
+/**
+ * El contexto de un paso: SOLO la existencia del
+ * fichero, de la misma comprobación que la lectura ya
+ * hace. Ningún paso puede recibir ni derivar otra
+ * señal (ni «sin modelo», ni «sin idioma»): el
+ * contexto no la trae (la guarda de f090410e de BOAR:
+ * su «fresco» por proxy despojó instalaciones viejas).
+ */
+export interface SettingsMigrationContext {
+  fileExisted: boolean;
+}
+
+/**
+ * La cadena nace con CERO pasos: esta tanda construye
+ * la costura y sus guardas, no una migración
+ * inventada. Cada paso futuro se añade a este
+ * registro en la tanda que lo necesite.
+ */
+export const SETTINGS_MIGRATIONS: SettingsMigrationStep[] = [];
+
+/** El registro de diagnóstico de la cadena, en memoria. */
+const migrationDiagnostics: string[] = [];
+
+/** Los fallos de pasos que la cadena ha aislado, en orden. */
+export function settingsMigrationDiagnostics(): readonly string[] {
+  return [...migrationDiagnostics];
+}
+
+/**
+ * G-4: asienta una entrada de diagnóstico UNA vez. La
+ * cadena corre en cada lectura, así que un paso roto
+ * reintenta en cada una; sin deduplicar, el registro
+ * crecía con una entrada idéntica por lectura, sin
+ * tope. Deduplicar por la cadena entera deduplica por
+ * paso y tipo de fallo: el registro crece como mucho
+ * una entrada por paso y tipo.
+ */
+function noteMigrationDiagnostic(entry: string): void {
+  if (!migrationDiagnostics.includes(entry)) migrationDiagnostics.push(entry);
+}
+
+/**
+ * Corre la cadena sobre el objeto parseado, en orden
+ * de registro. Idempotente por la disciplina de los
+ * pasos: un paso solo actúa sobre la forma que
+ * reconoce, y la forma que deja ya no es la que
+ * reconoce. Un paso que lanza se aísla donde ocurre:
+ * el objeto se restaura a su foto previa al paso, el
+ * fallo queda en el diagnóstico y la cadena sigue con
+ * el objeto sin ese paso (y se reintentará en la
+ * próxima lectura, porque sin escritura de vuelta
+ * nada quedó asentado).
+ */
+export function runSettingsMigrations(
+  parsed: Record<string, unknown>,
+  context: SettingsMigrationContext,
+): { touched: boolean } {
+  let touched = false;
+  for (const step of SETTINGS_MIGRATIONS) {
+    // G-5: un paso sin su declaración de efecto
+    // diferido — la propiedad ausente, o con un valor
+    // que no sea cadena ni null — no entra: no se le
+    // consulta siquiera, y su no admisión queda
+    // asentada una vez (G-4).
+    if (typeof step.restartEffectNoteKey !== "string" && step.restartEffectNoteKey !== null) {
+      noteMigrationDiagnostic(
+        `settings-migration ${step.id}: sin declaración de efecto diferido; paso no admitido`,
+      );
+      continue;
+    }
+    let recognized = false;
+    try {
+      recognized = step.recognizes(parsed, context);
+    } catch {
+      noteMigrationDiagnostic(`settings-migration ${step.id}: recognizes lanzó; paso saltado`);
+      continue;
+    }
+    if (!recognized) continue;
+    // G-1: la foto es PROFUNDA. Una copia superficial
+    // compartía los valores anidados con el original,
+    // así que un paso que mutaba un array o un objeto
+    // y después lanzaba dejaba su mutación fantasma en
+    // lo servido (y en el fichero, si otro paso
+    // tocaba). El objeto es dato de fichero (viene de
+    // JSON.parse: sin funciones ni referencias vivas),
+    // así que el clon es exacto.
+    const snapshot = structuredClone(parsed);
+    try {
+      if (step.apply(parsed, context)) touched = true;
+    } catch {
+      for (const k of Object.keys(parsed)) delete parsed[k];
+      Object.assign(parsed, snapshot);
+      noteMigrationDiagnostic(
+        `settings-migration ${step.id}: apply lanzó; objeto restaurado sin el paso`,
+      );
+    }
+  }
+  return { touched };
+}
+
 async function readSettings(): Promise<Settings> {
   let raw: unknown;
   let sawFile = false;
@@ -182,13 +324,152 @@ async function readSettings(): Promise<Settings> {
       ErrorClass: SettingsVersionError,
     });
   }
+  // L-11 (#117): la cadena de migración corre AQUÍ,
+  // tras el chequeo de versión y antes de componer lo
+  // servido. Como toda lectura del árbol pasa por
+  // readSettings y todo accesor lee a través de ella,
+  // la migración corre antes de la primera lectura
+  // servida por construcción. Con el fichero ilegible
+  // la cadena no corre: esa lectura ya volvió por la
+  // degradación de arriba, sin escribir nada.
+  // G-3: la foto previa a la cadena, en su forma
+  // serializada (el objeto es dato JSON: la
+  // comparación es exacta). La escritura de vuelta de
+  // fuera de la cola se re-valida contra ella.
+  const preMigrationJson = JSON.stringify(parsed);
+  const migration = runSettingsMigrations(parsed as unknown as Record<string, unknown>, {
+    fileExisted: sawFile,
+  });
   // Claves desconocidas (p. ej. de un futuro) se toleran: spread sobre
   // defaults, solo la versión es exigida.
   // activeModelId is always a fresh object: it used to be DEFAULT_SETTINGS's
   // own object when the file was missing or lacked it, so setActiveModelId
   // mutated the defaults and a model chosen before "Clear all data" came back
   // in memory until the next restart.
-  return { ...DEFAULT_SETTINGS, ...parsed, activeModelId: { ...(parsed.activeModelId ?? {}) } };
+  const served: Settings = {
+    ...DEFAULT_SETTINGS,
+    ...parsed,
+    activeModelId: { ...(parsed.activeModelId ?? {}) },
+  };
+  if (migration.touched) {
+    // La escritura de vuelta, solo si un paso tocó el
+    // objeto: la de siempre (atómica, con su estampa
+    // de versión), directa y no por mutateSettings
+    // (esta lectura corre también dentro de su cola:
+    // encolarla otra vez sería un abrazo mortal). Sin
+    // pasos o sin cambios, cero escrituras nuevas:
+    // leer nunca escribe. Si esta escritura fallara,
+    // lo servido ya va migrado en memoria y la cadena,
+    // idempotente, re-correrá en la próxima lectura —
+    // la envuelta de writeBackSettings es quien hace
+    // verdad esta frase (G-2).
+    // G-3: si esta lectura corre DENTRO de una tarea
+    // de la cola (una mutación), la cola ya serializa
+    // y la foto acaba de leerse dentro de ella: la
+    // escritura es directa. Fuera de la cola, la
+    // escritura se re-valida dentro de ella antes de
+    // asentar, para no pisar una mutación que haya
+    // asentado mientras la cadena corría.
+    if (settingsQueueDepth > 0) {
+      await writeBackSettings(served);
+    } else {
+      await revalidateMigrationWriteBack(served, preMigrationJson);
+    }
+  }
+  return served;
+}
+
+/**
+ * G-2: la escritura de vuelta de la migración,
+ * envuelta. Si escribir lo migrado falla (el
+ * movimiento del temporal muere a mitad, un E/S), la
+ * lectura NO se rompe: sirve lo migrado en memoria, el
+ * fallo queda asentado en el diagnóstico una vez
+ * (G-4) y, como nada quedó asentado en el fichero, la
+ * cadena re-correrá entera en la próxima lectura. Es
+ * la única vía de escritura de vuelta: también la de
+ * la re-validación bajo la cola de G-3 pasa por aquí.
+ */
+async function writeBackSettings(served: Settings): Promise<void> {
+  try {
+    await writeSettings(served);
+  } catch {
+    noteMigrationDiagnostic(
+      "settings-migration: la escritura de vuelta falló; lo servido va migrado y la cadena re-correrá en la próxima lectura",
+    );
+  }
+}
+
+/**
+ * G-3: la escritura de vuelta de una lectura que
+ * corre FUERA de la cola se re-valida dentro de ella.
+ * La foto de la lectura puede nacer vieja: mientras
+ * la cadena corría, una mutación pudo asentar su
+ * cambio, y escribir la foto tal cual lo pisaba. La
+ * tarea encolada re-lee el fichero crudo y decide: si
+ * nadie se movió (su forma serializada es la foto
+ * previa a la cadena), escribe lo servido por la
+ * lectura sin re-correr la cadena; si el fichero se
+ * movió, corre la cadena sobre el objeto fresco y
+ * solo escribe si toca, componiendo lo servido desde
+ * el fresco: la mutación concurrente viaja dentro
+ * del objeto fresco y sobrevive. Si el fichero
+ * desapareció, dejó de ser un objeto o su versión
+ * falla cerrado, no escribe nada. La tarea nunca
+ * lanza hacia la lectura: la lectura sirve su objeto
+ * migrado en memoria en todos los casos.
+ */
+async function revalidateMigrationWriteBack(
+  served: Settings,
+  preMigrationJson: string,
+): Promise<void> {
+  await enqueueSettingsTask(async () => {
+    let freshRaw: unknown;
+    try {
+      const info = await FileSystem.getInfoAsync(SETTINGS_PATH);
+      if (!info.exists) return;
+      freshRaw = JSON.parse(await FileSystem.readAsStringAsync(SETTINGS_PATH));
+    } catch {
+      noteMigrationDiagnostic(
+        "settings-migration: la re-validación de la escritura de vuelta no pudo re-leer el fichero; no se escribió nada",
+      );
+      return;
+    }
+    if (typeof freshRaw !== "object" || freshRaw === null || Array.isArray(freshRaw)) return;
+    const fresh = freshRaw as Settings;
+    if (fresh.format_version !== undefined) {
+      try {
+        checkFormatVersion({
+          formatId: "settings.json",
+          found: fresh.format_version,
+          supportedMajor: SETTINGS_FORMAT_VERSION,
+          ErrorClass: SettingsVersionError,
+        });
+      } catch {
+        // La versión manda también aquí: sobre una
+        // forma que falla cerrado no se escribe nada.
+        return;
+      }
+    }
+    if (JSON.stringify(fresh) === preMigrationJson) {
+      await writeBackSettings(served);
+      return;
+    }
+    const freshMigration = runSettingsMigrations(
+      fresh as unknown as Record<string, unknown>,
+      { fileExisted: true },
+    );
+    if (!freshMigration.touched) return;
+    const composed: Settings = {
+      ...DEFAULT_SETTINGS,
+      ...fresh,
+      activeModelId: { ...(fresh.activeModelId ?? {}) },
+    };
+    await writeBackSettings(composed);
+  }).catch(() => {
+    // La re-validación nunca rompe la lectura que la
+    // encargó: lo servido ya va migrado en memoria.
+  });
 }
 
 /**
@@ -213,7 +494,21 @@ async function writeSettings(s: Settings): Promise<void> {
   }
   const tmp = `${SETTINGS_PATH}.tmp`;
   await FileSystem.writeAsStringAsync(tmp, json);
-  await move({ from: tmp, to: SETTINGS_PATH });
+  try {
+    await move({ from: tmp, to: SETTINGS_PATH });
+  } catch (err) {
+    // G-2 (herencia de la auditoría profunda de #117):
+    // un movimiento que muere a mitad no deja el
+    // temporal huérfano junto al fichero. El barrido
+    // nunca tapa el error original, que sigue
+    // propagándose como siempre para quien escribe.
+    try {
+      await FileSystem.deleteAsync(tmp, { idempotent: true });
+    } catch {
+      // Ni el barrido puede romper la escritura.
+    }
+    throw err;
+  }
 }
 
 /**
@@ -224,14 +519,32 @@ async function writeSettings(s: Settings): Promise<void> {
  * e.g. a tool the user had just disabled came back enabled.
  */
 let settingsQueue: Promise<unknown> = Promise.resolve();
-function mutateSettings(change: (s: Settings) => void): Promise<void> {
+/**
+ * G-3: cuántas tareas de la cola están corriendo.
+ * readSettings lo consulta para saber si su lectura
+ * nació dentro de una mutación (la cola ya serializa
+ * y su escritura de vuelta puede ser directa) o fuera
+ * (la escritura de vuelta se re-valida encolándose).
+ */
+let settingsQueueDepth = 0;
+function enqueueSettingsTask<T>(task: () => Promise<T>): Promise<T> {
   const run = settingsQueue.then(async () => {
+    settingsQueueDepth++;
+    try {
+      return await task();
+    } finally {
+      settingsQueueDepth--;
+    }
+  });
+  settingsQueue = run.catch(() => {});
+  return run;
+}
+function mutateSettings(change: (s: Settings) => void): Promise<void> {
+  return enqueueSettingsTask(async () => {
     const s = await readSettings();
     change(s);
     await writeSettings(s);
   });
-  settingsQueue = run.catch(() => {});
-  return run;
 }
 
 /** Deletes the settings file outright (used by appReset.ts) — next read falls back to defaults. */
