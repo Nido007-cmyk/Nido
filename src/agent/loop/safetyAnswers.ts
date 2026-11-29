@@ -90,12 +90,28 @@ const CO_FRAME_RE = /\b(?:co (?:alarm|alarma|alarme|detector)|monoxide (?:alarm|
 // Lote de la casa, L-7 (gemela de la cura H-1 de PC): las anclas
 // de presencia afirmada o sospechada en presente de la cara de
 // sospecha. La palabra de CO la pone la cara (CO_WORD_RE o
-// CO_FRAME_RE); aquí solo va el ancla («creo que hay», «huele
-// a», «there is», «acho que há», «tem»…). Las formas de tema
-// («qué es», «cómo se produce», «tiene olor») no traen ancla
-// y quedan fuera por construcción.
-const CO_SUSPECT_RE =
-  /\b(creo que hay|pienso que hay|sospecho|puede haber|huele a|se escapa|hay|i think there is|there is|i suspect|smells like|acho que ha|suspeito|pode haver|tem)\b/;
+// CO_FRAME_RE); aquí solo va el ancla.
+//
+// 0.1.130 (H-2 de la auditoría sobre la 0.1.129): el ancla se
+// parte en dos clases, porque la medición cazó la evacuación
+// disparando ante preguntas de tema o de compra. Las anclas de
+// sospecha propiamente dichas («creo que hay», «sospecho»,
+// «huele a», «i suspect», «acho que há»…) afirman o sospechan
+// la presencia y disparan solas. Las existenciales desnudas
+// («hay», «tem», «there is») no afirman nada por sí mismas:
+// «¿hay detectores de monóxido baratos?», «o monóxido de
+// carbono tem cheiro?» y «there is a carbon monoxide detector
+// on sale» las traen y son tema o compra, no un parte. Solo
+// disparan con contexto de presencia: un lugar propio o de la
+// casa, o una petición de acción (CO_SUSPECT_CONTEXT_RE). Los
+// positivos que la batería de L-7 fijó con ancla desnuda
+// traen todos ese contexto («en mi casa, ¿qué hago?», «na
+// minha casa, o que faço?», «in my house, what do i do»).
+const CO_SUSPECT_STRONG_RE =
+  /\b(creo que hay|pienso que hay|sospecho|puede haber|huele a|se escapa|i think there is|i suspect|smells like|acho que ha|suspeito|pode haver)\b/;
+const CO_SUSPECT_WEAK_RE = /\b(hay|there is|tem)\b/;
+const CO_SUSPECT_CONTEXT_RE =
+  /\b(en casa|en mi casa|en la casa|en mi cocina|en la cocina|en el cuarto|en el dormitorio|en el sotano|en el garaje|em casa|na minha casa|em minha casa|na minha cozinha|na cozinha|no quarto|na garagem|at home|in my house|in my home|in the house|in my kitchen|in the kitchen|in the bedroom|in the basement|in the garage|que hago|que debo hacer|what do i do|what should i do|o que faco|o que devo fazer)\b/;
 
 // Síntomas o alarma: entonces no es una pregunta de planificación.
 // Tanda de variantes (Familia 4): la alarma contada entera, con
@@ -2061,7 +2077,12 @@ export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit
   // «No.» a una pregunta que la persona no hizo. La clase nueva
   // nombra la cara con honestidad en trazas y batería, sin
   // disfrazarla de síntomas.
-  if (!coNarrated && (coWord || CO_FRAME_RE.test(folded)) && CO_SUSPECT_RE.test(folded)) {
+  if (
+    !coNarrated &&
+    (coWord || CO_FRAME_RE.test(folded)) &&
+    (CO_SUSPECT_STRONG_RE.test(folded) ||
+      (CO_SUSPECT_WEAK_RE.test(folded) && CO_SUSPECT_CONTEXT_RE.test(folded)))
+  ) {
     return { kind: "co-suspect", lang, text: CO_SYMPTOM_TEXT[lang], deterministic: true };
   }
 
