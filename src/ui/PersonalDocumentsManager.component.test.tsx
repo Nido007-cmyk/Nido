@@ -195,3 +195,35 @@ describe("C-06: «importar de todos modos» vive solo en el momento", () => {
     expect(holder.importCalls[1][3]).toEqual({ forceDuplicates: true });
   });
 });
+
+describe("L-13 (gemela de R15 H-2): la expulsión se nombra en el momento", () => {
+  it("si la importación expulsó colecciones por el presupuesto, la alerta las nombra", async () => {
+    const { Alert } = require("react-native");
+    const spy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    try {
+      holder.pickedFiles = [{ uri: "file:///nota.txt", name: "nota.txt", size: 10 }];
+      holder.nextImportResult = {
+        ...COL,
+        id: "c2",
+        name: "Nueva",
+        importWarnings: [],
+        evictedNames: ["Colección vieja"],
+      };
+      holder.collections = [{ ...COL }, { ...COL, id: "c2", name: "Nueva" }];
+      const view = await render(<PersonalDocumentsManager />);
+      const input = view.getByPlaceholderText(/Nombre de la colección/);
+      await fireEvent.changeText(input, "Nueva");
+      await fireEvent.press(await view.findByText("Elegir archivos e importar"));
+      // La alerta del momento nombra la colección expulsada:
+      // hoy el resultado de la expulsión se descarta y la
+      // pantalla no dice nada.
+      const calls = spy.mock.calls as unknown as [string, string][];
+      const named = calls.some(
+        ([, message]) => typeof message === "string" && message.includes("Colección vieja"),
+      );
+      expect(named).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

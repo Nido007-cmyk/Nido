@@ -328,6 +328,8 @@
     "stageEmbedding": "Embedding {{current}}/{{total}}…",
     "noTextWarning_one": "{{count}} document added no text: {{names}}",
     "noTextWarning_other": "{{count}} documents added no text: {{names}}",
+    "evictedMessage": "While importing, NIDO deleted the collections that had gone unused the longest to stay within the storage budget: {{names}}.",
+    "evictedTitle": "Space was freed",
     "warningUnsupported_one": "{{count}} document wasn't imported because of its file type: {{names}}",
     "warningUnsupported_other": "{{count}} documents weren't imported because of their file type: {{names}}",
     "warningOcrFailed_one": "{{count}} document couldn't be read even with text recognition (OCR): {{names}}",

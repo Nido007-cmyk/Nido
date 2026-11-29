@@ -625,6 +625,8 @@
     "chunkCount_other": "{{count}} fragmentos",
     "noTextWarning_one": "{{count}} documento no aportó texto: {{names}}",
     "noTextWarning_other": "{{count}} documentos no aportaron texto: {{names}}",
+    "evictedMessage": "Al importar, NIDO borró las colecciones que llevaban más tiempo sin usarse para no pasar del presupuesto de almacenamiento: {{names}}.",
+    "evictedTitle": "Se liberó espacio",
     "warningUnsupported_one": "{{count}} documento no se importó por su tipo de archivo: {{names}}",
     "warningUnsupported_other": "{{count}} documentos no se importaron por su tipo de archivo: {{names}}",
     "warningOcrFailed_one": "{{count}} documento no se pudo leer ni con el reconocimiento de texto (OCR): {{names}}",

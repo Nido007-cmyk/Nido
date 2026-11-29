@@ -156,6 +156,17 @@ export function PersonalDocumentsManager() {
     try {
       const imported = await importDocuments(files, name, setImportProgress);
       setNewName("");
+      if (imported.evictedNames && imported.evictedNames.length > 0) {
+        // L-13 (gemela de R15 H-2): la expulsión se nombra en
+        // el momento del hecho, con los nombres que el
+        // resultado de la importación ya trae.
+        Alert.alert(
+          t("personalDocumentsManager.evictedTitle"),
+          t("personalDocumentsManager.evictedMessage", {
+            names: imported.evictedNames.join(", "),
+          }),
+        );
+      }
       if (imported.duplicateImport) {
         // Nada entró: la colección devuelta es la que ya guarda el
         // duplicado, y su tarjeta ofrece forzar la copia ahora.
@@ -175,9 +186,17 @@ export function PersonalDocumentsManager() {
       if (!pending) return;
       setImportProgress({ stage: "reading" });
       try {
-        await importDocuments(pending.files, pending.name, setImportProgress, {
+        const reimported = await importDocuments(pending.files, pending.name, setImportProgress, {
           forceDuplicates: true,
         });
+        if (reimported.evictedNames && reimported.evictedNames.length > 0) {
+          Alert.alert(
+            t("personalDocumentsManager.evictedTitle"),
+            t("personalDocumentsManager.evictedMessage", {
+              names: reimported.evictedNames.join(", "),
+            }),
+          );
+        }
         setForceRetryById((prev) => {
           const next = { ...prev };
           delete next[collectionId];

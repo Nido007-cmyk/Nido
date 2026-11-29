@@ -5,6 +5,7 @@
  */
 
 import { getDb } from "./db";
+import { touchCollectionLastAccessed } from "./docStorageBudget";
 import { embeddingEngine } from "./embed";
 import {
   buildLexicalQuery,
@@ -78,6 +79,11 @@ async function lexicalSearch(query: string, limit: number): Promise<RetrievedChu
       body: r.body,
       // R-03: provenance for the fusion's personal-corpus reserve.
       sourceKind: r.collection_id ? ("user" as const) : ("builtin" as const),
+      // L-13 (gemela de R15 H-2): el trozo lleva su colección:
+      // sin ella, retrieve no puede tocar la fila de uso de la
+      // colección que acaba de servir (el campo existía en el
+      // tipo y los dos mapeos lo soltaban al derivar sourceKind).
+      collectionId: r.collection_id ?? undefined,
       // CL-12: cobertura absoluta para la puerta post-fusión.
       termCoverage: lexicalQuery.terms.length > 0
         ? countMatchedTerms(`${r.title} ${r.body}`, lexicalQuery.terms) / lexicalQuery.terms.length
@@ -130,6 +136,8 @@ async function semanticSearch(
     chunkId: string;
     docId: string;
     sourceKind: "user" | "builtin";
+    // L-13: la colección del trozo, para el toque de uso.
+    collectionId?: string;
     score: number;
     matchType: "semantic";
   }> = [];
@@ -155,6 +163,8 @@ async function semanticSearch(
       docId: r.doc_id,
       // R-03: provenance for the fusion's personal-corpus reserve.
       sourceKind: r.collection_id ? ("user" as const) : ("builtin" as const),
+      // L-13: la colección viaja con la fila, como en la pata léxica.
+      collectionId: r.collection_id ?? undefined,
       score,
       matchType: "semantic" as const,
     });
@@ -255,7 +265,25 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
   );
   // Dedupe cross-library copies (upstream item 20): same article in multiple
   // sources should appear once, not waste context.
-  return dedupeArticleCopies(fused);
+  const deduped = dedupeArticleCopies(fused);
+  // L-13 (gemela de R15 H-2, segunda pata): el uso se toca.
+  // El presupuesto de documentos expulsa por último uso
+  // (last_accessed) y su toque no tenía ningún llamador: la
+  // fila quedaba en la fecha de creación y la expulsión
+  // podía llevarse la colección que el usuario acababa de
+  // consultar. Aquí se tocan las colecciones de los trozos
+  // DEVUELTOS, en vuelo olvidado con catch: un toque que
+  // falla no rompe la respuesta, y como es un UPDATE sobre
+  // una fila existente, un gesto en vuelo no resucita
+  // ninguna colección borrada mientras tanto.
+  const touched = new Set<string>();
+  for (const chunk of deduped) {
+    if (chunk.collectionId && !touched.has(chunk.collectionId)) {
+      touched.add(chunk.collectionId);
+      void touchCollectionLastAccessed(chunk.collectionId).catch(() => {});
+    }
+  }
+  return deduped;
 }
 
 export { assemblePrompt } from "./pure";

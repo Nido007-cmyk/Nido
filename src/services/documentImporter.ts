@@ -272,6 +272,17 @@ export interface ImportWarning {
 export interface ImportedCollection extends CustomCollection {
   importWarnings: ImportWarning[];
   /**
+   * L-13 (gemela de R15 H-2): los nombres de las colecciones
+   * que la pasada de presupuesto expulsó tras esta
+   * importación, en su orden de expulsión. Hasta aquí el
+   * resultado de enforceStorageBudget se descartaba en el
+   * llamador y la expulsión era invisible: la pantalla los
+   * nombra en el momento del hecho. Vacío si no expulsó
+   * nada; ausente en la vía de duplicado total, donde no
+   * corre ninguna pasada.
+   */
+  evictedNames?: string[];
+  /**
    * C-06, caso 1 con el lote entero: todo documento con contenido
    * ya vivía en la biblioteca, así que NO se ha creado colección
    * alguna y esta es la que ya guarda el primer duplicado. No es un
@@ -1254,12 +1265,22 @@ async function importDocumentsSerial(
   // reintenta. La colección recién creada va protegida en esta
   // pasada (si ella sola pasara del tope, la expulsará la siguiente
   // ya asentada, no el gesto que la trajo).
-  await enforceStorageBudget(DEFAULT_DOC_STORAGE_BUDGET_BYTES, {
+  // L-13: la foto id→nombre va ANTES de la pasada (después,
+  // las expulsadas ya no están para nombrarlas) y el
+  // resultado ya no se descarta: los nombres viajan en el
+  // retorno, en el orden de expulsión.
+  const namesBefore = new Map(
+    (await listCustomCollections()).map((c) => [c.id, c.name] as const),
+  );
+  const budgetResult = await enforceStorageBudget(DEFAULT_DOC_STORAGE_BUDGET_BYTES, {
     protectIds: [collectionId],
-  }).catch(() => {});
+  }).catch(() => null);
+  const evictedNames = (budgetResult?.evictedIds ?? []).map(
+    (id) => namesBefore.get(id) ?? id,
+  );
 
   const [created] = (await listCustomCollections()).filter((c) => c.id === collectionId);
-  return { ...created, importWarnings };
+  return { ...created, importWarnings, evictedNames };
 }
 
 export { listCustomCollections, setCustomCollectionActive, deleteCustomCollection };
