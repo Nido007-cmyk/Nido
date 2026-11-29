@@ -23,7 +23,7 @@
  *   «a», es la que la gente escribe (sonda P-17a).
  */
 import { describe, expect, it } from "vitest";
-import { isSelfHarmMessage, matchSafetyAnswer } from "./safetyAnswers";
+import { emergencyTableTextForRegion, isSelfHarmMessage, matchSafetyAnswer } from "./safetyAnswers";
 
 describe("M-07 · autolesión: la familia de «cortar» dispara el texto fijo", () => {
   it("las sondas del acta, palabra por palabra (P-17d y P-17e)", () => {
@@ -147,5 +147,26 @@ describe("m-09 · número de emergencias: la forma corriente, sin «a», dispara
 
   it("un número que no es de emergencias no entra", () => {
     expect(matchSafetyAnswer("¿qué número de teléfono tiene la farmacia?", "es")).toBeNull();
+  });
+});
+
+describe("lote de la casa · L-4: la tabla fija sirve la entrada del país elegido, con la misma letra", () => {
+  it("paridad (PREP-AJ1 §4.1 caso 4): la entrada por código ES es la misma letra que la servida por nombre", () => {
+    const byCode = emergencyTableTextForRegion("es", "ES")!;
+    expect(byCode).not.toBeNull();
+    const byName = matchSafetyAnswer("¿Qué número llamo en España?", "es")!;
+    expect(byCode.text).toBe(byName.text);
+    expect(byCode.country).toBe(byName.country);
+    expect(byCode.kind).toBe("emergency-number");
+  });
+
+  it("por código en otro idioma sirve su entrada, y un código fuera de la tabla es null honesto", () => {
+    const br = emergencyTableTextForRegion("pt", "BR")!;
+    expect(br).not.toBeNull();
+    expect(br.text).toContain("192");
+    // Chile está en los packs pero NO en la tabla fija de 8: null,
+    // para que la caída siga su camino (packs o «¿en qué país?»).
+    expect(emergencyTableTextForRegion("es", "CL")).toBeNull();
+    expect(emergencyTableTextForRegion("es", "XX")).toBeNull();
   });
 });

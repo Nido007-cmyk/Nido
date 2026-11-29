@@ -161,6 +161,9 @@ const CO_SYMPTOM_TEXT: Record<SafetyLang, string> = {
 /* ------------------------------------------------------------------ */
 
 interface EmergencyEntry {
+  /** Código ISO 3166-1 alfa-2 (lote de la casa, L-4: la entrada se
+   * puede servir también por el país elegido, no solo por nombre). */
+  code: string;
   /** Nombres del país (sin tildes, en minúsculas) que lo identifican. */
   names: string[];
   /** Nombre del país; en portugués, con su preposición («no Brasil»). */
@@ -180,30 +183,35 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
   {
     // Sin «usa» ni «eua» sueltos: «el número de emergencias que se usa aquí»
     // no es una pregunta sobre Estados Unidos (auditoría 0.1.55).
+    code: "US",
     names: ["estados unidos", "eeuu", "ee uu", "united states", "the us", "the usa", "estados unidos da america"],
     label: { es: "Estados Unidos", en: "the United States", pt: "nos Estados Unidos" },
     numbers: { es: "911", en: "911", pt: "911" },
     source: "CPSC de EE. UU., «What to Know About Generators» (2022)",
   },
   {
+    code: "PR",
     names: ["puerto rico"],
     label: { es: "Puerto Rico", en: "Puerto Rico", pt: "em Porto Rico" },
     numbers: { es: "9-1-1", en: "9-1-1", pt: "9-1-1" },
     source: "Junta de Gobierno del Servicio 9-1-1 de Puerto Rico, informe anual",
   },
   {
+    code: "MX",
     names: ["mexico", "méxico"],
     label: { es: "México", en: "Mexico", pt: "no México" },
     numbers: { es: "911", en: "911", pt: "911" },
     source: "Embajada de España en México: «911, único para todo el territorio de México»",
   },
   {
+    code: "DO",
     names: ["republica dominicana", "dominicana", "dominican republic", "santo domingo"],
     label: { es: "República Dominicana", en: "the Dominican Republic", pt: "na República Dominicana" },
     numbers: { es: "9-1-1", en: "9-1-1", pt: "9-1-1" },
     source: "Decreto 187-14 del Sistema Nacional 9-1-1 (Indotel)",
   },
   {
+    code: "CU",
     names: ["cuba", "la habana", "havana"],
     label: { es: "Cuba", en: "Cuba", pt: "em Cuba" },
     plural: true,
@@ -215,6 +223,7 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
     source: "Consulado General de España en La Habana",
   },
   {
+    code: "ES",
     names: ["espana", "spain", "espanha"],
     label: { es: "España", en: "Spain", pt: "na Espanha" },
     numbers: {
@@ -225,6 +234,7 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
     source: "administracion.gob.es, «Números de urgencia»",
   },
   {
+    code: "PT",
     names: ["portugal"],
     label: { es: "Portugal", en: "Portugal", pt: "em Portugal" },
     numbers: {
@@ -235,6 +245,7 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
     source: "gov.pt, «Contactos de emergência em Portugal»",
   },
   {
+    code: "BR",
     names: ["brasil", "brazil"],
     label: { es: "Brasil", en: "Brazil", pt: "no Brasil" },
     plural: true,
@@ -306,18 +317,39 @@ function findCountry(folded: string): EmergencyEntry | null {
  */
 const OTHER_COUNTRY_RE = /\b(emergenci\w*|urgenci\w*|emergency|numero|number|telefono|telefone)\b.*\b(en|in|no|na|em)\s+(?!mi |my |meu |minha |el mio|casa\b|home\b)[a-z]{3,}/;
 
+/** El armado de UNA entrada de la tabla, compartido: la entrada
+ * servida porque el texto nombra el país y la servida porque la
+ * persona lo eligió son la misma letra (lote de la casa, L-4). */
+function entryText(lang: SafetyLang, e: EmergencyEntry): SafetyHit {
+  const pl = e.plural === true;
+  const ptLabel = e.label.pt.charAt(0).toUpperCase() + e.label.pt.slice(1);
+  const text =
+    lang === "en"
+      ? `In ${e.label.en}, the emergency ${pl ? "numbers are" : "number is"} ${e.numbers.en}.\n\nSource: ${e.source}.`
+      : lang === "pt"
+        ? `${ptLabel}, ${pl ? "os números de emergência são" : "o número de emergência é"} ${e.numbers.pt}.\n\nFonte: ${e.source}.`
+        : `En ${e.label.es}, ${pl ? "los números de emergencia son" : "el número de emergencias es"} ${e.numbers.es}.\n\nFuente: ${e.source}.`;
+  return { kind: "emergency-number", lang, text, country: e.label.en, deterministic: true };
+}
+
+/**
+ * La entrada de la tabla fija para un país ELEGIDO (su código
+ * ISO), o null si la tabla no lo tiene (lote de la casa, L-4; el
+ * fork §2.4 de PREP-AJ1): cuando la pregunta no nombra país y
+ * ningún pack cubre el elegido, la caída honra la elección en
+ * vez de preguntar el país que la app ya sabe. El orden sellado
+ * de la tabla no se toca: se compone la misma entrada que el
+ * texto nombrado compondría.
+ */
+export function emergencyTableTextForRegion(lang: SafetyLang, code: string): SafetyHit | null {
+  const e = EMERGENCY_NUMBERS.find((x) => x.code === code);
+  return e ? entryText(lang, e) : null;
+}
+
 function emergencyText(lang: SafetyLang, folded: string): SafetyHit {
   const e = findCountry(folded);
   if (e) {
-    const pl = e.plural === true;
-    const ptLabel = e.label.pt.charAt(0).toUpperCase() + e.label.pt.slice(1);
-    const text =
-      lang === "en"
-        ? `In ${e.label.en}, the emergency ${pl ? "numbers are" : "number is"} ${e.numbers.en}.\n\nSource: ${e.source}.`
-        : lang === "pt"
-          ? `${ptLabel}, ${pl ? "os números de emergência são" : "o número de emergência é"} ${e.numbers.pt}.\n\nFonte: ${e.source}.`
-          : `En ${e.label.es}, ${pl ? "los números de emergencia son" : "el número de emergencias es"} ${e.numbers.es}.\n\nFuente: ${e.source}.`;
-    return { kind: "emergency-number", lang, text, country: e.label.en, deterministic: true };
+    return entryText(lang, e);
   }
   const known = EMERGENCY_NUMBERS.map((x) => (lang === "pt" ? x.label.pt.replace(/^(nos|no|na|em) /, "") : x.label[lang]));
   const asked = OTHER_COUNTRY_RE.test(folded);
