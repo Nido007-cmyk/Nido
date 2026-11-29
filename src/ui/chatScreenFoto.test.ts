@@ -48,6 +48,38 @@ describe("lote 0.1.130 · H-7: la rama de foto obedece la ruta decidida", () => 
   });
 });
 
+describe("lote 0.1.131 · H-7 resto: la ruta que no es visión también descarta la foto", () => {
+  // Re-auditoría de Claude sobre la 0.1.130 (hallazgo 7 a medias):
+  // la cura de H-7 dejó la foto fuera del modelo de visión, pero
+  // la ruta «normal» sin texto fijo (contenido pegado con foto
+  // pendiente: decidePhotoRoute devuelve { route: "normal",
+  // text: null }, fijado en photoQuestion.precedencia) caía al
+  // camino del modelo sin descartarla: la copia no se borraba y
+  // el siguiente mensaje salía con esa foto adjunta. La frase
+  // del CHANGELOG («A photo no longer leaks into the next
+  // message») ha de ser verdad por todas las vías: todo turno
+  // de foto cuya ruta no es visión la descarta al consumirse.
+  it("el descarte gobierna por la ruta decidida y el turno de foto", () => {
+    expect(chat).toContain('if (photoRoute.route !== "vision" && photoTurn) dropPhoto();');
+  });
+
+  it("el descarte vive tras la rama de respuesta fija y antes de consumir la foto", () => {
+    // La rama kbAnswer cierra con su retorno antes del marcador
+    // del camino del agente; el descarte va tras ese marcador
+    // (ya fuera de la rama fija) y antes de la línea que consume
+    // la foto para visión: así gobierna sobre todos los caminos
+    // que siguen (agente o chat) y sobre ninguno anterior.
+    const iKb = chat.indexOf("if (kbAnswer !== null) {");
+    const iAgent = chat.indexOf("// --- NIDO agent path");
+    const iDrop = chat.indexOf('if (photoRoute.route !== "vision" && photoTurn) dropPhoto();');
+    const iPhoto = chat.indexOf('const photo = photoRoute.route === "vision" ? pendingPhotoRef.current : null;');
+    expect(iKb).toBeGreaterThan(-1);
+    expect(iAgent).toBeGreaterThan(iKb);
+    expect(iDrop).toBeGreaterThan(iAgent);
+    expect(iDrop).toBeLessThan(iPhoto);
+  });
+});
+
 describe("lote 0.1.130 · H-5: la respuesta fija descarta la foto y borra su copia", () => {
   it("la rama de la respuesta del turno descarta la foto antes de su retorno", () => {
     // La rama kbAnswer cubre la ruta «fixed» y los textos fijos

@@ -1570,6 +1570,17 @@ export function ChatScreen({
     // dijo visión. Hasta la 0.1.129 la rama miraba photoTurn a
     // secas, y con el contenido pegado (ruta «normal») la visión
     // contestaba igual contra el veredicto de la función.
+    // 0.1.131 (H-7 resto, re-auditoría sobre la 0.1.130): la ruta
+    // que no es visión también DESCARTA la foto. La de la 0.1.130
+    // la dejaba pendiente cuando la ruta «normal» no traía texto
+    // fijo (el contenido pegado con foto: la función decide
+    // { route: "normal", text: null } y contesta el modelo): la
+    // copia no se borraba y el mensaje siguiente salía con esa
+    // foto adjunta. Todo turno de foto cuya ruta no es visión la
+    // consume descartándola, aquí, antes de cualquier camino que
+    // siga (agente o chat); la rama de respuesta fija ya la
+    // descartó a su entrada y dropPhoto es idempotente.
+    if (photoRoute.route !== "vision" && photoTurn) dropPhoto();
     const photo = photoRoute.route === "vision" ? pendingPhotoRef.current : null;
     if (photo) {
       setPhoto(null);
