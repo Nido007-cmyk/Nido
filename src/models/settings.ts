@@ -683,8 +683,12 @@ export async function setCustomSystemPrompt(prompt: string): Promise<void> {
   // presupuesto de contexto del modelo.
   const value = (prompt ?? "").slice(0, MAX_CUSTOM_SYSTEM_PROMPT_CHARS);
   // En la misma cola que el resto de cambios: se guarda en cada tecla, y dos
-  // escrituras seguidas no deben poder llegar al revés.
-  const run = settingsQueue.then(async () => {
+  // escrituras seguidas no deben poder llegar al revés. Corre sobre el
+  // ayudante de la cola (G-3, L-11) porque su cuerpo LEE los ajustes: esa
+  // lectura debe saber que corre dentro de la cola, para que una migración
+  // que tocara ahí escriba de vuelta directo y no encargue una
+  // re-validación encolada tras esta misma tarea (la forma de PC).
+  return enqueueSettingsTask(async () => {
     const km = await privateStore();
     const secured = await km.writePrivateSetting(CUSTOM_PROMPT_KEY, value);
     // m-63: cifrado o memoria, nunca el fichero en claro. El campo
@@ -696,8 +700,6 @@ export async function setCustomSystemPrompt(prompt: string): Promise<void> {
     delete s.customSystemPrompt;
     await writeSettings(s);
   });
-  settingsQueue = run.catch(() => {});
-  return run;
 }
 
 export async function getMaxTokens(): Promise<number> {

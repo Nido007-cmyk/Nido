@@ -97,6 +97,7 @@ vi.mock("expo-file-system/legacy", () => ({
 }));
 
 import { SettingsVersionError } from "../security/formatVersion";
+import { createMemorySecureBackend, setTestSecureBackend } from "../privacy/keyManager";
 import * as settings from "./settings";
 
 const SETTINGS_PATH = `${fx.DOC}settings.json`;
@@ -455,5 +456,28 @@ describe("#117 · la herencia · G-3 la escritura de vuelta bajo la cola", () =>
     expect(raw.idiomaLegado).toBeUndefined();
     expect(raw.fontScale).toBe("large");
     expect(step.applications).toBeGreaterThanOrEqual(1);
+  });
+
+  it("G-3 (la cola contada): guardar el prompt personalizado con una migración que toca no se espera a sí mismo", async () => {
+    // Guarda de cierre de L-11: setCustomSystemPrompt lee
+    // los ajustes dentro de la cola. Con la cola cruda, su
+    // lectura veía profundidad cero y encargaba una
+    // re-validación encolada tras su propia tarea: espera
+    // circular el día que un paso real tocara (su rojo es
+    // el tiempo agotado de este caso). Con el ayudante de
+    // la cola, la profundidad es uno y la escritura de
+    // vuelta va directa, como en PC.
+    const step = registerStep();
+    writeRaw(JSON.stringify({ activeModelId: {}, idiomaLegado: "pt" }));
+    setTestSecureBackend(createMemorySecureBackend());
+    try {
+      await settings.setCustomSystemPrompt("prompt de prueba");
+    } finally {
+      setTestSecureBackend(null);
+    }
+    expect(step.applications).toBe(1);
+    const raw = JSON.parse(fx.files.get(SETTINGS_PATH) ?? "null");
+    expect(raw.languageId).toBe("pt");
+    expect(raw.idiomaLegado).toBeUndefined();
   });
 });
