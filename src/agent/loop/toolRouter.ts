@@ -24,7 +24,7 @@
  * Puro salvo las dependencias inyectadas. 100% testeable.
  */
 
-import { classifyPeelingCourtesy } from "./courtesy";
+import { classifyPeelingCourtesy, isContentIntroducerTail, isPureCourtesy } from "./courtesy";
 import { mentionsTerm } from "./memoryEquiv";
 import { nextOccurrence } from "../memory/reminderRepeat";
 import { convertUnits } from "../tools/convert";
@@ -1204,6 +1204,29 @@ function extractToolActionCore(userText: string, now: Date): ToolAction | null {
     const body = m[1].trim();
     // "anota que" sin nada, o una orden de recordatorio/calendario disfrazada: no.
     if (body.length < 2 || /^(?:un recordatorio|a reminder|um lembrete)\b/i.test(body)) return null;
+    // Lote de la casa (L-19, X-1): el «cuerpo» capturado es SOLO la
+    // cortesía («crea una nota gracias», «save a note thanks»,
+    // «crea una nota por favor gracias»). La pela se abstiene a
+    // propósito ante el agradecimiento sin coma, porque a menudo
+    // es el contenido de un cuerpo mayor («la carta dice
+    // gracias»); pero cuando el cuerpo entero es la forma, no
+    // hay nota que guardar: manda la cabeza sin ella (el
+    // arranque, si la cabeza es el arranque). Tres frenos, los
+    // de la doctrina del módulo: tras dos puntos la palabra es
+    // lo dictado («anota: gracias» se guarda, gobernado en
+    // courtesy.test.ts); tras palabra de lo dicho o lo nombrado
+    // también («save a note saying please» guarda «please»); y
+    // si la cabeza reclasifica a otra nota, no se resucita
+    // ninguna: el resultado es null, no la nota basura.
+    if (isPureCourtesy(body)) {
+      const bodyStart = m.index + m[0].length - m[1].length;
+      const head = t.slice(0, bodyStart);
+      if (!/:\s*$/.test(head) && !isContentIntroducerTail(head)) {
+        const candidate = head.replace(/[\s,;:]+$/, "").trim();
+        const b = candidate ? extractToolActionCore(candidate, now) : null;
+        return b?.kind === "noteSave" ? null : b;
+      }
+    }
     return { kind: "noteSave", title: noteTitleFrom(body), body, lang };
   }
   // 0.1.20 (P3-10): buscar DENTRO de las notas. Listar y abrir ya
