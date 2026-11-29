@@ -2155,7 +2155,14 @@ export function isEmergencySituation(text: string): boolean {
   // I prevent…?» rompían el marco por su primera palabra, en
   // los tres idiomas, y el tema declaraba por otra cara.
   const topicText = trimmed.replace(/^(por favor|please)\s+/, "");
-  if (SITUATION_TOPIC_FRAMES.some((f) => topicText.startsWith(f))) return false;
+  // Lote de la casa (2026-11-29), L-8 — la cura de la ronda 11 de PC
+  // (su H-4): el marco casa por frontera de palabra, no por prefijo
+  // de caracteres — «o que e» es prefijo de «o que eu faço…» y
+  // «que es» lo es de «qué está pasando…», y esos partes vivos
+  // quedaban vetados como si fueran temas. Tras foldText la
+  // puntuación ya es espacio, así que la frontera se cobra como el
+  // marco entero o el marco seguido de espacio.
+  if (SITUATION_TOPIC_FRAMES.some((f) => topicText === f || topicText.startsWith(`${f} `))) return false;
   const words = trimmed.split(/\s+/).filter((w) => w.length > 0);
   return (
     signDeclares(words) ||
