@@ -655,6 +655,8 @@ export interface ChunkRecord {
   source?: string;
   /** Set for chunks from a user-imported collection; omitted for the bundled/downloaded corpus. */
   collectionId?: string;
+  /** L-16 (gemela de R15 H-5): el nombre de esa colección, para que la cita la nombre al colisionar títulos. */
+  collectionName?: string;
 }
 
 export async function insertChunk(

@@ -1272,6 +1272,9 @@ async function runAgentLoopCore(
         lang: options.lang,
       }),
     isDisabled: isToolDisabled,
+    // Lote de la casa (L-23, V-2): la vía programada es un turno
+    // sin persona: no anota pendiente alguno en el enrutador.
+    unattended: options.restrictFastPathsToHandlers === true,
     listNotes: options.listNoteTitles,
     listNotesFull: options.listNotesFull,
     listReminders: options.listReminders,
@@ -1322,7 +1325,10 @@ async function runAgentLoopCore(
   // calendario, mensajería NIDO, enlaces y archivos por la vía determinista
   // (toolRouter.ts). Va ANTES del atajo de recordatorios: su regex aceptaba
   // "crea una nota…" / "crea un evento…" como recordatorio.
-  const rawToolAction = extractToolAction(userText);
+  // Lote de la casa (L-23, V-2): en la vía programada (sin persona)
+  // la extracción no consulta los rellenos de lo pendiente: lo
+  // pendiente del usuario no es materia de una tarea.
+  const rawToolAction = extractToolAction(userText, undefined, { fills: !options.restrictFastPathsToHandlers });
   const toolAction = rawToolAction ? settleSharedLang(rawToolAction, userText, options.lang) : null;
   // 0.1.37: la respuesta a «¿qué te recuerdo cada lunes?» conserva la
   // repetición: se crea por la vía de recordatorios de abajo (la misma
@@ -1415,7 +1421,12 @@ async function runAgentLoopCore(
     const missingDue = reminderMissingText(userText);
     if (missingDue) {
       // 0.1.35: la siguiente respuesta corta será el contenido.
-      notePendingReminderAsk(missingDue, reminderLang, new Date(), detectReminderRepeat(userText.trim())?.repeat ?? null);
+      // Lote de la casa (L-23, V-2): en la vía programada la
+      // pregunta vuelve como resultado de la tarea, pero la
+      // anotación no se hace: envenenaría el chat del usuario.
+      if (!options.restrictFastPathsToHandlers) {
+        notePendingReminderAsk(missingDue, reminderLang, new Date(), detectReminderRepeat(userText.trim())?.repeat ?? null);
+      }
       return {
         // Solo el día (la hora por defecto, 9:00, no la dijo el usuario).
         response: routerMessage("reminderAskWhat", reminderLang, {

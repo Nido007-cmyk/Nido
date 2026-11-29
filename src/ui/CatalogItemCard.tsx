@@ -25,19 +25,21 @@ import type { ModelSpeedSummary } from "../inference/telemetry";
 import { displayLang, formatInt } from "../utils/safeFormat";
 import { fontFamilies } from "./theme/typography";
 
+// L-32: los cocientes son binarios (1024·1024 y 1024³): las
+// etiquetas son las unidades computadas, MiB y GiB.
 function formatMB(bytes: number): string {
-  if (bytes <= 0) return "0 MB";
+  if (bytes <= 0) return "0 MiB";
   return bytes >= 1024 * 1024 * 1024
-    ? `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
-    : `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
+    ? `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GiB`
+    : `${(bytes / (1024 * 1024)).toFixed(0)} MiB`;
 }
 
 function formatSpeed(bytesPerSec: number | undefined, calculating: string): string {
   if (!bytesPerSec || bytesPerSec <= 0) return calculating;
   if (bytesPerSec >= 1024 * 1024) {
-    return `${(bytesPerSec / (1024 * 1024)).toFixed(1)} MB/s`;
+    return `${(bytesPerSec / (1024 * 1024)).toFixed(1)} MiB/s`;
   }
-  return `${(bytesPerSec / 1024).toFixed(0)} KB/s`;
+  return `${(bytesPerSec / 1024).toFixed(0)} KiB/s`;
 }
 
 function formatEta(seconds: number | undefined, calculating: string): string {
@@ -462,7 +464,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
           {/* Download Telemetry Row (Bytes, Speed, ETA) */}
           <View style={styles.downloadMetricsRow}>
             <Text style={styles.metricText}>
-              {row.bytesWritten ? formatMB(row.bytesWritten) : "0 MB"} / {formatMB(item.sizeBytes)}
+              {row.bytesWritten ? formatMB(row.bytesWritten) : "0 MiB"} / {formatMB(item.sizeBytes)}
             </Text>
             <View style={styles.metricsRight}>
               <Text style={styles.metricSpeedText}>

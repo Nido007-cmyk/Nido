@@ -66,6 +66,7 @@ import { defaultLlmForDevice } from "../models/defaultModel";
 import { subscribeDownloads, listDownloadStates } from "../services/downloadManager";
 import {
   getActiveModelId,
+  getEmergencyRegion,
   getHidePromptIdeas,
   getGuideOnboardingDone,
   setGuideOnboardingDone,
@@ -99,7 +100,7 @@ import { planSend } from "../agent/input/sendPlan";
 import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsGroundingNet } from "../agent/loop/agentLoop";
 import { buildToolHandlers, searchPhoneContacts } from "../agent/tools/handlers";
 import { matchSmallTalk, smallTalkSessionTitle } from "../agent/loop/smallTalk";
-import { matchSafetyAnswer, unknownCountryText } from "../agent/loop/safetyAnswers";
+import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText } from "../agent/loop/safetyAnswers";
 import { agentFallbackText, generationCutNote, toFallbackLang } from "../agent/loop/fallbackText";
 import { describePolicyConfirmation } from "../agent/policy/confirmText";
 import {
@@ -1441,20 +1442,39 @@ export function ChatScreen({
         : null;
     let numberHit = safetyHit !== null && safetyHit.kind === "emergency-number" && factsHit === null ? safetyHit : null;
     if (numberHit?.countryUnknown) {
-      // 0.1.57: list every country with checked numbers (all the packs' countries,
-      // not only the built-in table's 8). Still a fixed text: no number guessed.
-      const names = await packCountryNames(uiLang).catch(() => [] as string[]);
-      if (names.length > 0) numberHit = { ...numberHit, text: unknownCountryText(uiLang, numberHit.countryUnknown.asked, names) };
+      // Lote de la casa, L-4 (el fork §2.4 de PREP-AJ1): si la pregunta
+      // no nombró país y la persona ya eligió el suyo en la pestaña de
+      // Emergencia, y la tabla fija lo tiene, se sirve su entrada en
+      // vez de preguntar el país que la app ya sabe. Los packs ya
+      // tuvieron su turno arriba (factsHit): esto es solo la casa sin
+      // pack que cubra el país elegido.
+      const chosen = numberHit.countryUnknown.asked ? null : await getEmergencyRegion().catch(() => null);
+      const tableHit = chosen ? emergencyTableTextForRegion(uiLang, chosen) : null;
+      if (tableHit) {
+        numberHit = tableHit;
+      } else {
+        // 0.1.57: list every country with checked numbers (all the packs' countries,
+        // not only the built-in table's 8). Still a fixed text: no number guessed.
+        const names = await packCountryNames(uiLang).catch(() => [] as string[]);
+        if (names.length > 0) numberHit = { ...numberHit, text: unknownCountryText(uiLang, numberHit.countryUnknown.asked, names) };
+      }
     }
-    const kbAnswer =
-      coHit !== null
-        ? coHit.text
-        : photoTurn
-          ? // 0.1.126: con una foto solo mandan las respuestas fijas de seguridad.
-            numberHit?.text ?? null
-          : kbQueryMeta !== null
-          ? kbQueryMeta.answer
-          : smallTalkHit?.text ?? factsHit?.text ?? numberHit?.text ?? null;
+    // Lote de la casa, L-9 (#115): la precedencia del turno vive en la
+    // función pura decidePhotoRoute (vision/photoQuestion), cobrada
+    // con su batería; esta expresión es su transcripción exacta.
+    // Con foto solo mandan las respuestas fijas de seguridad (0.1.126).
+    const { decidePhotoRoute } = await import("../vision/photoQuestion");
+    const photoRoute = decidePhotoRoute({
+      hasPhoto: photoTurn,
+      isResend: override != null,
+      inert: inertRouting,
+      coText: coHit?.text ?? null,
+      numberText: numberHit?.text ?? null,
+      guideAnswer: kbQueryMeta?.answer ?? null,
+      smallTalkText: smallTalkHit?.text ?? null,
+      factsText: factsHit?.text ?? null,
+    });
+    const kbAnswer = photoRoute.route === "vision" ? null : photoRoute.text;
     if (kbAnswer !== null) {
       assistantText = kbAnswer;
       setMessages((prev) =>
@@ -1572,7 +1592,9 @@ export function ChatScreen({
           photoText =
             e?.code === "no_photo_model"
               ? t("chatScreen.photo.noModel")
-              : t("chatScreen.photo.failed", { reason: errorReason(t, e, i18n.language) });
+              : e?.code === "photo_engine_busy"
+                ? t("chatScreen.photo.busy")
+                : t("chatScreen.photo.failed", { reason: errorReason(t, e, i18n.language) });
         }
       }
       // F-1 (auditoría de la casa): la parada se honra como en las demás
@@ -2857,8 +2879,15 @@ export function ChatScreen({
             // retraso de una ronda declarado en summarize.ts, diseño
             // y no defecto. El idioma de la instrucción es el de la
             // conversación (uiLang), no siempre inglés.
-            backgroundTaskRef.current = summarizeConversation(turnsToSummarize, previousSummary, uiLang)
+            // Lote de la casa, L-10 (#116): el resumen re-comprueba su
+            // vida tras la espera — si la persona cambió de conversación
+            // mientras se generaba, se descarta y no se escribe (la
+            // escritura en memoria es la de la conversación viva).
+            backgroundTaskRef.current = summarizeConversation(turnsToSummarize, previousSummary, uiLang, {
+              isCurrent: () => activeSessionIdRef.current === sid,
+            })
               .then(async (summary) => {
+                if (summary === null) return;
                 sessionSummaryRef.current = summary;
                 await setSessionSummary(sid, summary);
               })

@@ -117,6 +117,44 @@ function freshDefaults(): Settings {
   return { ...DEFAULT_SETTINGS, activeModelId: {} };
 }
 
+/**
+ * L-27 del lote de la casa (gemela de N-1 de PC): los
+ * accesores servían el valor guardado sin validar
+ * contra su dominio, y un fichero con un valor fuera
+ * de dominio (corrupción parcial que sobrevive como
+ * JSON válido, o un dominio cambiado por una versión
+ * futura con vuelta atrás) llegaba verbatim a los
+ * consumidores con el tipo mentido: el tope de
+ * generación del turno, el idioma del dictado y del
+ * OCR, la poda de sesiones (con «muchos», slice(0,
+ * NaN) borraba todas las sesiones guardadas). El
+ * saneamiento vive en los accesores, al servir: lo
+ * válido pasa intacto; lo inválido cae al defecto que
+ * el accesor ya sirve cuando el campo falta; el
+ * fichero no se toca y ningún paso entra en
+ * SETTINGS_MIGRATIONS (un paso transformaría una
+ * forma conocida; esta clase es cualquier valor fuera
+ * de dominio, y reescribirlo destruiría el ajuste en
+ * la vuelta atrás). Las listas de dominio se repiten
+ * junto a su accesor con un comentario que nombra su
+ * fuente, en la forma de la casa (como setMaxTokens
+ * repite su rango desde m-32 para no crear un ciclo
+ * de imports).
+ */
+function enumOr<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
+
+function cappedOr(value: unknown, ok: (n: number) => boolean, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) && ok(value) ? value : fallback;
+}
+
+function boolOr(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
 // Auditoría completa 2026-10-31 (F3-10): marcador durable de
 // «los ajustes se restablecieron solos». Vive junto a settings.json,
 // lo escribe la lectura que degrada y lo consume una sola vez la
@@ -151,13 +189,168 @@ export async function takeSettingsRecoveryNotice(): Promise<string | null> {
   }
 }
 
+/**
+ * L-11 del lote de la casa (#117, adopción BOAR 2.1.0):
+ * la cadena de migración de settings.json. La costura
+ * vive dentro de readSettings, el único sitio por el
+ * que pasa toda lectura de este árbol, así que un paso
+ * corre antes de la primera lectura servida por
+ * construcción. La forma es la de PC con los diseños
+ * que esta partida hereda de su auditoría profunda:
+ * G-1 la foto profunda de restauración, G-2 la
+ * escritura de vuelta que no rompe la lectura, G-3 la
+ * escritura de vuelta re-validada bajo la cola, G-4 el
+ * diagnóstico asentado una vez y G-5 la declaración
+ * restartEffectNoteKey como contrato de admisión.
+ * La migración suelta de temas (los ids viejos que
+ * pasan a Night Garden dentro de su setter) queda
+ * nombrada como deuda de forma en la prep de esta
+ * partida: migra un valor cosmético al escribirlo,
+ * nunca sirve un valor viejo, y esta cadena no la
+ * absorbe hoy.
+ */
+export interface SettingsMigrationStep {
+  id: string;
+  /**
+   * G-5: la declaración de efecto diferido del paso.
+   * Una clave de letra (i18n) que nombra el aviso de
+   * «esto surte efecto al reiniciar», o null cuando el
+   * paso no mueve ningún ajuste con efecto diferido.
+   * Obligatoria: un paso sin ella no entra en la
+   * cadena (ni se le consulta), como la versión no
+   * soportada no consulta la cadena.
+   */
+  restartEffectNoteKey: string | null;
+  recognizes: (
+    parsed: Record<string, unknown>,
+    context: SettingsMigrationContext,
+  ) => boolean;
+  apply: (
+    parsed: Record<string, unknown>,
+    context: SettingsMigrationContext,
+  ) => boolean;
+}
+
+/**
+ * El contexto de un paso: SOLO la existencia del
+ * fichero, de la misma comprobación que la lectura ya
+ * hace. Ningún paso puede recibir ni derivar otra
+ * señal (ni «sin modelo», ni «sin idioma»): el
+ * contexto no la trae (la guarda de f090410e de BOAR:
+ * su «fresco» por proxy despojó instalaciones viejas).
+ */
+export interface SettingsMigrationContext {
+  fileExisted: boolean;
+}
+
+/**
+ * La cadena nace con CERO pasos: esta tanda construye
+ * la costura y sus guardas, no una migración
+ * inventada. Cada paso futuro se añade a este
+ * registro en la tanda que lo necesite.
+ */
+export const SETTINGS_MIGRATIONS: SettingsMigrationStep[] = [];
+
+/** El registro de diagnóstico de la cadena, en memoria. */
+const migrationDiagnostics: string[] = [];
+
+/** Los fallos de pasos que la cadena ha aislado, en orden. */
+export function settingsMigrationDiagnostics(): readonly string[] {
+  return [...migrationDiagnostics];
+}
+
+/**
+ * G-4: asienta una entrada de diagnóstico UNA vez. La
+ * cadena corre en cada lectura, así que un paso roto
+ * reintenta en cada una; sin deduplicar, el registro
+ * crecía con una entrada idéntica por lectura, sin
+ * tope. Deduplicar por la cadena entera deduplica por
+ * paso y tipo de fallo: el registro crece como mucho
+ * una entrada por paso y tipo.
+ */
+function noteMigrationDiagnostic(entry: string): void {
+  if (!migrationDiagnostics.includes(entry)) migrationDiagnostics.push(entry);
+}
+
+/**
+ * Corre la cadena sobre el objeto parseado, en orden
+ * de registro. Idempotente por la disciplina de los
+ * pasos: un paso solo actúa sobre la forma que
+ * reconoce, y la forma que deja ya no es la que
+ * reconoce. Un paso que lanza se aísla donde ocurre:
+ * el objeto se restaura a su foto previa al paso, el
+ * fallo queda en el diagnóstico y la cadena sigue con
+ * el objeto sin ese paso (y se reintentará en la
+ * próxima lectura, porque sin escritura de vuelta
+ * nada quedó asentado).
+ */
+export function runSettingsMigrations(
+  parsed: Record<string, unknown>,
+  context: SettingsMigrationContext,
+): { touched: boolean } {
+  let touched = false;
+  for (const step of SETTINGS_MIGRATIONS) {
+    // G-5: un paso sin su declaración de efecto
+    // diferido — la propiedad ausente, o con un valor
+    // que no sea cadena ni null — no entra: no se le
+    // consulta siquiera, y su no admisión queda
+    // asentada una vez (G-4).
+    if (typeof step.restartEffectNoteKey !== "string" && step.restartEffectNoteKey !== null) {
+      noteMigrationDiagnostic(
+        `settings-migration ${step.id}: sin declaración de efecto diferido; paso no admitido`,
+      );
+      continue;
+    }
+    let recognized = false;
+    try {
+      recognized = step.recognizes(parsed, context);
+    } catch {
+      noteMigrationDiagnostic(`settings-migration ${step.id}: recognizes lanzó; paso saltado`);
+      continue;
+    }
+    if (!recognized) continue;
+    // G-1: la foto es PROFUNDA. Una copia superficial
+    // compartía los valores anidados con el original,
+    // así que un paso que mutaba un array o un objeto
+    // y después lanzaba dejaba su mutación fantasma en
+    // lo servido (y en el fichero, si otro paso
+    // tocaba). El objeto es dato de fichero (viene de
+    // JSON.parse: sin funciones ni referencias vivas),
+    // así que el clon es exacto.
+    const snapshot = structuredClone(parsed);
+    try {
+      if (step.apply(parsed, context)) touched = true;
+    } catch {
+      for (const k of Object.keys(parsed)) delete parsed[k];
+      Object.assign(parsed, snapshot);
+      noteMigrationDiagnostic(
+        `settings-migration ${step.id}: apply lanzó; objeto restaurado sin el paso`,
+      );
+    }
+  }
+  return { touched };
+}
+
 async function readSettings(): Promise<Settings> {
   let raw: unknown;
-  let sawFile = false;
+  // L-24 (la mitad móvil de G-6): la cabeza distingue las
+  // tres suertes de la lectura, y ninguna degradación
+  // queda muda. La comprobación de existencia va en su
+  // propio try: si la comprobación misma muere, no se
+  // sabe si había fichero, y leerlo como «fresco»
+  // dejaría que una mutación posterior sobrescribiera
+  // un fichero real con defaults sin rastro; degrada
+  // CON marcador, como el fichero ilegible.
+  let info: { exists: boolean };
   try {
-    const info = await FileSystem.getInfoAsync(SETTINGS_PATH);
-    if (!info.exists) return freshDefaults();
-    sawFile = true;
+    info = await FileSystem.getInfoAsync(SETTINGS_PATH);
+  } catch {
+    await noteSettingsRecovered();
+    return freshDefaults();
+  }
+  if (!info.exists) return freshDefaults();
+  const sawFile = true;
+  try {
     raw = JSON.parse(await FileSystem.readAsStringAsync(SETTINGS_PATH));
   } catch {
     // Fichero ilegible (JSON corrupto, E/S): degradar a defaults, como
@@ -169,11 +362,20 @@ async function readSettings(): Promise<Settings> {
     // apagada vuelve encendida), así que si el fichero EXISTÍA y no
     // se pudo leer, se deja un marcador durable que la pantalla
     // principal consume una sola vez para avisar al usuario.
-    if (sawFile) await noteSettingsRecovered();
+    await noteSettingsRecovered();
     return freshDefaults();
   }
-  const parsed: Settings =
-    typeof raw === "object" && raw !== null ? (raw as Settings) : { activeModelId: {} };
+  // G-6: lo que no sea un objeto plano (null, un número,
+  // un array) degrada como el JSON ilegible a efectos del
+  // marcador, y sin correr la cadena de migración, como
+  // aquella vía. Desaparece el objeto sustituto silencioso
+  // de antes (y el array que se servía esparcido por
+  // índices sobre los defaults).
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    await noteSettingsRecovered();
+    return freshDefaults();
+  }
+  const parsed = raw as Settings;
   if (parsed.format_version !== undefined) {
     checkFormatVersion({
       formatId: "settings.json",
@@ -182,13 +384,152 @@ async function readSettings(): Promise<Settings> {
       ErrorClass: SettingsVersionError,
     });
   }
+  // L-11 (#117): la cadena de migración corre AQUÍ,
+  // tras el chequeo de versión y antes de componer lo
+  // servido. Como toda lectura del árbol pasa por
+  // readSettings y todo accesor lee a través de ella,
+  // la migración corre antes de la primera lectura
+  // servida por construcción. Con el fichero ilegible
+  // la cadena no corre: esa lectura ya volvió por la
+  // degradación de arriba, sin escribir nada.
+  // G-3: la foto previa a la cadena, en su forma
+  // serializada (el objeto es dato JSON: la
+  // comparación es exacta). La escritura de vuelta de
+  // fuera de la cola se re-valida contra ella.
+  const preMigrationJson = JSON.stringify(parsed);
+  const migration = runSettingsMigrations(parsed as unknown as Record<string, unknown>, {
+    fileExisted: sawFile,
+  });
   // Claves desconocidas (p. ej. de un futuro) se toleran: spread sobre
   // defaults, solo la versión es exigida.
   // activeModelId is always a fresh object: it used to be DEFAULT_SETTINGS's
   // own object when the file was missing or lacked it, so setActiveModelId
   // mutated the defaults and a model chosen before "Clear all data" came back
   // in memory until the next restart.
-  return { ...DEFAULT_SETTINGS, ...parsed, activeModelId: { ...(parsed.activeModelId ?? {}) } };
+  const served: Settings = {
+    ...DEFAULT_SETTINGS,
+    ...parsed,
+    activeModelId: { ...(parsed.activeModelId ?? {}) },
+  };
+  if (migration.touched) {
+    // La escritura de vuelta, solo si un paso tocó el
+    // objeto: la de siempre (atómica, con su estampa
+    // de versión), directa y no por mutateSettings
+    // (esta lectura corre también dentro de su cola:
+    // encolarla otra vez sería un abrazo mortal). Sin
+    // pasos o sin cambios, cero escrituras nuevas:
+    // leer nunca escribe. Si esta escritura fallara,
+    // lo servido ya va migrado en memoria y la cadena,
+    // idempotente, re-correrá en la próxima lectura —
+    // la envuelta de writeBackSettings es quien hace
+    // verdad esta frase (G-2).
+    // G-3: si esta lectura corre DENTRO de una tarea
+    // de la cola (una mutación), la cola ya serializa
+    // y la foto acaba de leerse dentro de ella: la
+    // escritura es directa. Fuera de la cola, la
+    // escritura se re-valida dentro de ella antes de
+    // asentar, para no pisar una mutación que haya
+    // asentado mientras la cadena corría.
+    if (settingsQueueDepth > 0) {
+      await writeBackSettings(served);
+    } else {
+      await revalidateMigrationWriteBack(served, preMigrationJson);
+    }
+  }
+  return served;
+}
+
+/**
+ * G-2: la escritura de vuelta de la migración,
+ * envuelta. Si escribir lo migrado falla (el
+ * movimiento del temporal muere a mitad, un E/S), la
+ * lectura NO se rompe: sirve lo migrado en memoria, el
+ * fallo queda asentado en el diagnóstico una vez
+ * (G-4) y, como nada quedó asentado en el fichero, la
+ * cadena re-correrá entera en la próxima lectura. Es
+ * la única vía de escritura de vuelta: también la de
+ * la re-validación bajo la cola de G-3 pasa por aquí.
+ */
+async function writeBackSettings(served: Settings): Promise<void> {
+  try {
+    await writeSettings(served);
+  } catch {
+    noteMigrationDiagnostic(
+      "settings-migration: la escritura de vuelta falló; lo servido va migrado y la cadena re-correrá en la próxima lectura",
+    );
+  }
+}
+
+/**
+ * G-3: la escritura de vuelta de una lectura que
+ * corre FUERA de la cola se re-valida dentro de ella.
+ * La foto de la lectura puede nacer vieja: mientras
+ * la cadena corría, una mutación pudo asentar su
+ * cambio, y escribir la foto tal cual lo pisaba. La
+ * tarea encolada re-lee el fichero crudo y decide: si
+ * nadie se movió (su forma serializada es la foto
+ * previa a la cadena), escribe lo servido por la
+ * lectura sin re-correr la cadena; si el fichero se
+ * movió, corre la cadena sobre el objeto fresco y
+ * solo escribe si toca, componiendo lo servido desde
+ * el fresco: la mutación concurrente viaja dentro
+ * del objeto fresco y sobrevive. Si el fichero
+ * desapareció, dejó de ser un objeto o su versión
+ * falla cerrado, no escribe nada. La tarea nunca
+ * lanza hacia la lectura: la lectura sirve su objeto
+ * migrado en memoria en todos los casos.
+ */
+async function revalidateMigrationWriteBack(
+  served: Settings,
+  preMigrationJson: string,
+): Promise<void> {
+  await enqueueSettingsTask(async () => {
+    let freshRaw: unknown;
+    try {
+      const info = await FileSystem.getInfoAsync(SETTINGS_PATH);
+      if (!info.exists) return;
+      freshRaw = JSON.parse(await FileSystem.readAsStringAsync(SETTINGS_PATH));
+    } catch {
+      noteMigrationDiagnostic(
+        "settings-migration: la re-validación de la escritura de vuelta no pudo re-leer el fichero; no se escribió nada",
+      );
+      return;
+    }
+    if (typeof freshRaw !== "object" || freshRaw === null || Array.isArray(freshRaw)) return;
+    const fresh = freshRaw as Settings;
+    if (fresh.format_version !== undefined) {
+      try {
+        checkFormatVersion({
+          formatId: "settings.json",
+          found: fresh.format_version,
+          supportedMajor: SETTINGS_FORMAT_VERSION,
+          ErrorClass: SettingsVersionError,
+        });
+      } catch {
+        // La versión manda también aquí: sobre una
+        // forma que falla cerrado no se escribe nada.
+        return;
+      }
+    }
+    if (JSON.stringify(fresh) === preMigrationJson) {
+      await writeBackSettings(served);
+      return;
+    }
+    const freshMigration = runSettingsMigrations(
+      fresh as unknown as Record<string, unknown>,
+      { fileExisted: true },
+    );
+    if (!freshMigration.touched) return;
+    const composed: Settings = {
+      ...DEFAULT_SETTINGS,
+      ...fresh,
+      activeModelId: { ...(fresh.activeModelId ?? {}) },
+    };
+    await writeBackSettings(composed);
+  }).catch(() => {
+    // La re-validación nunca rompe la lectura que la
+    // encargó: lo servido ya va migrado en memoria.
+  });
 }
 
 /**
@@ -213,7 +554,21 @@ async function writeSettings(s: Settings): Promise<void> {
   }
   const tmp = `${SETTINGS_PATH}.tmp`;
   await FileSystem.writeAsStringAsync(tmp, json);
-  await move({ from: tmp, to: SETTINGS_PATH });
+  try {
+    await move({ from: tmp, to: SETTINGS_PATH });
+  } catch (err) {
+    // G-2 (herencia de la auditoría profunda de #117):
+    // un movimiento que muere a mitad no deja el
+    // temporal huérfano junto al fichero. El barrido
+    // nunca tapa el error original, que sigue
+    // propagándose como siempre para quien escribe.
+    try {
+      await FileSystem.deleteAsync(tmp, { idempotent: true });
+    } catch {
+      // Ni el barrido puede romper la escritura.
+    }
+    throw err;
+  }
 }
 
 /**
@@ -224,14 +579,32 @@ async function writeSettings(s: Settings): Promise<void> {
  * e.g. a tool the user had just disabled came back enabled.
  */
 let settingsQueue: Promise<unknown> = Promise.resolve();
-function mutateSettings(change: (s: Settings) => void): Promise<void> {
+/**
+ * G-3: cuántas tareas de la cola están corriendo.
+ * readSettings lo consulta para saber si su lectura
+ * nació dentro de una mutación (la cola ya serializa
+ * y su escritura de vuelta puede ser directa) o fuera
+ * (la escritura de vuelta se re-valida encolándose).
+ */
+let settingsQueueDepth = 0;
+function enqueueSettingsTask<T>(task: () => Promise<T>): Promise<T> {
   const run = settingsQueue.then(async () => {
+    settingsQueueDepth++;
+    try {
+      return await task();
+    } finally {
+      settingsQueueDepth--;
+    }
+  });
+  settingsQueue = run.catch(() => {});
+  return run;
+}
+function mutateSettings(change: (s: Settings) => void): Promise<void> {
+  return enqueueSettingsTask(async () => {
     const s = await readSettings();
     change(s);
     await writeSettings(s);
   });
-  settingsQueue = run.catch(() => {});
-  return run;
 }
 
 /** Deletes the settings file outright (used by appReset.ts) — next read falls back to defaults. */
@@ -279,7 +652,11 @@ export async function customPromptStillStored(): Promise<boolean> {
 /** The user's chosen model for this kind, or null to fall back to the default. */
 export async function getActiveModelId(kind: AssetKind): Promise<string | null> {
   const s = await readSettings();
-  return s.activeModelId[kind] ?? null;
+  // L-27: el id se sirve solo si es una cadena no vacía;
+  // un valor guardado de otro tipo no casa con ningún
+  // modelo del catálogo y el tipo servido no miente.
+  const id = s.activeModelId[kind];
+  return typeof id === "string" && id.length > 0 ? id : null;
 }
 
 export async function setActiveModelId(kind: AssetKind, id: string): Promise<void> {
@@ -291,7 +668,7 @@ export async function setActiveModelId(kind: AssetKind, id: string): Promise<voi
 /** "Don't show again" preference for the prompt-ideas onboarding carousel. */
 export async function getHidePromptIdeas(): Promise<boolean> {
   const s = await readSettings();
-  return s.hidePromptIdeas ?? false;
+  return boolOr(s.hidePromptIdeas, false);
 }
 
 export async function setHidePromptIdeas(hide: boolean): Promise<void> {
@@ -302,7 +679,9 @@ export async function setHidePromptIdeas(hide: boolean): Promise<void> {
 
 export async function getPersonalityId(): Promise<PersonalityId> {
   const s = await readSettings();
-  return s.personalityId ?? DEFAULT_PERSONALITY_ID;
+  // El dominio es la unión PersonalityId de
+  // constants/personalities.ts, repetida junto al accesor.
+  return enumOr<PersonalityId>(s.personalityId, ["succinct", "detailed", "summary", "custom"], DEFAULT_PERSONALITY_ID);
 }
 
 export async function setPersonalityId(id: PersonalityId): Promise<void> {
@@ -352,7 +731,9 @@ export async function getCustomSystemPrompt(): Promise<string> {
   const secure = await km.readPrivateSetting(CUSTOM_PROMPT_KEY);
   if (typeof secure === "string") return secure;
   const s = await readSettings();
-  const legacy = s.customSystemPrompt ?? "";
+  // L-27: la vía legada mira el tipo, como la cifrada ya
+  // hace sobre su valor; un no-texto sirve cadena vacía.
+  const legacy = typeof s.customSystemPrompt === "string" ? s.customSystemPrompt : "";
   if (secure === null && legacy) {
     // Migración: mover el valor viejo del archivo a SecureStore y quitarlo
     // del archivo solo si la escritura cifrada funcionó.
@@ -370,8 +751,12 @@ export async function setCustomSystemPrompt(prompt: string): Promise<void> {
   // presupuesto de contexto del modelo.
   const value = (prompt ?? "").slice(0, MAX_CUSTOM_SYSTEM_PROMPT_CHARS);
   // En la misma cola que el resto de cambios: se guarda en cada tecla, y dos
-  // escrituras seguidas no deben poder llegar al revés.
-  const run = settingsQueue.then(async () => {
+  // escrituras seguidas no deben poder llegar al revés. Corre sobre el
+  // ayudante de la cola (G-3, L-11) porque su cuerpo LEE los ajustes: esa
+  // lectura debe saber que corre dentro de la cola, para que una migración
+  // que tocara ahí escriba de vuelta directo y no encargue una
+  // re-validación encolada tras esta misma tarea (la forma de PC).
+  return enqueueSettingsTask(async () => {
     const km = await privateStore();
     const secured = await km.writePrivateSetting(CUSTOM_PROMPT_KEY, value);
     // m-63: cifrado o memoria, nunca el fichero en claro. El campo
@@ -383,13 +768,15 @@ export async function setCustomSystemPrompt(prompt: string): Promise<void> {
     delete s.customSystemPrompt;
     await writeSettings(s);
   });
-  settingsQueue = run.catch(() => {});
-  return run;
 }
 
 export async function getMaxTokens(): Promise<number> {
   const s = await readSettings();
-  return s.maxTokens ?? DEFAULT_MAX_TOKENS;
+  // El dominio es el rango que el propio setter impone
+  // desde m-32 (256 a 2048); un valor en rango fuera de
+  // las píldoras pasa intacto, como el setter tampoco
+  // ajusta a la píldora.
+  return cappedOr(s.maxTokens, (n) => n >= 256 && n <= 2048, DEFAULT_MAX_TOKENS);
 }
 
 export async function setMaxTokens(maxTokens: number): Promise<void> {
@@ -408,7 +795,7 @@ export async function setMaxTokens(maxTokens: number): Promise<void> {
 
 export async function getHapticsEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.hapticsEnabled ?? true;
+  return boolOr(s.hapticsEnabled, true);
 }
 
 export async function setHapticsEnabled(enabled: boolean): Promise<void> {
@@ -431,7 +818,7 @@ export async function setScreenCaptureAllowedSetting(allowed: boolean): Promise<
 
 export async function getVoiceInputEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.voiceInputEnabled ?? true;
+  return boolOr(s.voiceInputEnabled, true);
 }
 
 export async function setVoiceInputEnabled(enabled: boolean): Promise<void> {
@@ -448,7 +835,7 @@ export async function setVoiceInputEnabled(enabled: boolean): Promise<void> {
  */
 export async function getVoiceOnDeviceOnly(): Promise<boolean> {
   const s = await readSettings();
-  return s.voiceOnDeviceOnly ?? true;
+  return boolOr(s.voiceOnDeviceOnly, true);
 }
 
 export async function setVoiceOnDeviceOnly(onDeviceOnly: boolean): Promise<void> {
@@ -460,7 +847,7 @@ export async function setVoiceOnDeviceOnly(onDeviceOnly: boolean): Promise<void>
 /** 0.1.127: decodificación especulativa (por defecto apagada). */
 export async function getSpeculativeEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.speculativeEnabled ?? false;
+  return boolOr(s.speculativeEnabled, false);
 }
 
 export async function setSpeculativeEnabled(enabled: boolean): Promise<void> {
@@ -472,7 +859,18 @@ export async function setSpeculativeEnabled(enabled: boolean): Promise<void> {
 /** 0.1.125: fallos seguidos de Whisper (ver whisperFailures). */
 export async function getWhisperFailures(): Promise<{ count: number; appVersion: string } | null> {
   const s = await readSettings();
-  return s.whisperFailures ?? null;
+  // L-27 (registro solo del móvil): se sirve solo con la
+  // forma que su escritor escribe; su consumidor
+  // (VoiceInput) decide la suspensión del dictado sobre
+  // el contador, y un contador en texto lo dejaba en NaN.
+  const w = s.whisperFailures;
+  return w !== null &&
+    typeof w === "object" &&
+    typeof w.count === "number" &&
+    Number.isFinite(w.count) &&
+    typeof w.appVersion === "string"
+    ? w
+    : null;
 }
 
 export async function setWhisperFailures(record: { count: number; appVersion: string } | null): Promise<void> {
@@ -485,7 +883,7 @@ export async function setWhisperFailures(record: { count: number; appVersion: st
 /** Whether NIDO reads its answers aloud (offline system TTS). Default off. */
 export async function getReadAloudEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.readAloudEnabled ?? false;
+  return boolOr(s.readAloudEnabled, false);
 }
 
 export async function setReadAloudEnabled(enabled: boolean): Promise<void> {
@@ -502,7 +900,7 @@ export async function setReadAloudEnabled(enabled: boolean): Promise<void> {
  */
 export async function getDailySummaryEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.dailySummaryEnabled ?? false;
+  return boolOr(s.dailySummaryEnabled, false);
 }
 
 export async function setDailySummaryEnabled(enabled: boolean): Promise<void> {
@@ -513,11 +911,24 @@ export async function setDailySummaryEnabled(enabled: boolean): Promise<void> {
 
 export async function getMemorySettings(): Promise<MemorySettings> {
   const s = await readSettings();
+  // L-27: los conjuntos son los de las píldoras de
+  // MemorySettings (TURN_OPTIONS y SESSION_OPTIONS),
+  // repetidos junto al accesor; el 0 de sesiones es el
+  // «sin tope» legítimo y pasa. Todos los escritores
+  // medidos viven dentro de los conjuntos.
   return {
-    autoSummarize: s.autoSummarize ?? DEFAULT_MEMORY_SETTINGS.autoSummarize,
-    historyTurnThreshold: s.historyTurnThreshold ?? DEFAULT_MEMORY_SETTINGS.historyTurnThreshold,
-    maxSavedSessions: s.maxSavedSessions ?? DEFAULT_MEMORY_SETTINGS.maxSavedSessions,
-    autoGenerateTitles: s.autoGenerateTitles ?? DEFAULT_MEMORY_SETTINGS.autoGenerateTitles,
+    autoSummarize: boolOr(s.autoSummarize, DEFAULT_MEMORY_SETTINGS.autoSummarize),
+    historyTurnThreshold: cappedOr(
+      s.historyTurnThreshold,
+      (n) => [4, 6, 8, 10].includes(n),
+      DEFAULT_MEMORY_SETTINGS.historyTurnThreshold,
+    ),
+    maxSavedSessions: cappedOr(
+      s.maxSavedSessions,
+      (n) => [0, 10, 25, 50].includes(n),
+      DEFAULT_MEMORY_SETTINGS.maxSavedSessions,
+    ),
+    autoGenerateTitles: boolOr(s.autoGenerateTitles, DEFAULT_MEMORY_SETTINGS.autoGenerateTitles),
   };
 }
 
@@ -534,7 +945,7 @@ export async function setMemorySettings(patch: Partial<MemorySettings>): Promise
  */
 export async function getDeepResearchMode(): Promise<boolean> {
   const s = await readSettings();
-  return s.deepResearchMode ?? false;
+  return boolOr(s.deepResearchMode, false);
 }
 
 export async function setDeepResearchMode(enabled: boolean): Promise<void> {
@@ -553,7 +964,10 @@ export async function getThemeId(): Promise<ThemeId> {
   if (stored === "midnight" || stored === "amber" || stored === "frontier") {
     return "nightgarden";
   }
-  return (stored as ThemeId) ?? "daylight";
+  // L-27: fuera de la unión ThemeId (y de los legados de
+  // arriba), lo guardado cae a daylight, el defecto que
+  // el accesor ya sirve cuando el campo falta.
+  return enumOr<ThemeId>(stored, ["daylight", "nightgarden"], "daylight");
 }
 
 export async function setThemeId(theme: ThemeId): Promise<void> {
@@ -564,7 +978,8 @@ export async function setThemeId(theme: ThemeId): Promise<void> {
 
 export async function getFontScale(): Promise<FontScale> {
   const s = await readSettings();
-  return s.fontScale ?? "standard";
+  // El dominio es la unión FontScale de este módulo.
+  return enumOr<FontScale>(s.fontScale, ["compact", "standard", "large"], "standard");
 }
 
 export async function setFontScale(scale: FontScale): Promise<void> {
@@ -604,7 +1019,13 @@ export function deviceRegion(): string | null {
 /** 0.1.55: the Emergency tab's country; the device's region until the user picks one. */
 export async function getEmergencyRegion(): Promise<string | null> {
   const s = await readSettings();
-  return s.emergencyRegion ?? deviceRegion();
+  // L-27: se sirve solo un código con la forma que el
+  // propio setter exige (/^[A-Z]{2}$/, repetida junto al
+  // accesor); si no, la región del dispositivo, que es
+  // lo que el accesor ya sirve cuando el campo falta.
+  return typeof s.emergencyRegion === "string" && /^[A-Z]{2}$/.test(s.emergencyRegion)
+    ? s.emergencyRegion
+    : deviceRegion();
 }
 
 export async function setEmergencyRegion(code: string): Promise<void> {
@@ -616,7 +1037,8 @@ export async function setEmergencyRegion(code: string): Promise<void> {
 
 export async function getLanguageId(): Promise<LanguageId> {
   const s = await readSettings();
-  return s.languageId ?? deviceDefaultLanguage();
+  // El dominio es la unión LanguageId de este módulo.
+  return enumOr<LanguageId>(s.languageId, ["en", "pt", "es"], deviceDefaultLanguage());
 }
 
 export async function setLanguageId(language: LanguageId): Promise<void> {
@@ -672,7 +1094,7 @@ export async function getModelRoleAssignments(): Promise<Partial<Record<ModelRol
  */
 export async function getAdaptiveRoutingEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.adaptiveRoutingEnabled ?? true;
+  return boolOr(s.adaptiveRoutingEnabled, true);
 }
 
 export async function setAdaptiveRoutingEnabled(enabled: boolean): Promise<void> {
@@ -726,7 +1148,17 @@ export async function markGuideVisited(id: string): Promise<void> {
 /** 0.1.51: ¿toca ofrecer la protección por hardware en la pantalla principal? */
 export async function getVaultOfferState(): Promise<{ never: boolean; snoozeUntil: number }> {
   const s = await readSettings();
-  return { never: s.vaultOfferNever === true, snoozeUntil: Number(s.vaultOfferSnoozeUntil ?? 0) || 0 };
+  // L-27: la coacción Number() servía el valor inválido
+  // convertido (una cadena con una marca enorme aplazaba
+  // la oferta para siempre). Se sirve solo una marca
+  // epoch finita y positiva, la forma de su escritor; si
+  // no, 0: sin aplazamiento, la oferta se enseña.
+  const snooze = s.vaultOfferSnoozeUntil;
+  return {
+    never: s.vaultOfferNever === true,
+    snoozeUntil:
+      typeof snooze === "number" && Number.isFinite(snooze) && snooze > 0 ? snooze : 0,
+  };
 }
 
 export async function snoozeVaultOffer(untilMs: number): Promise<void> {

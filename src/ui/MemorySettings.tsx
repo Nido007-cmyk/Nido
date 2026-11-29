@@ -90,6 +90,7 @@ export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
       <View style={styles.pillRow}>
         {TURN_OPTIONS.map((n) => (
           <Pressable accessibilityRole="button"
+            accessibilityState={{ selected: settings.historyTurnThreshold === n }}
             key={n}
             style={[styles.pill, settings.historyTurnThreshold === n && styles.pillSelected]}
             onPress={() => update({ historyTurnThreshold: n })}
@@ -105,6 +106,7 @@ export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
       <View style={styles.pillRow}>
         {SESSION_OPTIONS.map((opt) => (
           <Pressable accessibilityRole="button"
+            accessibilityState={{ selected: settings.maxSavedSessions === opt.value }}
             key={opt.value}
             style={[styles.pill, settings.maxSavedSessions === opt.value && styles.pillSelected]}
             onPress={() => update({ maxSavedSessions: opt.value })}

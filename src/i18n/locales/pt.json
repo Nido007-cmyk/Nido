@@ -328,10 +328,14 @@
     "stageEmbedding": "Gerando embeddings {{current}}/{{total}}…",
     "noTextWarning_one": "{{count}} documento não trouxe texto: {{names}}",
     "noTextWarning_other": "{{count}} documentos não trouxeram texto: {{names}}",
+    "evictedMessage": "Ao importar, o NIDO apagou as coleções que estavam há mais tempo sem uso para não passar do orçamento de armazenamento: {{names}}.",
+    "evictedTitle": "Espaço foi liberado",
     "warningUnsupported_one": "{{count}} documento não foi importado pelo tipo de arquivo: {{names}}",
     "warningUnsupported_other": "{{count}} documentos não foram importados pelo tipo de arquivo: {{names}}",
     "warningOcrFailed_one": "{{count}} documento não pôde ser lido nem com o reconhecimento de texto (OCR): {{names}}",
     "warningOcrFailed_other": "{{count}} documentos não puderam ser lidos nem com o reconhecimento de texto (OCR): {{names}}",
+    "warningOcrTruncated_one": "{{count}} documento: nem todas as suas páginas digitalizadas entraram (limite por importação): {{names}}",
+    "warningOcrTruncated_other": "{{count}} documentos: nem todas as suas páginas digitalizadas entraram (limite por importação): {{names}}",
     "warningOcrEmpty_one": "{{count}} documento: o reconhecimento não encontrou texto nas suas páginas digitalizadas: {{names}}",
     "warningOcrEmpty_other": "{{count}} documentos: o reconhecimento não encontrou texto nas suas páginas digitalizadas: {{names}}",
     "warningImageNoOcr_one": "{{count}} imagem não pôde ser lida: esta versão não traz reconhecimento de texto: {{names}}",
@@ -605,6 +609,7 @@
       "marker": "[Foto]",
       "noModelTitle": "Falta o modelo de fotos",
       "noModel": "Para perguntar sobre uma foto, baixe primeiro um modelo de fotos em Ajustes → Modelos → «Perguntar sobre fotos». Funciona sem internet.",
+      "busy": "O modelo está ocupado com outra resposta. Aguarde até terminar e pergunte sobre a foto de novo.",
       "failed": "Não consegui olhar a foto: {{reason}}",
       "attached": "Foto pronta para a sua pergunta",
       "remove": "Tirar a foto",
@@ -1754,6 +1759,9 @@
             "id": "memory",
             "title": "Memória",
             "what": "Sua memória funciona assim. O que você me conta fica em quatro gavetas: em Dados ficam os fatos sobre você, como seu nome, onde você mora ou sua cor favorita. Em Pessoas ficam os outros: sua mãe, seu parceiro, seus amigos. Em Notas fica o que você me pede para anotar, palavra por palavra. E em Lembretes, o que tem data ou hora. Você também pode me perguntar de volta com suas palavras: “como se chama minha mãe?”, “qual é minha cor favorita?”. Eu respondo a partir do que você me contou. Tudo vive neste dispositivo, criptografado. Nada é enviado para servidor nenhum, e o que você quiser apagar, é apagado.",
+            "steps": [
+              "Você também pode dizer «salve a Ana como minha irmã»: eu a salvo como pessoa, com o parentesco, não como um dado solto. As pessoas salvas ficam visíveis e podem ser apagadas no menu → $t(chatScreen.drawerItems.memory)."
+            ],
             "examples": [
               "Minha mãe se chama Carmen",
               "Como se chama minha mãe?",
@@ -1780,6 +1788,9 @@
             "id": "contacts",
             "title": "Contatos e ligações",
             "what": "Procure nos seus contatos e ligue sem procurar o número.",
+            "steps": [
+              "Se você me pedir «envie um SMS para a Ana: chego em dez minutos», eu mostro o número, peço sua confirmação e abro seu app de mensagens com o texto pronto: a mensagem só sai quando você tocar em enviar lá."
+            ],
             "examples": [
               "procura o contato Ana",
               "liga para a Ana",
@@ -1867,6 +1878,9 @@
             "id": "linksFiles",
             "title": "Links e arquivos",
             "what": "Abra links e analise arquivos do seu dispositivo, como uma tabela CSV.",
+            "steps": [
+              "Escolha um arquivo CSV e pergunte pelos números dele: «qual é o total da coluna valor?» ou «qual produto vendeu mais?». Eu leio o arquivo no seu telefone e respondo com as contas; nada sai do aparelho."
+            ],
             "examples": [
               "abre https://pt.wikipedia.org",
               "analisa um csv"
@@ -1898,7 +1912,9 @@
               "Abra o menu → NIDO nos dois tablets.",
               "Na aba $t(nido.tabContacts), mostre seu código QR e cole o código do outro como texto.",
               "Confiram juntos a impressão digital de verificação.",
-              "Na aba $t(nido.tabLink) toque em $t(nido.connectButton) em qualquer um e escreva em $t(nido.tabChats)."
+              "Na aba $t(nido.tabLink) toque em $t(nido.connectButton) em qualquer um e escreva em $t(nido.tabChats).",
+              "Se um contato lhe passar uma tarefa, você a vê na tela do NIDO e também pode perguntar aqui: «tenho tarefas pendentes?». Aprovar uma tarefa não executa nada no seu telefone: só fica registrado o seu sim, e antes de decidir você vê quem pede, o que pede e quando chegou. Nenhuma tarefa é aprovada nem executada sozinha.",
+              "Dentro de uma conversa, toque no temporizador e escolha o tempo: as mensagens novas desaparecem sozinhas nos dois telefones quando esse tempo passa. Para você conta desde o envio; para o seu contato, desde que ele vê, e o NIDO dele adota o seu ajuste com a sua próxima mensagem. Ninguém pode impedir uma foto da tela com outra câmera."
             ],
             "examples": [
               "qual é o meu código NIDO?",
@@ -1907,6 +1923,17 @@
               "mostre minhas tarefas pendentes"
             ],
             "tip": "Se o outro NIDO estiver fora de alcance, a mensagem espera criptografada e é enviada quando ele aparecer. Se desconectar depois de um tempo com o NIDO fechado, toque em “Permitir” no aviso de bateria da tela NIDO."
+          },
+          {
+            "id": "packShare",
+            "title": "Compartilhar um pacote",
+            "what": "Você pode oferecer um dos seus pacotes de conhecimento a um contato do NIDO, sem internet.",
+            "steps": [
+              "Abra a $t(tabs.library) e o pacote que você quer compartilhar.",
+              "Toque em compartilhar e escolha um contato pareado: a outra pessoa vê a oferta com o nome e o tamanho, e decide se aceita.",
+              "A transferência vai por Bluetooth e pode ser cancelada. Se o pacote for grande demais ou não houver ninguém por perto, o NIDO avisa antes de oferecer qualquer coisa."
+            ],
+            "tip": "Compartilhar não gasta dados: tudo viaja entre os dois telefones."
           },
           {
             "id": "outside",

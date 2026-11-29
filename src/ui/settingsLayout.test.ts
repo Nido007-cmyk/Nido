@@ -13,6 +13,10 @@ import { readFileSync } from "node:fs";
 const SETTINGS = readFileSync(new URL("./ModelSetupScreen.tsx", import.meta.url), "utf8");
 const ABOUT = readFileSync(new URL("./AboutScreen.tsx", import.meta.url), "utf8");
 const CHAT = readFileSync(new URL("./ChatScreen.tsx", import.meta.url), "utf8");
+// L-9 del lote de la casa: la precedencia del turno con foto
+// vive en la decisión pura de photoQuestion.ts; ChatScreen
+// la compone con sus aciertos nombrados.
+const PHOTO_ROUTE = readFileSync(new URL("../vision/photoQuestion.ts", import.meta.url), "utf8");
 
 describe("Ajustes por grupos (0.1.55)", () => {
   it("las tarjetas que estaban en Acerca de viven ahora en Ajustes, una sola vez", () => {
@@ -106,6 +110,17 @@ describe("auditoría 0.1.55: orden de las respuestas fijas de seguridad", () => 
     // 0.1.57: the "no lo adivino" text is redone with the packs' countries, still no number.
     expect(i("let numberHit")).toBeLessThan(i("unknownCountryText(uiLang, numberHit.countryUnknown.asked, names)"));
     expect(CHAT).toContain('safetyHit.kind === "emergency-number" && factsHit === null');
-    expect(CHAT).toContain("smallTalkHit?.text ?? factsHit?.text ?? numberHit?.text ?? null");
+    // La cadena en línea que este pin cobraba hasta la
+    // 0.1.128 («smallTalkHit?.text ?? factsHit?.text ??
+    // numberHit?.text ?? null») se mudó con L-9 a la
+    // decisión pura: el orden es el mismo y se cobra en su
+    // sede nueva, con ChatScreen componiendo la llamada.
+    expect(CHAT).toContain("decidePhotoRoute({");
+    expect(CHAT).toContain("smallTalkText: smallTalkHit?.text ?? null");
+    expect(CHAT).toContain("factsText: factsHit?.text ?? null");
+    expect(CHAT).toContain("numberText: numberHit?.text ?? null");
+    expect(PHOTO_ROUTE).toContain(
+      "hits.guideAnswer ?? hits.smallTalkText ?? hits.factsText ?? hits.numberText ?? null",
+    );
   });
 });

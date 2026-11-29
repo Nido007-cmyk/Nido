@@ -544,6 +544,19 @@ describe("lote · paso 5 (§5): la gemela composeFactsAnswerForRegion compone co
     }
   });
 
+  it("el par por alias de RC-AJ1 y la pregunta fuera de clase con región elegida (cobro del lote, L-3)", () => {
+    // PREP-AJ1 §4.1 caso 2, su par: la pregunta nombra la ciudad
+    // («…en Lima») y manda Perú sobre la región elegida (CL).
+    const a = composeFactsAnswerForRegion("¿a qué número llamo para una ambulancia en Lima?", "es", regions, facts, "CL")!;
+    expect(a).not.toBeNull();
+    expect(a.region).toBe("PE");
+    // §4.1 caso 3, su pierna de clase: una pregunta que no es de
+    // la clase de emergencias, con región elegida válida, es null.
+    expect(
+      composeFactsAnswerForRegion("¿qué tiempo hace?", "es", regions, facts, "CL"),
+    ).toBeNull();
+  });
+
   it("región elegida sin hechos de emergencia → null (la caída honesta sigue su camino)", () => {
     const factsSinCL = facts.filter((f) => f.region !== "CL");
     expect(

@@ -167,7 +167,7 @@ export function formatCrashReport(report: CrashReportLike, appVersion: string, s
   const sorted = [...report.exits].sort((a, b) => b.timestamp - a.timestamp);
   for (const e of sorted) {
     const when = new Date(e.timestamp).toISOString();
-    const mem = e.rssKb > 0 ? ` · RSS ${Math.round(e.rssKb / MB)} MB` : "";
+    const mem = e.rssKb > 0 ? ` · RSS ${Math.round(e.rssKb / MB)} MiB` : "";
     lines.push(`- ${when} ${e.reason} (status ${e.status})${mem}${e.description ? ` · ${e.description}` : ""}`);
     if (e.trace) {
       lines.push(strings.traceLabel);

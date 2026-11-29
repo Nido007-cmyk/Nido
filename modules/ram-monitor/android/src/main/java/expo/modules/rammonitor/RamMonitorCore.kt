@@ -1,0 +1,114 @@
+/*
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+package expo.modules.rammonitor
+
+/**
+ * Lógica pura del monitor de RAM, sin Android (S-3 reducida del
+ * lote de la casa, en la forma de los núcleos de keyvault y ocr):
+ * el saneado del texto de un fallo, la tabla de motivos de cierre,
+ * el parseo de las cifras de /proc, la extracción de cadenas
+ * imprimibles de un tombstone, el porcentaje de batería y el
+ * veredicto de presión de memoria. El módulo delega en ella sin
+ * cambio de valores; la CI la compila y la prueba en la JVM
+ * (jvm-check/RamMonitorCoreCheck.kt). Lo que depende del teléfono
+ * (ActivityManager, /proc mismo, el registro de callbacks) no se
+ * prueba aquí.
+ */
+internal object RamMonitorCore {
+  /**
+   * El nivel de onTrimMemory que se reenvía a JS:
+   * TRIM_MEMORY_RUNNING_CRITICAL de ComponentCallbacks2 (15).
+   * Solo ese: los de fondo (20/40/60/80) no son la señal «sin
+   * memoria con la app en uso» (P-36, auditoría 2026-11-13).
+   */
+  const val MEMORY_PRESSURE_LEVEL = 15
+
+  /** true si el nivel de onTrimMemory es el que se reenvía a JS. */
+  fun isMemoryPressureLevel(level: Int): Boolean = level == MEMORY_PRESSURE_LEVEL
+
+  /**
+   * SEC-05, capa A (al escribir): corta del texto del fallo las
+   * rutas del sistema de ficheros y las URIs file:/content: — la
+   * miga que el mensaje de una IOException arrastra (ruta absoluta
+   * y nombre del fichero de la persona). Los marcos nunca contienen
+   * estas formas (son nombres de clase), así que la pila sobrevive
+   * entera y el mensaje conserva su forma.
+   */
+  fun scrubCrashText(text: String): String =
+    text
+      .replace(Regex("""/(data|storage|sdcard|mnt|vendor)/[^\s:]*"""), "<ruta>")
+      .replace(Regex("""(file|content)://[^\s]*"""), "<ruta>")
+
+  /** El nombre del motivo de cierre de ApplicationExitInfo (1..16; otro, UNKNOWN(n)). */
+  fun exitReasonName(reason: Int): String = when (reason) {
+    1 -> "EXIT_SELF"
+    2 -> "SIGNALED"
+    3 -> "LOW_MEMORY"
+    4 -> "CRASH"
+    5 -> "CRASH_NATIVE"
+    6 -> "ANR"
+    7 -> "INITIALIZATION_FAILURE"
+    8 -> "PERMISSION_CHANGE"
+    9 -> "EXCESSIVE_RESOURCE_USAGE"
+    10 -> "USER_REQUESTED"
+    11 -> "USER_STOPPED"
+    12 -> "DEPENDENCY_DIED"
+    13 -> "OTHER"
+    14 -> "FREEZER"
+    15 -> "PACKAGE_STATE_CHANGE"
+    16 -> "PACKAGE_UPDATED"
+    else -> "UNKNOWN($reason)"
+  }
+
+  /**
+   * Los bytes de la primera línea de /proc que empieza por
+   * [field]: la cifra en kB (se conserva solo los dígitos) por
+   * 1024. 0 si el campo no está o su cifra no parsea — la forma
+   * exacta con la que el módulo lee VmRSS, VmHWM y los SwapTotal
+   * y SwapFree de meminfo.
+   */
+  fun procFieldBytes(lines: List<String>, field: String): Long {
+    for (line in lines) {
+      if (line.startsWith(field)) {
+        val kb = line.replace(Regex("[^0-9]"), "").toLongOrNull() ?: 0L
+        return kb * 1024L
+      }
+    }
+    return 0L
+  }
+
+  /**
+   * Las cadenas imprimibles (ASCII 0x20..0x7e) de un tombstone
+   * binario: cada corrida de 6 o más caracteres, una por línea,
+   * hasta [maxChars] de salida — señal, mensaje de abort,
+   * librerías y funciones de la pila, sin el binario.
+   */
+  fun printableTraceText(bytes: ByteArray, maxChars: Int): String {
+    val out = StringBuilder()
+    val run = StringBuilder()
+    for (b in bytes) {
+      val c = b.toInt() and 0xff
+      if (c in 0x20..0x7e) {
+        run.append(c.toChar())
+      } else {
+        if (run.length >= 6) out.append(run).append('\n')
+        run.setLength(0)
+      }
+      if (out.length >= maxChars) break
+    }
+    if (run.length >= 6) out.append(run)
+    return out.toString().take(maxChars)
+  }
+
+  /**
+   * El porcentaje de batería desde el nivel y la escala del
+   * intent: -1 (sin lectura) si el nivel falta o la escala no
+   * es positiva, como sirve el módulo.
+   */
+  fun batteryLevelPct(level: Int, scale: Int): Int =
+    if (level >= 0 && scale > 0) level * 100 / scale else -1
+}

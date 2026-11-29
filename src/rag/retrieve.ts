@@ -5,6 +5,7 @@
  */
 
 import { getDb } from "./db";
+import { touchCollectionLastAccessed } from "./docStorageBudget";
 import { embeddingEngine } from "./embed";
 import {
   buildLexicalQuery,
@@ -47,9 +48,10 @@ async function lexicalSearch(query: string, limit: number): Promise<RetrievedChu
     title: string;
     body: string;
     collection_id: string | null;
+    collection_name: string | null;
     rank: number;
   }>(
-    `SELECT f.chunk_id, f.doc_id, f.title, f.body, c.collection_id, bm25(chunks_fts) AS rank
+    `SELECT f.chunk_id, f.doc_id, f.title, f.body, c.collection_id, cc.name AS collection_name, bm25(chunks_fts) AS rank
      FROM chunks_fts f
      JOIN chunks c ON c.chunk_id = f.chunk_id
      LEFT JOIN custom_collections cc ON cc.id = c.collection_id
@@ -78,6 +80,13 @@ async function lexicalSearch(query: string, limit: number): Promise<RetrievedChu
       body: r.body,
       // R-03: provenance for the fusion's personal-corpus reserve.
       sourceKind: r.collection_id ? ("user" as const) : ("builtin" as const),
+      // L-13 (gemela de R15 H-2): el trozo lleva su colección:
+      // sin ella, retrieve no puede tocar la fila de uso de la
+      // colección que acaba de servir (el campo existía en el
+      // tipo y los dos mapeos lo soltaban al derivar sourceKind).
+      collectionId: r.collection_id ?? undefined,
+      // L-16: el nombre viaja con el id, desde el mismo join.
+      collectionName: r.collection_name ?? undefined,
       // CL-12: cobertura absoluta para la puerta post-fusión.
       termCoverage: lexicalQuery.terms.length > 0
         ? countMatchedTerms(`${r.title} ${r.body}`, lexicalQuery.terms) / lexicalQuery.terms.length
@@ -116,9 +125,10 @@ async function semanticSearch(
     chunk_id: string;
     doc_id: string;
     collection_id: string | null;
+    collection_name: string | null;
     embedding: Uint8Array;
   }>(
-    `SELECT e.chunk_id, c.doc_id, c.collection_id, e.embedding
+    `SELECT e.chunk_id, c.doc_id, c.collection_id, cc.name AS collection_name, e.embedding
      FROM chunk_embeddings e
      JOIN chunks c ON c.chunk_id = e.chunk_id
      LEFT JOIN custom_collections cc ON cc.id = c.collection_id
@@ -130,6 +140,10 @@ async function semanticSearch(
     chunkId: string;
     docId: string;
     sourceKind: "user" | "builtin";
+    // L-13: la colección del trozo, para el toque de uso.
+    collectionId?: string;
+    // L-16: su nombre, para la cita.
+    collectionName?: string;
     score: number;
     matchType: "semantic";
   }> = [];
@@ -155,6 +169,10 @@ async function semanticSearch(
       docId: r.doc_id,
       // R-03: provenance for the fusion's personal-corpus reserve.
       sourceKind: r.collection_id ? ("user" as const) : ("builtin" as const),
+      // L-13: la colección viaja con la fila, como en la pata léxica.
+      collectionId: r.collection_id ?? undefined,
+      // L-16: y su nombre, como en la pata léxica.
+      collectionName: r.collection_name ?? undefined,
       score,
       matchType: "semantic" as const,
     });
@@ -255,7 +273,25 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
   );
   // Dedupe cross-library copies (upstream item 20): same article in multiple
   // sources should appear once, not waste context.
-  return dedupeArticleCopies(fused);
+  const deduped = dedupeArticleCopies(fused);
+  // L-13 (gemela de R15 H-2, segunda pata): el uso se toca.
+  // El presupuesto de documentos expulsa por último uso
+  // (last_accessed) y su toque no tenía ningún llamador: la
+  // fila quedaba en la fecha de creación y la expulsión
+  // podía llevarse la colección que el usuario acababa de
+  // consultar. Aquí se tocan las colecciones de los trozos
+  // DEVUELTOS, en vuelo olvidado con catch: un toque que
+  // falla no rompe la respuesta, y como es un UPDATE sobre
+  // una fila existente, un gesto en vuelo no resucita
+  // ninguna colección borrada mientras tanto.
+  const touched = new Set<string>();
+  for (const chunk of deduped) {
+    if (chunk.collectionId && !touched.has(chunk.collectionId)) {
+      touched.add(chunk.collectionId);
+      void touchCollectionLastAccessed(chunk.collectionId).catch(() => {});
+    }
+  }
+  return deduped;
 }
 
 export { assemblePrompt } from "./pure";

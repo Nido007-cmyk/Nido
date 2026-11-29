@@ -24,7 +24,7 @@
  * Puro salvo las dependencias inyectadas. 100% testeable.
  */
 
-import { classifyPeelingCourtesy } from "./courtesy";
+import { classifyPeelingCourtesy, isContentIntroducerTail, isPureCourtesy } from "./courtesy";
 import { mentionsTerm } from "./memoryEquiv";
 import { nextOccurrence } from "../memory/reminderRepeat";
 import { convertUnits } from "../tools/convert";
@@ -1132,19 +1132,24 @@ const COURTESY_CAPTURE_KINDS: ReadonlySet<ToolAction["kind"]> = new Set([
   "messageStarterFill",
 ]);
 
-export function extractToolAction(userText: string, now: Date = new Date()): ToolAction | null {
+export function extractToolAction(userText: string, now: Date = new Date(), opts?: { fills?: boolean }): ToolAction | null {
   // 0.1.128 (auditoría profunda M-1/M-2): la cortesía al cerrar se pela con doble pasada.
   // Un mensaje con su cuerpo dictado («manda a Ana: ven, por favor»): la
   // cortesía es para quien lo recibe y se queda.
+  // Lote de la casa (L-23, V-2): opts.fills — con fills: false, la
+  // cola no consulta los rellenos de lo pendiente (la pregunta de
+  // recordatorio ni el arrancador): es la forma de un turno sin
+  // persona (tarea programada), que no puede robar el relleno que
+  // el usuario dejó abierto.
   return classifyPeelingCourtesy(
     userText ?? "",
-    (t) => extractToolActionCore(t, now),
+    (t) => extractToolActionCore(t, now, opts),
     (raw) => raw.kind === "nidoSend" && typeof raw.text === "string" && raw.text.trim().length > 0,
     (peeled, raw) => peeled.kind === raw.kind && peeled.lang === raw.lang && COURTESY_CAPTURE_KINDS.has(peeled.kind),
   );
 }
 
-function extractToolActionCore(userText: string, now: Date): ToolAction | null {
+function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boolean }): ToolAction | null {
   const t = clean(userText ?? "");
   if (!t || t.length > 600) return null;
 
@@ -1204,6 +1209,29 @@ function extractToolActionCore(userText: string, now: Date): ToolAction | null {
     const body = m[1].trim();
     // "anota que" sin nada, o una orden de recordatorio/calendario disfrazada: no.
     if (body.length < 2 || /^(?:un recordatorio|a reminder|um lembrete)\b/i.test(body)) return null;
+    // Lote de la casa (L-19, X-1): el «cuerpo» capturado es SOLO la
+    // cortesía («crea una nota gracias», «save a note thanks»,
+    // «crea una nota por favor gracias»). La pela se abstiene a
+    // propósito ante el agradecimiento sin coma, porque a menudo
+    // es el contenido de un cuerpo mayor («la carta dice
+    // gracias»); pero cuando el cuerpo entero es la forma, no
+    // hay nota que guardar: manda la cabeza sin ella (el
+    // arranque, si la cabeza es el arranque). Tres frenos, los
+    // de la doctrina del módulo: tras dos puntos la palabra es
+    // lo dictado («anota: gracias» se guarda, gobernado en
+    // courtesy.test.ts); tras palabra de lo dicho o lo nombrado
+    // también («save a note saying please» guarda «please»); y
+    // si la cabeza reclasifica a otra nota, no se resucita
+    // ninguna: el resultado es null, no la nota basura.
+    if (isPureCourtesy(body)) {
+      const bodyStart = m.index + m[0].length - m[1].length;
+      const head = t.slice(0, bodyStart);
+      if (!/:\s*$/.test(head) && !isContentIntroducerTail(head)) {
+        const candidate = head.replace(/[\s,;:]+$/, "").trim();
+        const b = candidate ? extractToolActionCore(candidate, now) : null;
+        return b?.kind === "noteSave" ? null : b;
+      }
+    }
     return { kind: "noteSave", title: noteTitleFrom(body), body, lang };
   }
   // 0.1.20 (P3-10): buscar DENTRO de las notas. Listar y abrir ya
@@ -1429,7 +1457,15 @@ function extractToolActionCore(userText: string, now: Date): ToolAction | null {
   // Al final: solo si nada más casó, el arrancador incompleto
   // (0.1.106, Defecto E), la respuesta a su pregunta, y la respuesta
   // a «¿qué te recuerdo?».
-  return starterAction(t) ?? starterFillAction(t, now) ?? pendingFillAction(t, now);
+  // Lote de la casa (L-23, V-2): con fills: false (un turno sin
+  // persona, la vía programada) los dos rellenos no se consultan:
+  // lo pendiente del usuario no es materia de una tarea. El
+  // arrancador pelado (intención nueva del propio texto) se sigue
+  // reconociendo.
+  const starter = starterAction(t);
+  if (starter) return starter;
+  if (opts?.fills === false) return null;
+  return starterFillAction(t, now) ?? pendingFillAction(t, now);
 }
 
 // ------------------------------------------------------------ respuestas
@@ -1905,6 +1941,16 @@ export function forgetQueryOf(t: string): string {
 export interface ToolRouterDeps {
   dispatch: (name: string, args: Record<string, unknown>) => Promise<{ status: DispatchStatus; text: string }>;
   isDisabled: (tool: string) => boolean;
+  /**
+   * Lote de la casa (L-23, V-2): turno sin persona (tarea
+   * programada). Con él, runToolAction no anota pendiente
+   * alguno (ni arrancadores, ni la oferta de lista vacía, ni
+   * la elección pendiente — esta última, la tercera anotación,
+   * desde L-28): la ejecución misma no cambia (una tarea que
+   * trae su arrancador recibe la pregunta como resultado),
+   * pero nada queda abierto para el usuario.
+   */
+  unattended?: boolean;
   /** Notas guardadas (id + título), para resolver "lee la nota X" por título. */
   listNotes?: () => Promise<NoteSummary[]>;
   /** Notas con cuerpo, para buscar DENTRO de las notas (P3-10). */
@@ -2007,7 +2053,16 @@ function stashChoice(
   candidates: ChoiceCandidate[],
   lang: RouterLang
 ): void {
-  if (deps.choiceStore) deps.choiceStore.current = { action, candidates, lang, at: Date.now() };
+  // Lote de la casa (L-28, gemela de B-5): en un turno sin
+  // persona (deps.unattended) la pregunta se responde igual,
+  // pero la elección NO se siembra: quedaría abierta para la
+  // siguiente respuesta del usuario, que no la abrió. La
+  // guarda vive aquí, en el único punto de escritura del
+  // árbol, y no en las llamadas: cualquier llamada futura la
+  // hereda. Antes de esta cura la única defensa era que la
+  // vía programada no pasa almacén; ahora la clase queda
+  // cerrada por dos sitios.
+  if (deps.choiceStore && !deps.unattended) deps.choiceStore.current = { action, candidates, lang, at: Date.now() };
 }
 
 const CHOICE_CANCEL_WORDS = new Set([
@@ -2262,17 +2317,17 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
       // El relleno del recordatorio NO pasa por aquí: el bucle lo
       // consume por su vía de recordatorios (su cuándo se honra).
       case "noteStarter": {
-        notePendingStarter("note", lang, now);
+        if (!deps.unattended) notePendingStarter("note", lang, now);
         return say(routerMessage("noteStarterAsk", lang));
       }
 
       case "reminderStarter": {
-        notePendingStarter("reminder", lang, now);
+        if (!deps.unattended) notePendingStarter("reminder", lang, now);
         return say(routerMessage("reminderStarterAsk", lang));
       }
 
       case "messageStarter": {
-        notePendingStarter("message", lang, now);
+        if (!deps.unattended) notePendingStarter("message", lang, now);
         return say(routerMessage("messageStarterAsk", lang));
       }
 
@@ -2353,7 +2408,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         if (items.length === 0) {
           // 0.1.34: «Haz uno» justo después buscaba «Uno» (el juego de
           // cartas) en la enciclopedia. Se recuerda la oferta un rato.
-          noteEmptyReminderList(action.range ?? null, lang, now);
+          if (!deps.unattended) noteEmptyReminderList(action.range ?? null, lang, now);
           return say(
             routerMessage(
               action.range === "today" ? "noRemindersToday" : action.range === "tomorrow" ? "noRemindersTomorrow" : "noReminders",

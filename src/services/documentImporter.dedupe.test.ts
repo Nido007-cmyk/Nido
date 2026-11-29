@@ -133,6 +133,13 @@ vi.mock("./ocr", () => {
       if (v?.error) throw v.error;
       return v?.text ?? "";
     },
+    // L-14: la variante con conteo que el importador llama
+    // ahora; este mundo no cuenta páginas (total null).
+    recognizeScannedPdfPages: async (uri: string) => {
+      const v = W().pdfOcrByUri.get(uri);
+      if (v?.error) throw v.error;
+      return { text: v?.text ?? "", scannedTotal: null, pagesRead: 0 };
+    },
   };
 });
 vi.mock("../models/settings", () => ({ getLanguageId: async () => "es" }));
@@ -551,5 +558,37 @@ describe("C-06: registro perezoso de lo ya importado antes de la cura", () => {
     expect(result.duplicateImport).toBe(true);
     expect(result.id).toBe(collId);
     expect(W().collections.size).toBe(1);
+  });
+});
+
+describe("L-13 (gemela de R15 H-2): la expulsión del presupuesto se nombra", () => {
+  it("una importación que desborda el presupuesto devuelve los nombres expulsados, en su orden", async () => {
+    // La colección vieja ya pasa del presupuesto por sí
+    // sola (en este mundo la medida de lo nuevo da 0) y es
+    // la menos usada: la pasada que sigue a la importación
+    // la expulsa.
+    W().collections.set("vieja", {
+      id: "vieja",
+      name: "Colección vieja",
+      sourceFilename: "vieja.txt",
+      docCount: 1,
+      chunkCount: 1,
+      sizeBytes: 50 * 1024 * 1024 + 1000,
+      active: true,
+      createdAt: 1,
+      lastAccessed: 1,
+    });
+    W().files.set("file:///nota.txt", "Receta de la abuela: sopa de pollo con arroz.");
+    const result = await M.importDocuments([asset("nota.txt")], "Notas");
+    // Hoy el resultado de enforceStorageBudget se descarta
+    // en el llamador: la expulsión ocurre y nadie la nombra.
+    expect(result.evictedNames).toEqual(["Colección vieja"]);
+    expect(W().collections.has("vieja")).toBe(false);
+  });
+
+  it("con sitio de sobra, la importación no expulsa nada y así lo dice", async () => {
+    W().files.set("file:///nota.txt", "Receta de la abuela: sopa de pollo con arroz.");
+    const result = await M.importDocuments([asset("nota.txt")], "Notas");
+    expect(result.evictedNames).toEqual([]);
   });
 });

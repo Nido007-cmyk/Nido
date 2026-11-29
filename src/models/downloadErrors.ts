@@ -154,10 +154,11 @@ export class DownloadFailure extends Error {
   }
 }
 
-/** "1536" → "1.5 KB"; keeps user messages readable for multi-GB files. */
+/** "1536" → "1.5 KiB"; keeps user messages readable for multi-GiB files. */
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "?";
-  const units = ["bytes", "KB", "MB", "GB", "TB"];
+  // L-32: la escalera divide por 1024 en cada peldaño: unidades binarias.
+  const units = ["bytes", "KiB", "MiB", "GiB", "TiB"];
   let v = bytes;
   let u = 0;
   while (v >= 1024 && u < units.length - 1) {

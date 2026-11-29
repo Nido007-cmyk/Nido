@@ -339,3 +339,12 @@ describe("CatalogItemCard 0.1.119 · el amarillo dice el contexto", () => {
     mockLiveAvailBytes = 2 * 1024 * 1024 * 1024;
   });
 });
+
+describe("L-32: el tamaño de la tarjeta nombra la unidad que computa", () => {
+  it("un modelo de 396705472 bytes se enseña como 378 MiB, no MB", async () => {
+    await render(<CatalogItemCard item={byId("qwen3-0.6b-q4km")} row={undefined} {...baseProps} />);
+    // formatMB divide por 1024·1024: la etiqueta honesta es MiB.
+    expect(await screen.findByText("378 MiB")).toBeTruthy();
+    expect(screen.queryByText("378 MB")).toBeNull();
+  });
+});

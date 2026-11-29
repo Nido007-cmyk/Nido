@@ -997,3 +997,80 @@ describe("C1-H4: el código de Nido en portugués acepta su forma natural", () =
     }
   });
 });
+
+// Lote de la casa · L-28 (gemela de B-5 de PC): la guarda
+// unattended en el punto de escritura de la elección pendiente
+// (stashChoice). La clase: la elección era la única anotación
+// de la familia sin guarda explícita; su única defensa viva
+// era que la vía programada no pasa almacén. Estos casos
+// combinan lo que ninguna batería combinaba: sin persona Y
+// con almacén presente. La derivación de unattended es la de
+// L-23 (restrictFastPathsToHandlers), y esta guarda entra
+// como su tercera anotación.
+
+describe("L-28 · stashChoice no siembra en un turno sin persona", () => {
+  const store = (): { current: unknown } => ({ current: null });
+  const depsCon = (extra: Record<string, unknown>) =>
+    ({
+      dispatch: async () => ({ status: "executed", text: "ok" }),
+      isDisabled: () => false,
+      listNotes: async () => [
+        { id: "n1", title: "compras de la semana" },
+        { id: "n2", title: "compras del mes" },
+      ],
+      listReminders: async () => [
+        { id: "r1", text: "comprar leche", dueAt: null },
+        { id: "r2", text: "leche para el gato", dueAt: null },
+      ],
+      ...extra,
+    }) as never;
+
+  it("R · noteRead sin persona, con almacén: responde la pregunta y no siembra la elección", async () => {
+    const s = store();
+    const out = await runToolAction(
+      { kind: "noteRead", query: "compras", lang: "es" },
+      depsCon({ unattended: true, choiceStore: s }),
+    );
+    expect(out.response).toContain("¿Cuál?");
+    expect(s.current).toBeNull();
+  });
+
+  it("R · noteDelete sin persona, con almacén: responde la pregunta y no siembra la elección", async () => {
+    const s = store();
+    const out = await runToolAction(
+      { kind: "noteDelete", target: { type: "ask" }, lang: "es" },
+      depsCon({ unattended: true, choiceStore: s }),
+    );
+    expect(out.response).toContain("¿Cuál nota quieres borrar?");
+    expect(s.current).toBeNull();
+  });
+
+  it("R · reminderDelete sin persona, con almacén: responde la pregunta y no siembra la elección", async () => {
+    const s = store();
+    const out = await runToolAction(
+      { kind: "reminderDelete", target: { type: "one", query: "leche" }, lang: "es" },
+      depsCon({ unattended: true, choiceStore: s }),
+    );
+    expect(out.response).toContain("¿Cuál?");
+    expect(s.current).toBeNull();
+  });
+
+  it("V · la siembra legítima del chat sigue: noteRead con almacén y con persona deja la elección", async () => {
+    const s = store();
+    await runToolAction(
+      { kind: "noteRead", query: "compras", lang: "es" },
+      depsCon({ choiceStore: s }),
+    );
+    const c = s.current as { action: string; candidates: unknown[] } | null;
+    expect(c?.action).toBe("noteRead");
+    expect(c?.candidates).toHaveLength(2);
+  });
+
+  it("V · la vía programada no cambia su resultado: sin almacén, la pregunta se responde igual", async () => {
+    const out = await runToolAction(
+      { kind: "noteRead", query: "compras", lang: "es" },
+      depsCon({ unattended: true }),
+    );
+    expect(out.response).toContain("¿Cuál?");
+  });
+});

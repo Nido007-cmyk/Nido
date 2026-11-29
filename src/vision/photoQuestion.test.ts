@@ -20,6 +20,7 @@ vi.mock("expo-file-system/legacy", () => ({
 import { MODEL_CATALOG, type CatalogModel } from "../models/manifest";
 import {
   NoPhotoModelError,
+  PhotoEngineBusyError,
   PhotoStoppedError,
   askAboutPhoto,
   chooseVisionRoute,
@@ -206,6 +207,36 @@ describe("0.1.126 — borrado de las copias de fotos", () => {
       "file:///cache/DocumentPicker/c.heic",
     ]);
     expect(isImageCopy("doc.pdf")).toBe(false);
+  });
+
+  it("L-10 (#116): sin excepción (la forma del borrado total), el barrido se lleva también la pendiente", async () => {
+    fs.dirs.set("file:///cache/DocumentPicker/", ["pendiente.jpg", "huerfana.png"]);
+    await sweepStalePhotoCopies(null);
+    expect(fs.deleted).toEqual([
+      "file:///cache/DocumentPicker/pendiente.jpg",
+      "file:///cache/DocumentPicker/huerfana.png",
+    ]);
+  });
+});
+
+describe("lote de la casa · L-10 (#116): la foto no reclama un motor que genera", () => {
+  const PHOTO = "file:///cache/DocumentPicker/abc.jpg";
+
+  it("con el motor generando, askAboutPhoto lanza photo_engine_busy y el registro del motor queda vacío", async () => {
+    const { engine, log } = fakeEngine(GEMMA.filename);
+    engine.isGenerating = () => true;
+    await expect(
+      askAboutPhoto({
+        imageUri: PHOTO,
+        question: "¿Qué es?",
+        lang: "es",
+        activeLlm: GEMMA,
+        engine,
+        present: async () => true,
+      }),
+    ).rejects.toBeInstanceOf(PhotoEngineBusyError);
+    // Ni descarga, ni carga, ni adjunta, ni genera.
+    expect(log).toEqual([]);
   });
 });
 

@@ -103,7 +103,22 @@ export function foldText(text: string): string {
  * censo recuperadas y ninguna regresión en su puerta primaria;
  * la guarda ampliada no empeora en ningún cubo.
  */
-export function buildErrataRepair(vocabSources: Iterable<string>): (text: string) => string {
+export function buildErrataRepair(
+  vocabSources: Iterable<string>,
+  opts?: { neverRepair?: Iterable<string> },
+): (text: string) => string {
+  // Lote de la casa (L-29, gemela de B-8 de PC): las formas que
+  // esta instancia nunca repone, plegadas como cada `core` del
+  // mapeo. Una forma de la lista puede ser ella misma una
+  // palabra corriente de alguna lengua de la casa: reponerla
+  // fabricaría la canónica que el usuario no escribió. La
+  // opción es por instancia: quien no la pasa (la reparación
+  // de crisis, la de seguridad) queda byte a byte como estaba.
+  const never = new Set(
+    [...(opts?.neverRepair ?? [])].map((w) =>
+      w.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(),
+    ),
+  );
   const vocab = new Set<string>();
   for (const src of vocabSources) {
     for (const w of src.toLowerCase().split(/[^a-záéíóúâêôãõç]+/)) {
@@ -134,6 +149,7 @@ export function buildErrataRepair(vocabSources: Iterable<string>): (text: string
           .normalize("NFD")
           .replace(/[̀-ͯ]/g, "")
           .toLowerCase();
+        if (never.has(core)) return tok;
         if (vocab.has(core)) return tok;
         const fixed = map.get(core);
         return fixed ? m[1] + fixed + m[3] : tok;

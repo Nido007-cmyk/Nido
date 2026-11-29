@@ -39,6 +39,7 @@ function formatBytes(bytes: number): string {
 const WARNING_REASON_ORDER: ImportWarningReason[] = [
   "ocrFailed",
   "ocrEmpty",
+  "ocrTruncated",
   "imageNoOcr",
   "noText",
   "alreadyImported",
@@ -156,6 +157,17 @@ export function PersonalDocumentsManager() {
     try {
       const imported = await importDocuments(files, name, setImportProgress);
       setNewName("");
+      if (imported.evictedNames && imported.evictedNames.length > 0) {
+        // L-13 (gemela de R15 H-2): la expulsión se nombra en
+        // el momento del hecho, con los nombres que el
+        // resultado de la importación ya trae.
+        Alert.alert(
+          t("personalDocumentsManager.evictedTitle"),
+          t("personalDocumentsManager.evictedMessage", {
+            names: imported.evictedNames.join(", "),
+          }),
+        );
+      }
       if (imported.duplicateImport) {
         // Nada entró: la colección devuelta es la que ya guarda el
         // duplicado, y su tarjeta ofrece forzar la copia ahora.
@@ -175,9 +187,17 @@ export function PersonalDocumentsManager() {
       if (!pending) return;
       setImportProgress({ stage: "reading" });
       try {
-        await importDocuments(pending.files, pending.name, setImportProgress, {
+        const reimported = await importDocuments(pending.files, pending.name, setImportProgress, {
           forceDuplicates: true,
         });
+        if (reimported.evictedNames && reimported.evictedNames.length > 0) {
+          Alert.alert(
+            t("personalDocumentsManager.evictedTitle"),
+            t("personalDocumentsManager.evictedMessage", {
+              names: reimported.evictedNames.join(", "),
+            }),
+          );
+        }
         setForceRetryById((prev) => {
           const next = { ...prev };
           delete next[collectionId];
@@ -216,6 +236,9 @@ export function PersonalDocumentsManager() {
       const names = group.warnings
         .map((w) => {
           if (group.reason === "ocrFailed") return w.ocrCode ? `${w.name} (${w.ocrCode})` : w.name;
+          // L-14: el nombre lleva su fracción de páginas leídas.
+          if (group.reason === "ocrTruncated" && typeof w.pagesRead === "number" && typeof w.pagesTotal === "number")
+            return `${w.name} (${w.pagesRead}/${w.pagesTotal})`;
           if (group.reason === "alreadyImported" || group.reason === "similarImported") {
             return w.previousName && w.previousName !== w.name ? `${w.name} (${w.previousName})` : w.name;
           }
@@ -230,6 +253,8 @@ export function PersonalDocumentsManager() {
           return t("personalDocumentsManager.warningOcrFailed", { count, names });
         case "ocrEmpty":
           return t("personalDocumentsManager.warningOcrEmpty", { count, names });
+        case "ocrTruncated":
+          return t("personalDocumentsManager.warningOcrTruncated", { count, names });
         case "imageNoOcr":
           return t("personalDocumentsManager.warningImageNoOcr", { count, names });
         case "alreadyImported":

@@ -17,12 +17,25 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const fx = vi.hoisted(() => {
   const DOC = "file:///docs/";
   const files = new Map<string, string>();
-  return { DOC, files, reset: () => files.clear() };
+  // L-24 (G-6): la comprobación de existencia misma puede morir.
+  const knobs = { failInfo: false };
+  return {
+    DOC,
+    files,
+    knobs,
+    reset: () => {
+      files.clear();
+      knobs.failInfo = false;
+    },
+  };
 });
 
 vi.mock("expo-file-system/legacy", () => ({
   documentDirectory: fx.DOC,
-  getInfoAsync: async (path: string) => ({ exists: fx.files.has(path) }),
+  getInfoAsync: async (path: string) => {
+    if (fx.knobs.failInfo) throw new Error("la comprobación murió (sonda G-6)");
+    return { exists: fx.files.has(path) };
+  },
   readAsStringAsync: async (path: string) => {
     const v = fx.files.get(path);
     if (v === undefined) throw new Error(`no existe: ${path}`);
@@ -79,6 +92,30 @@ describe("aviso de ajustes restablecidos (F3-10)", () => {
 
   it("sin marcador, el consumo devuelve null", async () => {
     expect(await takeSettingsRecoveryNotice()).toBeNull();
+  });
+
+  it("L-24 (G-6): si la comprobación de existencia muere, degrada CON marcador, nunca como fresco", async () => {
+    // Hoy la muerte de la comprobación cae en el mismo catch
+    // que la del fichero, pero sin sawFile: vuelve defaults
+    // en silencio y una mutación posterior sobrescribe un
+    // fichero real sin rastro. La degradación con marcador
+    // es la única honesta cuando no se sabe si había fichero.
+    fx.files.set(SETTINGS, JSON.stringify({ activeModelId: { llm: "m1" } }));
+    fx.knobs.failInfo = true;
+    expect(await getActiveModelId("llm")).toBeNull();
+    expect(fx.files.has(MARKER)).toBe(true);
+  });
+
+  it("L-24 (G-6): un JSON que no es un objeto (un número) degrada con marcador, sin objeto sustituto", async () => {
+    fx.files.set(SETTINGS, "42");
+    expect(await getActiveModelId("llm")).toBeNull();
+    expect(fx.files.has(MARKER)).toBe(true);
+  });
+
+  it("L-24 (G-6): un JSON array degrada con marcador: un array no es un ajustes", async () => {
+    fx.files.set(SETTINGS, "[1,2]");
+    expect(await getActiveModelId("llm")).toBeNull();
+    expect(fx.files.has(MARKER)).toBe(true);
   });
 
   it("revisión 0.1.67 (F-REV-2): clearSettings se lleva también el marcador", async () => {

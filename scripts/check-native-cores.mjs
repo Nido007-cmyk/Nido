@@ -9,6 +9,8 @@
 //   - nido-p2p:      NidoP2PFraming.kt  (framing, saludo, direcciones LAN, subred)
 //   - nido-keyvault: NidoKeyVaultBlob.kt (formato y sellado del blob)
 //   - nido-ocr:      NidoOcrCore.kt     (tamaños, página escaneada, hashes de tessdata)
+// S-3 reducida (lote de la casa): el cuarto módulo gana la suya aquí.
+//   - ram-monitor:   RamMonitorCore.kt  (presión, saneado de fallos, /proc, batería)
 // Lo que depende del teléfono (Bluetooth, Keystore, BiometricPrompt,
 // Tesseract, PdfRenderer) no se prueba aquí.
 //
@@ -58,6 +60,18 @@ const SUITES = [
     ],
     main: "expo.modules.nidoocr.NidoOcrCoreCheckKt",
     args: [join(ROOT, "modules/nido-ocr/android/src/main/assets/tessdata")],
+  },
+  {
+    // S-3 reducida (lote de la casa): el cuarto módulo de la
+    // breve gana su núcleo y su batería, en la forma de los
+    // tres de arriba.
+    name: "check-rammonitor-core",
+    sources: [
+      "modules/ram-monitor/android/src/main/java/expo/modules/rammonitor/RamMonitorCore.kt",
+      "modules/ram-monitor/jvm-check/RamMonitorCoreCheck.kt",
+    ],
+    main: "expo.modules.rammonitor.RamMonitorCoreCheckKt",
+    args: [],
   },
 ];
 

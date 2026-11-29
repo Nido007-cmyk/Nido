@@ -99,6 +99,7 @@ export function PersonalitySettings() {
 
       {PERSONALITIES.map((p) => (
         <Pressable accessibilityRole="button"
+          accessibilityState={{ selected: personalityId === p.id }}
           key={p.id}
           style={[styles.option, personalityId === p.id && styles.optionSelected]}
           onPress={() => selectPersonality(p.id)}
@@ -131,6 +132,7 @@ export function PersonalitySettings() {
       <View style={styles.tokenRow}>
         {MAX_TOKENS_OPTIONS.map((n) => (
           <Pressable accessibilityRole="button"
+            accessibilityState={{ selected: maxTokens === n }}
             key={n}
             style={[styles.tokenPill, maxTokens === n && styles.tokenPillSelected]}
             onPress={() => selectMaxTokens(n)}

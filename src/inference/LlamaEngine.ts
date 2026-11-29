@@ -1079,7 +1079,7 @@ export class LlamaEngine {
         const need = (info.size ?? 0) + VISION_WORKING_BYTES + VISION_LIVE_MARGIN_BYTES;
         const free = Math.max(0, (snap?.availBytes ?? 0) - (snap?.lowMemThresholdBytes ?? 0));
         throw new RamBudgetError(
-          `vision projector needs ${toGb(need)} GB free; ${toGb(free)} GB free right now`,
+          `vision projector needs ${toGb(need)} GiB free; ${toGb(free)} GiB free right now`,
           need,
           free,
           snap?.totalRamBytes ?? 0,
@@ -1625,8 +1625,8 @@ export class LlamaEngine {
         readFailure: snapshot!.liveReadMissing ? "live" : null,
       });
       throw new RamBudgetError(
-        `"${modelFilename}" needs roughly ${toGb(verdict.totalBytes)}GB of RAM, but this ` +
-          `device only has about ${toGb(verdict.availableBytes)}GB free (of ${toGb(verdict.totalRamBytes)}GB total). ` +
+        `"${modelFilename}" needs roughly ${toGb(verdict.totalBytes)}GiB of RAM, but this ` +
+          `device only has about ${toGb(verdict.availableBytes)}GiB free (of ${toGb(verdict.totalRamBytes)}GiB total). ` +
           `Try a smaller model from Settings > Tone & Model.` +
           (contextNote ? ` (${contextNote})` : ""),
         verdict.totalBytes,
@@ -1781,8 +1781,8 @@ export class LlamaEngine {
       // actual hypothesis instead of a dead end, per diagnostics above.
       const nativeMessage = e?.message ?? String(e);
       const hint = verdict
-        ? ` (this device has ~${toGb(verdict.totalRamBytes)}GB RAM, ~${toGb(verdict.availableBytes)}GB free; ` +
-          `"${modelFilename}" needs roughly ${toGb(verdict.totalBytes)}GB — likely the cause if those are close)`
+        ? ` (this device has ~${toGb(verdict.totalRamBytes)}GiB RAM, ~${toGb(verdict.availableBytes)}GiB free; ` +
+          `"${modelFilename}" needs roughly ${toGb(verdict.totalBytes)}GiB — likely the cause if those are close)`
         : "";
       throw new Error(`Failed to load "${modelFilename}": ${nativeMessage}${hint}`);
     }
@@ -1855,6 +1855,17 @@ export class LlamaEngine {
 
   get isLoaded(): boolean {
     return this.context !== null;
+  }
+
+  /**
+   * Lote de la casa (L-10, #116): ¿hay una generación en vuelo?
+   * La sonda de la ruta de fotos: preguntar sobre una foto con
+   * el motor generando no debe desalojar el modelo (su ruta
+   * «cambiar» descarga) ni montar el proyector a mitad de
+   * generación. La verdad del motor es su conjunto `inFlight`.
+   */
+  isGenerating(): boolean {
+    return this.inFlight.size > 0;
   }
 
   /**

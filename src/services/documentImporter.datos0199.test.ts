@@ -63,6 +63,7 @@ vi.mock("./ocr", () => ({
     return "texto leido por OCR";
   },
   recognizeScannedPdfText: async () => null,
+  recognizeScannedPdfPages: async () => null,
   OCR_PROVENANCE_NOTE: { en: "[OCR]", es: "[OCR]", pt: "[OCR]" },
   OcrError: class extends Error {},
 }));
