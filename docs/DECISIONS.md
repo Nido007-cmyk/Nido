@@ -114,6 +114,14 @@ rule).
   comparison run against a published release comes out green, NIDO does
   not claim byte-for-byte reproducibility of the published APK; the hunt
   continues on `repro/**` branches, which run the same workflow.
+- **Updated 2026-11-29 (0.1.131):** the comparison has since passed. The
+  reproducible-build run over the published 0.1.130 commit (run
+  46317313371) closed green on both of its steps: the two independent
+  builds are identical to each other, and the build matches the
+  published v0.1.130-alpha APK byte for byte. Byte-for-byte
+  reproducibility of the published APK is claimed for 0.1.130, the
+  release it was measured on; every new release keeps starting the same
+  check against its own APK.
 
 ### D9. The hardware vault stays an offer, not the default
 
