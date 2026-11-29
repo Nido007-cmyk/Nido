@@ -313,3 +313,64 @@ describe("L-30 (lote) — la énclise portuguesa («chama-se») ante el dirimen 
     expect(owner.map((x) => x.id)).toEqual(["new"]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// LOTE DE LA CASA 0.1.130 — H-6 (auditoría de Claude sobre la 0.1.129,
+// hallazgo 6): la cura M-4 de la 0.1.128 estaba incompleta. Medido por
+// la auditoría guardando de verdad en la base, y reproducido por la
+// casa con la misma sonda antes de curar: en los pares de abajo las
+// dos filas contradictorias convivían y entraban juntas al contexto.
+// Tres clases de escape en restMatches: (A) detalle EN MEDIO del
+// núcleo afirmado, (B) corrección con valor de reemplazo que repite
+// el marco, (C) sustitución por «nada» en el mismo marco. Las guardas
+// de coexistencia de la tabla vieja y de TABLA28 quedan intactas.
+
+const TABLA_H6: Array<[string, string, "replace" | "coexist"]> = [
+  // Los cuatro pares de la auditoría.
+  ["mi perro se llama Toby", "mi perro no se llama Toby, se llama Max", "replace"],
+  ["vivo en Madrid", "ya no vivo en Madrid, vivo en Lima", "replace"],
+  ["no soy alérgico a nada", "soy alérgico a la penicilina", "replace"],
+  ["tengo dos hijos", "no tengo hijos", "replace"],
+  // La misma clase (B) en el orden contrario y en portugués.
+  ["mi perro no se llama Toby, se llama Max", "mi perro se llama Toby", "replace"],
+  ["moro em Lisboa", "já não moro em Lisboa, moro no Porto", "replace"],
+  // La clase (A): el detalle en medio del núcleo.
+  ["tengo un perro", "no tengo perro", "replace"],
+  ["tenho um cachorro", "não tenho cachorro", "replace"],
+  // La clase (B) con el predicado repetido tras el reemplazo.
+  ["mi coche es rojo", "mi coche ya no es rojo, es azul", "replace"],
+  // Guarda de la clase: la corrección inglesa que ya dirimía.
+  ["I have a dog", "I don't have a dog", "replace"],
+  // Coexistencia: la cantidad distinta no es la negación del hecho,
+  // el detalle en el lado negado sigue sin ser par, y «ni Rex» añade
+  // un nombre sin repetir el marco como corrección.
+  ["tengo dos hijos", "no tengo tres hijos", "coexist"],
+  ["mi perro se llama Toby", "mi perro no se llama Toby ni Rex", "coexist"],
+];
+
+describe("H-6 (0.1.130) — las correcciones con reemplazo y el detalle en medio", () => {
+  it.each(TABLA_H6)("«%s» + «%s» → %s", async (stored, incoming, outcome) => {
+    const a = await saveFact({ content: stored, source: "user" });
+    const b = await saveFact({ content: incoming, source: "user" });
+    const rows = await getFacts(50);
+    if (outcome === "replace") {
+      expect(b.id).toBe(a.id);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].content).toBe(incoming);
+    } else {
+      expect(b.id).not.toBe(a.id);
+      expect(rows.map((r) => r.content).sort()).toEqual([stored, incoming].sort());
+    }
+  });
+
+  it("las piezas puras: las tres clases y sus guardas", () => {
+    expect(negationContradiction("mi perro se llama Toby", "mi perro no se llama Toby, se llama Max")).toBe(true);
+    expect(negationContradiction("vivo en Madrid", "ya no vivo en Madrid, vivo en Lima")).toBe(true);
+    expect(negationContradiction("no soy alérgico a nada", "soy alérgico a la penicilina")).toBe(true);
+    expect(negationContradiction("soy alérgico a la penicilina", "no soy alérgico a nada")).toBe(true);
+    expect(negationContradiction("tengo dos hijos", "no tengo hijos")).toBe(true);
+    expect(negationContradiction("tengo dos hijos", "no tengo tres hijos")).toBe(false);
+    expect(negationContradiction("mi perro se llama Toby", "mi perro no se llama Toby ni Rex")).toBe(false);
+    expect(negationContradiction("me gusta el café", "no me gusta el café con leche")).toBe(false);
+  });
+});

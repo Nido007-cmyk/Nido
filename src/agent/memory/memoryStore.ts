@@ -273,6 +273,49 @@ function stripNegationMarker(norm: string): string[] | null {
   return null;
 }
 
+/** ¿Es `needle` una subsecuencia de `hay` (mismo orden, no necesariamente contigua)? */
+function isSubsequence(needle: string[], hay: string[]): boolean {
+  let i = 0;
+  for (const t of hay) {
+    if (i < needle.length && t === needle[i]) i++;
+  }
+  return i === needle.length;
+}
+
+/** Los tokens de `hay` que el emparejamiento voraz de la subsecuencia `needle` deja fuera, en orden. */
+function subsequenceLeftover(needle: string[], hay: string[]): string[] {
+  const out: string[] = [];
+  let i = 0;
+  for (const t of hay) {
+    if (i < needle.length && t === needle[i]) i++;
+    else out.push(t);
+  }
+  return out;
+}
+
+/** Las palabras de «ninguna cosa» de los tres idiomas, para la clase (C) de restMatches. */
+const NOTHING_VALUE_TOKENS = new Set(["nada", "nothing", "none", "nenhum", "ninguno", "ninguna"]);
+
+/**
+ * ¿Comparten las dos un marco de al menos dos tokens y una cierra con
+ * la palabra de «nada» donde la otra pone un valor? («no soy alérgico
+ * a nada» contra «soy alérgico a la penicilina»: el mismo marco, y el
+ * «nada» es el valor que el otro texto sustituye.)
+ */
+function swapsNothingForValue(nothingSide: string[], valueSide: string[]): boolean {
+  let p = 0;
+  while (p < nothingSide.length && p < valueSide.length && nothingSide[p] === valueSide[p]) p++;
+  if (p < 2) return false;
+  const nTail = nothingSide.slice(p);
+  const vTail = valueSide.slice(p);
+  return (
+    nTail.length === 1 &&
+    NOTHING_VALUE_TOKENS.has(nTail[0]) &&
+    vTail.length >= 1 &&
+    !vTail.some((t) => NOTHING_VALUE_TOKENS.has(t))
+  );
+}
+
 /**
  * ¿Casa el resto (sin el marcador) con el otro texto?
  *  - igual, o
@@ -284,6 +327,22 @@ function stripNegationMarker(norm: string): string[] | null {
  *    filas que se contradicen no pueden entrar juntas en el contexto. Solo
  *    cuando el detalle está en el lado AFIRMADO: «no me gusta el café frío»
  *    contra «me gusta el café» no es par (el negado dice más).
+ *
+ * 0.1.130 (H-6 de la auditoría sobre la 0.1.129): la medición, guardando
+ * de verdad, cobró tres clases más escapando de la contención contigua,
+ * y entran como cláusulas tras las de arriba, bajo el mismo
+ * `allowDetail` (el detalle sigue valiendo solo en el lado afirmado):
+ *  - (A) el detalle EN MEDIO del núcleo afirmado: el resto negado es
+ *    subsecuencia del afirmado («no tengo hijos» contra «tengo dos
+ *    hijos», «no tengo perro» contra «tengo un perro»);
+ *  - (B) la corrección con valor de reemplazo que REPITE el marco: el
+ *    afirmado es subsecuencia del resto negado y lo que sobra es
+ *    relleno o abre repitiendo una palabra del afirmado («…no se
+ *    llama Toby, se llama Max», «…ya no vivo en Madrid, vivo en
+ *    Lima», «…ya no es rojo, es azul»). «…no se llama Toby ni Rex»
+ *    no abre repitiendo el marco y sigue conviviendo;
+ *  - (C) la sustitución por «nada» en el mismo marco
+ *    (swapsNothingForValue, en las dos direcciones).
  */
 function restMatches(restTokens: string[], other: string, allowDetail: boolean): boolean {
   const rest = restTokens.join(" ");
@@ -294,14 +353,26 @@ function restMatches(restTokens: string[], other: string, allowDetail: boolean):
   const [longer, shorter] = restTokens.length >= otherTokens.length ? [restTokens, otherTokens] : [otherTokens, restTokens];
   const longerStr = longer.join(" ");
   const shorterStr = shorter.join(" ");
-  if (!shorterStr || !containsWithWordBoundary(longerStr, shorterStr)) return false;
-  const padded = ` ${longerStr} `;
-  const idx = padded.indexOf(` ${shorterStr} `);
-  const leftover = [
-    ...padded.slice(0, idx).split(" ").filter(Boolean),
-    ...padded.slice(idx + shorterStr.length + 2).split(" ").filter(Boolean),
-  ];
-  return leftover.every((t) => NEGATION_LEFTOVER_OK.has(t));
+  if (shorterStr && containsWithWordBoundary(longerStr, shorterStr)) {
+    const padded = ` ${longerStr} `;
+    const idx = padded.indexOf(` ${shorterStr} `);
+    const leftover = [
+      ...padded.slice(0, idx).split(" ").filter(Boolean),
+      ...padded.slice(idx + shorterStr.length + 2).split(" ").filter(Boolean),
+    ];
+    if (leftover.every((t) => NEGATION_LEFTOVER_OK.has(t))) return true;
+  }
+  if (!allowDetail) return false;
+  // (A) el detalle en medio del núcleo afirmado.
+  if (otherTokens.length > restTokens.length && isSubsequence(restTokens, otherTokens)) return true;
+  // (B) la corrección con reemplazo que repite el marco.
+  if (restTokens.length > otherTokens.length && isSubsequence(otherTokens, restTokens)) {
+    const leftover = subsequenceLeftover(otherTokens, restTokens);
+    if (leftover.every((t) => NEGATION_LEFTOVER_OK.has(t)) || otherTokens.includes(leftover[0])) return true;
+  }
+  // (C) la sustitución por «nada» en el mismo marco.
+  if (swapsNothingForValue(restTokens, otherTokens) || swapsNothingForValue(otherTokens, restTokens)) return true;
+  return false;
 }
 
 /** ¿Uno de los dos lleva un marcador de negación y el otro no? */
