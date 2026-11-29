@@ -293,6 +293,38 @@ function subsequenceLeftover(needle: string[], hay: string[]): string[] {
   return out;
 }
 
+/**
+ * 0.1.131 (H-6 resto): el marco `needle` leído sobre `hay` como la
+ * subsecuencia de arriba, pero con los tokens de RELLENO de la aguja
+ * (NEGATION_LEFTOVER_OK) saltables: la corrección inglesa con «isn't»
+ * pierde la cópula que el afirmado sí trae («my cat isn't called
+ * Luna» contra «my cat is called Luna»: el marcador se llevó el «is»
+ * y la subsecuencia estricta no casaba). Devuelve el sobrante de
+ * `hay`, o null si algún token de contenido de la aguja no casa o
+ * casan menos de dos (un marco de un solo token no dirime nada).
+ */
+function matchFrameLeftover(needle: string[], hay: string[]): string[] | null {
+  const out: string[] = [];
+  let i = 0;
+  let contentMatched = 0;
+  for (const t of hay) {
+    // Saltar el relleno de la aguja que no es este token.
+    while (i < needle.length && needle[i] !== t && NEGATION_LEFTOVER_OK.has(needle[i])) i++;
+    if (i < needle.length && needle[i] === t) {
+      if (!NEGATION_LEFTOVER_OK.has(needle[i])) contentMatched++;
+      i++;
+    } else {
+      out.push(t);
+    }
+  }
+  // El relleno que la aguja traiga al final también es saltable;
+  // el contenido, no.
+  while (i < needle.length && NEGATION_LEFTOVER_OK.has(needle[i])) i++;
+  if (i < needle.length) return null;
+  if (contentMatched < 2) return null;
+  return out;
+}
+
 /** Las palabras de «ninguna cosa» de los tres idiomas, para la clase (C) de restMatches. */
 const NOTHING_VALUE_TOKENS = new Set(["nada", "nothing", "none", "nenhum", "ninguno", "ninguna"]);
 
@@ -366,9 +398,25 @@ function restMatches(restTokens: string[], other: string, allowDetail: boolean):
   // (A) el detalle en medio del núcleo afirmado.
   if (otherTokens.length > restTokens.length && isSubsequence(restTokens, otherTokens)) return true;
   // (B) la corrección con reemplazo que repite el marco.
-  if (restTokens.length > otherTokens.length && isSubsequence(otherTokens, restTokens)) {
-    const leftover = subsequenceLeftover(otherTokens, restTokens);
-    if (leftover.every((t) => NEGATION_LEFTOVER_OK.has(t)) || otherTokens.includes(leftover[0])) return true;
+  // 0.1.131 (H-6 resto): el marco se lee con matchFrameLeftover
+  // (el relleno de la aguja es saltable: el «is» que «isn't» se
+  // llevó) y el sobrante admite tres formas, medidas una a una:
+  // solo relleno o palabras de «nada» (el intensificador «no me
+  // gusta nada el té» deja solo «nada» fuera del marco), que abra
+  // repitiendo una palabra del afirmado (la forma de la 0.1.130),
+  // o que repita una palabra de contenido del afirmado en
+  // cualquier punto de la cola: la corrección puede abrir con su
+  // sujeto o con relleno antes de repetir el marco («she's
+  // called Nala», «ahora trabajo en una escuela»). El sobrante
+  // que no repite el marco sigue conviviendo («ni Rex», «con
+  // leche», «tres» contra «dos»).
+  if (restTokens.length > otherTokens.length) {
+    const leftover = matchFrameLeftover(otherTokens, restTokens);
+    if (leftover !== null) {
+      if (leftover.every((t) => NEGATION_LEFTOVER_OK.has(t) || NOTHING_VALUE_TOKENS.has(t))) return true;
+      if (leftover.length > 0 && otherTokens.includes(leftover[0])) return true;
+      if (leftover.some((t) => !NEGATION_LEFTOVER_OK.has(t) && otherTokens.includes(t))) return true;
+    }
   }
   // (C) la sustitución por «nada» en el mismo marco.
   if (swapsNothingForValue(restTokens, otherTokens) || swapsNothingForValue(otherTokens, restTokens)) return true;
