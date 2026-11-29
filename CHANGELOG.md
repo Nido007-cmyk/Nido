@@ -4,6 +4,57 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.130-alpha - 2026-11-29
+
+Fixes from an audit of the published 0.1.129, each one
+checked against the app as shipped before it was fixed.
+
+- A figure of speech can no longer hide a real emergency.
+  "I'm sick and tired of this chest pain, I can't breathe"
+  and "estoy que me parto de risa pero me duele el pecho y
+  no puedo respirar" now get the health and emergency
+  answers they should. The figures of speech on their own
+  still trigger nothing.
+- Asking about carbon monoxide no longer sounds the alarm.
+  "Are there cheap carbon monoxide detectors?", "o
+  monóxido de carbono tem cheiro?" and other questions
+  about the topic, or about buying a detector, get a
+  normal answer. Suspecting gas in your home still brings
+  the safety answer at once.
+- Portuguese memory keeps whole sentences. "O João sempre
+  me faz favor" is now stored as said, not cut down to "o
+  João sempre me": "faz favor" can be the verb, and it is
+  no longer trimmed as a courtesy. A real "faz favor" at
+  the end of a request still works as one.
+- The emergency number in chat now comes only from the
+  country you picked. If you have not chosen one in the
+  Emergency tab, NIDO asks which country instead of using
+  your phone's language region. The tab itself still
+  preselects your region, as before.
+- A photo no longer leaks into the next message. When a
+  fixed safety answer closes a turn where you attached a
+  photo, the photo and its copy are discarded with that
+  turn, and pasted or shared text with a photo attached
+  no longer goes to the photo model.
+- Corrections in memory win in more of their shapes: "my
+  dog is not called Toby, he is called Max", "I no longer
+  live in Madrid, I live in Lima", "I am not allergic to
+  anything" said against "I am allergic to penicillin".
+  The last thing you said is the one kept, in Spanish,
+  English and Portuguese.
+- The reproducible-build check now retries network
+  failures the way the release build does, and the pages
+  that describe that check now say what it proves today:
+  the two CI builds match each other, the comparison
+  against the published APK does not pass yet, and the
+  difference is being hunted.
+- Three sentences in the 0.1.129 notes said more than the
+  code does. They have been corrected in place above.
+
+If you find anything that looks or works wrong, please
+report it from the repository's Issues page. Reports are
+read and fixed.
+
 ## 0.1.129-alpha - 2026-11-29
 
 A round of fixes from the house census of the published app, each
