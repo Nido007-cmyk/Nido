@@ -10,7 +10,7 @@
 // an "active collaborations" section with peer name, description and date.
 import { jest, describe, it, expect } from "@jest/globals";
 import React from "react";
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 
 jest.mock("./theme", () => ({
   useTheme: () => ({
@@ -87,6 +87,17 @@ jest.mock("../p2p/negotiationService", () => {
   };
 });
 
+// L-33: openPropose importa listContacts de ../p2p/store; sin
+// este mock el modal de propuesta no tiene contactos que
+// enseñar. Los pkHex no casan con las sesiones sembradas, así
+// que el mapa de nombres de las demás pruebas no cambia.
+jest.mock("../p2p/store", () => ({
+  listContacts: async () => [
+    { pkHex: "1111aaaa", name: "Contacto Uno" },
+    { pkHex: "2222bbbb", name: "Contacto Dos" },
+  ],
+}));
+
 const { negotiationService } = require("../p2p/negotiationService");
 const { NegotiationsTab } = require("./NegotiationsTab");
 
@@ -134,5 +145,32 @@ describe("NegotiationsTab: active collaborations (Fix 5)", () => {
     negotiationService.__setSessions([proposedSession]);
     await render(<NegotiationsTab />);
     expect(screen.queryByText("negotiations.activeTitle")).toBeNull();
+  });
+});
+
+describe("NegotiationsTab: el contacto elegido se anuncia (L-33)", () => {
+  it("al tocar un contacto del modal, su fila se anuncia seleccionada y la otra no", async () => {
+    negotiationService.__setSessions([]);
+    await render(<NegotiationsTab />);
+    const propose = screen
+      .getAllByRole("button")
+      .find((b: any) => b.props.accessibilityLabel === "negotiations.proposeButton");
+    expect(propose).toBeTruthy();
+    fireEvent.press(propose!);
+    await screen.findByText("Contacto Dos");
+    const pressableOf = (node: any): any => {
+      let cur = node;
+      while (cur && cur.props?.accessibilityRole !== "button") cur = cur.parent;
+      return cur;
+    };
+    // TouchableOpacity no expone onPress en el anfitrión (su
+    // cadena es la de responder): userEvent la atraviesa.
+    await userEvent.press(pressableOf(screen.getByText("Contacto Dos")));
+    expect(
+      pressableOf(screen.getByText("Contacto Dos"))?.props?.accessibilityState?.selected,
+    ).toBe(true);
+    expect(
+      pressableOf(screen.getByText("Contacto Uno"))?.props?.accessibilityState?.selected,
+    ).toBe(false);
   });
 });

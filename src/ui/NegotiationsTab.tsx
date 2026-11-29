@@ -478,6 +478,7 @@ export function NegotiationsTab() {
             <Text style={styles.modalLabel}>{t("negotiations.contactLabel")}</Text>
             {contacts.map((c) => (
               <TouchableOpacity accessibilityRole="button"
+                accessibilityState={{ selected: selectedPk === c.pkHex }}
                 key={c.pkHex}
                 style={[
                   styles.contactOption,
