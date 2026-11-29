@@ -4,6 +4,49 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.129-alpha - 2026-11-29
+
+A round of fixes from the house census of the published app, each
+one measured against the app as shipped.
+
+- Importing documents tells you more. If older documents have to
+  be removed to make room, the import now names them, and the
+  collections you actually open stop being the first ones
+  removed. A scanned PDF longer than the pages the app reads now
+  says so on its import warning, with the count (for example,
+  30 of 45 pages read). When two documents share a title, the
+  source line under an answer names the collection too, so you
+  can tell them apart.
+- Sizes are labeled in the unit they are computed in. Storage
+  warnings, the model messages about memory, catalog cards,
+  download errors and crash reports said GB and MB while
+  counting in binary units; they now say GiB and MiB, with the
+  same numbers as before.
+- TalkBack now announces what is selected: the personality rows
+  and the token limit pills in Settings, the memory pills, and
+  the contact you pick when proposing a collaboration say
+  "selected" out loud instead of only changing color.
+- A courtesy is never filed as content. "Create a note, thanks"
+  no longer saves a note whose whole body is the thanks, in
+  Spanish, English or Portuguese.
+- Portuguese contradictions are caught in one more shape: if
+  you say "o meu cão chama-se Toby" and later "não se chama
+  Toby", NIDO keeps the last thing you said.
+- The automatic spelling repair of the fixed answers can no
+  longer rewrite a real word into a different one; protected
+  words are checked before any repair is applied.
+- Damaged saved settings are repaired to safe values when the
+  app reads them instead of letting odd values reach the
+  screens, and a question the assistant asked inside one task
+  can no longer be answered by a different task or survive a
+  model change.
+- The in-app guide recognises more of the ways its own
+  examples are phrased, in the three languages.
+
+If you find anything that looks or works wrong, please report
+it from the repository's Issues page. Reports are read and
+fixed.
+
 ## 0.1.128-alpha - 2026-11-28
 
 Fixes from two deep audits of the published app.
