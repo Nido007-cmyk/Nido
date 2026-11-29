@@ -28,7 +28,7 @@ import { packIndexIfReady, releaseAllIndexes, searchPackIndex } from "./vectorIn
 import { isNativeGateTaken } from "../inference/nativeGate";
 import { isBackgroundIndexingHeld } from "../diagnostics/nativeSession";
 import { composeCrisisAnswer, composeFactsAnswerForRegion, composeMergedCrisisAnswer, emergencyRegions, markOutdated, mergePackFacts, type FactLang, type FactsAnswer, type PackFact, type PackRegion } from "./packFacts";
-import { getEmergencyRegion } from "../models/settings";
+import { getChosenEmergencyRegion } from "../models/settings";
 
 const PACK_CANDIDATES = 400;
 const REQUIRED_EMBEDDING_SHA256 = MODEL_CATALOG.find((m) => m.kind === "embedding" && m.required)!.sha256;
@@ -633,7 +633,12 @@ export async function answerFromPackFacts(text: string, lang: FactLang): Promise
     // texto no nombra el país. La lectura cae honesta a null con
     // la bóveda bloqueada o el almacén degradado, y el turno
     // compone como siempre.
-    const chosenRegion = await getEmergencyRegion().catch(() => null);
+    // 0.1.130 (H-4): la elección es la GUARDADA
+    // (getChosenEmergencyRegion), no la región del dispositivo
+    // que getEmergencyRegion preselecciona para la pestaña:
+    // sin elección, el chat pregunta el país en vez de servir
+    // el número de la región del teléfono.
+    const chosenRegion = await getChosenEmergencyRegion().catch(() => null);
     const perPack: Array<{ regions: PackRegion[]; facts: PackFact[] }> = [];
     const packMeta: Array<{ label: string; outdated: boolean }> = [];
     for (const pack of await knowledgePacks()) {

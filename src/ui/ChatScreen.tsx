@@ -66,7 +66,7 @@ import { defaultLlmForDevice } from "../models/defaultModel";
 import { subscribeDownloads, listDownloadStates } from "../services/downloadManager";
 import {
   getActiveModelId,
-  getEmergencyRegion,
+  getChosenEmergencyRegion,
   getHidePromptIdeas,
   getGuideOnboardingDone,
   setGuideOnboardingDone,
@@ -1448,7 +1448,13 @@ export function ChatScreen({
       // vez de preguntar el país que la app ya sabe. Los packs ya
       // tuvieron su turno arriba (factsHit): esto es solo la casa sin
       // pack que cubra el país elegido.
-      const chosen = numberHit.countryUnknown.asked ? null : await getEmergencyRegion().catch(() => null);
+      // 0.1.130 (H-4): la elección es la GUARDADA
+      // (getChosenEmergencyRegion). Hasta la 0.1.129 este bloque
+      // leía getEmergencyRegion, que cae a la región del locale
+      // del teléfono cuando nadie eligió: el número se servía
+      // sin preguntar el país, con el comentario diciendo que
+      // la persona ya lo había elegido.
+      const chosen = numberHit.countryUnknown.asked ? null : await getChosenEmergencyRegion().catch(() => null);
       const tableHit = chosen ? emergencyTableTextForRegion(uiLang, chosen) : null;
       if (tableHit) {
         numberHit = tableHit;
