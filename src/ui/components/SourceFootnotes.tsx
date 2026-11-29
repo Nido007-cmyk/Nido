@@ -111,6 +111,21 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
           // [n] en la respuesta (sourceColors.ts). El número sigue ahí:
           // el color nunca es la única señal.
           const accent = sourceAccent(colors, i);
+          // L-16 (gemela de R15 H-5): si otra cita servida
+          // trae el mismo título desde OTRA colección, la
+          // etiqueta nombra la suya («Informe · Clínica»):
+          // sin eso, dos tarjetas idénticas no dicen qué
+          // cita es de qué colección. Sin colisión, la
+          // etiqueta queda como siempre.
+          const collides = citations.some(
+            (o, j) =>
+              j !== i &&
+              o.title === c.title &&
+              !!c.collectionName &&
+              !!o.collectionName &&
+              o.collectionName !== c.collectionName,
+          );
+          const chipLabel = collides ? `${c.title} · ${c.collectionName}` : c.title;
           return (
             <Pressable accessibilityRole="button"
               key={i}
@@ -123,7 +138,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
                 <Text style={[styles.chipIndexText, { color: accent.solid }]}>{i + 1}</Text>
               </View>
               <Text style={styles.chipTitle} numberOfLines={2}>
-                {c.title}
+                {chipLabel}
               </Text>
               {/* rawScore only: the fused relative `score` is for sorting,
                   never for display — rendering it as % manufactured a

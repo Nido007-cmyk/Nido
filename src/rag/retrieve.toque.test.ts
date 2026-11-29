@@ -74,6 +74,7 @@ function ftsRow(collectionId: string | null) {
     title: "jarabe",
     body: "el jarabe se toma dos veces al día",
     collection_id: collectionId,
+    collection_name: collectionId ? "Clínica" : null,
     rank: -1,
   };
 }
@@ -98,5 +99,17 @@ describe("L-13 · retrieve toca las colecciones de los trozos que devuelve", () 
     expect(out.length).toBeGreaterThanOrEqual(1);
     await new Promise((r) => setTimeout(r, 10));
     expect(world.updates.filter((u) => u.sql.includes("last_accessed"))).toEqual([]);
+  });
+});
+
+describe("L-16 · el trozo lleva el nombre de su colección", () => {
+  it("la pata léxica estampa collectionName desde el join", async () => {
+    world.ftsRows = [ftsRow("col-1")];
+    const out = await retrieve("jarabe", 6);
+    expect(out.length).toBeGreaterThanOrEqual(1);
+    // Hoy el join trae el nombre y el mapeo lo suelta, como
+    // soltaba el id hasta L-13: la cita no puede nombrar
+    // su colección cuando dos títulos colisionan.
+    expect((out[0] as { collectionName?: string }).collectionName).toBe("Clínica");
   });
 });

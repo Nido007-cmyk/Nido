@@ -158,3 +158,38 @@ describe("SourceFootnotes: fila de tarjetas (0.1.117)", () => {
     expect(screen.queryByText("Medir la temperatura con termómetro.")).toBeNull();
   });
 });
+
+describe("L-16 (gemela de R15 H-5): la cita nombra su colección al colisionar títulos", () => {
+  const base = { docId: "d", body: "texto", score: 1, rawScore: 0.5, matchType: "lexical" as const };
+
+  it("dos «Informe» de colecciones distintas: cada tarjeta nombra la suya", async () => {
+    const cites = [
+      { ...base, chunkId: "c1", title: "Informe", collectionId: "col-1", collectionName: "Clínica" },
+      { ...base, chunkId: "c2", title: "Informe", collectionId: "col-2", collectionName: "Casa" },
+    ];
+    await render(<SourceFootnotes citations={cites} grounding="grounded" provenance={[]} />);
+    // Hoy las dos tarjetas dicen «Informe» a secas y no hay
+    // forma de saber qué cita es de qué colección.
+    expect(screen.getByText("Informe · Clínica")).toBeTruthy();
+    expect(screen.getByText("Informe · Casa")).toBeTruthy();
+  });
+
+  it("dos «Informe» de la MISMA colección: la etiqueta queda como hoy, sin sufijo", async () => {
+    const cites = [
+      { ...base, chunkId: "c1", title: "Informe", collectionId: "col-1", collectionName: "Clínica" },
+      { ...base, chunkId: "c2", title: "Informe", collectionId: "col-1", collectionName: "Clínica" },
+    ];
+    await render(<SourceFootnotes citations={cites} grounding="grounded" provenance={[]} />);
+    expect(screen.queryByText(/· Clínica/)).toBeNull();
+    expect(screen.getAllByText("Informe")).toHaveLength(2);
+  });
+
+  it("títulos distintos: ninguna etiqueta gana sufijo", async () => {
+    const cites = [
+      { ...base, chunkId: "c1", title: "Informe", collectionId: "col-1", collectionName: "Clínica" },
+      { ...base, chunkId: "c2", title: "Receta", collectionId: "col-2", collectionName: "Casa" },
+    ];
+    await render(<SourceFootnotes citations={cites} grounding="grounded" provenance={[]} />);
+    expect(screen.queryByText(/· Clínica|· Casa/)).toBeNull();
+  });
+});
