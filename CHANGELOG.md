@@ -4,6 +4,52 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.131-alpha - 2026-11-29
+
+Fixes from a re-audit of the published 0.1.130, each one
+checked against the app as shipped before it was fixed,
+plus what a full review of the app before publishing
+brought up.
+
+- The signs of a stroke, told the way people tell them,
+  now bring the emergency answer at once: "my
+  grandfather's face is drooping and he can't speak",
+  "mi abuelo tiene la cara torcida y no puede hablar",
+  "o meu avô está com a boca torta e não consegue falar".
+  Asking how a stroke is treated, or what its symptoms
+  are, stays a health question, not an emergency.
+- A child swallowing soap now brings the health answer:
+  "my baby swallowed a bar of soap", "mi hijo se tragó
+  el jabón", "o bebê engoliu sabão". Making soap at home
+  triggers nothing.
+- A photo no longer leaks into the next message, by any
+  route. In 0.1.130 a photo attached to a plain message
+  the model answered stayed attached and went out with
+  the following message; now, when a message sent with
+  a photo attached is answered by anything other than
+  the photo model, the photo is discarded with that
+  turn and its copy is deleted.
+- Corrections in memory win in more of their shapes:
+  "no me gusta nada el té" said against "me gusta el
+  té", "my cat isn't called Luna, she's called Nala"
+  said against "my cat is called Luna", "ya no trabajo
+  en un banco, ahora trabajo en una escuela" said
+  against "trabajo en un banco", and the plain English
+  intensifiers ("I don't like coffee at all", "I really
+  don't like coffee"). The last thing you said is the
+  one kept, in Spanish, English and Portuguese.
+- The documents card now shows the warning it always
+  had for a file NIDO cannot import because of its
+  type. The warning existed and the words existed; the
+  card never showed it, so a file could fail to import
+  in silence.
+- The reproducible-build pages now say what the check
+  proved on 0.1.130: the comparison against the
+  published APK passed byte for byte (run 46317313371).
+  The 0.1.130 entry below said it did not pass yet,
+  which was true when it was written and stopped being
+  true the same day.
+
 ## 0.1.130-alpha - 2026-11-29
 
 Fixes from an audit of the published 0.1.129, each one
