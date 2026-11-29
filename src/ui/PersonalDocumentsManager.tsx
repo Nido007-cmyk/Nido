@@ -39,6 +39,7 @@ function formatBytes(bytes: number): string {
 const WARNING_REASON_ORDER: ImportWarningReason[] = [
   "ocrFailed",
   "ocrEmpty",
+  "ocrTruncated",
   "imageNoOcr",
   "noText",
   "alreadyImported",
@@ -235,6 +236,9 @@ export function PersonalDocumentsManager() {
       const names = group.warnings
         .map((w) => {
           if (group.reason === "ocrFailed") return w.ocrCode ? `${w.name} (${w.ocrCode})` : w.name;
+          // L-14: el nombre lleva su fracción de páginas leídas.
+          if (group.reason === "ocrTruncated" && typeof w.pagesRead === "number" && typeof w.pagesTotal === "number")
+            return `${w.name} (${w.pagesRead}/${w.pagesTotal})`;
           if (group.reason === "alreadyImported" || group.reason === "similarImported") {
             return w.previousName && w.previousName !== w.name ? `${w.name} (${w.previousName})` : w.name;
           }
@@ -249,6 +253,8 @@ export function PersonalDocumentsManager() {
           return t("personalDocumentsManager.warningOcrFailed", { count, names });
         case "ocrEmpty":
           return t("personalDocumentsManager.warningOcrEmpty", { count, names });
+        case "ocrTruncated":
+          return t("personalDocumentsManager.warningOcrTruncated", { count, names });
         case "imageNoOcr":
           return t("personalDocumentsManager.warningImageNoOcr", { count, names });
         case "alreadyImported":

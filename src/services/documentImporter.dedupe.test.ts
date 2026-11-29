@@ -133,6 +133,13 @@ vi.mock("./ocr", () => {
       if (v?.error) throw v.error;
       return v?.text ?? "";
     },
+    // L-14: la variante con conteo que el importador llama
+    // ahora; este mundo no cuenta páginas (total null).
+    recognizeScannedPdfPages: async (uri: string) => {
+      const v = W().pdfOcrByUri.get(uri);
+      if (v?.error) throw v.error;
+      return { text: v?.text ?? "", scannedTotal: null, pagesRead: 0 };
+    },
   };
 });
 vi.mock("../models/settings", () => ({ getLanguageId: async () => "es" }));

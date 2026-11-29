@@ -334,6 +334,8 @@
     "warningUnsupported_other": "{{count}} documentos não foram importados pelo tipo de arquivo: {{names}}",
     "warningOcrFailed_one": "{{count}} documento não pôde ser lido nem com o reconhecimento de texto (OCR): {{names}}",
     "warningOcrFailed_other": "{{count}} documentos não puderam ser lidos nem com o reconhecimento de texto (OCR): {{names}}",
+    "warningOcrTruncated_one": "{{count}} documento: nem todas as suas páginas digitalizadas entraram (limite por importação): {{names}}",
+    "warningOcrTruncated_other": "{{count}} documentos: nem todas as suas páginas digitalizadas entraram (limite por importação): {{names}}",
     "warningOcrEmpty_one": "{{count}} documento: o reconhecimento não encontrou texto nas suas páginas digitalizadas: {{names}}",
     "warningOcrEmpty_other": "{{count}} documentos: o reconhecimento não encontrou texto nas suas páginas digitalizadas: {{names}}",
     "warningImageNoOcr_one": "{{count}} imagem não pôde ser lida: esta versão não traz reconhecimento de texto: {{names}}",

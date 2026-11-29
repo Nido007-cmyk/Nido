@@ -23,6 +23,10 @@ interface World {
   ocrAvailable: boolean;
   pdfOcrText: string | null;
   pdfOcrError: Error | null;
+  /** L-14: el total de páginas escaneadas que la costura cuenta (null = no contado). */
+  pdfScannedTotal: number | null;
+  /** L-14: los avisos que recordImportWarnings persistió, por colección. */
+  persisted: Record<string, unknown[]>;
   imageOcrText: string;
   imageOcrError: Error | null;
 }
@@ -34,6 +38,8 @@ const world = ((globalThis as Record<string, unknown>).__nidoOcrWarningsWorld ??
   ocrAvailable: true,
   pdfOcrText: "",
   pdfOcrError: null,
+  pdfScannedTotal: null,
+  persisted: {},
   imageOcrText: "",
   imageOcrError: null,
 }) as World;
@@ -83,6 +89,17 @@ vi.mock("./ocr", () => {
       if (w.pdfOcrError) throw w.pdfOcrError;
       return w.pdfOcrText;
     },
+    recognizeScannedPdfPages: async () => {
+      const w = W();
+      if (w.pdfOcrError) throw w.pdfOcrError;
+      if (w.pdfOcrText === null) return null;
+      // pagesRead como la costura real: las del tope (30 = MAX_OCR_PAGES).
+      return {
+        text: w.pdfOcrText,
+        scannedTotal: w.pdfScannedTotal,
+        pagesRead: w.pdfScannedTotal === null ? 0 : Math.min(w.pdfScannedTotal, 30),
+      };
+    },
   };
 });
 vi.mock("../models/settings", () => ({ getLanguageId: async () => "es" }));
@@ -121,8 +138,10 @@ vi.mock("../rag/db", () => ({
   listAllCollectionDocFingerprints: async () => [],
   listCollectionChunks: async () => [],
   recordCollectionDocFingerprints: async () => {},
-  recordImportWarnings: async () => {},
-  listImportWarnings: async () => ({}),
+  recordImportWarnings: async (id: string, _names: unknown, warnings: unknown[]) => {
+    W().persisted[id] = [...warnings];
+  },
+  listImportWarnings: async () => W().persisted,
   dismissImportWarnings: async () => {},
 }));
 
@@ -139,6 +158,8 @@ beforeEach(() => {
   world.ocrAvailable = true;
   world.pdfOcrText = "";
   world.pdfOcrError = null;
+  world.pdfScannedTotal = null;
+  world.persisted = {};
   world.imageOcrText = "";
   world.imageOcrError = null;
 });
@@ -383,5 +404,43 @@ describe("cura del ZIP: el veredicto «unsupported» se cobra", () => {
     world.files.set("file:///bueno.txt", GOOD_TEXT);
     const result = await M.importDocuments([asset("copia.zip", 900), asset("bueno.txt", 400)], "Mixta");
     expect(result.importWarnings).toEqual([{ name: "copia.zip", reason: "unsupported" }]);
+  });
+});
+
+describe("L-14 (gemela de R15 H-3): el tope de páginas escaneadas se avisa", () => {
+  it("45 páginas escaneadas: el aviso ocrTruncated nace con leídas/total y sobrevive persistido", async () => {
+    world.pdfText = "Portada del informe anual. Ejercicio 2026.";
+    world.pdfOcrText = "Página escaneada con el balance del ejercicio.";
+    world.pdfScannedTotal = 45;
+    const result = await M.importDocuments([asset("largo.pdf", 4000)], "Largo");
+    // Hoy el corte de 45 a 30 no deja rastro: el aviso no existe.
+    expect(result.importWarnings).toEqual([
+      { name: "largo.pdf", reason: "ocrTruncated", pagesRead: 30, pagesTotal: 45, detail: "30/45" },
+    ]);
+    // Y persistido viaja en el detail «leídas/total», sin
+    // columnas nuevas: al leerlo se descompone otra vez.
+    const stored = await M.listImportWarnings([result.id]);
+    expect(stored[result.id]).toEqual([
+      { name: "largo.pdf", reason: "ocrTruncated", pagesRead: 30, pagesTotal: 45, detail: "30/45" },
+    ]);
+  });
+
+  it("truncado y vacío a la vez: los dos hechos conviven como dos avisos", async () => {
+    world.pdfText = "Portada del informe anual. Ejercicio 2026.";
+    world.pdfOcrText = ""; // el OCR corrió sobre las 30 y volvió sin texto
+    world.pdfScannedTotal = 45;
+    const result = await M.importDocuments([asset("largo.pdf", 4000)], "Largo");
+    expect(result.importWarnings).toEqual([
+      { name: "largo.pdf", reason: "ocrEmpty" },
+      { name: "largo.pdf", reason: "ocrTruncated", pagesRead: 30, pagesTotal: 45, detail: "30/45" },
+    ]);
+  });
+
+  it("12 páginas escaneadas: dentro del tope, ningún aviso de truncación", async () => {
+    world.pdfText = "Portada del informe anual. Ejercicio 2026.";
+    world.pdfOcrText = "Página escaneada con el balance del ejercicio.";
+    world.pdfScannedTotal = 12;
+    const result = await M.importDocuments([asset("corto.pdf", 2000)], "Corto");
+    expect(result.importWarnings).toEqual([]);
   });
 });

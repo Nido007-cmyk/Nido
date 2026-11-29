@@ -227,3 +227,15 @@ describe("L-13 (gemela de R15 H-2): la expulsión se nombra en el momento", () =
     }
   });
 });
+
+describe("L-14 (gemela de R15 H-3): la línea del aviso de truncación", () => {
+  it("un aviso ocrTruncated persistido se lee con sus páginas leídas y totales", async () => {
+    holder.warnings = {
+      c1: [{ name: "largo.pdf", reason: "ocrTruncated", pagesRead: 30, pagesTotal: 45 }],
+    };
+    const view = await render(<PersonalDocumentsManager />);
+    // Hoy la razón no tiene línea: el grupo caería en la
+    // cadena de «sin texto», que miente sobre lo que pasó.
+    await view.findByText(/30\/45/);
+  });
+});

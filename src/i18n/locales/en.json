@@ -334,6 +334,8 @@
     "warningUnsupported_other": "{{count}} documents weren't imported because of their file type: {{names}}",
     "warningOcrFailed_one": "{{count}} document couldn't be read even with text recognition (OCR): {{names}}",
     "warningOcrFailed_other": "{{count}} documents couldn't be read even with text recognition (OCR): {{names}}",
+    "warningOcrTruncated_one": "{{count}} document: not all of its scanned pages came in (per-import limit): {{names}}",
+    "warningOcrTruncated_other": "{{count}} documents: not all of their scanned pages came in (per-import limit): {{names}}",
     "warningOcrEmpty_one": "{{count}} document: recognition found no text on its scanned pages: {{names}}",
     "warningOcrEmpty_other": "{{count}} documents: recognition found no text on their scanned pages: {{names}}",
     "warningImageNoOcr_one": "{{count}} image couldn't be read: this version has no text recognition: {{names}}",

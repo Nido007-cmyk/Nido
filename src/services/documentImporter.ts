@@ -8,8 +8,8 @@ import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { extractPdfTextCapped, PdfTextError } from "./pdfText";
-import { isOcrAvailable, recognizeImageText, recognizeScannedPdfText, OCR_PROVENANCE_NOTE, OcrError, OcrLang } from "./ocr";
-import { attachmentKind, KIND_SAMPLE_BYTES, type UnsupportedReason } from "./attachmentPolicy";
+import { isOcrAvailable, recognizeImageText, recognizeScannedPdfPages, OCR_PROVENANCE_NOTE, OcrError, OcrLang } from "./ocr";
+import { attachmentKind, KIND_SAMPLE_BYTES, MAX_OCR_PAGES, type UnsupportedReason } from "./attachmentPolicy";
 import { embeddingEngine } from "../rag/embed";
 import {
   getDbEpoch,
@@ -197,6 +197,14 @@ interface ImportSink {
    * el nombre a los avisos por fichero.
    */
   ocrEmptyNames: string[];
+  /**
+   * L-14 (gemela de R15 H-3): las páginas escaneadas
+   * leídas y las que había, por fichero, cuando el tope
+   * MAX_OCR_PAGES cortó la lista. Sin esta anotación el
+   * corte era invisible: el PDF entraba con las primeras
+   * páginas y ninguna superficie sabía que faltaban.
+   */
+  ocrTruncatedByName: Map<string, { read: number; total: number }>;
   noOcrImageNames: string[];
   /**
    * La huella de cada rechazo de OCR, por nombre de fichero: el
@@ -242,6 +250,8 @@ export type ImportWarningReason =
   | "unsupported"
   | "ocrFailed"
   | "ocrEmpty"
+  /** L-14: el tope de páginas escaneadas dejó páginas fuera (ver pagesRead/pagesTotal). */
+  | "ocrTruncated"
   | "imageNoOcr"
   | "noText"
   /** C-06: el contenido ya vive en la biblioteca y no ha entrado. */
@@ -254,6 +264,9 @@ export interface ImportWarning {
   reason: ImportWarningReason;
   ocrCode?: string;
   ocrMessage?: string;
+  /** L-14: las páginas escaneadas leídas y las que había, cuando la razón es ocrTruncated. */
+  pagesRead?: number;
+  pagesTotal?: number;
   /**
    * C-06 (alreadyImported/similarImported): la colección donde el
    * documento ya vive. Ausente cuando la única copia está en la
@@ -326,7 +339,17 @@ export async function listImportWarnings(
   const stored = await listImportWarningsInDb(collectionIds);
   const out: Record<string, ImportWarning[]> = {};
   for (const [id, warnings] of Object.entries(stored)) {
-    out[id] = warnings.map((w) => ({ ...w, reason: w.reason as ImportWarningReason }));
+    out[id] = warnings.map((w) => {
+      const base = { ...w, reason: w.reason as ImportWarningReason };
+      // L-14: el aviso de truncación persistió su conteo
+      // en el detail («leídas/total»): al leer se
+      // descompone en sus campos, como en PC.
+      if (base.reason === "ocrTruncated" && typeof w.detail === "string") {
+        const m = /^(\d+)\/(\d+)$/.exec(w.detail);
+        if (m) return { ...base, pagesRead: Number(m[1]), pagesTotal: Number(m[2]) };
+      }
+      return base;
+    });
   }
   return out;
 }
@@ -711,7 +734,17 @@ async function parseFileContent(
     if (env?.ocrAvailable) {
       env.onProgress?.({ stage: "ocr" });
       try {
-        const ocrText = await recognizeScannedPdfText(file.uri, env.lang);
+        const ocr = await recognizeScannedPdfPages(file.uri, env.lang);
+        if (ocr !== null && ocr.scannedTotal !== null && ocr.scannedTotal > MAX_OCR_PAGES) {
+          // L-14: el corte se anota haya vuelto el OCR con
+          // texto o vacío: son dos hechos y el aviso de
+          // truncación nace en su propio suelo, como en PC.
+          sink?.ocrTruncatedByName.set(filename, {
+            read: ocr.pagesRead,
+            total: ocr.scannedTotal,
+          });
+        }
+        const ocrText = ocr === null ? null : ocr.text;
         if (ocrText === null) {
           // Auditoría completa, F-1: el PDF no tiene páginas
           // escaneadas; no hay nada que avisar.
@@ -886,6 +919,7 @@ async function importDocumentsSerial(
       emptyPdfNames: [],
       ocrFailedNames: [],
       ocrEmptyNames: [],
+      ocrTruncatedByName: new Map(),
       noOcrImageNames: [],
       ocrErrorByName: new Map(),
       rejectedUnsupportedByName: new Map(),
@@ -1024,6 +1058,22 @@ async function importDocumentsSerial(
         o.docs.every((d) => d.body.trim().length === 0)
       ) {
         warnings.push(importWarningFor(o.name, o.sink));
+      }
+      // L-14: el aviso de truncación nace en su propio
+      // suelo: puede convivir con el de sin-texto (un
+      // fichero truncado cuyo OCR volvió vacío lleva los
+      // dos, porque son dos hechos). Persistido viaja en
+      // el detail como «leídas/total», sin columnas
+      // nuevas, y listImportWarnings lo descompone.
+      const truncated = o.sink.ocrTruncatedByName.get(o.name);
+      if (truncated) {
+        warnings.push({
+          name: o.name,
+          reason: "ocrTruncated",
+          pagesRead: truncated.read,
+          pagesTotal: truncated.total,
+          detail: `${truncated.read}/${truncated.total}`,
+        });
       }
       if (!identityWarned.has(o.name)) {
         const dup = dupByFile.get(o.name);

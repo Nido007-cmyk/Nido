@@ -162,17 +162,54 @@ export async function recognizePdfPagesText(uri: string, pages: number[], lang: 
  * escaneadas». Con un nativo anterior sin `findScannedPdfPages`, se
  * conserva la vía antigua.
  */
-export async function recognizeScannedPdfText(uri: string, lang: OcrLang): Promise<string | null> {
+/** El resultado con conteo de la vía de páginas escaneadas (L-14). */
+export interface ScannedPdfOcr {
+  /** El texto reconocido de las páginas leídas, unido como siempre. */
+  text: string;
+  /**
+   * Cuántas páginas escaneadas había, ANTES de sanear la
+   * lista (la definición de PC en su H-3 de la ronda 15);
+   * null cuando la costura no pudo contarlas (un nativo
+   * anterior sin findScannedPdfPages las encuentra él
+   * mismo y no las enumera).
+   */
+  scannedTotal: number | null;
+  /** Cuántas páginas se reconocieron de verdad (la lista saneada que entró al motor). */
+  pagesRead: number;
+}
+
+/**
+ * L-14 (gemela de R15 H-3): la variante con conteo de
+ * recognizeScannedPdfText. El tope MAX_OCR_PAGES cortaba
+ * la lista en silencio — un PDF de 45 páginas escaneadas
+ * entraba con 30 y ninguna superficie lo sabía — porque
+ * la única forma devolvía el texto unido y el conteo se
+ * perdía dentro de sanitizeOcrPages. Esta forma lo
+ * devuelve; la de texto conserva su contrato intacto
+ * delegando en ella.
+ */
+export async function recognizeScannedPdfPages(
+  uri: string,
+  lang: OcrLang,
+): Promise<ScannedPdfOcr | null> {
   const n = await getNative();
   if (n && typeof n.findScannedPdfPages === "function" && typeof n.recognizePdfPages === "function") {
-    let pages: number[];
+    let rawPages: number[];
     try {
-      pages = sanitizeOcrPages(await n.findScannedPdfPages(uri));
+      rawPages = await n.findScannedPdfPages(uri);
     } catch (e) {
       throw fromNative(e);
     }
+    const pages = sanitizeOcrPages(rawPages);
     if (pages.length === 0) return null;
-    return recognizePdfPagesText(uri, pages, lang);
+    const text = await recognizePdfPagesText(uri, pages, lang);
+    return { text, scannedTotal: rawPages.length, pagesRead: pages.length };
   }
-  return recognizePdfPagesText(uri, [], lang);
+  const text = await recognizePdfPagesText(uri, [], lang);
+  return { text, scannedTotal: null, pagesRead: 0 };
+}
+
+export async function recognizeScannedPdfText(uri: string, lang: OcrLang): Promise<string | null> {
+  const counted = await recognizeScannedPdfPages(uri, lang);
+  return counted === null ? null : counted.text;
 }

@@ -79,6 +79,7 @@ vi.mock("./ocr", () => {
     isOcrAvailable: async () => true,
     recognizeImageText: async () => "",
     recognizeScannedPdfText: async () => "",
+    recognizeScannedPdfPages: async () => ({ text: "", scannedTotal: null, pagesRead: 0 }),
   };
 });
 vi.mock("../models/settings", () => ({ getLanguageId: async () => "es" }));

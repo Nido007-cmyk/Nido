@@ -167,3 +167,54 @@ describe("tessdataSpec (0.1.75): las tres lenguas, la de la app primero", () => 
     expect(tessdataSpec("pt")).toBe("por+spa+eng");
   });
 });
+
+describe("L-14 (gemela de R15 H-3): el tope de páginas ya no corta en silencio", () => {
+  it("la variante con conteo devuelve el total ANTES de sanear y reconoce solo las del tope", async () => {
+    const { recognizeScannedPdfPages } = await import("./ocr");
+    const seen: number[][] = [];
+    _setOcrNativeForTests({
+      recognize: async () => "",
+      findScannedPdfPages: async () => Array.from({ length: 45 }, (_, i) => i),
+      recognizePdfPages: async (_u, pages) => {
+        seen.push(pages);
+        return "texto escaneado";
+      },
+    });
+    // Hoy la única forma devuelve el texto unido y el corte
+    // de 45 a 30 no deja rastro en ninguna superficie.
+    await expect(recognizeScannedPdfPages("file:///largo.pdf", "es")).resolves.toEqual({
+      text: "texto escaneado",
+      scannedTotal: 45,
+      pagesRead: 30,
+    });
+    expect(seen).toEqual([Array.from({ length: 30 }, (_, i) => i)]);
+    _setOcrNativeForTests(null);
+  });
+
+  it("el total es el conteo crudo: [4, 1, 1] cuenta 3 y se reconocen [1, 4]", async () => {
+    const { recognizeScannedPdfPages } = await import("./ocr");
+    _setOcrNativeForTests({
+      recognize: async () => "",
+      findScannedPdfPages: async () => [4, 1, 1],
+      recognizePdfPages: async () => "x",
+    });
+    await expect(recognizeScannedPdfPages("file:///mixto.pdf", "pt")).resolves.toEqual({
+      text: "x",
+      scannedTotal: 3,
+      pagesRead: 2,
+    });
+    _setOcrNativeForTests(null);
+  });
+
+  it("un nativo anterior no cuenta (scannedTotal null) y la forma de texto de siempre no cambia", async () => {
+    const { recognizeScannedPdfPages } = await import("./ocr");
+    _setOcrNativeForTests({ recognize: async () => "", recognizePdfPages: async () => "viejo" });
+    await expect(recognizeScannedPdfPages("file:///a.pdf", "en")).resolves.toEqual({
+      text: "viejo",
+      scannedTotal: null,
+      pagesRead: 0,
+    });
+    await expect(recognizeScannedPdfText("file:///a.pdf", "en")).resolves.toBe("viejo");
+    _setOcrNativeForTests(null);
+  });
+});

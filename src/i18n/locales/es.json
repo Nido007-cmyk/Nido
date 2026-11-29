@@ -631,6 +631,8 @@
     "warningUnsupported_other": "{{count}} documentos no se importaron por su tipo de archivo: {{names}}",
     "warningOcrFailed_one": "{{count}} documento no se pudo leer ni con el reconocimiento de texto (OCR): {{names}}",
     "warningOcrFailed_other": "{{count}} documentos no se pudieron leer ni con el reconocimiento de texto (OCR): {{names}}",
+    "warningOcrTruncated_one": "{{count}} documento: no entraron todas sus páginas escaneadas (límite por importación): {{names}}",
+    "warningOcrTruncated_other": "{{count}} documentos: no entraron todas sus páginas escaneadas (límite por importación): {{names}}",
     "warningOcrEmpty_one": "{{count}} documento: el reconocimiento no encontró texto en sus páginas escaneadas: {{names}}",
     "warningOcrEmpty_other": "{{count}} documentos: el reconocimiento no encontró texto en sus páginas escaneadas: {{names}}",
     "warningImageNoOcr_one": "{{count}} imagen no se pudo leer: esta versión no trae reconocimiento de texto: {{names}}",
