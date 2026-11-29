@@ -45,6 +45,42 @@ describe("reading rows", () => {
   it("dedupes by run, config and query", () => {
     expect(dedupeRows([row({ answer: "old" }), row({ answer: "new" })])).toEqual([row({ answer: "new" })]);
   });
+
+  // Re-firmado con la clave nueva (L-31): la misma medición
+  // con el mismo tono sigue deduplicando a la última.
+  it("dedupes by run, config, tone and query", () => {
+    const a = row({ personalityId: "succinct", answer: "old" });
+    const b = row({ personalityId: "succinct", answer: "new" });
+    expect(dedupeRows([a, b])).toEqual([b]);
+  });
+
+  it("L-31: two tones of one question are two measurements, not one", () => {
+    const succinct = row({ personalityId: "succinct", answer: "short" });
+    const detailed = row({ personalityId: "detailed", answer: "long" });
+    // Hoy la clave no lleva el tono y una de las dos
+    // desaparece del resumen en silencio.
+    expect(dedupeRows([succinct, detailed])).toEqual([succinct, detailed]);
+  });
+
+  it("L-31: the report and the table name two configs when the tone differs", () => {
+    const rows = [
+      row({ queryId: "a", personalityId: "succinct" }),
+      row({ queryId: "a", personalityId: "detailed" }),
+    ];
+    const report = formatReport(dedupeRows(rows));
+    expect(report).toContain("Phi · Succinct & Direct");
+    expect(report).toContain("Phi · Thorough & Detailed");
+    const table = formatTable(dedupeRows(rows));
+    expect(table).toContain("Phi · Succinct & Direct");
+    expect(table).toContain("Phi · Thorough & Detailed");
+  });
+
+  it("L-31: the peak is labelled in the unit it is computed in (GiB)", () => {
+    const table = formatTable([row({})]);
+    // El cómputo divide por 1024³: 3 GiB exactos.
+    expect(table).toContain("3.00 GiB");
+    expect(table).not.toContain("3.00 GB");
+  });
 });
 
 describe("statistics", () => {
