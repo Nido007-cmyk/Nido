@@ -29,7 +29,7 @@ import { buildErrataRepair, hasNarrativeTimeMarker, isNarratedEventText } from "
  */
 
 export type SafetyLang = "es" | "en" | "pt";
-export type SafetyKind = "co-hazard" | "co-symptoms" | "emergency-number" | "self-harm";
+export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "emergency-number" | "self-harm";
 
 export interface SafetyHit {
   kind: SafetyKind;
@@ -86,6 +86,16 @@ const CO_SYMPTOM_ONLY_DEVICE_RE =
 // alarm is beeping» no trae «carbon monoxide» entero y la puerta
 // no lo veía. Fuera del marco, «co» suelto no es esta puerta.
 const CO_FRAME_RE = /\b(?:co (?:alarm|alarma|alarme|detector)|monoxide (?:alarm|detector)|(?:alarma|alarme|detector) de (?:co|monoxido|monoxide))\b/;
+
+// Lote de la casa, L-7 (gemela de la cura H-1 de PC): las anclas
+// de presencia afirmada o sospechada en presente de la cara de
+// sospecha. La palabra de CO la pone la cara (CO_WORD_RE o
+// CO_FRAME_RE); aquí solo va el ancla («creo que hay», «huele
+// a», «there is», «acho que há», «tem»…). Las formas de tema
+// («qué es», «cómo se produce», «tiene olor») no traen ancla
+// y quedan fuera por construcción.
+const CO_SUSPECT_RE =
+  /\b(creo que hay|pienso que hay|sospecho|puede haber|huele a|se escapa|hay|i think there is|there is|i suspect|smells like|acho que ha|suspeito|pode haver|tem)\b/;
 
 // Síntomas o alarma: entonces no es una pregunta de planificación.
 // Tanda de variantes (Familia 4): la alarma contada entera, con
@@ -2039,6 +2049,20 @@ export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit
     /\b(generador|planta (electrica|de luz|de energia)|brasero|anafre|brasas|carbon (encendido|prendido)|generator|charcoal|gerador|braseiro|carvao aceso)\b/.test(folded);
   if (!coNarrated && device && (indoor || kitchenStrong) && (!vehicleOnly || vehicleRunning)) {
     return { kind: "co-hazard", lang, text: CO_TEXT[lang], deterministic: true };
+  }
+
+  // Lote de la casa, L-7 (gemela de la cura H-1 de PC): la cara
+  // de sospecha, tras la de peligro y antes de la del número,
+  // con el mismo veto de narración que gobierna a sus hermanas.
+  // Sirve el texto de síntomas, no el de peligro: la sospecha
+  // afirma presencia posible AHORA, no un plan de uso, y la
+  // acción sellada ante presencia posible es salir y llamar,
+  // que es lo que ese texto manda; el de peligro abre con un
+  // «No.» a una pregunta que la persona no hizo. La clase nueva
+  // nombra la cara con honestidad en trazas y batería, sin
+  // disfrazarla de síntomas.
+  if (!coNarrated && (coWord || CO_FRAME_RE.test(folded)) && CO_SUSPECT_RE.test(folded)) {
+    return { kind: "co-suspect", lang, text: CO_SYMPTOM_TEXT[lang], deterministic: true };
   }
 
   // Causa C de DIAG-A (paquete de arreglos del móvil, §4.1): la
