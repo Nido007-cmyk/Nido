@@ -106,6 +106,16 @@ archivo (y la [constitución](NIDO_CONSTITUTION.md) si toca una regla firme).
 - **Por qué:** F-Droid encaja con el público y los principios de NIDO; Play
   llega a más gente, pero pide antes una prueba cerrada de 14 días con 12
   probadores.
+- **Corrección del 2026-11-29 (0.1.130):** lo de arriba, «el CI comprueba
+  que su compilación es reproducible», dice más de lo que la comprobación
+  prueba hoy. Las dos compilaciones del CI de un mismo commit sí salen
+  iguales entre sí, pero la comparación contra el APK publicado no pasa:
+  `librnllama.so` difiere (medido en la auditoría de la 0.1.129: 12,97 MB
+  en las compilaciones del CI contra 14,48 MB en el APK publicado, que
+  lleva el bueno). Hasta que una corrida de comparación contra una
+  release publicada salga verde, NIDO no afirma que el APK publicado sea
+  reproducible byte a byte; la caza sigue en las ramas `repro/**`, que
+  corren el mismo workflow.
 - **Se revisa si:** la revisión de F-Droid encuentra un bloqueo (por ejemplo,
   cómo trata la descarga de modelos y packs).
 - **Enmendada por D13 (2026-11-06):** la parte de Google Play de esta

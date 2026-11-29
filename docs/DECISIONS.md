@@ -105,6 +105,15 @@ rule).
   treats downloading models and packs).
 - **Amended by D13 (2026-11-06):** the Google Play leg of this decision is
   cancelled. NIDO will not be published on Google Play; see D13.
+- **Corrected 2026-11-29 (0.1.130):** the words "its builds are checked as
+  reproducible in CI" above overstate what the check proves today. The two
+  CI builds of a commit do come out identical to each other, but the
+  comparison against the published APK does not pass: `librnllama.so`
+  differs (measured on the 0.1.129 audit: 12.97 MB in the CI builds against
+  14.48 MB in the published APK, which carries the good one). Until a
+  comparison run against a published release comes out green, NIDO does
+  not claim byte-for-byte reproducibility of the published APK; the hunt
+  continues on `repro/**` branches, which run the same workflow.
 
 ### D9. The hardware vault stays an offer, not the default
 
