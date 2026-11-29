@@ -14,9 +14,9 @@ one measured against the app as shipped.
   collections you actually open stop being the first ones
   removed. A scanned PDF longer than the pages the app reads now
   says so on its import warning, with the count (for example,
-  30 of 45 pages read). When two documents share a title, the
-  source line under an answer names the collection too, so you
-  can tell them apart.
+  30 of 45 pages read). When two documents you imported share
+  a title, the source line under an answer names their
+  collection too, so you can tell them apart.
 - Sizes are labeled in the unit they are computed in. Storage
   warnings, the model messages about memory, catalog cards,
   download errors and crash reports said GB and MB while
@@ -26,9 +26,9 @@ one measured against the app as shipped.
   and the token limit pills in Settings, the memory pills, and
   the contact you pick when proposing a collaboration say
   "selected" out loud instead of only changing color.
-- A courtesy is never filed as content. "Create a note, thanks"
-  no longer saves a note whose whole body is the thanks, in
-  Spanish, English or Portuguese.
+- A courtesy at the end of a request is not filed as content.
+  "Create a note, thanks" no longer saves a note whose whole
+  body is the thanks, in Spanish, English or Portuguese.
 - Portuguese contradictions are caught in one more shape: if
   you say "o meu cão chama-se Toby" and later "não se chama
   Toby", NIDO keeps the last thing you said.
@@ -38,8 +38,7 @@ one measured against the app as shipped.
 - Damaged saved settings are repaired to safe values when the
   app reads them instead of letting odd values reach the
   screens, and a question the assistant asked inside one task
-  can no longer be answered by a different task or survive a
-  model change.
+  can no longer be answered by a different task.
 - The in-app guide recognises more of the ways its own
   examples are phrased, in the three languages.
 
