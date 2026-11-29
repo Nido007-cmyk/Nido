@@ -117,6 +117,44 @@ function freshDefaults(): Settings {
   return { ...DEFAULT_SETTINGS, activeModelId: {} };
 }
 
+/**
+ * L-27 del lote de la casa (gemela de N-1 de PC): los
+ * accesores servían el valor guardado sin validar
+ * contra su dominio, y un fichero con un valor fuera
+ * de dominio (corrupción parcial que sobrevive como
+ * JSON válido, o un dominio cambiado por una versión
+ * futura con vuelta atrás) llegaba verbatim a los
+ * consumidores con el tipo mentido: el tope de
+ * generación del turno, el idioma del dictado y del
+ * OCR, la poda de sesiones (con «muchos», slice(0,
+ * NaN) borraba todas las sesiones guardadas). El
+ * saneamiento vive en los accesores, al servir: lo
+ * válido pasa intacto; lo inválido cae al defecto que
+ * el accesor ya sirve cuando el campo falta; el
+ * fichero no se toca y ningún paso entra en
+ * SETTINGS_MIGRATIONS (un paso transformaría una
+ * forma conocida; esta clase es cualquier valor fuera
+ * de dominio, y reescribirlo destruiría el ajuste en
+ * la vuelta atrás). Las listas de dominio se repiten
+ * junto a su accesor con un comentario que nombra su
+ * fuente, en la forma de la casa (como setMaxTokens
+ * repite su rango desde m-32 para no crear un ciclo
+ * de imports).
+ */
+function enumOr<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
+
+function cappedOr(value: unknown, ok: (n: number) => boolean, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) && ok(value) ? value : fallback;
+}
+
+function boolOr(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
 // Auditoría completa 2026-10-31 (F3-10): marcador durable de
 // «los ajustes se restablecieron solos». Vive junto a settings.json,
 // lo escribe la lectura que degrada y lo consume una sola vez la
@@ -614,7 +652,11 @@ export async function customPromptStillStored(): Promise<boolean> {
 /** The user's chosen model for this kind, or null to fall back to the default. */
 export async function getActiveModelId(kind: AssetKind): Promise<string | null> {
   const s = await readSettings();
-  return s.activeModelId[kind] ?? null;
+  // L-27: el id se sirve solo si es una cadena no vacía;
+  // un valor guardado de otro tipo no casa con ningún
+  // modelo del catálogo y el tipo servido no miente.
+  const id = s.activeModelId[kind];
+  return typeof id === "string" && id.length > 0 ? id : null;
 }
 
 export async function setActiveModelId(kind: AssetKind, id: string): Promise<void> {
@@ -626,7 +668,7 @@ export async function setActiveModelId(kind: AssetKind, id: string): Promise<voi
 /** "Don't show again" preference for the prompt-ideas onboarding carousel. */
 export async function getHidePromptIdeas(): Promise<boolean> {
   const s = await readSettings();
-  return s.hidePromptIdeas ?? false;
+  return boolOr(s.hidePromptIdeas, false);
 }
 
 export async function setHidePromptIdeas(hide: boolean): Promise<void> {
@@ -637,7 +679,9 @@ export async function setHidePromptIdeas(hide: boolean): Promise<void> {
 
 export async function getPersonalityId(): Promise<PersonalityId> {
   const s = await readSettings();
-  return s.personalityId ?? DEFAULT_PERSONALITY_ID;
+  // El dominio es la unión PersonalityId de
+  // constants/personalities.ts, repetida junto al accesor.
+  return enumOr<PersonalityId>(s.personalityId, ["succinct", "detailed", "summary", "custom"], DEFAULT_PERSONALITY_ID);
 }
 
 export async function setPersonalityId(id: PersonalityId): Promise<void> {
@@ -687,7 +731,9 @@ export async function getCustomSystemPrompt(): Promise<string> {
   const secure = await km.readPrivateSetting(CUSTOM_PROMPT_KEY);
   if (typeof secure === "string") return secure;
   const s = await readSettings();
-  const legacy = s.customSystemPrompt ?? "";
+  // L-27: la vía legada mira el tipo, como la cifrada ya
+  // hace sobre su valor; un no-texto sirve cadena vacía.
+  const legacy = typeof s.customSystemPrompt === "string" ? s.customSystemPrompt : "";
   if (secure === null && legacy) {
     // Migración: mover el valor viejo del archivo a SecureStore y quitarlo
     // del archivo solo si la escritura cifrada funcionó.
@@ -726,7 +772,11 @@ export async function setCustomSystemPrompt(prompt: string): Promise<void> {
 
 export async function getMaxTokens(): Promise<number> {
   const s = await readSettings();
-  return s.maxTokens ?? DEFAULT_MAX_TOKENS;
+  // El dominio es el rango que el propio setter impone
+  // desde m-32 (256 a 2048); un valor en rango fuera de
+  // las píldoras pasa intacto, como el setter tampoco
+  // ajusta a la píldora.
+  return cappedOr(s.maxTokens, (n) => n >= 256 && n <= 2048, DEFAULT_MAX_TOKENS);
 }
 
 export async function setMaxTokens(maxTokens: number): Promise<void> {
@@ -745,7 +795,7 @@ export async function setMaxTokens(maxTokens: number): Promise<void> {
 
 export async function getHapticsEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.hapticsEnabled ?? true;
+  return boolOr(s.hapticsEnabled, true);
 }
 
 export async function setHapticsEnabled(enabled: boolean): Promise<void> {
@@ -768,7 +818,7 @@ export async function setScreenCaptureAllowedSetting(allowed: boolean): Promise<
 
 export async function getVoiceInputEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.voiceInputEnabled ?? true;
+  return boolOr(s.voiceInputEnabled, true);
 }
 
 export async function setVoiceInputEnabled(enabled: boolean): Promise<void> {
@@ -785,7 +835,7 @@ export async function setVoiceInputEnabled(enabled: boolean): Promise<void> {
  */
 export async function getVoiceOnDeviceOnly(): Promise<boolean> {
   const s = await readSettings();
-  return s.voiceOnDeviceOnly ?? true;
+  return boolOr(s.voiceOnDeviceOnly, true);
 }
 
 export async function setVoiceOnDeviceOnly(onDeviceOnly: boolean): Promise<void> {
@@ -797,7 +847,7 @@ export async function setVoiceOnDeviceOnly(onDeviceOnly: boolean): Promise<void>
 /** 0.1.127: decodificación especulativa (por defecto apagada). */
 export async function getSpeculativeEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.speculativeEnabled ?? false;
+  return boolOr(s.speculativeEnabled, false);
 }
 
 export async function setSpeculativeEnabled(enabled: boolean): Promise<void> {
@@ -809,7 +859,18 @@ export async function setSpeculativeEnabled(enabled: boolean): Promise<void> {
 /** 0.1.125: fallos seguidos de Whisper (ver whisperFailures). */
 export async function getWhisperFailures(): Promise<{ count: number; appVersion: string } | null> {
   const s = await readSettings();
-  return s.whisperFailures ?? null;
+  // L-27 (registro solo del móvil): se sirve solo con la
+  // forma que su escritor escribe; su consumidor
+  // (VoiceInput) decide la suspensión del dictado sobre
+  // el contador, y un contador en texto lo dejaba en NaN.
+  const w = s.whisperFailures;
+  return w !== null &&
+    typeof w === "object" &&
+    typeof w.count === "number" &&
+    Number.isFinite(w.count) &&
+    typeof w.appVersion === "string"
+    ? w
+    : null;
 }
 
 export async function setWhisperFailures(record: { count: number; appVersion: string } | null): Promise<void> {
@@ -822,7 +883,7 @@ export async function setWhisperFailures(record: { count: number; appVersion: st
 /** Whether NIDO reads its answers aloud (offline system TTS). Default off. */
 export async function getReadAloudEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.readAloudEnabled ?? false;
+  return boolOr(s.readAloudEnabled, false);
 }
 
 export async function setReadAloudEnabled(enabled: boolean): Promise<void> {
@@ -839,7 +900,7 @@ export async function setReadAloudEnabled(enabled: boolean): Promise<void> {
  */
 export async function getDailySummaryEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.dailySummaryEnabled ?? false;
+  return boolOr(s.dailySummaryEnabled, false);
 }
 
 export async function setDailySummaryEnabled(enabled: boolean): Promise<void> {
@@ -850,11 +911,24 @@ export async function setDailySummaryEnabled(enabled: boolean): Promise<void> {
 
 export async function getMemorySettings(): Promise<MemorySettings> {
   const s = await readSettings();
+  // L-27: los conjuntos son los de las píldoras de
+  // MemorySettings (TURN_OPTIONS y SESSION_OPTIONS),
+  // repetidos junto al accesor; el 0 de sesiones es el
+  // «sin tope» legítimo y pasa. Todos los escritores
+  // medidos viven dentro de los conjuntos.
   return {
-    autoSummarize: s.autoSummarize ?? DEFAULT_MEMORY_SETTINGS.autoSummarize,
-    historyTurnThreshold: s.historyTurnThreshold ?? DEFAULT_MEMORY_SETTINGS.historyTurnThreshold,
-    maxSavedSessions: s.maxSavedSessions ?? DEFAULT_MEMORY_SETTINGS.maxSavedSessions,
-    autoGenerateTitles: s.autoGenerateTitles ?? DEFAULT_MEMORY_SETTINGS.autoGenerateTitles,
+    autoSummarize: boolOr(s.autoSummarize, DEFAULT_MEMORY_SETTINGS.autoSummarize),
+    historyTurnThreshold: cappedOr(
+      s.historyTurnThreshold,
+      (n) => [4, 6, 8, 10].includes(n),
+      DEFAULT_MEMORY_SETTINGS.historyTurnThreshold,
+    ),
+    maxSavedSessions: cappedOr(
+      s.maxSavedSessions,
+      (n) => [0, 10, 25, 50].includes(n),
+      DEFAULT_MEMORY_SETTINGS.maxSavedSessions,
+    ),
+    autoGenerateTitles: boolOr(s.autoGenerateTitles, DEFAULT_MEMORY_SETTINGS.autoGenerateTitles),
   };
 }
 
@@ -871,7 +945,7 @@ export async function setMemorySettings(patch: Partial<MemorySettings>): Promise
  */
 export async function getDeepResearchMode(): Promise<boolean> {
   const s = await readSettings();
-  return s.deepResearchMode ?? false;
+  return boolOr(s.deepResearchMode, false);
 }
 
 export async function setDeepResearchMode(enabled: boolean): Promise<void> {
@@ -890,7 +964,10 @@ export async function getThemeId(): Promise<ThemeId> {
   if (stored === "midnight" || stored === "amber" || stored === "frontier") {
     return "nightgarden";
   }
-  return (stored as ThemeId) ?? "daylight";
+  // L-27: fuera de la unión ThemeId (y de los legados de
+  // arriba), lo guardado cae a daylight, el defecto que
+  // el accesor ya sirve cuando el campo falta.
+  return enumOr<ThemeId>(stored, ["daylight", "nightgarden"], "daylight");
 }
 
 export async function setThemeId(theme: ThemeId): Promise<void> {
@@ -901,7 +978,8 @@ export async function setThemeId(theme: ThemeId): Promise<void> {
 
 export async function getFontScale(): Promise<FontScale> {
   const s = await readSettings();
-  return s.fontScale ?? "standard";
+  // El dominio es la unión FontScale de este módulo.
+  return enumOr<FontScale>(s.fontScale, ["compact", "standard", "large"], "standard");
 }
 
 export async function setFontScale(scale: FontScale): Promise<void> {
@@ -941,7 +1019,13 @@ export function deviceRegion(): string | null {
 /** 0.1.55: the Emergency tab's country; the device's region until the user picks one. */
 export async function getEmergencyRegion(): Promise<string | null> {
   const s = await readSettings();
-  return s.emergencyRegion ?? deviceRegion();
+  // L-27: se sirve solo un código con la forma que el
+  // propio setter exige (/^[A-Z]{2}$/, repetida junto al
+  // accesor); si no, la región del dispositivo, que es
+  // lo que el accesor ya sirve cuando el campo falta.
+  return typeof s.emergencyRegion === "string" && /^[A-Z]{2}$/.test(s.emergencyRegion)
+    ? s.emergencyRegion
+    : deviceRegion();
 }
 
 export async function setEmergencyRegion(code: string): Promise<void> {
@@ -953,7 +1037,8 @@ export async function setEmergencyRegion(code: string): Promise<void> {
 
 export async function getLanguageId(): Promise<LanguageId> {
   const s = await readSettings();
-  return s.languageId ?? deviceDefaultLanguage();
+  // El dominio es la unión LanguageId de este módulo.
+  return enumOr<LanguageId>(s.languageId, ["en", "pt", "es"], deviceDefaultLanguage());
 }
 
 export async function setLanguageId(language: LanguageId): Promise<void> {
@@ -1009,7 +1094,7 @@ export async function getModelRoleAssignments(): Promise<Partial<Record<ModelRol
  */
 export async function getAdaptiveRoutingEnabled(): Promise<boolean> {
   const s = await readSettings();
-  return s.adaptiveRoutingEnabled ?? true;
+  return boolOr(s.adaptiveRoutingEnabled, true);
 }
 
 export async function setAdaptiveRoutingEnabled(enabled: boolean): Promise<void> {
@@ -1063,7 +1148,17 @@ export async function markGuideVisited(id: string): Promise<void> {
 /** 0.1.51: ¿toca ofrecer la protección por hardware en la pantalla principal? */
 export async function getVaultOfferState(): Promise<{ never: boolean; snoozeUntil: number }> {
   const s = await readSettings();
-  return { never: s.vaultOfferNever === true, snoozeUntil: Number(s.vaultOfferSnoozeUntil ?? 0) || 0 };
+  // L-27: la coacción Number() servía el valor inválido
+  // convertido (una cadena con una marca enorme aplazaba
+  // la oferta para siempre). Se sirve solo una marca
+  // epoch finita y positiva, la forma de su escritor; si
+  // no, 0: sin aplazamiento, la oferta se enseña.
+  const snooze = s.vaultOfferSnoozeUntil;
+  return {
+    never: s.vaultOfferNever === true,
+    snoozeUntil:
+      typeof snooze === "number" && Number.isFinite(snooze) && snooze > 0 ? snooze : 0,
+  };
 }
 
 export async function snoozeVaultOffer(untilMs: number): Promise<void> {
