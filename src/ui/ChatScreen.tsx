@@ -1459,15 +1459,22 @@ export function ChatScreen({
         if (names.length > 0) numberHit = { ...numberHit, text: unknownCountryText(uiLang, numberHit.countryUnknown.asked, names) };
       }
     }
-    const kbAnswer =
-      coHit !== null
-        ? coHit.text
-        : photoTurn
-          ? // 0.1.126: con una foto solo mandan las respuestas fijas de seguridad.
-            numberHit?.text ?? null
-          : kbQueryMeta !== null
-          ? kbQueryMeta.answer
-          : smallTalkHit?.text ?? factsHit?.text ?? numberHit?.text ?? null;
+    // Lote de la casa, L-9 (#115): la precedencia del turno vive en la
+    // función pura decidePhotoRoute (vision/photoQuestion), cobrada
+    // con su batería; esta expresión es su transcripción exacta.
+    // Con foto solo mandan las respuestas fijas de seguridad (0.1.126).
+    const { decidePhotoRoute } = await import("../vision/photoQuestion");
+    const photoRoute = decidePhotoRoute({
+      hasPhoto: photoTurn,
+      isResend: override != null,
+      inert: inertRouting,
+      coText: coHit?.text ?? null,
+      numberText: numberHit?.text ?? null,
+      guideAnswer: kbQueryMeta?.answer ?? null,
+      smallTalkText: smallTalkHit?.text ?? null,
+      factsText: factsHit?.text ?? null,
+    });
+    const kbAnswer = photoRoute.route === "vision" ? null : photoRoute.text;
     if (kbAnswer !== null) {
       assistantText = kbAnswer;
       setMessages((prev) =>

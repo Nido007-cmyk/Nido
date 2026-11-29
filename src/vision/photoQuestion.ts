@@ -179,6 +179,63 @@ export class NoPhotoModelError extends Error {
 }
 
 /**
+ * Lote de la casa (L-9, #115): la precedencia del turno de foto,
+ * extraída de la expresión en línea del `send()` de ChatScreen a
+ * función pura y cobrada con su batería
+ * (photoQuestion.precedencia.test.ts). Recibe los aciertos ya
+ * calculados por el llamador y devuelve la ruta:
+ *
+ * - `fixed`: una respuesta fija de seguridad ganó (la de CO o
+ *   la del número de emergencias); su texto es la respuesta y
+ *   la visión no corre. La de CO manda también sin foto.
+ * - `vision`: hay foto viva (no reenvío, no contenido inerte)
+ *   y ninguna fija ganó: contesta la visión. Con foto, el
+ *   smalltalk, los hechos de pack y la guía quedan suprimidos:
+ *   no contestan ellos.
+ * - `normal`: la cadena ordinaria, con su precedencia de
+ *   siempre (guía, smalltalk, hechos, número) ya compuesta en
+ *   `text` (null si ninguna fija de la cadena ganó: sigue el
+ *   modelo). El reenvío nunca es ruta de foto, el contenido
+ *   pegado o compartido tampoco (no cuenta como pregunta), y
+ *   sin foto no hay ruta de foto aunque la pregunta la nombre.
+ */
+export interface PhotoRouteHits {
+  /** Hay foto pendiente y el turno no es reenvío (el `photoTurn` del llamador). */
+  hasPhoto: boolean;
+  /** El turno es un reenvío (`override`): nunca es ruta de foto. */
+  isResend: boolean;
+  /** Contenido pegado o compartido: no cuenta como pregunta. */
+  inert: boolean;
+  /** La respuesta fija de seguridad que no es el número (CO, autolesión…), si ganó. */
+  coText: string | null;
+  /** La respuesta fija del número de emergencias, si ganó. */
+  numberText: string | null;
+  /** La respuesta de la guía, si la meta ganó. */
+  guideAnswer: string | null;
+  /** El smalltalk, si ganó. */
+  smallTalkText: string | null;
+  /** La respuesta de hechos de pack, si ganó. */
+  factsText: string | null;
+}
+
+export type PhotoRouteDecision =
+  | { route: "fixed"; text: string }
+  | { route: "vision" }
+  | { route: "normal"; text: string | null };
+
+export function decidePhotoRoute(hits: PhotoRouteHits): PhotoRouteDecision {
+  if (hits.coText !== null) return { route: "fixed", text: hits.coText };
+  if (hits.hasPhoto && !hits.isResend && !hits.inert) {
+    if (hits.numberText !== null) return { route: "fixed", text: hits.numberText };
+    return { route: "vision" };
+  }
+  return {
+    route: "normal",
+    text: hits.guideAnswer ?? hits.smallTalkText ?? hits.factsText ?? hits.numberText ?? null,
+  };
+}
+
+/**
  * Contesta una pregunta sobre una foto. Borra SIEMPRE la copia de la foto
  * al acabar. Lanza NoPhotoModelError si no hay modelo de fotos descargado.
  * Devuelve el texto y el modelo que contestó de verdad (auditoría de la
