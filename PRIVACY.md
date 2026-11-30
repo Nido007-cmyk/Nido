@@ -2,7 +2,7 @@
 
 *Política de privacidad — versión en español más abajo.*
 
-Last updated: 2026-11-23 (with 0.1.111). Applies to the NIDO Android app built from this repository.
+Last updated: 2026-11-24 (with 0.1.112). Applies to the NIDO Android app built from this repository.
 
 ## Summary
 
@@ -90,7 +90,7 @@ Changes to this policy are made in this file and recorded in the repository hist
 
 # Política de privacidad
 
-Última actualización: 2026-11-23 (con la 0.1.111). Aplica a la app NIDO para Android compilada desde este repositorio.
+Última actualización: 2026-11-24 (con la 0.1.112). Aplica a la app NIDO para Android compilada desde este repositorio.
 
 ## Resumen
 

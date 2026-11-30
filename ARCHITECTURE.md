@@ -7,7 +7,7 @@ phone. There is no account, no server and no cloud behind it: the
 language model, the knowledge base, the memory and every safety answer
 live on the device, and after a one-time setup the app works fully
 offline. This document describes how the app is put together today
-(version 0.1.117). For what the app does, read `README.md`; for how to
+(version 0.1.131). For what the app does, read `README.md`; for how to
 build it, read `AGENTS.md`.
 
 ## Design rules the code enforces
@@ -163,8 +163,8 @@ recognition through the device's own recogniser).
 
 Every pull request runs the type checker and the full automated
 suite in CI, plus secret scanning and the CPR motion parity check.
-The run that built 0.1.117 passed 9,975 automated tests: 9,808 in
-vitest across 559 files and 167 component tests in jest, with no
+The run that built 0.1.131 passed 10,677 automated tests: 10,480 in
+vitest across 592 files and 197 component tests in jest, with no
 failures. Behaviour rules that must never change quietly are written
 in the constitution (`docs/NIDO_CONSTITUTION.md`) and checked by
 script; `conformance/` and `formal/` hold the conformance and formal

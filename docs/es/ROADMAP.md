@@ -35,7 +35,7 @@ Documentamos qué está verificado, qué es experimental, qué está incompleto 
 - Primera respuesta más rápida en teléfonos modestos (prompts más cortos, mejor reutilización de la caché del modelo)
 - Medir modelos pequeños más nuevos (Qwen3 y otros) en teléfonos reales: calidad, velocidad y batería
 - Saludo privado (P2P v4) y P2P v5: activados por defecto desde 0.1.49; confirmarlos en dos teléfonos físicos
-- Clave nueva por mensaje + ML-KEM (P2P v5): probarlo en dos teléfonos y luego activarlo por defecto
+- Clave nueva por mensaje + ML-KEM (P2P v5): activado por defecto desde la 0.1.49; probarlo en dos teléfonos
 - Compilación reproducible: mantener en verde la comprobación de dos compilaciones en cada versión
 - Fortalecer la experiencia NIDO-a-NIDO
 - Mensajes de amigo en amigo (0.1.76, experimental): probarlos con tres teléfonos físicos y después una revisión externa de la criptografía nueva

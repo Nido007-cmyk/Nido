@@ -25,7 +25,7 @@ NIDO has non-negotiable principles. All contributions must respect them:
 - For security issues: see SECURITY.md (do NOT open a public issue)
 
 ### Submitting Pull Requests
-1. Fork the repo and create a branch from `master`
+1. Fork the repo and create a branch from `main`
 2. Follow the PR template (.github/PULL_REQUEST_TEMPLATE.md)
 3. Ensure `npm run typecheck` passes
 4. Ensure `npm test` passes (all 1490+ tests)
