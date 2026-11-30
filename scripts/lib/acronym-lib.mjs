@@ -21,6 +21,8 @@
 // Ruido fuera: años entre paréntesis, referencias («(ver guía de
 // RCP)») y los propios comentarios de variantes (se pelan antes).
 
+import { stripAll } from "./strip.mjs";
+
 const ACRONYM = /^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ0-9-]{1,5}$/;
 const ROMAN = /^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
 
@@ -48,7 +50,11 @@ function cleanDefinition(text) {
 export function extractAcronymPairs(text) {
   // NFC primero: con acentos descompuestos (o + tilde combinante)
   // las clases de caracteres parten las palabras por la mitad.
-  const noComments = String(text).normalize("NFC").replace(/<!--[\s\S]*?-->/g, " ");
+  // BOAR-127 (0.1.132): el strip de comentarios va a punto fijo
+  // (stripAll) y los cierres huérfanos («-->» sin apertura)
+  // salen también: con una sola pasada, «a <!-<!-- -->- x -->
+  // b» dejaba el residuo ensamblado «a <!- - x --> b».
+  const noComments = stripAll(String(text).normalize("NFC"), /<!--[\s\S]*?-->/g, " ").replace(/-->/g, " ");
   const found = new Map();
   const add = (acronym, definition) => {
     const acr = acronym.trim();

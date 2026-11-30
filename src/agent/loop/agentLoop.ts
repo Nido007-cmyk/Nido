@@ -1146,7 +1146,11 @@ async function runAgentLoopCore(
   // nPredict=2048, solo quedan ~258 tokens para memoria+query+herramientas
   // (acantilado de presupuesto). Se calcula por paso según lo disponible.
   const maxNPredict = options.nPredict ?? 512;
-  const intent = classifyIntent(userText);
+  // Lote 0.1.132 (C-1): en la vía sin persona la clasificación
+  // va sin rellenos, como la extracción guardada de abajo
+  // (L-23): clasificar no puede anular lo pendiente del
+  // usuario como efecto lateral.
+  const intent = classifyIntent(userText, { fills: !options.restrictFastPathsToHandlers });
   const uiLang: FallbackLang = options.lang ?? "es";
   /**
    * NEVER-SILENT 2026-10-11: antes, si el modelo no producía nada usable,
@@ -1288,10 +1292,23 @@ async function runAgentLoopCore(
   // de la pregunta anterior. Hasta la 0.1.24 la pregunta no guardaba
   // estado y la respuesta caía a conocimiento, sin borrar ni leer nada.
   const pendingChoice = options.choiceStore?.current ?? null;
+  // Lote 0.1.132 (S-C1): en una corrida sin persona
+  // (restrictFastPathsToHandlers) la elección pendiente no se
+  // consume: se olvida y el turno sigue. El armado ya tenía la
+  // guarda (L-28, en stashChoice) y el consumo era el espejo
+  // que faltaba: sin ella, un llamador que pasara el almacén
+  // compartido a una corrida programada ejecutaría la lectura
+  // o el borrado elegidos ante un texto con forma de ordinal,
+  // y hasta respondería «cancelado» o repetiría la pregunta
+  // sin nadie delante. Hoy lo salvaba el cableado (la vía
+  // programada no pasa almacén); ahora lo salva el código.
+  if (pendingChoice && options.choiceStore && options.restrictFastPathsToHandlers) {
+    options.choiceStore.current = null;
+  }
   // 0.1.37 (auditoría): caducada o con pinta de orden nueva → se olvida y
   // el turno sigue su curso normal (choiceTurnKind decide, igual que en
   // la puerta del chat).
-  if (pendingChoice && options.choiceStore && choiceTurnKind(userText, pendingChoice) === "none") {
+  else if (pendingChoice && options.choiceStore && choiceTurnKind(userText, pendingChoice) === "none") {
     options.choiceStore.current = null;
   } else if (pendingChoice && options.choiceStore) {
     const resolution = resolveChoiceReply(userText, pendingChoice.candidates);

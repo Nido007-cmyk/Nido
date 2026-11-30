@@ -1,0 +1,92 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * Lote de la casa 0.1.132 · auditoría profesional n.º 2, frente E,
+ * partidas E-1 (MEDIA) y E-5 (BAJA-MEDIA), sobre el arranque:
+ *
+ * - E-1: el recordatorio de una vez que venció con el proceso
+ *   muerto lo muestra el sistema a su hora (NotifyEngine) y al
+ *   abrir la app volvía a salir por notifyNow: dos avisos del
+ *   mismo hecho. Con la constancia nativa de entrega, el
+ *   arranque lo completa SIN re-avisar.
+ * - E-5: sin permiso de notificaciones, el vencido se marcaba
+ *   cumplido al abrir sin haberse mostrado en ninguna
+ *   superficie: desaparecía en silencio. Ahora no se completa:
+ *   queda pendiente y visible hasta que haya permiso o se
+ *   toque.
+ *
+ * Arnés: el patrón de dailySummary.test.ts (módulos simulados).
+ */
+import { describe, expect, it, vi, beforeEach } from "vitest";
+
+const calls: string[] = [];
+let notifyOk = true;
+let delivered: string[] = [];
+let dueList: Array<{ id: string; text: string; repeat?: string | null }> = [];
+
+vi.mock("../notify/notifications", () => ({
+  initNotifications: async () => notifyOk,
+  notifyNow: async (_title: string, text: string) => { calls.push(`notifyNow:${text}`); },
+  refreshBriefingNotification: async () => {},
+  cancelBriefingNotification: async () => {},
+  cancelReminderNotification: async (id: string) => { calls.push(`cancelNotif:${id}`); },
+  scheduleReminderNotification: async () => {},
+  scheduleTaskNotification: async () => true,
+  reminderNotificationTitle: () => "NIDO · Reminder",
+  consumeEngineMigration: async () => false,
+  consumeDeliveredReminderIds: async () => new Set(delivered),
+}));
+vi.mock("../agent/memory/memoryStore", () => ({
+  getDueReminders: async () => dueList,
+  completeReminder: async (id: string) => { calls.push(`complete:${id}`); },
+  listReminders: async () => [],
+  snapshot: async () => ({ facts: [] }),
+}));
+vi.mock("../agent/tools/handlers", () => ({ upcomingEventsForBriefing: async () => null }));
+vi.mock("../models/settings", () => ({
+  getDailySummaryEnabled: async () => false,
+  getDisabledToolNames: async () => [],
+  getLanguageId: async () => "es",
+}));
+
+import { runStartupRoutines } from "./startup";
+
+beforeEach(() => {
+  calls.length = 0;
+  notifyOk = true;
+  delivered = [];
+  dueList = [{ id: "r1", text: "tomar la pastilla", repeat: null }];
+});
+
+describe("0.1.132 E-1 · el vencido ya entregado por el sistema no se re-avisa", () => {
+  it("con constancia de entrega: se completa sin notifyNow", async () => {
+    delivered = ["r1"];
+    await runStartupRoutines();
+    expect(calls).toContain("complete:r1");
+    expect(calls.filter((c) => c.startsWith("notifyNow"))).toEqual([]);
+  });
+  it("sin constancia: se avisa una vez y se completa (el camino de siempre)", async () => {
+    await runStartupRoutines();
+    expect(calls).toContain("notifyNow:tomar la pastilla");
+    expect(calls).toContain("complete:r1");
+  });
+});
+
+describe("0.1.132 E-5 · sin permiso, el vencido no se completa en silencio", () => {
+  it("notifyOk=false: ni aviso ni cumplido; queda pendiente", async () => {
+    notifyOk = false;
+    await runStartupRoutines();
+    expect(calls.filter((c) => c.startsWith("notifyNow"))).toEqual([]);
+    expect(calls).not.toContain("complete:r1");
+  });
+  it("el repetido sigue avanzando su fecha aunque no haya permiso (no es un vencido que desaparece)", async () => {
+    notifyOk = false;
+    dueList = [{ id: "r2", text: "regar las plantas", repeat: "week" }];
+    await runStartupRoutines();
+    expect(calls).toContain("complete:r2");
+  });
+});

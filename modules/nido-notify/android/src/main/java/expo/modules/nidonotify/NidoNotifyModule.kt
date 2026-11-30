@@ -143,6 +143,12 @@ class NidoNotifyModule : Module() {
       if (present) NotifyEngine.deleteLegacyStore(ctx)
       present
     }
+
+    // Lote 0.1.132 (E-1): la constancia de entregas del motor,
+    // consumida al leerla (ver NotifyEngine.consumeDelivered).
+    AsyncFunction("consumeDeliveredIdentifiersAsync") {
+      NotifyEngine.consumeDelivered(context)
+    }
   }
 
   /**

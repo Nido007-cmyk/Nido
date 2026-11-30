@@ -165,6 +165,30 @@ export async function consumeEngineMigration(): Promise<boolean> {
   }
 }
 
+/**
+ * Lote 0.1.132 (auditoría n.º 2, E-1): los recordatorios que el
+ * sistema YA mostró mientras el proceso estaba muerto. El
+ * motor nativo deja constancia de cada entrega y esta lectura
+ * la consume: devuelve los ids de recordatorio entregados
+ * (sin el prefijo) para que el arranque los complete sin
+ * volver a avisarlos (el listener de entregas solo corre con
+ * la app viva, y el fallback de arranque los re-avisaba:
+ * dos avisos del mismo hecho). Sin módulo o sin constancia,
+ * conjunto vacío: el arranque avisa como siempre.
+ */
+export async function consumeDeliveredReminderIds(): Promise<Set<string>> {
+  try {
+    const ids = await Notifications.consumeDeliveredIdentifiersAsync();
+    const out = new Set<string>();
+    for (const id of ids) {
+      if (id.startsWith(REMINDER_PREFIX)) out.add(id.slice(REMINDER_PREFIX.length));
+    }
+    return out;
+  } catch {
+    return new Set<string>();
+  }
+}
+
 /** Programa el aviso de un recordatorio. Devuelve false si no se pudo. */
 // 2026-10-10: variable eliminada junto con el Alert (ver abajo).
 export async function scheduleReminderNotification(

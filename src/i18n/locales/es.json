@@ -1597,7 +1597,7 @@
   },
   "multilingual": {
     "title": "Búsqueda en español y portugués",
-    "body": "Entiende preguntas en español y portugués y encuentra los artículos correctos aunque estén escritos en inglés. Descarga un modelo de 126 MB y rehace el índice de búsqueda en segundo plano; mientras tanto la búsqueda por palabras sigue funcionando. Todo esto pasa en este dispositivo.",
+    "body": "Entiende preguntas en español y portugués y encuentra los artículos correctos aunque estén escritos en inglés. Descarga un modelo de 132 MB y rehace el índice de búsqueda en segundo plano; mientras tanto la búsqueda por palabras sigue funcionando. Todo esto pasa en este dispositivo.",
     "statusOn": "Activada: se usa el modelo de búsqueda multilingüe.",
     "statusOff": "Desactivada: modelo de búsqueda solo en inglés.",
     "downloading": "Descargando el modelo… {{pct}}%",
@@ -1606,7 +1606,7 @@
     "disabled": "De vuelta al modelo de búsqueda solo en inglés.",
     "failed": "No se pudo cambiar el modelo de búsqueda: {{error}}",
     "confirmOnTitle": "¿Activar la búsqueda en español y portugués?",
-    "confirmOnBody": "NIDO descargará un modelo de 126 MB (una sola vez) y rehará el índice de búsqueda en segundo plano. Puede tardar unos minutos y puedes seguir conversando. Si usas el paquete Wikipedia Vital, descarga abajo su versión multilingüe para buscar en él en español o portugués.",
+    "confirmOnBody": "NIDO descargará un modelo de 132 MB (una sola vez) y rehará el índice de búsqueda en segundo plano. Puede tardar unos minutos y puedes seguir conversando. Si usas el paquete Wikipedia Vital, descarga abajo su versión multilingüe para buscar en él en español o portugués.",
     "confirmOffTitle": "¿Desactivar la búsqueda en español y portugués?",
     "confirmOffBody": "NIDO volverá al modelo de búsqueda solo en inglés y rehará el índice de búsqueda en segundo plano.",
     "turnOn": "Activar",
@@ -1868,7 +1868,7 @@
             "title": "Búsqueda en español y portugués",
             "what": "Entiende preguntas en español y portugués y encuentra el artículo correcto aunque esté en inglés.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → «$t(multilingual.title)» → $t(multilingual.turnOn) (descarga un modelo de 126 MB, una sola vez).",
+              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → «$t(multilingual.title)» → $t(multilingual.turnOn) (descarga un modelo de 132 MB, una sola vez).",
               "Espera «Preparando la búsqueda»: puedes seguir conversando mientras tanto.",
               "Opcional: descarga «Wikipedia Vital (búsqueda multilingüe)», de unos 156 MB."
             ],
@@ -1999,7 +1999,7 @@
             "title": "Respaldo",
             "what": "Guarda una copia cifrada de tus datos para no perderlos si cambias de tablet.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.recovery) → Backup → $t(backup.createButton).",
+              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.recovery) → Respaldo → $t(backup.createButton).",
               "Copia y guarda la clave que te muestra: sin ella el respaldo no se puede abrir.",
               "Comparte el archivo a un lugar seguro."
             ]
@@ -2300,7 +2300,7 @@
     "lfm2_5-8b-a1b-q4km": "Mezcla de expertos: 8B en total, ~1,5B activos por token. El más rápido de nuestra prueba (~15 tokens/s) y el que mejor razona, pero piensa antes de responder: dale más margen de respuesta. ~5,2 GB.",
     "gemma-4-e4b-it-q4_0": "Local y privado. El modelo de Google para dispositivos. Equilibrio entre rendimiento y privacidad (~5,2 GB).",
     "corpus-standard": "1.000 temas más sacados de Wikipedia para la búsqueda local. ~600 KB.",
-    "corpus-full": "4.000 temas más sacados de Wikipedia para la búsqueda local. ~2,4 MB.",
+    "corpus-full": "4.000 temas más sacados de Wikipedia para la búsqueda local. ~2,6 MB.",
     "wiki-vital5": "Las introducciones de los ~50.000 Artículos Vitales de Wikipedia (nivel 5), para buscar sin conexión. ~164 MB.",
     "wiki-vital5-e5": "Las introducciones de los ~50.000 Artículos Vitales de Wikipedia, para buscar sin conexión en español, portugués e inglés. ~164 MB.",
     "nido-esencial": "174 guías sin conexión (58 en cada idioma: español, inglés y portugués) de primeros auxilios, salud en casa, desastres y supervivencia. ~1,23 MB.",

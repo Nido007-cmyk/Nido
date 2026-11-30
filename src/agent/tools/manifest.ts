@@ -84,6 +84,10 @@ export const LOCAL_TOOLS: ToolDefinition[] = [
     parameters: {
       text: { type: "string", description: "Qué recordar", required: true },
       at: { type: "string", description: "Fecha/hora ISO local", required: true, format: "iso-datetime" },
+      // Lote 0.1.132 (S-E1): la repetición declarada también en
+      // el esquema; sin este parámetro el modelo no podía ni
+      // pedirla y «cada día» nacía como aviso único.
+      repeat: { type: "string", description: "Repetición opcional: day, week, month o year" },
     },
   },
   {

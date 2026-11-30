@@ -858,7 +858,14 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   // «despiértame a las 7», «me acorde às 7», «wake me at 7» creaban
   // nada: caían al modelo. El verbo va en su grupo para saber si es un
   // aviso (su texto puede ser la propia orden cuando no hay tarea).
-  const m = /((?:agr[ée]game|cr[ée]ame|ponme|crea)(?=\s+(?:una?\s+)?(?:cita|recordatorio|aviso|alarma)(?![a-záéíóúñ]))|(?:pon|agrega|a[ñn]ade|programa)(?=\s+(?:una?\s+)?(?:cita|recordatorio|aviso)(?![a-záéíóúñ]))|recu[ée]rdame|me\s+recuerdas|me\s+(?:puedes|podr[ií]as)\s+recordar|(?:puedes|podr[ií]as)\s+recordarme|me\s+(?:avisas|puedes\s+avisar|podr[ií]as\s+avisar)|remember me to|remind me(?: to)?|(?:voc[eê]\s+)?(?:pode|podes|poderia)\s+me\s+lembrar(?!\s+que\b)(?:\s+de)?|me\s+lembrar(?!\s+que\b)(?:\s+de)?|me lembr[ae](?!\s+que\b)(?: de)?|lembr[ae]-me(?: de)?|av[íi]same|despi[ée]rtame|despertame|me\s+avisa|me\s+acord[ae]|acord[ae]-me|wake\s+me(?:\s+up)?|let\s+me\s+know|pon(?:me)?\s+una\s+alarma|set\s+(?:a|an|my)\s+(?:reminder|alarm)(?:\s+for)?|no\s+me\s+dejes\s+olvidar|(?:me\s+)?(?:p[õo]e|coloca|cria|crie|faz|fa[çc]a)\s+um\s+lembrete|(?:me\s+)?(?:p[õo]e|coloca|cria|crie|define|defina)\s+um\s+alarme(?:\s+para)?|que\s+no\s+se\s+me\s+olvide|don'?t\s+let\s+me\s+forget(?:\s+to)?|(?:que\s+)?no\s+se\s+(?:te|me)\s+(?:olvide|pase)(?:\s+de)?|no\s+(?:te\s+)?olvides(?:\s+de)?|acu[ée]rdate\s+de|recuerda|don'?t\s+forget\s+to|do\s+not\s+forget\s+to|n[aã]o\s+(?:se\s+)?esque[cç]a(?:\s+de)?|n[aã]o\s+esque[cç]as(?:\s+de)?|n[aã]o\s+se\s+esque[cç]e(?:\s+de)?)\s+(?:una?\s+)?(?:cita|recordatorio|reminder)?\s*(.+)/i.exec(trimmed);
+  // Lote 0.1.132 (auditoría n.º 2, D-6/D-8): «create»/«make» entran
+  // en el grupo inglés de «set a reminder» («create a reminder
+  // tomorrow at 5» daba null en las dos vías; sus gemelas es/pt sí
+  // llegaban) y «cria/crie» admite el «um» opcional en pt («cria
+  // lembrete amanhã às 5» era la única forma sin artículo que no
+  // llegaba). La guarda de interrogativas de la capa sigue fuera:
+  // «how do I create a reminder…» no crea nada.
+  const m = /((?:agr[ée]game|cr[ée]ame|ponme|crea)(?=\s+(?:una?\s+)?(?:cita|recordatorio|aviso|alarma)(?![a-záéíóúñ]))|(?:pon|agrega|a[ñn]ade|programa)(?=\s+(?:una?\s+)?(?:cita|recordatorio|aviso)(?![a-záéíóúñ]))|recu[ée]rdame|me\s+recuerdas|me\s+(?:puedes|podr[ií]as)\s+recordar|(?:puedes|podr[ií]as)\s+recordarme|me\s+(?:avisas|puedes\s+avisar|podr[ií]as\s+avisar)|remember me to|remind me(?: to)?|(?:voc[eê]\s+)?(?:pode|podes|poderia)\s+me\s+lembrar(?!\s+que\b)(?:\s+de)?|me\s+lembrar(?!\s+que\b)(?:\s+de)?|me lembr[ae](?!\s+que\b)(?: de)?|lembr[ae]-me(?: de)?|av[íi]same|despi[ée]rtame|despertame|me\s+avisa|me\s+acord[ae]|acord[ae]-me|wake\s+me(?:\s+up)?|let\s+me\s+know|pon(?:me)?\s+una\s+alarma|(?:set|create|make)\s+(?:a|an|my)\s+(?:reminder|alarm)(?:\s+for)?|no\s+me\s+dejes\s+olvidar|(?:me\s+)?(?:(?:p[õo]e|coloca|faz|fa[çc]a)\s+um\s+lembrete|(?:cria|crie)\s+(?:um\s+)?lembrete)|(?:me\s+)?(?:p[õo]e|coloca|cria|crie|define|defina)\s+um\s+alarme(?:\s+para)?|que\s+no\s+se\s+me\s+olvide|don'?t\s+let\s+me\s+forget(?:\s+to)?|(?:que\s+)?no\s+se\s+(?:te|me)\s+(?:olvide|pase)(?:\s+de)?|no\s+(?:te\s+)?olvides(?:\s+de)?|acu[ée]rdate\s+de|recuerda|don'?t\s+forget\s+to|do\s+not\s+forget\s+to|n[aã]o\s+(?:se\s+)?esque[cç]a(?:\s+de)?|n[aã]o\s+esque[cç]as(?:\s+de)?|n[aã]o\s+se\s+esque[cç]e(?:\s+de)?)\s+(?:una?\s+)?(?:cita|recordatorio|reminder)?\s*(.+)/i.exec(trimmed);
   if (!m) return null;
   // 0.1.37 (auditoría): el verbo tiene que abrir la orden. Delante solo
   // cabe una fecha («mañana recuérdame…») o una cortesía («oye, …»). Así
@@ -1371,15 +1378,25 @@ function parseTimerDuration(raw: string): number | null {
 
 const TIMER_FORMS: Array<{ re: RegExp }> = [
   // ES: «pon un temporizador de 10 minutos (para la pasta)»
-  { re: /^(?:pon(?:me)?|inicia|empieza|activa|crea)\s+(?:un\s+)?(?:temporizador|timer)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
-  { re: /^(?:temporizador|timer)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
+  // Lote 0.1.132 (auditoría n.º 2, E-3): «cronómetro» entra en
+  // las formas es, como «cronômetro» ya estaba en las pt:
+  // «pon un cronómetro de 5 minutos» daba null y caía a rutas
+  // genéricas en vez de al temporizador determinista.
+  // Barrido 0.1.132: el artículo definido y la preposición de
+  // destino entran en las tres lenguas a la vez («pon el
+  // temporizador a 3 minutos», «put the timer on for 3
+  // minutes», «põe o temporizador para 3 minutos» daban null:
+  // solo casaban «un/a/um» + «de/for»). Sin duración válida
+  // sigue sin haber temporizador: la forma sola no basta.
+  { re: /^(?:pon(?:me)?|inicia|empieza|activa|crea)\s+(?:(?:un|el)\s+)?(?:temporizador|cron[oó]metro|timer)\s+(?:(?:de|a|para)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
+  { re: /^(?:temporizador|cron[oó]metro|timer)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
   // EN: «set a timer for 10 minutes (for the pasta)»
-  { re: /^(?:set|start)\s+(?:a\s+)?timer\s+(?:for\s+)?(.+?)(?:\s+(?:for|to)\s+(.+))?$/i },
+  { re: /^(?:set|start|put)\s+(?:(?:a|the)\s+)?timer\s+(?:on\s+)?(?:for\s+)?(.+?)(?:\s+(?:for|to)\s+(.+))?$/i },
   { re: /^timer\s+(?:for\s+)?(.+?)(?:\s+(?:for|to)\s+(.+))?$/i },
   // 0.1.35: «10 minute timer» (la duración delante).
   { re: /^(?:(?:set|start)\s+)?(?:a\s+)?(\d+\s*(?:-\s*)?(?:second|sec|minute|min|hour)s?)\s+timer(?:\s+(?:for|to)\s+(.+))?$/i },
   // PT: «coloca um temporizador de 10 minutos (para a massa)»
-  { re: /^(?:coloca|inicia|come[çc]a|ativa|p[õo]e|ponha)\s+(?:um\s+)?(?:temporizador|cron[ôo]metro|timer)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
+  { re: /^(?:coloca|inicia|come[çc]a|ativa|p[õo]e|ponha)\s+(?:(?:um|o)\s+)?(?:temporizador|cron[ôo]metro|timer)\s+(?:(?:de|para)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
   // 0.1.42 (barrido): «cuenta 3 minutos», «cronometra 5 minutos».
   { re: /^(?:cuenta|cronometra|count|conta)\s+(\d+\s*(?:segundos?|seconds?|minutos?|minutes?|min|horas?|hours?))(?:\s+(?:para|de|for)\s+(.+))?$/i },
   { re: /^(?:temporizador|cron[ôo]metro)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },

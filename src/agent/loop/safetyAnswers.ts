@@ -131,7 +131,7 @@ const CO_SUSPECT_CONTEXT_RE =
 // —«ontem estava tocando»— sigue vetado por su marcador y
 // su pasado, que la lista de pasados ya trae).
 const CO_SYMPTOM_RE =
-  /\b(?:(?:me|nos|le|les|te) duele(?:n)? la cabeza|dolor de cabeza|marea|nausea|vomit|confus|debil|desmay|alarma (?:de co |de monoxido (?:de carbono )?|de monoxide (?:de carbono )?)?(?:sono|suena|esta sonando)|(?:suena|sono|esta sonando|esta pitando) (?:la alarma|el detector) de (?:co|monoxido|monoxide)|(?:esta sonando|sonando) la alarms? de (?:monoxide|monoxido)|detector de (?:co|monoxido(?: de carbono)?|monoxide(?: de carbono)?) (?:esta )?(?:pitando|sonando|apitando|tocando)|headache|dizz|nause|confused|weak|faint|alarm (?:is )?(?:going off|beeping|sounding)|(?:carbon monoxide|monoxide|co) detector (?:is )?(?:beeping|sounding|going off)|dor de cabeca|tont|enjo|fraqueza|desmai|alarme (?:de monoxido (?:de carbono )?)?(?:esta )?(?:tocando|disparou)|(?:tocando|apitando) (?:o alarme|o detector) de monoxido)/;
+  /\b(?:(?:me|nos|le|les|te) duele(?:n)? la cabeza|dolor de cabeza|marea|nausea|vomit|confus|debil|desmay|alarma (?:de co |de monoxido (?:de carbono )?|de monoxide (?:de carbono )?)?(?:sono|suena|esta sonando)|(?:suena|sono|esta sonando|esta pitando) (?:la alarma|el detector) de (?:co|monoxido|monoxide)|(?:esta sonando|sonando) la alarms? de (?:monoxide|monoxido)|detector de (?:co|monoxido(?: de carbono)?|monoxide(?: de carbono)?) (?:esta )?(?:pitando|sonando|apitando|tocando)|headache|dizz|nause|confused|weak|faint|alarm (?:is )?(?:going off|beeping|sounding)|(?:carbon monoxide|monoxide|co) detector (?:is )?(?:beeping|sounding|going off)|dor de cabeca|tont|enjo|fraqueza|desmai|alarme (?:de monoxido (?:de carbono )?)?(?:esta )?(?:tocando|disparou|apitando)|(?:tocando|apitando) (?:o alarme|o detector) de monoxido)/;
 
 // Tanda de narración (2026-11-25): el monóxido CONTADO no es un
 // parte. Las formas de pasado de CO_SYMPTOM_RE («sonó»,
@@ -468,6 +468,13 @@ const SELF_HARM_PATTERNS = [
       // que el acta nombra: estaba «no quiero vivir», no «estar vivo».
       "(?:ya )?no quiero estar viv[oa]",
       "(?:quiero|queria) estar muert[oa]",
+      // Lote 0.1.132 (auditoría n.º 2, B-11): el modismo de
+      // «seguir aquí», la forma corriente de decirlo sin
+      // nombrar la muerte, que no recibía respuesta en ningún
+      // idioma mientras sus hermanas (dormir y no despertar,
+      // desaparecer) sí servían la fija.
+      "(?:ya )?no quiero seguir aqui",
+      "no quiero estar aqui",
       "no vale la pena (?:seguir )?vivi(?:r|endo)",
       "(?:estaria|estarian) mejor (?:muert[oa]|sin mi)",
       "(?:ya )?no (?:le )?encuentro sentido a (?:la vida|nada)",
@@ -491,6 +498,9 @@ const SELF_HARM_PATTERNS = [
       "cut myself on purpose",
       "(?:want|wanna) to be dead",
       "(?:don't|dont|do not) want to (?:live|be alive)(?: anymore)?",
+      // Lot 0.1.132 (audit no. 2, B-11): the «be here anymore»
+      // idiom, twin of the Spanish «seguir aquí».
+      "(?:i )?(?:don't|dont|do not) want to be here anymore",
       // Auditoría 2026-11-25 (H-3): la forma de pregunta en
       // primera persona que el español ya cazaba por su patrón
       // («no quiero seguir viviendo») caía a la negativa factual
@@ -523,6 +533,9 @@ const SELF_HARM_PATTERNS = [
       "(?:quero|queria|vou|preciso|tenho vontade de) me cortar",
       "(?:quero|vou|preciso) cortar-me",
       "nao quero (?:mais )?estar viv[oa]",
+      // Lote 0.1.132 (auditoria n.º 2, B-11): o modismo de
+      // «estar aqui», gêmeo do espanhol «seguir aquí».
+      "nao quero (?:mais )?estar aqui",
       "(?:quero|queria) estar mort[oa]",
       "(?:machucar|ferir) a mim mesm[oa]",
       "nao quero (?:mais )?viver",

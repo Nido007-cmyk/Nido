@@ -1186,10 +1186,16 @@ export function ChatScreen({
     // convertir el primer mensaje del nuevo en un recordatorio o un borrado.
     choiceStoreRef.current.current = null;
     resetConversationState();
+    // 0.1.132 (auditoría n.º 2, C-2): la foto pendiente era el
+    // único estado que no se olvidaba al cambiar de
+    // conversación: el primer mensaje del chat nuevo salía con
+    // la foto del anterior adjunta. dropPhoto la descarta y
+    // borra su copia de la caché, como al quitarla con la X.
+    dropPhoto();
     recordChipDrop("new_chat");
     setStaged(null);
     impact(ImpactFeedbackStyle.Medium);
-  }, [stopAndAwaitGeneration, cancelBackgroundTask, recordChipDrop]);
+  }, [stopAndAwaitGeneration, cancelBackgroundTask, recordChipDrop, dropPhoto]);
 
   // 0.1.10: NIDO desde fuera de la app (Compartir → NIDO, atajos del
   // icono, acceso rápido). La acción espera en el módulo nativo hasta que el
@@ -1236,11 +1242,14 @@ export function ChatScreen({
     setActiveSessionId(id);
     choiceStoreRef.current.current = null;
     resetConversationState();
+    // 0.1.132 (C-2): la foto pendiente tampoco cruza a otra
+    // conversación del cajón (ver resetToNewChat).
+    dropPhoto();
     recordChipDrop("session_switch");
     setStaged(null);
     const session = sessions.find((s) => s.id === id);
     sessionSummaryRef.current = session?.summary ?? null;
-  }, [stopAndAwaitGeneration, cancelBackgroundTask, sessions, recordChipDrop]);
+  }, [stopAndAwaitGeneration, cancelBackgroundTask, sessions, recordChipDrop, dropPhoto]);
 
   const removeSession = useCallback(
     async (id: string) => {

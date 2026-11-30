@@ -49,6 +49,7 @@ interface NidoNotifyNative {
   dismissNotificationAsync(identifier: string): Promise<void>;
   dismissAllNotificationsAsync(): Promise<void>;
   consumeLegacyStoreAsync(): Promise<boolean>;
+  consumeDeliveredIdentifiersAsync(): Promise<string[]>;
   addListener(event: "onNotificationReceived", listener: (e: { identifier: string }) => void): Subscription;
 }
 
@@ -130,4 +131,13 @@ export function addNotificationReceivedListener(listener: (n: DeliveredNotificat
  */
 export async function consumeLegacyStoreAsync(): Promise<boolean> {
   return native().consumeLegacyStoreAsync();
+}
+
+/**
+ * Lote 0.1.132 (E-1): los identificadores que el sistema ya
+ * mostró (también con la app cerrada), consumidos al leerlos:
+ * el arranque los completa sin volver a avisarlos.
+ */
+export async function consumeDeliveredIdentifiersAsync(): Promise<string[]> {
+  return native().consumeDeliveredIdentifiersAsync();
 }

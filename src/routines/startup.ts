@@ -27,6 +27,7 @@ import {
   scheduleTaskNotification,
   reminderNotificationTitle,
   consumeEngineMigration,
+  consumeDeliveredReminderIds,
 } from "../notify/notifications";
 import { upcomingEventsForBriefing } from "../agent/tools/handlers";
 import { formatDay } from "../agent/loop/toolRouter";
@@ -90,6 +91,14 @@ export async function runStartupRoutines(): Promise<void> {
   const notifyOk = await initNotifications();
 
   try {
+    // Lote 0.1.132 (E-1): la constancia nativa de lo ya
+    // entregado con el proceso muerto, consumida una vez.
+    let deliveredIds: ReadonlySet<string> = new Set<string>();
+    try {
+      deliveredIds = await consumeDeliveredReminderIds();
+    } catch {
+      deliveredIds = new Set<string>();
+    }
     const due = await getDueReminders();
     for (const r of due) {
       // 0.1.32: un recordatorio que se repite lo avisa el sistema con su
@@ -100,7 +109,17 @@ export async function runStartupRoutines(): Promise<void> {
         await completeReminder(r.id);
         continue;
       }
-      if (notifyOk) {
+      // Lote 0.1.132 (E-5): sin permiso de notificaciones no se
+      // completa: completarlo aquí lo cerraba sin haberse
+      // mostrado en ninguna superficie (ni aviso, ni lista de
+      // pendientes, porque ya no lo era). Queda pendiente y
+      // visible en «qué recordatorios tengo» y en el gestor,
+      // hasta que haya permiso o la persona lo toque.
+      if (!notifyOk) continue;
+      // Lote 0.1.132 (E-1): si el sistema ya lo mostró, se
+      // completa sin re-avisar; notifyNow queda solo para lo
+      // vencido nunca entregado.
+      if (!deliveredIds.has(r.id)) {
         await notifyNow(reminderNotificationTitle(), r.text);
       }
       await cancelReminderNotification(r.id);

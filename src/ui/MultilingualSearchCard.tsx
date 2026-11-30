@@ -9,7 +9,7 @@
  * Diseño: docs/design/BUSQUEDA_MULTILINGUE.md.
  *
  * Optional for existing installs (new installs in es/pt get it from the
- * setup wizard). Turning it on downloads the multilingual model (~126 MB,
+ * setup wizard). Turning it on downloads the multilingual model (~132 MB,
  * verified like every catalog asset), switches to it and rebuilds the
  * vectors in the background. Keyword search keeps working meanwhile.
  * Turning it off goes back to the original English model the same way.

@@ -57,3 +57,12 @@ describe("mineGuides", () => {
     expect(dea?.inVariants).toBe(false);
   });
 });
+
+describe("BOAR-127 · el comentario ensamblado no mina (0.1.132)", () => {
+  it("el caso BOAR no deja residuo minable y el par vecino sigue minando", () => {
+    expect(extractAcronymPairs("a <!-<!-- -->- x --> b")).toEqual([]);
+    expect(
+      extractAcronymPairs("La reanimación cardiopulmonar (RCP) primero. a <!-<!-- -->- x --> b"),
+    ).toEqual([{ acronym: "RCP", definition: "reanimación cardiopulmonar" }]);
+  });
+});

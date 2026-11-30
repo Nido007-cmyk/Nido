@@ -747,6 +747,21 @@ export function quantitiesOf(text: string): Quantity[] {
       raw = 0.5;
       decimals = 1;
       span = 1;
+    } else if (t === "a" || t === "an") {
+      // Lote 0.1.132 (auditoría n.º 2, D-4): el artículo inglés
+      // como «uno» ante la unidad de tiempo — «a week», «a
+      // day», «a month» —, la gemela que faltaba de la familia
+      // de duraciones en palabra: es/pt leen «una semana»,
+      // «um dia» por su número en letra (WN_SMALL) y el inglés
+      // no producía cantidad alguna, así que «for 3 days»
+      // salía como «for a week» sin chocar con nada. Solo
+      // tiempo: es la familia que las gemelas ya juzgan, y el
+      // artículo ante otra unidad no se convierte en cifra.
+      const u = lookupUnit(tokens, i + 1, false);
+      if (!u || u.dim !== "tiempo") continue;
+      raw = 1;
+      decimals = 0;
+      span = 1;
     } else {
       const wn = parseWordNumber(tokens, i);
       if (!wn) continue;

@@ -58,6 +58,17 @@ data class NotifyRequest(
 object NotifyEngine {
   private const val TAG = "nido-notify"
   private const val STORE = "nido.notify.requests"
+  /**
+   * Lote 0.1.132 (auditoría n.º 2, E-1): la constancia de
+   * entregas — identificador → instante en que se mostró.
+   * Solo identificadores (UUID o con prefijo) e instantes:
+   * ningún texto del usuario, así que no necesita el sellado
+   * del almacén de avisos. Vive aparte porque el aviso de una
+   * sola vez se olvida (forget) al disparar, y la constancia
+   * tiene que sobrevivir a ese olvido hasta que JS la consuma
+   * al arrancar.
+   */
+  private const val DELIVERED_STORE = "nido.notify.delivered"
   /** El almacén que dejaba expo-notifications (texto de los avisos en claro). */
   const val LEGACY_EXPO_STORE = "expo.modules.notifications.SharedPreferencesNotificationsStore"
   const val ACTION_FIRE = "expo.modules.nidonotify.FIRE"
@@ -248,6 +259,28 @@ object NotifyEngine {
     prefs(ctx).edit().remove(identifier).apply()
   }
 
+  // ---- constancia de entregas (E-1) ----
+
+  private fun deliveredPrefs(ctx: Context) =
+    ctx.getSharedPreferences(DELIVERED_STORE, Context.MODE_PRIVATE)
+
+  /** Anota que un aviso se mostró de verdad (post lo llama solo tras mostrarlo). */
+  private fun markDelivered(ctx: Context, identifier: String) {
+    deliveredPrefs(ctx).edit().putLong(identifier, System.currentTimeMillis()).apply()
+  }
+
+  /**
+   * Los identificadores entregados desde la última lectura, y
+   * la constancia queda consumida (vacía). Al arrancar, JS la
+   * lee una vez para completar sin re-avisar lo que el sistema
+   * ya mostró con el proceso muerto.
+   */
+  fun consumeDelivered(ctx: Context): List<String> {
+    val ids = deliveredPrefs(ctx).all.keys.toList()
+    if (ids.isNotEmpty()) deliveredPrefs(ctx).edit().clear().apply()
+    return ids
+  }
+
   // ---- alarmas ----
 
   private fun fireIntent(ctx: Context, identifier: String): PendingIntent {
@@ -306,6 +339,8 @@ object NotifyEngine {
     val ids = prefs(ctx).all.keys.toList()
     for (id in ids) alarmManager(ctx).cancel(fireIntent(ctx, id))
     prefs(ctx).edit().clear().commit()
+    // La constancia de entregas también: cancelar todo es empezar de cero.
+    deliveredPrefs(ctx).edit().clear().apply()
     // El almacén viejo de expo también lleva texto de avisos: fuera.
     deleteLegacyStore(ctx)
   }
@@ -385,6 +420,11 @@ object NotifyEngine {
       Log.w(TAG, "Sin permiso para mostrar ${request.identifier}")
       return
     }
+    // Lote 0.1.132 (E-1): constancia persistente de la entrega,
+    // además del aviso en vivo a JS. Sin permiso no se llega
+    // aquí (el catch de arriba vuelve antes): lo no mostrado
+    // no consta como entregado.
+    markDelivered(ctx, request.identifier)
     onDelivered?.invoke(request.identifier)
   }
 
