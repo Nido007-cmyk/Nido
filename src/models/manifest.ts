@@ -814,7 +814,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // after download.
     revision: "d1e9cb7b1ba331c524cecdb85270e8f86954e814",
     license: "CC BY-SA 4.0 (Wikipedia)",
-    description: "4,000 more Wikipedia-derived topics for local RAG. ~2.4MB.",
+    description: "4,000 more Wikipedia-derived topics for local RAG. ~2.6MB.",
     required: false,
   },
   {

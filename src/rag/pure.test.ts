@@ -596,7 +596,12 @@ describe("fitChunksToBudget (adversaria H-07): ni muñones ni restos sin marca",
   // estimador y paga su recargo medido, así que dejó de ser neutro
   // para calibrar presupuestos; en minúscula la estimación del relleno
   // es la de siempre y la aritmética de esta sala se mantiene.
-  const TIGHT_FIXED = "f".repeat(7390);
+  // Lote 0.1.132 (E-2): la entrada renderizada lleva el encierro
+  // <untrusted> (44 caracteres por fuente, coste real que la
+  // medición cuenta como lo que el modelo recibe): el relleno
+  // baja en esa misma medida y la sala para el CUERPO — el
+  // escenario de la sonda — queda la de siempre.
+  const TIGHT_FIXED = "f".repeat(7390 - 44);
   const decoyBody = H07_SENTENCE.repeat(21).trimEnd();
   const goodBody = "La cita es el martes 10 de noviembre a las 9:30 en la sala 214 del segundo piso.";
 
@@ -634,7 +639,8 @@ describe("fitChunksToBudget (adversaria H-07): ni muñones ni restos sin marca",
     // frases de ~400 — ni su primera frase cabe, así que no puede
     // entrar ni como resto; el segundo, de frases cortas, entra
     // truncado por encima del suelo de utilidad (≥ 320).
-    const midFixed = "f".repeat(7185);
+    // (Menos los 44 del encierro <untrusted> de E-2, como arriba.)
+    const midFixed = "f".repeat(7185 - 44);
     const longSentence =
       "La pintura al óleo sobre lienzo, trabajada con capas muy finas y secado lento entre mano y mano, " +
       "con veladuras sucesivas de color y un barniz final mate que protege la superficie durante décadas " +

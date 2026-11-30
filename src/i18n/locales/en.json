@@ -1597,7 +1597,7 @@
   },
   "multilingual": {
     "title": "Spanish & Portuguese search",
-    "body": "Understands questions in Spanish and Portuguese and finds the right articles even when they're written in English. Downloads a 126 MB model and rebuilds the search index in the background; keyword search keeps working meanwhile. All of this happens on this device.",
+    "body": "Understands questions in Spanish and Portuguese and finds the right articles even when they're written in English. Downloads a 132 MB model and rebuilds the search index in the background; keyword search keeps working meanwhile. All of this happens on this device.",
     "statusOn": "On: multilingual search model in use.",
     "statusOff": "Off: English-only search model.",
     "downloading": "Downloading the model… {{pct}}%",
@@ -1606,7 +1606,7 @@
     "disabled": "Back to the English-only search model.",
     "failed": "Couldn't change the search model: {{error}}",
     "confirmOnTitle": "Turn on Spanish & Portuguese search?",
-    "confirmOnBody": "NIDO will download a 126 MB model (only once) and rebuild the search index in the background. It can take a few minutes and you can keep chatting. If you use the Wikipedia Vital pack, download its multilingual version below to search it in Spanish or Portuguese.",
+    "confirmOnBody": "NIDO will download a 132 MB model (only once) and rebuild the search index in the background. It can take a few minutes and you can keep chatting. If you use the Wikipedia Vital pack, download its multilingual version below to search it in Spanish or Portuguese.",
     "confirmOffTitle": "Turn off Spanish & Portuguese search?",
     "confirmOffBody": "NIDO will go back to the English-only search model and rebuild the search index in the background.",
     "turnOn": "Turn on",
@@ -1868,7 +1868,7 @@
             "title": "Spanish and Portuguese search",
             "what": "Understands questions in Spanish and Portuguese and finds the right article even when it's in English.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → “$t(multilingual.title)” → $t(multilingual.turnOn) (downloads a 126 MB model, once).",
+              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → “$t(multilingual.title)” → $t(multilingual.turnOn) (downloads a 132 MB model, once).",
               "Wait for “Preparing search”: you can keep chatting meanwhile.",
               "Optional: download “Wikipedia Vital (multilingual search)”, about 156 MB."
             ],
@@ -2300,7 +2300,7 @@
     "lfm2_5-8b-a1b-q4km": "Mixture of experts: 8B total, ~1.5B active per token. Fastest in our benchmark (~15 tok/s) and the best reasoning, but it thinks before answering, so give it a bigger answer budget. ~5.2GB.",
     "gemma-4-e4b-it-q4_0": "Private Local. Google's on-device model. Balanced performance and privacy (~5.2GB).",
     "corpus-standard": "1,000 additional Wikipedia-derived topics for local RAG. ~600KB.",
-    "corpus-full": "4,000 more Wikipedia-derived topics for local RAG. ~2.4MB.",
+    "corpus-full": "4,000 more Wikipedia-derived topics for local RAG. ~2.6MB.",
     "wiki-vital5": "Introductions of Wikipedia's ~50,000 Vital Articles (level 5), searchable offline. ~164MB.",
     "wiki-vital5-e5": "Introductions of Wikipedia's ~50,000 Vital Articles, searchable offline in Spanish, Portuguese and English. ~164MB.",
     "nido-esencial": "174 offline guides (58 each in Spanish, English and Portuguese) on first aid, health at home, disasters and survival. ~1.23MB.",

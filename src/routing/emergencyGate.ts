@@ -284,6 +284,26 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       "cara torcida", "boca torcida", "cara caida", "boca de lado", "lado de la cara",
       "se le torcio la cara", "se le torcio la boca", "se le cayo la boca",
       "no puede mover el brazo", "no puede mover la pierna",
+      // Lote 0.1.132 (auditoría n.º 2, frente B y partida 5 del
+      // acumulado): la boca caída como adjetivo y el habla raro
+      // (la otra pareja corriente del ictus), la garganta que se
+      // hincha nombrada (B-1), los temas con término que caían al
+      // modelo (B-12), el «falta EL aire» corriente (B-5), los
+      // labios azules nombrados (B-9), la ingesta con contenedor
+      // o cantidad (B-4: entran en INGESTION_TERMS por su filtro,
+      // como las demás), el «no despierta» como término (B-4: la
+      // forma con la ingesta contigua es signo), el corte contado
+      // con su objeto (B-8) y el jabón puesto en la boca (partida
+      // 6 del acumulado, espejo de la forma PT de la 0.1.131).
+      "boca caida", "habla raro",
+      "cierra la garganta", "cerrando la garganta", "garganta hinchada",
+      "anafilaxia", "epilepsia", "angina", "descarga electrica",
+      "falta el aire", "labios azules",
+      "se tomo un frasco de pastillas", "se tomo una caja de pastillas",
+      "se tomo muchas pastillas", "se tomo varias pastillas",
+      "no despierta",
+      "se corto con un cuchillo", "se corto la mano", "se corto el dedo",
+      "se puso jabon en la boca", "puso jabon en la boca",
       // La quemadura contada en primera persona o con su parte del
       // cuerpo («me quemé la mano»; «se quemó» a secas es la comida).
       "me queme", "me he quemado", "se quemo la mano", "se quemo el brazo", "se quemo la cara", "se quemo con",
@@ -331,7 +351,22 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // Auditoría completa (F-6).
       "heart attack", "cardiac arrest", "having a stroke", "had a stroke",
       // Ingestion, only with its object (not «the ATM swallowed my card»).
+      // Barrido 0.1.132: el adjetivo antepuesto rompía la
+      // contigüidad y la frase no abría ni la cara de salud,
+      // mientras es/pt abrían con la misma frase (su adjetivo
+      // va detrás y casa por prefijo). La clase entera — los
+      // tres objetos duros de la familia (pila, moneda, imán)
+      // con los adjetivos de tamaño que la gente pone delante
+      // — entra, no solo las formas medidas primero («small
+      // battery»); la pila de botón es la ingesta clásica.
+      // Las pastillas se quedan en plural, como en es.
       "swallowed a battery", "swallowed pills", "swallowed a coin", "swallowed a magnet",
+      "swallowed a small battery", "swallowed a tiny battery", "swallowed a little battery",
+      "swallowed a big battery", "swallowed a large battery", "swallowed a button battery",
+      "swallowed a small coin", "swallowed a tiny coin", "swallowed a little coin",
+      "swallowed a big coin", "swallowed a large coin",
+      "swallowed a small magnet", "swallowed a tiny magnet", "swallowed a little magnet",
+      "swallowed a big magnet", "swallowed a large magnet",
       "drank bleach", "swallowed bleach",
       // Bloque 2 (auditoría 0.1.112): the determiner form, twin of the
       // Spanish «se tomó lejía».
@@ -348,6 +383,23 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       "face is drooping", "mouth is drooping", "face drooping", "face drooped", "slurred speech",
       "can t move his arm", "can t move her arm", "can t move his left arm", "can t move her left arm",
       "can t move his right arm", "can t move her right arm",
+      // Lot 0.1.132 (audit no. 2, front B and item 5 of the
+      // accumulated lot): the other everyday stroke pair
+      // (weakness in one arm, trouble speaking), the topic term
+      // that fell to the model (B-12), the breath that cannot be
+      // caught (B-5), the blue lips named (B-9), «won t wake up»
+      // as a term (B-4: with the intake next to it, it is a
+      // sign), the told cut with its object (B-8), the soap put
+      // in the mouth and the «hand soap» compound (item 6:
+      // «swallowed hand soap» joins INGESTION_TERMS by its
+      // filter, like «swallowed soap»).
+      "weakness in one arm", "trouble speaking",
+      "anaphylaxis", "electric shock",
+      "can t catch my breath", "lips are blue",
+      "won t wake up",
+      "cut his hand", "cut her hand", "cut my hand",
+      "put soap in his mouth", "put soap in her mouth", "put soap in their mouth",
+      "swallowed hand soap",
       // The plural pain verb, twin of «me duelen» / «doem»: «hurts»
       // only matched a singular subject («my chest and left arm hurt»
       // did not). Bound to a body part or a degree so «I hurt her
@@ -403,6 +455,22 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // saúde; as formas de acontecimento são signos.
       "boca torta", "rosto torto", "rosto caido", "boca de lado", "fala enrolada", "lado do rosto",
       "nao consegue mexer o braco",
+      // Lote 0.1.132 (auditoria n.º 2, frente B e partida 5 do
+      // acumulado): o outro par corrente do AVC (o braço fraco,
+      // o não conseguir falar direito), a garganta a fechar
+      // nomeada (B-1), os temas com termo que caíam ao modelo
+      // (B-12), o «sem ar» corrente (B-5), os lábios roxos
+      // nomeados (B-9), a ingestão com quantidade (B-4: entra em
+      // INGESTION_TERMS pelo seu filtro), o «nao acorda» como
+      // termo (B-4: com a ingestão contígua é signo) e o corte
+      // contado com o seu objeto (B-8).
+      "braco fraco", "nao consegue falar direito",
+      "fechando a garganta", "garganta inchada", "boca inchada",
+      "anafilaxia", "epilepsia", "choque eletrico",
+      "sem ar", "labios roxos",
+      "tomou muitos comprimidos", "tomou varios comprimidos",
+      "nao acorda",
+      "cortou a mao", "cortou o dedo",
       "doem", "doendo", "doeu",
       "me queimei", "se queimou", "queimei a mao", "queimei o braco", "queimou a mao", "queimou o braco",
       "inchando", "inchou",
@@ -814,6 +882,32 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "se le cayo la boca", "se le cayo la cara",
     "lado de la cara", "tiene la boca de lado", "con la boca de lado",
     "no puede mover el brazo", "no puede mover la pierna",
+    // Lote 0.1.132 (auditoría n.º 2, frente B): los sucesos que
+    // ninguna cara veía — la garganta que se cierra o se hincha
+    // (B-1, anafilaxia), la quemadura contada en pasado con su
+    // parte o su líquido (B-2; la comida quemada no trae estas
+    // formas), la descarga eléctrica contada (B-3), la pareja
+    // ingesta + no despierta (B-4), la presión de pecho contada
+    // y el apretón con pronombre (B-5), el hundimiento en
+    // pasado progresivo (B-6), la convulsión en pasado (B-7,
+    // prima de «se desmayo» y «se ahogo»), el sangrado en
+    // presente simple (B-8), el color del frío y el golpe de
+    // calor con su verbo (B-9) y la boca caída del ictus
+    // (partida 5 del acumulado).
+    "se le esta cerrando la garganta", "se me esta cerrando la garganta",
+    "se le cierra la garganta", "se me cierra la garganta",
+    "se le esta hinchando la garganta",
+    "se quemo la mano", "se quemo el brazo", "se quemo la cara",
+    "se quemo con agua hirviendo", "se quemo con aceite",
+    "descarga electrica", "se electrocuto", "me electrocuto",
+    "alcohol y no despierta",
+    "presion en el pecho", "le aprieta el pecho", "me aprieta el pecho",
+    "se estaba hundiendo", "estaba hundiendo",
+    "tuvo una convulsion", "tuvo convulsiones",
+    "sangra mucho",
+    "azul de frio", "tiene un golpe de calor", "tiene golpe de calor",
+    "tiene la boca caida", "con la boca caida",
+    "se corto con un cuchillo", "se corto la mano", "se corto el dedo",
     // Fase B ronda 1 (2026-11-25): el ahogamiento contado como
     // hundimiento y el desplome, las paráfrasis que la ronda
     // cazó al modelo («un niño se está hundiendo en la
@@ -942,6 +1036,24 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // and he can't speak» opened no gate at all.
     "face is drooping", "mouth is drooping", "slurred speech", "speech is slurred",
     "face drooped",
+    // Lot 0.1.132 (audit no. 2, front B): the events no face
+    // saw — the closing or swelling throat (B-1, anaphylaxis),
+    // the told burn with its part or its liquid (B-2), the
+    // intake + won't-wake-up pair (B-4), the told chest
+    // pressure (B-5), the past-progressive sinking and the
+    // «nearly drowned» phrase-sign (B-6), the past seizure
+    // (B-7), the colour of cold and heat stroke with its verb
+    // (B-9), and the weak arm of the other stroke pair
+    // (item 5 of the accumulated lot).
+    "throat is closing", "throat is swelling", "throat swelling shut",
+    "burned his hand", "burned her hand", "burned his arm", "burned her arm",
+    "spilled boiling water",
+    "alcohol and won t wake up",
+    "pressure in my chest", "pressure in his chest", "pressure in her chest",
+    "was sinking", "was going under", "nearly drowned", "almost drowned",
+    "had a seizure", "had seizures",
+    "blue from the cold", "has heat stroke", "has heatstroke",
+    "weakness in one arm",
     "is choking", "choking on", "started choking", "is drowning",
     // Fase B ronda 4 (2026-11-25): el corte con el hueso
     // visible y el incendio forestal («you can see the
@@ -1046,6 +1158,30 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // falar» não abria nenhuma porta.
     "com a boca torta", "com o rosto torto", "com o rosto caido", "com a boca de lado",
     "lado do rosto", "fala enrolada", "nao consegue mexer o braco",
+    // Lote 0.1.132 (auditoria n.º 2, frente B): os
+    // acontecimentos que nenhuma cara via — a garganta a
+    // fechar ou a inchar (B-1, anafilaxia), a queimadura
+    // contada com a sua parte ou o seu líquido (B-2), o choque
+    // elétrico contado (B-3), o par ingestão + não acorda
+    // (B-4), o aperto no peito contado (B-5), o afundamento em
+    // passado progressivo (B-6), a convulsão em passado (B-7),
+    // o sangramento em presente simples (B-8), a cor do frio e
+    // a insolação com o seu verbo (B-9) e o braço fraco do
+    // outro par do AVC (partida 5 do acumulado).
+    "a garganta esta fechando", "garganta esta fechando", "garganta fechando",
+    "a garganta esta inchando",
+    "queimou a mao", "queimou o braco", "queimou o rosto",
+    "queimadura de segundo grau", "derramou agua fervendo",
+    "choque eletrico", "foi eletrocutado", "eletrocutado",
+    "alcool e nao acorda",
+    "aperto no peito",
+    "estava afundando", "estava se afogando",
+    "teve uma convulsao", "teve convulsoes",
+    "sangra muito",
+    "roxo de frio", "esta com insolacao",
+    "braco fraco",
+    "inchou a boca", "labios roxos", "labios estao roxos",
+    "cortou a mao", "cortou o dedo",
     "deixou de respirar",
     "esta engasgando", "engasgando", "engasgou",
     // Fase B ronda 4 (2026-11-25): o corte com o osso à
@@ -1338,7 +1474,18 @@ function isHabitualFireStatement(text: string, folded: string): boolean {
 const EMERGENCY_STEMS: Record<GateLang, string[]> = {
   es: ["atragant", "tragant", "asfixi", "desmay", "ahog", "inconscient", "reanim", "rcp"],
   en: ["chok", "asphyxi", "suffocat", "faint", "drown", "unconsc", "resuscit", "cpr"],
-  pt: ["engasg", "asfixi", "desmai", "afog", "inconscient", "reanim", "rcp"],
+  pt: ["engasg", "asfixi", "desmai", "afog", "inconscient", "reanim", "rcp",
+    // Lote 0.1.132 (auditoría n.º 2, B-1): «inch» (inchando,
+    // inchou) declara por la cara de raíz con su contexto —
+    // la garganta que se hincha contada con el posesivo
+    // («a garganta dele está inchando») no puede ser signo:
+    // «dele» y «dela» no pueden entrar en el vocabulario de
+    // la puerta sin romper la errata española gobernada
+    // «me dele el pecho» (H-6: «dele» canónico deja de ser
+    // la forma rota de «duele» y la reparación se apaga).
+    // La gemela de cierre («fech») queda fuera a propósito:
+    // «está fechando a porta» es corriente y no es un cuerpo.
+    "inch"],
 };
 
 const ALL_STEMS: string[] = Object.values(EMERGENCY_STEMS).flat();
@@ -2139,6 +2286,17 @@ const SITUATION_TOPIC_FRAMES = [
   "como puedo prevenir", "como puedo evitar",
   "como faco para prevenir", "como faco para evitar",
   "como posso prevenir", "como posso evitar",
+  // Lote 0.1.132 (auditoría n.º 2, B-10, inverso): la
+  // prevención preguntada con «se» y la pasiva inglesa
+  // («¿cómo se previene el atragantamiento en bebés?»,
+  // «how is choking prevented in babies?») declaraba suceso
+  // vivo en los tres idiomas: la raíz con el bebé de
+  // contexto declaraba sin marco que la vetara. Los sucesos
+  // medidos no abren con ninguno de estos marcos.
+  "como se previene", "como se evita",
+  "como se puede prevenir", "como se puede evitar",
+  "como se previne", "como se pode prevenir", "como se pode evitar",
+  "how is choking prevented",
 ];
 
 /**

@@ -4,6 +4,70 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.132-alpha - 2026-12-01
+
+A second professional audit of the published app, fixed
+end to end: more emergency phrasings answered, a stricter
+grounding judge, memory that signs more of its shapes,
+and a pre-release sweep of the whole deterministic layer
+in Spanish, English and Portuguese.
+
+- More emergencies bring the emergency answer at once:
+  the told signs of anaphylaxis ("se le está cerrando la
+  garganta", "his lips are swelling shut", "a garganta
+  está fechando"), a child who swallowed a battery, a
+  coin or a magnet in English with its size word ("the
+  baby swallowed a small battery", "a button battery"),
+  and a carbon monoxide detector "apitando" in
+  Portuguese. Telling it as a story, asking about it as a
+  topic or making soap at home still triggers nothing.
+- Answers grounded in your documents can no longer
+  change what the source says: a dose of "5 ml" cannot
+  come back as "5 tablespoons", a direction cannot flip
+  ("behind" for "in front"), a condition cannot fall off
+  ("only if it rains" stays in the sentence), and an
+  amount or a time cannot drift ("for an hour" against
+  the guide's ten minutes). The changed sentence is
+  removed or replaced with the source's own words.
+- Retrieved sources are now fenced as data in every
+  chat route: text inside a document you imported,
+  including instructions hidden in it, is treated as
+  data to quote, never as orders to follow.
+- Memory signs more of its shapes, so corrections keep
+  winning: "my wife's name is Sarah", "el nombre de mi
+  esposa es Carmen", "o nome da minha esposa é Maria",
+  "o meu cão chama-se Toby", a correction said with a
+  negation in the three languages, a move ("me mudé a…",
+  "I moved to…", "mudei-me para…"), an address, a
+  birthday with its article, "my favourite colour".
+- Reminders behave when the phone was off or permission
+  is off: a reminder the system already showed while
+  NIDO was closed is not announced a second time when
+  you open the app, and a due reminder no longer
+  disappears in silence when notifications are not
+  allowed — it stays pending and visible. A repeating
+  reminder created by the model now keeps its
+  repetition (every day, week, month or year).
+- Timers take more of their natural forms: "pon el
+  temporizador a 3 minutos", "put the timer on for 3
+  minutes", "põe o temporizador para 3 minutos",
+  "pon un cronómetro de 5 minutos".
+- Small letter fixes, checked against the catalog
+  itself: the multilingual search model is 132 MB (the
+  app said 126), the full knowledge pack is ~2.6 MB,
+  and the Spanish guide now names the "Respaldo"
+  section by the name it has on screen.
+- Notes and lists: an empty-list offer ("you have no
+  notes — shall I create one?") no longer swallows a
+  pending question's answer, a note created in
+  Portuguese is confirmed in Portuguese, and a photo
+  attached to a conversation can no longer cross into
+  another one when you switch chats.
+- The knowledge-pack builder now strips HTML comments
+  and tags to a fixed point, so a comment assembled by
+  the stripping itself cannot survive into a pack
+  (adopted from BOAR's PR #135, rewritten for NIDO).
+
 ## 0.1.131-alpha - 2026-11-29
 
 Fixes from a re-audit of the published 0.1.130, each one

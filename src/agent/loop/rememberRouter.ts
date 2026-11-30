@@ -759,6 +759,9 @@ export function extractSelfName(userText: string): string | null {
     new RegExp(`^my\\s+name\\s+is\\s+(${NAME_SRC})$`, "i"),
     new RegExp(`^(?:o\\s+)?meu\\s+nome\\s+(?:é|e)\\s+(${NAME_SRC})$`, "i"),
     new RegExp(`^eu\\s+me\\s+chamo\\s+(${NAME_SRC})$`, "i"),
+    // Lote 0.1.132 (auditoría n.º 2, A-8): la énclise
+    // («chamo-me Carlos»), espejo del marco de factAttribute.
+    new RegExp(`^(?:eu\\s+)?chamo-me\\s+(${NAME_SRC})$`, "i"),
   ];
   for (const re of patterns) {
     const m = re.exec(t);
@@ -842,6 +845,9 @@ function extractImplicitFactCore(userText: string): RememberExtraction | null {
     /^(?:mi|el|la)\s+(?:cumpleaños|cumpleanos|aniversario)\b/i.test(t) ||
     /^(?:el|la)\s+(?:cumpleaños|cumpleanos|aniversario)\s+de\b/i.test(t) ||
     /^(?:my|meu|minha|o|a)\s+(?:birthday|aniversário|aniversario)\b/i.test(t) ||
+    // Lote 0.1.132 (A-7): el posesivo PT con su artículo
+    // («o meu aniversário é…»), espejo de factAttribute.
+    /^(?:o|a)\s+(?:meu|minha)\s+(?:aniversário|aniversario)\b/i.test(t) ||
     /^(?:the|o)\s+(?:birthday|aniversário)\s+(?:of|de|da|do)\b/i.test(t) ||
     // 0.1.31 (auditoría del loop): «my mom's birthday is March 15» caía
     // al conocimiento; el español y el portugués ya se guardaban.
@@ -853,12 +859,17 @@ function extractImplicitFactCore(userText: string): RememberExtraction | null {
     return { content: t.charAt(0).toUpperCase() + t.slice(1), category: "preference" };
   }
   // "vivo en X" / "I live in X" / "moro em X" (1-4 palabras de lugar).
-  const home = /^(?:vivo en|i live in|moro em|eu moro em)\s+([\p{L}][\p{L}\s.'-]{1,40})$/iu.exec(t);
+  // Lote 0.1.132 (A-2): las formas de mudanza, espejo del marco
+  // home de factAttribute, para que la mudanza también se
+  // capture sin gatillo.
+  const home = /^(?:vivo en|i live in|moro em|eu moro em|me mud[eé] a|me he mudado a|i moved to|mudei(?:-me)? para|eu mudei(?:-me)? para)\s+([\p{L}][\p{L}\s.'-]{1,40})$/iu.exec(t);
   if (home && home[1].trim().split(/\s+/).length <= 4) return done(t);
   // Favoritos: "mi X favorito/a es Y", "my favorite X is Y", PT.
   if (
     /^mi\s+.+\s+favorit[oa]\s+es\s+.+/i.test(t) ||
     /^my\s+favorite\s+.+\s+is\s+.+/i.test(t) ||
+    // Lote 0.1.132 (A-9): la grafía británica, espejo de factAttribute.
+    /^my\s+favourite\s+.+\s+is\s+.+/i.test(t) ||
     /^meu\s+.+\s+favorito\s+(?:é|e)\s+.+/i.test(t) ||
     /^minha\s+.+\s+favorita\s+(?:é|e)\s+.+/i.test(t)
   ) {
@@ -872,8 +883,10 @@ function extractImplicitFactCore(userText: string): RememberExtraction | null {
   // no se guarda (precisión > cobertura en memoria automática).
   const noun =
     /^(mi)\s+(coche|carro|auto|teléfono|telefono|celular|banco|correo|dirección|direccion|equipo|perro|gato|mascota|ciudad|pueblo|trabajo)\s+(?:es|se llama)\s+(.+)$/i.exec(t) ||
-    /^(my)\s+(car|phone|bank|email|dog|cat|team|city|job)\s+is\s+(.+)$/i.exec(t) ||
-    /^(meu|minha)\s+(carro|telefone|celular|banco|correio|time|cachorro|gato|cidade|trabalho)\s+(?:é|e|se chama)\s+(.+)$/i.exec(t);
+    /^(my)\s+(car|phone|bank|email|address|dog|cat|team|city|job)\s+is\s+(.+)$/i.exec(t) ||
+    // Lote 0.1.132 (A-6): «endereço» y el artículo opcional PT,
+    // espejo del marco noun de factAttribute.
+    /^(?:(?:o|a)\s+)?(meu|minha)\s+(carro|telefone|celular|banco|correio|endereço|endereco|time|cachorro|gato|cidade|trabalho)\s+(?:é|e|se chama)\s+(.+)$/i.exec(t);
   if (noun) {
     if (SENSITIVE_NOUN.test(noun[2])) return null;
     // El valor debe ser un dato (nombre/marca/lugar), no una descripción:

@@ -139,7 +139,7 @@ const NOUN_CANON: Record<string, string> = {
   telefono: "phone", celular: "phone", phone: "phone", telefone: "phone",
   banco: "bank", bank: "bank",
   correo: "email", email: "email", correio: "email",
-  direccion: "address",
+  direccion: "address", address: "address", endereco: "address",
   equipo: "team", team: "team", time: "team",
   perro: "dog", dog: "dog", cachorro: "dog",
   gato: "cat", cat: "cat",
@@ -187,8 +187,27 @@ function birthdayValue(original: string, folded: string, lang: "es" | "en", fram
  */
 export function factAttribute(text: string): FactAttribute | null {
   const original = (text ?? "").trim().replace(/[.!]+$/, "");
-  const f = fold(original.replace(LEAD_FILLER_RE, "")).trim();
+  let f = fold(original.replace(LEAD_FILLER_RE, "")).trim();
   if (!f) return null;
+
+  // — Lote 0.1.132 (auditoría n.º 2, A-3): la corrección con
+  //   negación se reescribe a su forma afirmativa antes de
+  //   firmar. «Mi perro ya no se llama Rex, se llama Toby»
+  //   no instanciaba ningún marco (el de mascota va anclado a
+  //   «se llama» a secas), así que la fila quedaba SIN clave
+  //   con la frase negada entera por contenido, y la
+  //   corrección siguiente con un valor nuevo ya no la
+  //   cazaba: el contexto acababa afirmando dos nombres. La
+  //   reescritura deja el hecho en la forma que los marcos ya
+  //   firman, con el valor nuevo: la fila vuelve a tener
+  //   clave y cualquier corrección posterior la dirime por
+  //   atributo, como manda la doctrina de «gana lo último».
+  const corrEs = /^(.+?) ya no se llama\s+.+?,\s*se llama\s+(.+)$/.exec(f);
+  if (corrEs) f = `${corrEs[1]} se llama ${corrEs[2]}`;
+  const corrPt = /^(.+?) ja nao se chama\s+.+?,\s*(?:se chama|chama-se)\s+(.+)$/.exec(f);
+  if (corrPt) f = `${corrPt[1]} se chama ${corrPt[2]}`;
+  const corrEn = /^(.+?) (?:isn't|is not) called\s+.+?\s+anymore,\s*(?:he|she|it)'s called\s+(.+)$/.exec(f);
+  if (corrEn) f = `${corrEn[1]} is called ${corrEn[2]}`;
 
   // — Alergias: la sustancia va EN la clave; cada sustancia es su hecho.
   for (const re of ALLERGY_RES) {
@@ -213,6 +232,45 @@ export function factAttribute(text: string): FactAttribute | null {
     if (canon) return { key: `diet:${canon}`, value: canon, singleValued: false };
   }
 
+  // — Lote 0.1.132 (auditoría n.º 2, A-4): conteo de hijos y
+  //   estado civil, espejo de las filas que DIET_ALLERGY_RES
+  //   ya captura en rememberRouter. Se capturaban solos y no
+  //   firmaban nada: la corrección afirmativa («tengo dos
+  //   hijos» → «tengo tres hijos», «estoy casado» → «estoy
+  //   divorciado») dejaba las dos filas servidas. El valor
+  //   del conteo se canoniza a dígito (palabra de número en
+  //   los tres idiomas) para que «dos» y «2» firmen igual;
+  //   el del estado, a su forma canónica única.
+  const NUM_CANON: Record<string, string> = {
+    un: "1", una: "1", uno: "1", um: "1", uma: "1", a: "1", an: "1", one: "1",
+    dos: "2", dois: "2", duas: "2", two: "2",
+    tres: "3", three: "3",
+    cuatro: "4", quatro: "4", four: "4",
+    cinco: "5", five: "5",
+  };
+  const childCount =
+    /^tengo (un|una|uno|dos|tres|cuatro|cinco|\d+) hij[oa]s?$/.exec(f) ??
+    /^i have (a|an|one|two|three|four|five|\d+) (?:kids?|children)$/.exec(f) ??
+    /^(?:eu )?tenho (um|uma|dois|duas|tres|quatro|cinco|\d+) filh[oa]s?$/.exec(f);
+  if (childCount) {
+    return { key: "count:hijos", value: NUM_CANON[childCount[1]] ?? childCount[1], singleValued: true };
+  }
+  const MARITAL_CANON: Record<string, string> = {
+    casado: "casado", casada: "casado", married: "casado",
+    soltero: "soltero", soltera: "soltero", solteiro: "soltero", solteira: "soltero", single: "soltero",
+    divorciado: "divorciado", divorciada: "divorciado", divorced: "divorciado",
+    viudo: "viudo", viuda: "viudo", viuvo: "viudo", viuva: "viudo", widowed: "viudo",
+    comprometido: "comprometido", comprometida: "comprometido", engaged: "comprometido",
+  };
+  const marital =
+    /^(?:estoy|soy) (casad[oa]|solter[oa]|divorciad[oa]|viud[oa]|comprometid[oa])$/.exec(f) ??
+    /^i(?:'m| am) (married|single|divorced|widowed|engaged)$/.exec(f) ??
+    /^(?:eu )?(?:sou|estou) (casad[oa]|solteir[oa]|divorciad[oa]|viuv[oa]|comprometid[oa])$/.exec(f);
+  if (marital) {
+    const v = MARITAL_CANON[marital[1]];
+    if (v) return { key: "marital:self", value: v, singleValued: true };
+  }
+
   // — Cumpleaños de una relación: «el cumpleaños de mi mamá…»,
   //   «o aniversário da minha mãe…» (el pt real dice da|do, no solo de),
   //   «my mom's birthday…», «the birthday of my…».
@@ -230,8 +288,10 @@ export function factAttribute(text: string): FactAttribute | null {
     };
   }
 
-  // — Cumpleaños propio.
-  if (/^(?:mi|my|meu|minha) (?:cumpleanos|aniversario|birthday)\b/.test(f)) {
+  // — Cumpleaños propio. Lote 0.1.132 (A-7): el artículo PT
+  //   opcional («o meu aniversário é…»), la misma admisión de
+  //   la partida 4 del acumulado en los demás marcos.
+  if (/^(?:(?:o|a) )?(?:mi|my|meu|minha) (?:cumpleanos|aniversario|birthday)\b/.test(f)) {
     return {
       key: "birthday:self",
       value: birthdayValue(original, f, /^my/.test(f) ? "en" : "es", ["cumpleanos", "aniversario", "birthday"]),
@@ -239,24 +299,35 @@ export function factAttribute(text: string): FactAttribute | null {
     };
   }
 
-  // — Nombre de mascota por especie.
+  // — Nombre de mascota por especie. Lote 0.1.132 (partidas
+  //   3 y 4 del acumulado): la pierna PT admite el artículo
+  //   («o meu…»), la énclise («chama-se») y «cão», las tres
+  //   causas medidas de que «o meu cão chama-se Toby» no
+  //   firmara nada (la normalización de énclise de L-30 vive
+  //   en normalizeFactText y no llega a esta capa).
   const pet =
     /^mi (perro|perra|gato|gata) se llama\s+(.+)$/.exec(f) ??
-    /^my (dog|cat) (?:is called|is named|'s name is)\s+(.+)$/.exec(f) ??
-    /^(?:meu|minha) (cachorro|cachorra|gato|gata) se chama\s+(.+)$/.exec(f);
+    // Barrido 0.1.132: el posesivo va PEGADO («my dog's name
+    // is…»); la forma anterior pedía un espacio antes de «'s»
+    // que el texto real no trae y la alternativa era código
+    // muerto. Con apóstrofo recto y tipográfico.
+    /^my (dog|cat)(?: (?:is called|is named)|['’]s name is)\s+(.+)$/.exec(f) ??
+    /^(?:(?:o|a) )?(?:meu|minha) (cachorro|cachorra|cao|gato|gata) (?:se chama|chama-se)\s+(.+)$/.exec(f);
   if (pet) {
-    const species = pet[1].startsWith("per") || pet[1] === "dog" || pet[1].startsWith("cachorr") ? "perro" : "gato";
+    const species = pet[1].startsWith("per") || pet[1] === "dog" || pet[1].startsWith("cachorr") || pet[1] === "cao" ? "perro" : "gato";
     const name = valueTokens(pet[2]).slice(0, 3).join(" ");
     if (!name) return null;
     return { key: `name:pet:${species}`, value: name, singleValued: true };
   }
 
-  // — Nombre propio.
+  // — Nombre propio. Lote 0.1.132 (A-8): la énclise PT
+  //   («chamo-me») entra en la lista, como en la mascota.
   const selfName =
     /^me llamo\s+(.+)$/.exec(f) ??
     /^mi nombre es\s+(.+)$/.exec(f) ??
     /^my name is\s+(.+)$/.exec(f) ??
     /^me chamo\s+(.+)$/.exec(f) ??
+    /^chamo-me\s+(.+)$/.exec(f) ??
     /^meu nome e\s+(.+)$/.exec(f);
   if (selfName) {
     const name = valueTokens(selfName[1]).slice(0, 3).join(" ");
@@ -264,12 +335,44 @@ export function factAttribute(text: string): FactAttribute | null {
     return { key: "name:self", value: name, singleValued: true };
   }
 
+  // — Lote 0.1.132 (auditoría n.º 2, A-1/S-1): nombre de una
+  //   relación de VALOR ÚNICO (el cónyuge). No existía marco
+  //   de nombre de relación: la corrección («mi esposa se
+  //   llama Ana» → «…María») no firmaba y las dos filas se
+  //   servían juntas, en hechos y en fichas. Solo cónyuge:
+  //   hermano e hijo admiten varios en la vida real y su
+  //   convivencia puede ser correcta (la ambigüedad legítima
+  //   que la auditoría acotó); esas relaciones quedan fuera
+  //   a propósito. La clave lleva el canon de REL_CANON.
+  const relName =
+    /^mi (esposa|esposo|marido) se llama\s+(.+)$/.exec(f) ??
+    // Barrido 0.1.132: el posesivo pegado, como en la mascota,
+    // y la construcción «el nombre de…» / «o nome de…», que no
+    // tenía marco en es ni en pt.
+    /^my (wife|husband)(?: (?:is called|is named)|['’]s name is)\s+(.+)$/.exec(f) ??
+    /^el nombre de mi (esposa|esposo|marido) es\s+(.+)$/.exec(f) ??
+    /^(?:(?:o|a) )?(?:meu|minha) (marido|esposa) (?:se chama|chama-se)\s+(.+)$/.exec(f) ??
+    /^o nome d(?:a|o) (?:meu|minha) (marido|esposa) e\s+(.+)$/.exec(f);
+  if (relName) {
+    const rel = REL_CANON[relName[1]] ?? relName[1];
+    const name = valueTokens(relName[2]).slice(0, 3).join(" ");
+    if (!name) return null;
+    return { key: `name:rel:${rel}`, value: name, singleValued: true };
+  }
+
   // — Residencia (solo primera persona). El valor con conjunción o
   //   verbo, o de más de 5 tokens, es frase compuesta: sin clave.
   const home =
     /^(?:yo )?vivo en\s+(.+)$/.exec(f) ??
     /^i live in\s+(.+)$/.exec(f) ??
-    /^(?:eu )?moro em\s+(.+)$/.exec(f);
+    /^(?:eu )?moro em\s+(.+)$/.exec(f) ??
+    // Lote 0.1.132 (A-2): la mudanza, la forma natural de
+    // corregir una residencia, con la misma clave y la misma
+    // guarda de frase compuesta de abajo.
+    /^me mude a\s+(.+)$/.exec(f) ??
+    /^me he mudado a\s+(.+)$/.exec(f) ??
+    /^i moved to\s+(.+)$/.exec(f) ??
+    /^mudei(?:-me)? para\s+(.+)$/.exec(f);
   if (home) {
     const rawTokens = home[1].split(/[^a-z0-9]+/).filter(Boolean);
     if (rawTokens.length > 5 || rawTokens.some((w) => COMPOUND_TOKENS.has(w))) return null;
@@ -279,8 +382,12 @@ export function factAttribute(text: string): FactAttribute | null {
   }
 
   // — Lugar de trabajo (valor corto, como el extractor implícito).
+  //   Lote 0.1.132 (A-5): «trabajo de» entra como en el
+  //   extractor, que ya lo captura («trabajo de médico» se
+  //   guardaba y no firmaba: el par de profesiones convivía).
   const job =
     /^trabajo en\s+(.+)$/.exec(f) ??
+    /^trabajo de\s+(.+)$/.exec(f) ??
     /^i work at\s+(.+)$/.exec(f) ??
     /^trabalho em\s+(.+)$/.exec(f);
   if (job) {
@@ -293,8 +400,8 @@ export function factAttribute(text: string): FactAttribute | null {
   // — Sustantivo curado: «mi coche es un…», «my car is a…», «meu carro é um…».
   const noun =
     /^mi (coche|carro|auto|telefono|celular|banco|correo|direccion|equipo|perro|gato|mascota|ciudad|pueblo|trabajo) (?:es|se llama)\s+(.+)$/.exec(f) ??
-    /^my (car|phone|bank|email|dog|cat|team|city|job) is\s+(.+)$/.exec(f) ??
-    /^(?:meu|minha) (carro|telefone|celular|banco|correio|time|cachorro|gato|cidade|trabalho) (?:e|se chama)\s+(.+)$/.exec(f);
+    /^my (car|phone|bank|email|address|dog|cat|team|city|job) is\s+(.+)$/.exec(f) ??
+    /^(?:(?:o|a) )?(?:meu|minha) (carro|telefone|celular|banco|correio|endereco|time|cachorro|gato|cidade|trabalho) (?:e|se chama|chama-se)\s+(.+)$/.exec(f);
   if (noun) {
     const canon = NOUN_CANON[noun[1]];
     const value = signature(noun[2]);
@@ -302,17 +409,43 @@ export function factAttribute(text: string): FactAttribute | null {
     return { key: `noun:${canon}`, value, singleValued: true };
   }
 
+  // — Lote 0.1.132 (auditoría n.º 2, A-10): la dosis vigente
+  //   de una medicación. «Tomo metformina 500 mg» → «tomo
+  //   metformina 850 mg» no firmaba nada y las dos dosis se
+  //   servían juntas. La clave lleva la sustancia plegada y
+  //   SOLO firma con dosis explícita (cifra + unidad de dosis
+  //   o de comprimidos): sin dosis no hay clave, y la
+  //   convivencia de fármacos distintos queda como hoy
+  //   (puede ser polimedicación legítima, sospecha S-A2).
+  const med =
+    /^tomo\s+(.+?)\s+(\d+(?:[.,]\d+)?)\s*(mg|ml|mcg|g|comprimidos?|tabletas?|capsulas?)$/.exec(f) ??
+    /^i take\s+(.+?)\s+(\d+(?:[.,]\d+)?)\s*(mg|ml|mcg|g|tablets?|capsules?|pills?)$/.exec(f);
+  if (med) {
+    const substance = valueTokens(med[1]).join(" ");
+    if (substance && substance.split(" ").length <= 3) {
+      const unit = med[3].replace(/s$/, "");
+      return { key: `med:${substance}`, value: `${med[2].replace(",", ".")} ${unit}`, singleValued: true };
+    }
+  }
+
   // — Favorito por sustantivo: la clave lleva el sustantivo plegado
   //   (sin léxico entre idiomas: «plato» y «dish» no se resuelven);
   //   el valor sí usa el mini-léxico de colores.
+  //   Lote 0.1.132 (A-9): la grafía británica («favourite»)
+  //   entra en la pierna EN y «colour» se canoniza a «color»
+  //   al firmar la clave — sin la canonización, la clave
+  //   favorite:colour no casaba con favorite:color y el par
+  //   entre grafías seguía conviviendo. La pierna PT admite
+  //   el artículo opcional, como los demás marcos.
   const fav =
     /^mi (\w+) favorit[oa] es\s+(.+)$/.exec(f) ??
-    /^my favorite (\w+) is\s+(.+)$/.exec(f) ??
-    /^(?:meu|minha) (\w+) favorit[oa] e\s+(.+)$/.exec(f);
+    /^my favou?rite (\w+) is\s+(.+)$/.exec(f) ??
+    /^(?:(?:o|a) )?(?:meu|minha) (\w+) favorit[oa] e\s+(.+)$/.exec(f);
   if (fav) {
     const value = signature(fav[2]);
     if (!value) return null;
-    return { key: `favorite:${fav[1]}`, value, singleValued: true };
+    const favNoun = fav[1] === "colour" ? "color" : fav[1];
+    return { key: `favorite:${favNoun}`, value, singleValued: true };
   }
 
   return null;

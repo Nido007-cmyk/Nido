@@ -688,6 +688,44 @@ export async function savePerson(input: {
     return updated;
   }
 
+  // Lote 0.1.132 (auditoría n.º 2, A-1): la relación de valor
+  // único (el cónyuge) se dirime por relación, espejo del
+  // dedup por nombre de arriba y del marco name:rel de
+  // factAttribute. savePerson deduplicaba solo por nombre:
+  // la corrección del nombre del cónyuge («mi esposa se
+  // llama Ana» → «…María») creaba una segunda ficha con la
+  // misma relación y las dos se servían. Si ya hay una ficha
+  // con esa relación canónica y otro nombre, la ficha se
+  // RENOMBRA (gana lo último dicho), no se duplica. Solo
+  // cónyuge: hermano, hijo y demás admiten varios.
+  const SPOUSE_REL_CANON: Record<string, string> = {
+    esposa: "esposa", wife: "esposa",
+    esposo: "esposo", marido: "esposo", husband: "esposo",
+  };
+  const relFold = (s: string): string =>
+    s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const inCanon = input.relationship ? SPOUSE_REL_CANON[relFold(input.relationship)] : undefined;
+  if (inCanon) {
+    const spouseCard = existing.find(
+      (p) => p.relationship && SPOUSE_REL_CANON[relFold(p.relationship)] === inCanon
+    );
+    if (spouseCard) {
+      const updated: Person = {
+        ...spouseCard,
+        name: input.name,
+        notes: input.notes?.slice(0, MAX_PERSON_NOTES_CHARS) ?? spouseCard.notes,
+        updatedAt: new Date().toISOString(),
+      };
+      await writeMemoryTransaction(async (db) => {
+        await db.runAsync(
+          "UPDATE people SET name = ?, notes = ?, updated_at = ? WHERE id = ?;",
+          [updated.name, updated.notes ?? null, updated.updatedAt, spouseCard.id]
+        );
+      });
+      return updated;
+    }
+  }
+
   const person: Person = {
     id: newId(),
     name: input.name,

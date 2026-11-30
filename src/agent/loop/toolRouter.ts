@@ -152,7 +152,13 @@ export type CalendarRange = "today" | "tomorrow" | "week" | "day";
  * regla es es/pt, el de la app es el otro y el texto no trae marcas propias
  * del idioma de la regla, se responde en el idioma de la app.
  */
-const ES_ONLY = /[ñ¿¡]|\b(?:que diga|tengo|mis|mi|el|los|las|del|para el|hoy|mañana|ahora|llamar|comprar|pagar la|y)\b/i;
+// Lote 0.1.132 (S-D1): «comprar» fuera de ES_ONLY — es palabra
+// compartida es/pt («comprar leite» es portugués), y como marca
+// «solo española» bloqueaba el desempate por el idioma de la
+// interfaz: «anota: comprar leite» con la interfaz en pt se
+// confirmaba en español. Las marcas con artículo («pagar la»,
+// «comprar o» en PT_ONLY) sí son de un solo idioma y se quedan.
+const ES_ONLY = /[ñ¿¡]|\b(?:que diga|tengo|mis|mi|el|los|las|del|para el|hoy|mañana|ahora|llamar|pagar la|y)\b/i;
 const PT_ONLY = /[ãõç]|\b(?:preciso|tenho|minhas?|meus?|você|não|amanhã|hoje|agora|ligar|comprar o|pagar a|e)\b|\bé\b/i;
 export function settleSharedLang<T extends { lang: RouterLang }>(action: T, text: string, uiLang: RouterLang | undefined): T {
   if (!uiLang || uiLang === action.lang) return action;
@@ -273,6 +279,8 @@ const LENIENT_COUNTDOWN_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
  * cómo pedirlo (sin inventar qué ni cuándo).
  */
 let emptyReminderList: { range: "today" | "tomorrow" | null; lang: RouterLang; at: number; turn: number } | null = null;
+/** Lote 0.1.132 (D-7): la oferta gemela para notas — ver noteEmptyNoteList. */
+let emptyNoteList: { lang: RouterLang; at: number; turn: number } | null = null;
 const OFFER_WINDOW_MS = 3 * 60_000;
 
 /**
@@ -292,6 +300,7 @@ export function resetConversationState(): void {
   pendingAsk = null;
   pendingStarter = null;
   emptyReminderList = null;
+  emptyNoteList = null;
 }
 function followupExpired(at: number, turn: number, now: Date): boolean {
   const t = now.getTime();
@@ -299,6 +308,18 @@ function followupExpired(at: number, turn: number, now: Date): boolean {
 }
 export function noteEmptyReminderList(range: "today" | "tomorrow" | null, lang: RouterLang, now: Date): void {
   emptyReminderList = { range, lang, at: now.getTime(), turn: followupTurn };
+}
+/**
+ * Lote 0.1.132 (auditoría n.º 2, D-7): la oferta de crear una
+ * nota tras la lista vacía, gemela de la de recordatorios. La
+ * de recordatorios existía desde la 0.1.34 y la de notas no:
+ * tras «Todavía no tienes notas guardadas», el «haz una» del
+ * usuario caía al modelo. Se arma al salir la lista de notas
+ * vacía (solo con persona, como su gemela) y su aceptación
+ * abre el arrancador de nota, que pregunta qué guardar.
+ */
+export function noteEmptyNoteList(lang: RouterLang, now: Date): void {
+  emptyNoteList = { lang, at: now.getTime(), turn: followupTurn };
 }
 const OFFER_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(?:s[ií],?\s+|vale,?\s+|ok,?\s+|bueno,?\s+)?(?:haz(?:me)?|crea(?:me)?|cr[eé]ame|pon(?:me)?|agr[eé]ga(?:me)?|a[ñn][aá]de(?:me)?)\s+(?:uno|un\s+recordatorio)$/i, lang: "es" },
@@ -310,6 +331,20 @@ function offerCreateAction(t: string, now: Date): ToolAction | null {
   if (!offer || followupExpired(offer.at, offer.turn, now)) return null;
   for (const { re, lang } of OFFER_CREATE_RULES) {
     if (re.test(t)) return { kind: "reminderOfferCreate", range: offer.range, lang };
+  }
+  return null;
+}
+
+const NOTE_OFFER_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
+  { re: /^(?:s[ií],?\s+|vale,?\s+|ok,?\s+|bueno,?\s+)?(?:haz(?:me)?|crea(?:me)?|cr[eé]ame|pon(?:me)?|agr[eé]ga(?:me)?|a[ñn][aá]de(?:me)?)\s+una$/i, lang: "es" },
+  { re: /^(?:yes,?\s+|ok,?\s+|sure,?\s+)?(?:make|create|add|write)\s+(?:me\s+)?one$/i, lang: "en" },
+  { re: /^(?:sim,?\s+|ok,?\s+)?(?:faz|fa[cç]a|cria|crie|p[oõ]e|coloca|escreve)\s+uma$/i, lang: "pt" },
+];
+function noteOfferCreateAction(t: string, now: Date): ToolAction | null {
+  const offer = emptyNoteList;
+  if (!offer || followupExpired(offer.at, offer.turn, now)) return null;
+  for (const { re, lang } of NOTE_OFFER_CREATE_RULES) {
+    if (re.test(t)) return { kind: "noteStarter", lang };
   }
   return null;
 }
@@ -408,12 +443,15 @@ const STARTER_RULES: Array<{ re: RegExp; tool: "note" | "reminder" | "message"; 
   { re: new RegExp(`^${POLITE}lembra-me de$`, "i"), tool: "reminder", lang: "pt" },
   { re: new RegExp(`^${POLITE}lembre-me de$`, "i"), tool: "reminder", lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:cria|faz|fa[çc]a|p[õo]e|coloca) um lembrete$`, "i"), tool: "reminder", lang: "pt" },
-  { re: new RegExp(`^${POLITE}(?:save|take|make|write|add|create) a note:?\\s*$`, "i"), tool: "note", lang: "en" },
+  { re: new RegExp(`^${POLITE}(?:save|take|make|write|add|create)(?:\\s+a)?\\s+note:?\\s*$`, "i"), tool: "note", lang: "en" },
   // Sin verbos pelados de una palabra («anota», «apunta»): la suite
   // adversaria de la casa los sella como demasiado ambiguos para
   // disparar nada. Solo formas con su objeto o la locución entera.
-  { re: new RegExp(`^${POLITE}(?:toma nota|guarda una nota|crea una nota|haz una nota|escribe una nota|agrega una nota|a[ñn]ade una nota):?\\s*$`, "i"), tool: "note", lang: "es" },
-  { re: new RegExp(`^${POLITE}(?:toma nota|tome nota|salva uma nota|salve uma nota|cria uma nota|crie uma nota|escreve uma nota|escreva uma nota|guarda uma nota|guarde uma nota):?\\s*$`, "i"), tool: "note", lang: "pt" },
+  // Lote 0.1.132 (D-6): el artículo es opcional en el arrancador
+  // como en la captura («crea nota» abre la pregunta igual que
+  // «crea una nota»); el objeto «nota» sigue exigido.
+  { re: new RegExp(`^${POLITE}(?:toma nota|(?:guarda|crea|haz|escribe|agrega|a[ñn]ade)(?:\\s+una)?\\s+nota):?\\s*$`, "i"), tool: "note", lang: "es" },
+  { re: new RegExp(`^${POLITE}(?:toma nota|tome nota|(?:salva|salve|cria|crie|escreve|escreva|guarda|guarde)(?:\\s+uma)?\\s+nota):?\\s*$`, "i"), tool: "note", lang: "pt" },
   // «nota:» pelado, como la regla de contenido de la casa: solo con
   // los dos puntos («nota» sola es demasiado común). La palabra es
   // igual en es y pt; el idioma fino lo fija la interfaz al llamar.
@@ -637,26 +675,31 @@ export function weekdayAction(t: string, now: Date): ToolAction | null {
 
 // ---------------------------------------------------------------- notas
 
+// Lote 0.1.132 (auditoría n.º 2, D-6): el artículo es opcional
+// en la captura con sustantivo («crea nota: …», «create
+// note: …», «cria nota: …», «take note: …») como ya lo era
+// en las formas sin sustantivo («anota: …»): los seis verbos
+// medidos daban null sin artículo y la frase caía al modelo.
 const NOTE_SAVE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   {
     re: new RegExp(
       // 0.1.42 (barrido): «apúntame» con tilde; «anota en tu memoria…» es
       // memoria (rememberRouter), no una nota.
-      `^${POLITE}(?!(?:anota|apunta|guarda)(?:lo)?\\s+en\\s+(?:tu|la)\\s+memoria)(?!anota\\s+a[ií](?:\\s|:))(?:an[oó]ta(?:me)?|ap[uú]nta(?:me)?|toma nota|guarda una nota|crea una nota|haz una nota|escribe una nota|agrega una nota|a[ñn]ade una nota)(?:\\s+(?:que diga|diciendo|que|de|con)|:)?\\s+(.+)$`,
+      `^${POLITE}(?!(?:anota|apunta|guarda)(?:lo)?\\s+en\\s+(?:tu|la)\\s+memoria)(?!anota\\s+a[ií](?:\\s|:))(?:an[oó]ta(?:me)?|ap[uú]nta(?:me)?|toma nota|(?:guarda|crea|haz|escribe|agrega|a[ñn]ade)(?:\\s+una)?\\s+nota)(?:\\s+(?:que diga|diciendo|que|de|con)|:)?\\s+(.+)$`,
       "is",
     ),
     lang: "es",
   },
   {
     re: new RegExp(
-      `^${POLITE}(?:take a note|make a note|write a note|save a note|add a note|create a note|write down|jot down|note)(?:\\s+(?:saying|that|of)|:)?\\s+(.+)$`,
+      `^${POLITE}(?:(?:take|make|write|save|add|create)(?:\\s+a)?\\s+note|write down|jot down|note)(?:\\s+(?:saying|that|of)|:)?\\s+(.+)$`,
       "is",
     ),
     lang: "en",
   },
   {
     re: new RegExp(
-      `^${POLITE}(?:anota a[ií]|anote|tome nota|toma nota|salva uma nota|salve uma nota|cria uma nota|crie uma nota|escreve uma nota|escreva uma nota|guarda uma nota|guarde uma nota)(?:\\s+(?:dizendo|que|de)|:)?\\s+(.+)$`,
+      `^${POLITE}(?:anota a[ií]|anote|tome nota|toma nota|(?:salva|salve|cria|crie|escreve|escreva|guarda|guarde)(?:\\s+uma)?\\s+nota)(?:\\s+(?:dizendo|que|de)|:)?\\s+(.+)$`,
       "is",
     ),
     lang: "pt",
@@ -1161,8 +1204,21 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
   // conocimiento y el modelo podía decir que lo había cancelado sin hacer
   // nada. Un temporizador es un recordatorio llamado «Temporizador»/«Timer»:
   // se cancela por la ruta de borrado (con su confirmación y su «¿cuál?»).
-  const offer = offerCreateAction(t, now);
-  if (offer) return offer;
+  // Lote 0.1.132 (partida 2 del acumulado y D-7): las ofertas
+  // de lista vacía solo se consultan CON persona. La de
+  // recordatorios se consultaba aquí sin mirar opts.fills, y
+  // en el turno sin persona (tarea programada) una instrucción
+  // con la forma de aceptación («haz uno») ejecutaba la
+  // oferta que el usuario había dejado armada; la gemela de
+  // notas nace con la misma puerta. La guarda de los rellenos
+  // al final de esta función ya hacía esto para los otros dos
+  // pendientes desde L-23: la oferta era la excepción.
+  if (opts?.fills !== false) {
+    const offer = offerCreateAction(t, now);
+    if (offer) return offer;
+    const noteOffer = noteOfferCreateAction(t, now);
+    if (noteOffer) return noteOffer;
+  }
   for (const { re, lang } of COUNTDOWN_RULES) {
     const m = re.exec(t);
     if (!m) continue;
@@ -2136,7 +2192,13 @@ export function choiceTurnKind(text: string, pending: PendingChoice, now: Date =
 function isNewCommand(text: string, now: Date): boolean {
   const t = text.trim();
   return Boolean(
-    extractToolAction(t, now) ||
+    // Lote 0.1.132 (C-1): la consulta va sin rellenos — un
+    // relleno no es una orden nueva, y consultar con ellos
+    // destruía lo pendiente del usuario como efecto lateral
+    // (la anulación de pendingFillAction/starterFillAction)
+    // cada vez que choiceTurnKind clasificaba la respuesta a
+    // una elección.
+    extractToolAction(t, now, { fills: false }) ||
       extractTimerAction(t) ||
       extractReminderAction(t, now) ||
       reminderMissingText(t) ||
@@ -2346,7 +2408,12 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         if (deps.listNotes) {
           const notes = await deps.listNotes();
           uses.push({ name: "list_notes", result: `${notes.length} notes` });
-          if (notes.length === 0) return say(routerMessage("noNotes", lang));
+          if (notes.length === 0) {
+            // Lote 0.1.132 (D-7): se arma la oferta gemela de
+            // la de recordatorios (solo con persona, como ella).
+            if (!deps.unattended) noteEmptyNoteList(lang, now);
+            return say(routerMessage("noNotes", lang));
+          }
           return say(`${routerMessage("notesHeader", lang)}\n${notes.slice(0, 20).map((n) => `• ${n.title}`).join("\n")}`);
         }
         const out = await run("list_notes", {});

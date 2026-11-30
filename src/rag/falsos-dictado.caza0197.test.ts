@@ -82,7 +82,17 @@ const RESIDUO_0197 = new Set<string>([]);
  * con e5 activo, el que producción sirve tras la decisión del
  * dueño de e5 en todas las instalaciones).
  */
-const RESIDUO_SIN_CONTEXTO_0197 = new Set(["falsos-dictado-f10-4"]);
+/**
+ * Reducción medida en el lote 0.1.132 (auditoría n.º 2, D-4):
+ * f10-4 sale también del régimen sin contexto — la cura de la
+ * duración en palabra inglesa («a week» = 7 días en la pierna
+ * de cantidades) lee su cola inventada «for an hour» como
+ * cantidad de tiempo (1 h) contra los 10 minutos de la guía, y
+ * quantityConflict corta la frase sin contexto semántico. La
+ * lista queda vacía: el régimen sin contexto ya no tiene
+ * residuo en esta batería.
+ */
+const RESIDUO_SIN_CONTEXTO_0197 = new Set<string>([]);
 
 function caso(c: CasoCaza) {
   (RESIDUO_0197.has(c.id) ? it.fails : it)(`${c.id} [${c.condicion}/${c.mutacion}] ${c.pregunta}`, () => {

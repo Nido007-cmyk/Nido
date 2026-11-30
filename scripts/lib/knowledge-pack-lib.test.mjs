@@ -669,3 +669,56 @@ describe("F-PC84 · parseGuide — idioma de la lista cerrada, clave duplicada c
     expect(g.key).toBe("");
   });
 });
+
+describe("BOAR-127 · htmlToText — comentarios y tags a punto fijo (0.1.132)", () => {
+  it("el caso BOAR: quitar el comentario interior no deja comentario ensamblado", () => {
+    const text = htmlToText("a <!-<!-- -->- x --> b");
+    expect(text).not.toContain("<!--");
+    expect(text).not.toContain("-->");
+    expect(text.replace(/\s+/g, " ").trim()).toBe("a b");
+  });
+
+  it("el caso de esta casa: un tag intercalado no deja residuo de comentario", () => {
+    // Con la cadena de una pasada, el strip de tags ensamblaba
+    // el comentario DESPUÉS de que el de comentarios ya había
+    // corrido: salía «a !-- x --> b».
+    const text = htmlToText("a <!-<b>!-- x --> b");
+    expect(text).not.toContain("<!--");
+    expect(text).not.toContain("-->");
+    expect(text).toContain("x");
+  });
+
+  it("comentario anidado: sin residuo de cierre", () => {
+    const text = htmlToText("a <!-- uno <!-- dos --> tres --> b");
+    expect(text).not.toContain("-->");
+    expect(text).toContain("tres");
+  });
+
+  it("el tope: 50.000 comentarios anidados terminan rápido y sin ningún «<»", () => {
+    // El texto va FUERA de los comentarios: lo de dentro de
+    // un comentario (hasta su primer cierre) no es texto
+    // visible y no debe salir.
+    const html = `antes${"<!--".repeat(50_000)}${"-->".repeat(50_000)}después`;
+    const t0 = Date.now();
+    const text = htmlToText(html);
+    expect(Date.now() - t0).toBeLessThan(5_000);
+    expect(text).not.toContain("<");
+    expect(text).not.toContain("-->");
+    expect(text).toContain("antes");
+    expect(text).toContain("después");
+  });
+
+  it("candado: la salida sobre HTML normal no cambia ni un byte", () => {
+    expect(
+      htmlToText(
+        "<html><head><style>.a{color:red}</style></head><body><p>Ante cualquier emergencia llama al&nbsp;9&#8209;1&#8209;1.</p><p>Polic&iacute;a:  911</p><!-- nota interna --><p>Fin</p></body></html>",
+      ),
+    ).toBe("      Ante cualquier emergencia llama al 9‑1‑1.  Policia:  911   Fin   ");
+    expect(htmlToText("<p>El número <strong>112</strong> funciona en <em>toda</em> la Unión Europea.</p>")).toBe(
+      " El número  112  funciona en  toda  la Unión Europea. ",
+    );
+    expect(htmlToText("Texto plano sin marcas, con flecha a -&gt; b y café caf&eacute;.")).toBe(
+      "Texto plano sin marcas, con flecha a -> b y café cafe.",
+    );
+  });
+});

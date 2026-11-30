@@ -26,6 +26,7 @@ import {
   MAX_FACT_CONTENT_CHARS,
   MAX_PERSON_NOTES_CHARS,
 } from "../memory/memoryStore";
+import { isReminderRepeat, type ReminderRepeat } from "../memory/reminderRepeat";
 import { LOCAL_TOOLS } from "./manifest";
 import type { ToolHandler } from "./dispatcher";
 import { withConfirmation, type RequestConfirm } from "./confirm";
@@ -373,26 +374,58 @@ const createReminderHandler: ToolHandler = async (args) => {
       );
     }
   }
-  const reminder = await saveReminder({ text, dueAt });
+  // Lote 0.1.132 (S-E1): la repetición también por la vía del
+  // modelo. El esquema no la declaraba y el handler no la
+  // pasaba: «cada día» resuelto por el modelo nacía como aviso
+  // único. Un repeat imposible o sin fecha es un error
+  // observable y no se guarda nada, la misma forma que T-11
+  // dio al «at» imposible en este mismo handler.
+  const repeatRaw = args.repeat != null ? String(args.repeat).trim().toLowerCase() : "";
+  let repeat: ReminderRepeat | null = null;
+  if (repeatRaw) {
+    if (!isReminderRepeat(repeatRaw)) {
+      return L(
+        `Error: la repetición «${repeatRaw}» no es válida (usa day, week, month o year) y no guardé el recordatorio.`,
+        `Error: the repeat value "${repeatRaw}" is not valid (use day, week, month or year) and the reminder was NOT saved.`,
+        `Erro: a repetição «${repeatRaw}» não é válida (use day, week, month ou year) e o lembrete NÃO foi guardado.`,
+      );
+    }
+    if (!dueAt) {
+      return L(
+        "Error: un recordatorio que se repite necesita una fecha y hora, y no guardé nada. Pide la fecha en un formato claro, por ejemplo 2026-11-20T09:00.",
+        "Error: a repeating reminder needs a date and time, and nothing was saved. Ask for the date in a clear format, for example 2026-11-20T09:00.",
+        "Erro: um lembrete que se repete precisa de uma data e hora, e não guardei nada. Peça a data num formato claro, por exemplo 2026-11-20T09:00.",
+      );
+    }
+    repeat = repeatRaw;
+  }
+  const reminder = await saveReminder({ text, dueAt, repeat });
   actionLog.noteUndo("create_reminder", { kind: "reminder", id: reminder.id });
   const cuando = dueAt
     ? L(` para ${fmtDateTime(dueAt)}`, ` for ${fmtDateTime(dueAt)}`, ` para ${fmtDateTime(dueAt)}`)
     : L(" (sin fecha)", " (no date)", " (sem data)");
+  const repite = repeat
+    ? L(
+        { day: " Se repite cada día.", week: " Se repite cada semana.", month: " Se repite cada mes.", year: " Se repite cada año." }[repeat],
+        { day: " It repeats every day.", week: " It repeats every week.", month: " It repeats every month.", year: " It repeats every year." }[repeat],
+        { day: " Repete-se todo dia.", week: " Repete-se toda semana.", month: " Repete-se todo mês.", year: " Repete-se todo ano." }[repeat],
+      )
+    : "";
   let aviso = L("Te avisaré al abrir NIDO cuando llegue la hora.", "I'll remind you when you open NIDO once it's time.", "Aviso você ao abrir o NIDO quando chegar a hora.");
   if (dueAt) {
     // Aviso real del sistema, programado en el dispositivo (Fase C).
     try {
       const { scheduleReminderNotification } = await import("../../notify/notifications");
-      const ok = await scheduleReminderNotification(reminder.id, reminder.text, new Date(dueAt));
+      const ok = await scheduleReminderNotification(reminder.id, reminder.text, new Date(dueAt), repeat);
       if (ok) aviso = L("Te llegará un aviso del sistema a esa hora, aunque NIDO esté cerrado.", "You'll get a system notification at that time, even if NIDO is closed.", "Você receberá um aviso do sistema nessa hora, mesmo com o NIDO fechado.");
     } catch {
       // Sin notificaciones: el recordatorio sigue guardado y se muestra al abrir.
     }
   }
   return L(
-    `Recordatorio guardado${cuando}: «${reminder.text}». ${aviso}`,
-    `Reminder saved${cuando}: “${reminder.text}”. ${aviso}`,
-    `Lembrete guardado${cuando}: «${reminder.text}». ${aviso}`,
+    `Recordatorio guardado${cuando}: «${reminder.text}». ${aviso}${repite}`,
+    `Reminder saved${cuando}: “${reminder.text}”. ${aviso}${repite}`,
+    `Lembrete guardado${cuando}: «${reminder.text}». ${aviso}${repite}`,
   );
 };
 

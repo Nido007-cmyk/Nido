@@ -7,6 +7,8 @@
 // Pure helpers for scripts/build-knowledge-pack.mjs (tested in knowledge-pack-lib.test.mjs),
 // plus, at the end, the two atomic-publish helpers (the only impure ones).
 
+import { stripAll } from "./strip.mjs";
+
 export const USAGE = `usage: node scripts/build-knowledge-pack.mjs [options]
 
 Builds an offline knowledge pack from Wikipedia article introductions.
@@ -354,13 +356,37 @@ const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " }
 const codePointOrReplacement = (n) =>
   Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "\uFFFD";
 
+/**
+ * Comentarios y tags fuera, a punto fijo y en pareja
+ * (BOAR-127): cada strip corre con stripAll y la pareja se
+ * repite entera, porque el strip de tags puede ensamblar un
+ * comentario después de que el de comentarios ya corrió
+ * («a <!-<b>!-- x --> b» salía «a !-- x --> b» con la cadena
+ * de una pasada). Un cierre de comentario huérfano («-->» sin
+ * apertura) es residuo de marcado, no texto visible — en el
+ * HTML de verdad una flecha se escribe «-&gt;» y se decodifica
+ * después, en la pasada de entidades — y también sale en cada
+ * vuelta. Con el mismo tope de stripAll: si tras 100 vueltas
+ * el texto sigue cambiando, fuera todo «<».
+ */
+function stripCommentsAndTags(s) {
+  let out = s;
+  for (let i = 0; i < 100; i++) {
+    const prev = out;
+    out = stripAll(out, /<!--[\s\S]*?-->/g, " ");
+    out = stripAll(out, /<[^>]+>/g, " ");
+    out = out.replace(/-->/g, " ");
+    if (out === prev) return out;
+  }
+  return out.replace(/</g, "");
+}
+
 /** Visible text of an HTML page (scripts and styles dropped, entities decoded). */
 export function htmlToText(html) {
-  return String(html)
+  const noScripts = String(html)
     .replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<(script|style|noscript)\b[\s\S]*$/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<(script|style|noscript)\b[\s\S]*$/gi, " ");
+  return stripCommentsAndTags(noScripts)
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => codePointOrReplacement(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => codePointOrReplacement(Number(d)))
     .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? (/^[a-z](acute|grave|tilde|uml|circ|cedil)$/i.test(n) ? n[0] : m));

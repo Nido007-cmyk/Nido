@@ -1597,7 +1597,7 @@
   },
   "multilingual": {
     "title": "Busca em espanhol e português",
-    "body": "Entende perguntas em espanhol e português e encontra os artigos certos mesmo quando estão escritos em inglês. Baixa um modelo de 126 MB e refaz o índice de busca em segundo plano; enquanto isso a busca por palavras continua funcionando. Tudo isso acontece neste dispositivo.",
+    "body": "Entende perguntas em espanhol e português e encontra os artigos certos mesmo quando estão escritos em inglês. Baixa um modelo de 132 MB e refaz o índice de busca em segundo plano; enquanto isso a busca por palavras continua funcionando. Tudo isso acontece neste dispositivo.",
     "statusOn": "Ativada: usando o modelo de busca multilíngue.",
     "statusOff": "Desativada: modelo de busca só em inglês.",
     "downloading": "Baixando o modelo… {{pct}}%",
@@ -1606,7 +1606,7 @@
     "disabled": "De volta ao modelo de busca só em inglês.",
     "failed": "Não foi possível trocar o modelo de busca: {{error}}",
     "confirmOnTitle": "Ativar a busca em espanhol e português?",
-    "confirmOnBody": "O NIDO vai baixar um modelo de 126 MB (uma única vez) e refazer o índice de busca em segundo plano. Pode levar alguns minutos e você pode continuar conversando. Se você usa o pacote Wikipedia Vital, baixe abaixo a versão multilíngue para buscar nele em espanhol ou português.",
+    "confirmOnBody": "O NIDO vai baixar um modelo de 132 MB (uma única vez) e refazer o índice de busca em segundo plano. Pode levar alguns minutos e você pode continuar conversando. Se você usa o pacote Wikipedia Vital, baixe abaixo a versão multilíngue para buscar nele em espanhol ou português.",
     "confirmOffTitle": "Desativar a busca em espanhol e português?",
     "confirmOffBody": "O NIDO vai voltar ao modelo de busca só em inglês e refazer o índice de busca em segundo plano.",
     "turnOn": "Ativar",
@@ -1868,7 +1868,7 @@
             "title": "Busca em espanhol e português",
             "what": "Entende perguntas em espanhol e português e encontra o artigo certo mesmo quando está em inglês.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → “$t(multilingual.title)” → $t(multilingual.turnOn) (baixa um modelo de 126 MB, uma vez).",
+              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → “$t(multilingual.title)” → $t(multilingual.turnOn) (baixa um modelo de 132 MB, uma vez).",
               "Espere “Preparando a busca”: você pode continuar conversando enquanto isso.",
               "Opcional: baixe “Wikipedia Vital (busca multilíngue)”, cerca de 156 MB."
             ],
@@ -2300,7 +2300,7 @@
     "lfm2_5-8b-a1b-q4km": "Mistura de especialistas: 8B no total, ~1,5B ativos por token. O mais rápido do nosso teste (~15 tokens/s) e o que melhor raciocina, mas pensa antes de responder: dê mais margem de resposta. ~5,2 GB.",
     "gemma-4-e4b-it-q4_0": "Local e privado. O modelo do Google para dispositivos. Equilíbrio entre desempenho e privacidade (~5,2 GB).",
     "corpus-standard": "Mais 1.000 temas tirados da Wikipédia para a busca local. ~600 KB.",
-    "corpus-full": "Mais 4.000 temas tirados da Wikipédia para a busca local. ~2,4 MB.",
+    "corpus-full": "Mais 4.000 temas tirados da Wikipédia para a busca local. ~2,6 MB.",
     "wiki-vital5": "As introduções dos ~50.000 Artigos Vitais da Wikipédia (nível 5), para buscar sem conexão. ~164 MB.",
     "wiki-vital5-e5": "As introduções dos ~50.000 Artigos Vitais da Wikipédia, para buscar sem conexão em espanhol, português e inglês. ~164 MB.",
     "nido-esencial": "174 guias sem conexão (58 em cada idioma: espanhol, inglês e português) de primeiros socorros, saúde em casa, desastres e sobrevivência. ~1,23 MB.",
