@@ -38,7 +38,7 @@ We document what is verified, experimental, incomplete, or still awaiting physic
 - Friend-to-friend messages (0.1.76, experimental): test with three physical phones, then an outside review of the new cryptography
 - CPR practice (0.1.76): check the beep, the voice and the camera rate meter on real phones
 - Private hello (P2P v4) and P2P v5: on by default since 0.1.49; confirm on two physical phones
-- New key per message + ML-KEM (P2P v5): test on two phones, then turn it on by default
+- New key per message + ML-KEM (P2P v5): on by default since 0.1.49; test on two phones
 - Reproducible builds: keep the two-build check green on every release
 - Draft model for Qwen2.5-7B (0.1.127): measure the speed change on a phone with 8 GB or more
 - Ask about a photo (0.1.126): measure LFM2-VL-450M speed, memory and answer quality on the Tab A9+

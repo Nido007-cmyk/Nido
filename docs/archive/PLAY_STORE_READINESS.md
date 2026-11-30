@@ -6,7 +6,7 @@
 
 > Checked on 2026-11-03 against the published 0.1.74 APK (versionCode 75)
 > and `main`. Distribution order stays as decided in
-> [DECISIONS.md](DECISIONS.md) D8: GitHub now, F-Droid next, Google Play
+> [DECISIONS.md](../DECISIONS.md) D8: GitHub now, F-Droid next, Google Play
 > after. This page lists what Play asks for, what NIDO already meets, and
 > what is left. Each "met" row names where it was checked.
 

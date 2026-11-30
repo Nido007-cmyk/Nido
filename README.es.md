@@ -10,16 +10,16 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.117-alpha"><img alt="Versión: 0.1.117-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.117--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.131-alpha"><img alt="Versión: 0.1.131-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.131--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
 </p>
 
 <p align="center">
-  <img src="docs/visual/ui-chat-design.png" alt="Diseño de NIDO 0.1.117: inicio del chat, una respuesta con fuentes, tema oscuro y la pestaña Emergencia" width="820">
+  <img src="docs/visual/ui-chat-design.png" alt="Diseño de la interfaz de NIDO: inicio del chat, una respuesta con fuentes, tema oscuro y la pestaña Emergencia" width="820">
 </p>
-<p align="center"><sub>Diseño de la interfaz 0.1.117 (no son capturas). Algunos elementos del diseño todavía no están en la app y las pantallas publicadas pueden diferir en detalles.</sub></p>
+<p align="center"><sub>Diseño de referencia de la interfaz (no son capturas), dibujado primero para la 0.1.117. Algunos elementos del diseño todavía no están en la app y las pantallas publicadas pueden diferir en detalles.</sub></p>
 
 ## Qué es NIDO
 
@@ -344,7 +344,7 @@ La interfaz está disponible en español, inglés y portugués.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.117-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.117-alpha).
+   [versión v0.1.131-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.131-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
@@ -389,7 +389,7 @@ La interfaz está disponible en español, inglés y portugués.
 
 ## Estado
 
-Alfa, noviembre de 2026. El proyecto tiene más de 6000 pruebas automáticas y
+Alfa, noviembre de 2026. El proyecto tiene más de 10.000 pruebas automáticas y
 ejecuta la comprobación de tipos y la batería de pruebas en cada cambio. Lo
 que las pruebas automáticas no cubren es el comportamiento en hardware real,
 así que los flujos principales también se prueban en tabletas Galaxy

@@ -243,7 +243,7 @@ hecho:
   distribución se queda en las releases de GitHub, con F-Droid después
   según D8 enmendada, y las demás plataformas de descarga gratuita que
   encajen. La parte de Google Play de D8 queda cancelada, y
-  [PLAY_STORE_READINESS.md](archive/PLAY_STORE_READINESS.md) se archiva
+  [PLAY_STORE_READINESS.md](../archive/PLAY_STORE_READINESS.md) se archiva
   con esta decisión, conservado solo como registro.
 - **Por qué:** los canales por los que NIDO se distribuye no necesitan
   cuenta de tienda, ni prueba cerrada, ni la aprobación de un tercero

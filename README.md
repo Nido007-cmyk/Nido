@@ -10,16 +10,16 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.117-alpha"><img alt="Version: 0.1.117-alpha" src="https://img.shields.io/badge/version-0.1.117--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.131-alpha"><img alt="Version: 0.1.131-alpha" src="https://img.shields.io/badge/version-0.1.131--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
 </p>
 
 <p align="center">
-  <img src="docs/visual/ui-chat-design.png" alt="Design of NIDO 0.1.117: chat start, an answer with sources, dark theme, and the Emergency tab" width="820">
+  <img src="docs/visual/ui-chat-design.png" alt="Design of the NIDO interface: chat start, an answer with sources, dark theme, and the Emergency tab" width="820">
 </p>
-<p align="center"><sub>Design of the 0.1.117 interface (not screenshots). Some elements in the design are not in the app yet, and the shipped screens can differ in details.</sub></p>
+<p align="center"><sub>Reference design of the interface (not screenshots), first drawn for 0.1.117. Some elements in the design are not in the app yet, and the shipped screens can differ in details.</sub></p>
 
 ## What NIDO is
 
@@ -322,7 +322,7 @@ The interface is available in English, Spanish and Portuguese.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.117-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.117-alpha).
+   [v0.1.131-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.131-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
@@ -364,7 +364,7 @@ The interface is available in English, Spanish and Portuguese.
 
 ## Status
 
-Alpha, November 2026. The project has more than 6,000 automated tests and
+Alpha, November 2026. The project has more than 10,000 automated tests and
 runs type checking and the test suite on every change. What automated tests
 cannot cover is behaviour on real hardware, so the headline flows are also
 exercised on physical Galaxy tablets: chat and agent tools, memory,
