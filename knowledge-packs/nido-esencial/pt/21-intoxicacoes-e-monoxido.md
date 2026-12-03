@@ -5,7 +5,7 @@ lang: pt
 sources: AHA e Cruz Vermelha Americana, diretrizes de primeiros socorros 2024; OMS; CDC, monóxido de carbono
 id: esencial-intoxicaciones-y-monoxido
 verified: 2026-11-02
-questions: meu filho tomou um frasco de remédio, faço ele vomitar | criança engoliu uma pilha de botão | produto de limpeza caiu no olho, o que fazer | cheiro de gás em casa e dor de cabeça, pode ser monóxido
+questions: meu filho tomou um frasco de remédio, faço ele vomitar | criança engoliu uma pilha de botão | produto de limpeza caiu no olho, o que fazer | cheiro de gás em casa e dor de cabeça, pode ser monóxido | o bebê pôs sabão na boca | meu filho está com sabão na boca | comeu sabão
 ---
 ## Se alguém engoliu algo tóxico
 (Medicamentos, água sanitária e outros produtos de limpeza, plantas, cogumelos, álcool, pilhas de botão...)

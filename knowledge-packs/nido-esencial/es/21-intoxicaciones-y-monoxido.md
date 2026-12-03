@@ -5,7 +5,7 @@ lang: es
 sources: AHA y Cruz Roja Americana, directrices de primeros auxilios 2024; OMS; CDC, monóxido de carbono
 id: esencial-intoxicaciones-y-monoxido
 verified: 2026-11-02
-questions: mi hijo se tragó lejía, qué hago | qué hago si alguien se intoxica con medicamentos | se debe provocar el vómito si traga un producto tóxico | mi hijo se tragó una pila de botón, qué hago | mi hijo se tragó una moneda, qué hago | meu filho engoliu água sanitária, o que faço | o que faço se alguém se intoxicar com remédios
+questions: mi hijo se tragó lejía, qué hago | qué hago si alguien se intoxica con medicamentos | se debe provocar el vómito si traga un producto tóxico | mi hijo se tragó una pila de botón, qué hago | mi hijo se tragó una moneda, qué hago | meu filho engoliu água sanitária, o que faço | o que faço se alguém se intoxicar com remédios | mi bebé se puso jabón en la boca | mi hijo tiene jabón en la boca | se comió el jabón
 ---
 ## Si alguien tragó algo tóxico
 (Medicamentos, lejía y otros productos de limpieza, plantas, setas, alcohol, pilas de botón...)
