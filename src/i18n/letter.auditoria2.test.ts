@@ -69,10 +69,10 @@ describe("0.1.132 S-E4 · las cifras de catálogo cumplen la doctrina del «~» 
       honestFigure(d, 2_530_725, nombre);
     }
   });
-  it("encyclopedia: «~169 MB» es el techo válido de su suma (168.078.441 B) y se queda", () => {
+  it("encyclopedia: «~169 MB» es el techo válido de su suma (168.049.769 B) y se queda", () => {
     const tier = TIERS.find((t) => t.id === "encyclopedia");
     const total = (tier?.corpusPackIds ?? []).reduce((s, id) => s + packBytes(id), 0);
-    expect(total).toBe(168_078_441);
+    expect(total).toBe(168_049_769);
     honestFigure(tier?.description ?? "", total, "manifiesto");
     for (const [nombre, loc] of LOCALES) {
       const d = (loc as { catalogDescriptions: { encyclopedia: string } }).catalogDescriptions.encyclopedia;
