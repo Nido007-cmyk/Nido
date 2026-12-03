@@ -579,7 +579,54 @@ const HEALTH_EXCLUSIONS = [
 const HEALTH_IDIOM_EXCLUSIONS = [
   "parto de risa", "mi signo es", "pastilla de jabon", "dosis de realidad",
   "sick and tired of", "dose of reality", "is such a pain",
+  // Lote 0.1.133 (auditoría de Claude, hallazgo 6): la garganta
+  // que se cierra DICHA EN SENTIDO FIGURADO, con su causa de
+  // nervios o de ansiedad en la misma frase («se me cierra la
+  // garganta de los nervios antes del examen»). Los signos de
+  // B-1 (0.1.132) la declaraban emergencia y el término de
+  // salud la declaraba salud; en la 0.1.131 no declaraba
+  // ninguna de las dos. El tramo entero (el signo con su causa
+  // figurada) se enmascara en las dos caras, como los demás
+  // modismos: la misma frase sin la causa («se me cierra la
+  // garganta») sigue declarando las dos, y una señal real
+  // contada junto al modismo («…y no puedo respirar») manda
+  // como siempre. La gemela portuguesa, por la misma regla.
+  "cierra la garganta de los nervios", "cierra la garganta de nervios",
+  "cierra la garganta por los nervios", "cierra la garganta de la ansiedad",
+  "cierra la garganta por la ansiedad",
+  "cerrando la garganta de los nervios", "cerrando la garganta de la ansiedad",
+  "garganta esta fechando de ansiedade", "garganta fechando de ansiedade",
+  "garganta esta fechando de nervos", "garganta fechando de nervos",
 ];
+
+/**
+ * Lote 0.1.133 (auditoría de Claude, hallazgo 6): el modismo
+ * inglés de la garganta que «se cierra sobre» algo («my throat
+ * is closing in on this deadline lol»). Su forma figurada es
+ * el verbo frasal entero, «closing in on» — la anafilaxia no
+ * se cuenta así — pero su cara de SALUD en la 0.1.131 sí
+ * declaraba (el término «throat is closing» es salud y la
+ * frase es una frase de salud dicha en broma), así que este
+ * tramo se enmascara SOLO en la cara de situación: la de
+ * emergencia vuelve a no declarar y la de salud queda como
+ * estaba. Como toda máscara de tramo, no veta nada: una señal
+ * real en la misma frase («…and my son is choking») declara
+ * igual.
+ */
+const SITUATION_IDIOM_SPANS = [
+  "throat is closing in on", "throat closing in on",
+];
+
+function maskSpans(folded: string, spans: string[]): string {
+  let out = folded;
+  for (const x of spans) {
+    while (out.includes(` ${x} `)) out = out.split(` ${x} `).join(" ");
+    if (out.startsWith(`${x} `)) out = out.slice(x.length + 1);
+    if (out.endsWith(` ${x}`)) out = out.slice(0, out.length - x.length - 1);
+    if (out === x) out = "";
+  }
+  return out;
+}
 
 /**
  * Quita del texto plegado los tramos de los modismos de
@@ -589,14 +636,7 @@ const HEALTH_IDIOM_EXCLUSIONS = [
  * usuario no se toca.
  */
 function maskHealthIdioms(folded: string): string {
-  let out = folded;
-  for (const x of HEALTH_IDIOM_EXCLUSIONS) {
-    while (out.includes(` ${x} `)) out = out.split(` ${x} `).join(" ");
-    if (out.startsWith(`${x} `)) out = out.slice(x.length + 1);
-    if (out.endsWith(` ${x}`)) out = out.slice(0, out.length - x.length - 1);
-    if (out === x) out = "";
-  }
-  return out;
+  return maskSpans(folded, HEALTH_IDIOM_EXCLUSIONS);
 }
 
 /**
@@ -2545,7 +2585,10 @@ export function isEmergencySituation(text: string): boolean {
   if (!text) return false;
   // 0.1.130 (H-1): como en la cara de salud, el tramo del
   // modismo se enmascara: no veta la situación que lo acompaña.
-  const folded = maskHealthIdioms(foldText(gateErrataRepair(text)));
+  // 0.1.133 (hallazgo 6): los tramos figurados que solo esta
+  // cara enmascara (SITUATION_IDIOM_SPANS) se quitan además
+  // aquí; la cara de salud no los conoce.
+  const folded = maskSpans(maskHealthIdioms(foldText(gateErrataRepair(text))), SITUATION_IDIOM_SPANS);
   if (folded.trim().length === 0) return false;
   // El pajar va acolchado: un veto que ABRE el mensaje («Choking
   // hazard for toddlers…», ADV2-08) también veta — sin el acolchado

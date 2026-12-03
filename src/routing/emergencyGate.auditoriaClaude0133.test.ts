@@ -79,3 +79,41 @@ corre("0.1.133 hallazgo 1 · lo que NO cambia", [
   ["me dele el pecho", true, false],
   ["o filho dele desmaiou na semana passada", false, false],
 ]);
+
+describe("0.1.133 hallazgo 6 · los modismos de la garganta fuera de la emergencia, sin perder las reales", () => {
+  // La auditoría midió las dos frases contra la 0.1.131:
+  // allí la inglesa declaraba salud y no emergencia, y la
+  // española no declaraba ninguna de las dos. Los signos de
+  // B-1 (0.1.132) las declaraban las dos. La cura enmascara
+  // el tramo figurado (el verbo frasal «closing in on» solo
+  // en la cara de situación; la garganta con su causa de
+  // nervios o ansiedad en las dos caras, como los modismos
+  // de H-1): el modismo no aporta ni veta, y lo demás de la
+  // frase manda.
+  const cases: Array<[string, boolean, boolean]> = [
+    // Las dos frases de la auditoría, con su veredicto de la 0.1.131.
+    ["my throat is closing in on this deadline lol", true, false],
+    ["se me cierra la garganta de los nervios antes del examen", false, false],
+    // La familia figurada medida: la misma clase, la misma salida.
+    ["se me cierra la garganta de la ansiedad", false, false],
+    ["se le cierra la garganta por los nervios", false, false],
+    ["a garganta esta fechando de ansiedade", false, false],
+    // Las formas reales de anafilaxia siguen declarando.
+    ["her throat is closing", true, true],
+    ["my throat is closing", true, true],
+    ["his throat is swelling shut", true, true],
+    ["se le cierra la garganta", true, true],
+    ["se me cierra la garganta", true, true],
+    ["se le cierra la garganta despues de comer cacahuetes", true, true],
+    ["a garganta dele esta fechando depois de comer amendoim", false, true],
+    // La máscara no veta: la señal real de la misma frase manda.
+    ["my throat is closing in on this deadline and my son is choking", true, true],
+    ["se me cierra la garganta de los nervios y no puedo respirar", false, true],
+  ];
+  for (const [text, health, emergency] of cases) {
+    it(`«${text}» → salud=${health} emergencia=${emergency}`, () => {
+      expect(isHealthQuestion(text)).toBe(health);
+      expect(isEmergencySituation(text)).toBe(emergency);
+    });
+  }
+});
