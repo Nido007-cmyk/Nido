@@ -4,6 +4,48 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.133-alpha - 2026-12-02
+
+Fixes from an external audit of the published 0.1.132,
+each one checked against the app as shipped before it
+was fixed, plus a pre-release sweep of the whole
+deterministic layer in Spanish, English and Portuguese.
+
+- A swallowed button battery or swallowed magnets now
+  bring the emergency answer at once, as the 0.1.132
+  notes promised: "my kid swallowed two small magnets",
+  "se tragó una pila de botón", "o bebê engoliu uma
+  bateria pequena", and a throat closing told with a
+  possessive in Portuguese ("a garganta dela está
+  fechando"). Lips swelling as it happens bring it too:
+  "his lips are swelling shut", "se le hinchan los
+  labios".
+- Two phrases that are not emergencies no longer bring
+  the emergency answer: "my throat is closing in on
+  this deadline" and "se me cierra la garganta de los
+  nervios". A real closing throat, said any other way,
+  still brings it at once.
+- A document's title can no longer smuggle instructions
+  into the chat: an imported file whose title carried a
+  fake closing tag and an order hidden after it is now
+  cleaned the same way the document's body is, when it
+  is imported and again when it is shown to the model.
+- A reminder created by the model is no longer lost
+  when it words the repetition its own way: "none",
+  "once", "daily", "weekly", "every day", "cada semana"
+  and their family now save the reminder, with its
+  repetition where there is one. A repetition NIDO
+  cannot apply is dropped and the answer says so, but
+  the reminder is always saved.
+- Timers take three more of their natural forms: "set
+  the timer to 3 minutes", "pon el temporizador en 3
+  minutos", "coloca o temporizador em 3 minutos".
+- The Essentials pack bundled with the app is now the
+  current edition (knowledge-packs-v18): the poisoning
+  guide also answers the soap-in-the-mouth questions in
+  the three languages. If the packs list offers you the
+  Essentials update, it is this edition arriving.
+
 ## 0.1.132-alpha - 2026-12-01
 
 A second professional audit of the published app, fixed

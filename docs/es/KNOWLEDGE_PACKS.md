@@ -199,6 +199,20 @@ y la de primeros auxilios es 38/38 en la multilingüe y
 esta edición desde la app 0.1.81; la app 0.1.80 se queda
 con la edición v14. `nido-local` se queda en su edición
 v9.
+Una edición más de `nido-esencial` se publica en la
+release `knowledge-packs-v18`: el texto clínico es el
+texto de la v16, sin cambios, y las preguntas de
+búsqueda de la guía 21 (intoxicaciones y monóxido de
+carbono) ganan las formas del jabón en la boca en los
+tres idiomas («my baby got soap in his mouth», «mi
+bebé se puso jabón en la boca», «o bebê pôs sabão na
+boca» y su familia), para que quien pregunta por un
+bebé que se puso jabón en la boca llegue a la guía de
+intoxicaciones. Construida por el workflow de paquetes
+(174 guías, 574 trozos). El catálogo firmado en `main`
+ofrece esta edición desde la app 0.1.133; la app
+0.1.132 se queda con la edición v16. `nido-local` se
+queda en su edición v9.
 
 ### Formato v2: preguntas indexadas y datos verificados (0.1.55)
 

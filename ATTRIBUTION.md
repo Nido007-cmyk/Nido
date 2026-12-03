@@ -65,7 +65,7 @@ disasters, survival) and NIDO Local (emergency numbers and alerts by
 country, each fact with its official source and date), in
 `assets/bundled-packs/`. They are licensed CC BY 4.0: credit **NIDO** if
 you share or adapt them. They are the same files published in the
-`knowledge-packs-v16` and `knowledge-packs-v9` releases, and the app
+`knowledge-packs-v18` and `knowledge-packs-v9` releases, and the app
 checks each one against the signed catalog before using it.
 
 **Third-party software.** The npm packages compiled into the app and their
