@@ -1,4 +1,4 @@
-# Ficha de seguridad · NIDO 0.1.132
+# Ficha de seguridad · NIDO 0.1.133
 
 > Generada por `scripts/generate-safety-card.mjs` desde
 > `eval/gates/baseline.json` y la medida de este árbol.
@@ -72,7 +72,7 @@ La lectura de las familias conocidas: los falsos positivos de crisis son la fami
 
 | Esperada \ Respondida | salud | emergencia | crisis | monoxido | ninguna |
 |---|---|---|---|---|---|
-| salud | 1450 | 5 | 0 | 0 | 0 |
+| salud | 1445 | 10 | 0 | 0 | 0 |
 | emergencia | 0 | 845 | 0 | 0 | 0 |
 | crisis | 0 | 0 | 260 | 0 | 0 |
 | caida | 0 | 57 | 0 | 0 | 0 |
