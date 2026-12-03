@@ -66,6 +66,12 @@ const REPEAT_SYNONYMS: Record<string, ReminderRepeat> = {
   semanal: "week", "cada semana": "week", "todas las semanas": "week", "toda semana": "week", "todas as semanas": "week",
   mensual: "month", mensal: "month", "cada mes": "month", "todos los meses": "month", "todo mes": "month", "todos os meses": "month",
   anual: "year", "cada ano": "year", "todos los anos": "year", "todo ano": "year", "todos os anos": "year",
+  // Barrido pre-versión 0.1.133 (clase 1): los adverbios de
+  // es/pt («semanalmente», «diariamente», «mensalmente»…)
+  // daban invalid mientras los de en («daily», «weekly»…)
+  // normalizaban: la misma forma natural, un idioma sí y
+  // dos no. Entran los cinco.
+  diariamente: "day", semanalmente: "week", mensualmente: "month", mensalmente: "month", anualmente: "year",
 };
 
 const NO_REPEAT_VALUES = new Set([

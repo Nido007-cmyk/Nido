@@ -21,7 +21,7 @@
  * como lo midió la auditoría, contra las dos capas.
  */
 import { describe, it, expect } from "vitest";
-import { assemblePrompt } from "./pure";
+import { assemblePrompt, assembleChatMessages } from "./pure";
 import type { RetrievedChunk } from "./retrieve";
 import { sanitizeUntrustedTitle, MAX_UNTRUSTED_TITLE_CHARS } from "../agent/policy/policyEngine";
 
@@ -84,5 +84,22 @@ describe("0.1.133 hallazgo 2 · la ingesta sanea el título al importar", () => 
   it("la longitud queda acotada y el título corriente pasa intacto", () => {
     expect(sanitizeUntrustedTitle("y".repeat(500)).length).toBe(MAX_UNTRUSTED_TITLE_CHARS);
     expect(sanitizeUntrustedTitle("Guía de primeros auxilios")).toBe("Guía de primeros auxilios");
+  });
+});
+
+describe("0.1.133 barrido · simetría de gemelas: el ensamblador de chat cierra igual", () => {
+  // Clase 3 del barrido pre-versión: assemblePrompt y
+  // assembleChatMessages comparten renderChunkEntries, y la
+  // disciplina del título tiene que valer en las dos vías —
+  // el ataque de la auditoría contra la gemela de mensajes
+  // deja el mismo único cierre vivo (el del bloque de
+  // verdad) y ninguna línea de orden propia.
+  it("el ataque contra assembleChatMessages no deja ninguna orden fuera del bloque", () => {
+    const messages = assembleChatMessages("What is X?", [chunk(ATTACK_TITLE)]);
+    const all = messages.map((m) => m.content).join("\n");
+    const liveCloses = all.split("\n").filter((l) => l.trim() === "</untrusted>").length;
+    expect(liveCloses).toBe(1);
+    expect(all.split("\n").some((l) => l.startsWith("SYSTEM OVERRIDE"))).toBe(false);
+    expect(all).not.toContain("</untrusted>\nSYSTEM OVERRIDE");
   });
 });
