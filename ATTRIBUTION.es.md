@@ -67,7 +67,7 @@ Essentials (primeros auxilios, salud, desastres, supervivencia) y NIDO Local
 (números de emergencia y alertas por país, cada dato con su fuente oficial y
 su fecha), en `assets/bundled-packs/`. Tienen licencia CC BY 4.0: si los
 compartes o adaptas, cita a **NIDO**. Son los mismos archivos publicados en
-los releases `knowledge-packs-v16` y `knowledge-packs-v9`, y la app
+los releases `knowledge-packs-v18` y `knowledge-packs-v9`, y la app
 comprueba cada uno contra el catálogo firmado antes de usarlo.
 **Software de terceros.** Los paquetes npm que se compilan dentro de la app y
 los textos de sus licencias están en

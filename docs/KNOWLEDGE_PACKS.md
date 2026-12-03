@@ -190,6 +190,19 @@ the multilingual build and 6/6 on the English build. The
 signed catalog on `main` offers this edition from the
 0.1.81 app; the 0.1.80 app keeps the v14 edition.
 `nido-local` stays at its v9 edition.
+A further edition of `nido-esencial` is published in the
+release `knowledge-packs-v18`: the clinical text is the
+v16 text, unchanged, and the search questions of guide
+21 (poisoning and carbon monoxide) gain the
+soap-in-the-mouth forms in the three languages ("my
+baby got soap in his mouth", "mi bebé se puso jabón en
+la boca", "o bebê pôs sabão na boca" and their family),
+so asking about a baby who put soap in his mouth
+reaches the poisoning guide. Built by the knowledge
+pack workflow (174 guides, 574 chunks). The signed
+catalog on `main` offers this edition from the 0.1.133
+app; the 0.1.132 app keeps the v16 edition.
+`nido-local` stays at its v9 edition.
 
 ### Format v2: indexed questions and verified facts (0.1.55)
 

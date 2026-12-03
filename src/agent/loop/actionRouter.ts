@@ -1388,15 +1388,24 @@ const TIMER_FORMS: Array<{ re: RegExp }> = [
   // minutes», «põe o temporizador para 3 minutos» daban null:
   // solo casaban «un/a/um» + «de/for»). Sin duración válida
   // sigue sin haber temporizador: la forma sola no basta.
-  { re: /^(?:pon(?:me)?|inicia|empieza|activa|crea)\s+(?:(?:un|el)\s+)?(?:temporizador|cron[oó]metro|timer)\s+(?:(?:de|a|para)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
-  { re: /^(?:temporizador|cron[oó]metro|timer)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
+  // Lote 0.1.133 (auditoría de Claude, hallazgo 7): la
+  // preposición vecina de cada lengua quedaba fuera y la
+  // orden caía a la charla: «pon el temporizador en 3
+  // minutos» (en), «set the timer to 3 minutes» (to),
+  // «coloca o temporizador em 3 minutos» (em). Entran las
+  // tres, y «coloca» como verbo es, que la forma pt ya
+  // traía y la es no.
+  { re: /^(?:pon(?:me)?|inicia|empieza|activa|crea|coloca)\s+(?:(?:un|el)\s+)?(?:temporizador|cron[oó]metro|timer)\s+(?:(?:de|a|para|en)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
+  { re: /^(?:temporizador|cron[oó]metro|timer)\s+(?:(?:de|a|en|em|para)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
   // EN: «set a timer for 10 minutes (for the pasta)»
-  { re: /^(?:set|start|put)\s+(?:(?:a|the)\s+)?timer\s+(?:on\s+)?(?:for\s+)?(.+?)(?:\s+(?:for|to)\s+(.+))?$/i },
-  { re: /^timer\s+(?:for\s+)?(.+?)(?:\s+(?:for|to)\s+(.+))?$/i },
+  { re: /^(?:set|start|put)\s+(?:(?:a|the)\s+)?timer\s+(?:on\s+)?(?:(?:for|to)\s+)?(.+?)(?:\s+(?:for|to)\s+(.+))?$/i },
+  { re: /^timer\s+(?:(?:for|to)\s+)?(.+?)(?:\s+(?:for|to)\s+(.+))?$/i },
   // 0.1.35: «10 minute timer» (la duración delante).
   { re: /^(?:(?:set|start)\s+)?(?:a\s+)?(\d+\s*(?:-\s*)?(?:second|sec|minute|min|hour)s?)\s+timer(?:\s+(?:for|to)\s+(.+))?$/i },
   // PT: «coloca um temporizador de 10 minutos (para a massa)»
-  { re: /^(?:coloca|inicia|come[çc]a|ativa|p[õo]e|ponha)\s+(?:(?:um|o)\s+)?(?:temporizador|cron[ôo]metro|timer)\s+(?:(?:de|para)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
+  // 0.1.133 (hallazgo 7): «em» entra junto a «de» y «para»
+  // («coloca o temporizador em 3 minutos» daba null).
+  { re: /^(?:coloca|inicia|come[çc]a|ativa|p[õo]e|ponha)\s+(?:(?:um|o)\s+)?(?:temporizador|cron[ôo]metro|timer)\s+(?:(?:de|para|em)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
   // 0.1.42 (barrido): «cuenta 3 minutos», «cronometra 5 minutos».
   { re: /^(?:cuenta|cronometra|count|conta)\s+(\d+\s*(?:segundos?|seconds?|minutos?|minutes?|min|horas?|hours?))(?:\s+(?:para|de|for)\s+(.+))?$/i },
   { re: /^(?:temporizador|cron[ôo]metro)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },

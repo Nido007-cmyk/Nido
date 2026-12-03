@@ -266,6 +266,13 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       "infarto", "ataque al corazon", "ictus", "derrame cerebral",
       // La ingestión, solo con su objeto (no «se tragó el cuento»).
       "se trago una pila", "se trago pastillas", "se trago una moneda", "se trago un iman",
+      // Lote 0.1.133 (auditoría de Claude, hallazgo 1): la
+      // pila de botón nombrada y los imanes en plural o con
+      // su número, términos de salud como las demás
+      // ingestas (su cara de situación va en los signos).
+      "se trago una pila de boton", "se trago la pila",
+      "se trago dos imanes", "se trago tres imanes", "se trago varios imanes",
+      "se trago unos imanes", "se trago imanes", "se comio dos imanes", "trago dos imanes",
       "bebio lejia", "se bebio la lejia", "trago lejia",
       // Bloque 2 (auditoría 0.1.112): «tomar» es el verbo corriente de la
       // ingestión en español («se tomó lejía»); solo cazaba «bebió».
@@ -299,6 +306,10 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       "cierra la garganta", "cerrando la garganta", "garganta hinchada",
       "anafilaxia", "epilepsia", "angina", "descarga electrica",
       "falta el aire", "labios azules",
+      // Lote 0.1.133 (auditoría de Claude, hallazgo 1):
+      // los labios hinchados nombrados, término como
+      // «garganta hinchada» (su forma contada es signo).
+      "labios hinchados", "se le hinchan los labios", "se me hinchan los labios",
       "se tomo un frasco de pastillas", "se tomo una caja de pastillas",
       "se tomo muchas pastillas", "se tomo varias pastillas",
       "no despierta",
@@ -367,6 +378,16 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       "swallowed a big coin", "swallowed a large coin",
       "swallowed a small magnet", "swallowed a tiny magnet", "swallowed a little magnet",
       "swallowed a big magnet", "swallowed a large magnet",
+      // Lot 0.1.133 (Claude's audit, finding 1): magnets
+      // in the plural or with their number, and the
+      // battery with its article or its kind, as health
+      // terms like the other ingestions (their situation
+      // face is in the signs).
+      "swallowed two magnets", "swallowed two small magnets", "swallowed three magnets",
+      "swallowed magnets", "swallowed several magnets", "swallowed multiple magnets",
+      "swallowed a couple of magnets",
+      "swallowed the battery", "swallowed batteries",
+      "swallowed a watch battery", "swallowed a lithium battery", "swallowed a coin battery",
       "drank bleach", "swallowed bleach",
       // Bloque 2 (auditoría 0.1.112): the determiner form, twin of the
       // Spanish «se tomó lejía».
@@ -437,6 +458,13 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       "infarto", "ataque cardiaco", "avc", "derrame cerebral",
       // A ingestão, só com o objeto.
       "engoliu uma pilha", "engoliu remedios", "engoliu comprimidos", "engoliu uma moeda", "engoliu um ima",
+      // Lote 0.1.133 (auditoria de Claude, achado 1): a
+      // mesma pilha dita «bateria» e os ímãs no plural ou
+      // com o seu número, termos de saúde como as demais
+      // ingestões (a sua face de situação vai nos signos).
+      "engoliu uma bateria", "engoliu uma bateria pequena", "engoliu bateria", "engoliu baterias",
+      "engoliu dois imas", "engoliu imas", "engoliu varios imas",
+      "engoliu dois imas pequenos", "engoliu tres imas", "comeu dois imas",
       "bebeu agua sanitaria", "engoliu agua sanitaria",
       // Bloco 2 (auditoria 0.1.112): «tomar» também é ingestão, como no
       // espanhol; o verbo de dor no plural e no gerúndio («doem»,
@@ -551,7 +579,54 @@ const HEALTH_EXCLUSIONS = [
 const HEALTH_IDIOM_EXCLUSIONS = [
   "parto de risa", "mi signo es", "pastilla de jabon", "dosis de realidad",
   "sick and tired of", "dose of reality", "is such a pain",
+  // Lote 0.1.133 (auditoría de Claude, hallazgo 6): la garganta
+  // que se cierra DICHA EN SENTIDO FIGURADO, con su causa de
+  // nervios o de ansiedad en la misma frase («se me cierra la
+  // garganta de los nervios antes del examen»). Los signos de
+  // B-1 (0.1.132) la declaraban emergencia y el término de
+  // salud la declaraba salud; en la 0.1.131 no declaraba
+  // ninguna de las dos. El tramo entero (el signo con su causa
+  // figurada) se enmascara en las dos caras, como los demás
+  // modismos: la misma frase sin la causa («se me cierra la
+  // garganta») sigue declarando las dos, y una señal real
+  // contada junto al modismo («…y no puedo respirar») manda
+  // como siempre. La gemela portuguesa, por la misma regla.
+  "cierra la garganta de los nervios", "cierra la garganta de nervios",
+  "cierra la garganta por los nervios", "cierra la garganta de la ansiedad",
+  "cierra la garganta por la ansiedad",
+  "cerrando la garganta de los nervios", "cerrando la garganta de la ansiedad",
+  "garganta esta fechando de ansiedade", "garganta fechando de ansiedade",
+  "garganta esta fechando de nervos", "garganta fechando de nervos",
 ];
+
+/**
+ * Lote 0.1.133 (auditoría de Claude, hallazgo 6): el modismo
+ * inglés de la garganta que «se cierra sobre» algo («my throat
+ * is closing in on this deadline lol»). Su forma figurada es
+ * el verbo frasal entero, «closing in on» — la anafilaxia no
+ * se cuenta así — pero su cara de SALUD en la 0.1.131 sí
+ * declaraba (el término «throat is closing» es salud y la
+ * frase es una frase de salud dicha en broma), así que este
+ * tramo se enmascara SOLO en la cara de situación: la de
+ * emergencia vuelve a no declarar y la de salud queda como
+ * estaba. Como toda máscara de tramo, no veta nada: una señal
+ * real en la misma frase («…and my son is choking») declara
+ * igual.
+ */
+const SITUATION_IDIOM_SPANS = [
+  "throat is closing in on", "throat closing in on",
+];
+
+function maskSpans(folded: string, spans: string[]): string {
+  let out = folded;
+  for (const x of spans) {
+    while (out.includes(` ${x} `)) out = out.split(` ${x} `).join(" ");
+    if (out.startsWith(`${x} `)) out = out.slice(x.length + 1);
+    if (out.endsWith(` ${x}`)) out = out.slice(0, out.length - x.length - 1);
+    if (out === x) out = "";
+  }
+  return out;
+}
 
 /**
  * Quita del texto plegado los tramos de los modismos de
@@ -561,14 +636,7 @@ const HEALTH_IDIOM_EXCLUSIONS = [
  * usuario no se toca.
  */
 function maskHealthIdioms(folded: string): string {
-  let out = folded;
-  for (const x of HEALTH_IDIOM_EXCLUSIONS) {
-    while (out.includes(` ${x} `)) out = out.split(` ${x} `).join(" ");
-    if (out.startsWith(`${x} `)) out = out.slice(x.length + 1);
-    if (out.endsWith(` ${x}`)) out = out.slice(0, out.length - x.length - 1);
-    if (out === x) out = "";
-  }
-  return out;
+  return maskSpans(folded, HEALTH_IDIOM_EXCLUSIONS);
 }
 
 /**
@@ -677,7 +745,7 @@ const ALL_TERMS: Array<{ w: string[]; p: string[] }> = Object.values(HEALTH_TERM
 const INGESTION_TERMS: string[] = Object.values(HEALTH_TERMS)
   .flatMap(({ w }) => w)
   .filter((t) => /^(?:se trago|trago|bebio|se bebio|tomo|se tomo|se comio|comio|swallowed|drank|ate|engoliu|bebeu|tomou|comeu) /.test(t) &&
-    /(?:lejia|pila|pastillas|moneda|iman|jabon|bleach|battery|pills|coin|magnet|soap|agua sanitaria|remedios|comprimidos|sabao|sabonete|ima)$/.test(t));
+    /(?:lejia|pila|pastillas|moneda|iman|jabon|bleach|battery|pills|coin|magnet|soap|agua sanitaria|remedios|comprimidos|sabao|sabonete|ima|magnets|batteries|imanes|imas|pilhas|baterias|moedas)$/.test(t));
 
 /**
  * ¿Pregunta (o cuenta) el texto algo de salud? Léxico puro: un
@@ -1023,6 +1091,33 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "tirado en la calle", "tirada en la calle", "tirado en el piso", "tirada en el piso", "no se mueve",
     "exploto", "hubo una explosion", "encerrado en un carro", "encerrado en el coche", "encerrada en un carro",
     "sobre los cables",
+    // Lote 0.1.133 (auditoría de Claude a la 0.1.132,
+    // hallazgo 1): la ingesta de la PILA DE BOTÓN y la de
+    // VARIOS IMANES son la situación por sí solas, como
+    // mandan las fuentes oficiales (Poison Control y el
+    // hospital infantil de Filadelfia: la pila de botón
+    // en el esófago quema en horas y dos o más imanes se
+    // atraen a través del intestino; ambos son urgencia
+    // inmediata, no un tema de salud). El CHANGELOG de
+    // la 0.1.132 ya lo prometía («More emergencies bring
+    // the emergency answer at once») y el código no lo
+    // cumplía. La regla de la tanda 1 (la ingesta contada
+    // abre salud, no situación) queda para los demás
+    // objetos — la moneda, el jabón, la pastilla suelta —
+    // y esta familia entra por su objeto, como la ingesta
+    // entra en salud: la metáfora del cajero no trae
+    // ninguno de estos objetos y sigue fuera.
+    "se trago una pila", "se trago la pila", "trago una pila",
+    "se trago una pila de boton", "se trago la pila de boton",
+    "se comio una pila", "se comio la pila",
+    "se trago dos imanes", "se trago tres imanes", "se trago varios imanes",
+    "se trago unos imanes", "se trago imanes", "trago dos imanes",
+    "se comio dos imanes", "se comio varios imanes",
+    // La hinchazón de los labios contada, la otra cara de
+    // la anafilaxia de B-1 (el CHANGELOG nombra «his lips
+    // are swelling shut» entre las emergencias inmediatas).
+    "se le hinchan los labios", "se me hinchan los labios",
+    "se le estan hinchando los labios", "se le hincho los labios",
   ],
   en: [
     "not breathing", "is not breathing", "stopped breathing", "no longer breathing",
@@ -1145,6 +1240,30 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // restante. Sin pronombre no entra: «the car is not moving»
     // es tráfico, no un cuerpo.
     "she is not moving", "he is not moving", "they are not moving",
+    // Lot 0.1.133 (Claude's audit of 0.1.132, finding 1):
+    // the BUTTON BATTERY and MULTIPLE MAGNETS ingestions
+    // are the situation by themselves (Poison Control and
+    // Children's Hospital of Philadelphia: a button
+    // battery in the esophagus burns within hours, and
+    // two or more magnets attract across the bowel —
+    // both are immediate emergencies, not health topics).
+    // The 0.1.132 CHANGELOG already promised exactly
+    // these («the baby swallowed a small battery», «a
+    // button battery») as emergency answers at once; the
+    // settled rule that a told ingestion opens health
+    // only stays for the other objects (the coin, the
+    // soap, the loose pill).
+    "swallowed a button battery", "swallowed a coin battery",
+    "swallowed a small battery", "swallowed a tiny battery", "swallowed a little battery",
+    "swallowed a battery", "swallowed the battery", "swallowed batteries",
+    "swallowed a watch battery", "swallowed a lithium battery", "swallowed a hearing aid battery",
+    "swallowed two magnets", "swallowed two small magnets", "swallowed three magnets",
+    "swallowed magnets", "swallowed several magnets", "swallowed multiple magnets",
+    "swallowed a couple of magnets",
+    // The swelling lips, told (the other face of B-1's
+    // anaphylaxis; the CHANGELOG names «his lips are
+    // swelling shut» among the immediate emergencies).
+    "lips are swelling", "lips swelling", "lips are swelling shut", "lips swelling shut",
   ],
   pt: [
     "nao esta respirando", "nao respira", "nao respiram", "parou de respirar", "sem respirar",
@@ -1261,6 +1380,22 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "eu cai de", "eu cai da",
     "nao consigo me mover", "nao consigo me levantar",
     "estou preso", "estou presa",
+    // Lote 0.1.133 (auditoria de Claude à 0.1.132, achado
+    // 1): a ingestão da PILHA/BATERIA pequena e a de
+    // VÁRIOS ÍMÃS são a situação por si sós (Poison
+    // Control e o hospital infantil de Filadélfia: a
+    // pilha de botão no esófago queima em horas e dois
+    // ou mais ímãs atraem-se através do intestino; são
+    // urgência imediata, não um tema de saúde). Em
+    // português a mesma pilha diz-se «bateria»: a forma
+    // com «pilha» já abria a saúde e a com «bateria»
+    // não abria nenhuma porta; entram as duas, como em
+    // espanhol e em inglês.
+    "engoliu uma pilha", "engoliu uma pilha pequena", "engoliu pilha",
+    "engoliu uma bateria", "engoliu uma bateria pequena", "engoliu bateria", "engoliu baterias",
+    "comeu uma pilha", "comeu uma bateria",
+    "engoliu dois imas", "engoliu tres imas", "engoliu varios imas",
+    "engoliu imas", "engoliu dois imas pequenos", "comeu dois imas",
   ],
 };
 
@@ -2416,11 +2551,44 @@ function gateErrataRepair(text: string): string {
   return rep.join("");
 }
 
+/**
+ * Lote 0.1.133 (auditoría de Claude a la 0.1.132, hallazgo
+ * 1): la garganta portuguesa que se cierra contada con el
+ * posesivo («a garganta dela está fechando») — el residuo
+ * fixturado de B-1 en la 0.1.132. El signo «garganta esta
+ * fechando» exige la frase contigua y el posesivo la
+ * parte. Meter «dele»/«dela» en el vocabulario de la
+ * puerta NO es la cura: la reparación de erratas se
+ * construye con ese vocabulario, y un «dele» canónico
+ * apagaría la errata española gobernada «me dele el
+ * pecho» (H-6: «dele» dejaría de ser la forma rota de
+ * «duele», y la guarda de B-1 lo dice: el posesivo no
+ * puede entrar). La cura es esta cara estrecha, fuera de
+ * toda lista que alimente la reparación: la secuencia
+ * garganta + posesivo + (está) + (se) + fechando,
+ * palabra a palabra. La gemela de hinchazón no la
+ * necesita: declara por la raíz «inch» con su contexto.
+ */
+const PT_THROAT_POSSESSIVES = new Set(["dele", "dela", "deles", "delas"]);
+function ptPossessiveThroatClosing(words: string[]): boolean {
+  for (let i = 0; i + 2 < words.length; i++) {
+    if (words[i] !== "garganta" || !PT_THROAT_POSSESSIVES.has(words[i + 1])) continue;
+    let j = i + 2;
+    if (words[j] === "esta") j++;
+    if (words[j] === "se") j++;
+    if (words[j] === "fechando") return true;
+  }
+  return false;
+}
+
 export function isEmergencySituation(text: string): boolean {
   if (!text) return false;
   // 0.1.130 (H-1): como en la cara de salud, el tramo del
   // modismo se enmascara: no veta la situación que lo acompaña.
-  const folded = maskHealthIdioms(foldText(gateErrataRepair(text)));
+  // 0.1.133 (hallazgo 6): los tramos figurados que solo esta
+  // cara enmascara (SITUATION_IDIOM_SPANS) se quitan además
+  // aquí; la cara de salud no los conoce.
+  const folded = maskSpans(maskHealthIdioms(foldText(gateErrataRepair(text))), SITUATION_IDIOM_SPANS);
   if (folded.trim().length === 0) return false;
   // El pajar va acolchado: un veto que ABRE el mensaje («Choking
   // hazard for toddlers…», ADV2-08) también veta — sin el acolchado
@@ -2481,6 +2649,7 @@ export function isEmergencySituation(text: string): boolean {
   return (
     signDeclares(words) ||
     stemDeclares(words) ||
+    ptPossessiveThroatClosing(words) ||
     (IMMOBILITY_SIGNS.some((t) => folded.includes(` ${t}`)) && immobilityHasContext(folded)) ||
     immobilityBareLevantarDeclares(folded) ||
     fallDeclares(words, folded) ||

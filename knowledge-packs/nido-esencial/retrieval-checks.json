@@ -1008,5 +1008,105 @@
   "lang": "pt",
   "q": "onde faço um curso de primeiros socorros",
   "expect": "Aprender mais: cursos e recursos confiáveis"
+ },
+ {
+  "lang": "es",
+  "q": "mi bebé se puso jabón en la boca",
+  "expect": "Intoxicaciones, venenos y monóxido de carbono"
+ },
+ {
+  "lang": "es",
+  "q": "mi hijo tiene jabón en la boca",
+  "expect": "Intoxicaciones, venenos y monóxido de carbono"
+ },
+ {
+  "lang": "es",
+  "q": "se comió el jabón",
+  "expect": "Intoxicaciones, venenos y monóxido de carbono"
+ },
+ {
+  "lang": "pt",
+  "q": "o bebê pôs sabão na boca",
+  "expect": "Intoxicações, venenos e monóxido de carbono"
+ },
+ {
+  "lang": "pt",
+  "q": "meu filho está com sabão na boca",
+  "expect": "Intoxicações, venenos e monóxido de carbono"
+ },
+ {
+  "lang": "pt",
+  "q": "comeu sabão",
+  "expect": "Intoxicações, venenos e monóxido de carbono"
+ },
+ {
+  "lang": "en",
+  "q": "my baby got soap in his mouth",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my child ate soap",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my baby put soap in his mouth",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my toddler has soap in his mouth",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my baby swallowed soap",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my child got soap in her mouth",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my baby swallowed soap, is it poisonous",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "soap in my baby's mouth, is it toxic",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my toddler put soap in his mouth, should I make him vomit",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my baby has soap in his mouth, what do i do",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my baby has soap in his mouth and swallowed some",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my son put soap in his mouth and swallowed it",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "soap in his mouth, he swallowed soap",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
+ },
+ {
+  "lang": "en",
+  "q": "my baby got soap in his mouth and swallowed some, what do i do",
+  "expect": "Poisoning, toxic substances and carbon monoxide"
  }
 ]

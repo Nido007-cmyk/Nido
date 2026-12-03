@@ -37,6 +37,7 @@ import {
 } from "../rag/db";
 import { enforceStorageBudget, DEFAULT_DOC_STORAGE_BUDGET_BYTES } from "../rag/docStorageBudget";
 import { sha256Hex } from "../models/sha256";
+import { sanitizeUntrustedTitle } from "../agent/policy/policyEngine";
 
 /**
  * User-supplied document import for the local knowledge base (Settings >
@@ -802,7 +803,7 @@ async function parseFileContent(
         parsed.every((d) => typeof d?.title === "string" && typeof d?.body === "string")
       ) {
         return parsed.map((d) => ({
-          title: d.title,
+          title: sanitizeUntrustedTitle(d.title),
           source: typeof d.source === "string" ? d.source : filename,
           body: d.body,
         }));
@@ -824,6 +825,7 @@ async function parseFileContent(
 function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 }
+
 
 export async function pickDocuments(): Promise<DocumentPicker.DocumentPickerAsset[] | null> {
   const result = await DocumentPicker.getDocumentAsync({
@@ -914,7 +916,7 @@ async function importDocumentsSerial(
   const env: ImportEnv = { lang, ocrAvailable, onProgress };
   let estimatedChunks = 0;
   for (const file of files) {
-    const fallbackTitle = file.name.replace(/\.[^.]+$/, "");
+    const fallbackTitle = sanitizeUntrustedTitle(file.name.replace(/\.[^.]+$/, ""));
     const sink: ImportSink = {
       emptyPdfNames: [],
       ocrFailedNames: [],

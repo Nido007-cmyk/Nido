@@ -26,7 +26,7 @@ import {
   MAX_FACT_CONTENT_CHARS,
   MAX_PERSON_NOTES_CHARS,
 } from "../memory/memoryStore";
-import { isReminderRepeat, type ReminderRepeat } from "../memory/reminderRepeat";
+import { isReminderRepeat, normalizeReminderRepeat, type ReminderRepeat } from "../memory/reminderRepeat";
 import { LOCAL_TOOLS } from "./manifest";
 import type { ToolHandler } from "./dispatcher";
 import { withConfirmation, type RequestConfirm } from "./confirm";
@@ -377,27 +377,33 @@ const createReminderHandler: ToolHandler = async (args) => {
   // Lote 0.1.132 (S-E1): la repetición también por la vía del
   // modelo. El esquema no la declaraba y el handler no la
   // pasaba: «cada día» resuelto por el modelo nacía como aviso
-  // único. Un repeat imposible o sin fecha es un error
-  // observable y no se guarda nada, la misma forma que T-11
-  // dio al «at» imposible en este mismo handler.
+  // único.
+  // Lote 0.1.133 (auditoría de Claude, hallazgo 3): la forma
+  // de S-E1 (solo los cuatro valores exactos; ante cualquier
+  // otro, error y no se guarda nada) perdía el recordatorio
+  // entero ante lo que los modelos pequeños emiten de
+  // verdad: «none»/«once» (diciendo que NO se repite) y
+  // «daily»/«every day» (el ritmo con su nombre natural) no
+  // guardaban nada, y en la 0.1.131 se guardaban. Ahora el
+  // valor se normaliza (normalizeReminderRepeat): lo que
+  // dice que no se repite guarda un aviso único, el
+  // sinónimo guarda su ritmo, y lo que no se entiende — o
+  // el ritmo sin fecha que programar — guarda SIN
+  // repetición y lo dice en la respuesta. El recordatorio
+  // no se pierde por el repeat: solo se rechaza lo que de
+  // verdad no se puede guardar (sin texto, o la fecha
+  // imposible o pasada de arriba).
   const repeatRaw = args.repeat != null ? String(args.repeat).trim().toLowerCase() : "";
   let repeat: ReminderRepeat | null = null;
+  let repeatDropped: string | null = null;
   if (repeatRaw) {
-    if (!isReminderRepeat(repeatRaw)) {
-      return L(
-        `Error: la repetición «${repeatRaw}» no es válida (usa day, week, month o year) y no guardé el recordatorio.`,
-        `Error: the repeat value "${repeatRaw}" is not valid (use day, week, month or year) and the reminder was NOT saved.`,
-        `Erro: a repetição «${repeatRaw}» não é válida (use day, week, month ou year) e o lembrete NÃO foi guardado.`,
-      );
+    const normalized = normalizeReminderRepeat(repeatRaw);
+    if (normalized.kind === "repeat") {
+      if (dueAt) repeat = normalized.repeat;
+      else repeatDropped = repeatRaw;
+    } else if (normalized.kind === "invalid") {
+      repeatDropped = repeatRaw;
     }
-    if (!dueAt) {
-      return L(
-        "Error: un recordatorio que se repite necesita una fecha y hora, y no guardé nada. Pide la fecha en un formato claro, por ejemplo 2026-11-20T09:00.",
-        "Error: a repeating reminder needs a date and time, and nothing was saved. Ask for the date in a clear format, for example 2026-11-20T09:00.",
-        "Erro: um lembrete que se repete precisa de uma data e hora, e não guardei nada. Peça a data num formato claro, por exemplo 2026-11-20T09:00.",
-      );
-    }
-    repeat = repeatRaw;
   }
   const reminder = await saveReminder({ text, dueAt, repeat });
   actionLog.noteUndo("create_reminder", { kind: "reminder", id: reminder.id });
@@ -422,10 +428,17 @@ const createReminderHandler: ToolHandler = async (args) => {
       // Sin notificaciones: el recordatorio sigue guardado y se muestra al abrir.
     }
   }
+  const repiteCaida = repeatDropped
+    ? L(
+        ` Ojo: la repetición «${repeatDropped}» no la pude aplicar y lo guardé sin repetición.`,
+        ` Note: I couldn't apply the repeat value "${repeatDropped}" and saved it without repetition.`,
+        ` Atenção: não consegui aplicar a repetição «${repeatDropped}» e guardei sem repetição.`,
+      )
+    : "";
   return L(
-    `Recordatorio guardado${cuando}: «${reminder.text}». ${aviso}${repite}`,
-    `Reminder saved${cuando}: “${reminder.text}”. ${aviso}${repite}`,
-    `Lembrete guardado${cuando}: «${reminder.text}». ${aviso}${repite}`,
+    `Recordatorio guardado${cuando}: «${reminder.text}». ${aviso}${repite}${repiteCaida}`,
+    `Reminder saved${cuando}: “${reminder.text}”. ${aviso}${repite}${repiteCaida}`,
+    `Lembrete guardado${cuando}: «${reminder.text}». ${aviso}${repite}${repiteCaida}`,
   );
 };
 

@@ -697,14 +697,43 @@ describe("P1.2 intent-based sampling presets", () => {
 
 describe("P1.3 system-prompt diet", () => {
   // Fixed overhead (memory empty — user data is never cut). recordar/
-  // conversar meet the <900 target; actuar (23 tools, all live) is cut
-  // 2020→~1590 and bound below 1600. Getting actuar under 900 would
-  // require rewriting the 23 manifest descriptions — a content change
-  // with its own quality risk, out of this lane's minimum-diffs scope.
+  // conversar meet the <900 target with room to spare (their swept
+  // worst days measure 463 and 591). actuar (23 tools, all live) was
+  // cut 2020→~1590 when this budget was born and has grown back with
+  // the catalog itself since: every new tool parameter is prompt
+  // (the `repeat` of create_reminder in 0.1.132 alone added ~5).
+  //
+  // 0.1.133 (auditoría de Claude, hallazgo 5): the old form of this
+  // test — actuar <1750 under a comment still claiming "bound below
+  // 1600" — failed by the CALENDAR, not by a change: the prompt
+  // injects today's date in words, and the estimate moves with the
+  // length of the weekday and month names. Swept over a full year,
+  // the Spanish prompt (the longest of the three languages) runs
+  // 1747–1751, so most days of the year sat at or over the bound and
+  // the test's verdict depended on the day it ran. The budget now
+  // binds the WORST day of the year: measured worst 1751
+  // (miércoles, 15 de septiembre). Bound 1760 — the margin is
+  // deliberately thin, so real catalog growth still trips this test
+  // on any day it runs; the sweep test below is what makes the
+  // verdict the same every day of the year.
   it("presupuesto fijo acotado por intent", () => {
     expect(estimatePromptTokens(buildSystemPrompt("recordar", ""))).toBeLessThan(900);
     expect(estimatePromptTokens(buildSystemPrompt("conversar", ""))).toBeLessThan(900);
-    expect(estimatePromptTokens(buildSystemPrompt("actuar", ""))).toBeLessThan(1750);
+    expect(estimatePromptTokens(buildSystemPrompt("actuar", ""))).toBeLessThan(1760);
+  });
+
+  it("el presupuesto de actuar vale en el peor día del año, no solo hoy", () => {
+    vi.useFakeTimers();
+    try {
+      let worst = 0;
+      for (let i = 0; i < 365; i++) {
+        vi.setSystemTime(new Date(2027, 0, 1 + i, 12, 0, 0));
+        worst = Math.max(worst, estimatePromptTokens(buildSystemPrompt("actuar", "")));
+      }
+      expect(worst).toBeLessThan(1760);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("la dieta es sustancial vs el prompt anterior", () => {

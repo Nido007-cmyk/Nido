@@ -462,7 +462,7 @@ describe("F-PC79 · parseGuide — las preguntas sin texto lanzan, no se reatrib
     }
     expect(sections).toBe(1203);
     expect(sectionQuestions).toBe(216);
-    expect(guideQuestions).toBe(1140);
+    expect(guideQuestions).toBe(1160);
     expect(keys.size).toBe(81);
     const facts = JSON.parse(
       readFileSync(path.join(root, "nido-local", "facts.json"), "utf8"),

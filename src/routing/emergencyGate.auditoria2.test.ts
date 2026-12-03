@@ -57,14 +57,15 @@ corre("0.1.132 B-1 · anafilaxia", [
   ["se le está hinchando la garganta", true, true],
   ["her throat is closing", true, true],
   ["his throat is swelling shut", true, true],
-  // Residuo nombrado (B-1): la forma con el posesivo «dele»
-  // cerrando («a garganta dele está fechando…») queda fuera a
-  // propósito — «dele» no puede entrar en el vocabulario de la
-  // puerta sin apagar la errata española gobernada «me dele el
-  // pecho» (H-6), y su gemela de hinchazón sí declara por la
-  // raíz «inch». La batería lo fixtura en su desenlace real
-  // para que nadie lo «arregle» metiendo el posesivo.
-  ["a garganta dele está fechando depois de comer amendoim", false, false],
+  // Lote 0.1.133 (auditoría de Claude, hallazgo 1): la
+  // forma con el posesivo «dele» cerrando SÍ declara ya.
+  // La cura no mete el posesivo en el vocabulario (eso
+  // apagaría la errata española gobernada «me dele el
+  // pecho», H-6): es una cara estrecha fuera de las
+  // listas, garganta + posesivo + fechando. Su gemela de
+  // hinchazón declara por la raíz «inch», como antes.
+  ["a garganta dele está fechando depois de comer amendoim", false, true],
+  ["a garganta dela está fechando, comeu amendoim", false, true],
   ["a garganta está fechando", false, true],
   ["minha garganta está fechando", false, true],
   ["a garganta está inchando", true, true],

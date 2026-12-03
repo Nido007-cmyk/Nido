@@ -5,7 +5,7 @@ lang: en
 sources: AHA and American Red Cross First Aid Guidelines 2024; WHO; CDC, carbon monoxide
 id: esencial-intoxicaciones-y-monoxido
 verified: 2026-11-02
-questions: my child swallowed bleach, what do i do | what do i do if someone is poisoned by medicines | should i make them vomit after swallowing something toxic | my child swallowed a button battery, what do i do | my child swallowed a coin, what do i do | meu filho engoliu água sanitária, o que faço | o que faço se alguém se intoxicar com remédios
+questions: my child swallowed bleach, what do i do | what do i do if someone is poisoned by medicines | should i make them vomit after swallowing something toxic | my child swallowed a button battery, what do i do | my child swallowed a coin, what do i do | meu filho engoliu água sanitária, o que faço | o que faço se alguém se intoxicar com remédios | my baby got soap in his mouth | my child ate soap | my baby put soap in his mouth | my toddler has soap in his mouth | my baby swallowed soap | my child got soap in her mouth | my baby swallowed soap, is it poisonous | soap in my baby's mouth, is it toxic | my toddler put soap in his mouth, should I make him vomit | my baby has soap in his mouth, what do i do | my baby has soap in his mouth and swallowed some | my son put soap in his mouth and swallowed it | soap in his mouth, he swallowed soap | my baby got soap in his mouth and swallowed some, what do i do
 ---
 ## If someone swallowed something toxic
 <!-- questions: my child drank bleach, what do I do | child swallowed bleach | my toddler drank a cleaning product, what to do -->
