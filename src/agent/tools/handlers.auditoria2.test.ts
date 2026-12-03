@@ -137,14 +137,24 @@ describe("0.1.132 S-E1 · create_reminder por la vía del modelo conserva la rep
     expect(all[0].repeat).toBe("day");
   });
 
-  it("un repeat imposible es un error observable y no guarda nada (la forma de T-11 para «at»)", async () => {
+  it("un repeat imposible ya no pierde el recordatorio (0.1.133, hallazgo 3): se guarda sin repetición y la respuesta lo dice", async () => {
+    // La auditoría de Claude a la 0.1.132 dirimió contra la
+    // forma anterior de este test (error y no guardar nada):
+    // con esa forma, los valores que los modelos pequeños
+    // emiten de verdad («none», «daily», «every day»…)
+    // perdían el recordatorio entero. La disciplina nueva:
+    // el recordatorio se guarda siempre que se pueda; la
+    // repetición que no se entiende cae y se dice.
     const out = await handlers()["create_reminder"]({
       text: "regar las plantas",
       at: future(),
       repeat: "hourly",
     });
-    expect(out).toMatch(/error/i);
-    expect(await listReminders(10)).toHaveLength(0);
+    expect(out).not.toMatch(/^Error/);
+    expect(out).toMatch(/sin repetición|without repetition|sem repetição/i);
+    const all = await listReminders(10);
+    expect(all).toHaveLength(1);
+    expect(all[0].repeat ?? null).toBeNull();
   });
 
   it("control: sin repeat se guarda único, como siempre", async () => {

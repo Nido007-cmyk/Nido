@@ -25,6 +25,69 @@ export function isReminderRepeat(v: unknown): v is ReminderRepeat {
   return v === "day" || v === "week" || v === "month" || v === "year";
 }
 
+/**
+ * Lote 0.1.133 (auditoría de Claude a la 0.1.132, hallazgo
+ * 3): la normalización de lo que el modelo emite en el
+ * argumento `repeat`. La forma de la 0.1.132 (S-E1) solo
+ * aceptaba los cuatro valores exactos y ante cualquier
+ * otro devolvía error SIN guardar nada: medido por la
+ * auditoría, «none», «null», «no» y «once» (el modelo
+ * diciendo que NO se repite) y «daily», «weekly» y
+ * «every day» (el mismo ritmo con su nombre natural)
+ * perdían el recordatorio entero, que en la 0.1.131 se
+ * guardaba sin repetición. Aquí se dirime lo que el
+ * modelo quiso decir, en las tres lenguas de la casa:
+ *
+ * - los cuatro valores exactos y sus sinónimos naturales
+ *   («daily», «every day», «cada semana», «todo mês»…)
+ *   son la repetición que nombran;
+ * - los valores que DICEN que no se repite («none»,
+ *   «null», «no», «once», «nunca», «nenhuma»…) son un
+ *   recordatorio único, como el modelo manda;
+ * - cualquier otra cosa es «invalid»: quien llama decide
+ *   qué hacer con ella (el handler guarda sin repetición
+ *   y lo dice; el recordatorio no se pierde).
+ *
+ * La comparación pliega acentos y mayúsculas, como las
+ * demás puertas de la casa: «cada día» y «cada dia» son
+ * la misma entrada.
+ */
+export type NormalizedRepeat =
+  | { kind: "repeat"; repeat: ReminderRepeat }
+  | { kind: "none" }
+  | { kind: "invalid" };
+
+const REPEAT_SYNONYMS: Record<string, ReminderRepeat> = {
+  daily: "day", "every day": "day", everyday: "day", "each day": "day",
+  weekly: "week", "every week": "week", "each week": "week",
+  monthly: "month", "every month": "month", "each month": "month",
+  yearly: "year", annually: "year", "every year": "year", "each year": "year",
+  diario: "day", diaria: "day", "cada dia": "day", "todos los dias": "day", "todo dia": "day", "todos os dias": "day",
+  semanal: "week", "cada semana": "week", "todas las semanas": "week", "toda semana": "week", "todas as semanas": "week",
+  mensual: "month", mensal: "month", "cada mes": "month", "todos los meses": "month", "todo mes": "month", "todos os meses": "month",
+  anual: "year", "cada ano": "year", "todos los anos": "year", "todo ano": "year", "todos os anos": "year",
+};
+
+const NO_REPEAT_VALUES = new Set([
+  "none", "null", "no", "once", "never", "one time", "one-time", "single", "no repeat", "not repeating",
+  "ninguna", "ninguno", "nunca", "una vez", "sin repeticion", "no se repite",
+  "nenhuma", "nenhum", "nao", "uma vez", "sem repeticao", "nao se repete",
+]);
+
+export function normalizeReminderRepeat(raw: string): NormalizedRepeat {
+  const v = raw
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!v) return { kind: "none" };
+  if (isReminderRepeat(v)) return { kind: "repeat", repeat: v };
+  if (NO_REPEAT_VALUES.has(v)) return { kind: "none" };
+  const syn = REPEAT_SYNONYMS[v];
+  if (syn) return { kind: "repeat", repeat: syn };
+  return { kind: "invalid" };
+}
+
 /** 0.1.35: «cada mes» / «cada año» (cumpleaños) se guardan en su propia tabla. */
 export function isCalendarRepeat(v: unknown): v is "month" | "year" {
   return v === "month" || v === "year";
