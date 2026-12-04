@@ -1,10 +1,11 @@
 name: Upload Vital assets
 
 # Manual, one-shot: download the two re-edited Wikipedia Vital packs
-# from their Drive staging copies, verify size and sha256 against the
-# pins recorded in the re-edition seat, and attach them, base first,
-# to the DRAFT release knowledge-packs-v17. The release stays a draft;
-# publishing happens from the house after read-back verification.
+# (v19) from their Drive staging copies, verify size and sha256
+# against the pins recorded in the re-edition seat, and attach them,
+# base first, to the release knowledge-packs-v19. The release is
+# already published by the house; this flow only attaches and lists
+# what landed. Publishing is not a step here.
 
 on:
   workflow_dispatch:
@@ -18,24 +19,24 @@ jobs:
     steps:
       - name: Download the two packs from Drive and verify them
         env:
-          BASE_ID: 1CK-lpbjJ10Mx0wmi0q_F05WpigjyeQvs
-          E5_ID: 19Zd1KbzCtVYOzOP2409gUxw6ev28tBAZ
-          BASE_SHA: c5f32a6ed86aa5d0ec7211ae53ac52811b8b63f74ba52232d1aea97ac98d2996
-          E5_SHA: 15cd1b2a2b5e3ec141778a1b5fe943f0f1bbe91bcf5131df86ab36274b74e4d2
+          BASE_ID: 19eaB9j-kp3RXBwbZvz2LV-jAyi9X3Ucn
+          E5_ID: 1uUuiat1Pwn3fofoEXn_AmjWyzm1QbXYZ
+          BASE_SHA: b87873c183aae7004a6a016491e90b3321c2af6eacc955538509dd979f34a967
+          E5_SHA: 64e44b6991b1b2ac35b8c14c5f0fdc37fb4847fe52cbefd299446484de87bb46
         run: |
           set -euo pipefail
           pip install gdown
           gdown "https://drive.google.com/uc?id=${BASE_ID}" -O wiki-vital5.sqlite
           gdown "https://drive.google.com/uc?id=${E5_ID}" -O wiki-vital5-e5.sqlite
-          test "$(stat -c%s wiki-vital5.sqlite)" = "163647488"
-          test "$(stat -c%s wiki-vital5-e5.sqlite)" = "163647488"
+          test "$(stat -c%s wiki-vital5.sqlite)" = "164466688"
+          test "$(stat -c%s wiki-vital5-e5.sqlite)" = "164466688"
           echo "${BASE_SHA}  wiki-vital5.sqlite" | sha256sum -c -
           echo "${E5_SHA}  wiki-vital5-e5.sqlite" | sha256sum -c -
 
-      - name: Upload to the draft release, base first, and list what landed
+      - name: Upload to the release, base first, and list what landed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_ID: "451556720"
+          RELEASE_ID: "469169754"
         run: |
           set -euo pipefail
           for f in wiki-vital5.sqlite wiki-vital5-e5.sqlite; do
