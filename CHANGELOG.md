@@ -4,6 +4,25 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.135-alpha - 2026-12-05
+
+A measurement for battery and heat, so how a model
+treats a phone is a number and not a guess.
+
+- The evaluation in Settings › Diagnostics › Execution
+  Telemetry (the "Evaluate" button) now records, for
+  every answer, the
+  battery level, the battery temperature and Android's
+  thermal status before and after it, and the charge
+  it drew (mAh) when the phone was on battery the whole
+  time. The CSV and JSONL exports carry the new
+  columns. A value the phone doesn't report is left
+  empty, never estimated, and an answer given while the
+  phone was charging gets no drain figure, because the
+  charger would be counted too.
+- The battery saving and heat limits themselves are
+  unchanged.
+
 ## 0.1.134-alpha - 2026-12-05
 
 Fixes from the third external audit, shared with the PC
