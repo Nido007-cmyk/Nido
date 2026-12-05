@@ -792,7 +792,11 @@ const LONG_DIGITS = /\d{7,}/;
 // 0.1.41 (prueba física): «Por cierto,soy vegetariano» — una muletilla
 // delante (y sin espacio tras la coma) no cambia que sea un dato propio.
 const IMPLICIT_LEAD_RE =
-  /^(?:(?:por\s+cierto|a\s+prop[oó]sito|oye|ah|bueno|tambi[eé]n|btw|by\s+the\s+way|also|oh|aliás|alias|por\s+falar\s+nisso|ah[,!]?\s+e|tamb[eé]m)[,.!:]?\s*)+/i;
+  // Porte de la cura de NIDO PC (segunda auditoría de Claude a PC,
+  // F-11): «ahora / agora / now» como muletilla, y las formas largas
+  // de la familia «ah» delante de la corta (si no, «ahora vivo en
+  // Sevilla» se pelaba a «ora vivo en Sevilla»).
+  /^(?:(?:por\s+cierto|a\s+prop[oó]sito|oye|ahora|ah[,!]?\s+e|ah|bueno|tambi[eé]n|btw|by\s+the\s+way|also|oh|aliás|alias|por\s+falar\s+nisso|tamb[eé]m|agora|now)[,.!:]?\s*)+/i;
 
 // 0.1.41: dieta y alergias dichas de uno mismo. Lista cerrada (precisión >
 // cobertura): «soy vegetariano», «soy alérgico a las nueces», «tengo
@@ -862,7 +866,7 @@ function extractImplicitFactCore(userText: string): RememberExtraction | null {
   // Lote 0.1.132 (A-2): las formas de mudanza, espejo del marco
   // home de factAttribute, para que la mudanza también se
   // capture sin gatillo.
-  const home = /^(?:vivo en|i live in|moro em|eu moro em|me mud[eé] a|me he mudado a|i moved to|mudei(?:-me)? para|eu mudei(?:-me)? para)\s+([\p{L}][\p{L}\s.'-]{1,40})$/iu.exec(t);
+  const home = /^(?:vivo en|i live in|moro em|eu moro em|me mud[eé] a|me he mudado a|i moved to|i relocated to|mudei(?:-me)? para|eu mudei(?:-me)? para)\s+([\p{L}][\p{L}\s.'-]{1,40})$/iu.exec(t);
   if (home && home[1].trim().split(/\s+/).length <= 4) return done(t);
   // Favoritos: "mi X favorito/a es Y", "my favorite X is Y", PT.
   if (
