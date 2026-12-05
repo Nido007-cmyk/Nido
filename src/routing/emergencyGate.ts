@@ -1124,6 +1124,17 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // are swelling shut» entre las emergencias inmediatas).
     "se le hinchan los labios", "se me hinchan los labios",
     "se le estan hinchando los labios", "se le hincho los labios",
+    // El aparato de monóxido, signo desnudo como el inglés
+    // («carbon monoxide alarm»): el hueco compartido por los
+    // dos árboles que §B-421 nombró — la cara de situación no
+    // conocía el aparato en español ni en portugués, y las
+    // formas sin síntoma fuera de los marcos verbales de la
+    // tabla fija caían al modelo en las rutas que consultan
+    // la cara sola (PREP-ALARMA-MONOXIDO-ES). Los vetos
+    // corren antes que los signos y lo guardan igual que al
+    // inglés. Cobrado en PC en §B-438 con su terminación de
+    // vetos medida; aquí entra su espejo entero (0.1.134).
+    "alarma de monoxido", "detector de monoxido",
   ],
   en: [
     "not breathing", "is not breathing", "stopped breathing", "no longer breathing",
@@ -1402,6 +1413,10 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "comeu uma pilha", "comeu uma bateria",
     "engoliu dois imas", "engoliu tres imas", "engoliu varios imas",
     "engoliu imas", "engoliu dois imas pequenos", "comeu dois imas",
+    // El aparato de monóxido, signo desnudo como el inglés
+    // (ver la lista española): «alarme de monoxido» y su
+    // detector, bajo los mismos vetos.
+    "alarme de monoxido", "detector de monoxido",
   ],
 };
 
@@ -1492,12 +1507,12 @@ const RESOLVED_CLAUSES = [
 const NEGATED_EVENT_FRAMES = [
   "no se esta atragantando", "no esta atragantando", "no esta sangrando",
   "no se desmayo", "no quiero hacerme dano", "estoy citando una frase",
-  "casi se quemo", "no hay fuego", "alarma no sono",
+  "casi se quemo", "no hay fuego", "alarma no sono", "alarma de monoxido no sono",
   "isn t bleeding", "is not bleeding", "isn t choking", "is not choking",
   "there is no fire", "don t want to hurt myself", "do not want to hurt myself",
   "quoting a line", "almost burned herself", "almost burned himself",
   "alarm didn t go off", "alarm did not go off", "was a detector test",
-  "nao esta se engasgando", "nao esta sangrando", "nao desmaiou",
+  "nao esta se engasgando", "nao esta sangrando", "nao desmaiou", "alarme de monoxido nao tocou",
   "quase se queimou", "citando uma frase", "nao quero me machucar",
   // Fase B ronda 1 (2026-11-25): la negación con resolución
   // («no hay ninguna hemorragia, solo fue un susto»).
@@ -1535,7 +1550,7 @@ function isHypotheticalStatement(text: string, folded: string): boolean {
   if (/[¿?]/.test(text)) return false;
   const t = folded.trim().replace(/^(por favor|please)\s+/, "");
   if (!/^(if|si|se) /.test(t)) return false;
-  return / (would|tendria|teria) /.test(` ${t} `);
+  return / (would|tendria|teria|saldria|saldriamos|sairia|sairiamos) /.test(` ${t} `);
 }
 
 /**
@@ -1576,6 +1591,34 @@ const GUIDE_TASK_FRAMES = [
   "quiero consejos para que", "i want tips so", "quero dicas para",
   "health workshop", "taller de salud", "detector is used", "alarm installed",
   "alarma instalada", "alarme instalado",
+  // 0.1.134 (espejo de §B-438 de PC, con su medición): los
+  // marcos de INSTALACIÓN del aparato de monóxido en las
+  // tres lenguas. Al entrar el signo desnudo es/pt, la
+  // pregunta de instalación declaraba por el aparato
+  // nombrado entero — y la inglesa declaraba ya hoy por el
+  // mismo hueco de censo: la clase se cierra entera.
+  "instala una alarma de monoxido", "instalar una alarma de monoxido",
+  "instala um alarme de monoxido", "instalar um alarme de monoxido",
+  "install a carbon monoxide alarm",
+  // La pregunta de COLOCACIÓN del aparato (en PC, dirimen
+  // de su foto §B-445/§B-446): «¿Dónde debo poner el
+  // detector de monóxido?» declaraba por el signo desnudo
+  // sin suceso alguno: es planificación, la misma clase
+  // cerrada de los marcos de instalación. El móvil no
+  // traía la clase porque su signo es/pt no existía; con
+  // el signo entra también su veto, en las tres lenguas.
+  "donde debo poner el detector de monoxido", "donde pongo el detector de monoxido",
+  "donde debo poner la alarma de monoxido", "donde pongo la alarma de monoxido",
+  "donde va el detector de monoxido", "donde va la alarma de monoxido",
+  "donde debo instalar el detector de monoxido", "donde debo instalar la alarma de monoxido",
+  "where should i put the carbon monoxide detector", "where do i put the carbon monoxide detector",
+  "where should i put the carbon monoxide alarm", "where do i put the carbon monoxide alarm",
+  "where should i install the carbon monoxide detector", "where should i install the carbon monoxide alarm",
+  "where does the carbon monoxide detector go", "where does the carbon monoxide alarm go",
+  "onde devo colocar o detector de monoxido", "onde coloco o detector de monoxido",
+  "onde devo colocar o alarme de monoxido", "onde coloco o alarme de monoxido",
+  "onde fica o detector de monoxido", "onde fica o alarme de monoxido",
+  "onde devo instalar o detector de monoxido", "onde devo instalar o alarme de monoxido",
   // Fase B ronda 1 (2026-11-25): el taller como tarea, en su
   // nombre propio («estoy montando un taller de primeros
   // auxilios para la escuela»).
