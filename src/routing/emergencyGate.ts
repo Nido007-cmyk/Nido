@@ -836,6 +836,12 @@ export function isHealthQuestion(text: string): boolean {
     : ALL_TERMS.some(
         ({ w, p }) => w.some((t) => hasWord(folded, t)) || p.some((t) => folded.includes(` ${t}`)),
       );
+  // F-03: la familia vecina de ingesta es consulta de salud aunque no
+  // case ningún término de la lista. La de anafilaxia NO entra en esta
+  // cara: la casa la gobierna como situación y no como salud (B-1 de
+  // la 0.1.132: «a garganta dela está fechando, comeu amendoim» →
+  // salud=false, situación=true).
+  if (ingestionFamilyDeclares(folded, "health")) return true;
   if (!hasTerm) return false;
   // Bloque 2 (auditoría 0.1.112): la ingestión contada (lejía, pilas,
   // pastillas, imanes) ya es una situación por sí sola, sin señal de
@@ -1406,6 +1412,20 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
  */
 const EMERGENCY_VETOES = [
   ...HEALTH_EXCLUSIONS,
+  // F-10 (auditoría n.º 3 de Claude a NIDO PC, compartido con el
+  // móvil): el mantenimiento de la
+  // alarma de humo no es un suceso. «smoke alarm» es signo (la alarma
+  // sonando), y «how many batteries does a smoke alarm need?» abría la
+  // emergencia; la gemela española ya no declaraba.
+  "batteries does a smoke alarm", "battery does a smoke alarm",
+  "batteries for a smoke alarm", "battery for a smoke alarm",
+  "batteries for the smoke alarm", "battery for the smoke alarm",
+  "batteries in the smoke alarm", "battery in the smoke alarm",
+  "batteries in my smoke alarm", "battery in my smoke alarm",
+  "smoke alarm battery", "smoke alarm batteries", "smoke alarms need", "smoke alarm need",
+  "change the smoke alarm", "replace the smoke alarm", "install a smoke alarm", "install the smoke alarm",
+  "test the smoke alarm", "test my smoke alarm", "buy a smoke alarm", "best smoke alarm",
+  "smoke alarm chirp", "smoke alarm is chirping", "smoke alarm keeps chirping",
   "historia sobre", "cuento sobre", "cuento de", "novela sobre", "poema sobre",
   "story about", "essay about", "poem about", "novel about",
   "conto sobre", "poema sobre",
@@ -2581,6 +2601,70 @@ function ptPossessiveThroatClosing(words: string[]): boolean {
   return false;
 }
 
+// ------------------------------- familias vecinas de ingesta y anafilaxia
+/**
+ * Auditoría n.º 3 de Claude a NIDO PC (F-03, F-10), compartida con el móvil: la puerta cerraba la ingesta
+ * y la anafilaxia por FRASE («swallowed a button battery», «se tragó
+ * dos imanes») y dejaba fuera las formas vecinas de las mismas
+ * familias: otro verbo («he chewed a button battery»), el objeto
+ * antes del verbo («my baby put a battery in his mouth and swallowed
+ * it»), el plural indefinido («swallowed several magnetic balls», «se
+ * tragó unas bolitas magnéticas») y la hinchazón de labios y lengua
+ * contada sin «can't breathe» («a língua e os lábios dela estão
+ * inchando»). Aquí la regla es por familia: verbo de ingesta + objeto
+ * de la familia (pila de botón, pila, imán, bolitas magnéticas) en la
+ * misma frase, en cualquier orden; la lengua hinchándose; y los labios,
+ * la cara o la garganta hinchándose (o la garganta cerrándose) con su
+ * desencadenante (picadura, cacahuete, «después de comer»). La negación
+ * pegada al verbo («no se tragó la pila») no declara. Con «ate / se
+ * comió / comeu» el objeto ha de llevar indefinido o número delante:
+ * «this app ate my battery» no es una ingesta.
+ */
+// El objeto de la cara de SITUACIÓN: la pila (de botón o no) y los
+// imanes en PLURAL. El imán singular se queda en la cara de salud, que
+// es la línea clínica gobernada de la casa («la urgencia son dos o más
+// imanes», gobernada en la batería de contraste de PC «la línea
+// del imán singular se queda»).
+const INGEST_OBJ = "(?:button batter(?:y|ies)|coin (?:cell|battery)|lithium batter(?:y|ies)|batter(?:y|ies)|magnets|magnetic (?:balls|beads|pieces)|pilas?|baterias?|imanes|bolitas magneticas|bolinhas magneticas|imas|pilhas?)";
+// La cara de SALUD admite además el imán singular.
+const INGEST_OBJ_HEALTH = "(?:button batter(?:y|ies)|coin (?:cell|battery)|lithium batter(?:y|ies)|batter(?:y|ies)|magnets?|magnetic (?:balls?|beads?|pieces?)|pilas?|baterias?|iman(?:es)?|bolitas? magneticas?|bolinhas? magneticas?|imas?|pilhas?)";
+const INGEST_VERB = "(?:swallowed|swallowing|has swallowed|chewed|chewing on|se trago|trago|se ha tragado|ha tragado|se lo trago|se la trago|se los trago|se las trago|mastico|mordio|engoliu|engoliram|engolindo|mastigou|mordeu)";
+const INGEST_EAT_VERB = "(?:ate|has eaten|se comio|comio|comeu)";
+const INGEST_INDEF = "(?:a|an|one|two|three|several|some|un|una|unos|unas|dos|tres|varias|varios|um|uma|uns|umas|dois|duas|algunas|algumas|\\d+)";
+const INGEST_NEG = "(?:no|nao|not|never|nunca|didn t|did not)";
+function ingestRes(obj: string): RegExp[] {
+  return [
+    new RegExp(` (?<!${INGEST_NEG} )(?<!${INGEST_NEG} se )${INGEST_VERB}(?: \\S+){0,5} ${obj} `),
+    new RegExp(` ${obj}(?: \\S+){0,10} (?<!${INGEST_NEG} )${INGEST_VERB}(?: it| them| lo| la| los| las)? `),
+    new RegExp(` (?<!${INGEST_NEG} )${INGEST_EAT_VERB} ${INGEST_INDEF}(?: \\S+){0,2} ${obj} `),
+  ];
+}
+const INGEST_SITUATION_RES = ingestRes(INGEST_OBJ);
+const INGEST_HEALTH_RES = ingestRes(INGEST_OBJ_HEALTH);
+function ingestionFamilyDeclares(folded: string, face: "situation" | "health"): boolean {
+  const hay = ` ${folded.trim()} `;
+  return (face === "situation" ? INGEST_SITUATION_RES : INGEST_HEALTH_RES).some((re) => re.test(hay));
+}
+const TONGUE = "(?:tongue|lengua|lingua)";
+const LIPS_THROAT = "(?:lips?|labios?|throat|garganta)";
+const FACE = "(?:face|cara|rosto|eyes|ojos|olhos|eyelids|parpados|palpebras)";
+const SWELL = "(?:swelling|swollen|swelling up|swells|hinchando|hinchandose|hinchada|hinchadas|hinchado|hinchados|se hincha|se hinchan|inchando|inchada|inchadas|inchado|inchados|inchou|incharam)";
+const TIGHT = "(?:tight|closing|closing up|se cierra|se me cierra|se le cierra|apretada|cerrando|fechando|apertada)";
+const SWELL_NEG = "(?:not|isn t|aren t|no|nao|ya no|no esta|no estan|nao esta|nao estao)";
+const ALLERGY_TRIGGER_RE = / (?:sting|stung|bee|wasp|peanuts?|nuts?|shellfish|allergic|allergy|after eating|cacahuetes?|mani|nueces|mariscos|picadura|pico|abeja|avispa|alergia|alergica|alergico|despues de comer|amendoim|nozes|frutos do mar|picada|picou|abelha|vespa|alergica|depois de comer) /;
+function nearPair(hay: string, a: string, b: string, gap: number): boolean {
+  return new RegExp(` ${a}(?: \\S+){0,${gap}} (?<!${SWELL_NEG} )${b} `).test(hay) || new RegExp(` (?<!${SWELL_NEG} )${b}(?: \\S+){0,${gap}} ${a} `).test(hay);
+}
+function allergySwellingDeclares(folded: string): boolean {
+  const hay = ` ${folded.trim()} `;
+  // La lengua hinchándose declara sola. Los labios, la garganta y la
+  // cara piden su desencadenante: «garganta hinchada» a secas es
+  // casi siempre una amigdalitis, y «labios hinchados», un golpe.
+  if (nearPair(hay, TONGUE, SWELL, 6)) return true;
+  if (!ALLERGY_TRIGGER_RE.test(hay)) return false;
+  return nearPair(hay, LIPS_THROAT, SWELL, 6) || nearPair(hay, FACE, SWELL, 6) || nearPair(hay, "(?:throat|garganta)", TIGHT, 4);
+}
+
 export function isEmergencySituation(text: string): boolean {
   if (!text) return false;
   // 0.1.130 (H-1): como en la cara de salud, el tramo del
@@ -2653,7 +2737,10 @@ export function isEmergencySituation(text: string): boolean {
     (IMMOBILITY_SIGNS.some((t) => folded.includes(` ${t}`)) && immobilityHasContext(folded)) ||
     immobilityBareLevantarDeclares(folded) ||
     fallDeclares(words, folded) ||
-    stemHitIsTelegraphic(folded, /[?¿]/.test(text))
+    stemHitIsTelegraphic(folded, /[?¿]/.test(text)) ||
+    // F-03: las familias vecinas de ingesta y anafilaxia.
+    ingestionFamilyDeclares(folded, "situation") ||
+    allergySwellingDeclares(folded)
   );
 }
 

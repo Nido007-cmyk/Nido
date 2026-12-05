@@ -739,6 +739,117 @@ const NEGATION_DEBRIS_STEMS = new Set([
   "nao", "nunca", "jamas", "not", "never", "don", "nenhum", "nenhuma", "tampoco", "ningun", "ninguna", "nada", "none", "nor", "nem",
 ]);
 
+/**
+ * Auditoría n.º 3 de Claude a NIDO PC (F-02), compartido con el móvil: la copia que volcó la negación
+ * cambiando la FORMA del verbo o con la negación en un inciso. Las dos
+ * vías de copia de arriba comparan raíces exactas, y la raíz no ve
+ * que «provoca» y «provoques» son el mismo verbo («No provoques el
+ * vómito.» → «Provoca el vómito.»: «provoca» contra «provoqu»), ni que
+ * «dale» es «dar» con su clítico; y la palabra de negación del inciso
+ * («Use cool water, never ice, on a burn.») contaba como contenido de
+ * la fuente y bajaba la proporción por debajo de la mitad. Las dos
+ * frases salían selladas «grounded» con la instrucción invertida.
+ *
+ * Esta vía es la gemela de closestShortCopySentence con dos cambios
+ * en la comparación, y nada más: la clave de cada palabra es su LEMA
+ * aproximado (clítico final fuera, desinencia verbal fuera, «qu/gu»
+ * finales a «c/g», y una lista cerrada de imperativos irregulares
+ * frecuentes: da/des, haz/hagas, pon/pongas, ten/tengas, ven/vengas,
+ * sal/salgas), y las palabras de negación no cuentan en ningún lado.
+ * La vara es la misma: TODAS las claves de la respuesta están en la
+ * frase fuente, y son al menos la mitad de las suyas. Solo la llama
+ * la pierna de negación, cuando las otras dos no dieron copia, y su
+ * desenlace es el de siempre: la frase fuente palabra por palabra.
+ * Ningún umbral del juez se toca.
+ */
+const IRREGULAR_IMPERATIVE_LEMMA: Record<string, string> = {
+  da: "dar", dale: "dar", dales: "dar", dalo: "dar", dala: "dar", des: "dar", den: "dar",
+  haz: "hacer", hazlo: "hacer", hazla: "hacer", hagas: "hacer", hagan: "hacer", haga: "hacer",
+  pon: "poner", ponle: "poner", ponlo: "poner", ponla: "poner", pongas: "poner", pongan: "poner", ponga: "poner",
+  ten: "tener", tengas: "tener", tengan: "tener", tenga: "tener",
+  ven: "venir", vengas: "venir", vengan: "venir", venga: "venir",
+  sal: "salir", salgas: "salir", salgan: "salir", salga: "salir",
+};
+const LEMMA_ENCLITIC_RE = /(?:selo|sela|selos|selas|le|les|lo|los|la|las|me|te|se|nos)$/;
+const LEMMA_ENDINGS = ["iendo", "ando", "amos", "emos", "imos", "ing", "an", "en", "as", "es", "os", "ar", "er", "ir", "ed", "a", "e", "o", "s"];
+function looseLemma(w: string): string {
+  const irr = IRREGULAR_IMPERATIVE_LEMMA[w];
+  if (irr) return irr;
+  let s = w;
+  const enc = LEMMA_ENCLITIC_RE.exec(s);
+  if (enc && s.length - enc[0].length >= 4) s = s.slice(0, s.length - enc[0].length);
+  for (const end of LEMMA_ENDINGS) {
+    if (s.length - end.length >= 3 && s.endsWith(end)) {
+      s = s.slice(0, s.length - end.length);
+      break;
+    }
+  }
+  s = s.replace(/qu$/, "c").replace(/gu$/, "g").replace(/z$/, "c");
+  return s.slice(0, 7);
+}
+function lemmaKeys(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const w of words(text)) {
+    if (STOPWORDS.has(w) || NEGATION_DEBRIS_STEMS.has(w) || /^(?:no|ni|sin|sem|without)$/.test(w)) continue;
+    if (w.length < 3 && !IRREGULAR_IMPERATIVE_LEMMA[w]) continue;
+    out.add(/^\d/.test(w) ? w : looseLemma(w));
+  }
+  return out;
+}
+export function closestLemmaCopySentence(sentence: string, candidates: string[]): string | null {
+  const want = lemmaKeys(sentence);
+  if (want.size < 2) return null;
+  let best: string | null = null;
+  let bestRatio = 0;
+  for (const cand of candidates) {
+    const have = lemmaKeys(cand);
+    let hits = 0;
+    for (const k of want) if (have.has(k)) hits++;
+    if (hits < want.size) continue;
+    const ratio = hits / Math.max(1, have.size);
+    if (ratio < 0.5) continue;
+    if (ratio > bestRatio) {
+      bestRatio = ratio;
+      best = cand;
+    }
+  }
+  return best;
+}
+
+/**
+ * F-02 (segunda pierna): el objeto que la fuente solo nombra NEGADO en
+ * un inciso. «Usa agua fría, nunca hielo, sobre la quemadura.» frente
+ * a «Pon hielo sobre la quemadura.»: el verbo de la respuesta no está
+ * en la fuente, así que ninguna vía de copia la alcanza, y «hielo» se
+ * apoyaba en la fuente por la palabra. Si la frase no trae negación
+ * dura y una de sus raíces aparece en el fragmento SOLO dentro de
+ * cláusulas cortas negadas (el inciso: como mucho dos raíces además
+ * de la negación), la frase afirma lo que la fuente niega: se
+ * sustituye por la frase fuente que lleva ese inciso, palabra por
+ * palabra, como la negación volcada de 0.1.59. Si la raíz aparece
+ * también en una cláusula afirmativa, no hay inversión demostrada y
+ * no se toca.
+ */
+export function negatedIncisoSource(sentence: string, chunkSentences: string[]): string | null {
+  const bare = sentence.replace(/\[\d+\]/g, "");
+  if (hardNegationCount(bare) > 0) return null;
+  const stems = [...new Set(contentStems(bare))].filter((s) => s.length >= 4 && !NEGATION_DEBRIS_STEMS.has(s));
+  for (const k of stems) {
+    let negatedHost: string | null = null;
+    let affirmed = false;
+    for (const src of chunkSentences) {
+      for (const clause of src.split(CLAUSE_SPLIT_RE)) {
+        const cs = contentStems(clause).filter((s) => !NEGATION_DEBRIS_STEMS.has(s));
+        if (!cs.includes(k)) continue;
+        if (hardNegationCount(clause) > 0 && cs.length <= 3) negatedHost ??= src;
+        else affirmed = true;
+      }
+    }
+    if (negatedHost && !affirmed) return negatedHost;
+  }
+  return null;
+}
+
 function flippedSingleStem(sentence: string, bestChunkSentences: string[], allSentences: string[]): boolean {
   const bare = sentence.replace(/\[\d+\]/g, "");
   // Las raíces que son la propia negación no cuentan: «no» español se
@@ -4470,7 +4581,11 @@ export function verifyGroundedAnswer(
     // entra cuando la copia está demostrada raíz a raíz.
     if (sup.bestChunk >= 0) {
       const copySrc = sup.total >= MIN_JUDGED_TERMS ? closestSourceSentence(s, chunkSentences[sup.bestChunk]) : null;
-      const src = copySrc ?? closestShortCopySentence(s, chunkSentences[sup.bestChunk]);
+      const src =
+        copySrc ??
+        closestShortCopySentence(s, chunkSentences[sup.bestChunk]) ??
+        // F-02: la gemela por lema (ver closestLemmaCopySentence).
+        closestLemmaCopySentence(s, chunkSentences[sup.bestChunk]);
       if (src && negationCount(s.replace(/\[\d+\]/g, "")) !== negationCount(src)) {
         negationFixed++;
         const fixed = addCitation(src, sup.bestChunk + 1);
@@ -4491,6 +4606,16 @@ export function verifyGroundedAnswer(
       // Auditoría de la 0.1.70 (5b): la corta que quita (o pone) la
       // negación de una cláusula de una frase fuente larga.
       const clauseSrc = src ? null : negatedClauseSource(s, chunkSentences[sup.bestChunk], chunkSentences.flat());
+      // F-02 (segunda pierna): el objeto que la fuente solo niega en
+      // un inciso (ver negatedIncisoSource).
+      const incisoSrc = src || clauseSrc ? null : negatedIncisoSource(s, chunkSentences[sup.bestChunk]);
+      if (incisoSrc) {
+        negationFixed++;
+        const fixed = addCitation(incisoSrc, sup.bestChunk + 1);
+        kept.push(fixed);
+        prov.push({ text: fixed, origin: { kind: "source", n: sup.bestChunk + 1, support: 1, negationFixed: true, replaced: true } });
+        continue;
+      }
       if (clauseSrc) {
         negationFixed++;
         const fixed = addCitation(clauseSrc, sup.bestChunk + 1);

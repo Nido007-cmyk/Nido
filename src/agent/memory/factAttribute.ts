@@ -60,7 +60,12 @@ const fold = (s: string): string =>
 /** Muletillas de arranque, espejo de IMPLICIT_LEAD_RE (rememberRouter)
  *  más las temporales que la preparación nombra («agora moro em…»). */
 const LEAD_FILLER_RE =
-  /^(?:(?:por\s+cierto|a\s+prop[oó]sito|oye|ah|bueno|tambi[eé]n|btw|by\s+the\s+way|also|oh|ali[aá]s|por\s+falar\s+nisso|ah[,!]?\s+e|tamb[eé]m|agora|ahora|now)[,.!:]?\s*)+/i;
+  // Porte de la cura de NIDO PC (segunda auditoría de Claude a PC,
+  // F-11; medido de nuevo en la n.º 3): el ORDEN de la familia «ah»
+  // manda. La alternancia prueba en orden y «ah» ganaba a «ahora»,
+  // pelando «ahora vivo en Sevilla» a «ora vivo en Sevilla», que
+  // ningún marco casa. Las formas largas van delante de la corta.
+  /^(?:(?:por\s+cierto|a\s+prop[oó]sito|oye|ahora|ah[,!]?\s+e|ah|bueno|tambi[eé]n|btw|by\s+the\s+way|also|oh|ali[aá]s|por\s+falar\s+nisso|tamb[eé]m|agora|now)[,.!:]?\s*)+/i;
 
 /** Palabras que no firman un valor: artículos, copulas y rellenos temporales. */
 const SIG_STOP = new Set([
@@ -362,20 +367,48 @@ export function factAttribute(text: string): FactAttribute | null {
 
   // — Residencia (solo primera persona). El valor con conjunción o
   //   verbo, o de más de 5 tokens, es frase compuesta: sin clave.
+  // Los nombres que, tras «vivo en / i live in / moro em», dicen un
+  // estado o una situación y no un lugar (F-09 de la auditoría n.º 3
+  // de Claude a NIDO PC, compartido con el móvil).
+  const RESIDENCE_ARTICLES = new Set(["el", "la", "los", "las", "un", "una", "the", "a", "an", "o", "os", "as", "um", "uma", "constant", "constante", "permanente", "permanent"]);
+  const RESIDENCE_NOT_PLACE = new Set([
+    "paz", "tension", "estres", "ansiedad", "miedo", "calma", "armonia", "guerra", "alerta", "angustia", "soledad", "pobreza", "negacion", "crisis", "panico", "duda", "incertidumbre",
+    "peace", "tension", "stress", "anxiety", "fear", "calm", "harmony", "war", "denial", "poverty", "loneliness", "panic", "doubt", "uncertainty",
+    "paz", "tensao", "estresse", "ansiedade", "medo", "harmonia", "solidao", "pobreza", "negacao", "panico", "duvida", "incerteza",
+  ]);
+  // «la calle» sola es no tener casa; «la calle Mayor» es una
+  // dirección y sí firma.
+  const RESIDENCE_STREET = new Set(["calle", "street", "streets", "rua"]);
   const home =
     /^(?:yo )?vivo en\s+(.+)$/.exec(f) ??
     /^i live in\s+(.+)$/.exec(f) ??
-    /^(?:eu )?moro em\s+(.+)$/.exec(f) ??
+    // Porte de NIDO PC: «moro no/na» («moro no Porto», «moro na
+    // Bahia»), la contracción que el PT real usa con muchas ciudades.
+    /^(?:eu )?moro (?:em|no|na)\s+(.+)$/.exec(f) ??
     // Lote 0.1.132 (A-2): la mudanza, la forma natural de
     // corregir una residencia, con la misma clave y la misma
     // guarda de frase compuesta de abajo.
     /^me mude a\s+(.+)$/.exec(f) ??
     /^me he mudado a\s+(.+)$/.exec(f) ??
     /^i moved to\s+(.+)$/.exec(f) ??
+    // Porte de NIDO PC (segunda auditoría de Claude a PC, F-11): la
+    // otra forma natural de la mudanza en inglés.
+    /^i relocated to\s+(.+)$/.exec(f) ??
     /^mudei(?:-me)? para\s+(.+)$/.exec(f);
   if (home) {
     const rawTokens = home[1].split(/[^a-z0-9]+/).filter(Boolean);
     if (rawTokens.length > 5 || rawTokens.some((w) => COMPOUND_TOKENS.has(w))) return null;
+    // Auditoría n.º 3 de Claude a NIDO PC (F-09, compartido con el
+    // móvil): «vivo en paz», «vivo
+    // en tensión», «vivo en un estrés constante» o «vivo en la
+    // calle» no dicen una ciudad: son un estado o una situación,
+    // y con valor único desplazaban la residencia real. Si la
+    // cabeza del valor (tras el artículo) es uno de esos nombres,
+    // no hay clave; el hecho se guarda igual, sin firmar.
+    const head = rawTokens.find((w) => !RESIDENCE_ARTICLES.has(w));
+    if (head && RESIDENCE_NOT_PLACE.has(head)) return null;
+    const content = rawTokens.filter((w) => !RESIDENCE_ARTICLES.has(w));
+    if (content.length === 1 && RESIDENCE_STREET.has(content[0])) return null;
     const value = signature(home[1]);
     if (!value) return null;
     return { key: "residence", value, singleValued: true };
