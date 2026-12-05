@@ -4,6 +4,42 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.134-alpha - 2026-12-05
+
+Fixes from the third external audit, shared with the PC
+app and checked one by one against the app as shipped,
+plus the items the same audit left on the mobile side.
+
+- A carbon monoxide alarm going off now brings the
+  emergency answer in Spanish and Portuguese too, not
+  only in English: "la alarma de monóxido está sonando",
+  "o alarme de monóxido está tocando", and the detector
+  forms. Asking how to install one, or where to put it,
+  stays a normal question.
+- A child named the everyday way no longer slips past
+  the swallowed-object rules: "el niño se tragó unas
+  bolitas magnéticas" and "o menino engoliu umas
+  bolinhas magnéticas" bring the emergency answer at
+  once, like the same phrases with "mi hijo" already
+  did.
+- More swallowed battery and magnet phrases bring the
+  emergency answer in Portuguese, with plurals and
+  counts: "o menino engoliu duas pilhas", "ela comeu
+  pilhas", and a throat closing told with a family
+  possessive: "a garganta do meu filho está fechando".
+- A tongue swelling told in Spanish in the present or
+  the past brings the emergency answer too: "se le
+  hincha la lengua", "se le hincho la lengua". The
+  English forms already did.
+- The checker that compares answers with the guide now
+  catches a reply that quietly drops the condition or
+  the exception that limits an instruction ("only if",
+  "unless", "salvo que"), swaps "behind" for "in front
+  of", or reverses the order of two steps joined by
+  "before", in all three languages. A changed
+  instruction is no longer served as if the guide said
+  it.
+
 ## 0.1.133-alpha - 2026-12-02
 
 Fixes from an external audit of the published 0.1.132,
