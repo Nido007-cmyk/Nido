@@ -25,6 +25,9 @@ NIDO Device Evaluation — eval-2026-09-24T… (set v1, 17 queries)
   TTFT:            avg … · p50 …
   Tokens/sec:      avg … · p50 …
   Peak RSS:        … GB
+  Battery:         … → … · … mAh drawn over … queries on battery
+  Battery temp:    … at start · max …
+  Thermal status:  max …
   …
 Raw results (authoritative): eval-results/2026-09-24/eval-….jsonl
 Answers for grading:         eval-results/2026-09-24/eval-….answers.md
@@ -34,7 +37,12 @@ Cada respuesta recibe las mismas mediciones, directo del teléfono: tiempo
 de carga del modelo, cold/switched/resident, tiempo al primer token,
 tiempo de generación, tokens/seg, tiempo total, memoria pico, qué
 artículos se recuperaron, y qué formato de prompt recibió el modelo (su
-propio chat template, o el fallback plano).
+propio chat template, o el fallback plano). También recibe el nivel de
+batería, su temperatura y el estado térmico de Android antes y después de
+la respuesta, y la carga que gastó cuando el teléfono iba a batería (ver
+«Batería y calor» más abajo). Las líneas de batería solo aparecen si el
+build instalado trae la sonda de batería (añadida después de la 0.1.134) y
+el teléfono reporta esos valores; nada se estima.
 
 ## Dos formas de correrlo
 
@@ -116,6 +124,30 @@ pull files/eval/<runId>.jsonl ◀──────────── saves the 
 print the report
 ```
 
+## Batería y calor
+
+Cada respuesta anota lo que el teléfono reporta de su batería, leído justo
+antes y justo después de la respuesta:
+
+- nivel de batería (%), temperatura de la batería (°C) y estado térmico de
+  Android (ninguno, ligero, moderado, severo, crítico, emergencia, apagado);
+- si el teléfono estaba cargando en alguna de las dos lecturas;
+- la carga gastada (mAh), del contador de carga de la batería, **solo** en
+  las respuestas en que el teléfono fue a batería todo el tiempo.
+
+El informe añade tres líneas por configuración: el nivel de batería de la
+primera respuesta a la última con los mAh gastados, la temperatura de
+batería inicial y la más alta, y el peor estado térmico.
+
+**El cable USB carga el teléfono**, así que una corrida por USB da
+temperaturas y estado térmico pero no consumo (el informe dice cuántas
+respuestas fueron enchufadas). Para tener consumo, corre con el teléfono a
+batería: la depuración inalámbrica (Opciones de desarrollador → Depuración
+inalámbrica, luego `adb pair` y `adb connect`) mantiene adb sin el cable. El
+porcentaje de batería se mueve en pasos enteros, así que en corridas cortas
+la cifra que vale es la de mAh. Algunos teléfonos no reportan el contador de
+carga o el estado térmico; esos campos faltan entonces, nunca se estiman.
+
 ## Tips
 
 - **Mantén la pantalla encendida y la app abierta.** Bloquear el teléfono
@@ -126,8 +158,9 @@ print the report
   `while true; do adb shell input keyevent KEYCODE_WAKEUP; sleep 30; done`.
 - **El calor importa.** Los tokens/seg cayeron cerca de un tercio en una
   corrida de 66 minutos conforme el teléfono se calentaba. Compara modelos
-  de corridas en condiciones similares, y anota la temperatura de batería
-  (`adb shell dumpsys battery`).
+  de corridas en condiciones similares. Cada fila anota la temperatura de
+  la batería y el estado térmico antes y después de la respuesta (ver
+  «Batería y calor»).
 - **No inicies una corrida durante una descarga de modelo.** La corrida
   recarga la app, y una descarga sorprendida a mitad de transferencia por
   la recarga puede tener que empezar de nuevo (una en pausa sí se reanuda).

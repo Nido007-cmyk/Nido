@@ -50,9 +50,16 @@ vi.mock("../models/settings", () => ({
   getModelRoleAssignments: async () => ({}),
   getActiveModelId: async () => "phi-3.5-mini-instruct-q4km",
 }));
+// Batería simulada: cada lectura gasta 1 000 µAh y sube 0,5 °C.
+let batteryReads = 0;
 vi.mock("ram-monitor", () => ({
   getMemoryInfo: () => ({ rssBytes: 1_500_000_000 }),
   getDeviceTotalRamBytes: () => 12 * 1024 ** 3,
+  getBatteryStatus: () => {
+    const n = batteryReads++;
+    return { levelPct: 90, charging: false, powerSave: false, temperatureTenthsC: 300 + 5 * n, chargeCounterUah: 4_000_000 - 1000 * n };
+  },
+  getThermalStatus: () => 1,
 }));
 vi.mock("../services/executionTelemetry", () => ({ recordExecution: (r: any) => recordExecutionMock(r) }));
 vi.mock("expo-file-system/legacy", () => ({
@@ -190,6 +197,9 @@ describe("runEvaluation", () => {
     expect(qGreet).toMatchObject({ modelId: QWEN.id, taskType: "greeting", retrievalUsed: false, modelResidency: "cold", outcome: "success", answer: "Mock answer.", tokensGenerated: 3, peakRssBytes: 1_500_000_000 });
     expect(qGrounded).toMatchObject({ retrievalUsed: true, retrievedTitles: ["Black hole"], expectedKbHit: true, modelResidency: "resident", modelLoadMs: 0 });
     expect(pGreet).toMatchObject({ modelId: PHI.id, modelResidency: "switched", crossMessageModelSwitch: true });
+    // Batería y calor (2026-12-05): una lectura antes y otra después de cada pregunta.
+    expect(qGreet).toMatchObject({ batteryLevelStartPct: 90, batteryLevelEndPct: 90, chargingDuringQuery: false, chargeUsedMah: 1, thermalStatusStart: 1, thermalStatusEnd: 1 });
+    expect(qGreet.batteryTempEndC! - qGreet.batteryTempStartC!).toBeCloseTo(0.5);
     expect(qGreet.ttftMs).toBeGreaterThanOrEqual(0);
     expect(qGreet.totalLatencyMs).toBeGreaterThanOrEqual(0);
   });

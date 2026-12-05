@@ -56,6 +56,16 @@ export interface BatteryStatus {
   charging: boolean;
   /** Modo de ahorro de batería activo (PowerManager). */
   powerSave: boolean;
+  /**
+   * Temperatura de la batería en décimas de °C (EXTRA_TEMPERATURE).
+   * Int.MIN_VALUE si no hay lectura; ausente en builds anteriores.
+   */
+  temperatureTenthsC?: number;
+  /**
+   * Carga restante en µAh (BATTERY_PROPERTY_CHARGE_COUNTER). Int.MIN_VALUE
+   * o 0 si el aparato no lo reporta; ausente en builds anteriores.
+   */
+  chargeCounterUah?: number;
 }
 
 /**

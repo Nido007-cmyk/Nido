@@ -17,7 +17,7 @@
  */
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { getMemoryInfo } from "ram-monitor";
+import { getBatteryStatus, getMemoryInfo, getThermalStatus } from "ram-monitor";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { executeRoutingPlan, ExecutableModel, PipelineCallbacks, PipelineResult } from "../routing/executor";
 import { classifyTask } from "../routing/classify";
@@ -40,6 +40,12 @@ import {
   newEvalRunId,
   tokensPerSecond,
 } from "./evalHarness.pure";
+import { energyFields, energySample, type EnergySample } from "./energy.pure";
+
+/** Battery and heat as the phone reports them right now (see energy.pure.ts). */
+function readEnergy(): EnergySample {
+  return energySample(getBatteryStatus(), getThermalStatus());
+}
 
 const modelManager = new ModelManager();
 
@@ -91,6 +97,7 @@ async function runOne(
   shouldStop: () => boolean
 ): Promise<EvalResultRow> {
   const systemPrompt = getPersonality(EVAL_PERSONALITY_ID).systemPrompt;
+  const energyBefore = readEnergy();
   const peakRss = trackPeakRss(() => {
     try {
       return getMemoryInfo().rssBytes;
@@ -128,6 +135,7 @@ async function runOne(
   }
   const totalLatencyMs = performance.now() - start;
   const peakRssBytes = peakRss.stop();
+  const energy = energyFields(energyBefore, readEnergy());
 
   const answer = result?.answer ?? "";
   const outcome: ExecutionOutcome = errorMessage
@@ -166,6 +174,7 @@ async function runOne(
 
   return {
     ...metrics,
+    ...energy,
     runId,
     evalSetVersion: EVAL_SET_VERSION,
     configId: evalConfigId(config),

@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { configStats, dedupeRows, formatAnswers, formatReport, formatTable, mean, median, parseRows } from "./eval-report.mjs";
+import { configStats, dedupeRows, energyLines, energyStats, formatAnswers, formatReport, formatTable, mean, median, parseRows } from "./eval-report.mjs";
 
 const row = (over) => ({
   runId: "eval-1",
@@ -126,5 +126,31 @@ describe("formatting", () => {
     expect(answers).toContain("## a (explanation)");
     expect(answers).toContain("### Adaptive — phi · chat-template · failure · retrieval: Vaccine");
     expect(answers).toContain("empty answer");
+  });
+});
+
+describe("battery and heat (2026-12-05)", () => {
+  const e = (over) => row({ batteryLevelStartPct: 80, batteryLevelEndPct: 79, batteryTempStartC: 31.2, batteryTempEndC: 33, thermalStatusStart: 0, thermalStatusEnd: 1, chargingDuringQuery: false, chargeUsedMah: 10, ...over });
+
+  it("runs without readings print exactly what they printed before", () => {
+    expect(energyStats([row({})])).toBeNull();
+    expect(formatReport([row({})])).not.toContain("Battery");
+  });
+
+  it("reports level, drawn mAh on battery, temperatures and the worst thermal status", () => {
+    const g = [e({ queryId: "a" }), e({ queryId: "b", batteryLevelStartPct: 79, batteryLevelEndPct: 77, batteryTempEndC: 36.4, thermalStatusEnd: 2, chargeUsedMah: 15.5 })];
+    const s = energyStats(g);
+    expect(s).toMatchObject({ levelStart: 80, levelEnd: 77, charging: 0, mah: 25.5, mahQueries: 2, tempStart: 31.2, tempMax: 36.4, thermalMax: 2 });
+    expect(energyLines(s, 2)).toEqual([
+      "  Battery:         80% → 77% · 26 mAh drawn over 2 of 2 queries on battery",
+      "  Battery temp:    31.2 °C at start · max 36.4 °C",
+      "  Thermal status:  max moderate (2)",
+    ]);
+    expect(formatReport(g)).toContain("Thermal status:  max moderate (2)");
+  });
+
+  it("says when the phone was plugged in instead of passing a charger's counter off as drain", () => {
+    const g = [e({ queryId: "a", chargingDuringQuery: true, chargeUsedMah: undefined }), e({ queryId: "b" })];
+    expect(energyLines(energyStats(g), 2)[0]).toBe("  Battery:         80% → 79% · 10 mAh drawn over 1 of 2 queries on battery · plugged in for 1 of 2 (no drain for those)");
   });
 });
