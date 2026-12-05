@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.132-alpha"><img alt="Version: 0.1.132-alpha" src="https://img.shields.io/badge/version-0.1.132--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.134-alpha"><img alt="Version: 0.1.134-alpha" src="https://img.shields.io/badge/version-0.1.134--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -322,7 +322,7 @@ The interface is available in English, Spanish and Portuguese.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.132-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.132-alpha).
+   [v0.1.134-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.134-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
@@ -364,7 +364,7 @@ The interface is available in English, Spanish and Portuguese.
 
 ## Status
 
-Alpha, November 2026. The project has more than 10,000 automated tests and
+Alpha, December 2026. The project has more than 10,000 automated tests and
 runs type checking and the test suite on every change. What automated tests
 cannot cover is behaviour on real hardware, so the headline flows are also
 exercised on physical Galaxy tablets: chat and agent tools, memory,
