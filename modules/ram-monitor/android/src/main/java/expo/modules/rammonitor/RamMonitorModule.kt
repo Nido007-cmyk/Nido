@@ -218,9 +218,21 @@ class RamMonitorModule : Module() {
 
   private fun readBatteryStatus(): Map<String, Any> {
     val ctx = appContext.reactContext?.applicationContext
-      ?: return mapOf("levelPct" to -1, "charging" to false, "powerSave" to false)
+      ?: return mapOf(
+        "levelPct" to -1,
+        "charging" to false,
+        "powerSave" to false,
+        "temperatureTenthsC" to Int.MIN_VALUE,
+        "chargeCounterUah" to Int.MIN_VALUE,
+      )
     var levelPct = -1
     var charging = false
+    // Medición de energía de la evaluación (2026-12-05): temperatura de la
+    // batería en décimas de °C (EXTRA_TEMPERATURE del mismo intent) y
+    // carga restante en µAh (BATTERY_PROPERTY_CHARGE_COUNTER). Int.MIN_VALUE
+    // = sin lectura; no todos los fabricantes reportan el contador.
+    var temperatureTenthsC = Int.MIN_VALUE
+    var chargeCounterUah = Int.MIN_VALUE
     try {
       val intent = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
       val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
@@ -229,6 +241,12 @@ class RamMonitorModule : Module() {
       val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
       charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
         status == BatteryManager.BATTERY_STATUS_FULL
+      temperatureTenthsC = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+    } catch (_: Exception) {
+    }
+    try {
+      val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+      chargeCounterUah = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
     } catch (_: Exception) {
     }
     var powerSave = false
@@ -237,7 +255,13 @@ class RamMonitorModule : Module() {
       powerSave = pm.isPowerSaveMode
     } catch (_: Exception) {
     }
-    return mapOf("levelPct" to levelPct, "charging" to charging, "powerSave" to powerSave)
+    return mapOf(
+      "levelPct" to levelPct,
+      "charging" to charging,
+      "powerSave" to powerSave,
+      "temperatureTenthsC" to temperatureTenthsC,
+      "chargeCounterUah" to chargeCounterUah,
+    )
   }
 
   private fun readThermalStatus(): Int {

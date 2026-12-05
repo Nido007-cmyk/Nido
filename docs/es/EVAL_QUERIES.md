@@ -227,6 +227,14 @@ Cada fila JSONL (y línea CSV) contiene:
   token, carga excluida), `generationLatencyMs` (del primer token al final),
   `totalLatencyMs` (la query completa), `tokensGenerated`, `tokPerSec`,
   `peakRssBytes`.
+- **Batería y calor** (leídos justo antes y justo después de cada query; un
+  campo falta cuando el teléfono no lo reporta, nunca se estima):
+  `batteryLevelStartPct`/`batteryLevelEndPct`, `batteryTempStartC`/`batteryTempEndC`
+  (°C), `thermalStatusStart`/`thermalStatusEnd` (escala de Android: 0 ninguno,
+  1 ligero, 2 moderado, 3 severo, 4 crítico, 5 emergencia, 6 apagado),
+  `chargingDuringQuery` (enchufado en alguna de las dos lecturas) y
+  `chargeUsedMah` (del contador de carga de la batería, solo cuando el
+  teléfono estuvo a batería toda la query; ver `src/eval/energy.pure.ts`).
 
 Los campos de métricas significan exactamente lo que significan en la telemetría de
 ejecución (ver `src/services/executionTelemetry.pure.ts` y `src/routing/executor.ts`).

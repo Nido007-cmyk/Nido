@@ -228,6 +228,14 @@ Each JSONL row (and CSV line) contains:
   token, load excluded), `generationLatencyMs` (first token to finish),
   `totalLatencyMs` (whole query), `tokensGenerated`, `tokPerSec`,
   `peakRssBytes`.
+- **Battery and heat** (read just before and just after each query; a field
+  is absent when the phone doesn't report it, never estimated):
+  `batteryLevelStartPct`/`batteryLevelEndPct`, `batteryTempStartC`/`batteryTempEndC`
+  (°C), `thermalStatusStart`/`thermalStatusEnd` (Android's scale: 0 none,
+  1 light, 2 moderate, 3 severe, 4 critical, 5 emergency, 6 shutdown),
+  `chargingDuringQuery` (plugged in at either reading), and `chargeUsedMah`
+  (from the battery's charge counter, only when the phone was on battery for
+  the whole query; see `src/eval/energy.pure.ts`).
 
 The metric fields mean exactly what they mean in the execution telemetry (see
 `src/services/executionTelemetry.pure.ts` and `src/routing/executor.ts`).

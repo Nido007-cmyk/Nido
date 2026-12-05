@@ -24,6 +24,9 @@ NIDO Device Evaluation — eval-2026-09-24T… (set v1, 17 queries)
   TTFT:            avg … · p50 …
   Tokens/sec:      avg … · p50 …
   Peak RSS:        … GB
+  Battery:         … → … · … mAh drawn over … queries on battery
+  Battery temp:    … at start · max …
+  Thermal status:  max …
   …
 Raw results (authoritative): eval-results/2026-09-24/eval-….jsonl
 Answers for grading:         eval-results/2026-09-24/eval-….answers.md
@@ -33,6 +36,11 @@ Every answer gets the same measurements, straight from the phone: model load
 time, cold/switched/resident, time to first token, generation time,
 tokens/sec, total time, peak memory, which articles were retrieved, and which
 prompt format the model got (its own chat template, or the plain fallback).
+It also gets battery level, battery temperature and Android's thermal status
+before and after the answer, and the charge it drew when the phone was on
+battery (see "Battery and heat" below). The battery lines only appear when
+the installed build has the battery probe (added after 0.1.134) and the phone
+reports the values; nothing is estimated.
 
 ## Two ways to run it
 
@@ -109,6 +117,30 @@ pull files/eval/<runId>.jsonl ◀──────────── saves the 
 print the report
 ```
 
+## Battery and heat
+
+Every answer records what the phone reports about its battery, read just
+before and just after the answer:
+
+- battery level (%), battery temperature (°C) and Android's thermal status
+  (none, light, moderate, severe, critical, emergency, shutdown);
+- whether the phone was charging at either reading;
+- the charge drawn (mAh), from the battery's charge counter, **only** for
+  answers where the phone was on battery the whole time.
+
+The report adds three lines per configuration: battery level from the first
+answer to the last with the mAh drawn, the starting and highest battery
+temperature, and the worst thermal status.
+
+**A USB cable charges the phone**, so a run over USB gives temperatures and
+thermal status but no drain figure (the report says how many answers were
+plugged in). For drain numbers, run with the phone on battery: wireless
+debugging (Developer options → Wireless debugging, then `adb pair` and
+`adb connect`) keeps adb without the cable. The battery percentage moves in
+whole steps, so on short runs the mAh figure is the one to read. Some phones
+don't report the charge counter or the thermal status; those fields are
+then absent, never estimated.
+
 ## Tips
 
 - **Keep the screen on and the app open.** Locking the phone moves NIDO to the
@@ -117,8 +149,9 @@ print the report
   would time out during a long run, send a keypress now and then:
   `while true; do adb shell input keyevent KEYCODE_WAKEUP; sleep 30; done`.
 - **Heat matters.** Tokens/sec dropped about a third over a 66-minute run as
-  the phone warmed up. Compare models from runs in similar conditions, and
-  note the battery temperature (`adb shell dumpsys battery`).
+  the phone warmed up. Compare models from runs in similar conditions. Each
+  row records the battery temperature and thermal status before and after
+  the answer (see "Battery and heat").
 - **Don't start a run during a model download.** The run reloads the app, and
   a download caught mid-transfer by the reload may have to start over (a
   paused one resumes).

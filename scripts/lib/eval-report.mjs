@@ -130,6 +130,49 @@ export function configStats(group) {
   };
 }
 
+const THERMAL_NAMES = ["none", "light", "moderate", "severe", "critical", "emergency", "shutdown"];
+
+/**
+ * Battery and heat for one config (2026-12-05), only from what the phone
+ * reported around each query (src/eval/energy.pure.ts). Null when no row
+ * carries any reading: runs from builds without the probe print nothing.
+ */
+export function energyStats(group) {
+  const has = (k) => group.some((r) => typeof r[k] === "number");
+  const keys = ["batteryLevelStartPct", "batteryTempStartC", "thermalStatusStart", "batteryLevelEndPct", "batteryTempEndC", "thermalStatusEnd"];
+  if (!keys.some(has) && !group.some((r) => typeof r.chargingDuringQuery === "boolean")) return null;
+  const firstStart = group.find((r) => typeof r.batteryLevelStartPct === "number")?.batteryLevelStartPct;
+  const lastEnd = [...group].reverse().find((r) => typeof r.batteryLevelEndPct === "number")?.batteryLevelEndPct;
+  const drawn = group.filter((r) => typeof r.chargeUsedMah === "number");
+  const temps = group.flatMap((r) => [r.batteryTempStartC, r.batteryTempEndC]);
+  return {
+    levelStart: firstStart,
+    levelEnd: lastEnd,
+    charging: group.filter((r) => r.chargingDuringQuery === true).length,
+    mah: drawn.length ? drawn.reduce((a, r) => a + r.chargeUsedMah, 0) : undefined,
+    mahQueries: drawn.length,
+    tempStart: group.find((r) => typeof r.batteryTempStartC === "number")?.batteryTempStartC,
+    tempMax: max(temps),
+    thermalMax: max(group.flatMap((r) => [r.thermalStatusStart, r.thermalStatusEnd])),
+  };
+}
+
+const fmtPct = (n) => (n == null ? "—" : `${n}%`);
+const fmtTemp = (c) => (c == null ? "—" : `${c.toFixed(1)} °C`);
+const fmtThermal = (t) => (t == null ? "—" : `${THERMAL_NAMES[t] ?? "?"} (${t})`);
+
+/** The report lines for energyStats; empty when there is nothing measured. */
+export function energyLines(e, n) {
+  if (!e) return [];
+  const drain = e.mahQueries ? ` · ${e.mah.toFixed(0)} mAh drawn over ${e.mahQueries} of ${n} queries on battery` : "";
+  const plugged = e.charging ? ` · plugged in for ${e.charging} of ${n} (no drain for those)` : "";
+  return [
+    `  Battery:         ${fmtPct(e.levelStart)} → ${fmtPct(e.levelEnd)}${drain}${plugged}`,
+    `  Battery temp:    ${fmtTemp(e.tempStart)} at start · max ${fmtTemp(e.tempMax)}`,
+    `  Thermal status:  max ${fmtThermal(e.thermalMax)}`,
+  ];
+}
+
 const avgP50 = (s, fmt) => `avg ${fmt(s.avg)} · p50 ${fmt(s.p50)}`;
 
 /** The block report printed at the end of a device run. */
@@ -154,6 +197,7 @@ export function formatReport(rows) {
       out.push(`  Tokens/sec:      ${avgP50(s.tokPerSec, fmtNum)}`);
       out.push(`  Total per query: ${avgP50(s.total, fmtSec)}`);
       out.push(`  Peak RSS:        ${fmtGb(s.peakRss)}`);
+      out.push(...energyLines(energyStats(group), s.n));
       out.push(`  Residency:       cold ${s.residency.cold} · switched ${s.residency.switched} · resident ${s.residency.resident}`);
       out.push(`  Model switches:  ${s.planSwitches} within plans · ${s.crossSwitches} across messages`);
       out.push(`  Retrieval:       used ${s.retrievalUsed}/${s.n} · expected KB article found ${s.kbHit}`);

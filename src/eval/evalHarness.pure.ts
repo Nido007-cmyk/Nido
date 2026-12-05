@@ -14,6 +14,7 @@ import type { RoutingPlan, RoutingStep } from "../routing/router";
 import type { PromptFormat } from "../routing/executor";
 import { csvCell, type ExecutionTelemetryRecord } from "../services/executionTelemetry.pure";
 import type { EvalCategory } from "./evalSet";
+import type { EvalEnergyFields } from "./energy.pure";
 
 /**
  * "model": every query answered by one specific installed model, with the
@@ -34,7 +35,7 @@ export function evalConfigId(config: EvalConfig): string {
  * records for a chat message (ExecutionTelemetryRecord), plus what an
  * evaluation needs on top: which run/config/query it was, and the answer.
  */
-export interface EvalResultRow extends Omit<ExecutionTelemetryRecord, "id" | "createdAt"> {
+export interface EvalResultRow extends Omit<ExecutionTelemetryRecord, "id" | "createdAt">, EvalEnergyFields {
   runId: string;
   evalSetVersion: string;
   configId: string;
@@ -137,6 +138,14 @@ export const EVAL_CSV_COLUMNS: Array<keyof EvalResultRow> = [
   "tokensGenerated",
   "tokPerSec",
   "peakRssBytes",
+  "batteryLevelStartPct",
+  "batteryLevelEndPct",
+  "chargingDuringQuery",
+  "chargeUsedMah",
+  "batteryTempStartC",
+  "batteryTempEndC",
+  "thermalStatusStart",
+  "thermalStatusEnd",
   "outcome",
   "errorMessage",
   "timedOut",
