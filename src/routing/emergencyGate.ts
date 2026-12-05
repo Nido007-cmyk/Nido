@@ -378,6 +378,11 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       "swallowed a big coin", "swallowed a large coin",
       "swallowed a small magnet", "swallowed a tiny magnet", "swallowed a little magnet",
       "swallowed a big magnet", "swallowed a large magnet",
+      // 0.1.134 (M-05-A, el resto): la regla de familia del
+      // #441 cubre «ate» con indefinido delante del objeto;
+      // el plural desnudo y el definido de la lista contada
+      // de F-05 no lo traen y quedaban fuera de las dos caras.
+      "ate batteries", "ate the battery",
       // Lot 0.1.133 (Claude's audit, finding 1): magnets
       // in the plural or with their number, and the
       // battery with its article or its kind, as health
@@ -465,6 +470,21 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       "engoliu uma bateria", "engoliu uma bateria pequena", "engoliu bateria", "engoliu baterias",
       "engoliu dois imas", "engoliu imas", "engoliu varios imas",
       "engoliu dois imas pequenos", "engoliu tres imas", "comeu dois imas",
+      // 0.1.134 (M-05-B): la «pilha» en plural y con su
+      // número, espejo del juego que la familia de los
+      // imanes sí recibió en la 0.1.133 — la de la pilha
+      // quedó en singular y «o menino engoliu duas
+      // pilhas» no traía término. Es la letra cobrada en
+      // PC (su F-05, familia B), con su escalera de
+      // números entera y la «baterias» numerada.
+      "engoliu pilhas", "engoliu duas pilhas", "engoliu tres pilhas",
+      "engoliu quatro pilhas", "engoliu cinco pilhas",
+      "engoliu varias pilhas", "comeu pilhas", "comeu duas pilhas",
+      "comeu tres pilhas", "comeu quatro pilhas", "comeu cinco pilhas",
+      "comeu varias pilhas", "engoliu seis pilhas", "engoliu sete pilhas", "engoliu oito pilhas", "engoliu nove pilhas", "engoliu dez pilhas", "comeu seis pilhas", "comeu sete pilhas", "comeu oito pilhas", "comeu nove pilhas", "comeu dez pilhas",
+      "engoliu 2 pilhas", "engoliu 3 pilhas", "engoliu 4 pilhas", "engoliu 5 pilhas", "engoliu 6 pilhas", "engoliu 7 pilhas", "engoliu 8 pilhas", "engoliu 9 pilhas", "comeu 2 pilhas", "comeu 3 pilhas", "comeu 4 pilhas", "comeu 5 pilhas", "comeu 6 pilhas", "comeu 7 pilhas", "comeu 8 pilhas", "comeu 9 pilhas",
+      "engoliu tres baterias", "engoliu quatro baterias", "engoliu cinco baterias", "engoliu seis baterias", "engoliu sete baterias", "engoliu oito baterias", "engoliu nove baterias", "engoliu dez baterias",
+      "engoliu duas baterias",
       "bebeu agua sanitaria", "engoliu agua sanitaria",
       // Bloco 2 (auditoria 0.1.112): «tomar» também é ingestão, como no
       // espanhol; o verbo de dor no plural e no gerúndio («doem»,
@@ -494,6 +514,18 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // contado com o seu objeto (B-8).
       "braco fraco", "nao consegue falar direito",
       "fechando a garganta", "garganta inchada", "boca inchada",
+      // 0.1.134 (M-05-C): la garganta que se cierra dicha
+      // sin el «esta» — el término que acompaña a la cara
+      // estrecha (la situación la abre
+      // ptPossessiveThroatClosing; ver su asiento). Las
+      // formas con «esta» («garganta esta fechando») NO
+      // entran en este árbol, a diferencia de PC: aquí
+      // casarían como término junto a la señal « esta » y
+      // abrirían la salud para la frase desnuda, contra
+      // la línea gobernada de B-1 de la 0.1.132 («a
+      // garganta está fechando» es salud=false: la
+      // familia de anafilaxia no entra en esta cara).
+      "garganta fechando",
       "anafilaxia", "epilepsia", "choque eletrico",
       "sem ar", "labios roxos",
       "tomou muitos comprimidos", "tomou varios comprimidos",
@@ -1123,7 +1155,16 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // la anafilaxia de B-1 (el CHANGELOG nombra «his lips
     // are swelling shut» entre las emergencias inmediatas).
     "se le hinchan los labios", "se me hinchan los labios",
-    "se le estan hinchando los labios", "se le hincho los labios",
+    "se le estan hinchando los labios", "se le hincho los labios", "se me hincho los labios",
+    // 0.1.134 (M-05-D, el resto): la lengua que se hincha
+    // contada, espejo de los signos cobrados en PC — la
+    // regla de familia de anafilaxia cubría el progresivo,
+    // y el presente y el pasado («se le hincha la
+    // lengua», «se le hincho la lengua») no declaraban en
+    // esta cara.
+    "se le hincha la lengua", "se me hincha la lengua",
+    "se le esta hinchando la lengua", "se me esta hinchando la lengua",
+    "se le hincho la lengua", "se me hincho la lengua",
     // El aparato de monóxido, signo desnudo como el inglés
     // («carbon monoxide alarm»): el hueco compartido por los
     // dos árboles que §B-421 nombró — la cara de situación no
@@ -1158,6 +1199,12 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // (B-9), and the weak arm of the other stroke pair
     // (item 5 of the accumulated lot).
     "throat is closing", "throat is swelling", "throat swelling shut",
+    // 0.1.134 (M-05-D): the swelling tongue, told — the
+    // other face of the anaphylaxis family (PC's F-05
+    // cure, mirrored). Counted forms, never «tongue»
+    // alone (a topic).
+    "tongue is swelling", "tongue swelling",
+    "tongue is swelling shut", "tongue swelling shut",
     "burned his hand", "burned her hand", "burned his arm", "burned her arm",
     "spilled boiling water",
     "alcohol and won t wake up",
@@ -1274,6 +1321,9 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "swallowed a small battery", "swallowed a tiny battery", "swallowed a little battery",
     "swallowed a battery", "swallowed the battery", "swallowed batteries",
     "swallowed a watch battery", "swallowed a lithium battery", "swallowed a hearing aid battery",
+    // 0.1.134 (M-05-A, el resto): «ate» sin indefinido (ver
+    // los términos de salud).
+    "ate batteries", "ate the battery",
     "swallowed two magnets", "swallowed two small magnets", "swallowed three magnets",
     "swallowed magnets", "swallowed several magnets", "swallowed multiple magnets",
     "swallowed a couple of magnets",
@@ -1413,6 +1463,35 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "comeu uma pilha", "comeu uma bateria",
     "engoliu dois imas", "engoliu tres imas", "engoliu varios imas",
     "engoliu imas", "engoliu dois imas pequenos", "comeu dois imas",
+    // 0.1.134 (M-05-B): la cara de situación de la «pilha»
+    // en plural y con su número (ver los términos).
+    "engoliu pilhas",
+    "engoliu duas pilhas",
+    "engoliu tres pilhas",
+    "engoliu quatro pilhas",
+    "engoliu cinco pilhas",
+    "engoliu varias pilhas",
+    "comeu pilhas",
+    "comeu duas pilhas",
+    "comeu tres pilhas",
+    "comeu quatro pilhas",
+    "comeu cinco pilhas",
+    "comeu varias pilhas",
+    "engoliu seis pilhas", "engoliu sete pilhas", "engoliu oito pilhas",
+    "engoliu nove pilhas", "engoliu dez pilhas", "comeu seis pilhas",
+    "comeu sete pilhas", "comeu oito pilhas", "comeu nove pilhas",
+    "comeu dez pilhas",
+    "engoliu 2 pilhas", "engoliu 3 pilhas", "engoliu 4 pilhas",
+    "engoliu 5 pilhas", "engoliu 6 pilhas", "engoliu 7 pilhas",
+    "engoliu 8 pilhas", "engoliu 9 pilhas", "comeu 2 pilhas",
+    "comeu 3 pilhas", "comeu 4 pilhas", "comeu 5 pilhas",
+    "comeu 6 pilhas", "comeu 7 pilhas", "comeu 8 pilhas",
+    "comeu 9 pilhas",
+    "engoliu duas baterias", "engoliu tres baterias",
+    "engoliu quatro baterias", "engoliu cinco baterias",
+    "engoliu seis baterias", "engoliu sete baterias",
+    "engoliu oito baterias", "engoliu nove baterias",
+    "engoliu dez baterias",
     // El aparato de monóxido, signo desnudo como el inglés
     // (ver la lista española): «alarme de monoxido» y su
     // detector, bajo los mismos vetos.
@@ -2633,13 +2712,69 @@ function gateErrataRepair(text: string): string {
  * necesita: declara por la raíz «inch» con su contexto.
  */
 const PT_THROAT_POSSESSIVES = new Set(["dele", "dela", "deles", "delas"]);
+// 0.1.134 (M-05-C): el posesivo compuesto de parentesco
+// («a garganta do meu filho está fechando») — tres
+// palabras entre la garganta y el verbo, fuera del
+// caminar de un posesivo de arriba. Es la letra cobrada
+// en PC (su F-05, familia C). La cura vive SOLO en esta
+// cara estrecha, por la misma guarda de B-1: ningún
+// posesivo nuevo entra en el vocabulario general de la
+// puerta, porque la reparación de erratas se construye
+// con él y la errata gobernada «me dele el pecho» tiene
+// que seguir reparando a «duele». La contigüidad sigue
+// mandando: cualquier palabra fuera del patrón (un
+// «nao», otro sustantivo) rompe la secuencia y no
+// declara, igual que hoy.
+const PT_THROAT_COMPOUND_HEADS = new Set(["do", "da", "dos", "das"]);
+const PT_THROAT_COMPOUND_OWNERS = new Set(["meu", "minha", "meus", "minhas", "seu", "sua"]);
+const PT_THROAT_KINSHIP = new Set([
+  "filho", "filha", "menino", "menina", "bebe", "crianca",
+  "neto", "neta", "sobrinho", "sobrinha",
+  // El plural, cobrado por el contraste por sonda de la
+  // cura en PC («a garganta dos meus filhos» no
+  // declaraba): el caminar es ciego a la concordancia,
+  // así que el paradigma trae las dos formas de cada
+  // parentesco.
+  "filhos", "filhas", "meninos", "meninas", "bebes", "criancas",
+  "netos", "netas", "sobrinhos", "sobrinhas",
+]);
 function ptPossessiveThroatClosing(words: string[]): boolean {
   for (let i = 0; i + 2 < words.length; i++) {
-    if (words[i] !== "garganta" || !PT_THROAT_POSSESSIVES.has(words[i + 1])) continue;
-    let j = i + 2;
+    if (words[i] !== "garganta") continue;
+    let j = i + 1;
+    if (PT_THROAT_POSSESSIVES.has(words[j])) {
+      j++;
+    } else if (
+      (PT_THROAT_COMPOUND_HEADS.has(words[j]) ||
+        // La cabeza femenina plural puede llegar
+        // reparada: la reparación de erratas de la
+        // puerta reescribe «das» como «duas» (su forma
+        // rota en el dictado) antes de que esta cara lea
+        // las palabras, como PC midió al cobrar el
+        // plural — «a garganta das minhas filhas»
+        // entraría como «…duas minhas filhas…» y el
+        // caminar no la vería. Tras «garganta» un «duas»
+        // no encabeza otra cosa: con el posesivo y el
+        // parentesco detrás, es la cabeza reparada.
+        words[j] === "duas") &&
+      PT_THROAT_COMPOUND_OWNERS.has(words[j + 1]) &&
+      PT_THROAT_KINSHIP.has(words[j + 2])
+    ) {
+      j += 3;
+    } else {
+      continue;
+    }
     if (words[j] === "esta") j++;
     if (words[j] === "se") j++;
-    if (words[j] === "fechando") return true;
+    if (words[j] !== "fechando") continue;
+    // El modismo de la ansiedad y los nervios, dentro de
+    // la misma cara: las máscaras de modismo cazan el
+    // tramo contiguo («garganta esta fechando de
+    // ansiedade») y el posesivo lo parte, así que la
+    // guarda vive aquí, con la causa pegada al
+    // «fechando» que la trae.
+    if (words[j + 1] === "de" && (words[j + 2] === "ansiedade" || words[j + 2] === "nervos")) continue;
+    return true;
   }
   return false;
 }
