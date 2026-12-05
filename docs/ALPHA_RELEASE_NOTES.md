@@ -75,7 +75,7 @@ NIDO is a private, offline-first personal AI assistant for Android. This is an *
 - Encrypted on-device storage
 - Backup / restore
 - About → Licenses: the license of NIDO, of every downloadable model and pack, of the Wikipedia text inside the app and of every open-source package it is built with
-- On-device measurements (generation speed, time to first word, routing time, how many commands the router missed and sent to the model, and how many prepared commands were dropped before running, and why) that never leave the phone
+- On-device measurements (generation speed, time to first word, routing time, how many commands the router missed and sent to the model, and how many prepared commands were dropped before running, and why) that never leave the phone; its evaluation also records battery level, battery temperature, Android's thermal status and the charge drawn on battery for every answer (0.1.135)
 
 ## Tested on a real device
 

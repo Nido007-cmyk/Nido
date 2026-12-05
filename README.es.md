@@ -333,7 +333,9 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   en decidir qué hacer con cada mensaje y cuántas órdenes no reconoció el
   router y acabaron en el modelo; todo se guarda en el teléfono y no se
   envía a ningún sitio. Si quieres (viene apagado), también guarda esas
-  frases en el teléfono para que las revises.
+  frases en el teléfono para que las revises. Su evaluación anota además,
+  en cada respuesta, el nivel de batería, su temperatura, el estado térmico
+  de Android y la carga gastada yendo a batería.
 
 - **Te deja reportar una respuesta**: tras un pulgar abajo, «Reportar» abre
   tu correo con un borrador (la pregunta, la respuesta y la versión de la

@@ -310,7 +310,9 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   speed, time to first word, how long request routing takes and how many
   commands the router missed and sent to the model, recorded locally and
   never sent anywhere. Optionally (off by default) it can keep the missed
-  phrases on the phone so you can review them.
+  phrases on the phone so you can review them. Its evaluation also records,
+  for every answer, battery level, battery temperature, Android's thermal
+  status and the charge drawn while on battery.
 
 - **Lets you report an answer**: after a thumbs-down, "Report" opens your
   email app with a draft (the question, the answer and the app version).
