@@ -2675,11 +2675,21 @@ const INGEST_VERB = "(?:swallowed|swallowing|has swallowed|chewed|chewing on|se 
 const INGEST_EAT_VERB = "(?:ate|has eaten|se comio|comio|comeu)";
 const INGEST_INDEF = "(?:a|an|one|two|three|several|some|un|una|unos|unas|dos|tres|varias|varios|um|uma|uns|umas|dois|duas|algunas|algumas|\\d+)";
 const INGEST_NEG = "(?:no|nao|not|never|nunca|didn t|did not)";
+// 0.1.134 (el matiz de F-03, medido por la verificación
+// del PR #441): la guarda ha de casar la negación como
+// PALABRA ENTERA. Sin la frontera, el lookbehind casa la
+// cola de cualquier palabra acabada en «no» — y «niño» y
+// «menino», la palabra natural para hablar de un niño en
+// es/pt, apagaban la regla entera en silencio («el niño
+// se tragó unas bolitas magnéticas» no declaraba en
+// ninguna cara; con «mi hijo», sí). La negación pegada
+// de verdad («no se tragó la pila») sigue vetando igual.
+const INGEST_NEG_WORD = `\\b${INGEST_NEG}`;
 function ingestRes(obj: string): RegExp[] {
   return [
-    new RegExp(` (?<!${INGEST_NEG} )(?<!${INGEST_NEG} se )${INGEST_VERB}(?: \\S+){0,5} ${obj} `),
-    new RegExp(` ${obj}(?: \\S+){0,10} (?<!${INGEST_NEG} )${INGEST_VERB}(?: it| them| lo| la| los| las)? `),
-    new RegExp(` (?<!${INGEST_NEG} )${INGEST_EAT_VERB} ${INGEST_INDEF}(?: \\S+){0,2} ${obj} `),
+    new RegExp(` (?<!${INGEST_NEG_WORD} )(?<!${INGEST_NEG_WORD} se )${INGEST_VERB}(?: \\S+){0,5} ${obj} `),
+    new RegExp(` ${obj}(?: \\S+){0,10} (?<!${INGEST_NEG_WORD} )${INGEST_VERB}(?: it| them| lo| la| los| las)? `),
+    new RegExp(` (?<!${INGEST_NEG_WORD} )${INGEST_EAT_VERB} ${INGEST_INDEF}(?: \\S+){0,2} ${obj} `),
   ];
 }
 const INGEST_SITUATION_RES = ingestRes(INGEST_OBJ);
