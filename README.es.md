@@ -52,7 +52,10 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   «olvida mi color favorito» borra ese recuerdo después de que lo confirmes.
   Si le dices lo contrario de algo que recuerda, gana lo último que dijiste
   (0.1.128). «Mi memoria» lo enseña todo («Ver más») y de dónde viene cada
-  dato.
+  dato. Ajustes › Respaldo › «Exportar memoria» la guarda en un archivo JSON
+  cifrado con age con una clave que se muestra una sola vez, y que la
+  herramienta oficial age abre en cualquier computadora; «Importar memoria»
+  la vuelve a traer (0.1.136, [cómo funciona](docs/es/MEMORY_EXPORT.md)).
 - **Actúa cuando se lo pides**: recordatorios (una vez, o cada día, semana,
   mes o año), cuentas atrás, notas, eventos de calendario, conversión de
   unidades, cálculos, abrir enlaces. Todo lo que tiene efecto fuera de la

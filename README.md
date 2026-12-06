@@ -51,7 +51,10 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   and "forget my favorite color" deletes that one memory after you confirm.
   If you say the opposite of something it remembers, the last thing you
   said wins (0.1.128). "My memory" shows everything ("Show more") and where
-  each fact came from.
+  each fact came from. Settings › Backup › "Export memory" saves it as one
+  JSON file encrypted with age to a key shown once, which the official age
+  tool opens on any computer; "Import memory" brings it back (0.1.136,
+  [how it works](docs/MEMORY_EXPORT.md)).
 - **Acts on your requests**: reminders (once, or every day, week, month or
   year), countdowns, notes, calendar events, unit conversions, arithmetic,
   opening links. Anything with an effect outside the app asks for your
