@@ -66,7 +66,7 @@ JSON en UTF-8:
   "format": "nido-memory",
   "version": 1,
   "exportedAt": "2026-12-05T19:00:00.000Z",
-  "appVersion": "0.1.135",
+  "appVersion": "0.1.136",
   "facts": [
     { "content": "…", "category": "general", "confidence": 1,
       "source": "user", "createdAt": "…", "updatedAt": "…" }
