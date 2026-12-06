@@ -357,6 +357,14 @@ La interfaz está disponible en español, inglés y portugués.
    única vez que necesita internet. Los números de emergencia y las guías
    de primeros auxilios ya funcionan antes de esa descarga, sin red.
 
+## NIDO en tu computadora
+
+NIDO también vive en Windows, con la misma promesa: sin conexión,
+privado, sin cuentas, y con espacio para los modelos grandes que una
+computadora sí puede cargar. Consigue la versión actual de Windows,
+[v0.1.1-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.1-alpha),
+en el repositorio de PC.
+
 ## Privacidad y seguridad
 
 - Los datos guardados se cifran con SQLCipher; la clave la custodia el

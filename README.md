@@ -335,6 +335,14 @@ The interface is available in English, Spanish and Portuguese.
    only time it needs the internet. The emergency numbers and the
    first-aid guides already work before that download, offline.
 
+## NIDO on your computer
+
+NIDO also lives on Windows, with the same promise: fully offline,
+private, no accounts, and room for the larger models a computer can
+carry. Get the current Windows release,
+[v0.1.1-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.1-alpha),
+from the PC repository.
+
 ## Privacy and security
 
 - Data at rest is encrypted with SQLCipher; the key is held by the Android
