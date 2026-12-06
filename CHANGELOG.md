@@ -4,6 +4,21 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.137-alpha - 2026-12-06
+
+A maintenance release: the app's building blocks, up to
+date and checked. Nothing you use changes.
+
+- Expo 57.0.34 and its modules, i18next 27.2.10 and the
+  other patch and minor updates that were waiting, plus
+  node-forge, cross-spawn, terser and ws.
+- expo-sqlite 57.0.7, the module that holds the encrypted
+  database, was reviewed before the update: its native
+  and Kotlin sources and its compiled arm64 library are
+  byte-identical to 57.0.5, the version it replaces.
+- The third-party license notices in About › Licenses are
+  regenerated for the new versions.
+
 ## 0.1.136-alpha - 2026-12-05
 
 Your memory, as an encrypted file you can open
