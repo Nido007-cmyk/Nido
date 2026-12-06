@@ -9,7 +9,7 @@ The list covers every package that `package-lock.json` does not mark as developm
 
 AI models are not part of the app: they are downloaded separately and keep their own licenses. Two of NIDO's own knowledge packs ship inside the APK since 0.1.95 (NIDO Essentials and NIDO Local, CC BY 4.0); the other packs are downloaded separately. All of them keep their own licenses (see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher and their dependencies) do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as `android-runtime-dependencies.txt` (see below).
 
-Source: `package-lock.json sha256:fb6f0d2c04a4` · 593 packages.
+Source: `package-lock.json sha256:7314fc26cc7a` · 596 packages.
 
 ## License elections
 
@@ -110,19 +110,20 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | @babel/template | 7.29.7 | MIT |
 | @babel/traverse | 7.29.8 | MIT |
 | @babel/types | 7.29.8 | MIT |
-| @expo/cli | 57.0.34 | MIT |
+| @expo/cli | 57.0.35 | MIT |
 | @expo/code-signing-certificates | 0.0.6 | MIT |
-| @expo/config | 57.0.11 | MIT |
+| @expo/config | 57.0.12 | MIT |
 | @expo/config-plugins | 57.0.13 | MIT |
 | @expo/config-types | 57.0.2 | MIT |
 | @expo/devcert | 1.2.2 | MIT |
 | @expo/devtools | 57.0.1 | MIT |
 | @expo/dom-webview | 57.0.1 | MIT |
 | @expo/env | 2.4.4 | MIT |
+| @expo/env | 2.6.0 | MIT |
 | @expo/expo-modules-macros-plugin | 0.6.1 | MIT |
-| @expo/fingerprint | 0.20.16 | MIT |
+| @expo/fingerprint | 0.20.17 | MIT |
 | @expo/image-utils | 0.11.7 | MIT |
-| @expo/inline-modules | 0.1.9 | MIT |
+| @expo/inline-modules | 0.1.10 | MIT |
 | @expo/json-file | 11.0.1 | MIT |
 | @expo/json-file | 11.2.1 | MIT |
 | @expo/local-build-cache-provider | 57.0.10 | MIT |
@@ -135,12 +136,12 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | @expo/plist | 0.8.2 | MIT |
 | @expo/prebuild-config | 57.0.21 | MIT |
 | @expo/require-utils | 57.0.7 | MIT |
-| @expo/router-server | 57.0.15 | MIT |
+| @expo/router-server | 57.0.16 | MIT |
 | @expo/schema-utils | 57.0.3 | MIT |
 | @expo/sdk-runtime-versions | 1.0.0 | MIT |
 | @expo/spawn-async | 1.8.0 | MIT |
 | @expo/sudo-prompt | 9.3.2 | MIT |
-| @expo/ws-tunnel | 2.0.1 | MIT |
+| @expo/ws-tunnel | 2.1.1 | MIT |
 | @expo/xcpretty | 4.4.7 | MIT |
 | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 |
 | @isaacs/ttlcache | 1.4.1 | ISC |
@@ -194,12 +195,13 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | @ungap/structured-clone | 1.4.0 | ISC |
 | @xmldom/xmldom | 0.8.15 | MIT |
 | @xmldom/xmldom | 0.9.12 | MIT |
+| 2g | 1.0.1 | MIT |
 | abort-controller | 3.0.0 | MIT |
 | accepts | 1.3.8 | MIT |
 | accepts | 2.0.0 | MIT |
 | acorn | 8.18.0 | MIT |
 | agent-base | 7.1.4 | MIT |
-| agent-cli-detector | 0.1.7 | MIT |
+| agent-cli-detector | 0.1.8 | MIT |
 | anser | 1.4.10 | MIT |
 | ansi-escapes | 4.3.2 | MIT |
 | ansi-regex | 4.1.1 | MIT |
@@ -270,7 +272,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | content-type | 2.1.0 | MIT |
 | convert-source-map | 2.0.0 | MIT |
 | core-js-compat | 3.50.0 | MIT |
-| cross-spawn | 7.0.6 | MIT |
+| cross-spawn | 7.1.2 | MIT |
 | csstype | 3.2.3 | MIT |
 | debug | 2.6.9 | MIT |
 | debug | 3.2.7 | MIT |
@@ -299,12 +301,12 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | etag | 1.8.1 | MIT |
 | event-target-shim | 5.0.1 | MIT |
 | exact-alarm | local | MIT (NIDO's own module) |
-| expo | 57.0.33 | MIT |
-| expo-asset | 57.0.21 | MIT |
-| expo-build-properties | 57.0.23 | MIT |
-| expo-calendar | 57.0.6 | MIT |
+| expo | 57.0.34 | MIT |
+| expo-asset | 57.0.22 | MIT |
+| expo-build-properties | 57.0.24 | MIT |
+| expo-calendar | 57.0.7 | MIT |
 | expo-clipboard | 57.0.2 | MIT |
-| expo-constants | 57.0.24 | MIT |
+| expo-constants | 57.0.25 | MIT |
 | expo-contacts | 57.0.9 | MIT |
 | expo-crypto | 57.0.4 | MIT |
 | expo-document-picker | 57.0.3 | MIT |
@@ -319,17 +321,17 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | expo-modules-jsi | 57.1.3 | MIT |
 | expo-secure-store | 57.0.4 | MIT |
 | expo-server | 57.0.3 | MIT |
-| expo-sharing | 57.0.26 | MIT |
+| expo-sharing | 57.0.27 | MIT |
 | expo-speech | 57.0.3 | MIT |
-| expo-splash-screen | 57.0.11 | MIT |
-| expo-sqlite | 57.0.5 | MIT |
+| expo-splash-screen | 57.0.12 | MIT |
+| expo-sqlite | 57.0.7 | MIT |
 | expo-status-bar | 57.0.1 | MIT |
 | exponential-backoff | 3.1.3 | Apache-2.0 |
 | fast-json-stable-stringify | 2.1.0 | MIT |
 | fb-dotslash | 0.5.8 | (MIT OR Apache-2.0) |
 | fb-watchman | 2.0.2 | Apache-2.0 |
 | fdir | 6.5.0 | MIT |
-| fetch-nodeshim | 0.4.10 | MIT |
+| fetch-nodeshim | 0.4.11 | MIT |
 | fill-range | 7.1.1 | MIT |
 | finalhandler | 1.1.2 | MIT |
 | find-up | 4.1.0 | MIT |
@@ -337,6 +339,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | fontfaceobserver | 2.3.0 | BSD-2-Clause |
 | fresh | 0.5.2 | MIT |
 | fs.realpath | 1.0.0 | ISC |
+| fsevents | 2.3.3 | MIT |
 | function-bind | 1.1.2 | MIT |
 | gensync | 1.0.0-beta.2 | MIT |
 | get-caller-file | 2.0.5 | ISC |
@@ -359,7 +362,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | html-parse-stringify | 4.0.1 | MIT |
 | http-errors | 2.0.1 | MIT |
 | https-proxy-agent | 7.0.6 | MIT |
-| i18next | 27.2.2 | MIT |
+| i18next | 27.2.10 | MIT |
 | ieee754 | 1.2.1 | BSD-3-Clause |
 | ignore | 5.3.2 | MIT |
 | imurmurhash | 0.1.4 | MIT |
@@ -461,7 +464,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | modules/voice-input | 0.1.0 | MIT (NIDO's own module) |
 | ms | 2.0.0 | MIT |
 | ms | 2.1.3 | MIT |
-| multitars | 1.0.2 | MIT |
+| multitars | 1.0.3 | MIT |
 | nanoid | 3.3.20 | MIT |
 | negotiator | 0.6.3 | MIT |
 | negotiator | 0.6.4 | MIT |
@@ -475,7 +478,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | nido-pdf-text | local | MIT (NIDO's own module) |
 | nido-secure-dialog | local | MIT (NIDO's own module) |
 | nido-vectors | local | MIT (NIDO's own module) |
-| node-forge | 1.4.3 | (BSD-3-Clause OR GPL-2.0) (used under BSD-3-Clause) |
+| node-forge | 1.4.4 | (BSD-3-Clause OR GPL-2.0) (used under BSD-3-Clause) |
 | node-int64 | 0.4.0 | MIT |
 | node-releases | 2.0.57 | MIT |
 | normalize-path | 3.0.0 | MIT |
@@ -506,7 +509,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | plist | 3.1.1 | MIT |
 | pngjs | 3.4.0 | MIT |
 | pngjs | 5.0.0 | MIT |
-| postcss | 8.5.33 | MIT |
+| postcss | 8.5.34 | MIT |
 | pretty-format | 29.7.0 | MIT |
 | proc-log | 4.2.0 | ISC |
 | progress | 2.0.3 | MIT |
@@ -555,7 +558,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | slugify | 1.6.9 | MIT |
 | source-map | 0.5.7 | BSD-3-Clause |
 | source-map | 0.6.1 | BSD-3-Clause |
-| source-map-js | 1.2.2 | BSD-3-Clause |
+| source-map-js | 1.3.0 | BSD-3-Clause |
 | source-map-support | 0.5.21 | MIT |
 | sprintf-js | 1.0.3 | BSD-3-Clause |
 | stack-utils | 2.0.6 | MIT |
@@ -574,7 +577,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | supports-hyperlinks | 2.3.0 | MIT |
 | supports-preserve-symlinks-flag | 1.0.0 | MIT |
 | terminal-link | 2.1.1 | MIT |
-| terser | 5.51.2 | BSD-2-Clause |
+| terser | 5.51.4 | BSD-2-Clause |
 | test-exclude | 6.0.0 | ISC |
 | throat | 5.0.0 | MIT |
 | tinyglobby | 0.2.17 | MIT |
@@ -610,8 +613,8 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | wrap-ansi | 7.0.0 | MIT |
 | wrappy | 1.0.2 | ISC |
 | write-file-atomic | 4.0.2 | ISC |
-| ws | 7.5.13 | MIT |
-| ws | 8.23.0 | MIT |
+| ws | 7.5.14 | MIT |
+| ws | 8.23.1 | MIT |
 | xcode | 4.0.0 | Apache-2.0 |
 | xml2js | 0.6.0 | MIT |
 | xmlbuilder | 11.0.1 | MIT |
@@ -2758,7 +2761,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### @expo/cli@57.0.34 — LICENSE
+### @expo/cli@57.0.35 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -2810,7 +2813,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @expo/config@57.0.11 — LICENSE
+### @expo/config@57.0.12 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -2993,6 +2996,32 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+### @expo/env@2.6.0 — LICENSE
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2023-present 650 Industries, Inc. (aka Expo)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### @expo/expo-modules-macros-plugin@0.6.1 — LICENSE
 
 ```text
@@ -3019,7 +3048,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @expo/fingerprint@0.20.16 — LICENSE
+### @expo/fingerprint@0.20.17 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -3071,7 +3100,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @expo/inline-modules@0.1.9 — LICENSE
+### @expo/inline-modules@0.1.10 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -3410,7 +3439,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @expo/router-server@57.0.15 — LICENSE
+### @expo/router-server@57.0.16 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -3514,7 +3543,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @expo/ws-tunnel@2.0.1 — LICENSE
+### @expo/ws-tunnel@2.1.1 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -4631,6 +4660,33 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+### 2g@1.0.1 — LICENSE.md
+
+```text
+MIT License
+
+Copyright (c) Phil Pluckthun,
+Copyright (c) 650 Industries, Inc. (aka Expo),
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### abort-controller@3.0.0 — LICENSE
 
 ```text
@@ -4766,7 +4822,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### agent-cli-detector@0.1.7 — LICENSE
+### agent-cli-detector@0.1.8 — LICENSE
 
 ```text
 MIT License
@@ -7496,7 +7552,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### cross-spawn@7.0.6 — LICENSE
+### cross-spawn@7.1.2 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -8321,7 +8377,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### expo@57.0.33 — LICENSE
+### expo@57.0.34 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -8347,7 +8403,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### expo-asset@57.0.21 — LICENSE
+### expo-asset@57.0.22 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -8373,7 +8429,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### expo-build-properties@57.0.23 — LICENSE
+### expo-build-properties@57.0.24 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -8399,7 +8455,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### expo-calendar@57.0.6 — LICENSE
+### expo-calendar@57.0.7 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -8451,7 +8507,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### expo-constants@57.0.24 — LICENSE
+### expo-constants@57.0.25 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -8841,7 +8897,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### expo-sharing@57.0.26 — LICENSE
+### expo-sharing@57.0.27 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -8893,7 +8949,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### expo-splash-screen@57.0.11 — LICENSE
+### expo-splash-screen@57.0.12 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -8919,7 +8975,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### expo-sqlite@57.0.5 — LICENSE
+### expo-sqlite@57.0.7 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -9215,7 +9271,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### fetch-nodeshim@0.4.10 — LICENSE.md
+### fetch-nodeshim@0.4.11 — LICENSE.md
 
 ```text
 MIT License
@@ -9965,7 +10021,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### i18next@27.2.2 — LICENSE
+### i18next@27.2.10 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -13446,7 +13502,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### multitars@1.0.2 — LICENSE.md
+### multitars@1.0.3 — LICENSE.md
 
 ```text
 MIT License
@@ -13585,7 +13641,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### node-forge@1.4.3 — LICENSE
+### node-forge@1.4.4 — LICENSE
 
 ```text
 You may use the Forge project under the terms of either the BSD License or the
@@ -14591,7 +14647,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### postcss@8.5.33 — LICENSE
+### postcss@8.5.34 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -15765,7 +15821,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### source-map-js@1.2.2 — LICENSE
+### source-map-js@1.3.0 — LICENSE
 
 ```text
 Copyright (c) 2009-2011, Mozilla Foundation and contributors
@@ -16120,7 +16176,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### terser@5.51.2 — LICENSE
+### terser@5.51.4 — LICENSE
 
 ```text
 Copyright 2012-2018 (c) Mihai Bazon <mihai.bazon@gmail.com>
@@ -16953,7 +17009,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### ws@7.5.13 — LICENSE
+### ws@7.5.14 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -16979,7 +17035,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### ws@8.23.0 — LICENSE
+### ws@8.23.1 — LICENSE
 
 ```text
 Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
@@ -17984,6 +18040,7 @@ These packages declare a license in their `package.json` but ship no license fil
 - bser@2.1.1
 - fb-dotslash@0.5.8
 - fb-watchman@2.0.2
+- fsevents@2.3.3
 - imurmurhash@0.1.4
 - jimp-compact@0.16.1
 - stream-buffers@2.2.0
