@@ -55,6 +55,7 @@ import { MemorySettings } from "./MemorySettings";
 import { AccordionSection } from "./AccordionSection";
 import { HardwareProtectionCard } from "./HardwareProtectionCard";
 import { BackupKeyModal } from "./BackupKeyModal";
+import { useMemoryExport } from "./MemoryExportCard";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { SetupWizardScreen } from "./SetupWizardScreen";
 import { ThemeSelector } from "./components/ThemeSelector";
@@ -179,6 +180,9 @@ export function ModelSetupScreen(props: Props) {
   // copiable compartido (antes una alerta del sistema no copiable) y
   // recuerda el último backup creado para «Guardar en Descargas».
   const [backupKeyModal, setBackupKeyModal] = useState<{ dek: string; dest: string } | null>(null);
+  // 2026-12-05: exportar/importar la memoria cifrada (la capa de la
+  // clave se monta en la raíz, como BackupKeyModal).
+  const memoryExport = useMemoryExport();
   const [lastBackupPath, setLastBackupPath] = useState<string | null>(null);
   const [restoreKeyVisible, setRestoreKeyVisible] = useState(false);
   const [restoreKeyText, setRestoreKeyText] = useState("");
@@ -1303,6 +1307,9 @@ export function ModelSetupScreen(props: Props) {
                 >
                   <Text style={styles.wizardBtnText}>{t("backup.restoreWithKeyButton")}</Text>
                 </Pressable>
+                {/* 2026-12-05: la memoria como archivo cifrado con age,
+                    que se abre fuera de NIDO (docs/MEMORY_EXPORT.md). */}
+                {memoryExport.card}
               </View>
               <View style={styles.recoveryCard}>
                 <Text style={styles.recoveryDesc}>{t("settingsMore.backupKeyDesc")}</Text>
@@ -1534,6 +1541,7 @@ export function ModelSetupScreen(props: Props) {
         dest={backupKeyModal?.dest ?? ""}
         onClose={() => setBackupKeyModal(null)}
       />
+      {memoryExport.layer}
     </View>
   );
 }

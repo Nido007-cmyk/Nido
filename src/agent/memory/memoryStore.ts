@@ -833,6 +833,12 @@ export interface AgentNote {
 export async function saveNote(input: {
   title: string;
   body?: string;
+  /**
+   * 2026-12-05 (importar memoria): las fechas originales de una nota
+   * importada. Sin ellas, la nota nace ahora, como siempre.
+   */
+  createdAt?: string;
+  updatedAt?: string;
 }): Promise<AgentNote> {
   // 0.1.20 (evidencia Tab A9+): la ruta determinista deriva el título de
   // las primeras palabras del cuerpo, así que en notas cortas título y
@@ -844,8 +850,8 @@ export async function saveNote(input: {
     id: newId(),
     title: input.title,
     body: bodyIsTitle ? "" : rawBody,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    created_at: input.createdAt ?? new Date().toISOString(),
+    updated_at: input.updatedAt ?? input.createdAt ?? new Date().toISOString(),
   };
   await writeMemoryTransaction(async (db) => {
     await db.runAsync(
