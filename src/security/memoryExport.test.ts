@@ -192,11 +192,25 @@ describe("memory export: from the database to an age file and back", () => {
     expect((await listReminders(100)).find((r) => r.text === "call mom")!.repeat).toBe("week");
     expect(await getRecentLog(100)).toEqual([expect.objectContaining({ day: "2026-12-04", entry: "walked 5 km" })]);
 
+    // A second import of the same file adds nothing, and says so: the
+    // facts and the person merge into the rows already here.
     const second = await importMemory(memory);
-    expect(second).toEqual(expect.objectContaining({ notes: 0, reminders: 0, dailyLog: 0, skipped: 5 }));
+    expect(second).toEqual({ facts: 0, people: 0, notes: 0, reminders: 0, preferences: 0, dailyLog: 0, skipped: 8 });
     expect(await listNotes(100)).toHaveLength(2);
     expect(await listReminders(100)).toHaveLength(2);
     expect(await getPeople()).toHaveLength(1);
     expect(await getFacts(100)).toHaveLength(2);
+  });
+
+  it("does not duplicate a reminder already pending beyond the first 50", async () => {
+    useFixture(FIXTURE);
+    for (let i = 0; i < 60; i++) await saveReminder({ text: `task ${i}`, dueAt: null });
+    // "task 59" sorts after the first 50 pending (all without a time).
+    const out = await exportMemoryEncrypted();
+    const memory = decryptMemoryFile(out.file, out.identity);
+    const again = await importMemory(memory);
+    expect(again.reminders).toBe(0);
+    expect(again.skipped).toBe(60);
+    expect(await listReminders(1000)).toHaveLength(60);
   });
 });

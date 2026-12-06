@@ -161,7 +161,11 @@ export interface MemoryImportCounts {
   reminders: number;
   preferences: number;
   dailyLog: number;
-  /** Items already present word for word (or kept from this phone). */
+  /**
+   * Items already here: merged into a fact or person this memory already
+   * had, already pending, already present word for word, or a preference
+   * this phone keeps.
+   */
   skipped: number;
 }
 
@@ -178,12 +182,26 @@ export async function importMemory(
 ): Promise<MemoryImportCounts> {
   const counts: MemoryImportCounts = { facts: 0, people: 0, notes: 0, reminders: 0, preferences: 0, dailyLog: 0, skipped: 0 };
 
+  // saveFact and savePerson keep the existing row's id when they merge
+  // (same fact said again, same name): only a new id is something added.
+  const factIds = new Set((await getFacts(ALL)).map((f) => f.id));
   for (const f of m.facts) {
-    await saveFact({ content: f.content, category: f.category, confidence: f.confidence, source: f.source });
+    const saved = await saveFact({ content: f.content, category: f.category, confidence: f.confidence, source: f.source });
+    if (factIds.has(saved.id)) {
+      counts.skipped++;
+      continue;
+    }
+    factIds.add(saved.id);
     counts.facts++;
   }
+  const personIds = new Set((await getPeople()).map((p) => p.id));
   for (const p of m.people) {
-    await savePerson({ name: p.name, relationship: p.relationship ?? undefined, notes: p.notes ?? undefined });
+    const saved = await savePerson({ name: p.name, relationship: p.relationship ?? undefined, notes: p.notes ?? undefined });
+    if (personIds.has(saved.id)) {
+      counts.skipped++;
+      continue;
+    }
+    personIds.add(saved.id);
     counts.people++;
   }
 
@@ -199,15 +217,20 @@ export async function importMemory(
     counts.notes++;
   }
 
-  const pendingBefore = new Set((await listReminders(ALL)).map((r) => r.id));
+  // Same rule as saveReminder's own duplicate check (text, time and
+  // repeat of a pending reminder), but against ALL pending ones: that
+  // check only looks at the first 50.
+  const reminderKey = (text: string, dueAt: string | null, repeat: string | null) =>
+    `${norm(text)}\u0000${dueAt ?? ""}\u0000${repeat ?? ""}`;
+  const pending = new Set((await listReminders(ALL)).map((r) => reminderKey(r.text, r.due_at, r.repeat ?? null)));
   for (const r of m.reminders) {
-    const saved = await saveReminder({ text: r.text, dueAt: r.dueAt, repeat: r.repeat });
-    if (pendingBefore.has(saved.id)) {
-      // saveReminder returned the one already pending: nothing new.
+    const key = reminderKey(r.text, r.dueAt, r.repeat);
+    if (pending.has(key)) {
       counts.skipped++;
       continue;
     }
-    pendingBefore.add(saved.id);
+    const saved = await saveReminder({ text: r.text, dueAt: r.dueAt, repeat: r.repeat });
+    pending.add(key);
     counts.reminders++;
     if (schedule && r.dueAt) {
       await schedule(saved.id, saved.text, new Date(r.dueAt), r.repeat).catch(() => undefined);
