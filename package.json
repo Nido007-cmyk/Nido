@@ -5,6 +5,8 @@
   "license": "MIT",
   "main": "index.ts",
   "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0",
     "@noble/post-quantum": "0.7.1",
     "@types/qrcode": "1.5.6",
     "buffer": "6.0.3",

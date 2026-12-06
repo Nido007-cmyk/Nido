@@ -2329,5 +2329,43 @@
   "groundingBadge": {
     "verified": "Conferida com as fontes",
     "partial": "Conferida em parte: frases sem respaldo foram removidas"
+  },
+  "memoryExport": {
+    "title": "Exportar sua memória (criptografada)",
+    "desc": "Fatos, pessoas, notas, lembretes pendentes e seu diário em um arquivo JSON, criptografado com age com uma chave feita para esta exportação. Abra-o em um computador com a ferramenta padrão age, ou importe-o de volta no NIDO. O NIDO não guarda nem a chave nem o arquivo.",
+    "exportButton": "Exportar memória",
+    "importButton": "Importar memória",
+    "unlockReason": "Exportar sua memória",
+    "needsLock": "A chave da exportação é um segredo, como a chave do backup: defina um bloqueio de tela neste telefone para exportar sua memória.",
+    "errorTitle": "Exportar memória",
+    "exportFailed": "Não foi possível exportar a memória. Nada foi salvo.",
+    "shareFailed": "Não foi possível compartilhar nem salvar o arquivo.",
+    "savedTitle": "Arquivo salvo",
+    "savedBody": "{{name}} foi salvo na pasta que você escolheu.",
+    "keyTitle": "Sua chave para este arquivo",
+    "exportedBody": "Foram exportados {{facts}} fatos, {{people}} pessoas, {{notes}} notas, {{reminders}} lembretes, {{preferences}} preferências e {{dailyLog}} entradas do diário. Esta é a única chave que abre o arquivo:",
+    "keyExplain": "Guarde a chave em um lugar seguro e separado do arquivo (um gerenciador de senhas, ou em papel). Para abrir o arquivo em um computador: salve a chave em um arquivo de texto e execute  age -d -i chave.txt ARQUIVO.json.age",
+    "keyWarning": "O NIDO não guarda esta chave. Sem ela ninguém consegue abrir o arquivo, nem você. Nunca a entregue a quem a pedir.",
+    "shareFile": "Compartilhar arquivo",
+    "done": "Concluído",
+    "importTitle": "Importar memória",
+    "importPrompt": "Cole a chave deste arquivo (AGE-SECRET-KEY-1…). Um arquivo de chave inteiro com seus comentários também serve.",
+    "keyFieldLabel": "Chave do arquivo",
+    "importConfirm": "Importar",
+    "importConfirmTitle": "Importar esta memória?",
+    "importConfirmBody": "O arquivo tem {{facts}} fatos, {{people}} pessoas, {{notes}} notas e {{reminders}} lembretes. Eles são adicionados à sua memória; o que já está aqui palavra por palavra é ignorado, e nada do que existe é apagado.",
+    "importedTitle": "Memória importada",
+    "importedBody": "Foram adicionados {{facts}} fatos, {{people}} pessoas, {{notes}} notas, {{reminders}} lembretes, {{preferences}} preferências e {{dailyLog}} entradas do diário. {{skipped}} já estavam aqui e foram ignorados.",
+    "importFailed": "Não foi possível importar a memória.",
+    "importErrors": {
+      "badKey": "Essa não é uma chave válida. Ela começa com AGE-SECRET-KEY-1.",
+      "wrongKey": "Esta chave não abre este arquivo.",
+      "damaged": "O arquivo está danificado ou não é uma exportação criptografada da memória do NIDO.",
+      "notJson": "O arquivo abriu, mas seu conteúdo não é uma exportação da memória do NIDO.",
+      "wrongFormat": "O arquivo abriu, mas não é uma exportação da memória do NIDO.",
+      "unsupportedVersion": "Esta exportação foi feita por um NIDO mais novo. Atualize o app para importá-la.",
+      "invalid": "A exportação tem dados que o NIDO não consegue guardar, então nada foi importado.",
+      "tooLarge": "A exportação é grande demais para importar."
+    }
   }
 }

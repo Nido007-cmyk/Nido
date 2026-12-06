@@ -2329,5 +2329,43 @@
   "groundingBadge": {
     "verified": "Checked against the sources",
     "partial": "Partly checked: sentences without support were removed"
+  },
+  "memoryExport": {
+    "title": "Export your memory (encrypted)",
+    "desc": "Facts, people, notes, pending reminders and your journal in one JSON file, encrypted with age to a key made for this export. Open it on a computer with the standard age tool, or import it back into NIDO. NIDO keeps neither the key nor the file.",
+    "exportButton": "Export memory",
+    "importButton": "Import memory",
+    "unlockReason": "Export your memory",
+    "needsLock": "The export key is a secret, like the backup key: set a screen lock on this phone to export your memory.",
+    "errorTitle": "Memory export",
+    "exportFailed": "The memory could not be exported. Nothing was saved.",
+    "shareFailed": "The file could not be shared or saved.",
+    "savedTitle": "File saved",
+    "savedBody": "Saved {{name}} in the folder you chose.",
+    "keyTitle": "Your key for this file",
+    "exportedBody": "Exported {{facts}} facts, {{people}} people, {{notes}} notes, {{reminders}} reminders, {{preferences}} preferences and {{dailyLog}} journal entries. This is the only key that opens the file:",
+    "keyExplain": "Save the key somewhere safe and separate from the file (a password manager, or on paper). To open the file on a computer: save the key in a text file and run  age -d -i key.txt FILE.json.age",
+    "keyWarning": "NIDO does not keep this key. Without it, nobody can open the file, not even you. Never share it with anyone who asks for it.",
+    "shareFile": "Share file",
+    "done": "Done",
+    "importTitle": "Import memory",
+    "importPrompt": "Paste the key for this file (AGE-SECRET-KEY-1…). A whole key file with its comments works too.",
+    "keyFieldLabel": "Key for the file",
+    "importConfirm": "Import",
+    "importConfirmTitle": "Import this memory?",
+    "importConfirmBody": "The file has {{facts}} facts, {{people}} people, {{notes}} notes and {{reminders}} reminders. They are added to your memory; anything already here word for word is skipped, and nothing here is deleted.",
+    "importedTitle": "Memory imported",
+    "importedBody": "Added {{facts}} facts, {{people}} people, {{notes}} notes, {{reminders}} reminders, {{preferences}} preferences and {{dailyLog}} journal entries. Skipped {{skipped}} already here.",
+    "importFailed": "The memory could not be imported.",
+    "importErrors": {
+      "badKey": "That is not a valid key. It starts with AGE-SECRET-KEY-1.",
+      "wrongKey": "This key does not open this file.",
+      "damaged": "The file is damaged or is not an encrypted NIDO memory export.",
+      "notJson": "The file opened but its content is not a NIDO memory export.",
+      "wrongFormat": "The file opened but it is not a NIDO memory export.",
+      "unsupportedVersion": "This export was made by a newer NIDO. Update the app to import it.",
+      "invalid": "The export has data NIDO cannot store, so nothing was imported.",
+      "tooLarge": "The export is too large to import."
+    }
   }
 }

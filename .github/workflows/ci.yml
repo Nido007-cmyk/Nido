@@ -34,10 +34,16 @@ jobs:
       # Auditoría completa 2026-10-31 (F6-01): que la prueba contra
       # SQLCipher real corra también aquí y no se salte en silencio.
       - run: python3 -m pip install --quiet sqlcipher3-binary==0.6.0
+      # 2026-12-05 (exportar memoria): la herramienta oficial age, para que
+      # src/security/age.test.ts compruebe el formato contra ella en los dos
+      # sentidos; con NIDO_REQUIRE_AGE=1 esa prueba no se puede saltar aquí.
+      - run: sudo apt-get install -y --no-install-recommends age && age --version
       - run: npm run verify:deps
       - run: npm run typecheck
       # Recuento verificable: los reportes JSON alimentan el aviso de abajo.
       - run: npm test -- --reporter=default --reporter=json --outputFile.json=vitest-results.json
+        env:
+          NIDO_REQUIRE_AGE: "1"
       # Auditoría 2026-10-12: las suites de componentes (Jest) llevaban rojas
       # e invisibles desde el 2026-10-10 (mocks de tema viejos y módulos
       # expo ESM sin stub en jest.config.js). Diagnosticadas y en verde
