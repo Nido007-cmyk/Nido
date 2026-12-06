@@ -170,8 +170,8 @@ recognition through the device's own recogniser).
 
 Every pull request runs the type checker and the full automated
 suite in CI, plus secret scanning and the CPR motion parity check.
-The run that built 0.1.134 passed the full automated suite in CI
-with no failures: 11,042 tests passing in vitest and 196 component
+The run that built 0.1.136 passed the full automated suite in CI
+with no failures: 11,119 tests passing in vitest and 197 component
 tests in jest on the release candidate. Behaviour rules that must never change quietly are written
 in the constitution (`docs/NIDO_CONSTITUTION.md`) and checked by
 script; `conformance/` and `formal/` hold the conformance and formal
