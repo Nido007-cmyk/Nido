@@ -4,6 +4,27 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.136-alpha - 2026-12-05
+
+Your memory, as an encrypted file you can open
+anywhere.
+
+- Settings › Backup › "Export memory" saves your
+  facts, people, notes, pending reminders and journal
+  as one JSON file, encrypted in the standard age
+  format to a key made for that export. The key is
+  shown once, and NIDO keeps neither the key nor the
+  file. On a computer, the official age tool opens it
+  (`age -d -i key.txt file.json.age`), so your memory
+  isn't locked into NIDO. It never leaves the phone
+  unencrypted, and a contact's facts are never
+  exported as yours.
+- "Import memory" brings it back, on this phone or
+  another: it adds and never deletes, and anything
+  already here is skipped.
+- How the file is made and read:
+  docs/MEMORY_EXPORT.md.
+
 ## 0.1.135-alpha - 2026-12-05
 
 A measurement for battery and heat, so how a model

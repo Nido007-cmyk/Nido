@@ -74,6 +74,7 @@ NIDO is a private, offline-first personal AI assistant for Android. This is an *
 - Optional wipe button (a red shield; it used to say "SOS") and an incognito keyboard
 - Encrypted on-device storage
 - Backup / restore
+- Memory export (0.1.136): facts, people, notes, pending reminders and journal as one JSON file encrypted with age to a key shown once; the official age tool opens it on a computer, and "Import memory" brings it back without deleting anything (docs/MEMORY_EXPORT.md)
 - About → Licenses: the license of NIDO, of every downloadable model and pack, of the Wikipedia text inside the app and of every open-source package it is built with
 - On-device measurements (generation speed, time to first word, routing time, how many commands the router missed and sent to the model, and how many prepared commands were dropped before running, and why) that never leave the phone; its evaluation also records battery level, battery temperature, Android's thermal status and the charge drawn on battery for every answer (0.1.135)
 
@@ -340,6 +341,7 @@ Fixes from the 2026-10-10 code audit:
 - The 0.5B model is small and will sometimes give wrong or made-up answers. Since 0.1.36 NIDO shows no source when nothing in its knowledge base really matches, but the model can still answer wrongly from its own knowledge.
 - On low-end phones the first word of a long answer can take a while when several sources are used. Later versions have been run on a Galaxy Tab A9+ since, and they answer faster than the 0.1.68 build an older note cited (about 20 seconds there).
 - P2P Bluetooth behavior varies by phone manufacturer. See the in-app troubleshooting guide if you have connection issues.
+- **The memory export (0.1.136) has not been tried on a physical phone yet.** Its encryption is checked in CI against the official age tool in both directions, and the whole export and import path runs in the test suite on a real memory database; the buttons, the key screen and sharing have not been tapped on a device. The key is shown once: without it the file cannot be opened.
 - **A backup restored on a new installation needs the exported key.** If you reinstall or change phones, a backup can be restored with the exported database key. Without that key a backup cannot be opened anywhere, so keep the key somewhere safe and separate from the backup file.
 - **Voice input uses Android's system speech recognizer** with the prefer-offline flag, or the on-device Whisper model (0.1.125) if you download it in Settings → Voice. On devices without an offline model, the system service may process audio online.
 - **Sharing knowledge packs between phones (0.1.56) has passed the automated tests only.** Only packs from NIDO's signed catalog can be sent and installed, and only to a contact connected right now; it still needs the check on two physical phones.
