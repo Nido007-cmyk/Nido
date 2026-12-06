@@ -7,7 +7,7 @@ phone. There is no account, no server and no cloud behind it: the
 language model, the knowledge base, the memory and every safety answer
 live on the device, and after a one-time setup the app works fully
 offline. This document describes how the app is put together today
-(version 0.1.135). For what the app does, read `README.md`; for how to
+(version 0.1.136). For what the app does, read `README.md`; for how to
 build it, read `AGENTS.md`.
 
 ## Design rules the code enforces
@@ -113,6 +113,13 @@ build it, read `AGENTS.md`.
   checksum manifest; the user keeps the key separately, on paper or
   wherever they choose. Neither half is useful without the other,
   and no server ever sees either (`src/security/backup.ts`).
+- The memory export (0.1.136) writes facts, people, notes, pending
+  reminders and the journal as JSON encrypted in the age v1 format to
+  a key generated for that export and shown once; the official age
+  tool opens it outside NIDO, and importing merges it back without
+  deleting anything. The plain JSON never touches the disk
+  (`src/security/age.ts`, `src/security/memoryExport.ts`,
+  docs/MEMORY_EXPORT.md).
 - The panic erase destroys the database, the vault and the P2P keys
   before deleting anything else.
 

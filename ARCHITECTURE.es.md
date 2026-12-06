@@ -7,7 +7,7 @@ completo en el teléfono. No hay cuenta, ni servidor, ni nube detrás:
 el modelo de lenguaje, la base de conocimiento, la memoria y todas
 las respuestas de seguridad viven en el aparato, y tras la
 configuración inicial la app trabaja sin conexión. Este documento
-describe cómo está construida la app hoy (versión 0.1.135). Para
+describe cómo está construida la app hoy (versión 0.1.136). Para
 saber qué hace, lee `README.es.md`; para compilarla, `AGENTS.es.md`.
 
 ## Reglas de diseño que el código hace cumplir
@@ -128,6 +128,13 @@ saber qué hace, lee `README.es.md`; para compilarla, `AGENTS.es.md`.
   sumas de verificación; la persona guarda la clave aparte, en
   papel o donde elija. Ninguna mitad sirve sin la otra, y ningún
   servidor ve jamás ninguna de las dos (`src/security/backup.ts`).
+- La exportación de la memoria (0.1.136) escribe los hechos, las
+  personas, las notas, los recordatorios pendientes y el diario como
+  JSON cifrado en el formato age v1, con una clave generada para esa
+  exportación que se muestra una sola vez; la herramienta oficial age
+  lo abre fuera de NIDO, e importarlo lo mezcla de vuelta sin borrar
+  nada. El JSON en claro nunca toca el disco (`src/security/age.ts`,
+  `src/security/memoryExport.ts`, docs/es/MEMORY_EXPORT.md).
 - El borrado de pánico destruye primero la base, la bóveda y las
   claves de la conexión entre teléfonos, y después todo lo demás.
 
