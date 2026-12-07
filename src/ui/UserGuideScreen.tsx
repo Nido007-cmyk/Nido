@@ -30,7 +30,12 @@ import { calmSpacing } from "./theme/calm";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import type { IconName } from "./components/icons/iconRegistry";
 import { GUIDE_MODULES, allLessonIds } from "../guide/guideCatalog";
-import { getDisabledToolNames, getGuideVisited, markGuideVisited } from "../models/settings";
+import { getGuideVisited, markGuideVisited } from "../models/settings";
+import {
+  getDisabledTools,
+  getToolPermissionsState,
+  onToolPermissionsChange,
+} from "../agent/tools/toolPermissions";
 
 interface Props {
   onClose: () => void;
@@ -44,11 +49,18 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
   const [visited, setVisited] = useState<string[]>([]);
-  const [disabledTools, setDisabledTools] = useState<string[]>([]);
+  // H-10: la guía lee los permisos que de verdad aplica el agente (en
+  // memoria), no los ajustes por su cuenta: si la lista no se pudo leer,
+  // todas las herramientas están apagadas y la guía no debe prometerlas.
+  const [disabledTools, setDisabledTools] = useState<string[]>(() => getDisabledTools());
+  const [permState, setPermState] = useState(() => getToolPermissionsState());
 
   useEffect(() => {
     getGuideVisited().then(setVisited).catch(() => {});
-    getDisabledToolNames().then(setDisabledTools).catch(() => {});
+    return onToolPermissionsChange(() => {
+      setDisabledTools(getDisabledTools());
+      setPermState(getToolPermissionsState());
+    });
   }, []);
 
   const total = allLessonIds().length;
@@ -129,7 +141,9 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
               const base = `guide.modules.${mi}.lessons.${li}`;
               const isOpen = open === id;
               const seen = visited.includes(id);
-              const off = (lesson.tools ?? []).some((tool) => disabledTools.includes(tool));
+              const hasTools = (lesson.tools ?? []).length > 0;
+              const notRead = hasTools && permState !== "loaded";
+              const off = !notRead && (lesson.tools ?? []).some((tool) => disabledTools.includes(tool));
               const nSteps = count(`${base}.steps`);
               const nExamples = count(`${base}.examples`);
               const tip = i18n.exists(`${base}.tip`) ? t(`${base}.tip`) : "";
@@ -153,9 +167,11 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
                     <View style={styles.lessonBody}>
                       <Text style={styles.text}>{t(`${base}.what`)}</Text>
 
-                      {off && (
+                      {(off || notRead) && (
                         <View style={styles.warning}>
-                          <Text style={styles.warningText}>{t("guide.toolOff")}</Text>
+                          <Text style={styles.warningText}>
+                            {t(notRead ? "guide.toolsNotRead" : "guide.toolOff")}
+                          </Text>
                         </View>
                       )}
 

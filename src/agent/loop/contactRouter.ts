@@ -297,6 +297,8 @@ type Msg =
   | "noPhone"
   | "whichOne"
   | "disabled"
+  | "permsPending"
+  | "permsUnreadable"
   | "callOpened"
   | "smsOpened"
   | "cancelled"
@@ -350,6 +352,16 @@ const MESSAGES: Record<Msg, Record<RouterLang, string>> = {
     es: "La herramienta «{{tool}}» está desactivada. Puedes activarla en Ajustes, en los permisos del agente.",
     en: "The “{{tool}}” tool is turned off. You can turn it on in Settings, in the agent permissions.",
     pt: "A ferramenta “{{tool}}” está desativada. Você pode ativá-la nos Ajustes, nas permissões do agente.",
+  },
+  permsPending: {
+    es: "La herramienta «{{tool}}» aún no está disponible: los permisos del agente se están cargando. Inténtalo de nuevo en un momento.",
+    en: "The “{{tool}}” tool isn't available yet: the agent permissions are still loading. Try again in a moment.",
+    pt: "A ferramenta “{{tool}}” ainda não está disponível: as permissões do agente estão carregando. Tente de novo em um momento.",
+  },
+  permsUnreadable: {
+    es: "Por seguridad, todas las herramientas están apagadas: no pude leer los permisos del agente. Puedes reintentarlo en Ajustes, en los permisos del agente, o cerrando y abriendo la app.",
+    en: "For safety, every tool is off: I couldn't read the agent permissions. You can retry in Settings, in the agent permissions, or by closing and reopening the app.",
+    pt: "Por segurança, todas as ferramentas estão desligadas: não consegui ler as permissões do agente. Você pode tentar de novo nos Ajustes, nas permissões do agente, ou fechando e abrindo o app.",
   },
   callOpened: {
     es: "Abrí el marcador con {{phone}}. Pulsa llamar para confirmar.",
@@ -454,6 +466,12 @@ export interface ContactActionDeps {
     args: Record<string, unknown>,
   ) => Promise<{ status: DispatchStatus; text: string }>;
   isDisabled: (tool: string) => boolean;
+  /**
+   * Auditoría 0.1.138 (H-10): por qué una herramienta cuenta como apagada.
+   * Con los permisos sin leer todas lo están (falla cerrado), y el mensaje
+   * no debe decir que el usuario la apagó. Sin él, se asume «user».
+   */
+  offReason?: (tool: string) => "user" | "pending" | "unreadable" | null;
   /** Registro de auditoría de la búsqueda (solo lectura, sin despacho). */
   recordFind?: (status: "executed" | "failed" | "disabled") => void;
 }
@@ -485,7 +503,7 @@ export async function runContactAction(
       if (!action.query) return say(contactMessage("askFind", lang));
       if (deps.isDisabled("find_contact")) {
         deps.recordFind?.("disabled");
-        return say(contactMessage("disabled", lang, { tool: "find_contact" }));
+        return say(contactMessage(offKey(deps, "find_contact"), lang, { tool: "find_contact" }));
       }
       const res = await deps.search(action.query);
       if (!res.ok) {
@@ -506,7 +524,7 @@ export async function runContactAction(
       return say(contactMessage(action.kind === "call" ? "askCall" : "askSms", lang));
     }
     if (deps.isDisabled(tool)) {
-      return say(contactMessage("disabled", lang, { tool }));
+      return say(contactMessage(offKey(deps, tool), lang, { tool }));
     }
     if (action.kind === "sms" && !action.message) {
       return say(contactMessage("askSmsText", lang, { name: action.target }));
@@ -519,7 +537,7 @@ export async function runContactAction(
     } else {
       if (deps.isDisabled("find_contact")) {
         deps.recordFind?.("disabled");
-        return say(contactMessage("disabled", lang, { tool: "find_contact" }));
+        return say(contactMessage(offKey(deps, "find_contact"), lang, { tool: "find_contact" }));
       }
       const res = await deps.search(action.target);
       if (!res.ok) {
@@ -569,7 +587,7 @@ export async function runContactAction(
       case "cancelled":
         return say(contactMessage("cancelled", lang), toolUses);
       case "disabled":
-        return say(contactMessage("disabled", lang, { tool }), toolUses);
+        return say(contactMessage(offKey(deps, tool), lang, { tool }), toolUses);
       default:
         return say(contactMessage("failed", lang, { reason: out.text }), toolUses);
     }
@@ -577,4 +595,13 @@ export async function runContactAction(
     const reason = e instanceof Error ? e.message : String(e);
     return say(contactMessage("failed", lang, { reason }));
   }
+}
+
+/** Clave del mensaje de herramienta apagada según el motivo (H-10). */
+function offKey(
+  deps: { offReason?: (tool: string) => "user" | "pending" | "unreadable" | null },
+  tool: string,
+): "disabled" | "permsPending" | "permsUnreadable" {
+  const why = deps.offReason?.(tool);
+  return why === "pending" ? "permsPending" : why === "unreadable" ? "permsUnreadable" : "disabled";
 }

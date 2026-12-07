@@ -62,3 +62,31 @@ describe("UserGuideScreen · diseño nuevo (0.1.117)", () => {
     expect(onTryExample).toHaveBeenCalledWith("olvida mi color favorito");
   });
 });
+
+describe("UserGuideScreen · permisos del agente sin leer (H-10)", () => {
+  const { UserGuideScreen } = require("./UserGuideScreen");
+  const perms = require("../agent/tools/toolPermissions");
+  const es = require("../i18n/locales/es.json");
+  const notRead = es.guide.toolsNotRead.split(":")[0];
+  const userOff = es.guide.toolOff.split(" en ")[0];
+
+  it("sin lista leída, una lección con herramientas avisa que están apagadas y por qué", async () => {
+    perms.resetToolPermissionsForTests();
+    perms.markToolPermissionsUnreadable();
+    await render(<UserGuideScreen onClose={() => {}} onTryExample={() => {}} />);
+    await fireEvent.press(await screen.findByText("Borrar y corregir"));
+    expect(screen.getByText(new RegExp(notRead))).toBeTruthy();
+    expect(screen.queryByText(new RegExp(userOff))).toBeNull();
+  });
+
+  it("con la lista leída, avisa solo si el usuario apagó la herramienta", async () => {
+    perms.resetToolPermissionsForTests();
+    perms.setDisabledTools(["delete_note"]);
+    await render(<UserGuideScreen onClose={() => {}} onTryExample={() => {}} />);
+    await fireEvent.press(await screen.findByText("Borrar y corregir"));
+    expect(screen.getByText(new RegExp(userOff))).toBeTruthy();
+    expect(screen.queryByText(new RegExp(notRead))).toBeNull();
+    perms.resetToolPermissionsForTests();
+    perms.setDisabledTools([]);
+  });
+});

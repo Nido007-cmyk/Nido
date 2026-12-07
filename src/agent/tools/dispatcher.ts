@@ -30,7 +30,7 @@ import {
 import { SENSITIVE_TOOLS, confirmCancelledMessage } from "./confirm";
 
 import { actionLog } from "../actionLog";
-import { isToolDisabled } from "./toolPermissions";
+import { isToolDisabled, toolOffReason } from "./toolPermissions";
 
 export interface ToolCall {
   name: string;
@@ -266,6 +266,33 @@ const DISABLED_TOOL_TEXT: Record<"es" | "en" | "pt", (name: string) => string> =
     `A ferramenta "${name}" está desativada pelo usuário nas permissões do agente. Não a uses; diz ao usuário que pode ativá-la nos Ajustes, nas permissões do agente.`,
 };
 
+/**
+ * Auditoría 0.1.138 (H-10): con la lista del usuario sin leer, todas las
+ * herramientas cuentan como apagadas (falla cerrado). El texto no dice
+ * «desactivada por el usuario», que sería falso: dice por qué.
+ */
+const PERMISSIONS_NOT_READ_TEXT: Record<
+  "pending" | "unreadable",
+  Record<"es" | "en" | "pt", (name: string) => string>
+> = {
+  pending: {
+    es: (name) =>
+      `La herramienta "${name}" no está disponible todavía: los permisos del agente aún se están cargando. No la uses; dile al usuario que lo intente de nuevo en un momento.`,
+    en: (name) =>
+      `The "${name}" tool is not available yet: the agent permissions are still loading. Do not use it; tell the user to try again in a moment.`,
+    pt: (name) =>
+      `A ferramenta "${name}" ainda não está disponível: as permissões do agente ainda estão carregando. Não a uses; diz ao usuário que tente de novo em um momento.`,
+  },
+  unreadable: {
+    es: (name) =>
+      `La herramienta "${name}" está apagada por seguridad: no se pudieron leer los permisos del agente, así que todas las herramientas quedan apagadas. No la uses; dile al usuario que puede reintentarlo en Ajustes, en los permisos del agente, o cerrando y abriendo la app.`,
+    en: (name) =>
+      `The "${name}" tool is off for safety: the agent permissions could not be read, so every tool stays off. Do not use it; tell the user they can retry in Settings, in the agent permissions, or by closing and reopening the app.`,
+    pt: (name) =>
+      `A ferramenta "${name}" está desligada por segurança: não foi possível ler as permissões do agente, então todas as ferramentas ficam desligadas. Não a uses; diz ao usuário que pode tentar de novo nos Ajustes, nas permissões do agente, ou fechando e abrindo o app.`,
+  },
+};
+
 export async function dispatchToolCallDetailed(
   call: { name: string; arguments?: Record<string, unknown> | null },
   handlers: Record<string, ToolHandler>,
@@ -280,9 +307,14 @@ export async function dispatchToolCallDetailed(
   // Permisos del usuario: una herramienta apagada no se ejecuta nunca.
   if (isToolDisabled(validated.tool.name)) {
     actionLog.record(validated.tool.name, "disabled");
+    const why = toolOffReason(validated.tool.name);
+    const lang = options.lang ?? "es";
     return {
       status: "disabled",
-      text: DISABLED_TOOL_TEXT[options.lang ?? "es"](validated.tool.name),
+      text:
+        why === "pending" || why === "unreadable"
+          ? PERMISSIONS_NOT_READ_TEXT[why][lang](validated.tool.name)
+          : DISABLED_TOOL_TEXT[lang](validated.tool.name),
     };
   }
 

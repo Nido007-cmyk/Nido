@@ -110,28 +110,44 @@ export async function startActionLogPersistenceWithRetry(
 }
 
 /**
- * Carga las herramientas que el usuario apagó y las aplica. Si los
- * ajustes no se pueden leer, se registra el fallo en el diagnóstico
- * local y se arranca con todas activas (comportamiento deliberado: las
- * confirmaciones y la política de seguridad siguen aplicando igual).
+ * Carga las herramientas que el usuario apagó y las aplica.
+ *
+ * Auditoría 0.1.138 (H-10), decisión del dueño: falla cerrado. Si los
+ * ajustes no se pueden leer, se reintenta una vez; si vuelve a fallar se
+ * llama a `markUnreadable` (todas las herramientas quedan apagadas en
+ * esta sesión, porque no se sabe cuáles apagó el usuario) y el fallo
+ * queda en el diagnóstico local. Antes se arrancaba con todas activas.
  * Devuelve true si los ajustes se leyeron y aplicaron. Nunca lanza.
  */
 export async function loadDisabledToolsWithDiagnostic(
   load: () => Promise<readonly string[]>,
   apply: (names: readonly string[]) => void | Promise<void>,
+  markUnreadable: () => void | Promise<void>,
   warn: WarnFn = defaultWarn,
 ): Promise<boolean> {
+  // H-09: `apply` puede ser asíncrono (App.tsx importa toolPermissions
+  // dentro); se espera, para que su fallo cuente como fallo y no quede una
+  // promesa rechazada sin capturar.
+  const attempt = async () => apply(await load());
   try {
-    // Auditoría 0.1.138 (H-09): `apply` puede ser asíncrono (App.tsx
-    // importa toolPermissions dentro); se espera, para que su fallo cuente
-    // como fallo y no quede una promesa rechazada sin capturar.
-    await apply(await load());
+    await attempt();
     return true;
-  } catch (e) {
-    warn(
-      "herramientas deshabilitadas no se pudieron leer; se arranca con todas activas",
-      detailOf(e),
-    );
-    return false;
+  } catch (first) {
+    warn("herramientas deshabilitadas no se pudieron leer; reintentando", detailOf(first));
   }
+  try {
+    await attempt();
+    return true;
+  } catch (second) {
+    warn(
+      "herramientas deshabilitadas no se pudieron leer; por seguridad, todas quedan apagadas en esta sesión",
+      detailOf(second),
+    );
+  }
+  try {
+    await markUnreadable();
+  } catch (e) {
+    warn("no se pudo marcar los permisos como ilegibles", detailOf(e));
+  }
+  return false;
 }

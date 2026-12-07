@@ -68,29 +68,45 @@ describe("CM-2: herramientas deshabilitadas", () => {
   it("aplica los nombres leídos de los ajustes", async () => {
     const warn = vi.fn();
     const apply = vi.fn();
+    const markUnreadable = vi.fn();
     await expect(
-      loadDisabledToolsWithDiagnostic(async () => ["delete_note"], apply, warn),
+      loadDisabledToolsWithDiagnostic(async () => ["delete_note"], apply, markUnreadable, warn),
     ).resolves.toBe(true);
     expect(apply).toHaveBeenCalledWith(["delete_note"]);
+    expect(markUnreadable).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("si los ajustes no se leen, registra el fallo y no aplica nada (todas activas)", async () => {
+  it("H-10: si los ajustes no se leen ni al reintentar, falla cerrado y lo deja en el diagnóstico", async () => {
     const warn = vi.fn();
     const apply = vi.fn();
-    await expect(
-      loadDisabledToolsWithDiagnostic(
-        async () => {
-          throw new Error("settings corruptos");
-        },
-        apply,
-        warn,
-      ),
-    ).resolves.toBe(false);
+    const markUnreadable = vi.fn();
+    const load = vi.fn(async (): Promise<string[]> => {
+      throw new Error("settings corruptos");
+    });
+    await expect(loadDisabledToolsWithDiagnostic(load, apply, markUnreadable, warn)).resolves.toBe(false);
+    expect(load).toHaveBeenCalledTimes(2);
     expect(apply).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0][1]).toContain("settings corruptos");
+    expect(markUnreadable).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[1][0]).toContain("todas quedan apagadas");
+    expect(warn.mock.calls[1][1]).toContain("settings corruptos");
   });
+
+  it("H-10: un fallo transitorio se reintenta y aplica la lista, sin fallar cerrado", async () => {
+    const warn = vi.fn();
+    const apply = vi.fn();
+    const markUnreadable = vi.fn();
+    const load = vi
+      .fn<() => Promise<string[]>>()
+      .mockRejectedValueOnce(new Error("aún no listo"))
+      .mockResolvedValueOnce(["send_sms"]);
+    await expect(loadDisabledToolsWithDiagnostic(load, apply, markUnreadable, warn)).resolves.toBe(true);
+    expect(apply).toHaveBeenCalledWith(["send_sms"]);
+    expect(markUnreadable).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
 });
 
 describe("auditoría 0.1.138 (H-06): los fallos al GUARDAR el registro ya no se tragan", () => {
@@ -116,15 +132,19 @@ describe("auditoría 0.1.138 (H-06): los fallos al GUARDAR el registro ya no se 
 describe("auditoría 0.1.138 (H-09): apply asíncrono", () => {
   it("si apply falla de forma asíncrona, cuenta como fallo (false) y queda en el diagnóstico", async () => {
     const warn = vi.fn();
+    const markUnreadable = vi.fn();
     const ok = await loadDisabledToolsWithDiagnostic(
       async () => ["sms"],
       async () => {
         throw new Error("import falló");
       },
+      markUnreadable,
       warn,
     );
     expect(ok).toBe(false);
-    expect(warn).toHaveBeenCalledTimes(1);
+    // Primer fallo + fallo del reintento; H-10: termina fallando cerrado.
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(markUnreadable).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -141,5 +161,7 @@ describe("CM-2: cableado en App.tsx", () => {
     // H-09: los dos arranques capturan también el fallo de su propio import.
     expect(body).toContain('console.warn("[startup] registro de acciones:"');
     expect(body).toContain('console.warn("[startup] herramientas deshabilitadas:"');
+    // H-10: el arranque pasa el cierre por fallo de lectura.
+    expect(body).toContain("markToolPermissionsUnreadable();");
   });
 });

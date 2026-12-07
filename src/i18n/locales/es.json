@@ -1476,7 +1476,10 @@
     "undoReminderBody": "Se borrará el recordatorio que creó el agente.",
     "undoFailed": "No se pudo deshacer la acción.",
     "clearTitle": "Borrar historial",
-    "clearBody": "¿Borrar la lista de acciones del agente? Tus notas y recordatorios no se tocan."
+    "clearBody": "¿Borrar la lista de acciones del agente? Tus notas y recordatorios no se tocan.",
+    "permsPending": "Cargando los permisos del agente. Mientras tanto, todas las herramientas están apagadas.",
+    "permsUnreadable": "No se pudieron leer los permisos del agente. Por seguridad, todas las herramientas están apagadas hasta que se lean: no se sabe cuáles apagaste tú.",
+    "permsRetry": "Reintentar"
   },
   "scheduledTasks": {
     "title": "Tareas programadas",
@@ -1626,6 +1629,7 @@
     "steps": "Pasos",
     "tip": "Consejo",
     "toolOff": "Esta función está desactivada en $t(chatScreen.drawerItems.settings) → $t(settingsMore.agentSection). Actívala ahí para probarla.",
+    "toolsNotRead": "Las funciones del agente están apagadas por ahora: no se han podido leer sus permisos. Puedes reintentarlo en $t(chatScreen.drawerItems.settings) → $t(settingsMore.agentSection).",
     "helpSection": "Ayuda",
     "helpBody": "Una guía corta con ejemplos que puedes tocar para probar cada función.",
     "helpButton": "Aprende a usar NIDO",

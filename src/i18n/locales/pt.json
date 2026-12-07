@@ -1476,7 +1476,10 @@
     "undoReminderBody": "O lembrete que o agente criou será apagado.",
     "undoFailed": "Não foi possível desfazer a ação.",
     "clearTitle": "Apagar histórico",
-    "clearBody": "Apagar a lista de ações do agente? Suas notas e lembretes não são afetados."
+    "clearBody": "Apagar a lista de ações do agente? Suas notas e lembretes não são afetados.",
+    "permsPending": "Carregando as permissões do agente. Enquanto isso, todas as ferramentas estão desligadas.",
+    "permsUnreadable": "Não foi possível ler as permissões do agente. Por segurança, todas as ferramentas ficam desligadas até que sejam lidas: não há como saber quais você desligou.",
+    "permsRetry": "Tentar de novo"
   },
   "scheduledTasks": {
     "title": "Tarefas agendadas",
@@ -1626,6 +1629,7 @@
     "steps": "Passos",
     "tip": "Dica",
     "toolOff": "Esta função está desativada em $t(chatScreen.drawerItems.settings) → $t(settingsMore.agentSection). Ative-a lá para experimentar.",
+    "toolsNotRead": "As funções do agente estão desligadas por enquanto: não foi possível ler as permissões delas. Você pode tentar de novo em $t(chatScreen.drawerItems.settings) → $t(settingsMore.agentSection).",
     "helpSection": "Ajuda",
     "helpBody": "Um guia curto com exemplos que você pode tocar para experimentar cada função.",
     "helpButton": "Aprenda a usar o NIDO",

@@ -13,27 +13,92 @@
  *
  * El conjunto vive en memoria (consulta síncrona desde el despachador) y la
  * capa de ajustes lo carga al arrancar y lo guarda al cambiar.
+ *
+ * Auditoría 0.1.138 (H-10), decisión del dueño: falla cerrado. Mientras la
+ * lista del usuario no se ha leído («pending») o si no se pudo leer
+ * («unreadable»), TODAS las herramientas cuentan como apagadas: no se puede
+ * saber cuáles apagó el usuario, y encenderlas todas sería saltarse su
+ * decisión. En ese estado tampoco se acepta cambiar un interruptor, porque
+ * guardar la lista parcial pisaría la que el usuario tiene guardada.
  */
 
-let disabled = new Set<string>();
+export type ToolPermissionsState = "pending" | "loaded" | "unreadable";
 
-export function isToolDisabled(name: string): boolean {
-  return disabled.has(name);
+/** Por qué una herramienta cuenta como apagada (para el texto que se muestra). */
+export type ToolOffReason = "user" | "pending" | "unreadable";
+
+let disabled = new Set<string>();
+let state: ToolPermissionsState = "pending";
+const listeners = new Set<() => void>();
+
+function notify(): void {
+  for (const l of [...listeners]) {
+    try {
+      l();
+    } catch {
+      // Un oyente roto (una pantalla) no debe impedir avisar a los demás.
+    }
+  }
 }
 
+/** Avisa cuando cambia el estado o la lista. Devuelve la baja. */
+export function onToolPermissionsChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getToolPermissionsState(): ToolPermissionsState {
+  return state;
+}
+
+export function isToolDisabled(name: string): boolean {
+  return state !== "loaded" || disabled.has(name);
+}
+
+/** null si la herramienta está activa; si no, por qué está apagada. */
+export function toolOffReason(name: string): ToolOffReason | null {
+  if (state !== "loaded") return state;
+  return disabled.has(name) ? "user" : null;
+}
+
+/** La lista del usuario (vacía mientras no se haya leído). */
 export function getDisabledTools(): string[] {
   return [...disabled].sort();
 }
 
-/** Sustituye el conjunto completo (carga desde ajustes, tests). */
+/** Sustituye el conjunto completo con la lista leída (carga desde ajustes, tests). */
 export function setDisabledTools(names: readonly string[]): void {
   disabled = new Set(names.filter((n) => typeof n === "string" && n.length > 0));
+  state = "loaded";
+  notify();
+}
+
+/** La lista del usuario no se pudo leer: todas apagadas hasta que se lea. */
+export function markToolPermissionsUnreadable(): void {
+  disabled = new Set();
+  state = "unreadable";
+  notify();
+}
+
+/** Solo para pruebas: vuelve al estado de arranque. */
+export function resetToolPermissionsForTests(): void {
+  disabled = new Set();
+  state = "pending";
+  listeners.clear();
 }
 
 export function setToolDisabled(name: string, off: boolean): string[] {
+  if (state !== "loaded") {
+    throw new Error(
+      "Los permisos del agente no se han leído; no se cambia ningún interruptor para no pisar la lista guardada.",
+    );
+  }
   const next = new Set(disabled);
   if (off) next.add(name);
   else next.delete(name);
   disabled = next;
+  notify();
   return getDisabledTools();
 }

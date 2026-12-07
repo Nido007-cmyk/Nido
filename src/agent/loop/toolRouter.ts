@@ -1545,6 +1545,8 @@ type Key =
   | "messageStarterAsk"
   | "opened"
   | "disabled"
+  | "permsPending"
+  | "permsUnreadable"
   | "cancelled"
   | "failed"
   | "fileTooLongCut"
@@ -1832,6 +1834,16 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     en: "The “{{tool}}” tool is turned off. You can turn it on in Settings, in the agent permissions.",
     pt: "A ferramenta “{{tool}}” está desativada. Você pode ativá-la nos Ajustes, nas permissões do agente.",
   },
+  permsPending: {
+    es: "La herramienta «{{tool}}» aún no está disponible: los permisos del agente se están cargando. Inténtalo de nuevo en un momento.",
+    en: "The “{{tool}}” tool isn't available yet: the agent permissions are still loading. Try again in a moment.",
+    pt: "A ferramenta “{{tool}}” ainda não está disponível: as permissões do agente estão carregando. Tente de novo em um momento.",
+  },
+  permsUnreadable: {
+    es: "Por seguridad, todas las herramientas están apagadas: no pude leer los permisos del agente. Puedes reintentarlo en Ajustes, en los permisos del agente, o cerrando y abriendo la app.",
+    en: "For safety, every tool is off: I couldn't read the agent permissions. You can retry in Settings, in the agent permissions, or by closing and reopening the app.",
+    pt: "Por segurança, todas as ferramentas estão desligadas: não consegui ler as permissões do agente. Você pode tentar de novo nos Ajustes, nas permissões do agente, ou fechando e abrindo o app.",
+  },
   cancelled: { es: "Entendido, no hice nada.", en: "Understood, I did nothing.", pt: "Entendido, não fiz nada." },
   failed: { es: "No pude completar la acción: {{reason}}", en: "I couldn't complete the action: {{reason}}", pt: "Não consegui concluir a ação: {{reason}}" },
   fileTooLongCut: { es: "…(recortado)", en: "…(cut)", pt: "…(cortado)" },
@@ -1997,6 +2009,12 @@ export function forgetQueryOf(t: string): string {
 export interface ToolRouterDeps {
   dispatch: (name: string, args: Record<string, unknown>) => Promise<{ status: DispatchStatus; text: string }>;
   isDisabled: (tool: string) => boolean;
+  /**
+   * Auditoría 0.1.138 (H-10): por qué una herramienta cuenta como apagada.
+   * Con los permisos sin leer todas lo están (falla cerrado), y el mensaje
+   * no debe decir que el usuario la apagó. Sin él, se asume «user».
+   */
+  offReason?: (tool: string) => "user" | "pending" | "unreadable" | null;
   /**
    * Lote de la casa (L-23, V-2): turno sin persona (tarea
    * programada). Con él, runToolAction no anota pendiente
@@ -2270,7 +2288,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
   const uses: ToolRouterOutcome["toolUses"] = [];
   const say = (response: string) => ({ response, toolUses: uses });
 
-  if (deps.isDisabled(tool)) return say(routerMessage("disabled", lang, { tool }));
+  if (deps.isDisabled(tool)) return say(routerMessage(offKey(deps, tool), lang, { tool }));
 
   const run = async (name: string, args: Record<string, unknown>) => {
     const out = await deps.dispatch(name, args);
@@ -2286,7 +2304,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
   };
   const failure = (out: { status: DispatchStatus; text: string }) => {
     if (out.status === "cancelled") return say(routerMessage("cancelled", lang));
-    if (out.status === "disabled") return say(routerMessage("disabled", lang, { tool }));
+    if (out.status === "disabled") return say(routerMessage(offKey(deps, tool), lang, { tool }));
     return say(routerMessage("failed", lang, { reason: out.text }));
   };
 
@@ -2746,4 +2764,13 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
     return say(routerMessage("failed", lang, { reason: e instanceof Error ? e.message : String(e) }));
   }
   return say(routerMessage("failed", lang, { reason: "?" }));
+}
+
+/** Clave del mensaje de herramienta apagada según el motivo (H-10). */
+function offKey(
+  deps: { offReason?: (tool: string) => "user" | "pending" | "unreadable" | null },
+  tool: string,
+): "disabled" | "permsPending" | "permsUnreadable" {
+  const why = deps.offReason?.(tool);
+  return why === "pending" ? "permsPending" : why === "unreadable" ? "permsUnreadable" : "disabled";
 }
