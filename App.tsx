@@ -312,18 +312,33 @@ function AppContent() {
     await featureFlagsReady;
     initHaptics();
     // Historial de acciones del agente: guardarlo en la base cifrada.
-    void import("./src/agent/actionLogStore")
-      .then((m) => m.startActionLogPersistence())
-      .catch(() => {});
+    // CM-2 (auditoría 2026-12-06): ya no se traga el fallo en silencio —
+    // se reintenta una vez y, si sigue fallando, queda registrado en el
+    // diagnóstico local y marcado en el estado de startupBackground.
+    void (async () => {
+      const { startActionLogPersistenceWithRetry } = await import("./src/services/startupBackground");
+      await startActionLogPersistenceWithRetry(async () => {
+        const m = await import("./src/agent/actionLogStore");
+        m.startActionLogPersistence();
+      });
+    })();
     // Permisos del agente: cargar las herramientas que el usuario apagó.
     // Si los ajustes no se pueden leer, se arranca con todas activas (las
-    // confirmaciones y la política de seguridad siguen aplicando igual).
-    void import("./src/models/settings")
-      .then(async (m) => {
-        const { setDisabledTools } = await import("./src/agent/tools/toolPermissions");
-        setDisabledTools(await m.getDisabledToolNames());
-      })
-      .catch(() => {});
+    // confirmaciones y la política de seguridad siguen aplicando igual),
+    // pero CM-2: el fallo queda registrado en el diagnóstico local.
+    void (async () => {
+      const { loadDisabledToolsWithDiagnostic } = await import("./src/services/startupBackground");
+      await loadDisabledToolsWithDiagnostic(
+        async () => {
+          const m = await import("./src/models/settings");
+          return m.getDisabledToolNames();
+        },
+        async (names) => {
+          const { setDisabledTools } = await import("./src/agent/tools/toolPermissions");
+          setDisabledTools(names);
+        },
+      );
+    })();
     // Rutinas proactivas locales: notificaciones, vencidos, resumen diario.
     runStartupRoutines();
     try {
