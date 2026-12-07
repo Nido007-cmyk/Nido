@@ -668,7 +668,7 @@ function commaSubSlice(
   if (!mine) return null;
   const text = fact.slice(mine.s, mine.e);
   if (extractDateISO(text) === null) return null;
-  return text.replace(/^[\s,;]+|[\s,;]+$/g, "");
+  return text.replace(/^[\s,;]+/, "").replace(/(?<![\s,;])[\s,;]+$/, "");
 }
 
 /** La cláusula de un hecho que contiene el tramo [from, to): desde
@@ -708,7 +708,7 @@ function clauseSlice(fact: string, tokens: FactToken[], from: number, to: number
   // PC-1: dentro del segmento, el subtramo de comas del ancla
   // manda si trae su fecha; si no, el segmento entero, como
   // hasta hoy (ver commaSubSlice).
-  return commaSubSlice(fact, start, end, from, to) ?? fact.slice(start, end).replace(/^[\s,;]+|[\s,;]+$/g, "");
+  return commaSubSlice(fact, start, end, from, to) ?? fact.slice(start, end).replace(/^[\s,;]+/, "").replace(/(?<![\s,;])[\s,;]+$/, "");
 }
 
 /** ADV-PC1-C1 (adversaria de PC-1): ¿la cláusula propia de
@@ -1295,7 +1295,7 @@ const ES_FEM_COUNT_WORDS = new Set([
 ]);
 
 export function isMemoryStyleQuery(userText: string): boolean {
-  const t = unfuseMi((userText ?? "").trim()).replace(/\s+([?!.]+)$/, "$1").replace(/[.!]+$/, "");
+  const t = unfuseMi((userText ?? "").trim()).replace(/(?<!\s)\s+([?!.]+)$/, "$1").replace(/(?<![.!])[.!]+$/, "");
   if (!t) return false;
   if (REL_NAME_Q_RES.some((re) => re.test(t))) return true;
   if (SELF_NAME_Q_RES.some((re) => re.test(t))) return true;
@@ -1315,7 +1315,7 @@ export function answerMemoryQuery(
 ): string | null {
   // 0.1.41 (prueba física): «Que sabes de mi ?» — el espacio antes del
   // signo dejaba fuera todos los patrones anclados con «\??$».
-  const t = unfuseMi(userText.trim()).replace(/\s+([?!.]+)$/, "$1").replace(/[.!]+$/, "");
+  const t = unfuseMi(userText.trim()).replace(/(?<!\s)\s+([?!.]+)$/, "$1").replace(/(?<![.!])[.!]+$/, "");
   if (!t) return null;
 
   // 1) «¿cómo se llama mi REL?» — nombre de una persona guardada.
@@ -1384,7 +1384,7 @@ export function answerMemoryQuery(
           phrase.index + phrase[0].length
         );
         const m = /(?:me llamo|my name is|meu nome é)\s+(.+)$/i.exec(segment);
-        if (m) return msg("selfName", lang, { name: m[1].replace(/[.!]+$/, "") });
+        if (m) return msg("selfName", lang, { name: m[1].replace(/(?<![.!])[.!]+$/, "") });
       }
     }
     return msg("notKnown", lang);

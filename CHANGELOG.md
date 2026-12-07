@@ -7,7 +7,8 @@ All notable changes to NIDO are recorded here. Versions follow
 ## 0.1.140-alpha - 2026-12-07
 
 The agent's tools now stay off when NIDO can't read which ones
-you turned off.
+you turned off, and very long repeated messages no longer slow
+the app down.
 
 - Until now, if NIDO couldn't read your list of turned-off tools
   at startup, it turned every tool on. Now it tries again, and if
@@ -22,6 +23,12 @@ you turned off.
   switches can't be changed until the list is read, so your saved
   list is never overwritten by a partial one.
 - The guide shows the same notice on lessons that use tools.
+- A very long message made of the same mark repeated (thousands of
+  spaces, line breaks, dots or question marks) no longer makes the
+  app stall before answering. Some of the checks NIDO runs on every
+  message grew with the square of that length; now they grow in step
+  with it. A message of 8,000 line breaks took about 400 ms on a
+  computer, and now takes about 9 ms.
 
 ## 0.1.139-alpha - 2026-12-07
 

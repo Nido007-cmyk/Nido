@@ -1872,7 +1872,7 @@ function stemOccurrenceHasBodyContext(words: string[], i: number): boolean {
     // La palabra sin su puntuación pegada («hijo.» cuenta como
     // «hijo», como contaba con el casado por principio) y la
     // regla del resto de ADV2-08: la señal, o la señal + s/es.
-    const w = words[j].replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
+    const w = words[j].replace(/^[^a-z0-9]+/, "").replace(/(?<![^a-z0-9])[^a-z0-9]+$/, "");
     if (STEM_BODY_SIGNALS.some((s) => w === s || w === `${s}s` || w === `${s}es`)) return true;
   }
   return false;
@@ -2312,7 +2312,7 @@ function stemHitIsTelegraphic(folded: string, rawHasQuestion = false): boolean {
   let words = folded
     .trim()
     .split(/\s+/)
-    .map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ""))
+    .map((w) => w.replace(/^[^a-z0-9]+/, "").replace(/(?<![^a-z0-9])[^a-z0-9]+$/, ""))
     .filter((w) => w.length > 0);
   // Tanda de variantes (Familia 2d): la cortesía que abre y la
   // pregunta que cierra no son el parte; se recortan antes de
@@ -2493,7 +2493,7 @@ function immobilityBareLevantarDeclares(folded: string): boolean {
   const words = folded
     .trim()
     .split(/\s+/)
-    .map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ""))
+    .map((w) => w.replace(/^[^a-z0-9]+/, "").replace(/(?<![^a-z0-9])[^a-z0-9]+$/, ""))
     .filter((w) => w.length > 0);
   for (const phrase of LEVANTAR_SIGNS) {
     const pw = phrase.split(" ");
@@ -2513,7 +2513,7 @@ function immobilityHasContext(folded: string): boolean {
   const words = folded
     .trim()
     .split(/\s+/)
-    .map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ""))
+    .map((w) => w.replace(/^[^a-z0-9]+/, "").replace(/(?<![^a-z0-9])[^a-z0-9]+$/, ""))
     .filter((w) => w.length > 0);
   for (const phrase of IMMOBILITY_SIGNS) {
     const pw = phrase.split(" ");

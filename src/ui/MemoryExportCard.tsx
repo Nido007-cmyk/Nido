@@ -175,7 +175,7 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
       const FS = await import("expo-file-system/legacy");
       const uri = picked.assets[0].uri;
       const b64 = await FS.readAsStringAsync(uri, { encoding: FS.EncodingType.Base64 });
-      setImportFile({ uri, bytes: b64Decode(b64.replace(/=+$/, "").replace(/\s+/g, "")) });
+      setImportFile({ uri, bytes: b64Decode(b64.replace(/(?<!=)=+$/, "").replace(/\s+/g, "")) });
     } catch {
       Alert.alert(t("memoryExport.errorTitle"), t("memoryExport.importErrors.damaged"));
     }

@@ -234,7 +234,7 @@ function clean(text: string): string {
   return text
     .trim()
     .replace(/^[¡¿]+/, "")
-    .replace(/[?!.¡¿]+$/, "")
+    .replace(/(?<![?!.¡¿])[?!.¡¿]+$/, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -379,7 +379,7 @@ const ASK_NOT_CONTENT_RE =
 function pendingFillAction(t: string, now: Date): ToolAction | null {
   const p = pendingAsk;
   if (!p || followupExpired(p.at, p.turn, now)) return null;
-  const s = t.trim().replace(/[.!]+$/, "");
+  const s = t.trim().replace(/(?<![.!])[.!]+$/, "");
   if (ASK_CANCEL_RE.test(s)) {
     pendingAsk = null;
     return null;
@@ -487,7 +487,7 @@ function starterAction(t: string): ToolAction | null {
 function starterFillAction(t: string, now: Date): ToolAction | null {
   const p = pendingStarter;
   if (!p || followupExpired(p.at, p.turn, now)) return null;
-  const s = t.trim().replace(/[.!]+$/, "");
+  const s = t.trim().replace(/(?<![.!])[.!]+$/, "");
   if (ASK_CANCEL_RE.test(s)) {
     pendingStarter = null;
     return null;
@@ -510,7 +510,7 @@ function starterFillAction(t: string, now: Date): ToolAction | null {
 
 /** Fecha (00:00 local) de un día con nombre (Navidad, Año Nuevo…), o null. */
 export function namedDayTarget(raw: string, now: Date, lang: RouterLang): { target: Date; label: string } | null {
-  const t = raw.trim().replace(/[?.!]+$/, "");
+  const t = raw.trim().replace(/(?<![?.!])[?.!]+$/, "");
   for (const n of NAMED_DAYS) {
     if (!n.re.test(t)) continue;
     const d = new Date(now.getFullYear(), n.month, n.day);
@@ -523,7 +523,7 @@ export function namedDayTarget(raw: string, now: Date, lang: RouterLang): { targ
 
 /** Fecha (00:00 local) de lo nombrado, o null si no se entiende. */
 export function countdownTarget(raw: string, now: Date, lang: RouterLang): { target: Date; label: string } | null {
-  const t = raw.trim().replace(/[?.!]+$/, "");
+  const t = raw.trim().replace(/(?<![?.!])[?.!]+$/, "");
   {
     const named = namedDayTarget(t, now, lang);
     if (named) return named;
@@ -651,7 +651,7 @@ function stripAccents(w: string): string {
 
 /** «qué día cae el 25 de diciembre» → { year, month, day } o null. */
 export function weekdayAction(t: string, now: Date): ToolAction | null {
-  const q = t.replace(/^[¿\s]+|[?\s.]+$/g, "");
+  const q = t.replace(/^[¿\s]+/, "").replace(/(?<![?\s.])[?\s.]+$/, "");
   for (const { re, lang, order } of WEEKDAY_RULES) {
     const m = re.exec(q);
     if (!m) continue;
@@ -748,7 +748,7 @@ const NOTE_READ_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
 /** Título corto a partir del texto de la nota: primeras palabras, sin puntuación final. */
 export function noteTitleFrom(body: string): string {
   const words = body.replace(/[\r\n]+/g, " ").trim().split(/\s+/).slice(0, 6).join(" ");
-  const t = words.replace(/[.,;:!?¡¿]+$/, "");
+  const t = words.replace(/(?<![.,;:!?¡¿])[.,;:!?¡¿]+$/, "");
   return t.length > 50 ? `${t.slice(0, 47)}…` : t;
 }
 
@@ -1283,7 +1283,7 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
       const bodyStart = m.index + m[0].length - m[1].length;
       const head = t.slice(0, bodyStart);
       if (!/:\s*$/.test(head) && !isContentIntroducerTail(head)) {
-        const candidate = head.replace(/[\s,;:]+$/, "").trim();
+        const candidate = head.replace(/(?<![\s,;:])[\s,;:]+$/, "").trim();
         const b = candidate ? extractToolActionCore(candidate, now) : null;
         return b?.kind === "noteSave" ? null : b;
       }
@@ -1996,7 +1996,7 @@ const VAGUE_FORGET_RE = /^(?:(?:todo|todos|tudo|all|everything)(?:\s.*)?|(?:lo|o
 export function forgetQueryOf(t: string): string {
   return t
     .trim()
-    .replace(/[.!?]+$/, "")
+    .replace(/(?<![.!?])[.!?]+$/, "")
     .replace(/^(?:por\s+favor[,\s]+|please[,\s]+)/i, "")
     .replace(/^(?:olv[ií]date\s+de|olvida|borra|elimina|quita|apaga|forget(?:\s+about)?|delete|erase|remove|esque[cç]a|esquece|apague|apaga|exclui|exclua|deleta|remove)\s+/i, "")
     .replace(/^(?:de|from|da)\s+(?:la\s+|tu\s+|mi\s+|your\s+|the\s+|sua\s+)?(?:memoria|memory|mem[oó]ria)\s+/i, "")

@@ -62,14 +62,14 @@ function isFalseEnd(text: string, index: number): boolean {
 }
 
 function endsWithSentence(text: string): boolean {
-  const trimmed = text.replace(/\s+$/, "");
+  const trimmed = text.replace(/(?<!\s)\s+$/, "");
   return /[.!?…]["»”’)]*$/.test(trimmed);
 }
 
 const LIST_ITEM = /^\s*(?:[-*•·]|\d+[.)])\s/;
 
 function lastLineStartsList(text: string): boolean {
-  const lastLine = text.replace(/\s+$/, "").split("\n").pop() ?? "";
+  const lastLine = text.replace(/(?<!\s)\s+$/, "").split("\n").pop() ?? "";
   return LIST_ITEM.test(lastLine);
 }
 
@@ -103,7 +103,7 @@ function trimListTail(text: string): string | null {
  */
 export function trimToCompleteSentences(text: string, wasCut: boolean): string {
   if (!wasCut || !text) return text;
-  const trimmed = text.replace(/\s+$/, "");
+  const trimmed = text.replace(/(?<!\s)\s+$/, "");
   if (trimmed.length === 0) return text;
   if (endsWithSentence(trimmed)) return text;
   if (trimmed.includes("```")) return text;

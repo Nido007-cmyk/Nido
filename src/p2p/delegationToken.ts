@@ -113,7 +113,7 @@ function b64urlEncode(s: string): string {
   return encodeBase64(bytes)
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
-    .replace(/=+$/, "");
+    .replace(/(?<!=)=+$/, "");
 }
 
 function b64urlDecode(s: string): string {

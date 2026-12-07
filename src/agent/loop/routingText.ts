@@ -46,7 +46,7 @@ export function normalizeForRouting(text: string): string {
   const t = original
     .replace(/[ \t ]+/g, " ")
     .trim()
-    .replace(/\s+([?!.]+)$/, "$1");
+    .replace(/(?<!\s)\s+([?!.]+)$/, "$1");
   const stripped = t.replace(LEAD_FILLER_RE, "").trim();
   // Una muletilla sola es un saludo: el texto se queda como estaba.
   if (!stripped || !/[\p{L}\p{N}]/u.test(stripped)) return t;
@@ -149,18 +149,18 @@ export function repairTriggerTypo(text: string): string {
   const words = text.split(" ");
   if (words.length < 2) return text;
   let idx = 0;
-  const firstFolded = foldLoose(words[0].replace(/^[¿¡]+/, "").replace(/[.,;:!?]+$/, ""));
+  const firstFolded = foldLoose(words[0].replace(/^[¿¡]+/, "").replace(/(?<![.,;:!?])[.,;:!?]+$/, ""));
   if (firstFolded === "no" || firstFolded === "nao") idx = 1;
   if (idx >= words.length - 1) return text; // sin contexto detrás no hay orden
   const raw = words[idx];
   const lead = /^[¿¡]*/.exec(raw)?.[0] ?? "";
   const body = raw.slice(lead.length);
-  const suffix = /[.,;:!?]+$/.exec(body)?.[0] ?? "";
+  const suffix = /(?<![.,;:!?])[.,;:!?]+$/.exec(body)?.[0] ?? "";
   const core = body.slice(0, body.length - suffix.length);
   const folded = foldLoose(core);
   if (folded.length < 4) return text;
   if (REAL_TRIGGER_WORDS.has(folded) || TRIGGER_VERBS.includes(folded)) return text;
-  const next = foldLoose((words[idx + 1] ?? "").replace(/^[¿¡]+/, "").replace(/[.,;:!?]+$/, ""));
+  const next = foldLoose((words[idx + 1] ?? "").replace(/^[¿¡]+/, "").replace(/(?<![.,;:!?])[.,;:!?]+$/, ""));
   const candidates = TRIGGER_VERBS.filter((v) => isOneEditTypo(folded, v));
   if (candidates.length !== 1) return text;
   const canonical = candidates[0];

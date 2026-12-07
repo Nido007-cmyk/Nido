@@ -40,7 +40,7 @@ const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 /** base64 → Float32Array (little-endian), sin depender de atob/Buffer. */
 export function decodeFloat32(b64: string): Float32Array {
-  const clean = b64.replace(/=+$/, "");
+  const clean = b64.replace(/(?<!=)=+$/, "");
   const bytes = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let acc = 0;
   let bits = 0;

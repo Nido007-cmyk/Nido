@@ -96,7 +96,7 @@ export function parseNumberToken(token: string): number[] {
     const f = fractionValue(token);
     return f === null ? [] : [f];
   }
-  const t = token.replace(/[.,]+$/, "");
+  const t = token.replace(/(?<![.,])[.,]+$/, "");
   if (!/^\d[\d.,]*$/.test(t)) return [];
   const dots = (t.match(/\./g) ?? []).length;
   const commas = (t.match(/,/g) ?? []).length;
@@ -141,7 +141,7 @@ function decimalsOf(token: string, value: number): number {
   // T-J4: una fracción afirma su valor con 2 decimales de vara
   // («1/3» vale por «0,33» y no por «0» ni por «1»).
   if (token.includes("/")) return 2;
-  const t = token.replace(/[.,]+$/, "");
+  const t = token.replace(/(?<![.,])[.,]+$/, "");
   const dots = (t.match(/\./g) ?? []).length;
   const commas = (t.match(/,/g) ?? []).length;
   if (dots === 0 && commas === 0) return 0;

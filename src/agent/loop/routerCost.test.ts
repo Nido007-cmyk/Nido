@@ -35,6 +35,16 @@ const HOSTILE: Array<[string, string]> = [
   ["moneda", "convierte " + "100 dólares ".repeat(Math.floor((N - 20) / 12)) + "a euros"],
   ["repetición", "recuérdame " + "cada ".repeat(Math.floor((N - 20) / 5)) + "lunes"],
   ["prosa", "Estoy pensando en cambiar de trabajo porque me estresa, ".repeat(Math.floor(N / 57))],
+  // 0.1.140: tiras de un mismo signo seguidas de otro carácter. Cada
+  // `[clase]+$` sin anclar reintentaba la tira entera desde cada posición
+  // (cuadrático): saltos de línea ~400 ms con 8.000 en un PC, y el CI
+  // del APK de la 0.1.140 cayó con «espacios» a 60,4 ms.
+  ["saltos de línea", "nota " + "\n".repeat(N - 6) + "x"],
+  ["puntos", "recuérdame " + ".".repeat(N - 12) + "x"],
+  ["interrogaciones", "qué hora es " + "?".repeat(N - 13) + "x"],
+  ["comas", "recuérdame " + ",".repeat(N - 12) + "x"],
+  ["comillas", "llama a " + "\"".repeat(N - 9) + "x"],
+  ["signos sueltos", "pon una alarma " + "!".repeat(N - 16) + "x"],
 ];
 const EXTRACTORS: Array<[string, (s: string) => unknown]> = [
   ["classifyIntent", classifyIntent],
@@ -71,5 +81,35 @@ describe("coste del pre-router con entradas hostiles del tamaño máximo", () =>
     expect(extractCalcAction("cuánto es " + "1".repeat(200) + "+1")).toBeNull();
     // Una cuenta normal sigue funcionando.
     expect(extractCalcAction("cuánto es 245 * 38")?.result).toBe(9310);
+  });
+});
+
+/**
+ * 0.1.140: la guarda `(?<!C)C+$` y las podas encadenadas que sustituyen a
+ * las alternancias `^A+|B+$` con /g deben dar el mismo texto que antes.
+ */
+describe("las podas de signos finales no cambian el resultado", () => {
+  const strip = (s: string, cls: string) => s.replace(new RegExp(`(?<!${cls})${cls}+$`), "");
+  const oldStrip = (s: string, cls: string) => s.replace(new RegExp(`${cls}+$`), "");
+  const cases = ["hola", "hola.", "hola...", "hola. .", "....", "", "a.b.", ".a", "¿qué? ¿qué?", "x ?!", "?!?!"];
+  for (const cls of ["[.!]", "[?!.¡¿]", "[\\s,;:]", "\\?", "\\s"]) {
+    it(`${cls}: igual que la forma sin guarda`, () => {
+      for (const c of cases) expect(strip(c, cls), `«${c}»`).toBe(oldStrip(c, cls));
+    });
+  }
+
+  it("alternancias /g partidas en dos podas: mismo resultado", () => {
+    const pairs: Array<[RegExp, RegExp, RegExp]> = [
+      [/^["'«“]+|["'»”]+$/g, /^["'«“]+/, /(?<!["'»”])["'»”]+$/],
+      [/^[¿\s]+|[?\s.]+$/g, /^[¿\s]+/, /(?<![?\s.])[?\s.]+$/],
+      [/^[\s,;.]+|[\s,;]+$/g, /^[\s,;.]+/, /(?<![\s,;])[\s,;]+$/],
+      [/^[^a-z0-9]+|[^a-z0-9]+$/g, /^[^a-z0-9]+/, /(?<![^a-z0-9])[^a-z0-9]+$/],
+    ];
+    const inputs = ['"Ana»', '"»', "«»", "¿ ?", "¿qué?", " . , x , ", ",,", "!!a!!", "!!", "", "a", "¿?", "« Ana »", "'x'", ". ,"];
+    for (const [old, a, b] of pairs) {
+      for (const t of inputs) {
+        expect(t.replace(a, "").replace(b, ""), `${old} «${t}»`).toBe(t.replace(old, ""));
+      }
+    }
   });
 });
