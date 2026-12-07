@@ -659,7 +659,7 @@ const WEEKDAY_PLURAL_RE = new RegExp(
 
 /** Detecta una repetición soportada y devuelve la frase sin ella. */
 export function detectReminderRepeat(text: string): RepeatSpec | null {
-  const tidy = (s: string) => s.replace(/\s{2,}/g, " ").replace(/\s+([,.!?])/g, "$1").trim();
+  const tidy = (s: string) => s.replace(/\s{2,}/g, " ").replace(/(?<!\s)\s+([,.!?])/g, "$1").trim();
   const yr = REPEAT_YEAR_RE.exec(text);
   if (yr) return { repeat: "year", defaultHour: 9, cleaned: tidy(text.replace(REPEAT_YEAR_RE, " ")) };
   const mo0 = REPEAT_MONTH_RE.exec(text);

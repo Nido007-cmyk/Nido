@@ -537,7 +537,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
   ).exec(trimmed);
   if (mp) {
     const relBase = mp[1].toLowerCase().replace(/s$/, "");
-    for (const raw of mp[2].split(/\s*,\s*|\s+y\s+/)) {
+    for (const raw of mp[2].split(/(?<!\s)\s*,\s*|,\s*|(?<!\s)\s+y\s+/)) {
       push(mp.index, raw.trim().replace(/(?<![.!])[.!]+$/, ""), relBase, trimmed);
     }
   }
@@ -696,19 +696,19 @@ export function extractPeople(userText: string): PersonExtraction[] {
       "[A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+(?: [A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+){0,2}";
     const cont: Array<{ re: RegExp; rel: (m: RegExpExecArray) => string }> = [
       {
-        re: new RegExp(`\\s+(?:y|e)\\s+mi (${ES_REL}) (${NAME_UPPER_SRC})`, "gi"),
+        re: new RegExp(`(?<!\\s)\\s+(?:y|e)\\s+mi (${ES_REL}) (${NAME_UPPER_SRC})`, "gi"),
         rel: (m) => canonRel(m[1]),
       },
       {
         re: new RegExp(
-          `\\s+e\\s+(?:[ao]\\s+)?(?:meu|minha) (${PT_REL}) (${NAME_UPPER_SRC})`,
+          `(?<!\\s)\\s+e\\s+(?:[ao]\\s+)?(?:meu|minha) (${PT_REL}) (${NAME_UPPER_SRC})`,
           "gi"
         ),
         rel: (m) => canonRel(m[1]),
       },
       {
         re: new RegExp(
-          `\\s+and\\s+my (mom|dad|mother|father|brother|sister|son|daughter) (${NAME_UPPER_SRC})`,
+          `(?<!\\s)\\s+and\\s+my (mom|dad|mother|father|brother|sister|son|daughter) (${NAME_UPPER_SRC})`,
           "gi"
         ),
         rel: (m) => m[1].toLowerCase(),

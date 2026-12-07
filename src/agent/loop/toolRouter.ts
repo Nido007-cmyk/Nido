@@ -998,7 +998,7 @@ const PICK_FILE_RE: Array<{ re: RegExp; lang: RouterLang }> = [
  * El alcance solo se busca al final y solo con hoy/mañana (+ de/para/for).
  */
 export function splitReminderScope(t: string): { text: string; range: "today" | "tomorrow" | null } {
-  const m = /\s+(?:(?:de|para|for)\s+)?(hoy|ma[ñn]ana|hoje|amanh[ãa]|today|tomorrow)$/i.exec(t);
+  const m = /(?<!\s)\s+(?:(?:de|para|for)\s+)?(hoy|ma[ñn]ana|hoje|amanh[ãa]|today|tomorrow)$/i.exec(t);
   if (!m) return { text: t, range: null };
   const range = /ma[ñn]ana|amanh|tomorrow/i.test(m[1]) ? "tomorrow" : "today";
   return { text: t.slice(0, m.index).trim(), range };
@@ -1405,7 +1405,7 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     const to = m[1]
       .trim()
       .replace(/^(?:a|para|to)\s+/i, "")
-      .replace(/\s+(?:por|con|en|v[ií]a|on|via|through|by|pelo|no)\s+(?:nido|la app)$/i, "");
+      .replace(/(?<!\s)\s+(?:por|con|en|v[ií]a|on|via|through|by|pelo|no)\s+(?:nido|la app)$/i, "");
     if (!to || to.split(/\s+/).length > 5) return null;
     // 0.1.32: «tell me that…», «diz pra mim que…», «dime que…» hablan
     // CONMIGO: no son un mensaje a un contacto llamado «me».
@@ -2000,7 +2000,7 @@ export function forgetQueryOf(t: string): string {
     .replace(/^(?:por\s+favor[,\s]+|please[,\s]+)/i, "")
     .replace(/^(?:olv[ií]date\s+de|olvida|borra|elimina|quita|apaga|forget(?:\s+about)?|delete|erase|remove|esque[cç]a|esquece|apague|apaga|exclui|exclua|deleta|remove)\s+/i, "")
     .replace(/^(?:de|from|da)\s+(?:la\s+|tu\s+|mi\s+|your\s+|the\s+|sua\s+)?(?:memoria|memory|mem[oó]ria)\s+/i, "")
-    .replace(/\s+(?:de|from|da)\s+(?:la\s+|tu\s+|mi\s+|your\s+|the\s+|sua\s+)?(?:memoria|memory|mem[oó]ria)$/i, "")
+    .replace(/(?<!\s)\s+(?:de|from|da)\s+(?:la\s+|tu\s+|mi\s+|your\s+|the\s+|sua\s+)?(?:memoria|memory|mem[oó]ria)$/i, "")
     .replace(/^(?:el|ese|este)\s+hecho\s+(?:de\s+(?:que\s+)?)?/i, "")
     .replace(/^(?:que|that|about)\s+/i, "")
     .trim();

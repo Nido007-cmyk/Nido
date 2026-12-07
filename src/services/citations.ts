@@ -21,9 +21,9 @@ export function cleanCitations(text: string, sourceCount: number | undefined): s
   const list = /\n[ \t]*(?:\*\*|__)?(?:references?|sources?)(?:\*\*|__)?[ \t]*:(?:\*\*|__)?[^\n]*(?:\n[\s\S]*)?$/i.exec(out);
   if (list && list.index > 0) out = out.slice(0, list.index);
 
-  out = out.replace(/[ \t]*\[n\]/gi, "");
+  out = out.replace(/(?<![ \t])[ \t]*\[n\]/gi, "");
   if (sourceCount !== undefined) {
-    out = out.replace(/[ \t]*\[(\d+)\]/g, (match, n) => {
+    out = out.replace(/(?<![ \t])[ \t]*\[(\d+)\]/g, (match, n) => {
       const i = Number(n);
       return i >= 1 && i <= sourceCount ? match : "";
     });
@@ -31,7 +31,7 @@ export function cleanCitations(text: string, sourceCount: number | undefined): s
 
   // Tidy what the removals leave behind: "text ." -> "text.", ", ," -> ",".
   return out
-    .replace(/[ \t]+([.,;:!?])/g, "$1")
+    .replace(/(?<![ \t])[ \t]+([.,;:!?])/g, "$1")
     .replace(/([,;])(\s*[,;])+/g, "$1")
     .replace(/[ \t]{2,}/g, " ")
     .trim();

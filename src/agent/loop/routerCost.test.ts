@@ -113,3 +113,56 @@ describe("las podas de signos finales no cambian el resultado", () => {
     }
   });
 });
+
+/**
+ * Frente B (0.1.141): la sospecha de la casa sobre TRAILING_EMOJI_RE se
+ * midió en Hermes (hermes-engine-cli 0.12, el único Hermes de línea de
+ * órdenes publicado): cuadrática, ~1,4 s con 8.000 espacios y una «x».
+ * En V8 no se ve porque el motor usa el emoji literal como prefiltro. La
+ * misma familia —un prefijo cuantificado sin anclar seguido de algo que
+ * puede fallar— aparecía en 19 regex más. Todas llevan ahora la guarda
+ * `(?<!C)`; aquí se prueba que dan el mismo resultado que antes. La
+ * medición en Hermes se repite con scripts/hermes-router-cost.mjs.
+ */
+describe("guardas del frente B: mismo resultado que las formas sin guarda", () => {
+  const inputs = [
+    "", "x", "hola", "hola por favor", "hola, por favor", "hola ,, por favor", "hola , , por favor", ", por favor",
+    "  por favor", "a 🙏", "a  🙏", "gracias 🙏🏽", "a 🙏 x", "hola .", "hola  ,  b", "a 1/2 b", "12/34", "x1234/5",
+    "1.5 mg", "1.5.3mg", "15mg", "x 15 mg", "Ana y Luis", "Ana , Luis y Pedro", "a  y  b", "fin... Sigue", "¡Hola!  Adiós.",
+    "dijo \"no.\" y", "texto [n] y [2]", "texto  [n]", "a  .", "linea  \n  otra\n", "  \n", "Mi madre María y mi padre José",
+    "llamar a Ana en mis contactos", "busca  en  contactos", "recuerda hoy", "recuérdame  para  mañana", "por nido",
+    "via  la app", "de  la memoria", "lo de tu memoria",
+  ];
+  const pairs: Array<[string, RegExp, RegExp, "replace" | "split" | "matchAll"]> = [
+    ["emoji", /\s*(?:🙏|😊|🙂)(?:️)?[\s.!?,;]*$/u, /(?<!\s)\s*(?:🙏|😊|🙂)(?:️)?[\s.!?,;]*$/u, "replace"],
+    ["cortesía de contacto", /\s*,?\s*(por favor|please|pls|por favor\.?)$/i, /(?:(?<!\s)\s*,?|,)\s*(por favor|please|pls|por favor\.?)$/i, "replace"],
+    ["en mis contactos", /\s+(en|in|nos|no) (mis |my |meus )?(contactos|contacts|contatos)$/i, /(?<!\s)\s+(en|in|nos|no) (mis |my |meus )?(contactos|contacts|contatos)$/i, "replace"],
+    ["lista con comas", /\s*,\s*|\s+y\s+/, /(?<!\s)\s*,\s*|,\s*|(?<!\s)\s+y\s+/, "split"],
+    ["espacio antes de signo", /\s+([,.!?])/g, /(?<!\s)\s+([,.!?])/g, "replace"],
+    ["espacio antes de signo (grounding)", /\s+([,;:.!?])/g, /(?<!\s)\s+([,;:.!?])/g, "replace"],
+    ["hoy/mañana", /\s+(?:(?:de|para|for)\s+)?(hoy|ma[ñn]ana|hoje|amanh[ãa]|today|tomorrow)$/i, /(?<!\s)\s+(?:(?:de|para|for)\s+)?(hoy|ma[ñn]ana|hoje|amanh[ãa]|today|tomorrow)$/i, "replace"],
+    ["por nido", /\s+(?:por|con|en|v[ií]a|on|via|through|by|pelo|no)\s+(?:nido|la app)$/i, /(?<!\s)\s+(?:por|con|en|v[ií]a|on|via|through|by|pelo|no)\s+(?:nido|la app)$/i, "replace"],
+    ["de la memoria", /\s+(?:de|from|da)\s+(?:la\s+|tu\s+|mi\s+|your\s+|the\s+|sua\s+)?(?:memoria|memory|mem[oó]ria)$/i, /(?<!\s)\s+(?:de|from|da)\s+(?:la\s+|tu\s+|mi\s+|your\s+|the\s+|sua\s+)?(?:memoria|memory|mem[oó]ria)$/i, "replace"],
+    ["fin de frase", /[.!?…]+["»”’)]*(?=\s|$)/g, /(?<![.!?…])[.!?…]+["»”’)]*(?=\s|$)/g, "matchAll"],
+    ["fin de frase (pure)", /[.!?…]+["»”')\]]*(?:\s+|$)/g, /(?<![.!?…])[.!?…]+["»”')\]]*(?:\s+|$)/g, "matchAll"],
+    ["fracción", /\d+\/\d+(?![\d/])/g, /(?<!\d)\d+\/\d+(?![\d/])/g, "matchAll"],
+    ["dosis", /\d+(?:[.,]\d+)?\s*(ml|mg|g)/g, /(?<!\d)\d+(?:[.,]\d+)?\s*(ml|mg|g)/g, "matchAll"],
+    ["salto con espacios", /\s+\n/g, /(?<!\s)\s+\n/g, "replace"],
+    ["cita [n]", /[ \t]*\[n\]/gi, /(?<![ \t])[ \t]*\[n\]/gi, "replace"],
+    ["cita [k]", /[ \t]*\[(\d+)\]/g, /(?<![ \t])[ \t]*\[(\d+)\]/g, "replace"],
+    ["tab antes de signo", /[ \t]+([.,;:!?])/g, /(?<![ \t])[ \t]+([.,;:!?])/g, "replace"],
+  ];
+  for (const [name, old, guarded, mode] of pairs) {
+    it(name, () => {
+      for (const t of inputs) {
+        const run = (re: RegExp) =>
+          mode === "split"
+            ? JSON.stringify(t.split(re))
+            : mode === "matchAll"
+              ? JSON.stringify([...t.matchAll(re)].map((m) => [m.index, m[0]]))
+              : t.replace(re, "‹$1›");
+        expect(run(guarded), `«${t}»`).toBe(run(old));
+      }
+    });
+  }
+});

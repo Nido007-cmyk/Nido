@@ -1265,7 +1265,7 @@ export function dropFlippedClauses(
   const text = segs
     .filter((_, i) => !kill.has(i))
     .join("")
-    .replace(/\s+([,;:.!?])/g, "$1")
+    .replace(/(?<!\s)\s+([,;:.!?])/g, "$1")
     .trim();
   return { text, dropped: drop.size };
 }
@@ -1393,7 +1393,7 @@ export function dropLexicalOpposedClauses(
   const text = segs
     .filter((_, i) => !kill.has(i))
     .join("")
-    .replace(/\s+([,;:.!?])/g, "$1")
+    .replace(/(?<!\s)\s+([,;:.!?])/g, "$1")
     .trim();
   return { text, dropped: drop.size };
 }
@@ -1932,7 +1932,7 @@ const DATE_NAME_RE =
  * la familia es una sola y vive aquí.
  */
 export const DOSE_MEASURE_RE =
-  /\d+(?:[.,]\d+)?\s*(ml|mg|mcg|kg|g|miligramos?|gramos?|comprimidos?|pastillas?|cucharadas?|cucharaditas?|colheres?|gotas|tabletas?|capsulas?|unidades?|teaspoons?|tablespoons?|tablets?|pills?|capsules?|drops?|puffs?|sprays?|inhalaciones|inhalacion|inalacoes|inalacao|inhalations?|units?|milligrams?|grams?|milliliters?|millilitres?)\b/;
+  /(?<!\d)\d+(?:[.,]\d+)?\s*(ml|mg|mcg|kg|g|miligramos?|gramos?|comprimidos?|pastillas?|cucharadas?|cucharaditas?|colheres?|gotas|tabletas?|capsulas?|unidades?|teaspoons?|tablespoons?|tablets?|pills?|capsules?|drops?|puffs?|sprays?|inhalaciones|inhalacion|inalacoes|inalacao|inhalations?|units?|milligrams?|grams?|milliliters?|millilitres?)\b/;
 
 /**
  * Auditoría de la 0.1.70 (2026-11-03): la DOSIS MEDIDA en una frase
@@ -4119,7 +4119,7 @@ function dropOpposedClauses(
   const text = segs
     .filter((_, i) => !kill.has(i))
     .join("")
-    .replace(/\s+([,;:.!?])/g, "$1")
+    .replace(/(?<!\s)\s+([,;:.!?])/g, "$1")
     .trim();
   return { text, dropped: drop.size };
 }
@@ -4930,7 +4930,7 @@ export function verifyGroundedAnswer(
     return abstainedResult(chunks, lang, removed);
   }
 
-  let text = kept.join(" ").replace(/\s+\n/g, "\n").trim();
+  let text = kept.join(" ").replace(/(?<!\s)\s+\n/g, "\n").trim();
   if (removed > 0) {
     const note = NOTE.removed[lang].split("{{n}}").join(String(removed));
     text += `\n\n${note}`;

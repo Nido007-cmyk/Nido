@@ -1089,7 +1089,7 @@ function renderChunkEntries(chunks: RetrievedChunk[]): string {
 /** Offsets just past the end of each complete sentence in `text`. */
 function sentenceEndOffsets(text: string): number[] {
   const ends: number[] = [];
-  const re = /[.!?…]+["»”')\]]*(?:\s+|$)/g;
+  const re = /(?<![.!?…])[.!?…]+["»”')\]]*(?:\s+|$)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     ends.push(m.index + m[0].length);
