@@ -40,3 +40,12 @@ describe("groundingBadge (0.1.117)", () => {
     }
   });
 });
+
+describe("residuo de H-02 (frente B, 0.1.141): la franja es solo de la sesión", () => {
+  it("un mensaje reabierto (sin citas ni veredicto guardados) no pinta franja", () => {
+    // Así vuelve un mensaje de chatHistory: sin citas, sin grounding.
+    expect(groundingBadge(undefined, undefined, 0)).toBeNull();
+    // Aunque algún día volviera el veredicto, sin citas no hay franja.
+    expect(groundingBadge("grounded", undefined, 0)).toBeNull();
+  });
+});

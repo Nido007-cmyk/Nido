@@ -102,7 +102,9 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   propio teléfono, sin internet; y cuando todas las frases de una respuesta
   tienen respaldo en sus fuentes, una franja «Comprobada con las fuentes» lo
   dice (en ámbar si se quitaron frases sin respaldo). Las fuentes salen en
-  una fila de tarjetas que se abren.
+  una fila de tarjetas que se abren. La franja y las tarjetas de fuentes solo
+  se ven mientras esa conversación sigue abierta; al reabrirla más tarde, lo
+  que queda es la línea que dice de dónde salió cada frase.
 - **Añade packs firmados desde un archivo** (0.1.80): Ajustes → Base de
   conocimiento → «Añadir un pack desde un archivo» añade un paquete de
   conocimiento que tengas como archivo, por ejemplo uno publicado por

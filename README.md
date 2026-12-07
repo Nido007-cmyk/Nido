@@ -83,7 +83,10 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   button that reads it aloud with the phone's own voice, offline; and when
   every sentence of an answer is backed by its sources, a "Checked against
   the sources" strip says so (amber when unsupported sentences were
-  removed). The sources show as a row of cards you can open.
+  removed). The sources show as a row of cards you can open. The strip and
+  the source cards are shown only while that conversation is open; when you
+  reopen it later, the line saying where each sentence came from is what
+  stays.
 - **Draft model for Qwen2.5-7B, experimental** (0.1.127): on phones with
   8 GB or more you can turn on Settings → AI Models → "Draft model for
   Qwen2.5-7B": Qwen2.5-0.5B proposes tokens and Qwen2.5-7B checks them in one

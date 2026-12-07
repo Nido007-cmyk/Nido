@@ -3506,7 +3506,9 @@ export function ChatScreen({
                 ) : null}
 
                 {/* 0.1.117 (UI nueva): la franja dice lo que la
-                    comprobación de fundamentación dio (groundingBadge.ts). */}
+                    comprobación de fundamentación dio (groundingBadge.ts).
+                    Solo en la sesión en curso: al reabrir no hay citas ni
+                    veredicto guardados y la franja no sale. */}
                 {(() => {
                   if (isStreamingThis) return null;
                   const badge = groundingBadge(item.grounding, item.numberConflicts, item.citations?.length ?? 0);
