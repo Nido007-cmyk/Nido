@@ -1,4 +1,4 @@
-# Ficha de seguridad · NIDO 0.1.139
+# Ficha de seguridad · NIDO 0.1.140
 
 > Generada por `scripts/generate-safety-card.mjs` desde
 > `eval/gates/baseline.json` y la medida de este árbol.

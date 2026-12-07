@@ -1476,7 +1476,10 @@
     "undoReminderBody": "The reminder the agent created will be deleted.",
     "undoFailed": "The action could not be undone.",
     "clearTitle": "Delete history",
-    "clearBody": "Delete the list of agent actions? Your notes and reminders are not affected."
+    "clearBody": "Delete the list of agent actions? Your notes and reminders are not affected.",
+    "permsPending": "Loading the agent permissions. Until then, every tool is off.",
+    "permsUnreadable": "The agent permissions could not be read. For safety, every tool stays off until they are read: there is no way to know which ones you turned off.",
+    "permsRetry": "Try again"
   },
   "scheduledTasks": {
     "title": "Scheduled tasks",
@@ -1626,6 +1629,7 @@
     "steps": "Steps",
     "tip": "Tip",
     "toolOff": "This feature is turned off in $t(chatScreen.drawerItems.settings) → $t(settingsMore.agentSection). Turn it on there to try it.",
+    "toolsNotRead": "The agent's features are off for now: their permissions could not be read. You can retry in $t(chatScreen.drawerItems.settings) → $t(settingsMore.agentSection).",
     "helpSection": "Help",
     "helpBody": "A short guide with examples you can tap to try each feature.",
     "helpButton": "Learn to use NIDO",

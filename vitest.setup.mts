@@ -31,3 +31,13 @@ vi.mock("expo-file-system/legacy", () => ({
   writeAsStringAsync: vi.fn(),
   readAsStringAsync: vi.fn(),
 }));
+
+/**
+ * Auditoría 0.1.138 (H-10): los permisos del agente fallan cerrado; hasta
+ * que la app lee la lista del usuario, todas las herramientas cuentan como
+ * apagadas. Las pruebas simulan la app ya arrancada con la lista leída y
+ * vacía. Las que miden el arranque o el fallo de lectura vuelven al estado
+ * real con resetToolPermissionsForTests() (toolPermissions.h10.test.ts).
+ */
+import { setDisabledTools } from "./src/agent/tools/toolPermissions";
+setDisabledTools([]);

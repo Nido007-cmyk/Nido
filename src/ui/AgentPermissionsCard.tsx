@@ -30,8 +30,16 @@ import {
   undoAction,
   type StoredAction,
 } from "../agent/actionLogStore";
-import { getDisabledTools, setToolDisabled } from "../agent/tools/toolPermissions";
-import { setDisabledToolNames } from "../models/settings";
+import {
+  getDisabledTools,
+  getToolPermissionsState,
+  markToolPermissionsUnreadable,
+  onToolPermissionsChange,
+  setDisabledTools,
+  setToolDisabled,
+} from "../agent/tools/toolPermissions";
+import { getDisabledToolNames, setDisabledToolNames } from "../models/settings";
+import { loadDisabledToolsWithDiagnostic } from "../services/startupBackground";
 import { displayLang, formatDateTime } from "../utils/safeFormat";
 
 const MAX_LOG_ROWS = 20;
@@ -45,6 +53,33 @@ export function AgentPermissionsCard() {
   const [stored, setStored] = useState<StoredAction[] | null>(null);
   const [session, setSession] = useState<ActionLogEntry[]>(() => actionLog.list());
   const [disabled, setDisabled] = useState<string[]>(() => getDisabledTools());
+  // H-10: con los permisos sin leer, todas las herramientas cuentan como
+  // apagadas y los interruptores no se pueden tocar (guardar una lista
+  // parcial pisaría la del usuario).
+  const [permState, setPermState] = useState(() => getToolPermissionsState());
+  const [retrying, setRetrying] = useState(false);
+
+  useEffect(
+    () =>
+      onToolPermissionsChange(() => {
+        setPermState(getToolPermissionsState());
+        setDisabled(getDisabledTools());
+      }),
+    [],
+  );
+
+  const retryLoad = async () => {
+    setRetrying(true);
+    try {
+      await loadDisabledToolsWithDiagnostic(
+        getDisabledToolNames,
+        setDisabledTools,
+        markToolPermissionsUnreadable,
+      );
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   const reload = useCallback(async () => {
     setSession(actionLog.list());
@@ -112,6 +147,7 @@ export function AgentPermissionsCard() {
   };
 
   const toggle = (name: string, enabled: boolean) => {
+    if (getToolPermissionsState() !== "loaded") return;
     const next = setToolDisabled(name, !enabled);
     setDisabled(next);
     // Si no se puede guardar, el cambio sigue valiendo en esta sesión.
@@ -178,8 +214,31 @@ export function AgentPermissionsCard() {
 
       <Text style={[styles.cardTitle, styles.sectionGap]}>{t("agentPermissions.toolsTitle")}</Text>
       <Text style={styles.paragraph}>{t("agentPermissions.toolsBody")}</Text>
+      {permState !== "loaded" ? (
+        <View testID="tool-permissions-not-read">
+          <Text style={styles.paragraph}>
+            {t(
+              permState === "unreadable"
+                ? "agentPermissions.permsUnreadable"
+                : "agentPermissions.permsPending",
+            )}
+          </Text>
+          {permState === "unreadable" ? (
+            <Pressable
+              style={styles.undoBtn}
+              onPress={() => void retryLoad()}
+              disabled={retrying}
+              accessibilityRole="button"
+              accessibilityLabel={t("agentPermissions.permsRetry")}
+              testID="tool-permissions-retry"
+            >
+              <Text style={styles.undoBtnText}>{t("agentPermissions.permsRetry")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {LOCAL_TOOLS.map((tool) => {
-        const enabled = !disabled.includes(tool.name);
+        const enabled = permState === "loaded" && !disabled.includes(tool.name);
         return (
           <View key={tool.name} style={styles.row}>
             <View style={styles.rowText}>
@@ -189,6 +248,7 @@ export function AgentPermissionsCard() {
             <Switch
               value={enabled}
               onValueChange={(v) => toggle(tool.name, v)}
+              disabled={permState !== "loaded"}
               accessibilityLabel={t("agentPermissions.toggleLabel", { tool: tool.name })}
               trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
               thumbColor={colors.bg.card}

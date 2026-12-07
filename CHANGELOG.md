@@ -4,6 +4,25 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.140-alpha - 2026-12-07
+
+The agent's tools now stay off when NIDO can't read which ones
+you turned off.
+
+- Until now, if NIDO couldn't read your list of turned-off tools
+  at startup, it turned every tool on. Now it tries again, and if
+  it still can't read the list, every tool stays off for that
+  session, because there is no way to know which ones you turned
+  off. While the list is still loading, right after the app
+  opens, tools are off too.
+- When a tool is off for that reason, NIDO says so. It no longer
+  says that you turned the tool off.
+- In Settings, in the agent permissions, a notice explains what
+  happened and a Try again button reads the list again. The
+  switches can't be changed until the list is read, so your saved
+  list is never overwritten by a partial one.
+- The guide shows the same notice on lessons that use tools.
+
 ## 0.1.139-alpha - 2026-12-07
 
 Fixes from an independent audit of 0.1.138, and corrections

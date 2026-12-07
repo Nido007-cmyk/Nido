@@ -37,7 +37,12 @@ describe("F1 B-9: la carga de interruptores se espera en el arranque", () => {
   it("finishStartup espera la promesa antes de verificar el catálogo", () => {
     const start = appSrc.indexOf("const finishStartup = async () => {");
     expect(start).toBeGreaterThanOrEqual(0);
-    const body = appSrc.slice(start, start + 2500);
+    // Hasta la primera verificación del catálogo dentro de finishStartup
+    // (antes, una ventana fija de 2500 caracteres que se rompía al crecer
+    // el arranque; H-10 añadió el cierre por permisos ilegibles).
+    const verifyAt = appSrc.indexOf("verifyCatalogSignature(", start);
+    expect(verifyAt).toBeGreaterThan(start);
+    const body = appSrc.slice(start, verifyAt + "verifyCatalogSignature(".length);
     const awaited = body.indexOf("await featureFlagsReady;");
     const verify = body.indexOf("verifyCatalogSignature(");
     expect(awaited, "finishStartup debe esperar featureFlagsReady").toBeGreaterThanOrEqual(0);

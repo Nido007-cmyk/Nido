@@ -326,9 +326,9 @@ function AppContent() {
       console.warn("[startup] registro de acciones:", e instanceof Error ? e.message : String(e));
     });
     // Permisos del agente: cargar las herramientas que el usuario apagó.
-    // Si los ajustes no se pueden leer, se arranca con todas activas (las
-    // confirmaciones y la política de seguridad siguen aplicando igual),
-    // pero CM-2: el fallo queda registrado en el diagnóstico local.
+    // H-10 (decisión del dueño): falla cerrado. Hasta que la lista se lee,
+    // y si no se puede leer tras un reintento, todas las herramientas
+    // cuentan como apagadas; CM-2: el fallo queda en el diagnóstico local.
     void (async () => {
       const { loadDisabledToolsWithDiagnostic } = await import("./src/services/startupBackground");
       await loadDisabledToolsWithDiagnostic(
@@ -339,6 +339,10 @@ function AppContent() {
         async (names) => {
           const { setDisabledTools } = await import("./src/agent/tools/toolPermissions");
           setDisabledTools(names);
+        },
+        async () => {
+          const { markToolPermissionsUnreadable } = await import("./src/agent/tools/toolPermissions");
+          markToolPermissionsUnreadable();
         },
       );
     })().catch((e: unknown) => {
