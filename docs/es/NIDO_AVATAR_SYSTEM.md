@@ -12,7 +12,9 @@
 
 **Versión:** v0.3 — SUPERSEDED FOR CHARACTER DESIGN (dirección oficial en desarrollo — NO asset final de producción)
 **Estado:** Propuesta de diseño para revisión y aprobación visual de Arsrs.
-**Source of truth:** `docs/visual/nido-brand-guide.jpg` (guía completa de 10 secciones).
+**Source of truth:** `docs/visual/NIDO_CHARACTER_DESIGN_GUIDE.jpg` (la guía
+vigente de diseño del personaje). La anterior `docs/visual/nido-brand-guide.jpg`
+quedó superada para el diseño del personaje y se conserva como historia.
 **Compañero:** `NIDO_VISUAL_IDENTITY_SYSTEM.md` (ADN, envelope, Brand Mark, estados,
 NIDO↔NIDO, privacidad, originality). Este documento especifica el *sistema de
 personalización y expresión*: parámetros, expresiones, tamaños, renderizado NIDO↔NIDO,

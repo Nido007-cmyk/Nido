@@ -7,7 +7,9 @@
 avatar assets so that models (BASE_MASTER, variants, states, LODs) can be
 replaced or upgraded later **without rewriting app logic**.
 **Source of truth for visuals:** `docs/visual/NIDO_3D_Character_Design_System_v2.pdf`
-and `docs/visual/NIDO_BASE_MASTER_V2_REFERENCE.jpg`.
+and the locked base-character reference render
+`docs/visual/NIDO_SILHOUETTE_LOCKED_REFERENCE.jpg`; the character design guide
+is `docs/visual/NIDO_CHARACTER_DESIGN_GUIDE.jpg`.
 **Normative companions:** `docs/visual/NIDO_3D_ASSET_SPEC.md`,
 `docs/visual/NIDO_3D_MOTION_SPEC.md`, `docs/visual/NIDO_3D_QA_CHECKLIST.md`,
 `docs/NIDO_AVATAR_SYSTEM.md` (tiers LOCAL/CONTACT/PUBLIC + state→expression mapping),
@@ -124,6 +126,10 @@ Rules:
 }
 ```
 
+**Schema example only:** every id, file name and path in the manifest above
+(including `thumbs/nido_mantle_olive_v01.png`) is illustrative. No such asset
+or directory ships in this repo today.
+
 Rules:
 - Every asset load verifies `sha256` before use (same discipline as model
   weights). Corrupt/tampered asset → fall back to default descriptor, log to
@@ -137,7 +143,8 @@ Rules:
 ## 3. Target shape — v2 visual contract
 
 The contract is shaped for the approved v2 direction
-(`NIDO_BASE_MASTER_V2_REFERENCE.jpg`). The renderer and asset pipeline must
+(`NIDO_SILHOUETTE_LOCKED_REFERENCE.jpg`, with
+`NIDO_CHARACTER_DESIGN_GUIDE.jpg`). The renderer and asset pipeline must
 support, at minimum, these separable, independently replaceable elements:
 
 | Element | v2 reference spec | Contract implication |
