@@ -111,6 +111,14 @@ de `package.json` en `main`) va acompañada, en el mismo PR, de:
    notes» del resumen **Test count** del run de la CI, para que lleve
    comando, entorno y run. `scripts/check-release-test-figures.mjs` lo
    comprueba (ver docs/es/release/RELEASE_MODEL.md §6).
+8. Antes de cada versión, pasar la medición del coste por mensaje en
+   Hermes, el motor de JavaScript del teléfono: `HERMES_BIN=<ruta a
+   hermes> node scripts/hermes-router-cost.mjs`. Sale con 1 si algún
+   mensaje hostil de 4.000 caracteres pasa de 60 ms. Las pruebas normales
+   corren en V8, que esconde algunas regex cuadráticas (en la 0.1.141 se
+   vieron tres extractores a ~285 ms cada uno que V8 no mostraba). Usa
+   `hermes-engine-cli` 0.12.0 (`linux64-bin/hermes`) desde una carpeta
+   temporal; a propósito no es una dependencia del repo.
 
 Tras la release: comprobar que el `app-release.apk.sha256` publicado coincide
 con el digest del archivo.

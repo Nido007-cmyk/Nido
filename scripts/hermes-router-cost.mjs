@@ -20,7 +20,9 @@
  *   \p{…} ni las clases, así que el script baja las clases con Babel y
  *   cambia \p{L}, \p{Lu} y \p{N} por rangos parecidos (shim.ts). Sirve
  *   para medir COSTE, no para comprobar resultados.
- * Sale con 1 si alguna forma de 4.000 caracteres pasa de 60 ms.
+ * Sale con 1 si alguna forma de 4.000 caracteres pasa de 60 ms. Es paso
+ * obligado antes de cada versión (AGENTS.md, punto 8); a propósito no está
+ * en la CI: el único Hermes publicado en npm es de 2022.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

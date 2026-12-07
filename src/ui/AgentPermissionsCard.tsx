@@ -81,6 +81,24 @@ export function AgentPermissionsCard() {
     }
   };
 
+  // 0.1.141 (decisión del dueño): si la lista no se puede leer —por
+  // ejemplo, porque los ajustes se dañaron y se perdió—, el usuario puede
+  // salir del bloqueo sin encender nada por su cuenta: se guarda la lista
+  // con TODAS apagadas (eso la confirma) y luego enciende las que quiera.
+  // Se guarda antes de tocar la memoria: si guardar falla, sigue cerrado.
+  const startAllOff = async () => {
+    setRetrying(true);
+    try {
+      const all = LOCAL_TOOLS.map((tool) => tool.name);
+      await setDisabledToolNames(all);
+      setDisabledTools(all);
+    } catch (e) {
+      console.warn("[permisos] no se pudo guardar la lista con todas apagadas:", e instanceof Error ? e.message : String(e));
+    } finally {
+      setRetrying(false);
+    }
+  };
+
   const reload = useCallback(async () => {
     setSession(actionLog.list());
     try {
@@ -234,6 +252,21 @@ export function AgentPermissionsCard() {
             >
               <Text style={styles.undoBtnText}>{t("agentPermissions.permsRetry")}</Text>
             </Pressable>
+          ) : null}
+          {permState === "unreadable" ? (
+            <>
+              <Text style={styles.paragraph}>{t("agentPermissions.permsStartAllOffHint")}</Text>
+              <Pressable
+                style={styles.undoBtn}
+                onPress={() => void startAllOff()}
+                disabled={retrying}
+                accessibilityRole="button"
+                accessibilityLabel={t("agentPermissions.permsStartAllOff")}
+                testID="tool-permissions-start-all-off"
+              >
+                <Text style={styles.undoBtnText}>{t("agentPermissions.permsStartAllOff")}</Text>
+              </Pressable>
+            </>
           ) : null}
         </View>
       ) : null}

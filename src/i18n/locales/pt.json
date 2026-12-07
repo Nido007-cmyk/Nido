@@ -1296,7 +1296,7 @@
     "privateHelloOnlyTitle": "Só saudação privada",
     "privateHelloOnlyDesc": "Ao chamar, seu telefone nunca diz às claras quem você é: não chama contatos com um NIDO antigo (anterior à 0.1.49) nem dispositivos que não são seus contatos. Vem ativada; se você a desativar, poderá chamar também quem não atualizou. Se você a ativar aqui por conta própria, ela também deixa de responder às saudações às claras que chegarem.",
     "recoveredTitle": "Ajustes redefinidos",
-    "recoveredNotice": "Suas configurações estavam danificadas e voltaram aos padrões de fábrica. Revise suas configurações, incluindo as ferramentas que você tinha desativado: elas podem ter sido ativadas de novo.",
+    "recoveredNotice": "Suas configurações estavam danificadas e voltaram aos padrões de fábrica. Por segurança, as ferramentas do agente ficam desligadas até que você as revise nos Ajustes, nas permissões do agente.",
     "specTitle": "Rascunho para o Qwen2.5-7B (experimental)",
     "specDesc": "Um modelo pequeno (Qwen2.5-0.5B, que precisa estar baixado) propõe tokens e o Qwen2.5-7B os confere de uma vez. O modelo grande decide cada token, então a qualidade não muda. A velocidade não é garantida: nos nossos testes subiu muito em texto bem previsível (listas, números) e quase nada em texto normal. Vale na próxima vez que o modelo carregar e só se couber na memória sem tirar contexto."
   },
@@ -1479,7 +1479,9 @@
     "clearBody": "Apagar a lista de ações do agente? Suas notas e lembretes não são afetados.",
     "permsPending": "Carregando as permissões do agente. Enquanto isso, todas as ferramentas estão desligadas.",
     "permsUnreadable": "Não foi possível ler as permissões do agente. Por segurança, todas as ferramentas ficam desligadas até que sejam lidas: não há como saber quais você desligou.",
-    "permsRetry": "Tentar de novo"
+    "permsRetry": "Tentar de novo",
+    "permsStartAllOffHint": "Se suas configurações foram danificadas, a lista de ferramentas que você desligou se perdeu. Você pode começar com todas desligadas e depois ligar as que quiser.",
+    "permsStartAllOff": "Começar com todas desligadas"
   },
   "scheduledTasks": {
     "title": "Tarefas agendadas",
