@@ -4,6 +4,49 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.138-alpha - 2026-12-06
+
+The fixes from the full audit of the two apps
+(2026-12-06), on the owner's order to fix everything.
+What you use works the same; what was wrong underneath
+is put right, and each fix carries its own tests.
+
+- The badge that says where each sentence of an answer
+  came from (your sources, your memory or the model) is
+  now saved with the message, so it is still there when
+  you reopen the conversation. Older messages, saved
+  before this, show no badge rather than an invented one.
+- After NIDO moves a plain database into the encrypted
+  one and checks that the encrypted copy opens and
+  matches, it writes zeros over the plain file and its
+  side files before removing them, instead of only
+  deleting their names.
+- Two jobs that start in the background when the app
+  opens no longer swallow their failures in silence:
+  saving the action log is retried once and, if it still
+  fails, the failure is recorded and marked as failed;
+  loading your disabled tools records the failure and
+  starts with every tool on, as before.
+- The lifetime of the database key string is pinned by
+  a new test battery, with the platform limit written
+  down next to it: on mobile the key reaches the
+  encrypted database as text, so the battery checks
+  that no code keeps that string beyond the moment it
+  is used, apart from the two holders in the key
+  manager that let go of it when you lock or delete.
+- Security updates underneath: glob is now a single
+  copy at 14.0.8, minimatch a single copy at 11.0.10
+  and tar is at 7.5.24, the patched versions for the
+  open Dependabot alerts.
+- The release notes template carries the sealed line
+  after "What is this?", an "Install and verify"
+  section with the size and fingerprint of the file,
+  and an honest heading for the device table.
+- The two old character guides are marked on the image
+  itself as superseded, with the current design guide
+  named, and the 3D contract now cites reference files
+  that exist in the repository.
+
 ## 0.1.137-alpha - 2026-12-06
 
 A maintenance release: the app's building blocks, up to
