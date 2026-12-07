@@ -184,6 +184,10 @@ export function makeFakeFsDriver(options: FakeFsDriverOptions): SecureDbDriver {
     writeFile: async (path: string, content: string) => {
       options.files.set(path, content);
     },
+    scrubWithZeros: async (path: string) => {
+      const cur = options.files.get(path);
+      if (cur !== undefined) options.files.set(path, "\0".repeat(cur.length));
+    },
   };
 }
 

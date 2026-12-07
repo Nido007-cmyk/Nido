@@ -49,7 +49,11 @@ interface FakeDbFile {
   kind: "plaintext" | "encrypted";
   dekHex: string | null;
   tables: Map<string, FakeTable>;
+  /** Contenido sintético del fichero, para probar la pasada de ceros. */
+  bytes?: string;
 }
+
+export const PLAINTEXT_BYTES = "SQLite format 3 PLAINTEXT-MARKER ".repeat(4);
 
 /** Simula un fichero SQLite con semántica SQLCipher. */
 class FakeDriver implements SecureDbDriver {
@@ -58,6 +62,8 @@ class FakeDriver implements SecureDbDriver {
   failExport = false;
   tamperExport = false; // la exportación pierde una tabla → huella distinta
   failCheckpoint = false;
+  /** Registro de pasadas de ceros: ruta, contenido antes y después. */
+  scrubs: Array<{ path: string; before: string; after: string }> = [];
 
   private dir = "/fake";
   dbDir(): string {
@@ -70,7 +76,24 @@ class FakeDriver implements SecureDbDriver {
     for (const [t, count] of Object.entries(tables)) {
       m.set(t, { sql: `CREATE TABLE ${t} (id INTEGER)`, count });
     }
-    this.files.set(`${this.dir}/${name}`, { kind: "plaintext", dekHex: null, tables: m });
+    this.files.set(`${this.dir}/${name}`, { kind: "plaintext", dekHex: null, tables: m, bytes: PLAINTEXT_BYTES });
+  }
+
+  async scrubWithZeros(path: string): Promise<void> {
+    const f = this.files.get(path);
+    if (f) {
+      const before = f.bytes ?? "";
+      const after = "\0".repeat(before.length);
+      this.scrubs.push({ path, before, after });
+      f.bytes = after;
+      return;
+    }
+    const t = this.texts.get(path);
+    if (t !== undefined) {
+      const after = "\0".repeat(t.length);
+      this.scrubs.push({ path, before: t, after });
+      this.texts.set(path, after);
+    }
   }
 
   /** Crea una base cifrada con tablas (simula una principal ya migrada). */
@@ -100,7 +123,7 @@ class FakeDriver implements SecureDbDriver {
   }
 
   seedSidecar(name: string, suffix: "-wal" | "-shm" | "-journal"): void {
-    this.texts.set(`${this.dir}/${name}${suffix}`, "sidecar");
+    this.texts.set(`${this.dir}/${name}${suffix}`, "sidecar-PLAINTEXT-MARKER-bytes");
   }
 
   async openDb(path: string): Promise<SecureDbHandle> {
@@ -204,6 +227,7 @@ class FakeHandle implements SecureDbHandle {
         kind: "encrypted",
         dekHex: this.attach.key,
         tables,
+        bytes: "ENCRYPTED-BYTES",
       });
       return [] as unknown as T[];
     }
@@ -331,6 +355,39 @@ describe("migratePlaintextToEncrypted", () => {
     expect(await driver.exists("/fake/nido_memory.db-shm")).toBe(false);
   });
 
+  it("asiento 15: tras verificar la cifrada, ceros sobre la principal en claro y sus sidecars antes de borrarlos", async () => {
+    driver.seedPlaintext(DB, { agent_facts: 5 });
+    driver.seedSidecar(DB, "-wal");
+    driver.seedSidecar(DB, "-shm");
+
+    await migratePlaintextToEncrypted(DB, DEK, driver);
+
+    const mainScrub = driver.scrubs.find((s) => s.path === "/fake/" + DB);
+    expect(mainScrub, "la principal en claro recibe la pasada de ceros").toBeDefined();
+    expect(mainScrub!.before).toContain("PLAINTEXT-MARKER");
+    expect(mainScrub!.after).toBe("\0".repeat(mainScrub!.before.length));
+    expect(mainScrub!.after.length).toBeGreaterThan(0);
+    // Los sidecars con datos también pasan por ceros antes de desaparecer.
+    for (const suffix of ["-wal", "-shm"]) {
+      const s = driver.scrubs.find((x) => x.path === `/fake/${DB}${suffix}`);
+      expect(s, `sidecar ${suffix} con ceros`).toBeDefined();
+      expect(s!.after).toBe("\0".repeat(s!.before.length));
+      expect(await driver.exists(`/fake/${DB}${suffix}`)).toBe(false);
+    }
+    // Tras migrar, ningún contenido que quede contiene los bytes en claro.
+    for (const f of driver.files.values()) expect(f.bytes ?? "").not.toContain("PLAINTEXT-MARKER");
+    for (const t of driver.texts.values()) expect(t).not.toContain("PLAINTEXT-MARKER");
+    expect(driver.fileKind("/fake/" + DB)).toBe("encrypted");
+  });
+
+  it("asiento 15: si la verificación de la cifrada falla, NO hay pasada de ceros sobre la original", async () => {
+    driver.seedPlaintext(DB, { agent_facts: 5, p2p_messages: 2 });
+    driver.tamperExport = true; // la huella no coincide → aborta en el paso 2
+    await expect(migratePlaintextToEncrypted(DB, DEK, driver)).rejects.toThrow(/no coincide/);
+    expect(driver.scrubs.filter((s) => s.path === "/fake/" + DB)).toEqual([]);
+    expect(driver.files.get("/fake/" + DB)?.bytes).toBe(PLAINTEXT_BYTES);
+  });
+
   it("fallo en export → la original queda intacta y no hay marcador", async () => {
     driver.seedPlaintext(DB, { agent_facts: 5 });
     driver.failExport = true;
@@ -397,6 +454,26 @@ describe("recoverInterruptedMigration", () => {
     expect(driver.fileKind("/fake/" + DB)).toBe("encrypted");
     expect(await driver.exists("/fake/nido_memory.db.sqlcipher")).toBe(true);
     expect(await driver.exists("/fake/nido_memory.db.migtmp")).toBe(false);
+  });
+
+  it("asiento 15: la recuperación que promueve el temporal también pasa ceros sobre la principal en claro", async () => {
+    driver.seedPlaintext(DB, { agent_facts: 5 });
+    driver.seedSidecar(DB, "-wal");
+    const src = await driver.openDb("/fake/" + DB);
+    await src.execAsync(
+      `ATTACH DATABASE '/fake/nido_memory.db.migtmp' AS nido_enc KEY "x'${DEK}'";`,
+    );
+    await src.getAllAsync(SQLCIPHER_EXPORT_SQL);
+    await src.closeAsync();
+
+    await recoverInterruptedMigration(DB, DEK, driver);
+
+    const mainScrub = driver.scrubs.find((s) => s.path === "/fake/" + DB);
+    expect(mainScrub).toBeDefined();
+    expect(mainScrub!.before).toContain("PLAINTEXT-MARKER");
+    expect(mainScrub!.after).toBe("\0".repeat(mainScrub!.before.length));
+    expect(driver.scrubs.some((s) => s.path === `/fake/${DB}-wal`)).toBe(true);
+    expect(driver.fileKind("/fake/" + DB)).toBe("encrypted");
   });
 
   it("temporal inválido + principal en claro → descarta y re-migra", async () => {
