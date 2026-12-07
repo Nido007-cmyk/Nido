@@ -7,7 +7,7 @@ completo en el teléfono. No hay cuenta, ni servidor, ni nube detrás:
 el modelo de lenguaje, la base de conocimiento, la memoria y todas
 las respuestas de seguridad viven en el aparato, y tras la
 configuración inicial la app trabaja sin conexión. Este documento
-describe cómo está construida la app hoy (versión 0.1.136). Para
+describe cómo está construida la app hoy (versión 0.1.137). Para
 saber qué hace, lee `README.es.md`; para compilarla, `AGENTS.es.md`.
 
 ## Reglas de diseño que el código hace cumplir
@@ -190,7 +190,7 @@ voz sin conexión mediante el reconocedor propio del aparato).
 Cada pull request corre en CI el comprobador de tipos y la suite
 automática entera, además del escaneo de secretos y la paridad de
 movimiento de la práctica de RCP. La corrida que construyó la
-0.1.136 pasó la batería automática entera en CI sin ningún fallo:
+0.1.137 pasó la batería automática entera en CI sin ningún fallo:
 11.119 pruebas en verde en vitest y 197 pruebas de componentes en
 jest sobre el candidato de la versión. Las reglas de comportamiento que nunca deben cambiar en
 silencio están escritas en la constitución
