@@ -236,7 +236,7 @@ interface Message {
   calls?: Array<{ value: string; label: string; tel: string }>;
   /** 0.1.59: answer shown verbatim from this NIDO Essentials guide chunk ("Open the full guide"). */
   guideChunkId?: string;
-  /** 0.1.61: where each sentence comes from (src/rag/provenance.ts). In memory only for now. */
+  /** 0.1.61: where each sentence comes from (src/rag/provenance.ts). CM-1: ahora se persiste en chat_messages y se restaura al reabrir. */
   provenance?: SentenceProvenance[];
   /**
    * Programa bounty, tanda 1: la tarjeta de evidencia primero
@@ -731,7 +731,7 @@ export function ChatScreen({
           const latest = ss[0];
           const records = await getSessionMessages(latest.id);
           followBottom.current = true;
-          setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, interrupted: r.interrupted, createdAt: r.createdAt })));
+          setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
           setActiveSessionId(latest.id);
           sessionSummaryRef.current = latest.summary ?? null;
         }
@@ -1238,7 +1238,7 @@ export function ChatScreen({
     await cancelBackgroundTask();
     const records = await getSessionMessages(id);
     followBottom.current = true;
-    setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, interrupted: r.interrupted, createdAt: r.createdAt })));
+    setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
     setActiveSessionId(id);
     choiceStoreRef.current.current = null;
     resetConversationState();
@@ -2881,7 +2881,7 @@ export function ChatScreen({
       }).catch(() => {});
 
       if (assistantText.trim().length > 0) {
-        await finishAssistantMessage(sessionId, assistantId, assistantText);
+        await finishAssistantMessage(sessionId, assistantId, assistantText, provenance);
       } else {
         await deleteMessage(assistantId);
       }

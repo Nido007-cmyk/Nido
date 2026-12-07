@@ -5,6 +5,7 @@
  */
 
 import { getDb, writeTransaction } from "../rag/db";
+import type { SentenceProvenance } from "../rag/provenance";
 import { WAL_CHECKPOINT_SQL } from "../security/secureDatabase";
 import { randomNonce, toHex } from "../p2p/crypto";
 
@@ -32,6 +33,47 @@ export interface ChatMessageRecord {
    * texto parcial con su aviso, o solo el aviso si no llegó ningún token.
    */
   interrupted: boolean;
+  /**
+   * CM-1 (auditoría completa 2026-12-06): la procedencia por frase de la
+   * respuesta (SentenceProvenance de rag/provenance.ts), persistida como
+   * JSON en la columna `provenance` de chat_messages. Antes solo vivía en
+   * memoria en la sesión viva y la insignia se perdía entera al reabrir
+   * la conversación. null = la respuesta no llevó procedencia (rutas sin
+   * grounding, mensajes del usuario, filas anteriores a esta columna) o
+   * el JSON guardado no se pudo interpretar (se falla a «sin insignia»,
+   * nunca a una insignia inventada).
+   */
+  provenance: SentenceProvenance[] | null;
+}
+
+/** Serializa la procedencia para la columna JSON; sin frases = NULL. */
+export function serializeProvenance(sentences: readonly SentenceProvenance[] | undefined | null): string | null {
+  if (!sentences || sentences.length === 0) return null;
+  return JSON.stringify(sentences);
+}
+
+/**
+ * Lee la procedencia guardada. Cualquier forma inesperada (JSON roto,
+ * algo que no sea una lista de {text, origin:{kind}}) devuelve null:
+ * la insignia restaurada tiene que ser la que se guardó, no una
+ * reconstrucción.
+ */
+export function parseProvenance(raw: string | null | undefined): SentenceProvenance[] | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    for (const item of parsed) {
+      if (typeof item !== "object" || item === null) return null;
+      const rec = item as { text?: unknown; origin?: unknown };
+      if (typeof rec.text !== "string") return null;
+      if (typeof rec.origin !== "object" || rec.origin === null) return null;
+      if (typeof (rec.origin as { kind?: unknown }).kind !== "string") return null;
+    }
+    return parsed as SentenceProvenance[];
+  } catch {
+    return null;
+  }
 }
 
 function newId(): string {
@@ -84,8 +126,9 @@ export async function getMessages(sessionId: string): Promise<ChatMessageRecord[
     created_at: number;
     rating: "up" | "down" | null;
     interrupted: number;
+    provenance: string | null;
   }>(
-    `SELECT m.id, m.session_id, m.role, m.text, m.created_at, f.rating, m.interrupted
+    `SELECT m.id, m.session_id, m.role, m.text, m.created_at, f.rating, m.interrupted, m.provenance
      FROM chat_messages m
      LEFT JOIN answer_feedback f ON f.message_id = m.id
      WHERE m.session_id = ? ORDER BY m.created_at ASC`,
@@ -99,6 +142,7 @@ export async function getMessages(sessionId: string): Promise<ChatMessageRecord[
     createdAt: r.created_at,
     feedback: r.rating,
     interrupted: r.interrupted === 1,
+    provenance: parseProvenance(r.provenance),
   }));
 }
 
@@ -113,7 +157,8 @@ export async function addMessage(
   sessionId: string,
   role: "user" | "assistant",
   text: string,
-  id: string = newId()
+  id: string = newId(),
+  provenance?: readonly SentenceProvenance[] | null
 ): Promise<void> {
   // R2: el INSERT + el UPDATE van en una sola transacción guardada: o se
   // aplican ambos bajo el ciclo de vida vigente, o el mensaje obsoleto falla
@@ -121,8 +166,8 @@ export async function addMessage(
   const now = Date.now();
   await writeTransaction(async (txn) => {
     await txn.runAsync(
-      `INSERT INTO chat_messages (id, session_id, role, text, created_at) VALUES (?, ?, ?, ?, ?)`,
-      [id, sessionId, role, text, now]
+      `INSERT INTO chat_messages (id, session_id, role, text, created_at, provenance) VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, sessionId, role, text, now, serializeProvenance(provenance)]
     );
     await txn.runAsync(`UPDATE chat_sessions SET updated_at = ? WHERE id = ?`, [now, sessionId]);
   });
@@ -162,14 +207,19 @@ export async function updateAssistantDraft(id: string, text: string): Promise<vo
  * upsert para valer igual si la fila borrador no llegó a crearse (un fallo
  * de escritura al empezar no puede costar la respuesta ya generada).
  */
-export async function finishAssistantMessage(sessionId: string, id: string, text: string): Promise<void> {
+export async function finishAssistantMessage(
+  sessionId: string,
+  id: string,
+  text: string,
+  provenance?: readonly SentenceProvenance[] | null
+): Promise<void> {
   // R2: ver addMessage (misma transacción guardada).
   const now = Date.now();
   await writeTransaction(async (txn) => {
     await txn.runAsync(
-      `INSERT INTO chat_messages (id, session_id, role, text, created_at, interrupted) VALUES (?, ?, 'assistant', ?, ?, 0)
-       ON CONFLICT(id) DO UPDATE SET text = excluded.text, interrupted = 0`,
-      [id, sessionId, text, now]
+      `INSERT INTO chat_messages (id, session_id, role, text, created_at, interrupted, provenance) VALUES (?, ?, 'assistant', ?, ?, 0, ?)
+       ON CONFLICT(id) DO UPDATE SET text = excluded.text, interrupted = 0, provenance = excluded.provenance`,
+      [id, sessionId, text, now, serializeProvenance(provenance)]
     );
     await txn.runAsync(`UPDATE chat_sessions SET updated_at = ? WHERE id = ?`, [now, sessionId]);
   });
