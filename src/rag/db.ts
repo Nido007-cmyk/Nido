@@ -404,7 +404,8 @@ async function openAndMigrate(): Promise<SecureDbHandle> {
       role TEXT NOT NULL,
       text TEXT NOT NULL,
       created_at INTEGER NOT NULL,
-      interrupted INTEGER NOT NULL DEFAULT 0
+      interrupted INTEGER NOT NULL DEFAULT 0,
+      provenance TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_chat_messages_session
       ON chat_messages(session_id, created_at);
@@ -559,6 +560,16 @@ async function openAndMigrate(): Promise<SecureDbHandle> {
   const msgColumns = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(chat_messages)`);
   if (!msgColumns.some((c) => c.name === "interrupted")) {
     await db.execAsync(`ALTER TABLE chat_messages ADD COLUMN interrupted INTEGER NOT NULL DEFAULT 0`);
+  }
+
+  // CM-1 (auditoría completa 2026-12-06): la procedencia por frase se
+  // calculaba pero no se guardaba; la insignia se perdía al reabrir la
+  // conversación. Columna aditiva JSON, mismo patrón que `interrupted`:
+  // las instalaciones nuevas la tienen por el CREATE TABLE; las
+  // existentes, por este ALTER. Las filas viejas quedan con NULL
+  // (sin procedencia conocida), nunca con una reconstruida.
+  if (!msgColumns.some((c) => c.name === "provenance")) {
+    await db.execAsync(`ALTER TABLE chat_messages ADD COLUMN provenance TEXT`);
   }
 
   // Storage budget (upstream item 4, adapted): track last access for LRU eviction.

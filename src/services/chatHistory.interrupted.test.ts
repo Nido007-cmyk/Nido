@@ -76,7 +76,8 @@ describe("ciclo de vida de la respuesta interrumpida", () => {
     expect(up).toBeDefined();
     expect(up!.sql).toContain("ON CONFLICT(id) DO UPDATE");
     expect(up!.sql).toContain("interrupted = 0");
-    expect(up!.params).toEqual(["m1", "s1", "Había una vez un zorro que vivía en un faro.", expect.any(Number)]);
+    // CM-1: el INSERT lleva además la columna provenance (null sin frases).
+    expect(up!.params).toEqual(["m1", "s1", "Había una vez un zorro que vivía en un faro.", expect.any(Number), null]);
   });
 
   it("sin respuesta que guardar, la fila borrador se borra", async () => {
