@@ -314,9 +314,31 @@ export class ModelManager {
           return undefined;
         }
       }
+      // Frente B (0.1.141): the offset to resume from is what the staging
+      // file REALLY holds, not the token's number. expo-file-system resumes
+      // by appending to the end of the file while asking the server for
+      // `Range: bytes=<resumeData>-`; the token is written only at a pause,
+      // so after pause → resume → the app being killed, the file is longer
+      // than the token says and the old offset spliced the same bytes in
+      // twice (caught only after the whole model arrived, as a size
+      // mismatch, and the download restarted from zero).
+      const stagedSize = stagingInfo.size ?? 0;
+      if (stagedSize <= 0) {
+        dlog(asset.id, "staging file is empty — starting from zero");
+        return undefined;
+      }
+      if (stagedSize > asset.sizeBytes) {
+        dlog(asset.id, `staging holds ${stagedSize} bytes, more than the ${asset.sizeBytes} expected — discarding it, starting from zero`);
+        await FileSystem.deleteAsync(staging, { idempotent: true }).catch(() => {});
+        await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
+        return undefined;
+      }
+      if (String(stagedSize) !== parsed.resumeData) {
+        dlog(asset.id, `resume token said ${parsed.resumeData} bytes but staging holds ${stagedSize} — resuming from the file`);
+      }
       dlog(
         asset.id,
-        `restoring paused resumable from token (staging has ${stagingInfo.size ?? 0} bytes)`
+        `restoring paused resumable from token (staging has ${stagedSize} bytes)`
       );
       // F-01: the token's stored url/options are NEVER used — the
       // resumable is rebuilt with the gate-validated sourceUrl and
@@ -326,7 +348,7 @@ export class ModelManager {
         staging,
         {},
         onDownloadProgress,
-        parsed.resumeData
+        String(stagedSize)
       );
     } catch (e: any) {
       dlog(asset.id, `corrupt resume token (${e?.message ?? String(e)}) — starting from zero`);
@@ -845,10 +867,32 @@ export class ModelManager {
       }, this.inactivityTimeoutMs);
     };
 
+    // Frente B (0.1.141): a body that would end past the catalog size can
+    // never be this model. expo reports totalBytesExpectedToWrite as the
+    // response length plus the resume offset, so a server that ignores the
+    // Range header (answering 200 with the whole file) shows up on the very
+    // first progress event as offset + full size. The transfer is stopped
+    // there instead of downloading the whole model again only to fail the
+    // size check at the end.
+    let oversize = false;
     const transferProgressCb = (data: {
       totalBytesWritten: number;
       totalBytesExpectedToWrite: number;
     }) => {
+      if (
+        !oversize &&
+        (data.totalBytesWritten > asset.sizeBytes || data.totalBytesExpectedToWrite > asset.sizeBytes)
+      ) {
+        oversize = true;
+        clearTimeout(timer);
+        dlog(
+          asset.id,
+          `OVERSIZE: progress ${data.totalBytesWritten}/${data.totalBytesExpectedToWrite} exceeds the ${asset.sizeBytes} expected — stopping`
+        );
+        downloadResumable?.pauseAsync().catch(() => {});
+        return;
+      }
+      if (oversize) return;
       resetInactivityTimer();
       progressCallbackCount++;
       lastBytesWritten = data.totalBytesWritten;
@@ -941,9 +985,37 @@ export class ModelManager {
     this.pausedDownloads.set(asset.id, downloadResumable);
     resetInactivityTimer();
 
+    // Frente B (0.1.141): the staging file already holds every byte (the
+    // app died after the last byte landed but before verification). A
+    // resume would ask for `bytes=<size>-`, which a server answers 416, and
+    // that used to delete a complete file. Go straight to the size and
+    // SHA-256 checks below instead: they decide, as for any download.
+    const stagedComplete = !!resuming && stagedBytes === asset.sizeBytes;
+    if (stagedComplete) dlog(asset.id, "staging already holds the full size — verifying without a request");
+    const discardOversize = async (): Promise<never> => {
+      this.pausedDownloads.delete(asset.id);
+      downloadsOwningFile.delete(asset.id);
+      await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {});
+      await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
+      const failure = new DownloadFailure({
+        code: "interrupted",
+        kind: "transient",
+        canResume: false,
+        assetId: asset.id,
+        bytesReceived: lastBytesWritten,
+        bytesExpected: asset.sizeBytes,
+        detail: `server body would exceed the expected ${asset.sizeBytes} bytes (range ignored or another file) — partial discarded, a retry restarts from zero`,
+      });
+      await recordFailed(failure);
+      auditFail(failure.detail ?? failure.code, lastBytesWritten);
+      throw failure;
+    };
+
     let result: FileSystem.FileSystemDownloadResult | undefined;
     try {
-      result = await (resuming ? downloadResumable.resumeAsync() : downloadResumable.downloadAsync());
+      result = stagedComplete
+        ? ({ uri: stagingPath, status: 206, headers: {}, mimeType: null } as FileSystem.FileSystemDownloadResult)
+        : await (resuming ? downloadResumable.resumeAsync() : downloadResumable.downloadAsync());
       dlog(
         asset.id,
         `${resuming ? "resumeAsync" : "downloadAsync"}() resolved — ` +
@@ -954,6 +1026,7 @@ export class ModelManager {
       clearTimeout(timer);
       const rawMessage = e?.message ?? String(e);
       dlog(asset.id, `${resuming ? "resumeAsync" : "downloadAsync"}() THREW: ${rawMessage} (timedOut=${timedOut})`);
+      if (oversize) await discardOversize();
       if (timedOut) {
         // Paused, not deleted — stays in pausedDownloads for the next call
         // to pick up, so canResume=true and the user message honestly says
@@ -1025,6 +1098,7 @@ export class ModelManager {
       clearTimeout(timer);
     }
 
+    if (oversize) await discardOversize();
     if (!result) {
       // resolves to undefined on pause too, not just cancel — same
       // stalled/paused case as the throw path above, just via the resolve
