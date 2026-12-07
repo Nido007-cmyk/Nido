@@ -82,11 +82,18 @@ describe("CPC-2: vida mínima de la cadena con la DEK", () => {
         const p = path.join(dir, e.name);
         if (e.isDirectory()) walk(p);
         else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.(ts|tsx)$/.test(e.name)) {
-          const src = fs.readFileSync(p, "utf-8");
-          const n =
-            (src.match(/PRAGMA key = "x'/g) ?? []).length +
-            (src.match(/PRAGMA rekey = "x'/g) ?? []).length +
-            (src.match(/AS nido_enc KEY "x'/g) ?? []).length;
+          // Auditoría 0.1.138 (H-07): el censo contaba un comentario
+          // (la cabecera de secureDatabase.ts) y no veía el ATTACH con
+          // clave, cuyo alias va interpolado (`AS ${SQLCIPHER_EXPORT_ALIAS}
+          // KEY "x'…`). Ahora se quitan los comentarios y se cuenta toda
+          // cadena SQL que ponga una clave cruda: PRAGMA key, PRAGMA rekey
+          // y cualquier `KEY "x'` (ATTACH).
+          const code = fs
+            .readFileSync(p, "utf-8")
+            .split("\n")
+            .filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l))
+            .join("\n");
+          const n = (code.match(/(?:PRAGMA (?:re)?key = |\bKEY )"x'/gi) ?? []).length;
           if (n > 0) found[path.relative(repoRoot, p)] = n;
         }
       }

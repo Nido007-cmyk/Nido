@@ -49,9 +49,33 @@ export function getActionLogPersistenceState(): ActionLogPersistenceState {
   return actionLogPersistenceState;
 }
 
+let actionLogSaveFailures = 0;
+
+/** Entradas del registro de acciones que no se pudieron guardar en esta sesión. */
+export function getActionLogSaveFailures(): number {
+  return actionLogSaveFailures;
+}
+
+/**
+ * Auditoría 0.1.138 (H-06): el reintento de arranque solo cubre instalar
+ * el sumidero; guardar de verdad ocurre después, entrada a entrada, y sus
+ * fallos se tragaban con `.catch(() => {})` en actionLogStore. Ahora cada
+ * fallo al guardar cuenta, marca el estado como "failed" y deja UN aviso
+ * de diagnóstico por sesión (sin datos del usuario, solo el mensaje del
+ * error), para no inundar el registro si la base sigue sin estar.
+ */
+export function reportActionLogSaveFailure(e: unknown, warn: WarnFn = defaultWarn): void {
+  actionLogSaveFailures++;
+  actionLogPersistenceState = "failed";
+  if (actionLogSaveFailures === 1) {
+    warn("una entrada del registro de acciones no se pudo guardar; queda solo en memoria", detailOf(e));
+  }
+}
+
 /** Solo para tests: restablece el estado entre casos. */
 export function resetActionLogPersistenceStateForTests(): void {
   actionLogPersistenceState = "pending";
+  actionLogSaveFailures = 0;
 }
 
 /**
@@ -94,11 +118,14 @@ export async function startActionLogPersistenceWithRetry(
  */
 export async function loadDisabledToolsWithDiagnostic(
   load: () => Promise<readonly string[]>,
-  apply: (names: readonly string[]) => void,
+  apply: (names: readonly string[]) => void | Promise<void>,
   warn: WarnFn = defaultWarn,
 ): Promise<boolean> {
   try {
-    apply(await load());
+    // Auditoría 0.1.138 (H-09): `apply` puede ser asíncrono (App.tsx
+    // importa toolPermissions dentro); se espera, para que su fallo cuente
+    // como fallo y no quede una promesa rechazada sin capturar.
+    await apply(await load());
     return true;
   } catch (e) {
     warn(
