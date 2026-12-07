@@ -28,7 +28,9 @@
  *   verificar integridad, esquema y conteos de la temporal cifrada.
  * - Ante cualquier fallo: la original sigue intacta y se lanza (nunca se
  *   continúa en claro en silencio, nunca se presenta una base vacía como éxito).
- * - La única operación destructiva es el rename; la recuperación es idempotente.
+ * - Las operaciones destructivas (pasada de ceros sobre el fichero en
+ *   claro, su borrado y el rename que trae la cifrada) ocurren solo tras
+ *   verificar la copia cifrada; la recuperación es idempotente.
  *
  * Diseño testeable: el acceso a SQLite y al sistema de ficheros va tras
  * `SecureDbDriver`, inyectable en tests. En producción es expo-sqlite +
@@ -80,6 +82,14 @@ export interface SecureDbDriver {
   remove(path: string): Promise<void>;
   rename(from: string, to: string): Promise<void>;
   writeFile(path: string, content: string): Promise<void>;
+  /**
+   * Asiento 15 (auditoría 2026-12-06): sobrescribe el contenido de un
+   * fichero con ceros en su longitud actual, sin borrarlo. Opcional en
+   * la interfaz para no romper los drivers de prueba antiguos; el de
+   * producción lo implementa siempre, y `scrubFileWithZeros` es de
+   * mejor esfuerzo cuando un driver no lo ofrece.
+   */
+  scrubWithZeros?(path: string): Promise<void>;
   dbDir(): string;
 }
 
@@ -397,6 +407,18 @@ function prodDriver(): SecureDbDriver {
       writeFile: async (path: string, content: string) => {
         await FileSystem.writeAsStringAsync(path, content);
       },
+      scrubWithZeros: async (path: string) => {
+        // Asiento 15: expo-file-system no da un fd con escritura por
+        // desplazamiento (la vía de PC), solo escritura de fichero
+        // entero: los ceros van en una sola escritura de la longitud
+        // del fichero. "\0" es un byte 0x00 en UTF-8, así que la
+        // longitud en caracteres es la longitud en bytes.
+        const info = await FileSystem.getInfoAsync(path);
+        if (!info.exists) return;
+        const size = (info as { size?: unknown }).size;
+        if (typeof size !== "number" || size <= 0) return;
+        await FileSystem.writeAsStringAsync(path, "\0".repeat(size));
+      },
       openDb: async (path: string): Promise<SecureDbHandle> => {
         const slash = path.lastIndexOf("/");
         const db = await SQLite.openDatabaseAsync(
@@ -688,6 +710,34 @@ async function removeWithSidecars(driver: SecureDbDriver, mainPath: string): Pro
 }
 
 /**
+ * Asiento 15 (auditoría completa 2026-12-06, contraste con PC): antes de
+ * eliminar un fichero EN CLARO, sobrescribir su contenido con ceros en
+ * su longitud, como hace PC (secureDatabase.ts de PC: scrubAndClose /
+ * scrubAndRemove). Mejor esfuerzo, como en PC: un fallo de la pasada de
+ * ceros nunca tumba una migración ya verificada.
+ *
+ * Asiento honesto de plataforma: en memoria flash el controlador puede
+ * no borrar físicamente los bloques al sobrescribir (wear leveling),
+ * igual que PC asienta lo mismo de los SSD. La pasada garantiza que el
+ * fichero, tal como lo lee el sistema, ya no contiene los bytes en
+ * claro; no promete el borrado físico del medio.
+ */
+export async function scrubFileWithZeros(driver: SecureDbDriver, path: string): Promise<void> {
+  if (!driver.scrubWithZeros) return;
+  try {
+    await driver.scrubWithZeros(path);
+  } catch {
+    /* mejor esfuerzo: la migración verificada no depende de esta pasada */
+  }
+}
+
+/** Ceros sobre un fichero en claro y después fuera (mejor esfuerzo). */
+async function scrubAndRemove(driver: SecureDbDriver, path: string): Promise<void> {
+  await scrubFileWithZeros(driver, path);
+  await driver.remove(path).catch(() => {});
+}
+
+/**
  * Verifica que `path` abre con la clave y pasa integrity_check.
  * Cierra la base al terminar (éxito o fallo).
  */
@@ -755,11 +805,21 @@ export async function migratePlaintextToEncrypted(
   // 2. Verificar la temporal: abre con la clave, integrity_check y huella idéntica.
   await verifyEncryptedDatabase(d, p.tmp, dekHex, label, fingerprint);
 
-  // 3. Sustitución atómica: el rename sobrescribe la original en claro.
-  //    Es la única operación destructiva y ocurre DESPUÉS de verificar.
+  // 3. Asiento 15: SOLO con la cifrada ya verificada (paso 2), ceros
+  //    sobre los ficheros en claro —sidecars primero, luego la principal—
+  //    y fuera. PC mantiene el inodo viejo abierto tras el rename y lo
+  //    borra al final; expo-file-system no da fds, así que aquí la
+  //    pasada va antes del rename y la principal se elimina tras los
+  //    ceros: si el proceso muere entre el remove y el rename, queda el
+  //    temporal verificado y el estado MIGRATION_IN_PROGRESS, cuya
+  //    recuperación lo promueve (nunca se pierde la copia cifrada).
+  for (const s of p.sidecars) await scrubAndRemove(d, s);
+  await scrubFileWithZeros(d, p.main);
+  await d.remove(p.main).catch(() => {});
+  // 4. Sustitución: el rename trae la cifrada verificada al sitio de la
+  //    principal. Es la operación que cierra la migración y ocurre
+  //    DESPUÉS de verificar y de la pasada de ceros.
   await d.rename(p.tmp, p.main);
-  // 4. Sidecars de la base antigua (pertenecen al fichero en claro): fuera.
-  for (const s of p.sidecars) await d.remove(s).catch(() => {});
   // 5. Marcador de migración completada.
   await d.writeFile(
     p.marker,
@@ -862,10 +922,16 @@ export async function recoverInterruptedMigration(
     }
   })();
   if (tmpValid) {
-    // El rename es la única operación destructiva y ocurre DESPUÉS de la
-    // prueba de contenido.
+    // Asiento 15: el temporal ya demostró el contenido de la principal;
+    // antes de sustituirla, ceros sobre ella y sus sidecars en claro y
+    // fuera, en el mismo orden seguro que la migración (verificar →
+    // ceros → remove → rename).
+    for (const s of p.sidecars) await scrubAndRemove(d, s);
+    if (mainExists) {
+      await scrubFileWithZeros(d, p.main);
+      await d.remove(p.main).catch(() => {});
+    }
     await d.rename(p.tmp, p.main);
-    for (const s of p.sidecars) await d.remove(s).catch(() => {});
     await d.writeFile(
       p.marker,
       JSON.stringify({ v: 1, cipher: "sqlcipher4", migratedAt: new Date().toISOString(), db: name }),

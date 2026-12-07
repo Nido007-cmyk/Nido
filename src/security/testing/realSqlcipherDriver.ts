@@ -244,6 +244,21 @@ export function makeRealSqlcipherDriver(dir: string): SecureDbDriver {
     writeFile: async (p: string, content: string) => {
       await fs.promises.writeFile(p, content, "utf8");
     },
+    scrubWithZeros: async (p: string) => {
+      // Como PC: ceros en la longitud del fichero, por bloques, con fsync.
+      const fh = await fs.promises.open(p, "r+");
+      try {
+        const { size } = await fh.stat();
+        const zeros = Buffer.alloc(Math.min(size, 1 << 20));
+        let off = 0;
+        while (off < size) {
+          off += (await fh.write(zeros, 0, Math.min(zeros.length, size - off), off)).bytesWritten;
+        }
+        await fh.sync();
+      } finally {
+        await fh.close();
+      }
+    },
     openDb: async (p: string) => makeHandle(new BridgeConnection(p)),
   };
 }
