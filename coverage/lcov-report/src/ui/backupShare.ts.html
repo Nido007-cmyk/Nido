@@ -1,0 +1,646 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/ui/backupShare.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/ui</a> backupShare.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">1.61% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>1/62</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>0/26</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>0/10</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">1.81% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>1/55</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line low'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+&nbsp;
+/**
+ * backupShare.ts — creación y compartido de backups desde la UI.
+ *
+ * TESTFIX-2026-10-08 (Fix 6): "Crear backup" escribía a la carpeta privada
+ * del app (/data/user/0/...), inalcanzable para el usuario y para el
+ * document picker de "Restaurar backup" — el round-trip era imposible
+ * (evidencia física). Este módulo añade el compartido vía el share sheet
+ * del sistema para que el archivo salga a un lugar accesible.
+ *
+ * La clave la muestra BackupKeyModal (copiable) en ambas rutas desde
+ * 2026-10-12; antes la tarjeta de Ajustes la ponía en una alerta del
+ * sistema cuyo texto no se puede copiar.
+ */
+&nbsp;
+import * as Sharing from "expo-sharing";
+import * as FS from "expo-file-system/legacy";
+import { createBackup, exportDatabaseKey, knowledgeBackupUriFor } from "../security/backup";
+import { BackupError } from "../security/backupErrors";
+&nbsp;
+export interface CreatedBackup {
+  path: string;
+  /**
+   * La clave en hex, o null si no se exportó. T-03 de la 0.1.99
+   * (m-65, decisión del dueño): sin bloqueo del dispositivo la clave
+   * no sale — ni se muestra ni se exporta; el respaldo se crea
+   * igual. key === null ⇔ noLock === true.
+   */
+  key: string | null;
+  /** 0.1.29 (B-2): el teléfono no tiene PIN; la pantalla debe avisar. */
+  noLock: boolean;
+}
+&nbsp;
+/** Grupos de respaldo local que se conservan (el más reciente y el anterior). */
+export const LOCAL_BACKUPS_KEPT = 2;
+&nbsp;
+/**
+ * T-03 de la 0.1.99 (m-64): poda de los respaldos locales. Cada
+ * «Crear backup» dejaba un grupo completo (`.db` + `.knowledge.db` +
+ * `.manifest.json`: una copia entera de las dos bases) en el
+ * directorio de documentos y nada lo borraba jamás fuera del wipe
+ * total: N respaldos, N copias. Se conservan los `keep` grupos más
+ * recientes y se borran los demás enteros. Best-effort: nunca lanza
+ * (una poda fallida no puede tumbar la creación del respaldo).
+ * Devuelve cuántos ficheros borró.
+ */
+export async function <span class="fstat-no" title="function not covered" >pruneLocalBackups(</span>keep: number = <span class="branch-0 cbranch-no" title="branch not covered" >LOCAL_BACKUPS_KEPT)</span>: Promise&lt;number&gt; {
+<span class="cstat-no" title="statement not covered" >  try {</span>
+    const dir = <span class="cstat-no" title="statement not covered" >FS.documentDirectory;</span>
+<span class="cstat-no" title="statement not covered" >    if (!dir) <span class="cstat-no" title="statement not covered" >return 0;</span></span>
+    const names = <span class="cstat-no" title="statement not covered" >await FS.readDirectoryAsync(dir).catch(<span class="fstat-no" title="function not covered" >()</span> =&gt; <span class="cstat-no" title="statement not covered" >[] as string[])</span>;</span>
+    const mains = <span class="cstat-no" title="statement not covered" >names</span>
+      .filter(<span class="fstat-no" title="function not covered" >(n</span>) =&gt; <span class="cstat-no" title="statement not covered" >n.startsWith("nido-backup-") &amp;&amp; n.endsWith(".db") &amp;&amp; !n.endsWith(".knowledge.db"))</span>
+      .sort();
+    let deleted = <span class="cstat-no" title="statement not covered" >0;</span>
+<span class="cstat-no" title="statement not covered" >    for (const main of mains.slice(0, Math.max(0, mains.length - keep))) {</span>
+      const group = <span class="cstat-no" title="statement not covered" >[main, main.replace(/\.db$/, ".knowledge.db"), `${main}.manifest.json`];</span>
+<span class="cstat-no" title="statement not covered" >      for (const name of group) {</span>
+<span class="cstat-no" title="statement not covered" >        if (!names.includes(name)) <span class="cstat-no" title="statement not covered" >continue;</span></span>
+<span class="cstat-no" title="statement not covered" >        await FS.deleteAsync(`${dir}${name}`, { idempotent: true }).catch(<span class="fstat-no" title="function not covered" >()</span> =&gt; {});</span>
+<span class="cstat-no" title="statement not covered" >        deleted++;</span>
+      }
+    }
+<span class="cstat-no" title="statement not covered" >    return deleted;</span>
+  } catch {
+<span class="cstat-no" title="statement not covered" >    return 0;</span>
+  }
+}
+&nbsp;
+/** Crea el backup y devuelve ruta + clave (o null sin bloqueo, m-65). */
+export async function <span class="fstat-no" title="function not covered" >createBackupFile(</span>unlockReason = <span class="branch-0 cbranch-no" title="branch not covered" >"Crear backup")</span>: Promise&lt;CreatedBackup&gt; {
+  // FIX 2026-10-09 (NEW-CR-2): biométrico obligatorio antes de exponer la DEK.
+  // Antes se mostraba sin autenticación en el flujo real.
+  const { unlockForSecret } = <span class="cstat-no" title="statement not covered" >await import("../security/biometricGate");</span>
+  let noLock = <span class="cstat-no" title="statement not covered" >false;</span>
+<span class="cstat-no" title="statement not covered" >  try {</span>
+<span class="cstat-no" title="statement not covered" >    noLock = (await unlockForSecret(unlockReason)) === "no-lock";</span>
+  } catch {
+<span class="cstat-no" title="statement not covered" >    throw new BackupError("authCancelled", "Autenticación cancelada");</span>
+  }
+  const timestamp = <span class="cstat-no" title="statement not covered" >new Date()</span>
+    .toISOString()
+    .replace(/[:.]/g, "-")
+    .slice(0, 19);
+  const dest = <span class="cstat-no" title="statement not covered" >`${FS.documentDirectory}nido-backup-${timestamp}.db`;</span>
+<span class="cstat-no" title="statement not covered" >  await createBackup(dest);</span>
+  // m-64: con el respaldo nuevo ya en disco, la poda deja el
+  // directorio acotado a los dos grupos más recientes.
+<span class="cstat-no" title="statement not covered" >  await pruneLocalBackups().catch(<span class="fstat-no" title="function not covered" >()</span> =&gt; <span class="cstat-no" title="statement not covered" >0)</span>;</span>
+  // m-65: sin bloqueo del dispositivo, la clave no se exporta
+  // siquiera: no hay nada que mostrar ni que copiar. El respaldo
+  // creado queda en disco como siempre.
+  const key = <span class="cstat-no" title="statement not covered" >noLock ? null : await exportDatabaseKey();</span>
+<span class="cstat-no" title="statement not covered" >  return { path: dest, key, noLock };</span>
+}
+&nbsp;
+/** Ruta del backup más reciente, o null si no hay ninguno. */
+export async function <span class="fstat-no" title="function not covered" >findLatestBackup(</span>): Promise&lt;string | null&gt; {
+  const files = <span class="cstat-no" title="statement not covered" >await FS.readDirectoryAsync(FS.documentDirectory ?? "");</span>
+  // T-29 de la 0.1.99: el filtro excluye el `.knowledge.db` con la
+  // misma condición que la poda de T-03 usa en este fichero. Sin la
+  // exclusión, el orden alfabético ponía el de conocimiento el
+  // último y esta función lo devolvía como si fuera el principal:
+  // el compartir de ModelSetupScreen empaquetaba la base de
+  // conocimiento como principal (createPortableBundle deriva de la
+  // ruta el manifest y el propio knowledge). Defecto preexistente
+  // (era TESTFIX-2026-10-08) cazado por la re-auditoría de la zona 4.
+  const backups = <span class="cstat-no" title="statement not covered" >files</span>
+    .filter(<span class="fstat-no" title="function not covered" >(f</span>) =&gt; <span class="cstat-no" title="statement not covered" >f.startsWith("nido-backup-") &amp;&amp; f.endsWith(".db") &amp;&amp; !f.endsWith(".knowledge.db"))</span>
+    .sort();
+<span class="cstat-no" title="statement not covered" >  if (backups.length === 0) <span class="cstat-no" title="statement not covered" >return null;</span></span>
+<span class="cstat-no" title="statement not covered" >  return `${FS.documentDirectory}${backups[backups.length - 1]}`;</span>
+}
+&nbsp;
+/**
+ * Copia el backup (y sus acompañantes .manifest.json / .knowledge.db si
+ * existen) a una carpeta elegida por el usuario vía SAF (Descargas).
+ * Devuelve los nombres copiados, o null si no se concedió el permiso de
+ * carpeta. Extraído de BackupScreen (2026-10-12) para que la tarjeta de
+ * Ajustes ofrezca exactamente el mismo guardado.
+ */
+export async function <span class="fstat-no" title="function not covered" >saveBackupToFolder(</span>sourcePath: string): Promise&lt;string[] | null&gt; {
+  const perms = <span class="cstat-no" title="statement not covered" >await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();</span>
+<span class="cstat-no" title="statement not covered" >  if (!perms.granted) <span class="cstat-no" title="statement not covered" >return null;</span></span>
+  // FIX 2026-10-09 (C1): copiar los 3 archivos (db + manifest + knowledge).
+  // Si no, K1/K2/K3 no protegen el flujo de Descargas.
+  // Auditoría completa 2026-10-31 (F3-02): el nombre del acompañante de
+  // conocimiento sale de knowledgeBackupUriFor, la única fuente (A2).
+  // Aquí se buscaba "X.db.knowledge.db" por concatenación, un fichero
+  // que createBackup nunca escribe ("X.knowledge.db"): el guardado en
+  // Descargas nunca copiaba el conocimiento, en silencio.
+  const filesToCopy = <span class="cstat-no" title="statement not covered" >[sourcePath];</span>
+<span class="cstat-no" title="statement not covered" >  for (const extra of [`${sourcePath}.manifest.json`, knowledgeBackupUriFor(sourcePath)]) {</span>
+<span class="cstat-no" title="statement not covered" >    try {</span>
+      const info = <span class="cstat-no" title="statement not covered" >await FS.getInfoAsync(extra);</span>
+<span class="cstat-no" title="statement not covered" >      if (info.exists) <span class="cstat-no" title="statement not covered" >filesToCopy.push(extra);</span></span>
+    } catch { /* noop */ }
+  }
+  const copied: string[] = <span class="cstat-no" title="statement not covered" >[];</span>
+<span class="cstat-no" title="statement not covered" >  for (const srcUri of filesToCopy) {</span>
+    const fileName = <span class="cstat-no" title="statement not covered" >srcUri.split("/").pop() ?? "nido-backup.db";</span>
+    const destUri = <span class="cstat-no" title="statement not covered" >await FS.StorageAccessFramework.createFileAsync(</span>
+      perms.directoryUri,
+      fileName,
+      "application/octet-stream"
+    );
+    const content = <span class="cstat-no" title="statement not covered" >await FS.readAsStringAsync(srcUri, {</span>
+      encoding: FS.EncodingType.Base64,
+    });
+<span class="cstat-no" title="statement not covered" >    await FS.writeAsStringAsync(destUri, content, {</span>
+      encoding: FS.EncodingType.Base64,
+    });
+<span class="cstat-no" title="statement not covered" >    copied.push(fileName);</span>
+  }
+  // Auditoría completa 2026-10-31 (F3-09): SOLO aquí se registra la
+  // fecha del respaldo para la puerta D9 de la bóveda. Guardar en
+  // una carpeta elegida por el usuario es la única salida con
+  // confirmación real: crear el fichero en el directorio privado no
+  // saca nada del aparato, y la hoja de compartir de Android no
+  // avisa de si el destino guardó algo.
+  const { recordBackupMade } = <span class="cstat-no" title="statement not covered" >await import("../security/vaultBackupGate");</span>
+<span class="cstat-no" title="statement not covered" >  await recordBackupMade();</span>
+<span class="cstat-no" title="statement not covered" >  return copied;</span>
+}
+&nbsp;
+/**
+ * Abre el share sheet del sistema con el backup como bundle portable.
+ * FIX 2026-10-09 (CR-1): usa createPortableBundle para incluir db + manifest
+ * + knowledge en un solo archivo. Así K1/K2/K3 protegen el flujo real.
+ * Lanza si el compartido no está disponible en el dispositivo.
+ */
+export async function <span class="fstat-no" title="function not covered" >shareBackupFile(</span>path: string): Promise&lt;void&gt; {
+  const available = <span class="cstat-no" title="statement not covered" >await Sharing.isAvailableAsync();</span>
+<span class="cstat-no" title="statement not covered" >  if (!available) {</span>
+<span class="cstat-no" title="statement not covered" >    throw new Error("sharing-unavailable");</span>
+  }
+  const { createPortableBundle } = <span class="cstat-no" title="statement not covered" >await import("../security/backup");</span>
+  const bundleUri = <span class="cstat-no" title="statement not covered" >await createPortableBundle(path);</span>
+<span class="cstat-no" title="statement not covered" >  await Sharing.shareAsync(bundleUri);</span>
+}
+&nbsp;
+&nbsp;
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-12-07T15:09:17.198Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    
