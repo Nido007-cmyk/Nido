@@ -26,6 +26,7 @@
  * it just was never consulted at open time before M-35.
  */
 import * as FileSystem from "expo-file-system/legacy";
+import { writeFileAtomic } from "../utils/atomicFile";
 import type { PackOrigin } from "./packImport";
 
 export const IMPORTED_PACKS_REGISTRY_NAME = "imported-packs.json";
@@ -64,5 +65,8 @@ export async function writeImportedPacks(packs: Record<string, ImportedPackRecor
   await FileSystem.makeDirectoryAsync(`${FileSystem.documentDirectory}corpus/`, {
     intermediates: true,
   }).catch(() => {});
-  await FileSystem.writeAsStringAsync(importedPacksRegistryUri(), JSON.stringify({ version: 1, packs }));
+  // Frente B (0.1.141): escritura atómica. Un registro roto se lee vacío
+  // («sin registro, sin paquete») y todos los paquetes importados dejaban
+  // de contar a la vez.
+  await writeFileAtomic(importedPacksRegistryUri(), JSON.stringify({ version: 1, packs }));
 }

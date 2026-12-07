@@ -168,6 +168,10 @@ function flushNextSessionWrite(): boolean {
   const w = pendingSessionWrites.shift();
   if (!w) return false;
   fsStore.set(w.path, w.data);
+  // Frente B (0.1.141): la escritura va a un temporal que el motor
+  // renombra en cuanto aterriza; aquí aterrizan juntos, como lo vería
+  // quien lea el fichero después.
+  if (w.path.endsWith(".tmp")) fsStore.set(w.path.slice(0, -4), w.data);
   w.resolve();
   return true;
 }
@@ -197,6 +201,14 @@ vi.mock("expo-file-system/legacy", () => ({
   },
   moveAsync: async ({ from, to }: { from: string; to: string }) => {
     fsOps.push(`move:${to}`);
+    // Frente B (0.1.141): los registros del motor se escriben a un
+    // temporal y se renombran (utils/atomicFile.ts): el renombrado mueve
+    // también su contenido.
+    if (fsStore.has(from)) {
+      fsStore.set(to, fsStore.get(from)!);
+      fsStore.delete(from);
+      return;
+    }
     promptCacheFiles.delete(from);
     promptCacheFiles.set(to, Date.now());
   },
@@ -217,7 +229,7 @@ vi.mock("expo-file-system/legacy", () => ({
     return v;
   },
   writeAsStringAsync: async (path: string, data: string) => {
-    if (path.endsWith(SESSION_PATH_SUFFIX)) {
+    if (path.replace(/\.tmp$/, "").endsWith(SESSION_PATH_SUFFIX)) {
       if (failSessionWrites) throw new Error("ENOSPC simulado");
       if (sessionWriteMode === "manual") {
         return new Promise<void>((resolve) => {
