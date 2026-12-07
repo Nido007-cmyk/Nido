@@ -8,7 +8,9 @@ assets de avatar 3D, de modo que los modelos (BASE_MASTER, variantes, estados,
 LODs) puedan reemplazarse o actualizarse más adelante **sin reescribir la lógica
 de la app**.
 **Fuente de verdad visual:** `docs/visual/NIDO_3D_Character_Design_System_v2.pdf`
-y `docs/visual/NIDO_BASE_MASTER_V2_REFERENCE.jpg`.
+y el render de referencia bloqueado del personaje base
+`docs/visual/NIDO_SILHOUETTE_LOCKED_REFERENCE.jpg`; la guía de diseño del
+personaje es `docs/visual/NIDO_CHARACTER_DESIGN_GUIDE.jpg`.
 **Compañeros normativos:** `docs/visual/NIDO_3D_ASSET_SPEC.md`,
 `docs/visual/NIDO_3D_MOTION_SPEC.md`, `docs/visual/NIDO_3D_QA_CHECKLIST.md`,
 `docs/NIDO_AVATAR_SYSTEM.md` (niveles LOCAL/CONTACT/PUBLIC + mapeo estado→expresión),
@@ -130,6 +132,10 @@ Reglas:
 }
 ```
 
+**Solo ejemplo de esquema:** cada id, nombre de fichero y ruta del manifiesto
+anterior (incluido `thumbs/nido_mantle_olive_v01.png`) es ilustrativo. Hoy no
+existe ningún asset ni directorio así en este repo.
+
 Reglas:
 - Cada carga de asset verifica su `sha256` antes de usarse (la misma disciplina
   que con los pesos de los modelos). Asset corrupto/manipulado → recurrir al
@@ -144,7 +150,8 @@ Reglas:
 ## 3. Forma objetivo — contrato visual v2
 
 El contrato está moldeado para la dirección v2 aprobada
-(`NIDO_BASE_MASTER_V2_REFERENCE.jpg`). El renderizador y la pipeline de assets
+(`NIDO_SILHOUETTE_LOCKED_REFERENCE.jpg`, con
+`NIDO_CHARACTER_DESIGN_GUIDE.jpg`). El renderizador y la pipeline de assets
 deben soportar, como mínimo, estos elementos separables e independientemente
 reemplazables:
 

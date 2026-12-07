@@ -12,7 +12,9 @@
 
 **Version:** v0.3 — SUPERSEDED FOR CHARACTER DESIGN (official direction in development — NOT a final production asset)
 **Status:** Design proposal for visual review and approval by Arsrs.
-**Source of truth:** `docs/visual/nido-brand-guide.jpg` (complete 10-section guide).
+**Source of truth:** `docs/visual/NIDO_CHARACTER_DESIGN_GUIDE.jpg` (the current
+character design guide). The earlier `docs/visual/nido-brand-guide.jpg` is
+superseded for character design and is kept as history.
 **Companion:** `NIDO_VISUAL_IDENTITY_SYSTEM.md` (DNA, envelope, Brand Mark, states,
 NIDO↔NIDO, privacy, originality). This document specifies the *personalization and
 expression system*: parameters, expressions, sizes, NIDO↔NIDO rendering,
