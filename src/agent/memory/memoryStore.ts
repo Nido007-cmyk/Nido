@@ -845,7 +845,7 @@ export async function saveNote(input: {
   // cuerpo quedaban idénticos y la lista de notas los pintaba duplicados.
   // Una nota cuyo cuerpo ES el título es una nota solo-título: cuerpo "".
   const rawBody = input.body ?? "";
-  const bodyIsTitle = rawBody.trim().replace(/[.,;:!?¡¿]+$/, "") === input.title.trim();
+  const bodyIsTitle = rawBody.trim().replace(/(?<![.,;:!?¡¿])[.,;:!?¡¿]+$/, "") === input.title.trim();
   const note: AgentNote = {
     id: newId(),
     title: input.title,
@@ -869,7 +869,7 @@ export async function saveNote(input: {
  * leerlas en voz alta no se repite la misma frase dos veces.
  */
 function collapseTitleBody(note: AgentNote): AgentNote {
-  if (note.body && note.body.trim().replace(/[.,;:!?¡¿]+$/, "") === note.title.trim()) {
+  if (note.body && note.body.trim().replace(/(?<![.,;:!?¡¿])[.,;:!?¡¿]+$/, "") === note.title.trim()) {
     return { ...note, body: "" };
   }
   return note;

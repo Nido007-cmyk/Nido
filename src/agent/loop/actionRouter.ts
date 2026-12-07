@@ -169,7 +169,7 @@ export function extractCalcAction(userText: string): CalcAction | null {
   if (/\d\s*!/.test(raw)) return null;
   // "0x10" es hexadecimal, no 0 por 10.
   if (/\b0x[0-9a-f]/i.test(raw)) return null;
-  const shown = raw.replace(/[?.!¿¡]+$/, "").trim().replace(/^(?:el|la|o|a|the)\s+/i, "");
+  const shown = raw.replace(/(?<![?.!¿¡])[?.!¿¡]+$/, "").trim().replace(/^(?:el|la|o|a|the)\s+/i, "");
   // 0.1.19: "raíz cuadrada de 144" / "raíz cúbica de 27" — el evaluador
   // tiene sqrt, pero la validación de caracteres no admite letras; se
   // resuelve aquí directamente.
@@ -635,7 +635,7 @@ const LEAD_RESIDUE_WORDS = new Set([
 ]);
 
 export function isOrderLead(rawLead: string): boolean {
-  const lead = rawLead.trim().replace(/[,:;]+$/, "").trim();
+  const lead = rawLead.trim().replace(/(?<![,:;])[,:;]+$/, "").trim();
   if (!lead) return true;
   if (
     /^(?:(?:por\s+favor|porfa|oye|hey|hola|ok|okay|vale|bueno|please|hi|nido|ei|olá|ola|mejor|better|melhor|no|n[aã]o|y|and|e|tambi[eé]n|also|tamb[eé]m|entonces|then|ent[aã]o|ahora|now|agora|can\s+you|could\s+you|would\s+you|will\s+you|puedes|podr[ií]as|me\s+puedes|me\s+podr[ií]as|pode|voc[eê]|voc[eê]\s+pode)[,!.]?\s*)+$/i.test(lead)
@@ -822,7 +822,9 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   lastMissingText = null;
   // 0.1.41: la forma de pregunta llega entre signos («¿me recuerdas mañana
   // comprar pan?»): los signos que la envuelven no son parte de la orden.
-  const trimmed = userText.trim().replace(/^¿\s*/, "").replace(/\s*\?+$/, "").trim();
+  // Coste (0.1.140): `\s*\?+$` sin anclar era cuadrático ante una tira
+  // larga de espacios; quitar los «?» finales y recortar da lo mismo.
+  const trimmed = userText.trim().replace(/^¿\s*/, "").replace(/(?<!\?)\?+$/, "").trim();
   if (!trimmed) return null;
   const recurrenceRequested = RECURRENCE_RE.test(trimmed) || UNSUPPORTED_INTERVAL_RE.test(trimmed);
 
@@ -1022,7 +1024,7 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
         // «despiértame a las 7», «wake me up at 6», «me acorda às 7»: el
         // aviso se llama como lo que es (antes, la frase entera con la hora).
         : /despi|despert/i.test(m[1]) ? "Despertar" : /wake/i.test(m[1]) ? "Wake up" : /acord/i.test(m[1]) ? "Acordar" : null;
-      const title = alarmWord ?? trimmed.replace(/[.!]+$/, "").trim();
+      const title = alarmWord ?? trimmed.replace(/(?<![.!])[.!]+$/, "").trim();
       return recurrenceRequested ? { text: title, dueAt, recurrenceRequested: true } : { text: title, dueAt };
     }
     // 0.1.32: hay fecha pero no qué recordar → se pregunta (no al modelo).
@@ -1427,7 +1429,7 @@ const TIMER_FORMS: Array<{ re: RegExp }> = [
  */
 export function timerOutOfRange(userText: string): "zero" | "tooLong" | null {
   if (extractTimerAction(userText)) return null;
-  const trimmed = userText.trim().replace(/[.!]+$/, "");
+  const trimmed = userText.trim().replace(/(?<![.!])[.!]+$/, "");
   if (!trimmed || trimmed.length > 120 || INTERROGATIVE_START_RE.test(trimmed)) return null;
   for (const { re } of TIMER_FORMS) {
     const m = re.exec(trimmed);
@@ -1445,7 +1447,7 @@ export function extractTimerAction(userText: string): TimerAction | null {
 }
 
 function extractTimerActionCore(userText: string): TimerAction | null {
-  const trimmed = userText.trim().replace(/[.!]+$/, "");
+  const trimmed = userText.trim().replace(/(?<![.!])[.!]+$/, "");
   if (!trimmed || trimmed.length > 120) return null;
   if (INTERROGATIVE_START_RE.test(trimmed)) return null;
   for (const { re } of TIMER_FORMS) {
@@ -1992,7 +1994,7 @@ export function extractWeeklyPlanAction(userText: string): WeeklyPlanAction | nu
   // semanal» caía al modelo mientras «planifica mi semana» sí entraba.
   // Las formas nuevas exigen verbo de petición o el mensaje pelado, así
   // «¿cuánto cuesta el plan semanal?» y «mi plan de datos» no disparan.
-  const bare = t.trim().replace(/[.?!\s]+$/, "");
+  const bare = t.trim().replace(/(?<![.?!\s])[.?!\s]+$/, "");
   const isPlanRequest =
     /plan\s*(my|the|la)?\s*week\b|planifica(r)?\s*(mi\s+|la\s+)?semana|(?:ay[uú]dame\s+a\s+|quiero\s+|necesito\s+|^)planea(?:r)?\s+(?:mi\s+|la\s+)?semana|organiza(r)?\s*(mi\s+|la\s+)?semana|organize\s+(?:my\s+)?week\b|horario\s+semanal/i.test(t) ||
     /(?:haz(?:me)?|quiero|necesito|dame|cr[eé]a(?:me)?|arma(?:me)?|prep[aá]ra(?:me)?)\s+(?:un\s+|una\s+)?plan\s+(?:semanal|de\s+(?:la|mi)\s+semana|para\s+(?:la|mi)\s+semana)/i.test(t) ||

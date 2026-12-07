@@ -1311,7 +1311,7 @@ function cutObjectSegments(folded: string, from: number): CutSegment[] {
   const adjunctHasInstrument = () =>
     words.some((w) => !CUT_DETERMINERS.has(w) && !CUT_PREPOSITIONS.has(w) && w !== "unas" && w !== "umas");
   const cleanWord = (raw: string) =>
-    raw.replace(/^[¿?¡!.,;:()"'«»]+/g, "").replace(/[.,;:!?)"'»]+$/g, "");
+    raw.replace(/^[¿?¡!.,;:()"'«»]+/g, "").replace(/(?<![.,;:!?)"'»])[.,;:!?)"'»]+$/g, "");
   let total = 0;
   const raws = folded.slice(from).split(" ");
   for (let ri = 0; ri < raws.length; ri++) {

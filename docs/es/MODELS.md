@@ -305,7 +305,10 @@ Dos situaciones distintas, dos mecanismos distintos:
 La inferencia sigue corriendo con llama.cpp (`llama.rn`), en la CPU
 por defecto. Una puerta (`src/inference/accelGate.ts`) lee la lista
 de dispositivos del backend al cargar: un dispositivo GPU solo se
-usa si declara un Adreno 700 o más nuevo, y el perfil acelerado
+usa si declara un Adreno 700 o más nuevo, salvo el Adreno 730 (desde la
+0.1.140: con este motor su backend OpenCL puede cerrar la app al cargar,
+ver `ADRENO_OPENCL_EXCLUDED`), y una GPU o un NPU que alguna vez cerró la
+app al cargar no se vuelve a intentar en ese teléfono (`accelGuard.ts`), y el perfil acelerado
 presupuesta sus capas descargadas desde la memoria real del aparato
 (la misma guarda de presupuesto de RAM que los perfiles de CPU, con
 la caché KV cobrada a 1,5 bytes por elemento por su disposición

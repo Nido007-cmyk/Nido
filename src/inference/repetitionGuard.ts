@@ -67,5 +67,5 @@ export function findRepetitionLoop(text: string): RepetitionLoop | null {
 export function trimRepetitionLoop(text: string): string {
   const loop = findRepetitionLoop(text);
   if (!loop) return text;
-  return text.slice(0, loop.keepUntil).replace(/[\s,;:.]+$/u, "") + "…";
+  return text.slice(0, loop.keepUntil).replace(/(?<![\s,;:.])[\s,;:.]+$/u, "") + "…";
 }

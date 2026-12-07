@@ -405,7 +405,7 @@ function normalizeTitleEcho(text: string): string {
     .replace(/\[\d+\]/g, " ")
     .toLowerCase()
     .replace(/\s+/g, " ")
-    .replace(/[.\s]+$/u, "")
+    .replace(/(?<![.\s])[.\s]+$/u, "")
     .trim();
 }
 

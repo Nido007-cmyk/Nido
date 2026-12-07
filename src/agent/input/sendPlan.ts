@@ -152,7 +152,7 @@ export function planSend(text: string, segments: Segment[], isAction: (t: string
   if (!separate) return { kind: "direct" };
   const draft = (query.slice(0, first.start) + " " + query.slice(first.end))
     .replace(/\s{2,}/g, " ")
-    .replace(/^[\s,;.]+|[\s,;]+$/g, "")
+    .replace(/^[\s,;.]+/, "").replace(/(?<![\s,;])[\s,;]+$/, "")
     .replace(/^(?:y\s+luego|y\s+despu[eé]s|and\s+then|e\s+depois|e\s+ent[aã]o)\s+/iu, "")
     .trim();
   return { kind: "stage", label: first.text, runText: first.text, draft: isFiller(draft) ? "" : draft };

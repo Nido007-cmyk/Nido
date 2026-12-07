@@ -31,6 +31,14 @@ import {
   type NativeSessionRecord,
 } from "../diagnostics/nativeSession";
 import type { CrashReportLike } from "../diagnostics/crashReport";
+import {
+  ACCEL_GUARD_FILE,
+  clearAccelPending,
+  markAccelPending,
+  parseAccelGuard,
+  settleAccelGuard,
+  type AccelGuardRecord,
+} from "./accelGuard";
 import { lastReembedProgress } from "../rag/reembed";
 import {
   confirmCrashGuardRecord,
@@ -989,6 +997,58 @@ export class LlamaEngine {
     await this.crashGuardWrite({ crashes: record.crashes, pending: { model, nCtx, at: Date.now() } });
   }
 
+  // ---- 0.1.140 (frente A): guarda de aceleradores (accelGuard.ts). Un
+  // dispositivo que cerró la app dentro de initLlama no se vuelve a
+  // intentar en este teléfono. A prueba de fallos, como el CrashGuard:
+  // si el fichero no se puede leer o escribir, la carga sigue igual.
+  private accelGuard: AccelGuardRecord | null = null;
+
+  private accelGuardPath(): string {
+    return `${FileSystem.documentDirectory}${ACCEL_GUARD_FILE}`;
+  }
+
+  private async accelGuardWrite(record: AccelGuardRecord): Promise<void> {
+    this.accelGuard = record;
+    try {
+      await FileSystem.writeAsStringAsync(this.accelGuardPath(), JSON.stringify(record));
+    } catch {
+      // La copia en proceso manda; el siguiente arranque reintenta.
+    }
+  }
+
+  /** Asienta la guarda (una carga acelerada que no volvió veta su dispositivo) y devuelve los vetados. */
+  private async accelGuardSettle(): Promise<readonly string[]> {
+    if (!this.accelGuard) {
+      let raw: string | null = null;
+      try {
+        raw = await FileSystem.readAsStringAsync(this.accelGuardPath());
+      } catch {
+        // Sin fichero (primera vez) o ilegible: registro vacío.
+      }
+      this.accelGuard = parseAccelGuard(raw);
+    }
+    const { record, newlyBarred } = settleAccelGuard(this.accelGuard);
+    if (newlyBarred) {
+      console.warn(`[LlamaEngine] acelerador vetado en este teléfono tras un cierre al cargar: ${newlyBarred}`);
+      await this.accelGuardWrite(record);
+    }
+    return record.barred;
+  }
+
+  /** Dispositivos vetados por la guarda (para diagnóstico y Ajustes). */
+  async barredAccelDevices(): Promise<readonly string[]> {
+    try {
+      return await this.accelGuardSettle();
+    } catch {
+      return [];
+    }
+  }
+
+  /** Borrado total: olvida la copia en memoria (el wipe borra el fichero). */
+  resetAccelGuardMemory(): void {
+    this.accelGuard = null;
+  }
+
   /**
    * Borrado total (Clear All Data): olvida el registro en memoria.
    * El wipe borra `nido-crash-guard.json` del disco, pero este
@@ -1679,7 +1739,9 @@ export class LlamaEngine {
     if (!pinnedProfile) {
       const devices = await this.probeBackendDevicesForGate();
       const gate = evaluateAccelGate(devices, pressure);
+      const barred = await this.accelGuardSettle().catch(() => [] as readonly string[]);
       const candidate = pickAccelDevice(gate, devices, {
+        barred,
         npuEnabled: isFeatureEnabled("inference.npuAccel"),
         npuQuantOk: htpAcceleratesQuant(catalogEntry?.quant),
         // 0.1.111 (auditoría §7b.4): la GPU también se condiciona por
@@ -1713,6 +1775,13 @@ export class LlamaEngine {
       // cascada hasta el que cargó), para la prueba de velocidad.
       const loadStartedAt = Date.now();
       for (const profile of profilesToTry) {
+        // 0.1.140: la carga acelerada queda anotada mientras initLlama
+        // está en vuelo; si el proceso muere dentro, el próximo arranque
+        // veta ese dispositivo (accelGuard.ts).
+        const guardAccel = profile === "accel" && accelPick !== null;
+        if (guardAccel && this.accelGuard) {
+          await this.accelGuardWrite(markAccelPending(this.accelGuard, accelPick!.device, Date.now()));
+        }
         try {
           const params = llmInitParamsForProfile(
             profile,
@@ -1743,6 +1812,8 @@ export class LlamaEngine {
           // m-73: un error que nombra el fichero/formato aborta la
           // cascada — los demás perfiles parsearían el mismo fichero.
           if (isModelFileFatalError(e)) break;
+        } finally {
+          if (guardAccel && this.accelGuard) await this.accelGuardWrite(clearAccelPending(this.accelGuard));
         }
       }
       if (!loadedProfile) {

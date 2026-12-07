@@ -98,6 +98,11 @@ export const DOC_LEFTOVER_FILES = new Set([
   //   por esas versiones puede traerlo: el borrado total lo retira
   //   igual, como residuo del mundo anterior.
   "nido-crash-guard-embedding.json",
+  // - La guarda de aceleradores (0.1.140, accelGuard.ts): los
+  //   dispositivos que cerraron la app al cargar en este teléfono. Sin
+  //   datos del usuario, pero es estado del mundo anterior: muere con él
+  //   y su copia en memoria se olvida en el paso 3 (resetAccelGuardMemory).
+  "nido-accel-guard.json",
   // - El registro de sesión nativa del motor (M2 del diagnóstico del
   //   crash nativo): metadatos de la última generación y el veredicto
   //   del cruce. Sin datos del usuario, pero es estado del mundo
@@ -419,6 +424,7 @@ async function resetAllAppDataInner(): Promise<void> {
   // reescribiría al disco ya borrado con el conteo del mundo anterior.
   try {
     llamaEngine.resetCrashGuardMemory();
+    llamaEngine.resetAccelGuardMemory();
     // M2+M3 (crash nativo): el registro de sesión nativa vive en el
     // mismo singleton y con la misma copia en memoria; su olvido va
     // con el del CrashGuard, junto a la degradación de la sesión.

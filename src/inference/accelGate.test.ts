@@ -222,3 +222,22 @@ describe("VEL-5 acto 2: el presupuesto de capas sale de la RAM real, no de un 99
     expect(accelLayerBudget({ ...spec, nLayer: 12 }, snapshot)).toBe(12);
   });
 });
+
+describe("0.1.140: exclusiones y vetos de la puerta", () => {
+  const dev = (deviceName: string, type = "gpu") => ({ backend: type === "gpu" ? "OpenCL" : "Hexagon", type, deviceName });
+
+  it("el Adreno 730 no pasa la puerta de GPU; el 740 sí", () => {
+    expect(selectGpuDevice([dev("QUALCOMM Adreno(TM) 730")])).toBeNull();
+    expect(selectGpuDevice([dev("Adreno (TM) 740")])?.deviceName).toBe("Adreno (TM) 740");
+  });
+
+  it("un dispositivo vetado no se elige; la GPU queda como alternativa al NPU vetado", () => {
+    const devices = [dev("HTP0", "accel"), dev("Adreno 750")];
+    const gate = evaluateAccelGate(devices, { threadCap: null, ubatchCap: null } as never);
+    const opts = { npuEnabled: true, npuQuantOk: true, gpuQuantOk: true };
+    expect(pickAccelDevice(gate, devices, opts)).toBe("HTP0");
+    expect(pickAccelDevice(gate, devices, { ...opts, barred: ["HTP0"] })).toBe("Adreno 750");
+    expect(pickAccelDevice(gate, devices, { ...opts, barred: ["HTP0", "Adreno 750"] })).toBeNull();
+  });
+});
+

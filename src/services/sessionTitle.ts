@@ -19,13 +19,13 @@ export function titleFromQuestion(question: string, maxChars = 48): string {
     .trim()
     .replace(LEADING, "")
     .replace(/^[¿¡"'«“(]+/, "")
-    .replace(/[?!.…:;,"'»”)]+$/, "")
+    .replace(/(?<![?!.…:;,"'»”)])[?!.…:;,"'»”)]+$/, "")
     .trim();
   if (!t) return "";
   if (t.length > maxChars) {
     const cut = t.slice(0, maxChars + 1);
     const lastSpace = cut.lastIndexOf(" ");
-    t = `${(lastSpace > maxChars * 0.5 ? cut.slice(0, lastSpace) : cut.slice(0, maxChars)).replace(/[,;:\s]+$/, "")}…`;
+    t = `${(lastSpace > maxChars * 0.5 ? cut.slice(0, lastSpace) : cut.slice(0, maxChars)).replace(/(?<![,;:\s])[,;:\s]+$/, "")}…`;
   }
   return t.charAt(0).toUpperCase() + t.slice(1);
 }

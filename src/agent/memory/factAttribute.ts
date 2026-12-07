@@ -191,7 +191,7 @@ function birthdayValue(original: string, folded: string, lang: "es" | "en", fram
  * instancia ningún marco cerrado. Pura y determinista.
  */
 export function factAttribute(text: string): FactAttribute | null {
-  const original = (text ?? "").trim().replace(/[.!]+$/, "");
+  const original = (text ?? "").trim().replace(/(?<![.!])[.!]+$/, "");
   let f = fold(original.replace(LEAD_FILLER_RE, "")).trim();
   if (!f) return null;
 

@@ -2681,6 +2681,70 @@ describe("T-07: VEL-5 acto 2 — la puerta de aceleración y el perfil «accel»
     expect(engine.getModelInfo()?.memoryProfile).toBe("kv-q8");
   });
 
+  it("0.1.140: un Adreno 730 no abre la puerta (su driver tumba el OpenCL del motor) y la carga va por la CPU", async () => {
+    mockBackendDevices = [
+      { backend: "OpenCL", type: "gpu", deviceName: "QUALCOMM Adreno(TM) 730" },
+      { backend: "CPU", type: "cpu", deviceName: "Probe" },
+    ];
+    const engine = new LlamaEngine();
+    await engine.load("models/hf-google-gemma-4-e4b-it-qat-q4-0-gguf-gemma-4-e4b-q4-0-it-gguf.gguf");
+    expect(initCalls[0].devices).toBeUndefined();
+    expect(initCalls[0].n_gpu_layers).toBe(0);
+    expect(engine.getModelInfo()?.accelDevice).toBeUndefined();
+  });
+
+  it("0.1.140: si el arranque anterior murió dentro de la carga acelerada, ese dispositivo queda vetado y se carga por CPU", async () => {
+    fsStore.set(
+      "file:///docs/nido-accel-guard.json",
+      JSON.stringify({ pending: { device: "Adreno 750", at: 1 }, barred: [] }),
+    );
+    mockBackendDevices = [
+      { backend: "OpenCL", type: "gpu", deviceName: "Adreno 750" },
+      { backend: "CPU", type: "cpu", deviceName: "Probe" },
+    ];
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const engine = new LlamaEngine();
+    await engine.load("models/hf-google-gemma-4-e4b-it-qat-q4-0-gguf-gemma-4-e4b-q4-0-it-gguf.gguf");
+    warn.mockRestore();
+    expect(initCalls).toHaveLength(1);
+    expect(initCalls[0].devices).toBeUndefined();
+    expect(engine.getModelInfo()?.accelDevice).toBeUndefined();
+    expect(JSON.parse(fsStore.get("file:///docs/nido-accel-guard.json")!)).toEqual({
+      pending: null,
+      barred: ["Adreno 750"],
+    });
+    expect(await engine.barredAccelDevices()).toEqual(["Adreno 750"]);
+  });
+
+  it("0.1.140: la carga acelerada anota el dispositivo mientras initLlama está en vuelo y lo borra al volver", async () => {
+    mockBackendDevices = [
+      { backend: "OpenCL", type: "gpu", deviceName: "Adreno 750" },
+      { backend: "CPU", type: "cpu", deviceName: "Probe" },
+    ];
+    let seenDuringInit: string | undefined;
+    rejectInit = (p) => {
+      if (Array.isArray(p.devices)) seenDuringInit = fsStore.get("file:///docs/nido-accel-guard.json");
+      return false;
+    };
+    const engine = new LlamaEngine();
+    await engine.load("models/hf-google-gemma-4-e4b-it-qat-q4-0-gguf-gemma-4-e4b-q4-0-it-gguf.gguf");
+    expect(JSON.parse(seenDuringInit!).pending.device).toBe("Adreno 750");
+    expect(JSON.parse(fsStore.get("file:///docs/nido-accel-guard.json")!)).toEqual({ pending: null, barred: [] });
+    expect(engine.getModelInfo()?.accelDevice).toBe("Adreno 750");
+  });
+
+  it("0.1.140: un error de JS en la carga acelerada no veta el dispositivo (la cascada ya lo cubre)", async () => {
+    mockBackendDevices = [
+      { backend: "OpenCL", type: "gpu", deviceName: "Adreno 750" },
+      { backend: "CPU", type: "cpu", deviceName: "Probe" },
+    ];
+    rejectInit = (p) => Array.isArray(p.devices);
+    mockInitErrorFor = () => "ggml-opencl: failed to create context";
+    const engine = new LlamaEngine();
+    await engine.load("models/hf-google-gemma-4-e4b-it-qat-q4-0-gguf-gemma-4-e4b-q4-0-it-gguf.gguf");
+    expect(JSON.parse(fsStore.get("file:///docs/nido-accel-guard.json")!)).toEqual({ pending: null, barred: [] });
+  });
+
   it("si la creación acelerada falla, la cascada sigue a kv-q8 intacta (la cascada que PocketPal no tiene)", async () => {
     mockBackendDevices = [
       { backend: "OpenCL", type: "gpu", deviceName: "Adreno 750" },
