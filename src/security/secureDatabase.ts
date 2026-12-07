@@ -526,6 +526,30 @@ export async function recoverFromKeyLoss(opts: {
 
 export const SQLCIPHER_EXPORT_ALIAS = "nido_enc";
 
+/**
+ * CPC-2 (auditoría completa 2026-12-06) — la DEK como texto del PRAGMA.
+ *
+ * Causa de plataforma: en PC la clave viaja como Buffer hasta `db.key(spec)`
+ * y el spec se pone a ceros; en el móvil NO existe esa API: expo-sqlite solo
+ * acepta SQL en texto, así que la cadena del PRAGMA con la clave en hex tiene que
+ * existir en el instante de ejecutar el PRAGMA. Eso es lo que la plataforma
+ * impone y no se puede eliminar sin cambiar el mecanismo de apertura.
+ *
+ * Lo que sí manda la casa (y fija dekKeyStringLifetime.test.ts):
+ * - La cadena con la clave se construye SOLO en el punto de uso (aquí, en
+ *   `applyDatabaseKey` de keyManager y en los `PRAGMA rekey` de
+ *   keyRotation/backup, censados por la batería) y no se guarda en ningún
+ *   campo, propiedad ni variable de módulo tras abrir o recifrar.
+ * - La única retención en memoria con nombre propio es la DEK desenvuelta
+ *   de la bóveda de hardware (`unlockedDekHex` en keyManager, nivel A):
+ *   es su diseño declarado —vive solo en este proceso, nunca se persiste
+ *   en claro— y se suelta al bloquear o borrar (setUnlockedDatabaseKey(null)
+ *   / deleteDatabaseKey). Todo lo demás son locales de función cuya
+ *   referencia muere al volver de la apertura, la migración o el rekey.
+ * - Un string en JS es inmutable: «soltar la referencia» es lo máximo que
+ *   el lenguaje permite; el residuo hasta que el GC lo recoja queda
+ *   asentado como límite residual de la plataforma.
+ */
 export function buildKeyPragmaSql(dekHex: string): string {
   return `PRAGMA key = "x'${dekHex.toLowerCase()}'";`;
 }
