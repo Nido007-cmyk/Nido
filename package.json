@@ -86,5 +86,23 @@
     "notices": "node scripts/third-party-notices.mjs",
     "test:all": "npm test && npm run test:components"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "@expo/config": {
+      "glob": "14.0.8"
+    },
+    "@expo/config-plugins": {
+      "glob": "14.0.8"
+    },
+    "@expo/metro-config": {
+      "glob": "14.0.8"
+    },
+    "@expo/cli": {
+      "glob": "14.0.8"
+    },
+    "glob@14.0.8": {
+      "minimatch": "11.0.10"
+    },
+    "tar": "7.5.24"
+  }
 }
