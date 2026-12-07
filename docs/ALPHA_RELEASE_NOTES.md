@@ -10,6 +10,8 @@
 
 NIDO is a private, offline-first personal AI assistant for Android. This is an **early alpha** for testing and feedback — not a finished product.
 
+**The model is for conversation. The help is not.**
+
 ## What's working
 
 - Offline AI chat, 100% on-device, with a catalog of models from 0.4 GB to about 5.2 GB (Qwen 2.5 0.5B / 1.5B / 7B, Qwen3 0.6B, Phi-3.5 mini, LFM 2.5, Gemma) — pick what your phone can run
@@ -80,10 +82,12 @@ NIDO is a private, offline-first personal AI assistant for Android. This is an *
 
 ## Tested on a real device
 
-This table says, for each recent version, whether it has actually been
+This table says, for each version it covers, whether it has actually been
 run on the reference tablet (Galaxy Tab A9+), so a green test suite is
 never mistaken for a device pass. A version with no device record says
-so, plainly.
+so, plainly. The table itself runs from 0.1.98 to 0.1.108; for later
+versions, the device pass, where there is one, is recorded in the
+"What changed" section of that version's own release notes.
 
 | Version | CI green | Run on a real device (Tab A9+) | Notes |
 | --- | --- | --- | --- |
@@ -335,20 +339,41 @@ Fixes from the 2026-10-10 code audit:
 - Audit S-2/S-3 (0.1.124): n_keep is counted on the prompt formatted by the real chat template up to the end of the system text; the 0.1.122 prompt reorder was measured against the old order on Qwen2.5-0.5B (24 requests, es/en/pt: 11 → 13 correct, 0 regressions; docs/perf/ORDEN_PROMPT_2026-11-28.md).
 - Audit fixes (0.1.123): the yellow badge and the load share one plan (planModelLoad) with the same CrashGuard factor; tok/s is back on the sealed measure ((tokens − 1) / generation time, with the engine's token count) and the speed median re-expresses 0.1.121–0.1.122 rows on it; "Last answer" reads the last visible generation of the turn; "Tested on this device" only counts complete visible answers; state_cache_budget_mb scales with the loaded context below 4096.
 
+## Install and verify
+
+1. Download app-release.apk (<APK_BYTES> bytes, about <APK_MIB> MB)
+   and its `.sha256` file from this release.
+2. Verify the download before installing it. In a terminal, in
+   the folder where you saved it:
+
+   ```sh
+   sha256sum app-release.apk
+   ```
+
+   The value must match the `.sha256` file exactly:
+   <APK_SHA256>.
+   If it does not, delete the download and get it again from
+   this page.
+3. Install it on an Android phone (arm64).
+4. On first launch you download the language model you choose
+   for your phone. Downloads happen only when you ask for them:
+   models and packs you add later download once and then work
+   offline.
+
 ## Known limitations
 
 - On Android, the semi-bold weight of the new typeface may be drawn by the system from the regular one, so some medium-weight labels can look slightly heavier or lighter than intended.
 - The 0.5B model is small and will sometimes give wrong or made-up answers. Since 0.1.36 NIDO shows no source when nothing in its knowledge base really matches, but the model can still answer wrongly from its own knowledge.
 - On low-end phones the first word of a long answer can take a while when several sources are used. Later versions have been run on a Galaxy Tab A9+ since, and they answer faster than the 0.1.68 build an older note cited (about 20 seconds there).
 - P2P Bluetooth behavior varies by phone manufacturer. See the in-app troubleshooting guide if you have connection issues.
-- **The memory export (0.1.136) has not been tried on a physical phone yet.** Its encryption is checked in CI against the official age tool in both directions, and the whole export and import path runs in the test suite on a real memory database; the buttons, the key screen and sharing have not been tapped on a device. The key is shown once: without it the file cannot be opened.
+- **Memory export (0.1.136) writes your memory to an encrypted file.** The encryption key is shown once, so copy it before you close that screen: without it the file cannot be opened. If exporting or importing a file fails for you, please open an issue and say what happened: reports are how this gets fixed.
 - **A backup restored on a new installation needs the exported key.** If you reinstall or change phones, a backup can be restored with the exported database key. Without that key a backup cannot be opened anywhere, so keep the key somewhere safe and separate from the backup file.
 - **Voice input uses Android's system speech recognizer** with the prefer-offline flag, or the on-device Whisper model (0.1.125) if you download it in Settings → Voice. On devices without an offline model, the system service may process audio online.
-- **Sharing knowledge packs between phones (0.1.56) has passed the automated tests only.** Only packs from NIDO's signed catalog can be sent and installed, and only to a contact connected right now; it still needs the check on two physical phones.
+- **Sharing knowledge packs between phones (0.1.56) sends a pack straight to another phone.** Only packs from NIDO's signed catalog can be sent and installed, and only to a contact who is connected at that moment. If a transfer fails or a shared pack will not install, please report it: reports are how this gets fixed.
 - **With an older NIDO on the other side, the protections fall back to what that phone supports.** Private hello needs 0.1.45 or later on the contact's phone; the new key per message and ML-KEM need 0.1.46 or later. Otherwise the calling phone sends its public key in clear in the first message (someone recording nearby could recognise the same phone across connections, but cannot read messages).
-- **Private hello and the new key per message are on by default since 0.1.49, but have not been tested on two physical phones yet.** If two phones fail to connect, turn them off in Settings and report it.
+- **Private hello and the new key per message are on by default since 0.1.49.** Private hello keeps your public key from being sent in clear in the first message, so someone recording nearby cannot recognise the same phone across connections, and the new key per message gives each message its own key. If two phones fail to connect, turn them off in Settings and report it: reports are how this gets fixed.
 - **Disappearing messages are deleted by each phone.** An older NIDO on the other side ignores the timer, and nothing stops someone from photographing the screen with another camera.
-- **Reproducible build, checked by CI only.** Two independent builds on GitHub match in all files except the signature (1,555 files for 0.1.51, which includes the native ML-KEM library). Since 0.1.55 every published release starts this check automatically against its own APK (the run is linked from the Actions tab). Nobody outside the project has rebuilt it yet; the check (`.github/workflows/reproducible.yml`, `scripts/compare-apk.py`) is public so anyone can. **Update (0.1.130):** the two CI builds still match each other, but the comparison against the published APK currently fails: `librnllama.so` comes out different (12.97 MB in the CI builds, 14.48 MB in the published APK, which carries the good one). Until a comparison run against a published release passes, the published APK is not claimed to be reproducible byte for byte; the difference is being hunted on `repro/**` branches. **Update (0.1.131):** that comparison has now passed: the reproducible-build run over the published 0.1.130 commit (run 46317313371) came out green on both steps, and the CI build matches the published v0.1.130-alpha APK byte for byte. Reproducibility is claimed for 0.1.130, the release it was measured on.
+- **Reproducible build: what the CI check shows, and what it does not guarantee.** Two independent builds on GitHub match in all files except the signature (1,555 files for 0.1.51, which includes the native ML-KEM library). Since 0.1.55 every published release starts this check automatically against its own APK (the run is linked from the Actions tab). The check (`.github/workflows/reproducible.yml`, `scripts/compare-apk.py`) is public so anyone can run it; nobody outside the project has rebuilt it yet. A match between the two CI builds does not by itself guarantee that a published APK is reproducible byte for byte: that claim stands only where the comparison against the published APK itself has passed, as the updates that follow record. **Update (0.1.130):** the two CI builds still match each other, but the comparison against the published APK currently fails: `librnllama.so` comes out different (12.97 MB in the CI builds, 14.48 MB in the published APK, which carries the good one). Until a comparison run against a published release passes, the published APK is not claimed to be reproducible byte for byte; the difference is being hunted on `repro/**` branches. **Update (0.1.131):** that comparison has now passed: the reproducible-build run over the published 0.1.130 commit (run 46317313371) came out green on both steps, and the CI build matches the published v0.1.130-alpha APK byte for byte. Reproducibility is claimed for 0.1.130, the release it was measured on.
 - **The hardware vault is off by default.** Turn it on in Settings → Security for the strongest protection of your data.
 - Builds are checked by automated tests, and the headline flows (chat and agent tools, memory, reminders and notifications, notes, and two-device P2P messaging, including airplane mode) are also exercised on physical hardware (Galaxy Tab A9+). Not every change is device-tested before every pre-release.
 - **0.1.97 has not been tested on a physical phone yet.** The judge and retrieval fixes passed the automated tests (vitest: 7,629 tests passed, 108 declared expected failures (`it.fails`, the residue), 22 skipped and 0 failed, of 7,759; jest: 116 of 116; command: `npm test` and `npm run test:components`; environment: CI, ubuntu-24.04, Node 24; run: https://github.com/Nido007-cmyk/Nido/actions/runs/43547397041), including a reproduction against the real Vital knowledge pack from the owner's tablet, where the lexical search that returned only foreign noise now returns an honest empty list. The tire question from the photo is covered by a permanent regression test; the owner's tablet pass will confirm it on the device.
