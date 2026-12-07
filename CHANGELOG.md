@@ -7,8 +7,9 @@ All notable changes to NIDO are recorded here. Versions follow
 ## 0.1.140-alpha - 2026-12-07
 
 The agent's tools now stay off when NIDO can't read which ones
-you turned off, and very long repeated messages no longer slow
-the app down.
+you turned off, very long repeated messages no longer slow the
+app down, and a graphics chip that closes the app is no longer
+tried again.
 
 - Until now, if NIDO couldn't read your list of turned-off tools
   at startup, it turned every tool on. Now it tries again, and if
@@ -29,6 +30,14 @@ the app down.
   message grew with the square of that length; now they grow in step
   with it. A message of 8,000 line breaks took about 400 ms on a
   computer, and now takes about 9 ms.
+- On phones with an Adreno 730 graphics chip (Snapdragon 8 Gen 1 and
+  8+ Gen 1), models that NIDO would run on the graphics chip now run on
+  the processor. With the engine NIDO uses, loading a model on that chip
+  can close the app, as another open-source app found on a real phone.
+  This is turned back on only after it has been measured on that chip.
+- If loading a model on a phone's graphics chip or NPU ever closes the
+  app, NIDO now remembers that chip and loads on the processor from then
+  on, instead of trying the same thing again.
 
 ## 0.1.139-alpha - 2026-12-07
 

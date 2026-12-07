@@ -1286,7 +1286,7 @@
     "npuAccelModels": "This chip genuinely speeds up: {{models}}.",
     "npuAccelOthers": "The other models in the catalog ({{models}}) use a format this chip cannot take advantage of (Q4_K_M): with them it is not even tried and they run as always.",
     "gpuAccelTitle": "GPU acceleration (automatic)",
-    "gpuAccelDesc": "If your phone has an Adreno 700 or newer graphics chip and the model uses a format that chip can take advantage of (Q4_0), NIDO moves part of the model onto the GPU without you touching anything. If your phone or the format doesn't qualify, everything runs on the regular processor as always: there is nothing to switch on. When the phone is very hot or the battery is low, the GPU sits that load out to look after your phone.",
+    "gpuAccelDesc": "If your phone has an Adreno 700 or newer graphics chip (except the Adreno 730, which runs on the processor for now) and the model uses a format that chip can take advantage of (Q4_0), NIDO moves part of the model onto the GPU without you touching anything. If your phone or the format doesn't qualify, everything runs on the regular processor as always: there is nothing to switch on. When the phone is very hot or the battery is low, the GPU sits that load out to look after your phone.",
     "delegationTitle": "Delegated tasks (experimental)",
     "delegationDesc": "A paired NIDO can ask you to run tasks. Every task requires your explicit approval.",
     "sealedHelloTitle": "Private hello",
@@ -2053,7 +2053,7 @@
             "title": "Acceleration: GPU and NPU",
             "what": "Your phone can share the model's work between three places: the regular processor, the graphics chip (the GPU) and, on some phones, an AI chip (the NPU). The GPU joins in on its own when it can: there is no switch. The NPU is an experimental switch that only shows up if your phone has that chip.",
             "steps": [
-              "The GPU is hands-off: if your phone has an Adreno 700 or newer graphics chip and the model uses the Q4_0 format, NIDO uses it when the model loads. If not, everything runs on the processor, as always.",
+              "The GPU is hands-off: if your phone has an Adreno 700 or newer graphics chip (except the Adreno 730) and the model uses the Q4_0 format, NIDO uses it when the model loads. If not, everything runs on the processor, as always.",
               "The NPU lives under $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models): if your phone has a Hexagon chip from the v73 series or newer, you'll see the 'NPU acceleration (experimental)' switch there, off by default. If you don't see it, your phone doesn't have that chip.",
               "If you turn the NPU on and something fails, NIDO carries on on the processor without cutting your conversation short."
             ],

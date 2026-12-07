@@ -329,7 +329,10 @@ Two different situations, two different mechanisms:
 Inference still runs through llama.cpp (`llama.rn`), on the CPU by
 default. A gate (`src/inference/accelGate.ts`) reads the backend
 device list at load time: a GPU device is used only when it reports
-an Adreno 700 or newer, and the accelerated profile budgets its
+an Adreno 700 or newer, except the Adreno 730 (since 0.1.140: with this
+engine its OpenCL backend can close the app while loading, see
+`ADRENO_OPENCL_EXCLUDED`), and a GPU or NPU that ever closed the app
+while loading is not tried again on that phone (`accelGuard.ts`), and the accelerated profile budgets its
 offloaded layers from the device's real memory (the same RAM budget
 guard as the CPU profiles, with the KV cache charged at 1.5 bytes
 per element for its K q8_0 / V f16 layout and flash attention off).

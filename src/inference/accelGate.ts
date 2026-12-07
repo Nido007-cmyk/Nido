@@ -66,12 +66,25 @@ export function adrenoModelOf(deviceName: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** El dispositivo GPU que pasa la puerta (Adreno 700+), o null. */
+/**
+ * 0.1.140 (frente A): Adreno cuyo driver hace caer el backend OpenCL del
+ * motor que lleva NIDO. En el Adreno 730 (Snapdragon 8 Gen 1 y 8+ Gen 1),
+ * sin `cl_khr_integer_dot_product`, el kernel q3_K dp4a no compila y
+ * llama.cpp llama a `exit(1)` al cargar el modelo en la GPU: la app se
+ * cierra. PocketPal lo comprobó en aparato y lo parcheó en su llama.rn
+ * (#1049). El nuestro (llama.rn 0.13.0-rc.12, llama.cpp b12445) aún
+ * compila ese kernel sin mirar el soporte: accelGate.source.test.ts lo
+ * vigila y avisa cuando una versión nueva lo arregle. Hasta entonces, la
+ * puerta no abre en estos Adreno y la carga va por la CPU.
+ */
+export const ADRENO_OPENCL_EXCLUDED: readonly number[] = [730];
+
+/** El dispositivo GPU que pasa la puerta (Adreno 700+, fuera de los excluidos), o null. */
 export function selectGpuDevice(devices: readonly BackendDeviceLike[]): BackendDeviceLike | null {
   for (const d of devices) {
     if (d.type !== "gpu") continue;
     const model = adrenoModelOf(d.deviceName);
-    if (model !== null && model >= ADRENO_MIN_MODEL) return d;
+    if (model !== null && model >= ADRENO_MIN_MODEL && !ADRENO_OPENCL_EXCLUDED.includes(model)) return d;
   }
   return null;
 }
@@ -171,13 +184,25 @@ export function resolveAccelSelection(
 export function pickAccelDevice(
   gate: AccelGateResult,
   devices: readonly BackendDeviceLike[],
-  opts: { npuEnabled: boolean; npuQuantOk: boolean; gpuQuantOk: boolean },
+  opts: {
+    npuEnabled: boolean;
+    npuQuantOk: boolean;
+    gpuQuantOk: boolean;
+    /**
+     * 0.1.140: dispositivos que ya cerraron la app al cargar en este
+     * teléfono (accelGuard.ts). No se vuelven a intentar.
+     */
+    barred?: readonly string[];
+  },
 ): string | null {
-  if (opts.npuEnabled && opts.npuQuantOk && gate.npu) {
+  const barred = opts.barred ?? [];
+  if (opts.npuEnabled && opts.npuQuantOk && gate.npu && !barred.includes(gate.npu.deviceName)) {
     const npu = resolveAccelSelection(gate.npu.deviceName, devices);
     if (npu) return npu;
   }
-  if (opts.gpuQuantOk && gate.gpu) return resolveAccelSelection(gate.gpu.deviceName, devices);
+  if (opts.gpuQuantOk && gate.gpu && !barred.includes(gate.gpu.deviceName)) {
+    return resolveAccelSelection(gate.gpu.deviceName, devices);
+  }
   return null;
 }
 
