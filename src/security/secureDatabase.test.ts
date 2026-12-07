@@ -33,6 +33,7 @@ import {
   SQLCIPHER_EXPORT_SQL,
   VERIFY_READ_SQL,
   WAL_CHECKPOINT_SQL,
+  type ScrubHold,
   type SecureDbDriver,
   type SecureDbHandle,
 } from "./secureDatabase";
@@ -64,6 +65,8 @@ class FakeDriver implements SecureDbDriver {
   failCheckpoint = false;
   /** Registro de pasadas de ceros: ruta, contenido antes y después. */
   scrubs: Array<{ path: string; before: string; after: string }> = [];
+  /** Orden de las operaciones destructivas (auditoría 0.1.138, H-01). */
+  ops: string[] = [];
 
   private dir = "/fake";
   dbDir(): string {
@@ -79,7 +82,31 @@ class FakeDriver implements SecureDbDriver {
     this.files.set(`${this.dir}/${name}`, { kind: "plaintext", dekHex: null, tables: m, bytes: PLAINTEXT_BYTES });
   }
 
+  /**
+   * Auditoría 0.1.138: el fichero queda «abierto» (se guarda el objeto, no
+   * el nombre). Tras un rename que pone otro fichero en su nombre, los
+   * ceros caen sobre el VIEJO, como el inodo que guarda un descriptor.
+   */
+  async holdForScrub(path: string): Promise<ScrubHold | null> {
+    const f = this.files.get(path);
+    if (!f) return null;
+    this.ops.push(`hold ${path}`);
+    return {
+      zeroAndRelease: async () => {
+        const before = f.bytes ?? "";
+        const after = "\0".repeat(before.length);
+        this.scrubs.push({ path, before, after });
+        f.bytes = after;
+        this.ops.push(`ceros-retenido ${path}`);
+      },
+      release: async () => {
+        this.ops.push(`suelta ${path}`);
+      },
+    };
+  }
+
   async scrubWithZeros(path: string): Promise<void> {
+    this.ops.push(`ceros ${path}`);
     const f = this.files.get(path);
     if (f) {
       const before = f.bytes ?? "";
@@ -138,6 +165,7 @@ class FakeDriver implements SecureDbDriver {
   }
 
   async remove(path: string): Promise<void> {
+    if (this.files.has(path) || this.texts.has(path)) this.ops.push(`remove ${path}`);
     this.files.delete(path);
     this.texts.delete(path);
   }
@@ -145,6 +173,7 @@ class FakeDriver implements SecureDbDriver {
   async rename(from: string, to: string): Promise<void> {
     const f = this.files.get(from);
     if (!f) throw new Error(`rename: no existe ${from}`);
+    this.ops.push(`rename ${from} -> ${to}`);
     this.files.delete(to);
     this.files.set(to, f);
     this.files.delete(from);
@@ -378,6 +407,39 @@ describe("migratePlaintextToEncrypted", () => {
     for (const f of driver.files.values()) expect(f.bytes ?? "").not.toContain("PLAINTEXT-MARKER");
     for (const t of driver.texts.values()) expect(t).not.toContain("PLAINTEXT-MARKER");
     expect(driver.fileKind("/fake/" + DB)).toBe("encrypted");
+  });
+
+  it("auditoría 0.1.138 (H-01): el rename atómico va ANTES de cualquier cero o borrado del claro", async () => {
+    driver.seedPlaintext(DB, { agent_facts: 5 });
+    driver.seedSidecar(DB, "-wal");
+    driver.seedSidecar(DB, "-shm");
+
+    await migratePlaintextToEncrypted(DB, DEK, driver);
+
+    const main = "/fake/" + DB;
+    const renameAt = driver.ops.indexOf(`rename ${main}.migtmp -> ${main}`);
+    expect(renameAt, "hubo rename").toBeGreaterThan(-1);
+    // La principal se abre (hold) antes del rename; nada destructivo antes.
+    expect(driver.ops.slice(0, renameAt)).toEqual([`hold ${main}`]);
+    // Ceros de los sidecars y del inodo viejo de la principal, después.
+    const after = driver.ops.slice(renameAt + 1);
+    expect(after).toContain(`ceros ${main}-wal`);
+    expect(after).toContain(`ceros-retenido ${main}`);
+    // La principal NUNCA se borra por su nombre: el rename la sustituye.
+    expect(driver.ops).not.toContain(`remove ${main}`);
+  });
+
+  it("auditoría 0.1.138 (H-01): si el rename falla, el claro sigue intacto y el descriptor se suelta", async () => {
+    driver.seedPlaintext(DB, { agent_facts: 5 });
+    const original = driver.rename.bind(driver);
+    driver.rename = async () => {
+      throw new Error("rename falló (simulado)");
+    };
+    await expect(migratePlaintextToEncrypted(DB, DEK, driver)).rejects.toThrow(/rename falló/);
+    driver.rename = original;
+    expect(driver.files.get("/fake/" + DB)?.bytes).toBe(PLAINTEXT_BYTES);
+    expect(driver.ops).toContain(`suelta /fake/${DB}`);
+    expect(driver.scrubs.filter((x) => x.path === "/fake/" + DB)).toEqual([]);
   });
 
   it("asiento 15: si la verificación de la cifrada falla, NO hay pasada de ceros sobre la original", async () => {

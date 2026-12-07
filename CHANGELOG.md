@@ -4,6 +4,60 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.139-alpha - 2026-12-07
+
+Fixes from an independent audit of 0.1.138, and corrections
+to what the 0.1.138 notes said. What you use works the same.
+
+- Moving an old plain database into the encrypted one can no
+  longer get stuck. In 0.1.138, if the app closed at the
+  wrong moment while NIDO wiped the plain file, the next
+  start could stop and ask you to restore or reset, even
+  though the encrypted copy was complete. Now the encrypted
+  copy takes the database's place first, in one step, and
+  only then is the old plain file wiped.
+- That wipe now writes zeros over the old file in place, in
+  small blocks, instead of replacing it with a new file and
+  holding the whole database in memory. It is still best
+  effort: Android does not let an app make sure the old
+  blocks are erased. What protects them is Android's own
+  file encryption.
+- When you reopen a conversation, the line that says where
+  each sentence of an answer came from is back under it.
+  0.1.138 saved it but did not show it.
+- Failures while saving the action log are now counted and
+  recorded, not only a failure to start it.
+- A saved source line that is not one of the known kinds is
+  ignored instead of shown half-read.
+- Coverage reports for the developers' component tests work
+  again, and minimatch is now a single copy at 11.0.10.
+- The two old character guides also say "superseded" in
+  English.
+- The release notes fill in the size and fingerprint of the
+  APK on their own when the release is published.
+
+### Corrections to the 0.1.138 notes
+
+- "it is still there when you reopen the conversation": it
+  was saved but not shown. Shown since 0.1.139.
+- "it writes zeros over the plain file": on the phone the
+  file was cut to zero and written again, which leaves the
+  old blocks as they were. In place since 0.1.139, best
+  effort.
+- "saving the action log is retried once": only starting
+  the log was retried; failures while saving were still
+  silent. Recorded since 0.1.139.
+- "minimatch a single copy at 11.0.10": there were two
+  copies, 11.0.10 and 3.1.5. One copy since 0.1.139.
+- "tar is at 7.5.24, the patched versions for the open
+  Dependabot alerts": 7.5.24 is not patched. The fix is in
+  tar 8, which the developer tools that build the model
+  engine cannot use yet. tar is used only by those tools
+  and is not part of the app.
+- "the two holders in the key manager that let go of it
+  when you lock or delete": one of them, the key being
+  loaded, lets go as soon as loading ends, not on lock.
+
 ## 0.1.138-alpha - 2026-12-06
 
 The fixes from the full audit of the two apps

@@ -12,6 +12,7 @@
  * lo creado. Nunca argumentos ni resultados.
  */
 
+import { reportActionLogSaveFailure } from "../services/startupBackground";
 import { getDatabase, writeTransaction } from "../security/databaseManager";
 import { setActionLogSink, type ActionLogEntry, type ActionOutcome, type UndoRef } from "./actionLog";
 
@@ -130,7 +131,8 @@ export async function undoAction(a: StoredAction): Promise<boolean> {
 /** Conecta el registro en memoria con la base. Llamar una vez al arrancar. */
 export function startActionLogPersistence(): void {
   setActionLogSink((entry) => {
-    // Si la base no está disponible la entrada queda solo en memoria.
-    appendAction(entry).catch(() => {});
+    // Si la base no está disponible la entrada queda solo en memoria, y el
+    // fallo queda contado y en el diagnóstico (auditoría 0.1.138, H-06).
+    appendAction(entry).catch((e) => reportActionLogSaveFailure(e));
   });
 }

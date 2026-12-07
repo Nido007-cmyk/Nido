@@ -259,6 +259,35 @@ export function makeRealSqlcipherDriver(dir: string): SecureDbDriver {
         await fh.close();
       }
     },
+    // Auditoría 0.1.138 (H-01): el descriptor abierto antes del rename;
+    // los ceros caen sobre el inodo viejo aunque el nombre ya sea de otro.
+    holdForScrub: async (p: string) => {
+      if (!fs.existsSync(p)) return null;
+      const fh = await fs.promises.open(p, "r+");
+      let closed = false;
+      const close = async () => {
+        if (!closed) {
+          closed = true;
+          await fh.close();
+        }
+      };
+      return {
+        zeroAndRelease: async () => {
+          try {
+            const { size } = await fh.stat();
+            const zeros = Buffer.alloc(Math.min(size, 1 << 20));
+            let off = 0;
+            while (off < size) {
+              off += (await fh.write(zeros, 0, Math.min(zeros.length, size - off), off)).bytesWritten;
+            }
+            await fh.sync();
+          } finally {
+            await close();
+          }
+        },
+        release: close,
+      };
+    },
     openDb: async (p: string) => makeHandle(new BridgeConnection(p)),
   };
 }

@@ -536,7 +536,26 @@ jobs:
           head = re.sub(r'^# NIDO \S+ — Release Notes', f'# NIDO {tag} — Release Notes', head, count=1)
           head = re.sub(r'^> .*?(?=^## )', '', head, count=1, flags=re.M | re.S).rstrip()
           tail = '## Known limitations' + notes.split('## Known limitations', 1)[1]
-          body = f"{head}\n\n## What changed in {ver}\n\n{ch_body}\n\n{tail}"
+          # Auditoría 0.1.138: la sección «Install and verify» de la
+          # plantilla se rellena aquí con el tamaño y la huella del APK
+          # que se publica (antes se completaba a mano en la release).
+          import hashlib
+          apk = 'dist/app-release.apk'
+          size = os.path.getsize(apk)
+          digest = hashlib.sha256(open(apk, 'rb').read()).hexdigest()
+          sha_file = open(apk + '.sha256').read().split()[0]
+          if sha_file != digest:
+              sys.exit(f'app-release.apk.sha256 ({sha_file}) does not match the APK ({digest})')
+          im = re.search(r'^## Install and verify\n.*?(?=^## )', notes, re.M | re.S)
+          if not im:
+              sys.exit('ALPHA_RELEASE_NOTES.md has no "Install and verify" section')
+          install = (im.group(0).strip()
+                     .replace('<APK_BYTES>', f'{size:,}')
+                     .replace('<APK_MIB>', str(round(size / 1048576)))
+                     .replace('<APK_SHA256>', digest))
+          if '<APK_' in install:
+              sys.exit('unfilled placeholder left in "Install and verify"')
+          body = f"{head}\n\n## What changed in {ver}\n\n{ch_body}\n\n{install}\n\n{tail}"
           open('release-notes.md', 'w').write(body)
           print(f'composed release notes for {ver}: {len(body)} bytes')
           PY

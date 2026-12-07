@@ -107,6 +107,36 @@ describe("CM-1: la procedencia por frase sobrevive a cerrar y reabrir", () => {
     expect(reopened.map((m) => m.provenance)).toEqual([null, null]);
   });
 
+  it("auditoría 0.1.138 (H-08): solo vuelven los orígenes que ProvenanceOrigin define, con sus campos", () => {
+    const one = (origin: unknown) => JSON.stringify([{ text: "Frase.", origin }]);
+    // Formas que serializeProvenance nunca escribe: sin insignia.
+    expect(parseProvenance(one({ kind: "inventado" }))).toBeNull();
+    expect(parseProvenance(one({ kind: "source" }))).toBeNull();
+    expect(parseProvenance(one({ kind: "source", n: 0, support: 0.8 }))).toBeNull();
+    expect(parseProvenance(one({ kind: "source", n: 1.5, support: 0.8 }))).toBeNull();
+    expect(parseProvenance(one({ kind: "source", n: 1, support: "alto" }))).toBeNull();
+    expect(parseProvenance(one({ kind: "source", n: 1, support: 0.8, replaced: "sí" }))).toBeNull();
+    expect(parseProvenance(one({ kind: "tool" }))).toBeNull();
+    expect(parseProvenance(one({ kind: "model", reason: "porque sí" }))).toBeNull();
+    expect(parseProvenance(one({ kind: "guide", chunkId: 7 }))).toBeNull();
+    // Las que sí escribe, todas vuelven.
+    for (const origin of [
+      { kind: "guide" },
+      { kind: "guide", chunkId: "pack:esencial:3" },
+      { kind: "source", n: 2, support: 0.75, replaced: true },
+      { kind: "source", n: 1, support: 0.5, negationFixed: true },
+      { kind: "memory" },
+      { kind: "tool", tool: "time" },
+      { kind: "fixed" },
+      { kind: "abstain" },
+      { kind: "model", reason: "no-sources" },
+      { kind: "model", reason: "too-short-to-check" },
+      { kind: "model", reason: "unverified-language" },
+    ]) {
+      expect(parseProvenance(one(origin)), JSON.stringify(origin)).toEqual([{ text: "Frase.", origin }]);
+    }
+  });
+
   it("serialize/parse hacen ida y vuelta exacta, y la lista vacía es NULL", () => {
     expect(parseProvenance(serializeProvenance(SENTENCES))).toEqual(SENTENCES);
     expect(serializeProvenance([])).toBeNull();

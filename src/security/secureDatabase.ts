@@ -28,9 +28,10 @@
  *   verificar integridad, esquema y conteos de la temporal cifrada.
  * - Ante cualquier fallo: la original sigue intacta y se lanza (nunca se
  *   continúa en claro en silencio, nunca se presenta una base vacía como éxito).
- * - Las operaciones destructivas (pasada de ceros sobre el fichero en
- *   claro, su borrado y el rename que trae la cifrada) ocurren solo tras
- *   verificar la copia cifrada; la recuperación es idempotente.
+ * - El rename que trae la cifrada es lo único que cambia qué fichero lleva
+ *   el nombre de la base, y ocurre solo tras verificar la copia cifrada; la
+ *   pasada de ceros sobre el claro va DESPUÉS del rename (auditoría
+ *   0.1.138, H-01) y es de mejor esfuerzo; la recuperación es idempotente.
  *
  * Diseño testeable: el acceso a SQLite y al sistema de ficheros va tras
  * `SecureDbDriver`, inyectable en tests. En producción es expo-sqlite +
@@ -76,6 +77,14 @@ export interface SecureDbHandle {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
 }
 
+/** Un fichero abierto, guardado para la pasada de ceros (ver holdForScrub). */
+export interface ScrubHold {
+  /** Ceros en su sitio sobre todo el contenido y cierre. Mejor esfuerzo. */
+  zeroAndRelease(): Promise<void>;
+  /** Cierre sin tocar nada (camino de error). */
+  release(): Promise<void>;
+}
+
 export interface SecureDbDriver {
   openDb(path: string): Promise<SecureDbHandle>;
   exists(path: string): Promise<boolean>;
@@ -84,12 +93,21 @@ export interface SecureDbDriver {
   writeFile(path: string, content: string): Promise<void>;
   /**
    * Asiento 15 (auditoría 2026-12-06): sobrescribe el contenido de un
-   * fichero con ceros en su longitud actual, sin borrarlo. Opcional en
-   * la interfaz para no romper los drivers de prueba antiguos; el de
-   * producción lo implementa siempre, y `scrubFileWithZeros` es de
-   * mejor esfuerzo cuando un driver no lo ofrece.
+   * fichero con ceros EN SU SITIO (sin truncarlo), en su longitud
+   * actual, sin borrarlo. Opcional en la interfaz para no romper los
+   * drivers de prueba antiguos; `scrubFileWithZeros` es de mejor
+   * esfuerzo cuando un driver no lo ofrece.
    */
   scrubWithZeros?(path: string): Promise<void>;
+  /**
+   * Auditoría 0.1.138 (H-01/H-03): abre el fichero y lo deja ABIERTO para
+   * sobrescribir con ceros más tarde su contenido, aunque entretanto un
+   * rename haya puesto otro fichero en su nombre (la vía de PC: el inodo
+   * viejo sigue alcanzable por el descriptor). null si no existe o no se
+   * puede abrir. Opcional: sin él, la principal en claro no recibe ceros
+   * (mejor esfuerzo), pero la migración no cambia.
+   */
+  holdForScrub?(path: string): Promise<ScrubHold | null>;
   dbDir(): string;
 }
 
@@ -379,6 +397,49 @@ export function wrapSecureDbHandle(
  * producción y `getDatabaseKeyHex()` caía en fail-closed incluso en primer
  * arranque genuino — la generación de la DEK era inalcanzable.
  */
+/** Bloques de ceros de la pasada: 1 MiB, nunca la base entera en memoria. */
+const SCRUB_CHUNK_BYTES = 1 << 20;
+
+/**
+ * Abre un fichero con la API de ficheros de expo-file-system 57
+ * (File#open(FileMode.ReadWrite): RandomAccessFile "rw", sin truncar) y lo
+ * guarda para escribir ceros en su sitio, por bloques, más tarde.
+ * Import diferido: solo el driver de producción lo usa, y las baterías
+ * inyectan su propio driver.
+ */
+async function holdWithExpoFile(path: string): Promise<ScrubHold | null> {
+  const { File, FileMode } = await import("expo-file-system");
+  const file = new File(path);
+  if (!file.exists) return null;
+  const handle = file.open(FileMode.ReadWrite);
+  let closed = false;
+  const close = () => {
+    if (!closed) {
+      closed = true;
+      handle.close();
+    }
+  };
+  return {
+    zeroAndRelease: async () => {
+      try {
+        const size = handle.size ?? 0;
+        if (size <= 0) return;
+        const zeros = new Uint8Array(Math.min(size, SCRUB_CHUNK_BYTES));
+        handle.offset = 0;
+        let written = 0;
+        while (written < size) {
+          const n = Math.min(zeros.length, size - written);
+          handle.writeBytes(n === zeros.length ? zeros : zeros.subarray(0, n));
+          written += n;
+        }
+      } finally {
+        close();
+      }
+    },
+    release: async () => close(),
+  };
+}
+
 function prodDriver(): SecureDbDriver {
   if (testDriver) return testDriver;
   const injected = (
@@ -407,18 +468,19 @@ function prodDriver(): SecureDbDriver {
       writeFile: async (path: string, content: string) => {
         await FileSystem.writeAsStringAsync(path, content);
       },
+      // Auditoría 0.1.138 (H-03): la 0.1.138 escribía los ceros con
+      // writeAsStringAsync, que en Android abre FileOutputStream(file,
+      // append=false): TRUNCA el fichero y escribe bloques nuevos, así que
+      // los bloques con el texto en claro no se tocaban; y montaba la base
+      // entera como una cadena en memoria. expo-file-system 57 sí da
+      // escritura en el sitio: File#open(FileMode.ReadWrite) es un
+      // RandomAccessFile "rw" con offset. Los ceros van ahora por bloques
+      // de 1 MiB sobre el mismo fichero, sin truncar.
       scrubWithZeros: async (path: string) => {
-        // Asiento 15: expo-file-system no da un fd con escritura por
-        // desplazamiento (la vía de PC), solo escritura de fichero
-        // entero: los ceros van en una sola escritura de la longitud
-        // del fichero. "\0" es un byte 0x00 en UTF-8, así que la
-        // longitud en caracteres es la longitud en bytes.
-        const info = await FileSystem.getInfoAsync(path);
-        if (!info.exists) return;
-        const size = (info as { size?: unknown }).size;
-        if (typeof size !== "number" || size <= 0) return;
-        await FileSystem.writeAsStringAsync(path, "\0".repeat(size));
+        const hold = await holdWithExpoFile(path);
+        if (hold) await hold.zeroAndRelease();
       },
+      holdForScrub: (path: string) => holdWithExpoFile(path),
       openDb: async (path: string): Promise<SecureDbHandle> => {
         const slash = path.lastIndexOf("/");
         const db = await SQLite.openDatabaseAsync(
@@ -712,15 +774,18 @@ async function removeWithSidecars(driver: SecureDbDriver, mainPath: string): Pro
 /**
  * Asiento 15 (auditoría completa 2026-12-06, contraste con PC): antes de
  * eliminar un fichero EN CLARO, sobrescribir su contenido con ceros en
- * su longitud, como hace PC (secureDatabase.ts de PC: scrubAndClose /
+ * su sitio, como hace PC (secureDatabase.ts de PC: scrubAndClose /
  * scrubAndRemove). Mejor esfuerzo, como en PC: un fallo de la pasada de
  * ceros nunca tumba una migración ya verificada.
  *
- * Asiento honesto de plataforma: en memoria flash el controlador puede
- * no borrar físicamente los bloques al sobrescribir (wear leveling),
- * igual que PC asienta lo mismo de los SSD. La pasada garantiza que el
- * fichero, tal como lo lee el sistema, ya no contiene los bytes en
- * claro; no promete el borrado físico del medio.
+ * Asiento honesto de plataforma (auditoría 0.1.138, H-03): la pasada es
+ * de mejor esfuerzo y no puede prometer más. expo-file-system no expone
+ * fsync, así que el sistema puede no llevar los ceros al almacenamiento
+ * antes de liberar el fichero; en f2fs (el sistema de ficheros de /data
+ * en muchos Android) toda escritura va a bloques nuevos; y la memoria
+ * flash reubica bloques por su cuenta. Lo que protege de verdad los
+ * bloques liberados en Android es el cifrado por fichero del sistema
+ * (FBE). La pasada reduce el rastro; no certifica el borrado.
  */
 export async function scrubFileWithZeros(driver: SecureDbDriver, path: string): Promise<void> {
   if (!driver.scrubWithZeros) return;
@@ -735,6 +800,52 @@ export async function scrubFileWithZeros(driver: SecureDbDriver, path: string): 
 async function scrubAndRemove(driver: SecureDbDriver, path: string): Promise<void> {
   await scrubFileWithZeros(driver, path);
   await driver.remove(path).catch(() => {});
+}
+
+/** Abre la principal en claro y la guarda para los ceros (mejor esfuerzo). */
+async function holdPlaintextMain(driver: SecureDbDriver, path: string): Promise<ScrubHold | null> {
+  if (!driver.holdForScrub) return null;
+  try {
+    return await driver.holdForScrub(path);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * La sustitución de la principal en claro por la cifrada ya verificada,
+ * en el orden que no deja ninguna ventana destructiva (auditoría 0.1.138,
+ * H-01). La 0.1.138 escribía los ceros sobre la principal y la borraba
+ * ANTES del rename: si el proceso moría entre los ceros y el rename, la
+ * recuperación encontraba una principal ilegible y se paraba en
+ * RECOVERY_REQUIRED con el temporal cifrado entero al lado. Ahora:
+ *
+ * 1. Se abre la principal en claro y se guarda el descriptor.
+ * 2. El rename (atómico) trae la cifrada al sitio de la principal. Es la
+ *    única operación que cambia qué fichero lleva el nombre, como antes de
+ *    la 0.1.138: si el proceso muere antes, todo sigue como estaba y la
+ *    recuperación promueve el temporal; si muere después, la principal ya
+ *    es la cifrada verificada.
+ * 3. Solo entonces, ceros en su sitio sobre los sidecars en claro, que se
+ *    borran, y sobre el inodo viejo de la principal, por el descriptor
+ *    guardado. Un fallo o una muerte aquí no toca la base cifrada.
+ */
+async function promoteVerifiedTemp(driver: SecureDbDriver, p: DbPaths, scrubMain: boolean): Promise<void> {
+  const hold = scrubMain ? await holdPlaintextMain(driver, p.main) : null;
+  try {
+    await driver.rename(p.tmp, p.main);
+  } catch (err) {
+    await hold?.release().catch(() => {});
+    throw err;
+  }
+  for (const s of p.sidecars) await scrubAndRemove(driver, s);
+  if (hold) {
+    try {
+      await hold.zeroAndRelease();
+    } catch {
+      /* mejor esfuerzo: la cifrada ya está en su sitio y verificada */
+    }
+  }
 }
 
 /**
@@ -805,21 +916,13 @@ export async function migratePlaintextToEncrypted(
   // 2. Verificar la temporal: abre con la clave, integrity_check y huella idéntica.
   await verifyEncryptedDatabase(d, p.tmp, dekHex, label, fingerprint);
 
-  // 3. Asiento 15: SOLO con la cifrada ya verificada (paso 2), ceros
-  //    sobre los ficheros en claro —sidecars primero, luego la principal—
-  //    y fuera. PC mantiene el inodo viejo abierto tras el rename y lo
-  //    borra al final; expo-file-system no da fds, así que aquí la
-  //    pasada va antes del rename y la principal se elimina tras los
-  //    ceros: si el proceso muere entre el remove y el rename, queda el
-  //    temporal verificado y el estado MIGRATION_IN_PROGRESS, cuya
-  //    recuperación lo promueve (nunca se pierde la copia cifrada).
-  for (const s of p.sidecars) await scrubAndRemove(d, s);
-  await scrubFileWithZeros(d, p.main);
-  await d.remove(p.main).catch(() => {});
-  // 4. Sustitución: el rename trae la cifrada verificada al sitio de la
-  //    principal. Es la operación que cierra la migración y ocurre
-  //    DESPUÉS de verificar y de la pasada de ceros.
-  await d.rename(p.tmp, p.main);
+  // 3. SOLO con la cifrada ya verificada (paso 2): el rename atómico la
+  //    trae al sitio de la principal y DESPUÉS van los ceros sobre los
+  //    ficheros en claro (asiento 15), como en PC: la principal vieja por
+  //    su descriptor abierto, los sidecars por su nombre. Ver
+  //    promoteVerifiedTemp (auditoría 0.1.138, H-01): ninguna muerte del
+  //    proceso a mitad deja la base sin abrir.
+  await promoteVerifiedTemp(d, p, true);
   // 5. Marcador de migración completada.
   await d.writeFile(
     p.marker,
@@ -922,16 +1025,9 @@ export async function recoverInterruptedMigration(
     }
   })();
   if (tmpValid) {
-    // Asiento 15: el temporal ya demostró el contenido de la principal;
-    // antes de sustituirla, ceros sobre ella y sus sidecars en claro y
-    // fuera, en el mismo orden seguro que la migración (verificar →
-    // ceros → remove → rename).
-    for (const s of p.sidecars) await scrubAndRemove(d, s);
-    if (mainExists) {
-      await scrubFileWithZeros(d, p.main);
-      await d.remove(p.main).catch(() => {});
-    }
-    await d.rename(p.tmp, p.main);
+    // El temporal ya demostró el contenido de la principal: el mismo orden
+    // sin ventana que la migración (verificar → rename → ceros, H-01).
+    await promoteVerifiedTemp(d, p, mainExists);
     await d.writeFile(
       p.marker,
       JSON.stringify({ v: 1, cipher: "sqlcipher4", migratedAt: new Date().toISOString(), db: name }),

@@ -321,7 +321,10 @@ function AppContent() {
         const m = await import("./src/agent/actionLogStore");
         m.startActionLogPersistence();
       });
-    })();
+    })().catch((e: unknown) => {
+      // Auditoría 0.1.138 (H-09): ni el import de la política puede fallar en silencio.
+      console.warn("[startup] registro de acciones:", e instanceof Error ? e.message : String(e));
+    });
     // Permisos del agente: cargar las herramientas que el usuario apagó.
     // Si los ajustes no se pueden leer, se arranca con todas activas (las
     // confirmaciones y la política de seguridad siguen aplicando igual),
@@ -338,7 +341,9 @@ function AppContent() {
           setDisabledTools(names);
         },
       );
-    })();
+    })().catch((e: unknown) => {
+      console.warn("[startup] herramientas deshabilitadas:", e instanceof Error ? e.message : String(e));
+    });
     // Rutinas proactivas locales: notificaciones, vencidos, resumen diario.
     runStartupRoutines();
     try {
