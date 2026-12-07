@@ -5,7 +5,7 @@
  */
 
 import { getDb, writeTransaction } from "../rag/db";
-import type { SentenceProvenance } from "../rag/provenance";
+import type { ProvenanceOrigin, SentenceProvenance } from "../rag/provenance";
 import { WAL_CHECKPOINT_SQL } from "../security/secureDatabase";
 import { randomNonce, toHex } from "../p2p/crypto";
 
@@ -46,6 +46,50 @@ export interface ChatMessageRecord {
   provenance: SentenceProvenance[] | null;
 }
 
+type ModelReason = Extract<ProvenanceOrigin, { kind: "model" }>["reason"];
+const MODEL_REASON_LIST = ["no-sources", "too-short-to-check", "unverified-language"] as const satisfies readonly ModelReason[];
+// Si ProvenanceOrigin gana un motivo nuevo y no se añade aquí, esto no compila.
+const MODEL_REASONS_COMPLETE: Exclude<ModelReason, (typeof MODEL_REASON_LIST)[number]> extends never ? true : never = true;
+void MODEL_REASONS_COMPLETE;
+const MODEL_REASONS: ReadonlySet<string> = new Set(MODEL_REASON_LIST);
+const isOptional = (v: unknown, type: "string" | "boolean") => v === undefined || typeof v === type;
+
+/**
+ * Auditoría 0.1.138 (H-08): el origen tiene que ser uno de los que
+ * `ProvenanceOrigin` define, con sus campos, tal como `serializeProvenance`
+ * los escribe. Antes valía cualquier `kind` de texto: uno desconocido
+ * desaparecía del resumen en silencio y un `source` sin `n` llegaba a la
+ * pantalla. Cualquier otra forma = sin insignia.
+ */
+function isStoredOrigin(origin: unknown): boolean {
+  if (typeof origin !== "object" || origin === null) return false;
+  const o = origin as Record<string, unknown>;
+  switch (o.kind) {
+    case "guide":
+      return isOptional(o.chunkId, "string");
+    case "source":
+      return (
+        typeof o.n === "number" &&
+        Number.isInteger(o.n) &&
+        o.n >= 1 &&
+        typeof o.support === "number" &&
+        Number.isFinite(o.support) &&
+        isOptional(o.negationFixed, "boolean") &&
+        isOptional(o.replaced, "boolean")
+      );
+    case "tool":
+      return typeof o.tool === "string";
+    case "model":
+      return typeof o.reason === "string" && MODEL_REASONS.has(o.reason);
+    case "memory":
+    case "fixed":
+    case "abstain":
+      return true;
+    default:
+      return false;
+  }
+}
+
 /** Serializa la procedencia para la columna JSON; sin frases = NULL. */
 export function serializeProvenance(sentences: readonly SentenceProvenance[] | undefined | null): string | null {
   if (!sentences || sentences.length === 0) return null;
@@ -67,8 +111,7 @@ export function parseProvenance(raw: string | null | undefined): SentenceProvena
       if (typeof item !== "object" || item === null) return null;
       const rec = item as { text?: unknown; origin?: unknown };
       if (typeof rec.text !== "string") return null;
-      if (typeof rec.origin !== "object" || rec.origin === null) return null;
-      if (typeof (rec.origin as { kind?: unknown }).kind !== "string") return null;
+      if (!isStoredOrigin(rec.origin)) return null;
     }
     return parsed as SentenceProvenance[];
   } catch {

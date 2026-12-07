@@ -156,6 +156,7 @@ import { ReasoningPeek } from "./components/ReasoningPeek";
 import { splitThinking, stripThinking } from "../services/thinking";
 import { cleanCitations } from "../services/citations";
 import { SourceFootnotes } from "./components/SourceFootnotes";
+import { ProvenanceLine } from "./components/ProvenanceLine";
 import { EvidenceFirstCard } from "./components/EvidenceFirstCard";
 import { sourceAccent } from "./components/sourceColors";
 import { buildEvidenceCard, servedSourceIndex, abstentionGuideChunkId, type EvidenceCardData } from "../rag/evidenceCard";
@@ -3532,6 +3533,14 @@ export function ChatScreen({
                 {item.citations && item.citations.length > 0 && (
                   <SourceFootnotes citations={item.citations} grounding={item.grounding} provenance={item.provenance} numberConflicts={item.numberConflicts} />
                 )}
+
+                {/* Auditoría 0.1.138 (H-02): una respuesta reabierta trae su
+                    procedencia guardada pero no sus citas; sin esto, la
+                    línea «de dónde sale cada frase» no volvía. */}
+                {(!item.citations || item.citations.length === 0) &&
+                  !isStreamingThis &&
+                  item.provenance &&
+                  item.provenance.length > 0 && <ProvenanceLine provenance={item.provenance} />}
 
                 {/* Honest no-result (2026-09-28): deterministic note when
                     retrieval was attempted and returned zero chunks. Gated
