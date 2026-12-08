@@ -4,6 +4,10 @@
  * See LICENSE file for details.
  */
 
+import { READING_MAX_DP } from "./theme/layout";
+
+export { READING_MAX_DP };
+
 /**
  * La cuenta de «¿está el usuario al final de la conversación?» de la
  * pantalla de chat, fuera del componente para poder probarla.
@@ -45,7 +49,6 @@ export function isAwayFromBottom(distanceToBottom: number): boolean {
  * el contenido no pase de READING_MAX_DP, y en un teléfono (ancho
  * menor que la columna más los márgenes) queda el margen de siempre.
  */
-export const READING_MAX_DP = 760;
 
 export function readingGutter(windowWidth: number, baseGutter: number): number {
   if (!Number.isFinite(windowWidth) || windowWidth <= 0) return baseGutter;

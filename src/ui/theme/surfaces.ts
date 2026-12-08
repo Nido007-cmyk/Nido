@@ -16,6 +16,7 @@
 import type { TextStyle, ViewStyle } from "react-native";
 import type { Colors } from "./colors";
 import type { Typography } from "./typography";
+import { READING_MAX_DP } from "./layout";
 
 /** Alto mínimo de cualquier control táctil (guía de accesibilidad de Android). */
 export const MIN_TOUCH = 48;
@@ -59,7 +60,9 @@ export function makeSurfaces(colors: Colors, typography: Typography): Surfaces {
     fontWeight: "600",
   };
   return {
-    page: { flex: 1, backgroundColor: colors.bg.black },
+    // Columna de lectura en pantallas grandes (theme/layout.ts): en un
+    // teléfono width 100 % manda; en una tablet la página se centra.
+    page: { flex: 1, backgroundColor: colors.bg.black, width: "100%", maxWidth: READING_MAX_DP, alignSelf: "center" },
     topBar: {
       flexDirection: "row",
       alignItems: "center",
