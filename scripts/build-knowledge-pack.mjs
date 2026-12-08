@@ -19,7 +19,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, appendFileSync, 
 import { DatabaseSync } from "node:sqlite";
 import { dirname, join, resolve } from "node:path";
 import { readdirSync } from "node:fs";
-import { chunkGuide, chunkIntro, cleanIntro, parseArgs, parseGuide, publishBuiltFileSync, quantizeInt8, tempSiblingPath, USAGE, validateFacts, vitalListPages, writeFileAtomicSync } from "./lib/knowledge-pack-lib.mjs";
+import { chunkGuide, chunkIntro, cleanIntro, embeddingCacheName, embeddingInput, parseArgs, parseGuide, publishBuiltFileSync, quantizeInt8, tempSiblingPath, USAGE, validateFacts, vitalListPages, writeFileAtomicSync } from "./lib/knowledge-pack-lib.mjs";
 import { buildEditionCard, editionCardDigest, recordsDigest } from "./lib/pack-edition-lib.mjs";
 
 const WIKI_API = "https://en.wikipedia.org/w/api.php";
@@ -177,8 +177,7 @@ async function embedChunks(chunks, cacheFile, threads) {
             // Format v2: the real questions a chunk answers are embedded with
             // it (the reader never sees them; they help a question in other
             // words find it).
-            const keys = group[j].keys ? `\n${group[j].keys}` : "";
-            vectors[j] = (await ctx.getEmbeddingFor(`${EMBEDDING_MODEL.passagePrefix}${group[j].title}\n${group[j].body}${keys}`)).vector;
+            vectors[j] = (await ctx.getEmbeddingFor(embeddingInput(EMBEDDING_MODEL.passagePrefix, group[j]))).vector;
           }
         })
       );
@@ -302,7 +301,13 @@ async function main() {
   log(`${chunks.length} chunks`);
 
   await ensureEmbeddingModel();
-  const vectors = await embedChunks(chunks, join(work, `embeddings-${chunks.length}.f32`), opts.threads);
+  // La caché se nombra por modelo y por las entradas exactas
+  // (embeddingCacheName): otro modelo u otros textos, otra caché.
+  const cacheName = embeddingCacheName(
+    EMBEDDING_MODEL.sha256,
+    chunks.map((c) => embeddingInput(EMBEDDING_MODEL.passagePrefix, c))
+  );
+  const vectors = await embedChunks(chunks, join(work, cacheName), opts.threads);
 
   const outFile = resolve(opts.out, `${opts.id}.sqlite`);
   mkdirSync(dirname(outFile), { recursive: true });

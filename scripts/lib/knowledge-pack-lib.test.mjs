@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { chunkGuide, chunkIntro, cleanIntro, daysSince, htmlToText, parseArgs, publishBuiltFileSync, quoteIsPresent, parseGuide, quantizeInt8, splitQuestions, tempSiblingPath, validateFacts, vitalListPages, writeFileAtomicSync } from "./knowledge-pack-lib.mjs";
+import { chunkGuide, chunkIntro, cleanIntro, daysSince, embeddingCacheName, embeddingInput, htmlToText, parseArgs, publishBuiltFileSync, quoteIsPresent, parseGuide, quantizeInt8, splitQuestions, tempSiblingPath, validateFacts, vitalListPages, writeFileAtomicSync } from "./knowledge-pack-lib.mjs";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -720,5 +720,36 @@ describe("BOAR-127 · htmlToText — comentarios y tags a punto fijo (0.1.132)",
     expect(htmlToText("Texto plano sin marcas, con flecha a -&gt; b y café caf&eacute;.")).toBe(
       "Texto plano sin marcas, con flecha a -> b y café cafe.",
     );
+  });
+});
+
+describe("embeddingCacheName · la caché de vectores no se cruza entre modelos ni textos", () => {
+  const BGE = "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514";
+  const E5 = "802c868f57ccddd2e0c80645c3db1cb96a1aa50986a057cbaee2526f6e474cde";
+  const chunks = [
+    { title: "Fiebre", body: "La fiebre es…", keys: "¿qué hago si tengo fiebre?" },
+    { title: "Agua", body: "Hervir el agua…" },
+  ];
+  const inputs = (prefix) => chunks.map((c) => embeddingInput(prefix, c));
+
+  it("el texto embebido es el de siempre (formato v2, preguntas detrás)", () => {
+    expect(embeddingInput("passage: ", chunks[0])).toBe("passage: Fiebre\nLa fiebre es…\n¿qué hago si tengo fiebre?");
+    expect(embeddingInput("", chunks[1])).toBe("Agua\nHervir el agua…");
+  });
+  it("mismo pack, mismo recuento, otro modelo: otra caché", () => {
+    expect(embeddingCacheName(BGE, inputs(""))).not.toBe(embeddingCacheName(E5, inputs("passage: ")));
+    expect(embeddingCacheName(BGE, inputs(""))).not.toBe(embeddingCacheName(E5, inputs("")));
+  });
+  it("mismo modelo y recuento, un texto cambiado: otra caché", () => {
+    const changed = [...inputs("")];
+    changed[1] = embeddingInput("", { title: "Agua", body: "Hervir el agua un minuto…" });
+    expect(embeddingCacheName(BGE, changed)).not.toBe(embeddingCacheName(BGE, inputs("")));
+  });
+  it("mismas entradas y modelo: la misma caché (se reanuda)", () => {
+    expect(embeddingCacheName(BGE, inputs(""))).toBe(embeddingCacheName(BGE, inputs("")));
+    expect(embeddingCacheName(BGE, inputs(""))).toMatch(/^embeddings-ec38e8da1425-[0-9a-f]{16}-2\.f32$/);
+  });
+  it("el separador impide que dos listas distintas den la misma clave", () => {
+    expect(embeddingCacheName(BGE, ["ab", "c"])).not.toBe(embeddingCacheName(BGE, ["a", "bc"]));
   });
 });
