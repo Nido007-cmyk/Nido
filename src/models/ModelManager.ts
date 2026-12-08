@@ -5,6 +5,7 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
+import { promoteVerified } from "./promoteVerified";
 import { copyBundledAssetToFile } from "bundled-assets";
 import { checkStorageForDownload } from "./storageBudget";
 import { networkAudit, sanitizeEndpoint } from "../privacy/networkAudit";
@@ -1246,8 +1247,12 @@ export class ModelManager {
     // every failure path above this line leaves the old file untouched,
     // and a crash between the delete and the rename reconciles as
     // not-installed (the journal is only written after the rename).
-    await FileSystem.deleteAsync(destPath, { idempotent: true }).catch(() => {});
-    await FileSystem.moveAsync({ from: stagingPath, to: destPath });
+    // Revisión senior (2026-12-08): ya no se borra el destino antes de
+    // renombrar. promoteVerified aparta el anterior junto al destino,
+    // coloca el nuevo y solo entonces borra el apartado; si el nuevo no
+    // entra, el anterior vuelve, y un cierre en medio lo devuelve la
+    // reconciliación del arranque (modelTrust, restoreAsideIfOrphaned).
+    await promoteVerified(stagingPath, destPath);
     await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
     await recordInstall(asset.id, {
       status: "installed",

@@ -49,6 +49,7 @@
  * Everything here is local: no network, no account, no new dependency.
  */
 import * as FileSystem from "expo-file-system/legacy";
+import { promoteVerified } from "../models/promoteVerified";
 import * as SQLite from "expo-sqlite";
 import * as DocumentPicker from "expo-document-picker";
 import {
@@ -384,12 +385,15 @@ export async function importPackFromFile(
   const model = localPackModel(filename);
   await closePack(model.id).catch(() => {});
   if (model.id !== localPackId(filename)) await closePack(localPackId(filename)).catch(() => {});
+  await FileSystem.makeDirectoryAsync(corpusUri(), { intermediates: true }).catch(() => {});
+  // Revisión senior (2026-12-08): la edición nueva entra sin borrar
+  // antes la vieja (promoteVerified): si no puede entrar, la vieja
+  // sigue en su sitio y funcionando. Los índices de la vieja se tiran
+  // solo cuando la nueva ya está colocada.
+  await promoteVerified(sqliteAsset.uri, targetUri);
   if (targetInfo?.exists) {
     await deletePackIndexes(model).catch(() => {});
-    await FileSystem.deleteAsync(targetUri, { idempotent: true }).catch(() => {});
   }
-  await FileSystem.makeDirectoryAsync(corpusUri(), { intermediates: true }).catch(() => {});
-  await FileSystem.moveAsync({ from: sqliteAsset.uri, to: targetUri });
 
   const record: ImportedPackRecord = {
     origin,
