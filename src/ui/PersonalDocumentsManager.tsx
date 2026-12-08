@@ -379,7 +379,7 @@ export function PersonalDocumentsManager() {
           <View key={c.id} style={[styles.collectionCard, !c.active && styles.collectionCardInactive]}>
             <View style={styles.collectionHeaderRow}>
               <Text style={styles.collectionName}>{c.name}</Text>
-              <Switch value={c.active} onValueChange={(v) => handleToggle(c, v)} />
+              <Switch accessibilityLabel={c.name} value={c.active} onValueChange={(v) => handleToggle(c, v)} />
             </View>
             <Text style={styles.collectionMeta}>
               {t("personalDocumentsManager.docCount", { count: c.docCount })} · {" "}

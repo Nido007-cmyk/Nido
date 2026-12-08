@@ -636,6 +636,7 @@ function AppContent() {
             <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{wipeError}</Text>
           )}
           <Pressable
+            accessibilityRole="button"
             onPress={runStartupGate}
             style={[styles.lockButton, { backgroundColor: colors.emerald[500] }]}
           >
@@ -657,6 +658,7 @@ function AppContent() {
             <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{wipeError}</Text>
           )}
           <Pressable
+            accessibilityRole="button"
             onPress={runStartupGate}
             style={[styles.lockButton, { backgroundColor: colors.emerald[500] }]}
           >
