@@ -4,6 +4,53 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.141-alpha - 2026-12-07
+
+Stability: downloads resume properly, the app's small state
+files survive a sudden shutdown, and very long repeated
+messages no longer slow the message checks down. One safety
+rule is also made consistent: if your settings can't be read,
+the agent's tools stay off.
+
+- A very long message made of one repeated character could
+  make NIDO's message checks take seconds in Hermes, the
+  JavaScript engine the phone runs (one pattern needed about
+  1.4 s with 8,000 spaces; three checks needed about 285 ms
+  each with 4,000). Twenty patterns of that family are fixed:
+  the worst case is now about 34 ms and grows in a straight
+  line with the length. Tests prove each fixed pattern gives
+  the same result as before, all twenty of them.
+- Resuming a paused download is fixed in three ways. NIDO now
+  resumes from the size the partial file really has, not from
+  an older saved number, so a model can no longer download in
+  full and then fail for good. If the file was already
+  complete when the app closed, it is checked (size and
+  SHA-256) instead of being deleted. If a server ignores the
+  resume request and sends the whole file again, NIDO notices
+  on the first progress report and restarts cleanly instead
+  of failing at the end.
+- The state files the engine writes just before loading a
+  model, and the registry of imported packs, are now written
+  in one step: a temporary file takes the real one's place.
+  A phone that dies mid-write can no longer leave them
+  broken; a broken pack registry used to switch off every
+  imported pack at once.
+- If the settings file is damaged and can't be read, the
+  agent's tools now stay off, the same rule as when the list
+  of turned-off tools can't be read. The list is kept marked
+  as unconfirmed inside the file, so changing another setting
+  can't quietly turn the tools back on. In the agent
+  permissions, a new button saves a list with every tool off,
+  which you can then adjust tool by tool; if saving fails,
+  everything stays off. The notice that settings were reset
+  now says the tools stay off until you review them, in
+  Spanish, English and Portuguese.
+- The "Checked against the sources" strip on an answer is
+  shown only during the session in which the answer was
+  written; the notes and the code now say so. The line under
+  an answer that says where each sentence came from is still
+  kept when you reopen the conversation.
+
 ## 0.1.140-alpha - 2026-12-07
 
 The agent's tools now stay off when NIDO can't read which ones
