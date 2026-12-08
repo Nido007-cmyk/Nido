@@ -45,7 +45,7 @@ We document what is verified, experimental, incomplete, or still awaiting physic
 - Dictation with Whisper (0.1.125): measure transcription speed and real memory on the Tab A9+ in airplane mode
 - Continue improving voice and local interaction
 - Polish the experience across English, Spanish and Portuguese
-- Improve accessibility and first-time-user experience
+- Improve accessibility and first-time-user experience (0.1.142: every button, switch and field is announced by TalkBack with its role, name and selected state, checked on every change; screens sit in a reading column on tablets and foldables)
 - Expand automated and physical-device testing (evaluation v2: 47 cases on every change since 0.1.60; next, phone runs through the same path as the chat)
 
 ### Later: Growing the ecosystem

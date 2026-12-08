@@ -45,7 +45,7 @@ Documentamos qué está verificado, qué es experimental, qué está incompleto 
 - Dictado con Whisper (0.1.125): medir la velocidad de transcripción y la memoria real en la Tab A9+ en modo avión
 - Continuar mejorando voz e interacción local
 - Pulir la experiencia en inglés, español y portugués
-- Mejorar accesibilidad y la experiencia del usuario nuevo
+- Mejorar accesibilidad y la experiencia del usuario nuevo (0.1.142: cada botón, interruptor y campo se anuncia en TalkBack con su rol, su nombre y si está seleccionado, comprobado en cada cambio; las pantallas se centran en una columna de lectura en tablets y plegables)
 - Ampliar las pruebas automatizadas y en dispositivos físicos (evaluación v2: 47 casos en cada cambio desde 0.1.60; después, que la evaluación en el teléfono pase por el mismo camino que el chat)
 
 ### Más adelante: Creciendo el ecosistema

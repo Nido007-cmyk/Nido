@@ -291,7 +291,10 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   range, a message can reach them through another contact you both have,
   in a sealed envelope the carrier can't read or change; carrying other
   people's messages is off unless you turn it on
-  ([how it works](docs/RELAY.md)).
+  ([how it works](docs/RELAY.md)). Before first use you accept a short
+  terms card; you can block a contact (nothing of theirs reaches you and
+  nothing is sent to them) or report one by email, with no messages
+  attached.
 - **Has an Emergency tab**: your country's emergency numbers, checked
   against official sources (69 countries in the NIDO Local pack), each with
   its source and date. "Call" opens the dialer with the number typed in.
@@ -320,12 +323,17 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   for every answer, battery level, battery temperature, Android's thermal
   status and the charge drawn while on battery.
 
-- **Lets you report an answer**: after a thumbs-down, "Report" opens your
+- **Lets you report an answer**: every answer has "Report", which opens your
   email app with a draft (the question, the answer and the app version).
   You read it, delete anything you want, and send it yourself. NIDO sends
-  nothing.
+  nothing; once the draft opens, the answer is marked as reported on your
+  phone.
 
-The interface is available in English, Spanish and Portuguese.
+The interface is available in English, Spanish and Portuguese. With
+TalkBack, every button, switch and text field says what it is and its
+name, and options you pick (language, theme, text size) say which one is
+selected. On tablets and unfolded foldables the screens sit in a centered
+reading column instead of stretching across the whole width.
 
 ## Install
 

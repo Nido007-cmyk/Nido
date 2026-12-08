@@ -381,7 +381,10 @@ about 1.1 MB) to a connected contact over Bluetooth or local Wi-Fi: Packs tab
 For each question, the pack's keyword index picks up to 400 candidate chunks, and
 only those are compared with the question's embedding. The results are merged
 with the built-in knowledge base, keeping at most 2 chunks per article so one
-article can't crowd out another topic. Comparing a question against every
+article can't crowd out another topic. Since 0.1.142 that cap counts across all
+packs together: the same article in two or three installed packs still gives at
+most 2 chunks (the article is matched by its title; your own documents keep
+their cap per document). Comparing a question against every
 embedding in a 100k-chunk pack would take seconds on the phone, so candidates
 come from keywords first. A pack built with a different embedding model is
 ignored with a warning, since its embeddings wouldn't match the app's.
