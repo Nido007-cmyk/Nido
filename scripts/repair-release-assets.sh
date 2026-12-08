@@ -54,4 +54,19 @@ else
   echo "::notice title=Release reparada::lista de dependencias adjuntada a $TAG."
 fi
 
+# Cierre nivel Play (2026-12-07): la medición del AAB solo existe en el
+# dist si ESTA corrida fue de release y construyó el bundle; si no hay
+# fichero no hay nada que reparar (la release anterior a esta puerta no
+# lo llevaba y no se recompila para inventarlo).
+if have "aab-measurement.txt"; then
+  echo "Medición del AAB: ya está en $TAG."
+elif [ -s "$DIST/aab-measurement.txt" ]; then
+  grep -q '^bytes: ' "$DIST/aab-measurement.txt"
+  grep -q '^sha256: ' "$DIST/aab-measurement.txt"
+  gh release upload "$TAG" "$DIST/aab-measurement.txt" --repo "$GITHUB_REPOSITORY"
+  echo "::notice title=Release reparada::medición del AAB adjuntada a $TAG."
+else
+  echo "Medición del AAB: esta corrida no construyó bundle; nada que adjuntar."
+fi
+
 echo "Activos de $TAG comprobados."
