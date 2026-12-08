@@ -56,6 +56,7 @@ import {
   getToolPermissionsState,
   isToolDisabled,
   markToolPermissionsUnreadable,
+  noteToolPermissionsBlockKind,
   resetToolPermissionsForTests,
   setDisabledTools,
 } from "../agent/tools/toolPermissions";
@@ -164,5 +165,25 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
   it("0.1.141: pendiente (arrancando) no ofrece empezar con todas apagadas", async () => {
     await render(<AgentPermissionsCard />);
     expect(screen.queryByTestId("tool-permissions-start-all-off")).toBeNull();
+  });
+
+  it("H-3: bloqueo dañado: cuerpo propio, sin botón de reintento, con la salida de todas apagadas", async () => {
+    noteToolPermissionsBlockKind("damaged");
+    markToolPermissionsUnreadable();
+    await render(<AgentPermissionsCard />);
+    expect(screen.getByText("agentPermissions.permsDamaged")).toBeTruthy();
+    expect(screen.queryByText("agentPermissions.permsUnreadable")).toBeNull();
+    expect(screen.queryByTestId("tool-permissions-retry")).toBeNull();
+    expect(screen.getByTestId("tool-permissions-start-all-off")).toBeTruthy();
+  });
+
+  it("H-3: bloqueo pasajero: el cuerpo de siempre y su botón de reintento", async () => {
+    noteToolPermissionsBlockKind("transient");
+    markToolPermissionsUnreadable();
+    await render(<AgentPermissionsCard />);
+    expect(screen.getByText("agentPermissions.permsUnreadable")).toBeTruthy();
+    expect(screen.queryByText("agentPermissions.permsDamaged")).toBeNull();
+    expect(screen.getByTestId("tool-permissions-retry")).toBeTruthy();
+    expect(screen.getByText("agentPermissions.permsStartAllOffHint")).toBeTruthy();
   });
 });
