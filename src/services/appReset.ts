@@ -103,6 +103,13 @@ export const DOC_LEFTOVER_FILES = new Set([
   //   datos del usuario, pero es estado del mundo anterior: muere con él
   //   y su copia en memoria se olvida en el paso 3 (resetAccelGuardMemory).
   "nido-accel-guard.json",
+  // - Los temporales de la escritura atómica (frente B, 0.1.141,
+  //   utils/atomicFile.ts) de los registros del motor: un corte entre el
+  //   temporal y el renombrado los deja junto al fichero.
+  "nido-crash-guard.json.tmp",
+  "nido-accel-guard.json.tmp",
+  "nido-native-session.json.tmp",
+  "nido-proven-loads.json.tmp",
   // - El registro de sesión nativa del motor (M2 del diagnóstico del
   //   crash nativo): metadatos de la última generación y el veredicto
   //   del cruce. Sin datos del usuario, pero es estado del mundo

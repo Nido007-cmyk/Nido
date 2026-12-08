@@ -196,7 +196,7 @@ class FakeResumable {
       next.set(content.subarray(written, written + step), written);
       files.set(this.fileUri, next);
       written += step;
-      this.cb?.({ totalBytesWritten: written, totalBytesExpectedToWrite: serverSize });
+      this.cb?.({ totalBytesWritten: written, totalBytesExpectedToWrite: totalSize });
       if (b.kind === "throw" && written >= b.afterBytes) throw new Error(b.message);
       await new Promise((r) => setTimeout(r, 0));
     }

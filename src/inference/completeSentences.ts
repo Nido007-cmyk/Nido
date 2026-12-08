@@ -37,7 +37,7 @@
  * Puro, sin dependencias, 100% testeable.
  */
 
-const SENTENCE_END = /[.!?…]+["»”’)]*(?=\s|$)/g;
+const SENTENCE_END = /(?<![.!?…])[.!?…]+["»”’)]*(?=\s|$)/g;
 
 /**
  * Abreviaturas habituales en es/en cuyo punto no cierra frase. La lista

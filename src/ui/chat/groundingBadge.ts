@@ -19,6 +19,14 @@
  * puede llamar «comprobada» a una respuesta con una cifra que la fuente
  * desmiente, aunque sus frases tengan respaldo.
  *
+ * Solo de la sesión en curso (frente B, 0.1.141; residuo de H-02 que
+ * señaló la casa). Ni el veredicto de grounding, ni numberConflicts, ni
+ * las citas de las que depende la franja se guardan con el mensaje: al
+ * reabrir una conversación el mensaje vuelve sin citas, esta función
+ * devuelve null y lo que se ve es la línea de procedencia, que sí se
+ * guarda (ProvenanceLine). Guardar la franja exigiría guardar también las
+ * citas, con trozos de los documentos del usuario: es decisión del dueño.
+ *
  * Pura, sin dependencias de React.
  */
 import type { GroundingStatus } from "../../rag/grounding";

@@ -60,8 +60,8 @@ function cleanTarget(raw: string | undefined): string | null {
   let s = raw.trim().replace(/^["'«“]+/, "").replace(/(?<!["'»”])["'»”]+$/, "").trim();
   // Cola de cortesía o de lugar: "a Ana por favor", "Ana en mis contactos".
   s = s
-    .replace(/\s*,?\s*(por favor|please|pls|por favor\.?)$/i, "")
-    .replace(/\s+(en|in|nos|no) (mis |my |meus )?(contactos|contacts|contatos)$/i, "")
+    .replace(/(?:(?<!\s)\s*,?|,)\s*(por favor|please|pls|por favor\.?)$/i, "")
+    .replace(/(?<!\s)\s+(en|in|nos|no) (mis |my |meus )?(contactos|contacts|contatos)$/i, "")
     .trim();
   if (!s || GENERIC_QUERY_RE.test(s)) return null;
   // Un nombre razonable: hasta 6 palabras y 60 caracteres.

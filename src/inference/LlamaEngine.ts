@@ -5,6 +5,7 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
+import { writeFileAtomic } from "../utils/atomicFile";
 import { initLlama, LlamaContext, type CompletionResponseFormat } from "llama.rn";
 import * as RamMonitor from "ram-monitor";
 import { batchForRam, checkRamBudget, defaultThreadsForCores, estimateContextBytes, KV_ACCEL_BYTES_PER_ELEMENT, KV_Q8_BYTES_PER_ELEMENT, RamBudgetError, readProcessorCount, readRamSnapshot, stateCacheBudgetMb, toGb } from "./ramBudget";
@@ -934,7 +935,7 @@ export class LlamaEngine {
   private async crashGuardWrite(record: CrashGuardRecord): Promise<void> {
     this.crashGuard = record;
     try {
-      await FileSystem.writeAsStringAsync(this.crashGuardPath(), JSON.stringify(record));
+      await writeFileAtomic(this.crashGuardPath(), JSON.stringify(record));
     } catch {
       // La memoria en proceso manda; el siguiente arranque reintenta.
     }
@@ -1010,7 +1011,7 @@ export class LlamaEngine {
   private async accelGuardWrite(record: AccelGuardRecord): Promise<void> {
     this.accelGuard = record;
     try {
-      await FileSystem.writeAsStringAsync(this.accelGuardPath(), JSON.stringify(record));
+      await writeFileAtomic(this.accelGuardPath(), JSON.stringify(record));
     } catch {
       // La copia en proceso manda; el siguiente arranque reintenta.
     }
@@ -1200,7 +1201,7 @@ export class LlamaEngine {
     if (after === before) return;
     this.provenLoads = after;
     try {
-      await FileSystem.writeAsStringAsync(this.provenLoadsPath(), JSON.stringify(after));
+      await writeFileAtomic(this.provenLoadsPath(), JSON.stringify(after));
     } catch {
       // La copia en memoria manda; la siguiente respuesta reintenta.
     }
@@ -1243,7 +1244,7 @@ export class LlamaEngine {
     // ese suelo. El fail-soft se mantiene: ningún error de este
     // fichero puede romper la generación.
     try {
-      await FileSystem.writeAsStringAsync(this.nativeSessionPath(), JSON.stringify(record));
+      await writeFileAtomic(this.nativeSessionPath(), JSON.stringify(record));
       this.nativeSession = record;
     } catch {
       // La memoria conserva el registro de disco; el siguiente arranque reintenta.

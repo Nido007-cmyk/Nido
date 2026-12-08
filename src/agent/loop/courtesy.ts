@@ -111,7 +111,7 @@ const alt = (forms: string[]) =>
 // izquierda es la misma: empieza al principio de la tira.
 const TRAILING_WORD_RE = new RegExp(`(^|(?<![\\s,;])[\\s,;]+)(${alt([...REQUEST_FORMS, ...THANKS_FORMS])})[\\s.!?,;]*$`, "iu");
 const THANKS_RE = new RegExp(`^(?:${alt(THANKS_FORMS)})$`, "iu");
-const TRAILING_EMOJI_RE = new RegExp(`\\s*(?:${EMOJI_FORMS.join("|")})(?:\\uFE0F)?[\\s.!?,;]*$`, "u");
+const TRAILING_EMOJI_RE = new RegExp(`(?<!\\s)\\s*(?:${EMOJI_FORMS.join("|")})(?:\\uFE0F)?[\\s.!?,;]*$`, "u");
 
 /** Pela UNA cortesía final; null si no hay (o si es contenido). */
 function peelOnce(text: string): string | null {

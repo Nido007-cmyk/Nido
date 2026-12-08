@@ -41,10 +41,13 @@ import { getAvailableMemory, getDeviceTotalRamBytes, getMemoryInfo, getProcessor
  * What this deliberately does NOT do:
  * - It is a pre-flight, not a guarantee: the OS may still kill under
  *   sudden pressure. It turns "cryptic native crash" into "clear message".
- * - Concurrent loads (ChatScreen starts the LLM and the embedding engine
- *   together) each check against the same baseline RSS; the joint total is
- *   not reserved atomically. The estimates are conservative enough that
- *   this only matters on devices that were already marginal.
+ * - Joint reservation of several engines. Since 2026-11-08 ChatScreen no
+ *   longer loads the LLM and the embedding engine together (it loads the
+ *   embedding at startup and the LLM on the first message), and
+ *   withNativeLoadGate runs one initLlama at a time in the whole process,
+ *   so each pre-flight reads an RSS that already includes the engine
+ *   loaded before it. Nothing reserves memory
+ *   ahead for a load that has not started yet.
  */
 
 export interface RamSnapshot {

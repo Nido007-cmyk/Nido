@@ -297,7 +297,7 @@ const FREQ_FRAME_RE = new RegExp(
 const WORD_NUMBER_RE = new RegExp(`\\b(${WORD_NUMBER_ALT})\\b`, "g");
 const DIGIT_TOKEN_RE = /\d[\d.,]*\d|\d/g;
 /** T-J4: las fracciones «a/b» candidatas (la validez la decide fractionValue). */
-const FRACTION_TOKEN_RE = /\d+\/\d+(?![\d/])/g;
+const FRACTION_TOKEN_RE = /(?<!\d)\d+\/\d+(?![\d/])/g;
 
 /**
  * Las medidas (valor + unidad) de una frase. El valor queda COMO SE
