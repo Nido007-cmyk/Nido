@@ -25,7 +25,9 @@ import { getEmergencyRegion, setEmergencyRegion } from "../models/settings";
 import { QUICK_GUIDES } from "./emergency/quickGuides";
 import { CprPractice } from "./emergency/CprPractice";
 import { fontFamilies } from "./theme/typography";
+import { READING_MAX_DP } from "./theme/layout";
 import { emergencyRed, emergencyRedText, ON_EMERGENCY_RED } from "./theme/emergencyRed";
+import { useReadingGutter } from "./useReadingGutter";
 
 interface Props {
   /**
@@ -45,6 +47,8 @@ function toFactLang(lang: string | undefined): FactLang {
 }
 
 export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
+  // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
+  const readingGutter = useReadingGutter();
   // 0.1.90: la hoja de países es un <Modal> anclado abajo con su
   // propia ventana; su padding inferior de diseño (12) no bastaba
   // contra la barra del sistema. La hoja suma el inset de abajo.
@@ -106,7 +110,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const source = card?.sources[0];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingHorizontal: readingGutter }]}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       {/* 0.1.117 (UI nueva): cabecera roja con el título, el país y el
           número principal a un toque. Las mismas opciones que antes. */}
@@ -498,7 +502,8 @@ const getStyles = (colors: Colors, typography: Typography) =>
     guideIconUrgent: { backgroundColor: colors.crimson.bgSubtle },
     guideText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
     sheetBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.bg.modalOverlay },
-    sheet: { maxHeight: "75%", backgroundColor: colors.bg.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 12 },
+    // Tablet: la hoja se centra en la columna de lectura (theme/layout.ts).
+    sheet: { maxHeight: "75%", backgroundColor: colors.bg.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 12, width: "100%", maxWidth: READING_MAX_DP, alignSelf: "center" },
     sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
     sheetClose: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     countryRow: {

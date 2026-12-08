@@ -69,6 +69,7 @@ import { LanguageSelector } from "./components/LanguageSelector";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { displayLang, formatInt } from "../utils/safeFormat";
 import { errorReason } from "./userFacingError";
+import { useReadingGutter } from "./useReadingGutter";
 
 const modelManager = new ModelManager();
 
@@ -364,6 +365,8 @@ const verdictStyles = StyleSheet.create({
 export function SetupWizardScreen({ onReady, onSkip, onKeyLossError }: Props) {
   const { colors, typography: tp, themeId } = useTheme();
   const { t, i18n } = useTranslation();
+  // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
+  const readingGutter = useReadingGutter();
   const [step, setStep] = useState<WizardStep>(1);
   const [selectedTier, setSelectedTier] = useState<SetupTier>("standard");
   // Model picker (2026-10-05): the user chooses which LLM to download in
@@ -1088,7 +1091,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError }: Props) {
   }, [isAnyDownloading]);
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.black }]} edges={["top", "bottom"]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.black, paddingHorizontal: readingGutter }]} edges={["top", "bottom"]}>
       <StatusBar
         barStyle={themeId === "daylight" ? "dark-content" : "light-content"}
         backgroundColor={colors.bg.black}

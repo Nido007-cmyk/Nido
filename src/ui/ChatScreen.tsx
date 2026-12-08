@@ -29,6 +29,7 @@ import { VaultOfferBanner } from "./VaultOfferBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { distanceToBottomPx, isAwayFromBottom, readingGutter } from "./ChatScreen.pure";
+import { ReadingColumn } from "./ReadingColumn";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType } from "../services/haptics";
@@ -3194,23 +3195,43 @@ export function ChatScreen({
   ];
 
   if (deviceEvalRequest) {
-    return <EvaluationScreen deviceRequest={deviceEvalRequest} onClose={() => setDeviceEvalRequest(null)} />;
+    return (
+      <ReadingColumn>
+        <EvaluationScreen deviceRequest={deviceEvalRequest} onClose={() => setDeviceEvalRequest(null)} />
+      </ReadingColumn>
+    );
   }
 
   if (showGuide) {
-    return <UserGuideScreen onClose={() => setShowGuide(false)} onTryExample={tryGuideExample} />;
+    return (
+      <ReadingColumn>
+        <UserGuideScreen onClose={() => setShowGuide(false)} onTryExample={tryGuideExample} />
+      </ReadingColumn>
+    );
   }
 
   if (showExecutionTelemetry) {
-    return <ExecutionTelemetryScreen chatBusy={generating} onClose={() => setShowExecutionTelemetry(false)} />;
+    return (
+      <ReadingColumn>
+        <ExecutionTelemetryScreen chatBusy={generating} onClose={() => setShowExecutionTelemetry(false)} />
+      </ReadingColumn>
+    );
   }
 
   if (showKnowledgeBase) {
-    return <KnowledgeBaseScreen onClose={() => setShowKnowledgeBase(false)} />;
+    return (
+      <ReadingColumn>
+        <KnowledgeBaseScreen onClose={() => setShowKnowledgeBase(false)} />
+      </ReadingColumn>
+    );
   }
 
   if (showMemoryManager) {
-    return <MemoryManagerScreen onClose={() => setShowMemoryManager(false)} />;
+    return (
+      <ReadingColumn>
+        <MemoryManagerScreen onClose={() => setShowMemoryManager(false)} />
+      </ReadingColumn>
+    );
   }
 
   // 0.1.46: el botón de pánico va en la cabecera principal y en la de NIDO
@@ -3277,16 +3298,18 @@ export function ChatScreen({
 
   if (activeTab === "library") {
     return withTabs(
-      <LibraryScreen
-        key={librarySection}
-        initialSection={librarySection}
-        onOpenLibrary={onOpenLibrary}
-        onOpenGuide={() => setShowGuide(true)}
-        onOpenPromptIdeas={() => {
-          selectTab("chat");
-          setShowPromptIdeas(true);
-        }}
-      />
+      <ReadingColumn>
+        <LibraryScreen
+          key={librarySection}
+          initialSection={librarySection}
+          onOpenLibrary={onOpenLibrary}
+          onOpenGuide={() => setShowGuide(true)}
+          onOpenPromptIdeas={() => {
+            selectTab("chat");
+            setShowPromptIdeas(true);
+          }}
+        />
+      </ReadingColumn>
     );
   }
 

@@ -76,6 +76,7 @@ import { extractLanAddress, extractMac } from "../p2p/nativeTransport";
 import { describeP2PError } from "../p2p/p2pErrorText";
 import { useSecureScreen } from "./useSecureScreen";
 import { fontFamilies } from "./theme/typography";
+import { useReadingGutter } from "./useReadingGutter";
 
 type Tab = "chats" | "contactos" | "enlace" | "negociaciones" | "packs";
 
@@ -149,6 +150,8 @@ export function NidoScreen({
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
+  // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
+  const readingGutter = useReadingGutter();
   // Final audit (0.1.17): P2P errors in plain words and in the app language
   // (they used to show the transport's technical Spanish as is).
   const p2pErr = (e: unknown): string => {
@@ -1323,7 +1326,7 @@ export function NidoScreen({
   if (identityKeyLoss) {
     const vm = buildP2PIdentityRecoveryViewModel(identityKeyLoss);
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingHorizontal: readingGutter }]}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <NidoIcon name="warning" size={20} />
@@ -1373,7 +1376,7 @@ export function NidoScreen({
   if (peer) {
     const isOnline = online.has(peer.pkHex.toLowerCase());
     return (
-      <View style={[styles.container, { paddingBottom: keyboardHeight }]}>
+      <View style={[styles.container, { paddingBottom: keyboardHeight, paddingHorizontal: readingGutter }]}>
         <View style={styles.header}>
           <Pressable
             onPress={() => setPeer(null)}
@@ -1507,7 +1510,7 @@ export function NidoScreen({
 
   // ── Vista principal con pestañas ───────────────────────────────────
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingHorizontal: readingGutter }]}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <NidoIcon name="pairing" size={20} />

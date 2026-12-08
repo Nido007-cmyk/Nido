@@ -19,6 +19,7 @@ import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
 import { radii, spacing } from "../theme/spacing";
 import type { PackSourceDoc } from "../../rag/packSource";
+import { useReadingGutter } from "../useReadingGutter";
 
 interface Props {
   /** chunkId del trozo usado (`pack:<id>:<fila>`); null = cerrado. */
@@ -27,6 +28,8 @@ interface Props {
 }
 
 export function SourceReader({ chunkId, onClose }: Props) {
+  // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
+  const readingGutter = useReadingGutter();
   // 0.1.90: este <Modal> abre ventana propia y no hereda la caja
   // segura de la raíz de App: la pantalla suma el inset de arriba a
   // su padding de diseño y el contenido desplazable suma el de
@@ -61,7 +64,7 @@ export function SourceReader({ chunkId, onClose }: Props) {
 
   return (
     <Modal visible={chunkId !== null} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.screen, { paddingTop: spacing.lg + insets.top }]}>
+      <View style={[styles.screen, { paddingTop: spacing.lg + insets.top, paddingHorizontal: readingGutter }]}>
         <View style={styles.header}>
           <Text style={styles.title} numberOfLines={2}>
             {doc?.title ?? t("sourceReader.title")}

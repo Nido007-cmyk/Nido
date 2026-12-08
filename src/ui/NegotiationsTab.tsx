@@ -33,6 +33,7 @@ import { displayLang, formatDateTime } from "../utils/safeFormat";
 import { TASK_LIMITS } from "../p2p/taskProtocol";
 import { userFacingError } from "./userFacingError";
 import { fontFamilies } from "./theme/typography";
+import { READING_MAX_DP } from "./theme/layout";
 
 interface P2PContact {
   pkHex: string;
@@ -720,6 +721,10 @@ const getStyles = (colors: Colors) =>
       backgroundColor: colors.bg.surface,
       borderRadius: 12,
       padding: calmSpacing.comfortable,
+      // Tablet: el formulario no pasa de la columna de lectura.
+      width: "100%",
+      maxWidth: READING_MAX_DP,
+      alignSelf: "center",
     },
     modalTitle: {
       fontFamily: fontFamilies.sans,
