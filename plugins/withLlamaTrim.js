@@ -83,10 +83,24 @@
  */
 const { withAppBuildGradle, withGradleProperties } = require("@expo/config-plugins");
 
-/** VEL-5: ninguna pareja sale. La hexagon_opencl volvió al APK
- * (ver la cabecera); la lista queda vacía y el mecanismo en pie por
- * si un recorte futuro la necesita. */
-const TRIMMED_JNI_LIBS = [];
+/**
+ * VEL-5: la hexagon_opencl volvió al APK (ver la cabecera).
+ *
+ * Revisión senior (2026-12-08): sale la pareja v8_2_i8mm, 15.447.272 B
+ * (14.592.696 + 854.576 medidos en el APK publicado de la 0.1.141). En
+ * la escalera de `RNLlama.loadNative()` ese peldaño solo se pisa con
+ * i8mm Y SIN dotprod, y ese aparato no existe: FEAT_I8MM es de Armv8.6,
+ * donde DotProd (v8.4) es obligatorio, y un kernel que anuncia `i8mm`
+ * (hwcap de Linux 5.10) anuncia también `asimddp` (Linux 4.15). Si aun
+ * así algún kernel lo dijera, `tryLoadLibrary` atrapa el
+ * UnsatisfiedLinkError y la escalera baja a v8_2 o v8: nunca un cierre.
+ * El juez de CI (scripts/check-apk-trims.py) exige ahora la pareja
+ * FUERA y las otras doce dentro.
+ */
+const TRIMMED_JNI_LIBS = [
+  "lib/arm64-v8a/librnllama_v8_2_i8mm.so",
+  "lib/arm64-v8a/librnllama_jni_v8_2_i8mm.so",
+];
 
 /** El peldaño final de la escalera: jamás en una lista de exclusión. */
 const KEPT_LLAMA_LIBS = ["librnllama.so", "librnllama_jni.so"];

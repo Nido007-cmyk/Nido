@@ -11,8 +11,9 @@ en CI sobre el APK real de cada build:
   P-02 · INVERTIDO por VEL-5 (2026-11-22): la pareja hexagon_opencl
          PRESENTE, con el símbolo ggml_backend_hexagon_reg DEFINIDO
          en su .dynsym (la lección del issue #858 de PocketPal: un
-         build puede perder el backend en silencio); las otras 12
-         librnllama (incluida la genérica, peldaño final) presentes;
+         build puede perder el backend en silencio); las otras 10
+         librnllama (incluida la genérica, peldaño final) presentes,
+         y la pareja v8_2_i8mm AUSENTE (recorte del 2026-12-08);
          los 5 assets de ggml-hexagon/ presentes, ni uno más.
   P-04 · cero entradas org/bouncycastle/pqc/; los dos ficheros
          x509/CertPathReviewerMessages presentes.
@@ -46,6 +47,14 @@ KEPT_LLAMA = {
         "librnllama_jni_v8_2_dotprod.so",
         "librnllama_v8_2_dotprod_i8mm.so",
         "librnllama_jni_v8_2_dotprod_i8mm.so",
+    )
+}
+# Revisión senior (2026-12-08): la pareja v8_2_i8mm (i8mm SIN dotprod)
+# es inalcanzable en hardware real y sale del APK (plugins/withLlamaTrim.js,
+# TRIMMED_JNI_LIBS): debe estar FUERA.
+TRIMMED_LLAMA = {
+    LLAMA_DIR + n
+    for n in (
         "librnllama_v8_2_i8mm.so",
         "librnllama_jni_v8_2_i8mm.so",
     )
@@ -154,6 +163,9 @@ def main() -> int:
     missing_kept = sorted(KEPT_LLAMA - names)
     if missing_kept:
         failures.append(f"P-02: faltan variantes que deben quedarse: {missing_kept}")
+    leaked_trimmed = sorted(TRIMMED_LLAMA & names)
+    if leaked_trimmed:
+        failures.append(f"Recorte i8mm: siguen dentro variantes que deben salir: {leaked_trimmed}")
     htp = {n for n in names if n.startswith(HTP_PREFIX)}
     if htp != HTP_ASSETS:
         failures.append(
