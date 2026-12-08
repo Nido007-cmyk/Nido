@@ -1507,6 +1507,7 @@
     "clearBody": "Apagar a lista de ações do agente? Suas notas e lembretes não são afetados.",
     "permsPending": "Carregando as permissões do agente. Enquanto isso, todas as ferramentas estão desligadas.",
     "permsUnreadable": "Não foi possível ler as permissões do agente. Por segurança, todas as ferramentas ficam desligadas até que sejam lidas: não há como saber quais você desligou.",
+    "permsDamaged": "Suas configurações estão danificadas, então não foi possível ler as permissões do agente. Por segurança, todas as ferramentas estão desligadas. Tentar de novo não resolve: a saída é começar com todas desligadas e depois ligar as que você quiser.",
     "permsRetry": "Tentar de novo",
     "permsStartAllOffHint": "Se suas configurações foram danificadas, a lista de ferramentas que você desligou se perdeu. Você pode começar com todas desligadas e depois ligar as que quiser.",
     "permsStartAllOff": "Começar com todas desligadas"

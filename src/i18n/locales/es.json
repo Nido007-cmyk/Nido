@@ -1507,6 +1507,7 @@
     "clearBody": "¿Borrar la lista de acciones del agente? Tus notas y recordatorios no se tocan.",
     "permsPending": "Cargando los permisos del agente. Mientras tanto, todas las herramientas están apagadas.",
     "permsUnreadable": "No se pudieron leer los permisos del agente. Por seguridad, todas las herramientas están apagadas hasta que se lean: no se sabe cuáles apagaste tú.",
+    "permsDamaged": "Tus ajustes están dañados, así que no se pudieron leer los permisos del agente. Por seguridad, todas las herramientas están apagadas. Reintentar no lo arregla: la salida es empezar con todas apagadas y encender después las que quieras.",
     "permsRetry": "Reintentar",
     "permsStartAllOffHint": "Si tus ajustes se dañaron, la lista de herramientas que apagaste se perdió. Puedes empezar con todas apagadas y encender después las que quieras.",
     "permsStartAllOff": "Empezar con todas apagadas"
