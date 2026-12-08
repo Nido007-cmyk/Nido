@@ -29,3 +29,19 @@ Owner decisions that stay open (recorded in the census, not taken
 here): Play signing key, target audience as a decision (this folder
 carries the house recommendation, marked as such), donations in the
 About screen, the public contact email, and the dictation fallback.
+
+## Store listing assets
+
+Prepared in tanda 2 and kept with the fastlane metadata, ready to
+upload the day the account exists:
+
+- Feature graphic (1024×500):
+  `fastlane/metadata/android/en-US/images/featureGraphic.png`
+- Phone screenshots (1080×1920), rendered from the app's real screens
+  (chat home, emergency quick guides, About) with the official icon
+  and no personal data:
+  `fastlane/metadata/android/en-US/images/phoneScreenshots/`
+
+Still open for the account day: the two foreground-service demo
+videos (answer keep-alive and the friend relay), recorded on a real
+device.
