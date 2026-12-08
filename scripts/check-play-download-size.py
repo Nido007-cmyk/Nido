@@ -16,8 +16,9 @@ cota CONSERVADORA para un aparato concreto, por dos razones:
     del aparato;
   · Play comprime la descarga con algoritmos que igualan o mejoran
     deflate-9.
-Medida de referencia (APK publicado de la 0.1.141): 87,1 MB; tras el
-recorte de la pareja v8_2_i8mm, ~80,8 MB.
+Medidas de referencia: APK publicado de la 0.1.141, 87,1 MB; APK con
+el recorte de la pareja v8_2_i8mm, 81,1 MB, y su AAB, 94,1 MB (run
+48103429125 de la rama del PR #487, medidos por esta misma puerta).
 
 Uso: python3 scripts/check-play-download-size.py [--github] <apk|aab>
 Sale 1 si la estimación pasa del límite; avisa por encima del umbral

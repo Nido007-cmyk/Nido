@@ -14,7 +14,9 @@
  * destino (`<destino>.previous`), el nuevo entra, y solo entonces se
  * borra el apartado. Si el nuevo no entra, el apartado vuelve a su
  * sitio; si el proceso muere en medio, la reconciliación del
- * arranque lo devuelve (restoreAsideIfOrphaned).
+ * arranque lo devuelve: por activo del catálogo
+ * (restoreAsideIfOrphaned) y, para los paquetes importados a mano,
+ * por barrido de la carpeta de paquetes (restoreOrphanedAsidesIn).
  *
  * Código propio. La idea de «el nuevo se coloca al lado y solo
  * sustituye al viejo tras comprobarse» está en la cola de adopción
@@ -57,6 +59,26 @@ export async function promoteVerified(verifiedPath: string, destPath: string): P
     throw err;
   }
   await FileSystem.deleteAsync(aside, { idempotent: true }).catch(() => {});
+}
+
+/**
+ * Arranque, para una carpeta entera: devuelve a su sitio cada
+ * `<fichero>.previous` huérfano que encuentre. Es la vía de los
+ * paquetes importados a mano (packImporter), que no están en el
+ * catálogo y por eso no los recorre la reconciliación por activo de
+ * modelTrust (verificación de la casa del PR #487). Devuelve los
+ * destinos restaurados. Una carpeta que no existe no es un error.
+ */
+export async function restoreOrphanedAsidesIn(dirUri: string): Promise<string[]> {
+  const dir = dirUri.endsWith("/") ? dirUri : `${dirUri}/`;
+  const names = await FileSystem.readDirectoryAsync(dir).catch(() => [] as string[]);
+  const restored: string[] = [];
+  for (const name of names) {
+    if (!name.endsWith(".previous")) continue;
+    const dest = `${dir}${name.slice(0, -".previous".length)}`;
+    if (await restoreAsideIfOrphaned(dest).catch(() => false)) restored.push(dest);
+  }
+  return restored;
 }
 
 /**

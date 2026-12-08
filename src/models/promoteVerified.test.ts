@@ -19,6 +19,11 @@ vi.mock("expo-file-system/legacy", () => ({
   deleteAsync: async (p: string) => {
     disk.files.delete(p);
   },
+  readDirectoryAsync: async (dir: string) => {
+    const names = [...disk.files.keys()].filter((k) => k.startsWith(dir)).map((k) => k.slice(dir.length));
+    if (names.length === 0) throw new Error(`disco falso: no existe ${dir}`);
+    return names.filter((n) => !n.includes("/"));
+  },
   moveAsync: async ({ from, to }: { from: string; to: string }) => {
     if (disk.failNextMoveTo === to) {
       disk.failNextMoveTo = null;
@@ -30,7 +35,7 @@ vi.mock("expo-file-system/legacy", () => ({
   },
 }));
 
-import { asidePathFor, promoteVerified, restoreAsideIfOrphaned } from "./promoteVerified";
+import { asidePathFor, promoteVerified, restoreAsideIfOrphaned, restoreOrphanedAsidesIn } from "./promoteVerified";
 
 const DEST = "file:///docs/corpus/pack.sqlite";
 const STAGING = "file:///docs/corpus/pack.sqlite.partial";
@@ -94,5 +99,25 @@ describe("restoreAsideIfOrphaned · el arranque tras un cierre en medio", () => 
   it("sin apartado no hace nada", async () => {
     expect(await restoreAsideIfOrphaned(DEST)).toBe(false);
     expect(disk.files.size).toBe(0);
+  });
+});
+
+describe("restoreOrphanedAsidesIn · barrido de una carpeta (packs importados)", () => {
+  it("devuelve cada .previous huérfano y deja en paz el que tiene destino", async () => {
+    const dir = "file:///docs/corpus/";
+    disk.files.set(`${dir}a.sqlite.previous`, "viejo-a");
+    disk.files.set(`${dir}b.sqlite`, "nuevo-b");
+    disk.files.set(`${dir}b.sqlite.previous`, "viejo-b");
+    disk.files.set(`${dir}c.sqlite`, "c");
+    const restored = await restoreOrphanedAsidesIn("file:///docs/corpus");
+    expect(restored).toEqual([`${dir}a.sqlite`]);
+    expect(disk.files.get(`${dir}a.sqlite`)).toBe("viejo-a");
+    expect(disk.files.get(`${dir}b.sqlite`)).toBe("nuevo-b");
+    expect(disk.files.has(`${dir}b.sqlite.previous`)).toBe(false);
+    expect(disk.files.get(`${dir}c.sqlite`)).toBe("c");
+  });
+
+  it("una carpeta que no existe no es un error", async () => {
+    expect(await restoreOrphanedAsidesIn("file:///no/existe/")).toEqual([]);
   });
 });
