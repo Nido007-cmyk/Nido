@@ -101,7 +101,7 @@ export function VoiceSettings({
           <Text style={styles.rowLabel}>{t("voiceSettings.enabledLabel")}</Text>
           <Text style={styles.rowValue}>{t("voiceSettings.enabledValue")}</Text>
         </View>
-        <Switch value={enabled} onValueChange={toggle} trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+        <Switch accessibilityLabel={t("voiceSettings.enabledLabel")} value={enabled} onValueChange={toggle} trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
             thumbColor={colors.bg.card} />
       </View>
 

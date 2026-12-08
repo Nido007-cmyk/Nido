@@ -22,16 +22,18 @@ import {
   NativeSyntheticEvent,
   Linking,
   Image,
+  useWindowDimensions,
 } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { VaultOfferBanner } from "./VaultOfferBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
-import { distanceToBottomPx, isAwayFromBottom } from "./ChatScreen.pure";
+import { distanceToBottomPx, isAwayFromBottom, readingGutter } from "./ChatScreen.pure";
+import { ReadingColumn } from "./ReadingColumn";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType } from "../services/haptics";
-import { buildAnswerReportMailto } from "./reportAnswer";
+import { buildAnswerReportMailto, openReportThenMark } from "./reportAnswer";
 import { APP_VERSION } from "../security/backup";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
@@ -479,6 +481,9 @@ export function ChatScreen({
   const [toast, setToast] = useState<string | null>(null);
 
   const listRef = useRef<FlatList<Message>>(null);
+  // Columna de lectura en pantallas grandes (ChatScreen.pure.ts).
+  const { width: windowWidth } = useWindowDimensions();
+  const gutter = readingGutter(windowWidth, spacing.md);
   // Keep the newest text in view while the reply streams, unless the user
   // scrolled up to read something; scrolling back near the bottom resumes it.
   const followBottom = useRef(true);
@@ -786,10 +791,19 @@ export function ChatScreen({
       for (let k = idx - 1; k >= 0; k--) {
         if (list[k].role === "user") { question = list[k].text; break; }
       }
-      setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, reported: true } : m)));
-      void setMessageReported(id).catch(() => { /* la marca es best-effort: el borrador de correo ya salió */ });
       const url = buildAnswerReportMailto({ question, answer: list[idx].text, lang: i18n.language, version: APP_VERSION });
-      void Linking.openURL(url).catch(() => setToast(t("chatScreen.reportAnswerNoMail")));
+      // Auditoría de Claude (cierre Play, tanda 2): la marca «Reportada»
+      // solo cuando el borrador de correo se abrió de verdad. Antes se
+      // ponía primero: sin app de correo salía el aviso, pero el botón ya
+      // decía «Reportada» y no dejaba volver a intentarlo.
+      void openReportThenMark({
+        open: () => Linking.openURL(url),
+        mark: () => {
+          setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, reported: true } : m)));
+          void setMessageReported(id).catch(() => { /* la marca es best-effort: el borrador de correo ya salió */ });
+        },
+        onNoMail: () => setToast(t("chatScreen.reportAnswerNoMail")),
+      });
     },
     [t, i18n]
   );
@@ -3190,23 +3204,43 @@ export function ChatScreen({
   ];
 
   if (deviceEvalRequest) {
-    return <EvaluationScreen deviceRequest={deviceEvalRequest} onClose={() => setDeviceEvalRequest(null)} />;
+    return (
+      <ReadingColumn>
+        <EvaluationScreen deviceRequest={deviceEvalRequest} onClose={() => setDeviceEvalRequest(null)} />
+      </ReadingColumn>
+    );
   }
 
   if (showGuide) {
-    return <UserGuideScreen onClose={() => setShowGuide(false)} onTryExample={tryGuideExample} />;
+    return (
+      <ReadingColumn>
+        <UserGuideScreen onClose={() => setShowGuide(false)} onTryExample={tryGuideExample} />
+      </ReadingColumn>
+    );
   }
 
   if (showExecutionTelemetry) {
-    return <ExecutionTelemetryScreen chatBusy={generating} onClose={() => setShowExecutionTelemetry(false)} />;
+    return (
+      <ReadingColumn>
+        <ExecutionTelemetryScreen chatBusy={generating} onClose={() => setShowExecutionTelemetry(false)} />
+      </ReadingColumn>
+    );
   }
 
   if (showKnowledgeBase) {
-    return <KnowledgeBaseScreen onClose={() => setShowKnowledgeBase(false)} />;
+    return (
+      <ReadingColumn>
+        <KnowledgeBaseScreen onClose={() => setShowKnowledgeBase(false)} />
+      </ReadingColumn>
+    );
   }
 
   if (showMemoryManager) {
-    return <MemoryManagerScreen onClose={() => setShowMemoryManager(false)} />;
+    return (
+      <ReadingColumn>
+        <MemoryManagerScreen onClose={() => setShowMemoryManager(false)} />
+      </ReadingColumn>
+    );
   }
 
   // 0.1.46: el botón de pánico va en la cabecera principal y en la de NIDO
@@ -3273,16 +3307,18 @@ export function ChatScreen({
 
   if (activeTab === "library") {
     return withTabs(
-      <LibraryScreen
-        key={librarySection}
-        initialSection={librarySection}
-        onOpenLibrary={onOpenLibrary}
-        onOpenGuide={() => setShowGuide(true)}
-        onOpenPromptIdeas={() => {
-          selectTab("chat");
-          setShowPromptIdeas(true);
-        }}
-      />
+      <ReadingColumn>
+        <LibraryScreen
+          key={librarySection}
+          initialSection={librarySection}
+          onOpenLibrary={onOpenLibrary}
+          onOpenGuide={() => setShowGuide(true)}
+          onOpenPromptIdeas={() => {
+            selectTab("chat");
+            setShowPromptIdeas(true);
+          }}
+        />
+      </ReadingColumn>
     );
   }
 
@@ -3361,7 +3397,11 @@ export function ChatScreen({
           data={messages}
           keyExtractor={(m) => m.id}
           // 0.1.117: con el chat vacío el inicio ocupa la altura y se centra.
-          contentContainerStyle={messages.length === 0 ? [styles.list, styles.listEmpty] : styles.list}
+          contentContainerStyle={
+            messages.length === 0
+              ? [styles.list, styles.listEmpty, { paddingHorizontal: gutter }]
+              : [styles.list, { paddingHorizontal: gutter }]
+          }
           // Animated scrolling during active streaming fires on nearly every
           // token — each call starts a new scroll animation before the last
           // one finishes, so they fight each other and the view visibly
@@ -3618,6 +3658,7 @@ export function ChatScreen({
                       onPress={() => rateMessage(item.id, "up")}
                       hitSlop={6}
                       accessibilityLabel={t("chatScreen.rateUp")}
+                      accessibilityState={{ selected: item.feedback === "up" }}
                       style={[
                         styles.footerBtn,
                         {
@@ -3655,6 +3696,7 @@ export function ChatScreen({
                       onPress={() => rateMessage(item.id, "down")}
                       hitSlop={6}
                       accessibilityLabel={t("chatScreen.rateDown")}
+                      accessibilityState={{ selected: item.feedback === "down" }}
                       style={[
                         styles.footerBtn,
                         {
@@ -3861,7 +3903,12 @@ export function ChatScreen({
         </View>
 
         {/* Input Bar */}
-        <View style={[styles.inputContainer, { backgroundColor: colors.bg.black, borderTopColor: "transparent" }]}>
+        <View
+          style={[
+            styles.inputContainer,
+            { backgroundColor: colors.bg.black, borderTopColor: "transparent", paddingHorizontal: gutter },
+          ]}
+        >
           {pendingPhoto && (
             <View style={styles.stagedWrap}>
               <View style={styles.stagedRow}>

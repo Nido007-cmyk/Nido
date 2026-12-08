@@ -175,7 +175,8 @@ vi.mock("../rag/packs", () => ({
 }));
 vi.mock("../rag/vectorIndex", () => ({ deletePackIndexes: async () => {} }));
 
-import { importPackFromFile, listImportedPacks, removeImportedPack } from "./packImporter";
+import { importPackFromFile, listImportedPacks, removeImportedPack, verifiedImportedPacks } from "./packImporter";
+import { resetInstallReconcileForTests } from "../models/modelTrust";
 
 // ---------------------------------------------------------------------------
 // Real store fixtures
@@ -466,5 +467,50 @@ describe.runIf(REAL_ZIPS_PRESENT)("packImporter · the door with real store byte
     h.files.set(`${h.CACHE}notes.txt`, new TextEncoder().encode("hola"));
     expect(await importPackFromFile(yes)).toEqual({ status: "rejected", reason: "not-a-pack" });
     expect(corpusFiles()).toEqual([]);
+  });
+});
+
+// Verificación de la casa del PR #487: un paquete IMPORTADO A MANO no es
+// un activo del catálogo, así que la reconciliación por activo no lo
+// recorría. Si la app moría entre apartar la edición vieja
+// (`<pack>.previous`) y colocar la nueva, al arrancar el pack
+// desaparecía. Ahora el barrido de la carpeta de paquetes lo devuelve.
+// Sin bytes reales de la tienda: el registro y el fichero se siembran.
+describe("packImporter · un cierre a mitad de promover un pack importado", () => {
+  const NAME = "mi-pack.sqlite";
+  const bytes = new TextEncoder().encode("bytes del pack importado, edición vieja");
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  const seed = (where: "dest" | "aside") => {
+    h.files.clear();
+    h.metas.clear();
+    const registry = {
+      version: 1,
+      packs: { [NAME]: { origin: "salvora", sha256: sha, sizeBytes: bytes.length, name: "Mi pack", importedAt: "2026-12-01T00:00:00.000Z" } },
+    };
+    h.files.set(`${h.DOCS}corpus/imported-packs.json`, new TextEncoder().encode(JSON.stringify(registry)));
+    h.files.set(`${h.DOCS}corpus/${NAME}${where === "aside" ? ".previous" : ""}`, bytes);
+    resetInstallReconcileForTests();
+  };
+
+  it("al arrancar, la edición vieja vuelve a su sitio y el pack sigue listado y verificado", async () => {
+    seed("aside");
+    const items = await listImportedPacks();
+    expect(items.map((i) => i.filename)).toEqual([NAME]);
+    expect(h.files.get(`${h.DOCS}corpus/${NAME}`)).toEqual(bytes);
+    expect(h.files.has(`${h.DOCS}corpus/${NAME}.previous`)).toBe(false);
+    resetInstallReconcileForTests();
+    expect([...(await verifiedImportedPacks()).keys()]).toEqual(["local-mi-pack"]);
+  });
+
+  it("también por la vía que no lista: verifiedImportedPacks reconcilia antes de mirar el disco", async () => {
+    seed("aside");
+    expect([...(await verifiedImportedPacks()).keys()]).toEqual(["local-mi-pack"]);
+    expect(h.files.get(`${h.DOCS}corpus/${NAME}`)).toEqual(bytes);
+  });
+
+  it("sin cierre a medias no se toca nada", async () => {
+    seed("dest");
+    expect((await listImportedPacks()).map((i) => i.filename)).toEqual([NAME]);
+    expect(h.files.get(`${h.DOCS}corpus/${NAME}`)).toEqual(bytes);
   });
 });

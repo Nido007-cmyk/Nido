@@ -349,6 +349,10 @@ jobs:
         run: |
           python3 scripts/check-apk-trims.py android/app/build/outputs/apk/release/app-release.apk
 
+      - name: Tamaño de descarga en Play (cota sobre el APK)
+        shell: bash
+        run: python3 scripts/check-play-download-size.py --github android/app/build/outputs/apk/release/app-release.apk
+
       - name: 16 KB page alignment gate
         # Cierre nivel Play (2026-12-07): desde el 1-02-2027 Play no
         # dejará actualizar apps en API 35+ cuyas librerías no soporten
@@ -470,6 +474,8 @@ jobs:
           # artefacto y que el job release adjunta a la release: el
           # AAB queda como artefacto medido de cada release.
           python3 "$GITHUB_WORKSPACE/scripts/check-16kb-alignment.py" --github "$GITHUB_WORKSPACE/android/$AAB"
+          # Límite de Play: 200 MB de descarga comprimida del módulo base.
+          python3 "$GITHUB_WORKSPACE/scripts/check-play-download-size.py" --github "$GITHUB_WORKSPACE/android/$AAB"
           {
             echo "file: app-release.aab"
             echo "bytes: $(stat -c %s "$AAB")"

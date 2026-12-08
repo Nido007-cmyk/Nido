@@ -23,9 +23,11 @@ The copyright notice and the MIT license text are preserved in `LICENSE`.
 - Removed: Hugging Face model browser (leaked interests over the network)
   and development screens. Telemetry is on-device only: timings and
   counts in the encrypted database, never sent anywhere
-- Voice input uses Android's built-in SpeechRecognizer with the
-  prefer-offline flag (not a bundled model: availability and offline
-  behaviour depend on the device's recognition service)
+- Voice input uses Whisper base (whisper.cpp through `whisper.rn`) on the
+  phone when the user has downloaded its model (0.1.125); otherwise it
+  falls back to Android's built-in SpeechRecognizer with the
+  prefer-offline flag, whose availability and offline behaviour depend on
+  the device's recognition service
 - Spanish and Portuguese locales alongside English (`src/i18n/locales/`)
 
 ## Model and data licenses

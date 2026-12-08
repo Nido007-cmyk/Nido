@@ -19,8 +19,8 @@ ever processed on the device is **not "collected"**, and nothing is
 - **Security practices:**
   - *Data is encrypted in transit:* the only network traffic is
     user-initiated downloads (models and knowledge packs) over HTTPS,
-    and the local relay, which is end-to-end encrypted between the
-    user's own paired devices (`src/p2p/`).
+    and the phone-to-phone relay, which is end-to-end encrypted
+    between the phones the user has paired with (`src/p2p/`).
   - *Users can request data deletion:* all app data lives on the
     device; the app has a built-in "clear all data" that wipes it,
     and uninstalling removes everything. There is no server copy to
@@ -46,24 +46,32 @@ ever processed on the device is **not "collected"**, and nothing is
   discovery requirement on API ≤ 30 (`maxSdkVersion=30`) and scanning
   is declared `neverForLocation` (census, tanda 1).
 - **Messages between users:** the relay (`src/p2p/`) moves messages
-  directly between the user's own paired phones over Bluetooth/local
-  Wi-Fi, end-to-end encrypted. No server sees them; the developer
-  receives nothing.
+  between phones whose owners paired with each other (by code), over
+  Bluetooth or local Wi-Fi, end-to-end encrypted. With the friend relay, a
+  message that cannot go directly can travel sealed through a mutual
+  paired friend's phone, which stores it without being able to read
+  it; carrying other people's envelopes is a separate setting, off by
+  default. No server sees them; the developer receives nothing.
 
 ## The two nuances the census (§4) orders written down
 
-1. **Dictation.** Voice input uses the Android system speech service
-   (`modules/voice-input`, `android.speech.SpeechRecognizer`, with the
-   prefer-offline flag; see `ATTRIBUTION.md`). NIDO itself never
-   stores or transmits the audio; the transcription happens through
-   the **device's** recognition service, whose on-device vs. server
-   behaviour depends on the device maker. If the console or a reviewer
-   requires this declared as the app collecting audio, the fallback
-   answer is: *Voice or sound recordings — collected by the system
-   speech service at the user's request, not shared, processed
-   ephemerally, not stored by the app.* A fully on-device dictation
-   path (downloadable Whisper model) exists in the project and is the
-   owner's pending decision; this sheet does not choose for him.
+1. **Dictation.** Since 0.1.125 dictation uses Whisper first: when
+   the user has downloaded the Whisper base model (whisper.cpp through
+   `whisper.rn`, `src/voice/whisperDictation.ts`), the audio is
+   recorded to a temporary file and transcribed on the phone, and the
+   file is deleted after the session. Without that model, or if it
+   does not fit in memory or fails, voice input falls back to the
+   Android speech recognizer (`modules/voice-input`,
+   `android.speech.SpeechRecognizer`, prefer-offline flag), and by
+   default only an on-device recognizer is accepted (Settings › Voice
+   › "On-device recognition only"). NIDO itself never transmits the
+   audio. If the user turns that setting off and the phone only has a
+   network recognizer, that system service may send the audio under
+   its own policy; if the console or a reviewer requires that declared
+   as the app collecting audio, the fallback answer is: *Voice or sound
+   recordings — collected by the system speech service at the user's
+   request, not shared, processed ephemerally, not stored by the
+   app.*
 2. **Downloads reveal the user's IP to the file host.** When the user
    chooses to download a model or a pack, the hosting service (GitHub)
    necessarily sees the requesting IP, as with any download. That is

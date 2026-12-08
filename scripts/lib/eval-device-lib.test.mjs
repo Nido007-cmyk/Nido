@@ -15,8 +15,7 @@ import {
   parseAdbDevices,
   parseArgs,
   resultDir,
-  selectDevice,
-} from "./eval-device-lib.mjs";
+  selectDevice, parseGetprop, runEnvironment } from "./eval-device-lib.mjs";
 
 describe("parseArgs", () => {
   it("defaults to everything installed, with reload on", () => {
@@ -116,5 +115,52 @@ describe("helpers", () => {
     expect(formatProgress(null)).toMatch(/waiting/);
     expect(formatProgress({ state: "running", completed: 3, total: 17, current: "model:phi / explanation-1" })).toBe("3/17 — model:phi / explanation-1");
     expect(formatProgress({ state: "failed", error: "boom" })).toBe("failed: boom");
+  });
+});
+
+describe("runEnvironment · la corrida dice en qué corrió", () => {
+  const getprop = [
+    "[ro.product.manufacturer]: [samsung]",
+    "[ro.product.model]: [SM-X200]",
+    "[ro.soc.model]: [SM8550]",
+    "[ro.product.cpu.abi]: [arm64-v8a]",
+    "[ro.build.version.release]: [16]",
+    "[ro.build.version.sdk]: [36]",
+    "[ro.otra]: [con [corchetes] dentro]",
+  ].join("\n");
+  const dumpsys = "Packages:\n  Package [team.nido.app]\n    versionCode=142 minSdk=24 targetSdk=36\n    versionName=0.1.142-alpha\n";
+
+  it("lee getprop línea a línea, corchetes internos incluidos", () => {
+    const p = parseGetprop(getprop);
+    expect(p["ro.product.model"]).toBe("SM-X200");
+    expect(p["ro.otra"]).toBe("con [corchetes] dentro");
+  });
+
+  it("arma la ficha con aparato, Android, app y motor", () => {
+    expect(
+      runEnvironment({ getpropOutput: getprop, packageInfoOutput: dumpsys, llamaRnVersion: "0.13.0-rc.12", appPackageVersion: "0.1.142-alpha", runId: "eval-1", serial: "S1" })
+    ).toEqual({
+      runId: "eval-1",
+      serial: "S1",
+      device: { manufacturer: "samsung", model: "SM-X200", soc: "SM8550", abi: "arm64-v8a", android: "16", sdk: "36" },
+      app: { versionName: "0.1.142-alpha", versionCode: 142, treeVersion: "0.1.142-alpha" },
+      engine: { llamaRn: "0.13.0-rc.12" },
+    });
+  });
+
+  it("lo que no se puede leer queda en null, nunca inventado", () => {
+    const env = runEnvironment({ getpropOutput: "", packageInfoOutput: "", runId: "eval-2", serial: "S2" });
+    expect(env.device).toEqual({ manufacturer: null, model: null, soc: null, abi: null, android: null, sdk: null });
+    expect(env.app).toEqual({ versionName: null, versionCode: null, treeVersion: null });
+    expect(env.engine.llamaRn).toBeNull();
+  });
+
+  it("sin ro.soc.model, el chip sale de ro.board.platform", () => {
+    expect(runEnvironment({ getpropOutput: "[ro.board.platform]: [kalama]", packageInfoOutput: "", runId: "r", serial: "s" }).device.soc).toBe("kalama");
+  });
+
+  it("la ficha se pide con una sola llamada a getprop en el aparato elegido", () => {
+    const cmd = commands({ serial: "S1", pkg: "team.nido.app", slug: "nido-app", requestId: "req-1" });
+    expect(cmd.deviceProps).toEqual(["adb", "-s", "S1", "shell", "getprop"]);
   });
 });

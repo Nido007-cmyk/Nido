@@ -90,7 +90,7 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   E4B donde Gemma 4 cabe (los tres idiomas). La foto se borra al
   contestar; en la conversación solo queda tu pregunta.
 - **Dictado con Whisper, en el teléfono** (0.1.125): descarga el modelo de
-  voz Whisper (unos 145 MB, español, inglés y portugués) en Ajustes → Voz y
+  voz Whisper (unos 148 MB, español, inglés y portugués) en Ajustes → Voz y
   el dictado funciona en cualquier teléfono sin internet, incluso sin el
   reconocedor de Android; el audio se borra en cuanto sale el texto. Si
   Whisper no cabe en la memoria de ese momento o falla, sigue el
@@ -311,7 +311,10 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   contacto no está al alcance, un mensaje puede llegarle a través de otro
   contacto que tengan los dos, en un sobre sellado que quien lo lleva no
   puede leer ni cambiar; llevar mensajes de otros está apagado salvo que lo
-  actives ([cómo funciona](docs/RELAY.md), en inglés).
+  actives ([cómo funciona](docs/RELAY.md), en inglés). Antes del primer uso
+  aceptas una tarjeta corta de condiciones; puedes bloquear a un contacto
+  (no te llega nada suyo y no se le envía nada) o denunciarlo por correo,
+  sin adjuntar mensajes.
 - **Tiene una pestaña Emergencia**: los números de emergencia de tu país,
   comprobados en fuentes oficiales (69 países en el pack NIDO Local), cada
   uno con su fuente y su fecha. «Llamar» abre el marcador con el número
@@ -342,11 +345,17 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   en cada respuesta, el nivel de batería, su temperatura, el estado térmico
   de Android y la carga gastada yendo a batería.
 
-- **Te deja reportar una respuesta**: tras un pulgar abajo, «Reportar» abre
-  tu correo con un borrador (la pregunta, la respuesta y la versión de la
-  app). Lo lees, borras lo que quieras y lo envías tú. NIDO no envía nada.
+- **Te deja reportar una respuesta**: todas las respuestas tienen
+  «Reportar», que abre tu correo con un borrador (la pregunta, la respuesta
+  y la versión de la app). Lo lees, borras lo que quieras y lo envías tú.
+  NIDO no envía nada; cuando el borrador se abre, la respuesta queda marcada
+  como reportada en tu teléfono.
 
-La interfaz está disponible en español, inglés y portugués.
+La interfaz está disponible en español, inglés y portugués. Con TalkBack,
+cada botón, interruptor y campo de texto dice qué es y su nombre, y las
+opciones que eliges (idioma, tema, tamaño de letra) dicen cuál está
+seleccionada. En tablets y plegables abiertos, las pantallas se centran en
+una columna de lectura en vez de estirarse a todo el ancho.
 
 ## Instalación
 

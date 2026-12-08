@@ -155,7 +155,7 @@ export function PersonalitySettings() {
             </View>
             <Text style={styles.note}>{t("personalitySettings.deepResearchNote")}</Text>
           </View>
-          <Switch
+          <Switch accessibilityLabel={t("personalitySettings.deepResearchTitle")}
             value={deepResearch}
             onValueChange={toggleDeepResearch}
             trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
@@ -173,7 +173,7 @@ export function PersonalitySettings() {
             </View>
             <Text style={styles.note}>{t("personalitySettings.adaptiveRoutingNote")}</Text>
           </View>
-          <Switch
+          <Switch accessibilityLabel={t("personalitySettings.adaptiveRoutingTitle")}
             value={adaptiveRouting}
             onValueChange={toggleAdaptiveRouting}
             trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}

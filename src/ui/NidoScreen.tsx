@@ -59,6 +59,7 @@ import {
   type P2PStoredMessage,
 } from "../p2p/store";
 import { buildPeerReportMailto } from "../p2p/reportPeer";
+import { openReportThenMark } from "./reportAnswer";
 import { getP2pTermsAccepted, setP2pTermsAccepted } from "../models/settings";
 import { APP_VERSION } from "../security/backup";
 import { DEDUP_RETENTION_DAYS } from "../p2p/messenger";
@@ -76,6 +77,7 @@ import { extractLanAddress, extractMac } from "../p2p/nativeTransport";
 import { describeP2PError } from "../p2p/p2pErrorText";
 import { useSecureScreen } from "./useSecureScreen";
 import { fontFamilies } from "./theme/typography";
+import { useReadingGutter } from "./useReadingGutter";
 
 type Tab = "chats" | "contactos" | "enlace" | "negociaciones" | "packs";
 
@@ -149,6 +151,8 @@ export function NidoScreen({
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
+  // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
+  const readingGutter = useReadingGutter();
   // Final audit (0.1.17): P2P errors in plain words and in the app language
   // (they used to show the transport's technical Spanish as is).
   const p2pErr = (e: unknown): string => {
@@ -549,8 +553,12 @@ export function NidoScreen({
     void bootstrapIdentity();
   }, [bootstrapIdentity]);
 
-  // Enlace P2P activo mientras la pantalla está abierta.
+  // Enlace P2P activo mientras la pantalla está abierta, y solo con los
+  // términos del relevo aceptados (auditoría de Claude, cierre Play tanda
+  // 2: antes el enlace arrancaba al abrir la pantalla aunque la tarjeta
+  // de términos tapara el resto; el mensajero exige ahora la aceptación).
   useEffect(() => {
+    if (termsAccepted !== true) return;
     let cancelled = false;
     const m = mRef.current;
     (async () => {
@@ -687,7 +695,7 @@ export function NidoScreen({
       // marcan por MAC conocida/bondeada sin necesitar discovery.
       void m.stopLink().catch(() => {});
     };
-  }, [linkAttempt]);
+  }, [linkAttempt, termsAccepted]);
 
   // DIAG-2026-10-07: sondeo del estado del servidor RFCOMM nativo mientras
   // la pantalla está abierta. Responde la pregunta decisiva del diagnóstico
@@ -1323,7 +1331,7 @@ export function NidoScreen({
   if (identityKeyLoss) {
     const vm = buildP2PIdentityRecoveryViewModel(identityKeyLoss);
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingHorizontal: readingGutter }]}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <NidoIcon name="warning" size={20} />
@@ -1373,7 +1381,7 @@ export function NidoScreen({
   if (peer) {
     const isOnline = online.has(peer.pkHex.toLowerCase());
     return (
-      <View style={[styles.container, { paddingBottom: keyboardHeight }]}>
+      <View style={[styles.container, { paddingBottom: keyboardHeight, paddingHorizontal: readingGutter }]}>
         <View style={styles.header}>
           <Pressable
             onPress={() => setPeer(null)}
@@ -1507,7 +1515,7 @@ export function NidoScreen({
 
   // ── Vista principal con pestañas ───────────────────────────────────
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingHorizontal: readingGutter }]}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <NidoIcon name="pairing" size={20} />
@@ -1940,22 +1948,29 @@ export function NidoScreen({
                         cancelable: true,
                       });
                       if (ok) {
-                        try {
-                          await savePeerReport(c.pkHex);
-                          setReportedPks((prev) => new Set(prev).add(c.pkHex.toLowerCase()));
-                          setNotice(t("nido.reported", { name: c.name }));
-                          const url = buildPeerReportMailto({
-                            contactName: c.name,
-                            peerPkHex: c.pkHex,
-                            lang: i18n.language,
-                            version: APP_VERSION,
-                          });
-                          void Linking.openURL(url).catch(() =>
-                            setNotice(t("nido.reportNoMail"))
-                          );
-                        } catch {
-                          setNotice(t("nido.reportFailed"));
-                        }
+                        // Auditoría de Claude (cierre Play, tanda 2): la marca
+                        // de denuncia solo cuando el borrador se abrió. Sin app
+                        // de correo, el contacto no queda como «Denunciado» y
+                        // se puede volver a intentar.
+                        const url = buildPeerReportMailto({
+                          contactName: c.name,
+                          peerPkHex: c.pkHex,
+                          lang: i18n.language,
+                          version: APP_VERSION,
+                        });
+                        await openReportThenMark({
+                          open: () => Linking.openURL(url),
+                          mark: async () => {
+                            try {
+                              await savePeerReport(c.pkHex);
+                              setReportedPks((prev) => new Set(prev).add(c.pkHex.toLowerCase()));
+                              setNotice(t("nido.reported", { name: c.name }));
+                            } catch {
+                              setNotice(t("nido.reportFailed"));
+                            }
+                          },
+                          onNoMail: () => setNotice(t("nido.reportNoMail")),
+                        });
                       }
                     }}
                     style={styles.smallBtn}

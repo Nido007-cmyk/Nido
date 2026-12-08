@@ -78,7 +78,7 @@ export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
           <Text style={styles.rowLabel}>{t("memorySettings.autoSummarizeLabel")}</Text>
           <Text style={styles.rowValue}>{t("memorySettings.autoSummarizeValue")}</Text>
         </View>
-        <Switch
+        <Switch accessibilityLabel={t("memorySettings.autoSummarizeLabel")}
           value={settings.autoSummarize}
           onValueChange={(v) => update({ autoSummarize: v })}
           trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
@@ -125,7 +125,7 @@ export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
           <Text style={styles.rowLabel}>{t("memorySettings.autoTitlesLabel")}</Text>
           <Text style={styles.rowValue}>{t("memorySettings.autoTitlesValue")}</Text>
         </View>
-        <Switch
+        <Switch accessibilityLabel={t("memorySettings.autoTitlesLabel")}
           value={settings.autoGenerateTitles}
           onValueChange={(v) => update({ autoGenerateTitles: v })}
           trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}

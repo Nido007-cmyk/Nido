@@ -58,6 +58,7 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
+import { restoreAsideIfOrphaned, restoreOrphanedAsidesIn } from "./promoteVerified";
 import { decodeBase64 } from "../p2p/base64";
 import { createSha256 } from "./sha256";
 import { DownloadFailure } from "./downloadErrors";
@@ -161,8 +162,21 @@ export function resetInstallReconcileForTests(): void {
 
 async function reconcileInstallState(catalog: CatalogModel[]): Promise<void> {
   const state = await loadInstallState();
+  // Los paquetes importados a mano (packImporter) no son activos del
+  // catálogo: su `.previous` huérfano lo devuelve este barrido de la
+  // carpeta de paquetes, antes de que nadie liste o abra un pack.
+  const restoredImports = await restoreOrphanedAsidesIn(`${FileSystem.documentDirectory}corpus/`).catch(() => []);
+  for (const dest of restoredImports) {
+    dlog("corpus", `reconcile: restored ${dest} from an interrupted promotion`);
+  }
   for (const asset of catalog) {
     const rec = state.records[asset.id];
+    // Revisión senior (2026-12-08): un cierre entre apartar el anterior
+    // y colocar el nuevo (promoteVerified) deja el destino vacío y el
+    // anterior en `.previous`: vuelve a su sitio antes de juzgar nada.
+    if (await restoreAsideIfOrphaned(assetPath(asset)).catch(() => false)) {
+      dlog(asset.id, "reconcile: restored the previous file left aside by an interrupted promotion");
+    }
     const stagingInfo = await FileSystem.getInfoAsync(stagingPathFor(asset)).catch(() => null);
     const stagingExists = !!stagingInfo?.exists && !stagingInfo?.isDirectory;
     const tokenInfo = await FileSystem.getInfoAsync(resumeTokenPathFor(asset)).catch(() => null);

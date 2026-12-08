@@ -49,6 +49,7 @@
  * Everything here is local: no network, no account, no new dependency.
  */
 import * as FileSystem from "expo-file-system/legacy";
+import { promoteVerified } from "../models/promoteVerified";
 import * as SQLite from "expo-sqlite";
 import * as DocumentPicker from "expo-document-picker";
 import {
@@ -61,7 +62,7 @@ import {
   type PackOrigin,
   type PackSchemaDescriptor,
 } from "../models/packImport";
-import { packFileState, sameSha, sha256OfFile } from "../models/modelTrust";
+import { ensureInstallReconciled, packFileState, sameSha, sha256OfFile } from "../models/modelTrust";
 import {
   readImportedPacks,
   writeImportedPacks,
@@ -162,6 +163,7 @@ function importedPackModel(filename: string, record: ImportedPackRecord): Catalo
  * exactly as it loses the right to open.
  */
 export async function verifiedImportedPacks(): Promise<Map<string, { name: string; origin: PackOrigin }>> {
+  await ensureInstallReconciled();
   const registry = await readImportedPacks();
   const out = new Map<string, { name: string; origin: PackOrigin }>();
   for (const [filename, record] of Object.entries(registry)) {
@@ -181,6 +183,10 @@ export async function verifiedImportedPacks(): Promise<Map<string, { name: strin
  * catalog item it byte-for-byte is, in the downloadable packs list.
  */
 export async function listImportedPacks(): Promise<ImportedPackItem[]> {
+  // La reconciliación del arranque va antes de mirar el disco: si una
+  // importación murió a medias, la copia anterior vuelve a su sitio
+  // (promoteVerified.restoreOrphanedAsidesIn) y la lista la ve.
+  await ensureInstallReconciled();
   const registry = await readImportedPacks();
   const items: ImportedPackItem[] = [];
   for (const [filename, record] of Object.entries(registry)) {
@@ -384,12 +390,15 @@ export async function importPackFromFile(
   const model = localPackModel(filename);
   await closePack(model.id).catch(() => {});
   if (model.id !== localPackId(filename)) await closePack(localPackId(filename)).catch(() => {});
+  await FileSystem.makeDirectoryAsync(corpusUri(), { intermediates: true }).catch(() => {});
+  // Revisión senior (2026-12-08): la edición nueva entra sin borrar
+  // antes la vieja (promoteVerified): si no puede entrar, la vieja
+  // sigue en su sitio y funcionando. Los índices de la vieja se tiran
+  // solo cuando la nueva ya está colocada.
+  await promoteVerified(sqliteAsset.uri, targetUri);
   if (targetInfo?.exists) {
     await deletePackIndexes(model).catch(() => {});
-    await FileSystem.deleteAsync(targetUri, { idempotent: true }).catch(() => {});
   }
-  await FileSystem.makeDirectoryAsync(corpusUri(), { intermediates: true }).catch(() => {});
-  await FileSystem.moveAsync({ from: sqliteAsset.uri, to: targetUri });
 
   const record: ImportedPackRecord = {
     origin,

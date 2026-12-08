@@ -890,7 +890,7 @@ export function ModelSetupScreen(props: Props) {
                 <Text style={styles.hapticRowLabel}>{t("settings.delegationTitle")}</Text>
                 <Text style={styles.hapticRowValue}>{t("settings.delegationDesc")}</Text>
               </View>
-              <Switch
+              <Switch accessibilityLabel={t("settings.delegationTitle")}
                 value={delegationEnabled}
                 onValueChange={toggleDelegation}
                 trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
@@ -1098,7 +1098,7 @@ export function ModelSetupScreen(props: Props) {
                 <Text style={styles.hapticRowLabel}>{t("interfaceSettings.hapticFeedbackLabel")}</Text>
                 <Text style={styles.hapticRowValue}>{t("interfaceSettings.hapticFeedbackValue")}</Text>
               </View>
-              <Switch
+              <Switch accessibilityLabel={t("interfaceSettings.hapticFeedbackLabel")}
                 value={hapticsEnabled}
                 onValueChange={toggleHaptics}
                 trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}

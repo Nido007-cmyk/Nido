@@ -388,3 +388,48 @@ describe("T-05 · P-07 el tope por artículo se indexa por documento, no por tí
     expect(out).toHaveLength(2);
   });
 });
+
+describe("Revisión senior · tope de 2 pasajes por artículo entre TODOS los paquetes", () => {
+  const packChunk = (pack: string, id: number, title: string, score: number): RetrievedChunk => ({
+    chunkId: `pack:${pack}:${id}`,
+    docId: `pack:${pack}:${title}`,
+    title,
+    body: `sección ${id} de ${title} en ${pack}`,
+    score,
+    matchType: "lexical",
+    sourceKind: "pack",
+  });
+  it("el mismo artículo en tres packs no pasa de 2 pasajes y deja sitio al segundo tema", () => {
+    const lexical = [
+      packChunk("general", 1, "Fiebre", 3),
+      packChunk("salud", 2, "Fiebre", 2.95),
+      packChunk("general-2026", 3, "Fiebre", 2.9),
+      packChunk("salud", 4, "Fiebre", 2.85),
+      packChunk("general", 5, "Deshidratación", 2.0),
+    ];
+    const out = fuseRetrievalResults(lexical, [], 3);
+    expect(out.filter((c) => c.title === "Fiebre")).toHaveLength(2);
+    expect(out.map((c) => c.title)).toContain("Deshidratación");
+  });
+  it("el título se compara sin mayúsculas ni espacios de más", () => {
+    const lexical = [
+      packChunk("a", 1, "Primeros auxilios", 3),
+      packChunk("b", 2, "primeros  auxilios ", 2.9),
+      packChunk("c", 3, "PRIMEROS AUXILIOS", 2.8),
+    ];
+    expect(fuseRetrievalResults(lexical, [], 10)).toHaveLength(2);
+  });
+  it("los documentos del usuario siguen con cupo por documento (P-07)", () => {
+    const user = (id: string, doc: string): RetrievedChunk => ({
+      chunkId: id,
+      docId: doc,
+      title: "Notas",
+      body: `cuerpo ${id}`,
+      score: 2,
+      matchType: "lexical",
+      sourceKind: "user",
+    });
+    const out = fuseRetrievalResults([user("u1", "d1"), user("u2", "d1"), user("u3", "d2")], [], 10);
+    expect(out).toHaveLength(3);
+  });
+});

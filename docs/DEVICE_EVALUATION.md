@@ -95,6 +95,10 @@ you want it on record):
 - `<runId>.jsonl` — one row per answer, the authoritative result
 - `<runId>.answers.md` — every model's answer to each question, side by side
 - `<runId>.status.json` — the final status reported by the phone
+- `<runId>.run.json` — what the run ran on: phone maker and model, chip,
+  Android version, the installed app build (versionName/versionCode), the
+  tree's version and the llama.rn version. A value that can't be read is
+  `null`, never guessed. Compare runs only when these match.
 
 The questions and every result field are described in
 [EVAL_QUERIES.md](EVAL_QUERIES.md).

@@ -119,7 +119,7 @@ export function PromptIdeasCarousel({ onUsePrompt, onDismiss }: Props) {
         </View>
 
         <View style={styles.dismissRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("promptIdeasCarousel.dontShowAgain")}
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: dontShowAgain }} accessibilityLabel={t("promptIdeasCarousel.dontShowAgain")}
             style={styles.checkboxRow}
             onPress={() => setDontShowAgain((v) => !v)}
             hitSlop={8}

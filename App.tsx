@@ -16,6 +16,7 @@ import { ChatScreen } from "./src/ui/ChatScreen";
 import { ModelSetupScreen } from "./src/ui/ModelSetupScreen";
 import { EmergencyScreen } from "./src/ui/EmergencyScreen";
 import { GuideLibraryScreen } from "./src/ui/GuideLibraryScreen";
+import { ReadingColumn } from "./src/ui/ReadingColumn";
 // DEV-ONLY: V42 idle character PoC (Phase 1, Option D). Removable: delete
 // src/ui/dev/ + assets/poc/ and the __DEV__ block below.
 // T-17 (0.1.99, P-40): SIN import estático a propósito — con él, el
@@ -636,6 +637,7 @@ function AppContent() {
             <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{wipeError}</Text>
           )}
           <Pressable
+            accessibilityRole="button"
             onPress={runStartupGate}
             style={[styles.lockButton, { backgroundColor: colors.emerald[500] }]}
           >
@@ -657,6 +659,7 @@ function AppContent() {
             <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{wipeError}</Text>
           )}
           <Pressable
+            accessibilityRole="button"
             onPress={runStartupGate}
             style={[styles.lockButton, { backgroundColor: colors.emerald[500] }]}
           >
@@ -665,27 +668,33 @@ function AppContent() {
         </View>
       )}
       {screen === "vault-locked" && (
-        <VaultLockScreen
-          onUnlocked={() => void runStartupGate()}
-          onKeyLost={(message) => {
-            // Android invalidó la llave de hardware (p. ej. se quitó el PIN):
-            // misma pantalla honesta de recuperación que la pérdida de clave.
-            setKeyLossError(new KeyLossError([], message));
-            setScreen("key-loss");
-          }}
-        />
+        <ReadingColumn>
+          <VaultLockScreen
+            onUnlocked={() => void runStartupGate()}
+            onKeyLost={(message) => {
+              // Android invalidó la llave de hardware (p. ej. se quitó el PIN):
+              // misma pantalla honesta de recuperación que la pérdida de clave.
+              setKeyLossError(new KeyLossError([], message));
+              setScreen("key-loss");
+            }}
+          />
+        </ReadingColumn>
       )}
       {screen === "locked" && (
-        <LockScreen onUnlocked={() => setScreen(modelsReady ? "chat" : "required-setup")} />
+        <ReadingColumn>
+          <LockScreen onUnlocked={() => setScreen(modelsReady ? "chat" : "required-setup")} />
+        </ReadingColumn>
       )}
       {/* N4-RECOVERY-UI: Keystore perdido/degradado con bases cifradas
           presentes: pantalla honesta de recovery, nunca un error genérico. */}
       {screen === "key-loss" && keyLossError && (
-        <KeyLossRecoveryScreen
-          error={keyLossError}
-          onRecoveryComplete={runStartupGate}
-          onRetryCheck={runStartupGate}
-        />
+        <ReadingColumn>
+          <KeyLossRecoveryScreen
+            error={keyLossError}
+            onRecoveryComplete={runStartupGate}
+            onRetryCheck={runStartupGate}
+          />
+        </ReadingColumn>
       )}
       {screen === "required-setup" && (
         <ModelSetupScreen
@@ -752,7 +761,9 @@ function AppContent() {
           al re-bloquear la app la capa desaparece con su pantalla madre. */}
       {libraryOpen && (screen === "chat" || screen === "required-setup") && (
         <View style={styles.libraryOverlay}>
-          <GuideLibraryScreen onClose={() => setLibraryOpen(false)} />
+          <ReadingColumn>
+            <GuideLibraryScreen onClose={() => setLibraryOpen(false)} />
+          </ReadingColumn>
         </View>
       )}
       {/* DEV-ONLY: V42 idle character PoC entry. Not rendered in release

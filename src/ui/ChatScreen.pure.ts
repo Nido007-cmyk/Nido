@@ -4,6 +4,10 @@
  * See LICENSE file for details.
  */
 
+import { READING_MAX_DP } from "./theme/layout";
+
+export { READING_MAX_DP };
+
 /**
  * La cuenta de «¿está el usuario al final de la conversación?» de la
  * pantalla de chat, fuera del componente para poder probarla.
@@ -33,4 +37,20 @@ export function distanceToBottomPx(args: {
 /** ¿Está el usuario desplazado hacia arriba, lejos del final? */
 export function isAwayFromBottom(distanceToBottom: number): boolean {
   return distanceToBottom >= AWAY_FROM_BOTTOM_PX;
+}
+
+/**
+ * Revisión senior (2026-12-08) · pantallas grandes. Con target 36,
+ * Android 16 ignora `orientation: portrait` en pantallas de 600 dp o
+ * más: en una tablet o un plegable abierto la app gira y la
+ * conversación se estiraba a todo el ancho (líneas de ~180
+ * caracteres en apaisado). Las apps líderes centran una columna de
+ * lectura; aquí, la misma: el margen lateral crece lo justo para que
+ * el contenido no pase de READING_MAX_DP, y en un teléfono (ancho
+ * menor que la columna más los márgenes) queda el margen de siempre.
+ */
+
+export function readingGutter(windowWidth: number, baseGutter: number): number {
+  if (!Number.isFinite(windowWidth) || windowWidth <= 0) return baseGutter;
+  return Math.max(baseGutter, Math.floor((windowWidth - READING_MAX_DP) / 2));
 }

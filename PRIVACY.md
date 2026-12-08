@@ -2,7 +2,7 @@
 
 *Política de privacidad — versión en español más abajo.*
 
-Last updated: 2026-12-07 (with 0.1.141). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/
+Last updated: 2026-12-08 (with 0.1.142). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/
 
 ## Summary
 
@@ -47,7 +47,7 @@ Every local Wi-Fi connection also appears in the network log.
 
 ## Voice input
 
-By default, voice dictation only works with a speech recognizer that runs on your phone (Android 12 or later, when the phone has one), so the audio never leaves it. If your phone only has the system speech service (Google's or the manufacturer's), dictation stays off unless you turn off Settings › Voice › "On-device recognition only". That service may send your audio over the internet and process it according to its own policy.
+If you download the Whisper speech model (about 148 MB, from Settings), dictation uses it first: the audio is recorded to a temporary file, turned into text on your phone and deleted after the session, and never leaves the phone. Without that model, by default, voice dictation only works with a speech recognizer that runs on your phone (Android 12 or later, when the phone has one), so the audio never leaves it. If your phone only has the system speech service (Google's or the manufacturer's), dictation stays off unless you turn off Settings › Voice › "On-device recognition only". That service may send your audio over the internet and process it according to its own policy.
 
 Reading answers aloud uses your phone's system voice engine. NIDO skips the voices the engine marks as network voices and prefers the ones that run on the phone. Not every engine says which is which: with one that doesn't, the voice it uses may send the text over the internet.
 
@@ -80,9 +80,9 @@ Reading answers aloud uses your phone's system voice engine. NIDO skips the voic
 
 ## Reporting answers and contacts
 
-Every AI answer has a **Report** button. Tapping it marks the answer on your phone and opens your own email app with a draft addressed to the project (the question, the answer and the app version). NIDO does not send it: you read it, edit it and decide whether to send it. The mark stays on your phone and is deleted with the chat.
+Every AI answer has a **Report** button. Tapping it opens your own email app with a draft addressed to the project (the question, the answer and the app version), and once the draft opens the answer is marked as reported on your phone. NIDO does not send it: you read it, edit it and decide whether to send it. If no email app opens, nothing is marked and you can try again. The mark stays on your phone and is deleted with the chat.
 
-In the phone-to-phone relay you can **block** any contact (nothing they send reaches you, and you cannot send to them; the conversation stays on your phone) and **report** a contact: the report is marked on your phone and, as with answers, your email app opens with a draft that contains only the contact's name and the first characters of their public fingerprint, never your messages. Before you use the relay for the first time, the app shows a short terms card you have to accept.
+In the phone-to-phone relay you can **block** any contact (nothing they send reaches you, and you cannot send to them; the conversation stays on your phone) and **report** a contact: as with answers, your email app opens with a draft that contains only the contact's name and the first characters of their public fingerprint, never your messages, and once it opens the report is marked on your phone. Before you use the relay for the first time, the app shows a short terms card you have to accept.
 
 ## Children
 
@@ -96,7 +96,7 @@ Changes to this policy are made in this file and recorded in the repository hist
 
 # Política de privacidad
 
-Última actualización: 2026-12-07 (con la 0.1.141). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/
+Última actualización: 2026-12-08 (con la 0.1.142). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/
 
 ## Resumen
 
@@ -141,7 +141,7 @@ Cada conexión por Wi-Fi local también aparece en el registro de red.
 
 ## Entrada por voz
 
-Por defecto, el dictado solo funciona con un reconocedor de voz que trabaja en tu teléfono (Android 12 o posterior, si el teléfono lo tiene), así que el audio no sale de él. Si tu teléfono solo tiene el servicio de voz del sistema (de Google o del fabricante), el dictado queda apagado salvo que apagues Ajustes › Voz › «Solo reconocimiento en el teléfono». Ese servicio puede mandar tu audio a internet y tratarlo según su propia política.
+Si descargas el modelo de voz Whisper (unos 148 MB, desde Ajustes), el dictado lo usa primero: el audio se graba en un archivo temporal, se pasa a texto en tu teléfono y se borra al terminar la sesión, y nunca sale del teléfono. Sin ese modelo, por defecto, el dictado solo funciona con un reconocedor de voz que trabaja en tu teléfono (Android 12 o posterior, si el teléfono lo tiene), así que el audio no sale de él. Si tu teléfono solo tiene el servicio de voz del sistema (de Google o del fabricante), el dictado queda apagado salvo que apagues Ajustes › Voz › «Solo reconocimiento en el teléfono». Ese servicio puede mandar tu audio a internet y tratarlo según su propia política.
 
 ## Permisos
 
@@ -172,9 +172,9 @@ Por defecto, el dictado solo funciona con un reconocedor de voz que trabaja en t
 
 ## Denunciar respuestas y contactos
 
-Cada respuesta de la IA tiene un botón **Denunciar**. Al tocarlo, la respuesta queda marcada en tu teléfono y se abre tu propia app de correo con un borrador dirigido al proyecto (la pregunta, la respuesta y la versión de la app). NIDO no lo envía: tú lo lees, lo editas y decides si lo mandas. La marca se queda en tu teléfono y se borra con el chat.
+Cada respuesta de la IA tiene un botón **Reportar**. Al tocarlo se abre tu propia app de correo con un borrador dirigido al proyecto (la pregunta, la respuesta y la versión de la app) y, cuando el borrador se abre, la respuesta queda marcada como reportada en tu teléfono. NIDO no lo envía: tú lo lees, lo editas y decides si lo mandas. Si no se abre ninguna app de correo, no se marca nada y puedes volver a intentarlo. La marca se queda en tu teléfono y se borra con el chat.
 
-En el relevo de teléfono a teléfono puedes **bloquear** a cualquier contacto (nada de lo que envíe te llega, y tú no puedes enviarle nada; la conversación se queda en tu teléfono) y **denunciar** a un contacto: la denuncia queda marcada en tu teléfono y, como con las respuestas, tu app de correo se abre con un borrador que solo lleva el nombre del contacto y los primeros caracteres de su huella pública, nunca tus mensajes. Antes de usar el relevo por primera vez, la app enseña una tarjeta corta de condiciones que tienes que aceptar.
+En el relevo de teléfono a teléfono puedes **bloquear** a cualquier contacto (nada de lo que envíe te llega, y tú no puedes enviarle nada; la conversación se queda en tu teléfono) y **denunciar** a un contacto: como con las respuestas, tu app de correo se abre con un borrador que solo lleva el nombre del contacto y los primeros caracteres de su huella pública, nunca tus mensajes, y cuando se abre la denuncia queda marcada en tu teléfono. Antes de usar el relevo por primera vez, la app enseña una tarjeta corta de condiciones que tienes que aceptar.
 
 ## Menores
 

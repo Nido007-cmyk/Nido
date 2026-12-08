@@ -18,6 +18,7 @@
  */
 
 import { isFeatureEnabled } from "../config/featureFlags";
+import { getP2pTermsAccepted } from "../models/settings";
 import {
   fingerprint,
   fromHex,
@@ -171,6 +172,8 @@ const EN_P2P_FALLBACK: Record<string, string> = {
     "There are {{count}} NIDO contacts named “{{name}}”. I don't know which one you mean; choose one:\n{{options}}",
   "p2p.sendChatBlocked":
     "You blocked {{name}}: nothing can be sent to them. Unblock them in their contact if you want to write to them.",
+  "p2p.termsRequired":
+    "Before using the friend relay, accept its terms in the NIDO tab.",
 };
 function p2pT(key: string, vars?: Record<string, string>): string {
   let s: string | undefined;
@@ -414,11 +417,29 @@ export class NidoMessenger {
   }
 
   /**
+   * Cierre Play (tanda 2), auditoría de Claude: la puerta de términos del
+   * relevo vivía solo en la pantalla NIDO, y el asistente podía emparejar
+   * (nido_pair) y enviar (nido_send_message) desde el chat sin haberla
+   * aceptado. Ahora la exige el propio mensajero en cada entrada que
+   * empareja, conecta o envía. Una lectura de ajustes que falla cuenta
+   * como NO aceptada (fail-closed, como la tarjeta).
+   */
+  private async assertTermsAccepted(): Promise<void> {
+    // Las baterías del relevo (decenas de ficheros que emparejan, conectan
+    // y envían) dan los términos por aceptados desde vitest.setup.mts;
+    // p2pTermsGate.test.ts quita esa marca y prueba la puerta real.
+    if ((globalThis as { __NIDO_TEST_P2P_TERMS_ACCEPTED__?: boolean }).__NIDO_TEST_P2P_TERMS_ACCEPTED__ === true) return;
+    const ok = await getP2pTermsAccepted().catch(() => false);
+    if (!ok) throw new Error(p2pT("p2p.termsRequired"));
+  }
+
+  /**
    * Activa el enlace P2P: servidor RFCOMM + discovery + handshake automático.
    * La UI lo llama una vez al entrar a la pantalla NIDO; `stopLink` al salir.
    */
   async startLink(events?: Omit<P2PTransportEvents, "onHandshakeComplete" | "onFrame">): Promise<void> {
     this.assertLive();
+    await this.assertTermsAccepted();
     await this.ensureIdentity();
     // Post-await: el messenger pudo ser destruido mientras se resolvía la
     // identidad; no arrancar discovery sobre una instancia muerta.
@@ -498,6 +519,7 @@ export class NidoMessenger {
 
   async connectPeer(alias: string, opts?: { targetPkHex?: string }): Promise<P2PPeerInfo> {
     this.assertLive();
+    await this.assertTermsAccepted();
     await this.ensureIdentity();
     this.assertLive();
     return opts ? this.transport.connect(alias, opts) : this.transport.connect(alias);
@@ -767,6 +789,7 @@ export class NidoMessenger {
    */
   async pairWith(qrText: string, opts?: PairWithOptions): Promise<P2PContact | null> {
     this.assertLive();
+    await this.assertTermsAccepted();
     const payload = decodePairingPayload(qrText);
     const me = await getIdentity();
     this.assertLive();
@@ -1114,6 +1137,7 @@ export class NidoMessenger {
    */
   async sendChat(contactName: string, text: string): Promise<{ id: string; queued: boolean }> {
     this.assertLive();
+    await this.assertTermsAccepted();
     const clean = text.trim();
     if (!clean) throw new Error(p2pT("p2p.sendChatEmpty"));
     if (clean.length > 4000) throw new Error(p2pT("p2p.sendChatTooLong"));
@@ -1206,6 +1230,10 @@ export class NidoMessenger {
     const key = msg.peerPk.toLowerCase();
     const session = this.sessions.get(key);
     if (!session || !session.isPeerLive || !this.transport.available) return false;
+    // Auditoría de Claude (cierre Play, tanda 2): a un contacto bloqueado no
+    // sale nada, tampoco lo que ya estaba en cola o esperando reintento. El
+    // mensaje se queda en la bandeja de salida: si se desbloquea, sale.
+    if (await isContactBlocked(key)) return false;
     // v5: el primer frame v5 del peer está al llegar; el mensaje espera en
     // cola (como mucho V5_HOLD_MS) para salir ya con clave por mensaje.
     if (session.holdForV5) {
@@ -2397,6 +2425,8 @@ export class NidoMessenger {
   private async relaySyncAll(): Promise<void> {
     for (const [key, session] of [...this.sessions.entries()]) {
       if (!session.isPeerLive || !this.transport.available) continue;
+      // Un contacto bloqueado tampoco entra en la sincronización del relevo.
+      if (await isContactBlocked(key)) continue;
       if (session.holdForV5) {
         // La sesión espera su primer frame v5: se sincroniza al vaciar la
         // cola cuando acabe la espera (flushOutbox → relaySync).
@@ -2521,6 +2551,10 @@ export class NidoMessenger {
     // clave de esta sesión. Sin liveness, un HELLO repetido podría
     // tragarse mensajes en una sesión que el peer real no comparte.
     if (!session || !session.isPeerLive || !this.transport.available) return;
+    // Auditoría de Claude (cierre Play, tanda 2): un contacto bloqueado no
+    // recibe la cola, ni el aviso de temporizador, ni la sincronización del
+    // relevo de amigos (su clave de buzón y los sobres que le tocarían).
+    if (await isContactBlocked(key)) return;
     if (session.holdForV5) {
       this.scheduleHoldFlush(key, session);
       return;

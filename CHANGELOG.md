@@ -4,6 +4,54 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.142-alpha - 2026-12-08
+
+Reporting, the friend relay, tablets and screen readers. Every
+answer can be reported; the phone-to-phone relay gets terms you
+accept, blocking and reporting; NIDO reads well on tablets and with
+TalkBack; and updating a pack can no longer lose the old one.
+
+- Every AI answer now has "Report", not only after a thumbs-down.
+  It opens your email app with a draft (the question, the answer and
+  the app version) that you review and send yourself; NIDO sends
+  nothing. Once the draft opens, the answer is marked as reported on
+  your phone. If no email app opens, nothing is marked and you can
+  try again.
+- The phone-to-phone relay asks you to accept a short terms card
+  before you use it. Until you do, NIDO doesn't pair, connect or send
+  through the relay, from the NIDO tab or when you ask the assistant
+  in the chat.
+- You can block a relay contact: nothing they send reaches you and
+  nothing is sent to them, including messages that were waiting to
+  go out (they leave if you unblock). The conversation stays on your
+  phone. You can also report a contact by email; the draft carries
+  only the name you gave them and the start of their public
+  fingerprint, never your messages.
+- A passing failure to read your settings no longer overwrites
+  them with defaults when you change something next; if the settings
+  file is really damaged, the agent's tools card now offers only what
+  helps (start with every tool off) instead of a retry that can't fix
+  it.
+- Tablets and unfolded foldables: Android 16 lets apps rotate on large
+  screens, so every NIDO screen now sits in a centered reading column
+  instead of stretching across the whole width. Phones look the same
+  as before.
+- TalkBack: every button, switch and text field is announced with its
+  role and name, and options you pick (language, theme, text size,
+  the open conversation, a thumbs-up or thumbs-down) say they are
+  selected. A check in every build keeps it that way.
+- Updating a pack or a model is safer. The new edition used to
+  replace the old one by deleting it first; if the phone shut down at
+  that moment, the old one was gone. Now the old one is set aside
+  until the new one is in place, and put back at the next start if
+  anything went wrong, for packs you added from a file too.
+- Searching several packs at once: one article gives at most two
+  sources across all your packs together. The same article in two or
+  three packs used to fill the sources and push the second topic out.
+- The privacy policy is up to date and linked from About, and the app
+  file is about 15 MB smaller: a copy of the AI engine built for a
+  processor combination that no phone has is no longer included.
+
 ## 0.1.141-alpha - 2026-12-07
 
 Stability: downloads resume properly, the app's small state

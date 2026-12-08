@@ -404,7 +404,10 @@ local: pestaña Packs → Compartir. Las reglas:
 Para cada pregunta, el índice de palabras clave del pack elige hasta 400 fragmentos
 candidatos, y solo esos se comparan con el embedding de la pregunta. Los resultados
 se fusionan con la base de conocimiento integrada, manteniendo como máximo 2 fragmentos
-por artículo para que un artículo no desplace a otro tema. Comparar una pregunta con
+por artículo para que un artículo no desplace a otro tema. Desde la 0.1.142 ese tope
+cuenta entre todos los packs juntos: el mismo artículo en dos o tres packs instalados
+sigue dando como mucho 2 fragmentos (el artículo se reconoce por su título; tus
+propios documentos mantienen su tope por documento). Comparar una pregunta con
 cada embedding de un pack de 100k fragmentos tardaría segundos en el teléfono, así
 que los candidatos vienen primero de las palabras clave. Un pack construido con un
 modelo de embeddings distinto se ignora con un aviso, ya que sus embeddings no

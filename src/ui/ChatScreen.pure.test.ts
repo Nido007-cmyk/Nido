@@ -11,7 +11,7 @@
 // «al final»; a 120 o más, el botón aparece. Un solo umbral, una sola
 // fuente de verdad para las dos cosas.
 import { describe, expect, it } from "vitest";
-import { AWAY_FROM_BOTTOM_PX, distanceToBottomPx, isAwayFromBottom } from "./ChatScreen.pure";
+import { AWAY_FROM_BOTTOM_PX, READING_MAX_DP, distanceToBottomPx, isAwayFromBottom, readingGutter } from "./ChatScreen.pure";
 
 describe("ChatScreen.pure: el botón de ir al final (0.1.108)", () => {
   it("la distancia al final es contenido menos vista menos desplazamiento", () => {
@@ -34,5 +34,23 @@ describe("ChatScreen.pure: el botón de ir al final (0.1.108)", () => {
     expect(isAwayFromBottom(atEnd)).toBe(false);
     const upTop = distanceToBottomPx({ contentOffsetY: 0, contentHeight: 2000, layoutHeight: 800 });
     expect(isAwayFromBottom(upTop)).toBe(true);
+  });
+});
+
+describe("readingGutter · columna de lectura en pantallas grandes", () => {
+  it("en un teléfono queda el margen de siempre", () => {
+    expect(readingGutter(360, 12)).toBe(12);
+    expect(readingGutter(412, 12)).toBe(12);
+    expect(readingGutter(READING_MAX_DP + 24, 12)).toBe(12);
+  });
+  it("en una tablet apaisada el contenido no pasa de la columna", () => {
+    const w = 1280;
+    const g = readingGutter(w, 12);
+    expect(w - 2 * g).toBeLessThanOrEqual(READING_MAX_DP + 1);
+    expect(g).toBe(260);
+  });
+  it("un ancho inválido no rompe el diseño", () => {
+    expect(readingGutter(0, 12)).toBe(12);
+    expect(readingGutter(Number.NaN, 12)).toBe(12);
   });
 });

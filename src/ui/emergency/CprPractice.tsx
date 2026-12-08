@@ -62,6 +62,7 @@ import {
 } from "../../cpr/rateEstimator";
 import { createPracticeClock, monotonicNow, originFromNativeStart } from "../../cpr/practiceClock";
 import { fontFamilies } from "../theme/typography";
+import { useReadingGutter } from "../useReadingGutter";
 
 const KEEP_AWAKE_TAG = "nido-cpr-practice";
 
@@ -71,6 +72,8 @@ interface Props {
 }
 
 export function CprPractice({ visible, onClose }: Props) {
+  // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
+  const readingGutter = useReadingGutter();
   // 0.1.90: este <Modal> abre ventana propia y no hereda la caja
   // segura de la raíz de App: la raíz suma los insets de arriba y de
   // abajo del sistema, sobre su diseño (la cabecera y el final del
@@ -275,7 +278,7 @@ export function CprPractice({ visible, onClose }: Props) {
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={close}>
-      <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingHorizontal: readingGutter }]}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title} accessibilityRole="header">{t("cpr.practice.title")}</Text>

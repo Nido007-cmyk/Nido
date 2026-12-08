@@ -37,6 +37,7 @@ export function LanguageSelector({ compact = false }: Props) {
           const isSelected = languageId === lang.id;
           return (
             <Pressable accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
               key={lang.id}
               style={[
                 styles.btn,

@@ -7,6 +7,7 @@
 // Pure helpers for scripts/build-knowledge-pack.mjs (tested in knowledge-pack-lib.test.mjs),
 // plus, at the end, the two atomic-publish helpers (the only impure ones).
 
+import { createHash } from "node:crypto";
 import { stripAll } from "./strip.mjs";
 
 export const USAGE = `usage: node scripts/build-knowledge-pack.mjs [options]
@@ -430,4 +431,35 @@ export function writeFileAtomicSync(path, data) {
 /** Publica un fichero ya construido en su temporal renombrándolo. */
 export function publishBuiltFileSync(tmpPath, path) {
   renameSync(tmpPath, path);
+}
+
+/**
+ * El texto exacto que se embebe por fragmento (formato v2: las
+ * preguntas reales que responde el fragmento van con él; el lector
+ * nunca las ve). Una sola definición para el cálculo y para la clave
+ * de la caché.
+ */
+export function embeddingInput(passagePrefix, chunk) {
+  const keys = chunk.keys ? `\n${chunk.keys}` : "";
+  return `${passagePrefix}${chunk.title}\n${chunk.body}${keys}`;
+}
+
+/**
+ * Nombre del fichero de caché de vectores (revisión senior,
+ * 2026-12-08; la idea de atar la caché al modelo viene de la cola
+ * BOAR 2.2.0, la clave es nuestra). Antes era
+ * `embeddings-<número de fragmentos>.f32`: reconstruir el mismo pack
+ * con el otro modelo (bge y e5 tienen las dos 384 dimensiones) o con
+ * textos cambiados pero el mismo recuento reutilizaba vectores viejos
+ * en silencio, y la meta del pack declaraba el modelo nuevo. La clave
+ * es ahora el sha256 del modelo más el de todas las entradas exactas,
+ * en orden: cualquier cambio en una de las dos es una caché nueva.
+ */
+export function embeddingCacheName(modelSha256, inputs) {
+  const h = createHash("sha256");
+  for (const text of inputs) {
+    h.update(text);
+    h.update("\u0000");
+  }
+  return `embeddings-${modelSha256.slice(0, 12)}-${h.digest("hex").slice(0, 16)}-${inputs.length}.f32`;
 }

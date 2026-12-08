@@ -57,13 +57,22 @@ const LLAMA_LIBS = [
 
 const HTP_ASSETS = ["v73", "v75", "v79", "v81", "v85"].map((v) => `assets/ggml-hexagon/libggml-htp-${v}.so`);
 
-describe("withLlamaTrim · VEL-5 (la pareja vuelve)", () => {
-  it("no excluye ninguna de las 14 del censo: la pareja hexagon_opencl se queda", () => {
-    expect(TRIMMED_JNI_LIBS).toEqual([]);
+describe("withLlamaTrim · VEL-5 (la pareja vuelve) y recorte i8mm (2026-12-08)", () => {
+  it("de las 14 del censo sale solo la pareja v8_2_i8mm; la hexagon_opencl se queda", () => {
+    expect(TRIMMED_JNI_LIBS).toEqual([
+      "lib/arm64-v8a/librnllama_v8_2_i8mm.so",
+      "lib/arm64-v8a/librnllama_jni_v8_2_i8mm.so",
+    ]);
     const excluded = LLAMA_LIBS.filter((p) => isExcluded(TRIMMED_JNI_LIBS, p));
-    expect(excluded).toEqual([]);
+    expect(excluded).toEqual([
+      "lib/arm64-v8a/librnllama_v8_2_i8mm.so",
+      "lib/arm64-v8a/librnllama_jni_v8_2_i8mm.so",
+    ]);
     const keptCount = LLAMA_LIBS.filter((p) => !isExcluded(TRIMMED_JNI_LIBS, p)).length;
-    expect(keptCount).toBe(14);
+    expect(keptCount).toBe(12);
+    // La dotprod_i8mm (un peldaño real) y la hexagon_opencl no casan.
+    expect(isExcluded(TRIMMED_JNI_LIBS, "lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm.so")).toBe(false);
+    expect(isExcluded(TRIMMED_JNI_LIBS, "lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so")).toBe(false);
     for (const p of LLAMA_LIBS) expect(isExcluded(PACKAGING_EXCLUDES, p)).toBe(false);
   });
 
@@ -87,6 +96,8 @@ describe("withLlamaTrim · VEL-5 (la pareja vuelve)", () => {
     const out = applyLlamaTrimBlock(gradle);
     expect(out.startsWith(gradle)).toBe(true); // el original queda intacto
     expect(out).not.toContain("hexagon_opencl");
+    expect(out).toContain('"lib/arm64-v8a/librnllama_v8_2_i8mm.so"');
+    expect(out).toContain('"lib/arm64-v8a/librnllama_jni_v8_2_i8mm.so"');
     expect(out).not.toContain(HTP_ASSET_PATTERN);
     expect(out).not.toContain('exclude "ggml-hexagon');
     expect(out).not.toContain("ggml-hexagon");
