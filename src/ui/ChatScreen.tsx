@@ -22,12 +22,13 @@ import {
   NativeSyntheticEvent,
   Linking,
   Image,
+  useWindowDimensions,
 } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { VaultOfferBanner } from "./VaultOfferBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
-import { distanceToBottomPx, isAwayFromBottom } from "./ChatScreen.pure";
+import { distanceToBottomPx, isAwayFromBottom, readingGutter } from "./ChatScreen.pure";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType } from "../services/haptics";
@@ -479,6 +480,9 @@ export function ChatScreen({
   const [toast, setToast] = useState<string | null>(null);
 
   const listRef = useRef<FlatList<Message>>(null);
+  // Columna de lectura en pantallas grandes (ChatScreen.pure.ts).
+  const { width: windowWidth } = useWindowDimensions();
+  const gutter = readingGutter(windowWidth, spacing.md);
   // Keep the newest text in view while the reply streams, unless the user
   // scrolled up to read something; scrolling back near the bottom resumes it.
   const followBottom = useRef(true);
@@ -3361,7 +3365,11 @@ export function ChatScreen({
           data={messages}
           keyExtractor={(m) => m.id}
           // 0.1.117: con el chat vacío el inicio ocupa la altura y se centra.
-          contentContainerStyle={messages.length === 0 ? [styles.list, styles.listEmpty] : styles.list}
+          contentContainerStyle={
+            messages.length === 0
+              ? [styles.list, styles.listEmpty, { paddingHorizontal: gutter }]
+              : [styles.list, { paddingHorizontal: gutter }]
+          }
           // Animated scrolling during active streaming fires on nearly every
           // token — each call starts a new scroll animation before the last
           // one finishes, so they fight each other and the view visibly
@@ -3861,7 +3869,12 @@ export function ChatScreen({
         </View>
 
         {/* Input Bar */}
-        <View style={[styles.inputContainer, { backgroundColor: colors.bg.black, borderTopColor: "transparent" }]}>
+        <View
+          style={[
+            styles.inputContainer,
+            { backgroundColor: colors.bg.black, borderTopColor: "transparent", paddingHorizontal: gutter },
+          ]}
+        >
           {pendingPhoto && (
             <View style={styles.stagedWrap}>
               <View style={styles.stagedRow}>
