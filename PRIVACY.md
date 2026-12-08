@@ -2,7 +2,7 @@
 
 *Política de privacidad — versión en español más abajo.*
 
-Last updated: 2026-11-24 (with 0.1.112). Applies to the NIDO Android app built from this repository.
+Last updated: 2026-12-07 (with 0.1.141). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/
 
 ## Summary
 
@@ -78,6 +78,12 @@ Reading answers aloud uses your phone's system voice engine. NIDO skips the voic
 - NIDO asks your keyboard not to learn from what you type in it (incognito keyboard). Major keyboards respect this; NIDO cannot force one that ignores it.
 - Create an encrypted backup and keep the key yourself. If you lose the key, nobody can recover the data, including the maintainers.
 
+## Reporting answers and contacts
+
+Every AI answer has a **Report** button. Tapping it marks the answer on your phone and opens your own email app with a draft addressed to the project (the question, the answer and the app version). NIDO does not send it: you read it, edit it and decide whether to send it. The mark stays on your phone and is deleted with the chat.
+
+In the phone-to-phone relay you can **block** any contact (nothing they send reaches you, and you cannot send to them; the conversation stays on your phone) and **report** a contact: the report is marked on your phone and, as with answers, your email app opens with a draft that contains only the contact's name and the first characters of their public fingerprint, never your messages. Before you use the relay for the first time, the app shows a short terms card you have to accept.
+
 ## Children
 
 NIDO is not directed at children under 13.
@@ -90,7 +96,7 @@ Changes to this policy are made in this file and recorded in the repository hist
 
 # Política de privacidad
 
-Última actualización: 2026-11-24 (con la 0.1.112). Aplica a la app NIDO para Android compilada desde este repositorio.
+Última actualización: 2026-12-07 (con la 0.1.141). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/
 
 ## Resumen
 
@@ -163,6 +169,12 @@ Por defecto, el dictado solo funciona con un reconocedor de voz que trabaja en t
 - Botón de pánico opcional (Ajustes → Seguridad): mantenerlo 3 segundos borra todos los datos de NIDO de una vez, sin pedir huella.
 - NIDO pide a tu teclado que no aprenda de lo que escribes en la app (teclado incógnito). Los teclados principales lo respetan; NIDO no puede obligar a uno que lo ignore.
 - Crea un respaldo cifrado y guarda tú la clave. Si pierdes la clave, nadie puede recuperar los datos, tampoco quienes mantienen el proyecto.
+
+## Denunciar respuestas y contactos
+
+Cada respuesta de la IA tiene un botón **Denunciar**. Al tocarlo, la respuesta queda marcada en tu teléfono y se abre tu propia app de correo con un borrador dirigido al proyecto (la pregunta, la respuesta y la versión de la app). NIDO no lo envía: tú lo lees, lo editas y decides si lo mandas. La marca se queda en tu teléfono y se borra con el chat.
+
+En el relevo de teléfono a teléfono puedes **bloquear** a cualquier contacto (nada de lo que envíe te llega, y tú no puedes enviarle nada; la conversación se queda en tu teléfono) y **denunciar** a un contacto: la denuncia queda marcada en tu teléfono y, como con las respuestas, tu app de correo se abre con un borrador que solo lleva el nombre del contacto y los primeros caracteres de su huella pública, nunca tus mensajes. Antes de usar el relevo por primera vez, la app enseña una tarjeta corta de condiciones que tienes que aceptar.
 
 ## Menores
 

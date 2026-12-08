@@ -5,7 +5,7 @@
  */
 
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Image } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Image, Linking } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,14 @@ import { BackupScreen } from "./BackupScreen";
 import { LicensesScreen } from "./LicensesScreen";
 import QRCode from "qrcode";
 import { SUPPORT_ADDRESSES, copySupportAddress, type SupportAddress } from "./aboutSupport";
+
+/**
+ * Cierre Play (tanda 2): la política de privacidad publicada. La fuente
+ * es PRIVACY.md en la raíz del repo; la URL es la página de GitHub
+ * Pages del propio repositorio (rama gh-pages), que es también la URL
+ * que se declara en la ficha de Play (docs/play/README.md).
+ */
+export const PRIVACY_POLICY_URL = "https://nido007-cmyk.github.io/Nido/";
 
 /**
  * QR dibujado con Views, como en NidoScreen (qrcode es JS puro, sin
@@ -162,6 +170,17 @@ export function AboutScreen({ onClose }: { onClose: () => void }) {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("aboutScreen.privacyTitle")}</Text>
           <Text style={styles.paragraph}>{t("aboutScreen.privacyBody")}</Text>
+          <Pressable
+            style={styles.actionBtn}
+            onPress={() => {
+              impact(ImpactFeedbackStyle.Light);
+              void Linking.openURL(PRIVACY_POLICY_URL);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t("aboutScreen.privacyOpen")}
+          >
+            <Text style={styles.actionBtnText}>{t("aboutScreen.privacyOpen")}</Text>
+          </Pressable>
         </View>
 
         <View style={styles.card}>

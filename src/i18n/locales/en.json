@@ -640,6 +640,7 @@
     "limitsBody": "NIDO runs AI models inside your phone. They can be wrong or make things up, and smaller models more often. Do not rely on NIDO alone for health, legal, financial or safety decisions: check with a professional or a trusted source.",
     "privacyTitle": "Privacy and terms",
     "privacyBody": "NIDO has no accounts, no analytics and no servers of its own. It only connects when you ask it to: the downloads you start (models and knowledge packs) and messages with your paired contacts, which travel encrypted between phones over Bluetooth or your local network. Every connection is recorded: you can see it in Settings → \"Security check and network log\". The full privacy policy and terms of use are in PRIVACY.md and TERMS.md in the repository.",
+    "privacyOpen": "Read the privacy policy",
     "licensesTitle": "Licenses",
     "licensesBody": "The license of NIDO, of each AI model, of the Wikipedia text it carries and of the libraries it is built with.",
     "licensesOpen": "View licenses",
