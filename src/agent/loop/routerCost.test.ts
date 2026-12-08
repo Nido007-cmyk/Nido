@@ -123,6 +123,10 @@ describe("las podas de signos finales no cambian el resultado", () => {
  * puede fallar— aparecía en 19 regex más. Todas llevan ahora la guarda
  * `(?<!C)`; aquí se prueba que dan el mismo resultado que antes. La
  * medición en Hermes se repite con scripts/hermes-router-cost.mjs.
+ * La casa completó la cobertura: el par de dosis trae la regex literal
+ * servida de grounding.ts (sin /g, con todas sus unidades; la producción
+ * la consume con new RegExp(source, "g") y el arnés hace lo mismo), y
+ * las tres continuaciones de nombres de rememberRouter tienen su par.
  */
 describe("guardas del frente B: mismo resultado que las formas sin guarda", () => {
   const inputs = [
@@ -131,6 +135,8 @@ describe("guardas del frente B: mismo resultado que las formas sin guarda", () =
     "1.5 mg", "1.5.3mg", "15mg", "x 15 mg", "Ana y Luis", "Ana , Luis y Pedro", "a  y  b", "fin... Sigue", "¡Hola!  Adiós.",
     "dijo \"no.\" y", "texto [n] y [2]", "texto  [n]", "a  .", "linea  \n  otra\n", "  \n", "Mi madre María y mi padre José",
     "llamar a Ana en mis contactos", "busca  en  contactos", "recuerda hoy", "recuérdame  para  mañana", "por nido",
+    "o meu pai João e a minha mãe Maria", "John and my mom Mary", "Ana e mi amiga Lucía",
+    "Ana " + " ".repeat(40) + "y mi padre José", "Toma 5 comprimidos y 2,5 ml",
     "via  la app", "de  la memoria", "lo de tu memoria",
   ];
   const pairs: Array<[string, RegExp, RegExp, "replace" | "split" | "matchAll"]> = [
@@ -138,6 +144,9 @@ describe("guardas del frente B: mismo resultado que las formas sin guarda", () =
     ["cortesía de contacto", /\s*,?\s*(por favor|please|pls|por favor\.?)$/i, /(?:(?<!\s)\s*,?|,)\s*(por favor|please|pls|por favor\.?)$/i, "replace"],
     ["en mis contactos", /\s+(en|in|nos|no) (mis |my |meus )?(contactos|contacts|contatos)$/i, /(?<!\s)\s+(en|in|nos|no) (mis |my |meus )?(contactos|contacts|contatos)$/i, "replace"],
     ["lista con comas", /\s*,\s*|\s+y\s+/, /(?<!\s)\s*,\s*|,\s*|(?<!\s)\s+y\s+/, "split"],
+    ["continuación de nombre (es)", /\s+(?:y|e)\s+mi (mamá|mama|papá|papa|madre|padre|hermano|hermana|esposo|esposa|hijo|hija|novio|novia|amigo|amiga|tío|tio|tía|tia|primo|prima|abuelo|abuela|sobrino|sobrina|cuñado|cuñada|cunado|cunada|suegro|suegra|yerno|nuera|nieto|nieta|compadre|comadre|pareja) ([A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+(?: [A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+){0,2})/gi, /(?<!\s)\s+(?:y|e)\s+mi (mamá|mama|papá|papa|madre|padre|hermano|hermana|esposo|esposa|hijo|hija|novio|novia|amigo|amiga|tío|tio|tía|tia|primo|prima|abuelo|abuela|sobrino|sobrina|cuñado|cuñada|cunado|cunada|suegro|suegra|yerno|nuera|nieto|nieta|compadre|comadre|pareja) ([A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+(?: [A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+){0,2})/gi, "matchAll"],
+    ["continuación de nombre (pt)", /\s+e\s+(?:[ao]\s+)?(?:meu|minha) (mãe|mae|pai|irmão|irmao|irmã|irma|esposa|marido|esposo|filho|filha|namorado|namorada|amigo|amiga|tio|tia|primo|prima|avô|avo|avó|sobrinho|sobrinha|cunhado|cunhada|sogro|sogra|genro|nora|neto|neta|compadre|comadre|parceiro|parceira) ([A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+(?: [A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+){0,2})/gi, /(?<!\s)\s+e\s+(?:[ao]\s+)?(?:meu|minha) (mãe|mae|pai|irmão|irmao|irmã|irma|esposa|marido|esposo|filho|filha|namorado|namorada|amigo|amiga|tio|tia|primo|prima|avô|avo|avó|sobrinho|sobrinha|cunhado|cunhada|sogro|sogra|genro|nora|neto|neta|compadre|comadre|parceiro|parceira) ([A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+(?: [A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+){0,2})/gi, "matchAll"],
+    ["continuación de nombre (en)", /\s+and\s+my (mom|dad|mother|father|brother|sister|son|daughter) ([A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+(?: [A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+){0,2})/gi, /(?<!\s)\s+and\s+my (mom|dad|mother|father|brother|sister|son|daughter) ([A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+(?: [A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+){0,2})/gi, "matchAll"],
     ["espacio antes de signo", /\s+([,.!?])/g, /(?<!\s)\s+([,.!?])/g, "replace"],
     ["espacio antes de signo (grounding)", /\s+([,;:.!?])/g, /(?<!\s)\s+([,;:.!?])/g, "replace"],
     ["hoy/mañana", /\s+(?:(?:de|para|for)\s+)?(hoy|ma[ñn]ana|hoje|amanh[ãa]|today|tomorrow)$/i, /(?<!\s)\s+(?:(?:de|para|for)\s+)?(hoy|ma[ñn]ana|hoje|amanh[ãa]|today|tomorrow)$/i, "replace"],
@@ -146,7 +155,7 @@ describe("guardas del frente B: mismo resultado que las formas sin guarda", () =
     ["fin de frase", /[.!?…]+["»”’)]*(?=\s|$)/g, /(?<![.!?…])[.!?…]+["»”’)]*(?=\s|$)/g, "matchAll"],
     ["fin de frase (pure)", /[.!?…]+["»”')\]]*(?:\s+|$)/g, /(?<![.!?…])[.!?…]+["»”')\]]*(?:\s+|$)/g, "matchAll"],
     ["fracción", /\d+\/\d+(?![\d/])/g, /(?<!\d)\d+\/\d+(?![\d/])/g, "matchAll"],
-    ["dosis", /\d+(?:[.,]\d+)?\s*(ml|mg|g)/g, /(?<!\d)\d+(?:[.,]\d+)?\s*(ml|mg|g)/g, "matchAll"],
+    ["dosis", /\d+(?:[.,]\d+)?\s*(ml|mg|mcg|kg|g|miligramos?|gramos?|comprimidos?|pastillas?|cucharadas?|cucharaditas?|colheres?|gotas|tabletas?|capsulas?|unidades?|teaspoons?|tablespoons?|tablets?|pills?|capsules?|drops?|puffs?|sprays?|inhalaciones|inhalacion|inalacoes|inalacao|inhalations?|units?|milligrams?|grams?|milliliters?|millilitres?)\b/, /(?<!\d)\d+(?:[.,]\d+)?\s*(ml|mg|mcg|kg|g|miligramos?|gramos?|comprimidos?|pastillas?|cucharadas?|cucharaditas?|colheres?|gotas|tabletas?|capsulas?|unidades?|teaspoons?|tablespoons?|tablets?|pills?|capsules?|drops?|puffs?|sprays?|inhalaciones|inhalacion|inalacoes|inalacao|inhalations?|units?|milligrams?|grams?|milliliters?|millilitres?)\b/, "matchAll"],
     ["salto con espacios", /\s+\n/g, /(?<!\s)\s+\n/g, "replace"],
     ["cita [n]", /[ \t]*\[n\]/gi, /(?<![ \t])[ \t]*\[n\]/gi, "replace"],
     ["cita [k]", /[ \t]*\[(\d+)\]/g, /(?<![ \t])[ \t]*\[(\d+)\]/g, "replace"],
@@ -159,7 +168,7 @@ describe("guardas del frente B: mismo resultado que las formas sin guarda", () =
           mode === "split"
             ? JSON.stringify(t.split(re))
             : mode === "matchAll"
-              ? JSON.stringify([...t.matchAll(re)].map((m) => [m.index, m[0]]))
+              ? JSON.stringify([...t.matchAll(re.global ? re : new RegExp(re.source, `${re.flags}g`))].map((m) => [m.index, m[0]]))
               : t.replace(re, "‹$1›");
         expect(run(guarded), `«${t}»`).toBe(run(old));
       }
