@@ -26,6 +26,14 @@ export interface ChatMessageRecord {
   /** null = no rating given. Present so reopening a past session restores previously-given thumbs. */
   feedback: "up" | "down" | null;
   /**
+   * Cierre Play (tanda 2): el usuario marcó esta respuesta con
+   * «Reportar» (política de contenido generado por IA). La marca vive en
+   * answer_reports, es solo local (nunca se transmite) y se restaura al
+   * reabrir, como los pulgares: la UI enseña el estado «Reportada» y el
+   * filtrado en el dispositivo tiene la señal persistida.
+   */
+  reported: boolean;
+  /**
    * La respuesta quedó a medias: el proceso murió a mitad de la generación
    * (2026-10-30, prueba física del dueño). La fila nace marcada al empezar
    * la generación (addAssistantDraft) y finishAssistantMessage quita la
@@ -170,10 +178,13 @@ export async function getMessages(sessionId: string): Promise<ChatMessageRecord[
     rating: "up" | "down" | null;
     interrupted: number;
     provenance: string | null;
+    reported: number;
   }>(
-    `SELECT m.id, m.session_id, m.role, m.text, m.created_at, f.rating, m.interrupted, m.provenance
+    `SELECT m.id, m.session_id, m.role, m.text, m.created_at, f.rating, m.interrupted, m.provenance,
+            CASE WHEN rp.message_id IS NULL THEN 0 ELSE 1 END AS reported
      FROM chat_messages m
      LEFT JOIN answer_feedback f ON f.message_id = m.id
+     LEFT JOIN answer_reports rp ON rp.message_id = m.id
      WHERE m.session_id = ? ORDER BY m.created_at ASC`,
     [sessionId]
   );
@@ -186,6 +197,7 @@ export async function getMessages(sessionId: string): Promise<ChatMessageRecord[
     feedback: r.rating,
     interrupted: r.interrupted === 1,
     provenance: parseProvenance(r.provenance),
+    reported: r.reported === 1,
   }));
 }
 
@@ -276,6 +288,7 @@ export async function finishAssistantMessage(
 export async function deleteMessage(id: string): Promise<void> {
   await writeTransaction(async (txn) => {
     await txn.runAsync(`DELETE FROM answer_feedback WHERE message_id = ?`, [id]);
+    await txn.runAsync(`DELETE FROM answer_reports WHERE message_id = ?`, [id]);
     await txn.runAsync(`DELETE FROM chat_messages WHERE id = ?`, [id]);
   });
 }
@@ -291,6 +304,22 @@ export async function setMessageFeedback(messageId: string, rating: "up" | "down
     await txn.runAsync(
       `INSERT OR REPLACE INTO answer_feedback (message_id, rating, created_at) VALUES (?, ?, ?)`,
       [messageId, rating, Date.now()]
+    );
+  });
+}
+
+/**
+ * Cierre Play (tanda 2): persiste la marca de «Reportar» de una respuesta
+ * (tabla answer_reports). Es idempotente y no se desmarca: un reporte ya
+ * hecho no se retira desde la UI (el correo de reporte, si el usuario lo
+ * envió, tampoco se puede retirar). La marca nunca sale del dispositivo.
+ */
+export async function setMessageReported(messageId: string): Promise<void> {
+  // R2: ver addMessage.
+  await writeTransaction(async (txn) => {
+    await txn.runAsync(
+      `INSERT OR REPLACE INTO answer_reports (message_id, created_at) VALUES (?, ?)`,
+      [messageId, Date.now()]
     );
   });
 }
@@ -331,6 +360,10 @@ export async function deleteSession(sessionId: string): Promise<void> {
       `DELETE FROM answer_feedback WHERE message_id IN (SELECT id FROM chat_messages WHERE session_id = ?)`,
       [sessionId]
     );
+    await txn.runAsync(
+      `DELETE FROM answer_reports WHERE message_id IN (SELECT id FROM chat_messages WHERE session_id = ?)`,
+      [sessionId]
+    );
     await txn.runAsync(`DELETE FROM chat_messages WHERE session_id = ?`, [sessionId]);
     await txn.runAsync(`DELETE FROM chat_sessions WHERE id = ?`, [sessionId]);
   });
@@ -340,6 +373,7 @@ export async function deleteSession(sessionId: string): Promise<void> {
 export async function clearAllHistory(): Promise<void> {
   await writeTransaction(async (txn) => {
     await txn.runAsync(`DELETE FROM answer_feedback`);
+    await txn.runAsync(`DELETE FROM answer_reports`);
     await txn.runAsync(`DELETE FROM chat_messages`);
     await txn.runAsync(`DELETE FROM chat_sessions`);
   });

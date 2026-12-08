@@ -556,6 +556,7 @@
     "reportAnswer": "Report",
     "reportAnswerHint": "Opens your email with a draft you review and send. NIDO sends nothing on its own.",
     "reportAnswerNoMail": "No email app found. Write to arsrs91@gmail.com to report it.",
+    "reportAnswerDone": "Reported",
     "stageTimedOut": "A research step took too long and was cut short",
     "interrupted": "Reply cut short: the app closed before it finished. Ask again to continue.",
     "interruptedMemory": "Answer cut off: NIDO was closed because the device ran out of memory. Close other apps or choose a lighter model in Settings, then ask again.",
