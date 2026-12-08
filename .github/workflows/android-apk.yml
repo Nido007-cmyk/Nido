@@ -195,6 +195,29 @@ jobs:
           echo "--- disk after deep clean ---"
           df -h
 
+      - name: Decide Play bundle for this run
+        id: playbundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Cierre nivel Play (2026-12-07): el AAB se construye y se
+          # mide en cada release, sin tocar el flujo del APK: en un tag
+          # v* siempre, y en main cuando la versión de package.json aún
+          # no tiene release publicada (el mismo criterio con el que el
+          # job release decide publicar). En las demás corridas de main
+          # no se paga la segunda compilación nativa.
+          build=false
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            build=true
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            TAG="v$(node -p "require('./package.json').version")-alpha"
+            if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              build=true
+            fi
+          fi
+          echo "build_aab=$build" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Play bundle::build_aab=$build en $GITHUB_REF"
+
       - name: Expo prebuild (Android, clean)
         run: npx expo prebuild -p android --clean --non-interactive
 
@@ -279,6 +302,22 @@ jobs:
           "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" > manifest.txt
           python3 scripts/manifest-summary.py manifest.txt --github
 
+      - name: Permission census gate
+        # Cierre nivel Play (2026-12-07): cada permiso del manifiesto
+        # fusionado tiene que constar en scripts/permissions-census.json
+        # con su justificación en una línea; un permiso que entre en
+        # silencio con una dependencia nueva tumba la build hasta que
+        # alguien lo justifique por escrito en el repo. Reutiliza el
+        # manifest.txt del paso anterior; si no está, lo vuelve a volcar.
+        shell: bash
+        run: |
+          if [ ! -s manifest.txt ]; then
+            AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+            APK=android/app/build/outputs/apk/release/app-release.apk
+            "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" > manifest.txt
+          fi
+          python3 scripts/check-permission-census.py manifest.txt --github
+
       - name: Native ML-KEM in the APK
         # 0.1.51: el APK tiene que llevar mlkem-native (libnidomlkem.so) para
         # cada ABI; si falta en arm64-v8a, la compilación falla.
@@ -309,6 +348,20 @@ jobs:
         shell: bash
         run: |
           python3 scripts/check-apk-trims.py android/app/build/outputs/apk/release/app-release.apk
+
+      - name: 16 KB page alignment gate
+        # Cierre nivel Play (2026-12-07): desde el 1-02-2027 Play no
+        # dejará actualizar apps en API 35+ cuyas librerías no soporten
+        # páginas de 16 KB. La puerta mide el APK de ESTA compilación
+        # (scripts/check-16kb-alignment.py): todo .so de lib/ con sus
+        # PT_LOAD a 16384 y su desplazamiento en el zip alineado, y
+        # fuera de lib/ solo las excepciones asentadas en
+        # scripts/16kb-exceptions.json (los cinco binarios HTP de
+        # Hexagon de llama.rn, a 4096 por su fabricante). Una librería
+        # nueva sin alinear tumba la build aquí, no el día de subir.
+        shell: bash
+        run: |
+          python3 scripts/check-16kb-alignment.py --github android/app/build/outputs/apk/release/app-release.apk
 
       - name: Android runtime dependencies (P-10)
         # 0.1.55: las librerías Android que Gradle mete en el APK (AndroidX,
@@ -394,11 +447,14 @@ jobs:
           retention-days: 7
 
       # Preparación de Google Play (2026-11-03): Play pide un Android App
-      # Bundle, no un APK. Solo en ejecución manual con play_bundle: el
-      # empuje a main y la release del APK no cambian. Firmado con la
-      # misma llave de subida que el APK (withReleaseSigning).
-      - name: Play bundle (AAB, manual runs only)
-        if: github.event_name == 'workflow_dispatch' && inputs.play_bundle
+      # Bundle, no un APK. Firmado con la misma llave de subida que el
+      # APK (withReleaseSigning). Cierre nivel Play (2026-12-07): ya no
+      # es solo manual — se construye también en cada corrida de release
+      # (lo decide el paso «Decide Play bundle for this run») y queda
+      # medido y pasado por la puerta de 16 KB, sin publicarse aquí: la
+      # distribución sigue siendo el APK de GitHub.
+      - name: Play bundle (AAB)
+        if: (github.event_name == 'workflow_dispatch' && inputs.play_bundle) || steps.playbundle.outputs.build_aab == 'true'
         working-directory: android
         shell: bash
         run: |
@@ -409,13 +465,33 @@ jobs:
           }
           AAB=app/build/outputs/bundle/release/app-release.aab
           echo "::notice title=Play bundle::$(stat -c %s "$AAB") bytes, sha256 $(sha256sum "$AAB" | cut -d' ' -f1)"
+          # La misma puerta de 16 KB sobre el AAB, y la medición
+          # (nombre, bytes, sha256) en un fichero que sube como
+          # artefacto y que el job release adjunta a la release: el
+          # AAB queda como artefacto medido de cada release.
+          python3 "$GITHUB_WORKSPACE/scripts/check-16kb-alignment.py" --github "$GITHUB_WORKSPACE/android/$AAB"
+          {
+            echo "file: app-release.aab"
+            echo "bytes: $(stat -c %s "$AAB")"
+            echo "sha256: $(sha256sum "$AAB" | cut -d' ' -f1)"
+          } > "$GITHUB_WORKSPACE/aab-measurement.txt"
+          cat "$GITHUB_WORKSPACE/aab-measurement.txt"
 
       - name: Upload Play bundle
-        if: github.event_name == 'workflow_dispatch' && inputs.play_bundle
+        if: (github.event_name == 'workflow_dispatch' && inputs.play_bundle) || steps.playbundle.outputs.build_aab == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nido-play-bundle
           path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Play bundle measurement
+        if: (github.event_name == 'workflow_dispatch' && inputs.play_bundle) || steps.playbundle.outputs.build_aab == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nido-play-bundle-measurement
+          path: aab-measurement.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -609,6 +685,23 @@ jobs:
           head -1 dist/android-runtime-dependencies.txt | grep -qE "^Project .:app.$"
           grep -q '^(\*) - ' dist/android-runtime-dependencies.txt
           gh release upload "$TAG" dist/android-runtime-dependencies.txt --repo "$GITHUB_REPOSITORY"
+
+      # Cierre nivel Play (2026-12-07): la medición del AAB de esta
+      # misma compilación (nombre, bytes, sha256). El AAB no se publica
+      # en GitHub — la distribución sigue siendo el APK — pero cada
+      # release deja su bundle construido, medido y pasado por la
+      # puerta de 16 KB, listo para el día que se decida subir a Play.
+      - name: Attach Play bundle measurement
+        if: steps.tag.outputs.publish == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          test -s dist/aab-measurement.txt
+          grep -q '^bytes: ' dist/aab-measurement.txt
+          grep -q '^sha256: ' dist/aab-measurement.txt
+          gh release upload "$TAG" dist/aab-measurement.txt --repo "$GITHUB_REPOSITORY"
 
       # 0.1.55 (P-07): cada release se comprueba solo. Lanza dos
       # compilaciones independientes del mismo commit y las compara con el
