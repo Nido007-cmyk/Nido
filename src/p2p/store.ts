@@ -22,7 +22,7 @@ import {
   storeP2PPrivateKey,
   storeP2PSigningKey,
 } from "../privacy/keyManager";
-import { fromHex, signingKeypairFromSeed, generateSigningKeypair, toHex, type KeyPair } from "./crypto";
+import { fromHex, randomNonce, signingKeypairFromSeed, generateSigningKeypair, toHex, type KeyPair } from "./crypto";
 import { normalizeContactName } from "./contactName";
 
 /**
@@ -102,6 +102,16 @@ CREATE TABLE IF NOT EXISTS p2p_messages (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_p2p_messages_peer ON p2p_messages(peer_pk, ts);
+-- Cierre Play (tanda 2): denuncias locales de contactos del relevo
+-- (política de contenido entre usuarios de Play). Una fila por denuncia
+-- que el usuario hizo; solo vive en este dispositivo y nunca se
+-- transmite: la denuncia en sí viaja únicamente si el usuario revisa y
+-- envía el borrador de correo que la app prepara (reportPeer.ts).
+CREATE TABLE IF NOT EXISTS p2p_reports (
+  id         TEXT PRIMARY KEY,
+  peer_pk    TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 -- R4: cache anti-replay persistente de nonces de HELLO. La PK compuesta
 -- hace que check+insert sean UNA operación atómica: un conflicto UNIQUE
 -- significa replay -> reject, nunca "insert falló pero continúa".
@@ -307,6 +317,14 @@ async function migrateOn(db: Awaited<ReturnType<typeof getMemoryDb>>): Promise<v
       "pk_hex TEXT PRIMARY KEY, name TEXT NOT NULL, sign_pk_hex TEXT, " +
       "lost_at INTEGER NOT NULL, reason TEXT NOT NULL)",
   );
+  // Cierre Play (tanda 2): bloqueo de contactos del relevo (política de
+  // contenido entre usuarios). blocked_at = epoch ms del bloqueo;
+  // NULL = no bloqueado. Solo migración, como verified_at.
+  try {
+    await db.execAsync("ALTER TABLE p2p_contacts ADD COLUMN blocked_at INTEGER");
+  } catch (e) {
+    if (!/duplicate column name/i.test(String((e as Error)?.message ?? e))) throw e;
+  }
   migratedEpoch = epoch;
 }
 
@@ -542,6 +560,13 @@ export interface P2PContact {
   supersededBy: string | null;
   /** UNIT B (F-6): epoch ms del commit de re-pair que lo retiró (null = vivo). */
   supersededAt: number | null;
+  /**
+   * Cierre Play (tanda 2): epoch ms en que el usuario bloqueó a este
+   * contacto; null = no bloqueado. Un contacto bloqueado no puede
+   * hacernos llegar nada (messenger descarta sus mensajes en silencio)
+   * y la app no le envía nada.
+   */
+  blockedAt: number | null;
 }
 
 /**
@@ -623,8 +648,86 @@ export async function deleteContact(pkHex: string): Promise<void> {
     await migrateOn(db);
     await db.runAsync("DELETE FROM p2p_contacts WHERE pk_hex = ?", [pk]);
     await db.runAsync("DELETE FROM p2p_messages WHERE peer_pk = ?", [pk]);
+    await db.runAsync("DELETE FROM p2p_reports WHERE peer_pk = ?", [pk]);
     await db.runAsync("DELETE FROM hello_nonce_cache WHERE pk_lower = ?", [pk.toLowerCase()]);
   });
+}
+
+/**
+ * Cierre Play (tanda 2): bloquea o desbloquea un contacto del relevo
+ * (política de contenido entre usuarios). Bloquear no borra nada: la
+ * conversación queda guardada, pero messenger descarta en silencio todo
+ * lo que ese contacto intente hacernos llegar y la app no le envía
+ * nada (sendChat falla con su mensaje localizado). Solo contactos
+ * vivos: una identidad superseded ya está muerta en todos los paths.
+ */
+export async function setContactBlocked(pkHex: string, blocked: boolean): Promise<boolean> {
+  const pk = toHex(fromHex(pkHex));
+  let changed = 0;
+  await writeMemoryTransaction(async (db) => {
+    await migrateOn(db);
+    const res = await db.runAsync(
+      "UPDATE p2p_contacts SET blocked_at = ? WHERE pk_hex = ? AND superseded_by IS NULL",
+      [blocked ? Date.now() : null, pk],
+    );
+    changed = Number(res?.changes ?? 0);
+  });
+  return changed > 0;
+}
+
+/**
+ * ¿Está bloqueado este par? Lo consulta messenger en cada mensaje
+ * entrante (directo y por relevo de amigos) y antes de enviar. Una pk
+ * ilegible o desconocida lee como NO bloqueada: los demás filtros
+ * (desconocida, superseded) ya la rechazan por su cuenta.
+ */
+export async function isContactBlocked(pkHex: string): Promise<boolean> {
+  let pk: string;
+  try {
+    pk = toHex(fromHex(pkHex));
+  } catch {
+    return false;
+  }
+  await migrate();
+  const db = await getMemoryDb();
+  const row = await db.getFirstAsync<{ blocked_at: number | null }>(
+    "SELECT blocked_at FROM p2p_contacts WHERE pk_hex = ? LIMIT 1",
+    [pk],
+  );
+  return row?.blocked_at != null;
+}
+
+/**
+ * Cierre Play (tanda 2): guarda la marca local de una denuncia contra
+ * un contacto. La marca nunca sale del dispositivo; sirve para que la
+ * UI enseñe el estado «Denunciado» y quede constancia en el teléfono.
+ */
+export async function savePeerReport(pkHex: string): Promise<void> {
+  const pk = toHex(fromHex(pkHex));
+  await writeMemoryTransaction(async (db) => {
+    await migrateOn(db);
+    await db.runAsync(
+      "INSERT INTO p2p_reports (id, peer_pk, created_at) VALUES (?, ?, ?)",
+      [toHex(randomNonce(16)), pk, Date.now()],
+    );
+  });
+}
+
+/** ¿Ya denunció el usuario a este contacto en este dispositivo? */
+export async function hasPeerReport(pkHex: string): Promise<boolean> {
+  let pk: string;
+  try {
+    pk = toHex(fromHex(pkHex));
+  } catch {
+    return false;
+  }
+  await migrate();
+  const db = await getMemoryDb();
+  const row = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM p2p_reports WHERE peer_pk = ?",
+    [pk],
+  );
+  return (row?.n ?? 0) > 0;
 }
 
 export interface RepairCommit {
@@ -899,13 +1002,13 @@ export async function getBootRepairLog(limit = 50): Promise<Array<{ at: number; 
 export async function listContacts(): Promise<P2PContact[]> {
   await migrate();
   const db = await getMemoryDb();
-  const rows = await db.getAllAsync<{ pk_hex: string; name: string; verified: number; sig_pk: string | null }>(
+  const rows = await db.getAllAsync<{ pk_hex: string; name: string; verified: number; sig_pk: string | null; blocked_at: number | null }>(
     // UNIT B (F-6): SOLO contactos vivos. Una identidad superseded está
     // muerta en todos los paths live: resolución, handshake, rutas,
     // sesiones, outbox y retry.
-    "SELECT pk_hex, name, verified, sig_pk FROM p2p_contacts WHERE superseded_by IS NULL ORDER BY name",
+    "SELECT pk_hex, name, verified, sig_pk, blocked_at FROM p2p_contacts WHERE superseded_by IS NULL ORDER BY name",
   );
-  return rows.map((r) => ({ pkHex: r.pk_hex, name: r.name, verified: r.verified === 1, sigPkHex: r.sig_pk ?? null, supersededBy: null, supersededAt: null }));
+  return rows.map((r) => ({ pkHex: r.pk_hex, name: r.name, verified: r.verified === 1, sigPkHex: r.sig_pk ?? null, supersededBy: null, supersededAt: null, blockedAt: r.blocked_at ?? null }));
 }
 
 /**
@@ -919,13 +1022,13 @@ export async function listAllContacts(): Promise<P2PContact[]> {
   const db = await getMemoryDb();
   const rows = await db.getAllAsync<{
     pk_hex: string; name: string; verified: number; sig_pk: string | null;
-    superseded_by: string | null; superseded_at: number | null;
+    superseded_by: string | null; superseded_at: number | null; blocked_at: number | null;
   }>(
-    "SELECT pk_hex, name, verified, sig_pk, superseded_by, superseded_at FROM p2p_contacts ORDER BY name",
+    "SELECT pk_hex, name, verified, sig_pk, superseded_by, superseded_at, blocked_at FROM p2p_contacts ORDER BY name",
   );
   return rows.map((r) => ({
     pkHex: r.pk_hex, name: r.name, verified: r.verified === 1, sigPkHex: r.sig_pk ?? null,
-    supersededBy: r.superseded_by ?? null, supersededAt: r.superseded_at ?? null,
+    supersededBy: r.superseded_by ?? null, supersededAt: r.superseded_at ?? null, blockedAt: r.blocked_at ?? null,
   }));
 }
 
@@ -939,14 +1042,14 @@ export async function findContactByPk(pkHex: string): Promise<P2PContact | null>
     return null;
   }
   const db = await getMemoryDb();
-  const row = await db.getFirstAsync<{ pk_hex: string; name: string; verified: number; sig_pk: string | null }>(
+  const row = await db.getFirstAsync<{ pk_hex: string; name: string; verified: number; sig_pk: string | null; blocked_at: number | null }>(
     // UNIT B (F-6): una pk superseded lee como DESCONOCIDA — el path
     // fail-closed que R4 ya ejerce para pks desconocidas.
-    "SELECT pk_hex, name, verified, sig_pk FROM p2p_contacts WHERE pk_hex = ? AND superseded_by IS NULL LIMIT 1",
+    "SELECT pk_hex, name, verified, sig_pk, blocked_at FROM p2p_contacts WHERE pk_hex = ? AND superseded_by IS NULL LIMIT 1",
     [pk],
   );
   if (!row) return null;
-  return { pkHex: row.pk_hex, name: row.name, verified: row.verified === 1, sigPkHex: row.sig_pk ?? null, supersededBy: null, supersededAt: null };
+  return { pkHex: row.pk_hex, name: row.name, verified: row.verified === 1, sigPkHex: row.sig_pk ?? null, supersededBy: null, supersededAt: null, blockedAt: row.blocked_at ?? null };
 }
 
 /**
@@ -966,15 +1069,15 @@ export async function findContactRowAny(pkHex: string): Promise<P2PContact | nul
   const db = await getMemoryDb();
   const row = await db.getFirstAsync<{
     pk_hex: string; name: string; verified: number; sig_pk: string | null;
-    superseded_by: string | null; superseded_at: number | null;
+    superseded_by: string | null; superseded_at: number | null; blocked_at: number | null;
   }>(
-    "SELECT pk_hex, name, verified, sig_pk, superseded_by, superseded_at FROM p2p_contacts WHERE pk_hex = ? LIMIT 1",
+    "SELECT pk_hex, name, verified, sig_pk, superseded_by, superseded_at, blocked_at FROM p2p_contacts WHERE pk_hex = ? LIMIT 1",
     [pk],
   );
   if (!row) return null;
   return {
     pkHex: row.pk_hex, name: row.name, verified: row.verified === 1, sigPkHex: row.sig_pk ?? null,
-    supersededBy: row.superseded_by ?? null, supersededAt: row.superseded_at ?? null,
+    supersededBy: row.superseded_by ?? null, supersededAt: row.superseded_at ?? null, blockedAt: row.blocked_at ?? null,
   };
 }
 

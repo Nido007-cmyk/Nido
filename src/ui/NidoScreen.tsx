@@ -15,6 +15,7 @@ import {
   Modal,
   Keyboard,
   AppState,
+  Linking,
 } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
@@ -49,11 +50,17 @@ import {
   findContactRowAny,
   getConversation,
   deleteMessage,
+  setContactBlocked,
+  savePeerReport,
+  hasPeerReport,
   DISAPPEAR_OPTIONS_SEC,
   P2PIdentityKeyLossError,
   type P2PContact,
   type P2PStoredMessage,
 } from "../p2p/store";
+import { buildPeerReportMailto } from "../p2p/reportPeer";
+import { getP2pTermsAccepted, setP2pTermsAccepted } from "../models/settings";
+import { APP_VERSION } from "../security/backup";
 import { DEDUP_RETENTION_DAYS } from "../p2p/messenger";
 import {
   runPairingCeremony,
@@ -141,7 +148,7 @@ export function NidoScreen({
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Final audit (0.1.17): P2P errors in plain words and in the app language
   // (they used to show the transport's technical Spanish as is).
   const p2pErr = (e: unknown): string => {
@@ -167,6 +174,25 @@ export function NidoScreen({
   // pérdida de claves (antes: spinner eterno con myCode === "").
   const [identityError, setIdentityError] = useState<string | null>(null);
   const [contacts, setContacts] = useState<P2PContact[]>([]);
+  // Cierre Play (tanda 2): puerta de términos del relevo (null = leyendo;
+  // sin aceptación no se enseña ninguna función del relevo) y marcas de
+  // denuncia por contacto (solo locales, p2p_reports).
+  const [termsAccepted, setTermsAcceptedState] = useState<boolean | null>(null);
+  const [reportedPks, setReportedPks] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let cancelled = false;
+    getP2pTermsAccepted()
+      .then((ok) => {
+        if (!cancelled) setTermsAcceptedState(ok);
+      })
+      .catch(() => {
+        // Fail-closed: si no se puede leer, se pide la aceptación.
+        if (!cancelled) setTermsAcceptedState(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // 0.1.15: aviso de batería (Android congela NIDO en segundo plano).
   const [batteryHint, setBatteryHint] = useState(false);
   const contactCount = contacts.length;
@@ -314,6 +340,18 @@ export function NidoScreen({
         }
       }
       setRevokedPks(revoked);
+      // Cierre Play (tanda 2): marcas de denuncia ya hechas en este teléfono.
+      const reported = new Set<string>();
+      for (const c of list) {
+        try {
+          if (await hasPeerReport(c.pkHex)) {
+            reported.add(c.pkHex.toLowerCase());
+          }
+        } catch {
+          /* noop */
+        }
+      }
+      setReportedPks(reported);
       // FIX 2026-10-09 (SEC-REVOCATION-FAILCLOSED): verificar salud del
       // almacenamiento de revocaciones para mostrar banner si está corrupto.
       try {
@@ -1581,10 +1619,37 @@ export function NidoScreen({
         onSelect={(key) => setTab(key as Tab)}
       />
 
-      {/* U2: tareas remotas pendientes de decisión, visibles en cualquier pestaña. */}
-      <RemoteTasksCard onNotice={setNotice} />
+      {/* Cierre Play (tanda 2): puerta de términos del relevo (política de
+          contenido entre usuarios). Hasta aceptarla no se enseña ninguna
+          función del relevo: ni emparejar, ni conectar, ni enviar. */}
+      {termsAccepted === false && (
+        <ScrollView contentContainerStyle={styles.body}>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{t("nido.termsTitle")}</Text>
+            <Text style={styles.paragraph}>{t("nido.termsBody")}</Text>
+            <Pressable
+              onPress={async () => {
+                try {
+                  await setP2pTermsAccepted(true);
+                  setTermsAcceptedState(true);
+                } catch {
+                  setNotice(t("nido.termsSaveFailed"));
+                }
+              }}
+              style={styles.primaryBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t("nido.termsAccept")}
+            >
+              <Text style={styles.primaryBtnText}>{t("nido.termsAccept")}</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      )}
 
-      {tab === "chats" && (
+      {/* U2: tareas remotas pendientes de decisión, visibles en cualquier pestaña. */}
+      {termsAccepted === true && <RemoteTasksCard onNotice={setNotice} />}
+
+      {termsAccepted === true && tab === "chats" && (
         <ScrollView contentContainerStyle={styles.body}>
           {contacts.length === 0 ? (
             <View style={[styles.card, styles.emptyCard]}>
@@ -1616,6 +1681,7 @@ export function NidoScreen({
                   <Text style={styles.contactSub}>
                     {online.has(c.pkHex.toLowerCase()) ? t("nido.online") : t("nido.offline")}
                     {c.verified ? t("nido.verifiedSuffix") : t("nido.unverifiedSuffix")}
+                    {c.blockedAt ? t("nido.blockedSuffix") : ""}
                   </Text>
                 </View>
                 <Text style={styles.chevron}>›</Text>
@@ -1633,7 +1699,7 @@ export function NidoScreen({
         </ScrollView>
       )}
 
-      {tab === "contactos" && (
+      {termsAccepted === true && tab === "contactos" && (
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{t("nido.myCodeTitle")}</Text>
@@ -1766,6 +1832,37 @@ export function NidoScreen({
                       <Text style={styles.smallBtnText}>{t("nido.verify")}</Text>
                     </Pressable>
                   )}
+                  {/* Cierre Play (tanda 2): bloquear / desbloquear (política
+                      de contenido entre usuarios). Bloquear no borra la
+                      conversación: corta la llegada y el envío. */}
+                  <Pressable
+                    onPress={async () => {
+                      const blocking = !c.blockedAt;
+                      const ok = await showSecureAlert({
+                        title: t(blocking ? "nido.blockTitle" : "nido.unblockTitle", { name: c.name }),
+                        message: t(blocking ? "nido.blockConfirm" : "nido.unblockConfirm"),
+                        cancelLabel: t("common.cancel"),
+                        confirmLabel: t(blocking ? "nido.block" : "nido.unblock"),
+                        cancelable: true,
+                      });
+                      if (ok) {
+                        try {
+                          await setContactBlocked(c.pkHex, blocking);
+                          await loadContacts();
+                          setNotice(t(blocking ? "nido.blocked" : "nido.unblocked", { name: c.name }));
+                        } catch {
+                          setNotice(t("nido.blockFailed"));
+                        }
+                      }
+                    }}
+                    style={styles.smallBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={t(c.blockedAt ? "nido.unblockContact" : "nido.blockContact", { name: c.name })}
+                  >
+                    <Text style={styles.smallBtnText}>
+                      {t(c.blockedAt ? "nido.unblock" : "nido.block")}
+                    </Text>
+                  </Pressable>
                   {/* FIX 2026-10-09 (CR-4): revocar contacto */}
                   <Pressable
                     onPress={async () => {
@@ -1826,6 +1923,51 @@ export function NidoScreen({
                       {t("common.delete")}
                     </Text>
                   </Pressable>
+                  {/* Cierre Play (tanda 2): denunciar al contacto. Marca
+                      local en este teléfono + borrador de correo que el
+                      usuario revisa y envía si quiere (sin mensajes). */}
+                  <Pressable
+                    onPress={async () => {
+                      if (reportedPks.has(c.pkHex.toLowerCase())) {
+                        setNotice(t("nido.reportedAlready", { name: c.name }));
+                        return;
+                      }
+                      const ok = await showSecureAlert({
+                        title: t("nido.reportTitle", { name: c.name }),
+                        message: t("nido.reportConfirm"),
+                        cancelLabel: t("common.cancel"),
+                        confirmLabel: t("nido.report"),
+                        cancelable: true,
+                      });
+                      if (ok) {
+                        try {
+                          await savePeerReport(c.pkHex);
+                          setReportedPks((prev) => new Set(prev).add(c.pkHex.toLowerCase()));
+                          setNotice(t("nido.reported", { name: c.name }));
+                          const url = buildPeerReportMailto({
+                            contactName: c.name,
+                            peerPkHex: c.pkHex,
+                            lang: i18n.language,
+                            version: APP_VERSION,
+                          });
+                          void Linking.openURL(url).catch(() =>
+                            setNotice(t("nido.reportNoMail"))
+                          );
+                        } catch {
+                          setNotice(t("nido.reportFailed"));
+                        }
+                      }
+                    }}
+                    style={styles.smallBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("nido.reportContact", { name: c.name })}
+                  >
+                    <Text style={styles.smallBtnText}>
+                      {reportedPks.has(c.pkHex.toLowerCase())
+                        ? t("nido.reportDone")
+                        : t("nido.report")}
+                    </Text>
+                  </Pressable>
                 </View>
               );
             })}
@@ -1833,7 +1975,7 @@ export function NidoScreen({
         </ScrollView>
       )}
 
-      {tab === "enlace" && (
+      {termsAccepted === true && tab === "enlace" && (
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{t("nido.serverTitle")}</Text>
@@ -1880,8 +2022,8 @@ export function NidoScreen({
         </ScrollView>
       )}
 
-      {tab === "negociaciones" && <NegotiationsTab />}
-      {tab === "packs" && (
+      {termsAccepted === true && tab === "negociaciones" && <NegotiationsTab />}
+      {termsAccepted === true && tab === "packs" && (
         <PacksTab
           // 0.1.55: solo contactos conectados ahora (un pack se envía por
           // la sesión viva) y nunca revocados.

@@ -85,6 +85,7 @@ import {
   startIncomingTimers,
   isValidDisappearSec,
   saveMessage,
+  isContactBlocked,
   StaleReplaceConflictError,
   type N6FailureReason,
   type P2PContact,
@@ -168,6 +169,8 @@ const EN_P2P_FALLBACK: Record<string, string> = {
     "You have no NIDO contact named “{{name}}”. Pair first by scanning their QR code.",
   "p2p.sendChatContactAmbiguous":
     "There are {{count}} NIDO contacts named “{{name}}”. I don't know which one you mean; choose one:\n{{options}}",
+  "p2p.sendChatBlocked":
+    "You blocked {{name}}: nothing can be sent to them. Unblock them in their contact if you want to write to them.",
 };
 function p2pT(key: string, vars?: Record<string, string>): string {
   let s: string | undefined;
@@ -1133,6 +1136,10 @@ export class NidoMessenger {
       );
     }
     const contact = resolution.contact;
+    // Cierre Play (tanda 2): a un contacto bloqueado no se le envía nada.
+    if (await isContactBlocked(contact.pkHex)) {
+      throw new Error(p2pT("p2p.sendChatBlocked", { name: contact.name }));
+    }
     if (!this.myPk) {
       const identity = await getIdentity();
       this.assertLive();
@@ -1652,6 +1659,14 @@ export class NidoMessenger {
       await this.flushOutbox(key);
       return env;
     }
+    // Cierre Play (tanda 2): un contacto bloqueado no nos hace llegar
+    // nada. El descarte es silencioso y anterior a persistir o a acusar
+    // recibo: no se guarda el mensaje, no se emite ACK y no se señala
+    // actividad (el par no aprende que fue bloqueado). Cubre las rutas
+    // N6 y legada de chat, agent_task, agent_result y receipt; los
+    // canales de protocolo (negociación, paquetes) no son contenido del
+    // usuario y siguen su propia máquina de estados.
+    if (await isContactBlocked(key)) return null;
     const payload = env.payload as unknown as AgentTaskPayload & { message_id?: unknown; text?: unknown };
     if (N6_ACK_TYPES.has(env.type)) {
       // N6 §5.1: el message_id del payload (estable entre reintentos);
@@ -2452,6 +2467,9 @@ export class NidoMessenger {
     this.assertLive();
     for (const c of res.chats) {
       const from = c.from.toLowerCase();
+      // Cierre Play (tanda 2): el relevo de amigos tampoco entrega nada
+      // de un autor bloqueado (mismo descarte silencioso que el directo).
+      if (await isContactBlocked(from)) continue;
       // T-12 (M-24 capas 2 y 3): lo traído por relay también es texto que
       // un par me hace persistir: mismo tope de texto y misma cuota de
       // volumen (clave: el autor, que es quien llena mi almacenamiento).
