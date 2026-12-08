@@ -51,7 +51,11 @@ export interface P2PMem {
     superseded_by: string | null;
     /** UNIT B: epoch ms del commit de re-pair. */
     superseded_at: number | null;
+    /** Cierre Play (tanda 2): epoch ms del bloqueo (null = no bloqueado). Opcional: los literales viejos no lo traen. */
+    blocked_at?: number | null;
   }>;
+  /** Cierre Play (tanda 2): denuncias locales de contactos. Opcional por los literales viejos. */
+  reports?: Array<{ id: string; peer_pk: string; created_at: number }>;
   messages: P2PMemMessage[];
   ackLog: Array<{ message_id: string; session_tag: string; persisted_at: number; acked_at: number }>;
   lateAck: Array<{ message_id: string; session_tag: string; received_at: number }>;
@@ -74,6 +78,7 @@ export function makeP2PMem(): P2PMem {
   return {
     identity: [], contacts: [], messages: [], ackLog: [], lateAck: [],
     nonceCache: [], identityArchive: [], repairIntents: [], bootRepairLog: [],
+    reports: [],
   };
 }
 
@@ -87,6 +92,7 @@ export function resetP2PMem(mem: P2PMem): void {
   mem.identityArchive = [];
   mem.repairIntents = [];
   mem.bootRepairLog = [];
+  mem.reports = [];
 }
 
 const ok = (changes: number) => ({ lastInsertRowId: 0, changes });
@@ -95,6 +101,9 @@ export function makeP2PMemoryDb(mem: P2PMem) {
   return {
     execAsync: async (_sql: string) => undefined,
     getFirstAsync: async (sql: string, params: any[] = []) => {
+      if (sql.includes("FROM p2p_reports")) {
+        return { n: (mem.reports ?? []).filter((r) => r.peer_pk === params[0]).length };
+      }
       if (sql.includes("FROM p2p_identity")) return mem.identity[0] ?? null;
       if (sql.includes("SELECT 1 AS one FROM p2p_messages")) {
         return mem.messages.some((m) => m.id === params[0]) ? { one: 1 } : null;
@@ -336,8 +345,25 @@ export function makeP2PMemoryDb(mem: P2PMem) {
             sig_pk: sig ?? null,
             superseded_by: null,
             superseded_at: null,
+            blocked_at: null,
           });
         }
+        return ok(1);
+      }
+      if (sql.includes("UPDATE p2p_contacts SET blocked_at")) {
+        // Cierre Play (tanda 2): espejo de setContactBlocked (solo vivos).
+        const [blockedAt, pk] = params as [number | null, string];
+        const row = mem.contacts.find((c) => c.pk_hex === pk && c.superseded_by === null);
+        if (row) row.blocked_at = blockedAt;
+        return ok(row ? 1 : 0);
+      }
+      if (sql.includes("INTO p2p_reports")) {
+        const [id, peer_pk, created_at] = params as [string, string, number];
+        (mem.reports ??= []).push({ id, peer_pk, created_at });
+        return ok(1);
+      }
+      if (sql.startsWith("DELETE FROM p2p_reports")) {
+        mem.reports = (mem.reports ?? []).filter((r) => r.peer_pk !== params[0]);
         return ok(1);
       }
       if (sql.includes("UPDATE p2p_contacts SET superseded_by=")) {

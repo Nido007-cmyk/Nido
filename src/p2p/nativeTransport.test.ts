@@ -90,6 +90,8 @@ vi.mock("./store", () => ({
           },
         }
       : { kind: "not_found" },
+  // Cierre Play (tanda 2): nadie bloqueado en este arnés.
+  isContactBlocked: async () => false,
   getOutbox: async () => [],
   // N6: el outbox saliente ahora pasa por getOutboundMessage (un intento)
   // y markMessageStatus ('sent' tras entregar al transporte).

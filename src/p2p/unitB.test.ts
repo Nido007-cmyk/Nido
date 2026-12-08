@@ -51,6 +51,7 @@ vi.mock("../services/nidoMessenger", async () => {
       sigPkHex: null,
       supersededBy: null,
       supersededAt: null,
+      blockedAt: null,
     },
   ]);
   return {

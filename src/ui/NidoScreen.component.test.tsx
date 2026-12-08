@@ -89,11 +89,24 @@ jest.mock("../p2p/store", () => ({
   findContactRowAny: async () => null,
   getConversation: async () => [],
   deleteMessage: async () => {},
+  setContactBlocked: async () => true,
+  savePeerReport: async () => {},
+  hasPeerReport: async () => false,
   getSigningKeypair: async () => ({ publicKey: new Uint8Array(32) }),
   getKnownMacs: async () => [],
   listV4CapablePks: async () => new Set(),
   DISAPPEAR_OPTIONS_SEC: [0, 60, 3600, 86400],
   P2PIdentityKeyLossError: class P2PIdentityKeyLossError extends Error {},
+}));
+
+// Cierre Play (tanda 2): la puerta de términos del relevo. Por defecto
+// aceptada (los tests de montaje ejercen la pantalla ya aceptada); el
+// bloque de la puerta la pone a false.
+let mockTermsAccepted = true;
+const mockSetTermsAccepted = jest.fn(async (_v?: boolean) => {});
+jest.mock("../models/settings", () => ({
+  getP2pTermsAccepted: async () => mockTermsAccepted,
+  setP2pTermsAccepted: (v?: boolean) => mockSetTermsAccepted(v),
 }));
 
 jest.mock("../p2p/messenger", () => ({ DEDUP_RETENTION_DAYS: 90 }));
@@ -151,6 +164,7 @@ const { NidoScreen } = require("./NidoScreen");
 describe("NidoScreen · red de montaje (m-95)", () => {
   beforeEach(() => {
     mockContacts = [];
+    mockTermsAccepted = true;
     jest.clearAllMocks();
   });
 
@@ -186,5 +200,18 @@ describe("NidoScreen · red de montaje (m-95)", () => {
     expect(screen.queryByText("nido.noContactsTitle")).toBeNull();
     // La fila es pulsable y lleva el nombre como etiqueta.
     expect(screen.getByLabelText("Ana")).toBeTruthy();
+  });
+
+  it("sin aceptar los términos del relevo, la puerta tapa las funciones y aceptar la abre", async () => {
+    mockTermsAccepted = false;
+    await render(<NidoScreen onClose={() => {}} />);
+    // La puerta se enseña y el contenido del relevo no.
+    expect(await screen.findByText("nido.termsTitle")).toBeTruthy();
+    expect(screen.getByText("nido.termsBody")).toBeTruthy();
+    expect(screen.queryByText("nido.noContactsTitle")).toBeNull();
+    // Al aceptar: se guarda la aceptación y el contenido aparece.
+    await fireEvent.press(screen.getByLabelText("nido.termsAccept"));
+    expect(mockSetTermsAccepted).toHaveBeenCalledWith(true);
+    expect(await screen.findByText("nido.noContactsTitle")).toBeTruthy();
   });
 });

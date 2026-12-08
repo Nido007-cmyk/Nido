@@ -78,6 +78,13 @@ interface Settings {
   disabledToolsUnconfirmed?: boolean;
   /** 0.1.14: guía de usuario (onboarding visto, lecciones abiertas). */
   guideOnboardingDone?: boolean;
+  /**
+   * Cierre Play (tanda 2): el usuario aceptó las condiciones del relevo
+   * entre amigos (tarjeta de términos dentro de la pantalla NIDO, puerta
+   * de la política de contenido entre usuarios). Sin aceptación no se
+   * puede emparejar, conectar ni enviar por el relevo.
+   */
+  p2pTermsAccepted?: boolean;
   guideVisited?: string[];
   /** 0.1.15: the user said "not now" to the P2P battery hint. */
   p2pBatteryHintDismissed?: boolean;
@@ -1180,6 +1187,20 @@ export async function getGuideOnboardingDone(): Promise<boolean> {
 export async function setGuideOnboardingDone(done = true): Promise<void> {
   return mutateSettings((s) => {
     s.guideOnboardingDone = done;
+  });
+}
+
+// ------------------------------------------------- términos del relevo
+
+/** ¿Aceptó ya el usuario las condiciones del relevo entre amigos? */
+export async function getP2pTermsAccepted(): Promise<boolean> {
+  const s = await readSettings();
+  return s.p2pTermsAccepted === true;
+}
+
+export async function setP2pTermsAccepted(accepted = true): Promise<void> {
+  return mutateSettings((s) => {
+    s.p2pTermsAccepted = accepted;
   });
 }
 
