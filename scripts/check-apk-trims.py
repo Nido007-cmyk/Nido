@@ -190,10 +190,13 @@ def main() -> int:
         for f in failures:
             print(f"::error title=Recortes de APK::{f}")
         return 1
+    # La cifra sale del listado, no de un literal: el aviso decía «14»
+    # después del recorte i8mm, cuando ya eran 12.
+    n_llama = sum(1 for n in names if n.startswith(LLAMA_DIR + "librnllama"))
     print(
         "::notice title=Recortes de APK::P-02/VEL-5 pareja hexagon_opencl y 5 HTP dentro, "
-        "símbolo del backend definido, 14 librnllama dentro · P-04 pqc/ en 0 y x509 intacto · "
-        "P-05 cmap/ = Identity-H, Identity-V, H, V"
+        f"símbolo del backend definido, {n_llama} librnllama dentro, pareja v8_2_i8mm fuera · "
+        "P-04 pqc/ en 0 y x509 intacto · P-05 cmap/ = Identity-H, Identity-V, H, V"
     )
     return 0
 
