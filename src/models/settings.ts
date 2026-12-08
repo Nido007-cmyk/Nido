@@ -13,6 +13,7 @@ import {
   SettingsVersionError,
   checkFormatVersion,
 } from "../security/formatVersion";
+import { noteToolPermissionsBlockKind } from "../agent/tools/toolPermissions";
 /** Tier 2 (frozen 2026-09-27): only Daylight and Night Garden remain. */
 export type ThemeId = "daylight" | "nightgarden";
 export type FontScale = "compact" | "standard" | "large";
@@ -154,6 +155,21 @@ export class DisabledToolsUnconfirmedError extends Error {
   constructor() {
     super("Los ajustes se dañaron y la lista de herramientas apagadas se perdió; hay que confirmarla.");
     this.name = "DisabledToolsUnconfirmedError";
+  }
+}
+
+/**
+ * H-1 (auditoría de Claude sobre la 0.1.141): la lectura de ajustes
+ * murió por un fallo pasajero de E/S, sin llegar a juzgar el fichero.
+ * Una mutación en ese estado escribiría los defaults degradados encima
+ * de un fichero que puede estar sano, así que la mutación se aborta
+ * con este error y no se escribe nada. No es un daño: es un «ahora no
+ * se pudo», y quien llamó decide si lo reintenta.
+ */
+export class SettingsIoError extends Error {
+  constructor() {
+    super("Los ajustes no se pudieron leer por un fallo pasajero de lectura; el cambio no se guardó para no pisar el fichero.");
+    this.name = "SettingsIoError";
   }
 }
 
@@ -371,39 +387,67 @@ export function runSettingsMigrations(
   return { touched };
 }
 
-async function readSettings(): Promise<Settings> {
-  let raw: unknown;
-  // L-24 (la mitad móvil de G-6): la cabeza distingue las
-  // tres suertes de la lectura, y ninguna degradación
-  // queda muda. La comprobación de existencia va en su
-  // propio try: si la comprobación misma muere, no se
-  // sabe si había fichero, y leerlo como «fresco»
-  // dejaría que una mutación posterior sobrescribiera
-  // un fichero real con defaults sin rastro; degrada
-  // CON marcador, como el fichero ilegible.
+/**
+ * La salud de una lectura de ajustes (H-1, auditoría de Claude sobre
+ * la 0.1.141): «ok» si el fichero se leyó y se juzgó, o no había
+ * fichero; «io» si la lectura murió ANTES de juzgar el contenido (la
+ * comprobación de existencia o la lectura lanzaron: el fichero puede
+ * estar sano); «corrupt» si el contenido se leyó y no es un ajustes
+ * (JSON roto o no-objeto). La distinción manda en dos sitios: el
+ * marcador de «dañados» solo se escribe con «corrupt» (con «io», el
+ * aviso afirmaría un daño que no se sabe si existe), y una mutación
+ * con «io» aborta sin escribir (mutateSettings), porque escribir los
+ * defaults degradados encima de un fichero sano lo destruiría.
+ */
+type SettingsReadHealth = "ok" | "io" | "corrupt";
+
+interface SettingsReadResult {
+  settings: Settings;
+  health: SettingsReadHealth;
+}
+
+async function readSettingsDetailed(): Promise<SettingsReadResult> {
+  // L-24 (la mitad móvil de G-6) sigue mandando en la forma: la
+  // cabeza distingue las suertes de la lectura y ninguna degradación
+  // queda muda en lo servido (siempre defaults degradados, falla
+  // cerrado). Lo que H-1 cambia es el rastro y la escritura: antes la
+  // muerte de la comprobación dejaba el marcador de «dañados» (L-24)
+  // porque su peligro era que una mutación posterior sobrescribiera
+  // un fichero real sin rastro; ese peligro queda cerrado ahora de
+  // forma más fuerte, porque la mutación con salud «io» aborta sin
+  // escribir. Sin ese peligro, el marcador sobra en ese caso: el
+  // fichero no se juzgó y el aviso de daño sería falso.
   let info: { exists: boolean };
   try {
     info = await FileSystem.getInfoAsync(SETTINGS_PATH);
   } catch {
-    await noteSettingsRecovered();
-    return degradedDefaults();
+    return { settings: degradedDefaults(), health: "io" };
   }
-  if (!info.exists) return freshDefaults();
+  if (!info.exists) return { settings: freshDefaults(), health: "ok" };
   const sawFile = true;
+  let text: string;
   try {
-    raw = JSON.parse(await FileSystem.readAsStringAsync(SETTINGS_PATH));
+    text = await FileSystem.readAsStringAsync(SETTINGS_PATH);
   } catch {
-    // Fichero ilegible (JSON corrupto, E/S): degradar a defaults, como
-    // antes. La versión se chequea FUERA de este try: un format_version
-    // desconocido o más nuevo nunca degrada en silencio — falla cerrado
-    // con SettingsVersionError.
+    // La lectura murió sin juzgar el contenido: «io», como la
+    // comprobación de existencia. (La versión se chequea FUERA de
+    // estos try: un format_version desconocido o más nuevo nunca
+    // degrada en silencio — falla cerrado con SettingsVersionError.)
+    return { settings: degradedDefaults(), health: "io" };
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    // Fichero ilegible de verdad (JSON corrupto): degradar a
+    // defaults, como antes.
     // Auditoría completa 2026-10-31 (F3-10): la degradación ya no es
     // muda. Los defaults cambian cosas de seguridad (una herramienta
-    // apagada vuelve encendida), así que si el fichero EXISTÍA y no
-    // se pudo leer, se deja un marcador durable que la pantalla
+    // apagada vuelve encendida), así que si el fichero EXISTÍA y su
+    // contenido no sirve, se deja un marcador durable que la pantalla
     // principal consume una sola vez para avisar al usuario.
     await noteSettingsRecovered();
-    return degradedDefaults();
+    return { settings: degradedDefaults(), health: "corrupt" };
   }
   // G-6: lo que no sea un objeto plano (null, un número,
   // un array) degrada como el JSON ilegible a efectos del
@@ -413,7 +457,7 @@ async function readSettings(): Promise<Settings> {
   // índices sobre los defaults).
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     await noteSettingsRecovered();
-    return degradedDefaults();
+    return { settings: degradedDefaults(), health: "corrupt" };
   }
   const parsed = raw as Settings;
   if (parsed.format_version !== undefined) {
@@ -476,7 +520,11 @@ async function readSettings(): Promise<Settings> {
       await revalidateMigrationWriteBack(served, preMigrationJson);
     }
   }
-  return served;
+  return { settings: served, health: "ok" };
+}
+
+async function readSettings(): Promise<Settings> {
+  return (await readSettingsDetailed()).settings;
 }
 
 /**
@@ -641,7 +689,18 @@ function enqueueSettingsTask<T>(task: () => Promise<T>): Promise<T> {
 }
 function mutateSettings(change: (s: Settings) => void): Promise<void> {
   return enqueueSettingsTask(async () => {
-    const s = await readSettings();
+    const { settings: s, health } = await readSettingsDetailed();
+    if (health === "io") {
+      // H-1: el fichero no se pudo leer por un fallo pasajero y su
+      // contenido no se juzgó: lo leído son los defaults degradados,
+      // y escribirlos encima destruiría un fichero que puede estar
+      // sano (modelos, idioma, tema y la lista de herramientas se
+      // perderían por un tropiezo de lectura). El cambio se aborta
+      // con error y el fichero queda intacto. Con «corrupt» se
+      // escribe como siempre: el daño es real y el comportamiento
+      // sellado (degradados, marca y aviso) se conserva entero.
+      throw new SettingsIoError();
+    }
     change(s);
     await writeSettings(s);
   });
@@ -804,7 +863,16 @@ export async function setCustomSystemPrompt(prompt: string): Promise<void> {
     // ya vive en SecureStore; si no, porque el valor vigente es el
     // volátil y el viejo no debe quedar escrito en claro.
     volatileCustomPrompt = secured ? null : value;
-    const s = await readSettings();
+    const { settings: s, health } = await readSettingsDetailed();
+    if (health === "io") {
+      // H-1: la misma regla que en mutateSettings (esta función
+      // escribe el fichero por su cuenta dentro de la cola): con la
+      // lectura muerta por E/S no se toca el fichero. El valor
+      // vigente ya vive cifrado o en el slot volátil, y el campo
+      // legado, si lo había, se queda como está hasta que una
+      // lectura buena lo retire.
+      throw new SettingsIoError();
+    }
     delete s.customSystemPrompt;
     await writeSettings(s);
   });
@@ -1161,8 +1229,18 @@ export async function setAdaptiveRoutingEnabled(enabled: boolean): Promise<void>
 
 /** Herramientas del agente que el usuario apagó (permisos del agente). */
 export async function getDisabledToolNames(): Promise<string[]> {
-  const s = await readSettings();
-  if (s.disabledToolsUnconfirmed === true) throw new DisabledToolsUnconfirmedError();
+  const { settings: s, health } = await readSettingsDetailed();
+  if (s.disabledToolsUnconfirmed === true) {
+    // H-3 (auditoría de Claude sobre la 0.1.141): anota el tipo de
+    // bloqueo para que los textos distingan el caso dañado del
+    // pasajero. Dañado: el contenido se juzgó y está roto, o la marca
+    // quedó escrita en el fichero; reintentar lee lo mismo y no
+    // arregla nada. Pasajero: la lectura murió por E/S sin juzgar el
+    // fichero («io»); un reintento sí puede salir del bloqueo.
+    // toolPermissions lo recoge al marcar la lista como ilegible.
+    noteToolPermissionsBlockKind(health === "io" ? "transient" : "damaged");
+    throw new DisabledToolsUnconfirmedError();
+  }
   return Array.isArray(s.disabledTools)
     ? s.disabledTools.filter((n): n is string => typeof n === "string")
     : [];

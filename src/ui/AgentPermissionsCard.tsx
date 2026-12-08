@@ -33,6 +33,7 @@ import {
 import {
   getDisabledTools,
   getToolPermissionsState,
+  getToolPermissionsUnreadableKind,
   markToolPermissionsUnreadable,
   onToolPermissionsChange,
   setDisabledTools,
@@ -57,12 +58,16 @@ export function AgentPermissionsCard() {
   // apagadas y los interruptores no se pueden tocar (guardar una lista
   // parcial pisaría la del usuario).
   const [permState, setPermState] = useState(() => getToolPermissionsState());
+  // H-3: el tipo de bloqueo (dañado o pasajero) decide qué se ofrece:
+  // con los ajustes dañados, reintentar no arregla nada y no se ofrece.
+  const [permKind, setPermKind] = useState(() => getToolPermissionsUnreadableKind());
   const [retrying, setRetrying] = useState(false);
 
   useEffect(
     () =>
       onToolPermissionsChange(() => {
         setPermState(getToolPermissionsState());
+        setPermKind(getToolPermissionsUnreadableKind());
         setDisabled(getDisabledTools());
       }),
     [],
@@ -237,11 +242,13 @@ export function AgentPermissionsCard() {
           <Text style={styles.paragraph}>
             {t(
               permState === "unreadable"
-                ? "agentPermissions.permsUnreadable"
+                ? permKind === "damaged"
+                  ? "agentPermissions.permsDamaged"
+                  : "agentPermissions.permsUnreadable"
                 : "agentPermissions.permsPending",
             )}
           </Text>
-          {permState === "unreadable" ? (
+          {permState === "unreadable" && permKind !== "damaged" ? (
             <Pressable
               style={styles.undoBtn}
               onPress={() => void retryLoad()}
@@ -255,7 +262,9 @@ export function AgentPermissionsCard() {
           ) : null}
           {permState === "unreadable" ? (
             <>
-              <Text style={styles.paragraph}>{t("agentPermissions.permsStartAllOffHint")}</Text>
+              {permKind !== "damaged" ? (
+                <Text style={styles.paragraph}>{t("agentPermissions.permsStartAllOffHint")}</Text>
+              ) : null}
               <Pressable
                 style={styles.undoBtn}
                 onPress={() => void startAllOff()}

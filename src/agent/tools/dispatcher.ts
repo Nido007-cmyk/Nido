@@ -30,7 +30,11 @@ import {
 import { SENSITIVE_TOOLS, confirmCancelledMessage } from "./confirm";
 
 import { actionLog } from "../actionLog";
-import { isToolDisabled, toolOffReason } from "./toolPermissions";
+import {
+  getToolPermissionsUnreadableKind,
+  isToolDisabled,
+  toolOffReason,
+} from "./toolPermissions";
 
 export interface ToolCall {
   name: string;
@@ -293,6 +297,24 @@ const PERMISSIONS_NOT_READ_TEXT: Record<
   },
 };
 
+/**
+ * H-3 (auditoría de Claude sobre la 0.1.141): si el bloqueo es porque
+ * los ajustes están DAÑADOS, reintentar o reabrir la app lee lo mismo
+ * y no arregla nada; ofrecerlo era un consejo inútil. Este texto solo
+ * ofrece la salida que sí funciona: empezar con todas apagadas en los
+ * permisos del agente. El texto «unreadable» de arriba queda para el
+ * bloqueo pasajero (la lectura murió por un fallo de E/S sin juzgar
+ * el fichero), donde un reintento sí puede salir.
+ */
+const PERMISSIONS_DAMAGED_TEXT: Record<"es" | "en" | "pt", (name: string) => string> = {
+  es: (name) =>
+    `La herramienta "${name}" está apagada por seguridad: los ajustes están dañados y no se pudieron leer los permisos del agente, así que todas las herramientas quedan apagadas. No la uses; dile al usuario que reintentar no lo arregla, y que la salida es empezar con todas apagadas en Ajustes, en los permisos del agente.`,
+  en: (name) =>
+    `The "${name}" tool is off for safety: the settings are damaged and the agent permissions could not be read, so every tool stays off. Do not use it; tell the user that retrying will not fix it, and that the way out is to start with every tool off in Settings, in the agent permissions.`,
+  pt: (name) =>
+    `A ferramenta "${name}" está desligada por segurança: as configurações estão danificadas e não foi possível ler as permissões do agente, então todas as ferramentas ficam desligadas. Não a uses; diz ao usuário que tentar de novo não resolve, e que a saída é começar com todas desligadas nos Ajustes, nas permissões do agente.`,
+};
+
 export async function dispatchToolCallDetailed(
   call: { name: string; arguments?: Record<string, unknown> | null },
   handlers: Record<string, ToolHandler>,
@@ -312,9 +334,13 @@ export async function dispatchToolCallDetailed(
     return {
       status: "disabled",
       text:
-        why === "pending" || why === "unreadable"
-          ? PERMISSIONS_NOT_READ_TEXT[why][lang](validated.tool.name)
-          : DISABLED_TOOL_TEXT[lang](validated.tool.name),
+        why === "pending"
+          ? PERMISSIONS_NOT_READ_TEXT.pending[lang](validated.tool.name)
+          : why === "unreadable"
+            ? getToolPermissionsUnreadableKind() === "damaged"
+              ? PERMISSIONS_DAMAGED_TEXT[lang](validated.tool.name)
+              : PERMISSIONS_NOT_READ_TEXT.unreadable[lang](validated.tool.name)
+            : DISABLED_TOOL_TEXT[lang](validated.tool.name),
     };
   }
 

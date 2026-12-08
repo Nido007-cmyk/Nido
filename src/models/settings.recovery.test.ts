@@ -94,16 +94,22 @@ describe("aviso de ajustes restablecidos (F3-10)", () => {
     expect(await takeSettingsRecoveryNotice()).toBeNull();
   });
 
-  it("L-24 (G-6): si la comprobación de existencia muere, degrada CON marcador, nunca como fresco", async () => {
-    // Hoy la muerte de la comprobación cae en el mismo catch
-    // que la del fichero, pero sin sawFile: vuelve defaults
-    // en silencio y una mutación posterior sobrescribe un
-    // fichero real sin rastro. La degradación con marcador
-    // es la única honesta cuando no se sabe si había fichero.
+  it("L-24 (G-6), sucesión H-1: si la comprobación de existencia muere, degrada SIN marcador, nunca como fresco", async () => {
+    // L-24 fijó esta muerte degradando CON marcador: su peligro era
+    // que una mutación posterior sobrescribiera un fichero real con
+    // defaults sin rastro, y el marcador era el rastro. La cura de
+    // H-1 (auditoría de Claude sobre la 0.1.141) cierra ese peligro
+    // de forma más fuerte: con la lectura muerta por E/S (salud
+    // «io», el contenido no se juzgó) la mutación aborta sin
+    // escribir, así que el fichero no se puede pisar y el marcador
+    // sobra — y mentiría: afirmaría un daño que no se sabe si
+    // existe. Lo servido no cambia: defaults degradados, falla
+    // cerrado, nunca «fresco». La batería de H-1
+    // (settings.ioFailure.test.ts) fija el aborto de la mutación.
     fx.files.set(SETTINGS, JSON.stringify({ activeModelId: { llm: "m1" } }));
     fx.knobs.failInfo = true;
     expect(await getActiveModelId("llm")).toBeNull();
-    expect(fx.files.has(MARKER)).toBe(true);
+    expect(fx.files.has(MARKER)).toBe(false);
   });
 
   it("L-24 (G-6): un JSON que no es un objeto (un número) degrada con marcador, sin objeto sustituto", async () => {

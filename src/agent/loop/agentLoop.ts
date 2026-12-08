@@ -69,7 +69,11 @@ import { generateToolCallJson } from "./toolCallJson";
 import { validateStructuredOutput } from "./structuredOutput";
 import { extractRememberFact } from "./rememberRouter";
 import { actionLog } from "../actionLog";
-import { isToolDisabled, toolOffReason } from "../tools/toolPermissions";
+import {
+  getToolPermissionsUnreadableKind,
+  isToolDisabled,
+  toolOffReason,
+} from "../tools/toolPermissions";
 import { listSkillNamesForPrompt } from "../skills/registry";
 import type { LabeledContent, PolicyDecision } from "../policy/policyEngine";
 import { wrapUntrusted, neutralizeUntrustedTags, neutralizeStructuralMimics } from "../policy/policyEngine";
@@ -1263,6 +1267,7 @@ async function runAgentLoopCore(
         }),
       isDisabled: isToolDisabled,
       offReason: toolOffReason,
+      unreadableKind: getToolPermissionsUnreadableKind,
       recordFind: (status) => actionLog.record("find_contact", status),
     });
     return { response: outcome.response, intent, toolUses: outcome.toolUses, deterministic: true };
@@ -1278,6 +1283,7 @@ async function runAgentLoopCore(
       }),
     isDisabled: isToolDisabled,
     offReason: toolOffReason,
+    unreadableKind: getToolPermissionsUnreadableKind,
     // Lote de la casa (L-23, V-2): la vía programada es un turno
     // sin persona: no anota pendiente alguno en el enrutador.
     unattended: options.restrictFastPathsToHandlers === true,

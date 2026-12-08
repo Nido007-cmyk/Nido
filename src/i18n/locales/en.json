@@ -1507,6 +1507,7 @@
     "clearBody": "Delete the list of agent actions? Your notes and reminders are not affected.",
     "permsPending": "Loading the agent permissions. Until then, every tool is off.",
     "permsUnreadable": "The agent permissions could not be read. For safety, every tool stays off until they are read: there is no way to know which ones you turned off.",
+    "permsDamaged": "Your settings are damaged, so the agent permissions could not be read. For safety, every tool is off. Retrying will not fix it: the way out is to start with every tool off and then turn on the ones you want.",
     "permsRetry": "Try again",
     "permsStartAllOffHint": "If your settings were damaged, the list of tools you turned off was lost. You can start with every tool off and then turn on the ones you want.",
     "permsStartAllOff": "Start with every tool off"

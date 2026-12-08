@@ -1547,6 +1547,7 @@ type Key =
   | "disabled"
   | "permsPending"
   | "permsUnreadable"
+  | "permsDamaged"
   | "cancelled"
   | "failed"
   | "fileTooLongCut"
@@ -1844,6 +1845,11 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     en: "For safety, every tool is off: I couldn't read the agent permissions. You can retry in Settings, in the agent permissions, or by closing and reopening the app.",
     pt: "Por segurança, todas as ferramentas estão desligadas: não consegui ler as permissões do agente. Você pode tentar de novo nos Ajustes, nas permissões do agente, ou fechando e abrindo o app.",
   },
+  permsDamaged: {
+    es: "Por seguridad, todas las herramientas están apagadas: los ajustes están dañados y no pude leer los permisos del agente. Reintentar no lo arregla; la salida es empezar con todas apagadas en Ajustes, en los permisos del agente.",
+    en: "For safety, every tool is off: the settings are damaged and I couldn't read the agent permissions. Retrying will not fix it; the way out is to start with every tool off in Settings, in the agent permissions.",
+    pt: "Por segurança, todas as ferramentas estão desligadas: as configurações estão danificadas e não consegui ler as permissões do agente. Tentar de novo não resolve; a saída é começar com todas desligadas nos Ajustes, nas permissões do agente.",
+  },
   cancelled: { es: "Entendido, no hice nada.", en: "Understood, I did nothing.", pt: "Entendido, não fiz nada." },
   failed: { es: "No pude completar la acción: {{reason}}", en: "I couldn't complete the action: {{reason}}", pt: "Não consegui concluir a ação: {{reason}}" },
   fileTooLongCut: { es: "…(recortado)", en: "…(cut)", pt: "…(cortado)" },
@@ -2015,6 +2021,14 @@ export interface ToolRouterDeps {
    * no debe decir que el usuario la apagó. Sin él, se asume «user».
    */
   offReason?: (tool: string) => "user" | "pending" | "unreadable" | null;
+  /**
+   * H-3 (auditoría de Claude sobre la 0.1.141): el tipo de bloqueo
+   * cuando la lista no se pudo leer: «damaged» si los ajustes están
+   * dañados (reintentar no arregla nada: el mensaje ofrece la salida
+   * que sí funciona) o «transient» si la lectura murió por un fallo
+   * pasajero de E/S. Sin él, el mensaje es el de siempre.
+   */
+  unreadableKind?: () => "damaged" | "transient" | null;
   /**
    * Lote de la casa (L-23, V-2): turno sin persona (tarea
    * programada). Con él, runToolAction no anota pendiente
@@ -2766,11 +2780,18 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
   return say(routerMessage("failed", lang, { reason: "?" }));
 }
 
-/** Clave del mensaje de herramienta apagada según el motivo (H-10). */
+/** Clave del mensaje de herramienta apagada según el motivo (H-10; el caso dañado, H-3). */
 function offKey(
-  deps: { offReason?: (tool: string) => "user" | "pending" | "unreadable" | null },
+  deps: {
+    offReason?: (tool: string) => "user" | "pending" | "unreadable" | null;
+    unreadableKind?: () => "damaged" | "transient" | null;
+  },
   tool: string,
-): "disabled" | "permsPending" | "permsUnreadable" {
+): "disabled" | "permsPending" | "permsUnreadable" | "permsDamaged" {
   const why = deps.offReason?.(tool);
-  return why === "pending" ? "permsPending" : why === "unreadable" ? "permsUnreadable" : "disabled";
+  if (why === "pending") return "permsPending";
+  if (why === "unreadable") {
+    return deps.unreadableKind?.() === "damaged" ? "permsDamaged" : "permsUnreadable";
+  }
+  return "disabled";
 }
