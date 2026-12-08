@@ -556,6 +556,7 @@
     "reportAnswer": "Denunciar",
     "reportAnswerHint": "Abre seu e-mail com um rascunho que você revisa e envia. O NIDO não envia nada sozinho.",
     "reportAnswerNoMail": "Nenhum app de e-mail encontrado. Escreva para arsrs91@gmail.com para denunciar.",
+    "reportAnswerDone": "Denunciada",
     "stageTimedOut": "Uma etapa da pesquisa demorou demais e foi interrompida",
     "interrupted": "Resposta cortada: o app fechou antes de terminar. Pergunte de novo para continuar.",
     "interruptedMemory": "Resposta cortada: o NIDO foi fechado por falta de memória. Feche outros apps ou escolha um modelo mais leve em Ajustes e pergunte de novo.",

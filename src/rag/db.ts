@@ -421,6 +421,18 @@ async function openAndMigrate(): Promise<SecureDbHandle> {
       created_at INTEGER NOT NULL
     );
 
+    -- AI-content reports (Google Play generative-AI policy, cierre Play
+    -- tanda 2): one row per assistant message the user flagged with
+    -- «Reportar». The mark is local only — it is never transmitted; the
+    -- report itself travels only if the user reviews and sends the email
+    -- draft the app prepares (src/ui/reportAnswer.ts). The mark lets the
+    -- UI show the reported state after reopening the chat and gives the
+    -- on-device filtering posture a persistent, auditable signal.
+    CREATE TABLE IF NOT EXISTS answer_reports (
+      message_id TEXT PRIMARY KEY REFERENCES chat_messages(id),
+      created_at INTEGER NOT NULL
+    );
+
     -- Phase 7 (docs/ADAPTIVE_ROUTING.md) - persistent, model-tagged
     -- execution telemetry, local/offline only, never transmitted. NEVER
     -- stores the user's prompt or the generated response text - this is

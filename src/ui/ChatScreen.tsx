@@ -127,6 +127,7 @@ import {
   setSessionSummary,
   pruneSessions,
   setMessageFeedback,
+  setMessageReported,
   ChatSession,
 } from "../services/chatHistory";
 import { summarizeConversation } from "../services/summarize";
@@ -233,6 +234,8 @@ interface Message {
   /** Cuándo empezó (para saber por qué se cortó, si se cortó). */
   createdAt?: number;
   feedback?: "up" | "down" | null;
+  /** Cierre Play (tanda 2): la respuesta fue marcada con «Reportar»; se restaura de answer_reports al reabrir. */
+  reported?: boolean;
   /** 0.1.55: "Call" buttons under an emergency-number answer (verified facts). */
   calls?: Array<{ value: string; label: string; tel: string }>;
   /** 0.1.59: answer shown verbatim from this NIDO Essentials guide chunk ("Open the full guide"). */
@@ -732,7 +735,7 @@ export function ChatScreen({
           const latest = ss[0];
           const records = await getSessionMessages(latest.id);
           followBottom.current = true;
-          setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
+          setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
           setActiveSessionId(latest.id);
           sessionSummaryRef.current = latest.summary ?? null;
         }
@@ -769,6 +772,11 @@ export function ChatScreen({
   // «Reportar esta respuesta» (política de Play para IA generativa): abre
   // el correo del usuario con un borrador que él revisa y envía. NIDO no
   // envía nada; si no hay app de correo, se dice.
+  // Cierre Play (tanda 2): además deja la marca persistida en el
+  // dispositivo (answer_reports) y el botón pasa a estar en TODAS las
+  // respuestas del asistente, no solo tras un pulgar abajo: la política
+  // pide poder señalar cualquier contenido generado por la IA, y la
+  // marca local es la señal que el filtrado en el dispositivo conserva.
   const reportMessage = useCallback(
     (id: string) => {
       const list = messagesRef.current;
@@ -778,6 +786,8 @@ export function ChatScreen({
       for (let k = idx - 1; k >= 0; k--) {
         if (list[k].role === "user") { question = list[k].text; break; }
       }
+      setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, reported: true } : m)));
+      void setMessageReported(id).catch(() => { /* la marca es best-effort: el borrador de correo ya salió */ });
       const url = buildAnswerReportMailto({ question, answer: list[idx].text, lang: i18n.language, version: APP_VERSION });
       void Linking.openURL(url).catch(() => setToast(t("chatScreen.reportAnswerNoMail")));
     },
@@ -1239,7 +1249,7 @@ export function ChatScreen({
     await cancelBackgroundTask();
     const records = await getSessionMessages(id);
     followBottom.current = true;
-    setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
+    setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
     setActiveSessionId(id);
     choiceStoreRef.current.current = null;
     resetConversationState();
@@ -3678,19 +3688,21 @@ export function ChatScreen({
                       )}
                     </Pressable>
 
-                    {item.feedback === "down" && (
-                      <Pressable accessibilityRole="button"
-                        onPress={() => reportMessage(item.id)}
-                        hitSlop={6}
-                        accessibilityLabel={t("chatScreen.reportAnswer")}
-                        accessibilityHint={t("chatScreen.reportAnswerHint")}
-                        style={[styles.footerBtn, { backgroundColor: colors.bg.subtle, borderColor: colors.border.subtle }]}
-                      >
-                        <Text style={[styles.footerBtnLabel, { color: colors.text.dim }]}>
-                          {t("chatScreen.reportAnswer")}
-                        </Text>
-                      </Pressable>
-                    )}
+                    {/* Cierre Play (tanda 2): «Reportar» vive en todas las
+                        respuestas, no solo tras un pulgar abajo: cualquier
+                        contenido de la IA se puede señalar. Si ya se
+                        reportó, el botón enseña el estado y no reenvía. */}
+                    <Pressable accessibilityRole="button"
+                      onPress={() => { if (!item.reported) reportMessage(item.id); }}
+                      hitSlop={6}
+                      accessibilityLabel={item.reported ? t("chatScreen.reportAnswerDone") : t("chatScreen.reportAnswer")}
+                      accessibilityHint={t("chatScreen.reportAnswerHint")}
+                      style={[styles.footerBtn, { backgroundColor: colors.bg.subtle, borderColor: colors.border.subtle }]}
+                    >
+                      <Text style={[styles.footerBtnLabel, { color: colors.text.dim }]}>
+                        {item.reported ? t("chatScreen.reportAnswerDone") : t("chatScreen.reportAnswer")}
+                      </Text>
+                    </Pressable>
 
                     <View style={styles.footerSpacer} />
 
