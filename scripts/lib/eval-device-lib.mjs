@@ -146,6 +146,8 @@ export function commands({ serial, pkg, slug, requestId }) {
     devices: ["adb", "devices"],
     packageInstalled: adb(serial, "shell", `pm list packages ${pkg}`),
     packageInfo: adb(serial, "shell", `dumpsys package ${pkg}`),
+    // Ficha de la corrida (runEnvironment): una sola llamada a getprop.
+    deviceProps: adb(serial, "shell", "getprop"),
     install: ["npx", "expo", "run:android", "--no-bundler"],
     reverse: adb(serial, "reverse", `tcp:${METRO_PORT}`, `tcp:${METRO_PORT}`),
     writeRequest: (request) => {
@@ -181,4 +183,46 @@ export function formatProgress(status) {
   if (status.state === "done") return `done: ${status.completed} answers${status.stopped ? " (stopped early)" : ""}`;
   if (status.state === "failed") return `failed: ${status.error}`;
   return JSON.stringify(status);
+}
+
+/**
+ * Ficha de entorno de una corrida (revisión senior, 2026-12-08; idea de
+ * la cola BOAR 2.2.0, «las corridas dicen en qué corrieron», código
+ * propio). Sin ella, dos JSONL de teléfonos o versiones distintas se
+ * comparaban como si fueran la misma cosa. Todo sale de lo que el
+ * teléfono y el árbol dicen: getprop, dumpsys package y la versión de
+ * llama.rn instalada; un dato que no se puede leer queda en null,
+ * nunca se inventa.
+ */
+export function parseGetprop(output) {
+  const props = {};
+  for (const line of String(output).split("\n")) {
+    const m = /^\[([^\]]+)\]: \[(.*)\]\s*$/.exec(line.trim());
+    if (m) props[m[1]] = m[2];
+  }
+  return props;
+}
+
+export function runEnvironment({ getpropOutput, packageInfoOutput, llamaRnVersion, appPackageVersion, runId, serial }) {
+  const p = parseGetprop(getpropOutput);
+  const pick = (...keys) => {
+    for (const k of keys) if (p[k]) return p[k];
+    return null;
+  };
+  const versionName = /versionName=(\S+)/.exec(packageInfoOutput ?? "")?.[1] ?? null;
+  const versionCode = /versionCode=(\d+)/.exec(packageInfoOutput ?? "")?.[1] ?? null;
+  return {
+    runId,
+    serial,
+    device: {
+      manufacturer: pick("ro.product.manufacturer"),
+      model: pick("ro.product.model"),
+      soc: pick("ro.soc.model", "ro.board.platform", "ro.hardware"),
+      abi: pick("ro.product.cpu.abi"),
+      android: pick("ro.build.version.release"),
+      sdk: pick("ro.build.version.sdk"),
+    },
+    app: { versionName, versionCode: versionCode === null ? null : Number(versionCode), treeVersion: appPackageVersion ?? null },
+    engine: { llamaRn: llamaRnVersion ?? null },
+  };
 }

@@ -101,6 +101,11 @@ propósito cuando quieras que quede en registro):
 - `<runId>.answers.md` — la respuesta de cada modelo a cada pregunta, lado
   a lado
 - `<runId>.status.json` — el estado final reportado por el teléfono
+- `<runId>.run.json` — en qué corrió: fabricante y modelo del teléfono,
+  chip, versión de Android, la build instalada de la app
+  (versionName/versionCode), la versión del árbol y la de llama.rn. Un
+  dato que no se puede leer queda en `null`, nunca se adivina. Compara
+  corridas solo cuando estos datos coinciden.
 
 Las preguntas y cada campo de resultado están descritos en
 [EVAL_QUERIES.md](EVAL_QUERIES.md).

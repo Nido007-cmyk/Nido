@@ -23,6 +23,7 @@ import {
   parseAdbDevices,
   parseArgs,
   resultDir,
+  runEnvironment,
   selectDevice,
   METRO_PORT,
 } from "./lib/eval-device-lib.mjs";
@@ -89,6 +90,7 @@ async function main() {
       ...(opts.reload ? [["reload app from Metro", cmd.reload]] : []),
       [`poll every ${POLL_MS / 1000}s`, cmd.readStatus],
       ["pull result", cmd.readResult("files/eval/RUNID.jsonl")],
+      ["run environment (device, Android, app build)", cmd.deviceProps],
     ];
     for (const [label, argv] of steps) console.log(`# ${label}\n${show(argv)}\n`);
     console.log(`request: ${JSON.stringify(request)}`);
@@ -175,6 +177,25 @@ async function main() {
   writeFileSync(resultFile, jsonl.endsWith("\n") ? jsonl : `${jsonl}\n`);
   writeFileSync(answersFile, `${formatAnswers(rows)}\n`);
   writeFileSync(join(dir, `${status.runId}.status.json`), `${JSON.stringify(status, null, 2)}\n`);
+  // Ficha de entorno: en qué aparato, con qué Android, qué build de la
+  // app y qué motor corrió esta tanda (runEnvironment).
+  const readJson = (path) => {
+    try {
+      return JSON.parse(readFileSync(path, "utf8"));
+    } catch {
+      return null;
+    }
+  };
+  const env = runEnvironment({
+    getpropOutput: run(cmd.deviceProps, { allowFail: true }) ?? "",
+    packageInfoOutput: run(cmd.packageInfo, { allowFail: true }) ?? "",
+    llamaRnVersion: readJson("node_modules/llama.rn/package.json")?.version,
+    appPackageVersion: readJson("package.json")?.version,
+    runId: status.runId,
+    serial: found.serial,
+  });
+  writeFileSync(join(dir, `${status.runId}.run.json`), `${JSON.stringify(env, null, 2)}\n`);
+  console.log(`Run environment:             ${env.device.manufacturer ?? "?"} ${env.device.model ?? "?"} · Android ${env.device.android ?? "?"} · app ${env.app.versionName ?? "?"} · llama.rn ${env.engine.llamaRn ?? "?"}`);
 
   console.log(`\n${formatReport(rows)}\n`);
   console.log(`Raw results (authoritative): ${resultFile}`);
