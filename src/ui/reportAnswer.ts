@@ -74,3 +74,26 @@ export function buildAnswerReportMailto(args: {
   ].join("\n");
   return `mailto:${REPORT_ADDRESS}?subject=${encodeURIComponent(L.subject)}&body=${encodeURIComponent(body)}`;
 }
+
+/**
+ * Auditoría de Claude sobre el cierre Play (tanda 2): el orden de una
+ * denuncia (respuesta de la IA o contacto del relevo). Primero se abre el
+ * borrador de correo; la marca local («Reportada» / «Denunciado») solo se
+ * pone si se abrió. Antes se marcaba primero: sin app de correo el botón
+ * quedaba en «Reportada» y no dejaba volver a intentarlo. Devuelve si se
+ * abrió. Un fallo al guardar la marca no cuenta como «no se abrió».
+ */
+export async function openReportThenMark(args: {
+  open: () => Promise<unknown>;
+  mark: () => unknown | Promise<unknown>;
+  onNoMail: () => void;
+}): Promise<boolean> {
+  try {
+    await args.open();
+  } catch {
+    args.onNoMail();
+    return false;
+  }
+  await args.mark();
+  return true;
+}

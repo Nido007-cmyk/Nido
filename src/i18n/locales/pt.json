@@ -390,7 +390,7 @@
     "onlineOnlyNote": "Este telefone não tem reconhecedor de voz no telefone, então o ditado está desligado. Se aceitar que o serviço do sistema possa enviar o seu áudio pela internet, desligue «Só reconhecimento no telefone».",
     "engineWhisper": "Whisper no telefone: o áudio não sai daqui (se não couber na memória naquele momento, usa-se o reconhecedor do Android)",
     "whisperLabel": "Ditado com Whisper (sem internet)",
-    "whisperValue": "Um modelo de voz de uns 145 MB que entende espanhol, inglês e português e funciona em qualquer telefone, sem depender do reconhecedor do Android. Com ele baixado, o ditado o usa primeiro."
+    "whisperValue": "Um modelo de voz de uns 148 MB que entende espanhol, inglês e português e funciona em qualquer telefone, sem depender do reconhecedor do Android. Com ele baixado, o ditado o usa primeiro."
   },
   "interfaceSettings": {
     "hapticFeedbackLabel": "Feedback tátil",
@@ -1125,6 +1125,7 @@
   "p2p": {
     "sendChatEmpty": "A mensagem está vazia.",
     "sendChatBlocked": "Você bloqueou {{name}}: não é possível enviar nada. Desbloqueie no contato se quiser escrever.",
+    "termsRequired": "Antes de usar o repasse entre amigos, aceite os termos na aba NIDO.",
     "sendChatTooLong": "Mensagem muito longa (máx. 4000 caracteres).",
     "sendChatContactNotFound": "Você não tem nenhum contato NIDO chamado “{{name}}”. Pareie primeiro escaneando o QR dele.",
     "sendChatContactAmbiguous": "Há {{count}} contatos NIDO chamados “{{name}}”. Não sei a qual você se refere; escolha um:\n{{options}}"
@@ -1986,7 +1987,7 @@
             "what": "Dite suas mensagens e, se quiser, ouça as respostas.",
             "steps": [
               "Toque no microfone na barra do chat e fale.",
-              "Para ditar sem depender do telefone: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.whisperLabel) → baixe o modelo (uns 145 MB, uma vez só).",
+              "Para ditar sem depender do telefone: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.whisperLabel) → baixe o modelo (uns 148 MB, uma vez só).",
               "Com o Whisper, toque no microfone, fale e toque de novo ao terminar (ou espere 30 segundos): você verá «$t(voiceInputAlert.transcribingLabel)» e o texto aparece na caixa. O áudio é apagado no fim.",
               "Para ouvir as respostas: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.readAloudLabel).",
               "Embaixo de cada resposta, «$t(chatScreen.listen)» a lê em voz alta; toque de novo para parar."

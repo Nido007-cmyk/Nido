@@ -33,7 +33,7 @@ import { ReadingColumn } from "./ReadingColumn";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType } from "../services/haptics";
-import { buildAnswerReportMailto } from "./reportAnswer";
+import { buildAnswerReportMailto, openReportThenMark } from "./reportAnswer";
 import { APP_VERSION } from "../security/backup";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
@@ -791,10 +791,19 @@ export function ChatScreen({
       for (let k = idx - 1; k >= 0; k--) {
         if (list[k].role === "user") { question = list[k].text; break; }
       }
-      setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, reported: true } : m)));
-      void setMessageReported(id).catch(() => { /* la marca es best-effort: el borrador de correo ya salió */ });
       const url = buildAnswerReportMailto({ question, answer: list[idx].text, lang: i18n.language, version: APP_VERSION });
-      void Linking.openURL(url).catch(() => setToast(t("chatScreen.reportAnswerNoMail")));
+      // Auditoría de Claude (cierre Play, tanda 2): la marca «Reportada»
+      // solo cuando el borrador de correo se abrió de verdad. Antes se
+      // ponía primero: sin app de correo salía el aviso, pero el botón ya
+      // decía «Reportada» y no dejaba volver a intentarlo.
+      void openReportThenMark({
+        open: () => Linking.openURL(url),
+        mark: () => {
+          setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, reported: true } : m)));
+          void setMessageReported(id).catch(() => { /* la marca es best-effort: el borrador de correo ya salió */ });
+        },
+        onNoMail: () => setToast(t("chatScreen.reportAnswerNoMail")),
+      });
     },
     [t, i18n]
   );

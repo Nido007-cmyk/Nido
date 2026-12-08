@@ -3,7 +3,7 @@
 // enlace mailto a la dirección pública del README).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildAnswerReportMailto, langOf, REPORT_ADDRESS, REPORT_FIELD_MAX } from "./reportAnswer";
+import { buildAnswerReportMailto, langOf, REPORT_ADDRESS, REPORT_FIELD_MAX, openReportThenMark } from "./reportAnswer";
 
 const parse = (url: string) => {
   const [head, query] = url.split("?");
@@ -38,5 +38,30 @@ describe("reportAnswer", () => {
   });
   it("la dirección es la del README", () => {
     expect(readFileSync("README.md", "utf8")).toContain(REPORT_ADDRESS);
+  });
+});
+
+describe("openReportThenMark · la marca solo si el correo se abrió", () => {
+  it("se abre el correo: se marca y devuelve true", async () => {
+    const order: string[] = [];
+    const ok = await openReportThenMark({
+      open: async () => void order.push("open"),
+      mark: () => void order.push("mark"),
+      onNoMail: () => order.push("noMail"),
+    });
+    expect(ok).toBe(true);
+    expect(order).toEqual(["open", "mark"]);
+  });
+  it("sin app de correo: avisa, NO marca (se puede reintentar) y devuelve false", async () => {
+    const order: string[] = [];
+    const ok = await openReportThenMark({
+      open: async () => {
+        throw new Error("No activity found to handle Intent");
+      },
+      mark: () => void order.push("mark"),
+      onNoMail: () => order.push("noMail"),
+    });
+    expect(ok).toBe(false);
+    expect(order).toEqual(["noMail"]);
   });
 });

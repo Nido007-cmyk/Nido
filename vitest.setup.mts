@@ -1,5 +1,11 @@
 import { vi } from "vitest";
 
+// Puerta de términos del relevo (messenger.assertTermsAccepted): las
+// baterías del relevo emparejan, conectan y envían sin pasar por la
+// tarjeta de términos de la pantalla NIDO. Se dan por aceptados aquí;
+// src/p2p/p2pTermsGate.test.ts quita la marca y prueba la puerta real.
+(globalThis as { __NIDO_TEST_P2P_TERMS_ACCEPTED__?: boolean }).__NIDO_TEST_P2P_TERMS_ACCEPTED__ = true;
+
 /**
  * vitest.setup.mts — mocks globales para módulos nativos.
  *

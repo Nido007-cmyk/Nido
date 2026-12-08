@@ -99,7 +99,7 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   Gemma 4 fits (all three languages). The photo is deleted once answered;
   the conversation keeps only your question.
 - **Dictation with Whisper, on the phone** (0.1.125): download the Whisper
-  voice model (about 145 MB, Spanish, English and Portuguese) in Settings →
+  voice model (about 148 MB, Spanish, English and Portuguese) in Settings →
   Voice and dictation works on any phone without internet, even without
   Android's recognizer; the audio is deleted as soon as the text is ready.
   If Whisper does not fit in memory at that moment or fails, the phone's

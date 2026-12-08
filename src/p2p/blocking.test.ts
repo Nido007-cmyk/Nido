@@ -41,6 +41,7 @@ vi.mock("../agent/memory/memoryStore", async () => {
 });
 
 import { NidoMessenger } from "./messenger";
+import { LoopbackTransport } from "./transport";
 import { P2PSession, makeEnvelope } from "./protocol";
 import {
   generateEphemeral,
@@ -153,5 +154,49 @@ describe("bloquear en el relevo (cierre Play, tanda 2)", () => {
     expect(await hasPeerReport(peerPk)).toBe(true);
     await deleteContact(peerPk);
     expect(await hasPeerReport(peerPk)).toBe(false);
+  });
+});
+
+// Auditoría de Claude sobre el cierre Play (tanda 2): el bloqueo cortaba la
+// llegada y sendChat, pero lo que YA estaba en la bandeja de salida salía
+// igual al reconectar (flushOutbox no miraba el bloqueo), junto con el
+// aviso de temporizador y la sincronización del relevo.
+describe("bloquear también corta lo que ya estaba en cola", () => {
+  it("un mensaje en cola no sale hacia un contacto bloqueado; al desbloquear, sí", async () => {
+    const tA = new LoopbackTransport();
+    const tB = new LoopbackTransport();
+    const m = new NidoMessenger(tA);
+    const { pkHex: myPk } = await m.ensureIdentity();
+    const peerId = generateIdentity();
+    const peerSign = generateSigningKeypair();
+    await m.pairWith(encodePairingPayload("Beto", peerId.publicKey, peerSign.publicKey));
+    const peerPk = toHex(peerId.publicKey);
+
+    // Sin conexión: el mensaje queda en cola. Luego el usuario bloquea.
+    const { queued } = await m.sendChat("beto", "escrito antes de bloquear");
+    expect(queued).toBe(true);
+    await setContactBlocked(peerPk, true);
+
+    tA.linkTo(tB, { pkHex: myPk, alias: "yo", transport: "bluetooth" }, { pkHex: peerPk, alias: "beto", transport: "bluetooth" });
+    const received: Uint8Array[] = [];
+    await tB.startDiscovery({ onFrame: (_pk, frame) => received.push(frame) });
+    await tA.connect("beto");
+    const myEph = m.newHandshakeEphemeral();
+    const peerEph = generateEphemeral();
+    const [myNonce, peerNonce] = freshNonces();
+    await m.completeHandshake(peerPk, myEph.secretKey, peerEph.publicKey, myNonce, peerNonce);
+    const peerSession = P2PSession.fromHandshakeV2(peerEph.secretKey, myEph.publicKey, myPk, peerNonce, myNonce);
+    // La confirmación de sesión del par dispara el vaciado de la cola.
+    await m.handleFrame(peerPk, peerSession.pack(makeEnvelope("session_confirm", "confirm-1", peerId.publicKey, myPk, {})));
+    await new Promise((r) => setTimeout(r, 30));
+    const types = received.map((f) => peerSession.unpack(f)?.type);
+    expect(types).not.toContain("chat");
+    expect(await m.pendingOutbox()).toHaveLength(1);
+
+    // Desbloqueado: la siguiente confirmación vacía la cola.
+    await setContactBlocked(peerPk, false);
+    await m.handleFrame(peerPk, peerSession.pack(makeEnvelope("session_confirm", "confirm-2", peerId.publicKey, myPk, {})));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(received.map((f) => peerSession.unpack(f)?.type)).toContain("chat");
   });
 });

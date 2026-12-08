@@ -209,9 +209,14 @@ describe("NidoScreen · red de montaje (m-95)", () => {
     expect(await screen.findByText("nido.termsTitle")).toBeTruthy();
     expect(screen.getByText("nido.termsBody")).toBeTruthy();
     expect(screen.queryByText("nido.noContactsTitle")).toBeNull();
-    // Al aceptar: se guarda la aceptación y el contenido aparece.
+    // Auditoría de Claude: tampoco arranca el enlace (descubrimiento y
+    // reconexión) mientras la puerta está cerrada.
+    expect(mockMessenger.startLink).not.toHaveBeenCalled();
+    // Al aceptar: se guarda la aceptación, el contenido aparece y el
+    // enlace arranca.
     await fireEvent.press(screen.getByLabelText("nido.termsAccept"));
     expect(mockSetTermsAccepted).toHaveBeenCalledWith(true);
     expect(await screen.findByText("nido.noContactsTitle")).toBeTruthy();
+    expect(mockMessenger.startLink).toHaveBeenCalled();
   });
 });

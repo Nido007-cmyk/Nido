@@ -90,7 +90,7 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   E4B donde Gemma 4 cabe (los tres idiomas). La foto se borra al
   contestar; en la conversación solo queda tu pregunta.
 - **Dictado con Whisper, en el teléfono** (0.1.125): descarga el modelo de
-  voz Whisper (unos 145 MB, español, inglés y portugués) en Ajustes → Voz y
+  voz Whisper (unos 148 MB, español, inglés y portugués) en Ajustes → Voz y
   el dictado funciona en cualquier teléfono sin internet, incluso sin el
   reconocedor de Android; el audio se borra en cuanto sale el texto. Si
   Whisper no cabe en la memoria de ese momento o falla, sigue el

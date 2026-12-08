@@ -390,7 +390,7 @@
     "onlineOnlyNote": "This phone has no on-device speech recognizer, so dictation is off. If you accept that the system service may send your audio over the internet, turn off “On-device recognition only”.",
     "engineWhisper": "Whisper on the phone: the audio never leaves it (if it does not fit in memory at that moment, the Android recognizer is used)",
     "whisperLabel": "Dictation with Whisper (no internet)",
-    "whisperValue": "A voice model of about 145 MB that understands Spanish, English and Portuguese and works on any phone, without relying on the Android recognizer. Once downloaded, dictation uses it first."
+    "whisperValue": "A voice model of about 148 MB that understands Spanish, English and Portuguese and works on any phone, without relying on the Android recognizer. Once downloaded, dictation uses it first."
   },
   "interfaceSettings": {
     "hapticFeedbackLabel": "Haptic feedback",
@@ -1125,6 +1125,7 @@
   "p2p": {
     "sendChatEmpty": "The message is empty.",
     "sendChatBlocked": "You blocked {{name}}: nothing can be sent to them. Unblock them in their contact if you want to write to them.",
+    "termsRequired": "Before using the friend relay, accept its terms in the NIDO tab.",
     "sendChatTooLong": "Message too long (max 4000 characters).",
     "sendChatContactNotFound": "You have no NIDO contact named “{{name}}”. Pair first by scanning their QR code.",
     "sendChatContactAmbiguous": "There are {{count}} NIDO contacts named “{{name}}”. I don't know which one you mean; choose one:\n{{options}}"
@@ -1986,7 +1987,7 @@
             "what": "Dictate your messages and, if you like, hear the answers.",
             "steps": [
               "Tap the microphone in the chat bar and speak.",
-              "To dictate without depending on the phone: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.whisperLabel) → download the model (about 145 MB, only once).",
+              "To dictate without depending on the phone: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.whisperLabel) → download the model (about 148 MB, only once).",
               "With Whisper, tap the microphone, speak and tap it again when you finish (or wait 30 seconds): you will see “$t(voiceInputAlert.transcribingLabel)” and the text appears in the box. The audio is deleted afterwards.",
               "To hear answers: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.readAloudLabel).",
               "Under each answer, “$t(chatScreen.listen)” reads it aloud; tap it again to stop."
