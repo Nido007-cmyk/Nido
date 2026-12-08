@@ -98,3 +98,22 @@ describe("Acerca de · Desarrollo de NIDO: copiar por los dos caminos", () => {
     }
   });
 });
+
+describe("Acerca de · política de privacidad: enlace público (cierre Play, tanda 2)", () => {
+  it("la constante es la URL de Pages del repo y el botón de la tarjeta la abre", async () => {
+    const { Linking } = require("react-native");
+    const spy = jest.spyOn(Linking, "openURL").mockImplementation(async () => undefined);
+    try {
+      const { AboutScreen, PRIVACY_POLICY_URL } = require("./AboutScreen");
+      // Segunda transcripción independiente: la URL declarada en
+      // docs/play/README.md como la de la ficha.
+      expect(PRIVACY_POLICY_URL).toBe("https://nido007-cmyk.github.io/Nido/");
+      await render(<AboutScreen onClose={() => {}} />);
+      await fireEvent.press(screen.getByLabelText("aboutScreen.privacyOpen"));
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith("https://nido007-cmyk.github.io/Nido/");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

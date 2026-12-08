@@ -21,6 +21,7 @@
     "limitsBody": "NIDO ejecuta modelos de IA dentro de tu teléfono. Pueden equivocarse o inventar datos, y los modelos más pequeños con más frecuencia. No dependas solo de NIDO para decisiones de salud, legales, financieras o de seguridad: consulta a un profesional o una fuente confiable.",
     "privacyTitle": "Privacidad y términos",
     "privacyBody": "NIDO no tiene cuentas, ni analítica, ni servidores propios. Solo se conecta cuando tú se lo pides: las descargas que tú inicias (modelos y paquetes de conocimiento) y los mensajes con tus contactos emparejados, que viajan cifrados entre teléfonos por Bluetooth o tu red local. Cada conexión queda registrada: puedes verla en Ajustes → «Comprobación de seguridad y registro de red». La política de privacidad y los términos de uso completos están en PRIVACY.md y TERMS.md del repositorio.",
+    "privacyOpen": "Leer la política de privacidad",
     "licensesTitle": "Licencias",
     "licensesBody": "La licencia de NIDO, de cada modelo de IA, del texto de Wikipedia que trae y de las librerías con las que está hecho.",
     "licensesOpen": "Ver licencias",
