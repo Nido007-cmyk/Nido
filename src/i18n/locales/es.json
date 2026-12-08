@@ -1296,7 +1296,7 @@
     "privateHelloOnlyTitle": "Solo saludo privado",
     "privateHelloOnlyDesc": "Al llamar, tu teléfono nunca dice en claro quién eres: no llama a contactos con un NIDO antiguo (anterior a la 0.1.49) ni a dispositivos que no son tus contactos. Viene encendido; si lo apagas, podrás llamar también a quien no haya actualizado. Si lo enciendes tú mismo aquí, tampoco contesta los saludos en claro que le lleguen.",
     "recoveredTitle": "Ajustes restablecidos",
-    "recoveredNotice": "Tus ajustes estaban dañados y volvieron a los valores de fábrica. Revisa tus ajustes, incluidas las herramientas que hubieras apagado: pudieron volver a encenderse.",
+    "recoveredNotice": "Tus ajustes estaban dañados y volvieron a los valores de fábrica. Por seguridad, las herramientas del agente quedan apagadas hasta que las revises en Ajustes, en los permisos del agente.",
     "specTitle": "Borrador para Qwen2.5-7B (experimental)",
     "specDesc": "Un modelo pequeño (Qwen2.5-0.5B, que hay que tener descargado) propone tokens y Qwen2.5-7B los comprueba de una vez. El modelo grande decide cada token, así que la calidad no cambia. La velocidad no está garantizada: en nuestras pruebas subió mucho en texto muy predecible (listas, números) y casi nada en texto normal. Se aplica la próxima vez que se cargue el modelo y solo si cabe en la memoria sin quitar contexto."
   },
@@ -1479,7 +1479,9 @@
     "clearBody": "¿Borrar la lista de acciones del agente? Tus notas y recordatorios no se tocan.",
     "permsPending": "Cargando los permisos del agente. Mientras tanto, todas las herramientas están apagadas.",
     "permsUnreadable": "No se pudieron leer los permisos del agente. Por seguridad, todas las herramientas están apagadas hasta que se lean: no se sabe cuáles apagaste tú.",
-    "permsRetry": "Reintentar"
+    "permsRetry": "Reintentar",
+    "permsStartAllOffHint": "Si tus ajustes se dañaron, la lista de herramientas que apagaste se perdió. Puedes empezar con todas apagadas y encender después las que quieras.",
+    "permsStartAllOff": "Empezar con todas apagadas"
   },
   "scheduledTasks": {
     "title": "Tareas programadas",

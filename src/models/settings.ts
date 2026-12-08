@@ -66,6 +66,16 @@ interface Settings {
   adaptiveRoutingEnabled?: boolean;
   /** Herramientas del agente que el usuario apagó. */
   disabledTools?: string[];
+  /**
+   * 0.1.141 (decisión del dueño, misma regla que H-10): los ajustes
+   * estaban dañados y volvieron a los de fábrica, así que no se sabe qué
+   * herramientas había apagado el usuario. Mientras esté puesto,
+   * getDisabledToolNames falla y todas las herramientas quedan apagadas;
+   * solo setDisabledToolNames (una lista que el usuario confirma) lo
+   * quita. Viaja dentro del fichero: una mutación de otro ajuste tras la
+   * degradación lo deja escrito, no lo borra.
+   */
+  disabledToolsUnconfirmed?: boolean;
   /** 0.1.14: guía de usuario (onboarding visto, lecciones abiertas). */
   guideOnboardingDone?: boolean;
   guideVisited?: string[];
@@ -115,6 +125,29 @@ export const MAX_CUSTOM_SYSTEM_PROMPT_CHARS = 2000;
 /** A copy of the defaults that shares no object with DEFAULT_SETTINGS. */
 function freshDefaults(): Settings {
   return { ...DEFAULT_SETTINGS, activeModelId: {} };
+}
+
+/**
+ * 0.1.141: los defaults que sirve una lectura DEGRADADA (había fichero y
+ * no se pudo leer). Igual que freshDefaults, pero la lista de
+ * herramientas apagadas queda sin confirmar: los defaults la dejarían
+ * vacía, es decir, todas encendidas (decisión del dueño: falla cerrado).
+ */
+function degradedDefaults(): Settings {
+  return { ...freshDefaults(), disabledToolsUnconfirmed: true };
+}
+
+/**
+ * Los ajustes se dañaron y la lista de herramientas apagadas se perdió.
+ * La lanza getDisabledToolNames; la carga del arranque la trata como
+ * lista ilegible (todas apagadas) y Ajustes ofrece empezar con todas
+ * apagadas para que el usuario encienda las que quiera.
+ */
+export class DisabledToolsUnconfirmedError extends Error {
+  constructor() {
+    super("Los ajustes se dañaron y la lista de herramientas apagadas se perdió; hay que confirmarla.");
+    this.name = "DisabledToolsUnconfirmedError";
+  }
 }
 
 /**
@@ -346,7 +379,7 @@ async function readSettings(): Promise<Settings> {
     info = await FileSystem.getInfoAsync(SETTINGS_PATH);
   } catch {
     await noteSettingsRecovered();
-    return freshDefaults();
+    return degradedDefaults();
   }
   if (!info.exists) return freshDefaults();
   const sawFile = true;
@@ -363,7 +396,7 @@ async function readSettings(): Promise<Settings> {
     // se pudo leer, se deja un marcador durable que la pantalla
     // principal consume una sola vez para avisar al usuario.
     await noteSettingsRecovered();
-    return freshDefaults();
+    return degradedDefaults();
   }
   // G-6: lo que no sea un objeto plano (null, un número,
   // un array) degrada como el JSON ilegible a efectos del
@@ -373,7 +406,7 @@ async function readSettings(): Promise<Settings> {
   // índices sobre los defaults).
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     await noteSettingsRecovered();
-    return freshDefaults();
+    return degradedDefaults();
   }
   const parsed = raw as Settings;
   if (parsed.format_version !== undefined) {
@@ -1122,6 +1155,7 @@ export async function setAdaptiveRoutingEnabled(enabled: boolean): Promise<void>
 /** Herramientas del agente que el usuario apagó (permisos del agente). */
 export async function getDisabledToolNames(): Promise<string[]> {
   const s = await readSettings();
+  if (s.disabledToolsUnconfirmed === true) throw new DisabledToolsUnconfirmedError();
   return Array.isArray(s.disabledTools)
     ? s.disabledTools.filter((n): n is string => typeof n === "string")
     : [];
@@ -1130,6 +1164,8 @@ export async function getDisabledToolNames(): Promise<string[]> {
 export async function setDisabledToolNames(names: string[]): Promise<void> {
   return mutateSettings((s) => {
     s.disabledTools = [...new Set(names)].sort();
+    // Una lista que el usuario confirma: ya se sabe qué está apagado.
+    delete s.disabledToolsUnconfirmed;
   });
 }
 

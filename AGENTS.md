@@ -107,6 +107,14 @@ changes on `main`) goes with, in the same PR:
    from the CI run's **Test count** summary, so it carries command,
    environment and run. `scripts/check-release-test-figures.mjs` checks it
    (see docs/release/RELEASE_MODEL.md §6).
+8. Before every version, run the per-message cost check in Hermes, the
+   phone's JavaScript engine: `HERMES_BIN=<path to hermes> node
+   scripts/hermes-router-cost.mjs`. It exits with 1 if any 4,000-character
+   hostile message takes more than 60 ms. The normal tests run in V8,
+   which hides some quadratic regexes (0.1.141 found three extractors at
+   ~285 ms each that V8 did not show). Use `hermes-engine-cli` 0.12.0
+   (`linux64-bin/hermes`) from a temporary folder; it is not a dependency
+   of the repo on purpose.
 
 After the release: check that the published `app-release.apk.sha256` matches
 the asset's digest.

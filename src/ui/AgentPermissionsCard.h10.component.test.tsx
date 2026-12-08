@@ -130,4 +130,39 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     expect(screen.queryByTestId("tool-permissions-not-read")).toBeNull();
     for (const s of switches()) expect(s.props.value).toBe(true);
   });
+
+  it("0.1.141: ilegible (p. ej. ajustes dañados): «empezar con todas apagadas» guarda la lista y desbloquea con todo apagado", async () => {
+    markToolPermissionsUnreadable();
+    await render(<AgentPermissionsCard />);
+    expect(screen.getByText("agentPermissions.permsStartAllOffHint")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("tool-permissions-start-all-off"));
+    });
+    const all = LOCAL_TOOLS.map((tool) => tool.name);
+    expect(mockSettings.setDisabledToolNames).toHaveBeenCalledWith(all);
+    expect(getToolPermissionsState()).toBe("loaded");
+    for (const name of all) expect(isToolDisabled(name)).toBe(true);
+    const sw = switches();
+    for (const one of sw) {
+      expect(one.props.value).toBe(false);
+      expect(one.props.disabled).toBe(false);
+    }
+  });
+
+  it("0.1.141: si guardar la lista con todas apagadas falla, sigue cerrado", async () => {
+    markToolPermissionsUnreadable();
+    mockSettings.setDisabledToolNames.mockRejectedValueOnce(new Error("disco lleno"));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    await render(<AgentPermissionsCard />);
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("tool-permissions-start-all-off"));
+    });
+    warn.mockRestore();
+    expect(getToolPermissionsState()).toBe("unreadable");
+  });
+
+  it("0.1.141: pendiente (arrancando) no ofrece empezar con todas apagadas", async () => {
+    await render(<AgentPermissionsCard />);
+    expect(screen.queryByTestId("tool-permissions-start-all-off")).toBeNull();
+  });
 });
