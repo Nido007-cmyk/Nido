@@ -879,8 +879,23 @@ export function fuseRetrievalResults(
   // título queda de respaldo para fragmentos sin docId; en los
   // packs el docId ya incorpora el título (`pack:<id>:<título>`),
   // así que su cupo no cambia.
-  const articleKey = (c: RetrievedChunk): string =>
-    c.docId ? `doc:${c.docId}` : `title:${c.title.trim().toLowerCase()}`;
+  //
+  // Revisión senior (2026-12-08): el cupo de los PAQUETES es por
+  // artículo entre TODOS los paquetes juntos. El docId de un pack
+  // lleva el id del pack (`pack:<id>:<título>`), así que el mismo
+  // artículo presente en dos o tres packs (la edición general y una
+  // temática, o dos ediciones) tenía un cupo por pack: 2+2+2 pasajes
+  // del mismo artículo llenaban las fuentes y desplazaban el segundo
+  // tema. dedupeArticleCopies solo quita copias casi literales, no
+  // secciones distintas del mismo artículo. Para un pack la clave es
+  // el título normalizado sin el id del pack; los documentos del
+  // usuario siguen por docId (P-07 intacto para ellos).
+  const articleKey = (c: RetrievedChunk): string => {
+    if (c.sourceKind === "pack" || c.docId?.startsWith("pack:")) {
+      return `pack-article:${c.title.trim().replace(/\s+/g, " ").toLowerCase()}`;
+    }
+    return c.docId ? `doc:${c.docId}` : `title:${c.title.trim().toLowerCase()}`;
+  };
   const perTitle = new Map<string, number>();
   const out: RetrievedChunk[] = [];
   for (const c of sorted) {
