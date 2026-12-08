@@ -15,7 +15,10 @@
  *  - un pulsable sin texto dentro (solo un icono) lleva etiqueta;
  *  - todo Switch lleva etiqueta, salvo que esté dentro de un pulsable
  *    que ya la lleva (entonces TalkBack lee el conjunto);
- *  - todo TextInput lleva etiqueta o placeholder.
+ *  - todo TextInput lleva etiqueta o placeholder;
+ *  - un pulsable que se pinta distinto cuando está elegido declara
+ *    accessibilityState (idea de la cola BOAR 2.2.0, píldoras que el
+ *    lector no anunciaba; regla propia).
  * Un atributo esparcido ({...props}) cuenta como «lo decide quien
  * llama»: no se puede leer aquí.
  */
@@ -84,6 +87,25 @@ function census(): Finding[] {
           const text = ts.isJsxElement(n) ? hasTextChild(n) : false;
           if (!label && !text) findings.push({ where, what: `${tag} sin texto ni accessibilityLabel` });
           if (label) labeledHere = true;
+          // Un pulsable que se pinta distinto según esté elegido (idioma,
+          // tema, valoración…) lo dice también al lector: sin
+          // accessibilityState TalkBack no anuncia «seleccionado».
+          const styleAttr = o.attributes.properties.find(
+            (p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText(sf) === "style"
+          );
+          const styleText = styleAttr ? styleAttr.getText(sf) : "";
+          const selectionStyled =
+            /\b(isSelected|selected|isActive|active|picked|checked)\b/.test(styleText) ||
+            /\bfeedback\s*===/.test(styleText) ||
+            /\b\w+Scope\s*===/.test(styleText);
+          if (
+            selectionStyled &&
+            !names.has("accessibilityState") &&
+            !names.has("aria-selected") &&
+            !names.has("aria-checked")
+          ) {
+            findings.push({ where, what: `${tag} con estilo de elegido sin accessibilityState` });
+          }
         }
         if (tag === "Switch" && !spread && !insideLabeledPressable && !names.has("accessibilityLabel")) {
           findings.push({ where, what: "Switch sin accessibilityLabel" });

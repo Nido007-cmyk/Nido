@@ -3626,6 +3626,7 @@ export function ChatScreen({
                       onPress={() => rateMessage(item.id, "up")}
                       hitSlop={6}
                       accessibilityLabel={t("chatScreen.rateUp")}
+                      accessibilityState={{ selected: item.feedback === "up" }}
                       style={[
                         styles.footerBtn,
                         {
@@ -3663,6 +3664,7 @@ export function ChatScreen({
                       onPress={() => rateMessage(item.id, "down")}
                       hitSlop={6}
                       accessibilityLabel={t("chatScreen.rateDown")}
+                      accessibilityState={{ selected: item.feedback === "down" }}
                       style={[
                         styles.footerBtn,
                         {

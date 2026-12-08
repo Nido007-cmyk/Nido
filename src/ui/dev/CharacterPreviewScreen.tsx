@@ -53,6 +53,7 @@ export function CharacterPreviewScreen({ onClose }: { onClose: () => void }) {
     return (
       <Pressable
         accessibilityRole="button"
+        accessibilityState={{ selected: active }}
         onPress={() => setPreviewTheme(id)}
         style={[
           styles.switch,

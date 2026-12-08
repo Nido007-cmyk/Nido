@@ -170,6 +170,7 @@ export function Drawer({
                   const active = s.id === activeSessionId;
                   return (
                     <Pressable accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
                       key={s.id}
                       style={[styles.sessionRow, active && styles.sessionRowActive]}
                       onPress={() => {

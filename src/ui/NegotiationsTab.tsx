@@ -538,6 +538,7 @@ export function NegotiationsTab() {
             {(["task:answer", "task:summarize", "task:remember"] as TaskScope[]).map(
               (s) => (
                 <TouchableOpacity accessibilityRole="button"
+                  accessibilityState={{ selected: taskScope === s }}
                   key={s}
                   style={[
                     styles.contactOption,

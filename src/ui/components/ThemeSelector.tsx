@@ -49,6 +49,7 @@ export function ThemeSelector({ compact = false }: Props) {
           const isSelected = themeId === t.id;
           return (
             <Pressable accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
               key={t.id}
               style={[
                 styles.themeBtn,
@@ -98,6 +99,7 @@ export function ThemeSelector({ compact = false }: Props) {
           const isSelected = fontScale === s.id;
           return (
             <Pressable accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
               key={s.id}
               style={[
                 styles.fontBtn,
