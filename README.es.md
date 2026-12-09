@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.142-alpha"><img alt="Versión: 0.1.142-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.142--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.143-alpha"><img alt="Versión: 0.1.143-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.143--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -105,6 +105,21 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   una fila de tarjetas que se abren. La franja y las tarjetas de fuentes solo
   se ven mientras esa conversación sigue abierta; al reabrirla más tarde, lo
   que queda es la línea que dice de dónde salió cada frase.
+- **Útil mientras esperas** (0.1.143): mientras el modelo se
+  descarga, la configuración te lleva a la pestaña Emergencia y a
+  la biblioteca de guías, que ya funcionan sin ningún modelo. La
+  comprobación de red vive ahora en Ajustes → Diagnóstico y
+  avanzado.
+- **Catálogo más claro, respuestas más limpias** (0.1.143): cada
+  modelo se describe con palabras sencillas en español, inglés y
+  portugués; Phi-3.5-mini se retira para las instalaciones nuevas
+  (si tu teléfono lo tiene, sigue funcionando, y si dejó una
+  descarga a medias o un archivo viejo, su tarjeta vuelve a
+  aparecer para que puedas terminarla o borrarla); un marcador de
+  fuente repetido en una respuesta se muestra una sola vez; y el
+  portugués escrito con sus letras propias (ç, õ) se reconoce con
+  exactitud, para que palabras como «tomatoes» o «Macao» ya no
+  manden una búsqueda al idioma equivocado.
 - **Añade packs firmados desde un archivo** (0.1.80): Ajustes → Base de
   conocimiento → «Añadir un pack desde un archivo» añade un paquete de
   conocimiento que tengas como archivo, por ejemplo uno publicado por
@@ -360,7 +375,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.142-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.142-alpha).
+   [versión v0.1.143-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.143-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y

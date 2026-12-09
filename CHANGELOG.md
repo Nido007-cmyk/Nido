@@ -4,6 +4,44 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.143-alpha - 2026-12-09
+
+Setting up is friendlier, the model catalog speaks plainly, and
+Portuguese questions land in the right language. This version also
+carries the fixes from a full outside audit of the release
+candidate: nothing in it was taken on trust.
+
+- While your model downloads, the setup now points you to the
+  Emergency tab and the guide library: both already work with no
+  model downloaded.
+- The connection check and the network log moved to Settings →
+  Diagnostics and advanced, where they belong.
+- Every model in the catalog is described in plain words, in
+  English, Spanish and Portuguese, and no two models both claim to
+  be the strongest at reasoning any more.
+- Phi-3.5-mini is retired for new setups. If your phone already has
+  it, it keeps working exactly as before; and if a retired model
+  ever left a download half finished or an old file on your phone,
+  its card shows again so you can finish it or delete it and get
+  the space back.
+- In answers, a source marker that repeats is shown once, and
+  markers after the last full stop move inside the sentence. Code
+  and indexes inside an answer are no longer mistaken for source
+  markers, and a marker that starts a new paragraph stays.
+- Portuguese is now recognised by its own letters (ç, õ) before
+  accents are folded: questions in Portuguese keep working, and
+  English or Spanish words that only look similar ("tomatoes",
+  "Macao") no longer mark a question as Portuguese, which could
+  hide the English results it should have found.
+- The messaging feature has one name everywhere, "NIDO messages":
+  no screen, help text or store document calls it anything else
+  any more.
+- A future update of the AI engine now has to pass a check first:
+  the new engine must read your installed knowledge packs the same
+  way as the one you have (a per-probe similarity floor), or it
+  does not ship; the automatic dependency bot can no longer propose
+  engine updates on its own.
+
 ## 0.1.142-alpha - 2026-12-08
 
 Reporting, the friend relay, tablets and screen readers. Every

@@ -14,7 +14,7 @@ NIDO is a private, offline-first personal AI assistant for Android. This is an *
 
 ## What's working
 
-- Offline AI chat, 100% on-device, with a catalog of models from 0.4 GB to about 5.2 GB (Qwen 2.5 0.5B / 1.5B / 7B, Qwen3 0.6B, Phi-3.5 mini, LFM 2.5, Gemma) — pick what your phone can run
+- Offline AI chat, 100% on-device, with a catalog of models from 0.4 GB to about 5.2 GB (Qwen 2.5 0.5B / 1.5B / 7B, Qwen3 0.6B, LFM 2.5, Gemma) — pick what your phone can run
 - Reminders with local notifications: once, or every day, week, month or year; countdowns ("how many days until…"); birthdays you save get a yearly reminder
 - Encrypted memory of facts, people and notes, with a "My Memory" screen to review and delete them
 - Answers from your own documents and from an offline knowledge base, with an optional Wikipedia pack and optional multilingual search (Spanish, English, Portuguese)
@@ -82,6 +82,9 @@ NIDO is a private, offline-first personal AI assistant for Android. This is an *
 - Reporting and NIDO messages (0.1.142): every AI answer has "Report" (a draft email you review and send yourself; the answer is marked on the phone once the draft opens); in NIDO messages you accept a short terms card before pairing, connecting or sending — also from the chat — and you can block a contact (nothing of theirs reaches you and nothing is sent to them, including messages already queued) or report one by email with no messages attached
 - Tablets and screen readers (0.1.142): on tablets and unfolded foldables every screen sits in a centered reading column; with TalkBack every button, switch and field is announced with its role and name, and picked options say they are selected
 - Safer pack updates (0.1.142): a new edition of a pack or model takes the old one's place without deleting it first; if it can't, the old one stays, and if the phone shuts down halfway the old one is put back at the next start — for imported packs too; and one article gives at most 2 sources across all installed packs together
+- While you wait (0.1.143): the setup's download step now shows a card pointing to the Emergency tab and the guide library, which work before any model is downloaded; the connection check and the network log moved to Settings → Diagnostics and advanced
+- A clearer catalog (0.1.143): every model is described in plain words in English, Spanish and Portuguese, and no two models both claim to be the best at reasoning; Phi-3.5-mini is retired for new setups — phones that already have it keep using it, and a retired model that left a partial download or an outdated file on the phone shows its card again so the download can be finished or the space freed
+- Tidier sources and surer Portuguese (0.1.143): a source marker repeated in an answer is shown once and markers after the last full stop move inside the sentence, while code and indexes in an answer are never mistaken for markers; Portuguese is recognised by its own letters (ç, õ) in the raw text, so English and Spanish words that merely end the same way ("tomatoes", "Macao") no longer mark a question as Portuguese and hide its English results
 
 ## Earlier releases (0.1.1 – 0.1.18)
 
