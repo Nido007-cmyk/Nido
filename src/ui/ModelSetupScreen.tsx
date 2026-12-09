@@ -95,7 +95,14 @@ const NPU_SKIPPED_LABELS = MODEL_CATALOG.filter((m) => m.kind === "llm" && !htpA
   .join(", ");
 
 type Props =
-  | { mode: "required"; onReady: () => void; onKeyLossError?: (e: KeyLossError) => void }
+  | {
+      mode: "required";
+      onReady: () => void;
+      onKeyLossError?: (e: KeyLossError) => void;
+      /** Pulido 2026-12-08: se reenvían al asistente; abren las capas sin modelo de App. */
+      onOpenEmergency?: () => void;
+      onOpenLibrary?: () => void;
+    }
   | OptionalProps;
 
 /** 0.1.55: Settings also opens Mi memoria, the execution telemetry and About. */
@@ -707,8 +714,20 @@ export function ModelSetupScreen(props: Props) {
 
   // If required on first run, display the 3-step Setup Wizard!
   if (requiredMode) {
-    const p = props as { onReady: () => void; onKeyLossError?: (e: KeyLossError) => void };
-    return <SetupWizardScreen onReady={p.onReady} onKeyLossError={p.onKeyLossError} />;
+    const p = props as {
+      onReady: () => void;
+      onKeyLossError?: (e: KeyLossError) => void;
+      onOpenEmergency?: () => void;
+      onOpenLibrary?: () => void;
+    };
+    return (
+      <SetupWizardScreen
+        onReady={p.onReady}
+        onKeyLossError={p.onKeyLossError}
+        onOpenEmergency={p.onOpenEmergency}
+        onOpenLibrary={p.onOpenLibrary}
+      />
+    );
   }
 
   if (showBackupScreen) {
