@@ -121,6 +121,26 @@ pull files/eval/<runId>.jsonl ◀──────────── saves the 
 print the report
 ```
 
+## Embedding probes for an engine bump
+
+The same channel captures the fixed embedding probe set
+(`src/rag/embeddingProbes.json`) with the phone's own engine, llama.rn,
+for the embedding-compatibility gate (AGENTS.md, step 10):
+
+```bash
+npm run embed:probes:device -- --out old.json      # current llama.rn pin
+# install a development build with the candidate pin, then:
+npm run embed:probes:device -- --out new.json
+npm run verify:embedding-compat -- old.json new.json
+```
+
+The CLI writes `files/eval/requests/embed-probes.pending.json`; the app's
+development-only watcher embeds every probe with the active embedding
+model and leaves `files/eval/embed-probes-<requestId>.json`. Use the same
+phone and the same embedding model for both captures, and
+`--prefix "passage: "` for multilingual-e5. A desktop capture
+(`npm run embed:probes`) measures node-llama-cpp, not llama.rn.
+
 ## Battery and heat
 
 Every answer records what the phone reports about its battery, read just

@@ -126,21 +126,33 @@ de `package.json` en `main`) va acompañada, en el mismo PR, de:
    `ARCHITECTURE.es.md`. La CI exige la parte de este repo con
    `node scripts/check-public-face.mjs` (la 0.1.142 salió con todo eso
    todavía en la 0.1.141).
-10. Si la versión cambia el pin de `llama.rn` (el motor de inferencia),
-    la puerta de compatibilidad de embeddings tiene que pasar antes de
-    publicar: capturar el conjunto sonda fijo
-    (`scripts/embedding-probes.json`) con el motor viejo y con el
-    nuevo — `node scripts/embed-probes.mjs <modelo.gguf> <salida.json>`
-    para cada uno, con el mismo fichero de modelo y el mismo prefijo —
-    y después `node scripts/check-embedding-compat.mjs <viejo.json>
-    <nuevo.json>` tiene que salir con 0 (el coseno de cada sonda
-    ≥ 0.99988, el suelo de `src/rag/embeddingCompat.ts`). Por debajo
-    del suelo el motor no se publica, o los paquetes se re-incrustan
-    primero: cada paquete en la calle se incrustó con el motor
-    vigente, y un motor que deriva deshace sus vectores sin hacer
-    ruido. Dependabot nunca propone subidas de `llama.rn` (ver
-    `.github/dependabot.yml`): una subida del motor es un PR manual
-    que lleva la salida de la puerta.
+10. Si la versión cambia el pin de `llama.rn` (el motor de inferencia
+    del teléfono) o el de `node-llama-cpp` (el motor de escritorio que
+    construye los paquetes de conocimiento), la puerta de
+    compatibilidad de embeddings tiene que pasar antes de publicar.
+    Capturar el conjunto sonda fijo (`src/rag/embeddingProbes.json`)
+    dos veces **con el motor que se sube**, con el mismo modelo de
+    embeddings y el mismo prefijo (`""` para bge-small,
+    `--prefix "passage: "` para multilingual-e5), y después
+    `npm run verify:embedding-compat -- <viejo.json> <nuevo.json>`
+    tiene que salir con 0 (el coseno de cada sonda ≥ 0.99988, el
+    suelo de `src/rag/embeddingCompat.ts`):
+    - **`llama.rn`**: en un mismo teléfono, con una build de
+      desarrollo depurable servida por Metro y la pantalla del chat
+      abierta — `npm run embed:probes:device -- --out viejo.json` con
+      el pin vigente, y otra vez con el pin candidato instalado
+      (`--out nuevo.json`). Solo el teléfono ejecuta llama.rn; una
+      captura de escritorio no lo mide.
+    - **`node-llama-cpp`**: `npm run embed:probes -- <modelo.gguf>
+      viejo.json` con la versión vigente, y después con la nueva.
+
+    La comprobación rechaza dos capturas con distinto modelo, prefijo
+    o motor. Por debajo del suelo el motor no se publica, o los
+    paquetes se re-incrustan primero: cada paquete en la calle se
+    incrustó con los motores vigentes, y un motor que deriva deshace
+    sus vectores sin hacer ruido. Dependabot no propone ninguno de los
+    dos pines (ver `.github/dependabot.yml`): una subida de motor es
+    un PR manual que lleva la salida de la puerta.
 
 Tras la release:
 

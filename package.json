@@ -76,6 +76,7 @@
     "verify:manifest-sig": "node scripts/sign-manifest.mjs --verify",
     "verify:deps": "node scripts/verify-dep-pins.mjs",
     "embed:probes": "node scripts/embed-probes.mjs",
+    "embed:probes:device": "node scripts/embed-probes-device.mjs",
     "verify:embedding-compat": "node scripts/check-embedding-compat.mjs",
     "test": "vitest run",
     "eval:device": "node scripts/eval-device.mjs",

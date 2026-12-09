@@ -4,6 +4,25 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## Unreleased
+
+Fixes from the audit of the published 0.1.143; they ship with the next
+version.
+
+- Code quoted in an answer is shown exactly as written: an index like
+  `list[5]` is no longer taken for a source marker, and indentation and
+  spacing inside code blocks are no longer flattened.
+- The ongoing notice of NIDO messages says "NIDO messages" in your
+  language; it said "NIDO P2P activo", in Spanish only.
+- The embedding-compatibility check now measures the engine that is
+  actually upgraded: for the phone's engine, both captures are made on a
+  phone. The pack-building engine is held back from the dependency bot
+  too.
+- The privacy policy and the store declaration say when the NIDO
+  messages service starts and stops: it keeps running once you open
+  NIDO messages, until you delete all data, force-stop or uninstall the
+  app. There is no separate switch to turn it off.
+
 ## 0.1.143-alpha - 2026-12-09
 
 Setting up is friendlier, the model catalog speaks plainly, and
@@ -26,21 +45,22 @@ candidate: nothing in it was taken on trust.
   the space back.
 - In answers, a source marker that repeats is shown once, and
   markers after the last full stop move inside the sentence. Code
-  and indexes inside an answer are no longer mistaken for source
-  markers, and a marker that starts a new paragraph stays.
+  and indexes inside an answer are no longer mistaken for repeated
+  markers, and a marker that starts a new paragraph stays. (Two older
+  cleanups could still alter quoted code in 0.1.143; see Unreleased.)
 - Portuguese is now recognised by its own letters (ç, õ) before
   accents are folded: questions in Portuguese keep working, and
   English or Spanish words that only look similar ("tomatoes",
   "Macao") no longer mark a question as Portuguese, which could
   hide the English results it should have found.
-- The messaging feature has one name everywhere, "NIDO messages":
-  no screen, help text or store document calls it anything else
-  any more.
-- A future update of the AI engine now has to pass a check first:
-  the new engine must read your installed knowledge packs the same
-  way as the one you have (a per-probe similarity floor), or it
-  does not ship; the automatic dependency bot can no longer propose
-  engine updates on its own.
+- The messaging feature has one name, "NIDO messages", on every
+  screen, help text and store document. (Its ongoing Android notice
+  still said "NIDO P2P activo" in 0.1.143; see Unreleased.)
+- An embedding-compatibility check (a per-probe similarity floor) was
+  added for engine updates, and the automatic dependency bot can no
+  longer propose updates of the phone's AI engine on its own. As
+  shipped in 0.1.143 the check only captured with the desktop engine,
+  so it did not measure the phone's engine; see Unreleased.
 
 ## 0.1.142-alpha - 2026-12-08
 

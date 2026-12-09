@@ -15,7 +15,8 @@ import {
   parseAdbDevices,
   parseArgs,
   resultDir,
-  selectDevice, parseGetprop, runEnvironment } from "./eval-device-lib.mjs";
+  selectDevice, parseGetprop, runEnvironment,
+  parseEmbedProbeArgs, embedProbeCommands, EMBED_PROBE_PENDING_FILE } from "./eval-device-lib.mjs";
 
 describe("parseArgs", () => {
   it("defaults to everything installed, with reload on", () => {
@@ -162,5 +163,31 @@ describe("runEnvironment · la corrida dice en qué corrió", () => {
   it("la ficha se pide con una sola llamada a getprop en el aparato elegido", () => {
     const cmd = commands({ serial: "S1", pkg: "team.nido.app", slug: "nido-app", requestId: "req-1" });
     expect(cmd.deviceProps).toEqual(["adb", "-s", "S1", "shell", "getprop"]);
+  });
+});
+
+describe("captura de sondas de embeddings en el teléfono (auditoría de la 0.1.143)", () => {
+  it("--out es obligatorio; el prefijo y el paquete se validan", () => {
+    expect(() => parseEmbedProbeArgs([])).toThrow(/--out/);
+    expect(parseEmbedProbeArgs(["--out", "a.json"])).toMatchObject({ out: "a.json", prefix: "", pkg: "team.nido.app", timeoutMin: 5 });
+    expect(parseEmbedProbeArgs(["--out", "a.json", "--prefix", "passage: "]).prefix).toBe("passage: ");
+    expect(() => parseEmbedProbeArgs(["--out", "a.json", "--prefix", "a\nb"])).toThrow();
+    expect(() => parseEmbedProbeArgs(["--out", "a.json", "--package", "x; rm -rf /"])).toThrow();
+    expect(() => parseEmbedProbeArgs(["--out", "a.json", "--timeout", "0"])).toThrow();
+    expect(() => parseEmbedProbeArgs(["--out", "a.json", "--bogus"])).toThrow();
+    expect(parseEmbedProbeArgs(["--help"]).help).toBe(true);
+  });
+
+  it("escribe su propio fichero de petición (no el de la evaluación) y lee solo su resultado", () => {
+    const cmd = embedProbeCommands({ serial: "S1", pkg: "team.nido.app", requestId: "req-1" });
+    const write = cmd.writeRequest({ requestId: "req-1", prefix: "" });
+    expect(write.slice(0, 4)).toEqual(["adb", "-s", "S1", "shell"]);
+    expect(write[4]).toContain(`files/eval/requests/${EMBED_PROBE_PENDING_FILE}`);
+    expect(write[4]).not.toContain("requests/pending.json");
+    expect(cmd.readStatus).toEqual(["adb", "-s", "S1", "exec-out", "run-as team.nido.app cat files/eval/requests/req-1.status.json"]);
+    expect(cmd.readResult("files/eval/embed-probes-req-1.json")[4]).toBe("run-as team.nido.app cat files/eval/embed-probes-req-1.json");
+    expect(() => cmd.readResult("files/eval/../../shared_prefs/x.xml")).toThrow();
+    expect(() => cmd.readResult("files/eval/run.jsonl")).toThrow();
+    expect(() => embedProbeCommands({ serial: "S1", pkg: "p", requestId: "../x" })).toThrow();
   });
 });

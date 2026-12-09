@@ -156,13 +156,16 @@ of false confidence.
 > check.
 
 One deterministic check stands outside the channel transitions: a
-version that changes the inference-engine pin (`llama.rn`) must pass
-the embedding-compatibility gate before it ships on any channel —
+version that changes the pin of an embedding engine — `llama.rn`, the
+phone's, or `node-llama-cpp`, the one that builds the packs — must
+pass the embedding-compatibility gate before it ships on any channel:
 every knowledge pack in the field was embedded with the current
-engine, and a drifting engine silently unmakes their vectors. The
-procedure and the floor (cosine ≥ 0.99988 per probe) live in
-AGENTS.md, step 10 (`scripts/embed-probes.mjs`,
-`scripts/check-embedding-compat.mjs`, `src/rag/embeddingCompat.ts`).
+engines, and a drifting engine silently unmakes their vectors. Both
+captures are made with the engine being upgraded (for `llama.rn`, on
+the phone). The procedure and the floor (cosine ≥ 0.99988 per probe)
+live in AGENTS.md, step 10 (`scripts/embed-probes-device.mjs`,
+`scripts/embed-probes.mjs`, `scripts/check-embedding-compat.mjs`,
+`src/rag/embeddingCompat.ts`).
 
 ---
 
