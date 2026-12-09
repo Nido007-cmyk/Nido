@@ -154,6 +154,8 @@ const DIR_SCOPED: Record<string, string> = {
     "corpus/ (registro de origen del importador de packs firmados, packImporter: vive en CORPUS_DIR, que appReset borra entero y verifica)",
   "pending.json": "eval/ (EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR)",
   "status.json": "eval/ (las *.status.json de deviceEvalRequest)",
+  "embed-probes.pending.json":
+    "eval/ (petición de la captura de sondas de embeddings, embedProbeRequest: EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR, que appReset borra entero)",
   "resume.json": "models/ (cola de <modelo>.gguf.resume.json, modelTrust)",
   "execution_telemetry.json":
     "cache/ (exportExecutionTelemetry lo escribe en cacheDirectory; appReset borra CACHE_DIR entero — SEC-04 lo conserva por nombre en su barrido, pero el borrado total no lo deja)",
