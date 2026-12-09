@@ -153,14 +153,16 @@ clásica de falsa confianza.
 > bien". Cada gate lo firma un humano o lo verifica un check determinista.
 
 Un check determinista queda fuera de las transiciones de canal: una
-versión que cambie el pin del motor de inferencia (`llama.rn`) tiene
-que pasar la puerta de compatibilidad de embeddings antes de salir
-por cualquier canal — cada paquete de conocimiento en la calle se
-incrustó con el motor vigente, y un motor que deriva deshace sus
-vectores sin hacer ruido. El procedimiento y el suelo (coseno
-≥ 0.99988 por sonda) viven en AGENTS.md, punto 10
-(`scripts/embed-probes.mjs`, `scripts/check-embedding-compat.mjs`,
-`src/rag/embeddingCompat.ts`).
+versión que cambie el pin de un motor de embeddings — `llama.rn`, el
+del teléfono, o `node-llama-cpp`, el que construye los paquetes —
+tiene que pasar la puerta de compatibilidad de embeddings antes de
+salir por cualquier canal: cada paquete de conocimiento en la calle se
+incrustó con los motores vigentes, y un motor que deriva deshace sus
+vectores sin hacer ruido. Las dos capturas se hacen con el motor que
+se sube (para `llama.rn`, en el teléfono). El procedimiento y el suelo
+(coseno ≥ 0.99988 por sonda) viven en AGENTS.md, punto 10
+(`scripts/embed-probes-device.mjs`, `scripts/embed-probes.mjs`,
+`scripts/check-embedding-compat.mjs`, `src/rag/embeddingCompat.ts`).
 
 ---
 

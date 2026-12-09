@@ -50,9 +50,16 @@ updates:
       # y cada paquete en la calle se incrustó con el motor vigente.
       # Nunca llega por Dependabot: la subida es un PR manual que
       # primero pasa la puerta de compatibilidad de embeddings
-      # (AGENTS.md, punto 10: scripts/embed-probes.mjs +
-      # scripts/check-embedding-compat.mjs, coseno ≥ 0.99988 por sonda).
+      # (AGENTS.md, punto 10: dos capturas en el teléfono con
+      # scripts/embed-probes-device.mjs + scripts/check-embedding-compat.mjs,
+      # coseno ≥ 0.99988 por sonda).
       - dependency-name: "llama.rn"
+      # node-llama-cpp es el motor con el que el escritorio construye los
+      # paquetes: una subida suya cambia los vectores de los paquetes
+      # nuevos frente a los que ya están en la calle. Mismo trato que
+      # llama.rn (auditoría de la 0.1.143: seguía abierto a Dependabot):
+      # PR manual que pasa la puerta con scripts/embed-probes.mjs.
+      - dependency-name: "node-llama-cpp"
     # Un solo PR semanal para parches y menores; las mayores llegan aparte
     # porque suelen romper la compilación nativa y hay que revisarlas a mano.
     groups:

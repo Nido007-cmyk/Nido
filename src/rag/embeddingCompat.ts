@@ -19,15 +19,24 @@
  * cosine similarity across the two runs to clear the floor below
  * (0.99988). Below the floor, the upgrade does not ship — or the packs
  * are re-embedded first. This module is the pure check. The runnable
- * gate is scripts/check-embedding-compat.mjs, fed by two captures
- * from scripts/embed-probes.mjs over the fixed probe set
- * (scripts/embedding-probes.json); AGENTS.md (step 10) makes it a
- * required step before any version that changes the llama.rn pin,
- * and Dependabot never proposes that pin. (Until the 0.1.143 audit
- * wired this up, nothing called the check and this comment claimed
- * a release step that did not exist.) The unit tests pin the math
- * and the fail-closed edges with synthetic vectors whose cosines
- * are known exactly.
+ * gate is scripts/check-embedding-compat.mjs, fed by two captures of
+ * the fixed probe set (src/rag/embeddingProbes.json) made WITH THE
+ * ENGINE BEING UPGRADED:
+ *
+ * - llama.rn (the phone's engine): both captures on the same phone,
+ *   with the same embedding model, by scripts/embed-probes-device.mjs
+ *   (src/eval/embedProbeRequest.ts in a development build) — one with
+ *   the current pin, one with the candidate.
+ * - node-llama-cpp (the desktop engine that builds the packs): both
+ *   captures by scripts/embed-probes.mjs, old version and new.
+ *
+ * The script refuses two captures whose model, prefix or engine differ.
+ * AGENTS.md (step 10) makes it a required step before any version that
+ * changes either pin, and Dependabot proposes neither. (0.1.143 audit,
+ * second pass: the first wiring captured only with node-llama-cpp, so
+ * a llama.rn bump compared the desktop engine with itself and always
+ * passed.) The unit tests pin the math and the fail-closed edges with
+ * synthetic vectors whose cosines are known exactly.
  *
  * Fail-closed throughout: an empty probe set, a probe-count or
  * dimension mismatch, or a non-finite value anywhere is a failed gate,

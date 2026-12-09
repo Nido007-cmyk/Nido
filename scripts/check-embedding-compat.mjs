@@ -13,12 +13,13 @@
  * Uso:
  *   node scripts/check-embedding-compat.mjs <vectores-base.json> <vectores-candidato.json> [--floor 0.99988]
  *
- * Cada fichero es la salida de scripts/embed-probes.mjs (un objeto
- * { model, prefix, vectors }) o, en su forma simple, un array JSON
- * con un vector por texto sonda, en el mismo orden en los dos
- * ficheros. Si los dos ficheros declaran modelo o prefijo y no
- * coinciden, la puerta no pasa: comparar peras con manzanas no es
- * pasar la puerta.
+ * Cada fichero es la salida de scripts/embed-probes-device.mjs (el
+ * teléfono, llama.rn) o de scripts/embed-probes.mjs (escritorio,
+ * node-llama-cpp) — un objeto { model, prefix, engine, vectors } — o,
+ * en su forma simple, un array JSON con un vector por texto sonda, en
+ * el mismo orden en los dos ficheros. Si los dos ficheros declaran
+ * modelo, prefijo o motor y no coinciden, la puerta no pasa: comparar
+ * peras con manzanas no es pasar la puerta.
  *
  * Sale con 0 solo si TODAS las sondas superan el suelo (por defecto
  * el EMBEDDING_COMPAT_FLOOR de src/rag/embeddingCompat.ts, 0.99988);
@@ -27,7 +28,8 @@
  * distintos, valores no finitos): la puerta es fail-closed también
  * en este script. Con 2 si falta un argumento o un fichero no se
  * puede leer o parsear. Es paso obligado antes de publicar una
- * versión que cambie el pin de llama.rn (AGENTS.md, punto 10).
+ * versión que cambie el pin de llama.rn o el de node-llama-cpp
+ * (AGENTS.md, punto 10).
  */
 import { mkdtempSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -61,7 +63,7 @@ function readVectors(file) {
   const parsed = JSON.parse(readFileSync(file, "utf8"));
   if (Array.isArray(parsed)) return { meta: {}, vectors: parsed };
   if (parsed && Array.isArray(parsed.vectors)) {
-    return { meta: { model: parsed.model, prefix: parsed.prefix }, vectors: parsed.vectors };
+    return { meta: { model: parsed.model, prefix: parsed.prefix, engine: parsed.engine }, vectors: parsed.vectors };
   }
   throw new Error(`${file}: ni un array de vectores ni un objeto { vectors }`);
 }
@@ -75,12 +77,16 @@ try {
   process.exit(2);
 }
 
-for (const key of ["model", "prefix"]) {
+// El motor tiene que ser el mismo en las dos capturas (llama.rn contra
+// llama.rn para una subida del teléfono; node-llama-cpp contra
+// node-llama-cpp para una del constructor de paquetes): comparar el
+// motor de escritorio con el del teléfono no mide la subida de ninguno.
+for (const key of ["model", "prefix", "engine"]) {
   const a = base.meta[key];
   const b = candidate.meta[key];
   if (a !== undefined && b !== undefined && a !== b) {
     console.error(
-      `check-embedding-compat: PUERTA NO SUPERADA — los ficheros no declaran el mismo ${key} («${a}» contra «${b}»); hay que capturar los dos con el mismo modelo y prefijo.`
+      `check-embedding-compat: PUERTA NO SUPERADA — los ficheros no declaran el mismo ${key} («${a}» contra «${b}»); hay que capturar los dos con el mismo modelo, prefijo y motor.`
     );
     process.exit(1);
   }

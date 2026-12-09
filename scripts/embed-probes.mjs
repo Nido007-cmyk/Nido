@@ -7,16 +7,24 @@
 
 /**
  * embed-probes.mjs — captura los vectores del conjunto sonda fijo
- * (scripts/embedding-probes.json) con el motor de embeddings que se
- * le pase, para la puerta de compatibilidad de embeddings
- * (src/rag/embeddingCompat.ts, scripts/check-embedding-compat.mjs).
+ * (src/rag/embeddingProbes.json) con node-llama-cpp, el motor de
+ * ESCRITORIO que construye los paquetes, para la puerta de
+ * compatibilidad de embeddings (src/rag/embeddingCompat.ts,
+ * scripts/check-embedding-compat.mjs).
+ *
+ * Sirve para la subida de node-llama-cpp (captura con la versión vieja y
+ * con la nueva). NO sirve para la subida de llama.rn, el motor del
+ * teléfono: para esa, las dos capturas se hacen en el teléfono con
+ * scripts/embed-probes-device.mjs (auditoría de la 0.1.143: con este
+ * script la puerta comparaba node-llama-cpp consigo mismo y pasaba
+ * siempre).
  *
  * Uso:
  *   node scripts/embed-probes.mjs <modelo.gguf> <salida.json> [--prefix "passage: "]
  *
  * Incrusta las sondas con node-llama-cpp (la misma vía de escritorio
  * que scripts/build-knowledge-pack.mjs usa para los paquetes) y
- * escribe un JSON { model, prefix, vectors } con un vector por
+ * escribe un JSON { model, prefix, engine, vectors } con un vector por
  * sonda, en el orden del fichero de sondas. La captura de la línea
  * base se hace con el motor vigente y la de la candidata con el
  * motor nuevo, con el MISMO fichero de modelo y el mismo prefijo;
@@ -48,9 +56,9 @@ if (!modelPath || !outPath) {
   process.exit(2);
 }
 
-const probes = JSON.parse(readFileSync(path.join(here, "embedding-probes.json"), "utf8"));
+const probes = JSON.parse(readFileSync(path.join(here, "..", "src", "rag", "embeddingProbes.json"), "utf8"));
 if (!Array.isArray(probes) || probes.length === 0 || probes.some((p) => typeof p !== "string")) {
-  console.error("scripts/embedding-probes.json no es una lista de textos válida.");
+  console.error("src/rag/embeddingProbes.json no es una lista de textos válida.");
   process.exit(2);
 }
 
@@ -68,6 +76,6 @@ await model.dispose();
 
 writeFileSync(
   outPath,
-  JSON.stringify({ model: path.basename(modelPath), prefix, vectors }, null, 1) + "\n"
+  JSON.stringify({ model: path.basename(modelPath), prefix, engine: "node-llama-cpp", vectors }, null, 1) + "\n"
 );
 console.log(`embed-probes: ${vectors.length} sondas × ${vectors[0]?.length ?? 0} dimensiones → ${outPath}`);
