@@ -9,9 +9,10 @@
  * términos del relevo vivía solo en la tarjeta de la pantalla NIDO, y el
  * asistente podía emparejar (nido_pair) y enviar (nido_send_message)
  * desde el chat sin haberla aceptado. La exige ahora el mensajero en
- * startLink, connectPeer, pairWith y sendChat. Aquí se quita la marca
- * global de vitest.setup.mts y se prueba la puerta real contra los
- * ajustes.
+ * startLink, connectPeer, pairWith y sendChat. Aquí se quita la
+ * respuesta fija de vitest.setup.mts y se prueba la puerta real contra
+ * los ajustes; y se prueba que el punto de inyección no actúa fuera de
+ * NODE_ENV === "test".
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setFeatureOverrideForTests } from "../config/featureFlags";
@@ -47,22 +48,21 @@ vi.mock("../models/settings", async (importOriginal) => {
 });
 
 import { NidoMessenger } from "./messenger";
+import { setP2pTermsGateForTests } from "./termsGate";
 import { generateIdentity, generateSigningKeypair } from "./crypto";
 import { encodePairingPayload } from "./pairing";
 
-const FLAG = "__NIDO_TEST_P2P_TERMS_ACCEPTED__";
-const g = globalThis as Record<string, unknown>;
 
 beforeEach(() => {
   setFeatureOverrideForTests("p2p.ratchetV5", false);
   setFeatureOverrideForTests("p2p.relay", false);
   resetP2PMem(mem);
   setTestSecureBackend(createMemorySecureBackend());
-  delete g[FLAG];
+  setP2pTermsGateForTests(null);
   terms.accepted = false;
 });
 afterEach(() => {
-  g[FLAG] = true;
+  setP2pTermsGateForTests(async () => true);
 });
 
 const code = () => {
@@ -98,5 +98,23 @@ describe("puerta de términos del relevo, en el mensajero", () => {
     expect(await m.contacts()).toHaveLength(1);
     const { queued } = await m.sendChat("beto", "hola");
     expect(queued).toBe(true);
+  });
+});
+
+describe("el punto de inyección no actúa fuera de pruebas (verificación de la casa, B-2)", () => {
+  it("con NODE_ENV distinto de test, fijar la puerta no cambia nada", async () => {
+    const { p2pTermsAccepted } = await import("./termsGate");
+    const prev = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = "production";
+      setP2pTermsGateForTests(async () => true);
+      terms.accepted = false;
+      expect(await p2pTermsAccepted()).toBe(false);
+    } finally {
+      process.env.NODE_ENV = prev;
+    }
+    // En test sí actúa, y beforeEach lo dejó en null: manda el ajuste.
+    terms.accepted = true;
+    expect(await p2pTermsAccepted()).toBe(true);
   });
 });

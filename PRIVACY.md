@@ -170,7 +170,7 @@ Si descargas el modelo de voz Whisper (unos 148 MB, desde Ajustes), el dictado l
 - NIDO pide a tu teclado que no aprenda de lo que escribes en la app (teclado incógnito). Los teclados principales lo respetan; NIDO no puede obligar a uno que lo ignore.
 - Crea un respaldo cifrado y guarda tú la clave. Si pierdes la clave, nadie puede recuperar los datos, tampoco quienes mantienen el proyecto.
 
-## Denunciar respuestas y contactos
+## Reportar respuestas y denunciar contactos
 
 Cada respuesta de la IA tiene un botón **Reportar**. Al tocarlo se abre tu propia app de correo con un borrador dirigido al proyecto (la pregunta, la respuesta y la versión de la app) y, cuando el borrador se abre, la respuesta queda marcada como reportada en tu teléfono. NIDO no lo envía: tú lo lees, lo editas y decides si lo mandas. Si no se abre ninguna app de correo, no se marca nada y puedes volver a intentarlo. La marca se queda en tu teléfono y se borra con el chat.
 

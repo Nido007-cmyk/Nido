@@ -91,6 +91,12 @@ clásica de falsa confianza.
   hacia atrás solo si se declara soportado.
 - **Known-risk policy:** riesgos conocidos se listan por escrito y cada tester
   los acepta explícitamente; ningún riesgo de las 8 clases bloqueantes.
+- **Cara pública:** los README y ARCHITECTURE anuncian la versión nueva en
+  el PR de la release y, tras publicar, los README del PC (repositorio
+  público y de desarrollo), la portada de la
+  web y su página de instalación llevan las versiones y huellas vigentes,
+  copiadas del `.sha256` de cada release (`scripts/check-public-face.mjs`;
+  procedimiento en `AGENTS.md`, punto 9 y «Tras la release»).
 
 ### 2.3 BETA
 

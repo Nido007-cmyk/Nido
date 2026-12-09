@@ -7,8 +7,9 @@
 /**
  * 0.1.125 (etapa 3) — dictado con Whisper, en el teléfono y sin internet.
  *
- * Decisiones del dueño: modelo «base» multilingüe (~145 MB) y «Whisper
- * primero, Android de respaldo». PocketPal usa whisper.rn para lo mismo;
+ * Decisiones del dueño: modelo «base» multilingüe (unos 148 MB: el
+ * catálogo fija sizeBytes 147.951.465; la decisión se dijo como «~145 MB»)
+ * y «Whisper primero, Android de respaldo». PocketPal usa whisper.rn para lo mismo;
  * NIDO lo hace con sus propias reglas:
  *  - El modelo es una entrada del catálogo firmado (whisper-base) y pasa
  *    por la puerta de confianza antes de abrirse (assertTrustedModelFile).

@@ -1,10 +1,12 @@
 import { vi } from "vitest";
 
-// Puerta de términos del relevo (messenger.assertTermsAccepted): las
-// baterías del relevo emparejan, conectan y envían sin pasar por la
-// tarjeta de términos de la pantalla NIDO. Se dan por aceptados aquí;
-// src/p2p/p2pTermsGate.test.ts quita la marca y prueba la puerta real.
-(globalThis as { __NIDO_TEST_P2P_TERMS_ACCEPTED__?: boolean }).__NIDO_TEST_P2P_TERMS_ACCEPTED__ = true;
+// Puerta de términos del relevo (src/p2p/termsGate.ts): las baterías del
+// relevo emparejan, conectan y envían sin pasar por la tarjeta de términos
+// de la pantalla NIDO. Se dan por aceptados aquí; p2pTermsGate.test.ts
+// vuelve a la puerta real. El punto de inyección solo actúa con
+// NODE_ENV === "test" (verificación de la casa, B-2).
+import { setP2pTermsGateForTests } from "./src/p2p/termsGate";
+setP2pTermsGateForTests(async () => true);
 
 /**
  * vitest.setup.mts — mocks globales para módulos nativos.

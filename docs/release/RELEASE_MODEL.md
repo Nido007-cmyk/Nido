@@ -91,6 +91,13 @@ of false confidence.
   backward only if declared supported.
 - **Known-risk policy:** known risks listed in writing and each tester
   accepts them explicitly; no risk from the 8 blocking classes.
+- **Public face:** the READMEs and ARCHITECTURE announce the new version
+  in the release PR, and after publishing, the PC READMEs (public and
+  development repository), the website's
+  front page and its install page carry the current versions and
+  fingerprints, copied from each release's `.sha256`
+  (`scripts/check-public-face.mjs`; procedure in `AGENTS.md`, point 9
+  and "After the release").
 
 ### 2.3 BETA
 
