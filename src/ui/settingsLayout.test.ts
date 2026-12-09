@@ -9,6 +9,9 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import es from "../i18n/locales/es.json";
+import en from "../i18n/locales/en.json";
+import pt from "../i18n/locales/pt.json";
 
 const SETTINGS = readFileSync(new URL("./ModelSetupScreen.tsx", import.meta.url), "utf8");
 const ABOUT = readFileSync(new URL("./AboutScreen.tsx", import.meta.url), "utf8");
@@ -98,6 +101,41 @@ describe("Ajustes por grupos (0.1.55)", () => {
     expect(CHAT).toContain("chatScreen.toneChip");
     expect(CHAT).toContain("chatScreen.researchChip");
     expect(CHAT).toContain("setDeepResearchMode(next)");
+  });
+});
+
+describe("pulido 2026-12-08 (P3): el registro de red vive en Diagnóstico y avanzado", () => {
+  const heading = (g: string) => SETTINGS.indexOf(`{t("settingsGroups.${g}")}</Text>`);
+  const checkAt = SETTINGS.indexOf('match(t("settingsMore.checkSection")');
+
+  it("la sección sigue existiendo una sola vez, con sus dos tarjetas", () => {
+    expect(checkAt).toBeGreaterThan(-1);
+    expect(SETTINGS.indexOf('match(t("settingsMore.checkSection")', checkAt + 1)).toBe(-1);
+    const block = SETTINGS.slice(checkAt, checkAt + 600);
+    expect(block).toContain('title={t("settingsMore.checkSection")}');
+    expect(block).toContain("<SecurityStatusCard />");
+    expect(block).toContain("<NetworkAuditCard />");
+  });
+
+  it("ya no está en el grupo de Seguridad: está entre Diagnóstico y Ayuda", () => {
+    expect(checkAt).toBeGreaterThan(heading("diagnostics"));
+    expect(checkAt).toBeLessThan(heading("help"));
+    const enSeguridad = SETTINGS.slice(heading("security"), heading("assistant"));
+    expect(enSeguridad).not.toContain("settingsMore.checkSection");
+  });
+
+  it("su match la sigue encontrando, también por el nombre del grupo nuevo", () => {
+    const matchLine = SETTINGS.slice(checkAt, SETTINGS.indexOf("&& (", checkAt));
+    expect(matchLine).toContain('t("settingsMore.checkSection")');
+    expect(matchLine).toContain('t("securityStatus.title")');
+    expect(matchLine).toContain('t("networkLog.title")');
+    expect(matchLine).toContain('t("settingsGroups.diagnostics")');
+  });
+
+  it("el grupo se llama «Diagnóstico y avanzado» en los tres idiomas", () => {
+    expect(es.settingsGroups.diagnostics).toBe("Diagnóstico y avanzado");
+    expect(en.settingsGroups.diagnostics).toBe("Diagnostics and advanced");
+    expect(pt.settingsGroups.diagnostics).toBe("Diagnóstico e avançado");
   });
 });
 

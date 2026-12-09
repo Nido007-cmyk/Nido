@@ -260,7 +260,9 @@
       "errorText": "Verifique sua conexão e tente novamente. Nada foi instalado ainda.",
       "tryAgain": "Tentar novamente",
       "autoRetrying": "Tentando novamente automaticamente em {{seconds}}s (tentativa {{attempt}} de {{max}})…",
-      "restartStuck": "Transferências travadas? Reiniciar"
+      "restartStuck": "Transferências travadas? Reiniciar",
+      "whileYouWaitTitle": "Enquanto você espera",
+      "whileYouWaitText": "Emergência e a biblioteca de guias já funcionam: não precisam do modelo. Abra se precisar e volte quando quiser; a transferência continua."
     },
     "step4": {
       "settingUp": "Organizando seu conhecimento",
@@ -2227,7 +2229,7 @@
     "memory": "Memória e conversas",
     "appearance": "Aparência, idioma e voz",
     "backup": "Backup",
-    "diagnostics": "Diagnóstico",
+    "diagnostics": "Diagnóstico e avançado",
     "help": "Ajuda e informação",
     "danger": "Zona de perigo"
   },

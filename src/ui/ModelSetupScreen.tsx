@@ -95,7 +95,14 @@ const NPU_SKIPPED_LABELS = MODEL_CATALOG.filter((m) => m.kind === "llm" && !htpA
   .join(", ");
 
 type Props =
-  | { mode: "required"; onReady: () => void; onKeyLossError?: (e: KeyLossError) => void }
+  | {
+      mode: "required";
+      onReady: () => void;
+      onKeyLossError?: (e: KeyLossError) => void;
+      /** Pulido 2026-12-08: se reenvían al asistente; abren las capas sin modelo de App. */
+      onOpenEmergency?: () => void;
+      onOpenLibrary?: () => void;
+    }
   | OptionalProps;
 
 /** 0.1.55: Settings also opens Mi memoria, the execution telemetry and About. */
@@ -707,8 +714,20 @@ export function ModelSetupScreen(props: Props) {
 
   // If required on first run, display the 3-step Setup Wizard!
   if (requiredMode) {
-    const p = props as { onReady: () => void; onKeyLossError?: (e: KeyLossError) => void };
-    return <SetupWizardScreen onReady={p.onReady} onKeyLossError={p.onKeyLossError} />;
+    const p = props as {
+      onReady: () => void;
+      onKeyLossError?: (e: KeyLossError) => void;
+      onOpenEmergency?: () => void;
+      onOpenLibrary?: () => void;
+    };
+    return (
+      <SetupWizardScreen
+        onReady={p.onReady}
+        onKeyLossError={p.onKeyLossError}
+        onOpenEmergency={p.onOpenEmergency}
+        onOpenLibrary={p.onOpenLibrary}
+      />
+    );
   }
 
   if (showBackupScreen) {
@@ -858,12 +877,6 @@ export function ModelSetupScreen(props: Props) {
                 thumbColor={colors.bg.card}
               />
             </View>
-          </AccordionSection>
-        )}
-        {match(t("settingsMore.checkSection"), t("securityStatus.title"), t("networkLog.title")) && (
-          <AccordionSection key={`101-${searchKey}`} defaultOpen={searching} icon="security" title={t("settingsMore.checkSection")}>
-            <SecurityStatusCard />
-            <NetworkAuditCard />
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.assistant")}</Text>}
@@ -1337,6 +1350,18 @@ export function ModelSetupScreen(props: Props) {
         {match(t("settingsMore.crashSection"), t("crashReport.title")) && (
           <AccordionSection key={`105-${searchKey}`} defaultOpen={searching} icon="activity" title={t("settingsMore.crashSection")}>
             <CrashReportCard />
+          </AccordionSection>
+        )}
+        {/* Pulido 2026-12-08: la comprobación de seguridad y el registro
+            de red vivían en el grupo de Seguridad; son diagnóstico, y
+            aquí quedan junto a las mediciones y los fallos. Nada se
+            quita: la sección es la misma, con las mismas tarjetas, y su
+            match suma el nombre del grupo nuevo para seguir
+            encontrándola también por él. */}
+        {match(t("settingsMore.checkSection"), t("securityStatus.title"), t("networkLog.title"), t("settingsGroups.diagnostics")) && (
+          <AccordionSection key={`101-${searchKey}`} defaultOpen={searching} icon="security" title={t("settingsMore.checkSection")}>
+            <SecurityStatusCard />
+            <NetworkAuditCard />
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.help")}</Text>}

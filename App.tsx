@@ -700,6 +700,8 @@ function AppContent() {
         <ModelSetupScreen
           mode="required"
           onReady={() => setScreen("chat")}
+          onOpenEmergency={() => setEmergencyOpen(true)}
+          onOpenLibrary={() => setLibraryOpen(true)}
           onKeyLossError={(e) => {
             // N4: el indexado del wizard detectó pérdida de clave — la misma
             // pantalla honesta de recuperación que usa el gate de arranque.
