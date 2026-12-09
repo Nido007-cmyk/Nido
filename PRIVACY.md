@@ -82,7 +82,7 @@ Reading answers aloud uses your phone's system voice engine. NIDO skips the voic
 
 Every AI answer has a **Report** button. Tapping it opens your own email app with a draft addressed to the project (the question, the answer and the app version), and once the draft opens the answer is marked as reported on your phone. NIDO does not send it: you read it, edit it and decide whether to send it. If no email app opens, nothing is marked and you can try again. The mark stays on your phone and is deleted with the chat.
 
-In the phone-to-phone relay you can **block** any contact (nothing they send reaches you, and you cannot send to them; the conversation stays on your phone) and **report** a contact: as with answers, your email app opens with a draft that contains only the contact's name and the first characters of their public fingerprint, never your messages, and once it opens the report is marked on your phone. Before you use the relay for the first time, the app shows a short terms card you have to accept.
+In NIDO messages you can **block** any contact (nothing they send reaches you, and you cannot send to them; the conversation stays on your phone) and **report** a contact: as with answers, your email app opens with a draft that contains only the contact's name and the first characters of their public fingerprint, never your messages, and once it opens the report is marked on your phone. Before you use NIDO messages for the first time, the app shows a short terms card you have to accept.
 
 ## Children
 
@@ -174,7 +174,7 @@ Si descargas el modelo de voz Whisper (unos 148 MB, desde Ajustes), el dictado l
 
 Cada respuesta de la IA tiene un botón **Reportar**. Al tocarlo se abre tu propia app de correo con un borrador dirigido al proyecto (la pregunta, la respuesta y la versión de la app) y, cuando el borrador se abre, la respuesta queda marcada como reportada en tu teléfono. NIDO no lo envía: tú lo lees, lo editas y decides si lo mandas. Si no se abre ninguna app de correo, no se marca nada y puedes volver a intentarlo. La marca se queda en tu teléfono y se borra con el chat.
 
-En el relevo de teléfono a teléfono puedes **bloquear** a cualquier contacto (nada de lo que envíe te llega, y tú no puedes enviarle nada; la conversación se queda en tu teléfono) y **denunciar** a un contacto: como con las respuestas, tu app de correo se abre con un borrador que solo lleva el nombre del contacto y los primeros caracteres de su huella pública, nunca tus mensajes, y cuando se abre la denuncia queda marcada en tu teléfono. Antes de usar el relevo por primera vez, la app enseña una tarjeta corta de condiciones que tienes que aceptar.
+En Mensajes NIDO puedes **bloquear** a cualquier contacto (nada de lo que envíe te llega, y tú no puedes enviarle nada; la conversación se queda en tu teléfono) y **denunciar** a un contacto: como con las respuestas, tu app de correo se abre con un borrador que solo lleva el nombre del contacto y los primeros caracteres de su huella pública, nunca tus mensajes, y cuando se abre la denuncia queda marcada en tu teléfono. Antes de usar Mensajes NIDO por primera vez, la app enseña una tarjeta corta de condiciones que tienes que aceptar.
 
 ## Menores
 

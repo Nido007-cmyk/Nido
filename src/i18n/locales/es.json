@@ -901,8 +901,8 @@
     "tabPacks": "Paquetes",
     "noContactsTitle": "Sin contactos todavía",
     "noContactsBody": "Empareja tu primer contacto en la pestaña Contactos: muestra tu código QR y pega el código del otro como texto.",
-    "termsTitle": "Antes de usar el relevo entre amigos",
-    "termsBody": "El relevo te deja hablar con personas que emparejas con un código, directo entre teléfonos, sin servidores.\n\n• Solo hablas con quien tú emparejas: nadie más puede escribirte.\n• Tú respondes de lo que envías.\n• No uses el relevo para infringir la ley ni para dañar a nadie.\n• Si alguien te molesta, puedes bloquearlo (deja de llegarte todo lo suyo) y denunciarlo desde su contacto.\n• Las respuestas de la IA pueden estar mal: NIDO no es médico, abogado ni servicio de emergencias.\n\nLos términos completos están en el documento de términos del proyecto.",
+    "termsTitle": "Antes de usar Mensajes NIDO",
+    "termsBody": "Mensajes NIDO te deja hablar con personas que emparejas con un código, directo entre teléfonos, sin servidores.\n\n• Solo hablas con quien tú emparejas: nadie más puede escribirte.\n• Tú respondes de lo que envías.\n• No uses Mensajes NIDO para infringir la ley ni para dañar a nadie.\n• Si alguien te molesta, puedes bloquearlo (deja de llegarte todo lo suyo) y denunciarlo desde su contacto.\n• Las respuestas de la IA pueden estar mal: NIDO no es médico, abogado ni servicio de emergencias.\n\nLos términos completos están en el documento de términos del proyecto.",
     "termsAccept": "Entiendo y acepto",
     "termsSaveFailed": "No se pudo guardar tu aceptación. Inténtalo de nuevo.",
     "block": "Bloquear",
@@ -1127,7 +1127,7 @@
   "p2p": {
     "sendChatEmpty": "El mensaje está vacío.",
     "sendChatBlocked": "Bloqueaste a {{name}}: no se le puede enviar nada. Desbloquéalo en su contacto si quieres escribirle.",
-    "termsRequired": "Antes de usar el relevo entre amigos, acepta sus condiciones en la pestaña NIDO.",
+    "termsRequired": "Antes de usar Mensajes NIDO, acepta sus condiciones en la pestaña NIDO.",
     "sendChatTooLong": "Mensaje demasiado largo (máx. 4000 caracteres).",
     "sendChatContactNotFound": "No tienes ningún contacto NIDO llamado \"{{name}}\". Empareja primero escaneando su QR.",
     "sendChatContactAmbiguous": "Hay {{count}} contactos NIDO llamados \"{{name}}\". No sé a cuál te refieres; elige uno:\n{{options}}"
