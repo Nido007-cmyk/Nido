@@ -50,4 +50,36 @@ describe("cleanCitations", () => {
     const text = "Rivers are sources of fresh water. Filter it before drinking.";
     expect(cleanCitations(text, 6)).toBe(text);
   });
+
+  it("shows a repeated marker once, side by side", () => {
+    expect(cleanCitations("The menu lists rice [2] [2] and beans.", 6)).toBe("The menu lists rice [2] and beans.");
+    expect(cleanCitations("Rice [2] [2].", 6)).toBe("Rice [2].");
+  });
+
+  it("shows a repeated marker once, across a full stop", () => {
+    expect(cleanCitations("It ended in 1918 [1]. [1] The treaty followed.", 6)).toBe(
+      "It ended in 1918 [1]. The treaty followed."
+    );
+    expect(cleanCitations("It ended in 1918 [1] . [1] The treaty followed.", 6)).toBe(
+      "It ended in 1918 [1]. The treaty followed."
+    );
+    expect(cleanCitations("It ended in 1918 [1]. [1].", 6)).toBe("It ended in 1918 [1].");
+  });
+
+  it("keeps different numbers and a lone marker after a number in the text", () => {
+    const two = "Growth came first [1]. [2] Jobs followed.";
+    expect(cleanCitations(two, 6)).toBe(two);
+    const year = "He became Emperor of the French in 1804. [1]";
+    expect(cleanCitations(year, 6)).toBe(year);
+  });
+
+  it("moves markers stranded after the last full stop inside it", () => {
+    expect(cleanCitations("The menu lists rice [3]. [2]", 6)).toBe("The menu lists rice [3][2].");
+    expect(cleanCitations("The menu lists rice [3]. [2] ", 6)).toBe("The menu lists rice [3][2].");
+  });
+
+  it("does not move trailing markers when the source count is unknown", () => {
+    const text = "The menu lists rice [3]. [2]";
+    expect(cleanCitations(text, undefined)).toBe(text);
+  });
 });

@@ -227,6 +227,19 @@ describe("piezas internas", () => {
     expect(detectTextLang("La fotosíntesis es el proceso que usan las plantas para obtener energía")).toBe("es");
     expect(detectTextLang("A fotossíntese é o processo que as plantas usam para obter energia não")).toBe("pt");
     expect(detectTextLang("Hola")).toBeNull();
+    // Una terminación solo portuguesa decide cuando las pistas no llegan;
+    // una fórmula sola sigue sin veredicto (pasa como «poco que juzgar»),
+    // y la grafía española gemela (héroes) no se vuelve portuguesa.
+    expect(detectTextLang("Compare a Revolução Francesa")).toBe("pt");
+    expect(detectTextLang("30 C = 86 F")).toBeNull();
+    expect(detectTextLang("Cuatro héroes llegaron ayer")).toBeNull();
+    // En un texto largo la terminación no decide: puede ser mixto (un
+    // documento trilingüe no es «portugués» por contener «refeições»).
+    expect(
+      detectTextLang(
+        "granite marble basalt quartz feldspar mica schist gneiss granite marble quartz feldspar mica schist gneiss refeicoes granite marble basalt quartz feldspar"
+      )
+    ).toBeNull();
   });
   it("isAbstention reconoce el 'no lo sé' en los 3 idiomas", () => {
     for (const s of [
