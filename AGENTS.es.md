@@ -126,6 +126,21 @@ de `package.json` en `main`) va acompañada, en el mismo PR, de:
    `ARCHITECTURE.es.md`. La CI exige la parte de este repo con
    `node scripts/check-public-face.mjs` (la 0.1.142 salió con todo eso
    todavía en la 0.1.141).
+10. Si la versión cambia el pin de `llama.rn` (el motor de inferencia),
+    la puerta de compatibilidad de embeddings tiene que pasar antes de
+    publicar: capturar el conjunto sonda fijo
+    (`scripts/embedding-probes.json`) con el motor viejo y con el
+    nuevo — `node scripts/embed-probes.mjs <modelo.gguf> <salida.json>`
+    para cada uno, con el mismo fichero de modelo y el mismo prefijo —
+    y después `node scripts/check-embedding-compat.mjs <viejo.json>
+    <nuevo.json>` tiene que salir con 0 (el coseno de cada sonda
+    ≥ 0.99988, el suelo de `src/rag/embeddingCompat.ts`). Por debajo
+    del suelo el motor no se publica, o los paquetes se re-incrustan
+    primero: cada paquete en la calle se incrustó con el motor
+    vigente, y un motor que deriva deshace sus vectores sin hacer
+    ruido. Dependabot nunca propone subidas de `llama.rn` (ver
+    `.github/dependabot.yml`): una subida del motor es un PR manual
+    que lleva la salida de la puerta.
 
 Tras la release:
 
