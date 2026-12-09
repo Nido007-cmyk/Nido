@@ -860,12 +860,6 @@ export function ModelSetupScreen(props: Props) {
             </View>
           </AccordionSection>
         )}
-        {match(t("settingsMore.checkSection"), t("securityStatus.title"), t("networkLog.title")) && (
-          <AccordionSection key={`101-${searchKey}`} defaultOpen={searching} icon="security" title={t("settingsMore.checkSection")}>
-            <SecurityStatusCard />
-            <NetworkAuditCard />
-          </AccordionSection>
-        )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.assistant")}</Text>}
         {match(t("modelSetupScreen.sections.tone"), t("personalitySettings.title"), t("personalitySettings.deepResearchTitle"), t("personalitySettings.adaptiveRoutingTitle"), t("personalitySettings.maxOutputTokens")) && (
           <AccordionSection key={`2-${searchKey}`} defaultOpen={searching} icon="chat" title={t("modelSetupScreen.sections.tone")}>
@@ -1337,6 +1331,18 @@ export function ModelSetupScreen(props: Props) {
         {match(t("settingsMore.crashSection"), t("crashReport.title")) && (
           <AccordionSection key={`105-${searchKey}`} defaultOpen={searching} icon="activity" title={t("settingsMore.crashSection")}>
             <CrashReportCard />
+          </AccordionSection>
+        )}
+        {/* Pulido 2026-12-08: la comprobación de seguridad y el registro
+            de red vivían en el grupo de Seguridad; son diagnóstico, y
+            aquí quedan junto a las mediciones y los fallos. Nada se
+            quita: la sección es la misma, con las mismas tarjetas, y su
+            match suma el nombre del grupo nuevo para seguir
+            encontrándola también por él. */}
+        {match(t("settingsMore.checkSection"), t("securityStatus.title"), t("networkLog.title"), t("settingsGroups.diagnostics")) && (
+          <AccordionSection key={`101-${searchKey}`} defaultOpen={searching} icon="security" title={t("settingsMore.checkSection")}>
+            <SecurityStatusCard />
+            <NetworkAuditCard />
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.help")}</Text>}
