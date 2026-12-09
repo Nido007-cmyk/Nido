@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.142-alpha"><img alt="Version: 0.1.142-alpha" src="https://img.shields.io/badge/version-0.1.142--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.143-alpha"><img alt="Version: 0.1.143-alpha" src="https://img.shields.io/badge/version-0.1.143--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -87,6 +87,19 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   the source cards are shown only while that conversation is open; when you
   reopen it later, the line saying where each sentence came from is what
   stays.
+- **Useful while you wait** (0.1.143): while the model downloads,
+  the setup points you to the Emergency tab and the guide library,
+  which already work with no model at all. The network check now
+  lives under Settings → Diagnostics and advanced.
+- **Clearer catalog, tidier answers** (0.1.143): every model is
+  described in plain words in English, Spanish and Portuguese;
+  Phi-3.5-mini is retired for new setups (if your phone has it, it
+  keeps working, and if it left a download half done or an old file
+  behind, its card is back so you can finish it or free the space);
+  a source marker repeated in an answer is shown once; and
+  Portuguese written with its own letters (ç, õ) is recognised
+  exactly, so words like "tomatoes" or "Macao" no longer send a
+  search down the wrong language.
 - **Draft model for Qwen2.5-7B, experimental** (0.1.127): on phones with
   8 GB or more you can turn on Settings → AI Models → "Draft model for
   Qwen2.5-7B": Qwen2.5-0.5B proposes tokens and Qwen2.5-7B checks them in one
@@ -338,7 +351,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.142-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.142-alpha).
+   [v0.1.143-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.143-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4

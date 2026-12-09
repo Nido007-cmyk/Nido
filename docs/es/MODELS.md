@@ -242,9 +242,11 @@ dos fallos seguidos en la misma versión de la app, va directo a Android.
 ## Entrega: descarga única en la primera ejecución
 
 Los dos assets requeridos (Qwen2.5-1.5B y el modelo de embeddings) se declaran con
-`required: true` en `src/models/manifest.ts` (alrededor de 1 GB en total). Phi-3.5-mini,
-Qwen2.5-7B, LFM2.5-8B-A1B y Gemma 4 E4B son sugerencias opcionales en el mismo
-catálogo. La
+`required: true` en `src/models/manifest.ts` (alrededor de 1 GB en total). Qwen2.5-7B, LFM2.5-8B-A1B y Gemma 4 E4B son sugerencias opcionales en el mismo
+catálogo. Phi-3.5-mini lo fue hasta la 0.1.143: queda retirado para las
+instalaciones nuevas (`hidden` en el catálogo) y solo sigue listado en los
+teléfonos que lo tienen, o que guardan bytes suyos (una descarga a medias o
+un archivo desactualizado) por gestionar. La
 app en sí se distribuye pequeña (sin assets multi-GB embebidos, para builds/instalaciones
 rápidas); en el primer arranque muestra una pantalla de configuración obligatoria que
 los descarga — ver `ARCHITECTURE.md` "First-run model setup". Una vez hecho, la app

@@ -265,9 +265,10 @@ dictation goes straight to Android.
 ## Delivery: one-time first-run download
 
 The two required assets (Qwen2.5-1.5B and the embedding model) are declared with
-`required: true` in `src/models/manifest.ts` (about 1 GB total). Phi-3.5-mini,
-Qwen2.5-7B, LFM2.5-8B-A1B and Gemma 4 E4B are optional suggestions in the same
-catalog. The
+`required: true` in `src/models/manifest.ts` (about 1 GB total). Qwen2.5-7B, LFM2.5-8B-A1B and Gemma 4 E4B are optional suggestions in the same
+catalog. Phi-3.5-mini was one until 0.1.143: it is retired for new setups
+(`hidden` in the catalog) and stays listed only on phones that have it, or
+that hold bytes of it (a partial download or an outdated file) to manage. The
 app itself ships small (no multi-GB assets baked in, for fast builds/installs);
 on first launch it shows a mandatory setup screen that downloads them — see
 `ARCHITECTURE.md` "First-run model setup". Once done, the app works completely
