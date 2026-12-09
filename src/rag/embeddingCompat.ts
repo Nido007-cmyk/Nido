@@ -18,10 +18,16 @@
  * with the old engine and with the new one, and require every probe's
  * cosine similarity across the two runs to clear the floor below
  * (0.99988). Below the floor, the upgrade does not ship — or the packs
- * are re-embedded first. This module is the pure check; the release
- * process runs it with real vectors from both engines (the unit tests
- * pin the math and the fail-closed edges with synthetic vectors whose
- * cosines are known exactly).
+ * are re-embedded first. This module is the pure check. The runnable
+ * gate is scripts/check-embedding-compat.mjs, fed by two captures
+ * from scripts/embed-probes.mjs over the fixed probe set
+ * (scripts/embedding-probes.json); AGENTS.md (step 10) makes it a
+ * required step before any version that changes the llama.rn pin,
+ * and Dependabot never proposes that pin. (Until the 0.1.143 audit
+ * wired this up, nothing called the check and this comment claimed
+ * a release step that did not exist.) The unit tests pin the math
+ * and the fail-closed edges with synthetic vectors whose cosines
+ * are known exactly.
  *
  * Fail-closed throughout: an empty probe set, a probe-count or
  * dimension mismatch, or a non-finite value anywhere is a failed gate,

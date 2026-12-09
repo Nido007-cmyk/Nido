@@ -155,6 +155,15 @@ of false confidence.
 > fine". Every gate is signed by a human or verified by a deterministic
 > check.
 
+One deterministic check stands outside the channel transitions: a
+version that changes the inference-engine pin (`llama.rn`) must pass
+the embedding-compatibility gate before it ships on any channel —
+every knowledge pack in the field was embedded with the current
+engine, and a drifting engine silently unmakes their vectors. The
+procedure and the floor (cosine ≥ 0.99988 per probe) live in
+AGENTS.md, step 10 (`scripts/embed-probes.mjs`,
+`scripts/check-embedding-compat.mjs`, `src/rag/embeddingCompat.ts`).
+
 ---
 
 ## 4. Decision classification

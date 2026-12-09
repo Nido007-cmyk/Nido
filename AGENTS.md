@@ -121,6 +121,20 @@ changes on `main`) goes with, in the same PR:
    CI run's test figures in `ARCHITECTURE.md` and `ARCHITECTURE.es.md`.
    CI enforces the in-repo part with `node scripts/check-public-face.mjs`
    (0.1.142 shipped with all of these still on 0.1.141).
+10. If the version changes the `llama.rn` pin (the inference engine),
+    the embedding-compatibility gate must pass before publishing:
+    capture the fixed probe set (`scripts/embedding-probes.json`) with
+    the old engine and with the new one —
+    `node scripts/embed-probes.mjs <model.gguf> <out.json>` for each,
+    same model file and prefix — then
+    `node scripts/check-embedding-compat.mjs <old.json> <new.json>`
+    must exit 0 (every probe's cosine ≥ 0.99988, the floor in
+    `src/rag/embeddingCompat.ts`). Below the floor the engine does not
+    ship, or the packs are re-embedded first: every pack in the field
+    was embedded with the current engine, and a drifting engine
+    silently unmakes their vectors. Dependabot never proposes
+    `llama.rn` bumps (see `.github/dependabot.yml`): an engine bump is
+    a manual PR that carries the gate's output.
 
 After the release:
 
