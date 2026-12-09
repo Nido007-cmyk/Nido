@@ -28,12 +28,22 @@ describe("isListedModel — retired models leave the lists, not the phones that 
     expect(isListedModel({ hidden: true }, true)).toBe(true);
   });
 
+  it("a hidden entry with orphan bytes is listed, so they can be managed (auditoría 0.1.143)", () => {
+    // An outdated file (statusOf never deletes it) or a paused partial
+    // download: without the card there is no way to resume or delete
+    // those gigabytes from the app.
+    expect(isListedModel({ hidden: true }, false, true)).toBe(true);
+    expect(isListedModel({ hidden: true }, false, false)).toBe(false);
+    expect(isListedModel({}, false, true)).toBe(true);
+  });
+
   it("Phi-3.5-mini is the retired entry, and it stays in the catalog", () => {
     const phi = MODEL_CATALOG.find((m) => m.id === "phi-3.5-mini-instruct-q4km");
     expect(phi).toBeDefined();
     expect(phi?.hidden).toBe(true);
     expect(isListedModel(phi!, false)).toBe(false);
     expect(isListedModel(phi!, true)).toBe(true);
+    expect(isListedModel(phi!, false, true)).toBe(true);
   });
 
   it("guardrail: nothing required and nothing the setup offers is hidden", () => {

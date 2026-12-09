@@ -962,7 +962,11 @@ export function ModelSetupScreen(props: Props) {
             <Text style={styles.sectionHeading}>{t("modelSetupScreen.installedModels")}</Text>
             <FlatList
               data={[
-                ...MODEL_CATALOG.filter((m) => m.kind === "llm" && isListedModel(m, presence[m.id] ?? false)),
+                ...MODEL_CATALOG.filter(
+                  (m) =>
+                    m.kind === "llm" &&
+                    isListedModel(m, presence[m.id] ?? false, (outdatedIds[m.id] ?? false) || (partialById[m.id] ?? 0) > 0)
+                ),
               ]}
               keyExtractor={(m) => m.id}
               scrollEnabled={false}
@@ -992,7 +996,9 @@ export function ModelSetupScreen(props: Props) {
             <Text style={styles.hapticRowValue}>{t("modelSetupScreen.photoDesc")}</Text>
             <FlatList
               data={MODEL_CATALOG.filter(
-                (m) => (m.kind === "vision" || m.kind === "projector") && isListedModel(m, presence[m.id] ?? false)
+                (m) =>
+                  (m.kind === "vision" || m.kind === "projector") &&
+                  isListedModel(m, presence[m.id] ?? false, (outdatedIds[m.id] ?? false) || (partialById[m.id] ?? 0) > 0)
               )}
               keyExtractor={(m) => m.id}
               scrollEnabled={false}

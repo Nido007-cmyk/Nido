@@ -1189,11 +1189,20 @@ export const CORPUS_CATALOG = MODEL_CATALOG.filter((m) => m.kind === "corpus");
 /**
  * Whether a catalog entry belongs in the model lists for this phone:
  * everything is listed, except a `hidden` (retired) entry, which is
- * listed only when the phone already has it — its owner keeps seeing
- * and using it; nobody new is offered it.
+ * listed only when the phone has something of it on disk — the
+ * verified file itself (`present`: its owner keeps seeing and using
+ * it; nobody new is offered it), or bytes that still need managing
+ * (`hasOrphanBytes`, auditoría de la 0.1.143): an outdated file from
+ * an older pin, which statusOf never deletes, or a paused partial
+ * download. Without the card those gigabytes are stranded — no way
+ * to resume the download or delete the file from the app.
  */
-export function isListedModel(model: Pick<CatalogModel, "hidden">, present: boolean): boolean {
-  return !model.hidden || present;
+export function isListedModel(
+  model: Pick<CatalogModel, "hidden">,
+  present: boolean,
+  hasOrphanBytes = false,
+): boolean {
+  return !model.hidden || present || hasOrphanBytes;
 }
 
 export interface TierDefinition {
