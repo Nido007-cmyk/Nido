@@ -449,7 +449,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // match the sha256/sizeBytes above (LFS oid verified via the HF API).
     revision: "d32f8c040ea3b516330eeb75b72bcc2d3a780ab7",
     license: "MIT",
-    description: "33M, sentence embeddings for the local vector index. Default.",
+    description: "Finds the passages that answer your question, in English. The standard search model.",
     required: true,
     capabilities: { roles: ["embedding"] },
   },
@@ -470,7 +470,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sourceUrl:
       "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf",
     license: "MIT",
-    description: "118M, multilingual sentence embeddings: search in Spanish, Portuguese and English.",
+    description: "Finds the passages that answer your question, in Spanish, Portuguese and English.",
     required: false,
     capabilities: { roles: ["embedding"] },
   },
@@ -493,7 +493,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
       "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
     revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
     license: "MIT",
-    description: "74M, on-device speech to text for dictation in Spanish, English and Portuguese.",
+    description: "Turns your voice into text when you dictate, in Spanish, English and Portuguese. Works offline.",
     required: false,
   },
   {
@@ -514,7 +514,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sourceUrl: "https://huggingface.co/LiquidAI/LFM2-VL-450M-GGUF/resolve/main/LFM2-VL-450M-Q4_0.gguf",
     revision: "7cf9679aa137039135e342aa77014f7b5f2bef73",
     license: "LFM Open License v1.0",
-    description: "450M, answers questions about a photo on small phones (Spanish and English).",
+    description: "Answers questions about a photo on small phones, in Spanish and English.",
     required: false,
     arch: { nLayer: 16, nKvHeads: 8, headDim: 64 },
     defaultNCtx: 2048,
@@ -531,7 +531,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sourceUrl: "https://huggingface.co/LiquidAI/LFM2-VL-450M-GGUF/resolve/main/mmproj-LFM2-VL-450M-Q8_0.gguf",
     revision: "7cf9679aa137039135e342aa77014f7b5f2bef73",
     license: "LFM Open License v1.0",
-    description: "Vision part of LFM2-VL-450M: needed to ask about photos.",
+    description: "The eyes of the small photo model: download it together with that model so it can see your photos.",
     required: false,
   },
   {
@@ -549,7 +549,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sourceUrl: "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/main/gemma-4-E4B-it-mmproj.gguf",
     revision: "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
     license: "Apache-2.0",
-    description: "Vision part of Gemma 4 E4B: lets it answer about photos in Spanish, English and Portuguese.",
+    description: "Works together with the Gemma model so it can answer questions about photos in Spanish, English and Portuguese.",
     required: false,
   },
   {
@@ -631,7 +631,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "41ba88dbac95fed2528c92514c131d73eb5a174b",
     license: "Apache-2.0",
     description:
-      "A/B candidate only. Same 0.5B model at higher precision (~5-bit vs ~4-bit); +22 MB over Q4_K_M. Kept out of the default path until the device eval proves a quality gain.",
+      "The light model saved with a bit more detail, for testing. Still being checked on real phones; not a standard choice.",
     required: false,
     // Same arch as the Q4 0.5B (verified against config.json): 24 layers,
     // GQA with 2 KV heads, head dim 64.
@@ -724,7 +724,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "49c14831707011e64d70b2ebd8462ba08d608434",
     license: "LFM Open License v1.0",
     description:
-      "Mixture of experts: 8B total, ~1.5B active per token. Fastest in our benchmark (~15 tok/s) and the best reasoning, but it thinks before answering, so give it a bigger answer budget. ~5.2GB.",
+      "The biggest model we offer, and the best at hard questions. Very fast in our tests, but it thinks for a while before it starts answering, so give it room. For powerful phones (~5.2GB).",
     required: false,
     // RAM pre-flight profile (verified against LiquidAI/LFM2.5-8B-A1B):
     // 24 layers but only 6 are attention (GQA 8 KV heads, head dim
