@@ -97,6 +97,8 @@ export interface NidoP2PBindings {
   requestDiscoverable?(): Promise<void>;
   startServer(): Promise<void>;
   stopServer(): Promise<void>;
+  /** Textos del aviso persistente de Mensajes NIDO (opcional en binarios viejos). */
+  setServiceTexts?(title: string, text: string, channel: string, description: string): void;
   /**
    * DIAG-2026-10-07: estado del servidor RFCOMM nativo. Síncrona.
    * { alive: el accept loop está vivo; acceptedCount: conexiones aceptadas;

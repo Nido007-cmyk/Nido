@@ -23,6 +23,7 @@ import { showSecureAlert } from "nido-secure-dialog";
 import { copyPrivate } from "../utils/secretClipboard";
 import QRCode from "qrcode";
 import { useTranslation } from "react-i18next";
+import { applyMessagesServiceTexts } from "../p2p/serviceTexts";
 import { useTheme } from "./theme";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
@@ -73,7 +74,7 @@ import {
   routeIdentityBootstrapError,
 } from "./p2pIdentityRecovery";
 /** BUG-6-2026-10-07: extraer MAC de alias "nombre (MAC)" para deduplicar. */
-import { extractLanAddress, extractMac } from "../p2p/nativeTransport";
+import { extractLanAddress, extractMac, loadNidoP2PBindings } from "../p2p/nativeTransport";
 import { describeP2PError } from "../p2p/p2pErrorText";
 import { useSecureScreen } from "./useSecureScreen";
 import { fontFamilies } from "./theme/typography";
@@ -577,6 +578,9 @@ export function NidoScreen({
         } catch {
           /* best-effort: si falla, el discovery lo repoblará */
         }
+        // El aviso persistente del servicio, en el idioma de la app
+        // (auditoría de la 0.1.143: decía «NIDO P2P activo» fijo en español).
+        applyMessagesServiceTexts(loadNidoP2PBindings(), (k) => t(k as never) as string);
         await m.startLink({
           onPeerFound: (p) => {
             if (cancelled) return;
@@ -696,6 +700,14 @@ export function NidoScreen({
       void m.stopLink().catch(() => {});
     };
   }, [linkAttempt, termsAccepted]);
+
+  // Si el idioma cambia con Mensajes NIDO en marcha, el aviso persistente
+  // del servicio lo sigue (auditoría de la 0.1.143). El nativo solo repinta
+  // si el servicio ya corre; si no, guarda los textos para cuando arranque.
+  useEffect(() => {
+    if (termsAccepted !== true) return;
+    applyMessagesServiceTexts(loadNidoP2PBindings(), (k) => t(k as never) as string);
+  }, [i18n.language, termsAccepted]);
 
   // DIAG-2026-10-07: sondeo del estado del servidor RFCOMM nativo mientras
   // la pantalla está abierta. Responde la pregunta decisiva del diagnóstico
