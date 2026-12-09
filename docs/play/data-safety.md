@@ -19,8 +19,8 @@ ever processed on the device is **not "collected"**, and nothing is
 - **Security practices:**
   - *Data is encrypted in transit:* the only network traffic is
     user-initiated downloads (models and knowledge packs) over HTTPS,
-    and the phone-to-phone relay, which is end-to-end encrypted
-    between the phones the user has paired with (`src/p2p/`).
+    and NIDO messages, which are end-to-end encrypted between the
+    phones of users who have paired with each other (`src/p2p/`).
   - *Users can request data deletion:* all app data lives on the
     device; the app has a built-in "clear all data" that wipes it,
     and uninstalling removes everything. There is no server copy to
@@ -47,7 +47,7 @@ ever processed on the device is **not "collected"**, and nothing is
   is declared `neverForLocation` (census, tanda 1).
 - **Messages between users:** the relay (`src/p2p/`) moves messages
   between phones whose owners paired with each other (by code), over
-  Bluetooth or local Wi-Fi, end-to-end encrypted. With the friend relay, a
+  Bluetooth or local Wi-Fi, end-to-end encrypted. With NIDO messages, a
   message that cannot go directly can travel sealed through a mutual
   paired friend's phone, which stores it without being able to read
   it; carrying other people's envelopes is a separate setting, off by
