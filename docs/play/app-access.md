@@ -12,7 +12,7 @@ Answer for Play Console → App content → App access:
     Optional AI models and knowledge packs are downloaded by the user
     from inside the app (Catalogue); a small on-device model path and
     the built-in guides work without any download.»
-  - «The friend relay (NIDO tab) requires a second device to pair
+  - «NIDO messages (NIDO tab) requires a second device to pair
     with; it is a feature, not an access restriction. Before first
     use the app shows a short terms card the user accepts.»
   - «Health guidance is informational; the CPR guide can use the

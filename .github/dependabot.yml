@@ -45,6 +45,14 @@ updates:
       # verify:pins en la CI. La mayor se hace a mano: primero esos scripts.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # llama.rn es el motor de inferencia: una subida suya puede
+      # cambiar los números que el mismo modelo de embeddings produce,
+      # y cada paquete en la calle se incrustó con el motor vigente.
+      # Nunca llega por Dependabot: la subida es un PR manual que
+      # primero pasa la puerta de compatibilidad de embeddings
+      # (AGENTS.md, punto 10: scripts/embed-probes.mjs +
+      # scripts/check-embedding-compat.mjs, coseno ≥ 0.99988 por sonda).
+      - dependency-name: "llama.rn"
     # Un solo PR semanal para parches y menores; las mayores llegan aparte
     # porque suelen romper la compilación nativa y hay que revisarlas a mano.
     groups:

@@ -64,6 +64,21 @@ describe("CL-12 · detectLexicalLang", () => {
     expect(detectLexicalLang("Descreva três revoluções importantes")).toBe("pt");
   });
 
+  it("la señal es ortográfica: los plurales ingleses en -oes y «Macao» no se vuelven portugueses (auditoría 0.1.143)", () => {
+    // Los seis ejemplos de la auditoría, reproducidos contra la forma
+    // anterior: todos daban «pt» y el idioma equivocado exigía
+    // cobertura total a los resultados en inglés.
+    expect(detectLexicalLang("tomatoes potatoes nutrition facts")).toBeNull();
+    expect(detectLexicalLang("mosquitoes malaria symptoms treatment")).toBeNull();
+    expect(detectLexicalLang("tornadoes texas oklahoma kansas season")).toBeNull();
+    expect(detectLexicalLang("Dominoes rules beginners guide")).toBeNull();
+    expect(detectLexicalLang("hoteles baratos Macao centro")).toBeNull();
+    expect(detectLexicalLang("vuelos Lima Macao precios")).toBeNull();
+    // La decisión queda fijada: sin tildes no hay señal de
+    // terminación; el veredicto lo dan las palabras pista.
+    expect(detectLexicalLang("informacoes sobre a estacao")).toBeNull();
+  });
+
   it("la terminación no roba un veredicto claro ni las grafías gemelas ES/EN", () => {
     expect(detectLexicalLang("Los héroes de la revolución francesa")).toBe("es");
     expect(detectLexicalLang("Cuatro héroes llegaron ayer")).toBeNull();

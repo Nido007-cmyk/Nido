@@ -200,17 +200,25 @@ export function contentStems(text: string): string[] {
 }
 
 /**
- * Terminaciones que solo existen en portugués (-ção/-ções/-ões, ya
- * plegadas por words(): -cao/-coes/-oes). Espejo de la regla de
- * detectLexicalLang en pure.ts — los dos detectores comparten pistas y
- * comparten esta señal: una palabra así da el veredicto portugués
- * cuando las pistas no dan uno claro (la pregunta PT que empieza con
- * una palabra compartida). Excepciones: grafías del español o el
- * inglés cuya gemela portuguesa es otra (héroes/heróis, cacao/cacau,
- * aloes/aloé).
+ * Terminaciones que solo existen en portugués (-ção/-ções/-ões),
+ * buscadas en el texto CRUDO, antes de plegar tildes: «ç» y «õ» no
+ * existen en la ortografía del español ni del inglés, así que la
+ * señal es exacta. Espejo de la regla de detectLexicalLang en
+ * pure.ts — los dos detectores comparten pistas y comparten esta
+ * señal: una palabra así da el veredicto portugués cuando las pistas
+ * no dan uno claro (la pregunta PT que empieza con una palabra
+ * compartida).
+ *
+ * La forma anterior buscaba las terminaciones ya plegadas
+ * (-cao/-coes/-oes), con excepciones para las grafías gemelas
+ * (héroes, cacao, aloes), y aun así robaba textos sin veredicto: los
+ * plurales ingleses en -oes (tomatoes, mosquitoes, tornadoes,
+ * dominoes) y el español «Macao» se volvían portugueses (auditoría
+ * de la 0.1.143). El precio de la forma exacta: un texto portugués
+ * escrito SIN tildes ya no gana el veredicto por esta señal — lo
+ * dan las palabras pista.
  */
-const PT_ENDING_RE = /(?:cao|coes|oes)$/;
-const PT_ENDING_EXCEPTIONS = new Set(["heroes", "aloes", "cacao"]);
+const PT_ENDING_RAW_RE = /(?:ção|ções|ões)$/;
 /**
  * La señal solo decide en textos cortos (preguntas, frases sueltas):
  * en un texto largo las pistas ya dan señal de sobra, y un texto largo
@@ -219,9 +227,14 @@ const PT_ENDING_EXCEPTIONS = new Set(["heroes", "aloes", "cacao"]);
  * juez degradaba documentos enteros a la rama cruzada.
  */
 const PT_ENDING_MAX_WORDS = 20;
-function hasPortugueseEnding(ws: string[]): boolean {
-  if (ws.length > PT_ENDING_MAX_WORDS) return false;
-  return ws.some((w) => w.length >= 5 && PT_ENDING_RE.test(w) && !PT_ENDING_EXCEPTIONS.has(w));
+function hasPortugueseEnding(text: string, wordCount: number): boolean {
+  if (wordCount > PT_ENDING_MAX_WORDS) return false;
+  const raw = text
+    .normalize("NFC")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((t) => t.length > 0);
+  return raw.some((w) => w.length >= 5 && PT_ENDING_RAW_RE.test(w));
 }
 
 export function detectTextLang(text: string): GroundingLang | null {
@@ -243,7 +256,7 @@ export function detectTextLang(text: string): GroundingLang | null {
   // Señal débil o empate (es/pt comparten muchas palabras): sin veredicto,
   // salvo que una terminación solo portuguesa lo dé.
   if (bestScore < 0.08 || bestScore - second < 0.03) {
-    return hasPortugueseEnding(ws) ? "pt" : null;
+    return hasPortugueseEnding(text, ws.length) ? "pt" : null;
   }
   return best;
 }
