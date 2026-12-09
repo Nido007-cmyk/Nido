@@ -13,12 +13,15 @@ made until submission day, with the plan B below evaluated.
   (`android:foregroundServiceType="connectedDevice"`, `exported=false`),
   permission `FOREGROUND_SERVICE_CONNECTED_DEVICE` (census:
   `scripts/permissions-census.json`).
-- **Functionality (console text):** «NIDO's friend relay listens for
-  and keeps connections with the user's own paired devices over
-  Bluetooth and the local Wi-Fi network, so messages between the two
-  phones can arrive while the app is in the background. The user pairs
-  each device explicitly by code; the service talks only to paired
-  devices and stops when the user turns the relay off.»
+- **Functionality (console text):** «NIDO messages listens for and
+  keeps connections with the devices of the contacts the user has
+  paired with, over Bluetooth and the local Wi-Fi network, so
+  messages can arrive while the app is in the background. A message
+  that cannot go directly can travel sealed through a mutual paired
+  contact's phone, which stores it without being able to read it.
+  The user pairs each contact explicitly by code; the service talks
+  only to paired contacts' devices and stops when the user turns
+  NIDO messages off.»
 - **User impact if not run in the foreground:** Android kills the
   listener in the background; paired messages silently never arrive
   and the relay looks broken.

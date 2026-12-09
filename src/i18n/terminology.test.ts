@@ -24,9 +24,18 @@
  *    sirve a las dos familias, y en portugués también ("Denunciar"):
  *    se fija el estado de cada idioma tal como es, para que un cambio
  *    futuro sea una decisión y no una deriva.
+ *
+ * Ampliación (auditoría de la 0.1.143, 2026-12-09): la invariante 1
+ * también cubre lo que el pulido no miró — ningún texto visible puede
+ * llamar a la función «P2P» (una pantalla que no existe: la pestaña se
+ * llama «NIDO» y la función, «Mensajes NIDO»), y los documentos de la
+ * consola de Play y la sección viva de las notas de la alfa («What's
+ * working», no el historial) tampoco conservan el nombre viejo. «P2P»
+ * sigue vivo donde nombra la técnica (src/p2p, el servicio
+ * NidoP2PService), nunca como nombre visible de la función.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import en from "./locales/en.json";
 import es from "./locales/es.json";
@@ -80,6 +89,32 @@ describe("P6: un solo nombre para la función de mensajes", () => {
     expect(messenger).toContain(`"Before using NIDO messages, accept its terms in the NIDO tab."`);
     expect(messenger).not.toContain("friend relay");
     expect((en as any).p2p.termsRequired).toBe("Before using NIDO messages, accept its terms in the NIDO tab.");
+  });
+
+  it("ningún texto visible llama «P2P» a la función (la pantalla P2P no existe)", () => {
+    for (const { id, loc } of LOCALES) {
+      for (const s of allStrings(loc)) {
+        expect(/\bP2P\b/.test(s), `${id}: ${s.slice(0, 60)}`).toBe(false);
+      }
+    }
+  });
+
+  it("los documentos de Play y la sección viva de las notas tampoco conservan el nombre viejo", () => {
+    const oldNames = ["friend relay", "phone-to-phone relay", "relevo entre amigos", "repasse entre amigos"];
+    const playDir = join(ROOT, "docs", "play");
+    for (const f of readdirSync(playDir).filter((x) => x.endsWith(".md"))) {
+      const text = readFileSync(join(playDir, f), "utf8").toLowerCase();
+      for (const old of oldNames) {
+        expect(text, `docs/play/${f}`).not.toContain(old);
+      }
+    }
+    // Solo la sección viva: el historial de versiones es el registro de
+    // su momento y no se reescribe.
+    const notes = readFileSync(join(ROOT, "docs", "ALPHA_RELEASE_NOTES.md"), "utf8");
+    const living = notes.split("## Earlier releases")[0].toLowerCase();
+    for (const old of oldNames) {
+      expect(living, "ALPHA_RELEASE_NOTES.md (What's working)").not.toContain(old);
+    }
   });
 
   it("PRIVACY.md nombra la función igual en la sección de denuncias, y el mecanismo conserva su nombre", () => {
