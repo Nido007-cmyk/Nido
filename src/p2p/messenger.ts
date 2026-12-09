@@ -173,7 +173,7 @@ const EN_P2P_FALLBACK: Record<string, string> = {
   "p2p.sendChatBlocked":
     "You blocked {{name}}: nothing can be sent to them. Unblock them in their contact if you want to write to them.",
   "p2p.termsRequired":
-    "Before using the friend relay, accept its terms in the NIDO tab.",
+    "Before using NIDO messages, accept its terms in the NIDO tab.",
 };
 function p2pT(key: string, vars?: Record<string, string>): string {
   let s: string | undefined;

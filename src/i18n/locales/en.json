@@ -898,8 +898,8 @@
     "tabNegotiations": "Negotiations",
     "noContactsTitle": "No contacts yet",
     "noContactsBody": "Pair your first contact in the Contacts tab: show your QR code and paste theirs as text.",
-    "termsTitle": "Before you use the friend relay",
-    "termsBody": "The relay lets you talk with people you pair with a code, straight from phone to phone, with no servers.\n\n• You only talk with people you pair: nobody else can write to you.\n• You are responsible for what you send.\n• Do not use the relay to break the law or to harm anyone.\n• If someone bothers you, you can block them (nothing of theirs reaches you again) and report them from their contact.\n• AI answers can be wrong: NIDO is not a doctor, a lawyer or an emergency service.\n\nThe full terms are in the project's terms document.",
+    "termsTitle": "Before you use NIDO messages",
+    "termsBody": "NIDO messages lets you talk with people you pair with a code, straight from phone to phone, with no servers.\n\n• You only talk with people you pair: nobody else can write to you.\n• You are responsible for what you send.\n• Do not use NIDO messages to break the law or to harm anyone.\n• If someone bothers you, you can block them (nothing of theirs reaches you again) and report them from their contact.\n• AI answers can be wrong: NIDO is not a doctor, a lawyer or an emergency service.\n\nThe full terms are in the project's terms document.",
     "termsAccept": "I understand and accept",
     "termsSaveFailed": "Your acceptance could not be saved. Try again.",
     "block": "Block",
@@ -1125,7 +1125,7 @@
   "p2p": {
     "sendChatEmpty": "The message is empty.",
     "sendChatBlocked": "You blocked {{name}}: nothing can be sent to them. Unblock them in their contact if you want to write to them.",
-    "termsRequired": "Before using the friend relay, accept its terms in the NIDO tab.",
+    "termsRequired": "Before using NIDO messages, accept its terms in the NIDO tab.",
     "sendChatTooLong": "Message too long (max 4000 characters).",
     "sendChatContactNotFound": "You have no NIDO contact named “{{name}}”. Pair first by scanning their QR code.",
     "sendChatContactAmbiguous": "There are {{count}} NIDO contacts named “{{name}}”. I don't know which one you mean; choose one:\n{{options}}"

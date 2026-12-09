@@ -898,8 +898,8 @@
     "tabNegotiations": "Negociações",
     "noContactsTitle": "Sem contatos ainda",
     "noContactsBody": "Emparelhe seu primeiro contato na aba Contatos: mostre seu QR e cole o código dele como texto.",
-    "termsTitle": "Antes de usar o repasse entre amigos",
-    "termsBody": "O repasse permite conversar com pessoas que você emparelha com um código, direto de telefone para telefone, sem servidores.\n\n• Você só conversa com quem emparelha: mais ninguém pode escrever para você.\n• Você responde pelo que envia.\n• Não use o repasse para infringir a lei nem para prejudicar ninguém.\n• Se alguém incomodar você, é possível bloquear (nada dessa pessoa chega até você) e denunciar a partir do contato.\n• As respostas da IA podem estar erradas: o NIDO não é médico, advogado nem serviço de emergência.\n\nOs termos completos estão no documento de termos do projeto.",
+    "termsTitle": "Antes de usar o Mensagens NIDO",
+    "termsBody": "O Mensagens NIDO permite conversar com pessoas que você emparelha com um código, direto de telefone para telefone, sem servidores.\n\n• Você só conversa com quem emparelha: mais ninguém pode escrever para você.\n• Você responde pelo que envia.\n• Não use o Mensagens NIDO para infringir a lei nem para prejudicar ninguém.\n• Se alguém incomodar você, é possível bloquear (nada dessa pessoa chega até você) e denunciar a partir do contato.\n• As respostas da IA podem estar erradas: o NIDO não é médico, advogado nem serviço de emergência.\n\nOs termos completos estão no documento de termos do projeto.",
     "termsAccept": "Entendo e aceito",
     "termsSaveFailed": "Não foi possível salvar sua aceitação. Tente de novo.",
     "block": "Bloquear",
@@ -1125,7 +1125,7 @@
   "p2p": {
     "sendChatEmpty": "A mensagem está vazia.",
     "sendChatBlocked": "Você bloqueou {{name}}: não é possível enviar nada. Desbloqueie no contato se quiser escrever.",
-    "termsRequired": "Antes de usar o repasse entre amigos, aceite os termos na aba NIDO.",
+    "termsRequired": "Antes de usar o Mensagens NIDO, aceite os termos na aba NIDO.",
     "sendChatTooLong": "Mensagem muito longa (máx. 4000 caracteres).",
     "sendChatContactNotFound": "Você não tem nenhum contato NIDO chamado “{{name}}”. Pareie primeiro escaneando o QR dele.",
     "sendChatContactAmbiguous": "Há {{count}} contatos NIDO chamados “{{name}}”. Não sei a qual você se refere; escolha um:\n{{options}}"
