@@ -24,24 +24,15 @@
  *
  * Only real citation markers take part (auditoría de la 0.1.143):
  * cleanCitations calls this only when the answer's source count is
- * known, and even then a marker is a citation only if it stands free —
- * one glued to a word or to another bracket ("m[1][1]", "arr[2]") is an
- * index in an expression, and markers inside code the answer quotes (a
- * fenced block, an inline `span`) are that code's text, not citations.
- * A marker that opens a new paragraph is that paragraph's citation,
- * never a repeat: any line break in the gap keeps it.
+ * known, and on prose only (code the answer quotes is masked out before
+ * any cleanup, see maskCode); even then a marker is a citation only if
+ * it stands free — one glued to a word or to another bracket
+ * ("m[1][1]", "arr[2]") is an index in an expression. A marker that
+ * opens a new paragraph is that paragraph's citation, never a repeat:
+ * any line break in the gap keeps it.
  */
 function dropRepeatedMarkers(text: string): string {
-  const codeRanges: Array<[number, number]> = [];
-  for (const m of text.matchAll(/```[\s\S]*?(?:```|$)/g)) {
-    codeRanges.push([m.index, m.index + m[0].length]);
-  }
-  for (const m of text.matchAll(/`[^`\n]+`/g)) {
-    codeRanges.push([m.index, m.index + m[0].length]);
-  }
-  const inCode = (i: number) => codeRanges.some(([s, e]) => i >= s && i < e);
   const markers = [...text.matchAll(/\[(\d+)\]/g)].filter((m) => {
-    if (inCode(m.index)) return false;
     const before = text[m.index - 1];
     return before === undefined || !/[\p{L}\p{N}_\]]/u.test(before);
   });
@@ -88,7 +79,43 @@ function moveTrailingMarkersInside(text: string): string {
   return text.slice(0, m.index) + m[1] + moved + m[2];
 }
 
+/**
+ * Code the answer quotes — a fenced block (closed or still open at the
+ * end, as while streaming) or an inline `span` — is the code's own
+ * text: no citation marker lives inside it and its spacing is part of
+ * it (Python indentation, aligned columns). cleanCitations swaps each
+ * piece for a placeholder before any cleanup and puts it back intact
+ * afterwards (auditoría de la 0.1.143: "`lista[5]`" lost its index as
+ * an out-of-range marker, and the space tidy flattened indentation
+ * inside code blocks, even with no sources at all).
+ */
+const CODE_RE = /```[\s\S]*?(?:```|$)|`[^`\n]+`/g;
+const MASK_OPEN = "";
+const MASK_CLOSE = "";
+
+function maskCode(text: string): { masked: string; pieces: string[] } | null {
+  // Text that already carries the placeholder characters is left as it
+  // was (no masking) rather than risk mixing them up.
+  if (text.includes(MASK_OPEN) || text.includes(MASK_CLOSE)) return null;
+  const pieces: string[] = [];
+  const masked = text.replace(CODE_RE, (piece) => {
+    pieces.push(piece);
+    return `${MASK_OPEN}${pieces.length - 1}${MASK_CLOSE}`;
+  });
+  return { masked, pieces };
+}
+
+function unmaskCode(text: string, pieces: string[]): string {
+  return text.replace(/(\d+)/g, (_, i) => pieces[Number(i)] ?? "");
+}
+
 export function cleanCitations(text: string, sourceCount: number | undefined): string {
+  const mask = maskCode(text);
+  const cleaned = cleanProse(mask ? mask.masked : text, sourceCount);
+  return mask ? unmaskCode(cleaned, mask.pieces) : cleaned;
+}
+
+function cleanProse(text: string, sourceCount: number | undefined): string {
   let out = text;
 
   // A trailing reference list: a "References:"/"Sources:" line and everything after it.

@@ -22,4 +22,10 @@ describe("splitInlineBullets", () => {
     expect(splitInlineBullets(list)).toBe(list);
     expect(splitInlineBullets("A well-known fact - really.")).toBe("A well-known fact - really.");
   });
+
+  it("never splits lines inside a fenced code block (auditoría de la 0.1.143)", () => {
+    const code = "```\nx = 1. - 2. - 3.\n```";
+    expect(splitInlineBullets(code)).toBe(code);
+    expect(splitInlineBullets(`${code}\nTakeaway. - One. - Two.`)).toBe(`${code}\nTakeaway.\n- One.\n- Two.`);
+  });
 });
