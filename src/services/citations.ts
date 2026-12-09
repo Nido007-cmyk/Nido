@@ -18,12 +18,33 @@
  * Drops a citation marker that repeats the one just before it: side by
  * side ("[2] [2]"), across a full stop ("[1]. [1]"), with the space before
  * the stop ("[1] . [1]") or carrying its own stop ("[1]. [1]."). Only
- * whitespace and at most one sentence stop may sit between the pair, and
+ * spaces/tabs and at most one sentence stop may sit between the pair, and
  * the numbers must match — a different number, or a lone marker after a
  * number in the text ("1934. [1]"), is not a repeat and stays.
+ *
+ * Only real citation markers take part (auditoría de la 0.1.143):
+ * cleanCitations calls this only when the answer's source count is
+ * known, and even then a marker is a citation only if it stands free —
+ * one glued to a word or to another bracket ("m[1][1]", "arr[2]") is an
+ * index in an expression, and markers inside code the answer quotes (a
+ * fenced block, an inline `span`) are that code's text, not citations.
+ * A marker that opens a new paragraph is that paragraph's citation,
+ * never a repeat: any line break in the gap keeps it.
  */
 function dropRepeatedMarkers(text: string): string {
-  const markers = [...text.matchAll(/\[(\d+)\]/g)];
+  const codeRanges: Array<[number, number]> = [];
+  for (const m of text.matchAll(/```[\s\S]*?(?:```|$)/g)) {
+    codeRanges.push([m.index, m.index + m[0].length]);
+  }
+  for (const m of text.matchAll(/`[^`\n]+`/g)) {
+    codeRanges.push([m.index, m.index + m[0].length]);
+  }
+  const inCode = (i: number) => codeRanges.some(([s, e]) => i >= s && i < e);
+  const markers = [...text.matchAll(/\[(\d+)\]/g)].filter((m) => {
+    if (inCode(m.index)) return false;
+    const before = text[m.index - 1];
+    return before === undefined || !/[\p{L}\p{N}_\]]/u.test(before);
+  });
   if (markers.length < 2) return text;
   const drops: Array<[number, number]> = [];
   let prevNum: string | null = null;
@@ -32,7 +53,7 @@ function dropRepeatedMarkers(text: string): string {
     const start = m.index;
     if (prevNum !== null && m[1] === prevNum) {
       const gap = text.slice(prevEnd, start);
-      if (/^\s*[.!?]?\s*$/.test(gap)) {
+      if (/^[ \t]*[.!?]?[ \t]*$/.test(gap)) {
         let end = start + m[0].length;
         // The repeat's own stop goes too when the pair already has one.
         if (/[.!?]/.test(gap) && /[.!?]/.test(text[end] ?? "")) end += 1;
@@ -81,7 +102,10 @@ export function cleanCitations(text: string, sourceCount: number | undefined): s
       return i >= 1 && i <= sourceCount ? match : "";
     });
   }
-  out = dropRepeatedMarkers(out);
+  // Dedupe only when the sources are known: with an unknown count the
+  // numbered markers above were left alone on purpose, and in a
+  // reopened chat "[n] [n]" may be quoted text, not a citation pair.
+  if (sourceCount !== undefined) out = dropRepeatedMarkers(out);
   if (sourceCount !== undefined) out = moveTrailingMarkersInside(out);
 
   // Tidy what the removals leave behind: "text ." -> "text.", ", ," -> ",".
