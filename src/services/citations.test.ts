@@ -73,6 +73,23 @@ describe("cleanCitations", () => {
     expect(cleanCitations("Use `arr[2] [2]` here", 6)).toBe("Use `arr[2] [2]` here");
   });
 
+  it("leaves code untouched: indexes, indentation and spacing (auditoría de la 0.1.143, segunda vuelta)", () => {
+    // An index inside quoted code is never an out-of-range marker.
+    expect(cleanCitations("Usa `lista[5]` para el sexto [1].", 2)).toBe("Usa `lista[5]` para el sexto [1].");
+    const block = "```python\ndef f(x):\n    return x[3]\n```\nVer [1].";
+    expect(cleanCitations(block, 1)).toBe(block);
+    // The space tidy never flattens code, with or without sources.
+    const spaced = "```\na = 1 ;\nb  =  2\n    c  ,  d\n```";
+    expect(cleanCitations(spaced, undefined)).toBe(spaced);
+    expect(cleanCitations(spaced, 3)).toBe(spaced);
+    expect(cleanCitations("Código `a  ,  b` dato [1].", 1)).toBe("Código `a  ,  b` dato [1].");
+    // A fence still open at the end (streaming) is code too.
+    const open = "Así:\n```js\nconst  v = arr[9];";
+    expect(cleanCitations(open, 1)).toBe(open);
+    // Prose around the code is still cleaned.
+    expect(cleanCitations("Mira `x[2]` aquí [7] y allí [1] .", 2)).toBe("Mira `x[2]` aquí y allí [1].");
+  });
+
   it("keeps a marker that opens a new paragraph (auditoría 0.1.143)", () => {
     const text = "reposo [1].\n\n[1] También durmió.";
     expect(cleanCitations(text, 6)).toBe(text);
