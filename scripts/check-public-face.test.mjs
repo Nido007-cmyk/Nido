@@ -69,6 +69,7 @@ describe("README del PC (cierre de la publicación)", () => {
 
 describe("la web (cierre de la publicación)", () => {
   const home = (v) =>
+    `<span data-l="en">NIDO PC is free and open source, and its current version is 0.1.4-alpha.</span>` +
     `<span data-l="en">On Android, the current version is ${v}-alpha: <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v${v}-alpha">x</a>.</span>` +
     `<span data-l="es">En Android, la versión actual es la ${v}-alpha</span>` +
     `<a href="https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.4-alpha">pc</a> ${PC}`;
@@ -79,10 +80,18 @@ describe("la web (cierre de la publicación)", () => {
   it("al día: sin problemas", () => {
     expect(checkSite(reader({ "index.html": home("0.1.142"), "instalar-tu-pack/index.html": install("0.1.142", APK) }), opts)).toEqual([]);
   });
+  it("la frase del PC en la portada se juzga con la versión del PC, en los dos idiomas", () => {
+    const pcStale =
+      home("0.1.142").replace("its current version is 0.1.4-alpha", "its current version is 0.1.2-alpha") +
+      `<span data-l="es">NIDO PC es gratis y de código abierto, y su versión actual es la 0.1.3-alpha.</span>`;
+    const p = checkSite(reader({ "index.html": pcStale, "instalar-tu-pack/index.html": install("0.1.142", APK) }), opts);
+    expect(p).toEqual(["web index.html: llama «actual» en el PC a 0.1.2, 0.1.3"]);
+  });
   it("A-2 y M-2: portada e instalación en la 0.1.141 con su huella", () => {
     const p = checkSite(reader({ "index.html": home("0.1.141"), "instalar-tu-pack/index.html": install("0.1.141", OLD) }), opts);
     expect(p).toContain("web index.html: enlaza releases anteriores del móvil (0.1.141)");
-    expect(p).toContain("web index.html: llama «actual» a 0.1.141");
+    expect(p).toContain("web index.html: llama «actual» en Android a 0.1.141");
+    expect(p.join("\n")).not.toMatch(/en el PC/);
     expect(p).toContain("web instalar-tu-pack: SALVORA_DATOS.nido.version es 0.1.141, la vigente es 0.1.142");
     expect(p).toContain("web instalar-tu-pack: SALVORA_DATOS.nido.huella es 0eceae0faa5a…, la del APK vigente es 0fc4caba0013…");
     expect(p).toContain("web instalar-tu-pack: texto de respaldo de versión «0.1.141»");

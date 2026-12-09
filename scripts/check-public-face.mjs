@@ -150,11 +150,16 @@ export function checkSite(read, { mobileVersion, apkSha256, pcVersion, pcSha256 
     const stale = staleMobileReleaseLinks(home, mobileVersion);
     if (stale.length) problems.push(`web index.html: enlaza releases anteriores del móvil (${stale.join(", ")})`);
     if (!home.includes(`Nido007-cmyk/Nido/releases/tag/v${mobileVersion}-alpha`)) problems.push(`web index.html: no anuncia la release del móvil v${mobileVersion}-alpha`);
-    const oldCurrent = [...home.matchAll(/current version is (\d+\.\d+\.\d+)-alpha|versión actual es la (\d+\.\d+\.\d+)-alpha/g)]
+    // «La actual» de Android (la frase del PC lleva su propia versión).
+    const oldCurrent = [...home.matchAll(/On Android, the current version is (\d+\.\d+\.\d+)-alpha|En Android, la versión actual es la (\d+\.\d+\.\d+)-alpha/g)]
       .map((m) => m[1] ?? m[2])
       .filter((v) => v !== mobileVersion);
-    if (oldCurrent.length) problems.push(`web index.html: llama «actual» a ${[...new Set(oldCurrent)].join(", ")}`);
+    if (oldCurrent.length) problems.push(`web index.html: llama «actual» en Android a ${[...new Set(oldCurrent)].join(", ")}`);
     if (pcVersion) {
+      const oldPc = [...home.matchAll(/NIDO PC is free and open source, and its current version is (\d+\.\d+\.\d+)-alpha|NIDO PC es gratis[^<]*?versión actual es la (\d+\.\d+\.\d+)-alpha/g)]
+        .map((m) => m[1] ?? m[2])
+        .filter((v) => v !== pcVersion);
+      if (oldPc.length) problems.push(`web index.html: llama «actual» en el PC a ${[...new Set(oldPc)].join(", ")}`);
       const stalePc = stalePcReleaseLinks(home, pcVersion);
       if (stalePc.length) problems.push(`web index.html: enlaza releases anteriores del PC (${stalePc.join(", ")})`);
       if (pcSha256 && !home.toLowerCase().includes(pcSha256.toLowerCase())) problems.push(`web index.html: no imprime la huella del instalador del PC vigente`);
