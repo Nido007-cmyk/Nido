@@ -1125,6 +1125,10 @@
     "unknownSender": "Contacto NIDO desconocido"
   },
   "p2p": {
+    "serviceTitle": "Mensajes NIDO",
+    "serviceText": "Listo para recibir mensajes de tus contactos",
+    "serviceChannel": "Mensajes NIDO",
+    "serviceChannelDescription": "Mantiene activo el servicio de Mensajes NIDO para que te lleguen los mensajes de tus contactos",
     "sendChatEmpty": "El mensaje está vacío.",
     "sendChatBlocked": "Bloqueaste a {{name}}: no se le puede enviar nada. Desbloquéalo en su contacto si quieres escribirle.",
     "termsRequired": "Antes de usar Mensajes NIDO, acepta sus condiciones en la pestaña NIDO.",

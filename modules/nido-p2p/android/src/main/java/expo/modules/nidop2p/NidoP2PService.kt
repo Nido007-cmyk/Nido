@@ -50,6 +50,35 @@ class NidoP2PService : Service() {
     const val ACTION_START = "team.nido.app.p2p.START"
     const val ACTION_STOP = "team.nido.app.p2p.STOP"
 
+    /**
+     * Textos del aviso persistente y de su canal, en el idioma de la app.
+     * Los fija JS (setServiceTexts, con i18n) antes de arrancar Mensajes
+     * NIDO, igual que el aviso «respondiendo» de download-wake-lock. Los
+     * valores por defecto (inglés) solo se ven si nadie los fijó.
+     * Auditoría de la 0.1.143: el aviso decía «NIDO P2P activo», fijo en
+     * español en los tres idiomas, y el canal se llamaba «NIDO P2P»: un
+     * tercer nombre de la función, visible siempre en la barra.
+     */
+    @Volatile var noticeTitle: String = "NIDO messages"
+    @Volatile var noticeText: String = "Ready to receive messages from your contacts"
+    @Volatile var channelName: String = "NIDO messages"
+    @Volatile var channelDescription: String = "Keeps the NIDO messages service running so your contacts' messages can arrive"
+
+    /** true mientras el servicio está en primer plano (para refrescar el aviso). */
+    @Volatile var running: Boolean = false
+
+    /**
+     * Guarda los textos y, si el servicio ya corre, vuelve a publicar el
+     * aviso con ellos (ACTION_START es idempotente: solo repinta).
+     */
+    fun setTexts(context: Context, title: String, text: String, channel: String, description: String) {
+      noticeTitle = title
+      noticeText = text
+      channelName = channel
+      channelDescription = description
+      if (running) start(context)
+    }
+
     /** Tope de cada adquisición del wake lock: la red contra un servicio zombi. */
     const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
 
@@ -147,6 +176,9 @@ class NidoP2PService : Service() {
     wakeLockHandler.removeCallbacks(wakeLockRenewal)
     wakeLockHandler.postDelayed(wakeLockRenewal, WAKE_LOCK_RENEW_INTERVAL_MS)
 
+    // El canal se (re)crea con el nombre vigente: createNotificationChannel
+    // sobre un id existente actualiza su nombre y descripción.
+    createNotificationChannel()
     val notification = buildNotification()
 
     // Android 14+ requiere declarar el tipo de foreground service.
@@ -168,6 +200,7 @@ class NidoP2PService : Service() {
       @Suppress("DEPRECATION")
       startForeground(NOTIFICATION_ID, notification)
     }
+    running = true
 
     // El manager del módulo (NidoP2PModule) sigue siendo el dueño del
     // server socket y el accept loop. Este servicio existe únicamente
@@ -178,12 +211,14 @@ class NidoP2PService : Service() {
   }
 
   private fun stopForegroundService() {
+    running = false
     wakeLockHandler.removeCallbacks(wakeLockRenewal)
     stopForeground(STOP_FOREGROUND_REMOVE)
     stopSelf()
   }
 
   override fun onDestroy() {
+    running = false
     wakeLockHandler.removeCallbacks(wakeLockRenewal)
     wakeLock?.let {
       if (it.isHeld) it.release()
@@ -196,10 +231,10 @@ class NidoP2PService : Service() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val channel = NotificationChannel(
         CHANNEL_ID,
-        "NIDO P2P",
+        channelName,
         NotificationManager.IMPORTANCE_LOW,
       ).apply {
-        description = "Mantiene el servidor Bluetooth de NIDO activo para recibir mensajes"
+        description = channelDescription
         setShowBadge(false)
       }
       val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -220,8 +255,8 @@ class NidoP2PService : Service() {
     }
 
     return NotificationCompat.Builder(this, CHANNEL_ID)
-      .setContentTitle("NIDO P2P activo")
-      .setContentText("Listo para recibir mensajes de tus contactos")
+      .setContentTitle(noticeTitle)
+      .setContentText(noticeText)
       // FIX 2026-10-09: ícono propio de NIDO (letra N). Antes usaba
       // android.R.drawable.stat_sys_data_bluetooth que se veía genérico.
       .setSmallIcon(R.drawable.ic_stat_nido)

@@ -258,6 +258,23 @@ class NidoP2PModule : Module() {
       }
     }
 
+    /**
+     * Textos del aviso persistente de Mensajes NIDO, en el idioma de la
+     * app (auditoría de la 0.1.143). Síncrona; si el servicio ya corre,
+     * repinta el aviso.
+     */
+    Function("setServiceTexts") { title: String, text: String, channel: String, description: String ->
+      val ctx = appContext.reactContext
+      if (ctx != null) {
+        NidoP2PService.setTexts(ctx, title, text, channel, description)
+      } else {
+        NidoP2PService.noticeTitle = title
+        NidoP2PService.noticeText = text
+        NidoP2PService.channelName = channel
+        NidoP2PService.channelDescription = description
+      }
+    }
+
     AsyncFunction("startServer") { promise: Promise ->
       io.execute {
         try {

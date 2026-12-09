@@ -120,6 +120,7 @@ jest.mock("../p2p/relay/relayService", () => ({ relayFlags: async () => ({}) }))
 jest.mock("../p2p/nativeTransport", () => ({
   extractLanAddress: () => null,
   extractMac: () => null,
+  loadNidoP2PBindings: () => null,
 }));
 
 jest.mock("../p2p/batteryHint", () => ({
