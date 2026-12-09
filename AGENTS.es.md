@@ -119,9 +119,40 @@ de `package.json` en `main`) va acompañada, en el mismo PR, de:
    vieron tres extractores a ~285 ms cada uno que V8 no mostraba). Usa
    `hermes-engine-cli` 0.12.0 (`linux64-bin/hermes`) desde una carpeta
    temporal; a propósito no es una dependencia del repo.
+9. La cara pública anuncia la versión nueva, en el mismo PR: la insignia
+   de versión y el enlace de descarga de `README.md` y `README.es.md`, el
+   enlace a la release vigente del PC en los dos, y «(versión X)» más las
+   cifras de pruebas de la corrida de CI en `ARCHITECTURE.md` y
+   `ARCHITECTURE.es.md`. La CI exige la parte de este repo con
+   `node scripts/check-public-face.mjs` (la 0.1.142 salió con todo eso
+   todavía en la 0.1.141).
 
-Tras la release: comprobar que el `app-release.apk.sha256` publicado coincide
-con el digest del archivo.
+Tras la release:
+
+- Comprobar que el `app-release.apk.sha256` publicado coincide con el
+  digest del archivo.
+- Barrer la cara pública fuera de este repo, el mismo día, cada uno en su
+  repo y por PR: el README del PC (`README.md` y `README.es.md` de
+  Nido008: enlace a la release vigente del móvil; en una release del PC,
+  además la insignia, el texto de portada, el nombre del instalador y su
+  SHA-256), la portada de la web (`salvorapacks-site/index.html`: «la
+  versión actual» de Android y del PC) y su página de instalación
+  (`salvorapacks-site/instalar-tu-pack/index.html`:
+  `window.SALVORA_DATOS.nido`, versión y huella, y el texto de respaldo
+  de cada elemento `data-nido`). Cada huella se copia del `.sha256` de la
+  propia release, nunca de memoria. Después, con esos repos clonados al
+  lado de este, tiene que pasar el barrido de cierre:
+
+  ```bash
+  node scripts/check-public-face.mjs \
+    --apk-sha256 <app-release.apk.sha256 de esta release> \
+    --pc-dir ../Nido008 --pc-version <versión vigente del PC> \
+    --pc-sha256 <.sha256 del instalador de la release vigente del PC> \
+    --site-dir ../salvorapacks-site
+  ```
+
+  Una release del PC corre la misma orden tras su propio barrido. Si
+  cambió `PRIVACY.md`, se vuelve a publicar también en la rama `gh-pages`.
 
 ## Sin Android SDK local: compila vía EAS en su lugar
 

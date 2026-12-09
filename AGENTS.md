@@ -115,9 +115,39 @@ changes on `main`) goes with, in the same PR:
    ~285 ms each that V8 did not show). Use `hermes-engine-cli` 0.12.0
    (`linux64-bin/hermes`) from a temporary folder; it is not a dependency
    of the repo on purpose.
+9. The public face announces the new version, in the same PR: the version
+   badge and the download link in `README.md` and `README.es.md`, the
+   link to the current PC release in both, and "(version X)" plus the
+   CI run's test figures in `ARCHITECTURE.md` and `ARCHITECTURE.es.md`.
+   CI enforces the in-repo part with `node scripts/check-public-face.mjs`
+   (0.1.142 shipped with all of these still on 0.1.141).
 
-After the release: check that the published `app-release.apk.sha256` matches
-the asset's digest.
+After the release:
+
+- Check that the published `app-release.apk.sha256` matches the asset's
+  digest.
+- Sweep the public face outside this repo, the same day, each in its own
+  repo by PR: the PC README (`README.md` and `README.es.md` of
+  Nido008: link to the current mobile release; on a PC release also the
+  badge, the cover text, the installer name and its SHA-256), the
+  website's front page (`salvorapacks-site/index.html`: "the current
+  version" of Android and of PC) and its install page
+  (`salvorapacks-site/instalar-tu-pack/index.html`:
+  `window.SALVORA_DATOS.nido` version and fingerprint, and the fallback
+  text of every `data-nido` element). Take every fingerprint from the
+  release's own `.sha256` file, never from memory. Then, with those repos
+  cloned next to this one, the closing check must pass:
+
+  ```bash
+  node scripts/check-public-face.mjs \
+    --apk-sha256 <app-release.apk.sha256 of this release> \
+    --pc-dir ../Nido008 --pc-version <current PC version> \
+    --pc-sha256 <installer .sha256 of the current PC release> \
+    --site-dir ../salvorapacks-site
+  ```
+
+  A PC release runs the same command after its own sweep. If
+  `PRIVACY.md` changed, republish it on the `gh-pages` branch too.
 
 ## No local Android SDK: build via EAS instead
 
