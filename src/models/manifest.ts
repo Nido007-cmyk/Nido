@@ -109,6 +109,15 @@ export interface CatalogModel {
    */
   bundled?: boolean;
   /**
+   * Retired from new picks: the entry stays in the catalog (its file,
+   * pin and signature are untouched) but the model lists only show it
+   * to a phone that already has it downloaded — see isListedModel.
+   * The way to deprecate a model without stranding its installs.
+   * Nothing `required`, and nothing the setup offers, may be hidden;
+   * a guard test pins that.
+   */
+  hidden?: boolean;
+  /**
    * Which adaptive-routing roles this model is hand-curated as suitable
    * for (see src/routing/types.ts's ModelCapabilities doc comment — a
    * maintainer's judgment call based on parameter count/class, not a
@@ -421,6 +430,12 @@ export const MODEL_CATALOG: CatalogModel[] = [
     license: "MIT",
     description: "Powerful. Best for complex reasoning and detailed analysis. Slower, uses more storage (~2.4GB).",
     required: false,
+    // Retired from new picks (2026-12-09): the heaviest KV cache in the
+    // catalog (see the arch note below) and the slowest chat model we
+    // list; the Qwen choices replaced it as the recommendation long
+    // ago. Hidden, not removed: a phone that already downloaded it
+    // keeps seeing and using it (isListedModel).
+    hidden: true,
     // RAM pre-flight profile (verified against microsoft/Phi-3.5-mini-
     // instruct config.json): 32 layers, plain multi-head attention —
     // 32 KV heads, NO GQA — head dim 96. Its KV cache is the heaviest
@@ -1170,6 +1185,16 @@ export const MODEL_CATALOG: CatalogModel[] = [
 
 export const REQUIRED_MODELS = MODEL_CATALOG.filter((m) => m.required);
 export const CORPUS_CATALOG = MODEL_CATALOG.filter((m) => m.kind === "corpus");
+
+/**
+ * Whether a catalog entry belongs in the model lists for this phone:
+ * everything is listed, except a `hidden` (retired) entry, which is
+ * listed only when the phone already has it — its owner keeps seeing
+ * and using it; nobody new is offered it.
+ */
+export function isListedModel(model: Pick<CatalogModel, "hidden">, present: boolean): boolean {
+  return !model.hidden || present;
+}
 
 export interface TierDefinition {
   id: SetupTier;

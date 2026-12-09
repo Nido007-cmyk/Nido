@@ -13,6 +13,11 @@ según el requisito del bounty de "documentar claramente los modelos, datasets,
 **[bartowski/Phi-3.5-mini-instruct-GGUF](https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF)**,
 archivo `Phi-3.5-mini-instruct-Q4_K_M.gguf` (~2.23GB, sha256 abajo).
 
+- **Retirado de las nuevas elecciones (2026-12-09)**: la entrada del
+  catálogo está marcada `hidden` — ya no aparece en las listas de
+  modelos de un teléfono que no lo tiene, y un teléfono que ya lo
+  descargó lo sigue viendo y usando como antes. El archivo, el pin y
+  la firma de arriba no cambian.
 - 3.8B parámetros, denso, cuantización Q4_K_M
 - Elegido sobre Qwen2.5-3B-Instruct porque el GGUF de 3B de Qwen se distribuye con la
   restrictiva licencia `qwen-research` (no comercial/solo investigación), un mal encaje
