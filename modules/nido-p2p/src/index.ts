@@ -41,6 +41,8 @@ interface NidoP2PNativeModule {
   stopDiscovery(): Promise<void>;
   startServer(): Promise<void>;
   stopServer(): Promise<void>;
+  /** Textos del aviso persistente de Mensajes NIDO (opcional: binarios viejos no lo traen). */
+  setServiceTexts?(title: string, text: string, channel: string, description: string): void;
   connect(address: string): Promise<NidoP2PDeviceInfo>;
   sendFrame(address: string, base64: string): Promise<void>;
   disconnect(address: string): Promise<void>;
@@ -113,6 +115,14 @@ export function startServer(): Promise<void> {
 
 export function stopServer(): Promise<void> {
   return native.stopServer();
+}
+
+/**
+ * Textos del aviso persistente del servicio de Mensajes NIDO, en el
+ * idioma de la app. No-op si el binario nativo no trae la función.
+ */
+export function setServiceTexts(title: string, text: string, channel: string, description: string): void {
+  native.setServiceTexts?.(title, text, channel, description);
 }
 
 export function connect(address: string): Promise<NidoP2PDeviceInfo> {

@@ -1125,6 +1125,10 @@
     "unknownSender": "Unknown NIDO contact"
   },
   "p2p": {
+    "serviceTitle": "NIDO messages",
+    "serviceText": "Ready to receive messages from your contacts",
+    "serviceChannel": "NIDO messages",
+    "serviceChannelDescription": "Keeps the NIDO messages service running so your contacts' messages can arrive",
     "sendChatEmpty": "The message is empty.",
     "sendChatBlocked": "You blocked {{name}}: nothing can be sent to them. Unblock them in their contact if you want to write to them.",
     "termsRequired": "Before using NIDO messages, accept its terms in the NIDO tab.",

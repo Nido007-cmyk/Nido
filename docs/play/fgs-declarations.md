@@ -19,12 +19,27 @@ made until submission day, with the plan B below evaluated.
   messages can arrive while the app is in the background. A message
   that cannot go directly can travel sealed through a mutual paired
   contact's phone, which stores it without being able to read it.
-  The user pairs each contact explicitly by code; the service talks
-  only to paired contacts' devices and stops when the user turns
-  NIDO messages off.»
+  The user pairs each contact explicitly by code and the service
+  talks only to paired contacts' devices. It starts the first time
+  the user opens NIDO messages and accepts its terms, shows an
+  ongoing notice ("NIDO messages — Ready to receive messages from
+  your contacts") while it runs, and stops when the user deletes all
+  of the app's data, force-stops or uninstalls the app; after a
+  phone restart it stays off until the user opens NIDO messages
+  again.»
+- **Accuracy note (auditoría de la 0.1.143):** the earlier text said
+  the service "stops when the user turns NIDO messages off". There is
+  no such switch in the app: by design the listener stays up while
+  the process lives, so messages keep arriving (`NidoScreen.tsx`,
+  cleanup of the link effect: closing the screen only stops
+  discovery). The service stops only through `NidoP2PModule`
+  `shutdown` (delete all data, `src/p2p/messenger.ts` destroy) or the
+  unused `stopServer`, and a system restart with no intent stops it
+  (`NidoP2PService.onStartCommand`). The console text above says
+  exactly that.
 - **User impact if not run in the foreground:** Android kills the
   listener in the background; paired messages silently never arrive
-  and the relay looks broken.
+  and NIDO messages look broken.
 - **Why foreground, not another API:** a persistent listening socket
   on a user-enabled connection is exactly the `connectedDevice` case;
   WorkManager cannot hold a Bluetooth/LAN connection open.
