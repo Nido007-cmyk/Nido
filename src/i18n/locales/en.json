@@ -260,7 +260,9 @@
       "errorText": "Check your connection and try again. Nothing was installed yet.",
       "tryAgain": "Try again",
       "autoRetrying": "Retrying automatically in {{seconds}}s (attempt {{attempt}} of {{max}})…",
-      "restartStuck": "Downloads stuck? Restart"
+      "restartStuck": "Downloads stuck? Restart",
+      "whileYouWaitTitle": "While you wait",
+      "whileYouWaitText": "Emergency and the guide library already work: they don't need the model. Open them if you need them and come back whenever you like; the download keeps going."
     },
     "step4": {
       "settingUp": "Setting up your knowledge",

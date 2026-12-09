@@ -82,6 +82,15 @@ interface Props {
    * pantalla honesta de recuperación. Opcional para no romper otros usos.
    */
   onKeyLossError?: (e: KeyLossError) => void;
+  /**
+   * Pulido 2026-12-08: las capas que ya funcionan sin modelo durante la
+   * descarga (Emergencia y la biblioteca de guías) viven en App y no
+   * montan ChatScreen ni cargan el modelo; el asistente solo las invita
+   * desde el paso 3 con estas dos salidas. Opcionales: sin ellas, la
+   * tarjeta de invitación no se pinta y queda la barra inferior de App.
+   */
+  onOpenEmergency?: () => void;
+  onOpenLibrary?: () => void;
 }
 
 type WizardStep = 1 | 2 | 3 | 4;
@@ -362,7 +371,7 @@ const verdictStyles = StyleSheet.create({
   },
 });
 
-export function SetupWizardScreen({ onReady, onSkip, onKeyLossError }: Props) {
+export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmergency, onOpenLibrary }: Props) {
   const { colors, typography: tp, themeId } = useTheme();
   const { t, i18n } = useTranslation();
   // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
@@ -963,6 +972,40 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError }: Props) {
         </View>
       )}
 
+      {/* Pulido 2026-12-08: la invitación explícita. Emergencia y las
+          guías ya funcionan sin el modelo desde la 0.1.95, pero hasta
+          aquí solo se ofrecían desde la barra inferior de App; el paso
+          de la descarga no lo decía. La tarjeta no añade capacidad:
+          abre las mismas capas de App y la descarga sigue. */}
+      {(onOpenEmergency || onOpenLibrary) && (
+        <View style={styles.card}>
+          <Text style={[styles.cardHead, tp.ui.title]}>{t("setupWizard.step3.whileYouWaitTitle")}</Text>
+          <Text style={[styles.cardSub, tp.ui.body]}>{t("setupWizard.step3.whileYouWaitText")}</Text>
+          {onOpenEmergency && (
+            <Pressable
+              onPress={onOpenEmergency}
+              accessibilityRole="button"
+              accessibilityLabel={t("emergency.title")}
+              testID="setup-step3-open-emergency"
+              style={styles.waitBtn}
+            >
+              <Text style={[styles.waitEmergencyText, tp.ui.title]}>{t("emergency.title")}</Text>
+            </Pressable>
+          )}
+          {onOpenLibrary && (
+            <Pressable
+              onPress={onOpenLibrary}
+              accessibilityRole="button"
+              accessibilityLabel={t("guideLibrary.open")}
+              testID="setup-step3-open-library"
+              style={styles.waitBtn}
+            >
+              <Text style={[styles.waitLibraryText, tp.ui.title]}>{t("guideLibrary.open")}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+
       <View style={styles.noteCard}>
         <Text style={[styles.noteText, tp.ui.body]}>{t("setupWizard.step3.keepOpen")}</Text>
       </View>
@@ -1264,6 +1307,16 @@ function makeStyles(colors: Colors) {
     },
     noteText: {
       color: colors.text.secondary,
+    },
+    waitBtn: {
+      minHeight: 44,
+      justifyContent: "center",
+    },
+    waitEmergencyText: {
+      color: colors.crimson[400],
+    },
+    waitLibraryText: {
+      color: colors.emerald[400],
     },
     errorCard: {
       ...calmShadows.none,
