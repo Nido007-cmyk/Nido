@@ -8,7 +8,7 @@
  * que la casa encontró publicado.
  */
 import { describe, expect, it } from "vitest";
-import { checkMobileRepo, checkPcReadmes, checkSite, parseArgs } from "./check-public-face.mjs";
+import { checkMobileRepo, checkPcDevReadme, checkPcReadmes, checkSite, parseArgs } from "./check-public-face.mjs";
 
 const reader = (files) => (rel) => (rel in files ? files[rel] : null);
 const APK = "0fc4caba0013fd908fcf8e3d69999a878555cfd73bd1dd494fd65e07c6818167";
@@ -63,6 +63,23 @@ describe("README del PC (cierre de la publicación)", () => {
       "PC README.md: imprime otras huellas (0eceae0faa5a…)",
       "PC README.md: enlaza releases anteriores del móvil (0.1.141)",
       "PC README.md: no enlaza la release del móvil v0.1.142-alpha",
+    ]);
+  });
+});
+
+describe("README del repo de desarrollo del PC (cierre de la publicación)", () => {
+  const dev = (v, sha) =>
+    `1. Descarga \`nido-pc.Windows.${v}.x64.exe\` desde la [release v${v}-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v${v}-alpha)\n` +
+    `   certutil -hashfile nido-pc.Windows.${v}.x64.exe SHA256\n${sha ? `   La huella es \`${sha}\`.\n` : ""}`;
+  it("al día: sin problemas", () => {
+    expect(checkPcDevReadme(reader({ "README.md": dev("0.1.4", PC) }), { pcVersion: "0.1.4", pcSha256: PC })).toEqual([]);
+  });
+  it("lo que encontró el dueño: el instalador de la 0.1.0 sin huella", () => {
+    const stale = "1. Descarga `nido-pc.Windows.0.1.0.x64.exe` desde Releases\n   certutil -hashfile nido-pc.Windows.0.1.0.x64.exe SHA256\n";
+    expect(checkPcDevReadme(reader({ "README.md": stale }), { pcVersion: "0.1.4", pcSha256: PC })).toEqual([
+      "PC dev README.md: no nombra el instalador nido-pc.Windows.0.1.4.x64.exe",
+      "PC dev README.md: nombra instaladores anteriores (0.1.0)",
+      "PC dev README.md: no imprime la huella 6ecab042bec2… del instalador vigente",
     ]);
   });
 });

@@ -135,7 +135,9 @@ Tras la release:
   repo y por PR: el README del PC (`README.md` y `README.es.md` de
   Nido008: enlace a la release vigente del móvil; en una release del PC,
   además la insignia, el texto de portada, el nombre del instalador y su
-  SHA-256), la portada de la web (`salvorapacks-site/index.html`: «la
+  SHA-256), en una release del PC el README de la rama viva de
+  nido-pc-dev (nombre del instalador, enlace a la release y SHA-256), la
+  portada de la web (`salvorapacks-site/index.html`: «la
   versión actual» de Android y del PC) y su página de instalación
   (`salvorapacks-site/instalar-tu-pack/index.html`:
   `window.SALVORA_DATOS.nido`, versión y huella, y el texto de respaldo
@@ -146,7 +148,8 @@ Tras la release:
   ```bash
   node scripts/check-public-face.mjs \
     --apk-sha256 <app-release.apk.sha256 de esta release> \
-    --pc-dir ../Nido008 --pc-version <versión vigente del PC> \
+    --pc-dir ../Nido008 --pc-dev-dir ../nido-pc-dev \
+    --pc-version <versión vigente del PC> \
     --pc-sha256 <.sha256 del instalador de la release vigente del PC> \
     --site-dir ../salvorapacks-site
   ```

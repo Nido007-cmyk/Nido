@@ -129,7 +129,9 @@ After the release:
 - Sweep the public face outside this repo, the same day, each in its own
   repo by PR: the PC README (`README.md` and `README.es.md` of
   Nido008: link to the current mobile release; on a PC release also the
-  badge, the cover text, the installer name and its SHA-256), the
+  badge, the cover text, the installer name and its SHA-256), on a PC
+  release the README of nido-pc-dev's live branch (installer name,
+  release link and SHA-256), the
   website's front page (`salvorapacks-site/index.html`: "the current
   version" of Android and of PC) and its install page
   (`salvorapacks-site/instalar-tu-pack/index.html`:
@@ -141,7 +143,8 @@ After the release:
   ```bash
   node scripts/check-public-face.mjs \
     --apk-sha256 <app-release.apk.sha256 of this release> \
-    --pc-dir ../Nido008 --pc-version <current PC version> \
+    --pc-dir ../Nido008 --pc-dev-dir ../nido-pc-dev \
+    --pc-version <current PC version> \
     --pc-sha256 <installer .sha256 of the current PC release> \
     --site-dir ../salvorapacks-site
   ```

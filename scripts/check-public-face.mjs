@@ -24,11 +24,14 @@
  *     lado y la release ya publicada):
  *       node scripts/check-public-face.mjs \
  *         --apk-sha256 <hex del app-release.apk.sha256 de la release> \
- *         --pc-dir ../Nido008 --pc-version 0.1.4 \
+ *         --pc-dir ../Nido008 --pc-dev-dir ../nido-pc-dev \
+ *         --pc-version 0.1.4 \
  *         --pc-sha256 <hex del .exe.sha256 de la release del PC> \
  *         --site-dir ../salvorapacks-site
  *     Además de lo anterior comprueba: los README del PC (insignia,
  *     portada, instalador nombrado, huella y el enlace al móvil), el
+ *     README del repo de desarrollo del PC en su rama viva (instalador,
+ *     release y huella), el
  *     enlace del móvil al PC, la portada de la web (versión actual de
  *     Android y del PC) y la página de instalación (versión y huella del
  *     APK, también en el texto de respaldo sin JavaScript).
@@ -141,6 +144,29 @@ export function checkPcReadmes(read, { mobileVersion, pcVersion, pcSha256 }) {
   return problems;
 }
 
+/**
+ * README del repo de desarrollo del PC (rama viva). Difiere del público
+ * por diseño en su estructura, no en la versión: nombra el instalador
+ * vigente, enlaza su release y su huella (orden del dueño, 2026-12-08;
+ * nombraba el instalador de la 0.1.0).
+ */
+export function checkPcDevReadme(read, { pcVersion, pcSha256 }) {
+  const problems = [];
+  const t = read("README.md");
+  if (t === null) return ["PC dev README.md: no existe"];
+  const installers = [...t.matchAll(/nido-pc\.Windows\.(\d+\.\d+\.\d+)\.x64\.exe/g)].map((m) => m[1]);
+  if (!installers.includes(pcVersion)) problems.push(`PC dev README.md: no nombra el instalador nido-pc.Windows.${pcVersion}.x64.exe`);
+  const oldInstallers = [...new Set(installers.filter((v) => v !== pcVersion))];
+  if (oldInstallers.length) problems.push(`PC dev README.md: nombra instaladores anteriores (${oldInstallers.join(", ")})`);
+  const stale = stalePcReleaseLinks(t, pcVersion);
+  if (stale.length) problems.push(`PC dev README.md: enlaza releases anteriores del PC (${stale.join(", ")})`);
+  const hashes = [...new Set([...t.matchAll(/\b[0-9a-f]{64}\b/gi)].map((m) => m[0].toLowerCase()))];
+  const other = hashes.filter((h) => h !== pcSha256.toLowerCase());
+  if (other.length) problems.push(`PC dev README.md: imprime otras huellas (${other.map((h) => `${h.slice(0, 12)}…`).join(", ")})`);
+  if (!hashes.includes(pcSha256.toLowerCase())) problems.push(`PC dev README.md: no imprime la huella ${pcSha256.slice(0, 12)}… del instalador vigente`);
+  return problems;
+}
+
 /** La web: portada e instalación. */
 export function checkSite(read, { mobileVersion, apkSha256, pcVersion, pcSha256 }) {
   const problems = [];
@@ -194,7 +220,7 @@ function main(argv) {
   const version = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
   const closing = Boolean(opts["pc-dir"] || opts["site-dir"] || opts["apk-sha256"]);
   if (closing) {
-    for (const k of ["apk-sha256", "pc-dir", "pc-version", "pc-sha256", "site-dir"]) {
+    for (const k of ["apk-sha256", "pc-dir", "pc-dev-dir", "pc-version", "pc-sha256", "site-dir"]) {
       if (!opts[k]) throw new Error(`el barrido de cierre necesita --${k}`);
     }
     for (const k of ["apk-sha256", "pc-sha256"]) {
@@ -206,6 +232,10 @@ function main(argv) {
     problems.push(
       ...checkPcReadmes(fileReader(resolve(opts["pc-dir"])), {
         mobileVersion: version,
+        pcVersion: opts["pc-version"],
+        pcSha256: opts["pc-sha256"],
+      }),
+      ...checkPcDevReadme(fileReader(resolve(opts["pc-dev-dir"])), {
         pcVersion: opts["pc-version"],
         pcSha256: opts["pc-sha256"],
       }),
