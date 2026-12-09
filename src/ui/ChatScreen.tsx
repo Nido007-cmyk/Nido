@@ -148,6 +148,7 @@ import { ExecutionTelemetryScreen } from "./ExecutionTelemetryScreen";
 import { ModelSetupScreen } from "./ModelSetupScreen";
 import { EvaluationScreen } from "./EvaluationScreen";
 import { takePendingEvalRequest } from "../eval/deviceEvalRequest";
+import { runEmbedProbeRequest, takePendingEmbedProbeRequest } from "../eval/embedProbeRequest";
 import type { EvalRequest } from "../eval/deviceEvalRequest.pure";
 import { ChatHeader } from "./ChatHeader";
 import { SendGuard } from "./sendGuard";
@@ -439,6 +440,7 @@ export function ChatScreen({
     return () => sub.remove();
   }, []);
   const [deviceEvalRequest, setDeviceEvalRequest] = useState<EvalRequest | null>(null);
+  const embedProbeBusyRef = useRef(false);
   const [personalityId, setPersonalityIdState] = useState<PersonalityId>("succinct");
   const [processing, setProcessing] = useState<{ messageId: string; status: ProcessingStatus; label?: string } | null>(null);
   const [deepResearchActive, setDeepResearchActive] = useState(false);
@@ -1062,6 +1064,19 @@ export function ChatScreen({
         if (request && !cancelled) setDeviceEvalRequest(request);
       } catch (e: any) {
         console.warn("[EVAL] could not read device request:", e?.message ?? e);
+      }
+      // Captura de las sondas de embeddings con el motor del teléfono
+      // (scripts/embed-probes-device.mjs; auditoría de la 0.1.143). Solo
+      // desarrollo, como la evaluación; una a la vez.
+      if (embedProbeBusyRef.current || cancelled) return;
+      embedProbeBusyRef.current = true;
+      try {
+        const probe = await takePendingEmbedProbeRequest();
+        if (probe && !cancelled) await runEmbedProbeRequest(probe);
+      } catch (e: any) {
+        console.warn("[EMBED-PROBES] could not read device request:", e?.message ?? e);
+      } finally {
+        embedProbeBusyRef.current = false;
       }
     };
     check();

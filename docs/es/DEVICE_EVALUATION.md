@@ -129,6 +129,27 @@ pull files/eval/<runId>.jsonl ◀──────────── saves the 
 print the report
 ```
 
+## Sondas de embeddings para una subida de motor
+
+El mismo canal captura el conjunto sonda fijo de embeddings
+(`src/rag/embeddingProbes.json`) con el motor propio del teléfono,
+llama.rn, para la puerta de compatibilidad de embeddings (AGENTS.md,
+punto 10):
+
+```bash
+npm run embed:probes:device -- --out viejo.json    # pin vigente de llama.rn
+# instalar una build de desarrollo con el pin candidato, y después:
+npm run embed:probes:device -- --out nuevo.json
+npm run verify:embedding-compat -- viejo.json nuevo.json
+```
+
+El CLI escribe `files/eval/requests/embed-probes.pending.json`; el
+vigilante de la app (solo desarrollo) incrusta cada sonda con el modelo
+de embeddings activo y deja `files/eval/embed-probes-<requestId>.json`.
+Hay que usar el mismo teléfono y el mismo modelo de embeddings en las dos
+capturas, y `--prefix "passage: "` para multilingual-e5. Una captura de
+escritorio (`npm run embed:probes`) mide node-llama-cpp, no llama.rn.
+
 ## Batería y calor
 
 Cada respuesta anota lo que el teléfono reporta de su batería, leído justo

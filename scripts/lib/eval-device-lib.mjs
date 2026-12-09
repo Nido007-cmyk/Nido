@@ -226,3 +226,68 @@ export function runEnvironment({ getpropOutput, packageInfoOutput, llamaRnVersio
     engine: { llamaRn: llamaRnVersion ?? null },
   };
 }
+
+// ── Captura de sondas de embeddings en el teléfono ─────────────────────
+// (scripts/embed-probes-device.mjs; auditoría de la 0.1.143: la puerta
+// de compatibilidad de embeddings tiene que medir llama.rn, el motor del
+// teléfono, y eso solo se puede hacer en el teléfono.)
+
+export const EMBED_PROBE_PENDING_FILE = "embed-probes.pending.json";
+
+export const EMBED_PROBES_USAGE = `usage: npm run embed:probes:device -- --out <file.json> [options]
+
+Captures the fixed embedding probe set (src/rag/embeddingProbes.json) with the
+phone's own engine (llama.rn) and the active embedding model, on a connected
+debuggable development build served by Metro, for the embedding-compatibility
+gate (AGENTS.md, step 10).
+
+  --out <file>        where to write the capture (required)
+  --prefix <text>     prefix put before each probe ("" for bge-small,
+                      "passage: " for multilingual-e5); default ""
+  --serial <serial>   adb device, when several are connected
+  --package <name>    app package (default ${DEFAULT_PACKAGE})
+  --timeout <min>     give up after this many minutes (default 5)
+  --help`;
+
+export function parseEmbedProbeArgs(argv) {
+  const opts = { pkg: DEFAULT_PACKAGE, prefix: "", timeoutMin: 5, out: null, serial: null, help: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const next = () => {
+      const v = argv[++i];
+      if (v === undefined) throw new Error(`${a} needs a value`);
+      return v;
+    };
+    if (a === "--help" || a === "-h") opts.help = true;
+    else if (a === "--out") opts.out = next();
+    else if (a === "--prefix") opts.prefix = next();
+    else if (a === "--serial") opts.serial = next();
+    else if (a === "--package") opts.pkg = next();
+    else if (a === "--timeout") {
+      const n = Number(next());
+      if (!Number.isFinite(n) || n <= 0) throw new Error("--timeout must be a positive number of minutes");
+      opts.timeoutMin = n;
+    } else throw new Error(`unknown option ${a}`);
+  }
+  if (!opts.help && !opts.out) throw new Error("--out is required");
+  if (opts.prefix.length > 32 || /[\r\n]/.test(opts.prefix)) throw new Error("--prefix must be one line of at most 32 characters");
+  if (!/^[A-Za-z0-9._]+$/.test(opts.pkg)) throw new Error("--package must be a package name");
+  return opts;
+}
+
+export function embedProbeCommands({ serial, pkg, requestId }) {
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(requestId)) throw new Error(`invalid request id ${requestId}`);
+  const base = REQUESTS_DIR;
+  return {
+    writeRequest: (request) => {
+      const b64 = Buffer.from(JSON.stringify(request)).toString("base64");
+      return runAs(serial, pkg, `sh -c 'umask 077 && mkdir -p ${base} && echo ${b64} | base64 -d > ${base}/${EMBED_PROBE_PENDING_FILE}'`);
+    },
+    readStatus: adb(serial, "exec-out", `run-as ${pkg} cat ${base}/${requestId}.status.json`),
+    readResult: (resultPath) => {
+      if (!/^files\/eval\/embed-probes-[a-z0-9-]+\.json$/.test(resultPath)) throw new Error(`unexpected result path ${resultPath}`);
+      return adb(serial, "exec-out", `run-as ${pkg} cat ${resultPath}`);
+    },
+  };
+}
+
