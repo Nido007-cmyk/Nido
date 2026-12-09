@@ -66,6 +66,23 @@ describe("cleanCitations", () => {
     expect(cleanCitations("It ended in 1918 [1]. [1].", 6)).toBe("It ended in 1918 [1].");
   });
 
+  it("never drops markers that are code or index expressions (auditoría 0.1.143)", () => {
+    expect(cleanCitations("`m[1][1]`", 6)).toBe("`m[1][1]`");
+    expect(cleanCitations("```\nx = m[1][1]\n```", 6)).toBe("```\nx = m[1][1]\n```");
+    expect(cleanCitations("arr[2] [2]", 6)).toBe("arr[2] [2]");
+    expect(cleanCitations("Use `arr[2] [2]` here", 6)).toBe("Use `arr[2] [2]` here");
+  });
+
+  it("keeps a marker that opens a new paragraph (auditoría 0.1.143)", () => {
+    const text = "reposo [1].\n\n[1] También durmió.";
+    expect(cleanCitations(text, 6)).toBe(text);
+  });
+
+  it("does not dedupe when the source count is unknown (auditoría 0.1.143)", () => {
+    const text = "The menu lists rice [2] [2] and beans.";
+    expect(cleanCitations(text, undefined)).toBe(text);
+  });
+
   it("keeps different numbers and a lone marker after a number in the text", () => {
     const two = "Growth came first [1]. [2] Jobs followed.";
     expect(cleanCitations(two, 6)).toBe(two);
