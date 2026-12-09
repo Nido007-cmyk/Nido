@@ -56,6 +56,25 @@ describe("CL-12 · detectLexicalLang", () => {
     expect(detectLexicalLang("Como troco o pneu de um carro")).toBe("pt");
     expect(detectLexicalLang("paracetamol")).toBeNull();
   });
+
+  it("una terminación solo portuguesa da el veredicto cuando las pistas no llegan", () => {
+    // La trampa: la pregunta PT empieza con una palabra compartida y no
+    // trae ninguna palabra pista; sin la terminación quedaba sin idioma.
+    expect(detectLexicalLang("Compare a Revolução Francesa")).toBe("pt");
+    expect(detectLexicalLang("Descreva três revoluções importantes")).toBe("pt");
+  });
+
+  it("la terminación no roba un veredicto claro ni las grafías gemelas ES/EN", () => {
+    expect(detectLexicalLang("Los héroes de la revolución francesa")).toBe("es");
+    expect(detectLexicalLang("Cuatro héroes llegaron ayer")).toBeNull();
+    expect(detectLexicalLang("The cacao harvest is the largest")).toBe("en");
+    // Ni decide en textos largos, que pueden ser mixtos.
+    expect(
+      detectLexicalLang(
+        "granite marble basalt quartz feldspar mica schist gneiss granite marble quartz feldspar mica schist gneiss refeicoes granite marble basalt quartz feldspar"
+      )
+    ).toBeNull();
+  });
 });
 
 describe("CL-12 · filterByTermCoverage con disciplina de idioma", () => {

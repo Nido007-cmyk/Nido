@@ -13,6 +13,11 @@ requirement.
 **[bartowski/Phi-3.5-mini-instruct-GGUF](https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF)**,
 file `Phi-3.5-mini-instruct-Q4_K_M.gguf` (~2.23GB, sha256 below).
 
+- **Retired from new picks (2026-12-09)**: the catalog entry is marked
+  `hidden` — it no longer appears in the model lists on a phone that
+  does not have it, while a phone that already downloaded it keeps
+  seeing and using it as before. The file, pin and signature above are
+  unchanged.
 - 3.8B params, dense, Q4_K_M quantization
 - Chosen over Qwen2.5-3B-Instruct because Qwen's 3B GGUF ships under the restrictive
   `qwen-research` license (non-commercial/research-only), which is a poor fit for a
