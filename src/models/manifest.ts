@@ -475,7 +475,8 @@ export const MODEL_CATALOG: CatalogModel[] = [
     capabilities: { roles: ["embedding"] },
   },
   {
-    // 0.1.125 (etapa 3, decisión del dueño: «Base, ~145 MB» y «Whisper
+    // 0.1.125 (etapa 3, decisión del dueño: «Base» —dicha como «~145 MB»;
+    // el fichero real son 147.951.465 bytes, unos 148 MB— y «Whisper
     // primero, Android de respaldo»). Whisper base MULTILINGÜE (no el
     // «.en»): entiende español, inglés y portugués. Lo usa solo el
     // dictado, en el teléfono y sin internet (whisper.rn, MIT). Opcional:

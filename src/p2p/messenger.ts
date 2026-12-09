@@ -18,7 +18,7 @@
  */
 
 import { isFeatureEnabled } from "../config/featureFlags";
-import { getP2pTermsAccepted } from "../models/settings";
+import { p2pTermsAccepted } from "./termsGate";
 import {
   fingerprint,
   fromHex,
@@ -425,12 +425,9 @@ export class NidoMessenger {
    * como NO aceptada (fail-closed, como la tarjeta).
    */
   private async assertTermsAccepted(): Promise<void> {
-    // Las baterías del relevo (decenas de ficheros que emparejan, conectan
-    // y envían) dan los términos por aceptados desde vitest.setup.mts;
-    // p2pTermsGate.test.ts quita esa marca y prueba la puerta real.
-    if ((globalThis as { __NIDO_TEST_P2P_TERMS_ACCEPTED__?: boolean }).__NIDO_TEST_P2P_TERMS_ACCEPTED__ === true) return;
-    const ok = await getP2pTermsAccepted().catch(() => false);
-    if (!ok) throw new Error(p2pT("p2p.termsRequired"));
+    // La respuesta la da termsGate.ts (ajustes reales; en pruebas, la que
+    // fije vitest.setup.mts con setP2pTermsGateForTests).
+    if (!(await p2pTermsAccepted())) throw new Error(p2pT("p2p.termsRequired"));
   }
 
   /**

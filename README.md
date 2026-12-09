@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.141-alpha"><img alt="Version: 0.1.141-alpha" src="https://img.shields.io/badge/version-0.1.141--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.142-alpha"><img alt="Version: 0.1.142-alpha" src="https://img.shields.io/badge/version-0.1.142--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -338,7 +338,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.141-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.141-alpha).
+   [v0.1.142-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.142-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
@@ -351,7 +351,7 @@ reading column instead of stretching across the whole width.
 NIDO also lives on Windows, with the same promise: fully offline,
 private, no accounts, and room for the larger models a computer can
 carry. Get the current Windows release,
-[v0.1.2-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.2-alpha),
+[v0.1.4-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.4-alpha),
 from the PC repository.
 
 ## Privacy and security
