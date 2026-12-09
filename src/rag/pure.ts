@@ -214,26 +214,41 @@ const LEXICAL_LANG_HINTS: Record<LexicalLang, Set<string>> = {
 };
 
 /**
- * Terminaciones que solo existen en portugués (-ção/-ções/-ões, ya
- * plegadas por tokenize: -cao/-coes/-oes). Una sola palabra así marca el
- * texto como portugués cuando las palabras pista no dan un veredicto
- * claro: la trampa es la pregunta PT que empieza con una palabra
- * compartida («Compare a Revolução Francesa…»), que sin esta señal
- * quedaba sin idioma. Las excepciones son grafías del español o el
- * inglés cuya gemela portuguesa es otra (héroes/heróis, cacao/cacau,
- * aloes/aloé): sin la excepción robarían textos sin veredicto.
+ * Terminaciones que solo existen en portugués (-ção/-ções/-ões),
+ * buscadas en el texto CRUDO, antes de plegar tildes: «ç» y «õ» no
+ * existen en la ortografía del español ni del inglés, así que la
+ * señal es exacta. Una sola palabra así marca el texto como
+ * portugués cuando las palabras pista no dan un veredicto claro: la
+ * trampa es la pregunta PT que empieza con una palabra compartida
+ * («Compare a Revolução Francesa…»), que sin esta señal quedaba sin
+ * idioma.
+ *
+ * La forma anterior buscaba las terminaciones ya plegadas
+ * (-cao/-coes/-oes), con excepciones para las grafías gemelas
+ * (héroes, cacao, aloes), y aun así robaba textos sin veredicto: los
+ * plurales ingleses en -oes (tomatoes, mosquitoes, tornadoes,
+ * dominoes) y el español «Macao» se volvían portugueses (auditoría
+ * de la 0.1.143), y con el idioma equivocado filterByTermCoverage
+ * exigía cobertura total a los resultados en inglés. El precio de
+ * la forma exacta: una pregunta portuguesa escrita SIN tildes ya no
+ * gana el veredicto por esta señal — lo dan las palabras pista,
+ * como en cualquier texto sin terminación marcada.
  */
-const PT_ENDING_RE = /(?:cao|coes|oes)$/;
-const PT_ENDING_EXCEPTIONS = new Set(["heroes", "aloes", "cacao"]);
+const PT_ENDING_RAW_RE = /(?:ção|ções|ões)$/;
 /**
  * La señal solo decide en textos cortos (la sede de detectLexicalLang
  * es la pregunta): en un texto largo las pistas ya dan señal de sobra
  * y el texto puede ser mixto. Mismo tope que en grounding.ts.
  */
 const PT_ENDING_MAX_WORDS = 20;
-function hasPortugueseEnding(ws: string[]): boolean {
-  if (ws.length > PT_ENDING_MAX_WORDS) return false;
-  return ws.some((w) => w.length >= 5 && PT_ENDING_RE.test(w) && !PT_ENDING_EXCEPTIONS.has(w));
+function hasPortugueseEnding(text: string, wordCount: number): boolean {
+  if (wordCount > PT_ENDING_MAX_WORDS) return false;
+  const raw = text
+    .normalize("NFC")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((t) => t.length > 0);
+  return raw.some((w) => w.length >= 5 && PT_ENDING_RAW_RE.test(w));
 }
 
 /**
@@ -259,7 +274,7 @@ export function detectLexicalLang(text: string): LexicalLang | null {
     }
   }
   if (bestScore < 0.08 || bestScore - second < 0.03) {
-    return hasPortugueseEnding(ws) ? "pt" : null;
+    return hasPortugueseEnding(text, ws.length) ? "pt" : null;
   }
   return best;
 }

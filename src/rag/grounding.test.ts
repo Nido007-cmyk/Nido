@@ -233,6 +233,17 @@ describe("piezas internas", () => {
     expect(detectTextLang("Compare a Revolução Francesa")).toBe("pt");
     expect(detectTextLang("30 C = 86 F")).toBeNull();
     expect(detectTextLang("Cuatro héroes llegaron ayer")).toBeNull();
+    // La señal es ortográfica (texto crudo, con tilde): los plurales
+    // ingleses en -oes y «Macao» ya no se vuelven portugueses
+    // (auditoría de la 0.1.143; los seis ejemplos daban «pt»), y sin
+    // tildes la terminación no decide — lo dan las palabras pista.
+    expect(detectTextLang("tomatoes potatoes nutrition facts")).toBeNull();
+    expect(detectTextLang("mosquitoes malaria symptoms treatment")).toBeNull();
+    expect(detectTextLang("tornadoes texas oklahoma kansas season")).toBeNull();
+    expect(detectTextLang("Dominoes rules beginners guide")).toBeNull();
+    expect(detectTextLang("hoteles baratos Macao centro")).toBeNull();
+    expect(detectTextLang("vuelos Lima Macao precios")).toBeNull();
+    expect(detectTextLang("informacoes sobre a estacao")).toBeNull();
     // En un texto largo la terminación no decide: puede ser mixto (un
     // documento trilingüe no es «portugués» por contener «refeições»).
     expect(
