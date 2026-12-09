@@ -23,7 +23,7 @@ import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType, setHapticsEnabledCache } from "../services/haptics";
 import { useTranslation } from "react-i18next";
 import { NidoMascot } from "./components/calm/NidoMascot";
-import { MODEL_CATALOG, CatalogModel, AssetKind, CORPUS_CATALOG, htpAcceleratesQuant } from "../models/manifest";
+import { MODEL_CATALOG, CatalogModel, AssetKind, CORPUS_CATALOG, htpAcceleratesQuant, isListedModel } from "../models/manifest";
 import type { ModelBenchReport } from "../inference/modelBench";
 import { defaultLlmForDevice } from "../models/defaultModel";
 import { llamaEngine, BenchUnavailableError } from "../inference/LlamaEngine";
@@ -962,7 +962,7 @@ export function ModelSetupScreen(props: Props) {
             <Text style={styles.sectionHeading}>{t("modelSetupScreen.installedModels")}</Text>
             <FlatList
               data={[
-                ...MODEL_CATALOG.filter((m) => m.kind === "llm"),
+                ...MODEL_CATALOG.filter((m) => m.kind === "llm" && isListedModel(m, presence[m.id] ?? false)),
               ]}
               keyExtractor={(m) => m.id}
               scrollEnabled={false}
@@ -991,7 +991,9 @@ export function ModelSetupScreen(props: Props) {
             <Text style={styles.sectionHeading}>{t("modelSetupScreen.photoTitle")}</Text>
             <Text style={styles.hapticRowValue}>{t("modelSetupScreen.photoDesc")}</Text>
             <FlatList
-              data={MODEL_CATALOG.filter((m) => m.kind === "vision" || m.kind === "projector")}
+              data={MODEL_CATALOG.filter(
+                (m) => (m.kind === "vision" || m.kind === "projector") && isListedModel(m, presence[m.id] ?? false)
+              )}
               keyExtractor={(m) => m.id}
               scrollEnabled={false}
               contentContainerStyle={styles.list}
