@@ -43,5 +43,5 @@ upload the day the account exists:
   `fastlane/metadata/android/en-US/images/phoneScreenshots/`
 
 Still open for the account day: the two foreground-service demo
-videos (answer keep-alive and the friend relay), recorded on a real
+videos (answer keep-alive and NIDO messages), recorded on a real
 device.
