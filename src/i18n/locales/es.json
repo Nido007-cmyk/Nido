@@ -789,7 +789,9 @@
       "errorText": "Revisa tu conexión e inténtalo de nuevo. Aún no se instaló nada.",
       "tryAgain": "Reintentar",
       "autoRetrying": "Reintentando automáticamente en {{seconds}}s (intento {{attempt}} de {{max}})…",
-      "restartStuck": "¿Descargas atascadas? Reiniciar"
+      "restartStuck": "¿Descargas atascadas? Reiniciar",
+      "whileYouWaitTitle": "Mientras esperas",
+      "whileYouWaitText": "Emergencia y la biblioteca de guías ya funcionan: no necesitan el modelo. Ábrelos si los necesitas y vuelve cuando quieras; la descarga continúa."
     },
     "step4": {
       "settingUp": "Organizando tu conocimiento",
