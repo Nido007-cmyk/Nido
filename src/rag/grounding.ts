@@ -199,6 +199,31 @@ export function contentStems(text: string): string[] {
     .map((w) => (/^\d/.test(w) ? w : stem(w)));
 }
 
+/**
+ * Terminaciones que solo existen en portugués (-ção/-ções/-ões, ya
+ * plegadas por words(): -cao/-coes/-oes). Espejo de la regla de
+ * detectLexicalLang en pure.ts — los dos detectores comparten pistas y
+ * comparten esta señal: una palabra así da el veredicto portugués
+ * cuando las pistas no dan uno claro (la pregunta PT que empieza con
+ * una palabra compartida). Excepciones: grafías del español o el
+ * inglés cuya gemela portuguesa es otra (héroes/heróis, cacao/cacau,
+ * aloes/aloé).
+ */
+const PT_ENDING_RE = /(?:cao|coes|oes)$/;
+const PT_ENDING_EXCEPTIONS = new Set(["heroes", "aloes", "cacao"]);
+/**
+ * La señal solo decide en textos cortos (preguntas, frases sueltas):
+ * en un texto largo las pistas ya dan señal de sobra, y un texto largo
+ * puede ser mixto — un documento trilingüe no es «portugués» porque
+ * contenga «refeições». Sin este tope, la detección por chunks del
+ * juez degradaba documentos enteros a la rama cruzada.
+ */
+const PT_ENDING_MAX_WORDS = 20;
+function hasPortugueseEnding(ws: string[]): boolean {
+  if (ws.length > PT_ENDING_MAX_WORDS) return false;
+  return ws.some((w) => w.length >= 5 && PT_ENDING_RE.test(w) && !PT_ENDING_EXCEPTIONS.has(w));
+}
+
 export function detectTextLang(text: string): GroundingLang | null {
   const ws = words(text);
   if (ws.length < 4) return null;
@@ -215,8 +240,11 @@ export function detectTextLang(text: string): GroundingLang | null {
       second = score;
     }
   }
-  // Señal débil o empate (es/pt comparten muchas palabras): sin veredicto.
-  if (bestScore < 0.08 || bestScore - second < 0.03) return null;
+  // Señal débil o empate (es/pt comparten muchas palabras): sin veredicto,
+  // salvo que una terminación solo portuguesa lo dé.
+  if (bestScore < 0.08 || bestScore - second < 0.03) {
+    return hasPortugueseEnding(ws) ? "pt" : null;
+  }
   return best;
 }
 

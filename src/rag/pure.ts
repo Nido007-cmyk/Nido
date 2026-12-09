@@ -214,9 +214,33 @@ const LEXICAL_LANG_HINTS: Record<LexicalLang, Set<string>> = {
 };
 
 /**
+ * Terminaciones que solo existen en portugués (-ção/-ções/-ões, ya
+ * plegadas por tokenize: -cao/-coes/-oes). Una sola palabra así marca el
+ * texto como portugués cuando las palabras pista no dan un veredicto
+ * claro: la trampa es la pregunta PT que empieza con una palabra
+ * compartida («Compare a Revolução Francesa…»), que sin esta señal
+ * quedaba sin idioma. Las excepciones son grafías del español o el
+ * inglés cuya gemela portuguesa es otra (héroes/heróis, cacao/cacau,
+ * aloes/aloé): sin la excepción robarían textos sin veredicto.
+ */
+const PT_ENDING_RE = /(?:cao|coes|oes)$/;
+const PT_ENDING_EXCEPTIONS = new Set(["heroes", "aloes", "cacao"]);
+/**
+ * La señal solo decide en textos cortos (la sede de detectLexicalLang
+ * es la pregunta): en un texto largo las pistas ya dan señal de sobra
+ * y el texto puede ser mixto. Mismo tope que en grounding.ts.
+ */
+const PT_ENDING_MAX_WORDS = 20;
+function hasPortugueseEnding(ws: string[]): boolean {
+  if (ws.length > PT_ENDING_MAX_WORDS) return false;
+  return ws.some((w) => w.length >= 5 && PT_ENDING_RE.test(w) && !PT_ENDING_EXCEPTIONS.has(w));
+}
+
+/**
  * El idioma de un texto para la pata léxica, con los umbrales del
  * juez: menos de 4 tokens, señal débil (<8 % de pistas) o empate
  * es/pt → sin veredicto (null), y sin veredicto no hay disciplina.
+ * Sin veredicto por pistas, una terminación solo portuguesa sí lo da.
  */
 export function detectLexicalLang(text: string): LexicalLang | null {
   const ws = tokenize(text);
@@ -234,7 +258,9 @@ export function detectLexicalLang(text: string): LexicalLang | null {
       second = score;
     }
   }
-  if (bestScore < 0.08 || bestScore - second < 0.03) return null;
+  if (bestScore < 0.08 || bestScore - second < 0.03) {
+    return hasPortugueseEnding(ws) ? "pt" : null;
+  }
   return best;
 }
 
