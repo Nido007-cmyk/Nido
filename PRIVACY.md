@@ -2,7 +2,7 @@
 
 *Política de privacidad — versión en español más abajo.*
 
-Last updated: 2026-12-08 (with 0.1.142). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/
+Last updated: 2026-12-09 (with 0.1.143). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/
 
 ## Summary
 
@@ -97,7 +97,7 @@ Changes to this policy are made in this file and recorded in the repository hist
 
 # Política de privacidad
 
-Última actualización: 2026-12-08 (con la 0.1.142). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/
+Última actualización: 2026-12-09 (con la 0.1.143). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/
 
 ## Resumen
 
