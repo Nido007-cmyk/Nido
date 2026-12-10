@@ -5,9 +5,9 @@ Si dos dispositivos no se conectan por Bluetooth, sigue estos pasos en orden.
 ## Solución rápida (funciona en la mayoría de los casos)
 
 1. **Reinicia ambos dispositivos.** El Bluetooth se atasca; reiniciar lo limpia.
-2. **Apaga el WiFi en ambos.** El WiFi y el Bluetooth comparten la antena de 2.4 GHz y se interfieren durante el emparejamiento.
+2. **Si el emparejamiento por Bluetooth falla una y otra vez, apaga el WiFi en ambos dispositivos mientras emparejas.** El WiFi y el Bluetooth comparten la antena de 2.4 GHz y se interfieren durante el emparejamiento. Después puedes volver a encenderlo: Mensajes NIDO también funciona por tu red WiFi local, no solo por Bluetooth.
 3. **Empareja en Ajustes de Android primero.** Ve a Ajustes → Bluetooth en ambos, hazlos visibles y emparéjalos entre sí. NIDO necesita este emparejamiento del sistema en muchos teléfonos (especialmente Samsung).
-4. **Abre NIDO y conecta** desde la pantalla P2P.
+4. **Abre NIDO y conecta** desde la pestaña NIDO.
 5. **Batería:** Si se desconecta en segundo plano, ve a Ajustes → Apps → NIDO → Batería → **Sin restricciones** (el nombre varía por fabricante).
 
 ## Notas por fabricante
@@ -33,4 +33,4 @@ Si dos dispositivos no se conectan por Bluetooth, sigue estos pasos en orden.
 
 ## ¿Sigue sin funcionar?
 
-Abre un issue usando la [plantilla P2P / Bluetooth](https://github.com/Nido007-cmyk/Nido/issues/new?template=p2p_bluetooth.md) con los modelos de ambos dispositivos y lo que intentaste.
+Abre un issue usando la [plantilla de Mensajes NIDO / Bluetooth](https://github.com/Nido007-cmyk/Nido/issues/new?template=p2p_bluetooth.yml) con los modelos de ambos dispositivos y lo que intentaste.

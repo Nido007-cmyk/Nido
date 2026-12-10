@@ -3479,7 +3479,7 @@ change: the signed catalog keeps offering knowledge-packs-v12.
 ### Repository
 
 - A Google Play readiness review
-  ([docs/PLAY_STORE_READINESS.md](https://github.com/Nido007-cmyk/Nido/blob/main/docs/PLAY_STORE_READINESS.md))
+  ([docs/PLAY_STORE_READINESS.md](https://github.com/Nido007-cmyk/Nido/blob/main/docs/archive/PLAY_STORE_READINESS.md))
   and a store listing in three languages under `fastlane/`. Nothing
   was submitted to Google Play.
 - An index of the security and audit reports
