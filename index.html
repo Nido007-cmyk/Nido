@@ -13,7 +13,7 @@
 <body>
 <h1>Privacy policy</h1>
 <p><em>Política de privacidad — versión en español más abajo.</em></p>
-<p>Last updated: 2026-12-08 (with 0.1.142). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/</p>
+<p>Last updated: 2026-12-09 (with 0.1.143). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/</p>
 <h2>Summary</h2>
 <p>NIDO runs on your phone. It has no accounts, no analytics, no advertising and no servers of its own. The project maintainers do not receive your chats, documents, notes, contacts or usage data, because the app never sends them anywhere.</p>
 <h2>What stays on your phone</h2>
@@ -61,6 +61,7 @@
 <li><strong>Camera, only if you turn it on in CPR practice</strong>: to measure the rate of your chest compressions on a cushion or manikin. Each frame is reduced on the spot to a few numbers (how much the picture moved) and dropped. No image is stored, shown or sent, and the camera turns off when the practice stops.</li>
 <li><strong>Notifications</strong>: reminders, and a notice when a NIDO message arrives with the app in the background. The message notice never shows who wrote or what: only "New NIDO message", hidden on the lock screen.</li>
 <li><strong>Exact alarms</strong>: so a reminder fires at the time you set, not when Android finds it convenient. Android asks you to allow this in its own settings screen.</li>
+<li><strong>NIDO messages service</strong>: a foreground service, with the ongoing notice "NIDO messages — Ready to receive messages from your contacts", that keeps the Bluetooth and local Wi-Fi listener alive so your contacts' messages can arrive with the app in the background. It starts the first time you open NIDO messages and accept its terms, and from then on it keeps running while the app process lives. Closing the NIDO messages screen does not stop it; deleting all data (Settings → Backups &amp; recovery → Danger zone → Delete all data &amp; reset app) does, and so do force-stopping or uninstalling the app. After a phone restart it stays off until you open NIDO messages again.</li>
 <li><strong>"NIDO is answering" service</strong>: a foreground service Android shows while the on-device model finishes an answer with the app in the background; it stops when the answer ends. Declared to Android as a special use, with that sentence as its stated purpose.</li>
 <li><strong>Battery exemption, only if you accept it</strong>: Android's own dialog asks; without it Android freezes NIDO in the background after a while and the phone-to-phone link drops.</li>
 <li><strong>Start after reboot</strong> (inherited from the notifications library): so scheduled reminders are re-armed after the phone restarts.</li>
@@ -86,7 +87,7 @@
 <p>Changes to this policy are made in this file and recorded in the repository history. Questions or reports: open an issue at https://github.com/Nido007-cmyk/Nido/issues, or follow <a href="SECURITY.md">SECURITY.md</a> for security matters.</p>
 <hr />
 <h1>Política de privacidad</h1>
-<p>Última actualización: 2026-12-08 (con la 0.1.142). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/</p>
+<p>Última actualización: 2026-12-09 (con la 0.1.143). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/</p>
 <h2>Resumen</h2>
 <p>NIDO funciona en tu teléfono. No tiene cuentas, ni analítica, ni publicidad, ni servidores propios. Quienes mantienen el proyecto no reciben tus chats, documentos, notas, contactos ni datos de uso, porque la app no los envía a ningún lado.</p>
 <h2>Qué se queda en tu teléfono</h2>
@@ -133,6 +134,7 @@
 <li><strong>Cámara, solo si la activas en la práctica de RCP</strong>: para medir el ritmo de tus compresiones sobre un cojín o un maniquí. Cada fotograma se reduce al momento a unos pocos números (cuánto se movió la imagen) y se descarta. Ninguna imagen se guarda, se muestra ni se envía, y la cámara se apaga cuando la práctica se detiene.</li>
 <li><strong>Notificaciones</strong>: recordatorios y un aviso cuando llega un mensaje NIDO con la app en segundo plano. El aviso nunca muestra quién escribe ni qué: solo «Nuevo mensaje NIDO», y oculto en la pantalla de bloqueo.</li>
 <li><strong>Alarmas exactas</strong>: para que un recordatorio suene a la hora que fijaste, no cuando Android lo crea oportuno. Android te pide permitirlo en su propia pantalla de ajustes.</li>
+<li><strong>Servicio de Mensajes NIDO</strong>: un servicio en primer plano, con el aviso fijo «Mensajes NIDO — Listo para recibir mensajes de tus contactos», que mantiene viva la escucha por Bluetooth y Wi-Fi local para que los mensajes de tus contactos lleguen con la app en segundo plano. Arranca la primera vez que abres Mensajes NIDO y aceptas sus condiciones, y desde entonces sigue en marcha mientras viva el proceso de la app. Cerrar la pantalla de Mensajes NIDO no lo detiene; eliminar todos los datos (Ajustes → Respaldos y recuperación → Zona de peligro → Eliminar todos los datos y restablecer) sí, igual que forzar la detención o desinstalar la app. Tras reiniciar el teléfono queda apagado hasta que vuelves a abrir Mensajes NIDO.</li>
 <li><strong>Servicio «NIDO está respondiendo»</strong>: un servicio en primer plano que Android muestra mientras el modelo del teléfono termina una respuesta con la app en segundo plano; se detiene cuando la respuesta acaba. Declarado ante Android como uso especial, con esa frase como finalidad escrita.</li>
 <li><strong>Exención de batería, solo si la aceptas</strong>: lo pide un diálogo del propio Android; sin él, Android congela NIDO en segundo plano al rato y el enlace entre teléfonos se corta.</li>
 <li><strong>Arranque tras reiniciar</strong> (heredado de la librería de notificaciones): para que los recordatorios programados se rearmen después de reiniciar el teléfono.</li>
