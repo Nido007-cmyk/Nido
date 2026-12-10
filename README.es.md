@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.143-alpha"><img alt="Versión: 0.1.143-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.143--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.144-alpha"><img alt="Versión: 0.1.144-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.144--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -120,6 +120,10 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   portugués escrito con sus letras propias (ç, õ) se reconoce con
   exactitud, para que palabras como «tomatoes» o «Macao» ya no
   manden una búsqueda al idioma equivocado.
+- **El código, tal cual; un solo nombre para los mensajes** (0.1.144):
+  el código que cita una respuesta conserva sus índices, su sangría y
+  sus espacios; el aviso fijo de Mensajes NIDO dice «Mensajes NIDO» en
+  tu idioma (decía «NIDO P2P activo», solo en español).
 - **Añade packs firmados desde un archivo** (0.1.80): Ajustes → Base de
   conocimiento → «Añadir un pack desde un archivo» añade un paquete de
   conocimiento que tengas como archivo, por ejemplo uno publicado por
@@ -375,7 +379,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.143-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.143-alpha).
+   [versión v0.1.144-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.144-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
@@ -433,7 +437,7 @@ ejecuta la comprobación de tipos y la batería de pruebas en cada cambio. Lo
 que las pruebas automáticas no cubren es el comportamiento en hardware real,
 así que los flujos principales también se prueban en tabletas Galaxy
 físicas: chat y herramientas del agente, memoria, recordatorios y
-notificaciones, respaldo y recuperación, y mensajería P2P entre dos
+notificaciones, respaldo y recuperación, y Mensajes NIDO entre dos
 dispositivos, también en modo avión. El Bluetooth sigue variando según el
 modelo de teléfono.
 

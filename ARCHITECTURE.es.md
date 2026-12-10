@@ -7,7 +7,7 @@ completo en el teléfono. No hay cuenta, ni servidor, ni nube detrás:
 el modelo de lenguaje, la base de conocimiento, la memoria y todas
 las respuestas de seguridad viven en el aparato, y tras la
 configuración inicial la app trabaja sin conexión. Este documento
-describe cómo está construida la app hoy (versión 0.1.143). Para
+describe cómo está construida la app hoy (versión 0.1.144). Para
 saber qué hace, lee `README.es.md`; para compilarla, `AGENTS.es.md`.
 
 ## Reglas de diseño que el código hace cumplir

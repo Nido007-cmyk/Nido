@@ -4,16 +4,20 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
-## Unreleased
+## 0.1.144-alpha - 2026-12-09
 
-Fixes from the audit of the published 0.1.143; they ship with the next
-version.
+Fixes from an audit of the published 0.1.143: code in answers is shown
+as written, NIDO messages has one name even in its ongoing notice, and
+the check that guards engine updates now measures the engine that is
+actually updated.
 
 - Code quoted in an answer is shown exactly as written: an index like
   `list[5]` is no longer taken for a source marker, and indentation and
   spacing inside code blocks are no longer flattened.
 - The ongoing notice of NIDO messages says "NIDO messages" in your
-  language; it said "NIDO P2P activo", in Spanish only.
+  language, and follows it if you change it; it said "NIDO P2P activo",
+  in Spanish only. The release notes and README call the feature by
+  that name too.
 - The embedding-compatibility check now measures the engine that is
   actually upgraded: for the phone's engine, both captures are made on a
   phone. The pack-building engine is held back from the dependency bot
@@ -47,7 +51,7 @@ candidate: nothing in it was taken on trust.
   markers after the last full stop move inside the sentence. Code
   and indexes inside an answer are no longer mistaken for repeated
   markers, and a marker that starts a new paragraph stays. (Two older
-  cleanups could still alter quoted code in 0.1.143; see Unreleased.)
+  cleanups could still alter quoted code in 0.1.143; fixed in 0.1.144.)
 - Portuguese is now recognised by its own letters (ç, õ) before
   accents are folded: questions in Portuguese keep working, and
   English or Spanish words that only look similar ("tomatoes",
@@ -55,12 +59,12 @@ candidate: nothing in it was taken on trust.
   hide the English results it should have found.
 - The messaging feature has one name, "NIDO messages", on every
   screen, help text and store document. (Its ongoing Android notice
-  still said "NIDO P2P activo" in 0.1.143; see Unreleased.)
+  still said "NIDO P2P activo" in 0.1.143; fixed in 0.1.144.)
 - An embedding-compatibility check (a per-probe similarity floor) was
   added for engine updates, and the automatic dependency bot can no
   longer propose updates of the phone's AI engine on its own. As
   shipped in 0.1.143 the check only captured with the desktop engine,
-  so it did not measure the phone's engine; see Unreleased.
+  so it did not measure the phone's engine; fixed in 0.1.144.
 
 ## 0.1.142-alpha - 2026-12-08
 

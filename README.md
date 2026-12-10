@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.143-alpha"><img alt="Version: 0.1.143-alpha" src="https://img.shields.io/badge/version-0.1.143--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.144-alpha"><img alt="Version: 0.1.144-alpha" src="https://img.shields.io/badge/version-0.1.144--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -100,6 +100,10 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   Portuguese written with its own letters (ç, õ) is recognised
   exactly, so words like "tomatoes" or "Macao" no longer send a
   search down the wrong language.
+- **Code shown as written, one name for messages** (0.1.144): code
+  quoted in an answer keeps its indexes, indentation and spacing; the
+  ongoing notice of NIDO messages says "NIDO messages" in your
+  language (it said "NIDO P2P activo" in Spanish only).
 - **Draft model for Qwen2.5-7B, experimental** (0.1.127): on phones with
   8 GB or more you can turn on Settings → AI Models → "Draft model for
   Qwen2.5-7B": Qwen2.5-0.5B proposes tokens and Qwen2.5-7B checks them in one
@@ -351,7 +355,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.143-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.143-alpha).
+   [v0.1.144-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.144-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
@@ -405,8 +409,8 @@ Alpha, December 2026. The project has more than 10,000 automated tests and
 runs type checking and the test suite on every change. What automated tests
 cannot cover is behaviour on real hardware, so the headline flows are also
 exercised on physical Galaxy tablets: chat and agent tools, memory,
-reminders and notifications, backup and recovery, and two-device P2P
-messaging, including in airplane mode. Bluetooth still varies by phone
+reminders and notifications, backup and recovery, and two-device NIDO
+messages, including in airplane mode. Bluetooth still varies by phone
 model.
 
 Known limitations of the current release, including what a backup can and
