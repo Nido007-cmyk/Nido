@@ -1,6 +1,6 @@
-name: P2P / Bluetooth issue
+name: Mensajes NIDO / Bluetooth issue
 description: Problems pairing or connecting two devices
-title: "[P2P] "
+title: "[Mensajes NIDO] "
 labels: ["p2p", "bluetooth"]
 body:
   - type: markdown

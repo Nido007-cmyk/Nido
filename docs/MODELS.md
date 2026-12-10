@@ -6,7 +6,7 @@ This file documents every offline asset the app ships with or depends on, per th
 bounty's "clearly document the models, datasets, indexes, and other resources used"
 requirement.
 
-## Phi-3.5-mini — optional (the default until 2026-09-24)
+## Phi-3.5-mini — retired for new setups since 0.1.143 (optional before that; the default until 2026-09-24)
 
 **[Phi-3.5-mini-instruct](https://huggingface.co/microsoft/Phi-3.5-mini-instruct)**
 (Microsoft, **MIT license**), quantized GGUF from
