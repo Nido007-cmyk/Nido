@@ -36,11 +36,9 @@
  * seguro —, nunca el modelo libre sobre una forma viva.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { emergencyTurnOutcome, isEmergencySituation } from "./emergencyGate";
 import { matchSafetyAnswer } from "../agent/loop/safetyAnswers";
+import { readChatScreenSource } from "../ui/chatScreenSource.testkit";
 
 const outcomeFor = (query: string) =>
   emergencyTurnOutcome({ isEmergency: isEmergencySituation(query), guideAnswered: false });
@@ -189,7 +187,7 @@ describe("las familias de la capa fija no pasan por esta decisión (su capa las 
 });
 
 describe("pieza 2 · cableado en ChatScreen (la consulta precede al despacho)", () => {
-  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../ui/ChatScreen.tsx"), "utf8");
+  const source = readChatScreenSource();
 
   it("ChatScreen importa y consulta la decisión una sola vez en el flujo de send()", () => {
     expect(source).toContain("emergencyTurnOutcome");

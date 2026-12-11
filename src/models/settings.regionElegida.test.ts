@@ -56,6 +56,7 @@ vi.mock("expo-file-system/legacy", () => ({
 
 import * as settings from "./settings";
 import { setTestSecureBackend } from "../privacy/keyManager";
+import { readChatScreenSource } from "../ui/chatScreenSource.testkit";
 
 const SETTINGS_PATH = `${fx.DOC}settings.json`;
 
@@ -92,7 +93,7 @@ describe("lote 0.1.130 · H-4: el chat solo compone por la región elegida", () 
   });
 
   it("pin: los dos caminos del chat leen la elección, no la región servida", () => {
-    const chat = readFileSync(new URL("../ui/ChatScreen.tsx", import.meta.url), "utf8");
+    const chat = readChatScreenSource();
     const packs = readFileSync(new URL("../rag/packs.ts", import.meta.url), "utf8");
     expect(chat).toContain("getChosenEmergencyRegion()");
     expect(packs).toContain("getChosenEmergencyRegion()");

@@ -27,9 +27,6 @@
  * bifurcación en el código real, no solo en esta reproducción.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const generateMock = vi.fn();
 const retrieveMock = vi.fn();
@@ -48,6 +45,7 @@ vi.mock("../rag/retrieve", () => ({
 
 import { runDeepResearch } from "./orchestrator";
 import { gatePreemptsDeepResearch } from "../routing/emergencyGate";
+import { readChatScreenSource } from "../ui/chatScreenSource.testkit";
 
 type GateLang = "es" | "en" | "pt";
 type Route = "protected" | "deep";
@@ -161,7 +159,7 @@ describe("Núcleo 3 — el número preguntado no preempta; el suceso vivo sí", 
 });
 
 describe("R-07 cableado — ChatScreen consulta la puerta antes de la bifurcación", () => {
-  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../ui/ChatScreen.tsx"), "utf8");
+  const source = readChatScreenSource();
 
   it("la decisión de la puerta aparece antes de la llamada a runDeepResearch", () => {
     const gateAt = source.indexOf("gatePreemptsDeepResearch(query, uiLang)");

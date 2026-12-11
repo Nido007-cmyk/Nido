@@ -16,10 +16,8 @@
  * uso del modelo, y nunca en las vías deterministas.
  */
 import { describe, it, expect, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { runAgentLoop, estimatePromptTokens, type AgentEngine } from "./agentLoop";
+import { readChatScreenSource } from "../../ui/chatScreenSource.testkit";
 
 function fakeEngine(responses: string[]): AgentEngine & { calls: Array<{ nPredict?: number }> } {
   const calls: Array<{ nPredict?: number }> = [];
@@ -151,7 +149,7 @@ describe("prepareEngine — el turno que genera lo pide una vez y antes de gener
 });
 
 describe("cableado — ChatScreen ya no carga el modelo al pulsar enviar", () => {
-  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../ui/ChatScreen.tsx"), "utf8");
+  const source = readChatScreenSource();
   const sendAt = source.indexOf("const send = useCallback(async (override?");
   const sendEnd = source.indexOf("}, [input, generating, ready, activeSessionId", sendAt);
   const send = source.slice(sendAt, sendEnd);

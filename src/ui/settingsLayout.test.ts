@@ -12,10 +12,11 @@ import { readFileSync } from "node:fs";
 import es from "../i18n/locales/es.json";
 import en from "../i18n/locales/en.json";
 import pt from "../i18n/locales/pt.json";
+import { readChatScreenSource } from "./chatScreenSource.testkit";
 
 const SETTINGS = readFileSync(new URL("./ModelSetupScreen.tsx", import.meta.url), "utf8");
 const ABOUT = readFileSync(new URL("./AboutScreen.tsx", import.meta.url), "utf8");
-const CHAT = readFileSync(new URL("./ChatScreen.tsx", import.meta.url), "utf8");
+const CHAT = readChatScreenSource();
 // L-9 del lote de la casa: la precedencia del turno con foto
 // vive en la decisión pura de photoQuestion.ts; ChatScreen
 // la compone con sus aciertos nombrados.

@@ -9,6 +9,7 @@ import { MAIN_TABS, TAB_ICON, TAB_LABEL_KEY, isMainTab } from "./tabs";
 import en from "../../i18n/locales/en.json";
 import es from "../../i18n/locales/es.json";
 import pt from "../../i18n/locales/pt.json";
+import { readChatScreenSource } from "../chatScreenSource.testkit";
 
 // iconRegistry require()s PNG files, which the test runner can't load: read the names from its source.
 const REGISTRY = readFileSync(new URL("../components/icons/iconRegistry.ts", import.meta.url), "utf8");
@@ -36,7 +37,7 @@ describe("barra inferior (0.1.55)", () => {
   });
 
   it("el chat conserva todas las entradas del menú lateral (ningún botón se pierde)", () => {
-    const src = readFileSync(new URL("../ChatScreen.tsx", import.meta.url), "utf8");
+    const src = readChatScreenSource();
     for (const key of ["guide", "prompts", "knowledge", "memory", "settings", "telemetry", "nido", "about"]) {
       expect(src).toContain(`key: "${key}"`);
     }
@@ -51,7 +52,7 @@ describe("barra inferior (0.1.55)", () => {
 });
 
 describe("auditoría 0.1.55: navegación entre pestañas", () => {
-  const src = readFileSync(new URL("../ChatScreen.tsx", import.meta.url), "utf8");
+  const src = readChatScreenSource();
   const body = (start: string, end: string) => src.slice(src.indexOf(start), src.indexOf(end, src.indexOf(start)));
 
   it("«Pruébalo» de la guía lleva al Chat (la guía también se abre desde Biblioteca y Ajustes)", () => {

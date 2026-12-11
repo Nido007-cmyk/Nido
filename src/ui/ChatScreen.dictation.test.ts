@@ -12,8 +12,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readChatScreenSource } from "./chatScreenSource.testkit";
 
-const chat = readFileSync(join(__dirname, "ChatScreen.tsx"), "utf8");
+const chat = readChatScreenSource();
 const button = readFileSync(join(__dirname, "VoiceInputButton.tsx"), "utf8");
 
 describe("0.1.128 — H-1: el chat sabe que se dicta y cierra envío y foto", () => {
