@@ -73,10 +73,10 @@ archivo (y la [constitución](NIDO_CONSTITUTION.md) si toca una regla firme).
   y Tailandia los teléfonos certificados solo instalan apps de desarrolladores
   verificados desde las tiendas participantes; las descargas directas, como el
   APK de GitHub de NIDO, todavía no están cubiertas. El despliegue global
-  empieza en enero de 2027 con siete distribuidores (Google Play, Galaxy Store,
-  Honor, Oppo, Xiaomi, Transsion y Vivo) y se extiende poco a poco, a lo largo
-  de varios meses, a todas las fuentes de instalación, sin un día único de
-  obligación
+  empieza en enero de 2027 en colaboración con siete distribuidores de apps
+  (Google Play, Galaxy Store, Honor, Oppo, Xiaomi, Transsion y Vivo) y, a lo
+  largo de varios meses, se extiende poco a poco a todos los países y a todas
+  las fuentes de instalación
   ([anuncio de noviembre de 2026](https://developer.android.com/blog/posts/android-developer-verification-2027)).
   Google recomienda registrar ya las apps que se distribuyen fuera de Google
   Play

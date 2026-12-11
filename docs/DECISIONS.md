@@ -71,10 +71,10 @@ rule).
 - **Why:** since September 30, 2026, certified phones in Brazil, Indonesia,
   Singapore and Thailand only install apps from verified developers through
   the participating stores; direct downloads such as NIDO's GitHub APK
-  aren't covered yet. The global rollout starts in January 2027 with seven
-  app distributors (Google Play, Galaxy Store, Honor, Oppo, Xiaomi, Transsion
-  and Vivo) and expands gradually, over several months, to all installation
-  sources, with no single enforcement day
+  aren't covered yet. The global rollout begins in January 2027 in
+  partnership with seven app distributors (Google Play, Galaxy Store, Honor,
+  Oppo, Xiaomi, Transsion and Vivo), and over several months it gradually
+  expands to all countries and all installation sources
   ([November 2026 announcement](https://developer.android.com/blog/posts/android-developer-verification-2027)).
   Google recommends registering apps distributed outside Google Play now
   ([FAQ](https://developer.android.com/developer-verification/guides/faq),
