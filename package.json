@@ -33,7 +33,7 @@
     "expo-sqlite": "57.0.7",
     "expo-status-bar": "57.0.1",
     "i18next": "27.2.11",
-    "llama.rn": "0.13.0-rc.12",
+    "llama.rn": "0.13.0-rc.13",
     "nido-cpr": "file:./modules/nido-cpr",
     "nido-keyvault": "file:./modules/nido-keyvault",
     "nido-launch": "file:./modules/nido-launch",

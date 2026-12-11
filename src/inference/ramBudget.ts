@@ -15,10 +15,11 @@ import { getAvailableMemory, getDeviceTotalRamBytes, getMemoryInfo, getProcessor
  *
  *   working set = weights (mmap'd, hot) + KV cache (computed) + compute buffers
  *
- * - Weights: with `use_mlock: false` llama.cpp mmaps the GGUF and pages
- *   weights in on demand — but generation touches every layer on every
- *   token, so the resident hot set converges to the full file size for a
- *   dense model. Counting the full file is the conservative, correct term.
+ * - Weights: NIDO loads with `use_mmap: false` and `use_mlock: false`
+ *   (LlamaEngine), so llama.cpp reads the whole GGUF into memory. Even
+ *   with mmap, generation touches every layer on every token and the
+ *   resident hot set converges to the full file size for a dense model.
+ *   Counting the full file is the conservative, correct term either way.
  * - KV cache: exact formula — 2 (K and V) x nLayer x nCtx x nKvHeads x
  *   headDim x 2 bytes (llama.cpp keeps the KV cache in fp16 by default).
  *   For the bundled default (Qwen2.5-1.5B, n_ctx 4096): 112 MiB.

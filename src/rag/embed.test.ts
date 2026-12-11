@@ -15,8 +15,10 @@ vi.mock("ram-monitor", () => ({
   getMemoryInfo: () => ({ rssBytes: mockRssBytes, totalPssBytes: mockRssBytes }),
 }));
 
+const initParams: Record<string, unknown>[] = [];
+
 vi.mock("llama.rn", () => ({
-  initLlama: async () => ({
+  initLlama: async (params: Record<string, unknown>) => (initParams.push(params), {
     // Like llama.rn: a second call while one is running is rejected.
     embedding: async (text: string) => {
       if (busy) throw new Error("Context is busy");
@@ -47,6 +49,12 @@ describe("EmbeddingEngine", () => {
     await engine.load("models/embedding.gguf");
     const results = await Promise.all(["a", "bb", "ccc"].map((t) => engine.embed(t)));
     expect(results.map((r) => r[0])).toEqual([1, 2, 3]);
+  });
+
+  it("loads without mmap, the same load mode as the chat model", async () => {
+    const engine = new EmbeddingEngine();
+    await engine.load("models/embedding.gguf");
+    expect(initParams.at(-1)).toMatchObject({ embedding: true, use_mmap: false });
   });
 
   it("waits for a load that's still in progress before embedding", async () => {

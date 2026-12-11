@@ -164,7 +164,7 @@ crudos en unos pocos buckets (descarga corrupta, archivo faltante,
 probable OOM, genérico) con acciones de reintentar/Configuración/
 Asistente-de-inicio. `src/services/appReset.ts` hace un borrado total de
 datos (descarga ambos motores primero, ya que mantienen los archivos de
-modelo abiertos vía mmap — borrar bajo un contexto vivo es un patrón malo
+modelo abiertos mientras están cargados — borrar bajo un contexto vivo es un patrón malo
 conocido en la historia de este codebase). Cualquier almacenamiento local
 nuevo (config de enrutamiento, telemetría, feedback) debe incluirse en la
 lista de borrado de `resetAllAppData()`.
@@ -225,7 +225,7 @@ Sí, siempre, por diseño: `load()` llama incondicionalmente a `unload()`
 (salvo que el mismo archivo ya esté cargado, por la guarda no-op añadida
 en esta sesión). Esto es correcto/necesario dado §3 — no hay forma de tener
 dos contextos de generación residentes, así que cambiar de modelo siempre
-significa liberar memoria nativa del anterior y hacer mmap del nuevo
+significa liberar memoria nativa del anterior y leer el nuevo
 desde disco. Un plan de enrutamiento que alterne entre dos modelos
 mapeados a roles en la misma consulta pagará este costo cada vez que
 cambie — vale la pena exponerlo en `ExecutionTelemetry` como una métrica

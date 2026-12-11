@@ -13,7 +13,7 @@
  * proceso muere sin error que JS pueda capturar, así que la cascada de
  * perfiles nunca llega a probar la CPU. PocketPal lo vio en Adreno 730
  * (#1049, #1117) y lo parcheó en su copia de llama.rn; el motor de NIDO
- * (llama.rn 0.13.0-rc.12, llama.cpp b12445) aún trae ese camino sin la
+ * (llama.rn 0.13.0-rc.13, llama.cpp b12910) aún trae ese camino sin la
  * guarda.
  *
  * Esta guarda hace que un cierre así ocurra como mucho una vez por

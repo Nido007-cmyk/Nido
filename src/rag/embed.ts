@@ -120,6 +120,9 @@ export class EmbeddingEngine {
         embedding: true,
         n_ctx: 512,
         n_threads: 2,
+        // El mismo modo de carga que el modelo de chat (LlamaEngine): sin
+        // mmap, como hasta llama.rn rc.12.
+        use_mmap: false,
       })
     );
     this.modelFilename = modelFilename;

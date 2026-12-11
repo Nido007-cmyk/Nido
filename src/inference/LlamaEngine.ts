@@ -447,7 +447,14 @@ export function llmInitParamsForProfile(
 ): Record<string, unknown> {
   const common = {
     model: base.model,
-    use_mlock: false, // avoid pinning full weights in RAM; rely on mmap streaming
+    use_mlock: false, // avoid pinning full weights in RAM
+    // llama.rn 0.13.0-rc.13: sin use_mmap explícito el modo de carga queda
+    // en AUTO (mmap). Hasta rc.12, con use_mlock false y sin use_mmap, el
+    // motor cargaba en modo NONE: lee el modelo entero, sin mmap. Todas las
+    // medidas de RAM y de carga se hicieron así; se fija para que subir de
+    // motor no cambie la ruta de carga a escondidas. Pasar a mmap es otra
+    // decisión, con su medida en teléfono.
+    use_mmap: false,
     n_ctx: base.n_ctx,
     n_threads: base.n_threads,
     n_gpu_layers: 0, // CPU-only for broad device compatibility; adjust per-device

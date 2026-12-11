@@ -370,7 +370,7 @@ describe("RAM-2026-10-11: perfiles de memoria del LLM", () => {
     expect(Object.keys(initCalls[2]).sort()).toEqual(
       // 0.1.121: + state_cache_budget_mb, el tope que el pre-flight cuenta
       // (sin efecto en modelos de atención pura).
-      ["model", "n_ctx", "n_gpu_layers", "n_threads", "use_mlock", "state_cache_budget_mb"].sort(),
+      ["model", "n_ctx", "n_gpu_layers", "n_threads", "use_mlock", "use_mmap", "state_cache_budget_mb"].sort(),
     );
     expect(engine.getModelInfo()?.memoryProfile).toBe("default");
   });
@@ -1676,6 +1676,18 @@ describe("P2.4 telemetry", () => {
     expect(p.state_cache_budget_mb).toBe(64);
     const legacy = llmInitParamsForProfile("default", { model: "m", n_ctx: 2048, n_threads: 4 }) as Record<string, unknown>;
     expect("state_cache_budget_mb" in legacy).toBe(false);
+  });
+
+  it("llama.rn rc.13: todos los perfiles cargan sin mmap, como hasta rc.12", async () => {
+    // Sin use_mmap explícito, rc.13 deja el modo en AUTO (mmap); rc.12
+    // cargaba en NONE. La ruta de carga no cambia por subir de motor.
+    const { llmInitParamsForProfile } = await import("./LlamaEngine");
+    const base = { model: "m", n_ctx: 2048, n_threads: 4 };
+    for (const profile of ["default", "small-batch", "kv-q8", "accel"] as const) {
+      const p = llmInitParamsForProfile(profile, base, undefined, { device: "GPUOpenCL", nGpuLayers: 99 }) as Record<string, unknown>;
+      expect(p.use_mmap, profile).toBe(false);
+      expect(p.use_mlock, profile).toBe(false);
+    }
   });
 
   it("records timeout stopReason when the timer fires", async () => {
