@@ -67,17 +67,23 @@ rule).
 
 - **Decision:** register NIDO (`team.nido.app`, NIDO's own signing key) in the
   Android Developer Console with a full distribution account, before Google's
-  global rollout in 2027.
+  global rollout begins in January 2027.
 - **Why:** since September 30, 2026, certified phones in Brazil, Indonesia,
   Singapore and Thailand only install apps from verified developers through
   the participating stores; direct downloads such as NIDO's GitHub APK
-  aren't covered yet, but Google plans a global rollout in 2027 and
-  recommends registering apps distributed outside Google Play
+  aren't covered yet. Google's global rollout begins in January 2027 with
+  seven app distributors (Google Play, Galaxy Store, Honor, Oppo, Xiaomi,
+  Transsion and Vivo) and then widens country by country over several months
+  until it covers all installation sources, so there is no single cut-off
+  day for direct downloads. Google recommends registering apps distributed
+  outside Google Play
   ([FAQ](https://developer.android.com/developer-verification/guides/faq),
+  [2027 rollout](https://developer.android.com/blog/posts/android-developer-verification-2027),
   [registration for apps on open-source platforms](https://developer.android.com/developer-verification/guides/open-source-app-registration)).
   Without it, people would need a one-time 24-hour "advanced flow" or `adb`
   to install NIDO, which nobody does in an emergency. A free "limited
-  distribution" account only covers 20 devices.
+  distribution" account covers up to 50 devices (Google raised it from 20 in
+  November 2026), which is enough for testing but not for public downloads.
 - **Cost:** a one-time $25 fee and identity verification by the owner.
 - **Revisit when:** Google changes the rules.
 
