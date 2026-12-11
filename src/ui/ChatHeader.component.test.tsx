@@ -41,7 +41,7 @@ describe("ChatHeader · SOS (0.1.117)", () => {
     const sos = await screen.findByTestId("chat-header-sos");
     expect(screen.getByText("chatHeader.sos")).toBeTruthy();
     expect(screen.getByLabelText("chatHeader.sosA11y")).toBeTruthy();
-    fireEvent.press(sos);
+    await fireEvent.press(sos);
     expect(onOpenEmergency).toHaveBeenCalledTimes(1);
   });
 

@@ -156,7 +156,7 @@ describe("NegotiationsTab: el contacto elegido se anuncia (L-33)", () => {
       .getAllByRole("button")
       .find((b: any) => b.props.accessibilityLabel === "negotiations.proposeButton");
     expect(propose).toBeTruthy();
-    fireEvent.press(propose!);
+    await fireEvent.press(propose!);
     await screen.findByText("Contacto Dos");
     const pressableOf = (node: any): any => {
       let cur = node;

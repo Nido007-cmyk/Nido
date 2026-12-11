@@ -304,3 +304,13 @@ para las listas completas de verificado y no cubierto.
   versión (gana la versión mayor; si empatan, el temporizador más largo),
   que viaja en cada mensaje y como aviso `settings` al cambiarlo. Las filas
   vencidas se borran con `PRAGMA secure_delete = ON` y un checkpoint del WAL.
+- **Latido de la sesión** (después de 0.1.144): cada 45 s cada teléfono
+  manda un sobre `ping`, sin contenido, a los contactos con los que tiene
+  una ruta abierta, dentro de la sesión cifrada como cualquier otro sobre.
+  Cualquier frame válido cuenta como señal de vida. Si un contacto que sí
+  manda latidos pasa 150 s sin dar ninguno, su ruta se cierra como una
+  caída normal (el transporte avisa de que se perdió el contacto y actúa la
+  reconexión de siempre). Así se acaba la conexión «fantasma» de quien salía
+  de la Wi-Fi sin cerrar el socket y seguía apareciendo conectado. Las
+  versiones anteriores descartan `ping` por tipo desconocido, y a un
+  contacto que nunca mandó uno no se le corta por estar callado.

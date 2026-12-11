@@ -77,10 +77,10 @@ describe("MemoryManagerScreen · paginación (M-5)", () => {
     await renderScreen();
     expect(await screen.findByText("dato 99")).toBeTruthy();
     expect(screen.queryByText("dato 100")).toBeNull();
-    fireEvent.press(screen.getByLabelText("memoryManager.loadMore"));
+    await fireEvent.press(screen.getByLabelText("memoryManager.loadMore"));
     expect(await screen.findByText("dato 199")).toBeTruthy();
     expect(screen.queryByText("dato 200")).toBeNull();
-    fireEvent.press(screen.getByLabelText("memoryManager.loadMore"));
+    await fireEvent.press(screen.getByLabelText("memoryManager.loadMore"));
     expect(await screen.findByText("dato 229")).toBeTruthy();
     // Ya no queda nada: sin botón.
     expect(screen.queryByLabelText("memoryManager.loadMore")).toBeNull();
@@ -98,10 +98,10 @@ describe("MemoryManagerScreen · paginación (M-5)", () => {
   it("las notas también pasan del tope de 50", async () => {
     mockNotes = Array.from({ length: 60 }, (_, i) => ({ id: `n${i}`, title: `nota ${i}`, body: "" }));
     await renderScreen();
-    fireEvent.press(screen.getByLabelText("memoryManager.tabs.notes"));
+    await fireEvent.press(screen.getByLabelText("memoryManager.tabs.notes"));
     expect(await screen.findByText("nota 49")).toBeTruthy();
     expect(screen.queryByText("nota 50")).toBeNull();
-    fireEvent.press(screen.getByLabelText("memoryManager.loadMore"));
+    await fireEvent.press(screen.getByLabelText("memoryManager.loadMore"));
     expect(await screen.findByText("nota 59")).toBeTruthy();
   });
 });

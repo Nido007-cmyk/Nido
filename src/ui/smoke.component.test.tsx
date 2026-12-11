@@ -32,7 +32,7 @@ describe("Jest RN infrastructure smoke test", () => {
         <Text>Tap me</Text>
       </Pressable>
     );
-    fireEvent.press(screen.getByText("Tap me"));
+    await fireEvent.press(screen.getByText("Tap me"));
     expect(pressed).toBe(true);
   });
 

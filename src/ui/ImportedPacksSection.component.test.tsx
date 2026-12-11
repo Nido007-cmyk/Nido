@@ -11,7 +11,7 @@
 import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import React from "react";
 import { Alert } from "react-native";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { act, render, screen, fireEvent } from "@testing-library/react-native";
 
 const mockState = {
   items: [
@@ -91,7 +91,7 @@ describe("ImportedPacksSection", () => {
     mockState.importOutcome = { status: "rejected", reason: "not-signed-by-us" };
     const { ImportedPacksSection } = require("./ImportedPacksSection");
     await render(<ImportedPacksSection />);
-    fireEvent.press(screen.getByLabelText("packImport.addButton"));
+    await fireEvent.press(screen.getByLabelText("packImport.addButton"));
     await screen.findByText("packImport.addedHeading");
     expect(Alert.alert).toHaveBeenCalledWith("packImport.notSignedByUs");
   });
@@ -126,13 +126,16 @@ describe("ImportedPacksSection", () => {
     const { ImportedPacksSection } = require("./ImportedPacksSection");
     await render(<ImportedPacksSection />);
     await screen.findByText("SALVORA Home Emergencies");
-    fireEvent.press(screen.getByLabelText("packImport.removeAction"));
+    await fireEvent.press(screen.getByLabelText("packImport.removeAction"));
     expect(Alert.alert).toHaveBeenCalled();
     const call = (Alert.alert as jest.Mock).mock.calls.at(-1) as any[];
     expect(call[0]).toBe("packImport.removeAction");
     expect(call[1]).toBe("packImport.removeConfirmBody");
     const destructive = call[2].find((b: { style?: string }) => b.style === "destructive");
-    await destructive.onPress();
+    // El botón del Alert vive fuera del árbol: su refresco de la lista va dentro de act.
+    await act(async () => {
+      await destructive.onPress();
+    });
     expect(mockState.removed).toEqual(["salvora-emergencias-casa.sqlite"]);
   });
 });
