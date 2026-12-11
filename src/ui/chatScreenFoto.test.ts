@@ -31,10 +31,9 @@
  * photoQuestion.precedencia.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readChatScreenSource } from "./chatScreenSource.testkit";
 
-const chat = readFileSync(join(__dirname, "ChatScreen.tsx"), "utf8");
+const chat = readChatScreenSource();
 
 describe("lote 0.1.130 · H-7: la rama de foto obedece la ruta decidida", () => {
   it("la foto se consume solo si decidePhotoRoute dijo visión", () => {

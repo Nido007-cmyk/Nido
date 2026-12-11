@@ -17,13 +17,9 @@
  * personas creadas por pares; el asiento alcanza solo a los hechos.)
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readChatScreenSource } from "./chatScreenSource.testkit";
 
-const chatScreenSrc = readFileSync(
-  fileURLToPath(new URL("./ChatScreen.tsx", import.meta.url)),
-  "utf8",
-);
+const chatScreenSrc = readChatScreenSource();
 
 describe("m-14: listMemories solo expone hechos del dueño", () => {
   it("la región del callback listMemories usa getOwnerFacts y no getFacts", () => {

@@ -5,9 +5,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { titleFromQuestion } from "./sessionTitle";
+import { readChatScreenSource } from "../ui/chatScreenSource.testkit";
 
 describe("título de chat sin modelo", () => {
   it.each([
@@ -29,7 +28,7 @@ describe("título de chat sin modelo", () => {
 
 describe("el chat ya no pide el título al modelo", () => {
   it("ChatScreen no llama a generateSessionTitle", () => {
-    const src = readFileSync(fileURLToPath(new URL("../ui/ChatScreen.tsx", import.meta.url)), "utf8");
+    const src = readChatScreenSource();
     expect(src).not.toMatch(/generateSessionTitle\(/);
   });
 });

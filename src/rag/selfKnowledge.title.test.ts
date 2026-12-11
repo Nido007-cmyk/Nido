@@ -5,8 +5,6 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import * as fs from "fs";
-import * as path from "path";
 
 // D/F3 deterministic titles — deterministic/self-knowledge responses.
 //
@@ -42,11 +40,9 @@ import {
 } from "./selfKnowledge";
 import * as summarizeModule from "../services/summarize";
 import { APP_DISPLAY_NAME } from "../brand";
+import { readChatScreenSource } from "../ui/chatScreenSource.testkit";
 
-const CHAT_SCREEN_SRC = fs.readFileSync(
-  path.join(__dirname, "..", "ui", "ChatScreen.tsx"),
-  "utf8"
-);
+const CHAT_SCREEN_SRC = readChatScreenSource();
 
 /** The deterministic self-knowledge branch of ChatScreen.send(), comments stripped. */
 function kbSection(): string {

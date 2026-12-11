@@ -23,7 +23,6 @@
  * N3 guard untouched.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { readFileSync } from "node:fs";
 import { SendGuard, runGuardedSend } from "./sendGuard";
 import {
   createMemorySecureBackend,
@@ -39,14 +38,16 @@ import type { LoopbackTransport } from "../p2p/transport";
 import { fromHex } from "../p2p/crypto";
 import { encodePairingPayload } from "../p2p/pairing";
 import { getSigningKeypair } from "../p2p/store";
+import { readChatScreenSource } from "./chatScreenSource.testkit";
+import { readNidoScreenSource } from "./nidoScreenSource.testkit";
 
 vi.mock("../agent/memory/memoryStore", async () => {
   const { p2pMemoryStoreModuleRouted } = await import("../p2p/p2pMemoryMock");
   return p2pMemoryStoreModuleRouted();
 });
 
-const SRC = readFileSync(new URL("./NidoScreen.tsx", import.meta.url), "utf8");
-const CHAT_SRC = readFileSync(new URL("./ChatScreen.tsx", import.meta.url), "utf8");
+const SRC = readNidoScreenSource();
+const CHAT_SRC = readChatScreenSource();
 
 // ---------------------------------------------------------------------------
 // (A) Structural wiring in the real component

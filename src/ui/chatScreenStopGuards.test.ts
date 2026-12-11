@@ -25,9 +25,9 @@
  * La rama directa va como control: sus aserciones pasan hoy.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readChatScreenSource } from "./chatScreenSource.testkit";
 
-const SRC = readFileSync(new URL("./ChatScreen.tsx", import.meta.url), "utf8");
+const SRC = readChatScreenSource();
 
 /** Bloque de cierre de la rama de agente: del resultado del loop al retorno. */
 function agentCloseBlock(): string {

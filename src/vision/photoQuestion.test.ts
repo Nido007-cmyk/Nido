@@ -33,8 +33,7 @@ import {
   sweepStalePhotoCopies,
   type PhotoEngine,
 } from "./photoQuestion";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readChatScreenSource } from "../ui/chatScreenSource.testkit";
 
 const byId = (id: string) => MODEL_CATALOG.find((m) => m.id === id)!;
 const GEMMA = byId("gemma-4-e4b-it-q4_0");
@@ -255,7 +254,7 @@ describe("0.1.126 — auditoría de la casa F-1: la parada en un turno de foto",
   });
 
   it("ChatScreen asienta el turno de foto con settlePhotoTurn y la parada real, y atribuye al modelo que contestó", () => {
-    const src = readFileSync(join(__dirname, "..", "ui", "ChatScreen.tsx"), "utf8");
+    const src = readChatScreenSource();
     const start = src.indexOf("// 0.1.126 (etapa 3): pregunta sobre una foto.");
     const end = src.indexOf("// Ruta del agente (recordar / actuar):", start);
     expect(start).toBeGreaterThan(0);
@@ -343,7 +342,7 @@ describe("0.1.128 — auditoría profunda H-2/H-3/H-4", () => {
   });
 
   it("H-2/H-4: ChatScreen pasa la parada y no cuenta velocidad sin tokens de este turno", () => {
-    const src = readFileSync(join(__dirname, "..", "ui", "ChatScreen.tsx"), "utf8");
+    const src = readChatScreenSource();
     const start = src.indexOf("// 0.1.126 (etapa 3): pregunta sobre una foto.");
     const block = src.slice(start, src.indexOf("// Ruta del agente (recordar / actuar):", start));
     expect(block).toContain("shouldStop: () => stopRequestedRef.current,");
