@@ -38,7 +38,8 @@
  *   no build/CI infrastructure, no other-user data, no internal
  *   codenames beyond NIDO.
  * - Capabilities describe ONLY what this build ships (src/agent/tools/
- *   manifest.ts + real UI). The Bluetooth phone-to-phone link is labeled
+ *   manifest.ts + real UI). The phone-to-phone link (Bluetooth or local
+ *   Wi-Fi) is labeled
  *   experimental until proven on hardware — never claimed as working.
  * - Encryption at rest is stated as implemented design with an explicit
  *   "final on-device verification pending" qualifier (GATE-1 stays open
@@ -575,7 +576,8 @@ const ANSWERS: AnswerTable = {
       "contacts; open other apps; place calls or prepare text messages — you always " +
       "confirm before anything happens.\n" +
       `• Phone-to-phone: pair another ${APP_DISPLAY_NAME} device by scanning its QR ` +
-      "code and exchange encrypted messages. The Bluetooth link is still being " +
+      "code and exchange encrypted messages over Bluetooth or the local Wi-Fi. " +
+      "The link is still being " +
       "proven on real hardware, so treat this as experimental.\n" +
       "• Friend to friend (new, experimental): if a contact is out of range, a " +
       "message can travel through another contact you both know, sealed so the " +
@@ -597,7 +599,8 @@ const ANSWERS: AnswerTable = {
       "otras apps; marcar números o preparar mensajes — siempre confirmas tú antes " +
       "de que pase nada.\n" +
       `• De teléfono a teléfono: empareja otro dispositivo ${APP_DISPLAY_NAME} ` +
-      "escaneando su código QR e intercambia mensajes cifrados. El enlace Bluetooth " +
+      "escaneando su código QR e intercambia mensajes cifrados por Bluetooth o por la " +
+      "Wi-Fi local. El enlace " +
       "aún está en pruebas en hardware real, así que trátalo como experimental.\n" +
       "• De amigo en amigo (nuevo, experimental): si un contacto no está al " +
       "alcance, un mensaje puede llegarle a través de otro contacto que conozca a " +
@@ -619,7 +622,8 @@ const ANSWERS: AnswerTable = {
       "abrir outros apps; ligar ou preparar mensagens — você sempre confirma antes " +
       "de qualquer coisa acontecer.\n" +
       `• De telefone a telefone: emparelhe outro dispositivo ${APP_DISPLAY_NAME} ` +
-      "escaneando o código QR e troque mensagens criptografadas. O link Bluetooth " +
+      "escaneando o código QR e troque mensagens criptografadas por Bluetooth ou pela " +
+      "Wi-Fi local. O link " +
       "ainda está em testes em hardware real, então trate como experimental.\n" +
       "• De amigo em amigo (novo, experimental): se um contato não está ao " +
       "alcance, uma mensagem pode chegar por meio de outro contato que conheça " +

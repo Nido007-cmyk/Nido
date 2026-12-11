@@ -26,7 +26,7 @@ import {
   generateIdentity,
   toHex,
 } from "./crypto";
-import { decodePairingPayload, encodePairingPayload } from "./pairing";
+import { decodePairingPayload, encodePairingPayload, isSafeContactName } from "./pairing";
 import * as relay from "./relay/relayService";
 import {
   deriveAckSessionTag,
@@ -790,7 +790,9 @@ export class NidoMessenger {
     const payload = decodePairingPayload(qrText);
     const me = await getIdentity();
     this.assertLive();
-    if (me && payload.pk === toHex(me.publicKey)) {
+    // Por clave pública y sin distinguir mayúsculas: un QR propio recodificado
+    // (otro nombre, hex en mayúsculas) también es el propio.
+    if (me && payload.pk.toLowerCase() === toHex(me.publicKey).toLowerCase()) {
       throw new Error("Ese es tu propio QR.");
     }
     const newPkLower = payload.pk.toLowerCase();
@@ -838,6 +840,11 @@ export class NidoMessenger {
       const choice = opts?.disambiguation;
       if (!choice) throw new PairingDisambiguationRequiredError(existingSameName);
       if (choice === "cancel") return null; // dismiss = cancel: nada escrito
+      // Una elección que no es ninguna de las tres falla cerrado: nunca se
+      // trata como «persona distinta» por descarte.
+      if (choice !== "replace" && choice !== "different_person") {
+        throw new Error("Elección de emparejamiento no válida. No se guardó nada.");
+      }
       if (choice === "replace") {
         // Confirmación destructiva explícita: retira la(s) identidad(es)
         // vieja(s). Solo este camino puede superseder.
@@ -874,11 +881,21 @@ export class NidoMessenger {
         // different_person: conviven; el contacto nuevo exige un nombre
         // único entre los vivos (la ceremonia lo pide; aquí se valida en
         // defensa en profundidad).
-        const newName = (opts?.newName ?? "").trim().slice(0, 40);
-        if (!newName) {
+        // El nombre se valida entero antes de guardarlo: nada se recorta en
+        // silencio (se guardaría otro nombre del que la persona escribió) y
+        // nada con caracteres invisibles o de control (la misma guarda que
+        // el nombre que trae el QR).
+        const newName = (opts?.newName ?? "").trim();
+        if (!newName || !normalizeContactName(newName)) {
           throw new Error(
             "Para emparejar como persona distinta, el contacto nuevo necesita un nombre único.",
           );
+        }
+        if (newName.length > 40) {
+          throw new Error("El nombre nuevo es demasiado largo (máximo 40 caracteres). No se guardó nada.");
+        }
+        if (!isSafeContactName(newName)) {
+          throw new Error("El nombre nuevo tiene caracteres no permitidos. No se guardó nada.");
         }
         const liveNames = new Set(
           (await listContacts()).map((c) => normalizeContactName(c.name)),
