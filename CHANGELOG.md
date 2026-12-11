@@ -4,6 +4,33 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.145-alpha - 2026-12-11
+
+Fixes from the audit of NIDO for Android and NIDO for PC: a contact who
+leaves the Wi-Fi no longer looks connected, pairing refuses more
+mistakes, and the largest screens of the app were split into smaller
+files without changing what they do.
+
+- If a contact leaves the Wi-Fi without closing the connection, NIDO
+  notices within about three minutes and stops showing them
+  as connected. Phones on older versions ignore the new heartbeat, and
+  a contact who never sends one is not cut off for being quiet.
+- Pairing is stricter: a re-encoded copy of your own QR can no longer
+  pair with itself, an unknown choice fails instead of counting as a
+  different person, and a new contact name that is empty, longer than
+  40 characters or has characters that aren't allowed is refused
+  instead of being cut short and saved.
+- The send tool and NIDO's description of itself say messages go over
+  Bluetooth or local Wi-Fi; they said Bluetooth only.
+- User texts call the messaging feature "NIDO messages" (Mensajes NIDO)
+  everywhere, and help links point to pages that exist.
+- Under the hood: the chat screen, the NIDO screen and the agent loop
+  are split into files with one job each, with the same behaviour;
+  component tests run without act() warnings; the coverage report is
+  out of the repository; the Babel preset is back on the React Native
+  0.86.3 line; the build-only `tar` override moves to 8.1.4; and
+  `@noble/hashes` 2.5.0 and `i18next` 27.2.11 are in.
+
 ## 0.1.144-alpha - 2026-12-09
 
 Fixes from an audit of the published 0.1.143: code in answers is shown
