@@ -72,7 +72,7 @@ export function adrenoModelOf(deviceName: string): number | null {
  * sin `cl_khr_integer_dot_product`, el kernel q3_K dp4a no compila y
  * llama.cpp llama a `exit(1)` al cargar el modelo en la GPU: la app se
  * cierra. PocketPal lo comprobó en aparato y lo parcheó en su llama.rn
- * (#1049). El nuestro (llama.rn 0.13.0-rc.12, llama.cpp b12445) aún
+ * (#1049). El nuestro (llama.rn 0.13.0-rc.13, llama.cpp b12910) aún
  * compila ese kernel sin mirar el soporte: accelGate.source.test.ts lo
  * vigila y avisa cuando una versión nueva lo arregle. Hasta entonces, la
  * puerta no abre en estos Adreno y la carga va por la CPU.

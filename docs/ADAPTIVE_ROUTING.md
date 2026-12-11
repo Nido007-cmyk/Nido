@@ -141,8 +141,8 @@ data, not a new model registry.
 `src/ui/components/ModelLoadErrorCard.tsx` classifies raw load errors into a
 few buckets (corrupted download, missing file, likely OOM, generic) with
 retry/Settings/Setup-Wizard actions. `src/services/appReset.ts` does a full
-data wipe (unload both engines first, since they hold the model files open via
-mmap — deleting out from under a live context is a known bad pattern in this
+data wipe (unload both engines first, since they hold the model files open while
+loaded — deleting out from under a live context is a known bad pattern in this
 codebase's history). Any new local storage (routing config, telemetry,
 feedback) needs to be included in `resetAllAppData()`'s wipe list.
 
@@ -195,7 +195,7 @@ Yes, always, by design: `load()` unconditionally calls `unload()` (unless the
 same file is already loaded, per the no-op guard added this session). This is
 correct/necessary given §3 — there's no way to have two generation contexts
 resident, so switching models always means releasing native memory for the old
-one and mmap'ing the new one from disk. A routing plan that alternates between
+one and reading the new one from disk. A routing plan that alternates between
 two role-mapped models on the same query will pay this cost each time it
 switches — worth surfacing in `ExecutionTelemetry` as a distinct
 "model-switch-ms" metric so it's visible rather than silently inflating

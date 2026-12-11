@@ -26,8 +26,9 @@ archivo `Phi-3.5-mini-instruct-Q4_K_M.gguf` (~2.23GB, sha256 abajo).
 - Buen razonamiento por parámetro para su tamaño (supera a la mayoría de modelos densos
   de 1–3B en benchmarks estilo MMLU/GSM8K según su model card), apuntando directamente
   al listón de razonamiento del bounty para "modelos densos >1B".
-- Corre vía `llama.cpp`/`llama.rn` en CPU Android, mmap-streamable para que los pesos no
-  queden totalmente fijados en RAM.
+- Corre vía `llama.cpp`/`llama.rn` en CPU Android. NIDO lo carga con `use_mmap: false`
+  y `use_mlock: false`: el archivo se lee a memoria una vez y los pesos no quedan
+  fijados en RAM.
 - **Ruta de mejora (no implementada aún)**: un modelo MoE de verdad (p. ej. una variante
   con licencia Apache/MIT de la familia Qwen1.5-MoE / OLMoE, ~2–3B parámetros activos)
   para más conocimiento del mundo con coste RAM/velocidad similar en parámetros activos,
