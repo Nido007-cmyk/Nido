@@ -162,6 +162,10 @@ time-to-first-token, tokens/sec) via `recordQueryStats`/`getLastQueryStats`.
 not duplicate** — token/sec and TTFT are already measured per-generation in
 `ChatScreen.tsx`'s `send()`.
 
+> Note: the body of `send()` now lives in `src/ui/chat/chatSend.ts` as
+> `runChatSend()`. `ChatScreen.tsx` keeps `send()` and calls it, so every
+> mention of "`ChatScreen.tsx`'s `send()`" in this document means that code.
+
 No per-model "estimated tokens/sec" or "estimated memory" benchmark data
 exists yet — `ModelCapabilities.estimatedMemoryMb`/`estimatedTokensPerSecond`
 would need to be either hand-curated per catalog entry (rough, same spirit as

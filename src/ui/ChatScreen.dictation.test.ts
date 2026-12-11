@@ -31,7 +31,9 @@ describe("0.1.128 — H-1: el chat sabe que se dicta y cierra envío y foto", ()
   });
 
   it("send() no entra mientras se dicta (cubre botón, teclado, chip y ejemplos)", () => {
-    const start = chat.indexOf("const send = useCallback(async (override?");
+    // El cuerpo de send() vive en ui/chat/chatSend.ts (runChatSend).
+    const start = chat.indexOf("export async function runChatSend(");
+    expect(start).toBeGreaterThan(-1);
     const body = chat.slice(start, start + 2500);
     expect(body).toContain("if (dictatingRef.current) return;");
   });

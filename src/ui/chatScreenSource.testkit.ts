@@ -16,6 +16,7 @@ import { join } from "node:path";
 export const CHAT_SCREEN_PARTS = [
   "ChatScreen.tsx",
   "chat/chatScreenModel.ts",
+  "chat/chatSend.ts",
   "chat/ChatMessageRow.tsx",
   "chat/ChatHome.tsx",
   "chat/ChatComposer.tsx",

@@ -43,6 +43,7 @@ const MIGRATED = [
   "src/ui/Drawer.tsx",
   "src/ui/ChatScreen.tsx",
   "src/ui/chat/ChatMessageRow.tsx",
+  "src/ui/chat/chatSend.ts",
   "src/ui/chat/ChatHome.tsx",
   "src/ui/chat/ChatComposer.tsx",
   "src/ui/CatalogItemCard.tsx",

@@ -187,7 +187,9 @@ in the owner's hands.
 App.tsx / index.ts        entry points; setup gate, then the chat UI
 src/
   routing/                route planning, emergency gate, semantic gate
-  agent/                  tools, action log, fixed safety answers
+  agent/                  tools, action log, fixed safety answers (the agent loop
+                          is agent/loop/agentLoop.ts, with its prompt, parsing and
+                          cleanup in files beside it)
   rag/                    retrieval, grounding judge, source check
   inference/              llama.rn wrapper, memory and pressure budgets
   models/                 model and pack catalogs, signed manifest, downloads
@@ -196,7 +198,9 @@ src/
   p2p/                    phone-to-phone crypto, handshake, delegation
   guide/                  the built-in guide's structure and promises
   i18n/                   Spanish, English and Portuguese locale files
-  ui/                     screens and components
+  ui/                     screens and components (ChatScreen's pieces in ui/chat/,
+                          NidoScreen's in ui/nido/; send() runs runChatSend in
+                          ui/chat/chatSend.ts)
   services/               chat history, document import, citations, research
   voice/ cpr/ notify/     voice in and out, CPR practice, notifications
 modules/                  the fourteen local native modules

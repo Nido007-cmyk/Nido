@@ -150,8 +150,10 @@ describe("prepareEngine — el turno que genera lo pide una vez y antes de gener
 
 describe("cableado — ChatScreen ya no carga el modelo al pulsar enviar", () => {
   const source = readChatScreenSource();
-  const sendAt = source.indexOf("const send = useCallback(async (override?");
-  const sendEnd = source.indexOf("}, [input, generating, ready, activeSessionId", sendAt);
+  // El cuerpo de send() vive en ui/chat/chatSend.ts (runChatSend) desde
+  // que ChatScreen se partió; send() solo arma el contexto y delega.
+  const sendAt = source.indexOf("export async function runChatSend(");
+  const sendEnd = source.indexOf("\n}\n", sendAt);
   const send = source.slice(sendAt, sendEnd);
 
   it("el envío no espera a ensureChatModel fuera de requireChatModel", () => {
