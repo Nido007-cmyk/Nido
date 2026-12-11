@@ -118,6 +118,12 @@ export interface P2PTransport {
    * autoritativa). Idempotente: doble teardown es no-op.
    */
   teardownRouteForPeer(peerPkHex: string): Promise<void>;
+  /**
+   * 0.1.145: cierra una ruta que dejó de dar señales (sin latido del
+   * contacto), SIN marcarla como desconexión manual: el cierre sigue el
+   * camino de una caída normal (onPeerLost y la reconexión de siempre).
+   */
+  dropDeadRoute?(peerPkHex: string): Promise<void>;
 }
 
 /**

@@ -1471,6 +1471,18 @@ export class NidoBluetoothTransport implements P2PTransport {
    * socket RFCOMM); idempotente y best-effort (nunca lanza: el messenger
    * lo invoca post-commit en try/catch).
    */
+  /**
+   * 0.1.145 (conexión fantasma): el mensajero dejó de recibir el latido
+   * del contacto. Se cierra el socket nativo sin las marcas de desconexión
+   * manual, para que el evento nativo de cierre haga lo de una caída real:
+   * olvida la ruta, avisa onPeerLost y deja que la reconexión actúe.
+   */
+  async dropDeadRoute(peerPkHex: string): Promise<void> {
+    const mac = this.pkToMac.get(peerPkHex.toLowerCase());
+    if (!mac) return;
+    await this.bt().disconnect(mac).catch(() => {});
+  }
+
   async teardownRouteForPeer(peerPkHex: string): Promise<void> {
     try {
       await this.disconnect(peerPkHex);
