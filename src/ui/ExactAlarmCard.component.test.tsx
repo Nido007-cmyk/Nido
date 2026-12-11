@@ -46,7 +46,7 @@ describe("ExactAlarmCard", () => {
     const { ExactAlarmCard } = require("./ExactAlarmCard");
     await render(<ExactAlarmCard />);
     expect(await screen.findByText("exactAlarm.off")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("exactAlarm.allow"));
+    await fireEvent.press(screen.getByLabelText("exactAlarm.allow"));
     expect(mockState.opened).toBe(1);
   });
 

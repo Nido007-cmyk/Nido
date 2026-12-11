@@ -91,8 +91,9 @@ describe("EmergencyScreen", () => {
   it("0.1.90: la hoja de países suma el inset inferior a su padding de diseño", async () => {
     const { EmergencyScreen } = require("./EmergencyScreen");
     const view = await render(<EmergencyScreen onAsk={() => {}} onOpenLibrary={() => {}} />);
-    fireEvent.press(await screen.findByLabelText("emergency.pickCountry"));
-    expect(await screen.findByText("emergency.chooseCountry")).toBeTruthy();
+    await fireEvent.press(await screen.findByLabelText("emergency.pickCountry"));
+    // Sin país elegido la tarjeta ya lleva este título; la hoja abierta es la segunda.
+    expect(await screen.findAllByText("emergency.chooseCountry")).toHaveLength(2);
     // La hoja: paddingBottom de diseño (12) + el inset del sistema (34).
     expect(findByStyle(view.toJSON(), (st) => st.paddingBottom === 46).length).toBeGreaterThanOrEqual(1);
   });
@@ -109,7 +110,7 @@ describe("EmergencyScreen sin chat (asistente, 0.1.95)", () => {
     const onOpenLibrary = jest.fn();
     await render(<EmergencyScreen onAsk={onAsk} onOpenLibrary={onOpenLibrary} />);
     expect(await screen.findByTestId("emergency-describe-card")).toBeTruthy();
-    fireEvent.press(screen.getByText("emergency.guides.cpr"));
+    await fireEvent.press(screen.getByText("emergency.guides.cpr"));
     expect(onAsk).toHaveBeenCalledWith("emergency.questions.cpr", "esencial-rcp-adultos");
     expect(onOpenLibrary).not.toHaveBeenCalled();
   });
@@ -120,7 +121,7 @@ describe("EmergencyScreen sin chat (asistente, 0.1.95)", () => {
     // Los números siguen al alcance: el selector de país está.
     expect(await screen.findByLabelText("emergency.pickCountry")).toBeTruthy();
     expect(screen.queryByTestId("emergency-describe-card")).toBeNull();
-    fireEvent.press(screen.getByText("emergency.guides.cpr"));
+    await fireEvent.press(screen.getByText("emergency.guides.cpr"));
     expect(onOpenLibrary).toHaveBeenCalledTimes(1);
   });
 });
@@ -138,7 +139,7 @@ describe("EmergencyScreen sin NIDO Local", () => {
     mockRegions.list = [];
     const onOpenLibrary = jest.fn();
     await render(<EmergencyScreen onAsk={() => {}} onOpenLibrary={onOpenLibrary} />);
-    fireEvent.press(await screen.findByTestId("emergency-open-library"));
+    await fireEvent.press(await screen.findByTestId("emergency-open-library"));
     expect(onOpenLibrary).toHaveBeenCalledTimes(1);
   });
 
@@ -159,14 +160,14 @@ describe("EmergencyScreen · cabecera nueva (0.1.117)", () => {
     const { Linking } = require("react-native");
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true as never);
     await render(<EmergencyScreen onAsk={() => {}} onOpenLibrary={() => {}} />);
-    fireEvent.press(await screen.findByLabelText("emergency.pickCountry"));
-    fireEvent.press(await screen.findByText("United States"));
+    await fireEvent.press(await screen.findByLabelText("emergency.pickCountry"));
+    await fireEvent.press(await screen.findByText("United States"));
     const hero = await screen.findByTestId("emergency-hero");
     const call = await screen.findByTestId("emergency-call-primary");
     // El botón de llamar vive dentro de la cabecera.
     const inHero = (node: any): boolean => !!node && (node === hero || inHero(node.parent));
     expect(inHero(call)).toBe(true);
-    fireEvent.press(call);
+    await fireEvent.press(call);
     expect(open).toHaveBeenCalledWith("tel:911");
     // Las demás opciones de la pestaña siguen ahí.
     expect(screen.getByTestId("emergency-describe-card")).toBeTruthy();

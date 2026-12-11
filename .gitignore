@@ -66,3 +66,6 @@ test-summary.json
 
 # Volcados locales de las baterías de la caza 0.1.97 (diagnóstico, no puerta)
 resultados-*.json
+
+# Informes de cobertura de las pruebas: se generan en cada corrida, no se versionan.
+coverage/

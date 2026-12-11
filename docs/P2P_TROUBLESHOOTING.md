@@ -5,7 +5,7 @@ If two devices won't connect over Bluetooth, follow these steps in order.
 ## Quick fix (works in most cases)
 
 1. **Restart both devices.** Bluetooth stacks get stuck; a reboot clears it.
-2. **If Bluetooth pairing keeps failing, turn off WiFi on both devices while you pair.** WiFi and Bluetooth share the 2.4 GHz antenna and interfere with each other during pairing. You can turn WiFi back on afterwards: Mensajes NIDO also works over your local WiFi network, not only over Bluetooth.
+2. **If Bluetooth pairing keeps failing, turn off WiFi on both devices while you pair.** WiFi and Bluetooth share the 2.4 GHz antenna and interfere with each other during pairing. You can turn WiFi back on afterwards: NIDO messages also works over your local WiFi network, not only over Bluetooth.
 3. **Pair in Android Settings first.** Go to Settings → Bluetooth on both devices, make them visible, and pair them with each other. NIDO needs this system-level pairing on many phones (especially Samsung).
 4. **Open NIDO and connect** from the NIDO tab.
 5. **Battery:** If the connection drops in the background, go to Settings → Apps → NIDO → Battery → **Unrestricted** (wording varies by manufacturer).
@@ -33,4 +33,4 @@ If two devices won't connect over Bluetooth, follow these steps in order.
 
 ## Still not working?
 
-Open an issue using the [Mensajes NIDO / Bluetooth template](https://github.com/Nido007-cmyk/Nido/issues/new?template=p2p_bluetooth.yml) with both device models and what you tried.
+Open an issue using the [NIDO messages / Bluetooth template](https://github.com/Nido007-cmyk/Nido/issues/new?template=p2p_bluetooth.yml) with both device models and what you tried.

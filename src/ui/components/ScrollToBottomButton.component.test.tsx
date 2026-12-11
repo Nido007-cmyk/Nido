@@ -45,7 +45,7 @@ describe("ScrollToBottomButton (0.1.108)", () => {
     await render(<ScrollToBottomButton visible onPress={onPress} accessibilityLabel="Ir al final" />);
     const btn = await screen.findByLabelText("Ir al final");
     expect(btn).toBeTruthy();
-    fireEvent.press(btn);
+    await fireEvent.press(btn);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 

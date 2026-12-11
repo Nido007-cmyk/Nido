@@ -330,3 +330,12 @@ not-covered lists.
   (the higher version wins; on a tie, the longer timer), sent with every chat
   message and as a `settings` notice when changed. Expired rows are deleted
   with `PRAGMA secure_delete = ON` and a WAL checkpoint.
+- **Session heartbeat** (added after 0.1.144): every 45 s each phone sends
+  a `ping` envelope, with no content, to the contacts it has an open route
+  with, inside the encrypted session like any other envelope. Any valid frame
+  counts as a sign of life. If a contact that does send pings goes 150 s
+  without any, its route is closed like a normal drop (the transport reports
+  the peer lost and the usual reconnection runs). This ends the "ghost"
+  connection where someone left the Wi-Fi without closing the socket and
+  still showed as connected. Older versions drop `ping` as an unknown type,
+  and a contact that never sent one is never cut for being quiet.

@@ -73,7 +73,7 @@ describe("BackupKeyModal", () => {
   it("copiar usa copySecret y confirma en pantalla", async () => {
     const { BackupKeyModal } = require("./BackupKeyModal");
     await render(<BackupKeyModal dek="clave-de-prueba-123" dest="" onClose={() => {}} />);
-    fireEvent.press(screen.getByLabelText("backup.copyKey"));
+    await fireEvent.press(screen.getByLabelText("backup.copyKey"));
     expect(await screen.findByText("backup.keyCopiedNote")).toBeTruthy();
     expect(mockCopySecret).toHaveBeenCalledWith("clave-de-prueba-123");
   });
@@ -82,7 +82,7 @@ describe("BackupKeyModal", () => {
     const { BackupKeyModal } = require("./BackupKeyModal");
     const onClose = jest.fn();
     await render(<BackupKeyModal dek="clave-de-prueba-123" dest="" onClose={onClose} />);
-    fireEvent.press(screen.getByLabelText("backup.understood"));
+    await fireEvent.press(screen.getByLabelText("backup.understood"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

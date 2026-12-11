@@ -239,7 +239,7 @@ export const LOCAL_TOOLS: ToolDefinition[] = [
   {
     name: "nido_send_message",
     description:
-      "Envía un mensaje cifrado de NIDO a NIDO a un contacto emparejado (sin internet, por Bluetooth). " +
+      "Envía un mensaje cifrado de NIDO a NIDO a un contacto emparejado (sin internet, por Bluetooth o por la Wi-Fi local). " +
       "Si el contacto no está al alcance, el mensaje queda cifrado en la cola de salida.",
     parameters: {
       to: { type: "string", description: "Nombre del contacto NIDO emparejado", required: true },

@@ -26,7 +26,7 @@ import {
   generateIdentity,
   toHex,
 } from "./crypto";
-import { decodePairingPayload, encodePairingPayload } from "./pairing";
+import { decodePairingPayload, encodePairingPayload, isSafeContactName } from "./pairing";
 import * as relay from "./relay/relayService";
 import {
   deriveAckSessionTag,
@@ -119,6 +119,17 @@ import nacl from "tweetnacl";
 export const ACK_TIMEOUT_MS = 30_000;
 export const ACK_MAX_ATTEMPTS = 3;
 export const DEDUP_RETENTION_DAYS = 90;
+/**
+ * 0.1.145 (conexión fantasma): cada cuánto se manda el latido a los
+ * contactos con ruta abierta, y cuánto silencio de un contacto que SÍ manda
+ * latidos se tolera antes de cerrar su ruta. Sin latido, un contacto que se
+ * iba de la red sin cerrar el socket (Wi-Fi apagada, fuera de cobertura)
+ * seguía «conectado» hasta que un envío fallaba, a veces muchos minutos
+ * después. Con un contacto de una versión anterior (no manda latidos) no se
+ * corta nada: su silencio no prueba que se haya ido.
+ */
+export const HEARTBEAT_INTERVAL_MS = 45_000;
+export const HEARTBEAT_DEAD_MS = 150_000;
 
 /** T-13 (m-55): ventana de la cuota de avisos entrantes (un aviso por par). */
 let incomingSignalWindowMs = 30_000;
@@ -343,6 +354,11 @@ export class NidoMessenger {
   private pendingSessions = new Map<string, P2PSession>();
   private reassemblers = new Map<string, FrameReassembler>();
   private myPk: Uint8Array | null = null;
+  /** 0.1.145: último frame válido recibido de cada contacto (epoch ms). */
+  private lastInboundAt = new Map<string, number>();
+  /** 0.1.145: contactos que ya mandaron algún latido en esta conexión. */
+  private peerSendsHeartbeat = new Set<string>();
+  private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   /**
    * R6 (wipe-terminal): una vez destruida (Clear All Data), la instancia no
    * puede seguir operando: ni descifrar/procesar frames, ni enviar, ni
@@ -400,6 +416,7 @@ export class NidoMessenger {
     this.lastAttemptAt.clear();
     for (const t of this.holdTimers.values()) clearTimeout(t);
     this.holdTimers.clear();
+    this.stopHeartbeat();
     try {
       await this.transport.stopDiscovery();
     } catch {
@@ -469,11 +486,69 @@ export class NidoMessenger {
       onError: events?.onError,
       onInfo: events?.onInfo,
     });
+    this.startHeartbeat();
   }
 
   /** Detiene discovery y servidor. */
   async stopLink(): Promise<void> {
+    this.stopHeartbeat();
     await this.transport.stopDiscovery();
+  }
+
+  /* ---------- Latido (0.1.145, conexión fantasma) ---------- */
+
+  private startHeartbeat(): void {
+    if (this.heartbeatTimer) return;
+    const t = setInterval(() => {
+      void this.heartbeatTick().catch(() => {});
+    }, HEARTBEAT_INTERVAL_MS);
+    if (typeof (t as unknown as { unref?: () => void }).unref === "function") {
+      (t as unknown as { unref: () => void }).unref();
+    }
+    this.heartbeatTimer = t;
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = null;
+    this.lastInboundAt.clear();
+    this.peerSendsHeartbeat.clear();
+  }
+
+  /**
+   * Una vuelta del latido. Para cada contacto con ruta abierta y sesión
+   * confirmada: si ya mandaba latidos y lleva más de HEARTBEAT_DEAD_MS sin
+   * dar ninguna señal, su ruta se cierra como una caída normal (el
+   * transporte avisa onPeerLost y la reconexión de siempre se encarga). Si
+   * no, se le manda un latido. Público para las pruebas.
+   */
+  async heartbeatTick(now: number = Date.now()): Promise<void> {
+    if (this.destroyed || !this.myPk) return;
+    const connected = this.transport.connectedPeers
+      ? this.transport.connectedPeers().map((k) => k.toLowerCase())
+      : [...this.sessions.keys()];
+    for (const key of connected) {
+      const session = this.sessions.get(key);
+      if (!session || !session.isPeerLive) continue;
+      const last = this.lastInboundAt.get(key);
+      if (this.peerSendsHeartbeat.has(key) && last !== undefined && now - last > HEARTBEAT_DEAD_MS) {
+        this.lastInboundAt.delete(key);
+        this.peerSendsHeartbeat.delete(key);
+        this.reassemblers.get(key)?.reset();
+        try {
+          await this.transport.dropDeadRoute?.(key);
+        } catch {
+          /* best-effort: el siguiente envío fallará y cerrará igual */
+        }
+        continue;
+      }
+      try {
+        const env = makeEnvelope("ping", newId(), this.myPk, key, {});
+        await this.transport.sendFrame(key, session.pack(env));
+      } catch {
+        /* sin ruta en este momento: la próxima vuelta lo vuelve a mirar */
+      }
+    }
   }
 
   /**
@@ -741,6 +816,8 @@ export class NidoMessenger {
     const archived = await archiveAndClearP2PIdentity("p2p-identity-keystore-key-loss");
     this.assertLive();
     // Sesiones muertas: la identidad que las firmó ya no existe.
+    this.lastInboundAt.clear();
+    this.peerSendsHeartbeat.clear();
     for (const t of this.ackTimers.values()) clearTimeout(t);
     this.ackTimers.clear();
     this.lastAttemptAt.clear();
@@ -790,7 +867,9 @@ export class NidoMessenger {
     const payload = decodePairingPayload(qrText);
     const me = await getIdentity();
     this.assertLive();
-    if (me && payload.pk === toHex(me.publicKey)) {
+    // Por clave pública y sin distinguir mayúsculas: un QR propio recodificado
+    // (otro nombre, hex en mayúsculas) también es el propio.
+    if (me && payload.pk.toLowerCase() === toHex(me.publicKey).toLowerCase()) {
       throw new Error("Ese es tu propio QR.");
     }
     const newPkLower = payload.pk.toLowerCase();
@@ -838,6 +917,11 @@ export class NidoMessenger {
       const choice = opts?.disambiguation;
       if (!choice) throw new PairingDisambiguationRequiredError(existingSameName);
       if (choice === "cancel") return null; // dismiss = cancel: nada escrito
+      // Una elección que no es ninguna de las tres falla cerrado: nunca se
+      // trata como «persona distinta» por descarte.
+      if (choice !== "replace" && choice !== "different_person") {
+        throw new Error("Elección de emparejamiento no válida. No se guardó nada.");
+      }
       if (choice === "replace") {
         // Confirmación destructiva explícita: retira la(s) identidad(es)
         // vieja(s). Solo este camino puede superseder.
@@ -874,11 +958,21 @@ export class NidoMessenger {
         // different_person: conviven; el contacto nuevo exige un nombre
         // único entre los vivos (la ceremonia lo pide; aquí se valida en
         // defensa en profundidad).
-        const newName = (opts?.newName ?? "").trim().slice(0, 40);
-        if (!newName) {
+        // El nombre se valida entero antes de guardarlo: nada se recorta en
+        // silencio (se guardaría otro nombre del que la persona escribió) y
+        // nada con caracteres invisibles o de control (la misma guarda que
+        // el nombre que trae el QR).
+        const newName = (opts?.newName ?? "").trim();
+        if (!newName || !normalizeContactName(newName)) {
           throw new Error(
             "Para emparejar como persona distinta, el contacto nuevo necesita un nombre único.",
           );
+        }
+        if (newName.length > 40) {
+          throw new Error("El nombre nuevo es demasiado largo (máximo 40 caracteres). No se guardó nada.");
+        }
+        if (!isSafeContactName(newName)) {
+          throw new Error("El nombre nuevo tiene caracteres no permitidos. No se guardó nada.");
         }
         const liveNames = new Set(
           (await listContacts()).map((c) => normalizeContactName(c.name)),
@@ -1116,6 +1210,8 @@ export class NidoMessenger {
   handleDisconnect(peerPkHex: string): void {
     const key = peerPkHex.toLowerCase();
     this.reassemblers.get(key)?.reset();
+    this.lastInboundAt.delete(key);
+    this.peerSendsHeartbeat.delete(key);
   }
 
   /** Crea mi par efímero para iniciar un handshake (el transporte lo envía). */
@@ -1593,6 +1689,14 @@ export class NidoMessenger {
       this.sessions.delete(key);
       await this.rejectConfirmV2Downgrade(key);
       return null;
+    }
+    this.lastInboundAt.set(key, Date.now());
+    if (env.type === "ping") {
+      // 0.1.145: el latido solo prueba que el contacto sigue ahí. Ni va al
+      // inbox ni tiene más efectos.
+      this.assertLive();
+      this.peerSendsHeartbeat.add(key);
+      return env;
     }
     if (env.type === "delivery_ack") {
       // N6 §3.2/§4.5: un ACK nunca va al inbox, nunca dispara flushOutbox

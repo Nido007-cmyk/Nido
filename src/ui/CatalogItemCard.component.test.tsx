@@ -113,7 +113,7 @@ describe("CatalogItemCard: botón de descarga según compatibilidad", () => {
     const btn = await screen.findByText("catalogItemCard.downloadAsset");
     expect(btn).toBeTruthy();
     expect(screen.getByText("catalogItemCard.compat.green")).toBeTruthy();
-    fireEvent.press(btn);
+    await fireEvent.press(btn);
     expect(onDownload).toHaveBeenCalledTimes(1);
     expect((onDownload.mock.calls[0][0] as { id: string }).id).toBe("qwen3-0.6b-q4km");
   });
@@ -133,7 +133,7 @@ describe("CatalogItemCard: la familia 3 en la tarjeta", () => {
     const btn = await screen.findByText("catalogItemCard.selectUse");
     expect(btn).toBeTruthy();
     expect(screen.queryByText("catalogItemCard.downloadAsset")).toBeNull();
-    fireEvent.press(btn);
+    await fireEvent.press(btn);
     expect(onUse).toHaveBeenCalledTimes(1);
     expect((onUse.mock.calls[0][0] as { id: string }).id).toBe("qwen3-0.6b-q4km");
     expect(onDownload).not.toHaveBeenCalled();
@@ -183,7 +183,7 @@ describe("CatalogItemCard: un modelo en rojo con una parte ya descargada (0.1.92
     // El aviso que promete «si descargas otra vez…» no se pinta: no hay botón de descarga.
     expect(screen.queryByText(row.statusNotice)).toBeNull();
     expect(screen.queryByText("catalogItemCard.downloadAsset")).toBeNull();
-    fireEvent.press(screen.getByText("catalogItemCard.discardPartial"));
+    await fireEvent.press(screen.getByText("catalogItemCard.discardPartial"));
     expect(onDiscardPartial).toHaveBeenCalledTimes(1);
     expect((onDiscardPartial.mock.calls[0][0] as { id: string }).id).toBe("qwen2.5-7b-instruct-q4km");
   });
