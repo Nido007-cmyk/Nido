@@ -84,8 +84,9 @@ archivo (y la [constitución](NIDO_CONSTITUTION.md) si toca una regla firme).
   [registro de apps en plataformas abiertas](https://developer.android.com/developer-verification/guides/open-source-app-registration)).
   Sin registro, la gente necesitaría un «flujo avanzado» con 24 horas de espera
   la primera vez, o `adb`, para instalar NIDO, y nadie hace eso en una
-  emergencia. Una cuenta gratuita de «distribución limitada» solo cubre 50
-  aparatos (Google subió el límite desde 20 en noviembre de 2026).
+  emergencia. Una cuenta gratuita de «distribución limitada» cubre hasta 50
+  aparatos (Google subió el límite desde 20 en noviembre de 2026), lo que
+  alcanza para pruebas pero no para descargas públicas.
 - **Coste:** 25 USD una sola vez y verificación de identidad del dueño.
 - **Se revisa si:** Google cambia las reglas.
 

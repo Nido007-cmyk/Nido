@@ -81,8 +81,8 @@ rule).
   [registration for apps on open-source platforms](https://developer.android.com/developer-verification/guides/open-source-app-registration)).
   Without it, people would need a one-time 24-hour "advanced flow" or `adb`
   to install NIDO, which nobody does in an emergency. A free "limited
-  distribution" account only covers 50 devices (Google raised the limit from
-  20 in November 2026).
+  distribution" account covers up to 50 devices (Google raised it from 20 in
+  November 2026), which is enough for testing but not for public downloads.
 - **Cost:** a one-time $25 fee and identity verification by the owner.
 - **Revisit when:** Google changes the rules.
 
