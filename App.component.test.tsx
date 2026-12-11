@@ -370,7 +370,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expect(screen.getByText(en.guideLibrary.open)).toBeTruthy();
     expect(screen.queryByText("CHAT-MARKER")).toBeNull();
 
-    fireEvent.press(entry);
+    await fireEvent.press(entry);
     expect(await screen.findByText(en.guideLibrary.title)).toBeTruthy();
     expect(screen.getByText(en.guideLibrary.intro)).toBeTruthy();
     expect(screen.getByText("Pack Semilla")).toBeTruthy();
@@ -384,8 +384,8 @@ describe("App · lector de guías sin modelo (integración)", () => {
 
   it("el lector muestra el texto COMPLETO de la guía, dentro de un ScrollView, y volver regresa a la lista", async () => {
     await renderAppToWizard();
-    fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
-    fireEvent.press(await screen.findByText("Guía larga de prueba"));
+    await fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
+    await fireEvent.press(await screen.findByText("Guía larga de prueba"));
 
     const first = await screen.findByText(/INICIO-DEL-DOCUMENTO/);
     expect(first).toBeTruthy();
@@ -407,16 +407,16 @@ describe("App · lector de guías sin modelo (integración)", () => {
     const expectedSource = en.sourceReader.source.replace("{{source}}", "NIDO — Guía larga de prueba");
     expect(screen.getByText(expectedSource)).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText(en.guideLibrary.back));
+    await fireEvent.press(screen.getByLabelText(en.guideLibrary.back));
     expect(await screen.findByText("Guía corta de prueba")).toBeTruthy();
     expectNoEngines();
   });
 
   it("cerrar la biblioteca vuelve a la pantalla madre exacta (el wizard)", async () => {
     await renderAppToWizard();
-    fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
+    await fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
     await screen.findByText("Guía larga de prueba");
-    fireEvent.press(screen.getByLabelText(en.common.done));
+    await fireEvent.press(screen.getByLabelText(en.common.done));
     expect(await screen.findByText("WIZARD-MARKER")).toBeTruthy();
     expect(screen.getByLabelText(en.guideLibrary.open)).toBeTruthy();
     expect(screen.queryByText(en.guideLibrary.intro)).toBeNull();
@@ -425,7 +425,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
 
   it("al re-bloquear, la capa no tapa el gate ni reaparece sola tras desbloquear", async () => {
     await renderAppToWizard();
-    fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
+    await fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
     await screen.findByText("Guía larga de prueba");
 
     // El siguiente desbloqueo queda pendiente (la biometría del
@@ -479,13 +479,13 @@ describe("App · lector de guías sin modelo (integración)", () => {
     // La entrada en uso normal: App pasa onOpenLibrary a ChatScreen
     // (el real la reenvía a Ajustes > Biblioteca, CorpusSettingsTab).
     const entry = screen.getByLabelText(en.guideLibrary.open);
-    fireEvent.press(entry);
+    await fireEvent.press(entry);
     expect(await screen.findByText(en.guideLibrary.title)).toBeTruthy();
     expect(screen.getByText(en.guideLibrary.intro)).toBeTruthy();
     expect(screen.getByText("Pack Semilla")).toBeTruthy();
     expect(screen.getByText("Guía larga de prueba")).toBeTruthy();
     // Cerrar vuelve a la pantalla madre: el chat, con su entrada.
-    fireEvent.press(screen.getByLabelText(en.common.done));
+    await fireEvent.press(screen.getByLabelText(en.common.done));
     expect(await screen.findByText("CHAT-MARKER")).toBeTruthy();
     expect(screen.getByLabelText(en.guideLibrary.open)).toBeTruthy();
     expect(screen.queryByText(en.guideLibrary.intro)).toBeNull();
@@ -496,7 +496,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
     mockState.modelsReady = true;
     await renderApp();
     expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
-    fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
+    await fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
     await screen.findByText("Guía larga de prueba");
 
     let resolveGate: (() => void) | null = null;
@@ -528,7 +528,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
       await renderAppToWizard(lang);
       expect(screen.getByText(loc.guideLibrary.open)).toBeTruthy();
       expect(screen.queryByText("guideLibrary.open")).toBeNull();
-      fireEvent.press(screen.getByLabelText(loc.guideLibrary.open));
+      await fireEvent.press(screen.getByLabelText(loc.guideLibrary.open));
       expect(await screen.findByText(loc.guideLibrary.title)).toBeTruthy();
       expect(screen.getByText(loc.guideLibrary.intro)).toBeTruthy();
       expect(screen.queryByText("guideLibrary.title")).toBeNull();
@@ -572,13 +572,13 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
 
   it("sin modelo, la entrada de Emergencia abre la pestaña sin chat ni motores, y cerrar vuelve al asistente", async () => {
     await renderAppToWizard();
-    fireEvent.press(screen.getByTestId("setup-open-emergency"));
+    await fireEvent.press(screen.getByTestId("setup-open-emergency"));
     expect(await screen.findByText(en.emergency.disclaimer)).toBeTruthy();
     // Sin chat todavía: la caja «describe lo que pasa» no aparece.
     expect(screen.queryByTestId("emergency-describe-card")).toBeNull();
     expect(screen.queryByText("CHAT-MARKER")).toBeNull();
     expectNoEngines();
-    fireEvent.press(screen.getByTestId("setup-close-emergency"));
+    await fireEvent.press(screen.getByTestId("setup-close-emergency"));
     expect(await screen.findByTestId("setup-open-emergency")).toBeTruthy();
     expect(screen.queryByText(en.emergency.disclaimer)).toBeNull();
   });
@@ -598,7 +598,7 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
     }) as never);
     await renderAppToWizard();
     expect(handlers).toHaveLength(0); // sin la capa abierta, Atrás no se intercepta
-    fireEvent.press(screen.getByTestId("setup-open-emergency"));
+    await fireEvent.press(screen.getByTestId("setup-open-emergency"));
     expect(await screen.findByText(en.emergency.disclaimer)).toBeTruthy();
     let consumed = false;
     await act(async () => {

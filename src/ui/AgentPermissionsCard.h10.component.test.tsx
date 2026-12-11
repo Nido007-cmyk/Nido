@@ -83,7 +83,7 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     }
     // Aunque el evento llegara, no cambia nada ni se guarda una lista parcial.
     await act(async () => {
-      fireEvent(sw[0]!, "valueChange", false);
+      await fireEvent(sw[0]!, "valueChange", false);
     });
     expect(mockSettings.setDisabledToolNames).not.toHaveBeenCalled();
     expect(getToolPermissionsState()).toBe("pending");
@@ -96,7 +96,7 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     await render(<AgentPermissionsCard />);
     expect(screen.getByText("agentPermissions.permsUnreadable")).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByTestId("tool-permissions-retry"));
+      await fireEvent.press(screen.getByTestId("tool-permissions-retry"));
     });
     expect(getToolPermissionsState()).toBe("loaded");
     expect(isToolDisabled(first!.name)).toBe(true);
@@ -114,7 +114,7 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     await render(<AgentPermissionsCard />);
     await act(async () => {
-      fireEvent.press(screen.getByTestId("tool-permissions-retry"));
+      await fireEvent.press(screen.getByTestId("tool-permissions-retry"));
     });
     warn.mockRestore();
     expect(getToolPermissionsState()).toBe("unreadable");
@@ -137,7 +137,7 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     await render(<AgentPermissionsCard />);
     expect(screen.getByText("agentPermissions.permsStartAllOffHint")).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByTestId("tool-permissions-start-all-off"));
+      await fireEvent.press(screen.getByTestId("tool-permissions-start-all-off"));
     });
     const all = LOCAL_TOOLS.map((tool) => tool.name);
     expect(mockSettings.setDisabledToolNames).toHaveBeenCalledWith(all);
@@ -156,7 +156,7 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     await render(<AgentPermissionsCard />);
     await act(async () => {
-      fireEvent.press(screen.getByTestId("tool-permissions-start-all-off"));
+      await fireEvent.press(screen.getByTestId("tool-permissions-start-all-off"));
     });
     warn.mockRestore();
     expect(getToolPermissionsState()).toBe("unreadable");

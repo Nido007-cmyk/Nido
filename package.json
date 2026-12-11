@@ -54,7 +54,7 @@
     "whisper.rn": "0.7.4"
   },
   "devDependencies": {
-    "@react-native/babel-preset": "0.87.1",
+    "@react-native/babel-preset": "0.86.3",
     "@react-native/jest-preset": "0.86.3",
     "@testing-library/react-native": "14.1.1",
     "@types/jest": "29.5.14",

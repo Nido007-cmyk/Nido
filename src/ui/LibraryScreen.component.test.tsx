@@ -64,7 +64,7 @@ describe("LibraryScreen · el botón del lector (0.1.87)", () => {
     // en toda la pantalla hay exactamente una apertura.
     const all = screen.getAllByLabelText("guideLibrary.open");
     expect(all).toHaveLength(1);
-    fireEvent.press(all[0]);
+    await fireEvent.press(all[0]);
     expect(onOpenLibrary).toHaveBeenCalledTimes(1);
   });
 
