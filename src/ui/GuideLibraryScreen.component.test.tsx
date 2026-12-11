@@ -100,11 +100,11 @@ describe("GuideLibraryScreen", () => {
   it("abrir una guía enseña su texto entero y volver regresa a la lista", async () => {
     const { GuideLibraryScreen } = require("./GuideLibraryScreen");
     await render(<GuideLibraryScreen onClose={() => {}} />);
-    fireEvent.press(await screen.findByText("CPR for adults"));
+    await fireEvent.press(await screen.findByText("CPR for adults"));
     expect(await screen.findByText(/Check response first/)).toBeTruthy();
     expect(screen.getByText(/Push in the center/)).toBeTruthy();
     expect(screen.getByText("sourceReader.source:NIDO — CPR for adults")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("guideLibrary.back"));
+    await fireEvent.press(screen.getByLabelText("guideLibrary.back"));
     expect(await screen.findByText("Burns")).toBeTruthy();
   });
 
@@ -127,7 +127,7 @@ describe("GuideLibraryScreen", () => {
     };
     const { GuideLibraryScreen } = require("./GuideLibraryScreen");
     await render(<GuideLibraryScreen onClose={() => {}} />);
-    fireEvent.press(await screen.findByText("Giant guide"));
+    await fireEvent.press(await screen.findByText("Giant guide"));
     expect(await screen.findByText(/START/)).toBeTruthy();
     expect(screen.getByText("guideLibrary.truncated")).toBeTruthy();
     expect(screen.queryByText(/ENDMARKER/)).toBeNull();
@@ -145,7 +145,7 @@ describe("GuideLibraryScreen", () => {
     };
     const { GuideLibraryScreen } = require("./GuideLibraryScreen");
     await render(<GuideLibraryScreen onClose={() => {}} />);
-    fireEvent.press(await screen.findByText("Long guide"));
+    await fireEvent.press(await screen.findByText("Long guide"));
     expect(await screen.findByText(/FINALWORD/)).toBeTruthy();
     expect(screen.queryByText("guideLibrary.truncated")).toBeNull();
   });
@@ -154,7 +154,7 @@ describe("GuideLibraryScreen", () => {
     mockState.docs["pack-1:2"] = null;
     const { GuideLibraryScreen } = require("./GuideLibraryScreen");
     await render(<GuideLibraryScreen onClose={() => {}} />);
-    fireEvent.press(await screen.findByText("Burns"));
+    await fireEvent.press(await screen.findByText("Burns"));
     expect(await screen.findByText("guideLibrary.readError")).toBeTruthy();
   });
 
@@ -171,10 +171,10 @@ describe("GuideLibraryScreen", () => {
     };
     expect(withInset().length).toBe(1);
     expect(screen.getByText("guideLibrary.title")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("common.done"));
+    await fireEvent.press(screen.getByLabelText("common.done"));
     expect(onClose).toHaveBeenCalledTimes(1);
     // La vista de documento comparte la raíz: el margen sigue ahí.
-    fireEvent.press(await screen.findByText("CPR for adults"));
+    await fireEvent.press(await screen.findByText("CPR for adults"));
     expect(await screen.findByText(/Check response first/)).toBeTruthy();
     expect(withInset().length).toBeGreaterThanOrEqual(1);
   });
@@ -221,7 +221,7 @@ describe("GuideLibraryScreen", () => {
   it("la ruta de lectura no carga ningún motor", async () => {
     const { GuideLibraryScreen } = require("./GuideLibraryScreen");
     await render(<GuideLibraryScreen onClose={() => {}} />);
-    fireEvent.press(await screen.findByText("CPR for adults"));
+    await fireEvent.press(await screen.findByText("CPR for adults"));
     await screen.findByText(/Check response first/);
     expect(mockLlamaLoad).not.toHaveBeenCalled();
     expect(mockEmbeddingLoad).not.toHaveBeenCalled();
