@@ -106,8 +106,8 @@ export const TOOL_DESCRIPTIONS_I18N: Readonly<Record<string, { en: string; pt: s
     pt: "Analisa dados em tabela (CSV/TSV) que você já tenha como texto: colunas, estatísticas numéricas (soma, média, mín., máx.), valores de texto e as primeiras linhas. Aceita filter («produto=pão», «valor>100», combine com «;»), sort_by («-coluna» = decrescente) e top_n.",
   },
   nido_send_message: {
-    en: "Sends an encrypted NIDO-to-NIDO message to a paired contact (no internet, over Bluetooth). If the contact is out of range, the message waits encrypted in the outbox.",
-    pt: "Envia uma mensagem cifrada de NIDO para NIDO a um contato pareado (sem internet, por Bluetooth). Se o contato não estiver ao alcance, a mensagem fica cifrada na fila de saída.",
+    en: "Sends an encrypted NIDO-to-NIDO message to a paired contact (no internet, over Bluetooth or the local Wi-Fi). If the contact is out of range, the message waits encrypted in the outbox.",
+    pt: "Envia uma mensagem cifrada de NIDO para NIDO a um contato pareado (sem internet, por Bluetooth ou pela Wi-Fi local). Se o contato não estiver ao alcance, a mensagem fica cifrada na fila de saída.",
   },
   nido_read_inbox: {
     en: "Reads the received NIDO messages that haven't been read yet (phone to phone, encrypted).",
