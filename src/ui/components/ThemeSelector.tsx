@@ -15,6 +15,7 @@ import { daylightTheme, nightGardenTheme } from "../theme/colors";
 import { spacing, radii } from "../theme/spacing";
 import { fontFamilies } from "../theme/typography";
 import { NidoIcon } from "./icons/NidoIcon";
+import type { IconName } from "./icons/iconRegistry";
 
 /** Las tres opciones de tema: seguir al teléfono, o uno de los dos fijos. */
 const THEME_OPTIONS: Array<{ id: "system" } | { id: (typeof THEMES)[number]["id"]; theme: (typeof THEMES)[number] }> = [
@@ -59,6 +60,7 @@ export function ThemeSelector({ compact = false }: Props) {
           // «Como el sistema» se pinta con el tema que tiene ahora el teléfono.
           const t = opt.id === "system" ? (themeId === "daylight" ? daylightTheme : nightGardenTheme) : opt.theme;
           const name = opt.id === "system" ? tr("themeSelector.systemName") : opt.theme.name;
+          const iconName: IconName = opt.id === "system" ? "theme-system" : opt.theme.icon;
           return (
             <Pressable accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
@@ -90,11 +92,11 @@ export function ThemeSelector({ compact = false }: Props) {
                 )}
               </View>
               <View style={styles.themeInfo}>
-                {opt.id === "system" ? (
-                  <NidoIcon name="theme-system" size={20} color={isSelected ? t.text.heading : colors.text.secondary} />
-                ) : (
-                  <Text style={styles.themeIcon}>{opt.theme.icon}</Text>
-                )}
+                <NidoIcon
+                  name={iconName}
+                  size={20}
+                  color={isSelected ? t.text.heading : colors.text.secondary}
+                />
                 <Text
                   style={[
                     styles.themeName,
@@ -264,10 +266,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-  },
-  themeIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12,
   },
   themeName: {
     fontFamily: fontFamilies.sans,

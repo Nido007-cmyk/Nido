@@ -6,6 +6,7 @@
 
 import { ThemeId } from "../../models/settings";
 import { nidoTokens } from "./tokens.generated";
+import type { IconName } from "../components/icons/iconRegistry";
 
 /**
  * UI común (tokens/nido.tokens.json): los huecos que tienen token con
@@ -61,7 +62,8 @@ const D: ThemeTokens = nidoTokens.dark;
 export const daylightTheme = {
   id: "daylight" as ThemeId,
   name: "Daylight",
-  icon: "☀️",
+  /** Icono del tema (NidoIcon). Hasta el 2026-12-12 era un emoji. */
+  icon: "sun" as IconName,
   description: "Light theme — the primary NIDO look",
   bg: {
     black: L.bgPage,
@@ -150,7 +152,7 @@ export const daylightTheme = {
 export const nightGardenTheme = {
   id: "nightgarden" as ThemeId,
   name: "Night Garden",
-  icon: "🌙",
+  icon: "moon" as IconName,
   description: "Dark theme — designed for low light",
   bg: {
     black: D.bgPage,

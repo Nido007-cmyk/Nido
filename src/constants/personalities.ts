@@ -4,12 +4,15 @@
  * See LICENSE file for details.
  */
 
+import type { IconName } from "../ui/components/icons/iconRegistry";
+
 export type PersonalityId = "succinct" | "detailed" | "summary" | "custom";
 
 export interface Personality {
   id: PersonalityId;
   label: string;
-  icon: string;
+  /** Icono del tono (NidoIcon). Hasta el 2026-12-12 era un emoji. */
+  icon: IconName;
   description: string;
   /** System prompt text; unused for "custom" (user supplies their own via settings). */
   systemPrompt: string;
@@ -44,7 +47,7 @@ export const PERSONALITIES: Personality[] = [
   {
     id: "succinct",
     label: "Succinct & Direct",
-    icon: "⚡",
+    icon: "bolt",
     description: "Fastest — 2–3 brief paragraphs, no preamble. Default for mobile.",
     // Small instruct models default heavily toward a "one-sentence takeaway,
     // then 3 bullet points" shape for almost any "be concise" instruction —
@@ -74,7 +77,7 @@ export const PERSONALITIES: Personality[] = [
     // whichever style is selected here for its synthesis step).
     id: "detailed",
     label: "Thorough & Detailed",
-    icon: "📚",
+    icon: "library",
     description: "Structured, thorough explanations with comparisons and reasoning.",
     systemPrompt:
       NIDO_IDENTITY +
@@ -87,7 +90,7 @@ export const PERSONALITIES: Personality[] = [
   {
     id: "summary",
     label: "Executive Summary",
-    icon: "📋",
+    icon: "summary",
     description: "One top-line takeaway, then 3 key bullet points.",
     systemPrompt:
       NIDO_IDENTITY +
@@ -100,7 +103,7 @@ export const PERSONALITIES: Personality[] = [
   {
     id: "custom",
     label: "Custom",
-    icon: "⚙️",
+    icon: "settings",
     description: "Write your own system prompt.",
     systemPrompt: "",
   },

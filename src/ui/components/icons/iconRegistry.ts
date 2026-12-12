@@ -83,10 +83,13 @@ export const ICON_NAMES = [
   "phone",
   "share",
   "snowflake",
+  "summary",
   "sun",
   "swap",
   "theme-system",
   "thinking",
+  "thumb-down",
+  "thumb-up",
   "upload",
   "user",
 ] as const;
@@ -115,6 +118,7 @@ export const TWO_TONE_ICONS: ReadonlySet<IconName> = new Set<IconName>([
   "heart-pulse",
   "lock",
   "nest",
+  "summary",
   "thinking",
 ]);
 
@@ -180,10 +184,13 @@ const INK: Record<IconName, ImageRequireSource> = {
   "phone": require("../../../../assets/icons/ink/nido-phone.png"),
   "share": require("../../../../assets/icons/ink/nido-share.png"),
   "snowflake": require("../../../../assets/icons/ink/nido-snowflake.png"),
+  "summary": require("../../../../assets/icons/ink/nido-summary.png"),
   "sun": require("../../../../assets/icons/ink/nido-sun.png"),
   "swap": require("../../../../assets/icons/ink/nido-swap.png"),
   "theme-system": require("../../../../assets/icons/ink/nido-theme-system.png"),
   "thinking": require("../../../../assets/icons/ink/nido-thinking.png"),
+  "thumb-down": require("../../../../assets/icons/ink/nido-thumb-down.png"),
+  "thumb-up": require("../../../../assets/icons/ink/nido-thumb-up.png"),
   "upload": require("../../../../assets/icons/ink/nido-upload.png"),
   "user": require("../../../../assets/icons/ink/nido-user.png"),
 };
@@ -202,6 +209,15 @@ const GOLD: Record<IconName, ImageRequireSource> = {
   "ideas": require("../../../../assets/icons/gold/nido-ideas.png"),
   "telemetry": require("../../../../assets/icons/gold/nido-telemetry.png"),
   "wizard": require("../../../../assets/icons/gold/nido-wizard.png"),
+  // UI común (v2): la capa oro de los glifos con acento.
+  "agenda": require("../../../../assets/icons/gold/nido-agenda.png"),
+  "emergency": require("../../../../assets/icons/gold/nido-emergency.png"),
+  "flask": require("../../../../assets/icons/gold/nido-flask.png"),
+  "heart-pulse": require("../../../../assets/icons/gold/nido-heart-pulse.png"),
+  "lock": require("../../../../assets/icons/gold/nido-lock.png"),
+  "nest": require("../../../../assets/icons/gold/nido-nest.png"),
+  "summary": require("../../../../assets/icons/gold/nido-summary.png"),
+  "thinking": require("../../../../assets/icons/gold/nido-thinking.png"),
 } as Record<IconName, ImageRequireSource>;
 
 export function hasGoldLayer(name: IconName): boolean {

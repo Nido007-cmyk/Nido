@@ -664,7 +664,7 @@ export function ChatScreen({
     setPersonalityIdState(next);
     await setPersonalityId(next);
     impact(ImpactFeedbackStyle.Light);
-    setToast(t("chatScreen.toneChanged", { tone: `${getPersonality(next).icon} ${t(`personalities.${next}.label`)}` }));
+    setToast(t("chatScreen.toneChanged", { tone: t(`personalities.${next}.label`) }), getPersonality(next).icon);
   }, [personalityId, t]);
 
   // 0.1.55: Investigación profunda también desde el chat (chip junto al

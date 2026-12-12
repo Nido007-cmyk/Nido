@@ -10,7 +10,7 @@ import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useTranslation } from "react-i18next";
 import { NidoIcon } from "./icons/NidoIcon";
 import { diagnose } from "./modelLoadDiagnosis";
-import { Button, fontFace, radius, space, useKit, type Kit } from "../kit";
+import { Button, radius, space, useKit, type Kit } from "../kit";
 
 export interface ModelLoadErrorCardProps {
   error: string;
@@ -50,11 +50,7 @@ export function ModelLoadErrorCard({
       accessibilityRole="alert"
     >
       <View style={styles.header}>
-        {isMemory ? (
-          <Text style={styles.icon}>⚡</Text>
-        ) : (
-          <NidoIcon name="warning" size={18} color={toneText} />
-        )}
+        <NidoIcon name={isMemory ? "bolt" : "warning"} size={18} color={toneText} />
         <Text style={[styles.title, { color: toneText }]} accessibilityRole="header">
           {diagnosis.title}
         </Text>
@@ -114,10 +110,6 @@ const getStyles = (kit: Kit) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space[2],
-  },
-  icon: {
-    ...fontFace("sans", 400),
-    fontSize: 16,
   },
   title: {
     ...kit.text("title"),

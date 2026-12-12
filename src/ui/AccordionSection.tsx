@@ -21,9 +21,9 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
 
 interface Props {
   /**
-   * Frozen icon name (preferred) or a legacy glyph. The only legacy glyphs
-   * still in use are the explicitly kept ones (🎭 tone, ⚡ telemetry);
-   * everything else must be an IconName.
+   * Frozen icon name (preferred) or a legacy glyph. Since the owner's
+   * 2026-12-12 decision no caller passes a glyph; the string fallback stays
+   * only so an old caller cannot crash the section.
    */
   icon: IconName | string;
   title: string;

@@ -13,6 +13,8 @@
  * 3. Cada glifo tiene su PNG tinta y, si lleva acento, su PNG oro, a su
  *    tamaño y con algo pintado en cada uno.
  * 4. Ningún glifo v2 pisa uno congelado.
+ * 5. Cada glifo con acento tiene su capa oro registrada (hasta el
+ *    2026-12-12 los v2 con acento salían sin ella en Android).
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -25,7 +27,7 @@ const raw = readFileSync(join(ROOT, "tokens", "nido.icons.json"));
 const icons = JSON.parse(raw.toString("utf8")) as { version: number; glyphs: Record<string, { twoTone: boolean; markup: string }> };
 const registry = readFileSync(join(ROOT, "src", "ui", "components", "icons", "iconRegistry.ts"), "utf8");
 
-const HUELLA_ICONOS = "013d4018847a99ada9dbf5ef5f41ea2138c78f19c84cb6a54b8fcac0b6163c80";
+const HUELLA_ICONOS = "8bf128d757079ffb659c4595f723c28f12bf82512ad67fc3da4f06d13e58455a";
 
 function pngSize(path: string): { w: number; h: number } {
   const b = readFileSync(path);
@@ -85,5 +87,16 @@ describe("UI común · glifos v2", () => {
     const names = [...(m?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((x) => x[1]);
     expect(names.slice(40)).toEqual(Object.keys(icons.glyphs));
     for (const n of Object.keys(icons.glyphs)) expect(names.slice(0, 40)).not.toContain(n);
+  });
+
+  it("cada glifo con acento tiene su capa oro en el registro", () => {
+    const tt = /TWO_TONE_ICONS[^=]*= new Set<IconName>\(\[([\s\S]*?)\]\)/.exec(registry);
+    const twoTone = [...(tt?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+    const goldBlock = /const GOLD[^=]*= \{([\s\S]*?)\} as Record/.exec(registry)?.[1] ?? "";
+    for (const [name, g] of Object.entries(icons.glyphs)) {
+      expect(twoTone.includes(name), name).toBe(g.twoTone);
+      if (g.twoTone) expect(goldBlock, name).toContain(`"${name}": require("../../../../assets/icons/gold/nido-${name}.png")`);
+    }
+    for (const name of twoTone) expect(goldBlock, name).toContain(`"${name}": require(`);
   });
 });

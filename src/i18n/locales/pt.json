@@ -514,7 +514,7 @@
     "sosA11y": "Abrir Emergência: números e guias rápidos"
   },
   "chatScreen": {
-    "roleAssistant": "🎭 NIDO",
+    "roleAssistant": "NIDO",
     "initializingCore": "Iniciando o NIDO…",
     "loadingModel": "Carregando modelo…",
     "mountingWeights": "Carregando o modelo…",
@@ -702,7 +702,7 @@
   "processingIndicator": {
     "retrieving": "Buscando no seu conhecimento…",
     "thinking": "Pensando…",
-    "generating": "⚡ Escrevendo a resposta…",
+    "generating": "Escrevendo a resposta…",
     "working": "Trabalhando...",
     "waitingApproval": "Aguardando sua aprovação",
     "completed": "Concluído",

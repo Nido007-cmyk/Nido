@@ -26,7 +26,7 @@ jest.mock("./theme", () => {
 });
 
 const base = {
-  toneIcon: "🙂",
+  toneIcon: "bolt",
   deepResearchActive: false,
   onOpenDrawer: () => {},
   onNewChat: () => {},
