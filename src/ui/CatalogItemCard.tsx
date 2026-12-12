@@ -689,7 +689,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   kindChipText: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: 12,
     color: colors.text.secondary,
     fontWeight: "700",
   },
@@ -703,7 +703,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   defaultChipText: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: 12,
     color: colors.text.accentCyan,
     fontWeight: "700",
   },
@@ -726,7 +726,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   compatIcon: {
     fontFamily: fontFamilies.sans,
-    fontSize: 10,
+    fontSize: 12,
   },
   compatGreen: {
     backgroundColor: colors.emerald.bgSubtle,
@@ -793,7 +793,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   badgeTextAmber: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: 12,
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido.
     color: colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber,
     fontWeight: "800",
@@ -954,7 +954,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   badgeTextMuted: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: 12,
     color: colors.text.dim,
     fontWeight: "700",
   },
@@ -970,7 +970,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   badgeTextEmerald: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: 12,
     color: colors.text.accentEmerald,
     fontWeight: "800",
   },
@@ -980,7 +980,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   badgeTextCached: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: 12,
     color: colors.text.accentCyan,
     fontWeight: "700",
   },
@@ -990,7 +990,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   badgeTextCyan: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: 12,
     color: colors.text.accentCyan,
     fontWeight: "800",
   },

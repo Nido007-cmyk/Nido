@@ -70,7 +70,7 @@ export function LanguageSelector({ compact = false }: Props) {
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   sectionHeader: { gap: 2 },
-  sectionTitle: { fontFamily: fontFamilies.sans, fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
+  sectionTitle: { fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "800", letterSpacing: 0.6 },
   row: { flexDirection: "row", gap: spacing.sm, marginTop: 4 },
   btn: {
     flex: 1,

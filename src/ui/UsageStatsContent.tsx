@@ -648,7 +648,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   statusPillText: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "800",
   },
   statusTextEmerald: {
