@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { RetrievedChunk } from "../../rag/retrieve";
 import type { GroundingStatus } from "../../rag/grounding";
 import { useTheme } from "../theme";
+import { kitColors } from "../kit/colors";
 import type { Colors } from "../theme/colors";
 import { NidoIcon } from "./icons/NidoIcon";
 import type { Typography } from "../theme/typography";
@@ -214,7 +215,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   headerTitle: {
     ...typography.ui.caption,
-    color: colors.text.accentCyan,
+    color: kitColors(colors.id).accentText,
     fontWeight: "700",
   },
   relevanceCaption: {
@@ -248,8 +249,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     gap: 8,
   },
   chipActive: {
-    borderColor: colors.cyan[500],
-    backgroundColor: colors.cyan.bgSubtle,
+    borderColor: kitColors(colors.id).accent,
+    backgroundColor: kitColors(colors.id).accentSoft,
   },
   chipIndexPill: {
     // 0.1.20 (evidencia Tab A9+): con 16px y el estilo caption
@@ -261,13 +262,13 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: colors.cyan.bgSubtle,
+    backgroundColor: kitColors(colors.id).accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   chipIndexText: {
     ...typography.ui.caption,
-    color: colors.text.accentCyan,
+    color: kitColors(colors.id).accentText,
     fontWeight: "700",
     fontSize: 12,
     lineHeight: 14,
@@ -283,7 +284,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   scoreText: {
     ...typography.ui.caption,
-    color: colors.text.accentEmerald,
+    color: kitColors(colors.id).accentText,
     fontWeight: "600",
     // BUG-7-2026-10-06: sin flexShrink:0 el porcentaje se deforma/apreta
     // cuando el título es largo.
@@ -305,7 +306,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   snippetPackTag: {
     ...typography.ui.caption,
-    color: colors.text.accentEmerald,
+    color: kitColors(colors.id).accentText,
     fontWeight: "700",
   },
   snippetDocId: {
@@ -321,7 +322,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   readWhole: {
     ...typography.ui.caption,
-    color: colors.text.accentEmerald,
+    color: kitColors(colors.id).accentText,
     fontWeight: "700",
     marginTop: 2,
   },

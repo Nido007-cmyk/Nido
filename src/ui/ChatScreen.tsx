@@ -103,6 +103,7 @@ import { addMemoryPressureListener } from "ram-monitor";
 
 import { useTheme } from "./theme";
 import { spacing } from "./theme/spacing";
+import { kitColors } from "./kit/colors";
 import { displayLang, formatInt } from "../utils/safeFormat";
 import { BottomTabBar } from "./navigation/BottomTabBar";
 import type { MainTab } from "./navigation/tabs";
@@ -130,13 +131,12 @@ export function ChatScreen({
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  // S-03 (contraste AA): en Daylight el texto ámbar menudo usa el ámbar
-  // corregido (amber.600); accentAmber queda para iconos, bordes y
-  // titulares grandes. En Night accentAmber pasa como texto y se queda.
-  // Y el texto carmesí menudo en Night usa crimson.400, que pasa en las
-  // cuatro superficies sin tocar el token crimson.600.
-  const amberTextColor = colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber;
-  const crimsonTextColor = colors.id === "nightgarden" ? colors.crimson[400] : colors.crimson[600];
+  // UI común (fase 2, chat): el texto de aviso y de peligro sale de los
+  // tokens del kit (warningText y dangerText), que pasan AA en las cuatro
+  // superficies de los dos temas; antes se elegía a mano por tema.
+  const kc = useMemo(() => kitColors(colors.id), [colors.id]);
+  const warningTextColor = kc.warningText;
+  const dangerTextColor = kc.dangerText;
   const { t, i18n } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([]);
   // 0.1.59: «Abrir la guía completa» under a verbatim guide answer.
@@ -1461,8 +1461,8 @@ export function ChatScreen({
 
   // Contextos de las piezas de render partidas (ui/chat/*): los mismos
   // valores que antes leían en línea, en el mismo render.
-  const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, crimsonTextColor, setGuideReaderChunkId, amberTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, copyMessage, copiedMessageId };
-  const homeCtx = { styles, colors, t, updateInput, inputRef, amberTextColor, setShowGuide };
+  const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, copyMessage, copiedMessageId };
+  const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide };
   const composerCtx = { styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, runStaged, ready, generating, recordChipDrop, setStaged, cycleTone, personalityId, deepResearchEnabled, toggleDeepResearch, pickPhoto, dictating, voiceInputEnabled, setDictating, inputValueRef, updateInput, inputRef, input, handleSend, stopGeneration, stopping, i18n, handleEmergencySend };
 
   return (
@@ -1489,10 +1489,10 @@ export function ChatScreen({
 
         {/* Deep Research Mode Banner */}
         {isDeepActive && (
-          <View style={[styles.deepResearchBanner, { backgroundColor: colors.frontier.badgeBg, borderBottomColor: colors.frontier.badgeBorder }]}>
+          <View style={styles.deepResearchBanner}>
             <View style={styles.deepBannerPill}>
               <NidoIcon name="deep-research" size={14} />
-              <Text style={[styles.deepBannerText, { color: colors.frontier.text }]}>
+              <Text style={[styles.deepBannerText, { color: kc.accentText }]}>
                 {t("chatScreen.deepResearchBanner")}
               </Text>
             </View>
@@ -1509,9 +1509,9 @@ export function ChatScreen({
         )}
 
         {!ready && !loadError && (
-          <View style={[styles.loadingBanner, { backgroundColor: colors.emerald.bgSubtle, borderBottomColor: colors.emerald.border }]}>
-            <ActivityIndicator color={colors.emerald[400]} size="small" />
-            <Text style={[styles.loadingBannerText, { color: colors.text.accentEmerald }]}>{loadStatus}</Text>
+          <View style={styles.loadingBanner}>
+            <ActivityIndicator color={kc.accent} size="small" />
+            <Text style={[styles.loadingBannerText, { color: kc.accentText }]}>{loadStatus}</Text>
           </View>
         )}
 
@@ -1520,9 +1520,9 @@ export function ChatScreen({
             franja — «Cargando modelo…» mientras el primer envío (o el
             primero tras una descarga por inactividad) lo trae. */}
         {ready && loadStatus !== null && !loadError && (
-          <View style={[styles.loadingBanner, { backgroundColor: colors.emerald.bgSubtle, borderBottomColor: colors.emerald.border }]}>
-            <ActivityIndicator color={colors.emerald[400]} size="small" />
-            <Text style={[styles.loadingBannerText, { color: colors.text.accentEmerald }]}>{loadStatus}</Text>
+          <View style={styles.loadingBanner}>
+            <ActivityIndicator color={kc.accent} size="small" />
+            <Text style={[styles.loadingBannerText, { color: kc.accentText }]}>{loadStatus}</Text>
           </View>
         )}
 

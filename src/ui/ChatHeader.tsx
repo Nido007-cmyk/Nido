@@ -9,6 +9,7 @@ import { Pressable } from "./components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors, TOUCH } from "./kit/theme";
 import type { Colors } from "./theme/colors";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
@@ -135,7 +136,7 @@ export function ChatHeader({
             hitSlop={6}
             accessibilityLabel={t("chatHeader.newChatSession")}
           >
-            <NidoIcon name="new-chat" size={18} color={colors.text.accentEmerald} />
+            <NidoIcon name="new-chat" size={18} color={kitColors(colors.id).accentText} />
           </Pressable>
         </View>
       </View>
@@ -180,7 +181,11 @@ export function ChatHeader({
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+// UI común (fase 2, chat): acentos del kit y botones de la barra con la
+// zona táctil mínima del móvil (antes 38 px más hitSlop).
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   sosBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -208,8 +213,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   statusRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 1 },
   statusText: { ...typography.ui.subtext, color: colors.text.secondary },
   headerContainerDeepResearch: {
-    backgroundColor: colors.cyan.bgSubtle,
-    borderBottomColor: colors.border.frontier,
+    backgroundColor: k.accentSoft,
+    borderBottomColor: k.accent,
   },
   topRow: {
     flexDirection: "row",
@@ -217,8 +222,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     justifyContent: "space-between",
   },
   iconBtn: {
-    width: 38,
-    height: 38,
+    width: TOUCH,
+    height: TOUCH,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -252,8 +257,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   offlineStatusPill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.emerald.bgSubtle,
-    borderColor: colors.emerald.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
     borderWidth: 1,
     borderRadius: radii.xs,
     paddingHorizontal: 5,
@@ -264,7 +269,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.emerald[400],
+    backgroundColor: k.accent,
   },
   modelPillText: {
     ...typography.mono.xs,
@@ -291,17 +296,17 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     fontSize: 14,
   },
   newChatBtn: {
-    width: 38,
-    height: 38,
+    width: TOUCH,
+    height: TOUCH,
     borderRadius: 12,
-    backgroundColor: colors.emerald.bgSubtle,
+    backgroundColor: k.accentSoft,
     borderColor: "transparent",
     borderWidth: 0,
     alignItems: "center",
     justifyContent: "center",
   },
   newChatIcon: {
-    color: colors.text.accentEmerald,
+    color: k.accentText,
     fontFamily: fontFamilies.sans,
     fontSize: 18,
     fontWeight: "700",
@@ -324,8 +329,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     gap: 5,
   },
   deepResearchPillActive: {
-    backgroundColor: colors.frontier.badgeBg,
-    borderColor: colors.frontier.badgeBorder,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   deepResearchIcon: {
     fontFamily: fontFamilies.sans,
@@ -337,7 +342,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     fontWeight: "600",
   },
   deepResearchTextActive: {
-    color: colors.frontier.text,
+    color: k.accentText,
     fontWeight: "700",
   },
   deepResearchStatusIndicator: {
@@ -347,13 +352,13 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     backgroundColor: colors.text.dim,
   },
   deepResearchStatusIndicatorActive: {
-    backgroundColor: colors.frontier.glow,
+    backgroundColor: k.accent,
   },
   telemetryBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.cyan.bgSubtle,
-    borderColor: colors.cyan.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
     borderWidth: 1,
     borderRadius: radii.sm,
     paddingHorizontal: 8,
@@ -363,7 +368,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   telemetryText: {
     ...typography.mono.xs,
-    color: colors.text.accentCyan,
+    color: kitColors(colors.id).accentText,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
@@ -372,3 +377,4 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     fontWeight: "500",
   },
 });
+};

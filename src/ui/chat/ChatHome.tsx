@@ -13,6 +13,7 @@ import { Pressable } from "../components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import type { Colors } from "../theme/colors";
+import { kitColors } from "../kit/colors";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { PrivateTextInput as TextInput } from "../components/PrivateTextInput";
 import { type InputSource } from "../../agent/input/provenance";
@@ -27,7 +28,6 @@ export interface ChatHomeContext {
   t: TFunction;
   updateInput: (next: string, source?: InputSource | undefined) => void;
   inputRef: RefObject<TextInput | null>;
-  amberTextColor: string;
   setShowGuide: Dispatch<SetStateAction<boolean>>;
 }
 
@@ -38,9 +38,11 @@ export function renderChatHome(ctx: ChatHomeContext) {
     t,
     updateInput,
     inputRef,
-    amberTextColor,
     setShowGuide,
   } = ctx;
+  // UI común (fase 2, chat): las cuatro sugerencias comparten el acento del
+  // kit. Antes «ideas» iba en ámbar, el color de aviso, sin serlo.
+  const k = kitColors(colors.id);
   return (
     // 0.1.117 (UI nueva): inicio del chat. Las mismas cuatro
     // sugerencias de siempre (solo rellenan el campo), en
@@ -58,28 +60,28 @@ export function renderChatHome(ctx: ChatHomeContext) {
       <View style={styles.suggestions}>
         {(
           [
-            ["ideas", "reminder", "amber"],
-            ["memory", "note", "emerald"],
-            ["knowledge", "documents", "cyan"],
-            ["pairing", "message", "emerald"],
+            ["ideas", "reminder"],
+            ["memory", "note"],
+            ["knowledge", "documents"],
+            ["pairing", "message"],
           ] as const
-        ).map(([icon, key, tone]) => (
+        ).map(([icon, key]) => (
           <Pressable
             key={key}
             onPress={() => {
               updateInput(t(`chatScreen.suggestions.${key}.prompt`), "example");
               requestAnimationFrame(() => inputRef.current?.focus());
             }}
-            style={[styles.suggestion, { backgroundColor: colors.bg.card, borderColor: colors.border.subtle }]}
+            style={[styles.suggestion, { backgroundColor: k.cardBg, borderColor: k.cardBorder }]}
             accessibilityRole="button"
             accessibilityLabel={t(`chatScreen.suggestions.${key}.title`)}
             accessibilityHint={t(`chatScreen.suggestions.${key}.hint`)}
           >
-            <View style={[styles.suggestionIcon, { backgroundColor: colors[tone].bgSubtle }]}>
+            <View style={[styles.suggestionIcon, { backgroundColor: k.accentSoft }]}>
               <NidoIcon
                 name={icon}
                 size={19}
-                color={tone === "amber" ? amberTextColor : tone === "cyan" ? colors.text.accentCyan : colors.text.accentEmerald}
+                color={k.accentText}
               />
             </View>
             <Text style={[styles.suggestionTitle, { color: colors.text.primary }]} numberOfLines={2}>
@@ -101,7 +103,7 @@ export function renderChatHome(ctx: ChatHomeContext) {
         accessibilityLabel={`${t("chatScreen.home.guideLead")} ${t("chatScreen.home.guideBody")}`}
         testID="chat-home-guide"
       >
-        <NidoIcon name="compass" size={18} color={colors.text.accentEmerald} />
+        <NidoIcon name="compass" size={18} color={k.accentText} />
         <Text style={[styles.homeGuideText, { color: colors.text.primary }]}>
           <Text style={styles.homeGuideLead}>{t("chatScreen.home.guideLead")}</Text>
           {` ${t("chatScreen.home.guideBody")}`}
