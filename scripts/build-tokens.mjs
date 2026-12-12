@@ -195,6 +195,28 @@ function shadow(e, rgb) {
   return e.opacity === 0 ? "none" : `0 ${e.y}px ${e.blur}px rgba(${rgb}, ${e.opacity})`;
 }
 
+// La escala de letra en CSS: el tamaño sigue a --font-scale (la escala
+// de Ajustes, que App pone en :root), la interlínea va sin unidad para
+// que crezca con él, y PC usa el cuerpo 16/24 de type.body.pc.
+function typeLines(type) {
+  const kebab = (k) => k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+  const lines = [];
+  for (const [k, v] of Object.entries(type)) {
+    if (!v || typeof v !== "object" || typeof v.size !== "number") continue;
+    const size = v.pc?.size ?? v.size;
+    const line = v.pc?.line ?? v.line;
+    const name = kebab(k);
+    lines.push(
+      `    --type-${name}-size: calc(${size}px * var(--font-scale, 1));`,
+      `    --type-${name}-line: ${Number((line / size).toFixed(3))};`,
+      `    --type-${name}-weight: ${v.weight};`,
+      `    --type-${name}-family: var(--font-${v.family});`,
+    );
+  }
+  lines.push(`    --type-min-size: calc(${type.minSize}px * var(--font-scale, 1));`);
+  return lines;
+}
+
 export function buildCssBlocks(json) {
   const light = resolveTheme(json, "light");
   const dark = resolveTheme(json, "dark");
@@ -218,6 +240,9 @@ export function buildCssBlocks(json) {
     `    --font-sans: "${type["family.sans"]}", system-ui, sans-serif;`,
     `    --font-serif: "${type["family.serif"]}", Georgia, serif;`,
     `    --font-mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;`,
+    ...typeLines(type),
+    `    --touch-target: ${json.touch.pc}px;`,
+    `    --touch-target-narrow: ${json.touch.pcNarrow}px;`,
   ];
   const night = [
     ...colorLines(dark),
