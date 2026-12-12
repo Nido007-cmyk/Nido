@@ -9,9 +9,13 @@ import { Animated, Text, StyleSheet } from "react-native";
 import { useTheme } from "./theme/ThemeContext";
 import type { Colors } from "./theme/colors";
 import { fontFamilies } from "./theme/typography";
+import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 
-/** Simple auto-dismissing toast. Renders nothing when `message` is null. */
-export function Toast({ message, onHide }: { message: string | null; onHide: () => void }) {
+/**
+ * Simple auto-dismissing toast. Renders nothing when `message` is null.
+ * `icon` sits beside the text (never as an emoji inside the string).
+ */
+export function Toast({ message, icon, onHide }: { message: string | null; icon?: IconName; onHide: () => void }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const opacity = useRef(new Animated.Value(0)).current;
@@ -29,6 +33,7 @@ export function Toast({ message, onHide }: { message: string | null; onHide: () 
 
   return (
     <Animated.View style={[styles.container, { opacity }]} pointerEvents="none">
+      {icon ? <NidoIcon name={icon} size={16} color={colors.text.inverse} goldColor={colors.text.inverse} /> : null}
       <Text style={styles.text}>{message}</Text>
     </Animated.View>
   );
@@ -50,6 +55,10 @@ const getStyles = (colors: Colors) =>
       paddingVertical: 10,
       borderWidth: 1,
       borderColor: colors.border.subtle,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      maxWidth: "90%",
     },
-    text: { color: colors.text.inverse, fontFamily: fontFamilies.sans, fontSize: 13, fontWeight: "600" },
+    text: { color: colors.text.inverse, fontFamily: fontFamilies.sans, fontSize: 13, fontWeight: "600", flexShrink: 1 },
   });

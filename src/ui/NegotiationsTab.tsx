@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import type { Colors } from "./theme/colors";
 import { calmSpacing } from "./theme/calm";
+import { NidoIcon } from "./components/icons/NidoIcon";
 import { EmptyState } from "./components/calm/EmptyState";
 import { NegotiationCard } from "./components/calm/NegotiationCard";
 import { TaskApprovalCard } from "./components/calm/TaskApprovalCard";
@@ -412,7 +413,10 @@ export function NegotiationsTab() {
               const dateStr = formatDateTime(session.updatedAt, displayLang(i18n.resolvedLanguage ?? i18n.language));
               return (
                 <View key={session.negotiationId} style={styles.activeCard}>
-                  <Text style={styles.activePeer}>✓ {peerName}</Text>
+                  <View style={styles.activePeerRow}>
+                    <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+                    <Text style={styles.activePeer}>{peerName}</Text>
+                  </View>
                   <Text style={styles.activeDesc} numberOfLines={3}>
                     {session.proposal.taskDescription}
                   </Text>
@@ -652,6 +656,7 @@ const getStyles = (colors: Colors) =>
       borderLeftWidth: 3,
       borderLeftColor: colors.emerald[500],
     },
+    activePeerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     activePeer: {
       color: colors.text.primary,
       fontWeight: "600",

@@ -17,7 +17,7 @@ import {
   ExecutionTelemetryRecord,
 } from "../services/executionTelemetry";
 import { listStoredRamRejections, type StoredRamRejection } from "../inference/telemetry";
-import { outcomeColor } from "./ExecutionTelemetryScreen.pure";
+import { outcomeColor, residencyIcon } from "./ExecutionTelemetryScreen.pure";
 import { useTheme } from "./theme";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
@@ -62,12 +62,6 @@ function formatMB(bytes: number | undefined): string {
   return `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
 }
 
-function residencyIcon(residency: ExecutionTelemetryRecord["modelResidency"]): string {
-  if (residency === "cold") return "🧊";
-  if (residency === "switched") return "🔀";
-  if (residency === "resident") return "♻️";
-  return "—";
-}
 
 // outcomeColor vive en ExecutionTelemetryScreen.pure.ts (H-A11-1:
 // la regla de S-03 aplicada a la rama «cancelled», con su fixture).
@@ -215,6 +209,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.runEvaluation")}
         >
+          <NidoIcon name="flask" size={14} color={colors.text.accentCyan} />
           <Text style={styles.actionBtnText}>{t("executionTelemetry.runEvaluation")}</Text>
         </Pressable>
         <Pressable
@@ -224,6 +219,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.exportJson")}
         >
+          <NidoIcon name="download" size={14} color={colors.text.accentCyan} />
           <Text style={styles.actionBtnText}>{t("executionTelemetry.exportJson")}</Text>
         </Pressable>
         <Pressable
@@ -233,6 +229,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.exportCsv")}
         >
+          <NidoIcon name="download" size={14} color={colors.text.accentCyan} />
           <Text style={styles.actionBtnText}>{t("executionTelemetry.exportCsv")}</Text>
         </Pressable>
         <Pressable
@@ -241,6 +238,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.clear")}
         >
+          <NidoIcon name="delete" size={14} color={colors.crimson[400]} />
           <Text style={[styles.actionBtnText, styles.clearBtnText]}>{t("executionTelemetry.clear")}</Text>
         </Pressable>
       </View>
@@ -280,9 +278,13 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
               <View style={styles.rowMeta}>
                 <Text style={styles.metaText}>{r.taskType ?? "—"}</Text>
                 <Text style={styles.metaDot}>•</Text>
-                <Text style={styles.metaText}>
-                  {residencyIcon(r.modelResidency)} {r.modelResidency ?? "n/a"}
-                </Text>
+                <View style={styles.adaptiveTag}>
+                  {(() => {
+                    const ri = residencyIcon(r.modelResidency);
+                    return ri ? <NidoIcon name={ri} size={12} color={colors.text.dim} /> : null;
+                  })()}
+                  <Text style={styles.metaText}>{r.modelResidency ?? "n/a"}</Text>
+                </View>
                 {r.adaptiveRoutingUsed && (
                   <>
                     <Text style={styles.metaDot}>•</Text>
@@ -615,7 +617,9 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     backgroundColor: colors.bg.cardElevated,
     borderWidth: 1,
     borderColor: colors.border.default,
+    flexDirection: "row",
     alignItems: "center",
+    gap: 4,
     ...calmShadows.none,
     minHeight: 44,
     justifyContent: "center",

@@ -10,7 +10,30 @@
 
 
 
+import type { IconName } from "../components/icons/iconRegistry";
+
 export const ERROR_RED = "#F87171";
+
+/**
+ * Aviso de la pantalla NIDO: texto y, si hace falta, un icono al lado
+ * (nunca un emoji dentro de la cadena traducida).
+ */
+export type NidoNotice = { text: string; icon?: IconName };
+export type NoticeSetter = (text: string | null, icon?: IconName) => void;
+
+export type OutStatus = "queued" | "sent" | "delivered" | "failed";
+
+/**
+ * N6 §10: icono de cada estado saliente, junto a su palabra. 'sent' usa
+ * un icono NEUTRO (reloj) y NUNCA el check: el único check inequívoco de
+ * éxito es el de 'delivered'.
+ */
+export const OUT_STATUS_ICON: Record<OutStatus, IconName> = {
+  queued: "clock",
+  sent: "clock",
+  delivered: "check",
+  failed: "warning",
+};
 
 export type Tab = "chats" | "contactos" | "enlace" | "negociaciones" | "packs";
 

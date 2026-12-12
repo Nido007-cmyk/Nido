@@ -29,7 +29,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { buildAnswerReportMailto, openReportThenMark } from "./reportAnswer";
 import { APP_VERSION } from "../security/backup";
-import { NidoIcon } from "./components/icons/NidoIcon";
+import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import * as Clipboard from "expo-clipboard";
 import { useTranslation } from "react-i18next";
 import { llamaEngine } from "../inference/LlamaEngine";
@@ -254,7 +254,7 @@ export function ChatScreen({
   const [deviceEvalRequest, setDeviceEvalRequest] = useState<EvalRequest | null>(null);
   const embedProbeBusyRef = useRef(false);
   const [personalityId, setPersonalityIdState] = useState<PersonalityId>("succinct");
-  const [processing, setProcessing] = useState<{ messageId: string; status: ProcessingStatus; label?: string } | null>(null);
+  const [processing, setProcessing] = useState<{ messageId: string; status: ProcessingStatus; label?: string; icon?: IconName } | null>(null);
   const [deepResearchActive, setDeepResearchActive] = useState(false);
   const [deepResearchEnabled, setDeepResearchEnabled] = useState(false);
   const [liveTokPerSec, setLiveTokPerSec] = useState<number | null>(null);
@@ -292,7 +292,13 @@ export function ChatScreen({
       return next;
     });
   }, []);
-  const [toast, setToast] = useState<string | null>(null);
+  // Aviso breve con icono opcional: el icono va al lado del texto, nunca
+  // como emoji dentro de la cadena traducida.
+  const [toast, setToastState] = useState<{ message: string; icon?: IconName } | null>(null);
+  const setToast = useCallback(
+    (message: string | null, icon?: IconName) => setToastState(message === null ? null : { message, icon }),
+    [],
+  );
 
   const listRef = useRef<FlatList<Message>>(null);
   // Columna de lectura en pantallas grandes (ChatScreen.pure.ts).
@@ -454,7 +460,7 @@ export function ChatScreen({
   // enviar, el texto ya no casa y la clave se descarta — el turno
   // corre como siempre. Se consume en el primer envío, case o no.
   const pendingGuideKeyRef = useRef<{ text: string; guideKey: string } | null>(null);
-  const processingRef = useRef<{ messageId: string; status: ProcessingStatus; label?: string } | null>(null);
+  const processingRef = useRef<{ messageId: string; status: ProcessingStatus; label?: string; icon?: IconName } | null>(null);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -502,11 +508,11 @@ export function ChatScreen({
           if (!dl.error && !showSettingsRef.current) {
             const known = assetLabelsRef.current[assetId];
             if (known) {
-              setToast(t("chatScreen.modelDownloadComplete", { label: known }));
+              setToast(t("chatScreen.modelDownloadComplete", { label: known }), "success");
             } else {
               // Unknown asset id (shouldn't happen: every downloadable asset
               // is in the catalog); fall back to the raw id.
-              setToast(t("chatScreen.modelDownloadComplete", { label: assetId }));
+              setToast(t("chatScreen.modelDownloadComplete", { label: assetId }), "success");
             }
           }
         }
@@ -1602,7 +1608,7 @@ export function ChatScreen({
         onDeleteSession={removeSession}
       />
 
-      {toast && <Toast message={toast} onHide={() => setToast(null)} />}
+      {toast && <Toast message={toast.message} icon={toast.icon} onHide={() => setToast(null)} />}
     </LinearGradient>
   );
 }

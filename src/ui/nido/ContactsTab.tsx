@@ -23,6 +23,8 @@ import type { NidoScreenStyles } from "../NidoScreen.styles";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { type P2PContact } from "../../p2p/store";
 import { QrGrid } from "./QrGrid";
+import { NidoIcon } from "../components/icons/NidoIcon";
+import type { NoticeSetter } from "./nidoScreenModel";
 import type { useTranslation } from "react-i18next";
 import type { NidoMessenger } from "../../p2p/messenger";
 
@@ -52,7 +54,7 @@ export interface ContactsTabContext {
   handleConnectPaired: (pkHex: string, name: string) => Promise<boolean>;
   handleVerifyContact: (c: P2PContact) => Promise<void>;
   loadContacts: () => Promise<void>;
-  setNotice: Dispatch<SetStateAction<string | null>>;
+  setNotice: NoticeSetter;
   mRef: RefObject<NidoMessenger>;
   setRevokedPks: Dispatch<SetStateAction<Set<string>>>;
   p2pErr: (e: unknown) => string;
@@ -122,6 +124,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
         accessibilityRole="button"
         accessibilityLabel={t("nido.copyCode")}
         >
+          <NidoIcon name="copy" size={16} color={colors.text.secondary} />
           <Text style={styles.secondaryBtnText}>{t("nido.copyCode")}</Text>
         </Pressable>
       </View>
@@ -143,7 +146,12 @@ export function renderContactsTab(ctx: ContactsTabContext) {
           autoCorrect={false}
           multiline
         />
-        {pairError ? <Text style={styles.error}>{pairError}</Text> : null}
+        {pairError ? (
+          <View style={styles.linkErrorRow}>
+            <NidoIcon name="warning" size={14} color={colors.text.accentAmber} />
+            <Text style={[styles.error, { flexShrink: 1 }]}>{pairError}</Text>
+          </View>
+        ) : null}
         <Pressable
           onPress={handlePair}
           disabled={pairBusy || !pairText.trim()}

@@ -11,6 +11,7 @@ import { useTheme } from "./theme";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { radii } from "./theme/spacing";
+import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 
 export type ProcessingStatus =
   | "idle"
@@ -45,12 +46,24 @@ function BouncingDot({ delay }: { delay: number }) {
   return <Animated.View style={[styles.dot, { transform: [{ translateY: y }] }]} />;
 }
 
+/**
+ * Icono de cada estado activo, al lado del texto (nunca un emoji dentro
+ * de la cadena traducida). Los estados terminales llevan solo el punto.
+ */
+export const STATUS_ICON: Partial<Record<Exclude<ProcessingStatus, "idle">, IconName>> = {
+  retrieving: "search",
+  thinking: "thinking",
+};
+
 export function ProcessingIndicator({
   status,
   label,
+  icon,
 }: {
   status: Exclude<ProcessingStatus, "idle">;
   label?: string;
+  /** Sustituye al icono del estado (p. ej. investigación a fondo). */
+  icon?: IconName;
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -79,7 +92,9 @@ export function ProcessingIndicator({
     return () => loop.stop();
   }, [pulse]);
 
-  const isDeep = label?.includes("🔬") || status === "thinking";
+  // La investigación a fondo también llega como «thinking».
+  const isDeep = status === "thinking";
+  const shownIcon = icon ?? STATUS_ICON[status];
 
   // Terminal states (completed/failed/stopped/offline) don't animate
   // Active states (thinking/working/generating/retrieving/waiting_approval) pulse
@@ -99,6 +114,14 @@ export function ProcessingIndicator({
           !isTerminal && { opacity: pulse },
         ]}
       />
+      {shownIcon ? (
+        <NidoIcon
+          name={shownIcon}
+          size={16}
+          color={isDeep ? colors.frontier.text : colors.text.accentEmerald}
+          goldColor={isDeep ? colors.frontier.text : colors.text.accentEmerald}
+        />
+      ) : null}
       <Text
         style={[
           styles.label,

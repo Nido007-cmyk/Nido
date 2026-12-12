@@ -46,7 +46,16 @@ export function GuideOnboarding({ onDone, onTryExample, onOpenGuide }: Props) {
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.topRow}>
-            <Text style={styles.dots}>{[0, 1, 2].map((i) => (i === step ? "●" : "○")).join(" ")}</Text>
+            <View
+              style={styles.dots}
+              accessible
+              accessibilityRole="text"
+              accessibilityLabel={t("guide.onboarding.stepOf", { n: step + 1, total: 3 })}
+            >
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={[styles.dot, i === step && styles.dotOn]} />
+              ))}
+            </View>
             {step < 2 && (
               <Pressable onPress={onDone} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("guide.onboarding.skip")}>
                 <Text style={styles.skip}>{t("guide.onboarding.skip")}</Text>
@@ -125,7 +134,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     scroll: { flexShrink: 1 },
     scrollContent: { gap: 10 },
     topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-    dots: { ...typography.ui.caption, color: colors.text.dim, letterSpacing: 2 },
+    dots: { flexDirection: "row", alignItems: "center", gap: 6 },
+    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border.default },
+    dotOn: { width: 20, backgroundColor: colors.emerald[600] },
     skip: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "600" },
     content: { gap: 10 },
     mascot: { alignItems: "center", marginBottom: 4 },

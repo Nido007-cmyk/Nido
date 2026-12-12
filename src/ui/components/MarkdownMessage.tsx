@@ -4,9 +4,11 @@
  * See LICENSE file for details.
  */
 
-import React, { useState } from "react";
+import React from "react";
 import { View, Text, StyleSheet, Share } from "react-native";
 import { Pressable } from "./Pressable";
+import { useTranslation } from "react-i18next";
+import { NidoIcon } from "./icons/NidoIcon";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useTheme } from "../theme";
 import { spacing, radii } from "../theme/spacing";
@@ -81,16 +83,18 @@ function CodeBlockView({
   colors: any;
   typography: any;
 }) {
-  const [copied, setCopied] = useState(false);
+  const { t } = useTranslation();
 
-  const handleCopy = async () => {
+  // Abre la hoja de compartir del sistema. No se pinta «compartido»
+  // después: Android devuelve éxito aunque se cierre la hoja sin elegir,
+  // así que esa promesa no se puede cumplir. Para copiar, el texto del
+  // bloque es seleccionable.
+  const handleShare = async () => {
     try {
       impact(ImpactFeedbackStyle.Light);
       await Share.share({ message: code });
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      // La hoja no se pudo abrir: no hay nada que deshacer.
     }
   };
 
@@ -130,28 +134,19 @@ function CodeBlockView({
           </Text>
         </View>
         <Pressable accessibilityRole="button"
-          style={[
-            styles.copyBtn,
-            { backgroundColor: colors.bg.subtle },
-            copied && {
-              backgroundColor: colors.emerald.bgSubtle,
-              borderColor: colors.emerald.border,
-              borderWidth: 1,
-            },
-          ]}
-          onPress={handleCopy}
+          accessibilityLabel={t("chatScreen.shareCode")}
+          style={[styles.copyBtn, { backgroundColor: colors.bg.subtle }]}
+          onPress={handleShare}
           hitSlop={8}
         >
+          <NidoIcon name="share" size={14} color={colors.text.secondary} />
           <Text
             style={[
-              typography.mono.xs,
-              {
-                color: copied ? colors.text.accentEmerald : colors.text.muted,
-                fontWeight: "700",
-              },
+              typography.ui.caption,
+              { color: colors.text.secondary, fontWeight: "700" },
             ]}
           >
-            {copied ? "✓ SHARED" : "COPY / SHARE"}
+            {t("chatScreen.shareCode")}
           </Text>
         </Pressable>
       </View>
@@ -430,6 +425,9 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   copyBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radii.xs,
