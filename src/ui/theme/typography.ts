@@ -52,6 +52,9 @@ export interface Typography {
   };
 }
 
+/** Letra mínima de la UI común (tokens: type.minSize): ningún papel baja de 12, ni con letra compacta. */
+export const MIN_FONT_SIZE = 12;
+
 export function getTypography(scale: FontScale = "standard"): Typography {
   // Size delta relative to standard
   const delta = scale === "compact" ? -1.5 : scale === "large" ? 3 : 0;
@@ -61,19 +64,19 @@ export function getTypography(scale: FontScale = "standard"): Typography {
     mono: {
       xs: {
         fontFamily: fontFamilies.mono,
-        fontSize: Math.max(9, 10 + delta * 0.5),
-        lineHeight: 14 + lineDelta * 0.5,
+        fontSize: Math.max(12, 12 + delta * 0.5),
+        lineHeight: 16 + lineDelta * 0.5,
         letterSpacing: 0.5,
       },
       sm: {
         fontFamily: fontFamilies.mono,
-        fontSize: Math.max(10, 12 + delta * 0.75),
+        fontSize: Math.max(12, 12 + delta * 0.75),
         lineHeight: 16 + lineDelta * 0.75,
         letterSpacing: 0.25,
       },
       base: {
         fontFamily: fontFamilies.mono,
-        fontSize: Math.max(11, 13 + delta),
+        fontSize: Math.max(12, 13 + delta),
         lineHeight: 18 + lineDelta,
       },
       md: {
@@ -93,13 +96,13 @@ export function getTypography(scale: FontScale = "standard"): Typography {
     ui: {
       micro: {
         fontFamily: fontFamilies.sans,
-        fontSize: Math.max(10, 11 + delta * 0.5),
-        lineHeight: 14 + lineDelta * 0.5,
+        fontSize: Math.max(12, 12 + delta * 0.5),
+        lineHeight: 16 + lineDelta * 0.5,
         fontWeight: "600",
       },
       caption: {
         fontFamily: fontFamilies.sans,
-        fontSize: Math.max(11, 12 + delta * 0.75),
+        fontSize: Math.max(12, 12 + delta * 0.75),
         lineHeight: 16 + lineDelta * 0.75,
         fontWeight: "500",
       },

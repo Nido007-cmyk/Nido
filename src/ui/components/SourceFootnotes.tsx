@@ -210,7 +210,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   headerIcon: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
+    fontSize: 12,
   },
   headerTitle: {
     ...typography.ui.caption,
@@ -256,9 +256,11 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     // (lineHeight 15 + font padding de Android) el glifo no cabía y
     // Android recortaba la parte superior de los dígitos (el 2 y el 3
     // se veían cortados). Píldora de 18px y texto con métricas propias.
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    // UI común (2026-12-12): con la letra mínima de 12 la píldora pasa a
+    // 20px, como el disco de EvidenceFirstCard, para que el dígito quepa.
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     backgroundColor: colors.cyan.bgSubtle,
     alignItems: "center",
     justifyContent: "center",
@@ -267,8 +269,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     ...typography.ui.caption,
     color: colors.text.accentCyan,
     fontWeight: "700",
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 12,
+    lineHeight: 14,
     includeFontPadding: false,
     textAlign: "center",
     textAlignVertical: "center",
@@ -286,11 +288,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     // BUG-7-2026-10-06: sin flexShrink:0 el porcentaje se deforma/apreta
     // cuando el título es largo.
     flexShrink: 0,
-  },
-  expandChevron: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 8,
-    color: colors.text.dim,
   },
   snippetBox: {
     backgroundColor: colors.bg.terminal,
