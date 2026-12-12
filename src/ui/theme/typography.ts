@@ -152,10 +152,15 @@ export function getTypography(scale: FontScale = "standard"): Typography {
   };
 }
 
+/**
+ * Auditoría de la casa sobre la 0.1.146 (D-03): las etiquetas iban fijas
+ * en inglés («Compact/Standard/Large») en una app en es/en/pt. El nombre
+ * visible sale ahora de themeSelector.fontScale.<id> en cada idioma.
+ */
 export const FONT_SCALES = [
-  { id: "compact" as FontScale, label: "Compact", sample: "A-", desc: "Dense text for high information volume" },
-  { id: "standard" as FontScale, label: "Standard", sample: "A", desc: "Default balanced reading experience" },
-  { id: "large" as FontScale, label: "Large", sample: "A+", desc: "High legibility for glare, field, & seniors" },
+  { id: "compact" as FontScale, sample: "A-" },
+  { id: "standard" as FontScale, sample: "A" },
+  { id: "large" as FontScale, sample: "A+" },
 ] as const;
 
 export const typography = getTypography("standard");

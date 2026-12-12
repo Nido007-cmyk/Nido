@@ -85,7 +85,7 @@ accidente, el daño está contenido en un campo visible y borrable.
   reintento; cada reporte lleva un ID aleatorio no correlacionable con la
   identidad NIDO (los reportes no deben permitir perfilar usuarios a través
   de múltiples envíos).
-- Queda **abierta** la elección de librería/servicio; cualquier opción debe
+- Queda **abierta** la elección de biblioteca/servicio; cualquier opción debe
   evaluarse contra: ¿qué sale del dispositivo por defecto? ¿puede
   desactivarse por completo? ¿el SDK hace llamadas de red propias no
   declaradas?

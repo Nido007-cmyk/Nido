@@ -11,7 +11,7 @@
  * pasa de `maxChars`, también a mitad de una página enorme, y rechaza un PDF
  * con más de `maxPages` páginas antes de leer nada. Así un PDF pequeño que se
  * descomprime en cientos de MB de texto ya no puede agotar la memoria dentro
- * de la librería (antes, expo-pdf-text-extract devolvía todo el texto de
+ * de la biblioteca (antes, expo-pdf-text-extract devolvía todo el texto de
  * golpe y NIDO solo podía medirlo después).
  */
 interface NidoPdfTextNative {

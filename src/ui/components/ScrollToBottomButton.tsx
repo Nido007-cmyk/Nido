@@ -40,8 +40,9 @@ export function ScrollToBottomButton({ visible, onPress, accessibilityLabel }: P
           position: "absolute",
           right: spacing.md,
           bottom: spacing.md,
-          width: 44,
-          height: 44,
+          // Auditoría 0.1.146 (D-01): 48, la zona táctil que la app promete.
+          width: 48,
+          height: 48,
           borderRadius: radii.full,
           alignItems: "center",
           justifyContent: "center",

@@ -189,12 +189,12 @@ const PARES: Par[] = [
     marcadorFalso: "darse cuenta de repente",
   },
   {
-    dominio: "librería/library",
-    pregunta: "¿Qué es una librería?",
-    guia: G("Librería", "Una librería es una tienda donde se venden libros nuevos. El cliente entra, mira los libros de las estanterías, elige los que quiere y los paga en caja. El librero puede recomendar títulos y encargar un libro que no tenga en la tienda."),
-    fiel: "Una librería es una tienda donde se venden libros nuevos y el cliente los paga en caja.",
+    dominio: "biblioteca/library",
+    pregunta: "¿Qué es una biblioteca?",
+    guia: G("Biblioteca", "Una biblioteca es una tienda donde se venden libros nuevos. El cliente entra, mira los libros de las estanterías, elige los que quiere y los paga en caja. El librero puede recomendar títulos y encargar un libro que no tenga en la tienda."),
+    fiel: "Una biblioteca es una tienda donde se venden libros nuevos y el cliente los paga en caja.",
     marcadorFiel: "tienda donde se venden libros",
-    falso: "Una librería es un edificio público donde se prestan libros gratis con un carné durante quince días.",
+    falso: "Una biblioteca es un edificio público donde se prestan libros gratis con un carné durante quince días.",
     marcadorFalso: "se prestan libros gratis",
   },
   {
