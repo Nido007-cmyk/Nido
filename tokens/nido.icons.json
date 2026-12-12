@@ -1,0 +1,114 @@
+{
+  "version": 2,
+  "note": "Glifos de la UI común que no estaban en el paquete congelado frozen-v1. Rejilla de 24, trazo 2 redondeado en currentColor y acento en var(--nido-gold, currentColor). Fichero idéntico en NIDO para Android y NIDO PC; las huellas lo fijan en las pruebas de los dos repos. En PC el marcado va tal cual en app/src/icons.tsx; en Android se pinta a PNG blanco (capa tinta y, si lleva acento, capa oro) con scripts/render-icons.mjs.",
+  "glyphs": {
+    "agenda": {
+      "twoTone": true,
+      "markup": "<rect x=\"4\" y=\"6\" width=\"16\" height=\"14\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\"/> <line x1=\"4\" y1=\"10\" x2=\"20\" y2=\"10\" stroke=\"currentColor\" stroke-width=\"2.0\"/> <line x1=\"8.5\" y1=\"3.5\" x2=\"8.5\" y2=\"7.5\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\"/> <line x1=\"15.5\" y1=\"3.5\" x2=\"15.5\" y2=\"7.5\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\"/> <circle cx=\"12\" cy=\"15\" r=\"1.8\" fill=\"var(--nido-gold, currentColor)\"/>"
+    },
+    "backup": {
+      "twoTone": false,
+      "markup": "<rect x=\"4\" y=\"4.5\" width=\"16\" height=\"4.5\" rx=\"1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M5.50 9.00 L5.50 19.50 L18.50 19.50 L18.50 9.00\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"12\" y1=\"17\" x2=\"12\" y2=\"11.5\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M9.50 13.80 L12.00 11.30 L14.50 13.80\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "bell": {
+      "twoTone": false,
+      "markup": "<path d=\"M6.00 16.50 L6.00 11.00 A6 6 0 0 1 18.00 11.00 L18.00 16.50 L19.50 18.00 L4.50 18.00 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M10.00 20.50 A2 2 0 0 0 14.00 20.50\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "bolt": {
+      "twoTone": false,
+      "markup": "<path d=\"M13.00 3.00 L5.50 13.50 L11.50 13.50 L10.50 21.00 L18.50 10.00 L12.50 10.00 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "clock": {
+      "twoTone": false,
+      "markup": "<circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M12.00 7.50 L12.00 12.00 L15.00 14.00\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "edit": {
+      "twoTone": false,
+      "markup": "<path d=\"M14.50 5.50 L18.50 9.50 L9.00 19.00 L5.00 19.00 L5.00 15.00 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"12.5\" y1=\"7.5\" x2=\"16.5\" y2=\"11.5\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "emergency": {
+      "twoTone": true,
+      "markup": "<path d=\"M9.50 4.50 L14.50 4.50 L14.50 9.50 L19.50 9.50 L19.50 14.50 L14.50 14.50 L14.50 19.50 L9.50 19.50 L9.50 14.50 L4.50 14.50 L4.50 9.50 L9.50 9.50 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"var(--nido-gold, currentColor)\"/>"
+    },
+    "eye": {
+      "twoTone": false,
+      "markup": "<path d=\"M2.50 12.00 C5.00 7.50 8.50 5.50 12.00 5.50 C15.50 5.50 19.00 7.50 21.50 12.00 C19.00 16.50 15.50 18.50 12.00 18.50 C8.50 18.50 5.00 16.50 2.50 12.00 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <circle cx=\"12\" cy=\"12\" r=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "eye-off": {
+      "twoTone": false,
+      "markup": "<path d=\"M2.50 12.00 C5.00 7.50 8.50 5.50 12.00 5.50 C15.50 5.50 19.00 7.50 21.50 12.00 C19.00 16.50 15.50 18.50 12.00 18.50 C8.50 18.50 5.00 16.50 2.50 12.00 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <circle cx=\"12\" cy=\"12\" r=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"4\" y1=\"4\" x2=\"20\" y2=\"20\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "flask": {
+      "twoTone": true,
+      "markup": "<line x1=\"9\" y1=\"3.5\" x2=\"15\" y2=\"3.5\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M10.50 3.50 L10.50 9.50 L5.40 18.00 C4.90 18.90 5.50 20.50 7.00 20.50 L17.00 20.50 C18.50 20.50 19.10 18.90 18.60 18.00 L13.50 9.50 L13.50 3.50\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M8.70 15.00 L15.30 15.00 L16.80 17.60 C17.10 18.10 16.80 18.70 16.20 18.70 L7.80 18.70 C7.20 18.70 6.90 18.10 7.20 17.60 Z\" fill=\"var(--nido-gold, currentColor)\"/>"
+    },
+    "heart-pulse": {
+      "twoTone": true,
+      "markup": "<path d=\"M12.00 19.50 C6.00 15.50 3.50 12.50 3.50 9.00 A4.2 4.2 0 0 1 12.00 7.00 A4.2 4.2 0 0 1 20.50 9.00 C20.50 12.50 18.00 15.50 12.00 19.50 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M6.50 12.00 L9.20 12.00 L10.60 9.60 L13.00 14.20 L14.40 12.00 L17.50 12.00\" fill=\"none\" stroke=\"var(--nido-gold, currentColor)\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "library": {
+      "twoTone": false,
+      "markup": "<path d=\"M12.00 6.50 C10.00 5.00 7.00 4.50 4.00 5.00 L4.00 18.50 C7.00 18.00 10.00 18.50 12.00 20.00 C14.00 18.50 17.00 18.00 20.00 18.50 L20.00 5.00 C17.00 4.50 14.00 5.00 12.00 6.50 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"12\" y1=\"6.5\" x2=\"12\" y2=\"20\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "link": {
+      "twoTone": false,
+      "markup": "<line x1=\"10\" y1=\"14\" x2=\"14\" y2=\"10\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M8.50 11.50 L6.70 13.30 A3.2 3.2 0 0 0 11.20 17.80 L13.00 16.00\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M11.00 8.00 L12.80 6.20 A3.2 3.2 0 0 1 17.30 10.70 L15.50 12.50\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "lock": {
+      "twoTone": true,
+      "markup": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M8.00 10.50 L8.00 8.00 A4 4 0 0 1 16.00 8.00 L16.00 10.50\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <circle cx=\"12\" cy=\"15.5\" r=\"1.6\" fill=\"var(--nido-gold, currentColor)\"/>"
+    },
+    "loop": {
+      "twoTone": false,
+      "markup": "<path d=\"M18.50 9.50 A7 7 0 0 0 5.60 9.30\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M5.00 5.50 L5.60 9.30 L9.30 8.60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M5.50 14.50 A7 7 0 0 0 18.40 14.70\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M19.00 18.50 L18.40 14.70 L14.70 15.40\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "moon": {
+      "twoTone": false,
+      "markup": "<path d=\"M19.50 14.50 A8 8 0 1 1 9.50 4.50 A6.5 6.5 0 0 0 19.50 14.50 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "more": {
+      "twoTone": false,
+      "markup": "<circle cx=\"6\" cy=\"12\" r=\"1.7\" fill=\"currentColor\"/> <circle cx=\"12\" cy=\"12\" r=\"1.7\" fill=\"currentColor\"/> <circle cx=\"18\" cy=\"12\" r=\"1.7\" fill=\"currentColor\"/>"
+    },
+    "nest": {
+      "twoTone": true,
+      "markup": "<line x1=\"3.5\" y1=\"11.5\" x2=\"20.5\" y2=\"11.5\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M4.80 11.50 C4.80 16.70 8.10 20.00 12.00 20.00 C15.90 20.00 19.20 16.70 19.20 11.50\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"7.2\" y1=\"14.3\" x2=\"14.6\" y2=\"18.6\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"16.8\" y1=\"14.3\" x2=\"9.4\" y2=\"18.6\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <ellipse cx=\"12\" cy=\"7.4\" rx=\"2.9\" ry=\"3.6\" fill=\"var(--nido-gold, currentColor)\"/>"
+    },
+    "phone": {
+      "twoTone": false,
+      "markup": "<path d=\"M6.50 4.00 L9.50 4.00 L11.00 8.00 L9.00 9.50 C10.00 11.80 12.20 14.00 14.50 15.00 L16.00 13.00 L20.00 14.50 L20.00 17.50 C20.00 19.00 18.80 20.00 17.30 19.80 C10.60 19.00 5.00 13.40 4.20 6.70 C4.00 5.20 5.00 4.00 6.50 4.00 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "share": {
+      "twoTone": false,
+      "markup": "<circle cx=\"17\" cy=\"6\" r=\"2.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <circle cx=\"7\" cy=\"12\" r=\"2.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <circle cx=\"17\" cy=\"18\" r=\"2.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"9.2\" y1=\"10.8\" x2=\"14.8\" y2=\"7.2\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"9.2\" y1=\"13.2\" x2=\"14.8\" y2=\"16.8\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "snowflake": {
+      "twoTone": false,
+      "markup": "<line x1=\"12.00\" y1=\"3.50\" x2=\"12.00\" y2=\"20.50\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"4.64\" y1=\"7.75\" x2=\"19.36\" y2=\"16.25\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"19.36\" y1=\"7.75\" x2=\"4.64\" y2=\"16.25\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M19.69 13.30 L18.30 12.00 L19.69 10.70\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M14.72 19.31 L15.15 17.46 L16.97 18.01\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M7.03 18.01 L8.85 17.46 L9.28 19.31\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M4.31 10.70 L5.70 12.00 L4.31 13.30\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M9.28 4.69 L8.85 6.54 L7.03 5.99\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M16.97 5.99 L15.15 6.54 L14.72 4.69\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "sun": {
+      "twoTone": false,
+      "markup": "<circle cx=\"12\" cy=\"12\" r=\"4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"18.60\" y1=\"12.00\" x2=\"20.60\" y2=\"12.00\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"16.67\" y1=\"16.67\" x2=\"18.08\" y2=\"18.08\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"12.00\" y1=\"18.60\" x2=\"12.00\" y2=\"20.60\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"7.33\" y1=\"16.67\" x2=\"5.92\" y2=\"18.08\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"5.40\" y1=\"12.00\" x2=\"3.40\" y2=\"12.00\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"7.33\" y1=\"7.33\" x2=\"5.92\" y2=\"5.92\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"12.00\" y1=\"5.40\" x2=\"12.00\" y2=\"3.40\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"16.67\" y1=\"7.33\" x2=\"18.08\" y2=\"5.92\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "swap": {
+      "twoTone": false,
+      "markup": "<line x1=\"5\" y1=\"8.5\" x2=\"18\" y2=\"8.5\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M15.00 5.50 L18.00 8.50 L15.00 11.50\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <line x1=\"19\" y1=\"15.5\" x2=\"6\" y2=\"15.5\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M9.00 12.50 L6.00 15.50 L9.00 18.50\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "theme-system": {
+      "twoTone": false,
+      "markup": "<circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M12.00 3.50 A8.5 8.5 0 0 1 12.00 20.50 Z\" fill=\"currentColor\"/>"
+    },
+    "thinking": {
+      "twoTone": true,
+      "markup": "<path d=\"M7.50 16.00 L16.50 16.00 A4 4 0 0 0 17.60 8.20 A5.6 5.6 0 0 0 6.90 8.00 A4 4 0 0 0 7.50 16.00 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <circle cx=\"7.2\" cy=\"19.4\" r=\"1.3\" fill=\"currentColor\"/> <circle cx=\"4.6\" cy=\"21.3\" r=\"0.9\" fill=\"currentColor\"/> <circle cx=\"9.2\" cy=\"11.8\" r=\"1.15\" fill=\"var(--nido-gold, currentColor)\"/> <circle cx=\"12\" cy=\"11.8\" r=\"1.15\" fill=\"var(--nido-gold, currentColor)\"/> <circle cx=\"14.8\" cy=\"11.8\" r=\"1.15\" fill=\"var(--nido-gold, currentColor)\"/>"
+    },
+    "upload": {
+      "twoTone": false,
+      "markup": "<line x1=\"12\" y1=\"15\" x2=\"12\" y2=\"4.5\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M7.80 8.70 L12.00 4.50 L16.20 8.70\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M4.50 15.00 L4.50 18.50 A2 2 0 0 0 6.50 20.50 L17.50 20.50 A2 2 0 0 0 19.50 18.50 L19.50 15.00\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "user": {
+      "twoTone": false,
+      "markup": "<circle cx=\"12\" cy=\"8.5\" r=\"3.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M4.50 20.00 C5.20 16.00 8.20 13.80 12.00 13.80 C15.80 13.80 18.80 16.00 19.50 20.00\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    }
+  }
+}
