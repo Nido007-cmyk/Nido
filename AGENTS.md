@@ -124,6 +124,12 @@ changes on `main`) goes with, in the same PR:
    of the release branch (0.1.146 cited the branch run).
    CI enforces the in-repo part with `node scripts/check-public-face.mjs`
    (0.1.142 shipped with all of these still on 0.1.141).
+9b. If a router rule table changed (any `lang:` table in
+   `src/agent/loop`), run `node scripts/check-rule-census.mjs --print`.
+   Every table must have the same number of rules in es, en and pt, or a
+   declared asymmetry with its exact counts and grammatical reason
+   (0.1.146 shipped with Portuguese at 5 of 9 "send via NIDO" forms).
+   CI runs it too.
 10. If the version changes the `llama.rn` pin (the phone's inference
     engine) or the `node-llama-cpp` pin (the desktop engine that builds
     the knowledge packs), the embedding-compatibility gate must pass
