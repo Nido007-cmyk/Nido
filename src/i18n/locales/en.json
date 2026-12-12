@@ -2414,5 +2414,8 @@
       "invalid": "The export has data NIDO cannot store, so nothing was imported.",
       "tooLarge": "The export is too large to import."
     }
+  },
+  "kit": {
+    "back": "Back"
   }
 }
