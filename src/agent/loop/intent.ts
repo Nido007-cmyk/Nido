@@ -16,6 +16,7 @@
  * `src/routing/classify.ts` (regex deterministas, cero ML para decidir).
  */
 
+import { readNumbers } from "./numberReading";
 import {
   extractCalcAction,
   extractReminderAction,
@@ -290,6 +291,19 @@ export function classifyIntent(text: string, opts?: { fills?: boolean }): AgentI
   // 0.1.14: una cuenta válida ("what is (100 + 50) * 2") siempre va a la
   // calculadora; la expresión ya está validada por extractCalcAction.
   if (extractCalcAction(t)) return "actuar";
+  // Auditoría 0.1.146 (A-01): una cuenta con números de miles
+  // («1.000,5 + 1», «1.000 + 1») también es una cuenta: con la lectura
+  // reescrita o con cualquiera de las dos lecturas de un ambiguo, el
+  // agente la resuelve o pregunta cuál.
+  const reading = readNumbers(t);
+  if (
+    reading &&
+    (reading.kind === "clear"
+      ? extractCalcAction(reading.text)
+      : extractCalcAction(reading.thousandsText) || extractCalcAction(reading.decimalText))
+  ) {
+    return "actuar";
+  }
   // TOOLS-AUDIT 2026-10-11: contactos / llamadas / SMS en es, en y pt
   // ("Find my cellphone contacts" no casaba ningún patrón y caía al chat).
   if (extractContactAction(t)) return "actuar";

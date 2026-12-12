@@ -191,6 +191,12 @@ export interface AgentRouting {
    * silencio y el turno parecía «sin llamadas» sin dejar rastro.
    */
   malformedToolBlocks?: number;
+  /**
+   * Auditoría 0.1.146 (A-02): la memoria guardada no se pudo leer y el
+   * turno siguió sin ella. Hasta la 0.1.146 el fallo se tragaba en
+   * silencio (los de escritura sí se informaban).
+   */
+  memoryUnreadable?: true;
 }
 
 /** Lo que el núcleo del loop va apuntando para AgentRouting. */
@@ -201,4 +207,6 @@ export interface RoutingTrace {
   fallback: AgentRouting["fallback"];
   /** m-23 (T-10, 0.1.99): bloques de llamada malformados en el turno. */
   malformed: number;
+  /** Auditoría 0.1.146 (A-02): la memoria no se pudo leer en este turno. */
+  memoryUnreadable?: boolean;
 }

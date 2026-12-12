@@ -98,7 +98,7 @@ archivo (y la [constitución](NIDO_CONSTITUTION.md) si toca una regla firme).
 ### D8. Orden de distribución: GitHub ahora, F-Droid después, Google Play más tarde
 
 - **Decisión:** mantener el APK firmado en GitHub; preparar F-Droid (pide
-  software libre compilado desde el código y sin librerías propietarias; NIDO
+  software libre compilado desde el código y sin bibliotecas propietarias; NIDO
   tiene licencia MIT y el CI comprueba que su compilación es reproducible, y
   falta revisar sus dependencias contra esa regla); Google Play cuando haya al
   menos 12 probadores para la prueba cerrada que piden las cuentas personales
@@ -215,7 +215,7 @@ hecho:
   borrar ni enviar nada.
 - **Sigue abierto, y se dice:** el tamaño de un respaldo deja ver más o menos
   cuántos datos tiene.
-- ~~El texto de un PDF lo extraía una librería nativa antes de que NIDO
+- ~~El texto de un PDF lo extraía una biblioteca nativa antes de que NIDO
   pudiera medirlo.~~ Cerrado: el módulo propio de NIDO
   (`modules/nido-pdf-text`) analiza el PDF con búferes en archivos
   temporales, rechaza más de 3.000 páginas y deja de leer en cuanto el texto

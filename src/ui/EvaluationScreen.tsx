@@ -296,7 +296,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               })}
             </Text>
             <Text style={styles.progressQuery} numberOfLines={2}>
-              {progress.config.label} — {progress.query.query}
+              {progress.config.label} · {progress.query.query}
             </Text>
           </View>
         )}
@@ -365,15 +365,15 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
                 <Text style={styles.rowTitle} numberOfLines={1}>
                   {r.queryId} · {r.configLabel}
                 </Text>
-                <Text style={[styles.outcome, { color: outcomeColor(colors, r.outcome) }]}>{(r.outcome ?? "—").toUpperCase()}</Text>
+                <Text style={[styles.outcome, { color: outcomeColor(colors, r.outcome) }]}>{r.outcome ? t(`telemetryOutcome.${r.outcome}`).toUpperCase() : "—"}</Text>
               </View>
               <Text style={styles.meta}>
                 {r.modelId ?? "—"} · {r.taskType ?? "—"} · {r.modelResidency ?? "—"} ·{" "}
                 {r.retrievalUsed ? r.retrievedTitles.slice(0, 2).join(", ") : t("evaluation.noRetrieval")}
               </Text>
               <Text style={styles.meta}>
-                {r.tokPerSec ? `${r.tokPerSec.toFixed(1)} t/s` : "—"} · load {formatMs(r.modelLoadMs)} · TTFT {formatMs(r.ttftMs)} · total{" "}
-                {formatMs(r.totalLatencyMs)}
+                {r.tokPerSec ? `${r.tokPerSec.toFixed(1)} t/s` : "—"} · {t("evaluation.metaLoad", { ms: formatMs(r.modelLoadMs) })} ·{" "}
+                {t("evaluation.metaTtft", { ms: formatMs(r.ttftMs) })} · {t("evaluation.metaTotal", { ms: formatMs(r.totalLatencyMs) })}
               </Text>
               <Text style={styles.answer} numberOfLines={open ? undefined : 3}>
                 {r.errorMessage && r.outcome === "failure" ? r.errorMessage : r.answer}

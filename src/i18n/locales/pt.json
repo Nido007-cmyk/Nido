@@ -841,7 +841,10 @@
     "pbkdf2Title": "Benchmark PBKDF2 (quarentena, não é cripto de produção)",
     "runFailedBody": "A avaliação não pôde ser concluída.",
     "exportFailedBody": "Não foi possível exportar o resultado.",
-    "pbkdf2FailedBody": "O teste de derivação de chave não pôde ser concluído."
+    "pbkdf2FailedBody": "O teste de derivação de chave não pôde ser concluído.",
+    "metaLoad": "carga {{ms}}",
+    "metaTtft": "primeiro token {{ms}}",
+    "metaTotal": "total {{ms}}"
   },
   "lockScreen": {
     "title": "NIDO bloqueado",
@@ -1145,7 +1148,13 @@
     "textSubtitle": "Deixe o texto menor ou maior em todo o app.",
     "previewTitle": "Prévia",
     "previewBody": "Tudo roda no seu telefone. Nada é enviado para lugar algum.",
-    "previewMeta": "Rápido • Privado • 100% offline"
+    "previewMeta": "Rápido · Privado · 100% offline",
+    "fontScale": {
+      "compact": "Compacto",
+      "standard": "Padrão",
+      "large": "Grande"
+    },
+    "previewBadge": "{{theme}} · {{size}}"
   },
   "usageStats": {
     "memTitle": "Memória",
@@ -2431,5 +2440,10 @@
   },
   "kit": {
     "back": "Voltar"
+  },
+  "telemetryOutcome": {
+    "success": "Ok",
+    "failure": "Falhou",
+    "cancelled": "Cancelada"
   }
 }

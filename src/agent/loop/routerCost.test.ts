@@ -19,7 +19,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { classifyIntent } from "./intent";
-import { extractToolAction } from "./toolRouter";
+import { extractToolAction, runToolAction, searchNotes } from "./toolRouter";
 import { extractCalcAction, extractReminderAction, extractTimerAction } from "./actionRouter";
 import { extractContactAction } from "./contactRouter";
 
@@ -174,4 +174,68 @@ describe("guardas del frente B: mismo resultado que las formas sin guarda", () =
       }
     });
   }
+});
+
+/**
+ * Auditoría de la casa sobre la 0.1.146 (A-05): la puerta de coste
+ * medía solo los extractores; la ejecución (runToolAction) no estaba
+ * medida, y la búsqueda de notas recalculaba lo invariante por cada
+ * nota. Aquí: muchas notas con cuerpos largos y la consulta hostil de
+ * 4.000 caracteres, por las tres rutas que recorren las notas.
+ */
+describe("coste de runToolAction con muchas notas", () => {
+  const NOTES = Array.from({ length: 1500 }, (_, i) => ({
+    id: `n${i}`,
+    title: `Nota ${i} receta de pan con flores ${i % 7}`,
+    body: "Harina, agua, sal y levadura; amasar diez minutos y dejar reposar. ".repeat(15),
+  }));
+  const deps = {
+    dispatch: async () => ({ status: "ok" as const, text: "ok" }),
+    isDisabled: () => false,
+    listNotes: async () => NOTES.map(({ id, title }) => ({ id, title })),
+    listNotesFull: async () => NOTES,
+  } as unknown as Parameters<typeof runToolAction>[1];
+  const queries: Array<[string, string]> = [
+    ["común", "receta flores"],
+    ["sin coincidencia", "bicicleta montaña"],
+    ["hostil", "pan ".repeat(1000)],
+    ["hostil sin espacios", "x".repeat(N)],
+  ];
+  async function medianAsync(fn: () => Promise<unknown>): Promise<number> {
+    await fn();
+    const runs: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const t0 = performance.now();
+      await fn();
+      runs.push(performance.now() - t0);
+    }
+    return runs.sort((a, b) => a - b)[1];
+  }
+  for (const [label, q] of queries) {
+    it(`«${label}»: buscar, leer y borrar por título bajo ${BUDGET_MS * 2} ms`, async () => {
+      const actions = [
+        { kind: "noteSearch", query: q, lang: "es" },
+        { kind: "noteRead", query: q, lang: "es" },
+        { kind: "noteDelete", target: { type: "one", query: q }, lang: "es" },
+      ] as unknown as Array<Parameters<typeof runToolAction>[0]>;
+      for (const a of actions) {
+        const ms = await medianAsync(() => runToolAction(a, deps));
+        if (process.env.COST_PRINT) console.log(label, a.kind, ms.toFixed(1));
+        expect(ms, `${a.kind} tardó ${ms.toFixed(1)} ms`).toBeLessThan(BUDGET_MS * 2);
+      }
+    });
+  }
+  it("la búsqueda pura da lo mismo que antes (equivalentes entre idiomas)", () => {
+    const hits = searchNotes([{ title: "Flores", body: "" }, { title: "Pan", body: "con flowers" }, { title: "x", body: "y" }], "flowers");
+    expect(hits.map((h) => h.title)).toEqual(["Flores", "Pan"]);
+    expect(searchNotes([{ title: "Receta", body: "pan de flores" }], "pan flores").length).toBe(1);
+    expect(searchNotes([{ title: "Receta", body: "pan" }], "pan flores")).toEqual([]);
+  });
+});
+
+describe("A-05: la poda de blancos de norm() da lo mismo que /\\s+/g", () => {
+  it("mismas salidas en blancos sueltos, tiras y blancos raros", () => {
+    const inputs = ["a b", "a  b", "a\tb", "a \t b", "a\n\nb", " a ", "a b", "a　 b", "", "   ", "a\r\nb", "x  y"];
+    for (const t of inputs) expect(t.replace(/\s{2,}|[^\S ]/g, " "), JSON.stringify(t)).toBe(t.replace(/\s+/g, " "));
+  });
 });

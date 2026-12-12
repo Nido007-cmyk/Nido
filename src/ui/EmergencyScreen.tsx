@@ -459,7 +459,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
     header: { flexDirection: "row", alignItems: "center", gap: 8 },
     title: { ...typography.ui.headline, color: ON_EMERGENCY_RED, flex: 1 },
     countryBtn: {
-      minHeight: 44,
+      // Auditoría 0.1.146 (D-01): 48, la zona táctil que la app promete.
+      minHeight: 48,
       maxWidth: 200,
       flexDirection: "row",
       alignItems: "center",
@@ -505,7 +506,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fallbackChipText: { ...typography.ui.body, color: colors.text.primary },
     fallbackPick: { gap: 10 },
     primaryBtn: {
-      minHeight: 44,
+      minHeight: 48,
       borderRadius: 12,
       backgroundColor: k.buttonPrimaryBg,
       alignItems: "center",
@@ -527,9 +528,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     bigCallNumber: { fontFamily: fontFamilies.sans, fontSize: 34, lineHeight: 40, fontWeight: "700", color: emergencyRedText(colors), fontVariant: ["tabular-nums"] },
     bigCallNote: { ...typography.ui.caption, color: colors.text.secondary },
     bigCallActionPill: {
-      minHeight: 44,
+      minHeight: 48,
       paddingHorizontal: 16,
-      borderRadius: 22,
+      borderRadius: 24,
       backgroundColor: emergencyRed(colors),
       alignItems: "center",
       justifyContent: "center",
@@ -558,7 +559,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     askRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     input: {
       flex: 1,
-      minHeight: 44,
+      minHeight: 48,
       borderWidth: 1,
       borderColor: k.fieldBorder,
       borderRadius: 10,
@@ -607,7 +608,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     // Tablet: la hoja se centra en la columna de lectura (theme/layout.ts).
     sheet: { maxHeight: "75%", backgroundColor: colors.bg.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 12, width: "100%", maxWidth: READING_MAX_DP, alignSelf: "center" },
     sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
-    sheetClose: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    sheetClose: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
     countryRow: {
       minHeight: 52,
       paddingHorizontal: 16,

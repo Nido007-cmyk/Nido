@@ -23,7 +23,7 @@
     "privacyBody": "NIDO no tiene cuentas, ni analítica, ni servidores propios. Solo se conecta cuando tú se lo pides: las descargas que tú inicias (modelos y paquetes de conocimiento) y los mensajes con tus contactos emparejados, que viajan cifrados entre teléfonos por Bluetooth o tu red local. Cada conexión queda registrada: puedes verla en Ajustes → «Comprobación de seguridad y registro de red». La política de privacidad y los términos de uso completos están en PRIVACY.md y TERMS.md del repositorio.",
     "privacyOpen": "Leer la política de privacidad",
     "licensesTitle": "Licencias",
-    "licensesBody": "La licencia de NIDO, de cada modelo de IA, del texto de Wikipedia que trae y de las librerías con las que está hecho.",
+    "licensesBody": "La licencia de NIDO, de cada modelo de IA, del texto de Wikipedia que trae y de las bibliotecas con las que está hecho.",
     "licensesOpen": "Ver licencias",
     "developmentTitle": "Desarrollo de NIDO",
     "developmentBody": "NIDO es un proyecto gratuito e independiente. Su desarrollo y mantenimiento se sostienen sin publicidad, sin cuentas y sin funciones de pago. Para quienes han preguntado cómo contribuir, el proyecto dispone de estas direcciones para aportaciones voluntarias en USDC o en otros tokens compatibles. Una aportación no otorga ventajas, no desbloquea funciones y no crea una cuenta. Las aportaciones se realizan desde la billetera de cada persona; NIDO no procesa pagos ni verifica transacciones dentro de la aplicación. Envía únicamente a través de la red indicada: una transferencia enviada por la red incorrecta puede perderse de forma permanente.",
@@ -302,7 +302,10 @@
     "title": "Evaluación",
     "runFailedBody": "La evaluación no pudo completarse.",
     "exportFailedBody": "No se pudo exportar el resultado.",
-    "pbkdf2FailedBody": "La prueba de derivación de clave no pudo completarse."
+    "pbkdf2FailedBody": "La prueba de derivación de clave no pudo completarse.",
+    "metaLoad": "carga {{ms}}",
+    "metaTtft": "primer token {{ms}}",
+    "metaTotal": "total {{ms}}"
   },
   "executionTelemetry": {
     "router": {
@@ -1145,7 +1148,13 @@
     "textSubtitle": "Haz el texto más pequeño o más grande en toda la app.",
     "previewTitle": "Vista previa",
     "previewBody": "Todo funciona en tu teléfono. Nada se envía a ningún lado.",
-    "previewMeta": "Rápido · Privado · 100% offline"
+    "previewMeta": "Rápido · Privado · 100% offline",
+    "fontScale": {
+      "compact": "Compacto",
+      "standard": "Estándar",
+      "large": "Grande"
+    },
+    "previewBadge": "{{theme}} · {{size}}"
   },
   "usageStats": {
     "memTitle": "Memoria",
@@ -2431,5 +2440,10 @@
   },
   "kit": {
     "back": "Atrás"
+  },
+  "telemetryOutcome": {
+    "success": "Bien",
+    "failure": "Falló",
+    "cancelled": "Cancelada"
   }
 }

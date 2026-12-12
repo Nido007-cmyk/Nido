@@ -43,6 +43,7 @@ function relativeName(name, root) {
 export function summarizeRunner(report, root = "") {
   if (!report || typeof report !== "object") return null;
   const files = [];
+  const perFile = [];
   const failures = [];
   for (const file of report.testResults ?? []) {
     const counts = { passed: 0, failed: 0, skipped: 0, todo: 0 };
@@ -64,6 +65,7 @@ export function summarizeRunner(report, root = "") {
       failures.push({ file: relativeName(file.name, root), test: "(file)", message: file.message ?? "" });
     }
     files.push({ file: relativeName(file.name, root), status: file.status ?? "", ...counts });
+    perFile.push({ file: relativeName(file.name, root), ...counts });
   }
   return {
     total: report.numTotalTests ?? 0,
@@ -78,8 +80,37 @@ export function summarizeRunner(report, root = "") {
       .map((f) => ({ file: f.file, skipped: f.skipped, todo: f.todo }))
       .sort((x, y) => x.file.localeCompare(y.file)),
     failures,
+    layers: layersOf(perFile),
     success: report.success === true,
   };
+}
+
+/**
+ * Auditoría de la casa sobre la 0.1.146 (E-B3): cuántas pruebas cubren
+ * cada capa del código (src/agent, src/rag, src/ui, src/security…), para
+ * ver de un vistazo qué capa tiene pocas pruebas. Es un recuento de
+ * pruebas por capa, no cobertura de líneas.
+ */
+export function layerOf(file) {
+  const parts = String(file).split(/[/\\]+/);
+  if (parts[0] === "src" && parts.length > 2) return `src/${parts[1]}`;
+  if (parts[0] === "src") return "src";
+  if (parts.length === 1) return "app";
+  return parts[0];
+}
+
+function layersOf(perFile) {
+  const out = {};
+  for (const f of perFile) {
+    const k = layerOf(f.file);
+    const l = (out[k] ??= { files: 0, passed: 0, failed: 0, skipped: 0, todo: 0 });
+    l.files += 1;
+    l.passed += f.passed;
+    l.failed += f.failed;
+    l.skipped += f.skipped;
+    l.todo += f.todo;
+  }
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
 }
 
 /** El entorno de la medición, leído de las variables de GitHub Actions. */
@@ -105,11 +136,19 @@ export function buildSummary({ vitest, jest, env = {}, nodeVersion = "", root = 
   const runners = { vitest: summarizeRunner(vitest, root), jest: summarizeRunner(jest, root) };
   const present = Object.values(runners).filter(Boolean);
   const sum = (k) => present.reduce((acc, r) => acc + r[k], 0);
+  const layers = {};
+  for (const r of present) {
+    for (const [k, l] of Object.entries(r.layers ?? {})) {
+      const t = (layers[k] ??= { files: 0, passed: 0, failed: 0, skipped: 0, todo: 0 });
+      for (const key of Object.keys(t)) t[key] += l[key];
+    }
+  }
   return {
     schema: 1,
     environment: environmentFrom(env, nodeVersion),
     commands: COMMANDS,
     runners,
+    layers: Object.fromEntries(Object.entries(layers).sort(([a], [b]) => a.localeCompare(b))),
     combined: {
       total: sum("total"),
       passed: sum("passed"),
@@ -171,6 +210,19 @@ export function renderMarkdown(summary) {
     releaseNotesLine(summary),
     "```",
   );
+  const layerRows = Object.entries(summary.layers ?? {});
+  if (layerRows.length) {
+    lines.push(
+      "",
+      "<details><summary>Tests per layer (vitest + jest)</summary>",
+      "",
+      "| Layer | Files | Passed | Failed | Skipped | Todo |",
+      "|---|---:|---:|---:|---:|---:|",
+      ...layerRows.map(([k, l]) => `| \`${k}\` | ${fmt(l.files)} | ${fmt(l.passed)} | ${fmt(l.failed)} | ${fmt(l.skipped)} | ${fmt(l.todo)} |`),
+      "",
+      "</details>",
+    );
+  }
   const skipped = Object.entries(summary.runners).flatMap(([name, r]) =>
     (r?.skippedByFile ?? []).map((f) => `| ${name} | \`${f.file}\` | ${f.skipped} | ${f.todo} |`),
   );

@@ -841,7 +841,10 @@
     "pbkdf2Title": "PBKDF2 benchmark (quarantine, not production crypto)",
     "runFailedBody": "The evaluation could not be completed.",
     "exportFailedBody": "The result could not be exported.",
-    "pbkdf2FailedBody": "The key derivation test could not be completed."
+    "pbkdf2FailedBody": "The key derivation test could not be completed.",
+    "metaLoad": "load {{ms}}",
+    "metaTtft": "first token {{ms}}",
+    "metaTotal": "total {{ms}}"
   },
   "lockScreen": {
     "title": "NIDO locked",
@@ -1145,7 +1148,13 @@
     "textSubtitle": "Make text smaller or larger across the app.",
     "previewTitle": "Preview",
     "previewBody": "Everything runs on your phone. Nothing is sent anywhere.",
-    "previewMeta": "Fast · Private · 100% offline"
+    "previewMeta": "Fast · Private · 100% offline",
+    "fontScale": {
+      "compact": "Compact",
+      "standard": "Standard",
+      "large": "Large"
+    },
+    "previewBadge": "{{theme}} · {{size}}"
   },
   "usageStats": {
     "memTitle": "Memory",
@@ -2431,5 +2440,10 @@
   },
   "kit": {
     "back": "Back"
+  },
+  "telemetryOutcome": {
+    "success": "OK",
+    "failure": "Failed",
+    "cancelled": "Cancelled"
   }
 }
