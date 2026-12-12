@@ -267,7 +267,7 @@ export const LOCAL_TOOLS: ToolDefinition[] = [
       disambiguation: {
         type: "string",
         description:
-          "Requerido cuando el QR colisiona en nombre con un contacto vivo de otra identidad (la herramienta te lo indicará con las 3 opciones). «replace»: es la misma persona con un dispositivo nuevo — retira la identidad vieja en TODAS partes (destructivo, pide confirmación explícita al usuario). «different_person»: otra persona — requiere new_name único y ambas identidades conviven. «cancel»: no hacer nada. Sin elección explícita del usuario, usa «cancel».",
+          "Requerido cuando el QR colisiona en nombre con un contacto vivo de otra identidad (la herramienta te lo indicará con las 3 opciones). «replace»: es la misma persona con un dispositivo nuevo: retira la identidad vieja en TODAS partes (destructivo, pide confirmación explícita al usuario). «different_person»: otra persona; requiere new_name único y ambas identidades conviven. «cancel»: no hacer nada. Sin elección explícita del usuario, usa «cancel».",
         required: false,
       },
       new_name: {

@@ -101,7 +101,7 @@
   "modelLoadErrorCard": {
     "corrupt": {
       "title": "Download failed its check",
-      "detail": "The downloaded file is incomplete or damaged — the download was probably interrupted.",
+      "detail": "The downloaded file is incomplete or damaged. The download was probably interrupted.",
       "recommendation": "Download it again, or switch to a model you already have in Settings."
     },
     "missing": {
@@ -117,7 +117,7 @@
     "storage": {
       "title": "Not enough storage space",
       "detail": "NIDO needs more free space on this phone to install the model.",
-      "recommendation": "Free up space — delete unused apps, photos, or files — then try again."
+      "recommendation": "Free up space (delete unused apps, photos, or files), then try again."
     },
     "general": {
       "title": "The engine couldn't start",
@@ -143,7 +143,7 @@
   "modelSetupScreen": {
     "header": {
       "title": "Settings",
-      "subtitle": "NIDO — Your agent. Your world."
+      "subtitle": "NIDO. Your agent. Your world."
     },
     "sections": {
       "security": "Security",
@@ -233,7 +233,7 @@
       "freeOf": "{{free}} free",
       "totalOf": "{{total}} total",
       "privateTitle": "Private by design",
-      "privateText": "No account needed. NIDO only connects when you ask it to — for example, to download a model.",
+      "privateText": "No account needed. NIDO only connects when you ask it to, for example, to download a model.",
       "language": "Language",
       "continue": "Continue"
     },
@@ -278,11 +278,11 @@
     "title": "Assistant tone & response style",
     "customPromptPlaceholder": "Write your own system prompt…",
     "maxOutputTokens": "Max output tokens",
-    "maxOutputTokensNote": "Caps how long a single response can be — lower is faster and more battery-friendly on phone hardware.",
+    "maxOutputTokensNote": "Caps how long a single response can be. Lower is faster and more battery-friendly on phone hardware.",
     "deepResearchTitle": "Deep Research Mode",
-    "deepResearchNote": "Breaks your question into sub-questions, researches each separately, then synthesizes one answer. Several sequential model calls on the same model — noticeably slower than a normal reply, not multiple AI models running at once. Independent from the response style above: it changes how much research goes into an answer, not its tone — the two combine (e.g. Deep Research + Succinct still synthesizes a short final answer).",
+    "deepResearchNote": "Breaks your question into sub-questions, researches each separately, then synthesizes one answer. Several sequential model calls on the same model, noticeably slower than a normal reply, not multiple AI models running at once. Independent from the response style above: it changes how much research goes into an answer, not its tone. The two combine (e.g. Deep Research + Succinct still synthesizes a short final answer).",
     "adaptiveRoutingTitle": "Adaptive Routing",
-    "adaptiveRoutingNote": "Classifies each message and picks which downloaded model answers it (e.g. a lightweight model for small talk, a stronger one for research/comparison questions), switching between them as needed. On by default and independent from Deep Research — if it fails for any reason, chat falls back to your normal active model automatically, it never leaves you without a response."
+    "adaptiveRoutingNote": "Classifies each message and picks which downloaded model answers it (e.g. a lightweight model for small talk, a stronger one for research/comparison questions), switching between them as needed. On by default and independent from Deep Research. If it fails for any reason, chat falls back to your normal active model automatically, it never leaves you without a response."
   },
   "corpusSettingsTab": {
     "downloadablePacks": "Downloadable knowledge packs",
@@ -315,13 +315,13 @@
       "ocrFailed": "“{{name}}” could not be read even with text recognition (OCR).",
       "unsupported": "“{{name}}” is a file type NIDO can't import: archives and Office documents can't be read as text."
     },
-    "hint": "Import your own .txt, .md, .csv, .json, or .pdf notes, or images of printed text — indexed on this device only, never uploaded anywhere. Scanned PDF pages and images are read with on-device text recognition (OCR), and password-protected PDFs aren't supported.",
+    "hint": "Import your own .txt, .md, .csv, .json, or .pdf notes, or images of printed text, indexed on this device only, never uploaded anywhere. Scanned PDF pages and images are read with on-device text recognition (OCR), and password-protected PDFs aren't supported.",
     "nameRequiredTitle": "Name required",
     "nameRequiredMessage": "Give this collection a name before importing.",
     "importFailedTitle": "Import failed",
     "exportFailedTitle": "Export failed",
     "removeConfirmTitle": "Remove this collection?",
-    "removeConfirmMessage": "This deletes \"{{name}}\" ({{count}} chunks) from your local knowledge base. This can't be undone — export it first if you want to keep a copy.",
+    "removeConfirmMessage": "This deletes \"{{name}}\" ({{count}} chunks) from your local knowledge base. This can't be undone. Export it first if you want to keep a copy.",
     "namePlaceholder": "Collection name (e.g. Project Specs)",
     "pickButton": "Pick Files & Import",
     "stageReading": "Reading files…",
@@ -342,8 +342,8 @@
     "warningOcrEmpty_other": "{{count}} documents: recognition found no text on their scanned pages: {{names}}",
     "warningImageNoOcr_one": "{{count}} image couldn't be read: this version has no text recognition: {{names}}",
     "warningImageNoOcr_other": "{{count}} images couldn't be read: this version has no text recognition: {{names}}",
-    "warningAlreadyImported_one": "Already imported, so it wasn't added again: {{names}} — it's already in “{{detail}}”",
-    "warningAlreadyImported_other": "Already imported, so they weren't added again: {{names}} — they're already in “{{detail}}”",
+    "warningAlreadyImported_one": "Already imported, so it wasn't added again: {{names}}; it's already in “{{detail}}”",
+    "warningAlreadyImported_other": "Already imported, so they weren't added again: {{names}}; they're already in “{{detail}}”",
     "warningAlreadyHere_one": "{{names}} was already in this collection and wasn't added again",
     "warningAlreadyHere_other": "{{names}} were already in this collection and weren't added again",
     "warningSimilarImported_one": "Very similar to a document in “{{detail}}”, so it was added as a new copy: {{names}}",
@@ -396,13 +396,13 @@
   },
   "interfaceSettings": {
     "hapticFeedbackLabel": "Haptic feedback",
-    "hapticFeedbackValue": "Vibrate on taps, sends, and responses finishing — app-wide, not just voice input."
+    "hapticFeedbackValue": "Vibrate on taps, sends, and responses finishing, app-wide, not just voice input."
   },
   "keyStore": {
     "dbKeyCorrupt": "The stored database encryption key is damaged or has an unexpected format. NIDO stopped here on purpose: NIDO will not overwrite it or open the database without it. If this keeps happening, reinstalling is the only recovery (existing local data cannot be decrypted without the original key).",
     "dbKeyReadFailed": "NIDO could not read the database encryption key from the secure store. NIDO stopped here on purpose: no new key will be created, because that would permanently lock your existing encrypted data. Restart the app and try again.",
-    "dbKeyWriteFailed": "NIDO generated a new database encryption key but could not save it to the secure store. NIDO stopped here on purpose: the unsaved key was discarded and will not be used. Restart the app and try again — if this keeps happening, the device's secure storage may be damaged.",
-    "dbKeyLost": "NIDO's database encryption key is missing from the secure store, but encrypted databases still exist on this device. NIDO stopped here on purpose: NIDO will NOT generate a new key silently — that would strand your existing data behind an unreadable database. Your data has NOT been deleted. To use NIDO again you must explicitly choose recovery (existing encrypted data cannot be decrypted without the original key).",
+    "dbKeyWriteFailed": "NIDO generated a new database encryption key but could not save it to the secure store. NIDO stopped here on purpose: the unsaved key was discarded and will not be used. Restart the app and try again. If this keeps happening, the device's secure storage may be damaged.",
+    "dbKeyLost": "NIDO's database encryption key is missing from the secure store, but encrypted databases still exist on this device. NIDO stopped here on purpose: NIDO will NOT generate a new key silently. That would strand your existing data behind an unreadable database. Your data has NOT been deleted. To use NIDO again you must explicitly choose recovery (existing encrypted data cannot be decrypted without the original key).",
     "p2pKeyCorrupt": "This device's stored identity key is damaged or has an unexpected format. NIDO stopped here on purpose: NIDO will not replace it silently. Reset the identity to create a new one (you will need to re-pair your contacts).",
     "p2pKeyReadFailed": "NIDO could not read this device's identity key from the secure store. NIDO stopped here on purpose: no new identity will be created, because that would silently break all your pairings. Restart the app and try again.",
     "p2pSignKeyCorrupt": "This device's stored message-signing key is damaged or has an unexpected format. NIDO stopped here on purpose: NIDO will not replace it silently. Reset the identity to create a new one.",
@@ -411,7 +411,7 @@
   "p2pIdentityRecovery": {
     "title": "Your identity keys were lost",
     "whatHappened": "NIDO found your identity record, but the secret keys that prove it is you are gone from this phone's secure storage (keystore). This can happen after a system update, a security reset, or a failed restore.",
-    "consequence": "Your old identity cannot be used anymore. Your old peers will no longer recognize you — you must re-pair with every contact. Nothing was sent on your behalf.",
+    "consequence": "Your old identity cannot be used anymore. Your old peers will no longer recognize you. You must re-pair with every contact. Nothing was sent on your behalf.",
     "archived": "Your old identity record was kept in the archive, so you can tell your contacts what happened.",
     "recoverButton": "Create a new identity",
     "confirmTitle": "Create a new identity?",
@@ -426,14 +426,14 @@
   "keyRecovery": {
     "title": "Encryption key lost",
     "whatHappened": "NIDO's database encryption key is missing from this device's secure storage, but encrypted databases were found on the device. NIDO stopped here on purpose: creating a new key silently would lock your existing data behind a database it can never open again.",
-    "databasesFound": "Encrypted databases found — untouched:",
+    "databasesFound": "Encrypted databases found, untouched:",
     "notDeleted": "Your data has NOT been deleted. The encrypted databases are still on this device, exactly as they were.",
-    "cannotRecoverKey": "NIDO cannot recover the missing key, and nothing you do here will bring it back. Without the original key, the existing encrypted data cannot be decrypted — by you or by NIDO.",
-    "startRecovery": "I understand — start recovery",
+    "cannotRecoverKey": "NIDO cannot recover the missing key, and nothing you do here will bring it back. Without the original key, the existing encrypted data cannot be decrypted, not by you and not by NIDO.",
+    "startRecovery": "I understand, start recovery",
     "checkAgain": "Check again",
     "confirmTitle": "Archive databases and start fresh?",
     "confirmBody": "Recovery keeps the unreadable encrypted databases as archives (in case the original key ever reappears) and lets NIDO start as a new installation with a new key. The archived data cannot be read without the original key. This is the only way to use NIDO again.",
-    "confirmButton": "Yes — archive and start fresh",
+    "confirmButton": "Yes, archive and start fresh",
     "cancel": "Cancel",
     "recovering": "Archiving databases…",
     "recoveryFailed": "Recovery could not be completed safely. Nothing else was touched. You can try again."
@@ -628,7 +628,7 @@
     "buildDevelopment": "DEVELOPMENT BUILD",
     "buildRelease": "RELEASE BUILD",
     "airGappedTitle": "Private by design",
-    "airGappedBody": "NIDO is your personal AI assistant that runs entirely on your phone — no account, no cloud, no servers. Your questions and your documents stay on this device. Messages you send to your paired contacts travel encrypted, phone to phone, never through a server.",
+    "airGappedBody": "NIDO is your personal AI assistant that runs entirely on your phone: no account, no cloud, no servers. Your questions and your documents stay on this device. Messages you send to your paired contacts travel encrypted, phone to phone, never through a server.",
     "hardwareTitle": "Built for your phone",
     "hardwareBody": "NIDO is designed to run on a phone: it keeps memory use low and watches storage so the app stays fast and responsive.",
     "benchmarkTitle": "Measure it yourself",
@@ -661,7 +661,7 @@
     "titleAbstained": "Sources found, but they don't answer this exactly",
     "titleUnverified": "Sources consulted · not auto-checked (different language)",
     "localIndex": "Local index",
-    "relevanceCaption": "Numbers are absolute match strength against the offline index — not confidence.",
+    "relevanceCaption": "Numbers are absolute match strength against the offline index, not confidence.",
     "readWhole": "Read the whole guide",
     "evidenceFirst": "Main source",
     "numberConflict": "One figure in the answer does not match the source, which says: “{{source}}”"
@@ -713,7 +713,7 @@
   "personalities": {
     "succinct": {
       "label": "Succinct & Direct",
-      "description": "Fastest — 2–3 brief paragraphs or bullets, no preamble. Default for mobile."
+      "description": "Fastest: 2–3 brief paragraphs or bullets, no preamble. Default for mobile."
     },
     "detailed": {
       "label": "Thorough & Detailed",
@@ -826,19 +826,19 @@
     "stopping": "Stopping…",
     "progress": "Config {{config}}/{{configs}} · Query {{query}}/{{queries}}",
     "savedTo": "Saved to {{path}}",
-    "stoppedEarly": "Stopped early — partial results saved.",
+    "stoppedEarly": "Stopped early. Partial results saved.",
     "exportJsonl": "JSONL",
     "exportCsv": "CSV",
     "exportFailedTitle": "Export failed",
     "runFailedTitle": "Evaluation failed",
     "deviceRequest": "Started from a connected computer (request {{id}}).",
     "noRetrieval": "no retrieval",
-    "pbkdf2Body": "Measures the NMB-1 KDF candidate cost on this device (PBKDF2-HMAC-SHA256, 600k iterations). Test-only data — touches no keys, databases, or network. Writes a JSON timing report.",
+    "pbkdf2Body": "Measures the NMB-1 KDF candidate cost on this device (PBKDF2-HMAC-SHA256, 600k iterations). Test-only data: touches no keys, databases, or network. Writes a JSON timing report.",
     "pbkdf2FailedTitle": "Benchmark failed",
     "pbkdf2Run": "Run PBKDF2 benchmark",
     "pbkdf2Running": "Running PBKDF2 benchmark…",
     "pbkdf2Saved": "Saved to {{path}} · provisional: {{verdict}}",
-    "pbkdf2Title": "PBKDF2 benchmark (quarantine — not production crypto)",
+    "pbkdf2Title": "PBKDF2 benchmark (quarantine, not production crypto)",
     "runFailedBody": "The evaluation could not be completed.",
     "exportFailedBody": "The result could not be exported.",
     "pbkdf2FailedBody": "The key derivation test could not be completed."
@@ -927,7 +927,7 @@
     "reportFailed": "The report could not be saved. Try again.",
     "reportNoMail": "No email app found. Write to arsrs91@gmail.com to report it.",
     "howItWorksTitle": "How it works",
-    "howItWorksBody": "Messages are encrypted on your phone and travel straight to the other NIDO over Bluetooth — no internet, no servers. If your contact isn’t within reach, the message stays in an encrypted queue and is sent only when they appear.",
+    "howItWorksBody": "Messages are encrypted on your phone and travel straight to the other NIDO over Bluetooth: no internet, no servers. If your contact isn’t within reach, the message stays in an encrypted queue and is sent only when they appear.",
     "troubleshootTitle": "Trouble connecting?",
     "troubleshootBody": "If it won’t connect, try in this order:\n\n1. Open NIDO on this screen on both tablets and tap Connect on either one.\n2. Turn on Bluetooth on both. If Bluetooth fails, put both on the same Wi-Fi network (no internet needed): NIDO uses local Wi-Fi as a fallback.\n3. Restart both tablets.\n4. In Android Settings → Bluetooth, pair the tablets with each other.\n5. If it disconnects in background: Settings → Apps → NIDO → Battery → Unrestricted.",
     "myCodeTitle": "My code",
@@ -943,7 +943,7 @@
     "serverTitle": "Bluetooth server",
     "serverUnknown": "Server status unavailable.",
     "serverActive": "Listening for other NIDOs (accepted: {{count}}).",
-    "serverInactive": "NOT listening — reopen this screen to restart the server.",
+    "serverInactive": "NOT listening. Reopen this screen to restart the server.",
     "nearbyBody": "You can only connect with devices that speak NIDO. The handshake verifies it’s a paired contact; a stranger is rejected automatically.",
     "searching": "Searching… bring another NIDO with Bluetooth on closer.",
     "connectButton": "Connect",
@@ -985,7 +985,7 @@
     "connectedNotice": "Connected with {{alias}}.",
     "copiedNotice": "{{label}} copied.",
     "pairDisambiguationTitle": "Choose how to pair",
-    "pairDisambiguationBody": "“{{name}}” is already one of your contacts, but this code is a DIFFERENT identity (fingerprint {{fingerprint}}). Choose explicitly — nothing is replaced silently.",
+    "pairDisambiguationBody": "“{{name}}” is already one of your contacts, but this code is a DIFFERENT identity (fingerprint {{fingerprint}}). Choose explicitly: nothing is replaced silently.",
     "pairReplaceAction": "Replace",
     "pairDifferentPersonAction": "Different person",
     "pairReplaceConfirmTitle": "Replace identity?",
@@ -1093,10 +1093,10 @@
       "insecure-http": "it is an unencrypted http link; the https version is the one to open"
     },
     "pairDisambiguationTitle": "Disambiguate pairing",
-    "pairAmbiguousAsk": "This code is for “{{name}}” (fingerprint {{fingerprint}}), but you already have {{count}} live contact(s) with that name under a DIFFERENT identity: {{candidates}}. A name is not an identity — I cannot assume this is the same person.\n\nTell me explicitly (in chat):\n• “replace” — the same person with a new device: retire the old identity everywhere (destructive);\n• “different person” — a different person: give me a unique name for the new contact;\n• “cancel” — do nothing.\n\nIf you don't choose, I cancel. Nothing has been paired yet.",
+    "pairAmbiguousAsk": "This code is for “{{name}}” (fingerprint {{fingerprint}}), but you already have {{count}} live contact(s) with that name under a DIFFERENT identity: {{candidates}}. A name is not an identity: I cannot assume this is the same person.\n\nTell me explicitly (in chat):\n• “replace” (the same person with a new device): retire the old identity everywhere (destructive);\n• “different person” (a different person): give me a unique name for the new contact;\n• “cancel”: do nothing.\n\nIf you don't choose, I cancel. Nothing has been paired yet.",
     "pairReplaceConfirmMessage": "REPLACE the identity of “{{name}}”?\nFingerprint: {{fingerprint}}\n\nThis retires the old identity EVERYWHERE: its routes, sessions and pending messages die, and its pending outbox is marked failed. Old messages stay readable. This cannot be undone. Confirm only if you verified this code in person.",
     "pairDifferentPersonConfirmMessage": "Pair “{{name}}” as a DIFFERENT PERSON named “{{newName}}”?\nFingerprint: {{fingerprint}}\n\nBoth identities stay live. Confirm only if you scanned this code in person.",
-    "pairCancelled": "Pairing cancelled — nothing was written.",
+    "pairCancelled": "Pairing cancelled. Nothing was written.",
     "pairInvalidChoice": "The answer \"{{choice}}\" doesn't settle the pairing question: nothing has been done. Ask again and accept only \"replace\" (the same person with a new phone), \"different person\" (a different person) or \"cancel\" (do nothing).",
     "pairBindingWasRetired": "Note: this identity was previously paired as “{{name}}” and later retired. Confirming will make it live again."
   },
@@ -1105,14 +1105,14 @@
     "sizeMismatch": "The download failed verification: received {{received}} of {{expected}}. The incomplete file was deleted, so retrying starts from the beginning.",
     "sizeMismatchOtherVersion": "The file on the server is a different version from the one this NIDO expects (received {{received}}, expected {{expected}}), so nothing was installed. Update NIDO to the latest version and download it again.",
     "notFound": "The file is no longer available on the server (HTTP {{status}}). Retrying won't fix this.",
-    "httpErrorTransient": "The server returned an error (HTTP {{status}}) after {{received}} of {{expected}}. You can retry — it may succeed later.",
+    "httpErrorTransient": "The server returned an error (HTTP {{status}}) after {{received}} of {{expected}}. You can retry; it may succeed later.",
     "httpErrorPermanent": "The server returned an error (HTTP {{status}}) after {{received}} of {{expected}}. Retrying the same request won't help.",
     "unpinnedSource": "This model entry is missing a pinned download revision, so no network request was made. Retrying won't help until the catalog entry is fixed.",
     "unknownSourceContract": "This entry's download source is not a recognized safe source, so no network request was made. Retrying won't help until the catalog entry is fixed.",
-    "stalled": "The download stalled (no progress for {{seconds}}s). Your progress ({{received}} of {{expected}}) is kept — retrying resumes where it stopped.",
+    "stalled": "The download stalled (no progress for {{seconds}}s). Your progress ({{received}} of {{expected}}) is kept: retrying resumes where it stopped.",
     "interrupted": "The download was interrupted after {{received}} of {{expected}}. The partial file was discarded, so retrying starts from the beginning.",
-    "insufficientStorage": "There isn't enough free space on this phone for this download — it needs {{needed}} but only {{free}} is available. Free up space and try again.",
-    "cancelled": "Verification was cancelled after {{received}} of {{expected}}. Nothing was deleted — you can verify again."
+    "insufficientStorage": "There isn't enough free space on this phone for this download: it needs {{needed}} but only {{free}} is available. Free up space and try again.",
+    "cancelled": "Verification was cancelled after {{received}} of {{expected}}. Nothing was deleted. You can verify again."
   },
   "agentTasks": {
     "reviewEmpty": "There are no NIDO tasks pending approval.",
@@ -1169,7 +1169,7 @@
     "tokensOut": "Tokens",
     "totalTime": "Total time",
     "peakMemQuery": "Peak memory",
-    "emptyInfer": "Answer something first — stats will appear here.",
+    "emptyInfer": "Answer something first. Stats will appear here.",
     "routingTitle": "Last routing decision",
     "modelUsed": "Model used",
     "taskType": "Task type",
@@ -1387,7 +1387,7 @@
     "ok": "OK",
     "sectionDesc": "Export your encrypted database. Store it with your key in a safe place.",
     "screenTitle": "Backup and recovery",
-    "screenDesc": "Your database is encrypted. The backup copies the encrypted file. You need to save your key separately — without it, the backup cannot be restored. No server ever sees your data.",
+    "screenDesc": "Your database is encrypted. The backup copies the encrypted file. You need to save your key separately: without it, the backup cannot be restored. No server ever sees your data.",
     "rotateErrors": {
       "authCancelled": "Authentication cancelled.",
       "authFailed": "Couldn't verify your identity.",
@@ -1486,7 +1486,7 @@
     },
     "vault": "Hardware protection (fingerprint or PIN for your data)",
     "vaultOn": "On",
-    "vaultOff": "Off — recommended",
+    "vaultOff": "Off (turning it on is recommended)",
     "vaultHint": "Strongest protection: make a backup, then turn on Settings → Security → Hardware protection. Your data will only open with your fingerprint, PIN or pattern."
   },
   "agentPermissions": {
@@ -1869,7 +1869,7 @@
             "what": "A chat mode for questions with several parts: it splits the question into parts, looks each one up in what NIDO knows offline and puts together a single answer with its sources. That's why it takes longer than a normal answer.",
             "steps": [
               "Tap the “$t(chatScreen.researchChip)” chip, next to the writing field: it stays on for your next questions, and it is saved like any other setting.",
-              "Type and send your question: you'll see the work in stages — breaking the question down, researching each part and putting the answer together.",
+              "Type and send your question: you'll see the work in stages (breaking the question down, researching each part and putting the answer together).",
               "If it takes too long, stop it with the chat's stop button: the message is marked “$t(chatScreen.stoppedByUser)”.",
               "If you type an emergency while the chip is on, NIDO doesn't research it: it takes the emergency route, and the chip stays on for your next question."
             ],
@@ -2370,7 +2370,7 @@
     "nido-campo-e5": "18 offline guides on life in the country and with animals, searchable in Spanish, Portuguese and English. ~0.3MB.",
     "nido-viaje": "18 offline guides (6 each in Spanish, English and Portuguese) for the road and car travel. ~0.2MB.",
     "nido-viaje-e5": "18 offline guides for the road and car travel, searchable in Spanish, Portuguese and English. ~0.2MB.",
-    "minimum": "Models only. Uses the built-in 858-topic knowledge base (Wikipedia snapshot of 1 November 2026) — no extra download.",
+    "minimum": "Models only. Uses the built-in 858-topic knowledge base (Wikipedia snapshot of 1 November 2026); no extra download.",
     "standard": "+ 1,000 more Wikipedia-derived topics and NIDO's first aid, disaster and survival guides (~1.87MB extra download).",
     "full": "+ 5,000 more Wikipedia-derived topics total and NIDO's first aid, disaster and survival guides (~4.40MB extra download).",
     "encyclopedia": "Full, plus Wikipedia's ~50,000 Vital Articles (~169MB extra download)."
