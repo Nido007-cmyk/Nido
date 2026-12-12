@@ -16,7 +16,6 @@ import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTheme } from "./theme";
-import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { makeSurfaces } from "./theme/surfaces";
@@ -129,7 +128,6 @@ export function GuideOnboarding({ onDone, onTryExample, onOpenGuide }: Props) {
 
 const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
-  const k = kitColors(colors.id);
   return StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "center", padding: 20 },
     sheet: { ...ui.card, padding: 20, gap: 16, maxWidth: 520, width: "100%", alignSelf: "center", maxHeight: "100%" },
@@ -138,7 +136,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     dots: { flexDirection: "row", alignItems: "center", gap: 6 },
     dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border.default },
-    dotOn: { width: 20, backgroundColor: k.accent },
+    dotOn: { width: 20, backgroundColor: colors.emerald[600] },
     skip: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "600" },
     content: { gap: 10 },
     mascot: { alignItems: "center", marginBottom: 4 },
@@ -148,7 +146,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     examples: { gap: 8, marginTop: 4 },
     example: { ...ui.secondaryButton, alignItems: "flex-start" },
     exampleText: ui.secondaryButtonText,
-    link: { ...typography.ui.body, color: k.accentText, fontWeight: "600", marginTop: 4 },
+    link: { ...typography.ui.body, color: colors.emerald[600], fontWeight: "600", marginTop: 4 },
     primary: ui.primaryButton,
     primaryText: ui.primaryButtonText,
   });

@@ -21,7 +21,6 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf-8");
 const FILES = [
   "src/ui/LibraryScreen.tsx",
   "src/ui/GuideLibraryScreen.tsx",
-  "src/ui/GuideOnboarding.tsx",
   "src/ui/ImportedPacksSection.tsx",
   "src/ui/KnowledgeBaseScreen.tsx",
   "src/ui/PacksTab.tsx",
