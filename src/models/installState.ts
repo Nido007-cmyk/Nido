@@ -80,6 +80,12 @@ export interface InstallRecord {
    * Absent on "installed" records: there the record itself is the proof.
    */
   verifiedFile?: VerifiedFileProof;
+  /**
+   * Mejora de la auditoría 0.1.146: cuándo se volvieron a hashear los
+   * bytes enteros por la re-verificación rotatoria (modelReverify.ts),
+   * aunque el atajo de tamaño y mtime ya los diera por buenos.
+   */
+  lastFullVerifyAt?: number;
   updatedAt: number;
 }
 

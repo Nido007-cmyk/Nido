@@ -247,6 +247,48 @@ async function installFirstRunPacks(): Promise<void> {
   }
 }
 
+/**
+ * Mejora de la auditoría 0.1.146: re-hash rotatorio de UN archivo
+ * instalado (src/models/modelReverify.ts), unos minutos después de
+ * arrancar, solo si el teléfono está cargando y no hay una respuesta en
+ * curso. Se cancela si la app pasa a segundo plano. Nunca bloquea nada.
+ */
+const REVERIFY_DELAY_MS = 3 * 60 * 1000;
+function scheduleRotatingReverify(): void {
+  setTimeout(() => {
+    void (async () => {
+      const controller = new AbortController();
+      const sub = AppState.addEventListener("change", (st) => {
+        if (st !== "active") controller.abort();
+      });
+      try {
+        const [{ reverifyOneInstalled }, RamMonitor, { llamaEngine }] = await Promise.all([
+          import("./src/models/modelReverify"),
+          import("ram-monitor"),
+          import("./src/inference/LlamaEngine"),
+        ]);
+        const outcome = await reverifyOneInstalled({
+          catalog: MODEL_CATALOG,
+          charging: () => {
+            try {
+              return RamMonitor.getBatteryStatus?.()?.charging === true;
+            } catch {
+              return false;
+            }
+          },
+          busy: () => llamaEngine.isGenerating(),
+          signal: controller.signal,
+        });
+        if (outcome.kind !== "skipped") console.log("[startup] re-verificación rotatoria:", JSON.stringify(outcome));
+      } catch (e) {
+        console.warn("[startup] re-verificación rotatoria:", e instanceof Error ? e.message : String(e));
+      } finally {
+        sub.remove();
+      }
+    })();
+  }, REVERIFY_DELAY_MS);
+}
+
 function AppContent() {
   const [screen, setScreen] = useState<Screen>("checking");
   const [modelsReady, setModelsReady] = useState(false);
@@ -362,6 +404,7 @@ function AppContent() {
       const ready = await modelManager.requiredModelsPresent();
       setModelsReady(ready);
       setScreen("locked"); // el gate biométrico va antes de mostrar datos
+      scheduleRotatingReverify();
     } catch (e) {
       // GAP-1 fix: si requiredModelsPresent() lanza (error de filesystem),
       // no quedarse en spinner infinito — mostrar error honesto con retry.

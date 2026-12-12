@@ -186,4 +186,17 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     expect(screen.getByTestId("tool-permissions-retry")).toBeTruthy();
     expect(screen.getByText("agentPermissions.permsStartAllOffHint")).toBeTruthy();
   });
+
+  it("auditoría 0.1.146: si guardar un cambio falla, la tarjeta lo dice (antes en silencio)", async () => {
+    setDisabledTools([]);
+    mockSettings.setDisabledToolNames.mockRejectedValueOnce(new Error("disco lleno"));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    await render(<AgentPermissionsCard />);
+    expect(screen.queryByTestId("tool-permissions-save-failed")).toBeNull();
+    await act(async () => {
+      await fireEvent(switches()[0]!, "valueChange", false);
+    });
+    expect(await screen.findByTestId("tool-permissions-save-failed")).toBeTruthy();
+    warn.mockRestore();
+  });
 });

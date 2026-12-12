@@ -1519,7 +1519,8 @@
     "permsDamaged": "Suas configurações estão danificadas, então não foi possível ler as permissões do agente. Por segurança, todas as ferramentas estão desligadas. Tentar de novo não resolve: a saída é começar com todas desligadas e depois ligar as que você quiser.",
     "permsRetry": "Tentar de novo",
     "permsStartAllOffHint": "Se suas configurações foram danificadas, a lista de ferramentas que você desligou se perdeu. Você pode começar com todas desligadas e depois ligar as que quiser.",
-    "permsStartAllOff": "Começar com todas desligadas"
+    "permsStartAllOff": "Começar com todas desligadas",
+    "saveFailed": "Não foi possível salvar a alteração: ela vale enquanto o app estiver aberto, mas será perdida ao reiniciá-lo. Tente de novo."
   },
   "scheduledTasks": {
     "title": "Tarefas agendadas",
@@ -1572,7 +1573,8 @@
       "4": "Quinta",
       "5": "Sexta",
       "6": "Sábado"
-    }
+    },
+    "reminderFailed": "A tarefa foi salva, mas não foi possível agendar o aviso dela. Confira a permissão de notificações e ative a tarefa de novo."
   },
   "crashReport": {
     "title": "Diagnóstico de falhas",
@@ -2419,5 +2421,23 @@
   },
   "kit": {
     "back": "Voltar"
+  },
+  "reportMail": {
+    "answer": {
+      "subject": "NIDO: denúncia de uma resposta",
+      "intro": "Revise este e-mail antes de enviá-lo. Você pode apagar o que não quiser compartilhar. O NIDO não envia nada sozinho.",
+      "q": "Pergunta",
+      "a": "Resposta do NIDO",
+      "why": "O que está errado (escreva aqui)",
+      "foot": "Versão"
+    },
+    "peer": {
+      "subject": "NIDO: denúncia de um contato do repasse",
+      "intro": "Revise este e-mail antes de enviá-lo. Você pode apagar o que não quiser compartilhar. O NIDO não envia nada sozinho, e esta denúncia não inclui suas mensagens: apenas o nome do contato e o início da impressão digital pública dele.",
+      "who": "Contato denunciado",
+      "fp": "Impressão digital pública (início)",
+      "why": "O que aconteceu (escreva aqui)",
+      "foot": "Versão"
+    }
   }
 }

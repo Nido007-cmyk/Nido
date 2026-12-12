@@ -1519,7 +1519,8 @@
     "permsDamaged": "Your settings are damaged, so the agent permissions could not be read. For safety, every tool is off. Retrying will not fix it: the way out is to start with every tool off and then turn on the ones you want.",
     "permsRetry": "Try again",
     "permsStartAllOffHint": "If your settings were damaged, the list of tools you turned off was lost. You can start with every tool off and then turn on the ones you want.",
-    "permsStartAllOff": "Start with every tool off"
+    "permsStartAllOff": "Start with every tool off",
+    "saveFailed": "The change couldn't be saved: it applies while the app stays open, but it will be lost when you restart it. Please try again."
   },
   "scheduledTasks": {
     "title": "Scheduled tasks",
@@ -1572,7 +1573,8 @@
       "4": "Thursday",
       "5": "Friday",
       "6": "Saturday"
-    }
+    },
+    "reminderFailed": "The task was saved, but its reminder couldn't be scheduled. Check the notifications permission and turn the task on again."
   },
   "crashReport": {
     "title": "Crash diagnostics",
@@ -2419,5 +2421,23 @@
   },
   "kit": {
     "back": "Back"
+  },
+  "reportMail": {
+    "answer": {
+      "subject": "NIDO: answer report",
+      "intro": "Review this email before sending it. You can delete anything you don't want to share. NIDO sends nothing on its own.",
+      "q": "Question",
+      "a": "NIDO's answer",
+      "why": "What is wrong (write it here)",
+      "foot": "Version"
+    },
+    "peer": {
+      "subject": "NIDO: report of a relay contact",
+      "intro": "Review this email before sending it. You can delete anything you don't want to share. NIDO sends nothing on its own, and this report does not include your messages: only the contact's name and the start of their public fingerprint.",
+      "who": "Reported contact",
+      "fp": "Public fingerprint (start)",
+      "why": "What happened (write it here)",
+      "foot": "Version"
+    }
   }
 }
