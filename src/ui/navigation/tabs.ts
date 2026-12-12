@@ -9,6 +9,8 @@
  */
 import type { IconName } from "../components/icons/iconRegistry";
 
+import type { KitColors } from "../kit/theme";
+
 export type MainTab = "chat" | "emergency" | "library" | "nido" | "settings";
 
 export const MAIN_TABS: readonly MainTab[] = ["chat", "emergency", "library", "nido", "settings"];
@@ -41,4 +43,10 @@ export const DRAWER_KEY_TO_TAB: Record<string, MainTab> = {
 
 export function isMainTab(value: unknown): value is MainTab {
   return typeof value === "string" && (MAIN_TABS as readonly string[]).includes(value);
+}
+
+/** Colores de una pestaña: los usa la barra y los mide la prueba. */
+export function tabColors(tab: MainTab, selected: boolean, c: KitColors): { icon: string; label: string; pill: string } {
+  if (tab === "emergency") return { icon: c.danger, label: selected ? c.dangerText : c.textSecondary, pill: selected ? c.dangerSoft : "transparent" };
+  return { icon: selected ? c.accentText : c.textSecondary, label: selected ? c.accentText : c.textSecondary, pill: selected ? c.accentSoft : "transparent" };
 }

@@ -19,14 +19,8 @@ import { useTranslation } from "react-i18next";
 import { Pressable } from "../components/Pressable";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
-import { fontFace, radius, space, TOUCH, useKit, type KitColors } from "../kit/theme";
-import { MAIN_TABS, TAB_ICON, TAB_LABEL_KEY, type MainTab } from "./tabs";
-
-/** Colores de una pestaña: los usa la barra y los mide la prueba. */
-export function tabColors(tab: MainTab, selected: boolean, c: KitColors): { icon: string; label: string; pill: string } {
-  if (tab === "emergency") return { icon: c.danger, label: selected ? c.dangerText : c.textSecondary, pill: selected ? c.dangerSoft : "transparent" };
-  return { icon: selected ? c.accentText : c.textSecondary, label: selected ? c.accentText : c.textSecondary, pill: selected ? c.accentSoft : "transparent" };
-}
+import { fontFace, radius, space, TOUCH, useKit } from "../kit/theme";
+import { MAIN_TABS, TAB_ICON, TAB_LABEL_KEY, tabColors, type MainTab } from "./tabs";
 
 export function BottomTabBar({ active, onSelect }: { active: MainTab; onSelect: (tab: MainTab) => void }) {
   const kit = useKit();
