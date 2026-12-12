@@ -20,6 +20,7 @@ import { describe, it, expect } from "vitest";
 import * as manifest from "./manifest";
 import {
   assertImmutableSourcePreDownload,
+  sourceContractOf,
   MODEL_CATALOG,
   type CatalogModel,
 } from "./manifest";
@@ -159,5 +160,31 @@ describe("M-34: la puerta exige un origen fijado, no solo la forma", () => {
       expect(gate.contract).not.toBe("unknown");
       expect(gate.fetchUrl.startsWith("https://")).toBe(true);
     }
+  });
+});
+
+describe("auditoría 0.1.146 (E-B2): URL de Hugging Face fijada a commit en el propio catálogo", () => {
+  const REV = "6d70da17e749a471ccb62ade694486011a75cda3";
+  const entry = (sourceUrl: string, revision?: string) =>
+    ({ id: "x", sizeBytes: 1, sha256: "a".repeat(64), sourceUrl, revision }) as unknown as CatalogModel;
+  const url = (c: string) => `https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF/resolve/${c}/Phi-3.5-mini-instruct-Q4_K_M.gguf`;
+
+  it("se reconoce como contrato propio", () => {
+    expect(sourceContractOf(url(REV))).toBe("hf-commit");
+  });
+  it("con su revisión firmada igual al commit de la URL: pasa y se baja esa URL tal cual", () => {
+    expect(assertImmutableSourcePreDownload(entry(url(REV), REV))).toEqual({ contract: "hf-commit", fetchUrl: url(REV) });
+  });
+  it("commit de la URL distinto de la revisión, o sin revisión: se rechaza antes de la red", () => {
+    for (const e of [entry(url(REV), "f".repeat(40)), entry(url(REV))]) {
+      expect(() => assertImmutableSourcePreDownload(e)).toThrow(/does not match its signed revision/);
+    }
+  });
+  it("repo no fijado con URL de commit: sigue rechazado por origen", () => {
+    const e = entry(`https://huggingface.co/extraño/repo/resolve/${REV}/m.gguf`, REV);
+    expect(() => assertImmutableSourcePreDownload(e)).toThrow(/not a pinned NIDO source/);
+  });
+  it("todo el catálogo real pasa la puerta con sus URL fijadas", () => {
+    for (const m of MODEL_CATALOG) expect(() => assertImmutableSourcePreDownload(m), m.id).not.toThrow();
   });
 });

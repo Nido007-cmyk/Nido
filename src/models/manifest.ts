@@ -193,6 +193,11 @@ export function pinnedSourceUrl(asset: CatalogModel): string {
  * - "hf-branch": `huggingface.co/…/resolve/main/…` — a MUTABLE branch
  *   pointer. Immutable only when the catalog entry pins a `revision`
  *   commit; the downloader fetches `/resolve/<revision>/` instead.
+ * - "hf-commit": `huggingface.co/…/resolve/<40-hex commit>/…` — already
+ *   immutable in the URL itself (auditoría 0.1.146, E-B2: the catalog now
+ *   writes its Hugging Face URLs this way). Accepted only when the entry's
+ *   signed `revision` is exactly that commit, so the URL and the revision
+ *   can never disagree.
  * - "github-raw-branch": `raw.githubusercontent.com/<org>/<repo>/main/…` —
  *   a MUTABLE branch pointer. Same pinning requirement as "hf-branch".
  * - "github-release-asset":
@@ -210,11 +215,13 @@ export function pinnedSourceUrl(asset: CatalogModel): string {
  */
 export type SourceContract =
   | "hf-branch"
+  | "hf-commit"
   | "github-raw-branch"
   | "github-release-asset"
   | "unknown";
 
 const HF_RESOLVE_MAIN_RE = /\/resolve\/main\//;
+const HF_RESOLVE_COMMIT_RE = /\/resolve\/([0-9a-f]{40})\//;
 const RAW_GITHUB_MAIN_RE = /^\/[^/]+\/[^/]+\/main\//;
 const GITHUB_RELEASE_ASSET_RE = /^\/[^/]+\/[^/]+\/releases\/download\/[^/]+\/[^/]+$/;
 
@@ -238,6 +245,9 @@ export function sourceContractOf(sourceUrl: string): SourceContract {
     HF_RESOLVE_MAIN_RE.test(path)
   ) {
     return "hf-branch";
+  }
+  if ((host === "huggingface.co" || host.endsWith(".huggingface.co")) && HF_RESOLVE_COMMIT_RE.test(path)) {
+    return "hf-commit";
   }
   if (host === "raw.githubusercontent.com" && RAW_GITHUB_MAIN_RE.test(path)) {
     return "github-raw-branch";
@@ -388,6 +398,23 @@ export function assertImmutableSourcePreDownload(
     }
     assertPinnedOrigin();
     return { contract, fetchUrl };
+  }
+  if (contract === "hf-commit") {
+    // E-B2: the commit in the URL must be the entry's signed revision.
+    const inUrl = HF_RESOLVE_COMMIT_RE.exec(new URL(asset.sourceUrl).pathname)?.[1];
+    if (!asset.revision || inUrl !== asset.revision.toLowerCase()) {
+      throw new DownloadFailure({
+        code: "unpinnedSource",
+        kind: "permanent",
+        canResume: false, // nothing was written; there is nothing to resume
+        assetId: asset.id,
+        bytesReceived: 0,
+        bytesExpected: asset.sizeBytes,
+        detail: `asset ${asset.id} URL commit ${inUrl} does not match its signed revision ${asset.revision ?? "(none)"}: refusing to download`,
+      });
+    }
+    assertPinnedOrigin();
+    return { contract, fetchUrl: asset.sourceUrl };
   }
   if (contract === "github-release-asset") {
     assertPinnedOrigin();
