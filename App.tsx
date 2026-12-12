@@ -30,7 +30,9 @@ import {
 } from "./src/models/manifestTrust";
 import { MODEL_CATALOG } from "./src/models/manifest";
 import { MANIFEST_SIGNATURE_BASE64 } from "./src/models/manifestSignature";
-import { ThemeProvider, useTheme } from "./src/ui/theme";
+import { ThemeProvider } from "./src/ui/theme";
+import { Button, fontFace, useKit } from "./src/ui/kit";
+import { NidoIcon } from "./src/ui/components/icons/NidoIcon";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
 import { wipeInterrupted, recoverInterruptedWipe } from "./src/services/appReset";
@@ -90,7 +92,7 @@ function DevPreviewHost({ onClose }: { onClose: () => void }) {
  */
 function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const kit = useKit();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noGate, setNoGate] = useState(false);
@@ -120,39 +122,38 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   }, []);
 
   return (
-    <View style={[styles.centered, { backgroundColor: colors.bg.black }]}>
+    <View style={[styles.centered, { backgroundColor: kit.c.bgPage }]}>
       <Image
         source={require("./assets/mascot-nido.png")}
         style={styles.lockMascot}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
       />
-      <Text style={[styles.lockTitle, { color: colors.text.primary }]}>{t("lockScreen.title")}</Text>
-      <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>
+      <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>{t("lockScreen.title")}</Text>
+      <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
         {t("lockScreen.subtitle")}
       </Text>
       {noGate && (
-        <Text style={[styles.lockWarning, { color: colors.amber[400] }]}>{t("lockScreen.noGate")}</Text>
+        <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.warningText }]}>{t("lockScreen.noGate")}</Text>
       )}
       {error && !noGate && (
-        <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{error}</Text>
+        <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{error}</Text>
       )}
-      <Pressable
-        onPress={noGate ? onUnlocked : tryUnlock}
-        disabled={busy}
-        accessibilityRole="button"
-        style={[styles.lockButton, { backgroundColor: colors.emerald[500] }, busy && { opacity: 0.6 }]}
-      >
-        <Text style={[styles.lockButtonText, { color: colors.text.inverse }]}>
-          {busy
+      <Button
+        label={
+          busy
             ? t("lockScreen.unlocking")
             : noGate
               ? t("lockScreen.continueWithoutGate")
               : error
                 ? t("lockScreen.retry")
-                : t("lockScreen.unlock")}
-        </Text>
-      </Pressable>
+                : t("lockScreen.unlock")
+        }
+        onPress={noGate ? onUnlocked : tryUnlock}
+        loading={busy}
+        icon={noGate ? undefined : "lock"}
+        style={styles.lockButton}
+      />
     </View>
   );
 }
@@ -164,7 +165,7 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
  */
 function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; onKeyLost: (message: string) => void }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const kit = useKit();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -193,26 +194,23 @@ function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; on
   }, []);
 
   return (
-    <View style={[styles.centered, { backgroundColor: colors.bg.black }]}>
+    <View style={[styles.centered, { backgroundColor: kit.c.bgPage }]}>
       <Image
         source={require("./assets/mascot-nido.png")}
         style={styles.lockMascot}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
       />
-      <Text style={[styles.lockTitle, { color: colors.text.primary }]}>{t("lockScreen.title")}</Text>
-      <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>{t("vault.lockSubtitle")}</Text>
-      {error && <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{error}</Text>}
-      <Pressable
-        accessibilityRole="button"
+      <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>{t("lockScreen.title")}</Text>
+      <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>{t("vault.lockSubtitle")}</Text>
+      {error && <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{error}</Text>}
+      <Button
+        label={busy ? t("lockScreen.unlocking") : t("lockScreen.unlock")}
         onPress={tryUnlock}
-        disabled={busy}
-        style={[styles.lockButton, { backgroundColor: colors.emerald[500] }, busy && { opacity: 0.6 }]}
-      >
-        <Text style={[styles.lockButtonText, { color: colors.text.inverse }]}>
-          {busy ? t("lockScreen.unlocking") : t("lockScreen.unlock")}
-        </Text>
-      </Pressable>
+        loading={busy}
+        icon="lock"
+        style={styles.lockButton}
+      />
     </View>
   );
 }
@@ -295,7 +293,7 @@ function AppContent() {
     return () => sub.remove();
   }, [emergencyOpen]);
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const kit = useKit();
   const screenRef = useRef(screen);
   screenRef.current = screen;
   // C1-2026-10-06: timestamp del último "inactive" para la ventana de gracia
@@ -608,18 +606,18 @@ function AppContent() {
   }, []);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg.terminal }]} edges={["top", "bottom"]}>
-      <StatusBar style="light" />
+    <SafeAreaView style={[styles.container, { backgroundColor: kit.c.bgPage }]} edges={["top", "bottom"]}>
+      <StatusBar style={kit.dark ? "light" : "dark"} />
       {screen === "checking" && (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.emerald[400]} size="large" />
+          <ActivityIndicator color={kit.c.accent} size="large" />
         </View>
       )}
       {/* R13: reanudando un Clear All Data interrumpido (antes de todo lo demás). */}
       {screen === "wipe-recovering" && (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.emerald[400]} size="large" />
-          <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>
+          <ActivityIndicator color={kit.c.accent} size="large" />
+          <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
             {t("modelSetupScreen.wipeRecovery.recovering")}
           </Text>
         </View>
@@ -627,44 +625,32 @@ function AppContent() {
       {/* R13: la recuperación falló: fail closed, reintentar o reinstalar. */}
       {screen === "wipe-blocked" && (
         <View style={styles.centered}>
-          <Text style={[styles.lockTitle, { color: colors.text.primary }]}>
+          <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>
             {t("modelSetupScreen.wipeRecovery.blockedTitle")}
           </Text>
-          <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>
+          <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
             {t("modelSetupScreen.wipeRecovery.blockedBody")}
           </Text>
           {wipeError && (
-            <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{wipeError}</Text>
+            <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{wipeError}</Text>
           )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={runStartupGate}
-            style={[styles.lockButton, { backgroundColor: colors.emerald[500] }]}
-          >
-            <Text style={[styles.lockButtonText, { color: colors.text.inverse }]}>{t("modelSetupScreen.wipeRecovery.retry")}</Text>
-          </Pressable>
+          <Button label={t("modelSetupScreen.wipeRecovery.retry")} onPress={runStartupGate} icon="refresh" style={styles.lockButton} />
         </View>
       )}
       {/* GAP-1: error honesto si la comprobación de modelos falla (filesystem).
           Nunca spinner infinito sin salida. */}
       {screen === "startup-error" && (
         <View style={styles.centered}>
-          <Text style={[styles.lockTitle, { color: colors.text.primary }]}>
+          <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>
             {t("modelSetupScreen.startupError.title")}
           </Text>
-          <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>
+          <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
             {t("modelSetupScreen.startupError.body")}
           </Text>
           {wipeError && (
-            <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{wipeError}</Text>
+            <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{wipeError}</Text>
           )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={runStartupGate}
-            style={[styles.lockButton, { backgroundColor: colors.emerald[500] }]}
-          >
-            <Text style={[styles.lockButtonText, { color: colors.text.inverse }]}>{t("modelSetupScreen.startupError.retry")}</Text>
-          </Pressable>
+          <Button label={t("modelSetupScreen.startupError.retry")} onPress={runStartupGate} icon="refresh" style={styles.lockButton} />
         </View>
       )}
       {screen === "vault-locked" && (
@@ -712,7 +698,7 @@ function AppContent() {
         />
       )}
       {screen === "required-setup" && !libraryOpen && !emergencyOpen && (
-        <View style={[styles.setupEntries, { borderTopColor: colors.border.default }]}>
+        <View style={[styles.setupEntries, { borderTopColor: kit.c.borderDefault, backgroundColor: kit.c.bgPage }]}>
           <Pressable
             onPress={() => setEmergencyOpen(true)}
             accessibilityRole="button"
@@ -720,7 +706,8 @@ function AppContent() {
             style={styles.setupEntry}
             testID="setup-open-emergency"
           >
-            <Text style={[styles.libraryEntryText, { color: colors.crimson[400] }]}>{t("emergency.title")}</Text>
+            <NidoIcon name="emergency" size={20} color={kit.c.dangerText} />
+            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.dangerText }]}>{t("emergency.title")}</Text>
           </Pressable>
           <Pressable
             onPress={() => setLibraryOpen(true)}
@@ -728,13 +715,14 @@ function AppContent() {
             accessibilityLabel={t("guideLibrary.open")}
             style={styles.setupEntry}
           >
-            <Text style={[styles.libraryEntryText, { color: colors.emerald[400] }]}>{t("guideLibrary.open")}</Text>
+            <NidoIcon name="library" size={20} color={kit.c.accentText} />
+            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("guideLibrary.open")}</Text>
           </Pressable>
         </View>
       )}
       {emergencyOpen && screen === "required-setup" && (
-        <View style={[styles.libraryOverlay, { backgroundColor: colors.bg.black }]}>
-          <View style={[styles.overlayBar, { borderBottomColor: colors.border.default }]}>
+        <View style={[styles.libraryOverlay, { backgroundColor: kit.c.bgPage }]}>
+          <View style={[styles.overlayBar, { borderBottomColor: kit.c.borderDefault }]}>
             <Pressable
               onPress={() => setEmergencyOpen(false)}
               accessibilityRole="button"
@@ -742,7 +730,8 @@ function AppContent() {
               style={styles.overlayClose}
               testID="setup-close-emergency"
             >
-              <Text style={[styles.libraryEntryText, { color: colors.emerald[400] }]}>{t("emergency.close")}</Text>
+              <NidoIcon name="close" size={20} color={kit.c.accentText} />
+              <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("emergency.close")}</Text>
             </Pressable>
           </View>
           <EmergencyScreen
@@ -810,6 +799,8 @@ const styles = StyleSheet.create({
   },
   setupEntry: {
     flex: 1,
+    flexDirection: "row",
+    gap: 8,
     alignItems: "center",
     justifyContent: "center",
     minHeight: 52,
@@ -821,6 +812,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   overlayClose: {
+    flexDirection: "row",
+    gap: 8,
     minHeight: 48,
     minWidth: 48,
     paddingHorizontal: 16,
@@ -828,9 +821,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   libraryEntryText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 15,
-    fontWeight: "700",
+    flexShrink: 1,
   },
   libraryOverlay: {
     position: "absolute",
@@ -861,21 +852,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 32,
   },
+  // UI común: la letra sale del kit (titleLg, body); aquí solo el sitio.
   lockTitle: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 24,
-    fontWeight: "700",
+    textAlign: "center",
     marginBottom: 8,
   },
   lockSubtitle: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
     textAlign: "center",
     marginBottom: 24,
   },
   lockWarning: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 13,
     textAlign: "center",
     marginBottom: 16,
   },
@@ -885,17 +871,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   lockButton: {
-    minHeight: 48,
     minWidth: 200,
-    paddingHorizontal: 32,
-    paddingVertical: 14,
-    borderRadius: 9999,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  lockButtonText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 16,
-    fontWeight: "600",
   },
 });

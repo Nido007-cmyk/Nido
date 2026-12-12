@@ -22,6 +22,7 @@ import React, { useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme";
+import { kitColors } from "../../kit/colors";
 import type { Colors } from "../../theme/colors";
 import type { TaskScope } from "../../../p2p/taskProtocol";
 import { fontFamilies } from "../../theme/typography";
@@ -54,6 +55,7 @@ interface Props {
 
 export function TaskApprovalCard({ request, onAllow, onDeny }: Props) {
   const { colors } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
 
@@ -126,6 +128,7 @@ export function TaskApprovalCard({ request, onAllow, onDeny }: Props) {
 }
 
 function getStyles(colors: Colors) {
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     card: {
       backgroundColor: colors.bg.card,
@@ -133,7 +136,7 @@ function getStyles(colors: Colors) {
       padding: 20,
       margin: 16,
       borderWidth: 2,
-      borderColor: colors.text.accentAmber,
+      borderColor: k.warningIcon,
     },
     title: {
       fontFamily: fontFamilies.sans,
@@ -152,12 +155,12 @@ function getStyles(colors: Colors) {
       fontFamily: fontFamilies.sans,
       fontSize: 12,
       fontWeight: "600",
-      color: colors.text.accentAmber,
+      color: k.warningText,
       marginBottom: 4,
     },
     quoteBox: {
       borderLeftWidth: 3,
-      borderLeftColor: colors.text.accentAmber,
+      borderLeftColor: k.warningIcon,
       paddingLeft: 12,
       marginBottom: 12,
     },
@@ -203,7 +206,7 @@ function getStyles(colors: Colors) {
       borderColor: colors.text.dim,
     },
     allow: {
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
     },
     denyText: {
       color: colors.text.primary,

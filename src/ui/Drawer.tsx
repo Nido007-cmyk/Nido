@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { ChatSession } from "../services/chatHistory";
 import { DrawerFooterStats } from "./DrawerFooterStats";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
@@ -60,6 +61,7 @@ export function Drawer({
 }: Props) {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   // 0.1.55: buscar en el historial (sin tildes ni mayúsculas).
@@ -141,7 +143,7 @@ export function Drawer({
                 });
               }}
             >
-              <NidoIcon name="new-chat" size={18} color={colors.text.inverse} />
+              <NidoIcon name="new-chat" size={18} color={kc.buttonPrimaryText} />
               <Text style={styles.newChatLabel}>{t("drawer.newChat")}</Text>
             </Pressable>
           )}
@@ -241,7 +243,9 @@ export function Drawer({
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   backdrop: {
     position: "absolute",
     top: 0,
@@ -278,11 +282,10 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     minHeight: 48,
     paddingHorizontal: 16,
     borderRadius: 9999,
-    backgroundColor: colors.emerald[500],
+    backgroundColor: k.buttonPrimaryBg,
     marginBottom: 16,
   },
-  newChatIcon: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 16, fontWeight: "800" },
-  newChatLabel: { ...typography.ui.body, color: colors.text.inverse, fontWeight: "600" },
+  newChatLabel: { ...typography.ui.body, color: k.buttonPrimaryText, fontWeight: "600" },
   sectionHeading: {
     // 0.1.118 (UI nueva): rótulo en minúscula de frase, como surfaces.sectionLabel.
     ...typography.ui.caption,
@@ -294,14 +297,14 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     marginLeft: 4,
   },
   sessionList: {},
-  showAllBtn: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: 12 },
-  showAllLabel: { ...typography.ui.body, color: colors.text.accentEmerald, fontWeight: "600" },
+  showAllBtn: { minHeight: 48, justifyContent: "center", paddingHorizontal: 12, borderRadius: 12 },
+  showAllLabel: { ...typography.ui.body, color: k.accentText, fontWeight: "600" },
   scrollContent: { paddingBottom: 24 },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 12,
     marginBottom: 6,
     borderRadius: 12,
@@ -321,7 +324,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     paddingHorizontal: 12,
     borderRadius: 12,
   },
-  sessionRowActive: { backgroundColor: colors.emerald.bgSubtle },
+  sessionRowActive: { backgroundColor: k.accentSoft },
   sessionTitle: { ...typography.ui.body, color: colors.text.primary, fontWeight: "500" },
   sessionTime: { ...typography.ui.micro, color: colors.text.dim, marginTop: 2 },
   sessionTrash: { fontFamily: fontFamilies.sans, fontSize: 13, opacity: 0.7 },
@@ -338,3 +341,4 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   itemIcon: { fontFamily: fontFamilies.sans, fontSize: 18 },
   itemLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "500", flexShrink: 1 },
 });
+};

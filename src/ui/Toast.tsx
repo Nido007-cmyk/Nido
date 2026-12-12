@@ -7,6 +7,7 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Text, StyleSheet } from "react-native";
 import { useTheme } from "./theme/ThemeContext";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import { fontFamilies } from "./theme/typography";
 import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
@@ -17,6 +18,7 @@ import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
  */
 export function Toast({ message, icon, onHide }: { message: string | null; icon?: IconName; onHide: () => void }) {
   const { colors } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = getStyles(colors);
   const opacity = useRef(new Animated.Value(0)).current;
 
@@ -33,14 +35,15 @@ export function Toast({ message, icon, onHide }: { message: string | null; icon?
 
   return (
     <Animated.View style={[styles.container, { opacity }]} pointerEvents="none">
-      {icon ? <NidoIcon name={icon} size={16} color={colors.text.inverse} goldColor={colors.text.inverse} /> : null}
+      {icon ? <NidoIcon name={icon} size={16} color={kc.buttonPrimaryText} goldColor={kc.buttonPrimaryText} /> : null}
       <Text style={styles.text}>{message}</Text>
     </Animated.View>
   );
 }
 
-const getStyles = (colors: Colors) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: {
       position: "absolute",
       // Just below the screen headers (the chat header is the taller one).
@@ -60,5 +63,6 @@ const getStyles = (colors: Colors) =>
       gap: 8,
       maxWidth: "90%",
     },
-    text: { color: colors.text.inverse, fontFamily: fontFamilies.sans, fontSize: 13, fontWeight: "600", flexShrink: 1 },
+    text: { color: k.buttonPrimaryText, fontFamily: fontFamilies.sans, fontSize: 13, fontWeight: "600", flexShrink: 1 },
   });
+};

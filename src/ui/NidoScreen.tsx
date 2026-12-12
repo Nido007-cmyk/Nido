@@ -65,6 +65,7 @@ import { useSecureScreen } from "./useSecureScreen";
 import { useReadingGutter } from "./useReadingGutter";
 import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS, OUT_STATUS_ICON } from "./nido/nidoScreenModel";
 import type { NidoNotice, NoticeSetter, OutStatus, Tab } from "./nido/nidoScreenModel";
+import { kitColors } from "./kit/colors";
 import { getStyles } from "./NidoScreen.styles";
 import { renderIdentityKeyLoss } from "./nido/IdentityKeyLossView";
 import { renderConversation } from "./nido/ConversationView";
@@ -1218,7 +1219,7 @@ export function NidoScreen({
             {statusIcon ? " ·" : ""}
           </Text>
           {statusIcon ? (
-            <NidoIcon name={statusIcon} size={12} color={colors.text.inverse} style={styles.bubbleMetaOut} />
+            <NidoIcon name={statusIcon} size={12} color={kitColors(colors.id).textOnAccent} style={styles.bubbleMetaOut} />
           ) : null}
           <Text style={[styles.bubbleMeta, out && styles.bubbleMetaOut]}>
             {out ? outStatusSuffix(item) : ""}
@@ -1531,7 +1532,7 @@ export function NidoScreen({
                     });
                   }}
                 >
-                  <Text style={styles.primaryBtnText}>{t("nido.pairReplaceAction")}</Text>
+                  <Text style={[styles.primaryBtnText, styles.dangerBtnText]}>{t("nido.pairReplaceAction")}</Text>
                 </Pressable>
                 {/* Different person: exige rename único antes de confirmar. */}
                 <Text style={styles.modalLabel}>{t("nido.pairNewNameLabel")}</Text>

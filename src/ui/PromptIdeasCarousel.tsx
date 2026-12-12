@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { setHidePromptIdeas } from "../models/settings";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
@@ -33,6 +34,7 @@ interface Props {
 
 export function PromptIdeasCarousel({ onUsePrompt, onDismiss }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const PROMPT_IDEAS = t("promptIdeasCarousel.items", { returnObjects: true }) as PromptIdea[];
@@ -127,8 +129,8 @@ export function PromptIdeasCarousel({ onUsePrompt, onDismiss }: Props) {
             <Switch
               value={dontShowAgain}
               onValueChange={setDontShowAgain}
-              trackColor={{ false: colors.border.elevated, true: colors.emerald[600] }}
-              thumbColor={dontShowAgain ? colors.emerald[400] : colors.text.dim}
+              trackColor={{ false: colors.border.elevated, true: kc.accent }}
+              thumbColor={dontShowAgain ? kc.accentText : colors.text.dim}
             />
             <Text style={styles.dismissLabel}>{t("promptIdeasCarousel.dontShowAgain")}</Text>
           </Pressable>
@@ -141,7 +143,9 @@ export function PromptIdeasCarousel({ onUsePrompt, onDismiss }: Props) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   overlay: {
     position: "absolute",
     top: 0,
@@ -200,8 +204,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     fontSize: 32,
   },
   categoryPill: {
-    backgroundColor: colors.cyan.bgSubtle,
-    borderColor: colors.cyan.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
     borderWidth: 1,
     borderRadius: radii.xs,
     paddingHorizontal: 8,
@@ -209,7 +213,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   category: {
     ...typography.ui.caption,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "700",
   },
   prompt: {
@@ -232,7 +236,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     backgroundColor: colors.bg.subtle,
   },
   dotActive: {
-    backgroundColor: colors.emerald[400],
+    backgroundColor: k.accent,
     width: 14,
   },
   navRow: {
@@ -245,7 +249,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     paddingVertical: 10,
     backgroundColor: colors.bg.subtle,
     borderRadius: 9999,
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: "center",
   },
   navBtnDisabled: {
@@ -253,22 +257,22 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   navBtnText: {
     ...typography.ui.caption,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "700",
   },
   useBtn: {
     flex: 1,
-    backgroundColor: colors.emerald[600],
+    backgroundColor: k.accent,
     borderRadius: 9999,
     paddingVertical: 12,
     alignItems: "center",
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: "center",
   },
   useBtnText: {
     ...typography.ui.titleSm,
     fontSize: 13,
-    color: colors.text.inverse,
+    color: k.buttonPrimaryText,
     fontWeight: "800",
   },
   dismissRow: {
@@ -291,9 +295,10 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   dismissBtn: {
     ...typography.ui.caption,
-    color: colors.crimson[400],
+    color: k.dangerText,
     fontWeight: "600",
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: "center",
   },
 });
+};

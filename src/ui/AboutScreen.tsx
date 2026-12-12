@@ -10,6 +10,7 @@ import { Pressable } from "./components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
@@ -70,6 +71,7 @@ function QrViews({ text, size = 120 }: { text: string; size?: number }) {
 
 export function AboutScreen({ onClose }: { onClose: () => void }) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   const { t } = useTranslation();
@@ -269,6 +271,7 @@ export function AboutScreen({ onClose }: { onClose: () => void }) {
 
 const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     container: ui.page,
     header: ui.topBar,
@@ -307,7 +310,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       color: colors.text.secondary,
     },
     versionBadge: {
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
       paddingHorizontal: 12,
       paddingVertical: 4,
       borderRadius: calmRadii.pill,
@@ -315,7 +318,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     versionText: {
       ...typography.ui.micro,
-      color: colors.emerald[600],
+      color: k.accentText,
       fontWeight: "700",
     },
     card: ui.card,
@@ -326,7 +329,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     actionBtnText: ui.primaryButtonText,
     repoText: {
       ...typography.mono.xs,
-      color: colors.text.accentEmerald,
+      color: k.accentText,
     },
     supportBlock: {
       marginTop: calmSpacing.comfortable,
@@ -343,7 +346,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     supportCopied: {
       ...typography.ui.micro,
-      color: colors.emerald[600],
+      color: k.accentText,
       fontWeight: "700",
     },
   });

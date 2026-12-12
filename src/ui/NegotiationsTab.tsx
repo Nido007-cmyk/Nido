@@ -17,6 +17,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Alert } fr
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import { calmSpacing } from "./theme/calm";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -43,6 +44,7 @@ interface P2PContact {
 
 export function NegotiationsTab() {
   const { colors } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { t, i18n } = useTranslation();
   const [sessions, setSessions] = useState<NegotiationSession[]>(() =>
@@ -414,7 +416,7 @@ export function NegotiationsTab() {
               return (
                 <View key={session.negotiationId} style={styles.activeCard}>
                   <View style={styles.activePeerRow}>
-                    <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+                    <NidoIcon name="check" size={14} color={kc.accentText} />
                     <Text style={styles.activePeer}>{peerName}</Text>
                   </View>
                   <Text style={styles.activeDesc} numberOfLines={3}>
@@ -580,8 +582,9 @@ export function NegotiationsTab() {
   );
 }
 
-const getStyles = (colors: Colors) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: colors.bg.black,
@@ -608,7 +611,7 @@ const getStyles = (colors: Colors) =>
       marginTop: 4,
     },
     deleteButtonText: {
-      color: colors.crimson[400],
+      color: k.dangerText,
       fontFamily: fontFamilies.sans,
       fontSize: 13,
       fontWeight: "600",
@@ -618,7 +621,7 @@ const getStyles = (colors: Colors) =>
       borderRadius: 8,
       padding: calmSpacing.cozy,
       borderLeftWidth: 3,
-      borderLeftColor: colors.emerald[500],
+      borderLeftColor: k.accentText,
     },
     outgoingTitle: {
       color: colors.text.primary,
@@ -654,7 +657,7 @@ const getStyles = (colors: Colors) =>
       borderRadius: 8,
       padding: calmSpacing.cozy,
       borderLeftWidth: 3,
-      borderLeftColor: colors.emerald[500],
+      borderLeftColor: k.accentText,
     },
     activePeerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     activePeer: {
@@ -677,16 +680,16 @@ const getStyles = (colors: Colors) =>
     },
     // TESTFIX-2026-10-08 (Fix 7): estilos de tareas delegadas.
     taskRequestButton: {
-      backgroundColor: colors.emerald[500],
+      backgroundColor: k.accent,
       borderRadius: 9999,
       padding: 10,
       alignItems: "center",
       marginTop: 8,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     taskRequestButtonText: {
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
       fontSize: 13,
@@ -696,7 +699,7 @@ const getStyles = (colors: Colors) =>
       borderRadius: 8,
       padding: calmSpacing.cozy,
       borderLeftWidth: 3,
-      borderLeftColor: colors.emerald[500],
+      borderLeftColor: k.accentText,
     },
     taskResultText: {
       color: colors.text.secondary,
@@ -704,16 +707,16 @@ const getStyles = (colors: Colors) =>
       fontSize: 13,
     },
     proposeButton: {
-      backgroundColor: colors.emerald[500],
+      backgroundColor: k.accent,
       borderRadius: 9999,
       padding: calmSpacing.cozy,
       alignItems: "center",
       marginTop: calmSpacing.comfortable,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     proposeButtonText: {
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
     modalOverlay: {
@@ -754,7 +757,7 @@ const getStyles = (colors: Colors) =>
       marginBottom: 6,
     },
     contactSelected: {
-      borderColor: colors.emerald[500],
+      borderColor: k.accent,
       borderWidth: 2,
     },
     contactName: {
@@ -783,9 +786,10 @@ const getStyles = (colors: Colors) =>
       padding: 10,
     },
     modalSend: {
-      backgroundColor: colors.emerald[500],
+      backgroundColor: k.accent,
       borderRadius: 8,
       padding: 10,
       paddingHorizontal: 20,
     },
   });
+};

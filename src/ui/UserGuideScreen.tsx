@@ -23,6 +23,7 @@ import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { makeSurfaces } from "./theme/surfaces";
@@ -45,6 +46,7 @@ interface Props {
 
 export function UserGuideScreen({ onClose, onTryExample }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
@@ -87,7 +89,7 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <NidoIcon name="compass" size={20} color={colors.text.accentEmerald} />
+          <NidoIcon name="compass" size={20} color={kc.accentText} />
           <Text style={styles.headerTitle} numberOfLines={1}>
             {t("guide.drawer")}
           </Text>
@@ -129,7 +131,7 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
           <View key={mod.id} style={styles.module}>
             <View style={styles.moduleHead}>
               <View style={styles.moduleIcon}>
-                <NidoIcon name={MODULE_ICON[mod.id] ?? "compass"} size={16} color={colors.text.accentEmerald} />
+                <NidoIcon name={MODULE_ICON[mod.id] ?? "compass"} size={16} color={kc.accentText} />
               </View>
               <Text style={styles.moduleTitle} accessibilityRole="header">
                 {t(`guide.modules.${mi}.title`)}
@@ -157,7 +159,7 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
                     accessibilityLabel={t(`${base}.title`)}
                   >
                     <View style={[styles.check, seen && styles.checkSeen]}>
-                      {seen ? <NidoIcon name="check" size={12} color={colors.text.inverse} /> : null}
+                      {seen ? <NidoIcon name="check" size={12} color={kc.textOnAccent} /> : null}
                     </View>
                     <Text style={styles.lessonTitle}>{t(`${base}.title`)}</Text>
                     <NidoIcon name={isOpen ? "chev-up" : "chev-down"} size={14} color={colors.text.dim} />
@@ -206,7 +208,7 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
                                   accessibilityRole="button"
                                   accessibilityLabel={`${t("guide.try")}: ${ex}`}
                                 >
-                                  <NidoIcon name="chat" size={13} color={colors.text.accentEmerald} />
+                                  <NidoIcon name="chat" size={13} color={kc.accentText} />
                                   <Text style={styles.exampleText}>{ex}</Text>
                                 </Pressable>
                               );
@@ -217,7 +219,7 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
 
                       {tip.length > 0 && (
                         <View style={styles.note}>
-                          <NidoIcon name="info" size={16} color={colors.text.accentEmerald} />
+                          <NidoIcon name="info" size={16} color={kc.accentText} />
                           <Text style={[styles.noteText, styles.noteTextFlex]}>{`${t("guide.tip")}: ${tip}`}</Text>
                         </View>
                       )}
@@ -246,6 +248,7 @@ const MODULE_ICON: Record<string, IconName> = {
 
 const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
     header: {
@@ -265,7 +268,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     title: { ...typography.ui.headline, color: colors.text.heading },
     subtitle: { ...ui.body, color: colors.text.secondary },
     progressTrack: { height: 8, borderRadius: 4, backgroundColor: colors.bg.cardElevated, overflow: "hidden", marginTop: 6 },
-    progressFill: { height: 8, borderRadius: 4, backgroundColor: colors.emerald[500] },
+    progressFill: { height: 8, borderRadius: 4, backgroundColor: k.accent },
     progress: { ...ui.caption, color: colors.text.secondary },
     module: { gap: 10 },
     moduleHead: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -275,7 +278,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
     },
     moduleTitle: { ...typography.ui.title, color: colors.text.heading, flex: 1 },
     moduleCard: { ...ui.card, gap: 0, padding: 0, overflow: "hidden" },
@@ -291,7 +294,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       alignItems: "center",
       justifyContent: "center",
     },
-    checkSeen: { backgroundColor: colors.emerald[500], borderColor: colors.emerald[500] },
+    checkSeen: { backgroundColor: k.accent, borderColor: k.accent },
     lessonTitle: { ...typography.ui.body, color: colors.text.primary, fontWeight: "700", flex: 1 },
     lessonBody: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
     block: { gap: 8 },
@@ -304,25 +307,25 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
       marginTop: 1,
     },
-    stepNumText: { ...typography.ui.caption, color: colors.text.accentEmerald, fontWeight: "700" },
+    stepNumText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
     stepText: { flex: 1 },
     examples: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     example: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      minHeight: 40,
+      minHeight: 48,
       paddingVertical: 8,
       paddingHorizontal: 14,
       borderRadius: 20,
       borderWidth: 1,
-      borderColor: colors.emerald.border,
-      backgroundColor: colors.emerald.bgSubtle,
+      borderColor: k.accent,
+      backgroundColor: k.accentSoft,
     },
-    exampleText: { ...typography.ui.subtext, color: colors.text.accentEmerald, fontWeight: "700", flexShrink: 1 },
+    exampleText: { ...typography.ui.subtext, color: k.accentText, fontWeight: "700", flexShrink: 1 },
     note: { ...ui.note, flexDirection: "row", alignItems: "flex-start", gap: 10 },
     noteText: ui.noteText,
     noteTextFlex: { flex: 1 },
