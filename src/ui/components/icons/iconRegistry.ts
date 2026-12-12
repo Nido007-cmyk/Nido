@@ -5,13 +5,14 @@
  */
 
 /**
- * NIDO internal icon system v1 — registry.
+ * NIDO internal icon system — registry.
  *
- * Maps the 40 frozen icon names (see ~/workspace/icon-system/frozen-v1/,
- * FINAL APPROVED 2026-09-28) to their production PNG assets.
+ * Maps the 40 frozen icon names (frozen-v1, FINAL APPROVED 2026-09-28)
+ * and the shared-UI glyphs (v2, vector source in tokens/nido.icons.json,
+ * the same file NIDO PC uses) to their production PNG assets.
  *
- * Assets are two-layer white-on-transparent PNGs rendered from the frozen
- * vector source at @1x/@2x/@3x/@4x; `NidoIcon` tints them at runtime with
+ * Assets are two-layer white-on-transparent PNGs at @1x/@2x/@3x/@4x (the
+ * v2 ones rendered by scripts/render-icons.mjs); `NidoIcon` tints them at runtime with
  * the theme's `icon.ink` / `icon.gold` tokens. `require()` paths MUST stay
  * string literals — Metro statically analyzes them.
  *
@@ -60,11 +61,39 @@ export const ICON_NAMES = [
   "chev-up",
   "chev-down",
   "chev-right",
+  // UI común (v2): tokens/nido.icons.json, pintados con scripts/render-icons.mjs
+  "agenda",
+  "backup",
+  "bell",
+  "bolt",
+  "clock",
+  "edit",
+  "emergency",
+  "eye",
+  "eye-off",
+  "flask",
+  "heart-pulse",
+  "library",
+  "link",
+  "lock",
+  "loop",
+  "moon",
+  "more",
+  "nest",
+  "phone",
+  "share",
+  "snowflake",
+  "sun",
+  "swap",
+  "theme-system",
+  "thinking",
+  "upload",
+  "user",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
 
-/** Icons carrying a gold accent layer (13 of 40). Must match frozen-v1. */
+/** Icons carrying a gold accent layer: the 13 of frozen-v1 plus the v2 ones whose twoTone is true. */
 export const TWO_TONE_ICONS: ReadonlySet<IconName> = new Set<IconName>([
   "new-chat",
   "memory",
@@ -79,6 +108,14 @@ export const TWO_TONE_ICONS: ReadonlySet<IconName> = new Set<IconName>([
   "ideas",
   "telemetry",
   "wizard",
+  // UI común (v2)
+  "agenda",
+  "emergency",
+  "flask",
+  "heart-pulse",
+  "lock",
+  "nest",
+  "thinking",
 ]);
 
 const INK: Record<IconName, ImageRequireSource> = {
@@ -122,6 +159,33 @@ const INK: Record<IconName, ImageRequireSource> = {
   "chev-up": require("../../../../assets/icons/ink/nido-chev-up.png"),
   "chev-down": require("../../../../assets/icons/ink/nido-chev-down.png"),
   "chev-right": require("../../../../assets/icons/ink/nido-chev-right.png"),
+  "agenda": require("../../../../assets/icons/ink/nido-agenda.png"),
+  "backup": require("../../../../assets/icons/ink/nido-backup.png"),
+  "bell": require("../../../../assets/icons/ink/nido-bell.png"),
+  "bolt": require("../../../../assets/icons/ink/nido-bolt.png"),
+  "clock": require("../../../../assets/icons/ink/nido-clock.png"),
+  "edit": require("../../../../assets/icons/ink/nido-edit.png"),
+  "emergency": require("../../../../assets/icons/ink/nido-emergency.png"),
+  "eye": require("../../../../assets/icons/ink/nido-eye.png"),
+  "eye-off": require("../../../../assets/icons/ink/nido-eye-off.png"),
+  "flask": require("../../../../assets/icons/ink/nido-flask.png"),
+  "heart-pulse": require("../../../../assets/icons/ink/nido-heart-pulse.png"),
+  "library": require("../../../../assets/icons/ink/nido-library.png"),
+  "link": require("../../../../assets/icons/ink/nido-link.png"),
+  "lock": require("../../../../assets/icons/ink/nido-lock.png"),
+  "loop": require("../../../../assets/icons/ink/nido-loop.png"),
+  "moon": require("../../../../assets/icons/ink/nido-moon.png"),
+  "more": require("../../../../assets/icons/ink/nido-more.png"),
+  "nest": require("../../../../assets/icons/ink/nido-nest.png"),
+  "phone": require("../../../../assets/icons/ink/nido-phone.png"),
+  "share": require("../../../../assets/icons/ink/nido-share.png"),
+  "snowflake": require("../../../../assets/icons/ink/nido-snowflake.png"),
+  "sun": require("../../../../assets/icons/ink/nido-sun.png"),
+  "swap": require("../../../../assets/icons/ink/nido-swap.png"),
+  "theme-system": require("../../../../assets/icons/ink/nido-theme-system.png"),
+  "thinking": require("../../../../assets/icons/ink/nido-thinking.png"),
+  "upload": require("../../../../assets/icons/ink/nido-upload.png"),
+  "user": require("../../../../assets/icons/ink/nido-user.png"),
 };
 
 const GOLD: Record<IconName, ImageRequireSource> = {
@@ -144,7 +208,7 @@ export function hasGoldLayer(name: IconName): boolean {
   return TWO_TONE_ICONS.has(name);
 }
 
-/** Type guard: true when a string is one of the 40 frozen icon names. */
+/** Type guard: true when a string is a registered icon name. */
 const NAME_SET: ReadonlySet<string> = new Set<string>(ICON_NAMES);
 export function isIconName(value: string): value is IconName {
   return NAME_SET.has(value);
