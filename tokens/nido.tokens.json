@@ -1,0 +1,341 @@
+{
+  "$description": "Sistema visual común de NIDO (móvil y PC). Fuente única: este fichero es idéntico en los repos Nido y nido-pc-dev. No se edita a mano en un solo repo: se cambia en los dos y se regenera (node scripts/build-tokens.mjs).",
+  "version": 1,
+  "primitive": {
+    "paper.0": "#FFFFFF",
+    "paper.50": "#F6F4EF",
+    "paper.100": "#EFECE5",
+    "paper.150": "#E9E5DC",
+    "paper.200": "#E4E0D7",
+    "paper.300": "#D3CEC3",
+    "ink.900": "#15201A",
+    "ink.700": "#4B564E",
+    "ink.600": "#5A645C",
+    "ink.500": "#7E857E",
+    "night.950": "#0E1411",
+    "night.925": "#121A15",
+    "night.900": "#172019",
+    "night.850": "#1F2A23",
+    "night.800": "#222C25",
+    "night.750": "#2A362E",
+    "night.700": "#3A473E",
+    "night.500": "#6E7A71",
+    "night.300": "#A6B0A8",
+    "night.250": "#AEB8B0",
+    "night.50": "#EEF1EC",
+    "pine.700": "#174A38",
+    "pine.600": "#1E5B45",
+    "pine.500": "#2F8A63",
+    "pine.100": "#DCEBE3",
+    "mint.300": "#9AD6B8",
+    "mint.400": "#7CC4A2",
+    "mint.500": "#66B08E",
+    "amber.400": "#B07C2A",
+    "amber.700": "#8A5A12",
+    "amber.300": "#E3B868",
+    "crimson.300": "#FF8A7A",
+    "crimson.500": "#C93426",
+    "crimson.600": "#B42318",
+    "crimson.700": "#912018",
+    "white": "#FFFFFF",
+    "glyph.ink": "#1A201A",
+    "glyph.gold": "#A87F2B",
+    "glyph.inkNight": "#F7F5F0",
+    "glyph.goldNight": "#E8C56B",
+    "mint.900": "#1E3A2E"
+  },
+  "semantic": {
+    "light": {
+      "bg.page": "{paper.50}",
+      "bg.surface": "{paper.0}",
+      "bg.raised": "{paper.100}",
+      "bg.sunken": "{paper.150}",
+      "text.primary": "{ink.900}",
+      "text.secondary": "{ink.700}",
+      "text.tertiary": "{ink.600}",
+      "text.onAccent": "{white}",
+      "text.onDanger": "{white}",
+      "accent": "{pine.600}",
+      "accent.text": "{pine.700}",
+      "accent.soft": "{pine.100}",
+      "border.subtle": "{paper.100}",
+      "border.default": "{paper.200}",
+      "border.elevated": "{paper.300}",
+      "border.strong": "{ink.500}",
+      "warning.icon": "{amber.400}",
+      "warning.text": "{amber.700}",
+      "danger": "{crimson.600}",
+      "danger.text": "{crimson.700}",
+      "focus.ring": "{pine.600}",
+      "icon.ink": "{glyph.ink}",
+      "icon.gold": "{glyph.gold}"
+    },
+    "dark": {
+      "bg.page": "{night.950}",
+      "bg.surface": "{night.900}",
+      "bg.raised": "{night.850}",
+      "bg.sunken": "{night.925}",
+      "text.primary": "{night.50}",
+      "text.secondary": "{night.250}",
+      "text.tertiary": "{night.300}",
+      "text.onAccent": "{night.950}",
+      "text.onDanger": "{white}",
+      "accent": "{mint.400}",
+      "accent.text": "{mint.300}",
+      "accent.soft": "{mint.900}",
+      "border.subtle": "{night.800}",
+      "border.default": "{night.750}",
+      "border.elevated": "{night.700}",
+      "border.strong": "{night.500}",
+      "warning.icon": "{amber.300}",
+      "warning.text": "{amber.300}",
+      "danger": "{crimson.500}",
+      "danger.text": "{crimson.300}",
+      "focus.ring": "{mint.400}",
+      "icon.ink": "{glyph.inkNight}",
+      "icon.gold": "{glyph.goldNight}"
+    }
+  },
+  "component": {
+    "button.primary.bg": "{accent}",
+    "button.primary.text": "{text.onAccent}",
+    "button.danger.bg": "{danger}",
+    "button.danger.text": "{text.onDanger}",
+    "field.border": "{border.strong}",
+    "field.bg": "{bg.surface}",
+    "card.bg": "{bg.surface}",
+    "card.border": "{border.default}",
+    "divider": "{border.subtle}"
+  },
+  "contrast": [
+    {
+      "fg": "text.primary",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "bg.sunken"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "text.secondary",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "bg.sunken"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "text.tertiary",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "bg.sunken"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "accent",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "bg.sunken"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "accent.text",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "bg.sunken",
+        "accent.soft"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "warning.text",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "bg.sunken"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "danger.text",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "bg.sunken"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "text.onAccent",
+      "on": [
+        "accent"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "text.onDanger",
+      "on": [
+        "danger"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "border.strong",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "bg.sunken"
+      ],
+      "min": 3
+    },
+    {
+      "fg": "focus.ring",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "bg.sunken"
+      ],
+      "min": 3
+    },
+    {
+      "fg": "warning.icon",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised"
+      ],
+      "min": 3,
+      "note": "En claro mide 2,90 sobre bg.sunken: el icono de aviso no va sobre ese fondo."
+    }
+  ],
+  "type": {
+    "family.sans": "Atkinson Hyperlegible Next",
+    "family.serif": "Source Serif 4",
+    "caption": {
+      "size": 12,
+      "line": 16,
+      "weight": 500,
+      "family": "sans"
+    },
+    "label": {
+      "size": 13,
+      "line": 18,
+      "weight": 600,
+      "family": "sans"
+    },
+    "body": {
+      "size": 15,
+      "line": 22,
+      "weight": 400,
+      "family": "sans",
+      "pc": {
+        "size": 16,
+        "line": 24
+      }
+    },
+    "bodyLg": {
+      "size": 17,
+      "line": 26,
+      "weight": 400,
+      "family": "sans"
+    },
+    "title": {
+      "size": 20,
+      "line": 26,
+      "weight": 700,
+      "family": "sans"
+    },
+    "titleLg": {
+      "size": 24,
+      "line": 30,
+      "weight": 600,
+      "family": "serif"
+    },
+    "display": {
+      "size": 28,
+      "line": 34,
+      "weight": 600,
+      "family": "serif"
+    },
+    "mono": {
+      "size": 13,
+      "line": 18,
+      "weight": 400,
+      "family": "mono"
+    },
+    "minSize": 12
+  },
+  "space": {
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 16,
+    "5": 20,
+    "6": 24,
+    "8": 32,
+    "12": 48,
+    "screen.mobile": 16,
+    "screen.pc": 24
+  },
+  "radius": {
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 20,
+    "pill": 9999
+  },
+  "elevation": {
+    "flat": {
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    },
+    "raised": {
+      "y": 2,
+      "blur": 8,
+      "opacity": 0.06
+    },
+    "overlay": {
+      "y": 12,
+      "blur": 32,
+      "opacity": 0.14
+    },
+    "darkShadows": false
+  },
+  "motion": {
+    "fast": 120,
+    "base": 200,
+    "slow": 240,
+    "reduced": 150,
+    "curve": "ease-out",
+    "curveBezier": [
+      0,
+      0,
+      0.58,
+      1
+    ],
+    "distanceMin": 8,
+    "distanceMax": 16
+  },
+  "touch": {
+    "mobile": 48,
+    "pc": 40,
+    "pcNarrow": 44
+  }
+}
