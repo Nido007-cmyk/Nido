@@ -149,9 +149,9 @@ export function describePolicyConfirmation(
   if (tool === "remember_fact" || tool === "save_note" || tool === "create_reminder") {
     const content =
       tool === "save_note"
-        ? [str(args.title), str(args.body)].filter(Boolean).join(" — ")
+        ? [str(args.title), str(args.body)].filter(Boolean).join(": ")
         : tool === "create_reminder"
-          ? [str(args.text), str(args.at)].filter(Boolean).join(" — ")
+          ? [str(args.text), str(args.at)].filter(Boolean).join(", ")
           : str(args.content);
     return withOrigin({ title: T.saveTitle[lang], message: fill(T.saveMessage[lang], { content }) });
   }

@@ -62,7 +62,7 @@ export const daylightTheme = {
   id: "daylight" as ThemeId,
   name: "Daylight",
   icon: "☀️",
-  description: "Light theme — the primary NIDO look",
+  description: "Light theme, the primary NIDO look",
   bg: {
     black: L.bgPage,
     terminal: L.bgPage,
@@ -151,7 +151,7 @@ export const nightGardenTheme = {
   id: "nightgarden" as ThemeId,
   name: "Night Garden",
   icon: "🌙",
-  description: "Dark theme — designed for low light",
+  description: "Dark theme, designed for low light",
   bg: {
     black: D.bgPage,
     terminal: D.bgPage,

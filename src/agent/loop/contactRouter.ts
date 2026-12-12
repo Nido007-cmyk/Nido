@@ -421,7 +421,7 @@ export function formatContactList(matches: ContactMatch[], lang: RouterLang): st
   return (
     contactMessage("found", lang) +
     "\n" +
-    matches.map((c) => `• ${c.name} — ${c.phones[0] ?? none}`).join("\n")
+    matches.map((c) => `• ${c.name}: ${c.phones[0] ?? none}`).join("\n")
   );
 }
 
