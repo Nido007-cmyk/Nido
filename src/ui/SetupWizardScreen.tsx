@@ -15,7 +15,7 @@
  * T-005: restartAllDownloads() restarts from zero; it is never called
  * "resume".
  */
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -30,7 +30,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType } from "../services/haptics";
 import { useTranslation } from "react-i18next";
 import { NidoMascot } from "./components/calm/NidoMascot";
-import { NidoIcon } from "./components/icons/NidoIcon";
+import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import * as FileSystem from "expo-file-system/legacy";
 import { getDeviceTotalRamBytes } from "ram-monitor";
 import { activateKeepAwake, deactivateKeepAwake } from "expo-keep-awake";
@@ -63,10 +63,8 @@ import {
   packIdForEmbedding,
 } from "../rag/embeddingSwitch";
 import { countChunkVectors, resetEmbeddingsForModel } from "../rag/db";
-import { useTheme } from "./theme";
-import type { Colors } from "./theme/colors";
+import { Button, fontFace, radius, space, useKit, type Kit } from "./kit";
 import { LanguageSelector } from "./components/LanguageSelector";
-import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { displayLang, formatInt } from "../utils/safeFormat";
 import { errorReason } from "./userFacingError";
 import { useReadingGutter } from "./useReadingGutter";
@@ -144,23 +142,23 @@ function SegProgress({
   labels: string[];
   progress?: number;
 }) {
-  const { colors, typography: tp } = useTheme();
+  const kit = useKit();
   return (
-    <View style={segStyles.row} accessibilityRole="progressbar">
+    <View style={segStyles.row}>
       {labels.map((label, i) => {
         const done = i < current;
         const active = i === current;
         const fill = done ? 1 : active ? progress ?? 0 : 0;
         return (
           <View key={label} style={segStyles.seg}>
-            <View style={[segStyles.track, { backgroundColor: colors.border.default }]}>
+            <View style={[segStyles.track, { backgroundColor: kit.c.borderDefault }]}>
               {fill > 0 && (
                 <View
                   style={[
                     segStyles.fill,
                     {
                       width: `${Math.max(fill * 100, 6)}%`,
-                      backgroundColor: colors.text.accentEmerald,
+                      backgroundColor: kit.c.accent,
                     },
                   ]}
                 />
@@ -169,15 +167,9 @@ function SegProgress({
             <Text
               style={[
                 segStyles.label,
-                tp.ui.caption,
-                {
-                  color: active
-                    ? colors.text.primary
-                    : done
-                    ? colors.text.secondary
-                    : colors.text.muted,
-                  fontWeight: active ? "700" : "500",
-                },
+                kit.text("caption"),
+                active && fontFace("sans", 700),
+                { color: active ? kit.c.textPrimary : kit.c.textSecondary },
               ]}
               numberOfLines={1}
             >
@@ -193,37 +185,32 @@ function SegProgress({
 const segStyles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    gap: calmSpacing.cozy,
-    paddingHorizontal: calmSpacing.airy,
-    paddingTop: calmSpacing.comfortable,
-    paddingBottom: calmSpacing.cozy,
+    gap: space[2],
+    paddingHorizontal: space[5],
+    paddingTop: space[4],
+    paddingBottom: space[2],
   },
   seg: { flex: 1, gap: 6 },
   track: {
     height: 4,
-    borderRadius: calmRadii.pill,
+    borderRadius: radius.pill,
     overflow: "hidden",
   },
   fill: {
     height: 4,
-    borderRadius: calmRadii.pill,
+    borderRadius: radius.pill,
   },
   label: {
     textAlign: "center",
   },
 });
 
-/** Tier 2 progress bar: 8dp track in the line color, accent fill. */
+/** Barra de progreso: pista en el color de línea, relleno de acento (o aviso). */
 function Bar({ value, tone }: { value: number; tone?: "accent" | "ok" | "warn" }) {
-  const { colors } = useTheme();
-  const fillColor =
-    tone === "ok"
-      ? colors.emerald[500]
-      : tone === "warn"
-      ? colors.amber[500]
-      : colors.text.accentEmerald;
+  const kit = useKit();
+  const fillColor = tone === "warn" ? kit.c.warningIcon : kit.c.accent;
   return (
-    <View style={[barStyles.track, { backgroundColor: colors.border.default }]}>
+    <View style={[barStyles.track, { backgroundColor: kit.c.borderDefault }]}>
       <View
         style={[
           barStyles.fill,
@@ -237,21 +224,24 @@ function Bar({ value, tone }: { value: number; tone?: "accent" | "ok" | "warn" }
 const barStyles = StyleSheet.create({
   track: {
     height: 8,
-    borderRadius: calmRadii.pill,
+    borderRadius: radius.pill,
     overflow: "hidden",
   },
   fill: {
     height: 8,
-    borderRadius: calmRadii.pill,
+    borderRadius: radius.pill,
   },
 });
 
-/** Small tinted icon badge; glyphs are drawn with plain Views (no emoji). */
-function IconBadge({ children }: { children: React.ReactNode }) {
-  const { colors } = useTheme();
+/**
+ * Insignia del icono de cada tarjeta del paso 1. UI común (2026-12-12): los
+ * cuatro dibujos hechos con Views pasan a los iconos del registro.
+ */
+function IconBadge({ name }: { name: IconName }) {
+  const kit = useKit();
   return (
-    <View style={[badgeStyles.badge, { backgroundColor: colors.emerald.bgSubtle }]}>
-      {children}
+    <View style={[badgeStyles.badge, { backgroundColor: kit.c.accentSoft }]}>
+      <NidoIcon name={name} size={22} color={kit.c.accentText} goldColor={kit.c.accentGold} />
     </View>
   );
 }
@@ -260,119 +250,39 @@ const badgeStyles = StyleSheet.create({
   badge: {
     width: 40,
     height: 40,
-    borderRadius: calmRadii.gentle,
+    borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
   },
 });
 
-function BarsGlyph() {
-  const { colors } = useTheme();
-  const c = colors.text.accentEmerald;
-  return (
-    <View style={{ gap: 3.5, alignItems: "center" }}>
-      {[14, 14, 9].map((w, i) => (
-        <View key={i} style={{ width: w, height: 2.5, borderRadius: 2, backgroundColor: c }} />
-      ))}
-    </View>
-  );
-}
-
-function LayersGlyph() {
-  const { colors } = useTheme();
-  const c = colors.text.accentEmerald;
-  return (
-    <View style={{ alignItems: "center", justifyContent: "center" }}>
-      <View
-        style={{
-          width: 18,
-          height: 12,
-          borderRadius: 3,
-          borderWidth: 2.5,
-          borderColor: c,
-          transform: [{ translateY: 3 }],
-        }}
-      />
-      <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: c }} />
-    </View>
-  );
-}
-
-function LockGlyph() {
-  const { colors } = useTheme();
-  const c = colors.text.accentEmerald;
-  return (
-    <View style={{ alignItems: "center" }}>
-      <View
-        style={{
-          width: 12,
-          height: 10,
-          borderWidth: 2.5,
-          borderBottomWidth: 0,
-          borderColor: c,
-          borderTopLeftRadius: 6,
-          borderTopRightRadius: 6,
-          marginBottom: -2,
-        }}
-      />
-      <View style={{ width: 18, height: 13, borderRadius: 3, backgroundColor: c }} />
-    </View>
-  );
-}
-
-function GlobeGlyph() {
-  const { colors } = useTheme();
-  const c = colors.text.accentEmerald;
-  return (
-    <View style={{ alignItems: "center", justifyContent: "center" }}>
-      <View
-        style={{
-          width: 19,
-          height: 19,
-          borderRadius: 10,
-          borderWidth: 2.5,
-          borderColor: c,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <View style={{ width: 14, height: 2.5, borderRadius: 2, backgroundColor: c }} />
-      </View>
-    </View>
-  );
-}
-
-/** Verdict check / warning mark used in the device cards. */
+/** Marca del veredicto en las tarjetas del aparato: visto o aviso. */
 function VerdictMark({ ok }: { ok: boolean }) {
-  const { colors, typography: tp } = useTheme();
+  const kit = useKit();
   return (
     <View
       style={[
         verdictStyles.mark,
-        { backgroundColor: ok ? colors.emerald[500] : colors.amber[500] },
+        { backgroundColor: ok ? kit.c.accentSoft : kit.c.warningSoft },
       ]}
     >
-      <NidoIcon name={ok ? "check" : "warning"} size={12} color={colors.text.inverse} />
+      <NidoIcon name={ok ? "check" : "warning"} size={14} color={ok ? kit.c.accentText : kit.c.warningText} />
     </View>
   );
 }
 
 const verdictStyles = StyleSheet.create({
   mark: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-  },
-  glyph: {
-    fontWeight: "700",
-    lineHeight: 14,
   },
 });
 
 export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmergency, onOpenLibrary }: Props) {
-  const { colors, typography: tp, themeId } = useTheme();
+  const kit = useKit();
   const { t, i18n } = useTranslation();
   // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
   const readingGutter = useReadingGutter();
@@ -394,7 +304,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   // Where the count was when this screen started watching, for a time-left estimate.
   const seedStart = useRef<{ at: number; done: number } | null>(null);
 
-  const styles = makeStyles(colors);
+  const styles = useMemo(() => makeStyles(kit), [kit]);
 
   useEffect(
     () =>
@@ -686,21 +596,21 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   const renderStep1 = () => (
     <ScrollView contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false}>
       <NidoMascot role="welcome" size={120} />
-      <Text style={[styles.h1, tp.ui.headline, styles.center]}>{t("setupWizard.step1.title")}</Text>
-      <Text style={[styles.lead, tp.ui.bodyLg, styles.center]}>{t("setupWizard.step1.subtitle")}</Text>
+      <Text style={[styles.h1, styles.center]}>{t("setupWizard.step1.title")}</Text>
+      <Text style={[styles.lead, styles.center]}>{t("setupWizard.step1.subtitle")}</Text>
 
       {/* Memory */}
       <View style={styles.card}>
         <View style={styles.cardRow}>
-          <IconBadge><BarsGlyph /></IconBadge>
+          <IconBadge name="memory" />
           <View style={styles.cardTextCol}>
-            <Text style={[styles.cardHead, tp.ui.title]}>{t("setupWizard.step1.memoryTitle")}</Text>
+            <Text style={[styles.cardHead]}>{t("setupWizard.step1.memoryTitle")}</Text>
             {hardware.scanned ? (
-              <Text style={[styles.cardSub, tp.ui.subtext, styles.tabular]}>
+              <Text style={[styles.cardSub, styles.tabular]}>
                 {t("setupWizard.step1.totalOf", { total: formatGB(hardware.totalRamBytes) })}
               </Text>
             ) : (
-              <ActivityIndicator size="small" color={colors.text.accentEmerald} style={styles.inlineSpinner} />
+              <ActivityIndicator size="small" color={kit.c.accent} style={styles.inlineSpinner} />
             )}
           </View>
         </View>
@@ -709,7 +619,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             <Bar value={hardware.totalRamBytes > 0 ? 1 : 0} tone={ramOk ? "ok" : "warn"} />
             <View style={styles.verdictRow}>
               <VerdictMark ok={ramOk} />
-              <Text style={[styles.verdictText, tp.ui.body]}>
+              <Text style={[styles.verdictText]}>
                 {t(ramOk ? "setupWizard.step1.memoryOk" : "setupWizard.step1.memoryLow")}
               </Text>
             </View>
@@ -720,15 +630,15 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
       {/* Storage */}
       <View style={styles.card}>
         <View style={styles.cardRow}>
-          <IconBadge><LayersGlyph /></IconBadge>
+          <IconBadge name="download" />
           <View style={styles.cardTextCol}>
-            <Text style={[styles.cardHead, tp.ui.title]}>{t("setupWizard.step1.storageTitle")}</Text>
+            <Text style={[styles.cardHead]}>{t("setupWizard.step1.storageTitle")}</Text>
             {hardware.scanned ? (
-              <Text style={[styles.cardSub, tp.ui.subtext, styles.tabular]}>
+              <Text style={[styles.cardSub, styles.tabular]}>
                 {t("setupWizard.step1.freeOf", { free: formatGB(hardware.freeStorageBytes) })}
               </Text>
             ) : (
-              <ActivityIndicator size="small" color={colors.text.accentEmerald} style={styles.inlineSpinner} />
+              <ActivityIndicator size="small" color={kit.c.accent} style={styles.inlineSpinner} />
             )}
           </View>
         </View>
@@ -737,7 +647,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             <Bar value={1} tone={storageOk ? "ok" : "warn"} />
             <View style={styles.verdictRow}>
               <VerdictMark ok={storageOk} />
-              <Text style={[styles.verdictText, tp.ui.body]}>
+              <Text style={[styles.verdictText]}>
                 {t(storageOk ? "setupWizard.step1.storageOk" : "setupWizard.step1.storageLow")}
               </Text>
             </View>
@@ -748,10 +658,10 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
       {/* Private by design — frozen Tier 2 copy, do not reword. */}
       <View style={styles.card}>
         <View style={styles.cardRow}>
-          <IconBadge><LockGlyph /></IconBadge>
+          <IconBadge name="lock" />
           <View style={styles.cardTextCol}>
-            <Text style={[styles.cardHead, tp.ui.title]}>{t("setupWizard.step1.privateTitle")}</Text>
-            <Text style={[styles.cardSub, tp.ui.body]}>{t("setupWizard.step1.privateText")}</Text>
+            <Text style={[styles.cardHead]}>{t("setupWizard.step1.privateTitle")}</Text>
+            <Text style={[styles.cardSub]}>{t("setupWizard.step1.privateText")}</Text>
           </View>
         </View>
       </View>
@@ -759,24 +669,21 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
       {/* Language */}
       <View style={styles.card}>
         <View style={styles.cardRow}>
-          <IconBadge><GlobeGlyph /></IconBadge>
-          <Text style={[styles.cardHead, tp.ui.title]}>{t("setupWizard.step1.language")}</Text>
+          <IconBadge name="language" />
+          <Text style={[styles.cardHead]}>{t("setupWizard.step1.language")}</Text>
         </View>
         <LanguageSelector compact />
       </View>
 
       <View style={styles.footer}>
-        <Pressable
-          style={styles.primaryBtn}
+        <Button
+          label={t("setupWizard.step1.continue")}
           onPress={() => {
             impact(ImpactFeedbackStyle.Light);
             setStep(2);
           }}
-          accessibilityRole="button"
-          accessibilityLabel={t("setupWizard.step1.continue")}
-        >
-          <Text style={[styles.primaryBtnText, tp.ui.title]}>{t("setupWizard.step1.continue")}</Text>
-        </Pressable>
+          fullWidth
+        />
       </View>
     </ScrollView>
   );
@@ -794,8 +701,8 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
     const recommendedId = hardware.scanned ? preselectLlmId(hardware.totalRamBytes) : null;
     return (
       <View style={styles.modelSection}>
-        <Text style={[styles.sectionTitle, tp.ui.title]}>{t("setupWizard.step2.modelTitle")}</Text>
-        <Text style={[styles.sectionSub, tp.ui.body]}>{t("setupWizard.step2.modelSubtitle")}</Text>
+        <Text style={[styles.sectionTitle]}>{t("setupWizard.step2.modelTitle")}</Text>
+        <Text style={[styles.sectionSub]}>{t("setupWizard.step2.modelSubtitle")}</Text>
         {setupLlmChoices().map((m) => {
           const isSelected = setupLlm.id === m.id;
           const isRecommended = recommendedId !== null && recommendedId === m.id;
@@ -813,10 +720,10 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             >
               <View style={styles.tierHeader}>
                 <View style={styles.tierTitleRow}>
-                  <Text style={[styles.tierName, tp.ui.title]}>{m.label}</Text>
+                  <Text style={[styles.tierName]}>{m.label}</Text>
                   {isRecommended && (
                     <View style={styles.recommendedPill}>
-                      <Text style={[styles.recommendedText, tp.ui.caption]}>
+                      <Text style={[styles.recommendedText]}>
                         {t("setupWizard.step2.modelRecommendedForDevice")}
                       </Text>
                     </View>
@@ -826,8 +733,8 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
                   {isSelected && <View style={styles.radioDot} />}
                 </View>
               </View>
-              <Text style={[styles.tierDesc, tp.ui.body]}>{m.description}</Text>
-              <Text style={[styles.tierSize, tp.ui.subtext, styles.tabular]}>
+              <Text style={[styles.tierDesc]}>{m.description}</Text>
+              <Text style={[styles.tierSize, styles.tabular]}>
                 {t("setupWizard.step2.downloadSize", { size: formatGB(m.sizeBytes) })}
                 {" · "}
                 {t("setupWizard.step2.modelRam", { ram: ramNeeded })}
@@ -841,8 +748,8 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
 
   const renderStep2 = () => (
     <ScrollView contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false}>
-      <Text style={[styles.h1, tp.ui.headline]}>{t("setupWizard.step2.title")}</Text>
-      <Text style={[styles.lead, tp.ui.bodyLg]}>{t("setupWizard.step2.subtitle")}</Text>
+      <Text style={[styles.h1]}>{t("setupWizard.step2.title")}</Text>
+      <Text style={[styles.lead]}>{t("setupWizard.step2.subtitle")}</Text>
 
       {renderModelPicker()}
 
@@ -861,10 +768,10 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           >
             <View style={styles.tierHeader}>
               <View style={styles.tierTitleRow}>
-                <Text style={[styles.tierName, tp.ui.title]}>{tier.label}</Text>
+                <Text style={[styles.tierName]}>{tier.label}</Text>
                 {tier.id === "standard" && (
                   <View style={styles.recommendedPill}>
-                    <Text style={[styles.recommendedText, tp.ui.caption]}>
+                    <Text style={[styles.recommendedText]}>
                       {t("setupWizard.step2.recommended")}
                     </Text>
                   </View>
@@ -874,9 +781,9 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
                 {isSelected && <View style={styles.radioDot} />}
               </View>
             </View>
-            <Text style={[styles.tierDesc, tp.ui.body]}>{tier.description}</Text>
+            <Text style={[styles.tierDesc]}>{tier.description}</Text>
             {tierDownloadBytes(tier.corpusPackIds ?? []) > 0 && (
-              <Text style={[styles.tierSize, tp.ui.subtext, styles.tabular]}>
+              <Text style={[styles.tierSize, styles.tabular]}>
                 {t("setupWizard.step2.downloadSize", {
                   size: formatGB(tierDownloadBytes(tier.corpusPackIds ?? [])),
                 })}
@@ -887,43 +794,33 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
       })}
 
       <View style={styles.footerRow}>
-        <Pressable
-          style={styles.quietBtn}
-          onPress={() => setStep(1)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t("setupWizard.step2.back")}
-        >
-          <Text style={[styles.quietBtnText, tp.ui.title]}>{t("setupWizard.step2.back")}</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.primaryBtn, styles.footerRowPrimary]}
+        <Button label={t("setupWizard.step2.back")} onPress={() => setStep(1)} variant="tertiary" />
+        <Button
+          label={t("setupWizard.step2.startDownload")}
           onPress={handleStartDownloads}
-          accessibilityRole="button"
-          accessibilityLabel={t("setupWizard.step2.startDownload")}
-        >
-          <Text style={[styles.primaryBtnText, tp.ui.title]}>{t("setupWizard.step2.startDownload")}</Text>
-        </Pressable>
+          icon="download"
+          style={styles.footerRowPrimary}
+        />
       </View>
     </ScrollView>
   );
 
   const renderStep3 = () => (
     <ScrollView contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false}>
-      <Text style={[styles.h1, tp.ui.headline]}>{t("setupWizard.step3.title")}</Text>
-      <Text style={[styles.lead, tp.ui.bodyLg]}>{t("setupWizard.step3.subtitle")}</Text>
+      <Text style={[styles.h1]}>{t("setupWizard.step3.title")}</Text>
+      <Text style={[styles.lead]}>{t("setupWizard.step3.subtitle")}</Text>
 
       {!allAssetsPresent && (
         <View style={styles.card}>
           <Bar value={aggregateProgress} tone="accent" />
           <View style={styles.progressGap} />
-          <Text style={[styles.statusLine, tp.ui.title, styles.tabular]}>
+          <Text style={[styles.statusLine, styles.tabular]}>
             {t("setupWizard.step3.downloading", {
               done: formatGB(totalBytesWritten),
               total: formatGB(totalBytesExpected),
             })}
           </Text>
-          <Text style={[styles.statusSub, tp.ui.body, styles.tabular]}>
+          <Text style={[styles.statusSub, styles.tabular]}>
             {isAnyDownloading
               ? `${t("setupWizard.step3.timeLeft", {
                   time: formatEta(maxEta, t("setupWizard.estimating")),
@@ -942,7 +839,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
       {retryingAssets.length > 0 && (
         <View style={styles.noteCard}>
           {retryingAssets.map(({ asset, dl }) => (
-            <Text key={asset.id} style={[styles.noteText, tp.ui.body]}>
+            <Text key={asset.id} style={[styles.noteText]}>
               {t("setupWizard.step3.autoRetrying", {
                 seconds: dl.nextRetryInSeconds ?? 0,
                 attempt: dl.retryAttempt ?? 1,
@@ -955,20 +852,21 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
 
       {failedAssets.length > 0 && (
         <View style={styles.errorCard}>
-          <Text style={[styles.errorTitle, tp.ui.title]}>{t("setupWizard.step3.errorTitle")}</Text>
-          <Text style={[styles.errorText, tp.ui.body]}>{t("setupWizard.step3.errorText")}</Text>
+          <View style={styles.errorHead}>
+            <NidoIcon name="error" size={20} color={kit.c.dangerText} />
+            <Text style={[styles.errorTitle]}>{t("setupWizard.step3.errorTitle")}</Text>
+          </View>
+          <Text style={[styles.errorText]}>{t("setupWizard.step3.errorText")}</Text>
           {/* GAP-4 fix: mostrar qué asset falló y por qué (el dato ya existía, no se renderizaba) */}
           {failedAssets.map(({ asset, error }) => (
             <View key={asset.id} style={styles.failedAssetRow}>
-              <Text style={[styles.failedAssetLabel, tp.ui.body]}>{asset.label}</Text>
-              <Text style={[styles.failedAssetError, tp.ui.caption]} numberOfLines={2}>
+              <Text style={[styles.failedAssetLabel]}>{asset.label}</Text>
+              <Text style={[styles.failedAssetError]} numberOfLines={2}>
                 {error}
               </Text>
             </View>
           ))}
-          <Pressable style={styles.primaryBtn} onPress={retryFailedDownloads} accessibilityRole="button" accessibilityLabel={t("setupWizard.step3.tryAgain")}>
-            <Text style={[styles.primaryBtnText, tp.ui.title]}>{t("setupWizard.step3.tryAgain")}</Text>
-          </Pressable>
+          <Button label={t("setupWizard.step3.tryAgain")} onPress={retryFailedDownloads} icon="refresh" fullWidth />
         </View>
       )}
 
@@ -979,43 +877,37 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           abre las mismas capas de App y la descarga sigue. */}
       {(onOpenEmergency || onOpenLibrary) && (
         <View style={styles.card}>
-          <Text style={[styles.cardHead, tp.ui.title]}>{t("setupWizard.step3.whileYouWaitTitle")}</Text>
-          <Text style={[styles.cardSub, tp.ui.body]}>{t("setupWizard.step3.whileYouWaitText")}</Text>
+          <Text style={[styles.cardHead]}>{t("setupWizard.step3.whileYouWaitTitle")}</Text>
+          <Text style={[styles.cardSub]}>{t("setupWizard.step3.whileYouWaitText")}</Text>
           {onOpenEmergency && (
-            <Pressable
+            <Button
+              label={t("emergency.title")}
               onPress={onOpenEmergency}
-              accessibilityRole="button"
-              accessibilityLabel={t("emergency.title")}
+              variant="danger"
+              icon="emergency"
               testID="setup-step3-open-emergency"
-              style={styles.waitBtn}
-            >
-              <Text style={[styles.waitEmergencyText, tp.ui.title]}>{t("emergency.title")}</Text>
-            </Pressable>
+              fullWidth
+            />
           )}
           {onOpenLibrary && (
-            <Pressable
+            <Button
+              label={t("guideLibrary.open")}
               onPress={onOpenLibrary}
-              accessibilityRole="button"
-              accessibilityLabel={t("guideLibrary.open")}
+              variant="secondary"
+              icon="library"
               testID="setup-step3-open-library"
-              style={styles.waitBtn}
-            >
-              <Text style={[styles.waitLibraryText, tp.ui.title]}>{t("guideLibrary.open")}</Text>
-            </Pressable>
+              fullWidth
+            />
           )}
         </View>
       )}
 
       <View style={styles.noteCard}>
-        <Text style={[styles.noteText, tp.ui.body]}>{t("setupWizard.step3.keepOpen")}</Text>
+        <Text style={[styles.noteText]}>{t("setupWizard.step3.keepOpen")}</Text>
       </View>
 
       {!allAssetsPresent && (
-        <Pressable style={styles.quietBtn} onPress={restartAllDownloads} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("setupWizard.step3.restartStuck")}>
-          <Text style={[styles.quietBtnText, tp.ui.body, styles.dangerText]}>
-            {t("setupWizard.step3.restartStuck")}
-          </Text>
-        </Pressable>
+        <Button label={t("setupWizard.step3.restartStuck")} onPress={restartAllDownloads} variant="tertiary" icon="refresh" />
       )}
     </ScrollView>
   );
@@ -1026,64 +918,57 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
       return (
         <ScrollView contentContainerStyle={[styles.stepContent, styles.readyContent]} showsVerticalScrollIndicator={false}>
           <NidoMascot role="success" size={140} />
-          <Text style={[styles.h1, tp.ui.headline, styles.center]}>{t("setupWizard.step4.readyTitle")}</Text>
-          <Text style={[styles.lead, tp.ui.bodyLg, styles.center]}>{t("setupWizard.step4.readyText")}</Text>
+          <Text style={[styles.h1, styles.center]}>{t("setupWizard.step4.readyTitle")}</Text>
+          <Text style={[styles.lead, styles.center]}>{t("setupWizard.step4.readyText")}</Text>
           <View style={styles.footer}>
-            <Pressable
-              style={styles.primaryBtn}
+            <Button
+              label={t("setupWizard.step4.startChatting")}
               onPress={() => {
                 notification(NotificationFeedbackType.Success);
                 onReady();
               }}
-              accessibilityRole="button"
-              accessibilityLabel={t("setupWizard.step4.startChatting")}
-            >
-              <Text style={[styles.primaryBtnText, tp.ui.title]}>{t("setupWizard.step4.startChatting")}</Text>
-            </Pressable>
+              icon="chat"
+              fullWidth
+            />
           </View>
         </ScrollView>
       );
     }
     return (
       <ScrollView contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.h1, tp.ui.headline]}>{t("setupWizard.step4.settingUp")}</Text>
+        <Text style={[styles.h1]}>{t("setupWizard.step4.settingUp")}</Text>
         {indexingPhase === "error" ? (
           <View style={styles.errorCard}>
-            <Text style={[styles.errorTitle, tp.ui.title]}>{t("setupWizard.step3.errorTitle")}</Text>
-            <Text style={[styles.errorText, tp.ui.body]}>
+            <View style={styles.errorHead}>
+            <NidoIcon name="error" size={20} color={kit.c.dangerText} />
+            <Text style={[styles.errorTitle]}>{t("setupWizard.step3.errorTitle")}</Text>
+          </View>
+            <Text style={[styles.errorText]}>
               {t("setupWizard.step4.setupError", { error: indexingError ?? "" })}
             </Text>
-            <Pressable
-              style={styles.primaryBtn}
+            <Button
+              label={t("setupWizard.step3.tryAgain")}
               onPress={() => {
                 impact(ImpactFeedbackStyle.Medium);
                 runIndexing();
               }}
-              accessibilityRole="button"
-              accessibilityLabel={t("setupWizard.step3.tryAgain")}
-            >
-              <Text style={[styles.primaryBtnText, tp.ui.title]}>{t("setupWizard.step3.tryAgain")}</Text>
-            </Pressable>
-            <Pressable
-              style={styles.quietBtn}
+              icon="refresh"
+              fullWidth
+            />
+            <Button
+              label={t("setupWizard.step4.continueAnyway")}
               onPress={() => {
                 notification(NotificationFeedbackType.Success);
                 onReady();
               }}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t("setupWizard.step4.continueAnyway")}
-            >
-              <Text style={[styles.quietBtnText, tp.ui.body]}>
-                {t("setupWizard.step4.continueAnyway")}
-              </Text>
-            </Pressable>
+              variant="tertiary"
+            />
           </View>
         ) : (
           <View style={styles.card}>
             <View style={styles.indexingRow}>
-              <ActivityIndicator size="small" color={colors.text.accentEmerald} />
-              <Text style={[styles.statusLine, tp.ui.title, styles.tabular]}>
+              <ActivityIndicator size="small" color={kit.c.accent} />
+              <Text style={[styles.statusLine, styles.tabular]}>
                 {seedProgress && seedProgress.total > 0
                   ? t("setupWizard.step4.counter", {
                       done: formatInt(seedProgress.done, displayLang(i18n.language)),
@@ -1102,7 +987,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
               tone="accent"
             />
             {seedProgress && seedProgress.total > 0 && (
-              <Text style={[styles.statusSub, tp.ui.body, styles.tabular]}>
+              <Text style={[styles.statusSub, styles.tabular]}>
                 {t("setupWizard.step3.timeLeft", {
                   time: formatEta(seedEtaSeconds(seedProgress, seedStart.current), t("setupWizard.estimating")),
                 })}
@@ -1111,7 +996,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           </View>
         )}
         <View style={styles.noteCard}>
-          <Text style={[styles.noteText, tp.ui.body]}>{t("setupWizard.step3.keepOpen")}</Text>
+          <Text style={[styles.noteText]}>{t("setupWizard.step3.keepOpen")}</Text>
         </View>
       </ScrollView>
     );
@@ -1134,10 +1019,10 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   }, [isAnyDownloading]);
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.black, paddingHorizontal: readingGutter }]} edges={["top", "bottom"]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: kit.c.bgPage, paddingHorizontal: readingGutter }]} edges={["top", "bottom"]}>
       <StatusBar
-        barStyle={themeId === "daylight" ? "dark-content" : "light-content"}
-        backgroundColor={colors.bg.black}
+        barStyle={kit.dark ? "light-content" : "dark-content"}
+        backgroundColor={kit.c.bgPage}
       />
       <SegProgress current={segIndex} labels={segLabels} progress={segProgress} />
       {step === 1 && renderStep1()}
@@ -1148,41 +1033,47 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   );
 }
 
-/** Tier 2: 20px gutters, 8/12/16/full radii, sentence case, ≥44pt targets. */
-function makeStyles(colors: Colors) {
+/** UI común: márgenes de 20, radios del kit, letra del kit, botones de 48. */
+function makeStyles(kit: Kit) {
+  const c = kit.c;
+  const strong = { ...kit.text("bodyLg"), ...fontFace("sans", 700) };
   return StyleSheet.create({
     root: {
       flex: 1,
     },
     stepContent: {
-      paddingHorizontal: calmSpacing.airy,
-      paddingTop: calmSpacing.comfortable,
-      paddingBottom: calmSpacing.generous,
-      gap: calmSpacing.comfortable,
+      paddingHorizontal: space[5],
+      paddingTop: space[4],
+      paddingBottom: space[8],
+      gap: space[4],
     },
     readyContent: {
       flexGrow: 1,
       justifyContent: "center",
     },
     h1: {
-      color: colors.text.primary,
-      marginTop: calmSpacing.cozy,
+      ...kit.text("display"),
+      color: c.textPrimary,
+      marginTop: space[2],
     },
     lead: {
-      color: colors.text.secondary,
-      marginTop: -calmSpacing.cozy,
-      marginBottom: calmSpacing.tight,
+      ...kit.text("bodyLg"),
+      color: c.textSecondary,
+      marginTop: -space[2],
+      marginBottom: space[1],
     },
     modelSection: {
-      gap: calmSpacing.comfortable,
-      marginTop: calmSpacing.tight,
+      gap: space[4],
+      marginTop: space[1],
     },
     sectionTitle: {
-      color: colors.text.primary,
+      ...strong,
+      color: c.textPrimary,
     },
     sectionSub: {
-      color: colors.text.secondary,
-      marginTop: -calmSpacing.cozy,
+      ...kit.text("body"),
+      color: c.textSecondary,
+      marginTop: -space[2],
     },
     center: {
       textAlign: "center",
@@ -1191,196 +1082,182 @@ function makeStyles(colors: Colors) {
       fontVariant: ["tabular-nums"],
     },
     card: {
-      ...calmShadows.none,
-      backgroundColor: colors.bg.card,
+      backgroundColor: c.cardBg,
       borderWidth: 1,
-      borderColor: colors.border.default,
-      borderRadius: 16,
-      padding: calmSpacing.comfortable,
-      gap: calmSpacing.comfortable,
+      borderColor: c.cardBorder,
+      borderRadius: radius.lg,
+      padding: space[4],
+      gap: space[4],
     },
     cardRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: calmSpacing.comfortable,
+      gap: space[4],
     },
     cardTextCol: {
       flex: 1,
-      gap: calmSpacing.tight,
+      gap: space[1],
     },
     cardHead: {
-      color: colors.text.primary,
+      ...strong,
+      color: c.textPrimary,
     },
     cardSub: {
-      color: colors.text.secondary,
+      ...kit.text("body"),
+      color: c.textSecondary,
     },
     inlineSpinner: {
       alignSelf: "flex-start",
-      marginTop: calmSpacing.tight,
+      marginTop: space[1],
     },
     verdictRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: calmSpacing.cozy,
+      gap: space[2],
     },
     verdictText: {
-      color: colors.text.secondary,
+      ...kit.text("body"),
+      color: c.textSecondary,
       flex: 1,
     },
     tierCardActive: {
       borderWidth: 2,
-      borderColor: colors.text.accentEmerald,
-      backgroundColor: colors.emerald.bgSubtle,
+      borderColor: c.accent,
+      backgroundColor: c.accentSoft,
     },
     tierHeader: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      gap: calmSpacing.comfortable,
+      gap: space[4],
     },
     tierTitleRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: calmSpacing.cozy,
+      gap: space[2],
       flex: 1,
       flexWrap: "wrap",
     },
     tierName: {
-      color: colors.text.primary,
+      ...strong,
+      color: c.textPrimary,
       flexShrink: 1,
     },
     recommendedPill: {
-      backgroundColor: colors.emerald.bgSubtle,
-      borderRadius: calmRadii.pill,
-      paddingHorizontal: calmSpacing.cozy,
-      paddingVertical: calmSpacing.tight,
+      backgroundColor: c.bgSurface,
+      borderWidth: 1,
+      borderColor: c.accent,
+      borderRadius: radius.pill,
+      paddingHorizontal: space[2],
+      paddingVertical: 2,
     },
     recommendedText: {
-      color: colors.text.accentEmerald,
-      fontWeight: "700",
+      ...kit.text("caption"),
+      ...fontFace("sans", 700),
+      color: c.accentText,
     },
     radio: {
       width: 26,
       height: 26,
       borderRadius: 13,
       borderWidth: 2,
-      borderColor: colors.border.elevated,
+      borderColor: c.fieldBorder,
       alignItems: "center",
       justifyContent: "center",
       flexShrink: 0,
     },
     radioActive: {
-      borderColor: colors.text.accentEmerald,
+      borderColor: c.accent,
     },
     radioDot: {
       width: 13,
       height: 13,
       borderRadius: 7,
-      backgroundColor: colors.text.accentEmerald,
+      backgroundColor: c.accent,
     },
     tierDesc: {
-      color: colors.text.secondary,
+      ...kit.text("body"),
+      color: c.textSecondary,
     },
     tierSize: {
-      color: colors.text.muted,
+      ...kit.text("caption"),
+      color: c.textSecondary,
     },
     progressGap: {
-      height: calmSpacing.tight,
+      height: space[1],
     },
     indexingRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: calmSpacing.cozy,
+      gap: space[2],
     },
     statusLine: {
-      color: colors.text.primary,
+      ...strong,
+      color: c.textPrimary,
     },
     statusSub: {
-      color: colors.text.secondary,
-      marginTop: calmSpacing.tight,
+      ...kit.text("body"),
+      color: c.textSecondary,
+      marginTop: space[1],
     },
     noteCard: {
-      ...calmShadows.none,
-      backgroundColor: colors.bg.card,
-      borderRadius: 16,
-      padding: calmSpacing.comfortable,
+      backgroundColor: c.bgRaised,
+      borderRadius: radius.lg,
+      padding: space[4],
     },
     noteText: {
-      color: colors.text.secondary,
-    },
-    waitBtn: {
-      minHeight: 44,
-      justifyContent: "center",
-    },
-    waitEmergencyText: {
-      color: colors.crimson[400],
-    },
-    waitLibraryText: {
-      color: colors.emerald[400],
+      ...kit.text("body"),
+      color: c.textSecondary,
     },
     errorCard: {
-      ...calmShadows.none,
-      backgroundColor: colors.crimson.bgSubtle,
+      backgroundColor: c.dangerSoft,
       borderWidth: 1,
-      borderColor: colors.crimson.border,
-      borderRadius: calmRadii.gentle,
-      padding: calmSpacing.comfortable,
-      gap: calmSpacing.comfortable,
+      borderColor: c.danger,
+      borderRadius: radius.md,
+      padding: space[4],
+      gap: space[4],
+    },
+    errorHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space[2],
     },
     errorTitle: {
-      color: colors.crimson[600],
+      ...strong,
+      color: c.dangerText,
+      flexShrink: 1,
     },
     errorText: {
-      color: colors.text.secondary,
+      ...kit.text("body"),
+      color: c.textPrimary,
     },
     failedAssetRow: {
-      backgroundColor: colors.bg.surface,
-      borderRadius: calmRadii.subtle,
-      padding: calmSpacing.cozy,
+      backgroundColor: c.bgSurface,
+      borderRadius: radius.sm,
+      padding: space[2],
       gap: 2,
     },
     failedAssetLabel: {
-      color: colors.text.primary,
-      fontWeight: "600",
+      ...kit.text("body"),
+      ...fontFace("sans", 600),
+      color: c.textPrimary,
     },
     failedAssetError: {
-      color: colors.text.muted,
+      ...kit.text("caption"),
+      color: c.textSecondary,
     },
     footer: {
-      marginTop: calmSpacing.cozy,
-      gap: calmSpacing.cozy,
+      marginTop: space[2],
+      gap: space[2],
     },
     footerRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: calmSpacing.cozy,
-      marginTop: calmSpacing.cozy,
+      gap: space[2],
+      marginTop: space[2],
     },
     footerRowPrimary: {
       flex: 1,
-    },
-    primaryBtn: {
-      minHeight: 56,
-      borderRadius: 9999,
-      backgroundColor: colors.text.accentEmerald,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: calmSpacing.spacious,
-    },
-    primaryBtnText: {
-      color: colors.text.inverse,
-    },
-    quietBtn: {
-      minHeight: 44,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: calmSpacing.comfortable,
-    },
-    quietBtnText: {
-      color: colors.text.accentEmerald,
-    },
-    dangerText: {
-      color: colors.crimson[500],
     },
   });
 }
