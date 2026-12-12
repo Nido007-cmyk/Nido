@@ -599,7 +599,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   closeBtnText: { ...typography.ui.caption, color: colors.emerald[600], fontWeight: "700" },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
-  headerSubtitle: { ...typography.ui.caption, fontSize: 9, color: colors.text.dim },
+  headerSubtitle: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
   actionsRow: {
     flexDirection: "row",
     gap: calmSpacing.cozy,
@@ -638,10 +638,10 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   modelLabel: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
-  outcomeLabel: { ...typography.mono.xs, fontSize: 9, fontWeight: "800" },
+  outcomeLabel: { ...typography.mono.xs, fontSize: 12, fontWeight: "800" },
   rowMeta: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
-  metaText: { ...typography.mono.xs, fontSize: 10, color: colors.text.dim },
-  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: 10 },
+  metaText: { ...typography.mono.xs, fontSize: 12, color: colors.text.dim },
+  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: 12 },
   adaptiveTag: { flexDirection: "row", alignItems: "center", gap: calmSpacing.tight },
   // 0.1.119 (foto del dueño, Tab A9+ con letra grande): las etiquetas
   // (monoespaciada de 8 px, sin ancho) se salían de su casilla y se
@@ -652,7 +652,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   statCell: { width: "33.33%", paddingRight: 8, gap: 2 },
   statValue: { ...typography.mono.sm, color: colors.text.primary, fontWeight: "700", fontVariant: ["tabular-nums"] },
   statLabel: { ...typography.ui.caption, color: colors.text.secondary },
-  timestamp: { ...typography.mono.xs, fontSize: 8, color: colors.text.dim, textAlign: "right" },
+  timestamp: { ...typography.mono.xs, fontSize: 12, color: colors.text.dim, textAlign: "right" },
   routerCard: {},
   emptyInline: { paddingVertical: calmSpacing.comfortable },
   leakBox: { gap: calmSpacing.tight, paddingTop: calmSpacing.tight },

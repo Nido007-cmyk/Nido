@@ -220,13 +220,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: fontFamilies.sans,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.6,
   },
   sectionSubtitle: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
   },
   themesRow: {
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   },
   themeName: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
+    fontSize: 12,
     flex: 1,
   },
   fontScalesRow: {
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   },
   fontLabel: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
+    fontSize: 12,
   },
   previewContainer: {
     marginTop: spacing.md,
@@ -315,13 +315,13 @@ const styles = StyleSheet.create({
   },
   previewHeaderTitle: {
     fontFamily: fontFamilies.sans,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.5,
   },
   previewBadge: {
     fontFamily: fontFamilies.sans,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
   },
   previewBubble: {
