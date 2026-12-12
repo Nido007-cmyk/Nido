@@ -1372,6 +1372,7 @@
       "wontOpen": "This phone's key doesn't open it: it's from another installation or it's damaged. If it's from another installation, use “Restore with the backup's key”.",
       "cantVerify": "Couldn't check that it's complete.",
       "corrupt": "It's damaged: it doesn't match its fingerprint.",
+      "integrity": "It's damaged: it failed the database integrity check.",
       "unknown": "It couldn't be read."
     },
     "restoreTitle": "Restore backup",
@@ -1437,7 +1438,13 @@
     "restoreWithKeyBody": "Use this when the backup was made on another phone, on an earlier install, or before you rotated your key. Paste the key you saved when you created that backup, then choose the file. This replaces your current chats, notes, documents and knowledge; settings, your NIDO-to-NIDO identity and downloaded packs do not travel in a backup.",
     "keyPlaceholder": "Backup key (64 characters)",
     "keyInvalid": "The key must be 64 characters, using only 0–9 and a–f.",
-    "chooseFile": "Choose file"
+    "chooseFile": "Choose file",
+    "restoreUnhealthyTitle": "The restore didn't go well",
+    "restoreUnhealthyBody": "The restored data failed the integrity check. Your data from before the restore is still saved on the phone: you can go back to it.",
+    "restoreRollbackButton": "Go back to my previous data",
+    "restoreRolledBack": "Done: you went back to your data from before the restore. Restart the app to use it.",
+    "restoreRollbackFailed": "Couldn't go back to your previous data. Restart the app and try again.",
+    "restoreKnowledgeSkipped": "Your imported documents couldn't be opened with that key and weren't restored. You can import them again."
   },
   "remoteTasks": {
     "title_one": "{{count}} remote task awaiting your decision",
@@ -2217,7 +2224,12 @@
       "burns": "What do I do for a burn?",
       "earthquake": "What do I do during an earthquake?",
       "hurricane": "How do I prepare for a hurricane?"
-    }
+    },
+    "fallbackTitle": "Checked numbers for {{n}} countries",
+    "fallbackBody": "Until there's a pack with your country's numbers, these come built into the app, checked against an official source. Choose your country.",
+    "fallbackInstallFailed": "The emergency pack that comes with the app couldn't be installed. Here is the built-in backup list. If this keeps happening, reinstall the app or download NIDO Local from the Library.",
+    "callNumber": "Call {{number}}",
+    "callFailed": "The dialer couldn't be opened. Dial {{number}} yourself."
   },
   "library": {
     "title": "Library",

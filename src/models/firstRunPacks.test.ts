@@ -65,3 +65,20 @@ describe("installBundledPacks (0.1.95: NIDO sirve sin red y sin modelo)", () => 
     expect([...BUNDLED_PACK_BASE_IDS]).toEqual(["nido-esencial", "nido-local"]);
   });
 });
+
+describe("auditoría 0.1.146 (B-1): el resultado queda para la pestaña de Emergencia", () => {
+  it("sin fallos no hay aviso; con un pack fallido o un error, sí", async () => {
+    const m = await import("./firstRunPacks");
+    m.resetBundledPacksOutcome();
+    expect(m.bundledPacksFailed()).toBe(false);
+    m.recordBundledPacksOutcome({ installed: ["a"], failed: [] });
+    expect(m.bundledPacksFailed()).toBe(false);
+    m.recordBundledPacksOutcome({ installed: [], failed: [{ id: "nido-local", error: "sha" }] });
+    expect(m.bundledPacksFailed()).toBe(true);
+    m.recordBundledPacksOutcome({ installed: ["a", "b"], failed: [] });
+    expect(m.bundledPacksFailed()).toBe(false);
+    m.recordBundledPacksOutcome({ error: "assets ilegibles" });
+    expect(m.bundledPacksFailed()).toBe(true);
+    m.resetBundledPacksOutcome();
+  });
+});

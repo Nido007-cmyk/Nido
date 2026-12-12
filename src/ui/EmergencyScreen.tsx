@@ -29,6 +29,8 @@ import { READING_MAX_DP } from "./theme/layout";
 import { emergencyRed, emergencyRedText, ON_EMERGENCY_RED } from "./theme/emergencyRed";
 import { useReadingGutter } from "./useReadingGutter";
 import { kitColors } from "./kit/colors";
+import { emergencyFallbackEntries } from "../agent/loop/emergencyTable";
+import { bundledPacksFailed } from "../models/firstRunPacks";
 
 interface Props {
   /**
@@ -65,10 +67,23 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const [picking, setPicking] = useState(false);
   const [question, setQuestion] = useState("");
   const [cprPractice, setCprPractice] = useState(false);
+  // Auditoría 0.1.146 (caza de la familia B-1): si el marcador no se
+  // abre, la persona lo tiene que saber para marcar a mano.
+  const [callFailed, setCallFailed] = useState<string | null>(null);
+  // Auditoría 0.1.146 (B-1): los packs no se pudieron leer.
+  const [packsUnreadable, setPacksUnreadable] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([loadAllPackFacts(), getEmergencyRegion().catch(() => null)]).then(([d, saved]) => {
+    // Auditoría 0.1.146 (caza de la familia B-1): sin este catch, un fallo
+    // al leer los packs dejaba `data` en null para siempre y la pestaña
+    // sin números ni respaldo.
+    const facts = loadAllPackFacts().catch((e: unknown) => {
+      console.warn("[emergency] loadAllPackFacts:", e);
+      if (alive) setPacksUnreadable(true);
+      return { regions: [], facts: [], outdatedPacks: [] };
+    });
+    void Promise.all([facts, getEmergencyRegion().catch(() => null)]).then(([d, saved]) => {
       if (!alive) return;
       setData(d);
       setCode(saved);
@@ -83,6 +98,12 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   // The country's verified crisis line (NIDO Crisis pack), when it has one.
   const crisis = useMemo(() => (data && code ? crisisCard(code, lang, data.regions, data.facts) : null), [data, code, lang]);
   const hasPack = countries.length > 0;
+  // Auditoría 0.1.146 (B-1): sin ningún pack con números, la tabla fija
+  // comprobada (la misma que responde el chat) en vez de una pantalla
+  // que solo pide descargar.
+  const fallback = useMemo(() => (data && !hasPack ? emergencyFallbackEntries(lang) : []), [data, hasPack, lang]);
+  const fallbackPick = fallback.find((e) => e.code === code) ?? null;
+  const showInstallWarning = data !== null && !hasPack && (packsUnreadable || bundledPacksFailed());
   const countryName = card?.name ?? countries.find((c) => c.code === code)?.name ?? code ?? "";
 
   const choose = useCallback((next: string) => {
@@ -95,7 +116,11 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const call = useCallback((tel: string) => {
     impact(ImpactFeedbackStyle.Medium);
     // Opens the dialer with the number typed in; the person presses call.
-    void Linking.openURL(tel).catch(() => {});
+    setCallFailed(null);
+    void Linking.openURL(tel).catch((e: unknown) => {
+      console.warn("[emergency] openURL:", e);
+      setCallFailed(tel.replace(/^tel:/, ""));
+    });
   }, []);
 
   const ask = useCallback(
@@ -157,6 +182,59 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
       </View>
 
       <View style={styles.body}>
+        {callFailed && (
+          <View style={styles.outdated} testID="emergency-call-failed" accessibilityLiveRegion="assertive">
+            <NidoIcon name="warning" size={14} color={kc.warningText} />
+            <Text style={styles.outdatedText}>{t("emergency.callFailed", { number: callFailed })}</Text>
+          </View>
+        )}
+
+        {data && !hasPack && (
+          <View style={styles.card} testID="emergency-fallback">
+            {showInstallWarning && (
+              <View style={styles.outdated} testID="emergency-install-warning">
+                <NidoIcon name="warning" size={14} color={kc.warningText} />
+                <Text style={styles.outdatedText}>{t("emergency.fallbackInstallFailed")}</Text>
+              </View>
+            )}
+            <Text style={styles.cardTitle}>{t("emergency.fallbackTitle", { n: fallback.length })}</Text>
+            <Text style={styles.note}>{t("emergency.fallbackBody")}</Text>
+            <View style={styles.grid}>
+              {fallback.map((e) => (
+                <Pressable
+                  key={e.code}
+                  onPress={() => choose(e.code)}
+                  style={[styles.fallbackChip, e.code === code && styles.fallbackChipOn]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: e.code === code }}
+                  testID={`emergency-fallback-${e.code}`}
+                >
+                  <Text style={styles.fallbackChipText}>{e.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {fallbackPick && (
+              <View style={styles.fallbackPick} testID="emergency-fallback-pick">
+                <Text style={styles.note}>{fallbackPick.text}</Text>
+                <View style={styles.grid}>
+                  {fallbackPick.dial.map((n) => (
+                    <Pressable
+                      key={n}
+                      onPress={() => call(`tel:${n}`)}
+                      style={styles.primaryBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("emergency.callA11y", { number: n, label: fallbackPick.name })}
+                      testID={`emergency-fallback-call-${n}`}
+                    >
+                      <Text style={styles.primaryBtnText}>{t("emergency.callNumber", { number: n })}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            )}
+          </View>
+        )}
+
         {data && !hasPack && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{t("emergency.noPackTitle")}</Text>
@@ -414,6 +492,18 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: k.warningSoft,
     },
     outdatedText: { ...typography.ui.subtext, color: colors.text.primary, flex: 1 },
+    fallbackChip: {
+      minHeight: 48,
+      justifyContent: "center",
+      paddingHorizontal: 14,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: colors.border.default,
+      backgroundColor: colors.bg.surface,
+    },
+    fallbackChipOn: { borderColor: emergencyRedText(colors), borderWidth: 2 },
+    fallbackChipText: { ...typography.ui.body, color: colors.text.primary },
+    fallbackPick: { gap: 10 },
     primaryBtn: {
       minHeight: 44,
       borderRadius: 12,

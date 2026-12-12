@@ -345,19 +345,39 @@ async function restoredDatabaseIsHealthy(
   open: () => Promise<{ getFirstAsync: Function; getAllAsync: Function }>,
 ): Promise<boolean> {
   try {
-    const db = await open();
-    await db.getFirstAsync("SELECT count(*) AS n FROM sqlite_master;");
-    const integrity = await db.getAllAsync("PRAGMA integrity_check;");
-    return !!integrity && integrity.length === 1 && integrity[0].integrity_check === "ok";
+    return await databaseIntegrityOk(await open());
   } catch {
     return false;
   }
 }
 
-export async function cleanupAfterSuccessfulRestore(): Promise<number> {
+/**
+ * La comprobación de salud de una base ya abierta (y con su clave
+ * aplicada): se puede leer el esquema y PRAGMA integrity_check dice «ok».
+ * Auditoría 0.1.146 (B-2): la usa también validateBackup con el archivo
+ * candidato, ANTES de tocar la base viva; antes solo leía sqlite_master.
+ */
+async function databaseIntegrityOk(db: { getFirstAsync: Function; getAllAsync: Function }): Promise<boolean> {
+  await db.getFirstAsync("SELECT count(*) AS n FROM sqlite_master;");
+  const integrity = await db.getAllAsync("PRAGMA integrity_check;");
+  return !!integrity && integrity.length === 1 && integrity[0].integrity_check === "ok";
+}
+
+/**
+ * Auditoría de la casa sobre la 0.1.146 (B-2): el estado de la última
+ * restauración en el arranque. Antes, si la base restaurada no pasaba la
+ * comprobación, la limpieza devolvía 0 en silencio: las copias previas
+ * quedaban, pero nadie le decía a la persona que podía volver atrás.
+ */
+export type RestoreHealth =
+  | { state: "none" }
+  | { state: "healthy"; deleted: number }
+  | { state: "unhealthy"; bases: Array<"memory" | "knowledge"> };
+
+export async function checkRestoredDatabases(): Promise<RestoreHealth> {
   try {
     const dir = FileSystem.documentDirectory;
-    if (!dir) return 0;
+    if (!dir) return { state: "none" };
     const sqliteDir = `${dir}SQLite/`;
     const names = await FileSystem.readDirectoryAsync(sqliteDir).catch(() => [] as string[]);
     const memoryCopies = names.filter((n) => n.startsWith(`${DB_NAME}.pre-restore-`));
@@ -367,14 +387,15 @@ export async function cleanupAfterSuccessfulRestore(): Promise<number> {
     const knowledgeLeftovers = rootNames.filter((n) => n.startsWith("restored.knowledge.db"));
     const needMemory = memoryCopies.length > 0 || memoryLeftovers.length > 0;
     const needKnowledge = knowledgeCopies.length > 0 || knowledgeLeftovers.length > 0;
-    if (!needMemory && !needKnowledge) return 0;
+    if (!needMemory && !needKnowledge) return { state: "none" };
     // Solo si CADA base con copias pendientes abre y se puede leer
     // íntegra. Auditoría completa 2026-10-31 (F3-16): contar tablas
     // no prueba que la base restaurada esté sana: una base corrupta
     // puede responder al conteo y aun así la limpieza borraba la
     // única copia previa buena. Se exige además PRAGMA
     // integrity_check — desde T-03, de las dos bases.
-    if (needMemory && !(await restoredDatabaseIsHealthy(() => getDatabase()))) return 0;
+    const bad: Array<"memory" | "knowledge"> = [];
+    if (needMemory && !(await restoredDatabaseIsHealthy(() => getDatabase()))) bad.push("memory");
     if (
       needKnowledge &&
       !(await restoredDatabaseIsHealthy(async () => {
@@ -382,7 +403,12 @@ export async function cleanupAfterSuccessfulRestore(): Promise<number> {
         return getDb();
       }))
     ) {
-      return 0;
+      bad.push("knowledge");
+    }
+    if (bad.length > 0) {
+      // Solo se ofrece volver atrás a una base que TIENE copia previa.
+      const withCopy = bad.filter((b) => (b === "memory" ? memoryCopies : knowledgeCopies).length > 0);
+      return withCopy.length > 0 ? { state: "unhealthy", bases: withCopy } : { state: "none" };
     }
     let deleted = 0;
     for (const n of memoryCopies) {
@@ -401,10 +427,60 @@ export async function cleanupAfterSuccessfulRestore(): Promise<number> {
       await FileSystem.deleteAsync(`${dir}${n}`, { idempotent: true });
       deleted++;
     }
-    return deleted;
+    return { state: "healthy", deleted };
   } catch {
-    return 0;
+    return { state: "none" };
   }
+}
+
+/**
+ * Auditoría 0.1.146 (B-2): volver con un toque a la base de antes de la
+ * última restauración cuando la restaurada no pasa la comprobación. Por
+ * cada base pedida: se cierra su conexión, se quitan los -wal/-shm y la
+ * copia previa más reciente se copia a un temporal vecino y se renombra
+ * sobre la base (atómico en el mismo directorio, como la restauración).
+ * La copia previa se conserva: la borra el siguiente arranque cuando la
+ * base vuelta atrás pase la comprobación. La app debe reiniciarse.
+ */
+export async function rollbackLastRestore(bases: ReadonlyArray<"memory" | "knowledge">): Promise<void> {
+  const dir = FileSystem.documentDirectory;
+  if (!dir) throw new BackupError("storage", "No se pudo acceder al almacenamiento.");
+  const sqliteDir = `${dir}SQLite/`;
+  const names = await FileSystem.readDirectoryAsync(sqliteDir);
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  for (const base of bases) {
+    const live = base === "memory" ? await getDbPath() : `${sqliteDir}${KNOWLEDGE_DB_NAME}`;
+    const prefix = `${base === "memory" ? live.slice(live.lastIndexOf("/") + 1) : KNOWLEDGE_DB_NAME}.pre-restore-`;
+    const copies = names.filter((n) => n.startsWith(prefix)).sort();
+    const latest = copies[copies.length - 1];
+    if (!latest) throw new BackupError("rollback", `No hay copia previa de la base ${base} para volver atrás.`);
+    if (base === "memory") {
+      try {
+        await closeDatabase();
+      } catch { /* se intenta igual */ }
+    } else {
+      try {
+        const { closeDb } = await import("../rag/db");
+        await closeDb();
+      } catch { /* se intenta igual */ }
+    }
+    for (const suffix of ["-wal", "-shm"]) {
+      await FileSystem.deleteAsync(`${live}${suffix}`, { idempotent: true }).catch(() => undefined);
+    }
+    const tmp = `${sqliteDir}nido-restore-back-${base}-${stamp}.db`;
+    try {
+      await FileSystem.copyAsync({ from: `${sqliteDir}${latest}`, to: tmp });
+      await FileSystem.moveAsync({ from: tmp, to: live });
+    } catch (e) {
+      await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => undefined);
+      throw new BackupError("rollback", `No se pudo volver a la base anterior: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+}
+
+export async function cleanupAfterSuccessfulRestore(): Promise<number> {
+  const health = await checkRestoredDatabases();
+  return health.state === "healthy" ? health.deleted : 0;
 }
 
 /**
@@ -533,13 +609,25 @@ export async function validateBackup(uri: string): Promise<BackupValidation> {
         );
         try {
           await applyDatabaseKey(db as any, dekHex, "backup-validate");
-          // Si llegamos aquí, el DEK abre la DB → backup válido.
-          await (db as any).closeAsync().catch(() => {});
-          trialOpenOk = true;
         } catch {
           await (db as any).closeAsync().catch(() => {});
           return { valid: false, reason: "El backup no se puede abrir con la clave actual (es de otra instalación o está corrupto).", reasonCode: "wontOpen" };
         }
+        // Auditoría 0.1.146 (B-2): abrir con la clave no prueba que la
+        // base esté entera. Antes de sobrescribir la viva, el candidato
+        // pasa la misma comprobación que la base restaurada en el arranque.
+        let healthy = false;
+        try {
+          healthy = await databaseIntegrityOk(db as any);
+        } catch {
+          healthy = false;
+        }
+        await (db as any).closeAsync().catch(() => {});
+        if (!healthy) {
+          return { valid: false, reason: "El backup no pasó la comprobación de integridad (PRAGMA integrity_check).", reasonCode: "integrity" };
+        }
+        // Si llegamos aquí, el DEK abre la DB y está íntegra → backup válido.
+        trialOpenOk = true;
       }
       // Si no hay DEK (instalación fresca), no podemos hacer trial-open.
       // Continuar con validación de manifest (K1/K2).
@@ -997,7 +1085,10 @@ export function normalizeBackupKey(input: string): string | null {
  *      su copia de seguridad previa y su reversión automática.
  * Los temporales se borran siempre.
  */
-export async function restoreBackupWithKey(backupUri: string, backupKeyInput: string): Promise<void> {
+export async function restoreBackupWithKey(
+  backupUri: string,
+  backupKeyInput: string,
+): Promise<{ knowledgeSkipped: boolean }> {
   const backupKey = normalizeBackupKey(backupKeyInput);
   if (!backupKey) {
     throw new BackupError("keyFormat", "La clave del respaldo debe tener 64 caracteres hexadecimales.");
@@ -1060,16 +1151,21 @@ export async function restoreBackupWithKey(backupUri: string, backupKeyInput: st
       knowledgeSource = `${sourceUri}.knowledge.db`;
       kInfo = await FileSystem.getInfoAsync(knowledgeSource);
     }
+    let knowledgeSkipped = false;
     if (kInfo.exists) {
       try {
         await rekeyCopy(knowledgeSource, tempKnowledge, "restore-with-key-knowledge");
       } catch {
         // Si la base de conocimiento no abre con esa clave, se restaura
         // solo la principal (los documentos se pueden volver a importar).
+        // Auditoría 0.1.146 (caza de la familia A-02/B-2): antes en
+        // silencio; ahora la pantalla lo dice.
+        knowledgeSkipped = true;
         await FileSystem.deleteAsync(tempKnowledge, { idempotent: true }).catch(() => {});
       }
     }
     await restoreBackup(tempMain);
+    return { knowledgeSkipped };
   } finally {
     for (const f of [...temps, ...extracted]) {
       for (const suffix of ["", "-wal", "-shm"]) {
