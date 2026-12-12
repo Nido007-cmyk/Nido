@@ -151,7 +151,7 @@ export function DrawerFooterStats() {
       )}
       {tokPerSec != null && (
         <View style={styles.tokRow}>
-          <Text style={styles.tokDot}>●</Text>
+          <View style={styles.tokDot} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
           <Text style={styles.tokLine}>
             {t("drawerFooterStats.lastQuery", { rate: tokPerSec.toFixed(1) })}
           </Text>
@@ -208,13 +208,14 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     marginTop: 2,
   },
   tokDot: {
-    color: colors.cyan[400],
-    fontFamily: fontFamilies.sans,
-    fontSize: 8,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.cyan[400],
   },
   tokLine: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: 12,
     color: colors.text.accentCyan,
     fontWeight: "600",
   },

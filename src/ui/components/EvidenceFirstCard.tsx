@@ -120,8 +120,8 @@ const getStyles = (colors: Colors, typography: Typography) =>
     discText: {
       ...typography.ui.caption,
       fontWeight: "700",
-      fontSize: 11,
-      lineHeight: 13,
+      fontSize: 12,
+      lineHeight: 14,
       includeFontPadding: false,
       textAlign: "center",
       textAlignVertical: "center",
