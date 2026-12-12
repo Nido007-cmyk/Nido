@@ -22,7 +22,8 @@ import { useTheme } from "./theme";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
-import { fontFamilies } from "./theme/typography";
+import { NidoIcon } from "./components/icons/NidoIcon";
+import { Checkbox } from "./kit/Checkbox";
 
 interface Props {
   onClose?: () => void;
@@ -185,7 +186,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerIcon}>🧪</Text>
+          <NidoIcon name="flask" size={22} />
           <View>
             <Text style={styles.headerTitle}>{t("evaluation.title")}</Text>
             <Text style={styles.headerSubtitle}>
@@ -216,19 +217,9 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               const id = evalConfigId(c);
               const on = selected.has(id);
               return (
-                <Pressable
-                  key={id}
-                  style={styles.configRow}
-                  onPress={() => toggle(id)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={c.label}
-                >
-                  <Text style={[styles.checkbox, on && styles.checkboxOn]}>{on ? "☑" : "☐"}</Text>
-                  <Text style={styles.configLabel} numberOfLines={1}>
-                    {c.label}
-                  </Text>
-                </Pressable>
+                <View key={id} style={styles.configRow}>
+                  <Checkbox checked={on} onChange={() => toggle(id)} label={c.label} />
+                </View>
               );
             })}
           </>
@@ -250,6 +241,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               accessibilityRole="button"
               accessibilityLabel={t("evaluation.stop")}
             >
+              {stopping ? null : <NidoIcon name="stop" size={14} color={colors.crimson[400]} />}
               <Text style={[styles.actionBtnText, styles.stopBtnText]}>
                 {stopping ? t("evaluation.stopping") : t("evaluation.stop")}
               </Text>
@@ -262,6 +254,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               accessibilityRole="button"
               accessibilityLabel={t("evaluation.run")}
             >
+              <NidoIcon name="play" size={14} color={colors.text.accentCyan} />
               <Text style={styles.actionBtnText}>{t("evaluation.run")}</Text>
             </Pressable>
           )}
@@ -273,6 +266,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={t("evaluation.exportJsonl")}
               >
+                <NidoIcon name="download" size={14} color={colors.text.accentCyan} />
                 <Text style={styles.actionBtnText}>{t("evaluation.exportJsonl")}</Text>
               </Pressable>
               <Pressable
@@ -281,6 +275,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={t("evaluation.exportCsv")}
               >
+                <NidoIcon name="download" size={14} color={colors.text.accentCyan} />
                 <Text style={styles.actionBtnText}>{t("evaluation.exportCsv")}</Text>
               </Pressable>
             </>
@@ -321,6 +316,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
             accessibilityRole="button"
             accessibilityLabel={t("evaluation.pbkdf2Run")}
           >
+            {benchRunning ? null : <NidoIcon name="play" size={14} color={colors.text.accentCyan} />}
             <Text style={styles.actionBtnText}>
               {benchRunning ? t("evaluation.pbkdf2Running") : t("evaluation.pbkdf2Run")}
             </Text>
@@ -335,6 +331,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               accessibilityRole="button"
               accessibilityLabel={t("evaluation.stop")}
             >
+              <NidoIcon name="stop" size={14} color={colors.text.accentCyan} />
               <Text style={styles.actionBtnText}>{t("evaluation.stop")}</Text>
             </Pressable>
           )}
@@ -399,7 +396,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     backgroundColor: colors.bg.cardElevated,
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
-  headerIcon: { fontFamily: fontFamilies.sans, fontSize: 20 },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
   headerSubtitle: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
   closeBtn: {
@@ -412,10 +408,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   scrollContent: { padding: calmSpacing.comfortable, gap: calmSpacing.cozy, paddingBottom: calmSpacing.generous },
   sectionTitle: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700" },
   configRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: calmSpacing.cozy,
-    paddingVertical: calmSpacing.cozy,
+    paddingVertical: calmSpacing.tight,
     paddingHorizontal: calmSpacing.cozy,
     borderRadius: calmRadii.subtle,
     backgroundColor: colors.bg.cardElevated,
@@ -423,9 +416,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderColor: colors.border.default,
     ...calmShadows.none,
   },
-  checkbox: { fontFamily: fontFamilies.sans, fontSize: 16, color: colors.text.dim },
-  checkboxOn: { color: colors.text.accentEmerald },
-  configLabel: { ...typography.ui.subtext, color: colors.text.primary, flex: 1 },
   note: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
   actionsRow: { flexDirection: "row", gap: calmSpacing.cozy },
   actionBtn: {
@@ -435,7 +425,10 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     backgroundColor: colors.bg.card,
     borderWidth: 1,
     borderColor: colors.border.default,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
     ...calmShadows.none,
   },
   actionBtnText: { ...typography.ui.caption, color: colors.text.accentCyan, fontWeight: "600" },

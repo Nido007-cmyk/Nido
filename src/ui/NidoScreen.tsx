@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { applyMessagesServiceTexts } from "../p2p/serviceTexts";
 import { useTheme } from "./theme";
 import { NidoIcon } from "./components/icons/NidoIcon";
+import { StatusPill } from "./kit/Chip";
 // F-3 (2026-09-28): N3-style synchronous in-flight guard, now applied to
 // NidoScreen's send AND retry gesture paths (state-based `sending` let a
 // second tap through before the re-render).
@@ -62,8 +63,8 @@ import { extractLanAddress, extractMac, loadNidoP2PBindings } from "../p2p/nativ
 import { describeP2PError } from "../p2p/p2pErrorText";
 import { useSecureScreen } from "./useSecureScreen";
 import { useReadingGutter } from "./useReadingGutter";
-import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS } from "./nido/nidoScreenModel";
-import type { Tab } from "./nido/nidoScreenModel";
+import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS, OUT_STATUS_ICON } from "./nido/nidoScreenModel";
+import type { NidoNotice, NoticeSetter, OutStatus, Tab } from "./nido/nidoScreenModel";
 import { getStyles } from "./NidoScreen.styles";
 import { renderIdentityKeyLoss } from "./nido/IdentityKeyLossView";
 import { renderConversation } from "./nido/ConversationView";
@@ -209,7 +210,11 @@ export function NidoScreen({
   const [pairText, setPairText] = useState("");
   const [pairBusy, setPairBusy] = useState(false);
   const [pairError, setPairError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNoticeState] = useState<NidoNotice | null>(null);
+  const setNotice = useCallback<NoticeSetter>(
+    (text, icon) => setNoticeState(text === null ? null : { text, icon }),
+    [],
+  );
   /**
    * UI-2026-10-07: altura del teclado para que no tape el composer en la
    * vista de conversación. Mismo patrón que ChatScreen (keyboardDidShow/
@@ -330,7 +335,7 @@ export function NidoScreen({
       try {
         await mRef.current.setContactVerified(c.pkHex, true);
         await loadContacts();
-        setNotice(t("nido.verifiedNotice", { name: c.name }));
+        setNotice(t("nido.verifiedNotice", { name: c.name }), "check");
       } catch (e) {
         setNotice(e instanceof Error ? p2pErr(e) : t("nido.verifyFailed"));
       }
@@ -686,7 +691,7 @@ export function NidoScreen({
     try {
       const res = await mRef.current.sendChat(peer.name, text);
       setDraft("");
-      setNotice(res.queued ? t("nido.queuedNotice") : t("nido.sentNotice"));
+      setNotice(res.queued ? t("nido.queuedNotice") : t("nido.sentNotice"), "clock");
       await loadConversation(peer.pkHex);
     } catch (e) {
       setNotice(p2pErr(e));
@@ -888,7 +893,7 @@ export function NidoScreen({
       });
       if (outcome.status === "paired") {
         setPairText("");
-        setNotice(t("nido.pairedNotice", { name: outcome.name }));
+        setNotice(t("nido.pairedNotice", { name: outcome.name }), "check");
         await loadContacts();
       } else {
         // "cancelled": el usuario decidió no emparejar — nada se escribió.
@@ -915,7 +920,7 @@ export function NidoScreen({
       setLinkError(null);
       try {
         const info = await mRef.current.connectPeer(alias);
-        setNotice(t("nido.connectedNotice", { alias }));
+        setNotice(t("nido.connectedNotice", { alias }), "check");
         setNearby((prev) => prev.filter((a) => a !== alias));
         await loadContacts();
       } catch (e) {
@@ -970,7 +975,7 @@ export function NidoScreen({
             const live = mRef.current.connectedPeers().map((p) => p.toLowerCase());
             if (live.includes(target)) {
               reconnectManager.cancel(target);
-              setNotice(t("nido.connectedNotice", { alias: name }));
+              setNotice(t("nido.connectedNotice", { alias: name }), "check");
               await loadContacts();
               return true;
             }
@@ -1043,7 +1048,7 @@ export function NidoScreen({
             if (info.pkHex.toLowerCase() === target) {
               // AUTO-RECONNECT 2026-10-07: conexión exitosa, cancelar reintentos.
               reconnectManager.cancel(target);
-              setNotice(t("nido.connectedNotice", { alias: name }));
+              setNotice(t("nido.connectedNotice", { alias: name }), "check");
               setNearby((prev) => prev.filter((a) => a !== alias));
               await loadContacts();
               return true;
@@ -1115,7 +1120,7 @@ export function NidoScreen({
       // Blindaje 0.1.44: el código lleva tu nombre y tus claves públicas;
       // se copia marcado como sensible (fuera del historial del teclado).
       await copyPrivate(value);
-      setNotice(t("nido.copiedNotice", { label }));
+      setNotice(t("nido.copiedNotice", { label }), "check");
     },
     [t],
   );
@@ -1164,10 +1169,11 @@ export function NidoScreen({
   );
 
   /**
-   * N6 §10: estados visibles por mensaje saliente. Exactamente cuatro.
-   * 'sent' usa un glyph NEUTRO (reloj) y NUNCA un checkmark: significa
-   * "salió al stack local, confirmación del otro NIDO pendiente". El PRIMER
-   * y ÚNICO checkmark inequívoco de éxito pertenece a 'delivered'.
+   * N6 §10: estados visibles por mensaje saliente. Exactamente cuatro,
+   * cada uno con su palabra y su icono (OUT_STATUS_ICON). 'sent' usa un
+   * icono NEUTRO (reloj) y NUNCA el check: significa "salió al stack
+   * local, confirmación del otro NIDO pendiente". El PRIMER y ÚNICO check
+   * inequívoco de éxito pertenece a 'delivered'.
    */
   const outStatusSuffix = useCallback(
     (item: P2PStoredMessage): string => {
@@ -1195,6 +1201,9 @@ export function NidoScreen({
     // §7). La decisión autoritativa la toma retryOutboundMessage al pulsar.
     const showRetry = out && item.status === "failed";
     const beyondHorizon = showRetry && Date.now() - item.ts > DEDUP_RETENTION_DAYS * 86_400_000;
+    // N6 §10: icono del estado saliente junto a su palabra (solo
+    // 'delivered' lleva el check).
+    const statusIcon = out && item.status in OUT_STATUS_ICON ? OUT_STATUS_ICON[item.status as OutStatus] : null;
     // DELETE-MSG 2026-10-07: long-press sobre la burbuja para borrar (solo local).
     return (
       <Pressable accessibilityRole="button"
@@ -1203,13 +1212,21 @@ export function NidoScreen({
         style={[styles.bubble, out ? styles.bubbleOut : styles.bubbleIn]}
       >
         <Text style={[styles.bubbleText, out && styles.bubbleTextOut]}>{item.text}</Text>
-        <Text style={[styles.bubbleMeta, out && styles.bubbleMetaOut]}>
-          {fmtTime(item.ts)}
-          {out ? outStatusSuffix(item) : ""}
-          {item.ttlSec ? ` · ${t("nido.disappearBadge")}` : ""}
-          {viaFriends[item.id] === "in" ? ` · ${t("nido.relay.viaFriends")}` : ""}
-          {out && viaFriends[item.id] === "out" && item.status === "queued" ? ` · ${t("nido.relay.travelling")}` : ""}
-        </Text>
+        <View style={styles.bubbleMetaRow}>
+          <Text style={[styles.bubbleMeta, out && styles.bubbleMetaOut]}>
+            {fmtTime(item.ts)}
+            {statusIcon ? " ·" : ""}
+          </Text>
+          {statusIcon ? (
+            <NidoIcon name={statusIcon} size={12} color={colors.text.inverse} style={styles.bubbleMetaOut} />
+          ) : null}
+          <Text style={[styles.bubbleMeta, out && styles.bubbleMetaOut]}>
+            {out ? outStatusSuffix(item) : ""}
+            {item.ttlSec ? ` · ${t("nido.disappearBadge")}` : ""}
+            {viaFriends[item.id] === "in" ? ` · ${t("nido.relay.viaFriends")}` : ""}
+            {out && viaFriends[item.id] === "out" && item.status === "queued" ? ` · ${t("nido.relay.travelling")}` : ""}
+          </Text>
+        </View>
         {showRetry ? (
           <Pressable
             onPress={() => void handleRetry(item)}
@@ -1225,7 +1242,7 @@ export function NidoScreen({
         ) : null}
       </Pressable>
     );
-  }, [t, outStatusSuffix, handleRetry, handleDeleteMessage, viaFriends]);
+  }, [t, outStatusSuffix, handleRetry, handleDeleteMessage, viaFriends, colors]);
 
   // ── F-2: recovery honesto de identidad P2P ─────────────────────────
   // Doble confirmación explícita con showSecureAlert (misma ceremonia que
@@ -1259,7 +1276,7 @@ export function NidoScreen({
       setFingerprint(id.fingerprint);
       setMyCode(await m.myPairingCode());
       await loadContacts();
-      setNotice(t("p2pIdentityRecovery.recovered"));
+      setNotice(t("p2pIdentityRecovery.recovered"), "check");
       // El efecto del enlace ya falló con la identidad vieja: reactivarlo
       // con la identidad nueva.
       setLinkAttempt((a) => a + 1);
@@ -1318,9 +1335,11 @@ export function NidoScreen({
             <Text style={styles.linkStatus}>{linkError}</Text>
           </View>
         ) : (
-          <Text style={styles.linkStatus}>
-            {linking ? t("nido.linkActive") : t("nido.linkStopped")}
-          </Text>
+          <StatusPill
+            label={linking ? t("nido.linkActive") : t("nido.linkStopped")}
+            tone={linking ? "ok" : "neutral"}
+            icon="link"
+          />
         )}
       </View>
       {batteryHint ? (
@@ -1354,9 +1373,15 @@ export function NidoScreen({
         </View>
       ) : null}
       {notice ? (
-        <Text style={styles.notice} onPress={() => setNotice(null)}>
-          {notice}
-        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={notice.text}
+          onPress={() => setNotice(null)}
+          style={styles.noticeRow}
+        >
+          {notice.icon ? <NidoIcon name={notice.icon} size={14} color={colors.text.primary} /> : null}
+          <Text style={styles.notice}>{notice.text}</Text>
+        </Pressable>
       ) : null}
       {/* FIX 2026-10-09 (SEC-REVOCATION-FAILCLOSED): banner de recuperación
           cuando el almacenamiento de revocaciones está corrupto. P2P permanece

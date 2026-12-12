@@ -66,6 +66,7 @@ import { userFacingError } from "../userFacingError";
 import { historyForModel } from "../chatRetry";
 import { VERBATIM_MESSAGE_COUNT, researchStageLabel, resolveActiveModel } from "./chatScreenModel";
 import type { Message } from "./chatScreenModel";
+import type { IconName } from "../components/icons/iconRegistry";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { CatalogModel } from "../../models/manifest";
 import { type ChoiceStore } from "../../agent/loop/toolRouter";
@@ -103,7 +104,7 @@ export interface ChatSendContext {
   activeSessionId: string | null;
   setActiveSessionId: Dispatch<SetStateAction<string | null>>;
   setMessages: Dispatch<SetStateAction<Message[]>>;
-  setProcessing: Dispatch<SetStateAction<{ messageId: string; status: ProcessingStatus; label?: string | undefined; } | null>>;
+  setProcessing: Dispatch<SetStateAction<{ messageId: string; status: ProcessingStatus; label?: string | undefined; icon?: IconName | undefined; } | null>>;
   activeModelRef: RefObject<CatalogModel | null>;
   lastTurnLangRef: RefObject<string | null>;
   choiceStoreRef: RefObject<ChoiceStore>;
@@ -1045,7 +1046,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
           history,
           maxTokens,
           (p: ResearchProgress) => {
-            setProcessing({ messageId: assistantId, status: "thinking", label: researchStageLabel(p, t) });
+            setProcessing({ messageId: assistantId, status: "thinking", label: researchStageLabel(p, t), icon: "deep-research" });
           },
           onToken,
           () => stopRequestedRef.current,

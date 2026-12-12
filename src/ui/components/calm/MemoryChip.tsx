@@ -16,6 +16,7 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme } from "../../theme/ThemeContext";
 import { calmSpacing, calmRadii, calmType } from "../../theme/calm";
+import { NidoIcon } from "../icons/NidoIcon";
 
 export interface MemoryChipProps {
   text: string;
@@ -37,8 +38,6 @@ export function MemoryChip({ text }: MemoryChipProps) {
       marginLeft: calmSpacing.comfortable,
     },
     icon: {
-      ...calmType.tiny,
-      color: colors.text.secondary,
       marginRight: calmSpacing.tight,
     },
     text: {
@@ -50,7 +49,7 @@ export function MemoryChip({ text }: MemoryChipProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.icon}>◉</Text>
+      <NidoIcon name="memory" size={14} color={colors.text.secondary} style={styles.icon} />
       <Text style={styles.text} numberOfLines={2}>
         {text}
       </Text>

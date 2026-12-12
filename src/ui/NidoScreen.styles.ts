@@ -76,12 +76,18 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     backgroundColor: colors.bg.terminal,
   },
   linkStatus: { ...typography.ui.caption, color: colors.text.secondary },
-  notice: {
-    ...typography.ui.caption,
-    color: colors.text.primary,
+  noticeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: calmSpacing.tight,
     backgroundColor: colors.bg.card,
     paddingHorizontal: calmSpacing.comfortable,
     paddingVertical: calmSpacing.cozy,
+  },
+  notice: {
+    ...typography.ui.caption,
+    color: colors.text.primary,
+    flexShrink: 1,
   },
   unverifiedBanner: {
     backgroundColor: colors.bg.card,
@@ -230,7 +236,11 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     borderRadius: calmRadii.soft,
     paddingVertical: calmSpacing.cozy,
     paddingHorizontal: calmSpacing.comfortable,
+    minHeight: 44,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: calmSpacing.tight,
   },
   secondaryBtnText: { ...typography.ui.body, color: colors.text.secondary },
   smallBtn: {
@@ -301,7 +311,8 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
   bubbleOut: { alignSelf: "flex-end", backgroundColor: colors.emerald[500] },
   bubbleText: { ...typography.ui.body, color: colors.text.primary },
   bubbleTextOut: { color: colors.text.inverse },
-  bubbleMeta: { ...typography.ui.caption, color: colors.text.muted, marginTop: 2, textAlign: "right" },
+  bubbleMetaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 4, marginTop: 2 },
+  bubbleMeta: { ...typography.ui.caption, color: colors.text.muted, textAlign: "right" },
   bubbleMetaOut: { color: colors.text.inverse, opacity: 0.8 },
   // N6 §10: acción explícita de reintento en mensajes 'failed'.
   retryAction: {

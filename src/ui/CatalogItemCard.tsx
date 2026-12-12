@@ -498,6 +498,11 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               style={styles.downloadBtn}
               onPress={() => handleAction(() => onDownload(item))}
             >
+              <NidoIcon
+                name={row?.error ? "refresh" : outdated ? "upload" : "download"}
+                size={16}
+                color={colors.text.accentEmerald}
+              />
               <Text style={styles.downloadBtnText}>
                 {row?.error
                   ? t("catalogItemCard.retryDownload")
@@ -530,6 +535,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               onPress={() => handleAction(() => onUse(item))}
               disabled={busy}
             >
+              <NidoIcon name="check" size={16} color={colors.text.accentCyan} />
               <Text style={styles.useBtnText}>{t("catalogItemCard.selectUse")}</Text>
             </Pressable>
           )}
@@ -893,7 +899,10 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     paddingHorizontal: 14,
     paddingVertical: 8,
     minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
+    gap: 6,
   },
   downloadBtnText: {
     ...typography.ui.titleSm,
@@ -908,6 +917,10 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderRadius: radii.sm,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   useBtnText: {
     ...typography.ui.titleSm,

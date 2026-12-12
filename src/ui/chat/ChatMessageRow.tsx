@@ -14,7 +14,7 @@
 import { View, Text, Linking } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
-import { NidoIcon } from "../components/icons/NidoIcon";
+import { NidoIcon, type IconName } from "../components/icons/NidoIcon";
 import { NidoMascot } from "../components/calm/NidoMascot";
 import { groundingBadge } from "./groundingBadge";
 import { verbatimSpans } from "../../rag/provenance";
@@ -39,7 +39,7 @@ import type { useTranslation } from "react-i18next";
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
 export interface ChatMessageRowContext {
-  processing: { messageId: string; status: ProcessingStatus; label?: string | undefined; } | null;
+  processing: { messageId: string; status: ProcessingStatus; label?: string | undefined; icon?: IconName | undefined; } | null;
   generating: boolean;
   shownReasoning: Set<string>;
   reuseMessage: (text: string) => void;
@@ -123,6 +123,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
         <ProcessingIndicator
           status={processing!.status as Exclude<ProcessingStatus, "idle">}
           label={processing!.label}
+          icon={processing!.icon}
         />
       ) : (
         <>
@@ -147,7 +148,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           ) : split?.thinkingInProgress && !split.answer ? (
             // Ended (stopped or out of tokens) while still reasoning.
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
-              <NidoIcon name="activity" size={14} color={colors.text.dim} />
+              <NidoIcon name="thinking" size={14} color={colors.text.dim} />
               <Text style={[styles.reasoningText, { color: colors.text.dim, borderLeftColor: colors.border.default, marginBottom: 0, flex: 1 }]}>
                 {t("chatScreen.reasoningUnfinished")}
               </Text>
@@ -447,7 +448,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
                 },
               ]}
             >
-              <NidoIcon name="activity" size={12} color={colors.text.dim} />
+              <NidoIcon name="thinking" size={12} color={colors.text.dim} />
             </Pressable>
           )}
 

@@ -329,7 +329,19 @@ export function CprPractice({ visible, onClose }: Props) {
                   accessibilityState={{ checked: camWanted }}
                   testID="cpr-camera-toggle"
                 >
-                  <Text style={styles.optionTitle}>{`${camWanted ? "☑" : "☐"} ${t("cpr.camera.toggle")}`}</Text>
+                  <View style={styles.optionTitleRow}>
+                    <View
+                      style={[
+                        styles.checkBox,
+                        camWanted
+                          ? { backgroundColor: colors.emerald[500], borderColor: colors.emerald[500] }
+                          : { borderColor: colors.text.secondary },
+                      ]}
+                    >
+                      {camWanted ? <NidoIcon name="check" size={14} color={colors.text.inverse} goldColor={colors.text.inverse} /> : null}
+                    </View>
+                    <Text style={[styles.optionTitle, styles.flexText]}>{t("cpr.camera.toggle")}</Text>
+                  </View>
                   <Text style={styles.optionHint}>{t("cpr.camera.hint")}</Text>
                 </Pressable>
               ) : null}
@@ -403,8 +415,14 @@ export function CprPractice({ visible, onClose }: Props) {
             </>
           )}
 
-          <Pressable onPress={() => setShowStop((v) => !v)} accessibilityRole="button" style={styles.disclosure}>
-            <Text style={styles.section}>{`${guide.headings.stop} ${showStop ? "▴" : "▾"}`}</Text>
+          <Pressable
+            onPress={() => setShowStop((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showStop }}
+            style={[styles.disclosure, styles.disclosureRow]}
+          >
+            <Text style={styles.section}>{guide.headings.stop}</Text>
+            <NidoIcon name={showStop ? "chev-up" : "chev-down"} size={18} color={colors.text.heading} style={styles.disclosureIcon} />
           </Pressable>
           {showStop ? guide.stop.map((l) => <Text key={l} style={styles.line}>{`• ${l}`}</Text>) : null}
 
@@ -440,6 +458,9 @@ function getStyles(colors: Colors, typography: Typography) {
     },
     optionOn: { borderColor: colors.emerald[500], backgroundColor: colors.emerald.bgSubtle },
     optionTitle: { ...typography.ui.titleSm, color: colors.text.primary },
+    optionTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    checkBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+    flexText: { flexShrink: 1 },
     optionHint: { ...typography.ui.caption, color: colors.text.secondary },
     startBtn: {
       marginTop: 16,
@@ -480,6 +501,9 @@ function getStyles(colors: Colors, typography: Typography) {
     stopBtn: { backgroundColor: colors.text.primary, borderColor: colors.text.primary },
     secondaryText: { ...typography.ui.titleSm, color: colors.text.primary },
     disclosure: { minHeight: 44, justifyContent: "center" },
+    disclosureRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 6 },
+    // La cabecera lleva marginTop 16; el icono baja lo mismo para quedar a su altura.
+    disclosureIcon: { marginTop: 16 },
     practiceBanner: {
       borderRadius: 14,
       padding: 12,

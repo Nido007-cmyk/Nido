@@ -6,6 +6,7 @@
 
 import type { ExecutionTelemetryRecord } from "../services/executionTelemetry";
 import type { Colors } from "./theme/colors";
+import type { IconName } from "./components/icons/iconRegistry";
 
 /**
  * Color de la etiqueta de resultado (texto mono de 9 px) de la
@@ -25,4 +26,15 @@ export function outcomeColor(colors: Colors, outcome: ExecutionTelemetryRecord["
   if (outcome === "failure") return colors.crimson[400];
   if (outcome === "cancelled") return colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber;
   return colors.text.accentEmerald;
+}
+
+/**
+ * Icono de la residencia del modelo (frío, cambiado o ya cargado), al
+ * lado de la palabra. Antes eran los emojis 🧊 🔀 ♻️ dentro del texto.
+ */
+export function residencyIcon(residency: ExecutionTelemetryRecord["modelResidency"]): IconName | null {
+  if (residency === "cold") return "snowflake";
+  if (residency === "switched") return "swap";
+  if (residency === "resident") return "loop";
+  return null;
 }

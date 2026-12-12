@@ -14,6 +14,7 @@ import { ThemePref, FontScale } from "../../models/settings";
 import { daylightTheme, nightGardenTheme } from "../theme/colors";
 import { spacing, radii } from "../theme/spacing";
 import { fontFamilies } from "../theme/typography";
+import { NidoIcon } from "./icons/NidoIcon";
 
 /** Las tres opciones de tema: seguir al teléfono, o uno de los dos fijos. */
 const THEME_OPTIONS: Array<{ id: "system" } | { id: (typeof THEMES)[number]["id"]; theme: (typeof THEMES)[number] }> = [
@@ -89,7 +90,11 @@ export function ThemeSelector({ compact = false }: Props) {
                 )}
               </View>
               <View style={styles.themeInfo}>
-                <Text style={styles.themeIcon}>{opt.id === "system" ? "◐" : opt.theme.icon}</Text>
+                {opt.id === "system" ? (
+                  <NidoIcon name="theme-system" size={20} color={isSelected ? t.text.heading : colors.text.secondary} />
+                ) : (
+                  <Text style={styles.themeIcon}>{opt.theme.icon}</Text>
+                )}
                 <Text
                   style={[
                     styles.themeName,

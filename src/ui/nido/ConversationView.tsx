@@ -16,6 +16,7 @@ import { NidoIcon } from "../components/icons/NidoIcon";
 import { DISAPPEAR_OPTIONS_SEC } from "../../p2p/store";
 import type { Colors } from "../theme/colors";
 import type { NidoScreenStyles } from "../NidoScreen.styles";
+import type { NidoNotice, NoticeSetter } from "./nidoScreenModel";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { type P2PContact, type P2PStoredMessage } from "../../p2p/store";
 import type { useTranslation } from "react-i18next";
@@ -40,8 +41,8 @@ export interface ConversationContext {
   panicSlot: ReactNode;
   showTimerPicker: boolean;
   chooseTimer: (sec: number) => Promise<void>;
-  notice: string | null;
-  setNotice: Dispatch<SetStateAction<string | null>>;
+  notice: NidoNotice | null;
+  setNotice: NoticeSetter;
   contacts: P2PContact[];
   handleVerifyContact: (c: P2PContact) => Promise<void>;
   listRef: RefObject<FlatList<P2PStoredMessage> | null>;
@@ -151,9 +152,15 @@ export function renderConversation(ctx: ConversationContext) {
         </View>
       ) : null}
       {notice ? (
-        <Text style={styles.notice} onPress={() => setNotice(null)}>
-          {notice}
-        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={notice.text}
+          onPress={() => setNotice(null)}
+          style={styles.noticeRow}
+        >
+          {notice.icon ? <NidoIcon name={notice.icon} size={14} color={colors.text.primary} /> : null}
+          <Text style={styles.notice}>{notice.text}</Text>
+        </Pressable>
       ) : null}
       {/* T-13 (M-23): si la huella de este contacto aún no se ha
           comparado, la conversación lo dice y lleva al cotejo. El
