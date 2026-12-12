@@ -236,6 +236,27 @@ export function writeTransaction(
 }
 
 /**
+ * Auditoría 0.1.146 (B-2): cierra la base de conocimiento sin borrarla,
+ * para que «volver a la base anterior» reemplace un archivo sin conexión
+ * abierta. Mismo cierre que el primer paso de resetDatabase (el ciclo de
+ * vida se invalida antes de cualquier await); después la app se reinicia.
+ */
+export async function closeDb(): Promise<void> {
+  dbEpoch += 1;
+  const oldDbPromise = dbPromise;
+  dbPromise = null;
+  dbOpenEpoch = -1;
+  if (oldDbPromise) {
+    try {
+      const db = await oldDbPromise;
+      await db.closeAsync();
+    } catch {
+      /* best-effort: el reemplazo atómico decide el resultado */
+    }
+  }
+}
+
+/**
  * Closes and deletes the on-disk database (chat history, the whole
  * knowledge base - bundled corpus, downloaded packs, and custom imported
  * collections all live in this one file) and clears the cached connection

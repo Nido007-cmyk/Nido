@@ -1381,6 +1381,7 @@
       "wontOpen": "A chave deste telefone não o abre: é de outra instalação ou está danificado. Se for de outra instalação, use “Restaurar com a chave do backup”.",
       "cantVerify": "Não foi possível conferir se está inteiro.",
       "corrupt": "Está danificado: não confere com a sua impressão digital.",
+      "integrity": "Está danificado: não passou na verificação de integridade do banco de dados.",
       "unknown": "Não foi possível lê-lo."
     },
     "restoreTitle": "Restaurar backup",
@@ -1446,7 +1447,13 @@
     "restoreWithKeyBody": "Use quando o backup foi feito em outro telefone, em uma instalação anterior ou antes de trocar sua chave. Cole a chave que você guardou ao criar esse backup e depois escolha o arquivo. Isto substitui suas conversas, notas, documentos e conhecimento atuais; configurações, sua identidade NIDO a NIDO e pacotes baixados não viajam no backup.",
     "keyPlaceholder": "Chave do backup (64 caracteres)",
     "keyInvalid": "A chave deve ter 64 caracteres, apenas 0–9 e a–f.",
-    "chooseFile": "Escolher arquivo"
+    "chooseFile": "Escolher arquivo",
+    "restoreUnhealthyTitle": "A restauração não deu certo",
+    "restoreUnhealthyBody": "Os dados restaurados não passaram na verificação de integridade. Seus dados de antes da restauração continuam salvos no telefone: você pode voltar para eles.",
+    "restoreRollbackButton": "Voltar para meus dados anteriores",
+    "restoreRolledBack": "Pronto: você voltou para seus dados de antes da restauração. Reinicie o app para usá-los.",
+    "restoreRollbackFailed": "Não foi possível voltar para os dados anteriores. Reinicie o app e tente de novo.",
+    "restoreKnowledgeSkipped": "Seus documentos importados não puderam ser abertos com essa chave e não foram restaurados. Você pode importá-los de novo."
   },
   "remoteTasks": {
     "title_one": "{{count}} tarefa remota aguarda sua decisão",
@@ -2226,7 +2233,12 @@
       "burns": "O que faço com uma queimadura?",
       "earthquake": "O que faço durante um terremoto?",
       "hurricane": "Como me preparo para um furacão?"
-    }
+    },
+    "fallbackTitle": "Números verificados de {{n}} países",
+    "fallbackBody": "Enquanto não houver um pacote com os números do seu país, estes vêm dentro do app, verificados em uma fonte oficial. Escolha seu país.",
+    "fallbackInstallFailed": "Não foi possível instalar o pacote de emergência que vem com o app. Mostramos a lista fixa de reserva. Se o problema continuar, reinstale o app ou baixe o NIDO Local na Biblioteca.",
+    "callNumber": "Ligar para {{number}}",
+    "callFailed": "Não foi possível abrir o discador. Disque {{number}} manualmente."
   },
   "library": {
     "title": "Biblioteca",
