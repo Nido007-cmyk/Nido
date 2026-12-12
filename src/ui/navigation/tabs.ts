@@ -13,11 +13,12 @@ export type MainTab = "chat" | "emergency" | "library" | "nido" | "settings";
 
 export const MAIN_TABS: readonly MainTab[] = ["chat", "emergency", "library", "nido", "settings"];
 
+/** UI común: Emergencia, Biblioteca y NIDO tienen ya su propio glifo (antes prestaban aviso, conocimiento y emparejar). */
 export const TAB_ICON: Record<MainTab, IconName> = {
   chat: "chat",
-  emergency: "warning",
-  library: "knowledge",
-  nido: "pairing",
+  emergency: "emergency",
+  library: "library",
+  nido: "nest",
   settings: "settings",
 };
 
