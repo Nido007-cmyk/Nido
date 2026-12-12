@@ -8,14 +8,14 @@
  * por FV-1 (y por esta fixture, que calcula el ratio WCAG de los
  * tokens reales): accentAmber de Daylight (#B07C2A) sobre
  * cardElevated (#F0EDE6) = 3,12 — por debajo de AA para texto
- * menudo. La cura es el modismo exacto de S-03: en Daylight,
- * amber.600 (#875E1E) = 4,92 sobre la misma superficie; en Night,
- * accentAmber se queda (es su uso asentado). Las demás ramas no
- * se tocan.
+ * menudo. Desde la UI común (2026-12-12) los tres resultados salen
+ * de los tokens de texto del kit, y esta fixture mide los tres en los
+ * dos temas sobre la superficie real de la etiqueta.
  */
 import { describe, it, expect } from "vitest";
 import { daylightTheme, nightGardenTheme, type Colors } from "./theme/colors";
 import { outcomeColor } from "./ExecutionTelemetryScreen.pure";
+import { kitColors } from "./kit/colors";
 
 function luminance(hex: string): number {
   const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16) / 255);
@@ -30,28 +30,30 @@ function contrastRatio(fg: string, bg: string): number {
 }
 
 describe("H-A11-1 · outcomeColor de la telemetría", () => {
-  it("cancelled en Daylight usa el ámbar corregido de S-03 y pasa AA", () => {
-    const colors = daylightTheme as Colors;
-    const fg = outcomeColor(colors, "cancelled");
-    // 0.1.117 (UI nueva): el ámbar de texto de Daylight es #8A5A12.
-    expect(fg).toBe("#8A5A12");
-    expect(fg).toBe(colors.amber[600]);
-    // La superficie real de la etiqueta es cardElevated.
-    const ratio = contrastRatio(fg, colors.bg.cardElevated);
-    expect(ratio).toBeGreaterThanOrEqual(4.5);
-    expect(ratio).toBeCloseTo(5.01, 1);
-    // Desde 0.1.117 el texto ámbar de Daylight también pasa AA en esa superficie.
-    expect(contrastRatio(colors.text.accentAmber, colors.bg.cardElevated)).toBeGreaterThanOrEqual(4.5);
+  const themes: Array<[string, Colors]> = [
+    ["Daylight", daylightTheme as Colors],
+    ["Night Garden", nightGardenTheme as unknown as Colors],
+  ];
+
+  it("cada resultado usa su token de texto del kit", () => {
+    for (const [, colors] of themes) {
+      const k = kitColors(colors.id);
+      expect(outcomeColor(colors, "failure")).toBe(k.dangerText);
+      expect(outcomeColor(colors, "cancelled")).toBe(k.warningText);
+      expect(outcomeColor(colors, "success")).toBe(k.accentText);
+    }
   });
 
-  it("cancelled en Night conserva accentAmber", () => {
-    const colors = nightGardenTheme as unknown as Colors;
-    expect(outcomeColor(colors, "cancelled")).toBe(colors.text.accentAmber);
+  it("cancelled en Daylight sigue siendo el ámbar de texto de 0.1.117", () => {
+    expect(outcomeColor(daylightTheme as Colors, "cancelled")).toBe("#8A5A12");
   });
 
-  it("las demás ramas no se mueven", () => {
-    const colors = daylightTheme as Colors;
-    expect(outcomeColor(colors, "failure")).toBe(colors.crimson[400]);
-    expect(outcomeColor(colors, "success")).toBe(colors.text.accentEmerald);
+  it("los tres resultados pasan AA sobre la superficie de la etiqueta en los dos temas", () => {
+    for (const [name, colors] of themes) {
+      for (const outcome of ["failure", "cancelled", "success"] as const) {
+        const ratio = contrastRatio(outcomeColor(colors, outcome), colors.bg.cardElevated);
+        expect(ratio, `${name} ${outcome}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

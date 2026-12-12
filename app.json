@@ -88,10 +88,14 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon-nido.png",
+          "image": "./assets/splash-nido.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#080C14"
+          "backgroundColor": "#F6F4EF",
+          "dark": {
+            "image": "./assets/splash-nido.png",
+            "backgroundColor": "#0E1411"
+          }
         }
       ],
       "./plugins/withReleaseSigning",

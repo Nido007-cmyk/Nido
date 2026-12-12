@@ -14,6 +14,7 @@
 import React, { useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme } from "../../theme";
+import { kitColors } from "../../kit/colors";
 import type { Colors } from "../../theme/colors";
 import type { Typography } from "../../theme/typography";
 import { spacing, radii } from "../../theme/spacing";
@@ -45,6 +46,7 @@ export function EmptyState({
   mascotRole = "guide",
 }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   return (
@@ -70,8 +72,9 @@ export function EmptyState({
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: {
       alignItems: "center",
       justifyContent: "center",
@@ -100,7 +103,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm,
       borderRadius: 9999,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     actionText: {
@@ -109,3 +112,4 @@ const getStyles = (colors: Colors, typography: Typography) =>
       fontWeight: "500",
     },
   });
+};

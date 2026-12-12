@@ -6,6 +6,7 @@
 
 import type { ExecutionTelemetryRecord } from "../services/executionTelemetry";
 import type { Colors } from "./theme/colors";
+import { kitColors } from "./kit/colors";
 import type { IconName } from "./components/icons/iconRegistry";
 
 /**
@@ -13,19 +14,18 @@ import type { IconName } from "./components/icons/iconRegistry";
  * pantalla de telemetría. Vive en un módulo puro — el patrón .pure
  * de la casa — para que su fixture corra sin React Native.
  *
- * H-A11-1 (la regla de S-03 se extiende a esta pantalla, juicio de
- * FV-1 sobre el hallazgo de ADV11): la rama «cancelled» usaba
- * text.accentAmber en los dos temas; en Daylight ese ámbar mide
- * 3,12 sobre cardElevated, por debajo de AA para texto menudo.
- * La cura es el modismo exacto de S-03: en Daylight, amber.600
- * (4,92 sobre la misma superficie); accentAmber queda para iconos
- * y titulares, y en Night se conserva. Medida y fixture:
+ * H-A11-1 (la regla de S-03 se extiende a esta pantalla): la etiqueta
+ * es texto menudo y tiene que pasar AA en los dos temas. Desde la UI
+ * común (2026-12-12) los tres resultados salen de los tokens de texto
+ * del kit (dangerText, warningText y accentText), que pasan AA sobre
+ * las superficies de tarjeta de cada tema. Medida y fixture:
  * ExecutionTelemetryScreen.outcomeColor.test.ts.
  */
 export function outcomeColor(colors: Colors, outcome: ExecutionTelemetryRecord["outcome"]): string {
-  if (outcome === "failure") return colors.crimson[400];
-  if (outcome === "cancelled") return colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber;
-  return colors.text.accentEmerald;
+  const k = kitColors(colors.id);
+  if (outcome === "failure") return k.dangerText;
+  if (outcome === "cancelled") return k.warningText;
+  return k.accentText;
 }
 
 /**

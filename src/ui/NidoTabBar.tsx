@@ -28,6 +28,7 @@ import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmShadows, calmSpacing } from "./theme/calm";
@@ -45,6 +46,7 @@ interface NidoTabBarProps {
 
 export function NidoTabBar({ tabs, activeKey, onSelect }: NidoTabBarProps) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   return (
     <ScrollView
@@ -74,8 +76,9 @@ export function NidoTabBar({ tabs, activeKey, onSelect }: NidoTabBarProps) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     // El marco (fondo, radio y márgenes) va en la ventana del
     // ScrollView: queda fijo mientras el contenido se desplaza.
     frame: {
@@ -90,7 +93,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
       flexGrow: 1,
       flexBasis: "auto",
       flexShrink: 0,
-      minHeight: 40,
+      minHeight: 48,
       paddingVertical: calmSpacing.cozy,
       paddingHorizontal: calmSpacing.comfortable,
       alignItems: "center",
@@ -101,3 +104,4 @@ const getStyles = (colors: Colors, typography: Typography) =>
     tabText: { ...typography.ui.subtext, fontWeight: "600", color: colors.text.secondary },
     tabTextActive: { color: colors.text.primary },
   });
+};

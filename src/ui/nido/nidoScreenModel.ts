@@ -12,8 +12,6 @@
 
 import type { IconName } from "../components/icons/iconRegistry";
 
-export const ERROR_RED = "#F87171";
-
 /**
  * Aviso de la pantalla NIDO: texto y, si hace falta, un icono al lado
  * (nunca un emoji dentro de la cadena traducida).
