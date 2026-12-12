@@ -137,8 +137,8 @@ Every text pair passes AA (4.5:1); every outline and icon pair passes 3:1. The c
 
 - One family for both apps: 24 grid, 2 px rounded stroke in the current text color. Two-tone glyphs add a small accent in `iconGold`.
 - On PC the SVG markup is used as is (`app/src/icons.tsx`); on Android it is rendered to white PNG layers (ink, and gold where present) by `scripts/render-icons.mjs` and tinted at run time (`NidoIcon`).
-- The shared set adds 27 glyphs to the earlier frozen pack: agenda, backup, bell, bolt, clock, edit, emergency, eye, eye-off, flask, heart-pulse, library, link, lock, loop, moon, more, nest, phone, share, snowflake, sun, swap, theme-system, thinking, upload, user.
-- Interface controls use icons, not emojis. The few emojis that remain by the owner's decision of 28 September 2026 are listed in the icon hygiene test of NIDO for Android (`iconHygiene.test.ts`), which fails if a new one appears there.
+- The shared set adds 30 glyphs to the earlier frozen pack: agenda, backup, bell, bolt, clock, edit, emergency, eye, eye-off, flask, heart-pulse, library, link, lock, loop, moon, more, nest, phone, share, snowflake, summary, sun, swap, theme-system, thinking, thumb-down, thumb-up, upload, user. On Android every two-tone glyph also needs its gold layer in the icon registry; a test checks it.
+- Interface controls use icons, not emojis. On 12 December 2026 the owner chose icons for the last ones: the assistant tones are bolt, library, summary and settings, the theme picker uses sun and moon, and message votes use thumb-up and thumb-down. The only glyphs left are the mascot and the recording dot, listed in the icon hygiene test of NIDO for Android (`iconHygiene.test.ts`), which fails if a new one appears there. Language flags are content, not icons.
 - Icon-only buttons always carry an accessible label.
 
 ---

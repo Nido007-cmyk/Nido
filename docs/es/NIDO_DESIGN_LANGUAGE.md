@@ -137,8 +137,8 @@ Cada pareja de texto pasa AA (4,5:1); cada borde e icono pasa 3:1. Las pruebas d
 
 - Una sola familia para las dos apps: rejilla de 24, trazo de 2 redondeado en el color del texto. Los glifos a dos tonos añaden un pequeño acento en `iconGold`.
 - En PC el SVG se usa tal cual (`app/src/icons.tsx`); en Android se pinta a capas PNG blancas (tinta y, si lleva, oro) con `scripts/render-icons.mjs` y se tiñe al usarlo (`NidoIcon`).
-- La UI común añade 27 glifos al paquete congelado anterior: agenda, backup, bell, bolt, clock, edit, emergency, eye, eye-off, flask, heart-pulse, library, link, lock, loop, moon, more, nest, phone, share, snowflake, sun, swap, theme-system, thinking, upload, user.
-- Los controles de la interfaz usan iconos, no emojis. Los pocos emojis que quedan por decisión del dueño del 28 de septiembre de 2026 están en la prueba de higiene de iconos de NIDO para Android (`iconHygiene.test.ts`), que falla si aparece uno nuevo ahí.
+- La UI común añade 30 glifos al paquete congelado anterior: agenda, backup, bell, bolt, clock, edit, emergency, eye, eye-off, flask, heart-pulse, library, link, lock, loop, moon, more, nest, phone, share, snowflake, summary, sun, swap, theme-system, thinking, thumb-down, thumb-up, upload, user. En Android cada glifo a dos tonos necesita además su capa dorada en el registro de iconos; una prueba lo comprueba.
+- Los controles de la interfaz usan iconos, no emojis. El 12 de diciembre de 2026 el dueño eligió iconos para los últimos: los tonos del asistente son rayo, biblioteca, resumen y ajustes, el selector de tema usa sol y luna, y los votos de los mensajes usan pulgar arriba y pulgar abajo. Solo quedan la mascota y el punto de grabación, en la prueba de higiene de iconos de NIDO para Android (`iconHygiene.test.ts`), que falla si aparece uno nuevo ahí. Las banderas de idioma son contenido, no iconos.
 - Un botón que solo tiene icono lleva siempre una etiqueta accesible.
 
 ---
