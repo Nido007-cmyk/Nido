@@ -204,6 +204,7 @@ jest.mock("./src/ui/dev/CharacterPreviewScreen", () => ({ CharacterPreviewScreen
 jest.mock("./src/models/ModelManager", () => ({
   ModelManager: class {
     requiredModelsPresent = async () => mockState.modelsReady;
+    requiredModelsPresentBySize = async () => mockState.modelsReady;
     installBundled = (...args: unknown[]) => mockInstallBundled(...args);
   },
 }));

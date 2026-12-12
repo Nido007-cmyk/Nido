@@ -17,7 +17,15 @@ vi.mock("ram-monitor", () => ({
   getDeviceTotalRamBytes: () => 8 * 1024 ** 3,
   getMemoryInfo: () => ({ rssBytes: 0 }),
 }));
-vi.mock("expo-file-system/legacy", () => ({ documentDirectory: "file:///doc/" }));
+const fsx = vi.hoisted(() => ({ sizes: new Map<string, number>(), infoCalls: 0 }));
+vi.mock("expo-file-system/legacy", () => ({
+  documentDirectory: "file:///doc/",
+  getInfoAsync: async (path: string) => {
+    fsx.infoCalls++;
+    const size = fsx.sizes.get(path);
+    return size === undefined ? { exists: false } : { exists: true, isDirectory: false, size };
+  },
+}));
 vi.mock("bundled-assets", () => ({ copyBundledAssetToFile: async () => 0 }));
 vi.mock("../privacy/networkAudit", () => ({
   networkAudit: { record: () => {} },
@@ -31,6 +39,7 @@ vi.mock("./settings", () => ({
 }));
 
 import { ModelManager } from "./ModelManager";
+import { assetPath } from "./modelTrust";
 import { MODEL_CATALOG, type CatalogModel } from "./manifest";
 import { defaultLlmForDevice } from "./defaultModel";
 
@@ -105,5 +114,54 @@ describe("requiredModelsPresent — honours the search model chosen in setup (es
     expect(await withBge.requiredModelsPresent()).toBe(true);
     const withoutBge = managerWithInstalled(new Set([...notEmbedding, e5.id, deviceDefault.id]));
     expect(await withoutBge.requiredModelsPresent()).toBe(false);
+  });
+});
+
+/**
+ * Auditoría de la casa sobre la 0.1.146 (C-02): la decisión del arranque
+ * (chat o asistente) se toma con los tamaños, sin hash. Mismas reglas que
+ * requiredModelsPresent; nunca marca nada como verificado.
+ */
+describe("requiredModelsPresentBySize — la puerta del arranque sin hash", () => {
+  const put = (ids: string[], override: Record<string, number> = {}) => {
+    fsx.sizes.clear();
+    for (const id of ids) {
+      const a = MODEL_CATALOG.find((m) => m.id === id)!;
+      fsx.sizes.set(assetPath(a), override[id] ?? a.sizeBytes);
+    }
+  };
+  beforeEach(() => {
+    activeLlm = null;
+    activeEmbedding = null;
+  });
+
+  it("con todo en su tamaño: listo, y sin llamar a statusOf (que hashea)", async () => {
+    activeLlm = otherLlm.id;
+    put([...nonLlmRequired, otherLlm.id]);
+    const mm = new ModelManager();
+    const status = vi.spyOn(mm, "statusOf");
+    expect(await mm.requiredModelsPresentBySize()).toBe(true);
+    expect(status).not.toHaveBeenCalled();
+  });
+
+  it("un archivo con otro tamaño no cuenta", async () => {
+    activeLlm = otherLlm.id;
+    put([...nonLlmRequired, otherLlm.id], { [otherLlm.id]: otherLlm.sizeBytes - 1 });
+    expect(await new ModelManager().requiredModelsPresentBySize()).toBe(false);
+  });
+
+  it("da el mismo veredicto que requiredModelsPresent en los casos de arriba", async () => {
+    for (const [llm, ids] of [
+      [otherLlm.id, [...nonLlmRequired, otherLlm.id]],
+      [null, [...nonLlmRequired, deviceDefault.id]],
+      [otherLlm.id, nonLlmRequired],
+      [otherLlm.id, [otherLlm.id]],
+    ] as Array<[string | null, string[]]>) {
+      activeLlm = llm;
+      put(ids);
+      const bySize = await new ModelManager().requiredModelsPresentBySize();
+      const full = await managerWithInstalled(new Set(ids)).requiredModelsPresent();
+      expect(bySize, JSON.stringify(ids)).toBe(full);
+    }
   });
 });

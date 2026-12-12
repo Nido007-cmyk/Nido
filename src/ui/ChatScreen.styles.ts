@@ -44,6 +44,17 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     fontSize: 12,
     color: colors.text.secondary,
   },
+  // Auditoría 0.1.146 (C-01): «Ver mensajes anteriores», 48 de alto.
+  loadEarlier: {
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.sm,
+  },
+  loadEarlierText: {
+    ...typography.ui.body,
+    fontWeight: "600",
+  },
   loadingBanner: {
     flexDirection: "row",
     alignItems: "center",

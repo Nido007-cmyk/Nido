@@ -619,7 +619,10 @@
       "remove": "Remove the photo",
       "hint": "Type your question about the photo (or send with no text). The photo is deleted from the phone once answered.",
       "add": "Add a photo to ask about it"
-    }
+    },
+    "loadEarlier": "Show earlier messages",
+    "loadingEarlier": "Loading earlier messages…",
+    "loadEarlierFailed": "Couldn't load earlier messages. Please try again."
   },
   "aboutScreen": {
     "title": "About NIDO",

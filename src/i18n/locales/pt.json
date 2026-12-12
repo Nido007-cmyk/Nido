@@ -619,7 +619,10 @@
       "remove": "Tirar a foto",
       "hint": "Escreva a sua pergunta sobre a foto (ou envie sem texto). A foto é apagada do telefone ao responder.",
       "add": "Adicionar uma foto para perguntar sobre ela"
-    }
+    },
+    "loadEarlier": "Ver mensagens anteriores",
+    "loadingEarlier": "Carregando mensagens anteriores…",
+    "loadEarlierFailed": "Não foi possível carregar as mensagens anteriores. Tente de novo."
   },
   "aboutScreen": {
     "title": "Sobre o NIDO",

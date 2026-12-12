@@ -212,7 +212,10 @@
       "remove": "Quitar la foto",
       "hint": "Escribe tu pregunta sobre la foto (o envía sin texto). La foto se borra del teléfono al contestar.",
       "add": "Añadir una foto para preguntar sobre ella"
-    }
+    },
+    "loadEarlier": "Ver mensajes anteriores",
+    "loadingEarlier": "Cargando mensajes anteriores…",
+    "loadEarlierFailed": "No se pudieron cargar los mensajes anteriores. Inténtalo otra vez."
   },
   "common": {
     "cancel": "Cancelar",

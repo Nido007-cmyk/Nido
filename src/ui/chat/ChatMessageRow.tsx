@@ -11,6 +11,7 @@
  * el árbol que ve React no cambia.
  */
 
+import React from "react";
 import { View, Text, Linking } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
@@ -479,3 +480,56 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     </Pressable>
   );
 }
+
+/**
+ * Auditoría de la casa sobre la 0.1.146 (C-04): cada token de una
+ * respuesta volvía a pintar TODAS las filas de la conversación, porque
+ * renderChatMessage es una función y el contexto es un objeto nuevo en
+ * cada render. La fila memoizada solo se vuelve a pintar si cambia su
+ * mensaje o algo del contexto que la afecte a ella: el estado de proceso
+ * de ESA fila, si su razonamiento está abierto, si es la que suena o la
+ * recién copiada. El resto del contexto se compara por identidad (los
+ * callbacks de ChatScreen son useCallback).
+ */
+const ROW_SCOPED: ReadonlySet<keyof ChatMessageRowContext> = new Set([
+  "processing",
+  "shownReasoning",
+  "speakingId",
+  "copiedMessageId",
+] as Array<keyof ChatMessageRowContext>);
+
+function rowView(item: Message, ctx: ChatMessageRowContext) {
+  const p = ctx.processing && ctx.processing.messageId === item.id ? ctx.processing : null;
+  return {
+    status: p?.status ?? null,
+    label: p?.label ?? null,
+    icon: p?.icon ?? null,
+    reasoning: ctx.shownReasoning.has(item.id),
+    speaking: ctx.speakingId === item.id,
+    copied: ctx.copiedMessageId === item.id,
+  };
+}
+
+export function sameChatRow(
+  a: { item: Message; ctx: ChatMessageRowContext },
+  b: { item: Message; ctx: ChatMessageRowContext },
+): boolean {
+  if (a.item !== b.item) return false;
+  for (const key of Object.keys(b.ctx) as Array<keyof ChatMessageRowContext>) {
+    if (ROW_SCOPED.has(key)) continue;
+    if (a.ctx[key] !== b.ctx[key]) return false;
+  }
+  const va = rowView(a.item, a.ctx);
+  const vb = rowView(b.item, b.ctx);
+  return (Object.keys(va) as Array<keyof typeof va>).every((k) => va[k] === vb[k]);
+}
+
+export const ChatMessageRow = React.memo(function ChatMessageRow({
+  item,
+  ctx,
+}: {
+  item: Message;
+  ctx: ChatMessageRowContext;
+}) {
+  return renderChatMessage(item, ctx);
+}, sameChatRow);
