@@ -28,6 +28,7 @@ import { fontFamilies } from "./theme/typography";
 import { READING_MAX_DP } from "./theme/layout";
 import { emergencyRed, emergencyRedText, ON_EMERGENCY_RED } from "./theme/emergencyRed";
 import { useReadingGutter } from "./useReadingGutter";
+import { kitColors } from "./kit/colors";
 
 interface Props {
   /**
@@ -55,6 +56,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const insets = useSafeAreaInsets();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  const kc = useMemo(() => kitColors(colors.id), [colors.id]);
   const { t, i18n } = useTranslation();
   const lang = toFactLang(i18n.resolvedLanguage ?? i18n.language);
 
@@ -247,7 +249,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
         {card && data && data.outdatedPacks.length > 0 && (
           // 0.1.57: the numbers come from an older pack kept on the phone.
           <Pressable onPress={onOpenLibrary} style={styles.outdated} accessibilityRole="button" testID="emergency-outdated">
-            <NidoIcon name="warning" size={14} color={colors.text.accentAmber} />
+            <NidoIcon name="warning" size={14} color={kc.warningText} />
             <Text style={styles.outdatedText}>{data.outdatedPacks.map((p) => outdatedPackNote(lang, p)).join("\n")}</Text>
           </Pressable>
         )}
@@ -277,7 +279,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
               accessibilityRole="button"
               accessibilityLabel={t("emergency.ask")}
             >
-              <NidoIcon name="send" size={18} color={colors.text.inverse} />
+              <NidoIcon name="send" size={18} color={kc.buttonPrimaryText} />
             </Pressable>
           </View>
           <Text style={styles.note}>{t("emergency.describeHint")}</Text>
@@ -297,7 +299,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
               accessibilityRole="button"
             >
               <View style={[styles.guideIcon, g.urgent ? styles.guideIconUrgent : null]}>
-                <NidoIcon name={g.icon} size={18} color={g.urgent ? colors.crimson[500] : colors.emerald[500]} />
+                <NidoIcon name={g.icon} size={18} color={g.urgent ? emergencyRedText(colors) : kc.accentText} />
               </View>
               <Text style={styles.guideText} numberOfLines={2}>
                 {t(`emergency.guides.${g.key}`)}
@@ -316,8 +318,13 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
           accessibilityHint={t("cpr.practice.openHint")}
           testID="emergency-cpr-practice"
         >
-          <Text style={styles.practiceBtnTitle}>{t("cpr.practice.open")}</Text>
-          <Text style={styles.practiceBtnHint}>{t("cpr.practice.openHint")}</Text>
+          <View style={styles.practiceIcon}>
+            <NidoIcon name="heart-pulse" size={20} color={emergencyRedText(colors)} />
+          </View>
+          <View style={styles.practiceBtnText}>
+            <Text style={styles.practiceBtnTitle}>{t("cpr.practice.open")}</Text>
+            <Text style={styles.practiceBtnHint}>{t("cpr.practice.openHint")}</Text>
+          </View>
         </Pressable>
       </View>
       </ScrollView>
@@ -344,7 +351,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
                   accessibilityState={{ checked: item.code === code }}
                 >
                   <Text style={styles.countryRowText}>{item.name}</Text>
-                  {item.code === code ? <NidoIcon name="check" size={16} color={colors.emerald[500]} /> : null}
+                  {item.code === code ? <NidoIcon name="check" size={16} color={kc.accent} /> : null}
                 </Pressable>
               )}
             />
@@ -355,8 +362,9 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
     scroll: { paddingBottom: 16 },
     // 0.1.117 (UI nueva): cabecera roja de emergencia con texto blanco
@@ -402,19 +410,19 @@ const getStyles = (colors: Colors, typography: Typography) =>
       padding: 12,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: colors.amber.border,
-      backgroundColor: colors.amber.bgSubtle,
+      borderColor: k.warningIcon,
+      backgroundColor: k.warningSoft,
     },
     outdatedText: { ...typography.ui.subtext, color: colors.text.primary, flex: 1 },
     primaryBtn: {
       minHeight: 44,
       borderRadius: 12,
-      backgroundColor: colors.emerald[500],
+      backgroundColor: k.buttonPrimaryBg,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: 16,
     },
-    primaryBtnText: { ...typography.ui.titleSm, color: colors.text.inverse },
+    primaryBtnText: { ...typography.ui.titleSm, color: k.buttonPrimaryText },
     bigCall: {
       minHeight: 88,
       borderRadius: 20,
@@ -454,7 +462,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
     tileNote: { ...typography.ui.caption, color: colors.text.secondary },
     crisisRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
     crisisText: { flex: 1, gap: 2 },
-    crisisCall: { ...typography.ui.titleSm, color: colors.crimson[500] },
+    crisisCall: { ...typography.ui.titleSm, color: emergencyRedText(colors) },
     source: { ...typography.ui.caption, color: colors.text.secondary },
     disclaimer: { ...typography.ui.caption, color: colors.text.secondary },
     askRow: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -462,14 +470,14 @@ const getStyles = (colors: Colors, typography: Typography) =>
       flex: 1,
       minHeight: 44,
       borderWidth: 1,
-      borderColor: colors.border.default,
+      borderColor: k.fieldBorder,
       borderRadius: 10,
       paddingHorizontal: 10,
       color: colors.text.primary,
-      backgroundColor: colors.bg.black,
+      backgroundColor: k.fieldBg,
       ...typography.ui.body,
     },
-    askBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.emerald[500], alignItems: "center", justifyContent: "center" },
+    askBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: k.buttonPrimaryBg, alignItems: "center", justifyContent: "center" },
     askBtnDisabled: { opacity: 0.45 },
     section: { ...typography.ui.title, color: colors.text.heading, marginTop: 4 },
     practiceBtn: {
@@ -481,8 +489,12 @@ const getStyles = (colors: Colors, typography: Typography) =>
       borderWidth: 1,
       borderColor: colors.border.default,
       backgroundColor: colors.bg.card,
-      justifyContent: "center",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
     },
+    practiceIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: k.dangerSoft },
+    practiceBtnText: { flex: 1, gap: 2 },
     practiceBtnTitle: { ...typography.ui.titleSm, color: colors.text.primary },
     practiceBtnHint: { ...typography.ui.caption, color: colors.text.secondary },
     guide: {
@@ -498,8 +510,8 @@ const getStyles = (colors: Colors, typography: Typography) =>
       borderColor: colors.border.default,
       backgroundColor: colors.bg.surface,
     },
-    guideIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.emerald.bgSubtle },
-    guideIconUrgent: { backgroundColor: colors.crimson.bgSubtle },
+    guideIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: k.accentSoft },
+    guideIconUrgent: { backgroundColor: k.dangerSoft },
     guideText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
     sheetBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.bg.modalOverlay },
     // Tablet: la hoja se centra en la columna de lectura (theme/layout.ts).
@@ -517,3 +529,4 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     countryRowText: { ...typography.ui.bodyLg, color: colors.text.primary },
   });
+};

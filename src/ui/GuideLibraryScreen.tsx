@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -50,6 +51,7 @@ export const MAX_PAINTED_BODY_CHARS = 100_000;
 
 export function GuideLibraryScreen({ onClose }: { onClose: () => void }) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   // 0.1.89: App monta esta pantalla en una capa absoluta a pantalla
@@ -142,7 +144,7 @@ export function GuideLibraryScreen({ onClose }: { onClose: () => void }) {
           </Pressable>
         </View>
         {docState === "loading" ? (
-          <ActivityIndicator style={{ marginTop: calmSpacing.generous }} color={colors.emerald[400]} />
+          <ActivityIndicator style={{ marginTop: calmSpacing.generous }} color={kc.accent} />
         ) : docState === "missing" || !doc ? (
           <Text style={styles.bodyText}>{t("guideLibrary.readError")}</Text>
         ) : (
@@ -185,7 +187,7 @@ export function GuideLibraryScreen({ onClose }: { onClose: () => void }) {
         <Text style={styles.intro}>{t("guideLibrary.intro")}</Text>
         {sections === null ? (
           <>
-            <ActivityIndicator style={{ marginTop: calmSpacing.comfortable }} color={colors.emerald[400]} />
+            <ActivityIndicator style={{ marginTop: calmSpacing.comfortable }} color={kc.accent} />
             <Text style={styles.hint}>{t("guideLibrary.loading")}</Text>
           </>
         ) : sections.length === 0 ? (
@@ -221,8 +223,9 @@ export function GuideLibraryScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
     header: {
       flexDirection: "row",
@@ -240,11 +243,11 @@ const getStyles = (colors: Colors, typography: Typography) =>
       paddingHorizontal: calmSpacing.cozy,
       paddingVertical: calmSpacing.tight,
       borderRadius: 9999,
-      minHeight: 40,
+      minHeight: 48,
       justifyContent: "center",
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
     },
-    closeBtnText: { ...typography.ui.caption, color: colors.emerald[600], fontWeight: "700" },
+    closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
     body: { padding: calmSpacing.comfortable, paddingBottom: calmSpacing.generous, gap: calmSpacing.cozy },
     intro: { ...typography.ui.body, color: colors.text.secondary },
     hint: { ...typography.ui.caption, color: colors.text.dim },
@@ -262,3 +265,4 @@ const getStyles = (colors: Colors, typography: Typography) =>
     source: { ...typography.ui.caption, color: colors.text.secondary, marginTop: calmSpacing.comfortable },
     truncatedNote: { ...typography.ui.caption, color: colors.text.secondary, marginTop: calmSpacing.cozy, paddingHorizontal: calmSpacing.comfortable },
   });
+};

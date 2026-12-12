@@ -14,6 +14,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, Switch } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { MIN_TOUCH } from "./theme/surfaces";
@@ -23,6 +24,7 @@ import { getDailySummaryEnabled, setDailySummaryEnabled } from "../models/settin
 export function DailySummaryCard() {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const [enabled, setEnabled] = useState(false);
   const [noPermission, setNoPermission] = useState(false);
@@ -61,7 +63,7 @@ export function DailySummaryCard() {
         <Switch
           value={enabled}
           onValueChange={toggle}
-          trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+          trackColor={{ false: colors.border.elevated, true: kc.accent }}
           thumbColor={colors.bg.card}
           accessibilityLabel={t("dailySummary.label")}
         />
@@ -71,8 +73,8 @@ export function DailySummaryCard() {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  return StyleSheet.create({
     card: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
     titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
@@ -81,3 +83,4 @@ const getStyles = (colors: Colors, typography: Typography) =>
     rowValue: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
     note: { ...typography.ui.caption, color: colors.text.muted },
   });
+};

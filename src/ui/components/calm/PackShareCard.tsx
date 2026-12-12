@@ -21,6 +21,7 @@ import React, { useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme";
+import { kitColors } from "../../kit/colors";
 import type { Colors } from "../../theme/colors";
 import { spacing, radii } from "../../theme/spacing";
 import { NidoIcon } from "../icons/NidoIcon";
@@ -52,6 +53,7 @@ export function PackShareCard({
   processing = false,
 }: Props) {
   const { colors, typography: typo } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
 
@@ -87,11 +89,11 @@ export function PackShareCard({
 
   const dotColor = useMemo(() => {
     switch (transfer.state) {
-      case "offered": return colors.text.accentAmber;
+      case "offered": return kc.warningText;
       case "sending":
-      case "receiving": return colors.text.accentEmerald;
-      case "complete": return colors.text.accentEmerald;
-      case "failed": return colors.crimson[500];
+      case "receiving": return kc.accentText;
+      case "complete": return kc.accentText;
+      case "failed": return kc.dangerText;
       default: return colors.text.dim;
     }
   }, [transfer.state, colors]);
@@ -178,6 +180,7 @@ export function PackShareCard({
 }
 
 function getStyles(colors: Colors) {
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     card: {
       backgroundColor: colors.bg.card,
@@ -236,11 +239,11 @@ function getStyles(colors: Colors) {
     },
     progressFill: {
       height: "100%",
-      backgroundColor: colors.text.accentEmerald,
+      backgroundColor: k.buttonPrimaryBg,
       borderRadius: 3,
     },
     errorText: {
-      color: colors.crimson[500],
+      color: k.dangerText,
       marginTop: spacing.xs,
     },
     actions: {
@@ -255,19 +258,19 @@ function getStyles(colors: Colors) {
       alignItems: "center",
     },
     acceptButton: {
-      backgroundColor: colors.text.accentEmerald,
-      minHeight: 44,
+      backgroundColor: k.buttonPrimaryBg,
+      minHeight: 48,
       justifyContent: "center",
     },
     acceptText: {
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
     declineButton: {
       backgroundColor: colors.bg.card,
       borderWidth: 1,
       borderColor: colors.border.default,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     declineText: {
@@ -277,19 +280,19 @@ function getStyles(colors: Colors) {
       backgroundColor: colors.bg.card,
       borderWidth: 1,
       borderColor: colors.border.default,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     cancelText: {
       color: colors.text.secondary,
     },
     retryButton: {
-      backgroundColor: colors.text.accentEmerald,
-      minHeight: 44,
+      backgroundColor: k.buttonPrimaryBg,
+      minHeight: 48,
       justifyContent: "center",
     },
     retryText: {
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
   });

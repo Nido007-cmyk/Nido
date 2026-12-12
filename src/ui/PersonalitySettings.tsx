@@ -10,6 +10,7 @@ import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { makeSurfaces, MIN_TOUCH } from "./theme/surfaces";
@@ -38,6 +39,7 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 export function PersonalitySettings() {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const [personalityId, setPersonalityIdState] = useState<PersonalityId>("succinct");
   const [customPrompt, setCustomPromptState] = useState("");
@@ -158,7 +160,7 @@ export function PersonalitySettings() {
           <Switch accessibilityLabel={t("personalitySettings.deepResearchTitle")}
             value={deepResearch}
             onValueChange={toggleDeepResearch}
-            trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+            trackColor={{ false: colors.border.elevated, true: kc.accent }}
             thumbColor={colors.bg.card}
           />
         </View>
@@ -176,7 +178,7 @@ export function PersonalitySettings() {
           <Switch accessibilityLabel={t("personalitySettings.adaptiveRoutingTitle")}
             value={adaptiveRouting}
             onValueChange={toggleAdaptiveRouting}
-            trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+            trackColor={{ false: colors.border.elevated, true: kc.accent }}
             thumbColor={colors.bg.card}
           />
         </View>
@@ -188,7 +190,7 @@ export function PersonalitySettings() {
 const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
   const pill = {
-    minHeight: 40,
+    minHeight: 48,
     minWidth: 48,
     backgroundColor: colors.bg.cardElevated,
     borderRadius: 9999,
@@ -197,6 +199,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center" as const,
     justifyContent: "center" as const,
   };
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     // Va dentro de una sección plegable que ya es la tarjeta: sin borde propio.
     card: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
@@ -216,7 +219,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderRadius: 12,
       minHeight: MIN_TOUCH,
     },
-    optionSelected: { backgroundColor: colors.emerald.bgSubtle },
+    optionSelected: { backgroundColor: k.accentSoft },
     radio: {
       width: 20,
       height: 20,
@@ -226,14 +229,14 @@ const getStyles = (colors: Colors, typography: Typography) => {
       alignItems: "center",
       justifyContent: "center",
     },
-    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.emerald[500] },
+    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: k.accent },
     optionLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
     optionDescription: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
     customInput: { ...ui.input, minHeight: 80, textAlignVertical: "top" },
     tokenRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
     tokenPill: pill,
-    tokenPillSelected: { backgroundColor: colors.emerald[500] },
+    tokenPillSelected: { backgroundColor: k.buttonPrimaryBg },
     tokenPillText: { ...typography.ui.caption, color: colors.text.secondary },
-    tokenPillTextSelected: { color: colors.text.inverse, fontWeight: "700" },
+    tokenPillTextSelected: { color: k.buttonPrimaryText, fontWeight: "700" },
   });
 };

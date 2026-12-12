@@ -22,6 +22,7 @@ import { getMemoryInfo, getDeviceTotalRamBytes, getDeviceRamInfo, getCpuMaxFreqs
 import { advertisedRamGb } from "./deviceRamLabel";
 import { cpuClusters, formatCpuClusters } from "../inference/cpuTopology";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -81,6 +82,7 @@ interface StorageBreakdown {
  */
 export function UsageStatsContent() {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const [stats, setStats] = useState<QueryStats | null>(getLastQueryStats());
@@ -285,12 +287,12 @@ export function UsageStatsContent() {
           <TelemetryRow
             label={t("usageStats.current")}
             value={formatGB(appRss)}
-            highlight={colors.text.accentEmerald}
+            highlight={kc.accentText}
           />
           <TelemetryRow
             label={t("usageStats.peakSession")}
             value={formatGB(appPeakRss)}
-            highlight={withinRamLimit ? colors.text.accentCyan : colors.crimson[400]}
+            highlight={withinRamLimit ? kc.accentText : kc.dangerText}
           />
           <TelemetryRow
             label={t("usageStats.deviceRam")}
@@ -317,7 +319,7 @@ export function UsageStatsContent() {
             // 0.1.118: margen = la RAM del aparato que el pico de NIDO
             // dejó sin usar (antes: 12 GB menos el pico).
             value={deviceTotalRam > 0 ? formatGB(Math.max(0, deviceTotalRam - appPeakRss)) : t("usageStats.detecting")}
-            highlight={colors.text.accentEmerald}
+            highlight={kc.accentText}
           />
         </View>
       </View>
@@ -358,7 +360,7 @@ export function UsageStatsContent() {
               <View style={[styles.segmentOther, { width: `${Math.max(otherPct, 1)}%` }]} />
             )}
             {appDataPct > 0 && (
-              <View style={[styles.segmentOther, { backgroundColor: colors.amber[400], width: `${Math.max(appDataPct, 1)}%` }]} />
+              <View style={[styles.segmentOther, { backgroundColor: kc.warningIcon, width: `${Math.max(appDataPct, 1)}%` }]} />
             )}
           </View>
         </View>
@@ -366,25 +368,25 @@ export function UsageStatsContent() {
         {/* Storage Legend */}
         <View style={styles.legendContainer}>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: colors.emerald[400] }]} />
+            <View style={[styles.legendDot, { backgroundColor: kc.accent }]} />
             <Text style={styles.legendLabel}>{t("usageStats.segModels")}</Text>
             <Text style={styles.legendValue}>{formatMB(storage.ggufBytes)}</Text>
           </View>
 
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: colors.cyan[400] }]} />
+            <View style={[styles.legendDot, { backgroundColor: kc.accentGold }]} />
             <Text style={styles.legendLabel}>{t("usageStats.segKnowledge")}</Text>
             <Text style={styles.legendValue}>{formatMB(storage.corpusBytes)}</Text>
           </View>
 
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: colors.frontier.glow }]} />
+            <View style={[styles.legendDot, { backgroundColor: kc.textTertiary }]} />
             <Text style={styles.legendLabel}>{t("usageStats.segSearchModel")}</Text>
             <Text style={styles.legendValue}>{formatMB(storage.otherBytes)}</Text>
           </View>
 
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: colors.amber[400] }]} />
+            <View style={[styles.legendDot, { backgroundColor: kc.warningIcon }]} />
             <Text style={styles.legendLabel}>{t("usageStats.segAppData")}</Text>
             <Text style={styles.legendValue}>{formatMB(storage.appDataBytes)}</Text>
           </View>
@@ -417,7 +419,7 @@ export function UsageStatsContent() {
             <TelemetryRow
               label={t("usageStats.speed")}
               value={stats.tokensGenerated > 1 && stats.tokPerSec > 0 ? `${stats.tokPerSec.toFixed(1)} tok/s` : "—"}
-              highlight={colors.text.accentCyan}
+              highlight={kc.accentText}
             />
             {/* 0.1.121: la lectura del prompt, medida por el motor, y lo
                 que se ahorró gracias a la caché. */}
@@ -425,7 +427,7 @@ export function UsageStatsContent() {
               <TelemetryRow
                 label={t("usageStats.promptSpeed")}
                 value={`${stats.promptPerSec.toFixed(1)} tok/s`}
-                highlight={colors.text.accentCyan}
+                highlight={kc.accentText}
               />
             ) : null}
             {stats.tokensGenerated > 0 && stats.promptTokens !== undefined ? (
@@ -450,7 +452,7 @@ export function UsageStatsContent() {
             <TelemetryRow
               label={t("usageStats.firstToken")}
               value={stats.tokensGenerated > 0 ? formatMs(stats.ttftMs) : "—"}
-              highlight={colors.text.accentEmerald}
+              highlight={kc.accentText}
             />
             <TelemetryRow label={t("usageStats.tokensOut")} value={`${stats.tokensGenerated} tokens`} />
             <TelemetryRow label={t("usageStats.totalTime")} value={formatMs(stats.durationMs)} />
@@ -520,7 +522,7 @@ export function UsageStatsContent() {
               <TelemetryRow
                 label={t("usageStats.switchedSince")}
                 value={stats.crossMessageModelSwitch ? t("common.yes") : t("common.no")}
-                highlight={stats.crossMessageModelSwitch ? colors.text.accentCyan : undefined}
+                highlight={stats.crossMessageModelSwitch ? kc.accentText : undefined}
               />
               {stats.generationLatencyMs != null && (
                 <TelemetryRow
@@ -585,7 +587,9 @@ function TelemetryRow({
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: {
     gap: spacing.md,
     padding: spacing.md,
@@ -628,12 +632,12 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     gap: 5,
   },
   statusPillEmerald: {
-    backgroundColor: colors.emerald.bgSubtle,
-    borderColor: colors.emerald.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   statusPillCrimson: {
-    backgroundColor: colors.crimson.bgSubtle,
-    borderColor: colors.crimson.border,
+    backgroundColor: k.dangerSoft,
+    borderColor: k.danger,
   },
   statusDot: {
     width: 6,
@@ -641,10 +645,10 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderRadius: 3,
   },
   statusDotEmerald: {
-    backgroundColor: colors.emerald[400],
+    backgroundColor: k.accent,
   },
   statusDotCrimson: {
-    backgroundColor: colors.crimson[400],
+    backgroundColor: k.buttonDangerBg,
   },
   statusPillText: {
     ...typography.mono.xs,
@@ -652,10 +656,10 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     fontWeight: "800",
   },
   statusTextEmerald: {
-    color: colors.text.accentEmerald,
+    color: k.accentText,
   },
   statusTextCrimson: {
-    color: colors.crimson[400],
+    color: k.dangerText,
   },
   gaugeContainer: {
     gap: 6,
@@ -689,15 +693,15 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: colors.cyan.bgSubtle,
+    backgroundColor: k.accentSoft,
   },
   gaugeFill: {
     height: "100%",
-    backgroundColor: colors.emerald[500],
+    backgroundColor: k.accent,
     borderRadius: radii.xs,
   },
   gaugeFillCrimson: {
-    backgroundColor: colors.crimson[500],
+    backgroundColor: k.buttonDangerBg,
   },
   gaugeScaleRow: {
     flexDirection: "row",
@@ -746,15 +750,15 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderColor: colors.border.default,
   },
   segmentGguf: {
-    backgroundColor: colors.emerald[500],
+    backgroundColor: k.accent,
     height: "100%",
   },
   segmentCorpus: {
-    backgroundColor: colors.cyan[500],
+    backgroundColor: k.accentGold,
     height: "100%",
   },
   segmentOther: {
-    backgroundColor: colors.frontier.glow,
+    backgroundColor: k.textTertiary,
     height: "100%",
   },
   legendContainer: {
@@ -789,3 +793,4 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     paddingVertical: spacing.xs,
   },
 });
+};

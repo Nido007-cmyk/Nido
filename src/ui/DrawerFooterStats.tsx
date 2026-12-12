@@ -11,6 +11,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { getMemoryInfo, getDeviceTotalRamBytes } from "ram-monitor";
 import { getLastQueryStats, subscribeQueryStats } from "../services/telemetry";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { radii } from "./theme/spacing";
@@ -31,6 +32,7 @@ function MiniBar({
   color: string;
 }) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   return (
@@ -48,6 +50,7 @@ function MiniBar({
 
 export function DrawerFooterStats() {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   const { t } = useTranslation();
@@ -131,7 +134,7 @@ export function DrawerFooterStats() {
         <MiniBar
           fraction={ramFraction}
           over={ramFraction > 1}
-          color={colors.emerald[400]}
+          color={kc.accentText}
         />
       </View>
       {disk != null && (
@@ -145,7 +148,7 @@ export function DrawerFooterStats() {
           <MiniBar
             fraction={storageFraction}
             over={storageFraction > 1}
-            color={colors.cyan[400]}
+            color={kc.accentGold}
           />
         </View>
       )}
@@ -161,7 +164,9 @@ export function DrawerFooterStats() {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: {
     paddingTop: 10,
     paddingBottom: 16,
@@ -191,7 +196,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderColor: colors.border.default,
   },
   fill: { height: "100%", borderRadius: radii.xs },
-  fillOver: { backgroundColor: colors.crimson[500] },
+  fillOver: { backgroundColor: k.buttonDangerBg },
   value: {
     ...typography.ui.caption,
     color: colors.text.muted,
@@ -211,12 +216,13 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.cyan[400],
+    backgroundColor: k.accentGold,
   },
   tokLine: {
     ...typography.mono.xs,
     fontSize: 12,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "600",
   },
 });
+};

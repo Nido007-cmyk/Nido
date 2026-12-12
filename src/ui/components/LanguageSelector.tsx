@@ -9,6 +9,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { Pressable } from "./Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme";
+import { kitColors } from "../kit/colors";
 import { spacing, radii } from "../theme/spacing";
 import { useLanguage, LANGUAGES } from "../../i18n/LanguageContext";
 import { fontFamilies } from "../theme/typography";
@@ -20,6 +21,7 @@ interface Props {
 /** Manual language picker — used in both Settings and the first-run setup wizard. */
 export function LanguageSelector({ compact = false }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
   const { languageId, setLanguage } = useLanguage();
 
@@ -45,7 +47,7 @@ export function LanguageSelector({ compact = false }: Props) {
                   backgroundColor: colors.bg.cardElevated,
                   borderColor: isSelected ? colors.border.focus : colors.border.default,
                 },
-                isSelected && { backgroundColor: colors.cyan.bgSubtle },
+                isSelected && { backgroundColor: kc.accentSoft },
               ]}
               onPress={() => setLanguage(lang.id)}
             >
@@ -53,7 +55,7 @@ export function LanguageSelector({ compact = false }: Props) {
               <Text
                 style={[
                   typography.ui.caption,
-                  { color: isSelected ? colors.text.accentCyan : colors.text.secondary },
+                  { color: isSelected ? kc.accentText : colors.text.secondary },
                   isSelected && { fontWeight: "800" },
                 ]}
               >
