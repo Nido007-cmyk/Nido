@@ -17,6 +17,7 @@ import type { Colors } from "../theme/colors";
 import type { NidoScreenStyles } from "../NidoScreen.styles";
 import type { useTranslation } from "react-i18next";
 import type { P2PIdentityRecoveryViewModel } from "../p2pIdentityRecovery";
+import { kitColors } from "../kit/colors";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
@@ -78,7 +79,7 @@ export function renderIdentityKeyLoss(ctx: IdentityKeyLossContext) {
           accessibilityLabel={t(vm.copy.recoverButton)}
         >
           {recoveryBusy ? (
-            <ActivityIndicator size="small" color={colors.text.inverse} />
+            <ActivityIndicator size="small" color={kitColors(colors.id).buttonPrimaryText} />
           ) : (
             <Text style={styles.keyLossButtonText}>{t(vm.copy.recoverButton)}</Text>
           )}
