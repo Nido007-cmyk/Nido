@@ -172,13 +172,13 @@ recognition through the device's own recogniser).
 
 Every pull request runs the type checker and the full automated
 suite in CI, plus secret scanning and the CPR motion parity check.
-The run that built 0.1.146 from the published commit passed the full
-automated suite with no failures: vitest 11,511 passed, 0 failed, 4
-skipped of 11,515, and jest 234 of 234 (command: `npm test` + `npm run
+The run that built 0.1.147 from the published commit passed the full
+automated suite with no failures: vitest 11,631 passed, 0 failed, 4
+skipped of 11,635, and jest 249 of 249 (command: `npm test` + `npm run
 test:components`; environment: CI, ubuntu-24.04 20261129.29.1, Node
 24.22.3; run: Android APK
-https://github.com/Nido007-cmyk/Nido/actions/runs/48983841370 on
-b42c995b). Behaviour rules that must never change quietly are written
+https://github.com/Nido007-cmyk/Nido/actions/runs/49005803220 on
+c8aa61d6). Behaviour rules that must never change quietly are written
 in the constitution (`docs/NIDO_CONSTITUTION.md`) and checked by
 script; `conformance/` and `formal/` hold the conformance and formal
 material. Automated tests do not replace a real phone: versions
