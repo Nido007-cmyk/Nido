@@ -1519,7 +1519,8 @@
     "permsDamaged": "Tus ajustes están dañados, así que no se pudieron leer los permisos del agente. Por seguridad, todas las herramientas están apagadas. Reintentar no lo arregla: la salida es empezar con todas apagadas y encender después las que quieras.",
     "permsRetry": "Reintentar",
     "permsStartAllOffHint": "Si tus ajustes se dañaron, la lista de herramientas que apagaste se perdió. Puedes empezar con todas apagadas y encender después las que quieras.",
-    "permsStartAllOff": "Empezar con todas apagadas"
+    "permsStartAllOff": "Empezar con todas apagadas",
+    "saveFailed": "No se pudo guardar el cambio: vale mientras la app siga abierta, pero se perderá al reiniciarla. Inténtalo otra vez."
   },
   "scheduledTasks": {
     "title": "Tareas programadas",
@@ -1572,7 +1573,8 @@
       "4": "Jueves",
       "5": "Viernes",
       "6": "Sábado"
-    }
+    },
+    "reminderFailed": "La tarea se guardó, pero no se pudo programar su aviso. Revisa el permiso de notificaciones y vuelve a activarla."
   },
   "crashReport": {
     "title": "Diagnóstico de fallos",
@@ -2419,5 +2421,23 @@
   },
   "kit": {
     "back": "Atrás"
+  },
+  "reportMail": {
+    "answer": {
+      "subject": "NIDO: reporte de una respuesta",
+      "intro": "Revisa este correo antes de enviarlo. Puedes borrar lo que no quieras compartir. NIDO no envía nada por sí solo.",
+      "q": "Pregunta",
+      "a": "Respuesta de NIDO",
+      "why": "Qué está mal (escríbelo aquí)",
+      "foot": "Versión"
+    },
+    "peer": {
+      "subject": "NIDO: denuncia de un contacto del relevo",
+      "intro": "Revisa este correo antes de enviarlo. Puedes borrar lo que no quieras compartir. NIDO no envía nada por sí solo y esta denuncia no incluye tus mensajes: solo el nombre del contacto y el principio de su huella pública.",
+      "who": "Contacto denunciado",
+      "fp": "Huella pública (principio)",
+      "why": "Qué pasó (escríbelo aquí)",
+      "foot": "Versión"
+    }
   }
 }
