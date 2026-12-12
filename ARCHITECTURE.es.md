@@ -190,11 +190,11 @@ voz sin conexión mediante el reconocedor propio del aparato).
 Cada pull request corre en CI el comprobador de tipos y la suite
 automática entera, además del escaneo de secretos y la paridad de
 movimiento de la práctica de RCP. La corrida que construyó la
-0.1.145 pasó la batería automática entera en CI sin ningún fallo:
-11.404 pruebas en verde en vitest y 213 pruebas de componentes en
+0.1.146 pasó la batería automática entera en CI sin ningún fallo:
+11.515 pruebas en verde en vitest y 234 pruebas de componentes en
 jest (orden: `npm test` + `npm run test:components`; entorno: CI,
 ubuntu24 20261129.29.1, Node 24.22.3; corrida:
-https://github.com/Nido007-cmyk/Nido/actions/runs/48808686989). Las reglas de comportamiento que nunca deben cambiar en
+https://github.com/Nido007-cmyk/Nido/actions/runs/48983048643). Las reglas de comportamiento que nunca deben cambiar en
 silencio están escritas en la constitución
 (`docs/NIDO_CONSTITUTION.md`) y se comprueban por script;
 `conformance/` y `formal/` guardan el material de conformidad y el
