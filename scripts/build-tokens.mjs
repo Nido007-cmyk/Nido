@@ -179,9 +179,11 @@ export const CSS_COLOR_MAP = [
   ["--accent-soft", "accent.soft"],
   ["--amber", "warning.icon"],
   ["--amber-ink", "warning.text"],
+  ["--warning-soft", "warning.soft"],
   ["--danger", "danger"],
   ["--danger-ink", "text.onDanger"],
   ["--danger-text", "danger.text"],
+  ["--danger-soft", "danger.soft"],
   ["--border-subtle", "border.subtle"],
   ["--border", "border.default"],
   ["--border-elevated", "border.elevated"],
@@ -189,6 +191,7 @@ export const CSS_COLOR_MAP = [
   ["--focus-ring", "focus.ring"],
   ["--nido-ink", "icon.ink"],
   ["--nido-gold", "icon.gold"],
+  ["--gold", "accent.gold"],
 ];
 
 function shadow(e, rgb) {
