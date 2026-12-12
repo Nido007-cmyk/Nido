@@ -30,11 +30,11 @@
     "mint.300": "#9AD6B8",
     "mint.400": "#7CC4A2",
     "mint.500": "#66B08E",
-    "amber.400": "#B07C2A",
+    "amber.400": "#A47224",
     "amber.700": "#8A5A12",
     "amber.300": "#E3B868",
     "crimson.300": "#FF8A7A",
-    "crimson.500": "#C93426",
+    "crimson.500": "#D43B2D",
     "crimson.600": "#B42318",
     "crimson.700": "#912018",
     "white": "#FFFFFF",
@@ -42,7 +42,11 @@
     "glyph.gold": "#A87F2B",
     "glyph.inkNight": "#F7F5F0",
     "glyph.goldNight": "#E8C56B",
-    "mint.900": "#1E3A2E"
+    "mint.900": "#1E3A2E",
+    "amber.50": "#F7EBD3",
+    "amber.950": "#33260F",
+    "crimson.50": "#FBE6E2",
+    "crimson.950": "#3A1C18"
   },
   "semantic": {
     "light": {
@@ -64,11 +68,14 @@
       "border.strong": "{ink.500}",
       "warning.icon": "{amber.400}",
       "warning.text": "{amber.700}",
+      "warning.soft": "{amber.50}",
       "danger": "{crimson.600}",
       "danger.text": "{crimson.700}",
+      "danger.soft": "{crimson.50}",
       "focus.ring": "{pine.600}",
       "icon.ink": "{glyph.ink}",
-      "icon.gold": "{glyph.gold}"
+      "icon.gold": "{glyph.gold}",
+      "accent.gold": "{icon.gold}"
     },
     "dark": {
       "bg.page": "{night.950}",
@@ -89,11 +96,14 @@
       "border.strong": "{night.500}",
       "warning.icon": "{amber.300}",
       "warning.text": "{amber.300}",
+      "warning.soft": "{amber.950}",
       "danger": "{crimson.500}",
       "danger.text": "{crimson.300}",
+      "danger.soft": "{crimson.950}",
       "focus.ring": "{mint.400}",
       "icon.ink": "{glyph.inkNight}",
-      "icon.gold": "{glyph.goldNight}"
+      "icon.gold": "{glyph.goldNight}",
+      "accent.gold": "{icon.gold}"
     }
   },
   "component": {
@@ -114,7 +124,9 @@
         "bg.page",
         "bg.surface",
         "bg.raised",
-        "bg.sunken"
+        "bg.sunken",
+        "warning.soft",
+        "danger.soft"
       ],
       "min": 4.5
     },
@@ -124,7 +136,9 @@
         "bg.page",
         "bg.surface",
         "bg.raised",
-        "bg.sunken"
+        "bg.sunken",
+        "warning.soft",
+        "danger.soft"
       ],
       "min": 4.5
     },
@@ -165,7 +179,8 @@
         "bg.page",
         "bg.surface",
         "bg.raised",
-        "bg.sunken"
+        "bg.sunken",
+        "warning.soft"
       ],
       "min": 4.5
     },
@@ -175,7 +190,8 @@
         "bg.page",
         "bg.surface",
         "bg.raised",
-        "bg.sunken"
+        "bg.sunken",
+        "danger.soft"
       ],
       "min": 4.5
     },
@@ -218,10 +234,32 @@
       "on": [
         "bg.page",
         "bg.surface",
+        "bg.raised",
+        "bg.sunken",
+        "warning.soft"
+      ],
+      "min": 3
+    },
+    {
+      "fg": "danger",
+      "on": [
+        "bg.page",
+        "bg.surface",
+        "bg.raised",
+        "danger.soft"
+      ],
+      "min": 3,
+      "note": "El relleno de peligro (botón, interruptor de alarma) se distingue de cualquier fondo como pieza de interfaz."
+    },
+    {
+      "fg": "accent.gold",
+      "on": [
+        "bg.page",
+        "bg.surface",
         "bg.raised"
       ],
       "min": 3,
-      "note": "En claro mide 2,90 sobre bg.sunken: el icono de aviso no va sobre ese fondo."
+      "note": "El dorado es acento fino (filetes, indicador de pestaña, marcas): nunca texto."
     }
   ],
   "type": {

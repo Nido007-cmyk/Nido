@@ -9,7 +9,7 @@
  * No se edita a mano: se cambia el JSON (en los dos repos) y se regenera.
  */
 
-export const TOKENS_SHA256 = "68e65710317697dfc2f3933c2e42bc35441ece622616821ca3fa07c9db0df398";
+export const TOKENS_SHA256 = "2f72135abf92946044941b7569ab1ccd37d70cc495702acf21212349bab03675";
 
 export const nidoTokens = {
   "light": {
@@ -29,13 +29,16 @@ export const nidoTokens = {
     "borderDefault": "#E4E0D7",
     "borderElevated": "#D3CEC3",
     "borderStrong": "#7E857E",
-    "warningIcon": "#B07C2A",
+    "warningIcon": "#A47224",
     "warningText": "#8A5A12",
+    "warningSoft": "#F7EBD3",
     "danger": "#B42318",
     "dangerText": "#912018",
+    "dangerSoft": "#FBE6E2",
     "focusRing": "#1E5B45",
     "iconInk": "#1A201A",
     "iconGold": "#A87F2B",
+    "accentGold": "#A87F2B",
     "buttonPrimaryBg": "#1E5B45",
     "buttonPrimaryText": "#FFFFFF",
     "buttonDangerBg": "#B42318",
@@ -65,14 +68,17 @@ export const nidoTokens = {
     "borderStrong": "#6E7A71",
     "warningIcon": "#E3B868",
     "warningText": "#E3B868",
-    "danger": "#C93426",
+    "warningSoft": "#33260F",
+    "danger": "#D43B2D",
     "dangerText": "#FF8A7A",
+    "dangerSoft": "#3A1C18",
     "focusRing": "#7CC4A2",
     "iconInk": "#F7F5F0",
     "iconGold": "#E8C56B",
+    "accentGold": "#E8C56B",
     "buttonPrimaryBg": "#7CC4A2",
     "buttonPrimaryText": "#0E1411",
-    "buttonDangerBg": "#C93426",
+    "buttonDangerBg": "#D43B2D",
     "buttonDangerText": "#FFFFFF",
     "fieldBorder": "#6E7A71",
     "fieldBg": "#172019",
