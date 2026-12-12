@@ -11,7 +11,7 @@
  * Longevity rule under test: "v1 data opens in current code; unknown major
  * fails closed with a named error". The fixtures in __fixtures__/ are
  * byte-faithful artifacts: settings.v1.json was captured from the REAL
- * writer (writeSettings via setThemeId); negatives mutate ONLY the version
+ * writer (writeSettings via setThemePref); negatives mutate ONLY the version
  * stamp. Each test seeds the mocked FS with the fixture FILE bytes and runs
  * the REAL read path — the fixture, not an in-memory imitation, is the
  * input under test.
@@ -56,7 +56,7 @@ vi.mock("expo-file-system/legacy", () => ({
 }));
 
 import { SettingsVersionError } from "../security/formatVersion";
-import { getThemeId, setThemeId } from "./settings";
+import { getThemePref, setThemePref } from "./settings";
 
 const SETTINGS_PATH = `${fx.DOC}settings.json`;
 
@@ -72,7 +72,7 @@ beforeEach(() => {
 describe("settings.json fixture corpus — longevity contract", () => {
   it("v1 fixture opens with current code → ACCEPT", async () => {
     seedFixture("settings.v1.json");
-    await expect(getThemeId()).resolves.toBe("daylight");
+    await expect(getThemePref()).resolves.toBe("daylight");
   });
 
   it("pre-L1 fixture (no format_version field) → ACCEPT as v1 (documented grandfathering)", async () => {
@@ -80,8 +80,8 @@ describe("settings.json fixture corpus — longevity contract", () => {
     // stamped on next write — literal fail-closed would brick every
     // existing install on update with no recovery path.
     seedFixture("settings.pre-l1.json");
-    await expect(getThemeId()).resolves.toBe("daylight");
-    await setThemeId("nightgarden");
+    await expect(getThemePref()).resolves.toBe("daylight");
+    await setThemePref("nightgarden");
     expect(JSON.parse(fx.files.get(SETTINGS_PATH) ?? "null")).toMatchObject({
       format_version: 1,
     });
@@ -89,23 +89,23 @@ describe("settings.json fixture corpus — longevity contract", () => {
 
   it("v1 fixture with unknown extra keys → ACCEPT (forward tolerance preserved)", async () => {
     seedFixture("settings.unknown-keys.v1.json");
-    await expect(getThemeId()).resolves.toBe("daylight");
+    await expect(getThemePref()).resolves.toBe("daylight");
   });
 
   it("v99 fixture → REJECT with SettingsVersionError (exact named error)", async () => {
     seedFixture("settings.v99.json");
-    const err = await getThemeId().catch((e) => e);
+    const err = await getThemePref().catch((e) => e);
     expect(err).toBeInstanceOf(SettingsVersionError);
     expect((err as Error).name).toBe("SettingsVersionError");
   });
 
   it("v2 fixture (newer than this reader) → REJECT with SettingsVersionError", async () => {
     seedFixture("settings.v2.json");
-    await expect(getThemeId()).rejects.toBeInstanceOf(SettingsVersionError);
+    await expect(getThemePref()).rejects.toBeInstanceOf(SettingsVersionError);
   });
 
   it("corrupt version value → REJECT with SettingsVersionError", async () => {
     seedFixture("settings.corrupt-version.json");
-    await expect(getThemeId()).rejects.toBeInstanceOf(SettingsVersionError);
+    await expect(getThemePref()).rejects.toBeInstanceOf(SettingsVersionError);
   });
 });

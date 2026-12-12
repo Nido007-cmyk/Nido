@@ -5,12 +5,15 @@
  */
 
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
+import { useColorScheme } from "react-native";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import {
   ThemeId,
+  ThemePref,
   FontScale,
-  getThemeId,
-  setThemeId as persistThemeId,
+  getThemePref,
+  setThemePref as persistThemePref,
+  resolveThemeId,
   getFontScale,
   setFontScale as persistFontScale,
 } from "../../models/settings";
@@ -18,16 +21,20 @@ import { getThemeColors, daylightTheme, Colors } from "./colors";
 import { getTypography, Typography } from "./typography";
 
 interface ThemeContextType {
+  /** El tema que se pinta, con «Como el sistema» ya resuelto. */
   themeId: ThemeId;
+  /** Lo que la persona eligió: un tema fijo o seguir al sistema. */
+  themePref: ThemePref;
   fontScale: FontScale;
   colors: Colors;
   typography: Typography;
-  setTheme: (theme: ThemeId) => Promise<void>;
+  setTheme: (theme: ThemePref) => Promise<void>;
   setFontScale: (scale: FontScale) => Promise<void>;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
   themeId: "daylight",
+  themePref: "system",
   fontScale: "standard",
   colors: daylightTheme,
   typography: getTypography("standard"),
@@ -36,24 +43,28 @@ const ThemeContext = createContext<ThemeContextType>({
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [themeId, setThemeIdState] = useState<ThemeId>("daylight");
+  const [themePref, setThemePrefState] = useState<ThemePref>("system");
+  // El esquema del teléfono (claro u oscuro); cambia en vivo cuando la
+  // persona lo cambia en Android, y «Como el sistema» lo sigue.
+  const scheme = useColorScheme();
+  const themeId = resolveThemeId(themePref, scheme);
   const [fontScale, setFontScaleState] = useState<FontScale>("standard");
 
   useEffect(() => {
     (async () => {
       const [savedTheme, savedScale] = await Promise.all([
-        getThemeId(),
+        getThemePref(),
         getFontScale(),
       ]);
-      setThemeIdState(savedTheme);
+      setThemePrefState(savedTheme);
       setFontScaleState(savedScale);
     })();
   }, []);
 
-  const setTheme = useCallback(async (newTheme: ThemeId) => {
-    setThemeIdState(newTheme);
+  const setTheme = useCallback(async (newTheme: ThemePref) => {
+    setThemePrefState(newTheme);
     impact(ImpactFeedbackStyle.Light);
-    await persistThemeId(newTheme);
+    await persistThemePref(newTheme);
   }, []);
 
   const setFontScale = useCallback(async (newScale: FontScale) => {
@@ -68,13 +79,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       themeId,
+      themePref,
       fontScale,
       colors: currentColors,
       typography: currentTypography,
       setTheme,
       setFontScale,
     }),
-    [themeId, fontScale, currentColors, currentTypography, setTheme, setFontScale]
+    [themeId, themePref, fontScale, currentColors, currentTypography, setTheme, setFontScale]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

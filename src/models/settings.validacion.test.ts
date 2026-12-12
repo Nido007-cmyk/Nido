@@ -115,19 +115,37 @@ describe("pieza 1 · los enumerados caen a su defecto", () => {
     await expect(settings.getPersonalityId()).resolves.toBe("detailed");
   });
 
-  it("themeId: un valor fuera del dominio cae a daylight (campo solo del móvil)", async () => {
+  it("themeId: un valor fuera del dominio cae al defecto, seguir al sistema (campo solo del móvil)", async () => {
     seed({ themeId: "banana" });
-    await expect(settings.getThemeId()).resolves.toBe("daylight");
+    await expect(settings.getThemePref()).resolves.toBe("system");
   });
 
   it("themeId: la migración legada sigue: «midnight» sirve nightgarden", async () => {
     seed({ themeId: "midnight" });
-    await expect(settings.getThemeId()).resolves.toBe("nightgarden");
+    await expect(settings.getThemePref()).resolves.toBe("nightgarden");
   });
 
   it("themeId: «nightgarden» pasa intacto", async () => {
     seed({ themeId: "nightgarden" });
-    await expect(settings.getThemeId()).resolves.toBe("nightgarden");
+    await expect(settings.getThemePref()).resolves.toBe("nightgarden");
+  });
+
+  it("themeId: «daylight» elegido a mano se conserva", async () => {
+    seed({ themeId: "daylight" });
+    await expect(settings.getThemePref()).resolves.toBe("daylight");
+  });
+
+  it("themeId: «system» pasa intacto", async () => {
+    seed({ themeId: "system" });
+    await expect(settings.getThemePref()).resolves.toBe("system");
+  });
+
+  it("resolveThemeId: «system» sigue al esquema del teléfono y un tema fijo lo ignora", () => {
+    expect(settings.resolveThemeId("system", "dark")).toBe("nightgarden");
+    expect(settings.resolveThemeId("system", "light")).toBe("daylight");
+    expect(settings.resolveThemeId("system", null)).toBe("daylight");
+    expect(settings.resolveThemeId("daylight", "dark")).toBe("daylight");
+    expect(settings.resolveThemeId("nightgarden", "light")).toBe("nightgarden");
   });
 });
 

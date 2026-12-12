@@ -1138,7 +1138,8 @@
   },
   "themeSelector": {
     "paletteTitle": "Color theme",
-    "paletteSubtitle": "Daylight for day, Night Garden for low light.",
+    "paletteSubtitle": "Match system follows your phone; Daylight for the day, Night Garden for low light.",
+    "systemName": "Match system",
     "textTitle": "Text size",
     "textSubtitle": "Make text smaller or larger across the app.",
     "previewTitle": "Preview",
