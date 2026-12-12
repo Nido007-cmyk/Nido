@@ -64,7 +64,7 @@ export const daylightTheme = {
   name: "Daylight",
   /** Icono del tema (NidoIcon). Hasta el 2026-12-12 era un emoji. */
   icon: "sun" as IconName,
-  description: "Light theme — the primary NIDO look",
+  description: "Light theme, the primary NIDO look",
   bg: {
     black: L.bgPage,
     terminal: L.bgPage,
@@ -153,7 +153,7 @@ export const nightGardenTheme = {
   id: "nightgarden" as ThemeId,
   name: "Night Garden",
   icon: "moon" as IconName,
-  description: "Dark theme — designed for low light",
+  description: "Dark theme, designed for low light",
   bg: {
     black: D.bgPage,
     terminal: D.bgPage,

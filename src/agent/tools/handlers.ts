@@ -91,12 +91,12 @@ const EN_CONFIRM_FALLBACK: Record<string, string> = {
   // UNIT B (F-4/F-5/F-6): desambiguación explícita de emparejamiento.
   "agentConfirm.pairDisambiguationTitle": "Disambiguate pairing",
   "agentConfirm.pairAmbiguousAsk":
-    "This code is for “{{name}}” (fingerprint {{fingerprint}}), but you already have {{count}} live contact(s) with that name under a DIFFERENT identity: {{candidates}}. A name is not an identity — I cannot assume this is the same person.\n\nTell me explicitly (in chat):\n• “replace” — the same person with a new device: retire the old identity everywhere (destructive);\n• “different person” — a different person: give me a unique name for the new contact;\n• “cancel” — do nothing.\n\nIf you don't choose, I cancel. Nothing has been paired yet.",
+    "This code is for “{{name}}” (fingerprint {{fingerprint}}), but you already have {{count}} live contact(s) with that name under a DIFFERENT identity: {{candidates}}. A name is not an identity: I cannot assume this is the same person.\n\nTell me explicitly (in chat):\n• “replace” (the same person with a new device): retire the old identity everywhere (destructive);\n• “different person” (a different person): give me a unique name for the new contact;\n• “cancel”: do nothing.\n\nIf you don't choose, I cancel. Nothing has been paired yet.",
   "agentConfirm.pairReplaceConfirmMessage":
     "REPLACE the identity of “{{name}}”?\nFingerprint: {{fingerprint}}\n\nThis retires the old identity EVERYWHERE: its routes, sessions and pending messages die, and its pending outbox is marked failed. Old messages stay readable. This cannot be undone. Confirm only if you verified this code in person.",
   "agentConfirm.pairDifferentPersonConfirmMessage":
     "Pair “{{name}}” as a DIFFERENT PERSON named “{{newName}}”?\nFingerprint: {{fingerprint}}\n\nBoth identities stay live. Confirm only if you scanned this code in person.",
-  "agentConfirm.pairCancelled": "Pairing cancelled — nothing was written.",
+  "agentConfirm.pairCancelled": "Pairing cancelled. Nothing was written.",
   "agentConfirm.pairInvalidChoice":
     "The answer \"{{choice}}\" doesn't settle the pairing question: nothing has been done. Ask again and accept only \"replace\" (the same person with a new phone), \"different person\" (a different person) or \"cancel\" (do nothing).",
   // M-6: diálogos de decisión sobre tareas remotas encoladas.
@@ -493,9 +493,9 @@ const rememberFactHandler: ToolHandler = async (args) => {
   // H11: puente memoria→notificación. Si hay una fecha, sugerir recordatorio.
   if (containsDatePattern(saved.content)) {
     result += L(
-      ` Veo que menciona una fecha — si quieres que te avise con tiempo, pídeme "créame un recordatorio para..."`,
-      ` I see it mentions a date — if you want me to warn you ahead of time, ask me "create a reminder for..."`,
-      ` Vejo que menciona uma data — se você quiser que eu avise com antecedência, peça "crie um lembrete para..."`,
+      ` Veo que menciona una fecha; si quieres que te avise con tiempo, pídeme "créame un recordatorio para..."`,
+      ` I see it mentions a date; if you want me to warn you ahead of time, ask me "create a reminder for..."`,
+      ` Vejo que menciona uma data; se você quiser que eu avise com antecedência, peça "crie um lembrete para..."`,
     );
   }
   return result;
@@ -1049,7 +1049,7 @@ export async function upcomingEventsForBriefing(limit = 5, lang?: RouterLang): P
     const events = await Calendar.listEvents(calendars, now, to);
     const upcoming = events.slice(0, limit).map((e: any) => {
       const s = e.startDate ? new Date(e.startDate) : null;
-      return `- «${e.title ?? T("(sin título)", "(untitled)", "(sem título)")}»${s ? ` — ${fmtDateTime(s.toISOString())}` : ""}${e.location ? ` @ ${e.location}` : ""}`;
+      return `- «${e.title ?? T("(sin título)", "(untitled)", "(sem título)")}»${s ? ` · ${fmtDateTime(s.toISOString())}` : ""}${e.location ? ` @ ${e.location}` : ""}`;
     });
     return upcoming.length > 0 ? `${T("Próximos eventos:", "Upcoming events:", "Próximos eventos:")}\n${upcoming.join("\n")}` : null;
   } catch {
@@ -1085,7 +1085,7 @@ export const listCalendarEventsHandler: ToolHandler = async (args) => {
       .slice(0, limit)
       .map((e: any) => {
         const s = e.startDate ? new Date(e.startDate) : null;
-        return `- «${e.title ?? L("(sin título)", "(untitled)", "(sem título)")}»${s ? ` — ${fmtDateTime(s.toISOString())}` : ""}${e.location ? ` @ ${e.location}` : ""}`;
+        return `- «${e.title ?? L("(sin título)", "(untitled)", "(sem título)")}»${s ? ` · ${fmtDateTime(s.toISOString())}` : ""}${e.location ? ` @ ${e.location}` : ""}`;
       });
     if (upcoming.length === 0) return L("No hay eventos en ese rango.", "There are no events in that range.", "Não há eventos nesse intervalo.");
     const more = hidden > 0 ? `\n${L(`… y ${hidden} más.`, `… and ${hidden} more.`, `… e mais ${hidden}.`)}` : "";
@@ -1167,7 +1167,7 @@ const findContactHandler: ToolHandler = async (args) => {
   return (
     L("Contactos encontrados:", "Contacts found:", "Contatos encontrados:") +
     "\n" +
-    res.matches.map((c) => `- ${c.name} — ${c.phones[0] ?? L("sin teléfono", "no phone", "sem telefone")}`).join("\n")
+    res.matches.map((c) => `- ${c.name}: ${c.phones[0] ?? L("sin teléfono", "no phone", "sem telefone")}`).join("\n")
   );
 };
 
@@ -1379,9 +1379,9 @@ const nidoReadInboxHandler: ToolHandler = async () => {
           return (
             `• ${who} (${when}): ${msg.text}\n` +
             L(
-              `  Pendiente de tu aprobación — revísala con nido_review_tasks (id ${msg.id}).`,
-              `  Pending your approval — review it with nido_review_tasks (id ${msg.id}).`,
-              `  Pendente da sua aprovação — revise com nido_review_tasks (id ${msg.id}).`,
+              `  Pendiente de tu aprobación: revísala con nido_review_tasks (id ${msg.id}).`,
+              `  Pending your approval: review it with nido_review_tasks (id ${msg.id}).`,
+              `  Pendente da sua aprovação: revise com nido_review_tasks (id ${msg.id}).`,
             )
           );
         }

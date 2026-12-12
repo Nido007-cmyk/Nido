@@ -2260,8 +2260,8 @@ export function localizeHandlerText(text: string, lang: RouterLang): string {
   return text
     .replace(/^No tienes mensajes NIDO sin leer\.$/m, L("You have no unread NIDO messages.", "Você não tem mensagens NIDO não lidas."))
     .replace(
-      /Pendiente de tu aprobación — revísala con nido_review_tasks \(id ([^)]+)\)\./g,
-      (_m, id) => L(`Waiting for your approval — say “pending tasks” (id ${id}).`, `Aguardando sua aprovação — diga “tarefas pendentes” (id ${id}).`),
+      /Pendiente de tu aprobación: revísala con nido_review_tasks \(id ([^)]+)\)\./g,
+      (_m, id) => L(`Waiting for your approval: say “pending tasks” (id ${id}).`, `Aguardando sua aprovação: diga “tarefas pendentes” (id ${id}).`),
     )
     .replace(
       /^Tu código de emparejamiento NIDO \(muéstralo como QR para que el otro teléfono lo escanee\):/m,

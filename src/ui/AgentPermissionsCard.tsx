@@ -17,6 +17,7 @@ import { View, Text, StyleSheet, Switch, Alert } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
@@ -47,6 +48,7 @@ const MAX_LOG_ROWS = 20;
 
 export function AgentPermissionsCard() {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
   // Fuente principal: la base cifrada (sobrevive al cierre de la app). Si no
@@ -179,10 +181,10 @@ export function AgentPermissionsCard() {
 
   const outcomeColor = (o: ActionLogEntry["outcome"]) =>
     o === "executed"
-      ? colors.emerald[600]
+      ? kc.accentText
       : o === "blocked" || o === "failed"
-        ? colors.crimson[500]
-        : colors.amber[600];
+        ? kc.dangerText
+        : kc.warningText;
 
   const recent: (ActionLogEntry & Partial<Pick<StoredAction, "id" | "undone">>)[] =
     stored ?? session.slice(0, MAX_LOG_ROWS);
@@ -292,7 +294,7 @@ export function AgentPermissionsCard() {
               onValueChange={(v) => toggle(tool.name, v)}
               disabled={permState !== "loaded"}
               accessibilityLabel={t("agentPermissions.toggleLabel", { tool: tool.name })}
-              trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+              trackColor={{ false: colors.border.elevated, true: kc.accent }}
               thumbColor={colors.bg.card}
             />
           </View>
@@ -304,6 +306,7 @@ export function AgentPermissionsCard() {
 
 const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     card: ui.card,
     cardTitle: ui.sectionLabel,
@@ -322,9 +325,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     rowText: { flex: 1, gap: 2 },
     logRow: { ...ui.inset, gap: 4 },
     logHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-    undoBtn: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingRight: 12 },
-    undoBtnText: { ...typography.ui.caption, color: colors.emerald[600], fontWeight: "700" },
-    clearBtnText: { ...typography.ui.caption, color: colors.crimson[500], fontWeight: "700" },
+    undoBtn: { alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingRight: 12 },
+    undoBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    clearBtnText: { ...typography.ui.caption, color: k.dangerText, fontWeight: "700" },
     rowName: {
       ...typography.mono.xs,
       color: colors.text.primary,

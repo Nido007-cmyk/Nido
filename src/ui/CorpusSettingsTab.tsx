@@ -9,6 +9,7 @@ import { View, Text, StyleSheet, FlatList } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import { CatalogModel } from "../models/manifest";
 import { CatalogItemCard, CatalogRowState } from "./CatalogItemCard";
 import { PersonalDocumentsManager } from "./PersonalDocumentsManager";
@@ -44,6 +45,7 @@ interface Props {
  */
 export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpenLibrary }: Props) {
   const { colors } = useTheme();
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
   // Packs with per-model vectors (Wikipedia Vital): offer the variant for the
   // search model in use; an installed variant for the other model stays
@@ -99,7 +101,7 @@ export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpe
           accessibilityLabel={t("guideLibrary.open")}
           style={styles.libraryBtn}
         >
-          <Text style={[styles.libraryBtnText, { color: colors.text.accentEmerald }]}>{t("guideLibrary.open")}</Text>
+          <Text style={[styles.libraryBtnText, { color: kc.accentText }]}>{t("guideLibrary.open")}</Text>
         </Pressable>
       )}
 
@@ -126,6 +128,6 @@ const styles = StyleSheet.create({
   },
   list: { padding: 12, gap: 10 },
   note: { fontFamily: fontFamilies.sans, fontSize: 12, marginTop: 4, marginHorizontal: 4 },
-  libraryBtn: { marginHorizontal: 16, marginTop: 12, minHeight: 44, justifyContent: "center" },
+  libraryBtn: { marginHorizontal: 16, marginTop: 12, minHeight: 48, justifyContent: "center" },
   libraryBtnText: { fontFamily: fontFamilies.sans, fontSize: 15, fontWeight: "600" },
 });

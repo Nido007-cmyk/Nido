@@ -107,7 +107,7 @@ beforeEach(() => {
 describe("find_contact en Android (API multiplataforma)", () => {
   it("encuentra el contacto con getAllDetails, sin Container (solo iOS)", async () => {
     const out = await buildToolHandlers().find_contact({ query: "Ana" });
-    expect(out).toContain("Ana López — 555-111-2222");
+    expect(out).toContain("Ana López: 555-111-2222");
     expect(state.getAllDetailsCalls[0]).toEqual({ fields: ["fullName", "phones"], options: { name: "Ana", limit: 25 } });
   });
 

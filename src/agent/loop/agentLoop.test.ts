@@ -804,7 +804,7 @@ describe("runAgentLoop — contactos deterministas y respaldos honestos", () => 
     });
     expect(engine.calls).toHaveLength(0);
     expect(result.deterministic).toBe(true);
-    expect(result.response).toContain("Rubén — 555 111 2222");
+    expect(result.response).toContain("Rubén: 555 111 2222");
   });
 
   it('"llama a Ruben" → confirmación con el número y place_call ejecutado', async () => {

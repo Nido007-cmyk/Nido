@@ -372,14 +372,14 @@ const EN_KEYSTORE_STRINGS: KeyStoreStrings = {
   dbKeyLost:
     "NIDO's database encryption key is missing from the secure store, but " +
     "encrypted databases still exist on this device. Fail-closed: NIDO will NOT " +
-    "generate a new key silently — that would strand your existing data behind " +
+    "generate a new key silently. That would strand your existing data behind " +
     "an unreadable database. Your data has NOT been deleted. To use NIDO again " +
     "you must explicitly choose recovery (existing encrypted data cannot be " +
     "decrypted without the original key).",
   dbKeyWriteFailed:
     "NIDO generated a new database encryption key but could not save it to " +
     "the secure store. Fail-closed: the unsaved key was discarded and will " +
-    "not be used. Restart the app and try again — if this keeps happening, " +
+    "not be used. Restart the app and try again. If this keeps happening, " +
     "the device's secure storage may be damaged.",
   p2pKeyReadFailed:
     "NIDO could not read this device's identity key from the secure store. " +

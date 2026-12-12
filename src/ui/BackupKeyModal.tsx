@@ -33,6 +33,7 @@ import { View, Text, StyleSheet, BackHandler, ScrollView } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import { makeSurfaces } from "./theme/surfaces";
 import { copySecret } from "../utils/secretClipboard";
 import { useSecureScreen } from "./useSecureScreen";
@@ -47,6 +48,7 @@ export interface BackupKeyModalProps {
 
 export function BackupKeyModal({ dek, dest, onClose }: BackupKeyModalProps) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -141,7 +143,7 @@ export function BackupKeyModal({ dek, dest, onClose }: BackupKeyModalProps) {
         <Text
           style={[
             styles.modalText,
-            { color: colors.crimson[500], fontWeight: "bold" },
+            { color: kc.dangerText, fontWeight: "bold" },
           ]}
         >
           {"\n"}

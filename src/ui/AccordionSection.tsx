@@ -9,6 +9,7 @@ import { View, Text, StyleSheet, LayoutAnimation, Platform, UIManager } from "re
 import { Pressable } from "./components/Pressable";
 import { impact } from "../services/haptics";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
@@ -68,7 +69,9 @@ export function AccordionSection({ icon, title, defaultOpen = false, children }:
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: {
     marginHorizontal: spacing.md,
     marginTop: spacing.sm,
@@ -90,7 +93,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: colors.emerald.bgSubtle,
+    backgroundColor: k.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -107,3 +110,4 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderTopColor: colors.border.subtle,
   },
 });
+};
