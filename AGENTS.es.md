@@ -125,7 +125,9 @@ de `package.json` en `main`) va acompañada, en el mismo PR, de:
    cifras de pruebas de la corrida de CI en `ARCHITECTURE.md` y
    `ARCHITECTURE.es.md`. La CI exige la parte de este repo con
    `node scripts/check-public-face.mjs` (la 0.1.142 salió con todo eso
-   todavía en la 0.1.141).
+   todavía en la 0.1.141). La corrida que se cita es la que construyó el
+   commit publicado (la de Android APK en `main` tras la fusión), no la
+   del pull request de la rama de versión (la 0.1.146 citó la de la rama).
 10. Si la versión cambia el pin de `llama.rn` (el motor de inferencia
     del teléfono) o el de `node-llama-cpp` (el motor de escritorio que
     construye los paquetes de conocimiento), la puerta de
