@@ -4,6 +4,34 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.146-alpha - 2026-12-12
+
+A new look for NIDO: one design shared with NIDO for PC, a theme that
+follows your phone, NIDO's own icons instead of emojis, and text that
+is never smaller than 12 points.
+
+- Every screen uses the same colors, type and controls, shared with
+  NIDO for PC: the chat, the Emergency tab and CPR practice, the
+  library, NIDO messages, settings, the start, lock and key recovery
+  screens, and the setup assistant.
+- New theme option, "Match system": NIDO follows your phone's light or
+  dark mode and changes with it. It is the starting theme on a new
+  install and for anyone who never picked one; if you chose Daylight
+  or Night Garden, you keep it.
+- The window behind the app takes the theme's color, so opening,
+  turning or coming back to NIDO no longer flashes the wrong color.
+- The smallest text in the app is 12 points, and the buttons and
+  controls you tap are at least 48 points.
+- Interface emojis are now NIDO icons drawn in the same stroke: the
+  bottom bar, the assistant's tones, the theme picker, the votes on a
+  message, the model and message status, and more.
+- Errors on the NIDO messages screen are easier to read on the light
+  theme: they used a red that was too faint on a light background.
+- The app's texts no longer use long dashes, in English, Spanish and
+  Portuguese.
+- If a screen looks wrong on your phone, please open an issue with a
+  screenshot: it helps us polish this new design quickly.
+
 ## 0.1.145-alpha - 2026-12-11
 
 Fixes from the audit of NIDO for Android and NIDO for PC: a contact who
