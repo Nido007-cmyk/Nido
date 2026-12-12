@@ -11,6 +11,7 @@ import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
 import { PersonalDocumentsManager } from "./PersonalDocumentsManager";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -53,7 +54,9 @@ export function KnowledgeBaseScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg.black },
   header: {
     flexDirection: "row",
@@ -83,14 +86,15 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     paddingHorizontal: calmSpacing.cozy,
     paddingVertical: calmSpacing.tight,
     borderRadius: 9999,
-    minHeight: 40,
+    minHeight: 48,
     justifyContent: "center",
-    backgroundColor: colors.emerald.bgSubtle,
+    backgroundColor: k.accentSoft,
   },
   closeBtnText: {
     ...typography.ui.caption,
-    color: colors.emerald[600],
+    color: k.accentText,
     fontWeight: "700",
   },
   body: { paddingBottom: calmSpacing.generous },
 });
+};
