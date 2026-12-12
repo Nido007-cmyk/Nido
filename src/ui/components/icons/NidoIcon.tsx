@@ -7,9 +7,9 @@
 /**
  * NIDO internal icon system v1 — <NidoIcon> component.
  *
- * Renders one frozen icon (see iconRegistry.ts) as 1–2 tinted PNG layers:
+ * Renders one registered icon (see iconRegistry.ts) as 1–2 tinted PNG layers:
  * the ink (primary-structure) layer always, plus the gold accent layer for
- * the 13 two-tone icons. Colors come from the theme's `icon.ink` /
+ * the two-tone icons. Colors come from the theme's `icon.ink` /
  * `icon.gold` tokens so Daylight and Night Garden stay exact and automatic.
  *
  * Accessibility contract:
@@ -20,7 +20,7 @@
  *   the interactive parent keeps its own label (existing pattern).
  *
  * Do NOT restyle, rescale non-uniformly, or recolor outside the theme
- * tokens — the frozen designs must be reproduced, not reinterpreted.
+ * tokens — the designs must be reproduced, not reinterpreted.
  */
 import React from "react";
 import { Image, View, type StyleProp, type ViewStyle } from "react-native";
@@ -35,7 +35,7 @@ export type { IconName };
 export { isIconName } from "./iconRegistry";
 
 export type NidoIconProps = {
-  /** Frozen icon name (40 total). */
+  /** Registered icon name (frozen-v1 or shared-UI v2). */
   name: IconName;
   /** Render size in dp; the asset keeps its 1:1 aspect ratio. Default 24. */
   size?: number;
