@@ -12,6 +12,8 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { radii } from "./theme/spacing";
 import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
+import { kitColors } from "./kit/colors";
+import { useReducedMotion } from "./kit/useReducedMotion";
 
 export type ProcessingStatus =
   | "idle"
@@ -29,8 +31,11 @@ function BouncingDot({ delay }: { delay: number }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const y = useRef(new Animated.Value(0)).current;
+  // UI común (fase 2): con «reducir movimiento» los puntos se quedan quietos.
+  const reduced = useReducedMotion();
 
   useEffect(() => {
+    if (reduced) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.delay(delay),
@@ -41,7 +46,7 @@ function BouncingDot({ delay }: { delay: number }) {
     );
     loop.start();
     return () => loop.stop();
-  }, [delay, y]);
+  }, [delay, y, reduced]);
 
   return <Animated.View style={[styles.dot, { transform: [{ translateY: y }] }]} />;
 }
@@ -80,8 +85,14 @@ export function ProcessingIndicator({
     stopped: t("processingIndicator.stopped"),
   };
   const pulse = useRef(new Animated.Value(0.4)).current;
+  const reduced = useReducedMotion();
+  const k = kitColors(colors.id);
 
   useEffect(() => {
+    if (reduced) {
+      pulse.setValue(1);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1, duration: 600, useNativeDriver: true }),
@@ -90,7 +101,7 @@ export function ProcessingIndicator({
     );
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
+  }, [pulse, reduced]);
 
   // La investigación a fondo también llega como «thinking».
   const isDeep = status === "thinking";
@@ -118,8 +129,8 @@ export function ProcessingIndicator({
         <NidoIcon
           name={shownIcon}
           size={16}
-          color={isDeep ? colors.frontier.text : colors.text.accentEmerald}
-          goldColor={isDeep ? colors.frontier.text : colors.text.accentEmerald}
+          color={k.accentText}
+          goldColor={k.accentText}
         />
       ) : null}
       <Text
@@ -141,7 +152,10 @@ export function ProcessingIndicator({
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+// UI común (fase 2, chat): los puntos y el texto con los colores del kit.
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -154,19 +168,19 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderRadius: 4,
   },
   statusDotEmerald: {
-    backgroundColor: colors.emerald[400],
+    backgroundColor: k.accent,
   },
   statusDotFrontier: {
-    backgroundColor: colors.frontier.glow,
+    backgroundColor: k.accent,
   },
   statusDotWaiting: {
-    backgroundColor: colors.text.accentAmber,
+    backgroundColor: k.warningIcon,
   },
   statusDotFailed: {
-    backgroundColor: colors.crimson[500],
+    backgroundColor: k.danger,
   },
   statusDotCompleted: {
-    backgroundColor: colors.emerald[400],
+    backgroundColor: k.accent,
   },
   statusDotNeutral: {
     backgroundColor: colors.text.dim,
@@ -176,10 +190,10 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     fontSize: 13,
   },
   labelDefault: {
-    color: colors.text.secondary,
+    color: k.textSecondary,
   },
   labelFrontier: {
-    color: colors.frontier.text,
+    color: k.accentText,
     fontWeight: "600",
   },
   dots: {
@@ -191,6 +205,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.cyan[400],
+    backgroundColor: k.accent,
   },
 });
+};

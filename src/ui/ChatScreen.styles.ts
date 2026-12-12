@@ -14,48 +14,25 @@ import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
 import { calmSpacing, calmRadii, calmType, calmShadows } from "./theme/calm";
 import { fontFamilies } from "./theme/typography";
+import { kitColors } from "./kit/colors";
 
-export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+// UI común (fase 2, chat): los colores con significado salen de los tokens
+// del kit (acento, aviso, peligro y botones), no de la paleta suelta.
+export const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: {
     flex: 1,
   },
   flex: {
     flex: 1,
   },
-  ambientGlowTop: {
-    position: "absolute",
-    top: -90,
-    left: -70,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: colors.cyan.bgSubtle,
-    opacity: 0.6,
-  },
-  ambientGlowTopDeep: {
-    backgroundColor: colors.bg.subtle,
-    opacity: 0.85,
-  },
-  ambientGlowBottom: {
-    position: "absolute",
-    bottom: -110,
-    right: -90,
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    backgroundColor: colors.emerald.bgSubtle,
-    opacity: 0.5,
-  },
-  ambientGlowBottomDeep: {
-    backgroundColor: colors.cyan.bgSubtle,
-    opacity: 0.7,
-  },
   deepResearchBanner: {
     paddingHorizontal: spacing.md,
     paddingVertical: 5,
-    backgroundColor: colors.frontier.badgeBg,
+    backgroundColor: k.accentSoft,
     borderBottomWidth: 1,
-    borderBottomColor: colors.frontier.badgeBorder,
+    borderBottomColor: k.accent,
   },
   deepBannerPill: {
     flexDirection: "row",
@@ -73,9 +50,9 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
-    backgroundColor: colors.emerald.bgSubtle,
+    backgroundColor: k.accentSoft,
     borderBottomWidth: 1,
-    borderBottomColor: colors.emerald.border,
+    borderBottomColor: k.borderDefault,
   },
   loadingBannerText: {
     ...typography.ui.caption,
@@ -150,9 +127,9 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
   },
   assistantBody: { flex: 1, minWidth: 0 },
   safetyCard: {
-    backgroundColor: colors.crimson.bgSubtle,
+    backgroundColor: k.dangerSoft,
     borderWidth: 1,
-    borderColor: colors.crimson.border,
+    borderColor: k.danger,
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -256,8 +233,8 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
   stoppedBadge: {
     marginTop: 4,
     alignSelf: "flex-start",
-    backgroundColor: colors.amber.bgSubtle,
-    borderColor: colors.amber.border,
+    backgroundColor: k.warningSoft,
+    borderColor: k.warningIcon,
     borderWidth: 1,
     borderRadius: radii.xs,
     paddingHorizontal: 6,
@@ -356,7 +333,7 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.emerald[500],
+    backgroundColor: k.buttonPrimaryBg,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -364,7 +341,7 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     opacity: 0.35,
   },
   sendBtnText: {
-    color: colors.text.inverse,
+    color: k.buttonPrimaryText,
     fontWeight: "800",
     fontFamily: fontFamilies.sans,
     fontSize: 16,
@@ -386,17 +363,18 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.crimson[500],
+    backgroundColor: k.buttonDangerBg,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 6,
   },
   stopBtnText: {
-    color: colors.text.inverse,
+    color: k.bgPage,
     fontWeight: "800",
     fontFamily: fontFamilies.sans,
     fontSize: 14,
   },
 });
+};
 
 export type ChatScreenStyles = ReturnType<typeof getStyles>;

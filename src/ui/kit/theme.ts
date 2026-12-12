@@ -15,14 +15,12 @@ import { Platform, type TextStyle, type ViewStyle } from "react-native";
 import type { FontScale, ThemeId } from "../../models/settings";
 import { useTheme } from "../theme/ThemeContext";
 import { nidoTokens } from "../theme/tokens.generated";
+import { kitColors, type KitColors } from "./colors";
 
-export type KitColors = Readonly<Record<keyof typeof nidoTokens.light, string>>;
 export type TypeRole = "caption" | "label" | "body" | "bodyLg" | "title" | "titleLg" | "display" | "mono";
 
-/** Los colores del tema que se pinta: Night Garden usa la capa oscura. */
-export function kitColors(themeId: ThemeId): KitColors {
-  return themeId === "nightgarden" ? nidoTokens.dark : nidoTokens.light;
-}
+export { kitColors };
+export type { KitColors };
 
 /** El mismo salto que typography.ts aplica a la escala de letra de Ajustes. */
 export const FONT_SCALE_DELTA: Record<FontScale, number> = { compact: -1.5, standard: 0, large: 3 };

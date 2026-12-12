@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { NidoIcon } from "./icons/NidoIcon";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useTheme } from "../theme";
+import { kitColors } from "../kit/colors";
 import { spacing, radii } from "../theme/spacing";
 import type { VerbatimSpan } from "../../rag/provenance";
 
@@ -121,7 +122,7 @@ function CodeBlockView({
           <View
             style={[
               styles.codeIndicatorDot,
-              { backgroundColor: colors.emerald[400] },
+              { backgroundColor: kitColors(colors.id).accent },
             ]}
           />
           <Text
@@ -200,9 +201,9 @@ export function MarkdownMessage({ content, isStreaming, citationColors, verbatim
               typography.mono.sm,
               styles.inlineCode,
               {
-                backgroundColor: colors.bg.subtle,
-                color: colors.text.accentCyan,
-                borderColor: colors.cyan.border,
+                backgroundColor: kitColors(colors.id).bgSunken,
+                color: kitColors(colors.id).accentText,
+                borderColor: kitColors(colors.id).borderDefault,
               },
             ]}
             selectable
@@ -304,7 +305,7 @@ export function MarkdownMessage({ content, isStreaming, citationColors, verbatim
                     key={lineIdx}
                     style={[
                       typography.ui.titleSm,
-                      { color: colors.text.accentCyan, marginTop: 4, marginBottom: 2 },
+                      { color: kitColors(colors.id).accentText, marginTop: 4, marginBottom: 2 },
                     ]}
                   >
                     {trimmed.slice(4)}
@@ -343,7 +344,7 @@ export function MarkdownMessage({ content, isStreaming, citationColors, verbatim
                     <Text
                       style={[
                         typography.ui.body,
-                        { color: colors.text.accentEmerald, fontWeight: "800" },
+                        { color: kitColors(colors.id).accentText, fontWeight: "800" },
                       ]}
                     >
                       •
@@ -368,7 +369,7 @@ export function MarkdownMessage({ content, isStreaming, citationColors, verbatim
           <View
             style={[
               styles.streamingCursor,
-              { backgroundColor: colors.emerald[400] },
+              { backgroundColor: kitColors(colors.id).accent },
             ]}
           />
         </View>

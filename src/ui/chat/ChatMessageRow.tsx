@@ -30,6 +30,7 @@ import { EvidenceFirstCard } from "../components/EvidenceFirstCard";
 import { sourceAccent } from "../components/sourceColors";
 import { interruptionCause } from "../../diagnostics/crashReport";
 import type { Colors } from "../theme/colors";
+import { kitColors } from "../kit/colors";
 import type { Dispatch, SetStateAction } from "react";
 import type { ChatScreenStyles } from "../ChatScreen.styles";
 import { crashReportOnce } from "./chatScreenModel";
@@ -47,9 +48,9 @@ export interface ChatMessageRowContext {
   colors: Colors;
   toggleReasoning: (id: string) => void;
   t: TFunction;
-  crimsonTextColor: string;
+  dangerTextColor: string;
   setGuideReaderChunkId: Dispatch<SetStateAction<string | null>>;
-  amberTextColor: string;
+  warningTextColor: string;
   retryLastMessage: () => void;
   rateMessage: (id: string, rating: "up" | "down") => Promise<void>;
   reportMessage: (id: string) => void;
@@ -69,9 +70,9 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     colors,
     toggleReasoning,
     t,
-    crimsonTextColor,
+    dangerTextColor,
     setGuideReaderChunkId,
-    amberTextColor,
+    warningTextColor,
     retryLastMessage,
     rateMessage,
     reportMessage,
@@ -80,6 +81,8 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     copyMessage,
     copiedMessageId,
   } = ctx;
+  // UI común (fase 2, chat): colores con significado desde los tokens del kit.
+  const k = kitColors(colors.id);
   const showProcessing =
     item.text === "" && processing?.messageId === item.id && processing.status !== "generating";
   const isStreamingThis = generating && item.role === "assistant" && processing?.messageId === item.id;
@@ -104,7 +107,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           ? [
               styles.bubble,
               styles.userBubble,
-              { backgroundColor: colors.emerald[500] },
+              { backgroundColor: k.accent },
             ]
           : [
               styles.assistantContainer,
@@ -155,7 +158,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
             </View>
           ) : (
             item.role === "user" ? (
-              <Text style={[styles.userText, { color: colors.text.inverse }]}>{shownText}</Text>
+              <Text style={[styles.userText, { color: k.textOnAccent }]}>{shownText}</Text>
             ) : (
               <MarkdownMessage
                 content={shownText}
@@ -193,11 +196,11 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               style={[
                 styles.callBtn,
                 i === 0
-                  ? { backgroundColor: colors.crimson[500], borderColor: colors.crimson[500] }
+                  ? { backgroundColor: k.buttonDangerBg, borderColor: k.buttonDangerBg }
                   : { backgroundColor: colors.bg.surface, borderColor: colors.border.default },
               ]}
             >
-              <Text style={[styles.callBtnText, { color: i === 0 ? colors.text.inverse : crimsonTextColor }]}>
+              <Text style={[styles.callBtnText, { color: i === 0 ? k.buttonDangerText : dangerTextColor }]}>
                 {`${t("emergency.call")} ${c.value}`}
               </Text>
             </Pressable>
@@ -212,9 +215,9 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
             impact(ImpactFeedbackStyle.Light);
             setGuideReaderChunkId(item.guideChunkId ?? null);
           }}
-          style={[styles.callBtn, { alignSelf: "flex-start", marginTop: 8, backgroundColor: colors.emerald[500], borderColor: colors.emerald[500] }]}
+          style={[styles.callBtn, { alignSelf: "flex-start", marginTop: 8, backgroundColor: k.buttonPrimaryBg, borderColor: k.buttonPrimaryBg }]}
         >
-          <Text style={[styles.callBtnText, { color: colors.text.inverse }]}>{t("chatScreen.openFullGuide")}</Text>
+          <Text style={[styles.callBtnText, { color: k.buttonPrimaryText }]}>{t("chatScreen.openFullGuide")}</Text>
         </Pressable>
       ) : null}
 
@@ -233,12 +236,12 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
             style={[
               styles.groundingBadge,
               verified
-                ? { backgroundColor: colors.emerald.bgSubtle, borderColor: colors.emerald.border }
-                : { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border },
+                ? { backgroundColor: k.accentSoft, borderColor: k.accent }
+                : { backgroundColor: k.warningSoft, borderColor: k.warningIcon },
             ]}
           >
-            <NidoIcon name={verified ? "success" : "warning"} size={14} color={verified ? colors.text.accentEmerald : amberTextColor} />
-            <Text style={[styles.groundingBadgeText, { color: verified ? colors.text.accentEmerald : amberTextColor }]}>
+            <NidoIcon name={verified ? "success" : "warning"} size={14} color={verified ? k.accentText : warningTextColor} />
+            <Text style={[styles.groundingBadgeText, { color: verified ? k.accentText : warningTextColor }]}>
               {t(badge.key)}
             </Text>
           </View>
@@ -261,31 +264,31 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           retrieval was attempted and returned zero chunks. Gated
           on non-empty text so stopped/empty replies don't show it. */}
       {item.noSourcesFound && item.text.length > 0 && (
-        <View style={[styles.stoppedBadge, { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border }]}>
-          <Text style={[styles.stoppedTag, { color: amberTextColor }]}>{t("chatScreen.noRelevantOfflineSources")}</Text>
+        <View style={[styles.stoppedBadge, { backgroundColor: k.warningSoft, borderColor: k.warningIcon }]}>
+          <Text style={[styles.stoppedTag, { color: warningTextColor }]}>{t("chatScreen.noRelevantOfflineSources")}</Text>
         </View>
       )}
 
       {item.stopped && (
-        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border }]}>
-          <NidoIcon name="stop" size={12} color={amberTextColor} />
-          <Text style={[styles.stoppedTag, { color: amberTextColor }]}>{t("chatScreen.stoppedByUser")}</Text>
+        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: k.warningSoft, borderColor: k.warningIcon }]}>
+          <NidoIcon name="stop" size={12} color={warningTextColor} />
+          <Text style={[styles.stoppedTag, { color: warningTextColor }]}>{t("chatScreen.stoppedByUser")}</Text>
         </View>
       )}
 
       {item.timedOut && (
         // §4D glyph mapping (2026-10-05): ⏱ → NidoIcon "warning".
         // Amber attention tag; meaning preserved, no longer text-only.
-        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border }]}>
-          <NidoIcon name="warning" size={12} color={amberTextColor} />
-          <Text style={[styles.stoppedTag, { color: amberTextColor }]}>{t("chatScreen.stageTimedOut")}</Text>
+        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: k.warningSoft, borderColor: k.warningIcon }]}>
+          <NidoIcon name="warning" size={12} color={warningTextColor} />
+          <Text style={[styles.stoppedTag, { color: warningTextColor }]}>{t("chatScreen.stageTimedOut")}</Text>
         </View>
       )}
 
       {item.interrupted && (
-        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border }]}>
-          <NidoIcon name="pause" size={12} color={amberTextColor} />
-          <Text style={[styles.stoppedTag, { color: amberTextColor }]}>
+        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: k.warningSoft, borderColor: k.warningIcon }]}>
+          <NidoIcon name="pause" size={12} color={warningTextColor} />
+          <Text style={[styles.stoppedTag, { color: warningTextColor }]}>
             {interruptionCause(item.createdAt ?? Number.NaN, crashReportOnce()) === "memory"
               ? t("chatScreen.interruptedMemory")
               : t("chatScreen.interrupted")}
@@ -302,14 +305,14 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           hitSlop={8}
           style={[
             styles.retryBtn,
-            { backgroundColor: colors.emerald.bgSubtle, borderColor: colors.emerald.border },
+            { backgroundColor: k.accentSoft, borderColor: k.accent },
             generating && { opacity: 0.5 },
           ]}
           accessibilityRole="button"
           accessibilityLabel={t("chatScreen.retry")}
         >
-          <NidoIcon name="refresh" size={14} color={colors.emerald[600]} />
-          <Text style={[styles.retryBtnText, { color: colors.emerald[600] }]}>
+          <NidoIcon name="refresh" size={14} color={k.accentText} />
+          <Text style={[styles.retryBtnText, { color: k.accentText }]}>
             {t("chatScreen.retry")}
           </Text>
         </Pressable>
@@ -326,9 +329,9 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               styles.footerBtn,
               {
                 backgroundColor:
-                  item.feedback === "up" ? colors.emerald.bgSubtle : colors.bg.subtle,
+                  item.feedback === "up" ? k.accentSoft : colors.bg.subtle,
                 borderColor:
-                  item.feedback === "up" ? colors.emerald.border : colors.border.subtle,
+                  item.feedback === "up" ? k.accent : colors.border.subtle,
               },
             ]}
           >
@@ -337,7 +340,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
                 styles.footerGlyph,
                 {
                   color:
-                    item.feedback === "up" ? colors.text.accentEmerald : colors.text.dim,
+                    item.feedback === "up" ? k.accentText : colors.text.dim,
                 },
               ]}
             >
@@ -347,7 +350,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               <Text
                 style={[
                   styles.footerBtnLabel,
-                  { color: colors.text.accentEmerald },
+                  { color: k.accentText },
                 ]}
               >
                 {t("chatScreen.rateHelpful", "Helpful")}
@@ -364,9 +367,9 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               styles.footerBtn,
               {
                 backgroundColor:
-                  item.feedback === "down" ? colors.crimson.bgSubtle : colors.bg.subtle,
+                  item.feedback === "down" ? k.dangerSoft : colors.bg.subtle,
                 borderColor:
-                  item.feedback === "down" ? colors.crimson.border : colors.border.subtle,
+                  item.feedback === "down" ? k.danger : colors.border.subtle,
               },
             ]}
           >
@@ -375,7 +378,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
                 styles.footerGlyph,
                 {
                   color:
-                    item.feedback === "down" ? colors.crimson[400] : colors.text.dim,
+                    item.feedback === "down" ? k.dangerText : colors.text.dim,
                 },
               ]}
             >
@@ -385,7 +388,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               <Text
                 style={[
                   styles.footerBtnLabel,
-                  { color: colors.crimson[400] },
+                  { color: k.dangerText },
                 ]}
               >
                 {t("chatScreen.rateUnhelpful", "Unhelpful")}
@@ -423,13 +426,13 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               style={[
                 styles.footerBtn,
                 {
-                  backgroundColor: speakingId === item.id ? colors.emerald.bgSubtle : colors.bg.subtle,
-                  borderColor: speakingId === item.id ? colors.emerald.border : colors.border.subtle,
+                  backgroundColor: speakingId === item.id ? k.accentSoft : colors.bg.subtle,
+                  borderColor: speakingId === item.id ? k.accent : colors.border.subtle,
                 },
               ]}
             >
-              <NidoIcon name={speakingId === item.id ? "stop" : "play"} size={12} color={speakingId === item.id ? colors.text.accentEmerald : colors.text.dim} />
-              <Text style={[styles.footerBtnLabel, { color: speakingId === item.id ? colors.text.accentEmerald : colors.text.secondary }]}>
+              <NidoIcon name={speakingId === item.id ? "stop" : "play"} size={12} color={speakingId === item.id ? k.accentText : colors.text.dim} />
+              <Text style={[styles.footerBtnLabel, { color: speakingId === item.id ? k.accentText : colors.text.secondary }]}>
                 {speakingId === item.id ? t("chatScreen.stopListening") : t("chatScreen.listen")}
               </Text>
             </Pressable>
@@ -443,8 +446,8 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               style={[
                 styles.footerBtn,
                 {
-                  backgroundColor: reasoningShown ? colors.emerald.bgSubtle : colors.bg.subtle,
-                  borderColor: reasoningShown ? colors.emerald.border : colors.border.subtle,
+                  backgroundColor: reasoningShown ? k.accentSoft : colors.bg.subtle,
+                  borderColor: reasoningShown ? k.accent : colors.border.subtle,
                 },
               ]}
             >
@@ -460,22 +463,22 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               styles.footerBtn,
               {
                 backgroundColor:
-                  copiedMessageId === item.id ? colors.emerald.bgSubtle : colors.bg.subtle,
+                  copiedMessageId === item.id ? k.accentSoft : colors.bg.subtle,
                 borderColor:
-                  copiedMessageId === item.id ? colors.emerald.border : colors.border.subtle,
+                  copiedMessageId === item.id ? k.accent : colors.border.subtle,
               },
             ]}
           >
             <NidoIcon
               name={copiedMessageId === item.id ? "check" : "copy"}
               size={12}
-              color={copiedMessageId === item.id ? colors.text.accentEmerald : colors.text.dim}
+              color={copiedMessageId === item.id ? k.accentText : colors.text.dim}
             />
             {copiedMessageId === item.id && (
               <Text
                 style={[
                   styles.footerBtnLabel,
-                  { color: colors.text.accentEmerald },
+                  { color: k.accentText },
                 ]}
               >
                 {t("chatScreen.copied", "Copied")}
