@@ -10,19 +10,27 @@ import { Pressable } from "./Pressable";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useTheme, THEMES, FONT_SCALES } from "../theme";
 import { useTranslation } from "react-i18next";
-import { ThemeId, FontScale } from "../../models/settings";
+import { ThemePref, FontScale } from "../../models/settings";
+import { daylightTheme, nightGardenTheme } from "../theme/colors";
 import { spacing, radii } from "../theme/spacing";
 import { fontFamilies } from "../theme/typography";
+
+/** Las tres opciones de tema: seguir al teléfono, o uno de los dos fijos. */
+const THEME_OPTIONS: Array<{ id: "system" } | { id: (typeof THEMES)[number]["id"]; theme: (typeof THEMES)[number] }> = [
+  { id: "system" },
+  ...THEMES.map((theme) => ({ id: theme.id, theme })),
+];
 
 interface Props {
   compact?: boolean;
 }
 
 export function ThemeSelector({ compact = false }: Props) {
-  const { themeId, fontScale, colors, typography, setTheme, setFontScale } = useTheme();
+  const { themeId, themePref, fontScale, colors, typography, setTheme, setFontScale } = useTheme();
   const { t } = useTranslation();
+  const tr = t;
 
-  const handleSelectTheme = (id: ThemeId) => {
+  const handleSelectTheme = (id: ThemePref) => {
     impact(ImpactFeedbackStyle.Light);
     setTheme(id);
   };
@@ -45,12 +53,16 @@ export function ThemeSelector({ compact = false }: Props) {
       </View>
 
       <View style={styles.themesRow}>
-        {THEMES.map((t) => {
-          const isSelected = themeId === t.id;
+        {THEME_OPTIONS.map((opt) => {
+          const isSelected = themePref === opt.id;
+          // «Como el sistema» se pinta con el tema que tiene ahora el teléfono.
+          const t = opt.id === "system" ? (themeId === "daylight" ? daylightTheme : nightGardenTheme) : opt.theme;
+          const name = opt.id === "system" ? tr("themeSelector.systemName") : opt.theme.name;
           return (
             <Pressable accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
-              key={t.id}
+              accessibilityLabel={name}
+              key={opt.id}
               style={[
                 styles.themeBtn,
                 {
@@ -59,24 +71,34 @@ export function ThemeSelector({ compact = false }: Props) {
                 },
                 isSelected && styles.themeBtnSelected,
               ]}
-              onPress={() => handleSelectTheme(t.id)}
+              onPress={() => handleSelectTheme(opt.id)}
             >
               <View style={styles.swatchRow}>
-                <View style={[styles.swatchDot, { backgroundColor: t.bg.terminal }]} />
-                <View style={[styles.swatchDot, { backgroundColor: t.border.focus }]} />
-                <View style={[styles.swatchDot, { backgroundColor: t.text.primary }]} />
+                {opt.id === "system" ? (
+                  <>
+                    <View style={[styles.swatchDot, { backgroundColor: daylightTheme.bg.terminal }]} />
+                    <View style={[styles.swatchDot, { backgroundColor: nightGardenTheme.bg.terminal }]} />
+                    <View style={[styles.swatchDot, { backgroundColor: t.border.focus }]} />
+                  </>
+                ) : (
+                  <>
+                    <View style={[styles.swatchDot, { backgroundColor: t.bg.terminal }]} />
+                    <View style={[styles.swatchDot, { backgroundColor: t.border.focus }]} />
+                    <View style={[styles.swatchDot, { backgroundColor: t.text.primary }]} />
+                  </>
+                )}
               </View>
               <View style={styles.themeInfo}>
-                <Text style={styles.themeIcon}>{t.icon}</Text>
+                <Text style={styles.themeIcon}>{opt.id === "system" ? "◐" : opt.theme.icon}</Text>
                 <Text
                   style={[
                     styles.themeName,
                     { color: isSelected ? t.text.heading : colors.text.secondary },
                     isSelected && { fontWeight: "800" },
                   ]}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
-                  {t.name}
+                  {name}
                 </Text>
               </View>
             </Pressable>

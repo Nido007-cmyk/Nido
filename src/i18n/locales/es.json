@@ -1138,7 +1138,8 @@
   },
   "themeSelector": {
     "paletteTitle": "Tema de color",
-    "paletteSubtitle": "Daylight para el día, Night Garden para poca luz.",
+    "paletteSubtitle": "Como el sistema sigue al teléfono; Daylight para el día y Night Garden para poca luz.",
+    "systemName": "Como el sistema",
     "textTitle": "Tamaño del texto",
     "textSubtitle": "Haz el texto más pequeño o más grande en toda la app.",
     "previewTitle": "Vista previa",
@@ -2413,5 +2414,8 @@
       "invalid": "La exportación tiene datos que NIDO no puede guardar, así que no se importó nada.",
       "tooLarge": "La exportación es demasiado grande para importarla."
     }
+  },
+  "kit": {
+    "back": "Atrás"
   }
 }
