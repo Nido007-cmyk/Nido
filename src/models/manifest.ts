@@ -193,6 +193,11 @@ export function pinnedSourceUrl(asset: CatalogModel): string {
  * - "hf-branch": `huggingface.co/…/resolve/main/…` — a MUTABLE branch
  *   pointer. Immutable only when the catalog entry pins a `revision`
  *   commit; the downloader fetches `/resolve/<revision>/` instead.
+ * - "hf-commit": `huggingface.co/…/resolve/<40-hex commit>/…` — already
+ *   immutable in the URL itself (auditoría 0.1.146, E-B2: the catalog now
+ *   writes its Hugging Face URLs this way). Accepted only when the entry's
+ *   signed `revision` is exactly that commit, so the URL and the revision
+ *   can never disagree.
  * - "github-raw-branch": `raw.githubusercontent.com/<org>/<repo>/main/…` —
  *   a MUTABLE branch pointer. Same pinning requirement as "hf-branch".
  * - "github-release-asset":
@@ -210,11 +215,13 @@ export function pinnedSourceUrl(asset: CatalogModel): string {
  */
 export type SourceContract =
   | "hf-branch"
+  | "hf-commit"
   | "github-raw-branch"
   | "github-release-asset"
   | "unknown";
 
 const HF_RESOLVE_MAIN_RE = /\/resolve\/main\//;
+const HF_RESOLVE_COMMIT_RE = /\/resolve\/([0-9a-f]{40})\//;
 const RAW_GITHUB_MAIN_RE = /^\/[^/]+\/[^/]+\/main\//;
 const GITHUB_RELEASE_ASSET_RE = /^\/[^/]+\/[^/]+\/releases\/download\/[^/]+\/[^/]+$/;
 
@@ -238,6 +245,9 @@ export function sourceContractOf(sourceUrl: string): SourceContract {
     HF_RESOLVE_MAIN_RE.test(path)
   ) {
     return "hf-branch";
+  }
+  if ((host === "huggingface.co" || host.endsWith(".huggingface.co")) && HF_RESOLVE_COMMIT_RE.test(path)) {
+    return "hf-commit";
   }
   if (host === "raw.githubusercontent.com" && RAW_GITHUB_MAIN_RE.test(path)) {
     return "github-raw-branch";
@@ -389,6 +399,23 @@ export function assertImmutableSourcePreDownload(
     assertPinnedOrigin();
     return { contract, fetchUrl };
   }
+  if (contract === "hf-commit") {
+    // E-B2: the commit in the URL must be the entry's signed revision.
+    const inUrl = HF_RESOLVE_COMMIT_RE.exec(new URL(asset.sourceUrl).pathname)?.[1];
+    if (!asset.revision || inUrl !== asset.revision.toLowerCase()) {
+      throw new DownloadFailure({
+        code: "unpinnedSource",
+        kind: "permanent",
+        canResume: false, // nothing was written; there is nothing to resume
+        assetId: asset.id,
+        bytesReceived: 0,
+        bytesExpected: asset.sizeBytes,
+        detail: `asset ${asset.id} URL commit ${inUrl} does not match its signed revision ${asset.revision ?? "(none)"}: refusing to download`,
+      });
+    }
+    assertPinnedOrigin();
+    return { contract, fetchUrl: asset.sourceUrl };
+  }
   if (contract === "github-release-asset") {
     assertPinnedOrigin();
     return { contract, fetchUrl: asset.sourceUrl };
@@ -421,11 +448,12 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sizeBytes: 2393232672,
     sha256: "e4165e3a71af97f1b4820da61079826d8752a2088e313af0c7d346796c38eff5",
     sourceUrl:
-      "https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF/resolve/main/Phi-3.5-mini-instruct-Q4_K_M.gguf",
+      "https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF/resolve/6d70da17e749a471ccb62ade694486011a75cda3/Phi-3.5-mini-instruct-Q4_K_M.gguf",
     // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
     // match the sha256/sizeBytes above — LFS oid verified via the HF API at
     // that commit. The downloader fetches /resolve/<revision>/, never the
-    // mutable /resolve/main/ branch pointer.
+    // mutable /resolve/main/ branch pointer (since E-B2 the URL above names
+    // the commit itself).
     revision: "6d70da17e749a471ccb62ade694486011a75cda3",
     license: "MIT",
     description: "Powerful. Best for complex reasoning and detailed analysis. Slower, uses more storage (~2.4GB).",
@@ -459,7 +487,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sizeBytes: 36806944,
     sha256: "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514",
     sourceUrl:
-      "https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/main/bge-small-en-v1.5-q8_0.gguf",
+      "https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/d32f8c040ea3b516330eeb75b72bcc2d3a780ab7/bge-small-en-v1.5-q8_0.gguf",
     // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
     // match the sha256/sizeBytes above (LFS oid verified via the HF API).
     revision: "d32f8c040ea3b516330eeb75b72bcc2d3a780ab7",
@@ -505,7 +533,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sizeBytes: 147951465,
     sha256: "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
     sourceUrl:
-      "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
+      "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
     revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
     license: "MIT",
     description: "Turns your voice into text when you dictate, in Spanish, English and Portuguese. Works offline.",
@@ -526,7 +554,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     filename: "models/lfm2-vl-450m-q4_0.gguf",
     sizeBytes: 219307424,
     sha256: "1fbf4797e8669cdeabd97fa1d31ab046907cb1fc78b1c3d4bda1ba879574e5d7",
-    sourceUrl: "https://huggingface.co/LiquidAI/LFM2-VL-450M-GGUF/resolve/main/LFM2-VL-450M-Q4_0.gguf",
+    sourceUrl: "https://huggingface.co/LiquidAI/LFM2-VL-450M-GGUF/resolve/7cf9679aa137039135e342aa77014f7b5f2bef73/LFM2-VL-450M-Q4_0.gguf",
     revision: "7cf9679aa137039135e342aa77014f7b5f2bef73",
     license: "LFM Open License v1.0",
     description: "Answers questions about a photo on small phones, in Spanish and English.",
@@ -543,7 +571,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     filename: "models/lfm2-vl-450m-mmproj-q8_0.gguf",
     sizeBytes: 103890016,
     sha256: "a6a813fae4ba3f90852a990fdd4786a017dba0e80e599a366853ba539ee2b5ef",
-    sourceUrl: "https://huggingface.co/LiquidAI/LFM2-VL-450M-GGUF/resolve/main/mmproj-LFM2-VL-450M-Q8_0.gguf",
+    sourceUrl: "https://huggingface.co/LiquidAI/LFM2-VL-450M-GGUF/resolve/7cf9679aa137039135e342aa77014f7b5f2bef73/mmproj-LFM2-VL-450M-Q8_0.gguf",
     revision: "7cf9679aa137039135e342aa77014f7b5f2bef73",
     license: "LFM Open License v1.0",
     description: "The eyes of the small photo model: download it together with that model so it can see your photos.",
@@ -561,7 +589,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     filename: "models/gemma-4-e4b-it-mmproj.gguf",
     sizeBytes: 991552256,
     sha256: "7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578",
-    sourceUrl: "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/main/gemma-4-E4B-it-mmproj.gguf",
+    sourceUrl: "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B-it-mmproj.gguf",
     revision: "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
     license: "Apache-2.0",
     description: "Works together with the Gemma model so it can answer questions about photos in Spanish, English and Portuguese.",
@@ -576,7 +604,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sizeBytes: 986048768,
     sha256: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370",
     sourceUrl:
-      "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
+      "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
     // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
     // match the sha256/sizeBytes above (LFS oid verified via the HF API).
     revision: "9eadc66189c7641e1ddd226b8267a9119b2ce2d4",
@@ -603,11 +631,12 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sizeBytes: 397808192,
     sha256: "6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653",
     sourceUrl:
-      "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
+      "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
     // C/F2 (2026-10-05): pinned to the Hugging Face commit whose file bytes
     // match the sha256/sizeBytes above (LFS oid verified via the HF API at
     // that commit). The downloader fetches /resolve/<revision>/, never the
-    // mutable /resolve/main/ branch pointer.
+    // mutable /resolve/main/ branch pointer (since E-B2 the URL above names
+    // the commit itself).
     revision: "41ba88dbac95fed2528c92514c131d73eb5a174b",
     license: "Apache-2.0",
     description:
@@ -642,7 +671,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sizeBytes: 420086336,
     sha256: "a0a413dcbb4676f21d4c951b98a393324694edb1a20a4f9547d1de8d2919ff3b",
     sourceUrl:
-      "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q5_K_M.gguf",
+      "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q5_K_M.gguf",
     revision: "41ba88dbac95fed2528c92514c131d73eb5a174b",
     license: "Apache-2.0",
     description:
@@ -684,7 +713,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sizeBytes: 396705472,
     sha256: "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
     sourceUrl:
-      "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf",
+      "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/50968a4468ef4233ed78cd7c3de230dd1d61a56b/Qwen3-0.6B-Q4_K_M.gguf",
     revision: "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
     license: "Apache-2.0",
     description:
@@ -705,7 +734,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     sizeBytes: 4683074240,
     sha256: "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423",
     sourceUrl:
-      "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+      "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/8911e8a47f92bac19d6f5c64a2e2095bd2f7d031/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
     // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
     // match the sha256/sizeBytes above (LFS oid verified via the HF API).
     revision: "8911e8a47f92bac19d6f5c64a2e2095bd2f7d031",
@@ -733,7 +762,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     filename: "models/hf-liquidai-lfm2-5-8b-a1b-gguf-lfm2-5-8b-a1b-q4-k-m-gguf.gguf",
     sizeBytes: 5155564768,
     sha256: "4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0",
-    sourceUrl: "https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF/resolve/main/LFM2.5-8B-A1B-Q4_K_M.gguf",
+    sourceUrl: "https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF/resolve/49c14831707011e64d70b2ebd8462ba08d608434/LFM2.5-8B-A1B-Q4_K_M.gguf",
     // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
     // match the sha256/sizeBytes above (LFS oid verified via the HF API).
     revision: "49c14831707011e64d70b2ebd8462ba08d608434",
@@ -773,7 +802,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     filename: "models/hf-google-gemma-4-e4b-it-qat-q4-0-gguf-gemma-4-e4b-q4-0-it-gguf.gguf",
     sizeBytes: 5154941280,
     sha256: "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
-    sourceUrl: "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/main/gemma-4-E4B_q4_0-it.gguf",
+    sourceUrl: "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf",
     // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
     // match the sha256/sizeBytes above (LFS oid verified via the HF API).
     revision: "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
