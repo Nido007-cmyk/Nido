@@ -35,6 +35,7 @@ import {
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { KeyLossError } from "../privacy/keyManager";
 import { recoverFromKeyLoss } from "../security/secureDatabase";
@@ -64,6 +65,7 @@ export function KeyLossRecoveryScreen({
 }: KeyLossRecoveryScreenProps) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const kc = kitColors(colors.id);
   const [phase, setPhase] = useState<RecoveryPhase>("explaining");
   const [failure, setFailure] = useState<string | null>(null);
   const vm = buildKeyLossViewModel(error);
@@ -107,7 +109,7 @@ export function KeyLossRecoveryScreen({
       </Text>
       <View style={styles.dbList}>
         {vm.databases.map((name) => (
-          <Text key={name} style={[styles.dbName, { color: colors.amber[400] }]}>
+          <Text key={name} style={[styles.dbName, { color: kc.warningText }]}>
             • {name}
           </Text>
         ))}
@@ -116,7 +118,7 @@ export function KeyLossRecoveryScreen({
       <Text style={[styles.body, { color: colors.text.secondary }]}>
         {t(vm.copy.notDeleted)}
       </Text>
-      <Text style={[styles.warning, { color: colors.crimson[400] }]}>
+      <Text style={[styles.warning, { color: kc.dangerText }]}>
         {t(vm.copy.cannotRecoverKey)}
       </Text>
 
@@ -126,9 +128,9 @@ export function KeyLossRecoveryScreen({
             accessibilityRole="button"
             accessibilityLabel={t(vm.copy.startRecovery)}
             onPress={() => go("begin")}
-            style={[styles.button, { backgroundColor: colors.emerald[500] }]}
+            style={[styles.button, { backgroundColor: kc.buttonPrimaryBg }]}
           >
-            <Text style={[styles.buttonText, { color: colors.text.inverse }]}>{t(vm.copy.startRecovery)}</Text>
+            <Text style={[styles.buttonText, { color: kc.buttonPrimaryText }]}>{t(vm.copy.startRecovery)}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -156,9 +158,9 @@ export function KeyLossRecoveryScreen({
               accessibilityRole="button"
               accessibilityLabel={t(vm.copy.confirmButton)}
               onPress={runRecovery}
-              style={[styles.button, { backgroundColor: colors.crimson[500] }]}
+              style={[styles.button, { backgroundColor: kc.buttonDangerBg }]}
             >
-              <Text style={[styles.buttonText, { color: colors.text.inverse }]}>{t(vm.copy.confirmButton)}</Text>
+              <Text style={[styles.buttonText, { color: kc.buttonDangerText }]}>{t(vm.copy.confirmButton)}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -176,7 +178,7 @@ export function KeyLossRecoveryScreen({
 
       {phase === "executing" && (
         <View style={styles.actions}>
-          <ActivityIndicator color={colors.emerald[400]} size="large" />
+          <ActivityIndicator color={kc.accent} size="large" />
           <Text style={[styles.body, { color: colors.text.secondary }]}>
             {t(vm.copy.recovering)}
           </Text>
@@ -185,7 +187,7 @@ export function KeyLossRecoveryScreen({
 
       {phase === "failed" && (
         <View style={styles.actions}>
-          <Text style={[styles.warning, { color: colors.crimson[400] }]}>
+          <Text style={[styles.warning, { color: kc.dangerText }]}>
             {t(vm.copy.recoveryFailed)}
           </Text>
           {failure && (
@@ -195,9 +197,9 @@ export function KeyLossRecoveryScreen({
             accessibilityRole="button"
             accessibilityLabel={t(vm.copy.startRecovery)}
             onPress={() => go("retry")}
-            style={[styles.button, { backgroundColor: colors.emerald[500] }]}
+            style={[styles.button, { backgroundColor: kc.buttonPrimaryBg }]}
           >
-            <Text style={[styles.buttonText, { color: colors.text.inverse }]}>{t(vm.copy.startRecovery)}</Text>
+            <Text style={[styles.buttonText, { color: kc.buttonPrimaryText }]}>{t(vm.copy.startRecovery)}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"

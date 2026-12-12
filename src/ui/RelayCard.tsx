@@ -23,6 +23,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, Switch, AppState } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
@@ -32,6 +33,7 @@ import { isFeatureEnabled, setFeatureEnabled } from "../config/featureFlags";
 
 export function RelayCard() {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [usage, setUsage] = useState<RelayUsage | null>(null);
@@ -120,7 +122,7 @@ export function RelayCard() {
           disabled={busy || usage === null}
           onValueChange={(v) => void toggle(v)}
           accessibilityLabel={t("nido.relay.toggle")}
-          trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+          trackColor={{ false: colors.border.elevated, true: kc.accent }}
           thumbColor={colors.bg.card}
         />
       </View>
@@ -134,7 +136,7 @@ export function RelayCard() {
           disabled={sendBusy}
           onValueChange={(v) => void toggleSend(v)}
           accessibilityLabel={t("nido.relay.sendToggle")}
-          trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+          trackColor={{ false: colors.border.elevated, true: kc.accent }}
           thumbColor={colors.bg.card}
         />
       </View>

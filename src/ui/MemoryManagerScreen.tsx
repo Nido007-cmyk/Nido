@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { reminderWhen } from "../agent/loop/toolRouter";
 import { displayLang } from "../utils/safeFormat";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
@@ -78,6 +79,7 @@ export function factSourceKey(source: Fact["source"] | undefined): string {
  */
 export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
   const { colors } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { t, i18n } = useTranslation();
   // 0.1.34: fechas en hora LOCAL y en palabras («el miércoles, 14 de
@@ -202,7 +204,7 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.emerald[400]} />
+          <ActivityIndicator size="large" color={kc.accent} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
@@ -378,8 +380,9 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-const getStyles = (colors: Colors) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
     header: {
       flexDirection: "row",
@@ -408,7 +411,7 @@ const getStyles = (colors: Colors) =>
       paddingVertical: 6,
     },
     closeBtnText: {
-      color: colors.emerald[500],
+      color: k.accentText,
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
       fontSize: 16,
@@ -427,7 +430,7 @@ const getStyles = (colors: Colors) =>
       borderRadius: calmRadii.gentle,
     },
     tabActive: {
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
     },
     tabText: {
       color: colors.text.secondary,
@@ -436,7 +439,7 @@ const getStyles = (colors: Colors) =>
       fontWeight: "600",
     },
     tabTextActive: {
-      color: colors.emerald[600],
+      color: k.accentText,
     },
     centered: {
       flex: 1,
@@ -490,21 +493,21 @@ const getStyles = (colors: Colors) =>
     actionBtn: {
       padding: 8,
       borderRadius: 9999,
-      backgroundColor: colors.emerald.bgSubtle,
-      minHeight: 44,
+      backgroundColor: k.accentSoft,
+      minHeight: 48,
       justifyContent: "center",
     },
     deleteBtn: {
       padding: 8,
       borderRadius: 9999,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     loadMoreBtn: {
       alignSelf: "center",
       paddingHorizontal: calmSpacing.cozy * 2,
       paddingVertical: 10,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
       borderRadius: 9999,
       borderWidth: 1,
@@ -517,3 +520,4 @@ const getStyles = (colors: Colors) =>
       color: colors.text.primary,
     },
   });
+};
