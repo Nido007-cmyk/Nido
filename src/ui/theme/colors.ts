@@ -21,8 +21,10 @@ const D: ThemeTokens = nidoTokens.dark;
  * NIDO Design System — Tier 2 visual direction (frozen 2026-09-27),
  * re-tinted in 0.1.117 («UI nueva»): pine #1E5B45 on warm paper #F6F4EF,
  * crimson only for emergencies.
- * 1. Daylight (primary reference — default for new installs)
+ * 1. Daylight (primary reference)
  * 2. Night Garden (designed dark theme)
+ * Since 2026-12-12 a new install follows the phone ("system" in
+ * settings.ts) and paints one of these two.
  * The pre-Tier-2 terminal themes (Midnight/Amber/Matrix) were removed;
  * stored legacy ids migrate to Night Garden via migrateLegacyThemeId().
  */
