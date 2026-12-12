@@ -18,6 +18,7 @@ import {
   setFontScale as persistFontScale,
 } from "../../models/settings";
 import { getThemeColors, daylightTheme, Colors } from "./colors";
+import { syncWindowBackground } from "../../services/systemUi";
 import { getTypography, Typography } from "./typography";
 
 interface ThemeContextType {
@@ -74,6 +75,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const currentColors = useMemo(() => getThemeColors(themeId), [themeId]);
+  // La ventana nativa de Android sigue al tema que se pinta, también con
+  // «Como el sistema» cuando el teléfono pasa de claro a oscuro.
+  useEffect(() => {
+    syncWindowBackground(currentColors.bg.black);
+  }, [currentColors]);
   const currentTypography = useMemo(() => getTypography(fontScale), [fontScale]);
 
   const value = useMemo(
