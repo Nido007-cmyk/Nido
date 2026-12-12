@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.145-alpha"><img alt="Versión: 0.1.145-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.145--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.146-alpha"><img alt="Versión: 0.1.146-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.146--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -129,6 +129,12 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   conexión deja de aparecer conectado en unos tres minutos;
   emparejar ya no acepta una copia de tu propio QR, una elección
   desconocida ni un nombre de contacto que habría que recortar.
+- **Un aspecto nuevo, común con NIDO para PC** (0.1.146): todas las
+  pantallas usan los mismos colores, letras y controles; el tema «Como
+  el sistema» sigue al modo claro u oscuro del teléfono (es el tema de
+  una instalación nueva); los emojis de la interfaz son iconos de NIDO;
+  la letra más pequeña es de 12 puntos y los controles que tocas miden
+  al menos 48.
 - **Añade packs firmados desde un archivo** (0.1.80): Ajustes → Base de
   conocimiento → «Añadir un pack desde un archivo» añade un paquete de
   conocimiento que tengas como archivo, por ejemplo uno publicado por
@@ -384,7 +390,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.145-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.145-alpha).
+   [versión v0.1.146-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.146-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y

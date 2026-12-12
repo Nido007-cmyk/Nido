@@ -7,7 +7,7 @@ phone. There is no account, no server and no cloud behind it: the
 language model, the knowledge base, the memory and every safety answer
 live on the device, and after a one-time setup the app works fully
 offline. This document describes how the app is put together today
-(version 0.1.145). For what the app does, read `README.md`; for how to
+(version 0.1.146). For what the app does, read `README.md`; for how to
 build it, read `AGENTS.md`.
 
 ## Design rules the code enforces
