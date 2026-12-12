@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, Switch } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { makeSurfaces, MIN_TOUCH } from "./theme/surfaces";
@@ -40,6 +41,7 @@ export function VoiceSettings({
 } = {}) {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const [engine, setEngine] = useState<VoiceEngineState | null>(null);
   const [onDeviceOnly, setOnDeviceOnly] = useState(true);
@@ -101,7 +103,7 @@ export function VoiceSettings({
           <Text style={styles.rowLabel}>{t("voiceSettings.enabledLabel")}</Text>
           <Text style={styles.rowValue}>{t("voiceSettings.enabledValue")}</Text>
         </View>
-        <Switch accessibilityLabel={t("voiceSettings.enabledLabel")} value={enabled} onValueChange={toggle} trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+        <Switch accessibilityLabel={t("voiceSettings.enabledLabel")} value={enabled} onValueChange={toggle} trackColor={{ false: colors.border.elevated, true: kc.accent }}
             thumbColor={colors.bg.card} />
       </View>
 
@@ -141,7 +143,7 @@ export function VoiceSettings({
         <Switch
           value={onDeviceOnly}
           onValueChange={toggleOnDeviceOnly}
-          trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+          trackColor={{ false: colors.border.elevated, true: kc.accent }}
           thumbColor={colors.bg.card}
           accessibilityLabel={t("voiceSettings.onDeviceOnlyLabel")}
         />
@@ -159,7 +161,7 @@ export function VoiceSettings({
         <Switch
           value={readAloud}
           onValueChange={toggleReadAloud}
-          trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+          trackColor={{ false: colors.border.elevated, true: kc.accent }}
             thumbColor={colors.bg.card}
           accessibilityLabel={t("voiceSettings.readAloudLabel")}
         />
