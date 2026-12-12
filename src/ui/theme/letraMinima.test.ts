@@ -8,9 +8,9 @@
  * type.minSize), ni con la letra compacta. Esta batería mira las dos
  * escalas que usan las pantallas y cada tamaño escrito a mano en src/ui.
  *
- * Única excepción: el glifo ▲▼ de votar una respuesta (footerGlyph). No
- * es texto que se lea y su forma espera la decisión de Aldo, apuntada en
- * iconHygiene.test.ts; cuando él decida, sale de esta lista.
+ * Sin excepciones: el glifo de votar una respuesta (footerGlyph, 10 px)
+ * era la única y salió el 2026-12-12, cuando Aldo eligió cambiar los
+ * votos por los iconos de pulgar.
  */
 import { describe, it, expect, vi } from "vitest";
 
@@ -25,7 +25,7 @@ import { calmType } from "./calm";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const nidoTokensJson = JSON.parse(readFileSync(join(ROOT, "tokens/nido.tokens.json"), "utf8")) as unknown;
-const EXCEPTIONS = new Set(["src/ui/ChatScreen.styles.ts:footerGlyph"]);
+const EXCEPTIONS = new Set<string>();
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

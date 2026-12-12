@@ -190,12 +190,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderRadius: radii.xs,
     borderWidth: 1,
   },
-  footerGlyph: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 10,
-    lineHeight: 12,
-    fontWeight: "700",
-  },
   footerBtnLabel: {
     ...typography.ui.micro,
     fontSize: 12,

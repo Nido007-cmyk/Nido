@@ -335,17 +335,11 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               },
             ]}
           >
-            <Text
-              style={[
-                styles.footerGlyph,
-                {
-                  color:
-                    item.feedback === "up" ? k.accentText : colors.text.dim,
-                },
-              ]}
-            >
-              ▲
-            </Text>
+            <NidoIcon
+              name="thumb-up"
+              size={16}
+              color={item.feedback === "up" ? k.accentText : colors.text.dim}
+            />
             {item.feedback === "up" && (
               <Text
                 style={[
@@ -373,17 +367,11 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               },
             ]}
           >
-            <Text
-              style={[
-                styles.footerGlyph,
-                {
-                  color:
-                    item.feedback === "down" ? k.dangerText : colors.text.dim,
-                },
-              ]}
-            >
-              ▼
-            </Text>
+            <NidoIcon
+              name="thumb-down"
+              size={16}
+              color={item.feedback === "down" ? k.dangerText : colors.text.dim}
+            />
             {item.feedback === "down" && (
               <Text
                 style={[

@@ -27,7 +27,6 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { spacing, radii } from "./theme/spacing";
-import { fontFamilies } from "./theme/typography";
 
 const modelManager = new ModelManager();
 
@@ -404,7 +403,7 @@ export function UsageStatsContent() {
       {/* SECTION 3: INFERENCE TELEMETRY */}
       <View style={styles.card}>
         <View style={styles.cardTitleRow}>
-          <Text style={styles.cardIcon}>⚡</Text>
+          <NidoIcon name="bolt" size={16} />
           <Text style={styles.cardTitle}>{t("usageStats.lastAnswer")}</Text>
         </View>
 
@@ -611,10 +610,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  cardIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
   },
   cardTitle: {
     ...typography.ui.caption,

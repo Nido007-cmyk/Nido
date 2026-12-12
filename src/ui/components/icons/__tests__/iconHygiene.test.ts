@@ -10,11 +10,13 @@
  * After the icon migration, the audited UI surfaces must not render
  * emoji/symbol glyphs as icons, except the explicitly allowlisted ones:
  *
- * - KEEP per owner decision 2026-09-28: 🎭 tone, ⚡ energy/bolt,
- *   🐗 mascot, ● recording/telemetry dots, language flags, theme
- *   sun/moon. On 2026-12-12 the owner was asked again whether 🎭, ⚡,
- *   ☀️🌙 and ▲▼ should become icons now that bolt/sun/moon exist (v2);
- *   until he answers they stay, listed below.
+ * - KEEP per owner decision 2026-09-28: 🐗 mascot, ● recording/telemetry
+ *   dots, language flags.
+ * - Owner decision 2026-12-12 («Cambiarlos»): the 2026-09-28 keeps 🎭 tone,
+ *   ⚡ energy/bolt and theme ☀️🌙, plus the ▲▼ message votes, became icons.
+ *   Tone icons (⚡📚📋⚙️ in personalities.ts) are bolt/library/summary/
+ *   settings; ⚡ elsewhere is bolt; ☀️🌙 are sun/moon; ▲▼ are thumb-up/
+ *   thumb-down; 🎭 left the assistant label. None of them is allowlisted.
  * - Emojis → icons lane 2026-12-12: 🧊/🔀/♻️ model residency became the
  *   v2 icons snowflake/swap/loop; ☑☐ became the kit Checkbox (or a drawn
  *   box); ▴▾ chev-up/chev-down; ◐ theme-system; ◉ memory; ○● step dots
@@ -22,14 +24,13 @@
  * - INTEGRITY lane 2026-09-28: ⏹/⏸ in ChatScreen message badges replaced
  *   with frozen NidoIcon stop/pause; ⏱ mapped to frozen NidoIcon warning
  *   (§4D glyph mapping closed 2026-10-05).
- * - Out of audited scope (owner to decide later): ▲▼ message feedback
- *   vote glyphs (ChatScreen), SystemMonitor (dead UI), dev-only screens.
+ * - Out of audited scope: SystemMonitor (dead UI), dev-only screens.
  * - Box-drawing / arrows inside code comments are not UI.
  *
  * Locale strings (src/i18n/locales/*.json) are inventoried separately:
- * every glyph there must be in INTENTIONAL_LOCALE_GLYPHS (today only the
- * two owner keeps). The icon-in-a-string residue was emptied on
- * 2026-12-12: each surface now draws <NidoIcon> next to the text.
+ * every glyph there must be in INTENTIONAL_LOCALE_GLYPHS (empty since the
+ * owner's 2026-12-12 decision). The icon-in-a-string residue was emptied
+ * on 2026-12-12: each surface now draws <NidoIcon> next to the text.
  *
  * If this test fails on a file you just edited, either map the glyph to a
  * registered icon (see iconRegistry.ts) or get owner sign-off and extend the
@@ -84,15 +85,15 @@ const MIGRATED = [
   "src/ui/components/calm/MemoryChip.tsx",
   "src/ui/nido/nidoScreenModel.ts",
   "src/ui/NidoScreen.styles.ts",
+  // Owner decision 2026-12-12: the last emoji icons.
+  "src/constants/personalities.ts",
+  "src/ui/theme/colors.ts",
 ];
 
 // Glyphs allowed to remain, with the reason documented above.
 const ALLOWLIST = new Set([
-  "🎭", // tone selector — KEEP per owner decision (asked again 2026-12-12)
-  "⚡", // energy/bolt — KEEP per owner decision (asked again 2026-12-12; a v2 bolt exists now)
   "🐗", // mascot header — brand identity, out of scope
   "●", // recording dot / telemetry pulse — decorative, not an icon
-  "▲", "▼", // message feedback votes — owner decision pending (asked again 2026-12-12)
 ]);
 
 // Emoji, technical symbols, dingbats, arrows and (since 2026-12-12) the
@@ -126,7 +127,7 @@ describe("icon hygiene", () => {
     });
   }
 
-  it("AccordionSection still supports the kept tone/mascot glyphs", () => {
+  it("AccordionSection still tells icon names from legacy strings", () => {
     const src = readFileSync(join(SRC, "src/ui/AccordionSection.tsx"), "utf8");
     expect(src).toContain("isIconName(icon)");
   });
@@ -136,11 +137,10 @@ describe("icon hygiene", () => {
  * Locale-string glyph inventory (INTEGRITY lane 2026-09-28, emptied of
  * icon residue 2026-12-12).
  *
- * Every glyph found in en/es/pt.json must be INTENTIONAL. Today that is
- * only the two owner keeps, which the owner was asked about again on
- * 2026-12-12:
- * - "🎭" chatScreen.roleAssistant
- * - "⚡" processingIndicator.generating
+ * Every glyph found in en/es/pt.json must be INTENTIONAL. Since the
+ * owner's 2026-12-12 decision there are none: "🎭" left
+ * chatScreen.roleAssistant and "⚡" left processingIndicator.generating
+ * (ProcessingIndicator draws the bolt icon).
  *
  * Icons never live inside a translated string: the surface draws a
  * <NidoIcon> next to the text. Language flags are content.
@@ -149,10 +149,7 @@ describe("icon hygiene", () => {
  */
 const LOCALES = ["en", "es", "pt"] as const;
 
-const INTENTIONAL_LOCALE_GLYPHS = new Set([
-  "🎭", // roleAssistant — owner KEEP (pending his 2026-12-12 answer)
-  "⚡", // processingIndicator.generating — owner KEEP (pending his 2026-12-12 answer)
-]);
+const INTENTIONAL_LOCALE_GLYPHS = new Set<string>();
 
 function localeGlyphMap(locale: string): Map<string, string[]> {
   const raw = JSON.parse(
@@ -204,10 +201,11 @@ describe("locale glyph inventory", () => {
     }
   });
 
-  it("intentional allowlist is still honored (owner keeps did not regress)", () => {
-    const en = localeGlyphMap("en");
-    const flat = [...en.values()].flat();
-    expect(flat).toContain("🎭");
-    expect(flat).toContain("⚡");
+  it("the 2026-12-12 icons did not slip back into the locales as emoji", () => {
+    for (const lang of ["en", "es", "pt"] as const) {
+      const flat = [...localeGlyphMap(lang).values()].flat();
+      expect(flat).not.toContain("🎭");
+      expect(flat).not.toContain("⚡");
+    }
   });
 });

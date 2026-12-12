@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors, TOUCH } from "./kit/theme";
 import type { Colors } from "./theme/colors";
-import { NidoIcon } from "./components/icons/NidoIcon";
+import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
 import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
@@ -19,7 +19,7 @@ import { fontFamilies } from "./theme/typography";
 import { emergencyRed, ON_EMERGENCY_RED } from "./theme/emergencyRed";
 
 interface Props {
-  toneIcon: string;
+  toneIcon: IconName;
   deepResearchActive: boolean;
   activeModelLabel?: string;
   onOpenDrawer: () => void;
@@ -125,7 +125,7 @@ export function ChatHeader({
               hitSlop={6}
               accessibilityLabel={t("chatHeader.cycleTone")}
             >
-              <Text style={styles.tonePillEmoji}>{toneIcon}</Text>
+              <NidoIcon name={toneIcon} size={16} color={kitColors(colors.id).accentText} />
             </Pressable>
           )}
 
@@ -290,10 +290,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     paddingHorizontal: 10,
     alignItems: "center",
     justifyContent: "center",
-  },
-  tonePillEmoji: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
   },
   newChatBtn: {
     width: TOUCH,

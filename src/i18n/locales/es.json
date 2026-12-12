@@ -107,7 +107,7 @@
     "sosA11y": "Abrir Emergencia: números y guías rápidas"
   },
   "chatScreen": {
-    "roleAssistant": "🎭 NIDO",
+    "roleAssistant": "NIDO",
     "copied": "Copiado",
     "copyResponse": "Copiar respuesta",
     "shareCode": "Compartir",
@@ -699,7 +699,7 @@
     "title": "Tono del asistente y estilo de respuesta"
   },
   "processingIndicator": {
-    "generating": "⚡ Escribiendo la respuesta…",
+    "generating": "Escribiendo la respuesta…",
     "retrieving": "Buscando en tu conocimiento…",
     "thinking": "Pensando…",
     "working": "Trabajando...",

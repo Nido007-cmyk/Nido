@@ -110,9 +110,10 @@ export function PersonalitySettings() {
             {personalityId === p.id && <View style={styles.radioDot} />}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.optionLabel}>
-              {p.icon} {t(`personalities.${p.id}.label`)}
-            </Text>
+            <View style={styles.optionHead}>
+              <NidoIcon name={p.icon} size={18} color={personalityId === p.id ? kc.accentText : colors.text.secondary} />
+              <Text style={styles.optionLabel}>{t(`personalities.${p.id}.label`)}</Text>
+            </View>
             <Text style={styles.optionDescription}>{t(`personalities.${p.id}.description`)}</Text>
           </View>
         </Pressable>
@@ -230,6 +231,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       justifyContent: "center",
     },
     radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: k.accent },
+    optionHead: { flexDirection: "row", alignItems: "center", gap: 8 },
     optionLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
     optionDescription: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
     customInput: { ...ui.input, minHeight: 80, textAlignVertical: "top" },

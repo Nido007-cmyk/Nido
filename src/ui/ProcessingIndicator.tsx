@@ -58,6 +58,7 @@ function BouncingDot({ delay }: { delay: number }) {
 export const STATUS_ICON: Partial<Record<Exclude<ProcessingStatus, "idle">, IconName>> = {
   retrieving: "search",
   thinking: "thinking",
+  generating: "bolt",
 };
 
 export function ProcessingIndicator({
