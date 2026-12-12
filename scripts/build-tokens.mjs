@@ -241,6 +241,8 @@ export function buildCssBlocks(json) {
     `    --font-serif: "${type["family.serif"]}", Georgia, serif;`,
     `    --font-mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;`,
     ...typeLines(type),
+    `    --touch-target: ${json.touch.pc}px;`,
+    `    --touch-target-narrow: ${json.touch.pcNarrow}px;`,
   ];
   const night = [
     ...colorLines(dark),
