@@ -49,6 +49,7 @@ export type BackupInvalidReason =
   | "wontOpen"
   | "cantVerify"
   | "corrupt"
+  | "integrity"
   | "unknown";
 
 export const INVALID_REASONS: readonly BackupInvalidReason[] = [
@@ -66,6 +67,7 @@ export const INVALID_REASONS: readonly BackupInvalidReason[] = [
   "wontOpen",
   "cantVerify",
   "corrupt",
+  "integrity",
   "unknown",
 ];
 

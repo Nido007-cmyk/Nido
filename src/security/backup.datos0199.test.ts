@@ -25,6 +25,7 @@ const W = vi.hoisted(() => ({
   memoryIntegrity: "ok",
   knowledgeIntegrity: "ok",
   knowledgeFails: false,
+  closedKnowledge: false,
 }));
 
 vi.mock("expo-file-system/legacy", () => ({
@@ -69,6 +70,9 @@ vi.mock("./databaseManager", () => ({
 }));
 
 vi.mock("../rag/db", () => ({
+  closeDb: async () => {
+    W.closedKnowledge = true;
+  },
   getDb: async () => {
     if (W.knowledgeFails) throw new Error("la base de conocimiento no abre");
     return {
@@ -90,6 +94,7 @@ beforeEach(() => {
   W.memoryIntegrity = "ok";
   W.knowledgeIntegrity = "ok";
   W.knowledgeFails = false;
+  W.closedKnowledge = false;
 });
 
 describe("M-31: la limpieza post-restauración verifica CADA base antes de borrar su copia", () => {
@@ -114,5 +119,47 @@ describe("M-31: la limpieza post-restauración verifica CADA base antes de borra
     W.knowledgeFails = true;
     await expect(cleanupAfterSuccessfulRestore()).resolves.toBe(0);
     expect(W.deleted).toEqual([]);
+  });
+});
+
+describe("auditoría 0.1.146 (B-2): base restaurada dañada → se ofrece volver atrás con un toque", () => {
+  it("con una base dañada el estado lo dice y nombra cuál", async () => {
+    const { checkRestoredDatabases } = await import("./backup");
+    W.memoryIntegrity = "database disk image is malformed";
+    await expect(checkRestoredDatabases()).resolves.toEqual({ state: "unhealthy", bases: ["memory"] });
+    W.memoryIntegrity = "ok";
+    W.knowledgeFails = true;
+    await expect(checkRestoredDatabases()).resolves.toEqual({ state: "unhealthy", bases: ["knowledge"] });
+    expect(W.deleted).toEqual([]);
+  });
+
+  it("con las dos sanas el estado es «healthy» y borra las copias", async () => {
+    const { checkRestoredDatabases } = await import("./backup");
+    await expect(checkRestoredDatabases()).resolves.toEqual({ state: "healthy", deleted: 4 });
+  });
+
+  it("volver atrás: cierra, quita -wal/-shm y renombra la copia previa sobre la base, sin borrar la copia", async () => {
+    const FS = await import("expo-file-system/legacy");
+    const { rollbackLastRestore } = await import("./backup");
+    const { closeDatabase } = await import("./databaseManager");
+    await rollbackLastRestore(["memory", "knowledge"]);
+    expect(closeDatabase).toHaveBeenCalled();
+    expect(W.closedKnowledge).toBe(true);
+    const copies = (FS.copyAsync as any).mock.calls.map((c: any[]) => c[0]);
+    const moves = (FS.moveAsync as any).mock.calls.map((c: any[]) => c[0]);
+    expect(copies.map((c: any) => c.from)).toEqual([MEM_COPY, KB_COPY]);
+    expect(moves.map((m: any) => m.to)).toEqual(["/mock/SQLite/nido_memory.db", "/mock/SQLite/nido_knowledge.db"]);
+    expect(moves.every((m: any) => String(m.from).includes("nido-restore-back-"))).toBe(true);
+    expect(W.deleted).toEqual(expect.arrayContaining(["/mock/SQLite/nido_memory.db-wal", "/mock/SQLite/nido_knowledge.db-shm"]));
+    expect(W.deleted).not.toContain(MEM_COPY);
+    expect(W.deleted).not.toContain(KB_COPY);
+  });
+
+  it("si el renombrado falla, lanza y limpia el temporal", async () => {
+    const FS = await import("expo-file-system/legacy");
+    (FS.moveAsync as any).mockRejectedValueOnce(new Error("sin espacio"));
+    const { rollbackLastRestore } = await import("./backup");
+    await expect(rollbackLastRestore(["memory"])).rejects.toThrow(/volver a la base anterior/);
+    expect(W.deleted.some((d) => d.includes("nido-restore-back-memory-"))).toBe(true);
   });
 });

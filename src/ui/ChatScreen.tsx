@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { VaultOfferBanner } from "./VaultOfferBanner";
+import { RestoreHealthBanner } from "./RestoreHealthBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { distanceToBottomPx, isAwayFromBottom, readingGutter } from "./ChatScreen.pure";
@@ -238,10 +239,9 @@ export function ChatScreen({
     };
     purge();
     // 0.1.47: tras una restauración, la copia previa se borra en cuanto la
-    // base restaurada abre bien.
-    import("../security/backup")
-      .then(({ cleanupAfterSuccessfulRestore }) => cleanupAfterSuccessfulRestore())
-      .catch(() => {});
+    // base restaurada abre bien. Auditoría 0.1.146 (B-2): esa comprobación
+    // la hace ahora RestoreHealthBanner, que además ofrece volver atrás
+    // si la base restaurada no la pasa.
     const sub = AppState.addEventListener("change", (st) => {
       if (st === "active") purge();
     });
@@ -1571,6 +1571,7 @@ export function ChatScreen({
         )}
 
         {/* 0.1.51: la protección por hardware se ofrece aquí, no solo en Ajustes. */}
+        <RestoreHealthBanner />
         <VaultOfferBanner />
 
         {/* 0.1.108: la lista vive en su propio flex para que el botón

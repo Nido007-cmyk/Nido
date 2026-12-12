@@ -274,7 +274,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
                   {r.modelId ? modelLabels[r.modelId] ?? r.modelId : t("executionTelemetry.noModel")}
                 </Text>
                 <Text style={[styles.outcomeLabel, { color: outcomeColor(colors, r.outcome) }]}>
-                  {(r.outcome ?? "—").toUpperCase()}
+                  {r.outcome ? t(`telemetryOutcome.${r.outcome}`).toUpperCase() : "—"}
                 </Text>
               </View>
               <View style={styles.rowMeta}>

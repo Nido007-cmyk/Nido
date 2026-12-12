@@ -12,11 +12,13 @@ saber qué hace, lee `README.es.md`; para compilarla, `AGENTS.es.md`.
 
 ## Reglas de diseño que el código hace cumplir
 
-- **Sin conexión es el estado normal.** Las únicas peticiones de red
-  que la app inicia son las descargas que empieza la propia persona
-  (modelos y paquetes de conocimiento) y una comprobación opcional
-  de actualizaciones. Toda petición pasa por una única API de salida
-  y queda escrita en un registro de red que la persona puede
+- **Sin conexión es el estado normal.** Las únicas peticiones a
+  internet que la app inicia son las descargas que empieza la propia
+  persona (modelos y paquetes de conocimiento). No hay comprobación de
+  actualizaciones: una actualización es un APK nuevo que la persona
+  instala. NIDO a NIDO habla con un teléfono emparejado por la red local
+  o por Bluetooth, sin servidor. Cada descarga y cada una de esas
+  conexiones queda escrita en un registro de red que la persona puede
   consultar dentro de la app (`src/privacy/networkAudit.ts`).
 - **El modelo es para conversar; la ayuda, no.** Las emergencias,
   las respuestas de crisis y buena parte de las peticiones de cada
@@ -190,11 +192,12 @@ voz sin conexión mediante el reconocedor propio del aparato).
 Cada pull request corre en CI el comprobador de tipos y la suite
 automática entera, además del escaneo de secretos y la paridad de
 movimiento de la práctica de RCP. La corrida que construyó la
-0.1.146 pasó la batería automática entera en CI sin ningún fallo:
-11.515 pruebas en verde en vitest y 234 pruebas de componentes en
-jest (orden: `npm test` + `npm run test:components`; entorno: CI,
-ubuntu24 20261129.29.1, Node 24.22.3; corrida:
-https://github.com/Nido007-cmyk/Nido/actions/runs/48983048643). Las reglas de comportamiento que nunca deben cambiar en
+0.1.146 desde el commit publicado pasó la batería automática entera sin
+ningún fallo: vitest 11.511 pasadas, 0 fallidas y 4 omitidas de 11.515,
+y jest 234 de 234 (orden: `npm test` + `npm run test:components`;
+entorno: CI, ubuntu-24.04 20261129.29.1, Node 24.22.3; corrida: Android
+APK https://github.com/Nido007-cmyk/Nido/actions/runs/48983841370 sobre
+b42c995b). Las reglas de comportamiento que nunca deben cambiar en
 silencio están escritas en la constitución
 (`docs/NIDO_CONSTITUTION.md`) y se comprueban por script;
 `conformance/` y `formal/` guardan el material de conformidad y el

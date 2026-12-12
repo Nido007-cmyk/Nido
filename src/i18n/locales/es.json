@@ -23,7 +23,7 @@
     "privacyBody": "NIDO no tiene cuentas, ni analítica, ni servidores propios. Solo se conecta cuando tú se lo pides: las descargas que tú inicias (modelos y paquetes de conocimiento) y los mensajes con tus contactos emparejados, que viajan cifrados entre teléfonos por Bluetooth o tu red local. Cada conexión queda registrada: puedes verla en Ajustes → «Comprobación de seguridad y registro de red». La política de privacidad y los términos de uso completos están en PRIVACY.md y TERMS.md del repositorio.",
     "privacyOpen": "Leer la política de privacidad",
     "licensesTitle": "Licencias",
-    "licensesBody": "La licencia de NIDO, de cada modelo de IA, del texto de Wikipedia que trae y de las librerías con las que está hecho.",
+    "licensesBody": "La licencia de NIDO, de cada modelo de IA, del texto de Wikipedia que trae y de las bibliotecas con las que está hecho.",
     "licensesOpen": "Ver licencias",
     "developmentTitle": "Desarrollo de NIDO",
     "developmentBody": "NIDO es un proyecto gratuito e independiente. Su desarrollo y mantenimiento se sostienen sin publicidad, sin cuentas y sin funciones de pago. Para quienes han preguntado cómo contribuir, el proyecto dispone de estas direcciones para aportaciones voluntarias en USDC o en otros tokens compatibles. Una aportación no otorga ventajas, no desbloquea funciones y no crea una cuenta. Las aportaciones se realizan desde la billetera de cada persona; NIDO no procesa pagos ni verifica transacciones dentro de la aplicación. Envía únicamente a través de la red indicada: una transferencia enviada por la red incorrecta puede perderse de forma permanente.",
@@ -305,7 +305,10 @@
     "title": "Evaluación",
     "runFailedBody": "La evaluación no pudo completarse.",
     "exportFailedBody": "No se pudo exportar el resultado.",
-    "pbkdf2FailedBody": "La prueba de derivación de clave no pudo completarse."
+    "pbkdf2FailedBody": "La prueba de derivación de clave no pudo completarse.",
+    "metaLoad": "carga {{ms}}",
+    "metaTtft": "primer token {{ms}}",
+    "metaTotal": "total {{ms}}"
   },
   "executionTelemetry": {
     "router": {
@@ -1148,7 +1151,13 @@
     "textSubtitle": "Haz el texto más pequeño o más grande en toda la app.",
     "previewTitle": "Vista previa",
     "previewBody": "Todo funciona en tu teléfono. Nada se envía a ningún lado.",
-    "previewMeta": "Rápido · Privado · 100% offline"
+    "previewMeta": "Rápido · Privado · 100% offline",
+    "fontScale": {
+      "compact": "Compacto",
+      "standard": "Estándar",
+      "large": "Grande"
+    },
+    "previewBadge": "{{theme}} · {{size}}"
   },
   "usageStats": {
     "memTitle": "Memoria",
@@ -1375,6 +1384,7 @@
       "wontOpen": "La clave de este teléfono no lo abre: es de otra instalación o está dañado. Si es de otra instalación, usa «Restaurar con la clave del respaldo».",
       "cantVerify": "No se pudo comprobar que esté entero.",
       "corrupt": "Está dañado: no coincide con su huella.",
+      "integrity": "Está dañado: no pasó la comprobación de integridad de la base.",
       "unknown": "No se pudo leer."
     },
     "restoreTitle": "Restaurar respaldo",
@@ -1440,7 +1450,13 @@
     "restoreWithKeyBody": "Úsalo cuando el respaldo se hizo en otro teléfono, en una instalación anterior o antes de rotar tu clave. Pega la clave que guardaste al crear ese respaldo y luego elige el archivo. Esto reemplaza tus chats, notas, documentos y conocimiento actuales; los ajustes, la identidad NIDO a NIDO y los paquetes descargados no viajan en el respaldo.",
     "keyPlaceholder": "Clave del respaldo (64 caracteres)",
     "keyInvalid": "La clave debe tener 64 caracteres, solo 0–9 y a–f.",
-    "chooseFile": "Elegir archivo"
+    "chooseFile": "Elegir archivo",
+    "restoreUnhealthyTitle": "La restauración no quedó bien",
+    "restoreUnhealthyBody": "Los datos restaurados no pasaron la comprobación de integridad. Tus datos de antes de restaurar siguen guardados en el teléfono: puedes volver a ellos.",
+    "restoreRollbackButton": "Volver a mis datos de antes",
+    "restoreRolledBack": "Listo: volviste a tus datos de antes de restaurar. Reinicia la app para usarlos.",
+    "restoreRollbackFailed": "No se pudo volver a los datos de antes. Reinicia la app e inténtalo otra vez.",
+    "restoreKnowledgeSkipped": "Tus documentos importados no se pudieron abrir con esa clave y no se restauraron. Puedes volver a importarlos."
   },
   "remoteTasks": {
     "title_one": "{{count}} tarea remota espera tu decisión",
@@ -2220,7 +2236,12 @@
       "burns": "¿Qué hago con una quemadura?",
       "earthquake": "¿Qué hago durante un terremoto?",
       "hurricane": "¿Cómo me preparo para un huracán?"
-    }
+    },
+    "fallbackTitle": "Números comprobados de {{n}} países",
+    "fallbackBody": "Mientras no haya un paquete con los números de tu país, estos vienen dentro de la app, comprobados en una fuente oficial. Elige tu país.",
+    "fallbackInstallFailed": "No se pudo instalar el paquete de emergencias que trae la app. Te mostramos la lista fija de respaldo. Si el problema sigue, reinstala la app o descarga NIDO Local desde la Biblioteca.",
+    "callNumber": "Llamar al {{number}}",
+    "callFailed": "No se pudo abrir el marcador. Marca {{number}} a mano."
   },
   "library": {
     "title": "Biblioteca",
@@ -2422,5 +2443,10 @@
   },
   "kit": {
     "back": "Atrás"
+  },
+  "telemetryOutcome": {
+    "success": "Bien",
+    "failure": "Falló",
+    "cancelled": "Cancelada"
   }
 }

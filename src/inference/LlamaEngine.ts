@@ -1329,8 +1329,8 @@ export class LlamaEngine {
    * corrió> · vistos: <dispositivos>».
    *
    * La variante sale de context.androidLib, que llama.rn rellena al cargar
-   * con la librería que eligió (RNLlamaJSI.cpp, g_android_loaded_library;
-   * existe al menos desde rc.7). La librería se carga una vez por proceso,
+   * con la biblioteca que eligió (RNLlamaJSI.cpp, g_android_loaded_library;
+   * existe al menos desde rc.7). La biblioteca se carga una vez por proceso,
    * así que basta con leerla una vez.
    *
    * M-41: la ejecución se declara desde lo que el motor fijó — el
@@ -1854,7 +1854,7 @@ export class LlamaEngine {
       const nativeMessage = e?.message ?? String(e);
       const hint = verdict
         ? ` (this device has ~${toGb(verdict.totalRamBytes)}GiB RAM, ~${toGb(verdict.availableBytes)}GiB free; ` +
-          `"${modelFilename}" needs roughly ${toGb(verdict.totalBytes)}GiB — likely the cause if those are close)`
+          `"${modelFilename}" needs roughly ${toGb(verdict.totalBytes)}GiB; likely the cause if those are close)`
         : "";
       throw new Error(`Failed to load "${modelFilename}": ${nativeMessage}${hint}`);
     }

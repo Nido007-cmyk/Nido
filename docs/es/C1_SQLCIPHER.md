@@ -10,7 +10,7 @@ Eliminar almacenamiento sensible en claro: SQLCipher real para la base
 completa, jerarquía Keystore→KEK→DEK, migración plaintext→encrypted
 recuperable y fail-closed, sin fallback silencioso a plaintext.
 
-## Librería y jerarquía real (sin aspiraciones)
+## Biblioteca y jerarquía real (sin aspiraciones)
 
 - **SQLCipher**: `expo-sqlite` con `useSQLCipher: true` (app.json). En el
   contenedor se verificó SQLCipher **4.12.0 community** (vía python/sqlcipher3).

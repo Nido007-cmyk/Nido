@@ -221,7 +221,7 @@ function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; on
  */
 async function installFirstRunPacks(): Promise<void> {
   try {
-    const { installBundledPacks, BUNDLED_PACK_ASSET_DIR } = await import("./src/models/firstRunPacks");
+    const { installBundledPacks, BUNDLED_PACK_ASSET_DIR, recordBundledPacksOutcome } = await import("./src/models/firstRunPacks");
     // La parte pura de la elección de modelo de búsqueda: sin motores ni
     // base de conocimiento en el arranque.
     const { embeddingModelById, defaultEmbeddingIdForLanguage, packIdForEmbedding } = await import(
@@ -239,11 +239,21 @@ async function installFirstRunPacks(): Promise<void> {
       packIdFor: (baseId) => packIdForEmbedding(baseId, embeddingId),
       install: (asset) => modelManager.installBundled(asset, BUNDLED_PACK_ASSET_DIR),
     });
+    // Auditoría 0.1.146 (B-1): además del registro, el resultado queda
+    // para la pestaña de Emergencia, que avisa y sirve la tabla fija.
+    recordBundledPacksOutcome(result);
     if (result.failed.length > 0) {
       console.warn("[startup] packs del APK sin instalar:", JSON.stringify(result.failed));
     }
   } catch (e) {
-    console.warn("[startup] installFirstRunPacks:", e instanceof Error ? e.message : String(e));
+    const error = e instanceof Error ? e.message : String(e);
+    console.warn("[startup] installFirstRunPacks:", error);
+    try {
+      const { recordBundledPacksOutcome } = await import("./src/models/firstRunPacks");
+      recordBundledPacksOutcome({ error });
+    } catch {
+      /* el propio módulo no cargó: la pestaña igual sirve la tabla fija sin pack */
+    }
   }
 }
 

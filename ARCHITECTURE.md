@@ -12,10 +12,12 @@ build it, read `AGENTS.md`.
 
 ## Design rules the code enforces
 
-- **Offline is the normal state.** The only network requests the app
+- **Offline is the normal state.** The only internet requests the app
   ever starts are downloads the user begins (models and knowledge
-  packs) and an optional update check. Every request goes through one
-  initiating API and is written to an append-only network log the user
+  packs). There is no update check: updates are new APKs the person
+  installs. NIDO to NIDO talks to a paired phone over the local
+  network or Bluetooth, with no server. Every download and every one of
+  those connections is written to an append-only network log the user
   can inspect in the app (`src/privacy/networkAudit.ts`).
 - **The model is for conversation; the help is not.** Emergencies,
   crisis answers and a large share of everyday requests are answered
@@ -170,11 +172,13 @@ recognition through the device's own recogniser).
 
 Every pull request runs the type checker and the full automated
 suite in CI, plus secret scanning and the CPR motion parity check.
-The run that built 0.1.146 passed the full automated suite in CI
-with no failures: 11,515 tests passing in vitest and 234 component
-tests in jest (command: `npm test` + `npm run test:components`;
-environment: CI, ubuntu24 20261129.29.1, Node 24.22.3; run:
-https://github.com/Nido007-cmyk/Nido/actions/runs/48983048643). Behaviour rules that must never change quietly are written
+The run that built 0.1.146 from the published commit passed the full
+automated suite with no failures: vitest 11,511 passed, 0 failed, 4
+skipped of 11,515, and jest 234 of 234 (command: `npm test` + `npm run
+test:components`; environment: CI, ubuntu-24.04 20261129.29.1, Node
+24.22.3; run: Android APK
+https://github.com/Nido007-cmyk/Nido/actions/runs/48983841370 on
+b42c995b). Behaviour rules that must never change quietly are written
 in the constitution (`docs/NIDO_CONSTITUTION.md`) and checked by
 script; `conformance/` and `formal/` hold the conformance and formal
 material. Automated tests do not replace a real phone: versions
