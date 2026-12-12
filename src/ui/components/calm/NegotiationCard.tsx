@@ -22,6 +22,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { PrivateTextInput as TextInput } from "../PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme";
+import { kitColors } from "../../kit/colors";
 import type { Colors } from "../../theme/colors";
 import type { Typography } from "../../theme/typography";
 import { spacing, radii } from "../../theme/spacing";
@@ -61,6 +62,7 @@ export function NegotiationCard({
   processing = false,
 }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
   const [counterMode, setCounterMode] = useState(false);
@@ -227,15 +229,16 @@ export function NegotiationCard({
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: {
       backgroundColor: colors.bg.card,
       borderRadius: radii.lg,
       padding: spacing.lg,
       marginVertical: spacing.sm,
       borderWidth: 1,
-      borderColor: colors.text.accentAmber,
+      borderColor: k.warningIcon,
     },
     header: {
       flexDirection: "row",
@@ -258,7 +261,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     verifiedLabel: {
       ...typography.ui.caption,
-      color: colors.text.accentEmerald,
+      color: k.accentText,
       fontWeight: "600",
     },
     taskDescription: {
@@ -284,9 +287,9 @@ const getStyles = (colors: Colors, typography: Typography) =>
       paddingVertical: 4,
     },
     scopeChipSelected: {
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
       borderWidth: 1,
-      borderColor: colors.emerald.border,
+      borderColor: k.accent,
     },
     scopeChipDeselected: {
       opacity: 0.5,
@@ -327,7 +330,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     declineButton: {
       backgroundColor: colors.bg.subtle,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     declineText: {
@@ -339,7 +342,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
       backgroundColor: colors.bg.subtle,
       borderWidth: 1,
       borderColor: colors.border.default,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     counterText: {
@@ -348,13 +351,13 @@ const getStyles = (colors: Colors, typography: Typography) =>
       fontWeight: "500",
     },
     acceptButton: {
-      backgroundColor: colors.emerald[400],
-      minHeight: 44,
+      backgroundColor: k.accent,
+      minHeight: 48,
       justifyContent: "center",
     },
     acceptText: {
       ...typography.ui.body,
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
     retryRow: {
@@ -380,7 +383,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
       color: colors.text.secondary,
     },
     retryButton: {
-      backgroundColor: colors.emerald[400],
+      backgroundColor: k.accent,
       // OJO: no usar `flex: 0` aquí — react-native-web lo compila a
       // `flex: 0 1 0%` y el botón colapsa al padding recortando el texto.
       // Explícito = content-size en nativo y en web.
@@ -388,12 +391,13 @@ const getStyles = (colors: Colors, typography: Typography) =>
       flexShrink: 0,
       flexBasis: "auto",
       paddingHorizontal: spacing.md,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     retryButtonText: {
       ...typography.ui.body,
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
   });
+};

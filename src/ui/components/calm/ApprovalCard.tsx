@@ -20,6 +20,7 @@ import React, { useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme";
+import { kitColors } from "../../kit/colors";
 import type { Colors } from "../../theme/colors";
 import type { Typography } from "../../theme/typography";
 import { spacing, radii } from "../../theme/spacing";
@@ -47,6 +48,7 @@ interface Props {
 
 export function ApprovalCard({ request, onApprove, onDeny, approving = false }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
 
@@ -105,7 +107,7 @@ export function ApprovalCard({ request, onApprove, onDeny, approving = false }: 
           accessibilityRole="button"
           accessibilityLabel={t("approvalCard.approveOnce")}
         >
-          <Text style={styles.approveText}>
+          <Text style={[styles.approveText, request.riskLevel === "high" && styles.approveTextHighRisk]}>
             {approving ? t("approvalCard.approving") : t("approvalCard.approveOnce")}
           </Text>
         </TouchableOpacity>
@@ -114,15 +116,16 @@ export function ApprovalCard({ request, onApprove, onDeny, approving = false }: 
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: {
       backgroundColor: colors.bg.card,
       borderRadius: radii.lg,
       padding: spacing.lg,
       marginVertical: spacing.sm,
       borderWidth: 1,
-      borderColor: colors.text.accentAmber,
+      borderColor: k.warningIcon,
     },
     header: {
       flexDirection: "row",
@@ -186,7 +189,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     denyButton: {
       backgroundColor: colors.bg.subtle,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     denyText: {
@@ -195,16 +198,20 @@ const getStyles = (colors: Colors, typography: Typography) =>
       fontWeight: "500",
     },
     approveButton: {
-      backgroundColor: colors.emerald[400],
-      minHeight: 44,
+      backgroundColor: k.buttonPrimaryBg,
+      minHeight: 48,
       justifyContent: "center",
     },
     approveButtonHighRisk: {
-      backgroundColor: colors.crimson[500],
+      backgroundColor: k.buttonDangerBg,
     },
     approveText: {
       ...typography.ui.body,
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
+    approveTextHighRisk: {
+      color: k.buttonDangerText,
+    },
   });
+};

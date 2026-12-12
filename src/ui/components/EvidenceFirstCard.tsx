@@ -20,6 +20,7 @@ import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import type { EvidenceCardData } from "../../rag/evidenceCard";
 import { parsePackChunkId } from "../../rag/packSource";
 import { useTheme } from "../theme";
+import { kitColors } from "../kit/colors";
 import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
 import { spacing, radii } from "../theme/spacing";
@@ -32,6 +33,7 @@ interface Props {
 
 export function EvidenceFirstCard({ card }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [readerOpen, setReaderOpen] = useState(false);
@@ -93,8 +95,9 @@ export function EvidenceFirstCard({ card }: Props) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: {
       backgroundColor: colors.bg.cardElevated,
       borderColor: colors.border.default,
@@ -152,7 +155,8 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     readWhole: {
       ...typography.ui.caption,
-      color: colors.text.accentEmerald,
+      color: k.accentText,
       fontWeight: "700",
     },
   });
+};

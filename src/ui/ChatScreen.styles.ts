@@ -288,14 +288,14 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: 14, fontWeight: "600" },
   stagedDismiss: { padding: 4 },
   photoThumb: { width: 36, height: 36, borderRadius: 8 },
-  photoBtn: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
+  photoBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   stagedHint: { fontFamily: fontFamilies.sans, fontSize: 12, paddingHorizontal: 4 },
   callRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
-  callBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  callBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   callBtnText: { ...typography.ui.titleSm },
   modeChips: { flexDirection: "row", gap: 8, marginBottom: 8, flexWrap: "wrap" },
   modeChip: {
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -330,9 +330,9 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     textAlignVertical: "center",
   },
   sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: k.buttonPrimaryBg,
     alignItems: "center",
     justifyContent: "center",
@@ -350,9 +350,9 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   // 0.1.117 (UI nueva): «parar» es tinta, no rojo; el rojo queda solo
   // para emergencias (el envío de emergencia de abajo).
   stopBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.text.primary,
     alignItems: "center",
     justifyContent: "center",
@@ -360,9 +360,9 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   // Programa bounty, tanda 2: el envío de emergencia junto al de
   // detener — mismo tamaño, carmesí más vivo y la flecha de enviar.
   emergencySendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: k.buttonDangerBg,
     alignItems: "center",
     justifyContent: "center",

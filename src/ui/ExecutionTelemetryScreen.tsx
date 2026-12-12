@@ -19,6 +19,7 @@ import {
 import { listStoredRamRejections, type StoredRamRejection } from "../inference/telemetry";
 import { outcomeColor, residencyIcon } from "./ExecutionTelemetryScreen.pure";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -76,6 +77,7 @@ function formatMB(bytes: number | undefined): string {
  */
 export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
   const [records, setRecords] = useState<ExecutionTelemetryRecord[]>([]);
@@ -209,7 +211,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.runEvaluation")}
         >
-          <NidoIcon name="flask" size={14} color={colors.text.accentCyan} />
+          <NidoIcon name="flask" size={14} color={kc.accentText} />
           <Text style={styles.actionBtnText}>{t("executionTelemetry.runEvaluation")}</Text>
         </Pressable>
         <Pressable
@@ -219,7 +221,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.exportJson")}
         >
-          <NidoIcon name="download" size={14} color={colors.text.accentCyan} />
+          <NidoIcon name="download" size={14} color={kc.accentText} />
           <Text style={styles.actionBtnText}>{t("executionTelemetry.exportJson")}</Text>
         </Pressable>
         <Pressable
@@ -229,7 +231,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.exportCsv")}
         >
-          <NidoIcon name="download" size={14} color={colors.text.accentCyan} />
+          <NidoIcon name="download" size={14} color={kc.accentText} />
           <Text style={styles.actionBtnText}>{t("executionTelemetry.exportCsv")}</Text>
         </Pressable>
         <Pressable
@@ -238,14 +240,14 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.clear")}
         >
-          <NidoIcon name="delete" size={14} color={colors.crimson[400]} />
+          <NidoIcon name="delete" size={14} color={kc.dangerText} />
           <Text style={[styles.actionBtnText, styles.clearBtnText]}>{t("executionTelemetry.clear")}</Text>
         </Pressable>
       </View>
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.emerald[400]} />
+          <ActivityIndicator color={kc.accent} />
         </View>
       ) : (
         // 0.1.39: una sola zona con scroll. Las tarjetas del router crecieron
@@ -438,6 +440,7 @@ function MissedCard({
   onClear: () => void;
 }) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   return (
@@ -454,8 +457,8 @@ function MissedCard({
           <Switch
             value={on}
             onValueChange={onToggle}
-            trackColor={{ false: colors.text.dim, true: colors.emerald[400] }}
-            thumbColor={on ? colors.emerald[600] : colors.text.secondary}
+            trackColor={{ false: colors.text.dim, true: kc.accent }}
+            thumbColor={on ? kc.accentText : colors.text.secondary}
             ios_backgroundColor={colors.text.dim}
             accessibilityRole="switch"
             accessibilityLabel={t("executionTelemetry.missed.toggle")}
@@ -578,7 +581,9 @@ function StatCell({ label, value }: { label: string; value: string }) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg.black },
   header: {
     flexDirection: "row",
@@ -599,7 +604,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderRadius: calmRadii.subtle,
     backgroundColor: colors.bg.subtle,
   },
-  closeBtnText: { ...typography.ui.caption, color: colors.emerald[600], fontWeight: "700" },
+  closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
   headerSubtitle: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
   actionsRow: {
@@ -621,12 +626,12 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     alignItems: "center",
     gap: 4,
     ...calmShadows.none,
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: "center",
   },
-  actionBtnText: { ...typography.ui.caption, color: colors.text.accentCyan, fontWeight: "700" },
-  clearBtn: { borderColor: colors.crimson.border, backgroundColor: colors.crimson.bgSubtle },
-  clearBtnText: { color: colors.crimson[400] },
+  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+  clearBtn: { borderColor: k.danger, backgroundColor: k.dangerSoft },
+  clearBtnText: { color: k.dangerText },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: calmSpacing.spacious },
   emptyText: { ...typography.ui.subtext, color: colors.text.dim, textAlign: "center" },
   scrollContent: { padding: calmSpacing.comfortable, gap: calmSpacing.cozy, paddingBottom: calmSpacing.generous },
@@ -665,5 +670,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   missedActions: { flexDirection: "row", gap: calmSpacing.cozy },
   toggleRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.tight },
   toggleState: { ...typography.ui.caption, color: colors.text.dim, fontWeight: "700" },
-  toggleStateOn: { color: colors.emerald[600] },
+  toggleStateOn: { color: k.accentText },
 });
+};
