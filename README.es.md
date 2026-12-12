@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.146-alpha"><img alt="Versión: 0.1.146-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.146--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.147-alpha"><img alt="Versión: 0.1.147-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.147--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -129,6 +129,14 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   conexión deja de aparecer conectado en unos tres minutos;
   emparejar ya no acepta una copia de tu propio QR, una elección
   desconocida ni un nombre de contacto que habría que recortar.
+- **Curas de la auditoría, cada una con su comprobación** (0.1.147): un
+  número ambiguo como «1.000» recibe una pregunta en vez de una
+  suposición; la pestaña de Emergencia conserva los números comprobados
+  de 8 países aunque falle su paquete; un respaldo dañado se rechaza
+  antes de tocar nada, y una restauración que no pasa su comprobación se
+  deshace con un toque; las conversaciones largas abren con sus últimos
+  mensajes; una descarga que Android corta a medias se reanuda; todos los
+  controles que tocas miden 48, comprobado en todas las pantallas.
 - **Un aspecto nuevo, común con NIDO para PC** (0.1.146): todas las
   pantallas usan los mismos colores, letras y controles; el tema «Como
   el sistema» sigue al modo claro u oscuro del teléfono (es el tema de
@@ -390,7 +398,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.146-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.146-alpha).
+   [versión v0.1.147-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.147-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
