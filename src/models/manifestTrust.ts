@@ -114,10 +114,10 @@ export class ManifestTrustError extends Error {
   constructor(code: ManifestTrustCode, detail?: string) {
     super(
       code === "missing-signature"
-        ? "NIDO manifest signature is missing — refusing to trust the download catalog"
+        ? "NIDO manifest signature is missing: refusing to trust the download catalog"
         : code === "invalid-signature"
-          ? "NIDO manifest signature is INVALID — the catalog may have been tampered with"
-          : "NIDO manifest catalog does not match its signature — refusing to trust download URLs/pins" +
+          ? "NIDO manifest signature is INVALID: the catalog may have been tampered with"
+          : "NIDO manifest catalog does not match its signature: refusing to trust download URLs/pins" +
             (detail ? `: ${detail}` : "")
     );
     this.name = "ManifestTrustError";

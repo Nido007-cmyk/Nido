@@ -80,7 +80,7 @@ Nada de lo aquí descrito debe leerse como "auditado", "a prueba de cuántica" o
   `tweetnacl-util` incompatible con RN. Es código crítico abandonado.
 - **Acción:** `@noble/curves` (Ed25519/X25519), `@noble/ciphers` (XChaCha20-Poly1305),
   `@noble/hashes` (SHA-256/HKDF). Auditorías: Trail of Bits ago-2026, Cure53 sep-2024.
-  Formatos de cable compatibles a nivel de bytes (mismo wire, distinta librería).
+  Formatos de cable compatibles a nivel de bytes (mismo wire, distinta biblioteca).
 - **Estado:** pendiente. **No rompe** los 423 tests: se migran las primitivas, no el protocolo.
 - **Criterio de done:** IMPLEMENTED + AUTOMATED TESTED (incl. vectores oficiales) + 423 tests en verde.
 
@@ -189,19 +189,19 @@ Nada de lo aquí descrito debe leerse como "auditado", "a prueba de cuántica" o
 
 ### X-1. Híbrido post-cuántico X25519 + ML-KEM-768
 - **Estado del estándar:** sólido (RFC 10024, X-Wing, PQXDH desplegado por Signal).
-- **Estado de las librerías para RN:** `@noble/post-quantum` **no auditada independientemente**,
+- **Estado de las bibliotecas para RN:** `@noble/post-quantum` **no auditada independientemente**,
   sin tiempo constante en JS. **No apta para producción.**
 - **Decisión:** ADOPT LATER. Diseño: el componente clásico auditado permanece como base;
   la rama ML-KEM añade protección harvest-now-decrypt-later cuando exista implementación
   auditada (o binding nativo BoringSSL/AWS-LC). El cable ya debe ser cripto-ágil
   (byte de versión + suite) para enchufarlo sin romper compatibilidad.
-- **Criterio de activación explícito:** auditoría independiente de la librería ML-KEM en
+- **Criterio de activación explícito:** auditoría independiente de la biblioteca ML-KEM en
   JS/Hermes, o módulo nativo con BoringSSL. Hasta entonces: EXPERIMENTAL opt-in como máximo.
 
 ### X-2. Migración del handshake a Noise_XX
 - El handshake v2 actual (firmado, simple, con primitivas estándar) es el "protocolo seguro
   más sencillo" que la investigación recomienda mantener. Noise_XX es el framework correcto
-  a largo plazo (rev. 34 estable, vectores oficiales), pero no existe librería Noise
+  a largo plazo (rev. 34 estable, vectores oficiales), pero no existe biblioteca Noise
   standalone auditada para RN; adaptarlo es trabajo de precisión.
 - **Decisión:** ADOPT LATER con vectores oficiales como tests. No copiar PQXDH ni el
   Triple Ratchet a mano.
@@ -258,7 +258,7 @@ re-emparejar a todos los contactos desde cero, salvo que la amenaza lo exija.
 2. Implementación PQ con auditoría independiente (o binding nativo auditado,
    p. ej. BoringSSL/AWS-LC) — ver criterio de X-1.
 3. Estándares finalizados y estables; reevaluación explícita del estado de
-   librerías para React Native/Hermes en ese momento.
+   bibliotecas para React Native/Hermes en ese momento.
 
 **Explícitamente fuera de alcance hoy:** implementar ML-KEM/ML-DSA, cambiar
 primitivas actuales, tocar el módulo nativo o el build Android, o abrir una
@@ -282,7 +282,7 @@ criterios de activación de arriba siguen mandando.
 
 ## Tabla de decisión por tecnología
 
-| Tecnología | Decisión | Beneficio concreto | Amenaza que resuelve | Madurez estándar | Madurez librerías (RN) | Complejidad | Impacto Android | Tamaño/rend. | Riesgo impl. | Plan de migración |
+| Tecnología | Decisión | Beneficio concreto | Amenaza que resuelve | Madurez estándar | Madurez bibliotecas (RN) | Complejidad | Impacto Android | Tamaño/rend. | Riesgo impl. | Plan de migración |
 |---|---|---|---|---|---|---|---|---|---|---|
 | @noble/\* (curves/ciphers/hashes) | **ADOPT NOW** | Primitivas auditadas y mantenidas | Lib cripto abandonada (tweetnacl) | Alta (RFC 8032, CFRG) | Alta (ToB 2026, Cure53 2024) | Baja | Ninguno (JS puro, Hermes OK) | ~3 KB tree-shakeable | Bajo | Swap directo, mismo wire; vectores oficiales como tests |
 | HKDF RFC 5869 | **ADOPT NOW** | KDF estándar + separación por propósito | Reutilización de claves entre contextos | Alta (RFC 5869) | Alta (@noble/hashes) | Baja | Ninguno | Despreciable | Bajo | Cambiar KDF de sesión; bump de versión de handshake |

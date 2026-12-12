@@ -447,7 +447,7 @@ function getStyles(colors: Colors, typography: Typography) {
     header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 },
     title: { ...typography.ui.titleLg, color: colors.text.heading },
     subtitle: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
-    closeBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    closeBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
     body: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
     section: { ...typography.ui.titleSm, color: colors.text.heading, marginTop: 16 },
     line: { ...typography.ui.body, color: colors.text.primary },
@@ -508,7 +508,7 @@ function getStyles(colors: Colors, typography: Typography) {
     },
     stopBtn: { backgroundColor: k.textPrimary, borderColor: k.textPrimary },
     secondaryText: { ...typography.ui.titleSm, color: colors.text.primary },
-    disclosure: { minHeight: 44, justifyContent: "center" },
+    disclosure: { minHeight: 48, justifyContent: "center" },
     disclosureRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 6 },
     // La cabecera lleva marginTop 16; el icono baja lo mismo para quedar a su altura.
     disclosureIcon: { marginTop: 16 },

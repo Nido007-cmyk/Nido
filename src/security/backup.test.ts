@@ -28,7 +28,7 @@ vi.mock("../privacy/keyManager", async () => {
 });
 
 // 0.1.47: la copia del respaldo se abre para quitar los mensajes temporales.
-const sqlx = vi.hoisted(() => ({ sql: [] as string[], failWith: null as string | null, allowOpen: false }));
+const sqlx = vi.hoisted(() => ({ sql: [] as string[], failWith: null as string | null, allowOpen: false, integrity: "ok" }));
 vi.mock("expo-sqlite", () => ({
   // Solo se puede abrir en las pruebas de 0.1.47: el resto (p. ej. A5)
   // depende de que la apertura de prueba NO pueda completarse.
@@ -40,6 +40,13 @@ vi.mock("expo-sqlite", () => ({
       if (sqlx.failWith && q.startsWith("DELETE")) throw new Error(sqlx.failWith);
     },
     closeAsync: async () => {},
+    // Auditoría 0.1.146 (B-2): la validación pasa el candidato por
+    // PRAGMA integrity_check antes de tocar la base viva.
+    getFirstAsync: async () => ({ n: 3 }),
+    getAllAsync: async (q: string) => {
+      sqlx.sql.push(q);
+      return [{ integrity_check: sqlx.integrity }];
+    },
     };
   },
 }));
@@ -616,5 +623,49 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-15): nada parcial con
     const { createPortableBundle } = await import("./backup");
     await expect(createPortableBundle("/mock/nido-backup-T.db")).rejects.toThrow(/demasiado grande/);
     expect(FileSystem.readAsStringAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("auditoría 0.1.146 (B-2): el candidato pasa integrity_check antes de tocar la base viva", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    sqlx.integrity = "ok";
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+  afterEach(() => {
+    sqlx.allowOpen = false;
+    sqlx.integrity = "ok";
+  });
+
+  it("un candidato íntegro es válido y la comprobación se hizo", async () => {
+    const r = await validateBackup(backupUri);
+    expect(r.valid).toBe(true);
+    expect(sqlx.sql).toContain("PRAGMA integrity_check;");
+  });
+
+  it("un candidato que abre con la clave pero está dañado se rechaza con su motivo", async () => {
+    sqlx.integrity = "*** in database main ***\nPage 7: btreeInitPage() returns error code 11";
+    const r = await validateBackup(backupUri);
+    expect(r).toMatchObject({ valid: false, reasonCode: "integrity" });
+  });
+
+  it("restaurar un candidato dañado no toca la base viva", async () => {
+    sqlx.integrity = "database disk image is malformed";
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).rejects.toThrow(/integridad/);
+    expect(FileSystem.copyAsync).not.toHaveBeenCalled();
+    expect(FileSystem.moveAsync).not.toHaveBeenCalled();
   });
 });

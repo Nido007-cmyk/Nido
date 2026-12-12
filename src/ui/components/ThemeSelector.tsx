@@ -131,6 +131,7 @@ export function ThemeSelector({ compact = false }: Props) {
           return (
             <Pressable accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={t(`themeSelector.fontScale.${s.id}`)}
               key={s.id}
               style={[
                 styles.fontBtn,
@@ -163,7 +164,7 @@ export function ThemeSelector({ compact = false }: Props) {
                   },
                 ]}
               >
-                {s.label}
+                {t(`themeSelector.fontScale.${s.id}`)}
               </Text>
             </Pressable>
           );
@@ -189,7 +190,10 @@ export function ThemeSelector({ compact = false }: Props) {
               </Text>
             </View>
             <Text style={[styles.previewBadge, { color: kc.accentText }]}>
-              {themeId.toUpperCase()} • {fontScale.toUpperCase()}
+              {t("themeSelector.previewBadge", {
+                theme: (themeId === "daylight" ? daylightTheme : nightGardenTheme).name,
+                size: t(`themeSelector.fontScale.${fontScale}`),
+              }).toUpperCase()}
             </Text>
           </View>
 

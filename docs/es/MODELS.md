@@ -211,7 +211,7 @@ slide del drawer) usan la API `Animated` integrada de React Native en lugar de
 nativas más pesadas (worklets + plugin Babel; gesture-handler + screens + un
 navigator completo) para efectos que `Animated` y un simple componente de panel
 deslizante ya entregan aquí — dado que esta app es una máquina de estados de una
-sola pantalla, no un navigator multi-ruta, traer una librería de enrutado se sintió
+sola pantalla, no un navigator multi-ruta, traer una biblioteca de enrutado se sintió
 como resolver un problema que esta app no tiene. `expo-linear-gradient` es la única
 dependencia nativa nueva añadida para el look de fondo degradado/glassmorphism.
 
@@ -334,7 +334,7 @@ alcanza hoy el suelo de la puerta (la Tab A9+ del dueño es Adreno
 a llevar los backends OpenCL y Hexagon, unos 18 MB más;
 `scripts/check-apk-trims.py` tumba la compilación de release si
 faltan la pareja o los activos HTP, o si el símbolo del backend
-Hexagon no está definido en la librería construida.
+Hexagon no está definido en la biblioteca construida.
 
 ## Verificación
 

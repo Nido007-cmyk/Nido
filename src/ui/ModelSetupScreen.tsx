@@ -243,10 +243,14 @@ export function ModelSetupScreen(props: Props) {
       // bloquear dejaba al usuario sin poder restaurar nunca.
       const { unlockForSecret } = await import("../security/biometricGate");
       await unlockForSecret(t("backup.restoreTitle"));
-      await restoreBackupWithKey(uri, restoreKeyText);
+      const { knowledgeSkipped } = await restoreBackupWithKey(uri, restoreKeyText);
       setRestoreKeyVisible(false);
       setRestoreKeyText("");
-      Alert.alert(t("backup.restoreDoneTitle"), t("backup.restoreDoneBody"), [{ text: t("backup.ok") }]);
+      Alert.alert(
+        t("backup.restoreDoneTitle"),
+        knowledgeSkipped ? `${t("backup.restoreDoneBody")}\n\n${t("backup.restoreKnowledgeSkipped")}` : t("backup.restoreDoneBody"),
+        [{ text: t("backup.ok") }],
+      );
     } catch (e) {
       Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.restoreFailed"));
     } finally {

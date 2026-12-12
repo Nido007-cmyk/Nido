@@ -205,7 +205,7 @@ describe("GuideLibraryScreen", () => {
     // La «recarga» de esta pantalla es salir y volver a entrar:
     // monta nueva. Sin desmontes manuales: el desmonte manual a
     // mitad de batería corrompe el registro de montas de la
-    // librería y el caso siguiente renderiza un árbol nulo
+    // biblioteca y el caso siguiente renderiza un árbol nulo
     // (medido en esta tanda); la limpieza automática entre
     // casos baja las dos montas al cerrar este.
     mockState.failPacks = true;

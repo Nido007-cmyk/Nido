@@ -103,7 +103,7 @@ const APP_TOPIC_DOCS: SeedDoc[] = [
       "fusion, and Play Integrity attestation. Apps that depend on these APIs " +
       "either fail or fall back to degraded behavior on GrapheneOS. An offline " +
       "AI app targeting GrapheneOS compatibility must reimplement equivalent " +
-      "functionality itself — bundling its own inference engine (e.g. " +
+      "functionality itself, bundling its own inference engine (e.g. " +
       "llama.cpp) rather than calling a Play-Services-mediated model API.",
   },
   {

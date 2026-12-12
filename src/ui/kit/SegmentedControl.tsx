@@ -42,6 +42,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
             accessibilityLabel={o.label}
             accessibilityState={{ selected }}
             onPress={() => onChange(o.value)}
+            // Auditoría 0.1.146 (caza de D-01): el segmento mide TOUCH - 4
+            // dentro de una pista con 2 de relleno; el toque alcanza 48.
+            hitSlop={{ top: 2, bottom: 2 }}
             testID={o.testID}
             style={[
               styles.segment,

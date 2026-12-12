@@ -122,7 +122,9 @@ export function ChatHeader({
             <Pressable accessibilityRole="button"
               style={styles.tonePill}
               onPress={() => handlePress(onCycleTone)}
-              hitSlop={6}
+              // Auditoría 0.1.146 (caza de D-01, hallada por la guarda):
+              // 32 + 6 + 6 = 44; con 8 por lado llega a 48.
+              hitSlop={8}
               accessibilityLabel={t("chatHeader.cycleTone")}
             >
               <NidoIcon name={toneIcon} size={16} color={kitColors(colors.id).accentText} />

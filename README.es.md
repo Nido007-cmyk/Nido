@@ -395,8 +395,12 @@ una columna de lectura en vez de estirarse a todo el ancho.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
    1,1 GB aproximadamente según la memoria y el idioma del teléfono. Es la
-   única vez que necesita internet. Los números de emergencia y las guías
-   de primeros auxilios ya funcionan antes de esa descarga, sin red.
+   única descarga que necesita. Después funciona sin conexión y solo
+   vuelve a internet cuando eliges descargar algo más: otro modelo de
+   chat, los modelos de voz o de fotos, o un paquete de conocimiento. No
+   busca actualizaciones solo: una actualización es un APK nuevo que
+   instalas tú. Los números de emergencia y las guías de primeros auxilios
+   ya funcionan antes de esa primera descarga, sin red.
 
 ## NIDO en tu computadora
 

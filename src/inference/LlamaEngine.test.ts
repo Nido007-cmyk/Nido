@@ -2615,7 +2615,7 @@ describe("T-07: el diagnóstico dice lo que corrió (M-41/P-32)", () => {
     await engine.load("models/a.gguf");
     await engine.generate({ prompt: "hola" });
     await new Promise((r) => setTimeout(r, 40));
-    // Sin librería ni dispositivos, lo que ejecutó (CPU) sí se sabe.
+    // Sin biblioteca ni dispositivos, lo que ejecutó (CPU) sí se sabe.
     expect(readSession().backend).toContain("ejecución CPU");
   });
 

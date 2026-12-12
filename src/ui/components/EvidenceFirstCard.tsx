@@ -26,6 +26,7 @@ import type { Typography } from "../theme/typography";
 import { spacing, radii } from "../theme/spacing";
 import { SourceReader } from "./SourceReader";
 import { sourceAccent } from "./sourceColors";
+import { displaySourceTitle } from "../sourceTitle";
 
 interface Props {
   card: EvidenceCardData;
@@ -61,7 +62,7 @@ export function EvidenceFirstCard({ card }: Props) {
         <View style={styles.headerText}>
           <Text style={styles.caption}>{t("sourceFootnotes.evidenceFirst")}</Text>
           <Text style={styles.title} numberOfLines={1}>
-            {card.title}
+            {displaySourceTitle(card.title)}
           </Text>
         </View>
       </View>

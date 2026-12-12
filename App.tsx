@@ -221,7 +221,7 @@ function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; on
  */
 async function installFirstRunPacks(): Promise<void> {
   try {
-    const { installBundledPacks, BUNDLED_PACK_ASSET_DIR } = await import("./src/models/firstRunPacks");
+    const { installBundledPacks, BUNDLED_PACK_ASSET_DIR, recordBundledPacksOutcome } = await import("./src/models/firstRunPacks");
     // La parte pura de la elección de modelo de búsqueda: sin motores ni
     // base de conocimiento en el arranque.
     const { embeddingModelById, defaultEmbeddingIdForLanguage, packIdForEmbedding } = await import(
@@ -239,11 +239,21 @@ async function installFirstRunPacks(): Promise<void> {
       packIdFor: (baseId) => packIdForEmbedding(baseId, embeddingId),
       install: (asset) => modelManager.installBundled(asset, BUNDLED_PACK_ASSET_DIR),
     });
+    // Auditoría 0.1.146 (B-1): además del registro, el resultado queda
+    // para la pestaña de Emergencia, que avisa y sirve la tabla fija.
+    recordBundledPacksOutcome(result);
     if (result.failed.length > 0) {
       console.warn("[startup] packs del APK sin instalar:", JSON.stringify(result.failed));
     }
   } catch (e) {
-    console.warn("[startup] installFirstRunPacks:", e instanceof Error ? e.message : String(e));
+    const error = e instanceof Error ? e.message : String(e);
+    console.warn("[startup] installFirstRunPacks:", error);
+    try {
+      const { recordBundledPacksOutcome } = await import("./src/models/firstRunPacks");
+      recordBundledPacksOutcome({ error });
+    } catch {
+      /* el propio módulo no cargó: la pestaña igual sirve la tabla fija sin pack */
+    }
   }
 }
 
@@ -401,9 +411,25 @@ function AppContent() {
       // catálogo recién comprobado. Sin red y sin modelo. Nunca bloquea
       // el arranque: si falla, la app sigue como en la 0.1.94.
       await installFirstRunPacks();
-      const ready = await modelManager.requiredModelsPresent();
+      // Auditoría 0.1.146 (C-02): la pantalla de bloqueo ya no espera a
+      // re-hashear los modelos. Decide con los tamaños; la verificación
+      // de bytes corre detrás y la carga del modelo sigue fallando cerrado
+      // (assertTrustedModelFile) si los bytes no son los verificados.
+      const ready = await modelManager.requiredModelsPresentBySize();
       setModelsReady(ready);
       setScreen("locked"); // el gate biométrico va antes de mostrar datos
+      if (ready) {
+        void modelManager
+          .requiredModelsPresent()
+          .then((verified) => {
+            // Un archivo que no pasó la verificación ya se borró en
+            // statusOf: el desbloqueo lleva al asistente, no al chat.
+            if (!verified) setModelsReady(false);
+          })
+          .catch((e: unknown) => {
+            console.warn("[startup] verificación de modelos en segundo plano:", e instanceof Error ? e.message : String(e));
+          });
+      }
       scheduleRotatingReverify();
     } catch (e) {
       // GAP-1 fix: si requiredModelsPresent() lanza (error de filesystem),

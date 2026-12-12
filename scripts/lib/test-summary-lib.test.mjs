@@ -224,3 +224,26 @@ describe("release-notes test figures", () => {
     expect(v.some((x) => x.version === "0.1.95")).toBe(true);
   });
 });
+
+describe("auditoría 0.1.146 (E-B3): pruebas por capa", () => {
+  it("cada fichero cae en su capa y las capas suman vitest + jest", async () => {
+    const { buildSummary, layerOf, renderMarkdown } = await import("./test-summary-lib.mjs");
+    expect(layerOf("src/agent/loop/x.test.ts")).toBe("src/agent");
+    expect(layerOf("src/ui/A.component.test.tsx")).toBe("src/ui");
+    expect(layerOf("scripts/check.test.mjs")).toBe("scripts");
+    expect(layerOf("App.component.test.tsx")).toBe("app");
+    const rep = (files) => ({
+      numTotalTests: files.reduce((a, f) => a + f.n, 0),
+      numPassedTests: files.reduce((a, f) => a + f.n, 0),
+      testResults: files.map((f) => ({ name: `/r/${f.file}`, status: "passed", assertionResults: Array.from({ length: f.n }, () => ({ status: "passed" })) })),
+    });
+    const s = buildSummary({
+      vitest: rep([{ file: "src/agent/a.test.ts", n: 3 }, { file: "src/ui/b.test.ts", n: 2 }]),
+      jest: rep([{ file: "src/ui/c.component.test.tsx", n: 4 }]),
+      root: "/r",
+    });
+    expect(s.layers["src/agent"]).toMatchObject({ files: 1, passed: 3 });
+    expect(s.layers["src/ui"]).toMatchObject({ files: 2, passed: 6 });
+    expect(renderMarkdown(s)).toContain("Tests per layer");
+  });
+});

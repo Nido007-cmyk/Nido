@@ -302,7 +302,7 @@ export class PairingDisambiguationRequiredError extends Error {
       "Pairing ambiguous: the scanned code collides by name with " +
         `${candidates.length} live contact(s) with a different identity. ` +
         "An explicit disambiguation choice (replace | different_person | cancel) is required; " +
-        "defaulting to cancel — nothing was written.",
+        "defaulting to cancel; nothing was written.",
     );
     this.name = "PairingDisambiguationRequiredError";
     this.candidates = candidates;
