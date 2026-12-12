@@ -5,6 +5,17 @@
  */
 
 import { ThemeId } from "../../models/settings";
+import { nidoTokens } from "./tokens.generated";
+
+/**
+ * UI común (tokens/nido.tokens.json): los huecos que tienen token con
+ * significado salen del fichero generado, el mismo que usa NIDO PC. Los
+ * demás (rgba de fondos suaves, tonos intermedios) siguen aquí hasta que
+ * las pantallas pasen a los componentes comunes.
+ */
+type ThemeTokens = Readonly<Record<keyof typeof nidoTokens.light, string>>;
+const L: ThemeTokens = nidoTokens.light;
+const D: ThemeTokens = nidoTokens.dark;
 
 /**
  * NIDO Design System — Tier 2 visual direction (frozen 2026-09-27),
@@ -33,6 +44,17 @@ import { ThemeId } from "../../models/settings";
  * never body or micro text (3.64 at best as text). Night crimson.600
  * keeps its token value; its named small-text uses take crimson.400 in
  * Night instead (PanicButton label, ChatScreen call buttons).
+ *
+ * 2026-12-12 (UI común, aprobada por Aldo el 2026-12-11): cuatro ajustes
+ * medidos. text.muted y text.dim pasan a ser un solo gris terciario
+ * (#5A645C en Daylight, 4,9:1 o más sobre los cuatro fondos), los campos
+ * ganan border.strong (3:1 o más), y el rojo de relleno de Night pasa a
+ * #D43B2D: blanco encima 4,71:1 (antes 4,51) y 3,16:1 contra bg.raised
+ * (antes 2,83), así que el botón de peligro se distingue del fondo. El
+ * ámbar del icono de aviso en Daylight pasa a #A47224 (3,33:1 sobre
+ * bg.sunken, antes 2,90). Aviso y peligro ganan sus fondos suaves
+ * (warningSoft, dangerSoft) y el dorado de la casa queda como acento fino
+ * (accentGold). El texto rojo de Night sigue siendo crimson.400 #FF8A7A.
  */
 export const daylightTheme = {
   id: "daylight" as ThemeId,
@@ -40,50 +62,52 @@ export const daylightTheme = {
   icon: "☀️",
   description: "Light theme — the primary NIDO look",
   bg: {
-    black: "#F6F4EF",
-    terminal: "#F6F4EF",
-    surface: "#FFFFFF",
-    card: "#FFFFFF",
-    cardElevated: "#EFECE5",
-    cardHover: "#E9E5DC",
-    input: "#FFFFFF",
+    black: L.bgPage,
+    terminal: L.bgPage,
+    surface: L.bgSurface,
+    card: L.bgSurface,
+    cardElevated: L.bgRaised,
+    cardHover: L.bgSunken,
+    input: L.bgSurface,
     subtle: "rgba(21, 32, 26, 0.04)",
     overlay: "rgba(21, 32, 26, 0.45)",
     modalOverlay: "rgba(21, 32, 26, 0.62)",
   },
   border: {
-    subtle: "#EFECE5",
-    default: "#E4E0D7",
-    elevated: "#D3CEC3",
-    focus: "#1E5B45",
+    subtle: L.borderSubtle,
+    default: L.borderDefault,
+    elevated: L.borderElevated,
+    /** Campos y casillas (UI común): 3:1 o más sobre los cuatro fondos. */
+    strong: L.borderStrong,
+    focus: L.focusRing,
     emerald: "rgba(30, 91, 69, 0.30)",
     cyan: "rgba(30, 91, 69, 0.30)",
-    amber: "rgba(176, 124, 42, 0.38)",
+    amber: "rgba(164, 114, 36, 0.38)",
     danger: "rgba(180, 35, 24, 0.35)",
     frontier: "rgba(30, 91, 69, 0.40)",
   },
   text: {
-    primary: "#15201A",
-    heading: "#15201A",
-    secondary: "#4B564E",
-    muted: "#4F5A52",
-    dim: "#525C55",
-    inverse: "#FFFFFF",
-    accentEmerald: "#174A38",
-    accentCyan: "#174A38",
-    accentAmber: "#8A5A12",
+    primary: L.textPrimary,
+    heading: L.textPrimary,
+    secondary: L.textSecondary,
+    muted: L.textTertiary,
+    dim: L.textTertiary,
+    inverse: L.textOnAccent,
+    accentEmerald: L.accentText,
+    accentCyan: L.accentText,
+    accentAmber: L.warningText,
     accentViolet: "#5B4B86",
   },
   nidoIcon: {
     /** NIDO internal icon system v1 (frozen 2026-09-28): exact frozen values. */
-    ink: "#1A201A",
-    gold: "#A87F2B",
+    ink: L.iconInk,
+    gold: L.iconGold,
   },
   emerald: {
-    50: "#DCEBE3",
+    50: L.accentSoft,
     400: "#2F8A63",
-    500: "#1E5B45",
-    600: "#174A38",
+    500: L.accent,
+    600: L.accentText,
     900: "#143F31",
     bgSubtle: "rgba(30, 91, 69, 0.12)",
     border: "rgba(30, 91, 69, 0.28)",
@@ -105,16 +129,16 @@ export const daylightTheme = {
     gradientEnd: "#F6F4EF",
   },
   amber: {
-    400: "#B07C2A",
+    400: L.warningIcon,
     500: "#9A6A1F",
-    600: "#8A5A12",
-    bgSubtle: "rgba(176, 124, 42, 0.14)",
-    border: "rgba(176, 124, 42, 0.36)",
+    600: L.warningText,
+    bgSubtle: "rgba(164, 114, 36, 0.14)",
+    border: "rgba(164, 114, 36, 0.36)",
   },
   crimson: {
-    400: "#B42318",
-    500: "#B42318",
-    600: "#912018",
+    400: L.danger,
+    500: L.danger,
+    600: L.dangerText,
     900: "#5C1A12",
     bgSubtle: "rgba(180, 35, 24, 0.10)",
     border: "rgba(180, 35, 24, 0.35)",
@@ -127,22 +151,24 @@ export const nightGardenTheme = {
   icon: "🌙",
   description: "Dark theme — designed for low light",
   bg: {
-    black: "#0E1411",
-    terminal: "#0E1411",
-    surface: "#172019",
-    card: "#172019",
-    cardElevated: "#1F2A23",
+    black: D.bgPage,
+    terminal: D.bgPage,
+    surface: D.bgSurface,
+    card: D.bgSurface,
+    cardElevated: D.bgRaised,
     cardHover: "#26322A",
-    input: "#121A15",
+    input: D.bgSunken,
     subtle: "rgba(238, 241, 236, 0.04)",
     overlay: "rgba(0, 0, 0, 0.62)",
     modalOverlay: "rgba(0, 0, 0, 0.72)",
   },
   border: {
-    subtle: "#222C25",
-    default: "#2A362E",
-    elevated: "#3A473E",
-    focus: "#7CC4A2",
+    subtle: D.borderSubtle,
+    default: D.borderDefault,
+    elevated: D.borderElevated,
+    /** Campos y casillas (UI común): 3:1 o más sobre los cuatro fondos. */
+    strong: D.borderStrong,
+    focus: D.focusRing,
     emerald: "rgba(124, 196, 162, 0.35)",
     cyan: "rgba(124, 196, 162, 0.35)",
     amber: "rgba(227, 184, 104, 0.4)",
@@ -150,26 +176,26 @@ export const nightGardenTheme = {
     frontier: "rgba(124, 196, 162, 0.45)",
   },
   text: {
-    primary: "#EEF1EC",
-    heading: "#EEF1EC",
-    secondary: "#AEB8B0",
-    muted: "#A6B0A8",
-    dim: "#A2ACA4",
-    inverse: "#0E1411",
-    accentEmerald: "#9AD6B8",
-    accentCyan: "#9AD6B8",
-    accentAmber: "#E3B868",
+    primary: D.textPrimary,
+    heading: D.textPrimary,
+    secondary: D.textSecondary,
+    muted: D.textTertiary,
+    dim: D.textTertiary,
+    inverse: D.textOnAccent,
+    accentEmerald: D.accentText,
+    accentCyan: D.accentText,
+    accentAmber: D.warningText,
     accentViolet: "#BBAAD9",
   },
   nidoIcon: {
     /** NIDO internal icon system v1 (frozen 2026-09-28): exact frozen values. */
-    ink: "#F7F5F0",
-    gold: "#E8C56B",
+    ink: D.iconInk,
+    gold: D.iconGold,
   },
   emerald: {
-    50: "#1E3A2E",
-    400: "#9AD6B8",
-    500: "#7CC4A2",
+    50: D.accentSoft,
+    400: D.accentText,
+    500: D.accent,
     600: "#66B08E",
     900: "#1E3A2E",
     bgSubtle: "rgba(124, 196, 162, 0.15)",
@@ -192,16 +218,16 @@ export const nightGardenTheme = {
     gradientEnd: "#0E1411",
   },
   amber: {
-    400: "#E3B868",
+    400: D.warningIcon,
     500: "#D6A24E",
     600: "#B98538",
     bgSubtle: "rgba(227, 184, 104, 0.14)",
     border: "rgba(227, 184, 104, 0.4)",
   },
   crimson: {
-    400: "#FF8A7A",
+    400: D.dangerText,
     500: "#E5574A",
-    600: "#D93D2E",
+    600: D.danger,
     900: "#3A1D19",
     bgSubtle: "rgba(255, 138, 122, 0.15)",
     border: "rgba(255, 138, 122, 0.4)",
