@@ -21,6 +21,7 @@ import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing } from "./theme/calm";
@@ -30,6 +31,7 @@ import { assetLicenseRows, packageLicenseLabel, THIRD_PARTY, type ThirdPartyPack
 
 export function LicensesScreen({ onClose }: { onClose: () => void }) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
@@ -152,6 +154,7 @@ export function LicensesScreen({ onClose }: { onClose: () => void }) {
 
 const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     container: ui.page,
     header: ui.topBar,
@@ -167,7 +170,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     assetRow: { gap: 2, paddingVertical: calmSpacing.tight },
     assetLabel: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
     meta: { ...typography.mono.xs, color: colors.text.dim },
-    link: { ...typography.mono.xs, color: colors.text.accentEmerald },
+    link: { ...typography.mono.xs, color: k.accentText },
     note: { ...typography.ui.caption, color: colors.text.secondary },
     pkgRow: {
       paddingVertical: calmSpacing.cozy,

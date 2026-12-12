@@ -8,6 +8,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { getThemeColors } from "../theme/colors";
+import { kitColors } from "../kit/colors";
 import { frameIndexAtTime, frameOffset, SpriteSheetLayout } from "./spriteSheet";
 
 /**
@@ -59,14 +60,14 @@ export function CharacterPreviewScreen({ onClose }: { onClose: () => void }) {
           styles.switch,
           {
             borderColor: colors.border.default,
-            backgroundColor: active ? colors.emerald[400] : colors.bg.card,
+            backgroundColor: active ? kitColors(colors.id).buttonPrimaryBg : colors.bg.card,
           },
         ]}
       >
         <Text
           style={[
             styles.switchText,
-            { color: active ? "#FFFFFF" : colors.text.primary },
+            { color: active ? kitColors(colors.id).buttonPrimaryText : colors.text.primary },
           ]}
         >
           {label}

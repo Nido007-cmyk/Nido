@@ -16,6 +16,7 @@ import type { LlmMemoryProfile } from "../inference/LlamaEngine";
 import { readRamSnapshot, type RamSnapshot } from "../inference/ramBudget";
 import { getDeviceTotalRamBytes } from "ram-monitor";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -135,6 +136,7 @@ interface Props {
 
 export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemove, onDiscardPartial, activating, busy, residentLoad, residentLoaded, speedSummary, provenCtx, crashSafety }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   const { t, i18n } = useTranslation();
@@ -356,13 +358,13 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
         <View style={styles.compatRow}>
           {compatibility === "green" && (
             <View style={[styles.compatPill, styles.compatGreen]}>
-              <NidoIcon name="check" size={12} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={12} color={kc.accentText} />
               <Text style={styles.compatGreenText}>{t("catalogItemCard.compat.green")}</Text>
             </View>
           )}
           {compatibility === "yellow" && (
             <View style={[styles.compatPill, styles.compatAmber]}>
-              <NidoIcon name="warning" size={12} color={colors.text.accentAmber} />
+              <NidoIcon name="warning" size={12} color={kc.warningIcon} />
               {/* 0.1.119: el amarillo dice lo que pasa de verdad — el
                   contexto con el que carga, de cuántos, y si va
                   comprimido — en lugar de «necesita mucha memoria». */}
@@ -378,7 +380,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
           )}
           {compatibility === "red" && (
             <View style={[styles.compatPill, styles.compatRed]}>
-              <NidoIcon name="error" size={12} color={colors.crimson[400]} />
+              <NidoIcon name="error" size={12} color={kc.dangerText} />
               <Text style={styles.compatRedText}>
                 {momentRed ? t("catalogItemCard.compat.redMoment") : t("catalogItemCard.compat.red")}
               </Text>
@@ -410,7 +412,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
       {/* 0.1.57: older pack kept and used until the update is verified */}
       {outdated && !row?.downloading && (
         <View style={styles.outdatedBox}>
-          <NidoIcon name="warning" size={14} color={colors.text.accentAmber} />
+          <NidoIcon name="warning" size={14} color={kc.warningIcon} />
           <Text style={styles.outdatedText}>{t("catalogItemCard.outdatedNote")}</Text>
         </View>
       )}
@@ -425,7 +427,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
           el aviso durable se pinta como en cualquier otro color.) */}
       {durableNotice && !row?.downloading && !row?.error && (
         <View style={styles.outdatedBox}>
-          <NidoIcon name="warning" size={14} color={colors.text.accentAmber} />
+          <NidoIcon name="warning" size={14} color={kc.warningIcon} />
           <Text style={styles.outdatedText}>{durableNotice}</Text>
         </View>
       )}
@@ -443,7 +445,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
         <View style={styles.downloadProgressCard}>
           <View style={styles.downloadProgressHeader}>
             <View style={styles.downloadProgressLeft}>
-              <ActivityIndicator size="small" color={colors.emerald[400]} />
+              <ActivityIndicator size="small" color={kc.accent} />
               <Text style={styles.downloadStatusTitle}>{t("catalogItemCard.downloadingAsset")}</Text>
             </View>
             <Text style={styles.downloadProgressPct}>
@@ -501,7 +503,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               <NidoIcon
                 name={row?.error ? "refresh" : outdated ? "upload" : "download"}
                 size={16}
-                color={colors.text.accentEmerald}
+                color={kc.accentText}
               />
               <Text style={styles.downloadBtnText}>
                 {row?.error
@@ -524,7 +526,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
 
           {present && !isCorpus && !isSpeech && !isPhoto && !isActive && activating && (
             <View style={styles.activeCheckRow}>
-              <ActivityIndicator size="small" color={colors.emerald[400]} />
+              <ActivityIndicator size="small" color={kc.accent} />
               <Text style={styles.activeNote}>{t("catalogItemCard.loadingModel")}</Text>
             </View>
           )}
@@ -535,14 +537,14 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               onPress={() => handleAction(() => onUse(item))}
               disabled={busy}
             >
-              <NidoIcon name="check" size={16} color={colors.text.accentCyan} />
+              <NidoIcon name="check" size={16} color={kc.accentText} />
               <Text style={styles.useBtnText}>{t("catalogItemCard.selectUse")}</Text>
             </Pressable>
           )}
 
           {present && isCorpus && packIndex && packIndex.indexed < packIndex.total && (
             <View style={styles.activeCheckRow}>
-              <ActivityIndicator size="small" color={colors.emerald[400]} />
+              <ActivityIndicator size="small" color={kc.accent} />
               <Text style={styles.activeNote}>
                 {t("catalogItemCard.indexingNote", {
                   done: formatInt(packIndex.indexed, displayLang(i18n.language)),
@@ -554,7 +556,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
 
           {present && isCorpus && (!packIndex || packIndex.indexed >= packIndex.total) && (
             <View style={styles.activeCheckRow}>
-              <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>
                 {/* Paquetes que no pasan por el indexado (sqlite-pack, ya
                     indexados de fábrica) o estado aún no comprobado en esta
@@ -568,21 +570,21 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
 
           {present && isPhoto && (
             <View style={styles.activeCheckRow}>
-              <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>{t("catalogItemCard.photoReadyNote")}</Text>
             </View>
           )}
 
           {present && isSpeech && (
             <View style={styles.activeCheckRow}>
-              <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>{t("catalogItemCard.speechReadyNote")}</Text>
             </View>
           )}
 
           {present && !isCorpus && !isSpeech && !isPhoto && isActive && (
             <View style={styles.activeCheckRow}>
-              <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>{t("catalogItemCard.activeNote")}</Text>
             </View>
           )}
@@ -655,7 +657,9 @@ function StatusBadge({
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   card: {
     backgroundColor: colors.bg.cardElevated,
     borderRadius: radii.lg,
@@ -665,8 +669,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderColor: colors.border.default,
   },
   cardActive: {
-    borderColor: colors.emerald.border,
-    backgroundColor: colors.emerald.bgSubtle,
+    borderColor: k.accent,
+    backgroundColor: k.accentSoft,
   },
   headerRow: {
     flexDirection: "row",
@@ -710,7 +714,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   defaultChipText: {
     ...typography.mono.xs,
     fontSize: 12,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "700",
   },
   compatRow: {
@@ -735,32 +739,32 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     fontSize: 12,
   },
   compatGreen: {
-    backgroundColor: colors.emerald.bgSubtle,
-    borderColor: colors.emerald.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   compatGreenText: {
     ...typography.mono.xs,
-    color: colors.text.accentEmerald,
+    color: k.accentText,
     fontWeight: "700",
   },
   compatAmber: {
-    backgroundColor: colors.amber.bgSubtle,
-    borderColor: colors.amber.border,
+    backgroundColor: k.warningSoft,
+    borderColor: k.warningIcon,
   },
   compatAmberText: {
     ...typography.mono.xs,
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido
     // (amber.600); accentAmber queda para iconos y titulares.
-    color: colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber,
+    color: k.warningText,
     fontWeight: "700",
   },
   compatRed: {
-    backgroundColor: colors.crimson.bgSubtle,
-    borderColor: colors.crimson.border,
+    backgroundColor: k.dangerSoft,
+    borderColor: k.danger,
   },
   compatRedText: {
     ...typography.mono.xs,
-    color: colors.crimson[400],
+    color: k.dangerText,
     fontWeight: "700",
   },
   description: {
@@ -771,8 +775,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   errorBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.crimson.bgSubtle,
-    borderColor: colors.crimson.border,
+    backgroundColor: k.dangerSoft,
+    borderColor: k.danger,
     borderWidth: 1,
     borderRadius: radii.sm,
     padding: spacing.sm,
@@ -781,8 +785,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   outdatedBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.amber.bgSubtle,
-    borderColor: colors.amber.border,
+    backgroundColor: k.warningSoft,
+    borderColor: k.warningIcon,
     borderWidth: 1,
     borderRadius: radii.sm,
     padding: spacing.sm,
@@ -794,14 +798,14 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     flex: 1,
   },
   badgeOutdated: {
-    backgroundColor: colors.amber.bgSubtle,
-    borderColor: colors.amber.border,
+    backgroundColor: k.warningSoft,
+    borderColor: k.warningIcon,
   },
   badgeTextAmber: {
     ...typography.mono.xs,
     fontSize: 12,
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido.
-    color: colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber,
+    color: k.warningText,
     fontWeight: "800",
   },
   errorIcon: {
@@ -810,7 +814,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   errorText: {
     ...typography.mono.xs,
-    color: colors.crimson[400],
+    color: k.dangerText,
     flex: 1,
   },
   downloadProgressCard: {
@@ -833,7 +837,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   downloadStatusTitle: {
     ...typography.mono.xs,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "700",
   },
   downloadProgressPct: {
@@ -850,7 +854,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   progressFill: {
     height: "100%",
-    backgroundColor: colors.emerald[500],
+    backgroundColor: k.accent,
     borderRadius: radii.xs,
   },
   downloadMetricsRow: {
@@ -870,7 +874,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   metricSpeedText: {
     ...typography.mono.xs,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
@@ -881,7 +885,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   metricEtaText: {
     ...typography.mono.xs,
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido.
-    color: colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber,
+    color: k.warningText,
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
@@ -892,13 +896,13 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     marginTop: 4,
   },
   downloadBtn: {
-    backgroundColor: colors.emerald.bgSubtle,
-    borderColor: colors.emerald.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
     borderWidth: 1,
     borderRadius: 9999,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -907,17 +911,17 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   downloadBtnText: {
     ...typography.ui.titleSm,
     fontSize: 12,
-    color: colors.text.accentEmerald,
+    color: k.accentText,
   },
   disabled: { opacity: 0.4 },
   useBtn: {
-    backgroundColor: colors.cyan.bgSubtle,
-    borderColor: colors.cyan.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
     borderWidth: 1,
     borderRadius: radii.sm,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -925,7 +929,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   useBtnText: {
     ...typography.ui.titleSm,
     fontSize: 12,
-    color: colors.text.accentCyan,
+    color: k.accentText,
   },
   activeCheckRow: {
     flexDirection: "row",
@@ -934,12 +938,12 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     flex: 1,
   },
   activeCheckIcon: {
-    color: colors.text.accentEmerald,
+    color: k.accentText,
     fontWeight: "800",
   },
   activeNote: {
     ...typography.mono.xs,
-    color: colors.text.accentEmerald,
+    color: k.accentText,
     fontWeight: "600",
   },
   trashBtn: {
@@ -972,39 +976,40 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     fontWeight: "700",
   },
   badgeActive: {
-    backgroundColor: colors.emerald.bgSubtle,
-    borderColor: colors.emerald.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   activeDot: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: colors.emerald[400],
+    backgroundColor: k.accent,
   },
   badgeTextEmerald: {
     ...typography.mono.xs,
     fontSize: 12,
-    color: colors.text.accentEmerald,
+    color: k.accentText,
     fontWeight: "800",
   },
   badgeCached: {
-    backgroundColor: colors.cyan.bgSubtle,
-    borderColor: colors.cyan.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   badgeTextCached: {
     ...typography.mono.xs,
     fontSize: 12,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "700",
   },
   badgeDownloading: {
-    backgroundColor: colors.cyan.bgSubtle,
-    borderColor: colors.cyan.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   badgeTextCyan: {
     ...typography.mono.xs,
     fontSize: 12,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "800",
   },
 });
+};
