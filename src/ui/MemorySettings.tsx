@@ -9,6 +9,7 @@ import { View, Text, StyleSheet, Switch, Alert } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { makeSurfaces, MIN_TOUCH } from "./theme/surfaces";
@@ -27,6 +28,7 @@ const SESSION_OPTIONS = [
 export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const [settings, setSettings] = useState<MemorySettingsType | null>(null);
 
@@ -81,7 +83,7 @@ export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
         <Switch accessibilityLabel={t("memorySettings.autoSummarizeLabel")}
           value={settings.autoSummarize}
           onValueChange={(v) => update({ autoSummarize: v })}
-          trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+          trackColor={{ false: colors.border.elevated, true: kc.accent }}
             thumbColor={colors.bg.card}
         />
       </View>
@@ -128,14 +130,14 @@ export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
         <Switch accessibilityLabel={t("memorySettings.autoTitlesLabel")}
           value={settings.autoGenerateTitles}
           onValueChange={(v) => update({ autoGenerateTitles: v })}
-          trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+          trackColor={{ false: colors.border.elevated, true: kc.accent }}
             thumbColor={colors.bg.card}
         />
       </View>
 
       <Pressable accessibilityRole="button" accessibilityLabel={t("memorySettings.clearAllChatHistory")} style={styles.clearBtn} onPress={confirmClearAll}>
         <View style={styles.clearBtnRow}>
-          <NidoIcon name="delete" size={14} color={colors.crimson[500]} />
+          <NidoIcon name="delete" size={14} color={kc.dangerText} />
           <Text style={styles.clearBtnText}>{t("memorySettings.clearAllChatHistory")}</Text>
         </View>
       </Pressable>
@@ -146,7 +148,7 @@ export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
 const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
   const pill = {
-    minHeight: 40,
+    minHeight: 48,
     minWidth: 48,
     backgroundColor: colors.bg.cardElevated,
     borderRadius: 9999,
@@ -155,6 +157,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center" as const,
     justifyContent: "center" as const,
   };
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     // Va dentro de una sección plegable que ya es la tarjeta: sin borde propio.
     card: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
@@ -168,9 +171,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     clearBtnRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
     pillRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
     pill,
-    pillSelected: { backgroundColor: colors.emerald[500] },
+    pillSelected: { backgroundColor: k.buttonPrimaryBg },
     pillText: { ...typography.ui.caption, color: colors.text.secondary },
-    pillTextSelected: { color: colors.text.inverse, fontWeight: "700" },
+    pillTextSelected: { color: k.buttonPrimaryText, fontWeight: "700" },
     clearBtn: ui.dangerButton,
     clearBtnText: ui.dangerButtonText,
   });

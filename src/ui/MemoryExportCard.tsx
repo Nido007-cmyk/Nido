@@ -25,6 +25,7 @@ import { PrivateTextInput } from "./components/PrivateTextInput";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import { makeSurfaces } from "./theme/surfaces";
 import { copySecret } from "../utils/secretClipboard";
 import { useSecureScreen } from "./useSecureScreen";
@@ -48,6 +49,7 @@ interface ExportState {
  */
 export function useMemoryExport(): { card: React.ReactElement; layer: React.ReactElement | null } {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [exported, setExported] = useState<ExportState | null>(null);
@@ -258,7 +260,7 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
     boxTitle: { ...typography.ui.title, fontWeight: "700", marginBottom: 8, color: colors.text.primary },
     boxText: { ...typography.ui.body, color: colors.text.primary },
     key: { fontSize: 13, fontFamily: "monospace", lineHeight: 18, color: colors.text.primary, marginVertical: 12 },
-    warn: { ...typography.ui.body, color: colors.crimson[500], fontWeight: "bold", marginTop: 8 },
+    warn: { ...typography.ui.body, color: kc.dangerText, fontWeight: "bold", marginTop: 8 },
     input: {
       ...typography.ui.body,
       fontFamily: "monospace",
@@ -280,7 +282,7 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
         <Text style={styles.title}>{t("memoryExport.title")}</Text>
         <Text style={styles.desc}>{t("memoryExport.desc")}</Text>
         <Pressable style={styles.button} onPress={handleExport} disabled={busy} accessibilityRole="button" accessibilityLabel={t("memoryExport.exportButton")}>
-          {busy && !importFile ? <ActivityIndicator color={colors.text.inverse} /> : <Text style={styles.buttonText}>{t("memoryExport.exportButton")}</Text>}
+          {busy && !importFile ? <ActivityIndicator color={kc.buttonPrimaryText} /> : <Text style={styles.buttonText}>{t("memoryExport.exportButton")}</Text>}
         </Pressable>
         <Pressable style={styles.buttonSecondary} onPress={handlePickImport} disabled={busy} accessibilityRole="button" accessibilityLabel={t("memoryExport.importButton")}>
           <Text style={styles.buttonSecondaryText}>{t("memoryExport.importButton")}</Text>
@@ -344,7 +346,7 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
             />
             <View style={styles.buttons}>
               <Pressable style={styles.button} onPress={handleImport} disabled={busy || keyText.trim() === ""} accessibilityRole="button" accessibilityLabel={t("memoryExport.importConfirm")}>
-                {busy ? <ActivityIndicator color={colors.text.inverse} /> : <Text style={styles.buttonText}>{t("memoryExport.importConfirm")}</Text>}
+                {busy ? <ActivityIndicator color={kc.buttonPrimaryText} /> : <Text style={styles.buttonText}>{t("memoryExport.importConfirm")}</Text>}
               </Pressable>
               <Pressable style={styles.buttonSecondary} onPress={closeImport} accessibilityRole="button" accessibilityLabel={t("backup.cancel")}>
                 <Text style={styles.buttonSecondaryText}>{t("backup.cancel")}</Text>

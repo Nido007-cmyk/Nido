@@ -15,6 +15,7 @@ import { daylightTheme, nightGardenTheme } from "../theme/colors";
 import { spacing, radii } from "../theme/spacing";
 import { fontFamilies } from "../theme/typography";
 import { NidoIcon } from "./icons/NidoIcon";
+import { kitColors } from "../kit/colors";
 
 /** Las tres opciones de tema: seguir al teléfono, o uno de los dos fijos. */
 const THEME_OPTIONS: Array<{ id: "system" } | { id: (typeof THEMES)[number]["id"]; theme: (typeof THEMES)[number] }> = [
@@ -28,6 +29,7 @@ interface Props {
 
 export function ThemeSelector({ compact = false }: Props) {
   const { themeId, themePref, fontScale, colors, typography, setTheme, setFontScale } = useTheme();
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
   const tr = t;
 
@@ -134,7 +136,7 @@ export function ThemeSelector({ compact = false }: Props) {
                   backgroundColor: colors.bg.cardElevated,
                   borderColor: isSelected ? colors.border.focus : colors.border.default,
                 },
-                isSelected && { backgroundColor: colors.cyan.bgSubtle },
+                isSelected && { backgroundColor: kc.accentSoft },
               ]}
               onPress={() => handleSelectFontScale(s.id)}
             >
@@ -142,7 +144,7 @@ export function ThemeSelector({ compact = false }: Props) {
                 style={[
                   styles.fontSample,
                   {
-                    color: isSelected ? colors.text.accentCyan : colors.text.muted,
+                    color: isSelected ? kc.accentText : colors.text.muted,
                     fontFamily: fontFamilies.sans,
                     fontSize: s.id === "compact" ? 12 : s.id === "standard" ? 15 : 19,
                   },
@@ -179,12 +181,12 @@ export function ThemeSelector({ compact = false }: Props) {
         >
           <View style={styles.previewHeader}>
             <View style={styles.previewHeaderLeft}>
-              <View style={[styles.liveDot, { backgroundColor: colors.emerald[400] }]} />
+              <View style={[styles.liveDot, { backgroundColor: kc.accent }]} />
               <Text style={[styles.previewHeaderTitle, { color: colors.text.muted }]}>
                 {t("themeSelector.previewTitle")}
               </Text>
             </View>
-            <Text style={[styles.previewBadge, { color: colors.text.accentCyan }]}>
+            <Text style={[styles.previewBadge, { color: kc.accentText }]}>
               {themeId.toUpperCase()} • {fontScale.toUpperCase()}
             </Text>
           </View>
@@ -198,7 +200,7 @@ export function ThemeSelector({ compact = false }: Props) {
               },
             ]}
           >
-            <Text style={[typography.ui.caption, { color: colors.text.accentEmerald }]}>
+            <Text style={[typography.ui.caption, { color: kc.accentText }]}>
               NIDO
             </Text>
             <Text style={[typography.ui.body, { color: colors.text.primary, marginTop: 4 }]}>
