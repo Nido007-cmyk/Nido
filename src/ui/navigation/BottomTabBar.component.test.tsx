@@ -26,7 +26,9 @@ const { BottomTabBar } = require("./BottomTabBar");
 
 describe("BottomTabBar con el kit", () => {
   const onSelect = jest.fn();
-  beforeEach(() => onSelect.mockClear());
+  beforeEach(() => {
+    onSelect.mockClear();
+  });
 
   it("cinco pestañas, la elegida marcada y de 48 dp o más", async () => {
     await render(<BottomTabBar active="library" onSelect={onSelect} />);
