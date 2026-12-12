@@ -71,7 +71,7 @@ import {
   setActiveModelId,
   setCustomSystemPrompt,
   setDisabledToolNames,
-  setThemeId,
+  setThemePref,
 } from "./settings";
 import {
   getToolPermissionsUnreadableKind,
@@ -107,7 +107,7 @@ describe("H-1: un fallo pasajero de lectura no borra los ajustes", () => {
   it("la lectura muere + un cambio de tema: el cambio aborta y el fichero queda byte a byte", async () => {
     fx.files.set(SETTINGS, HEALTHY);
     fx.knobs.failRead = true;
-    await expect(setThemeId("daylight")).rejects.toBeInstanceOf(SettingsIoError);
+    await expect(setThemePref("daylight")).rejects.toBeInstanceOf(SettingsIoError);
     expect(fx.files.get(SETTINGS)).toBe(HEALTHY);
     expect(fx.files.has(MARKER)).toBe(false);
   });
@@ -137,7 +137,7 @@ describe("H-1: un fallo pasajero de lectura no borra los ajustes", () => {
   it("control sin fallo: varios cambios conservan el fichero entero y no hay marcador", async () => {
     fx.files.set(SETTINGS, HEALTHY);
     await setActiveModelId("llm", "otro");
-    await setThemeId("daylight");
+    await setThemePref("daylight");
     const saved = JSON.parse(fx.files.get(SETTINGS)!);
     expect(saved.activeModelId).toEqual({ llm: "otro", vision: "lfm2" });
     expect(saved.themeId).toBe("daylight");

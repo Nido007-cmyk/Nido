@@ -47,8 +47,8 @@ vi.mock("expo-file-system/legacy", () => ({
 
 import { SettingsVersionError } from "../security/formatVersion";
 import {
-  getThemeId,
-  setThemeId,
+  getThemePref,
+  setThemePref,
   getLanguageId,
   clearSettings,
 } from "./settings";
@@ -69,30 +69,30 @@ beforeEach(() => {
 
 describe("settings.json version contract", () => {
   it("fichero inexistente → defaults", async () => {
-    await expect(getThemeId()).resolves.toBe("daylight");
+    await expect(getThemePref()).resolves.toBe("system");
   });
 
   it("cada escritura estampa format_version=1", async () => {
-    await setThemeId("nightgarden");
+    await setThemePref("nightgarden");
     expect(readRaw()).toMatchObject({ format_version: 1, themeId: "nightgarden" });
   });
 
   it("fichero pre-versionado (sin format_version) se acepta y se estampa al escribir", async () => {
     writeRaw(JSON.stringify({ themeId: "nightgarden", someFutureKey: "kept" }));
     // Claves desconocidas se toleran; la lectura no falla.
-    await expect(getThemeId()).resolves.toBe("nightgarden");
-    await setThemeId("daylight");
+    await expect(getThemePref()).resolves.toBe("nightgarden");
+    await setThemePref("daylight");
     expect(readRaw()).toMatchObject({ format_version: 1 });
   });
 
   it("format_version=1 se lee con normalidad", async () => {
     writeRaw(JSON.stringify({ format_version: 1, themeId: "nightgarden" }));
-    await expect(getThemeId()).resolves.toBe("nightgarden");
+    await expect(getThemePref()).resolves.toBe("nightgarden");
   });
 
   it("format_version=2 (más nuevo) falla cerrado con SettingsVersionError", async () => {
     writeRaw(JSON.stringify({ format_version: 2, themeId: "nightgarden" }));
-    const err = await getThemeId().catch((e) => e);
+    const err = await getThemePref().catch((e) => e);
     expect(err).toBeInstanceOf(SettingsVersionError);
     expect((err as Error).name).toBe("SettingsVersionError");
     expect((err as Error).message).toContain("settings.json");
@@ -100,19 +100,19 @@ describe("settings.json version contract", () => {
 
   it("format_version corrupta falla cerrada (no degrada a defaults)", async () => {
     writeRaw(JSON.stringify({ format_version: "banana", themeId: "nightgarden" }));
-    await expect(getThemeId()).rejects.toBeInstanceOf(SettingsVersionError);
+    await expect(getThemePref()).rejects.toBeInstanceOf(SettingsVersionError);
     writeRaw(JSON.stringify({ format_version: null, themeId: "nightgarden" }));
     await expect(getLanguageId()).rejects.toBeInstanceOf(SettingsVersionError);
   });
 
   it("JSON ilegible → defaults (sin cambios respecto a antes)", async () => {
     writeRaw("{no es json");
-    await expect(getThemeId()).resolves.toBe("daylight");
+    await expect(getThemePref()).resolves.toBe("system");
   });
 
   it("clearSettings deja el fichero inexistente → defaults", async () => {
-    await setThemeId("nightgarden");
+    await setThemePref("nightgarden");
     await clearSettings();
-    await expect(getThemeId()).resolves.toBe("daylight");
+    await expect(getThemePref()).resolves.toBe("system");
   });
 });
