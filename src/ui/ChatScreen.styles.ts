@@ -62,13 +62,9 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     alignItems: "center",
     gap: 6,
   },
-  deepBannerIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 10,
-  },
   deepBannerText: {
     ...typography.ui.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.secondary,
   },
   loadingBanner: {
@@ -225,7 +221,7 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
   },
   footerBtnLabel: {
     ...typography.ui.micro,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "600",
     letterSpacing: 0.2,
   },

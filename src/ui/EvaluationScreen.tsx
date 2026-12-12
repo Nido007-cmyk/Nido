@@ -397,7 +397,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
-  headerSubtitle: { ...typography.ui.caption, fontSize: 9, color: colors.text.dim },
+  headerSubtitle: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
   closeBtn: {
     paddingHorizontal: calmSpacing.cozy,
     paddingVertical: calmSpacing.tight,
@@ -416,7 +416,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderColor: colors.border.default,
     ...calmShadows.none,
   },
-  note: { ...typography.ui.caption, fontSize: 10, color: colors.text.dim },
+  note: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
   actionsRow: { flexDirection: "row", gap: calmSpacing.cozy },
   actionBtn: {
     flex: 1,
@@ -457,7 +457,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: calmSpacing.cozy },
   rowTitle: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
-  outcome: { ...typography.mono.xs, fontSize: 9, fontWeight: "600" },
-  meta: { ...typography.mono.xs, fontSize: 9, color: colors.text.dim },
+  outcome: { ...typography.mono.xs, fontSize: 12, fontWeight: "600" },
+  meta: { ...typography.mono.xs, fontSize: 12, color: colors.text.dim },
   answer: { ...typography.ui.subtext, color: colors.text.primary },
 });

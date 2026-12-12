@@ -101,7 +101,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     fontWeight: "600",
     flex: 1,
   },
-  chevron: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: 10 },
   body: {
     paddingBottom: spacing.xs,
     borderTopWidth: 1,

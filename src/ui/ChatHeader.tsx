@@ -266,12 +266,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderRadius: 3,
     backgroundColor: colors.emerald[400],
   },
-  offlineText: {
-    ...typography.mono.xs,
-    fontSize: 8,
-    fontWeight: "800",
-    color: colors.text.accentEmerald,
-  },
   modelPillText: {
     ...typography.mono.xs,
     color: colors.text.dim,
@@ -335,7 +329,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   deepResearchIcon: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
+    fontSize: 12,
   },
   deepResearchText: {
     ...typography.mono.xs,
@@ -366,11 +360,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     paddingVertical: 3,
     gap: 5,
     marginLeft: "auto",
-  },
-  telemetryPulseDot: {
-    color: colors.cyan[400],
-    fontFamily: fontFamilies.sans,
-    fontSize: 8,
   },
   telemetryText: {
     ...typography.mono.xs,
