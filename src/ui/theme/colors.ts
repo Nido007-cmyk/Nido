@@ -50,9 +50,13 @@ const D: ThemeTokens = nidoTokens.dark;
  * 2026-12-12 (UI común, aprobada por Aldo el 2026-12-11): cuatro ajustes
  * medidos. text.muted y text.dim pasan a ser un solo gris terciario
  * (#5A645C en Daylight, 4,9:1 o más sobre los cuatro fondos), los campos
- * ganan border.strong (3:1 o más), y el rojo de relleno de Night baja a
- * #C93426 (blanco encima 5,25:1, antes 4,51). El texto rojo de Night
- * sigue siendo crimson.400 #FF8A7A.
+ * ganan border.strong (3:1 o más), y el rojo de relleno de Night pasa a
+ * #D43B2D: blanco encima 4,71:1 (antes 4,51) y 3,16:1 contra bg.raised
+ * (antes 2,83), así que el botón de peligro se distingue del fondo. El
+ * ámbar del icono de aviso en Daylight pasa a #A47224 (3,33:1 sobre
+ * bg.sunken, antes 2,90). Aviso y peligro ganan sus fondos suaves
+ * (warningSoft, dangerSoft) y el dorado de la casa queda como acento fino
+ * (accentGold). El texto rojo de Night sigue siendo crimson.400 #FF8A7A.
  */
 export const daylightTheme = {
   id: "daylight" as ThemeId,
@@ -80,7 +84,7 @@ export const daylightTheme = {
     focus: L.focusRing,
     emerald: "rgba(30, 91, 69, 0.30)",
     cyan: "rgba(30, 91, 69, 0.30)",
-    amber: "rgba(176, 124, 42, 0.38)",
+    amber: "rgba(164, 114, 36, 0.38)",
     danger: "rgba(180, 35, 24, 0.35)",
     frontier: "rgba(30, 91, 69, 0.40)",
   },
@@ -130,8 +134,8 @@ export const daylightTheme = {
     400: L.warningIcon,
     500: "#9A6A1F",
     600: L.warningText,
-    bgSubtle: "rgba(176, 124, 42, 0.14)",
-    border: "rgba(176, 124, 42, 0.36)",
+    bgSubtle: "rgba(164, 114, 36, 0.14)",
+    border: "rgba(164, 114, 36, 0.36)",
   },
   crimson: {
     400: L.danger,

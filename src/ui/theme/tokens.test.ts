@@ -21,7 +21,7 @@ import { daylightTheme, nightGardenTheme } from "./colors";
 import { nidoTokens, TOKENS_SHA256 } from "./tokens.generated";
 
 /** Huella sha256 de tokens/nido.tokens.json; la misma en Nido y nido-pc-dev. */
-const HUELLA_COMUN = "68e65710317697dfc2f3933c2e42bc35441ece622616821ca3fa07c9db0df398";
+const HUELLA_COMUN = "2f72135abf92946044941b7569ab1ccd37d70cc495702acf21212349bab03675";
 
 describe("UI común · tokens", () => {
   it("tokens.generated.ts coincide con lo que genera el JSON", () => {
