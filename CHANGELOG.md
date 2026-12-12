@@ -4,6 +4,52 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.147-alpha - 2026-12-12
+
+Fixes from the audit of 0.1.146, each with a check that keeps that kind
+of error from coming back.
+
+- An ambiguous number such as "1.000" or "12,500" in a calculation or a
+  conversion is no longer guessed: NIDO asks whether it means a thousand
+  or a decimal, in your language, and you answer with a word or a number.
+- If your saved memory can't be read on a turn, the answer says so
+  instead of silently ignoring it. If saving a reminder or your name
+  fails, NIDO tells you instead of ending the turn with an error.
+- Portuguese and English understand more ways of asking: sending a
+  message "pelo NIDO", forgetting something from memory, starting a
+  reminder or a note, and searching notes. A check now keeps the three
+  languages at the same number of phrasings.
+- When several notes or reminders match, NIDO lists up to 20 to choose
+  from (it used to stop at 8). Searching many notes is faster.
+- The Emergency tab: if the emergency pack bundled with the app can't be
+  installed or read, it shows the checked numbers for 8 countries with a
+  visible notice and a call button, instead of only asking you to
+  download a pack. If the dialer can't be opened, it tells you to dial the
+  number yourself.
+- Restoring a backup: a damaged backup is refused before anything on the
+  phone is touched. If a restored backup fails its check when NIDO
+  starts, you can go back to your data from before the restore with one
+  tap.
+- Long conversations open with their latest messages and "Show earlier
+  messages" loads the rest, so they open faster and use less memory.
+- The lock screen appears without waiting for the models to be checked;
+  the check still runs, and a model whose bytes are wrong is never
+  loaded.
+- A model download that Android stops halfway now resumes instead of
+  starting from zero.
+- While the phone is charging, NIDO re-checks one installed model in
+  full now and then, and removes it if it is damaged.
+- 0.1.146 said every control you tap is at least 48 points; seven were
+  44 (in Emergency, CPR practice and "go to the end"), and two more were
+  found while fixing them. All are 48 now, and a check covers every
+  screen.
+- Source numbers in answers are easier to read on the Night Garden
+  theme. Text sizes, the theme preview and the result labels in
+  Evaluation and Telemetry are translated. The Spanish texts say
+  "bibliotecas" for software libraries.
+- If a tool permission or a scheduled task's reminder can't be saved,
+  NIDO now says so.
+
 ## 0.1.146-alpha - 2026-12-12
 
 A new look for NIDO: one design shared with NIDO for PC, a theme that
