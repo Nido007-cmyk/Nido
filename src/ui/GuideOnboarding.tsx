@@ -15,10 +15,8 @@ import { View, Text, StyleSheet, Modal, ScrollView } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
-import { useTheme } from "./theme";
-import type { Colors } from "./theme/colors";
-import type { Typography } from "./theme/typography";
-import { makeSurfaces } from "./theme/surfaces";
+import { Button, radius, scrim, space, useKit, type Kit } from "./kit";
+import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
 
 interface Props {
@@ -29,8 +27,8 @@ interface Props {
 }
 
 export function GuideOnboarding({ onDone, onTryExample, onOpenGuide }: Props) {
-  const { colors, typography } = useTheme();
-  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  const kit = useKit();
+  const styles = useMemo(() => getStyles(kit), [kit]);
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const examples = t("guide.onboarding.s2Examples", { returnObjects: true }) as unknown;
@@ -41,6 +39,8 @@ export function GuideOnboarding({ onDone, onTryExample, onOpenGuide }: Props) {
     setStep((s) => Math.min(2, s + 1));
   };
 
+  // UI común: tarjeta del kit sobre el velo del tema, botones del kit y
+  // ejemplos como filas con el icono de chat delante.
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onDone}>
       <View style={styles.backdrop}>
@@ -56,11 +56,7 @@ export function GuideOnboarding({ onDone, onTryExample, onOpenGuide }: Props) {
                 <View key={i} style={[styles.dot, i === step && styles.dotOn]} />
               ))}
             </View>
-            {step < 2 && (
-              <Pressable onPress={onDone} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("guide.onboarding.skip")}>
-                <Text style={styles.skip}>{t("guide.onboarding.skip")}</Text>
-              </Pressable>
-            )}
+            {step < 2 && <Button label={t("guide.onboarding.skip")} onPress={onDone} variant="tertiary" />}
           </View>
 
           {/* Auditoría 0.1.79: con letra grande el botón «Siguiente» podía
@@ -72,14 +68,14 @@ export function GuideOnboarding({ onDone, onTryExample, onOpenGuide }: Props) {
               <View style={styles.mascot}>
                 <NidoMascot role="brand" size={72} />
               </View>
-              <Text style={styles.title}>{t("guide.onboarding.s1Title")}</Text>
+              <Text accessibilityRole="header" style={styles.title}>{t("guide.onboarding.s1Title")}</Text>
               <Text style={styles.body}>{t("guide.onboarding.s1Body")}</Text>
             </View>
           )}
 
           {step === 1 && (
             <View style={styles.content}>
-              <Text style={styles.title}>{t("guide.onboarding.s2Title")}</Text>
+              <Text accessibilityRole="header" style={styles.title}>{t("guide.onboarding.s2Title")}</Text>
               <Text style={styles.body}>{t("guide.onboarding.s2Body")}</Text>
               <View style={styles.examples}>
                 {exampleList.map((ex) => (
@@ -93,6 +89,7 @@ export function GuideOnboarding({ onDone, onTryExample, onOpenGuide }: Props) {
                     accessibilityRole="button"
                     accessibilityLabel={ex}
                   >
+                    <NidoIcon name="chat" size={20} color={kit.c.accentText} />
                     <Text style={styles.exampleText}>{ex}</Text>
                   </Pressable>
                 ))}
@@ -103,51 +100,64 @@ export function GuideOnboarding({ onDone, onTryExample, onOpenGuide }: Props) {
 
           {step === 2 && (
             <View style={styles.content}>
-              <Text style={styles.title}>{t("guide.onboarding.s3Title")}</Text>
+              <Text accessibilityRole="header" style={styles.title}>{t("guide.onboarding.s3Title")}</Text>
               <Text style={styles.body}>{t("guide.onboarding.s3Body")}</Text>
-              <Pressable onPress={onOpenGuide} accessibilityRole="button" accessibilityLabel={t("guide.onboarding.fullGuide")}>
-                <Text style={styles.link}>{t("guide.onboarding.fullGuide")}</Text>
-              </Pressable>
+              <Button label={t("guide.onboarding.fullGuide")} onPress={onOpenGuide} variant="secondary" icon="library" style={styles.guideBtn} />
             </View>
           )}
           </ScrollView>
 
-          <Pressable
-            style={styles.primary}
+          <Button
+            label={step < 2 ? t("guide.onboarding.next") : t("guide.onboarding.start")}
             onPress={step < 2 ? next : onDone}
-            accessibilityRole="button"
-            accessibilityLabel={step < 2 ? t("guide.onboarding.next") : t("guide.onboarding.start")}
-          >
-            <Text style={styles.primaryText}>{step < 2 ? t("guide.onboarding.next") : t("guide.onboarding.start")}</Text>
-          </Pressable>
+            fullWidth
+          />
         </View>
       </View>
     </Modal>
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => {
-  const ui = makeSurfaces(colors, typography);
-  return StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "center", padding: 20 },
-    sheet: { ...ui.card, padding: 20, gap: 16, maxWidth: 520, width: "100%", alignSelf: "center", maxHeight: "100%" },
+const getStyles = (kit: Kit) =>
+  StyleSheet.create({
+    backdrop: { flex: 1, backgroundColor: scrim(kit.dark), justifyContent: "center", padding: space[5] },
+    sheet: {
+      backgroundColor: kit.c.cardBg,
+      borderColor: kit.c.cardBorder,
+      borderWidth: 1,
+      borderRadius: radius.xl,
+      padding: space[5],
+      gap: space[4],
+      maxWidth: 520,
+      width: "100%",
+      alignSelf: "center",
+      maxHeight: "100%",
+      ...kit.shadow("overlay"),
+    },
     scroll: { flexShrink: 1 },
-    scrollContent: { gap: 10 },
-    topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    scrollContent: { gap: space[3] },
+    topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 48 },
     dots: { flexDirection: "row", alignItems: "center", gap: 6 },
-    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border.default },
-    dotOn: { width: 20, backgroundColor: colors.emerald[600] },
-    skip: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "600" },
-    content: { gap: 10 },
-    mascot: { alignItems: "center", marginBottom: 4 },
-    title: { ...typography.ui.titleLg, color: colors.text.heading },
-    body: ui.body,
-    caption: { ...ui.caption, color: colors.text.dim },
-    examples: { gap: 8, marginTop: 4 },
-    example: { ...ui.secondaryButton, alignItems: "flex-start" },
-    exampleText: ui.secondaryButtonText,
-    link: { ...typography.ui.body, color: colors.emerald[600], fontWeight: "600", marginTop: 4 },
-    primary: ui.primaryButton,
-    primaryText: ui.primaryButtonText,
+    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: kit.c.borderElevated },
+    dotOn: { width: 20, backgroundColor: kit.c.accent },
+    content: { gap: space[3] },
+    mascot: { alignItems: "center", marginBottom: space[1] },
+    title: { ...kit.text("titleLg"), color: kit.c.textPrimary },
+    body: { ...kit.text("body"), color: kit.c.textSecondary },
+    caption: { ...kit.text("caption"), color: kit.c.textSecondary },
+    examples: { gap: space[2], marginTop: space[1] },
+    example: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space[3],
+      minHeight: 48,
+      paddingHorizontal: space[4],
+      paddingVertical: space[3],
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: kit.c.borderDefault,
+      backgroundColor: kit.c.bgRaised,
+    },
+    exampleText: { ...kit.text("body"), color: kit.c.textPrimary, flexShrink: 1 },
+    guideBtn: { alignSelf: "flex-start", marginTop: space[1] },
   });
-};

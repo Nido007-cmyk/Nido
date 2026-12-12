@@ -18,6 +18,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import { calmSpacing } from "./theme/calm";
 import { spacing, radii } from "./theme/spacing";
@@ -47,6 +48,7 @@ interface Props {
 
 export function PacksTab({ peers, getPeerName }: Props) {
   const { colors, typography: typo } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const [transfers, setTransfers] = useState<PackTransferInfo[]>(() =>
@@ -238,7 +240,7 @@ export function PacksTab({ peers, getPeerName }: Props) {
               disabled={processingId === pack.id}
               testID={`packshare-share-${pack.id}`}
             >
-              <NidoIcon name="external" size={16} color={colors.text.inverse} />
+              <NidoIcon name="external" size={16} color={kc.buttonPrimaryText} />
               <Text style={[typo.ui.body, styles.shareText]}>{t("packshare.share")}</Text>
             </TouchableOpacity>
           </View>
@@ -287,6 +289,7 @@ export function PacksTab({ peers, getPeerName }: Props) {
 }
 
 function getStyles(colors: Colors) {
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     container: {
       flex: 1,
@@ -327,14 +330,14 @@ function getStyles(colors: Colors) {
     shareButton: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: colors.text.accentEmerald,
+      backgroundColor: k.buttonPrimaryBg,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       borderRadius: radii.md,
       gap: spacing.xs,
     },
     shareText: {
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
   });

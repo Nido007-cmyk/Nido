@@ -18,6 +18,7 @@ import { Animated, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "./Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeContext";
+import { kitColors } from "../kit/colors";
 import { NidoIcon } from "./icons/NidoIcon";
 import { impact, ImpactFeedbackStyle, notification, NotificationFeedbackType } from "../../services/haptics";
 import { userFacingError } from "../userFacingError";
@@ -35,6 +36,7 @@ interface Props {
 export function PanicButton({ onWiped, onError }: Props) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const kc = kitColors(colors.id);
   const progress = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [wiping, setWiping] = useState(false);
@@ -74,17 +76,17 @@ export function PanicButton({ onWiped, onError }: Props) {
   // S-03: la etiqueta es texto carmesí menudo. En Night, crimson.600
   // como texto no llega a AA (2.83–4.02) y crimson.400 sí (4.65–6.62),
   // sin tocar ningún token; en Daylight crimson.600 pasa y se queda.
-  const crimsonTextColor = colors.id === "nightgarden" ? colors.crimson[400] : colors.crimson[600];
+  const crimsonTextColor = colors.id === "nightgarden" ? kc.dangerText : kc.dangerText;
 
   const styles = useMemo(
     () =>
       StyleSheet.create({
         btn: {
-          minWidth: 44,
-          height: 44,
+          minWidth: 48,
+          height: 48,
           borderRadius: 16,
           borderWidth: 1,
-          borderColor: colors.crimson[500],
+          borderColor: kc.danger,
           overflow: "hidden",
           justifyContent: "center",
           alignItems: "center",
@@ -92,7 +94,7 @@ export function PanicButton({ onWiped, onError }: Props) {
           gap: 4,
           paddingHorizontal: 10,
         },
-        fill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: colors.crimson.border },
+        fill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: kc.danger },
         label: { color: crimsonTextColor, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "700" },
       }),
     [colors],
