@@ -16,6 +16,7 @@ import type { Colors } from "../theme/colors";
 import type { NidoScreenStyles } from "../NidoScreen.styles";
 import { type P2PContact } from "../../p2p/store";
 import type { useTranslation } from "react-i18next";
+import { kitColors } from "../kit/colors";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
@@ -59,7 +60,7 @@ export function renderChatsTab(ctx: ChatsTabContext) {
                 styles.statusDot,
                 {
                   backgroundColor: online.has(c.pkHex.toLowerCase())
-                    ? colors.emerald[500]
+                    ? kitColors(colors.id).accent
                     : colors.text.dim,
                 },
               ]}
