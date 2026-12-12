@@ -10,6 +10,7 @@ import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import {
   pickDocuments,
@@ -100,6 +101,7 @@ function groupWarnings(warnings: ImportWarning[]): WarningGroup[] {
 export function PersonalDocumentsManager() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
   const [collections, setCollections] = useState<CustomCollection[]>([]);
   const [newName, setNewName] = useState("");
@@ -343,10 +345,10 @@ export function PersonalDocumentsManager() {
           disabled={!!importProgress}
         >
           {importProgress ? (
-            <ActivityIndicator color={colors.text.inverse} />
+            <ActivityIndicator color={kc.buttonPrimaryText} />
           ) : (
             <View style={styles.importBtnRow}>
-              <NidoIcon name="download" size={14} color={colors.text.inverse} />
+              <NidoIcon name="download" size={14} color={kc.buttonPrimaryText} />
               <Text style={styles.importBtnText}>{t("personalDocumentsManager.pickButton")}</Text>
             </View>
           )}
@@ -414,7 +416,7 @@ export function PersonalDocumentsManager() {
                   <Text style={styles.exportBtnText}>{t("personalDocumentsManager.exporting")}</Text>
                 ) : (
                   <View style={styles.exportBtnRow}>
-                    <NidoIcon name="external" size={13} color={colors.text.accentEmerald} />
+                    <NidoIcon name="external" size={13} color={kc.accentText} />
                     <Text style={styles.exportBtnText}>{t("personalDocumentsManager.exportButton")}</Text>
                   </View>
                 )}
@@ -430,8 +432,9 @@ export function PersonalDocumentsManager() {
   );
 }
 
-const getStyles = (colors: Colors) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     hint: { color: colors.text.muted, fontFamily: fontFamilies.sans, fontSize: 12, marginHorizontal: 12, marginTop: 4, lineHeight: 16 },
     list: { padding: 12, gap: 10 },
     importCard: {
@@ -456,18 +459,18 @@ const getStyles = (colors: Colors) =>
       borderColor: colors.border.default,
     },
     importBtn: {
-      backgroundColor: colors.text.accentEmerald,
+      backgroundColor: k.buttonPrimaryBg,
       borderRadius: 9999,
       paddingVertical: 10,
       alignItems: "center",
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     importBtnDisabled: { backgroundColor: colors.border.default },
-    importBtnText: { color: colors.text.inverse, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: 13 },
+    importBtnText: { color: k.buttonPrimaryText, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: 13 },
     importBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     exportBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    progressText: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 12, textAlign: "center" },
+    progressText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12, textAlign: "center" },
     empty: { color: colors.text.muted, fontFamily: fontFamilies.sans, fontSize: 12, marginHorizontal: 12, marginTop: 8 },
     collectionCard: {
       backgroundColor: colors.bg.card,
@@ -480,17 +483,18 @@ const getStyles = (colors: Colors) =>
     collectionCardInactive: { opacity: 0.55 },
     collectionHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     collectionName: { color: colors.text.primary, fontFamily: fontFamilies.sans, fontSize: 14, fontWeight: "600", flex: 1 },
-    collectionMeta: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 12 },
-    collectionWarning: { color: colors.amber[600], fontFamily: fontFamilies.sans, fontSize: 12, lineHeight: 15 },
+    collectionMeta: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12 },
+    collectionWarning: { color: k.warningText, fontFamily: fontFamilies.sans, fontSize: 12, lineHeight: 15 },
     warningRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
     warningText: { flex: 1 },
     dismissBtn: { paddingVertical: 2 },
-    dismissText: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "600" },
+    dismissText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "600" },
     importAnywayBtn: { alignSelf: "flex-start", paddingVertical: 2 },
-    importAnywayText: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "700" },
+    importAnywayText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "700" },
     collectionActions: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
-    exportBtn: { backgroundColor: colors.emerald.bgSubtle, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 },
-    exportBtnText: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "600" },
+    exportBtn: { backgroundColor: k.accentSoft, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 },
+    exportBtnText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "600" },
     trashBtn: { marginLeft: "auto", padding: 4 },
     trashIcon: { fontFamily: fontFamilies.sans, fontSize: 15 },
   });
+};
