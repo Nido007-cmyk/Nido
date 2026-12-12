@@ -27,6 +27,7 @@ import { NidoIcon } from "../components/icons/NidoIcon";
 import type { NoticeSetter } from "./nidoScreenModel";
 import type { useTranslation } from "react-i18next";
 import type { NidoMessenger } from "../../p2p/messenger";
+import { kitColors } from "../kit/colors";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 type I18nInstance = ReturnType<typeof useTranslation>["i18n"];
@@ -148,7 +149,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
         />
         {pairError ? (
           <View style={styles.linkErrorRow}>
-            <NidoIcon name="warning" size={14} color={colors.text.accentAmber} />
+            <NidoIcon name="warning" size={14} color={kitColors(colors.id).warningText} />
             <Text style={[styles.error, { flexShrink: 1 }]}>{pairError}</Text>
           </View>
         ) : null}
@@ -186,7 +187,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
                   styles.statusDot,
                   {
                     backgroundColor: isOnline
-                      ? colors.emerald[500]
+                      ? kitColors(colors.id).accent
                       : colors.text.dim,
                   },
                 ]}

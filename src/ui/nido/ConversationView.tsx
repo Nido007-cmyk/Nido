@@ -21,6 +21,7 @@ import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { type P2PContact, type P2PStoredMessage } from "../../p2p/store";
 import type { useTranslation } from "react-i18next";
 import type React from "react";
+import { kitColors } from "../kit/colors";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
@@ -101,7 +102,7 @@ export function renderConversation(ctx: ConversationContext) {
             <View
               style={[
                 styles.statusDot,
-                { backgroundColor: isOnline ? colors.emerald[500] : colors.text.dim },
+                { backgroundColor: isOnline ? kitColors(colors.id).accent : colors.text.dim },
               ]}
             />
             <Text style={styles.peerName} numberOfLines={1}>
@@ -215,7 +216,7 @@ export function renderConversation(ctx: ConversationContext) {
           {sending ? (
             <ActivityIndicator size="small" color={colors.text.primary} />
           ) : (
-            <NidoIcon name="send" size={20} color={colors.text.inverse} />
+            <NidoIcon name="send" size={20} color={kitColors(colors.id).buttonPrimaryText} />
           )}
         </Pressable>
       </View>
