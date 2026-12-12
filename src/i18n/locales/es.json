@@ -2414,5 +2414,8 @@
       "invalid": "La exportación tiene datos que NIDO no puede guardar, así que no se importó nada.",
       "tooLarge": "La exportación es demasiado grande para importarla."
     }
+  },
+  "kit": {
+    "back": "Atrás"
   }
 }
