@@ -56,6 +56,9 @@ export function AgentPermissionsCard() {
   const [stored, setStored] = useState<StoredAction[] | null>(null);
   const [session, setSession] = useState<ActionLogEntry[]>(() => actionLog.list());
   const [disabled, setDisabled] = useState<string[]>(() => getDisabledTools());
+  // Auditoría 0.1.146 (caza de la familia A-02): si el cambio no se pudo
+  // guardar, vale en esta sesión pero se pierde al reiniciar: se dice.
+  const [saveFailed, setSaveFailed] = useState(false);
   // H-10: con los permisos sin leer, todas las herramientas cuentan como
   // apagadas y los interruptores no se pueden tocar (guardar una lista
   // parcial pisaría la del usuario).
@@ -175,8 +178,13 @@ export function AgentPermissionsCard() {
     if (getToolPermissionsState() !== "loaded") return;
     const next = setToolDisabled(name, !enabled);
     setDisabled(next);
-    // Si no se puede guardar, el cambio sigue valiendo en esta sesión.
-    setDisabledToolNames(next).catch(() => {});
+    // Si no se puede guardar, el cambio sigue valiendo en esta sesión,
+    // y la tarjeta avisa de que no sobrevivirá a un reinicio.
+    setSaveFailed(false);
+    setDisabledToolNames(next).catch((e: unknown) => {
+      console.warn("[permisos] no se pudo guardar:", e);
+      setSaveFailed(true);
+    });
   };
 
   const outcomeColor = (o: ActionLogEntry["outcome"]) =>
@@ -239,6 +247,11 @@ export function AgentPermissionsCard() {
 
       <Text style={[styles.cardTitle, styles.sectionGap]}>{t("agentPermissions.toolsTitle")}</Text>
       <Text style={styles.paragraph}>{t("agentPermissions.toolsBody")}</Text>
+      {saveFailed ? (
+        <Text style={styles.paragraph} accessibilityLiveRegion="polite" testID="tool-permissions-save-failed">
+          {t("agentPermissions.saveFailed")}
+        </Text>
+      ) : null}
       {permState !== "loaded" ? (
         <View testID="tool-permissions-not-read">
           <Text style={styles.paragraph}>

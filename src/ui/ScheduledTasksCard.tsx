@@ -148,7 +148,16 @@ export function ScheduledTasksCard() {
     setBusy(true);
     try {
       await saveTask(task);
-      await scheduleTaskReminder(task, task.nextRunAt, reminderStrings).catch(() => {});
+      // Auditoría 0.1.146 (caza de la familia A-02): la tarea queda
+      // guardada aunque su aviso no se pueda programar, pero se dice.
+      const scheduled = await scheduleTaskReminder(task, task.nextRunAt, reminderStrings).then(
+        () => true,
+        (e: unknown) => {
+          console.warn("[tareas] aviso sin programar:", e);
+          return false;
+        },
+      );
+      if (!scheduled) Alert.alert(t("scheduledTasks.errorTitle"), t("scheduledTasks.reminderFailed"));
       setCreating(false);
       setName("");
       setInstruction("");
@@ -169,7 +178,14 @@ export function ScheduledTasksCard() {
     setTasks((prev) => prev.map((x) => (x.id === task.id ? next : x)));
     try {
       await saveTask(next);
-      await scheduleTaskReminder(next, next.nextRunAt, reminderStrings).catch(() => {});
+      const scheduled = await scheduleTaskReminder(next, next.nextRunAt, reminderStrings).then(
+        () => true,
+        (e: unknown) => {
+          console.warn("[tareas] aviso sin programar:", e);
+          return false;
+        },
+      );
+      if (!scheduled && enabled) Alert.alert(t("scheduledTasks.errorTitle"), t("scheduledTasks.reminderFailed"));
     } catch {
       await reload();
     }

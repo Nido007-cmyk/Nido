@@ -12,34 +12,8 @@
 // pública, que es lo que identifica al par sin exponer mensajes
 // privados de nadie. Puro, sin React, para poder probarlo.
 
-import { REPORT_ADDRESS, REPORT_FIELD_MAX, langOf } from "../ui/reportAnswer";
+import { REPORT_ADDRESS, REPORT_FIELD_MAX, langOf, reportMailText } from "../ui/reportAnswer";
 
-const TEXT = {
-  es: {
-    subject: "NIDO: denuncia de un contacto del relevo",
-    intro: "Revisa este correo antes de enviarlo. Puedes borrar lo que no quieras compartir. NIDO no envía nada por sí solo y esta denuncia no incluye tus mensajes: solo el nombre del contacto y el principio de su huella pública.",
-    who: "Contacto denunciado",
-    fp: "Huella pública (principio)",
-    why: "Qué pasó (escríbelo aquí)",
-    foot: "Versión",
-  },
-  en: {
-    subject: "NIDO: report of a relay contact",
-    intro: "Review this email before sending it. You can delete anything you don't want to share. NIDO sends nothing on its own, and this report does not include your messages: only the contact's name and the start of their public fingerprint.",
-    who: "Reported contact",
-    fp: "Public fingerprint (start)",
-    why: "What happened (write it here)",
-    foot: "Version",
-  },
-  pt: {
-    subject: "NIDO: denúncia de um contato do repasse",
-    intro: "Revise este e-mail antes de enviá-lo. Você pode apagar o que não quiser compartilhar. O NIDO não envia nada sozinho, e esta denúncia não inclui suas mensagens: apenas o nome do contato e o início da impressão digital pública dele.",
-    who: "Contato denunciado",
-    fp: "Impressão digital pública (início)",
-    why: "O que aconteceu (escreva aqui)",
-    foot: "Versão",
-  },
-} as const;
 
 function clip(s: string): string {
   const t = s.trim();
@@ -53,7 +27,7 @@ export function buildPeerReportMailto(args: {
   lang: string | undefined;
   version: string;
 }): string {
-  const L = TEXT[langOf(args.lang)];
+  const L = reportMailText(langOf(args.lang), "peer");
   const body = [
     L.intro,
     "",
