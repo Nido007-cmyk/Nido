@@ -359,9 +359,25 @@ function AppContent() {
       // catálogo recién comprobado. Sin red y sin modelo. Nunca bloquea
       // el arranque: si falla, la app sigue como en la 0.1.94.
       await installFirstRunPacks();
-      const ready = await modelManager.requiredModelsPresent();
+      // Auditoría 0.1.146 (C-02): la pantalla de bloqueo ya no espera a
+      // re-hashear los modelos. Decide con los tamaños; la verificación
+      // de bytes corre detrás y la carga del modelo sigue fallando cerrado
+      // (assertTrustedModelFile) si los bytes no son los verificados.
+      const ready = await modelManager.requiredModelsPresentBySize();
       setModelsReady(ready);
       setScreen("locked"); // el gate biométrico va antes de mostrar datos
+      if (ready) {
+        void modelManager
+          .requiredModelsPresent()
+          .then((verified) => {
+            // Un archivo que no pasó la verificación ya se borró en
+            // statusOf: el desbloqueo lleva al asistente, no al chat.
+            if (!verified) setModelsReady(false);
+          })
+          .catch((e: unknown) => {
+            console.warn("[startup] verificación de modelos en segundo plano:", e instanceof Error ? e.message : String(e));
+          });
+      }
     } catch (e) {
       // GAP-1 fix: si requiredModelsPresent() lanza (error de filesystem),
       // no quedarse en spinner infinito — mostrar error honesto con retry.

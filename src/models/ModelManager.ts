@@ -119,6 +119,8 @@ const catalogDownloadsInFlight = new Map<string, Promise<void>>();
 // (start, resume, timeout/pause, completion, verification result) is
 // always logged, since those are the rare, high-signal moments.
 const DOWNLOAD_PROGRESS_LOG_INTERVAL_MS = 5_000;
+/** Auditoría 0.1.146 (C-03): cada cuánto se reescribe el token durante la transferencia. */
+export const LIVE_TOKEN_INTERVAL_MS = 5_000;
 function dlog(assetId: string, message: string): void {
   // T5-11-2026-10-06: console.debug en vez de console.log — en release
   // los logs de progreso de descarga no deben ensuciar logcat.
@@ -876,6 +878,32 @@ export class ModelManager {
     // there instead of downloading the whole model again only to fail the
     // size check at the end.
     let oversize = false;
+    // Auditoría de la casa sobre la 0.1.146 (C-03): el token de
+    // reanudación se escribía solo al pausar. Si Android mataba la app a
+    // mitad de una descarga de 1 GB, el siguiente arranque no tenía token
+    // y la descarga volvía a cero. Ahora se escribe también durante la
+    // transferencia, como mucho cada LIVE_TOKEN_INTERVAL_MS. El número que
+    // lleva es orientativo: restorePausedResumable reanuda desde lo que el
+    // archivo de staging REALMENTE contiene, y la verificación final de
+    // tamaño y SHA-256 decide igual que siempre.
+    let lastLiveTokenAt = 0;
+    let liveTokenWriting = false;
+    const writeLiveToken = (bytes: number) => {
+      if (liveTokenWriting) return;
+      liveTokenWriting = true;
+      const token = {
+        fileUri: stagingPath,
+        resumeData: String(bytes),
+        nidoBinding: { assetId: asset.id, sha256: asset.sha256, sizeBytes: asset.sizeBytes, fetchUrl: sourceUrl },
+      };
+      void FileSystem.writeAsStringAsync(resumeTokenPathFor(asset), JSON.stringify(token), {
+        encoding: FileSystem.EncodingType.UTF8,
+      })
+        .catch((e: unknown) => dlog(asset.id, `live resume token not written (${e instanceof Error ? e.message : String(e)})`))
+        .finally(() => {
+          liveTokenWriting = false;
+        });
+    };
     const transferProgressCb = (data: {
       totalBytesWritten: number;
       totalBytesExpectedToWrite: number;
@@ -898,6 +926,10 @@ export class ModelManager {
       progressCallbackCount++;
       lastBytesWritten = data.totalBytesWritten;
       const now = Date.now();
+      if (data.totalBytesWritten > 0 && now - lastLiveTokenAt >= LIVE_TOKEN_INTERVAL_MS) {
+        lastLiveTokenAt = now;
+        writeLiveToken(data.totalBytesWritten);
+      }
       if (now - lastProgressLogAt >= DOWNLOAD_PROGRESS_LOG_INTERVAL_MS) {
         lastProgressLogAt = now;
         const pct = data.totalBytesExpectedToWrite > 0
@@ -1302,9 +1334,33 @@ export class ModelManager {
    * not blindly for the catalog's `required` LLM.
    */
   async requiredModelsPresent(): Promise<boolean> {
+    return this.requiredModelsBy((a) => this.statusOf(a));
+  }
+
+  /**
+   * Auditoría de la casa sobre la 0.1.146 (C-02): el arranque esperaba a
+   * requiredModelsPresent() antes de enseñar la pantalla de bloqueo, y
+   * tras una actualización eso re-hashea modelos de cientos de MB a
+   * varios GB. Para decidir entre chat y asistente basta con saber si los
+   * archivos están con su tamaño exacto; la verificación de bytes sigue
+   * entera, pero fuera del camino que bloquea (App.tsx la lanza después)
+   * y, sobre todo, sigue siendo la puerta de carga: assertTrustedModelFile
+   * hashea si hace falta y falla cerrado antes de que nada llegue a la
+   * inferencia. Esta comprobación nunca hace que un archivo cuente como
+   * verificado: solo decide qué pantalla se enseña.
+   */
+  async requiredModelsPresentBySize(): Promise<boolean> {
+    return this.requiredModelsBy(async (a) => {
+      const info = await FileSystem.getInfoAsync(assetPath(a)).catch(() => null);
+      const size = info?.exists && !info.isDirectory ? (info.size ?? 0) : 0;
+      return { asset: a, present: size === a.sizeBytes, sizeOnDiskBytes: size, checksumOk: null };
+    });
+  }
+
+  private async requiredModelsBy(statusFn: (a: CatalogModel) => Promise<AssetStatus>): Promise<boolean> {
     const complete = (s: AssetStatus) => s.present && s.sizeOnDiskBytes === s.asset.sizeBytes;
     const others = await Promise.all(
-      REQUIRED_MODELS.filter((m) => m.kind !== "llm" && m.kind !== "embedding").map((a) => this.statusOf(a))
+      REQUIRED_MODELS.filter((m) => m.kind !== "llm" && m.kind !== "embedding").map((a) => statusFn(a))
     );
     if (!others.every(complete)) return false;
     // 0.1.12 (audit): same rule for the search model. New installs in
@@ -1316,7 +1372,7 @@ export class ModelManager {
     const embedding =
       (activeEmbeddingId && MODEL_CATALOG.find((m) => m.id === activeEmbeddingId && m.kind === "embedding")) ||
       REQUIRED_MODELS.find((m) => m.kind === "embedding");
-    if (embedding && !complete(await this.statusOf(embedding))) return false;
+    if (embedding && !complete(await statusFn(embedding))) return false;
     // SETUP-LOOP-2026-10-10: el asistente deja ELEGIR el modelo (ligero o
     // recomendado) y lo guarda como modelo activo, pero aquí solo se miraba
     // el recomendado para la RAM del aparato. Quien elegía el otro (p. ej.
@@ -1333,7 +1389,7 @@ export class ModelManager {
     const fallback = defaultLlmForDevice();
     if (!candidates.some((c) => c.id === fallback.id)) candidates.push(fallback);
     for (const llm of candidates) {
-      if (complete(await this.statusOf(llm))) return true;
+      if (complete(await statusFn(llm))) return true;
     }
     return false;
   }

@@ -19,6 +19,7 @@ import {
   Linking,
   useWindowDimensions,
 } from "react-native";
+import { Pressable } from "./components/Pressable";
 import { VaultOfferBanner } from "./VaultOfferBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
@@ -69,7 +70,9 @@ import { getPersonality, PersonalityId, PERSONALITIES } from "../constants/perso
 import {
   updateAssistantDraft,
   deleteMessage,
-  getMessages as getSessionMessages,
+  getMessagesPage,
+  type ChatPageCursor,
+  type ChatMessageRecord,
   listSessions,
   deleteSession,
   setMessageFeedback,
@@ -113,12 +116,17 @@ import { planRetry } from "./chatRetry";
 import { getStyles } from "./ChatScreen.styles";
 import { resolveActiveModel, embeddingLoadFailureNote, llmLoadFailureNote } from "./chat/chatScreenModel";
 import type { Message } from "./chat/chatScreenModel";
-import { renderChatMessage } from "./chat/ChatMessageRow";
+import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { renderChatHome } from "./chat/ChatHome";
 import { renderChatComposer } from "./chat/ChatComposer";
 import { runChatSend } from "./chat/chatSend";
 
 export { embeddingLoadFailureNote, llmLoadFailureNote };
+
+/** Un registro guardado, como mensaje de la lista. */
+function recordToMessage(r: ChatMessageRecord): Message {
+  return { id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined };
+}
 
 
 export function ChatScreen({
@@ -301,6 +309,11 @@ export function ChatScreen({
   );
 
   const listRef = useRef<FlatList<Message>>(null);
+  // Auditoría 0.1.146 (C-01): la conversación abierta se carga por
+  // páginas; el cursor apunta al mensaje más antiguo cargado.
+  const earlierRef = useRef<ChatPageCursor | null>(null);
+  const [hasEarlier, setHasEarlier] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
   // Columna de lectura en pantallas grandes (ChatScreen.pure.ts).
   const { width: windowWidth } = useWindowDimensions();
   const gutter = readingGutter(windowWidth, spacing.md);
@@ -558,9 +571,11 @@ export function ChatScreen({
         const ss = await listSessions();
         if (ss.length > 0) {
           const latest = ss[0];
-          const records = await getSessionMessages(latest.id);
+          const page = await getMessagesPage(latest.id);
           followBottom.current = true;
-          setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
+          setMessages(page.messages.map(recordToMessage));
+          earlierRef.current = page.hasEarlier ? page.cursor : null;
+          setHasEarlier(page.hasEarlier);
           setActiveSessionId(latest.id);
           sessionSummaryRef.current = latest.summary ?? null;
         }
@@ -1038,6 +1053,8 @@ export function ChatScreen({
     await stopAndAwaitGeneration();
     await cancelBackgroundTask();
     setMessages([]);
+    earlierRef.current = null;
+    setHasEarlier(false);
     setActiveSessionId(null);
     sessionSummaryRef.current = null;
     // 0.1.37 (auditoría): una pregunta pendiente del chat anterior no debe
@@ -1094,9 +1111,11 @@ export function ChatScreen({
   const selectSession = useCallback(async (id: string) => {
     await stopAndAwaitGeneration();
     await cancelBackgroundTask();
-    const records = await getSessionMessages(id);
+    const page = await getMessagesPage(id);
     followBottom.current = true;
-    setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
+    setMessages(page.messages.map(recordToMessage));
+    earlierRef.current = page.hasEarlier ? page.cursor : null;
+    setHasEarlier(page.hasEarlier);
     setActiveSessionId(id);
     choiceStoreRef.current.current = null;
     resetConversationState();
@@ -1108,6 +1127,31 @@ export function ChatScreen({
     const session = sessions.find((s) => s.id === id);
     sessionSummaryRef.current = session?.summary ?? null;
   }, [stopAndAwaitGeneration, cancelBackgroundTask, sessions, recordChipDrop, dropPhoto]);
+
+  // Auditoría 0.1.146 (C-01): «Ver mensajes anteriores» trae la página
+  // anterior y la pone delante; la lista conserva la posición a la vista.
+  const loadEarlier = useCallback(async () => {
+    const sid = activeSessionId;
+    const before = earlierRef.current;
+    if (!sid || !before || loadingEarlier) return;
+    setLoadingEarlier(true);
+    try {
+      const page = await getMessagesPage(sid, { before });
+      if (activeSessionIdRef.current !== sid) return;
+      followBottom.current = false;
+      setMessages((prev) => {
+        const known = new Set(prev.map((m) => m.id));
+        return [...page.messages.filter((m) => !known.has(m.id)).map(recordToMessage), ...prev];
+      });
+      earlierRef.current = page.hasEarlier ? page.cursor : null;
+      setHasEarlier(page.hasEarlier);
+    } catch (e) {
+      console.warn("[chat] getMessagesPage:", e);
+      setToast(t("chatScreen.loadEarlierFailed"));
+    } finally {
+      setLoadingEarlier(false);
+    }
+  }, [activeSessionId, loadingEarlier, t]);
 
   const removeSession = useCallback(
     async (id: string) => {
@@ -1558,8 +1602,32 @@ export function ChatScreen({
           }}
           onScroll={onListScroll}
           scrollEventThrottle={100}
-          renderItem={({ item }) => renderChatMessage(item, messageRowCtx)}
+          renderItem={({ item }) => <ChatMessageRow item={item} ctx={messageRowCtx} />}
           ListEmptyComponent={renderChatHome(homeCtx)}
+          // Auditoría 0.1.146 (C-01): la página anterior, a petición.
+          ListHeaderComponent={
+            hasEarlier ? (
+              <Pressable
+                onPress={() => void loadEarlier()}
+                disabled={loadingEarlier}
+                style={styles.loadEarlier}
+                accessibilityRole="button"
+                accessibilityState={{ busy: loadingEarlier }}
+                testID="chat-load-earlier"
+              >
+                <Text style={[styles.loadEarlierText, { color: kc.accentText }]}>
+                  {loadingEarlier ? t("chatScreen.loadingEarlier") : t("chatScreen.loadEarlier")}
+                </Text>
+              </Pressable>
+            ) : null
+          }
+          // Al poner la página anterior delante, lo que se estaba leyendo
+          // no salta.
+          maintainVisibleContentPosition={hasEarlier || loadingEarlier ? { minIndexForVisible: 0 } : undefined}
+          // Auditoría 0.1.146 (C-04): ventana fija de filas montadas.
+          initialNumToRender={12}
+          maxToRenderPerBatch={8}
+          windowSize={9}
         />
         <ScrollToBottomButton
           visible={awayFromBottom}

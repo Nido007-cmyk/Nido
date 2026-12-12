@@ -1809,11 +1809,33 @@ export async function runChatSend(override: { text: string; draft: string } | un
               isCurrent: () => activeSessionIdRef.current === sid,
             })
               .then(async (summary) => {
-                if (summary === null) return;
+                if (summary === null) {
+                  // Auditoría 0.1.146 (C-05): el descarte por cambio de
+                  // conversación (diseño L-10) ya no pasa sin rastro: queda
+                  // una fila local en la telemetría de ejecución (sin texto
+                  // de la conversación). El resumen se pone al día en el
+                  // siguiente turno de esa conversación.
+                  void recordExecution({
+                    taskType: "summary",
+                    adaptiveRoutingUsed: false,
+                    outcome: "cancelled",
+                    reasonCodes: ["session_switch"],
+                  }).catch(() => {});
+                  return;
+                }
                 sessionSummaryRef.current = summary;
                 await setSessionSummary(sid, summary);
               })
-              .catch(() => {})
+              .catch((e: unknown) => {
+                // C-05: un fallo del resumen tampoco se traga en silencio.
+                console.warn("[chat] resumen en segundo plano:", e);
+                void recordExecution({
+                  taskType: "summary",
+                  adaptiveRoutingUsed: false,
+                  outcome: "failure",
+                  errorMessage: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+                }).catch(() => {});
+              })
               .finally(() => {
                 backgroundTaskRef.current = null;
               });
