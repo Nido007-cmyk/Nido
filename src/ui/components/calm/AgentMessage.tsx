@@ -28,6 +28,7 @@ import { calmSpacing, calmRadii, calmType } from "../../theme/calm";
 import { MemoryChip } from "./MemoryChip";
 import { AgencyReceipt } from "./AgencyReceipt";
 import { displayLang, formatClock } from "../../../utils/safeFormat";
+import { displaySourceTitle } from "../../sourceTitle";
 
 export interface AgentMessageProps {
   /** The message text (plain) or custom rendered content */
@@ -139,7 +140,7 @@ export function AgentMessage({
                 <Text style={styles.citationIndex}>[{cite.index}]</Text>
                 <View style={styles.citationText}>
                   <Text style={styles.citationTitle} numberOfLines={1}>
-                    {cite.title}
+                    {displaySourceTitle(cite.title)}
                   </Text>
                   {cite.source && (
                     <Text style={styles.citationSource} numberOfLines={1}>

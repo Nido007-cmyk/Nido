@@ -23,6 +23,7 @@ import { sourceAccent } from "./sourceColors";
 import { summarizeProvenance, type ProvenanceLang, type SentenceProvenance } from "../../rag/provenance";
 import type { NumberConflict } from "../../rag/sourceCheck";
 import { fontFamilies } from "../theme/typography";
+import { displaySourceTitle } from "../sourceTitle";
 
 interface Props {
   citations: RetrievedChunk[];
@@ -126,7 +127,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
               !!o.collectionName &&
               o.collectionName !== c.collectionName,
           );
-          const chipLabel = collides ? `${c.title} · ${c.collectionName}` : c.title;
+          const chipLabel = collides ? `${displaySourceTitle(c.title)} · ${c.collectionName}` : displaySourceTitle(c.title);
           return (
             <Pressable accessibilityRole="button"
               key={i}
@@ -162,7 +163,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
             <View style={styles.snippetMeta}>
               <Text style={styles.snippetPackTag}>{`${expandedIndex + 1} · ${t("sourceFootnotes.localIndex")}`}</Text>
               <Text style={styles.snippetDocId} numberOfLines={1}>
-                {c.docId || c.title}
+                {c.docId || displaySourceTitle(c.title)}
               </Text>
             </View>
             <Text style={styles.snippetText} numberOfLines={6}>

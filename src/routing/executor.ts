@@ -446,7 +446,7 @@ export async function executeRoutingPlan(
 function buildVerificationPrompt(query: string, answer: string, citations: RetrievedChunk[]): string {
   const evidence = citations.map((c, i) => `[${i + 1}] ${c.title}\n${c.body}`).join("\n\n");
   return (
-    `You are checking whether an answer is actually supported by the evidence below — ` +
+    `You are checking whether an answer is actually supported by the evidence below, ` +
     `not whether it's well-written, not whether you personally agree with it. ` +
     `Respond with exactly one word first: SUPPORTED, PARTIAL, or UNSUPPORTED, then a ` +
     `single sentence explaining why.\n\n` +
@@ -465,7 +465,7 @@ function buildVerificationMessages(
     {
       role: "system",
       content:
-        `You are checking whether an answer is actually supported by the evidence below — ` +
+        `You are checking whether an answer is actually supported by the evidence below, ` +
         `not whether it's well-written, not whether you personally agree with it. ` +
         `Respond with exactly one word first: SUPPORTED, PARTIAL, or UNSUPPORTED, then a ` +
         `single sentence explaining why.`,
