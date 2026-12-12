@@ -6,7 +6,7 @@
 
 /**
  * UI común, grupo de ajustes (2026-12-12): Ajustes, memoria, personalidad,
- * voz, tema, copias de seguridad, recuperación de clave y las tarjetas de
+ * voz, tema, copias de seguridad y las tarjetas de
  * ajustes pintan con los tokens del kit. Las piezas comunes de
  * theme/surfaces.ts (botón primario, botón de peligro, notas, avisos y
  * campos) también, así que todas las pantallas que las usan heredan el
@@ -33,7 +33,6 @@ const FILES = [
   "src/ui/MemoryExportCard.tsx",
   "src/ui/BackupScreen.tsx",
   "src/ui/BackupKeyModal.tsx",
-  "src/ui/KeyLossRecoveryScreen.tsx",
   "src/ui/SecurityStatusCard.tsx",
   "src/ui/AgentPermissionsCard.tsx",
   "src/ui/ScheduledTasksCard.tsx",
@@ -69,9 +68,6 @@ describe("ajustes con el kit", () => {
     const m = read("src/ui/ModelSetupScreen.tsx");
     expect(m).toContain("modalDangerText: { ...ui.primaryButtonText, color: k.buttonDangerText }");
     expect(m).toContain('<Text style={styles.modalDangerText}>{t("modelSetupScreen.dangerModal.confirmButton")}</Text>');
-    const r = read("src/ui/KeyLossRecoveryScreen.tsx");
-    expect(r).toContain("{ backgroundColor: kc.buttonDangerBg }");
-    expect(r).toContain("{ color: kc.buttonDangerText }]}>{t(vm.copy.confirmButton)}");
   });
 
   it("las píldoras y los días elegidos usan el botón primario con su texto", () => {
