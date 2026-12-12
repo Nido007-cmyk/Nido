@@ -20,9 +20,9 @@ export type BannerTone = "info" | "warning" | "danger";
 export function bannerColors(tone: BannerTone, c: KitColors): { icon: string; fg: string; border: string; bg: string } {
   switch (tone) {
     case "warning":
-      return { icon: c.warningIcon, fg: c.textPrimary, border: c.warningIcon, bg: c.bgSurface };
+      return { icon: c.warningIcon, fg: c.textPrimary, border: c.warningIcon, bg: c.warningSoft };
     case "danger":
-      return { icon: c.dangerText, fg: c.textPrimary, border: c.danger, bg: c.bgSurface };
+      return { icon: c.dangerText, fg: c.textPrimary, border: c.danger, bg: c.dangerSoft };
     default:
       return { icon: c.accentText, fg: c.textPrimary, border: c.accent, bg: c.accentSoft };
   }

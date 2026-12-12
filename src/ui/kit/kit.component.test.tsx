@@ -80,6 +80,16 @@ describe("kit · letra y colores", () => {
     }
     expect(fallos).toEqual([]);
   });
+
+  it("aviso y peligro van sobre sus fondos suaves", () => {
+    for (const id of ["daylight", "nightgarden"] as const) {
+      const c = kitColors(id);
+      expect(pillColors("warning", c).bg).toBe(c.warningSoft);
+      expect(pillColors("danger", c).bg).toBe(c.dangerSoft);
+      expect(bannerColors("warning", c).bg).toBe(c.warningSoft);
+      expect(bannerColors("danger", c).bg).toBe(c.dangerSoft);
+    }
+  });
 });
 
 describe("kit · movimiento", () => {

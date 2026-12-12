@@ -32,7 +32,7 @@ export function Card({ variant = "flat", children, style, warningLabel, testID }
       style={[
         styles.card,
         {
-          backgroundColor: raisedDark ? kit.c.bgRaised : kit.c.cardBg,
+          backgroundColor: variant === "warning" ? kit.c.warningSoft : raisedDark ? kit.c.bgRaised : kit.c.cardBg,
           borderColor: variant === "warning" ? kit.c.warningIcon : kit.c.cardBorder,
         },
         variant === "raised" && kit.shadow("raised"),

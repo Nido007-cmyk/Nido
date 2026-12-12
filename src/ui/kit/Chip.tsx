@@ -51,9 +51,9 @@ export function pillColors(tone: PillTone, c: KitColors): { fg: string; border: 
     case "ok":
       return { fg: c.accentText, border: c.accent, bg: c.accentSoft };
     case "warning":
-      return { fg: c.warningText, border: c.warningIcon, bg: c.bgSurface };
+      return { fg: c.warningText, border: c.warningIcon, bg: c.warningSoft };
     case "danger":
-      return { fg: c.dangerText, border: c.danger, bg: c.bgSurface };
+      return { fg: c.dangerText, border: c.danger, bg: c.dangerSoft };
     default:
       return { fg: c.textSecondary, border: c.borderDefault, bg: c.bgRaised };
   }
