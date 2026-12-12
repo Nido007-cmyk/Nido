@@ -562,7 +562,7 @@ const ANSWERS: AnswerTable = {
   },
   capabilities: {
     en:
-      `Here's what I can do — everything below runs on this device, offline:\n\n` +
+      `Here's what I can do. Everything below runs on this device, offline:\n\n` +
       "• Chat with you about anything in my offline knowledge.\n" +
       "• Deep Research: for complex questions I break them into parts, research each " +
       "one against my offline sources, and write one unified answer with citations " +
@@ -573,7 +573,7 @@ const ANSWERS: AnswerTable = {
       "• Math: a calculator and a unit converter; I can also analyze tables or CSV " +
       "files you share with me.\n" +
       "• Calendar: create and list events (with your permission); search your " +
-      "contacts; open other apps; place calls or prepare text messages — you always " +
+      "contacts; open other apps; place calls or prepare text messages; you always " +
       "confirm before anything happens.\n" +
       `• Phone-to-phone: pair another ${APP_DISPLAY_NAME} device by scanning its QR ` +
       "code and exchange encrypted messages over Bluetooth or the local Wi-Fi. " +
@@ -585,7 +585,7 @@ const ANSWERS: AnswerTable = {
       "is off unless you turn it on (NIDO › Contacts).\n\n" +
       "I ask for confirmation before any sensitive action.",
     es:
-      "Esto es lo que puedo hacer — todo funciona en este dispositivo, sin conexión:\n\n" +
+      "Esto es lo que puedo hacer. Todo funciona en este dispositivo, sin conexión:\n\n" +
       "• Conversar contigo sobre lo que esté en mi conocimiento offline.\n" +
       "• Deep Research: ante preguntas complejas las divido en partes, investigo cada " +
       "una en mis fuentes offline y redacto una respuesta unificada con citas (se " +
@@ -596,7 +596,7 @@ const ANSWERS: AnswerTable = {
       "• Matemáticas: calculadora y conversor de unidades; también puedo analizar " +
       "tablas o archivos CSV que me compartas.\n" +
       "• Calendario: crear y listar eventos (con tu permiso); buscar contactos; abrir " +
-      "otras apps; marcar números o preparar mensajes — siempre confirmas tú antes " +
+      "otras apps; marcar números o preparar mensajes; siempre confirmas tú antes " +
       "de que pase nada.\n" +
       `• De teléfono a teléfono: empareja otro dispositivo ${APP_DISPLAY_NAME} ` +
       "escaneando su código QR e intercambia mensajes cifrados por Bluetooth o por la " +
@@ -608,7 +608,7 @@ const ANSWERS: AnswerTable = {
       "Llevar mensajes de otros está apagado salvo que lo actives (NIDO › Contactos).\n\n" +
       "Pido confirmación antes de cualquier acción sensible.",
     pt:
-      "Isto é o que posso fazer — tudo roda neste dispositivo, offline:\n\n" +
+      "Isto é o que posso fazer. Tudo roda neste dispositivo, offline:\n\n" +
       "• Conversar com você sobre o que estiver no meu conhecimento offline.\n" +
       "• Deep Research: diante de perguntas complexas, divido em partes, pesquiso " +
       "cada uma nas minhas fontes offline e redijo uma resposta unificada com " +
@@ -619,7 +619,7 @@ const ANSWERS: AnswerTable = {
       "• Matemática: calculadora e conversor de unidades; também analiso tabelas ou " +
       "arquivos CSV que você compartilhar.\n" +
       "• Calendário: criar e listar eventos (com sua permissão); buscar contatos; " +
-      "abrir outros apps; ligar ou preparar mensagens — você sempre confirma antes " +
+      "abrir outros apps; ligar ou preparar mensagens; você sempre confirma antes " +
       "de qualquer coisa acontecer.\n" +
       `• De telefone a telefone: emparelhe outro dispositivo ${APP_DISPLAY_NAME} ` +
       "escaneando o código QR e troque mensagens criptografadas por Bluetooth ou pela " +
@@ -636,7 +636,7 @@ const ANSWERS: AnswerTable = {
       `Why ${APP_DISPLAY_NAME} instead of a cloud assistant:\n\n` +
       "• Offline-first, zero network by design: after the one-time model download, " +
       "everything runs on this device. No account, no subscription, no analytics.\n" +
-      "• Your data stays yours: chats, notes and memory live only on this device — " +
+      "• Your data stays yours: chats, notes and memory live only on this device; " +
       "nothing is uploaded to any cloud, and system backups of the app are disabled.\n" +
       "• Encrypted local storage: the app's database is encrypted (SQLCipher) and " +
       "its key is kept in the device's secure store, which refuses to silently " +
@@ -651,7 +651,7 @@ const ANSWERS: AnswerTable = {
       "• Offline primero, cero red por diseño: tras la descarga inicial del modelo, " +
       "todo corre en tu dispositivo. Sin cuenta, sin suscripción, sin analíticas.\n" +
       "• Tus datos siguen siendo tuyos: chats, notas y memoria viven solo en este " +
-      "dispositivo — nada se sube a ninguna nube y las copias de seguridad del " +
+      "dispositivo; nada se sube a ninguna nube y las copias de seguridad del " +
       "sistema están desactivadas para la app.\n" +
       "• Almacenamiento local cifrado: la base de datos de la app está cifrada " +
       "(SQLCipher) y su clave la guarda el almacén seguro del dispositivo, que se " +
@@ -667,7 +667,7 @@ const ANSWERS: AnswerTable = {
       "• Offline primeiro, zero rede por design: após o download inicial do modelo, " +
       "tudo roda no seu dispositivo. Sem conta, sem assinatura, sem analytics.\n" +
       "• Seus dados continuam seus: conversas, notas e memória vivem apenas neste " +
-      "dispositivo — nada é enviado para nenhuma nuvem e os backups do sistema " +
+      "dispositivo; nada é enviado para nenhuma nuvem e os backups do sistema " +
       "estão desativados para o app.\n" +
       "• Armazenamento local criptografado: o banco de dados do app é criptografado " +
       "(SQLCipher) e sua chave fica no cofre seguro do dispositivo, que se recusa " +
@@ -682,59 +682,59 @@ const ANSWERS: AnswerTable = {
   },
   roadmap: {
     en:
-      `Where ${APP_DISPLAY_NAME} is heading — direction, not promises (planned / ` +
+      `Where ${APP_DISPLAY_NAME} is heading: direction, not promises (planned / ` +
       "in exploration, no dates):\n\n" +
       // 0.1.76: «de amigo en amigo» ya está en la app como experimento
       // (docs/RELAY.md); falta probarlo con teléfonos reales y una revisión externa.
       "• Friend-to-friend messages (in the app as an experiment): testing on " +
       "real phones and an outside review of its cryptography.\n" +
-      "• Keep your identity, memory and permissions when you change phones — in " +
-      "exploration.\n" +
+      "• Keep your identity, memory and permissions when you change phones (in " +
+      "exploration).\n" +
       "• More local models to choose from, with easier switching.\n" +
       "• More interface languages (today: English, Spanish, Portuguese).\n" +
       "• Richer search over your own documents.\n" +
       "• Delegate tasks to your other devices, with your explicit approval each " +
       "time.\n\n" +
-      "Features land when they're proven — including on a real phone.",
+      "Features land when they're proven, including on a real phone.",
     es:
-      `Hacia dónde va ${APP_DISPLAY_NAME} — dirección, no promesas (planeado / ` +
+      `Hacia dónde va ${APP_DISPLAY_NAME}: dirección, no promesas (planeado / ` +
       "en exploración, sin fechas):\n\n" +
       "• Mensajes de amigo en amigo (ya en la app como experimento): probarlos " +
       "con teléfonos reales y una revisión externa de su criptografía.\n" +
-      "• Conservar tu identidad, memoria y permisos al cambiar de teléfono — en " +
-      "exploración.\n" +
+      "• Conservar tu identidad, memoria y permisos al cambiar de teléfono (en " +
+      "exploración).\n" +
       "• Más modelos locales para elegir, con cambio más fácil entre ellos.\n" +
       "• Más idiomas de interfaz (hoy: inglés, español, portugués).\n" +
       "• Búsqueda más potente en tus propios documentos.\n" +
       "• Delegar tareas a tus otros dispositivos, con tu aprobación explícita cada " +
       "vez.\n\n" +
-      "Las funciones llegan cuando están probadas — también en un teléfono real.",
+      "Las funciones llegan cuando están probadas, también en un teléfono real.",
     pt:
-      `Para onde ${APP_DISPLAY_NAME} está indo — direção, não promessas ` +
+      `Para onde ${APP_DISPLAY_NAME} está indo: direção, não promessas ` +
       "(planejado / em exploração, sem datas):\n\n" +
       "• Mensagens de amigo em amigo (já no app como experimento): testá-las " +
       "com telefones reais e uma revisão externa da sua criptografia.\n" +
-      "• Manter sua identidade, memória e permissões ao trocar de telefone — em " +
-      "exploração.\n" +
+      "• Manter sua identidade, memória e permissões ao trocar de telefone (em " +
+      "exploração).\n" +
       "• Mais modelos locais para escolher, com troca mais fácil entre eles.\n" +
       "• Mais idiomas de interface (hoje: inglês, espanhol, português).\n" +
       "• Busca mais poderosa nos seus próprios documentos.\n" +
       "• Delegar tarefas aos seus outros dispositivos, com sua aprovação explícita " +
       "a cada vez.\n\n" +
-      "Os recursos chegam quando estiverem testados — inclusive em um telefone real.",
+      "Os recursos chegam quando estiverem testados, inclusive em um telefone real.",
   },
   usage: {
     en:
       `How to use ${APP_DISPLAY_NAME}'s main features:\n\n` +
       "• Chat: just type and send. Use the stop button to interrupt. Long-press one " +
-      "of your messages to reuse it. Rate answers with thumbs up or down — it helps " +
+      "of your messages to reuse it. Rate answers with thumbs up or down; it helps " +
       "improve the app.\n" +
       "• Deep Research: turn it on in Settings, then ask a complex question. It " +
       "breaks the question into parts, researches each one against your offline " +
       "sources, and writes one unified answer with citations.\n" +
       "• Memory: tell me “remember that…” and I'll keep it for future chats. Memory " +
       "settings control session titles, conversation summaries and how many sessions " +
-      "are kept — and you can review or clear everything there.\n" +
+      "are kept, and you can review or clear everything there.\n" +
       "• Voice: enable voice input in Settings to dictate instead of typing; " +
       "read-aloud speaks answers back to you.\n" +
       "• Lock: the app asks for your system biometrics or PIN when opened and after " +
@@ -744,13 +744,13 @@ const ANSWERS: AnswerTable = {
       `Cómo usar las funciones principales de ${APP_DISPLAY_NAME}:\n\n` +
       "• Chat: escribe y envía. Usa el botón de detener para interrumpir. Mantén " +
       "pulsado uno de tus mensajes para reutilizarlo. Valora las respuestas con " +
-      "pulgar arriba/abajo — ayuda a mejorar la app.\n" +
+      "pulgar arriba/abajo; ayuda a mejorar la app.\n" +
       "• Deep Research: actívalo en Ajustes y haz una pregunta compleja. La divide " +
       "en partes, investiga cada una en tus fuentes offline y redacta una respuesta " +
       "unificada con citas.\n" +
       "• Memoria: dime «recuerda que…» y lo guardaré para futuros chats. Los ajustes " +
       "de memoria controlan los títulos de sesión, los resúmenes de conversación y " +
-      "cuántas sesiones se guardan — y puedes revisar o borrar todo ahí.\n" +
+      "cuántas sesiones se guardan, y puedes revisar o borrar todo ahí.\n" +
       "• Voz: activa la entrada de voz en Ajustes para dictar en vez de escribir; la " +
       "lectura en voz alta te lee las respuestas.\n" +
       "• Bloqueo: la app pide tu biometría o PIN del sistema al abrirla y tras " +
@@ -760,13 +760,13 @@ const ANSWERS: AnswerTable = {
       `Como usar os recursos principais do ${APP_DISPLAY_NAME}:\n\n` +
       "• Chat: digite e envie. Use o botão de parar para interromper. Toque e segure " +
       "uma das suas mensagens para reutilizá-la. Avalie as respostas com joinha " +
-      "para cima/baixo — ajuda a melhorar o app.\n" +
+      "para cima/baixo; ajuda a melhorar o app.\n" +
       "• Deep Research: ative em Ajustes e faça uma pergunta complexa. Ele divide a " +
       "pergunta em partes, pesquisa cada uma nas suas fontes offline e redige uma " +
       "resposta unificada com citações.\n" +
       "• Memória: diga «lembre-se de que…» e guardarei para conversas futuras. Os " +
       "ajustes de memória controlam os títulos de sessão, os resumos de conversa e " +
-      "quantas sessões são mantidas — e você pode revisar ou apagar tudo lá.\n" +
+      "quantas sessões são mantidas, e você pode revisar ou apagar tudo lá.\n" +
       "• Voz: ative a entrada de voz em Ajustes para ditar em vez de digitar; a " +
       "leitura em voz alta lê as respostas para você.\n" +
       "• Bloqueio: o app pede sua biometria ou PIN do sistema ao abrir e depois de " +

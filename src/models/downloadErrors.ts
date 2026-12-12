@@ -183,7 +183,7 @@ const EN_FALLBACK: Record<string, string> = {
   "downloadErrors.notFound":
     "The file is no longer available on the server (HTTP {{status}}). Retrying won't fix this.",
   "downloadErrors.httpErrorTransient":
-    "The server returned an error (HTTP {{status}}) after {{received}} of {{expected}}. You can retry — it may succeed later.",
+    "The server returned an error (HTTP {{status}}) after {{received}} of {{expected}}. You can retry; it may succeed later.",
   "downloadErrors.httpErrorPermanent":
     "The server returned an error (HTTP {{status}}) after {{received}} of {{expected}}. Retrying the same request won't help.",
   "downloadErrors.unpinnedSource":
@@ -191,13 +191,13 @@ const EN_FALLBACK: Record<string, string> = {
   "downloadErrors.unknownSourceContract":
     "This entry's download source is not a recognized safe source, so no network request was made. Retrying won't help until the catalog entry is fixed.",
   "downloadErrors.stalled":
-    "The download stalled (no progress for {{seconds}}s). Your progress ({{received}} of {{expected}}) is kept — retrying resumes where it stopped.",
+    "The download stalled (no progress for {{seconds}}s). Your progress ({{received}} of {{expected}}) is kept: retrying resumes where it stopped.",
   "downloadErrors.interrupted":
     "The download was interrupted after {{received}} of {{expected}}. The partial file was discarded, so retrying starts from the beginning.",
   "downloadErrors.insufficientStorage":
-    "There isn't enough free space on this phone for this download — it needs {{needed}} but only {{free}} is available. Free up space and try again.",
+    "There isn't enough free space on this phone for this download: it needs {{needed}} but only {{free}} is available. Free up space and try again.",
   "downloadErrors.cancelled":
-    "Verification was cancelled after {{received}} of {{expected}}. Nothing was deleted — you can verify again.",
+    "Verification was cancelled after {{received}} of {{expected}}. Nothing was deleted. You can verify again.",
 };
 
 /**

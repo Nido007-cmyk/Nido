@@ -161,7 +161,7 @@ export function analyzeTable(text: string, opts: AnalyzeOptions = {}): string {
   const out: string[] = [];
   out.push(
     `Tabla: ${data.length} filas × ${headers.length} columnas` +
-      (filters.length > 0 ? ` (filtro: ${opts.filter} — de ${rows.length} filas)` : "")
+      (filters.length > 0 ? ` (filtro: ${opts.filter}, de ${rows.length} filas)` : "")
   );
   out.push(`Columnas: ${headers.join(" | ")}`);
 
@@ -172,7 +172,7 @@ export function analyzeTable(text: string, opts: AnalyzeOptions = {}): string {
       if (nums.length === 0) return;
       const sum = nums.reduce((a, b) => a + b, 0);
       out.push(
-        `— ${h} (número): n=${nums.length}, suma=${fmt(sum)}, prom=${fmt(sum / nums.length)}, ` +
+        `• ${h} (número): n=${nums.length}, suma=${fmt(sum)}, prom=${fmt(sum / nums.length)}, ` +
           `min=${fmt(Math.min(...nums))}, max=${fmt(Math.max(...nums))}`
       );
     } else {
@@ -183,7 +183,7 @@ export function analyzeTable(text: string, opts: AnalyzeOptions = {}): string {
       }
       const top = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
       out.push(
-        `— ${h} (texto): ${freq.size} valores únicos` +
+        `• ${h} (texto): ${freq.size} valores únicos` +
           (top.length > 0 ? `; top: ${top.map(([v, c]) => `«${v}»(${c})`).join(", ")}` : "")
       );
     }
