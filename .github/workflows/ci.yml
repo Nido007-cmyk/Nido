@@ -75,6 +75,10 @@ jobs:
       # (README, ARCHITECTURE) anuncia la versión de package.json
       # (AGENTS.md, «Publishing a version», punto 9).
       - run: node scripts/check-public-face.mjs
+      # Auditoría de la casa sobre la 0.1.146 (A-04): paridad de reglas
+      # de los enrutadores por idioma, con las asimetrías gramaticales
+      # declaradas con su número exacto y su razón.
+      - run: node scripts/check-rule-census.mjs --github
       - run: npm run verify:pins
       # 0.1.60: cada regla firme de la constitución tiene sus comprobaciones.
       - run: node scripts/check-constitution.mjs --github

@@ -444,6 +444,10 @@ const STARTER_RULES: Array<{ re: RegExp; tool: "note" | "reminder" | "message"; 
   { re: new RegExp(`^${POLITE}lembre-me de$`, "i"), tool: "reminder", lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:cria|faz|fa[çc]a|p[õo]e|coloca) um lembrete$`, "i"), tool: "reminder", lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:save|take|make|write|add|create)(?:\\s+a)?\\s+note:?\\s*$`, "i"), tool: "note", lang: "en" },
+  // Auditoría 0.1.146 (A-04): gemelas de «ponme un recordatorio» y de
+  // «nota:» que el inglés no tenía.
+  { re: new RegExp(`^${POLITE}(?:set|create|make|add)(?:\\s+me)?\\s+a\\s+reminder$`, "i"), tool: "reminder", lang: "en" },
+  { re: new RegExp(`^${POLITE}note\\s*:$`, "i"), tool: "note", lang: "en" },
   // Sin verbos pelados de una palabra («anota», «apunta»): la suite
   // adversaria de la casa los sella como demasiado ambiguos para
   // disparar nada. Solo formas con su objeto o la locución entera.
@@ -560,11 +564,19 @@ const MEMORY_FORGET_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(?:forget|delete from your memory|erase from your memory)\s+(?!(?:it|that|about it|about that|this)$).{2,}/i, lang: "en" },
   // EN con el objeto primero: «delete my address from your memory».
   { re: /^(?:delete|erase|remove)\s+(?:my|the)\s+.{2,}?\s+from\s+(?:your|the)\s+memory$/i, lang: "en" },
+  // Auditoría 0.1.146 (A-04): las gemelas de las dos familias que solo
+  // tenía el español: «remove from your memory …» y «delete the fact …».
+  { re: /^(?:remove|delete|erase|clear)\s+from\s+(?:your|my|the)\s+memory\s+(?!(?:it|that|this)$).{2,}/i, lang: "en" },
+  { re: /^(?:delete|remove|erase)\s+(?:the|that|this)\s+fact\s+(?!(?:it|that|this)$).{2,}/i, lang: "en" },
   { re: /^(?:esque[cç]a|esquece|apaga da (?:sua )?mem[oó]ria|apague da mem[oó]ria)\s+(?!(?:isso|isto)$).{2,}/i, lang: "pt" },
   // B18 (barrido «revisa todo», clase 1): PT con el objeto primero,
   // espejo de es/en: «apaga meu endereço da memória» y «exclui meu
   // endereço da memória» daban null y la orden caía al modelo.
   { re: /^(?:apaga|apague|exclui|exclua|elimina|deleta|remove)\s+(?:meu|minha|o|a|esse|essa|este|esta)\s+.{2,}?\s+da\s+(?:sua\s+)?mem[oó]ria$/i, lang: "pt" },
+  // Auditoría 0.1.146 (A-04): gemelas de «elimina de la memoria …» y
+  // «borra el hecho …».
+  { re: /^(?:exclui|exclua|remove|remova|tira|tire|deleta|delete)\s+da\s+(?:sua\s+|minha\s+)?mem[oó]ria\s+(?!(?:isso|isto)$).{2,}/i, lang: "pt" },
+  { re: /^(?:apaga|apague|exclui|exclua|remove|remova|deleta)\s+(?:o|esse|este)\s+fato\s+(?!(?:isso|isto)$).{2,}/i, lang: "pt" },
 ];
 
 // --------------------------------------------------------------- tiempo
@@ -925,6 +937,15 @@ const NIDO_SEND_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   // 0.1.32 (paridad es/en/pt): las formas con marca que solo tenía un idioma.
   { re: new RegExp(`^${POLITE}(?:manda|mande|envia|envie|escreve|escreva)\\s+(?:pelo|via)\\s+nido\\s+(?:para|pra|pro)\\s+(?:o\\s+|a\\s+)?(.+?)(?:${SEP}(.+))?$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:send|write)\\s+(?:on|via|through|by)\\s+nido\\s+to\\s+(.+?)(?:${SEP}(.+))?$`, "is"), lang: "en" },
+  // Auditoría 0.1.146 (A-04): el portugués tenía 5 formas frente a las 9
+  // del español y el inglés. Estas cuatro son las gemelas marcadas que
+  // faltaban: el destinatario antes de «pelo NIDO», la mensaje antes de
+  // «pelo NIDO», y «diz para a Ana pelo NIDO que…». Van ANTES de las
+  // formas sin marca, que si no se quedaban «Ana pelo nido» como nombre.
+  { re: new RegExp(`^${POLITE}(?:manda|mande|envia|envie)\\s+(?:para|pra|pro)\\s+(?:o\\s+|a\\s+)?(.+?)\\s+(?:uma\\s+)?mensagem\\s+(?:pelo|no|via)\\s+nido(?:${SEP}(.+))?$`, "is"), lang: "pt" },
+  { re: new RegExp(`^${POLITE}(?:manda|mande|envia|envie|escreve|escreva)\\s+(?:para|pra|pro)\\s+(?:o\\s+|a\\s+)?(.+?)\\s+(?:pelo|no|via)\\s+nido(?:${SEP}(.+))?$`, "is"), lang: "pt" },
+  { re: new RegExp(`^${POLITE}(?:manda|mande|envia|envie)\\s+(?:uma\\s+)?mensagem\\s+(?:para|pra|pro)\\s+(?:o\\s+|a\\s+)?(.+?)\\s+(?:pelo|no|via)\\s+nido(?:${SEP}(.+))?$`, "is"), lang: "pt" },
+  { re: new RegExp(`^${POLITE}(?:diz|diga|fala|fale)\\s+(?:para|pra|pro|à|ao)\\s+(?:o\\s+|a\\s+)?(.+?)\\s+(?:pelo|via)\\s+nido(?:${SEP}|\\s+)(.+)$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}send\\s+(.+?)\\s+(?:a\\s+)?nido\\s+message(?:${SEP}(.+))?$`, "is"), lang: "en" },
   // 0.1.20 (P3-12): sin la marca «por NIDO». NIDO es el ÚNICO canal de
   // mensajería del agente (llamar y buscar contactos ya resuelven por
@@ -1119,6 +1140,8 @@ const NOTE_SEARCH_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^busca(?:r)?\s+(.+?)\s+en\s+(?:mis\s+|tus\s+)?notas$/i, lang: "es" },
   { re: /^busca(?:r)?\s+(?:en\s+)?(?:mis\s+|las\s+)?notas?\s+(?:sobre\s+|de\s+|la\s+|el\s+)?(.+)$/i, lang: "es" },
   { re: /^encuentra\s+(?:en\s+)?(?:mis\s+)?notas?\s+(?:sobre\s+|de\s+)?(.+)$/i, lang: "es" },
+  // Auditoría 0.1.146 (A-04): gemela de «find X in my notes».
+  { re: /^encuentra\s+(.+?)\s+en\s+(?:mis\s+)?notas$/i, lang: "es" },
   { re: /^search\s+(.+?)\s+in\s+(?:my\s+)?notes$/i, lang: "en" },
   { re: /^search\s+(?:my\s+)?notes?\s+(?:for\s+|about\s+)?(.+)$/i, lang: "en" },
   { re: /^find\s+(.+?)\s+in\s+(?:my\s+)?notes$/i, lang: "en" },
@@ -1126,6 +1149,8 @@ const NOTE_SEARCH_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^procur(?:a|e|ar)\s+(.+?)\s+nas\s+(?:minhas\s+)?notas$/i, lang: "pt" },
   { re: /^procur(?:a|e|ar)\s+(?:nas\s+)?(?:minhas\s+)?notas?\s+(?:sobre\s+|por\s+)?(.+)$/i, lang: "pt" },
   { re: /^busc(?:a|e|ar)\s+(?:nas\s+)?(?:minhas\s+)?notas?\s+(?:sobre\s+)?(.+)$/i, lang: "pt" },
+  // Auditoría 0.1.146 (A-04): gemela de «busca X en mis notas».
+  { re: /^(?:busc|encontr)(?:a|e|ar)\s+(.+?)\s+nas\s+(?:minhas\s+)?notas$/i, lang: "pt" },
 ];
 const CUR_SRC = "pesos?|d[oó]lar(?:es)?|dollars?|euros?|reales|reais|libras?|pounds?|yenes?|yens?|francos?|francs?|soles|quetzales|bol[ií]vares|usd|mxn|eur|brl|gbp|jpy|cad|chf";
 const CURRENCY_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
@@ -1535,6 +1560,9 @@ type Key =
   | "notesHeader"
   | "noteNotFound"
   | "noteWhich"
+  | "numberWhich"
+  | "numberAsThousands"
+  | "numberAsDecimal"
   | "calNone"
   | "calHeader"
   | "calAskWhen"
@@ -1570,6 +1598,7 @@ type Key =
   | "personSaveFailed"
   | "personSavePartial"
   | "factSaveFailed"
+  | "memoryUnreadable"
   | "personDateNote"
   | "selfNameSaved"
   | "noteDeleted"
@@ -1582,6 +1611,7 @@ type Key =
   | "deleteWhichNote"
   | "deleteWhichReminder"
   | "noteSearchHeader"
+  | "noteSearchTitlesOnly"
   | "noteSearchNone"
   | "currencyOffline"
   | "memoryForgetHelp"
@@ -1622,6 +1652,12 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     es: " No pude guardar a {{names}} por un problema con la base de datos; las demás personas sí quedaron guardadas, no hace falta repetirlas.",
     en: " I couldn't save {{names}} because of a database problem; the other people were saved, no need to repeat them.",
     pt: " Não consegui salvar {{names}} por um problema no banco de dados; as outras pessoas foram salvas, não precisa repeti-las.",
+  },
+  // Auditoría 0.1.146 (A-02): espejo de factSaveFailed para la lectura.
+  memoryUnreadable: {
+    es: "\n\nAviso: no pude leer tu memoria guardada en este turno, así que esta respuesta no la tiene en cuenta. Si se repite, revisa «Mi memoria» en el menú.",
+    en: "\n\nNote: I couldn't read your saved memory this turn, so this answer doesn't take it into account. If it keeps happening, check “My Memory” in the menu.",
+    pt: "\n\nAviso: não consegui ler sua memória salva neste turno, então esta resposta não a leva em conta. Se continuar, confira “Minha memória” no menu.",
   },
   factSaveFailed: {
     es: "No pude guardar eso en mi memoria por un problema con la base de datos. Inténtalo de nuevo.",
@@ -1682,6 +1718,11 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     es: "¿Cuál recordatorio quieres borrar?",
     en: "Which reminder do you want to delete?",
     pt: "Qual lembrete você quer apagar?",
+  },
+  noteSearchTitlesOnly: {
+    es: "\n\n(Solo busqué en los títulos: no pude leer el contenido de las notas en este momento.)",
+    en: "\n\n(I only searched the titles: I couldn't read the content of your notes just now.)",
+    pt: "\n\n(Só procurei nos títulos: não consegui ler o conteúdo das notas agora.)",
   },
   noteSearchHeader: {
     es: "Esto encontré en tus notas sobre «{{q}}»:",
@@ -1790,6 +1831,22 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
   },
   noteNotFound: { es: "No encontré ninguna nota que se llame «{{q}}».", en: "I couldn't find a note called “{{q}}”.", pt: "Não encontrei nenhuma nota chamada “{{q}}”." },
   noteWhich: { es: "Hay varias notas que coinciden. ¿Cuál?", en: "Several notes match. Which one?", pt: "Várias notas correspondem. Qual?" },
+  // Auditoría 0.1.146 (A-01): «1.000» o «12,500» admiten dos lecturas.
+  numberWhich: {
+    es: "Ese número se puede leer de dos maneras. ¿Cuál quieres decir?",
+    en: "That number can be read two ways. Which one do you mean?",
+    pt: "Esse número pode ser lido de duas formas. Qual você quer dizer?",
+  },
+  numberAsThousands: {
+    es: "«{{raw}}» como {{n}} (separador de miles)",
+    en: "“{{raw}}” as {{n}} (thousands separator)",
+    pt: "«{{raw}}» como {{n}} (separador de milhar)",
+  },
+  numberAsDecimal: {
+    es: "«{{raw}}» como {{n}} (con decimales)",
+    en: "“{{raw}}” as {{n}} (decimal)",
+    pt: "«{{raw}}» como {{n}} (com decimais)",
+  },
   calNone: {
     es: "No tienes eventos {{range}}.",
     en: "You have no events {{range}}.",
@@ -2004,10 +2061,14 @@ export function forgetQueryOf(t: string): string {
     .trim()
     .replace(/(?<![.!?])[.!?]+$/, "")
     .replace(/^(?:por\s+favor[,\s]+|please[,\s]+)/i, "")
-    .replace(/^(?:olv[ií]date\s+de|olvida|borra|elimina|quita|apaga|forget(?:\s+about)?|delete|erase|remove|esque[cç]a|esquece|apague|apaga|exclui|exclua|deleta|remove)\s+/i, "")
+    .replace(/^(?:olv[ií]date\s+de|olvida|borra|elimina|quita|apaga|forget(?:\s+about)?|delete|erase|remove|clear|esque[cç]a|esquece|apague|apaga|exclui|exclua|deleta|remova|tira|tire)\s+/i, "")
     .replace(/^(?:de|from|da)\s+(?:la\s+|tu\s+|mi\s+|your\s+|the\s+|sua\s+)?(?:memoria|memory|mem[oó]ria)\s+/i, "")
     .replace(/(?<!\s)\s+(?:de|from|da)\s+(?:la\s+|tu\s+|mi\s+|your\s+|the\s+|sua\s+)?(?:memoria|memory|mem[oó]ria)$/i, "")
     .replace(/^(?:el|ese|este)\s+hecho\s+(?:de\s+(?:que\s+)?)?/i, "")
+    // Auditoría 0.1.146 (A-04): las gemelas en inglés y portugués de
+    // «el hecho de…» («the fact about…», «o fato da…»).
+    .replace(/^(?:the|that|this)\s+fact\s+(?:about\s+|of\s+|that\s+)?/i, "")
+    .replace(/^(?:o|esse|este)\s+fato\s+(?:de\s+|da\s+|do\s+|sobre\s+|que\s+)?/i, "")
     .replace(/^(?:que|that|about)\s+/i, "")
     .trim();
 }
@@ -2063,7 +2124,17 @@ export interface ToolRouterOutcome {
 }
 
 function norm(s: string): string {
-  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+  // Auditoría 0.1.146 (A-05): medido en Hermes, lo caro de normalizar
+  // cuerpos de notas no era la descomposición NFD sino `/\s+/g`, que
+  // sustituye CADA espacio suelto por otro espacio (~134 ms en 1,5 MB
+  // de notas). Ahora solo se tocan las tiras de 2 o más y los blancos
+  // que no son el espacio normal: el mismo resultado, ~3 veces menos.
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/\s{2,}|[^\S ]/g, " ")
+    .trim();
 }
 
 // 0.1.24 (auditoría de alcanzabilidad, H-4): leer/buscar/borrar notas
@@ -2123,9 +2194,20 @@ export interface ChoiceCandidate {
   label: string;
   /** Texto para casar la respuesta del usuario (el título del ítem). */
   match: string;
+  /**
+   * Auditoría 0.1.146 (A-01): palabras sueltas que también eligen
+   * esta candidata («mil», «decimal», «1000»), ya normalizadas.
+   */
+  aliases?: string[];
 }
 export interface PendingChoice {
-  action: "noteRead" | "noteDelete" | "reminderDelete";
+  /**
+   * «numberReading» (auditoría 0.1.146, A-01): la pregunta «¿qué número
+   * quieres decir?» ante «1.000» o «12,500». Cada candidata lleva en
+   * `match` el texto del turno con una de las dos lecturas; elegirla
+   * vuelve a rutear ese texto (agentLoop.ts).
+   */
+  action: "noteRead" | "noteDelete" | "reminderDelete" | "numberReading";
   candidates: ChoiceCandidate[];
   lang: RouterLang;
   /** 0.1.37: cuándo se preguntó (caduca a los 3 minutos). */
@@ -2152,6 +2234,38 @@ function stashChoice(
   // cerrada por dos sitios.
   if (deps.choiceStore && !deps.unattended) deps.choiceStore.current = { action, candidates, lang, at: Date.now() };
 }
+
+/**
+ * Auditoría 0.1.146 (A-01): siembra la pregunta «¿qué número quieres
+ * decir?» con las dos lecturas y devuelve su texto. Pasa por
+ * stashChoice, así que un turno sin persona no deja nada sembrado.
+ */
+export function askNumberReading(
+  deps: Pick<ToolRouterDeps, "choiceStore" | "unattended">,
+  reading: { raw: string; thousandsText: string; decimalText: string; thousandsValue: string; decimalValue: string },
+  lang: RouterLang
+): string {
+  const decimalShown = lang === "en" ? reading.decimalValue : reading.decimalValue.replace(".", ",");
+  const candidates: ChoiceCandidate[] = [
+    {
+      id: "thousands",
+      label: routerMessage("numberAsThousands", lang, { raw: reading.raw, n: reading.thousandsValue }),
+      match: reading.thousandsText,
+      aliases: [norm(reading.thousandsValue), ...NUMBER_THOUSANDS_WORDS],
+    },
+    {
+      id: "decimal",
+      label: routerMessage("numberAsDecimal", lang, { raw: reading.raw, n: decimalShown }),
+      match: reading.decimalText,
+      aliases: [norm(decimalShown), norm(reading.decimalValue), ...NUMBER_DECIMAL_WORDS],
+    },
+  ];
+  stashChoice(deps as ToolRouterDeps, "numberReading", candidates, lang);
+  return choiceQuestionText({ action: "numberReading", candidates, lang });
+}
+
+const NUMBER_THOUSANDS_WORDS = ["mil", "miles", "millar", "millares", "thousand", "thousands", "milhar", "milhares"];
+const NUMBER_DECIMAL_WORDS = ["decimal", "decimales", "decimals", "decimais", "coma", "comma", "virgula", "punto", "point", "ponto"];
 
 const CHOICE_CANCEL_WORDS = new Set([
   "cancelar", "cancela", "cancel", "ninguno", "ninguna", "none", "neither",
@@ -2186,6 +2300,14 @@ export function resolveChoiceReply(text: string, candidates: ChoiceCandidate[]):
     const exactLong = candidates.findIndex((c) => norm(c.match) === t);
     return exactLong >= 0 ? { type: "pick", index: exactLong } : null;
   }
+  // Auditoría 0.1.146 (A-01): un alias elige solo si apunta a una única
+  // candidata («mil», «decimal», «1000», «1»). Va antes que los
+  // ordinales: la lista del número no está numerada y «1» es el valor
+  // que la persona escribe, no «la primera».
+  const aliasHits = candidates
+    .map((c, i) => ((c.aliases ?? []).some((a) => tokens.includes(a) || a === t) ? i : -1))
+    .filter((i) => i >= 0);
+  if (aliasHits.length === 1) return { type: "pick", index: aliasHits[0]! };
   for (const w of tokens) {
     if (/^\d+$/.test(w)) {
       const idx = Number(w) - 1;
@@ -2196,6 +2318,9 @@ export function resolveChoiceReply(text: string, candidates: ChoiceCandidate[]):
   }
   const exact = candidates.findIndex((c) => norm(c.match) === t);
   if (exact >= 0) return { type: "pick", index: exact };
+  // Con alias declarados, el título no se casa por partes: el título
+  // es la frase entera reescrita, no un nombre que se pueda abreviar.
+  if (candidates.some((c) => c.aliases)) return null;
   const variants = queryVariants(t);
   const hits = candidates.filter((c) => {
     const m = norm(c.match);
@@ -2240,13 +2365,53 @@ function isNewCommand(text: string, now: Date): boolean {
 
 /** El texto de la pregunta «¿cuál?», para repetirla tal cual se hizo. */
 export function choiceQuestionText(pending: PendingChoice): string {
-  const key = pending.action === "reminderDelete" ? "reminderWhich" : "noteWhich";
+  const key =
+    pending.action === "reminderDelete" ? "reminderWhich" : pending.action === "numberReading" ? "numberWhich" : "noteWhich";
   return `${routerMessage(key, pending.lang)}\n${pending.candidates.map((c) => `• ${c.label}`).join("\n")}`;
 }
 
-/** ¿El término (o su equivalente en otro idioma) está en el texto? */
-function termMatches(haystackNorm: string, termNorm: string): boolean {
-  return queryVariants(termNorm).some((v) => haystackNorm.includes(v));
+/**
+ * Auditoría 0.1.146 (A-05): las variantes de la consulta se calculaban
+ * de nuevo DENTRO del filtro, una vez por nota, y el título se
+ * normalizaba dos veces por nota. Ahora lo invariante se calcula una
+ * sola vez por búsqueda.
+ */
+export function titleMatcher(qNorm: string): (title: string) => boolean {
+  const variants = queryVariants(qNorm);
+  const longQuery = qNorm.length >= 4;
+  return (title) => {
+    const t = norm(title);
+    return variants.some((v) => t.includes(v)) || (longQuery && qNorm.includes(t));
+  };
+}
+
+/**
+ * Auditoría 0.1.146 (A-06): la pregunta «¿cuál?» por coincidencia
+ * parcial ofrecía 8 candidatas y la pregunta sin objetivo 20: con 9
+ * coincidencias la novena no se podía elegir. Un solo tope para todas.
+ */
+export const CHOICE_LIST_CAP = 20;
+
+/**
+ * La búsqueda de notas por contenido (pura, para medirla en V8 y en
+ * Hermes). Auditoría 0.1.146 (A-05): cada nota se normalizaba hasta
+ * tres veces y las variantes de cada término se recalculaban por nota;
+ * ahora hay un texto normalizado por nota y las variantes se calculan
+ * una vez por búsqueda.
+ */
+export function searchNotes<T extends { title: string; body: string }>(notes: T[], query: string): T[] {
+  const q = norm(query);
+  // Términos sin repetir: «pan pan pan…» (4.000 caracteres) eran mil
+  // comprobaciones iguales por nota.
+  const terms = [...new Set(q.split(" ").filter((w) => w.length >= 3))];
+  const hays = notes.map((n) => `${norm(n.title)} ${norm(n.body)}`);
+  const termVariants = terms.map((w) => queryVariants(w));
+  const hasTerm = (h: string, k: number) => termVariants[k].some((v) => h.includes(v));
+  // 0.1.24 (H-4): un término casa también por su equivalente en
+  // otro idioma («flowers» encuentra la nota de «flores»).
+  const direct = notes.filter((_, i) => hays[i].includes(q) || (terms.length === 1 && hasTerm(hays[i], 0)));
+  if (direct.length > 0 || terms.length <= 1) return direct;
+  return notes.filter((_, i) => terms.every((_w, k) => hasTerm(hays[i], k)));
 }
 
 /**
@@ -2464,15 +2629,14 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         const q = norm(action.query);
         // 0.1.24 (H-4): la consulta se expande a sus equivalentes
         // ES/EN/PT — la nota puede estar guardada en otro idioma.
-        const matches = notes.filter(
-          (n) => queryVariants(q).some((v) => norm(n.title).includes(v)) || (q.length >= 4 && q.includes(norm(n.title))),
-        );
+        const matchTitle = titleMatcher(q);
+        const matches = notes.filter((n) => matchTitle(n.title));
         const exact = matches.filter((n) => norm(n.title) === q);
         const chosen = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : null;
         if (!chosen) {
           if (matches.length === 0) return say(routerMessage("noteNotFound", lang, { q: action.query }));
-          stashChoice(deps, "noteRead", matches.slice(0, 8).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-          return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, 8).map((n) => `• ${n.title}`).join("\n")}`);
+          stashChoice(deps, "noteRead", matches.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
+          return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
         }
         const out = await run("read_note", { id: chosen.id });
         return out.ok ? say(out.text) : failure(out);
@@ -2539,23 +2703,22 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
           }
           const q = norm(action.target.query);
           // 0.1.24 (H-4): equivalentes entre idiomas también al borrar.
-          const matches = notes.filter(
-            (n) => queryVariants(q).some((v) => norm(n.title).includes(v)) || (q.length >= 4 && q.includes(norm(n.title))),
-          );
+          const matchTitle = titleMatcher(q);
+          const matches = notes.filter((n) => matchTitle(n.title));
           const exact = matches.filter((n) => norm(n.title) === q);
           const chosen = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : null;
           if (!chosen) {
             if (matches.length === 0) return say(routerMessage("noteNotFound", lang, { q: action.target.query }));
-            stashChoice(deps, "noteDelete", matches.slice(0, 8).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-            return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, 8).map((n) => `• ${n.title}`).join("\n")}`);
+            stashChoice(deps, "noteDelete", matches.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
+            return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
           }
           return deleteSet([{ id: chosen.id, label: chosen.title }], "delete_note", "title",
             (label) => routerMessage("noteDeleted", lang, { title: label }), () => "");
         }
         if (notes.length === 0) return say(routerMessage("noNotes", lang));
         if (action.target.type === "ask" && notes.length > 1) {
-          stashChoice(deps, "noteDelete", notes.slice(0, 20).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-          return say(`${routerMessage("deleteWhichNote", lang)}\n${notes.slice(0, 20).map((n) => `• ${n.title}`).join("\n")}`);
+          stashChoice(deps, "noteDelete", notes.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
+          return say(`${routerMessage("deleteWhichNote", lang)}\n${notes.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
         }
         return deleteSet(notes.map((n) => ({ id: n.id, label: n.title })), "delete_note", "title",
           (label) => routerMessage("noteDeleted", lang, { title: label }),
@@ -2579,13 +2742,13 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
           const chosen = matches.length === 1 ? matches[0] : null;
           if (!chosen) {
             if (matches.length === 0) return say(routerMessage("reminderNotFound", lang, { q: action.target.query }));
-            stashChoice(deps, "reminderDelete", matches.slice(0, 8).map((r) => {
+            stashChoice(deps, "reminderDelete", matches.slice(0, CHOICE_LIST_CAP).map((r) => {
               const when = r.dueAt
             ? (r.repeat ? reminderRepeatWhen(r.dueAt, r.repeat, lang) : reminderWhen(r.dueAt, lang)).trim()
             : routerMessage("reminderNoDate", lang);
               return { id: r.id, label: `${r.text} (${when})`, match: r.text };
             }), lang);
-            const lines = matches.slice(0, 8).map((r) => {
+            const lines = matches.slice(0, CHOICE_LIST_CAP).map((r) => {
               const when = r.dueAt
             ? (r.repeat ? reminderRepeatWhen(r.dueAt, r.repeat, lang) : reminderWhen(r.dueAt, lang)).trim()
             : routerMessage("reminderNoDate", lang);
@@ -2621,13 +2784,13 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
             )
           );
         if (action.target.type === "ask" && items.length > 1) {
-          stashChoice(deps, "reminderDelete", items.slice(0, 20).map((r) => {
+          stashChoice(deps, "reminderDelete", items.slice(0, CHOICE_LIST_CAP).map((r) => {
             const when = r.dueAt
             ? (r.repeat ? reminderRepeatWhen(r.dueAt, r.repeat, lang) : reminderWhen(r.dueAt, lang)).trim()
             : routerMessage("reminderNoDate", lang);
             return { id: r.id, label: `${r.text} (${when})`, match: r.text };
           }), lang);
-          const lines = items.slice(0, 20).map((r) => {
+          const lines = items.slice(0, CHOICE_LIST_CAP).map((r) => {
             const when = r.dueAt
             ? (r.repeat ? reminderRepeatWhen(r.dueAt, r.repeat, lang) : reminderWhen(r.dueAt, lang)).trim()
             : routerMessage("reminderNoDate", lang);
@@ -2643,29 +2806,29 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
       case "noteSearch": {
         // Sin proveedor con cuerpo, se degrada a buscar en títulos
         // (honesto: menos alcance, nunca un «no pude» seco).
-        const full = await deps.listNotesFull?.().catch(() => null);
+        // Auditoría 0.1.146 (caza de la familia A-02): si el proveedor
+        // con cuerpo existe pero falla, la búsqueda bajaba a los títulos
+        // en silencio y «no encontré nada» podía ser falso. Ahora se dice.
+        let bodyUnreadable = false;
+        const full = deps.listNotesFull
+          ? await deps.listNotesFull().catch((e: unknown) => {
+              bodyUnreadable = true;
+              console.warn("[toolRouter] listNotesFull falló; búsqueda solo en títulos:", e);
+              return null;
+            })
+          : null;
         const notes = full ?? ((await deps.listNotes?.()) ?? []).map((n) => ({ id: n.id, title: n.title, body: "" }));
+        const titlesOnly = bodyUnreadable ? routerMessage("noteSearchTitlesOnly", lang) : "";
         uses.push({ name: "list_notes", result: `${notes.length} notes searched` });
         if (notes.length === 0) return say(routerMessage("noNotes", lang));
-        const q = norm(action.query);
-        const terms = q.split(" ").filter((w) => w.length >= 3);
-        const hay = (n: { title: string; body: string }) => `${norm(n.title)} ${norm(n.body)}`;
-        // 0.1.24 (H-4): un término casa también por su equivalente en
-        // otro idioma («flowers» encuentra la nota de «flores»).
-        let matches = notes.filter((n) => hay(n).includes(q) || (terms.length === 1 && termMatches(hay(n), terms[0])));
-        if (matches.length === 0 && terms.length > 1) {
-          matches = notes
-            .map((n) => ({ n, score: terms.reduce((acc, w) => acc + (termMatches(hay(n), w) ? 1 : 0), 0) }))
-            .filter((x) => x.score === terms.length)
-            .map((x) => x.n);
-        }
-        if (matches.length === 0) return say(routerMessage("noteSearchNone", lang, { q: action.query }));
+        const matches = searchNotes(notes, action.query);
+        if (matches.length === 0) return say(routerMessage("noteSearchNone", lang, { q: action.query }) + titlesOnly);
         const lines = matches.slice(0, 8).map((n) => {
           const body = n.body.trim();
           const excerpt = body && norm(body) !== norm(n.title) ? body.slice(0, 160) : "";
           return `• ${n.title}${excerpt ? `: ${excerpt}` : ""}`;
         });
-        return say(`${routerMessage("noteSearchHeader", lang, { q: action.query })}\n${lines.join("\n")}`);
+        return say(`${routerMessage("noteSearchHeader", lang, { q: action.query })}\n${lines.join("\n")}${titlesOnly}`);
       }
 
       case "memoryForgetHelp":

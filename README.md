@@ -369,9 +369,13 @@ reading column instead of stretching across the whole width.
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
-   and 1.1 GB depending on your phone's memory and language. This is the
-   only time it needs the internet. The emergency numbers and the
-   first-aid guides already work before that download, offline.
+   and 1.1 GB depending on your phone's memory and language. That is the
+   only download it needs. After it, NIDO works offline and only goes
+   back to the internet when you choose to download something more:
+   another chat model, the voice or photo models, or a knowledge pack.
+   There is no automatic update check: an update is a new APK you
+   install. The emergency numbers and the first-aid guides already work
+   before that first download, offline.
 
 ## NIDO on your computer
 

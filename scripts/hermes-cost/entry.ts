@@ -8,7 +8,7 @@
 // escribe el tiempo de cada una. «SLOW» marca más de 20 ms.
 import "./shim";
 import { classifyIntent } from "../../src/agent/loop/intent";
-import { extractToolAction } from "../../src/agent/loop/toolRouter";
+import { extractToolAction, searchNotes, titleMatcher } from "../../src/agent/loop/toolRouter";
 import { extractCalcAction, extractReminderAction, extractTimerAction } from "../../src/agent/loop/actionRouter";
 import { extractContactAction } from "../../src/agent/loop/contactRouter";
 declare const print: (s: string) => void;
@@ -38,4 +38,35 @@ for (const k in shapes) for (const e in ex) {
   const d = Date.now() - t;
   print((d > 20 ? "SLOW " : "ok ") + N + " " + e + "/" + k + " " + d + " ms");
 }
+}
+
+// Auditoría de la casa sobre la 0.1.146 (A-05): la ejecución también se
+// mide, no solo los extractores. runToolAction es asíncrona y el Hermes de
+// línea de órdenes no vacía la cola de promesas de forma fiable; por eso se
+// miden aquí las dos funciones puras que recorren las notas y que
+// runToolAction llama (searchNotes para buscar, titleMatcher para leer y
+// borrar por título). La ejecución completa se mide en V8 en
+// routerCost.test.ts.
+const NOTES = Array.from({ length: 1500 }, (_, i) => ({
+  id: "n" + i,
+  title: "Nota " + i + " receta de pan con flores " + (i % 7),
+  body: "Harina, agua, sal y levadura; amasar diez minutos y dejar reposar. ".repeat(15),
+}));
+const QUERIES: Record<string, string> = {
+  notes_common: "receta flores",
+  notes_none: "bicicleta montaña",
+  notes_words: "pan ".repeat(1000),
+  notes_letters: "x".repeat(4000),
+};
+for (const k in QUERIES) {
+  const q = QUERIES[k];
+  for (const [name, fn] of [
+    ["search", () => searchNotes(NOTES, q)],
+    ["title", () => { const m = titleMatcher(q.toLowerCase()); return NOTES.filter((n) => m(n.title)); }],
+  ] as Array<[string, () => unknown]>) {
+    const t = Date.now();
+    try { fn(); } catch (err) { print("ERR run/" + name + " " + k + " " + err); }
+    const d = Date.now() - t;
+    print((d > 20 ? "SLOW " : "ok ") + "4000 run/" + name + "/" + k + " " + d + " ms");
+  }
 }
