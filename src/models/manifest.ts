@@ -452,7 +452,8 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
     // match the sha256/sizeBytes above — LFS oid verified via the HF API at
     // that commit. The downloader fetches /resolve/<revision>/, never the
-    // mutable /resolve/6d70da17e749a471ccb62ade694486011a75cda3/ branch pointer.
+    // mutable /resolve/main/ branch pointer (since E-B2 the URL above names
+    // the commit itself).
     revision: "6d70da17e749a471ccb62ade694486011a75cda3",
     license: "MIT",
     description: "Powerful. Best for complex reasoning and detailed analysis. Slower, uses more storage (~2.4GB).",
@@ -634,7 +635,8 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // C/F2 (2026-10-05): pinned to the Hugging Face commit whose file bytes
     // match the sha256/sizeBytes above (LFS oid verified via the HF API at
     // that commit). The downloader fetches /resolve/<revision>/, never the
-    // mutable /resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/ branch pointer.
+    // mutable /resolve/main/ branch pointer (since E-B2 the URL above names
+    // the commit itself).
     revision: "41ba88dbac95fed2528c92514c131d73eb5a174b",
     license: "Apache-2.0",
     description:
