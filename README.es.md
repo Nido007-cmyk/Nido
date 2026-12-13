@@ -415,7 +415,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 NIDO también vive en Windows, con la misma promesa: sin conexión,
 privado, sin cuentas, y con espacio para los modelos grandes que una
 computadora sí puede cargar. Consigue la versión actual de Windows,
-[v0.1.5-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.5-alpha),
+[v0.1.6-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.6-alpha),
 en el repositorio de PC.
 
 ## Privacidad y seguridad
