@@ -400,7 +400,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderBottomColor: colors.border.default,
     backgroundColor: colors.bg.cardElevated,
   },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
+  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
   headerSubtitle: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
   closeBtn: {

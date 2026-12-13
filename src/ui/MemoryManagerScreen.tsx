@@ -399,6 +399,7 @@ const getStyles = (colors: Colors) => {
       flexDirection: "row",
       alignItems: "center",
       gap: calmSpacing.cozy,
+      flex: 1,
     },
     title: {
       fontFamily: fontFamilies.sans,

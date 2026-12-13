@@ -596,7 +596,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     backgroundColor: colors.bg.cardElevated,
     ...calmShadows.none,
   },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
+  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
   headerIcon: { fontFamily: fontFamilies.sans, fontSize: 20 },
   closeBtn: {
     paddingHorizontal: calmSpacing.cozy,
