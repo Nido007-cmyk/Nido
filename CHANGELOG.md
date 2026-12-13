@@ -4,6 +4,28 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.148-alpha - 2026-12-12
+
+Interface fixes found by testing 0.1.147 on a real tablet, plus the
+rows a full audit of the interface flagged with the same kind of
+problem.
+
+- In NIDO messages, a paired contact's name and status were squeezed
+  into a column one letter wide when all six action buttons were on
+  screen (Connect, Verify, Block, Revoke, Delete, Report). The name
+  has room again, and the buttons can move to a second line.
+- On a model or pack card in Settings, the download progress line
+  (size, speed and time left) ran together and off the edge of the
+  card. It wraps now when the card is narrow.
+- Catalog cards name their kind in your language now: speech, vision
+  and projector cards showed a raw internal key instead of the word.
+- The metadata row on catalog cards (kind, size, license) wraps
+  instead of being cut off, and the card's action row does the same.
+- Headers on five screens (Knowledge Base, Memory, Evaluation,
+  Telemetry and Model Setup) and the label rows in usage statistics
+  and the agency receipt can shrink instead of pushing text off
+  screen.
+
 ## 0.1.147-alpha - 2026-12-12
 
 Fixes from the audit of 0.1.146, each with a check that keeps that kind

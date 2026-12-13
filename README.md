@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.147-alpha"><img alt="Version: 0.1.147-alpha" src="https://img.shields.io/badge/version-0.1.147--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.148-alpha"><img alt="Version: 0.1.148-alpha" src="https://img.shields.io/badge/version-0.1.148--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -116,6 +116,12 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   fails its check can be undone with one tap; long conversations open
   with their latest messages; a download Android stops halfway resumes;
   every control you tap is 48 points, checked on every screen.
+- **Interface fixes found on a real tablet** (0.1.148): a paired
+  contact in NIDO messages no longer renders in a column one letter
+  wide; the download progress line on catalog cards wraps instead of
+  running together and off the edge; catalog cards name their kind
+  (speech, vision, projector) in English, Spanish and Portuguese;
+  the metadata row on catalog cards wraps instead of being cut off.
 - **A new look, shared with NIDO for PC** (0.1.146): every screen uses
   one set of colors, type and controls; the "Match system" theme
   follows your phone's light or dark mode (the starting theme on a new
@@ -372,7 +378,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.147-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.147-alpha).
+   [v0.1.148-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.148-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
