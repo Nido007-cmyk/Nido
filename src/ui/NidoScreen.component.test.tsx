@@ -20,6 +20,7 @@
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 jest.mock("./theme", () => ({
   useTheme: () => ({
@@ -219,5 +220,44 @@ describe("NidoScreen · red de montaje (m-95)", () => {
     expect(mockSetTermsAccepted).toHaveBeenCalledWith(true);
     expect(await screen.findByText("nido.noContactsTitle")).toBeTruthy();
     expect(mockMessenger.startLink).toHaveBeenCalled();
+  });
+});
+
+
+describe("NidoScreen · fila del contacto emparejado (defecto UI 0.1.147)", () => {
+  beforeEach(() => {
+    mockContacts = [];
+    mockTermsAccepted = true;
+    jest.clearAllMocks();
+  });
+
+  it("offline y sin verificar: los seis botones, y la info con suelo y la fila con envoltura", async () => {
+    // El peor caso de la foto del dueño: contacto offline (sale
+    // Connect) y sin verificar (sale Verify), más Block, Revoke,
+    // Delete y Report — los seis botones a la vez.
+    mockContacts = [{ pkHex: "aabbccdd", name: "Ana", verified: false }];
+    await render(<NidoScreen onClose={() => {}} />);
+    await fireEvent.press(await screen.findByLabelText("nido.tabContacts"));
+    expect(await screen.findByText("nido.pairedCount")).toBeTruthy();
+    for (const key of ["nido.connect", "nido.verify", "nido.block", "nido.revoke", "common.delete", "nido.report"]) {
+      expect(screen.getByText(key)).toBeTruthy();
+    }
+    // La guarda del defecto (jest no ejecuta Yoga: la aserción es de
+    // estilo/estructura): el bloque de texto (contactInfo) conserva
+    // flex 1 con un suelo de 150 y la fila (contactRowStatic) puede
+    // envolver, para que los botones bajen a una segunda línea en
+    // vez de exprimir el nombre a una columna de un carácter.
+    const chains = screen.getAllByText("Ana").map((n) => {
+      const info = n.parent;
+      const row = info?.parent;
+      return {
+        infoStyle: info ? StyleSheet.flatten(info.props.style) : undefined,
+        rowStyle: row ? StyleSheet.flatten(row.props.style) : undefined,
+      };
+    });
+    const paired = chains.find((c) => c.rowStyle?.flexWrap === "wrap");
+    expect(paired).toBeTruthy();
+    expect(paired!.infoStyle?.flex).toBe(1);
+    expect(paired!.infoStyle?.minWidth).toBe(150);
   });
 });
