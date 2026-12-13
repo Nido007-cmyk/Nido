@@ -861,11 +861,16 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 2,
   },
   metricText: {
     ...typography.mono.xs,
     color: colors.text.dim,
     fontVariant: ["tabular-nums"],
+    flexShrink: 1,
+    minWidth: 0,
   },
   metricsRight: {
     flexDirection: "row",

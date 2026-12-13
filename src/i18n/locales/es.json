@@ -75,7 +75,10 @@
     "kind": {
       "corpus": "Corpus",
       "embedding": "Embedding",
-      "llm": "LLM"
+      "llm": "LLM",
+      "projector": "Proyector",
+      "speech": "Voz",
+      "vision": "Visión"
     },
     "loadingModel": "Cargando modelo…",
     "removeAssetButton": "Eliminar recurso",

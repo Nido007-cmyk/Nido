@@ -198,6 +198,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   contactRowStatic: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     paddingVertical: calmSpacing.cozy,
     gap: calmSpacing.cozy,
     alignSelf: "stretch",
@@ -219,7 +220,10 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   },
   keyLossButtonDisabled: { opacity: 0.6 },
   keyLossButtonText: { ...typography.ui.body, color: k.buttonPrimaryText, fontWeight: "600" },
-  contactInfo: { flex: 1 },
+  // minWidth: suelo para que la fila de acciones de ContactsTab no
+  // exprima el nombre/estado hasta una columna de un carácter (los
+  // botones no encogen; el texto es el único hijo flexible).
+  contactInfo: { flex: 1, minWidth: 150 },
   contactName: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
   contactSub: { ...typography.ui.caption, color: colors.text.muted },
   chevron: { fontFamily: fontFamilies.sans, fontSize: 20, color: colors.text.muted },

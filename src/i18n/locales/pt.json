@@ -59,7 +59,10 @@
     "kind": {
       "llm": "LLM",
       "embedding": "Embedding",
-      "corpus": "Corpus"
+      "corpus": "Corpus",
+      "speech": "Voz",
+      "vision": "Visão",
+      "projector": "Projetor"
     },
     "default": "Padrão",
     "compat": {
