@@ -389,7 +389,7 @@ reading column instead of stretching across the whole width.
 NIDO also lives on Windows, with the same promise: fully offline,
 private, no accounts, and room for the larger models a computer can
 carry. Get the current Windows release,
-[v0.1.5-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.5-alpha),
+[v0.1.6-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.6-alpha),
 from the PC repository.
 
 ## Privacy and security
