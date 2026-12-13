@@ -176,6 +176,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    flex: 1,
   },
   headerIcon: {
     fontFamily: fontFamilies.sans,

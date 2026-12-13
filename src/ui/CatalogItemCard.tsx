@@ -689,6 +689,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   metaChipsRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 5,
   },
   kindChip: {
@@ -897,6 +898,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   actionsRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 10,
     marginTop: 4,
   },

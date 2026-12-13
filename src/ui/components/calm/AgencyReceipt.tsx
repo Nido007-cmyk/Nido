@@ -55,6 +55,7 @@ export function AgencyReceipt({
     label: {
       ...calmType.caption,
       color: colors.text.muted,
+      flexShrink: 1,
     },
     value: {
       ...calmType.caption,

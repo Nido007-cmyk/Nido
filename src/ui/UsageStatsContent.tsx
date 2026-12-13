@@ -725,6 +725,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   rowLabel: {
     ...typography.ui.subtext,
     color: colors.text.secondary,
+    flexShrink: 1,
   },
   rowValue: {
     ...typography.mono.sm,

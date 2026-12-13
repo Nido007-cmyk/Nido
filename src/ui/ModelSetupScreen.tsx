@@ -1621,6 +1621,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    flex: 1,
   },
   mascotIcon: {
     fontFamily: fontFamilies.sans,
