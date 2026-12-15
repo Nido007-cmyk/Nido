@@ -20,7 +20,7 @@ import {
   listNotes,
   getNote,
   deleteNote,
-  saveReminder,
+  saveReminderWithStatus,
   deleteReminder,
   saveFact,
   MAX_FACT_CONTENT_CHARS,
@@ -405,8 +405,9 @@ const createReminderHandler: ToolHandler = async (args) => {
       repeatDropped = repeatRaw;
     }
   }
-  const reminder = await saveReminder({ text, dueAt, repeat });
-  actionLog.noteUndo("create_reminder", { kind: "reminder", id: reminder.id });
+  const { reminder, created } = await saveReminderWithStatus({ text, dueAt, repeat });
+  // Auditoría 2026-12-15 (MF12): «deshacer» solo apunta a lo creado ahora.
+  if (created) actionLog.noteUndo("create_reminder", { kind: "reminder", id: reminder.id });
   const cuando = dueAt
     ? L(` para ${fmtDateTime(dueAt)}`, ` for ${fmtDateTime(dueAt)}`, ` para ${fmtDateTime(dueAt)}`)
     : L(" (sin fecha)", " (no date)", " (sem data)");
@@ -1032,7 +1033,7 @@ const createCalendarEventHandler: ToolHandler = async (args) => {
  * la app y nunca devuelve textos de error/permiso (el resumen los mostraría
  * como si fueran eventos). Devuelve null si no hay nada que mostrar.
  */
-export async function upcomingEventsForBriefing(limit = 5, lang?: RouterLang): Promise<string | null> {
+export async function upcomingEventsForBriefing(limit = 5, lang?: RouterLang, from?: Date): Promise<string | null> {
   // 0.1.60: el resumen diario salía en español para todos.
   const T = (es: string, en: string, pt: string) => {
     const l = lang ?? uiLang();
@@ -1044,7 +1045,8 @@ export async function upcomingEventsForBriefing(limit = 5, lang?: RouterLang): P
     if (!perm.granted) return null;
     const calendars = await Calendar.getCalendars();
     if (calendars.length === 0) return null;
-    const now = new Date();
+    // Auditoría 2026-12-15 (MF4): `from` es la hora del aviso de ese día.
+    const now = from ?? new Date();
     const to = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const events = await Calendar.listEvents(calendars, now, to);
     const upcoming = events.slice(0, limit).map((e: any) => {

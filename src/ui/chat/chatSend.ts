@@ -1882,7 +1882,29 @@ export async function runChatSend(override: { text: string; draft: string } | un
       setLiveTokPerSec(null);
       setDeepResearchActive(false);
     }
+    } catch (e: any) {
+      // Auditoría 2026-12-15 (MF2): un fallo FUERA del try interno (crear
+      // la sesión, guardar el mensaje de la persona, cerrar una vía
+      // determinista) salía de aquí sin aviso y dejaba el chat «generando»
+      // para siempre. Ahora se dice en una burbuja de error.
+      console.warn("[chat] envío fallido:", e?.message ?? e);
+      const errorText = userFacingError(t, e, i18n.language);
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        // Si ya había burbuja de respuesta vacía, el error va en ella.
+        if (last && last.role === "assistant" && last.text === "") {
+          return [...prev.slice(0, -1), { ...last, text: errorText, failed: true }];
+        }
+        return [...prev, { id: `${Date.now()}-e`, role: "assistant", text: errorText, failed: true }];
+      });
     } finally {
+      // Auditoría 2026-12-15 (MF2): el estado del turno vuelve a reposo en
+      // todas las salidas, también en las que no pasan por el finally de
+      // la generación. Repetirlo tras una salida normal no cambia nada.
+      setGeneratingNow(false);
+      setStopping(false);
+      setProcessing(null);
+      setLiveTokPerSec(null);
       // N3: always released — normal completion, early returns (self-knowledge
       // and agentic branches return above), and thrown errors all flow through
       // here, so error/retry keeps working and the send button is never wedged.

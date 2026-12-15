@@ -63,7 +63,9 @@ const data = vi.hoisted(() => ({
   failSaveFor: [] as string[],
 }));
 
-vi.mock("../memory/memoryStore", () => ({
+vi.mock("../memory/memoryStore", () => {
+  // Auditoría 2026-12-15 (MF12): el store real devuelve también si lo creó.
+  const m: Record<string, any> = {
   savePerson: vi.fn(async (p: { name: string; relationship?: string; notes?: string }) => {
     if (data.failSaveFor.includes(p.name)) throw new Error("disco lleno (simulado)");
     data.people.push(p);
@@ -78,7 +80,10 @@ vi.mock("../memory/memoryStore", () => ({
     data.reminders.push(saved);
     return saved;
   }),
-}));
+  };
+  m.saveReminderWithStatus = async (r: any) => ({ reminder: await m.saveReminder(r), created: true });
+  return m;
+});
 
 function fakeEngine(): AgentEngine & { calls: unknown[][] } {
   const calls: unknown[][] = [];

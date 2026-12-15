@@ -94,3 +94,13 @@ describe("P-25 · el patrón de vibración no revienta con un cast duro", () => 
     expect(moduleKt).toContain("vibrationPattern");
   });
 });
+
+describe("auditoría 2026-12-15 (MS1) · cada aviso va oculto en la pantalla de bloqueo", () => {
+  it("post() fija VISIBILITY_SECRET en el propio aviso, antes de notify()", () => {
+    const start = engine.indexOf("fun post(ctx: Context, request: NotifyRequest)");
+    const notifyAt = engine.indexOf("notificationManager(ctx).notify(", start);
+    expect(start).toBeGreaterThan(-1);
+    const body = engine.slice(start, notifyAt);
+    expect(body).toContain(".setVisibility(Notification.VISIBILITY_SECRET)");
+  });
+});

@@ -164,3 +164,19 @@ describe("0.1.132 S-E1 · create_reminder por la vía del modelo conserva la rep
     expect(all[0].repeat ?? null).toBeNull();
   });
 });
+
+describe("auditoría 2026-12-15 (MF12): deshacer un recordatorio repetido no borra el original", () => {
+  it("la segunda petición idéntica no deja «deshacer» apuntando al original", async () => {
+    const { actionLog } = await import("../actionLog");
+    const at = future();
+    await handlers()["create_reminder"]({ text: "llamar al banco", at });
+    actionLog.record("create_reminder", "executed");
+    const first = actionLog.list()[0];
+    expect(first?.undo).toBeDefined();
+    await handlers()["create_reminder"]({ text: "llamar al banco", at });
+    actionLog.record("create_reminder", "executed");
+    const second = actionLog.list()[0];
+    expect(second?.undo).toBeUndefined();
+    expect(await listReminders(10)).toHaveLength(1);
+  });
+});

@@ -35,17 +35,23 @@ const state = vi.hoisted(() => ({
   savedNotes: [] as Array<Record<string, unknown>>,
 }));
 
-vi.mock("../memory/memoryStore", () => ({
+vi.mock("../memory/memoryStore", () => {
+  // Auditoría 2026-12-15 (MF12): el store real devuelve también si lo creó.
+  const m: Record<string, any> = {
   snapshot: vi.fn(async () => ({ facts: [], preferences: [], people: [], recentLog: [] })),
   listNotes: vi.fn(async () => NOTES.map((n) => ({ ...n }))),
   listReminders: vi.fn(async () => []),
   saveFact: vi.fn(async (f: unknown) => f),
   savePerson: vi.fn(async (p: unknown) => p),
   saveReminder: vi.fn(async (r: { text: string }) => ({ id: "r1", ...r })),
-}));
+  };
+  m.saveReminderWithStatus = async (r: any) => ({ reminder: await m.saveReminder(r), created: true });
+  return m;
+});
 
 vi.mock("./taskStore", () => ({
   getDueTasks: vi.fn(async () => state.due),
+  getTask: vi.fn(async (id: string) => state.due.find((t) => t.id === id) ?? null),
   recordTaskRun: vi.fn(async () => {}),
   updateTaskAfterRun: vi.fn(async () => {}),
 }));

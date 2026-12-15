@@ -120,6 +120,7 @@ import type { Message } from "./chat/chatScreenModel";
 import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { renderChatHome } from "./chat/ChatHome";
 import { renderChatComposer } from "./chat/ChatComposer";
+import { runScheduledCheck } from "./chat/scheduledCheck";
 import { runChatSend } from "./chat/chatSend";
 
 export { embeddingLoadFailureNote, llmLoadFailureNote };
@@ -924,39 +925,53 @@ export function ChatScreen({
   // al volver a primer plano. Usan el mismo candado que send(): nunca corren
   // a la vez que una respuesta del chat, y mientras corren el chat se muestra
   // ocupado.
+  // Auditoría profesional 2026-12-15 (MF1, MF8): la lógica vive en
+  // chat/scheduledCheck.ts, probada sin render. Con tareas vencidas se
+  // carga el modelo por el mismo camino del chat (ensureChatModel), y
+  // la pasada lleva su señal de aborto para que «Parar» la corte.
+  const ensureChatModelRef = useRef(ensureChatModel);
+  ensureChatModelRef.current = ensureChatModel;
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
     const check = async () => {
-      if (cancelled || generatingRef.current) return;
-      if (!sendGuardRef.current.tryAcquire()) return;
-      try {
-        const { getDueTasks } = await import("../agent/scheduled/taskStore");
-        if ((await getDueTasks()).length === 0) return;
-        if (!llamaEngine.isLoaded) return;
-        setGeneratingNow(true);
-        const { runScheduledTasksNow } = await import("../agent/scheduled/runScheduled");
-        await runScheduledTasksNow({
-          engine: llamaEngine,
-          nCtx: llamaEngine.getModelInfo()?.nCtx,
-          // 0.1.24 (H-9): el mismo mapeo de idioma que la ruta del
-          // chat (toFallbackLang admite pt); el ternario anterior
-          // colapsaba el portugués a español solo en tareas.
-          lang: toFallbackLang(i18n.resolvedLanguage ?? i18n.language),
-          strings: {
-            doneTitle: (name) => t("scheduledTasks.notifyDone", { name }),
-            failedTitle: (name) => t("scheduledTasks.notifyFailed", { name }),
-            failedBody: t("scheduledTasks.notifyFailedBody"),
-            dueTitle: (name) => t("scheduledTasks.notifyDue", { name }),
-            dueBody: t("scheduledTasks.notifyDueBody"),
-          },
-        });
-      } catch {
-        // Una pasada fallida se reintenta en la siguiente revisión.
-      } finally {
-        setGeneratingNow(false);
-        sendGuardRef.current.release();
-      }
+      if (cancelled) return;
+      await runScheduledCheck({
+        isGenerating: () => generatingRef.current,
+        tryAcquire: () => sendGuardRef.current.tryAcquire(),
+        release: () => sendGuardRef.current.release(),
+        hasDueTasks: async () => {
+          const { getDueTasks } = await import("../agent/scheduled/taskStore");
+          return (await getDueTasks()).length > 0;
+        },
+        ensureModel: () => ensureChatModelRef.current(),
+        setBusy: (busy) => {
+          if (busy) stopRequestedRef.current = false;
+          setGeneratingNow(busy);
+        },
+        setAbortController: (ctrl) => {
+          agentAbortRef.current = ctrl;
+        },
+        clearStopping: () => setStopping(false),
+        run: async (signal) => {
+          const { runScheduledTasksNow } = await import("../agent/scheduled/runScheduled");
+          await runScheduledTasksNow({
+            engine: llamaEngine,
+            nCtx: llamaEngine.getModelInfo()?.nCtx,
+            // 0.1.24 (H-9): el mismo mapeo de idioma que la ruta del
+            // chat (toFallbackLang admite pt).
+            lang: toFallbackLang(i18n.resolvedLanguage ?? i18n.language),
+            signal,
+            strings: {
+              doneTitle: (name) => t("scheduledTasks.notifyDone", { name }),
+              failedTitle: (name) => t("scheduledTasks.notifyFailed", { name }),
+              failedBody: t("scheduledTasks.notifyFailedBody"),
+              dueTitle: (name) => t("scheduledTasks.notifyDue", { name }),
+              dueBody: t("scheduledTasks.notifyDueBody"),
+            },
+          });
+        },
+      });
     };
     void check();
     const id = setInterval(() => void check(), 60_000);

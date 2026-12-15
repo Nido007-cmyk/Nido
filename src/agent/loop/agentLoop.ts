@@ -229,12 +229,13 @@ function pushPolicyContext(context: LabeledContent[], result: string, name: stri
  * apunta en el registro de acciones, como la rama principal.
  */
 async function saveReminderSafely<R extends { id: string; text: string }>(
-  save: (r: { text: string; dueAt: string; repeat: "year" | null }) => Promise<R>,
+  save: (r: { text: string; dueAt: string; repeat: "year" | null }) => Promise<{ reminder: R; created: boolean }>,
   input: { text: string; dueAt: string; repeat: "year" | null }
 ): Promise<R | null> {
   try {
-    const reminder = await save(input);
-    actionLog.record("create_reminder", "executed", false, { kind: "reminder", id: reminder.id });
+    const { reminder, created } = await save(input);
+    // Auditoría 2026-12-15 (MF12): «deshacer» solo apunta a lo creado ahora.
+    actionLog.record("create_reminder", "executed", false, created ? { kind: "reminder", id: reminder.id } : undefined);
     return reminder;
   } catch (e) {
     actionLog.record("create_reminder", "failed");
@@ -560,15 +561,16 @@ async function runAgentLoopCore(
     return { response: routerMessage("timerOutOfRange", tl), intent, toolUses: [], deterministic: true };
   }
   if (timerAction) {
-    const { saveReminder } = await import("../memory/memoryStore");
+    const { saveReminderWithStatus } = await import("../memory/memoryStore");
     const timerNames: Record<RouterLang, string> = { es: "Temporizador", en: "Timer", pt: "Temporizador" };
     const base = timerNames[timerLang];
     const text = timerAction.label ? `${base}: ${timerAction.label}` : base;
     const dueAt = new Date(Date.now() + timerAction.durationMs).toISOString();
     let timer;
     try {
-      timer = await saveReminder({ text, dueAt });
-      actionLog.record("create_reminder", "executed", false, { kind: "reminder", id: timer.id });
+      const saved = await saveReminderWithStatus({ text, dueAt });
+      timer = saved.reminder;
+      actionLog.record("create_reminder", "executed", false, saved.created ? { kind: "reminder", id: timer.id } : undefined);
     } catch (e) {
       actionLog.record("create_reminder", "failed");
       return {
@@ -641,19 +643,21 @@ async function runAgentLoopCore(
     }
   }
   if (reminderAction) {
-    const { saveReminder } = await import("../memory/memoryStore");
+    const { saveReminderWithStatus } = await import("../memory/memoryStore");
     // FIX 2026-10-09: envolver saveReminder en try/catch. Un fallo de la base
     // (SQLCipher) aquí no debe tumbar el app; el usuario ya vio "Listo" en
     // el caso feliz, pero un crash nativo intermitente se correlacionó con
     // este flujo. Si falla, se informa honestamente en vez de crashear.
     let reminder;
     try {
-      reminder = await saveReminder({
+      const saved = await saveReminderWithStatus({
         text: reminderAction.text,
         dueAt: reminderAction.dueAt,
         repeat: reminderAction.repeat ?? null,
       });
-      actionLog.record("create_reminder", "executed", false, { kind: "reminder", id: reminder.id });
+      reminder = saved.reminder;
+      // Auditoría 2026-12-15 (MF12): «deshacer» solo apunta a lo creado ahora.
+      actionLog.record("create_reminder", "executed", false, saved.created ? { kind: "reminder", id: reminder.id } : undefined);
     } catch (e) {
       actionLog.record("create_reminder", "failed");
       return {
@@ -732,7 +736,7 @@ async function runAgentLoopCore(
   const { extractPeople } = await import("./rememberRouter");
   const personExtractions = fastPathAllowed("remember_fact") ? extractPeople(userText) : [];
   if (personExtractions.length) {
-    const { savePerson, saveFact, saveReminder } = await import("../memory/memoryStore");
+    const { savePerson, saveFact, saveReminderWithStatus } = await import("../memory/memoryStore");
     const { extractDateISO } = await import("./rememberRouter");
     const saved: Array<{ name: string; relationship?: string }> = [];
     // Auditoría completa 2026-10-31 (F1 B-10): cada guardado lleva su
@@ -789,7 +793,7 @@ async function runAgentLoopCore(
         // Sin ella, un fallo de la base al guardar el recordatorio salía
         // del turno como excepción DESPUÉS de guardar a la persona y el
         // dato: la persona veía un error y, al repetir, duplicaba.
-        const reminder = await saveReminderSafely(saveReminder, {
+        const reminder = await saveReminderSafely(saveReminderWithStatus, {
           text: `${saved.map((p) => p.name).join(" y ")}: ${userText.trim()}`,
           dueAt,
           repeat: yearly ? "year" : null,
@@ -869,7 +873,7 @@ async function runAgentLoopCore(
     ? (extractRememberFact(userText) ?? extractImplicitFact(userText))
     : null;
   if (extraction) {
-    const { saveFact, saveReminder } = await import("../memory/memoryStore");
+    const { saveFact, saveReminderWithStatus } = await import("../memory/memoryStore");
     const { extractDateISO } = await import("./rememberRouter");
     // F1 B-10: espejo de la rama de recordatorios (FIX 2026-10-09): un
     // fallo de la base aquí no tumba el turno con un error genérico;
@@ -915,7 +919,7 @@ async function runAgentLoopCore(
       const yearly = /cumplea[ñn]os|birthday|anivers[aá]rio/i.test(extraction.content);
       // Auditoría 0.1.146 (A-03, gemela hallada en la cura): la ruta de
       // los hechos tenía el mismo hueco que la de personas.
-      const reminder = await saveReminderSafely(saveReminder, {
+      const reminder = await saveReminderSafely(saveReminderWithStatus, {
         text: reminderTitleForFact(extraction.content),
         dueAt,
         repeat: yearly ? "year" : null,

@@ -108,10 +108,15 @@ function validate(trigger: Record<string, unknown>, components: string[]): void 
         if (value < 0 || value > 11) throw new RangeError(`The month parameter needs to be between 0 and 11. Found: ${value}`);
         break;
       case "day": {
-        const month = typeof trigger.month === "number" ? trigger.month : new Date().getMonth();
-        const max = daysInMonth(month);
+        // Auditoría 2026-12-15 (MF3): un mensual no tiene mes; se
+        // validaba contra el mes EN CURSO y un aviso del 31 creado en
+        // un mes de 30 (o del 29-31 en febrero) se rechazaba, después
+        // de haber cancelado el anterior. El lado nativo salta los meses
+        // sin ese día; aquí basta con que exista en algún mes.
+        const month = typeof trigger.month === "number" ? trigger.month : null;
+        const max = month === null ? 31 : daysInMonth(month);
         if (value < 1 || value > max)
-          throw new RangeError(`The day parameter for month ${month} must be between 1 and ${max}. Found: ${value}`);
+          throw new RangeError(`The day parameter${month === null ? "" : ` for month ${month}`} must be between 1 and ${max}. Found: ${value}`);
         break;
       }
       case "weekday":
