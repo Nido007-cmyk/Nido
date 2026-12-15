@@ -19,6 +19,7 @@
 
 import React, { useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { type DisplayLang, displayLang, formatBytes } from "../../../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme";
 import { kitColors } from "../../kit/colors";
@@ -37,12 +38,6 @@ interface Props {
   processing?: boolean;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 export function PackShareCard({
   transfer,
   peerName,
@@ -55,7 +50,8 @@ export function PackShareCard({
   const { colors, typography: typo } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
 
   const isSender = transfer.direction === "send";
   const progressPct = Math.round(transfer.progress * 100);
@@ -112,7 +108,7 @@ export function PackShareCard({
               : t("packshare.fromPeer", { peer: peerName })}
           </Text>
         </View>
-        <Text style={[typo.ui.caption, styles.size]}>{formatBytes(transfer.sizeBytes)}</Text>
+        <Text style={[typo.ui.caption, styles.size]}>{formatBytes(transfer.sizeBytes, lang)}</Text>
       </View>
 
       <View style={styles.stateRow}>

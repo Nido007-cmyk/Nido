@@ -149,7 +149,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
                   chunks have no absolute scale (BM25 unbounded), so they
                   show no percentage rather than a dishonest one. */}
               {c.rawScore != null && (
-                <Text style={styles.scoreText}>{(c.rawScore * 100).toFixed(0)}%</Text>
+                <Text style={styles.scoreText}>{Math.round(c.rawScore * 100)}%</Text>
               )}
               <NidoIcon name={isExpanded ? "chev-up" : "chev-down"} size={12} />
             </Pressable>

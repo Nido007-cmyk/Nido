@@ -12,6 +12,7 @@
  * NegotiationCard tenía cero callers.
  */
 
+import { proposeFailureKey, taskFailureKey } from "./negotiationFailure";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Alert } from "react-native";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
@@ -272,12 +273,8 @@ export function NegotiationsTab() {
         // M-U3 FIX: mensaje claro si el peer está offline, no "send_failed" críptico.
         // T-13 (M-23): si la causa es la huella sin comparar, se dice eso,
         // con el paso que falta, no un fallo genérico.
-        const msg = result.reason === "contact_not_verified"
-          ? t("negotiations.contactNotVerified")
-          : result.reason === "send_failed" || result.reason === "peer_offline"
-            ? t("negotiations.peerOffline")
-            : `${t("negotiations.sendFailed")} ${result.reason ?? ""}`.trim();
-        setProposeError(msg);
+        // Auditoría 2026-12-15 (MA4): nunca un código interno en pantalla.
+        setProposeError(t(proposeFailureKey(result.reason)));
         return;
       }
       setShowPropose(false);
@@ -285,7 +282,7 @@ export function NegotiationsTab() {
     } finally {
       setProposeBusy(false);
     }
-  }, [selectedPk, description, refresh]);
+  }, [selectedPk, description, refresh, t]);
 
   // TESTFIX-2026-10-08 (Fix 7): handlers de tareas delegadas.
   const openTaskModal = useCallback((peerPkHex: string, negotiationId: string) => {
@@ -314,13 +311,7 @@ export function NegotiationsTab() {
         scope: taskScope,
       });
       if (!result.ok) {
-        setTaskError(
-          result.reason === "contact_not_verified"
-            ? t("tasks.contactNotVerified")
-            : result.reason === "disabled"
-              ? t("tasks.taskDisabled")
-              : t("tasks.taskSendFailed", { reason: result.reason })
-        );
+        setTaskError(t(taskFailureKey(result.reason)));
         return;
       }
       setTaskResult(t("tasks.taskSent"));

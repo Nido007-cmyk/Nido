@@ -74,6 +74,7 @@ jest.mock("../rag/corpusIndexStatus", () => ({
 }));
 
 jest.mock("../utils/safeFormat", () => ({
+  ...(jest.requireActual("../utils/safeFormat") as object),
   displayLang: () => "es",
   formatInt: (n: number) => String(n),
 }));

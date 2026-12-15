@@ -23,25 +23,19 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 import { spacing, radii } from "./theme/spacing";
 import { getCorpusIndexStatus, onCorpusIndexStatus, type CorpusIndexStatus } from "../rag/corpusIndexStatus";
 import type { ModelSpeedSummary } from "../inference/telemetry";
-import { displayLang, formatInt } from "../utils/safeFormat";
+import { displayLang, formatInt, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
 
-// L-32: los cocientes son binarios (1024·1024 y 1024³): las
-// etiquetas son las unidades computadas, MiB y GiB.
-function formatMB(bytes: number): string {
-  if (bytes <= 0) return "0 MiB";
-  return bytes >= 1024 * 1024 * 1024
-    ? `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GiB`
-    : `${(bytes / (1024 * 1024)).toFixed(0)} MiB`;
+// MA13 (auditoría 2026-12-15): base 1024 con las unidades de siempre
+// (MB, GB), como el resto de la app, y la coma decimal del idioma.
+function formatMB(bytes: number, lang: DisplayLang): string {
+  return formatBytes(bytes, lang, 1);
 }
 
-function formatSpeed(bytesPerSec: number | undefined, calculating: string): string {
+function formatSpeed(bytesPerSec: number | undefined, calculating: string, lang: DisplayLang): string {
   if (!bytesPerSec || bytesPerSec <= 0) return calculating;
-  if (bytesPerSec >= 1024 * 1024) {
-    return `${(bytesPerSec / (1024 * 1024)).toFixed(1)} MiB/s`;
-  }
-  return `${(bytesPerSec / 1024).toFixed(0)} KiB/s`;
+  return `${formatBytes(bytesPerSec, lang, 1)}/s`;
 }
 
 function formatEta(seconds: number | undefined, calculating: string): string {
@@ -141,6 +135,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const isCorpus = item.kind === "corpus";
   // 0.1.125: el modelo de voz no se «usa»: con estar descargado, el
   // dictado lo toma solo (Whisper primero, Android de respaldo).
@@ -282,8 +277,8 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
       listOnly
         ? t("catalogItemCard.removeFromListMessage")
         : isCorpus
-          ? t("catalogItemCard.removeCorpusMessage", { size: formatMB(item.sizeBytes) })
-          : t("catalogItemCard.removeModelMessage", { size: formatMB(item.sizeBytes) }),
+          ? t("catalogItemCard.removeCorpusMessage", { size: formatMB(item.sizeBytes, lang) })
+          : t("catalogItemCard.removeModelMessage", { size: formatMB(item.sizeBytes, lang) }),
       [
         { text: t("common.cancel"), style: "cancel" },
         {
@@ -305,7 +300,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
     !deviceRed
       ? (row?.statusNotice ?? null)
       : strandedPartial !== null
-        ? t("installNotice.pausedTooHeavy", { done: formatMB(strandedPartial) })
+        ? t("installNotice.pausedTooHeavy", { done: formatMB(strandedPartial, lang) })
         : null;
 
   const handleAction = (cb: () => void) => {
@@ -323,7 +318,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             <View style={styles.kindChip}>
               <Text style={styles.kindChipText}>{t(`catalogItemCard.kind.${item.kind}`)}</Text>
             </View>
-            <Text style={styles.metaText}>{formatMB(item.sizeBytes)}</Text>
+            <Text style={styles.metaText}>{formatMB(item.sizeBytes, lang)}</Text>
             <Text style={styles.metaBullet}>•</Text>
             <Text style={styles.metaText}>{item.license}</Text>
             {showDefaultChip && (
@@ -339,7 +334,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               <>
                 <Text style={styles.metaBullet}>•</Text>
                 <Text style={styles.metaText}>
-                  {t("catalogItemCard.measuredRowSpeed", { rate: speedSummary.medianTokPerSec.toFixed(1) })}
+                  {t("catalogItemCard.measuredRowSpeed", { rate: formatDecimal(speedSummary.medianTokPerSec, lang, 1) })}
                 </Text>
               </>
             )}
@@ -450,7 +445,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               <Text style={styles.downloadStatusTitle}>{t("catalogItemCard.downloadingAsset")}</Text>
             </View>
             <Text style={styles.downloadProgressPct}>
-              {(row.progress * 100).toFixed(0)}%
+              {Math.round(row.progress * 100)}%
             </Text>
           </View>
 
@@ -467,11 +462,11 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
           {/* Download Telemetry Row (Bytes, Speed, ETA) */}
           <View style={styles.downloadMetricsRow}>
             <Text style={styles.metricText}>
-              {row.bytesWritten ? formatMB(row.bytesWritten) : "0 MiB"} / {formatMB(item.sizeBytes)}
+              {row.bytesWritten ? formatMB(row.bytesWritten, lang) : formatMB(0, lang)} / {formatMB(item.sizeBytes, lang)}
             </Text>
             <View style={styles.metricsRight}>
               <Text style={styles.metricSpeedText}>
-                {formatSpeed(row.speedBytesPerSec, calculating)}
+                {formatSpeed(row.speedBytesPerSec, calculating, lang)}
               </Text>
               <Text style={styles.metricBullet}>•</Text>
               <Text style={styles.metricEtaText}>

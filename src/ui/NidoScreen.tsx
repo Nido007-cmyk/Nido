@@ -19,6 +19,7 @@ import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { showSecureAlert } from "nido-secure-dialog";
 import { copyPrivate } from "../utils/secretClipboard";
 import { useTranslation } from "react-i18next";
+import { displayLang } from "../utils/safeFormat";
 import { applyMessagesServiceTexts } from "../p2p/serviceTexts";
 import { useTheme } from "./theme";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -60,7 +61,7 @@ import {
 } from "./p2pIdentityRecovery";
 /** BUG-6-2026-10-07: extraer MAC de alias "nombre (MAC)" para deduplicar. */
 import { extractLanAddress, extractMac, loadNidoP2PBindings } from "../p2p/nativeTransport";
-import { describeP2PError } from "../p2p/p2pErrorText";
+import { describeP2PError, describeP2PInfo } from "../p2p/p2pErrorText";
 import { useSecureScreen } from "./useSecureScreen";
 import { useReadingGutter } from "./useReadingGutter";
 import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS, OUT_STATUS_ICON } from "./nido/nidoScreenModel";
@@ -91,9 +92,18 @@ export function NidoScreen({
   const readingGutter = useReadingGutter();
   // Final audit (0.1.17): P2P errors in plain words and in the app language
   // (they used to show the transport's technical Spanish as is).
+  // Auditoría 2026-12-15 (MA8): los avisos del enlace llegan por
+  // callbacks registrados una sola vez; con la ref traducen siempre al
+  // idioma actual aunque se haya cambiado después.
+  const tRef = useRef(t);
+  tRef.current = t;
   const p2pErr = (e: unknown): string => {
     const d = describeP2PError(e);
-    return t(d.key, d.vars ?? {});
+    return tRef.current(d.key, d.vars ?? {});
+  };
+  const p2pInfo = (e: unknown): string => {
+    const d = describeP2PInfo(e);
+    return tRef.current(d.key, d.vars ?? {});
   };
   // Errores que ESTA pantalla ya construyó con t(): se muestran tal cual,
   // sin pasar por el mapeo (que los envolvería en el genérico con el
@@ -519,7 +529,7 @@ export function NidoScreen({
         }
         // El aviso persistente del servicio, en el idioma de la app
         // (auditoría de la 0.1.143: decía «NIDO P2P activo» fijo en español).
-        applyMessagesServiceTexts(loadNidoP2PBindings(), (k) => t(k as never) as string);
+        applyMessagesServiceTexts(loadNidoP2PBindings(), (k) => tRef.current(k as never) as string);
         await m.startLink({
           onPeerFound: (p) => {
             if (cancelled) return;
@@ -578,13 +588,15 @@ export function NidoScreen({
               // reconnectManager.schedule() ELIMINADO — el transporte lo maneja.
             }
           },
+          // Auditoría 2026-12-15 (MA3): el transporte habla en español
+          // técnico; aquí se traduce al idioma del usuario.
           onError: (msg) => {
-            if (!cancelled) setLinkError(msg);
+            if (!cancelled) setLinkError(p2pErr(msg));
           },
           // WIFI-UX-2026-10-11: "Bluetooth apagado, se usa Wi-Fi" es un aviso,
           // no un error: se muestra como nota, no en rojo.
           onInfo: (msg) => {
-            if (!cancelled) setNotice(msg);
+            if (!cancelled) setNotice(p2pInfo(msg));
           },
         });
         if (!cancelled) {
@@ -646,7 +658,7 @@ export function NidoScreen({
   useEffect(() => {
     if (termsAccepted !== true) return;
     applyMessagesServiceTexts(loadNidoP2PBindings(), (k) => t(k as never) as string);
-  }, [i18n.language, termsAccepted]);
+  }, [i18n.language, termsAccepted, t]);
 
   // DIAG-2026-10-07: sondeo del estado del servidor RFCOMM nativo mientras
   // la pantalla está abierta. Responde la pregunta decisiva del diagnóstico
@@ -700,7 +712,7 @@ export function NidoScreen({
       setSending(false);
       sendGuardRef.current.release();
     }
-  }, [draft, peer, loadConversation]);
+  }, [draft, peer, loadConversation, t]);
 
   /**
    * N6 §10 + UNIT B (§7): reintento explícito desde 'failed'.
@@ -930,7 +942,7 @@ export function NidoScreen({
         setConnecting(null);
       }
     },
-    [connecting, loadContacts],
+    [connecting, loadContacts, t],
   );
 
   /**
@@ -1222,7 +1234,7 @@ export function NidoScreen({
         <Text style={[styles.bubbleText, out && styles.bubbleTextOut]}>{item.text}</Text>
         <View style={styles.bubbleMetaRow}>
           <Text style={[styles.bubbleMeta, out && styles.bubbleMetaOut]}>
-            {fmtTime(item.ts)}
+            {fmtTime(item.ts, displayLang(i18n.language))}
             {statusIcon ? " ·" : ""}
           </Text>
           {statusIcon ? (

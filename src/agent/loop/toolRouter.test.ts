@@ -420,7 +420,7 @@ describe("localizeHandlerText — salidas en español traducidas para en/pt", ()
         "Tu código de emparejamiento NIDO (muéstralo como QR para que el otro teléfono lo escanee):\nNIDO1:abc\nHuella para verificar en persona: 1234",
         "pt",
       ),
-    ).toBe("Seu código de pareamento NIDO (mostre como QR para o outro telefone escanear):\nNIDO1:abc\nImpressão digital para conferir pessoalmente: 1234");
+    ).toBe("Seu código de emparelhamento NIDO (mostre como QR para o outro telefone escanear):\nNIDO1:abc\nImpressão digital para conferir pessoalmente: 1234");
     expect(localizeHandlerText("Mensaje enviado a «Ana» por NIDO (cifrado de extremo a extremo).", "en")).toBe(
       "Message sent to “Ana” via NIDO (end-to-end encrypted).",
     );
