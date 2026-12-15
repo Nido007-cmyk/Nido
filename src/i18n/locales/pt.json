@@ -1405,6 +1405,7 @@
       "noDatabase": "Faltam os dados.",
       "manifestIncomplete": "Falta a impressão digital usada para conferir se está inteiro.",
       "tooNew": "É de uma versão mais nova do NIDO. Atualize o NIDO para restaurá-lo.",
+      "fromComputer": "É uma cópia do NIDO PC: ela só é restaurada no NIDO PC. Para trazer sua memória para este celular, exporte-a no NIDO PC em “Memória portátil” e importe-a aqui com “Importar memória”.",
       "otherInstall": "É de outra instalação do NIDO: a chave deste telefone não o abre. Use “Restaurar com a chave do backup”.",
       "wontOpen": "A chave deste telefone não o abre: é de outra instalação ou está danificado. Se for de outra instalação, use “Restaurar com a chave do backup”.",
       "cantVerify": "Não foi possível conferir se está inteiro.",
