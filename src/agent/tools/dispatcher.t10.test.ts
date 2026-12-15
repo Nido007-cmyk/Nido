@@ -84,6 +84,30 @@ describe("M-15: plazo por herramienta en el despacho", () => {
     expect(r.status).toBe("cancelled");
   });
 
+  it("V-3 (paridad con PC): el aborto avisa de que el resultado es desconocido, como el plazo", async () => {
+    const controller = new AbortController();
+    const store: string[] = [];
+    const p = dispatchToolCallDetailed(
+      { name: "device_time", arguments: {} },
+      {
+        device_time: async () => {
+          await wait(60);
+          store.push("nota guardada TARDE");
+          return "nota guardada TARDE";
+        },
+      },
+      { signal: controller.signal }
+    );
+    controller.abort();
+    const r = await p;
+    expect(r.status).toBe("cancelled");
+    expect(r.text).toBe(
+      'Ejecución de "device_time" interrumpida: el usuario detuvo el turno. Su resultado es DESCONOCIDO: puede haber completado tarde. No la reintentes a ciegas.'
+    );
+    await wait(100);
+    expect(store).toEqual(["nota guardada TARDE"]);
+  });
+
   it("el plazo por defecto existe y es generoso (handlers con E/S real)", () => {
     expect(DEFAULT_TOOL_TIMEOUT_MS).toBeGreaterThanOrEqual(30_000);
     expect(DEFAULT_TOOL_TIMEOUT_MS).toBeLessThanOrEqual(300_000);
