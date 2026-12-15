@@ -54,7 +54,9 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   each fact came from. Settings › Backup › "Export memory" saves it as one
   JSON file encrypted with age to a key shown once, which the official age
   tool opens on any computer; "Import memory" brings it back (0.1.136,
-  [how it works](docs/MEMORY_EXPORT.md)).
+  [how it works](docs/MEMORY_EXPORT.md)). It is also how your memory
+  travels between the phone and NIDO PC: a full backup only restores on
+  the platform that made it.
 - **Acts on your requests**: reminders (once, or every day, week, month or
   year), countdowns, notes, calendar events, unit conversions, arithmetic,
   opening links. Anything with an effect outside the app asks for your

@@ -1405,6 +1405,7 @@
       "noDatabase": "It's missing the data.",
       "manifestIncomplete": "It's missing the fingerprint used to check it's complete.",
       "tooNew": "It's from a newer version of NIDO. Update NIDO to restore it.",
+      "fromComputer": "It is a NIDO PC backup: it only restores on NIDO PC. To bring your memory to this phone, export it in NIDO PC from “Portable memory” and import it here with “Import memory”.",
       "otherInstall": "It's from another NIDO installation: this phone's key doesn't open it. Use “Restore with the backup's key”.",
       "wontOpen": "This phone's key doesn't open it: it's from another installation or it's damaged. If it's from another installation, use “Restore with the backup's key”.",
       "cantVerify": "Couldn't check that it's complete.",

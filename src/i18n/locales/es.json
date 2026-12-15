@@ -1405,6 +1405,7 @@
       "noDatabase": "Le faltan los datos.",
       "manifestIncomplete": "Le falta la huella con la que se comprueba que está entero.",
       "tooNew": "Es de una versión más nueva de NIDO. Actualiza NIDO para restaurarlo.",
+      "fromComputer": "Es un respaldo de NIDO PC: solo se restaura en NIDO PC. Para traer tu memoria a este teléfono, expórtala en NIDO PC desde «Memoria portable» e impórtala aquí con «Importar memoria».",
       "otherInstall": "Es de otra instalación de NIDO: la clave de este teléfono no lo abre. Usa «Restaurar con la clave del respaldo».",
       "wontOpen": "La clave de este teléfono no lo abre: es de otra instalación o está dañado. Si es de otra instalación, usa «Restaurar con la clave del respaldo».",
       "cantVerify": "No se pudo comprobar que esté entero.",

@@ -45,6 +45,7 @@ export type BackupInvalidReason =
   | "noDatabase"
   | "manifestIncomplete"
   | "tooNew"
+  | "fromComputer"
   | "otherInstall"
   | "wontOpen"
   | "cantVerify"
@@ -63,6 +64,7 @@ export const INVALID_REASONS: readonly BackupInvalidReason[] = [
   "noDatabase",
   "manifestIncomplete",
   "tooNew",
+  "fromComputer",
   "otherInstall",
   "wontOpen",
   "cantVerify",
