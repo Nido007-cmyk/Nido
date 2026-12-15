@@ -129,6 +129,13 @@ CREATE TABLE IF NOT EXISTS agent_reminder_repeat_cal (
   reminder_id TEXT PRIMARY KEY,
   every       TEXT NOT NULL CHECK (every IN ('month', 'year'))
 );
+-- Auditoría 2026-12-15 (MF7): hora del reloj pedida para un recordatorio
+-- que se repite, en minutos desde medianoche. Tabla aparte (aditiva): sin
+-- ella, la noche del cambio de hora 02:30 pasaba a 03:30 y se quedaba así.
+CREATE TABLE IF NOT EXISTS agent_reminder_clock (
+  reminder_id   TEXT PRIMARY KEY,
+  minute_of_day INTEGER NOT NULL CHECK (minute_of_day BETWEEN 0 AND 1439)
+);
 
 -- Task store (scheduled tasks)
 CREATE TABLE IF NOT EXISTS scheduled_tasks (

@@ -104,7 +104,7 @@ export function isCalendarRepeat(v: unknown): v is "month" | "year" {
  * ese mes (31 en abril, 29-F en año no bisiesto) se salta a la siguiente
  * vez en que sí exista, como hace la alarma del sistema.
  */
-function addCalendar(base: Date, repeat: "month" | "year", n: number): Date {
+function addCalendar(base: Date, repeat: "month" | "year", n: number, clock?: ReminderClock): Date {
   const d = new Date(base);
   const day = base.getDate();
   for (let k = n; k < n + 48; k++) {
@@ -114,33 +114,54 @@ function addCalendar(base: Date, repeat: "month" | "year", n: number): Date {
     else t.setFullYear(base.getFullYear() + k);
     const month = t.getMonth();
     t.setDate(day);
+    if (clock) t.setHours(clock.hh, clock.mm, 0, 0);
     if (t.getMonth() === month) return t;
   }
   return d;
 }
 
 /**
+ * Auditoría 2026-12-15 (MF7): la hora del reloj que pidió la persona. Se
+ * guarda aparte porque la fecha guardada de un recordatorio que se repite
+ * avanza con cada aviso, y la noche del cambio de hora 02:30 no existe:
+ * esa vez cae a las 03:30, y sin la hora pedida todas las siguientes
+ * seguían a las 03:30.
+ */
+export interface ReminderClock {
+  hh: number;
+  mm: number;
+}
+
+export function clockFromMinuteOfDay(v: unknown): ReminderClock | undefined {
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 1439) return undefined;
+  return { hh: Math.floor(v / 60), mm: v % 60 };
+}
+
+/**
  * Próxima vez, ESTRICTAMENTE después de `after`, con la misma hora local
  * (y el mismo día de la semana si es semanal) que `base`.
  */
-export function nextOccurrence(base: Date, repeat: ReminderRepeat, after: Date): Date {
+export function nextOccurrence(base: Date, repeat: ReminderRepeat, after: Date, clock?: ReminderClock): Date {
   if (isCalendarRepeat(repeat)) {
     // Por pasos de calendario desde la base: primero hacia atrás mientras
     // la anterior siga siendo futura, luego hacia delante.
     let k = 0;
-    while (k > -600 && addCalendar(base, repeat, k - 1).getTime() > after.getTime()) k--;
-    while (addCalendar(base, repeat, k).getTime() <= after.getTime()) k++;
-    return addCalendar(base, repeat, k);
+    while (k > -600 && addCalendar(base, repeat, k - 1, clock).getTime() > after.getTime()) k--;
+    while (addCalendar(base, repeat, k, clock).getTime() <= after.getTime()) k++;
+    return addCalendar(base, repeat, k, clock);
   }
   const next = new Date(base);
   const step = repeat === "day" ? 1 : 7;
   // 0.1.37 (auditoría): tras un cambio de hora la hora local se corría
   // (02:30 → 03:30) y se quedaba corrida. Cada paso vuelve a la hora pedida.
-  const hh = base.getHours();
-  const mm = base.getMinutes();
+  // Auditoría 2026-12-15 (MF7): la pedida es la guardada aparte, si la hay.
+  const hh = clock ? clock.hh : base.getHours();
+  const mm = clock ? clock.mm : base.getMinutes();
+  const ss = clock ? 0 : base.getSeconds();
+  const ms = clock ? 0 : base.getMilliseconds();
   const stepBy = (d: Date, days: number) => {
     d.setDate(d.getDate() + days);
-    d.setHours(hh, mm, base.getSeconds(), base.getMilliseconds());
+    d.setHours(hh, mm, ss, ms);
   };
   if (next.getTime() > after.getTime()) {
     // Ya es futura: retrocede mientras la anterior también lo sea (por si
