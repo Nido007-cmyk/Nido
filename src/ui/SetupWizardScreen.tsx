@@ -171,7 +171,6 @@ function SegProgress({
                 active && fontFace("sans", 700),
                 { color: active ? kit.c.textPrimary : kit.c.textSecondary },
               ]}
-              numberOfLines={1}
             >
               {label}
             </Text>
@@ -861,7 +860,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           {failedAssets.map(({ asset, error }) => (
             <View key={asset.id} style={styles.failedAssetRow}>
               <Text style={[styles.failedAssetLabel]}>{asset.label}</Text>
-              <Text style={[styles.failedAssetError]} numberOfLines={2}>
+              <Text style={[styles.failedAssetError]}>
                 {error}
               </Text>
             </View>

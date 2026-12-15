@@ -97,7 +97,20 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
   const reasoningShown = shownReasoning.has(item.id);
 
   return (
-    <Pressable accessibilityRole="button"
+    <Pressable
+      // Auditoría 2026-12-15 (MA6): solo la burbuja de la persona tiene
+      // acción (mantener para reutilizar el texto). La respuesta de NIDO
+      // no es un botón; y la acción se ofrece también al lector de
+      // pantalla con su nombre.
+      accessibilityRole={item.role === "user" ? "button" : undefined}
+      accessibilityActions={item.role === "user" ? [{ name: "longpress", label: t("chatScreen.reuseMessageA11y") }] : undefined}
+      onAccessibilityAction={
+        item.role === "user"
+          ? (e) => {
+              if (e.nativeEvent.actionName === "longpress") reuseMessage(item.text);
+            }
+          : undefined
+      }
       onLongPress={item.role === "user" ? () => reuseMessage(item.text) : undefined}
       delayLongPress={350}
       style={[
@@ -432,6 +445,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               onPress={() => toggleReasoning(item.id)}
               hitSlop={6}
               accessibilityLabel={reasoningShown ? t("chatScreen.hideReasoning") : t("chatScreen.showReasoning")}
+              accessibilityState={{ expanded: reasoningShown }}
               style={[
                 styles.footerBtn,
                 {

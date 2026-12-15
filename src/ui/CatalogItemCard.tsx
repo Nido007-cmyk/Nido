@@ -25,6 +25,7 @@ import { getCorpusIndexStatus, onCorpusIndexStatus, type CorpusIndexStatus } fro
 import type { ModelSpeedSummary } from "../inference/telemetry";
 import { displayLang, formatInt } from "../utils/safeFormat";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 // L-32: los cocientes son binarios (1024·1024 y 1024³): las
 // etiquetas son las unidades computadas, MiB y GiB.
@@ -700,7 +701,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   kindChipText: {
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: colors.text.secondary,
     fontWeight: "700",
   },
@@ -714,7 +715,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   defaultChipText: {
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "700",
   },
@@ -739,10 +740,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderRadius: radii.sm,
     borderWidth: 1,
     gap: 5,
-  },
-  compatIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12,
   },
   compatGreen: {
     backgroundColor: k.accentSoft,
@@ -779,7 +776,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   description: {
     ...typography.ui.caption,
     color: colors.text.secondary,
-    lineHeight: 18,
+    lineHeight: scaledFont(typography, 18),
   },
   errorBox: {
     flexDirection: "row",
@@ -812,14 +809,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   badgeTextAmber: {
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido.
     color: k.warningText,
     fontWeight: "800",
-  },
-  errorIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12,
   },
   errorText: {
     ...typography.mono.xs,
@@ -929,7 +922,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   downloadBtnText: {
     flexShrink: 1,
     ...typography.ui.titleSm,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: k.accentText,
   },
   disabled: { opacity: 0.4 },
@@ -947,7 +940,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   useBtnText: {
     ...typography.ui.titleSm,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: k.accentText,
   },
   activeCheckRow: {
@@ -955,10 +948,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     gap: 5,
     flex: 1,
-  },
-  activeCheckIcon: {
-    color: k.accentText,
-    fontWeight: "800",
   },
   // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   activeNote: {
@@ -972,10 +961,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     padding: 6,
     borderRadius: radii.xs,
     backgroundColor: colors.bg.subtle,
-  },
-  trashIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
   },
   badge: {
     paddingHorizontal: 8,
@@ -992,7 +977,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   badgeTextMuted: {
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: colors.text.dim,
     fontWeight: "700",
   },
@@ -1008,7 +993,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   badgeTextEmerald: {
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "800",
   },
@@ -1018,7 +1003,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   badgeTextCached: {
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "700",
   },
@@ -1028,7 +1013,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   badgeTextCyan: {
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "800",
   },

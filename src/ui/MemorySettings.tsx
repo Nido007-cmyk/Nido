@@ -168,7 +168,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     rowLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
     rowValue: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
     subheading: { ...ui.sectionLabel, marginTop: 4 },
-    note: { ...typography.ui.caption, color: colors.text.muted },
     clearBtnRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
     pillRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
     pill,

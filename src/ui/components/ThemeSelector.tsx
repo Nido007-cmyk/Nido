@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Pressable } from "./Pressable";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
@@ -17,6 +17,8 @@ import { fontFamilies } from "../theme/typography";
 import { NidoIcon } from "./icons/NidoIcon";
 import type { IconName } from "./icons/iconRegistry";
 import { kitColors } from "../kit/colors";
+import type { Typography } from "../theme/typography";
+import { scaledFont } from "../theme/scaledFont";
 
 /** Las tres opciones de tema: seguir al teléfono, o uno de los dos fijos. */
 const THEME_OPTIONS: Array<{ id: "system" } | { id: (typeof THEMES)[number]["id"]; theme: (typeof THEMES)[number] }> = [
@@ -30,6 +32,7 @@ interface Props {
 
 export function ThemeSelector({ compact = false }: Props) {
   const { themeId, themePref, fontScale, colors, typography, setTheme, setFontScale } = useTheme();
+  const styles = useMemo(() => getStyles(typography), [typography]);
   const kc = kitColors(colors.id);
   const { t } = useTranslation();
   const tr = t;
@@ -224,7 +227,8 @@ export function ThemeSelector({ compact = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (typography: Typography) =>
+  StyleSheet.create({
   container: {
     gap: spacing.sm,
   },
@@ -233,14 +237,14 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "800",
     letterSpacing: 0.6,
   },
   sectionSubtitle: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
-    lineHeight: 15,
+    fontSize: scaledFont(typography, 12),
+    lineHeight: scaledFont(typography, 15),
   },
   themesRow: {
     flexDirection: "row",
@@ -275,7 +279,7 @@ const styles = StyleSheet.create({
   },
   themeName: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     flex: 1,
   },
   fontScalesRow: {
@@ -298,7 +302,7 @@ const styles = StyleSheet.create({
   },
   fontLabel: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
   },
   previewContainer: {
     marginTop: spacing.md,
@@ -324,13 +328,13 @@ const styles = StyleSheet.create({
   },
   previewHeaderTitle: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "800",
     letterSpacing: 0.5,
   },
   previewBadge: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "700",
   },
   previewBubble: {

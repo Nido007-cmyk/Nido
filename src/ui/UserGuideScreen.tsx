@@ -302,9 +302,11 @@ const getStyles = (colors: Colors, typography: Typography) => {
     text: ui.body,
     stepRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
     stepNum: {
-      width: 24,
-      height: 24,
-      borderRadius: 12,
+      // Auditoría 2026-12-15 (MA11): crece con la letra grande en vez de recortar el número.
+      minWidth: 24,
+      minHeight: 24,
+      paddingHorizontal: 4,
+      borderRadius: 999,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: k.accentSoft,

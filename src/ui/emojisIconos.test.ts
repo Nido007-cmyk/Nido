@@ -53,7 +53,6 @@ describe("emojis por iconos", () => {
       "NegotiationsTab.tsx",
       "components/MarkdownMessage.tsx",
       "components/ThemeSelector.tsx",
-      "components/calm/MemoryChip.tsx",
       "emergency/CprPractice.tsx",
     ];
     const missing: string[] = [];

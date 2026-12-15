@@ -180,7 +180,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: MIN_TOUCH },
     rowLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
     rowValue: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
-    subheading: { ...ui.sectionLabel, marginTop: 4 },
     note: { ...typography.ui.caption, color: colors.text.muted },
   });
 };

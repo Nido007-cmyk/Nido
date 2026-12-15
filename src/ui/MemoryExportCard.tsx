@@ -30,6 +30,7 @@ import { makeSurfaces } from "./theme/surfaces";
 import { copySecret } from "../utils/secretClipboard";
 import { useSecureScreen } from "./useSecureScreen";
 import { b64Decode, b64Encode } from "../security/age";
+import { scaledFont } from "./theme/scaledFont";
 
 /** expo-file-system wants padded base64; age.ts writes it unpadded. */
 const padded = (b64: string) => b64 + "=".repeat((4 - (b64.length % 4)) % 4);
@@ -273,7 +274,7 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
     scroll: { flexShrink: 1 },
     boxTitle: { ...typography.ui.title, fontWeight: "700", marginBottom: 8, color: colors.text.primary },
     boxText: { ...typography.ui.body, color: colors.text.primary },
-    key: { fontSize: 13, fontFamily: "monospace", lineHeight: 18, color: colors.text.primary, marginVertical: 12 },
+    key: { fontSize: scaledFont(typography, 13), fontFamily: "monospace", lineHeight: scaledFont(typography, 18), color: colors.text.primary, marginVertical: 12 },
     warn: { ...typography.ui.body, color: kc.dangerText, fontWeight: "bold", marginTop: 8 },
     input: {
       ...typography.ui.body,

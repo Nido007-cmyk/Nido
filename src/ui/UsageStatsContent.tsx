@@ -27,6 +27,7 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { spacing, radii } from "./theme/spacing";
+import { scaledFont } from "./theme/scaledFont";
 
 const modelManager = new ModelManager();
 
@@ -649,7 +650,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   statusPillText: {
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "800",
   },
   statusTextEmerald: {

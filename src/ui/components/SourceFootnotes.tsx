@@ -24,6 +24,7 @@ import { summarizeProvenance, type ProvenanceLang, type SentenceProvenance } fro
 import type { NumberConflict } from "../../rag/sourceCheck";
 import { fontFamilies } from "../theme/typography";
 import { displaySourceTitle } from "../sourceTitle";
+import { scaledFont } from "../theme/scaledFont";
 
 interface Props {
   citations: RetrievedChunk[];
@@ -210,10 +211,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     alignItems: "center",
     gap: 4,
   },
-  headerIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12,
-  },
   headerTitle: {
     ...typography.ui.caption,
     color: kitColors(colors.id).accentText,
@@ -260,9 +257,11 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     // se veían cortados). Píldora de 18px y texto con métricas propias.
     // UI común (2026-12-12): con la letra mínima de 12 la píldora pasa a
     // 20px, como el disco de EvidenceFirstCard, para que el dígito quepa.
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    // Auditoría 2026-12-15 (MA11): crece con la letra grande en vez de recortar el número.
+    minWidth: 20,
+    minHeight: 20,
+    paddingHorizontal: 3,
+    borderRadius: 999,
     backgroundColor: kitColors(colors.id).accentSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -271,8 +270,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     ...typography.ui.caption,
     color: kitColors(colors.id).accentText,
     fontWeight: "700",
-    fontSize: 12,
-    lineHeight: 14,
+    fontSize: scaledFont(typography, 12),
+    lineHeight: scaledFont(typography, 14),
     includeFontPadding: false,
     textAlign: "center",
     textAlignVertical: "center",
@@ -321,7 +320,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   snippetText: {
     ...typography.ui.caption,
     color: colors.text.secondary,
-    lineHeight: 16,
+    lineHeight: scaledFont(typography, 16),
   },
   readWhole: {
     ...typography.ui.caption,

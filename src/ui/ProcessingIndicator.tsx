@@ -14,6 +14,7 @@ import { radii } from "./theme/spacing";
 import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import { kitColors } from "./kit/colors";
 import { useReducedMotion } from "./kit/useReducedMotion";
+import { scaledFont } from "./theme/scaledFont";
 
 export type ProcessingStatus =
   | "idle"
@@ -188,7 +189,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   label: {
     ...typography.ui.body,
-    fontSize: 13,
+    fontSize: scaledFont(typography, 13),
   },
   labelDefault: {
     color: k.textSecondary,

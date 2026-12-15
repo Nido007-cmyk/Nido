@@ -39,6 +39,9 @@ import {
 import type { Fact, Person } from "../agent/memory/types";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { fontFamilies } from "./theme/typography";
+import type { Typography } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
+import { TOUCH } from "./kit/theme";
 
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -78,9 +81,9 @@ export function factSourceKey(source: Fact["source"] | undefined): string {
  * CORE ONLY → WIRED.
  */
 export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
-  const { colors } = useTheme();
+  const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
   // 0.1.34: fechas en hora LOCAL y en palabras («el miércoles, 14 de
   // octubre a las 18:00»), sin Intl. Antes se mostraba el ISO en UTC
@@ -172,7 +175,7 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <NidoIcon name="memory" size={20} />
-          <Text style={styles.title}>{t("memoryManager.title")}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{t("memoryManager.title")}</Text>
         </View>
         <Pressable
           onPress={handleClose}
@@ -380,7 +383,7 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-const getStyles = (colors: Colors) => {
+const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
@@ -403,7 +406,7 @@ const getStyles = (colors: Colors) => {
     },
     title: {
       fontFamily: fontFamilies.sans,
-      fontSize: 18,
+      fontSize: scaledFont(typography, 18),
       fontWeight: "700",
       color: colors.text.primary,
     },
@@ -415,7 +418,7 @@ const getStyles = (colors: Colors) => {
       color: k.accentText,
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
-      fontSize: 16,
+      fontSize: scaledFont(typography, 16),
     },
     tabBar: {
       flexDirection: "row",
@@ -429,6 +432,9 @@ const getStyles = (colors: Colors) => {
       borderBottomColor: colors.border.default,
     },
     tab: {
+      // Auditoría 2026-12-15 (MA7): zona táctil mínima de 48.
+      minHeight: TOUCH,
+      justifyContent: "center",
       paddingHorizontal: calmSpacing.cozy,
       paddingVertical: 8,
       borderRadius: calmRadii.gentle,
@@ -439,7 +445,7 @@ const getStyles = (colors: Colors) => {
     tabText: {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       fontWeight: "600",
     },
     tabTextActive: {
@@ -467,16 +473,16 @@ const getStyles = (colors: Colors) => {
     },
     cardTitle: {
       fontFamily: fontFamilies.sans,
-      fontSize: 16,
+      fontSize: scaledFont(typography, 16),
       fontWeight: "700",
       color: colors.text.primary,
       marginBottom: 4,
     },
     cardText: {
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       color: colors.text.primary,
-      lineHeight: 20,
+      lineHeight: scaledFont(typography, 20),
     },
     cardTextDone: {
       textDecorationLine: "line-through",
@@ -484,7 +490,7 @@ const getStyles = (colors: Colors) => {
     },
     cardMeta: {
       fontFamily: fontFamilies.sans,
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
       color: colors.text.muted,
       marginTop: 4,
     },
@@ -520,7 +526,7 @@ const getStyles = (colors: Colors) => {
     },
     loadMoreText: {
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       color: colors.text.primary,
     },
   });

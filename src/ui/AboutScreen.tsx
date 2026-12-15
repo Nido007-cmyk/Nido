@@ -108,7 +108,7 @@ export function AboutScreen({ onClose }: { onClose: () => void }) {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.title}>{t("aboutScreen.title")}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{t("aboutScreen.title")}</Text>
         </View>
         <Pressable
           onPress={handleClose}

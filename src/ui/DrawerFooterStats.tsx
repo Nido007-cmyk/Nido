@@ -16,6 +16,7 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { radii } from "./theme/spacing";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 function formatGB(bytes: number): string {
   if (bytes <= 0) return "0.0 GB";
@@ -222,7 +223,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   tokLine: {
     flexShrink: 1,
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "600",
   },

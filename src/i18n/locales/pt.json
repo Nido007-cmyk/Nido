@@ -517,7 +517,9 @@
     "sosA11y": "Abrir Emergência: números e guias rápidos"
   },
   "chatScreen": {
+    "reuseMessageA11y": "Reutilizar esta mensagem",
     "roleAssistant": "NIDO",
+    "a11yAnswerReady": "O NIDO respondeu. Deslize até a última mensagem para ouvi-la.",
     "initializingCore": "Iniciando o NIDO…",
     "loadingModel": "Carregando modelo…",
     "mountingWeights": "Carregando o modelo…",
@@ -864,6 +866,7 @@
     "retry": "Tentar novamente"
   },
   "nido": {
+    "deleteMessageHint": "Mantenha pressionado para apagar esta mensagem neste telefone",
     "errors": {
       "noIdentity": "Primeiro crie sua identidade NIDO.",
       "ownQr": "Esse é o seu próprio código. Escaneie o do outro dispositivo.",

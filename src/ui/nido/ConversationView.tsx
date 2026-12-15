@@ -132,7 +132,7 @@ export function renderConversation(ctx: ConversationContext) {
       </View>
       {showTimerPicker ? (
         <View style={styles.timerPicker}>
-          <Text style={styles.timerPickerTitle}>{t("nido.disappearTitle")}</Text>
+          <Text accessibilityRole="header" style={styles.timerPickerTitle}>{t("nido.disappearTitle")}</Text>
           <View style={styles.timerChips}>
             {DISAPPEAR_OPTIONS_SEC.map((sec) => (
               <Pressable

@@ -227,10 +227,10 @@ export function PacksTab({ peers, getPeerName }: Props) {
         packs.map((pack) => (
           <View key={pack.id} style={styles.packRow}>
             <View style={styles.packInfo}>
-              <Text style={[typo.ui.body, styles.packName]} numberOfLines={1}>
+              <Text style={[typo.ui.body, styles.packName]}>
                 {pack.label}
               </Text>
-              <Text style={[typo.ui.caption, styles.packMeta]} numberOfLines={1}>
+              <Text style={[typo.ui.caption, styles.packMeta]}>
                 {pack.description || t("packshare.noDescription")}
               </Text>
             </View>

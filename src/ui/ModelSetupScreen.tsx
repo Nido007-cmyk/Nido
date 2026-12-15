@@ -81,6 +81,7 @@ import { BackupScreen } from "./BackupScreen";
 import { matchesSearch } from "./navigation/search";
 import { useSecureScreen } from "./useSecureScreen";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 const modelManager = new ModelManager();
 const LLM_EMBEDDING_KINDS: AssetKind[] = ["llm", "embedding"];
@@ -1484,7 +1485,7 @@ export function ModelSetupScreen(props: Props) {
       {restoreKeyVisible && (
         <View style={[styles.modalBackdrop, styles.inWindowOverlay]} accessibilityViewIsModal>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t("backup.restoreWithKeyTitle")}</Text>
+            <Text accessibilityRole="header" style={styles.modalTitle}>{t("backup.restoreWithKeyTitle")}</Text>
             <Text style={styles.modalSubtitle}>{t("backup.restoreWithKeyBody")}</Text>
             <TextInput
               style={styles.restoreKeyInput}
@@ -1536,7 +1537,7 @@ export function ModelSetupScreen(props: Props) {
             <View style={styles.modalIconCircle}>
               <NidoIcon name="warning" size={22} />
             </View>
-            <Text style={styles.modalTitle}>{t("modelSetupScreen.dangerModal.title")}</Text>
+            <Text accessibilityRole="header" style={styles.modalTitle}>{t("modelSetupScreen.dangerModal.title")}</Text>
             <Text style={styles.modalSubtitle}>{t("modelSetupScreen.dangerModal.subtitle")}</Text>
 
             {/* Itemized consequences list */}
@@ -1638,10 +1639,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     gap: 8,
     flex: 1,
   },
-  mascotIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 22,
-  },
   title: ui.topBarTitle,
   subtitle: { ...typography.ui.caption, color: colors.text.secondary },
   closeBtn: ui.topBarAction,
@@ -1683,10 +1680,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  recoveryIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
   },
   // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   recoveryTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1 },
@@ -1744,10 +1737,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4,
-  },
-  modalIconText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 22,
   },
   modalTitle: { ...typography.ui.title, color: colors.text.heading, fontWeight: "700", textAlign: "center" },
   modalSubtitle: { ...typography.ui.caption, color: colors.text.secondary, textAlign: "center" },

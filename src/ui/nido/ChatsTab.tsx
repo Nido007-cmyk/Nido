@@ -43,7 +43,7 @@ export function renderChatsTab(ctx: ChatsTabContext) {
       {contacts.length === 0 ? (
         <View style={[styles.card, styles.emptyCard]}>
           <NidoMascot role="guide" size={100} />
-          <Text style={styles.cardTitle}>{t("nido.noContactsTitle")}</Text>
+          <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.noContactsTitle")}</Text>
           <Text style={styles.paragraph}>{t("nido.noContactsBody")}</Text>
         </View>
       ) : (
@@ -78,11 +78,11 @@ export function renderChatsTab(ctx: ChatsTabContext) {
         ))
       )}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.howItWorksTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.howItWorksTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.howItWorksBody")}</Text>
       </View>
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.troubleshootTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.troubleshootTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.troubleshootBody")}</Text>
       </View>
     </ScrollView>
