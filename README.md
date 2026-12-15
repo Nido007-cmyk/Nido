@@ -118,6 +118,15 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   fails its check can be undone with one tap; long conversations open
   with their latest messages; a download Android stops halfway resumes;
   every control you tap is 48 points, checked on every screen.
+- **A full audit of what each feature does** (0.1.149): "I have an
+  emergency" gets the fixed safe text with your region's number;
+  overdue scheduled tasks run and Stop cuts them; a daily reminder
+  keeps its time across summer time; read aloud reads the whole
+  answer; shared packs over 150 KB arrive; the revoked list is
+  encrypted and picker copies are deleted; the text size you pick
+  applies everywhere and screen readers hear when an answer is ready;
+  Wi-Fi, Bluetooth and negotiation texts are translated; a backup from
+  NIDO for PC is named as such. Checked with tests, not yet on a phone.
 - **A full audit of the interface, screen by screen** (0.1.149): the
   buttons under an answer wrap instead of pushing Copy off screen;
   notices in the chat (deep research, stopped or cut-short answers,

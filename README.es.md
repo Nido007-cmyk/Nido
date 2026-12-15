@@ -139,6 +139,17 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   deshace con un toque; las conversaciones largas abren con sus últimos
   mensajes; una descarga que Android corta a medias se reanuda; todos los
   controles que tocas miden 48, comprobado en todas las pantallas.
+- **Auditoría de lo que hace cada función** (0.1.149): «tengo una
+  emergencia» da el texto seguro fijo con el número de tu región; las
+  tareas programadas vencidas se ejecutan y «Parar» las corta; un
+  recordatorio diario mantiene su hora con el cambio de horario; leer
+  en voz alta lee la respuesta entera; llegan los packs compartidos de
+  más de 150 KB; la lista de revocados va cifrada y se borran las
+  copias del selector; el tamaño de letra que eliges llega a todas las
+  pantallas y el lector de pantalla avisa cuando la respuesta está
+  lista; los textos de Wi-Fi, Bluetooth y negociaciones salen
+  traducidos; un respaldo de NIDO para PC se nombra como tal.
+  Comprobado con pruebas, aún no en un teléfono.
 - **Auditoría de toda la interfaz, pantalla por pantalla** (0.1.149):
   los botones bajo una respuesta bajan de línea en vez de echar
   Copiar fuera de la pantalla; los avisos del chat (investigación

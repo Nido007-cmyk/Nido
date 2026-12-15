@@ -31,6 +31,58 @@ words. Each fix has a check that keeps it from coming back.
   and say what it does, instead of showing its internal name and a
   description only in Spanish.
 
+A second audit, of everything else: what each feature does, errors,
+accessibility, languages, speed, security and privacy, compared line by
+line with NIDO for PC. Each fix has a test that failed before it.
+
+- Typing "I have an emergency" in the chat now gives the fixed safe
+  text with the emergency number for the region you chose, instead of
+  an answer from the model. Carbon monoxide symptoms next to "water
+  heaters" or "boilers" in the plural also get the carbon monoxide
+  answer.
+- Searching your notes stays fast with accents in Spanish and
+  Portuguese (under 60 ms in the worst measured case, down from 93).
+- Overdue scheduled tasks now load the model and run, and Stop cuts
+  them. Each daily summary carries its own date. A monthly reminder on
+  the 29th, 30th or 31st skips months without that day. Undo only
+  removes what was just created. Notices hide their text on the lock
+  screen.
+- A daily reminder keeps its clock time across the change to summer
+  time instead of moving an hour for good.
+- Discarding a half-finished download no longer restarts it. Read
+  aloud reads the whole answer, not just the first 2000 characters.
+  Dictation without a network waits 8 seconds for the text before
+  giving up. If a needed model is found damaged while the chat is open,
+  the app goes back to the model setup.
+- A shared pack larger than about 150 KB can now be received, and each
+  piece is checked in full. Copies that Android's file picker leaves
+  behind are deleted. A memory file that is too large is refused before
+  it is read. The list of people you revoked is stored encrypted. The
+  app locks if you spent more than 5 minutes away while a picker or a
+  permission prompt was open. The "key copied" text says when the
+  clipboard is really cleared.
+- The text size you pick inside NIDO now applies to every screen.
+  Screen readers hear when an answer is ready, the note next to each
+  emergency number, and the names of actions that used to need a long
+  press. More buttons reach 48 points, screen titles are headings, and
+  Back closes two dialogs in Negotiations.
+- Texts about Wi-Fi, Bluetooth and negotiations appear in your
+  language and change with it, numbers use your language's format,
+  plurals are right, and Portuguese says "emparelhar" everywhere.
+- A note asked for with a title keeps the title apart from the text,
+  and a stopped action warns that it may have finished anyway.
+- Choosing a backup made by NIDO for PC now says so, and points to
+  memory export, instead of asking for a key that can't open it.
+  Backups only restore on the kind of device that made them.
+
+Not checked on a real phone: the emergency answer with a chosen
+region, the summer time change on the system clock, reading aloud and
+offline dictation with Android's own speech engines, a large pack sent
+between two phones, the revoked list with the real Keystore, every
+screen with large text, what TalkBack actually says, switching
+language while the app is open, and restoring a backup from NIDO for
+PC. These were checked with tests and by reading the code.
+
 ## 0.1.148-alpha - 2026-12-12
 
 Interface fixes found by testing 0.1.147 on a real tablet, plus the
