@@ -105,7 +105,12 @@ export async function isVoiceInputAvailable(): Promise<boolean> {
  * se cierra con null y los oyentes se quitan: un resultado tardío
  * ya no puede llamar a onEvent con la sesión muerta.
  */
-const END_GRACE_MS = 1000;
+// Auditoría 2026-12-15 (MF6): 1 s era menos de lo que tarda el
+// reconocedor en el teléfono en dar el texto final de un dictado largo
+// (sobre todo sin red), y se perdía lo dictado. El margen es ahora de
+// 8 s y cada resultado parcial que llega tras el fin lo vuelve a abrir,
+// porque es señal de que el reconocedor sigue trabajando.
+export const END_GRACE_MS = 8000;
 
 /** 0.1.125: la sesión de Whisper en curso (para que stopListening la pare). */
 let whisperSession: { stop: () => void } | null = null;
@@ -327,9 +332,13 @@ function listenWithAndroid(onEvent?: (event: VoiceEvent) => void): Promise<strin
         onEvent?.({ type: "end" });
         if (!endTimer) endTimer = setTimeout(() => finish(null), END_GRACE_MS);
       }),
-      VoiceInputNative.addListener("onPartialResults", (e: { text: string }) =>
-        onEvent?.({ type: "partial", text: e.text })
-      ),
+      VoiceInputNative.addListener("onPartialResults", (e: { text: string }) => {
+        onEvent?.({ type: "partial", text: e.text });
+        if (endTimer) {
+          clearTimeout(endTimer);
+          endTimer = setTimeout(() => finish(null), END_GRACE_MS);
+        }
+      }),
       VoiceInputNative.addListener("onResults", (e: { text: string }) => {
         onEvent?.({ type: "result", text: e.text });
         finish(e.text);
