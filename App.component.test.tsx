@@ -36,6 +36,8 @@ const LONG_BODY = [
 
 const mockState = {
   modelsReady: false,
+  /** Auditoría 2026-12-15 (MF11): la verificación completa de fondo; null = igual que modelsReady. */
+  verifiedReady: null as Promise<boolean> | null,
   ensureUnlockedImpl: (async () => {}) as () => Promise<void>,
   packs: [{ id: "pack-1", label: "Pack Semilla", format: "sqlite-pack" }] as Array<Record<string, unknown>>,
   guidesByPack: {
@@ -203,7 +205,7 @@ jest.mock("./src/ui/KeyLossRecoveryScreen", () => ({ KeyLossRecoveryScreen: () =
 jest.mock("./src/ui/dev/CharacterPreviewScreen", () => ({ CharacterPreviewScreen: () => null }));
 jest.mock("./src/models/ModelManager", () => ({
   ModelManager: class {
-    requiredModelsPresent = async () => mockState.modelsReady;
+    requiredModelsPresent = async () => (mockState.verifiedReady ? mockState.verifiedReady : mockState.modelsReady);
     requiredModelsPresentBySize = async () => mockState.modelsReady;
     installBundled = (...args: unknown[]) => mockInstallBundled(...args);
   },
@@ -471,6 +473,21 @@ describe("App · lector de guías sin modelo (integración)", () => {
     await renderApp();
     expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
     expect(screen.queryByText("WIZARD-MARKER")).toBeNull();
+  });
+
+  it("auditoría 2026-12-15 (MF11): si la verificación de fondo borra el modelo con el chat abierto, se vuelve al asistente", async () => {
+    mockState.modelsReady = true;
+    let settle: (ok: boolean) => void = () => {};
+    mockState.verifiedReady = new Promise<boolean>((r) => (settle = r));
+    try {
+      await renderApp();
+      expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+      await act(async () => settle(false));
+      expect(await screen.findByText("WIZARD-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+      expect(screen.queryByText("CHAT-MARKER")).toBeNull();
+    } finally {
+      mockState.verifiedReady = null;
+    }
   });
 
   it("0.1.86: con la app ya configurada, la entrada desde el chat abre el lector con los packs, y cerrar vuelve al chat", async () => {

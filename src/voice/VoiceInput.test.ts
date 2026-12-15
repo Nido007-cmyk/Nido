@@ -63,7 +63,7 @@ vi.mock("expo-file-system/legacy", () => ({
   deleteAsync: async () => {},
 }));
 
-import { startListening, type VoiceEvent } from "./VoiceInput";
+import { END_GRACE_MS, startListening, type VoiceEvent } from "./VoiceInput";
 
 /**
  * 0.1.125: startListening decide antes el motor (Whisper si su modelo
@@ -111,12 +111,30 @@ describe("startListening (F1 M-4)", () => {
     const events: VoiceEvent[] = [];
     const { p } = await begin((e) => events.push(e));
     nativeFake.emit("onSpeechEnd");
-    vi.advanceTimersByTime(1001);
+    vi.advanceTimersByTime(END_GRACE_MS + 1);
     await expect(p).resolves.toBeNull();
     expect(nativeFake.listenerCount()).toBe(0);
     // Un resultado tardío ya no alcanza a nadie: la sesión está muerta.
     nativeFake.emit("onResults", { text: "fantasma" });
     expect(events.map((e) => e.type)).toEqual(["end"]);
+  });
+
+  it("auditoría 2026-12-15 (MF6): un resultado que tarda 3 s tras el fin no se pierde", async () => {
+    const { p } = await begin();
+    nativeFake.emit("onSpeechEnd");
+    vi.advanceTimersByTime(3000);
+    nativeFake.emit("onResults", { text: "dictado largo sin red" });
+    await expect(p).resolves.toBe("dictado largo sin red");
+  });
+
+  it("auditoría 2026-12-15 (MF6): un parcial tras el fin vuelve a abrir el margen", async () => {
+    const { p } = await begin();
+    nativeFake.emit("onSpeechEnd");
+    vi.advanceTimersByTime(END_GRACE_MS - 100);
+    nativeFake.emit("onPartialResults", { text: "sigue" });
+    vi.advanceTimersByTime(END_GRACE_MS - 100);
+    nativeFake.emit("onResults", { text: "sigue trabajando" });
+    await expect(p).resolves.toBe("sigue trabajando");
   });
 
   it("un error resuelve null y quita los oyentes", async () => {
