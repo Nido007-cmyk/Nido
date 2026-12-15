@@ -264,7 +264,7 @@ async function installFirstRunPacks(): Promise<void> {
  * curso. Se cancela si la app pasa a segundo plano. Nunca bloquea nada.
  */
 const REVERIFY_DELAY_MS = 3 * 60 * 1000;
-function scheduleRotatingReverify(): void {
+function scheduleRotatingReverify(onCorrupt: () => void): void {
   setTimeout(() => {
     void (async () => {
       const controller = new AbortController();
@@ -290,6 +290,10 @@ function scheduleRotatingReverify(): void {
           signal: controller.signal,
         });
         if (outcome.kind !== "skipped") console.log("[startup] re-verificación rotatoria:", JSON.stringify(outcome));
+        // Auditoría 2026-12-15 (MF11): el archivo dañado ya se borró; la
+        // app tiene que enterarse para no dejar el chat sobre un modelo
+        // que no existe.
+        if (outcome.kind === "corrupt") onCorrupt();
       } catch (e) {
         console.warn("[startup] re-verificación rotatoria:", e instanceof Error ? e.message : String(e));
       } finally {
@@ -355,6 +359,17 @@ function AppContent() {
   // segundo plano y temporizador que lo cierra por completo.
   const strictBackgroundAtRef = useRef(0);
   const strictTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /**
+   * Auditoría 2026-12-15 (MF11): si la verificación de fondo borra un
+   * modelo necesario cuando la persona ya desbloqueó, el chat se quedaba
+   * abierto sobre un modelo que ya no existe y cada mensaje fallaba. Ahora
+   * la app vuelve al asistente de modelos, que ofrece descargarlo otra vez.
+   */
+  const leaveChatForMissingModel = () => {
+    setModelsReady(false);
+    if (screenRef.current === "chat") setScreen("required-setup");
+  };
 
   /** Arranque normal: rutinas, modelos y gate biométrico. */
   const finishStartup = async () => {
@@ -424,13 +439,20 @@ function AppContent() {
           .then((verified) => {
             // Un archivo que no pasó la verificación ya se borró en
             // statusOf: el desbloqueo lleva al asistente, no al chat.
-            if (!verified) setModelsReady(false);
+            if (!verified) leaveChatForMissingModel();
           })
           .catch((e: unknown) => {
             console.warn("[startup] verificación de modelos en segundo plano:", e instanceof Error ? e.message : String(e));
           });
       }
-      scheduleRotatingReverify();
+      scheduleRotatingReverify(() => {
+        void modelManager
+          .requiredModelsPresentBySize()
+          .then((stillReady) => {
+            if (!stillReady) leaveChatForMissingModel();
+          })
+          .catch(() => leaveChatForMissingModel());
+      });
     } catch (e) {
       // GAP-1 fix: si requiredModelsPresent() lanza (error de filesystem),
       // no quedarse en spinner infinito — mostrar error honesto con retry.

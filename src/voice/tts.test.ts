@@ -13,7 +13,8 @@ vi.mock("expo-speech", () => ({
 }));
 vi.mock("../i18n", () => ({ default: { language: "es" } }));
 
-import { chooseVoice, cleanForSpeech, speechLocaleFor } from "./tts";
+import * as Speech from "expo-speech";
+import { chooseVoice, cleanForSpeech, speechLocaleFor, splitForSpeech, speakAloud, MAX_SPOKEN_CHARS, __resetVoiceCacheForTests } from "./tts";
 
 describe("speechLocaleFor (F1 M-3)", () => {
   it("cada idioma de la app lee con su variante regional", () => {
@@ -40,9 +41,9 @@ describe("cleanForSpeech", () => {
     expect(cleanForSpeech("`código` inline")).toBe("código inline");
   });
 
-  it("recorta a 2000 caracteres", () => {
-    const out = cleanForSpeech("a".repeat(3000));
-    expect(out.length).toBe(2000);
+  it("auditoría 2026-12-15 (MF13): ya no corta a 2000; solo un tope de seguridad", () => {
+    expect(cleanForSpeech("a ".repeat(3000)).length).toBeGreaterThan(5000);
+    expect(cleanForSpeech("a".repeat(30_000)).length).toBe(MAX_SPOKEN_CHARS);
   });
 
   it("devuelve vacío si no hay texto útil", () => {
@@ -119,5 +120,57 @@ describe("speakAloud con onEnd (0.1.117, botón «Escuchar»)", () => {
     await speakAloud("```\ncódigo\n```", onEnd);
     expect(speak).not.toHaveBeenCalled();
     expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("auditoría 2026-12-15 (MF13): una respuesta larga se lee entera", () => {
+  it("parte en trozos de hasta 3500 en final de frase, sin perder texto", () => {
+    const sentence = "Esta es una frase de prueba bastante normal. ";
+    const text = sentence.repeat(200).trim();
+    const parts = splitForSpeech(text);
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts.every((p) => p.length <= 3500)).toBe(true);
+    expect(parts.every((p) => p.endsWith("."))).toBe(true);
+    expect(parts.join(" ").replace(/\s+/g, " ")).toBe(text.replace(/\s+/g, " "));
+  });
+
+  it("un texto sin espacios se corta igual, sin bucle", () => {
+    const parts = splitForSpeech("x".repeat(8000));
+    expect(parts.map((p) => p.length)).toEqual([3500, 3500, 1000]);
+  });
+
+  it("speakAloud encadena los trozos y avisa del final una sola vez", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation((_t: string, o: { onDone: () => void }) => o.onDone());
+    const onEnd = vi.fn();
+    await speakAloud("Frase corta de prueba. ".repeat(400), onEnd);
+    expect(speak.mock.calls.length).toBeGreaterThan(1);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("parar en el primer trozo no sigue con los demás", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation((_t: string, o: { onStopped: () => void }) => o.onStopped());
+    const onEnd = vi.fn();
+    await speakAloud("Frase corta de prueba. ".repeat(400), onEnd);
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("auditoría 2026-12-15 (MF14): una lista de voces vacía no se queda guardada", () => {
+  it("si al principio no hay voces y luego sí, la segunda lectura usa la voz local", async () => {
+    __resetVoiceCacheForTests();
+    const voices = Speech.getAvailableVoicesAsync as unknown as ReturnType<typeof vi.fn>;
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation((_t: string, o: { onDone: () => void }) => o.onDone());
+    voices.mockResolvedValueOnce([]);
+    await speakAloud("Hola.");
+    voices.mockResolvedValueOnce([{ identifier: "es-mx-local", language: "es-MX", name: "local", quality: "Default" }]);
+    await speakAloud("Hola otra vez.");
+    expect(speak.mock.calls[1][1].voice).toBe("es-mx-local");
   });
 });

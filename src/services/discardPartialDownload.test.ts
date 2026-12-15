@@ -7,11 +7,15 @@ vi.mock("download-wake-lock", () => ({
 }));
 
 const calls: string[] = [];
+const ctl = vi.hoisted(() => ({ pending: null as null | ((e: unknown) => void) }));
 vi.mock("../models/ModelManager", () => ({
   ModelManager: class {
     downloadCatalogModel() {
       calls.push("download");
-      return Promise.resolve();
+      if (ctl.pending === null) return Promise.resolve();
+      return new Promise<void>((_res, rej) => {
+        ctl.pending = rej;
+      });
     }
     async signalCancelDownload() {
       calls.push("cancel");
@@ -31,11 +35,13 @@ vi.mock("../models/installState", () => ({
   },
 }));
 
-import { discardPartialDownload, getDownloadState, resetDownloadState } from "./downloadManager";
+import { discardPartialDownload, getDownloadState, resetDownloadState, startDownload } from "./downloadManager";
+import { DownloadFailure } from "../models/downloadErrors";
 
 const asset = (id: string) => ({ id, sizeBytes: 100 }) as never;
 
 beforeEach(() => {
+  ctl.pending = null;
   resetDownloadState();
   calls.length = 0;
   records.clear();
@@ -55,5 +61,30 @@ describe("discardPartialDownload", () => {
     await discardPartialDownload(asset("instalado"));
     expect(calls).toEqual(["cancel", "deletePartial"]);
     expect(records.get("instalado")?.status).toBe("installed");
+  });
+});
+
+describe("auditoría 2026-12-15 (MF10): descartar no resucita la descarga", () => {
+  it("el intento cancelado que falla como pasajero no deja un reintento automático", async () => {
+    vi.useFakeTimers();
+    try {
+      ctl.pending = () => {};
+      const running = startDownload(asset("pausa"));
+      await Promise.resolve();
+      const rejectStale = ctl.pending!;
+      ctl.pending = null;
+      const discarding = discardPartialDownload(asset("pausa"));
+      rejectStale(
+        new DownloadFailure({ code: "cancelled", kind: "transient", canResume: true, assetId: "pausa", bytesReceived: 10, bytesExpected: 100 }),
+      );
+      await running.catch(() => {});
+      await discarding;
+      calls.length = 0;
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(calls).not.toContain("download");
+      expect(getDownloadState("pausa")).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
