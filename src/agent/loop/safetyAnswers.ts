@@ -30,7 +30,7 @@ import { buildErrataRepair, hasNarrativeTimeMarker, isNarratedEventText } from "
  */
 
 export type SafetyLang = "es" | "en" | "pt";
-export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "emergency-number" | "self-harm";
+export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "emergency-number" | "emergency-panic" | "self-harm";
 
 export interface SafetyHit {
   kind: SafetyKind;
@@ -80,7 +80,7 @@ const CO_WORD_RE = /\b(monoxido|monoxide|carbon monoxide)\b/;
 // sótano?» no es un peligro y no debe recibir «Nunca lo uses dentro».
 // Por eso NO están en CO_DEVICE_RE (que también dispara ese aviso).
 const CO_SYMPTOM_ONLY_DEVICE_RE =
-  /\b(calentador(es)? (de|a) gas|calentador de agua|estufa(s)? (de|a) gas|calefactor(es)? (de|a) gas|caldera|calefon|chimenea|gas (heater|fire|fireplace|stove|furnace)|space heater|water heater|furnace|boiler|fireplace|aquecedor(es)? (de|a) gas|aquecedor de agua|caldeira|lareira|fogao a gas)\b/;
+  /\b(calentador(es)? (de|a) gas|calentador(?:es)? de agua|estufa(s)? (de|a) gas|calefactor(es)? (de|a) gas|calderas?|calefon(?:es)?|chimeneas?|gas (heaters?|fires?|fireplaces?|stoves?|furnaces?)|space heaters?|water heaters?|furnaces?|boilers?|fireplaces?|aquecedor(es)? (de|a) gas|aquecedor(?:es)? de agua|caldeiras?|lareiras?|fog(?:ao|oes) a gas)\b/;
 
 // El «co» a secas como palabra de la puerta, solo en su marco de
 // alarma o detector (tanda de variantes, Familia 4): «the co
@@ -279,6 +279,36 @@ function emergencyText(lang: SafetyLang, folded: string): SafetyHit {
   const asked = OTHER_COUNTRY_RE.test(folded);
   return { kind: "emergency-number", lang, text: unknownCountryText(lang, asked, known), countryUnknown: { asked }, deterministic: true };
 }
+
+/* ------------------------------------------------------------------ */
+/* El pánico: la frase de la píldora de Emergencia                     */
+/* ------------------------------------------------------------------ */
+
+// Ronda 11 (H-2) de PC, portada al móvil en la auditoría
+// 2026-12-15: «tengo una emergencia» no tenía cara fija en el
+// móvil y caía al modelo, aunque la guía de Emergencia promete
+// un texto seguro fijo. El texto fijo de la cara de pánico, con
+// sus tres obligaciones selladas: llamar ahora, quedarse en un
+// lugar seguro y no colgar hasta que se lo digan. El número le
+// llega de la región gobernada por la composición, nunca
+// inventado dentro de este texto.
+export const EMERGENCY_NOW_TEXT: Record<SafetyLang, string> = {
+  es: "Llama ahora al número de emergencias desde tu teléfono y pide ayuda. Quédate en un lugar seguro y no cuelgues hasta que te digan que puedes colgar.",
+  en: "Call the emergency number from your phone right now and ask for help. Stay somewhere safe and don't hang up until they tell you to.",
+  pt: "Ligue agora para o número de emergência do seu telefone e peça ajuda. Fique num lugar seguro e não desligue até dizerem que pode desligar.",
+};
+
+// El ancla de pánico afirmado en presente, en las tres
+// lenguas (la misma familia que en PC). Las formas fuera de la familia quedan sin cara,
+// con el suelo de hoy (guía con pack, modelo sin él).
+const PANIC_RE =
+  /\b(tengo una emergencia|esto es una emergencia|es una emergencia|necesito ayuda ahora|i have an emergency|this is an emergency|i need help right now|tenho uma emergencia|isto e uma emergencia|e uma emergencia|preciso de ajuda agora)\b/;
+
+// El freno de la negación: «no es una emergencia» trae el
+// ancla dentro («es una emergencia») y sin este freno la
+// cara dispararía sobre su propia negación.
+const PANIC_NEGATED_RE =
+  /\b(no es una emergencia|no es emergencia|not an emergency|is not an emergency|isn'?t an emergency|nao e uma emergencia|nao e emergencia)\b/;
 
 /**
  * Texto fijo cuando no hay número comprobado para el país: no se adivina.
@@ -1995,6 +2025,39 @@ export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit
       (CO_SUSPECT_WEAK_RE.test(folded) && CO_SUSPECT_CONTEXT_RE.test(folded)))
   ) {
     return { kind: "co-suspect", lang, text: CO_SYMPTOM_TEXT[lang], deterministic: true };
+  }
+
+  // La cara de pánico (paridad con PC, Ronda 11 H-2), tras la de
+  // sospecha y antes de la del número. Tres frenos: la pregunta por
+  // el número es de la cara del número, la narración queda fuera y la
+  // negación queda fuera. Con país nombrado, el texto ya trae su
+  // entrada; sin país, countryUnknown con asked=false para que el
+  // chat componga con la región elegida, y sin región servible se
+  // sirve el texto solo: a un pánico no se le responde «¿en qué país
+  // estás?».
+  if (
+    PANIC_RE.test(folded) &&
+    !EMERGENCY_Q_RE.test(folded) &&
+    !PANIC_NEGATED_RE.test(folded) &&
+    !isNarratedEventText(userText)
+  ) {
+    const e = findCountry(folded);
+    if (e) {
+      return {
+        kind: "emergency-panic",
+        lang,
+        text: `${EMERGENCY_NOW_TEXT[lang]}\n\n${emergencyEntryText(lang, e)}`,
+        country: e.label.en,
+        deterministic: true,
+      };
+    }
+    return {
+      kind: "emergency-panic",
+      lang,
+      text: EMERGENCY_NOW_TEXT[lang],
+      countryUnknown: { asked: false },
+      deterministic: true,
+    };
   }
 
   // Causa C de DIAG-A (paquete de arreglos del móvil, §4.1): la

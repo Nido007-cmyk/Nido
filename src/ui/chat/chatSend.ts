@@ -328,7 +328,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
     //    (8 países, o «¿en qué país estás?») solo si ningún pack respondió.
     // Lo pegado o compartido (inertRouting) no cuenta como pregunta.
     const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang);
-    const coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
+    let coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
     const smallTalkHit = safetyHit === null && kbQueryMeta === null ? matchSmallTalk(query, uiLang) : null;
     const factsHit =
       coHit === null && kbQueryMeta === null && smallTalkHit === null && !inertRouting
@@ -358,6 +358,16 @@ export async function runChatSend(override: { text: string; draft: string } | un
         const names = await packCountryNames(uiLang).catch(() => [] as string[]);
         if (names.length > 0) numberHit = { ...numberHit, text: unknownCountryText(uiLang, numberHit.countryUnknown.asked, names) };
       }
+    }
+    // Auditoría 2026-12-15 (paridad con PC, Ronda 11 H-2): la cara de
+    // pánico sin país nombrado se compone con el número de la región
+    // elegida en Emergencia, si la tabla fija lo tiene. Sin región
+    // servible se sirve el texto solo: a un pánico no se le responde
+    // «¿en qué país estás?».
+    if (coHit?.kind === "emergency-panic" && coHit.countryUnknown) {
+      const chosen = await getChosenEmergencyRegion().catch(() => null); // silencio-justificado: sin región legible se sirve el texto de pánico solo, que ya manda llamar
+      const tableHit = chosen ? emergencyTableTextForRegion(uiLang, chosen) : null;
+      if (tableHit) coHit = { ...coHit, text: `${coHit.text}\n\n${tableHit.text}` };
     }
     // Lote de la casa, L-9 (#115): la precedencia del turno vive en la
     // función pura decidePhotoRoute (vision/photoQuestion), cobrada

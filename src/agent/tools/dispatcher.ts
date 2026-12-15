@@ -450,7 +450,11 @@ export async function dispatchToolCallDetailed(
     actionLog.record(validated.tool.name, "cancelled", false, undefined, decision.injectionOrigin);
     return {
       status: "cancelled",
-      text: `Ejecución de "${validated.tool.name}" interrumpida: el usuario detuvo el turno.`,
+      // V-3 (paridad con PC): el aborto lleva la misma cláusula de
+      // desconocido que el plazo. Ningún handler recibe la señal, así
+      // que su efecto puede completar tarde igual que tras un plazo
+      // vencido; afirmar solo la interrupción era afirmar de menos.
+      text: `Ejecución de "${validated.tool.name}" interrumpida: el usuario detuvo el turno. Su resultado es DESCONOCIDO: puede haber completado tarde. No la reintentes a ciegas.`,
     };
   }
   if (outcome.kind === "error") {
