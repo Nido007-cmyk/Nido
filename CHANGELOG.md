@@ -4,6 +4,33 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.149-alpha - 2026-12-15
+
+Fixes from a screen-by-screen audit of the whole interface, looking for
+the same kind of problem the tablet found in 0.1.147: rows that squeeze
+or push their text off screen, and internal names shown instead of
+words. Each fix has a check that keeps it from coming back.
+
+- The buttons under an answer (Helpful, Reported, Stop, reasoning and
+  Copy) move to a second line when they don't fit. Before, Copy could
+  end up off the edge of the screen.
+- The deep research banner, the privacy note under the message box and
+  the notices on a stopped or cut-short answer wrap instead of being
+  cut off. The status line in the chat header uses two lines when it
+  needs them.
+- The compatibility note on catalog cards, and notes next to an icon in
+  Settings, Models, Usage, Evaluation and setup, wrap instead of
+  running off the card.
+- The Counter-propose button in a negotiation is no longer broken in
+  the middle of the word. The Memory tabs wrap, Library's segments use
+  two lines, and the Emergency tab label shrinks to fit with large text.
+- Telemetry and Evaluation show task types and model state in your
+  language ("Summary", "Already loaded") instead of internal values
+  such as "summarize" or "resident".
+- Agent permissions and their history name each tool in your language
+  and say what it does, instead of showing its internal name and a
+  description only in Spanish.
+
 ## 0.1.148-alpha - 2026-12-12
 
 Interface fixes found by testing 0.1.147 on a real tablet, plus the

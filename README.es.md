@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.148-alpha"><img alt="Versión: 0.1.148-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.148--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.149-alpha"><img alt="Versión: 0.1.149-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.149--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -137,6 +137,15 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   deshace con un toque; las conversaciones largas abren con sus últimos
   mensajes; una descarga que Android corta a medias se reanuda; todos los
   controles que tocas miden 48, comprobado en todas las pantallas.
+- **Auditoría de toda la interfaz, pantalla por pantalla** (0.1.149):
+  los botones bajo una respuesta bajan de línea en vez de echar
+  Copiar fuera de la pantalla; los avisos del chat (investigación
+  profunda, respuestas detenidas o cortadas, privacidad) envuelven en
+  vez de cortarse; la nota de compatibilidad del catálogo, el botón
+  Contraproponer, las pestañas de Memoria, los segmentos de Biblioteca
+  y la etiqueta de Emergencia caben en un teléfono con letra grande;
+  Telemetría, Evaluación y los permisos del agente dicen las cosas con
+  palabras de tu idioma en vez de nombres internos.
 - **Curas cazadas en una tableta real** (0.1.148): un contacto
   emparejado en mensajes NIDO ya no se dibuja en una columna de una
   letra; la línea de progreso de las descargas en las tarjetas del
@@ -405,7 +414,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.148-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.148-alpha).
+   [versión v0.1.149-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.149-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
