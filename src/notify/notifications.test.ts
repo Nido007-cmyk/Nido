@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   cancelScheduledNotificationAsync: vi.fn(),
   addNotificationReceivedListener: vi.fn(),
   consumeLegacyStoreAsync: vi.fn(),
+  toNativeTrigger: vi.fn(),
 }));
 
 vi.mock("nido-notify", () => ({
@@ -22,6 +23,7 @@ vi.mock("nido-notify", () => ({
   cancelScheduledNotificationAsync: mocks.cancelScheduledNotificationAsync,
   addNotificationReceivedListener: mocks.addNotificationReceivedListener,
   consumeLegacyStoreAsync: mocks.consumeLegacyStoreAsync,
+  toNativeTrigger: mocks.toNativeTrigger,
   SchedulableTriggerInputTypes: { DATE: "date", DAILY: "daily", WEEKLY: "weekly", MONTHLY: "monthly", YEARLY: "yearly" },
   AndroidImportance: { HIGH: 6, DEFAULT: 5 },
   AndroidNotificationVisibility: { UNKNOWN: 0, PUBLIC: 1, PRIVATE: 2, SECRET: 3 },
@@ -39,12 +41,15 @@ import {
   initNotifications,
   scheduleReminderNotification,
   cancelReminderNotification,
-  refreshBriefingNotification,
+  refreshBriefingNotifications,
+  nextBriefingTimes,
+  cancelBriefingNotification,
   __resetNotificationsForTests,
 } from "./notifications";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.scheduleNotificationAsync.mockReset();
   __resetNotificationsForTests();
   mocks.requestPermissionsAsync.mockResolvedValue({ status: "granted" });
 });
@@ -101,6 +106,18 @@ describe("scheduleReminderNotification", () => {
   });
 });
 
+describe("auditoría 2026-12-15 (MF3): un disparador que no vale no borra el aviso anterior", () => {
+  it("si la validación falla, no cancela ni programa", async () => {
+    mocks.toNativeTrigger.mockImplementationOnce(() => {
+      throw new RangeError("día fuera de rango");
+    });
+    const ok = await scheduleReminderNotification("r1", "pagar", new Date(Date.now() + 3_600_000), "month");
+    expect(ok).toBe(false);
+    expect(mocks.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+    expect(mocks.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+});
+
 describe("cancelReminderNotification", () => {
   it("cancela por identificador", async () => {
     await cancelReminderNotification("r9");
@@ -108,16 +125,42 @@ describe("cancelReminderNotification", () => {
   });
 });
 
-describe("refreshBriefingNotification", () => {
-  it("reemplaza el resumen anterior y lo programa", async () => {
-    await refreshBriefingNotification("Tu día: 2 eventos.");
+describe("refreshBriefingNotifications (auditoría 2026-12-15, MF4)", () => {
+  it("quita el aviso DAILY antiguo y programa un aviso de fecha fija por día, cada uno con su texto", async () => {
+    const a = new Date(2026, 11, 16, 8, 0);
+    const b = new Date(2026, 11, 17, 8, 0);
+    await refreshBriefingNotifications([
+      { at: a, body: "Hoy es miércoles." },
+      { at: b, body: "Hoy es jueves." },
+    ]);
     expect(mocks.cancelScheduledNotificationAsync).toHaveBeenCalledWith("nido-daily-briefing");
     expect(mocks.scheduleNotificationAsync).toHaveBeenCalledWith(
       expect.objectContaining({
-        identifier: "nido-daily-briefing",
-        content: expect.objectContaining({ body: "Tu día: 2 eventos." }),
+        identifier: "nido-daily-briefing-0",
+        content: expect.objectContaining({ body: "Hoy es miércoles." }),
+        trigger: expect.objectContaining({ date: a }),
       })
     );
+    expect(mocks.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        identifier: "nido-daily-briefing-1",
+        content: expect.objectContaining({ body: "Hoy es jueves." }),
+        trigger: expect.objectContaining({ date: b }),
+      })
+    );
+  });
+
+  it("apagar el resumen quita todos los días programados", async () => {
+    await cancelBriefingNotification();
+    for (let k = 0; k < 7; k++) expect(mocks.cancelScheduledNotificationAsync).toHaveBeenCalledWith(`nido-daily-briefing-${k}`);
+  });
+
+  it("las horas: hoy a las 8:00 si aún no son, y si no desde mañana", () => {
+    const early = nextBriefingTimes(new Date(2026, 11, 15, 7, 59), 2);
+    expect(early.map((d) => [d.getDate(), d.getHours()])).toEqual([[15, 8], [16, 8]]);
+    const late = nextBriefingTimes(new Date(2026, 11, 15, 8, 0), 3);
+    expect(late.map((d) => d.getDate())).toEqual([16, 17, 18]);
+    expect(late.every((d) => d.getHours() === 8 && d.getMinutes() === 0)).toBe(true);
   });
 });
 

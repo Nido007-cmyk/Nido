@@ -151,7 +151,7 @@ export function ScheduledTasksCard() {
       // Auditoría 0.1.146 (caza de la familia A-02): la tarea queda
       // guardada aunque su aviso no se pueda programar, pero se dice.
       const scheduled = await scheduleTaskReminder(task, task.nextRunAt, reminderStrings).then(
-        () => true,
+        (ok) => ok,
         (e: unknown) => {
           console.warn("[tareas] aviso sin programar:", e);
           return false;
@@ -179,7 +179,7 @@ export function ScheduledTasksCard() {
     try {
       await saveTask(next);
       const scheduled = await scheduleTaskReminder(next, next.nextRunAt, reminderStrings).then(
-        () => true,
+        (ok) => ok,
         (e: unknown) => {
           console.warn("[tareas] aviso sin programar:", e);
           return false;

@@ -20,7 +20,8 @@ import {
 import {
   initNotifications,
   notifyNow,
-  refreshBriefingNotification,
+  refreshBriefingNotifications,
+  nextBriefingTimes,
   cancelBriefingNotification,
   cancelReminderNotification,
   scheduleReminderNotification,
@@ -32,10 +33,14 @@ import {
 import { upcomingEventsForBriefing } from "../agent/tools/handlers";
 import { formatDay } from "../agent/loop/toolRouter";
 
-/** Construye el texto del resumen diario, en el idioma de la app (0.1.60). */
-async function buildBriefingBody(): Promise<string> {
+/**
+ * Construye el texto del resumen diario, en el idioma de la app (0.1.60).
+ * Auditoría 2026-12-15 (MF4): `at` es el día y la hora en que sale el
+ * aviso; la fecha y los eventos son los de ESE día, no los de hoy.
+ */
+export async function buildBriefingBody(at: Date): Promise<string> {
   const parts: string[] = [];
-  const now = new Date();
+  const now = at;
   const { getLanguageId } = await import("../models/settings");
   const lang = await getLanguageId().catch(() => "es" as const);
   parts.push(briefingDateLine(now, lang));
@@ -50,7 +55,7 @@ async function buildBriefingBody(): Promise<string> {
     // Si no se pueden leer los ajustes, no se toca el calendario (fail-closed).
     const disabled = await getDisabledToolNames().catch(() => null);
     if (disabled && !disabled.includes("list_calendar_events")) {
-      const events = await upcomingEventsForBriefing(5, lang);
+      const events = await upcomingEventsForBriefing(5, lang, now);
       if (events) parts.push(events);
     }
   } catch {
@@ -93,13 +98,17 @@ export async function runStartupRoutines(): Promise<void> {
   try {
     // Lote 0.1.132 (E-1): la constancia nativa de lo ya
     // entregado con el proceso muerto, consumida una vez.
+    // Auditoría 2026-12-15 (MF15): primero los vencidos y DESPUÉS la
+    // constancia. Al revés, si la memoria aún no estaba lista la
+    // constancia quedaba consumida sin usarse y el siguiente arranque
+    // volvía a avisar lo que el sistema ya había mostrado.
+    const due = await getDueReminders();
     let deliveredIds: ReadonlySet<string> = new Set<string>();
     try {
       deliveredIds = await consumeDeliveredReminderIds();
     } catch {
       deliveredIds = new Set<string>();
     }
-    const due = await getDueReminders();
     for (const r of due) {
       // 0.1.32: un recordatorio que se repite lo avisa el sistema con su
       // disparador diario/semanal aunque la app esté cerrada; aquí solo se
@@ -226,7 +235,11 @@ export async function applyDailySummarySetting(): Promise<void> {
   const { getDailySummaryEnabled } = await import("../models/settings");
   const enabled = await getDailySummaryEnabled().catch(() => false);
   await decideDailySummary(enabled, {
-    schedule: async () => refreshBriefingNotification(await buildBriefingBody()),
+    schedule: async () => {
+      const items: Array<{ at: Date; body: string }> = [];
+      for (const at of nextBriefingTimes(new Date())) items.push({ at, body: await buildBriefingBody(at) });
+      await refreshBriefingNotifications(items);
+    },
     cancel: cancelBriefingNotification,
   });
 }

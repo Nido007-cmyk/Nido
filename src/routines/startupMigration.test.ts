@@ -23,7 +23,8 @@ const state = vi.hoisted(() => ({
 vi.mock("../notify/notifications", () => ({
   initNotifications: async () => true,
   notifyNow: async () => {},
-  refreshBriefingNotification: async () => {},
+  refreshBriefingNotifications: async () => {},
+  nextBriefingTimes: () => [new Date(2026, 11, 16, 8, 0)],
   cancelBriefingNotification: async () => {},
   cancelReminderNotification: async () => {},
   scheduleReminderNotification: async (id: string, text: string, at: Date, repeat?: string | null) => {

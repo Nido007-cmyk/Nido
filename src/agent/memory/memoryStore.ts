@@ -926,6 +926,20 @@ export async function saveReminder(input: {
   /** 0.1.32: se repite cada día/semana (necesita fecha). */
   repeat?: ReminderRepeat | null;
 }): Promise<AgentReminder> {
+  return (await saveReminderWithStatus(input)).reminder;
+}
+
+/**
+ * Auditoría 2026-12-15 (MF12): como saveReminder, pero dice si lo creó o
+ * si devolvió uno idéntico que ya existía. El «deshacer» solo puede
+ * apuntar a lo que se acaba de crear: antes, pedir dos veces el mismo
+ * recordatorio y deshacer borraba el ORIGINAL.
+ */
+export async function saveReminderWithStatus(input: {
+  text: string;
+  dueAt?: string | null;
+  repeat?: ReminderRepeat | null;
+}): Promise<{ reminder: AgentReminder; created: boolean }> {
   // DEDUP 2026-10-07: no crear duplicado si ya existe uno pendiente similar.
   // M6 FIX: también comparar dueAt. Si el texto coincide pero la fecha es
   // diferente, no es duplicado (el usuario cambió la fecha).
@@ -940,7 +954,7 @@ export async function saveReminder(input: {
       (r.due_at ?? null) === dueAtNorm &&
       (r.repeat ?? null) === repeat
   );
-  if (dup) return dup;
+  if (dup) return { reminder: dup, created: false };
 
   const reminder: AgentReminder = {
     id: newId(),
@@ -960,7 +974,7 @@ export async function saveReminder(input: {
       await db.runAsync(`INSERT INTO ${table} (reminder_id, every) VALUES (?, ?);`, [reminder.id, repeat]);
     }
   });
-  return reminder;
+  return { reminder, created: true };
 }
 
 /** Recordatorios pendientes (no hechos), ordenados por fecha. */

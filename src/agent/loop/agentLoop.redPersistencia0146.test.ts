@@ -14,7 +14,9 @@ import { runAgentLoop, type AgentEngine } from "./agentLoop";
 
 const fail = vi.hoisted(() => ({ reminder: false, fact: false, saved: [] as string[] }));
 
-vi.mock("../memory/memoryStore", () => ({
+vi.mock("../memory/memoryStore", () => {
+  // Auditoría 2026-12-15 (MF12): el store real devuelve también si lo creó.
+  const m: Record<string, any> = {
   savePerson: vi.fn(async (p: { name: string }) => {
     fail.saved.push(`person:${p.name}`);
     return p;
@@ -29,7 +31,10 @@ vi.mock("../memory/memoryStore", () => ({
     fail.saved.push(`reminder:${r.text}`);
     return { id: "r1", ...r };
   }),
-}));
+  };
+  m.saveReminderWithStatus = async (r: any) => ({ reminder: await m.saveReminder(r), created: true });
+  return m;
+});
 
 const engine: AgentEngine = { generate: vi.fn(async () => "MODELO") };
 const send = (text: string, lang: "es" | "en" | "pt" = "es") =>
