@@ -97,7 +97,20 @@ async function loadManifest() {
   const depOut = ts.transpileModule(depSource, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
   });
-  writeFileSync(join(dir, "downloadErrors.mjs"), depOut.outputText);
+  // downloadErrors.ts imports ../utils/safeFormat (shared, Hermes-safe
+  // number formatting): transpile it too and point the import at the copy.
+  const fmtSource = readFileSync(
+    join(dirname(fileURLToPath(MANIFEST_PATH)), "..", "utils", "safeFormat.ts"),
+    "utf8"
+  );
+  const fmtOut = ts.transpileModule(fmtSource, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+  });
+  writeFileSync(join(dir, "safeFormat.mjs"), fmtOut.outputText);
+  writeFileSync(
+    join(dir, "downloadErrors.mjs"),
+    depOut.outputText.replace('from "../utils/safeFormat"', 'from "./safeFormat.mjs"')
+  );
   const fixedOutput = outputText.replace(
     'from "./downloadErrors"',
     'from "./downloadErrors.mjs"'
