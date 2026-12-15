@@ -164,3 +164,6 @@ export const FONT_SCALES = [
 ] as const;
 
 export const typography = getTypography("standard");
+
+
+export { scaledFont } from "./scaledFont";

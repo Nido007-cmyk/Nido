@@ -110,7 +110,9 @@
     "sosA11y": "Abrir Emergencia: números y guías rápidas"
   },
   "chatScreen": {
+    "reuseMessageA11y": "Reutilizar este mensaje",
     "roleAssistant": "NIDO",
+    "a11yAnswerReady": "NIDO ha respondido. Desliza hasta el último mensaje para oírlo.",
     "copied": "Copiado",
     "copyResponse": "Copiar respuesta",
     "shareCode": "Compartir",
@@ -864,6 +866,7 @@
     "retry": "Reintentar"
   },
   "nido": {
+    "deleteMessageHint": "Mantén pulsado para borrar este mensaje en este teléfono",
     "errors": {
       "noIdentity": "Primero crea tu identidad NIDO.",
       "ownQr": "Ese es tu propio código. Escanea el del otro dispositivo.",

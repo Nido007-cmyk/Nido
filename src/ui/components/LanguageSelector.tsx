@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Pressable } from "./Pressable";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,8 @@ import { kitColors } from "../kit/colors";
 import { spacing, radii } from "../theme/spacing";
 import { useLanguage, LANGUAGES } from "../../i18n/LanguageContext";
 import { fontFamilies } from "../theme/typography";
+import type { Typography } from "../theme/typography";
+import { scaledFont } from "../theme/scaledFont";
 
 interface Props {
   compact?: boolean;
@@ -21,6 +23,7 @@ interface Props {
 /** Manual language picker — used in both Settings and the first-run setup wizard. */
 export function LanguageSelector({ compact = false }: Props) {
   const { colors, typography } = useTheme();
+  const styles = useMemo(() => getStyles(typography), [typography]);
   const kc = kitColors(colors.id);
   const { t } = useTranslation();
   const { languageId, setLanguage } = useLanguage();
@@ -69,10 +72,11 @@ export function LanguageSelector({ compact = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (typography: Typography) =>
+  StyleSheet.create({
   container: { gap: spacing.sm },
   sectionHeader: { gap: 2 },
-  sectionTitle: { fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "800", letterSpacing: 0.6 },
+  sectionTitle: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "800", letterSpacing: 0.6 },
   row: { flexDirection: "row", gap: spacing.sm, marginTop: 4 },
   btn: {
     flex: 1,
@@ -84,5 +88,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: 1,
   },
-  flag: { fontFamily: fontFamilies.sans, fontSize: 15 },
+  flag: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 15) },
 });

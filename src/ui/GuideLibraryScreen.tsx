@@ -129,7 +129,7 @@ export function GuideLibraryScreen({ onClose }: { onClose: () => void }) {
       <View style={rootStyle}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.title} numberOfLines={2}>
+            <Text accessibilityRole="header" style={styles.title} numberOfLines={2}>
               {doc?.title ?? t("guideLibrary.title")}
             </Text>
           </View>
@@ -171,7 +171,7 @@ export function GuideLibraryScreen({ onClose }: { onClose: () => void }) {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <NidoIcon name="knowledge" size={20} />
-          <Text style={styles.title}>{t("guideLibrary.title")}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{t("guideLibrary.title")}</Text>
         </View>
         <Pressable
           onPress={handleClose}

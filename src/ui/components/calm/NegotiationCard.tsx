@@ -254,11 +254,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontWeight: "600",
       color: colors.text.primary,
     },
-    peerKey: {
-      ...typography.ui.caption,
-      color: colors.text.dim,
-      fontFamily: "monospace",
-    },
     verifiedLabel: {
       ...typography.ui.caption,
       color: k.accentText,

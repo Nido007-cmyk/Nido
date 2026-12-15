@@ -23,6 +23,7 @@ import {
 } from "../services/packImporter";
 import { activeEmbeddingModel } from "../rag/embeddingSwitch";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 function formatMB(bytes: number): string {
   if (bytes <= 0) return "0 MB";
@@ -188,7 +189,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   return StyleSheet.create({
     sectionHeading: {
       fontFamily: fontFamilies.sans,
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
       fontWeight: "700",
       // 0.1.118 (UI nueva): minúscula de frase, nada en MAYÚSCULAS.
       letterSpacing: 0.2,
@@ -224,6 +225,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     removeBtn: {
       alignSelf: "flex-start",
+      // Auditoría 2026-12-15 (MA7): zona táctil mínima de 48.
+      minHeight: 48,
+      justifyContent: "center",
       paddingVertical: 6,
       paddingHorizontal: 10,
       borderRadius: radii.sm,
@@ -247,7 +251,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     addBtnText: {
       ...typography.ui.titleSm,
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
       color: k.accentText,
     },
     disabled: { opacity: 0.4 },

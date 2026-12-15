@@ -1208,6 +1208,13 @@ export function NidoScreen({
     // DELETE-MSG 2026-10-07: long-press sobre la burbuja para borrar (solo local).
     return (
       <Pressable accessibilityRole="button"
+        // Auditoría 2026-12-15 (MA6): la acción de borrar, con nombre, para
+        // el lector de pantalla (antes era un botón sin acción al tocarlo).
+        accessibilityActions={[{ name: "longpress", label: t("nido.deleteMessageTitle") }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === "longpress") void handleDeleteMessage(item);
+        }}
+        accessibilityHint={t("nido.deleteMessageHint")}
         onLongPress={() => void handleDeleteMessage(item)}
         delayLongPress={500}
         style={[styles.bubble, out ? styles.bubbleOut : styles.bubbleIn]}
@@ -1312,7 +1319,7 @@ export function NidoScreen({
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <NidoIcon name="pairing" size={20} />
-          <Text style={styles.title}>NIDO</Text>
+          <Text accessibilityRole="header" style={styles.title}>NIDO</Text>
         </View>
         {panicSlot}
         <Pressable

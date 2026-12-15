@@ -20,6 +20,7 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 import { PersonalDocumentsManager } from "./PersonalDocumentsManager";
 import { ModelSetupScreen } from "./ModelSetupScreen";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 export type LibrarySection = "documents" | "learn" | "packs";
 type Section = LibrarySection;
@@ -137,19 +138,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flex: { flex: 1, marginTop: 8 },
     titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 16 },
     title: { ...typography.ui.headline, color: colors.text.heading, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
-    libraryBtn: {
-      minHeight: 48,
-      borderRadius: 9999,
-      borderWidth: 1,
-      borderColor: k.accent,
-      paddingHorizontal: 14,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    libraryBtnText: { ...typography.ui.titleSm, color: k.accentText },
     // 0.1.88: la banda final de la pestaña (patrón libraryEntry de App).
     libraryEntry: { alignItems: "center", paddingVertical: 14, borderTopWidth: 1 },
-    libraryEntryText: { fontFamily: fontFamilies.sans, fontSize: 15, fontWeight: "700" },
+    libraryEntryText: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 15), fontWeight: "700" },
     segment: {
       flexDirection: "row",
       marginHorizontal: 16,

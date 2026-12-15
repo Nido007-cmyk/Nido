@@ -23,6 +23,7 @@ import { NidoIcon } from "./icons/NidoIcon";
 import { impact, ImpactFeedbackStyle, notification, NotificationFeedbackType } from "../../services/haptics";
 import { userFacingError } from "../userFacingError";
 import { fontFamilies } from "../theme/typography";
+import { scaledFont } from "../theme/scaledFont";
 
 export const PANIC_HOLD_MS = 3000;
 
@@ -35,7 +36,7 @@ interface Props {
 
 export function PanicButton({ onWiped, onError }: Props) {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const progress = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,9 +96,9 @@ export function PanicButton({ onWiped, onError }: Props) {
           paddingHorizontal: 10,
         },
         fill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: kc.danger },
-        label: { color: crimsonTextColor, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "700" },
+        label: { color: crimsonTextColor, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "700" },
       }),
-    [colors],
+    [colors, typography],
   );
 
   return (

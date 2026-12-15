@@ -20,6 +20,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Pressable } from "./components/Pressable";
+import { useAnswerAnnouncement } from "./chat/useAnswerAnnouncement";
 import { VaultOfferBanner } from "./VaultOfferBanner";
 import { RestoreHealthBanner } from "./RestoreHealthBanner";
 import { PanicButton } from "./components/PanicButton";
@@ -460,6 +461,8 @@ export function ChatScreen({
   }, [recordChipDrop]);
   const sessionSummaryRef = useRef<string | null>(null);
   const messagesRef = useRef<Message[]>([]);
+  // Auditoría 2026-12-15 (MA2): aviso al lector de pantalla al terminar.
+  useAnswerAnnouncement(generating, messagesRef, t("chatScreen.a11yAnswerReady"));
   const backgroundTaskRef = useRef<Promise<void> | null>(null);
   const sendTaskRef = useRef<Promise<void> | null>(null);
   // N3 (2026-09-28): synchronous in-flight guard for send(). Consulted at
@@ -1534,7 +1537,6 @@ export function ChatScreen({
 
       <View style={[styles.flex, { paddingBottom: keyboardHeight }]}>
         <ChatHeader
-          toneIcon={getPersonality(personalityId).icon}
           deepResearchActive={isDeepActive}
           activeModelLabel={activeModel?.label}
           onOpenDrawer={() => {

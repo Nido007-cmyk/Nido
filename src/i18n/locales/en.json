@@ -517,7 +517,9 @@
     "sosA11y": "Open Emergency: numbers and quick guides"
   },
   "chatScreen": {
+    "reuseMessageA11y": "Reuse this message",
     "roleAssistant": "NIDO",
+    "a11yAnswerReady": "NIDO answered. Swipe to the last message to hear it.",
     "initializingCore": "Starting NIDO…",
     "loadingModel": "Loading model…",
     "mountingWeights": "Loading the model…",
@@ -864,6 +866,7 @@
     "retry": "Retry"
   },
   "nido": {
+    "deleteMessageHint": "Hold to delete this message on this device",
     "errors": {
       "noIdentity": "Create your NIDO identity first.",
       "ownQr": "That's your own code. Scan the one on the other device.",

@@ -207,9 +207,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
     title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1 },
-    row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: MIN_TOUCH },
-    rowLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
-    rowValue: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
     subheading: { ...ui.sectionLabel, marginTop: 4 },
     note: { ...typography.ui.caption, color: colors.text.muted },
     deepResearchRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: MIN_TOUCH },

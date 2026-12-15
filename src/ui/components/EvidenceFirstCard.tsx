@@ -27,6 +27,7 @@ import { spacing, radii } from "../theme/spacing";
 import { SourceReader } from "./SourceReader";
 import { sourceAccent } from "./sourceColors";
 import { displaySourceTitle } from "../sourceTitle";
+import { scaledFont } from "../theme/scaledFont";
 
 interface Props {
   card: EvidenceCardData;
@@ -61,7 +62,7 @@ export function EvidenceFirstCard({ card }: Props) {
         </View>
         <View style={styles.headerText}>
           <Text style={styles.caption}>{t("sourceFootnotes.evidenceFirst")}</Text>
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={styles.title}>
             {displaySourceTitle(card.title)}
           </Text>
         </View>
@@ -114,9 +115,11 @@ const getStyles = (colors: Colors, typography: Typography) => {
       gap: 8,
     },
     disc: {
-      width: 20,
-      height: 20,
-      borderRadius: 10,
+      // Auditoría 2026-12-15 (MA11): crece con la letra grande en vez de recortar el número.
+      minWidth: 20,
+      minHeight: 20,
+      paddingHorizontal: 3,
+      borderRadius: 999,
       borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
@@ -124,8 +127,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
     discText: {
       ...typography.ui.caption,
       fontWeight: "700",
-      fontSize: 12,
-      lineHeight: 14,
+      fontSize: scaledFont(typography, 12),
+      lineHeight: scaledFont(typography, 14),
       includeFontPadding: false,
       textAlign: "center",
       textAlignVertical: "center",
@@ -143,12 +146,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.caption,
       color: colors.text.heading,
       fontWeight: "700",
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
     },
     excerpt: {
       ...typography.ui.body,
       color: colors.text.secondary,
-      lineHeight: 21,
+      lineHeight: scaledFont(typography, 21),
     },
     highlight: {
       color: colors.text.heading,

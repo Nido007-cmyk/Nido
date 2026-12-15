@@ -31,6 +31,8 @@ import { discardPickedFiles } from "../services/pickedFileCleanup";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { EmptyState } from "./components/calm/EmptyState";
 import { fontFamilies } from "./theme/typography";
+import type { Typography } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "0KB";
@@ -101,9 +103,9 @@ function groupWarnings(warnings: ImportWarning[]): WarningGroup[] {
  */
 export function PersonalDocumentsManager() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const [collections, setCollections] = useState<CustomCollection[]>([]);
   const [newName, setNewName] = useState("");
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
@@ -451,10 +453,10 @@ export function PersonalDocumentsManager() {
   );
 }
 
-const getStyles = (colors: Colors) => {
+const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
-    hint: { color: colors.text.muted, fontFamily: fontFamilies.sans, fontSize: 12, marginHorizontal: 12, marginTop: 4, lineHeight: 16 },
+    hint: { color: colors.text.muted, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), marginHorizontal: 12, marginTop: 4, lineHeight: scaledFont(typography, 16) },
     list: { padding: 12, gap: 10 },
     importCard: {
       marginHorizontal: 12,
@@ -473,7 +475,7 @@ const getStyles = (colors: Colors) => {
       paddingVertical: 8,
       color: colors.text.primary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
       borderWidth: 1,
       borderColor: colors.border.default,
     },
@@ -487,11 +489,10 @@ const getStyles = (colors: Colors) => {
     },
     importBtnDisabled: { backgroundColor: colors.border.default },
     // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
-    importBtnText: { color: k.buttonPrimaryText, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: 13, flexShrink: 1 },
+    importBtnText: { color: k.buttonPrimaryText, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 13), flexShrink: 1 },
     importBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     exportBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    progressText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12, textAlign: "center" },
-    empty: { color: colors.text.muted, fontFamily: fontFamilies.sans, fontSize: 12, marginHorizontal: 12, marginTop: 8 },
+    progressText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), textAlign: "center" },
     collectionCard: {
       backgroundColor: colors.bg.card,
       borderRadius: 10,
@@ -502,19 +503,18 @@ const getStyles = (colors: Colors) => {
     },
     collectionCardInactive: { opacity: 0.55 },
     collectionHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-    collectionName: { color: colors.text.primary, fontFamily: fontFamilies.sans, fontSize: 14, fontWeight: "600", flex: 1 },
-    collectionMeta: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12 },
-    collectionWarning: { color: k.warningText, fontFamily: fontFamilies.sans, fontSize: 12, lineHeight: 15 },
+    collectionName: { color: colors.text.primary, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), fontWeight: "600", flex: 1 },
+    collectionMeta: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12) },
+    collectionWarning: { color: k.warningText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), lineHeight: scaledFont(typography, 15) },
     warningRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
     warningText: { flex: 1 },
     dismissBtn: { paddingVertical: 2 },
-    dismissText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "600" },
+    dismissText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "600" },
     importAnywayBtn: { alignSelf: "flex-start", paddingVertical: 2 },
-    importAnywayText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "700" },
+    importAnywayText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "700" },
     collectionActions: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
     exportBtn: { backgroundColor: k.accentSoft, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 },
-    exportBtnText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "600" },
+    exportBtnText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "600" },
     trashBtn: { marginLeft: "auto", padding: 4 },
-    trashIcon: { fontFamily: fontFamilies.sans, fontSize: 15 },
   });
 };

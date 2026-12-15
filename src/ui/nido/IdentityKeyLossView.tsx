@@ -48,7 +48,7 @@ export function renderIdentityKeyLoss(ctx: IdentityKeyLossContext) {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <NidoIcon name="warning" size={20} />
-          <Text style={styles.title}>{t(vm.copy.title)}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{t(vm.copy.title)}</Text>
         </View>
         <Pressable
           onPress={() => {
@@ -64,7 +64,7 @@ export function renderIdentityKeyLoss(ctx: IdentityKeyLossContext) {
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.keyLossBody}>
-        <Text style={styles.keyLossTitle}>{t(vm.copy.title)}</Text>
+        <Text accessibilityRole="header" style={styles.keyLossTitle}>{t(vm.copy.title)}</Text>
         <Text style={styles.keyLossText}>{t(vm.copy.whatHappened)}</Text>
         <Text style={styles.keyLossText}>{t(vm.copy.consequence)}</Text>
         <Text style={styles.keyLossText}>{t(vm.copy.archived)}</Text>

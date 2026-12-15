@@ -70,7 +70,7 @@ export function ApprovalCard({ request, onApprove, onDeny, approving = false }: 
         {request.details.map((d, i) => (
           <View key={i} style={styles.detailRow}>
             <Text style={styles.detailLabel}>{d.label}</Text>
-            <Text style={styles.detailValue} numberOfLines={3}>
+            <Text style={styles.detailValue}>
               {d.value}
             </Text>
           </View>
@@ -93,6 +93,7 @@ export function ApprovalCard({ request, onApprove, onDeny, approving = false }: 
           disabled={approving}
           accessibilityRole="button"
           accessibilityLabel={t("approvalCard.deny")}
+          accessibilityState={{ disabled: approving }}
         >
           <Text style={styles.denyText}>{t("approvalCard.deny")}</Text>
         </TouchableOpacity>
@@ -105,7 +106,10 @@ export function ApprovalCard({ request, onApprove, onDeny, approving = false }: 
           onPress={onApprove}
           disabled={approving}
           accessibilityRole="button"
-          accessibilityLabel={t("approvalCard.approveOnce")}
+          // Auditoría 2026-12-15 (MA15): la etiqueta dice lo mismo que el
+          // botón (también «aprobando…») y el estado ocupado se anuncia.
+          accessibilityLabel={approving ? t("approvalCard.approving") : t("approvalCard.approveOnce")}
+          accessibilityState={{ disabled: approving, busy: approving }}
         >
           <Text style={[styles.approveText, request.riskLevel === "high" && styles.approveTextHighRisk]}>
             {approving ? t("approvalCard.approving") : t("approvalCard.approveOnce")}

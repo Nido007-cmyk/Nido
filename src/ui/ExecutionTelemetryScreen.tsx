@@ -48,6 +48,7 @@ import {
 } from "../services/missedPhrases";
 import { fontFamilies } from "./theme/typography";
 import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
+import { scaledFont } from "./theme/scaledFont";
 
 interface Props {
   onClose?: () => void;
@@ -194,7 +195,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
         <View style={styles.headerLeft}>
           <NidoIcon name="telemetry" size={20} />
           <View>
-            <Text style={styles.headerTitle}>{t("executionTelemetry.title")}</Text>
+            <Text accessibilityRole="header" style={styles.headerTitle}>{t("executionTelemetry.title")}</Text>
             <Text style={styles.headerSubtitle}>{t("executionTelemetry.subtitle", { count: records.length })}</Text>
           </View>
         </View>
@@ -598,7 +599,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...calmShadows.none,
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
-  headerIcon: { fontFamily: fontFamilies.sans, fontSize: 20 },
   closeBtn: {
     paddingHorizontal: calmSpacing.cozy,
     paddingVertical: calmSpacing.tight,
@@ -607,7 +607,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
-  headerSubtitle: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
+  headerSubtitle: { ...typography.ui.caption, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   actionsRow: {
     flexDirection: "row",
     gap: calmSpacing.cozy,
@@ -648,12 +648,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   modelLabel: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
-  outcomeLabel: { ...typography.mono.xs, fontSize: 12, fontWeight: "800" },
+  outcomeLabel: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "800" },
   // Auditoría UI (2026-12-15): con las etiquetas traducidas («Investigación ·
   // Ya cargado · Ruta adaptativa») la línea no cabe en 360 dp; envuelve.
   rowMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: calmSpacing.cozy },
-  metaText: { ...typography.mono.xs, fontSize: 12, color: colors.text.dim },
-  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: 12 },
+  metaText: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim },
+  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12) },
   adaptiveTag: { flexDirection: "row", alignItems: "center", gap: calmSpacing.tight },
   // 0.1.119 (foto del dueño, Tab A9+ con letra grande): las etiquetas
   // (monoespaciada de 8 px, sin ancho) se salían de su casilla y se
@@ -664,7 +664,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   statCell: { width: "33.33%", paddingRight: 8, gap: 2 },
   statValue: { ...typography.mono.sm, color: colors.text.primary, fontWeight: "700", fontVariant: ["tabular-nums"] },
   statLabel: { ...typography.ui.caption, color: colors.text.secondary },
-  timestamp: { ...typography.mono.xs, fontSize: 12, color: colors.text.dim, textAlign: "right" },
+  timestamp: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim, textAlign: "right" },
   routerCard: {},
   emptyInline: { paddingVertical: calmSpacing.comfortable },
   leakBox: { gap: calmSpacing.tight, paddingTop: calmSpacing.tight },

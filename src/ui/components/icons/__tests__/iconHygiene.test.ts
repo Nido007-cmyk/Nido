@@ -82,7 +82,6 @@ const MIGRATED = [
   "src/ui/components/MarkdownMessage.tsx",
   "src/ui/emergency/CprPractice.tsx",
   "src/ui/components/ThemeSelector.tsx",
-  "src/ui/components/calm/MemoryChip.tsx",
   "src/ui/nido/nidoScreenModel.ts",
   "src/ui/NidoScreen.styles.ts",
   // Owner decision 2026-12-12: the last emoji icons.

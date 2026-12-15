@@ -65,6 +65,7 @@ import { fontFamilies } from "../theme/typography";
 import { kitColors } from "../kit/colors";
 import { emergencyRed, emergencyRedText, ON_EMERGENCY_RED } from "../theme/emergencyRed";
 import { useReadingGutter } from "../useReadingGutter";
+import { scaledFont } from "../theme/scaledFont";
 
 const KEEP_AWAKE_TAG = "nido-cpr-practice";
 
@@ -361,8 +362,15 @@ export function CprPractice({ visible, onClose }: Props) {
                   accessibilityLiveRegion="polite"
                   accessibilityLabel={breaths ? t("cpr.breathsNow") : t("cpr.compressionCount", { count: phase.count })}
                 >
-                  <Text style={[styles.beatCount, pulse && !breaths ? styles.beatCountOn : null]}>{breaths ? "2" : String(phase.count)}</Text>
-                  <Text style={styles.beatLabel}>
+                  <Text
+                    style={[styles.beatCount, pulse && !breaths ? styles.beatCountOn : null]}
+                    // Auditoría 2026-12-15 (MA11): el círculo mide 220; con la
+                    // letra del sistema al máximo el número se encoge en vez de
+                    // salirse del círculo.
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >{breaths ? "2" : String(phase.count)}</Text>
+                  <Text style={styles.beatLabel} numberOfLines={2} adjustsFontSizeToFit>
                     {breaths ? t("cpr.breathsNow") : mode === "30:2" ? t("cpr.ofThirty") : t("cpr.compressions")}
                   </Text>
                 </View>
@@ -489,7 +497,7 @@ function getStyles(colors: Colors, typography: Typography) {
     },
     beatOn: { backgroundColor: emergencyRed(colors), transform: [{ scale: 0.94 }] },
     beatBreaths: { borderColor: k.accent, backgroundColor: k.accentSoft },
-    beatCount: { fontFamily: fontFamilies.sans, fontSize: 72, fontWeight: "700", color: colors.text.heading },
+    beatCount: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 72), fontWeight: "700", color: colors.text.heading },
     // Con el latido encendido el fondo es rojo: el número va en blanco (antes
     // tinta oscura sobre rojo, bajo 3:1 en claro).
     beatCountOn: { color: ON_EMERGENCY_RED },
