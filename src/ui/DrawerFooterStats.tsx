@@ -218,7 +218,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderRadius: 3,
     backgroundColor: k.accentGold,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   tokLine: {
+    flexShrink: 1,
     ...typography.mono.xs,
     fontSize: 12,
     color: k.accentText,

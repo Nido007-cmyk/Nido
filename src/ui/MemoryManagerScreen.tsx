@@ -419,6 +419,9 @@ const getStyles = (colors: Colors) => {
     },
     tabBar: {
       flexDirection: "row",
+      // Auditoría de UI 2026-12-15: «Recordatorios» se salía por la derecha
+      // con la letra grande del sistema; las pestañas bajan de línea.
+      flexWrap: "wrap",
       paddingHorizontal: calmSpacing.comfortable,
       paddingVertical: calmSpacing.cozy,
       gap: calmSpacing.cozy,

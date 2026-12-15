@@ -39,8 +39,12 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     gap: 6,
   },
+  // Auditoría UI (2026-12-15): la frase de las tres etapas mide más que
+  // la pantalla (366 px en inglés y 455 en español a 360 dp); sin
+  // encogerse se cortaba por la derecha. Ahora envuelve a dos líneas.
   deepBannerText: {
     ...typography.ui.caption,
+    flexShrink: 1,
     fontSize: 12,
     color: colors.text.secondary,
   },
@@ -161,7 +165,9 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   suggestionTitle: { ...typography.ui.titleSm, fontWeight: "700" },
   suggestionHint: { ...typography.ui.subtext },
   privacyHint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 6 },
-  privacyHintText: { ...typography.ui.micro, fontWeight: "400" },
+  // Auditoría UI (2026-12-15): con letra grande del sistema la frase de
+  // privacidad no cabe en una línea; antes se salía por los lados.
+  privacyHintText: { ...typography.ui.micro, fontWeight: "400", flexShrink: 1, textAlign: "center" },
   bubbleHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -187,6 +193,12 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   bubbleFooter: {
     flexDirection: "row",
     alignItems: "center",
+    // Auditoría de UI 2026-12-15: con «Útil», «Reportada», «Parar» y el
+    // botón de razonamiento a la vez, la fila medía más que la respuesta
+    // en un teléfono de 360 dp y «Copiar» quedaba fuera de la pantalla.
+    // La fila baja a una segunda línea en vez de salirse, como en PC.
+    flexWrap: "wrap",
+    rowGap: 6,
     gap: 6,
     marginTop: 6,
     paddingTop: 2,
@@ -245,8 +257,11 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
+  // Auditoría UI (2026-12-15): los avisos de respuesta cortada son frases
+  // largas junto a un icono; sin encogerse se salían de la burbuja.
   stoppedTag: {
     ...typography.ui.caption,
+    flexShrink: 1,
     color: colors.text.secondary,
     fontWeight: "600",
   },

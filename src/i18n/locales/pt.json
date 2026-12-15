@@ -1518,7 +1518,7 @@
     "confirmed": "você confirmou",
     "toolsTitle": "Permissões do agente",
     "toolsBody": "Desligue qualquer ferramenta que você não queira que o agente use. Ações que mudam algo continuam perguntando antes; isso não pode ser desligado.",
-    "toggleLabel": "Permitir que o agente use {{tool}}",
+    "toggleLabel": "Permitir que o agente use “{{tool}}”",
     "outcome": {
       "executed": "Feito",
       "blocked": "Bloqueado pela política de segurança",
@@ -1529,7 +1529,7 @@
     },
     "undo": "Desfazer",
     "undone": "Desfeito",
-    "undoLabel": "Desfazer {{tool}}",
+    "undoLabel": "Desfazer “{{tool}}”",
     "undoTitle": "Desfazer esta ação",
     "undoNoteBody": "A nota que o agente salvou será apagada.",
     "undoReminderBody": "O lembrete que o agente criou será apagado.",
@@ -1542,7 +1542,121 @@
     "permsRetry": "Tentar de novo",
     "permsStartAllOffHint": "Se suas configurações foram danificadas, a lista de ferramentas que você desligou se perdeu. Você pode começar com todas desligadas e depois ligar as que quiser.",
     "permsStartAllOff": "Começar com todas desligadas",
-    "saveFailed": "Não foi possível salvar a alteração: ela vale enquanto o app estiver aberto, mas será perdida ao reiniciá-lo. Tente de novo."
+    "saveFailed": "Não foi possível salvar a alteração: ela vale enquanto o app estiver aberto, mas será perdida ao reiniciá-lo. Tente de novo.",
+    "tools": {
+      "save_note": {
+        "label": "Salvar uma nota",
+        "description": "Salva uma nota de texto, criptografada neste dispositivo."
+      },
+      "list_notes": {
+        "label": "Ver suas notas",
+        "description": "Lista os títulos e as datas das suas notas, sem o conteúdo."
+      },
+      "read_note": {
+        "label": "Ler uma nota",
+        "description": "Lê o conteúdo de uma das suas notas."
+      },
+      "delete_note": {
+        "label": "Apagar uma nota",
+        "description": "Apaga uma nota. Sempre pergunta antes."
+      },
+      "delete_memory": {
+        "label": "Esquecer uma lembrança",
+        "description": "Esquece um dado ou uma pessoa que você salvou. Sempre pergunta antes."
+      },
+      "create_reminder": {
+        "label": "Criar um lembrete",
+        "description": "Cria um lembrete neste dispositivo, sem nuvem."
+      },
+      "delete_reminder": {
+        "label": "Apagar um lembrete",
+        "description": "Apaga um lembrete e cancela o aviso. Sempre pergunta antes."
+      },
+      "remember_fact": {
+        "label": "Lembrar um dado",
+        "description": "Salva algo sobre você na memória do NIDO."
+      },
+      "device_time": {
+        "label": "Consultar a hora",
+        "description": "Lê a data e a hora atuais deste dispositivo."
+      },
+      "calculate": {
+        "label": "Calcular",
+        "description": "Faz contas exatas, sem internet."
+      },
+      "convert_units": {
+        "label": "Converter unidades",
+        "description": "Converte comprimento, peso, temperatura, volume e tempo."
+      },
+      "read_picked_file": {
+        "label": "Ler um arquivo que você escolher",
+        "description": "Lê como texto um arquivo que você escolhe, até 200 KB."
+      },
+      "use_skill": {
+        "label": "Usar uma habilidade",
+        "description": "Segue o guia passo a passo de uma das habilidades do NIDO."
+      },
+      "analyze_table": {
+        "label": "Analisar uma tabela",
+        "description": "Resume os dados de uma tabela (CSV): colunas, somas, médias e primeiras linhas."
+      },
+      "nido_read_inbox": {
+        "label": "Ler mensagens NIDO",
+        "description": "Lê as mensagens NIDO que você ainda não leu."
+      },
+      "nido_my_code": {
+        "label": "Mostrar seu código NIDO",
+        "description": "Mostra seu código de pareamento e sua impressão digital para que um contato adicione você."
+      },
+      "nido_pair": {
+        "label": "Parear um contato NIDO",
+        "description": "Adiciona um contato com o código de pareamento dele. Os dois precisam aceitar."
+      },
+      "nido_review_tasks": {
+        "label": "Revisar tarefas NIDO",
+        "description": "Mostra as tarefas que outros NIDO enviaram e que aguardam sua aprovação. Só leitura."
+      },
+      "nido_approve_task": {
+        "label": "Aprovar uma tarefa NIDO",
+        "description": "Registra sua aprovação de uma tarefa que outro NIDO enviou. Não a executa."
+      },
+      "nido_reject_task": {
+        "label": "Recusar uma tarefa NIDO",
+        "description": "Recusa uma tarefa que outro NIDO enviou."
+      },
+      "save_person": {
+        "label": "Salvar uma pessoa",
+        "description": "Salva alguém na memória do NIDO: nome, relação e notas."
+      },
+      "open_app": {
+        "label": "Abrir um link",
+        "description": "Abre um link em outro app (navegador, telefone, mensagens ou e-mail). Sempre pergunta antes."
+      },
+      "create_calendar_event": {
+        "label": "Adicionar um evento",
+        "description": "Adiciona um evento ao calendário do telefone, com sua permissão."
+      },
+      "list_calendar_events": {
+        "label": "Ver seu calendário",
+        "description": "Lista os eventos do calendário do telefone entre duas datas."
+      },
+      "find_contact": {
+        "label": "Buscar um contato",
+        "description": "Busca um contato do telefone pelo nome, com sua permissão. Nunca lê a lista inteira."
+      },
+      "place_call": {
+        "label": "Preparar uma ligação",
+        "description": "Abre o discador com o número pronto. Quem liga é você."
+      },
+      "send_sms": {
+        "label": "Preparar um SMS",
+        "description": "Abre as mensagens com o destinatário e o texto prontos. Quem envia é você."
+      },
+      "nido_send_message": {
+        "label": "Enviar uma mensagem NIDO",
+        "description": "Envia uma mensagem criptografada a um contato pareado por Bluetooth ou pela Wi-Fi local, sem internet."
+      }
+    }
   },
   "scheduledTasks": {
     "title": "Tarefas agendadas",
@@ -2453,6 +2567,30 @@
     "success": "Ok",
     "failure": "Falhou",
     "cancelled": "Cancelada"
+  },
+  "telemetryLabels": {
+    "taskType": {
+      "greeting": "Saudação",
+      "conversation": "Conversa",
+      "chat": "Bate-papo",
+      "lookup": "Consulta",
+      "research": "Pesquisa",
+      "summarize": "Resumo",
+      "compare": "Comparação",
+      "calculate": "Cálculo",
+      "extract": "Extração",
+      "translate": "Tradução",
+      "code": "Código",
+      "photo": "Pergunta sobre uma foto",
+      "unknown": "Sem classificação"
+    },
+    "residency": {
+      "cold": "Carga a frio",
+      "switched": "Troca de modelo",
+      "resident": "Já carregado",
+      "none": "Sem dado"
+    },
+    "adaptive": "Rota adaptativa"
   },
   "reportMail": {
     "answer": {

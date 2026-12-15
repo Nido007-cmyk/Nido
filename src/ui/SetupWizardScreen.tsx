@@ -1191,7 +1191,9 @@ function makeStyles(kit: Kit) {
       alignItems: "center",
       gap: space[2],
     },
+    // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
     statusLine: {
+      flexShrink: 1,
       ...strong,
       color: c.textPrimary,
     },

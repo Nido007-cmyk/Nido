@@ -94,7 +94,7 @@ export function ChatHeader({
               accessibilityLabel={`${t("chatHeader.statusLine")}. ${activeModelLabel ?? t("chatHeader.localLlmCore")}`}
             >
               <View style={styles.offlineDot} />
-              <Text style={styles.statusText} numberOfLines={1}>
+              <Text style={styles.statusText} numberOfLines={2}>
                 {t("chatHeader.statusLine")}
               </Text>
             </View>
@@ -213,7 +213,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     gap: 6,
   },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 1 },
-  statusText: { ...typography.ui.subtext, color: colors.text.secondary },
+  // Auditoría de UI 2026-12-15: sin encoger, «Sin conexión · privado» se
+  // salía de su columna y se metía bajo los botones de la derecha.
+  statusText: { ...typography.ui.subtext, color: colors.text.secondary, flexShrink: 1 },
   headerContainerDeepResearch: {
     backgroundColor: k.accentSoft,
     borderBottomColor: k.accent,
@@ -334,7 +336,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fontFamily: fontFamilies.sans,
     fontSize: 12,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   deepResearchText: {
+    flexShrink: 1,
     ...typography.mono.xs,
     color: colors.text.muted,
     fontWeight: "600",

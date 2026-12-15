@@ -50,3 +50,19 @@ describe("BottomTabBar con el kit", () => {
     expect(onSelect.mock.calls).toEqual([["emergency"]]);
   });
 });
+
+// Auditoría de UI 2026-12-15 (familia del fallo de Contactos): con la letra
+// grande, «Emergencia» se cortaba en «Emergen…» en 360 dp. La etiqueta se
+// reduce lo que haga falta para caber entera; tabBarLabels.test.ts vigila
+// que las etiquetas sigan siendo lo bastante cortas para no bajar de 12.
+describe("BottomTabBar · la etiqueta cabe entera", () => {
+  it("cada etiqueta puede reducirse hasta caber en su pestaña", async () => {
+    await render(<BottomTabBar active="chat" onSelect={() => {}} />);
+    for (const key of ["tabs.chat", "tabs.emergency", "tabs.library", "tabs.nido", "tabs.settings"]) {
+      const label = screen.getByText(key);
+      expect(label.props.numberOfLines).toBe(1);
+      expect(label.props.adjustsFontSizeToFit).toBe(true);
+      expect(label.props.minimumFontScale).toBeLessThanOrEqual(0.6);
+    }
+  });
+});
