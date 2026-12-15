@@ -2129,6 +2129,57 @@ function norm(s: string): string {
   // sustituye CADA espacio suelto por otro espacio (~134 ms en 1,5 MB
   // de notas). Ahora solo se tocan las tiras de 2 o más y los blancos
   // que no son el espacio normal: el mismo resultado, ~3 veces menos.
+  // Auditoría profesional 0.1.149: el paso 8 (Hermes) seguía por
+  // encima de 60 ms con 1.500 notas, y con notas en español (tildes,
+  // eñes) costaba el doble que con ASCII (~155 ms). Casi todo el texto
+  // es ASCII o lleva las tildes de siempre: esas se quitan con
+  // indexOf y split/join, que son nativos y no pasan cada carácter por
+  // el motor de regex. Si queda cualquier otro carácter fuera de ASCII,
+  // el resto va por el camino completo de siempre (NFD), que da lo
+  // mismo sobre texto ya plegado. normFast.equivalence compara las
+  // dos rutas en las pruebas.
+  let out = s.toLowerCase();
+  if (NON_ASCII_RE.test(out)) {
+    out = foldTier(out, MARKED_ES);
+    if (NON_ASCII_RE.test(out)) {
+      out = foldTier(out, MARKED_MORE);
+      if (NON_ASCII_RE.test(out)) return normFromLower(out);
+    }
+  }
+  if (out.indexOf("  ") >= 0 || ASCII_WS.some((w) => out.indexOf(w) >= 0)) {
+    out = out.replace(/\s{2,}|[^\S ]/g, " ");
+  }
+  return out.trim();
+}
+
+const NON_ASCII_RE = /[^\u0000-\u007f]/;
+/** Las letras con tilde del español, luego las de pt/fr/de/it. */
+const foldPairs = (letters: string): Array<[string, string]> =>
+  [...letters].map((ch) => [ch, ch.normalize("NFD").replace(/[̀-ͯ]/g, "")]);
+const MARKED_ES = foldPairs("áéíóúñ");
+const MARKED_MORE = foldPairs("üàèìòùâêîôûãõçäëïöýÿ");
+/** Blancos de JS (`\s`) dentro de ASCII, salvo el espacio. */
+const ASCII_WS = ["\t", "\n", "\u000b", "\f", "\r"];
+
+function foldTier(text: string, pairs: Array<[string, string]>): string {
+  let out = text;
+  for (const [ch, folded] of pairs) {
+    if (out.indexOf(ch) >= 0) out = out.split(ch).join(folded);
+  }
+  return out;
+}
+
+/** El camino completo sobre texto ya en minúsculas. */
+function normFromLower(lower: string): string {
+  return lower
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/\s{2,}|[^\S ]/g, " ")
+    .trim();
+}
+
+/** El camino completo de norm(), exportado para la prueba de equivalencia. */
+export function normFull(s: string): string {
   return s
     .toLowerCase()
     .normalize("NFD")
@@ -2136,6 +2187,9 @@ function norm(s: string): string {
     .replace(/\s{2,}|[^\S ]/g, " ")
     .trim();
 }
+
+/** norm() exportado para la prueba de equivalencia. */
+export const normForTests = norm;
 
 // 0.1.24 (auditoría de alcanzabilidad, H-4): leer/buscar/borrar notas
 // casaba LITERAL en el título: la nota «cumpleaños de Ana» respondía
