@@ -281,7 +281,7 @@ const REMEMBER_BEFORE_ACT_PATTERNS: RegExp[] = [
  * los de memoria genéricos ("recuerda que…"), resolviendo la ambigüedad
  * del español; pero "recuérdame que + cláusula" va primero (memoria).
  */
-export function classifyIntent(text: string, opts?: { fills?: boolean }): AgentIntent {
+export function classifyIntent(text: string, opts?: { fills?: boolean; peek?: boolean }): AgentIntent {
   // 0.1.37 (auditoría): una tira larga de «?!.» costaba tiempo cuadrático
   // en las limpiezas «[?!.]+$» de los routers; para clasificar bastan 3.
   // 0.1.42: mismo texto que lee el router (sin muletillas ni espacios de más).
