@@ -69,7 +69,7 @@ export function LibraryScreen({ initialSection = "packs", onOpenGuide, onOpenPro
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
             >
-              <Text style={[styles.segmentText, on && styles.segmentTextOn]} numberOfLines={1}>
+              <Text style={[styles.segmentText, on && styles.segmentTextOn]} numberOfLines={2}>
                 {tab.label}
               </Text>
             </Pressable>
@@ -160,7 +160,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     segmentItem: { flex: 1, minHeight: 48, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
     segmentItemOn: { backgroundColor: colors.bg.surface },
-    segmentText: { ...typography.ui.subtext, color: colors.text.secondary, fontWeight: "500" },
+    // Auditoría de UI 2026-12-15: «Meus documentos» se cortaba con «…» en
+    // un tercio de 360 dp; ahora usa dos líneas centradas si las necesita.
+    segmentText: { ...typography.ui.subtext, color: colors.text.secondary, fontWeight: "500", textAlign: "center" },
     segmentTextOn: { color: colors.text.primary, fontWeight: "700" },
     body: { padding: 16, gap: 12 },
     card: {

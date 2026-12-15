@@ -726,9 +726,14 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.mono.xs,
     color: colors.text.dim,
   },
+  // Auditoría UI (2026-12-15): la frase del aviso amarillo o rojo
+  // («Carga con 4096 de 32768 de contexto…») mide más que la tarjeta en
+  // un teléfono de 360 dp; sin encogerse, la píldora y su texto se salían
+  // por la derecha. La píldora cabe en la fila y el texto envuelve.
   compatPill: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 1,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radii.sm,
@@ -745,6 +750,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   compatGreenText: {
     ...typography.mono.xs,
+    flexShrink: 1,
     color: k.accentText,
     fontWeight: "700",
   },
@@ -754,6 +760,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   compatAmberText: {
     ...typography.mono.xs,
+    flexShrink: 1,
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido
     // (amber.600); accentAmber queda para iconos y titulares.
     color: k.warningText,
@@ -765,6 +772,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   compatRedText: {
     ...typography.mono.xs,
+    flexShrink: 1,
     color: k.dangerText,
     fontWeight: "700",
   },
@@ -836,7 +844,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     gap: 6,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   downloadStatusTitle: {
+    flexShrink: 1,
     ...typography.mono.xs,
     color: k.accentText,
     fontWeight: "700",
@@ -915,7 +925,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     justifyContent: "center",
     gap: 6,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   downloadBtnText: {
+    flexShrink: 1,
     ...typography.ui.titleSm,
     fontSize: 12,
     color: k.accentText,
@@ -948,7 +960,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     color: k.accentText,
     fontWeight: "800",
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   activeNote: {
+    flexShrink: 1,
     ...typography.mono.xs,
     color: k.accentText,
     fontWeight: "600",

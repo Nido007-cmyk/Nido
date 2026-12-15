@@ -58,3 +58,19 @@ describe("ChatHeader · SOS (0.1.117)", () => {
     expect(screen.getByText("panic")).toBeTruthy();
   });
 });
+
+// Auditoría de UI 2026-12-15 (familia del fallo de Contactos): el estado
+// «Sin conexión · privado» no encogía y se salía de su columna, por debajo
+// de los botones de la derecha, en un teléfono de 360 dp.
+describe("ChatHeader · el estado cabe en su columna", () => {
+  const { ChatHeader } = require("./ChatHeader");
+  const { StyleSheet } = require("react-native");
+
+  it("el texto de estado encoge y puede usar dos líneas en vez de salirse", async () => {
+    await render(<ChatHeader {...base} onOpenEmergency={() => {}} />);
+    const status = screen.getByText("chatHeader.statusLine");
+    const style = StyleSheet.flatten(status.props.style);
+    expect(style.flexShrink).toBe(1);
+    expect(status.props.numberOfLines).toBe(2);
+  });
+});

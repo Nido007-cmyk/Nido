@@ -305,7 +305,9 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     justifyContent: "space-between",
     gap: 8,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   snippetPackTag: {
+    flexShrink: 1,
     ...typography.ui.caption,
     color: kitColors(colors.id).accentText,
     fontWeight: "700",

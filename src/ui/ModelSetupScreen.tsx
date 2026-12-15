@@ -1673,7 +1673,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fontFamily: fontFamilies.sans,
     fontSize: 14,
   },
-  recoveryTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
+  recoveryTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1 },
   recoveryDesc: ui.caption,
   guideCard: { gap: 10, paddingHorizontal: 16, paddingBottom: 12 },
   guideBody: ui.caption,

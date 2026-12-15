@@ -611,7 +611,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     gap: 6,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   cardTitle: {
+    flexShrink: 1,
     ...typography.ui.caption,
     color: colors.text.heading,
     fontWeight: "700",

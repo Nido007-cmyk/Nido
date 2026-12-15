@@ -47,6 +47,7 @@ import {
   type MissedPhrase,
 } from "../services/missedPhrases";
 import { fontFamilies } from "./theme/typography";
+import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
 
 interface Props {
   onClose?: () => void;
@@ -278,21 +279,21 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
                 </Text>
               </View>
               <View style={styles.rowMeta}>
-                <Text style={styles.metaText}>{r.taskType ?? "—"}</Text>
+                <Text style={styles.metaText}>{taskTypeLabel(t, r.taskType)}</Text>
                 <Text style={styles.metaDot}>•</Text>
                 <View style={styles.adaptiveTag}>
                   {(() => {
                     const ri = residencyIcon(r.modelResidency);
                     return ri ? <NidoIcon name={ri} size={12} color={colors.text.dim} /> : null;
                   })()}
-                  <Text style={styles.metaText}>{r.modelResidency ?? "n/a"}</Text>
+                  <Text style={styles.metaText}>{residencyLabel(t, r.modelResidency)}</Text>
                 </View>
                 {r.adaptiveRoutingUsed && (
                   <>
                     <Text style={styles.metaDot}>•</Text>
                     <View style={styles.adaptiveTag}>
                     <NidoIcon name="compass" size={11} color={colors.text.dim} />
-                    <Text style={styles.metaText}>adaptive</Text>
+                    <Text style={styles.metaText}>{t("telemetryLabels.adaptive")}</Text>
                   </View>
                   </>
                 )}
@@ -648,7 +649,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   modelLabel: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
   outcomeLabel: { ...typography.mono.xs, fontSize: 12, fontWeight: "800" },
-  rowMeta: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
+  // Auditoría UI (2026-12-15): con las etiquetas traducidas («Investigación ·
+  // Ya cargado · Ruta adaptativa») la línea no cabe en 360 dp; envuelve.
+  rowMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: calmSpacing.cozy },
   metaText: { ...typography.mono.xs, fontSize: 12, color: colors.text.dim },
   metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: 12 },
   adaptiveTag: { flexDirection: "row", alignItems: "center", gap: calmSpacing.tight },

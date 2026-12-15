@@ -1518,7 +1518,7 @@
     "confirmed": "you confirmed",
     "toolsTitle": "Agent permissions",
     "toolsBody": "Turn off any tool you do not want the agent to use. Actions that change something keep asking you first; that cannot be turned off.",
-    "toggleLabel": "Allow the agent to use {{tool}}",
+    "toggleLabel": "Allow the agent to use “{{tool}}”",
     "outcome": {
       "executed": "Done",
       "blocked": "Blocked by security policy",
@@ -1529,7 +1529,7 @@
     },
     "undo": "Undo",
     "undone": "Undone",
-    "undoLabel": "Undo {{tool}}",
+    "undoLabel": "Undo “{{tool}}”",
     "undoTitle": "Undo this action",
     "undoNoteBody": "The note the agent saved will be deleted.",
     "undoReminderBody": "The reminder the agent created will be deleted.",
@@ -1542,7 +1542,121 @@
     "permsRetry": "Try again",
     "permsStartAllOffHint": "If your settings were damaged, the list of tools you turned off was lost. You can start with every tool off and then turn on the ones you want.",
     "permsStartAllOff": "Start with every tool off",
-    "saveFailed": "The change couldn't be saved: it applies while the app stays open, but it will be lost when you restart it. Please try again."
+    "saveFailed": "The change couldn't be saved: it applies while the app stays open, but it will be lost when you restart it. Please try again.",
+    "tools": {
+      "save_note": {
+        "label": "Save a note",
+        "description": "Saves a text note, encrypted on this device."
+      },
+      "list_notes": {
+        "label": "See your notes",
+        "description": "Lists the titles and dates of your notes, without their content."
+      },
+      "read_note": {
+        "label": "Read a note",
+        "description": "Reads the content of one of your notes."
+      },
+      "delete_note": {
+        "label": "Delete a note",
+        "description": "Deletes a note. It always asks you first."
+      },
+      "delete_memory": {
+        "label": "Forget a memory",
+        "description": "Forgets a saved fact or person. It always asks you first."
+      },
+      "create_reminder": {
+        "label": "Create a reminder",
+        "description": "Sets a reminder on this device, without the cloud."
+      },
+      "delete_reminder": {
+        "label": "Delete a reminder",
+        "description": "Deletes a reminder and cancels its alert. It always asks you first."
+      },
+      "remember_fact": {
+        "label": "Remember a fact",
+        "description": "Saves something about you in NIDO's memory."
+      },
+      "device_time": {
+        "label": "Check the time",
+        "description": "Reads the current date and time on this device."
+      },
+      "calculate": {
+        "label": "Calculate",
+        "description": "Works out arithmetic exactly, without internet."
+      },
+      "convert_units": {
+        "label": "Convert units",
+        "description": "Converts length, weight, temperature, volume and time."
+      },
+      "read_picked_file": {
+        "label": "Read a file you choose",
+        "description": "Reads a file you pick as text, up to 200 KB."
+      },
+      "use_skill": {
+        "label": "Use a skill",
+        "description": "Follows the step-by-step guide of one of NIDO's skills."
+      },
+      "analyze_table": {
+        "label": "Analyze a table",
+        "description": "Summarizes table data (CSV): columns, totals, averages and first rows."
+      },
+      "nido_read_inbox": {
+        "label": "Read NIDO messages",
+        "description": "Reads the NIDO messages you have not read yet."
+      },
+      "nido_my_code": {
+        "label": "Show your NIDO code",
+        "description": "Shows your pairing code and fingerprint so a contact can add you."
+      },
+      "nido_pair": {
+        "label": "Pair a NIDO contact",
+        "description": "Adds a contact with their pairing code. Both of you have to agree."
+      },
+      "nido_review_tasks": {
+        "label": "Review NIDO tasks",
+        "description": "Shows the tasks other NIDO devices sent that wait for your approval. Read only."
+      },
+      "nido_approve_task": {
+        "label": "Approve a NIDO task",
+        "description": "Records your approval of a task another NIDO sent. It does not run it."
+      },
+      "nido_reject_task": {
+        "label": "Reject a NIDO task",
+        "description": "Rejects a task another NIDO sent."
+      },
+      "save_person": {
+        "label": "Save a person",
+        "description": "Saves someone in NIDO's memory: name, relationship and notes."
+      },
+      "open_app": {
+        "label": "Open a link",
+        "description": "Opens a link in another app (browser, phone, messages or email). It always asks you first."
+      },
+      "create_calendar_event": {
+        "label": "Add a calendar event",
+        "description": "Adds an event to your phone's calendar, with your permission."
+      },
+      "list_calendar_events": {
+        "label": "See your calendar",
+        "description": "Lists your phone's calendar events between two dates."
+      },
+      "find_contact": {
+        "label": "Find a contact",
+        "description": "Looks up one of your phone contacts by name, with your permission. It never reads the whole list."
+      },
+      "place_call": {
+        "label": "Prepare a call",
+        "description": "Opens the dialer with the number ready. You place the call."
+      },
+      "send_sms": {
+        "label": "Prepare a text message",
+        "description": "Opens messages with the recipient and the text ready. You send it."
+      },
+      "nido_send_message": {
+        "label": "Send a NIDO message",
+        "description": "Sends an encrypted message to a paired contact over Bluetooth or local Wi-Fi, without internet."
+      }
+    }
   },
   "scheduledTasks": {
     "title": "Scheduled tasks",
@@ -2453,6 +2567,30 @@
     "success": "OK",
     "failure": "Failed",
     "cancelled": "Cancelled"
+  },
+  "telemetryLabels": {
+    "taskType": {
+      "greeting": "Greeting",
+      "conversation": "Conversation",
+      "chat": "Chat",
+      "lookup": "Lookup",
+      "research": "Research",
+      "summarize": "Summary",
+      "compare": "Comparison",
+      "calculate": "Calculation",
+      "extract": "Extraction",
+      "translate": "Translation",
+      "code": "Code",
+      "photo": "Photo question",
+      "unknown": "Unclassified"
+    },
+    "residency": {
+      "cold": "Cold load",
+      "switched": "Model switched",
+      "resident": "Already loaded",
+      "none": "No data"
+    },
+    "adaptive": "Adaptive route"
   },
   "reportMail": {
     "answer": {

@@ -25,6 +25,7 @@ import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { Checkbox } from "./kit/Checkbox";
+import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
 
 interface Props {
   onClose?: () => void;
@@ -368,7 +369,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
                 <Text style={[styles.outcome, { color: outcomeColor(colors, r.outcome) }]}>{r.outcome ? t(`telemetryOutcome.${r.outcome}`).toUpperCase() : "—"}</Text>
               </View>
               <Text style={styles.meta}>
-                {r.modelId ?? "—"} · {r.taskType ?? "—"} · {r.modelResidency ?? "—"} ·{" "}
+                {r.modelId ? (models ?? []).find((m) => m.id === r.modelId)?.label ?? r.modelId : "—"} · {taskTypeLabel(t, r.taskType)} · {residencyLabel(t, r.modelResidency)} ·{" "}
                 {r.retrievalUsed ? r.retrievedTitles.slice(0, 2).join(", ") : t("evaluation.noRetrieval")}
               </Text>
               <Text style={styles.meta}>
@@ -436,7 +437,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
     gap: 4,
     ...calmShadows.none,
   },
-  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600" },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
+  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600", flexShrink: 1 },
   stopBtn: { borderColor: k.danger, backgroundColor: k.dangerSoft },
   stopBtnText: { color: k.dangerText },
   disabled: { opacity: 0.4 },

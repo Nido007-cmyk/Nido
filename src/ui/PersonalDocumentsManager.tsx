@@ -467,7 +467,8 @@ const getStyles = (colors: Colors) => {
       justifyContent: "center",
     },
     importBtnDisabled: { backgroundColor: colors.border.default },
-    importBtnText: { color: k.buttonPrimaryText, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: 13 },
+    // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
+    importBtnText: { color: k.buttonPrimaryText, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: 13, flexShrink: 1 },
     importBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     exportBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     progressText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: 12, textAlign: "center" },

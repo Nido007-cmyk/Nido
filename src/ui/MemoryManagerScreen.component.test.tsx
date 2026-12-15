@@ -119,3 +119,19 @@ describe("MemoryManagerScreen · la fuente de cada dato (M-6)", () => {
     expect(screen.getByText("memoryManager.source.inferred")).toBeTruthy();
   });
 });
+
+// Auditoría de UI 2026-12-15 (familia del fallo de Contactos): con la letra
+// grande del sistema, «Recordatorios»/«Lembretes» se salía por la derecha
+// de la fila de pestañas en 360 dp. La fila baja de línea en su lugar.
+describe("MemoryManagerScreen · las pestañas no se salen", () => {
+  it("la fila de pestañas envuelve", async () => {
+    const { StyleSheet } = require("react-native");
+    mockFacts = [];
+    await renderScreen();
+    const tab = screen.getByLabelText("memoryManager.tabs.reminders");
+    let row = tab.parent;
+    while (row && StyleSheet.flatten(row.props?.style)?.flexDirection !== "row") row = row.parent;
+    expect(row).not.toBeNull();
+    expect(StyleSheet.flatten(row!.props.style).flexWrap).toBe("wrap");
+  });
+});
