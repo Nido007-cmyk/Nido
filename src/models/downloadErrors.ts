@@ -25,6 +25,7 @@
  * back to English (NIDO is English-first) if resolution fails.
  */
 
+import { displayLang, formatBytes as formatBytesShared, type DisplayLang } from "../utils/safeFormat";
 export type DownloadErrorCode =
   | "checksumMismatch" // file failed SHA-256 → deleted (permanent)
   | "sizeMismatch" // wrong byte count, e.g. an error page served as 200 (permanent)
@@ -140,32 +141,39 @@ export class DownloadFailure extends Error {
     if (this.code === "sizeMismatch" && this.bytesReceived > this.bytesExpected) {
       return "downloadErrors.sizeMismatchOtherVersion";
     }
+    // MA13 (auditoría 2026-12-15): sin dato de espacio libre se dice así,
+    // no «solo hay unknown disponible».
+    if (this.code === "insufficientStorage" && this.extraVars.free === undefined && typeof this.extraVars.freeBytes !== "number") {
+      return "downloadErrors.insufficientStorageUnknownFree";
+    }
     return `downloadErrors.${this.code}`;
   }
 
-  /** Interpolation variables for i18n.t(key, vars). */
-  messageVars(): Record<string, string | number> {
-    return {
-      received: formatBytes(this.bytesReceived),
-      expected: formatBytes(this.bytesExpected),
+  /**
+   * Interpolation variables for i18n.t(key, vars). MA13 (auditoría
+   * 2026-12-15): los tamaños salen con la coma decimal del idioma y las
+   * unidades de la app (MB, GB); `neededBytes` / `freeBytes` en extraVars se
+   * formatean aquí, en el idioma de quien lee.
+   */
+  messageVars(lang: DisplayLang = "en"): Record<string, string | number> {
+    const { neededBytes, freeBytes, ...rest } = this.extraVars;
+    const vars: Record<string, string | number> = {
+      received: formatBytes(this.bytesReceived, lang),
+      expected: formatBytes(this.bytesExpected, lang),
       status: this.httpStatus ?? "?",
-      ...this.extraVars,
+      ...rest,
     };
+    if (typeof neededBytes === "number") vars.needed = formatBytes(neededBytes, lang);
+    if (typeof freeBytes === "number") vars.free = formatBytes(freeBytes, lang);
+    return vars;
   }
+
 }
 
-/** "1536" → "1.5 KiB"; keeps user messages readable for multi-GiB files. */
-export function formatBytes(bytes: number): string {
+/** "1536" → "2 KB" (en) / tamaños legibles en el idioma pedido. */
+export function formatBytes(bytes: number, lang: DisplayLang = "en"): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "?";
-  // L-32: la escalera divide por 1024 en cada peldaño: unidades binarias.
-  const units = ["bytes", "KiB", "MiB", "GiB", "TiB"];
-  let v = bytes;
-  let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u++;
-  }
-  return u === 0 ? `${Math.round(v)} ${units[u]}` : `${v.toFixed(1)} ${units[u]}`;
+  return formatBytesShared(bytes, lang);
 }
 
 function interpolate(template: string, vars: Record<string, string | number>): string {
@@ -196,6 +204,8 @@ const EN_FALLBACK: Record<string, string> = {
     "The download was interrupted after {{received}} of {{expected}}. The partial file was discarded, so retrying starts from the beginning.",
   "downloadErrors.insufficientStorage":
     "There isn't enough free space on this phone for this download: it needs {{needed}} but only {{free}} is available. Free up space and try again.",
+  "downloadErrors.insufficientStorageUnknownFree":
+    "There isn't enough free space on this phone for this download: it needs {{needed}}. Free up space and try again.",
   "downloadErrors.cancelled":
     "Verification was cancelled after {{received}} of {{expected}}. Nothing was deleted. You can verify again.",
 };
@@ -208,11 +218,13 @@ const EN_FALLBACK: Record<string, string> = {
  */
 export function downloadFailureUserMessage(f: DownloadFailure): string {
   const key = f.messageKey();
-  const vars = f.messageVars();
+  let vars = f.messageVars();
   try {
     const i18n = require("../i18n").default as {
       t(k: string, v?: Record<string, string | number>): string;
+      language?: string;
     };
+    vars = f.messageVars(displayLang(i18n.language));
     const s = i18n.t(key, vars);
     if (s && s !== key) return s;
   } catch {

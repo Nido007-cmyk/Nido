@@ -42,4 +42,10 @@ describe("safeFormat — no Intl", () => {
     expect(formatDecimal(0.12345678, "en")).toBe("0.1235");
     expect(formatDecimal(-3.25, "es")).toBe("-3,25");
   });
+  it("auditoría 2026-12-15: con 0 decimales los ceros enteros se quedan (100 no es 1)", () => {
+    expect(formatDecimal(100, "es", 0)).toBe("100");
+    expect(formatDecimal(1000, "en", 0)).toBe("1,000");
+    expect(formatDecimal(10.04, "es", 1)).toBe("10");
+    expect(formatDecimal(120.5, "es", 1)).toBe("120,5");
+  });
 });

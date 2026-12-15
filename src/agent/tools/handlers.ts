@@ -63,7 +63,7 @@ import {
  * notifications.ts). Si la resolución falla, se usa inglés (el idioma
  * por defecto de la app).
  */
-type ConfirmT = (key: string, opts?: Record<string, string>) => string;
+type ConfirmT = (key: string, opts?: Record<string, string | number>) => string;
 const EN_CONFIRM_FALLBACK: Record<string, string> = {
   "agentConfirm.createEventTitle": "Create event",
   "agentConfirm.createEventMessage": "Create “{{title}}” in your calendar on {{start}}?",
@@ -170,7 +170,7 @@ function agentConfirmT(): ConfirmT {
     return (key, opts) => {
       let s = EN_CONFIRM_FALLBACK[key] ?? key;
       for (const [k, v] of Object.entries(opts ?? {}))
-        s = s.split(`{{${k}}}`).join(v);
+        s = s.split(`{{${k}}}`).join(String(v));
       return s;
     };
   }
@@ -753,7 +753,7 @@ export function buildToolHandlers(opts?: {
               message: t("agentConfirm.pairAmbiguousAsk", {
                 name: payload.name,
                 fingerprint: fp,
-                count: String(collision.length),
+                count: collision.length,
                 candidates,
               }),
             };
@@ -1510,7 +1510,7 @@ const nidoPairHandler: ToolHandler = async (args) => {
       return t("agentConfirm.pairAmbiguousAsk", {
         name: payloadName,
         fingerprint: fp,
-        count: String(e.candidates.length),
+        count: e.candidates.length,
         candidates,
       });
     }

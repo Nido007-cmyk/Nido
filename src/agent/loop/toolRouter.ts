@@ -1067,7 +1067,7 @@ const NIDO_CODE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(?:(?:show(?: me)?|what(?:'s| is)|get)\s+)?my\s+(?:pairing|nido|qr)\s+code$|^my\s+qr$/i, lang: "en" },
   // C1-H4 (barrido 0.1.96): también con el artículo («o meu») y «do nido»,
   // la forma natural en pt (en es, «mi código de nido»).
-  { re: /^(?:(?:mostra|mostre|qual [eé])\s+)?(?:o\s+)?meu\s+c[oó]digo(?:\s+(?:de\s+pareamento|nido|qr|do\s+nido))?$/i, lang: "pt" },
+  { re: /^(?:(?:mostra|mostre|qual [eé])\s+)?(?:o\s+)?meu\s+c[oó]digo(?:\s+(?:de\s+(?:pareamento|emparelhamento)|nido|qr|do\s+nido))?$/i, lang: "pt" },
 ];
 
 const NIDO_TASKS_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
@@ -2604,7 +2604,7 @@ export function localizeHandlerText(text: string, lang: RouterLang): string {
     )
     .replace(
       /^Tu código de emparejamiento NIDO \(muéstralo como QR para que el otro teléfono lo escanee\):/m,
-      L("Your NIDO pairing code (show it as a QR so the other phone can scan it):", "Seu código de pareamento NIDO (mostre como QR para o outro telefone escanear):"),
+      L("Your NIDO pairing code (show it as a QR so the other phone can scan it):", "Seu código de emparelhamento NIDO (mostre como QR para o outro telefone escanear):"),
     )
     .replace(/Huella para verificar en persona:/g, L("Fingerprint to check in person:", "Impressão digital para conferir pessoalmente:"))
     .replace(

@@ -149,6 +149,10 @@ export function ChatScreen({
   const warningTextColor = kc.warningText;
   const dangerTextColor = kc.dangerText;
   const { t, i18n } = useTranslation();
+  // Auditoría 2026-12-15 (MA8): los avisos de las tareas programadas
+  // salen de un efecto de larga vida; con la ref usan el idioma actual.
+  const tRef = useRef(t);
+  tRef.current = t;
   const [messages, setMessages] = useState<Message[]>([]);
   // 0.1.59: «Abrir la guía completa» under a verbatim guide answer.
   const [guideReaderChunkId, setGuideReaderChunkId] = useState<string | null>(null);
@@ -205,10 +209,10 @@ export function ChatScreen({
           // Por el diálogo seguro, como todo aviso de esta pantalla:
           // la guarda R3 la mantiene sin el Alert de React Native.
           void showSecureAlert({
-            title: t("settings.recoveredTitle"),
-            message: t("settings.recoveredNotice"),
-            cancelLabel: t("common.close"),
-            confirmLabel: t("common.done"),
+            title: tRef.current("settings.recoveredTitle"),
+            message: tRef.current("settings.recoveredNotice"),
+            cancelLabel: tRef.current("common.close"),
+            confirmLabel: tRef.current("common.done"),
           }).catch(() => {});
         }
       })
@@ -966,11 +970,11 @@ export function ChatScreen({
             lang: toFallbackLang(i18n.resolvedLanguage ?? i18n.language),
             signal,
             strings: {
-              doneTitle: (name) => t("scheduledTasks.notifyDone", { name }),
-              failedTitle: (name) => t("scheduledTasks.notifyFailed", { name }),
-              failedBody: t("scheduledTasks.notifyFailedBody"),
-              dueTitle: (name) => t("scheduledTasks.notifyDue", { name }),
-              dueBody: t("scheduledTasks.notifyDueBody"),
+              doneTitle: (name) => tRef.current("scheduledTasks.notifyDone", { name }),
+              failedTitle: (name) => tRef.current("scheduledTasks.notifyFailed", { name }),
+              failedBody: tRef.current("scheduledTasks.notifyFailedBody"),
+              dueTitle: (name) => tRef.current("scheduledTasks.notifyDue", { name }),
+              dueBody: tRef.current("scheduledTasks.notifyDueBody"),
             },
           });
         },

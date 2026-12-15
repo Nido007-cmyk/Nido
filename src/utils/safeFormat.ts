@@ -64,10 +64,45 @@ export function formatInt(n: number, lang: DisplayLang): string {
 /** Up to `decimals` decimals, trailing zeros removed: "1.234,5" (es/pt) / "1,234.5" (en). */
 export function formatDecimal(n: number, lang: DisplayLang, decimals = 4): string {
   if (!Number.isFinite(n)) return String(n);
-  const fixed = Math.abs(n).toFixed(decimals).replace(/\.?0+$/, "");
+  // Solo se quitan ceros de la parte decimal: con 0 decimales, «100» no
+  // puede perder sus ceros (antes salía «1»). Auditoría 2026-12-15.
+  const raw = Math.abs(n).toFixed(decimals);
+  const fixed = raw.includes(".") ? raw.replace(/\.?0+$/, "") : raw;
   const [int, frac] = fixed.split(".");
   const sign = n < 0 && Number(fixed) !== 0 ? "-" : "";
   const intPart = formatInt(Number(int), lang);
   if (!frac) return sign + intPart;
   return `${sign}${intPart}${lang === "en" ? "." : ","}${frac}`;
+}
+
+/**
+ * Auditoría 2026-12-15 (MA13): tamaños en pantalla con la coma decimal del
+ * idioma y siempre la misma unidad. Antes cada pantalla tenía su versión con
+ * punto fijo, y unas decían GiB y otras GB para la misma cuenta. Se divide
+ * por 1024, así que la etiqueta honesta es la binaria (KiB, MiB, GiB), como
+ * ya decidió L-32 para el catálogo; ahora vale en toda la app.
+ * MiB con decimal solo por debajo de 100; GiB con `decimals`.
+ */
+export function formatBytes(bytes: number, lang: DisplayLang, decimals = 1): string {
+  const n = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+  const KiB = 1024;
+  const MiB = KiB * 1024;
+  const GiB = MiB * 1024;
+  if (n >= GiB) return `${formatDecimal(n / GiB, lang, decimals)} GiB`;
+  if (n >= MiB) return `${formatDecimal(n / MiB, lang, n >= 100 * MiB ? 0 : 1)} MiB`;
+  if (n >= KiB) return `${formatDecimal(n / KiB, lang, 0)} KiB`;
+  return `${formatInt(n, lang)} B`;
+}
+
+/** Gibibytes con `decimals` decimales: «7,5 GiB». */
+export function formatGiB(bytes: number, lang: DisplayLang, decimals = 1): string {
+  const n = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+  return `${formatDecimal(n / (1024 * 1024 * 1024), lang, decimals)} GiB`;
+}
+
+/** "850 ms" / "1,2 s" (es/pt) / "1.2 s" (en). */
+export function formatDurationMs(ms: number, lang: DisplayLang, decimals = 1): string {
+  if (!Number.isFinite(ms)) return "";
+  if (Math.abs(ms) < 1000) return `${formatInt(Math.round(ms), lang)} ms`;
+  return `${formatDecimal(ms / 1000, lang, decimals)} s`;
 }

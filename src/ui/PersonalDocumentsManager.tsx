@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { View, Text, StyleSheet, Switch, Alert, ActivityIndicator } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
+import { type DisplayLang, displayLang, formatBytes } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
@@ -33,11 +34,6 @@ import { EmptyState } from "./components/calm/EmptyState";
 import { fontFamilies } from "./theme/typography";
 import type { Typography } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
-
-function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return "0KB";
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${(bytes / 1024).toFixed(0)}KB`;
-}
 
 /** Orden en que la tarjeta enseña los grupos de avisos: primero lo que no se pudo leer. */
 const WARNING_REASON_ORDER: ImportWarningReason[] = [
@@ -102,7 +98,8 @@ function groupWarnings(warnings: ImportWarning[]): WarningGroup[] {
  * drawer-accessible screen (KnowledgeBaseScreen) without duplicating logic.
  */
 export function PersonalDocumentsManager() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -154,7 +151,9 @@ export function PersonalDocumentsManager() {
         (code ? t(`personalDocumentsManager.errors.${code}`, e.vars ?? {}) : t("personalDocumentsManager.importFailedBody")) as string,
       );
     },
-    []
+    // Auditoría 2026-12-15 (MA8): con `t` en las dependencias los avisos
+    // salen en el idioma actual aunque se haya cambiado con la pantalla abierta.
+    [t]
   );
 
   const handleImport = useCallback(async () => {
@@ -197,7 +196,7 @@ export function PersonalDocumentsManager() {
       setImportProgress(null);
       if (!keepForRetry) void discardPickedFiles(files.map((f) => f.uri));
     }
-  }, [newName, refresh, alertImportError]);
+  }, [newName, refresh, alertImportError, t]);
 
   const handleImportAnyway = useCallback(
     async (collectionId: string) => {
@@ -229,7 +228,7 @@ export function PersonalDocumentsManager() {
         setImportProgress(null);
       }
     },
-    [forceRetryById, refresh, alertImportError]
+    [forceRetryById, refresh, alertImportError, t]
   );
 
   // Al salir de la pantalla, las copias guardadas para reintentar se borran.
@@ -298,7 +297,7 @@ export function PersonalDocumentsManager() {
           return t("personalDocumentsManager.noTextWarning", { count, names });
       }
     },
-    []
+    [t]
   );
 
   const handleToggle = useCallback(
@@ -332,7 +331,7 @@ export function PersonalDocumentsManager() {
         ]
       );
     },
-    [refresh]
+    [refresh, t]
   );
 
   const handleExport = useCallback(async (collection: CustomCollection) => {
@@ -344,7 +343,7 @@ export function PersonalDocumentsManager() {
     } finally {
       setBusyId(null);
     }
-  }, []);
+  }, [t]);
 
   return (
     <View style={{ gap: 4 }}>
@@ -406,7 +405,7 @@ export function PersonalDocumentsManager() {
             </View>
             <Text style={styles.collectionMeta}>
               {t("personalDocumentsManager.docCount", { count: c.docCount })} · {" "}
-              {t("personalDocumentsManager.chunkCount", { count: c.chunkCount })} · {formatBytes(c.sizeBytes)}
+              {t("personalDocumentsManager.chunkCount", { count: c.chunkCount })} · {formatBytes(c.sizeBytes, lang)}
             </Text>
             {groupWarnings(warningsById[c.id] ?? []).map((group, gi) => (
               <View key={`${group.reason}-${group.detail ?? ""}-${gi}`} style={styles.warningRow}>

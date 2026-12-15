@@ -55,7 +55,7 @@ const CHAT_SRC = readChatScreenSource();
 describe("F-3 wiring: both NidoScreen gesture paths are guard-gated", () => {
   it("handleSend acquires sendGuardRef synchronously before sendChat", () => {
     const start = SRC.indexOf("const handleSend");
-    const end = SRC.indexOf("}, [draft, peer, loadConversation]);");
+    const end = SRC.indexOf("}, [draft, peer, loadConversation, t]);");
     const body = SRC.slice(start, end);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
@@ -92,7 +92,7 @@ describe("F-3 wiring: both NidoScreen gesture paths are guard-gated", () => {
     expect(SRC).toContain("const retryGuardRef = useRef<SendGuard>(new SendGuard());");
     // Guards don't leak across paths: send never touches the retry guard.
     const sendStart = SRC.indexOf("const handleSend");
-    const sendEnd = SRC.indexOf("}, [draft, peer, loadConversation]);");
+    const sendEnd = SRC.indexOf("}, [draft, peer, loadConversation, t]);");
     expect(SRC.slice(sendStart, sendEnd)).not.toContain("retryGuardRef");
   });
 });

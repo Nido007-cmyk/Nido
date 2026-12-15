@@ -22,6 +22,7 @@ import {
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType, setHapticsEnabledCache } from "../services/haptics";
+import { displayLang, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { NidoMascot } from "./components/calm/NidoMascot";
 import { MODEL_CATALOG, CatalogModel, AssetKind, CORPUS_CATALOG, htpAcceleratesQuant, isListedModel } from "../models/manifest";
@@ -141,6 +142,7 @@ export function ModelSetupScreen(props: Props) {
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   // Final audit (0.1.16): backup errors in the app language (they used to
   // reach the user as backup.ts's Spanish message).
   // Auditoría completa 2026-10-31 (F9-03): la función vive ahora en
@@ -1062,24 +1064,24 @@ export function ModelSetupScreen(props: Props) {
                       ? t("modelSetupScreen.benchRunRange", {
                           pp: r.pp,
                           tg: r.tg,
-                          speedPp: r.speedPp.toFixed(1),
-                          speedTg: r.speedTg.toFixed(1),
-                          ppMin: r.ppStats.min.toFixed(1),
-                          ppMax: r.ppStats.max.toFixed(1),
-                          tgMin: r.tgStats.min.toFixed(1),
-                          tgMax: r.tgStats.max.toFixed(1),
+                          speedPp: formatDecimal(r.speedPp, lang, 1),
+                          speedTg: formatDecimal(r.speedTg, lang, 1),
+                          ppMin: formatDecimal(r.ppStats.min, lang, 1),
+                          ppMax: formatDecimal(r.ppStats.max, lang, 1),
+                          tgMin: formatDecimal(r.tgStats.min, lang, 1),
+                          tgMax: formatDecimal(r.tgStats.max, lang, 1),
                         })
                       : t("modelSetupScreen.benchRunResult", {
                           pp: r.pp,
                           tg: r.tg,
-                          speedPp: r.speedPp.toFixed(1),
-                          speedTg: r.speedTg.toFixed(1),
+                          speedPp: formatDecimal(r.speedPp, lang, 1),
+                          speedTg: formatDecimal(r.speedTg, lang, 1),
                         })}
                   </Text>
                 ))}
                 {benchReport.loadMs !== null && (
                   <Text style={styles.hapticRowValue}>
-                    {t("modelSetupScreen.benchLoad", { s: (benchReport.loadMs / 1000).toFixed(1) })}
+                    {t("modelSetupScreen.benchLoad", { s: formatDecimal(benchReport.loadMs / 1000, lang, 1) })}
                   </Text>
                 )}
                 {benchReport.peakRssBytes !== null && (

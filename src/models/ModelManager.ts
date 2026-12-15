@@ -9,7 +9,7 @@ import { promoteVerified } from "./promoteVerified";
 import { copyBundledAssetToFile } from "bundled-assets";
 import { checkStorageForDownload } from "./storageBudget";
 import { networkAudit, sanitizeEndpoint } from "../privacy/networkAudit";
-import { DownloadFailure, classifyHttpStatus, formatBytes, isSuccessfulDownloadStatus } from "./downloadErrors";
+import { DownloadFailure, classifyHttpStatus, isSuccessfulDownloadStatus } from "./downloadErrors";
 import {
   loadInstallState,
   getInstallRecord,
@@ -809,8 +809,8 @@ export class ModelManager {
         bytesReceived: stagedBytes,
         bytesExpected: asset.sizeBytes,
         extraVars: {
-          needed: formatBytes(Math.max(asset.sizeBytes - stagedBytes, 0)),
-          free: freeDiskBytes === null ? "unknown" : formatBytes(freeDiskBytes),
+          neededBytes: Math.max(asset.sizeBytes - stagedBytes, 0),
+          ...(freeDiskBytes === null ? {} : { freeBytes: freeDiskBytes }),
         },
         detail: `pre-flight storage check failed (${storage.reason}): ${storage.message}`,
       });
@@ -1100,8 +1100,7 @@ export class ModelManager {
           bytesReceived: lastBytesWritten,
           bytesExpected: asset.sizeBytes,
           extraVars: {
-            needed: formatBytes(Math.max(asset.sizeBytes - lastBytesWritten, 0)),
-            free: "unknown",
+            neededBytes: Math.max(asset.sizeBytes - lastBytesWritten, 0),
           },
           detail: `disk filled mid-download: ${rawMessage}`,
         });

@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "./components/Pressable";
+import { type DisplayLang, displayLang, formatBytes } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
@@ -25,11 +26,8 @@ import { activeEmbeddingModel } from "../rag/embeddingSwitch";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
 
-function formatMB(bytes: number): string {
-  if (bytes <= 0) return "0 MB";
-  return bytes >= 1024 * 1024 * 1024
-    ? `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
-    : `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
+function formatMB(bytes: number, lang: DisplayLang): string {
+  return formatBytes(bytes, lang, 1);
 }
 
 /** A.3 chain for each rejection reason (too-large interpolates its cap). */
@@ -55,7 +53,8 @@ export function ImportedPacksSection() {
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const [items, setItems] = useState<ImportedPackItem[]>([]);
   const [busy, setBusy] = useState(false);
   // 0.1.87 (pieza 4): la huella del modelo de búsqueda activo, para
@@ -151,7 +150,7 @@ export function ImportedPacksSection() {
               {t("packImport.signedBy", { origin: PACK_ORIGIN_LABEL[item.origin] })}
             </Text>
             <Text style={styles.meta}>
-              {formatMB(item.sizeBytes)} • {item.filename}
+              {formatMB(item.sizeBytes, lang)} • {item.filename}
             </Text>
             {item.embeddingModelSha256 && activeSha256 && item.embeddingModelSha256 !== activeSha256 ? (
               <Text style={styles.otherModelNote}>{t("multilingual.packOtherModel")}</Text>

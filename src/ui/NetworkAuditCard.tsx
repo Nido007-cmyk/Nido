@@ -24,23 +24,16 @@ import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
 import { makeSurfaces } from "./theme/surfaces";
 import { networkAudit, type NetworkAuditEntry } from "../privacy/networkAudit";
-import { displayLang, formatDateTime } from "../utils/safeFormat";
+import { displayLang, formatDateTime, type DisplayLang, formatBytes } from "../utils/safeFormat";
 
 /** Entradas más recientes que se muestran. */
 const MAX_ROWS = 30;
-
-function formatBytes(n: number): string {
-  if (!Number.isFinite(n) || n <= 0) return "0 B";
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}
 
 export function NetworkAuditCard() {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const [entries, setEntries] = useState<NetworkAuditEntry[]>(() => networkAudit.list());
 
   useEffect(() => {
@@ -73,8 +66,8 @@ export function NetworkAuditCard() {
               </Text>
               <Text style={styles.rowEndpoint}>{e.endpoint}</Text>
               <Text style={styles.rowMeta}>
-                {formatBytes(e.bytesReceived)}
-                {e.bytesExpected > 0 ? ` / ${formatBytes(e.bytesExpected)}` : ""}
+                {formatBytes(e.bytesReceived, lang)}
+                {e.bytesExpected > 0 ? ` / ${formatBytes(e.bytesExpected, lang)}` : ""}
                 {e.error ? ` · ${e.error}` : ""}
               </Text>
             </View>
