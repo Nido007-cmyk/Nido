@@ -65,8 +65,24 @@ export const PACK_CHUNK_SIZE = 64 * 1024;
 /** Maximum pack size: 100MB (prevents memory exhaustion attacks). */
 export const MAX_PACK_SIZE_BYTES = 100 * 1024 * 1024;
 
+/**
+ * Auditoría 2026-12-15 (MS2): los trozos se cortan sobre el texto base64,
+ * que ocupa 4/3 de los bytes. Antes el número de trozos se calculaba con
+ * los bytes, así que un pack de más de 48 KB anunciaba más trozos de los
+ * que el receptor aceptaba y no se podía compartir.
+ */
+export function base64LengthFor(sizeBytes: number): number {
+  return 4 * Math.ceil(sizeBytes / 3);
+}
+
+/** Bytes reales de un texto base64 (descuenta el relleno «=»). */
+export function bytesOfBase64(base64Data: string): number {
+  const pad = base64Data.endsWith("==") ? 2 : base64Data.endsWith("=") ? 1 : 0;
+  return Math.floor((base64Data.length * 3) / 4) - pad;
+}
+
 /** Maximum chunks per pack (prevents index overflow). */
-export const MAX_CHUNKS = Math.ceil(MAX_PACK_SIZE_BYTES / PACK_CHUNK_SIZE);
+export const MAX_CHUNKS = Math.ceil(base64LengthFor(MAX_PACK_SIZE_BYTES) / PACK_CHUNK_SIZE);
 
 /**
  * Split base64 pack data into chunks for sending.
@@ -133,7 +149,31 @@ export function isValidAdvertisement(adv: PackAdvertisement): boolean {
  * Calculate number of chunks needed for a pack.
  */
 export function chunkCountFor(sizeBytes: number): number {
-  return Math.ceil(sizeBytes / PACK_CHUNK_SIZE);
+  return Math.ceil(base64LengthFor(sizeBytes) / PACK_CHUNK_SIZE);
+}
+
+const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
+
+/**
+ * Auditoría 2026-12-15 (MS5): un trozo recibido se comprueba entero
+ * antes de guardarlo: índice entero dentro del anuncio, mismo total que el
+ * anuncio, texto base64 y longitud EXACTA que le toca (todos llenos menos
+ * el último). Así un contacto no puede llenar la memoria con trozos
+ * enormes ni cambiar el total con el que se recompone. La integridad del
+ * contenido la da el hash del pack entero al final.
+ */
+export function isValidChunk(chunk: unknown, adv: PackAdvertisement): chunk is PackChunk {
+  if (!chunk || typeof chunk !== "object") return false;
+  const c = chunk as Partial<PackChunk>;
+  if (c.packId !== adv.id) return false;
+  if (typeof c.index !== "number" || !Number.isInteger(c.index)) return false;
+  if (c.index < 0 || c.index >= adv.chunkCount) return false;
+  if (c.total !== adv.chunkCount) return false;
+  if (typeof c.data !== "string") return false;
+  const totalLen = base64LengthFor(adv.sizeBytes);
+  const expectedLen = c.index < adv.chunkCount - 1 ? PACK_CHUNK_SIZE : totalLen - PACK_CHUNK_SIZE * (adv.chunkCount - 1);
+  if (c.data.length !== expectedLen) return false;
+  return BASE64_RE.test(c.data);
 }
 
 /**
@@ -213,9 +253,11 @@ export async function addChunk(
   expectedChunkHash?: string
 ): Promise<boolean> {
   if (chunk.packId !== session.packId) return false;
-  // Verify chunk integrity before storing (prevents malicious injection).
-  // If expected hash not provided, derive from advertisement (chunk hashes
-  // should be in the advertisement or verified against pack hash on reassembly).
+  // Auditoría 2026-12-15 (MS5): forma y tamaño del trozo contra el anuncio.
+  if (!isValidChunk(chunk, session.advertisement)) return false;
+  // El anuncio no lleva hash por trozo: la integridad del contenido se
+  // comprueba con el hash del pack entero al recomponerlo. Este hash por
+  // trozo solo se usa si quien llama lo tiene.
   if (expectedChunkHash) {
     const valid = await verifyChunk(chunk, expectedChunkHash);
     if (!valid) return false;
@@ -279,7 +321,8 @@ export async function createSendSession(
   peerPkHex: string
 ): Promise<PackSendSession | null> {
   // Validate size
-  const sizeBytes = Math.ceil((base64Data.length * 3) / 4); // base64 → bytes
+  if (!BASE64_RE.test(base64Data) || base64Data.length % 4 !== 0) return null;
+  const sizeBytes = bytesOfBase64(base64Data);
   if (sizeBytes <= 0 || sizeBytes > MAX_PACK_SIZE_BYTES) return null;
 
   // Compute hash

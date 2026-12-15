@@ -71,6 +71,7 @@ import {
 import { clearInstallRecord, recordInstall } from "../models/installState";
 import { CORPUS_CATALOG, type CatalogModel } from "../models/manifest";
 import { closePack } from "../rag/packs";
+import { discardPickedFiles } from "./pickedFileCleanup";
 import { deletePackIndexes } from "../rag/vectorIndex";
 
 const CORPUS_DIR = "corpus/";
@@ -288,6 +289,20 @@ async function readPackSchema(uri: string): Promise<PackSchemaDescriptor | null>
 export async function importPackFromFile(
   confirm: (origin: PackOrigin) => Promise<boolean>
 ): Promise<PackImportOutcome> {
+  // Auditoría 2026-12-15 (MS3): las copias que deja el selector se borran
+  // al terminar, se importe o no.
+  const pickedUris: string[] = [];
+  try {
+    return await importPackFromFileCore(confirm, pickedUris);
+  } finally {
+    await discardPickedFiles(pickedUris);
+  }
+}
+
+async function importPackFromFileCore(
+  confirm: (origin: PackOrigin) => Promise<boolean>,
+  pickedUris: string[]
+): Promise<PackImportOutcome> {
   const picked = await DocumentPicker.getDocumentAsync({
     // Android's picker cannot be trusted to offer a SQLite MIME type, so
     // any file may be picked and the extensions decide (PI-1).
@@ -296,6 +311,7 @@ export async function importPackFromFile(
     copyToCacheDirectory: true,
   }).catch(() => null);
   if (!picked || picked.canceled || picked.assets.length === 0) return { status: "cancelled" };
+  pickedUris.push(...picked.assets.map((a) => a.uri));
 
   const assets = picked.assets;
   const sqliteAsset = assets.find((a) => a.name.toLowerCase().endsWith(".sqlite"));
@@ -326,6 +342,7 @@ export async function importPackFromFile(
       copyToCacheDirectory: true,
     }).catch(() => null);
     if (second && !second.canceled) {
+      pickedUris.push(...second.assets.map((a) => a.uri));
       manifestAsset = second.assets.find((a) => a.name === `${filename}.json`);
     }
     if (!manifestAsset) return { status: "rejected", reason: "missing-manifest" };

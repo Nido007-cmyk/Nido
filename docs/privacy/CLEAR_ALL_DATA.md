@@ -120,8 +120,10 @@ returns to the setup wizard (required-models check fails with no models).
 - **The system clipboard** — text the user copied (messages, the pairing
   code) stays in Android's clipboard until the user or the system clears
   it; the wipe cannot reach it. The backup key is the exception: the app
-  wipes it from the clipboard itself 60 seconds after copying it
-  (`copySecret` in `src/utils/secretClipboard.ts`). PRIVACY.md declares
+  wipes it from the clipboard itself 60 seconds after copying it while the
+  app is on screen, or when the user comes back to the app if they left
+  before (Android does not let a background app clear the clipboard;
+  `copySecret` in `src/utils/secretClipboard.ts`). PRIVACY.md declares
   this scope.
 
 ## Verification

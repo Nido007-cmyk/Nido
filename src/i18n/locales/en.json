@@ -1358,7 +1358,7 @@
     "dekCopyPrompt": "YOUR KEY (copy it and store it separately from the backup):",
     "dekWarning": "Without this key the backup is useless.",
     "copyKey": "Copy key",
-    "keyCopiedNote": "Key copied. It will be cleared from the clipboard in 60 seconds.",
+    "keyCopiedNote": "Key copied. NIDO clears it from the clipboard after 60 seconds, or when you come back to NIDO if you left before then.",
     "understood": "Got it",
     "dekFraudWarning": "NIDO will never ask for this key. Don't share it with anyone, not even supposed tech support.",
     "createButton": "Create backup",

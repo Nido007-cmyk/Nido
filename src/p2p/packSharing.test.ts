@@ -28,17 +28,25 @@ import {
   addChunk,
   transferProgress,
   PACK_CHUNK_SIZE,
+  MAX_CHUNKS,
+  MAX_PACK_SIZE_BYTES,
+  createSendSession,
+  isValidAdvertisement,
+  isValidChunk,
   PackAdvertisement,
   PackChunk,
 } from "./packSharing";
 
 describe("chunkCountFor", () => {
   it("calculates chunks correctly", () => {
+    // Auditoría 2026-12-15 (MS2): los trozos se cuentan sobre el base64,
+    // que ocupa 4/3 de los bytes. 48 KB de bytes llenan justo un trozo.
     expect(chunkCountFor(0)).toBe(0);
     expect(chunkCountFor(100)).toBe(1);
-    expect(chunkCountFor(PACK_CHUNK_SIZE)).toBe(1);
-    expect(chunkCountFor(PACK_CHUNK_SIZE + 1)).toBe(2);
-    expect(chunkCountFor(PACK_CHUNK_SIZE * 3)).toBe(3);
+    expect(chunkCountFor((PACK_CHUNK_SIZE * 3) / 4)).toBe(1);
+    expect(chunkCountFor((PACK_CHUNK_SIZE * 3) / 4 + 1)).toBe(2);
+    expect(chunkCountFor(PACK_CHUNK_SIZE)).toBe(2);
+    expect(chunkCountFor((PACK_CHUNK_SIZE * 9) / 4)).toBe(3);
   });
 });
 
@@ -79,7 +87,7 @@ describe("pack sharing session", () => {
     id: "pack1",
     name: "Test Pack",
     description: "A test",
-    sizeBytes: 1000,
+    sizeBytes: (PACK_CHUNK_SIZE * 3) / 4 + 3, // base64: un trozo lleno y 4 caracteres
     hash: "abc123",
     chunkCount: 2,
     senderId: "device1",
@@ -98,7 +106,7 @@ describe("pack sharing session", () => {
       packId: "pack1",
       index: 0,
       total: 2,
-      data: "aaa",
+      data: "a".repeat(PACK_CHUNK_SIZE),
       hash: "h0",
     };
     const complete = await addChunk(session, chunk1);
@@ -109,7 +117,7 @@ describe("pack sharing session", () => {
       packId: "pack1",
       index: 1,
       total: 2,
-      data: "bbb",
+      data: "bbbb",
       hash: "h1",
     };
     const complete2 = await addChunk(session, chunk2);
@@ -127,5 +135,45 @@ describe("pack sharing session", () => {
       hash: "h0",
     };
     expect(await addChunk(session, chunk)).toBe(false);
+  });
+});
+
+describe("auditoría 2026-12-15 (MS2/MS5): compartir packs de verdad", () => {
+  it("un pack de 200 KB se trocea y el anuncio que sale lo acepta el receptor", async () => {
+    const b64 = Buffer.alloc(200 * 1024, 7).toString("base64");
+    const send = await createSendSession("s1", "p1", "Pack", "d", b64, "dev1", "peer");
+    expect(send).not.toBeNull();
+    expect(send!.advertisement.sizeBytes).toBe(200 * 1024);
+    expect(isValidAdvertisement(send!.advertisement)).toBe(true);
+    const recv = createReceiveSession(send!.advertisement, "dev2");
+    let done = false;
+    for (const c of send!.chunks) done = await addChunk(recv, c);
+    expect(done).toBe(true);
+    expect(reassembleChunks([...recv.received.values()])).toBe(b64);
+  });
+
+  it("el pack más grande permitido cabe en MAX_CHUNKS", () => {
+    expect(chunkCountFor(MAX_PACK_SIZE_BYTES)).toBeLessThanOrEqual(MAX_CHUNKS);
+  });
+
+  const adv: PackAdvertisement = {
+    id: "p1", name: "n", description: "", sizeBytes: (PACK_CHUNK_SIZE * 3) / 4 + 3,
+    hash: "a".repeat(64), chunkCount: 2, senderId: "dev1",
+  };
+  const ok = { packId: "p1", index: 0, total: 2, data: "A".repeat(PACK_CHUNK_SIZE), hash: "" };
+  it.each([
+    ["índice no entero", { ...ok, index: 0.5 }],
+    ["índice fuera del anuncio", { ...ok, index: 2 }],
+    ["total distinto del anuncio", { ...ok, total: 99 }],
+    ["trozo más largo de lo que toca", { ...ok, data: "A".repeat(PACK_CHUNK_SIZE + 4) }],
+    ["último trozo con otra longitud", { ...ok, index: 1, data: "AAAAAAAA" }],
+    ["texto que no es base64", { ...ok, data: "<".repeat(PACK_CHUNK_SIZE) }],
+    ["datos que no son texto", { ...ok, data: 42 }],
+  ])("rechaza: %s", (_n, chunk) => {
+    expect(isValidChunk(chunk, adv)).toBe(false);
+  });
+  it("acepta el trozo correcto", () => {
+    expect(isValidChunk(ok, adv)).toBe(true);
+    expect(isValidChunk({ ...ok, index: 1, data: "AAAA" }, adv)).toBe(true);
   });
 });

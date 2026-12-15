@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Switch, Alert, ActivityIndicator } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
@@ -27,6 +27,7 @@ import {
   ImportWarningReason,
 } from "../services/documentImporter";
 import { CustomCollection } from "../rag/db";
+import { discardPickedFiles } from "../services/pickedFileCleanup";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { EmptyState } from "./components/calm/EmptyState";
 import { fontFamilies } from "./theme/typography";
@@ -164,6 +165,9 @@ export function PersonalDocumentsManager() {
     if (!files || files.length === 0) return;
 
     setImportProgress({ stage: "reading" });
+    // Auditoría 2026-12-15 (MS3): las copias en claro que deja el selector
+    // se borran al terminar, salvo si se guardan para «Importar igualmente».
+    let keepForRetry = false;
     try {
       const imported = await importDocuments(files, name, setImportProgress);
       setNewName("");
@@ -181,6 +185,7 @@ export function PersonalDocumentsManager() {
       if (imported.duplicateImport) {
         // Nada entró: la colección devuelta es la que ya guarda el
         // duplicado, y su tarjeta ofrece forzar la copia ahora.
+        keepForRetry = true;
         setForceRetryById((prev) => ({ ...prev, [imported.id]: { files, name } }));
       }
       await refresh();
@@ -188,6 +193,7 @@ export function PersonalDocumentsManager() {
       alertImportError(e);
     } finally {
       setImportProgress(null);
+      if (!keepForRetry) void discardPickedFiles(files.map((f) => f.uri));
     }
   }, [newName, refresh, alertImportError]);
 
@@ -213,6 +219,7 @@ export function PersonalDocumentsManager() {
           delete next[collectionId];
           return next;
         });
+        void discardPickedFiles(pending.files.map((f) => f.uri));
         await refresh();
       } catch (e: any) {
         alertImportError(e);
@@ -223,12 +230,24 @@ export function PersonalDocumentsManager() {
     [forceRetryById, refresh, alertImportError]
   );
 
+  // Al salir de la pantalla, las copias guardadas para reintentar se borran.
+  const forceRetryRef = useRef(forceRetryById);
+  forceRetryRef.current = forceRetryById;
+  useEffect(
+    () => () => {
+      for (const p of Object.values(forceRetryRef.current)) void discardPickedFiles(p.files.map((f) => f.uri));
+    },
+    []
+  );
+
   const handleDismissWarnings = useCallback(
     async (collectionId: string, reason: ImportWarningReason) => {
       await dismissImportWarnings(collectionId, reason).catch(() => {});
       if (reason === "alreadyImported") {
         // Descartar el aviso de identidad retira también la acción
         // del momento: la persona ya ha decidido que no la quiere.
+        const dropped = forceRetryById[collectionId];
+        if (dropped) void discardPickedFiles(dropped.files.map((f) => f.uri));
         setForceRetryById((prev) => {
           const next = { ...prev };
           delete next[collectionId];
@@ -237,7 +256,7 @@ export function PersonalDocumentsManager() {
       }
       await refresh();
     },
-    [refresh]
+    [refresh, forceRetryById]
   );
 
   /** La línea de un grupo de avisos, con la cadena de SU razón. */

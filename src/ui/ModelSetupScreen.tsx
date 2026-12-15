@@ -4,6 +4,7 @@
  * See LICENSE file for details.
  */
 
+import { discardPickedFiles } from "../services/pickedFileCleanup";
 import { errorReason } from "./userFacingError";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -215,11 +216,14 @@ export function ModelSetupScreen(props: Props) {
       return;
     }
     setRestoreKeyBusy(true);
+    // Auditoría 2026-12-15 (MS3): la copia del selector se borra al terminar.
+    let pickedUri: string | null = null;
     try {
       const DocumentPicker = await import("expo-document-picker");
       const result = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
       if (result.canceled) return;
       const uri = result.assets[0].uri;
+      pickedUri = uri;
       // Auditoría 2026-10-29: antes de reemplazar nada, decir de cuándo es el
       // respaldo y qué vuelve. Solo un respaldo portable trae su manifest
       // dentro; con un .db suelto el aviso va sin fecha.
@@ -255,6 +259,7 @@ export function ModelSetupScreen(props: Props) {
       Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.restoreFailed"));
     } finally {
       setRestoreKeyBusy(false);
+      if (pickedUri) void discardPickedFiles([pickedUri]);
     }
   };
   const [resetting, setResetting] = useState(false);
@@ -1281,9 +1286,16 @@ export function ModelSetupScreen(props: Props) {
                       });
                       if (result.canceled) return;
                       const uri = result.assets[0].uri;
+                      // Auditoría 2026-12-15 (MS3): la copia del selector se borra
+                      // en cuanto el flujo termina, por cualquier salida.
+                      const discard = () => void discardPickedFiles([uri]);
                       const { validateBackup, restoreBackup } = await import("../security/backup");
-                      const v = await validateBackup(uri);
+                      const v = await validateBackup(uri).catch((e: unknown) => {
+                        discard();
+                        throw e;
+                      });
                       if (!v.valid) {
+                        discard();
                         // Bloque 8 (0.1.112): el motivo, traducido; nunca el texto
                         // interno en español.
                         Alert.alert(t("backup.invalidTitle"), invalidBackupText(v.reasonCode, t));
@@ -1294,7 +1306,7 @@ export function ModelSetupScreen(props: Props) {
                         t("backup.restoreTitle"),
                         restoreConfirmText(t, v.info, i18n.language),
                         [
-                          { text: t("backup.cancel"), style: "cancel" },
+                          { text: t("backup.cancel"), style: "cancel", onPress: discard },
                           {
                             text: t("backup.restoreConfirmButton"),
                             style: "destructive",
@@ -1313,10 +1325,13 @@ export function ModelSetupScreen(props: Props) {
                                 );
                               } catch (e) {
                                 Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.restoreFailed"));
+                              } finally {
+                                discard();
                               }
                             },
                           },
-                        ]
+                        ],
+                        { cancelable: true, onDismiss: discard }
                       );
                     } catch (e) {
                       Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.pickerFailed"));
