@@ -96,7 +96,8 @@
     "updateAsset": "Update",
     "outdatedNote": "A newer version of this pack is available. Until then the one you have keeps working, offline too; the new one only replaces it once it has finished downloading and been verified.",
     "measuredRowSpeed": "{{rate}} tok/s here",
-    "measuredBasis": "The median of this model's last {{count}} generations on this device",
+    "measuredBasis_one": "Measured in this model's last generation on this device",
+    "measuredBasis_other": "The median of this model's last {{count}} generations on this device",
     "provenHere": "Tested on this device: it answered with {{ctx}} tokens of context",
     "speechReadyNote": "Ready: dictation uses it first",
     "photoReadyNote": "Ready for photos"
@@ -279,7 +280,7 @@
   },
   "personalitySettings": {
     "title": "Assistant tone & response style",
-    "customPromptPlaceholder": "Write your own system prompt…",
+    "customPromptPlaceholder": "Write your own instructions for how NIDO answers…",
     "maxOutputTokens": "Max output tokens",
     "maxOutputTokensNote": "Caps how long a single response can be. Lower is faster and more battery-friendly on phone hardware.",
     "deepResearchTitle": "Deep Research Mode",
@@ -324,7 +325,8 @@
     "importFailedTitle": "Import failed",
     "exportFailedTitle": "Export failed",
     "removeConfirmTitle": "Remove this collection?",
-    "removeConfirmMessage": "This deletes \"{{name}}\" ({{count}} chunks) from your local knowledge base. This can't be undone. Export it first if you want to keep a copy.",
+    "removeConfirmMessage_one": "This deletes \"{{name}}\" ({{count}} chunk) from your local knowledge base. This can't be undone. Export it first if you want to keep a copy.",
+    "removeConfirmMessage_other": "This deletes \"{{name}}\" ({{count}} chunks) from your local knowledge base. This can't be undone. Export it first if you want to keep a copy.",
     "namePlaceholder": "Collection name (e.g. Project Specs)",
     "pickButton": "Pick Files & Import",
     "stageReading": "Reading files…",
@@ -485,7 +487,7 @@
   },
   "negotiations": {
     "emptyTitle": "No negotiations",
-    "emptyDescription": "When another NIDO proposes collaboration, it will appear here.",
+    "emptyDescription": "Write what you want to ask for.",
     "selectContactAndDescribe": "Select a contact and write the proposal.",
     "sendFailed": "Could not send.",
     "contactNotVerified": "You and this contact have not compared fingerprints yet. Do it from their conversation or the Contacts tab, then try again.",
@@ -503,7 +505,8 @@
     "deleteTitle": "Delete this negotiation?",
     "deleteBody": "It is only removed from this tablet. The other person is not notified; to let them know, use Decline before deleting.",
     "deleteConfirm": "Delete",
-    "deleteBusy": "A response is being sent. Wait a moment and try again."
+    "deleteBusy": "A response is being sent. Wait a moment and try again.",
+    "notLinked": "First connect with this contact in NIDO to NIDO."
   },
   "chatHeader": {
     "openDrawer": "Chat history and shortcuts",
@@ -517,7 +520,9 @@
     "sosA11y": "Open Emergency: numbers and quick guides"
   },
   "chatScreen": {
+    "reuseMessageA11y": "Reuse this message",
     "roleAssistant": "NIDO",
+    "a11yAnswerReady": "NIDO answered. Swipe to the last message to hear it.",
     "initializingCore": "Starting NIDO…",
     "loadingModel": "Loading model…",
     "mountingWeights": "Loading the model…",
@@ -731,7 +736,7 @@
     },
     "custom": {
       "label": "Custom",
-      "description": "Write your own system prompt."
+      "description": "Write your own instructions for how NIDO answers."
     }
   },
   "executionTelemetry": {
@@ -864,6 +869,7 @@
     "retry": "Retry"
   },
   "nido": {
+    "deleteMessageHint": "Hold to delete this message on this device",
     "errors": {
       "noIdentity": "Create your NIDO identity first.",
       "ownQr": "That's your own code. Scan the one on the other device.",
@@ -886,7 +892,10 @@
       "privateCheckFailed": "I couldn't check whether this contact supports the private hello, so I didn't call and your identity never left the phone. Please try again.",
       "privateOnlyOldContact": "\"Private hello only\" is on and this contact uses an old NIDO that doesn't support it, so I didn't call. Ask them to update, or turn the option off in Settings → Security.",
       "privateOnlyNoTarget": "\"Private hello only\" is on: you can only call your contacts, from the contacts list.",
-      "privateOnlyPlainHello": "A call with a plain hello was refused (\"Private hello only\" is on)."
+      "privateOnlyPlainHello": "A call with a plain hello was refused (\"Private hello only\" is on).",
+      "lanUnavailable": "Local Wi-Fi isn't available right now. Check that the device is connected to a Wi-Fi network.",
+      "btServerDown": "Bluetooth didn't get ready to receive. Close this screen and open it again.",
+      "badFrame": "A message from the other NIDO couldn't be read. If it keeps happening, disconnect and connect again."
     },
     "back": "‹ Back",
     "online": "within reach",
@@ -1045,7 +1054,8 @@
       "body": "If a contact of yours isn't nearby, your message can reach them through another contact you both know, with no internet. It travels in a sealed envelope: whoever carries it can't read it or change it.",
       "toggle": "Carry messages for my contacts",
       "off": "Off. Your messages can still travel through contacts who have it on.",
-      "usage": "On · carrying {{count}} envelopes ({{kb}} KB)",
+      "usage_one": "On · carrying {{count}} envelope ({{kb}} KB)",
+      "usage_other": "On · carrying {{count}} envelopes ({{kb}} KB)",
       "privacy": "Only from contacts, at most 200 envelopes and 2 MB, and each envelope is deleted after 72 hours or once delivered. Disappearing messages never travel this way.",
       "viaFriends": "via friends",
       "travelling": "travelling via friends",
@@ -1056,7 +1066,13 @@
     "disappearShort": "Timer: {{value}}",
     "v5Active": "new key per message",
     "v5Missing": "This connection is not using per-message keys, although this contact used them before. If they did not turn it off, someone may have blocked it: reconnect, and check with them in person.",
-    "oldNidoWarning": "Private hello not confirmed with this contact yet: until you connect with NIDO 0.1.49 or later on both phones, people nearby can see you are calling them."
+    "oldNidoWarning": "Private hello not confirmed with this contact yet: until you connect with NIDO 0.1.49 or later on both phones, people nearby can see you are calling them.",
+    "info": {
+      "btNoPermissionLan": "No Bluetooth permission: NIDO will use local Wi-Fi only.",
+      "btServerDownLan": "Bluetooth didn't get ready to receive. NIDO uses local Wi-Fi meanwhile; for Bluetooth, close this screen and open it again.",
+      "btUnavailableLan": "Bluetooth isn't available: NIDO uses local Wi-Fi.",
+      "discoverable": "For 2 minutes your phone will be visible over Bluetooth with its real name to any nearby device."
+    }
   },
   "notifications": {
     "reminderChannel": "NIDO Reminders",
@@ -1102,7 +1118,8 @@
       "insecure-http": "it is an unencrypted http link; the https version is the one to open"
     },
     "pairDisambiguationTitle": "Disambiguate pairing",
-    "pairAmbiguousAsk": "This code is for “{{name}}” (fingerprint {{fingerprint}}), but you already have {{count}} live contact(s) with that name under a DIFFERENT identity: {{candidates}}. A name is not an identity: I cannot assume this is the same person.\n\nTell me explicitly (in chat):\n• “replace” (the same person with a new device): retire the old identity everywhere (destructive);\n• “different person” (a different person): give me a unique name for the new contact;\n• “cancel”: do nothing.\n\nIf you don't choose, I cancel. Nothing has been paired yet.",
+    "pairAmbiguousAsk_one": "This code is for “{{name}}” (fingerprint {{fingerprint}}), but you already have {{count}} live contact with that name under a DIFFERENT identity: {{candidates}}. A name is not an identity: I cannot assume this is the same person.\n\nTell me explicitly (in chat):\n• “replace” (the same person with a new device): retire the old identity everywhere (destructive);\n• “different person” (a different person): give me a unique name for the new contact;\n• “cancel”: do nothing.\n\nIf you don't choose, I cancel. Nothing has been paired yet.",
+    "pairAmbiguousAsk_other": "This code is for “{{name}}” (fingerprint {{fingerprint}}), but you already have {{count}} live contacts with that name under a DIFFERENT identity: {{candidates}}. A name is not an identity: I cannot assume this is the same person.\n\nTell me explicitly (in chat):\n• “replace” (the same person with a new device): retire the old identity everywhere (destructive);\n• “different person” (a different person): give me a unique name for the new contact;\n• “cancel”: do nothing.\n\nIf you don't choose, I cancel. Nothing has been paired yet.",
     "pairReplaceConfirmMessage": "REPLACE the identity of “{{name}}”?\nFingerprint: {{fingerprint}}\n\nThis retires the old identity EVERYWHERE: its routes, sessions and pending messages die, and its pending outbox is marked failed. Old messages stay readable. This cannot be undone. Confirm only if you verified this code in person.",
     "pairDifferentPersonConfirmMessage": "Pair “{{name}}” as a DIFFERENT PERSON named “{{newName}}”?\nFingerprint: {{fingerprint}}\n\nBoth identities stay live. Confirm only if you scanned this code in person.",
     "pairCancelled": "Pairing cancelled. Nothing was written.",
@@ -1121,6 +1138,7 @@
     "stalled": "The download stalled (no progress for {{seconds}}s). Your progress ({{received}} of {{expected}}) is kept: retrying resumes where it stopped.",
     "interrupted": "The download was interrupted after {{received}} of {{expected}}. The partial file was discarded, so retrying starts from the beginning.",
     "insufficientStorage": "There isn't enough free space on this phone for this download: it needs {{needed}} but only {{free}} is available. Free up space and try again.",
+    "insufficientStorageUnknownFree": "There isn't enough free space on this phone for this download: it needs {{needed}}. Free up space and try again.",
     "cancelled": "Verification was cancelled after {{received}} of {{expected}}. Nothing was deleted. You can verify again."
   },
   "agentTasks": {
@@ -1325,8 +1343,12 @@
     "taskSend": "Send request",
     "taskCancel": "Cancel",
     "taskSent": "Request sent. Wait for the result.",
-    "taskSendFailed": "Could not send: {{reason}}",
-    "taskDisabled": "Enable delegated tasks in Settings to use this feature."
+    "taskSendFailed": "Couldn't send the task. Try again.",
+    "taskDisabled": "Enable delegated tasks in Settings to use this feature.",
+    "negotiationNotAccepted": "The contact hasn't accepted this negotiation yet.",
+    "unsupportedScope": "That kind of task can't be requested.",
+    "noPeerKey": "This contact's signing key is missing. Delete the contact and pair again.",
+    "tokenFailed": "Couldn't prepare the task permission. Try again."
   },
   "settings": {
     "screenCaptureTitle": "Allow screenshots",
@@ -1358,7 +1380,7 @@
     "dekCopyPrompt": "YOUR KEY (copy it and store it separately from the backup):",
     "dekWarning": "Without this key the backup is useless.",
     "copyKey": "Copy key",
-    "keyCopiedNote": "Key copied. It will be cleared from the clipboard in 60 seconds.",
+    "keyCopiedNote": "Key copied. NIDO clears it from the clipboard after 60 seconds, or when you come back to NIDO if you left before then.",
     "understood": "Got it",
     "dekFraudWarning": "NIDO will never ask for this key. Don't share it with anyone, not even supposed tech support.",
     "createButton": "Create backup",
@@ -1383,6 +1405,7 @@
       "noDatabase": "It's missing the data.",
       "manifestIncomplete": "It's missing the fingerprint used to check it's complete.",
       "tooNew": "It's from a newer version of NIDO. Update NIDO to restore it.",
+      "fromComputer": "It is a NIDO PC backup: it only restores on NIDO PC. To bring your memory to this phone, export it in NIDO PC from “Portable memory” and import it here with “Import memory”.",
       "otherInstall": "It's from another NIDO installation: this phone's key doesn't open it. Use “Restore with the backup's key”.",
       "wontOpen": "This phone's key doesn't open it: it's from another installation or it's damaged. If it's from another installation, use “Restore with the backup's key”.",
       "cantVerify": "Couldn't check that it's complete.",

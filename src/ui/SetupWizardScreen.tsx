@@ -65,7 +65,7 @@ import {
 import { countChunkVectors, resetEmbeddingsForModel } from "../rag/db";
 import { Button, fontFace, radius, space, useKit, type Kit } from "./kit";
 import { LanguageSelector } from "./components/LanguageSelector";
-import { displayLang, formatInt } from "../utils/safeFormat";
+import { displayLang, formatInt, type DisplayLang, formatDecimal, formatGiB } from "../utils/safeFormat";
 import { errorReason } from "./userFacingError";
 import { useReadingGutter } from "./useReadingGutter";
 
@@ -105,9 +105,8 @@ const RAM_COMFORT_BYTES = 4 * 1024 * 1024 * 1024;
 /** Below 3 GB free the storage verdict turns cautious. */
 const STORAGE_COMFORT_BYTES = 3 * 1024 * 1024 * 1024;
 
-function formatGB(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0.0 GB";
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+function formatGB(bytes: number, lang: DisplayLang): string {
+  return formatGiB(bytes, lang, 1);
 }
 
 function formatEta(seconds: number | undefined, estimatingLabel: string): string {
@@ -171,7 +170,6 @@ function SegProgress({
                 active && fontFace("sans", 700),
                 { color: active ? kit.c.textPrimary : kit.c.textSecondary },
               ]}
-              numberOfLines={1}
             >
               {label}
             </Text>
@@ -284,6 +282,7 @@ const verdictStyles = StyleSheet.create({
 export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmergency, onOpenLibrary }: Props) {
   const kit = useKit();
   const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
   const readingGutter = useReadingGutter();
   const [step, setStep] = useState<WizardStep>(1);
@@ -607,7 +606,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             <Text style={[styles.cardHead]}>{t("setupWizard.step1.memoryTitle")}</Text>
             {hardware.scanned ? (
               <Text style={[styles.cardSub, styles.tabular]}>
-                {t("setupWizard.step1.totalOf", { total: formatGB(hardware.totalRamBytes) })}
+                {t("setupWizard.step1.totalOf", { total: formatGB(hardware.totalRamBytes, lang) })}
               </Text>
             ) : (
               <ActivityIndicator size="small" color={kit.c.accent} style={styles.inlineSpinner} />
@@ -635,7 +634,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             <Text style={[styles.cardHead]}>{t("setupWizard.step1.storageTitle")}</Text>
             {hardware.scanned ? (
               <Text style={[styles.cardSub, styles.tabular]}>
-                {t("setupWizard.step1.freeOf", { free: formatGB(hardware.freeStorageBytes) })}
+                {t("setupWizard.step1.freeOf", { free: formatGB(hardware.freeStorageBytes, lang) })}
               </Text>
             ) : (
               <ActivityIndicator size="small" color={kit.c.accent} style={styles.inlineSpinner} />
@@ -735,7 +734,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
               </View>
               <Text style={[styles.tierDesc]}>{m.description}</Text>
               <Text style={[styles.tierSize, styles.tabular]}>
-                {t("setupWizard.step2.downloadSize", { size: formatGB(m.sizeBytes) })}
+                {t("setupWizard.step2.downloadSize", { size: formatGB(m.sizeBytes, lang) })}
                 {" · "}
                 {t("setupWizard.step2.modelRam", { ram: ramNeeded })}
               </Text>
@@ -785,7 +784,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             {tierDownloadBytes(tier.corpusPackIds ?? []) > 0 && (
               <Text style={[styles.tierSize, styles.tabular]}>
                 {t("setupWizard.step2.downloadSize", {
-                  size: formatGB(tierDownloadBytes(tier.corpusPackIds ?? [])),
+                  size: formatGB(tierDownloadBytes(tier.corpusPackIds ?? []), lang),
                 })}
               </Text>
             )}
@@ -816,8 +815,8 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           <View style={styles.progressGap} />
           <Text style={[styles.statusLine, styles.tabular]}>
             {t("setupWizard.step3.downloading", {
-              done: formatGB(totalBytesWritten),
-              total: formatGB(totalBytesExpected),
+              done: formatGB(totalBytesWritten, lang),
+              total: formatGB(totalBytesExpected, lang),
             })}
           </Text>
           <Text style={[styles.statusSub, styles.tabular]}>
@@ -861,7 +860,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           {failedAssets.map(({ asset, error }) => (
             <View key={asset.id} style={styles.failedAssetRow}>
               <Text style={[styles.failedAssetLabel]}>{asset.label}</Text>
-              <Text style={[styles.failedAssetError]} numberOfLines={2}>
+              <Text style={[styles.failedAssetError]}>
                 {error}
               </Text>
             </View>

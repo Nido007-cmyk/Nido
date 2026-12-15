@@ -121,7 +121,9 @@ const QUESTION_RE =
 export function isStageableAction(text: string): boolean {
   const t = text.trim();
   if (!t || QUESTION_RE.test(t)) return false;
-  const intent = classifyIntent(t);
+  // V-4 (paridad con PC): preparar el envío no lo ejecuta, así que
+  // la clasificación mira sin consumir la anulación de lo pendiente.
+  const intent = classifyIntent(t, { peek: true });
   return intent === "actuar" || intent === "recordar";
 }
 

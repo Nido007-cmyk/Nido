@@ -4,13 +4,15 @@
  * See LICENSE file for details.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import { StyleSheet, Text } from "react-native";
 import { Pressable } from "./Pressable";
 import { useTranslation } from "react-i18next";
 import { ProcessingIndicator } from "../ProcessingIndicator";
 import { useTheme } from "../theme";
 import { fontFamilies } from "../theme/typography";
+import type { Typography } from "../theme/typography";
+import { scaledFont } from "../theme/scaledFont";
 
 const PEEK_CHARS = 140;
 
@@ -37,7 +39,8 @@ export function ReasoningPeek({
   onToggle: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => getStyles(typography), [typography]);
   const startedAt = useRef(Date.now());
   const [seconds, setSeconds] = useState(0);
 
@@ -64,10 +67,11 @@ export function ReasoningPeek({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (typography: Typography) =>
+  StyleSheet.create({
   peek: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontStyle: "italic",
     opacity: 0.7,
     marginTop: 2,

@@ -111,7 +111,7 @@ describe("DownloadFailure honesty contract", () => {
     const msg = downloadFailureUserMessage(bigger);
     expect(msg).toMatch(/different version/i);
     expect(msg).toMatch(/Update NIDO/);
-    expect(msg).toContain("248.0 KiB");
+    expect(msg).toContain("248 KiB");
     expect(msg).not.toMatch(/incomplete/i);
     // Fewer bytes is still an incomplete download.
     const smaller = new DownloadFailure({ ...base, code: "sizeMismatch", kind: "permanent", canResume: false, bytesReceived: 1000, bytesExpected: 237568 });
@@ -146,14 +146,17 @@ describe("DownloadFailure honesty contract", () => {
   it("messageVars formats bytes readably", () => {
     const f = new DownloadFailure({ ...base, code: "stalled", kind: "transient", canResume: true });
     expect(f.messageVars()).toMatchObject({ received: "1.2 MiB", expected: "2.3 GiB" });
+    // MA13: en español, coma decimal.
+    expect(f.messageVars("es")).toMatchObject({ received: "1,2 MiB", expected: "2,3 GiB" });
   });
 });
 
 describe("formatBytes", () => {
   it("formats across units", () => {
-    expect(formatBytes(0)).toBe("0 bytes");
-    expect(formatBytes(1536)).toBe("1.5 KiB");
-    expect(formatBytes(5 * 1024 * 1024)).toBe("5.0 MiB");
+    expect(formatBytes(0)).toBe("0 B");
+    expect(formatBytes(1536)).toBe("2 KiB");
+    expect(formatBytes(5 * 1024 * 1024)).toBe("5 MiB");
+    expect(formatBytes(1.5 * 1024 * 1024 * 1024, "pt")).toBe("1,5 GiB");
   });
   it("handles garbage gracefully", () => {
     expect(formatBytes(NaN)).toBe("?");
@@ -162,9 +165,9 @@ describe("formatBytes", () => {
   it("L-32: every rung keeps its digits and names the binary unit it divides by", () => {
     // La escalera divide por 1024 en cada peldaño: las cifras
     // son las de siempre; lo que cambia es solo el token.
-    expect(formatBytes(1024)).toBe("1.0 KiB");
-    expect(formatBytes(1024 ** 2)).toBe("1.0 MiB");
-    expect(formatBytes(1024 ** 3)).toBe("1.0 GiB");
-    expect(formatBytes(3 * 1024 ** 3)).toBe("3.0 GiB");
+    expect(formatBytes(1024)).toBe("1 KiB");
+    expect(formatBytes(1024 ** 2)).toBe("1 MiB");
+    expect(formatBytes(1024 ** 3)).toBe("1 GiB");
+    expect(formatBytes(3.25 * 1024 ** 3)).toBe("3.3 GiB");
   });
 });

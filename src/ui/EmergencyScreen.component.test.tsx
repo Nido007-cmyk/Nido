@@ -14,7 +14,13 @@ import { jest, describe, it, expect, afterEach } from "@jest/globals";
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 // Países que «tiene» el pack simulado; vacío = sin NIDO Local instalado.
-const mockRegions = { list: [{ code: "US", name: "United States" }] };
+const mockRegions: {
+  list: { code: string; name: string }[];
+  numbers: { key?: string; label: string; value: string; tel: string; note?: string }[];
+} = {
+  list: [{ code: "US", name: "United States" }],
+  numbers: [{ label: "Emergency", value: "911", tel: "tel:911" }],
+};
 
 jest.mock("../rag/packs", () => ({
   loadAllPackFacts: async () => ({ regions: [], facts: [], outdatedPacks: [] }),
@@ -24,7 +30,7 @@ jest.mock("../rag/packFacts", () => ({
   emergencyRegions: () => mockRegions.list,
   emergencyCard: () => ({
     name: "United States",
-    numbers: [{ label: "Emergency", value: "911", tel: "tel:911" }],
+    numbers: mockRegions.numbers,
     sources: ["PHMSA"],
   }),
   crisisCard: () => null,
@@ -174,5 +180,34 @@ describe("EmergencyScreen · cabecera nueva (0.1.117)", () => {
     expect(screen.getByTestId("emergency-cpr-practice")).toBeTruthy();
     expect(screen.getByText("emergency.guides.cpr")).toBeTruthy();
     open.mockRestore();
+  });
+});
+
+// Auditoría 2026-12-15 (MA1 y MA12): la nota de cada número se oye con el
+// lector de pantalla (va en la etiqueta del botón) y no se corta con la
+// letra grande.
+describe("EmergencyScreen · notas de los números (MA1, MA12)", () => {
+  const { EmergencyScreen } = require("./EmergencyScreen");
+  afterEach(() => {
+    mockRegions.numbers = [{ label: "Emergency", value: "911", tel: "tel:911" }];
+  });
+  it("la nota va en la etiqueta del botón y su texto no tiene límite de líneas", async () => {
+    mockRegions.numbers = [
+      { key: "a", label: "Emergency", value: "911", tel: "tel:911", note: "Free from any phone" },
+      { key: "b", label: "Poison control", value: "18002221222", tel: "tel:18002221222", note: "Line open 24 hours, interpreters available" },
+    ];
+    await render(<EmergencyScreen onAsk={() => {}} onOpenLibrary={() => {}} />);
+    await fireEvent.press(await screen.findByLabelText("emergency.pickCountry"));
+    await fireEvent.press(await screen.findByText("United States"));
+    const primary = await screen.findByTestId("emergency-call-primary");
+    expect(primary.props.accessibilityLabel).toContain("Free from any phone");
+    const note = await screen.findByText("Line open 24 hours, interpreters available");
+    expect(note.props.numberOfLines).toBeUndefined();
+    const label = screen.getByText("Poison control");
+    expect(label.props.numberOfLines).toBeUndefined();
+    const labelled = screen
+      .getAllByRole("button")
+      .filter((b: any) => String(b.props.accessibilityLabel ?? "").includes("Line open 24 hours, interpreters available"));
+    expect(labelled.length).toBe(1);
   });
 });

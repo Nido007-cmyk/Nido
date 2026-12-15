@@ -197,13 +197,15 @@ export function applyContextBudget(
   }
 
   // No orphaned assistant turns: if the oldest kept message is an assistant
-  // message, its user turn was cut — drop it too.
-  if (keptNewestFirst.length > 0) {
+  // message, its user turn was cut — drop it too. D-8 (as on PC): the drop
+  // is a loop, not a single if — with two assistant turns in a row at the
+  // cut edge, dropping only the first still left the history starting on an
+  // assistant turn whose question was cut.
+  while (keptNewestFirst.length > 0) {
     const oldestKept = keptNewestFirst[keptNewestFirst.length - 1];
-    if (oldestKept.role === "assistant") {
-      used -= countTokens(oldestKept.content);
-      keptNewestFirst.pop();
-    }
+    if (oldestKept.role !== "assistant") break;
+    used -= countTokens(oldestKept.content);
+    keptNewestFirst.pop();
   }
 
   const keptHistory = keptNewestFirst.reverse();

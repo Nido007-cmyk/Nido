@@ -56,6 +56,8 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   cifrado con age con una clave que se muestra una sola vez, y que la
   herramienta oficial age abre en cualquier computadora; «Importar memoria»
   la vuelve a traer (0.1.136, [cómo funciona](docs/es/MEMORY_EXPORT.md)).
+  También es el camino de tu memoria entre el teléfono y NIDO PC: un
+  respaldo completo solo se restaura en la plataforma que lo hizo.
 - **Actúa cuando se lo pides**: recordatorios (una vez, o cada día, semana,
   mes o año), cuentas atrás, notas, eventos de calendario, conversión de
   unidades, cálculos, abrir enlaces. Todo lo que tiene efecto fuera de la

@@ -82,6 +82,7 @@ jest.mock("react-i18next", () => {
   const dig = (obj: any, path: string) => path.split(".").reduce((o, k) => (o ? o[k] : undefined), obj);
   return {
     useTranslation: () => ({
+    i18n: { language: "es" },
       t: (key: string, opts: any = {}) => {
         let k = key;
         if (typeof opts.count === "number") {

@@ -76,14 +76,16 @@ describe("toNativeTrigger", () => {
     expect(() => toNativeTrigger({ type: "yearly", month: 3, day: 31, hour: 9, minute: 0 })).toThrow(RangeError);
   });
 
-  describe("el día de un aviso mensual se valida contra el mes en curso, como expo", () => {
+  describe("auditoría 2026-12-15 (MF3): el día de un aviso mensual vale en cualquier mes", () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
-    it("en noviembre (30 días) el 31 no vale; en diciembre sí", () => {
-      vi.setSystemTime(new Date(2026, 10, 13, 12, 0));
-      expect(() => toNativeTrigger({ type: "monthly", day: 31, hour: 9, minute: 0 })).toThrow(RangeError);
-      vi.setSystemTime(new Date(2026, 11, 1, 12, 0));
-      expect(() => toNativeTrigger({ type: "monthly", day: 31, hour: 9, minute: 0 })).not.toThrow();
+    it("en noviembre (30 días) y en febrero el 29, 30 y 31 valen; el 32 y el 0 no", () => {
+      for (const today of [new Date(2026, 10, 13, 12, 0), new Date(2027, 1, 10, 12, 0)]) {
+        vi.setSystemTime(today);
+        for (const day of [29, 30, 31]) expect(() => toNativeTrigger({ type: "monthly", day, hour: 9, minute: 0 })).not.toThrow();
+        expect(() => toNativeTrigger({ type: "monthly", day: 32, hour: 9, minute: 0 })).toThrow(RangeError);
+        expect(() => toNativeTrigger({ type: "monthly", day: 0, hour: 9, minute: 0 })).toThrow(RangeError);
+      }
     });
   });
 });

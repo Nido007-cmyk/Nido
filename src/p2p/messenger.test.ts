@@ -58,7 +58,7 @@ import {
   toHex,
   HANDSHAKE_NONCE_BYTES,
 } from "./crypto";
-import { encodePairingPayload } from "./pairing";
+import { decodePairingPayload, encodePairingPayload } from "./pairing";
 
 /** Nonces frescos para un handshake v2 en tests. */
 function freshNonces(): [Uint8Array, Uint8Array] {
@@ -89,6 +89,22 @@ describe("NidoMessenger", () => {
     const b = await m.ensureIdentity("Mi NIDO");
     expect(a.pkHex).toBe(b.pkHex);
     expect(a.fingerprint.split(" ")).toHaveLength(8);
+  });
+
+  it("MA5 (auditoría 2026-12-15): sin nombre, la identidad se llama «NIDO» y el QR también", async () => {
+    const m = new NidoMessenger();
+    await m.ensureIdentity();
+    expect(decodePairingPayload(await m.myPairingCode()).name).toBe("NIDO");
+  });
+
+  it("MA5: una identidad antigua llamada «Mi NIDO» sale en el QR como «NIDO»", async () => {
+    const m = new NidoMessenger();
+    await m.ensureIdentity("Mi NIDO");
+    expect(decodePairingPayload(await m.myPairingCode()).name).toBe("NIDO");
+    const m2 = new NidoMessenger();
+    resetP2PMem(mem);
+    await m2.ensureIdentity("Ana");
+    expect(decodePairingPayload(await m2.myPairingCode()).name).toBe("Ana");
   });
 
   it("M-2: un fallo transitorio del Keystore NO regenera la identidad en silencio", async () => {

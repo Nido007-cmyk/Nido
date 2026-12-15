@@ -249,7 +249,7 @@ describe("PackShareService: flujo completo", () => {
       id: "pack1",
       name: "Test",
       description: "Test",
-      sizeBytes: 100,
+      sizeBytes: Buffer.from("real content").length,
       hash: realHash,
       chunkCount: 1,
       senderId: SENDER_PK,
@@ -260,8 +260,8 @@ describe("PackShareService: flujo completo", () => {
     );
     await packShareService.acceptOffer("sess-hash");
 
-    // Enviar chunk con CONTENIDO DIFERENTE (hash no coincidirá)
-    const fakeData = Buffer.from("tampered content").toString("base64");
+    // Enviar chunk con CONTENIDO DIFERENTE y la misma longitud (hash no coincidirá)
+    const fakeData = Buffer.from("fake content").toString("base64");
     await packShareService.handleEnvelope(
       makeEnvelope(SENDER_PK, "CHUNK", "sess-hash", {
         chunk: { packId: "pack1", index: 0, total: 1, data: fakeData, hash: "" },

@@ -566,6 +566,24 @@ export interface BackupValidation {
   info?: BackupManifestInfo;
 }
 
+/** La marca con la que empieza un respaldo de NIDO PC («NID1» en base64). */
+const PC_BACKUP_MAGIC_B64 = "TklEMQ==";
+
+async function startsWithPcBackupMagic(uri: string): Promise<boolean> {
+  try {
+    const head = await FileSystem.readAsStringAsync(uri, {
+      encoding: FileSystem.EncodingType.Base64,
+      position: 0,
+      length: 4,
+    });
+    return head === PC_BACKUP_MAGIC_B64;
+  } catch {
+    // silencio-justificado: si no se puede leer la cabecera, sigue la
+    // validación de siempre, que decide con la apertura de prueba.
+    return false;
+  }
+}
+
 export async function validateBackup(uri: string): Promise<BackupValidation> {
   try {
     // FIX 2026-10-09 (NEW-CR-1): si es un bundle, validar el contenido extraído.
@@ -580,6 +598,13 @@ export async function validateBackup(uri: string): Promise<BackupValidation> {
     const size = (info as any).size ?? 0;
     if (size < 1024) {
       return { valid: false, reason: "El archivo es demasiado pequeño para ser un backup válido.", reasonCode: "tooSmall" };
+    }
+    // Auditoría 2026-12-15 (PA19, paridad con NIDO PC): un respaldo de NIDO
+    // PC empieza por la marca «NID1». Los formatos no se cruzan; decirlo es
+    // mejor que «la clave de este teléfono no lo abre». Para llevar la
+    // memoria entre la PC y el móvil está la memoria portable.
+    if (await startsWithPcBackupMagic(uri)) {
+      return { valid: false, reason: "Es un respaldo de NIDO PC: solo se restaura en NIDO PC.", reasonCode: "fromComputer" };
     }
     // FIX 2026-10-09 (B13): NO rechazar por magic header. SQLCipher cifra el
     // header por defecto (default_plaintext_header_size=0), así que un backup
@@ -1089,6 +1114,10 @@ export async function restoreBackupWithKey(
   backupUri: string,
   backupKeyInput: string,
 ): Promise<{ knowledgeSkipped: boolean }> {
+  // PA19: un respaldo de NIDO PC no se abre con ninguna clave del móvil.
+  if (!backupUri.endsWith(".nidobackup.json") && (await startsWithPcBackupMagic(backupUri))) {
+    throw new BackupError("invalid", "Backup inválido: es un respaldo de NIDO PC.", "fromComputer");
+  }
   const backupKey = normalizeBackupKey(backupKeyInput);
   if (!backupKey) {
     throw new BackupError("keyFormat", "La clave del respaldo debe tener 64 caracteres hexadecimales.");

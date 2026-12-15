@@ -175,6 +175,8 @@ export async function cancelAllDownloads(): Promise<void> {
     if (stale) {
       await stale.catch(() => {});
     }
+    // Auditoría 2026-12-15 (MF10): sin reintento automático tras el borrado.
+    clearAutoRetry(id);
     try {
       if (asset) {
         await modelManager.deletePartialDownload(asset);
@@ -211,6 +213,9 @@ export async function restartDownload(asset: CatalogModel): Promise<void> {
   if (stale) {
     await stale.catch(() => {});
   }
+  // Auditoría 2026-12-15 (MF10): el intento viejo no deja un reintento
+  // automático que arranque una segunda descarga en paralelo.
+  clearAutoRetry(asset.id);
   await modelManager.deletePartialDownload(asset);
   inFlight.delete(asset.id);
   inFlightAssets.delete(asset.id);
@@ -235,6 +240,11 @@ export async function discardPartialDownload(asset: CatalogModel): Promise<void>
   if (stale) {
     await stale.catch(() => {});
   }
+  // Auditoría 2026-12-15 (MF10): el intento cancelado puede fallar como
+  // «pasajero» y su catch programa un reintento automático DESPUÉS del
+  // primer clearAutoRetry: la descarga descartada volvía sola. Se borra
+  // otra vez una vez asentado el intento viejo.
+  clearAutoRetry(asset.id);
   await modelManager.deletePartialDownload(asset);
   const record = await getInstallRecord(asset.id).catch(() => null);
   if (record && record.status !== "installed") {

@@ -30,6 +30,7 @@ import { makeSurfaces } from "./theme/surfaces";
 import { copySecret } from "../utils/secretClipboard";
 import { useSecureScreen } from "./useSecureScreen";
 import { b64Decode, b64Encode } from "../security/age";
+import { scaledFont } from "./theme/scaledFont";
 
 /** expo-file-system wants padded base64; age.ts writes it unpadded. */
 const padded = (b64: string) => b64 + "=".repeat((4 - (b64.length % 4)) % 4);
@@ -170,15 +171,29 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
 
   const handlePickImport = async () => {
     if (busy) return;
+    let pickedUri: string | null = null;
     try {
       const DocumentPicker = await import("expo-document-picker");
       const picked = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
       if (picked.canceled) return;
       const FS = await import("expo-file-system/legacy");
       const uri = picked.assets[0].uri;
+      pickedUri = uri;
+      // Auditoría 2026-12-15 (MS8): el tope de tamaño se mira ANTES de leer
+      // el archivo entero en memoria (antes solo después, al descifrarlo).
+      const { MAX_IMPORT_FILE_BYTES } = await import("../security/memoryExport");
+      const info = await FS.getInfoAsync(uri).catch(() => null); // silencio-justificado: sin info se usa el tamaño que da el selector
+      const size = picked.assets[0].size ?? (info?.exists ? info.size ?? 0 : 0);
+      if (size > MAX_IMPORT_FILE_BYTES) {
+        void deleteQuietly(uri);
+        Alert.alert(t("memoryExport.errorTitle"), t("memoryExport.importErrors.tooLarge"));
+        return;
+      }
       const b64 = await FS.readAsStringAsync(uri, { encoding: FS.EncodingType.Base64 });
       setImportFile({ uri, bytes: b64Decode(b64.replace(/(?<!=)=+$/, "").replace(/\s+/g, "")) });
     } catch {
+      // Auditoría 2026-12-15 (MS3): sin importación, la copia no se queda.
+      if (pickedUri) void deleteQuietly(pickedUri);
       Alert.alert(t("memoryExport.errorTitle"), t("memoryExport.importErrors.damaged"));
     }
   };
@@ -259,7 +274,7 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
     scroll: { flexShrink: 1 },
     boxTitle: { ...typography.ui.title, fontWeight: "700", marginBottom: 8, color: colors.text.primary },
     boxText: { ...typography.ui.body, color: colors.text.primary },
-    key: { fontSize: 13, fontFamily: "monospace", lineHeight: 18, color: colors.text.primary, marginVertical: 12 },
+    key: { fontSize: scaledFont(typography, 13), fontFamily: "monospace", lineHeight: scaledFont(typography, 18), color: colors.text.primary, marginVertical: 12 },
     warn: { ...typography.ui.body, color: kc.dangerText, fontWeight: "bold", marginTop: 8 },
     input: {
       ...typography.ui.body,

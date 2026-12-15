@@ -115,11 +115,11 @@ export const TOOL_DESCRIPTIONS_I18N: Readonly<Record<string, { en: string; pt: s
   },
   nido_my_code: {
     en: "Shows your NIDO pairing code (for the other phone to scan as a QR) and your fingerprint to check in person.",
-    pt: "Mostra o seu código de pareamento NIDO (para o outro telefone escanear como QR) e a sua impressão digital para conferir pessoalmente.",
+    pt: "Mostra o seu código de emparelhamento NIDO (para o outro telefone escanear como QR) e a sua impressão digital para conferir pessoalmente.",
   },
   nido_pair: {
     en: "Pairs a NIDO contact by scanning their code (the QR text their NIDO shows you). This is the only way contacts are accepted: mutual opt-in. If the code clashes by name with another live contact of a DIFFERENT identity, you must ask the user for an explicit choice (see disambiguation): without a choice, pairing is cancelled; never assume «replace».",
-    pt: "Pareia um contato NIDO escaneando o código dele (o texto do QR que o NIDO dele te mostra). Só assim se aceitam contatos: opt-in mútuo. Se o código colidir pelo nome com outro contato ativo de OUTRA identidade, peça ao usuário uma escolha explícita (ver disambiguation): sem escolha, o pareamento é cancelado; nunca presuma «replace».",
+    pt: "Emparelha um contato NIDO escaneando o código dele (o texto do QR que o NIDO dele te mostra). Só assim se aceitam contatos: opt-in mútuo. Se o código colidir pelo nome com outro contato ativo de OUTRA identidade, peça ao usuário uma escolha explícita (ver disambiguation): sem escolha, o emparelhamento é cancelado; nunca presuma «replace».",
   },
   nido_review_tasks: {
     en: "Shows the remote NIDO tasks waiting for your approval: who asks, what they ask and when they arrived. Read only.",

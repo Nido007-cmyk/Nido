@@ -211,6 +211,10 @@ export async function scheduleReminderNotification(
     // CRASH-2026-10-10: el aviso se programa con tope de tiempo. Si el lado
     // nativo nunca responde, la confirmación del recordatorio no se queda
     // colgada: el recordatorio ya está guardado y se avisa al abrir la app.
+    // Auditoría 2026-12-15 (MF3): el disparador se valida ANTES de
+    // cancelar el aviso anterior. Si no vale, el anterior sigue en pie.
+    const trigger = reminderTrigger(at, repeat);
+    Notifications.toNativeTrigger(trigger);
     const scheduled = (async () => {
       await cancelReminderNotification(reminderId);
       await Notifications.scheduleNotificationAsync({
@@ -220,7 +224,7 @@ export async function scheduleReminderNotification(
           body: text,
           sound: "default",
         },
-        trigger: reminderTrigger(at, repeat),
+        trigger,
       });
       return true;
     })();
@@ -306,41 +310,70 @@ export async function notifyNow(title: string, body: string): Promise<void> {
   }
 }
 
-/**
- * (Re)programa el resumen diario para las 8:00 con el contenido ya calculado.
- * FIX 2026-10-09 (N3): usar trigger DAILY en vez de DATE one-shot. El DATE
- * solo disparaba si la app abría para re-programar; si el usuario no abría
- * por 3 días, no había briefing esos días. Con DAILY el SO lo dispara aunque
- * la app no abra. El contenido se refresca en cada startup (híbrido).
- * Se llama al abrir la app para que el contenido esté fresco.
- */
 /** 0.1.60: quita el resumen diario programado (interruptor apagado). */
 export async function cancelBriefingNotification(): Promise<void> {
-  try {
-    await Notifications.cancelScheduledNotificationAsync(BRIEFING_IDENTIFIER);
-  } catch {
-    // Nada programado o sin permiso: no hay nada que quitar.
+  // El identificador sin número es el aviso DAILY de antes de MF4.
+  const ids = [BRIEFING_IDENTIFIER];
+  for (let k = 0; k < BRIEFING_DAYS_AHEAD; k++) ids.push(`${BRIEFING_IDENTIFIER}-${k}`);
+  for (const id of ids) {
+    try {
+      await Notifications.cancelScheduledNotificationAsync(id);
+    } catch {
+      // Nada programado o sin permiso: no hay nada que quitar.
+    }
   }
 }
 
-export async function refreshBriefingNotification(body: string): Promise<void> {
-  try {
-    await Notifications.cancelScheduledNotificationAsync(BRIEFING_IDENTIFIER);
-    await Notifications.scheduleNotificationAsync({
-      identifier: BRIEFING_IDENTIFIER,
-      content: {
-        title: notifyStrings().briefingTitle,
-        body: body.slice(0, 4000),
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: 8,
-        minute: 0,
-        channelId: "nido-briefing",
-      },
-    });
-  } catch {
-    // Sin permiso: el resumen seguirá disponible dentro del chat.
+/** Cuántos resúmenes por delante se dejan programados (uno por día). */
+export const BRIEFING_DAYS_AHEAD = 7;
+
+/**
+ * Auditoría 2026-12-15 (MF4): las próximas `count` horas de las 8:00,
+ * empezando hoy si aún no son las 8:00 y mañana si ya pasaron.
+ */
+export function nextBriefingTimes(now: Date, count: number = BRIEFING_DAYS_AHEAD): Date[] {
+  const first = new Date(now);
+  first.setHours(8, 0, 0, 0);
+  if (first.getTime() <= now.getTime()) first.setDate(first.getDate() + 1);
+  const out: Date[] = [];
+  for (let k = 0; k < count; k++) {
+    const d = new Date(first);
+    d.setDate(first.getDate() + k);
+    d.setHours(8, 0, 0, 0);
+    out.push(d);
+  }
+  return out;
+}
+
+/**
+ * Auditoría 2026-12-15 (MF4): el resumen diario era UN aviso DAILY con
+ * el texto calculado al abrir la app («Hoy es lunes…»), así que a las
+ * 8:00 del día siguiente decía la fecha de ayer, y así cada día hasta
+ * volver a abrir la app. Ahora cada día lleva su propio aviso de fecha
+ * fija con su propio texto, y se dejan programados los próximos días
+ * para que siga llegando aunque la app no se abra (lo que buscaba N3).
+ */
+export async function refreshBriefingNotifications(items: ReadonlyArray<{ at: Date; body: string }>): Promise<void> {
+  await cancelBriefingNotification();
+  for (let k = 0; k < items.length; k++) {
+    const { at, body } = items[k];
+    try {
+      await Notifications.scheduleNotificationAsync({
+        identifier: `${BRIEFING_IDENTIFIER}-${k}`,
+        content: {
+          title: notifyStrings().briefingTitle,
+          body: body.slice(0, 4000),
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: at,
+          channelId: "nido-briefing",
+        },
+      });
+    } catch {
+      // Sin permiso: el resumen seguirá disponible dentro del chat. Un día
+      // que falla no deja sin programar a los demás.
+    }
   }
 }
 

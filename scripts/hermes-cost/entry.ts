@@ -52,6 +52,14 @@ const NOTES = Array.from({ length: 1500 }, (_, i) => ({
   title: "Nota " + i + " receta de pan con flores " + (i % 7),
   body: "Harina, agua, sal y levadura; amasar diez minutos y dejar reposar. ".repeat(15),
 }));
+// Auditoría profesional 0.1.149: las notas de arriba son ASCII y
+// esconden el coste de quitar tildes. Las de verdad llevan tildes y eñes,
+// así que el mismo volumen se mide también con texto español.
+const NOTES_ES = Array.from({ length: 1500 }, (_, i) => ({
+  id: "e" + i,
+  title: "Canción " + i + " para el cumpleaños de Begoña " + (i % 7),
+  body: "Añadir azúcar, limón y café; mezclar después, según la receta. ".repeat(15),
+}));
 const QUERIES: Record<string, string> = {
   notes_common: "receta flores",
   notes_none: "bicicleta montaña",
@@ -62,6 +70,7 @@ for (const k in QUERIES) {
   const q = QUERIES[k];
   for (const [name, fn] of [
     ["search", () => searchNotes(NOTES, q)],
+    ["search_es", () => searchNotes(NOTES_ES, q)],
     ["title", () => { const m = titleMatcher(q.toLowerCase()); return NOTES.filter((n) => m(n.title)); }],
   ] as Array<[string, () => unknown]>) {
     const t = Date.now();

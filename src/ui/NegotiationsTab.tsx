@@ -12,6 +12,7 @@
  * NegotiationCard tenía cero callers.
  */
 
+import { proposeFailureKey, taskFailureKey } from "./negotiationFailure";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Alert } from "react-native";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
@@ -36,6 +37,8 @@ import { TASK_LIMITS } from "../p2p/taskProtocol";
 import { userFacingError } from "./userFacingError";
 import { fontFamilies } from "./theme/typography";
 import { READING_MAX_DP } from "./theme/layout";
+import type { Typography } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 interface P2PContact {
   pkHex: string;
@@ -43,9 +46,9 @@ interface P2PContact {
 }
 
 export function NegotiationsTab() {
-  const { colors } = useTheme();
+  const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
   const [sessions, setSessions] = useState<NegotiationSession[]>(() =>
     negotiationService.listSessions()
@@ -270,12 +273,8 @@ export function NegotiationsTab() {
         // M-U3 FIX: mensaje claro si el peer está offline, no "send_failed" críptico.
         // T-13 (M-23): si la causa es la huella sin comparar, se dice eso,
         // con el paso que falta, no un fallo genérico.
-        const msg = result.reason === "contact_not_verified"
-          ? t("negotiations.contactNotVerified")
-          : result.reason === "send_failed" || result.reason === "peer_offline"
-            ? t("negotiations.peerOffline")
-            : `${t("negotiations.sendFailed")} ${result.reason ?? ""}`.trim();
-        setProposeError(msg);
+        // Auditoría 2026-12-15 (MA4): nunca un código interno en pantalla.
+        setProposeError(t(proposeFailureKey(result.reason)));
         return;
       }
       setShowPropose(false);
@@ -283,7 +282,7 @@ export function NegotiationsTab() {
     } finally {
       setProposeBusy(false);
     }
-  }, [selectedPk, description, refresh]);
+  }, [selectedPk, description, refresh, t]);
 
   // TESTFIX-2026-10-08 (Fix 7): handlers de tareas delegadas.
   const openTaskModal = useCallback((peerPkHex: string, negotiationId: string) => {
@@ -312,13 +311,7 @@ export function NegotiationsTab() {
         scope: taskScope,
       });
       if (!result.ok) {
-        setTaskError(
-          result.reason === "contact_not_verified"
-            ? t("tasks.contactNotVerified")
-            : result.reason === "disabled"
-              ? t("tasks.taskDisabled")
-              : t("tasks.taskSendFailed", { reason: result.reason })
-        );
+        setTaskError(t(taskFailureKey(result.reason)));
         return;
       }
       setTaskResult(t("tasks.taskSent"));
@@ -363,7 +356,7 @@ export function NegotiationsTab() {
         // Accept/Decline (bug: se veía igual en ambas tablets).
         negotiationService.isOutgoing(session) ? (
           <View key={session.negotiationId} style={styles.outgoingCard}>
-            <Text style={styles.outgoingTitle}>
+            <Text accessibilityRole="header" style={styles.outgoingTitle}>
               {t("negotiations.outgoingTitle", {
                 peer:
                   contactNames.get(session.peerPkHex.toLowerCase()) ??
@@ -407,7 +400,7 @@ export function NegotiationsTab() {
           aceptadas tienen sección propia con peer, descripción y fecha. */}
       {acceptedSessions.length > 0 && (
         <View style={styles.activeSection}>
-          <Text style={styles.activeTitle}>{t("negotiations.activeTitle")}</Text>
+          <Text accessibilityRole="header" style={styles.activeTitle}>{t("negotiations.activeTitle")}</Text>
           {acceptedSessions.map((session) => {
               const peerName =
                 contactNames.get(session.peerPkHex.toLowerCase()) ??
@@ -478,10 +471,10 @@ export function NegotiationsTab() {
         <Text style={styles.proposeButtonText}>{t("negotiations.proposeButton")}</Text>
       </TouchableOpacity>
 
-      <Modal visible={showPropose} transparent animationType="slide">
+      <Modal visible={showPropose} transparent animationType="slide" onRequestClose={() => setShowPropose(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{t("negotiations.proposeButton").replace("+ ", "")}</Text>
+            <Text accessibilityRole="header" style={styles.modalTitle}>{t("negotiations.proposeButton").replace("+ ", "")}</Text>
             <Text style={styles.modalLabel}>{t("negotiations.contactLabel")}</Text>
             {contacts.map((c) => (
               <TouchableOpacity accessibilityRole="button"
@@ -528,10 +521,10 @@ export function NegotiationsTab() {
       </Modal>
 
       {/* TESTFIX-2026-10-08 (Fix 7): modal para pedir tarea delegada. */}
-      <Modal visible={showTaskModal} transparent animationType="slide">
+      <Modal visible={showTaskModal} transparent animationType="slide" onRequestClose={() => setShowTaskModal(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{t("tasks.requestTask")}</Text>
+            <Text accessibilityRole="header" style={styles.modalTitle}>{t("tasks.requestTask")}</Text>
             <Text style={styles.modalLabel}>{t("tasks.taskDescriptionLabel")}</Text>
             <TextInput
               style={styles.modalInput}
@@ -582,7 +575,7 @@ export function NegotiationsTab() {
   );
 }
 
-const getStyles = (colors: Colors) => {
+const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
     container: {
@@ -602,7 +595,7 @@ const getStyles = (colors: Colors) => {
     terminalText: {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
     },
     deleteButton: {
       alignSelf: "flex-end",
@@ -613,7 +606,7 @@ const getStyles = (colors: Colors) => {
     deleteButtonText: {
       color: k.dangerText,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
       fontWeight: "600",
     },
     outgoingCard: {
@@ -627,19 +620,19 @@ const getStyles = (colors: Colors) => {
       color: colors.text.primary,
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       marginBottom: 4,
     },
     outgoingDesc: {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
       marginBottom: 6,
     },
     outgoingStatus: {
       color: colors.text.muted,
       fontFamily: fontFamilies.sans,
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
       fontStyle: "italic",
     },
     // TESTFIX-2026-10-08: estilos de colaboraciones activas.
@@ -650,7 +643,7 @@ const getStyles = (colors: Colors) => {
       color: colors.text.primary,
       fontWeight: "700",
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
     },
     activeCard: {
       backgroundColor: colors.bg.card,
@@ -664,19 +657,19 @@ const getStyles = (colors: Colors) => {
       color: colors.text.primary,
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       marginBottom: 4,
     },
     activeDesc: {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
       marginBottom: 6,
     },
     activeDate: {
       color: colors.text.muted,
       fontFamily: fontFamilies.sans,
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
     },
     // TESTFIX-2026-10-08 (Fix 7): estilos de tareas delegadas.
     taskRequestButton: {
@@ -692,7 +685,7 @@ const getStyles = (colors: Colors) => {
       color: k.buttonPrimaryText,
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
     },
     taskResultCard: {
       backgroundColor: colors.bg.card,
@@ -704,7 +697,7 @@ const getStyles = (colors: Colors) => {
     taskResultText: {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
     },
     proposeButton: {
       backgroundColor: k.accent,
@@ -736,14 +729,14 @@ const getStyles = (colors: Colors) => {
     },
     modalTitle: {
       fontFamily: fontFamilies.sans,
-      fontSize: 18,
+      fontSize: scaledFont(typography, 18),
       fontWeight: "700",
       marginBottom: 12,
       color: colors.text.primary,
     },
     modalLabel: {
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       fontWeight: "600",
       marginTop: 8,
       marginBottom: 4,

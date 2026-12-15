@@ -80,14 +80,19 @@ private fun exactCases() {
   expectAt(phx, "fecha justo ahora", TriggerSpec("date", timestamp = now.timeInMillis), now, "2026-11-13 10:00:30")
   expectAt(phx, "tipo desconocido", TriggerSpec("calendar"), now, null)
 
-  // Indulgencia de Calendar, heredada de expo a propósito: el día 31 en un
-  // mes de 30 se convierte en el 1 del mes siguiente (expo hacía lo mismo;
-  // NIDO no deja crear un mensual del 31 en un mes de 30, pero un aviso
-  // del 31 que se repite pasa por meses cortos).
+  // Auditoría 2026-12-15 (MF3): sin indulgencia. Un mensual del 31 salta
+  // los meses que no tienen 31 (como reminderRepeat.ts en la app) y un
+  // anual del 29 de febrero espera al siguiente año bisiesto.
   val endOfNov = cal(phx, 2026, Calendar.NOVEMBER, 30, 12, 0)
-  expectAt(phx, "mensual 31 desde el 30 de noviembre", TriggerSpec("monthly", day = 31, hour = 9, minute = 0), endOfNov, "2026-12-01 09:00:00")
+  expectAt(phx, "mensual 31 desde el 30 de noviembre", TriggerSpec("monthly", day = 31, hour = 9, minute = 0), endOfNov, "2026-12-31 09:00:00")
   val endOfJan = cal(phx, 2027, Calendar.JANUARY, 31, 9, 0, 1)
-  expectAt(phx, "mensual 31 tras dispararse el 31 de enero", TriggerSpec("monthly", day = 31, hour = 9, minute = 0), endOfJan, "2027-02-28 09:00:00")
+  expectAt(phx, "mensual 31 tras dispararse el 31 de enero", TriggerSpec("monthly", day = 31, hour = 9, minute = 0), endOfJan, "2027-03-31 09:00:00")
+  val midFeb = cal(phx, 2027, Calendar.FEBRUARY, 10, 9, 0)
+  expectAt(phx, "mensual 30 desde febrero", TriggerSpec("monthly", day = 30, hour = 9, minute = 0), midFeb, "2027-03-30 09:00:00")
+  expectAt(phx, "mensual 29 en febrero no bisiesto", TriggerSpec("monthly", day = 29, hour = 9, minute = 0), midFeb, "2027-03-29 09:00:00")
+  expectAt(phx, "mensual 29 en febrero bisiesto", TriggerSpec("monthly", day = 29, hour = 9, minute = 0), cal(phx, 2028, Calendar.FEBRUARY, 10, 9, 0), "2028-02-29 09:00:00")
+  expectAt(phx, "anual 29 de febrero espera al bisiesto", TriggerSpec("yearly", month = Calendar.FEBRUARY, day = 29, hour = 9, minute = 0), cal(phx, 2026, Calendar.MARCH, 1, 9, 0), "2028-02-29 09:00:00")
+  expectAt(phx, "anual de hoy ya pasado va al año siguiente", TriggerSpec("yearly", month = Calendar.NOVEMBER, day = 13, hour = 9, minute = 0), now, "2027-11-13 09:00:00")
   // Fin de año: semanal y diario cruzan a 2027.
   val nye = cal(phx, 2026, Calendar.DECEMBER, 31, 23, 30)
   expectAt(phx, "diario cruza el año", TriggerSpec("daily", hour = 7, minute = 0), nye, "2027-01-01 07:00:00")

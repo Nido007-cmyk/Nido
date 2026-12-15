@@ -56,6 +56,7 @@ import {
   verifyDetached,
 } from "./crypto";
 import { getIdentity, getSigningKeypair, findContactByPk, listContacts } from "./store";
+import { openRevoked, sealRevoked } from "./revokedSeal";
 import {
   PRIVATE_CHECK_FAILED,
   PRIVATE_ONLY_NO_TARGET,
@@ -568,18 +569,19 @@ export class NidoBluetoothTransport implements P2PTransport {
     try {
       const path = `${FS.documentDirectory}revoked-peers.json`;
       const raw = await FS.readAsStringAsync(path);
-      const arr = JSON.parse(raw);
-      if (!Array.isArray(arr)) {
-        throw new Error("revoked-peers.json: estructura inválida (no es array)");
-      }
-      for (const pk of arr) {
-        if (typeof pk === "string") {
-          this.revokedPks.add(pk.toLowerCase());
-          mirrorRevocation(pk.toLowerCase(), true);
-        }
+      // Auditoría 2026-12-15 (MS9): el archivo va cifrado con una llave
+      // del Keystore. openRevoked lanza si no se puede leer con certeza
+      // (estructura inválida, llave ausente, descifrado fallido).
+      const { pks, legacyPlain } = await openRevoked(raw);
+      for (const pk of pks) {
+        this.revokedPks.add(pk.toLowerCase());
+        mirrorRevocation(pk.toLowerCase(), true);
       }
       this.revokedPksLoaded = true;
       this.revocationStoreHealthy = true;
+      // Un archivo antiguo en claro se reescribe cifrado ahora mismo. Si
+      // el guardado falla, sigue en claro y el próximo guardado lo intenta.
+      if (legacyPlain) await this.saveRevokedPks();
     } catch {
       // Archivo corrupto o ilegible: FAIL-CLOSED.
       this.revokedPksLoaded = true;
@@ -630,7 +632,8 @@ export class NidoBluetoothTransport implements P2PTransport {
       const dir = FS.documentDirectory;
       const path = `${dir}revoked-peers.json`;
       const tmpPath = `${dir}revoked-peers.json.tmp`;
-      const payload = JSON.stringify([...this.revokedPks]);
+      // Auditoría 2026-12-15 (MS9): cifrado con la llave del Keystore.
+      const payload = await sealRevoked([...this.revokedPks]);
       // 1. Escribir a archivo temporal.
       await FS.writeAsStringAsync(tmpPath, payload);
       // 2. Verificar lo escrito (detectar escritura parcial).

@@ -40,6 +40,7 @@ import {
 import type { ReminderRepeat } from "../memory/reminderRepeat";
 import { extractImplicitFact, extractPeople, extractRememberFact } from "./rememberRouter";
 import type { DispatchStatus } from "./contactRouter";
+import { BUILT_IN_SKILLS } from "../skills/builtIn";
 
 export type RouterLang = "es" | "en" | "pt";
 
@@ -66,7 +67,9 @@ export const TOOL_KINDS = [
   "nidoCode",
   "nidoInbox",
   "nidoSend",
+  "nidoSendNoContact",
   "nidoTasks",
+  "skillUseUnnamed",
   "noteDelete",
   "noteList",
   "noteRead",
@@ -109,6 +112,8 @@ export type ToolAction =
   | { kind: "nidoInbox"; lang: RouterLang }
   | { kind: "nidoCode"; lang: RouterLang }
   | { kind: "nidoTasks"; lang: RouterLang }
+  | { kind: "nidoSendNoContact"; lang: RouterLang }
+  | { kind: "skillUseUnnamed"; lang: RouterLang }
   | { kind: "openLink"; url: string; lang: RouterLang }
   | { kind: "pickFile"; analyze: boolean; lang: RouterLang }
   | { kind: "reminderList"; lang: RouterLang; range?: "today" | "tomorrow" }
@@ -197,6 +202,14 @@ export function toolForAction(a: ToolAction): string {
       return "nido_my_code";
     case "nidoTasks":
       return "nido_review_tasks";
+    case "nidoSendNoContact":
+      // 3.T19 (paridad con PC): sin herramienta propia; la respuesta
+      // sale del enrutador. Va con el interruptor de los mensajes NIDO.
+      return "nido_send_message";
+    case "skillUseUnnamed":
+      // 15-bis (paridad con PC): sin herramienta propia; la respuesta
+      // sale del enrutador. Va con el interruptor de las habilidades.
+      return "use_skill";
     case "openLink":
       return "open_app";
     case "pickFile":
@@ -376,12 +389,15 @@ const ASK_ACK_RE =
 // Peticiones creativas o de conversación: no son lo que hay que recordar.
 const ASK_NOT_CONTENT_RE =
   /^(?:escr[ií]be(?:me)?|crea(?:me)?|cu[eé]nta(?:me)?|dime|h[aá]blame|expl[ií]ca(?:me)?|traduce|resume|write|tell\s+me|make\s+up|explain|translate|summari[sz]e|escreva|conte|me\s+conta|fale|explique|traduza|resuma)(?![\p{L}])/iu;
-function pendingFillAction(t: string, now: Date): ToolAction | null {
+function pendingFillAction(t: string, now: Date, peek = false): ToolAction | null {
   const p = pendingAsk;
   if (!p || followupExpired(p.at, p.turn, now)) return null;
   const s = t.trim().replace(/(?<![.!])[.!]+$/, "");
   if (ASK_CANCEL_RE.test(s)) {
-    pendingAsk = null;
+    // V-4 (paridad con PC): la anulación se consume donde se
+    // ejecuta, no donde se clasifica: en modo peek (la pasada que
+    // prepara el envío sin ejecutarlo) se mira sin borrar.
+    if (!peek) pendingAsk = null;
     return null;
   }
   const words = s.split(/\s+/).filter(Boolean);
@@ -488,12 +504,13 @@ function starterAction(t: string): ToolAction | null {
  * parecer una orden de recordatorio. Como en pendingFillAction, el
  * estado no se consume aquí: lo limpia quien ejecuta el relleno.
  */
-function starterFillAction(t: string, now: Date): ToolAction | null {
+function starterFillAction(t: string, now: Date, peek = false): ToolAction | null {
   const p = pendingStarter;
   if (!p || followupExpired(p.at, p.turn, now)) return null;
   const s = t.trim().replace(/(?<![.!])[.!]+$/, "");
   if (ASK_CANCEL_RE.test(s)) {
-    pendingStarter = null;
+    // V-4 (paridad con PC): como en pendingFillAction.
+    if (!peek) pendingStarter = null;
     return null;
   }
   if (ASK_ACK_RE.test(s) || ASK_NOT_CONTENT_RE.test(s)) return null;
@@ -757,6 +774,40 @@ const NOTE_READ_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(?:l[eê]|ler|leia|abre|abra|mostra|mostre)\s+(?:a|minha)\s+nota\s+(?:de\s+|do\s+|da\s+|sobre\s+|chamada\s+)?(.+)$/i, lang: "pt" },
 ];
 
+/**
+ * Auditoría final (F-6): el marco de título explícito de
+ * una nota («titulada X con el texto Y» y sus gemelos
+ * en/pt). Sin partirlo, el marco entero caía al cuerpo y
+ * el título derivado salía con el andamiaje dentro
+ * («titulada Compras con el texto…», medido en
+ * superficie). Devuelve {title, body} o null si la nota
+ * no trae el marco. Paridad con NIDO PC.
+ */
+const TITLED_NOTE_RES: RegExp[] = [
+  /^titulada?\s+(.+?)\s+con\s+(?:el\s+)?texto\s+(.+)$/i,
+  /^titled\s+(.+?)\s+with\s+(?:the\s+)?text\s+(.+)$/i,
+  /^intitulada?\s+(.+?)\s+com\s+(?:o\s+)?texto\s+(.+)$/i,
+  // Segunda auditoría (F-6, el resto): el marco con el sustantivo
+  // «título» y «que diga» — la forma de la evidencia original de
+  // af3b y de af21 («con el título «X» que diga: Y»). Sin partirlo,
+  // el título derivado salía «el título «X» que». El título puede
+  // venir entre comillas («», " o ') o a pelo.
+  /^(?:con\s+)?(?:el\s+)?t[íi]tulo\s+(?:«|"|')?(.+?)(?:»|"|')?\s+que\s+diga:?\s+(.+)$/i,
+  /^(?:with\s+)?(?:the\s+)?title\s+(?:«|"|')?(.+?)(?:»|"|')?\s+(?:that\s+says|saying):?\s+(.+)$/i,
+  /^(?:com\s+)?(?:o\s+)?t[íi]tulo\s+(?:«|"|')?(.+?)(?:»|"|')?\s+que\s+diga:?\s+(.+)$/i,
+  // Y la forma adjetiva con «que diga» en vez de «con el texto».
+  /^titulada?\s+(.+?)\s+que\s+diga:?\s+(.+)$/i,
+  /^titled\s+(.+?)\s+(?:that\s+says|saying):?\s+(.+)$/i,
+  /^intitulada?\s+(.+?)\s+que\s+diga:?\s+(.+)$/i,
+];
+export function splitTitledNote(body: string): { title: string; body: string } | null {
+  for (const re of TITLED_NOTE_RES) {
+    const m = re.exec(body.trim());
+    if (m) return { title: m[1].trim(), body: m[2].trim() };
+  }
+  return null;
+}
+
 /** Título corto a partir del texto de la nota: primeras palabras, sin puntuación final. */
 export function noteTitleFrom(body: string): string {
   const words = body.replace(/[\r\n]+/g, " ").trim().split(/\s+/).slice(0, 6).join(" ");
@@ -915,6 +966,39 @@ function rangeLabel(word: string | undefined): CalendarRange {
 
 // ------------------------------------------------------------ mensajería
 
+// 3.T19 (forma A, §B-282): la familia «mensaje a otro
+// aparato/dispositivo…» (y sus gemelas en/pt, incluida la
+// mención del relevo) no nombra un contacto. En el móvil
+// (paridad con PC, auditoría 2026-12-15) la regla sin marca
+// la capturaba como destinatario («otro aparato») y el turno
+// preguntaba «¿Qué le escribo a otro aparato?».
+// Esta familia se cobra ANTES de las reglas de envío: el
+// enrutador responde la declaración gobernada de ausencia
+// (la letra del handler de nido_send_message, adelantada)
+// sin despachar herramienta alguna. El envío a un contacto
+// nombrado no pasa por aquí: sigue por NIDO_SEND_RULES.
+const NIDO_OTHER_DEVICE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
+  { re: new RegExp(`^${POLITE}(?:m[aá]nda(?:le)?|env[ií]a(?:le)?|escr[ií]be(?:le)?)\\s+(?:un\\s+)?mensaje\\s+(?:a|para)\\s+otro\\s+(?:aparato|dispositivo)\\b`, "is"), lang: "es" },
+  { re: new RegExp(`^${POLITE}(?:send|write)\\s+(?:a\\s+)?message\\s+to\\s+another\\s+device\\b`, "is"), lang: "en" },
+  { re: new RegExp(`^${POLITE}(?:manda|mande|envia|envie|escreve|escreva)\\s+(?:uma\\s+)?mensagem\\s+(?:para|pra|pro)\\s+(?:o\\s+)?outro\\s+(?:aparelho|dispositivo)\\b`, "is"), lang: "pt" },
+];
+
+// 15-bis (3.T17, §B-368): la petición GENÉRICA de usar una
+// habilidad («usa una de tus habilidades para ayudarme») no
+// nombra ninguna: la intención solo trae la forma singular
+// («usa la habilidad») y el enrutador no tenía familia, así
+// que el turno caía al modelo y consumía la ventana entera
+// sin responder. Esta familia se cobra con la declaración
+// gobernada: las disponibles por su nombre y la petición
+// del nombre. Si la frase nombra una habilidad disponible,
+// la familia declina y la ruta viva del bucle la carga con
+// use_skill.
+const SKILL_USE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
+  { re: new RegExp(`^${POLITE}(?:usa|utiliza|quiero usar)\\s+(?:una de tus |una de mis |tus |mis |una |la )?(?:habilidades|habilidad|skills|skill)\\b`, "is"), lang: "es" },
+  { re: new RegExp(`^${POLITE}(?:use|i want to use)\\s+(?:one of your |your |a |the )?(?:skills|skill)\\b`, "is"), lang: "en" },
+  { re: new RegExp(`^${POLITE}(?:usa|utiliza|quero usar)\\s+(?:uma das tuas |uma das suas |as tuas |tuas |suas |uma |a )?(?:habilidades|habilidade|skills|skill)\\b`, "is"), lang: "pt" },
+];
+
 // 0.1.60: «diciendo que llego tarde» dejaba el texto «que llego tarde»: las
 // formas con «que» van antes que las cortas.
 const SEP = "(?:\\s*:\\s*|\\s+que diga\\s+|\\s+diciendo\\s+que\\s+|\\s+dizendo\\s+que\\s+|\\s+saying\\s+that\\s+|\\s+diciendo\\s+|\\s+que\\s+|\\s+saying\\s+|\\s+that\\s+|\\s+dizendo\\s+)";
@@ -983,7 +1067,7 @@ const NIDO_CODE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(?:(?:show(?: me)?|what(?:'s| is)|get)\s+)?my\s+(?:pairing|nido|qr)\s+code$|^my\s+qr$/i, lang: "en" },
   // C1-H4 (barrido 0.1.96): también con el artículo («o meu») y «do nido»,
   // la forma natural en pt (en es, «mi código de nido»).
-  { re: /^(?:(?:mostra|mostre|qual [eé])\s+)?(?:o\s+)?meu\s+c[oó]digo(?:\s+(?:de\s+pareamento|nido|qr|do\s+nido))?$/i, lang: "pt" },
+  { re: /^(?:(?:mostra|mostre|qual [eé])\s+)?(?:o\s+)?meu\s+c[oó]digo(?:\s+(?:de\s+(?:pareamento|emparelhamento)|nido|qr|do\s+nido))?$/i, lang: "pt" },
 ];
 
 const NIDO_TASKS_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
@@ -1200,7 +1284,11 @@ const COURTESY_CAPTURE_KINDS: ReadonlySet<ToolAction["kind"]> = new Set([
   "messageStarterFill",
 ]);
 
-export function extractToolAction(userText: string, now: Date = new Date(), opts?: { fills?: boolean }): ToolAction | null {
+export function extractToolAction(
+  userText: string,
+  now: Date = new Date(),
+  opts?: { fills?: boolean; peek?: boolean }
+): ToolAction | null {
   // 0.1.128 (auditoría profunda M-1/M-2): la cortesía al cerrar se pela con doble pasada.
   // Un mensaje con su cuerpo dictado («manda a Ana: ven, por favor»): la
   // cortesía es para quien lo recibe y se queda.
@@ -1209,6 +1297,9 @@ export function extractToolAction(userText: string, now: Date = new Date(), opts
   // recordatorio ni el arrancador): es la forma de un turno sin
   // persona (tarea programada), que no puede robar el relleno que
   // el usuario dejó abierto.
+  // opts.peek (V-4, paridad con PC): ojear sin ejecutar (la pasada
+  // que prepara el envío): la extracción responde lo mismo, pero la
+  // anulación no se consume al clasificar; se consume donde se ejecuta.
   return classifyPeelingCourtesy(
     userText ?? "",
     (t) => extractToolActionCore(t, now, opts),
@@ -1217,7 +1308,7 @@ export function extractToolAction(userText: string, now: Date = new Date(), opts
   );
 }
 
-function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boolean }): ToolAction | null {
+function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boolean; peek?: boolean }): ToolAction | null {
   const t = clean(userText ?? "");
   if (!t || t.length > 600) return null;
 
@@ -1313,6 +1404,10 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
         return b?.kind === "noteSave" ? null : b;
       }
     }
+    // F-6 (paridad con PC): con marco de título explícito, el
+    // título es el nombrado y el cuerpo es el texto, sin el andamiaje.
+    const titled = splitTitledNote(body);
+    if (titled) return { kind: "noteSave", title: noteTitleFrom(titled.title), body: titled.body, lang };
     return { kind: "noteSave", title: noteTitleFrom(body), body, lang };
   }
   // 0.1.20 (P3-10): buscar DENTRO de las notas. Listar y abrir ya
@@ -1416,6 +1511,21 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     const day = formatDay(start, lang);
     const rangeText = lang === "en" ? `on ${day}` : lang === "pt" ? `${wd === 0 || wd === 6 ? "no" : "na"} ${day}` : `el ${day}`;
     return { kind: "calendarList", from: from.toISOString(), to: end.toISOString(), label: "day", lang, rangeText };
+  }
+
+  // 3.T19 (paridad con PC): la familia de otro aparato/dispositivo
+  // se cobra antes que las reglas de envío: no es un contacto.
+  for (const { re, lang } of NIDO_OTHER_DEVICE_RULES) {
+    if (re.test(t)) return { kind: "nidoSendNoContact", lang };
+  }
+
+  // 15-bis (paridad con PC): la petición genérica de habilidades se
+  // cobra aquí; la nombrada y disponible declina y sigue su ruta viva
+  // (el bucle la carga con use_skill).
+  for (const { re, lang } of SKILL_USE_RULES) {
+    if (!re.test(t)) continue;
+    const named = BUILT_IN_SKILLS.some((sk) => t.toLowerCase().includes(sk.name.toLowerCase()));
+    if (!named) return { kind: "skillUseUnnamed", lang };
   }
 
   // Mensajería NIDO antes que calendario: "manda por nido…" nunca es un evento.
@@ -1546,7 +1656,8 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
   const starter = starterAction(t);
   if (starter) return starter;
   if (opts?.fills === false) return null;
-  return starterFillAction(t, now) ?? pendingFillAction(t, now);
+  const peek = opts?.peek === true;
+  return starterFillAction(t, now, peek) ?? pendingFillAction(t, now, peek);
 }
 
 // ------------------------------------------------------------ respuestas
@@ -1568,6 +1679,7 @@ type Key =
   | "calAskWhen"
   | "calCreated"
   | "nidoAskText"
+  | "nidoWhichContact"
   | "noteStarterAsk"
   | "reminderStarterAsk"
   | "messageStarterAsk"
@@ -1869,6 +1981,14 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     en: "What should I send {{to}}? Say it like: “send a nido message to {{to}} saying …”.",
     pt: "O que escrevo para {{to}}? Diga assim: “manda uma mensagem pelo nido para {{to}} dizendo …”.",
   },
+  // 3.T19 (forma A): «manda un mensaje a otro aparato» no nombra a
+  // ningún contacto. NIDO solo envía a contactos emparejados, por nombre
+  // exacto: se pide el nombre, sin despachar ni encolar nada.
+  nidoWhichContact: {
+    es: "No se ha enviado nada: NIDO solo envía a contactos emparejados. Dime a quién, por ejemplo: «manda un mensaje nido a Ana diciendo …». Si aún no tienes a esa persona, empareja primero tu código NIDO con el suyo.",
+    en: "Nothing has been sent: NIDO only sends to paired contacts. Tell me who, for example: “send a nido message to Ana saying …”. If you don't have that person yet, pair your NIDO code with theirs first.",
+    pt: "Nada foi enviado: o NIDO só envia para contatos emparelhados. Diga para quem, por exemplo: “manda uma mensagem pelo nido para Ana dizendo …”. Se você ainda não tem essa pessoa, emparelhe primeiro o seu código NIDO com o dela.",
+  },
   // 0.1.106 (Defecto E): la pregunta de cada arrancador incompleto.
   // La de la nota es textual del dueño («¿Qué nota quieres salvar?»).
   noteStarterAsk: {
@@ -2129,6 +2249,57 @@ function norm(s: string): string {
   // sustituye CADA espacio suelto por otro espacio (~134 ms en 1,5 MB
   // de notas). Ahora solo se tocan las tiras de 2 o más y los blancos
   // que no son el espacio normal: el mismo resultado, ~3 veces menos.
+  // Auditoría profesional 0.1.149: el paso 8 (Hermes) seguía por
+  // encima de 60 ms con 1.500 notas, y con notas en español (tildes,
+  // eñes) costaba el doble que con ASCII (~155 ms). Casi todo el texto
+  // es ASCII o lleva las tildes de siempre: esas se quitan con
+  // indexOf y split/join, que son nativos y no pasan cada carácter por
+  // el motor de regex. Si queda cualquier otro carácter fuera de ASCII,
+  // el resto va por el camino completo de siempre (NFD), que da lo
+  // mismo sobre texto ya plegado. normFast.equivalence compara las
+  // dos rutas en las pruebas.
+  let out = s.toLowerCase();
+  if (NON_ASCII_RE.test(out)) {
+    out = foldTier(out, MARKED_ES);
+    if (NON_ASCII_RE.test(out)) {
+      out = foldTier(out, MARKED_MORE);
+      if (NON_ASCII_RE.test(out)) return normFromLower(out);
+    }
+  }
+  if (out.indexOf("  ") >= 0 || ASCII_WS.some((w) => out.indexOf(w) >= 0)) {
+    out = out.replace(/\s{2,}|[^\S ]/g, " ");
+  }
+  return out.trim();
+}
+
+const NON_ASCII_RE = /[^\u0000-\u007f]/;
+/** Las letras con tilde del español, luego las de pt/fr/de/it. */
+const foldPairs = (letters: string): Array<[string, string]> =>
+  [...letters].map((ch) => [ch, ch.normalize("NFD").replace(/[̀-ͯ]/g, "")]);
+const MARKED_ES = foldPairs("áéíóúñ");
+const MARKED_MORE = foldPairs("üàèìòùâêîôûãõçäëïöýÿ");
+/** Blancos de JS (`\s`) dentro de ASCII, salvo el espacio. */
+const ASCII_WS = ["\t", "\n", "\u000b", "\f", "\r"];
+
+function foldTier(text: string, pairs: Array<[string, string]>): string {
+  let out = text;
+  for (const [ch, folded] of pairs) {
+    if (out.indexOf(ch) >= 0) out = out.split(ch).join(folded);
+  }
+  return out;
+}
+
+/** El camino completo sobre texto ya en minúsculas. */
+function normFromLower(lower: string): string {
+  return lower
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/\s{2,}|[^\S ]/g, " ")
+    .trim();
+}
+
+/** El camino completo de norm(), exportado para la prueba de equivalencia. */
+export function normFull(s: string): string {
   return s
     .toLowerCase()
     .normalize("NFD")
@@ -2136,6 +2307,9 @@ function norm(s: string): string {
     .replace(/\s{2,}|[^\S ]/g, " ")
     .trim();
 }
+
+/** norm() exportado para la prueba de equivalencia. */
+export const normForTests = norm;
 
 // 0.1.24 (auditoría de alcanzabilidad, H-4): leer/buscar/borrar notas
 // casaba LITERAL en el título: la nota «cumpleaños de Ana» respondía
@@ -2430,7 +2604,7 @@ export function localizeHandlerText(text: string, lang: RouterLang): string {
     )
     .replace(
       /^Tu código de emparejamiento NIDO \(muéstralo como QR para que el otro teléfono lo escanee\):/m,
-      L("Your NIDO pairing code (show it as a QR so the other phone can scan it):", "Seu código de pareamento NIDO (mostre como QR para o outro telefone escanear):"),
+      L("Your NIDO pairing code (show it as a QR so the other phone can scan it):", "Seu código de emparelhamento NIDO (mostre como QR para o outro telefone escanear):"),
     )
     .replace(/Huella para verificar en persona:/g, L("Fingerprint to check in person:", "Impressão digital para conferir pessoalmente:"))
     .replace(
@@ -2896,6 +3070,41 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
               ? ` para ${formatDay(d, lang)} às ${formatTime(d, lang)}`
               : ` para el ${formatDay(d, lang)} a las ${formatTime(d, lang)}`;
         return say(routerMessage("calCreated", lang, { title: action.title, when }));
+      }
+
+      case "nidoSendNoContact":
+        // 3.T19 (forma A): la familia de otro aparato/dispositivo no
+        // nombra contacto. Se pide a quién, desde el enrutador, sin
+        // despachar herramienta alguna (ningún uso se registra:
+        // atribuirle uno sería atribuirle un efecto que no tuvo).
+        return say(routerMessage("nidoWhichContact", lang));
+
+      case "skillUseUnnamed": {
+        // 15-bis (3.T17, §B-368): la petición genérica no
+        // nombra habilidad alguna y el turno se colgaba en
+        // vez de declarar. La declaración gobernada nombra
+        // las disponibles y pide el nombre, sin despachar
+        // herramienta alguna. La lista es la de listSkills()
+        // del registro: las built-in, su única fuente
+        // síncrona; si un día estuviera vacía, la ausencia
+        // se declara tal cual.
+        const names = BUILT_IN_SKILLS.map((s) => s.name).join(", ");
+        if (!names) {
+          return say(
+            lang === "en"
+              ? "I don't have any skill available right now."
+              : lang === "pt"
+                ? "Agora não tenho nenhuma habilidade disponível."
+                : "Ahora mismo no tengo ninguna habilidad disponible.",
+          );
+        }
+        return say(
+          lang === "en"
+            ? `To use a skill, tell me its name. Available: ${names}.`
+            : lang === "pt"
+              ? `Para usar uma habilidade, me diga o nome dela. Disponíveis: ${names}.`
+              : `Para usar una habilidad, dime su nombre. Disponibles: ${names}.`,
+        );
       }
 
       case "nidoSend": {

@@ -40,7 +40,7 @@ export function renderLinkTab(ctx: LinkTabContext) {
   return (
     <ScrollView contentContainerStyle={styles.body}>
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.serverTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.serverTitle")}</Text>
         <Text style={styles.paragraph}>
           {serverStatus === null
             ? t("nido.serverUnknown")
@@ -50,7 +50,7 @@ export function renderLinkTab(ctx: LinkTabContext) {
         </Text>
       </View>
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.nearbyTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.nearbyTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.nearbyBody")}</Text>
         {nearby.length === 0 ? (
           <Text style={styles.paragraph}>{t("nido.searching")}</Text>
@@ -78,7 +78,7 @@ export function renderLinkTab(ctx: LinkTabContext) {
         )}
       </View>
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.privacyTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.privacyTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.privacyBody")}</Text>
       </View>
     </ScrollView>

@@ -10,7 +10,9 @@ back into NIDO on this phone or another one.
 Where: **Settings › Backup › Export memory / Import memory.**
 
 This is different from the full backup on the same screen. The backup
-is a copy of the whole encrypted database, and only NIDO can restore it.
+is a copy of the whole encrypted database, and only NIDO on a phone can
+restore it (a NIDO PC backup restores only on NIDO PC). To carry your
+memory between the phone and the computer, use this export.
 The memory export is readable JSON inside a standard encrypted
 container.
 

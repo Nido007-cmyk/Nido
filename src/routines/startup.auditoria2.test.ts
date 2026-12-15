@@ -26,22 +26,30 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 const calls: string[] = [];
 let notifyOk = true;
 let delivered: string[] = [];
+let memoryNotReady = false;
 let dueList: Array<{ id: string; text: string; repeat?: string | null }> = [];
 
 vi.mock("../notify/notifications", () => ({
   initNotifications: async () => notifyOk,
   notifyNow: async (_title: string, text: string) => { calls.push(`notifyNow:${text}`); },
-  refreshBriefingNotification: async () => {},
+  refreshBriefingNotifications: async () => {},
+  nextBriefingTimes: () => [new Date(2026, 11, 16, 8, 0)],
   cancelBriefingNotification: async () => {},
   cancelReminderNotification: async (id: string) => { calls.push(`cancelNotif:${id}`); },
   scheduleReminderNotification: async () => {},
   scheduleTaskNotification: async () => true,
   reminderNotificationTitle: () => "NIDO · Reminder",
   consumeEngineMigration: async () => false,
-  consumeDeliveredReminderIds: async () => new Set(delivered),
+  consumeDeliveredReminderIds: async () => {
+    calls.push("consume");
+    return new Set(delivered);
+  },
 }));
 vi.mock("../agent/memory/memoryStore", () => ({
-  getDueReminders: async () => dueList,
+  getDueReminders: async () => {
+    if (memoryNotReady) throw new Error("memoria sin abrir");
+    return dueList;
+  },
   completeReminder: async (id: string) => { calls.push(`complete:${id}`); },
   listReminders: async () => [],
   snapshot: async () => ({ facts: [] }),
@@ -59,6 +67,7 @@ beforeEach(() => {
   calls.length = 0;
   notifyOk = true;
   delivered = [];
+  memoryNotReady = false;
   dueList = [{ id: "r1", text: "tomar la pastilla", repeat: null }];
 });
 
@@ -88,5 +97,17 @@ describe("0.1.132 E-5 · sin permiso, el vencido no se completa en silencio", ()
     dueList = [{ id: "r2", text: "regar las plantas", repeat: "week" }];
     await runStartupRoutines();
     expect(calls).toContain("complete:r2");
+  });
+});
+
+describe("auditoría 2026-12-15 (MF15): la constancia de entrega no se pierde si la memoria no está lista", () => {
+  it("sin memoria, no se consume la constancia", async () => {
+    memoryNotReady = true;
+    await runStartupRoutines();
+    expect(calls).not.toContain("consume");
+  });
+  it("con memoria, se consume después de leer los vencidos", async () => {
+    await runStartupRoutines();
+    expect(calls).toContain("consume");
   });
 });

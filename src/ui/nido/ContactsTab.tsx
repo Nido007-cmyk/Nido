@@ -99,7 +99,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
   return (
     <ScrollView contentContainerStyle={styles.body}>
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.myCodeTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.myCodeTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.myCodeBody")}</Text>
         {myCode ? (
           <QrGrid text={myCode} />
@@ -131,7 +131,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.pairTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.pairTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.pairBody")}</Text>
         <TextInput
           style={[styles.input, styles.pairInput]}
@@ -171,7 +171,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
       <RelayCard />
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>
+        <Text accessibilityRole="header" style={styles.cardTitle}>
           {t("nido.pairedCount", { count: contacts.length })}
         </Text>
         {contacts

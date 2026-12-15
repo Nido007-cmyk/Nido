@@ -15,9 +15,14 @@ best described as **designed to fail closed**, not as "secure".
 
 - **P2P pairing and transport:** pairing happens in person via QR; the
   handshake (HELLO v3 + CONFIRM v1) authenticates the ephemeral exchange
-  with the identity delivered in the QR. Primitives are standard and audited
-  (X25519, Ed25519, XSalsa20-Poly1305, SHA-512 via TweetNaCl); the session
-  key is derived with HKDF-SHA512. We invent no primitives.
+  with the identity delivered in the QR. By default (both can be turned off
+  in Settings) the handshake frames are sealed with a key only the two
+  contacts share, so a listener nearby can't recognise the same phone from
+  one connection to the next (`src/p2p/sealedHandshake.ts`), and messages
+  use a Double Ratchet with a new key per message, started from X25519
+  mixed with ML-KEM-768 (`src/p2p/ratchet.ts`). Primitives are standard
+  (X25519, Ed25519, XSalsa20-Poly1305, SHA-512, ML-KEM-768); keys are
+  derived with HKDF-SHA512. We invent no primitives.
 - **Replay and hijack resistance:** a persistent per-peer nonce cache rejects
   replayed handshakes fail-closed; a replayed HELLO can never mutate the
   route table. Ephemeral secrets are zeroed on every handshake exit path.
@@ -48,8 +53,12 @@ best described as **designed to fail closed**, not as "secure".
 - **System Bluetooth itself.** During discovery the OS exposes a stable MAC
   and device name to nearby observers; NIDO deliberately skips OS-level
   pairing (PIN prompts confuse) and provides its own encryption instead.
-- **Physical access to an unlocked phone.** No authentication currently gates
-  opening the app; a stolen unlocked phone is fully exposed.
+- **Physical access to an unlocked phone with NIDO open.** NIDO asks for the
+  phone's fingerprint, face or PIN when it opens and every time it comes back
+  from the background (after a system dialog or the file picker, only if the
+  person was away more than five minutes). While NIDO is on screen and
+  unlocked, whoever holds the phone sees what it shows. The optional
+  hardware vault and "maximum security" mode narrow this further.
 - **Social engineering and phishing.** Out of scope, as are vulnerabilities
   in third-party dependencies (report those upstream).
 - **The AI models.** Weights are not audited; the model is a replaceable

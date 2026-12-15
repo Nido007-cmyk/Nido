@@ -4,12 +4,15 @@
  * See LICENSE file for details.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { getThemeColors } from "../theme/colors";
 import { kitColors } from "../kit/colors";
 import { frameIndexAtTime, frameOffset, SpriteSheetLayout } from "./spriteSheet";
+import type { Typography } from "../theme/typography";
+import { useTheme } from "../theme";
+import { scaledFont } from "../theme/scaledFont";
 
 /**
  * DEV-ONLY PoC screen — V42 idle character preview (Phase 1, Option D).
@@ -40,6 +43,8 @@ export function CharacterPreviewScreen({ onClose }: { onClose: () => void }) {
   const [frame, setFrame] = useState(0);
   const startRef = useRef(Date.now());
   const colors = getThemeColors(previewTheme);
+  const { typography } = useTheme();
+  const styles = useMemo(() => getStyles(typography), [typography]);
   const offset = frameOffset(SHEET, frame);
 
   useEffect(() => {
@@ -122,7 +127,8 @@ export function CharacterPreviewScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (typography: Typography) =>
+  StyleSheet.create({
   root: { flex: 1, padding: 16 },
   header: {
     flexDirection: "row",
@@ -130,9 +136,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  title: { fontSize: 14, fontWeight: "700", letterSpacing: 1 },
+  title: { fontSize: scaledFont(typography, 14), fontWeight: "700", letterSpacing: 1 },
   close: { paddingVertical: 8, paddingHorizontal: 12 },
-  closeText: { fontSize: 14, fontWeight: "600" },
+  closeText: { fontSize: scaledFont(typography, 14), fontWeight: "600" },
   stage: {
     flex: 1,
     alignItems: "center",
@@ -148,6 +154,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
   },
-  switchText: { fontSize: 14, fontWeight: "600" },
-  caption: { fontSize: 12, textAlign: "center" },
+  switchText: { fontSize: scaledFont(typography, 14), fontWeight: "600" },
+  caption: { fontSize: scaledFont(typography, 12), textAlign: "center" },
 });

@@ -26,7 +26,7 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { EvaluationScreen } from "./EvaluationScreen";
 import { MODEL_CATALOG } from "../models/manifest";
-import { displayLang, formatDateTime } from "../utils/safeFormat";
+import { displayLang, formatDateTime, type DisplayLang, formatBytes, formatDurationMs, formatDecimal } from "../utils/safeFormat";
 import {
   listRouterSamples,
   clearRouterSamples,
@@ -48,20 +48,21 @@ import {
 } from "../services/missedPhrases";
 import { fontFamilies } from "./theme/typography";
 import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
+import { scaledFont } from "./theme/scaledFont";
 
 interface Props {
   onClose?: () => void;
   chatBusy?: boolean;
 }
 
-function formatMs(ms: number | undefined): string {
+function formatMs(ms: number | undefined, lang: DisplayLang): string {
   if (ms == null) return "—";
-  return ms < 1000 ? `${ms.toFixed(0)}ms` : `${(ms / 1000).toFixed(2)}s`;
+  return formatDurationMs(ms, lang, 2);
 }
 
-function formatMB(bytes: number | undefined): string {
+function formatMB(bytes: number | undefined, lang: DisplayLang): string {
   if (bytes == null) return "—";
-  return `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
+  return formatBytes(bytes, lang, 0);
 }
 
 
@@ -81,6 +82,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const [records, setRecords] = useState<ExecutionTelemetryRecord[]>([]);
   // 0.1.84: rechazos del pre-flight de memoria (la superficie que la
   // 0.1.83 registró sin construir): se leen de la SQLite cifrada y
@@ -194,7 +196,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
         <View style={styles.headerLeft}>
           <NidoIcon name="telemetry" size={20} />
           <View>
-            <Text style={styles.headerTitle}>{t("executionTelemetry.title")}</Text>
+            <Text accessibilityRole="header" style={styles.headerTitle}>{t("executionTelemetry.title")}</Text>
             <Text style={styles.headerSubtitle}>{t("executionTelemetry.subtitle", { count: records.length })}</Text>
           </View>
         </View>
@@ -299,11 +301,11 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
                 )}
               </View>
               <View style={styles.statsGrid}>
-                <StatCell label={t("executionTelemetry.tokPerSec")} value={r.tokPerSec ? `${r.tokPerSec.toFixed(1)} t/s` : "—"} />
-                <StatCell label={t("executionTelemetry.loadTime")} value={formatMs(r.modelLoadMs)} />
-                <StatCell label={t("executionTelemetry.ttft")} value={formatMs(r.ttftMs)} />
-                <StatCell label={t("executionTelemetry.totalTime")} value={formatMs(r.totalLatencyMs)} />
-                <StatCell label={t("executionTelemetry.memory")} value={formatMB(r.peakRssBytes)} />
+                <StatCell label={t("executionTelemetry.tokPerSec")} value={r.tokPerSec ? `${formatDecimal(r.tokPerSec, lang, 1)} tok/s` : "—"} />
+                <StatCell label={t("executionTelemetry.loadTime")} value={formatMs(r.modelLoadMs, lang)} />
+                <StatCell label={t("executionTelemetry.ttft")} value={formatMs(r.ttftMs, lang)} />
+                <StatCell label={t("executionTelemetry.totalTime")} value={formatMs(r.totalLatencyMs, lang)} />
+                <StatCell label={t("executionTelemetry.memory")} value={formatMB(r.peakRssBytes, lang)} />
                 <StatCell label={t("executionTelemetry.tokens")} value={r.tokensGenerated != null ? `${r.tokensGenerated}` : "—"} />
               </View>
               <Text style={styles.timestamp}>{formatDateTime(r.createdAt, displayLang(i18n.language))}</Text>
@@ -535,17 +537,17 @@ function RejectionsCard({ rows }: { rows: StoredRamRejection[] }) {
                 </Text>
               </View>
               <View style={styles.statsGrid}>
-                <StatCell label={t("executionTelemetry.rejections.needed")} value={formatMB(d.neededBytes)} />
-                <StatCell label={t("executionTelemetry.rejections.available")} value={formatMB(d.availableBytes)} />
-                <StatCell label={t("executionTelemetry.rejections.totalRam")} value={formatMB(d.totalRamBytes)} />
-                <StatCell label={t("executionTelemetry.rejections.rss")} value={formatMB(d.rssBytes)} />
+                <StatCell label={t("executionTelemetry.rejections.needed")} value={formatMB(d.neededBytes, lang)} />
+                <StatCell label={t("executionTelemetry.rejections.available")} value={formatMB(d.availableBytes, lang)} />
+                <StatCell label={t("executionTelemetry.rejections.totalRam")} value={formatMB(d.totalRamBytes, lang)} />
+                <StatCell label={t("executionTelemetry.rejections.rss")} value={formatMB(d.rssBytes, lang)} />
                 <StatCell
                   label={t("executionTelemetry.rejections.free")}
-                  value={d.availBytes != null ? formatMB(d.availBytes) : "—"}
+                  value={d.availBytes != null ? formatMB(d.availBytes, lang) : "—"}
                 />
                 <StatCell
                   label={t("executionTelemetry.rejections.threshold")}
-                  value={d.thresholdBytes != null ? formatMB(d.thresholdBytes) : "—"}
+                  value={d.thresholdBytes != null ? formatMB(d.thresholdBytes, lang) : "—"}
                 />
                 <StatCell
                   label={t("executionTelemetry.rejections.context")}
@@ -598,7 +600,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...calmShadows.none,
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
-  headerIcon: { fontFamily: fontFamilies.sans, fontSize: 20 },
   closeBtn: {
     paddingHorizontal: calmSpacing.cozy,
     paddingVertical: calmSpacing.tight,
@@ -607,7 +608,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
-  headerSubtitle: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
+  headerSubtitle: { ...typography.ui.caption, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   actionsRow: {
     flexDirection: "row",
     gap: calmSpacing.cozy,
@@ -648,12 +649,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   modelLabel: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
-  outcomeLabel: { ...typography.mono.xs, fontSize: 12, fontWeight: "800" },
+  outcomeLabel: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "800" },
   // Auditoría UI (2026-12-15): con las etiquetas traducidas («Investigación ·
   // Ya cargado · Ruta adaptativa») la línea no cabe en 360 dp; envuelve.
   rowMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: calmSpacing.cozy },
-  metaText: { ...typography.mono.xs, fontSize: 12, color: colors.text.dim },
-  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: 12 },
+  metaText: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim },
+  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12) },
   adaptiveTag: { flexDirection: "row", alignItems: "center", gap: calmSpacing.tight },
   // 0.1.119 (foto del dueño, Tab A9+ con letra grande): las etiquetas
   // (monoespaciada de 8 px, sin ancho) se salían de su casilla y se
@@ -664,7 +665,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   statCell: { width: "33.33%", paddingRight: 8, gap: 2 },
   statValue: { ...typography.mono.sm, color: colors.text.primary, fontWeight: "700", fontVariant: ["tabular-nums"] },
   statLabel: { ...typography.ui.caption, color: colors.text.secondary },
-  timestamp: { ...typography.mono.xs, fontSize: 12, color: colors.text.dim, textAlign: "right" },
+  timestamp: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim, textAlign: "right" },
   routerCard: {},
   emptyInline: { paddingVertical: calmSpacing.comfortable },
   leakBox: { gap: calmSpacing.tight, paddingTop: calmSpacing.tight },

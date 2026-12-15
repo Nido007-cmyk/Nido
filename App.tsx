@@ -47,7 +47,7 @@ import {
   ensureUnlocked,
   lockNow,
 } from "./src/security/biometricGate";
-import { isPermissionFlowActive } from "./src/p2p/permissionGuard";
+import { isPermissionFlowActive, permissionAwayExpired } from "./src/p2p/permissionGuard";
 import { loadFeatureFlags } from "./src/config/featureFlags";
 import { fontFamilies } from "./src/ui/theme/typography";
 
@@ -264,7 +264,7 @@ async function installFirstRunPacks(): Promise<void> {
  * curso. Se cancela si la app pasa a segundo plano. Nunca bloquea nada.
  */
 const REVERIFY_DELAY_MS = 3 * 60 * 1000;
-function scheduleRotatingReverify(): void {
+function scheduleRotatingReverify(onCorrupt: () => void): void {
   setTimeout(() => {
     void (async () => {
       const controller = new AbortController();
@@ -290,6 +290,10 @@ function scheduleRotatingReverify(): void {
           signal: controller.signal,
         });
         if (outcome.kind !== "skipped") console.log("[startup] re-verificación rotatoria:", JSON.stringify(outcome));
+        // Auditoría 2026-12-15 (MF11): el archivo dañado ya se borró; la
+        // app tiene que enterarse para no dejar el chat sobre un modelo
+        // que no existe.
+        if (outcome.kind === "corrupt") onCorrupt();
       } catch (e) {
         console.warn("[startup] re-verificación rotatoria:", e instanceof Error ? e.message : String(e));
       } finally {
@@ -355,6 +359,19 @@ function AppContent() {
   // segundo plano y temporizador que lo cierra por completo.
   const strictBackgroundAtRef = useRef(0);
   const strictTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Auditoría 2026-12-15 (MS6): salida a segundo plano durante un flujo de permiso.
+  const permissionAwayAtRef = useRef(0);
+
+  /**
+   * Auditoría 2026-12-15 (MF11): si la verificación de fondo borra un
+   * modelo necesario cuando la persona ya desbloqueó, el chat se quedaba
+   * abierto sobre un modelo que ya no existe y cada mensaje fallaba. Ahora
+   * la app vuelve al asistente de modelos, que ofrece descargarlo otra vez.
+   */
+  const leaveChatForMissingModel = () => {
+    setModelsReady(false);
+    if (screenRef.current === "chat") setScreen("required-setup");
+  };
 
   /** Arranque normal: rutinas, modelos y gate biométrico. */
   const finishStartup = async () => {
@@ -401,6 +418,11 @@ function AppContent() {
     });
     // Rutinas proactivas locales: notificaciones, vencidos, resumen diario.
     runStartupRoutines();
+    // Auditoría 2026-12-15 (MS3): copias en claro que el selector de
+    // archivos dejó en la caché si la app se cerró a medias.
+    void import("./src/services/pickedFileCleanup")
+      .then((m) => m.purgePickerCache())
+      .catch(() => undefined); // silencio-justificado: limpieza de mejor esfuerzo
     try {
       // Meta #2 (update integrity): el catálogo de descargas debe estar
       // firmado por la clave de manifiestos de NIDO antes de confiar en sus
@@ -424,13 +446,20 @@ function AppContent() {
           .then((verified) => {
             // Un archivo que no pasó la verificación ya se borró en
             // statusOf: el desbloqueo lleva al asistente, no al chat.
-            if (!verified) setModelsReady(false);
+            if (!verified) leaveChatForMissingModel();
           })
           .catch((e: unknown) => {
             console.warn("[startup] verificación de modelos en segundo plano:", e instanceof Error ? e.message : String(e));
           });
       }
-      scheduleRotatingReverify();
+      scheduleRotatingReverify(() => {
+        void modelManager
+          .requiredModelsPresentBySize()
+          .then((stillReady) => {
+            if (!stillReady) leaveChatForMissingModel();
+          })
+          .catch(() => leaveChatForMissingModel());
+      });
     } catch (e) {
       // GAP-1 fix: si requiredModelsPresent() lanza (error de filesystem),
       // no quedarse en spinner infinito — mostrar error honesto con retry.
@@ -603,11 +632,15 @@ function AppContent() {
       // pero el modo máxima seguridad (nivel B) SÍ sigue contando: si el
       // usuario se va a otra app desde el selector, NIDO se cierra igual tras
       // la espera elegida (mínimo 30 s, mucho más que un diálogo de permiso).
-      const permissionFlow = isPermissionFlowActive();
+      let permissionFlow = isPermissionFlowActive();
       if (s === "background") {
         if (!permissionFlow) {
           lockNow();
           lastInactiveAtRef.current = 0;
+        } else if (!permissionAwayAtRef.current) {
+          // Auditoría 2026-12-15 (MS6): desde cuándo está fuera durante
+          // el flujo de permiso, para no saltarse el bloqueo sin tope.
+          permissionAwayAtRef.current = Date.now();
         }
         // Nivel B: si está activo, cerrar NIDO por completo tras la espera
         // elegida (borra la llave y todo lo descifrado de la memoria).
@@ -656,6 +689,12 @@ function AppContent() {
               /* sin bóveda: nada que hacer */
             }
           })();
+        }
+        const awayAt = permissionAwayAtRef.current;
+        permissionAwayAtRef.current = 0;
+        if (permissionFlow && permissionAwayExpired(awayAt, Date.now())) {
+          // Fuera más del tope: se bloquea como cualquier vuelta.
+          permissionFlow = false;
         }
         if (permissionFlow) return;
         const inactiveAt = lastInactiveAtRef.current;

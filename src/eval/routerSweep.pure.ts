@@ -156,6 +156,13 @@ export const PENDING_ROUTES: readonly string[] = [
   "noteStarterFill",
   "reminderStarterFill",
   "messageStarterFill",
+  // Auditoría 2026-12-15 (paridad con PC, §B-396): los desenlaces de
+  // la petición a otro aparato sin contacto y de la habilidad sin
+  // nombre tienen regresión propia trilingüe en
+  // src/agent/loop/toolRouter.paridad1215.test.ts; este barrido sin
+  // estado no los produce.
+  "nidoSendNoContact",
+  "skillUseUnnamed",
 ];
 
 // ------------------------------------------------------------ plantillas

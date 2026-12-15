@@ -31,7 +31,9 @@ const store = vi.hoisted(() => ({
   reminders: [] as Array<{ text: string; dueAt?: string }>,
 }));
 
-vi.mock("../memory/memoryStore", () => ({
+vi.mock("../memory/memoryStore", () => {
+  // Auditoría 2026-12-15 (MF12): el store real devuelve también si lo creó.
+  const m: Record<string, any> = {
   savePerson: vi.fn(async (p: { name: string; relationship?: string; notes?: string }) => {
     store.people.push(p);
     return p;
@@ -44,7 +46,10 @@ vi.mock("../memory/memoryStore", () => ({
     store.reminders.push(r);
     return { id: `r${store.reminders.length}`, ...r };
   }),
-}));
+  };
+  m.saveReminderWithStatus = async (r: any) => ({ reminder: await m.saveReminder(r), created: true });
+  return m;
+});
 
 function fakeEngine(): AgentEngine & { calls: unknown[][] } {
   const calls: unknown[][] = [];

@@ -413,6 +413,11 @@ object NotifyEngine {
       .setContentTitle(request.title)
       .setContentText(request.body)
       .setStyle(Notification.BigTextStyle().bigText(request.body))
+      // Auditoría 2026-12-15 (MS1): oculto en la pantalla de bloqueo en
+      // CADA aviso. La visibilidad SECRET de los canales no basta: muchas
+      // versiones de Android solo la respetan si la persona la fijó a mano
+      // en Ajustes, y el aviso salía con su texto visible sin desbloquear.
+      .setVisibility(Notification.VISIBILITY_SECRET)
     try {
       notificationManager(ctx).notify(request.identifier, NOTIFY_ID, builder.build())
     } catch (e: SecurityException) {
