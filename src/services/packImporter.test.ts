@@ -514,3 +514,30 @@ describe("packImporter · un cierre a mitad de promover un pack importado", () =
     expect(h.files.get(`${h.DOCS}corpus/${NAME}`)).toEqual(bytes);
   });
 });
+
+describe("auditoría 2026-12-15 (MS3): las copias del selector no se quedan en la caché", () => {
+  it("un archivo que no es un pack se rechaza y su copia se borra", async () => {
+    const copy = `${h.CACHE}DocumentPicker/x1/foto.jpg`;
+    h.files.set(copy, new Uint8Array([1, 2, 3]));
+    h.state.pickerResults = [];
+    h.state.pickerResult = { canceled: false, assets: [{ uri: copy, name: "foto.jpg", size: 3 }] };
+    const out = await importPackFromFile(async () => true);
+    expect(out).toEqual({ status: "rejected", reason: "not-a-pack" });
+    expect(h.files.has(copy)).toBe(false);
+  });
+
+  it("un pack sin manifiesto se rechaza y se borran las copias de los dos selectores", async () => {
+    const pack = `${h.CACHE}DocumentPicker/x2/guia.sqlite`;
+    const other = `${h.CACHE}DocumentPicker/x3/otra.json`;
+    h.files.set(pack, new Uint8Array([1, 2, 3]));
+    h.files.set(other, new Uint8Array([4]));
+    h.state.pickerResults = [
+      { canceled: false, assets: [{ uri: pack, name: "guia.sqlite", size: 3 }] },
+      { canceled: false, assets: [{ uri: other, name: "otra.json", size: 1 }] },
+    ];
+    const out = await importPackFromFile(async () => true);
+    expect(out).toEqual({ status: "rejected", reason: "missing-manifest" });
+    expect(h.files.has(pack)).toBe(false);
+    expect(h.files.has(other)).toBe(false);
+  });
+});

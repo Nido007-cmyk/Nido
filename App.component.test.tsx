@@ -490,6 +490,43 @@ describe("App · lector de guías sin modelo (integración)", () => {
     }
   });
 
+  it("auditoría 2026-12-15 (MS6): con el selector abierto, volver tras más de 5 minutos fuera pide el desbloqueo", async () => {
+    mockState.modelsReady = true;
+    const guard = jest.requireActual("./src/p2p/permissionGuard") as typeof import("./src/p2p/permissionGuard");
+    let t0 = 1_000_000;
+    const nowSpy = jest.spyOn(Date, "now").mockImplementation(() => t0);
+    let endPicker: () => void = () => {};
+    try {
+      await renderApp();
+      expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+      mockLockNow.mockClear();
+      // El selector de archivos sigue abierto todo el rato.
+      void guard.withPermissionRequest(() => new Promise<void>((r) => (endPicker = r)));
+      await act(async () => { fireAppState("background"); await Promise.resolve(); });
+      // Vuelve enseguida: sin bloqueo (el flujo de siempre).
+      t0 += 30_000;
+      await act(async () => { fireAppState("active"); await Promise.resolve(); });
+      expect(mockLockNow).not.toHaveBeenCalled();
+      expect(screen.queryByText("CHAT-MARKER")).toBeTruthy();
+      // Se va otra vez y vuelve 6 minutos después: bloqueo (la biometría
+      // queda pendiente para que el gate se vea).
+      mockState.ensureUnlockedImpl = () => new Promise<void>(() => {});
+      await act(async () => { fireAppState("background"); await Promise.resolve(); });
+      t0 += 6 * 60_000;
+      await act(async () => { fireAppState("active"); await Promise.resolve(); });
+      expect(mockLockNow).toHaveBeenCalled();
+      nowSpy.mockRestore();
+      expect(await screen.findByText(en.lockScreen.title)).toBeTruthy();
+    } finally {
+      endPicker();
+      nowSpy.mockRestore();
+      // El selector termina aquí: sin esto, su ventana de gracia de 5 s
+      // seguiría abierta en la prueba siguiente y taparía su bloqueo.
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      guard.__resetPermissionGuardForTests();
+    }
+  });
+
   it("0.1.86: con la app ya configurada, la entrada desde el chat abre el lector con los packs, y cerrar vuelve al chat", async () => {
     mockState.modelsReady = true;
     await renderApp();

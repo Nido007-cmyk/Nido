@@ -1358,7 +1358,7 @@
     "dekCopyPrompt": "TU CLAVE (cópiala y guárdala separada del respaldo):",
     "dekWarning": "Sin esta clave el respaldo es inútil.",
     "copyKey": "Copiar clave",
-    "keyCopiedNote": "Clave copiada. Se borrará del portapapeles en 60 segundos.",
+    "keyCopiedNote": "Clave copiada. NIDO la borra del portapapeles a los 60 segundos, o al volver a NIDO si saliste antes.",
     "understood": "Entendido",
     "dekFraudWarning": "NIDO nunca te pedirá esta clave. No la compartas con nadie, ni siquiera con supuesto soporte técnico.",
     "createButton": "Crear respaldo",

@@ -165,7 +165,7 @@ describe("Pack Sharing E2E: dos NIDO", () => {
       id: "pack-legit",
       name: "Legit",
       description: "Legit pack",
-      sizeBytes: 100,
+      sizeBytes: Buffer.from(legitContent).length,
       hash: legitHash,
       chunkCount: 1,
       senderId: SENDER_PK,

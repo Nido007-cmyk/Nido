@@ -1222,6 +1222,21 @@ const readPickedFileHandler: ToolHandler = async () => {
       return L("No elegiste ningún archivo.", "You didn't choose any file.", "Você não escolheu nenhum arquivo.");
     }
     const asset = picked.assets[0];
+    // Auditoría 2026-12-15 (MS3): la copia en claro del selector se borra
+    // al terminar, se haya podido leer o no.
+    try {
+      return await readPickedAsset(asset);
+    } finally {
+      const { discardPickedFiles } = await import("../../services/pickedFileCleanup");
+      await discardPickedFiles([asset.uri]);
+    }
+  } catch (e) {
+    return `${L("No pude leer el archivo: ", "I couldn't read the file: ", "Não consegui ler o arquivo: ")}${e instanceof Error ? e.message : String(e)}`;
+  }
+};
+
+async function readPickedAsset(asset: { uri: string; name?: string | null; size?: number | null }): Promise<string> {
+  {
     const fallbackName = asset.name ?? L("archivo", "file", "arquivo");
     if (asset.size != null && asset.size > MAX_PICKED_FILE_BYTES) {
       return L(
@@ -1244,10 +1259,8 @@ const readPickedFileHandler: ToolHandler = async () => {
     const shown = text.slice(0, 8000);
     const shownName = asset.name ?? L("sin nombre", "unnamed", "sem nome");
     return `${L(`Archivo «${shownName}»`, `File “${shownName}”`, `Arquivo «${shownName}»`)} (${Math.round(buf.byteLength / 1024)} KB):\n${shown}${text.length > shown.length ? L("\n…(recortado)", "\n…(trimmed)", "\n…(cortado)") : ""}`;
-  } catch (e) {
-    return `${L("No pude leer el archivo: ", "I couldn't read the file: ", "Não consegui ler o arquivo: ")}${e instanceof Error ? e.message : String(e)}`;
   }
-};
+}
 
 // ---------------------------------------------------------------- Fase D
 // Skills reutilizables e intérprete de datos.
