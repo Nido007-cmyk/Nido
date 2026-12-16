@@ -62,7 +62,9 @@
       "corpus": "Corpus",
       "speech": "Voz",
       "vision": "Visão",
-      "projector": "Projetor"
+      "projector": "Projetor",
+      "tts": "Leitura",
+      "voice": "Voz de leitura"
     },
     "default": "Padrão",
     "compat": {
@@ -100,7 +102,9 @@
     "measuredBasis_other": "A mediana das últimas {{count}} gerações deste modelo neste aparelho",
     "provenHere": "Testado neste aparelho: respondeu com {{ctx}} tokens de contexto",
     "speechReadyNote": "Pronto: o ditado o usa primeiro",
-    "photoReadyNote": "Pronto para fotos"
+    "photoReadyNote": "Pronto para fotos",
+    "ttsReadyNote": "Pronto: a leitura em voz alta o usa com a voz do seu idioma",
+    "voiceReadyNote": "Pronta: a leitura em voz alta a usa com o Kokoro"
   },
   "modelLoadErrorCard": {
     "corrupt": {
@@ -389,7 +393,7 @@
     "unavailable": "Indisponível neste dispositivo",
     "unavailableNote": "Nenhum serviço de reconhecimento de voz do sistema foi encontrado, algo comum no GrapheneOS e em versões sem Google. Baixe o modelo de voz Whisper desta seção para ditar sem depender dele.",
     "readAloudLabel": "Leitura em voz alta",
-    "readAloudValue": "Lê as respostas do assistente com a voz do sistema. O NIDO descarta as vozes que o seu motor de voz marca como de rede e prefere as que funcionam no telefone; se o motor não informar, pode usar uma voz que envia o texto pela internet.",
+    "readAloudValue": "Lê as respostas do assistente em voz alta. Com o Kokoro e a voz do seu idioma baixados, usa essa voz no telefone. Se não, usa a voz do sistema: o NIDO descarta as vozes que o seu motor de voz marca como de rede e prefere as que funcionam no telefone; se o motor não informar, pode usar uma voz que envia o texto pela internet.",
     "engineOnDevice": "Reconhecedor no telefone: o áudio não sai daqui",
     "engineSystem": "Só o serviço de voz do sistema (do Google ou do fabricante): pode enviar o áudio pela internet",
     "onDeviceOnlyLabel": "Só reconhecimento no telefone",
@@ -397,7 +401,12 @@
     "onlineOnlyNote": "Este telefone não tem reconhecedor de voz no telefone, então o ditado está desligado. Se aceitar que o serviço do sistema possa enviar o seu áudio pela internet, desligue «Só reconhecimento no telefone».",
     "engineWhisper": "Whisper no telefone: o áudio não sai daqui (se não couber na memória naquele momento, usa-se o reconhecedor do Android)",
     "whisperLabel": "Ditado com Whisper (sem internet)",
-    "whisperValue": "Um modelo de voz de uns 148 MB que entende espanhol, inglês e português e funciona em qualquer telefone, sem depender do reconhecedor do Android. Com ele baixado, o ditado o usa primeiro."
+    "whisperValue": "Um modelo de voz de uns 148 MB que entende espanhol, inglês e português e funciona em qualquer telefone, sem depender do reconhecedor do Android. Com ele baixado, o ditado o usa primeiro.",
+    "kokoroLabel": "Voz natural com Kokoro (sem internet)",
+    "kokoroValue": "Um modelo de voz de uns 177 MB que lê as respostas com uma voz neural, no telefone. Precisa também da voz do seu idioma (meio mega cada uma). Com os dois baixados, a leitura em voz alta os usa primeiro; se não couberem na memória naquele momento, lê a voz do sistema.",
+    "readAloudEngineLabel": "Voz de leitura",
+    "readAloudEngineKokoro": "Kokoro no telefone: o texto não sai daqui (se não couber na memória naquele momento, usa-se a voz do sistema)",
+    "readAloudEngineSystem": "A voz do sistema"
   },
   "interfaceSettings": {
     "hapticFeedbackLabel": "Feedback tátil",
@@ -2540,7 +2549,11 @@
     "minimum": "Só os modelos. Usa a base de conhecimento integrada de 858 temas (cópia da Wikipédia de 1º de novembro de 2026), sem transferências extras.",
     "standard": "+ 1.000 temas tirados da Wikipédia e os guias de primeiros socorros, desastres e sobrevivência do NIDO (~1,87 MB de transferência extra).",
     "full": "+ 5.000 temas tirados da Wikipédia no total e os guias de primeiros socorros, desastres e sobrevivência do NIDO (~4,40 MB de transferência extra).",
-    "encyclopedia": "Completo, mais os ~50.000 Artigos Vitais da Wikipédia (~169 MB de transferência extra)."
+    "encyclopedia": "Completo, mais os ~50.000 Artigos Vitais da Wikipédia (~169 MB de transferência extra).",
+    "kokoro-82m-fp16": "Lê as respostas em voz alta com uma voz natural, em espanhol, inglês e português. Funciona sem conexão. Precisa da voz do seu idioma.",
+    "kokoro-voice-es": "A voz em espanhol para o Kokoro.",
+    "kokoro-voice-en": "A voz em inglês para o Kokoro.",
+    "kokoro-voice-pt": "A voz em português do Brasil para o Kokoro."
   },
   "groundingBadge": {
     "verified": "Conferida com as fontes",

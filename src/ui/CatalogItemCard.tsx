@@ -143,9 +143,12 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
   // 0.1.126: el modelo de fotos y los proyectores de visión tampoco se
   // «usan»: la pregunta sobre una foto los toma solos si están.
   const isPhoto = item.kind === "vision" || item.kind === "projector";
+  // Voz Kokoro: el modelo y las voces tampoco se «usan»: con estar
+  // descargados, la lectura en voz alta los toma sola.
+  const isReadAloud = item.kind === "tts" || item.kind === "voice";
   const present = row?.present ?? false;
   const outdated = !present && (row?.outdated ?? false);
-  const effectivelyActive = isCorpus || isSpeech || isPhoto ? present : isActive;
+  const effectivelyActive = isCorpus || isSpeech || isPhoto || isReadAloud ? present : isActive;
 
   // INDEX-FIX 2026-10-11: "en tu base de conocimiento" solo cuando el
   // paquete está indexado de verdad, no con solo tener el archivo.
@@ -520,14 +523,14 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             </Pressable>
           )}
 
-          {present && !isCorpus && !isSpeech && !isPhoto && !isActive && activating && (
+          {present && !isCorpus && !isSpeech && !isPhoto && !isReadAloud && !isActive && activating && (
             <View style={styles.activeCheckRow}>
               <ActivityIndicator size="small" color={kc.accent} />
               <Text style={styles.activeNote}>{t("catalogItemCard.loadingModel")}</Text>
             </View>
           )}
 
-          {present && !isCorpus && !isSpeech && !isPhoto && !isActive && !activating && (
+          {present && !isCorpus && !isSpeech && !isPhoto && !isReadAloud && !isActive && !activating && (
             <Pressable accessibilityRole="button" accessibilityLabel={t("catalogItemCard.selectUse")}
               style={[styles.useBtn, busy && styles.disabled]}
               onPress={() => handleAction(() => onUse(item))}
@@ -578,7 +581,16 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             </View>
           )}
 
-          {present && !isCorpus && !isSpeech && !isPhoto && isActive && (
+          {present && isReadAloud && (
+            <View style={styles.activeCheckRow}>
+              <NidoIcon name="check" size={14} color={kc.accentText} />
+              <Text style={styles.activeNote}>
+                {t(item.kind === "tts" ? "catalogItemCard.ttsReadyNote" : "catalogItemCard.voiceReadyNote")}
+              </Text>
+            </View>
+          )}
+
+          {present && !isCorpus && !isSpeech && !isPhoto && !isReadAloud && isActive && (
             <View style={styles.activeCheckRow}>
               <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>{t("catalogItemCard.activeNote")}</Text>

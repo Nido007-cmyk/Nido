@@ -78,7 +78,9 @@
       "llm": "LLM",
       "projector": "Proyector",
       "speech": "Voz",
-      "vision": "Visión"
+      "vision": "Visión",
+      "tts": "Lectura",
+      "voice": "Voz de lectura"
     },
     "loadingModel": "Cargando modelo…",
     "removeAssetButton": "Eliminar recurso",
@@ -97,7 +99,9 @@
     "measuredBasis_other": "La mediana de las últimas {{count}} generaciones de este modelo en este aparato",
     "provenHere": "Probado en este aparato: respondió con {{ctx}} tokens de contexto",
     "speechReadyNote": "Listo: el dictado lo usa primero",
-    "photoReadyNote": "Listo para fotos"
+    "photoReadyNote": "Listo para fotos",
+    "ttsReadyNote": "Listo: la lectura en voz alta lo usa con la voz de tu idioma",
+    "voiceReadyNote": "Lista: la lectura en voz alta la usa con Kokoro"
   },
   "chatHeader": {
     "cycleTone": "Cambiar el tono del asistente",
@@ -847,7 +851,7 @@
     "unavailable": "No disponible en este dispositivo",
     "unavailableNote": "No se encontró ningún servicio de reconocimiento de voz del sistema, algo común en GrapheneOS y en versiones sin Google. Descarga el modelo de voz Whisper de esta sección para dictar sin depender de él.",
     "readAloudLabel": "Lectura en voz alta",
-    "readAloudValue": "Lee las respuestas del asistente con la voz del sistema. NIDO descarta las voces que tu motor de voz marca como de red y prefiere las que funcionan en el teléfono; si el motor no lo indica, puede usar una voz que mande el texto a internet.",
+    "readAloudValue": "Lee las respuestas del asistente en voz alta. Con Kokoro y la voz de tu idioma descargados, usa esa voz en el teléfono. Si no, usa la voz del sistema: NIDO descarta las voces que tu motor de voz marca como de red y prefiere las que funcionan en el teléfono; si el motor no lo indica, puede usar una voz que mande el texto a internet.",
     "engineOnDevice": "Reconocedor en el teléfono: el audio no sale de aquí",
     "engineSystem": "Solo el servicio de voz del sistema (de Google o del fabricante): puede mandar el audio a internet",
     "onDeviceOnlyLabel": "Solo reconocimiento en el teléfono",
@@ -855,7 +859,12 @@
     "onlineOnlyNote": "Este teléfono no tiene reconocedor de voz en el teléfono, así que el dictado está apagado. Si aceptas que el servicio del sistema pueda mandar tu audio a internet, apaga «Solo reconocimiento en el teléfono».",
     "engineWhisper": "Whisper en el teléfono: el audio no sale de aquí (si no cabe en la memoria de ese momento, se usa el reconocedor de Android)",
     "whisperLabel": "Dictado con Whisper (sin internet)",
-    "whisperValue": "Un modelo de voz de unos 148 MB que entiende español, inglés y portugués y funciona en cualquier teléfono, sin depender del reconocedor de Android. Con él descargado, el dictado lo usa primero."
+    "whisperValue": "Un modelo de voz de unos 148 MB que entiende español, inglés y portugués y funciona en cualquier teléfono, sin depender del reconocedor de Android. Con él descargado, el dictado lo usa primero.",
+    "kokoroLabel": "Voz natural con Kokoro (sin internet)",
+    "kokoroValue": "Un modelo de voz de unos 177 MB que lee las respuestas con una voz neuronal, en el teléfono. Necesita también la voz de tu idioma (medio mega cada una). Con los dos descargados, la lectura en voz alta los usa primero; si no caben en la memoria de ese momento, lee la voz del sistema.",
+    "readAloudEngineLabel": "Voz de lectura",
+    "readAloudEngineKokoro": "Kokoro en el teléfono: el texto no sale de aquí (si no cabe en la memoria de ese momento, se usa la voz del sistema)",
+    "readAloudEngineSystem": "La voz del sistema"
   },
   "lockScreen": {
     "title": "NIDO bloqueado",
@@ -2540,7 +2549,11 @@
     "minimum": "Solo los modelos. Usa la base de conocimiento integrada de 858 temas (copia de Wikipedia del 1 de noviembre de 2026), sin descargas extra.",
     "standard": "+ 1.000 temas más sacados de Wikipedia y las guías de primeros auxilios, desastres y supervivencia de NIDO (~1,87 MB de descarga extra).",
     "full": "+ 5.000 temas más sacados de Wikipedia en total y las guías de primeros auxilios, desastres y supervivencia de NIDO (~4,40 MB de descarga extra).",
-    "encyclopedia": "Completo, más los ~50.000 Artículos Vitales de Wikipedia (~169 MB de descarga extra)."
+    "encyclopedia": "Completo, más los ~50.000 Artículos Vitales de Wikipedia (~169 MB de descarga extra).",
+    "kokoro-82m-fp16": "Lee las respuestas en voz alta con una voz natural, en español, inglés y portugués. Funciona sin conexión. Necesita la voz de tu idioma.",
+    "kokoro-voice-es": "La voz en español para Kokoro.",
+    "kokoro-voice-en": "La voz en inglés para Kokoro.",
+    "kokoro-voice-pt": "La voz en portugués de Brasil para Kokoro."
   },
   "groundingBadge": {
     "verified": "Comprobada con las fuentes",

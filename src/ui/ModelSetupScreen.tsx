@@ -53,6 +53,7 @@ import { CorpusSettingsTab } from "./CorpusSettingsTab";
 import { PersonalitySettings } from "./PersonalitySettings";
 import { UsageStatsContent } from "./UsageStatsContent";
 import { VoiceSettings } from "./VoiceSettings";
+import { kokoroLangFor, kokoroModelAsset, kokoroVoiceAsset, kokoroVoiceAssets } from "../voice/kokoro/engine";
 import { MemorySettings } from "./MemorySettings";
 import { AccordionSection } from "./AccordionSection";
 import { HardwareProtectionCard } from "./HardwareProtectionCard";
@@ -1149,14 +1150,44 @@ export function ModelSetupScreen(props: Props) {
             </View>
           </AccordionSection>
         )}
-        {match(t("modelSetupScreen.sections.voice"), t("voiceSettings.title"), t("voiceSettings.readAloudLabel")) && (
+        {match(t("modelSetupScreen.sections.voice"), t("voiceSettings.title"), t("voiceSettings.readAloudLabel"), t("voiceSettings.kokoroLabel")) && (
           <AccordionSection key={`9-${searchKey}`} defaultOpen={searching} icon="mic" title={t("modelSetupScreen.sections.voice")}>
             {(() => {
               // 0.1.125: Whisper (dictado sin internet) vive en Voz, con la
               // misma tarjeta y las mismas acciones que el resto del catálogo.
               const whisper = MODEL_CATALOG.find((m) => m.kind === "speech");
+              // Voz Kokoro: el modelo y las tres voces, con las mismas
+              // tarjetas. La lectura la usa cuando están el modelo y la voz
+              // del idioma de la app.
+              const kokoroModel = kokoroModelAsset();
+              const kokoroLang = kokoroLangFor(i18n.language);
+              const kokoroVoice = kokoroLang ? kokoroVoiceAsset(kokoroLang) : undefined;
+              const kokoroItems = [kokoroModel, ...kokoroVoiceAssets()].filter((m): m is CatalogModel => m !== undefined);
               return (
                 <VoiceSettings
+                  kokoroReady={
+                    !!kokoroModel && !!kokoroVoice && (getRow(kokoroModel)?.present ?? false) && (getRow(kokoroVoice)?.present ?? false)
+                  }
+                  kokoroCards={
+                    kokoroItems.length > 0 ? (
+                      <>
+                        {kokoroItems.map((item) => (
+                          <CatalogItemCard
+                            key={item.id}
+                            item={item}
+                            row={getRow(item)}
+                            isActive={false}
+                            onDownload={download}
+                            onUse={useModel}
+                            onRemove={remove}
+                            onDiscardPartial={discardPartial}
+                            activating={false}
+                            busy={activatingId !== null}
+                          />
+                        ))}
+                      </>
+                    ) : undefined
+                  }
                   whisperPresent={whisper ? (getRow(whisper)?.present ?? false) : false}
                   whisperCard={
                     whisper ? (

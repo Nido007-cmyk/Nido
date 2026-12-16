@@ -35,14 +35,15 @@ There is exactly **one download funnel**: `src/models/ModelManager.ts`
 calls `createDownloadResumable` from expo-file-system (two call
 sites), driven by `src/services/downloadManager.ts`. Every
 download in the app goes through it, and every destination comes
-from the signed catalog in `src/models/manifest.ts` — 33 SHA-256
-pins and 11 pinned source revisions in that file today.
+from the signed catalog in `src/models/manifest.ts` — 41 `sha256`
+fields and 18 pinned `revision` fields in that file today.
 
 | Surface | Destination | Trigger | Verification |
 |---|---|---|---|
 | Chat models (LLM) | `huggingface.co` — the catalog's repos (bartowski, unsloth, LiquidAI, google) | The person's tap: the setup wizard's required downloads, or a model's download button in Settings | SHA-256 per file in the catalog; Hugging Face downloads resolve a **pinned commit revision**, never the mutable branch |
 | Embedding models | `huggingface.co` (CompendiumLabs bge-small) and the project's GitHub releases (multilingual e5) | The person's tap: turning on a search feature, or its card in Settings | SHA-256 per file in the catalog; pinned revision where the source is Hugging Face |
 | Knowledge packs | `github.com/Nido007-cmyk/Nido/releases` (knowledge-packs v17, v16, v6) | The person's tap on a pack in Settings | SHA-256 per file in the catalog |
+| Reading voice (Kokoro) | The model: `github.com/thewh1teagle/kokoro-onnx/releases` (model-files-v1.0, the fp16 file). The three voices: `huggingface.co` (onnx-community/Kokoro-82M-v1.0-ONNX) | The person's tap on its card in Settings › Voice | SHA-256 and size per file in the catalog; pinned revision for the voices |
 | Corpus indexes | `raw.githubusercontent.com/Nido007-cmyk/Nido` (`corpus-standard.json`, `corpus-full.json`) | The person's tap on a corpus download in Settings | SHA-256 per entry in the catalog |
 | A model the person adds from Hugging Face | `huggingface.co`, at the address the person supplies | The person's own add and download gestures | The trust gate: the download is checked against the SHA-256 the person confirms for that source before the model can load |
 | Opening a link | The system browser, outside the app | The person's tap, after the confirmation card | Not an app call: the app hands one allow-listed scheme to the OS and fetches nothing itself |

@@ -11,6 +11,8 @@ import { classifyIntent } from "../../src/agent/loop/intent";
 import { extractToolAction, searchNotes, titleMatcher } from "../../src/agent/loop/toolRouter";
 import { extractCalcAction, extractReminderAction, extractTimerAction } from "../../src/agent/loop/actionRouter";
 import { extractContactAction } from "../../src/agent/loop/contactRouter";
+import { utteranceSteps } from "../../src/voice/kokoro/phonemize";
+import { phonemize } from "phonemize";
 declare const print: (s: string) => void;
 for (const N of [4000, 8000, 16000]) {
 const shapes: Record<string, string> = {
@@ -77,5 +79,31 @@ for (const k in QUERIES) {
     try { fn(); } catch (err) { print("ERR run/" + name + " " + k + " " + err); }
     const d = Date.now() - t;
     print((d > 20 ? "SLOW " : "ok ") + "4000 run/" + name + "/" + k + " " + d + " ms");
+  }
+}
+
+// Voz Kokoro: preparar una respuesta para leerla (cifras a palabras y
+// fonemas) corre en el hilo de la interfaz por tramos, cediendo el turno
+// entre uno y otro (src/voice/kokoro/phonemize.ts). Lo que cuenta es el
+// tramo más largo: es lo que la pantalla se queda parada.
+const K = 4000;
+const kshapes: Record<string, string> = {
+  digits: "1".repeat(K), digit_dots: "1.".repeat(K / 2), digit_commas: "1,".repeat(K / 2), times: "12:30 ".repeat(K / 6),
+  money: "$1".repeat(K / 2), percent: "1%".repeat(K / 2), letters: "a".repeat(K), capitals: "A".repeat(K),
+  word_sp: "a ".repeat(K / 2), abbrev: "Dr. ".repeat(K / 4), phones: "555-123-".repeat(K / 8), years: "1990 ".repeat(K / 5),
+  ordinals: "1st 1º ".repeat(K / 7), spaces: "a" + " ".repeat(K) + "b", dots: ".".repeat(K),
+  prose: "La fiebre suele bajar con reposo. If it lasts more than three days, see a doctor. ".repeat(Math.ceil(K / 82)).slice(0, K),
+};
+for (const lang of ["es", "en", "pt"] as const) {
+  for (const k in kshapes) {
+    let worst = 0;
+    let t = Date.now();
+    try {
+      for (const _ of utteranceSteps(kshapes[k], lang, lang === "en" ? phonemize : undefined)) {
+        worst = Math.max(worst, Date.now() - t);
+        t = Date.now();
+      }
+    } catch (err) { print("ERR kokoro-" + lang + " " + k + " " + err); }
+    print((worst > 20 ? "SLOW " : "ok ") + K + " kokoro-" + lang + "/" + k + " " + worst + " ms");
   }
 }
