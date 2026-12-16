@@ -49,6 +49,8 @@ Every local Wi-Fi connection also appears in the network log.
 
 If you download the Whisper speech model (about 148 MB, from Settings), dictation uses it first: the audio is recorded to a temporary file, turned into text on your phone and deleted after the session, and never leaves the phone. Without that model, by default, voice dictation only works with a speech recognizer that runs on your phone (Android 12 or later, when the phone has one), so the audio never leaves it. If your phone only has the system speech service (Google's or the manufacturer's), dictation stays off unless you turn off Settings › Voice › "On-device recognition only". That service may send your audio over the internet and process it according to its own policy.
 
+Conversation mode (the Conversation chip in the chat) uses this same dictation, with the same rules: it listens, stops recording by itself when you finish speaking, answers out loud and listens again, and it adds no network use of its own. It never listens while it speaks, and it stops when you tap End, say "stop", stay silent twice in a row, leave the app, or when an answer needs a tap on the screen.
+
 Read aloud uses the Kokoro voice if you download it (Settings › Voice: the Kokoro model, about 177 MB, and the voice for your language, about half a megabyte): the text is turned into sound on your phone and never leaves it. Without it, or when it does not fit in the memory free at that moment, read aloud uses the system voice, which may send the text over the internet depending on the speech engine (Settings › Voice explains how NIDO chooses among its voices).
 
 Reading answers aloud uses your phone's system voice engine. NIDO skips the voices the engine marks as network voices and prefers the ones that run on the phone. Not every engine says which is which: with one that doesn't, the voice it uses may send the text over the internet.
@@ -60,7 +62,7 @@ Reading answers aloud uses your phone's system voice engine. NIDO skips the voic
 - **Network state and local Wi-Fi**: reading the state of the network and joining the local multicast group, so two NIDOs on the same Wi-Fi or hotspot can find each other for the backup route above. Android grants these at install too, with no dialog.
 - **Display over other apps is blocked**: on Android 12 and later NIDO asks the system to hide other apps' overlays while it is on screen, so nobody can draw a fake button over a confirmation.
 - **Location** (on older Android versions): required by Android to scan for Bluetooth devices. NIDO does not read your location.
-- **Microphone**: voice input, only while you hold dictation open.
+- **Microphone**: voice input, only while you hold dictation open, or while conversation mode is on and NIDO is listening (never while it speaks).
 - **Camera, only if you turn it on in CPR practice**: to measure the rate of your chest compressions on a cushion or manikin. Each frame is reduced on the spot to a few numbers (how much the picture moved) and dropped. No image is stored, shown or sent, and the camera turns off when the practice stops.
 - **Notifications**: reminders, the optional daily summary, and a notice when a NIDO message arrives with the app in the background. None of them shows on the lock screen: you see them after unlocking the phone. The message notice never shows who wrote or what: only "New NIDO message".
 - **Exact alarms**: so a reminder fires at the time you set, not when Android finds it convenient. Android asks you to allow this in its own settings screen.
@@ -146,6 +148,8 @@ Cada conexión por Wi-Fi local también aparece en el registro de red.
 
 Si descargas el modelo de voz Whisper (unos 148 MB, desde Ajustes), el dictado lo usa primero: el audio se graba en un archivo temporal, se pasa a texto en tu teléfono y se borra al terminar la sesión, y nunca sale del teléfono. Sin ese modelo, por defecto, el dictado solo funciona con un reconocedor de voz que trabaja en tu teléfono (Android 12 o posterior, si el teléfono lo tiene), así que el audio no sale de él. Si tu teléfono solo tiene el servicio de voz del sistema (de Google o del fabricante), el dictado queda apagado salvo que apagues Ajustes › Voz › «Solo reconocimiento en el teléfono». Ese servicio puede mandar tu audio a internet y tratarlo según su propia política.
 
+El modo conversación (el chip Conversación del chat) usa este mismo dictado, con las mismas reglas: escucha, deja de grabar solo cuando terminas de hablar, responde en voz alta y vuelve a escuchar, y no usa la red por su cuenta. Nunca escucha mientras habla, y se cierra cuando tocas Terminar, dices «terminar», te quedas callado dos veces seguidas, sales de la app o una respuesta necesita un toque en la pantalla.
+
 La lectura en voz alta usa la voz Kokoro si la descargas (Ajustes › Voz: el modelo Kokoro, unos 177 MB, y la voz de tu idioma, de medio mega): el texto se convierte en sonido en tu teléfono y nunca sale de él. Sin ella, o si no cabe en la memoria libre en ese momento, la lectura usa la voz del sistema, que según el motor de voz puede mandar el texto a internet (Ajustes › Voz explica cómo elige NIDO entre sus voces).
 
 ## Permisos
@@ -155,7 +159,7 @@ La lectura en voz alta usa la voz Kokoro si la descargas (Ajustes › Voz: el mo
 - **Estado de la red y Wi-Fi local**: leer el estado de la red y unirse al grupo multicast local, para que dos NIDO en el mismo Wi-Fi o punto de acceso puedan encontrarse por la ruta de respaldo. Android también los concede al instalar, sin diálogo.
 - **Superposiciones bloqueadas**: en Android 12 y posteriores NIDO pide al sistema ocultar las capas de otras apps mientras está en pantalla, para que nadie pueda dibujar un botón falso sobre una confirmación.
 - **Ubicación** (en versiones antiguas de Android): Android la exige para buscar dispositivos Bluetooth. NIDO no lee tu ubicación.
-- **Micrófono**: entrada por voz, solo mientras dictas.
+- **Micrófono**: entrada por voz, solo mientras dictas, o con el modo conversación abierto mientras NIDO te escucha (nunca mientras habla).
 - **Cámara, solo si la activas en la práctica de RCP**: para medir el ritmo de tus compresiones sobre un cojín o un maniquí. Cada fotograma se reduce al momento a unos pocos números (cuánto se movió la imagen) y se descarta. Ninguna imagen se guarda, se muestra ni se envía, y la cámara se apaga cuando la práctica se detiene.
 - **Notificaciones**: recordatorios, el resumen diario si lo activas y un aviso cuando llega un mensaje NIDO con la app en segundo plano. Ninguno sale en la pantalla de bloqueo: los ves al desbloquear el teléfono. El aviso de mensaje nunca muestra quién escribe ni qué: solo «Nuevo mensaje NIDO».
 - **Alarmas exactas**: para que un recordatorio suene a la hora que fijaste, no cuando Android lo crea oportuno. Android te pide permitirlo en su propia pantalla de ajustes.

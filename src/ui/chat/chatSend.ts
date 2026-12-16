@@ -29,6 +29,7 @@ import { getChosenEmergencyRegion, getPersonalityId, getCustomSystemPrompt, getM
 import { runDeepResearch, ResearchProgress } from "../../services/orchestrator";
 import { runAdaptiveChat } from "../../services/adaptiveChat";
 import { speakAloud } from "../../voice/tts";
+import { isHandsFreeActive } from "../../voice/handsFree";
 import { tokensPerSecond } from "../../eval/evalHarness.pure";
 import { showSecureAlert } from "nido-secure-dialog";
 import { errorReason } from "../userFacingError";
@@ -459,7 +460,8 @@ export async function runChatSend(override: { text: string; draft: string } | un
       if (kbAnswer.trim().length > 0) {
         getReadAloudEnabled()
           .then((enabled) => {
-            if (enabled) speakAloud(kbAnswer);
+            // Modo conversación: la respuesta la lee el propio modo, en su turno.
+            if (enabled && !isHandsFreeActive()) speakAloud(kbAnswer);
           })
           .catch(() => {});
       }
@@ -933,7 +935,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
       if (assistantText.trim().length > 0 && !agentWasStopped) {
         getReadAloudEnabled()
           .then((enabled) => {
-            if (enabled) speakAloud(assistantText);
+            if (enabled && !isHandsFreeActive()) speakAloud(assistantText);
           })
           .catch(() => {});
       }
@@ -1859,7 +1861,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
       if (assistantText.trim().length > 0 && !wasStopped) {
         getReadAloudEnabled()
           .then((enabled) => {
-            if (enabled) speakAloud(assistantText);
+            if (enabled && !isHandsFreeActive()) speakAloud(assistantText);
           })
           .catch(() => {});
       }
