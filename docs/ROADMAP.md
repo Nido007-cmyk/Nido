@@ -43,6 +43,9 @@ We document what is verified, experimental, incomplete, or still awaiting physic
 - Draft model for Qwen2.5-7B (0.1.127): measure the speed change on a phone with 8 GB or more
 - Ask about a photo (0.1.126): measure LFM2-VL-450M speed, memory and answer quality on the Tab A9+
 - Dictation with Whisper (0.1.125): measure transcription speed and real memory on the Tab A9+ in airplane mode
+- Kokoro reading voice and conversation mode (0.1.150): check the voice, the hand-over to the system voice and a full spoken conversation on the Tab A9+ in airplane mode
+- Map and compass (0.1.150): check GPS, the compass and its calibration notice, the map gestures and the Tucson pack on the Tab A9+
+- Gemma 4 E2B (0.1.150): measure loading, speed and memory on a phone with about 6 GB of RAM
 - Continue improving voice and local interaction
 - Polish the experience across English, Spanish and Portuguese
 - Improve accessibility and first-time-user experience (0.1.142: every button, switch and field is announced by TalkBack with its role, name and selected state, checked on every change; screens sit in a reading column on tablets and foldables)

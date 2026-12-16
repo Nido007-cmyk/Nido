@@ -4,6 +4,49 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.150-alpha - 2026-12-16
+
+Three new things you can do without a network, and a new model for
+mid-range phones.
+
+- **A natural reading voice, on the phone.** Read aloud can use Kokoro,
+  a neural voice that runs on the phone. You download it once in
+  Settings › Voice: the model (about 177 MB) plus the voice for your
+  language (about half a megabyte each; Spanish, English and Brazilian
+  Portuguese). The text never leaves the phone. If Kokoro doesn't fit in
+  the memory free at that moment, the system voice reads instead. If
+  Kokoro fails, the system voice also takes over: it reads the whole
+  answer if nothing had played yet, and otherwise picks up from the
+  first sentence that didn't play in full.
+- **Conversation mode: talk to NIDO without touching the screen.** Tap
+  Conversation in the chat. NIDO listens, stops recording when you
+  finish speaking, answers out loud and listens again. It never listens
+  while it speaks. It ends when you tap End, say "stop" ("terminar",
+  "parar"), stay silent twice in a row, leave the chat or the app, or
+  when an answer needs a tap. It asks for the microphone before it
+  starts, and whatever you were typing is kept.
+- **Map and compass, offline.** A new screen in the menu shows your
+  position from the phone's GPS (satellites only, no network location),
+  its accuracy and altitude, and a compass with true north. Your
+  position stays in memory while the screen is open: it is not sent,
+  saved or logged. The first downloadable map is Tucson, Arizona
+  (OpenStreetMap data of 2026-12-15, drawn by NIDO, zooms 10 to 16,
+  about 237 MB); like every map, it is checked against the signed
+  catalog before it opens. The compass follows the screen when a tablet
+  turns it sideways, and the map works with TalkBack.
+- **Gemma 4 E2B in the catalog.** Google's smaller on-device model, for
+  mid-range phones (6 GB of RAM or more), at about 2.8 GB.
+
+Fixes found by using each new feature as a person would, and by a
+separate read-only audit:
+
+- Ending conversation mode while it was still starting to listen no
+  longer leaves a recording running; the audio is deleted.
+- A denied microphone permission is announced as such, not as "I can't
+  hear you".
+- Deleting a downloaded map asks first, and "Delete all data" now also
+  removes downloaded maps.
+
 ## 0.1.149-alpha - 2026-12-15
 
 Fixes from a screen-by-screen audit of the whole interface, looking for
