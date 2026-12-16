@@ -149,7 +149,6 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   pantallas y el lector de pantalla avisa cuando la respuesta está
   lista; los textos de Wi-Fi, Bluetooth y negociaciones salen
   traducidos; un respaldo de NIDO para PC se nombra como tal.
-  Comprobado con pruebas, aún no en un teléfono.
 - **Auditoría de toda la interfaz, pantalla por pantalla** (0.1.149):
   los botones bajo una respuesta bajan de línea en vez de echar
   Copiar fuera de la pantalla; los avisos del chat (investigación
