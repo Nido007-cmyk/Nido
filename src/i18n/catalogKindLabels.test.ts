@@ -24,10 +24,9 @@ import { MODEL_CATALOG, type AssetKind } from "../models/manifest";
 // esta lista se extiende con él y la guarda exige su etiqueta.
 // La voz Kokoro trajo "tts" (el modelo) y "voice" (cada voz).
 const ALL_KINDS: AssetKind[] = ["llm", "embedding", "corpus", "speech", "vision", "projector", "tts", "voice", "map"];
-// Mapas sin red: «map» existe en el tipo, pero el catálogo aún no trae
-// ningún pack de mapa (cada entrada la firma la casa con su clave). Cuando
-// llegue la primera, este conjunto se queda vacío.
-const NOT_YET_IN_CATALOG = new Set<AssetKind>(["map"]);
+// Mapas sin red: «map» esperaba su primera entrada firmada; el pack de
+// Tucson la trajo (0.1.150) y el conjunto queda vacío.
+const NOT_YET_IN_CATALOG = new Set<AssetKind>([]);
 
 type Locale = typeof en;
 const LOCALES: Record<string, Locale> = { en, es, pt };
