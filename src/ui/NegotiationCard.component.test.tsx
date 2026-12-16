@@ -105,8 +105,31 @@ describe("NegotiationCard — etiquetas de alcance (F9-01)", () => {
   it("en español y en inglés siguen en su idioma", async () => {
     const es = await renderCard("es");
     expect(screen.getByText("Leer notas")).toBeTruthy();
-    es.unmount();
+    // Con la RNTL 14 el desmontaje es asíncrono: sin await, su act()
+    // quedaba abierto y vaciaba el render de la prueba siguiente.
+    await es.unmount();
     await renderCard("en");
     expect(screen.getByText("Read notes")).toBeTruthy();
+  });
+});
+
+// Auditoría de UI 2026-12-15 (familia del fallo de Contactos): con tres
+// botones de un tercio cada uno, «Contraproponer» no cabía en 360 dp y se
+// partía a media palabra. Ahora cada botón mide al menos su texto y la
+// fila baja de línea si no caben.
+describe("NegotiationCard · los botones no parten su texto", () => {
+  const { StyleSheet } = require("react-native");
+  it("la fila de acciones envuelve y ningún botón se reparte un tercio fijo", async () => {
+    await renderCard("es");
+    const counter = screen.getByLabelText("negotiationCard.counter");
+    const button = StyleSheet.flatten(counter.props.style);
+    expect(button.flex).toBeUndefined();
+    expect(button.flexBasis).toBe("auto");
+    expect(button.flexGrow).toBe(1);
+    // El contenedor de las acciones es el padre del botón.
+    let row = counter.parent;
+    while (row && !StyleSheet.flatten(row.props?.style)?.flexDirection) row = row.parent;
+    expect(row).not.toBeNull();
+    expect(StyleSheet.flatten(row!.props.style).flexWrap).toBe("wrap");
   });
 });

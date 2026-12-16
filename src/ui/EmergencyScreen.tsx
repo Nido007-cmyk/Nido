@@ -31,6 +31,7 @@ import { useReadingGutter } from "./useReadingGutter";
 import { kitColors } from "./kit/colors";
 import { emergencyFallbackEntries } from "../agent/loop/emergencyTable";
 import { bundledPacksFailed } from "../models/firstRunPacks";
+import { scaledFont } from "./theme/scaledFont";
 
 interface Props {
   /**
@@ -61,6 +62,13 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const kc = useMemo(() => kitColors(colors.id), [colors.id]);
   const { t, i18n } = useTranslation();
   const lang = toFactLang(i18n.resolvedLanguage ?? i18n.language);
+  // Auditoría 2026-12-15 (MA1): la etiqueta del botón sustituye a su texto
+  // para el lector de pantalla, así que la nota del número (p. ej. «solo
+  // desde fijo») tiene que ir en la etiqueta o no se oye nunca.
+  const callLabel = (n: { value: string; label: string; note?: string | null }) => {
+    const base = t("emergency.callA11y", { number: n.value, label: n.label });
+    return n.note ? `${base}. ${n.note}` : base;
+  };
 
   const [data, setData] = useState<{ regions: PackRegion[]; facts: PackFact[]; outdatedPacks: string[] } | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -166,7 +174,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
             onPress={() => call(first.tel)}
             style={styles.bigCall}
             accessibilityRole="button"
-            accessibilityLabel={t("emergency.callA11y", { number: first.value, label: first.label })}
+            accessibilityLabel={callLabel(first)}
             testID="emergency-call-primary"
           >
             <View style={styles.bigCallText}>
@@ -271,14 +279,14 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
                 onPress={() => call(n.tel)}
                 style={styles.tile}
                 accessibilityRole="button"
-                accessibilityLabel={t("emergency.callA11y", { number: n.value, label: n.label })}
+                accessibilityLabel={callLabel(n)}
               >
-                <Text style={styles.tileLabel} numberOfLines={2}>
+                <Text style={styles.tileLabel}>
                   {n.label}
                 </Text>
                 <Text style={styles.tileNumber}>{n.value}</Text>
                 {n.note ? (
-                  <Text style={styles.tileNote} numberOfLines={3}>
+                  <Text style={styles.tileNote}>
                     {n.note}
                   </Text>
                 ) : null}
@@ -302,15 +310,15 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
                 onPress={() => call(n.tel)}
                 style={styles.crisisRow}
                 accessibilityRole="button"
-                accessibilityLabel={t("emergency.callA11y", { number: n.value, label: n.label })}
+                accessibilityLabel={callLabel(n)}
               >
                 <View style={styles.crisisText}>
-                  <Text style={styles.tileLabel} numberOfLines={2}>
+                  <Text style={styles.tileLabel}>
                     {n.label}
                   </Text>
                   <Text style={styles.tileNumber}>{n.value}</Text>
                   {n.note ? (
-                    <Text style={styles.tileNote} numberOfLines={3}>
+                    <Text style={styles.tileNote}>
                       {n.note}
                     </Text>
                   ) : null}
@@ -379,7 +387,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
               <View style={[styles.guideIcon, g.urgent ? styles.guideIconUrgent : null]}>
                 <NidoIcon name={g.icon} size={18} color={g.urgent ? emergencyRedText(colors) : kc.accentText} />
               </View>
-              <Text style={styles.guideText} numberOfLines={2}>
+              <Text style={styles.guideText}>
                 {t(`emergency.guides.${g.key}`)}
               </Text>
             </Pressable>
@@ -525,7 +533,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     bigCallText: { flex: 1, paddingVertical: 12, gap: 2 },
     bigCallLabel: { ...typography.ui.subtext, color: colors.text.secondary },
-    bigCallNumber: { fontFamily: fontFamilies.sans, fontSize: 34, lineHeight: 40, fontWeight: "700", color: emergencyRedText(colors), fontVariant: ["tabular-nums"] },
+    bigCallNumber: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 34), lineHeight: scaledFont(typography, 40), fontWeight: "700", color: emergencyRedText(colors), fontVariant: ["tabular-nums"] },
     bigCallNote: { ...typography.ui.caption, color: colors.text.secondary },
     bigCallActionPill: {
       minHeight: 48,
@@ -549,7 +557,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       gap: 2,
     },
     tileLabel: { ...typography.ui.subtext, color: colors.text.secondary },
-    tileNumber: { fontFamily: fontFamilies.sans, fontSize: 24, lineHeight: 30, fontWeight: "800", color: colors.text.primary, fontVariant: ["tabular-nums"] },
+    tileNumber: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 24), lineHeight: scaledFont(typography, 30), fontWeight: "800", color: colors.text.primary, fontVariant: ["tabular-nums"] },
     tileNote: { ...typography.ui.caption, color: colors.text.secondary },
     crisisRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
     crisisText: { flex: 1, gap: 2 },

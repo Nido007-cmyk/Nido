@@ -86,3 +86,19 @@ describe("LibraryScreen · el botón del lector (0.1.87)", () => {
     expect(knowledge!.onOpenLibrary).toBeUndefined();
   });
 });
+
+// Auditoría de UI 2026-12-15 (familia del fallo de Contactos): en un tercio
+// de 360 dp, «Meus documentos»/«Mis documentos» se cortaba con «…». Las
+// etiquetas del selector pueden usar dos líneas centradas.
+describe("LibraryScreen · el selector de secciones no corta su texto", () => {
+  it("cada etiqueta admite dos líneas y va centrada", async () => {
+    const { StyleSheet } = require("react-native");
+    const { LibraryScreen } = require("./LibraryScreen");
+    await render(<LibraryScreen onOpenGuide={() => {}} onOpenPromptIdeas={() => {}} />);
+    for (const key of ["library.tabPacks", "library.tabDocuments", "library.tabLearn"]) {
+      const label = screen.getByText(key);
+      expect(label.props.numberOfLines).toBe(2);
+      expect(StyleSheet.flatten(label.props.style).textAlign).toBe("center");
+    }
+  });
+});

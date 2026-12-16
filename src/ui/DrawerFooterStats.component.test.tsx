@@ -111,27 +111,27 @@ describe("DrawerFooterStats · etiquetas enteras y cifras que miden de verdad", 
 
   it("RAM: el denominador es la RAM total real del aparato (8 GB), no el presupuesto de 12", async () => {
     await render(<DrawerFooterStats />);
-    expect(await screen.findByText("1.2 GB / 8.0 GB")).toBeTruthy();
-    expect(screen.queryByText(/12\.0 GB/)).toBeNull();
+    expect(await screen.findByText("1,2 GiB / 8 GiB")).toBeTruthy();
+    expect(screen.queryByText(/12 GiB/)).toBeNull();
   });
 
   it("DISCO: usado y total son el disco real (128 − 100 = 28), no el catálogo contra 50", async () => {
     await render(<DrawerFooterStats />);
-    expect(await screen.findByText("28.0 GB / 128.0 GB")).toBeTruthy();
-    expect(screen.queryByText(/50\.0 GB/)).toBeNull();
+    expect(await screen.findByText("28 GiB / 128 GiB")).toBeTruthy();
+    expect(screen.queryByText(/50 GiB/)).toBeNull();
     expect(mockStorageUsageSpy).not.toHaveBeenCalled();
   });
 
   it("tok/s: un turno sin generación no fabrica un 0,0; la última tasa real se queda", async () => {
     await render(<DrawerFooterStats />);
-    await screen.findByText("1.2 GB / 8.0 GB");
+    await screen.findByText("1,2 GiB / 8 GiB");
     expect(screen.queryByText(/tok\/s/)).toBeNull();
     await act(async () => mockStatsCallback?.({ tokPerSec: 12.34 }));
-    expect(await screen.findByText("última consulta · 12.3 tok/s")).toBeTruthy();
+    expect(await screen.findByText("última consulta · 12,3 tok/s")).toBeTruthy();
     // Un turno de guía literal registra 0: la fila NO se degrada a 0,0.
     await act(async () => mockStatsCallback?.({ tokPerSec: 0 }));
-    expect(screen.queryByText(/0\.0 tok\/s/)).toBeNull();
-    expect(screen.getByText("última consulta · 12.3 tok/s")).toBeTruthy();
+    expect(screen.queryByText(/· 0 tok\/s/)).toBeNull();
+    expect(screen.getByText("última consulta · 12,3 tok/s")).toBeTruthy();
   });
 });
 
@@ -147,6 +147,6 @@ describe("DrawerFooterStats · cifra entera y barra visible (0.1.119)", () => {
     // La fila de la cifra solo tiene etiqueta y cifra (dos textos).
     const texts = (row?.children ?? []).filter((c: any) => typeof c !== "string");
     expect(texts.length).toBeLessThanOrEqual(2);
-    expect(value.props.children).toBe("1.2 GB / 8.0 GB");
+    expect(value.props.children).toBe("1,2 GiB / 8 GiB");
   });
 });

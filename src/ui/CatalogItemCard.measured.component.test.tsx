@@ -64,6 +64,7 @@ jest.mock("../rag/corpusIndexStatus", () => ({
 }));
 
 jest.mock("../utils/safeFormat", () => ({
+  ...(jest.requireActual("../utils/safeFormat") as object),
   displayLang: () => "es",
   formatInt: (n: number) => String(n),
 }));
@@ -85,7 +86,7 @@ describe("CatalogItemCard: la velocidad medida junto al modelo (G-1)", () => {
   it("con historia: pinta su velocidad mediana y su base (el conteo)", async () => {
     const speedSummary = { modelId: "qwen3-0.6b-q4km.gguf", medianTokPerSec: 12.34, sampleCount: 5, lastTs: 99 };
     await render(<CatalogItemCard item={item()} row={undefined} {...baseProps} speedSummary={speedSummary} />);
-    expect(await screen.findByText("catalogItemCard.measuredRowSpeed:12.3")).toBeTruthy();
+    expect(await screen.findByText("catalogItemCard.measuredRowSpeed:12,3")).toBeTruthy();
     expect(screen.getByText("catalogItemCard.measuredBasis:5")).toBeTruthy();
   });
 
@@ -102,11 +103,11 @@ describe("CatalogItemCard: la velocidad medida junto al modelo (G-1)", () => {
   it("tras una generación nueva, la mediana pintada se mueve en la dirección medida", async () => {
     const before = { modelId: "qwen3-0.6b-q4km.gguf", medianTokPerSec: 10, sampleCount: 3, lastTs: 99 };
     const view = await render(<CatalogItemCard item={item()} row={undefined} {...baseProps} speedSummary={before} />);
-    expect(await screen.findByText("catalogItemCard.measuredRowSpeed:10.0")).toBeTruthy();
+    expect(await screen.findByText("catalogItemCard.measuredRowSpeed:10")).toBeTruthy();
     const after = { modelId: "qwen3-0.6b-q4km.gguf", medianTokPerSec: 20, sampleCount: 4, lastTs: 100 };
     await view.rerender(<CatalogItemCard item={item()} row={undefined} {...baseProps} speedSummary={after} />);
-    expect(await screen.findByText("catalogItemCard.measuredRowSpeed:20.0")).toBeTruthy();
-    expect(screen.queryByText("catalogItemCard.measuredRowSpeed:10.0")).toBeNull();
+    expect(await screen.findByText("catalogItemCard.measuredRowSpeed:20")).toBeTruthy();
+    expect(screen.queryByText("catalogItemCard.measuredRowSpeed:10")).toBeNull();
   });
 
   it("0.1.122: «probado en este aparato» con el contexto con que respondió; sin prueba, nada", async () => {

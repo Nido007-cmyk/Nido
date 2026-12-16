@@ -85,3 +85,17 @@ describe("secret clipboard", () => {
     expect(state.clip).toBe("otra cosa");
   });
 });
+
+describe("auditoría 2026-12-15 (MS4): lo que se le dice a la persona es verdad", () => {
+  it("el aviso y PRIVACY.md cuentan que en segundo plano se borra al volver, no a los 60 s", async () => {
+    const { readFileSync } = await import("node:fs");
+    const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+    const notes = ["en", "es", "pt"].map((l) => JSON.parse(read(`../i18n/locales/${l}.json`)).backup.keyCopiedNote as string);
+    expect(notes[0]).toMatch(/come back to NIDO/);
+    expect(notes[1]).toMatch(/al volver a NIDO/);
+    expect(notes[2]).toMatch(/voltar ao NIDO/);
+    const privacy = read("../../PRIVACY.md");
+    expect(privacy).toContain("when you come back to NIDO if you switched to another app first");
+    expect(privacy).toContain("al volver a NIDO si antes pasaste a otra app");
+  });
+});

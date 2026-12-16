@@ -10,8 +10,10 @@ estándar, o volver a importarlo en NIDO, en este teléfono o en otro.
 Dónde: **Ajustes › Respaldo › Exportar memoria / Importar memoria.**
 
 No es lo mismo que el respaldo completo de esa misma pantalla. El
-respaldo es una copia de toda la base cifrada, y solo NIDO puede
-restaurarlo. La exportación de la memoria es JSON legible dentro de un
+respaldo es una copia de toda la base cifrada, y solo NIDO en un
+teléfono puede restaurarlo (un respaldo de NIDO PC solo se restaura en
+NIDO PC). Para llevar tu memoria entre el teléfono y la computadora, usa
+esta exportación. La exportación de la memoria es JSON legible dentro de un
 contenedor cifrado estándar.
 
 ## Qué hace NIDO y qué no

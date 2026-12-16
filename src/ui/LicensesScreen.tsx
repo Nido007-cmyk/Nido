@@ -125,7 +125,7 @@ export function LicensesScreen({ onClose }: { onClose: () => void }) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>{t("licenses.title")}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{t("licenses.title")}</Text>
         <Pressable
           onPress={() => {
             impact(ImpactFeedbackStyle.Light);

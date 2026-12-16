@@ -254,11 +254,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontWeight: "600",
       color: colors.text.primary,
     },
-    peerKey: {
-      ...typography.ui.caption,
-      color: colors.text.dim,
-      fontFamily: "monospace",
-    },
     verifiedLabel: {
       ...typography.ui.caption,
       color: k.accentText,
@@ -318,12 +313,18 @@ const getStyles = (colors: Colors, typography: Typography) => {
       color: colors.text.secondary,
       fontWeight: "500",
     },
+    // Auditoría de UI 2026-12-15: con tres botones iguales, «Contraproponer»
+    // no cabía en su tercio de un teléfono de 360 dp y se partía a media
+    // palabra. Cada botón mide al menos su texto y, si no caben, bajan.
     actions: {
       flexDirection: "row",
+      flexWrap: "wrap",
       gap: spacing.sm,
     },
     button: {
-      flex: 1,
+      flexGrow: 1,
+      flexBasis: "auto",
+      paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       borderRadius: radii.md,
       alignItems: "center",

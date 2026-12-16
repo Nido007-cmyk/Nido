@@ -65,7 +65,12 @@ async function importTranspiled(url, tag, extraDeps = []) {
   const dir = mkdtempSync(join(fileURLToPath(ROOT), "tmp-sign-"));
   try {
     for (const dep of extraDeps) {
-      writeFileSync(join(dir, dep.tag + ".mjs"), transpile(dep.url));
+      let out = transpile(dep.url);
+      // A dependency may import its own siblings by a relative path
+      // (downloadErrors → ../utils/safeFormat): point them at the flat
+      // copies written alongside in this same temp dir.
+      for (const [from, to] of dep.rewrites ?? []) out = out.replace(from, to);
+      writeFileSync(join(dir, dep.tag + ".mjs"), out);
     }
     const file = join(dir, tag + ".mjs");
     writeFileSync(file, transpile(url));
@@ -79,7 +84,12 @@ async function importTranspiled(url, tag, extraDeps = []) {
 // specifiers resolve inside the temp dir. Type-only imports are elided
 // by transpileModule and need nothing.
 const MANIFEST_DEPS = [
-  { url: new URL("src/models/downloadErrors.ts", ROOT), tag: "downloadErrors" },
+  { url: new URL("src/utils/safeFormat.ts", ROOT), tag: "safeFormat" },
+  {
+    url: new URL("src/models/downloadErrors.ts", ROOT),
+    tag: "downloadErrors",
+    rewrites: [['from "../utils/safeFormat.mjs"', 'from "./safeFormat.mjs"']],
+  },
 ];
 
 async function main() {

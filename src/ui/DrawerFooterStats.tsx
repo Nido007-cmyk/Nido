@@ -6,6 +6,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
+import { type DisplayLang, displayLang, formatDecimal, formatGiB } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import * as FileSystem from "expo-file-system/legacy";
 import { getMemoryInfo, getDeviceTotalRamBytes } from "ram-monitor";
@@ -16,10 +17,10 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { radii } from "./theme/spacing";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
-function formatGB(bytes: number): string {
-  if (bytes <= 0) return "0.0 GB";
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+function formatGB(bytes: number, lang: DisplayLang): string {
+  return formatGiB(bytes, lang, 1);
 }
 
 function MiniBar({
@@ -53,7 +54,8 @@ export function DrawerFooterStats() {
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   // Telemetría honesta (auditoría 0.1.106, orden del dueño «esos datos
   // se miden realmente»): cada cifra es la medición de lo que su
   // etiqueta afirma, leída de la fuente del sistema.
@@ -127,8 +129,8 @@ export function DrawerFooterStats() {
           <Text style={styles.label} numberOfLines={1}>{t("drawerFooterStats.ram")}</Text>
           <Text style={styles.value} numberOfLines={1} testID="drawer-ram-value">
             {totalRamBytes > 0
-              ? `${formatGB(rssBytes)} / ${formatGB(totalRamBytes)}`
-              : formatGB(rssBytes)}
+              ? `${formatGB(rssBytes, lang)} / ${formatGB(totalRamBytes, lang)}`
+              : formatGB(rssBytes, lang)}
           </Text>
         </View>
         <MiniBar
@@ -142,7 +144,7 @@ export function DrawerFooterStats() {
           <View style={styles.row}>
             <Text style={styles.label} numberOfLines={1}>{t("drawerFooterStats.disk")}</Text>
             <Text style={styles.value} numberOfLines={1} testID="drawer-disk-value">
-              {`${formatGB(disk.used)} / ${formatGB(disk.total)}`}
+              {`${formatGB(disk.used, lang)} / ${formatGB(disk.total, lang)}`}
             </Text>
           </View>
           <MiniBar
@@ -156,7 +158,7 @@ export function DrawerFooterStats() {
         <View style={styles.tokRow}>
           <View style={styles.tokDot} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
           <Text style={styles.tokLine}>
-            {t("drawerFooterStats.lastQuery", { rate: tokPerSec.toFixed(1) })}
+            {t("drawerFooterStats.lastQuery", { rate: formatDecimal(tokPerSec, lang, 1) })}
           </Text>
         </View>
       )}
@@ -218,9 +220,11 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderRadius: 3,
     backgroundColor: k.accentGold,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   tokLine: {
+    flexShrink: 1,
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "600",
   },

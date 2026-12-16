@@ -51,6 +51,39 @@ function deps(over: Partial<RunnerDeps> = {}): RunnerDeps {
 beforeEach(() => __resetRunnerForTests());
 
 describe("scheduled task runner", () => {
+  it("auditoría 2026-12-15 (MF9): una tarea borrada mientras corría no deja historial ni reprograma su aviso", async () => {
+    const d = deps({ reloadTask: vi.fn(async () => null) });
+    const results = await runDueTasks(d);
+    expect(results).toHaveLength(1);
+    expect(d.recordTaskRun).not.toHaveBeenCalled();
+    expect(d.updateTaskAfterRun).not.toHaveBeenCalled();
+    expect(d.scheduleNext).toHaveBeenCalledWith(expect.objectContaining({ id: "t1" }), null);
+  });
+
+  it("auditoría 2026-12-15 (MF9): una tarea desactivada mientras corría apaga su aviso", async () => {
+    const d = deps({ reloadTask: vi.fn(async () => task({ enabled: false })) });
+    await runDueTasks(d);
+    expect(d.recordTaskRun).toHaveBeenCalledTimes(1);
+    expect(d.scheduleNext).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }), null);
+  });
+
+  it("auditoría 2026-12-15 (MF8): si la persona pulsa parar, la tarea queda sin completar, sin aviso, y las demás esperan", async () => {
+    let aborted = false;
+    const d = deps({
+      getDueTasks: vi.fn(async () => [task({ id: "t1" }), task({ id: "t2" })]),
+      runInstruction: vi.fn(async () => {
+        aborted = true;
+        return { response: "a medias", toolsUsed: [] };
+      }),
+      isAborted: () => aborted,
+    });
+    const results = await runDueTasks(d);
+    expect(results.map((r) => r.taskId)).toEqual(["t1"]);
+    expect(results[0]).toMatchObject({ success: false, error: "stopped", summary: "" });
+    expect(d.notify).not.toHaveBeenCalled();
+    expect(d.updateTaskAfterRun).toHaveBeenCalledTimes(1);
+  });
+
   it("auditoría 2026-10-31 (F1 B-4): si guardar el avance de una tarea falla, la tanda sigue con las demás", async () => {
     const d = deps({
       getDueTasks: vi.fn(async () => [task({ id: "t1" }), task({ id: "t2" })]),

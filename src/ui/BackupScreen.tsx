@@ -240,7 +240,7 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
   return (
     <View style={{ flex: 1 }}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>{t("backup.screenTitle")}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{t("backup.screenTitle")}</Text>
       <Text style={styles.desc}>
         {t("backup.screenDesc")}
       </Text>

@@ -44,13 +44,9 @@ verification (screenshots/emulator) which is not available in this environment.
 The screens are functional, accessible (labels added), and use the existing
 theme system. They are NOT broken.
 
-**Calm components (staged, NOT integrated):**
-- `src/ui/components/calm/AgencyReceipt.tsx`
-- `src/ui/components/calm/AgentMessage.tsx`
-- `src/ui/components/calm/MemoryChip.tsx`
-
-These require H-15 (i18n: EN/ES/PT keys for hardcoded strings) before integration.
-Per directive: DO NOT integrate just to mark phase complete.
+**Calm components (staged, NOT integrated):** AgencyReceipt, AgentMessage and
+MemoryChip were never integrated and were removed in the 2026-12-15 audit
+(dead code with hardcoded strings).
 
 ## Honest Classification
 

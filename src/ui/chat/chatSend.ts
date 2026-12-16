@@ -328,7 +328,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
     //    (8 países, o «¿en qué país estás?») solo si ningún pack respondió.
     // Lo pegado o compartido (inertRouting) no cuenta como pregunta.
     const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang);
-    const coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
+    let coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
     const smallTalkHit = safetyHit === null && kbQueryMeta === null ? matchSmallTalk(query, uiLang) : null;
     const factsHit =
       coHit === null && kbQueryMeta === null && smallTalkHit === null && !inertRouting
@@ -358,6 +358,16 @@ export async function runChatSend(override: { text: string; draft: string } | un
         const names = await packCountryNames(uiLang).catch(() => [] as string[]);
         if (names.length > 0) numberHit = { ...numberHit, text: unknownCountryText(uiLang, numberHit.countryUnknown.asked, names) };
       }
+    }
+    // Auditoría 2026-12-15 (paridad con PC, Ronda 11 H-2): la cara de
+    // pánico sin país nombrado se compone con el número de la región
+    // elegida en Emergencia, si la tabla fija lo tiene. Sin región
+    // servible se sirve el texto solo: a un pánico no se le responde
+    // «¿en qué país estás?».
+    if (coHit?.kind === "emergency-panic" && coHit.countryUnknown) {
+      const chosen = await getChosenEmergencyRegion().catch(() => null); // silencio-justificado: sin región legible se sirve el texto de pánico solo, que ya manda llamar
+      const tableHit = chosen ? emergencyTableTextForRegion(uiLang, chosen) : null;
+      if (tableHit) coHit = { ...coHit, text: `${coHit.text}\n\n${tableHit.text}` };
     }
     // Lote de la casa, L-9 (#115): la precedencia del turno vive en la
     // función pura decidePhotoRoute (vision/photoQuestion), cobrada
@@ -1882,7 +1892,29 @@ export async function runChatSend(override: { text: string; draft: string } | un
       setLiveTokPerSec(null);
       setDeepResearchActive(false);
     }
+    } catch (e: any) {
+      // Auditoría 2026-12-15 (MF2): un fallo FUERA del try interno (crear
+      // la sesión, guardar el mensaje de la persona, cerrar una vía
+      // determinista) salía de aquí sin aviso y dejaba el chat «generando»
+      // para siempre. Ahora se dice en una burbuja de error.
+      console.warn("[chat] envío fallido:", e?.message ?? e);
+      const errorText = userFacingError(t, e, i18n.language);
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        // Si ya había burbuja de respuesta vacía, el error va en ella.
+        if (last && last.role === "assistant" && last.text === "") {
+          return [...prev.slice(0, -1), { ...last, text: errorText, failed: true }];
+        }
+        return [...prev, { id: `${Date.now()}-e`, role: "assistant", text: errorText, failed: true }];
+      });
     } finally {
+      // Auditoría 2026-12-15 (MF2): el estado del turno vuelve a reposo en
+      // todas las salidas, también en las que no pasan por el finally de
+      // la generación. Repetirlo tras una salida normal no cambia nada.
+      setGeneratingNow(false);
+      setStopping(false);
+      setProcessing(null);
+      setLiveTokPerSec(null);
       // N3: always released — normal completion, early returns (self-knowledge
       // and agentic branches return above), and thrown errors all flow through
       // here, so error/retry keeps working and the send button is never wedged.

@@ -31,6 +31,7 @@ import {
 } from "../privacy/keyManager";
 import { LAST_BACKUP_KEY } from "../security/vaultBackupGate";
 import { STAGING_KEY_NAME } from "../security/stagingSeal";
+import { secureRevokedKeyStore } from "../p2p/revokedSeal";
 import { screenCapture } from "../security/screenCapture";
 
 const MODELS_DIR = `${FileSystem.documentDirectory}models`;
@@ -376,6 +377,9 @@ async function resetAllAppDataInner(): Promise<void> {
   } catch {
     /* sin SecureStore: nada que borrar; el paso 4 lo juzga igual */
   }
+  // Auditoría 2026-12-15 (MS9): la llave que cifra la lista de revocados
+  // (revoked-peers.json) también muere con el archivo.
+  await secureRevokedKeyStore.set(null);
 
   await Promise.all([llamaEngine.unload(), embeddingEngine.unload(), closeAllPacks()]);
   // F7-2026-10-06: cancelar descargas en vuelo ANTES de borrar archivos.
@@ -492,6 +496,10 @@ async function resetAllAppDataInner(): Promise<void> {
   // sobrevivir a un borrado que promete totalidad.
   if (await customPromptStillStored())
     survivors.push("secureStore:nido_private_custom_prompt");
+  {
+    const revokedKey = await secureRevokedKeyStore.get();
+    if (typeof revokedKey === "string") survivors.push("secureStore:nido_private_revoked_peers_key");
+  }
   if ((await loadP2PPrivateKey()) !== null) survivors.push("keystore:nido_p2p_sk");
   if ((await loadP2PSigningKey()) !== null) survivors.push("keystore:nido_p2p_sign_sk");
   // 5. Notificaciones del SO: ni programadas ni ya presentadas (bandeja)

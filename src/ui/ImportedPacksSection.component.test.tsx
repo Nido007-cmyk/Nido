@@ -58,6 +58,7 @@ jest.mock("./theme", () => ({
 jest.mock("./theme/spacing", () => ({ spacing: { md: 12, sm: 8 }, radii: { lg: 12, sm: 6 } }));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
+    i18n: { language: "es" },
     t: (k: string, opts?: { origin?: string; max?: string }) =>
       opts?.origin ? `${k}:${opts.origin}` : opts?.max ? `${k}:${opts.max}` : k,
   }),

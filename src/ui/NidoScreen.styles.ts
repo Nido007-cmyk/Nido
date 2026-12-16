@@ -14,6 +14,7 @@ import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { fontFamilies } from "./theme/typography";
 import { kitColors } from "./kit/colors";
+import { scaledFont } from "./theme/scaledFont";
 
 export const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
@@ -27,7 +28,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: calmSpacing.cozy,
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
-  headerIcon: { fontFamily: fontFamilies.sans, fontSize: 24 },
+  headerIcon: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 24) },
   title: { ...typography.ui.titleLg, color: colors.text.primary },
   closeBtn: {
     minHeight: 48,
@@ -226,7 +227,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   contactInfo: { flex: 1, minWidth: 150 },
   contactName: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
   contactSub: { ...typography.ui.caption, color: colors.text.muted },
-  chevron: { fontFamily: fontFamilies.sans, fontSize: 20, color: colors.text.muted },
+  chevron: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 20), color: colors.text.muted },
   primaryBtn: {
     backgroundColor: k.buttonPrimaryBg,
     minHeight: 48,
@@ -354,7 +355,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     justifyContent: "center",
   },
   sendBtnDisabled: { opacity: 0.4 },
-  sendBtnText: { color: k.buttonPrimaryText, fontFamily: fontFamilies.sans, fontSize: 20 },
 });
 };
 

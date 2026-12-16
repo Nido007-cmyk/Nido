@@ -143,7 +143,9 @@ describe("pulido 2026-12-08 (P3): el registro de red vive en Diagnóstico y avan
 describe("auditoría 0.1.55: orden de las respuestas fijas de seguridad", () => {
   it("monóxido primero; números: pack verificado antes que la tabla fija", () => {
     const i = (s: string) => CHAT.indexOf(s);
-    expect(i("const coHit")).toBeGreaterThan(-1);
+    // Auditoría 2026-12-15: «let», porque la cara de pánico sin país
+    // se compone después con la región elegida.
+    expect(i("let coHit")).toBeGreaterThan(-1);
     expect(i("let numberHit")).toBeGreaterThan(-1);
     expect(i("await answerFromPackFacts(query, uiLang)")).toBeLessThan(i("let numberHit"));
     // 0.1.57: the "no lo adivino" text is redone with the packs' countries, still no number.

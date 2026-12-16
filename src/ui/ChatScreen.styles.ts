@@ -15,6 +15,8 @@ import { spacing, radii } from "./theme/spacing";
 import { calmSpacing, calmRadii, calmType, calmShadows } from "./theme/calm";
 import { fontFamilies } from "./theme/typography";
 import { kitColors } from "./kit/colors";
+import { TOUCH } from "./kit/theme";
+import { scaledFont } from "./theme/scaledFont";
 
 // UI común (fase 2, chat): los colores con significado salen de los tokens
 // del kit (acento, aviso, peligro y botones), no de la paleta suelta.
@@ -39,9 +41,13 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     gap: 6,
   },
+  // Auditoría UI (2026-12-15): la frase de las tres etapas mide más que
+  // la pantalla (366 px en inglés y 455 en español a 360 dp); sin
+  // encogerse se cortaba por la derecha. Ahora envuelve a dos líneas.
   deepBannerText: {
     ...typography.ui.caption,
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: scaledFont(typography, 12),
     color: colors.text.secondary,
   },
   // Auditoría 0.1.146 (C-01): «Ver mensajes anteriores», 48 de alto.
@@ -85,7 +91,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     gap: 6,
   },
   homeGreeting: { ...typography.ui.body },
-  homeTitle: { ...calmType.hero },
+  homeTitle: { ...calmType.hero, fontSize: scaledFont(typography, calmType.hero.fontSize), lineHeight: scaledFont(typography, calmType.hero.lineHeight) },
   homeSubtitle: { ...typography.ui.subtext, marginTop: 2 },
   homeGuideLink: {
     flexDirection: "row",
@@ -115,14 +121,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderBottomRightRadius: 6,
     paddingVertical: 11,
     maxWidth: "78%",
-  },
-  assistantBubble: {
-    backgroundColor: colors.bg.surface,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    alignSelf: "flex-start",
-    borderBottomLeftRadius: calmRadii.subtle,
-    minWidth: 200,
   },
   // Professional asymmetric design: assistant messages flow full-width
   // without a bubble (ChatGPT/Claude convention). Generous vertical
@@ -161,32 +159,18 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   suggestionTitle: { ...typography.ui.titleSm, fontWeight: "700" },
   suggestionHint: { ...typography.ui.subtext },
   privacyHint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 6 },
-  privacyHintText: { ...typography.ui.micro, fontWeight: "400" },
-  bubbleHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 4,
-  },
-  bubbleRoleLabel: {
-    ...typography.ui.caption,
-    fontWeight: "600",
-    letterSpacing: 0.5,
-  },
-  userRoleLabel: {
-    color: colors.text.secondary,
-  },
-  assistantRoleLabel: {
-    color: colors.text.secondary,
-  },
-  copyIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
-    paddingHorizontal: 4,
-  },
+  // Auditoría UI (2026-12-15): con letra grande del sistema la frase de
+  // privacidad no cabe en una línea; antes se salía por los lados.
+  privacyHintText: { ...typography.ui.micro, fontWeight: "400", flexShrink: 1, textAlign: "center" },
   bubbleFooter: {
     flexDirection: "row",
     alignItems: "center",
+    // Auditoría de UI 2026-12-15: con «Útil», «Reportada», «Parar» y el
+    // botón de razonamiento a la vez, la fila medía más que la respuesta
+    // en un teléfono de 360 dp y «Copiar» quedaba fuera de la pantalla.
+    // La fila baja a una segunda línea en vez de salirse, como en PC.
+    flexWrap: "wrap",
+    rowGap: 6,
     gap: 6,
     marginTop: 6,
     paddingTop: 2,
@@ -195,7 +179,12 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   footerBtn: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 4,
+    // Auditoría 2026-12-15 (MA7): 36 + 6 de hitSlop por lado = 48 de
+    // zona táctil también a lo ancho (antes un icono solo daba 26 + 12).
+    minHeight: TOUCH - 12,
+    minWidth: TOUCH - 12,
     paddingHorizontal: 7,
     paddingVertical: 12,
     borderRadius: radii.xs,
@@ -203,15 +192,15 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   },
   footerBtnLabel: {
     ...typography.ui.micro,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "600",
     letterSpacing: 0.2,
   },
   reasoningText: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontStyle: "italic",
-    lineHeight: 17,
+    lineHeight: scaledFont(typography, 17),
     borderLeftWidth: 2,
     paddingLeft: 8,
     marginBottom: 8,
@@ -245,8 +234,11 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
+  // Auditoría UI (2026-12-15): los avisos de respuesta cortada son frases
+  // largas junto a un icono; sin encogerse se salían de la burbuja.
   stoppedTag: {
     ...typography.ui.caption,
+    flexShrink: 1,
     color: colors.text.secondary,
     fontWeight: "600",
   },
@@ -290,11 +282,11 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
-  stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: 14, fontWeight: "600" },
+  stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), fontWeight: "600" },
   stagedDismiss: { padding: 4 },
   photoThumb: { width: 36, height: 36, borderRadius: 8 },
   photoBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-  stagedHint: { fontFamily: fontFamilies.sans, fontSize: 12, paddingHorizontal: 4 },
+  stagedHint: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), paddingHorizontal: 4 },
   callRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   callBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   callBtnText: { ...typography.ui.titleSm },
@@ -330,7 +322,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingHorizontal: 6,
     paddingVertical: 8,
     ...typography.ui.body,
-    fontSize: 16,
+    fontSize: scaledFont(typography, 16),
     maxHeight: 120,
     textAlignVertical: "center",
   },
@@ -344,13 +336,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   },
   sendBtnDisabled: {
     opacity: 0.35,
-  },
-  sendBtnText: {
-    color: k.buttonPrimaryText,
-    fontWeight: "800",
-    fontFamily: fontFamilies.sans,
-    fontSize: 16,
-    marginLeft: 2,
   },
   // 0.1.117 (UI nueva): «parar» es tinta, no rojo; el rojo queda solo
   // para emergencias (el envío de emergencia de abajo).
@@ -377,7 +362,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     color: k.bgPage,
     fontWeight: "800",
     fontFamily: fontFamilies.sans,
-    fontSize: 14,
+    fontSize: scaledFont(typography, 14),
   },
 });
 };

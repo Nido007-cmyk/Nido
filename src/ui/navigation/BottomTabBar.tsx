@@ -22,6 +22,9 @@ import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { fontFace, radius, space, TOUCH, useKit } from "../kit/theme";
 import { MAIN_TABS, TAB_ICON, TAB_LABEL_KEY, tabColors, type MainTab } from "./tabs";
 
+/** Cuánto puede encogerse la etiqueta para caber entera (ver comentario abajo). */
+export const TAB_LABEL_MIN_FONT_SCALE = 0.55;
+
 export function BottomTabBar({ active, onSelect }: { active: MainTab; onSelect: (tab: MainTab) => void }) {
   const kit = useKit();
   const { t } = useTranslation();
@@ -51,12 +54,18 @@ export function BottomTabBar({ active, onSelect }: { active: MainTab; onSelect: 
             </View>
             {/* Auditoría 0.1.79: en pantallas de 320 dp o con letra grande,
                 «Emergência»/«Biblioteca» se cortaban: la letra se reduce un
-                poco antes de cortar, sin bajar de 12. */}
+                poco antes de cortar, sin bajar de 12.
+                Auditoría de UI 2026-12-15: con 0.92 no bastaba. En 360 dp cada
+                pestaña tiene 68 px y «Emergencia» en negrita ocupa 66 px a 12;
+                con la letra grande (15) o la del sistema al 130 % se cortaba en
+                «Emergen…». Ahora puede reducirse hasta lo que haga falta para
+                caber, que con las etiquetas de hoy nunca baja de 12 px
+                (tabBarLabels.test.ts vigila que sigan siendo cortas). */}
             <Text
               style={[kit.text("caption"), { color: col.label }, selected && fontFace("sans", 700)]}
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.92}
+              minimumFontScale={TAB_LABEL_MIN_FONT_SCALE}
               maxFontSizeMultiplier={1.4}
             >
               {t(TAB_LABEL_KEY[tab])}

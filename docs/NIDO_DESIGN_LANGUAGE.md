@@ -181,7 +181,9 @@ Both apps have the same kit with the same names (`src/ui/kit` on Android, `app/s
 
 - Text contrast at least 4.5:1, outlines and icons at least 3:1, in both themes (tested).
 - Touch targets 48 on phone; 40 or 44 on PC; visible focus ring.
-- No text below 12; system text scale honored.
+- No text below 12; system text scale honored, and the text size chosen inside NIDO (compact, standard, large) too: fixed sizes in styles go through `scaledFont`.
+- One documented cap: the bottom tab labels grow at most 1.4 times with the system text scale (`maxFontSizeMultiplier`), and shrink to fit before they would be cut. Five tabs share a 360 dp screen; past 1.4 the words cannot fit even at 12. Each tab keeps its spoken label at any scale.
+- Text that must be read whole before acting (approval details, emergency numbers and their notes, error messages) is never cut to a number of lines.
 - Every icon-only control and every status has a spoken label.
 - State never by color alone.
 - Reduced motion honored.

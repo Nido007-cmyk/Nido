@@ -11,22 +11,19 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors, TOUCH } from "./kit/theme";
 import type { Colors } from "./theme/colors";
-import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
+import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
 import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
 import { fontFamilies } from "./theme/typography";
 import { emergencyRed, ON_EMERGENCY_RED } from "./theme/emergencyRed";
+import { scaledFont } from "./theme/scaledFont";
 
 interface Props {
-  toneIcon: IconName;
   deepResearchActive: boolean;
   activeModelLabel?: string;
   onOpenDrawer: () => void;
-  /** 0.1.55: el tono pasó al chip junto al cuadro de texto; aquí es opcional. */
-  onCycleTone?: () => void;
   onNewChat: () => void;
-  onToggleDeepResearch?: () => void;
   /** 0.1.46: botón de pánico (solo si el usuario lo activó). */
   panicSlot?: React.ReactNode;
   /**
@@ -42,13 +39,10 @@ interface Props {
  * NIDO mascot, offline status, deep research indicator, quick actions.
  */
 export function ChatHeader({
-  toneIcon,
   deepResearchActive,
   activeModelLabel,
   onOpenDrawer,
-  onCycleTone,
   onNewChat,
-  onToggleDeepResearch,
   panicSlot,
   onOpenEmergency,
 }: Props) {
@@ -94,7 +88,7 @@ export function ChatHeader({
               accessibilityLabel={`${t("chatHeader.statusLine")}. ${activeModelLabel ?? t("chatHeader.localLlmCore")}`}
             >
               <View style={styles.offlineDot} />
-              <Text style={styles.statusText} numberOfLines={1}>
+              <Text style={styles.statusText} numberOfLines={2}>
                 {t("chatHeader.statusLine")}
               </Text>
             </View>
@@ -117,20 +111,6 @@ export function ChatHeader({
             </Pressable>
           )}
           {panicSlot}
-          {/* Tone Selector Pill (only when the screen still wants it here) */}
-          {onCycleTone && (
-            <Pressable accessibilityRole="button"
-              style={styles.tonePill}
-              onPress={() => handlePress(onCycleTone)}
-              // Auditoría 0.1.146 (caza de D-01, hallada por la guarda):
-              // 32 + 6 + 6 = 44; con 8 por lado llega a 48.
-              hitSlop={8}
-              accessibilityLabel={t("chatHeader.cycleTone")}
-            >
-              <NidoIcon name={toneIcon} size={16} color={kitColors(colors.id).accentText} />
-            </Pressable>
-          )}
-
           {/* New Chat Button */}
           <Pressable accessibilityRole="button"
             style={styles.newChatBtn}
@@ -145,32 +125,7 @@ export function ChatHeader({
 
       {/* Sub-bar: Telemetry & Deep Research Indicator / Toggle */}
       <View style={styles.subBar}>
-        {onToggleDeepResearch ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t("chatHeader.deepResearch")}
-            style={[
-              styles.deepResearchPill,
-              deepResearchActive && styles.deepResearchPillActive,
-            ]}
-            onPress={() => handlePress(onToggleDeepResearch, ImpactFeedbackStyle.Medium)}
-            hitSlop={6}
-          >
-            <NidoIcon name="deep-research" size={14} />
-            <Text
-              style={[
-                styles.deepResearchText,
-                deepResearchActive && styles.deepResearchTextActive,
-              ]}
-            >
-              {t("chatHeader.deepResearch")}
-            </Text>
-            <View
-              style={[
-                styles.deepResearchStatusIndicator,
-                deepResearchActive && styles.deepResearchStatusIndicatorActive,
-              ]}
-            />
-          </Pressable>
-        ) : deepResearchActive ? (
+        {deepResearchActive ? (
           <View style={[styles.deepResearchPill, styles.deepResearchPillActive]}>
             <NidoIcon name="deep-research" size={14} />
             <Text style={[styles.deepResearchText, styles.deepResearchTextActive]}>
@@ -192,7 +147,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    height: 38,
+    // Auditoría 2026-12-15 (MA11): alto mínimo, no fijo: con la letra
+    // grande la palabra SOS ya no se recorta.
+    minHeight: 38,
     paddingHorizontal: 12,
     borderRadius: 19,
     backgroundColor: emergencyRed(colors),
@@ -213,7 +170,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     gap: 6,
   },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 1 },
-  statusText: { ...typography.ui.subtext, color: colors.text.secondary },
+  // Auditoría de UI 2026-12-15: sin encoger, «Sin conexión · privado» se
+  // salía de su columna y se metía bajo los botones de la derecha.
+  statusText: { ...typography.ui.subtext, color: colors.text.secondary, flexShrink: 1 },
   headerContainerDeepResearch: {
     backgroundColor: k.accentSoft,
     borderBottomColor: k.accent,
@@ -229,12 +188,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-  },
-  hamburgerIcon: {
-    color: colors.text.heading,
-    fontFamily: fontFamilies.sans,
-    fontSize: 18,
-    fontWeight: "700",
   },
   brandContainer: {
     flexDirection: "row",
@@ -256,42 +209,16 @@ const getStyles = (colors: Colors, typography: Typography) => {
     color: colors.text.heading,
     letterSpacing: 0.5,
   },
-  offlineStatusPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: k.accentSoft,
-    borderColor: k.accent,
-    borderWidth: 1,
-    borderRadius: radii.xs,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    gap: 3,
-  },
   offlineDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
     backgroundColor: k.accent,
   },
-  modelPillText: {
-    ...typography.mono.xs,
-    color: colors.text.dim,
-    marginTop: 1,
-  },
   rightActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-  },
-  tonePill: {
-    backgroundColor: colors.bg.card,
-    borderColor: colors.border.default,
-    borderWidth: 1,
-    borderRadius: 16,
-    height: 32,
-    paddingHorizontal: 10,
-    alignItems: "center",
-    justifyContent: "center",
   },
   newChatBtn: {
     width: TOUCH,
@@ -302,13 +229,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderWidth: 0,
     alignItems: "center",
     justifyContent: "center",
-  },
-  newChatIcon: {
-    color: k.accentText,
-    fontFamily: fontFamilies.sans,
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: -1,
   },
   subBar: {
     flexDirection: "row",
@@ -330,11 +250,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     backgroundColor: k.accentSoft,
     borderColor: k.accent,
   },
-  deepResearchIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12,
-  },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   deepResearchText: {
+    flexShrink: 1,
     ...typography.mono.xs,
     color: colors.text.muted,
     fontWeight: "600",
@@ -342,37 +260,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   deepResearchTextActive: {
     color: k.accentText,
     fontWeight: "700",
-  },
-  deepResearchStatusIndicator: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.text.dim,
-  },
-  deepResearchStatusIndicatorActive: {
-    backgroundColor: k.accent,
-  },
-  telemetryBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: k.accentSoft,
-    borderColor: k.accent,
-    borderWidth: 1,
-    borderRadius: radii.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    gap: 5,
-    marginLeft: "auto",
-  },
-  telemetryText: {
-    ...typography.mono.xs,
-    color: kitColors(colors.id).accentText,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  telemetryUnit: {
-    color: colors.text.muted,
-    fontWeight: "500",
   },
 });
 };

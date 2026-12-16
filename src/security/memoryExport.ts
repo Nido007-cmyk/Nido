@@ -36,6 +36,9 @@ import {
   type MemoryExportV1,
 } from "./memoryExport.pure";
 import { APP_VERSION } from "./backup";
+
+/** Tope del archivo cifrado: el contenido permitido más el envoltorio de age. */
+export const MAX_IMPORT_FILE_BYTES = MAX_IMPORT_BYTES + 1024 * 1024;
 import {
   getAllPreferences,
   getFacts,
@@ -135,7 +138,7 @@ export class MemoryImportError extends Error {
 export function decryptMemoryFile(file: Uint8Array, keyText: string): MemoryExportV1 {
   const identity = findIdentity(keyText);
   if (!identity) throw new MemoryImportError("bad-key");
-  if (file.length > MAX_IMPORT_BYTES + 1024 * 1024) throw new MemoryImportError("too-large");
+  if (file.length > MAX_IMPORT_FILE_BYTES) throw new MemoryImportError("too-large");
   let plain: Uint8Array;
   try {
     plain = ageDecrypt(file, identity);

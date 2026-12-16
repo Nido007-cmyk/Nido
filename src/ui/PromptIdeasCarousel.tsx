@@ -17,6 +17,7 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 export interface PromptIdea {
   category: string;
@@ -178,10 +179,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     gap: 6,
     flex: 1,
   },
-  headerIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
-  },
   headerTitle: {
     ...typography.ui.caption,
     color: colors.text.heading,
@@ -190,11 +187,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   closeBtn: {
     padding: 4,
   },
-  closeBtnText: {
-    color: colors.text.dim,
-    fontFamily: fontFamilies.sans,
-    fontSize: 16,
-  },
   body: {
     alignItems: "center",
     paddingVertical: spacing.md,
@@ -202,7 +194,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   categoryIcon: {
     fontFamily: fontFamilies.sans,
-    fontSize: 32,
+    fontSize: scaledFont(typography, 32),
   },
   categoryPill: {
     backgroundColor: k.accentSoft,
@@ -221,7 +213,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.bodyLg,
     color: colors.text.primary,
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: scaledFont(typography, 22),
     marginTop: 4,
   },
   stepDots: {
@@ -272,7 +264,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   useBtnText: {
     ...typography.ui.titleSm,
-    fontSize: 13,
+    fontSize: scaledFont(typography, 13),
     color: k.buttonPrimaryText,
     fontWeight: "800",
   },

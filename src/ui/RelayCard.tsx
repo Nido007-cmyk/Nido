@@ -21,6 +21,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, Switch, AppState } from "react-native";
+import { displayLang, formatInt } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
@@ -35,7 +36,7 @@ export function RelayCard() {
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [usage, setUsage] = useState<RelayUsage | null>(null);
   const [busy, setBusy] = useState(false);
   // T-14 (m-51): el interruptor de enviar los míos por relevo vive en una
@@ -114,7 +115,7 @@ export function RelayCard() {
         <View style={styles.rowText}>
           <Text style={styles.rowName}>{t("nido.relay.toggle")}</Text>
           <Text style={styles.rowDesc}>
-            {enabled ? t("nido.relay.usage", { count: usage?.envelopes ?? 0, kb }) : t("nido.relay.off")}
+            {enabled ? t("nido.relay.usage", { count: usage?.envelopes ?? 0, kb: formatInt(kb, displayLang(i18n.language)) }) : t("nido.relay.off")}
           </Text>
         </View>
         <Switch

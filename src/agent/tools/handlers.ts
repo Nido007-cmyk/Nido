@@ -20,7 +20,7 @@ import {
   listNotes,
   getNote,
   deleteNote,
-  saveReminder,
+  saveReminderWithStatus,
   deleteReminder,
   saveFact,
   MAX_FACT_CONTENT_CHARS,
@@ -63,7 +63,7 @@ import {
  * notifications.ts). Si la resolución falla, se usa inglés (el idioma
  * por defecto de la app).
  */
-type ConfirmT = (key: string, opts?: Record<string, string>) => string;
+type ConfirmT = (key: string, opts?: Record<string, string | number>) => string;
 const EN_CONFIRM_FALLBACK: Record<string, string> = {
   "agentConfirm.createEventTitle": "Create event",
   "agentConfirm.createEventMessage": "Create “{{title}}” in your calendar on {{start}}?",
@@ -170,7 +170,7 @@ function agentConfirmT(): ConfirmT {
     return (key, opts) => {
       let s = EN_CONFIRM_FALLBACK[key] ?? key;
       for (const [k, v] of Object.entries(opts ?? {}))
-        s = s.split(`{{${k}}}`).join(v);
+        s = s.split(`{{${k}}}`).join(String(v));
       return s;
     };
   }
@@ -405,8 +405,9 @@ const createReminderHandler: ToolHandler = async (args) => {
       repeatDropped = repeatRaw;
     }
   }
-  const reminder = await saveReminder({ text, dueAt, repeat });
-  actionLog.noteUndo("create_reminder", { kind: "reminder", id: reminder.id });
+  const { reminder, created } = await saveReminderWithStatus({ text, dueAt, repeat });
+  // Auditoría 2026-12-15 (MF12): «deshacer» solo apunta a lo creado ahora.
+  if (created) actionLog.noteUndo("create_reminder", { kind: "reminder", id: reminder.id });
   const cuando = dueAt
     ? L(` para ${fmtDateTime(dueAt)}`, ` for ${fmtDateTime(dueAt)}`, ` para ${fmtDateTime(dueAt)}`)
     : L(" (sin fecha)", " (no date)", " (sem data)");
@@ -752,7 +753,7 @@ export function buildToolHandlers(opts?: {
               message: t("agentConfirm.pairAmbiguousAsk", {
                 name: payload.name,
                 fingerprint: fp,
-                count: String(collision.length),
+                count: collision.length,
                 candidates,
               }),
             };
@@ -1032,7 +1033,7 @@ const createCalendarEventHandler: ToolHandler = async (args) => {
  * la app y nunca devuelve textos de error/permiso (el resumen los mostraría
  * como si fueran eventos). Devuelve null si no hay nada que mostrar.
  */
-export async function upcomingEventsForBriefing(limit = 5, lang?: RouterLang): Promise<string | null> {
+export async function upcomingEventsForBriefing(limit = 5, lang?: RouterLang, from?: Date): Promise<string | null> {
   // 0.1.60: el resumen diario salía en español para todos.
   const T = (es: string, en: string, pt: string) => {
     const l = lang ?? uiLang();
@@ -1044,7 +1045,8 @@ export async function upcomingEventsForBriefing(limit = 5, lang?: RouterLang): P
     if (!perm.granted) return null;
     const calendars = await Calendar.getCalendars();
     if (calendars.length === 0) return null;
-    const now = new Date();
+    // Auditoría 2026-12-15 (MF4): `from` es la hora del aviso de ese día.
+    const now = from ?? new Date();
     const to = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const events = await Calendar.listEvents(calendars, now, to);
     const upcoming = events.slice(0, limit).map((e: any) => {
@@ -1220,6 +1222,21 @@ const readPickedFileHandler: ToolHandler = async () => {
       return L("No elegiste ningún archivo.", "You didn't choose any file.", "Você não escolheu nenhum arquivo.");
     }
     const asset = picked.assets[0];
+    // Auditoría 2026-12-15 (MS3): la copia en claro del selector se borra
+    // al terminar, se haya podido leer o no.
+    try {
+      return await readPickedAsset(asset);
+    } finally {
+      const { discardPickedFiles } = await import("../../services/pickedFileCleanup");
+      await discardPickedFiles([asset.uri]);
+    }
+  } catch (e) {
+    return `${L("No pude leer el archivo: ", "I couldn't read the file: ", "Não consegui ler o arquivo: ")}${e instanceof Error ? e.message : String(e)}`;
+  }
+};
+
+async function readPickedAsset(asset: { uri: string; name?: string | null; size?: number | null }): Promise<string> {
+  {
     const fallbackName = asset.name ?? L("archivo", "file", "arquivo");
     if (asset.size != null && asset.size > MAX_PICKED_FILE_BYTES) {
       return L(
@@ -1242,10 +1259,8 @@ const readPickedFileHandler: ToolHandler = async () => {
     const shown = text.slice(0, 8000);
     const shownName = asset.name ?? L("sin nombre", "unnamed", "sem nome");
     return `${L(`Archivo «${shownName}»`, `File “${shownName}”`, `Arquivo «${shownName}»`)} (${Math.round(buf.byteLength / 1024)} KB):\n${shown}${text.length > shown.length ? L("\n…(recortado)", "\n…(trimmed)", "\n…(cortado)") : ""}`;
-  } catch (e) {
-    return `${L("No pude leer el archivo: ", "I couldn't read the file: ", "Não consegui ler o arquivo: ")}${e instanceof Error ? e.message : String(e)}`;
   }
-};
+}
 
 // ---------------------------------------------------------------- Fase D
 // Skills reutilizables e intérprete de datos.
@@ -1495,7 +1510,7 @@ const nidoPairHandler: ToolHandler = async (args) => {
       return t("agentConfirm.pairAmbiguousAsk", {
         name: payloadName,
         fingerprint: fp,
-        count: String(e.candidates.length),
+        count: e.candidates.length,
         candidates,
       });
     }

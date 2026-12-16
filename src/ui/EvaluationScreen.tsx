@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from "react-native";
 import { Pressable } from "./components/Pressable";
+import { type DisplayLang, displayLang, formatDurationMs, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { llamaEngine } from "../inference/LlamaEngine";
@@ -25,6 +26,9 @@ import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { Checkbox } from "./kit/Checkbox";
+import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
+import { scaledFont } from "./theme/scaledFont";
+import { TOUCH } from "./kit/theme";
 
 interface Props {
   onClose?: () => void;
@@ -34,9 +38,9 @@ interface Props {
   deviceRequest?: EvalRequest;
 }
 
-function formatMs(ms: number | undefined): string {
+function formatMs(ms: number | undefined, lang: DisplayLang): string {
   if (ms == null) return "—";
-  return ms < 1000 ? `${ms.toFixed(0)}ms` : `${(ms / 1000).toFixed(1)}s`;
+  return formatDurationMs(ms, lang, 1);
 }
 
 function outcomeColor(colors: Colors, outcome: EvalResultRow["outcome"]): string {
@@ -55,7 +59,8 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const [models, setModels] = useState<CatalogModel[] | null>(null);
   const [preset, setPreset] = useState<string>("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -191,7 +196,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
         <View style={styles.headerLeft}>
           <NidoIcon name="flask" size={22} />
           <View>
-            <Text style={styles.headerTitle}>{t("evaluation.title")}</Text>
+            <Text accessibilityRole="header" style={styles.headerTitle}>{t("evaluation.title")}</Text>
             <Text style={styles.headerSubtitle}>
               {t("evaluation.subtitle", { version: EVAL_SET_VERSION, count: EVAL_SET.length })}
             </Text>
@@ -210,7 +215,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
         {deviceRequest && (
           <Text style={styles.note}>{t("evaluation.deviceRequest", { id: deviceRequest.requestId })}</Text>
         )}
-        <Text style={styles.sectionTitle}>{t("evaluation.configsTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{t("evaluation.configsTitle")}</Text>
         {deviceRequest ? null : models === null ? (
           <ActivityIndicator color={kc.accent} />
         ) : (
@@ -309,7 +314,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
         )}
 
         {/* QUARANTINED PBKDF2 benchmark entry — not production crypto. */}
-        <Text style={styles.sectionTitle}>{t("evaluation.pbkdf2Title")}</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{t("evaluation.pbkdf2Title")}</Text>
         <Text style={styles.note}>{t("evaluation.pbkdf2Body")}</Text>
         <View style={styles.actionsRow}>
           <Pressable
@@ -368,12 +373,12 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
                 <Text style={[styles.outcome, { color: outcomeColor(colors, r.outcome) }]}>{r.outcome ? t(`telemetryOutcome.${r.outcome}`).toUpperCase() : "—"}</Text>
               </View>
               <Text style={styles.meta}>
-                {r.modelId ?? "—"} · {r.taskType ?? "—"} · {r.modelResidency ?? "—"} ·{" "}
+                {r.modelId ? (models ?? []).find((m) => m.id === r.modelId)?.label ?? r.modelId : "—"} · {taskTypeLabel(t, r.taskType)} · {residencyLabel(t, r.modelResidency)} ·{" "}
                 {r.retrievalUsed ? r.retrievedTitles.slice(0, 2).join(", ") : t("evaluation.noRetrieval")}
               </Text>
               <Text style={styles.meta}>
-                {r.tokPerSec ? `${r.tokPerSec.toFixed(1)} t/s` : "—"} · {t("evaluation.metaLoad", { ms: formatMs(r.modelLoadMs) })} ·{" "}
-                {t("evaluation.metaTtft", { ms: formatMs(r.ttftMs) })} · {t("evaluation.metaTotal", { ms: formatMs(r.totalLatencyMs) })}
+                {r.tokPerSec ? `${formatDecimal(r.tokPerSec, lang, 1)} tok/s` : "—"} · {t("evaluation.metaLoad", { ms: formatMs(r.modelLoadMs, lang) })} ·{" "}
+                {t("evaluation.metaTtft", { ms: formatMs(r.ttftMs, lang) })} · {t("evaluation.metaTotal", { ms: formatMs(r.totalLatencyMs, lang) })}
               </Text>
               <Text style={styles.answer} numberOfLines={open ? undefined : 3}>
                 {r.errorMessage && r.outcome === "failure" ? r.errorMessage : r.answer}
@@ -402,7 +407,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
-  headerSubtitle: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
+  headerSubtitle: { ...typography.ui.caption, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   closeBtn: {
     paddingHorizontal: calmSpacing.cozy,
     paddingVertical: calmSpacing.tight,
@@ -421,10 +426,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: colors.border.default,
     ...calmShadows.none,
   },
-  note: { ...typography.ui.caption, fontSize: 12, color: colors.text.dim },
+  note: { ...typography.ui.caption, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   actionsRow: { flexDirection: "row", gap: calmSpacing.cozy },
   actionBtn: {
     flex: 1,
+    // Auditoría 2026-12-15 (MA7): zona táctil mínima de 48.
+    minHeight: TOUCH,
     paddingVertical: calmSpacing.cozy,
     borderRadius: 16,
     backgroundColor: colors.bg.card,
@@ -436,7 +443,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
     gap: 4,
     ...calmShadows.none,
   },
-  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600" },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
+  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600", flexShrink: 1 },
   stopBtn: { borderColor: k.danger, backgroundColor: k.dangerSoft },
   stopBtnText: { color: k.dangerText },
   disabled: { opacity: 0.4 },
@@ -462,8 +470,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: calmSpacing.cozy },
   rowTitle: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
-  outcome: { ...typography.mono.xs, fontSize: 12, fontWeight: "600" },
-  meta: { ...typography.mono.xs, fontSize: 12, color: colors.text.dim },
+  outcome: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "600" },
+  meta: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   answer: { ...typography.ui.subtext, color: colors.text.primary },
 });
 };

@@ -5,6 +5,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import { type DisplayLang, displayLang, formatBytes, formatDecimal, formatDurationMs, formatGiB } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { View, Text, StyleSheet } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
@@ -27,22 +28,20 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { spacing, radii } from "./theme/spacing";
+import { scaledFont } from "./theme/scaledFont";
 
 const modelManager = new ModelManager();
 
-function formatGB(bytes: number): string {
-  if (bytes <= 0) return "0.00 GB";
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+function formatGB(bytes: number, lang: DisplayLang): string {
+  return formatGiB(bytes, lang, 2);
 }
 
-function formatMB(bytes: number): string {
-  if (bytes <= 0) return "0 MB";
-  if (bytes >= 1024 * 1024 * 1024) return formatGB(bytes);
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+function formatMB(bytes: number, lang: DisplayLang): string {
+  return formatBytes(bytes, lang, 1);
 }
 
-function formatMs(ms: number): string {
-  return ms < 1000 ? `${ms.toFixed(0)} ms` : `${(ms / 1000).toFixed(2)} s`;
+function formatMs(ms: number, lang: DisplayLang): string {
+  return formatDurationMs(ms, lang, 2);
 }
 
 /** 0.1.118: tamaño de una carpeta (recursivo, sin seguir más de 4 niveles). */
@@ -82,7 +81,8 @@ interface StorageBreakdown {
 export function UsageStatsContent() {
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const [stats, setStats] = useState<QueryStats | null>(getLastQueryStats());
   const [appRss, setAppRss] = useState(0);
@@ -91,7 +91,11 @@ export function UsageStatsContent() {
   // 0.1.118: la ficha del aparato (RAM anunciada, usable y swap).
   const [ramInfo, setRamInfo] = useState<DeviceRamInfo | null>(null);
   // 0.1.121: los núcleos del procesador agrupados por frecuencia.
-  const [cpuLabel, setCpuLabel] = useState<string | null>(null);
+  // Auditoría 2026-12-15 (MA8): se guardan los núcleos y la etiqueta se
+  // arma al pintar, con el separador decimal del idioma actual.
+  const [cpuClusterList, setCpuClusterList] = useState<ReturnType<typeof cpuClusters>>([]);
+  const cpuLabel =
+    cpuClusterList.length > 0 ? formatCpuClusters(cpuClusterList, t("usageStats.decimalSeparator")) : null;
   const [storage, setStorage] = useState<StorageBreakdown>({
     ggufBytes: 0,
     corpusBytes: 0,
@@ -170,8 +174,7 @@ export function UsageStatsContent() {
     try {
       setDeviceTotalRam(getDeviceTotalRamBytes());
       setRamInfo(getDeviceRamInfo());
-      const clusters = cpuClusters(getCpuMaxFreqsKHz());
-      setCpuLabel(clusters.length > 0 ? formatCpuClusters(clusters, t("usageStats.decimalSeparator")) : null);
+      setCpuClusterList(cpuClusters(getCpuMaxFreqsKHz()));
     } catch {
       // Not linked
     }
@@ -255,7 +258,7 @@ export function UsageStatsContent() {
         <View style={styles.gaugeContainer}>
           <View style={styles.gaugeHeader}>
             <Text style={styles.gaugeLabel}>{t("usageStats.appMemory")}</Text>
-            <Text style={styles.gaugeValue}>{`${formatGB(appRss)} / ${formatGB(ramScale)}`}</Text>
+            <Text style={styles.gaugeValue}>{`${formatGB(appRss, lang)} / ${formatGB(ramScale, lang)}`}</Text>
           </View>
           <View style={styles.gaugeTrack}>
             {/* Peak RSS Shadow */}
@@ -276,8 +279,8 @@ export function UsageStatsContent() {
           </View>
           <View style={styles.gaugeScaleRow}>
             <Text style={styles.gaugeScaleText}>0 GB</Text>
-            <Text style={styles.gaugeScaleText}>{formatGB(ramScale / 2)}</Text>
-            <Text style={styles.gaugeScaleText}>{formatGB(ramScale)}</Text>
+            <Text style={styles.gaugeScaleText}>{formatGB(ramScale / 2, lang)}</Text>
+            <Text style={styles.gaugeScaleText}>{formatGB(ramScale, lang)}</Text>
           </View>
         </View>
 
@@ -285,12 +288,12 @@ export function UsageStatsContent() {
         <View style={styles.statsTable}>
           <TelemetryRow
             label={t("usageStats.current")}
-            value={formatGB(appRss)}
+            value={formatGB(appRss, lang)}
             highlight={kc.accentText}
           />
           <TelemetryRow
             label={t("usageStats.peakSession")}
-            value={formatGB(appPeakRss)}
+            value={formatGB(appPeakRss, lang)}
             highlight={withinRamLimit ? kc.accentText : kc.dangerText}
           />
           <TelemetryRow
@@ -300,24 +303,24 @@ export function UsageStatsContent() {
                 ? t("usageStats.detecting")
                 : advertisedRamGb(ramInfo?.advertisedBytes ?? 0) !== null
                   ? t("usageStats.deviceRamDetail", {
-                      advertised: `${advertisedRamGb(ramInfo?.advertisedBytes ?? 0)} GB`,
-                      usable: formatGB(deviceTotalRam),
+                      advertised: `${formatDecimal(advertisedRamGb(ramInfo?.advertisedBytes ?? 0) ?? 0, lang, 1)} GB`,
+                      usable: formatGB(deviceTotalRam, lang),
                     })
-                  : t("usageStats.deviceRamUsable", { usable: formatGB(deviceTotalRam) })
+                  : t("usageStats.deviceRamUsable", { usable: formatGB(deviceTotalRam, lang) })
             }
           />
           {cpuLabel ? <TelemetryRow label={t("usageStats.cpu")} value={cpuLabel} /> : null}
           {ramInfo && ramInfo.swapTotalBytes > 0 ? (
             <TelemetryRow
               label={t("usageStats.swap")}
-              value={t("usageStats.swapValue", { free: formatGB(ramInfo.swapFreeBytes), total: formatGB(ramInfo.swapTotalBytes) })}
+              value={t("usageStats.swapValue", { free: formatGB(ramInfo.swapFreeBytes, lang), total: formatGB(ramInfo.swapTotalBytes, lang) })}
             />
           ) : null}
           <TelemetryRow
             label={t("usageStats.headroom")}
             // 0.1.118: margen = la RAM del aparato que el pico de NIDO
             // dejó sin usar (antes: 12 GB menos el pico).
-            value={deviceTotalRam > 0 ? formatGB(Math.max(0, deviceTotalRam - appPeakRss)) : t("usageStats.detecting")}
+            value={deviceTotalRam > 0 ? formatGB(Math.max(0, deviceTotalRam - appPeakRss), lang) : t("usageStats.detecting")}
             highlight={kc.accentText}
           />
         </View>
@@ -342,7 +345,7 @@ export function UsageStatsContent() {
                 withinStorageLimit ? styles.statusTextEmerald : styles.statusTextCrimson,
               ]}
             >
-              {t("usageStats.appTotal", { size: formatGB(storage.totalAppBytes) })}
+              {t("usageStats.appTotal", { size: formatGB(storage.totalAppBytes, lang) })}
             </Text>
           </View>
         </View>
@@ -369,32 +372,32 @@ export function UsageStatsContent() {
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: kc.accent }]} />
             <Text style={styles.legendLabel}>{t("usageStats.segModels")}</Text>
-            <Text style={styles.legendValue}>{formatMB(storage.ggufBytes)}</Text>
+            <Text style={styles.legendValue}>{formatMB(storage.ggufBytes, lang)}</Text>
           </View>
 
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: kc.accentGold }]} />
             <Text style={styles.legendLabel}>{t("usageStats.segKnowledge")}</Text>
-            <Text style={styles.legendValue}>{formatMB(storage.corpusBytes)}</Text>
+            <Text style={styles.legendValue}>{formatMB(storage.corpusBytes, lang)}</Text>
           </View>
 
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: kc.textTertiary }]} />
             <Text style={styles.legendLabel}>{t("usageStats.segSearchModel")}</Text>
-            <Text style={styles.legendValue}>{formatMB(storage.otherBytes)}</Text>
+            <Text style={styles.legendValue}>{formatMB(storage.otherBytes, lang)}</Text>
           </View>
 
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: kc.warningIcon }]} />
             <Text style={styles.legendLabel}>{t("usageStats.segAppData")}</Text>
-            <Text style={styles.legendValue}>{formatMB(storage.appDataBytes)}</Text>
+            <Text style={styles.legendValue}>{formatMB(storage.appDataBytes, lang)}</Text>
           </View>
 
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: colors.text.dim }]} />
             <Text style={styles.legendLabel}>{t("usageStats.segFree")}</Text>
             <Text style={styles.legendValue}>
-              {storage.freeDeviceBytes > 0 ? formatGB(storage.freeDeviceBytes) : t("usageStats.available")}
+              {storage.freeDeviceBytes > 0 ? formatGB(storage.freeDeviceBytes, lang) : t("usageStats.available")}
             </Text>
           </View>
         </View>
@@ -417,7 +420,7 @@ export function UsageStatsContent() {
             ) : null}
             <TelemetryRow
               label={t("usageStats.speed")}
-              value={stats.tokensGenerated > 1 && stats.tokPerSec > 0 ? `${stats.tokPerSec.toFixed(1)} tok/s` : "—"}
+              value={stats.tokensGenerated > 1 && stats.tokPerSec > 0 ? `${formatDecimal(stats.tokPerSec, lang, 1)} tok/s` : "—"}
               highlight={kc.accentText}
             />
             {/* 0.1.121: la lectura del prompt, medida por el motor, y lo
@@ -425,7 +428,7 @@ export function UsageStatsContent() {
             {stats.tokensGenerated > 0 && stats.promptPerSec !== undefined && stats.promptPerSec > 0 ? (
               <TelemetryRow
                 label={t("usageStats.promptSpeed")}
-                value={`${stats.promptPerSec.toFixed(1)} tok/s`}
+                value={`${formatDecimal(stats.promptPerSec, lang, 1)} tok/s`}
                 highlight={kc.accentText}
               />
             ) : null}
@@ -450,14 +453,14 @@ export function UsageStatsContent() {
             ) : null}
             <TelemetryRow
               label={t("usageStats.firstToken")}
-              value={stats.tokensGenerated > 0 ? formatMs(stats.ttftMs) : "—"}
+              value={stats.tokensGenerated > 0 ? formatMs(stats.ttftMs, lang) : "—"}
               highlight={kc.accentText}
             />
             <TelemetryRow label={t("usageStats.tokensOut")} value={`${stats.tokensGenerated} tokens`} />
-            <TelemetryRow label={t("usageStats.totalTime")} value={formatMs(stats.durationMs)} />
+            <TelemetryRow label={t("usageStats.totalTime")} value={formatMs(stats.durationMs, lang)} />
             <TelemetryRow
               label={t("usageStats.peakMemQuery")}
-              value={formatGB(stats.peakRssBytes)}
+              value={formatGB(stats.peakRssBytes, lang)}
             />
           </View>
         ) : (
@@ -526,7 +529,7 @@ export function UsageStatsContent() {
               {stats.generationLatencyMs != null && (
                 <TelemetryRow
                   label={t("usageStats.latency")}
-                  value={formatMs(stats.generationLatencyMs)}
+                  value={formatMs(stats.generationLatencyMs, lang)}
                 />
               )}
               {stats.reasonCodes && stats.reasonCodes.length > 0 && (
@@ -611,7 +614,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     gap: 6,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   cardTitle: {
+    flexShrink: 1,
     ...typography.ui.caption,
     color: colors.text.heading,
     fontWeight: "700",
@@ -647,7 +652,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   statusPillText: {
     ...typography.mono.xs,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "800",
   },
   statusTextEmerald: {

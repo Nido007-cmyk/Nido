@@ -21,6 +21,7 @@ import { PrivateTextInput } from "./components/PrivateTextInput";
 import { filterByTitle } from "./navigation/search";
 import { drawerWidthFor, visibleSessions } from "./drawerLayout";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 export interface DrawerItem {
   key: string;
@@ -327,7 +328,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   sessionRowActive: { backgroundColor: k.accentSoft },
   sessionTitle: { ...typography.ui.body, color: colors.text.primary, fontWeight: "500" },
   sessionTime: { ...typography.ui.micro, color: colors.text.dim, marginTop: 2 },
-  sessionTrash: { fontFamily: fontFamilies.sans, fontSize: 13, opacity: 0.7 },
   divider: { height: 1, backgroundColor: colors.border.subtle, marginVertical: 12 },
   itemList: { gap: 4 },
   item: {
@@ -338,7 +338,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     paddingHorizontal: 12,
     borderRadius: 12,
   },
-  itemIcon: { fontFamily: fontFamilies.sans, fontSize: 18 },
   itemLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "500", flexShrink: 1 },
 });
 };

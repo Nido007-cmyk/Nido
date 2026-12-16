@@ -181,7 +181,7 @@ describe("i18n: portugués resuelve las claves de seguridad", () => {
   it("PT: advertencias y bloqueos en portugués", async () => {
     await i18n.changeLanguage("pt");
     expect(i18n.t("agentConfirm.pairBindingKnownSameName", { known: "Beto" })).toContain(
-      "já está pareada",
+      "já está emparelhada",
     );
     expect(i18n.t("agentConfirm.confirmBlocked", { tool: "nido_pair" })).toContain(
       "Bloqueado por segurança",
