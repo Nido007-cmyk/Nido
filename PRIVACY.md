@@ -23,7 +23,7 @@ Your chats, memory, documents and settings are stored in an encrypted database (
 
 NIDO never uses the internet except when you start a download:
 
-- **AI models**, fetched from Hugging Face.
+- **AI models**, fetched from Hugging Face. The Kokoro reading voice model is the one exception: it is fetched from a GitHub release of the kokoro-onnx project, and its voices from Hugging Face.
 - **Knowledge packs and the built-in corpus**, fetched from GitHub.
 
 Those services see your IP address and which file you requested, as with any download, and apply their own privacy policies. NIDO sends no account, identifier or content with the request. Every connection is recorded in the network log inside the app (Settings › Security and privacy › Security check and network log), so you can check this yourself. The log is kept in the encrypted database and survives restarts (the latest 500 entries); up to 0.1.61 it was only kept until the app closed. It never contains your content: only the server and path, size, time and result.
@@ -48,6 +48,8 @@ Every local Wi-Fi connection also appears in the network log.
 ## Voice input
 
 If you download the Whisper speech model (about 148 MB, from Settings), dictation uses it first: the audio is recorded to a temporary file, turned into text on your phone and deleted after the session, and never leaves the phone. Without that model, by default, voice dictation only works with a speech recognizer that runs on your phone (Android 12 or later, when the phone has one), so the audio never leaves it. If your phone only has the system speech service (Google's or the manufacturer's), dictation stays off unless you turn off Settings › Voice › "On-device recognition only". That service may send your audio over the internet and process it according to its own policy.
+
+Read aloud uses the Kokoro voice if you download it (Settings › Voice: the Kokoro model, about 177 MB, and the voice for your language, about half a megabyte): the text is turned into sound on your phone and never leaves it. Without it, or when it does not fit in the memory free at that moment, read aloud uses the system voice, which may send the text over the internet depending on the speech engine (Settings › Voice explains how NIDO chooses among its voices).
 
 Reading answers aloud uses your phone's system voice engine. NIDO skips the voices the engine marks as network voices and prefers the ones that run on the phone. Not every engine says which is which: with one that doesn't, the voice it uses may send the text over the internet.
 
@@ -118,7 +120,7 @@ Tus chats, tu memoria, tus documentos y tus ajustes se guardan en una base de da
 
 NIDO nunca usa internet salvo cuando tú inicias una descarga:
 
-- **Modelos de IA**, desde Hugging Face.
+- **Modelos de IA**, desde Hugging Face. La excepción es el modelo de la voz de lectura Kokoro: se baja de una release del proyecto kokoro-onnx en GitHub, y sus voces, de Hugging Face.
 - **Paquetes de conocimiento y el corpus integrado**, desde GitHub.
 
 Esos servicios ven tu dirección IP y qué archivo pediste, como en cualquier descarga, y aplican sus propias políticas de privacidad. NIDO no envía ninguna cuenta, identificador ni contenido con la petición. Cada conexión queda anotada en el registro de red dentro de la app (Ajustes › Seguridad y privacidad › Comprobación de seguridad y registro de red), para que puedas comprobarlo. El registro se guarda en la base cifrada y sobrevive a los reinicios (las últimas 500 entradas); hasta 0.1.61 solo duraba hasta cerrar la app. Nunca contiene tu contenido: solo el servidor y la ruta, el tamaño, la hora y el resultado.
@@ -143,6 +145,8 @@ Cada conexión por Wi-Fi local también aparece en el registro de red.
 ## Entrada por voz
 
 Si descargas el modelo de voz Whisper (unos 148 MB, desde Ajustes), el dictado lo usa primero: el audio se graba en un archivo temporal, se pasa a texto en tu teléfono y se borra al terminar la sesión, y nunca sale del teléfono. Sin ese modelo, por defecto, el dictado solo funciona con un reconocedor de voz que trabaja en tu teléfono (Android 12 o posterior, si el teléfono lo tiene), así que el audio no sale de él. Si tu teléfono solo tiene el servicio de voz del sistema (de Google o del fabricante), el dictado queda apagado salvo que apagues Ajustes › Voz › «Solo reconocimiento en el teléfono». Ese servicio puede mandar tu audio a internet y tratarlo según su propia política.
+
+La lectura en voz alta usa la voz Kokoro si la descargas (Ajustes › Voz: el modelo Kokoro, unos 177 MB, y la voz de tu idioma, de medio mega): el texto se convierte en sonido en tu teléfono y nunca sale de él. Sin ella, o si no cabe en la memoria libre en ese momento, la lectura usa la voz del sistema, que según el motor de voz puede mandar el texto a internet (Ajustes › Voz explica cómo elige NIDO entre sus voces).
 
 ## Permisos
 

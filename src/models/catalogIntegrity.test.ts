@@ -209,6 +209,11 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       "multilingual-e5-small-q8": "MIT",
       // 0.1.125: whisper.cpp (ggerganov/whisper.cpp, licencia MIT en su ficha de Hugging Face).
       "whisper-base": "MIT",
+      // Voz Kokoro: pesos Kokoro-82M (Apache-2.0) y sus voces.
+      "kokoro-82m-fp16": "Apache-2.0",
+      "kokoro-voice-es": "Apache-2.0",
+      "kokoro-voice-en": "Apache-2.0",
+      "kokoro-voice-pt": "Apache-2.0",
       // 0.1.126: fotos (LFM2-VL-450M y su proyector, y el proyector de Gemma 4).
       "lfm2-vl-450m-q4_0": "LFM Open License v1.0",
       "lfm2-vl-450m-mmproj-q8_0": "LFM Open License v1.0",

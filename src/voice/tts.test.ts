@@ -14,7 +14,22 @@ vi.mock("expo-speech", () => ({
 vi.mock("../i18n", () => ({ default: { language: "es" } }));
 
 import * as Speech from "expo-speech";
-import { chooseVoice, cleanForSpeech, speechLocaleFor, splitForSpeech, speakAloud, MAX_SPOKEN_CHARS, __resetVoiceCacheForTests } from "./tts";
+import {
+  chooseVoice,
+  cleanForSpeech,
+  speechLocaleFor,
+  splitForSpeech,
+  speakAloud,
+  stopSpeaking,
+  MAX_SPOKEN_CHARS,
+  __resetVoiceCacheForTests,
+  __setKokoroForTests,
+} from "./tts";
+
+// Las pruebas de la voz del sistema corren sin Kokoro (como un teléfono
+// que no lo ha descargado); las de Kokoro ponen su propio doble.
+const noKokoro = { speak: vi.fn(async () => ({ started: false as const, reason: "no-model" as const })), stop: vi.fn(async () => {}) };
+__setKokoroForTests(noKokoro);
 
 describe("speechLocaleFor (F1 M-3)", () => {
   it("cada idioma de la app lee con su variante regional", () => {
@@ -172,5 +187,110 @@ describe("auditoría 2026-12-15 (MF14): una lista de voces vacía no se queda gu
     voices.mockResolvedValueOnce([{ identifier: "es-mx-local", language: "es-MX", name: "local", quality: "Default" }]);
     await speakAloud("Hola otra vez.");
     expect(speak.mock.calls[1][1].voice).toBe("es-mx-local");
+  });
+});
+
+describe("voz Kokoro primero, la del sistema de respaldo", () => {
+  it("con Kokoro listo, lee con Kokoro en el idioma de la app y no toca la voz del sistema", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    let finish: () => void = () => {};
+    const kokoro = {
+      speak: vi.fn(async (_t: string, _l: unknown, onEnd: () => void) => {
+        finish = onEnd;
+        return { started: true as const };
+      }),
+      stop: vi.fn(async () => {}),
+    };
+    __setKokoroForTests(kokoro);
+    const onEnd = vi.fn();
+    await speakAloud("**Hola**, esto es una prueba.", onEnd);
+    expect(kokoro.speak).toHaveBeenCalledTimes(1);
+    expect(kokoro.speak.mock.calls[0][0]).toBe("Hola, esto es una prueba.");
+    expect(kokoro.speak.mock.calls[0][1]).toBe("es");
+    expect(speak).not.toHaveBeenCalled();
+    finish();
+    finish();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("si Kokoro no puede (falta, no cabe o falla), lee la voz del sistema", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    for (const kokoro of [
+      { speak: vi.fn(async () => ({ started: false as const, reason: "no-memory" as const })), stop: vi.fn(async () => {}) },
+      { speak: vi.fn(async () => Promise.reject(new Error("roto"))), stop: vi.fn(async () => {}) },
+    ]) {
+      __setKokoroForTests(kokoro);
+      await speakAloud("Hola.", () => {});
+    }
+    expect(speak).toHaveBeenCalledTimes(2);
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("parar mientras Kokoro prepara la lectura: no suena ninguna voz y onEnd llega una vez", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    let release: () => void = () => {};
+    const kokoro = {
+      speak: vi.fn(
+        () =>
+          new Promise<{ started: false; reason: "cancelled" }>((r) => {
+            release = () => r({ started: false, reason: "cancelled" });
+          }),
+      ),
+      stop: vi.fn(async () => {}),
+    };
+    __setKokoroForTests(kokoro);
+    const onEnd = vi.fn();
+    const pending = speakAloud("Una respuesta larga.", onEnd);
+    await new Promise((r) => setTimeout(r, 0));
+    stopSpeaking();
+    release();
+    await pending;
+    expect(speak).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("parar mientras se elige la voz del sistema: tampoco suena", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    const kokoro = {
+      speak: vi.fn(async () => {
+        stopSpeaking();
+        return { started: false as const, reason: "no-model" as const };
+      }),
+      stop: vi.fn(async () => {}),
+    };
+    __setKokoroForTests(kokoro);
+    const onEnd = vi.fn();
+    await speakAloud("Hola.", onEnd);
+    expect(speak).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("la práctica de RCP lee siempre con la voz del sistema", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    const kokoro = { speak: vi.fn(async () => ({ started: true as const })), stop: vi.fn(async () => {}) };
+    __setKokoroForTests(kokoro);
+    await speakAloud("Uno, dos, tres.", undefined, { systemVoiceOnly: true });
+    expect(kokoro.speak).not.toHaveBeenCalled();
+    expect(speak).toHaveBeenCalledTimes(1);
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("parar corta las dos voces", () => {
+    const stop = Speech.stop as unknown as ReturnType<typeof vi.fn>;
+    stop.mockClear();
+    const kokoro = { speak: vi.fn(), stop: vi.fn(async () => {}) };
+    __setKokoroForTests(kokoro as never);
+    stopSpeaking();
+    expect(stop).toHaveBeenCalled();
+    expect(kokoro.stop).toHaveBeenCalled();
+    __setKokoroForTests(noKokoro);
   });
 });

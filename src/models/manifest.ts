@@ -32,13 +32,17 @@ import { DownloadFailure } from "./downloadErrors";
  * 0.1.125 (etapa 3, dictado): "speech" es el modelo de voz a texto
  * (whisper.cpp, src/voice/whisperDictation.ts). No entra en el chat ni en
  * la búsqueda: solo lo usa el dictado.
+ *
+ * Voz Kokoro (lectura en voz alta en el teléfono): "tts" es el modelo de
+ * texto a voz y "voice" cada voz (una por idioma, id kokoro-voice-<idioma>).
+ * Tampoco entran en el chat: solo los usa la lectura (src/voice/kokoro).
  */
 /**
  * Mapas sin red: "map" es un pack de mapa (MBTiles con teselas raster de
  * OpenStreetMap, formato "mbtiles-raster", src/maps/). No entra en el chat
  * ni en la búsqueda: solo lo abre la pantalla del mapa.
  */
-export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "map";
+export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map";
 export type SetupTier = "minimum" | "standard" | "full" | "encyclopedia";
 
 /**
@@ -306,9 +310,13 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "ggerganov/whisper.cpp",
     // 0.1.126: el modelo de fotos para aparatos pequeños y su proyector.
     "LiquidAI/LFM2-VL-450M-GGUF",
+    // Voz Kokoro: las voces de lectura (una por idioma).
+    "onnx-community/Kokoro-82M-v1.0-ONNX",
   ],
   "raw.githubusercontent.com": ["Nido007-cmyk/Nido"],
-  "github.com": ["Nido007-cmyk/Nido"],
+  // Voz Kokoro: el modelo de texto a voz (fp16), publicado como fichero
+  // de una release de kokoro-onnx; el sha256 y el tamaño lo fijan.
+  "github.com": ["Nido007-cmyk/Nido", "thewh1teagle/kokoro-onnx"],
 };
 
 /**
@@ -556,6 +564,72 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
     license: "MIT",
     description: "Turns your voice into text when you dictate, in Spanish, English and Portuguese. Works offline.",
+    required: false,
+  },
+  {
+    // Voz Kokoro (Kokoro-82M v1.0): lee las respuestas en voz alta con una
+    // voz neuronal, en el teléfono y sin internet (src/voice/kokoro, ONNX
+    // Runtime en el módulo nativo nido-kokoro). Opcional: sin él, la
+    // lectura sigue con la voz del sistema. Es la versión fp16: la int8
+    // (92 MB) daba muestras NaN y fuera de rango en un tercio de las
+    // frases de prueba, y la fp16 ninguna (docs/KOKORO_DESIGN.md). Pesos
+    // Apache-2.0; el fichero es una release de kokoro-onnx (MIT), fijada
+    // por sha256 y tamaño.
+    id: "kokoro-82m-fp16",
+    kind: "tts",
+    label: "Kokoro (natural voice)",
+    filename: "models/kokoro-v1.0-fp16.onnx",
+    sizeBytes: 177464787,
+    sha256: "c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204",
+    sourceUrl: "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.fp16.onnx",
+    license: "Apache-2.0",
+    description: "Reads answers aloud with a natural voice, in Spanish, English and Portuguese. Works offline. Needs the voice for your language.",
+    required: false,
+  },
+  {
+    // Voz Kokoro en español (ef_dora). Del repositorio ONNX de Kokoro en
+    // Hugging Face, fijada al commit cuyos bytes coinciden.
+    id: "kokoro-voice-es",
+    kind: "voice",
+    label: "Kokoro voice: Spanish",
+    filename: "models/kokoro-voice-ef_dora.bin",
+    sizeBytes: 522240,
+    sha256: "f66ec66bd295acb18372e37008533a9a3228483ccd294e7538d5d9294ac9a532",
+    sourceUrl:
+      "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/ef_dora.bin",
+    revision: "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    license: "Apache-2.0",
+    description: "The Spanish voice for Kokoro.",
+    required: false,
+  },
+  {
+    // Voz Kokoro en inglés (af_heart), misma fuente y commit.
+    id: "kokoro-voice-en",
+    kind: "voice",
+    label: "Kokoro voice: English",
+    filename: "models/kokoro-voice-af_heart.bin",
+    sizeBytes: 522240,
+    sha256: "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b",
+    sourceUrl:
+      "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/af_heart.bin",
+    revision: "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    license: "Apache-2.0",
+    description: "The English voice for Kokoro.",
+    required: false,
+  },
+  {
+    // Voz Kokoro en portugués de Brasil (pf_dora), misma fuente y commit.
+    id: "kokoro-voice-pt",
+    kind: "voice",
+    label: "Kokoro voice: Portuguese",
+    filename: "models/kokoro-voice-pf_dora.bin",
+    sizeBytes: 522240,
+    sha256: "3da7b5b2d91847ebf5646f57631af6ececae3c29a89cd300f06edf9aa6cfe9ee",
+    sourceUrl:
+      "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/pf_dora.bin",
+    revision: "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    license: "Apache-2.0",
+    description: "The Brazilian Portuguese voice for Kokoro.",
     required: false,
   },
   {

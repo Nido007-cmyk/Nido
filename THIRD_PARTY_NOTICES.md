@@ -7,9 +7,9 @@ NIDO (MIT, see [LICENSE](LICENSE)) is built with the open-source packages below.
 
 The list covers every package that `package-lock.json` does not mark as development-only. It is a superset of what ends up in the APK: some of them are build tools that Expo needs at compile time (for example `lightningcss`, MPL-2.0) and are not shipped.
 
-AI models are not part of the app: they are downloaded separately and keep their own licenses. Two of NIDO's own knowledge packs ship inside the APK since 0.1.95 (NIDO Essentials and NIDO Local, CC BY 4.0); the other packs are downloaded separately. All of them keep their own licenses (see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher and their dependencies) do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as `android-runtime-dependencies.txt` (see below).
+AI models are not part of the app: they are downloaded separately and keep their own licenses. Two of NIDO's own knowledge packs ship inside the APK since 0.1.95 (NIDO Essentials and NIDO Local, CC BY 4.0); the other packs are downloaded separately. All of them keep their own licenses (see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher, ONNX Runtime and their dependencies) do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as `android-runtime-dependencies.txt` (see below).
 
-Source: `package-lock.json sha256:ad1d807852fc` · 588 packages.
+Source: `package-lock.json sha256:43c8f7780e73` · 593 packages.
 
 ## License elections
 
@@ -25,7 +25,7 @@ Source: `package-lock.json sha256:ad1d807852fc` · 588 packages.
 
 ## Android libraries (Gradle)
 
-AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolved by Gradle when the APK is built. The release workflow saves the exact `releaseRuntimeClasspath` tree of each build and attaches it to the GitHub release as `android-runtime-dependencies.txt`. Their license texts are not reproduced in this file yet.
+AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxruntime`, MIT, for the Kokoro reading voice) and whatever they pull in are resolved by Gradle when the APK is built. The release workflow saves the exact `releaseRuntimeClasspath` tree of each build and attaches it to the GitHub release as `android-runtime-dependencies.txt`. Their license texts are not reproduced in this file yet.
 
 ## Packages
 
@@ -447,6 +447,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | modules/nido-cpr | 0.1.0 | MIT (NIDO's own module) |
 | modules/nido-geo | 0.1.0 | MIT (NIDO's own module) |
 | modules/nido-keyvault | 0.1.0 | MIT (NIDO's own module) |
+| modules/nido-kokoro | 0.1.0 | MIT (NIDO's own module) |
 | modules/nido-launch | 0.1.0 | MIT (NIDO's own module) |
 | modules/nido-notify | 0.1.0 | MIT (NIDO's own module) |
 | modules/nido-ocr | 0.1.0 | MIT (NIDO's own module) |
@@ -466,6 +467,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | nido-cpr | local | MIT (NIDO's own module) |
 | nido-geo | local | MIT (NIDO's own module) |
 | nido-keyvault | local | MIT (NIDO's own module) |
+| nido-kokoro | local | MIT (NIDO's own module) |
 | nido-launch | local | MIT (NIDO's own module) |
 | nido-notify | local | MIT (NIDO's own module) |
 | nido-ocr | local | MIT (NIDO's own module) |
@@ -479,6 +481,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | normalize-path | 3.0.0 | MIT |
 | npm-package-arg | 11.0.3 | ISC |
 | nullthrows | 1.1.1 | MIT |
+| number-to-words | 1.2.5 | MIT |
 | ob1 | 0.84.5 | MIT |
 | on-finished | 2.3.0 | MIT |
 | on-finished | 2.4.1 | MIT |
@@ -495,9 +498,11 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | path-key | 3.1.1 | MIT |
 | path-parse | 1.0.7 | MIT |
 | path-scurry | 3.0.0 | BlueOak-1.0.0 |
+| phonemize | 2.0.1 | MIT |
 | picocolors | 1.1.1 | ISC |
 | picomatch | 2.3.2 | MIT |
 | picomatch | 4.0.7 | MIT |
+| pinyin-pro | 3.29.5 | MIT |
 | pirates | 4.0.7 | MIT |
 | plist | 3.1.1 | MIT |
 | pngjs | 3.4.0 | MIT |
@@ -13854,6 +13859,32 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+### number-to-words@1.2.5 — LICENSE
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2015 Martin Eneqvist <marlun78@hotmail.com> (https://github.com/marlun78)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### ob1@0.84.5
 
 Ships no license file; same project, copyright holder and license as `react-native`, whose notice applies (see above).
@@ -14193,6 +14224,32 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 ```
 
+### phonemize@2.0.1 — LICENSE
+
+```text
+MIT License
+
+Copyright (c) 2025 Hans
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### picocolors@1.1.1 — LICENSE
 
 ```text
@@ -14263,6 +14320,32 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+```
+
+### pinyin-pro@3.29.5 — LICENSE
+
+```text
+MIT License
+
+Copyright (c) 2022-present zh-lx
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### pirates@4.0.7 — LICENSE

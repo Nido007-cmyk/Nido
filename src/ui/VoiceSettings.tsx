@@ -33,11 +33,17 @@ import {
 export function VoiceSettings({
   whisperPresent = false,
   whisperCard,
+  kokoroReady = false,
+  kokoroCards,
 }: {
   /** 0.1.125: el modelo de voz Whisper está descargado (el dictado lo usa primero). */
   whisperPresent?: boolean;
   /** 0.1.125: la tarjeta del catálogo para descargar o quitar Whisper. */
   whisperCard?: React.ReactNode;
+  /** Voz Kokoro: están el modelo y la voz del idioma de la app (la lectura los usa primero). */
+  kokoroReady?: boolean;
+  /** Voz Kokoro: las tarjetas del catálogo del modelo y de las voces. */
+  kokoroCards?: React.ReactNode;
 } = {}) {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
@@ -166,6 +172,23 @@ export function VoiceSettings({
           accessibilityLabel={t("voiceSettings.readAloudLabel")}
         />
       </View>
+
+      {/* Voz Kokoro: con qué voz se lee, y las tarjetas para descargarla. */}
+      <View style={styles.row}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rowLabel}>{t("voiceSettings.readAloudEngineLabel")}</Text>
+          <Text style={styles.rowValue}>
+            {kokoroReady ? t("voiceSettings.readAloudEngineKokoro") : t("voiceSettings.readAloudEngineSystem")}
+          </Text>
+        </View>
+      </View>
+      {kokoroCards ? (
+        <View style={{ gap: 6 }}>
+          <Text style={styles.rowLabel}>{t("voiceSettings.kokoroLabel")}</Text>
+          <Text style={styles.rowValue}>{t("voiceSettings.kokoroValue")}</Text>
+          {kokoroCards}
+        </View>
+      ) : null}
     </View>
   );
 }

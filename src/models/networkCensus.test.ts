@@ -18,8 +18,9 @@
  *   ModelManager.ts, con URL que solo puede salir del
  *   catálogo firmado y su puerta de origen fijado
  *   (PINNED_SOURCE_REPOS: huggingface.co con sus repos,
- *   raw.githubusercontent.com y github.com solo para
- *   Nido007-cmyk/Nido). Toda descarga la inicia el
+ *   raw.githubusercontent.com y github.com para
+ *   Nido007-cmyk/Nido y, desde la voz Kokoro, para la
+ *   release del modelo de kokoro-onnx). Toda descarga la inicia el
  *   usuario (la instalación inicial y los paquetes).
  * - No hay otra pila HTTP en src/ ni en los módulos:
  *   cero fetch, cero XMLHttpRequest, cero WebSocket,
@@ -78,7 +79,10 @@ describe("A-1 · censo de red (guarda viva)", () => {
 
   it("los orígenes fijados del catálogo son exactamente los del censo", () => {
     expect(Object.keys(PINNED_SOURCE_REPOS).sort()).toEqual(["github.com", "huggingface.co", "raw.githubusercontent.com"]);
-    expect(PINNED_SOURCE_REPOS["github.com"]).toEqual(["Nido007-cmyk/Nido"]);
+    // Voz Kokoro: el modelo de texto a voz es un fichero de una release de
+    // kokoro-onnx, fijado por sha256 y tamaño en el catálogo firmado. Es
+    // otra descarga que inicia el usuario, por el mismo sitio de descarga.
+    expect(PINNED_SOURCE_REPOS["github.com"]).toEqual(["Nido007-cmyk/Nido", "thewh1teagle/kokoro-onnx"]);
     expect(PINNED_SOURCE_REPOS["raw.githubusercontent.com"]).toEqual(["Nido007-cmyk/Nido"]);
   });
 

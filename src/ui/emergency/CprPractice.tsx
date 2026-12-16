@@ -119,7 +119,8 @@ export function CprPractice({ visible, onClose }: Props) {
   voiceRef.current = voiceOn;
 
   const say = useCallback((text: string) => {
-    if (voiceRef.current) void speakAloud(text);
+    // Voz del sistema: los avisos van al compás y Kokoro tardaría en abrirse.
+    if (voiceRef.current) void speakAloud(text, undefined, { systemVoiceOnly: true });
   }, []);
 
   const stopCamera = useCallback((paused = false) => {

@@ -80,7 +80,8 @@ describe("VEL-5 acto 3: la cuantización declarada por entrada (el dato de la op
       // no es GGUF ni pasa por la opción de NPU: no lleva cuantización.
       // 0.1.126: los proyectores de visión (mmproj) tampoco pasan por la
       // opción de NPU ni declaran cuantización de pesos de texto.
-      if (m.kind === "corpus" || m.kind === "speech" || m.kind === "projector") {
+      // La voz Kokoro (modelo ONNX y voces) no es GGUF ni pasa por la NPU.
+      if (m.kind === "corpus" || m.kind === "speech" || m.kind === "projector" || m.kind === "tts" || m.kind === "voice") {
         expect(m.quant, m.id).toBeUndefined();
       } else {
         expect(m.quant, m.id).toBeDefined();

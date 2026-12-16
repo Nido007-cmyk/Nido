@@ -40,7 +40,7 @@ build it, read `AGENTS.md`.
 
 - **App shell**: Expo (React Native 0.86, React 19) with TypeScript,
   built as a custom native app. It cannot run in Expo Go: the app
-  ships fifteen local native modules (below) plus native inference.
+  ships sixteen local native modules (below) plus native inference.
 - **Inference**: `llama.rn` (React Native bindings for llama.cpp)
   running GGUF models on the device, with memory-mapped weights and
   streaming output (`src/inference/LlamaEngine.ts`). A routing layer
@@ -157,12 +157,13 @@ approval inbox: nothing from another phone runs unapproved.
 
 ## Native modules
 
-Fifteen local modules under `modules/` cover what React Native
+Sixteen local modules under `modules/` cover what React Native
 cannot: `bundled-assets` (copies the packs baked into the APK to
 disk), `download-wake-lock`, `exact-alarm`, `nido-cpr` (the CPR
 practice metronome and camera rate meter), `nido-geo` (offline maps:
 the GPS receiver by satellite only and the compass, nothing sent or
-kept), `nido-keyvault`,
+kept), `nido-keyvault`, `nido-kokoro` (the Kokoro reading voice,
+synthesized on the phone),
 `nido-launch` (shortcuts, share target and the Quick Settings tile),
 `nido-notify`, `nido-ocr`, `nido-p2p` (Bluetooth transport; the
 cryptography lives in `src/p2p/`), `nido-pdf-text`,
@@ -210,7 +211,7 @@ src/
   services/               chat history, document import, citations, research
   voice/ cpr/ notify/     voice in and out, CPR practice, notifications
   maps/                   offline maps: pack reader, tile maths, GPS and compass state
-modules/                  the fifteen local native modules
+modules/                  the sixteen local native modules
 knowledge-packs/          pack sources and the release ledger
 assets/corpus/            the bundled starter corpus
 docs/                     design, security and product documents

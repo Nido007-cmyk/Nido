@@ -11,7 +11,8 @@
 //   - nido-ocr:      NidoOcrCore.kt     (tamaños, página escaneada, hashes de tessdata)
 // S-3 reducida (lote de la casa): el cuarto módulo gana la suya aquí.
 //   - ram-monitor:   RamMonitorCore.kt  (presión, saneado de fallos, /proc, batería)
-// Mapas sin red (2026-12-16): el quinto.
+//   - nido-kokoro:   KokoroCore.kt      (voz, fila de estilo, entrada, PCM)
+// Mapas sin red (2026-12-16): el sexto.
 //   - nido-geo:      NidoGeoCore.kt     (fijos del GPS, satélites, rumbo, filtro de la brújula)
 // Lo que depende del teléfono (Bluetooth, Keystore, BiometricPrompt,
 // Tesseract, PdfRenderer, el receptor GPS y los sensores) no se prueba aquí.
@@ -73,6 +74,19 @@ const SUITES = [
       "modules/ram-monitor/jvm-check/RamMonitorCoreCheck.kt",
     ],
     main: "expo.modules.rammonitor.RamMonitorCoreCheckKt",
+    args: [],
+  },
+  {
+    // Voz Kokoro: lectura de la voz, fila de estilo, rellenos y límites
+    // de la entrada, velocidad y paso a PCM. Las voces y el modelo se
+    // descargan del catálogo firmado y no viven en el repositorio, así
+    // que la batería usa una voz sintética.
+    name: "check-kokoro-core",
+    sources: [
+      "modules/nido-kokoro/android/src/main/java/expo/modules/nidokokoro/KokoroCore.kt",
+      "modules/nido-kokoro/jvm-check/KokoroCoreCheck.kt",
+    ],
+    main: "expo.modules.nidokokoro.KokoroCoreCheckKt",
     args: [],
   },
   {
