@@ -2520,6 +2520,7 @@
     "qwen2_5-7b-instruct-q4km": "Potente. Un razonamiento fuerte para tareas complejas. Necesita más recursos (~4,7 GB).",
     "lfm2_5-8b-a1b-q4km": "El modelo más grande que ofrecemos y el mejor en preguntas difíciles. Muy rápido en nuestras pruebas, pero piensa un rato antes de empezar a responder: dale margen. Para teléfonos potentes (~5,2 GB).",
     "gemma-4-e4b-it-q4_0": "Local y privado. El modelo de Google para dispositivos. Equilibrio entre rendimiento y privacidad (~5,2 GB).",
+    "gemma-4-e2b-it-q4_0": "El modelo pequeño de Google para dispositivos, para teléfonos de gama media (6 GB de RAM o más). Más ligero que Gemma 4 E4B (~2,8 GB).",
     "lfm2-vl-450m-q4_0": "Responde preguntas sobre una foto en teléfonos pequeños, en español e inglés.",
     "lfm2-vl-450m-mmproj-q8_0": "Los ojos del modelo pequeño de fotos: descárgalo junto con ese modelo para que pueda ver tus fotos.",
     "gemma-4-e4b-it-mmproj": "Trabaja junto con el modelo Gemma para que pueda responder preguntas sobre fotos en español, inglés y portugués.",

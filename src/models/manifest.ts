@@ -269,7 +269,7 @@ export function sourceContractOf(sourceUrl: string): SourceContract {
  * lets any well-formed repo on a known host through — including one
  * NIDO never chose. This list pins the exact origins (host + org/repo)
  * the catalog may download from: the third-party model repos NIDO
- * deliberately ships (bartowski, unsloth, CompendiumLabs, LiquidAI,
+ * deliberately ships (bartowski, unsloth, CompendiumLabs, LiquidAI, ggml-org,
  * google) and NIDO's own repo for packs and release assets. The
  * pre-network gate refuses anything else, so a catalog entry that was
  * signed by mistake pointing at a stranger's repo still cannot be
@@ -287,6 +287,8 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "bartowski/Qwen2.5-7B-Instruct-GGUF",
     "LiquidAI/LFM2.5-8B-A1B-GGUF",
     "google/gemma-4-E4B-it-qat-q4_0-gguf",
+    // 2026-12-16: Gemma 4 E2B (GGUF de ggml-org desde el QAT de Google).
+    "ggml-org/gemma-4-E2B-it-GGUF",
     // 0.1.125: el modelo de voz a texto del dictado (whisper-base).
     "ggerganov/whisper.cpp",
     // 0.1.126: el modelo de fotos para aparatos pequeños y su proyector.
@@ -896,6 +898,43 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // under-preset layer. Temperature deliberately NOT declared: the
     // official 1.0 targets open chat; this app's cooler task presets
     // are a product choice for a factual assistant.
+    capabilities: { roles: [], sampling: { topP: 0.95, topK: 64 } },
+  },
+  {
+    // 2026-12-16 (pieza 3 del informe comparativo, aprobada por el dueño):
+    // Gemma 4 E2B, el hermano pequeño del E4B, para teléfonos medios.
+    // GGUF de ggml-org convertido desde el checkpoint QAT q4_0 de Google
+    // (su .src_sha nombra google/gemma-4-E2B-it-qat-q4_0-unquantized), así
+    // que conserva el entrenamiento consciente de la cuantización y pesa
+    // ~0,5 GB menos que el GGUF QAT de Google (3,35 GB). Fijado al commit
+    // de abajo: tamaño y sha256 son los del LFS de ese commit (API de
+    // árbol de Hugging Face). Misma arquitectura gemma4 que el E4B, que
+    // la versión de llama.rn del repo ya carga.
+    id: "gemma-4-e2b-it-q4_0",
+    kind: "llm",
+    label: "Gemma 4 E2B (Q4_0)",
+    quant: "Q4_0",
+    filename: "models/gemma-4-e2b-it-q4_0.gguf",
+    sizeBytes: 2841481184,
+    sha256: "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+    sourceUrl: "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/6938c58e698502037401a5f19f6905f2fb2f7dee/gemma-4-E2B-it-Q4_0.gguf",
+    revision: "6938c58e698502037401a5f19f6905f2fb2f7dee",
+    license: "Apache-2.0",
+    description:
+      "Google's smaller on-device model, for mid-range phones (6 GB of RAM or more). Lighter than Gemma 4 E4B (~2.8GB).",
+    required: false,
+    // RAM pre-flight profile (verified against google/gemma-4-E2B-it
+    // config.json): 35 text layers, 1 KV head; 28 sliding layers with
+    // head dim 256 and 7 global layers with head dim 512 (mean 307.2),
+    // declared as 320 like the E4B. UPPER BOUND: the sliding layers keep
+    // a 512-token window and 20 of the 35 layers reuse earlier KV, so
+    // llama.cpp allocates less; the naive formula overestimates, the
+    // safe direction for a pre-flight. Thinking is opt-in via the same
+    // <|think|> system token the app never sends, and for E2B/E4B the
+    // template leaves no empty thought block when it is off.
+    arch: { nLayer: 35, nKvHeads: 1, headDim: 320 },
+    // Google's published sampling, same as the E4B (temperature left to
+    // the app's task presets, as there).
     capabilities: { roles: [], sampling: { topP: 0.95, topK: 64 } },
   },
   {

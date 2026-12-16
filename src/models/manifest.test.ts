@@ -103,7 +103,8 @@ describe("VEL-5 acto 3: la cuantización declarada por entrada (el dato de la op
   it("la verdad de la tanda: de los modelos de conversación, solo el Q4_0 se acelera en el HTP", () => {
     const llms = MODEL_CATALOG.filter((m) => m.kind === "llm");
     const accelerated = llms.filter((m) => htpAcceleratesQuant(m.quant)).map((m) => m.id);
-    expect(accelerated).toEqual(["gemma-4-e4b-it-q4_0"]);
+    // 2026-12-16: el Gemma 4 E2B también es Q4_0.
+    expect(accelerated).toEqual(["gemma-4-e4b-it-q4_0", "gemma-4-e2b-it-q4_0"]);
     // Y la tabla de la política, entera:
     expect(htpAcceleratesQuant("Q4_0")).toBe(true);
     expect(htpAcceleratesQuant("Q8_0")).toBe(true);
@@ -115,7 +116,7 @@ describe("VEL-5 acto 3: la cuantización declarada por entrada (el dato de la op
   it("0.1.111: en OpenCL solo el Q4_0 del catálogo acelera de verdad (la lista de PocketPal es Q4_0/Q6_K y Q6_K no es formato del catálogo)", () => {
     const llms = MODEL_CATALOG.filter((m) => m.kind === "llm");
     const accelerated = llms.filter((m) => openClAcceleratesQuant(m.quant)).map((m) => m.id);
-    expect(accelerated).toEqual(["gemma-4-e4b-it-q4_0"]);
+    expect(accelerated).toEqual(["gemma-4-e4b-it-q4_0", "gemma-4-e2b-it-q4_0"]);
     // La tabla de la política, entera:
     expect(openClAcceleratesQuant("Q4_0")).toBe(true);
     expect(openClAcceleratesQuant("Q8_0")).toBe(false);

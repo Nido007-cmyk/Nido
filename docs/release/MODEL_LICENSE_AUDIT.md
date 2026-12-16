@@ -63,7 +63,8 @@ clauses below (notably LFM §4(a)).
   revenue cap is a live business constraint to monitor.
 
 ### Gemma — NO legacy Gemma Terms of Use asset present
-- The catalog's only Gemma-family asset is **Gemma 4 E4B**, which Google ships under
+- The catalog's Gemma-family assets are **Gemma 4 E4B** and, since 2026-12-16,
+  **Gemma 4 E2B** (see "Asset added on 2026-12-16" below). Google ships Gemma 4 under
   **Apache License 2.0** (model card: "License: Apache 2.0"; license page renders the full
   Apache 2.0 text). The old Gemma Terms of Use (prohibited-use terms of Gemma 1/2/3)
   **do not apply** to anything in this catalog. Manifest label "Apache-2.0" is correct.
@@ -158,6 +159,15 @@ Unchanged since 2026-09-27 and re-confirmed on the cards: Phi-3.5-mini (MIT),
 Gemma 4 E4B (apache-2.0, card links `ai.google.dev/gemma/docs/gemma_4_license`),
 LFM2.5-8B-A1B (card "License: lfm1.0", i.e. the LFM Open License v1.0 read in
 full on 2026-09-27; the USD 10M commercial threshold in §5 still applies).
+
+### Asset added on 2026-12-16
+
+| Asset | License (manifest → upstream) | Evidence | Verdict |
+|---|---|---|---|
+| `gemma-4-e2b-it-q4_0` | Apache-2.0 → Apache-2.0 ✓ | `ggml-org/gemma-4-E2B-it-GGUF` card front matter `license: apache-2.0`, base model `google/gemma-4-E2B-it`; the repo's `.src_sha` names Google's QAT q4_0 checkpoint as its source. Pinned to commit `6938c58e…`, where the Hugging Face tree API gives the Q4_0 file 2,841,481,184 B and LFS sha256 `8e30dff3…ad7e6a52`, the values in the manifest. Not gated. | **GO** (runtime download from ggml-org's repository; NIDO does not redistribute it) |
+
+The Gemma section above still holds: like the E4B, this is Gemma 4 under
+Apache 2.0, not the legacy Gemma Terms of Use.
 
 ### Correction: Wikipedia text IS inside the APK
 
