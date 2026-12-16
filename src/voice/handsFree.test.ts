@@ -82,6 +82,8 @@ describe("frases de parada", () => {
   it.each([
     "Terminar", "para.", "¡Basta!", "adiós", "vale, terminar", "Terminar, gracias", "Stop", "goodbye", "That's all",
     "ok bye", "tchau", "pode parar", "Chega", "nido, para", "eso es todo",
+    // V-3: «ya está» es frase de parada aunque «ya» sea también relleno.
+    "ya está", "bueno, ya está", "ya está, gracias",
   ])("«%s» cierra la conversación", (t) => {
     expect(isStopPhrase(t)).toBe(true);
   });
@@ -89,6 +91,8 @@ describe("frases de parada", () => {
   it.each([
     "para qué sirve esto", "Stop the timer", "termina la frase: hola", "adiós a la gripe, cómo", "", "gracias", "vale",
     "bye the way, what time is it", "fin de semana en Lisboa",
+    // V-3: «ya» como relleno suelto o dentro de una frase no para nada.
+    "ya", "ya viene el autobús", "ya te dije que no",
   ])("«%s» no la cierra", (t) => {
     expect(isStopPhrase(t)).toBe(false);
   });
@@ -215,6 +219,24 @@ describe("el bucle de la conversación", () => {
     await expect(s.done).resolves.toBe("silence");
     expect(deps.spoken).toEqual(["[silence]"]);
     expect(deps.submit).not.toHaveBeenCalled();
+  });
+
+  it("un error del reconocedor no cuenta como silencio: cierra como fallo, no como silencio (V-2)", async () => {
+    const err: Heard = { events: [{ type: "error", code: "ERROR_RECOGNIZER_BUSY", message: "busy" }], text: null };
+    const { deps } = fakes([err, err]);
+    const s = startHandsFree(deps);
+    await expect(s.done).resolves.toBe("failed");
+    expect(deps.spoken).toEqual(["[failed]"]);
+    expect(deps.submit).not.toHaveBeenCalled();
+  });
+
+  it("un error suelto entre silencios no gasta la cuenta de silencios (V-2)", async () => {
+    const err: Heard = { events: [{ type: "error", code: "ERROR_AUDIO", message: "audio" }], text: null };
+    const { deps } = fakes([err, { events: [{ type: "noSpeech" }], text: null }, "uno"]);
+    const s = startHandsFree(deps);
+    await vi.waitFor(() => expect(deps.submitted).toEqual(["uno"]));
+    expect(s.isActive()).toBe(true);
+    s.end();
   });
 
   it("una escucha vacía entre dos frases no cierra: la cuenta vuelve a cero", async () => {

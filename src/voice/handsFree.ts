@@ -124,13 +124,18 @@ const FILLERS = new Set([
 
 export function isStopPhrase(text: string): boolean {
   const words = normalizeUtterance(text).split(" ").filter(Boolean);
-  // Quita el relleno de los extremos, nunca del medio.
-  let a = 0;
-  let b = words.length;
-  while (a < b && FILLERS.has(words[a])) a++;
-  while (b > a && FILLERS.has(words[b - 1])) b--;
-  if (a >= b) return false;
-  return STOP_PHRASES.has(words.slice(a, b).join(" "));
+  // Se prueba cada ventana que sale de quitar relleno de los extremos,
+  // nunca del medio. Probar solo la ventana más recortada dejaba fuera
+  // «ya está»: «ya» es relleno y se comía el principio de la frase
+  // antes de comparar (caza de errores de la casa, 2026-12-16, V-3).
+  for (let a = 0; a < words.length; a++) {
+    if (a > 0 && !FILLERS.has(words[a - 1])) break;
+    for (let b = words.length; b > a; b--) {
+      if (b < words.length && !FILLERS.has(words[b])) break;
+      if (STOP_PHRASES.has(words.slice(a, b).join(" "))) return true;
+    }
+  }
+  return false;
 }
 
 /** Lo mínimo que hace falta de un mensaje para saber cómo acabó el turno. */
@@ -209,17 +214,33 @@ export function startHandsFree(deps: HandsFreeDeps): HandsFreeSession {
 
   const loop = async () => {
     let misses = 0;
+    let failures = 0;
     while (active) {
       await deps.prepareToListen?.().catch(() => {}); // silencio-justificado: si no se puede soltar memoria, el dictado elige motor como siempre
       if (!active) return;
       setState("listening");
       let micDenied = false;
+      let listenFailed = false;
       const text = await deps.listen((e) => {
         if (e.type === "error" && e.code === "E_PERMISSION_DENIED") micDenied = true;
+        // V-2 (caza de errores de la casa, 2026-12-16): un error del
+        // reconocedor (ocupado, audio) también resuelve null, igual que
+        // el silencio, y contarlo como «nadie habló» cerraba la sesión
+        // anunciando silencio aunque el usuario sí habló. El error se
+        // cuenta aparte: dos seguidos cierran como fallo, no como
+        // silencio, y uno suelto no gasta los silencios.
+        else if (e.type === "error") listenFailed = true;
       });
       if (!active) return;
       if (micDenied) return sayAndFinish("micDenied", "micDenied");
       const said = (text ?? "").trim();
+      if (!said && listenFailed) {
+        failures++;
+        if (failures >= HANDS_FREE_MAX_MISSES) return sayAndFinish("failed", "failed");
+        await wait(HANDS_FREE_GAP_MS);
+        continue;
+      }
+      failures = 0;
       if (!said) {
         misses++;
         if (misses >= HANDS_FREE_MAX_MISSES) return sayAndFinish("silence", "silence");

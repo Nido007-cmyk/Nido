@@ -243,12 +243,14 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
     let finished = false;
     const subs: EventSubscription[] = [];
     let wavPath: string | null = null;
+    let recordWatchdog: ReturnType<typeof setTimeout> | null = null;
     // H-7: el cierre de esta sesión solo suelta SU referencia.
     const mine = { stop: () => void stopAndTranscribe(), cancel: () => void stopAndDiscard(null) };
     let stopping = false;
     const done = (text: string | null) => {
       if (finished) return;
       finished = true;
+      if (recordWatchdog) clearTimeout(recordWatchdog);
       subs.forEach((s) => s.remove());
       if (whisperSession === mine) whisperSession = null;
       resolve(text);
@@ -283,6 +285,20 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       await deleteWav();
       if (event) onEvent?.(event);
       done(null);
+    };
+    // V-1 (caza de errores de la casa, 2026-12-16): la grabación murió
+    // en el nativo (onRecordError) o no llegó ningún evento de cierre en
+    // el plazo del vigilante. Se trata como un fallo de grabación más:
+    // el audio se borra y la sesión cae al reconocedor de Android, en
+    // vez de quedarse «escuchando» con la pantalla encendida hasta que
+    // el usuario pulse Terminar.
+    const stopAndFail = async (message: string) => {
+      if (stopping || finished) return;
+      stopping = true;
+      if (whisperSession === mine) whisperSession = null;
+      await Promise.resolve(native.stopRecording!()).catch(() => null); // silencio-justificado: el hilo ya cerró el WAV o no hay nada que cerrar
+      await deleteWav();
+      await fallBackToAndroid("record", new Error(message));
     };
     const stopAndTranscribe = async () => {
       if (stopping || finished) return;
@@ -338,6 +354,11 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         const { dictationWavPath, WHISPER_MAX_RECORD_MS } = await import("./whisperDictation");
         wavPath = dictationWavPath(FileSystem.cacheDirectory ?? "");
         subs.push(native.addListener("onRecordLimit", () => void stopAndTranscribe()));
+        subs.push(
+          native.addListener("onRecordError", (e: { message?: string }) =>
+            void stopAndFail(e?.message ?? "recording failed"),
+          ),
+        );
         whisperSession = mine;
         if (opts.handsFree) {
           subs.push(
@@ -348,6 +369,13 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         } else {
           await native.startRecording!(wavPath, WHISPER_MAX_RECORD_MS);
         }
+        // V-1: vigilante. El nativo promete un evento de cierre por
+        // grabación; si su hilo muere sin emitirlo, sin este plazo la
+        // sesión se quedaba abierta para siempre.
+        recordWatchdog = setTimeout(
+          () => void stopAndFail("recording watchdog: no terminal event from the native recorder"),
+          WHISPER_MAX_RECORD_MS + 10_000,
+        );
         onEvent?.({ type: "start" });
       } catch (e) {
         if (whisperSession === mine) whisperSession = null;

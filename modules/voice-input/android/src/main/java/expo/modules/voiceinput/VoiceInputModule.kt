@@ -79,7 +79,7 @@ class VoiceInputModule : Module() {
 
     Events(
       "onSpeechStart", "onSpeechEnd", "onPartialResults", "onResults", "onError", "onRecordLimit",
-      "onRecordSilence", "onRecordNoSpeech",
+      "onRecordSilence", "onRecordNoSpeech", "onRecordError",
     )
 
     // 0.1.125: graba a `path` (WAV 16 kHz mono) hasta stopRecording() o
@@ -342,16 +342,34 @@ class VoiceInputModule : Module() {
       var dataBytes = 0L
       var hitLimit = false
       var heard = VoiceVad.Verdict.CONTINUE
+      // V-1 (caza de errores de la casa, 2026-12-16): este hilo tragaba
+      // toda excepción y el finally solo emitía limit/silence/noSpeech.
+      // Si startRecording o read lanzaban (una llamada entrante que toma
+      // el micrófono, una ruta Bluetooth que cae), no salía NINGÚN evento
+      // y el modo conversación se quedaba «escuchando» para siempre.
+      // Ahora el fallo se guarda y sale por onRecordError, y tres
+      // lecturas con código de error seguidas cuentan como fallo (read
+      // devuelve códigos negativos cuando el micrófono muere, y el bucle
+      // giraba sobre ellos hasta el tope de tiempo con un WAV truncado).
+      var failure: Throwable? = null
+      var readErrors = 0
       try {
         record.startRecording()
         while (rec.active.get()) {
           val n = record.read(buf, 0, buf.size)
           if (n > 0) {
+            readErrors = 0
             out.write(buf, 0, n)
             dataBytes += n
             if (vad != null) {
               heard = vad.feed(buf, n)
               if (heard != VoiceVad.Verdict.CONTINUE) break
+            }
+          } else if (n < 0) {
+            readErrors++
+            if (readErrors >= 3) {
+              failure = IllegalStateException("AudioRecord read error $n")
+              break
             }
           }
           if (System.currentTimeMillis() - rec.startedAt >= limit) {
@@ -359,7 +377,8 @@ class VoiceInputModule : Module() {
             break
           }
         }
-      } catch (_: Exception) {
+      } catch (e: Exception) {
+        failure = e
       } finally {
         try { record.stop() } catch (_: Exception) {}
         record.release()
@@ -371,6 +390,10 @@ class VoiceInputModule : Module() {
         // La cabecera ya está escrita y el fichero cerrado: ahora sí.
         rec.finished.countDown()
         when {
+          failure != null -> sendEvent(
+            "onRecordError",
+            mapOf<String, Any?>("message" to (failure.message ?: failure.javaClass.simpleName)),
+          )
           hitLimit -> sendEvent("onRecordLimit", mapOf<String, Any?>())
           heard == VoiceVad.Verdict.SILENCE -> sendEvent("onRecordSilence", mapOf<String, Any?>())
           heard == VoiceVad.Verdict.NO_SPEECH -> sendEvent("onRecordNoSpeech", mapOf<String, Any?>())
