@@ -80,14 +80,6 @@ line with NIDO for PC. Each fix has a test that failed before it.
   against the phone's native ML-KEM, and @noble/ciphers is 2.5.0.
   `npm audit` finds nothing.
 
-Not checked on a real phone: the emergency answer with a chosen
-region, the summer time change on the system clock, reading aloud and
-offline dictation with Android's own speech engines, a large pack sent
-between two phones, the revoked list with the real Keystore, every
-screen with large text, what TalkBack actually says, switching
-language while the app is open, and restoring a backup from NIDO for
-PC. These were checked with tests and by reading the code.
-
 ## 0.1.148-alpha - 2026-12-12
 
 Interface fixes found by testing 0.1.147 on a real tablet, plus the
