@@ -263,19 +263,24 @@ export function estimateKvCacheBytes(
 /**
  * 0.1.121 (etapa 1): llama.rn guarda instantáneas del estado entre turnos
  * en los modelos híbridos/recurrentes y de ventana deslizante (en el
- * catálogo: LFM2.5 y Gemma 4), hasta `state_cache_budget_mb` (160 MiB por
+ * catálogo: LFM2.5 y los dos Gemma 4), hasta `state_cache_budget_mb` (160 MiB por
  * defecto; nada en los de atención pura). NIDO no lo fijaba: quedaba el
  * valor de fábrica. En aparatos de 6 GiB o menos se fija en 64 MiB (96 MiB
  * menos de memoria); por encima, los 160 de fábrica.
  *
- * Por qué no se suma aparte en la estimación: el `arch` de esos dos
+ * Por qué no se suma aparte en la estimación: el `arch` de esos
  * modelos (firmado en el catálogo) ya es una cota alta de su KV — el
  * LFM2.5 cuenta sus 24 capas cuando solo 6 tienen KV (~144 MiB de holgura
- * a 4096) y el Gemma 4 cuenta sus 42 capas a contexto completo cuando la
- * mayoría usan ventana de 512. En aparatos de 6 GiB o menos esa holgura
- * cubre los 64 MiB; en los grandes, el LFM2.5 queda unos 16 MiB corto
- * frente a los 160 (144 de holgura a 4096), dentro de los 256 MiB del
- * margen en vivo.
+ * a 4096) y el Gemma 4 E4B cuenta sus 42 capas a contexto completo cuando la
+ * mayoría usan ventana de 512. El Gemma 4 E2B (2026-12-16) igual: cuenta
+ * sus 35 capas a contexto completo y head dim 320, y a 4096 deja más de
+ * 64 MiB de holgura aun sin contar su KV compartida (prueba en
+ * ramBudget.test.ts); por debajo de 4096 esa holgura depende, como en el
+ * E4B, de que llama.cpp comparta la KV de sus últimas capas. En aparatos
+ * de 6 GiB o menos esa holgura cubre los 64 MiB; en los grandes, el
+ * LFM2.5 queda unos 16 MiB corto frente a los 160 (144 de holgura a 4096)
+ * y el E2B, en la cuenta sin KV compartida, unos 69 (91 de holgura), los
+ * dos dentro de los 256 MiB del margen en vivo.
  * Cambiar el `arch` exige volver a firmar el catálogo con la clave del
  * dueño.
  *

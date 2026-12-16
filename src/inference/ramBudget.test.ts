@@ -613,4 +613,18 @@ describe("caché de estados entre turnos (0.1.121)", () => {
       expect(stateCacheBudgetMb(3416 * MiB, ctx)).toBeLessThanOrEqual((36 * ctx) / 1024);
     }
   });
+  it("2026-12-16: la cota del arch del Gemma 4 E2B cubre la caché de estados en 6 GiB a 4096", async () => {
+    // El E2B es verde en 6 GiB, donde el tope es 64 MiB a 4096. Su arch
+    // firmado {35,1,320} debe dejar esa holgura sobre su KV real. Cuenta
+    // conservadora: sin la KV compartida de sus 20 últimas capas, y con
+    // las 28 capas de ventana guardando 512 + 512 posiciones (ventana más
+    // un lote holgado); las 7 globales guardan el contexto entero.
+    const { stateCacheBudgetMb } = await import("./ramBudget");
+    const { MODEL_CATALOG } = await import("../models/manifest");
+    const e2b = MODEL_CATALOG.find((m) => m.id === "gemma-4-e2b-it-q4_0")!;
+    const ctx = 4096;
+    const declared = estimateKvCacheBytes(e2b.arch!.nLayer, ctx, e2b.arch!.nKvHeads, e2b.arch!.headDim);
+    const real = 2 * 2 * (28 * 1024 * 1 * 256 + 7 * ctx * 1 * 512);
+    expect((declared - real) / MiB).toBeGreaterThanOrEqual(stateCacheBudgetMb(6 * GiB, ctx));
+  });
 });

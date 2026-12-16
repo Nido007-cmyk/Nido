@@ -105,9 +105,11 @@ describe("catalog GGUF pinning (C/F2)", () => {
     "qwen2.5-7b-instruct-q4km",
     "lfm2.5-8b-a1b-q4km",
     "gemma-4-e4b-it-q4_0",
+    // 2026-12-16: Gemma 4 E2B para teléfonos medios.
+    "gemma-4-e2b-it-q4_0",
   ];
 
-  it("census: the derived GGUF set is exactly today's ten models", () => {
+  it("census: the derived GGUF set is exactly today's eleven models", () => {
     expect(GGUF_ASSETS.map((a) => a.id).sort()).toEqual([...EXPECTED_GGUF_IDS].sort());
     for (const asset of GGUF_ASSETS) {
       expect(asset.filename.endsWith(".gguf"), `${asset.id}: not a GGUF file`).toBe(true);
