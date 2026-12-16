@@ -66,7 +66,10 @@ checks it before the map opens. Table `metadata`:
 Table `tiles` is standard MBTiles 1.3 (TMS rows). What is drawn: land,
 water, parks and woods, roads by class, railways, buildings from zoom 15,
 place names, and from zoom 14 hospitals, clinics, pharmacies, police,
-fire stations, defibrillators and drinking water.
+fire stations, defibrillators and drinking water. Those points are
+rounded squares and none of them is blue, so nothing on the map looks
+like the app's "you are here" dot (a blue circle with a white border);
+`scripts/check-map-pack-builder.py` checks it (builder version 2).
 
 The builder is reproducible: the same extract, parameters and Pillow
 version give the same bytes. `scripts/check-map-pack-builder.py` (in CI)

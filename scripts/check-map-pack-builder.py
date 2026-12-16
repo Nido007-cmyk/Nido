@@ -87,6 +87,29 @@ def check_west_bbox(tmp: str) -> None:
             check(json.loads(res.stdout)["map_bounds"][0] == -0.02, "--bbox con longitud oeste pierde el signo")
 
 
+def check_points_unlike_gps_dot() -> None:
+    """Ningún punto del mapa puede parecerse a «aquí estás» de la app (un
+    círculo azul con borde blanco): ni azul ni dibujado como círculo
+    (revisión del pack de Tucson, 2026-12-16: el agua potable y la policía
+    salían como círculos azules)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_map_pack", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # las dataclasses del constructor lo necesitan
+    spec.loader.exec_module(mod)
+    dot = mod.GPS_DOT_RGB
+    app_blue = re.search(r'const BLUE = "#([0-9A-Fa-f]{6})"', open(os.path.join(ROOT, "src", "ui", "maps", "TileMapView.tsx"), encoding="utf-8").read())
+    check(app_blue is not None and tuple(int(app_blue.group(1)[i:i + 2], 16) for i in (0, 2, 4)) == dot,
+          "GPS_DOT_RGB no es el azul del punto de la app (TileMapView.tsx)")
+    for key, (rgb, _cross) in mod.POIS.items():
+        r, g, b = rgb
+        check(math.dist(rgb, dot) > 120, f"{key}: su color {rgb} se parece al punto de la posición")
+        check(not (b > r + 40 and b > g + 20), f"{key}: su color {rgb} es azul, como el punto de la posición")
+    src = open(BUILDER, encoding="utf-8").read()
+    poi_block = src[src.index("if z >= POI_MIN_ZOOM:"):src.index("if labels:")]
+    check("ellipse" not in poi_block and "rounded_rectangle" in poi_block, "los puntos se dibujan como círculos, como la posición")
+
+
 def project(lon: float, lat: float) -> tuple[float, float]:
     s = math.sin(math.radians(lat))
     return (lon + 180) / 360, 0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)
@@ -97,6 +120,7 @@ def main() -> int:
         a, b = os.path.join(tmp, "a.mbtiles"), os.path.join(tmp, "b.mbtiles")
         sa, sb = build(a), build(b)
         check_west_bbox(tmp)
+        check_points_unlike_gps_dot()
         check(sa["sha256"] == sb["sha256"], "dos construcciones iguales dan archivos distintos")
         check(sa["content_sha256"] == sb["content_sha256"], "dos construcciones iguales dan teselas distintas")
 

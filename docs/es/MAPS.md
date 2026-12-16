@@ -67,7 +67,10 @@ La tabla `tiles` es MBTiles 1.3 estándar (filas TMS). Qué se dibuja:
 tierra, agua, parques y bosques, carreteras por clase, vías de tren,
 edificios desde el zoom 15, nombres de lugares y, desde el zoom 14,
 hospitales, centros de salud, farmacias, policía, bomberos,
-desfibriladores y agua potable.
+desfibriladores y agua potable. Esos puntos son cuadrados de esquinas
+redondeadas y ninguno es azul, para que nada del mapa se parezca al
+punto de «aquí estás» de la app (un círculo azul con borde blanco);
+`scripts/check-map-pack-builder.py` lo comprueba (constructor versión 2).
 
 El constructor es reproducible: el mismo extracto, los mismos parámetros
 y la misma versión de Pillow dan los mismos bytes.
