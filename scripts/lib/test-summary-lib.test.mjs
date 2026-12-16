@@ -218,8 +218,14 @@ describe("release-notes test figures", () => {
     expect(v).toEqual([]);
   });
 
-  it("finds the 0.1.95 figure when the rule is applied to it, which is why it starts at 0.1.96", () => {
-    const blocks = releaseNotesBlocks(readFileSync("docs/ALPHA_RELEASE_NOTES.md", "utf8"));
+  it("finds a 0.1.95 figure when the rule is applied to it, which is why it starts at 0.1.96", () => {
+    // Fijo en la prueba: la línea de la 0.1.95 salió de las notas alfa
+    // (regla del dueño: las notas públicas no llevan la coletilla de lo no
+    // probado en un teléfono), y la regla no debe depender de ese texto.
+    const blocks = releaseNotesBlocks(
+      "- **0.1.95 first-run packs.** They passed the automated tests " +
+        "(vitest 6,682 passed and 46 skipped, jest 116 of 116, 0 failures).\n",
+    );
     const v = findViolations([{ path: "docs/ALPHA_RELEASE_NOTES.md", blocks }], "0.1.95");
     expect(v.some((x) => x.version === "0.1.95")).toBe(true);
   });
