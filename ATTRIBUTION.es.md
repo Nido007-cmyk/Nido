@@ -41,6 +41,7 @@ licencias de abajo se verificaron en su origen el 2026-10-14 (ver
 | Qwen3-0.6B (Alibaba Qwen) | Apache-2.0 | GGUF de unsloth |
 | Gemma 4 E4B (Google) | Apache-2.0 | GGUF QAT oficial |
 | Gemma 4 E2B (Google) | Apache-2.0 | GGUF de ggml-org, convertido desde el checkpoint QAT de Google (licencia comprobada en la fuente el 2026-12-16) |
+| Kokoro-82M v1.0 (hexgrad), voz de lectura | Apache-2.0 | modelo ONNX fp16 de la release del proyecto kokoro-onnx (su código es MIT); las voces es, en y pt de onnx-community/Kokoro-82M-v1.0-ONNX (licencias comprobadas en la fuente el 2026-12-16) |
 | Phi-3.5-mini-instruct (Microsoft) | MIT | GGUF de bartowski |
 | bge-small-en-v1.5 (BAAI) | MIT | GGUF de CompendiumLabs |
 | multilingual-e5-small (intfloat; Wang et al., arXiv:2402.05672) | MIT, Copyright (c) Microsoft Corporation | el GGUF del release `knowledge-packs-v2` es la conversión de NIDO; el aviso MIT va en `LICENSE-ATTRIBUTION.txt` junto a él |

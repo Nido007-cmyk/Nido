@@ -202,13 +202,13 @@ export async function speakAloud(
     end();
     return true;
   };
-  const speakWithSystemVoice = async () => {
+  const speakWithSystemVoice = async (what: string = clean) => {
     const locale = speechLocaleFor(i18n.language);
     const voice = await pickVoice(locale);
     if (stale()) return;
     // Auditoría 2026-12-15 (MF13): un trozo tras otro; parar o un error
     // en cualquiera termina la lectura entera.
-    const chunks = splitForSpeech(clean);
+    const chunks = splitForSpeech(what);
     const speakChunk = (i: number) => {
       Speech.speak(chunks[i], {
         language: locale,
@@ -234,11 +234,15 @@ export async function speakAloud(
       // Pasada como usuario (2026-12-16): si Kokoro empieza y falla
       // antes de sonar (el audio no se abre, el foco se deniega), la
       // lectura ya no termina muda: sigue con la voz del sistema. Si ya
-      // sonó algo, no se repite desde el principio.
+      // sonó algo, sigue desde la primera frase que no sonó entera
+      // (auditoría en solo lectura, K-2), sin volver al principio.
       const onKokoroEnd = (e?: KokoroEnd) => {
-        if (e?.outcome === "error" && !e.played && gen === speakGen && !ended) {
-          void speakWithSystemVoice().catch(() => end()); // silencio-justificado: sin voz del sistema, la lectura termina como antes y el texto sigue en pantalla
-          return;
+        if (e?.outcome === "error" && gen === speakGen && !ended) {
+          const rest = !e.played ? clean : (e.remainingText ?? "").trim();
+          if (rest) {
+            void speakWithSystemVoice(rest).catch(() => end()); // silencio-justificado: sin voz del sistema, la lectura termina como antes y el texto sigue en pantalla
+            return;
+          }
         }
         end();
       };

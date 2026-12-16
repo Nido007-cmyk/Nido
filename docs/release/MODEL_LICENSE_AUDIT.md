@@ -169,6 +169,16 @@ full on 2026-09-27; the USD 10M commercial threshold in §5 still applies).
 The Gemma section above still holds: like the E4B, this is Gemma 4 under
 Apache 2.0, not the legacy Gemma Terms of Use.
 
+### Kokoro reading voice (assets added on 2026-12-16, checked the same day)
+
+| Asset | License (manifest → upstream) | Evidence | Verdict |
+|---|---|---|---|
+| `kokoro-82m-fp16` | Apache-2.0 → Apache-2.0 ✓ | The weights are Kokoro-82M v1.0 by hexgrad (Hugging Face API for `hexgrad/Kokoro-82M`: `license: apache-2.0`). The file is the fp16 ONNX conversion published by the kokoro-onnx project (MIT for its code, `LICENSE` read on 2026-12-16) in its GitHub release `model-files-v1.0`; HTTP HEAD gives 177,464,787 B, the manifest's size. The release tag is mutable and the URL carries no revision: the manifest's sha256 (signed catalog) is what pins the bytes, and a changed or missing file fails closed. | **GO** (runtime download; NIDO does not redistribute it). Residual risk: the asset can disappear from that third-party release. |
+| `kokoro-voice-es`, `kokoro-voice-en`, `kokoro-voice-pt` | Apache-2.0 → Apache-2.0 ✓ | `onnx-community/Kokoro-82M-v1.0-ONNX` (Hugging Face API: `license: apache-2.0`, base model `hexgrad/Kokoro-82M`), pinned to revision `1939ad2a…`; voices `ef_dora`, `af_heart` and `pf_dora`, 522,240 B each in the manifest. | **GO** |
+
+Attribution: `ATTRIBUTION.md` and `ATTRIBUTION.es.md` list Kokoro-82M with
+its license, and About → Licenses shows each catalog entry's license.
+
 ### Correction: Wikipedia text IS inside the APK
 
 The 2026-09-27 audit said the APK bundles no corpus. That is wrong for one

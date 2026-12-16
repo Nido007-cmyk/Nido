@@ -21,7 +21,7 @@ Your chats, memory, documents and settings are stored in an encrypted database (
 
 ## When NIDO uses the network
 
-NIDO never uses the internet except when you start a download:
+NIDO itself never uses the internet except when you start a download (the phone's own speech services are a separate case, covered under "Voice input" below):
 
 - **AI models**, fetched from Hugging Face. The Kokoro reading voice model is the one exception: it is fetched from a GitHub release of the kokoro-onnx project, and its voices from Hugging Face.
 - **Knowledge packs and the built-in corpus**, fetched from GitHub.
@@ -49,11 +49,9 @@ Every local Wi-Fi connection also appears in the network log.
 
 If you download the Whisper speech model (about 148 MB, from Settings), dictation uses it first: the audio is recorded to a temporary file, turned into text on your phone and deleted after the session, and never leaves the phone. Without that model, by default, voice dictation only works with a speech recognizer that runs on your phone (Android 12 or later, when the phone has one), so the audio never leaves it. If your phone only has the system speech service (Google's or the manufacturer's), dictation stays off unless you turn off Settings › Voice › "On-device recognition only". That service may send your audio over the internet and process it according to its own policy.
 
-Conversation mode (the Conversation chip in the chat) uses this same dictation, with the same rules: it listens, stops recording by itself when you finish speaking, answers out loud and listens again, and it adds no network use of its own. It never listens while it speaks, and it stops when you tap End, say "stop", stay silent twice in a row, leave the app, or when an answer needs a tap on the screen.
+Conversation mode (the Conversation chip in the chat) uses this same dictation, with the same rules: it listens, stops recording by itself when you finish speaking, answers out loud and listens again, and it adds no network use of its own. It never listens while it speaks, and it stops when you tap End, say "stop", stay silent twice in a row, leave the chat or the app, or when an answer needs a tap on the screen. If you end it while it is still starting to listen, the recording that was about to start is stopped and its audio deleted.
 
-Read aloud uses the Kokoro voice if you download it (Settings › Voice: the Kokoro model, about 177 MB, and the voice for your language, about half a megabyte): the text is turned into sound on your phone and never leaves it. Without it, or when it does not fit in the memory free at that moment, read aloud uses the system voice, which may send the text over the internet depending on the speech engine (Settings › Voice explains how NIDO chooses among its voices).
-
-Reading answers aloud uses your phone's system voice engine. NIDO skips the voices the engine marks as network voices and prefers the ones that run on the phone. Not every engine says which is which: with one that doesn't, the voice it uses may send the text over the internet.
+Read aloud uses the Kokoro voice if you download it (Settings › Voice: the Kokoro model, about 177 MB, and the voice for your language, about half a megabyte): the text is turned into sound on your phone and never leaves it. Without it, or when it does not fit in the memory free at that moment, or when it fails, read aloud uses the system voice. NIDO skips the voices the engine marks as network voices and prefers the ones that run on the phone. Not every engine says which is which: with one that doesn't, the voice it uses may send the text over the internet (Settings › Voice explains how NIDO chooses among its voices).
 
 ## Permissions
 
@@ -120,7 +118,7 @@ Tus chats, tu memoria, tus documentos y tus ajustes se guardan en una base de da
 
 ## Cuándo usa NIDO la red
 
-NIDO nunca usa internet salvo cuando tú inicias una descarga:
+NIDO por su cuenta nunca usa internet salvo cuando tú inicias una descarga (los servicios de voz del propio teléfono son otro caso, explicado abajo en «Entrada por voz»):
 
 - **Modelos de IA**, desde Hugging Face. La excepción es el modelo de la voz de lectura Kokoro: se baja de una release del proyecto kokoro-onnx en GitHub, y sus voces, de Hugging Face.
 - **Paquetes de conocimiento y el corpus integrado**, desde GitHub.
@@ -148,9 +146,9 @@ Cada conexión por Wi-Fi local también aparece en el registro de red.
 
 Si descargas el modelo de voz Whisper (unos 148 MB, desde Ajustes), el dictado lo usa primero: el audio se graba en un archivo temporal, se pasa a texto en tu teléfono y se borra al terminar la sesión, y nunca sale del teléfono. Sin ese modelo, por defecto, el dictado solo funciona con un reconocedor de voz que trabaja en tu teléfono (Android 12 o posterior, si el teléfono lo tiene), así que el audio no sale de él. Si tu teléfono solo tiene el servicio de voz del sistema (de Google o del fabricante), el dictado queda apagado salvo que apagues Ajustes › Voz › «Solo reconocimiento en el teléfono». Ese servicio puede mandar tu audio a internet y tratarlo según su propia política.
 
-El modo conversación (el chip Conversación del chat) usa este mismo dictado, con las mismas reglas: escucha, deja de grabar solo cuando terminas de hablar, responde en voz alta y vuelve a escuchar, y no usa la red por su cuenta. Nunca escucha mientras habla, y se cierra cuando tocas Terminar, dices «terminar», te quedas callado dos veces seguidas, sales de la app o una respuesta necesita un toque en la pantalla.
+El modo conversación (el chip Conversación del chat) usa este mismo dictado, con las mismas reglas: escucha, deja de grabar solo cuando terminas de hablar, responde en voz alta y vuelve a escuchar, y no usa la red por su cuenta. Nunca escucha mientras habla, y se cierra cuando tocas Terminar, dices «terminar», te quedas callado dos veces seguidas, sales del chat o de la app, o una respuesta necesita un toque en la pantalla. Si la cierras mientras aún empieza a escuchar, la grabación que iba a empezar se para y su audio se borra.
 
-La lectura en voz alta usa la voz Kokoro si la descargas (Ajustes › Voz: el modelo Kokoro, unos 177 MB, y la voz de tu idioma, de medio mega): el texto se convierte en sonido en tu teléfono y nunca sale de él. Sin ella, o si no cabe en la memoria libre en ese momento, la lectura usa la voz del sistema, que según el motor de voz puede mandar el texto a internet (Ajustes › Voz explica cómo elige NIDO entre sus voces).
+La lectura en voz alta usa la voz Kokoro si la descargas (Ajustes › Voz: el modelo Kokoro, unos 177 MB, y la voz de tu idioma, de medio mega): el texto se convierte en sonido en tu teléfono y nunca sale de él. Sin ella, o si no cabe en la memoria libre en ese momento, o si falla, la lectura usa la voz del sistema. NIDO descarta las voces que el motor marca como de red y prefiere las que funcionan en el teléfono. No todos los motores dicen cuál es cuál: con uno que no lo dice, la voz que use puede mandar el texto a internet (Ajustes › Voz explica cómo elige NIDO entre sus voces).
 
 ## Permisos
 

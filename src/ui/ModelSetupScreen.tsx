@@ -53,7 +53,7 @@ import { CorpusSettingsTab } from "./CorpusSettingsTab";
 import { PersonalitySettings } from "./PersonalitySettings";
 import { UsageStatsContent } from "./UsageStatsContent";
 import { VoiceSettings } from "./VoiceSettings";
-import { kokoroLangFor, kokoroModelAsset, kokoroVoiceAsset, kokoroVoiceAssets } from "../voice/kokoro/engine";
+import { kokoroEngine, kokoroLangFor, kokoroModelAsset, kokoroVoiceAsset, kokoroVoiceAssets } from "../voice/kokoro/engine";
 import { MemorySettings } from "./MemorySettings";
 import { AccordionSection } from "./AccordionSection";
 import { HardwareProtectionCard } from "./HardwareProtectionCard";
@@ -1166,7 +1166,14 @@ export function ModelSetupScreen(props: Props) {
               return (
                 <VoiceSettings
                   kokoroReady={
-                    !!kokoroModel && !!kokoroVoice && (getRow(kokoroModel)?.present ?? false) && (getRow(kokoroVoice)?.present ?? false)
+                    !!kokoroModel &&
+                    !!kokoroVoice &&
+                    (getRow(kokoroModel)?.present ?? false) &&
+                    (getRow(kokoroVoice)?.present ?? false) &&
+                    // K-3 (auditoría en solo lectura, 2026-12-16): apartado
+                    // tras dos fallos, lee la voz del sistema y el ajuste
+                    // no puede decir que el texto no sale del teléfono.
+                    !kokoroEngine.isSuspended()
                   }
                   kokoroCards={
                     kokoroItems.length > 0 ? (

@@ -156,6 +156,8 @@ class NidoKokoroModule : Module() {
     private var playThread: Thread? = null
     /** Ya sonó algo de esta lectura (para que la capa TS sepa si puede leerla entera con la voz del sistema). */
     @Volatile private var played = false
+    /** Frases enteras ya escritas en la pista: si algo falla, la capa TS sigue leyendo desde la siguiente. */
+    @Volatile private var linesPlayed = 0
 
     fun start() {
       synthThread = Thread({ runSynth() }, "kokoro-synth").also { it.start() }
@@ -247,6 +249,7 @@ class NidoKokoroModule : Module() {
             off += n
           }
           written += pcm.size
+          if (!cancelled.get()) linesPlayed++
         }
         if (!cancelled.get() && written > 0) {
           // Espera a que suene lo ya escrito antes de decir que acabó:
@@ -297,7 +300,12 @@ class NidoKokoroModule : Module() {
       // 2026-12-16: un fallo al abrir el audio dejaba la lectura muda).
       sendEvent(
         "onKokoroError",
-        mapOf("requestId" to requestId, "message" to (e.message ?: e.javaClass.simpleName), "played" to played),
+        mapOf(
+          "requestId" to requestId,
+          "message" to (e.message ?: e.javaClass.simpleName),
+          "played" to played,
+          "linesPlayed" to linesPlayed,
+        ),
       )
     }
 

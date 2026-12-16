@@ -128,3 +128,10 @@ derivada) no se publica en ningún sitio.
 decir si un pack te cubre antes de bajarlo. Cuando el primer mapa esté en
 el catálogo, quita `"map"` de `NOT_YET_IN_CATALOG` en
 `src/i18n/catalogKindLabels.test.ts`.
+
+En la misma PR, añade `catalogDescriptions.map-<id>` (la descripción del
+pack, con la fecha de los datos) a `src/i18n/locales/en.json`, `es.json` y
+`pt.json`: sin ella falla `src/i18n/catalogDescriptions.test.ts`. La
+etiqueta de licencia de arriba ya está en `src/legal/licenses.ts` (con su
+nota en los tres idiomas); si el flujo escribiera otra, añádela también
+allí, o falla `licenses.test.ts`.

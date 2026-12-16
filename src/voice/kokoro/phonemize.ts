@@ -114,6 +114,12 @@ export interface KokoroUtterance {
   phonemes: string;
   /** Los números del modelo, sin los rellenos. */
   ids: number[];
+  /**
+   * El trozo de texto (ya normalizado) del que salen estos fonemas. Si
+   * la voz Kokoro falla a media lectura, la voz del sistema sigue desde
+   * el primer trozo que no sonó, en vez de cortar la respuesta.
+   */
+  text: string;
 }
 
 /**
@@ -163,7 +169,7 @@ export function* utteranceSteps(
       for (const chunk of chunkPhonemes(phonemes, { first })) {
         const ids = phonemesToIds(chunk);
         // Solo pausas y espacios (números del 1 al 16) no se mandan a leer.
-        if (ids.some((id) => id > 16)) out.push({ phonemes: chunk, ids });
+        if (ids.some((id) => id > 16)) out.push({ phonemes: chunk, ids, text: piece });
       }
       if (out.length) first = false;
       yield out;

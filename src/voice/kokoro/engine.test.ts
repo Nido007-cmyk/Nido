@@ -15,6 +15,7 @@ import {
   kokoroModelAsset,
   kokoroVoiceAsset,
   kokoroVoiceAssets,
+  remainingTextAfter,
   type KokoroDeps,
   type KokoroNative,
 } from "./engine";
@@ -273,3 +274,52 @@ describe("voz Kokoro: cómo acabó la lectura (pasada como usuario, 2026-12-16)"
 function emit(s: ReturnType<typeof setup>, name: string, e: Record<string, unknown>) {
   s.emit(name, e as never);
 }
+
+describe("voz Kokoro: auditoría en solo lectura (2026-12-16)", () => {
+  it("K-1: si se suelta el modelo mientras se abre, se vuelve a abrir antes de leer", async () => {
+    const s = setup();
+    let first = true;
+    s.native.load.mockImplementation(async () => {
+      if (first) {
+        first = false;
+        await s.engine.unload();
+      }
+    });
+    expect(await s.engine.speak("Hola", "es", vi.fn())).toEqual({ started: true });
+    expect(s.native.load).toHaveBeenCalledTimes(2);
+  });
+
+  it("K-1: si se suelta dos veces, esa lectura va con la voz del sistema y no cuenta como fallo", async () => {
+    const s = setup();
+    s.native.load.mockImplementation(async () => {
+      await s.engine.unload();
+    });
+    expect(await s.engine.speak("Hola", "es", vi.fn())).toEqual({ started: false, reason: "unloaded" });
+    expect(s.native.speak).not.toHaveBeenCalled();
+    s.native.load.mockImplementation(async () => {});
+    for (let i = 0; i < 3; i++) expect((await s.engine.speak("Hola", "es", vi.fn())).started).toBe(true);
+  });
+
+  it("K-2: un fallo a media lectura dice qué texto faltaba, desde la primera frase que no sonó entera", async () => {
+    const s = setup({
+      toPieces: async () => [
+        { ids: [50, 51], text: "Primera frase." },
+        { ids: [52, 53], text: "Segunda frase," },
+        { ids: [54, 55], text: "Segunda frase," },
+        { ids: [56, 57], text: "tercera." },
+      ],
+    });
+    const onEnd = vi.fn();
+    await s.engine.speak("x", "es", onEnd);
+    expect(s.native.speak.mock.calls[0][1]).toEqual([[50, 51], [52, 53], [54, 55], [56, 57]]);
+    emit(s, "onKokoroError", { requestId: s.native.speak.mock.calls[0][0], played: true, linesPlayed: 1 });
+    expect(onEnd).toHaveBeenCalledWith({ outcome: "error", played: true, remainingText: "Segunda frase, tercera." });
+  });
+
+  it("remainingTextAfter: lo leído entero no se repite; lo que falta, sí", () => {
+    const p = [{ text: "A." }, { text: "B." }, { text: "B." }, { text: "C." }];
+    expect(remainingTextAfter(p, 0)).toBe("A. B. C.");
+    expect(remainingTextAfter(p, 3)).toBe("C.");
+    expect(remainingTextAfter(p, 4)).toBe("");
+  });
+});

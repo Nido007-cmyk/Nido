@@ -32,7 +32,10 @@ export interface KokoroNative {
   speak(requestId: string, utterances: number[][], voicePath: string, speed: number): Promise<void>;
   stop(): Promise<void>;
   unload(): Promise<void>;
-  addListener(eventName: string, listener: (event: { requestId?: string; message?: string; played?: boolean }) => void): EventSubscription;
+  addListener(
+    eventName: string,
+    listener: (event: { requestId?: string; message?: string; played?: boolean; linesPlayed?: number }) => void,
+  ): EventSubscription;
 }
 
 /**
@@ -45,6 +48,24 @@ export interface KokoroNative {
 export interface KokoroEnd {
   outcome: "done" | "stopped" | "error";
   played: boolean;
+  /**
+   * Tras un fallo con algo ya sonado: el texto que faltaba por leer, desde
+   * la primera frase que no llegó a sonar entera (auditoría en solo
+   * lectura, 2026-12-16, K-2). Vacío o ausente: no hay nada que seguir
+   * leyendo, o el nativo no dijo por dónde iba.
+   */
+  remainingText?: string;
+}
+
+/** El texto que falta tras `linesPlayed` frases enteras, sin repetir trozos. */
+export function remainingTextAfter(pieces: readonly { text: string }[], linesPlayed: number): string {
+  const out: string[] = [];
+  // La frase a medias se repite entera: mejor oírla dos veces que perderla.
+  for (let i = Math.max(0, linesPlayed); i < pieces.length; i++) {
+    const t = pieces[i].text.trim();
+    if (t && out[out.length - 1] !== t) out.push(t);
+  }
+  return out.join(" ");
 }
 
 /**
@@ -110,6 +131,12 @@ export interface KokoroDeps {
   ramSnapshot: () => RamSnapshot | null;
   /** Texto → frases en números de Kokoro. */
   toUtterances: (text: string, lang: KokoroLang) => Promise<number[][]>;
+  /**
+   * Como toUtterances, pero cada frase con el trozo de texto del que sale
+   * (para seguir con la voz del sistema si Kokoro falla a media lectura).
+   * Sin él, el motor usa toUtterances y no sabe por dónde iba.
+   */
+  toPieces?: (text: string, lang: KokoroLang) => Promise<{ ids: number[]; text: string }[]>;
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
 }
@@ -134,6 +161,7 @@ async function defaultDeps(): Promise<KokoroDeps> {
     assertTrusted: assertTrustedModelFile,
     ramSnapshot: readRamSnapshot,
     toUtterances: async (text, lang) => (await textToUtterances(text, lang)).map((u) => u.ids),
+    toPieces: async (text, lang) => (await textToUtterances(text, lang)).map((u) => ({ ids: u.ids, text: u.text })),
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   };
@@ -153,7 +181,9 @@ export type KokoroSkip =
   | "speak-failed"
   // Se pidió parar (o llegó otra lectura) mientras esta se preparaba:
   // no suena nada, tampoco la voz del sistema.
-  | "cancelled";
+  | "cancelled"
+  // El modelo se soltó dos veces mientras se abría: esta vez lee la voz del sistema.
+  | "unloaded";
 
 export type KokoroStart = { started: true } | { started: false; reason: KokoroSkip };
 
@@ -169,7 +199,9 @@ export class KokoroEngine {
   private idleTimer: unknown = null;
   private watchdog: unknown = null;
   private seq = 0;
-  private current: { id: string; onEnd: (end: KokoroEnd) => void } | null = null;
+  private current: { id: string; onEnd: (end: KokoroEnd) => void; pieces: { text: string }[] } | null = null;
+  /** Sube con cada unload: una carga que termina después de soltar el modelo no lo da por abierto (K-1). */
+  private unloads = 0;
   private failures = 0;
   /** Sube con cada lectura nueva y con cada «parar»: una lectura que se prepara y ve otro número, no suena. */
   private gen = 0;
@@ -198,15 +230,22 @@ export class KokoroEngine {
 
   private listen(d: KokoroDeps, native: KokoroNative): void {
     if (this.subs.length > 0) return;
-    const finish = (outcome: KokoroEnd["outcome"]) => (e: { requestId?: string; played?: boolean }) => {
+    const finish = (outcome: KokoroEnd["outcome"]) => (e: { requestId?: string; played?: boolean; linesPlayed?: number }) => {
       const cur = this.current;
       if (!cur || e.requestId !== cur.id) return;
       this.current = null;
       this.clearWatchdog(d);
       if (outcome !== "error") this.failures = 0;
       this.armIdle(d);
+      if (outcome !== "error") return cur.onEnd({ outcome, played: true });
       // Un nativo viejo que no manda «played» cuenta como que sí sonó: así no se repite nada.
-      cur.onEnd({ outcome, played: outcome === "error" ? e.played !== false : true });
+      const played = e.played !== false;
+      const lines = typeof e.linesPlayed === "number" && Number.isInteger(e.linesPlayed) ? e.linesPlayed : null;
+      cur.onEnd({
+        outcome,
+        played,
+        ...(played && lines !== null ? { remainingText: remainingTextAfter(cur.pieces, lines) } : {}),
+      });
     };
     this.subs.push(native.addListener("onKokoroDone", finish("done")));
     this.subs.push(native.addListener("onKokoroStopped", finish("stopped")));
@@ -305,13 +344,29 @@ export class KokoroEngine {
     }
 
     if (cancelled()) return { started: false, reason: "cancelled" };
-    const utterances = await d.toUtterances(text, lang).catch(() => [] as number[][]); // silencio-justificado: sin fonemas, la lectura sigue con la voz del sistema
+    const pieces = await (d.toPieces
+      ? d.toPieces(text, lang)
+      : d.toUtterances(text, lang).then((u) => u.map((ids) => ({ ids, text: "" }))))
+      .catch(() => [] as { ids: number[]; text: string }[]); // silencio-justificado: sin fonemas, la lectura sigue con la voz del sistema
+    const utterances = pieces.map((p) => p.ids);
     if (cancelled()) return { started: false, reason: "cancelled" };
     if (utterances.length === 0) return { started: false, reason: "nothing-to-say" };
 
     if (!loaded) {
       try {
-        await native.load(modelPath);
+        // K-1 (auditoría en solo lectura, 2026-12-16): si se soltó el
+        // modelo mientras se abría (el reposo, o hacer sitio a Whisper),
+        // JS lo daba por abierto, la lectura fallaba con «model not
+        // loaded» y dos de esas apartaban Kokoro hasta reiniciar. Se
+        // vuelve a abrir una vez; si se suelta otra vez, esta lectura no
+        // suena con Kokoro y no cuenta como fallo.
+        let opened = false;
+        for (let attempt = 0; attempt < 2 && !opened; attempt++) {
+          const before = this.unloads;
+          await native.load(modelPath);
+          opened = this.unloads === before;
+        }
+        if (!opened) return { started: false, reason: "unloaded" };
         this.loadedPath = modelPath;
       } catch {
         this.failures++;
@@ -339,6 +394,7 @@ export class KokoroEngine {
     let ended = false;
     this.current = {
       id,
+      pieces,
       onEnd: (end) => {
         if (ended) return;
         ended = true;
@@ -355,6 +411,11 @@ export class KokoroEngine {
       this.armIdle(d);
       return { started: false, reason: "speak-failed" };
     }
+  }
+
+  /** ¿Se apartó Kokoro hasta reiniciar la app, tras fallos seguidos? */
+  isSuspended(): boolean {
+    return this.failures >= KOKORO_SUSPEND_AFTER;
   }
 
   /** ¿Hay una lectura de Kokoro sonando? */
@@ -381,6 +442,7 @@ export class KokoroEngine {
 
   /** Suelta el modelo y su memoria. */
   async unload(): Promise<void> {
+    this.unloads++;
     const d = await this.getDeps();
     if (this.idleTimer !== null) {
       d.clearTimer(this.idleTimer);

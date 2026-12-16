@@ -71,6 +71,22 @@ def build(out: str) -> dict:
     return json.loads(res.stdout)
 
 
+def check_west_bbox(tmp: str) -> None:
+    """Una zona al oeste de Greenwich (longitud negativa) se acepta con
+    las dos formas de pasar --bbox: separada, como la daba el flujo de
+    packs (run 49841679255, «expected one argument»), y con «=»."""
+    west = "-0.02,0.0,-0.001,0.012"
+    for form in (["--bbox", west], [f"--bbox={west}"]):
+        res = subprocess.run(
+            [sys.executable, BUILDER, "--input", FIXTURE, *form, "--minzoom", "12", "--maxzoom", "12",
+             "--name", "Oeste", "--quiet", "--output", os.path.join(tmp, "oeste.mbtiles")],
+            capture_output=True, text=True,
+        )
+        check(res.returncode == 0, f"--bbox con longitud oeste ({form[0]}) falla: {res.stderr.strip()[-200:]}")
+        if res.returncode == 0:
+            check(json.loads(res.stdout)["map_bounds"][0] == -0.02, "--bbox con longitud oeste pierde el signo")
+
+
 def project(lon: float, lat: float) -> tuple[float, float]:
     s = math.sin(math.radians(lat))
     return (lon + 180) / 360, 0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)
@@ -80,6 +96,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         a, b = os.path.join(tmp, "a.mbtiles"), os.path.join(tmp, "b.mbtiles")
         sa, sb = build(a), build(b)
+        check_west_bbox(tmp)
         check(sa["sha256"] == sb["sha256"], "dos construcciones iguales dan archivos distintos")
         check(sa["content_sha256"] == sb["content_sha256"], "dos construcciones iguales dan teselas distintas")
 

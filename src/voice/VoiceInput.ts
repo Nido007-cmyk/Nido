@@ -156,6 +156,16 @@ let whisperSession: { stop: () => void; cancel: () => void } | null = null;
  */
 let dictationActive = false;
 
+/**
+ * Se pidió cortar la escucha mientras aún arrancaba (auditoría en solo
+ * lectura de otra sesión, 2026-12-16): antes de que exista la sesión de
+ * Whisper, cancelListening solo podía parar el reconocedor de Android, y
+ * la grabación de Whisper arrancaba después y seguía hasta 8 o 30 s con
+ * el modo ya cerrado, dejando su WAV en la caché. Cada paso del arranque
+ * mira esta marca y, si está, no graba o para y borra lo grabado.
+ */
+let cancelPending = false;
+
 /** Para las pruebas: ¿hay una sesión de dictado en curso? */
 export function isDictationActive(): boolean {
   return dictationActive;
@@ -173,10 +183,12 @@ export async function startListening(onEvent?: (event: VoiceEvent) => void, opts
   if (!VoiceInputNative) return null;
   if (dictationActive) return null;
   dictationActive = true;
+  cancelPending = false;
   try {
     return await startListeningSession(onEvent, opts);
   } finally {
     dictationActive = false;
+    cancelPending = false;
   }
 }
 
@@ -191,10 +203,12 @@ async function startListeningSession(onEvent: ((event: VoiceEvent) => void) | un
     const { APP_VERSION } = await import("../security/backup");
     const asset = whisperAsset();
     const suspended = whisperSuspended(await getWhisperFailures().catch(() => null), APP_VERSION);
+    if (cancelPending) return null;
     if (asset && !suspended && whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) {
       return listenWithWhisper(onEvent, opts);
     }
   }
+  if (cancelPending) return null;
   return listenWithAndroid(onEvent, opts);
 }
 
@@ -245,7 +259,14 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
     let wavPath: string | null = null;
     let recordWatchdog: ReturnType<typeof setTimeout> | null = null;
     // H-7: el cierre de esta sesión solo suelta SU referencia.
-    const mine = { stop: () => void stopAndTranscribe(), cancel: () => void stopAndDiscard(null) };
+    let cancelledByUser = false;
+    const mine = {
+      stop: () => void stopAndTranscribe(),
+      cancel: () => {
+        cancelledByUser = true;
+        void stopAndDiscard(null);
+      },
+    };
     let stopping = false;
     const done = (text: string | null) => {
       if (finished) return;
@@ -359,6 +380,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
             void stopAndFail(e?.message ?? "recording failed"),
           ),
         );
+        if (cancelPending) return done(null);
         whisperSession = mine;
         if (opts.handsFree) {
           subs.push(
@@ -368,6 +390,14 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
           await native.startRecordingHandsFree!(wavPath, WHISPER_MAX_RECORD_MS, HANDS_FREE_SILENCE_MS, HANDS_FREE_NO_SPEECH_MS);
         } else {
           await native.startRecording!(wavPath, WHISPER_MAX_RECORD_MS);
+        }
+        // Cortada mientras arrancaba (por cancel o por la marca): la
+        // grabación que acaba de empezar se para y su audio se borra.
+        if (cancelledByUser || cancelPending) {
+          await Promise.resolve(native.stopRecording!()).catch(() => null); // silencio-justificado: se para una grabación que nadie va a usar; el audio se borra igual
+          await deleteWav();
+          if (whisperSession === mine) whisperSession = null;
+          return done(null);
         }
         // V-1: vigilante. El nativo promete un evento de cierre por
         // grabación; si su hilo muere sin emitirlo, sin este plazo la
@@ -436,7 +466,16 @@ function listenWithAndroid(onEvent: ((event: VoiceEvent) => void) | undefined, o
 
     getVoiceOnDeviceOnly()
       .catch(() => true)
-      .then((onDeviceOnly) => VoiceInputNative.startListening(onDeviceOnly))
+      .then(async (onDeviceOnly) => {
+        if (cancelPending) return finish(null);
+        await VoiceInputNative.startListening(onDeviceOnly);
+        // Cortada mientras el reconocedor arrancaba: el «parar» de
+        // cancelListening llegó antes de que hubiera nada que parar.
+        if (cancelPending) {
+          await VoiceInputNative.stopListening().catch(() => {}); // silencio-justificado: se para un reconocedor que nadie va a usar
+          finish(null);
+        }
+      })
       .catch((e: unknown) => {
         // Pasada como usuario (2026-12-16): el arranque rechazado (sobre
         // todo el permiso de micrófono denegado) resolvía null sin ningún
@@ -475,5 +514,7 @@ export async function cancelListening(): Promise<void> {
     whisperSession.cancel();
     return;
   }
+  // Aún arrancando: cada paso del arranque verá la marca.
+  if (dictationActive) cancelPending = true;
   await VoiceInputNative.stopListening().catch(() => {}); // silencio-justificado: no había escucha que parar
 }

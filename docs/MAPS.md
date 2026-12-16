@@ -124,3 +124,10 @@ not published anywhere.
 whether a pack covers you before you download it. When the first map is
 in the catalog, remove `"map"` from `NOT_YET_IN_CATALOG` in
 `src/i18n/catalogKindLabels.test.ts`.
+
+In the same PR, add `catalogDescriptions.map-<id>` (the description of
+the pack, with the data date) to `src/i18n/locales/en.json`, `es.json`
+and `pt.json`: `src/i18n/catalogDescriptions.test.ts` fails without it.
+The license label above is already in `src/legal/licenses.ts` (with its
+note in the three languages); if the workflow ever writes another label,
+add it there too, or `licenses.test.ts` fails.

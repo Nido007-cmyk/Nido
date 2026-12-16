@@ -47,6 +47,14 @@ export const LICENSES: Readonly<Record<string, LicenseInfo>> = {
     url: "https://creativecommons.org/licenses/by/4.0/",
     noteKey: "licenses.notes.ccByNido",
   },
+  // Mapas sin red (docs/MAPS.md): la etiqueta que pone el flujo de packs
+  // (map-pack.yml). Va aquí antes del primer mapa para que su entrada no
+  // ponga la CI en rojo (M-5, auditoría en solo lectura, 2026-12-16).
+  "ODbL 1.0 (OpenStreetMap contributors)": {
+    name: "Open Data Commons Open Database License (ODbL) 1.0",
+    url: "https://opendatacommons.org/licenses/odbl/1-0/",
+    noteKey: "licenses.notes.odbl",
+  },
 };
 
 export function licenseInfo(label: string): LicenseInfo | null {

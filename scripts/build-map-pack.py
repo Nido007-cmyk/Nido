@@ -23,7 +23,7 @@ metadata y cada tesela, y la prueba de CI construye dos veces y compara.
 
 Solo Python 3 y Pillow (fijado en CI a 13.0.0). Uso:
     python3 scripts/build-map-pack.py --input zona.geojsonseq \
-        --output zona.mbtiles --bbox W,S,E,N --minzoom 10 --maxzoom 16 \
+        --output zona.mbtiles --bbox=W,S,E,N --minzoom 10 --maxzoom 16 \
         --name "Zona" --osm-date 2026-12-01 --source "extracto ..."
 """
 
@@ -565,7 +565,21 @@ def main(argv=None) -> int:
     ap.add_argument("--max-tiles", type=int, default=60000)
     ap.add_argument("--summary", default="", help="escribe aquí el resumen JSON")
     ap.add_argument("--quiet", action="store_true")
-    args = ap.parse_args(argv)
+    # argparse toma un valor que empieza por «-» como otra opción, y toda
+    # longitud oeste empieza por «-» (Tucson, toda América): «--bbox -111,…»
+    # fallaba con «expected one argument» (run 49841679255). Se acepta
+    # igual que «--bbox=-111,…».
+    raw = list(sys.argv[1:] if argv is None else argv)
+    fixed: list[str] = []
+    i = 0
+    while i < len(raw):
+        if raw[i] == "--bbox" and i + 1 < len(raw):
+            fixed.append(f"--bbox={raw[i + 1]}")
+            i += 2
+            continue
+        fixed.append(raw[i])
+        i += 1
+    args = ap.parse_args(fixed)
     summary = build(args)
     text = json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True)
     if args.summary:

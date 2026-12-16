@@ -82,6 +82,18 @@ fun main() {
     check("flat phone pointing to $h reads $h", C.angularDistanceDeg(C.headingFromRotationMatrix(flat(h)), h) < 1e-3)
     check("upright phone pointing to $h reads $h", C.angularDistanceDeg(C.headingFromRotationMatrix(upright(h)), h) < 1e-3)
   }
+  // M-7: on a tablet that Android 16 shows in landscape, lying flat, the
+  // heading is the one of the screen's top edge.
+  for (h in listOf(0.0, 45.0, 90.0, 200.0)) {
+    check("flat, screen turned 90, device top to $h reads ${h - 90}",
+      C.angularDistanceDeg(C.headingFromRotationMatrix(flat(h), 1), C.normalizeDeg(h - 90.0)) < 1e-3)
+    check("flat, screen turned 180, device top to $h reads ${h + 180}",
+      C.angularDistanceDeg(C.headingFromRotationMatrix(flat(h), 2), C.normalizeDeg(h + 180.0)) < 1e-3)
+    check("flat, screen turned 270, device top to $h reads ${h + 90}",
+      C.angularDistanceDeg(C.headingFromRotationMatrix(flat(h), 3), C.normalizeDeg(h + 90.0)) < 1e-3)
+    check("rotation 0 is the old behaviour at $h",
+      C.headingFromRotationMatrix(flat(h), 0) == C.headingFromRotationMatrix(flat(h)))
+  }
   check("a matrix of 8 values is NaN", C.headingFromRotationMatrix(FloatArray(8)).isNaN())
   check("a matrix with NaN is NaN", C.headingFromRotationMatrix(FloatArray(9) { Float.NaN }).isNaN())
   check("an all-zero matrix is NaN", C.headingFromRotationMatrix(FloatArray(9)).isNaN())
