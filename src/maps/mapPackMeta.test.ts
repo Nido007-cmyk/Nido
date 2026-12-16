@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { parseMapPackMeta } from "./mapPackMeta";
-import { mapPacks, packCovers, rankMapPacks, distanceToBounds } from "./mapPacks";
+import { mapPacks, mapPackBounds, packCovers, rankMapPacks, distanceToBounds } from "./mapPacks";
 import type { CatalogModel } from "../models/manifest";
 
 const GOOD: Record<string, string> = {
@@ -136,5 +136,16 @@ describe("packs de mapa del catálogo", () => {
   it("la distancia al borde es 0 dentro", () => {
     expect(distanceToBounds({ west: -1, south: -1, east: 1, north: 1 }, 0, 0)).toBe(0);
     expect(distanceToBounds({ west: -1, south: -1, east: 1, north: 1 }, 0, 2)).toBeGreaterThan(100_000);
+  });
+});
+
+describe("mapPackBounds: el catálogo pasa la misma vara que el pack (M-3)", () => {
+  const asset = (mapBounds: number[]) => entry("zona", mapBounds);
+  it("dentro de rango pasa; fuera de rango no", () => {
+    expect(mapPackBounds(asset([-3.9, 40.3, -3.5, 40.6]))).not.toBeNull();
+    expect(mapPackBounds(asset([-190, 40.3, -3.5, 40.6]))).toBeNull();
+    expect(mapPackBounds(asset([-3.9, 40.3, 190, 40.6]))).toBeNull();
+    expect(mapPackBounds(asset([-3.9, 40.3, -3.5, 89]))).toBeNull();
+    expect(mapPackBounds(asset([-3.9, -89, -3.5, 40.6]))).toBeNull();
   });
 });

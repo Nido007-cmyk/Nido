@@ -5,7 +5,7 @@
  */
 
 import { MAP_CATALOG, type CatalogModel } from "../models/manifest";
-import { boundsContain, distanceMeters, type Bounds } from "./tileMath";
+import { boundsContain, distanceMeters, MAX_LAT, type Bounds } from "./tileMath";
 
 /**
  * Mapas sin red: los packs de mapa que ofrece el catálogo firmado y cuál
@@ -18,6 +18,12 @@ export function mapPackBounds(asset: Pick<CatalogModel, "mapBounds">): Bounds | 
   if (!b || b.length !== 4 || b.some((v) => !Number.isFinite(v))) return null;
   const [west, south, east, north] = b;
   if (west >= east || south >= north) return null;
+  // M-3 (caza de errores de la casa, 2026-12-16): la misma vara que
+  // parseMapPackMeta aplica a los límites del propio pack. Sin rango,
+  // una entrada de catálogo fuera de rango podía elegir un pack para
+  // puntos que el pack no cubre y el mapa salía en blanco.
+  if (west < -180 || east > 180) return null;
+  if (south < -MAX_LAT - 1e-9 || north > MAX_LAT + 1e-9) return null;
   return { west, south, east, north };
 }
 

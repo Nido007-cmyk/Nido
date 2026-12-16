@@ -137,4 +137,13 @@ describe("TileCache", () => {
     expect(c.get("a")).toBe("1");
     expect(c.size).toBe(2);
   });
+
+  it("el presupuesto de bytes manda aunque quepan por cuenta (M-4)", () => {
+    const c = new TileCache(64, 10);
+    c.set("a", "123456");
+    c.set("b", "123456");
+    expect(c.get("a")).toBeUndefined();
+    expect(c.get("b")).toBe("123456");
+    expect(c.byteSize).toBe(6);
+  });
 });

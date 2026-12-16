@@ -30,6 +30,11 @@ describe("geoStatusOf", () => {
     expect(geoStatusOf({ ...base, hasFix: true, fixLive: true })).toBe("live");
     expect(geoStatusOf({ ...base, start: "error" })).toBe("error");
   });
+
+  it("un fijo «en directo» pero viejo ya no es en directo (M-1)", () => {
+    expect(geoStatusOf({ ...base, hasFix: true, fixLive: true, fixAgeMs: 5_000 })).toBe("live");
+    expect(geoStatusOf({ ...base, hasFix: true, fixLive: true, fixAgeMs: 3_600_000 })).toBe("last-known");
+  });
 });
 
 describe("permissionFromAndroid", () => {

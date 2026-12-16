@@ -317,6 +317,10 @@ class NidoGeoModule : Module() {
     lastHeadingAt = 0L
     haveGravity = false
     haveGeomagnetic = false
+    // M-2 (caza de errores de la casa, 2026-12-16): la precisión también
+    // se reinicia: sin esto, la primera lectura de una sesión nueva
+    // anunciaba la precisión (buena o mala) de la sesión anterior.
+    lastAccuracy = -1
     val listener = object : SensorEventListener {
       override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {

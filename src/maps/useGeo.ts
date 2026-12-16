@@ -112,6 +112,9 @@ export function useGeo(active: boolean): GeoState {
     return () => {
       NidoGeo.stopLocation();
       for (const s of subs) s.remove();
+      // M-1: el fijo que queda ya no está en directo; al volver, la
+      // pantalla lo enseña como último conocido hasta que llegue otro.
+      setFix((f) => (f ? { ...f, live: false } : f));
     };
   }, [running, permission]);
 
@@ -164,6 +167,7 @@ export function useGeo(active: boolean): GeoState {
     gpsEnabled,
     hasFix: fix !== null,
     fixLive: fix?.live === true,
+    fixAgeMs: fix ? Date.now() - fix.timeMs : null,
   });
 
   return { status, permission, fix, gps, heading, hasCompass, requestPermission, openGpsSettings, openAppSettings };

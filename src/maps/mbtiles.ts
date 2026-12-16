@@ -23,6 +23,8 @@ import { xyzToTmsRow } from "./tileMath";
 const MAX_TILE_BYTES = 1024 * 1024;
 /** Teselas guardadas ya convertidas (una pantalla con margen y algo de historial). */
 const CACHE_TILES = 64;
+/** Presupuesto de la caché en cadenas base64: ~24 MiB retenidos como mucho. */
+const MAX_CACHE_BYTES = 24 * 1024 * 1024;
 
 export type OpenMapResult =
   | { ok: true; pack: OpenMapPack }
@@ -39,7 +41,11 @@ export interface OpenMapPack {
 /** Caché LRU mínima: un Map conserva el orden de inserción. */
 export class TileCache {
   private readonly map = new Map<string, string | null>();
-  constructor(private readonly limit: number) {}
+  private bytes = 0;
+  constructor(
+    private readonly limit: number,
+    private readonly byteLimit: number = MAX_CACHE_BYTES,
+  ) {}
   get(key: string): string | null | undefined {
     if (!this.map.has(key)) return undefined;
     const v = this.map.get(key) as string | null;
@@ -48,16 +54,31 @@ export class TileCache {
     return v;
   }
   set(key: string, value: string | null): void {
-    if (this.map.has(key)) this.map.delete(key);
+    const prev = this.map.get(key);
+    if (prev !== undefined) {
+      this.bytes -= prev?.length ?? 0;
+      this.map.delete(key);
+    }
     this.map.set(key, value);
-    while (this.map.size > this.limit) {
+    this.bytes += value?.length ?? 0;
+    // M-4 (caza de errores de la casa, 2026-12-16): la cuenta de teselas
+    // no bastaba: 64 teselas del máximo permitido (1 MiB, ~1,37 MiB en
+    // base64) retenían ~85 MiB. Ahora manda también el presupuesto de
+    // bytes; lo que no cabe no se guarda (la tesela se enseña igual).
+    while (this.map.size > this.limit || this.bytes > this.byteLimit) {
       const oldest = this.map.keys().next().value;
       if (oldest === undefined) break;
+      const v = this.map.get(oldest);
+      this.bytes -= v?.length ?? 0;
       this.map.delete(oldest);
     }
   }
   get size(): number {
     return this.map.size;
+  }
+  /** Bytes retenidos en cadenas base64 (aprox. la longitud total). */
+  get byteSize(): number {
+    return this.bytes;
   }
 }
 

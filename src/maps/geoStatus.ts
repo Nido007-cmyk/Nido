@@ -35,14 +35,19 @@ export type GeoStatus =
   | "live"
   | "error";
 
+/** Un fijo con más de esto ya no se anuncia como «en directo». */
+export const LIVE_FIX_MAX_AGE_MS = 30_000;
+
 export function geoStatusOf(input: {
   permission: PermissionState;
   start: StartResult;
   gpsEnabled: boolean | null;
   hasFix: boolean;
   fixLive: boolean;
+  /** Antigüedad del fijo en ms; sin ella se cree la bandera `live`. */
+  fixAgeMs?: number | null;
 }): GeoStatus {
-  const { permission, start, gpsEnabled, hasFix, fixLive } = input;
+  const { permission, start, gpsEnabled, hasFix, fixLive, fixAgeMs } = input;
   if (start === "no-gps" || start === "unavailable") return "no-gps";
   if (permission === "unknown") return "checking";
   if (permission === "blocked") return "blocked";
@@ -50,7 +55,10 @@ export function geoStatusOf(input: {
   if (permission === "approximate" || start === "approximate-only") return "approximate-only";
   if (start === "error") return "error";
   if (gpsEnabled === false) return "gps-off";
-  if (hasFix) return fixLive ? "live" : "last-known";
+  // M-1 (caza de errores de la casa, 2026-12-16): un fijo viejo no es
+  // «en directo» aunque su bandera diga live: la bandera nace con el
+  // fijo y no caducaba nunca.
+  if (hasFix) return fixLive && (fixAgeMs == null || fixAgeMs <= LIVE_FIX_MAX_AGE_MS) ? "live" : "last-known";
   return "searching";
 }
 
