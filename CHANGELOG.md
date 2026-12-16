@@ -74,6 +74,11 @@ line with NIDO for PC. Each fix has a test that failed before it.
 - Choosing a backup made by NIDO for PC now says so, and points to
   memory export, instead of asking for a key that can't open it.
   Backups only restore on the kind of device that made them.
+- Dependencies: semver 6.3.2 and 7.8.6 close the moderate GitHub
+  alerts (a crafted version range could hang it). The quantum-safe
+  exchange uses @noble/post-quantum 0.8.0, checked byte by byte
+  against the phone's native ML-KEM, and @noble/ciphers is 2.5.0.
+  `npm audit` finds nothing.
 
 Not checked on a real phone: the emergency answer with a chosen
 region, the summer time change on the system clock, reading aloud and
