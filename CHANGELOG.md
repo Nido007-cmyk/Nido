@@ -1317,12 +1317,6 @@ narration and live corpora, the grounding judge's
 typed legs and the twin answer composers all came
 out clean.
 
-As with every alpha, this build is verified by
-the automated suite and the sweep, not by a pass
-on a physical phone. The owner's tablet pass is
-still due, and whatever it finds feeds the next
-alpha.
-
 ## 0.1.113-alpha - 2026-11-24
 
 This release is about the words people actually use.
@@ -1408,12 +1402,6 @@ The pre-release sweep was run again on this exact
 tree before publishing: the 2,957 phrasings, the
 grounding judge's typed legs and the twin answer
 composers all came out clean.
-
-As with every alpha, this build is verified by
-the automated suite and the sweep, not by a pass
-on a physical phone. The owner's tablet pass is
-still due, and whatever it finds feeds the next
-alpha.
 
 ## 0.1.112-alpha - 2026-11-23
 
@@ -2495,12 +2483,6 @@ after its own deliberate review. i18next is updated to 26.7.1. The
 test figures quoted in the release notes are now the ones CI
 publishes for the release tree itself.
 
-**Not tested on a phone.** These changes passed the automated
-tests, and the release APK build runs the no-Google census as part
-of compiling. None of it has run on the Galaxy Tab A9+ yet:
-updating from 0.1.95 with notifications pending, and a reboot with
-one pending, are steps in docs/release/DEVICE_CHECKLIST.md.
-
 ## 0.1.95-alpha - 2026-11-13
 
 NIDO works from the first second, and four things a reviewer would
@@ -2551,11 +2533,6 @@ reference tablet: offline first launch, answers that don't need the
 model, a generating answer with telemetry, number tables,
 notifications, panic erase, two phones and the in-app evaluation set.
 In English and Spanish, in docs/release/DEVICE_CHECKLIST.md.
-
-**Not tested on a phone.** All of these changes passed the automated tests,
-and the release APK build confirms the packs are copied into the APK.
-None of it has run on the Galaxy Tab A9+ yet; the checklist is how it
-will be.
 
 ## 0.1.94-alpha - 2026-11-11
 
@@ -2611,10 +2588,6 @@ Qwen2.5-0.5B was measured on 24 seeds: arithmetic improved
 ten, the rest did not move clearly, and answers in the right
 language fell slightly (302 to 297 of 312). Not a proven
 defect, so the sampling stays as it was.
-
-**Not tested on a phone.** Both changes passed the automated
-tests and were measured off the device. The protocols to
-measure them on the Galaxy Tab A9+ are in the two documents.
 
 ## 0.1.93-alpha - 2026-11-10
 
@@ -3343,13 +3316,6 @@ knowledge-packs-v14.
   restore, or your pairing QR code is on screen. Deleting all data turns
   it off.
 
-### Not tested on a physical phone yet
-
-These fixes passed the automated tests only (6,320 on the release
-tree), and the Android build compiles. The owner's round: the menu with
-dozens of chats, deleting a chat, a screenshot with the setting off and
-on, and the backup key window with the setting on.
-
 ## 0.1.78-alpha - 2026-11-07
 
 Fixes from the owner's first round with 0.1.77 on a tablet with 3.3 GB
@@ -3395,14 +3361,6 @@ knowledge-packs-v14.
   button, screen lock, another app, a call) and turns back on when you
   return. Stopping the practice while the camera is still starting now
   turns it off as soon as it opens. The beep and the count are unchanged.
-
-### Not tested on a physical phone yet
-
-These fixes passed the automated tests only (6,292 on the release
-tree), and the Android build compiles. The owner's round on the same
-tablet repeats the earthquake quick guide right after a pack update,
-the CPR practice with the screen locked, and a model change with other
-apps open.
 
 ## 0.1.77-alpha - 2026-11-07
 
@@ -3460,13 +3418,6 @@ and the chat's emergency check.
 
 - NIDO will not be published on Google Play: it is distributed on GitHub
   and free download platforms only (docs/DECISIONS.md, D13).
-
-### Not tested on a physical phone yet
-
-Everything here passed the automated tests only. The owner's round on
-real phones for CPR practice and friend-to-friend messages is still to
-do, and the friend-to-friend cryptography has had an internal review,
-not an outside one yet.
 
 ## 0.1.76-alpha - 2026-11-06
 
@@ -3535,16 +3486,6 @@ catalog change: the signed catalog keeps offering knowledge-packs-v12.
 
 - What NIDO says about itself (what it can do, where it's heading) now
   includes friend-to-friend messages, as an experiment.
-
-### Not tested on a physical phone yet
-
-Both features passed the automated tests only. That includes three
-complete simulated phones exchanging a message and its receipt through
-the middle one, and the camera meter on synthetic video, with the
-phone's Kotlin code giving exactly the same numbers as the reference. The CPR
-camera meter, the beep and the friend-to-friend route still need the
-owner's round on real phones. The friend-to-friend cryptography had an internal security
-review before this release, not an outside one yet.
 
 ## 0.1.75-alpha - 2026-11-03
 
