@@ -57,7 +57,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "1"
+BUILDER_VERSION = "2"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -112,16 +112,26 @@ PLACES = {
     "neighbourhood": (14, 22, 5),
 }
 
-# Puntos de emergencia: (color del círculo, ¿cruz?)
+# Puntos de emergencia: (color del cuadrado, ¿cruz?)
+#
+# Se dibujan como cuadrados de esquinas redondeadas, nunca como círculos,
+# y ninguno es azul: en la app, «aquí estás» es un círculo azul con borde
+# blanco (#1A73E8, src/ui/maps/TileMapView.tsx), y el primer pack de
+# Tucson dibujaba el agua potable y la policía como círculos azules con
+# borde blanco, que se podían tomar por la posición (revisión del pack,
+# 2026-12-16). scripts/check-map-pack-builder.py lo vigila.
 POIS = {
     ("amenity", "hospital"): ((200, 40, 40), True),
     ("amenity", "clinic"): ((200, 40, 40), True),
     ("amenity", "pharmacy"): ((40, 150, 70), True),
-    ("amenity", "police"): ((40, 80, 170), False),
+    ("amenity", "police"): ((60, 60, 70), False),
     ("amenity", "fire_station"): ((220, 90, 30), False),
     ("emergency", "defibrillator"): ((0, 140, 110), False),
-    ("amenity", "drinking_water"): ((70, 140, 220), False),
+    ("amenity", "drinking_water"): ((0, 100, 100), False),
 }
+
+# El punto de la posición en la app, para que ningún punto del mapa se le parezca.
+GPS_DOT_RGB = (0x1A, 0x73, 0xE8)
 POI_MIN_ZOOM = 14
 
 
@@ -423,7 +433,7 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
             k, v = f.kind.split("=", 1)
             color, cross = POIS[(k, v)]
             cx, cy = pts(f.rings[0])[0]
-            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=color, outline=HALO, width=2 * SS)
+            draw.rounded_rectangle((cx - r, cy - r, cx + r, cy + r), radius=round(r * 0.3), fill=color, outline=HALO, width=2 * SS)
             if cross:
                 a, t = r * 0.6, max(2, round(r * 0.28))
                 draw.rectangle((cx - a, cy - t / 2, cx + a, cy + t / 2), fill=HALO)
