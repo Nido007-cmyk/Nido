@@ -126,7 +126,7 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   encrypted and picker copies are deleted; the text size you pick
   applies everywhere and screen readers hear when an answer is ready;
   Wi-Fi, Bluetooth and negotiation texts are translated; a backup from
-  NIDO for PC is named as such. Checked with tests, not yet on a phone.
+  NIDO for PC is named as such.
 - **A full audit of the interface, screen by screen** (0.1.149): the
   buttons under an answer wrap instead of pushing Copy off screen;
   notices in the chat (deep research, stopped or cut-short answers,
