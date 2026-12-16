@@ -551,6 +551,28 @@ def build(args) -> dict:
     return summary
 
 
+def _pegar_bbox(argv):
+    """Pega «--bbox VALOR» como «--bbox=VALOR» antes de argparse.
+
+    Una longitud oeste empieza por «-» y argparse la toma por otra
+    opción: «--bbox -111.15,...» moría con «expected one argument»
+    (lo pagó el primer pack real, Tucson, en map-pack.yml, corrida
+    49841679255). Con el «=» el valor entra literal, empiece por lo
+    que empiece, y la forma con espacio sigue valiendo para quien
+    llama al script a mano.
+    """
+    out = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--bbox" and i + 1 < len(argv):
+            out.append(f"--bbox={argv[i + 1]}")
+            i += 2
+        else:
+            out.append(argv[i])
+            i += 1
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Construye un pack de mapa sin red (MBTiles raster) para NIDO.")
     ap.add_argument("--input", required=True, help="GeoJSON-seq de osmium export")
@@ -565,7 +587,7 @@ def main(argv=None) -> int:
     ap.add_argument("--max-tiles", type=int, default=60000)
     ap.add_argument("--summary", default="", help="escribe aquí el resumen JSON")
     ap.add_argument("--quiet", action="store_true")
-    args = ap.parse_args(argv)
+    args = ap.parse_args(_pegar_bbox(sys.argv[1:] if argv is None else list(argv)))
     summary = build(args)
     text = json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True)
     if args.summary:
