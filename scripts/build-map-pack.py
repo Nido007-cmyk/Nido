@@ -1,0 +1,579 @@
+#!/usr/bin/env python3
+"""build-map-pack.py: construye un pack de mapa sin red para NIDO.
+
+Mapas sin red (2026-12-16). Lee una zona de OpenStreetMap exportada con
+`osmium export -f geojsonseq` y dibuja las teselas raster de un archivo
+MBTiles (SQLite) que la app abre sin tocar la red. La casa lo corre en el
+flujo map-pack.yml; el resultado se sube a un release BORRADOR y la casa
+lo revisa, lo publica y firma su entrada del catálogo. Este script no
+firma nada ni conoce ninguna clave.
+
+Formato del pack (lo comprueba src/maps/mapPackMeta.ts antes de abrirlo):
+  * tabla `metadata` con nido_format=nido-map-pack, nido_format_version=1,
+    format=png, tile_size=512, minzoom, maxzoom, bounds, center, name,
+    attribution (con «OpenStreetMap»), license (ODbL 1.0), osm_data_date,
+    source, builder y tile_count;
+  * tabla `tiles` con el esquema MBTiles 1.3 (filas TMS), PNG de 512 px
+    que la app dibuja a 256 puntos: los niveles de zoom significan lo mismo
+    que en openstreetmap.org.
+
+Reproducible: misma entrada, mismos parámetros y misma versión de Pillow
+dan los mismos bytes. El resumen que imprime (`content_sha256`) cubre la
+metadata y cada tesela, y la prueba de CI construye dos veces y compara.
+
+Solo Python 3 y Pillow (fijado en CI a 13.0.0). Uso:
+    python3 scripts/build-map-pack.py --input zona.geojsonseq \
+        --output zona.mbtiles --bbox W,S,E,N --minzoom 10 --maxzoom 16 \
+        --name "Zona" --osm-date 2026-12-01 --source "extracto ..."
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import math
+import os
+import re
+import sqlite3
+import sys
+from dataclasses import dataclass, field
+
+try:
+    from PIL import Image, ImageDraw, ImageFont
+    import PIL
+except ImportError:  # pragma: no cover - el mensaje es la ayuda
+    sys.exit("build-map-pack: hace falta Pillow (python3 -m pip install pillow==13.0.0)")
+
+FORMAT = "nido-map-pack"
+FORMAT_VERSION = 1
+TILE = 512           # píxeles de cada tesela guardada
+SS = 2               # sobremuestreo para suavizar bordes (se dibuja a 1024)
+MAX_ZOOM = 17        # igual que MAX_PACK_ZOOM en la app
+BUFFER = 96          # margen (px de tesela) para que nada se corte en los bordes
+INDEX_Z = 12         # rejilla del índice espacial
+ATTRIBUTION = "© OpenStreetMap contributors"
+LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
+           "https://www.openstreetmap.org/copyright")
+MAX_LAT = 85.05112878
+BUILDER_VERSION = "1"
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
+
+# Colores (los del visor: LAND es el fondo de TileMapView).
+LAND = (242, 239, 233)
+GREEN = (205, 230, 192)
+FOREST = (173, 209, 158)
+WATER = (170, 211, 223)
+WATER_LINE = (120, 180, 205)
+BUILDING = (217, 208, 201)
+BUILDING_EDGE = (196, 182, 171)
+RAIL = (140, 140, 140)
+CASING = (190, 182, 172)
+PATH = (176, 120, 90)
+LABEL = (34, 40, 36)
+HALO = (255, 255, 255)
+
+# Carreteras: clase -> (zoom mínimo, ancho a z16 en px de tesela, relleno, rango de dibujo)
+ROADS = {
+    "motorway": (5, 14, (232, 146, 92), 9),
+    "trunk": (6, 13, (240, 170, 110), 8),
+    "primary": (8, 12, (245, 199, 126), 7),
+    "secondary": (9, 11, (247, 227, 156), 6),
+    "tertiary": (11, 10, (255, 255, 255), 5),
+    "unclassified": (12, 8, (255, 255, 255), 4),
+    "residential": (12, 8, (255, 255, 255), 4),
+    "living_street": (13, 7, (255, 255, 255), 4),
+    "pedestrian": (13, 7, (238, 236, 240), 3),
+    "service": (14, 5, (255, 255, 255), 2),
+}
+for _k in ("motorway", "trunk", "primary", "secondary", "tertiary"):
+    ROADS[_k + "_link"] = (ROADS[_k][0] + 2, ROADS[_k][1] * 0.7, ROADS[_k][2], ROADS[_k][3])
+PATHS = {"track", "path", "footway", "cycleway", "bridleway", "steps"}
+
+GREEN_TAGS = {
+    "landuse": {"grass", "meadow", "recreation_ground", "village_green", "cemetery", "allotments"},
+    "leisure": {"park", "garden", "nature_reserve", "pitch", "playground"},
+    "natural": {"grassland", "heath", "scrub"},
+}
+FOREST_TAGS = {"landuse": {"forest"}, "natural": {"wood"}}
+WATER_AREA = {"natural": {"water", "bay"}, "landuse": {"reservoir", "basin"}, "waterway": {"riverbank", "dock"}}
+WATER_LINES = {"river": 10, "canal": 8, "stream": 4, "ditch": 2, "drain": 2}
+
+# Lugares: tipo -> (zoom mínimo, tamaño de letra en px de tesela, prioridad)
+PLACES = {
+    "city": (5, 34, 0),
+    "town": (8, 30, 1),
+    "village": (11, 26, 2),
+    "suburb": (12, 24, 3),
+    "hamlet": (13, 22, 4),
+    "neighbourhood": (14, 22, 5),
+}
+
+# Puntos de emergencia: (color del círculo, ¿cruz?)
+POIS = {
+    ("amenity", "hospital"): ((200, 40, 40), True),
+    ("amenity", "clinic"): ((200, 40, 40), True),
+    ("amenity", "pharmacy"): ((40, 150, 70), True),
+    ("amenity", "police"): ((40, 80, 170), False),
+    ("amenity", "fire_station"): ((220, 90, 30), False),
+    ("emergency", "defibrillator"): ((0, 140, 110), False),
+    ("amenity", "drinking_water"): ((70, 140, 220), False),
+}
+POI_MIN_ZOOM = 14
+
+
+# ── Proyección ─────────────────────────────────────────────────────────
+
+def project(lon: float, lat: float) -> tuple[float, float]:
+    """Web Mercator normalizado a [0, 1] (x hacia el este, y hacia el sur)."""
+    lat = max(-MAX_LAT, min(MAX_LAT, lat))
+    x = (lon + 180.0) / 360.0
+    s = math.sin(math.radians(lat))
+    y = 0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)
+    return x, y
+
+
+def unproject(x: float, y: float) -> tuple[float, float]:
+    lon = x * 360.0 - 180.0
+    lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y))))
+    return lon, lat
+
+
+# ── Lectura y clasificación ────────────────────────────────────────────
+
+@dataclass
+class Feature:
+    layer: str                      # green, forest, water, waterline, building, rail, road, path, place, poi
+    kind: str                       # subclase (clase de carretera, tipo de lugar...)
+    rings: list                     # polígonos: [[anillo exterior, huecos...], ...]; líneas: [línea, ...]; punto: [(x, y)]
+    bbox: tuple                     # (minx, miny, maxx, maxy) normalizado
+    name: str = ""
+    rank: float = 0.0
+    extra: dict = field(default_factory=dict)
+
+
+def _tag_in(tags: dict, table: dict) -> str | None:
+    for key, values in table.items():
+        v = tags.get(key)
+        if v in values:
+            return v
+    return None
+
+
+def classify(tags: dict, gtype: str) -> tuple[str, str] | None:
+    area = gtype in ("Polygon", "MultiPolygon")
+    line = gtype in ("LineString", "MultiLineString")
+    point = gtype == "Point"
+    if area:
+        if _tag_in(tags, WATER_AREA):
+            return "water", "water"
+        if _tag_in(tags, FOREST_TAGS):
+            return "forest", "forest"
+        if _tag_in(tags, GREEN_TAGS):
+            return "green", "green"
+        if tags.get("building") and tags.get("building") != "no":
+            return "building", "building"
+    if line:
+        ww = tags.get("waterway")
+        if ww in WATER_LINES and tags.get("tunnel") not in ("yes", "culvert"):
+            return "waterline", ww
+        rw = tags.get("railway")
+        if rw in ("rail", "light_rail", "narrow_gauge", "tram") and tags.get("tunnel") != "yes":
+            return "rail", rw
+        hw = tags.get("highway")
+        if hw in ROADS and tags.get("tunnel") != "yes":
+            return "road", hw
+        if hw in PATHS:
+            return "path", hw
+    if point or area:
+        place = tags.get("place")
+        if place in PLACES and tags.get("name"):
+            return "place", place
+        for (k, v) in POIS:
+            if tags.get(k) == v:
+                return "poi", f"{k}={v}"
+    return None
+
+
+def _ring(coords) -> list:
+    return [project(float(c[0]), float(c[1])) for c in coords]
+
+
+def _centroid(points: list) -> tuple[float, float]:
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    return (sum(xs) / len(xs), sum(ys) / len(ys))
+
+
+def load_features(path: str, bbox: tuple) -> list:
+    """Lee GeoJSON-seq (una entidad por línea, con o sin el separador RS)."""
+    w, s, e, n = bbox
+    bx0, by1 = project(w, s)
+    bx1, by0 = project(e, n)
+    out: list = []
+    with open(path, "r", encoding="utf-8") as fh:
+        for lineno, raw in enumerate(fh, 1):
+            raw = raw.strip().lstrip("\x1e").strip()
+            if not raw:
+                continue
+            try:
+                feat = json.loads(raw)
+            except json.JSONDecodeError as err:
+                sys.exit(f"build-map-pack: línea {lineno} no es JSON ({err})")
+            geom = feat.get("geometry") or {}
+            gtype = geom.get("type")
+            tags = feat.get("properties") or {}
+            cls = classify(tags, gtype)
+            if not cls:
+                continue
+            layer, kind = cls
+            coords = geom.get("coordinates")
+            if gtype == "Point":
+                parts = [[project(float(coords[0]), float(coords[1]))]]
+            elif gtype == "LineString":
+                parts = [_ring(coords)]
+            elif gtype == "MultiLineString":
+                parts = [_ring(c) for c in coords]
+            elif gtype == "Polygon":
+                parts = [[_ring(r) for r in coords]]
+            elif gtype == "MultiPolygon":
+                parts = [[_ring(r) for r in poly] for poly in coords]
+            else:
+                continue
+            if layer in ("place", "poi") and gtype != "Point":
+                # Un lugar o un hospital dibujado como área: su símbolo va al centro.
+                parts = [[_centroid(parts[0][0])]]
+            pts = [p for part in parts for ring in (part if isinstance(part[0], list) else [part]) for p in ring]
+            if not pts:
+                continue
+            fb = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+            if fb[2] < bx0 or fb[0] > bx1 or fb[3] < by0 or fb[1] > by1:
+                continue
+            name = str(tags.get("name") or "")
+            rank = 0.0
+            if layer == "place":
+                try:
+                    rank = -float(str(tags.get("population", "0")).replace(" ", "").replace(",", ""))
+                except ValueError:
+                    rank = 0.0
+            out.append(Feature(layer, kind, parts, fb, name, rank))
+    return out
+
+
+class GridIndex:
+    """Índice por celdas a zoom INDEX_Z: qué entidades tocan cada celda."""
+
+    def __init__(self, features: list):
+        self.cells: dict = {}
+        self.count = len(features)
+        n = 2 ** INDEX_Z
+        for i, f in enumerate(features):
+            x0, y0, x1, y1 = f.bbox
+            cx0, cy0 = int(x0 * n), int(y0 * n)
+            cx1, cy1 = int(x1 * n), int(y1 * n)
+            if (cx1 - cx0 + 1) * (cy1 - cy0 + 1) > 4096:
+                self.cells.setdefault("big", []).append(i)
+                continue
+            for cx in range(cx0, cx1 + 1):
+                for cy in range(cy0, cy1 + 1):
+                    self.cells.setdefault((cx, cy), []).append(i)
+
+    def query(self, x0: float, y0: float, x1: float, y1: float) -> list:
+        n = 2 ** INDEX_Z
+        found = set(self.cells.get("big", []))
+        cx0, cy0, cx1, cy1 = int(x0 * n), int(y0 * n), int(x1 * n), int(y1 * n)
+        if (cx1 - cx0 + 1) * (cy1 - cy0 + 1) > 65536:
+            return list(range(self.count))  # tesela de zoom bajo: todas las entidades
+        for cx in range(cx0, cx1 + 1):
+            for cy in range(cy0, cy1 + 1):
+                found.update(self.cells.get((cx, cy), ()))
+        return sorted(found)  # orden estable: el de la entrada
+
+
+# ── Etiquetas (colocadas una vez por zoom, para que casen entre teselas) ──
+
+def font_for(path: str, size: int):
+    return ImageFont.truetype(path, size)
+
+
+def place_labels(features: list, z: int, font_path: str) -> list:
+    """Coloca los nombres de lugares sin solaparse, en píxeles de mundo."""
+    world = TILE * 2 ** z
+    cands = []
+    for f in features:
+        if f.layer != "place":
+            continue
+        minz, size, prio = PLACES[f.kind]
+        if z < minz:
+            continue
+        cands.append((prio, f.rank, f.name, f, size))
+    cands.sort(key=lambda c: (c[0], c[1], c[2]))
+    placed: list = []
+    boxes: list = []
+    measure = ImageDraw.Draw(Image.new("L", (1, 1)))
+    for _prio, _rank, name, f, size in cands:
+        x, y = f.rings[0][0]
+        px, py = x * world, y * world
+        font = font_for(font_path, size)
+        l, t, r, b = measure.textbbox((0, 0), name, font=font, stroke_width=3)
+        w, h = r - l, b - t
+        box = (px - w / 2 - 4, py - h / 2 - 4, px + w / 2 + 4, py + h / 2 + 4)
+        if any(not (box[2] < o[0] or box[0] > o[2] or box[3] < o[1] or box[1] > o[3]) for o in boxes):
+            continue
+        boxes.append(box)
+        placed.append((name, px, py, size, box))
+    return placed
+
+
+# ── Dibujo ─────────────────────────────────────────────────────────────
+
+def width_at(base16: float, z: int) -> float:
+    """Ancho de línea en px de tesela: base a z16, la mitad por nivel hacia afuera, con mínimo."""
+    return max(1.0, base16 * (2 ** ((z - 16) * 0.6)))
+
+
+def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: list, font_path: str) -> bytes:
+    n = 2 ** z
+    size = TILE * SS
+    scale = size * n                      # normalizado -> px del lienzo
+    ox, oy = tx * size, ty * size         # origen del lienzo en px de mundo (sobremuestreado)
+    buf = BUFFER / (TILE * n)
+    cand = idx.query(tx / n - buf, ty / n - buf, (tx + 1) / n + buf, (ty + 1) / n + buf)
+    chosen = [feats[i] for i in cand]
+
+    img = Image.new("RGB", (size, size), LAND)
+    draw = ImageDraw.Draw(img)
+
+    def pts(ring):
+        return [(x * scale - ox, y * scale - oy) for (x, y) in ring]
+
+    def tiny(f) -> bool:
+        return (f.bbox[2] - f.bbox[0]) * scale < 2 and (f.bbox[3] - f.bbox[1]) * scale < 2
+
+    def fill_areas(layer: str, color, outline=None):
+        mask = Image.new("L", (size, size), 0)
+        md = ImageDraw.Draw(mask)
+        any_drawn = False
+        for f in chosen:
+            if f.layer != layer or tiny(f):
+                continue
+            for poly in f.rings:
+                if len(poly[0]) < 3:
+                    continue
+                md.polygon(pts(poly[0]), fill=255)
+                for hole in poly[1:]:
+                    if len(hole) >= 3:
+                        md.polygon(pts(hole), fill=0)
+                any_drawn = True
+        if any_drawn:
+            img.paste(color, (0, 0, size, size), mask)
+            if outline:
+                for f in chosen:
+                    if f.layer == layer and not tiny(f):
+                        for poly in f.rings:
+                            if len(poly[0]) >= 3:
+                                draw.line(pts(poly[0]) + [pts(poly[0])[0]], fill=outline, width=max(1, SS))
+
+    fill_areas("green", GREEN)
+    fill_areas("forest", FOREST)
+    fill_areas("water", WATER)
+
+    for f in chosen:
+        if f.layer == "waterline" and z >= 10:
+            w = width_at(WATER_LINES[f.kind], z) * SS
+            for line in f.rings:
+                draw.line(pts(line), fill=WATER_LINE, width=max(1, round(w)), joint="curve")
+
+    if z >= 15:
+        fill_areas("building", BUILDING, outline=BUILDING_EDGE)
+
+    if z >= 13:
+        for f in chosen:
+            if f.layer == "path":
+                w = max(SS, round(1.5 * SS))
+                for line in f.rings:
+                    draw.line(pts(line), fill=PATH, width=w)
+
+    for f in chosen:
+        if f.layer == "rail" and z >= 10:
+            w = max(SS, round(width_at(3, z) * SS))
+            for line in f.rings:
+                draw.line(pts(line), fill=RAIL, width=w)
+
+    roads = [f for f in chosen if f.layer == "road" and z >= ROADS[f.kind][0]]
+    roads.sort(key=lambda f: ROADS[f.kind][3])
+    for f in roads:  # bordes
+        w = width_at(ROADS[f.kind][1], z) * SS
+        if w >= 3 * SS:
+            for line in f.rings:
+                draw.line(pts(line), fill=CASING, width=round(w + 2 * SS), joint="curve")
+    for f in roads:  # rellenos
+        w = width_at(ROADS[f.kind][1], z) * SS
+        for line in f.rings:
+            draw.line(pts(line), fill=ROADS[f.kind][2], width=max(1, round(w)), joint="curve")
+
+    if z >= POI_MIN_ZOOM:
+        r = 13 * SS
+        for f in chosen:
+            if f.layer != "poi":
+                continue
+            k, v = f.kind.split("=", 1)
+            color, cross = POIS[(k, v)]
+            cx, cy = pts(f.rings[0])[0]
+            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=color, outline=HALO, width=2 * SS)
+            if cross:
+                a, t = r * 0.6, max(2, round(r * 0.28))
+                draw.rectangle((cx - a, cy - t / 2, cx + a, cy + t / 2), fill=HALO)
+                draw.rectangle((cx - t / 2, cy - a, cx + t / 2, cy + a), fill=HALO)
+
+    if labels:
+        x0w, y0w = tx * TILE - BUFFER * 4, ty * TILE - BUFFER * 4
+        x1w, y1w = (tx + 1) * TILE + BUFFER * 4, (ty + 1) * TILE + BUFFER * 4
+        for name, px, py, fsize, box in labels:
+            if box[2] < x0w or box[0] > x1w or box[3] < y0w or box[1] > y1w:
+                continue
+            font = font_for(font_path, fsize * SS)
+            draw.text((px * SS - ox, py * SS - oy), name, font=font, fill=LABEL, anchor="mm",
+                      stroke_width=3 * SS, stroke_fill=HALO)
+
+    out = img.resize((TILE, TILE), Image.Resampling.LANCZOS)
+    out = out.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    bio = io.BytesIO()
+    out.save(bio, format="PNG", optimize=False, compress_level=9)
+    return bio.getvalue()
+
+
+# ── Pack ───────────────────────────────────────────────────────────────
+
+def tile_range(bbox: tuple, z: int) -> tuple[int, int, int, int]:
+    w, s, e, n = bbox
+    x0, y0 = project(w, n)
+    x1, y1 = project(e, s)
+    k = 2 ** z
+    tx0, ty0 = int(x0 * k), int(y0 * k)
+    # Un borde que cae justo en la raya entre teselas no arrastra una fila vacía.
+    tx1 = max(tx0, min(k - 1, math.ceil(x1 * k) - 1))
+    ty1 = max(ty0, min(k - 1, math.ceil(y1 * k) - 1))
+    return (tx0, ty0, tx1, ty1)
+
+
+def build(args) -> dict:
+    bbox = tuple(float(v) for v in args.bbox.split(","))
+    if len(bbox) != 4:
+        sys.exit("build-map-pack: --bbox es W,S,E,N")
+    w, s, e, n = bbox
+    if not (-180 <= w < e <= 180 and -MAX_LAT <= s < n <= MAX_LAT):
+        sys.exit("build-map-pack: --bbox fuera de rango o al revés")
+    if not (0 <= args.minzoom <= args.maxzoom <= MAX_ZOOM):
+        sys.exit(f"build-map-pack: zooms entre 0 y {MAX_ZOOM}, mínimo <= máximo")
+    if args.osm_date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.osm_date):
+        sys.exit("build-map-pack: --osm-date es AAAA-MM-DD")
+    font_path = args.font or DEFAULT_FONT
+    if not os.path.isfile(font_path):
+        sys.exit(f"build-map-pack: no está la fuente {font_path}")
+
+    feats = load_features(args.input, bbox)
+    idx = GridIndex(feats)
+    total = sum((r[2] - r[0] + 1) * (r[3] - r[1] + 1)
+                for r in (tile_range(bbox, z) for z in range(args.minzoom, args.maxzoom + 1)))
+    if total > args.max_tiles:
+        sys.exit(f"build-map-pack: saldrían {total} teselas (> --max-tiles {args.max_tiles}); "
+                 "reduce la zona o el zoom máximo")
+
+    if os.path.exists(args.output):
+        os.remove(args.output)
+    db = sqlite3.connect(args.output)
+    db.execute("PRAGMA page_size = 4096")
+    db.execute("PRAGMA application_id = 1297105496")  # «MPBX», el de MBTiles
+    db.execute("CREATE TABLE metadata (name TEXT, value TEXT)")
+    db.execute("CREATE TABLE tiles (zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER, tile_data BLOB)")
+    db.execute("CREATE UNIQUE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row)")
+
+    digest = hashlib.sha256()
+    count = 0
+    for z in range(args.minzoom, args.maxzoom + 1):
+        labels = place_labels(feats, z, font_path)
+        x0, y0, x1, y1 = tile_range(bbox, z)
+        for tx in range(x0, x1 + 1):
+            for ty in range(y0, y1 + 1):
+                png = render_tile(z, tx, ty, feats, idx, labels, font_path)
+                row = (2 ** z) - 1 - ty   # TMS
+                db.execute("INSERT INTO tiles VALUES (?, ?, ?, ?)", (z, tx, row, png))
+                digest.update(f"{z}/{tx}/{ty}:".encode() + hashlib.sha256(png).digest())
+                count += 1
+        if not args.quiet:
+            print(f"build-map-pack: zoom {z} listo ({count} teselas)", file=sys.stderr)
+
+    center_lon, center_lat = (w + e) / 2, (s + n) / 2
+    center_zoom = min(args.maxzoom, max(args.minzoom, args.minzoom + 2))
+    meta = {
+        "name": args.name,
+        "format": "png",
+        "type": "baselayer",
+        "version": "1",
+        "description": f"Mapa sin red de {args.name} para NIDO",
+        "nido_format": FORMAT,
+        "nido_format_version": str(FORMAT_VERSION),
+        "bounds": ",".join(f"{v:.6f}" for v in bbox),
+        "center": f"{center_lon:.6f},{center_lat:.6f},{center_zoom}",
+        "minzoom": str(args.minzoom),
+        "maxzoom": str(args.maxzoom),
+        "tile_size": str(TILE),
+        "attribution": ATTRIBUTION,
+        "license": LICENSE,
+        "osm_data_date": args.osm_date or "",
+        "source": args.source or "",
+        "builder": f"NIDO build-map-pack.py {BUILDER_VERSION}, Pillow {PIL.__version__}",
+        "tile_count": str(count),
+    }
+    for k in sorted(meta):
+        db.execute("INSERT INTO metadata VALUES (?, ?)", (k, meta[k]))
+        digest.update(f"{k}={meta[k]}\n".encode())
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
+
+    with open(args.output, "rb") as fh:
+        file_sha = hashlib.sha256(fh.read()).hexdigest()
+    summary = {
+        "output": os.path.basename(args.output),
+        "tile_count": count,
+        "features": len(feats),
+        "size_bytes": os.path.getsize(args.output),
+        "sha256": file_sha,
+        "content_sha256": digest.hexdigest(),
+        "map_bounds": [round(v, 6) for v in bbox],
+        "metadata": meta,
+    }
+    return summary
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Construye un pack de mapa sin red (MBTiles raster) para NIDO.")
+    ap.add_argument("--input", required=True, help="GeoJSON-seq de osmium export")
+    ap.add_argument("--output", required=True, help="archivo .mbtiles de salida")
+    ap.add_argument("--bbox", required=True, help="W,S,E,N en grados")
+    ap.add_argument("--minzoom", type=int, default=10)
+    ap.add_argument("--maxzoom", type=int, default=16)
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--osm-date", default="", help="fecha del extracto, AAAA-MM-DD")
+    ap.add_argument("--source", default="", help="de dónde salió el extracto")
+    ap.add_argument("--font", default="", help="fuente TTF para los nombres")
+    ap.add_argument("--max-tiles", type=int, default=60000)
+    ap.add_argument("--summary", default="", help="escribe aquí el resumen JSON")
+    ap.add_argument("--quiet", action="store_true")
+    args = ap.parse_args(argv)
+    summary = build(args)
+    text = json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True)
+    if args.summary:
+        with open(args.summary, "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

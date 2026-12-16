@@ -397,6 +397,12 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   nunca para una persona: un pitido a 110 por minuto, 30:2 con la guía en
   voz alta y un medidor opcional de tu ritmo con la cámara
   ([por qué solo práctica](docs/CPR_PRACTICE.md), en inglés).
+- **Tiene mapas, GPS y brújula sin conexión**: Mapa y brújula (menú lateral)
+  enseña un pack de mapa que descargaste una vez, tu posición con el GPS del
+  teléfono solo por satélites y el rumbo de la brújula, todo sin red. Tu
+  posición no se envía ni se guarda. Datos del mapa © colaboradores de
+  OpenStreetMap (ODbL). Los packs aparecen en esa pantalla a medida que se
+  publican ([cómo funciona](docs/es/MAPS.md)).
 - **Cinco secciones a un toque**: Chat, Emergencia, Biblioteca, NIDO y
   Ajustes, en una barra abajo. Ajustes está agrupado y tiene buscador.
 - **Muestra su uso de red**: cada descarga que hace la app, y cada conexión

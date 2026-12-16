@@ -1,0 +1,130 @@
+# Mapas sin red, GPS y brújula
+
+*English version: [docs/MAPS.md](../MAPS.md).*
+
+Mapa y brújula (menú lateral) enseña un mapa que descargaste una vez, tu
+posición con el GPS del propio teléfono y el rumbo de la brújula, sin
+ninguna conexión.
+
+## Qué significa «sin red» aquí
+
+- **El mapa es un paquete.** Un pack de mapa es un único archivo MBTiles
+  (SQLite) con el mapa ya dibujado en teselas PNG. Se descarga una vez, por
+  el mismo embudo que los modelos y los paquetes de conocimiento
+  (`src/services/downloadManager.ts`), desde los releases de GitHub del
+  proyecto, y su SHA-256 se comprueba contra el catálogo firmado. Antes de
+  abrirlo, `src/maps/mbtiles.ts` vuelve a comprobar el archivo
+  (`assertTrustedModelFile`); un pack que no pasa no se abre.
+- **Usar el mapa no toca la red.** El visor (`src/ui/maps/TileMapView.tsx`)
+  lee las teselas de ese archivo y de nada más: no hay servidor de
+  teselas, ni URL de estilo, ni descarga de fuentes o iconos, ni SDK de
+  mapas. Nada en `src/maps/` ni en `src/ui/maps/` importa una API de red
+  (`docs/es/NETWORK_AUDIT.md`).
+- **GPS solo por satélites.** `modules/nido-geo` pide a Android solo el
+  `GPS_PROVIDER`. No usa nunca la ubicación por red ni Google Play
+  Services, y no pide datos de GPS asistido, así que la primera posición
+  puede tardar un minuto o más al aire libre (la pantalla lo dice
+  mientras busca). El sistema del teléfono puede guardar o traer por su
+  cuenta sus datos de ayuda de los satélites; eso queda fuera de NIDO.
+- **Brújula en el aparato.** El rumbo sale del sensor de vector de
+  rotación (o del acelerómetro y el magnetómetro si el teléfono no lo
+  tiene), y la corrección del norte magnético al verdadero usa el Modelo
+  Magnético Mundial que trae Android (`GeomagneticField`), sin descargas.
+
+## Privacidad
+
+- La ubicación solo se usa con Mapa y brújula abierto y la app en primer
+  plano. Al salir de la pantalla, o al mandar la app al fondo, el GPS y la
+  brújula se paran.
+- La posición vive en memoria. No se envía a ningún sitio, no se guarda y
+  no se escribe en la conversación, en la memoria ni en ningún registro.
+  Copiar las coordenadas es un toque de la propia persona.
+- El permiso se pide la primera vez que la persona toca «Permitir
+  ubicación». Si lo niega, los mapas descargados y la brújula siguen
+  funcionando. La ubicación «aproximada» no le basta al GPS, y la
+  pantalla lo explica.
+- Permisos: `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION`, ahora en
+  todas las versiones (`scripts/permissions-census.json`). El Bluetooth
+  sigue pidiendo la ubicación solo en Android 11 y anteriores, y su
+  escaneo en Android 12+ sigue con `neverForLocation`.
+
+## Formato del pack
+
+Lo escribe `scripts/build-map-pack.py` y lo comprueba
+`src/maps/mapPackMeta.ts` antes de abrir el mapa. Tabla `metadata`:
+
+| Clave | Valor |
+|---|---|
+| `nido_format`, `nido_format_version` | `nido-map-pack`, `1` |
+| `format`, `tile_size` | `png`, `512` (dibujadas a 256 puntos: los zooms significan lo mismo que en openstreetmap.org) |
+| `minzoom`, `maxzoom` | hasta 17; el visor acerca 2 niveles más allá del pack |
+| `bounds`, `center` | `O,S,E,N` y `lon,lat,zoom` |
+| `attribution` | tiene que nombrar OpenStreetMap, o la app rechaza el pack |
+| `license` | tiene que nombrar la ODbL, o la app rechaza el pack |
+| `osm_data_date`, `source`, `builder`, `tile_count` | procedencia, que se enseña en los créditos |
+
+La tabla `tiles` es MBTiles 1.3 estándar (filas TMS). Qué se dibuja:
+tierra, agua, parques y bosques, carreteras por clase, vías de tren,
+edificios desde el zoom 15, nombres de lugares y, desde el zoom 14,
+hospitales, centros de salud, farmacias, policía, bomberos,
+desfibriladores y agua potable.
+
+El constructor es reproducible: el mismo extracto, los mismos parámetros
+y la misma versión de Pillow dan los mismos bytes.
+`scripts/check-map-pack-builder.py` (en CI) construye dos veces la zona
+sintética de `scripts/fixtures/map-pack/` (datos inventados, no de
+OpenStreetMap) y compara, y `src/maps/builderMetadata.test.ts` pasa la
+metadata del constructor por el validador real de la app.
+
+## OpenStreetMap y la ODbL
+
+Los datos son © colaboradores de OpenStreetMap con la Open Database
+License 1.0. Las teselas son una obra producida («Produced Work»), así
+que la obligación es la atribución:
+
+- en pantalla, «© colaboradores de OpenStreetMap» se ve siempre sobre el
+  mapa, y al tocarlo se abren los créditos (licencia, fecha de los datos,
+  origen);
+- dentro de cada pack (`attribution`, `license`, `osm_data_date`, `source`);
+- junto a cada pack en su release (`map-<id>-LICENSE-ATTRIBUTION.txt`);
+- en `ATTRIBUTION.es.md`.
+
+El extracto filtrado con el que se dibujan las teselas (una base de datos
+derivada) no se publica en ningún sitio.
+
+## Cómo publica la casa un mapa
+
+1. Lanza a mano **Map pack (offline maps)** (`.github/workflows/map-pack.yml`)
+   con la zona (`O,S,E,N`), los zooms, un id de pack, un nombre y la URL de
+   un `.osm.pbf` de Geofabrik o de planet.openstreetmap.org (y su SHA-256
+   si lo tienes). Comprueba el constructor, recorta y filtra la zona con
+   osmium, dibuja las teselas y sube `map-<id>.mbtiles`, su resumen JSON y
+   su aviso de licencia a un release **borrador** `map-packs-vN`. En el
+   flujo no hay ninguna clave de firma.
+2. Revisa el pack (cualquier visor de MBTiles, o el resumen) y publica el
+   release.
+3. Pega en `src/models/manifest.ts` la entrada del catálogo que deja el
+   resumen del job y firma en local con `scripts/sign-manifest.mjs`. Su
+   forma:
+
+```ts
+{
+  id: "map-<id>",
+  kind: "map",
+  format: "mbtiles-raster",
+  label: "<nombre>",
+  filename: "maps/map-<id>.mbtiles",
+  sizeBytes: <size_bytes>,
+  sha256: "<sha256>",
+  sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-vN/map-<id>.mbtiles",
+  license: "ODbL 1.0 (OpenStreetMap contributors)",
+  description: "Offline map of <name> from OpenStreetMap data of <date>.",
+  required: false,
+  mapBounds: [O, S, E, N],
+}
+```
+
+`mapBounds` va dentro de la firma (`SIGNED_FIELDS`), para que la app pueda
+decir si un pack te cubre antes de bajarlo. Cuando el primer mapa esté en
+el catálogo, quita `"map"` de `NOT_YET_IN_CATALOG` en
+`src/i18n/catalogKindLabels.test.ts`.

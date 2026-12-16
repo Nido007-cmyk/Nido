@@ -29,6 +29,7 @@ module.exports = {
     "^expo-sqlite$": "<rootDir>/jest-mocks/expo-sqlite.js",
     "^expo-file-system/legacy$": "<rootDir>/jest-mocks/expo-file-system-legacy.js",
     "^nido-notify$": "<rootDir>/jest-mocks/nido-notify.js",
+    "^nido-geo$": "<rootDir>/jest-mocks/nido-geo.js",
     "^expo-sharing$": "<rootDir>/jest-mocks/expo-sharing.js",
     "^expo-local-authentication$": "<rootDir>/jest-mocks/expo-local-authentication.js",
     "^expo-clipboard$": "<rootDir>/jest-mocks/expo-clipboard.js",

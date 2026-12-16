@@ -71,6 +71,17 @@ you share or adapt them. They are the same files published in the
 `knowledge-packs-v18` and `knowledge-packs-v9` releases, and the app
 checks each one against the signed catalog before using it.
 
+**OpenStreetMap map data (ODbL 1.0).** The offline maps (Map and compass)
+are drawn from OpenStreetMap data: © OpenStreetMap contributors, available
+under the Open Database License 1.0 (https://www.openstreetmap.org/copyright).
+The map images in each pack are a Produced Work made by NIDO with
+`scripts/build-map-pack.py`; the notice travels inside each pack (`metadata`
+table, `attribution` and `license`), in the `map-<id>-LICENSE-ATTRIBUTION.txt`
+release asset next to it, and on screen: the app always shows
+"© OpenStreetMap contributors" on the map and opens the full credits when it
+is tapped. NIDO is not affiliated with or endorsed by the OpenStreetMap
+Foundation. See [`docs/MAPS.md`](docs/MAPS.md).
+
 **Third-party software.** The npm packages compiled into the app and their
 license texts are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md),
 and the same list is readable inside the app (About → Licenses).

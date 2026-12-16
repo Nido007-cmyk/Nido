@@ -1,0 +1,371 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Image, PanResponder, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
+import { useTranslation } from "react-i18next";
+import type { GeoFix } from "nido-geo";
+import type { OpenMapPack } from "../../maps/mbtiles";
+import { OVERZOOM_LEVELS } from "../../maps/mapPackMeta";
+import {
+  boundsContain,
+  clampCenterToBounds,
+  lonLatToWorld,
+  metersPerPixel,
+  niceScale,
+  visibleTiles,
+  worldToLonLat,
+} from "../../maps/tileMath";
+import { Pressable } from "../components/Pressable";
+import { useTheme } from "../theme";
+import { scaledFont } from "../theme/scaledFont";
+
+/**
+ * Mapas sin red: el visor. Pinta las teselas del pack abierto (todas del
+ * disco), con arrastre, pellizco y doble toque, el punto azul del GPS con
+ * su círculo de precisión, el cono hacia donde mira el teléfono, la barra
+ * de escala y la atribución de OpenStreetMap, que no se puede ocultar.
+ *
+ * Las teselas de 512 px se dibujan a 256 puntos (doble densidad), como los
+ * mapas web: los niveles de zoom significan lo mismo que en OpenStreetMap.
+ */
+
+const DISPLAY_TILE = 256;
+const DOUBLE_TAP_MS = 300;
+const DOT = 18;
+const CONE = 64;
+const LAND = "#F2EFE9";
+const BLUE = "#1A73E8";
+
+export interface TileMapViewProps {
+  pack: OpenMapPack;
+  fix: GeoFix | null;
+  /** Rumbo verdadero del teléfono, o null sin brújula. */
+  headingDeg: number | null;
+  /** Cada cambio pide centrar en la posición (botón «Centrar en mí»). */
+  recenterSignal: number;
+  attribution: string;
+  onOpenCredits: () => void;
+}
+
+interface ViewState {
+  lon: number;
+  lat: number;
+  zoom: number;
+}
+
+function formatScale(meters: number): string {
+  return meters >= 1000 ? `${meters / 1000} km` : `${meters} m`;
+}
+
+export function TileMapView({ pack, fix, headingDeg, recenterSignal, attribution, onOpenCredits }: TileMapViewProps) {
+  const { t } = useTranslation();
+  const { typography } = useTheme();
+  const smallFont = { fontSize: scaledFont(typography, 12) };
+  const meta = pack.meta;
+  const minZoom = meta.minZoom;
+  const maxZoom = meta.maxZoom + OVERZOOM_LEVELS;
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [view, setView] = useState<ViewState>(() => ({ lon: meta.center.lon, lat: meta.center.lat, zoom: meta.center.zoom }));
+  const [, setTick] = useState(0);
+  const uris = useRef(new Map<string, string | null>());
+  const pending = useRef(new Set<string>());
+  const centeredOnce = useRef(false);
+
+  // Normaliza un estado: zoom en rango y encuadre dentro del pack.
+  const settle = (v: ViewState, w = size.width, h = size.height): ViewState => {
+    const zoom = Math.max(minZoom, Math.min(maxZoom, v.zoom));
+    if (!(w > 0 && h > 0)) return { ...v, zoom };
+    const c = lonLatToWorld(v.lon, v.lat, zoom, DISPLAY_TILE);
+    const cl = clampCenterToBounds(c.x, c.y, zoom, w, h, DISPLAY_TILE, meta.bounds);
+    const ll = worldToLonLat(cl.x, cl.y, zoom, DISPLAY_TILE);
+    return { lon: ll.lon, lat: ll.lat, zoom };
+  };
+  const settleRef = useRef(settle);
+  settleRef.current = settle;
+  const viewRef = useRef(view);
+  viewRef.current = view;
+
+  const fixInside = fix ? boundsContain(meta.bounds, fix.longitude, fix.latitude) : false;
+
+  // La primera vez que hay posición dentro del mapa, se centra en ella.
+  useEffect(() => {
+    if (centeredOnce.current || !fix || !fixInside) return;
+    centeredOnce.current = true;
+    setView((v) => settleRef.current({ lon: fix.longitude, lat: fix.latitude, zoom: Math.max(v.zoom, Math.min(meta.maxZoom, 15)) }));
+  }, [fix, fixInside, meta.maxZoom]);
+
+  useEffect(() => {
+    if (recenterSignal === 0 || !fix) return;
+    setView((v) => settleRef.current({ lon: fix.longitude, lat: fix.latitude, zoom: Math.max(v.zoom, Math.min(meta.maxZoom, 15)) }));
+    // Solo al pulsar: el fijo se lee en ese momento.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recenterSignal]);
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setSize({ width, height });
+    setView((v) => settleRef.current(v, width, height));
+  };
+
+  const center = lonLatToWorld(view.lon, view.lat, view.zoom, DISPLAY_TILE);
+  const tiles = useMemo(
+    () =>
+      visibleTiles({
+        centerX: center.x,
+        centerY: center.y,
+        zoom: view.zoom,
+        width: size.width,
+        height: size.height,
+        tileSize: DISPLAY_TILE,
+        minDataZoom: meta.minZoom,
+        maxDataZoom: meta.maxZoom,
+      }),
+    [center.x, center.y, view.zoom, size.width, size.height, meta.minZoom, meta.maxZoom]
+  );
+
+  // Pide las teselas que faltan; guarda solo las de pantalla y un margen.
+  useEffect(() => {
+    let alive = true;
+    const wanted = new Set(tiles.map((tl) => `${tl.z}/${tl.x}/${tl.y}`));
+    for (const tl of tiles) {
+      const key = `${tl.z}/${tl.x}/${tl.y}`;
+      if (uris.current.has(key) || pending.current.has(key)) continue;
+      pending.current.add(key);
+      void pack.tile(tl.z, tl.x, tl.y).then((uri) => {
+        pending.current.delete(key);
+        uris.current.set(key, uri);
+        if (alive) setTick((n) => n + 1);
+      });
+    }
+    if (uris.current.size > wanted.size + 48) {
+      for (const key of [...uris.current.keys()]) {
+        if (!wanted.has(key)) uris.current.delete(key);
+        if (uris.current.size <= wanted.size + 24) break;
+      }
+    }
+    return () => {
+      alive = false;
+    };
+  }, [tiles, pack]);
+
+  // Gestos: un dedo mueve, dos dedos acercan o alejan alrededor del punto medio.
+  const gesture = useRef<{
+    touches: number;
+    startView: ViewState;
+    startX: number;
+    startY: number;
+    startDist: number;
+    lastTapAt: number;
+    moved: boolean;
+  }>({ touches: 0, startView: view, startX: 0, startY: 0, startDist: 1, lastTapAt: 0, moved: false });
+
+  const responder = useMemo(() => {
+    const begin = (e: GestureResponderEvent) => {
+      const ts = e.nativeEvent.touches;
+      const g = gesture.current;
+      g.touches = ts.length;
+      g.startView = viewRef.current;
+      if (ts.length >= 2) {
+        g.startX = (ts[0].locationX + ts[1].locationX) / 2;
+        g.startY = (ts[0].locationY + ts[1].locationY) / 2;
+        g.startDist = Math.max(1, Math.hypot(ts[0].pageX - ts[1].pageX, ts[0].pageY - ts[1].pageY));
+      } else if (ts.length === 1) {
+        g.startX = ts[0].pageX;
+        g.startY = ts[0].pageY;
+      }
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => {
+        gesture.current.moved = false;
+        begin(e);
+      },
+      onPanResponderMove: (e) => {
+        const ts = e.nativeEvent.touches;
+        const g = gesture.current;
+        if (ts.length !== g.touches) begin(e);
+        const sv = g.startView;
+        const w = sizeRef.current.width;
+        const h = sizeRef.current.height;
+        if (ts.length >= 2) {
+          g.moved = true;
+          const dist = Math.max(1, Math.hypot(ts[0].pageX - ts[1].pageX, ts[0].pageY - ts[1].pageY));
+          const zoom = Math.max(minZoom, Math.min(maxZoom, sv.zoom + Math.log2(dist / g.startDist)));
+          // El punto del mapa bajo el centro de los dedos se queda bajo los dedos.
+          const c0 = lonLatToWorld(sv.lon, sv.lat, sv.zoom, DISPLAY_TILE);
+          const anchor0 = { x: c0.x - w / 2 + g.startX, y: c0.y - h / 2 + g.startY };
+          const k = Math.pow(2, zoom - sv.zoom);
+          const midX = (ts[0].locationX + ts[1].locationX) / 2;
+          const midY = (ts[0].locationY + ts[1].locationY) / 2;
+          const cx = anchor0.x * k - midX + w / 2;
+          const cy = anchor0.y * k - midY + h / 2;
+          const ll = worldToLonLat(cx, cy, zoom, DISPLAY_TILE);
+          setView(settleRef.current({ lon: ll.lon, lat: ll.lat, zoom }));
+        } else if (ts.length === 1) {
+          const dx = ts[0].pageX - g.startX;
+          const dy = ts[0].pageY - g.startY;
+          if (Math.abs(dx) + Math.abs(dy) > 4) g.moved = true;
+          const c0 = lonLatToWorld(sv.lon, sv.lat, sv.zoom, DISPLAY_TILE);
+          const ll = worldToLonLat(c0.x - dx, c0.y - dy, sv.zoom, DISPLAY_TILE);
+          setView(settleRef.current({ lon: ll.lon, lat: ll.lat, zoom: sv.zoom }));
+        }
+      },
+      onPanResponderRelease: (e) => {
+        const g = gesture.current;
+        if (g.moved) return;
+        const now = Date.now();
+        if (now - g.lastTapAt < DOUBLE_TAP_MS) {
+          g.lastTapAt = 0;
+          // Doble toque: acerca un nivel hacia el punto tocado.
+          const v = viewRef.current;
+          const w = sizeRef.current.width;
+          const h = sizeRef.current.height;
+          const c0 = lonLatToWorld(v.lon, v.lat, v.zoom, DISPLAY_TILE);
+          const tx = c0.x - w / 2 + e.nativeEvent.locationX;
+          const ty = c0.y - h / 2 + e.nativeEvent.locationY;
+          const zoom = Math.min(maxZoom, v.zoom + 1);
+          const k = Math.pow(2, zoom - v.zoom);
+          // El punto tocado se queda bajo el dedo: c' = T·k − (T − c).
+          const nx = tx * k - (tx - c0.x);
+          const ny = ty * k - (ty - c0.y);
+          const target = worldToLonLat(nx, ny, zoom, DISPLAY_TILE);
+          setView(settleRef.current({ lon: target.lon, lat: target.lat, zoom }));
+        } else {
+          g.lastTapAt = now;
+        }
+      },
+    });
+  }, [minZoom, maxZoom]);
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+
+  const left0 = center.x - size.width / 2;
+  const top0 = center.y - size.height / 2;
+  const mpp = metersPerPixel(view.lat, view.zoom, DISPLAY_TILE);
+  const scale = niceScale(mpp, 96);
+
+  let dot: React.ReactNode = null;
+  if (fix && size.width > 0) {
+    const p = lonLatToWorld(fix.longitude, fix.latitude, view.zoom, DISPLAY_TILE);
+    const x = p.x - left0;
+    const y = p.y - top0;
+    const r = Number.isFinite(fix.accuracyM) ? fix.accuracyM / mpp : 0;
+    const onScreen = x > -r && y > -r && x < size.width + r && y < size.height + r;
+    if (onScreen) {
+      dot = (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible accessibilityLabel={t("mapScreen.map.you")}>
+          {r > DOT / 2 ? (
+            <View
+              style={[
+                styles.accuracy,
+                { left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: r, opacity: fix.live ? 1 : 0.5 },
+              ]}
+            />
+          ) : null}
+          {headingDeg !== null && Number.isFinite(headingDeg) ? (
+            <View style={[styles.coneWrap, { left: x - CONE / 2, top: y - CONE / 2, transform: [{ rotate: `${headingDeg}deg` }] }]}>
+              <View style={styles.cone} />
+            </View>
+          ) : null}
+          <View style={[styles.dot, { left: x - DOT / 2, top: y - DOT / 2, opacity: fix.live ? 1 : 0.55 }]} />
+        </View>
+      );
+    }
+  }
+
+  return (
+    <View
+      style={styles.root}
+      onLayout={onLayout}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={t("mapScreen.map.a11y", { name: meta.name })}
+      {...responder.panHandlers}
+    >
+      {/* Sin eventos en las capas: así las coordenadas del toque son siempre las del mapa. */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {tiles.map((tl) => {
+        const key = `${tl.z}/${tl.x}/${tl.y}`;
+        const uri = uris.current.get(key);
+        if (!uri) return null;
+        return (
+          <Image
+            key={key}
+            source={{ uri }}
+            fadeDuration={0}
+            style={{ position: "absolute", left: Math.floor(tl.left), top: Math.floor(tl.top), width: Math.ceil(tl.size) + 1, height: Math.ceil(tl.size) + 1 }}
+          />
+        );
+      })}
+      </View>
+      {dot}
+      {scale.px > 0 ? (
+        <View pointerEvents="none" style={styles.scale}>
+          <View style={[styles.scaleBar, { width: scale.px }]} />
+          <Text style={[styles.scaleText, smallFont]}>{formatScale(scale.meters)}</Text>
+        </View>
+      ) : null}
+      {/* ODbL: la atribución se ve siempre que se ve el mapa. */}
+      <Pressable
+        onPress={onOpenCredits}
+        style={styles.attribution}
+        accessibilityRole="button"
+        accessibilityLabel={t("mapScreen.action.credits")}
+        hitSlop={8}
+      >
+        <Text style={[styles.attributionText, smallFont]}>{attribution}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, overflow: "hidden", backgroundColor: LAND },
+  accuracy: {
+    position: "absolute",
+    backgroundColor: "rgba(26, 115, 232, 0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(26, 115, 232, 0.45)",
+  },
+  dot: {
+    position: "absolute",
+    width: DOT,
+    height: DOT,
+    borderRadius: DOT / 2,
+    backgroundColor: BLUE,
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+  },
+  coneWrap: { position: "absolute", width: CONE, height: CONE, alignItems: "center" },
+  cone: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 14,
+    borderRightWidth: 14,
+    borderBottomWidth: CONE / 2,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderBottomColor: "rgba(26, 115, 232, 0.55)",
+  },
+  scale: { position: "absolute", left: 12, bottom: 12 },
+  scaleBar: { height: 4, borderWidth: 1.5, borderTopWidth: 0, borderColor: "#15201A", backgroundColor: "rgba(255,255,255,0.7)" },
+  scaleText: { color: "#15201A", fontWeight: "700", marginTop: 2 },
+  attribution: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    minHeight: 32,
+    justifyContent: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.85)",
+    borderTopLeftRadius: 6,
+  },
+  attributionText: { color: "#15201A" },
+});

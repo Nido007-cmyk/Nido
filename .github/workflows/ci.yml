@@ -88,6 +88,12 @@ jobs:
       # una regresión, un suelo de crisis roto, un falso positivo en
       # la guarda dura o una ficha desfasada tumban el job.
       - run: node scripts/check-gates.mjs --github
+      # 2026-12-16 (mapas sin red): el constructor de packs de mapa
+      # (scripts/build-map-pack.py) construye dos veces la zona sintética y
+      # tiene que dar los mismos bytes, todas las teselas y la metadata que
+      # la app acepta. Pillow fijado: el PNG depende de su versión.
+      - run: python3 -m pip install --quiet pillow==13.0.0
+      - run: python3 scripts/check-map-pack-builder.py
       # Avisos de licencias de terceros (2026-10-14): se generan desde
       # node_modules para comprobar que el generador funciona y avisar si
       # lo subido está desfasado. No bloquea: el APK los regenera al

@@ -34,6 +34,9 @@ npx expo run:android                   # compila e instala (debug)
   (máx. API 30), `BLUETOOTH_CONNECT` y `BLUETOOTH_SCAN` (API 31+),
   `ACCESS_FINE_LOCATION` (descubrimiento BT en API ≤ 30). El escaneo pide
   además `neverForLocation` donde aplique.
+- Mapas sin red (2026-12-16): `ACCESS_FINE_LOCATION` y
+  `ACCESS_COARSE_LOCATION` en todas las versiones (`modules/nido-geo`, GPS
+  solo por satélites y solo en primer plano; ver docs/es/MAPS.md).
 - Pendiente de añadir al implementar el escáner QR: `CAMERA`.
 
 ## Riesgos de compilación conocidos (no verificables sin SDK)

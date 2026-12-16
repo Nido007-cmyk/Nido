@@ -11,8 +11,10 @@
 //   - nido-ocr:      NidoOcrCore.kt     (tamaños, página escaneada, hashes de tessdata)
 // S-3 reducida (lote de la casa): el cuarto módulo gana la suya aquí.
 //   - ram-monitor:   RamMonitorCore.kt  (presión, saneado de fallos, /proc, batería)
+// Mapas sin red (2026-12-16): el quinto.
+//   - nido-geo:      NidoGeoCore.kt     (fijos del GPS, satélites, rumbo, filtro de la brújula)
 // Lo que depende del teléfono (Bluetooth, Keystore, BiometricPrompt,
-// Tesseract, PdfRenderer) no se prueba aquí.
+// Tesseract, PdfRenderer, el receptor GPS y los sensores) no se prueba aquí.
 //
 // Necesita kotlinc y java. Uso:
 //   KOTLINC=/ruta/a/kotlinc node scripts/check-native-cores.mjs
@@ -71,6 +73,17 @@ const SUITES = [
       "modules/ram-monitor/jvm-check/RamMonitorCoreCheck.kt",
     ],
     main: "expo.modules.rammonitor.RamMonitorCoreCheckKt",
+    args: [],
+  },
+  {
+    // Mapas sin red: el núcleo puro de nido-geo (rumbo desde la matriz
+    // de rotación, ángulos, filtro de fijos GPS y ritmo de la brújula).
+    name: "check-geo-core",
+    sources: [
+      "modules/nido-geo/android/src/main/java/expo/modules/nidogeo/NidoGeoCore.kt",
+      "modules/nido-geo/jvm-check/NidoGeoCoreCheck.kt",
+    ],
+    main: "expo.modules.nidogeo.NidoGeoCoreCheckKt",
     args: [],
   },
 ];

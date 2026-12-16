@@ -36,6 +36,7 @@
     "i18next": "27.2.11",
     "llama.rn": "0.13.0-rc.12",
     "nido-cpr": "file:./modules/nido-cpr",
+    "nido-geo": "file:./modules/nido-geo",
     "nido-keyvault": "file:./modules/nido-keyvault",
     "nido-launch": "file:./modules/nido-launch",
     "nido-notify": "file:./modules/nido-notify",

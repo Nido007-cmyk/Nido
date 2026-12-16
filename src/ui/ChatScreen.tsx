@@ -88,6 +88,7 @@ import { ProcessingStatus } from "./ProcessingIndicator";
 import { Drawer, DrawerItem } from "./Drawer";
 import { AboutScreen } from "./AboutScreen";
 import { KnowledgeBaseScreen } from "./KnowledgeBaseScreen";
+import { MapScreen } from "./MapScreen";
 import { MemoryManagerScreen } from "./MemoryManagerScreen";
 import { NidoScreen } from "./NidoScreen";
 import { ExecutionTelemetryScreen } from "./ExecutionTelemetryScreen";
@@ -183,6 +184,7 @@ export function ChatScreen({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
+  const [showMap, setShowMap] = useState(false);
   const [showMemoryManager, setShowMemoryManager] = useState(false);
   const [showExecutionTelemetry, setShowExecutionTelemetry] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -1348,6 +1350,7 @@ export function ChatScreen({
     setShowSettings(tab === "settings");
     setShowGuide(false);
     setShowKnowledgeBase(false);
+    setShowMap(false);
     setShowMemoryManager(false);
     setShowExecutionTelemetry(false);
     setShowAbout(false);
@@ -1366,10 +1369,11 @@ export function ChatScreen({
       setDrawerOpen(false);
       return true;
     }
-    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMemoryManager || showAbout) {
+    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout) {
       setShowGuide(false);
       setShowExecutionTelemetry(false);
       setShowKnowledgeBase(false);
+      setShowMap(false);
       setShowMemoryManager(false);
       setShowAbout(false);
       return true;
@@ -1391,6 +1395,9 @@ export function ChatScreen({
   const drawerItems: DrawerItem[] = [
     { key: "emergency", icon: "warning", label: t("tabs.emergency"), onPress: () => selectTab("emergency") },
     { key: "guide", icon: "compass", label: t("guide.drawer"), onPress: () => setShowGuide(true) },
+    // Mapas sin red: comparte el icono de brújula con la guía hasta que
+    // exista un glifo propio en tokens/nido.icons.json (común con NIDO PC).
+    { key: "map", icon: "compass", label: t("chatScreen.drawerItems.map"), onPress: () => setShowMap(true) },
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
     { key: "knowledge", icon: "knowledge", label: t("chatScreen.drawerItems.myDocuments"), onPress: () => {
       selectTab("library");
@@ -1432,6 +1439,14 @@ export function ChatScreen({
     return (
       <ReadingColumn>
         <KnowledgeBaseScreen onClose={() => setShowKnowledgeBase(false)} />
+      </ReadingColumn>
+    );
+  }
+
+  if (showMap) {
+    return (
+      <ReadingColumn>
+        <MapScreen onClose={() => setShowMap(false)} />
       </ReadingColumn>
     );
   }

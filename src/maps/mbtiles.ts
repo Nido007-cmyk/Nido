@@ -1,0 +1,156 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+import * as SQLite from "expo-sqlite";
+import type { CatalogModel } from "../models/manifest";
+import { assertTrustedModelFile, assetPath } from "../models/modelTrust";
+import { bytesToBase64, isPng } from "./base64";
+import { parseMapPackMeta, type MapPackMeta } from "./mapPackMeta";
+import { xyzToTmsRow } from "./tileMath";
+
+/**
+ * Mapas sin red: el lector de un pack de mapa (MBTiles). El pack es un
+ * SQLite que ya está en el teléfono; se abre solo después de comprobar
+ * que sus bytes son los del catálogo firmado (la misma puerta que los
+ * modelos), y desde ahí todo es leer del disco: ninguna tesela viene de
+ * la red, ni hay red a la que pedirla.
+ */
+
+/** Una tesela de más de 1 MiB no es un PNG de mapa: no se enseña. */
+const MAX_TILE_BYTES = 1024 * 1024;
+/** Teselas guardadas ya convertidas (una pantalla con margen y algo de historial). */
+const CACHE_TILES = 64;
+
+export type OpenMapResult =
+  | { ok: true; pack: OpenMapPack }
+  | { ok: false; reason: "missing" | "untrusted" | "not-a-map-pack" | "error"; detail?: string };
+
+export interface OpenMapPack {
+  id: string;
+  meta: MapPackMeta;
+  /** La tesela como `data:image/png;base64,…`, o null si el pack no la trae. */
+  tile(z: number, x: number, y: number): Promise<string | null>;
+  close(): Promise<void>;
+}
+
+/** Caché LRU mínima: un Map conserva el orden de inserción. */
+export class TileCache {
+  private readonly map = new Map<string, string | null>();
+  constructor(private readonly limit: number) {}
+  get(key: string): string | null | undefined {
+    if (!this.map.has(key)) return undefined;
+    const v = this.map.get(key) as string | null;
+    this.map.delete(key);
+    this.map.set(key, v);
+    return v;
+  }
+  set(key: string, value: string | null): void {
+    if (this.map.has(key)) this.map.delete(key);
+    this.map.set(key, value);
+    while (this.map.size > this.limit) {
+      const oldest = this.map.keys().next().value;
+      if (oldest === undefined) break;
+      this.map.delete(oldest);
+    }
+  }
+  get size(): number {
+    return this.map.size;
+  }
+}
+
+/** Convierte un BLOB de expo-sqlite (Uint8Array o ArrayBuffer) en bytes. */
+function asBytes(blob: unknown): Uint8Array | null {
+  if (blob instanceof Uint8Array) return blob;
+  if (blob instanceof ArrayBuffer) return new Uint8Array(blob);
+  if (Array.isArray(blob)) return Uint8Array.from(blob as number[]);
+  return null;
+}
+
+/**
+ * Abre un pack de mapa del catálogo. Nunca lanza: devuelve el motivo
+ * si no se puede abrir, para que la pantalla lo diga con palabras.
+ */
+export async function openMapPack(asset: CatalogModel): Promise<OpenMapResult> {
+  if (asset.kind !== "map" || asset.format !== "mbtiles-raster") return { ok: false, reason: "not-a-map-pack" };
+  try {
+    await assertTrustedModelFile(asset);
+  } catch (e) {
+    const reason = (e as { reason?: string } | null)?.reason;
+    return { ok: false, reason: reason === "missing" ? "missing" : "untrusted", detail: String(reason ?? e) };
+  }
+  let db: SQLite.SQLiteDatabase | null = null;
+  try {
+    const path = assetPath(asset).replace(/^file:\/\//, "");
+    const slash = path.lastIndexOf("/");
+    db = await SQLite.openDatabaseAsync(path.slice(slash + 1), { useNewConnection: true }, path.slice(0, slash));
+    const rows = await db.getAllAsync<{ name: string; value: string }>("SELECT name, value FROM metadata");
+    const parsed = parseMapPackMeta(Object.fromEntries(rows.map((r) => [String(r.name), String(r.value)])));
+    if (!parsed.ok) {
+      await db.closeAsync();
+      return { ok: false, reason: "not-a-map-pack", detail: parsed.reason };
+    }
+    return { ok: true, pack: makePack(asset.id, db, parsed.meta) };
+  } catch (e) {
+    if (db) {
+      try {
+        await db.closeAsync();
+      } catch {
+        /* cerrar tras un fallo de apertura es de mejor esfuerzo */
+      }
+    }
+    return { ok: false, reason: "error", detail: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta): OpenMapPack {
+  const cache = new TileCache(CACHE_TILES);
+  const inflight = new Map<string, Promise<string | null>>();
+  let closed = false;
+
+  async function read(z: number, x: number, y: number): Promise<string | null> {
+    const row = await db.getFirstAsync<{ tile_data: unknown }>(
+      "SELECT tile_data FROM tiles WHERE zoom_level = ? AND tile_column = ? AND tile_row = ?",
+      [z, x, xyzToTmsRow(z, y)]
+    );
+    const bytes = row ? asBytes(row.tile_data) : null;
+    if (!bytes || bytes.length === 0 || bytes.length > MAX_TILE_BYTES || !isPng(bytes)) return null;
+    return `data:image/png;base64,${bytesToBase64(bytes)}`;
+  }
+
+  return {
+    id,
+    meta,
+    async tile(z, x, y) {
+      if (closed || z < meta.minZoom || z > meta.maxZoom) return null;
+      const key = `${z}/${x}/${y}`;
+      const hit = cache.get(key);
+      if (hit !== undefined) return hit;
+      const pending = inflight.get(key);
+      if (pending) return pending;
+      const p = read(z, x, y)
+        .catch((e: unknown) => {
+          console.warn(`[maps] tesela ${key} de ${id} ilegible: ${e instanceof Error ? e.message : String(e)}`);
+          return null;
+        })
+        .then((v) => {
+          inflight.delete(key);
+          if (!closed) cache.set(key, v);
+          return v;
+        });
+      inflight.set(key, p);
+      return p;
+    },
+    async close() {
+      if (closed) return;
+      closed = true;
+      try {
+        await db.closeAsync();
+      } catch {
+        /* cerrar es de mejor esfuerzo: la conexión es propia de esta pantalla */
+      }
+    },
+  };
+}

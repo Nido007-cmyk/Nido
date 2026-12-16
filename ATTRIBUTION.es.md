@@ -70,6 +70,18 @@ su fecha), en `assets/bundled-packs/`. Tienen licencia CC BY 4.0: si los
 compartes o adaptas, cita a **NIDO**. Son los mismos archivos publicados en
 los releases `knowledge-packs-v18` y `knowledge-packs-v9`, y la app
 comprueba cada uno contra el catálogo firmado antes de usarlo.
+**Datos de mapa de OpenStreetMap (ODbL 1.0).** Los mapas sin red (Mapa y
+brújula) se dibujan con datos de OpenStreetMap: © colaboradores de
+OpenStreetMap, disponibles con la Open Database License 1.0
+(https://www.openstreetmap.org/copyright). Las imágenes de cada pack son una
+obra producida («Produced Work») por NIDO con `scripts/build-map-pack.py`; el
+aviso viaja dentro de cada pack (tabla `metadata`, `attribution` y
+`license`), en el archivo `map-<id>-LICENSE-ATTRIBUTION.txt` que va junto a él
+en el release y en pantalla: la app enseña siempre «© colaboradores de
+OpenStreetMap» sobre el mapa y abre los créditos completos al tocarlo. NIDO
+no está afiliado a la OpenStreetMap Foundation ni cuenta con su respaldo. Ver
+[`docs/es/MAPS.md`](docs/es/MAPS.md).
+
 **Software de terceros.** Los paquetes npm que se compilan dentro de la app y
 los textos de sus licencias están en
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), y la misma lista se puede

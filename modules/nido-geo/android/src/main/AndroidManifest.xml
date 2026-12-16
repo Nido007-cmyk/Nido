@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MIT License
+  Copyright (c) 2026 NIDO contributors
+  See LICENSE file for details. -->
+<!-- The location permissions are declared in app.json (and kept by
+  plugins/with-bluetooth-never-for-location.js); this module declares none
+  of its own, so the manifest merge cannot add one behind the app's back. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  package="expo.modules.nidogeo">
+</manifest>
