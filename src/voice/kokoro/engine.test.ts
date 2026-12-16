@@ -15,6 +15,7 @@ import {
   kokoroModelAsset,
   kokoroVoiceAsset,
   kokoroVoiceAssets,
+  remainingTextAfter,
   type KokoroDeps,
   type KokoroNative,
 } from "./engine";
@@ -230,5 +231,95 @@ describe("voz Kokoro: el motor", () => {
     expect(await setup().engine.isReady("pt")).toBe(true);
     expect(await setup({}, { "kokoro-voice-pt": null }).engine.isReady("pt")).toBe(false);
     expect(await setup().engine.isReady(null)).toBe(false);
+  });
+});
+
+describe("voz Kokoro: cómo acabó la lectura (pasada como usuario, 2026-12-16)", () => {
+  it("un fallo antes de sonar llega como error sin sonido, para que la lectura siga con la voz del sistema", async () => {
+    const { engine, native, emit } = setup();
+    const onEnd = vi.fn();
+    await engine.speak("Hola", "es", onEnd);
+    const [id] = native.speak.mock.calls[0];
+    emit("onKokoroError", { requestId: id, message: "audio focus denied", played: false } as never);
+    expect(onEnd).toHaveBeenCalledWith({ outcome: "error", played: false });
+  });
+
+  it("un fallo con algo ya sonado, o de un nativo que no dice «played», no se repite", async () => {
+    const a = setup();
+    const onA = vi.fn();
+    await a.engine.speak("Hola", "es", onA);
+    emit(a, "onKokoroError", { requestId: a.native.speak.mock.calls[0][0], played: true });
+    expect(onA).toHaveBeenCalledWith({ outcome: "error", played: true });
+    const b = setup();
+    const onB = vi.fn();
+    await b.engine.speak("Hola", "es", onB);
+    emit(b, "onKokoroError", { requestId: b.native.speak.mock.calls[0][0] });
+    expect(onB).toHaveBeenCalledWith({ outcome: "error", played: true });
+  });
+
+  it("acabar y parar llegan como tales", async () => {
+    const a = setup();
+    const onA = vi.fn();
+    await a.engine.speak("Hola", "es", onA);
+    emit(a, "onKokoroDone", { requestId: a.native.speak.mock.calls[0][0] });
+    expect(onA).toHaveBeenCalledWith({ outcome: "done", played: true });
+    const b = setup();
+    const onB = vi.fn();
+    await b.engine.speak("Hola", "es", onB);
+    await b.engine.stop();
+    expect(onB).toHaveBeenCalledWith({ outcome: "stopped", played: true });
+  });
+});
+
+function emit(s: ReturnType<typeof setup>, name: string, e: Record<string, unknown>) {
+  s.emit(name, e as never);
+}
+
+describe("voz Kokoro: auditoría en solo lectura (2026-12-16)", () => {
+  it("K-1: si se suelta el modelo mientras se abre, se vuelve a abrir antes de leer", async () => {
+    const s = setup();
+    let first = true;
+    s.native.load.mockImplementation(async () => {
+      if (first) {
+        first = false;
+        await s.engine.unload();
+      }
+    });
+    expect(await s.engine.speak("Hola", "es", vi.fn())).toEqual({ started: true });
+    expect(s.native.load).toHaveBeenCalledTimes(2);
+  });
+
+  it("K-1: si se suelta dos veces, esa lectura va con la voz del sistema y no cuenta como fallo", async () => {
+    const s = setup();
+    s.native.load.mockImplementation(async () => {
+      await s.engine.unload();
+    });
+    expect(await s.engine.speak("Hola", "es", vi.fn())).toEqual({ started: false, reason: "unloaded" });
+    expect(s.native.speak).not.toHaveBeenCalled();
+    s.native.load.mockImplementation(async () => {});
+    for (let i = 0; i < 3; i++) expect((await s.engine.speak("Hola", "es", vi.fn())).started).toBe(true);
+  });
+
+  it("K-2: un fallo a media lectura dice qué texto faltaba, desde la primera frase que no sonó entera", async () => {
+    const s = setup({
+      toPieces: async () => [
+        { ids: [50, 51], text: "Primera frase." },
+        { ids: [52, 53], text: "Segunda frase," },
+        { ids: [54, 55], text: "Segunda frase," },
+        { ids: [56, 57], text: "tercera." },
+      ],
+    });
+    const onEnd = vi.fn();
+    await s.engine.speak("x", "es", onEnd);
+    expect(s.native.speak.mock.calls[0][1]).toEqual([[50, 51], [52, 53], [54, 55], [56, 57]]);
+    emit(s, "onKokoroError", { requestId: s.native.speak.mock.calls[0][0], played: true, linesPlayed: 1 });
+    expect(onEnd).toHaveBeenCalledWith({ outcome: "error", played: true, remainingText: "Segunda frase, tercera." });
+  });
+
+  it("remainingTextAfter: lo leído entero no se repite; lo que falta, sí", () => {
+    const p = [{ text: "A." }, { text: "B." }, { text: "B." }, { text: "C." }];
+    expect(remainingTextAfter(p, 0)).toBe("A. B. C.");
+    expect(remainingTextAfter(p, 3)).toBe("C.");
+    expect(remainingTextAfter(p, 4)).toBe("");
   });
 });

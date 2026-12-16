@@ -377,7 +377,7 @@ class NidoGeoModule : Module() {
   }
 
   private fun onRotation(eventAccuracy: Int) {
-    val heading = NidoGeoCore.headingFromRotationMatrix(rotation)
+    val heading = NidoGeoCore.headingFromRotationMatrix(rotation, displayQuarterTurns())
     val now = System.currentTimeMillis()
     if (!NidoGeoCore.shouldEmitHeading(lastHeading, lastHeadingAt, heading, now)) return
     lastHeading = heading
@@ -388,6 +388,22 @@ class NidoGeoModule : Module() {
       mapOf("magneticDeg" to heading, "accuracy" to NidoGeoCore.accuracyName(accuracy)),
     )
   }
+
+  /** Display rotation as quarter turns (0..3); 0 if it cannot be read. */
+  @Suppress("DEPRECATION")
+  private fun displayQuarterTurns(): Int =
+    try {
+      val ctx = appContext.currentActivity ?: appContext.reactContext
+      val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        ctx?.display
+      } else {
+        (ctx?.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager)?.defaultDisplay
+      }
+      display?.rotation ?: 0
+    } catch (e: Exception) {
+      Log.w(TAG, "display rotation unreadable: ${e.javaClass.simpleName}")
+      0
+    }
 
   private fun stopHeadingUpdates() {
     val listener = sensorListener ?: return

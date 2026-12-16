@@ -406,7 +406,7 @@
     "kokoroLabel": "Natural voice with Kokoro (no internet)",
     "kokoroValue": "A voice model of about 177 MB that reads answers with a neural voice, on the phone. It also needs the voice for your language (half a megabyte each). With both downloaded, read aloud uses them first; if they do not fit in memory at that moment, the system voice reads.",
     "readAloudEngineLabel": "Reading voice",
-    "readAloudEngineKokoro": "Kokoro on the phone: the text never leaves it (if it does not fit in memory at that moment, the system voice is used)",
+    "readAloudEngineKokoro": "Kokoro on the phone: the text never leaves it. If at that moment it does not fit in memory or fails, the system voice reads, as explained above.",
     "readAloudEngineSystem": "The system voice"
   },
   "interfaceSettings": {
@@ -2351,7 +2351,8 @@
     "notes": {
       "lfm": "Not Apache or MIT: commercial use is only allowed for entities with under USD 10 million in annual revenue, and anyone who redistributes it must give a copy of the license.",
       "ccBySa": "You may share and adapt it by crediting Wikipedia (and NIDO as compiler of the packs), linking the license, indicating changes and keeping CC BY-SA 4.0.",
-      "ccByNido": "Guides written by NIDO from public guidance by the Red Cross, the AHA, the WHO and other organizations, which have not reviewed them and do not endorse NIDO. You may share and adapt them, crediting NIDO. General information only: not a substitute for a first aid course; in an emergency, call your emergency number."
+      "ccByNido": "Guides written by NIDO from public guidance by the Red Cross, the AHA, the WHO and other organizations, which have not reviewed them and do not endorse NIDO. You may share and adapt them, crediting NIDO. General information only: not a substitute for a first aid course; in an emergency, call your emergency number.",
+      "odbl": "Maps drawn by NIDO from OpenStreetMap data (© OpenStreetMap contributors). You can use and share them crediting OpenStreetMap; the database stays under the ODbL."
     }
   },
   "panic": {
@@ -2722,8 +2723,15 @@
       "empty": "No map downloaded yet. The GPS and compass still work.",
       "openFailed": "This map could not be opened. Delete it and download it again.",
       "outside": "You are outside this map.",
-      "a11y": "Map of {{name}}. Drag to move it, pinch to zoom in or out.",
-      "you": "Your position"
+      "a11y": "Map of {{name}}. Drag to move it and pinch to zoom in or out. With TalkBack, swipe up or down to zoom, and use the actions to move it.",
+      "you": "Your position",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "moveNorth": "Move north",
+      "moveSouth": "Move south",
+      "moveEast": "Move east",
+      "moveWest": "Move west",
+      "zoomValue": "Zoom {{zoom}}"
     },
     "packs": {
       "title": "Maps to download",
@@ -2734,6 +2742,8 @@
       "use": "Show on the map",
       "showing": "On screen",
       "remove": "Delete",
+      "removeTitle": "Delete this map?",
+      "removeMessage": "This frees {{size}} on the phone. You can download it again when you have a connection.",
       "removed": "Map deleted",
       "failed": "The download failed: {{error}}"
     },

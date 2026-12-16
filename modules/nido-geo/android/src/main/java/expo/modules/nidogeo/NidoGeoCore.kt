@@ -62,11 +62,26 @@ object NidoGeoCore {
    *
    * Returns NaN for a matrix that is not 9 finite numbers or when both
    * shadows vanish.
+   *
+   * `quarterTurns` is the display rotation (Surface.ROTATION_0..270 as
+   * 0..3). The app asks for portrait, but Android 16 ignores that on
+   * large screens for apps that target API 36 (NIDO does), so a tablet
+   * can show NIDO in landscape. Then "where the phone points" lying flat
+   * is the top edge of the SCREEN, not of the device: device -X at 90,
+   * -Y at 180, +X at 270 (the same axes remapCoordinateSystem uses). The
+   * back camera does not turn with the screen. (Read-only audit,
+   * 2026-12-16, M-7.)
    */
-  fun headingFromRotationMatrix(r: FloatArray): Double {
+  fun headingFromRotationMatrix(r: FloatArray, quarterTurns: Int = 0): Double {
     if (r.size != 9 || r.any { it.isNaN() || it.isInfinite() }) return Double.NaN
-    val yEast = r[1].toDouble()
-    val yNorth = r[4].toDouble()
+    val (ux, uy) = when (((quarterTurns % 4) + 4) % 4) {
+      1 -> -1.0 to 0.0
+      2 -> 0.0 to -1.0
+      3 -> 1.0 to 0.0
+      else -> 0.0 to 1.0
+    }
+    val yEast = r[0] * ux + r[1] * uy
+    val yNorth = r[3] * ux + r[4] * uy
     val zEast = -r[2].toDouble()
     val zNorth = -r[5].toDouble()
     val yLen = hypot(yEast, yNorth)

@@ -245,6 +245,32 @@ export function TileMapView({ pack, fix, headingDeg, recenterSignal, attribution
   const sizeRef = useRef(size);
   sizeRef.current = size;
 
+  // M-8 (auditoría en solo lectura, 2026-12-16): con TalkBack no se puede
+  // arrastrar ni pellizcar, y el mapa quedaba en una sola vista. Las
+  // acciones de accesibilidad acercan, alejan y mueven medio mapa hacia
+  // cada punto cardinal; deslizar arriba o abajo acerca o aleja.
+  const onA11yAction = (actionName: string) => {
+    const v = viewRef.current;
+    if (actionName === "increment" || actionName === "decrement") {
+      const zoom = Math.max(minZoom, Math.min(maxZoom, v.zoom + (actionName === "increment" ? 1 : -1)));
+      setView(settleRef.current({ ...v, zoom }));
+      return;
+    }
+    const step = { moveNorth: [0, -1], moveSouth: [0, 1], moveEast: [1, 0], moveWest: [-1, 0] }[actionName];
+    if (!step) return;
+    const c = lonLatToWorld(v.lon, v.lat, v.zoom, DISPLAY_TILE);
+    const ll = worldToLonLat(c.x + (step[0] * sizeRef.current.width) / 2, c.y + (step[1] * sizeRef.current.height) / 2, v.zoom, DISPLAY_TILE);
+    setView(settleRef.current({ lon: ll.lon, lat: ll.lat, zoom: v.zoom }));
+  };
+  const a11yActions = [
+    { name: "increment", label: t("mapScreen.map.zoomIn") },
+    { name: "decrement", label: t("mapScreen.map.zoomOut") },
+    { name: "moveNorth", label: t("mapScreen.map.moveNorth") },
+    { name: "moveSouth", label: t("mapScreen.map.moveSouth") },
+    { name: "moveEast", label: t("mapScreen.map.moveEast") },
+    { name: "moveWest", label: t("mapScreen.map.moveWest") },
+  ];
+
   const left0 = center.x - size.width / 2;
   const top0 = center.y - size.height / 2;
   const mpp = metersPerPixel(view.lat, view.zoom, DISPLAY_TILE);
@@ -284,8 +310,11 @@ export function TileMapView({ pack, fix, headingDeg, recenterSignal, attribution
       style={styles.root}
       onLayout={onLayout}
       accessible
-      accessibilityRole="image"
+      accessibilityRole="adjustable"
       accessibilityLabel={t("mapScreen.map.a11y", { name: meta.name })}
+      accessibilityValue={{ text: t("mapScreen.map.zoomValue", { zoom: Math.round(view.zoom) }) }}
+      accessibilityActions={a11yActions}
+      onAccessibilityAction={(e) => onA11yAction(e.nativeEvent.actionName)}
       {...responder.panHandlers}
     >
       {/* Sin eventos en las capas: así las coordenadas del toque son siempre las del mapa. */}

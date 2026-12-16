@@ -36,6 +36,8 @@ import { screenCapture } from "../security/screenCapture";
 
 const MODELS_DIR = `${FileSystem.documentDirectory}models`;
 const CORPUS_DIR = `${FileSystem.documentDirectory}corpus`;
+/** Mapas sin red: los packs viven en maps/ (docs/MAPS.md, filename «maps/map-<id>.mbtiles»). */
+const MAPS_DIR = `${FileSystem.documentDirectory}maps`;
 const EVAL_DIR = `${FileSystem.documentDirectory}eval`;
 const CACHE_DIR = FileSystem.cacheDirectory ?? `${FileSystem.documentDirectory}cache`;
 const SQLITE_DIR = `${FileSystem.documentDirectory}SQLite`;
@@ -412,6 +414,9 @@ async function resetAllAppDataInner(): Promise<void> {
   // 3. Ficheros y directorios de datos.
   await FileSystem.deleteAsync(MODELS_DIR, { idempotent: true });
   await FileSystem.deleteAsync(CORPUS_DIR, { idempotent: true });
+  // M-4 (auditoría en solo lectura, 2026-12-16): «Borrar todos los datos»
+  // dejaba los mapas descargados.
+  await FileSystem.deleteAsync(MAPS_DIR, { idempotent: true });
   await FileSystem.deleteAsync(EVAL_DIR, { idempotent: true });
   await FileSystem.deleteAsync(CACHE_DIR, { idempotent: true });
   await clearSettings();
@@ -464,6 +469,7 @@ async function resetAllAppDataInner(): Promise<void> {
     installStatePath(),
     MODELS_DIR,
     CORPUS_DIR,
+    MAPS_DIR,
     EVAL_DIR,
     CACHE_DIR,
   ]) {

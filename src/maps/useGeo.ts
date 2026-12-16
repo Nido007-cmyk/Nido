@@ -41,6 +41,8 @@ export interface GeoState {
   openGpsSettings: () => void;
   /** Abre los ajustes de la app (permiso bloqueado). */
   openAppSettings: () => void;
+  /** La precisa quedó en «no volver a preguntar» con la aproximada dada: solo Ajustes la da. */
+  preciseBlocked: boolean;
 }
 
 const FINE = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
@@ -63,6 +65,13 @@ export function useGeo(active: boolean): GeoState {
   const [permission, setPermission] = useState<PermissionState>("unknown");
   const [start, setStart] = useState<StartResult>(null);
   const [fix, setFix] = useState<GeoFix | null>(null);
+  // M-2 (auditoría en solo lectura, 2026-12-16): la edad del fijo se mide
+  // con el reloj del teléfono desde que llegó, no restando la hora de los
+  // satélites al reloj del sistema: en un teléfono sin red con la hora mal
+  // puesta, el fijo salía siempre «en directo» o siempre «último conocido».
+  const fixReceivedAt = useRef<number | null>(null);
+  const [preciseBlocked, setPreciseBlocked] = useState(false);
+  const [, setAgeTick] = useState(0);
   const [gps, setGps] = useState<GpsStatus | null>(null);
   const [heading, setHeading] = useState<HeadingState | null>(null);
   const [foreground, setForeground] = useState(AppState.currentState === "active");
@@ -98,6 +107,7 @@ export function useGeo(active: boolean): GeoState {
     }
     const subs = [
       NidoGeo.addLocationListener((f) => {
+        fixReceivedAt.current = Date.now();
         setFix(f);
         const prev = lastDeclAt.current;
         // La declinación cambia despacio: se recalcula al moverse unos 10 km.
@@ -139,11 +149,30 @@ export function useGeo(active: boolean): GeoState {
     };
   }, [running, hasCompass]);
 
+  // Sin fijos nuevos (se perdió la señal) nada vuelve a pintar la pantalla
+  // y el estado se quedaba en «en directo»: se repasa cada pocos segundos.
+  const fixIsLive = fix?.live === true;
+  useEffect(() => {
+    if (!running || !fixIsLive) return;
+    const timer = setInterval(() => setAgeTick((n) => n + 1), 5000);
+    return () => clearInterval(timer);
+  }, [running, fixIsLive]);
+
   const requestPermission = useCallback(async () => {
     if (Platform.OS !== "android") return;
     try {
       const r = await PermissionsAndroid.requestMultiple([FINE, COARSE]);
       setPermission(permissionFromAndroid(r[FINE], r[COARSE]));
+      // M-6 (auditoría en solo lectura, 2026-12-16): con la aproximada dada
+      // y la precisa en «no volver a preguntar», Android ya no enseña el
+      // diálogo y el botón «Dar ubicación precisa» no hacía nada. Solo los
+      // ajustes de la app lo arreglan: se abren, y el botón pasa a decirlo.
+      if (r[COARSE] === "granted" && r[FINE] === "never_ask_again") {
+        setPreciseBlocked(true);
+        void Linking.openSettings().catch((e: unknown) => {
+          console.warn(`[maps] no se pudieron abrir los ajustes: ${e instanceof Error ? e.message : String(e)}`);
+        });
+      }
     } catch (e) {
       console.warn(`[maps] la petición de permiso falló: ${e instanceof Error ? e.message : String(e)}`);
       setPermission("denied");
@@ -167,8 +196,8 @@ export function useGeo(active: boolean): GeoState {
     gpsEnabled,
     hasFix: fix !== null,
     fixLive: fix?.live === true,
-    fixAgeMs: fix ? Date.now() - fix.timeMs : null,
+    fixAgeMs: fix && fixReceivedAt.current !== null ? Date.now() - fixReceivedAt.current : null,
   });
 
-  return { status, permission, fix, gps, heading, hasCompass, requestPermission, openGpsSettings, openAppSettings };
+  return { status, permission, fix, gps, heading, hasCompass, requestPermission, openGpsSettings, openAppSettings, preciseBlocked };
 }

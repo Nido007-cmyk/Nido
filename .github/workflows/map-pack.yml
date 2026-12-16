@@ -133,7 +133,7 @@ jobs:
           set -euo pipefail
           python3 scripts/build-map-pack.py \
             --input "$W/area.geojsonseq" --output "$W/map-$PACK_ID.mbtiles" \
-            --bbox "$BBOX" --minzoom "$MINZOOM" --maxzoom "$MAXZOOM" \
+            --bbox="$BBOX" --minzoom "$MINZOOM" --maxzoom "$MAXZOOM" \
             --name "$PACK_NAME" --osm-date "$OSM_DATE" \
             --source "OpenStreetMap, $EXTRACT_URL (sha256 $EXTRACT_GOT_SHA256)" \
             --summary "$W/map-$PACK_ID.mbtiles.json" --quiet > /dev/null

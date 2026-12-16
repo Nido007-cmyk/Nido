@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import * as Clipboard from "expo-clipboard";
 import { Pressable } from "./components/Pressable";
@@ -17,7 +17,7 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmShadows, calmSpacing } from "./theme/calm";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
-import { getDownloadState, startDownload, subscribeDownloads } from "../services/downloadManager";
+import { downloadUntilSettled, getDownloadState, subscribeDownloads } from "../services/downloadManager";
 import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
 import { displayLang } from "../utils/safeFormat";
@@ -152,9 +152,13 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const download = useCallback(
     async (asset: CatalogModel) => {
       impact(ImpactFeedbackStyle.Medium);
-      await startDownload(asset);
+      // M-3 (auditoría en solo lectura, 2026-12-16): startDownload acaba
+      // con el primer intento; si un reintento automático terminaba la
+      // descarga después, la pantalla no se enteraba hasta volver a
+      // abrirla. downloadUntilSettled la arranca y espera a que se asiente.
+      const error = await downloadUntilSettled(asset);
       await refreshPresence();
-      if (!getDownloadState(asset.id)?.error) setSelectedId(asset.id);
+      if (!error) setSelectedId(asset.id);
     },
     [refreshPresence]
   );
@@ -173,6 +177,20 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       setToast(t("mapScreen.packs.removed"));
     },
     [open, selectedId, refreshPresence, t]
+  );
+
+  // Pasada como usuario (2026-12-16): «Borrar» quitaba el mapa al primer
+  // toque, sin preguntar, y un pack son decenas de megas que hay que volver
+  // a bajar con red. Ahora pregunta, como las tarjetas del catálogo.
+  const confirmRemove = useCallback(
+    (asset: CatalogModel) => {
+      impact(ImpactFeedbackStyle.Medium);
+      Alert.alert(t("mapScreen.packs.removeTitle"), t("mapScreen.packs.removeMessage", { size: formatBytes(asset.sizeBytes, lang) }), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("mapScreen.packs.remove"), style: "destructive", onPress: () => void remove(asset) },
+      ]);
+    },
+    [remove, t, lang]
   );
 
   const copyCoords = useCallback(async () => {
@@ -197,7 +215,9 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       case "need-permission":
         return { label: t("mapScreen.action.allow"), onPress: () => void geo.requestPermission() };
       case "approximate-only":
-        return { label: t("mapScreen.action.allowPrecise"), onPress: () => void geo.requestPermission() };
+        return geo.preciseBlocked
+          ? { label: t("mapScreen.action.openAppSettings"), onPress: geo.openAppSettings }
+          : { label: t("mapScreen.action.allowPrecise"), onPress: () => void geo.requestPermission() };
       case "blocked":
         return { label: t("mapScreen.action.openAppSettings"), onPress: geo.openAppSettings };
       case "gps-off":
@@ -286,7 +306,8 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               </Pressable>
             </>
           ) : null}
-          {geo.gps ? (
+          {/* M-1 (auditoría en solo lectura): -1 es «aún no se sabe», no un número. */}
+          {geo.gps && geo.gps.enabled && geo.gps.satellitesVisible >= 0 && geo.gps.satellitesUsed >= 0 ? (
             <Text style={styles.muted}>{t("mapScreen.gps.satellites", { used: geo.gps.satellitesUsed, visible: geo.gps.satellitesVisible })}</Text>
           ) : null}
         </View>
@@ -342,7 +363,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
                           <Text style={styles.actionText}>{t("mapScreen.packs.use")}</Text>
                         </Pressable>
                       )}
-                      <Pressable onPress={() => void remove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
+                      <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
                         <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
                       </Pressable>
                     </>

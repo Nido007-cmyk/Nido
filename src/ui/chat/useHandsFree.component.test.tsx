@@ -6,9 +6,9 @@
 
 // Modo conversación: el enganche de la pantalla con el dictado, la lectura
 // y la pantalla encendida.
-import { jest, describe, it, expect, beforeEach } from "@jest/globals";
+import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { AppState } from "react-native";
+import { AppState, PermissionsAndroid, Platform } from "react-native";
 
 const mockState = {
   calls: [] as string[],
@@ -115,5 +115,50 @@ describe("useHandsFree", () => {
     await waitFor(() => expect(calls).toContain("listen:true"));
     expect(calls.filter((c) => c.startsWith("awake")).length).toBe(1);
     await act(async () => result.current.end());
+  });
+
+  describe("permiso de micrófono antes de abrir (pasada como usuario, 2026-12-16)", () => {
+    const realOS = Platform.OS;
+    beforeEach(() => {
+      Object.defineProperty(Platform, "OS", { configurable: true, get: () => "android" });
+    });
+    afterEach(() => {
+      Object.defineProperty(Platform, "OS", { configurable: true, get: () => realOS });
+      jest.restoreAllMocks();
+    });
+
+    it("sin permiso, lo pide ANTES de abrir: el diálogo ya no cierra la conversación", async () => {
+      jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(false);
+      const request = jest.spyOn(PermissionsAndroid, "request").mockImplementation(async () => {
+        calls.push("permission-dialog");
+        return PermissionsAndroid.RESULTS.GRANTED;
+      });
+      const { result } = await setup();
+      await act(async () => result.current.start());
+      await waitFor(() => expect(calls).toContain("listen:true"));
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(calls.indexOf("permission-dialog")).toBeLessThan(calls.indexOf("awake:nido-hands-free"));
+      await act(async () => result.current.end());
+    });
+
+    it("si se deniega, no abre nada y dice que falta el permiso", async () => {
+      jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(false);
+      jest.spyOn(PermissionsAndroid, "request").mockResolvedValue(PermissionsAndroid.RESULTS.DENIED);
+      const { result } = await setup();
+      await act(async () => result.current.start());
+      await waitFor(() => expect(calls).toContain("speak:chatScreen.handsFree.notice.micDenied"));
+      expect(calls.some((c) => c.startsWith("awake") || c.startsWith("listen"))).toBe(false);
+      expect(result.current.state).toBe("idle");
+    });
+
+    it("con el permiso ya dado, abre sin preguntar", async () => {
+      jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(true);
+      const request = jest.spyOn(PermissionsAndroid, "request");
+      const { result } = await setup();
+      await act(async () => result.current.start());
+      await waitFor(() => expect(calls).toContain("listen:true"));
+      expect(request).not.toHaveBeenCalled();
+      await act(async () => result.current.end());
+    });
   });
 });

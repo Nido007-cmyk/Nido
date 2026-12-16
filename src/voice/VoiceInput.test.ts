@@ -144,3 +144,30 @@ describe("startListening (F1 M-4)", () => {
     expect(nativeFake.listenerCount()).toBe(0);
   });
 });
+
+describe("arranque rechazado del reconocedor (pasada como usuario, 2026-12-16)", () => {
+  beforeEach(() => {
+    nativeFake.reset();
+    nativeFake.startListening.mockReset();
+  });
+
+  it("el permiso denegado llega como error con su código, no como silencio", async () => {
+    nativeFake.startListening.mockImplementationOnce(async () => {
+      throw Object.assign(new Error("Microphone permission denied"), { code: "E_PERMISSION_DENIED" });
+    });
+    const events: VoiceEvent[] = [];
+    const text = await startListening((e) => events.push(e), { handsFree: true });
+    expect(text).toBeNull();
+    expect(events).toContainEqual(expect.objectContaining({ type: "error", code: "E_PERMISSION_DENIED" }));
+    expect(nativeFake.listenerCount()).toBe(0);
+  });
+
+  it("otro fallo de arranque sin código llega como E_START_FAILED", async () => {
+    nativeFake.startListening.mockImplementationOnce(async () => {
+      throw new Error("busy");
+    });
+    const events: VoiceEvent[] = [];
+    expect(await startListening((e) => events.push(e))).toBeNull();
+    expect(events).toContainEqual(expect.objectContaining({ type: "error", code: "E_START_FAILED", message: "busy" }));
+  });
+});

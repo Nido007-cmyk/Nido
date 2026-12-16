@@ -406,7 +406,7 @@
     "kokoroLabel": "Voz natural com Kokoro (sem internet)",
     "kokoroValue": "Um modelo de voz de uns 177 MB que lê as respostas com uma voz neural, no telefone. Precisa também da voz do seu idioma (meio mega cada uma). Com os dois baixados, a leitura em voz alta os usa primeiro; se não couberem na memória naquele momento, lê a voz do sistema.",
     "readAloudEngineLabel": "Voz de leitura",
-    "readAloudEngineKokoro": "Kokoro no telefone: o texto não sai daqui (se não couber na memória naquele momento, usa-se a voz do sistema)",
+    "readAloudEngineKokoro": "Kokoro no telefone: o texto não sai daqui. Se naquele momento não couber na memória ou falhar, lê a voz do sistema, como explicado acima.",
     "readAloudEngineSystem": "A voz do sistema"
   },
   "interfaceSettings": {
@@ -2351,7 +2351,8 @@
     "notes": {
       "lfm": "Não é Apache nem MIT: o uso comercial só é permitido a entidades com menos de 10 milhões de USD de receita anual, e quem o redistribuir deve entregar uma cópia da licença.",
       "ccBySa": "Você pode compartilhar e adaptar dando crédito à Wikipédia (e ao NIDO como compilador dos pacotes), com ligação para a licença, indicando as mudanças e mantendo CC BY-SA 4.0.",
-      "ccByNido": "Guias escritos pelo NIDO a partir das recomendações públicas da Cruz Vermelha, da AHA, da OMS e de outras organizações, que não os revisaram nem endossam o NIDO. Você pode compartilhá-los e adaptá-los citando o NIDO. Informação geral: não substitui um curso de primeiros socorros; em uma emergência, ligue para o número de emergência."
+      "ccByNido": "Guias escritos pelo NIDO a partir das recomendações públicas da Cruz Vermelha, da AHA, da OMS e de outras organizações, que não os revisaram nem endossam o NIDO. Você pode compartilhá-los e adaptá-los citando o NIDO. Informação geral: não substitui um curso de primeiros socorros; em uma emergência, ligue para o número de emergência.",
+      "odbl": "Mapas desenhados pelo NIDO com dados do OpenStreetMap (© colaboradores do OpenStreetMap). Você pode usá-los e compartilhá-los citando o OpenStreetMap; a base de dados continua sob a ODbL."
     }
   },
   "panic": {
@@ -2722,8 +2723,15 @@
       "empty": "Nenhum mapa baixado ainda. O GPS e a bússola funcionam assim mesmo.",
       "openFailed": "Não foi possível abrir este mapa. Apague e baixe de novo.",
       "outside": "Você está fora deste mapa.",
-      "a11y": "Mapa de {{name}}. Arraste para mover, faça pinça para aproximar ou afastar.",
-      "you": "Sua posição"
+      "a11y": "Mapa de {{name}}. Arraste para movê-lo e faça o gesto de pinça para aproximar ou afastar. Com o TalkBack, deslize para cima ou para baixo para aproximar ou afastar, e use as ações para movê-lo.",
+      "you": "Sua posição",
+      "zoomIn": "Aproximar",
+      "zoomOut": "Afastar",
+      "moveNorth": "Mover para o norte",
+      "moveSouth": "Mover para o sul",
+      "moveEast": "Mover para o leste",
+      "moveWest": "Mover para o oeste",
+      "zoomValue": "Zoom {{zoom}}"
     },
     "packs": {
       "title": "Mapas para baixar",
@@ -2734,6 +2742,8 @@
       "use": "Ver no mapa",
       "showing": "Na tela",
       "remove": "Apagar",
+      "removeTitle": "Apagar este mapa?",
+      "removeMessage": "Isso libera {{size}} no telefone. Você pode baixá-lo de novo quando tiver conexão.",
       "removed": "Mapa apagado",
       "failed": "O download falhou: {{error}}"
     },

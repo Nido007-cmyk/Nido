@@ -1,0 +1,61 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * Pasada como usuario del 2026-12-16 sobre el modo conversación y los
+ * mapas: contratos sobre el código de las pantallas, que no se montan
+ * enteras en estas baterías.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const read = (p: string) => readFileSync(join(__dirname, p), "utf8");
+const chat = read("ChatScreen.tsx");
+const map = read("MapScreen.tsx");
+
+describe("modo conversación en la pantalla del chat", () => {
+  it("se cierra al salir del chat (mapa, guía, Ajustes…), donde ya no se ve «Terminar»", () => {
+    const at = chat.indexOf("const chatOnScreen =");
+    expect(at).toBeGreaterThan(0);
+    const block = chat.slice(at, at + 600);
+    for (const flag of ["showGuide", "showExecutionTelemetry", "showKnowledgeBase", "showMap", "showMemoryManager", "showAbout"]) {
+      expect(block).toContain(flag);
+    }
+    expect(block).toContain('effectiveTab === "chat"');
+    expect(block).toMatch(/if \(!chatOnScreen\) endHandsFreeSession\("unmount"\)/);
+  });
+
+  it("el borrador a medio escribir se aparta al abrir y vuelve al cerrar", () => {
+    expect(chat).toContain("handsFreeDraftRef.current = { text: inputValueRef.current, segments: segmentsRef.current }");
+    expect(chat).toMatch(/left !== "" && left !== said/);
+    expect(chat).toContain("segmentsRef.current = saved.segments");
+  });
+
+  it("los ganchos nuevos van antes de cualquier retorno temprano de la pantalla", () => {
+    const firstEarlyReturn = chat.indexOf("  if (showMap) {");
+    expect(firstEarlyReturn).toBeGreaterThan(0);
+    expect(chat.indexOf("const chatOnScreen =")).toBeLessThan(firstEarlyReturn);
+    expect(chat.indexOf("const handsFreeDraftRef")).toBeLessThan(firstEarlyReturn);
+  });
+});
+
+describe("mapas: borrar un pack", () => {
+  it("pregunta antes de borrar, con el tamaño, como las tarjetas del catálogo", () => {
+    expect(map).toContain("onPress={() => confirmRemove(asset)}");
+    expect(map).not.toContain("onPress={() => void remove(asset)}");
+    expect(map).toMatch(/Alert\.alert\(t\("mapScreen\.packs\.removeTitle"\), t\("mapScreen\.packs\.removeMessage", \{ size:/);
+    expect(map).toMatch(/style: "destructive", onPress: \(\) => void remove\(asset\)/);
+  });
+
+  it("las cadenas nuevas existen en los tres idiomas", () => {
+    for (const lang of ["es", "en", "pt"]) {
+      const j = JSON.parse(read(`../i18n/locales/${lang}.json`)) as { mapScreen: { packs: Record<string, string> } };
+      expect(j.mapScreen.packs.removeTitle).toBeTruthy();
+      expect(j.mapScreen.packs.removeMessage).toContain("{{size}}");
+    }
+  });
+});

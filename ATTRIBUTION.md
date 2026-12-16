@@ -43,6 +43,7 @@ Licenses below were verified at the source on 2026-10-14 (see
 | Qwen3-0.6B (Alibaba Qwen) | Apache-2.0 | GGUF by unsloth |
 | Gemma 4 E4B (Google) | Apache-2.0 | official QAT GGUF |
 | Gemma 4 E2B (Google) | Apache-2.0 | GGUF by ggml-org, converted from Google's QAT checkpoint (license verified at the source on 2026-12-16) |
+| Kokoro-82M v1.0 (hexgrad), reading voice | Apache-2.0 | fp16 ONNX model from the kokoro-onnx project's release (its code is MIT); the es, en and pt voices from onnx-community/Kokoro-82M-v1.0-ONNX (licenses verified at the source on 2026-12-16) |
 | Phi-3.5-mini-instruct (Microsoft) | MIT | GGUF by bartowski |
 | bge-small-en-v1.5 (BAAI) | MIT | GGUF by CompendiumLabs |
 | multilingual-e5-small (intfloat; Wang et al., arXiv:2402.05672) | MIT, Copyright (c) Microsoft Corporation | the GGUF in the `knowledge-packs-v2` release is NIDO's conversion; the MIT notice travels in `LICENSE-ATTRIBUTION.txt` next to it |

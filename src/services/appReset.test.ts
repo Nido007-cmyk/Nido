@@ -190,6 +190,8 @@ function seedFullDevice(): void {
   fsx.files.set(`${DOC}models/llm.gguf`, "modelo");
   fsx.files.set(`${DOC}models/embedding.gguf`, "modelo");
   fsx.files.set(`${DOC}corpus/pack.sqlite`, "corpus");
+  // M-4 (auditoría en solo lectura, 2026-12-16): los mapas descargados.
+  fsx.files.set(`${DOC}maps/map-tucson.mbtiles`, "mapa");
   fsx.files.set(`${DOC}eval/run-1.jsonl`, "eval");
   fsx.files.set(`${CACHE}export.json`, "temporal");
   // 0.1.122: la caché del prompt en disco (solo texto público) vive aquí.
@@ -263,7 +265,7 @@ describe("resetAllAppData (Clear All Data)", () => {
     }
   });
 
-  it("destruye ajustes, modelos, corpus, eval y caché", async () => {
+  it("destruye ajustes, modelos, corpus, mapas, eval y caché", async () => {
     await seedKeys();
     seedFullDevice();
     await resetAllAppData();
@@ -271,6 +273,7 @@ describe("resetAllAppData (Clear All Data)", () => {
       `${DOC}settings.json`,
       `${DOC}models`,
       `${DOC}corpus`,
+      `${DOC}maps`,
       `${DOC}eval`,
       CACHE,
     ]) {

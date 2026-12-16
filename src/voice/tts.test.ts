@@ -294,3 +294,104 @@ describe("voz Kokoro primero, la del sistema de respaldo", () => {
     __setKokoroForTests(noKokoro);
   });
 });
+
+describe("Kokoro falla antes de sonar (pasada como usuario, 2026-12-16)", () => {
+  it("la lectura sigue con la voz del sistema en vez de quedarse muda", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    let finish: (e: unknown) => void = () => {};
+    const kokoro = {
+      speak: vi.fn(async (_t: string, _l: unknown, onEnd: (e: unknown) => void) => {
+        finish = onEnd;
+        return { started: true as const };
+      }),
+      stop: vi.fn(async () => {}),
+    };
+    __setKokoroForTests(kokoro);
+    const onEnd = vi.fn();
+    await speakAloud("Hola, esto es una prueba.", onEnd);
+    expect(speak).not.toHaveBeenCalled();
+    finish({ outcome: "error", played: false });
+    await vi.waitFor(() => expect(speak).toHaveBeenCalledTimes(1));
+    expect(speak.mock.calls[0][0]).toBe("Hola, esto es una prueba.");
+    expect(onEnd).not.toHaveBeenCalled();
+    speak.mock.calls[0][1].onDone();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("si ya sonó algo, o si se paró, no se lee otra vez", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    for (const end of [{ outcome: "error", played: true }, { outcome: "stopped", played: true }]) {
+      speak.mockReset();
+      let finish: (e: unknown) => void = () => {};
+      __setKokoroForTests({
+        speak: vi.fn(async (_t: string, _l: unknown, onEnd: (e: unknown) => void) => {
+          finish = onEnd;
+          return { started: true as const };
+        }),
+        stop: vi.fn(async () => {}),
+      });
+      const onEnd = vi.fn();
+      await speakAloud("Hola.", onEnd);
+      finish(end);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(speak).not.toHaveBeenCalled();
+      expect(onEnd).toHaveBeenCalledTimes(1);
+    }
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("si se pidió parar antes del fallo, no suena la voz del sistema", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    let finish: (e: unknown) => void = () => {};
+    __setKokoroForTests({
+      speak: vi.fn(async (_t: string, _l: unknown, onEnd: (e: unknown) => void) => {
+        finish = onEnd;
+        return { started: true as const };
+      }),
+      stop: vi.fn(async () => {}),
+    });
+    const onEnd = vi.fn();
+    await speakAloud("Hola.", onEnd);
+    stopSpeaking();
+    finish({ outcome: "error", played: false });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(speak).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    __setKokoroForTests(noKokoro);
+  });
+});
+
+describe("Kokoro falla a media lectura (auditoría en solo lectura, K-2)", () => {
+  it("la voz del sistema sigue con el texto que faltaba, no desde el principio", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    let finish: (e: unknown) => void = () => {};
+    __setKokoroForTests({
+      speak: vi.fn(async (_t: string, _l: unknown, onEnd: (e: unknown) => void) => {
+        finish = onEnd;
+        return { started: true as const };
+      }),
+      stop: vi.fn(async () => {}),
+    });
+    const onEnd = vi.fn();
+    await speakAloud("Primera frase. Segunda frase.", onEnd);
+    finish({ outcome: "error", played: true, remainingText: "Segunda frase." });
+    await vi.waitFor(() => expect(speak).toHaveBeenCalledTimes(1));
+    expect(speak.mock.calls[0][0]).toBe("Segunda frase.");
+    speak.mock.calls[0][1].onDone();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("si el motor se soltó mientras se abría, lee la voz del sistema", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    __setKokoroForTests({ speak: vi.fn(async () => ({ started: false as const, reason: "unloaded" as const })), stop: vi.fn(async () => {}) });
+    await speakAloud("Hola.", () => {});
+    expect(speak).toHaveBeenCalledTimes(1);
+    __setKokoroForTests(noKokoro);
+  });
+});

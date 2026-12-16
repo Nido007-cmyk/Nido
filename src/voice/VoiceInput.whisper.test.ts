@@ -445,3 +445,69 @@ describe("modo conversación (manos libres): la escucha termina sola", () => {
     expect(fin.indexOf("rec.finished.countDown()")).toBeLessThan(fin.indexOf('sendEvent("onRecordSilence"'));
   });
 });
+
+describe("cortar mientras la escucha arranca (auditoría en solo lectura, 2026-12-16)", () => {
+  it("cancelar antes de que exista la sesión de Whisper: no se graba nada", async () => {
+    const p = startListening(undefined, { handsFree: true });
+    // Aún en las comprobaciones de arranque (imports dinámicos por medio).
+    await cancelListening();
+    await expect(p).resolves.toBeNull();
+    expect(nativeFake.startRecordingHandsFree).not.toHaveBeenCalled();
+    expect(nativeFake.startListening).not.toHaveBeenCalled();
+  });
+
+  it("cancelar mientras la grabación arranca: se para al empezar y su audio se borra", async () => {
+    let release: () => void = () => {};
+    nativeFake.startRecordingHandsFree = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          release = r;
+        }),
+    );
+    const p = startListening(undefined, { handsFree: true });
+    await vi.waitFor(() => expect(nativeFake.startRecordingHandsFree).toHaveBeenCalledTimes(1));
+    const [wav] = nativeFake.startRecordingHandsFree!.mock.calls[0] as unknown as [string];
+    await cancelListening();
+    await expect(p).resolves.toBeNull();
+    nativeFake.stopRecording.mockClear();
+    env.deleted = [];
+    release();
+    await vi.waitFor(() => expect(nativeFake.stopRecording).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(env.deleted).toContain(wav));
+    expect(transcribeWithWhisper).not.toHaveBeenCalled();
+  });
+
+  it("un silencio que llega justo al arrancar no se confunde con cancelar: se transcribe", async () => {
+    let release: () => void = () => {};
+    nativeFake.startRecordingHandsFree = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          release = r;
+        }),
+    );
+    const p = startListening(undefined, { handsFree: true });
+    await vi.waitFor(() => expect(nativeFake.startRecordingHandsFree).toHaveBeenCalledTimes(1));
+    nativeFake.emit("onRecordSilence");
+    release();
+    await expect(p).resolves.toBe("hola desde whisper");
+  });
+
+  it("con el reconocedor de Android: cancelar mientras arranca lo para al empezar", async () => {
+    env.modelSize = null;
+    let release: () => void = () => {};
+    nativeFake.startListening.mockImplementationOnce(
+      () =>
+        new Promise<void>((r) => {
+          release = r;
+        }),
+    );
+    nativeFake.stopListening.mockClear();
+    const p = startListening(undefined, { handsFree: true });
+    await vi.waitFor(() => expect(nativeFake.startListening).toHaveBeenCalledTimes(1));
+    await cancelListening();
+    release();
+    await expect(p).resolves.toBeNull();
+    // Uno del cancel (sin nada que parar aún) y otro al terminar de arrancar.
+    expect(nativeFake.stopListening).toHaveBeenCalledTimes(2);
+  });
+});

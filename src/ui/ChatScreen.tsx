@@ -1262,12 +1262,14 @@ export function ChatScreen({
   // por el envío normal, con todas sus puertas. Cuando el turno acaba, el
   // estado ya asentado (los mensajes y el chip) dice cómo acabó.
   const handsFreeSubmitRef = useRef<{ text: string; before: number; resolve: (turn: HandsFreeTurn) => void } | null>(null);
+  const handsFreeLastSaidRef = useRef<string | null>(null);
   const handsFreeOutcomeRef = useRef<{ before: number; resolve: (turn: HandsFreeTurn) => void } | null>(null);
   const [handsFreeTick, setHandsFreeTick] = useState(0);
   const submitHandsFree = useCallback(
     (text: string) =>
       new Promise<HandsFreeTurn>((resolve) => {
         handsFreeSubmitRef.current = { text, before: messagesRef.current.length, resolve };
+        handsFreeLastSaidRef.current = text;
         updateInput(text, "dictated");
         setHandsFreeTick((n) => n + 1);
       }),
@@ -1297,6 +1299,29 @@ export function ChatScreen({
     waiting.resolve(turnOutcome(messages, waiting.before, staged != null));
   }, [handsFreeTick, messages, staged, generating]);
   const handsFree = useHandsFree({ submit: submitHandsFree, setDictating, notice: (key) => t(key) });
+  // Pasada como usuario (2026-12-16): lo dicho entra por el campo de texto
+  // y pisaba lo que la persona tuviera a medio escribir. El borrador se
+  // aparta al abrir la conversación y vuelve al cerrarla si el campo
+  // quedó vacío, con su procedencia (escrito o dictado) intacta.
+  const handsFreeDraftRef = useRef<{ text: string; segments: typeof segmentsRef.current } | null>(null);
+  useEffect(() => {
+    if (handsFree.state !== "idle") {
+      if (handsFreeDraftRef.current === null) {
+        handsFreeDraftRef.current = { text: inputValueRef.current, segments: segmentsRef.current };
+      }
+      return;
+    }
+    const saved = handsFreeDraftRef.current;
+    handsFreeDraftRef.current = null;
+    const said = handsFreeLastSaidRef.current;
+    handsFreeLastSaidRef.current = null;
+    const left = inputValueRef.current;
+    // Solo si el campo quedó vacío o con lo último dicho (un turno que no entró).
+    if (!saved || !saved.text || (left !== "" && left !== said)) return;
+    segmentsRef.current = saved.segments;
+    inputValueRef.current = saved.text;
+    setInput(saved.text);
+  }, [handsFree.state]);
 
   // 0.1.38: el toque en el chip es el commit. Si el texto, el idioma o el
   // modo cambiaron desde que se preparó, el chip ya no vale (cae en silencio).
@@ -1385,6 +1410,18 @@ export function ChatScreen({
   };
 
   const effectiveTab: MainTab = showSettings ? "settings" : showNido ? "nido" : activeTab;
+
+  // Pasada como usuario (2026-12-16): el modo conversación vive en el
+  // chat. Al abrir otra pantalla (el mapa, la guía, Ajustes…) el chat y
+  // su botón «Terminar» dejan de verse, pero la conversación seguía
+  // escuchando y enviando por detrás. Ahora se cierra al salir del chat.
+  const chatOnScreen =
+    effectiveTab === "chat" &&
+    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout);
+  const endHandsFreeSession = handsFree.end;
+  useEffect(() => {
+    if (!chatOnScreen) endHandsFreeSession("unmount");
+  }, [chatOnScreen, endHandsFreeSession]);
 
   const selectTab = (tab: MainTab) => {
     if (showSettings && tab !== "settings") void closeSettings();
