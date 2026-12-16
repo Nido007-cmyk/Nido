@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import * as Clipboard from "expo-clipboard";
 import { Pressable } from "./components/Pressable";
@@ -175,6 +175,20 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     [open, selectedId, refreshPresence, t]
   );
 
+  // Pasada como usuario (2026-12-16): «Borrar» quitaba el mapa al primer
+  // toque, sin preguntar, y un pack son decenas de megas que hay que volver
+  // a bajar con red. Ahora pregunta, como las tarjetas del catálogo.
+  const confirmRemove = useCallback(
+    (asset: CatalogModel) => {
+      impact(ImpactFeedbackStyle.Medium);
+      Alert.alert(t("mapScreen.packs.removeTitle"), t("mapScreen.packs.removeMessage", { size: formatBytes(asset.sizeBytes, lang) }), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("mapScreen.packs.remove"), style: "destructive", onPress: () => void remove(asset) },
+      ]);
+    },
+    [remove, t, lang]
+  );
+
   const copyCoords = useCallback(async () => {
     if (!geo.fix) return;
     try {
@@ -342,7 +356,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
                           <Text style={styles.actionText}>{t("mapScreen.packs.use")}</Text>
                         </Pressable>
                       )}
-                      <Pressable onPress={() => void remove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
+                      <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
                         <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
                       </Pressable>
                     </>

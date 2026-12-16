@@ -2734,6 +2734,8 @@
       "use": "Show on the map",
       "showing": "On screen",
       "remove": "Delete",
+      "removeTitle": "Delete this map?",
+      "removeMessage": "This frees {{size}} on the phone. You can download it again when you have a connection.",
       "removed": "Map deleted",
       "failed": "The download failed: {{error}}"
     },

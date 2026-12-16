@@ -23,7 +23,7 @@
 import * as Speech from "expo-speech";
 import i18n from "../i18n";
 import { stripThinking } from "../services/thinking";
-import { kokoroEngine, kokoroLangFor, type KokoroEngine } from "./kokoro/engine";
+import { kokoroEngine, kokoroLangFor, type KokoroEnd, type KokoroEngine } from "./kokoro/engine";
 
 /**
  * Voz Kokoro (src/voice/kokoro): si el modelo y la voz del idioma están
@@ -202,20 +202,7 @@ export async function speakAloud(
     end();
     return true;
   };
-  try {
-    await Speech.stop();
-    await kokoro.stop().catch(() => {}); // silencio-justificado: parar lo anterior es de mejor esfuerzo
-    if (stale()) return;
-    if (!opts.systemVoiceOnly) {
-      const k = await kokoro
-        .speak(clean, kokoroLangFor(i18n.language), end)
-        .catch(() => ({ started: false as const, reason: "speak-failed" as const })); // silencio-justificado: si Kokoro falla, lee la voz del sistema
-      if (k.started) return;
-      if (k.reason === "cancelled" || stale()) {
-        end();
-        return;
-      }
-    }
+  const speakWithSystemVoice = async () => {
     const locale = speechLocaleFor(i18n.language);
     const voice = await pickVoice(locale);
     if (stale()) return;
@@ -238,6 +225,33 @@ export async function speakAloud(
       });
     };
     speakChunk(0);
+  };
+  try {
+    await Speech.stop();
+    await kokoro.stop().catch(() => {}); // silencio-justificado: parar lo anterior es de mejor esfuerzo
+    if (stale()) return;
+    if (!opts.systemVoiceOnly) {
+      // Pasada como usuario (2026-12-16): si Kokoro empieza y falla
+      // antes de sonar (el audio no se abre, el foco se deniega), la
+      // lectura ya no termina muda: sigue con la voz del sistema. Si ya
+      // sonó algo, no se repite desde el principio.
+      const onKokoroEnd = (e?: KokoroEnd) => {
+        if (e?.outcome === "error" && !e.played && gen === speakGen && !ended) {
+          void speakWithSystemVoice().catch(() => end()); // silencio-justificado: sin voz del sistema, la lectura termina como antes y el texto sigue en pantalla
+          return;
+        }
+        end();
+      };
+      const k = await kokoro
+        .speak(clean, kokoroLangFor(i18n.language), onKokoroEnd)
+        .catch(() => ({ started: false as const, reason: "speak-failed" as const })); // silencio-justificado: si Kokoro falla, lee la voz del sistema
+      if (k.started) return;
+      if (k.reason === "cancelled" || stale()) {
+        end();
+        return;
+      }
+    }
+    await speakWithSystemVoice();
   } catch {
     // TTS no disponible: se ignora en silencio, el texto sigue visible.
     end();

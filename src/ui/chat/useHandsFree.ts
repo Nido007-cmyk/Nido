@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, PermissionsAndroid, Platform } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import {
   startHandsFree,
@@ -41,6 +41,26 @@ export async function makeRoomForListening(): Promise<void> {
   await kokoroEngine.unload();
 }
 
+/**
+ * Pasada como usuario (2026-12-16): el permiso de micrófono se pide ANTES
+ * de abrir la conversación. El diálogo del permiso es otra actividad de
+ * Android y React Native la cuenta como segundo plano (AppState
+ * «background»), así que pedirlo con la conversación ya abierta la
+ * cerraba en el acto la primera vez que alguien la usaba. Fuera de
+ * Android no hay nada que pedir aquí: el dictado lo resuelve.
+ */
+export async function ensureMicPermission(): Promise<boolean> {
+  if (Platform.OS !== "android") return true;
+  const MIC = PermissionsAndroid.PERMISSIONS.RECORD_AUDIO;
+  try {
+    if (await PermissionsAndroid.check(MIC)) return true;
+    return (await PermissionsAndroid.request(MIC)) === PermissionsAndroid.RESULTS.GRANTED;
+  } catch (e) {
+    console.warn(`[hands-free] no se pudo pedir el permiso de micrófono: ${e instanceof Error ? e.message : String(e)}`);
+    return false;
+  }
+}
+
 export interface UseHandsFreeOptions {
   /** Envía lo dicho como un mensaje dictado y resuelve con cómo acabó el turno. */
   submit: (text: string) => Promise<HandsFreeTurn>;
@@ -63,7 +83,23 @@ export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptio
     sessionRef.current?.end(reason);
   }, []);
 
+  const starting = useRef(false);
   const start = useCallback(() => {
+    if (sessionRef.current?.isActive() || starting.current) return;
+    starting.current = true;
+    void ensureMicPermission()
+      .then((granted) => {
+        if (granted) begin();
+        // Sin permiso no se abre nada: se dice por qué, como lo diría el modo.
+        else void speakAloud(noticeRef.current("chatScreen.handsFree.notice.micDenied"));
+      })
+      .finally(() => {
+        starting.current = false;
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setDictating]);
+
+  const begin = () => {
     if (sessionRef.current?.isActive()) return;
     const session = startHandsFree({
       listen: async (onEvent) => {
@@ -90,7 +126,7 @@ export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptio
       },
     });
     sessionRef.current = session;
-  }, [setDictating]);
+  };
 
   // En segundo plano no se escucha: el micrófono es de quien está delante.
   useEffect(() => {

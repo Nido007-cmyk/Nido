@@ -232,3 +232,44 @@ describe("voz Kokoro: el motor", () => {
     expect(await setup().engine.isReady(null)).toBe(false);
   });
 });
+
+describe("voz Kokoro: cómo acabó la lectura (pasada como usuario, 2026-12-16)", () => {
+  it("un fallo antes de sonar llega como error sin sonido, para que la lectura siga con la voz del sistema", async () => {
+    const { engine, native, emit } = setup();
+    const onEnd = vi.fn();
+    await engine.speak("Hola", "es", onEnd);
+    const [id] = native.speak.mock.calls[0];
+    emit("onKokoroError", { requestId: id, message: "audio focus denied", played: false } as never);
+    expect(onEnd).toHaveBeenCalledWith({ outcome: "error", played: false });
+  });
+
+  it("un fallo con algo ya sonado, o de un nativo que no dice «played», no se repite", async () => {
+    const a = setup();
+    const onA = vi.fn();
+    await a.engine.speak("Hola", "es", onA);
+    emit(a, "onKokoroError", { requestId: a.native.speak.mock.calls[0][0], played: true });
+    expect(onA).toHaveBeenCalledWith({ outcome: "error", played: true });
+    const b = setup();
+    const onB = vi.fn();
+    await b.engine.speak("Hola", "es", onB);
+    emit(b, "onKokoroError", { requestId: b.native.speak.mock.calls[0][0] });
+    expect(onB).toHaveBeenCalledWith({ outcome: "error", played: true });
+  });
+
+  it("acabar y parar llegan como tales", async () => {
+    const a = setup();
+    const onA = vi.fn();
+    await a.engine.speak("Hola", "es", onA);
+    emit(a, "onKokoroDone", { requestId: a.native.speak.mock.calls[0][0] });
+    expect(onA).toHaveBeenCalledWith({ outcome: "done", played: true });
+    const b = setup();
+    const onB = vi.fn();
+    await b.engine.speak("Hola", "es", onB);
+    await b.engine.stop();
+    expect(onB).toHaveBeenCalledWith({ outcome: "stopped", played: true });
+  });
+});
+
+function emit(s: ReturnType<typeof setup>, name: string, e: Record<string, unknown>) {
+  s.emit(name, e as never);
+}

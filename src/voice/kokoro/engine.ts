@@ -32,7 +32,19 @@ export interface KokoroNative {
   speak(requestId: string, utterances: number[][], voicePath: string, speed: number): Promise<void>;
   stop(): Promise<void>;
   unload(): Promise<void>;
-  addListener(eventName: string, listener: (event: { requestId?: string; message?: string }) => void): EventSubscription;
+  addListener(eventName: string, listener: (event: { requestId?: string; message?: string; played?: boolean }) => void): EventSubscription;
+}
+
+/**
+ * Cómo acabó una lectura que sí empezó. `played` dice si llegó a sonar
+ * algo: un fallo antes del primer sonido (el audio no se pudo abrir, el
+ * foco se denegó, el modelo falló en la primera frase) deja a quien
+ * llama leer el texto con la voz del sistema en vez de quedarse callado
+ * (pasada como usuario, 2026-12-16).
+ */
+export interface KokoroEnd {
+  outcome: "done" | "stopped" | "error";
+  played: boolean;
 }
 
 /**
@@ -157,7 +169,7 @@ export class KokoroEngine {
   private idleTimer: unknown = null;
   private watchdog: unknown = null;
   private seq = 0;
-  private current: { id: string; onEnd: () => void } | null = null;
+  private current: { id: string; onEnd: (end: KokoroEnd) => void } | null = null;
   private failures = 0;
   /** Sube con cada lectura nueva y con cada «parar»: una lectura que se prepara y ve otro número, no suena. */
   private gen = 0;
@@ -186,21 +198,22 @@ export class KokoroEngine {
 
   private listen(d: KokoroDeps, native: KokoroNative): void {
     if (this.subs.length > 0) return;
-    const finish = (ok: boolean) => (e: { requestId?: string }) => {
+    const finish = (outcome: KokoroEnd["outcome"]) => (e: { requestId?: string; played?: boolean }) => {
       const cur = this.current;
       if (!cur || e.requestId !== cur.id) return;
       this.current = null;
       this.clearWatchdog(d);
-      if (ok) this.failures = 0;
+      if (outcome !== "error") this.failures = 0;
       this.armIdle(d);
-      cur.onEnd();
+      // Un nativo viejo que no manda «played» cuenta como que sí sonó: así no se repite nada.
+      cur.onEnd({ outcome, played: outcome === "error" ? e.played !== false : true });
     };
-    this.subs.push(native.addListener("onKokoroDone", finish(true)));
-    this.subs.push(native.addListener("onKokoroStopped", finish(true)));
+    this.subs.push(native.addListener("onKokoroDone", finish("done")));
+    this.subs.push(native.addListener("onKokoroStopped", finish("stopped")));
     this.subs.push(
       native.addListener("onKokoroError", (e) => {
         if (this.current && e.requestId === this.current.id) this.failures++;
-        finish(false)(e);
+        finish("error")(e);
       }),
     );
   }
@@ -237,7 +250,8 @@ export class KokoroEngine {
       this.failures++;
       void native.stop().catch(() => {}); // silencio-justificado: la lectura ya se dio por muerta
       this.armIdle(d);
-      cur.onEnd();
+      // Tras el plazo holgado ya sonó algo, o el silencio fue largo: no se repite.
+      cur.onEnd({ outcome: "error", played: true });
     }, ms);
   }
 
@@ -252,10 +266,16 @@ export class KokoroEngine {
 
   /**
    * Intenta leer `text` con Kokoro. Si empieza, `onEnd` se llama una sola
-   * vez al acabar, pararse o fallar. Si no empieza, devuelve por qué y
-   * NO llama a onEnd: quien llama sigue con la voz del sistema.
+   * vez al acabar, pararse o fallar, con cómo acabó (KokoroEnd). Si no
+   * empieza, devuelve por qué y NO llama a onEnd: quien llama sigue con
+   * la voz del sistema.
    */
-  async speak(text: string, lang: KokoroLang | null, onEnd: () => void, opts: { speed?: number } = {}): Promise<KokoroStart> {
+  async speak(
+    text: string,
+    lang: KokoroLang | null,
+    onEnd: (end: KokoroEnd) => void,
+    opts: { speed?: number } = {},
+  ): Promise<KokoroStart> {
     if (!lang) return { started: false, reason: "no-language" };
     if (this.failures >= KOKORO_SUSPEND_AFTER) return { started: false, reason: "suspended" };
     const gen = ++this.gen;
@@ -313,16 +333,16 @@ export class KokoroEngine {
     // onKokoroStopped que manda el nativo ya no casará con la lectura nueva.
     const prev = this.current;
     this.current = null;
-    prev?.onEnd();
+    prev?.onEnd({ outcome: "stopped", played: true });
     this.seq += 1;
     const id = `k${this.seq}`;
     let ended = false;
     this.current = {
       id,
-      onEnd: () => {
+      onEnd: (end) => {
         if (ended) return;
         ended = true;
-        onEnd();
+        onEnd(end);
       },
     };
     try {
@@ -354,7 +374,7 @@ export class KokoroEngine {
     // «Escuchar» no se queda pillado.
     this.current = null;
     this.clearWatchdog(d);
-    cur.onEnd();
+    cur.onEnd({ outcome: "stopped", played: true });
     if (this.deps) this.armIdle(this.deps);
     await native?.stop().catch(() => {}); // silencio-justificado: la lectura ya se dio por terminada arriba
   }
@@ -368,7 +388,7 @@ export class KokoroEngine {
     }
     const cur = this.current;
     this.current = null;
-    cur?.onEnd();
+    cur?.onEnd({ outcome: "stopped", played: true });
     this.loadedPath = null;
     await d.native()?.unload().catch(() => {}); // silencio-justificado: soltar memoria es de mejor esfuerzo; la próxima lectura vuelve a abrirlo
   }

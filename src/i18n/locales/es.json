@@ -2734,6 +2734,8 @@
       "use": "Ver en el mapa",
       "showing": "En pantalla",
       "remove": "Borrar",
+      "removeTitle": "¿Borrar este mapa?",
+      "removeMessage": "Se liberarán {{size}} del teléfono. Puedes volver a descargarlo cuando tengas conexión.",
       "removed": "Mapa borrado",
       "failed": "La descarga falló: {{error}}"
     },

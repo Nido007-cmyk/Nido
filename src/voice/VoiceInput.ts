@@ -437,7 +437,20 @@ function listenWithAndroid(onEvent: ((event: VoiceEvent) => void) | undefined, o
     getVoiceOnDeviceOnly()
       .catch(() => true)
       .then((onDeviceOnly) => VoiceInputNative.startListening(onDeviceOnly))
-      .catch(() => finish(null));
+      .catch((e: unknown) => {
+        // Pasada como usuario (2026-12-16): el arranque rechazado (sobre
+        // todo el permiso de micrófono denegado) resolvía null sin ningún
+        // evento. El modo conversación lo contaba como «nadie habló» y se
+        // despedía anunciando silencio en vez de decir que falta el
+        // permiso; ahora el motivo llega como error, con su código.
+        const code = (e as { code?: unknown })?.code;
+        onEvent?.({
+          type: "error",
+          code: typeof code === "string" ? code : "E_START_FAILED",
+          message: e instanceof Error ? e.message : String(e),
+        });
+        finish(null);
+      });
   });
 }
 
