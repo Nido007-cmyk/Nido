@@ -18,6 +18,11 @@ export type VoiceEvent =
    * dictado sigue con el reconocedor de Android (hay que volver a hablar).
    */
   | { type: "fallback"; stage: "record" | "transcribe" | "memory"; message: string }
+  /**
+   * Modo conversación: nadie habló (o no se entendió nada) y la escucha
+   * terminó sola. No es un error: el modo vuelve a escuchar o se cierra.
+   */
+  | { type: "noSpeech" }
   | { type: "partial"; text: string }
   | { type: "result"; text: string }
   | { type: "error"; code: string; message: string };
@@ -29,6 +34,11 @@ interface VoiceInputNativeModule {
   stopListening(): Promise<void>;
   /** 0.1.125: grabación WAV 16 kHz mono para Whisper (solo en el teléfono). */
   startRecording?(path: string, maxMs: number): Promise<void>;
+  /**
+   * Modo conversación: como startRecording, pero para sola al acabar la
+   * frase (onRecordSilence) o si nadie habla (onRecordNoSpeech).
+   */
+  startRecordingHandsFree?(path: string, maxMs: number, silenceMs: number, noSpeechMs: number): Promise<void>;
   stopRecording?(): Promise<{ path: string; durationMs: number } | null>;
   addListener(eventName: string, listener: (event: any) => void): EventSubscription;
 }
@@ -112,8 +122,31 @@ export async function isVoiceInputAvailable(): Promise<boolean> {
 // porque es señal de que el reconocedor sigue trabajando.
 export const END_GRACE_MS = 8000;
 
-/** 0.1.125: la sesión de Whisper en curso (para que stopListening la pare). */
-let whisperSession: { stop: () => void } | null = null;
+/** Opciones de una escucha. */
+export interface ListenOptions {
+  /**
+   * Modo conversación (manos libres): la escucha termina sola cuando
+   * acabas la frase o cuando nadie habla, sin ningún toque.
+   */
+  handsFree?: boolean;
+}
+
+/** Modo conversación: silencio tras la frase que da la frase por terminada. */
+export const HANDS_FREE_SILENCE_MS = 1200;
+/** Modo conversación: espera máxima a que empieces a hablar. */
+export const HANDS_FREE_NO_SPEECH_MS = 8000;
+
+/**
+ * Errores del reconocedor de Android que significan «nadie habló» o «no se
+ * entendió nada» (ERROR_SPEECH_TIMEOUT y ERROR_NO_MATCH).
+ */
+const ANDROID_NO_SPEECH_CODES = new Set(["6", "7"]);
+
+/**
+ * 0.1.125: la sesión de Whisper en curso (para que stopListening la pare).
+ * Modo conversación: `cancel` la para sin transcribir y borra el audio.
+ */
+let whisperSession: { stop: () => void; cancel: () => void } | null = null;
 
 /**
  * 0.1.128 (auditoría profunda H-7): hay como mucho UNA sesión de dictado a
@@ -136,18 +169,18 @@ export function isDictationActive(): boolean {
  * FALLO de Whisper en la sesión (grabar o transcribir), no solo el modelo
  * ausente o la falta de memoria.
  */
-export async function startListening(onEvent?: (event: VoiceEvent) => void): Promise<string | null> {
+export async function startListening(onEvent?: (event: VoiceEvent) => void, opts: ListenOptions = {}): Promise<string | null> {
   if (!VoiceInputNative) return null;
   if (dictationActive) return null;
   dictationActive = true;
   try {
-    return await startListeningSession(onEvent);
+    return await startListeningSession(onEvent, opts);
   } finally {
     dictationActive = false;
   }
 }
 
-async function startListeningSession(onEvent?: (event: VoiceEvent) => void): Promise<string | null> {
+async function startListeningSession(onEvent: ((event: VoiceEvent) => void) | undefined, opts: ListenOptions): Promise<string | null> {
   // E-2: barre los WAV que quedaron de una sesión cortada (proceso muerto
   // grabando): el audio no sobrevive a la sesión que lo grabó.
   await sweepDictationWavs();
@@ -159,10 +192,10 @@ async function startListeningSession(onEvent?: (event: VoiceEvent) => void): Pro
     const asset = whisperAsset();
     const suspended = whisperSuspended(await getWhisperFailures().catch(() => null), APP_VERSION);
     if (asset && !suspended && whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) {
-      return listenWithWhisper(onEvent);
+      return listenWithWhisper(onEvent, opts);
     }
   }
-  return listenWithAndroid(onEvent);
+  return listenWithAndroid(onEvent, opts);
 }
 
 /** E-2: borra los WAV de dictado que haya en la caché. Nunca lanza. */
@@ -201,19 +234,22 @@ async function noteWhisperSuccess(): Promise<void> {
   }
 }
 
-function listenWithWhisper(onEvent?: (event: VoiceEvent) => void): Promise<string | null> {
+function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, opts: ListenOptions = {}): Promise<string | null> {
   const native = VoiceInputNative!;
+  // Modo conversación: sin la grabación que para sola (módulo viejo), el
+  // reconocedor de Android, que también termina solo.
+  if (opts.handsFree && !native.startRecordingHandsFree) return listenWithAndroid(onEvent, opts);
   return new Promise((resolve) => {
     let finished = false;
-    let limitSub: EventSubscription | null = null;
+    const subs: EventSubscription[] = [];
     let wavPath: string | null = null;
     // H-7: el cierre de esta sesión solo suelta SU referencia.
-    const mine = { stop: () => void stopAndTranscribe() };
+    const mine = { stop: () => void stopAndTranscribe(), cancel: () => void stopAndDiscard(null) };
     let stopping = false;
     const done = (text: string | null) => {
       if (finished) return;
       finished = true;
-      limitSub?.remove();
+      subs.forEach((s) => s.remove());
       if (whisperSession === mine) whisperSession = null;
       resolve(text);
     };
@@ -228,14 +264,25 @@ function listenWithWhisper(onEvent?: (event: VoiceEvent) => void): Promise<strin
     const fallBackToAndroid = async (stage: "record" | "transcribe", e: unknown) => {
       await noteWhisperFailure();
       onEvent?.({ type: "fallback", stage, message: e instanceof Error ? e.message : String(e) });
-      done(await listenWithAndroid(onEvent));
+      done(await listenWithAndroid(onEvent, opts));
     };
     // E-1/H-1: Whisper ya no cabe en la memoria al transcribir. No es un
     // fallo de Whisper (no cuenta para apartarlo): la sesión cae al
     // reconocedor de Android, y hay que volver a hablar.
     const fallBackForMemory = async () => {
       onEvent?.({ type: "fallback", stage: "memory", message: "not enough free memory to transcribe" });
-      done(await listenWithAndroid(onEvent));
+      done(await listenWithAndroid(onEvent, opts));
+    };
+    // Modo conversación: para la grabación SIN transcribir y borra el audio,
+    // porque nadie habló (noSpeech) o porque el modo se cerró (cancel).
+    const stopAndDiscard = async (event: VoiceEvent | null) => {
+      if (stopping || finished) return;
+      stopping = true;
+      if (whisperSession === mine) whisperSession = null;
+      await Promise.resolve(native.stopRecording!()).catch(() => null); // silencio-justificado: el audio se borra igual y no hay nada que transcribir
+      await deleteWav();
+      if (event) onEvent?.(event);
+      done(null);
     };
     const stopAndTranscribe = async () => {
       if (stopping || finished) return;
@@ -290,13 +337,21 @@ function listenWithWhisper(onEvent?: (event: VoiceEvent) => void): Promise<strin
         const FileSystem = await import("expo-file-system/legacy");
         const { dictationWavPath, WHISPER_MAX_RECORD_MS } = await import("./whisperDictation");
         wavPath = dictationWavPath(FileSystem.cacheDirectory ?? "");
-        limitSub = native.addListener("onRecordLimit", () => void stopAndTranscribe());
+        subs.push(native.addListener("onRecordLimit", () => void stopAndTranscribe()));
         whisperSession = mine;
-        await native.startRecording!(wavPath, WHISPER_MAX_RECORD_MS);
+        if (opts.handsFree) {
+          subs.push(
+            native.addListener("onRecordSilence", () => void stopAndTranscribe()),
+            native.addListener("onRecordNoSpeech", () => void stopAndDiscard({ type: "noSpeech" })),
+          );
+          await native.startRecordingHandsFree!(wavPath, WHISPER_MAX_RECORD_MS, HANDS_FREE_SILENCE_MS, HANDS_FREE_NO_SPEECH_MS);
+        } else {
+          await native.startRecording!(wavPath, WHISPER_MAX_RECORD_MS);
+        }
         onEvent?.({ type: "start" });
       } catch (e) {
         if (whisperSession === mine) whisperSession = null;
-        limitSub?.remove();
+        subs.forEach((s) => s.remove());
         await deleteWav();
         // El permiso de micrófono denegado no es un fallo de Whisper: Android
         // también lo necesita, así que ahí no hay respaldo posible.
@@ -310,7 +365,7 @@ function listenWithWhisper(onEvent?: (event: VoiceEvent) => void): Promise<strin
   });
 }
 
-function listenWithAndroid(onEvent?: (event: VoiceEvent) => void): Promise<string | null> {
+function listenWithAndroid(onEvent: ((event: VoiceEvent) => void) | undefined, opts: ListenOptions = {}): Promise<string | null> {
   if (!VoiceInputNative) return Promise.resolve(null);
 
   return new Promise((resolve) => {
@@ -344,7 +399,9 @@ function listenWithAndroid(onEvent?: (event: VoiceEvent) => void): Promise<strin
         finish(e.text);
       }),
       VoiceInputNative.addListener("onError", (e: { code: string; message: string }) => {
-        onEvent?.({ type: "error", code: e.code, message: e.message });
+        // Modo conversación: «nadie habló» no es un error.
+        if (opts.handsFree && ANDROID_NO_SPEECH_CODES.has(e.code)) onEvent?.({ type: "noSpeech" });
+        else onEvent?.({ type: "error", code: e.code, message: e.message });
         finish(null);
       })
     );
@@ -364,4 +421,18 @@ export async function stopListening(): Promise<void> {
     return;
   }
   await VoiceInputNative.stopListening().catch(() => {});
+}
+
+/**
+ * Modo conversación: corta la escucha en curso sin usar lo grabado. Con
+ * Whisper para la grabación, borra el audio y no transcribe; con el
+ * reconocedor de Android lo para (quien escucha descarta lo que llegue).
+ */
+export async function cancelListening(): Promise<void> {
+  if (!VoiceInputNative) return;
+  if (whisperSession) {
+    whisperSession.cancel();
+    return;
+  }
+  await VoiceInputNative.stopListening().catch(() => {}); // silencio-justificado: no había escucha que parar
 }

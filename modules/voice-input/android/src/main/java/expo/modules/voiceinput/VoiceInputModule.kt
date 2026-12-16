@@ -77,34 +77,28 @@ class VoiceInputModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("VoiceInput")
 
-    Events("onSpeechStart", "onSpeechEnd", "onPartialResults", "onResults", "onError", "onRecordLimit")
+    Events(
+      "onSpeechStart", "onSpeechEnd", "onPartialResults", "onResults", "onError", "onRecordLimit",
+      "onRecordSilence", "onRecordNoSpeech",
+    )
 
     // 0.1.125: graba a `path` (WAV 16 kHz mono) hasta stopRecording() o
     // hasta `maxMs`; al llegar al tope emite onRecordLimit y deja de grabar.
     AsyncFunction("startRecording") { path: String, maxMs: Int, promise: Promise ->
-      val context = appContext.reactContext
-      if (context == null) {
-        promise.reject("E_NO_CONTEXT", "No React context available", null)
-        return@AsyncFunction
-      }
-      val hasPermission = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.RECORD_AUDIO
-      ) == PackageManager.PERMISSION_GRANTED
-      if (hasPermission) {
-        beginRecording(path, maxMs, promise)
-        return@AsyncFunction
-      }
-      val permissions = appContext.permissions
-      if (permissions == null) {
-        promise.reject("E_NO_PERMISSIONS_MODULE", "Permissions module unavailable", null)
-        return@AsyncFunction
-      }
-      permissions.askForPermissions({ result ->
-        val granted = result[Manifest.permission.RECORD_AUDIO]?.status == PermissionsStatus.GRANTED
-        if (granted) beginRecording(path, maxMs, promise)
-        else promise.reject("E_PERMISSION_DENIED", "Microphone permission denied", null)
-      }, Manifest.permission.RECORD_AUDIO)
+      withMicPermission(promise) { beginRecording(path, maxMs, null, promise) }
+    }
+
+    // Modo conversación (manos libres): como startRecording, pero la
+    // grabación se para sola. Con VoiceVad.kt: tras hablar y callar
+    // `silenceMs` emite onRecordSilence; si en `noSpeechMs` nadie habla
+    // emite onRecordNoSpeech. En los dos casos el WAV ya está cerrado y
+    // stopRecording lo entrega al instante.
+    AsyncFunction("startRecordingHandsFree") { path: String, maxMs: Int, silenceMs: Int, noSpeechMs: Int, promise: Promise ->
+      val vad = VoiceVad(
+        silenceMs = if (silenceMs > 0) silenceMs else VoiceVad.DEFAULT_SILENCE_MS,
+        noSpeechMs = if (noSpeechMs > 0) noSpeechMs else VoiceVad.DEFAULT_NO_SPEECH_MS,
+      )
+      withMicPermission(promise) { beginRecording(path, maxMs, vad, promise) }
     }
 
     // Para la grabación y resuelve con { path, durationMs } (o null si no
@@ -281,7 +275,34 @@ class VoiceInputModule : Module() {
     }
   }
 
-  private fun beginRecording(path: String, maxMs: Int, promise: Promise) {
+  /** Corre `start` con el permiso del micrófono, pidiéndolo si hace falta. */
+  private fun withMicPermission(promise: Promise, start: () -> Unit) {
+    val context = appContext.reactContext
+    if (context == null) {
+      promise.reject("E_NO_CONTEXT", "No React context available", null)
+      return
+    }
+    val hasPermission = ContextCompat.checkSelfPermission(
+      context,
+      Manifest.permission.RECORD_AUDIO
+    ) == PackageManager.PERMISSION_GRANTED
+    if (hasPermission) {
+      start()
+      return
+    }
+    val permissions = appContext.permissions
+    if (permissions == null) {
+      promise.reject("E_NO_PERMISSIONS_MODULE", "Permissions module unavailable", null)
+      return
+    }
+    permissions.askForPermissions({ result ->
+      val granted = result[Manifest.permission.RECORD_AUDIO]?.status == PermissionsStatus.GRANTED
+      if (granted) start()
+      else promise.reject("E_PERMISSION_DENIED", "Microphone permission denied", null)
+    }, Manifest.permission.RECORD_AUDIO)
+  }
+
+  private fun beginRecording(path: String, maxMs: Int, vad: VoiceVad?, promise: Promise) {
     // Una grabación activa, o un hilo anterior que aún no ha terminado.
     if (session?.active?.get() == true || recordThread?.isAlive == true) {
       promise.reject("E_BUSY", "Already recording", null)
@@ -320,6 +341,7 @@ class VoiceInputModule : Module() {
       val buf = ByteArray(minBuf)
       var dataBytes = 0L
       var hitLimit = false
+      var heard = VoiceVad.Verdict.CONTINUE
       try {
         record.startRecording()
         while (rec.active.get()) {
@@ -327,6 +349,10 @@ class VoiceInputModule : Module() {
           if (n > 0) {
             out.write(buf, 0, n)
             dataBytes += n
+            if (vad != null) {
+              heard = vad.feed(buf, n)
+              if (heard != VoiceVad.Verdict.CONTINUE) break
+            }
           }
           if (System.currentTimeMillis() - rec.startedAt >= limit) {
             hitLimit = true
@@ -344,7 +370,11 @@ class VoiceInputModule : Module() {
         rec.active.set(false)
         // La cabecera ya está escrita y el fichero cerrado: ahora sí.
         rec.finished.countDown()
-        if (hitLimit) sendEvent("onRecordLimit", mapOf<String, Any?>())
+        when {
+          hitLimit -> sendEvent("onRecordLimit", mapOf<String, Any?>())
+          heard == VoiceVad.Verdict.SILENCE -> sendEvent("onRecordSilence", mapOf<String, Any?>())
+          heard == VoiceVad.Verdict.NO_SPEECH -> sendEvent("onRecordNoSpeech", mapOf<String, Any?>())
+        }
       }
     }.also { it.start() }
     promise.resolve(null)

@@ -639,7 +639,24 @@
     },
     "loadEarlier": "Show earlier messages",
     "loadingEarlier": "Loading earlier messages…",
-    "loadEarlierFailed": "Couldn't load earlier messages. Please try again."
+    "loadEarlierFailed": "Couldn't load earlier messages. Please try again.",
+    "handsFree": {
+      "chip": "Conversation",
+      "chipA11y": "Conversation mode: talk with NIDO without touching the screen",
+      "listening": "Listening",
+      "thinking": "Thinking",
+      "speaking": "Speaking",
+      "hint": "Say \"stop\" to end",
+      "end": "End",
+      "endA11y": "End the conversation",
+      "notice": {
+        "goodbye": "Conversation ended.",
+        "silence": "I can't hear you, so I'm ending the conversation.",
+        "needsTap": "This needs a tap on the screen, so I'm ending the conversation.",
+        "failed": "I couldn't answer, so I'm ending the conversation.",
+        "micDenied": "I can't listen without permission to use the microphone."
+      }
+    }
   },
   "aboutScreen": {
     "title": "About NIDO",

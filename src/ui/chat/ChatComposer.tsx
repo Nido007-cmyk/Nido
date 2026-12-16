@@ -23,6 +23,8 @@ import { type InputSource } from "../../agent/input/provenance";
 import { PersonalityId } from "../../constants/personalities";
 import type { ChatScreenStyles } from "../ChatScreen.styles";
 import type { useTranslation } from "react-i18next";
+import type { HandsFreeState } from "../../voice/handsFree";
+import type { IconName } from "../components/icons/iconRegistry";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 type ChatI18n = ReturnType<typeof useTranslation>["i18n"];
@@ -57,7 +59,17 @@ export interface ChatComposerContext {
   stopping: boolean;
   i18n: ChatI18n;
   handleEmergencySend: () => Promise<void>;
+  /** Modo conversación (manos libres): "idle" cuando está cerrado. */
+  handsFreeState: HandsFreeState;
+  startHandsFree: () => void;
+  endHandsFree: () => void;
 }
+
+const HANDS_FREE_ICON: Record<Exclude<HandsFreeState, "idle">, IconName> = {
+  listening: "mic",
+  thinking: "thinking",
+  speaking: "play",
+};
 
 export function renderChatComposer(ctx: ChatComposerContext) {
   const {
@@ -90,6 +102,9 @@ export function renderChatComposer(ctx: ChatComposerContext) {
     stopping,
     i18n,
     handleEmergencySend,
+    handsFreeState,
+    startHandsFree,
+    endHandsFree,
   } = ctx;
   // UI común (fase 2, chat): chips y botones con los colores del kit.
   const k = kitColors(colors.id);
@@ -155,6 +170,37 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           </Text>
         </View>
       )}
+      {/* Modo conversación: qué está haciendo NIDO y cómo cerrarlo. */}
+      {handsFreeState !== "idle" && (
+        <View
+          testID="hands-free-banner"
+          accessibilityLiveRegion="polite"
+          style={[styles.stagedWrap, styles.stagedRow]}
+        >
+          <View style={[styles.stagedChip, { backgroundColor: k.accentSoft, borderColor: k.accent }]}>
+            <NidoIcon name={HANDS_FREE_ICON[handsFreeState]} size={16} color={k.accentText} />
+            <View style={{ flexShrink: 1 }}>
+              <Text numberOfLines={1} style={[styles.stagedText, { color: k.accentText }]}>
+                {t(`chatScreen.handsFree.${handsFreeState}`)}
+              </Text>
+              <Text numberOfLines={1} style={[styles.stagedHint, { color: colors.text.dim }]}>
+                {t("chatScreen.handsFree.hint")}
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("chatScreen.handsFree.endA11y")}
+            onPress={endHandsFree}
+            hitSlop={8}
+            testID="hands-free-end"
+            style={[styles.modeChip, { borderColor: k.borderStrong, backgroundColor: k.bgSurface }]}
+          >
+            <NidoIcon name="close" size={14} color={colors.text.primary} />
+            <Text style={[styles.modeChipText, { color: colors.text.primary }]}>{t("chatScreen.handsFree.end")}</Text>
+          </Pressable>
+        </View>
+      )}
       {/* 0.1.55: tono e investigación, junto a donde se escribe (antes, en la cabecera y en Ajustes). */}
       <View style={styles.modeChips}>
         <Pressable
@@ -188,6 +234,24 @@ export function renderChatComposer(ctx: ChatComposerContext) {
             {t("chatScreen.researchChip")}
           </Text>
         </Pressable>
+        {voiceInputEnabled && handsFreeState === "idle" && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("chatScreen.handsFree.chipA11y")}
+            onPress={startHandsFree}
+            disabled={!ready || generating || dictating}
+            hitSlop={4}
+            testID="hands-free-start"
+            style={[
+              styles.modeChip,
+              { borderColor: k.borderStrong, backgroundColor: k.bgSurface },
+              (!ready || generating || dictating) && { opacity: 0.4 },
+            ]}
+          >
+            <NidoIcon name="loop" size={14} />
+            <Text style={[styles.modeChipText, { color: colors.text.primary }]}>{t("chatScreen.handsFree.chip")}</Text>
+          </Pressable>
+        )}
       </View>
       <View style={[styles.inputRow, { backgroundColor: colors.bg.input, borderColor: colors.border.default }]}>
         {/* 0.1.126: añadir una foto para preguntar sobre ella. */}
@@ -204,7 +268,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
         </Pressable>
         {voiceInputEnabled && (
           <VoiceInputButton
-            disabled={!ready || generating}
+            disabled={!ready || generating || handsFreeState !== "idle"}
             onBusyChange={setDictating}
             onTranscript={(text) => {
               // 0.1.38: el micrófono del chat es entrada de órdenes (dictado).

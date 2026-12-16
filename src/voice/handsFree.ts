@@ -1,0 +1,264 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * Modo conversación (manos libres): hablar con NIDO sin tocar la pantalla.
+ *
+ * Un toque lo abre y desde ahí todo va solo: NIDO escucha, la grabación se
+ * para sola cuando acabas la frase (VoiceVad.kt en el módulo voice-input),
+ * la respuesta se genera como cualquier otra, NIDO la lee en voz alta (con
+ * Kokoro si está, si no con la voz del sistema) y vuelve a escuchar.
+ * Nunca escucha mientras habla: así no se oye a sí mismo.
+ *
+ * Termina:
+ *  - con el botón «Terminar»;
+ *  - si dices solo una frase de parada («terminar», «para», «adiós»…);
+ *  - tras dos escuchas seguidas en las que nadie habló;
+ *  - si algo necesita un toque (un botón de llamada, un chip que confirmar):
+ *    lee la respuesta, avisa y se cierra, porque un toque es lo que el
+ *    modo no hace por ti;
+ *  - si paras la respuesta, si falla, si falta el permiso del micrófono,
+ *    o si la app pasa a segundo plano.
+ *
+ * Todo pasa en el teléfono: escuchar es el mismo dictado de siempre
+ * (Whisper o el reconocedor del teléfono) y hablar es la misma lectura.
+ *
+ * Este archivo no importa nada nativo: la pantalla le da las piezas
+ * (HandsFreeDeps) y las pruebas le dan piezas falsas.
+ */
+
+import type { VoiceEvent } from "./VoiceInput";
+
+export type HandsFreeState = "idle" | "listening" | "thinking" | "speaking";
+
+export type HandsFreeEndReason =
+  | "user"
+  | "stopPhrase"
+  | "silence"
+  | "needsTap"
+  | "stopped"
+  | "failed"
+  | "micDenied"
+  | "background"
+  | "unmount";
+
+/** Lo que dejó un turno, visto desde la conversación. */
+export type HandsFreeTurn =
+  | { kind: "answer"; text: string }
+  | { kind: "needsTap"; text: string }
+  | { kind: "stopped" }
+  | { kind: "failed" }
+  | { kind: "none" };
+
+/** Avisos que el modo dice en voz alta (la pantalla da el texto traducido). */
+export type HandsFreeNotice = "goodbye" | "silence" | "needsTap" | "failed" | "micDenied";
+
+export interface HandsFreeDeps {
+  /** Una escucha que termina sola (startListening con handsFree). */
+  listen(onEvent: (event: VoiceEvent) => void): Promise<string | null>;
+  /** Corta la escucha en curso sin usar lo grabado. */
+  cancelListen(): Promise<void>;
+  /** Envía lo dicho como un mensaje y resuelve cuando el turno termina. */
+  submit(text: string): Promise<HandsFreeTurn>;
+  /** Lee en voz alta y resuelve cuando la lectura acaba o se para. */
+  speak(text: string): Promise<void>;
+  stopSpeaking(): void;
+  /** Texto del aviso, en el idioma de la app. */
+  notice(key: HandsFreeNotice): string;
+  /** Antes de cada escucha (por ejemplo, soltar memoria para Whisper). */
+  prepareToListen?(): Promise<void>;
+  /** Pantalla encendida mientras dure. */
+  keepAwake(on: boolean): void;
+  onState(state: HandsFreeState): void;
+  onEnd?(reason: HandsFreeEndReason): void;
+  wait?(ms: number): Promise<void>;
+}
+
+/** Pausa entre hablar y volver a escuchar (que el altavoz se calle del todo). */
+export const HANDS_FREE_GAP_MS = 300;
+/** Escuchas seguidas sin voz que cierran el modo. */
+export const HANDS_FREE_MAX_MISSES = 2;
+
+/** ¿Hay una conversación manos libres abierta? (La lectura automática se aparta.) */
+let activeCount = 0;
+export function isHandsFreeActive(): boolean {
+  return activeCount > 0;
+}
+
+/** Quita tildes, signos y espacios de más, y pasa a minúsculas. */
+export function normalizeUtterance(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}' ]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Frases de parada en es, en y pt. Solo cuentan si son TODO lo que dijiste
+ * (con «vale», «ok», «gracias» o «por favor» alrededor): «para qué sirve
+ * esto» es una pregunta, no una parada. Van juntas porque el idioma de lo
+ * dicho no siempre es el de la app.
+ */
+const STOP_PHRASES = new Set([
+  // es
+  "terminar", "termina", "terminamos", "para", "parar", "parate", "basta", "salir", "sal",
+  "adios", "fin", "se acabo", "ya esta", "eso es todo", "nada mas", "hasta luego", "cierra",
+  "cerrar", "deja de escuchar", "termina la conversacion", "terminar conversacion",
+  // en
+  "stop", "end", "exit", "quit", "goodbye", "bye", "bye bye", "that's all", "thats all",
+  "that's it", "thats it", "stop listening", "end conversation", "end the conversation",
+  // pt
+  "pare", "sair", "tchau", "chega", "encerrar", "encerra", "acabou", "e so isso", "so isso",
+  "terminar a conversa", "pode parar",
+]);
+const FILLERS = new Set([
+  "vale", "ok", "okay", "bueno", "ya", "pues", "nido", "oye", "gracias", "muchas", "por", "favor",
+  "thanks", "thank", "you", "please", "well", "hey", "obrigado", "obrigada", "entao", "certo",
+]);
+
+export function isStopPhrase(text: string): boolean {
+  const words = normalizeUtterance(text).split(" ").filter(Boolean);
+  // Quita el relleno de los extremos, nunca del medio.
+  let a = 0;
+  let b = words.length;
+  while (a < b && FILLERS.has(words[a])) a++;
+  while (b > a && FILLERS.has(words[b - 1])) b--;
+  if (a >= b) return false;
+  return STOP_PHRASES.has(words.slice(a, b).join(" "));
+}
+
+/** Lo mínimo que hace falta de un mensaje para saber cómo acabó el turno. */
+export interface TurnMessage {
+  role: "user" | "assistant";
+  text: string;
+  stopped?: boolean;
+  failed?: boolean;
+  timedOut?: boolean;
+  calls?: readonly unknown[];
+}
+
+/**
+ * Cómo acabó el turno: la última respuesta nueva (desde `countBefore`), y
+ * si hay un chip esperando un toque (`staged`), eso manda.
+ */
+export function turnOutcome(messages: readonly TurnMessage[], countBefore: number, staged: boolean): HandsFreeTurn {
+  if (staged) return { kind: "needsTap", text: "" };
+  for (let i = messages.length - 1; i >= Math.max(0, countBefore); i--) {
+    const m = messages[i];
+    if (m.role !== "assistant") continue;
+    if (m.stopped) return { kind: "stopped" };
+    if (m.failed || m.timedOut) return { kind: "failed" };
+    if (m.calls && m.calls.length > 0) return { kind: "needsTap", text: m.text };
+    return m.text.trim() ? { kind: "answer", text: m.text } : { kind: "none" };
+  }
+  return { kind: "none" };
+}
+
+export interface HandsFreeSession {
+  /** Corta desde fuera: el botón Terminar, segundo plano, salir de la pantalla. */
+  end(reason?: HandsFreeEndReason): void;
+  isActive(): boolean;
+  /** Resuelve cuando la conversación termina, por la razón que sea. */
+  done: Promise<HandsFreeEndReason>;
+}
+
+/** Abre una conversación manos libres. */
+export function startHandsFree(deps: HandsFreeDeps): HandsFreeSession {
+  const wait = deps.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let active = true;
+  let state: HandsFreeState = "idle";
+  let resolveDone: (r: HandsFreeEndReason) => void = () => {};
+  const done = new Promise<HandsFreeEndReason>((r) => {
+    resolveDone = r;
+  });
+  activeCount++;
+  deps.keepAwake(true);
+
+  const setState = (s: HandsFreeState) => {
+    state = s;
+    if (active) deps.onState(s);
+  };
+
+  const finish = (reason: HandsFreeEndReason) => {
+    if (!active) return;
+    const was = state;
+    active = false;
+    activeCount = Math.max(0, activeCount - 1);
+    if (was === "listening") void deps.cancelListen().catch(() => {}); // silencio-justificado: cortar una escucha que ya acabó no tiene nada que avisar
+    if (was === "speaking") deps.stopSpeaking();
+    deps.keepAwake(false);
+    state = "idle";
+    deps.onState("idle");
+    deps.onEnd?.(reason);
+    resolveDone(reason);
+  };
+
+  /** Dice un aviso y luego cierra (si nadie cerró antes). */
+  const sayAndFinish = async (reason: HandsFreeEndReason, notice: HandsFreeNotice, before = "") => {
+    setState("speaking");
+    if (before.trim()) await deps.speak(before);
+    if (active) await deps.speak(deps.notice(notice));
+    finish(reason);
+  };
+
+  const loop = async () => {
+    let misses = 0;
+    while (active) {
+      await deps.prepareToListen?.().catch(() => {}); // silencio-justificado: si no se puede soltar memoria, el dictado elige motor como siempre
+      if (!active) return;
+      setState("listening");
+      let micDenied = false;
+      const text = await deps.listen((e) => {
+        if (e.type === "error" && e.code === "E_PERMISSION_DENIED") micDenied = true;
+      });
+      if (!active) return;
+      if (micDenied) return sayAndFinish("micDenied", "micDenied");
+      const said = (text ?? "").trim();
+      if (!said) {
+        misses++;
+        if (misses >= HANDS_FREE_MAX_MISSES) return sayAndFinish("silence", "silence");
+        await wait(HANDS_FREE_GAP_MS);
+        continue;
+      }
+      misses = 0;
+      if (isStopPhrase(said)) return sayAndFinish("stopPhrase", "goodbye");
+      setState("thinking");
+      const turn = await deps.submit(said);
+      if (!active) return;
+      switch (turn.kind) {
+        case "answer":
+          setState("speaking");
+          await deps.speak(turn.text);
+          if (!active) return;
+          break;
+        case "needsTap":
+          return sayAndFinish("needsTap", "needsTap", turn.text);
+        case "stopped":
+          return finish("stopped");
+        case "failed":
+        case "none":
+          return sayAndFinish("failed", "failed");
+      }
+      await wait(HANDS_FREE_GAP_MS);
+    }
+  };
+
+  void loop().catch(() => finish("failed"));
+
+  return {
+    end: (reason = "user") => finish(reason),
+    isActive: () => active,
+    done,
+  };
+}
+
+/** Para las pruebas. */
+export function __resetHandsFreeForTests(): void {
+  activeCount = 0;
+}

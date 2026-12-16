@@ -639,7 +639,24 @@
     },
     "loadEarlier": "Ver mensagens anteriores",
     "loadingEarlier": "Carregando mensagens anteriores…",
-    "loadEarlierFailed": "Não foi possível carregar as mensagens anteriores. Tente de novo."
+    "loadEarlierFailed": "Não foi possível carregar as mensagens anteriores. Tente de novo.",
+    "handsFree": {
+      "chip": "Conversa",
+      "chipA11y": "Modo conversa: fale com o NIDO sem tocar na tela",
+      "listening": "Estou ouvindo",
+      "thinking": "Pensando",
+      "speaking": "Falando",
+      "hint": "Diga «parar» para encerrar",
+      "end": "Encerrar",
+      "endA11y": "Encerrar a conversa",
+      "notice": {
+        "goodbye": "Conversa encerrada.",
+        "silence": "Não estou te ouvindo, então vou encerrar a conversa.",
+        "needsTap": "Isto precisa de um toque na tela, então vou encerrar a conversa.",
+        "failed": "Não consegui responder, então vou encerrar a conversa.",
+        "micDenied": "Sem permissão para usar o microfone não consigo te ouvir."
+      }
+    }
   },
   "aboutScreen": {
     "title": "Sobre o NIDO",

@@ -21,6 +21,7 @@ const nativeFake = vi.hoisted(() => {
     startListening: vi.fn(async () => {}),
     stopListening: vi.fn(async () => {}),
     startRecording: vi.fn(async () => {}),
+    startRecordingHandsFree: vi.fn(async () => {}) as ReturnType<typeof vi.fn> | undefined,
     stopRecording: vi.fn(async () => ({ path: "file:///cache/dictation-1.wav", durationMs: 2000 })),
     addListener(name: string, listener: Listener) {
       if (!listeners.has(name)) listeners.set(name, new Set());
@@ -73,7 +74,15 @@ vi.mock("./whisperDictation", async (orig) => {
   };
 });
 
-import { startListening, stopListening, voiceInputAvailability, type VoiceEvent } from "./VoiceInput";
+import {
+  cancelListening,
+  HANDS_FREE_NO_SPEECH_MS,
+  HANDS_FREE_SILENCE_MS,
+  startListening,
+  stopListening,
+  voiceInputAvailability,
+  type VoiceEvent,
+} from "./VoiceInput";
 import { transcribeWithWhisper } from "./whisperDictation";
 
 /** Espera a que el dictado arranque por uno de los dos motores (hay imports dinámicos por medio). */
@@ -94,6 +103,7 @@ beforeEach(() => {
   nativeFake.listeners.clear();
   nativeFake.startListening.mockClear();
   nativeFake.startRecording.mockClear();
+  nativeFake.startRecordingHandsFree = vi.fn(async () => {});
   nativeFake.stopRecording.mockClear();
   vi.mocked(transcribeWithWhisper).mockClear();
 });
@@ -336,5 +346,102 @@ describe("0.1.128 — auditoría profunda (H-1, H-6, H-7)", () => {
     const fin = kt.slice(kt.indexOf("writeWavHeader(out, dataBytes, rate)"));
     expect(fin.indexOf("out.close()")).toBeLessThan(fin.indexOf("rec.finished.countDown()"));
     expect(kt).toContain("while (rec.active.get())");
+  });
+});
+
+describe("modo conversación (manos libres): la escucha termina sola", () => {
+  const started = () =>
+    vi.waitFor(() => {
+      if ((nativeFake.startRecordingHandsFree?.mock.calls.length ?? 0) + nativeFake.startListening.mock.calls.length === 0) throw new Error("aún no");
+    });
+
+  it("graba con el detector de fin de frase: al callar, para sola y transcribe", async () => {
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e), { handsFree: true });
+    await started();
+    expect(nativeFake.startRecording).not.toHaveBeenCalled();
+    const [path, maxMs, silenceMs, noSpeechMs] = nativeFake.startRecordingHandsFree!.mock.calls[0] as [string, number, number, number];
+    expect(path).toMatch(/^file:\/\/\/cache\/dictation-\d+\.wav$/);
+    expect([maxMs, silenceMs, noSpeechMs]).toEqual([30_000, HANDS_FREE_SILENCE_MS, HANDS_FREE_NO_SPEECH_MS]);
+    nativeFake.emit("onRecordSilence");
+    await expect(p).resolves.toBe("hola desde whisper");
+    expect(events.map((e) => e.type)).toEqual(["start", "end", "transcribing", "result"]);
+    expect(nativeFake.listeners.get("onRecordSilence")?.size ?? 0).toBe(0);
+  });
+
+  it("si nadie habla: avisa «noSpeech», borra el audio y no transcribe", async () => {
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e), { handsFree: true });
+    await started();
+    nativeFake.emit("onRecordNoSpeech");
+    await expect(p).resolves.toBeNull();
+    expect(transcribeWithWhisper).not.toHaveBeenCalled();
+    expect(nativeFake.stopRecording).toHaveBeenCalledTimes(1);
+    expect(env.deleted.some((d) => /dictation-\d+\.wav$/.test(d))).toBe(true);
+    expect(events.map((e) => e.type)).toEqual(["start", "noSpeech"]);
+  });
+
+  it("cancelar: para sin transcribir, borra el audio y deja libre el dictado", async () => {
+    const p = startListening(undefined, { handsFree: true });
+    await started();
+    await cancelListening();
+    await expect(p).resolves.toBeNull();
+    expect(transcribeWithWhisper).not.toHaveBeenCalled();
+    expect(env.deleted.some((d) => /dictation-\d+\.wav$/.test(d))).toBe(true);
+    // Lo que llegue después ya no cuenta.
+    nativeFake.emit("onRecordSilence");
+    expect(transcribeWithWhisper).not.toHaveBeenCalled();
+  });
+
+  it("el dictado normal no usa el detector", async () => {
+    const p = startListening();
+    await flush();
+    expect(nativeFake.startRecordingHandsFree).not.toHaveBeenCalled();
+    nativeFake.emit("onRecordSilence");
+    await stopListening();
+    await expect(p).resolves.toBe("hola desde whisper");
+    expect(nativeFake.stopRecording).toHaveBeenCalledTimes(1);
+  });
+
+  it("con el reconocedor de Android, «nadie habló» es noSpeech y no un error", async () => {
+    env.modelSize = null;
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e), { handsFree: true });
+    await started();
+    nativeFake.emit("onError", { code: "6", message: "No speech input" });
+    await expect(p).resolves.toBeNull();
+    expect(events).toEqual([{ type: "noSpeech" }]);
+  });
+
+  it("en el dictado normal, el mismo fallo de Android sigue siendo un error", async () => {
+    env.modelSize = null;
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e));
+    await flush();
+    nativeFake.emit("onError", { code: "7", message: "No speech match" });
+    await expect(p).resolves.toBeNull();
+    expect(events[0]).toMatchObject({ type: "error", code: "7" });
+  });
+
+  it("sin la grabación que para sola (módulo viejo), el modo usa el reconocedor de Android", async () => {
+    nativeFake.startRecordingHandsFree = undefined;
+    const p = startListening(undefined, { handsFree: true });
+    await started();
+    expect(nativeFake.startRecording).not.toHaveBeenCalled();
+    nativeFake.emit("onResults", { text: "desde android" });
+    await expect(p).resolves.toBe("desde android");
+  });
+
+  it("el nativo para la grabación con el detector y avisa con onRecordSilence y onRecordNoSpeech", () => {
+    const kt = readFileSync(
+      join(__dirname, "..", "..", "modules", "voice-input", "android", "src", "main", "java", "expo", "modules", "voiceinput", "VoiceInputModule.kt"),
+      "utf8",
+    );
+    expect(kt).toContain('AsyncFunction("startRecordingHandsFree")');
+    expect(kt).toContain('"onRecordSilence", "onRecordNoSpeech"');
+    expect(kt).toContain("heard = vad.feed(buf, n)");
+    // El aviso sale DESPUÉS de cerrar el WAV: stopRecording lo entrega al instante.
+    const fin = kt.slice(kt.indexOf("writeWavHeader(out, dataBytes, rate)"));
+    expect(fin.indexOf("rec.finished.countDown()")).toBeLessThan(fin.indexOf('sendEvent("onRecordSilence"'));
   });
 });

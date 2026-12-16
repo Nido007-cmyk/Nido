@@ -1,0 +1,107 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * Modo conversación (manos libres) en el chat: une el bucle puro de
+ * src/voice/handsFree.ts con las piezas de verdad (dictado, lectura en voz
+ * alta, pantalla encendida, memoria) y con el envío del chat.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import {
+  startHandsFree,
+  type HandsFreeEndReason,
+  type HandsFreeSession,
+  type HandsFreeState,
+  type HandsFreeTurn,
+} from "../../voice/handsFree";
+import { cancelListening, startListening } from "../../voice/VoiceInput";
+import { speakAloud, stopSpeaking } from "../../voice/tts";
+
+export const HANDS_FREE_KEEP_AWAKE_TAG = "nido-hands-free";
+
+/**
+ * Antes de cada escucha: si Whisper está descargado pero no cabe en la
+ * memoria de ahora, suelta la voz Kokoro (se vuelve a abrir al hablar), para
+ * que el dictado use Whisper y no el reconocedor del teléfono.
+ */
+export async function makeRoomForListening(): Promise<void> {
+  const { whisperModelPresent } = await import("../../voice/VoiceInput");
+  if (!(await whisperModelPresent())) return;
+  const { whisperAsset, whisperFitsNow } = await import("../../voice/whisperDictation");
+  const { readRamSnapshot } = await import("../../inference/ramBudget");
+  const asset = whisperAsset();
+  if (!asset || whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) return;
+  const { kokoroEngine } = await import("../../voice/kokoro/engine");
+  await kokoroEngine.unload();
+}
+
+export interface UseHandsFreeOptions {
+  /** Envía lo dicho como un mensaje dictado y resuelve con cómo acabó el turno. */
+  submit: (text: string) => Promise<HandsFreeTurn>;
+  /** El dictado ocupa el micrófono y la memoria: el envío normal espera. */
+  setDictating: (busy: boolean) => void;
+  /** Texto de un aviso hablado, ya traducido. */
+  notice: (key: string) => string;
+}
+
+export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptions) {
+  const [state, setState] = useState<HandsFreeState>("idle");
+  const sessionRef = useRef<HandsFreeSession | null>(null);
+  // Las piezas cambian con cada render; el bucle siempre usa las últimas.
+  const submitRef = useRef(submit);
+  const noticeRef = useRef(notice);
+  submitRef.current = submit;
+  noticeRef.current = notice;
+
+  const end = useCallback((reason: HandsFreeEndReason = "user") => {
+    sessionRef.current?.end(reason);
+  }, []);
+
+  const start = useCallback(() => {
+    if (sessionRef.current?.isActive()) return;
+    const session = startHandsFree({
+      listen: async (onEvent) => {
+        setDictating(true);
+        try {
+          return await startListening(onEvent, { handsFree: true });
+        } finally {
+          setDictating(false);
+        }
+      },
+      cancelListen: cancelListening,
+      submit: (text) => submitRef.current(text),
+      speak: (text) => new Promise<void>((resolve) => void speakAloud(text, resolve)),
+      stopSpeaking,
+      notice: (key) => noticeRef.current(`chatScreen.handsFree.notice.${key}`),
+      prepareToListen: makeRoomForListening,
+      keepAwake: (on) => {
+        if (on) void activateKeepAwakeAsync(HANDS_FREE_KEEP_AWAKE_TAG).catch(() => {}); // silencio-justificado: sin bloqueo de pantalla el modo sigue; solo puede apagarse la pantalla
+        else void Promise.resolve(deactivateKeepAwake(HANDS_FREE_KEEP_AWAKE_TAG)).catch(() => {}); // silencio-justificado: soltar un bloqueo que no estaba no tiene nada que avisar
+      },
+      onState: setState,
+      onEnd: () => {
+        if (sessionRef.current === session) sessionRef.current = null;
+      },
+    });
+    sessionRef.current = session;
+  }, [setDictating]);
+
+  // En segundo plano no se escucha: el micrófono es de quien está delante.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active") sessionRef.current?.end("background");
+    });
+    return () => {
+      sub?.remove();
+      sessionRef.current?.end("unmount");
+    };
+  }, []);
+
+  return { state, start, end };
+}
