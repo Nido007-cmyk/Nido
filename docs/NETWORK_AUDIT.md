@@ -35,7 +35,7 @@ There is exactly **one download funnel**: `src/models/ModelManager.ts`
 calls `createDownloadResumable` from expo-file-system (two call
 sites), driven by `src/services/downloadManager.ts`. Every
 download in the app goes through it, and every destination comes
-from the signed catalog in `src/models/manifest.ts` — 41 `sha256`
+from the signed catalog in `src/models/manifest.ts` — 42 `sha256`
 fields and 18 pinned `revision` fields in that file today.
 
 | Surface | Destination | Trigger | Verification |

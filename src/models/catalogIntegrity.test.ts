@@ -249,6 +249,8 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       "nido-campo-e5": "CC BY 4.0 (NIDO)",
       "nido-viaje": "CC BY 4.0 (NIDO)",
       "nido-viaje-e5": "CC BY 4.0 (NIDO)",
+      // 0.1.150: mapa sin red de Tucson (datos de OpenStreetMap, ODbL).
+      "map-tucson": "ODbL 1.0 (OpenStreetMap contributors)",
     });
     // Capabilities enteras de los dos modelos requeridos (el LLM
     // por defecto y el embedding por defecto): roles, plantilla y
