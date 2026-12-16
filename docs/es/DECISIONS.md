@@ -67,19 +67,26 @@ archivo (y la [constitución](NIDO_CONSTITUTION.md) si toca una regla firme).
 
 - **Decisión:** registrar NIDO (`team.nido.app`, con la llave de firma propia de
   NIDO) en la Android Developer Console con una cuenta de distribución completa,
-  antes del despliegue global de Google en 2027.
+  antes de que el despliegue global de Google, que empieza en enero de 2027,
+  llegue a las descargas directas.
 - **Por qué:** desde el 30 de septiembre de 2026, en Brasil, Indonesia, Singapur
   y Tailandia los teléfonos certificados solo instalan apps de desarrolladores
   verificados desde las tiendas participantes; las descargas directas, como el
-  APK de GitHub de NIDO, todavía no están cubiertas, pero Google planea el
-  despliegue global en 2027 y recomienda registrar las apps que se distribuyen
-  fuera de Google Play
+  APK de GitHub de NIDO, todavía no están cubiertas. El despliegue global
+  empieza en enero de 2027 en colaboración con siete distribuidores de apps
+  (Google Play, Galaxy Store, Honor, Oppo, Xiaomi, Transsion y Vivo) y, a lo
+  largo de varios meses, se extiende poco a poco a todos los países y a todas
+  las fuentes de instalación
+  ([anuncio de noviembre de 2026](https://developer.android.com/blog/posts/android-developer-verification-2027)).
+  Google recomienda registrar ya las apps que se distribuyen fuera de Google
+  Play
   ([preguntas frecuentes](https://developer.android.com/developer-verification/guides/faq),
   [registro de apps en plataformas abiertas](https://developer.android.com/developer-verification/guides/open-source-app-registration)).
   Sin registro, la gente necesitaría un «flujo avanzado» con 24 horas de espera
   la primera vez, o `adb`, para instalar NIDO, y nadie hace eso en una
-  emergencia. Una cuenta gratuita de «distribución limitada» solo cubre 20
-  aparatos.
+  emergencia. Una cuenta gratuita de «distribución limitada» cubre hasta 50
+  aparatos (Google subió el límite desde 20 en noviembre de 2026), lo que
+  alcanza para pruebas pero no para descargas públicas.
 - **Coste:** 25 USD una sola vez y verificación de identidad del dueño.
 - **Se revisa si:** Google cambia las reglas.
 
