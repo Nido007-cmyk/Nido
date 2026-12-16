@@ -66,6 +66,17 @@ describe("parseMapPackMeta", () => {
     expect(parseMapPackMeta(rest)).toEqual({ ok: false, reason: "no-attribution" });
   });
 
+  it("nombrar a OpenStreetMap sin la forma canónica tampoco abre (ODbL)", () => {
+    expect(parseMapPackMeta({ ...GOOD, attribution: "Datos de OpenStreetMap" })).toEqual({
+      ok: false,
+      reason: "no-attribution",
+    });
+    expect(parseMapPackMeta({ ...GOOD, attribution: "OpenStreetMap contributors" })).toEqual({
+      ok: false,
+      reason: "no-attribution",
+    });
+  });
+
   it("un centro fuera del pack se sustituye por el centro de la zona", () => {
     const r = parseMapPackMeta({ ...GOOD, center: "10,50,3" });
     expect(r.ok && r.meta.center).toEqual({ lon: -3.7, lat: 40.45, zoom: 8 });

@@ -81,8 +81,12 @@ export function parseMapPackMeta(rows: Record<string, string>): MapPackMetaResul
   const bounds = parseBounds(rows.bounds);
   if (!bounds) return { ok: false, reason: "bad-bounds" };
   const attribution = (rows.attribution ?? "").trim();
-  // ODbL 4.3: el aviso de OpenStreetMap tiene que verse. Un pack sin él no se abre.
-  if (!/openstreetmap/i.test(attribution)) return { ok: false, reason: "no-attribution" };
+  // ODbL 4.3: el aviso de OpenStreetMap tiene que verse, y en su forma
+  // canónica «© OpenStreetMap contributors», que es la que el constructor
+  // escribe dentro de cada pack. Nombrar a OpenStreetMap de pasada no
+  // basta: un pack con otra cosa en ese campo no se abre.
+  if (!/©\s*openstreetmap\s+contributors/i.test(attribution))
+    return { ok: false, reason: "no-attribution" };
   const license = (rows.license ?? "").trim();
   if (!/odbl|open database license/i.test(license)) return { ok: false, reason: "no-license" };
 
