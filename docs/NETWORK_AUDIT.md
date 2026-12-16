@@ -44,6 +44,7 @@ fields and 18 pinned `revision` fields in that file today.
 | Embedding models | `huggingface.co` (CompendiumLabs bge-small) and the project's GitHub releases (multilingual e5) | The person's tap: turning on a search feature, or its card in Settings | SHA-256 per file in the catalog; pinned revision where the source is Hugging Face |
 | Knowledge packs | `github.com/Nido007-cmyk/Nido/releases` (knowledge-packs v17, v16, v6) | The person's tap on a pack in Settings | SHA-256 per file in the catalog |
 | Reading voice (Kokoro) | The model: `github.com/thewh1teagle/kokoro-onnx/releases` (model-files-v1.0, the fp16 file). The three voices: `huggingface.co` (onnx-community/Kokoro-82M-v1.0-ONNX) | The person's tap on its card in Settings › Voice | SHA-256 and size per file in the catalog; pinned revision for the voices |
+| Offline map packs | `github.com/Nido007-cmyk/Nido/releases` (map-packs), once the signed catalog lists one (none today) | The person's tap on a map in Map and compass | SHA-256 per file in the catalog, checked again before the pack is opened; showing the map, the GPS position and the compass make no network call at all |
 | Corpus indexes | `raw.githubusercontent.com/Nido007-cmyk/Nido` (`corpus-standard.json`, `corpus-full.json`) | The person's tap on a corpus download in Settings | SHA-256 per entry in the catalog |
 | A model the person adds from Hugging Face | `huggingface.co`, at the address the person supplies | The person's own add and download gestures | The trust gate: the download is checked against the SHA-256 the person confirms for that source before the model can load |
 | Opening a link | The system browser, outside the app | The person's tap, after the confirmation card | Not an app call: the app hands one allow-listed scheme to the OS and fetches nothing itself |
@@ -59,7 +60,7 @@ Internet request at all.
 | `fetch` / WebSocket / EventSource / XMLHttpRequest in `src/` and `App.tsx` | **None** (step 1 of the methodology returns no files) |
 | Uploads (`uploadAsync`), over-the-air updates (`expo-updates`) | **None** — neither the calls nor the package exist |
 | Telemetry / analytics / crash-reporting SDKs in `package.json` | **None** (step 5 returns no matches) |
-| Network in the 14 native modules | Only `nido-p2p`, and only local (below). The other 13 modules open no socket |
+| Network in the 16 native modules | Only `nido-p2p`, and only local (below). The other 15 modules open no socket; `nido-geo` uses the GPS receiver by satellite only and requests no network location and no assisted-GPS data |
 | Web search (Deep Research, answers) | Local: decomposition and retrieval run against the on-device model and the downloaded corpora. No web search anywhere |
 
 ## Result — local routes, declared as local

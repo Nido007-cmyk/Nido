@@ -1,0 +1,468 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import * as Clipboard from "expo-clipboard";
+import { Pressable } from "./components/Pressable";
+import { NidoIcon } from "./components/icons/NidoIcon";
+import { Toast } from "./Toast";
+import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
+import type { Colors } from "./theme/colors";
+import type { Typography } from "./theme/typography";
+import { calmShadows, calmSpacing } from "./theme/calm";
+import { impact, ImpactFeedbackStyle } from "../services/haptics";
+import { getDownloadState, startDownload, subscribeDownloads } from "../services/downloadManager";
+import { ModelManager } from "../models/ModelManager";
+import { formatBytes } from "../models/downloadErrors";
+import { displayLang } from "../utils/safeFormat";
+import type { CatalogModel } from "../models/manifest";
+import { useGeo } from "../maps/useGeo";
+import { openMapPack, type OpenMapPack } from "../maps/mbtiles";
+import { mapPacks, packCovers, rankMapPacks } from "../maps/mapPacks";
+import { boundsContain } from "../maps/tileMath";
+import { formatDecimal as formatLatLon, formatDms } from "../maps/coords";
+import { cardinalOf } from "../maps/heading";
+import { roundedAccuracyM, type GeoStatus } from "../maps/geoStatus";
+import { TileMapView } from "./maps/TileMapView";
+import { CompassRose } from "./maps/CompassRose";
+
+/**
+ * Mapas sin red: la pantalla. El mapa sale de un pack descargado (MBTiles
+ * firmado y comprobado antes de abrirlo), la posición del GPS del propio
+ * teléfono y el rumbo de su brújula. Nada de esta pantalla usa la red: la
+ * única descarga es la del pack, por el mismo embudo que los modelos.
+ */
+
+const modelManager = new ModelManager();
+
+type OpenState =
+  | { kind: "none" }
+  | { kind: "opening"; id: string }
+  | { kind: "open"; pack: OpenMapPack }
+  | { kind: "failed"; id: string };
+
+const STATUS_KEY: Record<GeoStatus, string> = {
+  checking: "mapScreen.status.checking",
+  "need-permission": "mapScreen.status.needPermission",
+  blocked: "mapScreen.status.blocked",
+  "approximate-only": "mapScreen.status.approximateOnly",
+  "gps-off": "mapScreen.status.gpsOff",
+  "no-gps": "mapScreen.status.noGps",
+  searching: "mapScreen.status.searching",
+  "last-known": "mapScreen.status.lastKnown",
+  live: "mapScreen.status.live",
+  error: "mapScreen.status.error",
+};
+
+export function MapScreen({ onClose }: { onClose: () => void }) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
+  const geo = useGeo(true);
+  const [toast, setToast] = useState<string | null>(null);
+  const [, setTick] = useState(0);
+  const [present, setPresent] = useState<Record<string, boolean>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [open, setOpen] = useState<OpenState>({ kind: "none" });
+  const [recenter, setRecenter] = useState(0);
+  const [showCredits, setShowCredits] = useState(false);
+  const openRef = useRef<OpenMapPack | null>(null);
+
+  const catalog = useMemo(() => mapPacks(), []);
+  const here = geo.fix ? { lat: geo.fix.latitude, lon: geo.fix.longitude } : null;
+  const ranked = useMemo(
+    () => rankMapPacks(catalog, here),
+    // Reordenar solo cuando la posición cambia de verdad (cada ~0,01°).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [catalog, here ? Math.round(here.lat * 100) : null, here ? Math.round(here.lon * 100) : null]
+  );
+
+  const refreshPresence = useCallback(async () => {
+    const next: Record<string, boolean> = {};
+    for (const asset of catalog) {
+      try {
+        next[asset.id] = (await modelManager.statusOf(asset)).present;
+      } catch (e) {
+        console.warn(`[maps] no se pudo comprobar ${asset.id}: ${e instanceof Error ? e.message : String(e)}`);
+        next[asset.id] = false;
+      }
+    }
+    setPresent(next);
+  }, [catalog]);
+
+  useEffect(() => {
+    void refreshPresence();
+    return subscribeDownloads(() => setTick((n) => n + 1));
+  }, [refreshPresence]);
+
+  // Sin elección del usuario, se enseña el primer pack descargado según el
+  // orden (el que cubre dónde estás, si lo hay).
+  const shownId = selectedId ?? ranked.find((p) => present[p.id])?.id ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+    const previous = openRef.current;
+    openRef.current = null;
+    if (previous) void previous.close();
+    const asset = shownId ? catalog.find((p) => p.id === shownId) : undefined;
+    if (!asset) {
+      setOpen({ kind: "none" });
+      return;
+    }
+    setOpen({ kind: "opening", id: asset.id });
+    void openMapPack(asset).then((res) => {
+      if (cancelled) {
+        if (res.ok) void res.pack.close();
+        return;
+      }
+      if (res.ok) {
+        openRef.current = res.pack;
+        setOpen({ kind: "open", pack: res.pack });
+      } else {
+        console.warn(`[maps] no se pudo abrir ${asset.id}: ${res.reason}${res.detail ? ` (${res.detail})` : ""}`);
+        setOpen({ kind: "failed", id: asset.id });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [shownId, catalog]);
+
+  useEffect(
+    () => () => {
+      const last = openRef.current;
+      openRef.current = null;
+      if (last) void last.close();
+    },
+    []
+  );
+
+  const handleClose = () => {
+    impact(ImpactFeedbackStyle.Light);
+    onClose();
+  };
+
+  const download = useCallback(
+    async (asset: CatalogModel) => {
+      impact(ImpactFeedbackStyle.Medium);
+      await startDownload(asset);
+      await refreshPresence();
+      if (!getDownloadState(asset.id)?.error) setSelectedId(asset.id);
+    },
+    [refreshPresence]
+  );
+
+  const remove = useCallback(
+    async (asset: CatalogModel) => {
+      impact(ImpactFeedbackStyle.Light);
+      if (open.kind === "open" && open.pack.id === asset.id) {
+        openRef.current = null;
+        await open.pack.close();
+        setOpen({ kind: "none" });
+      }
+      if (selectedId === asset.id) setSelectedId(null);
+      await modelManager.deleteModel(asset);
+      await refreshPresence();
+      setToast(t("mapScreen.packs.removed"));
+    },
+    [open, selectedId, refreshPresence, t]
+  );
+
+  const copyCoords = useCallback(async () => {
+    if (!geo.fix) return;
+    try {
+      await Clipboard.setStringAsync(formatLatLon(geo.fix.latitude, geo.fix.longitude));
+      setToast(t("mapScreen.action.copied"));
+    } catch (e) {
+      console.warn(`[maps] no se pudo copiar: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }, [geo.fix, t]);
+
+  const fix = geo.fix;
+  const pack = open.kind === "open" ? open.pack : null;
+  const outside = !!(pack && fix && !boundsContain(pack.meta.bounds, fix.longitude, fix.latitude));
+  const heading = geo.heading;
+  const headingDeg = heading ? (Number.isFinite(heading.declinationDeg) ? heading.trueDeg : heading.magneticDeg) : null;
+  const compassUnsure = heading && (heading.accuracy === "unreliable" || heading.accuracy === "low");
+
+  const statusAction = (() => {
+    switch (geo.status) {
+      case "need-permission":
+        return { label: t("mapScreen.action.allow"), onPress: () => void geo.requestPermission() };
+      case "approximate-only":
+        return { label: t("mapScreen.action.allowPrecise"), onPress: () => void geo.requestPermission() };
+      case "blocked":
+        return { label: t("mapScreen.action.openAppSettings"), onPress: geo.openAppSettings };
+      case "gps-off":
+        return { label: t("mapScreen.action.openGpsSettings"), onPress: geo.openGpsSettings };
+      default:
+        return null;
+    }
+  })();
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <NidoIcon name="compass" size={20} />
+          <Text style={styles.title} accessibilityRole="header">{t("mapScreen.title")}</Text>
+        </View>
+        <Pressable onPress={handleClose} hitSlop={8} style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.done")}>
+          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.body}>
+        <View style={styles.mapBox}>
+          {pack ? (
+            <TileMapView
+              pack={pack}
+              fix={fix}
+              headingDeg={headingDeg}
+              recenterSignal={recenter}
+              attribution={t("mapScreen.attribution")}
+              onOpenCredits={() => setShowCredits(true)}
+            />
+          ) : (
+            <View style={styles.mapEmpty}>
+              <Text style={styles.muted}>
+                {open.kind === "failed"
+                  ? t("mapScreen.map.openFailed")
+                  : open.kind === "opening"
+                    ? t("mapScreen.status.checking")
+                    : t("mapScreen.map.empty")}
+              </Text>
+            </View>
+          )}
+          <View style={styles.overlay} pointerEvents="box-none">
+            <View style={styles.roseWrap}>
+              <CompassRose headingDeg={headingDeg} size={64} />
+            </View>
+            {pack && fix ? (
+              <Pressable
+                onPress={() => setRecenter((n) => n + 1)}
+                style={styles.recenterBtn}
+                accessibilityRole="button"
+                accessibilityLabel={t("mapScreen.action.recenter")}
+              >
+                <Text style={styles.recenterText}>{t("mapScreen.action.recenter")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+        {outside ? <Text style={styles.notice}>{t("mapScreen.map.outside")}</Text> : null}
+
+        <View style={styles.card}>
+          <Text style={styles.cardText} accessibilityLiveRegion="polite">{t(STATUS_KEY[geo.status])}</Text>
+          {statusAction ? (
+            <Pressable onPress={statusAction.onPress} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={statusAction.label}>
+              <Text style={styles.actionText}>{statusAction.label}</Text>
+            </Pressable>
+          ) : null}
+          {fix ? (
+            <>
+              <Text style={styles.coords} selectable>{formatLatLon(fix.latitude, fix.longitude)}</Text>
+              <Text style={styles.cardText} selectable>{formatDms(fix.latitude, fix.longitude)}</Text>
+              <Text style={styles.muted}>{t("mapScreen.gps.accuracy", { meters: roundedAccuracyM(fix.accuracyM) })}</Text>
+              {typeof fix.mslAltitudeM === "number" ? (
+                <Text style={styles.muted}>{t("mapScreen.gps.altitudeMsl", { meters: Math.round(fix.mslAltitudeM) })}</Text>
+              ) : typeof fix.ellipsoidAltitudeM === "number" ? (
+                <Text style={styles.muted}>{t("mapScreen.gps.altitudeEllipsoid", { meters: Math.round(fix.ellipsoidAltitudeM) })}</Text>
+              ) : null}
+              {typeof fix.speedMps === "number" && fix.speedMps > 0.5 ? (
+                <Text style={styles.muted}>{t("mapScreen.gps.speed", { kmh: Math.round(fix.speedMps * 3.6) })}</Text>
+              ) : null}
+              <Pressable onPress={() => void copyCoords()} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.action.copy")}>
+                <Text style={styles.actionText}>{t("mapScreen.action.copy")}</Text>
+              </Pressable>
+            </>
+          ) : null}
+          {geo.gps ? (
+            <Text style={styles.muted}>{t("mapScreen.gps.satellites", { used: geo.gps.satellitesUsed, visible: geo.gps.satellitesVisible })}</Text>
+          ) : null}
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{t("mapScreen.compass.title")}</Text>
+          {!geo.hasCompass ? (
+            <Text style={styles.cardText}>{t("mapScreen.compass.none")}</Text>
+          ) : heading && headingDeg !== null ? (
+            <>
+              <Text style={styles.coords}>
+                {t("mapScreen.compass.heading", {
+                  degrees: Math.round(headingDeg) % 360,
+                  cardinal: t(`mapScreen.cardinal.${cardinalOf(headingDeg)}`),
+                })}
+              </Text>
+              <Text style={styles.muted}>
+                {Number.isFinite(heading.declinationDeg) ? t("mapScreen.compass.trueNorth") : t("mapScreen.compass.magneticNorth")}
+              </Text>
+              {compassUnsure ? <Text style={styles.notice}>{t("mapScreen.compass.calibrate")}</Text> : null}
+            </>
+          ) : (
+            <Text style={styles.muted}>{t("mapScreen.status.checking")}</Text>
+          )}
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{t("mapScreen.packs.title")}</Text>
+          {ranked.length === 0 ? <Text style={styles.cardText}>{t("mapScreen.packs.none")}</Text> : null}
+          {ranked.map((asset) => {
+            const dl = getDownloadState(asset.id);
+            const isPresent = present[asset.id] ?? false;
+            const covers = here ? packCovers(asset, here.lat, here.lon) : false;
+            const showing = shownId === asset.id && open.kind === "open";
+            return (
+              <View key={asset.id} style={styles.packRow}>
+                <Text style={styles.packName}>{asset.label}</Text>
+                {asset.description ? <Text style={styles.muted}>{asset.description}</Text> : null}
+                {covers ? <Text style={styles.covers}>{t("mapScreen.packs.covers")}</Text> : null}
+                {dl?.downloading ? (
+                  <Text style={styles.muted}>{t("mapScreen.packs.downloading", { percent: Math.round((dl.progress ?? 0) * 100) })}</Text>
+                ) : null}
+                {dl?.error && !dl.downloading ? (
+                  <Text style={styles.notice}>{t("mapScreen.packs.failed", { error: dl.error })}</Text>
+                ) : null}
+                <View style={styles.packActions}>
+                  {isPresent ? (
+                    <>
+                      {showing ? (
+                        <Text style={styles.covers}>{t("mapScreen.packs.showing")}</Text>
+                      ) : (
+                        <Pressable onPress={() => setSelectedId(asset.id)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.use")}: ${asset.label}`}>
+                          <Text style={styles.actionText}>{t("mapScreen.packs.use")}</Text>
+                        </Pressable>
+                      )}
+                      <Pressable onPress={() => void remove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
+                        <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
+                      </Pressable>
+                    </>
+                  ) : dl?.downloading ? null : (
+                    <Pressable onPress={() => void download(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}>
+                      <Text style={styles.actionText}>{t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+
+        {showCredits ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{t("mapScreen.credits.title")}</Text>
+            <Text style={styles.cardText}>{t("mapScreen.credits.body")}</Text>
+            {pack?.meta.osmDataDate ? <Text style={styles.muted}>{t("mapScreen.credits.date", { date: pack.meta.osmDataDate })}</Text> : null}
+            <Text style={styles.muted}>{t("mapScreen.credits.where")}</Text>
+            {pack ? (
+              <>
+                <Text style={styles.muted}>{t("mapScreen.credits.pack")}</Text>
+                <Text style={styles.muted} selectable>{pack.meta.attribution}</Text>
+                <Text style={styles.muted} selectable>{pack.meta.license}</Text>
+              </>
+            ) : null}
+            <Pressable onPress={() => setShowCredits(false)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.action.closeCredits")}>
+              <Text style={styles.actionText}>{t("mapScreen.action.closeCredits")}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable onPress={() => setShowCredits(true)} style={styles.linkBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.action.credits")}>
+            <Text style={styles.linkText}>{t("mapScreen.action.credits")}</Text>
+          </Pressable>
+        )}
+
+        <Text style={styles.offline}>{t("mapScreen.offline")}</Text>
+      </ScrollView>
+      <Toast message={toast} onHide={() => setToast(null)} />
+    </View>
+  );
+}
+
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.bg.black },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: calmSpacing.comfortable,
+      paddingVertical: calmSpacing.comfortable,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border.default,
+      backgroundColor: colors.bg.cardElevated,
+      ...calmShadows.none,
+    },
+    headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
+    title: { ...typography.ui.title, color: colors.text.heading },
+    closeBtn: {
+      paddingHorizontal: calmSpacing.cozy,
+      paddingVertical: calmSpacing.tight,
+      borderRadius: 9999,
+      minHeight: 48,
+      justifyContent: "center",
+      backgroundColor: k.accentSoft,
+    },
+    closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    body: { padding: calmSpacing.comfortable, gap: calmSpacing.comfortable, paddingBottom: calmSpacing.generous },
+    mapBox: {
+      height: 340,
+      borderRadius: 16,
+      overflow: "hidden",
+      borderWidth: 1,
+      borderColor: colors.border.default,
+      backgroundColor: colors.bg.cardElevated,
+    },
+    mapEmpty: { flex: 1, alignItems: "center", justifyContent: "center", padding: calmSpacing.comfortable },
+    overlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, justifyContent: "space-between", padding: calmSpacing.cozy },
+    roseWrap: { alignSelf: "flex-end" },
+    recenterBtn: {
+      alignSelf: "flex-start",
+      minHeight: 48,
+      justifyContent: "center",
+      paddingHorizontal: calmSpacing.comfortable,
+      borderRadius: 9999,
+      backgroundColor: k.accentSoft,
+      marginBottom: calmSpacing.generous,
+    },
+    recenterText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    card: {
+      padding: calmSpacing.comfortable,
+      borderRadius: 16,
+      gap: calmSpacing.tight,
+      borderWidth: 1,
+      borderColor: colors.border.default,
+      backgroundColor: colors.bg.cardElevated,
+    },
+    cardTitle: { ...typography.ui.title, color: colors.text.heading },
+    cardText: { ...typography.ui.body, color: colors.text.primary },
+    coords: { ...typography.ui.title, color: colors.text.heading },
+    muted: { ...typography.ui.caption, color: colors.text.secondary },
+    notice: { ...typography.ui.caption, color: k.accentText },
+    covers: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    actionBtn: {
+      alignSelf: "flex-start",
+      minHeight: 48,
+      justifyContent: "center",
+      paddingHorizontal: calmSpacing.comfortable,
+      borderRadius: 9999,
+      backgroundColor: k.accentSoft,
+    },
+    actionText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    packRow: { gap: calmSpacing.tight, paddingTop: calmSpacing.cozy, borderTopWidth: 1, borderTopColor: colors.border.default },
+    packName: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
+    packActions: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.cozy, alignItems: "center" },
+    linkBtn: { minHeight: 48, justifyContent: "center", alignSelf: "flex-start" },
+    linkText: { ...typography.ui.caption, color: k.accentText, textDecorationLine: "underline" },
+    offline: { ...typography.ui.caption, color: colors.text.secondary },
+  });
+};

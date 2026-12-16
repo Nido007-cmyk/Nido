@@ -71,6 +71,9 @@ const SIGNED_FIELDS = [
   // 0.1.126: el enlace del proyector de visión con su modelo. Una entrada
   // sin él se canoniza igual que antes (los campos ausentes no entran).
   "projectorFor",
+  // Mapas sin red: la zona que cubre un pack de mapa. Igual que arriba,
+  // una entrada sin ella se canoniza como antes.
+  "mapBounds",
 ] as const;
 
 /**

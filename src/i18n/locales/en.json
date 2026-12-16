@@ -64,7 +64,8 @@
       "vision": "Vision",
       "projector": "Projector",
       "tts": "Read aloud",
-      "voice": "Reading voice"
+      "voice": "Reading voice",
+      "map": "Map"
     },
     "default": "Default",
     "compat": {
@@ -550,7 +551,8 @@
       "memory": "My Memory",
       "settings": "Settings",
       "telemetry": "Execution Telemetry",
-      "about": "About & Info"
+      "about": "About & Info",
+      "map": "Map and compass"
     },
     "inputPlaceholder": "Ask anything…",
     "scrollToBottom": "Go to the end of the conversation",
@@ -2663,5 +2665,85 @@
       "why": "What happened (write it here)",
       "foot": "Version"
     }
+  },
+  "mapScreen": {
+    "title": "Map and compass",
+    "offline": "Works offline: the map comes from the downloaded pack and your position from the phone's GPS. Your position is never sent or saved.",
+    "status": {
+      "checking": "Checking the GPS.",
+      "needPermission": "To show you on the map, NIDO needs location permission. Your position stays on the phone.",
+      "blocked": "Location permission is turned off for NIDO. You can turn it on in the app's settings.",
+      "approximateOnly": "You allowed approximate location only. The GPS needs precise location to show where you are.",
+      "gpsOff": "The phone's GPS is off.",
+      "noGps": "This phone has no GPS. The compass and downloaded maps still work.",
+      "searching": "Looking for satellites. Outdoors under a clear sky it is quicker.",
+      "lastKnown": "Last known position. Waiting for a new one.",
+      "live": "GPS position",
+      "error": "The GPS did not respond. Close the map and open it again."
+    },
+    "action": {
+      "allow": "Allow location",
+      "allowPrecise": "Allow precise location",
+      "openAppSettings": "Open app settings",
+      "openGpsSettings": "Turn on GPS",
+      "copy": "Copy coordinates",
+      "copied": "Coordinates copied",
+      "recenter": "Center on me",
+      "credits": "Map credits",
+      "closeCredits": "Close credits"
+    },
+    "gps": {
+      "satellites": "{{used}} of {{visible}} satellites",
+      "accuracy": "Accuracy: {{meters}} m",
+      "altitudeMsl": "Altitude: {{meters}} m above sea level",
+      "altitudeEllipsoid": "GPS height: {{meters}} m (above the ellipsoid, not above sea level)",
+      "speed": "Speed: {{kmh}} km/h"
+    },
+    "compass": {
+      "title": "Compass",
+      "heading": "{{degrees}}° {{cardinal}}",
+      "trueNorth": "True north",
+      "magneticNorth": "Magnetic north. Without a position it cannot be corrected to true north.",
+      "calibrate": "The compass is unsure. Move the phone in a figure eight and keep it away from metal and magnets.",
+      "none": "This phone has no compass.",
+      "a11y": "Compass: {{degrees}} degrees, {{cardinal}}"
+    },
+    "cardinal": {
+      "n": "N",
+      "ne": "NE",
+      "e": "E",
+      "se": "SE",
+      "s": "S",
+      "sw": "SW",
+      "w": "W",
+      "nw": "NW"
+    },
+    "map": {
+      "empty": "No map downloaded yet. The GPS and compass still work.",
+      "openFailed": "This map could not be opened. Delete it and download it again.",
+      "outside": "You are outside this map.",
+      "a11y": "Map of {{name}}. Drag to move it, pinch to zoom in or out.",
+      "you": "Your position"
+    },
+    "packs": {
+      "title": "Maps to download",
+      "none": "There are no maps in the catalog yet. When they are published they will appear here, to download once and use offline.",
+      "covers": "Covers where you are",
+      "download": "Download ({{size}})",
+      "downloading": "Downloading: {{percent}}%",
+      "use": "Show on the map",
+      "showing": "On screen",
+      "remove": "Delete",
+      "removed": "Map deleted",
+      "failed": "The download failed: {{error}}"
+    },
+    "credits": {
+      "title": "Map data",
+      "body": "Map data © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. NIDO draws the map images from that data.",
+      "date": "OpenStreetMap data from {{date}}.",
+      "where": "Full license and credits: openstreetmap.org/copyright",
+      "pack": "What the map itself says:"
+    },
+    "attribution": "© OpenStreetMap contributors"
   }
 }

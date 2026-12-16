@@ -1,0 +1,24 @@
+// MIT License
+// Copyright (c) 2026 NIDO contributors
+// See LICENSE file for details.
+//
+// Stub de nido-geo (GPS y brújula del teléfono) para Jest: el módulo pide
+// su parte nativa al usarse y el stub universal de expo-modules-core la
+// haría parecer presente. Aquí el aparato no tiene GPS ni brújula.
+const sub = { remove: () => {} };
+module.exports = {
+  isAvailable: () => false,
+  hasGps: () => false,
+  isGpsEnabled: () => false,
+  locationPermission: () => "denied",
+  hasCompass: () => false,
+  declination: () => NaN,
+  startLocation: jest.fn(() => "unavailable"),
+  stopLocation: jest.fn(() => {}),
+  startHeading: jest.fn(() => "unavailable"),
+  stopHeading: jest.fn(() => {}),
+  openLocationSettings: jest.fn(() => false),
+  addLocationListener: jest.fn(() => sub),
+  addGpsStatusListener: jest.fn(() => sub),
+  addHeadingListener: jest.fn(() => sub),
+};

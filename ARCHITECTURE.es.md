@@ -43,7 +43,7 @@ saber qué hace, lee `README.es.md`; para compilarla, `AGENTS.es.md`.
 
 - **Carcasa**: Expo (React Native 0.86, React 19) con TypeScript,
   compilada como app nativa a medida. No puede correr en Expo Go:
-  la app trae catorce módulos nativos propios (abajo) además de la
+  la app trae dieciséis módulos nativos propios (abajo) además de la
   inferencia nativa.
 - **Inferencia**: `llama.rn` (los bindings de llama.cpp para React
   Native) ejecuta modelos GGUF en el aparato, con los pesos
@@ -175,11 +175,13 @@ aprobación: nada de otro teléfono se ejecuta sin aprobación.
 
 ## Módulos nativos
 
-Catorce módulos locales bajo `modules/` cubren lo que React Native
+Dieciséis módulos locales bajo `modules/` cubren lo que React Native
 no alcanza: `bundled-assets` (copia a disco los paquetes que viajan
 en el APK), `download-wake-lock`, `exact-alarm`, `nido-cpr` (el
 metrónomo de la práctica de RCP y el medidor de ritmo por cámara),
-`nido-keyvault`, `nido-launch` (accesos directos, destino de
+`nido-geo` (mapas sin red: el GPS solo por satélites y la brújula; no
+se envía ni se guarda nada), `nido-keyvault`, `nido-kokoro` (la voz de
+lectura Kokoro, sintetizada en el teléfono), `nido-launch` (accesos directos, destino de
 compartir y el mosaico de ajustes rápidos), `nido-notify`,
 `nido-ocr`, `nido-p2p` (el transporte Bluetooth; la criptografía
 vive en `src/p2p/`), `nido-pdf-text`, `nido-secure-dialog`,
@@ -223,7 +225,8 @@ src/
   ui/                     pantallas y componentes
   services/               historial de chat, importación de documentos, citas, investigación
   voice/ cpr/ notify/     voz de entrada y salida, práctica de RCP, notificaciones
-modules/                  los catorce módulos nativos locales
+  maps/                   mapas sin red: lector de packs, cálculo de teselas, estado del GPS y la brújula
+modules/                  los dieciséis módulos nativos locales
 knowledge-packs/          las fuentes de los paquetes y el libro de releases
 assets/corpus/            el corpus inicial integrado
 docs/                     documentos de diseño, seguridad y producto

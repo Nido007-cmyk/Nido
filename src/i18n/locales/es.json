@@ -80,7 +80,8 @@
       "speech": "Voz",
       "vision": "Visión",
       "tts": "Lectura",
-      "voice": "Voz de lectura"
+      "voice": "Voz de lectura",
+      "map": "Mapa"
     },
     "loadingModel": "Cargando modelo…",
     "removeAssetButton": "Eliminar recurso",
@@ -128,7 +129,8 @@
       "myDocuments": "Mis documentos",
       "prompts": "Ideas de prompts",
       "settings": "Ajustes",
-      "telemetry": "Telemetría de ejecución"
+      "telemetry": "Telemetría de ejecución",
+      "map": "Mapa y brújula"
     },
     "hideReasoning": "Ocultar razonamiento",
     "indexingKnowledgeBase": "Indexando conocimiento nuevo para buscar sin internet…",
@@ -2663,5 +2665,85 @@
       "why": "Qué pasó (escríbelo aquí)",
       "foot": "Versión"
     }
+  },
+  "mapScreen": {
+    "title": "Mapa y brújula",
+    "offline": "Funciona sin conexión: el mapa sale del paquete descargado y la posición, del GPS del teléfono. Tu posición no se envía ni se guarda.",
+    "status": {
+      "checking": "Comprobando el GPS.",
+      "needPermission": "Para verte en el mapa, NIDO necesita permiso de ubicación. Tu posición se queda en el teléfono.",
+      "blocked": "El permiso de ubicación está desactivado para NIDO. Puedes activarlo en los ajustes de la app.",
+      "approximateOnly": "Diste solo la ubicación aproximada. El GPS necesita la precisa para mostrar dónde estás.",
+      "gpsOff": "El GPS del teléfono está apagado.",
+      "noGps": "Este teléfono no tiene GPS. La brújula y los mapas descargados funcionan igual.",
+      "searching": "Buscando satélites. Al aire libre y con el cielo despejado tarda menos.",
+      "lastKnown": "Última posición conocida. Esperando una nueva.",
+      "live": "Posición del GPS",
+      "error": "El GPS no respondió. Cierra el mapa y vuelve a abrirlo."
+    },
+    "action": {
+      "allow": "Permitir ubicación",
+      "allowPrecise": "Dar ubicación precisa",
+      "openAppSettings": "Abrir ajustes de la app",
+      "openGpsSettings": "Encender el GPS",
+      "copy": "Copiar coordenadas",
+      "copied": "Coordenadas copiadas",
+      "recenter": "Centrar en mí",
+      "credits": "Créditos del mapa",
+      "closeCredits": "Cerrar créditos"
+    },
+    "gps": {
+      "satellites": "{{used}} de {{visible}} satélites",
+      "accuracy": "Precisión: {{meters}} m",
+      "altitudeMsl": "Altitud: {{meters}} m sobre el nivel del mar",
+      "altitudeEllipsoid": "Altura del GPS: {{meters}} m (sobre el elipsoide, no sobre el nivel del mar)",
+      "speed": "Velocidad: {{kmh}} km/h"
+    },
+    "compass": {
+      "title": "Brújula",
+      "heading": "{{degrees}}° {{cardinal}}",
+      "trueNorth": "Norte verdadero",
+      "magneticNorth": "Norte magnético. Sin posición no se puede corregir al verdadero.",
+      "calibrate": "La brújula no está segura. Mueve el teléfono dibujando un ocho en el aire y aléjalo de metales e imanes.",
+      "none": "Este teléfono no tiene brújula.",
+      "a11y": "Brújula: {{degrees}} grados, {{cardinal}}"
+    },
+    "cardinal": {
+      "n": "N",
+      "ne": "NE",
+      "e": "E",
+      "se": "SE",
+      "s": "S",
+      "sw": "SO",
+      "w": "O",
+      "nw": "NO"
+    },
+    "map": {
+      "empty": "No hay ningún mapa descargado. El GPS y la brújula funcionan igual.",
+      "openFailed": "No se pudo abrir este mapa. Bórralo y vuelve a descargarlo.",
+      "outside": "Estás fuera de este mapa.",
+      "a11y": "Mapa de {{name}}. Arrastra para moverlo, pellizca para acercar o alejar.",
+      "you": "Tu posición"
+    },
+    "packs": {
+      "title": "Mapas para descargar",
+      "none": "Todavía no hay mapas en el catálogo. Cuando se publiquen aparecerán aquí para descargarlos una vez y usarlos sin conexión.",
+      "covers": "Cubre dónde estás",
+      "download": "Descargar ({{size}})",
+      "downloading": "Descargando: {{percent}} %",
+      "use": "Ver en el mapa",
+      "showing": "En pantalla",
+      "remove": "Borrar",
+      "removed": "Mapa borrado",
+      "failed": "La descarga falló: {{error}}"
+    },
+    "credits": {
+      "title": "Datos del mapa",
+      "body": "Datos del mapa © colaboradores de OpenStreetMap, con la licencia Open Database License (ODbL) 1.0. NIDO dibuja las imágenes del mapa a partir de esos datos.",
+      "date": "Datos de OpenStreetMap del {{date}}.",
+      "where": "Licencia y créditos completos: openstreetmap.org/copyright",
+      "pack": "Lo que dice el propio mapa:"
+    },
+    "attribution": "© colaboradores de OpenStreetMap"
   }
 }

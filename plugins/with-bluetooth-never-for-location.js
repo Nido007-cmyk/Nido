@@ -14,7 +14,14 @@
  * quiere saber dónde estás, solo quién está cerca hablando NIDO).
  *
  * En API < 31 el discovery clásico sí exige ACCESS_FINE_LOCATION a nivel
- * de plataforma: ese permiso se sigue declarando y pidiendo solo ahí.
+ * de plataforma: el P2P lo pide solo ahí (NidoP2PManager.missingPermissions).
+ *
+ * Mapas sin red (2026-12-16): el permiso de ubicación ya no lleva tope de
+ * versión, porque la pantalla del mapa lee el GPS del propio teléfono
+ * (modules/nido-geo, solo satélites) en cualquier Android. Lo pide solo esa
+ * pantalla, al abrirla, y la posición no sale del teléfono ni se guarda.
+ * El Bluetooth sigue sin usar la ubicación: BLUETOOTH_SCAN conserva
+ * neverForLocation.
  */
 const { withAndroidManifest } = require("@expo/config-plugins");
 
@@ -22,16 +29,14 @@ const SCAN = "android.permission.BLUETOOTH_SCAN";
 // 0.1.47: los permisos Bluetooth antiguos solo hacen falta hasta Android 11
 // (API 30); desde Android 12 los sustituyen SCAN/CONNECT/ADVERTISE.
 const LEGACY_BT = new Set(["android.permission.BLUETOOTH", "android.permission.BLUETOOTH_ADMIN"]);
-const FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION";
-const COARSE_LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
 
 /**
  * Transformación pura del manifiesto (testeable sin Expo).
  * - BLUETOOTH_SCAN → neverForLocation (API 31+).
- * - ACCESS_FINE/COARSE_LOCATION → maxSdkVersion="30": solo se piden en
- *   API < 31 (NidoP2PManager.missingPermissions), así que en Android 12+
- *   la app ni siquiera declara ubicación (auditoría 2026-10-10, L7).
- *   No se pisa un maxSdkVersion ya fijado si es menor.
+ * - BLUETOOTH y BLUETOOTH_ADMIN → maxSdkVersion="30" (0.1.47). No se pisa
+ *   un maxSdkVersion ya fijado si es menor.
+ * - La ubicación no se toca: desde los mapas sin red la usa el GPS en todas
+ *   las versiones (antes iba con tope 30, auditoría 2026-10-10, L7).
  */
 function applyBluetoothLocationFlags(manifest) {
   const perms = manifest["uses-permission"] || [];
@@ -40,7 +45,7 @@ function applyBluetoothLocationFlags(manifest) {
     const name = p.$["android:name"];
     if (name === SCAN) {
       p.$["android:usesPermissionFlags"] = "neverForLocation";
-    } else if (name === FINE_LOCATION || name === COARSE_LOCATION || LEGACY_BT.has(name)) {
+    } else if (LEGACY_BT.has(name)) {
       const current = Number(p.$["android:maxSdkVersion"]);
       if (!Number.isInteger(current) || current > 30) {
         p.$["android:maxSdkVersion"] = "30";

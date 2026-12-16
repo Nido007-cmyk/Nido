@@ -1,0 +1,126 @@
+# Offline maps, GPS and compass
+
+*Spanish version: [docs/es/MAPS.md](es/MAPS.md).*
+
+Map and compass (side menu) shows a map you downloaded once, your
+position from the phone's own GPS and the compass heading, with no
+connection at all.
+
+## What "offline" means here
+
+- **The map is a package.** A map pack is one MBTiles file (SQLite) with
+  the map already drawn as PNG tiles. It is downloaded once, through the
+  same download funnel as models and knowledge packs
+  (`src/services/downloadManager.ts`), from the project's GitHub releases,
+  and its SHA-256 is checked against the signed catalog. Before opening it,
+  `src/maps/mbtiles.ts` checks the file again (`assertTrustedModelFile`);
+  a pack that fails is not opened.
+- **Using the map touches no network.** The viewer
+  (`src/ui/maps/TileMapView.tsx`) reads tiles from that file and nothing
+  else: there is no tile server, no style URL, no font or sprite download
+  and no map SDK. Nothing in `src/maps/` or `src/ui/maps/` imports a
+  network API (`docs/NETWORK_AUDIT.md`).
+- **GPS by satellite only.** `modules/nido-geo` asks Android's
+  `GPS_PROVIDER` only. It never uses the network location provider or
+  Google Play Services, and it does not request assisted-GPS data, so the
+  first fix can take a minute or more in the open air (the screen says so
+  while it searches). The phone's own system may still keep or fetch its
+  satellite assistance data on its own; that is outside NIDO.
+- **Compass on the device.** The heading comes from the rotation vector
+  sensor (or accelerometer and magnetometer when the phone has no rotation
+  vector), and the correction from magnetic to true north uses Android's
+  built-in World Magnetic Model (`GeomagneticField`), with no download.
+
+## Privacy
+
+- Location is used only while Map and compass is open and the app is in
+  the foreground. Leaving the screen, or sending the app to the
+  background, stops the GPS and the compass.
+- The position lives in memory. It is not sent anywhere, not saved, not
+  written to the conversation, memory or any log. Copying the coordinates
+  is the person's own tap.
+- The permission is asked the first time the person taps "Allow
+  location". Refusing it leaves the downloaded maps and the compass
+  working. "Approximate" location is not enough for the GPS, and the
+  screen explains that.
+- Permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`, now on
+  every API level (`scripts/permissions-census.json`). Bluetooth keeps
+  asking for location only on Android 11 and earlier, and its scan on
+  Android 12+ stays `neverForLocation`.
+
+## Pack format
+
+`scripts/build-map-pack.py` writes it and `src/maps/mapPackMeta.ts`
+checks it before the map opens. Table `metadata`:
+
+| Key | Value |
+|---|---|
+| `nido_format`, `nido_format_version` | `nido-map-pack`, `1` |
+| `format`, `tile_size` | `png`, `512` (drawn at 256 points: zoom levels mean the same as on openstreetmap.org) |
+| `minzoom`, `maxzoom` | up to 17; the viewer zooms 2 more levels past the pack |
+| `bounds`, `center` | `W,S,E,N` and `lon,lat,zoom` |
+| `attribution` | must name OpenStreetMap, or the app refuses the pack |
+| `license` | must name the ODbL, or the app refuses the pack |
+| `osm_data_date`, `source`, `builder`, `tile_count` | provenance shown in the credits |
+
+Table `tiles` is standard MBTiles 1.3 (TMS rows). What is drawn: land,
+water, parks and woods, roads by class, railways, buildings from zoom 15,
+place names, and from zoom 14 hospitals, clinics, pharmacies, police,
+fire stations, defibrillators and drinking water.
+
+The builder is reproducible: the same extract, parameters and Pillow
+version give the same bytes. `scripts/check-map-pack-builder.py` (in CI)
+builds the synthetic area in `scripts/fixtures/map-pack/` (invented data,
+not OpenStreetMap) twice and compares, and `src/maps/builderMetadata.test.ts`
+runs the builder's metadata through the app's own validator.
+
+## OpenStreetMap and the ODbL
+
+The data is © OpenStreetMap contributors under the Open Database License
+1.0. The tiles are a Produced Work, so the obligation is attribution:
+
+- on screen, "© OpenStreetMap contributors" is always visible over the
+  map, and tapping it opens the credits (license, data date, source);
+- inside every pack (`attribution`, `license`, `osm_data_date`, `source`);
+- next to every pack in its release (`map-<id>-LICENSE-ATTRIBUTION.txt`);
+- in `ATTRIBUTION.md`.
+
+The filtered extract used to draw the tiles (a derivative database) is
+not published anywhere.
+
+## How the house publishes a map
+
+1. Run **Map pack (offline maps)** (`.github/workflows/map-pack.yml`) by
+   hand with the area (`W,S,E,N`), zooms, a pack id, a name and a
+   Geofabrik or planet.openstreetmap.org `.osm.pbf` URL (and its SHA-256
+   if you have it). It checks the builder, cuts and filters the area with
+   osmium, draws the tiles and uploads `map-<id>.mbtiles`, its summary JSON
+   and its license notice to a **draft** release `map-packs-vN`. There is
+   no signing key in the workflow.
+2. Look at the pack (any MBTiles viewer, or the summary) and publish the
+   release.
+3. Paste the catalog entry from the job summary into
+   `src/models/manifest.ts` and sign locally with
+   `scripts/sign-manifest.mjs`. Its shape:
+
+```ts
+{
+  id: "map-<id>",
+  kind: "map",
+  format: "mbtiles-raster",
+  label: "<name>",
+  filename: "maps/map-<id>.mbtiles",
+  sizeBytes: <size_bytes>,
+  sha256: "<sha256>",
+  sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-vN/map-<id>.mbtiles",
+  license: "ODbL 1.0 (OpenStreetMap contributors)",
+  description: "Offline map of <name> from OpenStreetMap data of <date>.",
+  required: false,
+  mapBounds: [W, S, E, N],
+}
+```
+
+`mapBounds` is inside the signature (`SIGNED_FIELDS`), so the app can say
+whether a pack covers you before you download it. When the first map is
+in the catalog, remove `"map"` from `NOT_YET_IN_CATALOG` in
+`src/i18n/catalogKindLabels.test.ts`.

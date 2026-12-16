@@ -92,7 +92,7 @@ Declarados en `app.json` (merge al manifiesto):
 
 - `BLUETOOTH`, `BLUETOOTH_ADMIN` (legacy)
 - `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` (API 31+)
-- `ACCESS_FINE_LOCATION` (discovery en API < 31)
+- `ACCESS_FINE_LOCATION` (discovery en API < 31; desde el 2026-12-16 se declara en todas las versiones porque los mapas sin red usan el GPS, pero el Bluetooth solo lo pide en API < 31)
 
 En ejecución, `requestPermissions()` los pide antes de discovery/servidor;
 sin ellos el transporte lanza errores claros en español (no finge).

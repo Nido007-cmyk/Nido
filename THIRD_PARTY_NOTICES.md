@@ -9,7 +9,7 @@ The list covers every package that `package-lock.json` does not mark as developm
 
 AI models are not part of the app: they are downloaded separately and keep their own licenses. Two of NIDO's own knowledge packs ship inside the APK since 0.1.95 (NIDO Essentials and NIDO Local, CC BY 4.0); the other packs are downloaded separately. All of them keep their own licenses (see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher, ONNX Runtime and their dependencies) do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as `android-runtime-dependencies.txt` (see below).
 
-Source: `package-lock.json sha256:50aecd70769f` · 591 packages.
+Source: `package-lock.json sha256:43c8f7780e73` · 593 packages.
 
 ## License elections
 
@@ -445,6 +445,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | modules/download-wake-lock | 0.1.0 | MIT (NIDO's own module) |
 | modules/exact-alarm | 0.1.0 | MIT (NIDO's own module) |
 | modules/nido-cpr | 0.1.0 | MIT (NIDO's own module) |
+| modules/nido-geo | 0.1.0 | MIT (NIDO's own module) |
 | modules/nido-keyvault | 0.1.0 | MIT (NIDO's own module) |
 | modules/nido-kokoro | 0.1.0 | MIT (NIDO's own module) |
 | modules/nido-launch | 0.1.0 | MIT (NIDO's own module) |
@@ -464,6 +465,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | negotiator | 0.6.4 | MIT |
 | negotiator | 1.1.0 | MIT |
 | nido-cpr | local | MIT (NIDO's own module) |
+| nido-geo | local | MIT (NIDO's own module) |
 | nido-keyvault | local | MIT (NIDO's own module) |
 | nido-kokoro | local | MIT (NIDO's own module) |
 | nido-launch | local | MIT (NIDO's own module) |

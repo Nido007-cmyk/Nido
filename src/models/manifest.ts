@@ -37,7 +37,12 @@ import { DownloadFailure } from "./downloadErrors";
  * texto a voz y "voice" cada voz (una por idioma, id kokoro-voice-<idioma>).
  * Tampoco entran en el chat: solo los usa la lectura (src/voice/kokoro).
  */
-export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice";
+/**
+ * Mapas sin red: "map" es un pack de mapa (MBTiles con teselas raster de
+ * OpenStreetMap, formato "mbtiles-raster", src/maps/). No entra en el chat
+ * ni en la búsqueda: solo lo abre la pantalla del mapa.
+ */
+export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map";
 export type SetupTier = "minimum" | "standard" | "full" | "encyclopedia";
 
 /**
@@ -166,7 +171,19 @@ export interface CatalogModel {
    * modelo al que da vista (su mmproj). Dentro de la firma (SIGNED_FIELDS).
    */
   projectorFor?: string;
-  format?: "json" | "sqlite-pack";
+  /**
+   * Mapas sin red: solo en las entradas de tipo "map", la zona que cubre el
+   * pack (oeste, sur, este, norte, en grados) para decir antes de bajarlo si
+   * cubre a la persona. Dentro de la firma (SIGNED_FIELDS). La zona que
+   * manda al abrirlo es la de los metadatos del propio pack.
+   */
+  mapBounds?: readonly [number, number, number, number];
+  /**
+   * Mapas sin red: para kind "map", "mbtiles-raster" es un pack de mapa
+   * construido en un ordenador (scripts/build-map-pack.py) y abierto tal cual
+   * por src/maps/mbtiles.ts tras comprobar su SHA-256.
+   */
+  format?: "json" | "sqlite-pack" | "mbtiles-raster";
 }
 
 export const STORAGE_BUDGET_BYTES = 50 * 1024 * 1024 * 1024; // 50GB
@@ -1327,6 +1344,8 @@ export const MODEL_CATALOG: CatalogModel[] = [
 
 export const REQUIRED_MODELS = MODEL_CATALOG.filter((m) => m.required);
 export const CORPUS_CATALOG = MODEL_CATALOG.filter((m) => m.kind === "corpus");
+/** Mapas sin red: los packs de mapa del catálogo firmado (src/maps/). */
+export const MAP_CATALOG = MODEL_CATALOG.filter((m) => m.kind === "map");
 
 /**
  * Whether a catalog entry belongs in the model lists for this phone:

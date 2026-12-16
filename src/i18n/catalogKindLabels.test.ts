@@ -20,10 +20,14 @@ import es from "./locales/es.json";
 import pt from "./locales/pt.json";
 import { MODEL_CATALOG, type AssetKind } from "../models/manifest";
 
-// Los ocho valores de AssetKind (src/models/manifest.ts). Si el tipo
-// crece, esta lista se extiende con él y la guarda exige su etiqueta.
+// Los valores de AssetKind (src/models/manifest.ts). Si el tipo crece,
+// esta lista se extiende con él y la guarda exige su etiqueta.
 // La voz Kokoro trajo "tts" (el modelo) y "voice" (cada voz).
-const ALL_KINDS: AssetKind[] = ["llm", "embedding", "corpus", "speech", "vision", "projector", "tts", "voice"];
+const ALL_KINDS: AssetKind[] = ["llm", "embedding", "corpus", "speech", "vision", "projector", "tts", "voice", "map"];
+// Mapas sin red: «map» existe en el tipo, pero el catálogo aún no trae
+// ningún pack de mapa (cada entrada la firma la casa con su clave). Cuando
+// llegue la primera, este conjunto se queda vacío.
+const NOT_YET_IN_CATALOG = new Set<AssetKind>(["map"]);
 
 type Locale = typeof en;
 const LOCALES: Record<string, Locale> = { en, es, pt };
@@ -33,7 +37,7 @@ function kindLabel(locale: Locale, kind: AssetKind): unknown {
 }
 
 describe("catalogItemCard.kind: etiqueta para cada AssetKind", () => {
-  it("los ocho kinds tienen etiqueta no vacía en en, es y pt", () => {
+  it("todos los kinds tienen etiqueta no vacía en en, es y pt", () => {
     for (const [name, locale] of Object.entries(LOCALES)) {
       for (const kind of ALL_KINDS) {
         const label = kindLabel(locale, kind);
@@ -48,9 +52,11 @@ describe("catalogItemCard.kind: etiqueta para cada AssetKind", () => {
 
   it("todo kind que el catálogo usa tiene etiqueta en los tres idiomas", () => {
     const used = new Set(MODEL_CATALOG.map((m) => m.kind));
-    // El catálogo ejerce hoy los ocho kinds: si uno desaparece del
-    // catálogo, la primera prueba sigue exigiendo su etiqueta.
-    expect([...used].sort()).toEqual([...ALL_KINDS].sort());
+    // El catálogo ejerce hoy todos los kinds salvo los que aún esperan su
+    // primera entrada firmada: si uno desaparece del catálogo, la primera
+    // prueba sigue exigiendo su etiqueta.
+    const expected = ALL_KINDS.filter((k) => !NOT_YET_IN_CATALOG.has(k) || used.has(k));
+    expect([...used].sort()).toEqual([...expected].sort());
     for (const kind of used) {
       for (const locale of Object.values(LOCALES)) {
         expect(typeof kindLabel(locale, kind)).toBe("string");

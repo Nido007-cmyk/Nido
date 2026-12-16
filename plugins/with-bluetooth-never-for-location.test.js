@@ -22,15 +22,15 @@ describe("with-bluetooth-never-for-location", () => {
     expect(find(m, "android.permission.BLUETOOTH_SCAN")["android:usesPermissionFlags"]).toBe("neverForLocation");
   });
 
-  it("limita la ubicación a Android 11 o anterior (maxSdkVersion 30)", () => {
+  it("mapas sin red: la ubicación ya no lleva tope (el GPS la usa en todo Android)", () => {
     const m = applyBluetoothLocationFlags({
       "uses-permission": [
         perm("android.permission.ACCESS_FINE_LOCATION"),
         perm("android.permission.ACCESS_COARSE_LOCATION"),
       ],
     });
-    expect(find(m, "android.permission.ACCESS_FINE_LOCATION")["android:maxSdkVersion"]).toBe("30");
-    expect(find(m, "android.permission.ACCESS_COARSE_LOCATION")["android:maxSdkVersion"]).toBe("30");
+    expect(find(m, "android.permission.ACCESS_FINE_LOCATION")["android:maxSdkVersion"]).toBeUndefined();
+    expect(find(m, "android.permission.ACCESS_COARSE_LOCATION")["android:maxSdkVersion"]).toBeUndefined();
   });
 
   it("0.1.47: BLUETOOTH y BLUETOOTH_ADMIN solo hasta Android 11 (maxSdkVersion 30)", () => {
@@ -43,9 +43,9 @@ describe("with-bluetooth-never-for-location", () => {
 
   it("no sube un maxSdkVersion más restrictivo ya existente", () => {
     const m = applyBluetoothLocationFlags({
-      "uses-permission": [perm("android.permission.ACCESS_FINE_LOCATION", { "android:maxSdkVersion": "28" })],
+      "uses-permission": [perm("android.permission.BLUETOOTH", { "android:maxSdkVersion": "28" })],
     });
-    expect(find(m, "android.permission.ACCESS_FINE_LOCATION")["android:maxSdkVersion"]).toBe("28");
+    expect(find(m, "android.permission.BLUETOOTH")["android:maxSdkVersion"]).toBe("28");
   });
 
   it("no toca otros permisos ni falla sin lista", () => {

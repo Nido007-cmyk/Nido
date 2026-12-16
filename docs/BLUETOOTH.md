@@ -99,7 +99,7 @@ Declared in `app.json` (merged into the manifest):
 
 - `BLUETOOTH`, `BLUETOOTH_ADMIN` (legacy)
 - `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` (API 31+)
-- `ACCESS_FINE_LOCATION` (discovery on API < 31)
+- `ACCESS_FINE_LOCATION` (discovery on API < 31; since 2026-12-16 it is declared on every API level because offline maps use the GPS, but Bluetooth only asks for it on API < 31)
 
 At runtime, `requestPermissions()` requests them before discovery/server;
 without them the transport throws clear errors in Spanish (it does not pretend).

@@ -1,0 +1,201 @@
+# Mapas sin red (2026-12-16): construye un pack de mapa de OpenStreetMap.
+#
+# Solo se lanza a mano (workflow_dispatch). Descarga un extracto .osm.pbf
+# de Geofabrik o de planet.openstreetmap.org, recorta la zona, se queda con
+# las etiquetas que el mapa dibuja, la exporta con osmium y dibuja las
+# teselas con scripts/build-map-pack.py (Pillow fijado, reproducible).
+#
+# Salida (nada de aquí toca la app ni el catálogo firmado):
+#   - release BORRADOR $RELEASE_TAG con map-<id>.mbtiles, su resumen JSON y
+#     map-<id>-LICENSE-ATTRIBUTION.txt (ODbL). Un borrador no lo ve nadie; la casa
+#     lo revisa y lo publica, y firma en local la entrada del catálogo
+#     (scripts/sign-manifest.mjs). Aquí no hay clave de firma.
+#   - en el resumen del job, la entrada del catálogo lista para firmar.
+#
+# Licencia: las teselas son un «Produced Work» de la base de datos ODbL de
+# OpenStreetMap; llevan su atribución dentro (metadata) y la app la enseña
+# siempre sobre el mapa. El extracto recortado (base de datos derivada) no
+# se sube a ningún sitio. Ver docs/MAPS.md.
+
+name: Map pack (offline maps)
+
+on:
+  workflow_dispatch:
+    inputs:
+      pack_id:
+        description: "Id del pack (minúsculas, cifras y guiones), p. ej. madrid-centro"
+        required: true
+      name:
+        description: "Nombre que verá la persona, p. ej. Madrid (centro)"
+        required: true
+      bbox:
+        description: "Zona W,S,E,N en grados, p. ej. -3.75,40.38,-3.65,40.46"
+        required: true
+      extract_url:
+        description: "Extracto .osm.pbf (download.geofabrik.de o planet.openstreetmap.org)"
+        required: true
+      extract_sha256:
+        description: "SHA-256 del extracto (vacío: se calcula y se anota)"
+        required: false
+        default: ""
+      minzoom:
+        description: "Zoom mínimo"
+        required: true
+        default: "10"
+      maxzoom:
+        description: "Zoom máximo (hasta 17)"
+        required: true
+        default: "16"
+      release_tag:
+        description: "Release borrador donde subirlo"
+        required: true
+        default: "map-packs-v1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: map-pack-${{ github.ref }}-${{ inputs.pack_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 240
+    env:
+      PACK_ID: ${{ inputs.pack_id }}
+      PACK_NAME: ${{ inputs.name }}
+      BBOX: ${{ inputs.bbox }}
+      EXTRACT_URL: ${{ inputs.extract_url }}
+      EXTRACT_SHA256: ${{ inputs.extract_sha256 }}
+      MINZOOM: ${{ inputs.minzoom }}
+      MAXZOOM: ${{ inputs.maxzoom }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      W: ${{ github.workspace }}/build/map
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Las entradas llegan como variables de entorno, nunca pegadas en el
+      # script: aquí se comprueba su forma antes de usarlas.
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          [[ "$PACK_ID" =~ ^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$ ]] || { echo "::error::pack_id no válido"; exit 1; }
+          [[ "$BBOX" =~ ^-?[0-9]+(\.[0-9]+)?,-?[0-9]+(\.[0-9]+)?,-?[0-9]+(\.[0-9]+)?,-?[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::bbox no válido"; exit 1; }
+          [[ "$EXTRACT_URL" =~ ^https://(download\.geofabrik\.de|planet\.openstreetmap\.org)/[A-Za-z0-9._/-]+\.osm\.pbf$ ]] || { echo "::error::extract_url tiene que ser un .osm.pbf de download.geofabrik.de o planet.openstreetmap.org"; exit 1; }
+          [[ -z "$EXTRACT_SHA256" || "$EXTRACT_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::extract_sha256 no válido"; exit 1; }
+          [[ "$MINZOOM" =~ ^[0-9]+$ && "$MAXZOOM" =~ ^[0-9]+$ && "$MINZOOM" -le "$MAXZOOM" && "$MAXZOOM" -le 17 ]] || { echo "::error::zooms no válidos"; exit 1; }
+          [[ "$RELEASE_TAG" =~ ^map-packs-v[0-9]+$ ]] || { echo "::error::release_tag tiene que ser map-packs-vN"; exit 1; }
+          [[ ${#PACK_NAME} -ge 2 && ${#PACK_NAME} -le 60 ]] || { echo "::error::name entre 2 y 60 caracteres"; exit 1; }
+
+      - name: Tools (osmium, Pillow 13.0.0)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends osmium-tool
+          osmium --version | head -1
+          python3 -m pip install --quiet pillow==13.0.0
+
+      # La misma prueba que en ci.yml: el constructor es reproducible y su
+      # metadata es la que la app acepta.
+      - run: python3 scripts/check-map-pack-builder.py
+
+      - name: Download the extract
+        run: |
+          set -euo pipefail
+          mkdir -p "$W"
+          curl -fsSL --retry 4 -o "$W/extract.osm.pbf" "$EXTRACT_URL"
+          got="$(sha256sum "$W/extract.osm.pbf" | cut -d' ' -f1)"
+          if [[ -n "$EXTRACT_SHA256" ]]; then
+            echo "$EXTRACT_SHA256  $W/extract.osm.pbf" | sha256sum -c -
+          fi
+          echo "EXTRACT_GOT_SHA256=$got" >> "$GITHUB_ENV"
+          ts="$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$W/extract.osm.pbf" || true)"
+          [[ -z "$ts" || "$ts" == "null" ]] && ts="$(osmium fileinfo -e -g data.timestamp.last "$W/extract.osm.pbf")"
+          echo "OSM_DATE=${ts:0:10}" >> "$GITHUB_ENV"
+          echo "Extracto: $got, datos del ${ts:0:10}"
+
+      - name: Cut, filter and export the area
+        run: |
+          set -euo pipefail
+          osmium extract -b "$BBOX" --strategy smart -o "$W/area.osm.pbf" "$W/extract.osm.pbf"
+          osmium tags-filter -o "$W/filtered.osm.pbf" "$W/area.osm.pbf" \
+            nwr/highway nwr/railway nwr/waterway nwr/natural nwr/landuse nwr/leisure \
+            nwr/building nwr/place \
+            nwr/amenity=hospital,clinic,pharmacy,police,fire_station,drinking_water \
+            nwr/emergency=defibrillator
+          osmium export -f geojsonseq -o "$W/area.geojsonseq" "$W/filtered.osm.pbf"
+          wc -l "$W/area.geojsonseq"
+
+      - name: Draw the tiles
+        run: |
+          set -euo pipefail
+          python3 scripts/build-map-pack.py \
+            --input "$W/area.geojsonseq" --output "$W/map-$PACK_ID.mbtiles" \
+            --bbox "$BBOX" --minzoom "$MINZOOM" --maxzoom "$MAXZOOM" \
+            --name "$PACK_NAME" --osm-date "$OSM_DATE" \
+            --source "OpenStreetMap, $EXTRACT_URL (sha256 $EXTRACT_GOT_SHA256)" \
+            --summary "$W/map-$PACK_ID.mbtiles.json" --quiet > /dev/null
+          cat "$W/map-$PACK_ID.mbtiles.json"
+
+      - name: License notice (ODbL)
+        run: |
+          cat > "$W/map-$PACK_ID-LICENSE-ATTRIBUTION.txt" <<EOF
+          Map data © OpenStreetMap contributors.
+          Available under the Open Database License (ODbL) 1.0:
+          https://www.openstreetmap.org/copyright
+          https://opendatacommons.org/licenses/odbl/1-0/
+
+          The map images in map-$PACK_ID.mbtiles are a Produced Work drawn by
+          NIDO (scripts/build-map-pack.py) from OpenStreetMap data of $OSM_DATE.
+          Source extract: $EXTRACT_URL
+          SHA-256 of the extract: $EXTRACT_GOT_SHA256
+          Area (W,S,E,N): $BBOX
+          EOF
+
+      - name: Catalog entry to sign
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          w = os.environ["W"]; pid = os.environ["PACK_ID"]
+          s = json.load(open(f"{w}/map-{pid}.mbtiles.json", encoding="utf-8"))
+          entry = {
+              "id": f"map-{pid}",
+              "kind": "map",
+              "format": "mbtiles-raster",
+              "label": os.environ["PACK_NAME"],
+              "filename": f"maps/map-{pid}.mbtiles",
+              "sizeBytes": s["size_bytes"],
+              "sha256": s["sha256"],
+              "sourceUrl": f"https://github.com/Nido007-cmyk/Nido/releases/download/{os.environ['RELEASE_TAG']}/map-{pid}.mbtiles",
+              "license": "ODbL 1.0 (OpenStreetMap contributors)",
+              "description": f"Offline map of {os.environ['PACK_NAME']} from OpenStreetMap data of {os.environ['OSM_DATE']}.",
+              "required": False,
+              "mapBounds": s["map_bounds"],
+          }
+          print("## Entrada del catálogo para firmar\n")
+          print("Pégala en `src/models/manifest.ts` y firma en local con `scripts/sign-manifest.mjs` (docs/MAPS.md).\n")
+          print("```json\n" + json.dumps(entry, ensure_ascii=False, indent=2) + "\n```")
+          print(f"\n{s['tile_count']} teselas, {s['size_bytes']} bytes.")
+          PY
+
+      # Nunca se toca un release ya publicado: el catálogo firmado fija el
+      # SHA-256 de sus archivos. Solo se suben borradores.
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null | grep -qx false; then
+            echo "::error::$RELEASE_TAG ya está publicado; usa otra etiqueta map-packs-vN."
+            exit 1
+          fi
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" \
+              --title "Map packs ($RELEASE_TAG)" \
+              --notes "Draft. Offline map packs from OpenStreetMap (ODbL). Not used by any released app version yet."
+          fi
+          gh release upload "$RELEASE_TAG" --clobber \
+            "$W/map-$PACK_ID.mbtiles" "$W/map-$PACK_ID.mbtiles.json" "$W/map-$PACK_ID-LICENSE-ATTRIBUTION.txt"

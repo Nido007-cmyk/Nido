@@ -13,8 +13,10 @@
 //   - ram-monitor:   RamMonitorCore.kt  (presión, saneado de fallos, /proc, batería)
 //   - nido-kokoro:   KokoroCore.kt      (voz, fila de estilo, entrada, PCM)
 //   - voice-input:   VoiceVad.kt        (fin de frase del modo conversación)
+// Mapas sin red (2026-12-16):
+//   - nido-geo:      NidoGeoCore.kt     (fijos del GPS, satélites, rumbo, filtro de la brújula)
 // Lo que depende del teléfono (Bluetooth, Keystore, BiometricPrompt,
-// Tesseract, PdfRenderer) no se prueba aquí.
+// Tesseract, PdfRenderer, el receptor GPS y los sensores) no se prueba aquí.
 //
 // Necesita kotlinc y java. Uso:
 //   KOTLINC=/ruta/a/kotlinc node scripts/check-native-cores.mjs
@@ -97,6 +99,17 @@ const SUITES = [
       "modules/voice-input/jvm-check/VoiceVadCheck.kt",
     ],
     main: "expo.modules.voiceinput.VoiceVadCheckKt",
+    args: [],
+  },
+  {
+    // Mapas sin red: el núcleo puro de nido-geo (rumbo desde la matriz
+    // de rotación, ángulos, filtro de fijos GPS y ritmo de la brújula).
+    name: "check-geo-core",
+    sources: [
+      "modules/nido-geo/android/src/main/java/expo/modules/nidogeo/NidoGeoCore.kt",
+      "modules/nido-geo/jvm-check/NidoGeoCoreCheck.kt",
+    ],
+    main: "expo.modules.nidogeo.NidoGeoCoreCheckKt",
     args: [],
   },
 ];

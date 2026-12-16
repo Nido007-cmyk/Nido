@@ -369,6 +369,12 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   training tool for a cushion or a manikin, never for a person: a beep at
   110 per minute, 30:2 with the guide read aloud, and an optional camera
   meter for your rate ([why practice only](docs/CPR_PRACTICE.md)).
+- **Has maps, GPS and a compass with no connection**: Map and compass (side
+  menu) shows a map pack you downloaded once, your position from the phone's
+  GPS by satellite only and the compass heading, all without the network.
+  Your position is not sent or saved. Map data © OpenStreetMap contributors
+  (ODbL). Packs appear in that screen as they are published
+  ([how it works](docs/MAPS.md)).
 - **Five sections one tap away**: Chat, Emergency, Library, NIDO and
   Settings, in a bottom bar. Settings is grouped and has a search box.
 - **Shows its network use**: every download the app makes, and every local
