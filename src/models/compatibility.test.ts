@@ -61,6 +61,7 @@ const CENSUS: Record<string, [Compatibility, Compatibility]> = {
   "qwen2.5-7b-instruct-q4km": ["red", "green"],
   "lfm2.5-8b-a1b-q4km": ["red", "green"],
   "gemma-4-e4b-it-q4_0": ["red", "green"],
+  "gemma-4-e2b-it-q4_0": ["red", "green"],
 };
 
 describe("etiqueta de compatibilidad", () => {
@@ -71,6 +72,19 @@ describe("etiqueta de compatibilidad", () => {
       expect(computeCompatibility(m, TAB_RAM), `${m.id} en la Tab`).toBe(tab);
       expect(computeCompatibility(m, BIG_RAM), `${m.id} en 8 GiB`).toBe(big);
     }
+  });
+
+  it("2026-12-16: el Gemma 4 E2B sale verde en 6 GiB, donde el E4B no cabe", () => {
+    // Para eso entra en el catálogo: un Gemma 4 para teléfonos medios.
+    const e2b = byId("gemma-4-e2b-it-q4_0");
+    const e4b = byId("gemma-4-e4b-it-q4_0");
+    expect(computeCompatibility(e2b, 6 * GB)).toBe("green");
+    expect(computeCompatibility(e4b, 6 * GB)).toBe("red");
+    // Un teléfono «de 6 GB» le enseña a Android unos 5,5 GiB: ahí carga
+    // (amarillo, con menos contexto), como promete su descripción.
+    expect(computeCompatibility(e2b, 5.5 * GB)).not.toBe("red");
+    // Y no promete lo que no cabe: en 4 GiB, rojo.
+    expect(computeCompatibility(e2b, 4 * GB)).toBe("red");
   });
 
   it("el cambio asentado del censo: el Qwen3-0.6B sale verde en la tableta del dueño", () => {

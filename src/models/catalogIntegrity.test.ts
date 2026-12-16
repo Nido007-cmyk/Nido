@@ -8,6 +8,7 @@ import { describe, it, expect } from "vitest";
 import {
   assertImmutableSourcePreDownload,
   CORPUS_CATALOG,
+  isPinnedSourceOrigin,
   MODEL_CATALOG,
   REQUIRED_MODELS,
   sourceContractOf,
@@ -224,6 +225,8 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       "qwen2.5-7b-instruct-q4km": "Apache-2.0",
       "lfm2.5-8b-a1b-q4km": "LFM Open License v1.0",
       "gemma-4-e4b-it-q4_0": "Apache-2.0",
+      // 2026-12-16: Gemma 4 E2B (ficha de ggml-org: apache-2.0).
+      "gemma-4-e2b-it-q4_0": "Apache-2.0",
       "corpus-standard": "CC BY-SA 4.0 (Wikipedia)",
       "corpus-full": "CC BY-SA 4.0 (Wikipedia)",
       "wiki-vital5": "CC BY-SA 4.0 (Wikipedia)",
@@ -338,6 +341,34 @@ describe("correcciones del estudio de modelos: arch y plantillas", () => {
     const gemma = byId("gemma-4-e4b-it-q4_0")!;
     expect(gemma.arch).toEqual({ nLayer: 42, nKvHeads: 2, headDim: 320 });
   });
+  it("Gemma 4 E2B: arch {35,1,320} como cota superior documentada, como el E4B", () => {
+    const e2b = byId("gemma-4-e2b-it-q4_0")!;
+    expect(e2b.arch).toEqual({ nLayer: 35, nKvHeads: 1, headDim: 320 });
+    // config.json de google/gemma-4-E2B-it: 28 capas de ventana con head
+    // dim 256 y 7 globales con 512. La media (307,2) queda por debajo
+    // de los 320 declarados: la cota no puede quedarse corta.
+    const meanHeadDim = (28 * 256 + 7 * 512) / 35;
+    expect(e2b.arch!.headDim).toBeGreaterThanOrEqual(meanHeadDim);
+    expect(e2b.capabilities?.roles).toEqual([]);
+    expect(e2b.capabilities?.usesChatTemplate).toBeUndefined();
+  });
+  it("Gemma 4 E2B: fijado al commit de ggml-org, con el tamaño y la huella del LFS de ese commit", () => {
+    const e2b = byId("gemma-4-e2b-it-q4_0")!;
+    expect(e2b.kind).toBe("llm");
+    expect(e2b.required).toBe(false);
+    expect(e2b.hidden).toBeUndefined();
+    expect(e2b.quant).toBe("Q4_0");
+    expect(e2b.sizeBytes).toBe(2_841_481_184);
+    expect(e2b.sha256).toBe("8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52");
+    expect(e2b.revision).toBe("6938c58e698502037401a5f19f6905f2fb2f7dee");
+    expect(e2b.sourceUrl).toBe(
+      `https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/${e2b.revision}/gemma-4-E2B-it-Q4_0.gguf`,
+    );
+    expect(sourceContractOf(e2b.sourceUrl)).toBe("hf-commit");
+    expect(isPinnedSourceOrigin(e2b.sourceUrl)).toBe(true);
+    // Más ligero que el E4B: es el sentido de la entrada.
+    expect(e2b.sizeBytes).toBeLessThan(byId("gemma-4-e4b-it-q4_0")!.sizeBytes);
+  });
   it("LFM2.5: tratamiento completo de modelo de razonamiento, sin roles", () => {
     const lfm = byId("lfm2.5-8b-a1b-q4km")!;
     expect(lfm.arch).toEqual({ nLayer: 24, nKvHeads: 8, headDim: 64 });
@@ -352,6 +383,7 @@ describe("correcciones del estudio de modelos: arch y plantillas", () => {
       expect(byId(id)!.capabilities?.sampling, id).toEqual({ topP: 0.8, topK: 20 });
     }
     expect(byId("gemma-4-e4b-it-q4_0")!.capabilities?.sampling).toEqual({ topP: 0.95, topK: 64 });
+    expect(byId("gemma-4-e2b-it-q4_0")!.capabilities?.sampling).toEqual({ topP: 0.95, topK: 64 });
     // Phi-3.5: sin receta declarada — su generation_config no quedó
     // verificada en el estudio; no se inventa.
     expect(byId("phi-3.5-mini-instruct-q4km")!.capabilities?.sampling).toBeUndefined();

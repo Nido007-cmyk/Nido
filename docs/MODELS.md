@@ -143,6 +143,7 @@ phone (Xiaomi 2311DRK48G, Dimensity 8300, 11.6 GB RAM; see
 | Qwen2.5-7B-Instruct | 7B dense | Q4_K_M | 4.68GB | Apache-2.0 | ~2.7 tok/s; accurate, often too slow for the 120s step limit |
 | LFM2.5-8B-A1B | 8B MoE, ~1.5B active | Q4_K_M | 5.16GB | LFM Open License v1.0 | ~15 tok/s; best reasoning, but it thinks first and needs a larger answer budget |
 | Gemma 4 E4B | ~4B effective | QAT Q4_0 | 5.15GB | Apache-2.0 | loads and answers; not benchmarked yet |
+| Gemma 4 E2B | ~2B effective | Q4_0 (ggml-org, from Google's QAT checkpoint) | 2.84GB | Apache-2.0 | not benchmarked yet; for phones with about 6 GB of RAM, where Gemma 4 E4B does not fit |
 
 Sizes and SHA-256 checksums are in `src/models/manifest.ts`. Switching models re-loads the
 inference engine (`LlamaEngine`/`EmbeddingEngine` now release their previous
@@ -281,7 +282,7 @@ sentences. Details in `docs/KOKORO_DESIGN.md`.
 ## Delivery: one-time first-run download
 
 The two required assets (Qwen2.5-1.5B and the embedding model) are declared with
-`required: true` in `src/models/manifest.ts` (about 1 GB total). Qwen2.5-7B, LFM2.5-8B-A1B and Gemma 4 E4B are optional suggestions in the same
+`required: true` in `src/models/manifest.ts` (about 1 GB total). Qwen2.5-7B, LFM2.5-8B-A1B, Gemma 4 E4B and Gemma 4 E2B are optional suggestions in the same
 catalog. Phi-3.5-mini was one until 0.1.143: it is retired for new setups
 (`hidden` in the catalog) and stays listed only on phones that have it, or
 that hold bytes of it (a partial download or an outdated file) to manage. The
