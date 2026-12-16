@@ -122,6 +122,8 @@ import type { Message } from "./chat/chatScreenModel";
 import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { renderChatHome } from "./chat/ChatHome";
 import { renderChatComposer } from "./chat/ChatComposer";
+import { useHandsFree } from "./chat/useHandsFree";
+import { turnOutcome, type HandsFreeTurn } from "../voice/handsFree";
 import { runScheduledCheck } from "./chat/scheduledCheck";
 import { runChatSend } from "./chat/chatSend";
 
@@ -1256,6 +1258,46 @@ export function ChatScreen({
     handleSend();
   }, [generating, handleSend, i18n]);
 
+  // Modo conversación (manos libres): lo dicho entra como dictado y sale
+  // por el envío normal, con todas sus puertas. Cuando el turno acaba, el
+  // estado ya asentado (los mensajes y el chip) dice cómo acabó.
+  const handsFreeSubmitRef = useRef<{ text: string; before: number; resolve: (turn: HandsFreeTurn) => void } | null>(null);
+  const handsFreeOutcomeRef = useRef<{ before: number; resolve: (turn: HandsFreeTurn) => void } | null>(null);
+  const [handsFreeTick, setHandsFreeTick] = useState(0);
+  const submitHandsFree = useCallback(
+    (text: string) =>
+      new Promise<HandsFreeTurn>((resolve) => {
+        handsFreeSubmitRef.current = { text, before: messagesRef.current.length, resolve };
+        updateInput(text, "dictated");
+        setHandsFreeTick((n) => n + 1);
+      }),
+    [updateInput],
+  );
+  useEffect(() => {
+    const pending = handsFreeSubmitRef.current;
+    if (!pending) return;
+    handsFreeSubmitRef.current = null;
+    // Con un turno en curso no entra nada, como en el envío normal.
+    if (generating || inputValueRef.current !== pending.text) {
+      pending.resolve({ kind: "none" });
+      return;
+    }
+    followBottom.current = true;
+    scrollToBottom(true);
+    sendTaskRef.current = send().finally(() => {
+      sendTaskRef.current = null;
+      handsFreeOutcomeRef.current = { before: pending.before, resolve: pending.resolve };
+      setHandsFreeTick((n) => n + 1);
+    });
+  }, [handsFreeTick, send, generating, scrollToBottom]);
+  useEffect(() => {
+    const waiting = handsFreeOutcomeRef.current;
+    if (!waiting || generating) return;
+    handsFreeOutcomeRef.current = null;
+    waiting.resolve(turnOutcome(messages, waiting.before, staged != null));
+  }, [handsFreeTick, messages, staged, generating]);
+  const handsFree = useHandsFree({ submit: submitHandsFree, setDictating, notice: (key) => t(key) });
+
   // 0.1.38: el toque en el chip es el commit. Si el texto, el idioma o el
   // modo cambiaron desde que se preparó, el chip ya no vale (cae en silencio).
   const runStaged = useCallback(() => {
@@ -1544,7 +1586,7 @@ export function ChatScreen({
   // valores que antes leían en línea, en el mismo render.
   const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, copyMessage, copiedMessageId };
   const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide };
-  const composerCtx = { styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, runStaged, ready, generating, recordChipDrop, setStaged, cycleTone, personalityId, deepResearchEnabled, toggleDeepResearch, pickPhoto, dictating, voiceInputEnabled, setDictating, inputValueRef, updateInput, inputRef, input, handleSend, stopGeneration, stopping, i18n, handleEmergencySend };
+  const composerCtx = { styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, runStaged, ready, generating, recordChipDrop, setStaged, cycleTone, personalityId, deepResearchEnabled, toggleDeepResearch, pickPhoto, dictating, voiceInputEnabled, setDictating, inputValueRef, updateInput, inputRef, input, handleSend, stopGeneration, stopping, i18n, handleEmergencySend, handsFreeState: handsFree.state, startHandsFree: handsFree.start, endHandsFree: () => handsFree.end() };
 
   return (
     <LinearGradient

@@ -12,7 +12,8 @@
 // S-3 reducida (lote de la casa): el cuarto módulo gana la suya aquí.
 //   - ram-monitor:   RamMonitorCore.kt  (presión, saneado de fallos, /proc, batería)
 //   - nido-kokoro:   KokoroCore.kt      (voz, fila de estilo, entrada, PCM)
-// Mapas sin red (2026-12-16): el sexto.
+//   - voice-input:   VoiceVad.kt        (fin de frase del modo conversación)
+// Mapas sin red (2026-12-16):
 //   - nido-geo:      NidoGeoCore.kt     (fijos del GPS, satélites, rumbo, filtro de la brújula)
 // Lo que depende del teléfono (Bluetooth, Keystore, BiometricPrompt,
 // Tesseract, PdfRenderer, el receptor GPS y los sensores) no se prueba aquí.
@@ -87,6 +88,17 @@ const SUITES = [
       "modules/nido-kokoro/jvm-check/KokoroCoreCheck.kt",
     ],
     main: "expo.modules.nidokokoro.KokoroCoreCheckKt",
+    args: [],
+  },
+  {
+    // Modo conversación: el detector que para la grabación sola cuando
+    // terminas la frase o cuando nadie habla. Señales sintéticas.
+    name: "check-voice-vad",
+    sources: [
+      "modules/voice-input/android/src/main/java/expo/modules/voiceinput/VoiceVad.kt",
+      "modules/voice-input/jvm-check/VoiceVadCheck.kt",
+    ],
+    main: "expo.modules.voiceinput.VoiceVadCheckKt",
     args: [],
   },
   {
