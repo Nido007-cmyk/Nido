@@ -1,0 +1,26 @@
+// MIT License
+// Copyright (c) 2026 NIDO contributors
+// See LICENSE file for details.
+
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.nidokokoro'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.nidokokoro"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // ONNX Runtime (MIT), the engine that runs the Kokoro model on the
+  // phone's CPU. From Maven Central, pinned; AAR SHA-256 recorded in
+  // docs/KOKORO_DESIGN.md. It never touches the network at runtime.
+  implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.32.0'
+}

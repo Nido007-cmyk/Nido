@@ -5,7 +5,8 @@
  */
 
 /**
- * tts.ts — NIDO: lectura en voz alta con el motor TTS del sistema.
+ * tts.ts — NIDO: lectura en voz alta. Primero la voz Kokoro del teléfono
+ * (ver abajo); si no está o no cabe, el motor TTS del sistema.
  *
  * Auditoría de la 0.1.112, bloque 3: la cabecera decía «100% offline,
  * voces preinstaladas, sin red», y no lo es por construcción. Android
@@ -22,6 +23,20 @@
 import * as Speech from "expo-speech";
 import i18n from "../i18n";
 import { stripThinking } from "../services/thinking";
+import { kokoroEngine, kokoroLangFor, type KokoroEngine } from "./kokoro/engine";
+
+/**
+ * Voz Kokoro (src/voice/kokoro): si el modelo y la voz del idioma están
+ * descargados y caben en la memoria de ese momento, la lectura usa esa
+ * voz neuronal, en el teléfono y sin internet. Si no, la del sistema,
+ * como siempre. El motor se puede cambiar en los tests.
+ */
+let kokoro: Pick<KokoroEngine, "speak" | "stop"> = kokoroEngine;
+
+/** Solo para tests. */
+export function __setKokoroForTests(engine: Pick<KokoroEngine, "speak" | "stop">): void {
+  kokoro = engine;
+}
 
 /**
  * Auditoría completa 2026-10-31 (F1 M-3): la lectura forzaba siempre
@@ -155,8 +170,19 @@ export function splitForSpeech(text: string, max: number = SPEECH_CHUNK_CHARS): 
  * 0.1.117: `onEnd` (opcional) avisa cuando la lectura termina, se para o
  * falla, para que el botón «Escuchar» de cada respuesta vuelva a su estado.
  * Se llama una sola vez, también si no hay nada que leer o el TTS falla.
+ *
+ * `systemVoiceOnly`: lee con la voz del sistema aunque Kokoro esté. Lo usa
+ * la práctica de RCP, cuyos avisos van al compás y no pueden esperar a
+ * que se abra un modelo de 177 MB.
  */
-export async function speakAloud(text: string, onEnd?: () => void): Promise<void> {
+/** Sube con cada lectura y con cada «parar»: lo que se prepara y ve otro número, no suena. */
+let speakGen = 0;
+
+export async function speakAloud(
+  text: string,
+  onEnd?: () => void,
+  opts: { systemVoiceOnly?: boolean } = {},
+): Promise<void> {
   let ended = false;
   const end = () => {
     if (ended) return;
@@ -168,10 +194,31 @@ export async function speakAloud(text: string, onEnd?: () => void): Promise<void
     end();
     return;
   }
+  const gen = ++speakGen;
+  // Si se pidió parar (o empezó otra lectura) mientras esta se preparaba,
+  // no suena nada: termina aquí.
+  const stale = () => {
+    if (gen === speakGen) return false;
+    end();
+    return true;
+  };
   try {
     await Speech.stop();
+    await kokoro.stop().catch(() => {}); // silencio-justificado: parar lo anterior es de mejor esfuerzo
+    if (stale()) return;
+    if (!opts.systemVoiceOnly) {
+      const k = await kokoro
+        .speak(clean, kokoroLangFor(i18n.language), end)
+        .catch(() => ({ started: false as const, reason: "speak-failed" as const })); // silencio-justificado: si Kokoro falla, lee la voz del sistema
+      if (k.started) return;
+      if (k.reason === "cancelled" || stale()) {
+        end();
+        return;
+      }
+    }
     const locale = speechLocaleFor(i18n.language);
     const voice = await pickVoice(locale);
+    if (stale()) return;
     // Auditoría 2026-12-15 (MF13): un trozo tras otro; parar o un error
     // en cualquiera termina la lectura entera.
     const chunks = splitForSpeech(clean);
@@ -197,7 +244,9 @@ export async function speakAloud(text: string, onEnd?: () => void): Promise<void
   }
 }
 
-/** Detiene la lectura en curso. */
+/** Detiene la lectura en curso, sea con Kokoro o con la voz del sistema. */
 export function stopSpeaking(): void {
+  speakGen++;
   Speech.stop().catch(() => {});
+  kokoro.stop().catch(() => {}); // silencio-justificado: como Speech.stop de arriba, parar es de mejor esfuerzo
 }

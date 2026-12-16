@@ -62,7 +62,9 @@
       "corpus": "Corpus",
       "speech": "Speech",
       "vision": "Vision",
-      "projector": "Projector"
+      "projector": "Projector",
+      "tts": "Read aloud",
+      "voice": "Reading voice"
     },
     "default": "Default",
     "compat": {
@@ -100,7 +102,9 @@
     "measuredBasis_other": "The median of this model's last {{count}} generations on this device",
     "provenHere": "Tested on this device: it answered with {{ctx}} tokens of context",
     "speechReadyNote": "Ready: dictation uses it first",
-    "photoReadyNote": "Ready for photos"
+    "photoReadyNote": "Ready for photos",
+    "ttsReadyNote": "Ready: read aloud uses it with the voice for your language",
+    "voiceReadyNote": "Ready: read aloud uses it with Kokoro"
   },
   "modelLoadErrorCard": {
     "corrupt": {
@@ -389,7 +393,7 @@
     "unavailable": "Unavailable on this device",
     "unavailableNote": "No system speech recognition service was found, which is common on GrapheneOS and builds without Google. Download the Whisper voice model in this section to dictate without it.",
     "readAloudLabel": "Read aloud",
-    "readAloudValue": "Reads the assistant's answers with the system voice. NIDO skips the voices your speech engine marks as network voices and prefers the ones that work on the phone; if the engine doesn't say, it may use a voice that sends the text over the internet.",
+    "readAloudValue": "Reads the assistant's answers aloud. With Kokoro and the voice for your language downloaded, it uses that voice on the phone. Otherwise it uses the system voice: NIDO skips the voices your speech engine marks as network voices and prefers the ones that work on the phone; if the engine doesn't say, it may use a voice that sends the text over the internet.",
     "engineOnDevice": "On-device recognizer: the audio stays on this phone",
     "engineSystem": "Only the system voice service (Google’s or the manufacturer’s): it may send the audio over the internet",
     "onDeviceOnlyLabel": "On-device recognition only",
@@ -397,7 +401,12 @@
     "onlineOnlyNote": "This phone has no on-device speech recognizer, so dictation is off. If you accept that the system service may send your audio over the internet, turn off “On-device recognition only”.",
     "engineWhisper": "Whisper on the phone: the audio never leaves it (if it does not fit in memory at that moment, the Android recognizer is used)",
     "whisperLabel": "Dictation with Whisper (no internet)",
-    "whisperValue": "A voice model of about 148 MB that understands Spanish, English and Portuguese and works on any phone, without relying on the Android recognizer. Once downloaded, dictation uses it first."
+    "whisperValue": "A voice model of about 148 MB that understands Spanish, English and Portuguese and works on any phone, without relying on the Android recognizer. Once downloaded, dictation uses it first.",
+    "kokoroLabel": "Natural voice with Kokoro (no internet)",
+    "kokoroValue": "A voice model of about 177 MB that reads answers with a neural voice, on the phone. It also needs the voice for your language (half a megabyte each). With both downloaded, read aloud uses them first; if they do not fit in memory at that moment, the system voice reads.",
+    "readAloudEngineLabel": "Reading voice",
+    "readAloudEngineKokoro": "Kokoro on the phone: the text never leaves it (if it does not fit in memory at that moment, the system voice is used)",
+    "readAloudEngineSystem": "The system voice"
   },
   "interfaceSettings": {
     "hapticFeedbackLabel": "Haptic feedback",
@@ -2539,7 +2548,11 @@
     "minimum": "Models only. Uses the built-in 858-topic knowledge base (Wikipedia snapshot of 1 November 2026); no extra download.",
     "standard": "+ 1,000 more Wikipedia-derived topics and NIDO's first aid, disaster and survival guides (~1.87MB extra download).",
     "full": "+ 5,000 more Wikipedia-derived topics total and NIDO's first aid, disaster and survival guides (~4.40MB extra download).",
-    "encyclopedia": "Full, plus Wikipedia's ~50,000 Vital Articles (~169MB extra download)."
+    "encyclopedia": "Full, plus Wikipedia's ~50,000 Vital Articles (~169MB extra download).",
+    "kokoro-82m-fp16": "Reads answers aloud with a natural voice, in Spanish, English and Portuguese. Works offline. Needs the voice for your language.",
+    "kokoro-voice-es": "The Spanish voice for Kokoro.",
+    "kokoro-voice-en": "The English voice for Kokoro.",
+    "kokoro-voice-pt": "The Brazilian Portuguese voice for Kokoro."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",

@@ -219,7 +219,7 @@ export function renderMarkdown(notices) {
       "Two of NIDO's own knowledge packs ship inside the APK since 0.1.95 (NIDO Essentials and NIDO Local, " +
       "CC BY 4.0); the other packs are downloaded separately. All of them keep their own licenses " +
       "(see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). " +
-      "Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher and their dependencies) " +
+      "Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher, ONNX Runtime and their dependencies) " +
       "do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as " +
       "`android-runtime-dependencies.txt` (see below).",
   );
@@ -248,7 +248,7 @@ export function renderMarkdown(notices) {
   lines.push("## Android libraries (Gradle)");
   lines.push("");
   lines.push(
-    "AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolved by Gradle when the APK is built. " +
+    "AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxruntime`, MIT, for the Kokoro reading voice) and whatever they pull in are resolved by Gradle when the APK is built. " +
       "The release workflow saves the exact `releaseRuntimeClasspath` tree of each build and attaches it to the " +
       "GitHub release as `android-runtime-dependencies.txt`. Their license texts are not reproduced in this file yet.",
   );

@@ -6,6 +6,10 @@ export default defineConfig({
     // el import ES de primer nivel de expo-sqlite en secureDatabase.ts
     // rompe la carga de tests en Node (sintaxis Flow de react-native).
     setupFiles: ["./vitest.setup.mts"],
+    // phonemize (la pronunciación inglesa de la voz Kokoro) importa sus
+    // diccionarios JSON sin atributo de import: Node no los carga tal cual,
+    // así que Vite lo transforma como hace Metro en el teléfono.
+    server: { deps: { inline: ["phonemize"] } },
     // Eval RUNNERS (*.run.test.ts) perform real evaluations with side
     // effects (report files, console output) and are launched explicitly
     // via npm scripts (e.g. `npm run eval:local`), not as part of the

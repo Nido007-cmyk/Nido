@@ -20,9 +20,10 @@ import es from "./locales/es.json";
 import pt from "./locales/pt.json";
 import { MODEL_CATALOG, type AssetKind } from "../models/manifest";
 
-// Los seis valores de AssetKind (src/models/manifest.ts). Si el tipo
+// Los ocho valores de AssetKind (src/models/manifest.ts). Si el tipo
 // crece, esta lista se extiende con él y la guarda exige su etiqueta.
-const ALL_KINDS: AssetKind[] = ["llm", "embedding", "corpus", "speech", "vision", "projector"];
+// La voz Kokoro trajo "tts" (el modelo) y "voice" (cada voz).
+const ALL_KINDS: AssetKind[] = ["llm", "embedding", "corpus", "speech", "vision", "projector", "tts", "voice"];
 
 type Locale = typeof en;
 const LOCALES: Record<string, Locale> = { en, es, pt };
@@ -32,7 +33,7 @@ function kindLabel(locale: Locale, kind: AssetKind): unknown {
 }
 
 describe("catalogItemCard.kind: etiqueta para cada AssetKind", () => {
-  it("los seis kinds tienen etiqueta no vacía en en, es y pt", () => {
+  it("los ocho kinds tienen etiqueta no vacía en en, es y pt", () => {
     for (const [name, locale] of Object.entries(LOCALES)) {
       for (const kind of ALL_KINDS) {
         const label = kindLabel(locale, kind);
@@ -47,7 +48,7 @@ describe("catalogItemCard.kind: etiqueta para cada AssetKind", () => {
 
   it("todo kind que el catálogo usa tiene etiqueta en los tres idiomas", () => {
     const used = new Set(MODEL_CATALOG.map((m) => m.kind));
-    // El catálogo ejerce hoy los seis kinds: si uno desaparece del
+    // El catálogo ejerce hoy los ocho kinds: si uno desaparece del
     // catálogo, la primera prueba sigue exigiendo su etiqueta.
     expect([...used].sort()).toEqual([...ALL_KINDS].sort());
     for (const kind of used) {

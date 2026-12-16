@@ -48,6 +48,8 @@ esbuild.buildSync({
   format: "iife",
   target: "es2018",
   platform: "neutral",
+  // phonemize (la voz Kokoro en inglés) solo declara main/module.
+  mainFields: ["module", "main"],
   outfile: bundle,
   logLevel: "error",
 });
@@ -83,6 +85,9 @@ const babel = require("@babel/core");
 const lowered = babel.transformSync(readFileSync(bundle, "utf8"), {
   babelrc: false,
   configFile: false,
+  // Script, no módulo: el diccionario de phonemize exporta palabras como
+  // «await», que en un módulo serían palabra reservada.
+  sourceType: "script",
   plugins: [
     require.resolve("@babel/plugin-transform-classes"),
     () => ({

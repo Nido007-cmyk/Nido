@@ -239,6 +239,22 @@ base), o falla al grabar o al transcribir, el dictado sigue con el reconocedor d
 Android en el teléfono (decisión del dueño: Whisper primero, Android de respaldo); con
 dos fallos seguidos en la misma versión de la app, va directo a Android.
 
+**Voz de lectura Kokoro**: las entradas opcionales del catálogo `kokoro-82m-fp16`
+(Kokoro-82M v1.0, el fichero ONNX fp16, ~177 MB, pesos Apache-2.0) y
+`kokoro-voice-es`, `kokoro-voice-en` y `kokoro-voice-pt` (una voz por idioma, de
+522.240 bytes cada una) dan a la lectura en voz alta una voz neuronal que corre en
+el teléfono. El texto pasa a fonemas en JavaScript (`src/voice/kokoro`: reglas
+propias para el español y el portugués de Brasil, el diccionario de `phonemize`
+para el inglés) y al módulo nativo `modules/nido-kokoro` solo llegan números; el
+módulo corre el modelo con ONNX Runtime y reproduce el audio mientras prepara la
+frase siguiente. Con el modelo y la voz del idioma de la app descargados, la
+lectura los usa primero; si no caben en la memoria libre de ese momento (450 MB,
+redondeo hacia arriba de unos 433 MB medidos en un ordenador con el mismo modelo),
+faltan o fallan, la lectura usa la voz del sistema. La práctica de RCP usa siempre
+la voz del sistema, porque sus avisos van al compás. El fichero int8 (92 MB) se
+descartó: daba muestras inválidas en un tercio de las frases de prueba. Detalles
+en `docs/KOKORO_DESIGN.md`.
+
 ## Entrega: descarga única en la primera ejecución
 
 Los dos assets requeridos (Qwen2.5-1.5B y el modelo de embeddings) se declaran con

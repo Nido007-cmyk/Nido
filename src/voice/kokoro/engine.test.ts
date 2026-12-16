@@ -1,0 +1,211 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+import { describe, expect, it, vi } from "vitest";
+import {
+  KOKORO_IDLE_UNLOAD_MS,
+  KOKORO_LIVE_MARGIN_BYTES,
+  KOKORO_MEMORY_BYTES,
+  KokoroEngine,
+  kokoroFitsNow,
+  kokoroLangFor,
+  kokoroModelAsset,
+  kokoroVoiceAsset,
+  kokoroVoiceAssets,
+  type KokoroDeps,
+  type KokoroNative,
+} from "./engine";
+import type { CatalogModel } from "../../models/manifest";
+
+type Listener = (e: { requestId?: string; message?: string }) => void;
+
+function fakeNative() {
+  const listeners = new Map<string, Listener[]>();
+  const native = {
+    load: vi.fn(async (_p: string) => {}),
+    isLoaded: vi.fn(async () => true),
+    speak: vi.fn(async (_id: string, _u: number[][], _v: string, _s: number) => {}),
+    stop: vi.fn(async () => {}),
+    unload: vi.fn(async () => {}),
+    addListener: vi.fn((name: string, l: Listener) => {
+      listeners.set(name, [...(listeners.get(name) ?? []), l]);
+      return { remove: () => {} };
+    }),
+  };
+  const emit = (name: string, e: { requestId?: string; message?: string }) => listeners.get(name)?.forEach((l) => l(e));
+  return { native: native as unknown as KokoroNative & typeof native, emit };
+}
+
+const plenty = { totalRamBytes: 8e9, rssBytes: 1e8, availBytes: 3e9, lowMemThresholdBytes: 2e8 };
+
+function setup(over: Partial<KokoroDeps> = {}, sizes?: Record<string, number | null>) {
+  const { native, emit } = fakeNative();
+  const timers: { fn: () => void; ms: number }[] = [];
+  const deps: KokoroDeps = {
+    native: () => native,
+    pathOf: (a: CatalogModel) => `/data/${a.filename}`,
+    sizeOf: async (a: CatalogModel) => (sizes && a.id in sizes ? sizes[a.id] : a.sizeBytes),
+    assertTrusted: vi.fn(async () => {}),
+    ramSnapshot: () => plenty,
+    toUtterances: vi.fn(async () => [[50, 156, 57, 54, 43]]),
+    setTimer: (fn, ms) => {
+      const t = { fn, ms };
+      timers.push(t);
+      return t;
+    },
+    clearTimer: (h) => {
+      const i = timers.indexOf(h as (typeof timers)[number]);
+      if (i >= 0) timers.splice(i, 1);
+    },
+    ...over,
+  };
+  return { engine: new KokoroEngine(deps), native, emit, deps, timers };
+}
+
+describe("voz Kokoro: el catálogo", () => {
+  it("trae el modelo y una voz por idioma", () => {
+    expect(kokoroModelAsset()?.kind).toBe("tts");
+    expect(kokoroVoiceAssets().map((v) => v.id)).toEqual(["kokoro-voice-es", "kokoro-voice-en", "kokoro-voice-pt"]);
+    expect(kokoroVoiceAsset("pt")?.kind).toBe("voice");
+  });
+
+  it("idioma de lectura: es, en o pt; otro, ninguno", () => {
+    expect(kokoroLangFor("es-MX")).toBe("es");
+    expect(kokoroLangFor("pt")).toBe("pt");
+    expect(kokoroLangFor("fr")).toBeNull();
+    expect(kokoroLangFor(undefined)).toBeNull();
+  });
+});
+
+describe("voz Kokoro: ¿cabe ahora?", () => {
+  const need = KOKORO_MEMORY_BYTES + KOKORO_LIVE_MARGIN_BYTES;
+  it("hace falta la memoria medida libre por encima del umbral y del margen", () => {
+    expect(kokoroFitsNow({ totalRamBytes: 4e9, rssBytes: 0, availBytes: need + 100, lowMemThresholdBytes: 100 }, 1, false)).toBe(true);
+    expect(kokoroFitsNow({ totalRamBytes: 4e9, rssBytes: 0, availBytes: need + 99, lowMemThresholdBytes: 100 }, 1, false)).toBe(false);
+  });
+  it("sin lectura de memoria no se arriesga, salvo que ya esté abierto", () => {
+    expect(kokoroFitsNow(null, 1, false)).toBe(false);
+    expect(kokoroFitsNow({ totalRamBytes: 4e9, rssBytes: 0 }, 1, false)).toBe(false);
+    expect(kokoroFitsNow(null, 1, true)).toBe(true);
+  });
+});
+
+describe("voz Kokoro: el motor", () => {
+  it("lee con el modelo y la voz del idioma, y avisa una vez al acabar", async () => {
+    const { engine, native, emit, deps } = setup();
+    const onEnd = vi.fn();
+    expect(await engine.speak("Hola", "es", onEnd)).toEqual({ started: true });
+    expect(deps.assertTrusted).toHaveBeenCalledTimes(2);
+    expect(native.load).toHaveBeenCalledWith("/data/models/kokoro-v1.0-fp16.onnx");
+    const [id, utts, voicePath, speed] = native.speak.mock.calls[0];
+    expect(utts).toEqual([[50, 156, 57, 54, 43]]);
+    expect(voicePath).toBe("/data/models/kokoro-voice-ef_dora.bin");
+    expect(speed).toBe(1);
+    emit("onKokoroDone", { requestId: "otra" });
+    expect(onEnd).not.toHaveBeenCalled();
+    emit("onKokoroDone", { requestId: id });
+    emit("onKokoroStopped", { requestId: id });
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(engine.isSpeaking()).toBe(false);
+  });
+
+  it("no abre el modelo otra vez para la siguiente lectura", async () => {
+    const { engine, native } = setup();
+    await engine.speak("Uno", "es", () => {});
+    await engine.speak("Dos", "en", () => {});
+    expect(native.load).toHaveBeenCalledTimes(1);
+    expect(native.speak.mock.calls[1][2]).toBe("/data/models/kokoro-voice-af_heart.bin");
+  });
+
+  it("una lectura nueva cierra la anterior", async () => {
+    const { engine } = setup();
+    const first = vi.fn();
+    await engine.speak("Uno", "es", first);
+    await engine.speak("Dos", "es", () => {});
+    expect(first).toHaveBeenCalledTimes(1);
+  });
+
+  it("sin modelo, sin voz, sin módulo, sin memoria o sin confianza, no empieza y no llama a onEnd", async () => {
+    const onEnd = vi.fn();
+    expect(await setup({}, { "kokoro-82m-fp16": null }).engine.speak("Hola", "es", onEnd)).toEqual({ started: false, reason: "no-model" });
+    expect(await setup({}, { "kokoro-voice-es": 1000 }).engine.speak("Hola", "es", onEnd)).toEqual({ started: false, reason: "no-voice" });
+    expect(await setup({ native: () => null }).engine.speak("Hola", "es", onEnd)).toEqual({ started: false, reason: "no-native" });
+    expect(await setup({ ramSnapshot: () => null }).engine.speak("Hola", "es", onEnd)).toEqual({ started: false, reason: "no-memory" });
+    const bad = setup({ assertTrusted: vi.fn(async () => Promise.reject(new Error("no"))) });
+    expect(await bad.engine.speak("Hola", "es", onEnd)).toEqual({ started: false, reason: "untrusted" });
+    expect(bad.native.load).not.toHaveBeenCalled();
+    expect(await setup().engine.speak("Hola", "fr" as never, onEnd)).toEqual({ started: false, reason: "no-voice" });
+    expect(await setup().engine.speak("Hola", null, onEnd)).toEqual({ started: false, reason: "no-language" });
+    expect(await setup({ toUtterances: async () => [] }).engine.speak("...", "es", onEnd)).toEqual({
+      started: false,
+      reason: "nothing-to-say",
+    });
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it("parar mientras se prepara: no suena nada y no llama a onEnd", async () => {
+    let release: (u: number[][]) => void = () => {};
+    const { engine, native } = setup({ toUtterances: vi.fn(() => new Promise<number[][]>((r) => (release = r))) });
+    const onEnd = vi.fn();
+    const pending = engine.speak("Una respuesta larga", "es", onEnd);
+    await new Promise((r) => setTimeout(r, 0));
+    await engine.stop();
+    release([[50, 156]]);
+    expect(await pending).toEqual({ started: false, reason: "cancelled" });
+    expect(native.speak).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it("otra lectura que llega mientras la primera se prepara la deja sin sonar", async () => {
+    const releases: Array<(u: number[][]) => void> = [];
+    const { engine, native } = setup({ toUtterances: vi.fn(() => new Promise<number[][]>((r) => releases.push(r))) });
+    const first = engine.speak("Uno", "es", () => {});
+    await new Promise((r) => setTimeout(r, 0));
+    const second = engine.speak("Dos", "es", () => {});
+    await new Promise((r) => setTimeout(r, 0));
+    releases.forEach((r) => r([[50, 156]]));
+    expect(await first).toEqual({ started: false, reason: "cancelled" });
+    expect(await second).toEqual({ started: true });
+    expect(native.speak).toHaveBeenCalledTimes(1);
+  });
+
+  it("tras dos fallos seguidos se aparta hasta reiniciar la app", async () => {
+    const { engine, native, emit } = setup();
+    native.load.mockRejectedValueOnce(new Error("oom"));
+    expect(await engine.speak("Hola", "es", () => {})).toEqual({ started: false, reason: "load-failed" });
+    expect(await engine.speak("Hola", "es", () => {})).toEqual({ started: true });
+    emit("onKokoroError", { requestId: native.speak.mock.calls[0][0], message: "boom" });
+    expect(await engine.speak("Hola", "es", () => {})).toEqual({ started: false, reason: "suspended" });
+  });
+
+  it("parar cierra la lectura aunque el aviso del nativo no llegue", async () => {
+    const { engine, native } = setup();
+    const onEnd = vi.fn();
+    await engine.speak("Hola", "es", onEnd);
+    await engine.stop();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(native.stop).toHaveBeenCalled();
+  });
+
+  it("suelta el modelo tras un rato sin leer", async () => {
+    const { engine, native, emit, timers } = setup();
+    await engine.speak("Hola", "es", () => {});
+    emit("onKokoroDone", { requestId: native.speak.mock.calls[0][0] });
+    const idle = timers.find((t) => t.ms === KOKORO_IDLE_UNLOAD_MS);
+    expect(idle).toBeDefined();
+    idle!.fn();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(native.unload).toHaveBeenCalled();
+    await engine.speak("Otra", "es", () => {});
+    expect(native.load).toHaveBeenCalledTimes(2);
+  });
+
+  it("isReady pide el modelo y la voz del idioma con su tamaño exacto", async () => {
+    expect(await setup().engine.isReady("pt")).toBe(true);
+    expect(await setup({}, { "kokoro-voice-pt": null }).engine.isReady("pt")).toBe(false);
+    expect(await setup().engine.isReady(null)).toBe(false);
+  });
+});

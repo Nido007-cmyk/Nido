@@ -262,6 +262,22 @@ transcription): dictation continues with the Android recognizer, the audio is
 deleted either way, and after two failures in a row in the same app version
 dictation goes straight to Android.
 
+**Kokoro reading voice**: the optional catalog entries `kokoro-82m-fp16`
+(Kokoro-82M v1.0, the fp16 ONNX file, ~177 MB, Apache-2.0 weights) and
+`kokoro-voice-es`, `kokoro-voice-en` and `kokoro-voice-pt` (one voice per
+language, 522,240 bytes each) give read aloud a neural voice that runs on the
+phone. The text is turned into phonemes in JavaScript (`src/voice/kokoro`:
+own rules for Spanish and Brazilian Portuguese, the `phonemize` dictionary for
+English) and only numbers reach the native module `modules/nido-kokoro`, which
+runs the model with ONNX Runtime and plays the audio while it prepares the next
+sentence. With the model and the voice for the app language downloaded, read
+aloud uses them first; if they do not fit in the memory free at that moment
+(450 MB, rounded up from ~433 MB measured on a computer with the same model),
+or are missing, or fail, read aloud uses the system voice. CPR practice always
+uses the system voice, because its cues follow the beat. The int8 file (92 MB)
+was rejected: it produced invalid samples in about a third of the test
+sentences. Details in `docs/KOKORO_DESIGN.md`.
+
 ## Delivery: one-time first-run download
 
 The two required assets (Qwen2.5-1.5B and the embedding model) are declared with
