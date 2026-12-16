@@ -190,6 +190,29 @@ describe("voz Kokoro: el motor", () => {
     expect(native.stop).toHaveBeenCalled();
   });
 
+  it("si el nativo muere sin avisar, el vigilante cierra la lectura y el manos libres no se cuelga", async () => {
+    const { engine, native, timers } = setup();
+    const onEnd = vi.fn();
+    await engine.speak("Hola", "es", onEnd);
+    expect(engine.isSpeaking()).toBe(true);
+    // La lectura de prueba trae 5 marcas a velocidad 1: cota de 121.250 ms.
+    const watchdog = timers.find((t) => t.ms === 121_250);
+    expect(watchdog).toBeDefined();
+    watchdog!.fn();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(engine.isSpeaking()).toBe(false);
+    expect(native.stop).toHaveBeenCalled();
+  });
+
+  it("si el aviso del nativo llega, el vigilante se retira y no cierra dos veces", async () => {
+    const { engine, native, emit, timers } = setup();
+    const onEnd = vi.fn();
+    await engine.speak("Hola", "es", onEnd);
+    emit("onKokoroDone", { requestId: native.speak.mock.calls[0][0] });
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(timers.find((t) => t.ms === 121_250)).toBeUndefined();
+  });
+
   it("suelta el modelo tras un rato sin leer", async () => {
     const { engine, native, emit, timers } = setup();
     await engine.speak("Hola", "es", () => {});
