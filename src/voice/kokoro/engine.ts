@@ -155,6 +155,7 @@ export class KokoroEngine {
   private subs: EventSubscription[] = [];
   private loadedPath: string | null = null;
   private idleTimer: unknown = null;
+  private watchdog: unknown = null;
   private seq = 0;
   private current: { id: string; onEnd: () => void } | null = null;
   private failures = 0;
@@ -189,6 +190,7 @@ export class KokoroEngine {
       const cur = this.current;
       if (!cur || e.requestId !== cur.id) return;
       this.current = null;
+      this.clearWatchdog(d);
       if (ok) this.failures = 0;
       this.armIdle(d);
       cur.onEnd();
@@ -201,6 +203,42 @@ export class KokoroEngine {
         finish(false)(e);
       }),
     );
+  }
+
+  private clearWatchdog(d: KokoroDeps): void {
+    if (this.watchdog !== null) {
+      d.clearTimer(this.watchdog);
+      this.watchdog = null;
+    }
+  }
+
+  /**
+   * Vigilante de la lectura en curso. El nativo promete un evento de
+   * cierre por lectura, pero si su hilo muere sin emitirlo (la caza de
+   * errores 2026-12-16 cazó ese camino en el módulo, K-1, ya curado
+   * también allí), esta capa no puede quedarse «hablando» para siempre:
+   * el modo manos libres espera el onEnd para volver a escuchar. El
+   * plazo es una cota muy holgada sobre la duración estimada de las
+   * frases (unas 13 marcas por segundo de voz a velocidad 1; aquí se
+   * cuentan 250 ms por marca más dos minutos), así que solo salta
+   * cuando la lectura está muerta de verdad. Al saltar cuenta como
+   * fallo, corta el nativo y cierra la lectura: la conversación sigue
+   * con la voz del sistema.
+   */
+  private armWatchdog(d: KokoroDeps, native: KokoroNative, id: string, utterances: number[][], speed: number): void {
+    this.clearWatchdog(d);
+    const tokens = utterances.reduce((n, u) => n + u.length, 0);
+    const ms = Math.round((tokens * 250) / Math.max(speed, 0.1)) + 120_000;
+    this.watchdog = d.setTimer(() => {
+      this.watchdog = null;
+      const cur = this.current;
+      if (!cur || cur.id !== id) return;
+      this.current = null;
+      this.failures++;
+      void native.stop().catch(() => {}); // silencio-justificado: la lectura ya se dio por muerta
+      this.armIdle(d);
+      cur.onEnd();
+    }, ms);
   }
 
   private armIdle(d: KokoroDeps): void {
@@ -289,6 +327,7 @@ export class KokoroEngine {
     };
     try {
       await native.speak(id, utterances, d.pathOf(voice), opts.speed ?? 1);
+      this.armWatchdog(d, native, id, utterances, opts.speed ?? 1);
       return { started: true };
     } catch {
       if (this.current?.id === id) this.current = null;
@@ -314,6 +353,7 @@ export class KokoroEngine {
     // Se cierra aquí también: si el evento del nativo no llega, el botón
     // «Escuchar» no se queda pillado.
     this.current = null;
+    this.clearWatchdog(d);
     cur.onEnd();
     if (this.deps) this.armIdle(this.deps);
     await native?.stop().catch(() => {}); // silencio-justificado: la lectura ya se dio por terminada arriba

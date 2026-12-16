@@ -81,7 +81,9 @@ class NidoKokoroModule : Module() {
           s to voice!!
         }
         val lines = utterances.map { it.toIntArray() }.filter { it.isNotEmpty() }
-        stopCurrent(emit = true)
+        // Como en load y unload: la lectura vieja tiene que soltar la
+        // sesión compartida antes de que la nueva sintetice con ella.
+        stopCurrent(emit = true)?.awaitSynth()
         val next = SpeakJob(requestId, s, v, lines, KokoroCore.clampSpeed(speed))
         synchronized(lock) { job = next }
         next.start()
@@ -194,29 +196,39 @@ class NidoKokoroModule : Module() {
     }
 
     private fun runPlayback() {
-      val minBuf = AudioTrack.getMinBufferSize(
-        KokoroCore.SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
-      )
-      val attrs = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ASSISTANT)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
-      val t = AudioTrack.Builder()
-        .setAudioAttributes(attrs)
-        .setAudioFormat(
-          AudioFormat.Builder()
-            .setSampleRate(KokoroCore.SAMPLE_RATE)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .build(),
-        )
-        .setBufferSizeInBytes(maxOf(minBuf, KokoroCore.SAMPLE_RATE)) // ~0,5 s
-        .setTransferMode(AudioTrack.MODE_STREAM)
-        .build()
-      track = t
-      requestFocus(attrs)
-      var written = 0L
+      // Todo dentro del try: si la ruta de audio rechaza el formato o no
+      // hay recursos, build() lanza ANTES de que exista pista, y sin este
+      // envoltorio el hilo moría sin emitir Done/Error/Stopped y la capa
+      // TS se quedaba «hablando» para siempre (auditoría de la casa,
+      // caza de errores 2026-12-16, K-1).
+      var built: AudioTrack? = null
       try {
+        val minBuf = AudioTrack.getMinBufferSize(
+          KokoroCore.SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
+        )
+        val attrs = AudioAttributes.Builder()
+          .setUsage(AudioAttributes.USAGE_ASSISTANT)
+          .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+          .build()
+        val t = AudioTrack.Builder()
+          .setAudioAttributes(attrs)
+          .setAudioFormat(
+            AudioFormat.Builder()
+              .setSampleRate(KokoroCore.SAMPLE_RATE)
+              .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+              .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+              .build(),
+          )
+          .setBufferSizeInBytes(maxOf(minBuf, KokoroCore.SAMPLE_RATE)) // ~0,5 s
+          .setTransferMode(AudioTrack.MODE_STREAM)
+          .build()
+        built = t
+        track = t
+        if (!requestFocus(attrs)) {
+          fail(IllegalStateException("audio focus denied"))
+          return
+        }
+        var written = 0L
         var playing = false
         while (!cancelled.get()) {
           val pcm = queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
@@ -250,12 +262,25 @@ class NidoKokoroModule : Module() {
       } catch (e: Throwable) {
         fail(e)
       } finally {
-        try {
-          t.stop()
-        } catch (_: Throwable) {}
-        t.release()
+        val t = built
+        if (t != null) {
+          try {
+            t.stop()
+          } catch (_: Throwable) {}
+          t.release()
+        }
         abandonFocus()
       }
+    }
+
+    /** La lectura pierde el foco de audio (llamada entrante y parecidos):
+     * se corta como si la hubieran parado a mano, avisando a la capa TS. */
+    private fun stopSelf() {
+      if (!finished.compareAndSet(false, true)) return
+      cancelled.set(true)
+      synthThread?.interrupt()
+      clearJob()
+      sendEvent("onKokoroStopped", mapOf("requestId" to requestId))
     }
 
     private fun fail(e: Throwable) {
@@ -271,16 +296,35 @@ class NidoKokoroModule : Module() {
       synchronized(lock) { if (job === this) job = null }
     }
 
-    private fun requestFocus(attrs: AudioAttributes) {
-      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-      try {
+    /**
+     * Pide el foco de audio y devuelve si lo concedieron. Antes el
+     * resultado se ignoraba y no había listener: una llamada entrante no
+     * pausaba la lectura y esta seguía sonando por encima (auditoría de
+     * la casa, caza de errores 2026-12-16, K-3). Ahora, perder el foco
+     * corta la lectura avisando a la capa TS, y si el foco se deniega
+     * (llamada en curso) runPlayback falla y la app cae a la voz del
+     * sistema. En APIs < 26 no hay petición posible: se sigue como antes.
+     */
+    private fun requestFocus(attrs: AudioAttributes): Boolean {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+      return try {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
           .setAudioAttributes(attrs)
+          .setOnAudioFocusChangeListener { change ->
+            if (change == AudioManager.AUDIOFOCUS_LOSS ||
+              change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+            ) {
+              stopSelf()
+            }
+          }
           .build()
-        am.requestAudioFocus(req)
-        focus = req
-      } catch (_: Throwable) {}
+        val granted = am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        if (granted) focus = req
+        granted
+      } catch (_: Throwable) {
+        true
+      }
     }
 
     private fun abandonFocus() {
