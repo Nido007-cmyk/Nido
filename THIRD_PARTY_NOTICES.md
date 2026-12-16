@@ -9,7 +9,7 @@ The list covers every package that `package-lock.json` does not mark as developm
 
 AI models are not part of the app: they are downloaded separately and keep their own licenses. Two of NIDO's own knowledge packs ship inside the APK since 0.1.95 (NIDO Essentials and NIDO Local, CC BY 4.0); the other packs are downloaded separately. All of them keep their own licenses (see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher and their dependencies) do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as `android-runtime-dependencies.txt` (see below).
 
-Source: `package-lock.json sha256:1a3fd6719023` · 586 packages.
+Source: `package-lock.json sha256:b961d5814613` · 586 packages.
 
 ## License elections
 
@@ -159,11 +159,10 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | @jridgewell/source-map | 0.3.11 | MIT |
 | @jridgewell/sourcemap-codec | 1.6.0 | MIT |
 | @jridgewell/trace-mapping | 0.3.31 | MIT |
-| @noble/ciphers | 2.4.0 | MIT |
-| @noble/curves | 2.4.0 | MIT |
-| @noble/hashes | 2.4.0 | MIT |
+| @noble/ciphers | 2.5.0 | MIT |
+| @noble/curves | 2.5.0 | MIT |
 | @noble/hashes | 2.5.0 | MIT |
-| @noble/post-quantum | 0.7.1 | MIT |
+| @noble/post-quantum | 0.8.0 | MIT |
 | @react-native/assets-registry | 0.86.3 | MIT |
 | @react-native/babel-plugin-codegen | 0.86.3 | MIT |
 | @react-native/codegen | 0.86.3 | MIT |
@@ -337,6 +336,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | flow-enums-runtime | 0.0.6 | MIT |
 | fontfaceobserver | 2.3.0 | BSD-2-Clause |
 | fresh | 0.5.2 | MIT |
+| fsevents | 2.3.3 | MIT |
 | function-bind | 1.1.2 | MIT |
 | gensync | 1.0.0-beta.2 | MIT |
 | get-caller-file | 2.0.5 | ISC |
@@ -532,8 +532,8 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`) and whatever they pull in are resolv
 | sandbox-cli-detector | 0.2.0 | MIT |
 | sax | 1.6.1 | BlueOak-1.0.0 |
 | scheduler | 0.27.0 | MIT |
-| semver | 6.3.1 | ISC |
-| semver | 7.8.5 | ISC |
+| semver | 6.3.2 | ISC |
+| semver | 7.8.6 | ISC |
 | send | 0.19.2 | MIT |
 | serialize-error | 2.1.0 | MIT |
 | serve-static | 1.16.3 | MIT |
@@ -4013,7 +4013,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @noble/ciphers@2.4.0 — LICENSE
+### @noble/ciphers@2.5.0 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -4040,33 +4040,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### @noble/curves@2.4.0 — LICENSE
-
-```text
-The MIT License (MIT)
-
-Copyright (c) 2022 Paul Miller (https://paulmillr.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the “Software”), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
-
-### @noble/hashes@2.4.0 — LICENSE
+### @noble/curves@2.5.0 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -4118,7 +4092,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### @noble/post-quantum@0.7.1 — LICENSE
+### @noble/post-quantum@0.8.0 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -15174,7 +15148,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### semver@6.3.1 — LICENSE
+### semver@6.3.2 — LICENSE
 
 ```text
 The ISC License
@@ -15194,7 +15168,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### semver@7.8.5 — LICENSE
+### semver@7.8.6 — LICENSE
 
 ```text
 The ISC License
@@ -17767,6 +17741,7 @@ These packages declare a license in their `package.json` but ship no license fil
 - bser@2.1.1
 - fb-dotslash@0.5.8
 - fb-watchman@2.0.2
+- fsevents@2.3.3
 - imurmurhash@0.1.4
 - jimp-compact@0.16.1
 - stream-buffers@2.2.0
