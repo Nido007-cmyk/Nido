@@ -167,10 +167,10 @@ const SYNTH_TEXT: Record<
     synthesizing: " You are synthesizing multiple research perspectives into one answer.",
     perspective: (n, subQuestion) => `Perspective ${n} (${subQuestion})`,
     sourcesTag: (n) => `[sources: ${n}]`,
-    noSourcesTag: `[sources: none — generated without local sources]`,
+    noSourcesTag: `[sources: none; generated without local sources]`,
     citationInstruction:
       ` Cite sources as [n] ONLY for claims that a perspective itself ` +
-      `sourced — copy each citation number exactly as it appears in that ` +
+      `sourced; copy each citation number exactly as it appears in that ` +
       `perspective (citation numbers are already global across all ` +
       `perspectives): never invent citation numbers and never renumber ` +
       `them. A perspective ` +
@@ -191,10 +191,10 @@ const SYNTH_TEXT: Record<
     synthesizing: " Estás sintetizando varias perspectivas de investigación en una sola respuesta.",
     perspective: (n, subQuestion) => `Perspectiva ${n} (${subQuestion})`,
     sourcesTag: (n) => `[fuentes: ${n}]`,
-    noSourcesTag: `[fuentes: ninguna — generada sin fuentes locales]`,
+    noSourcesTag: `[fuentes: ninguna; generada sin fuentes locales]`,
     citationInstruction:
       ` Cita las fuentes como [n] SOLO para las afirmaciones que una perspectiva ` +
-      `haya respaldado ella misma con fuentes — copia cada número de cita exactamente ` +
+      `haya respaldado ella misma con fuentes; copia cada número de cita exactamente ` +
       `como aparece en esa perspectiva (los números de cita ya son globales entre ` +
       `todas las perspectivas): nunca inventes números de cita ni los renumeres. ` +
       `Una perspectiva marcada [fuentes: ninguna] se generó sin ninguna fuente ` +
@@ -215,10 +215,10 @@ const SYNTH_TEXT: Record<
     synthesizing: " Estás a sintetizar várias perspectivas de pesquisa numa única resposta.",
     perspective: (n, subQuestion) => `Perspectiva ${n} (${subQuestion})`,
     sourcesTag: (n) => `[fontes: ${n}]`,
-    noSourcesTag: `[fontes: nenhuma — gerada sem fontes locais]`,
+    noSourcesTag: `[fontes: nenhuma; gerada sem fontes locais]`,
     citationInstruction:
       ` Cita as fontes como [n] APENAS para as afirmações que uma perspectiva ` +
-      `tenha respaldado ela mesma com fontes — copia cada número de citação ` +
+      `tenha respaldado ela mesma com fontes; copia cada número de citação ` +
       `exatamente como aparece nessa perspectiva (os números de citação já são ` +
       `globais entre todas as perspectivas): nunca inventes números de citação nem ` +
       `os renumeres. Uma perspectiva marcada [fontes: nenhuma] foi gerada sem ` +
@@ -314,7 +314,7 @@ const DECOMPOSE_TEXT: Record<
     instruction:
       `Break this research question into 2-3 focused sub-questions that ` +
       `together cover it well (e.g. technical analysis, counter-arguments, ` +
-      `practical implications — whichever fit this question). One per line, ` +
+      `practical implications, whichever fit this question). One per line, ` +
       `no numbering, no extra commentary.`,
     question: "Question",
     subQuestions: "Sub-questions",
@@ -325,7 +325,7 @@ const DECOMPOSE_TEXT: Record<
     instruction:
       `Divide esta pregunta de investigación en 2-3 subpreguntas concretas que ` +
       `juntas la cubran bien (por ejemplo análisis técnico, contraargumentos, ` +
-      `implicaciones prácticas — las que encajen con esta pregunta). Una por ` +
+      `implicaciones prácticas, las que encajen con esta pregunta). Una por ` +
       `línea, sin numeración y sin comentarios extra. Escribe las subpreguntas en español.`,
     question: "Pregunta",
     subQuestions: "Subpreguntas",
@@ -336,7 +336,7 @@ const DECOMPOSE_TEXT: Record<
     instruction:
       `Divide esta pergunta de pesquisa em 2-3 subperguntas concretas que ` +
       `juntas a cubram bem (por exemplo análise técnica, contra-argumentos, ` +
-      `implicações práticas — as que servirem a esta pergunta). Uma por linha, ` +
+      `implicações práticas, as que servirem a esta pergunta). Uma por linha, ` +
       `sem numeração e sem comentários extra. Escreve as subperguntas em português.`,
     question: "Pergunta",
     subQuestions: "Subperguntas",

@@ -20,11 +20,14 @@ import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import type { EvidenceCardData } from "../../rag/evidenceCard";
 import { parsePackChunkId } from "../../rag/packSource";
 import { useTheme } from "../theme";
+import { kitColors } from "../kit/colors";
 import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
 import { spacing, radii } from "../theme/spacing";
 import { SourceReader } from "./SourceReader";
 import { sourceAccent } from "./sourceColors";
+import { displaySourceTitle } from "../sourceTitle";
+import { scaledFont } from "../theme/scaledFont";
 
 interface Props {
   card: EvidenceCardData;
@@ -32,6 +35,7 @@ interface Props {
 
 export function EvidenceFirstCard({ card }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [readerOpen, setReaderOpen] = useState(false);
@@ -58,8 +62,8 @@ export function EvidenceFirstCard({ card }: Props) {
         </View>
         <View style={styles.headerText}>
           <Text style={styles.caption}>{t("sourceFootnotes.evidenceFirst")}</Text>
-          <Text style={styles.title} numberOfLines={1}>
-            {card.title}
+          <Text style={styles.title}>
+            {displaySourceTitle(card.title)}
           </Text>
         </View>
       </View>
@@ -93,8 +97,9 @@ export function EvidenceFirstCard({ card }: Props) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: {
       backgroundColor: colors.bg.cardElevated,
       borderColor: colors.border.default,
@@ -110,9 +115,11 @@ const getStyles = (colors: Colors, typography: Typography) =>
       gap: 8,
     },
     disc: {
-      width: 20,
-      height: 20,
-      borderRadius: 10,
+      // Auditoría 2026-12-15 (MA11): crece con la letra grande en vez de recortar el número.
+      minWidth: 20,
+      minHeight: 20,
+      paddingHorizontal: 3,
+      borderRadius: 999,
       borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
@@ -120,8 +127,8 @@ const getStyles = (colors: Colors, typography: Typography) =>
     discText: {
       ...typography.ui.caption,
       fontWeight: "700",
-      fontSize: 11,
-      lineHeight: 13,
+      fontSize: scaledFont(typography, 12),
+      lineHeight: scaledFont(typography, 14),
       includeFontPadding: false,
       textAlign: "center",
       textAlignVertical: "center",
@@ -139,12 +146,12 @@ const getStyles = (colors: Colors, typography: Typography) =>
       ...typography.ui.caption,
       color: colors.text.heading,
       fontWeight: "700",
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
     },
     excerpt: {
       ...typography.ui.body,
       color: colors.text.secondary,
-      lineHeight: 21,
+      lineHeight: scaledFont(typography, 21),
     },
     highlight: {
       color: colors.text.heading,
@@ -152,7 +159,8 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     readWhole: {
       ...typography.ui.caption,
-      color: colors.text.accentEmerald,
+      color: k.accentText,
       fontWeight: "700",
     },
   });
+};

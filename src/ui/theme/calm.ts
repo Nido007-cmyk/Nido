@@ -136,27 +136,27 @@ export const calmType = {
     fontWeight: "400" as const,
     letterSpacing: 0.2,
   },
-  /** Tiny: badges, labels (11px, medium) */
+  /** Tiny: badges, labels (12px, medium; la letra mínima de la UI común) */
   tiny: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "500" as const,
     letterSpacing: 0.3,
   },
-  /** Micro: dense metadata, stats (9px, medium) - use sparingly */
+  /** Micro: dense metadata, stats (12px, medium; la letra mínima de la UI común) */
   micro: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "500" as const,
     letterSpacing: 0.4,
   },
-  /** Small: compact labels (10px, regular) */
+  /** Small: compact labels (12px, regular; la letra mínima de la UI común) */
   small: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "400" as const,
     letterSpacing: 0.3,
   },

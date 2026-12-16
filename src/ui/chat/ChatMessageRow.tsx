@@ -11,10 +11,11 @@
  * el árbol que ve React no cambia.
  */
 
+import React from "react";
 import { View, Text, Linking } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
-import { NidoIcon } from "../components/icons/NidoIcon";
+import { NidoIcon, type IconName } from "../components/icons/NidoIcon";
 import { NidoMascot } from "../components/calm/NidoMascot";
 import { groundingBadge } from "./groundingBadge";
 import { verbatimSpans } from "../../rag/provenance";
@@ -30,6 +31,7 @@ import { EvidenceFirstCard } from "../components/EvidenceFirstCard";
 import { sourceAccent } from "../components/sourceColors";
 import { interruptionCause } from "../../diagnostics/crashReport";
 import type { Colors } from "../theme/colors";
+import { kitColors } from "../kit/colors";
 import type { Dispatch, SetStateAction } from "react";
 import type { ChatScreenStyles } from "../ChatScreen.styles";
 import { crashReportOnce } from "./chatScreenModel";
@@ -39,7 +41,7 @@ import type { useTranslation } from "react-i18next";
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
 export interface ChatMessageRowContext {
-  processing: { messageId: string; status: ProcessingStatus; label?: string | undefined; } | null;
+  processing: { messageId: string; status: ProcessingStatus; label?: string | undefined; icon?: IconName | undefined; } | null;
   generating: boolean;
   shownReasoning: Set<string>;
   reuseMessage: (text: string) => void;
@@ -47,9 +49,9 @@ export interface ChatMessageRowContext {
   colors: Colors;
   toggleReasoning: (id: string) => void;
   t: TFunction;
-  crimsonTextColor: string;
+  dangerTextColor: string;
   setGuideReaderChunkId: Dispatch<SetStateAction<string | null>>;
-  amberTextColor: string;
+  warningTextColor: string;
   retryLastMessage: () => void;
   rateMessage: (id: string, rating: "up" | "down") => Promise<void>;
   reportMessage: (id: string) => void;
@@ -69,9 +71,9 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     colors,
     toggleReasoning,
     t,
-    crimsonTextColor,
+    dangerTextColor,
     setGuideReaderChunkId,
-    amberTextColor,
+    warningTextColor,
     retryLastMessage,
     rateMessage,
     reportMessage,
@@ -80,6 +82,8 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     copyMessage,
     copiedMessageId,
   } = ctx;
+  // UI común (fase 2, chat): colores con significado desde los tokens del kit.
+  const k = kitColors(colors.id);
   const showProcessing =
     item.text === "" && processing?.messageId === item.id && processing.status !== "generating";
   const isStreamingThis = generating && item.role === "assistant" && processing?.messageId === item.id;
@@ -93,7 +97,20 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
   const reasoningShown = shownReasoning.has(item.id);
 
   return (
-    <Pressable accessibilityRole="button"
+    <Pressable
+      // Auditoría 2026-12-15 (MA6): solo la burbuja de la persona tiene
+      // acción (mantener para reutilizar el texto). La respuesta de NIDO
+      // no es un botón; y la acción se ofrece también al lector de
+      // pantalla con su nombre.
+      accessibilityRole={item.role === "user" ? "button" : undefined}
+      accessibilityActions={item.role === "user" ? [{ name: "longpress", label: t("chatScreen.reuseMessageA11y") }] : undefined}
+      onAccessibilityAction={
+        item.role === "user"
+          ? (e) => {
+              if (e.nativeEvent.actionName === "longpress") reuseMessage(item.text);
+            }
+          : undefined
+      }
       onLongPress={item.role === "user" ? () => reuseMessage(item.text) : undefined}
       delayLongPress={350}
       style={[
@@ -104,7 +121,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           ? [
               styles.bubble,
               styles.userBubble,
-              { backgroundColor: colors.emerald[500] },
+              { backgroundColor: k.accent },
             ]
           : [
               styles.assistantContainer,
@@ -123,6 +140,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
         <ProcessingIndicator
           status={processing!.status as Exclude<ProcessingStatus, "idle">}
           label={processing!.label}
+          icon={processing!.icon}
         />
       ) : (
         <>
@@ -147,14 +165,14 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           ) : split?.thinkingInProgress && !split.answer ? (
             // Ended (stopped or out of tokens) while still reasoning.
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
-              <NidoIcon name="activity" size={14} color={colors.text.dim} />
+              <NidoIcon name="thinking" size={14} color={colors.text.dim} />
               <Text style={[styles.reasoningText, { color: colors.text.dim, borderLeftColor: colors.border.default, marginBottom: 0, flex: 1 }]}>
                 {t("chatScreen.reasoningUnfinished")}
               </Text>
             </View>
           ) : (
             item.role === "user" ? (
-              <Text style={[styles.userText, { color: colors.text.inverse }]}>{shownText}</Text>
+              <Text style={[styles.userText, { color: k.textOnAccent }]}>{shownText}</Text>
             ) : (
               <MarkdownMessage
                 content={shownText}
@@ -192,11 +210,11 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               style={[
                 styles.callBtn,
                 i === 0
-                  ? { backgroundColor: colors.crimson[500], borderColor: colors.crimson[500] }
+                  ? { backgroundColor: k.buttonDangerBg, borderColor: k.buttonDangerBg }
                   : { backgroundColor: colors.bg.surface, borderColor: colors.border.default },
               ]}
             >
-              <Text style={[styles.callBtnText, { color: i === 0 ? colors.text.inverse : crimsonTextColor }]}>
+              <Text style={[styles.callBtnText, { color: i === 0 ? k.buttonDangerText : dangerTextColor }]}>
                 {`${t("emergency.call")} ${c.value}`}
               </Text>
             </Pressable>
@@ -211,9 +229,9 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
             impact(ImpactFeedbackStyle.Light);
             setGuideReaderChunkId(item.guideChunkId ?? null);
           }}
-          style={[styles.callBtn, { alignSelf: "flex-start", marginTop: 8, backgroundColor: colors.emerald[500], borderColor: colors.emerald[500] }]}
+          style={[styles.callBtn, { alignSelf: "flex-start", marginTop: 8, backgroundColor: k.buttonPrimaryBg, borderColor: k.buttonPrimaryBg }]}
         >
-          <Text style={[styles.callBtnText, { color: colors.text.inverse }]}>{t("chatScreen.openFullGuide")}</Text>
+          <Text style={[styles.callBtnText, { color: k.buttonPrimaryText }]}>{t("chatScreen.openFullGuide")}</Text>
         </Pressable>
       ) : null}
 
@@ -232,12 +250,12 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
             style={[
               styles.groundingBadge,
               verified
-                ? { backgroundColor: colors.emerald.bgSubtle, borderColor: colors.emerald.border }
-                : { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border },
+                ? { backgroundColor: k.accentSoft, borderColor: k.accent }
+                : { backgroundColor: k.warningSoft, borderColor: k.warningIcon },
             ]}
           >
-            <NidoIcon name={verified ? "success" : "warning"} size={14} color={verified ? colors.text.accentEmerald : amberTextColor} />
-            <Text style={[styles.groundingBadgeText, { color: verified ? colors.text.accentEmerald : amberTextColor }]}>
+            <NidoIcon name={verified ? "success" : "warning"} size={14} color={verified ? k.accentText : warningTextColor} />
+            <Text style={[styles.groundingBadgeText, { color: verified ? k.accentText : warningTextColor }]}>
               {t(badge.key)}
             </Text>
           </View>
@@ -260,31 +278,31 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           retrieval was attempted and returned zero chunks. Gated
           on non-empty text so stopped/empty replies don't show it. */}
       {item.noSourcesFound && item.text.length > 0 && (
-        <View style={[styles.stoppedBadge, { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border }]}>
-          <Text style={[styles.stoppedTag, { color: amberTextColor }]}>{t("chatScreen.noRelevantOfflineSources")}</Text>
+        <View style={[styles.stoppedBadge, { backgroundColor: k.warningSoft, borderColor: k.warningIcon }]}>
+          <Text style={[styles.stoppedTag, { color: warningTextColor }]}>{t("chatScreen.noRelevantOfflineSources")}</Text>
         </View>
       )}
 
       {item.stopped && (
-        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border }]}>
-          <NidoIcon name="stop" size={12} color={amberTextColor} />
-          <Text style={[styles.stoppedTag, { color: amberTextColor }]}>{t("chatScreen.stoppedByUser")}</Text>
+        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: k.warningSoft, borderColor: k.warningIcon }]}>
+          <NidoIcon name="stop" size={12} color={warningTextColor} />
+          <Text style={[styles.stoppedTag, { color: warningTextColor }]}>{t("chatScreen.stoppedByUser")}</Text>
         </View>
       )}
 
       {item.timedOut && (
         // §4D glyph mapping (2026-10-05): ⏱ → NidoIcon "warning".
         // Amber attention tag; meaning preserved, no longer text-only.
-        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border }]}>
-          <NidoIcon name="warning" size={12} color={amberTextColor} />
-          <Text style={[styles.stoppedTag, { color: amberTextColor }]}>{t("chatScreen.stageTimedOut")}</Text>
+        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: k.warningSoft, borderColor: k.warningIcon }]}>
+          <NidoIcon name="warning" size={12} color={warningTextColor} />
+          <Text style={[styles.stoppedTag, { color: warningTextColor }]}>{t("chatScreen.stageTimedOut")}</Text>
         </View>
       )}
 
       {item.interrupted && (
-        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: colors.amber.bgSubtle, borderColor: colors.amber.border }]}>
-          <NidoIcon name="pause" size={12} color={amberTextColor} />
-          <Text style={[styles.stoppedTag, { color: amberTextColor }]}>
+        <View style={[styles.stoppedBadge, styles.stoppedBadgeRow, { backgroundColor: k.warningSoft, borderColor: k.warningIcon }]}>
+          <NidoIcon name="pause" size={12} color={warningTextColor} />
+          <Text style={[styles.stoppedTag, { color: warningTextColor }]}>
             {interruptionCause(item.createdAt ?? Number.NaN, crashReportOnce()) === "memory"
               ? t("chatScreen.interruptedMemory")
               : t("chatScreen.interrupted")}
@@ -301,14 +319,14 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           hitSlop={8}
           style={[
             styles.retryBtn,
-            { backgroundColor: colors.emerald.bgSubtle, borderColor: colors.emerald.border },
+            { backgroundColor: k.accentSoft, borderColor: k.accent },
             generating && { opacity: 0.5 },
           ]}
           accessibilityRole="button"
           accessibilityLabel={t("chatScreen.retry")}
         >
-          <NidoIcon name="refresh" size={14} color={colors.emerald[600]} />
-          <Text style={[styles.retryBtnText, { color: colors.emerald[600] }]}>
+          <NidoIcon name="refresh" size={14} color={k.accentText} />
+          <Text style={[styles.retryBtnText, { color: k.accentText }]}>
             {t("chatScreen.retry")}
           </Text>
         </Pressable>
@@ -325,28 +343,22 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               styles.footerBtn,
               {
                 backgroundColor:
-                  item.feedback === "up" ? colors.emerald.bgSubtle : colors.bg.subtle,
+                  item.feedback === "up" ? k.accentSoft : colors.bg.subtle,
                 borderColor:
-                  item.feedback === "up" ? colors.emerald.border : colors.border.subtle,
+                  item.feedback === "up" ? k.accent : colors.border.subtle,
               },
             ]}
           >
-            <Text
-              style={[
-                styles.footerGlyph,
-                {
-                  color:
-                    item.feedback === "up" ? colors.text.accentEmerald : colors.text.dim,
-                },
-              ]}
-            >
-              ▲
-            </Text>
+            <NidoIcon
+              name="thumb-up"
+              size={16}
+              color={item.feedback === "up" ? k.accentText : colors.text.dim}
+            />
             {item.feedback === "up" && (
               <Text
                 style={[
                   styles.footerBtnLabel,
-                  { color: colors.text.accentEmerald },
+                  { color: k.accentText },
                 ]}
               >
                 {t("chatScreen.rateHelpful", "Helpful")}
@@ -363,28 +375,22 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               styles.footerBtn,
               {
                 backgroundColor:
-                  item.feedback === "down" ? colors.crimson.bgSubtle : colors.bg.subtle,
+                  item.feedback === "down" ? k.dangerSoft : colors.bg.subtle,
                 borderColor:
-                  item.feedback === "down" ? colors.crimson.border : colors.border.subtle,
+                  item.feedback === "down" ? k.danger : colors.border.subtle,
               },
             ]}
           >
-            <Text
-              style={[
-                styles.footerGlyph,
-                {
-                  color:
-                    item.feedback === "down" ? colors.crimson[400] : colors.text.dim,
-                },
-              ]}
-            >
-              ▼
-            </Text>
+            <NidoIcon
+              name="thumb-down"
+              size={16}
+              color={item.feedback === "down" ? k.dangerText : colors.text.dim}
+            />
             {item.feedback === "down" && (
               <Text
                 style={[
                   styles.footerBtnLabel,
-                  { color: colors.crimson[400] },
+                  { color: k.dangerText },
                 ]}
               >
                 {t("chatScreen.rateUnhelpful", "Unhelpful")}
@@ -422,13 +428,13 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               style={[
                 styles.footerBtn,
                 {
-                  backgroundColor: speakingId === item.id ? colors.emerald.bgSubtle : colors.bg.subtle,
-                  borderColor: speakingId === item.id ? colors.emerald.border : colors.border.subtle,
+                  backgroundColor: speakingId === item.id ? k.accentSoft : colors.bg.subtle,
+                  borderColor: speakingId === item.id ? k.accent : colors.border.subtle,
                 },
               ]}
             >
-              <NidoIcon name={speakingId === item.id ? "stop" : "play"} size={12} color={speakingId === item.id ? colors.text.accentEmerald : colors.text.dim} />
-              <Text style={[styles.footerBtnLabel, { color: speakingId === item.id ? colors.text.accentEmerald : colors.text.secondary }]}>
+              <NidoIcon name={speakingId === item.id ? "stop" : "play"} size={12} color={speakingId === item.id ? k.accentText : colors.text.dim} />
+              <Text style={[styles.footerBtnLabel, { color: speakingId === item.id ? k.accentText : colors.text.secondary }]}>
                 {speakingId === item.id ? t("chatScreen.stopListening") : t("chatScreen.listen")}
               </Text>
             </Pressable>
@@ -439,15 +445,16 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               onPress={() => toggleReasoning(item.id)}
               hitSlop={6}
               accessibilityLabel={reasoningShown ? t("chatScreen.hideReasoning") : t("chatScreen.showReasoning")}
+              accessibilityState={{ expanded: reasoningShown }}
               style={[
                 styles.footerBtn,
                 {
-                  backgroundColor: reasoningShown ? colors.emerald.bgSubtle : colors.bg.subtle,
-                  borderColor: reasoningShown ? colors.emerald.border : colors.border.subtle,
+                  backgroundColor: reasoningShown ? k.accentSoft : colors.bg.subtle,
+                  borderColor: reasoningShown ? k.accent : colors.border.subtle,
                 },
               ]}
             >
-              <NidoIcon name="activity" size={12} color={colors.text.dim} />
+              <NidoIcon name="thinking" size={12} color={colors.text.dim} />
             </Pressable>
           )}
 
@@ -459,22 +466,22 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               styles.footerBtn,
               {
                 backgroundColor:
-                  copiedMessageId === item.id ? colors.emerald.bgSubtle : colors.bg.subtle,
+                  copiedMessageId === item.id ? k.accentSoft : colors.bg.subtle,
                 borderColor:
-                  copiedMessageId === item.id ? colors.emerald.border : colors.border.subtle,
+                  copiedMessageId === item.id ? k.accent : colors.border.subtle,
               },
             ]}
           >
             <NidoIcon
               name={copiedMessageId === item.id ? "check" : "copy"}
               size={12}
-              color={copiedMessageId === item.id ? colors.text.accentEmerald : colors.text.dim}
+              color={copiedMessageId === item.id ? k.accentText : colors.text.dim}
             />
             {copiedMessageId === item.id && (
               <Text
                 style={[
                   styles.footerBtnLabel,
-                  { color: colors.text.accentEmerald },
+                  { color: k.accentText },
                 ]}
               >
                 {t("chatScreen.copied", "Copied")}
@@ -487,3 +494,56 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     </Pressable>
   );
 }
+
+/**
+ * Auditoría de la casa sobre la 0.1.146 (C-04): cada token de una
+ * respuesta volvía a pintar TODAS las filas de la conversación, porque
+ * renderChatMessage es una función y el contexto es un objeto nuevo en
+ * cada render. La fila memoizada solo se vuelve a pintar si cambia su
+ * mensaje o algo del contexto que la afecte a ella: el estado de proceso
+ * de ESA fila, si su razonamiento está abierto, si es la que suena o la
+ * recién copiada. El resto del contexto se compara por identidad (los
+ * callbacks de ChatScreen son useCallback).
+ */
+const ROW_SCOPED: ReadonlySet<keyof ChatMessageRowContext> = new Set([
+  "processing",
+  "shownReasoning",
+  "speakingId",
+  "copiedMessageId",
+] as Array<keyof ChatMessageRowContext>);
+
+function rowView(item: Message, ctx: ChatMessageRowContext) {
+  const p = ctx.processing && ctx.processing.messageId === item.id ? ctx.processing : null;
+  return {
+    status: p?.status ?? null,
+    label: p?.label ?? null,
+    icon: p?.icon ?? null,
+    reasoning: ctx.shownReasoning.has(item.id),
+    speaking: ctx.speakingId === item.id,
+    copied: ctx.copiedMessageId === item.id,
+  };
+}
+
+export function sameChatRow(
+  a: { item: Message; ctx: ChatMessageRowContext },
+  b: { item: Message; ctx: ChatMessageRowContext },
+): boolean {
+  if (a.item !== b.item) return false;
+  for (const key of Object.keys(b.ctx) as Array<keyof ChatMessageRowContext>) {
+    if (ROW_SCOPED.has(key)) continue;
+    if (a.ctx[key] !== b.ctx[key]) return false;
+  }
+  const va = rowView(a.item, a.ctx);
+  const vb = rowView(b.item, b.ctx);
+  return (Object.keys(va) as Array<keyof typeof va>).every((k) => va[k] === vb[k]);
+}
+
+export const ChatMessageRow = React.memo(function ChatMessageRow({
+  item,
+  ctx,
+}: {
+  item: Message;
+  ctx: ChatMessageRowContext;
+}) {
+  return renderChatMessage(item, ctx);
+}, sameChatRow);

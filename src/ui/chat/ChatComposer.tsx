@@ -17,6 +17,7 @@ import { isEmergencyText } from "../../routing/emergencyGate";
 import { toFallbackLang } from "../../agent/loop/fallbackText";
 import { VoiceInputButton } from "../VoiceInputButton";
 import type { Colors } from "../theme/colors";
+import { kitColors } from "../kit/colors";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { type InputSource } from "../../agent/input/provenance";
 import { PersonalityId } from "../../constants/personalities";
@@ -90,6 +91,8 @@ export function renderChatComposer(ctx: ChatComposerContext) {
     i18n,
     handleEmergencySend,
   } = ctx;
+  // UI común (fase 2, chat): chips y botones con los colores del kit.
+  const k = kitColors(colors.id);
   return (
     <View
       style={[
@@ -160,7 +163,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           onPress={cycleTone}
           disabled={generating}
           hitSlop={4}
-          style={[styles.modeChip, { borderColor: colors.border.default, backgroundColor: colors.bg.surface }]}
+          style={[styles.modeChip, { borderColor: k.borderStrong, backgroundColor: k.bgSurface }]}
         >
           <Text style={[styles.modeChipText, { color: colors.text.primary }]} numberOfLines={1}>
             {t("chatScreen.toneChip", { tone: t(`personalities.${personalityId}.label`) })}
@@ -176,12 +179,12 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           style={[
             styles.modeChip,
             deepResearchEnabled
-              ? { borderColor: colors.emerald[500], backgroundColor: colors.emerald.bgSubtle }
-              : { borderColor: colors.border.default, backgroundColor: colors.bg.surface },
+              ? { borderColor: k.accent, backgroundColor: k.accentSoft }
+              : { borderColor: k.borderStrong, backgroundColor: k.bgSurface },
           ]}
         >
           <NidoIcon name="deep-research" size={14} />
-          <Text style={[styles.modeChipText, { color: deepResearchEnabled ? colors.emerald[600] : colors.text.primary }]}>
+          <Text style={[styles.modeChipText, { color: deepResearchEnabled ? k.accentText : k.textPrimary }]}>
             {t("chatScreen.researchChip")}
           </Text>
         </Pressable>
@@ -197,7 +200,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           style={[styles.photoBtn, (!ready || generating || dictating) && { opacity: 0.4 }]}
           testID="chat-add-photo"
         >
-          <NidoIcon name="add" size={20} color={colors.text.accentEmerald} />
+          <NidoIcon name="add" size={20} color={k.accentText} />
         </Pressable>
         {voiceInputEnabled && (
           <VoiceInputButton
@@ -239,7 +242,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
             {stopping ? (
               <ActivityIndicator color={colors.text.primary} size="small" />
             ) : (
-              <NidoIcon name="stop" size={16} color={colors.text.inverse} />
+              <NidoIcon name="stop" size={16} color={k.bgPage} />
             )}
           </Pressable>
         )}
@@ -254,7 +257,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
             hitSlop={8}
             accessibilityLabel={t("chatScreen.emergencySend")}
           >
-            <NidoIcon name="send" size={16} color={colors.text.inverse} />
+            <NidoIcon name="send" size={16} color={k.buttonDangerText} />
           </Pressable>
         ) : null}
         {!generating && (
@@ -265,7 +268,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
             hitSlop={8}
             accessibilityLabel={t("chatScreen.sendMessage")}
           >
-            <NidoIcon name="send" size={18} color={colors.text.inverse} />
+            <NidoIcon name="send" size={18} color={k.buttonPrimaryText} />
           </Pressable>
         )}
       </View>

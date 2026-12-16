@@ -14,7 +14,7 @@
 
 import { runDueTasks, type TaskToolHandler } from "./runner";
 import type { ScheduledTask, TaskRunResult } from "./scheduledTasks";
-import { getDueTasks, recordTaskRun, updateTaskAfterRun } from "./taskStore";
+import { getDueTasks, getTask, recordTaskRun, updateTaskAfterRun } from "./taskStore";
 import type { AgentEngine } from "../loop/agentLoop";
 
 export interface ScheduledRunContext {
@@ -24,6 +24,8 @@ export interface ScheduledRunContext {
   // llamador colapsaba pt→es y las tareas de un usuario en portugués
   // respondían en español, a diferencia de la ruta del chat.
   lang: "es" | "en" | "pt";
+  /** Auditoría 2026-12-15 (MF8): la señal del botón de parar del chat. */
+  signal?: AbortSignal;
   /** Textos ya traducidos para los avisos. */
   strings: {
     doneTitle(name: string): string;
@@ -34,19 +36,28 @@ export interface ScheduledRunContext {
   };
 }
 
-/** (Re)programa el aviso de la próxima ejecución de una tarea. */
+/**
+ * (Re)programa el aviso de la próxima ejecución de una tarea.
+ *
+ * Auditoría 2026-12-15 (MF5): devuelve si quedó programado. Antes
+ * devolvía void y la tarjeta de tareas suponía éxito siempre, así que su
+ * alerta «no se pudo programar el aviso» no salía nunca. Una tarea
+ * apagada (sin próxima hora) cuenta como bien: no hay aviso que poner.
+ */
 export async function scheduleTaskReminder(
   task: Pick<ScheduledTask, "id" | "name" | "enabled">,
   nextRunAt: number | null,
   strings: Pick<ScheduledRunContext["strings"], "dueTitle" | "dueBody">,
-): Promise<void> {
+): Promise<boolean> {
   const { scheduleTaskNotification } = await import("../../notify/notifications");
-  await scheduleTaskNotification(
+  const wanted = task.enabled && nextRunAt !== null && nextRunAt > 0;
+  const ok = await scheduleTaskNotification(
     task.id,
     strings.dueTitle(task.name),
     strings.dueBody,
-    task.enabled && nextRunAt ? new Date(nextRunAt) : null,
+    wanted ? new Date(nextRunAt as number) : null,
   );
+  return wanted ? ok : true;
 }
 
 export async function runScheduledTasksNow(ctx: ScheduledRunContext): Promise<TaskRunResult[]> {
@@ -88,6 +99,7 @@ export async function runScheduledTasksNow(ctx: ScheduledRunContext): Promise<Ta
         nPredict: 384,
         lang: ctx.lang,
         nCtx: ctx.nCtx,
+        signal: ctx.signal,
       });
       return { response: out.response, toolsUsed: out.toolUses.map((u) => u.name) };
     },
@@ -97,6 +109,10 @@ export async function runScheduledTasksNow(ctx: ScheduledRunContext): Promise<Ta
         result.success ? result.summary : ctx.strings.failedBody,
       );
     },
-    scheduleNext: (task, nextRunAt) => scheduleTaskReminder(task, nextRunAt, ctx.strings),
+    scheduleNext: async (task, nextRunAt) => {
+      await scheduleTaskReminder(task, nextRunAt, ctx.strings);
+    },
+    isAborted: () => ctx.signal?.aborted === true,
+    reloadTask: getTask,
   });
 }

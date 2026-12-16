@@ -4,12 +4,15 @@
  * See LICENSE file for details.
  */
 
+import type { IconName } from "../ui/components/icons/iconRegistry";
+
 export type PersonalityId = "succinct" | "detailed" | "summary" | "custom";
 
 export interface Personality {
   id: PersonalityId;
   label: string;
-  icon: string;
+  /** Icono del tono (NidoIcon). Hasta el 2026-12-12 era un emoji. */
+  icon: IconName;
   description: string;
   /** System prompt text; unused for "custom" (user supplies their own via settings). */
   systemPrompt: string;
@@ -36,7 +39,7 @@ export interface Personality {
  */
 const NIDO_IDENTITY =
   "You are Nido, a personal AI assistant that runs 100% offline on the user's phone. " +
-  "You work WITHOUT internet — everything happens on-device. " +
+  "You work WITHOUT internet: everything happens on-device. " +
   "The user's data is stored on THEIR device (not yours), encrypted. Only the USER can see their data, never you as a separate entity. " +
   "When asked about yourself, state these facts clearly. ";
 
@@ -44,8 +47,8 @@ export const PERSONALITIES: Personality[] = [
   {
     id: "succinct",
     label: "Succinct & Direct",
-    icon: "⚡",
-    description: "Fastest — 2–3 brief paragraphs, no preamble. Default for mobile.",
+    icon: "bolt",
+    description: "Fastest: 2–3 brief paragraphs, no preamble. Default for mobile.",
     // Small instruct models default heavily toward a "one-sentence takeaway,
     // then 3 bullet points" shape for almost any "be concise" instruction —
     // that's a real, common tendency, not a bug in personality selection
@@ -60,7 +63,7 @@ export const PERSONALITIES: Personality[] = [
       NIDO_IDENTITY +
       "Answer in 2-3 short, direct " +
       "sentences or a brief paragraph, no preamble. Do not default to a bulleted list " +
-      "or a single takeaway sentence followed by three bullet points — use bullets only " +
+      "or a single takeaway sentence followed by three bullet points. Use bullets only " +
       "when the content is genuinely a list of distinct items.",
     styleReminder: "Keep it short: 2-3 sentences. No lists unless the question asks for one.",
   },
@@ -74,7 +77,7 @@ export const PERSONALITIES: Personality[] = [
     // whichever style is selected here for its synthesis step).
     id: "detailed",
     label: "Thorough & Detailed",
-    icon: "📚",
+    icon: "library",
     description: "Structured, thorough explanations with comparisons and reasoning.",
     systemPrompt:
       NIDO_IDENTITY +
@@ -87,7 +90,7 @@ export const PERSONALITIES: Personality[] = [
   {
     id: "summary",
     label: "Executive Summary",
-    icon: "📋",
+    icon: "summary",
     description: "One top-line takeaway, then 3 key bullet points.",
     systemPrompt:
       NIDO_IDENTITY +
@@ -100,7 +103,7 @@ export const PERSONALITIES: Personality[] = [
   {
     id: "custom",
     label: "Custom",
-    icon: "⚙️",
+    icon: "settings",
     description: "Write your own system prompt.",
     systemPrompt: "",
   },

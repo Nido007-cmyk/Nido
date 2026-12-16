@@ -93,6 +93,7 @@ import {
   type P2PIdentityArchiveRecord,
   type P2PStoredMessage,
 } from "./store";
+import { DEFAULT_P2P_NAME, LEGACY_IDENTITY_NAME } from "./defaultNames";
 import { normalizeContactName } from "./contactName";
 import { LoopbackTransport, type P2PTransport, type P2PTransportEvents, type P2PPeerInfo } from "./transport";
 import { createPlatformTransport } from "./nativeTransport";
@@ -302,7 +303,7 @@ export class PairingDisambiguationRequiredError extends Error {
       "Pairing ambiguous: the scanned code collides by name with " +
         `${candidates.length} live contact(s) with a different identity. ` +
         "An explicit disambiguation choice (replace | different_person | cancel) is required; " +
-        "defaulting to cancel — nothing was written.",
+        "defaulting to cancel; nothing was written.",
     );
     this.name = "PairingDisambiguationRequiredError";
     this.candidates = candidates;
@@ -739,7 +740,7 @@ export class NidoMessenger {
    * "fila existe + secreto ausente = KEY_LOSS" vale también para ella y no
    * hay ventana en la que una pérdida pase por "aún no generada".
    */
-  async ensureIdentity(name = "Mi NIDO"): Promise<{ pkHex: string; fingerprint: string }> {
+  async ensureIdentity(name = DEFAULT_P2P_NAME): Promise<{ pkHex: string; fingerprint: string }> {
     this.assertLive();
     let identity = await getIdentity();
     this.assertLive();
@@ -840,7 +841,10 @@ export class NidoMessenger {
     if (!identity) throw new Error("Primero crea tu identidad NIDO.");
     const signing = await getSigningKeypair();
     this.assertLive();
-    return encodePairingPayload(identity.name, identity.publicKey, signing.publicKey);
+    // MA5: las identidades antiguas guardan «Mi NIDO»; al QR va el nombre
+    // neutro para que el contacto no lo vea en español.
+    const qrName = identity.name === LEGACY_IDENTITY_NAME ? DEFAULT_P2P_NAME : identity.name;
+    return encodePairingPayload(qrName, identity.publicKey, signing.publicKey);
   }
 
   /**

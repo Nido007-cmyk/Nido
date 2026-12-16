@@ -691,7 +691,17 @@ describe("N6 i18n — solo 'delivered' lleva checkmark", () => {
       expect(strings[l].queuedSuffix).not.toContain("✓");
       expect(strings[l].failedSuffix).not.toContain("✓");
       expect(strings[l].sentNotice).not.toContain("✓");
-      expect(strings[l].deliveredSuffix).toContain("✓");
+      // El check ya no va escrito: lo pone el icono (OUT_STATUS_ICON).
+      expect(strings[l].deliveredSuffix).not.toContain("✓");
     }
+  });
+
+  it("solo 'delivered' lleva el icono de check; 'sent' lleva el reloj neutro", () => {
+    const src = readFileSync(new URL("../ui/nido/nidoScreenModel.ts", import.meta.url), "utf-8");
+    const block = src.slice(src.indexOf("export const OUT_STATUS_ICON"), src.indexOf("};", src.indexOf("export const OUT_STATUS_ICON")));
+    const icons = Object.fromEntries([...block.matchAll(/(\w+): "([\w-]+)"/g)].map((m) => [m[1], m[2]]));
+    expect(icons).toEqual({ queued: "clock", sent: "clock", delivered: "check", failed: "warning" });
+    const withCheck = Object.entries(icons).filter(([, v]) => v === "check" || v === "success").map(([k]) => k);
+    expect(withCheck).toEqual(["delivered"]);
   });
 });

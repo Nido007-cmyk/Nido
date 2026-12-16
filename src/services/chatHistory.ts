@@ -185,7 +185,7 @@ export async function getMessages(sessionId: string): Promise<ChatMessageRecord[
      FROM chat_messages m
      LEFT JOIN answer_feedback f ON f.message_id = m.id
      LEFT JOIN answer_reports rp ON rp.message_id = m.id
-     WHERE m.session_id = ? ORDER BY m.created_at ASC`,
+     WHERE m.session_id = ? ORDER BY m.created_at ASC, m.rowid ASC`,
     [sessionId]
   );
   return rows.map((r) => ({
@@ -199,6 +199,82 @@ export async function getMessages(sessionId: string): Promise<ChatMessageRecord[
     provenance: parseProvenance(r.provenance),
     reported: r.reported === 1,
   }));
+}
+
+/**
+ * Auditoría de la casa sobre la 0.1.146 (C-01): abrir una conversación
+ * cargaba TODOS sus mensajes (getMessages no tiene LIMIT) y la lista los
+ * pintaba todos; una conversación de meses crecía sin tope en memoria y
+ * en tiempo de apertura. Ahora la pantalla pide la última página y, si la
+ * persona sube, la anterior («Ver mensajes anteriores»).
+ *
+ * Paginación por clave (created_at, rowid), no por OFFSET: un mensaje
+ * nuevo mientras se lee no desplaza las páginas. El orden dentro de la
+ * página es el mismo de getMessages (created_at y, en empate, el orden
+ * de inserción).
+ */
+export const CHAT_PAGE_SIZE = 60;
+
+export interface ChatPageCursor {
+  createdAt: number;
+  seq: number;
+}
+
+export interface ChatMessagePage {
+  messages: ChatMessageRecord[];
+  /** Hay mensajes más antiguos que los de esta página. */
+  hasEarlier: boolean;
+  /** Para pedir la página anterior; null si no hay mensajes. */
+  cursor: ChatPageCursor | null;
+}
+
+export async function getMessagesPage(
+  sessionId: string,
+  opts: { limit?: number; before?: ChatPageCursor | null } = {},
+): Promise<ChatMessagePage> {
+  const limit = Math.max(1, Math.floor(opts.limit ?? CHAT_PAGE_SIZE));
+  const db = await getDb();
+  const before = opts.before ?? null;
+  const rows = await db.getAllAsync<{
+    seq: number;
+    id: string;
+    session_id: string;
+    role: "user" | "assistant";
+    text: string;
+    created_at: number;
+    rating: "up" | "down" | null;
+    interrupted: number;
+    provenance: string | null;
+    reported: number;
+  }>(
+    `SELECT m.rowid AS seq, m.id, m.session_id, m.role, m.text, m.created_at, f.rating, m.interrupted, m.provenance,
+            CASE WHEN rp.message_id IS NULL THEN 0 ELSE 1 END AS reported
+     FROM chat_messages m
+     LEFT JOIN answer_feedback f ON f.message_id = m.id
+     LEFT JOIN answer_reports rp ON rp.message_id = m.id
+     WHERE m.session_id = ?${before ? " AND (m.created_at < ? OR (m.created_at = ? AND m.rowid < ?))" : ""}
+     ORDER BY m.created_at DESC, m.rowid DESC
+     LIMIT ?`,
+    before ? [sessionId, before.createdAt, before.createdAt, before.seq, limit + 1] : [sessionId, limit + 1],
+  );
+  const hasEarlier = rows.length > limit;
+  const page = (hasEarlier ? rows.slice(0, limit) : rows).reverse();
+  const oldest = page[0];
+  return {
+    messages: page.map((r) => ({
+      id: r.id,
+      sessionId: r.session_id,
+      role: r.role,
+      text: r.text,
+      createdAt: r.created_at,
+      feedback: r.rating,
+      interrupted: r.interrupted === 1,
+      provenance: parseProvenance(r.provenance),
+      reported: r.reported === 1,
+    })),
+    hasEarlier,
+    cursor: oldest ? { createdAt: oldest.created_at, seq: oldest.seq } : null,
+  };
 }
 
 /**

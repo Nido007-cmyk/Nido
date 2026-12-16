@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { RetrievedChunk } from "../../rag/retrieve";
 import type { GroundingStatus } from "../../rag/grounding";
 import { useTheme } from "../theme";
+import { kitColors } from "../kit/colors";
 import type { Colors } from "../theme/colors";
 import { NidoIcon } from "./icons/NidoIcon";
 import type { Typography } from "../theme/typography";
@@ -22,6 +23,8 @@ import { sourceAccent } from "./sourceColors";
 import { summarizeProvenance, type ProvenanceLang, type SentenceProvenance } from "../../rag/provenance";
 import type { NumberConflict } from "../../rag/sourceCheck";
 import { fontFamilies } from "../theme/typography";
+import { displaySourceTitle } from "../sourceTitle";
+import { scaledFont } from "../theme/scaledFont";
 
 interface Props {
   citations: RetrievedChunk[];
@@ -125,7 +128,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
               !!o.collectionName &&
               o.collectionName !== c.collectionName,
           );
-          const chipLabel = collides ? `${c.title} · ${c.collectionName}` : c.title;
+          const chipLabel = collides ? `${displaySourceTitle(c.title)} · ${c.collectionName}` : displaySourceTitle(c.title);
           return (
             <Pressable accessibilityRole="button"
               key={i}
@@ -146,7 +149,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
                   chunks have no absolute scale (BM25 unbounded), so they
                   show no percentage rather than a dishonest one. */}
               {c.rawScore != null && (
-                <Text style={styles.scoreText}>{(c.rawScore * 100).toFixed(0)}%</Text>
+                <Text style={styles.scoreText}>{Math.round(c.rawScore * 100)}%</Text>
               )}
               <NidoIcon name={isExpanded ? "chev-up" : "chev-down"} size={12} />
             </Pressable>
@@ -161,7 +164,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
             <View style={styles.snippetMeta}>
               <Text style={styles.snippetPackTag}>{`${expandedIndex + 1} · ${t("sourceFootnotes.localIndex")}`}</Text>
               <Text style={styles.snippetDocId} numberOfLines={1}>
-                {c.docId || c.title}
+                {c.docId || displaySourceTitle(c.title)}
               </Text>
             </View>
             <Text style={styles.snippetText} numberOfLines={6}>
@@ -208,13 +211,9 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     alignItems: "center",
     gap: 4,
   },
-  headerIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 11,
-  },
   headerTitle: {
     ...typography.ui.caption,
-    color: colors.text.accentCyan,
+    color: kitColors(colors.id).accentText,
     fontWeight: "700",
   },
   relevanceCaption: {
@@ -248,27 +247,31 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     gap: 8,
   },
   chipActive: {
-    borderColor: colors.cyan[500],
-    backgroundColor: colors.cyan.bgSubtle,
+    borderColor: kitColors(colors.id).accent,
+    backgroundColor: kitColors(colors.id).accentSoft,
   },
   chipIndexPill: {
     // 0.1.20 (evidencia Tab A9+): con 16px y el estilo caption
     // (lineHeight 15 + font padding de Android) el glifo no cabía y
     // Android recortaba la parte superior de los dígitos (el 2 y el 3
     // se veían cortados). Píldora de 18px y texto con métricas propias.
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.cyan.bgSubtle,
+    // UI común (2026-12-12): con la letra mínima de 12 la píldora pasa a
+    // 20px, como el disco de EvidenceFirstCard, para que el dígito quepa.
+    // Auditoría 2026-12-15 (MA11): crece con la letra grande en vez de recortar el número.
+    minWidth: 20,
+    minHeight: 20,
+    paddingHorizontal: 3,
+    borderRadius: 999,
+    backgroundColor: kitColors(colors.id).accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   chipIndexText: {
     ...typography.ui.caption,
-    color: colors.text.accentCyan,
+    color: kitColors(colors.id).accentText,
     fontWeight: "700",
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: scaledFont(typography, 12),
+    lineHeight: scaledFont(typography, 14),
     includeFontPadding: false,
     textAlign: "center",
     textAlignVertical: "center",
@@ -281,16 +284,11 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   scoreText: {
     ...typography.ui.caption,
-    color: colors.text.accentEmerald,
+    color: kitColors(colors.id).accentText,
     fontWeight: "600",
     // BUG-7-2026-10-06: sin flexShrink:0 el porcentaje se deforma/apreta
     // cuando el título es largo.
     flexShrink: 0,
-  },
-  expandChevron: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 8,
-    color: colors.text.dim,
   },
   snippetBox: {
     backgroundColor: colors.bg.terminal,
@@ -306,9 +304,11 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     justifyContent: "space-between",
     gap: 8,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   snippetPackTag: {
+    flexShrink: 1,
     ...typography.ui.caption,
-    color: colors.text.accentEmerald,
+    color: kitColors(colors.id).accentText,
     fontWeight: "700",
   },
   snippetDocId: {
@@ -320,11 +320,11 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   snippetText: {
     ...typography.ui.caption,
     color: colors.text.secondary,
-    lineHeight: 16,
+    lineHeight: scaledFont(typography, 16),
   },
   readWhole: {
     ...typography.ui.caption,
-    color: colors.text.accentEmerald,
+    color: kitColors(colors.id).accentText,
     fontWeight: "700",
     marginTop: 2,
   },

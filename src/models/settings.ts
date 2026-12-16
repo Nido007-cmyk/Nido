@@ -58,7 +58,7 @@ interface Settings {
   maxSavedSessions?: number;
   autoGenerateTitles?: boolean;
   deepResearchMode?: boolean;
-  themeId?: ThemeId;
+  themeId?: ThemePref;
   fontScale?: FontScale;
   languageId?: LanguageId;
   // 0.1.111: routingPreset / modelRoleAssignments retired from the
@@ -1062,26 +1062,37 @@ export async function setDeepResearchMode(enabled: boolean): Promise<void> {
   });
 }
 
-export async function getThemeId(): Promise<ThemeId> {
+/**
+ * La preferencia de tema guardada: un tema fijo o «system» (seguir al
+ * teléfono). UI común (2026-12-12, aprobada por Aldo el 2026-12-11):
+ * una instalación nueva, o quien nunca eligió tema, sigue al sistema;
+ * quien eligió Daylight o Night Garden lo conserva.
+ */
+export type ThemePref = ThemeId | "system";
+
+export async function getThemePref(): Promise<ThemePref> {
   const s = await readSettings();
-  // Tier 2 (2026-09-27): Daylight is the primary visual reference. Fresh
-  // installs start here; a persisted choice always wins. Pre-Tier-2 terminal
-  // theme ids (midnight/amber/frontier) migrate to Night Garden so dark-mode
-  // users keep a dark theme.
+  // Pre-Tier-2 terminal theme ids (midnight/amber/frontier) migrate to
+  // Night Garden so dark-mode users keep a dark theme.
   const stored = s.themeId as string | undefined;
   if (stored === "midnight" || stored === "amber" || stored === "frontier") {
     return "nightgarden";
   }
-  // L-27: fuera de la unión ThemeId (y de los legados de
-  // arriba), lo guardado cae a daylight, el defecto que
-  // el accesor ya sirve cuando el campo falta.
-  return enumOr<ThemeId>(stored, ["daylight", "nightgarden"], "daylight");
+  // L-27: fuera del dominio (y de los legados de arriba), lo guardado
+  // cae al defecto, el mismo que el accesor sirve cuando el campo falta.
+  return enumOr<ThemePref>(stored, ["daylight", "nightgarden", "system"], "system");
 }
 
-export async function setThemeId(theme: ThemeId): Promise<void> {
+export async function setThemePref(theme: ThemePref): Promise<void> {
   return mutateSettings((s) => {
     s.themeId = theme;
   });
+}
+
+/** El tema que se pinta: la preferencia, con «system» resuelto por el esquema del teléfono. */
+export function resolveThemeId(pref: ThemePref, scheme: string | null | undefined): ThemeId {
+  if (pref !== "system") return pref;
+  return scheme === "dark" ? "nightgarden" : "daylight";
 }
 
 export async function getFontScale(): Promise<FontScale> {

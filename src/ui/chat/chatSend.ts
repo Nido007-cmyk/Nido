@@ -66,6 +66,7 @@ import { userFacingError } from "../userFacingError";
 import { historyForModel } from "../chatRetry";
 import { VERBATIM_MESSAGE_COUNT, researchStageLabel, resolveActiveModel } from "./chatScreenModel";
 import type { Message } from "./chatScreenModel";
+import type { IconName } from "../components/icons/iconRegistry";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { CatalogModel } from "../../models/manifest";
 import { type ChoiceStore } from "../../agent/loop/toolRouter";
@@ -103,7 +104,7 @@ export interface ChatSendContext {
   activeSessionId: string | null;
   setActiveSessionId: Dispatch<SetStateAction<string | null>>;
   setMessages: Dispatch<SetStateAction<Message[]>>;
-  setProcessing: Dispatch<SetStateAction<{ messageId: string; status: ProcessingStatus; label?: string | undefined; } | null>>;
+  setProcessing: Dispatch<SetStateAction<{ messageId: string; status: ProcessingStatus; label?: string | undefined; icon?: IconName | undefined; } | null>>;
   activeModelRef: RefObject<CatalogModel | null>;
   lastTurnLangRef: RefObject<string | null>;
   choiceStoreRef: RefObject<ChoiceStore>;
@@ -327,7 +328,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
     //    (8 países, o «¿en qué país estás?») solo si ningún pack respondió.
     // Lo pegado o compartido (inertRouting) no cuenta como pregunta.
     const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang);
-    const coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
+    let coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
     const smallTalkHit = safetyHit === null && kbQueryMeta === null ? matchSmallTalk(query, uiLang) : null;
     const factsHit =
       coHit === null && kbQueryMeta === null && smallTalkHit === null && !inertRouting
@@ -357,6 +358,16 @@ export async function runChatSend(override: { text: string; draft: string } | un
         const names = await packCountryNames(uiLang).catch(() => [] as string[]);
         if (names.length > 0) numberHit = { ...numberHit, text: unknownCountryText(uiLang, numberHit.countryUnknown.asked, names) };
       }
+    }
+    // Auditoría 2026-12-15 (paridad con PC, Ronda 11 H-2): la cara de
+    // pánico sin país nombrado se compone con el número de la región
+    // elegida en Emergencia, si la tabla fija lo tiene. Sin región
+    // servible se sirve el texto solo: a un pánico no se le responde
+    // «¿en qué país estás?».
+    if (coHit?.kind === "emergency-panic" && coHit.countryUnknown) {
+      const chosen = await getChosenEmergencyRegion().catch(() => null); // silencio-justificado: sin región legible se sirve el texto de pánico solo, que ya manda llamar
+      const tableHit = chosen ? emergencyTableTextForRegion(uiLang, chosen) : null;
+      if (tableHit) coHit = { ...coHit, text: `${coHit.text}\n\n${tableHit.text}` };
     }
     // Lote de la casa, L-9 (#115): la precedencia del turno vive en la
     // función pura decidePhotoRoute (vision/photoQuestion), cobrada
@@ -1045,7 +1056,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
           history,
           maxTokens,
           (p: ResearchProgress) => {
-            setProcessing({ messageId: assistantId, status: "thinking", label: researchStageLabel(p, t) });
+            setProcessing({ messageId: assistantId, status: "thinking", label: researchStageLabel(p, t), icon: "deep-research" });
           },
           onToken,
           () => stopRequestedRef.current,
@@ -1808,11 +1819,33 @@ export async function runChatSend(override: { text: string; draft: string } | un
               isCurrent: () => activeSessionIdRef.current === sid,
             })
               .then(async (summary) => {
-                if (summary === null) return;
+                if (summary === null) {
+                  // Auditoría 0.1.146 (C-05): el descarte por cambio de
+                  // conversación (diseño L-10) ya no pasa sin rastro: queda
+                  // una fila local en la telemetría de ejecución (sin texto
+                  // de la conversación). El resumen se pone al día en el
+                  // siguiente turno de esa conversación.
+                  void recordExecution({
+                    taskType: "summary",
+                    adaptiveRoutingUsed: false,
+                    outcome: "cancelled",
+                    reasonCodes: ["session_switch"],
+                  }).catch(() => {});
+                  return;
+                }
                 sessionSummaryRef.current = summary;
                 await setSessionSummary(sid, summary);
               })
-              .catch(() => {})
+              .catch((e: unknown) => {
+                // C-05: un fallo del resumen tampoco se traga en silencio.
+                console.warn("[chat] resumen en segundo plano:", e);
+                void recordExecution({
+                  taskType: "summary",
+                  adaptiveRoutingUsed: false,
+                  outcome: "failure",
+                  errorMessage: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+                }).catch(() => {});
+              })
               .finally(() => {
                 backgroundTaskRef.current = null;
               });
@@ -1859,7 +1892,29 @@ export async function runChatSend(override: { text: string; draft: string } | un
       setLiveTokPerSec(null);
       setDeepResearchActive(false);
     }
+    } catch (e: any) {
+      // Auditoría 2026-12-15 (MF2): un fallo FUERA del try interno (crear
+      // la sesión, guardar el mensaje de la persona, cerrar una vía
+      // determinista) salía de aquí sin aviso y dejaba el chat «generando»
+      // para siempre. Ahora se dice en una burbuja de error.
+      console.warn("[chat] envío fallido:", e?.message ?? e);
+      const errorText = userFacingError(t, e, i18n.language);
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        // Si ya había burbuja de respuesta vacía, el error va en ella.
+        if (last && last.role === "assistant" && last.text === "") {
+          return [...prev.slice(0, -1), { ...last, text: errorText, failed: true }];
+        }
+        return [...prev, { id: `${Date.now()}-e`, role: "assistant", text: errorText, failed: true }];
+      });
     } finally {
+      // Auditoría 2026-12-15 (MF2): el estado del turno vuelve a reposo en
+      // todas las salidas, también en las que no pasan por el finally de
+      // la generación. Repetirlo tras una salida normal no cambia nada.
+      setGeneratingNow(false);
+      setStopping(false);
+      setProcessing(null);
+      setLiveTokPerSec(null);
       // N3: always released — normal completion, early returns (self-knowledge
       // and agentic branches return above), and thrown errors all flow through
       // here, so error/retry keeps working and the send button is never wedged.

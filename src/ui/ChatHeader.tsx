@@ -9,6 +9,7 @@ import { Pressable } from "./components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors, TOUCH } from "./kit/theme";
 import type { Colors } from "./theme/colors";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
@@ -16,16 +17,13 @@ import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
 import { fontFamilies } from "./theme/typography";
 import { emergencyRed, ON_EMERGENCY_RED } from "./theme/emergencyRed";
+import { scaledFont } from "./theme/scaledFont";
 
 interface Props {
-  toneIcon: string;
   deepResearchActive: boolean;
   activeModelLabel?: string;
   onOpenDrawer: () => void;
-  /** 0.1.55: el tono pasó al chip junto al cuadro de texto; aquí es opcional. */
-  onCycleTone?: () => void;
   onNewChat: () => void;
-  onToggleDeepResearch?: () => void;
   /** 0.1.46: botón de pánico (solo si el usuario lo activó). */
   panicSlot?: React.ReactNode;
   /**
@@ -41,13 +39,10 @@ interface Props {
  * NIDO mascot, offline status, deep research indicator, quick actions.
  */
 export function ChatHeader({
-  toneIcon,
   deepResearchActive,
   activeModelLabel,
   onOpenDrawer,
-  onCycleTone,
   onNewChat,
-  onToggleDeepResearch,
   panicSlot,
   onOpenEmergency,
 }: Props) {
@@ -93,7 +88,7 @@ export function ChatHeader({
               accessibilityLabel={`${t("chatHeader.statusLine")}. ${activeModelLabel ?? t("chatHeader.localLlmCore")}`}
             >
               <View style={styles.offlineDot} />
-              <Text style={styles.statusText} numberOfLines={1}>
+              <Text style={styles.statusText} numberOfLines={2}>
                 {t("chatHeader.statusLine")}
               </Text>
             </View>
@@ -116,18 +111,6 @@ export function ChatHeader({
             </Pressable>
           )}
           {panicSlot}
-          {/* Tone Selector Pill (only when the screen still wants it here) */}
-          {onCycleTone && (
-            <Pressable accessibilityRole="button"
-              style={styles.tonePill}
-              onPress={() => handlePress(onCycleTone)}
-              hitSlop={6}
-              accessibilityLabel={t("chatHeader.cycleTone")}
-            >
-              <Text style={styles.tonePillEmoji}>{toneIcon}</Text>
-            </Pressable>
-          )}
-
           {/* New Chat Button */}
           <Pressable accessibilityRole="button"
             style={styles.newChatBtn}
@@ -135,39 +118,14 @@ export function ChatHeader({
             hitSlop={6}
             accessibilityLabel={t("chatHeader.newChatSession")}
           >
-            <NidoIcon name="new-chat" size={18} color={colors.text.accentEmerald} />
+            <NidoIcon name="new-chat" size={18} color={kitColors(colors.id).accentText} />
           </Pressable>
         </View>
       </View>
 
       {/* Sub-bar: Telemetry & Deep Research Indicator / Toggle */}
       <View style={styles.subBar}>
-        {onToggleDeepResearch ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t("chatHeader.deepResearch")}
-            style={[
-              styles.deepResearchPill,
-              deepResearchActive && styles.deepResearchPillActive,
-            ]}
-            onPress={() => handlePress(onToggleDeepResearch, ImpactFeedbackStyle.Medium)}
-            hitSlop={6}
-          >
-            <NidoIcon name="deep-research" size={14} />
-            <Text
-              style={[
-                styles.deepResearchText,
-                deepResearchActive && styles.deepResearchTextActive,
-              ]}
-            >
-              {t("chatHeader.deepResearch")}
-            </Text>
-            <View
-              style={[
-                styles.deepResearchStatusIndicator,
-                deepResearchActive && styles.deepResearchStatusIndicatorActive,
-              ]}
-            />
-          </Pressable>
-        ) : deepResearchActive ? (
+        {deepResearchActive ? (
           <View style={[styles.deepResearchPill, styles.deepResearchPillActive]}>
             <NidoIcon name="deep-research" size={14} />
             <Text style={[styles.deepResearchText, styles.deepResearchTextActive]}>
@@ -180,12 +138,18 @@ export function ChatHeader({
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+// UI común (fase 2, chat): acentos del kit y botones de la barra con la
+// zona táctil mínima del móvil (antes 38 px más hitSlop).
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   sosBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    height: 38,
+    // Auditoría 2026-12-15 (MA11): alto mínimo, no fijo: con la letra
+    // grande la palabra SOS ya no se recorta.
+    minHeight: 38,
     paddingHorizontal: 12,
     borderRadius: 19,
     backgroundColor: emergencyRed(colors),
@@ -206,10 +170,12 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     gap: 6,
   },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 1 },
-  statusText: { ...typography.ui.subtext, color: colors.text.secondary },
+  // Auditoría de UI 2026-12-15: sin encoger, «Sin conexión · privado» se
+  // salía de su columna y se metía bajo los botones de la derecha.
+  statusText: { ...typography.ui.subtext, color: colors.text.secondary, flexShrink: 1 },
   headerContainerDeepResearch: {
-    backgroundColor: colors.cyan.bgSubtle,
-    borderBottomColor: colors.border.frontier,
+    backgroundColor: k.accentSoft,
+    borderBottomColor: k.accent,
   },
   topRow: {
     flexDirection: "row",
@@ -217,17 +183,11 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     justifyContent: "space-between",
   },
   iconBtn: {
-    width: 38,
-    height: 38,
+    width: TOUCH,
+    height: TOUCH,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-  },
-  hamburgerIcon: {
-    color: colors.text.heading,
-    fontFamily: fontFamilies.sans,
-    fontSize: 18,
-    fontWeight: "700",
   },
   brandContainer: {
     flexDirection: "row",
@@ -249,69 +209,26 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     color: colors.text.heading,
     letterSpacing: 0.5,
   },
-  offlineStatusPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.emerald.bgSubtle,
-    borderColor: colors.emerald.border,
-    borderWidth: 1,
-    borderRadius: radii.xs,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    gap: 3,
-  },
   offlineDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.emerald[400],
-  },
-  offlineText: {
-    ...typography.mono.xs,
-    fontSize: 8,
-    fontWeight: "800",
-    color: colors.text.accentEmerald,
-  },
-  modelPillText: {
-    ...typography.mono.xs,
-    color: colors.text.dim,
-    marginTop: 1,
+    backgroundColor: k.accent,
   },
   rightActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  tonePill: {
-    backgroundColor: colors.bg.card,
-    borderColor: colors.border.default,
-    borderWidth: 1,
-    borderRadius: 16,
-    height: 32,
-    paddingHorizontal: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tonePillEmoji: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
-  },
   newChatBtn: {
-    width: 38,
-    height: 38,
+    width: TOUCH,
+    height: TOUCH,
     borderRadius: 12,
-    backgroundColor: colors.emerald.bgSubtle,
+    backgroundColor: k.accentSoft,
     borderColor: "transparent",
     borderWidth: 0,
     alignItems: "center",
     justifyContent: "center",
-  },
-  newChatIcon: {
-    color: colors.text.accentEmerald,
-    fontFamily: fontFamilies.sans,
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: -1,
   },
   subBar: {
     flexDirection: "row",
@@ -330,56 +247,19 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     gap: 5,
   },
   deepResearchPillActive: {
-    backgroundColor: colors.frontier.badgeBg,
-    borderColor: colors.frontier.badgeBorder,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
-  deepResearchIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 11,
-  },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   deepResearchText: {
+    flexShrink: 1,
     ...typography.mono.xs,
     color: colors.text.muted,
     fontWeight: "600",
   },
   deepResearchTextActive: {
-    color: colors.frontier.text,
+    color: k.accentText,
     fontWeight: "700",
-  },
-  deepResearchStatusIndicator: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.text.dim,
-  },
-  deepResearchStatusIndicatorActive: {
-    backgroundColor: colors.frontier.glow,
-  },
-  telemetryBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.cyan.bgSubtle,
-    borderColor: colors.cyan.border,
-    borderWidth: 1,
-    borderRadius: radii.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    gap: 5,
-    marginLeft: "auto",
-  },
-  telemetryPulseDot: {
-    color: colors.cyan[400],
-    fontFamily: fontFamilies.sans,
-    fontSize: 8,
-  },
-  telemetryText: {
-    ...typography.mono.xs,
-    color: colors.text.accentCyan,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  telemetryUnit: {
-    color: colors.text.muted,
-    fontWeight: "500",
   },
 });
+};

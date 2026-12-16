@@ -4,12 +4,14 @@
  * See LICENSE file for details.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Switch, Alert, ActivityIndicator } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
+import { type DisplayLang, displayLang, formatBytes } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import {
   pickDocuments,
@@ -26,14 +28,12 @@ import {
   ImportWarningReason,
 } from "../services/documentImporter";
 import { CustomCollection } from "../rag/db";
+import { discardPickedFiles } from "../services/pickedFileCleanup";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { EmptyState } from "./components/calm/EmptyState";
 import { fontFamilies } from "./theme/typography";
-
-function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return "0KB";
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${(bytes / 1024).toFixed(0)}KB`;
-}
+import type { Typography } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 /** Orden en que la tarjeta enseña los grupos de avisos: primero lo que no se pudo leer. */
 const WARNING_REASON_ORDER: ImportWarningReason[] = [
@@ -98,9 +98,11 @@ function groupWarnings(warnings: ImportWarning[]): WarningGroup[] {
  * drawer-accessible screen (KnowledgeBaseScreen) without duplicating logic.
  */
 export function PersonalDocumentsManager() {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
+  const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const [collections, setCollections] = useState<CustomCollection[]>([]);
   const [newName, setNewName] = useState("");
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
@@ -149,7 +151,9 @@ export function PersonalDocumentsManager() {
         (code ? t(`personalDocumentsManager.errors.${code}`, e.vars ?? {}) : t("personalDocumentsManager.importFailedBody")) as string,
       );
     },
-    []
+    // Auditoría 2026-12-15 (MA8): con `t` en las dependencias los avisos
+    // salen en el idioma actual aunque se haya cambiado con la pantalla abierta.
+    [t]
   );
 
   const handleImport = useCallback(async () => {
@@ -162,6 +166,9 @@ export function PersonalDocumentsManager() {
     if (!files || files.length === 0) return;
 
     setImportProgress({ stage: "reading" });
+    // Auditoría 2026-12-15 (MS3): las copias en claro que deja el selector
+    // se borran al terminar, salvo si se guardan para «Importar igualmente».
+    let keepForRetry = false;
     try {
       const imported = await importDocuments(files, name, setImportProgress);
       setNewName("");
@@ -179,6 +186,7 @@ export function PersonalDocumentsManager() {
       if (imported.duplicateImport) {
         // Nada entró: la colección devuelta es la que ya guarda el
         // duplicado, y su tarjeta ofrece forzar la copia ahora.
+        keepForRetry = true;
         setForceRetryById((prev) => ({ ...prev, [imported.id]: { files, name } }));
       }
       await refresh();
@@ -186,8 +194,9 @@ export function PersonalDocumentsManager() {
       alertImportError(e);
     } finally {
       setImportProgress(null);
+      if (!keepForRetry) void discardPickedFiles(files.map((f) => f.uri));
     }
-  }, [newName, refresh, alertImportError]);
+  }, [newName, refresh, alertImportError, t]);
 
   const handleImportAnyway = useCallback(
     async (collectionId: string) => {
@@ -211,6 +220,7 @@ export function PersonalDocumentsManager() {
           delete next[collectionId];
           return next;
         });
+        void discardPickedFiles(pending.files.map((f) => f.uri));
         await refresh();
       } catch (e: any) {
         alertImportError(e);
@@ -218,7 +228,17 @@ export function PersonalDocumentsManager() {
         setImportProgress(null);
       }
     },
-    [forceRetryById, refresh, alertImportError]
+    [forceRetryById, refresh, alertImportError, t]
+  );
+
+  // Al salir de la pantalla, las copias guardadas para reintentar se borran.
+  const forceRetryRef = useRef(forceRetryById);
+  forceRetryRef.current = forceRetryById;
+  useEffect(
+    () => () => {
+      for (const p of Object.values(forceRetryRef.current)) void discardPickedFiles(p.files.map((f) => f.uri));
+    },
+    []
   );
 
   const handleDismissWarnings = useCallback(
@@ -227,6 +247,8 @@ export function PersonalDocumentsManager() {
       if (reason === "alreadyImported") {
         // Descartar el aviso de identidad retira también la acción
         // del momento: la persona ya ha decidido que no la quiere.
+        const dropped = forceRetryById[collectionId];
+        if (dropped) void discardPickedFiles(dropped.files.map((f) => f.uri));
         setForceRetryById((prev) => {
           const next = { ...prev };
           delete next[collectionId];
@@ -235,7 +257,7 @@ export function PersonalDocumentsManager() {
       }
       await refresh();
     },
-    [refresh]
+    [refresh, forceRetryById]
   );
 
   /** La línea de un grupo de avisos, con la cadena de SU razón. */
@@ -275,7 +297,7 @@ export function PersonalDocumentsManager() {
           return t("personalDocumentsManager.noTextWarning", { count, names });
       }
     },
-    []
+    [t]
   );
 
   const handleToggle = useCallback(
@@ -309,7 +331,7 @@ export function PersonalDocumentsManager() {
         ]
       );
     },
-    [refresh]
+    [refresh, t]
   );
 
   const handleExport = useCallback(async (collection: CustomCollection) => {
@@ -321,7 +343,7 @@ export function PersonalDocumentsManager() {
     } finally {
       setBusyId(null);
     }
-  }, []);
+  }, [t]);
 
   return (
     <View style={{ gap: 4 }}>
@@ -343,10 +365,10 @@ export function PersonalDocumentsManager() {
           disabled={!!importProgress}
         >
           {importProgress ? (
-            <ActivityIndicator color={colors.text.inverse} />
+            <ActivityIndicator color={kc.buttonPrimaryText} />
           ) : (
             <View style={styles.importBtnRow}>
-              <NidoIcon name="download" size={14} color={colors.text.inverse} />
+              <NidoIcon name="download" size={14} color={kc.buttonPrimaryText} />
               <Text style={styles.importBtnText}>{t("personalDocumentsManager.pickButton")}</Text>
             </View>
           )}
@@ -383,7 +405,7 @@ export function PersonalDocumentsManager() {
             </View>
             <Text style={styles.collectionMeta}>
               {t("personalDocumentsManager.docCount", { count: c.docCount })} · {" "}
-              {t("personalDocumentsManager.chunkCount", { count: c.chunkCount })} · {formatBytes(c.sizeBytes)}
+              {t("personalDocumentsManager.chunkCount", { count: c.chunkCount })} · {formatBytes(c.sizeBytes, lang)}
             </Text>
             {groupWarnings(warningsById[c.id] ?? []).map((group, gi) => (
               <View key={`${group.reason}-${group.detail ?? ""}-${gi}`} style={styles.warningRow}>
@@ -414,7 +436,7 @@ export function PersonalDocumentsManager() {
                   <Text style={styles.exportBtnText}>{t("personalDocumentsManager.exporting")}</Text>
                 ) : (
                   <View style={styles.exportBtnRow}>
-                    <NidoIcon name="external" size={13} color={colors.text.accentEmerald} />
+                    <NidoIcon name="external" size={13} color={kc.accentText} />
                     <Text style={styles.exportBtnText}>{t("personalDocumentsManager.exportButton")}</Text>
                   </View>
                 )}
@@ -430,9 +452,10 @@ export function PersonalDocumentsManager() {
   );
 }
 
-const getStyles = (colors: Colors) =>
-  StyleSheet.create({
-    hint: { color: colors.text.muted, fontFamily: fontFamilies.sans, fontSize: 11, marginHorizontal: 12, marginTop: 4, lineHeight: 16 },
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
+    hint: { color: colors.text.muted, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), marginHorizontal: 12, marginTop: 4, lineHeight: scaledFont(typography, 16) },
     list: { padding: 12, gap: 10 },
     importCard: {
       marginHorizontal: 12,
@@ -451,24 +474,24 @@ const getStyles = (colors: Colors) =>
       paddingVertical: 8,
       color: colors.text.primary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
       borderWidth: 1,
       borderColor: colors.border.default,
     },
     importBtn: {
-      backgroundColor: colors.text.accentEmerald,
+      backgroundColor: k.buttonPrimaryBg,
       borderRadius: 9999,
       paddingVertical: 10,
       alignItems: "center",
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     importBtnDisabled: { backgroundColor: colors.border.default },
-    importBtnText: { color: colors.text.inverse, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: 13 },
+    // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
+    importBtnText: { color: k.buttonPrimaryText, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 13), flexShrink: 1 },
     importBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     exportBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    progressText: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 11, textAlign: "center" },
-    empty: { color: colors.text.muted, fontFamily: fontFamilies.sans, fontSize: 12, marginHorizontal: 12, marginTop: 8 },
+    progressText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), textAlign: "center" },
     collectionCard: {
       backgroundColor: colors.bg.card,
       borderRadius: 10,
@@ -479,18 +502,18 @@ const getStyles = (colors: Colors) =>
     },
     collectionCardInactive: { opacity: 0.55 },
     collectionHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-    collectionName: { color: colors.text.primary, fontFamily: fontFamilies.sans, fontSize: 14, fontWeight: "600", flex: 1 },
-    collectionMeta: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 11 },
-    collectionWarning: { color: colors.amber[600], fontFamily: fontFamilies.sans, fontSize: 11, lineHeight: 15 },
+    collectionName: { color: colors.text.primary, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), fontWeight: "600", flex: 1 },
+    collectionMeta: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12) },
+    collectionWarning: { color: k.warningText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), lineHeight: scaledFont(typography, 15) },
     warningRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
     warningText: { flex: 1 },
     dismissBtn: { paddingVertical: 2 },
-    dismissText: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 11, fontWeight: "600" },
+    dismissText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "600" },
     importAnywayBtn: { alignSelf: "flex-start", paddingVertical: 2 },
-    importAnywayText: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 11, fontWeight: "700" },
+    importAnywayText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "700" },
     collectionActions: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
-    exportBtn: { backgroundColor: colors.emerald.bgSubtle, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 },
-    exportBtnText: { color: colors.text.accentEmerald, fontFamily: fontFamilies.sans, fontSize: 12, fontWeight: "600" },
+    exportBtn: { backgroundColor: k.accentSoft, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 },
+    exportBtnText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "600" },
     trashBtn: { marginLeft: "auto", padding: 4 },
-    trashIcon: { fontFamily: fontFamilies.sans, fontSize: 15 },
   });
+};

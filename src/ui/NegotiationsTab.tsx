@@ -12,13 +12,16 @@
  * NegotiationCard tenía cero callers.
  */
 
+import { proposeFailureKey, taskFailureKey } from "./negotiationFailure";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Alert } from "react-native";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import { calmSpacing } from "./theme/calm";
+import { NidoIcon } from "./components/icons/NidoIcon";
 import { EmptyState } from "./components/calm/EmptyState";
 import { NegotiationCard } from "./components/calm/NegotiationCard";
 import { TaskApprovalCard } from "./components/calm/TaskApprovalCard";
@@ -34,6 +37,8 @@ import { TASK_LIMITS } from "../p2p/taskProtocol";
 import { userFacingError } from "./userFacingError";
 import { fontFamilies } from "./theme/typography";
 import { READING_MAX_DP } from "./theme/layout";
+import type { Typography } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 interface P2PContact {
   pkHex: string;
@@ -41,8 +46,9 @@ interface P2PContact {
 }
 
 export function NegotiationsTab() {
-  const { colors } = useTheme();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
   const [sessions, setSessions] = useState<NegotiationSession[]>(() =>
     negotiationService.listSessions()
@@ -267,12 +273,8 @@ export function NegotiationsTab() {
         // M-U3 FIX: mensaje claro si el peer está offline, no "send_failed" críptico.
         // T-13 (M-23): si la causa es la huella sin comparar, se dice eso,
         // con el paso que falta, no un fallo genérico.
-        const msg = result.reason === "contact_not_verified"
-          ? t("negotiations.contactNotVerified")
-          : result.reason === "send_failed" || result.reason === "peer_offline"
-            ? t("negotiations.peerOffline")
-            : `${t("negotiations.sendFailed")} ${result.reason ?? ""}`.trim();
-        setProposeError(msg);
+        // Auditoría 2026-12-15 (MA4): nunca un código interno en pantalla.
+        setProposeError(t(proposeFailureKey(result.reason)));
         return;
       }
       setShowPropose(false);
@@ -280,7 +282,7 @@ export function NegotiationsTab() {
     } finally {
       setProposeBusy(false);
     }
-  }, [selectedPk, description, refresh]);
+  }, [selectedPk, description, refresh, t]);
 
   // TESTFIX-2026-10-08 (Fix 7): handlers de tareas delegadas.
   const openTaskModal = useCallback((peerPkHex: string, negotiationId: string) => {
@@ -309,13 +311,7 @@ export function NegotiationsTab() {
         scope: taskScope,
       });
       if (!result.ok) {
-        setTaskError(
-          result.reason === "contact_not_verified"
-            ? t("tasks.contactNotVerified")
-            : result.reason === "disabled"
-              ? t("tasks.taskDisabled")
-              : t("tasks.taskSendFailed", { reason: result.reason })
-        );
+        setTaskError(t(taskFailureKey(result.reason)));
         return;
       }
       setTaskResult(t("tasks.taskSent"));
@@ -360,7 +356,7 @@ export function NegotiationsTab() {
         // Accept/Decline (bug: se veía igual en ambas tablets).
         negotiationService.isOutgoing(session) ? (
           <View key={session.negotiationId} style={styles.outgoingCard}>
-            <Text style={styles.outgoingTitle}>
+            <Text accessibilityRole="header" style={styles.outgoingTitle}>
               {t("negotiations.outgoingTitle", {
                 peer:
                   contactNames.get(session.peerPkHex.toLowerCase()) ??
@@ -404,7 +400,7 @@ export function NegotiationsTab() {
           aceptadas tienen sección propia con peer, descripción y fecha. */}
       {acceptedSessions.length > 0 && (
         <View style={styles.activeSection}>
-          <Text style={styles.activeTitle}>{t("negotiations.activeTitle")}</Text>
+          <Text accessibilityRole="header" style={styles.activeTitle}>{t("negotiations.activeTitle")}</Text>
           {acceptedSessions.map((session) => {
               const peerName =
                 contactNames.get(session.peerPkHex.toLowerCase()) ??
@@ -412,7 +408,10 @@ export function NegotiationsTab() {
               const dateStr = formatDateTime(session.updatedAt, displayLang(i18n.resolvedLanguage ?? i18n.language));
               return (
                 <View key={session.negotiationId} style={styles.activeCard}>
-                  <Text style={styles.activePeer}>✓ {peerName}</Text>
+                  <View style={styles.activePeerRow}>
+                    <NidoIcon name="check" size={14} color={kc.accentText} />
+                    <Text style={styles.activePeer}>{peerName}</Text>
+                  </View>
                   <Text style={styles.activeDesc} numberOfLines={3}>
                     {session.proposal.taskDescription}
                   </Text>
@@ -472,10 +471,10 @@ export function NegotiationsTab() {
         <Text style={styles.proposeButtonText}>{t("negotiations.proposeButton")}</Text>
       </TouchableOpacity>
 
-      <Modal visible={showPropose} transparent animationType="slide">
+      <Modal visible={showPropose} transparent animationType="slide" onRequestClose={() => setShowPropose(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{t("negotiations.proposeButton").replace("+ ", "")}</Text>
+            <Text accessibilityRole="header" style={styles.modalTitle}>{t("negotiations.proposeButton").replace("+ ", "")}</Text>
             <Text style={styles.modalLabel}>{t("negotiations.contactLabel")}</Text>
             {contacts.map((c) => (
               <TouchableOpacity accessibilityRole="button"
@@ -522,10 +521,10 @@ export function NegotiationsTab() {
       </Modal>
 
       {/* TESTFIX-2026-10-08 (Fix 7): modal para pedir tarea delegada. */}
-      <Modal visible={showTaskModal} transparent animationType="slide">
+      <Modal visible={showTaskModal} transparent animationType="slide" onRequestClose={() => setShowTaskModal(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{t("tasks.requestTask")}</Text>
+            <Text accessibilityRole="header" style={styles.modalTitle}>{t("tasks.requestTask")}</Text>
             <Text style={styles.modalLabel}>{t("tasks.taskDescriptionLabel")}</Text>
             <TextInput
               style={styles.modalInput}
@@ -576,8 +575,9 @@ export function NegotiationsTab() {
   );
 }
 
-const getStyles = (colors: Colors) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: colors.bg.black,
@@ -595,7 +595,7 @@ const getStyles = (colors: Colors) =>
     terminalText: {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
     },
     deleteButton: {
       alignSelf: "flex-end",
@@ -604,9 +604,9 @@ const getStyles = (colors: Colors) =>
       marginTop: 4,
     },
     deleteButtonText: {
-      color: colors.crimson[400],
+      color: k.dangerText,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
       fontWeight: "600",
     },
     outgoingCard: {
@@ -614,25 +614,25 @@ const getStyles = (colors: Colors) =>
       borderRadius: 8,
       padding: calmSpacing.cozy,
       borderLeftWidth: 3,
-      borderLeftColor: colors.emerald[500],
+      borderLeftColor: k.accentText,
     },
     outgoingTitle: {
       color: colors.text.primary,
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       marginBottom: 4,
     },
     outgoingDesc: {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
       marginBottom: 6,
     },
     outgoingStatus: {
       color: colors.text.muted,
       fontFamily: fontFamilies.sans,
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
       fontStyle: "italic",
     },
     // TESTFIX-2026-10-08: estilos de colaboraciones activas.
@@ -643,72 +643,73 @@ const getStyles = (colors: Colors) =>
       color: colors.text.primary,
       fontWeight: "700",
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
     },
     activeCard: {
       backgroundColor: colors.bg.card,
       borderRadius: 8,
       padding: calmSpacing.cozy,
       borderLeftWidth: 3,
-      borderLeftColor: colors.emerald[500],
+      borderLeftColor: k.accentText,
     },
+    activePeerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     activePeer: {
       color: colors.text.primary,
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       marginBottom: 4,
     },
     activeDesc: {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
       marginBottom: 6,
     },
     activeDate: {
       color: colors.text.muted,
       fontFamily: fontFamilies.sans,
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
     },
     // TESTFIX-2026-10-08 (Fix 7): estilos de tareas delegadas.
     taskRequestButton: {
-      backgroundColor: colors.emerald[500],
+      backgroundColor: k.accent,
       borderRadius: 9999,
       padding: 10,
       alignItems: "center",
       marginTop: 8,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     taskRequestButtonText: {
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
     },
     taskResultCard: {
       backgroundColor: colors.bg.card,
       borderRadius: 8,
       padding: calmSpacing.cozy,
       borderLeftWidth: 3,
-      borderLeftColor: colors.emerald[500],
+      borderLeftColor: k.accentText,
     },
     taskResultText: {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
     },
     proposeButton: {
-      backgroundColor: colors.emerald[500],
+      backgroundColor: k.accent,
       borderRadius: 9999,
       padding: calmSpacing.cozy,
       alignItems: "center",
       marginTop: calmSpacing.comfortable,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     proposeButtonText: {
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
     modalOverlay: {
@@ -728,14 +729,14 @@ const getStyles = (colors: Colors) =>
     },
     modalTitle: {
       fontFamily: fontFamilies.sans,
-      fontSize: 18,
+      fontSize: scaledFont(typography, 18),
       fontWeight: "700",
       marginBottom: 12,
       color: colors.text.primary,
     },
     modalLabel: {
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       fontWeight: "600",
       marginTop: 8,
       marginBottom: 4,
@@ -749,7 +750,7 @@ const getStyles = (colors: Colors) =>
       marginBottom: 6,
     },
     contactSelected: {
-      borderColor: colors.emerald[500],
+      borderColor: k.accent,
       borderWidth: 2,
     },
     contactName: {
@@ -778,9 +779,10 @@ const getStyles = (colors: Colors) =>
       padding: 10,
     },
     modalSend: {
-      backgroundColor: colors.emerald[500],
+      backgroundColor: k.accent,
       borderRadius: 8,
       padding: 10,
       paddingHorizontal: 20,
     },
   });
+};

@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.145-alpha"><img alt="Version: 0.1.145-alpha" src="https://img.shields.io/badge/version-0.1.145--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.148-alpha"><img alt="Version: 0.1.148-alpha" src="https://img.shields.io/badge/version-0.1.148--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -54,7 +54,9 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   each fact came from. Settings › Backup › "Export memory" saves it as one
   JSON file encrypted with age to a key shown once, which the official age
   tool opens on any computer; "Import memory" brings it back (0.1.136,
-  [how it works](docs/MEMORY_EXPORT.md)).
+  [how it works](docs/MEMORY_EXPORT.md)). It is also how your memory
+  travels between the phone and NIDO PC: a full backup only restores on
+  the platform that made it.
 - **Acts on your requests**: reminders (once, or every day, week, month or
   year), countdowns, notes, calendar events, unit conversions, arithmetic,
   opening links. Anything with an effect outside the app asks for your
@@ -109,6 +111,24 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   stops showing as connected within about three minutes;
   pairing no longer accepts a copy of your own QR, an unknown choice
   or a contact name it would have to cut short.
+- **Audit fixes with their own checks** (0.1.147): an ambiguous number
+  like "1.000" gets a question instead of a guess; the Emergency tab
+  keeps checked numbers for 8 countries even if its pack fails; a
+  damaged backup is refused before touching anything, and a restore that
+  fails its check can be undone with one tap; long conversations open
+  with their latest messages; a download Android stops halfway resumes;
+  every control you tap is 48 points, checked on every screen.
+- **Interface fixes found on a real tablet** (0.1.148): a paired
+  contact in NIDO messages no longer renders in a column one letter
+  wide; the download progress line on catalog cards wraps instead of
+  running together and off the edge; catalog cards name their kind
+  (speech, vision, projector) in English, Spanish and Portuguese;
+  the metadata row on catalog cards wraps instead of being cut off.
+- **A new look, shared with NIDO for PC** (0.1.146): every screen uses
+  one set of colors, type and controls; the "Match system" theme
+  follows your phone's light or dark mode (the starting theme on a new
+  install); interface emojis are NIDO icons; the smallest text is 12
+  points and the controls you tap are at least 48.
 - **Draft model for Qwen2.5-7B, experimental** (0.1.127): on phones with
   8 GB or more you can turn on Settings → AI Models → "Draft model for
   Qwen2.5-7B": Qwen2.5-0.5B proposes tokens and Qwen2.5-7B checks them in one
@@ -360,20 +380,24 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.145-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.145-alpha).
+   [v0.1.148-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.148-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
-   and 1.1 GB depending on your phone's memory and language. This is the
-   only time it needs the internet. The emergency numbers and the
-   first-aid guides already work before that download, offline.
+   and 1.1 GB depending on your phone's memory and language. That is the
+   only download it needs. After it, NIDO works offline and only goes
+   back to the internet when you choose to download something more:
+   another chat model, the voice or photo models, or a knowledge pack.
+   There is no automatic update check: an update is a new APK you
+   install. The emergency numbers and the first-aid guides already work
+   before that first download, offline.
 
 ## NIDO on your computer
 
 NIDO also lives on Windows, with the same promise: fully offline,
 private, no accounts, and room for the larger models a computer can
 carry. Get the current Windows release,
-[v0.1.5-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.5-alpha),
+[v0.1.6-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.6-alpha),
 from the PC repository.
 
 ## Privacy and security

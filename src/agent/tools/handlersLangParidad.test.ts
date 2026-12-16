@@ -221,18 +221,18 @@ describe("contactos", () => {
     "find_contact sirve su cabecera",
     (h) => h.find_contact({ query: "Ana" }),
     {
-      es: "Contactos encontrados:\n- Ana López — 555-111-2222",
-      en: "Contacts found:\n- Ana López — 555-111-2222",
-      pt: "Contatos encontrados:\n- Ana López — 555-111-2222",
+      es: "Contactos encontrados:\n- Ana López: 555-111-2222",
+      en: "Contacts found:\n- Ana López: 555-111-2222",
+      pt: "Contatos encontrados:\n- Ana López: 555-111-2222",
     },
   );
   caso(
     "find_contact sin teléfono",
     (h) => h.find_contact({ query: "Ana" }),
     {
-      es: "- Ana López — sin teléfono",
-      en: "- Ana López — no phone",
-      pt: "- Ana López — sem telefone",
+      es: "- Ana López: sin teléfono",
+      en: "- Ana López: no phone",
+      pt: "- Ana López: sem telefone",
     },
     "contains",
     () => {
@@ -430,9 +430,9 @@ describe("mensajería NIDO", () => {
     "nido_read_inbox con una tarea pendiente",
     (h) => h.nido_read_inbox({}),
     {
-      es: "Pendiente de tu aprobación — revísala con nido_review_tasks (id 7).",
-      en: "Pending your approval — review it with nido_review_tasks (id 7).",
-      pt: "Pendente da sua aprovação — revise com nido_review_tasks (id 7).",
+      es: "Pendiente de tu aprobación: revísala con nido_review_tasks (id 7).",
+      en: "Pending your approval: review it with nido_review_tasks (id 7).",
+      pt: "Pendente da sua aprovação: revise com nido_review_tasks (id 7).",
     },
     "contains",
     () => {

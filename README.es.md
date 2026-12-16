@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.145-alpha"><img alt="Versión: 0.1.145-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.145--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.148-alpha"><img alt="Versión: 0.1.148-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.148--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -56,6 +56,8 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   cifrado con age con una clave que se muestra una sola vez, y que la
   herramienta oficial age abre en cualquier computadora; «Importar memoria»
   la vuelve a traer (0.1.136, [cómo funciona](docs/es/MEMORY_EXPORT.md)).
+  También es el camino de tu memoria entre el teléfono y NIDO PC: un
+  respaldo completo solo se restaura en la plataforma que lo hizo.
 - **Actúa cuando se lo pides**: recordatorios (una vez, o cada día, semana,
   mes o año), cuentas atrás, notas, eventos de calendario, conversión de
   unidades, cálculos, abrir enlaces. Todo lo que tiene efecto fuera de la
@@ -129,6 +131,27 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   conexión deja de aparecer conectado en unos tres minutos;
   emparejar ya no acepta una copia de tu propio QR, una elección
   desconocida ni un nombre de contacto que habría que recortar.
+- **Curas de la auditoría, cada una con su comprobación** (0.1.147): un
+  número ambiguo como «1.000» recibe una pregunta en vez de una
+  suposición; la pestaña de Emergencia conserva los números comprobados
+  de 8 países aunque falle su paquete; un respaldo dañado se rechaza
+  antes de tocar nada, y una restauración que no pasa su comprobación se
+  deshace con un toque; las conversaciones largas abren con sus últimos
+  mensajes; una descarga que Android corta a medias se reanuda; todos los
+  controles que tocas miden 48, comprobado en todas las pantallas.
+- **Curas cazadas en una tableta real** (0.1.148): un contacto
+  emparejado en mensajes NIDO ya no se dibuja en una columna de una
+  letra; la línea de progreso de las descargas en las tarjetas del
+  catálogo se ajusta en vez de encimarse y salirse por el borde; las
+  tarjetas del catálogo nombran su tipo (voz, visión, proyector) en
+  los tres idiomas; la fila de metadatos de las tarjetas se ajusta
+  en vez de cortarse.
+- **Un aspecto nuevo, común con NIDO para PC** (0.1.146): todas las
+  pantallas usan los mismos colores, letras y controles; el tema «Como
+  el sistema» sigue al modo claro u oscuro del teléfono (es el tema de
+  una instalación nueva); los emojis de la interfaz son iconos de NIDO;
+  la letra más pequeña es de 12 puntos y los controles que tocas miden
+  al menos 48.
 - **Añade packs firmados desde un archivo** (0.1.80): Ajustes → Base de
   conocimiento → «Añadir un pack desde un archivo» añade un paquete de
   conocimiento que tengas como archivo, por ejemplo uno publicado por
@@ -384,20 +407,24 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.145-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.145-alpha).
+   [versión v0.1.148-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.148-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
    1,1 GB aproximadamente según la memoria y el idioma del teléfono. Es la
-   única vez que necesita internet. Los números de emergencia y las guías
-   de primeros auxilios ya funcionan antes de esa descarga, sin red.
+   única descarga que necesita. Después funciona sin conexión y solo
+   vuelve a internet cuando eliges descargar algo más: otro modelo de
+   chat, los modelos de voz o de fotos, o un paquete de conocimiento. No
+   busca actualizaciones solo: una actualización es un APK nuevo que
+   instalas tú. Los números de emergencia y las guías de primeros auxilios
+   ya funcionan antes de esa primera descarga, sin red.
 
 ## NIDO en tu computadora
 
 NIDO también vive en Windows, con la misma promesa: sin conexión,
 privado, sin cuentas, y con espacio para los modelos grandes que una
 computadora sí puede cargar. Consigue la versión actual de Windows,
-[v0.1.5-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.5-alpha),
+[v0.1.6-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.6-alpha),
 en el repositorio de PC.
 
 ## Privacidad y seguridad

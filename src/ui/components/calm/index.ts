@@ -11,13 +11,4 @@
  * Professional, airy, distinct from the upstream project.
  */
 
-export { AgentMessage } from "./AgentMessage";
-export type { AgentMessageProps } from "./AgentMessage";
-
-export { MemoryChip } from "./MemoryChip";
-export type { MemoryChipProps } from "./MemoryChip";
-
-export { AgencyReceipt } from "./AgencyReceipt";
-export type { AgencyReceiptProps } from "./AgencyReceipt";
-
 export { PackShareCard } from "./PackShareCard";

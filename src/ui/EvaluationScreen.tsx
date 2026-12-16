@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from "react-native";
 import { Pressable } from "./components/Pressable";
+import { type DisplayLang, displayLang, formatDurationMs, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { llamaEngine } from "../inference/LlamaEngine";
@@ -19,10 +20,15 @@ import { runDeviceEvalRequest } from "../eval/deviceEvalRequest";
 import type { EvalRequest } from "../eval/deviceEvalRequest.pure";
 import { runPbkdf2Benchmark, abortPbkdf2Benchmark, Pbkdf2BenchAborted } from "../eval/pbkdf2Bench";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
-import { fontFamilies } from "./theme/typography";
+import { NidoIcon } from "./components/icons/NidoIcon";
+import { Checkbox } from "./kit/Checkbox";
+import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
+import { scaledFont } from "./theme/scaledFont";
+import { TOUCH } from "./kit/theme";
 
 interface Props {
   onClose?: () => void;
@@ -32,15 +38,16 @@ interface Props {
   deviceRequest?: EvalRequest;
 }
 
-function formatMs(ms: number | undefined): string {
+function formatMs(ms: number | undefined, lang: DisplayLang): string {
   if (ms == null) return "—";
-  return ms < 1000 ? `${ms.toFixed(0)}ms` : `${(ms / 1000).toFixed(1)}s`;
+  return formatDurationMs(ms, lang, 1);
 }
 
 function outcomeColor(colors: Colors, outcome: EvalResultRow["outcome"]): string {
-  if (outcome === "failure") return colors.crimson[400];
-  if (outcome === "cancelled") return colors.amber[400];
-  return colors.text.accentEmerald;
+  const kc = kitColors(colors.id);
+  if (outcome === "failure") return kc.dangerText;
+  if (outcome === "cancelled") return kc.warningText;
+  return kc.accentText;
 }
 
 /**
@@ -50,8 +57,10 @@ function outcomeColor(colors: Colors, outcome: EvalResultRow["outcome"]): string
  */
 export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const [models, setModels] = useState<CatalogModel[] | null>(null);
   const [preset, setPreset] = useState<string>("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -185,9 +194,9 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerIcon}>🧪</Text>
+          <NidoIcon name="flask" size={22} />
           <View>
-            <Text style={styles.headerTitle}>{t("evaluation.title")}</Text>
+            <Text accessibilityRole="header" style={styles.headerTitle}>{t("evaluation.title")}</Text>
             <Text style={styles.headerSubtitle}>
               {t("evaluation.subtitle", { version: EVAL_SET_VERSION, count: EVAL_SET.length })}
             </Text>
@@ -206,9 +215,9 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
         {deviceRequest && (
           <Text style={styles.note}>{t("evaluation.deviceRequest", { id: deviceRequest.requestId })}</Text>
         )}
-        <Text style={styles.sectionTitle}>{t("evaluation.configsTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{t("evaluation.configsTitle")}</Text>
         {deviceRequest ? null : models === null ? (
-          <ActivityIndicator color={colors.emerald[400]} />
+          <ActivityIndicator color={kc.accent} />
         ) : (
           <>
             {models.length === 0 && <Text style={styles.note}>{t("evaluation.noModels")}</Text>}
@@ -216,19 +225,9 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               const id = evalConfigId(c);
               const on = selected.has(id);
               return (
-                <Pressable
-                  key={id}
-                  style={styles.configRow}
-                  onPress={() => toggle(id)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={c.label}
-                >
-                  <Text style={[styles.checkbox, on && styles.checkboxOn]}>{on ? "☑" : "☐"}</Text>
-                  <Text style={styles.configLabel} numberOfLines={1}>
-                    {c.label}
-                  </Text>
-                </Pressable>
+                <View key={id} style={styles.configRow}>
+                  <Checkbox checked={on} onChange={() => toggle(id)} label={c.label} />
+                </View>
               );
             })}
           </>
@@ -250,6 +249,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               accessibilityRole="button"
               accessibilityLabel={t("evaluation.stop")}
             >
+              {stopping ? null : <NidoIcon name="stop" size={14} color={kc.dangerText} />}
               <Text style={[styles.actionBtnText, styles.stopBtnText]}>
                 {stopping ? t("evaluation.stopping") : t("evaluation.stop")}
               </Text>
@@ -262,6 +262,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               accessibilityRole="button"
               accessibilityLabel={t("evaluation.run")}
             >
+              <NidoIcon name="play" size={14} color={kc.accentText} />
               <Text style={styles.actionBtnText}>{t("evaluation.run")}</Text>
             </Pressable>
           )}
@@ -273,6 +274,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={t("evaluation.exportJsonl")}
               >
+                <NidoIcon name="download" size={14} color={kc.accentText} />
                 <Text style={styles.actionBtnText}>{t("evaluation.exportJsonl")}</Text>
               </Pressable>
               <Pressable
@@ -281,6 +283,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={t("evaluation.exportCsv")}
               >
+                <NidoIcon name="download" size={14} color={kc.accentText} />
                 <Text style={styles.actionBtnText}>{t("evaluation.exportCsv")}</Text>
               </Pressable>
             </>
@@ -298,7 +301,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               })}
             </Text>
             <Text style={styles.progressQuery} numberOfLines={2}>
-              {progress.config.label} — {progress.query.query}
+              {progress.config.label} · {progress.query.query}
             </Text>
           </View>
         )}
@@ -311,7 +314,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
         )}
 
         {/* QUARANTINED PBKDF2 benchmark entry — not production crypto. */}
-        <Text style={styles.sectionTitle}>{t("evaluation.pbkdf2Title")}</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{t("evaluation.pbkdf2Title")}</Text>
         <Text style={styles.note}>{t("evaluation.pbkdf2Body")}</Text>
         <View style={styles.actionsRow}>
           <Pressable
@@ -321,6 +324,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
             accessibilityRole="button"
             accessibilityLabel={t("evaluation.pbkdf2Run")}
           >
+            {benchRunning ? null : <NidoIcon name="play" size={14} color={kc.accentText} />}
             <Text style={styles.actionBtnText}>
               {benchRunning ? t("evaluation.pbkdf2Running") : t("evaluation.pbkdf2Run")}
             </Text>
@@ -335,6 +339,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
               accessibilityRole="button"
               accessibilityLabel={t("evaluation.stop")}
             >
+              <NidoIcon name="stop" size={14} color={kc.accentText} />
               <Text style={styles.actionBtnText}>{t("evaluation.stop")}</Text>
             </Pressable>
           )}
@@ -365,15 +370,15 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
                 <Text style={styles.rowTitle} numberOfLines={1}>
                   {r.queryId} · {r.configLabel}
                 </Text>
-                <Text style={[styles.outcome, { color: outcomeColor(colors, r.outcome) }]}>{(r.outcome ?? "—").toUpperCase()}</Text>
+                <Text style={[styles.outcome, { color: outcomeColor(colors, r.outcome) }]}>{r.outcome ? t(`telemetryOutcome.${r.outcome}`).toUpperCase() : "—"}</Text>
               </View>
               <Text style={styles.meta}>
-                {r.modelId ?? "—"} · {r.taskType ?? "—"} · {r.modelResidency ?? "—"} ·{" "}
+                {r.modelId ? (models ?? []).find((m) => m.id === r.modelId)?.label ?? r.modelId : "—"} · {taskTypeLabel(t, r.taskType)} · {residencyLabel(t, r.modelResidency)} ·{" "}
                 {r.retrievalUsed ? r.retrievedTitles.slice(0, 2).join(", ") : t("evaluation.noRetrieval")}
               </Text>
               <Text style={styles.meta}>
-                {r.tokPerSec ? `${r.tokPerSec.toFixed(1)} t/s` : "—"} · load {formatMs(r.modelLoadMs)} · TTFT {formatMs(r.ttftMs)} · total{" "}
-                {formatMs(r.totalLatencyMs)}
+                {r.tokPerSec ? `${formatDecimal(r.tokPerSec, lang, 1)} tok/s` : "—"} · {t("evaluation.metaLoad", { ms: formatMs(r.modelLoadMs, lang) })} ·{" "}
+                {t("evaluation.metaTtft", { ms: formatMs(r.ttftMs, lang) })} · {t("evaluation.metaTotal", { ms: formatMs(r.totalLatencyMs, lang) })}
               </Text>
               <Text style={styles.answer} numberOfLines={open ? undefined : 3}>
                 {r.errorMessage && r.outcome === "failure" ? r.errorMessage : r.answer}
@@ -386,7 +391,9 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg.black },
   header: {
     flexDirection: "row",
@@ -398,24 +405,20 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderBottomColor: colors.border.default,
     backgroundColor: colors.bg.cardElevated,
   },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
-  headerIcon: { fontFamily: fontFamilies.sans, fontSize: 20 },
+  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
-  headerSubtitle: { ...typography.ui.caption, fontSize: 9, color: colors.text.dim },
+  headerSubtitle: { ...typography.ui.caption, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   closeBtn: {
     paddingHorizontal: calmSpacing.cozy,
     paddingVertical: calmSpacing.tight,
     borderRadius: calmRadii.subtle,
     backgroundColor: colors.bg.subtle,
   },
-  closeBtnText: { ...typography.ui.caption, color: colors.emerald[600], fontWeight: "600" },
+  closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600" },
   scrollContent: { padding: calmSpacing.comfortable, gap: calmSpacing.cozy, paddingBottom: calmSpacing.generous },
   sectionTitle: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700" },
   configRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: calmSpacing.cozy,
-    paddingVertical: calmSpacing.cozy,
+    paddingVertical: calmSpacing.tight,
     paddingHorizontal: calmSpacing.cozy,
     borderRadius: calmRadii.subtle,
     backgroundColor: colors.bg.cardElevated,
@@ -423,24 +426,27 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderColor: colors.border.default,
     ...calmShadows.none,
   },
-  checkbox: { fontFamily: fontFamilies.sans, fontSize: 16, color: colors.text.dim },
-  checkboxOn: { color: colors.text.accentEmerald },
-  configLabel: { ...typography.ui.subtext, color: colors.text.primary, flex: 1 },
-  note: { ...typography.ui.caption, fontSize: 10, color: colors.text.dim },
+  note: { ...typography.ui.caption, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   actionsRow: { flexDirection: "row", gap: calmSpacing.cozy },
   actionBtn: {
     flex: 1,
+    // Auditoría 2026-12-15 (MA7): zona táctil mínima de 48.
+    minHeight: TOUCH,
     paddingVertical: calmSpacing.cozy,
     borderRadius: 16,
     backgroundColor: colors.bg.card,
     borderWidth: 1,
     borderColor: colors.border.default,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
     ...calmShadows.none,
   },
-  actionBtnText: { ...typography.ui.caption, color: colors.text.accentCyan, fontWeight: "600" },
-  stopBtn: { borderColor: colors.crimson.border, backgroundColor: colors.crimson.bgSubtle },
-  stopBtnText: { color: colors.crimson[400] },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
+  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600", flexShrink: 1 },
+  stopBtn: { borderColor: k.danger, backgroundColor: k.dangerSoft },
+  stopBtnText: { color: k.dangerText },
   disabled: { opacity: 0.4 },
   progressBox: {
     padding: calmSpacing.cozy,
@@ -451,7 +457,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     gap: calmSpacing.tight,
     ...calmShadows.none,
   },
-  progressText: { ...typography.ui.caption, color: colors.text.accentCyan, fontWeight: "600" },
+  progressText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600" },
   progressQuery: { ...typography.ui.subtext, color: colors.text.primary },
   row: {
     backgroundColor: colors.bg.cardElevated,
@@ -464,7 +470,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: calmSpacing.cozy },
   rowTitle: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
-  outcome: { ...typography.mono.xs, fontSize: 9, fontWeight: "600" },
-  meta: { ...typography.mono.xs, fontSize: 9, color: colors.text.dim },
+  outcome: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "600" },
+  meta: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   answer: { ...typography.ui.subtext, color: colors.text.primary },
 });
+};

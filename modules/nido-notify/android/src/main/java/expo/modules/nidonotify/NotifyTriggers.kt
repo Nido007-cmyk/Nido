@@ -47,6 +47,28 @@ data class TriggerSpec(
 
 object NotifyTriggers {
   /**
+   * La primera vez, desde [rightNow] inclusive, en que existe el día
+   * [spec.day] (y el mes [spec.month] si el paso es anual) a la hora
+   * pedida. Busca 48 pasos como mucho; null si no existe nunca.
+   */
+  private fun nextCalendarDay(rightNow: Calendar, spec: TriggerSpec, field: Int): Long? {
+    for (k in 0 until 48) {
+      val next = rightNow.clone() as Calendar
+      next[Calendar.DATE] = 1
+      if (field == Calendar.YEAR) next[Calendar.MONTH] = spec.month
+      next.add(field, k)
+      if (next.getActualMaximum(Calendar.DAY_OF_MONTH) < spec.day) continue
+      next[Calendar.DATE] = spec.day
+      next[Calendar.HOUR_OF_DAY] = spec.hour
+      next[Calendar.MINUTE] = spec.minute
+      next[Calendar.SECOND] = 0
+      next[Calendar.MILLISECOND] = 0
+      if (!next.before(rightNow)) return next.timeInMillis
+    }
+    return null
+  }
+
+  /**
    * El próximo disparo en milisegundos, o null si no habrá ninguno.
    * [now] es «ahora» con el calendario del teléfono; las pruebas pasan uno
    * fijo. No se modifica.
@@ -74,27 +96,13 @@ object NotifyTriggers {
         if (next.before(rightNow)) next.add(Calendar.DAY_OF_WEEK_IN_MONTH, 1)
         next.timeInMillis
       }
-      TriggerSpec.TYPE_MONTHLY -> {
-        val next = rightNow.clone() as Calendar
-        next[Calendar.DATE] = spec.day
-        next[Calendar.HOUR_OF_DAY] = spec.hour
-        next[Calendar.MINUTE] = spec.minute
-        next[Calendar.SECOND] = 0
-        next[Calendar.MILLISECOND] = 0
-        if (next.before(rightNow)) next.add(Calendar.MONTH, 1)
-        next.timeInMillis
-      }
-      TriggerSpec.TYPE_YEARLY -> {
-        val next = rightNow.clone() as Calendar
-        next[Calendar.DATE] = spec.day
-        next[Calendar.MONTH] = spec.month
-        next[Calendar.HOUR_OF_DAY] = spec.hour
-        next[Calendar.MINUTE] = spec.minute
-        next[Calendar.SECOND] = 0
-        next[Calendar.MILLISECOND] = 0
-        if (next.before(rightNow)) next.add(Calendar.YEAR, 1)
-        next.timeInMillis
-      }
+      // Auditoría 2026-12-15 (MF3): sin la indulgencia de Calendar. Un
+      // mensual del 31 caía el 1 del mes siguiente en un mes de 30 (o el 3
+      // de marzo tras febrero) y la app, que salta los meses sin ese día
+      // (reminderRepeat.ts), mostraba otra fecha. Ahora se salta igual:
+      // la próxima vez que ese día exista. Lo mismo con el 29 de febrero.
+      TriggerSpec.TYPE_MONTHLY -> nextCalendarDay(rightNow, spec, Calendar.MONTH)
+      TriggerSpec.TYPE_YEARLY -> nextCalendarDay(rightNow, spec, Calendar.YEAR)
       else -> null
     }
   }

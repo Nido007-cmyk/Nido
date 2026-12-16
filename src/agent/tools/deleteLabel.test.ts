@@ -30,7 +30,9 @@ vi.mock("../../notify/notifications", () => ({
     state.cancelled.push(id);
   },
 }));
-vi.mock("../memory/memoryStore", () => ({
+vi.mock("../memory/memoryStore", () => {
+  // Auditoría 2026-12-15 (MF12): el store real devuelve también si lo creó.
+  const m: Record<string, any> = {
   saveNote: vi.fn(),
   listNotes: async () => [...state.notes.values()],
   getNote: async (id: string) => state.notes.get(id) ?? null,
@@ -45,7 +47,10 @@ vi.mock("../memory/memoryStore", () => ({
   saveFact: vi.fn(),
   savePerson: vi.fn(),
   snapshot: async () => null,
-}));
+  };
+  m.saveReminderWithStatus = async (r: any) => ({ reminder: await m.saveReminder(r), created: true });
+  return m;
+});
 
 import { buildToolHandlers } from "./handlers";
 

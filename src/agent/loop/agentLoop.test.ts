@@ -305,7 +305,12 @@ describe("runAgentLoop", () => {
         throw new Error("db rota");
       },
     });
-    expect(result.response).toBe("Hola.");
+    // Auditoría 0.1.146 (A-02): sigue sin ella, pero ya no en silencio:
+    // la respuesta avisa de que la memoria no se pudo leer y la traza lo
+    // registra.
+    expect(result.response.startsWith("Hola.")).toBe(true);
+    expect(result.response).toMatch(/no pude leer tu memoria guardada/);
+    expect(result.routing?.memoryUnreadable).toBe(true);
   });
 });
 
@@ -804,7 +809,7 @@ describe("runAgentLoop — contactos deterministas y respaldos honestos", () => 
     });
     expect(engine.calls).toHaveLength(0);
     expect(result.deterministic).toBe(true);
-    expect(result.response).toContain("Rubén — 555 111 2222");
+    expect(result.response).toContain("Rubén: 555 111 2222");
   });
 
   it('"llama a Ruben" → confirmación con el número y place_call ejecutado', async () => {

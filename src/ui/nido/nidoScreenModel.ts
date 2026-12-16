@@ -10,12 +10,36 @@
 
 
 
-export const ERROR_RED = "#F87171";
+import type { IconName } from "../components/icons/iconRegistry";
+
+/**
+ * Aviso de la pantalla NIDO: texto y, si hace falta, un icono al lado
+ * (nunca un emoji dentro de la cadena traducida).
+ */
+import { formatClock, type DisplayLang } from "../../utils/safeFormat";
+export type NidoNotice = { text: string; icon?: IconName };
+export type NoticeSetter = (text: string | null, icon?: IconName) => void;
+
+export type OutStatus = "queued" | "sent" | "delivered" | "failed";
+
+/**
+ * N6 §10: icono de cada estado saliente, junto a su palabra. 'sent' usa
+ * un icono NEUTRO (reloj) y NUNCA el check: el único check inequívoco de
+ * éxito es el de 'delivered'.
+ */
+export const OUT_STATUS_ICON: Record<OutStatus, IconName> = {
+  queued: "clock",
+  sent: "clock",
+  delivered: "check",
+  failed: "warning",
+};
 
 export type Tab = "chats" | "contactos" | "enlace" | "negociaciones" | "packs";
 
-export function fmtTime(ts: number): string {
+/** MA13 (auditoría 2026-12-15): la hora en el formato del idioma (2:05 PM en inglés). */
+export function fmtTime(ts: number, lang: DisplayLang = "es"): string {
   const d = new Date(ts);
+  if (lang === "en") return formatClock(d, "en");
   const hh = String(d.getHours()).padStart(2, "0");
   const mm = String(d.getMinutes()).padStart(2, "0");
   return `${hh}:${mm}`;

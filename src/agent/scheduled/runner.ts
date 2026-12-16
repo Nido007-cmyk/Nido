@@ -50,6 +50,18 @@ export interface RunnerDeps {
   notify?(task: ScheduledTask, result: TaskRunResult): Promise<void>;
   /** Reprograma el aviso de la próxima ejecución. Nunca debe lanzar. */
   scheduleNext?(task: ScheduledTask, nextRunAt: number | null): Promise<void>;
+  /**
+   * Auditoría 2026-12-15 (MF8): ¿pidió la persona parar? La tarea en
+   * curso queda como no completada (sin aviso: la persona ya lo sabe) y
+   * las demás vencidas esperan a la siguiente revisión.
+   */
+  isAborted?(): boolean;
+  /**
+   * Auditoría 2026-12-15 (MF9): la tarea tal como está AHORA en el
+   * almacén. Si la persona la borró o la desactivó mientras corría, el
+   * runner no deja historial huérfano ni reprograma su aviso.
+   */
+  reloadTask?(taskId: string): Promise<ScheduledTask | null>;
   now?(): number;
 }
 
@@ -129,9 +141,28 @@ export async function runDueTasks(deps: RunnerDeps): Promise<TaskRunResult[]> {
           error: e instanceof Error ? e.message : String(e),
         };
       }
+      const stopped = deps.isAborted?.() === true;
+      if (stopped && result.success) {
+        result = { ...result, success: false, summary: "", error: "stopped" };
+      }
       // La próxima hora se calcula desde AHORA: si se saltaron varias
       // ejecuciones con la app cerrada, se corre una sola vez.
       const nextRunAt = getNextRunTime(task.schedule, result.completedAt);
+      let current: ScheduledTask | null = task;
+      if (deps.reloadTask) {
+        try {
+          current = await deps.reloadTask(task.id);
+        } catch {
+          current = task;
+        }
+      }
+      if (!current) {
+        // Borrada durante la ejecución: se apaga su aviso y nada más.
+        if (deps.scheduleNext) await deps.scheduleNext(task, null).catch(() => {}); // silencio-justificado: scheduleNext «nunca debe lanzar» (contrato de RunnerDeps); apagar el aviso es lo mejor posible
+        results.push(result);
+        if (stopped) break;
+        continue;
+      }
       try {
         await deps.recordTaskRun(result);
       } catch {
@@ -148,9 +179,10 @@ export async function runDueTasks(deps: RunnerDeps): Promise<TaskRunResult[]> {
       } catch {
         // La tanda continúa con la siguiente tarea.
       }
-      if (deps.scheduleNext) await deps.scheduleNext(task, nextRunAt).catch(() => {});
-      if (task.notifyOnComplete && deps.notify) await deps.notify(task, result).catch(() => {});
+      if (deps.scheduleNext) await deps.scheduleNext(current, current.enabled ? nextRunAt : null).catch(() => {});
+      if (!stopped && task.notifyOnComplete && deps.notify) await deps.notify(task, result).catch(() => {});
       results.push(result);
+      if (stopped) break;
     }
   } finally {
     running = false;

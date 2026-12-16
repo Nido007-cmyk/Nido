@@ -16,30 +16,26 @@ import type { LlmMemoryProfile } from "../inference/LlamaEngine";
 import { readRamSnapshot, type RamSnapshot } from "../inference/ramBudget";
 import { getDeviceTotalRamBytes } from "ram-monitor";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { spacing, radii } from "./theme/spacing";
 import { getCorpusIndexStatus, onCorpusIndexStatus, type CorpusIndexStatus } from "../rag/corpusIndexStatus";
 import type { ModelSpeedSummary } from "../inference/telemetry";
-import { displayLang, formatInt } from "../utils/safeFormat";
+import { displayLang, formatInt, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
-// L-32: los cocientes son binarios (1024·1024 y 1024³): las
-// etiquetas son las unidades computadas, MiB y GiB.
-function formatMB(bytes: number): string {
-  if (bytes <= 0) return "0 MiB";
-  return bytes >= 1024 * 1024 * 1024
-    ? `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GiB`
-    : `${(bytes / (1024 * 1024)).toFixed(0)} MiB`;
+// MA13 (auditoría 2026-12-15): base 1024 con las unidades de siempre
+// (MB, GB), como el resto de la app, y la coma decimal del idioma.
+function formatMB(bytes: number, lang: DisplayLang): string {
+  return formatBytes(bytes, lang, 1);
 }
 
-function formatSpeed(bytesPerSec: number | undefined, calculating: string): string {
+function formatSpeed(bytesPerSec: number | undefined, calculating: string, lang: DisplayLang): string {
   if (!bytesPerSec || bytesPerSec <= 0) return calculating;
-  if (bytesPerSec >= 1024 * 1024) {
-    return `${(bytesPerSec / (1024 * 1024)).toFixed(1)} MiB/s`;
-  }
-  return `${(bytesPerSec / 1024).toFixed(0)} KiB/s`;
+  return `${formatBytes(bytesPerSec, lang, 1)}/s`;
 }
 
 function formatEta(seconds: number | undefined, calculating: string): string {
@@ -135,9 +131,11 @@ interface Props {
 
 export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemove, onDiscardPartial, activating, busy, residentLoad, residentLoaded, speedSummary, provenCtx, crashSafety }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const isCorpus = item.kind === "corpus";
   // 0.1.125: el modelo de voz no se «usa»: con estar descargado, el
   // dictado lo toma solo (Whisper primero, Android de respaldo).
@@ -279,8 +277,8 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
       listOnly
         ? t("catalogItemCard.removeFromListMessage")
         : isCorpus
-          ? t("catalogItemCard.removeCorpusMessage", { size: formatMB(item.sizeBytes) })
-          : t("catalogItemCard.removeModelMessage", { size: formatMB(item.sizeBytes) }),
+          ? t("catalogItemCard.removeCorpusMessage", { size: formatMB(item.sizeBytes, lang) })
+          : t("catalogItemCard.removeModelMessage", { size: formatMB(item.sizeBytes, lang) }),
       [
         { text: t("common.cancel"), style: "cancel" },
         {
@@ -302,7 +300,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
     !deviceRed
       ? (row?.statusNotice ?? null)
       : strandedPartial !== null
-        ? t("installNotice.pausedTooHeavy", { done: formatMB(strandedPartial) })
+        ? t("installNotice.pausedTooHeavy", { done: formatMB(strandedPartial, lang) })
         : null;
 
   const handleAction = (cb: () => void) => {
@@ -320,7 +318,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             <View style={styles.kindChip}>
               <Text style={styles.kindChipText}>{t(`catalogItemCard.kind.${item.kind}`)}</Text>
             </View>
-            <Text style={styles.metaText}>{formatMB(item.sizeBytes)}</Text>
+            <Text style={styles.metaText}>{formatMB(item.sizeBytes, lang)}</Text>
             <Text style={styles.metaBullet}>•</Text>
             <Text style={styles.metaText}>{item.license}</Text>
             {showDefaultChip && (
@@ -336,7 +334,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               <>
                 <Text style={styles.metaBullet}>•</Text>
                 <Text style={styles.metaText}>
-                  {t("catalogItemCard.measuredRowSpeed", { rate: speedSummary.medianTokPerSec.toFixed(1) })}
+                  {t("catalogItemCard.measuredRowSpeed", { rate: formatDecimal(speedSummary.medianTokPerSec, lang, 1) })}
                 </Text>
               </>
             )}
@@ -356,13 +354,13 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
         <View style={styles.compatRow}>
           {compatibility === "green" && (
             <View style={[styles.compatPill, styles.compatGreen]}>
-              <NidoIcon name="check" size={12} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={12} color={kc.accentText} />
               <Text style={styles.compatGreenText}>{t("catalogItemCard.compat.green")}</Text>
             </View>
           )}
           {compatibility === "yellow" && (
             <View style={[styles.compatPill, styles.compatAmber]}>
-              <NidoIcon name="warning" size={12} color={colors.text.accentAmber} />
+              <NidoIcon name="warning" size={12} color={kc.warningIcon} />
               {/* 0.1.119: el amarillo dice lo que pasa de verdad — el
                   contexto con el que carga, de cuántos, y si va
                   comprimido — en lugar de «necesita mucha memoria». */}
@@ -378,7 +376,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
           )}
           {compatibility === "red" && (
             <View style={[styles.compatPill, styles.compatRed]}>
-              <NidoIcon name="error" size={12} color={colors.crimson[400]} />
+              <NidoIcon name="error" size={12} color={kc.dangerText} />
               <Text style={styles.compatRedText}>
                 {momentRed ? t("catalogItemCard.compat.redMoment") : t("catalogItemCard.compat.red")}
               </Text>
@@ -410,7 +408,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
       {/* 0.1.57: older pack kept and used until the update is verified */}
       {outdated && !row?.downloading && (
         <View style={styles.outdatedBox}>
-          <NidoIcon name="warning" size={14} color={colors.text.accentAmber} />
+          <NidoIcon name="warning" size={14} color={kc.warningIcon} />
           <Text style={styles.outdatedText}>{t("catalogItemCard.outdatedNote")}</Text>
         </View>
       )}
@@ -425,7 +423,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
           el aviso durable se pinta como en cualquier otro color.) */}
       {durableNotice && !row?.downloading && !row?.error && (
         <View style={styles.outdatedBox}>
-          <NidoIcon name="warning" size={14} color={colors.text.accentAmber} />
+          <NidoIcon name="warning" size={14} color={kc.warningIcon} />
           <Text style={styles.outdatedText}>{durableNotice}</Text>
         </View>
       )}
@@ -443,11 +441,11 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
         <View style={styles.downloadProgressCard}>
           <View style={styles.downloadProgressHeader}>
             <View style={styles.downloadProgressLeft}>
-              <ActivityIndicator size="small" color={colors.emerald[400]} />
+              <ActivityIndicator size="small" color={kc.accent} />
               <Text style={styles.downloadStatusTitle}>{t("catalogItemCard.downloadingAsset")}</Text>
             </View>
             <Text style={styles.downloadProgressPct}>
-              {(row.progress * 100).toFixed(0)}%
+              {Math.round(row.progress * 100)}%
             </Text>
           </View>
 
@@ -464,11 +462,11 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
           {/* Download Telemetry Row (Bytes, Speed, ETA) */}
           <View style={styles.downloadMetricsRow}>
             <Text style={styles.metricText}>
-              {row.bytesWritten ? formatMB(row.bytesWritten) : "0 MiB"} / {formatMB(item.sizeBytes)}
+              {row.bytesWritten ? formatMB(row.bytesWritten, lang) : formatMB(0, lang)} / {formatMB(item.sizeBytes, lang)}
             </Text>
             <View style={styles.metricsRight}>
               <Text style={styles.metricSpeedText}>
-                {formatSpeed(row.speedBytesPerSec, calculating)}
+                {formatSpeed(row.speedBytesPerSec, calculating, lang)}
               </Text>
               <Text style={styles.metricBullet}>•</Text>
               <Text style={styles.metricEtaText}>
@@ -498,6 +496,11 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               style={styles.downloadBtn}
               onPress={() => handleAction(() => onDownload(item))}
             >
+              <NidoIcon
+                name={row?.error ? "refresh" : outdated ? "upload" : "download"}
+                size={16}
+                color={kc.accentText}
+              />
               <Text style={styles.downloadBtnText}>
                 {row?.error
                   ? t("catalogItemCard.retryDownload")
@@ -519,7 +522,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
 
           {present && !isCorpus && !isSpeech && !isPhoto && !isActive && activating && (
             <View style={styles.activeCheckRow}>
-              <ActivityIndicator size="small" color={colors.emerald[400]} />
+              <ActivityIndicator size="small" color={kc.accent} />
               <Text style={styles.activeNote}>{t("catalogItemCard.loadingModel")}</Text>
             </View>
           )}
@@ -530,13 +533,14 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               onPress={() => handleAction(() => onUse(item))}
               disabled={busy}
             >
+              <NidoIcon name="check" size={16} color={kc.accentText} />
               <Text style={styles.useBtnText}>{t("catalogItemCard.selectUse")}</Text>
             </Pressable>
           )}
 
           {present && isCorpus && packIndex && packIndex.indexed < packIndex.total && (
             <View style={styles.activeCheckRow}>
-              <ActivityIndicator size="small" color={colors.emerald[400]} />
+              <ActivityIndicator size="small" color={kc.accent} />
               <Text style={styles.activeNote}>
                 {t("catalogItemCard.indexingNote", {
                   done: formatInt(packIndex.indexed, displayLang(i18n.language)),
@@ -548,7 +552,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
 
           {present && isCorpus && (!packIndex || packIndex.indexed >= packIndex.total) && (
             <View style={styles.activeCheckRow}>
-              <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>
                 {/* Paquetes que no pasan por el indexado (sqlite-pack, ya
                     indexados de fábrica) o estado aún no comprobado en esta
@@ -562,21 +566,21 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
 
           {present && isPhoto && (
             <View style={styles.activeCheckRow}>
-              <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>{t("catalogItemCard.photoReadyNote")}</Text>
             </View>
           )}
 
           {present && isSpeech && (
             <View style={styles.activeCheckRow}>
-              <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>{t("catalogItemCard.speechReadyNote")}</Text>
             </View>
           )}
 
           {present && !isCorpus && !isSpeech && !isPhoto && isActive && (
             <View style={styles.activeCheckRow}>
-              <NidoIcon name="check" size={14} color={colors.text.accentEmerald} />
+              <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>{t("catalogItemCard.activeNote")}</Text>
             </View>
           )}
@@ -649,7 +653,9 @@ function StatusBadge({
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   card: {
     backgroundColor: colors.bg.cardElevated,
     borderRadius: radii.lg,
@@ -659,8 +665,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     borderColor: colors.border.default,
   },
   cardActive: {
-    borderColor: colors.emerald.border,
-    backgroundColor: colors.emerald.bgSubtle,
+    borderColor: k.accent,
+    backgroundColor: k.accentSoft,
   },
   headerRow: {
     flexDirection: "row",
@@ -679,6 +685,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   metaChipsRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 5,
   },
   kindChip: {
@@ -689,7 +696,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   kindChipText: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: scaledFont(typography, 12),
     color: colors.text.secondary,
     fontWeight: "700",
   },
@@ -703,8 +710,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   defaultChipText: {
     ...typography.mono.xs,
-    fontSize: 9,
-    color: colors.text.accentCyan,
+    fontSize: scaledFont(typography, 12),
+    color: k.accentText,
     fontWeight: "700",
   },
   compatRow: {
@@ -715,58 +722,62 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     ...typography.mono.xs,
     color: colors.text.dim,
   },
+  // Auditoría UI (2026-12-15): la frase del aviso amarillo o rojo
+  // («Carga con 4096 de 32768 de contexto…») mide más que la tarjeta en
+  // un teléfono de 360 dp; sin encogerse, la píldora y su texto se salían
+  // por la derecha. La píldora cabe en la fila y el texto envuelve.
   compatPill: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 1,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radii.sm,
     borderWidth: 1,
     gap: 5,
   },
-  compatIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 10,
-  },
   compatGreen: {
-    backgroundColor: colors.emerald.bgSubtle,
-    borderColor: colors.emerald.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   compatGreenText: {
     ...typography.mono.xs,
-    color: colors.text.accentEmerald,
+    flexShrink: 1,
+    color: k.accentText,
     fontWeight: "700",
   },
   compatAmber: {
-    backgroundColor: colors.amber.bgSubtle,
-    borderColor: colors.amber.border,
+    backgroundColor: k.warningSoft,
+    borderColor: k.warningIcon,
   },
   compatAmberText: {
     ...typography.mono.xs,
+    flexShrink: 1,
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido
     // (amber.600); accentAmber queda para iconos y titulares.
-    color: colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber,
+    color: k.warningText,
     fontWeight: "700",
   },
   compatRed: {
-    backgroundColor: colors.crimson.bgSubtle,
-    borderColor: colors.crimson.border,
+    backgroundColor: k.dangerSoft,
+    borderColor: k.danger,
   },
   compatRedText: {
     ...typography.mono.xs,
-    color: colors.crimson[400],
+    flexShrink: 1,
+    color: k.dangerText,
     fontWeight: "700",
   },
   description: {
     ...typography.ui.caption,
     color: colors.text.secondary,
-    lineHeight: 18,
+    lineHeight: scaledFont(typography, 18),
   },
   errorBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.crimson.bgSubtle,
-    borderColor: colors.crimson.border,
+    backgroundColor: k.dangerSoft,
+    borderColor: k.danger,
     borderWidth: 1,
     borderRadius: radii.sm,
     padding: spacing.sm,
@@ -775,8 +786,8 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   outdatedBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.amber.bgSubtle,
-    borderColor: colors.amber.border,
+    backgroundColor: k.warningSoft,
+    borderColor: k.warningIcon,
     borderWidth: 1,
     borderRadius: radii.sm,
     padding: spacing.sm,
@@ -788,23 +799,19 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     flex: 1,
   },
   badgeOutdated: {
-    backgroundColor: colors.amber.bgSubtle,
-    borderColor: colors.amber.border,
+    backgroundColor: k.warningSoft,
+    borderColor: k.warningIcon,
   },
   badgeTextAmber: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: scaledFont(typography, 12),
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido.
-    color: colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber,
+    color: k.warningText,
     fontWeight: "800",
-  },
-  errorIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12,
   },
   errorText: {
     ...typography.mono.xs,
-    color: colors.crimson[400],
+    color: k.dangerText,
     flex: 1,
   },
   downloadProgressCard: {
@@ -825,9 +832,11 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     alignItems: "center",
     gap: 6,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   downloadStatusTitle: {
+    flexShrink: 1,
     ...typography.mono.xs,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "700",
   },
   downloadProgressPct: {
@@ -844,18 +853,23 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   progressFill: {
     height: "100%",
-    backgroundColor: colors.emerald[500],
+    backgroundColor: k.accent,
     borderRadius: radii.xs,
   },
   downloadMetricsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 2,
   },
   metricText: {
     ...typography.mono.xs,
     color: colors.text.dim,
     fontVariant: ["tabular-nums"],
+    flexShrink: 1,
+    minWidth: 0,
   },
   metricsRight: {
     flexDirection: "row",
@@ -864,7 +878,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   metricSpeedText: {
     ...typography.mono.xs,
-    color: colors.text.accentCyan,
+    color: k.accentText,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
@@ -875,44 +889,54 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   metricEtaText: {
     ...typography.mono.xs,
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido.
-    color: colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber,
+    color: k.warningText,
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   actionsRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 10,
     marginTop: 4,
   },
   downloadBtn: {
-    backgroundColor: colors.emerald.bgSubtle,
-    borderColor: colors.emerald.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
     borderWidth: 1,
     borderRadius: 9999,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    minHeight: 44,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
+    gap: 6,
   },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   downloadBtnText: {
+    flexShrink: 1,
     ...typography.ui.titleSm,
-    fontSize: 12,
-    color: colors.text.accentEmerald,
+    fontSize: scaledFont(typography, 12),
+    color: k.accentText,
   },
   disabled: { opacity: 0.4 },
   useBtn: {
-    backgroundColor: colors.cyan.bgSubtle,
-    borderColor: colors.cyan.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
     borderWidth: 1,
     borderRadius: radii.sm,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   useBtnText: {
     ...typography.ui.titleSm,
-    fontSize: 12,
-    color: colors.text.accentCyan,
+    fontSize: scaledFont(typography, 12),
+    color: k.accentText,
   },
   activeCheckRow: {
     flexDirection: "row",
@@ -920,13 +944,11 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     gap: 5,
     flex: 1,
   },
-  activeCheckIcon: {
-    color: colors.text.accentEmerald,
-    fontWeight: "800",
-  },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   activeNote: {
+    flexShrink: 1,
     ...typography.mono.xs,
-    color: colors.text.accentEmerald,
+    color: k.accentText,
     fontWeight: "600",
   },
   trashBtn: {
@@ -934,10 +956,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     padding: 6,
     borderRadius: radii.xs,
     backgroundColor: colors.bg.subtle,
-  },
-  trashIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
   },
   badge: {
     paddingHorizontal: 8,
@@ -954,44 +972,45 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   badgeTextMuted: {
     ...typography.mono.xs,
-    fontSize: 9,
+    fontSize: scaledFont(typography, 12),
     color: colors.text.dim,
     fontWeight: "700",
   },
   badgeActive: {
-    backgroundColor: colors.emerald.bgSubtle,
-    borderColor: colors.emerald.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   activeDot: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: colors.emerald[400],
+    backgroundColor: k.accent,
   },
   badgeTextEmerald: {
     ...typography.mono.xs,
-    fontSize: 9,
-    color: colors.text.accentEmerald,
+    fontSize: scaledFont(typography, 12),
+    color: k.accentText,
     fontWeight: "800",
   },
   badgeCached: {
-    backgroundColor: colors.cyan.bgSubtle,
-    borderColor: colors.cyan.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   badgeTextCached: {
     ...typography.mono.xs,
-    fontSize: 9,
-    color: colors.text.accentCyan,
+    fontSize: scaledFont(typography, 12),
+    color: k.accentText,
     fontWeight: "700",
   },
   badgeDownloading: {
-    backgroundColor: colors.cyan.bgSubtle,
-    borderColor: colors.cyan.border,
+    backgroundColor: k.accentSoft,
+    borderColor: k.accent,
   },
   badgeTextCyan: {
     ...typography.mono.xs,
-    fontSize: 9,
-    color: colors.text.accentCyan,
+    fontSize: scaledFont(typography, 12),
+    color: k.accentText,
     fontWeight: "800",
   },
 });
+};

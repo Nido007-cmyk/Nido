@@ -35,7 +35,7 @@ jest.mock("../agent/scheduled/taskStore", () => ({
   saveTask: async () => {},
 }));
 jest.mock("../agent/scheduled/runScheduled", () => ({
-  scheduleTaskReminder: async () => {},
+  scheduleTaskReminder: async () => true,
 }));
 jest.mock("../notify/notifications", () => ({
   cancelTaskNotification: async () => {},

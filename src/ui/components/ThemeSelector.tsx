@@ -4,25 +4,40 @@
  * See LICENSE file for details.
  */
 
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Pressable } from "./Pressable";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useTheme, THEMES, FONT_SCALES } from "../theme";
 import { useTranslation } from "react-i18next";
-import { ThemeId, FontScale } from "../../models/settings";
+import { ThemePref, FontScale } from "../../models/settings";
+import { daylightTheme, nightGardenTheme } from "../theme/colors";
 import { spacing, radii } from "../theme/spacing";
 import { fontFamilies } from "../theme/typography";
+import { NidoIcon } from "./icons/NidoIcon";
+import type { IconName } from "./icons/iconRegistry";
+import { kitColors } from "../kit/colors";
+import type { Typography } from "../theme/typography";
+import { scaledFont } from "../theme/scaledFont";
+
+/** Las tres opciones de tema: seguir al teléfono, o uno de los dos fijos. */
+const THEME_OPTIONS: Array<{ id: "system" } | { id: (typeof THEMES)[number]["id"]; theme: (typeof THEMES)[number] }> = [
+  { id: "system" },
+  ...THEMES.map((theme) => ({ id: theme.id, theme })),
+];
 
 interface Props {
   compact?: boolean;
 }
 
 export function ThemeSelector({ compact = false }: Props) {
-  const { themeId, fontScale, colors, typography, setTheme, setFontScale } = useTheme();
+  const { themeId, themePref, fontScale, colors, typography, setTheme, setFontScale } = useTheme();
+  const styles = useMemo(() => getStyles(typography), [typography]);
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
+  const tr = t;
 
-  const handleSelectTheme = (id: ThemeId) => {
+  const handleSelectTheme = (id: ThemePref) => {
     impact(ImpactFeedbackStyle.Light);
     setTheme(id);
   };
@@ -45,12 +60,17 @@ export function ThemeSelector({ compact = false }: Props) {
       </View>
 
       <View style={styles.themesRow}>
-        {THEMES.map((t) => {
-          const isSelected = themeId === t.id;
+        {THEME_OPTIONS.map((opt) => {
+          const isSelected = themePref === opt.id;
+          // «Como el sistema» se pinta con el tema que tiene ahora el teléfono.
+          const t = opt.id === "system" ? (themeId === "daylight" ? daylightTheme : nightGardenTheme) : opt.theme;
+          const name = opt.id === "system" ? tr("themeSelector.systemName") : opt.theme.name;
+          const iconName: IconName = opt.id === "system" ? "theme-system" : opt.theme.icon;
           return (
             <Pressable accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
-              key={t.id}
+              accessibilityLabel={name}
+              key={opt.id}
               style={[
                 styles.themeBtn,
                 {
@@ -59,24 +79,38 @@ export function ThemeSelector({ compact = false }: Props) {
                 },
                 isSelected && styles.themeBtnSelected,
               ]}
-              onPress={() => handleSelectTheme(t.id)}
+              onPress={() => handleSelectTheme(opt.id)}
             >
               <View style={styles.swatchRow}>
-                <View style={[styles.swatchDot, { backgroundColor: t.bg.terminal }]} />
-                <View style={[styles.swatchDot, { backgroundColor: t.border.focus }]} />
-                <View style={[styles.swatchDot, { backgroundColor: t.text.primary }]} />
+                {opt.id === "system" ? (
+                  <>
+                    <View style={[styles.swatchDot, { backgroundColor: daylightTheme.bg.terminal }]} />
+                    <View style={[styles.swatchDot, { backgroundColor: nightGardenTheme.bg.terminal }]} />
+                    <View style={[styles.swatchDot, { backgroundColor: t.border.focus }]} />
+                  </>
+                ) : (
+                  <>
+                    <View style={[styles.swatchDot, { backgroundColor: t.bg.terminal }]} />
+                    <View style={[styles.swatchDot, { backgroundColor: t.border.focus }]} />
+                    <View style={[styles.swatchDot, { backgroundColor: t.text.primary }]} />
+                  </>
+                )}
               </View>
               <View style={styles.themeInfo}>
-                <Text style={styles.themeIcon}>{t.icon}</Text>
+                <NidoIcon
+                  name={iconName}
+                  size={20}
+                  color={isSelected ? t.text.heading : colors.text.secondary}
+                />
                 <Text
                   style={[
                     styles.themeName,
                     { color: isSelected ? t.text.heading : colors.text.secondary },
                     isSelected && { fontWeight: "800" },
                   ]}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
-                  {t.name}
+                  {name}
                 </Text>
               </View>
             </Pressable>
@@ -100,6 +134,7 @@ export function ThemeSelector({ compact = false }: Props) {
           return (
             <Pressable accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={t(`themeSelector.fontScale.${s.id}`)}
               key={s.id}
               style={[
                 styles.fontBtn,
@@ -107,7 +142,7 @@ export function ThemeSelector({ compact = false }: Props) {
                   backgroundColor: colors.bg.cardElevated,
                   borderColor: isSelected ? colors.border.focus : colors.border.default,
                 },
-                isSelected && { backgroundColor: colors.cyan.bgSubtle },
+                isSelected && { backgroundColor: kc.accentSoft },
               ]}
               onPress={() => handleSelectFontScale(s.id)}
             >
@@ -115,7 +150,7 @@ export function ThemeSelector({ compact = false }: Props) {
                 style={[
                   styles.fontSample,
                   {
-                    color: isSelected ? colors.text.accentCyan : colors.text.muted,
+                    color: isSelected ? kc.accentText : colors.text.muted,
                     fontFamily: fontFamilies.sans,
                     fontSize: s.id === "compact" ? 12 : s.id === "standard" ? 15 : 19,
                   },
@@ -132,7 +167,7 @@ export function ThemeSelector({ compact = false }: Props) {
                   },
                 ]}
               >
-                {s.label}
+                {t(`themeSelector.fontScale.${s.id}`)}
               </Text>
             </Pressable>
           );
@@ -152,13 +187,16 @@ export function ThemeSelector({ compact = false }: Props) {
         >
           <View style={styles.previewHeader}>
             <View style={styles.previewHeaderLeft}>
-              <View style={[styles.liveDot, { backgroundColor: colors.emerald[400] }]} />
+              <View style={[styles.liveDot, { backgroundColor: kc.accent }]} />
               <Text style={[styles.previewHeaderTitle, { color: colors.text.muted }]}>
                 {t("themeSelector.previewTitle")}
               </Text>
             </View>
-            <Text style={[styles.previewBadge, { color: colors.text.accentCyan }]}>
-              {themeId.toUpperCase()} • {fontScale.toUpperCase()}
+            <Text style={[styles.previewBadge, { color: kc.accentText }]}>
+              {t("themeSelector.previewBadge", {
+                theme: (themeId === "daylight" ? daylightTheme : nightGardenTheme).name,
+                size: t(`themeSelector.fontScale.${fontScale}`),
+              }).toUpperCase()}
             </Text>
           </View>
 
@@ -171,7 +209,7 @@ export function ThemeSelector({ compact = false }: Props) {
               },
             ]}
           >
-            <Text style={[typography.ui.caption, { color: colors.text.accentEmerald }]}>
+            <Text style={[typography.ui.caption, { color: kc.accentText }]}>
               NIDO
             </Text>
             <Text style={[typography.ui.body, { color: colors.text.primary, marginTop: 4 }]}>
@@ -189,7 +227,8 @@ export function ThemeSelector({ compact = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (typography: Typography) =>
+  StyleSheet.create({
   container: {
     gap: spacing.sm,
   },
@@ -198,14 +237,14 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: fontFamilies.sans,
-    fontSize: 10,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "800",
     letterSpacing: 0.6,
   },
   sectionSubtitle: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: scaledFont(typography, 12),
+    lineHeight: scaledFont(typography, 15),
   },
   themesRow: {
     flexDirection: "row",
@@ -238,13 +277,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
-  themeIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12,
-  },
   themeName: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
+    fontSize: scaledFont(typography, 12),
     flex: 1,
   },
   fontScalesRow: {
@@ -267,7 +302,7 @@ const styles = StyleSheet.create({
   },
   fontLabel: {
     fontFamily: fontFamilies.sans,
-    fontSize: 11,
+    fontSize: scaledFont(typography, 12),
   },
   previewContainer: {
     marginTop: spacing.md,
@@ -293,13 +328,13 @@ const styles = StyleSheet.create({
   },
   previewHeaderTitle: {
     fontFamily: fontFamilies.sans,
-    fontSize: 9,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "800",
     letterSpacing: 0.5,
   },
   previewBadge: {
     fontFamily: fontFamilies.sans,
-    fontSize: 9,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "700",
   },
   previewBubble: {

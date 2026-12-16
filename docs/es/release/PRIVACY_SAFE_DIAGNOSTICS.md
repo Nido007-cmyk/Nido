@@ -96,7 +96,7 @@ texto tranquilizador.
 
 | # | Check | PASS significa | FAIL significa |
 |---|---|---|---|
-| 1 | SQLCipher loaded | La librería nativa SQLCipher está cargada en este proceso | No cargada |
+| 1 | SQLCipher loaded | La biblioteca nativa SQLCipher está cargada en este proceso | No cargada |
 | 2 | cipher_version | `PRAGMA cipher_version` devuelve versión SQLCipher 4.x | Versión inesperada o ausente |
 | 3 | Encrypted DB opened | La DB de la app se abrió con clave y `PRAGMA cipher_integrity_check` OK | No se pudo abrir cifrada |
 | 4 | Plaintext DB rejected | Una copia de prueba en SQLite estándar **no** abre la DB real (verificación negativa activa) | La DB real se abre sin clave → FAIL crítico |

@@ -19,8 +19,10 @@
 
 import React, { useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { type DisplayLang, displayLang, formatBytes } from "../../../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme";
+import { kitColors } from "../../kit/colors";
 import type { Colors } from "../../theme/colors";
 import { spacing, radii } from "../../theme/spacing";
 import { NidoIcon } from "../icons/NidoIcon";
@@ -36,12 +38,6 @@ interface Props {
   processing?: boolean;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 export function PackShareCard({
   transfer,
   peerName,
@@ -52,8 +48,10 @@ export function PackShareCard({
   processing = false,
 }: Props) {
   const { colors, typography: typo } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
 
   const isSender = transfer.direction === "send";
   const progressPct = Math.round(transfer.progress * 100);
@@ -87,11 +85,11 @@ export function PackShareCard({
 
   const dotColor = useMemo(() => {
     switch (transfer.state) {
-      case "offered": return colors.text.accentAmber;
+      case "offered": return kc.warningText;
       case "sending":
-      case "receiving": return colors.text.accentEmerald;
-      case "complete": return colors.text.accentEmerald;
-      case "failed": return colors.crimson[500];
+      case "receiving": return kc.accentText;
+      case "complete": return kc.accentText;
+      case "failed": return kc.dangerText;
       default: return colors.text.dim;
     }
   }, [transfer.state, colors]);
@@ -110,7 +108,7 @@ export function PackShareCard({
               : t("packshare.fromPeer", { peer: peerName })}
           </Text>
         </View>
-        <Text style={[typo.ui.caption, styles.size]}>{formatBytes(transfer.sizeBytes)}</Text>
+        <Text style={[typo.ui.caption, styles.size]}>{formatBytes(transfer.sizeBytes, lang)}</Text>
       </View>
 
       <View style={styles.stateRow}>
@@ -178,6 +176,7 @@ export function PackShareCard({
 }
 
 function getStyles(colors: Colors) {
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     card: {
       backgroundColor: colors.bg.card,
@@ -236,11 +235,11 @@ function getStyles(colors: Colors) {
     },
     progressFill: {
       height: "100%",
-      backgroundColor: colors.text.accentEmerald,
+      backgroundColor: k.buttonPrimaryBg,
       borderRadius: 3,
     },
     errorText: {
-      color: colors.crimson[500],
+      color: k.dangerText,
       marginTop: spacing.xs,
     },
     actions: {
@@ -255,19 +254,19 @@ function getStyles(colors: Colors) {
       alignItems: "center",
     },
     acceptButton: {
-      backgroundColor: colors.text.accentEmerald,
-      minHeight: 44,
+      backgroundColor: k.buttonPrimaryBg,
+      minHeight: 48,
       justifyContent: "center",
     },
     acceptText: {
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
     declineButton: {
       backgroundColor: colors.bg.card,
       borderWidth: 1,
       borderColor: colors.border.default,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     declineText: {
@@ -277,19 +276,19 @@ function getStyles(colors: Colors) {
       backgroundColor: colors.bg.card,
       borderWidth: 1,
       borderColor: colors.border.default,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
     },
     cancelText: {
       color: colors.text.secondary,
     },
     retryButton: {
-      backgroundColor: colors.text.accentEmerald,
-      minHeight: 44,
+      backgroundColor: k.buttonPrimaryBg,
+      minHeight: 48,
       justifyContent: "center",
     },
     retryText: {
-      color: colors.text.inverse,
+      color: k.buttonPrimaryText,
       fontWeight: "600",
     },
   });

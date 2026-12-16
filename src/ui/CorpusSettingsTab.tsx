@@ -4,11 +4,12 @@
  * See LICENSE file for details.
  */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import { View, Text, StyleSheet, FlatList } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import { CatalogModel } from "../models/manifest";
 import { CatalogItemCard, CatalogRowState } from "./CatalogItemCard";
 import { PersonalDocumentsManager } from "./PersonalDocumentsManager";
@@ -16,6 +17,8 @@ import { ImportedPacksSection } from "./ImportedPacksSection";
 import { MultilingualSearchCard } from "./MultilingualSearchCard";
 import { activeEmbeddingModel, embeddingIdForPack } from "../rag/embeddingSwitch";
 import { fontFamilies } from "./theme/typography";
+import type { Typography } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 interface Props {
   corpusItems: CatalogModel[];
@@ -43,7 +46,9 @@ interface Props {
  * KnowledgeBaseScreen — same component, not duplicated).
  */
 export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpenLibrary }: Props) {
-  const { colors } = useTheme();
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => getStyles(typography), [typography]);
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
   // Packs with per-model vectors (Wikipedia Vital): offer the variant for the
   // search model in use; an installed variant for the other model stays
@@ -99,7 +104,7 @@ export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpe
           accessibilityLabel={t("guideLibrary.open")}
           style={styles.libraryBtn}
         >
-          <Text style={[styles.libraryBtnText, { color: colors.text.accentEmerald }]}>{t("guideLibrary.open")}</Text>
+          <Text style={[styles.libraryBtnText, { color: kc.accentText }]}>{t("guideLibrary.open")}</Text>
         </Pressable>
       )}
 
@@ -114,10 +119,11 @@ export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpe
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (typography: Typography) =>
+  StyleSheet.create({
   sectionHeading: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "700",
     // 0.1.118 (UI nueva): minúscula de frase, nada en MAYÚSCULAS.
     letterSpacing: 0.2,
@@ -125,7 +131,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   list: { padding: 12, gap: 10 },
-  note: { fontFamily: fontFamilies.sans, fontSize: 12, marginTop: 4, marginHorizontal: 4 },
-  libraryBtn: { marginHorizontal: 16, marginTop: 12, minHeight: 44, justifyContent: "center" },
-  libraryBtnText: { fontFamily: fontFamilies.sans, fontSize: 15, fontWeight: "600" },
+  note: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), marginTop: 4, marginHorizontal: 4 },
+  libraryBtn: { marginHorizontal: 16, marginTop: 12, minHeight: 48, justifyContent: "center" },
+  libraryBtnText: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 15), fontWeight: "600" },
 });

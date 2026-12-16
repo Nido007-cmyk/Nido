@@ -23,8 +23,11 @@ import type { NidoScreenStyles } from "../NidoScreen.styles";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { type P2PContact } from "../../p2p/store";
 import { QrGrid } from "./QrGrid";
+import { NidoIcon } from "../components/icons/NidoIcon";
+import type { NoticeSetter } from "./nidoScreenModel";
 import type { useTranslation } from "react-i18next";
 import type { NidoMessenger } from "../../p2p/messenger";
+import { kitColors } from "../kit/colors";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 type I18nInstance = ReturnType<typeof useTranslation>["i18n"];
@@ -52,7 +55,7 @@ export interface ContactsTabContext {
   handleConnectPaired: (pkHex: string, name: string) => Promise<boolean>;
   handleVerifyContact: (c: P2PContact) => Promise<void>;
   loadContacts: () => Promise<void>;
-  setNotice: Dispatch<SetStateAction<string | null>>;
+  setNotice: NoticeSetter;
   mRef: RefObject<NidoMessenger>;
   setRevokedPks: Dispatch<SetStateAction<Set<string>>>;
   p2pErr: (e: unknown) => string;
@@ -96,7 +99,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
   return (
     <ScrollView contentContainerStyle={styles.body}>
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.myCodeTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.myCodeTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.myCodeBody")}</Text>
         {myCode ? (
           <QrGrid text={myCode} />
@@ -122,12 +125,13 @@ export function renderContactsTab(ctx: ContactsTabContext) {
         accessibilityRole="button"
         accessibilityLabel={t("nido.copyCode")}
         >
+          <NidoIcon name="copy" size={16} color={colors.text.secondary} />
           <Text style={styles.secondaryBtnText}>{t("nido.copyCode")}</Text>
         </Pressable>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.pairTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.pairTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.pairBody")}</Text>
         <TextInput
           style={[styles.input, styles.pairInput]}
@@ -143,7 +147,12 @@ export function renderContactsTab(ctx: ContactsTabContext) {
           autoCorrect={false}
           multiline
         />
-        {pairError ? <Text style={styles.error}>{pairError}</Text> : null}
+        {pairError ? (
+          <View style={styles.linkErrorRow}>
+            <NidoIcon name="warning" size={14} color={kitColors(colors.id).warningText} />
+            <Text style={[styles.error, { flexShrink: 1 }]}>{pairError}</Text>
+          </View>
+        ) : null}
         <Pressable
           onPress={handlePair}
           disabled={pairBusy || !pairText.trim()}
@@ -162,7 +171,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
       <RelayCard />
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>
+        <Text accessibilityRole="header" style={styles.cardTitle}>
           {t("nido.pairedCount", { count: contacts.length })}
         </Text>
         {contacts
@@ -178,7 +187,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
                   styles.statusDot,
                   {
                     backgroundColor: isOnline
-                      ? colors.emerald[500]
+                      ? kitColors(colors.id).accent
                       : colors.text.dim,
                   },
                 ]}

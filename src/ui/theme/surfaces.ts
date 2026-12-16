@@ -17,6 +17,7 @@ import type { TextStyle, ViewStyle } from "react-native";
 import type { Colors } from "./colors";
 import type { Typography } from "./typography";
 import { READING_MAX_DP } from "./layout";
+import { kitColors } from "../kit/colors";
 
 /** Alto mínimo de cualquier control táctil (guía de accesibilidad de Android). */
 export const MIN_TOUCH = 48;
@@ -46,6 +47,8 @@ export interface Surfaces {
 }
 
 export function makeSurfaces(colors: Colors, typography: Typography): Surfaces {
+  // UI común (2026-12-12): botones, avisos y notas toman los tokens del kit.
+  const k = kitColors(colors.id);
   const button: ViewStyle = {
     minHeight: MIN_TOUCH,
     borderRadius: 9999,
@@ -79,16 +82,16 @@ export function makeSurfaces(colors: Colors, typography: Typography): Surfaces {
       flexShrink: 1,
     },
     topBarAction: {
-      minHeight: 40,
+      minHeight: MIN_TOUCH,
       paddingHorizontal: 16,
       borderRadius: 9999,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
     },
     topBarActionText: {
       ...typography.ui.caption,
-      color: colors.emerald[600],
+      color: k.accentText,
       fontWeight: "700",
     },
     // 0.1.117 (UI nueva): rótulos de sección en minúscula de frase, nada
@@ -127,10 +130,10 @@ export function makeSurfaces(colors: Colors, typography: Typography): Surfaces {
     },
     primaryButton: {
       ...button,
-      backgroundColor: colors.emerald[500],
-      borderColor: colors.emerald[500],
+      backgroundColor: k.buttonPrimaryBg,
+      borderColor: k.buttonPrimaryBg,
     },
-    primaryButtonText: { ...buttonText, color: colors.text.inverse },
+    primaryButtonText: { ...buttonText, color: k.buttonPrimaryText },
     secondaryButton: {
       ...button,
       backgroundColor: colors.bg.card,
@@ -140,36 +143,36 @@ export function makeSurfaces(colors: Colors, typography: Typography): Surfaces {
     dangerButton: {
       ...button,
       backgroundColor: "transparent",
-      borderColor: colors.crimson[500],
+      borderColor: k.danger,
     },
-    dangerButtonText: { ...buttonText, color: colors.crimson[500] },
+    dangerButtonText: { ...buttonText, color: k.dangerText },
     note: {
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
       borderRadius: 16,
       padding: 12,
     },
     noteText: {
       ...typography.ui.caption,
-      color: colors.emerald[600],
+      color: k.accentText,
     },
     warning: {
-      backgroundColor: colors.amber.bgSubtle,
+      backgroundColor: k.warningSoft,
       borderRadius: 14,
       borderWidth: 1,
-      borderColor: colors.amber.border,
+      borderColor: k.warningIcon,
       padding: 12,
     },
     warningText: {
       ...typography.ui.caption,
-      color: colors.amber[600],
+      color: k.warningText,
     },
     input: {
       ...typography.ui.body,
       minHeight: MIN_TOUCH,
-      backgroundColor: colors.bg.input,
+      backgroundColor: k.fieldBg,
       borderRadius: 14,
       borderWidth: 1,
-      borderColor: colors.border.default,
+      borderColor: k.fieldBorder,
       paddingHorizontal: 14,
       paddingVertical: 10,
       color: colors.text.primary,

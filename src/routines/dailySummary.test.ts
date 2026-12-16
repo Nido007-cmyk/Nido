@@ -18,7 +18,8 @@ let enabledSetting: boolean | undefined;
 vi.mock("../notify/notifications", () => ({
   initNotifications: async () => true,
   notifyNow: async () => {},
-  refreshBriefingNotification: async () => { calls.push("schedule"); },
+  refreshBriefingNotifications: async () => { calls.push("schedule"); },
+  nextBriefingTimes: () => [new Date(2026, 11, 16, 8, 0)],
   cancelBriefingNotification: async () => { calls.push("cancel"); },
   cancelReminderNotification: async () => {},
   scheduleReminderNotification: async () => {},
@@ -78,6 +79,7 @@ describe("resumen diario: opcional", () => {
     const src = readFileSync(join(__dirname, "startup.ts"), "utf8");
     const body = src.slice(src.indexOf("export async function runStartupRoutines"), src.indexOf("export async function applyDailySummarySetting"));
     expect(body).not.toContain("refreshBriefingNotification(");
+    expect(body).not.toContain("refreshBriefingNotifications(");
   });
 });
 
@@ -92,5 +94,16 @@ describe("resumen diario: en el idioma de la app", () => {
     expect(briefingFactsLine(1, "en")).toBe("You have 1 fact saved in memory.");
     expect(briefingFactsLine(3, "pt")).toBe("Você tem 3 dados salvos na memória.");
     expect(briefingFactsLine(2, "es")).toBe("Tienes 2 datos guardados en memoria.");
+  });
+});
+
+describe("auditoría 2026-12-15 (MF4): el resumen lleva la fecha del día en que sale", () => {
+  it("abierto el martes por la tarde, el aviso del miércoles dice miércoles", async () => {
+    const { buildBriefingBody } = await import("./startup");
+    const { formatDay } = await import("../agent/loop/toolRouter");
+    const wednesday = new Date(2026, 11, 16, 8, 0);
+    const body = await buildBriefingBody(wednesday);
+    expect(body).toContain(formatDay(wednesday, "en"));
+    expect(body).not.toContain(formatDay(new Date(2026, 11, 15, 18, 0), "en"));
   });
 });

@@ -43,7 +43,7 @@ import {
   getDatabaseEpoch,
   safeJsonParse,
 } from "../../security/databaseManager";
-import { isCalendarRepeat, isReminderRepeat, nextOccurrence, type ReminderRepeat } from "./reminderRepeat";
+import { clockFromMinuteOfDay, isCalendarRepeat, isReminderRepeat, nextOccurrence, type ReminderRepeat } from "./reminderRepeat";
 import { factAttribute, attributeValuesMatch } from "./factAttribute";
 
 const DB_NAME = "nido_memory.db";
@@ -926,6 +926,20 @@ export async function saveReminder(input: {
   /** 0.1.32: se repite cada día/semana (necesita fecha). */
   repeat?: ReminderRepeat | null;
 }): Promise<AgentReminder> {
+  return (await saveReminderWithStatus(input)).reminder;
+}
+
+/**
+ * Auditoría 2026-12-15 (MF12): como saveReminder, pero dice si lo creó o
+ * si devolvió uno idéntico que ya existía. El «deshacer» solo puede
+ * apuntar a lo que se acaba de crear: antes, pedir dos veces el mismo
+ * recordatorio y deshacer borraba el ORIGINAL.
+ */
+export async function saveReminderWithStatus(input: {
+  text: string;
+  dueAt?: string | null;
+  repeat?: ReminderRepeat | null;
+}): Promise<{ reminder: AgentReminder; created: boolean }> {
   // DEDUP 2026-10-07: no crear duplicado si ya existe uno pendiente similar.
   // M6 FIX: también comparar dueAt. Si el texto coincide pero la fecha es
   // diferente, no es duplicado (el usuario cambió la fecha).
@@ -940,7 +954,7 @@ export async function saveReminder(input: {
       (r.due_at ?? null) === dueAtNorm &&
       (r.repeat ?? null) === repeat
   );
-  if (dup) return dup;
+  if (dup) return { reminder: dup, created: false };
 
   const reminder: AgentReminder = {
     id: newId(),
@@ -958,9 +972,18 @@ export async function saveReminder(input: {
     if (repeat) {
       const table = isCalendarRepeat(repeat) ? "agent_reminder_repeat_cal" : "agent_reminder_repeat";
       await db.runAsync(`INSERT INTO ${table} (reminder_id, every) VALUES (?, ?);`, [reminder.id, repeat]);
+      // Auditoría 2026-12-15 (MF7): la hora del reloj pedida, para que un
+      // cambio de hora no la corra para siempre.
+      const at = new Date(reminder.due_at as string);
+      if (!Number.isNaN(at.getTime())) {
+        await db.runAsync("INSERT OR REPLACE INTO agent_reminder_clock (reminder_id, minute_of_day) VALUES (?, ?);", [
+          reminder.id,
+          at.getHours() * 60 + at.getMinutes(),
+        ]);
+      }
     }
   });
-  return reminder;
+  return { reminder, created: true };
 }
 
 /** Recordatorios pendientes (no hechos), ordenados por fecha. */
@@ -989,8 +1012,8 @@ export async function getDueReminders(nowIso?: string): Promise<AgentReminder[]>
  */
 export async function completeReminder(id: string, now: Date = new Date()): Promise<void> {
   await writeMemoryTransaction(async (db) => {
-    const row = await db.getFirstAsync<{ due_at: string | null; every: string | null }>(
-      `SELECT r.due_at AS due_at, COALESCE(rr.every, rc.every) AS every FROM ${REMINDER_FROM} WHERE r.id = ?;`,
+    const row = await db.getFirstAsync<{ due_at: string | null; every: string | null; minute_of_day: number | null }>(
+      `SELECT r.due_at AS due_at, COALESCE(rr.every, rc.every) AS every, ck.minute_of_day AS minute_of_day FROM ${REMINDER_FROM} LEFT JOIN agent_reminder_clock ck ON ck.reminder_id = r.id WHERE r.id = ?;`,
       [id]
     );
     if (row && isReminderRepeat(row.every) && row.due_at) {
@@ -998,7 +1021,7 @@ export async function completeReminder(id: string, now: Date = new Date()): Prom
       // vez actual cuenta como entregada: se avanza desde la mayor.
       const due = new Date(row.due_at);
       const after = due.getTime() > now.getTime() ? due : now;
-      const next = nextOccurrence(due, row.every, after);
+      const next = nextOccurrence(due, row.every, after, clockFromMinuteOfDay(row.minute_of_day));
       await db.runAsync("UPDATE agent_reminders SET due_at = ? WHERE id = ?;", [next.toISOString(), id]);
       return;
     }
@@ -1010,6 +1033,7 @@ export async function completeReminder(id: string, now: Date = new Date()): Prom
 export async function deleteReminder(id: string): Promise<void> {
   await writeMemoryTransaction(async (db) => {
     await db.runAsync("DELETE FROM agent_reminder_repeat WHERE reminder_id = ?;", [id]);
+    await db.runAsync("DELETE FROM agent_reminder_clock WHERE reminder_id = ?;", [id]);
     await db.runAsync("DELETE FROM agent_reminder_repeat_cal WHERE reminder_id = ?;", [id]);
     await db.runAsync("DELETE FROM agent_reminders WHERE id = ?;", [id]);
   });

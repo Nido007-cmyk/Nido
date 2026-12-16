@@ -18,8 +18,8 @@ borrador de la receta está en
 
 | Requisito de F-Droid | Estado |
 |---|---|
-| Sin librerías de Google ni de rastreo (Firebase, Play Services) | **Hecho, y publicado desde la 0.1.96.** #253 (ya en main, 5acecb4a) sustituye expo-notifications por un módulo propio; #254 censa cada APK construido y tumba la compilación si queda algo. El censo corre antes de publicar una release: la 0.1.96, la 0.1.97 y la 0.1.98 salieron a cero en dex, manifiesto y árbol de dependencias |
-| Compilar todo desde fuente | **No cumple.** Las dependencias traen librerías nativas ya compiladas (§3) |
+| Sin bibliotecas de Google ni de rastreo (Firebase, Play Services) | **Hecho, y publicado desde la 0.1.96.** #253 (ya en main, 5acecb4a) sustituye expo-notifications por un módulo propio; #254 censa cada APK construido y tumba la compilación si queda algo. El censo corre antes de publicar una release: la 0.1.96, la 0.1.97 y la 0.1.98 salieron a cero en dex, manifiesto y árbol de dependencias |
+| Compilar todo desde fuente | **No cumple.** Las dependencias traen bibliotecas nativas ya compiladas (§3) |
 | Licencia libre | Cumple: MIT |
 | Metadatos | fastlane/metadata/android en en-US, es-ES y pt-BR; receta en borrador |
 | Firma de NIDO (compilación reproducible) | Depende de §3: hoy la compilación de NIDO usa binarios precompilados que F-Droid no puede usar |
@@ -79,16 +79,16 @@ El mismo paso corre ahora antes de publicar una release: la 0.1.96, la
 0.1.97 y la 0.1.98 lo pasaron a cero en los tres sitios (el censo de la
 0.1.98 es el artefacto `nido-google-census` de la corrida 43565056771).
 
-## 3. Lo que queda: librerías nativas precompiladas
+## 3. Lo que queda: bibliotecas nativas precompiladas
 
 Esto es lo que sigue separando a NIDO de fdroiddata, dicho sin rodeos.
 
 **Qué pasa:**
 
-- **llama.rn** descarga en su `npm install` sus librerías nativas ya
+- **llama.rn** descarga en su `npm install` sus bibliotecas nativas ya
   compiladas desde su release de GitHub
   (`install/download-native-artifacts.js`). Su paquete de npm trae además
-  `bin/arm64-v8a/libOpenCL.so` y las librerías Hexagon `libggml-htp-*.so`.
+  `bin/arm64-v8a/libOpenCL.so` y las bibliotecas Hexagon `libggml-htp-*.so`.
   Esas dos ya se sacan del APK con `withLlamaTrim`, pero están en el árbol de
   fuentes.
 - **Los módulos de Expo** traen cada uno su AAR ya compilado en

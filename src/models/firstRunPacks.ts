@@ -71,3 +71,28 @@ export async function installBundledPacks(deps: BundledPacksDeps): Promise<Bundl
   }
   return result;
 }
+
+/*
+ * Auditoría de la casa sobre la 0.1.146 (B-1): si los packs del APK no se
+ * instalaban, el único rastro era un console.warn y la pestaña de
+ * Emergencia pedía descargar NIDO Local, que sin internet no se puede.
+ * El resultado queda aquí, en memoria del proceso, para que la pestaña
+ * lo vea y sirva la tabla fija de respaldo con un aviso visible.
+ */
+let lastFailure: string[] | null = null;
+
+/** Lo llama el arranque con el resultado de installBundledPacks (o con el error que lo tumbó). */
+export function recordBundledPacksOutcome(outcome: BundledPacksResult | { error: string }): void {
+  if ("error" in outcome) lastFailure = [`*: ${outcome.error}`];
+  else lastFailure = outcome.failed.length > 0 ? outcome.failed.map((f) => `${f.id}: ${f.error}`) : null;
+}
+
+/** ¿Falló en este arranque la instalación de algún pack del APK? */
+export function bundledPacksFailed(): boolean {
+  return lastFailure !== null;
+}
+
+/** Solo para pruebas. */
+export function resetBundledPacksOutcome(): void {
+  lastFailure = null;
+}

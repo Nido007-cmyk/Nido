@@ -97,9 +97,9 @@ describe("datos verificados de los packs (0.1.55)", () => {
     expect(a.region).toBe("CL");
     const lines = a.text.split("\n");
     expect(lines[0]).toBe("En Chile, para una ambulancia:");
-    expect(lines[1]).toBe("• 131 — emergencias médicas");
+    expect(lines[1]).toBe("• 131: emergencias médicas");
     expect(a.text).toContain("Otros números:");
-    expect(a.text).toContain("• 133 — policía");
+    expect(a.text).toContain("• 133: policía");
     expect(a.text).toMatch(/Fuente: Gobierno de Australia \(Smartraveller\), consejos de viaje \(Chile\) \(comprobado el \d{4}-\d{2}-\d{2}\)\./);
     expect(a.title).toBe("Emergencias en Chile");
     expect(a.calls.map((c) => c.tel)).toEqual(["tel:131", "tel:133", "tel:132"]);
@@ -107,17 +107,17 @@ describe("datos verificados de los packs (0.1.55)", () => {
 
   it("con un número único, ese es la respuesta para cualquier servicio", () => {
     const a = composeFactsAnswer("which number do I call for the police in Spain?", "en", regions, facts)!;
-    expect(a.text.split("\n").slice(0, 2)).toEqual(["In Spain, for the police:", "• 112 — emergencies (single number) (free from landlines and mobiles, even with the phone locked)"]);
+    expect(a.text.split("\n").slice(0, 2)).toEqual(["In Spain, for the police:", "• 112: emergencies (single number) (free from landlines and mobiles, even with the phone locked)"]);
   });
 
   it("Perú: el SAMU 106 con su nota sobre EsSalud 117", () => {
     const a = composeFactsAnswer("número de ambulancia en Lima", "es", regions, facts)!;
-    expect(a.text).toContain("• 106 — emergencias médicas (SAMU del Ministerio de Salud, gratuito; los asegurados de EsSalud también tienen el 117)");
+    expect(a.text).toContain("• 106: emergencias médicas (SAMU del Ministerio de Salud, gratuito; los asegurados de EsSalud también tienen el 117)");
   });
 
   it("en portugués usa las etiquetas en portugués", () => {
     const a = composeFactsAnswer("qual o telefone dos bombeiros no Brasil?", "pt", regions, facts)!;
-    expect(a.text.split("\n").slice(0, 2)).toEqual(["No Brasil, para os bombeiros:", "• 193 — bombeiros"]);
+    expect(a.text.split("\n").slice(0, 2)).toEqual(["No Brasil, para os bombeiros:", "• 193: bombeiros"]);
     expect(a.text).toContain("Fonte:");
   });
 
@@ -366,12 +366,12 @@ describe("líneas de crisis (familia crisis.*): el consumidor que faltaba", () =
     const a = composeCrisisAnswer("¿cuál es la línea de crisis de España?", "es", crisisRegions, crisisFacts)!;
     expect(a.region).toBe("ES");
     expect(a.text.split("\n")[0]).toBe("Línea de crisis en España:");
-    expect(a.text).toContain("• 024 — línea de atención a la conducta suicida");
+    expect(a.text).toContain("• 024: línea de atención a la conducta suicida");
     expect(a.text).toContain("Fuente: Ministerio de Sanidad (comprobado el 2026-10-30).");
     expect(a.title).toBe("Línea de crisis en España");
     expect(a.calls).toEqual([{ value: "024", label: "línea de atención a la conducta suicida", tel: "tel:024" }]);
     const us = composeCrisisAnswer("suicide hotline in the United States", "en", crisisRegions, crisisFacts)!;
-    expect(us.text).toContain("• 988 — suicide and crisis lifeline");
+    expect(us.text).toContain("• 988: suicide and crisis lifeline");
     expect(us.calls[0].tel).toBe("tel:988");
   });
 
@@ -520,7 +520,7 @@ describe("lote · paso 5 (§5): la gemela composeFactsAnswerForRegion compone co
     expect(a).not.toBeNull();
     expect(a.region).toBe("CL");
     expect(a.text.split("\n")[0]).toBe("En Chile, para una ambulancia:");
-    expect(a.text).toContain("• 131 — emergencias médicas");
+    expect(a.text).toContain("• 131: emergencias médicas");
   });
 
   it("con país nombrado distinto del elegido, manda el nombrado", () => {

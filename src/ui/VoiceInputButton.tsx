@@ -13,6 +13,7 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 import { voiceInputAvailability, startListening, stopListening, VoiceEvent } from "../voice/VoiceInput";
 import type { VoiceAvailability } from "../voice/voicePolicy";
 import { useTheme } from "./theme/ThemeContext";
+import { kitColors } from "./kit/colors";
 import { fontFamilies } from "./theme/typography";
 
 interface Props {
@@ -80,8 +81,9 @@ function AuraRing({ active, delay, colors }: { active: boolean; delay: number; c
 export function VoiceInputButton({ disabled, onTranscript, onBusyChange }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const kc = kitColors(colors.id);
   // Garden-palette aura: emerald -> gold (theme-aware, replaces the old neon rainbow).
-  const auraColors: [string, string] = [colors.emerald[400], colors.nidoIcon.gold];
+  const auraColors: [string, string] = [kc.accentText, colors.nidoIcon.gold];
   const [availability, setAvailability] = useState<VoiceAvailability | null>(null);
   const available = availability == null ? null : availability.available;
   const [listening, setListening] = useState(false);
@@ -192,11 +194,11 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange }: Props
             style={styles.btn}
           >
             {transcribing ? (
-              <ActivityIndicator size="small" color={colors.text.accentEmerald} />
+              <ActivityIndicator size="small" color={kc.accent} />
             ) : listening ? (
               <Text style={styles.icon}>●</Text>
             ) : (
-              <NidoIcon name="mic" size={20} color={colors.text.accentEmerald} />
+              <NidoIcon name="mic" size={20} color={kc.accentText} />
             )}
           </LinearGradient>
         </Pressable>

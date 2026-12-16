@@ -19,6 +19,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
@@ -107,8 +108,9 @@ export function RemoteTasksCard({ onNotice }: { onNotice?: (message: string) => 
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: {
       marginHorizontal: calmSpacing.comfortable,
       marginTop: calmSpacing.cozy,
@@ -121,7 +123,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     title: {
       ...typography.mono.xs,
-      color: colors.text.accentCyan,
+      color: k.accentText,
       fontWeight: "800",
       letterSpacing: 0.5,
     },
@@ -131,3 +133,4 @@ const getStyles = (colors: Colors, typography: Typography) =>
       lineHeight: 20,
     },
   });
+};

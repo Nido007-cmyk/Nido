@@ -9,8 +9,10 @@
  * (botón SOS del chat y cabecera de la pestaña Emergencia).
  *
  * Daylight usa crimson.500 (#B42318, 6.57:1 con blanco) y Night usa
- * crimson.600 (#D93D2E, 4.51:1): crimson.500 de Night (#E5574A) con blanco
- * da 3.62:1 y no llega a AA para texto normal. uiNueva0117.contrast.test.ts
+ * crimson.600 (#D43B2D desde la UI común, 4.71:1 y 3.16:1 contra la
+ * superficie elevada; antes #D93D2E, 4.51:1):
+ * crimson.500 de Night (#E5574A) con blanco da 3.62:1 y no llega a AA para
+ * texto normal. uiNueva0117.contrast.test.ts
  * lo comprueba.
  */
 import type { Colors } from "./colors";

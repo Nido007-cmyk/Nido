@@ -13,12 +13,14 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme/ThemeContext";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { PersonalDocumentsManager } from "./PersonalDocumentsManager";
 import { ModelSetupScreen } from "./ModelSetupScreen";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 export type LibrarySection = "documents" | "learn" | "packs";
 type Section = LibrarySection;
@@ -39,6 +41,7 @@ interface Props {
 
 export function LibraryScreen({ initialSection = "packs", onOpenGuide, onOpenPromptIdeas, onOpenLibrary }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [section, setSection] = useState<Section>(initialSection);
@@ -67,7 +70,7 @@ export function LibraryScreen({ initialSection = "packs", onOpenGuide, onOpenPro
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
             >
-              <Text style={[styles.segmentText, on && styles.segmentTextOn]} numberOfLines={1}>
+              <Text style={[styles.segmentText, on && styles.segmentTextOn]} numberOfLines={2}>
                 {tab.label}
               </Text>
             </Pressable>
@@ -95,7 +98,7 @@ export function LibraryScreen({ initialSection = "packs", onOpenGuide, onOpenPro
           {section === "learn" && (
             <View style={styles.card}>
               <View style={styles.cardHead}>
-                <NidoIcon name="compass" size={20} color={colors.emerald[500]} />
+                <NidoIcon name="compass" size={20} color={kc.accentText} />
                 <Text style={styles.cardTitle}>{t("library.learnTitle")}</Text>
               </View>
               <Text style={styles.note}>{t("library.learnBody")}</Text>
@@ -121,43 +124,36 @@ export function LibraryScreen({ initialSection = "packs", onOpenGuide, onOpenPro
           accessibilityLabel={t("guideLibrary.open")}
           style={[styles.libraryEntry, { borderTopColor: colors.border.default }]}
         >
-          <Text style={[styles.libraryEntryText, { color: colors.emerald[400] }]}>{t("guideLibrary.open")}</Text>
+          <Text style={[styles.libraryEntryText, { color: kc.accentText }]}>{t("guideLibrary.open")}</Text>
         </Pressable>
       )}
     </View>
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
     flex: { flex: 1, marginTop: 8 },
     titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 16 },
     title: { ...typography.ui.headline, color: colors.text.heading, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
-    libraryBtn: {
-      minHeight: 44,
-      borderRadius: 9999,
-      borderWidth: 1,
-      borderColor: colors.emerald[500],
-      paddingHorizontal: 14,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    libraryBtnText: { ...typography.ui.titleSm, color: colors.emerald[400] },
     // 0.1.88: la banda final de la pestaña (patrón libraryEntry de App).
     libraryEntry: { alignItems: "center", paddingVertical: 14, borderTopWidth: 1 },
-    libraryEntryText: { fontFamily: fontFamilies.sans, fontSize: 15, fontWeight: "700" },
+    libraryEntryText: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 15), fontWeight: "700" },
     segment: {
       flexDirection: "row",
       marginHorizontal: 16,
-      padding: 4,
+      padding: 3,
       gap: 4,
-      borderRadius: 12,
+      borderRadius: 14,
       backgroundColor: colors.bg.cardElevated,
     },
-    segmentItem: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+    segmentItem: { flex: 1, minHeight: 48, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
     segmentItemOn: { backgroundColor: colors.bg.surface },
-    segmentText: { ...typography.ui.subtext, color: colors.text.secondary, fontWeight: "500" },
+    // Auditoría de UI 2026-12-15: «Meus documentos» se cortaba con «…» en
+    // un tercio de 360 dp; ahora usa dos líneas centradas si las necesita.
+    segmentText: { ...typography.ui.subtext, color: colors.text.secondary, fontWeight: "500", textAlign: "center" },
     segmentTextOn: { color: colors.text.primary, fontWeight: "700" },
     body: { padding: 16, gap: 12 },
     card: {
@@ -171,10 +167,10 @@ const getStyles = (colors: Colors, typography: Typography) =>
     cardHead: { flexDirection: "row", alignItems: "center", gap: 8 },
     cardTitle: { ...typography.ui.title, color: colors.text.heading },
     note: { ...typography.ui.subtext, color: colors.text.secondary },
-    primaryBtn: { minHeight: 44, borderRadius: 12, backgroundColor: colors.emerald[500], alignItems: "center", justifyContent: "center" },
-    primaryBtnText: { ...typography.ui.titleSm, color: colors.text.inverse },
+    primaryBtn: { minHeight: 48, borderRadius: 12, backgroundColor: k.buttonPrimaryBg, alignItems: "center", justifyContent: "center" },
+    primaryBtnText: { ...typography.ui.titleSm, color: k.buttonPrimaryText },
     secondaryBtn: {
-      minHeight: 44,
+      minHeight: 48,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.border.elevated,
@@ -183,3 +179,4 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     secondaryBtnText: { ...typography.ui.titleSm, color: colors.text.primary },
   });
+};

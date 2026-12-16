@@ -63,7 +63,9 @@ const data = vi.hoisted(() => ({
   failSaveFor: [] as string[],
 }));
 
-vi.mock("../memory/memoryStore", () => ({
+vi.mock("../memory/memoryStore", () => {
+  // Auditoría 2026-12-15 (MF12): el store real devuelve también si lo creó.
+  const m: Record<string, any> = {
   savePerson: vi.fn(async (p: { name: string; relationship?: string; notes?: string }) => {
     if (data.failSaveFor.includes(p.name)) throw new Error("disco lleno (simulado)");
     data.people.push(p);
@@ -78,7 +80,10 @@ vi.mock("../memory/memoryStore", () => ({
     data.reminders.push(saved);
     return saved;
   }),
-}));
+  };
+  m.saveReminderWithStatus = async (r: any) => ({ reminder: await m.saveReminder(r), created: true });
+  return m;
+});
 
 function fakeEngine(): AgentEngine & { calls: unknown[][] } {
   const calls: unknown[][] = [];
@@ -1104,5 +1109,66 @@ describe("composición — N-01 (anexo, pieza 2): la fixture DOBLE del «que» c
     expect(data.reminders[0].text).toBe("llame al médico");
     expect(data.facts).toHaveLength(0);
     expect(engine.calls).toHaveLength(0);
+  });
+});
+
+describe("auditoría 0.1.146 (A-01): el número ambiguo pregunta en vez de dejar elegir al modelo", () => {
+  beforeEach(() => {
+    choiceStore.current = null;
+  });
+
+  it("«convierte 1.000 metros a kilómetros» pregunta y «mil» convierte 1000 m sin llamar al modelo", async () => {
+    const engine = fakeEngine();
+    const q = await send("convierte 1.000 metros a kilómetros", "es", engine);
+    expect(q.route).toBe("agent");
+    expect(q.response).toContain("Ese número se puede leer de dos maneras");
+    expect(q.response).toContain("«1.000» como 1000 (separador de miles)");
+    expect(q.response).toContain("«1.000» como 1 (con decimales)");
+    expect(choiceStore.current?.action).toBe("numberReading");
+    const a = await send("mil", "es", engine);
+    expect(a.route).toBe("agent");
+    // El manejador de prueba devuelve «<valor> <de> = 154.32 <a>»: lo
+    // que se mira es el valor que llegó a la conversión.
+    expect(a.response).toContain("1000 metros =");
+    expect(choiceStore.current).toBeNull();
+    expect(engine.calls).toHaveLength(0);
+  });
+
+  it("la lectura decimal también se puede elegir, y «12,500 * 2» pregunta en inglés", async () => {
+    const engine = fakeEngine();
+    await send("cuánto es 12,500 * 2", "es", engine);
+    expect(choiceStore.current?.action).toBe("numberReading");
+    const a = await send("decimal", "es", engine);
+    expect(a.response).toBe("12.5 * 2 = 25");
+    const en = await send("convert 1,000 meters to km", "en", engine);
+    expect(en.response).toContain("That number can be read two ways");
+    expect(en.response).toContain("“1,000” as 1000 (thousands separator)");
+    const b = await send("1000", "en", engine);
+    expect(b.response).toContain("1000 meters =");
+    expect(engine.calls).toHaveLength(0);
+  });
+
+  it("portugués, y cancelar deja la pregunta sin efecto", async () => {
+    const engine = fakeEngine();
+    const q = await send("converte 1.000 metros em quilômetros", "pt", engine);
+    expect(q.response).toContain("Esse número pode ser lido de duas formas");
+    const c = await send("cancelar", "pt", engine);
+    expect(choiceStore.current).toBeNull();
+    expect(c.response?.length ?? 0).toBeGreaterThan(0);
+    expect(engine.calls).toHaveLength(0);
+  });
+
+  it("lo que no es ambiguo se resuelve sin preguntar: «1.000.000 + 1» y «1.000,5 + 1»", async () => {
+    const engine = fakeEngine();
+    expect((await send("cuánto es 1.000.000 + 1", "es", engine)).response).toBe("1000000 + 1 = 1000001");
+    expect((await send("1.000,5 + 1", "es", engine)).response).toBe("1000.5 + 1 = 1001.5");
+    expect(choiceStore.current).toBeNull();
+    expect(engine.calls).toHaveLength(0);
+  });
+
+  it("un decimal claro sigue como antes: «2,5 + 1»", async () => {
+    const engine = fakeEngine();
+    expect((await send("2,5 + 1", "es", engine)).response).toBe("2,5 + 1 = 3,5");
+    expect(choiceStore.current).toBeNull();
   });
 });

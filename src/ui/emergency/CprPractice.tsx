@@ -62,7 +62,10 @@ import {
 } from "../../cpr/rateEstimator";
 import { createPracticeClock, monotonicNow, originFromNativeStart } from "../../cpr/practiceClock";
 import { fontFamilies } from "../theme/typography";
+import { kitColors } from "../kit/colors";
+import { emergencyRed, emergencyRedText, ON_EMERGENCY_RED } from "../theme/emergencyRed";
 import { useReadingGutter } from "../useReadingGutter";
+import { scaledFont } from "../theme/scaledFont";
 
 const KEEP_AWAKE_TAG = "nido-cpr-practice";
 
@@ -329,7 +332,19 @@ export function CprPractice({ visible, onClose }: Props) {
                   accessibilityState={{ checked: camWanted }}
                   testID="cpr-camera-toggle"
                 >
-                  <Text style={styles.optionTitle}>{`${camWanted ? "☑" : "☐"} ${t("cpr.camera.toggle")}`}</Text>
+                  <View style={styles.optionTitleRow}>
+                    <View
+                      style={[
+                        styles.checkBox,
+                        camWanted
+                          ? { backgroundColor: kitColors(colors.id).accent, borderColor: kitColors(colors.id).accent }
+                          : { borderColor: kitColors(colors.id).borderStrong },
+                      ]}
+                    >
+                      {camWanted ? <NidoIcon name="check" size={14} color={kitColors(colors.id).textOnAccent} goldColor={kitColors(colors.id).textOnAccent} /> : null}
+                    </View>
+                    <Text style={[styles.optionTitle, styles.flexText]}>{t("cpr.camera.toggle")}</Text>
+                  </View>
                   <Text style={styles.optionHint}>{t("cpr.camera.hint")}</Text>
                 </Pressable>
               ) : null}
@@ -347,8 +362,15 @@ export function CprPractice({ visible, onClose }: Props) {
                   accessibilityLiveRegion="polite"
                   accessibilityLabel={breaths ? t("cpr.breathsNow") : t("cpr.compressionCount", { count: phase.count })}
                 >
-                  <Text style={styles.beatCount}>{breaths ? "2" : String(phase.count)}</Text>
-                  <Text style={styles.beatLabel}>
+                  <Text
+                    style={[styles.beatCount, pulse && !breaths ? styles.beatCountOn : null]}
+                    // Auditoría 2026-12-15 (MA11): el círculo mide 220; con la
+                    // letra del sistema al máximo el número se encoge en vez de
+                    // salirse del círculo.
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >{breaths ? "2" : String(phase.count)}</Text>
+                  <Text style={styles.beatLabel} numberOfLines={2} adjustsFontSizeToFit>
                     {breaths ? t("cpr.breathsNow") : mode === "30:2" ? t("cpr.ofThirty") : t("cpr.compressions")}
                   </Text>
                 </View>
@@ -367,7 +389,7 @@ export function CprPractice({ visible, onClose }: Props) {
                         <Text
                           style={[
                             styles.rateVerdict,
-                            { color: verdictFor(rate) === "good" ? colors.text.accentEmerald : colors.id === "nightgarden" ? colors.crimson[400] : colors.crimson[600] },
+                            { color: verdictFor(rate) === "good" ? kitColors(colors.id).accentText : emergencyRedText(colors) },
                           ]}
                         >
                           {t(`cpr.cue.${verdictFor(rate)}`)}
@@ -386,7 +408,7 @@ export function CprPractice({ visible, onClose }: Props) {
                   <Text style={styles.secondaryText}>{voiceOn ? t("cpr.voiceOn") : t("cpr.voiceOff")}</Text>
                 </Pressable>
                 <Pressable onPress={stop} style={[styles.secondaryBtn, styles.stopBtn]} accessibilityRole="button" testID="cpr-stop">
-                  <Text style={[styles.secondaryText, { color: colors.text.inverse }]}>{t("cpr.stop")}</Text>
+                  <Text style={[styles.secondaryText, { color: kitColors(colors.id).bgPage }]}>{t("cpr.stop")}</Text>
                 </Pressable>
               </View>
 
@@ -403,8 +425,14 @@ export function CprPractice({ visible, onClose }: Props) {
             </>
           )}
 
-          <Pressable onPress={() => setShowStop((v) => !v)} accessibilityRole="button" style={styles.disclosure}>
-            <Text style={styles.section}>{`${guide.headings.stop} ${showStop ? "▴" : "▾"}`}</Text>
+          <Pressable
+            onPress={() => setShowStop((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showStop }}
+            style={[styles.disclosure, styles.disclosureRow]}
+          >
+            <Text style={styles.section}>{guide.headings.stop}</Text>
+            <NidoIcon name={showStop ? "chev-up" : "chev-down"} size={18} color={colors.text.heading} style={styles.disclosureIcon} />
           </Pressable>
           {showStop ? guide.stop.map((l) => <Text key={l} style={styles.line}>{`• ${l}`}</Text>) : null}
 
@@ -418,13 +446,16 @@ export function CprPractice({ visible, onClose }: Props) {
   );
 }
 
+// UI común (fase 2, emergencia): el rojo es el de emergencia (emergencyRed,
+// AA comprobado con blanco), el resto sale de los tokens del kit.
 function getStyles(colors: Colors, typography: Typography) {
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.bg.black },
     header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 },
     title: { ...typography.ui.titleLg, color: colors.text.heading },
     subtitle: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
-    closeBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    closeBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
     body: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
     section: { ...typography.ui.titleSm, color: colors.text.heading, marginTop: 16 },
     line: { ...typography.ui.body, color: colors.text.primary },
@@ -432,38 +463,44 @@ function getStyles(colors: Colors, typography: Typography) {
     source: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 20 },
     option: {
       borderWidth: 1,
-      borderColor: colors.border.default,
+      borderColor: k.borderStrong,
       borderRadius: 14,
       padding: 14,
-      backgroundColor: colors.bg.card,
+      backgroundColor: k.cardBg,
       gap: 4,
     },
-    optionOn: { borderColor: colors.emerald[500], backgroundColor: colors.emerald.bgSubtle },
+    optionOn: { borderColor: k.accent, backgroundColor: k.accentSoft },
     optionTitle: { ...typography.ui.titleSm, color: colors.text.primary },
+    optionTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    checkBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+    flexText: { flexShrink: 1 },
     optionHint: { ...typography.ui.caption, color: colors.text.secondary },
     startBtn: {
       marginTop: 16,
       minHeight: 64,
       borderRadius: 32,
-      backgroundColor: colors.crimson[500],
+      backgroundColor: emergencyRed(colors),
       alignItems: "center",
       justifyContent: "center",
     },
-    startText: { ...typography.ui.title, color: colors.text.inverse },
+    startText: { ...typography.ui.title, color: ON_EMERGENCY_RED },
     center: { alignItems: "center", marginTop: 12, gap: 8 },
     beat: {
       width: 220,
       height: 220,
       borderRadius: 110,
       borderWidth: 6,
-      borderColor: colors.crimson[500],
-      backgroundColor: colors.bg.card,
+      borderColor: emergencyRed(colors),
+      backgroundColor: k.cardBg,
       alignItems: "center",
       justifyContent: "center",
     },
-    beatOn: { backgroundColor: colors.crimson[500], transform: [{ scale: 0.94 }] },
-    beatBreaths: { borderColor: colors.emerald[500], backgroundColor: colors.emerald.bgSubtle },
-    beatCount: { fontFamily: fontFamilies.sans, fontSize: 72, fontWeight: "700", color: colors.text.heading },
+    beatOn: { backgroundColor: emergencyRed(colors), transform: [{ scale: 0.94 }] },
+    beatBreaths: { borderColor: k.accent, backgroundColor: k.accentSoft },
+    beatCount: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 72), fontWeight: "700", color: colors.text.heading },
+    // Con el latido encendido el fondo es rojo: el número va en blanco (antes
+    // tinta oscura sobre rojo, bajo 3:1 en claro).
+    beatCountOn: { color: ON_EMERGENCY_RED },
     beatLabel: { ...typography.ui.titleSm, color: colors.text.secondary },
     elapsed: { ...typography.ui.title, color: colors.text.secondary, fontVariant: ["tabular-nums"] },
     row: { flexDirection: "row", gap: 12, marginTop: 12 },
@@ -477,15 +514,18 @@ function getStyles(colors: Colors, typography: Typography) {
       alignItems: "center",
       justifyContent: "center",
     },
-    stopBtn: { backgroundColor: colors.text.primary, borderColor: colors.text.primary },
+    stopBtn: { backgroundColor: k.textPrimary, borderColor: k.textPrimary },
     secondaryText: { ...typography.ui.titleSm, color: colors.text.primary },
-    disclosure: { minHeight: 44, justifyContent: "center" },
+    disclosure: { minHeight: 48, justifyContent: "center" },
+    disclosureRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 6 },
+    // La cabecera lleva marginTop 16; el icono baja lo mismo para quedar a su altura.
+    disclosureIcon: { marginTop: 16 },
     practiceBanner: {
       borderRadius: 14,
       padding: 12,
-      backgroundColor: colors.amber.bgSubtle,
+      backgroundColor: k.warningSoft,
       borderWidth: 1,
-      borderColor: colors.amber.border,
+      borderColor: k.warningIcon,
     },
     practiceText: { ...typography.ui.body, color: colors.text.primary },
     rateBox: {

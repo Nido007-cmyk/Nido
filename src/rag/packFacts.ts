@@ -367,7 +367,7 @@ function cap(s: string): string {
 function line(f: PackFact, lang: FactLang): string {
   const label = f.label[lang] ?? f.label.en ?? f.key;
   const note = f.note[lang];
-  return `• ${f.value} — ${label}${note ? ` (${note})` : ""}`;
+  return `• ${f.value}: ${label}${note ? ` (${note})` : ""}`;
 }
 
 /**

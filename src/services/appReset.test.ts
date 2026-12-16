@@ -396,6 +396,16 @@ describe("resetAllAppData (Clear All Data)", () => {
     expect(await secureStagingKeyStore.get()).toBeNull();
   });
 
+  it("auditoría 2026-12-15 (MS9): la llave que cifra la lista de revocados muere con el borrado", async () => {
+    await seedKeys();
+    seedFullDevice();
+    const { secureRevokedKeyStore } = await import("../p2p/revokedSeal");
+    expect(await secureRevokedKeyStore.set("cd".repeat(32))).toBe(true);
+    expect(await secureRevokedKeyStore.get()).not.toBeNull();
+    await resetAllAppData();
+    expect(await secureRevokedKeyStore.get()).toBeNull();
+  });
+
   it("auditoría 2026-10-31 (F2-01): si la KEK de hardware no se borra, el wipe falla en voz alta", async () => {
     await seedKeys();
     seedFullDevice();

@@ -16,10 +16,12 @@ import { NidoIcon } from "../components/icons/NidoIcon";
 import { DISAPPEAR_OPTIONS_SEC } from "../../p2p/store";
 import type { Colors } from "../theme/colors";
 import type { NidoScreenStyles } from "../NidoScreen.styles";
+import type { NidoNotice, NoticeSetter } from "./nidoScreenModel";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { type P2PContact, type P2PStoredMessage } from "../../p2p/store";
 import type { useTranslation } from "react-i18next";
 import type React from "react";
+import { kitColors } from "../kit/colors";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
@@ -40,8 +42,8 @@ export interface ConversationContext {
   panicSlot: ReactNode;
   showTimerPicker: boolean;
   chooseTimer: (sec: number) => Promise<void>;
-  notice: string | null;
-  setNotice: Dispatch<SetStateAction<string | null>>;
+  notice: NidoNotice | null;
+  setNotice: NoticeSetter;
   contacts: P2PContact[];
   handleVerifyContact: (c: P2PContact) => Promise<void>;
   listRef: RefObject<FlatList<P2PStoredMessage> | null>;
@@ -100,7 +102,7 @@ export function renderConversation(ctx: ConversationContext) {
             <View
               style={[
                 styles.statusDot,
-                { backgroundColor: isOnline ? colors.emerald[500] : colors.text.dim },
+                { backgroundColor: isOnline ? kitColors(colors.id).accent : colors.text.dim },
               ]}
             />
             <Text style={styles.peerName} numberOfLines={1}>
@@ -130,7 +132,7 @@ export function renderConversation(ctx: ConversationContext) {
       </View>
       {showTimerPicker ? (
         <View style={styles.timerPicker}>
-          <Text style={styles.timerPickerTitle}>{t("nido.disappearTitle")}</Text>
+          <Text accessibilityRole="header" style={styles.timerPickerTitle}>{t("nido.disappearTitle")}</Text>
           <View style={styles.timerChips}>
             {DISAPPEAR_OPTIONS_SEC.map((sec) => (
               <Pressable
@@ -151,9 +153,15 @@ export function renderConversation(ctx: ConversationContext) {
         </View>
       ) : null}
       {notice ? (
-        <Text style={styles.notice} onPress={() => setNotice(null)}>
-          {notice}
-        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={notice.text}
+          onPress={() => setNotice(null)}
+          style={styles.noticeRow}
+        >
+          {notice.icon ? <NidoIcon name={notice.icon} size={14} color={colors.text.primary} /> : null}
+          <Text style={styles.notice}>{notice.text}</Text>
+        </Pressable>
       ) : null}
       {/* T-13 (M-23): si la huella de este contacto aún no se ha
           comparado, la conversación lo dice y lleva al cotejo. El
@@ -208,7 +216,7 @@ export function renderConversation(ctx: ConversationContext) {
           {sending ? (
             <ActivityIndicator size="small" color={colors.text.primary} />
           ) : (
-            <NidoIcon name="send" size={20} color={colors.text.inverse} />
+            <NidoIcon name="send" size={20} color={kitColors(colors.id).buttonPrimaryText} />
           )}
         </Pressable>
       </View>

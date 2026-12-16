@@ -17,6 +17,7 @@
 import { jest, describe, it, expect, afterEach } from "@jest/globals";
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 jest.mock("./theme", () => ({
   useTheme: () => ({
@@ -73,6 +74,7 @@ jest.mock("../rag/corpusIndexStatus", () => ({
 }));
 
 jest.mock("../utils/safeFormat", () => ({
+  ...(jest.requireActual("../utils/safeFormat") as object),
   displayLang: () => "es",
   formatInt: (n: number) => String(n),
 }));
@@ -346,5 +348,32 @@ describe("L-32: el tamaño de la tarjeta nombra la unidad que computa", () => {
     // formatMB divide por 1024·1024: la etiqueta honesta es MiB.
     expect(await screen.findByText("378 MiB")).toBeTruthy();
     expect(screen.queryByText("378 MB")).toBeNull();
+  });
+});
+
+
+describe("CatalogItemCard · fila de telemetría de descarga (defecto UI 0.1.147)", () => {
+  it("descargando y aún calculando: el tamaño puede encoger y la fila puede envolver", async () => {
+    // El peor caso de la foto del dueño: sin velocidad ni ETA, ambas
+    // cadenas salen como «calculating», la versión más larga de la
+    // fila — antes ningún hijo podía encogerse y el grupo derecho se
+    // pegaba al tamaño y se salía de la tarjeta.
+    const row = {
+      present: false,
+      downloading: true,
+      progress: 0.5,
+      error: null,
+      bytesWritten: 100 * 1024 * 1024,
+      speedBytesPerSec: undefined,
+      etaSeconds: undefined,
+    };
+    await render(<CatalogItemCard item={byId("qwen3-0.6b-q4km")} row={row} {...baseProps} />);
+    const metric = await screen.findByText(/100 MiB \/ 378 MiB/);
+    const metricStyle = StyleSheet.flatten(metric.props.style);
+    expect(metricStyle?.flexShrink).toBe(1);
+    expect(metricStyle?.minWidth).toBe(0);
+    const rowStyle = StyleSheet.flatten(metric.parent?.props.style);
+    expect(rowStyle?.flexWrap).toBe("wrap");
+    expect(rowStyle?.justifyContent).toBe("space-between");
   });
 });

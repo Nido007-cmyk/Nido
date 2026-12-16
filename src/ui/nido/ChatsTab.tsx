@@ -16,6 +16,7 @@ import type { Colors } from "../theme/colors";
 import type { NidoScreenStyles } from "../NidoScreen.styles";
 import { type P2PContact } from "../../p2p/store";
 import type { useTranslation } from "react-i18next";
+import { kitColors } from "../kit/colors";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
@@ -42,7 +43,7 @@ export function renderChatsTab(ctx: ChatsTabContext) {
       {contacts.length === 0 ? (
         <View style={[styles.card, styles.emptyCard]}>
           <NidoMascot role="guide" size={100} />
-          <Text style={styles.cardTitle}>{t("nido.noContactsTitle")}</Text>
+          <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.noContactsTitle")}</Text>
           <Text style={styles.paragraph}>{t("nido.noContactsBody")}</Text>
         </View>
       ) : (
@@ -59,7 +60,7 @@ export function renderChatsTab(ctx: ChatsTabContext) {
                 styles.statusDot,
                 {
                   backgroundColor: online.has(c.pkHex.toLowerCase())
-                    ? colors.emerald[500]
+                    ? kitColors(colors.id).accent
                     : colors.text.dim,
                 },
               ]}
@@ -77,11 +78,11 @@ export function renderChatsTab(ctx: ChatsTabContext) {
         ))
       )}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.howItWorksTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.howItWorksTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.howItWorksBody")}</Text>
       </View>
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("nido.troubleshootTitle")}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.troubleshootTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.troubleshootBody")}</Text>
       </View>
     </ScrollView>

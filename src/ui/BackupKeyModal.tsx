@@ -33,9 +33,11 @@ import { View, Text, StyleSheet, BackHandler, ScrollView } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import { makeSurfaces } from "./theme/surfaces";
 import { copySecret } from "../utils/secretClipboard";
 import { useSecureScreen } from "./useSecureScreen";
+import { scaledFont } from "./theme/scaledFont";
 
 export interface BackupKeyModalProps {
   /** La clave a mostrar; null = modal cerrado. */
@@ -47,6 +49,7 @@ export interface BackupKeyModalProps {
 
 export function BackupKeyModal({ dek, dest, onClose }: BackupKeyModalProps) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -99,7 +102,7 @@ export function BackupKeyModal({ dek, dest, onClose }: BackupKeyModalProps) {
     scrollContent: { gap: 4 },
     modalTitle: { ...typography.ui.title, fontWeight: "700", marginBottom: 8 },
     modalText: { ...typography.ui.body },
-    dekText: { fontSize: 13, fontFamily: "monospace", lineHeight: 18 },
+    dekText: { fontSize: scaledFont(typography, 13), fontFamily: "monospace", lineHeight: scaledFont(typography, 18) },
     modalButtons: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 16 },
     copiedNote: { ...typography.ui.body, marginTop: 12, fontWeight: "600" },
   });
@@ -141,7 +144,7 @@ export function BackupKeyModal({ dek, dest, onClose }: BackupKeyModalProps) {
         <Text
           style={[
             styles.modalText,
-            { color: colors.crimson[500], fontWeight: "bold" },
+            { color: kc.dangerText, fontWeight: "bold" },
           ]}
         >
           {"\n"}

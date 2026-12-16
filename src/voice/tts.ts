@@ -42,7 +42,16 @@ export function speechLocaleFor(appLanguage: string | null | undefined): string 
   return SPEECH_LOCALES[base] ?? "en-US";
 }
 
-const voiceCache = new Map<string, string | null>();
+// Auditoría 2026-12-15 (MF14): solo se guarda una voz ENCONTRADA. Al
+// arrancar, el motor TTS de Android puede devolver la lista vacía o fallar
+// mientras se inicia; guardar ese «ninguna» dejaba la app leyendo con la
+// voz por defecto (quizá de red) hasta reiniciarla.
+const voiceCache = new Map<string, string>();
+
+/** Solo para tests. */
+export function __resetVoiceCacheForTests(): void {
+  voiceCache.clear();
+}
 
 /** Lo que chooseVoice lee de cada voz (el Voice de expo-speech). */
 export interface VoiceLike {
@@ -81,14 +90,13 @@ export function chooseVoice(voices: readonly VoiceLike[], locale: string): strin
 /** Elige la mejor voz del idioma de lectura disponible en el dispositivo. */
 async function pickVoice(locale: string): Promise<string | undefined> {
   const cached = voiceCache.get(locale);
-  if (cached !== undefined) return cached ?? undefined;
+  if (cached !== undefined) return cached;
   try {
     const voices = await Speech.getAvailableVoicesAsync();
     const pick = chooseVoice(voices, locale);
-    voiceCache.set(locale, pick);
+    if (pick) voiceCache.set(locale, pick);
     return pick ?? undefined;
   } catch {
-    voiceCache.set(locale, null);
     return undefined;
   }
 }
@@ -107,7 +115,38 @@ export function cleanForSpeech(text: string): string {
     .replace(/\n{2,}/g, ". ")
     .replace(/\s{2,}/g, " ")
     .trim()
-    .slice(0, 2000);
+    // Tope de seguridad muy por encima de una respuesta normal. Antes era
+    // 2000 y la lectura se cortaba a media frase (auditoría 2026-12-15,
+    // MF13); ahora el texto se lee entero en trozos (splitForSpeech).
+    .slice(0, MAX_SPOKEN_CHARS);
+}
+
+/** Lo más largo que se llega a leer de una respuesta. */
+export const MAX_SPOKEN_CHARS = 20_000;
+/** Android no acepta más de 4000 caracteres por llamada; queda margen. */
+const SPEECH_CHUNK_CHARS = 3_500;
+
+/**
+ * Auditoría 2026-12-15 (MF13): parte el texto en trozos que el motor
+ * acepta, cortando en un final de frase (o, si no hay, en un espacio)
+ * para que la lectura no se trabe a media palabra.
+ */
+export function splitForSpeech(text: string, max: number = SPEECH_CHUNK_CHARS): string[] {
+  const out: string[] = [];
+  let rest = text.trim();
+  while (rest.length > max) {
+    const window = rest.slice(0, max);
+    let cut = Math.max(window.lastIndexOf(". "), window.lastIndexOf("? "), window.lastIndexOf("! "));
+    if (cut > max / 2) cut += 1;
+    else {
+      cut = window.lastIndexOf(" ");
+      if (cut < max / 2) cut = max;
+    }
+    out.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
 }
 
 /**
@@ -133,15 +172,25 @@ export async function speakAloud(text: string, onEnd?: () => void): Promise<void
     await Speech.stop();
     const locale = speechLocaleFor(i18n.language);
     const voice = await pickVoice(locale);
-    Speech.speak(clean, {
-      language: locale,
-      voice,
-      rate: 1.0,
-      pitch: 1.0,
-      onDone: end,
-      onStopped: end,
-      onError: end,
-    });
+    // Auditoría 2026-12-15 (MF13): un trozo tras otro; parar o un error
+    // en cualquiera termina la lectura entera.
+    const chunks = splitForSpeech(clean);
+    const speakChunk = (i: number) => {
+      Speech.speak(chunks[i], {
+        language: locale,
+        voice,
+        rate: 1.0,
+        pitch: 1.0,
+        onDone: () => {
+          if (ended) return;
+          if (i + 1 < chunks.length) speakChunk(i + 1);
+          else end();
+        },
+        onStopped: end,
+        onError: end,
+      });
+    };
+    speakChunk(0);
   } catch {
     // TTS no disponible: se ignora en silencio, el texto sigue visible.
     end();

@@ -2,16 +2,16 @@
   "expo": {
     "name": "NIDO",
     "slug": "nido-app",
-    "version": "0.1.145",
+    "version": "0.1.148",
     "orientation": "portrait",
     "icon": "./assets/icon-nido.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "package": "team.nido.app",
-      "versionCode": 146,
+      "versionCode": 149,
       "allowBackup": false,
       "permissions": [
         "android.permission.BLUETOOTH",
@@ -88,10 +88,14 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon-nido.png",
+          "image": "./assets/splash-nido.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#080C14"
+          "backgroundColor": "#F6F4EF",
+          "dark": {
+            "image": "./assets/splash-nido.png",
+            "backgroundColor": "#0E1411"
+          }
         }
       ],
       "./plugins/withReleaseSigning",

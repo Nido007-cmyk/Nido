@@ -199,7 +199,7 @@ describe("runContactAction", () => {
     const { d } = deps({ contacts: [{ name: "Rubén Díaz", phones: ["+52 55 1234 5678"] }] });
     const out = await runContactAction({ kind: "find", query: "Ruben", lang: "es" }, d);
     expect(out.response).toContain("Encontré esto en tus contactos");
-    expect(out.response).toContain("Rubén Díaz — +52 55 1234 5678");
+    expect(out.response).toContain("Rubén Díaz: +52 55 1234 5678");
   });
 
   it("sin nombre pregunta cuál buscar (no vuelca la agenda)", async () => {

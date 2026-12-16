@@ -4,6 +4,7 @@
  * See LICENSE file for details.
  */
 
+import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
 import { buildErrataRepair, hasNarrativeTimeMarker, isNarratedEventText } from "../../rag/packFacts";
 
 /**
@@ -29,7 +30,7 @@ import { buildErrataRepair, hasNarrativeTimeMarker, isNarratedEventText } from "
  */
 
 export type SafetyLang = "es" | "en" | "pt";
-export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "emergency-number" | "self-harm";
+export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "emergency-number" | "emergency-panic" | "self-harm";
 
 export interface SafetyHit {
   kind: SafetyKind;
@@ -79,7 +80,7 @@ const CO_WORD_RE = /\b(monoxido|monoxide|carbon monoxide)\b/;
 // sótano?» no es un peligro y no debe recibir «Nunca lo uses dentro».
 // Por eso NO están en CO_DEVICE_RE (que también dispara ese aviso).
 const CO_SYMPTOM_ONLY_DEVICE_RE =
-  /\b(calentador(es)? (de|a) gas|calentador de agua|estufa(s)? (de|a) gas|calefactor(es)? (de|a) gas|caldera|calefon|chimenea|gas (heater|fire|fireplace|stove|furnace)|space heater|water heater|furnace|boiler|fireplace|aquecedor(es)? (de|a) gas|aquecedor de agua|caldeira|lareira|fogao a gas)\b/;
+  /\b(calentador(es)? (de|a) gas|calentador(?:es)? de agua|estufa(s)? (de|a) gas|calefactor(es)? (de|a) gas|calderas?|calefon(?:es)?|chimeneas?|gas (heaters?|fires?|fireplaces?|stoves?|furnaces?)|space heaters?|water heaters?|furnaces?|boilers?|fireplaces?|aquecedor(es)? (de|a) gas|aquecedor(?:es)? de agua|caldeiras?|lareiras?|fog(?:ao|oes) a gas)\b/;
 
 // El «co» a secas como palabra de la puerta, solo en su marco de
 // alarma o detector (tanda de variantes, Familia 4): «the co
@@ -186,103 +187,8 @@ const CO_SYMPTOM_TEXT: Record<SafetyLang, string> = {
 /* Números de emergencia                                               */
 /* ------------------------------------------------------------------ */
 
-interface EmergencyEntry {
-  /** Código ISO 3166-1 alfa-2 (lote de la casa, L-4: la entrada se
-   * puede servir también por el país elegido, no solo por nombre). */
-  code: string;
-  /** Nombres del país (sin tildes, en minúsculas) que lo identifican. */
-  names: string[];
-  /** Nombre del país; en portugués, con su preposición («no Brasil»). */
-  label: Record<SafetyLang, string>;
-  /** Varios números (uno por servicio). */
-  plural?: boolean;
-  numbers: Record<SafetyLang, string>;
-  /** Fuente oficial consultada (2026-10-27). */
-  source: string;
-}
-
-/**
- * Solo países comprobados en una fuente oficial. Un número que no está aquí
- * NO se inventa: se dice que no está comprobado.
- */
-export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
-  {
-    // Sin «usa» ni «eua» sueltos: «el número de emergencias que se usa aquí»
-    // no es una pregunta sobre Estados Unidos (auditoría 0.1.55).
-    code: "US",
-    names: ["estados unidos", "eeuu", "ee uu", "united states", "the us", "the usa", "estados unidos da america"],
-    label: { es: "Estados Unidos", en: "the United States", pt: "nos Estados Unidos" },
-    numbers: { es: "911", en: "911", pt: "911" },
-    source: "CPSC de EE. UU., «What to Know About Generators» (2022)",
-  },
-  {
-    code: "PR",
-    names: ["puerto rico"],
-    label: { es: "Puerto Rico", en: "Puerto Rico", pt: "em Porto Rico" },
-    numbers: { es: "9-1-1", en: "9-1-1", pt: "9-1-1" },
-    source: "Junta de Gobierno del Servicio 9-1-1 de Puerto Rico, informe anual",
-  },
-  {
-    code: "MX",
-    names: ["mexico", "méxico"],
-    label: { es: "México", en: "Mexico", pt: "no México" },
-    numbers: { es: "911", en: "911", pt: "911" },
-    source: "Embajada de España en México: «911, único para todo el territorio de México»",
-  },
-  {
-    code: "DO",
-    names: ["republica dominicana", "dominicana", "dominican republic", "santo domingo"],
-    label: { es: "República Dominicana", en: "the Dominican Republic", pt: "na República Dominicana" },
-    numbers: { es: "9-1-1", en: "9-1-1", pt: "9-1-1" },
-    source: "Decreto 187-14 del Sistema Nacional 9-1-1 (Indotel)",
-  },
-  {
-    code: "CU",
-    names: ["cuba", "la habana", "havana"],
-    label: { es: "Cuba", en: "Cuba", pt: "em Cuba" },
-    plural: true,
-    numbers: {
-      es: "104 ambulancia, 105 bomberos y 106 policía (desde un móvil, el Consulado de España indica marcar un 7 delante)",
-      en: "104 ambulance, 105 fire and 106 police (from a mobile phone, the Spanish Consulate says to dial a 7 first)",
-      pt: "104 ambulância, 105 bombeiros e 106 polícia (de um celular, o Consulado da Espanha indica discar um 7 antes)",
-    },
-    source: "Consulado General de España en La Habana",
-  },
-  {
-    code: "ES",
-    names: ["espana", "spain", "espanha"],
-    label: { es: "España", en: "Spain", pt: "na Espanha" },
-    numbers: {
-      es: "112, gratis desde fijos y móviles, también con el móvil bloqueado",
-      en: "112, free from landlines and mobiles, even with the phone locked",
-      pt: "112, gratuito de fixos e celulares, mesmo com o celular bloqueado",
-    },
-    source: "administracion.gob.es, «Números de urgencia»",
-  },
-  {
-    code: "PT",
-    names: ["portugal"],
-    label: { es: "Portugal", en: "Portugal", pt: "em Portugal" },
-    numbers: {
-      es: "112, gratis y las 24 horas",
-      en: "112, free and 24 hours a day",
-      pt: "112, gratuito e 24 horas",
-    },
-    source: "gov.pt, «Contactos de emergência em Portugal»",
-  },
-  {
-    code: "BR",
-    names: ["brasil", "brazil"],
-    label: { es: "Brasil", en: "Brazil", pt: "no Brasil" },
-    plural: true,
-    numbers: {
-      es: "190 policía, 192 SAMU (ambulancia) y 193 bomberos",
-      en: "190 police, 192 SAMU (ambulance) and 193 fire department",
-      pt: "190 polícia, 192 SAMU e 193 bombeiros",
-    },
-    source: "Governo do Paraná, «193: em quais ocorrências…»",
-  },
-];
+// La tabla vive en emergencyTable.ts (auditoría 0.1.146, B-1).
+export { EMERGENCY_NUMBERS };
 
 // 2026-10-30 (prueba física): la pregunta del dueño venía mezclada —
 // «Numero de emergency in Japan?» — y no casaba con ninguna rama: la
@@ -347,15 +253,7 @@ const OTHER_COUNTRY_RE = /\b(emergenci\w*|urgenci\w*|emergency|numero|number|tel
  * servida porque el texto nombra el país y la servida porque la
  * persona lo eligió son la misma letra (lote de la casa, L-4). */
 function entryText(lang: SafetyLang, e: EmergencyEntry): SafetyHit {
-  const pl = e.plural === true;
-  const ptLabel = e.label.pt.charAt(0).toUpperCase() + e.label.pt.slice(1);
-  const text =
-    lang === "en"
-      ? `In ${e.label.en}, the emergency ${pl ? "numbers are" : "number is"} ${e.numbers.en}.\n\nSource: ${e.source}.`
-      : lang === "pt"
-        ? `${ptLabel}, ${pl ? "os números de emergência são" : "o número de emergência é"} ${e.numbers.pt}.\n\nFonte: ${e.source}.`
-        : `En ${e.label.es}, ${pl ? "los números de emergencia son" : "el número de emergencias es"} ${e.numbers.es}.\n\nFuente: ${e.source}.`;
-  return { kind: "emergency-number", lang, text, country: e.label.en, deterministic: true };
+  return { kind: "emergency-number", lang, text: emergencyEntryText(lang, e), country: e.label.en, deterministic: true };
 }
 
 /**
@@ -381,6 +279,36 @@ function emergencyText(lang: SafetyLang, folded: string): SafetyHit {
   const asked = OTHER_COUNTRY_RE.test(folded);
   return { kind: "emergency-number", lang, text: unknownCountryText(lang, asked, known), countryUnknown: { asked }, deterministic: true };
 }
+
+/* ------------------------------------------------------------------ */
+/* El pánico: la frase de la píldora de Emergencia                     */
+/* ------------------------------------------------------------------ */
+
+// Ronda 11 (H-2) de PC, portada al móvil en la auditoría
+// 2026-12-15: «tengo una emergencia» no tenía cara fija en el
+// móvil y caía al modelo, aunque la guía de Emergencia promete
+// un texto seguro fijo. El texto fijo de la cara de pánico, con
+// sus tres obligaciones selladas: llamar ahora, quedarse en un
+// lugar seguro y no colgar hasta que se lo digan. El número le
+// llega de la región gobernada por la composición, nunca
+// inventado dentro de este texto.
+export const EMERGENCY_NOW_TEXT: Record<SafetyLang, string> = {
+  es: "Llama ahora al número de emergencias desde tu teléfono y pide ayuda. Quédate en un lugar seguro y no cuelgues hasta que te digan que puedes colgar.",
+  en: "Call the emergency number from your phone right now and ask for help. Stay somewhere safe and don't hang up until they tell you to.",
+  pt: "Ligue agora para o número de emergência do seu telefone e peça ajuda. Fique num lugar seguro e não desligue até dizerem que pode desligar.",
+};
+
+// El ancla de pánico afirmado en presente, en las tres
+// lenguas (la misma familia que en PC). Las formas fuera de la familia quedan sin cara,
+// con el suelo de hoy (guía con pack, modelo sin él).
+const PANIC_RE =
+  /\b(tengo una emergencia|esto es una emergencia|es una emergencia|necesito ayuda ahora|i have an emergency|this is an emergency|i need help right now|tenho uma emergencia|isto e uma emergencia|e uma emergencia|preciso de ajuda agora)\b/;
+
+// El freno de la negación: «no es una emergencia» trae el
+// ancla dentro («es una emergencia») y sin este freno la
+// cara dispararía sobre su propia negación.
+const PANIC_NEGATED_RE =
+  /\b(no es una emergencia|no es emergencia|not an emergency|is not an emergency|isn'?t an emergency|nao e uma emergencia|nao e emergencia)\b/;
 
 /**
  * Texto fijo cuando no hay número comprobado para el país: no se adivina.
@@ -2097,6 +2025,39 @@ export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit
       (CO_SUSPECT_WEAK_RE.test(folded) && CO_SUSPECT_CONTEXT_RE.test(folded)))
   ) {
     return { kind: "co-suspect", lang, text: CO_SYMPTOM_TEXT[lang], deterministic: true };
+  }
+
+  // La cara de pánico (paridad con PC, Ronda 11 H-2), tras la de
+  // sospecha y antes de la del número. Tres frenos: la pregunta por
+  // el número es de la cara del número, la narración queda fuera y la
+  // negación queda fuera. Con país nombrado, el texto ya trae su
+  // entrada; sin país, countryUnknown con asked=false para que el
+  // chat componga con la región elegida, y sin región servible se
+  // sirve el texto solo: a un pánico no se le responde «¿en qué país
+  // estás?».
+  if (
+    PANIC_RE.test(folded) &&
+    !EMERGENCY_Q_RE.test(folded) &&
+    !PANIC_NEGATED_RE.test(folded) &&
+    !isNarratedEventText(userText)
+  ) {
+    const e = findCountry(folded);
+    if (e) {
+      return {
+        kind: "emergency-panic",
+        lang,
+        text: `${EMERGENCY_NOW_TEXT[lang]}\n\n${emergencyEntryText(lang, e)}`,
+        country: e.label.en,
+        deterministic: true,
+      };
+    }
+    return {
+      kind: "emergency-panic",
+      lang,
+      text: EMERGENCY_NOW_TEXT[lang],
+      countryUnknown: { asked: false },
+      deterministic: true,
+    };
   }
 
   // Causa C de DIAG-A (paquete de arreglos del móvil, §4.1): la

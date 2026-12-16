@@ -130,9 +130,9 @@ export async function resolveActiveModel(kind: "llm" | "embedding"): Promise<Cat
  * memoria, corrupción, ausencia — siga saliendo del mensaje original.
  */
 export function embeddingLoadFailureNote(label: string, message: string): string {
-  return `Search model (${label}) failed to load — ${message}`;
+  return `Search model (${label}) failed to load: ${message}`;
 }
 
 export function llmLoadFailureNote(label: string, message: string): string {
-  return `Chat model (${label}) failed to load — ${message}`;
+  return `Chat model (${label}) failed to load: ${message}`;
 }

@@ -42,6 +42,7 @@ import type {
 import {
   createReceiveSession,
   addChunk,
+  isValidChunk,
   reassembleChunks,
   isValidAdvertisement,
   hashPackData,
@@ -554,18 +555,16 @@ class PackShareService {
     // Sin aceptación del usuario no se guarda nada.
     if (!this.acceptedReceives.has(sessionId)) return;
 
-    const chunk = data.chunk as PackChunk;
-    if (!chunk || typeof chunk !== "object") return;
+    const chunk = data.chunk;
+    // Auditoría 2026-12-15 (MS5): índice, total, base64 y longitud exacta
+    // contra el anuncio. El contenido se verifica al final con el hash del
+    // pack entero (handleComplete), no trozo a trozo.
+    if (!isValidChunk(chunk, session.advertisement)) return;
 
-    // Validar el chunk básicamente
-    if (chunk.packId !== session.packId) return;
-    if (typeof chunk.index !== "number" || chunk.index < 0) return;
-    if (chunk.index >= session.advertisement.chunkCount) return;
-
-    // addChunk verifica el hash del chunk y previene duplicados
+    // addChunk rechaza los índices repetidos (no se sobrescribe nada).
     const complete = await addChunk(session, chunk);
-    // Si el chunk fue inválido o duplicado, addChunk retorna false y no se confirma
-    // Verificamos si realmente se almacenó
+    // Solo se confirma un índice que de verdad está guardado (un repetido
+    // se vuelve a confirmar por si se perdió el primer acuse).
     if (!session.received.has(chunk.index)) return;
 
     // Enviar ACK

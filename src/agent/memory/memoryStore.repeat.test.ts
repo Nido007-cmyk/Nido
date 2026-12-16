@@ -44,6 +44,7 @@ import {
   getMemoryDb,
   clearMemoryDb,
   saveReminder,
+  saveReminderWithStatus,
   listReminders,
   getDueReminders,
   completeReminder,
@@ -102,6 +103,17 @@ afterEach(() => {
   setSecureDbTestDriver(null);
   for (const d of tmpDirs) rmSync(d, { recursive: true, force: true });
   tmpDirs = [];
+});
+
+describe("auditoría 2026-12-15 (MF12): el duplicado se distingue del recién creado", () => {
+  it("la segunda vez devuelve el mismo, marcado como no creado", async () => {
+    const due = new Date(2026, 9, 14, 9, 0).toISOString();
+    const a = await saveReminderWithStatus({ text: "pagar la luz", dueAt: due });
+    const b = await saveReminderWithStatus({ text: "Pagar la luz ", dueAt: due });
+    expect(a.created).toBe(true);
+    expect(b.created).toBe(false);
+    expect(b.reminder.id).toBe(a.reminder.id);
+  });
 });
 
 describe("0.1.32: recordatorios repetidos en la base", () => {

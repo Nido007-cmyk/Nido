@@ -17,6 +17,7 @@ import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
@@ -60,6 +61,7 @@ async function runDiagnostics(): Promise<SecurityDiagnostics> {
 
 export function SecurityStatusCard() {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -89,7 +91,7 @@ export function SecurityStatusCard() {
   };
 
   const stateColor = (s: VerifyState) =>
-    s === "verified" ? colors.emerald[600] : s === "failed" ? colors.crimson[500] : colors.amber[600];
+    s === "verified" ? kc.accentText : s === "failed" ? kc.dangerText : kc.warningText;
 
   const rows: { label: string; state: VerifyState; detail?: string }[] = result
     ? [
@@ -127,7 +129,7 @@ export function SecurityStatusCard() {
       {result && vaultOn !== null ? (
         <View style={styles.row}>
           <Text style={styles.rowLabel}>{t("securityStatus.vault")}</Text>
-          <Text style={[styles.rowState, { color: vaultOn ? colors.emerald[600] : colors.amber[600] }]}>
+          <Text style={[styles.rowState, { color: vaultOn ? kc.accentText : kc.warningText }]}>
             {vaultOn ? t("securityStatus.vaultOn") : t("securityStatus.vaultOff")}
           </Text>
         </View>
@@ -144,7 +146,7 @@ export function SecurityStatusCard() {
         accessibilityLabel={t("securityStatus.run")}
       >
         {busy ? (
-          <ActivityIndicator color={colors.text.accentEmerald} />
+          <ActivityIndicator color={kc.accent} />
         ) : (
           <Text style={styles.buttonText}>{t("securityStatus.run")}</Text>
         )}

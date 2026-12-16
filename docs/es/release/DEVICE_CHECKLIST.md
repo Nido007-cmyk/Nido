@@ -116,7 +116,7 @@ F-Droid (decisión D8) los va a señalar:
   ya su propio APK. Nota original:
   `classes*.dex` contiene `com/google/firebase` (messaging, installations,
   datatransport) y `com/google/android/gms`. Sin entrada en el manifiesto
-  quedan inertes, pero el escáner de F-Droid marca las librerías no libres.
+  quedan inertes, pero el escáner de F-Droid marca las bibliotecas no libres.
   Quitarlas exige excluir `firebase-messaging` de expo-notifications en
   Gradle y comprobar que R8 sigue compilando. Hace falta un build Android
   de prueba. Abierto. El inventario completo (expo-notifications trae

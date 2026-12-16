@@ -7,8 +7,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "./components/Pressable";
+import { type DisplayLang, displayLang, formatBytes } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
@@ -22,12 +24,10 @@ import {
 } from "../services/packImporter";
 import { activeEmbeddingModel } from "../rag/embeddingSwitch";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
-function formatMB(bytes: number): string {
-  if (bytes <= 0) return "0 MB";
-  return bytes >= 1024 * 1024 * 1024
-    ? `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
-    : `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
+function formatMB(bytes: number, lang: DisplayLang): string {
+  return formatBytes(bytes, lang, 1);
 }
 
 /** A.3 chain for each rejection reason (too-large interpolates its cap). */
@@ -51,8 +51,10 @@ const REJECTION_KEYS: Record<PackImportRejectionReason, string> = {
  */
 export function ImportedPacksSection() {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const [items, setItems] = useState<ImportedPackItem[]>([]);
   const [busy, setBusy] = useState(false);
   // 0.1.87 (pieza 4): la huella del modelo de búsqueda activo, para
@@ -148,7 +150,7 @@ export function ImportedPacksSection() {
               {t("packImport.signedBy", { origin: PACK_ORIGIN_LABEL[item.origin] })}
             </Text>
             <Text style={styles.meta}>
-              {formatMB(item.sizeBytes)} • {item.filename}
+              {formatMB(item.sizeBytes, lang)} • {item.filename}
             </Text>
             {item.embeddingModelSha256 && activeSha256 && item.embeddingModelSha256 !== activeSha256 ? (
               <Text style={styles.otherModelNote}>{t("multilingual.packOtherModel")}</Text>
@@ -171,7 +173,7 @@ export function ImportedPacksSection() {
           disabled={busy}
         >
           {busy ? (
-            <ActivityIndicator size="small" color={colors.text.accentEmerald} />
+            <ActivityIndicator size="small" color={kc.accent} />
           ) : (
             <Text style={styles.addBtnText}>{t("packImport.addButton")}</Text>
           )}
@@ -181,11 +183,12 @@ export function ImportedPacksSection() {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) =>
-  StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
     sectionHeading: {
       fontFamily: fontFamilies.sans,
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
       fontWeight: "700",
       // 0.1.118 (UI nueva): minúscula de frase, nada en MAYÚSCULAS.
       letterSpacing: 0.2,
@@ -208,7 +211,7 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     signedBy: {
       ...typography.mono.xs,
-      color: colors.text.accentEmerald,
+      color: k.accentText,
       fontWeight: "700",
     },
     meta: {
@@ -221,6 +224,9 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     removeBtn: {
       alignSelf: "flex-start",
+      // Auditoría 2026-12-15 (MA7): zona táctil mínima de 48.
+      minHeight: 48,
+      justifyContent: "center",
       paddingVertical: 6,
       paddingHorizontal: 10,
       borderRadius: radii.sm,
@@ -228,24 +234,25 @@ const getStyles = (colors: Colors, typography: Typography) =>
     },
     removeBtnText: {
       ...typography.ui.caption,
-      color: colors.crimson[400],
+      color: k.dangerText,
       fontWeight: "600",
     },
     addBtn: {
-      backgroundColor: colors.emerald.bgSubtle,
-      borderColor: colors.emerald.border,
+      backgroundColor: k.accentSoft,
+      borderColor: k.accent,
       borderWidth: 1,
       borderRadius: 9999,
       paddingHorizontal: 14,
       paddingVertical: 8,
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: "center",
       alignItems: "center",
     },
     addBtnText: {
       ...typography.ui.titleSm,
-      fontSize: 12,
-      color: colors.text.accentEmerald,
+      fontSize: scaledFont(typography, 12),
+      color: k.accentText,
     },
     disabled: { opacity: 0.4 },
   });
+};

@@ -56,10 +56,16 @@ const RULES: Array<{ re: RegExp; key: string; group?: string }> = [
   { re: /NidoMessenger invalidado por Clear All Data/i, key: "sessionInvalidated" },
   { re: /Versión de protocolo no soportada|HELLO de versión desconocida/i, key: "versionMismatch" },
   { re: /El Bluetooth está apagado/i, key: "bluetoothOff" },
+  // Auditoría 2026-12-15 (MA3): mensajes del transporte que llegaban crudos.
+  { re: /^Wi-Fi local no disponible/i, key: "lanUnavailable" },
+  { re: /El servidor Bluetooth no quedó escuchando/i, key: "btServerDown" },
   { re: /Bluetooth no disponible|Ni Bluetooth ni Wi-Fi local están disponibles|sin radio/i, key: "noRadio" },
   { re: /permiso|permission|BLUETOOTH_CONNECT/i, key: "permission" },
   { re: /Handshake duplicado|Handshake simultáneo/i, key: "alreadyConnected" },
   { re: /db locked|database is locked|SQLITE_BUSY/i, key: "busy" },
+  // MA3: un frame del otro NIDO que no se pudo procesar (antes caía al
+  // genérico con el texto técnico entre paréntesis).
+  { re: /^Frame de /, key: "badFrame" },
   {
     re: /Handshake agotado|handshake|HELLO|socket|stream|read failed|write failed|timeout|timed out|ECONN|EHOSTUNREACH|refused|Conexión cerrada|Sin conexión con|No se pudo conectar|NPE interno|Peer no conectado|Sin peer enlazado|Discovery detenido|Desconectado/i,
     key: "connection",
@@ -83,6 +89,27 @@ export function describeP2PError(e: unknown): P2PErrorText {
   const byCode = CODE_RULES[codeOf(e)];
   if (byCode) return { key: `nido.errors.${byCode}` };
   return { key: "nido.errors.generic", vars: { detail: msg || "?" } };
+}
+
+/**
+ * Avisos del transporte (no son errores): Bluetooth sin permiso o caído
+ * mientras se usa Wi-Fi local, y el aviso de visibilidad. Auditoría
+ * 2026-12-15 (MA3): llegaban en español crudo a usuarios en inglés o
+ * portugués. Lo desconocido pasa por describeP2PError.
+ */
+const INFO_RULES: Array<{ re: RegExp; key: string }> = [
+  { re: /^Sin permisos de Bluetooth: se usará solo Wi-Fi local/, key: "btNoPermissionLan" },
+  { re: /^El servidor Bluetooth no quedó escuchando.*Wi-Fi local mientras tanto/, key: "btServerDownLan" },
+  { re: /^Bluetooth no disponible \(.*\): se usa Wi-Fi local/s, key: "btUnavailableLan" },
+  { re: /^Ojo: durante 2 minutos tu teléfono será visible por Bluetooth/, key: "discoverable" },
+];
+
+export function describeP2PInfo(e: unknown): P2PErrorText {
+  const msg = message(e).trim();
+  for (const rule of INFO_RULES) {
+    if (rule.re.test(msg)) return { key: `nido.info.${rule.key}` };
+  }
+  return describeP2PError(e);
 }
 
 /** Convenience for screens: `p2pErrorText(e, t)`. */

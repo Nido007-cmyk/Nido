@@ -32,10 +32,9 @@ import {
   Text,
   View,
 } from "react-native";
-import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
-import { useTheme } from "./theme";
-import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
+import { Banner, Button, radius, space, useKit } from "./kit";
+import { NidoIcon } from "./components/icons/NidoIcon";
 import { KeyLossError } from "../privacy/keyManager";
 import { recoverFromKeyLoss } from "../security/secureDatabase";
 import { userFacingError } from "./userFacingError";
@@ -46,7 +45,6 @@ import {
   type RecoveryAction,
   type RecoveryPhase,
 } from "./keyLossRecovery";
-import { fontFamilies } from "./theme/typography";
 
 export interface KeyLossRecoveryScreenProps {
   /** The typed contract — consumed, never re-derived. */
@@ -63,7 +61,7 @@ export function KeyLossRecoveryScreen({
   onRetryCheck,
 }: KeyLossRecoveryScreenProps) {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const kit = useKit();
   const [phase, setPhase] = useState<RecoveryPhase>("explaining");
   const [failure, setFailure] = useState<string | null>(null);
   const vm = buildKeyLossViewModel(error);
@@ -89,95 +87,67 @@ export function KeyLossRecoveryScreen({
     }
   };
 
+  // UI común: la pantalla usa el kit (papel, tinta y botones del tema en
+  // curso). Empezar la recuperación es primario; confirmarla es peligro
+  // (carmesí), porque archiva las bases cifradas.
   return (
     <ScrollView
       contentContainerStyle={styles.centered}
-      style={{ backgroundColor: colors.bg.surface }}
+      style={{ backgroundColor: kit.c.bgPage }}
     >
-      <Text style={[styles.title, { color: colors.text.primary }]}>
+      <View style={[styles.badge, { backgroundColor: kit.c.warningSoft }]}>
+        <NidoIcon name="lock" size={28} color={kit.c.warningIcon} />
+      </View>
+      <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.center, styles.gapL, { color: kit.c.textPrimary }]}>
         {t(vm.copy.title)}
       </Text>
-
-      <Text style={[styles.body, { color: colors.text.secondary }]}>
+      <Text style={[kit.text("body"), styles.center, styles.gapM, { color: kit.c.textSecondary }]}>
         {t(vm.copy.whatHappened)}
       </Text>
 
-      <Text style={[styles.sectionLabel, { color: colors.text.secondary }]}>
-        {t(vm.copy.databasesFound)}
-      </Text>
-      <View style={styles.dbList}>
+      <View style={[styles.dbCard, { backgroundColor: kit.c.cardBg, borderColor: kit.c.cardBorder }]}>
+        <Text style={[kit.text("label"), styles.gapS, { color: kit.c.textSecondary }]}>
+          {t(vm.copy.databasesFound)}
+        </Text>
         {vm.databases.map((name) => (
-          <Text key={name} style={[styles.dbName, { color: colors.amber[400] }]}>
-            • {name}
-          </Text>
+          <View key={name} style={styles.dbRow}>
+            <NidoIcon name="memory" size={16} color={kit.c.iconInk} />
+            <Text style={[kit.text("mono"), styles.dbName, { color: kit.c.textPrimary }]}>{name}</Text>
+          </View>
         ))}
       </View>
 
-      <Text style={[styles.body, { color: colors.text.secondary }]}>
+      <Text style={[kit.text("body"), styles.center, styles.gapM, { color: kit.c.textSecondary }]}>
         {t(vm.copy.notDeleted)}
       </Text>
-      <Text style={[styles.warning, { color: colors.crimson[400] }]}>
-        {t(vm.copy.cannotRecoverKey)}
-      </Text>
+      <Banner tone="warning" message={t(vm.copy.cannotRecoverKey)} />
 
       {phase === "explaining" && (
         <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t(vm.copy.startRecovery)}
-            onPress={() => go("begin")}
-            style={[styles.button, { backgroundColor: colors.emerald[500] }]}
-          >
-            <Text style={[styles.buttonText, { color: colors.text.inverse }]}>{t(vm.copy.startRecovery)}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t(vm.copy.checkAgain)}
-            onPress={onRetryCheck}
-            style={[styles.button, styles.secondaryButton, { borderColor: colors.text.secondary }]}
-          >
-            <Text style={[styles.secondaryButtonText, { color: colors.text.primary }]}>
-              {t(vm.copy.checkAgain)}
-            </Text>
-          </Pressable>
+          <Button label={t(vm.copy.startRecovery)} onPress={() => go("begin")} fullWidth />
+          <Button label={t(vm.copy.checkAgain)} onPress={onRetryCheck} variant="secondary" icon="refresh" fullWidth />
         </View>
       )}
 
       {phase === "confirming" && (
         <View style={styles.confirmBox}>
-          <Text style={[styles.confirmTitle, { color: colors.text.primary }]}>
+          <Text accessibilityRole="header" style={[kit.text("title"), styles.center, styles.gapM, { color: kit.c.textPrimary }]}>
             {t(vm.copy.confirmTitle)}
           </Text>
-          <Text style={[styles.body, { color: colors.text.secondary }]}>
+          <Text style={[kit.text("body"), styles.center, styles.gapM, { color: kit.c.textSecondary }]}>
             {t(vm.copy.confirmBody)}
           </Text>
           <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t(vm.copy.confirmButton)}
-              onPress={runRecovery}
-              style={[styles.button, { backgroundColor: colors.crimson[500] }]}
-            >
-              <Text style={[styles.buttonText, { color: colors.text.inverse }]}>{t(vm.copy.confirmButton)}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t(vm.copy.cancel)}
-              onPress={() => go("cancel")}
-              style={[styles.button, styles.secondaryButton, { borderColor: colors.text.secondary }]}
-            >
-              <Text style={[styles.secondaryButtonText, { color: colors.text.primary }]}>
-                {t(vm.copy.cancel)}
-              </Text>
-            </Pressable>
+            <Button label={t(vm.copy.confirmButton)} onPress={runRecovery} variant="danger" fullWidth />
+            <Button label={t(vm.copy.cancel)} onPress={() => go("cancel")} variant="secondary" fullWidth />
           </View>
         </View>
       )}
 
       {phase === "executing" && (
         <View style={styles.actions}>
-          <ActivityIndicator color={colors.emerald[400]} size="large" />
-          <Text style={[styles.body, { color: colors.text.secondary }]}>
+          <ActivityIndicator color={kit.c.accent} size="large" />
+          <Text style={[kit.text("body"), styles.center, { color: kit.c.textSecondary }]}>
             {t(vm.copy.recovering)}
           </Text>
         </View>
@@ -185,30 +155,13 @@ export function KeyLossRecoveryScreen({
 
       {phase === "failed" && (
         <View style={styles.actions}>
-          <Text style={[styles.warning, { color: colors.crimson[400] }]}>
-            {t(vm.copy.recoveryFailed)}
-          </Text>
-          {failure && (
-            <Text style={[styles.body, { color: colors.text.secondary }]}>{failure}</Text>
+          {failure ? (
+            <Banner tone="danger" title={t(vm.copy.recoveryFailed)} message={failure} />
+          ) : (
+            <Banner tone="danger" message={t(vm.copy.recoveryFailed)} />
           )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t(vm.copy.startRecovery)}
-            onPress={() => go("retry")}
-            style={[styles.button, { backgroundColor: colors.emerald[500] }]}
-          >
-            <Text style={[styles.buttonText, { color: colors.text.inverse }]}>{t(vm.copy.startRecovery)}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t(vm.copy.checkAgain)}
-            onPress={onRetryCheck}
-            style={[styles.button, styles.secondaryButton, { borderColor: colors.text.secondary }]}
-          >
-            <Text style={[styles.secondaryButtonText, { color: colors.text.primary }]}>
-              {t(vm.copy.checkAgain)}
-            </Text>
-          </Pressable>
+          <Button label={t(vm.copy.startRecovery)} onPress={() => go("retry")} icon="refresh" fullWidth />
+          <Button label={t(vm.copy.checkAgain)} onPress={onRetryCheck} variant="secondary" fullWidth />
         </View>
       )}
     </ScrollView>
@@ -220,83 +173,41 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "stretch",
     justifyContent: "center",
-    paddingHorizontal: calmSpacing.spacious,
-    paddingVertical: calmSpacing.generous,
+    paddingHorizontal: space[6],
+    paddingVertical: space[8],
   },
-  title: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 24,
-    fontWeight: "700",
-    marginBottom: calmSpacing.comfortable,
-    textAlign: "center",
-  },
-  body: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
-    textAlign: "center",
-    marginBottom: calmSpacing.comfortable,
-    lineHeight: 20,
-  },
-  warning: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
-    fontWeight: "600",
-    textAlign: "center",
-    marginBottom: calmSpacing.comfortable,
-    lineHeight: 20,
-  },
-  sectionLabel: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 13,
-    fontWeight: "700",
-    textAlign: "center",
-    marginBottom: calmSpacing.cozy,
-  },
-  dbList: {
-    alignItems: "center",
-    marginBottom: calmSpacing.comfortable,
-  },
-  dbName: {
-    fontSize: 14,
-    fontFamily: "monospace",
-    marginBottom: calmSpacing.tight,
-  },
-  actions: {
-    alignItems: "stretch",
-    gap: calmSpacing.comfortable,
-    marginTop: calmSpacing.cozy,
-  },
-  confirmBox: {
-    marginTop: calmSpacing.cozy,
-    ...calmShadows.none,
-  },
-  confirmTitle: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "center",
-    marginBottom: calmSpacing.comfortable,
-  },
-  button: {
-    paddingHorizontal: calmSpacing.spacious,
-    paddingVertical: 12,
-    minHeight: 48,
-    borderRadius: calmRadii.pill,
+  center: { textAlign: "center" },
+  gapS: { marginBottom: space[2] },
+  gapM: { marginBottom: space[4] },
+  gapL: { marginBottom: space[5] },
+  badge: {
+    alignSelf: "center",
+    width: 56,
+    height: 56,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: space[4],
   },
-  buttonText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  secondaryButton: {
-    backgroundColor: "transparent",
+  dbCard: {
     borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: space[4],
+    marginBottom: space[4],
   },
-  secondaryButtonText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 15,
-    fontWeight: "600",
+  dbRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[2],
+    paddingVertical: space[1],
+  },
+  dbName: { flexShrink: 1 },
+  actions: {
+    alignItems: "stretch",
+    gap: space[3],
+    marginTop: space[5],
+  },
+  confirmBox: {
+    marginTop: space[5],
   },
 });

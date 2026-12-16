@@ -11,6 +11,7 @@
  * identidad, contactos emparejados y mensajes (bandeja de entrada/salida).
  */
 
+import { DEFAULT_P2P_NAME } from "./defaultNames";
 import { getMemoryDb, getMemoryDbEpoch, writeMemoryTransaction } from "../agent/memory/memoryStore";
 import {
   deleteP2PPrivateKey,
@@ -67,7 +68,7 @@ const P2P_DDL = `
 CREATE TABLE IF NOT EXISTS p2p_identity (
   pk_hex TEXT PRIMARY KEY,
   sk_hex TEXT NOT NULL,
-  name   TEXT NOT NULL DEFAULT 'Mi NIDO',
+  name   TEXT NOT NULL DEFAULT 'NIDO',
   sign_pk_hex TEXT,  -- F-2: spk Ed25519 de NUESTRA identidad (NULL = aún no generada)
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -446,7 +447,7 @@ export async function getIdentity(): Promise<P2PIdentity | null> {
 export async function saveIdentity(publicKey: Uint8Array, secretKey: Uint8Array, name: string): Promise<void> {
   const pkHex = toHex(publicKey);
   const skHex = toHex(secretKey);
-  const label = name.trim().slice(0, 40) || "Mi NIDO";
+  const label = name.trim().slice(0, 40) || DEFAULT_P2P_NAME;
   await writeMemoryTransaction(async (db) => {
     await migrateOn(db);
     await storeP2PPrivateKey(skHex);
@@ -586,7 +587,7 @@ export async function saveContact(pkHex: string, name: string, sigPkHex?: string
     if (raw.length !== 32) throw new Error("Clave de firma del contacto inválida.");
     sig = toHex(raw);
   }
-  const label = name.trim().slice(0, 40) || "Contacto NIDO";
+  const label = name.trim().slice(0, 40) || DEFAULT_P2P_NAME;
   await writeMemoryTransaction(async (db) => {
     await migrateOn(db);
     await db.runAsync(
@@ -802,7 +803,7 @@ export async function commitRepair(c: RepairCommit): Promise<{ superseded: strin
     (p) => p !== newPk,
   );
   const sig = normalizeSigPk(c.sigPkHex);
-  const label = c.name.trim().slice(0, 40) || "Contacto NIDO";
+  const label = c.name.trim().slice(0, 40) || DEFAULT_P2P_NAME;
   const now = c.nowMs ?? Date.now();
   let superseded: string[] = [];
   await writeMemoryTransaction(async (db) => {

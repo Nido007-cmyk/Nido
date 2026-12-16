@@ -122,7 +122,7 @@ describe("Pack Sharing adversarial", () => {
       packId: "pack1",
       index: 0,
       total: 1,
-      data: "abc",
+      data: "A".repeat(136), // base64 de 100 bytes, como dice el anuncio
       hash: "",
     };
 

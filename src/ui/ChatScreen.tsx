@@ -19,7 +19,10 @@ import {
   Linking,
   useWindowDimensions,
 } from "react-native";
+import { Pressable } from "./components/Pressable";
+import { useAnswerAnnouncement } from "./chat/useAnswerAnnouncement";
 import { VaultOfferBanner } from "./VaultOfferBanner";
+import { RestoreHealthBanner } from "./RestoreHealthBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { distanceToBottomPx, isAwayFromBottom, readingGutter } from "./ChatScreen.pure";
@@ -29,7 +32,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { buildAnswerReportMailto, openReportThenMark } from "./reportAnswer";
 import { APP_VERSION } from "../security/backup";
-import { NidoIcon } from "./components/icons/NidoIcon";
+import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import * as Clipboard from "expo-clipboard";
 import { useTranslation } from "react-i18next";
 import { llamaEngine } from "../inference/LlamaEngine";
@@ -69,7 +72,9 @@ import { getPersonality, PersonalityId, PERSONALITIES } from "../constants/perso
 import {
   updateAssistantDraft,
   deleteMessage,
-  getMessages as getSessionMessages,
+  getMessagesPage,
+  type ChatPageCursor,
+  type ChatMessageRecord,
   listSessions,
   deleteSession,
   setMessageFeedback,
@@ -103,6 +108,7 @@ import { addMemoryPressureListener } from "ram-monitor";
 
 import { useTheme } from "./theme";
 import { spacing } from "./theme/spacing";
+import { kitColors } from "./kit/colors";
 import { displayLang, formatInt } from "../utils/safeFormat";
 import { BottomTabBar } from "./navigation/BottomTabBar";
 import type { MainTab } from "./navigation/tabs";
@@ -112,12 +118,18 @@ import { planRetry } from "./chatRetry";
 import { getStyles } from "./ChatScreen.styles";
 import { resolveActiveModel, embeddingLoadFailureNote, llmLoadFailureNote } from "./chat/chatScreenModel";
 import type { Message } from "./chat/chatScreenModel";
-import { renderChatMessage } from "./chat/ChatMessageRow";
+import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { renderChatHome } from "./chat/ChatHome";
 import { renderChatComposer } from "./chat/ChatComposer";
+import { runScheduledCheck } from "./chat/scheduledCheck";
 import { runChatSend } from "./chat/chatSend";
 
 export { embeddingLoadFailureNote, llmLoadFailureNote };
+
+/** Un registro guardado, como mensaje de la lista. */
+function recordToMessage(r: ChatMessageRecord): Message {
+  return { id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined };
+}
 
 
 export function ChatScreen({
@@ -130,14 +142,17 @@ export function ChatScreen({
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  // S-03 (contraste AA): en Daylight el texto ámbar menudo usa el ámbar
-  // corregido (amber.600); accentAmber queda para iconos, bordes y
-  // titulares grandes. En Night accentAmber pasa como texto y se queda.
-  // Y el texto carmesí menudo en Night usa crimson.400, que pasa en las
-  // cuatro superficies sin tocar el token crimson.600.
-  const amberTextColor = colors.id === "daylight" ? colors.amber[600] : colors.text.accentAmber;
-  const crimsonTextColor = colors.id === "nightgarden" ? colors.crimson[400] : colors.crimson[600];
+  // UI común (fase 2, chat): el texto de aviso y de peligro sale de los
+  // tokens del kit (warningText y dangerText), que pasan AA en las cuatro
+  // superficies de los dos temas; antes se elegía a mano por tema.
+  const kc = useMemo(() => kitColors(colors.id), [colors.id]);
+  const warningTextColor = kc.warningText;
+  const dangerTextColor = kc.dangerText;
   const { t, i18n } = useTranslation();
+  // Auditoría 2026-12-15 (MA8): los avisos de las tareas programadas
+  // salen de un efecto de larga vida; con la ref usan el idioma actual.
+  const tRef = useRef(t);
+  tRef.current = t;
   const [messages, setMessages] = useState<Message[]>([]);
   // 0.1.59: «Abrir la guía completa» under a verbatim guide answer.
   const [guideReaderChunkId, setGuideReaderChunkId] = useState<string | null>(null);
@@ -194,10 +209,10 @@ export function ChatScreen({
           // Por el diálogo seguro, como todo aviso de esta pantalla:
           // la guarda R3 la mantiene sin el Alert de React Native.
           void showSecureAlert({
-            title: t("settings.recoveredTitle"),
-            message: t("settings.recoveredNotice"),
-            cancelLabel: t("common.close"),
-            confirmLabel: t("common.done"),
+            title: tRef.current("settings.recoveredTitle"),
+            message: tRef.current("settings.recoveredNotice"),
+            cancelLabel: tRef.current("common.close"),
+            confirmLabel: tRef.current("common.done"),
           }).catch(() => {});
         }
       })
@@ -230,10 +245,9 @@ export function ChatScreen({
     };
     purge();
     // 0.1.47: tras una restauración, la copia previa se borra en cuanto la
-    // base restaurada abre bien.
-    import("../security/backup")
-      .then(({ cleanupAfterSuccessfulRestore }) => cleanupAfterSuccessfulRestore())
-      .catch(() => {});
+    // base restaurada abre bien. Auditoría 0.1.146 (B-2): esa comprobación
+    // la hace ahora RestoreHealthBanner, que además ofrece volver atrás
+    // si la base restaurada no la pasa.
     const sub = AppState.addEventListener("change", (st) => {
       if (st === "active") purge();
     });
@@ -254,7 +268,7 @@ export function ChatScreen({
   const [deviceEvalRequest, setDeviceEvalRequest] = useState<EvalRequest | null>(null);
   const embedProbeBusyRef = useRef(false);
   const [personalityId, setPersonalityIdState] = useState<PersonalityId>("succinct");
-  const [processing, setProcessing] = useState<{ messageId: string; status: ProcessingStatus; label?: string } | null>(null);
+  const [processing, setProcessing] = useState<{ messageId: string; status: ProcessingStatus; label?: string; icon?: IconName } | null>(null);
   const [deepResearchActive, setDeepResearchActive] = useState(false);
   const [deepResearchEnabled, setDeepResearchEnabled] = useState(false);
   const [liveTokPerSec, setLiveTokPerSec] = useState<number | null>(null);
@@ -292,9 +306,20 @@ export function ChatScreen({
       return next;
     });
   }, []);
-  const [toast, setToast] = useState<string | null>(null);
+  // Aviso breve con icono opcional: el icono va al lado del texto, nunca
+  // como emoji dentro de la cadena traducida.
+  const [toast, setToastState] = useState<{ message: string; icon?: IconName } | null>(null);
+  const setToast = useCallback(
+    (message: string | null, icon?: IconName) => setToastState(message === null ? null : { message, icon }),
+    [],
+  );
 
   const listRef = useRef<FlatList<Message>>(null);
+  // Auditoría 0.1.146 (C-01): la conversación abierta se carga por
+  // páginas; el cursor apunta al mensaje más antiguo cargado.
+  const earlierRef = useRef<ChatPageCursor | null>(null);
+  const [hasEarlier, setHasEarlier] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
   // Columna de lectura en pantallas grandes (ChatScreen.pure.ts).
   const { width: windowWidth } = useWindowDimensions();
   const gutter = readingGutter(windowWidth, spacing.md);
@@ -440,6 +465,8 @@ export function ChatScreen({
   }, [recordChipDrop]);
   const sessionSummaryRef = useRef<string | null>(null);
   const messagesRef = useRef<Message[]>([]);
+  // Auditoría 2026-12-15 (MA2): aviso al lector de pantalla al terminar.
+  useAnswerAnnouncement(generating, messagesRef, t("chatScreen.a11yAnswerReady"));
   const backgroundTaskRef = useRef<Promise<void> | null>(null);
   const sendTaskRef = useRef<Promise<void> | null>(null);
   // N3 (2026-09-28): synchronous in-flight guard for send(). Consulted at
@@ -454,7 +481,7 @@ export function ChatScreen({
   // enviar, el texto ya no casa y la clave se descarta — el turno
   // corre como siempre. Se consume en el primer envío, case o no.
   const pendingGuideKeyRef = useRef<{ text: string; guideKey: string } | null>(null);
-  const processingRef = useRef<{ messageId: string; status: ProcessingStatus; label?: string } | null>(null);
+  const processingRef = useRef<{ messageId: string; status: ProcessingStatus; label?: string; icon?: IconName } | null>(null);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -502,11 +529,11 @@ export function ChatScreen({
           if (!dl.error && !showSettingsRef.current) {
             const known = assetLabelsRef.current[assetId];
             if (known) {
-              setToast(t("chatScreen.modelDownloadComplete", { label: known }));
+              setToast(t("chatScreen.modelDownloadComplete", { label: known }), "success");
             } else {
               // Unknown asset id (shouldn't happen: every downloadable asset
               // is in the catalog); fall back to the raw id.
-              setToast(t("chatScreen.modelDownloadComplete", { label: assetId }));
+              setToast(t("chatScreen.modelDownloadComplete", { label: assetId }), "success");
             }
           }
         }
@@ -552,9 +579,11 @@ export function ChatScreen({
         const ss = await listSessions();
         if (ss.length > 0) {
           const latest = ss[0];
-          const records = await getSessionMessages(latest.id);
+          const page = await getMessagesPage(latest.id);
           followBottom.current = true;
-          setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
+          setMessages(page.messages.map(recordToMessage));
+          earlierRef.current = page.hasEarlier ? page.cursor : null;
+          setHasEarlier(page.hasEarlier);
           setActiveSessionId(latest.id);
           sessionSummaryRef.current = latest.summary ?? null;
         }
@@ -658,7 +687,7 @@ export function ChatScreen({
     setPersonalityIdState(next);
     await setPersonalityId(next);
     impact(ImpactFeedbackStyle.Light);
-    setToast(t("chatScreen.toneChanged", { tone: `${getPersonality(next).icon} ${t(`personalities.${next}.label`)}` }));
+    setToast(t("chatScreen.toneChanged", { tone: t(`personalities.${next}.label`) }), getPersonality(next).icon);
   }, [personalityId, t]);
 
   // 0.1.55: Investigación profunda también desde el chat (chip junto al
@@ -903,39 +932,53 @@ export function ChatScreen({
   // al volver a primer plano. Usan el mismo candado que send(): nunca corren
   // a la vez que una respuesta del chat, y mientras corren el chat se muestra
   // ocupado.
+  // Auditoría profesional 2026-12-15 (MF1, MF8): la lógica vive en
+  // chat/scheduledCheck.ts, probada sin render. Con tareas vencidas se
+  // carga el modelo por el mismo camino del chat (ensureChatModel), y
+  // la pasada lleva su señal de aborto para que «Parar» la corte.
+  const ensureChatModelRef = useRef(ensureChatModel);
+  ensureChatModelRef.current = ensureChatModel;
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
     const check = async () => {
-      if (cancelled || generatingRef.current) return;
-      if (!sendGuardRef.current.tryAcquire()) return;
-      try {
-        const { getDueTasks } = await import("../agent/scheduled/taskStore");
-        if ((await getDueTasks()).length === 0) return;
-        if (!llamaEngine.isLoaded) return;
-        setGeneratingNow(true);
-        const { runScheduledTasksNow } = await import("../agent/scheduled/runScheduled");
-        await runScheduledTasksNow({
-          engine: llamaEngine,
-          nCtx: llamaEngine.getModelInfo()?.nCtx,
-          // 0.1.24 (H-9): el mismo mapeo de idioma que la ruta del
-          // chat (toFallbackLang admite pt); el ternario anterior
-          // colapsaba el portugués a español solo en tareas.
-          lang: toFallbackLang(i18n.resolvedLanguage ?? i18n.language),
-          strings: {
-            doneTitle: (name) => t("scheduledTasks.notifyDone", { name }),
-            failedTitle: (name) => t("scheduledTasks.notifyFailed", { name }),
-            failedBody: t("scheduledTasks.notifyFailedBody"),
-            dueTitle: (name) => t("scheduledTasks.notifyDue", { name }),
-            dueBody: t("scheduledTasks.notifyDueBody"),
-          },
-        });
-      } catch {
-        // Una pasada fallida se reintenta en la siguiente revisión.
-      } finally {
-        setGeneratingNow(false);
-        sendGuardRef.current.release();
-      }
+      if (cancelled) return;
+      await runScheduledCheck({
+        isGenerating: () => generatingRef.current,
+        tryAcquire: () => sendGuardRef.current.tryAcquire(),
+        release: () => sendGuardRef.current.release(),
+        hasDueTasks: async () => {
+          const { getDueTasks } = await import("../agent/scheduled/taskStore");
+          return (await getDueTasks()).length > 0;
+        },
+        ensureModel: () => ensureChatModelRef.current(),
+        setBusy: (busy) => {
+          if (busy) stopRequestedRef.current = false;
+          setGeneratingNow(busy);
+        },
+        setAbortController: (ctrl) => {
+          agentAbortRef.current = ctrl;
+        },
+        clearStopping: () => setStopping(false),
+        run: async (signal) => {
+          const { runScheduledTasksNow } = await import("../agent/scheduled/runScheduled");
+          await runScheduledTasksNow({
+            engine: llamaEngine,
+            nCtx: llamaEngine.getModelInfo()?.nCtx,
+            // 0.1.24 (H-9): el mismo mapeo de idioma que la ruta del
+            // chat (toFallbackLang admite pt).
+            lang: toFallbackLang(i18n.resolvedLanguage ?? i18n.language),
+            signal,
+            strings: {
+              doneTitle: (name) => tRef.current("scheduledTasks.notifyDone", { name }),
+              failedTitle: (name) => tRef.current("scheduledTasks.notifyFailed", { name }),
+              failedBody: tRef.current("scheduledTasks.notifyFailedBody"),
+              dueTitle: (name) => tRef.current("scheduledTasks.notifyDue", { name }),
+              dueBody: tRef.current("scheduledTasks.notifyDueBody"),
+            },
+          });
+        },
+      });
     };
     void check();
     const id = setInterval(() => void check(), 60_000);
@@ -1032,6 +1075,8 @@ export function ChatScreen({
     await stopAndAwaitGeneration();
     await cancelBackgroundTask();
     setMessages([]);
+    earlierRef.current = null;
+    setHasEarlier(false);
     setActiveSessionId(null);
     sessionSummaryRef.current = null;
     // 0.1.37 (auditoría): una pregunta pendiente del chat anterior no debe
@@ -1088,9 +1133,11 @@ export function ChatScreen({
   const selectSession = useCallback(async (id: string) => {
     await stopAndAwaitGeneration();
     await cancelBackgroundTask();
-    const records = await getSessionMessages(id);
+    const page = await getMessagesPage(id);
     followBottom.current = true;
-    setMessages(records.map((r) => ({ id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined })));
+    setMessages(page.messages.map(recordToMessage));
+    earlierRef.current = page.hasEarlier ? page.cursor : null;
+    setHasEarlier(page.hasEarlier);
     setActiveSessionId(id);
     choiceStoreRef.current.current = null;
     resetConversationState();
@@ -1102,6 +1149,31 @@ export function ChatScreen({
     const session = sessions.find((s) => s.id === id);
     sessionSummaryRef.current = session?.summary ?? null;
   }, [stopAndAwaitGeneration, cancelBackgroundTask, sessions, recordChipDrop, dropPhoto]);
+
+  // Auditoría 0.1.146 (C-01): «Ver mensajes anteriores» trae la página
+  // anterior y la pone delante; la lista conserva la posición a la vista.
+  const loadEarlier = useCallback(async () => {
+    const sid = activeSessionId;
+    const before = earlierRef.current;
+    if (!sid || !before || loadingEarlier) return;
+    setLoadingEarlier(true);
+    try {
+      const page = await getMessagesPage(sid, { before });
+      if (activeSessionIdRef.current !== sid) return;
+      followBottom.current = false;
+      setMessages((prev) => {
+        const known = new Set(prev.map((m) => m.id));
+        return [...page.messages.filter((m) => !known.has(m.id)).map(recordToMessage), ...prev];
+      });
+      earlierRef.current = page.hasEarlier ? page.cursor : null;
+      setHasEarlier(page.hasEarlier);
+    } catch (e) {
+      console.warn("[chat] getMessagesPage:", e);
+      setToast(t("chatScreen.loadEarlierFailed"));
+    } finally {
+      setLoadingEarlier(false);
+    }
+  }, [activeSessionId, loadingEarlier, t]);
 
   const removeSession = useCallback(
     async (id: string) => {
@@ -1455,8 +1527,8 @@ export function ChatScreen({
 
   // Contextos de las piezas de render partidas (ui/chat/*): los mismos
   // valores que antes leían en línea, en el mismo render.
-  const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, crimsonTextColor, setGuideReaderChunkId, amberTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, copyMessage, copiedMessageId };
-  const homeCtx = { styles, colors, t, updateInput, inputRef, amberTextColor, setShowGuide };
+  const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, copyMessage, copiedMessageId };
+  const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide };
   const composerCtx = { styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, runStaged, ready, generating, recordChipDrop, setStaged, cycleTone, personalityId, deepResearchEnabled, toggleDeepResearch, pickPhoto, dictating, voiceInputEnabled, setDictating, inputValueRef, updateInput, inputRef, input, handleSend, stopGeneration, stopping, i18n, handleEmergencySend };
 
   return (
@@ -1469,7 +1541,6 @@ export function ChatScreen({
 
       <View style={[styles.flex, { paddingBottom: keyboardHeight }]}>
         <ChatHeader
-          toneIcon={getPersonality(personalityId).icon}
           deepResearchActive={isDeepActive}
           activeModelLabel={activeModel?.label}
           onOpenDrawer={() => {
@@ -1483,10 +1554,10 @@ export function ChatScreen({
 
         {/* Deep Research Mode Banner */}
         {isDeepActive && (
-          <View style={[styles.deepResearchBanner, { backgroundColor: colors.frontier.badgeBg, borderBottomColor: colors.frontier.badgeBorder }]}>
+          <View style={styles.deepResearchBanner}>
             <View style={styles.deepBannerPill}>
               <NidoIcon name="deep-research" size={14} />
-              <Text style={[styles.deepBannerText, { color: colors.frontier.text }]}>
+              <Text style={[styles.deepBannerText, { color: kc.accentText }]}>
                 {t("chatScreen.deepResearchBanner")}
               </Text>
             </View>
@@ -1503,9 +1574,9 @@ export function ChatScreen({
         )}
 
         {!ready && !loadError && (
-          <View style={[styles.loadingBanner, { backgroundColor: colors.emerald.bgSubtle, borderBottomColor: colors.emerald.border }]}>
-            <ActivityIndicator color={colors.emerald[400]} size="small" />
-            <Text style={[styles.loadingBannerText, { color: colors.text.accentEmerald }]}>{loadStatus}</Text>
+          <View style={styles.loadingBanner}>
+            <ActivityIndicator color={kc.accent} size="small" />
+            <Text style={[styles.loadingBannerText, { color: kc.accentText }]}>{loadStatus}</Text>
           </View>
         )}
 
@@ -1514,13 +1585,14 @@ export function ChatScreen({
             franja — «Cargando modelo…» mientras el primer envío (o el
             primero tras una descarga por inactividad) lo trae. */}
         {ready && loadStatus !== null && !loadError && (
-          <View style={[styles.loadingBanner, { backgroundColor: colors.emerald.bgSubtle, borderBottomColor: colors.emerald.border }]}>
-            <ActivityIndicator color={colors.emerald[400]} size="small" />
-            <Text style={[styles.loadingBannerText, { color: colors.text.accentEmerald }]}>{loadStatus}</Text>
+          <View style={styles.loadingBanner}>
+            <ActivityIndicator color={kc.accent} size="small" />
+            <Text style={[styles.loadingBannerText, { color: kc.accentText }]}>{loadStatus}</Text>
           </View>
         )}
 
         {/* 0.1.51: la protección por hardware se ofrece aquí, no solo en Ajustes. */}
+        <RestoreHealthBanner />
         <VaultOfferBanner />
 
         {/* 0.1.108: la lista vive en su propio flex para que el botón
@@ -1552,8 +1624,32 @@ export function ChatScreen({
           }}
           onScroll={onListScroll}
           scrollEventThrottle={100}
-          renderItem={({ item }) => renderChatMessage(item, messageRowCtx)}
+          renderItem={({ item }) => <ChatMessageRow item={item} ctx={messageRowCtx} />}
           ListEmptyComponent={renderChatHome(homeCtx)}
+          // Auditoría 0.1.146 (C-01): la página anterior, a petición.
+          ListHeaderComponent={
+            hasEarlier ? (
+              <Pressable
+                onPress={() => void loadEarlier()}
+                disabled={loadingEarlier}
+                style={styles.loadEarlier}
+                accessibilityRole="button"
+                accessibilityState={{ busy: loadingEarlier }}
+                testID="chat-load-earlier"
+              >
+                <Text style={[styles.loadEarlierText, { color: kc.accentText }]}>
+                  {loadingEarlier ? t("chatScreen.loadingEarlier") : t("chatScreen.loadEarlier")}
+                </Text>
+              </Pressable>
+            ) : null
+          }
+          // Al poner la página anterior delante, lo que se estaba leyendo
+          // no salta.
+          maintainVisibleContentPosition={hasEarlier || loadingEarlier ? { minIndexForVisible: 0 } : undefined}
+          // Auditoría 0.1.146 (C-04): ventana fija de filas montadas.
+          initialNumToRender={12}
+          maxToRenderPerBatch={8}
+          windowSize={9}
         />
         <ScrollToBottomButton
           visible={awayFromBottom}
@@ -1602,7 +1698,7 @@ export function ChatScreen({
         onDeleteSession={removeSession}
       />
 
-      {toast && <Toast message={toast} onHide={() => setToast(null)} />}
+      {toast && <Toast message={toast.message} icon={toast.icon} onHide={() => setToast(null)} />}
     </LinearGradient>
   );
 }

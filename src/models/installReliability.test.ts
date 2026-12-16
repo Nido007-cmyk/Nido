@@ -651,6 +651,85 @@ describe("app terminated mid-download (restart honesty)", () => {
     expect(shaOf(files.get(finalPath("dl-crash"))!)).toBe(asset.sha256);
   });
 
+  it("auditoría 0.1.146 (C-03): el token se escribe DURANTE la transferencia, no solo al pausar", async () => {
+    const asset = makeAsset("dl-live-token", 4096);
+    serverSize = 4096;
+    behavior = { kind: "ok" };
+    const fs = await import("expo-file-system/legacy");
+    const write = fs.writeAsStringAsync as unknown as { mock: { calls: unknown[][] } };
+    const before = write.mock.calls.length;
+    await newManager([asset]).downloadCatalogModel(asset);
+    const tokenWrites = write.mock.calls.slice(before).filter((c) => c[0] === resumeTokenPathFor(asset));
+    expect(tokenWrites.length).toBeGreaterThanOrEqual(1);
+    const token = JSON.parse(String(tokenWrites[0][1]));
+    expect(token.fileUri).toBe(stagingPathFor(asset));
+    expect(token.nidoBinding).toMatchObject({ assetId: asset.id, sha256: asset.sha256, sizeBytes: asset.sizeBytes });
+    expect(Number(token.resumeData)).toBeGreaterThan(0);
+  });
+
+  it("auditoría 0.1.146 (C-03): matada a mitad con token vivo → se conserva como pausada y reanuda", async () => {
+    const asset = makeAsset("dl-crash-live", 4096);
+    serverSize = 4096;
+    const staging = stagingPathFor(asset);
+    files.set(staging, serverBytes(1024, serverSeed));
+    files.set(
+      resumeTokenPathFor(asset),
+      te.encode(JSON.stringify({ fileUri: staging, resumeData: "768" })),
+    );
+    await recordInstall(asset.id, { status: "downloading", sizeBytes: asset.sizeBytes, sha256: asset.sha256, bytesWritten: 768 });
+
+    resetInstallReconcileForTests();
+    const mgr = newManager([asset]);
+    const st = await mgr.statusOf(asset); // reconcile
+    expect(st.present).toBe(false);
+    expect(files.get(staging)?.length).toBe(1024);
+    const rec = await getInstallRecord(asset.id);
+    expect(rec?.status).toBe("paused");
+    expect(rec?.bytesWritten).toBe(1024);
+
+    callLog.length = 0;
+    behavior = { kind: "ok" };
+    await mgr.downloadCatalogModel(asset);
+    expect(callLog).toContain("resumeAsync");
+    expect(callLog).not.toContain("downloadAsync");
+    expect(shaOf(files.get(finalPath("dl-crash-live"))!)).toBe(asset.sha256);
+  });
+
+  it("auditoría 0.1.146 (C-03): el token vivo que escribe la descarga real sirve para reanudar tras matarla", async () => {
+    const asset = makeAsset("dl-crash-real", 4096);
+    serverSize = 4096;
+    behavior = { kind: "throw", afterBytes: 1024, message: "proceso muerto" };
+    await expectDownloadFailure(newManager([asset]).downloadCatalogModel(asset));
+    const token = files.get(resumeTokenPathFor(asset));
+    expect(token, "el token vivo quedó en disco").toBeDefined();
+    expect(JSON.parse(td.decode(token!)).nidoBinding?.assetId).toBe(asset.id);
+    // Lo que deja un proceso muerto: diario en «downloading», staging y token.
+    files.set(stagingPathFor(asset), serverBytes(1024, serverSeed));
+    await recordInstall(asset.id, { status: "downloading", sizeBytes: asset.sizeBytes, sha256: asset.sha256 });
+    resetInstallReconcileForTests();
+    const mgr = newManager([asset]);
+    await mgr.statusOf(asset);
+    expect((await getInstallRecord(asset.id))?.status).toBe("paused");
+    callLog.length = 0;
+    behavior = { kind: "ok" };
+    await mgr.downloadCatalogModel(asset);
+    expect(callLog).toContain("resumeAsync");
+    expect(shaOf(files.get(finalPath("dl-crash-real"))!)).toBe(asset.sha256);
+  });
+
+  it("auditoría 0.1.146 (C-03): staging más grande que el modelo con token → no se conserva", async () => {
+    const asset = makeAsset("dl-crash-big", 1024);
+    serverSize = 1024;
+    const staging = stagingPathFor(asset);
+    files.set(staging, serverBytes(2048, serverSeed));
+    files.set(resumeTokenPathFor(asset), te.encode(JSON.stringify({ fileUri: staging, resumeData: "2048" })));
+    await recordInstall(asset.id, { status: "downloading", sizeBytes: asset.sizeBytes, sha256: asset.sha256 });
+    resetInstallReconcileForTests();
+    await newManager([asset]).statusOf(asset);
+    expect(files.has(staging)).toBe(false);
+    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+  });
+
   it("crash after atomic promote but before journal write → final re-verified, never blindly trusted", async () => {
     const asset = makeAsset("dl-crash-promote", 2048);
     serverSize = 2048;

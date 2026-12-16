@@ -4,6 +4,102 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.148-alpha - 2026-12-12
+
+Interface fixes found by testing 0.1.147 on a real tablet, plus the
+rows a full audit of the interface flagged with the same kind of
+problem.
+
+- In NIDO messages, a paired contact's name and status were squeezed
+  into a column one letter wide when all six action buttons were on
+  screen (Connect, Verify, Block, Revoke, Delete, Report). The name
+  has room again, and the buttons can move to a second line.
+- On a model or pack card in Settings, the download progress line
+  (size, speed and time left) ran together and off the edge of the
+  card. It wraps now when the card is narrow.
+- Catalog cards name their kind in your language now: speech, vision
+  and projector cards showed a raw internal key instead of the word.
+- The metadata row on catalog cards (kind, size, license) wraps
+  instead of being cut off, and the card's action row does the same.
+- Headers on five screens (Knowledge Base, Memory, Evaluation,
+  Telemetry and Model Setup) and the label rows in usage statistics
+  and the agency receipt can shrink instead of pushing text off
+  screen.
+
+## 0.1.147-alpha - 2026-12-12
+
+Fixes from the audit of 0.1.146, each with a check that keeps that kind
+of error from coming back.
+
+- An ambiguous number such as "1.000" or "12,500" in a calculation or a
+  conversion is no longer guessed: NIDO asks whether it means a thousand
+  or a decimal, in your language, and you answer with a word or a number.
+- If your saved memory can't be read on a turn, the answer says so
+  instead of silently ignoring it. If saving a reminder or your name
+  fails, NIDO tells you instead of ending the turn with an error.
+- Portuguese and English understand more ways of asking: sending a
+  message "pelo NIDO", forgetting something from memory, starting a
+  reminder or a note, and searching notes. A check now keeps the three
+  languages at the same number of phrasings.
+- When several notes or reminders match, NIDO lists up to 20 to choose
+  from (it used to stop at 8). Searching many notes is faster.
+- The Emergency tab: if the emergency pack bundled with the app can't be
+  installed or read, it shows the checked numbers for 8 countries with a
+  visible notice and a call button, instead of only asking you to
+  download a pack. If the dialer can't be opened, it tells you to dial the
+  number yourself.
+- Restoring a backup: a damaged backup is refused before anything on the
+  phone is touched. If a restored backup fails its check when NIDO
+  starts, you can go back to your data from before the restore with one
+  tap.
+- Long conversations open with their latest messages and "Show earlier
+  messages" loads the rest, so they open faster and use less memory.
+- The lock screen appears without waiting for the models to be checked;
+  the check still runs, and a model whose bytes are wrong is never
+  loaded.
+- A model download that Android stops halfway now resumes instead of
+  starting from zero.
+- While the phone is charging, NIDO re-checks one installed model in
+  full now and then, and removes it if it is damaged.
+- 0.1.146 said every control you tap is at least 48 points; seven were
+  44 (in Emergency, CPR practice and "go to the end"), and two more were
+  found while fixing them. All are 48 now, and a check covers every
+  screen.
+- Source numbers in answers are easier to read on the Night Garden
+  theme. Text sizes, the theme preview and the result labels in
+  Evaluation and Telemetry are translated. The Spanish texts say
+  "bibliotecas" for software libraries.
+- If a tool permission or a scheduled task's reminder can't be saved,
+  NIDO now says so.
+
+## 0.1.146-alpha - 2026-12-12
+
+A new look for NIDO: one design shared with NIDO for PC, a theme that
+follows your phone, NIDO's own icons instead of emojis, and text that
+is never smaller than 12 points.
+
+- Every screen uses the same colors, type and controls, shared with
+  NIDO for PC: the chat, the Emergency tab and CPR practice, the
+  library, NIDO messages, settings, the start, lock and key recovery
+  screens, and the setup assistant.
+- New theme option, "Match system": NIDO follows your phone's light or
+  dark mode and changes with it. It is the starting theme on a new
+  install and for anyone who never picked one; if you chose Daylight
+  or Night Garden, you keep it.
+- The window behind the app takes the theme's color, so opening,
+  turning or coming back to NIDO no longer flashes the wrong color.
+- The smallest text in the app is 12 points, and the buttons and
+  controls you tap are at least 48 points.
+- Interface emojis are now NIDO icons drawn in the same stroke: the
+  bottom bar, the assistant's tones, the theme picker, the votes on a
+  message, the model and message status, and more.
+- Errors on the NIDO messages screen are easier to read on the light
+  theme: they used a red that was too faint on a light background.
+- The app's texts no longer use long dashes, in English, Spanish and
+  Portuguese.
+- If a screen looks wrong on your phone, please open an issue with a
+  screenshot: it helps us polish this new design quickly.
+
 ## 0.1.145-alpha - 2026-12-11
 
 Fixes from the audit of NIDO for Android and NIDO for PC: a contact who

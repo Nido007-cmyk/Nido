@@ -20,7 +20,7 @@
  *
  * La aleatoriedad la pone NIDO (nacl.randomBytes, la misma fuente segura del
  * resto del P2P): nunca dependemos del generador interno de ninguna de las
- * dos librerías.
+ * dos bibliotecas.
  *
  * Tamaños: clave pública 1184 B, clave secreta 2400 B, cifrado 1088 B,
  * secreto compartido 32 B.

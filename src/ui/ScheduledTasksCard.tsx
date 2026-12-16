@@ -18,6 +18,7 @@ import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { makeSurfaces } from "./theme/surfaces";
@@ -55,6 +56,7 @@ function pad(n: number): string {
 
 export function ScheduledTasksCard() {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
   const [tasks, setTasks] = useState<ScheduledTask[]>([]);
@@ -146,7 +148,16 @@ export function ScheduledTasksCard() {
     setBusy(true);
     try {
       await saveTask(task);
-      await scheduleTaskReminder(task, task.nextRunAt, reminderStrings).catch(() => {});
+      // Auditoría 0.1.146 (caza de la familia A-02): la tarea queda
+      // guardada aunque su aviso no se pueda programar, pero se dice.
+      const scheduled = await scheduleTaskReminder(task, task.nextRunAt, reminderStrings).then(
+        (ok) => ok,
+        (e: unknown) => {
+          console.warn("[tareas] aviso sin programar:", e);
+          return false;
+        },
+      );
+      if (!scheduled) Alert.alert(t("scheduledTasks.errorTitle"), t("scheduledTasks.reminderFailed"));
       setCreating(false);
       setName("");
       setInstruction("");
@@ -167,7 +178,14 @@ export function ScheduledTasksCard() {
     setTasks((prev) => prev.map((x) => (x.id === task.id ? next : x)));
     try {
       await saveTask(next);
-      await scheduleTaskReminder(next, next.nextRunAt, reminderStrings).catch(() => {});
+      const scheduled = await scheduleTaskReminder(next, next.nextRunAt, reminderStrings).then(
+        (ok) => ok,
+        (e: unknown) => {
+          console.warn("[tareas] aviso sin programar:", e);
+          return false;
+        },
+      );
+      if (!scheduled && enabled) Alert.alert(t("scheduledTasks.errorTitle"), t("scheduledTasks.reminderFailed"));
     } catch {
       await reload();
     }
@@ -217,7 +235,7 @@ export function ScheduledTasksCard() {
                 value={task.enabled}
                 onValueChange={(v) => void handleToggle(task, v)}
                 accessibilityLabel={t("scheduledTasks.toggleLabel", { name: task.name })}
-                trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                trackColor={{ false: colors.border.elevated, true: kc.accent }}
                 thumbColor={colors.bg.card}
               />
             </View>
@@ -232,7 +250,7 @@ export function ScheduledTasksCard() {
             ) : null}
             {run ? (
               <View style={styles.result}>
-                <Text style={[styles.resultState, { color: run.success ? colors.emerald[600] : colors.crimson[500] }]}>
+                <Text style={[styles.resultState, { color: run.success ? kc.accentText : kc.dangerText }]}>
                   {run.success ? t("scheduledTasks.lastOk") : t("scheduledTasks.lastFailed")}
                   {" · "}
                   {formatDateTime(run.completedAt, displayLang(i18n.language))}
@@ -342,6 +360,7 @@ export function ScheduledTasksCard() {
 
 const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     card: ui.card,
     cardTitle: ui.sectionLabel,
@@ -355,24 +374,24 @@ const getStyles = (colors: Colors, typography: Typography) => {
     result: { backgroundColor: colors.bg.card, borderRadius: 10, padding: 10, gap: 4 },
     resultState: { ...typography.ui.caption, fontWeight: "700" },
     resultText: { ...typography.ui.caption, color: colors.text.primary },
-    deleteBtn: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingRight: 12 },
-    deleteBtnText: { ...typography.ui.caption, color: colors.crimson[500], fontWeight: "700" },
+    deleteBtn: { alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingRight: 12 },
+    deleteBtnText: { ...typography.ui.caption, color: k.dangerText, fontWeight: "700" },
     form: { gap: 10 },
     input: ui.input,
     inputMultiline: { minHeight: 80, textAlignVertical: "top" },
     dayRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     day: {
-      minWidth: 44,
-      minHeight: 44,
+      minWidth: 48,
+      minHeight: 48,
       borderRadius: 9999,
       paddingHorizontal: 10,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.bg.cardElevated,
     },
-    dayOn: { backgroundColor: colors.emerald[500] },
+    dayOn: { backgroundColor: k.buttonPrimaryBg },
     dayText: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "600" },
-    dayTextOn: { color: colors.text.inverse },
+    dayTextOn: { color: k.buttonPrimaryText },
     primary: ui.primaryButton,
     primaryText: ui.primaryButtonText,
     secondary: ui.secondaryButton,

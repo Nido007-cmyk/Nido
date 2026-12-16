@@ -28,12 +28,14 @@ import { saveBackupToFolder, pruneLocalBackups } from "./backupShare";
 import { backupErrorText } from "./backupErrorText";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import { makeSurfaces } from "./theme/surfaces";
 import * as Backup from "../security/backup";
 import { unlockForSecret } from "../security/biometricGate";
 
 export function BackupScreen({ onClose }: { onClose: () => void }) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
@@ -238,7 +240,7 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
   return (
     <View style={{ flex: 1 }}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>{t("backup.screenTitle")}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{t("backup.screenTitle")}</Text>
       <Text style={styles.desc}>
         {t("backup.screenDesc")}
       </Text>
@@ -251,7 +253,7 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
         accessibilityLabel={t("backup.createNow")}
       >
         {busy ? (
-          <ActivityIndicator color={colors.text.inverse} />
+          <ActivityIndicator color={kc.buttonPrimaryText} />
         ) : (
           <Text style={styles.buttonText}>{t("backup.createNow")}</Text>
         )}

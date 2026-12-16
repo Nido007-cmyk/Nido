@@ -125,7 +125,15 @@ de `package.json` en `main`) va acompañada, en el mismo PR, de:
    cifras de pruebas de la corrida de CI en `ARCHITECTURE.md` y
    `ARCHITECTURE.es.md`. La CI exige la parte de este repo con
    `node scripts/check-public-face.mjs` (la 0.1.142 salió con todo eso
-   todavía en la 0.1.141).
+   todavía en la 0.1.141). La corrida que se cita es la que construyó el
+   commit publicado (la de Android APK en `main` tras la fusión), no la
+   del pull request de la rama de versión (la 0.1.146 citó la de la rama).
+9b. Si cambió una tabla de reglas de los enrutadores (cualquier tabla con
+   `lang:` en `src/agent/loop`), corre `node scripts/check-rule-census.mjs --print`.
+   Cada tabla debe tener el mismo número de reglas en es, en y pt, o una
+   asimetría declarada con sus números exactos y su razón gramatical (la
+   0.1.146 salió con el portugués en 5 de 9 formas de «enviar por NIDO»).
+   La CI también lo corre.
 10. Si la versión cambia el pin de `llama.rn` (el motor de inferencia
     del teléfono) o el de `node-llama-cpp` (el motor de escritorio que
     construye los paquetes de conocimiento), la puerta de

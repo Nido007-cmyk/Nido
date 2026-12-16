@@ -14,62 +14,52 @@ import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
 import { calmSpacing, calmRadii, calmType, calmShadows } from "./theme/calm";
 import { fontFamilies } from "./theme/typography";
+import { kitColors } from "./kit/colors";
+import { TOUCH } from "./kit/theme";
+import { scaledFont } from "./theme/scaledFont";
 
-export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+// UI común (fase 2, chat): los colores con significado salen de los tokens
+// del kit (acento, aviso, peligro y botones), no de la paleta suelta.
+export const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: {
     flex: 1,
   },
   flex: {
     flex: 1,
   },
-  ambientGlowTop: {
-    position: "absolute",
-    top: -90,
-    left: -70,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: colors.cyan.bgSubtle,
-    opacity: 0.6,
-  },
-  ambientGlowTopDeep: {
-    backgroundColor: colors.bg.subtle,
-    opacity: 0.85,
-  },
-  ambientGlowBottom: {
-    position: "absolute",
-    bottom: -110,
-    right: -90,
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    backgroundColor: colors.emerald.bgSubtle,
-    opacity: 0.5,
-  },
-  ambientGlowBottomDeep: {
-    backgroundColor: colors.cyan.bgSubtle,
-    opacity: 0.7,
-  },
   deepResearchBanner: {
     paddingHorizontal: spacing.md,
     paddingVertical: 5,
-    backgroundColor: colors.frontier.badgeBg,
+    backgroundColor: k.accentSoft,
     borderBottomWidth: 1,
-    borderBottomColor: colors.frontier.badgeBorder,
+    borderBottomColor: k.accent,
   },
   deepBannerPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
-  deepBannerIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 10,
-  },
+  // Auditoría UI (2026-12-15): la frase de las tres etapas mide más que
+  // la pantalla (366 px en inglés y 455 en español a 360 dp); sin
+  // encogerse se cortaba por la derecha. Ahora envuelve a dos líneas.
   deepBannerText: {
     ...typography.ui.caption,
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: scaledFont(typography, 12),
     color: colors.text.secondary,
+  },
+  // Auditoría 0.1.146 (C-01): «Ver mensajes anteriores», 48 de alto.
+  loadEarlier: {
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.sm,
+  },
+  loadEarlierText: {
+    ...typography.ui.body,
+    fontWeight: "600",
   },
   loadingBanner: {
     flexDirection: "row",
@@ -77,9 +67,9 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
-    backgroundColor: colors.emerald.bgSubtle,
+    backgroundColor: k.accentSoft,
     borderBottomWidth: 1,
-    borderBottomColor: colors.emerald.border,
+    borderBottomColor: k.borderDefault,
   },
   loadingBannerText: {
     ...typography.ui.caption,
@@ -101,7 +91,7 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     gap: 6,
   },
   homeGreeting: { ...typography.ui.body },
-  homeTitle: { ...calmType.hero },
+  homeTitle: { ...calmType.hero, fontSize: scaledFont(typography, calmType.hero.fontSize), lineHeight: scaledFont(typography, calmType.hero.lineHeight) },
   homeSubtitle: { ...typography.ui.subtext, marginTop: 2 },
   homeGuideLink: {
     flexDirection: "row",
@@ -132,14 +122,6 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     paddingVertical: 11,
     maxWidth: "78%",
   },
-  assistantBubble: {
-    backgroundColor: colors.bg.surface,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    alignSelf: "flex-start",
-    borderBottomLeftRadius: calmRadii.subtle,
-    minWidth: 200,
-  },
   // Professional asymmetric design: assistant messages flow full-width
   // without a bubble (ChatGPT/Claude convention). Generous vertical
   // rhythm, no chrome.
@@ -154,9 +136,9 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
   },
   assistantBody: { flex: 1, minWidth: 0 },
   safetyCard: {
-    backgroundColor: colors.crimson.bgSubtle,
+    backgroundColor: k.dangerSoft,
     borderWidth: 1,
-    borderColor: colors.crimson.border,
+    borderColor: k.danger,
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -177,32 +159,18 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
   suggestionTitle: { ...typography.ui.titleSm, fontWeight: "700" },
   suggestionHint: { ...typography.ui.subtext },
   privacyHint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 6 },
-  privacyHintText: { ...typography.ui.micro, fontWeight: "400" },
-  bubbleHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 4,
-  },
-  bubbleRoleLabel: {
-    ...typography.ui.caption,
-    fontWeight: "600",
-    letterSpacing: 0.5,
-  },
-  userRoleLabel: {
-    color: colors.text.secondary,
-  },
-  assistantRoleLabel: {
-    color: colors.text.secondary,
-  },
-  copyIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
-    paddingHorizontal: 4,
-  },
+  // Auditoría UI (2026-12-15): con letra grande del sistema la frase de
+  // privacidad no cabe en una línea; antes se salía por los lados.
+  privacyHintText: { ...typography.ui.micro, fontWeight: "400", flexShrink: 1, textAlign: "center" },
   bubbleFooter: {
     flexDirection: "row",
     alignItems: "center",
+    // Auditoría de UI 2026-12-15: con «Útil», «Reportada», «Parar» y el
+    // botón de razonamiento a la vez, la fila medía más que la respuesta
+    // en un teléfono de 360 dp y «Copiar» quedaba fuera de la pantalla.
+    // La fila baja a una segunda línea en vez de salirse, como en PC.
+    flexWrap: "wrap",
+    rowGap: 6,
     gap: 6,
     marginTop: 6,
     paddingTop: 2,
@@ -211,29 +179,28 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
   footerBtn: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 4,
+    // Auditoría 2026-12-15 (MA7): 36 + 6 de hitSlop por lado = 48 de
+    // zona táctil también a lo ancho (antes un icono solo daba 26 + 12).
+    minHeight: TOUCH - 12,
+    minWidth: TOUCH - 12,
     paddingHorizontal: 7,
     paddingVertical: 12,
     borderRadius: radii.xs,
     borderWidth: 1,
   },
-  footerGlyph: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 10,
-    lineHeight: 12,
-    fontWeight: "700",
-  },
   footerBtnLabel: {
     ...typography.ui.micro,
-    fontSize: 10,
+    fontSize: scaledFont(typography, 12),
     fontWeight: "600",
     letterSpacing: 0.2,
   },
   reasoningText: {
     fontFamily: fontFamilies.sans,
-    fontSize: 12,
+    fontSize: scaledFont(typography, 12),
     fontStyle: "italic",
-    lineHeight: 17,
+    lineHeight: scaledFont(typography, 17),
     borderLeftWidth: 2,
     paddingLeft: 8,
     marginBottom: 8,
@@ -260,15 +227,18 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
   stoppedBadge: {
     marginTop: 4,
     alignSelf: "flex-start",
-    backgroundColor: colors.amber.bgSubtle,
-    borderColor: colors.amber.border,
+    backgroundColor: k.warningSoft,
+    borderColor: k.warningIcon,
     borderWidth: 1,
     borderRadius: radii.xs,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
+  // Auditoría UI (2026-12-15): los avisos de respuesta cortada son frases
+  // largas junto a un icono; sin encogerse se salían de la burbuja.
   stoppedTag: {
     ...typography.ui.caption,
+    flexShrink: 1,
     color: colors.text.secondary,
     fontWeight: "600",
   },
@@ -312,17 +282,17 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
-  stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: 14, fontWeight: "600" },
+  stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), fontWeight: "600" },
   stagedDismiss: { padding: 4 },
   photoThumb: { width: 36, height: 36, borderRadius: 8 },
-  photoBtn: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
-  stagedHint: { fontFamily: fontFamilies.sans, fontSize: 12, paddingHorizontal: 4 },
+  photoBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  stagedHint: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), paddingHorizontal: 4 },
   callRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
-  callBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  callBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   callBtnText: { ...typography.ui.titleSm },
   modeChips: { flexDirection: "row", gap: 8, marginBottom: 8, flexWrap: "wrap" },
   modeChip: {
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -352,34 +322,27 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
     paddingHorizontal: 6,
     paddingVertical: 8,
     ...typography.ui.body,
-    fontSize: 16,
+    fontSize: scaledFont(typography, 16),
     maxHeight: 120,
     textAlignVertical: "center",
   },
   sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.emerald[500],
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: k.buttonPrimaryBg,
     alignItems: "center",
     justifyContent: "center",
   },
   sendBtnDisabled: {
     opacity: 0.35,
   },
-  sendBtnText: {
-    color: colors.text.inverse,
-    fontWeight: "800",
-    fontFamily: fontFamilies.sans,
-    fontSize: 16,
-    marginLeft: 2,
-  },
   // 0.1.117 (UI nueva): «parar» es tinta, no rojo; el rojo queda solo
   // para emergencias (el envío de emergencia de abajo).
   stopBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.text.primary,
     alignItems: "center",
     justifyContent: "center",
@@ -387,20 +350,21 @@ export const getStyles = (colors: Colors, typography: Typography) => StyleSheet.
   // Programa bounty, tanda 2: el envío de emergencia junto al de
   // detener — mismo tamaño, carmesí más vivo y la flecha de enviar.
   emergencySendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.crimson[500],
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: k.buttonDangerBg,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 6,
   },
   stopBtnText: {
-    color: colors.text.inverse,
+    color: k.bgPage,
     fontWeight: "800",
     fontFamily: fontFamilies.sans,
-    fontSize: 14,
+    fontSize: scaledFont(typography, 14),
   },
 });
+};
 
 export type ChatScreenStyles = ReturnType<typeof getStyles>;

@@ -22,9 +22,12 @@ import React, { useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme";
+import { kitColors } from "../../kit/colors";
 import type { Colors } from "../../theme/colors";
 import type { TaskScope } from "../../../p2p/taskProtocol";
 import { fontFamilies } from "../../theme/typography";
+import type { Typography } from "../../theme/typography";
+import { scaledFont } from "../../theme/scaledFont";
 
 export interface TaskApprovalRequest {
   taskId: string;
@@ -53,8 +56,9 @@ interface Props {
 }
 
 export function TaskApprovalCard({ request, onAllow, onDeny }: Props) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
 
   return (
@@ -125,7 +129,8 @@ export function TaskApprovalCard({ request, onAllow, onDeny }: Props) {
   );
 }
 
-function getStyles(colors: Colors) {
+function getStyles(colors: Colors, typography: Typography) {
+  const k = kitColors(colors.id);
   return StyleSheet.create({
     card: {
       backgroundColor: colors.bg.card,
@@ -133,55 +138,55 @@ function getStyles(colors: Colors) {
       padding: 20,
       margin: 16,
       borderWidth: 2,
-      borderColor: colors.text.accentAmber,
+      borderColor: k.warningIcon,
     },
     title: {
       fontFamily: fontFamilies.sans,
-      fontSize: 18,
+      fontSize: scaledFont(typography, 18),
       fontWeight: "700",
       color: colors.text.primary,
       marginBottom: 4,
     },
     peer: {
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       color: colors.text.dim,
       marginBottom: 12,
     },
     untrustedLabel: {
       fontFamily: fontFamilies.sans,
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
       fontWeight: "600",
-      color: colors.text.accentAmber,
+      color: k.warningText,
       marginBottom: 4,
     },
     quoteBox: {
       borderLeftWidth: 3,
-      borderLeftColor: colors.text.accentAmber,
+      borderLeftColor: k.warningIcon,
       paddingLeft: 12,
       marginBottom: 12,
     },
     quote: {
       fontFamily: fontFamilies.sans,
-      fontSize: 15,
+      fontSize: scaledFont(typography, 15),
       color: colors.text.primary,
       fontStyle: "italic",
     },
     scopesLabel: {
       fontFamily: fontFamilies.sans,
-      fontSize: 13,
+      fontSize: scaledFont(typography, 13),
       fontWeight: "600",
       color: colors.text.primary,
       marginBottom: 4,
     },
     scope: {
       fontFamily: fontFamilies.sans,
-      fontSize: 14,
+      fontSize: scaledFont(typography, 14),
       color: colors.text.primary,
       marginBottom: 2,
     },
     docMeta: {
-      fontSize: 12,
+      fontSize: scaledFont(typography, 12),
       color: colors.text.dim,
       fontFamily: "monospace",
       marginBottom: 12,
@@ -203,7 +208,7 @@ function getStyles(colors: Colors) {
       borderColor: colors.text.dim,
     },
     allow: {
-      backgroundColor: colors.emerald.bgSubtle,
+      backgroundColor: k.accentSoft,
     },
     denyText: {
       color: colors.text.primary,

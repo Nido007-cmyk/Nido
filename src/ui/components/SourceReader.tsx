@@ -15,11 +15,13 @@ import { Pressable } from "./Pressable";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme";
+import { kitColors } from "../kit/colors";
 import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
 import { radii, spacing } from "../theme/spacing";
 import type { PackSourceDoc } from "../../rag/packSource";
 import { useReadingGutter } from "../useReadingGutter";
+import { displaySourceTitle } from "../sourceTitle";
 
 interface Props {
   /** chunkId del trozo usado (`pack:<id>:<fila>`); null = cerrado. */
@@ -67,7 +69,7 @@ export function SourceReader({ chunkId, onClose }: Props) {
       <View style={[styles.screen, { paddingTop: spacing.lg + insets.top, paddingHorizontal: readingGutter }]}>
         <View style={styles.header}>
           <Text style={styles.title} numberOfLines={2}>
-            {doc?.title ?? t("sourceReader.title")}
+            {doc?.title ? displaySourceTitle(doc.title) : t("sourceReader.title")}
           </Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("sourceReader.close")} hitSlop={8}>
             <Text style={styles.close}>{t("sourceReader.close")}</Text>
@@ -114,19 +116,19 @@ const getStyles = (colors: Colors, typography: Typography) =>
       borderBottomColor: colors.border.subtle,
     },
     title: { ...typography.ui.title, color: colors.text.heading, flex: 1 },
-    close: { ...typography.ui.body, color: colors.text.accentEmerald, fontWeight: "700" },
+    close: { ...typography.ui.body, color: kitColors(colors.id).accentText, fontWeight: "700" },
     scroll: { padding: spacing.md, gap: spacing.sm },
     hint: { ...typography.ui.caption, color: colors.text.dim },
     part: { paddingVertical: 2 },
     usedPart: {
-      backgroundColor: colors.emerald[50],
+      backgroundColor: kitColors(colors.id).accentSoft,
       borderLeftWidth: 3,
-      borderLeftColor: colors.text.accentEmerald,
+      borderLeftColor: kitColors(colors.id).accentText,
       borderRadius: radii.sm,
       padding: spacing.sm,
       gap: 4,
     },
-    usedLabel: { ...typography.ui.caption, color: colors.text.accentEmerald, fontWeight: "700" },
+    usedLabel: { ...typography.ui.caption, color: kitColors(colors.id).accentText, fontWeight: "700" },
     body: { ...typography.ui.body, color: colors.text.primary, paddingHorizontal: 0 },
     source: { ...typography.ui.caption, color: colors.text.secondary, marginTop: spacing.md },
   });

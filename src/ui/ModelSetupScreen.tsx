@@ -4,6 +4,7 @@
  * See LICENSE file for details.
  */
 
+import { discardPickedFiles } from "../services/pickedFileCleanup";
 import { errorReason } from "./userFacingError";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -21,6 +22,7 @@ import {
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType, setHapticsEnabledCache } from "../services/haptics";
+import { displayLang, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { NidoMascot } from "./components/calm/NidoMascot";
 import { MODEL_CATALOG, CatalogModel, AssetKind, CORPUS_CATALOG, htpAcceleratesQuant, isListedModel } from "../models/manifest";
@@ -62,6 +64,7 @@ import { ThemeSelector } from "./components/ThemeSelector";
 import { LanguageSelector } from "./components/LanguageSelector";
 import { Toast } from "./Toast";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { makeSurfaces } from "./theme/surfaces";
@@ -79,6 +82,7 @@ import { BackupScreen } from "./BackupScreen";
 import { matchesSearch } from "./navigation/search";
 import { useSecureScreen } from "./useSecureScreen";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 const modelManager = new ModelManager();
 const LLM_EMBEDDING_KINDS: AssetKind[] = ["llm", "embedding"];
@@ -135,8 +139,10 @@ type OptionalProps = {
  */
 export function ModelSetupScreen(props: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   // Final audit (0.1.16): backup errors in the app language (they used to
   // reach the user as backup.ts's Spanish message).
   // Auditoría completa 2026-10-31 (F9-03): la función vive ahora en
@@ -213,11 +219,14 @@ export function ModelSetupScreen(props: Props) {
       return;
     }
     setRestoreKeyBusy(true);
+    // Auditoría 2026-12-15 (MS3): la copia del selector se borra al terminar.
+    let pickedUri: string | null = null;
     try {
       const DocumentPicker = await import("expo-document-picker");
       const result = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
       if (result.canceled) return;
       const uri = result.assets[0].uri;
+      pickedUri = uri;
       // Auditoría 2026-10-29: antes de reemplazar nada, decir de cuándo es el
       // respaldo y qué vuelve. Solo un respaldo portable trae su manifest
       // dentro; con un .db suelto el aviso va sin fecha.
@@ -241,14 +250,19 @@ export function ModelSetupScreen(props: Props) {
       // bloquear dejaba al usuario sin poder restaurar nunca.
       const { unlockForSecret } = await import("../security/biometricGate");
       await unlockForSecret(t("backup.restoreTitle"));
-      await restoreBackupWithKey(uri, restoreKeyText);
+      const { knowledgeSkipped } = await restoreBackupWithKey(uri, restoreKeyText);
       setRestoreKeyVisible(false);
       setRestoreKeyText("");
-      Alert.alert(t("backup.restoreDoneTitle"), t("backup.restoreDoneBody"), [{ text: t("backup.ok") }]);
+      Alert.alert(
+        t("backup.restoreDoneTitle"),
+        knowledgeSkipped ? `${t("backup.restoreDoneBody")}\n\n${t("backup.restoreKnowledgeSkipped")}` : t("backup.restoreDoneBody"),
+        [{ text: t("backup.ok") }],
+      );
     } catch (e) {
       Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.restoreFailed"));
     } finally {
       setRestoreKeyBusy(false);
+      if (pickedUri) void discardPickedFiles([pickedUri]);
     }
   };
   const [resetting, setResetting] = useState(false);
@@ -821,7 +835,7 @@ export function ModelSetupScreen(props: Props) {
                 value={sealedHelloEnabled}
                 onValueChange={toggleSealedHello}
                 accessibilityLabel={t("settings.sealedHelloTitle")}
-                trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                trackColor={{ false: colors.border.elevated, true: kc.accent }}
                 thumbColor={colors.bg.card}
               />
             </View>
@@ -834,7 +848,7 @@ export function ModelSetupScreen(props: Props) {
                 value={privateHelloOnly}
                 onValueChange={togglePrivateHelloOnly}
                 accessibilityLabel={t("settings.privateHelloOnlyTitle")}
-                trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                trackColor={{ false: colors.border.elevated, true: kc.accent }}
                 thumbColor={colors.bg.card}
               />
             </View>
@@ -847,7 +861,7 @@ export function ModelSetupScreen(props: Props) {
                 value={ratchetV5Enabled}
                 onValueChange={toggleRatchetV5}
                 accessibilityLabel={t("settings.ratchetV5Title")}
-                trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                trackColor={{ false: colors.border.elevated, true: kc.accent }}
                 thumbColor={colors.bg.card}
               />
             </View>
@@ -860,7 +874,7 @@ export function ModelSetupScreen(props: Props) {
                 value={panicEnabled}
                 onValueChange={togglePanic}
                 accessibilityLabel={t("panic.settingTitle")}
-                trackColor={{ false: colors.border.elevated, true: colors.crimson[500] }}
+                trackColor={{ false: colors.border.elevated, true: kc.danger }}
                 thumbColor={colors.bg.card}
               />
             </View>
@@ -873,7 +887,7 @@ export function ModelSetupScreen(props: Props) {
                 value={screenCaptureAllowed}
                 onValueChange={toggleScreenCapture}
                 accessibilityLabel={t("settings.screenCaptureTitle")}
-                trackColor={{ false: colors.border.elevated, true: colors.amber[600] }}
+                trackColor={{ false: colors.border.elevated, true: kc.warningIcon }}
                 thumbColor={colors.bg.card}
               />
             </View>
@@ -906,7 +920,7 @@ export function ModelSetupScreen(props: Props) {
               <Switch accessibilityLabel={t("settings.delegationTitle")}
                 value={delegationEnabled}
                 onValueChange={toggleDelegation}
-                trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                trackColor={{ false: colors.border.elevated, true: kc.accent }}
                 thumbColor={colors.bg.card}
               />
             </View>
@@ -932,7 +946,7 @@ export function ModelSetupScreen(props: Props) {
                     value={npuEnabled}
                     onValueChange={toggleNpu}
                     accessibilityLabel={t("settings.npuAccelTitle")}
-                    trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                    trackColor={{ false: colors.border.elevated, true: kc.accent }}
                     thumbColor={colors.bg.card}
                   />
                 </View>
@@ -954,7 +968,7 @@ export function ModelSetupScreen(props: Props) {
                   value={specEnabled}
                   onValueChange={toggleSpec}
                   accessibilityLabel={t("settings.specTitle")}
-                  trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                  trackColor={{ false: colors.border.elevated, true: kc.accent }}
                   thumbColor={colors.bg.card}
                 />
               </View>
@@ -1050,24 +1064,24 @@ export function ModelSetupScreen(props: Props) {
                       ? t("modelSetupScreen.benchRunRange", {
                           pp: r.pp,
                           tg: r.tg,
-                          speedPp: r.speedPp.toFixed(1),
-                          speedTg: r.speedTg.toFixed(1),
-                          ppMin: r.ppStats.min.toFixed(1),
-                          ppMax: r.ppStats.max.toFixed(1),
-                          tgMin: r.tgStats.min.toFixed(1),
-                          tgMax: r.tgStats.max.toFixed(1),
+                          speedPp: formatDecimal(r.speedPp, lang, 1),
+                          speedTg: formatDecimal(r.speedTg, lang, 1),
+                          ppMin: formatDecimal(r.ppStats.min, lang, 1),
+                          ppMax: formatDecimal(r.ppStats.max, lang, 1),
+                          tgMin: formatDecimal(r.tgStats.min, lang, 1),
+                          tgMax: formatDecimal(r.tgStats.max, lang, 1),
                         })
                       : t("modelSetupScreen.benchRunResult", {
                           pp: r.pp,
                           tg: r.tg,
-                          speedPp: r.speedPp.toFixed(1),
-                          speedTg: r.speedTg.toFixed(1),
+                          speedPp: formatDecimal(r.speedPp, lang, 1),
+                          speedTg: formatDecimal(r.speedTg, lang, 1),
                         })}
                   </Text>
                 ))}
                 {benchReport.loadMs !== null && (
                   <Text style={styles.hapticRowValue}>
-                    {t("modelSetupScreen.benchLoad", { s: (benchReport.loadMs / 1000).toFixed(1) })}
+                    {t("modelSetupScreen.benchLoad", { s: formatDecimal(benchReport.loadMs / 1000, lang, 1) })}
                   </Text>
                 )}
                 {benchReport.peakRssBytes !== null && (
@@ -1122,7 +1136,7 @@ export function ModelSetupScreen(props: Props) {
               <Switch accessibilityLabel={t("interfaceSettings.hapticFeedbackLabel")}
                 value={hapticsEnabled}
                 onValueChange={toggleHaptics}
-                trackColor={{ false: colors.border.elevated, true: colors.emerald[400] }}
+                trackColor={{ false: colors.border.elevated, true: kc.accent }}
                 thumbColor={colors.bg.card}
               />
             </View>
@@ -1275,9 +1289,16 @@ export function ModelSetupScreen(props: Props) {
                       });
                       if (result.canceled) return;
                       const uri = result.assets[0].uri;
+                      // Auditoría 2026-12-15 (MS3): la copia del selector se borra
+                      // en cuanto el flujo termina, por cualquier salida.
+                      const discard = () => void discardPickedFiles([uri]);
                       const { validateBackup, restoreBackup } = await import("../security/backup");
-                      const v = await validateBackup(uri);
+                      const v = await validateBackup(uri).catch((e: unknown) => {
+                        discard();
+                        throw e;
+                      });
                       if (!v.valid) {
+                        discard();
                         // Bloque 8 (0.1.112): el motivo, traducido; nunca el texto
                         // interno en español.
                         Alert.alert(t("backup.invalidTitle"), invalidBackupText(v.reasonCode, t));
@@ -1288,7 +1309,7 @@ export function ModelSetupScreen(props: Props) {
                         t("backup.restoreTitle"),
                         restoreConfirmText(t, v.info, i18n.language),
                         [
-                          { text: t("backup.cancel"), style: "cancel" },
+                          { text: t("backup.cancel"), style: "cancel", onPress: discard },
                           {
                             text: t("backup.restoreConfirmButton"),
                             style: "destructive",
@@ -1307,10 +1328,13 @@ export function ModelSetupScreen(props: Props) {
                                 );
                               } catch (e) {
                                 Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.restoreFailed"));
+                              } finally {
+                                discard();
                               }
                             },
                           },
-                        ]
+                        ],
+                        { cancelable: true, onDismiss: discard }
                       );
                     } catch (e) {
                       Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.pickerFailed"));
@@ -1463,7 +1487,7 @@ export function ModelSetupScreen(props: Props) {
       {restoreKeyVisible && (
         <View style={[styles.modalBackdrop, styles.inWindowOverlay]} accessibilityViewIsModal>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t("backup.restoreWithKeyTitle")}</Text>
+            <Text accessibilityRole="header" style={styles.modalTitle}>{t("backup.restoreWithKeyTitle")}</Text>
             <Text style={styles.modalSubtitle}>{t("backup.restoreWithKeyBody")}</Text>
             <TextInput
               style={styles.restoreKeyInput}
@@ -1515,7 +1539,7 @@ export function ModelSetupScreen(props: Props) {
             <View style={styles.modalIconCircle}>
               <NidoIcon name="warning" size={22} />
             </View>
-            <Text style={styles.modalTitle}>{t("modelSetupScreen.dangerModal.title")}</Text>
+            <Text accessibilityRole="header" style={styles.modalTitle}>{t("modelSetupScreen.dangerModal.title")}</Text>
             <Text style={styles.modalSubtitle}>{t("modelSetupScreen.dangerModal.subtitle")}</Text>
 
             {/* Itemized consequences list */}
@@ -1556,9 +1580,9 @@ export function ModelSetupScreen(props: Props) {
                 accessibilityState={{ disabled: resetting, busy: resetting }}
               >
                 {resetting ? (
-                  <ActivityIndicator color={colors.text.inverse} size="small" />
+                  <ActivityIndicator color={kc.buttonDangerText} size="small" />
                 ) : (
-                  <Text style={styles.modalConfirmText}>{t("modelSetupScreen.dangerModal.confirmButton")}</Text>
+                  <Text style={styles.modalDangerText}>{t("modelSetupScreen.dangerModal.confirmButton")}</Text>
                 )}
               </Pressable>
             </View>
@@ -1581,6 +1605,7 @@ export function ModelSetupScreen(props: Props) {
 
 const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
+  const k = kitColors(colors.id);
   return StyleSheet.create({
   groupHeading: {
     // 0.1.118 (UI nueva): rótulo en minúscula de frase, como surfaces.sectionLabel.
@@ -1596,7 +1621,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    minHeight: 44,
+    minHeight: 48,
     marginHorizontal: 16,
     marginTop: 10,
     paddingHorizontal: 12,
@@ -1614,10 +1639,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-  },
-  mascotIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 22,
+    flex: 1,
   },
   title: ui.topBarTitle,
   subtitle: { ...typography.ui.caption, color: colors.text.secondary },
@@ -1661,28 +1683,25 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     gap: 6,
   },
-  recoveryIcon: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
-  },
-  recoveryTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
+  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
+  recoveryTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1 },
   recoveryDesc: ui.caption,
   guideCard: { gap: 10, paddingHorizontal: 16, paddingBottom: 12 },
   guideBody: ui.caption,
   wizardBtn: ui.secondaryButton,
   wizardBtnText: ui.secondaryButtonText,
-  dangerZoneCard: { ...ui.card, backgroundColor: colors.crimson.bgSubtle, borderColor: colors.crimson.border },
+  dangerZoneCard: { ...ui.card, backgroundColor: k.dangerSoft, borderColor: k.danger },
   dangerHeader: {
     flexDirection: "row",
     alignItems: "center",
   },
   dangerBadge: {
-    backgroundColor: colors.crimson.bgSubtle,
+    backgroundColor: k.dangerSoft,
     borderRadius: calmRadii.pill,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  dangerBadgeText: { ...typography.ui.micro, color: colors.crimson[600], fontWeight: "700" },
+  dangerBadgeText: { ...typography.ui.micro, color: k.dangerText, fontWeight: "700" },
   dangerDesc: ui.caption,
   dangerActionBtn: ui.dangerButton,
   dangerActionBtnText: ui.dangerButtonText,
@@ -1716,14 +1735,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.crimson.bgSubtle,
+    backgroundColor: k.dangerSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4,
-  },
-  modalIconText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 22,
   },
   modalTitle: { ...typography.ui.title, color: colors.text.heading, fontWeight: "700", textAlign: "center" },
   modalSubtitle: { ...typography.ui.caption, color: colors.text.secondary, textAlign: "center" },
@@ -1733,7 +1748,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexDirection: "row",
     gap: 6,
   },
-  consequenceBullet: { color: colors.crimson[500], fontWeight: "700" },
+  consequenceBullet: { color: k.dangerText, fontWeight: "700" },
   consequenceText: { ...typography.ui.caption, color: colors.text.secondary, flex: 1 },
   modalActions: {
     flexDirection: "row",
@@ -1743,12 +1758,13 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   modalCancelBtn: { ...ui.secondaryButton, flex: 1 },
   modalCancelText: ui.secondaryButtonText,
-  modalConfirmBtn: { ...ui.primaryButton, flex: 1, backgroundColor: colors.crimson[500], borderColor: colors.crimson[500] },
+  modalConfirmBtn: { ...ui.primaryButton, flex: 1, backgroundColor: k.buttonDangerBg, borderColor: k.danger },
   restoreKeyInput: { ...ui.input, width: "100%", minHeight: 88, fontFamily: "monospace", textAlignVertical: "top" },
   restoreKeyConfirm: { ...ui.primaryButton, flex: 1 },
   modalConfirmBtnDisabled: {
     opacity: 0.5,
   },
   modalConfirmText: ui.primaryButtonText,
+  modalDangerText: { ...ui.primaryButtonText, color: k.buttonDangerText },
 });
 };

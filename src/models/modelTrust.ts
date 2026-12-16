@@ -146,11 +146,15 @@ export interface TrustVerdict {
 // Install-state reconciliation (once per process).
 //
 // A journal record left in "downloading"/"verifying" means the previous
-// process died mid-install — reconcile discards the staging file and marks
-// the install failed/interrupted (honest restart-from-zero), so a crash can
-// never leave NIDO believing a half-written file is usable. "paused"
-// records (intentional pause + resume token persisted) keep their staging
-// file for genuine resume. The final installed path is never touched here.
+// process died mid-install. Since 0.1.146 (C-03) a live resume token is
+// written during the transfer: with staging + token the record becomes
+// "paused" and the next attempt resumes from the staged bytes; without a
+// token, reconcile discards the staging file and marks the install
+// failed/interrupted (honest restart-from-zero). Either way a crash can
+// never leave NIDO believing a half-written file is usable: only the final
+// size + SHA-256 checks promote a file. "paused" records (intentional pause
+// + resume token persisted) keep their staging file for genuine resume.
+// The final installed path is never touched here.
 // ---------------------------------------------------------------------------
 
 let reconcilePromise: Promise<void> | null = null;
@@ -187,6 +191,29 @@ async function reconcileInstallState(catalog: CatalogModel[]): Promise<void> {
         asset.id,
         `reconcile: keeping paused staging (${stagingInfo?.size ?? 0} bytes) + resume token for genuine resume`
       );
+      continue;
+    }
+    // Auditoría de la casa sobre la 0.1.146 (C-03): una descarga que el
+    // sistema mató a mitad (estado «downloading» o «verifying») ya deja
+    // token, escrito durante la transferencia. Con staging y token se
+    // conserva como pausada: el siguiente intento reanuda desde los bytes
+    // que el archivo de staging realmente tiene, y la verificación final
+    // de tamaño y SHA-256 sigue decidiendo. Nada de esto marca el archivo
+    // como utilizable.
+    if (
+      (rec?.status === "downloading" || rec?.status === "verifying") &&
+      stagingExists &&
+      tokenExists &&
+      (stagingInfo?.size ?? 0) > 0 &&
+      (stagingInfo?.size ?? 0) <= asset.sizeBytes
+    ) {
+      dlog(asset.id, `reconcile: killed mid-download — keeping staging (${stagingInfo?.size ?? 0} bytes) + live token as paused`);
+      await recordInstall(asset.id, {
+        status: "paused",
+        sizeBytes: rec.sizeBytes,
+        sha256: rec.sha256,
+        bytesWritten: stagingInfo?.size ?? 0,
+      });
       continue;
     }
     if (stagingExists) {

@@ -101,13 +101,19 @@ export function getNextRunTime(
   const days = parseWeekdays(weekday);
   if (!days) return null;
 
+  // Auditoría 2026-12-15 (MF7): cada salto de día vuelve a poner la hora
+  // pedida. Antes, si el cálculo pasaba por el día del cambio de hora
+  // (las 2:30 no existen y el reloj las da como 3:30), los días
+  // siguientes heredaban las 3:30.
   const next = new Date(fromTime);
-  next.setHours(h, m, 0, 0);
-  if (next.getTime() <= fromTime) next.setDate(next.getDate() + 1);
-  // Como mucho 7 saltos: siempre hay al menos un día permitido.
-  for (let i = 0; i < 7 && !days.has(next.getDay()); i++) {
+  const nextDay = () => {
     next.setDate(next.getDate() + 1);
-  }
+    next.setHours(h, m, 0, 0);
+  };
+  next.setHours(h, m, 0, 0);
+  if (next.getTime() <= fromTime) nextDay();
+  // Como mucho 7 saltos: siempre hay al menos un día permitido.
+  for (let i = 0; i < 7 && !days.has(next.getDay()); i++) nextDay();
   return next.getTime();
 }
 

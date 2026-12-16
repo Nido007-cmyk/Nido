@@ -9,11 +9,13 @@ import { View, Text, StyleSheet, LayoutAnimation, Platform, UIManager } from "re
 import { Pressable } from "./components/Pressable";
 import { impact } from "../services/haptics";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
 import { NidoIcon, isIconName, type IconName } from "./components/icons/NidoIcon";
 import { fontFamilies } from "./theme/typography";
+import { scaledFont } from "./theme/scaledFont";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -21,9 +23,9 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
 
 interface Props {
   /**
-   * Frozen icon name (preferred) or a legacy glyph. The only legacy glyphs
-   * still in use are the explicitly kept ones (🎭 tone, ⚡ telemetry);
-   * everything else must be an IconName.
+   * Frozen icon name (preferred) or a legacy glyph. Since the owner's
+   * 2026-12-12 decision no caller passes a glyph; the string fallback stays
+   * only so an old caller cannot crash the section.
    */
   icon: IconName | string;
   title: string;
@@ -68,7 +70,9 @@ export function AccordionSection({ icon, title, defaultOpen = false, children }:
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: {
     marginHorizontal: spacing.md,
     marginTop: spacing.sm,
@@ -90,21 +94,21 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: colors.emerald.bgSubtle,
+    backgroundColor: k.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  headerIcon: { fontFamily: fontFamilies.sans, fontSize: 16 },
+  headerIcon: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 16) },
   headerTitle: {
     ...typography.ui.body,
     color: colors.text.primary,
     fontWeight: "600",
     flex: 1,
   },
-  chevron: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: 10 },
   body: {
     paddingBottom: spacing.xs,
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
   },
 });
+};

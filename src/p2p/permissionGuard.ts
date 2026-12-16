@@ -56,6 +56,20 @@ export async function withPermissionRequest<T>(fn: () => Promise<T>): Promise<T>
   }
 }
 
+/**
+ * Auditoría 2026-12-15 (MS6): tiempo máximo fuera de NIDO durante un flujo
+ * de permiso (diálogo del sistema o selector de archivos) sin pedir el
+ * desbloqueo al volver. Antes no había tope: con el selector abierto, la
+ * persona podía irse, dejar el teléfono y quien lo cogiera horas después
+ * volvía a NIDO sin bloqueo. Cinco minutos dan para buscar un archivo.
+ */
+export const PERMISSION_FLOW_MAX_AWAY_MS = 5 * 60_000;
+
+/** ¿Se pasó del tope fuera de NIDO durante un flujo de permiso? */
+export function permissionAwayExpired(awayAt: number, now: number): boolean {
+  return awayAt > 0 && now - awayAt >= PERMISSION_FLOW_MAX_AWAY_MS;
+}
+
 /** Solo para tests: restablece el estado del módulo. */
 export function __resetPermissionGuardForTests(): void {
   inFlight = false;

@@ -17,15 +17,16 @@ import {
   ExecutionTelemetryRecord,
 } from "../services/executionTelemetry";
 import { listStoredRamRejections, type StoredRamRejection } from "../inference/telemetry";
-import { outcomeColor } from "./ExecutionTelemetryScreen.pure";
+import { outcomeColor, residencyIcon } from "./ExecutionTelemetryScreen.pure";
 import { useTheme } from "./theme";
+import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { EvaluationScreen } from "./EvaluationScreen";
 import { MODEL_CATALOG } from "../models/manifest";
-import { displayLang, formatDateTime } from "../utils/safeFormat";
+import { displayLang, formatDateTime, type DisplayLang, formatBytes, formatDurationMs, formatDecimal } from "../utils/safeFormat";
 import {
   listRouterSamples,
   clearRouterSamples,
@@ -46,28 +47,24 @@ import {
   type MissedPhrase,
 } from "../services/missedPhrases";
 import { fontFamilies } from "./theme/typography";
+import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
+import { scaledFont } from "./theme/scaledFont";
 
 interface Props {
   onClose?: () => void;
   chatBusy?: boolean;
 }
 
-function formatMs(ms: number | undefined): string {
+function formatMs(ms: number | undefined, lang: DisplayLang): string {
   if (ms == null) return "—";
-  return ms < 1000 ? `${ms.toFixed(0)}ms` : `${(ms / 1000).toFixed(2)}s`;
+  return formatDurationMs(ms, lang, 2);
 }
 
-function formatMB(bytes: number | undefined): string {
+function formatMB(bytes: number | undefined, lang: DisplayLang): string {
   if (bytes == null) return "—";
-  return `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
+  return formatBytes(bytes, lang, 0);
 }
 
-function residencyIcon(residency: ExecutionTelemetryRecord["modelResidency"]): string {
-  if (residency === "cold") return "🧊";
-  if (residency === "switched") return "🔀";
-  if (residency === "resident") return "♻️";
-  return "—";
-}
 
 // outcomeColor vive en ExecutionTelemetryScreen.pure.ts (H-A11-1:
 // la regla de S-03 aplicada a la rama «cancelled», con su fixture).
@@ -82,8 +79,10 @@ function residencyIcon(residency: ExecutionTelemetryRecord["modelResidency"]): s
  */
 export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const [records, setRecords] = useState<ExecutionTelemetryRecord[]>([]);
   // 0.1.84: rechazos del pre-flight de memoria (la superficie que la
   // 0.1.83 registró sin construir): se leen de la SQLite cifrada y
@@ -197,7 +196,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
         <View style={styles.headerLeft}>
           <NidoIcon name="telemetry" size={20} />
           <View>
-            <Text style={styles.headerTitle}>{t("executionTelemetry.title")}</Text>
+            <Text accessibilityRole="header" style={styles.headerTitle}>{t("executionTelemetry.title")}</Text>
             <Text style={styles.headerSubtitle}>{t("executionTelemetry.subtitle", { count: records.length })}</Text>
           </View>
         </View>
@@ -215,6 +214,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.runEvaluation")}
         >
+          <NidoIcon name="flask" size={14} color={kc.accentText} />
           <Text style={styles.actionBtnText}>{t("executionTelemetry.runEvaluation")}</Text>
         </Pressable>
         <Pressable
@@ -224,6 +224,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.exportJson")}
         >
+          <NidoIcon name="download" size={14} color={kc.accentText} />
           <Text style={styles.actionBtnText}>{t("executionTelemetry.exportJson")}</Text>
         </Pressable>
         <Pressable
@@ -233,6 +234,7 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.exportCsv")}
         >
+          <NidoIcon name="download" size={14} color={kc.accentText} />
           <Text style={styles.actionBtnText}>{t("executionTelemetry.exportCsv")}</Text>
         </Pressable>
         <Pressable
@@ -241,13 +243,14 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("executionTelemetry.clear")}
         >
+          <NidoIcon name="delete" size={14} color={kc.dangerText} />
           <Text style={[styles.actionBtnText, styles.clearBtnText]}>{t("executionTelemetry.clear")}</Text>
         </Pressable>
       </View>
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.emerald[400]} />
+          <ActivityIndicator color={kc.accent} />
         </View>
       ) : (
         // 0.1.39: una sola zona con scroll. Las tarjetas del router crecieron
@@ -274,31 +277,35 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
                   {r.modelId ? modelLabels[r.modelId] ?? r.modelId : t("executionTelemetry.noModel")}
                 </Text>
                 <Text style={[styles.outcomeLabel, { color: outcomeColor(colors, r.outcome) }]}>
-                  {(r.outcome ?? "—").toUpperCase()}
+                  {r.outcome ? t(`telemetryOutcome.${r.outcome}`).toUpperCase() : "—"}
                 </Text>
               </View>
               <View style={styles.rowMeta}>
-                <Text style={styles.metaText}>{r.taskType ?? "—"}</Text>
+                <Text style={styles.metaText}>{taskTypeLabel(t, r.taskType)}</Text>
                 <Text style={styles.metaDot}>•</Text>
-                <Text style={styles.metaText}>
-                  {residencyIcon(r.modelResidency)} {r.modelResidency ?? "n/a"}
-                </Text>
+                <View style={styles.adaptiveTag}>
+                  {(() => {
+                    const ri = residencyIcon(r.modelResidency);
+                    return ri ? <NidoIcon name={ri} size={12} color={colors.text.dim} /> : null;
+                  })()}
+                  <Text style={styles.metaText}>{residencyLabel(t, r.modelResidency)}</Text>
+                </View>
                 {r.adaptiveRoutingUsed && (
                   <>
                     <Text style={styles.metaDot}>•</Text>
                     <View style={styles.adaptiveTag}>
                     <NidoIcon name="compass" size={11} color={colors.text.dim} />
-                    <Text style={styles.metaText}>adaptive</Text>
+                    <Text style={styles.metaText}>{t("telemetryLabels.adaptive")}</Text>
                   </View>
                   </>
                 )}
               </View>
               <View style={styles.statsGrid}>
-                <StatCell label={t("executionTelemetry.tokPerSec")} value={r.tokPerSec ? `${r.tokPerSec.toFixed(1)} t/s` : "—"} />
-                <StatCell label={t("executionTelemetry.loadTime")} value={formatMs(r.modelLoadMs)} />
-                <StatCell label={t("executionTelemetry.ttft")} value={formatMs(r.ttftMs)} />
-                <StatCell label={t("executionTelemetry.totalTime")} value={formatMs(r.totalLatencyMs)} />
-                <StatCell label={t("executionTelemetry.memory")} value={formatMB(r.peakRssBytes)} />
+                <StatCell label={t("executionTelemetry.tokPerSec")} value={r.tokPerSec ? `${formatDecimal(r.tokPerSec, lang, 1)} tok/s` : "—"} />
+                <StatCell label={t("executionTelemetry.loadTime")} value={formatMs(r.modelLoadMs, lang)} />
+                <StatCell label={t("executionTelemetry.ttft")} value={formatMs(r.ttftMs, lang)} />
+                <StatCell label={t("executionTelemetry.totalTime")} value={formatMs(r.totalLatencyMs, lang)} />
+                <StatCell label={t("executionTelemetry.memory")} value={formatMB(r.peakRssBytes, lang)} />
                 <StatCell label={t("executionTelemetry.tokens")} value={r.tokensGenerated != null ? `${r.tokensGenerated}` : "—"} />
               </View>
               <Text style={styles.timestamp}>{formatDateTime(r.createdAt, displayLang(i18n.language))}</Text>
@@ -436,6 +443,7 @@ function MissedCard({
   onClear: () => void;
 }) {
   const { colors, typography } = useTheme();
+  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   return (
@@ -452,8 +460,8 @@ function MissedCard({
           <Switch
             value={on}
             onValueChange={onToggle}
-            trackColor={{ false: colors.text.dim, true: colors.emerald[400] }}
-            thumbColor={on ? colors.emerald[600] : colors.text.secondary}
+            trackColor={{ false: colors.text.dim, true: kc.accent }}
+            thumbColor={on ? kc.accentText : colors.text.secondary}
             ios_backgroundColor={colors.text.dim}
             accessibilityRole="switch"
             accessibilityLabel={t("executionTelemetry.missed.toggle")}
@@ -529,17 +537,17 @@ function RejectionsCard({ rows }: { rows: StoredRamRejection[] }) {
                 </Text>
               </View>
               <View style={styles.statsGrid}>
-                <StatCell label={t("executionTelemetry.rejections.needed")} value={formatMB(d.neededBytes)} />
-                <StatCell label={t("executionTelemetry.rejections.available")} value={formatMB(d.availableBytes)} />
-                <StatCell label={t("executionTelemetry.rejections.totalRam")} value={formatMB(d.totalRamBytes)} />
-                <StatCell label={t("executionTelemetry.rejections.rss")} value={formatMB(d.rssBytes)} />
+                <StatCell label={t("executionTelemetry.rejections.needed")} value={formatMB(d.neededBytes, lang)} />
+                <StatCell label={t("executionTelemetry.rejections.available")} value={formatMB(d.availableBytes, lang)} />
+                <StatCell label={t("executionTelemetry.rejections.totalRam")} value={formatMB(d.totalRamBytes, lang)} />
+                <StatCell label={t("executionTelemetry.rejections.rss")} value={formatMB(d.rssBytes, lang)} />
                 <StatCell
                   label={t("executionTelemetry.rejections.free")}
-                  value={d.availBytes != null ? formatMB(d.availBytes) : "—"}
+                  value={d.availBytes != null ? formatMB(d.availBytes, lang) : "—"}
                 />
                 <StatCell
                   label={t("executionTelemetry.rejections.threshold")}
-                  value={d.thresholdBytes != null ? formatMB(d.thresholdBytes) : "—"}
+                  value={d.thresholdBytes != null ? formatMB(d.thresholdBytes, lang) : "—"}
                 />
                 <StatCell
                   label={t("executionTelemetry.rejections.context")}
@@ -576,7 +584,9 @@ function StatCell({ label, value }: { label: string; value: string }) {
   );
 }
 
-const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create({
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg.black },
   header: {
     flexDirection: "row",
@@ -589,17 +599,16 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     backgroundColor: colors.bg.cardElevated,
     ...calmShadows.none,
   },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
-  headerIcon: { fontFamily: fontFamilies.sans, fontSize: 20 },
+  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
   closeBtn: {
     paddingHorizontal: calmSpacing.cozy,
     paddingVertical: calmSpacing.tight,
     borderRadius: calmRadii.subtle,
     backgroundColor: colors.bg.subtle,
   },
-  closeBtnText: { ...typography.ui.caption, color: colors.emerald[600], fontWeight: "700" },
+  closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
   headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
-  headerSubtitle: { ...typography.ui.caption, fontSize: 9, color: colors.text.dim },
+  headerSubtitle: { ...typography.ui.caption, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   actionsRow: {
     flexDirection: "row",
     gap: calmSpacing.cozy,
@@ -615,14 +624,16 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     backgroundColor: colors.bg.cardElevated,
     borderWidth: 1,
     borderColor: colors.border.default,
+    flexDirection: "row",
     alignItems: "center",
+    gap: 4,
     ...calmShadows.none,
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: "center",
   },
-  actionBtnText: { ...typography.ui.caption, color: colors.text.accentCyan, fontWeight: "700" },
-  clearBtn: { borderColor: colors.crimson.border, backgroundColor: colors.crimson.bgSubtle },
-  clearBtnText: { color: colors.crimson[400] },
+  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+  clearBtn: { borderColor: k.danger, backgroundColor: k.dangerSoft },
+  clearBtnText: { color: k.dangerText },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: calmSpacing.spacious },
   emptyText: { ...typography.ui.subtext, color: colors.text.dim, textAlign: "center" },
   scrollContent: { padding: calmSpacing.comfortable, gap: calmSpacing.cozy, paddingBottom: calmSpacing.generous },
@@ -638,10 +649,12 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   modelLabel: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
-  outcomeLabel: { ...typography.mono.xs, fontSize: 9, fontWeight: "800" },
-  rowMeta: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
-  metaText: { ...typography.mono.xs, fontSize: 10, color: colors.text.dim },
-  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: 10 },
+  outcomeLabel: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "800" },
+  // Auditoría UI (2026-12-15): con las etiquetas traducidas («Investigación ·
+  // Ya cargado · Ruta adaptativa») la línea no cabe en 360 dp; envuelve.
+  rowMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: calmSpacing.cozy },
+  metaText: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim },
+  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12) },
   adaptiveTag: { flexDirection: "row", alignItems: "center", gap: calmSpacing.tight },
   // 0.1.119 (foto del dueño, Tab A9+ con letra grande): las etiquetas
   // (monoespaciada de 8 px, sin ancho) se salían de su casilla y se
@@ -652,7 +665,7 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   statCell: { width: "33.33%", paddingRight: 8, gap: 2 },
   statValue: { ...typography.mono.sm, color: colors.text.primary, fontWeight: "700", fontVariant: ["tabular-nums"] },
   statLabel: { ...typography.ui.caption, color: colors.text.secondary },
-  timestamp: { ...typography.mono.xs, fontSize: 8, color: colors.text.dim, textAlign: "right" },
+  timestamp: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim, textAlign: "right" },
   routerCard: {},
   emptyInline: { paddingVertical: calmSpacing.comfortable },
   leakBox: { gap: calmSpacing.tight, paddingTop: calmSpacing.tight },
@@ -661,5 +674,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   missedActions: { flexDirection: "row", gap: calmSpacing.cozy },
   toggleRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.tight },
   toggleState: { ...typography.ui.caption, color: colors.text.dim, fontWeight: "700" },
-  toggleStateOn: { color: colors.emerald[600] },
+  toggleStateOn: { color: k.accentText },
 });
+};

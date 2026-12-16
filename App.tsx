@@ -30,7 +30,9 @@ import {
 } from "./src/models/manifestTrust";
 import { MODEL_CATALOG } from "./src/models/manifest";
 import { MANIFEST_SIGNATURE_BASE64 } from "./src/models/manifestSignature";
-import { ThemeProvider, useTheme } from "./src/ui/theme";
+import { ThemeProvider } from "./src/ui/theme";
+import { Button, fontFace, useKit } from "./src/ui/kit";
+import { NidoIcon } from "./src/ui/components/icons/NidoIcon";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
 import { wipeInterrupted, recoverInterruptedWipe } from "./src/services/appReset";
@@ -45,7 +47,7 @@ import {
   ensureUnlocked,
   lockNow,
 } from "./src/security/biometricGate";
-import { isPermissionFlowActive } from "./src/p2p/permissionGuard";
+import { isPermissionFlowActive, permissionAwayExpired } from "./src/p2p/permissionGuard";
 import { loadFeatureFlags } from "./src/config/featureFlags";
 import { fontFamilies } from "./src/ui/theme/typography";
 
@@ -90,7 +92,7 @@ function DevPreviewHost({ onClose }: { onClose: () => void }) {
  */
 function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const kit = useKit();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noGate, setNoGate] = useState(false);
@@ -120,39 +122,38 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   }, []);
 
   return (
-    <View style={[styles.centered, { backgroundColor: colors.bg.black }]}>
+    <View style={[styles.centered, { backgroundColor: kit.c.bgPage }]}>
       <Image
         source={require("./assets/mascot-nido.png")}
         style={styles.lockMascot}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
       />
-      <Text style={[styles.lockTitle, { color: colors.text.primary }]}>{t("lockScreen.title")}</Text>
-      <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>
+      <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>{t("lockScreen.title")}</Text>
+      <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
         {t("lockScreen.subtitle")}
       </Text>
       {noGate && (
-        <Text style={[styles.lockWarning, { color: colors.amber[400] }]}>{t("lockScreen.noGate")}</Text>
+        <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.warningText }]}>{t("lockScreen.noGate")}</Text>
       )}
       {error && !noGate && (
-        <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{error}</Text>
+        <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{error}</Text>
       )}
-      <Pressable
-        onPress={noGate ? onUnlocked : tryUnlock}
-        disabled={busy}
-        accessibilityRole="button"
-        style={[styles.lockButton, { backgroundColor: colors.emerald[500] }, busy && { opacity: 0.6 }]}
-      >
-        <Text style={[styles.lockButtonText, { color: colors.text.inverse }]}>
-          {busy
+      <Button
+        label={
+          busy
             ? t("lockScreen.unlocking")
             : noGate
               ? t("lockScreen.continueWithoutGate")
               : error
                 ? t("lockScreen.retry")
-                : t("lockScreen.unlock")}
-        </Text>
-      </Pressable>
+                : t("lockScreen.unlock")
+        }
+        onPress={noGate ? onUnlocked : tryUnlock}
+        loading={busy}
+        icon={noGate ? undefined : "lock"}
+        style={styles.lockButton}
+      />
     </View>
   );
 }
@@ -164,7 +165,7 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
  */
 function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; onKeyLost: (message: string) => void }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const kit = useKit();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -193,26 +194,23 @@ function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; on
   }, []);
 
   return (
-    <View style={[styles.centered, { backgroundColor: colors.bg.black }]}>
+    <View style={[styles.centered, { backgroundColor: kit.c.bgPage }]}>
       <Image
         source={require("./assets/mascot-nido.png")}
         style={styles.lockMascot}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
       />
-      <Text style={[styles.lockTitle, { color: colors.text.primary }]}>{t("lockScreen.title")}</Text>
-      <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>{t("vault.lockSubtitle")}</Text>
-      {error && <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{error}</Text>}
-      <Pressable
-        accessibilityRole="button"
+      <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>{t("lockScreen.title")}</Text>
+      <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>{t("vault.lockSubtitle")}</Text>
+      {error && <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{error}</Text>}
+      <Button
+        label={busy ? t("lockScreen.unlocking") : t("lockScreen.unlock")}
         onPress={tryUnlock}
-        disabled={busy}
-        style={[styles.lockButton, { backgroundColor: colors.emerald[500] }, busy && { opacity: 0.6 }]}
-      >
-        <Text style={[styles.lockButtonText, { color: colors.text.inverse }]}>
-          {busy ? t("lockScreen.unlocking") : t("lockScreen.unlock")}
-        </Text>
-      </Pressable>
+        loading={busy}
+        icon="lock"
+        style={styles.lockButton}
+      />
     </View>
   );
 }
@@ -223,7 +221,7 @@ function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; on
  */
 async function installFirstRunPacks(): Promise<void> {
   try {
-    const { installBundledPacks, BUNDLED_PACK_ASSET_DIR } = await import("./src/models/firstRunPacks");
+    const { installBundledPacks, BUNDLED_PACK_ASSET_DIR, recordBundledPacksOutcome } = await import("./src/models/firstRunPacks");
     // La parte pura de la elección de modelo de búsqueda: sin motores ni
     // base de conocimiento en el arranque.
     const { embeddingModelById, defaultEmbeddingIdForLanguage, packIdForEmbedding } = await import(
@@ -241,12 +239,68 @@ async function installFirstRunPacks(): Promise<void> {
       packIdFor: (baseId) => packIdForEmbedding(baseId, embeddingId),
       install: (asset) => modelManager.installBundled(asset, BUNDLED_PACK_ASSET_DIR),
     });
+    // Auditoría 0.1.146 (B-1): además del registro, el resultado queda
+    // para la pestaña de Emergencia, que avisa y sirve la tabla fija.
+    recordBundledPacksOutcome(result);
     if (result.failed.length > 0) {
       console.warn("[startup] packs del APK sin instalar:", JSON.stringify(result.failed));
     }
   } catch (e) {
-    console.warn("[startup] installFirstRunPacks:", e instanceof Error ? e.message : String(e));
+    const error = e instanceof Error ? e.message : String(e);
+    console.warn("[startup] installFirstRunPacks:", error);
+    try {
+      const { recordBundledPacksOutcome } = await import("./src/models/firstRunPacks");
+      recordBundledPacksOutcome({ error });
+    } catch {
+      /* el propio módulo no cargó: la pestaña igual sirve la tabla fija sin pack */
+    }
   }
+}
+
+/**
+ * Mejora de la auditoría 0.1.146: re-hash rotatorio de UN archivo
+ * instalado (src/models/modelReverify.ts), unos minutos después de
+ * arrancar, solo si el teléfono está cargando y no hay una respuesta en
+ * curso. Se cancela si la app pasa a segundo plano. Nunca bloquea nada.
+ */
+const REVERIFY_DELAY_MS = 3 * 60 * 1000;
+function scheduleRotatingReverify(onCorrupt: () => void): void {
+  setTimeout(() => {
+    void (async () => {
+      const controller = new AbortController();
+      const sub = AppState.addEventListener("change", (st) => {
+        if (st !== "active") controller.abort();
+      });
+      try {
+        const [{ reverifyOneInstalled }, RamMonitor, { llamaEngine }] = await Promise.all([
+          import("./src/models/modelReverify"),
+          import("ram-monitor"),
+          import("./src/inference/LlamaEngine"),
+        ]);
+        const outcome = await reverifyOneInstalled({
+          catalog: MODEL_CATALOG,
+          charging: () => {
+            try {
+              return RamMonitor.getBatteryStatus?.()?.charging === true;
+            } catch {
+              return false;
+            }
+          },
+          busy: () => llamaEngine.isGenerating(),
+          signal: controller.signal,
+        });
+        if (outcome.kind !== "skipped") console.log("[startup] re-verificación rotatoria:", JSON.stringify(outcome));
+        // Auditoría 2026-12-15 (MF11): el archivo dañado ya se borró; la
+        // app tiene que enterarse para no dejar el chat sobre un modelo
+        // que no existe.
+        if (outcome.kind === "corrupt") onCorrupt();
+      } catch (e) {
+        console.warn("[startup] re-verificación rotatoria:", e instanceof Error ? e.message : String(e));
+      } finally {
+        sub.remove();
+      }
+    })();
+  }, REVERIFY_DELAY_MS);
 }
 
 function AppContent() {
@@ -295,7 +349,7 @@ function AppContent() {
     return () => sub.remove();
   }, [emergencyOpen]);
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const kit = useKit();
   const screenRef = useRef(screen);
   screenRef.current = screen;
   // C1-2026-10-06: timestamp del último "inactive" para la ventana de gracia
@@ -305,6 +359,19 @@ function AppContent() {
   // segundo plano y temporizador que lo cierra por completo.
   const strictBackgroundAtRef = useRef(0);
   const strictTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Auditoría 2026-12-15 (MS6): salida a segundo plano durante un flujo de permiso.
+  const permissionAwayAtRef = useRef(0);
+
+  /**
+   * Auditoría 2026-12-15 (MF11): si la verificación de fondo borra un
+   * modelo necesario cuando la persona ya desbloqueó, el chat se quedaba
+   * abierto sobre un modelo que ya no existe y cada mensaje fallaba. Ahora
+   * la app vuelve al asistente de modelos, que ofrece descargarlo otra vez.
+   */
+  const leaveChatForMissingModel = () => {
+    setModelsReady(false);
+    if (screenRef.current === "chat") setScreen("required-setup");
+  };
 
   /** Arranque normal: rutinas, modelos y gate biométrico. */
   const finishStartup = async () => {
@@ -351,6 +418,11 @@ function AppContent() {
     });
     // Rutinas proactivas locales: notificaciones, vencidos, resumen diario.
     runStartupRoutines();
+    // Auditoría 2026-12-15 (MS3): copias en claro que el selector de
+    // archivos dejó en la caché si la app se cerró a medias.
+    void import("./src/services/pickedFileCleanup")
+      .then((m) => m.purgePickerCache())
+      .catch(() => undefined); // silencio-justificado: limpieza de mejor esfuerzo
     try {
       // Meta #2 (update integrity): el catálogo de descargas debe estar
       // firmado por la clave de manifiestos de NIDO antes de confiar en sus
@@ -361,9 +433,33 @@ function AppContent() {
       // catálogo recién comprobado. Sin red y sin modelo. Nunca bloquea
       // el arranque: si falla, la app sigue como en la 0.1.94.
       await installFirstRunPacks();
-      const ready = await modelManager.requiredModelsPresent();
+      // Auditoría 0.1.146 (C-02): la pantalla de bloqueo ya no espera a
+      // re-hashear los modelos. Decide con los tamaños; la verificación
+      // de bytes corre detrás y la carga del modelo sigue fallando cerrado
+      // (assertTrustedModelFile) si los bytes no son los verificados.
+      const ready = await modelManager.requiredModelsPresentBySize();
       setModelsReady(ready);
       setScreen("locked"); // el gate biométrico va antes de mostrar datos
+      if (ready) {
+        void modelManager
+          .requiredModelsPresent()
+          .then((verified) => {
+            // Un archivo que no pasó la verificación ya se borró en
+            // statusOf: el desbloqueo lleva al asistente, no al chat.
+            if (!verified) leaveChatForMissingModel();
+          })
+          .catch((e: unknown) => {
+            console.warn("[startup] verificación de modelos en segundo plano:", e instanceof Error ? e.message : String(e));
+          });
+      }
+      scheduleRotatingReverify(() => {
+        void modelManager
+          .requiredModelsPresentBySize()
+          .then((stillReady) => {
+            if (!stillReady) leaveChatForMissingModel();
+          })
+          .catch(() => leaveChatForMissingModel());
+      });
     } catch (e) {
       // GAP-1 fix: si requiredModelsPresent() lanza (error de filesystem),
       // no quedarse en spinner infinito — mostrar error honesto con retry.
@@ -536,11 +632,15 @@ function AppContent() {
       // pero el modo máxima seguridad (nivel B) SÍ sigue contando: si el
       // usuario se va a otra app desde el selector, NIDO se cierra igual tras
       // la espera elegida (mínimo 30 s, mucho más que un diálogo de permiso).
-      const permissionFlow = isPermissionFlowActive();
+      let permissionFlow = isPermissionFlowActive();
       if (s === "background") {
         if (!permissionFlow) {
           lockNow();
           lastInactiveAtRef.current = 0;
+        } else if (!permissionAwayAtRef.current) {
+          // Auditoría 2026-12-15 (MS6): desde cuándo está fuera durante
+          // el flujo de permiso, para no saltarse el bloqueo sin tope.
+          permissionAwayAtRef.current = Date.now();
         }
         // Nivel B: si está activo, cerrar NIDO por completo tras la espera
         // elegida (borra la llave y todo lo descifrado de la memoria).
@@ -590,6 +690,12 @@ function AppContent() {
             }
           })();
         }
+        const awayAt = permissionAwayAtRef.current;
+        permissionAwayAtRef.current = 0;
+        if (permissionFlow && permissionAwayExpired(awayAt, Date.now())) {
+          // Fuera más del tope: se bloquea como cualquier vuelta.
+          permissionFlow = false;
+        }
         if (permissionFlow) return;
         const inactiveAt = lastInactiveAtRef.current;
         lastInactiveAtRef.current = 0;
@@ -608,18 +714,18 @@ function AppContent() {
   }, []);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg.terminal }]} edges={["top", "bottom"]}>
-      <StatusBar style="light" />
+    <SafeAreaView style={[styles.container, { backgroundColor: kit.c.bgPage }]} edges={["top", "bottom"]}>
+      <StatusBar style={kit.dark ? "light" : "dark"} />
       {screen === "checking" && (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.emerald[400]} size="large" />
+          <ActivityIndicator color={kit.c.accent} size="large" />
         </View>
       )}
       {/* R13: reanudando un Clear All Data interrumpido (antes de todo lo demás). */}
       {screen === "wipe-recovering" && (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.emerald[400]} size="large" />
-          <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>
+          <ActivityIndicator color={kit.c.accent} size="large" />
+          <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
             {t("modelSetupScreen.wipeRecovery.recovering")}
           </Text>
         </View>
@@ -627,44 +733,32 @@ function AppContent() {
       {/* R13: la recuperación falló: fail closed, reintentar o reinstalar. */}
       {screen === "wipe-blocked" && (
         <View style={styles.centered}>
-          <Text style={[styles.lockTitle, { color: colors.text.primary }]}>
+          <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>
             {t("modelSetupScreen.wipeRecovery.blockedTitle")}
           </Text>
-          <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>
+          <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
             {t("modelSetupScreen.wipeRecovery.blockedBody")}
           </Text>
           {wipeError && (
-            <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{wipeError}</Text>
+            <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{wipeError}</Text>
           )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={runStartupGate}
-            style={[styles.lockButton, { backgroundColor: colors.emerald[500] }]}
-          >
-            <Text style={[styles.lockButtonText, { color: colors.text.inverse }]}>{t("modelSetupScreen.wipeRecovery.retry")}</Text>
-          </Pressable>
+          <Button label={t("modelSetupScreen.wipeRecovery.retry")} onPress={runStartupGate} icon="refresh" style={styles.lockButton} />
         </View>
       )}
       {/* GAP-1: error honesto si la comprobación de modelos falla (filesystem).
           Nunca spinner infinito sin salida. */}
       {screen === "startup-error" && (
         <View style={styles.centered}>
-          <Text style={[styles.lockTitle, { color: colors.text.primary }]}>
+          <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>
             {t("modelSetupScreen.startupError.title")}
           </Text>
-          <Text style={[styles.lockSubtitle, { color: colors.text.secondary }]}>
+          <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
             {t("modelSetupScreen.startupError.body")}
           </Text>
           {wipeError && (
-            <Text style={[styles.lockWarning, { color: colors.crimson[400] }]}>{wipeError}</Text>
+            <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{wipeError}</Text>
           )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={runStartupGate}
-            style={[styles.lockButton, { backgroundColor: colors.emerald[500] }]}
-          >
-            <Text style={[styles.lockButtonText, { color: colors.text.inverse }]}>{t("modelSetupScreen.startupError.retry")}</Text>
-          </Pressable>
+          <Button label={t("modelSetupScreen.startupError.retry")} onPress={runStartupGate} icon="refresh" style={styles.lockButton} />
         </View>
       )}
       {screen === "vault-locked" && (
@@ -712,7 +806,7 @@ function AppContent() {
         />
       )}
       {screen === "required-setup" && !libraryOpen && !emergencyOpen && (
-        <View style={[styles.setupEntries, { borderTopColor: colors.border.default }]}>
+        <View style={[styles.setupEntries, { borderTopColor: kit.c.borderDefault, backgroundColor: kit.c.bgPage }]}>
           <Pressable
             onPress={() => setEmergencyOpen(true)}
             accessibilityRole="button"
@@ -720,7 +814,8 @@ function AppContent() {
             style={styles.setupEntry}
             testID="setup-open-emergency"
           >
-            <Text style={[styles.libraryEntryText, { color: colors.crimson[400] }]}>{t("emergency.title")}</Text>
+            <NidoIcon name="emergency" size={20} color={kit.c.dangerText} />
+            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.dangerText }]}>{t("emergency.title")}</Text>
           </Pressable>
           <Pressable
             onPress={() => setLibraryOpen(true)}
@@ -728,13 +823,14 @@ function AppContent() {
             accessibilityLabel={t("guideLibrary.open")}
             style={styles.setupEntry}
           >
-            <Text style={[styles.libraryEntryText, { color: colors.emerald[400] }]}>{t("guideLibrary.open")}</Text>
+            <NidoIcon name="library" size={20} color={kit.c.accentText} />
+            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("guideLibrary.open")}</Text>
           </Pressable>
         </View>
       )}
       {emergencyOpen && screen === "required-setup" && (
-        <View style={[styles.libraryOverlay, { backgroundColor: colors.bg.black }]}>
-          <View style={[styles.overlayBar, { borderBottomColor: colors.border.default }]}>
+        <View style={[styles.libraryOverlay, { backgroundColor: kit.c.bgPage }]}>
+          <View style={[styles.overlayBar, { borderBottomColor: kit.c.borderDefault }]}>
             <Pressable
               onPress={() => setEmergencyOpen(false)}
               accessibilityRole="button"
@@ -742,7 +838,8 @@ function AppContent() {
               style={styles.overlayClose}
               testID="setup-close-emergency"
             >
-              <Text style={[styles.libraryEntryText, { color: colors.emerald[400] }]}>{t("emergency.close")}</Text>
+              <NidoIcon name="close" size={20} color={kit.c.accentText} />
+              <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("emergency.close")}</Text>
             </Pressable>
           </View>
           <EmergencyScreen
@@ -810,6 +907,8 @@ const styles = StyleSheet.create({
   },
   setupEntry: {
     flex: 1,
+    flexDirection: "row",
+    gap: 8,
     alignItems: "center",
     justifyContent: "center",
     minHeight: 52,
@@ -821,6 +920,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   overlayClose: {
+    flexDirection: "row",
+    gap: 8,
     minHeight: 48,
     minWidth: 48,
     paddingHorizontal: 16,
@@ -828,9 +929,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   libraryEntryText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 15,
-    fontWeight: "700",
+    flexShrink: 1,
   },
   libraryOverlay: {
     position: "absolute",
@@ -861,21 +960,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 32,
   },
+  // UI común: la letra sale del kit (titleLg, body); aquí solo el sitio.
   lockTitle: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 24,
-    fontWeight: "700",
+    textAlign: "center",
     marginBottom: 8,
   },
   lockSubtitle: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 14,
     textAlign: "center",
     marginBottom: 24,
   },
   lockWarning: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 13,
     textAlign: "center",
     marginBottom: 16,
   },
@@ -885,17 +979,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   lockButton: {
-    minHeight: 48,
     minWidth: 200,
-    paddingHorizontal: 32,
-    paddingVertical: 14,
-    borderRadius: 9999,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  lockButtonText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 16,
-    fontWeight: "600",
   },
 });
