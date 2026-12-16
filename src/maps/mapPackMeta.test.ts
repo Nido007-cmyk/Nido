@@ -140,7 +140,7 @@ describe("packs de mapa del catálogo", () => {
 });
 
 describe("mapPackBounds: el catálogo pasa la misma vara que el pack (M-3)", () => {
-  const asset = (mapBounds: number[]) => entry("zona", mapBounds);
+  const asset = (mapBounds: [number, number, number, number]) => entry("zona", mapBounds);
   it("dentro de rango pasa; fuera de rango no", () => {
     expect(mapPackBounds(asset([-3.9, 40.3, -3.5, 40.6]))).not.toBeNull();
     expect(mapPackBounds(asset([-190, 40.3, -3.5, 40.6]))).toBeNull();
