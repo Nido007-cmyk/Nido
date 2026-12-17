@@ -150,7 +150,7 @@ def landuse_kind(tags: dict) -> str | None:
 
 # Nombres de zonas (parques y agua) en su color, desde zoom 14.
 AREA_LABEL_MIN_ZOOM = 14
-AREA_LABEL_SIZE = 19
+AREA_LABEL_SIZE = 21
 PARK_LABEL = (46, 110, 60)
 WATER_LABEL = (42, 98, 150)
 # Escudos de carretera (ref: «I 10», «AZ 77») en autopistas y vías rápidas.
@@ -210,9 +210,9 @@ GPS_DOT_RGB = (0x1A, 0x73, 0xE8)
 POI_MIN_ZOOM = 14
 POI_HALF = 15        # medio lado del cuadrado de un punto, en px de tesela
 POI_LABEL_MIN_ZOOM = 16
-POI_LABEL_SIZE = 19
+POI_LABEL_SIZE = 20
 STREET_LABEL_MIN_ZOOM = 15
-STREET_LABEL_SIZE = 20
+STREET_LABEL_SIZE = 22
 # Clases de carretera cuyos nombres se escriben (las de servicio no).
 STREET_LABEL_CLASSES = {k for k in ROADS if not k.startswith("service")}
 # Una misma calle se vuelve a nombrar como mucho cada tantos píxeles de mundo.
