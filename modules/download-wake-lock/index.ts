@@ -11,6 +11,8 @@ interface DownloadWakeLockNativeModule {
   release(): void;
   startAnswering?(title: string, text: string, channelName: string): boolean;
   stopAnswering?(): void;
+  startDownloading?(title: string, text: string, channelName: string): boolean;
+  stopDownloading?(): void;
 }
 
 // Optional: a JS bundle reloaded onto an older build without this module
@@ -38,4 +40,17 @@ export function startAnsweringKeepAlive(title: string, text: string, channelName
 /** Lo para. Seguro aunque no esté activo. */
 export function stopAnsweringKeepAlive(): void {
   native?.stopAnswering?.();
+}
+
+/**
+ * 0.1.150: «Descargando en NIDO» (servicio en primer plano dataSync) mientras
+ * haya descargas, para que salir de la app no las corte. false si no se pudo.
+ */
+export function startDownloadKeepAlive(title: string, text: string, channelName: string): boolean {
+  return native?.startDownloading?.(title, text, channelName) ?? false;
+}
+
+/** Lo para. Seguro aunque no esté activo. */
+export function stopDownloadKeepAlive(): void {
+  native?.stopDownloading?.();
 }

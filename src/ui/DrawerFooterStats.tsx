@@ -123,11 +123,16 @@ export function DrawerFooterStats() {
           «RAM (NIDO)» la etiqueta, la barra y la cifra ya no cabían en
           una fila: la cifra se cortaba («3.3..») y la barra desaparecía.
           Ahora cada medida va en dos líneas: etiqueta y cifra arriba, la
-          barra debajo a todo el ancho. */}
+          barra debajo a todo el ancho.
+          0.1.150 (foto del dueño, 2026-12-16): aun así, con la letra del
+          sistema grande «RAM (NIDO)» y la cifra no cabían juntas y la
+          cifra se recortaba por los dos lados («.3 GiB / 3...»). La fila
+          ahora envuelve: si no caben, la cifra baja ENTERA a la línea de
+          abajo, alineada a la derecha, sin puntos suspensivos. */}
       <View style={styles.stat}>
         <View style={styles.row}>
           <Text style={styles.label} numberOfLines={1}>{t("drawerFooterStats.ram")}</Text>
-          <Text style={styles.value} numberOfLines={1} testID="drawer-ram-value">
+          <Text style={styles.value} testID="drawer-ram-value">
             {totalRamBytes > 0
               ? `${formatGB(rssBytes, lang)} / ${formatGB(totalRamBytes, lang)}`
               : formatGB(rssBytes, lang)}
@@ -143,7 +148,7 @@ export function DrawerFooterStats() {
         <View style={styles.stat}>
           <View style={styles.row}>
             <Text style={styles.label} numberOfLines={1}>{t("drawerFooterStats.disk")}</Text>
-            <Text style={styles.value} numberOfLines={1} testID="drawer-disk-value">
+            <Text style={styles.value} testID="drawer-disk-value">
               {`${formatGB(disk.used, lang)} / ${formatGB(disk.total, lang)}`}
             </Text>
           </View>
@@ -177,7 +182,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderTopColor: colors.border.subtle,
   },
   stat: { gap: 4 },
-  row: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 8 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 8 },
   label: {
     ...typography.ui.caption,
     color: colors.text.dim,
@@ -203,9 +208,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.caption,
     color: colors.text.muted,
     fontVariant: ["tabular-nums"],
-    // 0.1.119: la cifra ya no comparte fila con la barra; con la
-    // letra del sistema muy grande cede antes que la etiqueta.
-    flexShrink: 1,
+    // 0.1.119: la cifra ya no comparte fila con la barra. 0.1.150: no
+    // encoge para hacerle sitio a la etiqueta (se recortaba); si no
+    // cabe, la fila envuelve y la cifra pasa entera a su propia línea.
+    flexShrink: 0,
+    flexGrow: 1,
+    maxWidth: "100%",
     textAlign: "right",
   },
   tokRow: {
