@@ -191,6 +191,8 @@ def main() -> int:
                                "pharmacy", "police", "shelter", "supermarket", "toilets"]), f"clases de lugares: {kinds}")
         check(sum(1 for p in pois if p[0] == "shelter") == 1, "un refugio de parada de autobús entró como refugio")
         check(("hospital", "Hospital de Prueba") in {(p[0], p[1]) for p in pois}, "falta el hospital con su nombre")
+        # Constructor 5: un punto de ayuda dibujado como edificio no se pierde.
+        check(("fire_station", "Estación de Bomberos 2") in {(p[0], p[1]) for p in pois}, "el parque de bomberos dibujado como edificio se perdió")
         for kind, name, lat, lon in pois:
             check(BBOX[1] <= lat <= BBOX[3] and BBOX[0] <= lon <= BBOX[2], f"{kind} {name} fuera de la zona")
 

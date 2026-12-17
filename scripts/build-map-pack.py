@@ -257,6 +257,16 @@ def _tag_in(tags: dict, table: dict) -> str | None:
     return None
 
 
+def poi_key(tags: dict) -> str | None:
+    """«amenity=hospital» si la entidad es un punto de ayuda; None si no."""
+    for (k, v) in POIS:
+        if tags.get(k) == v:
+            if v == "shelter" and (tags.get("shelter_type") in SHELTER_SKIP or tags.get("public_transport") or tags.get("highway") == "bus_stop"):
+                return None
+            return f"{k}={v}"
+    return None
+
+
 def classify(tags: dict, gtype: str) -> tuple[str, str] | None:
     area = gtype in ("Polygon", "MultiPolygon")
     line = gtype in ("LineString", "MultiLineString")
@@ -286,11 +296,9 @@ def classify(tags: dict, gtype: str) -> tuple[str, str] | None:
         place = tags.get("place")
         if place in PLACES and tags.get("name"):
             return "place", place
-        for (k, v) in POIS:
-            if tags.get(k) == v:
-                if v == "shelter" and (tags.get("shelter_type") in SHELTER_SKIP or tags.get("public_transport") or tags.get("highway") == "bus_stop"):
-                    return None
-                return "poi", f"{k}={v}"
+        key = poi_key(tags)
+        if key:
+            return "poi", key
     return None
 
 
@@ -372,11 +380,22 @@ def load_features(path: str, bbox: tuple) -> list:
                 except ValueError:
                     rank = 0.0
             out.append(Feature(layer, kind, parts, fb, name, rank, extra))
+            # Constructor 5 (revisión del pack de Tucson, 2026-12-16): en
+            # OpenStreetMap muchos puntos de ayuda están dibujados como el
+            # propio edificio (un parque de bomberos, una comisaría, un
+            # hospital). Se clasificaban como edificio y el punto se perdía:
+            # Tucson salía con 3 parques de bomberos. Ahora el edificio se
+            # dibuja y además su símbolo va al centro.
+            if gtype in ("Polygon", "MultiPolygon") and layer != "poi":
+                pk = poi_key(tags)
+                if pk:
+                    c = _centroid(parts[0][0])
+                    out.append(Feature("poi", pk, [[c]], (c[0], c[1], c[0], c[1]), name, 0.0))
             # Constructor 5: el recinto de un hospital, una escuela, un
             # barrio o un polígono industrial, como zona de color.
             if gtype in ("Polygon", "MultiPolygon"):
                 lu = landuse_kind(tags)
-                if lu and layer not in ("water", "forest", "green", "building"):
+                if lu and layer not in ("water", "forest", "green"):
                     lparts = parts
                     if layer in ("place", "poi"):
                         if gtype == "Polygon":
