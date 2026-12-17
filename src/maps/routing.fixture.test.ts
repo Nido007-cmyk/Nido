@@ -21,7 +21,7 @@ const idx = indexEdges(g);
 describe("la red que escribe el constructor", () => {
   it("se lee entera, con sus nombres", () => {
     expect(g.names).toEqual(expect.arrayContaining(["Camino Real", "Paseo Sur", "Calle Única", "Avenida Mayor"]));
-    expect(g.eFrom.length).toBe(18);
+    expect(g.eFrom.length).toBe(19);
   });
 
   it("a pie se va directo por la Calle Única; en coche, al revés de su sentido, no hay ruta", () => {

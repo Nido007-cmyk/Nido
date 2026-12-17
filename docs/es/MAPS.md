@@ -87,6 +87,19 @@ dibuja cada símbolo desde `assets/maps/legend/`, que
 constructor, y enseña la leyenda antigua, solo de color, con los packs
 de los constructores 1 y 2.
 
+### Cartografía (constructor 5)
+
+El constructor 5 pinta el uso del suelo con colores suaves, bajo los
+parques y el agua: zonas residenciales, comerciales, industriales y del
+ferrocarril, escuelas y universidades, recintos de hospitales, zonas
+militares, cultivos, matorral del desierto, arena y roca, y
+aparcamientos desde el zoom 15. Un hospital o una escuela dibujados como
+área pintan su recinto además de su símbolo. También escribe los nombres
+de parques (en verde) y lagos (en azul) desde el zoom 14 cuando caben
+dentro de la zona, el número de la carretera en un escudo a lo largo de
+autopistas y vías principales («I-10», «AZ-77»), y pequeñas flechas en
+las calles de sentido único desde el zoom 16.
+
 ### Rutas por calles (constructor 4)
 
 El constructor 4 añade la tabla `graph` con la red de calles de la zona:

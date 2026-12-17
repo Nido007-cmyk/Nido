@@ -191,6 +191,8 @@ def main() -> int:
                                "pharmacy", "police", "shelter", "supermarket", "toilets"]), f"clases de lugares: {kinds}")
         check(sum(1 for p in pois if p[0] == "shelter") == 1, "un refugio de parada de autobús entró como refugio")
         check(("hospital", "Hospital de Prueba") in {(p[0], p[1]) for p in pois}, "falta el hospital con su nombre")
+        # Constructor 5: un punto de ayuda dibujado como edificio no se pierde.
+        check(("fire_station", "Estación de Bomberos 2") in {(p[0], p[1]) for p in pois}, "el parque de bomberos dibujado como edificio se perdió")
         for kind, name, lat, lon in pois:
             check(BBOX[1] <= lat <= BBOX[3] and BBOX[0] <= lon <= BBOX[2], f"{kind} {name} fuera de la zona")
 
@@ -243,7 +245,8 @@ def main() -> int:
         for (data,) in db.execute("SELECT tile_data FROM tiles WHERE zoom_level = 16"):
             img = Image.open(io.BytesIO(data)).convert("RGB")
             colors.update(c for _, c in img.getcolors(maxcolors=1 << 16) or [])
-        for name, rgb in (("agua", (170, 211, 223)), ("parque", (205, 230, 192)), ("carretera primaria", (245, 199, 126))):
+        for name, rgb in (("agua", (170, 211, 223)), ("parque", (205, 230, 192)), ("carretera primaria", (245, 199, 126)),
+                          ("zona escolar", (252, 244, 214)), ("zona residencial", (236, 233, 227))):
             check(rgb in colors, f"a zoom 16 no aparece {name}")
         # Constructor 3: nombres de calles a lo largo de la calle desde zoom 15.
         import importlib.util
@@ -255,7 +258,19 @@ def main() -> int:
         for z in (15, 16, 17):
             names = {lbl[0] for lbl in mod.street_labels(feats, z, mod.DEFAULT_FONT, mod.LabelSpace())}
             check({"Avenida Mayor", "Calle Larga"} <= names, f"zoom {z}: faltan nombres de calles ({sorted(names)})")
-        check(mod.street_labels(feats, 14, mod.DEFAULT_FONT, mod.LabelSpace()) == [], "a zoom 14 no van nombres de calles")
+        z14 = {lbl[0] for lbl in mod.street_labels(feats, 14, mod.DEFAULT_FONT, mod.LabelSpace())}
+        check("Calle 1" not in z14 and "Avenida Mayor" in z14, f"a zoom 14 solo las vías principales ({sorted(z14)})")
+        check(mod.street_labels(feats, 12, mod.DEFAULT_FONT, mod.LabelSpace()) == [], "a zoom 12 no van nombres de calles")
+        # Constructor 5: zonas de color, nombres de parques y agua, escudos.
+        kinds = {f.kind for f in feats if f.layer == "landuse"}
+        check({"residential", "education", "industrial", "scrub"} <= kinds, f"zonas de uso del suelo: {sorted(kinds)}")
+        areas = {lbl[0] for lbl in mod.area_labels(feats, 16, mod.DEFAULT_FONT, mod.LabelSpace())}
+        check("Lago Sintético" in areas, f"falta el nombre del lago ({sorted(areas)})")
+        shields = {lbl[0] for lbl in mod.shield_labels(feats, 14, mod.DEFAULT_FONT, mod.LabelSpace())}
+        check(shields == {"I-10"}, f"escudos: {sorted(shields)}")
+        doble = [lbl for lbl in mod.place_labels(feats, 16, mod.DEFAULT_FONT, mod.LabelSpace()) if lbl[0] == "Barrio Doble"]
+        check(len(doble) == 1, f"Barrio Doble sale {len(doble)} veces (punto y área)")
+        check(mod.shield_text("I 10;US 89") == "I-10" and mod.shield_text("AZ 77") == "AZ-77", "shield_text")
         db.close()
 
     if failures:
