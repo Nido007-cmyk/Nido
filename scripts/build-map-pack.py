@@ -82,7 +82,12 @@ BUILDING = (217, 208, 201)
 BUILDING_EDGE = (196, 182, 171)
 RAIL = (140, 140, 140)
 CASING = (190, 182, 172)
-PATH = (176, 120, 90)
+# Constructor 5 (revisión con Tucson real): las sendas en un tono más
+# suave y fino, y las aceras y pasos de peatones (que repiten la calle de
+# al lado) no se dibujan: llenaban el centro de líneas marrones. Siguen en
+# la red de rutas a pie.
+PATH_SOFT = (200, 172, 150)
+PATH_HIDDEN_FOOTWAY = {"sidewalk", "crossing"}
 LABEL = (34, 40, 36)
 HALO = (255, 255, 255)
 
@@ -291,6 +296,8 @@ def classify(tags: dict, gtype: str) -> tuple[str, str] | None:
         if hw in ROADS and tags.get("tunnel") != "yes":
             return "road", hw
         if hw in PATHS:
+            if tags.get("footway") in PATH_HIDDEN_FOOTWAY:
+                return None
             return "path", hw
     if point or area:
         place = tags.get("place")
@@ -900,12 +907,12 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
     if z >= 15:
         fill_areas("building", BUILDING, outline=BUILDING_EDGE)
 
-    if z >= 13:
+    if z >= 14:
         for f in chosen:
             if f.layer == "path":
-                w = max(SS, round(1.5 * SS))
+                w = max(SS, round((1.5 if z >= 16 else 1.0) * SS))
                 for line in f.rings:
-                    draw.line(pts(line), fill=PATH, width=w)
+                    draw.line(pts(line), fill=PATH_SOFT, width=w)
 
     for f in chosen:
         if f.layer == "rail" and z >= 10:
