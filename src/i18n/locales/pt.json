@@ -256,7 +256,13 @@
       "modelTitle": "Escolha seu modelo",
       "modelSubtitle": "O modelo inicial é escolhido conforme a RAM do seu telefone. Você pode mudar depois em Ajustes.",
       "modelRecommendedForDevice": "Recomendado para este dispositivo",
-      "modelRam": "precisa de ~{{ram}} GB de RAM"
+      "modelRam": "precisa de ~{{ram}} GB de RAM",
+      "tierName": {
+        "minimum": "Mínimo",
+        "standard": "Padrão",
+        "full": "Completo",
+        "encyclopedia": "Enciclopédia"
+      }
     },
     "step3": {
       "title": "Preparando tudo",
@@ -658,6 +664,12 @@
         "failed": "Não consegui responder, então vou encerrar a conversa.",
         "micDenied": "Sem permissão para usar o microfone não consigo te ouvir."
       }
+    },
+    "voiceNotice": {
+      "noMemory": "Lido com a voz do sistema: agora não havia memória livre para a voz NIDO. Fechar outros apps ajuda.",
+      "suspended": "A voz NIDO falhou duas vezes, então a voz do sistema lê até você reiniciar o NIDO.",
+      "failed": "A voz NIDO não abriu desta vez, então a voz do sistema leu.",
+      "noVoice": "Você não tem a voz NIDO deste idioma, então a voz do sistema leu. Você pode baixá-la em Voz."
     }
   },
   "aboutScreen": {
@@ -2764,6 +2776,97 @@
       "where": "Licença e créditos completos: openstreetmap.org/copyright",
       "pack": "O que o próprio mapa diz:"
     },
-    "attribution": "© colaboradores do OpenStreetMap"
+    "attribution": "© colaboradores do OpenStreetMap",
+    "poi": {
+      "hospital": "Hospital",
+      "clinic": "Clínica ou posto de saúde",
+      "pharmacy": "Farmácia",
+      "defibrillator": "Desfibrilador (DEA)",
+      "police": "Polícia",
+      "fire_station": "Bombeiros",
+      "drinking_water": "Água potável",
+      "shelter": "Abrigo",
+      "assembly_point": "Ponto de encontro",
+      "toilets": "Banheiros",
+      "fuel": "Posto de combustível",
+      "supermarket": "Supermercado"
+    },
+    "places": {
+      "title": "Lugares por perto",
+      "all": "Todos",
+      "needFix": "Quando o GPS localizar você, os lugares mais próximos aparecem aqui.",
+      "none": "Este mapa não tem nenhum deste tipo.",
+      "where": "a {{distance}}, direção {{cardinal}}",
+      "go": "Ir",
+      "goA11y": "Ir para {{name}}, a {{distance}}, direção {{cardinal}}",
+      "straightLine": "As distâncias são em linha reta. Para chegar, siga as ruas do mapa.",
+      "oldPack": "Este mapa não traz a lista de lugares. Os mapas novos trazem."
+    },
+    "guide": {
+      "towards": "Indo para",
+      "distance": "a {{distance}}, direção {{cardinal}}",
+      "howTo": "Caminhe para onde a seta aponta, pelas ruas do mapa.",
+      "noCompass": "Sem bússola: a seta fica com o norte para cima, como o mapa.",
+      "arrivedShort": "Você chegou",
+      "arrived": "Você está em {{name}}.",
+      "noFixShort": "Esperando o GPS localizar você.",
+      "noFix": "Indo para {{name}}. Esperando o GPS localizar você.",
+      "a11y": "Indo para {{name}}: a {{distance}}, direção {{cardinal}}.",
+      "show": "Ver no mapa",
+      "stop": "Encerrar"
+    },
+    "legend": {
+      "title": "Legenda",
+      "you": "Você (ponto azul) e para onde está virado",
+      "goal": "O lugar para onde você vai",
+      "oldPack": "Este mapa é de uma versão anterior: seus pontos só têm cor. Os mapas novos põem um símbolo em cada um."
+    },
+    "route": {
+      "mode": {
+        "foot": "A pé",
+        "car": "De carro"
+      },
+      "computing": "Calculando a rota pelas ruas.",
+      "noGraph": "Este mapa não traz a rede de ruas: a seta guia você em linha reta.",
+      "offNetwork": "Não há uma rua perto de você ou do lugar para começar a rota: a seta guia você em linha reta.",
+      "noRoute": {
+        "foot": "Não há rota a pé pelas ruas até este lugar: a seta guia você em linha reta.",
+        "car": "Não há rota de carro até este lugar. Tente a pé."
+      },
+      "summary": "{{minutes}} min · {{distance}}",
+      "then": "Depois: {{text}}",
+      "voice": "Instruções em voz alta",
+      "in": "Em {{distance}}",
+      "voiceIn": "Em {{distance}}, {{text}}",
+      "meters": "{{n}} metros",
+      "km": "{{n}} quilômetros",
+      "step": {
+        "depart": "Siga para o destino",
+        "departNamed": "Siga pela {{street}}",
+        "straight": "Siga em frente",
+        "straightNamed": "Siga em frente pela {{street}}",
+        "slight-left": "Vire levemente à esquerda",
+        "slight-leftNamed": "Vire levemente à esquerda para {{street}}",
+        "slight-right": "Vire levemente à direita",
+        "slight-rightNamed": "Vire levemente à direita para {{street}}",
+        "left": "Vire à esquerda",
+        "leftNamed": "Vire à esquerda na {{street}}",
+        "right": "Vire à direita",
+        "rightNamed": "Vire à direita na {{street}}",
+        "sharp-left": "Vire fechado à esquerda",
+        "sharp-leftNamed": "Vire fechado à esquerda na {{street}}",
+        "sharp-right": "Vire fechado à direita",
+        "sharp-rightNamed": "Vire fechado à direita na {{street}}",
+        "u-turn": "Faça o retorno",
+        "u-turnNamed": "Faça o retorno para {{street}}",
+        "arrive": "Você chega ao destino",
+        "arriveNamed": "Você chega a {{street}}"
+      }
+    }
+  },
+  "downloadingNotice": {
+    "title": "Baixando no NIDO",
+    "text": "O download continua mesmo se você trocar de app.",
+    "channel": "Downloads"
   }
 }

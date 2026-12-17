@@ -35,6 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDER = os.path.join(ROOT, "scripts", "build-map-pack.py")
 FIXTURE = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "villa-prueba.geojsonseq")
 EXPECTED = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "expected-metadata.json")
+EXPECTED_GRAPH = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "expected-graph.json")
 META_TS = os.path.join(ROOT, "src", "maps", "mapPackMeta.ts")
 BBOX = (0.0, 0.0, 0.02, 0.012)
 MINZ, MAXZ = 12, 17
@@ -101,13 +102,52 @@ def check_points_unlike_gps_dot() -> None:
     app_blue = re.search(r'const BLUE = "#([0-9A-Fa-f]{6})"', open(os.path.join(ROOT, "src", "ui", "maps", "TileMapView.tsx"), encoding="utf-8").read())
     check(app_blue is not None and tuple(int(app_blue.group(1)[i:i + 2], 16) for i in (0, 2, 4)) == dot,
           "GPS_DOT_RGB no es el azul del punto de la app (TileMapView.tsx)")
-    for key, (rgb, _cross) in mod.POIS.items():
+    for key, (_cls, rgb, _glyph) in mod.POIS.items():
         r, g, b = rgb
         check(math.dist(rgb, dot) > 120, f"{key}: su color {rgb} se parece al punto de la posición")
         check(not (b > r + 40 and b > g + 20), f"{key}: su color {rgb} es azul, como el punto de la posición")
     src = open(BUILDER, encoding="utf-8").read()
-    poi_block = src[src.index("if z >= POI_MIN_ZOOM:"):src.index("if labels:")]
+    poi_block = src[src.index("if z >= POI_MIN_ZOOM:"):src.index("def text_box_hits")]
     check("ellipse" not in poi_block and "rounded_rectangle" in poi_block, "los puntos se dibujan como círculos, como la posición")
+
+
+def check_legend_matches_app() -> None:
+    """Constructor 3: las clases, colores y símbolos del constructor son los
+    de la leyenda de la app (src/maps/places.ts, POI_KINDS), y los PNG de
+    assets/maps/legend/ están al día (se vuelven a dibujar y se comparan)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_map_pack", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    ts = open(os.path.join(ROOT, "src", "maps", "places.ts"), encoding="utf-8").read()
+    block = ts[ts.index("export const POI_KINDS:"):ts.index("export const POI_KINDS_V2")]
+    app = {m.group(1): ((int(m.group(2)), int(m.group(3)), int(m.group(4))), m.group(5))
+           for m in re.finditer(r'id: "(\w+)", rgb: \[(\d+), (\d+), (\d+)\], glyph: "(\w+)"', block)}
+    builder = {cls: (rgb, glyph) for (cls, rgb, glyph) in mod.POIS.values()}
+    check(app == builder, f"la leyenda de la app {app} no es la del constructor {builder}")
+    spec2 = importlib.util.spec_from_file_location("build_poi_legend", os.path.join(ROOT, "scripts", "build-poi-legend.py"))
+    leg = importlib.util.module_from_spec(spec2)
+    sys.modules[spec2.name] = leg
+    spec2.loader.exec_module(leg)
+    want = leg.render()
+    folder = os.path.join(ROOT, "assets", "maps", "legend")
+    have = sorted(os.listdir(folder))
+    check(have == sorted(want), f"assets/maps/legend tiene {have}, se esperan {sorted(want)}")
+    # Se comparan los píxeles, no los bytes: el PNG comprimido cambia con
+    # la versión de zlib de cada máquina (CI 49955997648) aunque el dibujo
+    # sea idéntico.
+    def pixels(data: bytes):
+        im = Image.open(io.BytesIO(data))
+        return im.mode, im.size, im.tobytes()
+
+    for name, data in want.items():
+        path = os.path.join(folder, name)
+        check(os.path.isfile(path) and pixels(open(path, "rb").read()) == pixels(data),
+              f"{name} no está al día: python3 scripts/build-poi-legend.py")
+    syms = open(os.path.join(ROOT, "src", "ui", "maps", "poiSymbols.ts"), encoding="utf-8").read()
+    for name in want:
+        check(f"assets/maps/legend/{name}" in syms, f"{name} falta en src/ui/maps/poiSymbols.ts")
 
 
 def project(lon: float, lat: float) -> tuple[float, float]:
@@ -121,6 +161,7 @@ def main() -> int:
         sa, sb = build(a), build(b)
         check_west_bbox(tmp)
         check_points_unlike_gps_dot()
+        check_legend_matches_app()
         check(sa["sha256"] == sb["sha256"], "dos construcciones iguales dan archivos distintos")
         check(sa["content_sha256"] == sb["content_sha256"], "dos construcciones iguales dan teselas distintas")
 
@@ -141,6 +182,44 @@ def main() -> int:
         got = {k: v for k, v in meta.items() if k != "builder"}
         check(got == expected, f"la metadata difiere de expected-metadata.json:\n{json.dumps(got, ensure_ascii=False, indent=2, sort_keys=True)}")
         check(meta.get("builder", "").startswith("NIDO build-map-pack.py"), "falta builder")
+
+        # Constructor 3: la tabla de lugares, con su cuenta y sin refugios de autobús.
+        pois = db.execute("SELECT kind, name, lat, lon FROM pois ORDER BY kind, name").fetchall()
+        check(meta.get("nido_pois") == str(len(pois)), "nido_pois no cuadra con la tabla pois")
+        kinds = sorted({p[0] for p in pois})
+        check(kinds == sorted(["assembly_point", "defibrillator", "drinking_water", "fire_station", "fuel", "hospital",
+                               "pharmacy", "police", "shelter", "supermarket", "toilets"]), f"clases de lugares: {kinds}")
+        check(sum(1 for p in pois if p[0] == "shelter") == 1, "un refugio de parada de autobús entró como refugio")
+        check(("hospital", "Hospital de Prueba") in {(p[0], p[1]) for p in pois}, "falta el hospital con su nombre")
+        for kind, name, lat, lon in pois:
+            check(BBOX[1] <= lat <= BBOX[3] and BBOX[0] <= lon <= BBOX[2], f"{kind} {name} fuera de la zona")
+
+        # Constructor 4: la red de calles. Coherente por dentro, con el
+        # sentido único y el camino peatonal, y la misma que lee la prueba de
+        # vitest (src/maps/routing.fixture.test.ts) con el decodificador real.
+        import base64
+        import struct
+        graph = dict(db.execute("SELECT name, data FROM graph").fetchall())
+        check(sorted(graph) == ["e", "el", "g", "names", "v"], f"tablas de la red: {sorted(graph)}")
+        v = struct.unpack(f"<{len(graph['v']) // 4}i", graph["v"])
+        e = struct.unpack(f"<{len(graph['e']) // 4}i", graph["e"])
+        el = struct.unpack(f"<{len(graph['el']) // 4}f", graph["el"])
+        names = json.loads(graph["names"].decode("utf-8"))
+        ne = len(e) // 6
+        check(meta.get("nido_graph_edges") == str(ne) and len(el) == ne, "nido_graph_edges no cuadra")
+        for i in range(ne):
+            a, b, nm = e[6 * i], e[6 * i + 1], e[6 * i + 2]
+            check(0 <= a < len(v) // 2 and 0 <= b < len(v) // 2 and -1 <= nm < len(names) and el[i] > 0, f"tramo {i} roto")
+        flags = {names[e[6 * i + 2]]: e[6 * i + 5] & 0xFF for i in range(ne) if e[6 * i + 2] >= 0}
+        check(flags.get("Calle Única") == 1 | 2, f"Calle Única: permisos {flags.get('Calle Única')} (a pie y coche solo hacia delante)")
+        check(flags.get("Camino Real") == 7, "Camino Real: a pie y coche en los dos sentidos")
+        check(any(e[6 * i + 5] & 0xFF == 1 and e[6 * i + 2] == -1 for i in range(ne)), "falta el camino solo peatonal")
+        dump = {k: base64.b64encode(graph[k]).decode("ascii") for k in sorted(graph)}
+        if os.environ.get("NIDO_WRITE_GRAPH_FIXTURE") == "1":
+            with open(EXPECTED_GRAPH, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(dump, indent=2, sort_keys=True) + "\n")
+        check(os.path.isfile(EXPECTED_GRAPH) and json.load(open(EXPECTED_GRAPH, encoding="utf-8")) == dump,
+              "expected-graph.json no está al día (NIDO_WRITE_GRAPH_FIXTURE=1 python3 scripts/check-map-pack-builder.py)")
 
         # Todas las teselas de la zona, en filas TMS, PNG de 512.
         total = 0
@@ -166,6 +245,17 @@ def main() -> int:
             colors.update(c for _, c in img.getcolors(maxcolors=1 << 16) or [])
         for name, rgb in (("agua", (170, 211, 223)), ("parque", (205, 230, 192)), ("carretera primaria", (245, 199, 126))):
             check(rgb in colors, f"a zoom 16 no aparece {name}")
+        # Constructor 3: nombres de calles a lo largo de la calle desde zoom 15.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("build_map_pack_labels", BUILDER)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        spec.loader.exec_module(mod)
+        feats = mod.load_features(FIXTURE, BBOX)
+        for z in (15, 16, 17):
+            names = {lbl[0] for lbl in mod.street_labels(feats, z, mod.DEFAULT_FONT, mod.LabelSpace())}
+            check({"Avenida Mayor", "Calle Larga"} <= names, f"zoom {z}: faltan nombres de calles ({sorted(names)})")
+        check(mod.street_labels(feats, 14, mod.DEFAULT_FONT, mod.LabelSpace()) == [], "a zoom 14 no van nombres de calles")
         db.close()
 
     if failures:

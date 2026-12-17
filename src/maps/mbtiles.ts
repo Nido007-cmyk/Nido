@@ -4,6 +4,15 @@
  * See LICENSE file for details.
  */
 
+import { placesFromRows, type Place } from "./places";
+import { buildAdjacency, decodeGraph, indexEdges, type Adjacency, type EdgeIndex, type StreetGraph } from "./routing";
+
+/** La red de un pack, lista para buscar rutas. */
+export interface PackRouter {
+  graph: StreetGraph;
+  adj: Adjacency;
+  index: EdgeIndex;
+}
 import * as SQLite from "expo-sqlite";
 import type { CatalogModel } from "../models/manifest";
 import { assertTrustedModelFile, assetPath } from "../models/modelTrust";
@@ -35,6 +44,17 @@ export interface OpenMapPack {
   meta: MapPackMeta;
   /** La tesela como `data:image/png;base64,…`, o null si el pack no la trae. */
   tile(z: number, x: number, y: number): Promise<string | null>;
+  /**
+   * Los puntos de ayuda del pack (tabla `pois`, constructor 3). Vacío si el
+   * pack no la trae o no se puede leer: la lista de lugares no sale.
+   */
+  places(): Promise<Place[]>;
+  /**
+   * La red de calles para rutas (tabla `graph`, constructor 4), ya lista
+   * para buscar. null si el pack no la trae o no se puede leer: «Ir»
+   * guía en línea recta como antes.
+   */
+  router(): Promise<PackRouter | null>;
   close(): Promise<void>;
 }
 
@@ -141,9 +161,50 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta): Ope
     return `data:image/png;base64,${bytesToBase64(bytes)}`;
   }
 
+  let placesPromise: Promise<Place[]> | null = null;
+  let routerPromise: Promise<PackRouter | null> | null = null;
+
   return {
     id,
     meta,
+    places() {
+      if (closed || !meta.poiCount) return Promise.resolve([]);
+      if (!placesPromise) {
+        // Tope de seguridad: un pack de una ciudad trae cientos o miles.
+        placesPromise = db
+          .getAllAsync<{ kind: unknown; name: unknown; lat: unknown; lon: unknown }>(
+            "SELECT kind, name, lat, lon FROM pois LIMIT 50000"
+          )
+          .then((rows) => placesFromRows(rows))
+          .catch((e: unknown) => {
+            console.warn(`[maps] lugares de ${id} ilegibles: ${e instanceof Error ? e.message : String(e)}`);
+            return [];
+          });
+      }
+      return placesPromise;
+    },
+    router() {
+      if (closed || !meta.graphVersion) return Promise.resolve(null);
+      if (meta.graphVersion !== 1) return Promise.resolve(null);
+      if (!routerPromise) {
+        routerPromise = db
+          .getAllAsync<{ name: unknown; data: unknown }>("SELECT name, data FROM graph")
+          .then((rows) => {
+            const parts: Record<string, Uint8Array> = {};
+            for (const r of rows) {
+              const bytes = asBytes(r.data);
+              if (typeof r.name === "string" && bytes) parts[r.name] = bytes;
+            }
+            const graph = decodeGraph(parts);
+            return { graph, adj: buildAdjacency(graph), index: indexEdges(graph) };
+          })
+          .catch((e: unknown) => {
+            console.warn(`[maps] red de calles de ${id} ilegible: ${e instanceof Error ? e.message : String(e)}`);
+            return null;
+          });
+      }
+      return routerPromise;
+    },
     async tile(z, x, y) {
       if (closed || z < meta.minZoom || z > meta.maxZoom) return null;
       const key = `${z}/${x}/${y}`;

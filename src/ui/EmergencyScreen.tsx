@@ -20,7 +20,7 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { loadAllPackFacts } from "../rag/packs";
-import { crisisCard, emergencyCard, emergencyRegions, outdatedPackNote, type FactLang, type PackFact, type PackRegion } from "../rag/packFacts";
+import { countryLabel, crisisCard, emergencyCard, emergencyRegions, outdatedPackNote, type FactLang, type PackFact, type PackRegion } from "../rag/packFacts";
 import { getEmergencyRegion, setEmergencyRegion } from "../models/settings";
 import { QUICK_GUIDES } from "./emergency/quickGuides";
 import { CprPractice } from "./emergency/CprPractice";
@@ -113,6 +113,9 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const fallbackPick = fallback.find((e) => e.code === code) ?? null;
   const showInstallWarning = data !== null && !hasPack && (packsUnreadable || bundledPacksFailed());
   const countryName = card?.name ?? countries.find((c) => c.code === code)?.name ?? code ?? "";
+  // 0.1.150 (foto del dueño): en el botón y la lista va la etiqueta sin
+  // artículo («United States», no «the United ...» cortado).
+  const countryShort = countryLabel(countryName, lang);
 
   const choose = useCallback((next: string) => {
     impact(ImpactFeedbackStyle.Light);
@@ -161,8 +164,8 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
               accessibilityRole="button"
               accessibilityLabel={code ? t("emergency.changeCountry", { name: countryName }) : t("emergency.pickCountry")}
             >
-              <Text style={styles.countryText} numberOfLines={1}>
-                {code ? countryName : t("emergency.pickCountry")}
+              <Text style={styles.countryText} numberOfLines={2}>
+                {code ? countryShort : t("emergency.pickCountry")}
               </Text>
               <NidoIcon name="chev-down" size={14} color={ON_EMERGENCY_RED} />
             </Pressable>
@@ -436,7 +439,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
                   accessibilityRole="radio"
                   accessibilityState={{ checked: item.code === code }}
                 >
-                  <Text style={styles.countryRowText}>{item.name}</Text>
+                  <Text style={styles.countryRowText}>{item.label}</Text>
                   {item.code === code ? <NidoIcon name="check" size={16} color={kc.accent} /> : null}
                 </Pressable>
               )}
@@ -469,7 +472,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
     countryBtn: {
       // Auditoría 0.1.146 (D-01): 48, la zona táctil que la app promete.
       minHeight: 48,
-      maxWidth: 200,
+      // 0.1.150: con letra grande el país ocupa hasta dos líneas en vez de
+      // cortarse; el título conserva al menos la mitad de la fila.
+      maxWidth: "50%",
+      paddingVertical: 6,
       flexDirection: "row",
       alignItems: "center",
       gap: 6,

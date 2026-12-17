@@ -121,7 +121,7 @@ describe("respuesta desde la guía, sin modelo (0.1.59)", () => {
     expect(text).toContain("no es alérgico a la aspirina, no está sangrando y su médico no se lo ha prohibido");
     expect(text).toContain(CHEST);
     expect(text.split("\n")[0]).toBe("Guía «Dolor de pecho e infarto» de NIDO Esencial, tal como está escrita (sin modelo):");
-    expect(text).toContain("Fuentes de la guía: NIDO — Dolor de pecho e infarto");
+    expect(text).toContain("Fuentes de la guía: NIDO · Dolor de pecho e infarto");
     expect(text).toContain("llama primero al número de emergencias");
   });
 
@@ -163,7 +163,7 @@ describe("respuesta desde la guía, sin modelo (0.1.59)", () => {
     expect(text.indexOf("Si tragó un tóxico")).toBeLessThan(text.indexOf("Síntomas del monóxido de carbono"));
     expect(text).toContain("Síntomas del monóxido de carbono\nDolor de cabeza, mareo, náuseas y confusión.");
     expect(text).toContain("Qué hacer ante el monóxido");
-    expect(text).toContain("Fuentes de la guía: NIDO — Intoxicaciones");
+    expect(text).toContain("Fuentes de la guía: NIDO · Intoxicaciones");
     expect(text).toContain("llama primero al número de emergencias");
   });
 

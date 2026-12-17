@@ -1,0 +1,416 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+import React, { useMemo, useState } from "react";
+import { Image, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Pressable } from "../components/Pressable";
+import { useTheme } from "../theme";
+import type { Colors } from "../theme/colors";
+import type { Typography } from "../theme/typography";
+import { kitColors } from "../kit/colors";
+import { calmSpacing } from "../theme/calm";
+import { cardinalOf } from "../../maps/heading";
+import { arrived, arrowAngle, kindsPresent, legendFor, nearestPlaces, type Place, type PlaceNear } from "../../maps/places";
+import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
+import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
+import { remainingSeconds, type RouteStep, type TravelMode } from "../../maps/routing";
+import type { NavState } from "./useNavigation";
+
+/**
+ * Mapas sin red, 0.1.150 (pasada del dueño en la Tab A9+: «dónde están las
+ * leyendas o cómo se navega a los lugares»).
+ *
+ * - GuideCard: «Hacia <lugar>»: distancia en línea recta, una flecha que
+ *   gira con la brújula y apunta al lugar, y el aviso de llegada.
+ * - PlacesCard: los puntos de ayuda más cercanos del pack, por clase, con
+ *   distancia y dirección; «Ir» los marca en el mapa y empieza la guía.
+ * - LegendCard: qué es cada símbolo del mapa, con el mismo dibujo que el
+ *   pack (según su constructor).
+ */
+
+const GOAL_RED = "#B42318";
+
+export function formatDistance(meters: number, lang: DisplayLang): string {
+  if (!Number.isFinite(meters)) return "?";
+  if (meters < 1000) return `${Math.max(1, Math.round(meters / 5) * 5)} m`;
+  if (meters < 10000) return `${formatDecimal(meters / 1000, lang, 1)} km`;
+  return `${Math.round(meters / 1000)} km`;
+}
+
+type T = (k: string, o?: Record<string, unknown>) => string;
+
+/** El texto de un paso: «Gira a la derecha en Speedway Blvd». */
+export function stepText(step: RouteStep, t: T, destination: string): string {
+  if (step.kind === "arrive") return t("mapScreen.route.step.arriveNamed", { street: destination });
+  return step.street
+    ? t(`mapScreen.route.step.${step.kind}Named`, { street: step.street })
+    : t(`mapScreen.route.step.${step.kind}`);
+}
+
+/** La distancia dicha en voz alta: «120 metros», «1,5 kilómetros». */
+export function spokenDistance(meters: number, lang: DisplayLang, t: T): string {
+  if (meters < 1000) {
+    const n = meters < 100 ? Math.max(5, Math.round(meters / 5) * 5) : Math.round(meters / 10) * 10;
+    return t("mapScreen.route.meters", { n });
+  }
+  return t("mapScreen.route.km", { n: formatDecimal(meters / 1000, lang, 1) });
+}
+
+export function placeTitle(p: Place, t: (k: string) => string): string {
+  return p.name || t(`mapScreen.poi.${p.kind}`);
+}
+
+function Arrow({ angle, size, color }: { angle: number; size: number; color: string }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center", transform: [{ rotate: `${angle}deg` }] }}>
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderLeftWidth: size * 0.32,
+          borderRightWidth: size * 0.32,
+          borderBottomWidth: size * 0.62,
+          borderLeftColor: "transparent",
+          borderRightColor: "transparent",
+          borderBottomColor: color,
+        }}
+      />
+      <View style={{ width: size * 0.2, height: size * 0.28, backgroundColor: color, marginTop: -1 }} />
+    </View>
+  );
+}
+
+export function GuideCard({
+  target,
+  fix,
+  headingDeg,
+  lang,
+  nav,
+  mode,
+  onMode,
+  voice,
+  onVoice,
+  onStop,
+  onShow,
+}: {
+  target: Place;
+  fix: { latitude: number; longitude: number; accuracyM?: number | null } | null;
+  headingDeg: number | null;
+  lang: DisplayLang;
+  nav?: NavState;
+  mode?: TravelMode;
+  onMode?: (m: TravelMode) => void;
+  voice?: boolean;
+  onVoice?: (on: boolean) => void;
+  onStop: () => void;
+  onShow: () => void;
+}) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  const { t } = useTranslation();
+  const tt: T = (k, o) => (o ? t(k, o) : t(k));
+  const title = placeTitle(target, (k) => t(k));
+  const near = fix ? nearestPlaces([target], fix.latitude, fix.longitude, { limit: 1 })[0] : null;
+  const done = near ? arrived(near.distanceM, fix?.accuracyM ?? null) : false;
+  const routed = nav?.status === "ready" && nav.route && nav.progress ? { route: nav.route, p: nav.progress } : null;
+  // Con ruta, la flecha señala el próximo punto de la ruta; sin ella, el lugar.
+  const aim = (() => {
+    if (!fix || !near) return null;
+    if (routed) {
+      const ahead = routed.route.points.find((q) => q.at > routed.p.along + 15) ?? routed.route.points[routed.route.points.length - 1];
+      return nearestPlaces([{ kind: target.kind, name: "", lat: ahead.lat, lon: ahead.lon }], fix.latitude, fix.longitude, { limit: 1 })[0];
+    }
+    return near;
+  })();
+  const angle = aim ? arrowAngle(aim.bearingDeg, headingDeg) : 0;
+  const cardinal = near ? t(`mapScreen.cardinal.${cardinalOf(near.bearingDeg)}`) : "";
+  const distance = routed ? formatDistance(routed.p.remaining, lang) : near ? formatDistance(near.distanceM, lang) : "";
+  const nextText = routed?.p.next ? stepText(routed.p.next, tt, title) : "";
+  const nextDistance = routed?.p.next ? formatDistance(routed.p.toNext, lang) : "";
+  const later = routed?.p.next ? routed.route.steps.find((s) => s.at > (routed.p.next as RouteStep).at) : undefined;
+  const minutes = routed ? Math.max(1, Math.round(remainingSeconds(routed.route, routed.p.remaining) / 60)) : 0;
+  const a11y = !near
+    ? t("mapScreen.guide.noFix", { name: title })
+    : done
+      ? t("mapScreen.guide.arrived", { name: title })
+      : routed && nextText
+        ? `${t("mapScreen.route.in", { distance: nextDistance })}: ${nextText}. ${t("mapScreen.route.summary", { minutes, distance })}`
+        : t("mapScreen.guide.a11y", { name: title, distance, cardinal });
+  const statusText = (() => {
+    switch (nav?.status) {
+      case "computing":
+        return t("mapScreen.route.computing");
+      case "no-graph":
+        return t("mapScreen.route.noGraph");
+      case "off-network":
+        return t("mapScreen.route.offNetwork");
+      case "no-route":
+        return t(`mapScreen.route.noRoute.${mode ?? "foot"}`);
+      default:
+        return null;
+    }
+  })();
+  return (
+    <View style={styles.guide} testID="map-guide">
+      {onMode && mode ? (
+        <View style={styles.chips}>
+          {(["foot", "car"] as const).map((m) => (
+            <Pressable
+              key={m}
+              onPress={() => onMode(m)}
+              style={[styles.chip, mode === m && styles.chipOn]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mode === m }}
+              accessibilityLabel={t(`mapScreen.route.mode.${m}`)}
+            >
+              <Text style={[styles.chipText, mode === m && styles.chipTextOn]}>{t(`mapScreen.route.mode.${m}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      <View style={styles.guideRow} accessible accessibilityLabel={a11y} accessibilityLiveRegion="polite">
+        {aim && !done ? <Arrow angle={angle} size={56} color={GOAL_RED} /> : null}
+        <View style={styles.guideText}>
+          <Text style={styles.guideLabel}>{t("mapScreen.guide.towards")}</Text>
+          <Text style={styles.guideTitle}>{title}</Text>
+          {!near ? (
+            <Text style={styles.muted}>{t("mapScreen.guide.noFixShort")}</Text>
+          ) : done ? (
+            <Text style={styles.guideBig}>{t("mapScreen.guide.arrivedShort")}</Text>
+          ) : routed && nextText ? (
+            <>
+              <Text style={styles.guideLabel}>{t("mapScreen.route.in", { distance: nextDistance })}</Text>
+              <Text style={styles.guideBig}>{nextText}</Text>
+              <Text style={styles.muted}>{t("mapScreen.route.summary", { minutes, distance })}</Text>
+              {later ? <Text style={styles.muted}>{t("mapScreen.route.then", { text: stepText(later, tt, title) })}</Text> : null}
+            </>
+          ) : (
+            <>
+              <Text style={styles.guideBig}>{t("mapScreen.guide.distance", { distance, cardinal })}</Text>
+              <Text style={styles.muted}>
+                {headingDeg === null ? t("mapScreen.guide.noCompass") : t("mapScreen.guide.howTo")}
+              </Text>
+            </>
+          )}
+          {statusText ? <Text style={styles.muted}>{statusText}</Text> : null}
+        </View>
+      </View>
+      <View style={styles.actions}>
+        <Pressable onPress={onShow} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.guide.show")}>
+          <Text style={styles.actionText}>{t("mapScreen.guide.show")}</Text>
+        </Pressable>
+        {onVoice ? (
+          <Pressable
+            onPress={() => onVoice(!voice)}
+            style={[styles.actionBtn, voice ? styles.chipOn : null]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: !!voice }}
+            accessibilityLabel={t("mapScreen.route.voice")}
+          >
+            <Text style={styles.actionText}>
+              {voice ? "✓ " : ""}
+              {t("mapScreen.route.voice")}
+            </Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={onStop} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.guide.stop")}>
+          <Text style={styles.actionText}>{t("mapScreen.guide.stop")}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+export function PlacesCard({
+  places,
+  fix,
+  headingDeg,
+  lang,
+  onGo,
+}: {
+  places: readonly Place[];
+  fix: { latitude: number; longitude: number } | null;
+  headingDeg: number | null;
+  lang: DisplayLang;
+  onGo: (p: Place) => void;
+}) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  const { t } = useTranslation();
+  const kinds = useMemo(() => kindsPresent(places), [places]);
+  const [kind, setKind] = useState<string | null>(null);
+  const list: PlaceNear[] = fix ? nearestPlaces(places, fix.latitude, fix.longitude, { kind, limit: 6 }) : [];
+  return (
+    <View style={styles.card} testID="map-places">
+      <Text style={styles.cardTitle} accessibilityRole="header">{t("mapScreen.places.title")}</Text>
+      <View style={styles.chips}>
+        {[null, ...kinds].map((k) => {
+          const on = kind === k;
+          const label = k ? t(`mapScreen.poi.${k}`) : t("mapScreen.places.all");
+          return (
+            <Pressable
+              key={k ?? "all"}
+              onPress={() => setKind(k)}
+              style={[styles.chip, on && styles.chipOn]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={label}
+            >
+              {k ? <Image source={POI_SYMBOLS[k]} style={styles.chipIcon} /> : null}
+              <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {!fix ? <Text style={styles.muted}>{t("mapScreen.places.needFix")}</Text> : null}
+      {list.map((p) => {
+        const title = placeTitle(p, (k) => t(k));
+        const distance = formatDistance(p.distanceM, lang);
+        const cardinal = t(`mapScreen.cardinal.${cardinalOf(p.bearingDeg)}`);
+        const kindLabel = t(`mapScreen.poi.${p.kind}`);
+        return (
+          <View key={`${p.kind}|${p.lat}|${p.lon}|${p.name}`} style={styles.placeRow}>
+            <Image source={POI_SYMBOLS[p.kind]} style={styles.placeIcon} accessibilityIgnoresInvertColors />
+            <View style={styles.placeText}>
+              <Text style={styles.placeName}>{title}</Text>
+              <Text style={styles.muted}>
+                {p.name ? `${kindLabel} · ` : ""}
+                {t("mapScreen.places.where", { distance, cardinal })}
+              </Text>
+            </View>
+            <Arrow angle={arrowAngle(p.bearingDeg, headingDeg)} size={28} color={colors.text.secondary} />
+            <Pressable
+              onPress={() => onGo(p)}
+              style={styles.goBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t("mapScreen.places.goA11y", { name: title, distance, cardinal })}
+            >
+              <Text style={styles.actionText}>{t("mapScreen.places.go")}</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+      {fix && list.length === 0 ? <Text style={styles.muted}>{t("mapScreen.places.none")}</Text> : null}
+      <Text style={styles.muted}>{t("mapScreen.places.straightLine")}</Text>
+    </View>
+  );
+}
+
+export function LegendCard({ builderVersion }: { builderVersion: number | null }) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  const { t } = useTranslation();
+  const kinds = legendFor(builderVersion);
+  const symbols = builderVersion !== null && builderVersion >= 3 ? POI_SYMBOLS : POI_SYMBOLS_V2;
+  return (
+    <View style={styles.card} testID="map-legend">
+      <Text style={styles.cardTitle} accessibilityRole="header">{t("mapScreen.legend.title")}</Text>
+      <View style={styles.legendRow}>
+        <View style={styles.youDot} />
+        <Text style={styles.legendText}>{t("mapScreen.legend.you")}</Text>
+      </View>
+      <View style={styles.legendRow}>
+        <View style={styles.goalRing} />
+        <Text style={styles.legendText}>{t("mapScreen.legend.goal")}</Text>
+      </View>
+      {kinds.map((k) => (
+        <View key={k.id} style={styles.legendRow}>
+          <Image source={symbols[k.id]} style={styles.legendIcon} />
+          <Text style={styles.legendText}>{t(`mapScreen.poi.${k.id}`)}</Text>
+        </View>
+      ))}
+      {builderVersion === null || builderVersion < 3 ? <Text style={styles.muted}>{t("mapScreen.legend.oldPack")}</Text> : null}
+    </View>
+  );
+}
+
+const getStyles = (colors: Colors, typography: Typography) => {
+  const k = kitColors(colors.id);
+  const pill = {
+    minHeight: 48,
+    justifyContent: "center" as const,
+    alignItems: "center" as const,
+    paddingHorizontal: calmSpacing.comfortable,
+    borderRadius: 9999,
+    backgroundColor: k.accentSoft,
+  };
+  return StyleSheet.create({
+    card: {
+      padding: calmSpacing.comfortable,
+      borderRadius: 16,
+      gap: calmSpacing.tight,
+      borderWidth: 1,
+      borderColor: colors.border.default,
+      backgroundColor: colors.bg.cardElevated,
+    },
+    cardTitle: { ...typography.ui.title, color: colors.text.heading },
+    muted: { ...typography.ui.caption, color: colors.text.secondary },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.tight },
+    chip: {
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: calmSpacing.cozy,
+      borderRadius: 9999,
+      borderWidth: 1,
+      borderColor: colors.border.default,
+    },
+    chipOn: { backgroundColor: k.accentSoft, borderColor: k.accentText },
+    chipIcon: { width: 22, height: 22 },
+    chipText: { ...typography.ui.caption, color: colors.text.primary },
+    chipTextOn: { color: k.accentText, fontWeight: "700" },
+    placeRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: calmSpacing.cozy,
+      paddingTop: calmSpacing.cozy,
+      borderTopWidth: 1,
+      borderTopColor: colors.border.default,
+    },
+    placeIcon: { width: 32, height: 32 },
+    placeText: { flex: 1, minWidth: 0 },
+    placeName: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
+    goBtn: pill,
+    actions: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.cozy },
+    actionBtn: pill,
+    actionText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    guide: {
+      padding: calmSpacing.comfortable,
+      borderRadius: 16,
+      gap: calmSpacing.cozy,
+      borderWidth: 2,
+      borderColor: GOAL_RED,
+      backgroundColor: colors.bg.cardElevated,
+    },
+    guideRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.comfortable },
+    guideText: { flex: 1, minWidth: 0, gap: 2 },
+    guideLabel: { ...typography.ui.caption, color: colors.text.secondary },
+    guideTitle: { ...typography.ui.title, color: colors.text.heading },
+    guideBig: { ...typography.ui.title, color: colors.text.heading },
+    legendRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, minHeight: 32 },
+    legendIcon: { width: 28, height: 28 },
+    legendText: { ...typography.ui.body, color: colors.text.primary, flex: 1 },
+    youDot: {
+      width: 18,
+      height: 18,
+      marginHorizontal: 5,
+      borderRadius: 9,
+      backgroundColor: "#1A73E8",
+      borderWidth: 3,
+      borderColor: "#FFFFFF",
+    },
+    goalRing: {
+      width: 24,
+      height: 24,
+      marginHorizontal: 2,
+      borderRadius: 12,
+      borderWidth: 3,
+      borderColor: GOAL_RED,
+    },
+  });
+};

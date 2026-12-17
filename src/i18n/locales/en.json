@@ -256,7 +256,13 @@
       "modelTitle": "Choose your model",
       "modelSubtitle": "The default is picked for your phone's RAM. You can switch later in Settings.",
       "modelRecommendedForDevice": "Recommended for this device",
-      "modelRam": "needs ~{{ram}} GB RAM"
+      "modelRam": "needs ~{{ram}} GB RAM",
+      "tierName": {
+        "minimum": "Minimum",
+        "standard": "Standard",
+        "full": "Full",
+        "encyclopedia": "Encyclopedia"
+      }
     },
     "step3": {
       "title": "Getting things ready",
@@ -658,6 +664,12 @@
         "failed": "I couldn't answer, so I'm ending the conversation.",
         "micDenied": "I can't listen without permission to use the microphone."
       }
+    },
+    "voiceNotice": {
+      "noMemory": "Read with the system voice: there was not enough free memory for the NIDO voice right now. Closing other apps helps.",
+      "suspended": "The NIDO voice failed twice, so the system voice reads until you restart NIDO.",
+      "failed": "The NIDO voice could not open this time, so the system voice read it.",
+      "noVoice": "You do not have the NIDO voice for this language, so the system voice read it. You can download it in Voice."
     }
   },
   "aboutScreen": {
@@ -2764,6 +2776,97 @@
       "where": "Full license and credits: openstreetmap.org/copyright",
       "pack": "What the map itself says:"
     },
-    "attribution": "© OpenStreetMap contributors"
+    "attribution": "© OpenStreetMap contributors",
+    "poi": {
+      "hospital": "Hospital",
+      "clinic": "Clinic or health center",
+      "pharmacy": "Pharmacy",
+      "defibrillator": "Defibrillator (AED)",
+      "police": "Police",
+      "fire_station": "Fire station",
+      "drinking_water": "Drinking water",
+      "shelter": "Shelter",
+      "assembly_point": "Assembly point",
+      "toilets": "Toilets",
+      "fuel": "Fuel station",
+      "supermarket": "Supermarket"
+    },
+    "places": {
+      "title": "Places near you",
+      "all": "All",
+      "needFix": "When the GPS finds you, the nearest places show up here.",
+      "none": "This map has none of this kind.",
+      "where": "{{distance}} to the {{cardinal}}",
+      "go": "Go",
+      "goA11y": "Go to {{name}}, {{distance}} to the {{cardinal}}",
+      "straightLine": "Distances are in a straight line. Follow the streets on the map to get there.",
+      "oldPack": "This map does not include the list of places. Newer maps do."
+    },
+    "guide": {
+      "towards": "Heading to",
+      "distance": "{{distance}} to the {{cardinal}}",
+      "howTo": "Walk where the arrow points, using the streets on the map.",
+      "noCompass": "No compass: the arrow points with north up, like the map.",
+      "arrivedShort": "You are there",
+      "arrived": "You are at {{name}}.",
+      "noFixShort": "Waiting for the GPS to find you.",
+      "noFix": "Heading to {{name}}. Waiting for the GPS to find you.",
+      "a11y": "Heading to {{name}}: {{distance}} to the {{cardinal}}.",
+      "show": "Show on map",
+      "stop": "Stop"
+    },
+    "legend": {
+      "title": "Legend",
+      "you": "You (blue dot) and where you are facing",
+      "goal": "The place you are going to",
+      "oldPack": "This map is from an earlier version: its points only have a color. Newer maps add a symbol to each one."
+    },
+    "route": {
+      "mode": {
+        "foot": "Walk",
+        "car": "Drive"
+      },
+      "computing": "Working out the route by street.",
+      "noGraph": "This map does not include the street network: the arrow guides you in a straight line.",
+      "offNetwork": "There is no street near you or the place to start the route: the arrow guides you in a straight line.",
+      "noRoute": {
+        "foot": "There is no walking route by street to this place: the arrow guides you in a straight line.",
+        "car": "There is no driving route to this place. Try walking."
+      },
+      "summary": "{{minutes}} min · {{distance}}",
+      "then": "Then: {{text}}",
+      "voice": "Spoken directions",
+      "in": "In {{distance}}",
+      "voiceIn": "In {{distance}}, {{text}}",
+      "meters": "{{n}} meters",
+      "km": "{{n}} kilometers",
+      "step": {
+        "depart": "Head to the destination",
+        "departNamed": "Head along {{street}}",
+        "straight": "Continue straight",
+        "straightNamed": "Continue straight on {{street}}",
+        "slight-left": "Bear left",
+        "slight-leftNamed": "Bear left onto {{street}}",
+        "slight-right": "Bear right",
+        "slight-rightNamed": "Bear right onto {{street}}",
+        "left": "Turn left",
+        "leftNamed": "Turn left onto {{street}}",
+        "right": "Turn right",
+        "rightNamed": "Turn right onto {{street}}",
+        "sharp-left": "Make a sharp left",
+        "sharp-leftNamed": "Make a sharp left onto {{street}}",
+        "sharp-right": "Make a sharp right",
+        "sharp-rightNamed": "Make a sharp right onto {{street}}",
+        "u-turn": "Make a U-turn",
+        "u-turnNamed": "Make a U-turn onto {{street}}",
+        "arrive": "You arrive at the destination",
+        "arriveNamed": "You arrive at {{street}}"
+      }
+    }
+  },
+  "downloadingNotice": {
+    "title": "Downloading in NIDO",
+    "text": "The download keeps going if you switch apps.",
+    "channel": "Downloads"
   }
 }
