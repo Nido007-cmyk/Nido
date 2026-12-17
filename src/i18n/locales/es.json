@@ -2595,7 +2595,7 @@
     "kokoro-voice-es": "La voz en español para Kokoro.",
     "kokoro-voice-en": "La voz en inglés para Kokoro.",
     "kokoro-voice-pt": "La voz en portugués de Brasil para Kokoro.",
-    "map-tucson": "Mapa sin conexión de Tucson, Arizona: calles, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche, con zooms del 10 al 16. ~266 MB."
+    "map-tucson": "Mapa sin conexión de Tucson, Arizona: calles, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche, y zooms del 10 al 16. ~266 MB."
   },
   "groundingBadge": {
     "verified": "Comprobada con las fuentes",
