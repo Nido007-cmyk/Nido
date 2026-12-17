@@ -43,6 +43,9 @@ Documentamos qué está verificado, qué es experimental, qué está incompleto 
 - Borrador para Qwen2.5-7B (0.1.127): medir el cambio de velocidad en un teléfono de 8 GB o más
 - Preguntar sobre una foto (0.1.126): medir velocidad, memoria y calidad de LFM2-VL-450M en la Tab A9+
 - Dictado con Whisper (0.1.125): medir la velocidad de transcripción y la memoria real en la Tab A9+ en modo avión
+- Voz Kokoro y modo conversación (0.1.150): comprobar la voz, el paso a la voz del sistema y una conversación hablada entera en la Tab A9+ en modo avión
+- Mapa y brújula (0.1.150): comprobar el GPS, la brújula y su aviso de calibración, los gestos del mapa y el pack de Tucson en la Tab A9+
+- Gemma 4 E2B (0.1.150): medir la carga, la velocidad y la memoria en un teléfono con unos 6 GB de RAM
 - Continuar mejorando voz e interacción local
 - Pulir la experiencia en inglés, español y portugués
 - Mejorar accesibilidad y la experiencia del usuario nuevo (0.1.142: cada botón, interruptor y campo se anuncia en TalkBack con su rol, su nombre y si está seleccionado, comprobado en cada cambio; las pantallas se centran en una columna de lectura en tablets y plegables)

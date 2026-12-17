@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.149-alpha"><img alt="Versión: 0.1.149-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.149--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.150-alpha"><img alt="Versión: 0.1.150-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.150--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -139,6 +139,27 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   deshace con un toque; las conversaciones largas abren con sus últimos
   mensajes; una descarga que Android corta a medias se reanuda; todos los
   controles que tocas miden 48, comprobado en todas las pantallas.
+- **Una voz natural para leer, en el teléfono** (0.1.150): la lectura
+  en voz alta puede usar Kokoro, una voz neuronal que funciona en el
+  teléfono (unos 177 MB, más medio mega por voz: español, inglés y
+  portugués de Brasil), que se descarga una vez en Ajustes › Voz. El
+  texto no sale del teléfono. Si Kokoro no cabe en la memoria en ese
+  momento o falla, lee la voz del sistema, desde donde Kokoro se quedó.
+- **Modo conversación** (0.1.150): toca Conversación en el chat y habla
+  con NIDO sin tocar la pantalla. Escucha, para cuando terminas de
+  hablar, contesta en voz alta y vuelve a escuchar, nunca mientras
+  habla. Termina si tocas Terminar, dices «terminar», te quedas callado
+  dos veces, sales del chat o de la app, o una respuesta necesita un
+  toque.
+- **Mapa y brújula, sin red** (0.1.150): una pantalla con tu posición
+  según el GPS del teléfono (solo satélites), su precisión y altitud, y
+  una brújula con el norte verdadero; la posición vive en memoria y
+  nunca se envía, guarda ni registra. El primer mapa descargable es
+  Tucson, Arizona (datos de OpenStreetMap, dibujado por NIDO, unos
+  237 MB), comprobado contra el catálogo firmado antes de abrirse.
+  Funciona con TalkBack.
+- **Gemma 4 E2B** (0.1.150): el modelo pequeño de Google para el
+  teléfono, para teléfonos medianos (6 GB de RAM o más), unos 2,8 GB.
 - **Auditoría de lo que hace cada función** (0.1.149): «tengo una
   emergencia» da el texto seguro fijo con el número de tu región; las
   tareas programadas vencidas se ejecutan y «Parar» las corta; un
@@ -432,7 +453,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.149-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.149-alpha).
+   [versión v0.1.150-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.150-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
@@ -449,7 +470,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 NIDO también vive en Windows, con la misma promesa: sin conexión,
 privado, sin cuentas, y con espacio para los modelos grandes que una
 computadora sí puede cargar. Consigue la versión actual de Windows,
-[v0.1.7-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.7-alpha),
+[v0.1.8-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.8-alpha),
 en el repositorio de PC.
 
 ## Privacidad y seguridad

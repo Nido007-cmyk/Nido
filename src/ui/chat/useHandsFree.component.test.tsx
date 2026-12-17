@@ -75,7 +75,10 @@ describe("useHandsFree", () => {
     expect(calls.slice(0, 4)).toEqual(["awake:nido-hands-free", "listen:true", "submit:hola", "speak:ok hola"]);
     // El micrófono ocupado cierra el envío normal mientras escucha.
     expect(dictating.slice(0, 2)).toEqual([true, false]);
-    expect(result.current.state).toBe("listening");
+    // El bucle pone «listening» ANTES de llamar a listen (handsFree.ts), pero
+    // React puede no haber pintado aún ese estado cuando la prueba ve la
+    // segunda llamada: se espera al estado (falló así en la CI de la #581).
+    await waitFor(() => expect(result.current.state).toBe("listening"));
     await act(async () => result.current.end());
     expect(calls).toContain("cancel");
     expect(calls).toContain("sleep:nido-hands-free");
