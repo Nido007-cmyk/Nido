@@ -658,6 +658,12 @@
         "failed": "I couldn't answer, so I'm ending the conversation.",
         "micDenied": "I can't listen without permission to use the microphone."
       }
+    },
+    "voiceNotice": {
+      "noMemory": "Read with the system voice: there was not enough free memory for the NIDO voice right now. Closing other apps helps.",
+      "suspended": "The NIDO voice failed twice, so the system voice reads until you restart NIDO.",
+      "failed": "The NIDO voice could not open this time, so the system voice read it.",
+      "noVoice": "You do not have the NIDO voice for this language, so the system voice read it. You can download it in Voice."
     }
   },
   "aboutScreen": {

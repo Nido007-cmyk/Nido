@@ -658,6 +658,12 @@
         "failed": "Não consegui responder, então vou encerrar a conversa.",
         "micDenied": "Sem permissão para usar o microfone não consigo te ouvir."
       }
+    },
+    "voiceNotice": {
+      "noMemory": "Lido com a voz do sistema: agora não havia memória livre para a voz NIDO. Fechar outros apps ajuda.",
+      "suspended": "A voz NIDO falhou duas vezes, então a voz do sistema lê até você reiniciar o NIDO.",
+      "failed": "A voz NIDO não abriu desta vez, então a voz do sistema leu.",
+      "noVoice": "Você não tem a voz NIDO deste idioma, então a voz do sistema leu. Você pode baixá-la em Voz."
     }
   },
   "aboutScreen": {
