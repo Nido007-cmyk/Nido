@@ -511,7 +511,7 @@ export function emergencyCard(code: string, lang: FactLang, regions: PackRegion[
 }
 
 /**
- * 0.1.150 (foto del dueño): el nombre de un país como etiqueta, sin el
+ * 0.1.151 (foto del dueño): el nombre de un país como etiqueta, sin el
  * artículo que el pack guarda para usarlo dentro de una frase en inglés
  * («the United States»). En un botón o una lista se lee «United States»,
  * y la lista se ordena por la U, no por la T.

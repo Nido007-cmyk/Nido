@@ -122,7 +122,7 @@ fun main() {
   check("sin escala es -1", C.batteryLevelPct(50, 0) == -1)
   check("escala negativa es -1", C.batteryLevelPct(50, -5) == -1)
 
-  // 0.1.150: listas de CPU del kernel y núcleos apagados.
+  // 0.1.151: listas de CPU del kernel y núcleos apagados.
   check("0-7 son ocho", C.parseCpuList("0-7") == (0..7).toList())
   check("0-3,6,7", C.parseCpuList("0-3,6,7\n") == listOf(0, 1, 2, 3, 6, 7))
   check("con espacios (related_cpus)", C.parseCpuList("4 5 6 7") == listOf(4, 5, 6, 7))

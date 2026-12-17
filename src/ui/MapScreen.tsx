@@ -81,7 +81,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const [recenter, setRecenter] = useState(0);
   const [showCredits, setShowCredits] = useState(false);
   const openRef = useRef<OpenMapPack | null>(null);
-  // 0.1.150, «Lugares cerca»: los puntos del pack abierto, el lugar al que
+  // 0.1.151, «Lugares cerca»: los puntos del pack abierto, el lugar al que
   // se va y la señal para encuadrarlo en el mapa.
   const [places, setPlaces] = useState<Place[]>([]);
   const [target, setTarget] = useState<Place | null>(null);
@@ -221,7 +221,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     [remove, t, lang]
   );
 
-  // 0.1.150: si Android ya no enseña su diálogo, se explica qué tocar en
+  // 0.1.151: si Android ya no enseña su diálogo, se explica qué tocar en
   // Ajustes y se abre solo si la persona quiere (antes NIDO saltaba a
   // Ajustes sin aviso y parecía que se cerraba).
   const askLocation = useCallback(async () => {

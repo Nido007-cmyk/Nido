@@ -92,7 +92,7 @@ export function visibleTiles(opts: {
   minDataZoom: number;
   maxDataZoom: number;
   /**
-   * 0.1.150 (el dueño: «que el diseño gráfico sea súper calidad»): píxeles
+   * 0.1.151 (el dueño: «que el diseño gráfico sea súper calidad»): píxeles
    * de la pantalla por punto y píxeles de cada tesela guardada. Si la
    * tesela se estiraría más de un 20 % en la pantalla, se usa la del nivel
    * siguiente (más detalle, más nítida), si el pack la trae.

@@ -46,6 +46,8 @@ We document what is verified, experimental, incomplete, or still awaiting physic
 - Kokoro reading voice and conversation mode (0.1.150): check the voice, the hand-over to the system voice and a full spoken conversation on the Tab A9+ in airplane mode
 - Map and compass (0.1.150): check GPS, the compass and its calibration notice, the map gestures and the Tucson pack on the Tab A9+
 - Gemma 4 E2B (0.1.150): measure loading, speed and memory on a phone with about 6 GB of RAM
+- Offline routes (0.1.151): time loading the Tucson street network and a route on the Tab A9+, and follow a walking and a driving route with spoken steps
+- Downloads in the background (0.1.151): leave the app during a map download on the Tab A9+ and check the notification and that it finishes
 - Continue improving voice and local interaction
 - Polish the experience across English, Spanish and Portuguese
 - Improve accessibility and first-time-user experience (0.1.142: every button, switch and field is announced by TalkBack with its role, name and selected state, checked on every change; screens sit in a reading column on tablets and foldables)

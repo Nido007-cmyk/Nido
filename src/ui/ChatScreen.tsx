@@ -301,7 +301,7 @@ export function ChatScreen({
     }
     setSpeakingId(id);
     void speakAloud(text, () => setSpeakingId((cur) => (cur === id ? null : cur)), {
-      // 0.1.150: si sonó la voz del sistema con la voz NIDO instalada, se
+      // 0.1.151: si sonó la voz del sistema con la voz NIDO instalada, se
       // dice por qué (una vez por motivo y sesión).
       onVoice: (v) => {
         const key = takeVoiceNotice(v);

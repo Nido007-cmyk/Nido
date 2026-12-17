@@ -1350,7 +1350,7 @@ export class LlamaEngine {
    * resumen de diagnóstico.
    */
   /**
-   * 0.1.150 (el dueño: «verifica que NIDO lee bien todos los datos
+   * 0.1.151 (el dueño: «verifica que NIDO lee bien todos los datos
    * técnicos del equipo»): la misma lista, para la ficha de Uso y
    * rendimiento. Nunca lanza.
    */

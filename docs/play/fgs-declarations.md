@@ -2,7 +2,7 @@
 
 Ready to paste into Play Console → App content → Foreground service
 declarations. Three services exist in the merged manifest (the third,
-`DownloadKeepAliveService`, arrived in 0.1.150; see §3). The manifest
+`DownloadKeepAliveService`, arrived in 0.1.151; see §3). The manifest
 does **not** change in this tanda: the census (PREPARACION-PLAY-STORE
 §3, §10.1) treats the `specialUse` subtype as a real review risk, so
 the declarations are prepared in full and the type change is **not**

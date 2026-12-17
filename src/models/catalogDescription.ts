@@ -5,7 +5,7 @@
  */
 
 /**
- * 0.1.150 (foto del dueño, pantalla de mapas): la descripción de un modelo,
+ * 0.1.151 (foto del dueño, pantalla de mapas): la descripción de un modelo,
  * pack o mapa del catálogo, en el idioma de la app y sin su nota de tamaño.
  *
  * - Idioma: el mapa y el asistente de inicio mostraban `item.description`,

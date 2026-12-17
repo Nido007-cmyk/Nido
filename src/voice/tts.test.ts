@@ -396,7 +396,7 @@ describe("Kokoro falla a media lectura (auditoría en solo lectura, K-2)", () =>
   });
 });
 
-describe("0.1.150: se lee en el idioma del texto, no siempre en el de la app", () => {
+describe("0.1.151: se lee en el idioma del texto, no siempre en el de la app", () => {
   it("readingLanguage: el texto manda si se distingue; si no, la app", async () => {
     const { readingLanguage } = await import("./tts");
     expect(readingLanguage("The water is safe to drink after you boil it for one minute.", "es")).toBe("en");

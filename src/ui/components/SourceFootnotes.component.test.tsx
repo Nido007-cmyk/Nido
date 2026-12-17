@@ -194,10 +194,10 @@ describe("L-16 (gemela de R15 H-5): la cita nombra su colección al colisionar t
   });
 });
 
-// 0.1.150 (foto del dueño, Tab A9+ con letra grande): el título de la
+// 0.1.151 (foto del dueño, Tab A9+ con letra grande): el título de la
 // tarjeta compartía fila con el número, el porcentaje y la flecha en 220 px
 // fijos, y Android lo partía a mitad de palabra («Severe b / leeding:..»).
-describe("SourceFootnotes: el título de la tarjeta va entero, por palabras (0.1.150)", () => {
+describe("SourceFootnotes: el título de la tarjeta va entero, por palabras (0.1.151)", () => {
   const { sourceChipWidth } = require("./SourceFootnotes");
   it("la tarjeta crece con la letra del sistema y la de NIDO, con tope", () => {
     expect(sourceChipWidth(1, 1)).toBe(220);

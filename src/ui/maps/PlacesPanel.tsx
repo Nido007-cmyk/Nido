@@ -23,7 +23,7 @@ import type { NavState } from "./useNavigation";
 import { searchMap, type SearchHit } from "../../maps/search";
 
 /**
- * Mapas sin red, 0.1.150 (pasada del dueño en la Tab A9+: «dónde están las
+ * Mapas sin red, 0.1.151 (pasada del dueño en la Tab A9+: «dónde están las
  * leyendas o cómo se navega a los lugares»).
  *
  * - GuideCard: «Hacia <lugar>»: distancia en línea recta, una flecha que

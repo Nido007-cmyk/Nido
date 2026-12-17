@@ -5,7 +5,7 @@
  */
 
 /**
- * Mapas sin red, «Lugares cerca» (pasada del dueño en la Tab A9+, 0.1.150:
+ * Mapas sin red, «Lugares cerca» (pasada del dueño en la Tab A9+, 0.1.151:
  * «dónde están las leyendas o cómo se navega a los lugares»).
  *
  * Los packs del constructor 3 traen la tabla `pois` con cada punto de ayuda

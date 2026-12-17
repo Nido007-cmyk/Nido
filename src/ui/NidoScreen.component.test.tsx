@@ -231,7 +231,7 @@ describe("NidoScreen · fila del contacto emparejado (defecto UI 0.1.147)", () =
     jest.clearAllMocks();
   });
 
-  it("offline y sin verificar: los seis botones, el nombre en su cabecera y botones de 48 (0.1.150)", async () => {
+  it("offline y sin verificar: los seis botones, el nombre en su cabecera y botones de 48 (0.1.151)", async () => {
     // El peor caso de la foto del dueño: contacto offline (sale
     // Connect) y sin verificar (sale Verify), más Block, Revoke,
     // Delete y Report — los seis botones a la vez.
@@ -242,7 +242,7 @@ describe("NidoScreen · fila del contacto emparejado (defecto UI 0.1.147)", () =
     for (const key of ["nido.connect", "nido.verify", "nido.block", "nido.revoke", "common.delete", "nido.report"]) {
       expect(screen.getByText(key)).toBeTruthy();
     }
-    // 0.1.150 (foto del dueño: «mejora la forma de mostrar la información
+    // 0.1.151 (foto del dueño: «mejora la forma de mostrar la información
     // de contactos»): el nombre va en su propia cabecera, a todo el ancho
     // menos la inicial, y los botones bajan a filas propias por grupos.
     // jest no ejecuta Yoga: la guarda es de estructura y estilo.

@@ -53,7 +53,7 @@ const SPEECH_LOCALES: Record<string, string> = {
 };
 
 /**
- * 0.1.150 (pasada del dueño): el idioma en que se LEE un texto. Antes era
+ * 0.1.151 (pasada del dueño): el idioma en que se LEE un texto. Antes era
  * siempre el de la app, así que con la app en inglés una respuesta en
  * español sonaba con la fonética inglesa (Kokoro y voz del sistema). Ahora
  * manda el idioma del propio texto cuando se distingue con claridad (las

@@ -3,7 +3,7 @@
  * Copyright (c) 2026 NIDO contributors
  * See LICENSE file for details.
  *
- * 0.1.150 (fotos del dueño, Tab A9+ con letra grande): las letras de la rosa
+ * 0.1.151 (fotos del dueño, Tab A9+ con letra grande): las letras de la rosa
  * seguían la escala del sistema y se amontonaban en el centro sobre la
  * aguja. La rosa es un dibujo: letras de tamaño fijo, cada una en su caja
  * en el borde, y la aguja nunca llega a las cajas de N y S.

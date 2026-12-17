@@ -3,7 +3,7 @@
  * Copyright (c) 2026 NIDO contributors
  * See LICENSE file for details.
  *
- * 0.1.150 (el dueño: «verifica que NIDO lee bien todos los datos técnicos
+ * 0.1.151 (el dueño: «verifica que NIDO lee bien todos los datos técnicos
  * del equipo»): la ficha dice lo que el sistema informa, tal cual.
  */
 import { describe, it, expect, vi } from "vitest";

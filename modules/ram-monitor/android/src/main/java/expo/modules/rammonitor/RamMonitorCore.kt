@@ -82,7 +82,7 @@ internal object RamMonitorCore {
   }
 
   /**
-   * 0.1.150 (el dueño: «verifica que NIDO lee bien todos los datos
+   * 0.1.151 (el dueño: «verifica que NIDO lee bien todos los datos
    * técnicos del equipo»): una lista de CPU del kernel («0-3,6,7») a sus
    * números. Sirve para /sys/devices/system/cpu/possible (cuántos núcleos
    * tiene el chip, aunque algunos estén apagados ahora) y para

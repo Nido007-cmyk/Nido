@@ -164,7 +164,7 @@ describe("downloadWakeLock — semántica del envoltorio", () => {
   });
 });
 
-describe("0.1.150: «Descargando en NIDO» sigue la misma cuenta que el wake lock", () => {
+describe("0.1.151: «Descargando en NIDO» sigue la misma cuenta que el wake lock", () => {
   beforeEach(() => {
     keepStartMock.mockClear();
     keepStopMock.mockClear();
