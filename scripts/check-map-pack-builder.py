@@ -258,7 +258,9 @@ def main() -> int:
         for z in (15, 16, 17):
             names = {lbl[0] for lbl in mod.street_labels(feats, z, mod.DEFAULT_FONT, mod.LabelSpace())}
             check({"Avenida Mayor", "Calle Larga"} <= names, f"zoom {z}: faltan nombres de calles ({sorted(names)})")
-        check(mod.street_labels(feats, 14, mod.DEFAULT_FONT, mod.LabelSpace()) == [], "a zoom 14 no van nombres de calles")
+        z14 = {lbl[0] for lbl in mod.street_labels(feats, 14, mod.DEFAULT_FONT, mod.LabelSpace())}
+        check("Calle 1" not in z14 and "Avenida Mayor" in z14, f"a zoom 14 solo las vías principales ({sorted(z14)})")
+        check(mod.street_labels(feats, 12, mod.DEFAULT_FONT, mod.LabelSpace()) == [], "a zoom 12 no van nombres de calles")
         # Constructor 5: zonas de color, nombres de parques y agua, escudos.
         kinds = {f.kind for f in feats if f.layer == "landuse"}
         check({"residential", "education", "industrial", "scrub"} <= kinds, f"zonas de uso del suelo: {sorted(kinds)}")
@@ -266,6 +268,8 @@ def main() -> int:
         check("Lago Sintético" in areas, f"falta el nombre del lago ({sorted(areas)})")
         shields = {lbl[0] for lbl in mod.shield_labels(feats, 14, mod.DEFAULT_FONT, mod.LabelSpace())}
         check(shields == {"I-10"}, f"escudos: {sorted(shields)}")
+        doble = [lbl for lbl in mod.place_labels(feats, 16, mod.DEFAULT_FONT, mod.LabelSpace()) if lbl[0] == "Barrio Doble"]
+        check(len(doble) == 1, f"Barrio Doble sale {len(doble)} veces (punto y área)")
         check(mod.shield_text("I 10;US 89") == "I-10" and mod.shield_text("AZ 77") == "AZ-77", "shield_text")
         db.close()
 

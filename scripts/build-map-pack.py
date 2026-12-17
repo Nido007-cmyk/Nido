@@ -218,6 +218,8 @@ POI_LABEL_MIN_ZOOM = 16
 POI_LABEL_SIZE = 20
 STREET_LABEL_MIN_ZOOM = 15
 STREET_LABEL_SIZE = 22
+STREET_MAJOR_LABEL_MIN_ZOOM = 13
+STREET_MAJOR_CLASSES = {"motorway", "trunk", "primary", "secondary"}
 # Clases de carretera cuyos nombres se escriben (las de servicio no).
 STREET_LABEL_CLASSES = {k for k in ROADS if not k.startswith("service")}
 # Una misma calle se vuelve a nombrar como mucho cada tantos píxeles de mundo.
@@ -524,9 +526,15 @@ def place_labels(features: list, z: int, font_path: str, space: LabelSpace | Non
     cands.sort(key=lambda c: (c[0], c[1], c[2]))
     placed: list = []
     measure = ImageDraw.Draw(Image.new("L", (1, 1)))
+    seen: dict = {}
     for _prio, _rank, name, f, size in cands:
         x, y = f.rings[0][0]
         px, py = x * world, y * world
+        # Revisión con Tucson real: un barrio está en OpenStreetMap como
+        # punto y como área, y salía dos veces («Barrio Hollywood» ×2).
+        # El mismo nombre no se repite a menos de 800 px.
+        if any(math.hypot(px - ox, py - oy) < 800 for ox, oy in seen.get(name, ())):
+            continue
         font = font_for(font_path, size)
         l, t, r, b = measure.textbbox((0, 0), name, font=font, stroke_width=3)
         w, h = r - l, b - t
@@ -534,6 +542,7 @@ def place_labels(features: list, z: int, font_path: str, space: LabelSpace | Non
         if not space.free(poly):
             continue
         space.take(poly)
+        seen.setdefault(name, []).append((px, py))
         placed.append((name, px, py, size, _aabb(poly)))
     return placed
 
@@ -685,7 +694,7 @@ def shield_labels(features: list, z: int, font_path: str, space: LabelSpace) -> 
 
 def street_labels(features: list, z: int, font_path: str, space: LabelSpace) -> list:
     """Nombres de calles a lo largo de la calle (zoom 15 o más), sin solaparse."""
-    if z < STREET_LABEL_MIN_ZOOM:
+    if z < STREET_MAJOR_LABEL_MIN_ZOOM:
         return []
     world = TILE * 2 ** z
     measure = ImageDraw.Draw(Image.new("L", (1, 1)))
@@ -693,6 +702,10 @@ def street_labels(features: list, z: int, font_path: str, space: LabelSpace) -> 
     cands = []
     for f in features:
         if f.layer != "road" or f.kind not in STREET_LABEL_CLASSES or not f.name.strip() or z < ROADS[f.kind][0]:
+            continue
+        # Las vías principales llevan nombre desde zoom 13, como en los
+        # mapas de referencia; las demás, desde zoom 15.
+        if z < STREET_LABEL_MIN_ZOOM and f.kind not in STREET_MAJOR_CLASSES:
             continue
         for line in f.rings:
             pts = [(x * world, y * world) for (x, y) in line]

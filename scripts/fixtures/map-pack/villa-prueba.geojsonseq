@@ -61,3 +61,5 @@
 {"geometry": {"coordinates": [[[0.0, 0.0], [0.003, 0.0], [0.003, 0.0025], [0.0, 0.0025], [0.0, 0.0]]], "type": "Polygon"}, "properties": {"natural": "scrub"}, "type": "Feature"}
 {"geometry": {"coordinates": [[0.0, 0.0115], [0.02, 0.0112]], "type": "LineString"}, "properties": {"highway": "motorway", "ref": "I 10", "name": "Autopista Prueba", "oneway": "yes"}, "type": "Feature"}
 {"geometry": {"coordinates": [[[0.0105, 0.0028], [0.0112, 0.0028], [0.0112, 0.0034], [0.0105, 0.0034], [0.0105, 0.0028]]], "type": "Polygon"}, "properties": {"building": "yes", "amenity": "fire_station", "name": "Estación de Bomberos 2"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0035, 0.0105], "type": "Point"}, "properties": {"place": "neighbourhood", "name": "Barrio Doble"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0025, 0.0098], [0.0048, 0.0098], [0.0048, 0.0114], [0.0025, 0.0114], [0.0025, 0.0098]]], "type": "Polygon"}, "properties": {"place": "neighbourhood", "name": "Barrio Doble"}, "type": "Feature"}
