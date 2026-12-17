@@ -395,3 +395,51 @@ describe("Kokoro falla a media lectura (auditoría en solo lectura, K-2)", () =>
     __setKokoroForTests(noKokoro);
   });
 });
+
+describe("0.1.150: se lee en el idioma del texto, no siempre en el de la app", () => {
+  it("readingLanguage: el texto manda si se distingue; si no, la app", async () => {
+    const { readingLanguage } = await import("./tts");
+    expect(readingLanguage("The water is safe to drink after you boil it for one minute.", "es")).toBe("en");
+    expect(readingLanguage("El agua se puede beber después de hervirla durante un minuto.", "en")).toBe("es");
+    expect(readingLanguage("A água pode ser bebida depois de fervida por um minuto.", "en")).toBe("pt");
+    // Corto o ambiguo: el idioma de la app.
+    expect(readingLanguage("OK.", "pt")).toBe("pt");
+  });
+
+  it("con la app en español, una respuesta en inglés va a Kokoro en inglés y avisa de la voz usada", async () => {
+    const kokoro = {
+      speak: vi.fn(async (_t: string, _l: unknown, _onEnd: () => void) => ({ started: true as const })),
+      stop: vi.fn(async () => {}),
+    };
+    __setKokoroForTests(kokoro);
+    const onVoice = vi.fn();
+    await speakAloud("The water is safe to drink after you boil it for one minute.", () => {}, { onVoice });
+    expect(kokoro.speak.mock.calls[0][1]).toBe("en");
+    expect(onVoice).toHaveBeenCalledWith({ engine: "kokoro", lang: "en" });
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("si Kokoro no cabe, la voz del sistema lee en el idioma del texto y dice por qué", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    __setKokoroForTests({ speak: vi.fn(async () => ({ started: false as const, reason: "no-memory" as const })), stop: vi.fn(async () => {}) });
+    const onVoice = vi.fn();
+    await speakAloud("The water is safe to drink after you boil it for one minute.", () => {}, { onVoice });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onVoice).toHaveBeenCalledWith({ engine: "system", reason: "no-memory", lang: "en" });
+    expect(speak.mock.calls[0][1].language).toBe(speechLocaleFor("en"));
+    __setKokoroForTests(noKokoro);
+  });
+
+  it("un onVoice que lanza no corta la lectura", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    await speakAloud("Hola, esto es una prueba corta.", () => {}, {
+      onVoice: () => {
+        throw new Error("x");
+      },
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(speak).toHaveBeenCalled();
+  });
+});

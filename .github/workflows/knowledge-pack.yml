@@ -214,7 +214,7 @@ jobs:
             exit 1
           fi
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --draft --title "Knowledge packs ${RELEASE_TAG#knowledge-packs-}" \
+            gh release create "$RELEASE_TAG" --draft --prerelease --title "Knowledge packs ${RELEASE_TAG#knowledge-packs-}" \
               --notes "Draft: knowledge packs built by .github/workflows/knowledge-pack.yml. Published with the app version that offers them."
           fi
           gh release upload "$RELEASE_TAG" --clobber \
