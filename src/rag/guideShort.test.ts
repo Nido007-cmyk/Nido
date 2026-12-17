@@ -71,7 +71,7 @@ describe("versión corta: el principio de la guía, tal cual", () => {
   it("dice que es solo el principio, enlaza la guía completa y manda llamar primero", () => {
     expect(out).toMatch(/^Versión corta de la guía «RCP/);
     expect(out).toContain("la guía completa es la referencia");
-    expect(out).toContain("Fuentes de la guía: NIDO — RCP");
+    expect(out).toContain("Fuentes de la guía: NIDO · RCP");
     expect(out.trim().endsWith("llama primero al número de emergencias.")).toBe(true);
   });
 

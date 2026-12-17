@@ -65,11 +65,25 @@ checks it before the map opens. Table `metadata`:
 
 Table `tiles` is standard MBTiles 1.3 (TMS rows). What is drawn: land,
 water, parks and woods, roads by class, railways, buildings from zoom 15,
-place names, and from zoom 14 hospitals, clinics, pharmacies, police,
-fire stations, defibrillators and drinking water. Those points are
-rounded squares and none of them is blue, so nothing on the map looks
-like the app's "you are here" dot (a blue circle with a white border);
-`scripts/check-map-pack-builder.py` checks it (builder version 2).
+place names, street names along each street from zoom 15, and from zoom
+14 the help points: hospitals, clinics, pharmacies, defibrillators,
+police, fire stations, drinking water, shelters, assembly points,
+toilets, fuel stations and supermarkets, each a rounded square with its
+own colour and white symbol, and its name under it from zoom 16. None of
+them is blue or round, so nothing on the map looks like the app's "you
+are here" dot (a blue circle with a white border);
+`scripts/check-map-pack-builder.py` checks it.
+
+Builder 3 also writes table `pois` (`kind`, `name`, `lat`, `lon`) with
+every help point in the area, and `nido_pois` in `metadata` with how many.
+The app uses it for **Places near you**: the nearest of each kind with
+the straight-line distance and direction, and **Go**, which marks the
+place on the map with a red ring and a red line from you, and shows an
+arrow that turns with the compass until you arrive. A pack without the
+table still opens; the list just does not show. The legend under the map
+draws each symbol from `assets/maps/legend/`, rendered by
+`scripts/build-poi-legend.py` with the builder's own drawing code, and
+shows the older colour-only legend for packs from builders 1 and 2.
 
 The builder is reproducible: the same extract, parameters and Pillow
 version give the same bytes. `scripts/check-map-pack-builder.py` (in CI)

@@ -23,6 +23,7 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 import { spacing, radii } from "./theme/spacing";
 import { getCorpusIndexStatus, onCorpusIndexStatus, type CorpusIndexStatus } from "../rag/corpusIndexStatus";
 import type { ModelSpeedSummary } from "../inference/telemetry";
+import { catalogDescription } from "../models/catalogDescription";
 import { displayLang, formatInt, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
@@ -405,7 +406,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
 
       {/* Description */}
       <Text style={styles.description}>
-        {t(`catalogDescriptions.${item.id.replace(/\./g, "_")}`, { defaultValue: item.description })}
+        {catalogDescription(t, item)}
       </Text>
 
       {/* 0.1.57: older pack kept and used until the update is verified */}
