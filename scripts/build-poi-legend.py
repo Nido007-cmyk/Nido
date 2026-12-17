@@ -11,7 +11,7 @@ y escribe un PNG por clase en assets/maps/legend/:
     cruz), para que la leyenda de un pack viejo diga la verdad.
 
 Reproducible con Pillow 13.0.0; check-map-pack-builder.py lo vuelve a
-dibujar y exige los mismos bytes. Uso: python3 scripts/build-poi-legend.py
+dibujar y exige los mismos píxeles (los bytes del PNG dependen de zlib). Uso: python3 scripts/build-poi-legend.py
 [--out DIR]
 """
 

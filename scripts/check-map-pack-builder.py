@@ -134,9 +134,16 @@ def check_legend_matches_app() -> None:
     folder = os.path.join(ROOT, "assets", "maps", "legend")
     have = sorted(os.listdir(folder))
     check(have == sorted(want), f"assets/maps/legend tiene {have}, se esperan {sorted(want)}")
+    # Se comparan los píxeles, no los bytes: el PNG comprimido cambia con
+    # la versión de zlib de cada máquina (CI 49955997648) aunque el dibujo
+    # sea idéntico.
+    def pixels(data: bytes):
+        im = Image.open(io.BytesIO(data))
+        return im.mode, im.size, im.tobytes()
+
     for name, data in want.items():
         path = os.path.join(folder, name)
-        check(os.path.isfile(path) and open(path, "rb").read() == data,
+        check(os.path.isfile(path) and pixels(open(path, "rb").read()) == pixels(data),
               f"{name} no está al día: python3 scripts/build-poi-legend.py")
     syms = open(os.path.join(ROOT, "src", "ui", "maps", "poiSymbols.ts"), encoding="utf-8").read()
     for name in want:
