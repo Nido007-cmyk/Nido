@@ -8,10 +8,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const acquireMock = vi.fn(() => true);
 const releaseMock = vi.fn();
+const keepStartMock = vi.fn((_title: string, _text: string, _channel: string) => true);
+const keepStopMock = vi.fn();
 vi.mock("download-wake-lock", () => ({
   acquireDownloadWakeLock: () => acquireMock(),
   releaseDownloadWakeLock: () => releaseMock(),
+  startDownloadKeepAlive: (a: string, b: string, c: string) => keepStartMock(a, b, c),
+  stopDownloadKeepAlive: () => keepStopMock(),
 }));
+vi.mock("../i18n", () => ({ default: { t: (k: string) => `t:${k}` } }));
 
 import { holdWakeLockForDownload } from "./downloadWakeLock";
 
@@ -156,5 +161,41 @@ describe("downloadWakeLock — semántica del envoltorio", () => {
     releaseMock.mockReset();
     hold("asset-1");
     expect(acquireMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("0.1.150: «Descargando en NIDO» sigue la misma cuenta que el wake lock", () => {
+  beforeEach(() => {
+    keepStartMock.mockClear();
+    keepStopMock.mockClear();
+  });
+
+  it("arranca con la primera descarga y para con la última, con textos traducidos", () => {
+    const a = holdWakeLockForDownload("map-tucson");
+    const b = holdWakeLockForDownload("qwen");
+    expect(keepStartMock).toHaveBeenCalledTimes(1);
+    expect(keepStartMock).toHaveBeenCalledWith("t:downloadingNotice.title", "t:downloadingNotice.text", "t:downloadingNotice.channel");
+    a();
+    expect(keepStopMock).not.toHaveBeenCalled();
+    b();
+    b();
+    expect(keepStopMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("un fallo del servicio nunca toca la descarga ni el wake lock", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    keepStartMock.mockImplementationOnce(() => {
+      throw new Error("no fgs");
+    });
+    acquireMock.mockClear();
+    const r = holdWakeLockForDownload("x");
+    expect(acquireMock).toHaveBeenCalledTimes(1);
+    keepStopMock.mockImplementationOnce(() => {
+      throw new Error("no fgs");
+    });
+    releaseMock.mockClear();
+    expect(() => r()).not.toThrow();
+    expect(releaseMock).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });

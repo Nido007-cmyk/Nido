@@ -2762,5 +2762,10 @@
       "pack": "O que o próprio mapa diz:"
     },
     "attribution": "© colaboradores do OpenStreetMap"
+  },
+  "downloadingNotice": {
+    "title": "Baixando no NIDO",
+    "text": "O download continua mesmo se você trocar de app.",
+    "channel": "Downloads"
   }
 }

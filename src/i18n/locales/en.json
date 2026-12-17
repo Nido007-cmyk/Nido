@@ -2762,5 +2762,10 @@
       "pack": "What the map itself says:"
     },
     "attribution": "© OpenStreetMap contributors"
+  },
+  "downloadingNotice": {
+    "title": "Downloading in NIDO",
+    "text": "The download keeps going if you switch apps.",
+    "channel": "Downloads"
   }
 }
