@@ -50,6 +50,14 @@ on:
         description: "Release borrador donde subirlo"
         required: true
         default: "map-packs-v1"
+      preflight:
+        description: "Solo la revisión previa (minutos): recuentos, escudos, red y teselas de muestra; no dibuja ni sube el pack"
+        required: false
+        default: "true"
+      preflight_center:
+        description: "Centro de la muestra LAT,LON (vacío: el centro de la zona)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -73,6 +81,8 @@ jobs:
       MINZOOM: ${{ inputs.minzoom }}
       MAXZOOM: ${{ inputs.maxzoom }}
       RELEASE_TAG: ${{ inputs.release_tag }}
+      PREFLIGHT: ${{ inputs.preflight }}
+      PREFLIGHT_CENTER: ${{ inputs.preflight_center }}
       W: ${{ github.workspace }}/build/map
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -124,11 +134,43 @@ jobs:
             nwr/highway nwr/railway nwr/waterway nwr/natural nwr/landuse nwr/leisure \
             nwr/building nwr/place \
             nwr/amenity=hospital,clinic,pharmacy,police,fire_station,drinking_water \
-            nwr/emergency=defibrillator
+            nwr/amenity=shelter,toilets,fuel,parking \
+            nwr/amenity=school,university,college,kindergarten \
+            nwr/shop=supermarket \
+            nwr/emergency=defibrillator,assembly_point
           osmium export -f geojsonseq -o "$W/area.geojsonseq" "$W/filtered.osm.pbf"
           wc -l "$W/area.geojsonseq"
 
+      # El dueño (2026-12-17): «antes de hacer paquetes y cosas que tarden
+      # tanto, verifica toda esta información». Por defecto el flujo solo
+      # hace esta revisión (minutos) y se para; la compilación de horas se
+      # lanza con preflight=false después de mirar el informe.
+      - name: Preflight (recuentos, escudos, red y teselas de muestra)
+        if: ${{ inputs.preflight != 'false' }}
+        run: |
+          set -euo pipefail
+          IFS=, read -r W_ S_ E_ N_ <<< "$BBOX"
+          mkdir -p "$W/preflight"
+          center="${PREFLIGHT_CENTER:-$(python3 -c "print(f'{($S_+$N_)/2},{($W_+$E_)/2}')")}"
+          python3 scripts/map-pack-preflight.py --input "$W/area.geojsonseq" --bbox="$BBOX" \
+            --center "$center" --out "$W/preflight" | tee "$W/preflight/summary.txt"
+          {
+            echo "### Revisión previa de $PACK_ID (constructor $(python3 -c "import json;print(json.load(open('$W/preflight/report.json'))['builder'])"))"
+            echo '```json'
+            cat "$W/preflight/report.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Preflight artifact
+        if: ${{ inputs.preflight != 'false' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: preflight-${{ inputs.pack_id }}
+          path: ${{ env.W }}/preflight/
+          retention-days: 14
+
       - name: Draw the tiles
+        if: ${{ inputs.preflight == 'false' }}
         run: |
           set -euo pipefail
           python3 scripts/build-map-pack.py \
@@ -140,6 +182,7 @@ jobs:
           cat "$W/map-$PACK_ID.mbtiles.json"
 
       - name: License notice (ODbL)
+        if: ${{ inputs.preflight == 'false' }}
         run: |
           cat > "$W/map-$PACK_ID-LICENSE-ATTRIBUTION.txt" <<EOF
           Map data © OpenStreetMap contributors.
@@ -155,6 +198,7 @@ jobs:
           EOF
 
       - name: Catalog entry to sign
+        if: ${{ inputs.preflight == 'false' }}
         run: |
           set -euo pipefail
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -184,6 +228,7 @@ jobs:
       # Nunca se toca un release ya publicado: el catálogo firmado fija el
       # SHA-256 de sus archivos. Solo se suben borradores.
       - name: Upload to the draft release
+        if: ${{ inputs.preflight == 'false' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

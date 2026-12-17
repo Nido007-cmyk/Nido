@@ -85,6 +85,18 @@ draws each symbol from `assets/maps/legend/`, rendered by
 `scripts/build-poi-legend.py` with the builder's own drawing code, and
 shows the older colour-only legend for packs from builders 1 and 2.
 
+### Preflight before every build
+
+A full build takes about two hours. Since 2026-12-17 the workflow, by
+default (`preflight` = true), only runs a review of a few minutes with the
+same data: points per kind and the raw tag values behind them (with
+`shelter_type`), the road shields as they would be drawn, repeated place
+names, the street network (crossings, pieces, share without a name, one-way
+pieces, size) and sample tiles at zooms 12, 14 and 16 around the centre
+(`scripts/map-pack-preflight.py`; the report goes to the run summary and
+an artifact). The real build is launched with `preflight` = false only
+after that report has been read.
+
 ### Cartography (builder 5)
 
 Builder 5 paints land use in soft colours, under parks and water:
