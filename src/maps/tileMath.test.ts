@@ -128,3 +128,19 @@ describe("límites y distancias", () => {
     expect(niceScale(0, 120)).toEqual({ meters: 0, px: 0 });
   });
 });
+
+describe("teselas nítidas en pantallas densas (0.1.150)", () => {
+  const base = { centerX: 1000, centerY: 1000, width: 400, height: 800, tileSize: 256, minDataZoom: 10, maxDataZoom: 16, tilePixels: 512 };
+  it("a 1,5 px por punto basta el nivel redondeado", () => {
+    expect(visibleTiles({ ...base, zoom: 15.4, pixelRatio: 1.5 })[0].z).toBe(15);
+  });
+  it("a 3 px por punto, con la tesela estirada, se usa el nivel siguiente", () => {
+    expect(visibleTiles({ ...base, zoom: 15.4, pixelRatio: 3 })[0].z).toBe(16);
+  });
+  it("sin nivel siguiente en el pack, el último", () => {
+    expect(visibleTiles({ ...base, zoom: 16.4, pixelRatio: 3 })[0].z).toBe(16);
+  });
+  it("sin pixelRatio, como antes", () => {
+    expect(visibleTiles({ ...base, zoom: 15.4 })[0].z).toBe(15);
+  });
+});

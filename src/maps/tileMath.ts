@@ -91,10 +91,21 @@ export function visibleTiles(opts: {
   tileSize: number;
   minDataZoom: number;
   maxDataZoom: number;
+  /**
+   * 0.1.150 (el dueño: «que el diseño gráfico sea súper calidad»): píxeles
+   * de la pantalla por punto y píxeles de cada tesela guardada. Si la
+   * tesela se estiraría más de un 20 % en la pantalla, se usa la del nivel
+   * siguiente (más detalle, más nítida), si el pack la trae.
+   */
+  pixelRatio?: number;
+  tilePixels?: number;
 }): TileRef[] {
   const { centerX, centerY, zoom, width, height, tileSize } = opts;
   if (!(width > 0 && height > 0 && tileSize > 0) || !Number.isFinite(zoom)) return [];
-  const dataZoom = Math.max(opts.minDataZoom, Math.min(opts.maxDataZoom, Math.round(zoom)));
+  let dataZoom = Math.max(opts.minDataZoom, Math.min(opts.maxDataZoom, Math.round(zoom)));
+  const pr = opts.pixelRatio ?? 1;
+  const tp = opts.tilePixels ?? tileSize;
+  if (tileSize * Math.pow(2, zoom - dataZoom) * pr > tp * 1.2 && dataZoom < opts.maxDataZoom) dataZoom += 1;
   const scale = Math.pow(2, zoom - dataZoom);
   const shown = tileSize * scale;
   // Esquina superior izquierda de la ventana en píxeles de mundo (zoom de datos, a escala de pantalla).
