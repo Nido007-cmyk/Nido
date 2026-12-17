@@ -36,7 +36,12 @@ export interface GeoState {
   heading: HeadingState | null;
   hasCompass: boolean;
   /** Pide el permiso (precisa y aproximada juntas, como exige Android 12+). */
-  requestPermission: () => Promise<void>;
+  /**
+   * Pide el permiso. "needs-settings" si Android ya no enseña el diálogo
+   * y solo los ajustes de la app lo arreglan: la pantalla lo explica y
+   * ofrece abrirlos (no se salta a los ajustes sin avisar).
+   */
+  requestPermission: () => Promise<"asked" | "needs-settings">;
   /** Abre los ajustes de ubicación del sistema (para encender el GPS). */
   openGpsSettings: () => void;
   /** Abre los ajustes de la app (permiso bloqueado). */
@@ -158,24 +163,32 @@ export function useGeo(active: boolean): GeoState {
     return () => clearInterval(timer);
   }, [running, fixIsLive]);
 
-  const requestPermission = useCallback(async () => {
-    if (Platform.OS !== "android") return;
+  const requestPermission = useCallback(async (): Promise<"asked" | "needs-settings"> => {
+    if (Platform.OS !== "android") return "asked";
     try {
       const r = await PermissionsAndroid.requestMultiple([FINE, COARSE]);
       setPermission(permissionFromAndroid(r[FINE], r[COARSE]));
       // M-6 (auditoría en solo lectura, 2026-12-16): con la aproximada dada
       // y la precisa en «no volver a preguntar», Android ya no enseña el
-      // diálogo y el botón «Dar ubicación precisa» no hacía nada. Solo los
-      // ajustes de la app lo arreglan: se abren, y el botón pasa a decirlo.
-      if (r[COARSE] === "granted" && r[FINE] === "never_ask_again") {
+      // diálogo: solo los ajustes de la app lo arreglan.
+      // 0.1.150 (pasada del dueño en la Tab A9+: «dio un error, cerró el
+      // app, pero cuando la abrí funcionó»): aquí se abrían los ajustes sin
+      // aviso, y salir de golpe de NIDO a Ajustes parecía un cierre. El
+      // informe de fallos del aparato no registra ninguna muerte del
+      // proceso ese día. Ahora la pantalla explica primero y la persona
+      // decide abrir los ajustes. Lo mismo si ya no deja pedir ninguna.
+      const blocked =
+        (r[COARSE] === "granted" && r[FINE] === "never_ask_again") ||
+        (r[COARSE] === "never_ask_again" && r[FINE] === "never_ask_again");
+      if (blocked) {
         setPreciseBlocked(true);
-        void Linking.openSettings().catch((e: unknown) => {
-          console.warn(`[maps] no se pudieron abrir los ajustes: ${e instanceof Error ? e.message : String(e)}`);
-        });
+        return "needs-settings";
       }
+      return "asked";
     } catch (e) {
       console.warn(`[maps] la petición de permiso falló: ${e instanceof Error ? e.message : String(e)}`);
       setPermission("denied");
+      return "asked";
     }
   }, []);
 
