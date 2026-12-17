@@ -8,6 +8,13 @@ flujo map-pack.yml; el resultado se sube a un release BORRADOR y la casa
 lo revisa, lo publica y firma su entrada del catálogo. Este script no
 firma nada ni conoce ninguna clave.
 
+Constructor 3 (pasada del dueño en la Tab A9+, «el mejor mapa posible»):
+nombres de calles a lo largo de la calle desde zoom 15, nombre de cada
+punto de ayuda a zoom 16 o más, un símbolo blanco propio en cada clase de
+punto (cruz, gota, rayo, llama, escudo, personas) y la tabla `pois` con
+cada punto (clase, nombre, latitud, longitud) para la lista «Lugares
+cerca» de la app.
+
 Formato del pack (lo comprueba src/maps/mapPackMeta.ts antes de abrirlo):
   * tabla `metadata` con nido_format=nido-map-pack, nido_format_version=1,
     format=png, tile_size=512, minzoom, maxzoom, bounds, center, name,
@@ -15,7 +22,10 @@ Formato del pack (lo comprueba src/maps/mapPackMeta.ts antes de abrirlo):
     source, builder y tile_count;
   * tabla `tiles` con el esquema MBTiles 1.3 (filas TMS), PNG de 512 px
     que la app dibuja a 256 puntos: los niveles de zoom significan lo mismo
-    que en openstreetmap.org.
+    que en openstreetmap.org;
+  * (constructor 3) tabla `pois` (kind, name, lat, lon) y la clave
+    `nido_pois` en metadata con cuántos hay. Un pack sin ella se abre
+    igual: la app solo no muestra la lista de lugares.
 
 Reproducible: misma entrada, mismos parámetros y misma versión de Pillow
 dan los mismos bytes. El resumen que imprime (`content_sha256`) cubre la
@@ -57,7 +67,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "2"
+BUILDER_VERSION = "4"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -112,7 +122,7 @@ PLACES = {
     "neighbourhood": (14, 22, 5),
 }
 
-# Puntos de emergencia: (color del cuadrado, ¿cruz?)
+# Puntos de emergencia: (clase para la app, color del cuadrado, símbolo blanco)
 #
 # Se dibujan como cuadrados de esquinas redondeadas, nunca como círculos,
 # y ninguno es azul: en la app, «aquí estás» es un círculo azul con borde
@@ -120,19 +130,40 @@ PLACES = {
 # Tucson dibujaba el agua potable y la policía como círculos azules con
 # borde blanco, que se podían tomar por la posición (revisión del pack,
 # 2026-12-16). scripts/check-map-pack-builder.py lo vigila.
+#
+# Constructor 3: cada clase lleva su símbolo, porque el color solo no
+# bastaba (el desfibrilador y el agua eran dos verdes azulados casi
+# iguales). Las clases y colores son los de la leyenda de la app
+# (src/maps/places.ts, POI_KINDS); check-map-pack-builder.py los compara.
 POIS = {
-    ("amenity", "hospital"): ((200, 40, 40), True),
-    ("amenity", "clinic"): ((200, 40, 40), True),
-    ("amenity", "pharmacy"): ((40, 150, 70), True),
-    ("amenity", "police"): ((60, 60, 70), False),
-    ("amenity", "fire_station"): ((220, 90, 30), False),
-    ("emergency", "defibrillator"): ((0, 140, 110), False),
-    ("amenity", "drinking_water"): ((0, 100, 100), False),
+    ("amenity", "hospital"): ("hospital", (200, 40, 40), "cross"),
+    ("amenity", "clinic"): ("clinic", (200, 40, 40), "cross"),
+    ("amenity", "pharmacy"): ("pharmacy", (40, 150, 70), "cross"),
+    ("amenity", "police"): ("police", (60, 60, 70), "shield"),
+    ("amenity", "fire_station"): ("fire_station", (220, 90, 30), "flame"),
+    ("emergency", "defibrillator"): ("defibrillator", (190, 30, 120), "bolt"),
+    ("amenity", "drinking_water"): ("drinking_water", (0, 100, 100), "drop"),
+    ("emergency", "assembly_point"): ("assembly_point", (120, 110, 20), "people"),
+    ("amenity", "shelter"): ("shelter", (150, 110, 80), "roof"),
+    ("amenity", "toilets"): ("toilets", (110, 70, 150), "door"),
+    ("amenity", "fuel"): ("fuel", (110, 70, 40), "pump"),
+    ("shop", "supermarket"): ("supermarket", (230, 160, 0), "basket"),
 }
+# Refugios de parada de autobús no son refugios de emergencia.
+SHELTER_SKIP = {"public_transport", "bus_stop"}
 
 # El punto de la posición en la app, para que ningún punto del mapa se le parezca.
 GPS_DOT_RGB = (0x1A, 0x73, 0xE8)
 POI_MIN_ZOOM = 14
+POI_HALF = 15        # medio lado del cuadrado de un punto, en px de tesela
+POI_LABEL_MIN_ZOOM = 16
+POI_LABEL_SIZE = 19
+STREET_LABEL_MIN_ZOOM = 15
+STREET_LABEL_SIZE = 20
+# Clases de carretera cuyos nombres se escriben (las de servicio no).
+STREET_LABEL_CLASSES = {k for k in ROADS if not k.startswith("service")}
+# Una misma calle se vuelve a nombrar como mucho cada tantos píxeles de mundo.
+STREET_REPEAT_PX = 900
 
 
 # ── Proyección ─────────────────────────────────────────────────────────
@@ -204,6 +235,8 @@ def classify(tags: dict, gtype: str) -> tuple[str, str] | None:
             return "place", place
         for (k, v) in POIS:
             if tags.get(k) == v:
+                if v == "shelter" and (tags.get("shelter_type") in SHELTER_SKIP or tags.get("public_transport") or tags.get("highway") == "bus_stop"):
+                    return None
                 return "poi", f"{k}={v}"
     return None
 
@@ -309,9 +342,70 @@ def font_for(path: str, size: int):
     return ImageFont.truetype(path, size)
 
 
-def place_labels(features: list, z: int, font_path: str) -> list:
+def _corners(cx: float, cy: float, w: float, h: float, ang: float) -> list:
+    c, sn = math.cos(ang), math.sin(ang)
+    out = []
+    for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
+        out.append((cx + dx * c - dy * sn, cy + dx * sn + dy * c))
+    return out
+
+
+def _overlap(a: list, b: list) -> bool:
+    """Dos rectángulos girados (4 esquinas cada uno) se tocan (ejes separadores)."""
+    for poly in (a, b):
+        for i in range(4):
+            x1, y1 = poly[i]
+            x2, y2 = poly[(i + 1) % 4]
+            nx, ny = y2 - y1, x1 - x2
+            pa = [nx * x + ny * y for x, y in a]
+            pb = [nx * x + ny * y for x, y in b]
+            if max(pa) < min(pb) or max(pb) < min(pa):
+                return False
+    return True
+
+
+class LabelSpace:
+    """Lo ya ocupado por nombres a un zoom, en píxeles de mundo."""
+
+    def __init__(self):
+        self.cells: dict = {}
+        self.n = 0
+
+    def _keys(self, poly: list):
+        xs = [p[0] for p in poly]
+        ys = [p[1] for p in poly]
+        for gx in range(int(min(xs) // 256), int(max(xs) // 256) + 1):
+            for gy in range(int(min(ys) // 256), int(max(ys) // 256) + 1):
+                yield (gx, gy)
+
+    def free(self, poly: list) -> bool:
+        seen = set()
+        for k in self._keys(poly):
+            for i, other in self.cells.get(k, ()):
+                if i in seen:
+                    continue
+                seen.add(i)
+                if _overlap(poly, other):
+                    return False
+        return True
+
+    def take(self, poly: list) -> None:
+        self.n += 1
+        i = self.n
+        for k in self._keys(poly):
+            self.cells.setdefault(k, []).append((i, poly))
+
+
+def _aabb(poly: list) -> tuple:
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def place_labels(features: list, z: int, font_path: str, space: LabelSpace | None = None) -> list:
     """Coloca los nombres de lugares sin solaparse, en píxeles de mundo."""
     world = TILE * 2 ** z
+    space = space if space is not None else LabelSpace()
     cands = []
     for f in features:
         if f.layer != "place":
@@ -322,7 +416,6 @@ def place_labels(features: list, z: int, font_path: str) -> list:
         cands.append((prio, f.rank, f.name, f, size))
     cands.sort(key=lambda c: (c[0], c[1], c[2]))
     placed: list = []
-    boxes: list = []
     measure = ImageDraw.Draw(Image.new("L", (1, 1)))
     for _prio, _rank, name, f, size in cands:
         x, y = f.rings[0][0]
@@ -330,11 +423,123 @@ def place_labels(features: list, z: int, font_path: str) -> list:
         font = font_for(font_path, size)
         l, t, r, b = measure.textbbox((0, 0), name, font=font, stroke_width=3)
         w, h = r - l, b - t
-        box = (px - w / 2 - 4, py - h / 2 - 4, px + w / 2 + 4, py + h / 2 + 4)
-        if any(not (box[2] < o[0] or box[0] > o[2] or box[3] < o[1] or box[1] > o[3]) for o in boxes):
+        poly = _corners(px, py, w + 8, h + 8, 0.0)
+        if not space.free(poly):
             continue
-        boxes.append(box)
-        placed.append((name, px, py, size, box))
+        space.take(poly)
+        placed.append((name, px, py, size, _aabb(poly)))
+    return placed
+
+
+def poi_labels(features: list, z: int, font_path: str, space: LabelSpace) -> list:
+    """Nombre de cada punto de ayuda debajo de su cuadrado (zoom 16 o más)."""
+    if z < POI_LABEL_MIN_ZOOM:
+        return []
+    world = TILE * 2 ** z
+    measure = ImageDraw.Draw(Image.new("L", (1, 1)))
+    font = font_for(font_path, POI_LABEL_SIZE)
+    r = POI_HALF
+    # Primero reservar los cuadrados, para que ningún nombre los tape.
+    pois = sorted((f for f in features if f.layer == "poi"), key=lambda f: (f.kind, f.rings[0][0], f.name))
+    for f in pois:
+        x, y = f.rings[0][0]
+        space.take(_corners(x * world, y * world, 2 * r + 4, 2 * r + 4, 0.0))
+    placed: list = []
+    for f in pois:
+        name = f.name.strip()
+        if not name:
+            continue
+        x, y = f.rings[0][0]
+        px, py = x * world, y * world
+        l, t, rr, b = measure.textbbox((0, 0), name, font=font, stroke_width=3)
+        w, h = rr - l, b - t
+        ly = py + r + 7 + h / 2
+        poly = _corners(px, ly, w + 6, h + 4, 0.0)
+        if not space.free(poly):
+            continue
+        space.take(poly)
+        placed.append((name, px, ly, POI_LABEL_SIZE, _aabb(poly)))
+    return placed
+
+
+def _straight_runs(line: list, max_turn: float = math.radians(22)) -> list:
+    """Tramos casi rectos de una línea: (inicio, fin, largo recorrido)."""
+    runs = []
+    if len(line) < 2:
+        return runs
+    start = 0
+    length = 0.0
+    prev_ang = None
+    for i in range(1, len(line)):
+        (x0, y0), (x1, y1) = line[i - 1], line[i]
+        seg = math.hypot(x1 - x0, y1 - y0)
+        if seg == 0:
+            continue
+        ang = math.atan2(y1 - y0, x1 - x0)
+        if prev_ang is not None:
+            d = abs((ang - prev_ang + math.pi) % (2 * math.pi) - math.pi)
+            if d > max_turn:
+                runs.append((line[start], line[i - 1], length))
+                start = i - 1
+                length = 0.0
+        length += seg
+        prev_ang = ang
+    runs.append((line[start], line[-1], length))
+    return runs
+
+
+def street_labels(features: list, z: int, font_path: str, space: LabelSpace) -> list:
+    """Nombres de calles a lo largo de la calle (zoom 15 o más), sin solaparse."""
+    if z < STREET_LABEL_MIN_ZOOM:
+        return []
+    world = TILE * 2 ** z
+    measure = ImageDraw.Draw(Image.new("L", (1, 1)))
+    font = font_for(font_path, STREET_LABEL_SIZE)
+    cands = []
+    for f in features:
+        if f.layer != "road" or f.kind not in STREET_LABEL_CLASSES or not f.name.strip() or z < ROADS[f.kind][0]:
+            continue
+        for line in f.rings:
+            pts = [(x * world, y * world) for (x, y) in line]
+            for a, b, length in _straight_runs(pts):
+                chord = math.hypot(b[0] - a[0], b[1] - a[1])
+                if chord < 40 or chord < 0.95 * length:
+                    continue
+                cands.append((-ROADS[f.kind][3], -chord, f.name.strip(), a, b))
+    cands.sort(key=lambda c: (c[0], c[1], c[2], c[3], c[4]))
+    widths: dict = {}
+    done: dict = {}
+    placed: list = []
+    for _rank, negchord, name, a, b in cands:
+        if name not in widths:
+            l, t, r, bb = measure.textbbox((0, 0), name, font=font, stroke_width=3)
+            widths[name] = (r - l, bb - t)
+        w, h = widths[name]
+        if -negchord < w + 24:
+            continue
+        ang = math.atan2(b[1] - a[1], b[0] - a[0])
+        # Siempre legible: el texto nunca queda boca abajo.
+        if ang > math.pi / 2:
+            ang -= math.pi
+        elif ang <= -math.pi / 2:
+            ang += math.pi
+        chord = -negchord
+        # Varias posiciones a lo largo del tramo: si el centro choca con otro
+        # nombre (un cruce), se prueba más allá.
+        for frac in (0.5, 0.3, 0.7, 0.15, 0.85):
+            half = (w / 2 + 12) / chord
+            if frac - half < 0 or frac + half > 1:
+                continue
+            cx, cy = a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac
+            if any(math.hypot(cx - ox, cy - oy) < STREET_REPEAT_PX for ox, oy in done.get(name, ())):
+                break
+            poly = _corners(cx, cy, w + 10, h + 4, ang)
+            if not space.free(poly):
+                continue
+            space.take(poly)
+            done.setdefault(name, []).append((cx, cy))
+            placed.append((name, cx, cy, ang, _aabb(poly)))
+            break
     return placed
 
 
@@ -345,7 +550,76 @@ def width_at(base16: float, z: int) -> float:
     return max(1.0, base16 * (2 ** ((z - 16) * 0.6)))
 
 
-def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: list, font_path: str) -> bytes:
+_STREET_IMG_CACHE: dict = {}
+
+
+def street_label_image(name: str, ang: float, font_path: str):
+    """El nombre de una calle ya girado, a escala de dibujo (RGBA)."""
+    key = (name, round(ang, 6))
+    hit = _STREET_IMG_CACHE.get(key)
+    if hit is not None:
+        return hit
+    font = font_for(font_path, STREET_LABEL_SIZE * SS)
+    measure = ImageDraw.Draw(Image.new("L", (1, 1)))
+    l, t, r, b = measure.textbbox((0, 0), name, font=font, stroke_width=3 * SS)
+    pad = 4 * SS
+    w, h = r - l + 2 * pad, b - t + 2 * pad
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((w / 2, h / 2), name, font=font, fill=LABEL + (255,), anchor="mm",
+                            stroke_width=3 * SS, stroke_fill=HALO + (255,))
+    im = im.rotate(-math.degrees(ang), resample=Image.Resampling.BICUBIC, expand=True)
+    if len(_STREET_IMG_CACHE) > 4096:
+        _STREET_IMG_CACHE.clear()
+    _STREET_IMG_CACHE[key] = im
+    return im
+
+
+def draw_glyph(draw, glyph: str, cx: float, cy: float, r: float) -> None:
+    """El símbolo blanco de cada clase de punto, dentro de su cuadrado."""
+    W = HALO
+    a = r * 0.62
+    if glyph == "cross":
+        t = max(2, round(r * 0.28))
+        draw.rectangle((cx - a, cy - t / 2, cx + a, cy + t / 2), fill=W)
+        draw.rectangle((cx - t / 2, cy - a, cx + t / 2, cy + a), fill=W)
+    elif glyph == "drop":
+        rr = a * 0.62
+        draw.ellipse((cx - rr, cy + a * 0.05 - rr, cx + rr, cy + a * 0.05 + rr), fill=W)
+        draw.polygon([(cx, cy - a), (cx - rr * 0.95, cy - rr * 0.1), (cx + rr * 0.95, cy - rr * 0.1)], fill=W)
+    elif glyph == "bolt":
+        draw.polygon([(cx + a * 0.25, cy - a), (cx - a * 0.55, cy + a * 0.12), (cx - a * 0.02, cy + a * 0.12),
+                      (cx - a * 0.25, cy + a), (cx + a * 0.55, cy - a * 0.12), (cx + a * 0.02, cy - a * 0.12)], fill=W)
+    elif glyph == "flame":
+        # Tres lenguas de fuego: no se confunde con la gota del agua.
+        draw.polygon([(cx - a * 0.7, cy + a * 0.85), (cx - a * 0.75, cy - a * 0.15), (cx - a * 0.35, cy + a * 0.15),
+                      (cx - a * 0.2, cy - a * 0.6), (cx + a * 0.05, cy - a * 0.05), (cx + a * 0.3, cy - a),
+                      (cx + a * 0.75, cy - a * 0.1), (cx + a * 0.7, cy + a * 0.85)], fill=W)
+    elif glyph == "shield":
+        draw.polygon([(cx - a * 0.75, cy - a * 0.75), (cx + a * 0.75, cy - a * 0.75), (cx + a * 0.75, cy + a * 0.05),
+                      (cx, cy + a), (cx - a * 0.75, cy + a * 0.05)], fill=W)
+    elif glyph == "people":
+        for dx in (-a * 0.45, a * 0.45):
+            hr = a * 0.26
+            draw.ellipse((cx + dx - hr, cy - a * 0.75 - hr * 0.2, cx + dx + hr, cy - a * 0.75 + hr * 1.8), fill=W)
+            draw.rectangle((cx + dx - a * 0.26, cy - a * 0.15, cx + dx + a * 0.26, cy + a), fill=W)
+    elif glyph == "roof":
+        draw.polygon([(cx, cy - a), (cx + a, cy), (cx - a, cy)], fill=W)
+        draw.rectangle((cx - a * 0.6, cy, cx + a * 0.6, cy + a * 0.85), fill=W)
+    elif glyph == "door":
+        draw.rectangle((cx - a * 0.5, cy - a, cx + a * 0.5, cy + a), fill=W)
+    elif glyph == "pump":
+        draw.rectangle((cx - a * 0.65, cy - a, cx + a * 0.25, cy + a), fill=W)
+        draw.rectangle((cx + a * 0.25, cy - a * 0.55, cx + a * 0.75, cy - a * 0.3), fill=W)
+        draw.rectangle((cx + a * 0.55, cy - a * 0.55, cx + a * 0.75, cy + a * 0.5), fill=W)
+    elif glyph == "basket":
+        draw.polygon([(cx - a, cy - a * 0.35), (cx + a, cy - a * 0.35), (cx + a * 0.65, cy + a * 0.8),
+                      (cx - a * 0.65, cy + a * 0.8)], fill=W)
+
+
+def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: list, font_path: str,
+                street_lbls: list | None = None, poi_lbls: list | None = None) -> bytes:
+    street_lbls = street_lbls or []
+    poi_lbls = poi_lbls or []
     n = 2 ** z
     size = TILE * SS
     scale = size * n                      # normalizado -> px del lienzo
@@ -426,24 +700,32 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
             draw.line(pts(line), fill=ROADS[f.kind][2], width=max(1, round(w)), joint="curve")
 
     if z >= POI_MIN_ZOOM:
-        r = 13 * SS
+        r = POI_HALF * SS
         for f in chosen:
             if f.layer != "poi":
                 continue
             k, v = f.kind.split("=", 1)
-            color, cross = POIS[(k, v)]
+            _cls, color, glyph = POIS[(k, v)]
             cx, cy = pts(f.rings[0])[0]
             draw.rounded_rectangle((cx - r, cy - r, cx + r, cy + r), radius=round(r * 0.3), fill=color, outline=HALO, width=2 * SS)
-            if cross:
-                a, t = r * 0.6, max(2, round(r * 0.28))
-                draw.rectangle((cx - a, cy - t / 2, cx + a, cy + t / 2), fill=HALO)
-                draw.rectangle((cx - t / 2, cy - a, cx + t / 2, cy + a), fill=HALO)
+            draw_glyph(draw, glyph, cx, cy, r)
 
-    if labels:
-        x0w, y0w = tx * TILE - BUFFER * 4, ty * TILE - BUFFER * 4
-        x1w, y1w = (tx + 1) * TILE + BUFFER * 4, (ty + 1) * TILE + BUFFER * 4
-        for name, px, py, fsize, box in labels:
-            if box[2] < x0w or box[0] > x1w or box[3] < y0w or box[1] > y1w:
+    def text_box_hits(box) -> bool:
+        x0w, y0w = tx * TILE - BUFFER, ty * TILE - BUFFER
+        x1w, y1w = (tx + 1) * TILE + BUFFER, (ty + 1) * TILE + BUFFER
+        return not (box[2] < x0w or box[0] > x1w or box[3] < y0w or box[1] > y1w)
+
+    for name, px, py, ang, box in street_lbls:
+        if not text_box_hits(box):
+            continue
+        im = street_label_image(name, ang, font_path)
+        draw_x = round(px * SS - ox - im.width / 2)
+        draw_y = round(py * SS - oy - im.height / 2)
+        img.paste(im, (draw_x, draw_y), im)
+
+    for group in (labels, poi_lbls):
+        for name, px, py, fsize, box in group:
+            if not text_box_hits(box):
                 continue
             font = font_for(font_path, fsize * SS)
             draw.text((px * SS - ox, py * SS - oy), name, font=font, fill=LABEL, anchor="mm",
@@ -457,6 +739,145 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
 
 
 # ── Pack ───────────────────────────────────────────────────────────────
+
+def poi_rows(feats: list, bbox: tuple) -> list:
+    """(clase, nombre, lat, lon) de cada punto de ayuda dentro de la zona, en orden estable."""
+    w, s, e, n = bbox
+    rows = set()
+    for f in feats:
+        if f.layer != "poi":
+            continue
+        k, v = f.kind.split("=", 1)
+        cls = POIS[(k, v)][0]
+        x, y = f.rings[0][0]
+        lon, lat = unproject(x, y)
+        if not (w <= lon <= e and s <= lat <= n):
+            continue
+        rows.add((cls, f.name.strip(), round(lat, 6), round(lon, 6)))
+    return sorted(rows)
+
+
+# ── Red de calles para rutas (constructor 4) ───────────────────────────
+#
+# Pasada del dueño (2026-12-16): «mételo como Google, el mejor mapa del
+# mercado». El pack guarda la red de calles de la zona y el teléfono busca
+# la ruta a pie o en coche sin red (src/maps/routing.ts). Formato de la
+# tabla `graph` (name TEXT, data BLOB), todo en little endian:
+#   v   Int32 por vértice: lat, lon en 1e-7 grados (cruces y extremos)
+#   e   Int32 x 6 por tramo: desde, hasta, nombre (-1 sin nombre),
+#       inicio en g, puntos en g, clase << 8 | permisos
+#   el  Float32 por tramo: largo en metros
+#   g   Int32: puntos intermedios de cada tramo (lat, lon en 1e-7)
+#   names  UTF-8 JSON: lista de nombres de calle
+# Permisos: 1 a pie, 2 coche en el sentido del tramo, 4 coche al revés.
+GRAPH_VERSION = 1
+ROUTE_CLASSES = list(ROADS.keys()) + sorted(PATHS)
+NO_FOOT = {"motorway", "motorway_link", "trunk", "trunk_link"}
+NO_CAR = set(PATHS) | {"pedestrian"}
+
+
+def _haversine(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371008.8
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(min(1.0, math.sqrt(a)))
+
+
+def load_ways(path: str, bbox: tuple) -> list:
+    """Las vías por las que se puede ir (con túneles y puentes), dentro de la zona."""
+    w, s, e, n = bbox
+    mw, ms = (e - w) * 0.02, (n - s) * 0.02
+    ways = []
+    with open(path, "r", encoding="utf-8") as fh:
+        for raw in fh:
+            raw = raw.strip().lstrip("\x1e").strip()
+            if not raw:
+                continue
+            feat = json.loads(raw)
+            geom = feat.get("geometry") or {}
+            tags = feat.get("properties") or {}
+            hw = tags.get("highway")
+            if hw not in ROADS and hw not in PATHS:
+                continue
+            if tags.get("area") == "yes" or tags.get("access") in ("private", "no"):
+                continue
+            lines = []
+            if geom.get("type") == "LineString":
+                lines = [geom["coordinates"]]
+            elif geom.get("type") == "MultiLineString":
+                lines = geom["coordinates"]
+            foot = hw not in NO_FOOT and tags.get("foot") != "no"
+            car = hw not in NO_CAR and tags.get("motor_vehicle") != "no" and tags.get("motorcar") != "no"
+            ow = tags.get("oneway")
+            implied = hw in ("motorway", "motorway_link") or tags.get("junction") in ("roundabout", "circular")
+            fwd, bwd = car, car
+            if ow in ("yes", "true", "1") or (implied and ow not in ("no", "false", "0")):
+                bwd = False
+            elif ow == "-1":
+                fwd = False
+            for line in lines:
+                pts = [(round(float(c[1]), 7), round(float(c[0]), 7)) for c in line]
+                if len(pts) < 2:
+                    continue
+                if not any(s - ms <= la <= n + ms and w - mw <= lo <= e + mw for la, lo in pts):
+                    continue
+                ways.append((hw, str(tags.get("name") or "").strip(), foot, fwd, bwd, pts))
+    ways.sort(key=lambda x: (x[5][0], x[5][-1], x[0], x[1], len(x[5])))
+    return ways
+
+
+def build_graph(ways: list) -> dict:
+    """Vértices en cruces y extremos; un tramo por cada trozo entre vértices."""
+    import struct
+    uses: dict = {}
+    for way in ways:
+        pts = way[5]
+        for i, p in enumerate(pts):
+            uses[p] = uses.get(p, 0) + (2 if i in (0, len(pts) - 1) else 1)
+    vkeys = sorted(k for k, c in uses.items() if c >= 2)
+    vid = {k: i for i, k in enumerate(vkeys)}
+    names: list = []
+    name_id: dict = {}
+    edges = []
+    geom: list = []
+    for hw, name, foot, fwd, bwd, pts in ways:
+        flags = (1 if foot else 0) | (2 if fwd else 0) | (4 if bwd else 0)
+        if not flags:
+            continue
+        cls = ROUTE_CLASSES.index(hw)
+        nid = -1
+        if name:
+            if name not in name_id:
+                name_id[name] = len(names)
+                names.append(name)
+            nid = name_id[name]
+        start = 0
+        for i in range(1, len(pts)):
+            if pts[i] in vid or i == len(pts) - 1:
+                seg = pts[start:i + 1]
+                length = sum(_haversine(seg[j][0], seg[j][1], seg[j + 1][0], seg[j + 1][1]) for j in range(len(seg) - 1))
+                if length > 0:
+                    mid = seg[1:-1]
+                    edges.append((vid[seg[0]], vid[seg[-1]], nid, len(geom) // 2, len(mid), (cls << 8) | flags, length))
+                    for la, lo in mid:
+                        geom.extend((round(la * 1e7), round(lo * 1e7)))
+                start = i
+    v = []
+    for la, lo in vkeys:
+        v.extend((round(la * 1e7), round(lo * 1e7)))
+    pack = lambda fmt, arr: struct.pack(f"<{len(arr)}{fmt}", *arr)
+    e = [x for ed in edges for x in ed[:6]]
+    return {
+        "v": pack("i", v),
+        "e": pack("i", e),
+        "el": pack("f", [ed[6] for ed in edges]),
+        "g": pack("i", geom),
+        "names": json.dumps(names, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+        "_vertices": len(vkeys),
+        "_edges": len(edges),
+    }
+
 
 def tile_range(bbox: tuple, z: int) -> tuple[int, int, int, int]:
     w, s, e, n = bbox
@@ -501,21 +922,39 @@ def build(args) -> dict:
     db.execute("CREATE TABLE metadata (name TEXT, value TEXT)")
     db.execute("CREATE TABLE tiles (zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER, tile_data BLOB)")
     db.execute("CREATE UNIQUE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row)")
+    # Constructor 3: cada punto de ayuda, para «Lugares cerca» en la app.
+    db.execute("CREATE TABLE pois (kind TEXT NOT NULL, name TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL)")
+    # Constructor 4: la red de calles para buscar rutas en el teléfono.
+    db.execute("CREATE TABLE graph (name TEXT PRIMARY KEY, data BLOB NOT NULL)")
 
     digest = hashlib.sha256()
     count = 0
     for z in range(args.minzoom, args.maxzoom + 1):
-        labels = place_labels(feats, z, font_path)
+        # Prioridad de los nombres: lugares, luego puntos de ayuda, luego calles.
+        space = LabelSpace()
+        labels = place_labels(feats, z, font_path, space)
+        plabels = poi_labels(feats, z, font_path, space)
+        slabels = street_labels(feats, z, font_path, space)
         x0, y0, x1, y1 = tile_range(bbox, z)
         for tx in range(x0, x1 + 1):
             for ty in range(y0, y1 + 1):
-                png = render_tile(z, tx, ty, feats, idx, labels, font_path)
+                png = render_tile(z, tx, ty, feats, idx, labels, font_path, slabels, plabels)
                 row = (2 ** z) - 1 - ty   # TMS
                 db.execute("INSERT INTO tiles VALUES (?, ?, ?, ?)", (z, tx, row, png))
                 digest.update(f"{z}/{tx}/{ty}:".encode() + hashlib.sha256(png).digest())
                 count += 1
         if not args.quiet:
             print(f"build-map-pack: zoom {z} listo ({count} teselas)", file=sys.stderr)
+
+    pois = poi_rows(feats, bbox)
+    for row in pois:
+        db.execute("INSERT INTO pois VALUES (?, ?, ?, ?)", row)
+        digest.update(f"poi:{row[0]}|{row[1]}|{row[2]:.6f}|{row[3]:.6f}\n".encode())
+
+    graph = build_graph(load_ways(args.input, bbox))
+    for key in ("v", "e", "el", "g", "names"):
+        db.execute("INSERT INTO graph VALUES (?, ?)", (key, graph[key]))
+        digest.update(f"graph:{key}:".encode() + hashlib.sha256(graph[key]).digest())
 
     center_lon, center_lat = (w + e) / 2, (s + n) / 2
     center_zoom = min(args.maxzoom, max(args.minzoom, args.minzoom + 2))
@@ -538,6 +977,9 @@ def build(args) -> dict:
         "source": args.source or "",
         "builder": f"NIDO build-map-pack.py {BUILDER_VERSION}, Pillow {PIL.__version__}",
         "tile_count": str(count),
+        "nido_pois": str(len(pois)),
+        "nido_graph": str(GRAPH_VERSION),
+        "nido_graph_edges": str(graph["_edges"]),
     }
     for k in sorted(meta):
         db.execute("INSERT INTO metadata VALUES (?, ?)", (k, meta[k]))

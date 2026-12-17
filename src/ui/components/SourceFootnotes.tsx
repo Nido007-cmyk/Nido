@@ -5,7 +5,7 @@
  */
 
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from "react-native";
 import { Pressable } from "./Pressable";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useTranslation } from "react-i18next";
@@ -56,9 +56,19 @@ const TITLE_KEY: Record<GroundingStatus, string> = {
   skipped: "sourceFootnotes.title",
 };
 
+/** Ancho de una tarjeta de fuente: 220 a letra normal, crece con la letra, tope 340. */
+export function sourceChipWidth(systemScale: number, appScale: number): number {
+  const s = (Number.isFinite(systemScale) && systemScale > 0 ? systemScale : 1) * (Number.isFinite(appScale) && appScale > 0 ? appScale : 1);
+  return Math.round(Math.min(340, Math.max(220, 220 * s)));
+}
+
 export function SourceFootnotes({ citations, grounding, provenance, numberConflicts }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  // La tarjeta crece con la letra (la del sistema y la que se elige en
+  // NIDO) hasta un tope, para que el título quepa por palabras enteras.
+  const { fontScale } = useWindowDimensions();
+  const chipWidth = sourceChipWidth(fontScale, scaledFont(typography, 15) / 15);
   const { t, i18n } = useTranslation();
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   // 0.1.55: la guía entera, con la parte usada resaltada.
@@ -132,26 +142,36 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
           return (
             <Pressable accessibilityRole="button"
               key={i}
-              style={[styles.chip, isExpanded && styles.chipActive]}
+              style={[styles.chip, { width: chipWidth }, isExpanded && styles.chipActive]}
               onPress={() => toggle(i)}
               accessibilityState={{ expanded: isExpanded }}
               hitSlop={4}
             >
-              <View style={[styles.chipIndexPill, { backgroundColor: accent.subtle }]}>
-                <Text style={[styles.chipIndexText, { color: accent.solid }]}>{i + 1}</Text>
+              {/* 0.1.150 (foto del dueño, Tab A9+ con letra grande): el
+                  número, el porcentaje y la flecha compartían fila con el
+                  título en 220 px fijos, y al título le quedaban unos 70 px:
+                  Android partía «Severe bleeding» a mitad de palabra
+                  («Severe b / leeding:..»). Ahora la tarjeta crece con la
+                  letra, esas tres piezas van arriba y el título debajo,
+                  a todo el ancho de la tarjeta. */}
+              <View style={styles.chipHead}>
+                <View style={[styles.chipIndexPill, { backgroundColor: accent.subtle }]}>
+                  <Text style={[styles.chipIndexText, { color: accent.solid }]}>{i + 1}</Text>
+                </View>
+                <View style={styles.chipHeadSpacer} />
+                {/* rawScore only: the fused relative `score` is for sorting,
+                    never for display; rendering it as % manufactured a
+                    constant "50%" for lone single-source chunks. Lexical-only
+                    chunks have no absolute scale (BM25 unbounded), so they
+                    show no percentage rather than a dishonest one. */}
+                {c.rawScore != null && (
+                  <Text style={styles.scoreText}>{Math.round(c.rawScore * 100)}%</Text>
+                )}
+                <NidoIcon name={isExpanded ? "chev-up" : "chev-down"} size={12} />
               </View>
-              <Text style={styles.chipTitle} numberOfLines={2}>
+              <Text style={styles.chipTitle} numberOfLines={3}>
                 {chipLabel}
               </Text>
-              {/* rawScore only: the fused relative `score` is for sorting,
-                  never for display — rendering it as % manufactured a
-                  constant "50%" for lone single-source chunks. Lexical-only
-                  chunks have no absolute scale (BM25 unbounded), so they
-                  show no percentage rather than a dishonest one. */}
-              {c.rawScore != null && (
-                <Text style={styles.scoreText}>{Math.round(c.rawScore * 100)}%</Text>
-              )}
-              <NidoIcon name={isExpanded ? "chev-up" : "chev-down"} size={12} />
             </Pressable>
           );
         })}
@@ -233,19 +253,20 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     paddingRight: 4,
   },
   chip: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "column",
+    alignItems: "stretch",
     // BUG-3-2026-10-06: color de superficie del tema, legible en los dos modos.
     backgroundColor: colors.bg.card,
     borderColor: colors.border.subtle,
     borderWidth: 1,
     borderRadius: 14,
-    width: 220,
     minHeight: 52,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    gap: 8,
+    gap: 6,
   },
+  chipHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  chipHeadSpacer: { flex: 1 },
   chipActive: {
     borderColor: kitColors(colors.id).accent,
     backgroundColor: kitColors(colors.id).accentSoft,
@@ -279,7 +300,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
   chipTitle: {
     ...typography.ui.caption,
     color: colors.text.heading,
-    flex: 1,
     fontWeight: "600",
   },
   scoreText: {

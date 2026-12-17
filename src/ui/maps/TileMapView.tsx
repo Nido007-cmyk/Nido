@@ -9,6 +9,7 @@ import { Image, PanResponder, StyleSheet, Text, View, type GestureResponderEvent
 import { useTranslation } from "react-i18next";
 import type { GeoFix } from "nido-geo";
 import type { OpenMapPack } from "../../maps/mbtiles";
+import type { Place } from "../../maps/places";
 import { OVERZOOM_LEVELS } from "../../maps/mapPackMeta";
 import {
   boundsContain,
@@ -37,6 +38,8 @@ const DISPLAY_TILE = 256;
 const DOUBLE_TAP_MS = 300;
 const DOT = 18;
 const CONE = 64;
+const GOAL = 40;
+const GOAL_RED = "#B42318";
 const LAND = "#F2EFE9";
 const BLUE = "#1A73E8";
 
@@ -49,6 +52,15 @@ export interface TileMapViewProps {
   recenterSignal: number;
   attribution: string;
   onOpenCredits: () => void;
+  /**
+   * 0.1.150, «Lugares cerca»: el lugar al que se va. Se marca con un anillo
+   * rojo y una línea roja desde la posición (nunca azul: azul es «tú»).
+   */
+  target?: Place | null;
+  /** Cada cambio encuadra la posición y el destino (o solo el destino). */
+  focusSignal?: number;
+  /** La ruta por calles (en lugar de la línea recta), si la hay. */
+  route?: ReadonlyArray<{ lat: number; lon: number }> | null;
 }
 
 interface ViewState {
@@ -61,7 +73,82 @@ function formatScale(meters: number): string {
   return meters >= 1000 ? `${meters / 1000} km` : `${meters} m`;
 }
 
-export function TileMapView({ pack, fix, headingDeg, recenterSignal, attribution, onOpenCredits }: TileMapViewProps) {
+/**
+ * El zoom que deja ver dos puntos con margen, en un mapa de w x h puntos.
+ * Con un solo punto (o los dos casi juntos), `fallback`.
+ */
+export function zoomToFit(
+  a: { lat: number; lon: number },
+  b: { lat: number; lon: number } | null,
+  width: number,
+  height: number,
+  fallback: number,
+  tileSize = DISPLAY_TILE,
+): number {
+  if (!b || !(width > 0 && height > 0)) return fallback;
+  const p = lonLatToWorld(a.lon, a.lat, 0, tileSize);
+  const q = lonLatToWorld(b.lon, b.lat, 0, tileSize);
+  const dx = Math.abs(p.x - q.x);
+  const dy = Math.abs(p.y - q.y);
+  if (dx < 1e-9 && dy < 1e-9) return fallback;
+  const z = Math.log2(Math.min((width * 0.7) / Math.max(dx, 1e-9), (height * 0.7) / Math.max(dy, 1e-9)));
+  return Math.min(fallback, Math.floor(z * 2) / 2);
+}
+
+/**
+ * Los trozos de la ruta que caen en pantalla, como barras giradas (casco
+ * blanco y línea roja). Se saltan los puntos a menos de 4 px del anterior.
+ */
+function routeSegments(
+  route: ReadonlyArray<{ lat: number; lon: number }>,
+  zoom: number,
+  left0: number,
+  top0: number,
+  width: number,
+  height: number,
+): React.ReactNode[] {
+  const pts: Array<{ x: number; y: number }> = [];
+  for (const p of route) {
+    const w = lonLatToWorld(p.lon, p.lat, zoom, DISPLAY_TILE);
+    const q = { x: w.x - left0, y: w.y - top0 };
+    const last = pts[pts.length - 1];
+    if (!last || Math.hypot(q.x - last.x, q.y - last.y) >= 4) pts.push(q);
+  }
+  const lastRaw = route[route.length - 1];
+  const lw = lonLatToWorld(lastRaw.lon, lastRaw.lat, zoom, DISPLAY_TILE);
+  pts.push({ x: lw.x - left0, y: lw.y - top0 });
+  const out: React.ReactNode[] = [];
+  const margin = 60;
+  for (let i = 0; i + 1 < pts.length && out.length < 1200; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    if (Math.max(a.x, b.x) < -margin || Math.min(a.x, b.x) > width + margin) continue;
+    if (Math.max(a.y, b.y) < -margin || Math.min(a.y, b.y) > height + margin) continue;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 0.5) continue;
+    const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    out.push(
+      <View key={`c${i}`} style={[styles.routeCasing, { left: mx - len / 2 - 2, top: my - 4, width: len + 4, height: 8, borderRadius: 4, transform: [{ rotate: `${ang}deg` }] }]} />,
+      <View key={`l${i}`} style={[styles.routeLine, { left: mx - len / 2 - 1, top: my - 2.5, width: len + 2, height: 5, borderRadius: 2.5, transform: [{ rotate: `${ang}deg` }] }]} />
+    );
+  }
+  // Los cascos primero, las líneas encima: los cruces quedan limpios.
+  return [...out.filter((_, k) => k % 2 === 0), ...out.filter((_, k) => k % 2 === 1)];
+}
+
+export function TileMapView({
+  pack,
+  fix,
+  headingDeg,
+  recenterSignal,
+  attribution,
+  onOpenCredits,
+  target = null,
+  focusSignal = 0,
+  route = null,
+}: TileMapViewProps) {
   const { t } = useTranslation();
   const { typography } = useTheme();
   const smallFont = { fontSize: scaledFont(typography, 12) };
@@ -104,6 +191,20 @@ export function TileMapView({ pack, fix, headingDeg, recenterSignal, attribution
     // Solo al pulsar: el fijo se lee en ese momento.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recenterSignal]);
+
+  // «Ir» a un lugar: se encuadran tu posición y el lugar; sin posición
+  // dentro del mapa, solo el lugar.
+  useEffect(() => {
+    if (focusSignal === 0 || !target) return;
+    const from = fix && boundsContain(meta.bounds, fix.longitude, fix.latitude) ? { lat: fix.latitude, lon: fix.longitude } : null;
+    const base = Math.min(meta.maxZoom + 1, 17);
+    const zoom = zoomToFit({ lat: target.lat, lon: target.lon }, from, sizeRef.current.width, sizeRef.current.height, base);
+    const lat = from ? (from.lat + target.lat) / 2 : target.lat;
+    const lon = from ? (from.lon + target.lon) / 2 : target.lon;
+    setView(settleRef.current({ lon, lat, zoom }));
+    // Solo al pedirlo: la posición se lee en ese momento.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusSignal]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -305,6 +406,39 @@ export function TileMapView({ pack, fix, headingDeg, recenterSignal, attribution
     }
   }
 
+  let goal: React.ReactNode = null;
+  if (target && size.width > 0) {
+    const tp = lonLatToWorld(target.lon, target.lat, view.zoom, DISPLAY_TILE);
+    const tx = tp.x - left0;
+    const ty = tp.y - top0;
+    let line: React.ReactNode = null;
+    if (route && route.length > 1) {
+      line = <>{routeSegments(route, view.zoom, left0, top0, size.width, size.height)}</>;
+    } else if (fix) {
+      const fp = lonLatToWorld(fix.longitude, fix.latitude, view.zoom, DISPLAY_TILE);
+      const fx = fp.x - left0;
+      const fy = fp.y - top0;
+      const len = Math.hypot(tx - fx, ty - fy);
+      if (len > 4 && len < 40000) {
+        const ang = (Math.atan2(ty - fy, tx - fx) * 180) / Math.PI;
+        const mx = (fx + tx) / 2;
+        const my = (fy + ty) / 2;
+        line = (
+          <>
+            <View style={[styles.routeCasing, { left: mx - len / 2, top: my - 3, width: len, transform: [{ rotate: `${ang}deg` }] }]} />
+            <View style={[styles.routeLine, { left: mx - len / 2, top: my - 1.5, width: len, transform: [{ rotate: `${ang}deg` }] }]} />
+          </>
+        );
+      }
+    }
+    goal = (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {line}
+        <View style={[styles.goalRing, { left: tx - GOAL / 2, top: ty - GOAL / 2 }]} />
+      </View>
+    );
+  }
+
   return (
     <View
       style={styles.root}
@@ -333,6 +467,7 @@ export function TileMapView({ pack, fix, headingDeg, recenterSignal, attribution
         );
       })}
       </View>
+      {goal}
       {dot}
       {scale.px > 0 ? (
         <View pointerEvents="none" style={styles.scale}>
@@ -381,6 +516,17 @@ const styles = StyleSheet.create({
     borderLeftColor: "transparent",
     borderRightColor: "transparent",
     borderBottomColor: "rgba(26, 115, 232, 0.55)",
+  },
+  routeCasing: { position: "absolute", height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.9)" },
+  routeLine: { position: "absolute", height: 3, borderRadius: 1.5, backgroundColor: GOAL_RED },
+  goalRing: {
+    position: "absolute",
+    width: GOAL,
+    height: GOAL,
+    borderRadius: GOAL / 2,
+    borderWidth: 4,
+    borderColor: GOAL_RED,
+    backgroundColor: "rgba(180, 35, 24, 0.08)",
   },
   scale: { position: "absolute", left: 12, bottom: 12 },
   scaleBar: { height: 4, borderWidth: 1.5, borderTopWidth: 0, borderColor: "#15201A", backgroundColor: "rgba(255,255,255,0.7)" },

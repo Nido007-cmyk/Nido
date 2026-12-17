@@ -15,6 +15,7 @@
  * T-005: restartAllDownloads() restarts from zero; it is never called
  * "resume".
  */
+import { catalogDescription } from "../models/catalogDescription";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -732,7 +733,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
                   {isSelected && <View style={styles.radioDot} />}
                 </View>
               </View>
-              <Text style={[styles.tierDesc]}>{m.description}</Text>
+              <Text style={[styles.tierDesc]}>{catalogDescription(t, m)}</Text>
               <Text style={[styles.tierSize, styles.tabular]}>
                 {t("setupWizard.step2.downloadSize", { size: formatGB(m.sizeBytes, lang) })}
                 {" · "}
@@ -767,7 +768,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           >
             <View style={styles.tierHeader}>
               <View style={styles.tierTitleRow}>
-                <Text style={[styles.tierName]}>{tier.label}</Text>
+                <Text style={[styles.tierName]}>{t(`setupWizard.step2.tierName.${tier.id}`, { defaultValue: tier.label })}</Text>
                 {tier.id === "standard" && (
                   <View style={styles.recommendedPill}>
                     <Text style={[styles.recommendedText]}>
@@ -780,7 +781,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
                 {isSelected && <View style={styles.radioDot} />}
               </View>
             </View>
-            <Text style={[styles.tierDesc]}>{tier.description}</Text>
+            <Text style={[styles.tierDesc]}>{catalogDescription(t, tier)}</Text>
             {tierDownloadBytes(tier.corpusPackIds ?? []) > 0 && (
               <Text style={[styles.tierSize, styles.tabular]}>
                 {t("setupWizard.step2.downloadSize", {
