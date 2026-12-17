@@ -15,10 +15,10 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 // Países que «tiene» el pack simulado; vacío = sin NIDO Local instalado.
 const mockRegions: {
-  list: { code: string; name: string }[];
+  list: { code: string; name: string; label: string }[];
   numbers: { key?: string; label: string; value: string; tel: string; note?: string }[];
 } = {
-  list: [{ code: "US", name: "United States" }],
+  list: [{ code: "US", name: "United States", label: "United States" }],
   numbers: [{ label: "Emergency", value: "911", tel: "tel:911" }],
 };
 
@@ -27,6 +27,7 @@ jest.mock("../rag/packs", () => ({
 }));
 
 jest.mock("../rag/packFacts", () => ({
+  countryLabel: jest.requireActual<typeof import("../rag/packFacts")>("../rag/packFacts").countryLabel,
   emergencyRegions: () => mockRegions.list,
   emergencyCard: () => ({
     name: "United States",
@@ -138,7 +139,7 @@ describe("EmergencyScreen sin chat (asistente, 0.1.95)", () => {
 describe("EmergencyScreen sin NIDO Local", () => {
   const { EmergencyScreen } = require("./EmergencyScreen");
   afterEach(() => {
-    mockRegions.list = [{ code: "US", name: "United States" }];
+    mockRegions.list = [{ code: "US", name: "United States", label: "United States" }];
   });
 
   it("con chat: el aviso lleva su botón a la Biblioteca", async () => {

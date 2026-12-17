@@ -256,7 +256,13 @@
       "modelTitle": "Escolha seu modelo",
       "modelSubtitle": "O modelo inicial é escolhido conforme a RAM do seu telefone. Você pode mudar depois em Ajustes.",
       "modelRecommendedForDevice": "Recomendado para este dispositivo",
-      "modelRam": "precisa de ~{{ram}} GB de RAM"
+      "modelRam": "precisa de ~{{ram}} GB de RAM",
+      "tierName": {
+        "minimum": "Mínimo",
+        "standard": "Padrão",
+        "full": "Completo",
+        "encyclopedia": "Enciclopédia"
+      }
     },
     "step3": {
       "title": "Preparando tudo",

@@ -535,6 +535,16 @@ const MORE: Record<GroundingLang, string> = {
   pt: "O guia continua: toque em «Abrir o guia completo».",
 };
 const SOURCE: Record<GroundingLang, string> = { es: "Fuentes de la guía", en: "Guide sources", pt: "Fontes do guia" };
+
+/**
+ * La línea de fuentes es texto fijo de NIDO, no de la guía: el título de la
+ * guía que trae («NIDO — Severe bleeding…») se escribe con « · » como en las
+ * tarjetas de fuentes (displaySourceTitle), sin guion largo en lo que se ve
+ * (foto del dueño, 2026-12-16). El texto de la guía no se toca.
+ */
+function sourceLine(source: string): string {
+  return source.trim().replace(/\s+—\s+/g, " · ");
+}
 const CALL: Record<GroundingLang, string> = {
   es: "Si alguien está en peligro, llama primero al número de emergencias.",
   en: "If someone is in danger, call your emergency number first.",
@@ -588,7 +598,7 @@ export function composeGuideAnswer(doc: PackSourceDoc, lang: GroundingLang, opts
   }
   const out = [anchor > 0 ? HEAD_ANCHORED[lang](doc.title, pack) : HEAD[lang](doc.title, pack), "", parts.join("\n\n")];
   if (cut) out.push("", MORE[lang]);
-  if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${doc.source.trim()}`);
+  if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${sourceLine(doc.source)}`);
   out.push("", CALL[lang]);
   return out.join("\n");
 }
@@ -611,7 +621,7 @@ export function composeShortGuideAnswer(doc: PackSourceDoc, lang: GroundingLang,
     used += body.length;
   }
   const out = [HEAD_SHORT[lang](doc.title, literalRoutePackName(packId, lang, route)), "", parts.join("\n\n"), "", MORE_SHORT[lang]];
-  if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${doc.source.trim()}`);
+  if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${sourceLine(doc.source)}`);
   out.push("", CALL[lang]);
   return out.join("\n");
 }

@@ -256,7 +256,13 @@
       "modelTitle": "Choose your model",
       "modelSubtitle": "The default is picked for your phone's RAM. You can switch later in Settings.",
       "modelRecommendedForDevice": "Recommended for this device",
-      "modelRam": "needs ~{{ram}} GB RAM"
+      "modelRam": "needs ~{{ram}} GB RAM",
+      "tierName": {
+        "minimum": "Minimum",
+        "standard": "Standard",
+        "full": "Full",
+        "encyclopedia": "Encyclopedia"
+      }
     },
     "step3": {
       "title": "Getting things ready",
