@@ -9,6 +9,8 @@
 import { describe, it, expect } from "vitest";
 import {
   ROUTE_CLASSES,
+  sameStreet,
+  streetCore,
   buildAdjacency,
   decodeGraph,
   findRoute,
@@ -215,5 +217,20 @@ describe("utf8 sin TextDecoder", () => {
     } finally {
       globalThis.TextDecoder = saved;
     }
+  });
+});
+
+describe("la misma vía con otro nombre de tramo (red real de Tucson)", () => {
+  it("sin dirección ni tipo de vía", () => {
+    expect(streetCore("West Speedway Boulevard")).toBe("speedway");
+    expect(streetCore("N Oracle Rd")).toBe("oracle");
+    expect(streetCore("Calle Única")).toBe("unica");
+    expect(streetCore("North Freeway Road")).toBe("freeway");
+  });
+  it("West/East Speedway y South Freeway/North Freeway Road son la misma; Oracle y Speedway no", () => {
+    expect(sameStreet("West Speedway Boulevard", "East Speedway Boulevard")).toBe(true);
+    expect(sameStreet("South Freeway", "North Freeway Road")).toBe(true);
+    expect(sameStreet("North Oracle Road", "East Speedway Boulevard")).toBe(false);
+    expect(sameStreet("", "Speedway")).toBe(false);
   });
 });
