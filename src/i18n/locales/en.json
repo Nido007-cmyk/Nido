@@ -2595,7 +2595,7 @@
     "kokoro-voice-es": "The Spanish voice for Kokoro.",
     "kokoro-voice-en": "The English voice for Kokoro.",
     "kokoro-voice-pt": "The Brazilian Portuguese voice for Kokoro.",
-    "map-tucson": "Offline map of Tucson, Arizona: streets, drinking water, hospitals and other help points, zooms 10 to 16. ~237MB."
+    "map-tucson": "Offline map of Tucson, Arizona: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~266MB."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",

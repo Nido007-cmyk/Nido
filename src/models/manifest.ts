@@ -1338,25 +1338,28 @@ export const MODEL_CATALOG: CatalogModel[] = [
     required: false,
   },
   {
-    // Mapa sin red de Tucson (0.1.150): pack MBTiles construido por
-    // scripts/build-map-pack.py (constructor 2: los puntos de emergencia
-    // son cuadrados y ninguno es azul, para que no se confundan con el
-    // punto de la posición) y publicado en la release map-packs-v1.
-    // Datos de OpenStreetMap del 2026-12-15 (extracto de Arizona de
+    // Mapa sin red de Tucson: pack MBTiles construido por
+    // scripts/build-map-pack.py (constructor 6: puntos de emergencia
+    // cuadrados y ninguno azul, para que no se confundan con el punto
+    // de la posición; solo refugios para personas; red de calles para
+    // las rutas sin red) y publicado en la release map-packs-v2.
+    // Datos de OpenStreetMap del 2026-12-16 (extracto de Arizona de
     // Geofabrik; su huella va en los metadatos del pack), bajo ODbL-1.0
     // y con la atribución dentro del propio pack. La app comprueba el
     // SHA-256 contra esta entrada firmada antes de abrirlo (src/maps/).
+    // La casa verificó el fichero servido (tamaño, huella, integridad
+    // de la base y censo de lugares) antes de firmar esta entrada.
     id: "map-tucson",
     kind: "map",
     format: "mbtiles-raster",
     label: "Tucson (offline map)",
     filename: "maps/map-tucson.mbtiles",
-    sizeBytes: 236847104,
-    sha256: "ed5a9949b586a21b1c73dd9a1688d405aaf2acc3876366d8f3047130df14db73",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v1/map-tucson.mbtiles",
+    sizeBytes: 266375168,
+    sha256: "2530a72fd5073f820fca58ab2cd14e5e59ad44ccfe7bf58cdb2ad895b56138dd",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v2/map-tucson.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
-      "Offline map of Tucson, Arizona: streets, drinking water, hospitals and other help points, zooms 10 to 16. ~237MB.",
+      "Offline map of Tucson, Arizona: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~266MB.",
     required: false,
     mapBounds: [-111.15, 31.95, -110.75, 32.35],
   },
