@@ -2767,7 +2767,9 @@
       "removeTitle": "Apagar este mapa?",
       "removeMessage": "Isso libera {{size}} no telefone. Você pode baixá-lo de novo quando tiver conexão.",
       "removed": "Mapa apagado",
-      "failed": "O download falhou: {{error}}"
+      "failed": "O download falhou: {{error}}",
+      "update": "Atualizar ({{size}})",
+      "outdated": "Há uma versão nova deste mapa. A que você tem continua funcionando sem conexão; atualize-a quando tiver rede."
     },
     "credits": {
       "title": "Dados do mapa",

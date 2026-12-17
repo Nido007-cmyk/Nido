@@ -464,6 +464,28 @@ describe("packs desactualizados (0.1.57)", () => {
     expect(hoisted.base64Reads.filter((p) => p === packPath).length).toBeGreaterThan(0);
   });
 
+  it("0.1.151: un mapa de la versión anterior también se queda, marcado como desactualizado", async () => {
+    const oldMap = { ...oldPack, id: "trust-test-map", kind: "map" as const, format: "mbtiles-raster" as const, filename: "maps/trust-test.mbtiles" };
+    const newMap = { ...oldMap, sizeBytes: NEW_PACK.length, sha256: sha256Of(NEW_PACK) };
+    const mapPath = `${hoisted.DOCS}${oldMap.filename}`;
+    hoisted.setApkBytes(OLD_PACK.slice());
+    resetInstallReconcileForTests();
+    await new ModelManager([oldMap]).installBundled(oldMap);
+    resetInstallReconcileForTests();
+    const status = await new ModelManager([newMap]).statusOf(newMap);
+    expect(status.present).toBe(false);
+    expect(status.outdated).toBe(true);
+    expect(hoisted.fileExists(mapPath)).toBe(true);
+    // Un mapa con otros bytes no pasa por viejo: se borra.
+    const tampered = OLD_PACK.slice();
+    tampered[3] ^= 0xff;
+    hoisted.writeFile(mapPath, tampered, 4242);
+    resetInstallReconcileForTests();
+    const again = await new ModelManager([newMap]).statusOf(newMap);
+    expect(again.outdated).toBeUndefined();
+    expect(hoisted.fileExists(mapPath)).toBe(false);
+  });
+
   it("los modelos no cambian: un modelo de un catálogo viejo sigue sin ser de confianza y se borra", async () => {
     const mgr = makeManager();
     await mgr.installBundled(asset);

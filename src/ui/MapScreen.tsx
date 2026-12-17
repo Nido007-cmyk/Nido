@@ -76,6 +76,14 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const [toast, setToast] = useState<string | null>(null);
   const [, setTick] = useState(0);
   const [present, setPresent] = useState<Record<string, boolean>>({});
+  // 0.1.151: el mapa de Tucson cambia de versión (constructor 6, con
+  // rutas). El de la 0.1.150, si son los bytes verificados al bajarlo,
+  // sigue abriéndose sin red (modelTrust.isUpdatablePack); la fila dice
+  // que hay versión nueva y ofrece «Actualizar».
+  const [outdated, setOutdated] = useState<Record<string, boolean>>({});
+  // Tras actualizar el mapa que está en pantalla, se vuelve a abrir para
+  // leer el archivo nuevo (el abierto seguía siendo el viejo).
+  const [reopen, setReopen] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [open, setOpen] = useState<OpenState>({ kind: "none" });
   const [recenter, setRecenter] = useState(0);
@@ -108,15 +116,19 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
 
   const refreshPresence = useCallback(async () => {
     const next: Record<string, boolean> = {};
+    const old: Record<string, boolean> = {};
     for (const asset of catalog) {
       try {
-        next[asset.id] = (await modelManager.statusOf(asset)).present;
+        const st = await modelManager.statusOf(asset);
+        old[asset.id] = !st.present && st.outdated === true;
+        next[asset.id] = st.present || old[asset.id];
       } catch (e) {
         console.warn(`[maps] no se pudo comprobar ${asset.id}: ${e instanceof Error ? e.message : String(e)}`);
         next[asset.id] = false;
       }
     }
     setPresent(next);
+    setOutdated(old);
   }, [catalog]);
 
   useEffect(() => {
@@ -161,7 +173,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     return () => {
       cancelled = true;
     };
-  }, [shownId, catalog]);
+  }, [shownId, catalog, reopen]);
 
   useEffect(
     () => () => {
@@ -186,7 +198,10 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       // abrirla. downloadUntilSettled la arranca y espera a que se asiente.
       const error = await downloadUntilSettled(asset);
       await refreshPresence();
-      if (!error) setSelectedId(asset.id);
+      if (!error) {
+        setSelectedId(asset.id);
+        setReopen((n) => n + 1);
+      }
     },
     [refreshPresence]
   );
@@ -473,6 +488,9 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
                 {dl?.downloading ? (
                   <Text style={styles.muted}>{t("mapScreen.packs.downloading", { percent: Math.round((dl.progress ?? 0) * 100) })}</Text>
                 ) : null}
+                {outdated[asset.id] && !dl?.downloading ? (
+                  <Text style={styles.notice}>{t("mapScreen.packs.outdated")}</Text>
+                ) : null}
                 {dl?.error && !dl.downloading ? (
                   <Text style={styles.notice}>{t("mapScreen.packs.failed", { error: dl.error })}</Text>
                 ) : null}
@@ -486,12 +504,27 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
                           <Text style={styles.actionText}>{t("mapScreen.packs.use")}</Text>
                         </Pressable>
                       )}
+                      {outdated[asset.id] && !dl?.downloading ? (
+                        <Pressable
+                          onPress={() => void download(asset)}
+                          style={styles.actionBtn}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}
+                        >
+                          <Text style={styles.actionText}>{t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
+                        </Pressable>
+                      ) : null}
                       <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
                         <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
                       </Pressable>
                     </>
                   ) : dl?.downloading ? null : (
-                    <Pressable onPress={() => void download(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}>
+                    <Pressable
+                      onPress={() => void download(asset)}
+                      style={styles.actionBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}
+                    >
                       <Text style={styles.actionText}>{t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
                     </Pressable>
                   )}

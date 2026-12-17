@@ -2767,7 +2767,9 @@
       "removeTitle": "Delete this map?",
       "removeMessage": "This frees {{size}} on the phone. You can download it again when you have a connection.",
       "removed": "Map deleted",
-      "failed": "The download failed: {{error}}"
+      "failed": "The download failed: {{error}}",
+      "update": "Update ({{size}})",
+      "outdated": "There is a new version of this map. The one you have keeps working offline; update it when you have a connection."
     },
     "credits": {
       "title": "Map data",
