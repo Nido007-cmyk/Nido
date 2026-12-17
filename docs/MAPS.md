@@ -85,6 +85,28 @@ draws each symbol from `assets/maps/legend/`, rendered by
 `scripts/build-poi-legend.py` with the builder's own drawing code, and
 shows the older colour-only legend for packs from builders 1 and 2.
 
+### Routes by street (builder 4)
+
+Builder 4 adds table `graph` with the area's street network: crossings
+and dead ends as vertices, each street piece between them with its length,
+name, class and who may use it (on foot; by car forwards; by car
+backwards, from `oneway`, roundabouts and motorways). Motorways and trunk
+roads are not for walking; footways, paths, steps and pedestrian streets
+are not for cars; private roads are left out. The exact byte layout is
+documented at the top of the graph section of `scripts/build-map-pack.py`,
+and `src/maps/routing.ts` reads it.
+
+On **Go**, the phone snaps you and the place to the nearest street (up to
+300 m and 400 m), searches the fastest route on foot or by car (A*, by
+time: 4.8 km/h walking, a speed per road class driving, no traffic data),
+draws it on the map in red and turns it into steps ("In 120 m, turn right
+onto Speedway Blvd"), with the time and distance left. It follows your
+position along the route, re-routes when you are more than 40 m off it
+(or more than the GPS error) twice in a row, and can say each step aloud.
+Everything happens on the phone: the position and the destination are
+not saved or sent. A pack without the table, or a place with no street
+near it, falls back to the straight-line arrow.
+
 The builder is reproducible: the same extract, parameters and Pillow
 version give the same bytes. `scripts/check-map-pack-builder.py` (in CI)
 builds the synthetic area in `scripts/fixtures/map-pack/` (invented data,

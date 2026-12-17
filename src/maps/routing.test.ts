@@ -1,0 +1,219 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ *
+ * Rutas por calles sin red (2026-12-16, «mételo como Google»). Redes
+ * sintéticas con el formato binario del constructor 4.
+ */
+import { describe, it, expect } from "vitest";
+import {
+  ROUTE_CLASSES,
+  buildAdjacency,
+  decodeGraph,
+  findRoute,
+  indexEdges,
+  offRoute,
+  routeProgress,
+  snapToStreet,
+  turnKind,
+  FLAG_CAR_BWD,
+  FLAG_CAR_FWD,
+  FLAG_FOOT,
+  type StreetGraph,
+} from "./routing";
+
+const LAT0 = 32.22;
+const LON0 = -110.97;
+const STEP = 0.001; // ~111 m al norte, ~94 m al este
+
+/**
+ * Cuadrícula de n x n cruces. Calles este-oeste «Calle k», norte-sur
+ * «Avenida k». `oneway` hace la Calle 2 de un solo sentido hacia el este.
+ */
+function grid(n = 5, opts: { oneway?: boolean; footOnly?: Array<[string, number]> } = {}): Record<string, Uint8Array> {
+  const v: number[] = [];
+  const id = (i: number, j: number) => i * n + j; // i fila (norte), j columna (este)
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) v.push(Math.round((LAT0 + i * STEP) * 1e7), Math.round((LON0 + j * STEP) * 1e7));
+  const names: string[] = [];
+  const nameId = (s: string) => {
+    if (!names.includes(s)) names.push(s);
+    return names.indexOf(s);
+  };
+  const e: number[] = [];
+  const el: number[] = [];
+  const res = ROUTE_CLASSES.indexOf("residential");
+  const add = (a: number, b: number, name: string, flags: number) => {
+    e.push(a, b, nameId(name), 0, 0, (res << 8) | flags);
+    const la1 = v[2 * a] / 1e7, lo1 = v[2 * a + 1] / 1e7, la2 = v[2 * b] / 1e7, lo2 = v[2 * b + 1] / 1e7;
+    const R = 6371008.8, r = Math.PI / 180;
+    const h = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2;
+    el.push(2 * R * Math.asin(Math.sqrt(h)));
+  };
+  const all = FLAG_FOOT | FLAG_CAR_FWD | FLAG_CAR_BWD;
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j + 1 < n; j++) add(id(i, j), id(i, j + 1), `Calle ${i}`, opts.oneway && i === 2 ? FLAG_FOOT | FLAG_CAR_FWD : all);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i + 1 < n; i++) {
+      const footOnly = opts.footOnly?.some(([nm, k]) => nm === `Avenida ${j}` && k === i);
+      add(id(i, j), id(i + 1, j), `Avenida ${j}`, footOnly ? FLAG_FOOT : all);
+    }
+  const enc = (a: number[], C: typeof Int32Array | typeof Float32Array) => new Uint8Array(new C(a).buffer);
+  return {
+    v: enc(v, Int32Array),
+    e: enc(e, Int32Array),
+    el: enc(el, Float32Array),
+    g: new Uint8Array(0),
+    names: new TextEncoder().encode(JSON.stringify(names)),
+  };
+}
+
+function setup(parts = grid()) {
+  const g: StreetGraph = decodeGraph(parts);
+  return { g, adj: buildAdjacency(g), idx: indexEdges(g) };
+}
+
+const at = (i: number, j: number) => ({ lat: LAT0 + i * STEP, lon: LON0 + j * STEP });
+
+describe("decodeGraph", () => {
+  it("lee la red y rechaza una rota", () => {
+    const { g } = setup();
+    expect(g.vLat.length).toBe(25);
+    expect(g.eFrom.length).toBe(40);
+    expect(g.names).toContain("Avenida 3");
+    const bad = grid();
+    bad.e = bad.e.slice(0, 20);
+    expect(() => decodeGraph(bad)).toThrow();
+  });
+});
+
+describe("pegar a la calle", () => {
+  it("un punto a 20 m de la Calle 1 se pega a ella", () => {
+    const { g, idx } = setup();
+    const p = at(1, 1.5);
+    const s = snapToStreet(g, idx, p.lat + 0.00018, p.lon, "foot")!;
+    expect(g.names[g.eName[s.edge]]).toBe("Calle 1");
+    expect(s.offM).toBeGreaterThan(15);
+    expect(s.offM).toBeLessThan(25);
+  });
+  it("lejos de toda calle, nada", () => {
+    const { g, idx } = setup();
+    expect(snapToStreet(g, idx, LAT0 + 0.5, LON0, "foot", 300)).toBeNull();
+  });
+});
+
+describe("findRoute", () => {
+  it("de una esquina a la opuesta: distancia de Manhattan y llegada", () => {
+    const { g, adj, idx } = setup();
+    const a = snapToStreet(g, idx, at(0, 0).lat, at(0, 0).lon, "foot")!;
+    const b = snapToStreet(g, idx, at(4, 4).lat, at(4, 4).lon, "foot")!;
+    const r = findRoute(g, adj, a, b, "foot")!;
+    expect(r).not.toBeNull();
+    const manhattan = 4 * 111.2 + 4 * 94.2;
+    expect(r.meters).toBeGreaterThan(manhattan - 5);
+    expect(r.meters).toBeLessThan(manhattan + 5);
+    expect(r.steps[0].kind).toBe("depart");
+    expect(r.steps[r.steps.length - 1].kind).toBe("arrive");
+    expect(r.seconds).toBeCloseTo(r.meters / 1.35, 0);
+  });
+
+  it("los pasos dicen hacia dónde girar y en qué calle", () => {
+    const { g, adj, idx } = setup();
+    // Por la Calle 0 hacia el este y luego al norte por la Avenida 2: giro a la izquierda.
+    const a = snapToStreet(g, idx, at(0, 0.5).lat, at(0, 0.5).lon, "foot")!;
+    const b = snapToStreet(g, idx, at(0.5, 2).lat, at(0.5, 2).lon + 0.00001, "foot")!;
+    const r = findRoute(g, adj, a, b, "foot")!;
+    const turns = r.steps.filter((s) => s.kind !== "depart" && s.kind !== "arrive");
+    expect(turns.length).toBeGreaterThanOrEqual(1);
+    expect(turns[0].kind).toBe("left");
+    expect(turns[0].street).toBe("Avenida 2");
+  });
+
+  it("en coche respeta el sentido único; a pie no", () => {
+    const { g, adj, idx } = setup(grid(5, { oneway: true }));
+    // De este a oeste por la Calle 2 (sentido único al este).
+    const a = snapToStreet(g, idx, at(2, 3.5).lat, at(2, 3.5).lon, "car")!;
+    const b = snapToStreet(g, idx, at(2, 0.5).lat, at(2, 0.5).lon, "car")!;
+    const foot = findRoute(g, adj, a, b, "foot")!;
+    const car = findRoute(g, adj, a, b, "car")!;
+    expect(foot.meters).toBeLessThan(3 * 94.2 + 2);
+    expect(car.meters).toBeGreaterThan(foot.meters + 150);
+  });
+
+  it("una calle solo peatonal no sirve en coche", () => {
+    // La Avenida 0 entre las filas 0 y 1 solo a pie: en coche hay que dar la vuelta.
+    const { g, adj, idx } = setup(grid(5, { footOnly: [["Avenida 0", 0]] }));
+    const a = snapToStreet(g, idx, at(0.2, 0).lat, at(0.2, 0).lon, "foot")!;
+    const b = snapToStreet(g, idx, at(0.8, 0).lat, at(0.8, 0).lon, "foot")!;
+    expect(findRoute(g, adj, a, b, "foot")!.meters).toBeLessThan(70);
+  });
+
+  it("sin conexión para ese modo, null", () => {
+    const parts = grid(2);
+    const g = decodeGraph(parts);
+    g.eFlags.fill(FLAG_FOOT);
+    const adj = buildAdjacency(g);
+    const idx = indexEdges(g);
+    const a = snapToStreet(g, idx, at(0, 0.5).lat, at(0, 0.5).lon, "foot")!;
+    const b = snapToStreet(g, idx, at(1, 0.5).lat, at(1, 0.5).lon, "foot")!;
+    expect(findRoute(g, adj, a, b, "car")).toBeNull();
+  });
+});
+
+describe("en camino", () => {
+  it("avanza, cuenta lo que falta y nombra el próximo paso", () => {
+    const { g, adj, idx } = setup();
+    const a = snapToStreet(g, idx, at(0, 0).lat, at(0, 0).lon, "foot")!;
+    const b = snapToStreet(g, idx, at(2, 2).lat, at(2, 2).lon, "foot")!;
+    const r = findRoute(g, adj, a, b, "foot")!;
+    const mid = r.points[1];
+    const p = routeProgress(r, mid.lat, mid.lon);
+    expect(p.offM).toBeLessThan(1);
+    expect(p.remaining).toBeCloseTo(r.meters - mid.at, 0);
+    expect(p.next).not.toBeNull();
+  });
+  it("fuera de la ruta: 40 m, o el error del GPS si es mayor", () => {
+    expect(offRoute(30, 5)).toBe(false);
+    expect(offRoute(45, 5)).toBe(true);
+    expect(offRoute(45, 40)).toBe(false);
+    expect(offRoute(120, 400)).toBe(true);
+  });
+});
+
+describe("turnKind", () => {
+  it("clasifica los giros", () => {
+    expect(turnKind(5)).toBe("straight");
+    expect(turnKind(-30)).toBe("slight-left");
+    expect(turnKind(90)).toBe("right");
+    expect(turnKind(-150)).toBe("sharp-left");
+    expect(turnKind(178)).toBe("u-turn");
+  });
+});
+
+describe("rendimiento", () => {
+  it("una cuadrícula de 150 x 150 (22.500 cruces) se resuelve rápido", () => {
+    const { g, adj, idx } = setup(grid(150));
+    const a = snapToStreet(g, idx, at(0, 0).lat, at(0, 0).lon, "car")!;
+    const b = snapToStreet(g, idx, at(149, 149).lat, at(149, 149).lon, "car")!;
+    const t0 = Date.now();
+    const r = findRoute(g, adj, a, b, "car");
+    expect(r).not.toBeNull();
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+});
+
+describe("utf8 sin TextDecoder", () => {
+  it("decodifica acentos, eñes y emojis", async () => {
+    const { utf8 } = await import("./routing");
+    const text = "Calle Única · Peñasco 🚒";
+    const bytes = new TextEncoder().encode(text);
+    const saved = globalThis.TextDecoder;
+    // @ts-expect-error: se quita a propósito
+    globalThis.TextDecoder = undefined;
+    try {
+      expect(utf8(bytes)).toBe(text);
+    } finally {
+      globalThis.TextDecoder = saved;
+    }
+  });
+});

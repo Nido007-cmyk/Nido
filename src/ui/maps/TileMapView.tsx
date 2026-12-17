@@ -59,6 +59,8 @@ export interface TileMapViewProps {
   target?: Place | null;
   /** Cada cambio encuadra la posición y el destino (o solo el destino). */
   focusSignal?: number;
+  /** La ruta por calles (en lugar de la línea recta), si la hay. */
+  route?: ReadonlyArray<{ lat: number; lon: number }> | null;
 }
 
 interface ViewState {
@@ -93,6 +95,49 @@ export function zoomToFit(
   return Math.min(fallback, Math.floor(z * 2) / 2);
 }
 
+/**
+ * Los trozos de la ruta que caen en pantalla, como barras giradas (casco
+ * blanco y línea roja). Se saltan los puntos a menos de 4 px del anterior.
+ */
+function routeSegments(
+  route: ReadonlyArray<{ lat: number; lon: number }>,
+  zoom: number,
+  left0: number,
+  top0: number,
+  width: number,
+  height: number,
+): React.ReactNode[] {
+  const pts: Array<{ x: number; y: number }> = [];
+  for (const p of route) {
+    const w = lonLatToWorld(p.lon, p.lat, zoom, DISPLAY_TILE);
+    const q = { x: w.x - left0, y: w.y - top0 };
+    const last = pts[pts.length - 1];
+    if (!last || Math.hypot(q.x - last.x, q.y - last.y) >= 4) pts.push(q);
+  }
+  const lastRaw = route[route.length - 1];
+  const lw = lonLatToWorld(lastRaw.lon, lastRaw.lat, zoom, DISPLAY_TILE);
+  pts.push({ x: lw.x - left0, y: lw.y - top0 });
+  const out: React.ReactNode[] = [];
+  const margin = 60;
+  for (let i = 0; i + 1 < pts.length && out.length < 1200; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    if (Math.max(a.x, b.x) < -margin || Math.min(a.x, b.x) > width + margin) continue;
+    if (Math.max(a.y, b.y) < -margin || Math.min(a.y, b.y) > height + margin) continue;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 0.5) continue;
+    const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    out.push(
+      <View key={`c${i}`} style={[styles.routeCasing, { left: mx - len / 2 - 2, top: my - 4, width: len + 4, height: 8, borderRadius: 4, transform: [{ rotate: `${ang}deg` }] }]} />,
+      <View key={`l${i}`} style={[styles.routeLine, { left: mx - len / 2 - 1, top: my - 2.5, width: len + 2, height: 5, borderRadius: 2.5, transform: [{ rotate: `${ang}deg` }] }]} />
+    );
+  }
+  // Los cascos primero, las líneas encima: los cruces quedan limpios.
+  return [...out.filter((_, k) => k % 2 === 0), ...out.filter((_, k) => k % 2 === 1)];
+}
+
 export function TileMapView({
   pack,
   fix,
@@ -102,6 +147,7 @@ export function TileMapView({
   onOpenCredits,
   target = null,
   focusSignal = 0,
+  route = null,
 }: TileMapViewProps) {
   const { t } = useTranslation();
   const { typography } = useTheme();
@@ -366,7 +412,9 @@ export function TileMapView({
     const tx = tp.x - left0;
     const ty = tp.y - top0;
     let line: React.ReactNode = null;
-    if (fix) {
+    if (route && route.length > 1) {
+      line = <>{routeSegments(route, view.zoom, left0, top0, size.width, size.height)}</>;
+    } else if (fix) {
       const fp = lonLatToWorld(fix.longitude, fix.latitude, view.zoom, DISPLAY_TILE);
       const fx = fp.x - left0;
       const fy = fp.y - top0;

@@ -2811,6 +2811,48 @@
       "you": "You (blue dot) and where you are facing",
       "goal": "The place you are going to",
       "oldPack": "This map is from an earlier version: its points only have a color. Newer maps add a symbol to each one."
+    },
+    "route": {
+      "mode": {
+        "foot": "Walk",
+        "car": "Drive"
+      },
+      "computing": "Working out the route by street.",
+      "noGraph": "This map does not include the street network: the arrow guides you in a straight line.",
+      "offNetwork": "There is no street near you or the place to start the route: the arrow guides you in a straight line.",
+      "noRoute": {
+        "foot": "There is no walking route by street to this place: the arrow guides you in a straight line.",
+        "car": "There is no driving route to this place. Try walking."
+      },
+      "summary": "{{minutes}} min · {{distance}}",
+      "then": "Then: {{text}}",
+      "voice": "Spoken directions",
+      "in": "In {{distance}}",
+      "voiceIn": "In {{distance}}, {{text}}",
+      "meters": "{{n}} meters",
+      "km": "{{n}} kilometers",
+      "step": {
+        "depart": "Head to the destination",
+        "departNamed": "Head along {{street}}",
+        "straight": "Continue straight",
+        "straightNamed": "Continue straight on {{street}}",
+        "slight-left": "Bear left",
+        "slight-leftNamed": "Bear left onto {{street}}",
+        "slight-right": "Bear right",
+        "slight-rightNamed": "Bear right onto {{street}}",
+        "left": "Turn left",
+        "leftNamed": "Turn left onto {{street}}",
+        "right": "Turn right",
+        "rightNamed": "Turn right onto {{street}}",
+        "sharp-left": "Make a sharp left",
+        "sharp-leftNamed": "Make a sharp left onto {{street}}",
+        "sharp-right": "Make a sharp right",
+        "sharp-rightNamed": "Make a sharp right onto {{street}}",
+        "u-turn": "Make a U-turn",
+        "u-turnNamed": "Make a U-turn onto {{street}}",
+        "arrive": "You arrive at the destination",
+        "arriveNamed": "You arrive at {{street}}"
+      }
     }
   },
   "downloadingNotice": {
