@@ -5,7 +5,8 @@
  */
 
 import React, { useMemo, useState } from "react";
-import { Image, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
+import { PrivateTextInput } from "../components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { Pressable } from "../components/Pressable";
 import { useTheme } from "../theme";
@@ -331,7 +332,7 @@ export function SearchCard({
   );
   return (
     <View style={styles.card} testID="map-search">
-      <TextInput
+      <PrivateTextInput
         value={q}
         onChangeText={setQ}
         onFocus={onNeedStreets}
