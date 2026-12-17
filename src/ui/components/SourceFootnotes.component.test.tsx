@@ -193,3 +193,34 @@ describe("L-16 (gemela de R15 H-5): la cita nombra su colección al colisionar t
     expect(screen.queryByText(/· Clínica|· Casa/)).toBeNull();
   });
 });
+
+// 0.1.150 (foto del dueño, Tab A9+ con letra grande): el título de la
+// tarjeta compartía fila con el número, el porcentaje y la flecha en 220 px
+// fijos, y Android lo partía a mitad de palabra («Severe b / leeding:..»).
+describe("SourceFootnotes: el título de la tarjeta va entero, por palabras (0.1.150)", () => {
+  const { sourceChipWidth } = require("./SourceFootnotes");
+  it("la tarjeta crece con la letra del sistema y la de NIDO, con tope", () => {
+    expect(sourceChipWidth(1, 1)).toBe(220);
+    expect(sourceChipWidth(1.3, 1)).toBe(286);
+    expect(sourceChipWidth(1.3, 1.2)).toBe(340);
+    expect(sourceChipWidth(0.85, 1)).toBe(220);
+    expect(sourceChipWidth(NaN, 1)).toBe(220);
+  });
+
+  it("el título va en su propia fila, a todo el ancho, hasta tres líneas", async () => {
+    await render(
+      <SourceFootnotes
+        citations={[{ ...citations[0], title: "Severe bleeding: how to stop it" }]}
+        grounding="grounded"
+      />,
+    );
+    const title = await screen.findByText("Severe bleeding: how to stop it");
+    expect(title.props.numberOfLines).toBe(3);
+    const style = Object.assign({}, ...[title.props.style].flat(3));
+    expect(style.flex).toBeUndefined();
+    // El porcentaje no es hermano del título: va en la fila de arriba.
+    const siblings = (title.parent?.children ?? []) as any[];
+    expect(siblings.some((c) => c?.props?.children?.[1] === "%" || /%$/.test(String(c?.props?.children ?? "")))).toBe(false);
+    expect(screen.getByText("88%")).toBeTruthy();
+  });
+});

@@ -12,7 +12,7 @@ import { jest, describe, it, expect, afterEach } from "@jest/globals";
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 // Países que «tiene» el pack simulado; vacío = sin NIDO Local instalado.
-const mockRegions = { list: [] as Array<{ code: string; name: string }> };
+const mockRegions = { list: [] as Array<{ code: string; name: string; label: string }> };
 
 const mockPacks = { fail: false };
 jest.mock("../rag/packs", () => ({
@@ -25,6 +25,7 @@ const mockInstall = { failed: false };
 jest.mock("../models/firstRunPacks", () => ({ bundledPacksFailed: () => mockInstall.failed }));
 
 jest.mock("../rag/packFacts", () => ({
+  countryLabel: jest.requireActual<typeof import("../rag/packFacts")>("../rag/packFacts").countryLabel,
   emergencyRegions: () => mockRegions.list,
   emergencyCard: () => ({
     name: "United States",
