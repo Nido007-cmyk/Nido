@@ -63,6 +63,7 @@ import {
   takeSettingsRecoveryNotice,
 } from "../models/settings";
 import { speakAloud, stopSpeaking } from "../voice/tts";
+import { takeVoiceNotice } from "../voice/voiceNotice";
 import { showSecureAlert } from "nido-secure-dialog";
 // NIDO agent: loop agéntico local con herramientas (Fase A).
 import { resetConversationState, type ChoiceStore } from "../agent/loop/toolRouter";
@@ -290,6 +291,7 @@ export function ChatScreen({
     // Al salir del chat no se sigue leyendo en segundo plano.
     stopSpeaking();
   }, []);
+  const voiceNoticeRef = useRef<((message: string) => void) | null>(null);
   const toggleListen = useCallback((id: string, text: string) => {
     impact(ImpactFeedbackStyle.Light);
     if (speakingId === id) {
@@ -298,8 +300,15 @@ export function ChatScreen({
       return;
     }
     setSpeakingId(id);
-    void speakAloud(text, () => setSpeakingId((cur) => (cur === id ? null : cur)));
-  }, [speakingId]);
+    void speakAloud(text, () => setSpeakingId((cur) => (cur === id ? null : cur)), {
+      // 0.1.150: si sonó la voz del sistema con la voz NIDO instalada, se
+      // dice por qué (una vez por motivo y sesión).
+      onVoice: (v) => {
+        const key = takeVoiceNotice(v);
+        if (key) voiceNoticeRef.current?.(t(`chatScreen.voiceNotice.${key}`));
+      },
+    });
+  }, [speakingId, t]);
   // Assistant messages whose model reasoning (<think>…</think>) is expanded.
   const [shownReasoning, setShownReasoning] = useState<Set<string>>(new Set());
   const toggleReasoning = useCallback((id: string) => {
@@ -317,6 +326,7 @@ export function ChatScreen({
     (message: string | null, icon?: IconName) => setToastState(message === null ? null : { message, icon }),
     [],
   );
+  voiceNoticeRef.current = (message: string) => setToast(message);
 
   const listRef = useRef<FlatList<Message>>(null);
   // Auditoría 0.1.146 (C-01): la conversación abierta se carga por

@@ -23,7 +23,8 @@
 import * as Speech from "expo-speech";
 import i18n from "../i18n";
 import { stripThinking } from "../services/thinking";
-import { kokoroEngine, kokoroLangFor, type KokoroEnd, type KokoroEngine } from "./kokoro/engine";
+import { kokoroEngine, kokoroLangFor, type KokoroEnd, type KokoroEngine, type KokoroSkip } from "./kokoro/engine";
+import { detectTextLang } from "../rag/grounding";
 
 /**
  * Voz Kokoro (src/voice/kokoro): si el modelo y la voz del idioma están
@@ -50,6 +51,27 @@ const SPEECH_LOCALES: Record<string, string> = {
   en: "en-US",
   pt: "pt-BR",
 };
+
+/**
+ * 0.1.150 (pasada del dueño): el idioma en que se LEE un texto. Antes era
+ * siempre el de la app, así que con la app en inglés una respuesta en
+ * español sonaba con la fonética inglesa (Kokoro y voz del sistema). Ahora
+ * manda el idioma del propio texto cuando se distingue con claridad (las
+ * mismas pistas que usa el juez de anclaje); si no, el de la app.
+ */
+export function readingLanguage(text: string, appLanguage: string | null | undefined): string {
+  return detectTextLang(text) ?? (appLanguage ?? "");
+}
+
+/**
+ * Con qué voz sonó una lectura. `reason` dice por qué no fue la voz NIDO
+ * (Kokoro) cuando no lo fue; `lang`, el idioma en que se leyó.
+ */
+export interface VoiceUsed {
+  engine: "kokoro" | "system";
+  reason?: KokoroSkip | "speak-failed" | "kokoro-error";
+  lang: string;
+}
 
 export function speechLocaleFor(appLanguage: string | null | undefined): string {
   const base = (appLanguage ?? "").toLowerCase().split("-")[0];
@@ -181,7 +203,7 @@ let speakGen = 0;
 export async function speakAloud(
   text: string,
   onEnd?: () => void,
-  opts: { systemVoiceOnly?: boolean } = {},
+  opts: { systemVoiceOnly?: boolean; onVoice?: (v: VoiceUsed) => void } = {},
 ): Promise<void> {
   let ended = false;
   const end = () => {
@@ -195,6 +217,14 @@ export async function speakAloud(
     return;
   }
   const gen = ++speakGen;
+  const lang = readingLanguage(clean, i18n.language);
+  const report = (v: Omit<VoiceUsed, "lang">) => {
+    try {
+      opts.onVoice?.({ ...v, lang });
+    } catch {
+      // silencio-justificado: el aviso es informativo; nunca corta la lectura
+    }
+  };
   // Si se pidió parar (o empezó otra lectura) mientras esta se preparaba,
   // no suena nada: termina aquí.
   const stale = () => {
@@ -203,7 +233,7 @@ export async function speakAloud(
     return true;
   };
   const speakWithSystemVoice = async (what: string = clean) => {
-    const locale = speechLocaleFor(i18n.language);
+    const locale = speechLocaleFor(lang);
     const voice = await pickVoice(locale);
     if (stale()) return;
     // Auditoría 2026-12-15 (MF13): un trozo tras otro; parar o un error
@@ -240,6 +270,7 @@ export async function speakAloud(
         if (e?.outcome === "error" && gen === speakGen && !ended) {
           const rest = !e.played ? clean : (e.remainingText ?? "").trim();
           if (rest) {
+            report({ engine: "system", reason: "kokoro-error" });
             void speakWithSystemVoice(rest).catch(() => end()); // silencio-justificado: sin voz del sistema, la lectura termina como antes y el texto sigue en pantalla
             return;
           }
@@ -247,13 +278,19 @@ export async function speakAloud(
         end();
       };
       const k = await kokoro
-        .speak(clean, kokoroLangFor(i18n.language), onKokoroEnd)
+        .speak(clean, kokoroLangFor(lang), onKokoroEnd)
         .catch(() => ({ started: false as const, reason: "speak-failed" as const })); // silencio-justificado: si Kokoro falla, lee la voz del sistema
-      if (k.started) return;
+      if (k.started) {
+        report({ engine: "kokoro" });
+        return;
+      }
       if (k.reason === "cancelled" || stale()) {
         end();
         return;
       }
+      report({ engine: "system", reason: k.reason });
+    } else {
+      report({ engine: "system" });
     }
     await speakWithSystemVoice();
   } catch {

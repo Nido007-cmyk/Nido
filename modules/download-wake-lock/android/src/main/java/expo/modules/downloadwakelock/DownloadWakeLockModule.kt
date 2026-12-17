@@ -39,6 +39,17 @@ class DownloadWakeLockModule : Module() {
       AnswerKeepAliveService.start(context.applicationContext, title, text, channelName)
     }
 
+    // 0.1.150: «Descargando en NIDO» mientras haya descargas (dataSync).
+    Function("startDownloading") { title: String, text: String, channelName: String ->
+      val context = appContext.reactContext ?: return@Function false
+      DownloadKeepAliveService.start(context.applicationContext, title, text, channelName)
+    }
+
+    Function("stopDownloading") {
+      val context = appContext.reactContext ?: return@Function Unit
+      DownloadKeepAliveService.stop(context.applicationContext)
+    }
+
     Function("stopAnswering") {
       val context = appContext.reactContext ?: return@Function Unit
       AnswerKeepAliveService.stop(context.applicationContext)
@@ -47,7 +58,10 @@ class DownloadWakeLockModule : Module() {
     // JS reload or app teardown: nothing on the JS side will release it anymore.
     OnDestroy {
       release()
-      appContext.reactContext?.let { AnswerKeepAliveService.stop(it.applicationContext) }
+      appContext.reactContext?.let {
+        AnswerKeepAliveService.stop(it.applicationContext)
+        DownloadKeepAliveService.stop(it.applicationContext)
+      }
     }
   }
 

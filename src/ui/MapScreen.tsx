@@ -20,6 +20,7 @@ import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { downloadUntilSettled, getDownloadState, subscribeDownloads } from "../services/downloadManager";
 import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
+import { catalogDescription } from "../models/catalogDescription";
 import { displayLang } from "../utils/safeFormat";
 import type { CatalogModel } from "../models/manifest";
 import { useGeo } from "../maps/useGeo";
@@ -296,7 +297,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
           )}
           <View style={styles.overlay} pointerEvents="box-none">
             <View style={styles.roseWrap}>
-              <CompassRose headingDeg={headingDeg} size={64} />
+              <CompassRose headingDeg={headingDeg} size={80} />
             </View>
             {pack && fix ? (
               <Pressable
@@ -396,7 +397,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
             return (
               <View key={asset.id} style={styles.packRow}>
                 <Text style={styles.packName}>{asset.label}</Text>
-                {asset.description ? <Text style={styles.muted}>{asset.description}</Text> : null}
+                {asset.description ? <Text style={styles.muted}>{catalogDescription(t, asset)}</Text> : null}
                 {covers ? <Text style={styles.covers}>{t("mapScreen.packs.covers")}</Text> : null}
                 {dl?.downloading ? (
                   <Text style={styles.muted}>{t("mapScreen.packs.downloading", { percent: Math.round((dl.progress ?? 0) * 100) })}</Text>

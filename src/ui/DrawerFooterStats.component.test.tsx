@@ -150,3 +150,26 @@ describe("DrawerFooterStats · cifra entera y barra visible (0.1.119)", () => {
     expect(value.props.children).toBe("1,2 GiB / 8 GiB");
   });
 });
+
+// 0.1.150 (foto del dueño, Tab A9+ con letra grande, 2026-12-16): la cifra
+// de la RAM seguía recortándose por los dos lados («.3 GiB / 3...») porque
+// iba a una línea y encogía para dejar sitio a «RAM (NIDO)».
+describe("DrawerFooterStats · la cifra nunca se recorta (0.1.150)", () => {
+  const { DrawerFooterStats } = require("./DrawerFooterStats");
+  const flat = (node: any) =>
+    Object.assign({}, ...(Array.isArray(node.props.style) ? node.props.style.flat() : [node.props.style]));
+  it("la cifra no lleva tope de líneas ni encoge, y la fila envuelve", async () => {
+    await render(<DrawerFooterStats />);
+    for (const id of ["drawer-ram-value", "drawer-disk-value"]) {
+      const value = await screen.findByTestId(id);
+      expect(value.props.numberOfLines).toBeUndefined();
+      const style = flat(value);
+      expect(style.flexShrink).toBe(0);
+      expect(style.maxWidth).toBe("100%");
+      expect(style.textAlign).toBe("right");
+      let row: any = value.parent;
+      while (row && flat(row).flexDirection !== "row") row = row.parent;
+      expect(flat(row).flexWrap).toBe("wrap");
+    }
+  });
+});
