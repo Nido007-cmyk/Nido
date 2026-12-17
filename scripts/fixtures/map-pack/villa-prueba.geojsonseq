@@ -55,3 +55,11 @@
 {"geometry": {"coordinates": [[0.014, 0.0005], [0.014, 0.0015], [0.014, 0.0025]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Paseo Sur"}, "type": "Feature"}
 {"geometry": {"coordinates": [[0.012, 0.0025], [0.014, 0.0025]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Calle Única", "oneway": "yes"}, "type": "Feature"}
 {"geometry": {"coordinates": [[0.012, 0.0015], [0.012, 0.0025]], "type": "LineString"}, "properties": {"highway": "footway"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.006, 0.006], [0.0125, 0.006], [0.0125, 0.0095], [0.006, 0.0095], [0.006, 0.006]]], "type": "Polygon"}, "properties": {"landuse": "residential", "name": "Barrio Sintético"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0005, 0.0095], [0.0035, 0.0095], [0.0035, 0.0115], [0.0005, 0.0115], [0.0005, 0.0095]]], "type": "Polygon"}, "properties": {"amenity": "school", "name": "Escuela Prueba"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0165, 0.006], [0.0195, 0.006], [0.0195, 0.0068], [0.0165, 0.0068], [0.0165, 0.006]]], "type": "Polygon"}, "properties": {"landuse": "industrial"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0, 0.0], [0.003, 0.0], [0.003, 0.0025], [0.0, 0.0025], [0.0, 0.0]]], "type": "Polygon"}, "properties": {"natural": "scrub"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0, 0.0115], [0.02, 0.0112]], "type": "LineString"}, "properties": {"highway": "motorway", "ref": "I 10", "name": "Autopista Prueba", "oneway": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0105, 0.0028], [0.0112, 0.0028], [0.0112, 0.0034], [0.0105, 0.0034], [0.0105, 0.0028]]], "type": "Polygon"}, "properties": {"building": "yes", "amenity": "fire_station", "name": "Estación de Bomberos 2"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0035, 0.0105], "type": "Point"}, "properties": {"place": "neighbourhood", "name": "Barrio Doble"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0025, 0.0098], [0.0048, 0.0098], [0.0048, 0.0114], [0.0025, 0.0114], [0.0025, 0.0098]]], "type": "Polygon"}, "properties": {"place": "neighbourhood", "name": "Barrio Doble"}, "type": "Feature"}

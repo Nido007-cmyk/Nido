@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Image, PanResponder, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
+import { Image, PanResponder, PixelRatio, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { GeoFix } from "nido-geo";
 import type { OpenMapPack } from "../../maps/mbtiles";
@@ -234,6 +234,8 @@ export function TileMapView({
         tileSize: DISPLAY_TILE,
         minDataZoom: meta.minZoom,
         maxDataZoom: meta.maxZoom,
+        pixelRatio: PixelRatio.get(),
+        tilePixels: meta.tileSize,
       }),
     [center.x, center.y, view.zoom, size.width, size.height, meta.minZoom, meta.maxZoom]
   );
