@@ -85,6 +85,18 @@ draws each symbol from `assets/maps/legend/`, rendered by
 `scripts/build-poi-legend.py` with the builder's own drawing code, and
 shows the older colour-only legend for packs from builders 1 and 2.
 
+### Preflight before every build
+
+A full build takes about two hours. Since 2026-12-17 the workflow, by
+default (`preflight` = true), only runs a review of a few minutes with the
+same data: points per kind and the raw tag values behind them (with
+`shelter_type`), the road shields as they would be drawn, repeated place
+names, the street network (crossings, pieces, share without a name, one-way
+pieces, size) and sample tiles at zooms 12, 14 and 16 around the centre
+(`scripts/map-pack-preflight.py`; the report goes to the run summary and
+an artifact). The real build is launched with `preflight` = false only
+after that report has been read.
+
 ### Cartography (builder 5)
 
 Builder 5 paints land use in soft colours, under parks and water:
@@ -95,7 +107,7 @@ school drawn as an area paints its grounds as well as its symbol. It
 also writes the names of parks (green) and lakes (blue) from zoom 14 when
 they fit inside the area, the road number in a shield along motorways,
 trunk and primary roads ("I-10", "AZ-77"), and small arrows along
-one-way streets from zoom 16.
+one-way streets from zoom 16. Builder 6 keeps as shelters only those OpenStreetMap marks as shelters for people (huts, mountain or storm shelters, lean-tos, rock shelters): bus-stop roofs, picnic ramadas and untyped shelters are left out, because they are not emergency shelters and filled the map.
 
 ### Routes by street (builder 4)
 

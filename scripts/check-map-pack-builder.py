@@ -189,7 +189,7 @@ def main() -> int:
         kinds = sorted({p[0] for p in pois})
         check(kinds == sorted(["assembly_point", "defibrillator", "drinking_water", "fire_station", "fuel", "hospital",
                                "pharmacy", "police", "shelter", "supermarket", "toilets"]), f"clases de lugares: {kinds}")
-        check(sum(1 for p in pois if p[0] == "shelter") == 1, "un refugio de parada de autobús entró como refugio")
+        check(sum(1 for p in pois if p[0] == "shelter") == 1, "un techado (parada o ramada) entró como refugio")
         check(("hospital", "Hospital de Prueba") in {(p[0], p[1]) for p in pois}, "falta el hospital con su nombre")
         # Constructor 5: un punto de ayuda dibujado como edificio no se pierde.
         check(("fire_station", "Estación de Bomberos 2") in {(p[0], p[1]) for p in pois}, "el parque de bomberos dibujado como edificio se perdió")
@@ -271,6 +271,12 @@ def main() -> int:
         doble = [lbl for lbl in mod.place_labels(feats, 16, mod.DEFAULT_FONT, mod.LabelSpace()) if lbl[0] == "Barrio Doble"]
         check(len(doble) == 1, f"Barrio Doble sale {len(doble)} veces (punto y área)")
         check(mod.shield_text("I 10;US 89") == "I-10" and mod.shield_text("AZ 77") == "AZ-77", "shield_text")
+        check(mod.shield_text("US 80 Historic") == "US-80", f"shield_text US 80 Historic: {mod.shield_text('US 80 Historic')}")
+        # Constructor 6: solo refugios para personas.
+        check(mod.poi_key({"amenity": "shelter", "shelter_type": "basic_hut"}) == "amenity=shelter", "refugio de verdad")
+        for st in (None, "picnic_shelter", "public_transport", "field_shelter"):
+            tags = {"amenity": "shelter"} | ({"shelter_type": st} if st else {})
+            check(mod.poi_key(tags) is None, f"un techado ({st}) entró como refugio")
         db.close()
 
     if failures:

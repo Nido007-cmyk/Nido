@@ -87,6 +87,19 @@ dibuja cada símbolo desde `assets/maps/legend/`, que
 constructor, y enseña la leyenda antigua, solo de color, con los packs
 de los constructores 1 y 2.
 
+### Revisión previa antes de cada compilación
+
+Una compilación completa tarda unas dos horas. Desde el 2026-12-17 el
+flujo, por defecto (`preflight` = true), solo hace una revisión de unos
+minutos con los mismos datos: puntos por clase y los valores de etiqueta
+en bruto que hay detrás (con `shelter_type`), los escudos de carretera tal
+como saldrían, los nombres de lugar repetidos, la red de calles (cruces,
+tramos, parte sin nombre, tramos de sentido único, tamaño) y teselas de
+muestra a los zooms 12, 14 y 16 alrededor del centro
+(`scripts/map-pack-preflight.py`; el informe va al resumen del run y a un
+artefacto). La compilación de verdad se lanza con `preflight` = false solo
+después de leer ese informe.
+
 ### Cartografía (constructor 5)
 
 El constructor 5 pinta el uso del suelo con colores suaves, bajo los
@@ -98,7 +111,7 @@ aparcamientos desde el zoom 15. Un hospital o una escuela dibujados como
 de parques (en verde) y lagos (en azul) desde el zoom 14 cuando caben
 dentro de la zona, el número de la carretera en un escudo a lo largo de
 autopistas y vías principales («I-10», «AZ-77»), y pequeñas flechas en
-las calles de sentido único desde el zoom 16.
+las calles de sentido único desde el zoom 16. El constructor 6 solo cuenta como refugio lo que OpenStreetMap marca como refugio para personas (cabañas, refugios de montaña o de tormenta, abrigos abiertos o en roca): los techados de parada de autobús, las ramadas de parque y los refugios sin tipo quedan fuera, porque no son refugios de emergencia y llenaban el mapa.
 
 ### Rutas por calles (constructor 4)
 
