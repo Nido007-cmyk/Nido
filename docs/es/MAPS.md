@@ -65,12 +65,27 @@ Lo escribe `scripts/build-map-pack.py` y lo comprueba
 
 La tabla `tiles` es MBTiles 1.3 estándar (filas TMS). Qué se dibuja:
 tierra, agua, parques y bosques, carreteras por clase, vías de tren,
-edificios desde el zoom 15, nombres de lugares y, desde el zoom 14,
-hospitales, centros de salud, farmacias, policía, bomberos,
-desfibriladores y agua potable. Esos puntos son cuadrados de esquinas
-redondeadas y ninguno es azul, para que nada del mapa se parezca al
-punto de «aquí estás» de la app (un círculo azul con borde blanco);
-`scripts/check-map-pack-builder.py` lo comprueba (constructor versión 2).
+edificios desde el zoom 15, nombres de lugares, nombres de calles a lo
+largo de cada calle desde el zoom 15 y, desde el zoom 14, los puntos de
+ayuda: hospitales, centros de salud, farmacias, desfibriladores,
+policía, bomberos, agua potable, refugios, puntos de encuentro, baños,
+gasolineras y supermercados, cada uno un cuadrado de esquinas
+redondeadas con su color y su símbolo blanco, y su nombre debajo desde
+el zoom 16. Ninguno es azul ni redondo, para que nada del mapa se
+parezca al punto de «aquí estás» de la app (un círculo azul con borde
+blanco); `scripts/check-map-pack-builder.py` lo comprueba.
+
+El constructor 3 escribe además la tabla `pois` (`kind`, `name`, `lat`,
+`lon`) con cada punto de ayuda de la zona, y `nido_pois` en `metadata`
+con cuántos hay. La app la usa para **Lugares cerca**: el más cercano de
+cada clase con la distancia en línea recta y la dirección, e **Ir**, que
+marca el lugar en el mapa con un anillo rojo y una línea roja desde ti, y
+enseña una flecha que gira con la brújula hasta que llegas. Un pack sin
+la tabla se abre igual; solo no sale la lista. La leyenda bajo el mapa
+dibuja cada símbolo desde `assets/maps/legend/`, que
+`scripts/build-poi-legend.py` dibuja con el mismo código del
+constructor, y enseña la leyenda antigua, solo de color, con los packs
+de los constructores 1 y 2.
 
 El constructor es reproducible: el mismo extracto, los mismos parámetros
 y la misma versión de Pillow dan los mismos bytes.

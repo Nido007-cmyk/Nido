@@ -2755,6 +2755,50 @@
       "where": "Full license and credits: openstreetmap.org/copyright",
       "pack": "What the map itself says:"
     },
-    "attribution": "© OpenStreetMap contributors"
+    "attribution": "© OpenStreetMap contributors",
+    "poi": {
+      "hospital": "Hospital",
+      "clinic": "Clinic or health center",
+      "pharmacy": "Pharmacy",
+      "defibrillator": "Defibrillator (AED)",
+      "police": "Police",
+      "fire_station": "Fire station",
+      "drinking_water": "Drinking water",
+      "shelter": "Shelter",
+      "assembly_point": "Assembly point",
+      "toilets": "Toilets",
+      "fuel": "Fuel station",
+      "supermarket": "Supermarket"
+    },
+    "places": {
+      "title": "Places near you",
+      "all": "All",
+      "needFix": "When the GPS finds you, the nearest places show up here.",
+      "none": "This map has none of this kind.",
+      "where": "{{distance}} to the {{cardinal}}",
+      "go": "Go",
+      "goA11y": "Go to {{name}}, {{distance}} to the {{cardinal}}",
+      "straightLine": "Distances are in a straight line. Follow the streets on the map to get there.",
+      "oldPack": "This map does not include the list of places. Newer maps do."
+    },
+    "guide": {
+      "towards": "Heading to",
+      "distance": "{{distance}} to the {{cardinal}}",
+      "howTo": "Walk where the arrow points, using the streets on the map.",
+      "noCompass": "No compass: the arrow points with north up, like the map.",
+      "arrivedShort": "You are there",
+      "arrived": "You are at {{name}}.",
+      "noFixShort": "Waiting for the GPS to find you.",
+      "noFix": "Heading to {{name}}. Waiting for the GPS to find you.",
+      "a11y": "Heading to {{name}}: {{distance}} to the {{cardinal}}.",
+      "show": "Show on map",
+      "stop": "Stop"
+    },
+    "legend": {
+      "title": "Legend",
+      "you": "You (blue dot) and where you are facing",
+      "goal": "The place you are going to",
+      "oldPack": "This map is from an earlier version: its points only have a color. Newer maps add a symbol to each one."
+    }
   }
 }

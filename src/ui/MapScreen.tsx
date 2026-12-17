@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import * as Clipboard from "expo-clipboard";
 import { Pressable } from "./components/Pressable";
@@ -31,6 +31,8 @@ import { cardinalOf } from "../maps/heading";
 import { roundedAccuracyM, type GeoStatus } from "../maps/geoStatus";
 import { TileMapView } from "./maps/TileMapView";
 import { CompassRose } from "./maps/CompassRose";
+import { GuideCard, LegendCard, PlacesCard } from "./maps/PlacesPanel";
+import { builderVersionOf, type Place } from "../maps/places";
 
 /**
  * Mapas sin red: la pantalla. El mapa sale de un pack descargado (MBTiles
@@ -74,6 +76,15 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const [recenter, setRecenter] = useState(0);
   const [showCredits, setShowCredits] = useState(false);
   const openRef = useRef<OpenMapPack | null>(null);
+  // 0.1.150, «Lugares cerca»: los puntos del pack abierto, el lugar al que
+  // se va y la señal para encuadrarlo en el mapa.
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [target, setTarget] = useState<Place | null>(null);
+  const [focus, setFocus] = useState(0);
+  const scrollRef = useRef<ScrollView | null>(null);
+  const { height: windowHeight } = useWindowDimensions();
+  // El mapa ocupa algo más de la mitad de la pantalla (antes 340 fijos).
+  const mapHeight = Math.max(340, Math.round(windowHeight * 0.55));
 
   const catalog = useMemo(() => mapPacks(), []);
   const here = geo.fix ? { lat: geo.fix.latitude, lon: geo.fix.longitude } : null;
@@ -125,6 +136,11 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       if (res.ok) {
         openRef.current = res.pack;
         setOpen({ kind: "open", pack: res.pack });
+        setTarget(null);
+        setPlaces([]);
+        void res.pack.places().then((list) => {
+          if (!cancelled && openRef.current === res.pack) setPlaces(list);
+        });
       } else {
         console.warn(`[maps] no se pudo abrir ${asset.id}: ${res.reason}${res.detail ? ` (${res.detail})` : ""}`);
         setOpen({ kind: "failed", id: asset.id });
@@ -241,8 +257,21 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.mapBox}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.body}>
+        {target && pack ? (
+          <GuideCard
+            target={target}
+            fix={fix}
+            headingDeg={headingDeg}
+            lang={lang}
+            onStop={() => {
+              impact(ImpactFeedbackStyle.Light);
+              setTarget(null);
+            }}
+            onShow={() => setFocus((n) => n + 1)}
+          />
+        ) : null}
+        <View style={[styles.mapBox, { height: mapHeight }]}>
           {pack ? (
             <TileMapView
               pack={pack}
@@ -251,6 +280,8 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               recenterSignal={recenter}
               attribution={t("mapScreen.attribution")}
               onOpenCredits={() => setShowCredits(true)}
+              target={target}
+              focusSignal={focus}
             />
           ) : (
             <View style={styles.mapEmpty}>
@@ -280,6 +311,24 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
           </View>
         </View>
         {outside ? <Text style={styles.notice}>{t("mapScreen.map.outside")}</Text> : null}
+
+        {pack && places.length > 0 ? (
+          <PlacesCard
+            places={places}
+            fix={fix}
+            headingDeg={headingDeg}
+            lang={lang}
+            onGo={(p) => {
+              impact(ImpactFeedbackStyle.Medium);
+              setTarget(p);
+              setFocus((n) => n + 1);
+              scrollRef.current?.scrollTo({ y: 0, animated: true });
+            }}
+          />
+        ) : null}
+        {pack && places.length === 0 && pack.meta.poiCount === null ? (
+          <Text style={styles.muted}>{t("mapScreen.places.oldPack")}</Text>
+        ) : null}
 
         <View style={styles.card}>
           <Text style={styles.cardText} accessibilityLiveRegion="polite">{t(STATUS_KEY[geo.status])}</Text>
@@ -333,6 +382,8 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
             <Text style={styles.muted}>{t("mapScreen.status.checking")}</Text>
           )}
         </View>
+
+        {pack ? <LegendCard builderVersion={builderVersionOf(pack.meta.builder)} /> : null}
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("mapScreen.packs.title")}</Text>
@@ -436,7 +487,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
     body: { padding: calmSpacing.comfortable, gap: calmSpacing.comfortable, paddingBottom: calmSpacing.generous },
     mapBox: {
-      height: 340,
       borderRadius: 16,
       overflow: "hidden",
       borderWidth: 1,

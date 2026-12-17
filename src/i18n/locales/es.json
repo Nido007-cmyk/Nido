@@ -2755,6 +2755,50 @@
       "where": "Licencia y créditos completos: openstreetmap.org/copyright",
       "pack": "Lo que dice el propio mapa:"
     },
-    "attribution": "© colaboradores de OpenStreetMap"
+    "attribution": "© colaboradores de OpenStreetMap",
+    "poi": {
+      "hospital": "Hospital",
+      "clinic": "Clínica o centro de salud",
+      "pharmacy": "Farmacia",
+      "defibrillator": "Desfibrilador (DEA)",
+      "police": "Policía",
+      "fire_station": "Bomberos",
+      "drinking_water": "Agua potable",
+      "shelter": "Refugio",
+      "assembly_point": "Punto de encuentro",
+      "toilets": "Baños",
+      "fuel": "Gasolinera",
+      "supermarket": "Supermercado"
+    },
+    "places": {
+      "title": "Lugares cerca",
+      "all": "Todos",
+      "needFix": "Cuando el GPS te ubique, aquí salen los lugares más cercanos.",
+      "none": "Este mapa no tiene ninguno de este tipo.",
+      "where": "a {{distance}} al {{cardinal}}",
+      "go": "Ir",
+      "goA11y": "Ir a {{name}}, a {{distance}} al {{cardinal}}",
+      "straightLine": "Las distancias son en línea recta. Para llegar, sigue las calles del mapa.",
+      "oldPack": "Este mapa no trae la lista de lugares. Los mapas nuevos sí."
+    },
+    "guide": {
+      "towards": "Vas hacia",
+      "distance": "a {{distance}} al {{cardinal}}",
+      "howTo": "Camina hacia donde apunta la flecha, por las calles del mapa.",
+      "noCompass": "Sin brújula: la flecha va con el norte arriba, como el mapa.",
+      "arrivedShort": "Ya llegaste",
+      "arrived": "Ya estás en {{name}}.",
+      "noFixShort": "Esperando a que el GPS te ubique.",
+      "noFix": "Vas hacia {{name}}. Esperando a que el GPS te ubique.",
+      "a11y": "Vas hacia {{name}}: a {{distance}} al {{cardinal}}.",
+      "show": "Ver en el mapa",
+      "stop": "Terminar"
+    },
+    "legend": {
+      "title": "Leyenda",
+      "you": "Tú (punto azul) y hacia dónde miras",
+      "goal": "El lugar al que vas",
+      "oldPack": "Este mapa es de una versión anterior: sus puntos solo tienen color. Los mapas nuevos añaden un símbolo a cada uno."
+    }
   }
 }
