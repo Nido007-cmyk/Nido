@@ -154,6 +154,18 @@ jobs:
           center="${PREFLIGHT_CENTER:-$(python3 -c "print(f'{($S_+$N_)/2},{($W_+$E_)/2}')")}"
           python3 scripts/map-pack-preflight.py --input "$W/area.geojsonseq" --bbox="$BBOX" \
             --center "$center" --out "$W/preflight" | tee "$W/preflight/summary.txt"
+          # El informe entero y las muestras también van al registro del
+          # run, para leerlos sin descargar el artefacto (JPEG en base64
+          # entre marcas, a lo sumo 1024 px).
+          echo "::group::preflight report.json"; cat "$W/preflight/report.json"; echo "::endgroup::"
+          for z in 12 14 16; do
+            f="$W/preflight/sample-z$z.png"; [[ -f "$f" ]] || continue
+            echo "::group::preflight sample-z$z.jpg base64"
+            echo "BEGIN-SAMPLE-z$z"
+            python3 -c "import sys,io,base64;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB');im.thumbnail((1024,1024));b=io.BytesIO();im.save(b,'JPEG',quality=85);print(base64.b64encode(b.getvalue()).decode())" "$f"
+            echo "END-SAMPLE-z$z"
+            echo "::endgroup::"
+          done
           {
             echo "### Revisión previa de $PACK_ID (constructor $(python3 -c "import json;print(json.load(open('$W/preflight/report.json'))['builder'])"))"
             echo '```json'
