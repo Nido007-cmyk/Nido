@@ -10,6 +10,7 @@
   "name": "Villa Prueba",
   "nido_format": "nido-map-pack",
   "nido_format_version": "1",
+  "nido_pois": "11",
   "osm_data_date": "2026-12-01",
   "source": "Datos sintéticos de prueba, no son de OpenStreetMap",
   "tile_count": "59",

@@ -44,3 +44,10 @@
 {"geometry": {"coordinates": [[[0.0118, 0.008], [0.0122, 0.008], [0.0122, 0.0084], [0.0118, 0.0084], [0.0118, 0.008]]], "type": "Polygon"}, "properties": {"amenity": "fire_station"}, "type": "Feature"}
 {"geometry": {"coordinates": [0.003, 0.007], "type": "Point"}, "properties": {"amenity": "drinking_water"}, "type": "Feature"}
 {"geometry": {"coordinates": [0.005, 0.005], "type": "Point"}, "properties": {"name": "No se dibuja", "shop": "bakery"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0075, 0.0068], "type": "Point"}, "properties": {"emergency": "defibrillator"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0045, 0.0072], "type": "Point"}, "properties": {"emergency": "assembly_point", "name": "Punto de Encuentro"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0175, 0.0055], "type": "Point"}, "properties": {"amenity": "shelter", "shelter_type": "basic_hut", "name": "Refugio Sintético"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.012, 0.0052], "type": "Point"}, "properties": {"amenity": "shelter", "shelter_type": "public_transport"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.005, 0.0085], "type": "Point"}, "properties": {"amenity": "toilets"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0145, 0.0048], "type": "Point"}, "properties": {"amenity": "fuel", "name": "Gasolinera Prueba"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0088, 0.0072], "type": "Point"}, "properties": {"shop": "supermarket", "name": "Súper Prueba"}, "type": "Feature"}

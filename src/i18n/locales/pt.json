@@ -2767,7 +2767,51 @@
       "where": "Licença e créditos completos: openstreetmap.org/copyright",
       "pack": "O que o próprio mapa diz:"
     },
-    "attribution": "© colaboradores do OpenStreetMap"
+    "attribution": "© colaboradores do OpenStreetMap",
+    "poi": {
+      "hospital": "Hospital",
+      "clinic": "Clínica ou posto de saúde",
+      "pharmacy": "Farmácia",
+      "defibrillator": "Desfibrilador (DEA)",
+      "police": "Polícia",
+      "fire_station": "Bombeiros",
+      "drinking_water": "Água potável",
+      "shelter": "Abrigo",
+      "assembly_point": "Ponto de encontro",
+      "toilets": "Banheiros",
+      "fuel": "Posto de combustível",
+      "supermarket": "Supermercado"
+    },
+    "places": {
+      "title": "Lugares por perto",
+      "all": "Todos",
+      "needFix": "Quando o GPS localizar você, os lugares mais próximos aparecem aqui.",
+      "none": "Este mapa não tem nenhum deste tipo.",
+      "where": "a {{distance}}, direção {{cardinal}}",
+      "go": "Ir",
+      "goA11y": "Ir para {{name}}, a {{distance}}, direção {{cardinal}}",
+      "straightLine": "As distâncias são em linha reta. Para chegar, siga as ruas do mapa.",
+      "oldPack": "Este mapa não traz a lista de lugares. Os mapas novos trazem."
+    },
+    "guide": {
+      "towards": "Indo para",
+      "distance": "a {{distance}}, direção {{cardinal}}",
+      "howTo": "Caminhe para onde a seta aponta, pelas ruas do mapa.",
+      "noCompass": "Sem bússola: a seta fica com o norte para cima, como o mapa.",
+      "arrivedShort": "Você chegou",
+      "arrived": "Você está em {{name}}.",
+      "noFixShort": "Esperando o GPS localizar você.",
+      "noFix": "Indo para {{name}}. Esperando o GPS localizar você.",
+      "a11y": "Indo para {{name}}: a {{distance}}, direção {{cardinal}}.",
+      "show": "Ver no mapa",
+      "stop": "Encerrar"
+    },
+    "legend": {
+      "title": "Legenda",
+      "you": "Você (ponto azul) e para onde está virado",
+      "goal": "O lugar para onde você vai",
+      "oldPack": "Este mapa é de uma versão anterior: seus pontos só têm cor. Os mapas novos põem um símbolo em cada um."
+    }
   },
   "downloadingNotice": {
     "title": "Baixando no NIDO",
