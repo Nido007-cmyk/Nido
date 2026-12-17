@@ -64,6 +64,7 @@ const CAR_KMH: Record<string, number> = {
   secondary_link: 40,
   tertiary_link: 35,
 };
+const FOOT_SIDE = new Set(["footway", "path", "cycleway", "track", "bridleway", "steps", "service", "pedestrian"]);
 /** A pie, 4,8 km/h; las escaleras, más despacio. */
 const FOOT_MPS = 1.35;
 const MAX_CAR_MPS = 100 / 3.6;
@@ -201,7 +202,16 @@ function canGo(g: StreetGraph, e: number, mode: TravelMode, forward: boolean): b
 /** Segundos para recorrer `meters` de un tramo. */
 export function edgeSeconds(g: StreetGraph, e: number, meters: number, mode: TravelMode): number {
   const cls = ROUTE_CLASSES[g.eClass[e]] ?? "residential";
-  if (mode === "foot") return meters / (cls === "steps" ? FOOT_MPS * 0.5 : FOOT_MPS);
+  if (mode === "foot") {
+    // Revisión con la red real de Tucson (2026-12-16): en el centro las
+    // aceras están dibujadas aparte, sin nombre, y la ruta a pie iba de
+    // acera en acera con 56 pasos «gira a la izquierda» sin calle. Un
+    // tramo peatonal o de servicio sin nombre cuesta un 20 % más: la ruta
+    // prefiere calles con nombre, que se pueden seguir y anunciar, y sigue
+    // usando sendas y atajos cuando ahorran camino de verdad.
+    const unnamedSide = g.eName[e] < 0 && FOOT_SIDE.has(cls);
+    return (meters / (cls === "steps" ? FOOT_MPS * 0.5 : FOOT_MPS)) * (unnamedSide ? 1.2 : 1);
+  }
   return meters / ((CAR_KMH[cls] ?? 30) / 3.6);
 }
 
@@ -563,6 +573,32 @@ function legPoints(g: StreetGraph, leg: Leg): Array<[number, number]> {
   return forward ? out : out.reverse();
 }
 
+const DIRECTIONS = new Set(["n", "s", "e", "w", "north", "south", "east", "west", "norte", "sur", "este", "oeste", "ne", "nw", "se", "sw"]);
+const ROAD_TYPES = new Set([
+  "road", "rd", "street", "st", "boulevard", "blvd", "avenue", "ave", "av", "drive", "dr", "lane", "ln", "way",
+  "place", "pl", "court", "ct", "parkway", "pkwy", "highway", "hwy", "calle", "avenida", "camino", "paseo", "rua",
+]);
+
+/** El nombre propio de una calle, sin dirección ni tipo: «W Speedway Blvd» → «speedway». */
+export function streetCore(name: string): string {
+  const words = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  const core = words.filter((w) => !DIRECTIONS.has(w) && !ROAD_TYPES.has(w));
+  return (core.length > 0 ? core : words).join(" ");
+}
+
+/** ¿La misma vía? Igual nombre, o igual nombre propio con otra dirección o tipo. */
+export function sameStreet(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return streetCore(a) === streetCore(b);
+}
+
 /** Qué maniobra es un giro de `delta` grados (positivo, a la derecha). */
 export function turnKind(delta: number): StepKind {
   const a = Math.abs(delta);
@@ -619,20 +655,34 @@ function assemble(g: StreetGraph, mode: TravelMode, legs: Leg[]): Route {
   if (points.length > 0) {
     steps.push({ kind: "depart", street: legs.length ? nameOf(legs[0]) : "", at: 0, lat: points[0].lat, lon: points[0].lon });
   }
+  let lastNamed = legs.length ? nameOf(legs[0]) : "";
   for (let i = 1; i < legs.length; i++) {
+    const prevName = nameOf(legs[i - 1]);
+    if (prevName) lastNamed = prevName;
     const idx = legStartIdx[i];
     if (idx <= 0 || idx >= points.length - 1) continue;
     const before = nameOf(legs[i - 1]);
     const after = nameOf(legs[i]);
     const delta = normDelta(headingFrom(points, idx, true) - headingFrom(points, idx, false));
     const kind = turnKind(delta);
-    // Seguir recto por la misma calle no es un paso.
-    if (kind === "straight" && (after === before || !after)) continue;
+    // Seguir recto por la misma calle no es un paso. Revisión con la red
+    // real de Tucson (2026-12-16): «West Speedway» → «East Speedway» y
+    // «South Freeway» → «North Freeway Road» son la misma vía con otro
+    // tramo de nombre; tampoco son un paso.
+    // Tras un tramo sin nombre (un enlace, un cruce partido), se compara
+    // con la última calle con nombre: «South Freeway Road» → enlace →
+    // «South Freeway» sigue siendo la misma vía.
+    const same = after === before || sameStreet(after, before || lastNamed);
+    if (kind === "straight" && (same || !after)) continue;
     // Un giro leve sin cambiar de calle es la curva de la calle.
-    if ((kind === "slight-left" || kind === "slight-right") && after === before) continue;
+    if ((kind === "slight-left" || kind === "slight-right") && same) continue;
     const prev = steps[steps.length - 1];
-    // Dos maniobras a menos de 8 m (un cruce partido en dos vértices) son una.
-    if (prev && prev.kind !== "depart" && points[idx].at - prev.at < 8) {
+    // Dos maniobras a menos de 8 m (un cruce partido en dos vértices) son
+    // una; y un giro a un tramo sin nombre seguido de otro a menos de 30 m
+    // (la entrada a una vía rápida) también: se dice el primero con la
+    // calle a la que lleva.
+    const gap = prev ? points[idx].at - prev.at : Infinity;
+    if (prev && prev.kind !== "depart" && (gap < 8 || (!prev.street && gap < 30))) {
       prev.street = after;
       continue;
     }
