@@ -224,7 +224,32 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   // minWidth: suelo para que la fila de acciones de ContactsTab no
   // exprima el nombre/estado hasta una columna de un carácter (los
   // botones no encogen; el texto es el único hijo flexible).
-  contactInfo: { flex: 1, minWidth: 150 },
+  contactInfo: { flex: 1, minWidth: 0 },
+  contactCard: {
+    alignSelf: "stretch",
+    gap: calmSpacing.cozy,
+    paddingVertical: calmSpacing.comfortable,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.default,
+  },
+  contactHeader: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
+  contactAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: k.fieldBg,
+  },
+  contactAvatarText: { ...typography.ui.title, color: colors.text.primary, fontWeight: "700" },
+  contactStatusRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  contactKey: { ...typography.ui.caption, color: colors.text.muted, fontFamily: "monospace" },
+  contactActions: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.tight },
+  contactDanger: { paddingTop: calmSpacing.tight },
+  contactBtnQuiet: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.border.default, minHeight: 48 },
+  contactBtnQuietText: { color: colors.text.primary },
+  contactBtnNoIndent: { marginLeft: 0, minHeight: 48 },
   contactName: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
   contactSub: { ...typography.ui.caption, color: colors.text.muted },
   chevron: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 20), color: colors.text.muted },
@@ -254,7 +279,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   secondaryBtnText: { ...typography.ui.body, color: colors.text.secondary },
   smallBtn: {
     backgroundColor: k.buttonPrimaryBg,
-    minHeight: 36,
+    minHeight: 48,
     justifyContent: "center",
     borderRadius: calmRadii.subtle,
     paddingVertical: calmSpacing.tight,

@@ -231,7 +231,7 @@ describe("NidoScreen · fila del contacto emparejado (defecto UI 0.1.147)", () =
     jest.clearAllMocks();
   });
 
-  it("offline y sin verificar: los seis botones, y la info con suelo y la fila con envoltura", async () => {
+  it("offline y sin verificar: los seis botones, el nombre en su cabecera y botones de 48 (0.1.150)", async () => {
     // El peor caso de la foto del dueño: contacto offline (sale
     // Connect) y sin verificar (sale Verify), más Block, Revoke,
     // Delete y Report — los seis botones a la vez.
@@ -242,22 +242,28 @@ describe("NidoScreen · fila del contacto emparejado (defecto UI 0.1.147)", () =
     for (const key of ["nido.connect", "nido.verify", "nido.block", "nido.revoke", "common.delete", "nido.report"]) {
       expect(screen.getByText(key)).toBeTruthy();
     }
-    // La guarda del defecto (jest no ejecuta Yoga: la aserción es de
-    // estilo/estructura): el bloque de texto (contactInfo) conserva
-    // flex 1 con un suelo de 150 y la fila (contactRowStatic) puede
-    // envolver, para que los botones bajen a una segunda línea en
-    // vez de exprimir el nombre a una columna de un carácter.
-    const chains = screen.getAllByText("Ana").map((n) => {
-      const info = n.parent;
-      const row = info?.parent;
-      return {
-        infoStyle: info ? StyleSheet.flatten(info.props.style) : undefined,
-        rowStyle: row ? StyleSheet.flatten(row.props.style) : undefined,
-      };
+    // 0.1.150 (foto del dueño: «mejora la forma de mostrar la información
+    // de contactos»): el nombre va en su propia cabecera, a todo el ancho
+    // menos la inicial, y los botones bajan a filas propias por grupos.
+    // jest no ejecuta Yoga: la guarda es de estructura y estilo.
+    const nameNode = screen.getAllByText("Ana").find((n) => {
+      const header = n.parent?.parent;
+      return header ? StyleSheet.flatten(header.props.style)?.flexDirection === "row" : false;
     });
-    const paired = chains.find((c) => c.rowStyle?.flexWrap === "wrap");
-    expect(paired).toBeTruthy();
-    expect(paired!.infoStyle?.flex).toBe(1);
-    expect(paired!.infoStyle?.minWidth).toBe(150);
+    expect(nameNode).toBeTruthy();
+    const info = StyleSheet.flatten(nameNode!.parent!.props.style);
+    expect(info?.flex).toBe(1);
+    const header = nameNode!.parent!.parent!;
+    // En la cabecera solo están la inicial y el bloque del nombre: ningún botón.
+    const headerText = JSON.stringify(header.props.children, (k, v) => (k === "_owner" ? undefined : v));
+    for (const key of ["nido.connect", "nido.verify", "nido.block", "nido.revoke", "nido.report"]) {
+      expect(headerText.includes(`"${key}"`)).toBe(false);
+    }
+    // Todos los botones de la tarjeta miden al menos 48.
+    for (const key of ["nido.connect", "nido.verify", "nido.block", "nido.revoke", "common.delete", "nido.report"]) {
+      let node = screen.getByText(key).parent;
+      while (node && StyleSheet.flatten(node.props.style)?.minHeight === undefined) node = node.parent;
+      expect(StyleSheet.flatten(node!.props.style)?.minHeight).toBeGreaterThanOrEqual(48);
+    }
   });
 });
