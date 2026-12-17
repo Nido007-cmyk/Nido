@@ -13,7 +13,7 @@
 <body>
 <h1>Privacy policy</h1>
 <p><em>Política de privacidad — versión en español más abajo.</em></p>
-<p>Last updated: 2026-12-15 (with 0.1.149). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/</p>
+<p>Last updated: 2026-12-16 (with 0.1.150). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/</p>
 <h2>Summary</h2>
 <p>NIDO runs on your phone. It has no accounts, no analytics, no advertising and no servers of its own. The project maintainers do not receive your chats, documents, notes, contacts or usage data, because the app never sends them anywhere.</p>
 <h2>What stays on your phone</h2>
@@ -27,9 +27,9 @@
 </ul>
 <p>Your chats, memory, documents and settings are stored in an encrypted database (SQLCipher), and the encryption key is kept in the Android Keystore. Downloaded AI models and knowledge packs are a different case: they are public files, not your data, so they are stored unencrypted in the app's private storage, where no other app can read them. Before a pack or a model is used, its integrity is checked against a pin: the signed catalog's, or the record written when the signed import door verified it. Android automatic cloud backup is disabled for the app.</p>
 <h2>When NIDO uses the network</h2>
-<p>NIDO never uses the internet except when you start a download:</p>
+<p>NIDO itself never uses the internet except when you start a download (the phone's own speech services are a separate case, covered under "Voice input" below):</p>
 <ul>
-<li><strong>AI models</strong>, fetched from Hugging Face.</li>
+<li><strong>AI models</strong>, fetched from Hugging Face. The Kokoro reading voice model is the one exception: it is fetched from a GitHub release of the kokoro-onnx project, and its voices from Hugging Face.</li>
 <li><strong>Knowledge packs and the built-in corpus</strong>, fetched from GitHub.</li>
 </ul>
 <p>Those services see your IP address and which file you requested, as with any download, and apply their own privacy policies. NIDO sends no account, identifier or content with the request. Every connection is recorded in the network log inside the app (Settings › Security and privacy › Security check and network log), so you can check this yourself. The log is kept in the encrypted database and survives restarts (the latest 500 entries); up to 0.1.61 it was only kept until the app closed. It never contains your content: only the server and path, size, time and result.</p>
@@ -49,15 +49,16 @@
 <p>Every local Wi-Fi connection also appears in the network log.</p>
 <h2>Voice input</h2>
 <p>If you download the Whisper speech model (about 148 MB, from Settings), dictation uses it first: the audio is recorded to a temporary file, turned into text on your phone and deleted after the session, and never leaves the phone. Without that model, by default, voice dictation only works with a speech recognizer that runs on your phone (Android 12 or later, when the phone has one), so the audio never leaves it. If your phone only has the system speech service (Google's or the manufacturer's), dictation stays off unless you turn off Settings › Voice › "On-device recognition only". That service may send your audio over the internet and process it according to its own policy.</p>
-<p>Reading answers aloud uses your phone's system voice engine. NIDO skips the voices the engine marks as network voices and prefers the ones that run on the phone. Not every engine says which is which: with one that doesn't, the voice it uses may send the text over the internet.</p>
+<p>Conversation mode (the Conversation chip in the chat) uses this same dictation, with the same rules: it listens, stops recording by itself when you finish speaking, answers out loud and listens again, and it adds no network use of its own. It never listens while it speaks, and it stops when you tap End, say "stop", stay silent twice in a row, leave the chat or the app, or when an answer needs a tap on the screen. If you end it while it is still starting to listen, the recording that was about to start is stopped and its audio deleted.</p>
+<p>Read aloud uses the Kokoro voice if you download it (Settings › Voice: the Kokoro model, about 177 MB, and the voice for your language, about half a megabyte): the text is turned into sound on your phone and never leaves it. Without it, or when it does not fit in the memory free at that moment, or when it fails, read aloud uses the system voice. NIDO skips the voices the engine marks as network voices and prefers the ones that run on the phone. Not every engine says which is which: with one that doesn't, the voice it uses may send the text over the internet (Settings › Voice explains how NIDO chooses among its voices).</p>
 <h2>Permissions</h2>
 <ul>
 <li><strong>Bluetooth and nearby devices</strong>: pairing and messaging between phones.</li>
-<li><strong>Internet</strong>: the downloads you start (AI models and knowledge packs). This is the permission that lets NIDO reach the internet at all, and those downloads are the only thing it is used for. Android grants it at install, with no dialog.</li>
+<li><strong>Internet</strong>: the downloads you start (AI models, knowledge packs and offline maps). This is the permission that lets NIDO reach the internet at all, and those downloads are the only thing it is used for. Android grants it at install, with no dialog.</li>
 <li><strong>Network state and local Wi-Fi</strong>: reading the state of the network and joining the local multicast group, so two NIDOs on the same Wi-Fi or hotspot can find each other for the backup route above. Android grants these at install too, with no dialog.</li>
 <li><strong>Display over other apps is blocked</strong>: on Android 12 and later NIDO asks the system to hide other apps' overlays while it is on screen, so nobody can draw a fake button over a confirmation.</li>
-<li><strong>Location</strong> (on older Android versions): required by Android to scan for Bluetooth devices. NIDO does not read your location.</li>
-<li><strong>Microphone</strong>: voice input, only while you hold dictation open.</li>
+<li><strong>Location, only while Map and compass is open</strong>: to show where you are on a map you downloaded. NIDO uses the phone's GPS by satellite only: it asks for no network location and no assisted-GPS data. Your position stays in memory on the phone while that screen is open: it is not sent anywhere, not saved and not written to any log. You can refuse it and still use the downloaded maps and the compass. On older Android versions (10 and 11, and earlier), Android also requires this permission to scan for Bluetooth devices; there NIDO does not read your location for Bluetooth.</li>
+<li><strong>Microphone</strong>: voice input, only while you hold dictation open, or while conversation mode is on and NIDO is listening (never while it speaks).</li>
 <li><strong>Camera, only if you turn it on in CPR practice</strong>: to measure the rate of your chest compressions on a cushion or manikin. Each frame is reduced on the spot to a few numbers (how much the picture moved) and dropped. No image is stored, shown or sent, and the camera turns off when the practice stops.</li>
 <li><strong>Notifications</strong>: reminders, the optional daily summary, and a notice when a NIDO message arrives with the app in the background. None of them shows on the lock screen: you see them after unlocking the phone. The message notice never shows who wrote or what: only "New NIDO message".</li>
 <li><strong>Exact alarms</strong>: so a reminder fires at the time you set, not when Android finds it convenient. Android asks you to allow this in its own settings screen.</li>
@@ -87,7 +88,7 @@
 <p>Changes to this policy are made in this file and recorded in the repository history. Questions or reports: open an issue at https://github.com/Nido007-cmyk/Nido/issues, or follow <a href="https://github.com/Nido007-cmyk/Nido/blob/main/SECURITY.md">SECURITY.md</a> for security matters.</p>
 <hr />
 <h1>Política de privacidad</h1>
-<p>Última actualización: 2026-12-15 (con la 0.1.149). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/</p>
+<p>Última actualización: 2026-12-16 (con la 0.1.150). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/</p>
 <h2>Resumen</h2>
 <p>NIDO funciona en tu teléfono. No tiene cuentas, ni analítica, ni publicidad, ni servidores propios. Quienes mantienen el proyecto no reciben tus chats, documentos, notas, contactos ni datos de uso, porque la app no los envía a ningún lado.</p>
 <h2>Qué se queda en tu teléfono</h2>
@@ -101,9 +102,9 @@
 </ul>
 <p>Tus chats, tu memoria, tus documentos y tus ajustes se guardan en una base de datos cifrada (SQLCipher), y la clave de cifrado se guarda en el Keystore de Android. Los modelos de IA y los packs de conocimiento descargados son otra cosa: son archivos públicos, no datos tuyos, así que se guardan sin cifrar en el almacenamiento privado de la app, donde ninguna otra app puede leerlos. Antes de usar un pack o un modelo, su integridad se comprueba contra un pin: el del catálogo firmado, o el asiento que se escribió cuando la puerta de importación firmada lo verificó. El respaldo automático en la nube de Android está desactivado para la app.</p>
 <h2>Cuándo usa NIDO la red</h2>
-<p>NIDO nunca usa internet salvo cuando tú inicias una descarga:</p>
+<p>NIDO por su cuenta nunca usa internet salvo cuando tú inicias una descarga (los servicios de voz del propio teléfono son otro caso, explicado abajo en «Entrada por voz»):</p>
 <ul>
-<li><strong>Modelos de IA</strong>, desde Hugging Face.</li>
+<li><strong>Modelos de IA</strong>, desde Hugging Face. La excepción es el modelo de la voz de lectura Kokoro: se baja de una release del proyecto kokoro-onnx en GitHub, y sus voces, de Hugging Face.</li>
 <li><strong>Paquetes de conocimiento y el corpus integrado</strong>, desde GitHub.</li>
 </ul>
 <p>Esos servicios ven tu dirección IP y qué archivo pediste, como en cualquier descarga, y aplican sus propias políticas de privacidad. NIDO no envía ninguna cuenta, identificador ni contenido con la petición. Cada conexión queda anotada en el registro de red dentro de la app (Ajustes › Seguridad y privacidad › Comprobación de seguridad y registro de red), para que puedas comprobarlo. El registro se guarda en la base cifrada y sobrevive a los reinicios (las últimas 500 entradas); hasta 0.1.61 solo duraba hasta cerrar la app. Nunca contiene tu contenido: solo el servidor y la ruta, el tamaño, la hora y el resultado.</p>
@@ -123,14 +124,16 @@
 <p>Cada conexión por Wi-Fi local también aparece en el registro de red.</p>
 <h2>Entrada por voz</h2>
 <p>Si descargas el modelo de voz Whisper (unos 148 MB, desde Ajustes), el dictado lo usa primero: el audio se graba en un archivo temporal, se pasa a texto en tu teléfono y se borra al terminar la sesión, y nunca sale del teléfono. Sin ese modelo, por defecto, el dictado solo funciona con un reconocedor de voz que trabaja en tu teléfono (Android 12 o posterior, si el teléfono lo tiene), así que el audio no sale de él. Si tu teléfono solo tiene el servicio de voz del sistema (de Google o del fabricante), el dictado queda apagado salvo que apagues Ajustes › Voz › «Solo reconocimiento en el teléfono». Ese servicio puede mandar tu audio a internet y tratarlo según su propia política.</p>
+<p>El modo conversación (el chip Conversación del chat) usa este mismo dictado, con las mismas reglas: escucha, deja de grabar solo cuando terminas de hablar, responde en voz alta y vuelve a escuchar, y no usa la red por su cuenta. Nunca escucha mientras habla, y se cierra cuando tocas Terminar, dices «terminar», te quedas callado dos veces seguidas, sales del chat o de la app, o una respuesta necesita un toque en la pantalla. Si la cierras mientras aún empieza a escuchar, la grabación que iba a empezar se para y su audio se borra.</p>
+<p>La lectura en voz alta usa la voz Kokoro si la descargas (Ajustes › Voz: el modelo Kokoro, unos 177 MB, y la voz de tu idioma, de medio mega): el texto se convierte en sonido en tu teléfono y nunca sale de él. Sin ella, o si no cabe en la memoria libre en ese momento, o si falla, la lectura usa la voz del sistema. NIDO descarta las voces que el motor marca como de red y prefiere las que funcionan en el teléfono. No todos los motores dicen cuál es cuál: con uno que no lo dice, la voz que use puede mandar el texto a internet (Ajustes › Voz explica cómo elige NIDO entre sus voces).</p>
 <h2>Permisos</h2>
 <ul>
 <li><strong>Bluetooth y dispositivos cercanos</strong>: emparejar y enviar mensajes entre teléfonos.</li>
-<li><strong>Internet</strong>: las descargas que inicias (modelos de IA y paquetes de conocimiento). Es el permiso que permite a NIDO llegar a internet, y solo se usa para esas descargas. Android lo concede al instalar, sin diálogo.</li>
+<li><strong>Internet</strong>: las descargas que inicias (modelos de IA, paquetes de conocimiento y mapas sin red). Es el permiso que permite a NIDO llegar a internet, y solo se usa para esas descargas. Android lo concede al instalar, sin diálogo.</li>
 <li><strong>Estado de la red y Wi-Fi local</strong>: leer el estado de la red y unirse al grupo multicast local, para que dos NIDO en el mismo Wi-Fi o punto de acceso puedan encontrarse por la ruta de respaldo. Android también los concede al instalar, sin diálogo.</li>
 <li><strong>Superposiciones bloqueadas</strong>: en Android 12 y posteriores NIDO pide al sistema ocultar las capas de otras apps mientras está en pantalla, para que nadie pueda dibujar un botón falso sobre una confirmación.</li>
-<li><strong>Ubicación</strong> (en versiones antiguas de Android): Android la exige para buscar dispositivos Bluetooth. NIDO no lee tu ubicación.</li>
-<li><strong>Micrófono</strong>: entrada por voz, solo mientras dictas.</li>
+<li><strong>Ubicación, solo con Mapa y brújula abierto</strong>: para mostrar dónde estás en un mapa que descargaste. NIDO usa el GPS del teléfono solo por satélites: no pide ubicación por red ni datos de GPS asistido. Tu posición se queda en la memoria del teléfono mientras esa pantalla está abierta: no se envía a ningún sitio, no se guarda y no se escribe en ningún registro. Puedes negarla y seguir usando los mapas descargados y la brújula. En versiones antiguas de Android (10 y 11, y anteriores), Android además exige este permiso para buscar dispositivos Bluetooth; ahí NIDO no lee tu ubicación para el Bluetooth.</li>
+<li><strong>Micrófono</strong>: entrada por voz, solo mientras dictas, o con el modo conversación abierto mientras NIDO te escucha (nunca mientras habla).</li>
 <li><strong>Cámara, solo si la activas en la práctica de RCP</strong>: para medir el ritmo de tus compresiones sobre un cojín o un maniquí. Cada fotograma se reduce al momento a unos pocos números (cuánto se movió la imagen) y se descarta. Ninguna imagen se guarda, se muestra ni se envía, y la cámara se apaga cuando la práctica se detiene.</li>
 <li><strong>Notificaciones</strong>: recordatorios, el resumen diario si lo activas y un aviso cuando llega un mensaje NIDO con la app en segundo plano. Ninguno sale en la pantalla de bloqueo: los ves al desbloquear el teléfono. El aviso de mensaje nunca muestra quién escribe ni qué: solo «Nuevo mensaje NIDO».</li>
 <li><strong>Alarmas exactas</strong>: para que un recordatorio suene a la hora que fijaste, no cuando Android lo crea oportuno. Android te pide permitirlo en su propia pantalla de ajustes.</li>
