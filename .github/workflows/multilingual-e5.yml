@@ -320,7 +320,7 @@ jobs:
             exit 0
           fi
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" \
+            gh release create "$RELEASE_TAG" --draft --prerelease --target "$GITHUB_SHA" \
               --title "Knowledge packs v2 (multilingual search)" \
               --notes "Draft. Multilingual search model and Vital pack v2. Not used by any released app version yet."
           fi
