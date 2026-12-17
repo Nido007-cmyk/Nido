@@ -67,7 +67,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "4"
+BUILDER_VERSION = "5"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -105,9 +105,62 @@ PATHS = {"track", "path", "footway", "cycleway", "bridleway", "steps"}
 
 GREEN_TAGS = {
     "landuse": {"grass", "meadow", "recreation_ground", "village_green", "cemetery", "allotments"},
-    "leisure": {"park", "garden", "nature_reserve", "pitch", "playground"},
-    "natural": {"grassland", "heath", "scrub"},
+    "leisure": {"park", "garden", "nature_reserve", "pitch", "playground", "golf_course", "dog_park"},
+    "natural": {"grassland"},
 }
+
+# Constructor 5 (el dueño: «calidad como Google Maps o superior»): zonas de
+# uso del suelo con colores suaves, como en los mapas de siempre. Cada zona
+# se dibuja bajo los parques y el agua. Un hospital o una escuela dibujados
+# como área pintan su recinto además de su símbolo.
+LANDUSE = {
+    "residential": (236, 233, 227),
+    "commercial": (247, 233, 230),
+    "retail": (247, 233, 230),
+    "industrial": (234, 230, 238),
+    "railway": (234, 230, 238),
+    "education": (252, 244, 214),
+    "health": (250, 229, 229),
+    "military": (240, 226, 222),
+    "scrub": (229, 233, 210),
+    "sand": (243, 236, 214),
+    "rock": (232, 228, 222),
+    "farmland": (240, 238, 216),
+    "parking": (236, 234, 238),
+}
+LANDUSE_TAGS = [
+    ("landuse", {"residential": "residential", "commercial": "commercial", "retail": "retail",
+                 "industrial": "industrial", "railway": "railway", "military": "military",
+                 "farmland": "farmland", "orchard": "farmland", "vineyard": "farmland",
+                 "education": "education"}),
+    ("amenity", {"school": "education", "university": "education", "college": "education",
+                 "kindergarten": "education", "hospital": "health", "clinic": "health",
+                 "parking": "parking"}),
+    ("natural", {"scrub": "scrub", "heath": "scrub", "sand": "sand", "bare_rock": "rock", "scree": "rock"}),
+]
+
+
+def landuse_kind(tags: dict) -> str | None:
+    for key, table in LANDUSE_TAGS:
+        k = table.get(tags.get(key))
+        if k:
+            return k
+    return None
+
+
+# Nombres de zonas (parques y agua) en su color, desde zoom 14.
+AREA_LABEL_MIN_ZOOM = 14
+AREA_LABEL_SIZE = 19
+PARK_LABEL = (46, 110, 60)
+WATER_LABEL = (42, 98, 150)
+# Escudos de carretera (ref: «I 10», «AZ 77») en autopistas y vías rápidas.
+SHIELD_CLASSES = {"motorway", "trunk", "primary"}
+SHIELD_SIZE = 17
+SHIELD_REPEAT_PX = 1400
+# Flechas de sentido único desde zoom 16.
+ONEWAY_MIN_ZOOM = 16
+ONEWAY_ARROW = (130, 130, 140)
+SHIELD_INK = (40, 46, 60)
 FOREST_TAGS = {"landuse": {"forest"}, "natural": {"wood"}}
 WATER_AREA = {"natural": {"water", "bay"}, "landuse": {"reservoir", "basin"}, "waterway": {"riverbank", "dock"}}
 WATER_LINES = {"river": 10, "canal": 8, "stream": 4, "ditch": 2, "drain": 2}
@@ -270,6 +323,8 @@ def load_features(path: str, bbox: tuple) -> list:
             gtype = geom.get("type")
             tags = feat.get("properties") or {}
             cls = classify(tags, gtype)
+            if not cls and gtype in ("Polygon", "MultiPolygon") and landuse_kind(tags):
+                cls = ("landuse", landuse_kind(tags))
             if not cls:
                 continue
             layer, kind = cls
@@ -296,13 +351,39 @@ def load_features(path: str, bbox: tuple) -> list:
             if fb[2] < bx0 or fb[0] > bx1 or fb[3] < by0 or fb[1] > by1:
                 continue
             name = str(tags.get("name") or "")
+            extra = {}
+            if layer == "road":
+                ow = tags.get("oneway")
+                implied = kind in ("motorway", "motorway_link") or tags.get("junction") in ("roundabout", "circular")
+                if ow in ("yes", "true", "1") or (implied and ow not in ("no", "false", "0")):
+                    extra["oneway"] = 1
+                elif ow == "-1":
+                    extra["oneway"] = -1
+                if tags.get("ref"):
+                    extra["ref"] = str(tags["ref"])
+            if layer in ("green", "water", "forest") and tags.get("leisure") in ("park", "garden", "nature_reserve"):
+                extra["label"] = "park"
+            if layer == "water" and name:
+                extra["label"] = "water"
             rank = 0.0
             if layer == "place":
                 try:
                     rank = -float(str(tags.get("population", "0")).replace(" ", "").replace(",", ""))
                 except ValueError:
                     rank = 0.0
-            out.append(Feature(layer, kind, parts, fb, name, rank))
+            out.append(Feature(layer, kind, parts, fb, name, rank, extra))
+            # Constructor 5: el recinto de un hospital, una escuela, un
+            # barrio o un polígono industrial, como zona de color.
+            if gtype in ("Polygon", "MultiPolygon"):
+                lu = landuse_kind(tags)
+                if lu and layer not in ("water", "forest", "green", "building"):
+                    lparts = parts
+                    if layer in ("place", "poi"):
+                        if gtype == "Polygon":
+                            lparts = [[_ring(r) for r in coords]]
+                        else:
+                            lparts = [[_ring(r) for r in poly] for poly in coords]
+                    out.append(Feature("landuse", lu, lparts, fb, name, 0.0))
     return out
 
 
@@ -488,6 +569,94 @@ def _straight_runs(line: list, max_turn: float = math.radians(22)) -> list:
     return runs
 
 
+def area_labels(features: list, z: int, font_path: str, space: LabelSpace) -> list:
+    """Nombres de parques y de agua en su color, si la zona es mayor que el nombre."""
+    if z < AREA_LABEL_MIN_ZOOM:
+        return []
+    world = TILE * 2 ** z
+    measure = ImageDraw.Draw(Image.new("L", (1, 1)))
+    font = font_for(font_path, AREA_LABEL_SIZE)
+    cands = []
+    for f in features:
+        kind = f.extra.get("label") if f.extra else None
+        if not kind or not f.name.strip():
+            continue
+        x0, y0, x1, y1 = f.bbox
+        w, h = (x1 - x0) * world, (y1 - y0) * world
+        cands.append((-(w * h), f.name.strip(), kind, f, w, h))
+    cands.sort(key=lambda c: (c[0], c[1]))
+    placed: list = []
+    for _area, name, kind, f, w, h in cands:
+        l, t, r, b = measure.textbbox((0, 0), name, font=font, stroke_width=3)
+        tw, th = r - l, b - t
+        if tw > w * 0.9 or th > h * 0.9:
+            continue
+        ring = f.rings[0][0] if isinstance(f.rings[0][0], list) else f.rings[0]
+        cx, cy = _centroid(ring)
+        px, py = cx * world, cy * world
+        poly = _corners(px, py, tw + 8, th + 6, 0.0)
+        if not space.free(poly):
+            continue
+        space.take(poly)
+        placed.append((name, px, py, AREA_LABEL_SIZE, _aabb(poly), PARK_LABEL if kind == "park" else WATER_LABEL))
+    return placed
+
+
+def shield_text(ref: str) -> str:
+    """«I 10;US 89» → «I-10»: la primera, con guion entre letras y número."""
+    first = ref.split(";")[0].strip()
+    m = re.fullmatch(r"([A-Za-z]{1,4})\s*-?\s*(\d+[A-Za-z]?)", first)
+    return f"{m.group(1).upper()}-{m.group(2)}" if m else first[:8]
+
+
+def shield_labels(features: list, z: int, font_path: str, space: LabelSpace) -> list:
+    """Escudos con el número de la carretera, a lo largo de autopistas y vías rápidas."""
+    world = TILE * 2 ** z
+    measure = ImageDraw.Draw(Image.new("L", (1, 1)))
+    font = font_for(font_path, SHIELD_SIZE)
+    cands = []
+    for f in features:
+        if f.layer != "road" or f.kind not in SHIELD_CLASSES or z < ROADS[f.kind][0] + 1:
+            continue
+        ref = f.extra.get("ref") if f.extra else None
+        if not ref:
+            continue
+        for line in f.rings:
+            pts = [(x * world, y * world) for (x, y) in line]
+            segs = [math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1)]
+            total = sum(segs)
+            if total < 60:
+                continue
+            # Puntos a lo largo de la vía (no en sus extremos), cada ~SHIELD_REPEAT_PX.
+            n = max(1, int(total // SHIELD_REPEAT_PX))
+            for k in range(n):
+                target = total * (k + 0.5) / n
+                walked = 0.0
+                for i, sl in enumerate(segs):
+                    if walked + sl >= target and sl > 0:
+                        t = (target - walked) / sl
+                        cands.append((-ROADS[f.kind][3], shield_text(ref),
+                                      pts[i][0] + t * (pts[i + 1][0] - pts[i][0]),
+                                      pts[i][1] + t * (pts[i + 1][1] - pts[i][1])))
+                        break
+                    walked += sl
+    cands.sort(key=lambda c: (c[0], c[1], c[2], c[3]))
+    done: dict = {}
+    placed: list = []
+    for _rank, text, px, py in cands:
+        if any(math.hypot(px - ox, py - oy) < SHIELD_REPEAT_PX for ox, oy in done.get(text, ())):
+            continue
+        l, t, r, b = measure.textbbox((0, 0), text, font=font)
+        w, h = r - l + 12, b - t + 8
+        poly = _corners(px, py, w + 4, h + 4, 0.0)
+        if not space.free(poly):
+            continue
+        space.take(poly)
+        done.setdefault(text, []).append((px, py))
+        placed.append((text, px, py, w, h, _aabb(poly)))
+    return placed
+
+
 def street_labels(features: list, z: int, font_path: str, space: LabelSpace) -> list:
     """Nombres de calles a lo largo de la calle (zoom 15 o más), sin solaparse."""
     if z < STREET_LABEL_MIN_ZOOM:
@@ -548,6 +717,32 @@ def street_labels(features: list, z: int, font_path: str, space: LabelSpace) -> 
 def width_at(base16: float, z: int) -> float:
     """Ancho de línea en px de tesela: base a z16, la mitad por nivel hacia afuera, con mínimo."""
     return max(1.0, base16 * (2 ** ((z - 16) * 0.6)))
+
+
+def draw_oneway_arrows(draw, line: list, direction: int, z: int) -> None:
+    """Pequeñas flechas en el sentido de la calle, cada ~140 px de tesela."""
+    step = 140 * SS
+    half = 5 * SS
+    carried = step / 2
+    for i in range(len(line) - 1):
+        (x0, y0), (x1, y1) = line[i], line[i + 1]
+        seg = math.hypot(x1 - x0, y1 - y0)
+        if seg == 0:
+            continue
+        ux, uy = (x1 - x0) / seg, (y1 - y0) / seg
+        if direction < 0:
+            ux, uy = -ux, -uy
+        t = carried
+        while t < seg:
+            cx, cy = x0 + (x1 - x0) * (t / seg), y0 + (y1 - y0) * (t / seg)
+            tip = (cx + ux * half, cy + uy * half)
+            back = (cx - ux * half, cy - uy * half)
+            nx, ny = -uy * half * 0.7, ux * half * 0.7
+            draw.line([back, tip], fill=ONEWAY_ARROW, width=max(1, SS))
+            draw.line([(tip[0] - ux * half * 0.8 + nx, tip[1] - uy * half * 0.8 + ny), tip,
+                       (tip[0] - ux * half * 0.8 - nx, tip[1] - uy * half * 0.8 - ny)], fill=ONEWAY_ARROW, width=max(1, SS))
+            t += step
+        carried = t - seg
 
 
 _STREET_IMG_CACHE: dict = {}
@@ -617,9 +812,12 @@ def draw_glyph(draw, glyph: str, cx: float, cy: float, r: float) -> None:
 
 
 def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: list, font_path: str,
-                street_lbls: list | None = None, poi_lbls: list | None = None) -> bytes:
+                street_lbls: list | None = None, poi_lbls: list | None = None,
+                area_lbls: list | None = None, shield_lbls: list | None = None) -> bytes:
     street_lbls = street_lbls or []
     poi_lbls = poi_lbls or []
+    area_lbls = area_lbls or []
+    shield_lbls = shield_lbls or []
     n = 2 ** z
     size = TILE * SS
     scale = size * n                      # normalizado -> px del lienzo
@@ -637,12 +835,15 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
     def tiny(f) -> bool:
         return (f.bbox[2] - f.bbox[0]) * scale < 2 and (f.bbox[3] - f.bbox[1]) * scale < 2
 
-    def fill_areas(layer: str, color, outline=None):
+    def fill_kind(layer: str, kind: str, color):
+        fill_areas(layer, color, only_kind=kind)
+
+    def fill_areas(layer: str, color, outline=None, only_kind=None):
         mask = Image.new("L", (size, size), 0)
         md = ImageDraw.Draw(mask)
         any_drawn = False
         for f in chosen:
-            if f.layer != layer or tiny(f):
+            if f.layer != layer or tiny(f) or (only_kind is not None and f.kind != only_kind):
                 continue
             for poly in f.rings:
                 if len(poly[0]) < 3:
@@ -661,6 +862,12 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
                             if len(poly[0]) >= 3:
                                 draw.line(pts(poly[0]) + [pts(poly[0])[0]], fill=outline, width=max(1, SS))
 
+    if z >= 10:
+        for lk in ("farmland", "scrub", "sand", "rock", "residential", "commercial", "retail", "industrial",
+                   "railway", "military", "education", "health", "parking"):
+            if lk == "parking" and z < 15:
+                continue
+            fill_kind("landuse", lk, LANDUSE[lk])
     fill_areas("green", GREEN)
     fill_areas("forest", FOREST)
     fill_areas("water", WATER)
@@ -699,6 +906,14 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
         for line in f.rings:
             draw.line(pts(line), fill=ROADS[f.kind][2], width=max(1, round(w)), joint="curve")
 
+    if z >= ONEWAY_MIN_ZOOM:
+        for f in roads:
+            d = f.extra.get("oneway") if f.extra else None
+            if not d or f.kind.startswith("motorway"):
+                continue
+            for line in f.rings:
+                draw_oneway_arrows(draw, pts(line), d, z)
+
     if z >= POI_MIN_ZOOM:
         r = POI_HALF * SS
         for f in chosen:
@@ -722,6 +937,21 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
         draw_x = round(px * SS - ox - im.width / 2)
         draw_y = round(py * SS - oy - im.height / 2)
         img.paste(im, (draw_x, draw_y), im)
+
+    for name, px, py, fsize, box, color in area_lbls:
+        if not text_box_hits(box):
+            continue
+        font = font_for(font_path, fsize * SS)
+        draw.text((px * SS - ox, py * SS - oy), name, font=font, fill=color, anchor="mm",
+                  stroke_width=3 * SS, stroke_fill=HALO)
+
+    for text, px, py, w, h, box in shield_lbls:
+        if not text_box_hits(box):
+            continue
+        cx, cy = px * SS - ox, py * SS - oy
+        draw.rounded_rectangle((cx - w * SS / 2, cy - h * SS / 2, cx + w * SS / 2, cy + h * SS / 2),
+                               radius=4 * SS, fill=HALO, outline=SHIELD_INK, width=2 * SS)
+        draw.text((cx, cy), text, font=font_for(font_path, SHIELD_SIZE * SS), fill=SHIELD_INK, anchor="mm")
 
     for group in (labels, poi_lbls):
         for name, px, py, fsize, box in group:
@@ -934,11 +1164,13 @@ def build(args) -> dict:
         space = LabelSpace()
         labels = place_labels(feats, z, font_path, space)
         plabels = poi_labels(feats, z, font_path, space)
+        shields = shield_labels(feats, z, font_path, space)
+        alabels = area_labels(feats, z, font_path, space)
         slabels = street_labels(feats, z, font_path, space)
         x0, y0, x1, y1 = tile_range(bbox, z)
         for tx in range(x0, x1 + 1):
             for ty in range(y0, y1 + 1):
-                png = render_tile(z, tx, ty, feats, idx, labels, font_path, slabels, plabels)
+                png = render_tile(z, tx, ty, feats, idx, labels, font_path, slabels, plabels, alabels, shields)
                 row = (2 ** z) - 1 - ty   # TMS
                 db.execute("INSERT INTO tiles VALUES (?, ?, ?, ?)", (z, tx, row, png))
                 digest.update(f"{z}/{tx}/{ty}:".encode() + hashlib.sha256(png).digest())

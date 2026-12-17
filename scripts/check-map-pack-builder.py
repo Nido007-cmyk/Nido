@@ -243,7 +243,8 @@ def main() -> int:
         for (data,) in db.execute("SELECT tile_data FROM tiles WHERE zoom_level = 16"):
             img = Image.open(io.BytesIO(data)).convert("RGB")
             colors.update(c for _, c in img.getcolors(maxcolors=1 << 16) or [])
-        for name, rgb in (("agua", (170, 211, 223)), ("parque", (205, 230, 192)), ("carretera primaria", (245, 199, 126))):
+        for name, rgb in (("agua", (170, 211, 223)), ("parque", (205, 230, 192)), ("carretera primaria", (245, 199, 126)),
+                          ("zona escolar", (252, 244, 214)), ("zona residencial", (236, 233, 227))):
             check(rgb in colors, f"a zoom 16 no aparece {name}")
         # Constructor 3: nombres de calles a lo largo de la calle desde zoom 15.
         import importlib.util
@@ -256,6 +257,14 @@ def main() -> int:
             names = {lbl[0] for lbl in mod.street_labels(feats, z, mod.DEFAULT_FONT, mod.LabelSpace())}
             check({"Avenida Mayor", "Calle Larga"} <= names, f"zoom {z}: faltan nombres de calles ({sorted(names)})")
         check(mod.street_labels(feats, 14, mod.DEFAULT_FONT, mod.LabelSpace()) == [], "a zoom 14 no van nombres de calles")
+        # Constructor 5: zonas de color, nombres de parques y agua, escudos.
+        kinds = {f.kind for f in feats if f.layer == "landuse"}
+        check({"residential", "education", "industrial", "scrub"} <= kinds, f"zonas de uso del suelo: {sorted(kinds)}")
+        areas = {lbl[0] for lbl in mod.area_labels(feats, 16, mod.DEFAULT_FONT, mod.LabelSpace())}
+        check("Lago Sintético" in areas, f"falta el nombre del lago ({sorted(areas)})")
+        shields = {lbl[0] for lbl in mod.shield_labels(feats, 14, mod.DEFAULT_FONT, mod.LabelSpace())}
+        check(shields == {"I-10"}, f"escudos: {sorted(shields)}")
+        check(mod.shield_text("I 10;US 89") == "I-10" and mod.shield_text("AZ 77") == "AZ-77", "shield_text")
         db.close()
 
     if failures:
