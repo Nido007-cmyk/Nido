@@ -169,6 +169,25 @@ describe("pestaña Emergencia (0.1.55)", () => {
     expect(es[0].name).toBe("Alemania");
     expect(es.map((r) => r.code)).toContain("ES");
   });
+
+  it("0.1.150: en inglés la etiqueta va sin «the» y la lista se ordena por ella", async () => {
+    const { emergencyRegions, countryLabel } = await import("./packFacts");
+    const en = emergencyRegions("en", regions, facts);
+    for (const r of en) expect(r.label).not.toMatch(/^the\s/i);
+    const labels = en.map((r) => r.label);
+    expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b, "en")));
+    const us = en.find((r) => r.code === "US");
+    if (us) {
+      // El nombre para frases conserva el artículo; la etiqueta no.
+      expect(us.label).toBe(countryLabel(us.name, "en"));
+      expect(us.label.startsWith("United")).toBe(true);
+    }
+    expect(countryLabel("the United States", "en")).toBe("United States");
+    expect(countryLabel("The Bahamas", "en")).toBe("Bahamas");
+    expect(countryLabel("Thailand", "en")).toBe("Thailand");
+    // En español y portugués el nombre ya es una etiqueta: no se toca.
+    expect(countryLabel("the X", "es")).toBe("the X");
+  });
 });
 
 describe("líneas de crisis (familia crisis.*): el consumidor que faltaba", () => {

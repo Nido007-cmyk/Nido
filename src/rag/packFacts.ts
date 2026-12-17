@@ -510,13 +510,30 @@ export function emergencyCard(code: string, lang: FactLang, regions: PackRegion[
   };
 }
 
-/** Countries that have at least one verified number, sorted by their name in `lang`. */
-export function emergencyRegions(lang: FactLang, regions: PackRegion[], facts: PackFact[]): Array<{ code: string; name: string }> {
+/**
+ * 0.1.150 (foto del dueño): el nombre de un país como etiqueta, sin el
+ * artículo que el pack guarda para usarlo dentro de una frase en inglés
+ * («the United States»). En un botón o una lista se lee «United States»,
+ * y la lista se ordena por la U, no por la T.
+ */
+export function countryLabel(name: string, lang: FactLang): string {
+  return lang === "en" ? name.replace(/^the\s+/i, "") : name;
+}
+
+/** Countries that have at least one verified number, sorted by their label in `lang`. */
+export function emergencyRegions(
+  lang: FactLang,
+  regions: PackRegion[],
+  facts: PackFact[],
+): Array<{ code: string; name: string; label: string }> {
   const covered = new Set(facts.filter((f) => f.key.startsWith("emergency.")).map((f) => f.region));
   return regions
     .filter((r) => covered.has(r.code))
-    .map((r) => ({ code: r.code, name: r.names[lang] ?? r.names.en ?? r.code }))
-    .sort((a, b) => a.name.localeCompare(b.name, lang));
+    .map((r) => {
+      const name = r.names[lang] ?? r.names.en ?? r.code;
+      return { code: r.code, name, label: countryLabel(name, lang) };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label, lang));
 }
 
 // ---------------------------------------------------------------------------
