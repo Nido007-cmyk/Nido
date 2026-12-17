@@ -82,6 +82,49 @@ internal object RamMonitorCore {
   }
 
   /**
+   * 0.1.150 (el dueño: «verifica que NIDO lee bien todos los datos
+   * técnicos del equipo»): una lista de CPU del kernel («0-3,6,7») a sus
+   * números. Sirve para /sys/devices/system/cpu/possible (cuántos núcleos
+   * tiene el chip, aunque algunos estén apagados ahora) y para
+   * related_cpus de cada política de frecuencia. Lo que no se entiende se
+   * ignora; nunca lanza.
+   */
+  fun parseCpuList(text: String?): List<Int> {
+    if (text.isNullOrBlank()) return emptyList()
+    val out = sortedSetOf<Int>()
+    for (raw in text.trim().split(',', ' ', '\n', '\t')) {
+      val part = raw.trim()
+      if (part.isEmpty()) continue
+      val dash = part.indexOf('-')
+      if (dash > 0) {
+        val a = part.substring(0, dash).toIntOrNull() ?: continue
+        val b = part.substring(dash + 1).toIntOrNull() ?: continue
+        if (a < 0 || b < a || b - a > 1023) continue
+        for (i in a..b) out.add(i)
+      } else {
+        val v = part.toIntOrNull() ?: continue
+        if (v >= 0 && v < 4096) out.add(v)
+      }
+    }
+    return out.toList()
+  }
+
+  /**
+   * La frecuencia máxima (kHz) de cada núcleo de 0 a cores-1. Primero la
+   * de cada núcleo (cpuN/cpufreq); si un núcleo está apagado y no la
+   * tiene, la de su política (policyM/related_cpus), que sigue ahí. 0 si
+   * no hay ninguna.
+   */
+  fun maxFreqsKHz(cores: Int, perCore: Map<Int, Long>, policies: List<Pair<List<Int>, Long>>): List<Long> {
+    val byPolicy = HashMap<Int, Long>()
+    for ((cpus, khz) in policies) if (khz > 0) for (c in cpus) byPolicy[c] = khz
+    return (0 until cores.coerceIn(0, 4096)).map { i ->
+      val own = perCore[i] ?: 0L
+      if (own > 0) own else byPolicy[i] ?: 0L
+    }
+  }
+
+  /**
    * Las cadenas imprimibles (ASCII 0x20..0x7e) de un tombstone
    * binario: cada corrida de 6 o más caracteres, una por línea,
    * hasta [maxChars] de salida — señal, mensaje de abort,

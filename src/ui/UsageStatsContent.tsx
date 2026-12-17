@@ -19,7 +19,17 @@ import { llamaEngine } from "../inference/LlamaEngine";
 import { MODEL_CATALOG, RAM_BUDGET_BYTES, STORAGE_BUDGET_BYTES } from "../models/manifest";
 import { SYSTEM_HEADROOM_BYTES } from "../inference/ramBudget";
 import { ModelManager } from "../models/ModelManager";
-import { getMemoryInfo, getDeviceTotalRamBytes, getDeviceRamInfo, getCpuMaxFreqsKHz, type DeviceRamInfo } from "ram-monitor";
+import {
+  getMemoryInfo,
+  getDeviceTotalRamBytes,
+  getDeviceRamInfo,
+  getCpuMaxFreqsKHz,
+  getDeviceIdentity,
+  type DeviceIdentity,
+  type DeviceRamInfo,
+} from "ram-monitor";
+import { abiLabel, acceleratorLabels, androidLabel, chipLabel, deviceLabel } from "./deviceIdentityLabel";
+import type { BackendDeviceLike } from "../inference/accelGate";
 import { advertisedRamGb } from "./deviceRamLabel";
 import { cpuClusters, formatCpuClusters } from "../inference/cpuTopology";
 import { useTheme } from "./theme";
@@ -90,6 +100,10 @@ export function UsageStatsContent() {
   const [deviceTotalRam, setDeviceTotalRam] = useState(0);
   // 0.1.118: la ficha del aparato (RAM anunciada, usable y swap).
   const [ramInfo, setRamInfo] = useState<DeviceRamInfo | null>(null);
+  // 0.1.150: equipo, chip, Android y arquitectura; y el disco total.
+  const [identity, setIdentity] = useState<DeviceIdentity | null>(null);
+  const [diskTotal, setDiskTotal] = useState(0);
+  const [accelDevices, setAccelDevices] = useState<BackendDeviceLike[]>([]);
   // 0.1.121: los núcleos del procesador agrupados por frecuencia.
   // Auditoría 2026-12-15 (MA8): se guardan los núcleos y la etiqueta se
   // arma al pintar, con el separador decimal del idioma actual.
@@ -150,6 +164,12 @@ export function UsageStatsContent() {
         } catch {
           freeBytes = 0;
         }
+        try {
+          const total = await FileSystem.getTotalDiskCapacityAsync();
+          if (!cancelled && Number.isFinite(total) && total > 0) setDiskTotal(total);
+        } catch {
+          /* sin lectura: la fila no sale */
+        }
 
         // 0.1.118: «Datos de la app» enseñaba el modelo de búsqueda
         // (el resto del catálogo). Los datos de verdad — la base cifrada
@@ -175,10 +195,19 @@ export function UsageStatsContent() {
       setDeviceTotalRam(getDeviceTotalRamBytes());
       setRamInfo(getDeviceRamInfo());
       setCpuClusterList(cpuClusters(getCpuMaxFreqsKHz()));
+      setIdentity(getDeviceIdentity());
     } catch {
       // Not linked
     }
 
+    void llamaEngine
+      .listBackendDevices()
+      .then((d) => {
+        if (!cancelled) setAccelDevices(d);
+      })
+      .catch(() => {
+        /* sin lista: la fila no sale */
+      });
     pollMemory();
     void pollStorage();
     const interval = setInterval(pollMemory, 3000);
@@ -296,6 +325,10 @@ export function UsageStatsContent() {
             value={formatGB(appPeakRss, lang)}
             highlight={withinRamLimit ? kc.accentText : kc.dangerText}
           />
+          {identity ? <TelemetryRow label={t("usageStats.device")} value={deviceLabel(identity)} /> : null}
+          {identity && chipLabel(identity) ? <TelemetryRow label={t("usageStats.chip")} value={chipLabel(identity) as string} /> : null}
+          {identity ? <TelemetryRow label={t("usageStats.android")} value={androidLabel(identity)} /> : null}
+          {identity && abiLabel(identity) ? <TelemetryRow label={t("usageStats.abi")} value={abiLabel(identity) as string} /> : null}
           <TelemetryRow
             label={t("usageStats.deviceRam")}
             value={
@@ -310,6 +343,15 @@ export function UsageStatsContent() {
             }
           />
           {cpuLabel ? <TelemetryRow label={t("usageStats.cpu")} value={cpuLabel} /> : null}
+          {acceleratorLabels(accelDevices, (k) => t(k)).map((label, i) => (
+            <TelemetryRow key={`accel${i}`} label={t("usageStats.accel")} value={label} />
+          ))}
+          {diskTotal > 0 ? (
+            <TelemetryRow
+              label={t("usageStats.disk")}
+              value={t("usageStats.diskValue", { free: formatGB(storage.freeDeviceBytes, lang), total: formatGB(diskTotal, lang) })}
+            />
+          ) : null}
           {ramInfo && ramInfo.swapTotalBytes > 0 ? (
             <TelemetryRow
               label={t("usageStats.swap")}
