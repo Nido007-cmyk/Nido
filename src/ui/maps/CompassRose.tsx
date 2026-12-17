@@ -14,7 +14,7 @@ import { cardinalOf } from "../../maps/heading";
  * que la N señale siempre el norte (verdadero cuando hay posición para
  * corregir la declinación; magnético si no). El mapa va con el norte arriba.
  *
- * 0.1.150 (fotos del dueño, Tab A9+): las letras seguían la escala de letra
+ * 0.1.151 (fotos del dueño, Tab A9+): las letras seguían la escala de letra
  * del sistema dentro de un círculo fijo y se amontonaban en el centro, sobre
  * la aguja. Ahora la rosa es un dibujo con medidas propias del círculo:
  * - cada letra tiene su caja con las dos coordenadas fijadas, en el borde,

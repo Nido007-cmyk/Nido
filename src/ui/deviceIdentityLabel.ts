@@ -8,7 +8,7 @@ import type { DeviceIdentity } from "ram-monitor";
 import { selectGpuDevice, selectHexagonDevice, type BackendDeviceLike } from "../inference/accelGate";
 
 /**
- * 0.1.150 (el dueño: «verifica que NIDO lee bien todos los datos técnicos
+ * 0.1.151 (el dueño: «verifica que NIDO lee bien todos los datos técnicos
  * del equipo»): cómo se enseña la ficha del equipo. Se dice lo que el
  * sistema informa, tal cual; no se adivina el nombre comercial del chip.
  */

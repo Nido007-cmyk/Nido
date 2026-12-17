@@ -25,7 +25,7 @@ import i18n from "../i18n";
  * activos en un Set, no handles, y el primer release dejaba caer el
  * bloqueo a media descarga del gemelo).
  *
- * 0.1.150 (pasada del dueño en la Tab A9+, «si se cierra el app se corta»):
+ * 0.1.151 (pasada del dueño en la Tab A9+, «si se cierra el app se corta»):
  * junto al wake lock, el servicio en primer plano «Descargando en NIDO»
  * (dataSync) con la misma cuenta: arranca con la primera descarga y para
  * con la última, para que salir de la app no corte la descarga.

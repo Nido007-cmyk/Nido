@@ -39,7 +39,7 @@ class DownloadWakeLockModule : Module() {
       AnswerKeepAliveService.start(context.applicationContext, title, text, channelName)
     }
 
-    // 0.1.150: «Descargando en NIDO» mientras haya descargas (dataSync).
+    // 0.1.151: «Descargando en NIDO» mientras haya descargas (dataSync).
     Function("startDownloading") { title: String, text: String, channelName: String ->
       val context = appContext.reactContext ?: return@Function false
       DownloadKeepAliveService.start(context.applicationContext, title, text, channelName)

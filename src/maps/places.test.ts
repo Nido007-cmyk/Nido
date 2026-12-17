@@ -3,7 +3,7 @@
  * Copyright (c) 2026 NIDO contributors
  * See LICENSE file for details.
  *
- * Mapas sin red, «Lugares cerca» (0.1.150, pasada del dueño en la Tab A9+).
+ * Mapas sin red, «Lugares cerca» (0.1.151, pasada del dueño en la Tab A9+).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";

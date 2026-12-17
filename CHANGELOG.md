@@ -4,6 +4,69 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.151-alpha - 2026-12-17
+
+The map becomes a full offline map: street names, places near you,
+search and routes on foot or by car, worked out on the phone. Plus the
+fixes found by using 0.1.150 on a tablet.
+
+- **A new map of Tucson** (OpenStreetMap data of 2026-12-16, about
+  266 MB). Street names run along each street, with road numbers in
+  shields (I-10, AZ-77) and small arrows on one-way streets. Areas have
+  soft colours: neighbourhoods, shops, industry, schools, hospital
+  grounds and desert. Parks and lakes show their names. It has 789 help
+  points, each with its own symbol and its name: hospitals, clinics,
+  pharmacies, defibrillators, police, fire stations, drinking water,
+  toilets, fuel stations and supermarkets. A legend under the map says
+  what each symbol is.
+- **Places near you.** The nearest of each kind, with its distance and
+  direction. Go marks it on the map.
+- **Routes on foot or by car, offline.** NIDO finds the fastest route
+  along the streets, keeping to one-way streets when driving, draws it
+  on the map and gives step by step directions with the street names
+  ("In 120 m, turn right onto Speedway Blvd"), plus the time and
+  distance left. If you leave the route, it works out a new one. It can
+  say each step aloud. There is no traffic information. Your position,
+  the place you are going to and the route stay on the phone, in memory
+  while the guidance is on: nothing is sent or saved.
+- **Search the map, offline.** Find a help point by its name or its kind
+  ("hospital", "water") or a street by its name. Press and hold a spot
+  on the map to go there.
+- **If you downloaded Tucson with 0.1.150**, that map keeps working
+  offline. The map screen says there is a new version and offers to
+  update it when you have a connection.
+- **Downloads keep going when you switch apps.** While a model, a pack
+  or a map downloads, a notification says "Downloading in NIDO", and the
+  download continues if you leave the app.
+- **Read aloud in the language of the text.** An answer in Spanish is
+  read with the Spanish voice even if the app is in English. If the
+  NIDO voice is installed and the system voice reads instead, NIDO says
+  why, once: not enough free memory, two failures in a row, it could not
+  open, or there is no NIDO voice for that language.
+- **More about your device** in Usage and performance: the device, its
+  chip, the Android version, the architecture, free and total storage,
+  and the graphics or AI accelerators the engine sees, with whether NIDO
+  uses them. The processor line now counts every core of the chip, also
+  the ones Android has switched off to save battery.
+
+Fixes:
+
+- The compass rose letters no longer pile up in the middle with large
+  text.
+- The country in the Emergency header no longer reads "the United ..."
+  cut short.
+- Source names under an answer wrap instead of being cut.
+- The RAM and storage figures at the bottom of the menu are never cut
+  with large text.
+- Catalog descriptions show in the app's language and without an
+  approximate size next to the exact one; the setup's level names are
+  translated.
+- A NIDO messages contact shows the name on top, the key on its own line
+  and the buttons grouped below.
+- If Android no longer shows its location dialog, NIDO explains what to
+  turn on in Settings and opens Settings only when you tap the button,
+  instead of jumping there without warning.
+
 ## 0.1.150-alpha - 2026-12-16
 
 Three new things you can do without a network, and a new model for

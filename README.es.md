@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.150-alpha"><img alt="Versión: 0.1.150-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.150--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.151-alpha"><img alt="Versión: 0.1.151-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.151--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -156,10 +156,22 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   una brújula con el norte verdadero; la posición vive en memoria y
   nunca se envía, guarda ni registra. El primer mapa descargable es
   Tucson, Arizona (datos de OpenStreetMap, dibujado por NIDO, unos
-  237 MB), comprobado contra el catálogo firmado antes de abrirse.
+  266 MB), comprobado contra el catálogo firmado antes de abrirse.
   Funciona con TalkBack.
 - **Gemma 4 E2B** (0.1.150): el modelo pequeño de Google para el
   teléfono, para teléfonos medianos (6 GB de RAM o más), unos 2,8 GB.
+- **Un mapa sin red completo** (0.1.151): nombres de calles, escudos
+  de carretera, flechas de sentido único y zonas de color; puntos de
+  ayuda con su símbolo y su nombre, y una leyenda; lugares cerca;
+  búsqueda por nombre o por tipo, o manteniendo pulsado un punto; rutas
+  a pie o en coche por las calles, con indicaciones paso a paso,
+  recálculo y pasos en voz alta si quieres. Todo se calcula en el
+  teléfono: tu posición, el destino y la ruta no se envían ni se
+  guardan. Sin información de tráfico.
+- **Las descargas siguen aunque cambies de app** (0.1.151): un aviso
+  «Descargando en NIDO» mientras baja un modelo, un paquete o un mapa.
+- **Leer en voz alta en el idioma del texto** (0.1.151), y NIDO dice
+  por qué cuando lee la voz del sistema en vez de la voz NIDO.
 - **Auditoría de lo que hace cada función** (0.1.149): «tengo una
   emergencia» da el texto seguro fijo con el número de tu región; las
   tareas programadas vencidas se ejecutan y «Parar» las corta; un
@@ -453,7 +465,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.150-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.150-alpha).
+   [versión v0.1.151-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.151-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y

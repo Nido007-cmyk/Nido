@@ -20,7 +20,7 @@ import android.os.IBinder
 import android.os.Looper
 
 /**
- * DownloadKeepAliveService — 0.1.150 (pasada del dueño en la Tab A9+): «si
+ * DownloadKeepAliveService — 0.1.151 (pasada del dueño en la Tab A9+): «si
  * se cierra el app se corta». Al salir de NIDO durante la descarga de un
  * mapa, Android congelaba o cerraba la app y la descarga se paraba.
  *

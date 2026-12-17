@@ -124,7 +124,7 @@ export function DrawerFooterStats() {
           una fila: la cifra se cortaba («3.3..») y la barra desaparecía.
           Ahora cada medida va en dos líneas: etiqueta y cifra arriba, la
           barra debajo a todo el ancho.
-          0.1.150 (foto del dueño, 2026-12-16): aun así, con la letra del
+          0.1.151 (foto del dueño, 2026-12-16): aun así, con la letra del
           sistema grande «RAM (NIDO)» y la cifra no cabían juntas y la
           cifra se recortaba por los dos lados («.3 GiB / 3...»). La fila
           ahora envuelve: si no caben, la cifra baja ENTERA a la línea de
@@ -208,7 +208,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.caption,
     color: colors.text.muted,
     fontVariant: ["tabular-nums"],
-    // 0.1.119: la cifra ya no comparte fila con la barra. 0.1.150: no
+    // 0.1.119: la cifra ya no comparte fila con la barra. 0.1.151: no
     // encoge para hacerle sitio a la etiqueta (se recortaba); si no
     // cabe, la fila envuelve y la cifra pasa entera a su propia línea.
     flexShrink: 0,

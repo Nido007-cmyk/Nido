@@ -129,7 +129,7 @@ describe("límites y distancias", () => {
   });
 });
 
-describe("teselas nítidas en pantallas densas (0.1.150)", () => {
+describe("teselas nítidas en pantallas densas (0.1.151)", () => {
   const base = { centerX: 1000, centerY: 1000, width: 400, height: 800, tileSize: 256, minDataZoom: 10, maxDataZoom: 16, tilePixels: 512 };
   it("a 1,5 px por punto basta el nivel redondeado", () => {
     expect(visibleTiles({ ...base, zoom: 15.4, pixelRatio: 1.5 })[0].z).toBe(15);

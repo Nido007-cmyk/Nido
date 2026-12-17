@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.150-alpha"><img alt="Version: 0.1.150-alpha" src="https://img.shields.io/badge/version-0.1.150--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.151-alpha"><img alt="Version: 0.1.151-alpha" src="https://img.shields.io/badge/version-0.1.151--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -133,10 +133,22 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   from the phone's GPS (satellites only), its accuracy and altitude,
   and a compass with true north; the position stays in memory and is
   never sent, saved or logged. The first downloadable map is Tucson,
-  Arizona (OpenStreetMap data, drawn by NIDO, about 237 MB), checked
+  Arizona (OpenStreetMap data, drawn by NIDO, about 266 MB), checked
   against the signed catalog before it opens. Works with TalkBack.
 - **Gemma 4 E2B** (0.1.150): Google's smaller on-device model, for
   mid-range phones (6 GB of RAM or more), about 2.8 GB.
+- **A full offline map** (0.1.151): street names, road shields,
+  one-way arrows and coloured areas; help points with their own symbols
+  and names, and a legend; places near you; search by name or kind, or
+  press and hold a spot; routes on foot or by car along the streets,
+  with step by step directions, re-routing and optional spoken steps.
+  All of it is worked out on the phone: your position, the destination
+  and the route are not sent or saved. No traffic information.
+- **Downloads keep going when you switch apps** (0.1.151): a
+  "Downloading in NIDO" notification while a model, pack or map
+  downloads.
+- **Read aloud in the language of the text** (0.1.151), and NIDO says
+  why when the system voice reads instead of the NIDO voice.
 - **A full audit of what each feature does** (0.1.149): "I have an
   emergency" gets the fixed safe text with your region's number;
   overdue scheduled tasks run and Stop cuts them; a daily reminder
@@ -422,7 +434,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.150-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.150-alpha).
+   [v0.1.151-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.151-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4

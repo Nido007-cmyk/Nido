@@ -171,7 +171,7 @@ export function useGeo(active: boolean): GeoState {
       // M-6 (auditoría en solo lectura, 2026-12-16): con la aproximada dada
       // y la precisa en «no volver a preguntar», Android ya no enseña el
       // diálogo: solo los ajustes de la app lo arreglan.
-      // 0.1.150 (pasada del dueño en la Tab A9+: «dio un error, cerró el
+      // 0.1.151 (pasada del dueño en la Tab A9+: «dio un error, cerró el
       // app, pero cuando la abrí funcionó»): aquí se abrían los ajustes sin
       // aviso, y salir de golpe de NIDO a Ajustes parecía un cierre. El
       // informe de fallos del aparato no registra ninguna muerte del

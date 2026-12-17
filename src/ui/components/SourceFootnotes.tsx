@@ -147,7 +147,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
               accessibilityState={{ expanded: isExpanded }}
               hitSlop={4}
             >
-              {/* 0.1.150 (foto del dueño, Tab A9+ con letra grande): el
+              {/* 0.1.151 (foto del dueño, Tab A9+ con letra grande): el
                   número, el porcentaje y la flecha compartían fila con el
                   título en 220 px fijos, y al título le quedaban unos 70 px:
                   Android partía «Severe bleeding» a mitad de palabra

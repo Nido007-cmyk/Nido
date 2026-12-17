@@ -43,7 +43,7 @@ export function stopAnsweringKeepAlive(): void {
 }
 
 /**
- * 0.1.150: «Descargando en NIDO» (servicio en primer plano dataSync) mientras
+ * 0.1.151: «Descargando en NIDO» (servicio en primer plano dataSync) mientras
  * haya descargas, para que salir de la app no las corte. false si no se pudo.
  */
 export function startDownloadKeepAlive(title: string, text: string, channelName: string): boolean {

@@ -151,10 +151,10 @@ describe("DrawerFooterStats · cifra entera y barra visible (0.1.119)", () => {
   });
 });
 
-// 0.1.150 (foto del dueño, Tab A9+ con letra grande, 2026-12-16): la cifra
+// 0.1.151 (foto del dueño, Tab A9+ con letra grande, 2026-12-16): la cifra
 // de la RAM seguía recortándose por los dos lados («.3 GiB / 3...») porque
 // iba a una línea y encogía para dejar sitio a «RAM (NIDO)».
-describe("DrawerFooterStats · la cifra nunca se recorta (0.1.150)", () => {
+describe("DrawerFooterStats · la cifra nunca se recorta (0.1.151)", () => {
   const { DrawerFooterStats } = require("./DrawerFooterStats");
   const flat = (node: any) =>
     Object.assign({}, ...(Array.isArray(node.props.style) ? node.props.style.flat() : [node.props.style]));

@@ -182,7 +182,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
             connecting === `paired:${c.pkHex.toLowerCase()}`;
           return (
             <View key={c.pkHex} style={styles.contactCard}>
-              {/* Foto del dueño (0.1.150): la tarjeta tenía el nombre en una
+              {/* Foto del dueño (0.1.151): la tarjeta tenía el nombre en una
                   columna estrecha y seis botones alrededor. Ahora: cabecera
                   con inicial, nombre y estado; la clave en su línea; y los
                   botones por grupos (usar, gestionar, quitar), a lo ancho. */}

@@ -53,7 +53,7 @@ export interface TileMapViewProps {
   attribution: string;
   onOpenCredits: () => void;
   /**
-   * 0.1.150, «Lugares cerca»: el lugar al que se va. Se marca con un anillo
+   * 0.1.151, «Lugares cerca»: el lugar al que se va. Se marca con un anillo
    * rojo y una línea roja desde la posición (nunca azul: azul es «tú»).
    */
   target?: Place | null;

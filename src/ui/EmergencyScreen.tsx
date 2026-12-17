@@ -113,7 +113,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const fallbackPick = fallback.find((e) => e.code === code) ?? null;
   const showInstallWarning = data !== null && !hasPack && (packsUnreadable || bundledPacksFailed());
   const countryName = card?.name ?? countries.find((c) => c.code === code)?.name ?? code ?? "";
-  // 0.1.150 (foto del dueño): en el botón y la lista va la etiqueta sin
+  // 0.1.151 (foto del dueño): en el botón y la lista va la etiqueta sin
   // artículo («United States», no «the United ...» cortado).
   const countryShort = countryLabel(countryName, lang);
 
@@ -472,7 +472,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     countryBtn: {
       // Auditoría 0.1.146 (D-01): 48, la zona táctil que la app promete.
       minHeight: 48,
-      // 0.1.150: con letra grande el país ocupa hasta dos líneas en vez de
+      // 0.1.151: con letra grande el país ocupa hasta dos líneas en vez de
       // cortarse; el título conserva al menos la mitad de la fila.
       maxWidth: "50%",
       paddingVertical: 6,

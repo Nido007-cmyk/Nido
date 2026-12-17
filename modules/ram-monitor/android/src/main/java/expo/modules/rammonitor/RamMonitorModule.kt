@@ -152,7 +152,7 @@ class RamMonitorModule : Module() {
     // política de presión. El nivel sale del intent pegajoso
     // ACTION_BATTERY_CHANGED (sin receptor registrado, sin permisos);
     // el modo de ahorro, de PowerManager. levelPct -1 = sin lectura.
-    // 0.1.150: fabricante, modelo, chip, Android y arquitecturas.
+    // 0.1.151: fabricante, modelo, chip, Android y arquitecturas.
     Function("getDeviceIdentity") {
       readDeviceIdentity()
     }
@@ -425,7 +425,7 @@ class RamMonitorModule : Module() {
   }
 
   private fun readCpuMaxFreqsKHz(): List<Long> {
-    // 0.1.150: availableProcessors() cuenta solo los núcleos encendidos
+    // 0.1.151: availableProcessors() cuenta solo los núcleos encendidos
     // ahora; con alguno apagado por ahorro, la ficha decía «6 núcleos» en
     // un chip de 8. Se cuentan los del chip (possible) y, para un núcleo
     // apagado sin su cpufreq, se usa la frecuencia de su política.
@@ -454,7 +454,7 @@ class RamMonitorModule : Module() {
   }
 
   /**
-   * 0.1.150: la ficha del equipo para «Uso y rendimiento»: fabricante y
+   * 0.1.151: la ficha del equipo para «Uso y rendimiento»: fabricante y
    * modelo, chip (Android 12+ lo dice: SOC_MANUFACTURER y SOC_MODEL), la
    * versión de Android y las arquitecturas que el sistema admite. Todo de
    * Build: sin permisos y sin red.

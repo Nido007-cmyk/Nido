@@ -3,7 +3,7 @@
  * Copyright (c) 2026 NIDO contributors
  * See LICENSE file for details.
  *
- * 0.1.150 (foto del dueño): «~237MB» en la descripción y «226 MiB» en el
+ * 0.1.151 (foto del dueño): «~237MB» en la descripción y «226 MiB» en el
  * botón para el mismo archivo. Las descripciones se muestran sin su nota de
  * tamaño y en el idioma de la app.
  */

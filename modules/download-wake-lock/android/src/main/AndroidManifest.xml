@@ -8,7 +8,7 @@
   <!-- 0.1.55: «NIDO está respondiendo…» (AnswerKeepAliveService). -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-  <!-- 0.1.150: «Descargando en NIDO» (DownloadKeepAliveService). -->
+  <!-- 0.1.151: «Descargando en NIDO» (DownloadKeepAliveService). -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
   <application>
     <service

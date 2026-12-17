@@ -170,7 +170,7 @@ describe("pestaña Emergencia (0.1.55)", () => {
     expect(es.map((r) => r.code)).toContain("ES");
   });
 
-  it("0.1.150: en inglés la etiqueta va sin «the» y la lista se ordena por ella", async () => {
+  it("0.1.151: en inglés la etiqueta va sin «the» y la lista se ordena por ella", async () => {
     const { emergencyRegions, countryLabel } = await import("./packFacts");
     const en = emergencyRegions("en", regions, facts);
     for (const r of en) expect(r.label).not.toMatch(/^the\s/i);

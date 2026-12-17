@@ -7,7 +7,7 @@
 import type { VoiceUsed } from "./tts";
 
 /**
- * 0.1.150 (pasada del dueño): con la voz NIDO (Kokoro) instalada, si una
+ * 0.1.151 (pasada del dueño): con la voz NIDO (Kokoro) instalada, si una
  * lectura sonaba con la voz del sistema no había forma de saber por qué, y
  * parecía que Kokoro no hacía nada. Al tocar «Escuchar», el chat dice una
  * vez por motivo y por sesión por qué sonó la voz del sistema. Sin la voz

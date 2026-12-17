@@ -252,7 +252,7 @@ export function clearCrashReport(): void {
   }
 }
 
-/** 0.1.150: fabricante, modelo, chip, Android y arquitecturas (Build). */
+/** 0.1.151: fabricante, modelo, chip, Android y arquitecturas (Build). */
 export interface DeviceIdentity {
   manufacturer: string;
   model: string;

@@ -100,7 +100,7 @@ export function UsageStatsContent() {
   const [deviceTotalRam, setDeviceTotalRam] = useState(0);
   // 0.1.118: la ficha del aparato (RAM anunciada, usable y swap).
   const [ramInfo, setRamInfo] = useState<DeviceRamInfo | null>(null);
-  // 0.1.150: equipo, chip, Android y arquitectura; y el disco total.
+  // 0.1.151: equipo, chip, Android y arquitectura; y el disco total.
   const [identity, setIdentity] = useState<DeviceIdentity | null>(null);
   const [diskTotal, setDiskTotal] = useState(0);
   const [accelDevices, setAccelDevices] = useState<BackendDeviceLike[]>([]);
