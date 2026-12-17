@@ -2862,6 +2862,10 @@
         "arrive": "Você chega ao destino",
         "arriveNamed": "Você chega a {{street}}"
       }
+    },
+    "permission": {
+      "settingsTitle": "Falta a localização precisa",
+      "settingsBody": "O Android não deixa mais o NIDO perguntar de novo. Em Configurações, toque em Permissões, depois em Localização, escolha «Permitir só durante o uso do app» e ative «Usar local exato». Depois volte ao NIDO."
     }
   },
   "downloadingNotice": {

@@ -217,6 +217,18 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     [remove, t, lang]
   );
 
+  // 0.1.150: si Android ya no enseña su diálogo, se explica qué tocar en
+  // Ajustes y se abre solo si la persona quiere (antes NIDO saltaba a
+  // Ajustes sin aviso y parecía que se cerraba).
+  const askLocation = useCallback(async () => {
+    const result = await geo.requestPermission();
+    if (result !== "needs-settings") return;
+    Alert.alert(t("mapScreen.permission.settingsTitle"), t("mapScreen.permission.settingsBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("mapScreen.action.openAppSettings"), onPress: geo.openAppSettings },
+    ]);
+  }, [geo, t]);
+
   const copyCoords = useCallback(async () => {
     if (!geo.fix) return;
     try {
@@ -246,11 +258,11 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const statusAction = (() => {
     switch (geo.status) {
       case "need-permission":
-        return { label: t("mapScreen.action.allow"), onPress: () => void geo.requestPermission() };
+        return { label: t("mapScreen.action.allow"), onPress: () => void askLocation() };
       case "approximate-only":
         return geo.preciseBlocked
           ? { label: t("mapScreen.action.openAppSettings"), onPress: geo.openAppSettings }
-          : { label: t("mapScreen.action.allowPrecise"), onPress: () => void geo.requestPermission() };
+          : { label: t("mapScreen.action.allowPrecise"), onPress: () => void askLocation() };
       case "blocked":
         return { label: t("mapScreen.action.openAppSettings"), onPress: geo.openAppSettings };
       case "gps-off":
