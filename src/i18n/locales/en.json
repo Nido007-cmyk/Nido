@@ -2862,6 +2862,13 @@
         "arrive": "You arrive at the destination",
         "arriveNamed": "You arrive at {{street}}"
       }
+    },
+    "search": {
+      "placeholder": "Search for a place or a street",
+      "hint": "Type a name (\"hospital\", \"water\", a street) or press and hold a spot on the map to go there.",
+      "none": "Nothing with that name on this map.",
+      "street": "Street",
+      "pin": "Point on the map"
     }
   },
   "downloadingNotice": {

@@ -5,7 +5,7 @@
  */
 
 import React, { useMemo, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Pressable } from "../components/Pressable";
 import { useTheme } from "../theme";
@@ -19,6 +19,7 @@ import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
 import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
 import { remainingSeconds, type RouteStep, type TravelMode } from "../../maps/routing";
 import type { NavState } from "./useNavigation";
+import { searchMap, type SearchHit } from "../../maps/search";
 
 /**
  * Mapas sin red, 0.1.150 (pasada del dueño en la Tab A9+: «dónde están las
@@ -300,6 +301,85 @@ export function PlacesCard({
   );
 }
 
+/**
+ * Buscar un lugar o una calle del mapa, sin red. Al elegir un resultado,
+ * empieza la guía hacia él (ruta por calles si el pack la trae).
+ */
+export function SearchCard({
+  places,
+  streets,
+  fix,
+  lang,
+  onNeedStreets,
+  onPick,
+}: {
+  places: readonly Place[];
+  streets: ReadonlyArray<{ name: string; lat: number; lon: number }>;
+  fix: { latitude: number; longitude: number } | null;
+  lang: DisplayLang;
+  onNeedStreets?: () => void;
+  onPick: (hit: SearchHit) => void;
+}) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  const { t } = useTranslation();
+  const [q, setQ] = useState("");
+  const hits = useMemo(
+    () =>
+      searchMap(q, places, streets, (k) => t(`mapScreen.poi.${k}`), fix ? { lat: fix.latitude, lon: fix.longitude } : null),
+    [q, places, streets, fix?.latitude, fix?.longitude, t],
+  );
+  return (
+    <View style={styles.card} testID="map-search">
+      <TextInput
+        value={q}
+        onChangeText={setQ}
+        onFocus={onNeedStreets}
+        placeholder={t("mapScreen.search.placeholder")}
+        placeholderTextColor={colors.text.secondary}
+        accessibilityLabel={t("mapScreen.search.placeholder")}
+        style={styles.searchInput}
+        returnKeyType="search"
+        autoCorrect={false}
+      />
+      {hits.map((h, i) => {
+        const title = h.name || t(`mapScreen.poi.${h.kind}`);
+        const what = h.source === "street" ? t("mapScreen.search.street") : t(`mapScreen.poi.${h.kind}`);
+        const where = h.distanceM !== null ? ` · ${formatDistance(h.distanceM, lang)}` : "";
+        return (
+          <Pressable
+            key={`${h.source}|${h.name}|${h.lat}|${h.lon}|${i}`}
+            onPress={() => {
+              setQ("");
+              onPick(h);
+            }}
+            style={styles.placeRow}
+            accessibilityRole="button"
+            accessibilityLabel={`${title}, ${what}${where}`}
+          >
+            {h.source === "place" && POI_SYMBOLS[h.kind] ? (
+              <Image source={POI_SYMBOLS[h.kind]} style={styles.placeIcon} />
+            ) : (
+              <View style={styles.streetIcon}>
+                <View style={styles.streetIconLine} />
+              </View>
+            )}
+            <View style={styles.placeText}>
+              <Text style={styles.placeName}>{title}</Text>
+              <Text style={styles.muted}>
+                {what}
+                {where}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+      {q.trim().length >= 2 && hits.length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.none")}</Text> : null}
+      {q.trim().length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.hint")}</Text> : null}
+    </View>
+  );
+}
+
 export function LegendCard({ builderVersion }: { builderVersion: number | null }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -392,6 +472,26 @@ const getStyles = (colors: Colors, typography: Typography) => {
     guideLabel: { ...typography.ui.caption, color: colors.text.secondary },
     guideTitle: { ...typography.ui.title, color: colors.text.heading },
     guideBig: { ...typography.ui.title, color: colors.text.heading },
+    searchInput: {
+      ...typography.ui.body,
+      color: colors.text.primary,
+      minHeight: 48,
+      paddingHorizontal: calmSpacing.comfortable,
+      borderRadius: 9999,
+      borderWidth: 1,
+      borderColor: colors.border.default,
+    },
+    streetIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: 8,
+      backgroundColor: "#F7E39C",
+      borderWidth: 2,
+      borderColor: "#FFFFFF",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    streetIconLine: { width: 4, height: 22, backgroundColor: "#FFFFFF", borderRadius: 2 },
     legendRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, minHeight: 32 },
     legendIcon: { width: 28, height: 28 },
     legendText: { ...typography.ui.body, color: colors.text.primary, flex: 1 },

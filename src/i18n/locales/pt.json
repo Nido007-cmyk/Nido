@@ -2862,6 +2862,13 @@
         "arrive": "Você chega ao destino",
         "arriveNamed": "Você chega a {{street}}"
       }
+    },
+    "search": {
+      "placeholder": "Buscar um lugar ou uma rua",
+      "hint": "Escreva um nome («hospital», «água», uma rua) ou mantenha pressionado um ponto do mapa para ir até lá.",
+      "none": "Não há nada com esse nome neste mapa.",
+      "street": "Rua",
+      "pin": "Ponto no mapa"
     }
   },
   "downloadingNotice": {

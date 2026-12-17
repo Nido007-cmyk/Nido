@@ -32,7 +32,8 @@ import { cardinalOf } from "../maps/heading";
 import { roundedAccuracyM, type GeoStatus } from "../maps/geoStatus";
 import { TileMapView } from "./maps/TileMapView";
 import { CompassRose } from "./maps/CompassRose";
-import { GuideCard, LegendCard, PlacesCard, placeTitle, spokenDistance, stepText } from "./maps/PlacesPanel";
+import { GuideCard, LegendCard, PlacesCard, SearchCard, placeTitle, spokenDistance, stepText } from "./maps/PlacesPanel";
+import { streetIndex } from "../maps/search";
 import { useNavigation } from "./maps/useNavigation";
 import type { TravelMode } from "../maps/routing";
 import { speakAloud, stopSpeaking } from "../voice/tts";
@@ -86,6 +87,8 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const [target, setTarget] = useState<Place | null>(null);
   const [focus, setFocus] = useState(0);
   const [travelMode, setTravelMode] = useState<TravelMode>("foot");
+  // Búsqueda: los nombres de calle de la red del pack, al primer uso.
+  const [streets, setStreets] = useState<Array<{ name: string; lat: number; lon: number }>>([]);
   const [voiceGuide, setVoiceGuide] = useState(false);
   const voiceRef = useRef(voiceGuide);
   voiceRef.current = voiceGuide;
@@ -146,6 +149,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         setOpen({ kind: "open", pack: res.pack });
         setTarget(null);
         setPlaces([]);
+        setStreets([]);
         void res.pack.places().then((list) => {
           if (!cancelled && openRef.current === res.pack) setPlaces(list);
         });
@@ -275,6 +279,25 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       </View>
 
       <ScrollView ref={scrollRef} contentContainerStyle={styles.body}>
+        {pack ? (
+          <SearchCard
+            places={places}
+            streets={streets}
+            fix={fix}
+            lang={lang}
+            onNeedStreets={() => {
+              if (streets.length > 0) return;
+              void pack.router().then((r) => {
+                if (r && openRef.current === pack) setStreets(streetIndex(r.graph));
+              });
+            }}
+            onPick={(h) => {
+              impact(ImpactFeedbackStyle.Medium);
+              setTarget({ kind: h.kind, name: h.name, lat: h.lat, lon: h.lon });
+              setFocus((n) => n + 1);
+            }}
+          />
+        ) : null}
         {target && pack ? (
           <GuideCard
             target={target}
@@ -313,6 +336,12 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               target={target}
               focusSignal={focus}
               route={nav.route?.points ?? null}
+              onLongPress={(lat, lon) => {
+                impact(ImpactFeedbackStyle.Medium);
+                setTarget({ kind: "pin", name: t("mapScreen.search.pin"), lat, lon });
+                setFocus((n) => n + 1);
+                scrollRef.current?.scrollTo({ y: 0, animated: true });
+              }}
             />
           ) : (
             <View style={styles.mapEmpty}>
