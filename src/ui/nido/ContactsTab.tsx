@@ -181,203 +181,218 @@ export function renderContactsTab(ctx: ContactsTabContext) {
           const isConnectingThis =
             connecting === `paired:${c.pkHex.toLowerCase()}`;
           return (
-            <View key={c.pkHex} style={styles.contactRowStatic}>
-              <View
-                style={[
-                  styles.statusDot,
-                  {
-                    backgroundColor: isOnline
-                      ? kitColors(colors.id).accent
-                      : colors.text.dim,
-                  },
-                ]}
-              />
-              <View style={styles.contactInfo}>
-                <Text style={styles.contactName}>{c.name}</Text>
-                <Text style={styles.contactSub} selectable>
-                  {c.pkHex.slice(0, 16)}… ·{" "}
-                  {isOnline ? t("nido.online") : t("nido.offline")}
-                  {c.verified ? t("nido.verifiedSuffix") : t("nido.unverifiedSuffix")}
-                </Text>
-                {v4Pks && !v4Pks.has(c.pkHex.toLowerCase()) ? (
-                  <Text style={styles.contactSub}>{t("nido.oldNidoWarning")}</Text>
-                ) : null}
+            <View key={c.pkHex} style={styles.contactCard}>
+              {/* Foto del dueño (0.1.150): la tarjeta tenía el nombre en una
+                  columna estrecha y seis botones alrededor. Ahora: cabecera
+                  con inicial, nombre y estado; la clave en su línea; y los
+                  botones por grupos (usar, gestionar, quitar), a lo ancho. */}
+              <View style={styles.contactHeader}>
+                <View style={[styles.contactAvatar, { borderColor: isOnline ? kitColors(colors.id).accent : colors.border.default }]}>
+                  <Text style={styles.contactAvatarText}>{(c.name.trim()[0] ?? "?").toUpperCase()}</Text>
+                </View>
+                <View style={styles.contactInfo}>
+                  <Text style={styles.contactName}>{c.name}</Text>
+                  <View style={styles.contactStatusRow}>
+                    <View
+                      style={[
+                        styles.statusDot,
+                        { backgroundColor: isOnline ? kitColors(colors.id).accent : colors.text.dim },
+                      ]}
+                    />
+                    <Text style={styles.contactSub}>
+                      {isOnline ? t("nido.online") : t("nido.offline")}
+                      {c.verified ? t("nido.verifiedSuffix") : t("nido.unverifiedSuffix")}
+                    </Text>
+                  </View>
+                </View>
               </View>
-              {/* BUG-5-2026-10-06: botón para conectar probando MACs */}
-              {!isOnline && (
+              <Text style={styles.contactKey} selectable>
+                {c.pkHex.slice(0, 16)}…
+              </Text>
+              {v4Pks && !v4Pks.has(c.pkHex.toLowerCase()) ? (
+                <Text style={styles.contactSub}>{t("nido.oldNidoWarning")}</Text>
+              ) : null}
+              <View style={styles.contactActions}>
+                {/* BUG-5-2026-10-06: botón para conectar probando MACs */}
+                {!isOnline && (
+                  <Pressable
+                    onPress={() => void handleConnectPaired(c.pkHex, c.name)}
+                    disabled={connecting !== null}
+                    style={[
+                      styles.smallBtn,
+                      connecting !== null && styles.btnDisabled,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("nido.connectPaired", {
+                      name: c.name,
+                    })}
+                  >
+                    <Text style={styles.smallBtnText}>
+                      {isConnectingThis
+                        ? t("nido.connecting")
+                        : t("nido.connect")}
+                    </Text>
+                  </Pressable>
+                )}
+                {/* Lecciones de Signal/Briar (2026-10-29): comparar la huella. */}
+                {!c.verified && (
+                  <Pressable
+                    onPress={() => void handleVerifyContact(c)}
+                    style={styles.smallBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("nido.verifyContact", { name: c.name })}
+                  >
+                    <Text style={styles.smallBtnText}>{t("nido.verify")}</Text>
+                  </Pressable>
+                )}
+              </View>
+              <View style={styles.contactActions}>
+                {/* Cierre Play (tanda 2): bloquear / desbloquear (política
+                    de contenido entre usuarios). Bloquear no borra la
+                    conversación: corta la llegada y el envío. */}
                 <Pressable
-                  onPress={() => void handleConnectPaired(c.pkHex, c.name)}
-                  disabled={connecting !== null}
-                  style={[
-                    styles.smallBtn,
-                    connecting !== null && styles.btnDisabled,
-                  ]}
+                  onPress={async () => {
+                    const blocking = !c.blockedAt;
+                    const ok = await showSecureAlert({
+                      title: t(blocking ? "nido.blockTitle" : "nido.unblockTitle", { name: c.name }),
+                      message: t(blocking ? "nido.blockConfirm" : "nido.unblockConfirm"),
+                      cancelLabel: t("common.cancel"),
+                      confirmLabel: t(blocking ? "nido.block" : "nido.unblock"),
+                      cancelable: true,
+                    });
+                    if (ok) {
+                      try {
+                        await setContactBlocked(c.pkHex, blocking);
+                        await loadContacts();
+                        setNotice(t(blocking ? "nido.blocked" : "nido.unblocked", { name: c.name }));
+                      } catch {
+                        setNotice(t("nido.blockFailed"));
+                      }
+                    }
+                  }}
+                  style={[styles.smallBtn, styles.contactBtnQuiet]}
                   accessibilityRole="button"
-                  accessibilityLabel={t("nido.connectPaired", {
-                    name: c.name,
-                  })}
+                  accessibilityLabel={t(c.blockedAt ? "nido.unblockContact" : "nido.blockContact", { name: c.name })}
                 >
-                  <Text style={styles.smallBtnText}>
-                    {isConnectingThis
-                      ? t("nido.connecting")
-                      : t("nido.connect")}
+                  <Text style={[styles.smallBtnText, styles.contactBtnQuietText]}>
+                    {t(c.blockedAt ? "nido.unblock" : "nido.block")}
                   </Text>
                 </Pressable>
-              )}
-              {/* Lecciones de Signal/Briar (2026-10-29): comparar la huella. */}
-              {!c.verified && (
+                {/* Cierre Play (tanda 2): denunciar al contacto. Marca
+                    local en este teléfono + borrador de correo que el
+                    usuario revisa y envía si quiere (sin mensajes). */}
                 <Pressable
-                  onPress={() => void handleVerifyContact(c)}
-                  style={styles.smallBtn}
+                  onPress={async () => {
+                    if (reportedPks.has(c.pkHex.toLowerCase())) {
+                      setNotice(t("nido.reportedAlready", { name: c.name }));
+                      return;
+                    }
+                    const ok = await showSecureAlert({
+                      title: t("nido.reportTitle", { name: c.name }),
+                      message: t("nido.reportConfirm"),
+                      cancelLabel: t("common.cancel"),
+                      confirmLabel: t("nido.report"),
+                      cancelable: true,
+                    });
+                    if (ok) {
+                      // Auditoría de Claude (cierre Play, tanda 2): la marca
+                      // de denuncia solo cuando el borrador se abrió. Sin app
+                      // de correo, el contacto no queda como «Denunciado» y
+                      // se puede volver a intentar.
+                      const url = buildPeerReportMailto({
+                        contactName: c.name,
+                        peerPkHex: c.pkHex,
+                        lang: i18n.language,
+                        version: APP_VERSION,
+                      });
+                      await openReportThenMark({
+                        open: () => Linking.openURL(url),
+                        mark: async () => {
+                          try {
+                            await savePeerReport(c.pkHex);
+                            setReportedPks((prev) => new Set(prev).add(c.pkHex.toLowerCase()));
+                            setNotice(t("nido.reported", { name: c.name }));
+                          } catch {
+                            setNotice(t("nido.reportFailed"));
+                          }
+                        },
+                        onNoMail: () => setNotice(t("nido.reportNoMail")),
+                      });
+                    }
+                  }}
+                  style={[styles.smallBtn, styles.contactBtnQuiet]}
                   accessibilityRole="button"
-                  accessibilityLabel={t("nido.verifyContact", { name: c.name })}
+                  accessibilityLabel={t("nido.reportContact", { name: c.name })}
                 >
-                  <Text style={styles.smallBtnText}>{t("nido.verify")}</Text>
+                  <Text style={[styles.smallBtnText, styles.contactBtnQuietText]}>
+                    {reportedPks.has(c.pkHex.toLowerCase())
+                      ? t("nido.reportDone")
+                      : t("nido.report")}
+                  </Text>
                 </Pressable>
-              )}
-              {/* Cierre Play (tanda 2): bloquear / desbloquear (política
-                  de contenido entre usuarios). Bloquear no borra la
-                  conversación: corta la llegada y el envío. */}
-              <Pressable
-                onPress={async () => {
-                  const blocking = !c.blockedAt;
-                  const ok = await showSecureAlert({
-                    title: t(blocking ? "nido.blockTitle" : "nido.unblockTitle", { name: c.name }),
-                    message: t(blocking ? "nido.blockConfirm" : "nido.unblockConfirm"),
-                    cancelLabel: t("common.cancel"),
-                    confirmLabel: t(blocking ? "nido.block" : "nido.unblock"),
-                    cancelable: true,
-                  });
-                  if (ok) {
-                    try {
-                      await setContactBlocked(c.pkHex, blocking);
-                      await loadContacts();
-                      setNotice(t(blocking ? "nido.blocked" : "nido.unblocked", { name: c.name }));
-                    } catch {
-                      setNotice(t("nido.blockFailed"));
-                    }
-                  }
-                }}
-                style={styles.smallBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t(c.blockedAt ? "nido.unblockContact" : "nido.blockContact", { name: c.name })}
-              >
-                <Text style={styles.smallBtnText}>
-                  {t(c.blockedAt ? "nido.unblock" : "nido.block")}
-                </Text>
-              </Pressable>
-              {/* FIX 2026-10-09 (CR-4): revocar contacto */}
-              <Pressable
-                onPress={async () => {
-                  const ok = await showSecureAlert({
-                    title: t("nido.revokeTitle", { name: c.name }),
-                    message: t("nido.revokeConfirm"),
-                    cancelLabel: t("common.cancel"),
-                    confirmLabel: t("nido.revoke"),
-                    cancelable: true,
-                  });
-                  if (ok) {
-                    try {
-                      await mRef.current.revokePeer(c.pkHex);
-                      setRevokedPks((prev) => new Set(prev).add(c.pkHex.toLowerCase()));
-                      setNotice(t("nido.revoked", { name: c.name }));
-                    } catch (e) {
-                      setNotice(
-                        e instanceof Error ? p2pErr(e) : t("nido.revokeFailed")
-                      );
-                    }
-                  }
-                }}
-                style={[styles.smallBtn, styles.revokeBtn]}
-                accessibilityRole="button"
-                accessibilityLabel={t("nido.revokeContact", { name: c.name })}
-              >
-                <Text style={[styles.smallBtnText, styles.revokeBtnText]}>
-                  {t("nido.revoke")}
-                </Text>
-              </Pressable>
-              {/* U4: eliminar el contacto y su conversación. */}
-              <Pressable
-                onPress={async () => {
-                  const ok = await showSecureAlert({
-                    title: t("nido.deleteContactTitle", { name: c.name }),
-                    message: t("nido.deleteContactConfirm"),
-                    cancelLabel: t("common.cancel"),
-                    confirmLabel: t("common.delete"),
-                    cancelable: true,
-                  });
-                  if (ok) {
-                    try {
-                      await mRef.current.removeContact(c.pkHex);
-                      await loadContacts();
-                      setNotice(t("nido.contactDeleted", { name: c.name }));
-                    } catch (e) {
-                      setNotice(
-                        e instanceof Error ? p2pErr(e) : t("nido.deleteContactFailed")
-                      );
-                    }
-                  }
-                }}
-                style={[styles.smallBtn, styles.revokeBtn]}
-                accessibilityRole="button"
-                accessibilityLabel={t("nido.deleteContactLabel", { name: c.name })}
-              >
-                <Text style={[styles.smallBtnText, styles.revokeBtnText]}>
-                  {t("common.delete")}
-                </Text>
-              </Pressable>
-              {/* Cierre Play (tanda 2): denunciar al contacto. Marca
-                  local en este teléfono + borrador de correo que el
-                  usuario revisa y envía si quiere (sin mensajes). */}
-              <Pressable
-                onPress={async () => {
-                  if (reportedPks.has(c.pkHex.toLowerCase())) {
-                    setNotice(t("nido.reportedAlready", { name: c.name }));
-                    return;
-                  }
-                  const ok = await showSecureAlert({
-                    title: t("nido.reportTitle", { name: c.name }),
-                    message: t("nido.reportConfirm"),
-                    cancelLabel: t("common.cancel"),
-                    confirmLabel: t("nido.report"),
-                    cancelable: true,
-                  });
-                  if (ok) {
-                    // Auditoría de Claude (cierre Play, tanda 2): la marca
-                    // de denuncia solo cuando el borrador se abrió. Sin app
-                    // de correo, el contacto no queda como «Denunciado» y
-                    // se puede volver a intentar.
-                    const url = buildPeerReportMailto({
-                      contactName: c.name,
-                      peerPkHex: c.pkHex,
-                      lang: i18n.language,
-                      version: APP_VERSION,
+              </View>
+              <View style={[styles.contactActions, styles.contactDanger]}>
+                {/* FIX 2026-10-09 (CR-4): revocar contacto */}
+                <Pressable
+                  onPress={async () => {
+                    const ok = await showSecureAlert({
+                      title: t("nido.revokeTitle", { name: c.name }),
+                      message: t("nido.revokeConfirm"),
+                      cancelLabel: t("common.cancel"),
+                      confirmLabel: t("nido.revoke"),
+                      cancelable: true,
                     });
-                    await openReportThenMark({
-                      open: () => Linking.openURL(url),
-                      mark: async () => {
-                        try {
-                          await savePeerReport(c.pkHex);
-                          setReportedPks((prev) => new Set(prev).add(c.pkHex.toLowerCase()));
-                          setNotice(t("nido.reported", { name: c.name }));
-                        } catch {
-                          setNotice(t("nido.reportFailed"));
-                        }
-                      },
-                      onNoMail: () => setNotice(t("nido.reportNoMail")),
+                    if (ok) {
+                      try {
+                        await mRef.current.revokePeer(c.pkHex);
+                        setRevokedPks((prev) => new Set(prev).add(c.pkHex.toLowerCase()));
+                        setNotice(t("nido.revoked", { name: c.name }));
+                      } catch (e) {
+                        setNotice(
+                          e instanceof Error ? p2pErr(e) : t("nido.revokeFailed")
+                        );
+                      }
+                    }
+                  }}
+                  style={[styles.smallBtn, styles.revokeBtn, styles.contactBtnNoIndent]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("nido.revokeContact", { name: c.name })}
+                >
+                  <Text style={[styles.smallBtnText, styles.revokeBtnText]}>
+                    {t("nido.revoke")}
+                  </Text>
+                </Pressable>
+                {/* U4: eliminar el contacto y su conversación. */}
+                <Pressable
+                  onPress={async () => {
+                    const ok = await showSecureAlert({
+                      title: t("nido.deleteContactTitle", { name: c.name }),
+                      message: t("nido.deleteContactConfirm"),
+                      cancelLabel: t("common.cancel"),
+                      confirmLabel: t("common.delete"),
+                      cancelable: true,
                     });
-                  }
-                }}
-                style={styles.smallBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t("nido.reportContact", { name: c.name })}
-              >
-                <Text style={styles.smallBtnText}>
-                  {reportedPks.has(c.pkHex.toLowerCase())
-                    ? t("nido.reportDone")
-                    : t("nido.report")}
-                </Text>
-              </Pressable>
+                    if (ok) {
+                      try {
+                        await mRef.current.removeContact(c.pkHex);
+                        await loadContacts();
+                        setNotice(t("nido.contactDeleted", { name: c.name }));
+                      } catch (e) {
+                        setNotice(
+                          e instanceof Error ? p2pErr(e) : t("nido.deleteContactFailed")
+                        );
+                      }
+                    }
+                  }}
+                  style={[styles.smallBtn, styles.revokeBtn, styles.contactBtnNoIndent]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("nido.deleteContactLabel", { name: c.name })}
+                >
+                  <Text style={[styles.smallBtnText, styles.revokeBtnText]}>
+                    {t("common.delete")}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           );
         })}

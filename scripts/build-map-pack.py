@@ -67,7 +67,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "3"
+BUILDER_VERSION = "4"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -757,6 +757,128 @@ def poi_rows(feats: list, bbox: tuple) -> list:
     return sorted(rows)
 
 
+# ── Red de calles para rutas (constructor 4) ───────────────────────────
+#
+# Pasada del dueño (2026-12-16): «mételo como Google, el mejor mapa del
+# mercado». El pack guarda la red de calles de la zona y el teléfono busca
+# la ruta a pie o en coche sin red (src/maps/routing.ts). Formato de la
+# tabla `graph` (name TEXT, data BLOB), todo en little endian:
+#   v   Int32 por vértice: lat, lon en 1e-7 grados (cruces y extremos)
+#   e   Int32 x 6 por tramo: desde, hasta, nombre (-1 sin nombre),
+#       inicio en g, puntos en g, clase << 8 | permisos
+#   el  Float32 por tramo: largo en metros
+#   g   Int32: puntos intermedios de cada tramo (lat, lon en 1e-7)
+#   names  UTF-8 JSON: lista de nombres de calle
+# Permisos: 1 a pie, 2 coche en el sentido del tramo, 4 coche al revés.
+GRAPH_VERSION = 1
+ROUTE_CLASSES = list(ROADS.keys()) + sorted(PATHS)
+NO_FOOT = {"motorway", "motorway_link", "trunk", "trunk_link"}
+NO_CAR = set(PATHS) | {"pedestrian"}
+
+
+def _haversine(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371008.8
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(min(1.0, math.sqrt(a)))
+
+
+def load_ways(path: str, bbox: tuple) -> list:
+    """Las vías por las que se puede ir (con túneles y puentes), dentro de la zona."""
+    w, s, e, n = bbox
+    mw, ms = (e - w) * 0.02, (n - s) * 0.02
+    ways = []
+    with open(path, "r", encoding="utf-8") as fh:
+        for raw in fh:
+            raw = raw.strip().lstrip("\x1e").strip()
+            if not raw:
+                continue
+            feat = json.loads(raw)
+            geom = feat.get("geometry") or {}
+            tags = feat.get("properties") or {}
+            hw = tags.get("highway")
+            if hw not in ROADS and hw not in PATHS:
+                continue
+            if tags.get("area") == "yes" or tags.get("access") in ("private", "no"):
+                continue
+            lines = []
+            if geom.get("type") == "LineString":
+                lines = [geom["coordinates"]]
+            elif geom.get("type") == "MultiLineString":
+                lines = geom["coordinates"]
+            foot = hw not in NO_FOOT and tags.get("foot") != "no"
+            car = hw not in NO_CAR and tags.get("motor_vehicle") != "no" and tags.get("motorcar") != "no"
+            ow = tags.get("oneway")
+            implied = hw in ("motorway", "motorway_link") or tags.get("junction") in ("roundabout", "circular")
+            fwd, bwd = car, car
+            if ow in ("yes", "true", "1") or (implied and ow not in ("no", "false", "0")):
+                bwd = False
+            elif ow == "-1":
+                fwd = False
+            for line in lines:
+                pts = [(round(float(c[1]), 7), round(float(c[0]), 7)) for c in line]
+                if len(pts) < 2:
+                    continue
+                if not any(s - ms <= la <= n + ms and w - mw <= lo <= e + mw for la, lo in pts):
+                    continue
+                ways.append((hw, str(tags.get("name") or "").strip(), foot, fwd, bwd, pts))
+    ways.sort(key=lambda x: (x[5][0], x[5][-1], x[0], x[1], len(x[5])))
+    return ways
+
+
+def build_graph(ways: list) -> dict:
+    """Vértices en cruces y extremos; un tramo por cada trozo entre vértices."""
+    import struct
+    uses: dict = {}
+    for way in ways:
+        pts = way[5]
+        for i, p in enumerate(pts):
+            uses[p] = uses.get(p, 0) + (2 if i in (0, len(pts) - 1) else 1)
+    vkeys = sorted(k for k, c in uses.items() if c >= 2)
+    vid = {k: i for i, k in enumerate(vkeys)}
+    names: list = []
+    name_id: dict = {}
+    edges = []
+    geom: list = []
+    for hw, name, foot, fwd, bwd, pts in ways:
+        flags = (1 if foot else 0) | (2 if fwd else 0) | (4 if bwd else 0)
+        if not flags:
+            continue
+        cls = ROUTE_CLASSES.index(hw)
+        nid = -1
+        if name:
+            if name not in name_id:
+                name_id[name] = len(names)
+                names.append(name)
+            nid = name_id[name]
+        start = 0
+        for i in range(1, len(pts)):
+            if pts[i] in vid or i == len(pts) - 1:
+                seg = pts[start:i + 1]
+                length = sum(_haversine(seg[j][0], seg[j][1], seg[j + 1][0], seg[j + 1][1]) for j in range(len(seg) - 1))
+                if length > 0:
+                    mid = seg[1:-1]
+                    edges.append((vid[seg[0]], vid[seg[-1]], nid, len(geom) // 2, len(mid), (cls << 8) | flags, length))
+                    for la, lo in mid:
+                        geom.extend((round(la * 1e7), round(lo * 1e7)))
+                start = i
+    v = []
+    for la, lo in vkeys:
+        v.extend((round(la * 1e7), round(lo * 1e7)))
+    pack = lambda fmt, arr: struct.pack(f"<{len(arr)}{fmt}", *arr)
+    e = [x for ed in edges for x in ed[:6]]
+    return {
+        "v": pack("i", v),
+        "e": pack("i", e),
+        "el": pack("f", [ed[6] for ed in edges]),
+        "g": pack("i", geom),
+        "names": json.dumps(names, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+        "_vertices": len(vkeys),
+        "_edges": len(edges),
+    }
+
+
 def tile_range(bbox: tuple, z: int) -> tuple[int, int, int, int]:
     w, s, e, n = bbox
     x0, y0 = project(w, n)
@@ -802,6 +924,8 @@ def build(args) -> dict:
     db.execute("CREATE UNIQUE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row)")
     # Constructor 3: cada punto de ayuda, para «Lugares cerca» en la app.
     db.execute("CREATE TABLE pois (kind TEXT NOT NULL, name TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL)")
+    # Constructor 4: la red de calles para buscar rutas en el teléfono.
+    db.execute("CREATE TABLE graph (name TEXT PRIMARY KEY, data BLOB NOT NULL)")
 
     digest = hashlib.sha256()
     count = 0
@@ -827,6 +951,11 @@ def build(args) -> dict:
         db.execute("INSERT INTO pois VALUES (?, ?, ?, ?)", row)
         digest.update(f"poi:{row[0]}|{row[1]}|{row[2]:.6f}|{row[3]:.6f}\n".encode())
 
+    graph = build_graph(load_ways(args.input, bbox))
+    for key in ("v", "e", "el", "g", "names"):
+        db.execute("INSERT INTO graph VALUES (?, ?)", (key, graph[key]))
+        digest.update(f"graph:{key}:".encode() + hashlib.sha256(graph[key]).digest())
+
     center_lon, center_lat = (w + e) / 2, (s + n) / 2
     center_zoom = min(args.maxzoom, max(args.minzoom, args.minzoom + 2))
     meta = {
@@ -849,6 +978,8 @@ def build(args) -> dict:
         "builder": f"NIDO build-map-pack.py {BUILDER_VERSION}, Pillow {PIL.__version__}",
         "tile_count": str(count),
         "nido_pois": str(len(pois)),
+        "nido_graph": str(GRAPH_VERSION),
+        "nido_graph_edges": str(graph["_edges"]),
     }
     for k in sorted(meta):
         db.execute("INSERT INTO metadata VALUES (?, ?)", (k, meta[k]))

@@ -32,7 +32,10 @@ import { cardinalOf } from "../maps/heading";
 import { roundedAccuracyM, type GeoStatus } from "../maps/geoStatus";
 import { TileMapView } from "./maps/TileMapView";
 import { CompassRose } from "./maps/CompassRose";
-import { GuideCard, LegendCard, PlacesCard } from "./maps/PlacesPanel";
+import { GuideCard, LegendCard, PlacesCard, placeTitle, spokenDistance, stepText } from "./maps/PlacesPanel";
+import { useNavigation } from "./maps/useNavigation";
+import type { TravelMode } from "../maps/routing";
+import { speakAloud, stopSpeaking } from "../voice/tts";
 import { builderVersionOf, type Place } from "../maps/places";
 
 /**
@@ -82,6 +85,10 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const [places, setPlaces] = useState<Place[]>([]);
   const [target, setTarget] = useState<Place | null>(null);
   const [focus, setFocus] = useState(0);
+  const [travelMode, setTravelMode] = useState<TravelMode>("foot");
+  const [voiceGuide, setVoiceGuide] = useState(false);
+  const voiceRef = useRef(voiceGuide);
+  voiceRef.current = voiceGuide;
   const scrollRef = useRef<ScrollView | null>(null);
   const { height: windowHeight } = useWindowDimensions();
   // El mapa ocupa algo más de la mitad de la pantalla (antes 340 fijos).
@@ -237,6 +244,15 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const outside = !!(pack && fix && !boundsContain(pack.meta.bounds, fix.longitude, fix.latitude));
   const heading = geo.heading;
   const headingDeg = heading ? (Number.isFinite(heading.declinationDeg) ? heading.trueDeg : heading.magneticDeg) : null;
+  // Rutas por calles (constructor 4): ruta, progreso y avisos de cada paso.
+  const nav = useNavigation(pack, target, fix, travelMode, (step, distance) => {
+    if (!voiceRef.current || !target) return;
+    const tt = (k: string, o?: Record<string, unknown>) => (o ? t(k, o) : t(k));
+    const text = stepText(step, tt, placeTitle(target, (k) => t(k)));
+    const said = distance > 15 ? t("mapScreen.route.voiceIn", { distance: spokenDistance(distance, lang, tt), text }) : text;
+    void speakAloud(said);
+  });
+  useEffect(() => () => stopSpeaking(), []);
   const compassUnsure = heading && (heading.accuracy === "unreliable" || heading.accuracy === "low");
 
   const statusAction = (() => {
@@ -277,9 +293,22 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
             fix={fix}
             headingDeg={headingDeg}
             lang={lang}
+            nav={nav}
+            mode={travelMode}
+            onMode={(m) => {
+              impact(ImpactFeedbackStyle.Light);
+              setTravelMode(m);
+            }}
+            voice={voiceGuide}
+            onVoice={(on) => {
+              impact(ImpactFeedbackStyle.Light);
+              setVoiceGuide(on);
+              if (!on) stopSpeaking();
+            }}
             onStop={() => {
               impact(ImpactFeedbackStyle.Light);
               setTarget(null);
+              stopSpeaking();
             }}
             onShow={() => setFocus((n) => n + 1)}
           />
@@ -295,6 +324,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               onOpenCredits={() => setShowCredits(true)}
               target={target}
               focusSignal={focus}
+              route={nav.route?.points ?? null}
             />
           ) : (
             <View style={styles.mapEmpty}>
