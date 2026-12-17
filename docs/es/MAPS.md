@@ -87,6 +87,29 @@ dibuja cada símbolo desde `assets/maps/legend/`, que
 constructor, y enseña la leyenda antigua, solo de color, con los packs
 de los constructores 1 y 2.
 
+### Rutas por calles (constructor 4)
+
+El constructor 4 añade la tabla `graph` con la red de calles de la zona:
+cruces y calles sin salida como vértices, y cada trozo de calle entre
+ellos con su largo, nombre, clase y quién puede usarlo (a pie; en coche
+hacia delante; en coche al revés, según `oneway`, las rotondas y las
+autopistas). Las autopistas y vías rápidas no son para ir a pie; las
+aceras, senderos, escaleras y calles peatonales no son para el coche; las
+vías privadas quedan fuera. El formato exacto en bytes está al principio
+de la sección de la red en `scripts/build-map-pack.py`, y
+`src/maps/routing.ts` lo lee.
+
+Al tocar **Ir**, el teléfono te pega a ti y al lugar a la calle más cercana
+(hasta 300 m y 400 m), busca la ruta más rápida a pie o en coche (A*, por
+tiempo: 4,8 km/h a pie y una velocidad por clase de vía en coche, sin
+datos de tráfico), la dibuja en rojo en el mapa y la convierte en pasos
+(«En 120 m, gira a la derecha en Speedway Blvd»), con el tiempo y la
+distancia que faltan. Sigue tu posición por la ruta, recalcula cuando te
+sales más de 40 m (o más que el error del GPS) dos veces seguidas, y puede
+decir cada paso en voz alta. Todo ocurre en el teléfono: ni la posición
+ni el destino se guardan ni se envían. Un pack sin la tabla, o un lugar
+sin calle cerca, vuelve a la flecha en línea recta.
+
 El constructor es reproducible: el mismo extracto, los mismos parámetros
 y la misma versión de Pillow dan los mismos bytes.
 `scripts/check-map-pack-builder.py` (en CI) construye dos veces la zona

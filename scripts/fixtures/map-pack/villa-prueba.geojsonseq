@@ -51,3 +51,7 @@
 {"geometry": {"coordinates": [0.005, 0.0085], "type": "Point"}, "properties": {"amenity": "toilets"}, "type": "Feature"}
 {"geometry": {"coordinates": [0.0145, 0.0048], "type": "Point"}, "properties": {"amenity": "fuel", "name": "Gasolinera Prueba"}, "type": "Feature"}
 {"geometry": {"coordinates": [0.0088, 0.0072], "type": "Point"}, "properties": {"shop": "supermarket", "name": "Súper Prueba"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.012, 0.0015], [0.014, 0.0015], [0.016, 0.0015]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Camino Real"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.014, 0.0005], [0.014, 0.0015], [0.014, 0.0025]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Paseo Sur"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.012, 0.0025], [0.014, 0.0025]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Calle Única", "oneway": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.012, 0.0015], [0.012, 0.0025]], "type": "LineString"}, "properties": {"highway": "footway"}, "type": "Feature"}

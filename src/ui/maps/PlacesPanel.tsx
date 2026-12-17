@@ -17,6 +17,8 @@ import { cardinalOf } from "../../maps/heading";
 import { arrived, arrowAngle, kindsPresent, legendFor, nearestPlaces, type Place, type PlaceNear } from "../../maps/places";
 import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
 import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
+import { remainingSeconds, type RouteStep, type TravelMode } from "../../maps/routing";
+import type { NavState } from "./useNavigation";
 
 /**
  * Mapas sin red, 0.1.150 (pasada del dueño en la Tab A9+: «dónde están las
@@ -37,6 +39,25 @@ export function formatDistance(meters: number, lang: DisplayLang): string {
   if (meters < 1000) return `${Math.max(1, Math.round(meters / 5) * 5)} m`;
   if (meters < 10000) return `${formatDecimal(meters / 1000, lang, 1)} km`;
   return `${Math.round(meters / 1000)} km`;
+}
+
+type T = (k: string, o?: Record<string, unknown>) => string;
+
+/** El texto de un paso: «Gira a la derecha en Speedway Blvd». */
+export function stepText(step: RouteStep, t: T, destination: string): string {
+  if (step.kind === "arrive") return t("mapScreen.route.step.arriveNamed", { street: destination });
+  return step.street
+    ? t(`mapScreen.route.step.${step.kind}Named`, { street: step.street })
+    : t(`mapScreen.route.step.${step.kind}`);
+}
+
+/** La distancia dicha en voz alta: «120 metros», «1,5 kilómetros». */
+export function spokenDistance(meters: number, lang: DisplayLang, t: T): string {
+  if (meters < 1000) {
+    const n = meters < 100 ? Math.max(5, Math.round(meters / 5) * 5) : Math.round(meters / 10) * 10;
+    return t("mapScreen.route.meters", { n });
+  }
+  return t("mapScreen.route.km", { n: formatDecimal(meters / 1000, lang, 1) });
 }
 
 export function placeTitle(p: Place, t: (k: string) => string): string {
@@ -68,6 +89,11 @@ export function GuideCard({
   fix,
   headingDeg,
   lang,
+  nav,
+  mode,
+  onMode,
+  voice,
+  onVoice,
   onStop,
   onShow,
 }: {
@@ -75,27 +101,79 @@ export function GuideCard({
   fix: { latitude: number; longitude: number; accuracyM?: number | null } | null;
   headingDeg: number | null;
   lang: DisplayLang;
+  nav?: NavState;
+  mode?: TravelMode;
+  onMode?: (m: TravelMode) => void;
+  voice?: boolean;
+  onVoice?: (on: boolean) => void;
   onStop: () => void;
   onShow: () => void;
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
+  const tt: T = (k, o) => (o ? t(k, o) : t(k));
   const title = placeTitle(target, (k) => t(k));
   const near = fix ? nearestPlaces([target], fix.latitude, fix.longitude, { limit: 1 })[0] : null;
   const done = near ? arrived(near.distanceM, fix?.accuracyM ?? null) : false;
-  const angle = near ? arrowAngle(near.bearingDeg, headingDeg) : 0;
+  const routed = nav?.status === "ready" && nav.route && nav.progress ? { route: nav.route, p: nav.progress } : null;
+  // Con ruta, la flecha señala el próximo punto de la ruta; sin ella, el lugar.
+  const aim = (() => {
+    if (!fix || !near) return null;
+    if (routed) {
+      const ahead = routed.route.points.find((q) => q.at > routed.p.along + 15) ?? routed.route.points[routed.route.points.length - 1];
+      return nearestPlaces([{ kind: target.kind, name: "", lat: ahead.lat, lon: ahead.lon }], fix.latitude, fix.longitude, { limit: 1 })[0];
+    }
+    return near;
+  })();
+  const angle = aim ? arrowAngle(aim.bearingDeg, headingDeg) : 0;
   const cardinal = near ? t(`mapScreen.cardinal.${cardinalOf(near.bearingDeg)}`) : "";
-  const distance = near ? formatDistance(near.distanceM, lang) : "";
+  const distance = routed ? formatDistance(routed.p.remaining, lang) : near ? formatDistance(near.distanceM, lang) : "";
+  const nextText = routed?.p.next ? stepText(routed.p.next, tt, title) : "";
+  const nextDistance = routed?.p.next ? formatDistance(routed.p.toNext, lang) : "";
+  const later = routed?.p.next ? routed.route.steps.find((s) => s.at > (routed.p.next as RouteStep).at) : undefined;
+  const minutes = routed ? Math.max(1, Math.round(remainingSeconds(routed.route, routed.p.remaining) / 60)) : 0;
   const a11y = !near
     ? t("mapScreen.guide.noFix", { name: title })
     : done
       ? t("mapScreen.guide.arrived", { name: title })
-      : t("mapScreen.guide.a11y", { name: title, distance, cardinal });
+      : routed && nextText
+        ? `${t("mapScreen.route.in", { distance: nextDistance })}: ${nextText}. ${t("mapScreen.route.summary", { minutes, distance })}`
+        : t("mapScreen.guide.a11y", { name: title, distance, cardinal });
+  const statusText = (() => {
+    switch (nav?.status) {
+      case "computing":
+        return t("mapScreen.route.computing");
+      case "no-graph":
+        return t("mapScreen.route.noGraph");
+      case "off-network":
+        return t("mapScreen.route.offNetwork");
+      case "no-route":
+        return t(`mapScreen.route.noRoute.${mode ?? "foot"}`);
+      default:
+        return null;
+    }
+  })();
   return (
     <View style={styles.guide} testID="map-guide">
+      {onMode && mode ? (
+        <View style={styles.chips}>
+          {(["foot", "car"] as const).map((m) => (
+            <Pressable
+              key={m}
+              onPress={() => onMode(m)}
+              style={[styles.chip, mode === m && styles.chipOn]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mode === m }}
+              accessibilityLabel={t(`mapScreen.route.mode.${m}`)}
+            >
+              <Text style={[styles.chipText, mode === m && styles.chipTextOn]}>{t(`mapScreen.route.mode.${m}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.guideRow} accessible accessibilityLabel={a11y} accessibilityLiveRegion="polite">
-        {near && !done ? <Arrow angle={angle} size={56} color={GOAL_RED} /> : null}
+        {aim && !done ? <Arrow angle={angle} size={56} color={GOAL_RED} /> : null}
         <View style={styles.guideText}>
           <Text style={styles.guideLabel}>{t("mapScreen.guide.towards")}</Text>
           <Text style={styles.guideTitle}>{title}</Text>
@@ -103,6 +181,13 @@ export function GuideCard({
             <Text style={styles.muted}>{t("mapScreen.guide.noFixShort")}</Text>
           ) : done ? (
             <Text style={styles.guideBig}>{t("mapScreen.guide.arrivedShort")}</Text>
+          ) : routed && nextText ? (
+            <>
+              <Text style={styles.guideLabel}>{t("mapScreen.route.in", { distance: nextDistance })}</Text>
+              <Text style={styles.guideBig}>{nextText}</Text>
+              <Text style={styles.muted}>{t("mapScreen.route.summary", { minutes, distance })}</Text>
+              {later ? <Text style={styles.muted}>{t("mapScreen.route.then", { text: stepText(later, tt, title) })}</Text> : null}
+            </>
           ) : (
             <>
               <Text style={styles.guideBig}>{t("mapScreen.guide.distance", { distance, cardinal })}</Text>
@@ -111,12 +196,27 @@ export function GuideCard({
               </Text>
             </>
           )}
+          {statusText ? <Text style={styles.muted}>{statusText}</Text> : null}
         </View>
       </View>
       <View style={styles.actions}>
         <Pressable onPress={onShow} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.guide.show")}>
           <Text style={styles.actionText}>{t("mapScreen.guide.show")}</Text>
         </Pressable>
+        {onVoice ? (
+          <Pressable
+            onPress={() => onVoice(!voice)}
+            style={[styles.actionBtn, voice ? styles.chipOn : null]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: !!voice }}
+            accessibilityLabel={t("mapScreen.route.voice")}
+          >
+            <Text style={styles.actionText}>
+              {voice ? "✓ " : ""}
+              {t("mapScreen.route.voice")}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable onPress={onStop} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.guide.stop")}>
           <Text style={styles.actionText}>{t("mapScreen.guide.stop")}</Text>
         </Pressable>

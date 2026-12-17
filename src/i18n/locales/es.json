@@ -2799,6 +2799,48 @@
       "you": "Tú (punto azul) y hacia dónde miras",
       "goal": "El lugar al que vas",
       "oldPack": "Este mapa es de una versión anterior: sus puntos solo tienen color. Los mapas nuevos añaden un símbolo a cada uno."
+    },
+    "route": {
+      "mode": {
+        "foot": "A pie",
+        "car": "En coche"
+      },
+      "computing": "Calculando la ruta por calles.",
+      "noGraph": "Este mapa no trae la red de calles: la flecha te guía en línea recta.",
+      "offNetwork": "No hay una calle cerca de ti o del lugar para empezar la ruta: la flecha te guía en línea recta.",
+      "noRoute": {
+        "foot": "No hay ruta a pie por calles hasta este lugar: la flecha te guía en línea recta.",
+        "car": "No hay ruta en coche hasta este lugar. Prueba a pie."
+      },
+      "summary": "{{minutes}} min · {{distance}}",
+      "then": "Después: {{text}}",
+      "voice": "Indicaciones en voz alta",
+      "in": "En {{distance}}",
+      "voiceIn": "En {{distance}}, {{text}}",
+      "meters": "{{n}} metros",
+      "km": "{{n}} kilómetros",
+      "step": {
+        "depart": "Sal hacia el destino",
+        "departNamed": "Sal por {{street}}",
+        "straight": "Sigue recto",
+        "straightNamed": "Sigue recto por {{street}}",
+        "slight-left": "Gira un poco a la izquierda",
+        "slight-leftNamed": "Gira un poco a la izquierda hacia {{street}}",
+        "slight-right": "Gira un poco a la derecha",
+        "slight-rightNamed": "Gira un poco a la derecha hacia {{street}}",
+        "left": "Gira a la izquierda",
+        "leftNamed": "Gira a la izquierda en {{street}}",
+        "right": "Gira a la derecha",
+        "rightNamed": "Gira a la derecha en {{street}}",
+        "sharp-left": "Gira cerrado a la izquierda",
+        "sharp-leftNamed": "Gira cerrado a la izquierda en {{street}}",
+        "sharp-right": "Gira cerrado a la derecha",
+        "sharp-rightNamed": "Gira cerrado a la derecha en {{street}}",
+        "u-turn": "Da la vuelta",
+        "u-turnNamed": "Da la vuelta hacia {{street}}",
+        "arrive": "Llegas al destino",
+        "arriveNamed": "Llegas a {{street}}"
+      }
     }
   }
 }

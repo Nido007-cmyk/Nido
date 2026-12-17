@@ -35,6 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDER = os.path.join(ROOT, "scripts", "build-map-pack.py")
 FIXTURE = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "villa-prueba.geojsonseq")
 EXPECTED = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "expected-metadata.json")
+EXPECTED_GRAPH = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "expected-graph.json")
 META_TS = os.path.join(ROOT, "src", "maps", "mapPackMeta.ts")
 BBOX = (0.0, 0.0, 0.02, 0.012)
 MINZ, MAXZ = 12, 17
@@ -185,6 +186,33 @@ def main() -> int:
         check(("hospital", "Hospital de Prueba") in {(p[0], p[1]) for p in pois}, "falta el hospital con su nombre")
         for kind, name, lat, lon in pois:
             check(BBOX[1] <= lat <= BBOX[3] and BBOX[0] <= lon <= BBOX[2], f"{kind} {name} fuera de la zona")
+
+        # Constructor 4: la red de calles. Coherente por dentro, con el
+        # sentido único y el camino peatonal, y la misma que lee la prueba de
+        # vitest (src/maps/routing.fixture.test.ts) con el decodificador real.
+        import base64
+        import struct
+        graph = dict(db.execute("SELECT name, data FROM graph").fetchall())
+        check(sorted(graph) == ["e", "el", "g", "names", "v"], f"tablas de la red: {sorted(graph)}")
+        v = struct.unpack(f"<{len(graph['v']) // 4}i", graph["v"])
+        e = struct.unpack(f"<{len(graph['e']) // 4}i", graph["e"])
+        el = struct.unpack(f"<{len(graph['el']) // 4}f", graph["el"])
+        names = json.loads(graph["names"].decode("utf-8"))
+        ne = len(e) // 6
+        check(meta.get("nido_graph_edges") == str(ne) and len(el) == ne, "nido_graph_edges no cuadra")
+        for i in range(ne):
+            a, b, nm = e[6 * i], e[6 * i + 1], e[6 * i + 2]
+            check(0 <= a < len(v) // 2 and 0 <= b < len(v) // 2 and -1 <= nm < len(names) and el[i] > 0, f"tramo {i} roto")
+        flags = {names[e[6 * i + 2]]: e[6 * i + 5] & 0xFF for i in range(ne) if e[6 * i + 2] >= 0}
+        check(flags.get("Calle Única") == 1 | 2, f"Calle Única: permisos {flags.get('Calle Única')} (a pie y coche solo hacia delante)")
+        check(flags.get("Camino Real") == 7, "Camino Real: a pie y coche en los dos sentidos")
+        check(any(e[6 * i + 5] & 0xFF == 1 and e[6 * i + 2] == -1 for i in range(ne)), "falta el camino solo peatonal")
+        dump = {k: base64.b64encode(graph[k]).decode("ascii") for k in sorted(graph)}
+        if os.environ.get("NIDO_WRITE_GRAPH_FIXTURE") == "1":
+            with open(EXPECTED_GRAPH, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(dump, indent=2, sort_keys=True) + "\n")
+        check(os.path.isfile(EXPECTED_GRAPH) and json.load(open(EXPECTED_GRAPH, encoding="utf-8")) == dump,
+              "expected-graph.json no está al día (NIDO_WRITE_GRAPH_FIXTURE=1 python3 scripts/check-map-pack-builder.py)")
 
         # Todas las teselas de la zona, en filas TMS, PNG de 512.
         total = 0
