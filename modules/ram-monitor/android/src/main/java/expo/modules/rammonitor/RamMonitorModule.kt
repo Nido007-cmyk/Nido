@@ -152,6 +152,11 @@ class RamMonitorModule : Module() {
     // política de presión. El nivel sale del intent pegajoso
     // ACTION_BATTERY_CHANGED (sin receptor registrado, sin permisos);
     // el modo de ahorro, de PowerManager. levelPct -1 = sin lectura.
+    // 0.1.150: fabricante, modelo, chip, Android y arquitecturas.
+    Function("getDeviceIdentity") {
+      readDeviceIdentity()
+    }
+
     Function("getBatteryStatus") {
       readBatteryStatus()
     }
@@ -420,20 +425,58 @@ class RamMonitorModule : Module() {
   }
 
   private fun readCpuMaxFreqsKHz(): List<Long> {
-    val cores = Runtime.getRuntime().availableProcessors()
-    val out = ArrayList<Long>(cores)
+    // 0.1.150: availableProcessors() cuenta solo los núcleos encendidos
+    // ahora; con alguno apagado por ahorro, la ficha decía «6 núcleos» en
+    // un chip de 8. Se cuentan los del chip (possible) y, para un núcleo
+    // apagado sin su cpufreq, se usa la frecuencia de su política.
+    val possible = RamMonitorCore.parseCpuList(readSmallFile("/sys/devices/system/cpu/possible"))
+    val cores = if (possible.isNotEmpty()) possible.last() + 1 else Runtime.getRuntime().availableProcessors()
+    val perCore = HashMap<Int, Long>()
     for (i in 0 until cores) {
-      val v = try {
-        RandomAccessFile("/sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq", "r").use { r ->
-          r.readLine()?.trim()?.toLongOrNull() ?: 0L
-        }
-      } catch (e: Exception) {
-        0L
-      }
-      out.add(v)
+      readSmallFile("/sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq")?.trim()?.toLongOrNull()?.let { perCore[i] = it }
     }
-    return out
+    val policies = ArrayList<Pair<List<Int>, Long>>()
+    try {
+      File("/sys/devices/system/cpu/cpufreq").listFiles { f -> f.name.startsWith("policy") }?.sortedBy { it.name }?.forEach { dir ->
+        val khz = readSmallFile("${dir.path}/cpuinfo_max_freq")?.trim()?.toLongOrNull() ?: 0L
+        val cpus = RamMonitorCore.parseCpuList(readSmallFile("${dir.path}/related_cpus"))
+        if (khz > 0 && cpus.isNotEmpty()) policies.add(cpus to khz)
+      }
+    } catch (_: Exception) {
+    }
+    return RamMonitorCore.maxFreqsKHz(cores, perCore, policies)
   }
+
+  private fun readSmallFile(path: String): String? = try {
+    RandomAccessFile(path, "r").use { r -> r.readLine() }
+  } catch (_: Exception) {
+    null
+  }
+
+  /**
+   * 0.1.150: la ficha del equipo para «Uso y rendimiento»: fabricante y
+   * modelo, chip (Android 12+ lo dice: SOC_MANUFACTURER y SOC_MODEL), la
+   * versión de Android y las arquitecturas que el sistema admite. Todo de
+   * Build: sin permisos y sin red.
+   */
+  private fun readDeviceIdentity(): Map<String, Any?> {
+    val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      listOf(Build.SOC_MANUFACTURER, Build.SOC_MODEL)
+    } else {
+      listOf(null, null)
+    }
+    return mapOf(
+      "manufacturer" to Build.MANUFACTURER,
+      "model" to Build.MODEL,
+      "socManufacturer" to soc[0]?.takeIf { it.isNotBlank() && it != Build.UNKNOWN },
+      "socModel" to soc[1]?.takeIf { it.isNotBlank() && it != Build.UNKNOWN },
+      "hardware" to Build.HARDWARE,
+      "androidRelease" to Build.VERSION.RELEASE,
+      "sdkInt" to Build.VERSION.SDK_INT,
+      "abis" to Build.SUPPORTED_ABIS.toList(),
+    )
+  }
+
 
   /** Las líneas de un fichero de /proc, en orden; lanza si no se puede leer. */
   private fun readProcLines(path: String): List<String> =

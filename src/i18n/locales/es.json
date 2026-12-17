@@ -1272,7 +1272,16 @@
     "threadsValue": "{{n}} hilos",
     "cpu": "Procesador",
     "decimalSeparator": ",",
-    "specStats": "{{accepted}} de {{proposed}} tokens del borrador aceptados"
+    "specStats": "{{accepted}} de {{proposed}} tokens del borrador aceptados",
+    "device": "Equipo",
+    "chip": "Chip",
+    "android": "Android",
+    "abi": "Arquitectura",
+    "disk": "Almacenamiento",
+    "diskValue": "{{free}} libres de {{total}}",
+    "accel": "Acelerador",
+    "accelUsable": "compatible con NIDO",
+    "accelNotUsed": "NIDO no lo usa en este equipo"
   },
   "calm": {
     "model": "Modelo",

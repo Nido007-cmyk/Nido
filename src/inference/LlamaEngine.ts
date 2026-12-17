@@ -1349,6 +1349,15 @@ export class LlamaEngine {
    * enseñar). La comparten la puerta de aceleración de la carga y el
    * resumen de diagnóstico.
    */
+  /**
+   * 0.1.150 (el dueño: «verifica que NIDO lee bien todos los datos
+   * técnicos del equipo»): la misma lista, para la ficha de Uso y
+   * rendimiento. Nunca lanza.
+   */
+  async listBackendDevices(): Promise<BackendDeviceLike[]> {
+    return this.probeBackendDevices();
+  }
+
   private async probeBackendDevices(): Promise<BackendDeviceLike[]> {
     try {
       const mod = (await import("llama.rn")) as { getBackendDevicesInfo?: unknown };
