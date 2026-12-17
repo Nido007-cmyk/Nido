@@ -96,6 +96,7 @@ interface RamMonitorNativeModule {
   getDeviceRamInfo?(): DeviceRamInfo;
   getProcessorCount?(): number;
   getCpuMaxFreqsKHz?(): number[];
+  getDeviceIdentity?(): DeviceIdentity;
   getAvailableMemory?(): AvailableMemory;
   installCrashRecorder?(): boolean;
   getCrashReport?(): CrashReport;
@@ -248,5 +249,28 @@ export function clearCrashReport(): void {
     RamMonitor.clearCrashReport?.();
   } catch {
     /* noop */
+  }
+}
+
+/** 0.1.150: fabricante, modelo, chip, Android y arquitecturas (Build). */
+export interface DeviceIdentity {
+  manufacturer: string;
+  model: string;
+  /** Android 12+; null antes o si el fabricante no lo dice. */
+  socManufacturer: string | null;
+  socModel: string | null;
+  hardware: string;
+  androidRelease: string;
+  sdkInt: number;
+  abis: string[];
+}
+
+/** null en un build sin la función (bundle nuevo sobre APK viejo) o si falla. */
+export function getDeviceIdentity(): DeviceIdentity | null {
+  try {
+    const r = RamMonitor.getDeviceIdentity?.();
+    return r && typeof r.model === "string" ? r : null;
+  } catch {
+    return null;
   }
 }
