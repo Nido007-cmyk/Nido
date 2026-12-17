@@ -95,7 +95,7 @@ school drawn as an area paints its grounds as well as its symbol. It
 also writes the names of parks (green) and lakes (blue) from zoom 14 when
 they fit inside the area, the road number in a shield along motorways,
 trunk and primary roads ("I-10", "AZ-77"), and small arrows along
-one-way streets from zoom 16.
+one-way streets from zoom 16. Builder 6 keeps as shelters only those OpenStreetMap marks as shelters for people (huts, mountain or storm shelters, lean-tos, rock shelters): bus-stop roofs, picnic ramadas and untyped shelters are left out, because they are not emergency shelters and filled the map.
 
 ### Routes by street (builder 4)
 

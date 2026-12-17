@@ -98,7 +98,7 @@ aparcamientos desde el zoom 15. Un hospital o una escuela dibujados como
 de parques (en verde) y lagos (en azul) desde el zoom 14 cuando caben
 dentro de la zona, el número de la carretera en un escudo a lo largo de
 autopistas y vías principales («I-10», «AZ-77»), y pequeñas flechas en
-las calles de sentido único desde el zoom 16.
+las calles de sentido único desde el zoom 16. El constructor 6 solo cuenta como refugio lo que OpenStreetMap marca como refugio para personas (cabañas, refugios de montaña o de tormenta, abrigos abiertos o en roca): los techados de parada de autobús, las ramadas de parque y los refugios sin tipo quedan fuera, porque no son refugios de emergencia y llenaban el mapa.
 
 ### Rutas por calles (constructor 4)
 

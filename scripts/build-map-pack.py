@@ -67,7 +67,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "5"
+BUILDER_VERSION = "6"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -207,8 +207,13 @@ POIS = {
     ("amenity", "fuel"): ("fuel", (110, 70, 40), "pump"),
     ("shop", "supermarket"): ("supermarket", (230, 160, 0), "basket"),
 }
-# Refugios de parada de autobús no son refugios de emergencia.
-SHELTER_SKIP = {"public_transport", "bus_stop"}
+# Constructor 6 (revisión del Tucson final, 2026-12-17): 1045 de 1606
+# lugares eran «refugios» (amenity=shelter), muchos alineados con las
+# paradas de autobús de las avenidas; en el mapa eran casitas marrones por
+# todas partes que no son refugios de emergencia. Solo cuentan los que
+# OpenStreetMap marca como refugio para personas: cabaña, refugio de
+# montaña o de tormenta, abrigo abierto, abrigo en roca.
+SHELTER_KEEP = {"basic_hut", "lean_to", "weather_shelter", "rock_shelter"}
 
 # El punto de la posición en la app, para que ningún punto del mapa se le parezca.
 GPS_DOT_RGB = (0x1A, 0x73, 0xE8)
@@ -268,7 +273,7 @@ def poi_key(tags: dict) -> str | None:
     """«amenity=hospital» si la entidad es un punto de ayuda; None si no."""
     for (k, v) in POIS:
         if tags.get(k) == v:
-            if v == "shelter" and (tags.get("shelter_type") in SHELTER_SKIP or tags.get("public_transport") or tags.get("highway") == "bus_stop"):
+            if v == "shelter" and tags.get("shelter_type") not in SHELTER_KEEP:
                 return None
             return f"{k}={v}"
     return None
@@ -640,7 +645,8 @@ def area_labels(features: list, z: int, font_path: str, space: LabelSpace) -> li
 def shield_text(ref: str) -> str:
     """«I 10;US 89» → «I-10»: la primera, con guion entre letras y número."""
     first = ref.split(";")[0].strip()
-    m = re.fullmatch(r"([A-Za-z]{1,4})\s*-?\s*(\d+[A-Za-z]?)", first)
+    # «US 80 Historic» → «US-80» (antes salía «US 80 Hi», cortado).
+    m = re.match(r"([A-Za-z]{1,4})\s*-?\s*(\d+[A-Za-z]?)\b", first)
     return f"{m.group(1).upper()}-{m.group(2)}" if m else first[:8]
 
 
