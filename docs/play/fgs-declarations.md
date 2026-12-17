@@ -1,7 +1,8 @@
 # Foreground service declarations (Play Console)
 
 Ready to paste into Play Console → App content → Foreground service
-declarations. Two services exist in the merged manifest. The manifest
+declarations. Three services exist in the merged manifest (the third,
+`DownloadKeepAliveService`, arrived in 0.1.150; see §3). The manifest
 does **not** change in this tanda: the census (PREPARACION-PLAY-STORE
 §3, §10.1) treats the `specialUse` subtype as a real review risk, so
 the declarations are prepared in full and the type change is **not**
@@ -67,6 +68,25 @@ made until submission day, with the plan B below evaluated.
   generation. No other foreground type fits: it is not media, not a
   call, not a device connection.
 
+## 3. DownloadKeepAliveService — type `dataSync`
+
+- **Where:** `modules/download-wake-lock/android/src/main/AndroidManifest.xml`
+  (`android:foregroundServiceType="dataSync"`, `exported=false`),
+  permission `FOREGROUND_SERVICE_DATA_SYNC` (census).
+- **Functionality (console text):** «When the user taps Download for an
+  offline map, an AI model or a knowledge pack, this service keeps that
+  user-started download running if they switch to another app, showing
+  a persistent notification ("Downloading in NIDO"). It starts only
+  when a download starts and stops when the last one ends.»
+- **User impact if not run in the foreground:** a map or model of
+  hundreds of megabytes stops when the user leaves the app; on return it
+  resumes from the saved bytes, but only while the app is open.
+- **Why foreground, not another API:** the transfer is already running
+  in the app process and the user is waiting for it; `dataSync` is the
+  type Android reserves for network transfers. On Android 15 the system
+  can end `dataSync` after its daily time budget: the service stops in
+  `onTimeout` and the download resumes later from the saved bytes.
+
 ### Demo videos (to record on submission day)
 
 The census asks for one short screen recording per service:
@@ -74,6 +94,8 @@ The census asks for one short screen recording per service:
    notification, return and show the completed answer.
 2. Pair two phones, background the app on one, send a message from the
    other, show it arriving with the relay notification visible.
+3. Start a map download, switch to another app, show the "Downloading in
+   NIDO" notification, return and show the map ready.
 
 ### Plan B for `specialUse` (evaluated, not adopted)
 
