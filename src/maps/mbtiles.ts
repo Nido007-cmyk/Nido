@@ -15,7 +15,7 @@ export interface PackRouter {
 }
 import * as SQLite from "expo-sqlite";
 import type { CatalogModel } from "../models/manifest";
-import { assertTrustedModelFile, assetPath } from "../models/modelTrust";
+import { assetPath, checkModelTrust } from "../models/modelTrust";
 import { bytesToBase64, isPng } from "./base64";
 import { parseMapPackMeta, type MapPackMeta } from "./mapPackMeta";
 import { xyzToTmsRow } from "./tileMath";
@@ -116,11 +116,16 @@ function asBytes(blob: unknown): Uint8Array | null {
  */
 export async function openMapPack(asset: CatalogModel): Promise<OpenMapResult> {
   if (asset.kind !== "map" || asset.format !== "mbtiles-raster") return { ok: false, reason: "not-a-map-pack" };
+  // Los bytes verificados del catálogo actual, o (0.1.151) los de una
+  // versión anterior verificados al instalarla: un mapa viejo sigue
+  // sirviendo sin red hasta que se actualice. Nada más se abre.
   try {
-    await assertTrustedModelFile(asset);
+    const verdict = await checkModelTrust(asset);
+    if (!verdict.trusted && !verdict.outdated) {
+      return { ok: false, reason: verdict.reason === "missing" ? "missing" : "untrusted", detail: verdict.reason };
+    }
   } catch (e) {
-    const reason = (e as { reason?: string } | null)?.reason;
-    return { ok: false, reason: reason === "missing" ? "missing" : "untrusted", detail: String(reason ?? e) };
+    return { ok: false, reason: "untrusted", detail: String(e) };
   }
   let db: SQLite.SQLiteDatabase | null = null;
   try {

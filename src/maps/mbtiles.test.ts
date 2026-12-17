@@ -6,9 +6,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogModel } from "../models/manifest";
 
-const trust = vi.hoisted(() => ({ assert: vi.fn() }));
+const trust = vi.hoisted(() => ({ check: vi.fn() }));
 vi.mock("../models/modelTrust", () => ({
-  assertTrustedModelFile: trust.assert,
+  checkModelTrust: trust.check,
   assetPath: (a: { filename: string }) => `file:///docs/${a.filename}`,
 }));
 
@@ -54,25 +54,40 @@ const ASSET = {
 } as CatalogModel;
 
 beforeEach(() => {
-  trust.assert.mockReset();
+  trust.check.mockReset();
+  trust.check.mockResolvedValue({ trusted: true, reason: "ok", deleteFile: false, sizeOnDiskBytes: 10 });
   sqlite.open.mockReset();
 });
 
 describe("openMapPack", () => {
   it("no abre nada que no sea un pack de mapa", async () => {
     expect(await openMapPack({ ...ASSET, kind: "corpus" } as CatalogModel)).toEqual({ ok: false, reason: "not-a-map-pack" });
-    expect(trust.assert).not.toHaveBeenCalled();
+    expect(trust.check).not.toHaveBeenCalled();
   });
 
   it("comprueba los bytes antes de abrir el SQLite", async () => {
-    trust.assert.mockRejectedValue(Object.assign(new Error("x"), { reason: "hash-mismatch" }));
+    trust.check.mockResolvedValue({ trusted: false, reason: "hash-mismatch", deleteFile: true, sizeOnDiskBytes: 10 });
     const r = await openMapPack(ASSET);
     expect(r).toMatchObject({ ok: false, reason: "untrusted" });
     expect(sqlite.open).not.toHaveBeenCalled();
   });
 
+  it("0.1.151: un mapa de una versión anterior, verificado al instalarlo, se abre", async () => {
+    trust.check.mockResolvedValue({ trusted: false, reason: "outdated-pack", deleteFile: false, sizeOnDiskBytes: 10, outdated: true });
+    sqlite.open.mockResolvedValue(fakeDb({}));
+    const r = await openMapPack(ASSET);
+    expect(sqlite.open).toHaveBeenCalled();
+    expect(r.ok || r.reason === "not-a-map-pack").toBe(true);
+  });
+
+  it("si comprobar lanza, no se abre", async () => {
+    trust.check.mockRejectedValue(new Error("io"));
+    expect(await openMapPack(ASSET)).toMatchObject({ ok: false, reason: "untrusted" });
+    expect(sqlite.open).not.toHaveBeenCalled();
+  });
+
   it("un pack que falta dice missing", async () => {
-    trust.assert.mockRejectedValue(Object.assign(new Error("x"), { reason: "missing" }));
+    trust.check.mockResolvedValue({ trusted: false, reason: "missing", deleteFile: false, sizeOnDiskBytes: 0 });
     expect(await openMapPack(ASSET)).toMatchObject({ ok: false, reason: "missing" });
   });
 
