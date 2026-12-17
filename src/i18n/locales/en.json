@@ -2866,6 +2866,13 @@
     "permission": {
       "settingsTitle": "Precise location is needed",
       "settingsBody": "Android no longer lets NIDO ask again. In Settings, tap Permissions, then Location, choose \"Allow only while using the app\" and turn on \"Use precise location\". Then come back to NIDO."
+    },
+    "search": {
+      "placeholder": "Search for a place or a street",
+      "hint": "Type a name (\"hospital\", \"water\", a street) or press and hold a spot on the map to go there.",
+      "none": "Nothing with that name on this map.",
+      "street": "Street",
+      "pin": "Point on the map"
     }
   },
   "downloadingNotice": {

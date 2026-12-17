@@ -184,3 +184,35 @@ describe("textos de pasos", () => {
     expect(spokenDistance(1530, "es", t)).toBe('mapScreen.route.km:{"n":"1,5"}');
   });
 });
+
+describe("SearchCard", () => {
+  const { SearchCard } = require("./PlacesPanel");
+  it("busca lugares y calles y entrega el elegido", async () => {
+    const onPick = jest.fn();
+    await render(
+      <SearchCard
+        places={places}
+        streets={[{ name: "East Speedway Boulevard", lat: 32.236, lon: -110.93 }]}
+        fix={fix}
+        lang="es"
+        onPick={onPick}
+      />
+    );
+    expect(screen.getByText("mapScreen.search.hint")).toBeTruthy();
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), "speed");
+    });
+    const row = screen.getByLabelText(/East Speedway Boulevard, mapScreen\.search\.street/);
+    await act(async () => {
+      fireEvent.press(row);
+    });
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ source: "street", name: "East Speedway Boulevard" }));
+  });
+  it("sin resultados lo dice", async () => {
+    await render(<SearchCard places={places} streets={[]} fix={null} lang="es" onPick={() => {}} />);
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), "zzzz");
+    });
+    expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
+  });
+});

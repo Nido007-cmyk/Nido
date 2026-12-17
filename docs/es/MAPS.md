@@ -123,6 +123,8 @@ decir cada paso en voz alta. Todo ocurre en el teléfono: ni la posición
 ni el destino se guardan ni se envían. Un pack sin la tabla, o un lugar
 sin calle cerca, vuelve a la flecha en línea recta.
 
+**Buscar y elegir en el mapa.** La caja de búsqueda sobre el mapa encuentra, sin red, los puntos de ayuda del pack por su nombre o su clase («hospital», «agua») y sus calles por nombre, sin acentos ni mayúsculas, el más cercano primero entre los que casan igual. Mantener pulsado un punto del mapa (medio segundo, sin mover) lo hace destino. En los dos casos la guía empieza como con **Ir**.
+
 El constructor es reproducible: el mismo extracto, los mismos parámetros
 y la misma versión de Pillow dan los mismos bytes.
 `scripts/check-map-pack-builder.py` (en CI) construye dos veces la zona

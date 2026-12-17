@@ -61,7 +61,14 @@ export interface TileMapViewProps {
   focusSignal?: number;
   /** La ruta por calles (en lugar de la línea recta), si la hay. */
   route?: ReadonlyArray<{ lat: number; lon: number }> | null;
+  /**
+   * Mantener pulsado un punto del mapa (medio segundo sin mover): «llévame
+   * aquí», como en los mapas de siempre.
+   */
+  onLongPress?: (lat: number, lon: number) => void;
 }
+
+const LONG_PRESS_MS = 550;
 
 interface ViewState {
   lon: number;
@@ -148,7 +155,10 @@ export function TileMapView({
   target = null,
   focusSignal = 0,
   route = null,
+  onLongPress,
 }: TileMapViewProps) {
+  const longPressRef = useRef(onLongPress);
+  longPressRef.current = onLongPress;
   const { t } = useTranslation();
   const { typography } = useTheme();
   const smallFont = { fontSize: scaledFont(typography, 12) };
@@ -264,7 +274,9 @@ export function TileMapView({
     startDist: number;
     lastTapAt: number;
     moved: boolean;
-  }>({ touches: 0, startView: view, startX: 0, startY: 0, startDist: 1, lastTapAt: 0, moved: false });
+    longTimer: ReturnType<typeof setTimeout> | null;
+    longFired: boolean;
+  }>({ touches: 0, startView: view, startX: 0, startY: 0, startDist: 1, lastTapAt: 0, moved: false, longTimer: null, longFired: false });
 
   const responder = useMemo(() => {
     const begin = (e: GestureResponderEvent) => {
@@ -286,8 +298,27 @@ export function TileMapView({
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
-        gesture.current.moved = false;
+        const g = gesture.current;
+        g.moved = false;
+        g.longFired = false;
         begin(e);
+        if (g.longTimer) clearTimeout(g.longTimer);
+        const lx = e.nativeEvent.locationX;
+        const ly = e.nativeEvent.locationY;
+        g.longTimer = setTimeout(() => {
+          g.longTimer = null;
+          if (g.moved || g.touches !== 1 || !longPressRef.current) return;
+          g.longFired = true;
+          const v = viewRef.current;
+          const c0 = lonLatToWorld(v.lon, v.lat, v.zoom, DISPLAY_TILE);
+          const ll = worldToLonLat(c0.x - sizeRef.current.width / 2 + lx, c0.y - sizeRef.current.height / 2 + ly, v.zoom, DISPLAY_TILE);
+          longPressRef.current(ll.lat, ll.lon);
+        }, LONG_PRESS_MS);
+      },
+      onPanResponderTerminate: () => {
+        const g = gesture.current;
+        if (g.longTimer) clearTimeout(g.longTimer);
+        g.longTimer = null;
       },
       onPanResponderMove: (e) => {
         const ts = e.nativeEvent.touches;
@@ -313,7 +344,11 @@ export function TileMapView({
         } else if (ts.length === 1) {
           const dx = ts[0].pageX - g.startX;
           const dy = ts[0].pageY - g.startY;
-          if (Math.abs(dx) + Math.abs(dy) > 4) g.moved = true;
+          if (Math.abs(dx) + Math.abs(dy) > 4) {
+            g.moved = true;
+            if (g.longTimer) clearTimeout(g.longTimer);
+            g.longTimer = null;
+          }
           const c0 = lonLatToWorld(sv.lon, sv.lat, sv.zoom, DISPLAY_TILE);
           const ll = worldToLonLat(c0.x - dx, c0.y - dy, sv.zoom, DISPLAY_TILE);
           setView(settleRef.current({ lon: ll.lon, lat: ll.lat, zoom: sv.zoom }));
@@ -321,7 +356,9 @@ export function TileMapView({
       },
       onPanResponderRelease: (e) => {
         const g = gesture.current;
-        if (g.moved) return;
+        if (g.longTimer) clearTimeout(g.longTimer);
+        g.longTimer = null;
+        if (g.moved || g.longFired) return;
         const now = Date.now();
         if (now - g.lastTapAt < DOUBLE_TAP_MS) {
           g.lastTapAt = 0;

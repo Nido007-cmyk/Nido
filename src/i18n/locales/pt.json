@@ -2866,6 +2866,13 @@
     "permission": {
       "settingsTitle": "Falta a localização precisa",
       "settingsBody": "O Android não deixa mais o NIDO perguntar de novo. Em Configurações, toque em Permissões, depois em Localização, escolha «Permitir só durante o uso do app» e ative «Usar local exato». Depois volte ao NIDO."
+    },
+    "search": {
+      "placeholder": "Buscar um lugar ou uma rua",
+      "hint": "Escreva um nome («hospital», «água», uma rua) ou mantenha pressionado um ponto do mapa para ir até lá.",
+      "none": "Não há nada com esse nome neste mapa.",
+      "street": "Rua",
+      "pin": "Ponto no mapa"
     }
   },
   "downloadingNotice": {

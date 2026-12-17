@@ -119,6 +119,8 @@ Everything happens on the phone: the position and the destination are
 not saved or sent. A pack without the table, or a place with no street
 near it, falls back to the straight-line arrow.
 
+**Search and pick on the map.** The search box above the map finds, offline, the pack's help points by name or by kind ("hospital", "water") and its streets by name, without accents or capitals, nearest first among equal matches. Pressing and holding a spot on the map (half a second, without moving) makes it the destination. Either way, the guidance starts as with **Go**.
+
 The builder is reproducible: the same extract, parameters and Pillow
 version give the same bytes. `scripts/check-map-pack-builder.py` (in CI)
 builds the synthetic area in `scripts/fixtures/map-pack/` (invented data,

@@ -1,0 +1,49 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { fold, matchScore, searchMap, streetIndex } from "./search";
+import { decodeGraph } from "./routing";
+
+describe("búsqueda en el mapa sin red", () => {
+  it("sin acentos ni mayúsculas", () => {
+    expect(fold("Calle Única · Peñasco")).toBe("calle unica penasco");
+    expect(matchScore("Banner University Medical Center", "banner")).toBe(3);
+    expect(matchScore("Banner University Medical Center", "medic")).toBe(2);
+    expect(matchScore("Banner University Medical Center", "versit")).toBe(1);
+    expect(matchScore("Banner", "x")).toBe(0);
+  });
+
+  const places = [
+    { kind: "hospital", name: "Banner University", lat: 32.24, lon: -110.946 },
+    { kind: "hospital", name: "Tucson Medical Center", lat: 32.25, lon: -110.88 },
+    { kind: "drinking_water", name: "", lat: 32.22, lon: -110.97 },
+  ];
+  const label = (k: string) => ({ hospital: "Hospital", drinking_water: "Agua potable" })[k] ?? k;
+
+  it("por nombre, por clase y por calle, el más cercano primero", () => {
+    const from = { lat: 32.22, lon: -110.97 };
+    expect(searchMap("hosp", places, [], label, from).map((h) => h.name)).toEqual(["Banner University", "Tucson Medical Center"]);
+    expect(searchMap("agua", places, [], label, from)[0].kind).toBe("drinking_water");
+    const streets = [{ name: "East Speedway Boulevard", lat: 32.236, lon: -110.93 }];
+    const hits = searchMap("speedway", places, streets, label, from);
+    expect(hits[0]).toMatchObject({ source: "street", name: "East Speedway Boulevard" });
+    expect(hits[0].distanceM).toBeGreaterThan(3000);
+  });
+
+  it("una letra no busca", () => {
+    expect(searchMap("b", places, [], label, null)).toEqual([]);
+  });
+
+  it("las calles de la red del constructor", () => {
+    const raw = JSON.parse(readFileSync("scripts/fixtures/map-pack/expected-graph.json", "utf8")) as Record<string, string>;
+    const g = decodeGraph(Object.fromEntries(Object.entries(raw).map(([k, b]) => [k, new Uint8Array(Buffer.from(b, "base64"))])));
+    const streets = streetIndex(g);
+    expect(streets.map((s) => s.name).sort()).toEqual([...g.names].sort());
+    const camino = streets.find((s) => s.name === "Camino Real")!;
+    expect(camino.lat).toBeCloseTo(0.0015, 4);
+  });
+});
