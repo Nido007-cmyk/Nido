@@ -2755,6 +2755,10 @@
       "where": "Full license and credits: openstreetmap.org/copyright",
       "pack": "What the map itself says:"
     },
-    "attribution": "© OpenStreetMap contributors"
+    "attribution": "© OpenStreetMap contributors",
+    "permission": {
+      "settingsTitle": "Precise location is needed",
+      "settingsBody": "Android no longer lets NIDO ask again. In Settings, tap Permissions, then Location, choose \"Allow only while using the app\" and turn on \"Use precise location\". Then come back to NIDO."
+    }
   }
 }

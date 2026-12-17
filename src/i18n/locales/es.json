@@ -2755,6 +2755,10 @@
       "where": "Licencia y créditos completos: openstreetmap.org/copyright",
       "pack": "Lo que dice el propio mapa:"
     },
-    "attribution": "© colaboradores de OpenStreetMap"
+    "attribution": "© colaboradores de OpenStreetMap",
+    "permission": {
+      "settingsTitle": "Falta la ubicación precisa",
+      "settingsBody": "Android ya no deja a NIDO preguntarlo otra vez. En Ajustes, toca Permisos, luego Ubicación, elige «Permitir solo mientras se usa la app» y activa «Usar ubicación precisa». Después vuelve a NIDO."
+    }
   }
 }
