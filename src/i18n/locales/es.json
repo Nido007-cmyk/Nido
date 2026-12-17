@@ -2767,7 +2767,9 @@
       "removeTitle": "¿Borrar este mapa?",
       "removeMessage": "Se liberarán {{size}} del teléfono. Puedes volver a descargarlo cuando tengas conexión.",
       "removed": "Mapa borrado",
-      "failed": "La descarga falló: {{error}}"
+      "failed": "La descarga falló: {{error}}",
+      "update": "Actualizar ({{size}})",
+      "outdated": "Hay una versión nueva de este mapa. La que tienes sigue funcionando sin conexión; actualízala cuando tengas red."
     },
     "credits": {
       "title": "Datos del mapa",

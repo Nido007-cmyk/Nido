@@ -356,7 +356,7 @@ export async function checkModelTrust(asset: CatalogModel): Promise<TrustVerdict
   }
   const sizeOnDisk = info.size ?? 0;
   // Only packs read the journal this early: models keep the exact order of checks.
-  if (isKnowledgePack(asset) && (await isProvenOutdatedPack(asset, path, sizeOnDisk, mtimeMsOf(info), await getInstallRecord(asset.id)))) {
+  if (isUpdatablePack(asset) && (await isProvenOutdatedPack(asset, path, sizeOnDisk, mtimeMsOf(info), await getInstallRecord(asset.id)))) {
     dlog(asset.id, "checkModelTrust: older verified pack — kept and usable, update available");
     return { trusted: false, reason: "outdated-pack", deleteFile: false, sizeOnDiskBytes: sizeOnDisk, outdated: true };
   }
@@ -446,6 +446,19 @@ export function isKnowledgePack(asset: Pick<CatalogModel, "kind" | "format">): b
   return asset.kind === "corpus" && asset.format === "sqlite-pack";
 }
 
+/**
+ * 0.1.151: los packs que se conservan si el catálogo trae una versión
+ * nueva: los de conocimiento (0.1.57) y, desde ahora, los mapas. El mapa
+ * de Tucson cambia de versión en la 0.1.151 (constructor 6, con rutas):
+ * el de la 0.1.150 se borraba por tamaño distinto nada más actualizar la
+ * app, y un teléfono sin red se quedaba sin mapa hasta poder bajar el
+ * nuevo. Ahora el viejo, si son los bytes que se verificaron al
+ * instalarlo, sigue abriéndose y la pantalla ofrece actualizarlo.
+ */
+export function isUpdatablePack(asset: Pick<CatalogModel, "kind" | "format">): boolean {
+  return isKnowledgePack(asset) || (asset.kind === "map" && asset.format === "mbtiles-raster");
+}
+
 async function isProvenOutdatedPack(
   asset: CatalogModel,
   path: string,
@@ -453,7 +466,7 @@ async function isProvenOutdatedPack(
   mtime: number | null,
   rec: InstallRecord | null
 ): Promise<boolean> {
-  if (!isKnowledgePack(asset)) return false;
+  if (!isUpdatablePack(asset)) return false;
   const proof = verifiedProofOf(rec);
   if (!proof) return false;
   // Proof of the current catalog version: not outdated (the normal gate decides).
