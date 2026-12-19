@@ -200,8 +200,10 @@ describe("NidoScreen · red de montaje (m-95)", () => {
     await render(<NidoScreen onClose={() => {}} />);
     expect(await screen.findByText("Ana")).toBeTruthy();
     expect(screen.queryByText("nido.noContactsTitle")).toBeNull();
-    // La fila es pulsable y lleva el nombre como etiqueta.
-    expect(screen.getByLabelText("Ana")).toBeTruthy();
+    // La fila es pulsable y su etiqueta compone nombre y estado (A1:
+    // antes era solo el nombre; el estado quedaba en el punto de
+    // color y en el subtítulo, invisibles para TalkBack).
+    expect(screen.getByLabelText(/Ana, nido\.offline.*nido\.verifiedSuffix/)).toBeTruthy();
   });
 
   it("sin aceptar los términos del relevo, la puerta tapa las funciones y aceptar la abre", async () => {
@@ -265,5 +267,42 @@ describe("NidoScreen · fila del contacto emparejado (defecto UI 0.1.147)", () =
       while (node && StyleSheet.flatten(node.props.style)?.minHeight === undefined) node = node.parent;
       expect(StyleSheet.flatten(node!.props.style)?.minHeight).toBeGreaterThanOrEqual(48);
     }
+  });
+
+  // A1 (accesibilidad): la etiqueta de la fila del chat compone
+  // nombre + estado, la misma cadena que pinta el subtítulo. Antes
+  // la etiqueta era solo el nombre y el estado (al alcance, la
+  // verificación, el bloqueo) vivía en el punto de color y en el
+  // texto visual, que la etiqueta explícita sustituye para
+  // TalkBack: un estado de seguridad quedaba invisible. La `t` del
+  // arnés devuelve las claves, así que la etiqueta buscada es la
+  // composición de claves.
+  const setConnectedPeers = (pks: string[]) =>
+    (mockMessenger.connectedPeers as unknown as { mockReturnValue: (v: string[]) => void }).mockReturnValue(pks);
+
+  it("A1 · verificado y al alcance: la etiqueta anuncia nombre, alcance y verificación", async () => {
+    mockContacts = [{ pkHex: "aabbccdd", name: "Ana", verified: true }];
+    setConnectedPeers(["aabbccdd"]);
+    await render(<NidoScreen onClose={() => {}} />);
+    const row = await screen.findByLabelText(/Ana, nido\.online.*nido\.verifiedSuffix/);
+    expect(row).toBeTruthy();
+    expect(row.props.accessibilityLabel).not.toContain("nido.blockedSuffix");
+  });
+
+  it("A1 · sin verificar y fuera de alcance: la etiqueta anuncia nombre, fuera de alcance y sin verificar", async () => {
+    mockContacts = [{ pkHex: "aabbccdd", name: "Ana", verified: false }];
+    setConnectedPeers([]);
+    await render(<NidoScreen onClose={() => {}} />);
+    const row = await screen.findByLabelText(/Ana, nido\.offline.*nido\.unverifiedSuffix/);
+    expect(row).toBeTruthy();
+    expect(row.props.accessibilityLabel).not.toContain("nido.blockedSuffix");
+  });
+
+  it("A1 · bloqueado: la etiqueta anuncia también el bloqueo", async () => {
+    mockContacts = [{ pkHex: "aabbccdd", name: "Ana", verified: true, blockedAt: 1760000000000 }];
+    setConnectedPeers([]);
+    await render(<NidoScreen onClose={() => {}} />);
+    const row = await screen.findByLabelText(/Ana, nido\.offline.*nido\.verifiedSuffix.*nido\.blockedSuffix/);
+    expect(row).toBeTruthy();
   });
 });
