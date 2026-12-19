@@ -128,6 +128,43 @@ vi.mock("expo-file-system/legacy", () => ({
   },
 }));
 
+// D-06 (auditoría 2026-12-19): hashing reads go through the NEW
+// expo-file-system API (FileHandle, 64-bit offset), backed here by the
+// same in-memory store. Byte reads for hashing are recorded in
+// hoisted.base64Reads (the suite's "a hash happened" counter) exactly
+// like the legacy base64 reads were, so the fast-path assertions below
+// keep their meaning: no entry for the model path = no re-hash.
+vi.mock("expo-file-system", () => ({
+  FileMode: { ReadOnly: "r" },
+  File: class {
+    constructor(private uri: string) {}
+    open() {
+      const uri = this.uri;
+      let offset = 0;
+      return {
+        get offset() {
+          return offset;
+        },
+        set offset(v: number | null) {
+          if (v !== null) offset = v;
+        },
+        get size() {
+          return hoisted.files.get(uri)?.bytes.length ?? null;
+        },
+        readBytes: (len: number) => {
+          const f = hoisted.files.get(uri);
+          if (!f) throw new Error(`mock FS: no such file ${uri}`);
+          hoisted.base64Reads.push(uri);
+          const slice = f.bytes.subarray(offset, offset + len);
+          offset += slice.length;
+          return slice.slice();
+        },
+        close: () => {},
+      };
+    }
+  },
+}));
+
 // Bundled-assets native module: "copies" the APK asset into the mock FS.
 vi.mock("bundled-assets", () => ({
   copyBundledAssetToFile: async (subPath: string, destPath: string) => {

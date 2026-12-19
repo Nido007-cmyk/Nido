@@ -22,26 +22,25 @@ import { createHash } from "crypto";
 // (observed on-device: bge-small-en-v1.5 + corpus packs deleted with
 // "sha256 mismatch" even though the downloads were byte-perfect).
 //
-// Streaming: the file is read in ~1 MiB chunks via position/length reads
-// (expo-file-system semantics: position/length are FILE BYTES, the result
-// is base64 of exactly those bytes). The mock below honors that contract.
+// D-06 (auditoría 2026-12-19): the chunks are now read as raw bytes
+// through the NEW expo-file-system API (FileHandle), whose offset is a
+// 64-bit Long on the native side. The legacy readAsStringAsync takes its
+// position as a 32-bit Int and saturates at 2 GiB, which made every
+// model over 2 GiB unverifiable. The mock FileHandle below honors the
+// real contract (offset + readBytes over the fixture bytes) and records
+// every read, so the tests pin the exact byte offsets requested; the
+// >2 GiB case itself lives in sha256OfFileLarge.test.ts.
 
 const RAW = new Uint8Array([0, 1, 2, 250, 255, 72, 101, 108, 108, 111]);
 const REAL_SHA256 = createHash("sha256").update(RAW).digest("hex");
 
 // Fixture "file on disk".
 let fileBytes: Uint8Array = RAW;
-const readCalls: Array<{ position?: number; length?: number }> = [];
+const handleReads: Array<{ offset: number; length: number }> = [];
 
-const readAsStringAsyncMock = vi.fn(
-  async (...args: any[]): Promise<string> => {
-    const opts = args[1] as { position?: number; length?: number } | undefined;
-    readCalls.push({ position: opts?.position, length: opts?.length });
-    const pos = opts?.position ?? 0;
-    const len = opts?.length ?? fileBytes.length - pos;
-    return Buffer.from(fileBytes.subarray(pos, pos + len)).toString("base64");
-  }
-);
+const readAsStringAsyncMock = vi.fn(async (..._args: any[]): Promise<string> => {
+  throw new Error("legacy readAsStringAsync must not be used to hash (D-06)");
+});
 const getInfoAsyncMock = vi.fn(async (..._args: any[]) => ({
   exists: true,
   isDirectory: false,
@@ -54,6 +53,34 @@ vi.mock("expo-file-system/legacy", () => ({
   EncodingType: { Base64: "base64" },
   readAsStringAsync: (...args: any[]) => readAsStringAsyncMock(...args),
   getInfoAsync: (...args: any[]) => getInfoAsyncMock(...args),
+}));
+
+vi.mock("expo-file-system", () => ({
+  FileMode: { ReadOnly: "r" },
+  File: class {
+    constructor(private uri: string) {}
+    open() {
+      let offset = 0;
+      return {
+        get offset() {
+          return offset;
+        },
+        set offset(v: number | null) {
+          if (v !== null) offset = v;
+        },
+        get size() {
+          return fileBytes.length;
+        },
+        readBytes: (len: number) => {
+          handleReads.push({ offset, length: len });
+          const slice = fileBytes.subarray(offset, offset + len);
+          offset += slice.length;
+          return slice.slice();
+        },
+        close: () => {},
+      };
+    }
+  },
 }));
 
 vi.mock("bundled-assets", () => ({ copyBundledAssetToFile: async () => 0 }));
@@ -71,7 +98,7 @@ const asset = { filename: "models/test.gguf", sha256: REAL_SHA256 };
 
 beforeEach(() => {
   fileBytes = RAW;
-  readCalls.length = 0;
+  handleReads.length = 0;
   readAsStringAsyncMock.mockClear();
   getInfoAsyncMock.mockClear();
 });
@@ -79,20 +106,22 @@ beforeEach(() => {
 describe("verifyChecksum (streaming)", () => {
   it("hashes the raw file bytes, not the base64 text", async () => {
     expect(await mgr.verifyChecksum(asset)).toBe(true);
-    expect(readAsStringAsyncMock).toHaveBeenCalledTimes(1);
+    expect(handleReads).toEqual([{ offset: 0, length: RAW.length }]);
+    // D-06: hashing never goes through the legacy positional reader.
+    expect(readAsStringAsyncMock).not.toHaveBeenCalled();
   });
 
-  it("reads a multi-chunk file with sequential byte positions", async () => {
+  it("reads a multi-chunk file with sequential byte offsets", async () => {
     // 2 full chunks + a 10-byte tail → 3 reads at exact byte offsets.
     fileBytes = new Uint8Array(2 * VERIFY_CHUNK_BYTES + 10);
     for (let i = 0; i < fileBytes.length; i++) fileBytes[i] = i & 0xff;
     const expected = createHash("sha256").update(fileBytes).digest("hex");
 
     expect(await mgr.verifyChecksum({ filename: "models/big.gguf", sha256: expected })).toBe(true);
-    expect(readCalls).toEqual([
-      { position: 0, length: VERIFY_CHUNK_BYTES },
-      { position: VERIFY_CHUNK_BYTES, length: VERIFY_CHUNK_BYTES },
-      { position: 2 * VERIFY_CHUNK_BYTES, length: 10 },
+    expect(handleReads).toEqual([
+      { offset: 0, length: VERIFY_CHUNK_BYTES },
+      { offset: VERIFY_CHUNK_BYTES, length: VERIFY_CHUNK_BYTES },
+      { offset: 2 * VERIFY_CHUNK_BYTES, length: 10 },
     ]);
   });
 
@@ -108,6 +137,7 @@ describe("verifyChecksum (streaming)", () => {
     await expect(mgr.verifyChecksum({ filename: "models/test.gguf", sha256: "" })).rejects.toThrow(
       /no expected SHA-256/
     );
+    expect(handleReads).toEqual([]);
     expect(readAsStringAsyncMock).not.toHaveBeenCalled();
   });
 

@@ -221,6 +221,45 @@ vi.mock("expo-file-system/legacy", () => ({
   ) => new FakeResumable(url, fileUri, options, cb, resumeData),
 }));
 
+// D-06 (auditoría 2026-12-19): el hash de verificación lee con la API
+// NUEVA de expo-file-system (FileHandle, offset de 64 bits); la legada
+// satura la posición en 2 GiB. Doble sobre el mismo almacén en memoria.
+vi.mock("expo-file-system", () => ({
+  FileMode: { ReadOnly: "r" },
+  File: class {
+    constructor(private uri: string) {}
+    open() {
+      const uri = this.uri;
+      let offset = 0;
+      const bytesOf = () => {
+        const f = files.get(uri) as unknown;
+        if (f instanceof Uint8Array) return f;
+        return (f as { bytes: Uint8Array } | undefined)?.bytes;
+      };
+      return {
+        get offset() {
+          return offset;
+        },
+        set offset(v: number | null) {
+          if (v !== null) offset = v;
+        },
+        get size() {
+          return bytesOf()?.length ?? null;
+        },
+        readBytes: (len: number) => {
+          const bytes = bytesOf();
+          if (!bytes) throw new Error(`mock FS: no such file ${uri}`);
+          const slice = bytes.subarray(offset, offset + len);
+          offset += slice.length;
+          return slice.slice();
+        },
+        close: () => {},
+      };
+    }
+  },
+}));
+
+
 vi.mock("bundled-assets", () => ({ copyBundledAssetToFile: async () => 0 }));
 vi.mock("../privacy/networkAudit", () => ({
   networkAudit: { log: () => {} },

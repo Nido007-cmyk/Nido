@@ -94,6 +94,40 @@ vi.mock("expo-file-system/legacy", () => ({
     [...h.files.keys()].filter((k) => k.startsWith(uri)).map((k) => k.slice(uri.length)),
 }));
 
+// D-06 (auditoría 2026-12-19): la verificación de origen hashea con la
+// API NUEVA de expo-file-system (FileHandle, offset de 64 bits); la
+// legada satura la posición en 2 GiB. Doble sobre el mismo almacén.
+vi.mock("expo-file-system", () => ({
+  FileMode: { ReadOnly: "r" },
+  File: class {
+    constructor(private uri: string) {}
+    open() {
+      const uri = this.uri;
+      let offset = 0;
+      return {
+        get offset() {
+          return offset;
+        },
+        set offset(v: number | null) {
+          if (v !== null) offset = v;
+        },
+        get size() {
+          return h.files.get(uri)?.length ?? null;
+        },
+        readBytes: (len: number) => {
+          const bytes = h.files.get(uri);
+          if (!bytes) throw new Error(`mock FS: no such file ${uri}`);
+          const slice = bytes.subarray(offset, offset + len);
+          offset += slice.length;
+          return slice.slice();
+        },
+        close: () => {},
+      };
+    }
+  },
+}));
+
+
 vi.mock("expo-sqlite", () => ({
   openDatabaseAsync: async (name: string, _opts: unknown, dir: string) => {
     const uri = `file://${dir}/${name}`;
