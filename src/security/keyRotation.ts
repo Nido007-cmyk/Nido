@@ -259,7 +259,16 @@ export async function checkStaleRekeyStaging(
           } else if (opensWithOld && db) {
             await db.exec(`PRAGMA rekey = "x'${newDekHex}'";`);
           } else {
-            await FS.deleteAsync(stagingPath, { idempotent: true }).catch(() => {});
+            // S4 (auditoría de Claude, verificada por la casa
+            // 2026-12-19): aquí NO se borra el staging. El borrado
+            // anterior destruía la única copia de la DEK nueva: si
+            // una base ya convergió (abre con la nueva) y otra no
+            // abre con ninguna, sin el staging las convergidas
+            // quedan ilegibles para siempre. La recuperación de PC
+            // es fail-closed sin borrar; se adopta ese principio:
+            // error en voz alta y el staging queda en pie para que
+            // el siguiente arranque lo reintente con la DEK nueva
+            // todavía disponible.
             return { recovered: false, error: `DB inaccesible: ${dbPath} (fail-closed)` };
           }
         } finally {
