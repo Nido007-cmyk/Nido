@@ -16,6 +16,7 @@ import { join } from "node:path";
 const read = (p: string) => readFileSync(join(__dirname, p), "utf8");
 const chat = read("ChatScreen.tsx");
 const map = read("MapScreen.tsx");
+const telemetry = read("ExecutionTelemetryScreen.tsx");
 
 describe("modo conversación en la pantalla del chat", () => {
   it("se cierra al salir del chat (mapa, guía, Ajustes…), donde ya no se ve «Terminar»", () => {
@@ -57,5 +58,19 @@ describe("mapas: borrar un pack", () => {
       expect(j.mapScreen.packs.removeTitle).toBeTruthy();
       expect(j.mapScreen.packs.removeMessage).toContain("{{size}}");
     }
+  });
+
+  it("las coordenadas se copian como secreto, no en plano (P-04)", () => {
+    expect(map).toContain("await copySecret(formatLatLon(geo.fix.latitude, geo.fix.longitude))");
+    expect(map).not.toContain("Clipboard.setStringAsync");
+    expect(map).not.toContain("expo-clipboard");
+  });
+});
+
+describe("telemetría: copiar las frases del registro", () => {
+  it("las frases literales se copian como secreto, no en plano (P-04)", () => {
+    expect(telemetry).toContain("await copySecret(formatMissedForCopy(missed))");
+    expect(telemetry).not.toContain("Clipboard.setStringAsync");
+    expect(telemetry).not.toContain("expo-clipboard");
   });
 });

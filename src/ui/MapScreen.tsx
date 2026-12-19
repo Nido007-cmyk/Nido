@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
-import * as Clipboard from "expo-clipboard";
+import { copySecret } from "../utils/secretClipboard";
 import { Pressable } from "./components/Pressable";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { Toast } from "./Toast";
@@ -251,7 +251,10 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const copyCoords = useCallback(async () => {
     if (!geo.fix) return;
     try {
-      await Clipboard.setStringAsync(formatLatLon(geo.fix.latitude, geo.fix.longitude));
+      // P-04: las coordenadas precisas son un secreto (dicen dónde
+      // está la persona): se copian con copySecret, que las marca
+      // sensibles y las retira a los 60 s, no en plano.
+      await copySecret(formatLatLon(geo.fix.latitude, geo.fix.longitude));
       setToast(t("mapScreen.action.copied"));
     } catch (e) {
       console.warn(`[maps] no se pudo copiar: ${e instanceof Error ? e.message : String(e)}`);
