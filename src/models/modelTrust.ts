@@ -80,6 +80,9 @@ import { CatalogModel, MODEL_CATALOG } from "./manifest";
  */
 export const VERIFY_CHUNK_BYTES = 3 * 349_524; // 1,048,572
 
+/** SP2-D06-N1: the hash loop yields the JS thread every ~16 MiB (see sha256OfFile). */
+export const HASH_YIELD_EVERY_BYTES = 16 * 1024 * 1024;
+
 function dlog(assetId: string, message: string): void {
   // Keep the same log namespace ModelManager uses so trust decisions stay
   // greppable alongside install decisions.
@@ -289,6 +292,18 @@ export async function sha256OfFile(
   }
   const hasher = createSha256();
   let hashedBytes = 0;
+  // SP2-D06-N1 (segunda pasada de descargas, 2026-12-19): bytes
+  // hasheados entre cesiones del hilo. El bucle de D-06 no contenía
+  // ningún await (readBytes y el hasher TS son síncronos), así que
+  // hashear un fichero grande era UN solo tramo síncrono: el
+  // progreso «verifying» no se pintaba y la cancelación — que llega
+  // por un toque o un AppState, código JS que necesita el bucle de
+  // eventos — no podía aterrizar hasta el digest final. Cada
+  // ~16 MiB el bucle espera una macrotarea sin demora real: coste
+  // despreciable frente a trozos de ~1 MiB, y devuelve el pintado
+  // y la cancelación también a la re-verificación rotatoria, que
+  // pasa por esta misma función.
+  let bytesSinceYield = 0;
   const label = opts?.assetId ?? opts?.filename ?? path;
   // D-06 (auditoría 2026-12-19): the chunks are read through the NEW
   // expo-file-system API (FileHandle), never the legacy one. The legacy
@@ -330,7 +345,12 @@ export async function sha256OfFile(
       }
       hasher.update(chunk);
       hashedBytes += length;
+      bytesSinceYield += length;
       opts?.onProgress?.(hashedBytes, totalBytes);
+      if (bytesSinceYield >= HASH_YIELD_EVERY_BYTES && hashedBytes < totalBytes) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        bytesSinceYield = 0;
+      }
     }
   } finally {
     handle.close();
