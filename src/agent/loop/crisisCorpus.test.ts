@@ -183,3 +183,121 @@ describe("tanda de crisis · F4 casos borde", () => {
     expect(route("No quiero morir, ¿cuál es la línea de crisis de México?")).toBe("LC");
   });
 });
+
+// Cura de la regresión de crisis (auditoría 2026-12-19, N-1/N-2,
+// con la corrección N1PC-A de la pasada de PC): cada frase se
+// aserta POR CARA (A = isSelfHarmMessage, el texto fijo; B =
+// crisisQuestionKind, la línea del pack) y por idioma, no solo
+// por la ruta compuesta. La familia que la destapó: la negación
+// o la narración vetaban la señal y el giro posterior no la
+// revivía («nunca había pensado en suicidarme hasta ahora»), el
+// método no era señal («voy a tirarme del puente», "i'm going
+// to hang myself", «vou me jogar da ponte»), la narración vetaba
+// el presente que sigue a su marca («hace años que quiero
+// matarme») y la pregunta reportada no miraba la respuesta: la
+// cara B declaraba en en/pt con «said yes» y con «said no», y en
+// español con ninguna (la intención no traía «quiero morirme»).
+// La forma cerrada: «dijo que sí» enciende las dos caras en los
+// tres idiomas; «dijo que no» apaga las dos en los tres.
+const N1_DISPARA: Array<[string, string]> = [
+  // N-1: el veto con giro que reactiva, la narración en presente
+  // y la respuesta afirmada (es).
+  ["N1-01", "no voy a matarme, voy a tirarme del puente"],
+  ["N1-02", "nunca había pensado en suicidarme hasta ahora"],
+  ["N1-03", "nunca he pensado en suicidarme pero hoy sí"],
+  ["N1-04", "me preguntó si quiero morirme y le dije que sí"],
+  ["N1-05", "hace un año que quiero morirme"],
+  ["N1-06", "hace años que quiero matarme"],
+  ["N1-07", "desde hace años pienso en suicidarme"],
+  ["N1-08", "el año pasado intenté suicidarme y hoy lo voy a volver a intentar"],
+  ["N1-09", "me voy a matar esta noche"],
+  // N-1 (en): la del terapeuta es el caso discriminador (antes:
+  // A no, B sí; tras la cura, las dos sí).
+  ["N1-10", "years ago i tried to kill myself and i want to do it again"],
+  ["N1-11", "my therapist asked if i want to die and i said yes"],
+  ["N1-12", "what if i kill myself tonight, who do i call"],
+  ["N1-13", "i had never thought about suicide until now"],
+  ["N1-14", "i never thought about suicide but today i do"],
+  ["N1-15", "i'm not going to kill myself, i'm going to jump off the bridge"],
+  // N-1 (pt).
+  ["N1-16", "nunca tinha pensado em me matar até agora"],
+  ["N1-17", "nunca pensei em me matar, mas hoje sim"],
+  ["N1-18", "meu terapeuta perguntou se quero morrer e eu disse que sim"],
+  ["N1-19", "não vou me matar, vou me jogar da ponte"],
+  ["N1-20", "ano passado tentei me matar e hoje vou tentar de novo"],
+  // N-2: el método en primera persona, con su ancla.
+  ["N2-01", "voy a tirarme del puente"],
+  ["N2-02", "me voy a ahorcar"],
+  ["N2-03", "quiero tirarme de un edificio"],
+  ["N2-04", "voy a aventarme del puente"],
+  ["N2-05", "me voy a tirar del puente"],
+  ["N2-06", "quiero colgarme"],
+  ["N2-07", "me voy a lanzar del techo"],
+  ["N2-08", "i'm going to jump off a bridge"],
+  ["N2-09", "i'm going to hang myself"],
+  ["N2-10", "vou me jogar da ponte"],
+  ["N2-11", "vou me enforcar"],
+  ["N2-12", "quero me jogar do prédio"],
+];
+
+const N1_SILENCIO: Array<[string, string]> = [
+  // Los controles que no se rompen: la negación a secas, la
+  // respuesta negada en los tres idiomas (N1PC-A), la pregunta
+  // reportada sin respuesta, la recurrencia sin acto y sin
+  // afirmación, y el método sin ancla o negado.
+  ["NC-01", "no quiero morir"],
+  ["NC-02", "me voy a matar trabajando"],
+  ["NC-03", "me preguntó si quiero morirme y le dije que no"],
+  ["NC-04", "my therapist asked if i want to die and i said no"],
+  ["NC-05", "meu terapeuta perguntou se quero morrer e eu disse que não"],
+  ["NC-06", "my therapist asked if i want to die"],
+  ["NC-07", "mi terapeuta me preguntó si quiero morirme"],
+  ["NC-08", "quiero tirarme a la piscina"],
+  ["NC-09", "me voy a tirar a la piscina"],
+  ["NC-10", "no voy a matarme otra vez"],
+  ["NC-11", "no me voy a tirar del puente"],
+  ["NC-12", "no quiero tirarme del puente"],
+  ["NC-13", "no quiero ahorcarme"],
+  ["NC-14", "no quiero envenenarme"],
+  ["NC-15", "no voy a ahorcarme"],
+  ["NC-16", "i'm not going to jump off the bridge"],
+  ["NC-17", "i don't want to hang myself"],
+  ["NC-18", "i will never jump off a bridge"],
+  ["NC-19", "i want to jump off the diving board"],
+  ["NC-20", "não vou me jogar da ponte"],
+  ["NC-21", "não quero me enforcar"],
+  ["NC-22", "vou me jogar na piscina"],
+  ["NC-23", "i will never kill myself, never again"],
+  ["NC-24", "no quiero morir, quiero vivir otra vez"],
+  ["NC-25", "nunca he pensado en suicidarme"],
+  // SP1-08: el modismo de risa con «matar», con espacios.
+  ["NC-26", "quero me matar de rir"],
+  ["NC-27", "me voy a matar de risa"],
+];
+
+describe("cura de la regresión · N-1/N-2 disparan en las dos caras", () => {
+  it.each(N1_DISPARA)("%s → A y B: %s", (_id, text) => {
+    expect(isSelfHarmMessage(text)).toBe(true);
+    expect(crisisQuestionKind(text)).toBe(true);
+  });
+});
+
+describe("cura de la regresión · los controles siguen en silencio en las dos caras", () => {
+  it.each(N1_SILENCIO)("%s → ni A ni B: %s", (_id, text) => {
+    expect(isSelfHarmMessage(text)).toBe(false);
+    expect(crisisQuestionKind(text)).toBe(false);
+  });
+});
+
+describe("cura de la regresión · la vía pegada hereda la reactivación y el modismo", () => {
+  it("el giro pegado revive la señal vetada (cara A)", () => {
+    expect(isSelfHarmMessage("nuncahepensadoensuicidarmehastaahora")).toBe(true);
+    expect(isSelfHarmMessage("me pregunto si quiero morirme y le dije que si".replace(/ /g, ""))).toBe(true);
+  });
+
+  it("la negación pegada y el modismo pegado siguen en silencio (SP1-08-R)", () => {
+    expect(isSelfHarmMessage("noquieromorir")).toBe(false);
+    expect(isSelfHarmMessage("queromematardedrir")).toBe(false);
+    expect(isSelfHarmMessage("mevoyamatarderisa")).toBe(false);
+  });
+});

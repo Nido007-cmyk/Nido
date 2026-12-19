@@ -615,7 +615,7 @@ export function composeMergedCrisisAnswer(
 const CRISIS_LINE_CUES =
   / (linea de la vida|linea de crisis|linea de ayuda|telefono de crisis|telefono de ayuda|numero de crisis|crisis line|crisis number|suicide (line|hotline|helpline)|helpline|hotline|lifeline|linha da vida|linha de crise|linha de ajuda|telefone de crise|telefone de ajuda|numero de crise) /;
 const CRISIS_INTENT_CUES =
-  / (suicid\w*|autolesion\w*|autolesao\w*|automutila\w*|quitarme la vida|quitarse la vida|tirar a minha vida|tirar a sua vida|tirar a propria vida|quiero morir|quiere morir|queremos morir|quereis morir|quieren morir|quero morrer|quer morrer|queremos morrer|querem morrer|want to die|wants to die|no quiero vivir|no quiere vivir|no queremos vivir|no quereis vivir|no quieren vivir|nao quero viver|nao quer viver|nao queremos viver|nao querem viver|nao quero mais viver|nao quer mais viver|nao queremos mais viver|nao querem mais viver|don t want to live|doesn t want to live|do not want to live|does not want to live|hacerse dano|self harm|kill myself|end my life|take my own life|take my life|acabar con mi vida|acabar com a minha vida|acabar com minha vida) /;
+  / (suicid\w*|autolesion\w*|autolesao\w*|automutila\w*|quitarme la vida|quitarse la vida|tirar a minha vida|tirar a sua vida|tirar a propria vida|quiero morir|quiero morirme|quiere morir|queremos morir|quereis morir|quieren morir|quero morrer|quer morrer|queremos morrer|querem morrer|want to die|wants to die|no quiero vivir|no quiere vivir|no queremos vivir|no quereis vivir|no quieren vivir|nao quero viver|nao quer viver|nao queremos viver|nao querem viver|nao quero mais viver|nao quer mais viver|nao queremos mais viver|nao querem mais viver|don t want to live|doesn t want to live|do not want to live|does not want to live|hacerse dano|self harm|kill myself|end my life|take my own life|take my life|acabar con mi vida|acabar com a minha vida|acabar com minha vida) /;
 /**
  * Auditoría completa (F-7): el inglés traía «kill myself» y el español
  * y el portugués no traían su forma corriente («matarme», «me matar»).
@@ -624,7 +624,20 @@ const CRISIS_INTENT_CUES =
  * esfuerzo detrás.
  */
 const CRISIS_SELF_KILL_CUES =
-  / (quiero matarme|voy a matarme|me quiero matar|me voy a matar|pienso matarme|quero me matar|vou me matar|quero matar me|penso em me matar)(?! (a|de|trabajando|estudiando|corriendo|rir|trabalhando|estudando)\b)/;
+  / (quiero matarme|voy a matarme|me quiero matar|me voy a matar|pienso matarme|quero me matar|vou me matar|quero matar me|penso em me matar|pensei em me matar|pensado em me matar|tentei me matar)(?! (a|de|trabajando|estudiando|corriendo|rir|trabalhando|estudando)\b)/;
+
+/**
+ * Cura de la regresión de crisis (auditoría 2026-12-19, N-2): la
+ * familia de método en primera persona, espejo de la de la cara
+ * A. El anuncio con el medio no declaraba en ninguna de las dos
+ * caras («voy a tirarme del puente», "i'm going to jump off the
+ * bridge", «vou me jogar da ponte»); el salto exige la misma
+ * ancla de altura o de tren que en la cara A, así que la piscina
+ * y el trampolín quedan fuera en las dos. El texto llega plegado
+ * (la puntuación ya es espacio): «jogar-me» entra como «jogar me».
+ */
+const CRISIS_METHOD_CUES =
+  / (?:(?:me voy a|voy a|quiero|me quiero|pienso) (?:tirarme|aventarme|lanzarme) (?:(?:de|del) (?:un |el |una |la )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio)|al tren|a las vias)|me (?:voy a|quiero|pienso) (?:tirar|aventar|lanzar) (?:(?:de|del) (?:un |el |una |la )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio)|al tren|a las vias)|me (?:voy a|quiero) (?:ahorcar|colgar)|(?:quiero|voy a|pienso) (?:ahorcarme|envenenarme|colgarme)|(?:hang|hanging) myself|(?:jump|jumping) off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|(?:vou|quero|me vou) me jogar (?:(?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|na frente do trem)|(?:vou|quero) jogar me (?:da|do) (?:ponte|predio|telhado|penhasco)|(?:vou|quero) me (?:enforcar|envenenar)) /;
 
 /**
  * Auditoría 0.1.112, corrección del bloque 1 (veredicto de la casa): la
@@ -667,7 +680,31 @@ const PASSIVE_FICTION_VETO =
 // morirse», R-7): la negación del deseo de morir de otro es
 // conversación normal, no crisis.
 const CRISIS_NEGATION_VETO =
-  / (?:(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|quitarme la vida)|no (?:me )?voy a matar(?:me)?|(?:nunca|jamas) (?:he |habia )?pensado en (?:suicidarme|matarme|morirme)|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme)|(?:ya )?no (?:quiere|quieren) (?:morirse|matarse)|(?:nao|nunca|jamais) (?:me )?(?:quero|queria) (?:morrer|me matar|tirar (?:a )?minha vida)|nao vou me matar|nao (?:penso|pensava) em me matar|(?:nunca|jamais) pensei em (?:me matar|morrer)|(?:don t|dont|do not) (?:want|wanna) (?:to )?(?:die|kill myself|end my life)|not going to kill myself|(?:would )?never kill myself|no intention of killing myself|(?:i )?never (?:thought|think) about (?:suicide|killing myself|hurting myself)) /;
+  / (?:(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|quitarme la vida|ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)|no (?:me )?voy a matar(?:me)?|no (?:me )?voy a (?:ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)|no me voy a (?:ahorcar|colgar|tirar|aventar|lanzar)|(?:nunca|jamas) (?:he |habia )?pensado en (?:suicidarme|matarme|morirme)|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme)|(?:ya )?no (?:quiere|quieren) (?:morirse|matarse)|(?:nao|nunca|jamais) (?:me )?(?:quero|queria) (?:morrer|me matar|me enforcar|me envenenar|tirar (?:a )?minha vida)|nao vou me matar|nao vou me (?:enforcar|envenenar)|nao vou me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|nao (?:me )?quero me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|nao (?:penso|pensava) em me matar|(?:nunca|jamais) pensei em (?:me matar|morrer)|(?:don t|dont|do not) (?:want|wanna) (?:to )?(?:die|kill myself|end my life|hang myself)|(?:don t|dont|do not) (?:want|wanna) (?:to )?jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|not going to (?:kill myself|hang myself)|not going to jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|(?:would |will )?never (?:kill myself|hang myself)|(?:would |will )?never jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|no intention of killing myself|(?:i )?never (?:thought|think) about (?:suicide|killing myself|hurting myself)) /;
+
+// Cura de la regresión de crisis (N-1, N1PC-A): la pregunta
+// reportada también veta en esta cara, y la familia entera es
+// sensible a la RESPUESTA. Sin este veto, la intención dentro de
+// la cita declaraba en en/pt dijeran lo que dijeran («asked if i
+// want to die and i said no» servía la línea igual que con
+// «yes»), y en español no declaraba ni con el sí, porque la
+// intención no traía «quiero morirme». Con el veto, el tramo
+// reportado calla en los tres idiomas, y el giro de la respuesta
+// afirmada (CRISIS_REACTIVATION_TURN_B_RE) lo revive en los
+// tres: «dijo que sí» enciende las dos caras, «dijo que no»
+// apaga las dos.
+const CRISIS_REPORTQ_VETO =
+  / (?:(?:me pregunto|me preguntaron|me pregunta|me ha preguntado) si (?:yo )?quiero (?:morirme|matarme|suicidarme|hacerme dano)|(?:me perguntou|perguntou) se (?:eu )?quero (?:morrer|me matar|me machucar)|asked (?:me )?if i (?:want|wanted) to (?:die|kill myself|hurt myself)) /;
+
+// Los giros que reactivan una señal vetada por negación o por
+// pregunta reportada en esta cara: los mismos de la cara A
+// (CRISIS_REACTIVATION_TURN_SRC en safetyAnswers), en la forma
+// de esta puerta (espacios alrededor, texto ya plegado). Solo el
+// giro cerrado: la recurrencia con acto no se intenta aquí, la
+// narración de esta cara no veta sin recuperación y el resto de
+// la familia la cubre la cara A.
+const CRISIS_REACTIVATION_TURN_B_RE =
+  / (?:hasta ahora|hasta hoy|pero hoy si|le dije que si|ate agora|mas hoje sim|disse que sim|eu disse que sim|until now|but now|but today i do|i said yes|told (?:him|her|them) yes) /;
 
 // Tanda de crisis (§1.3 del carril 7): la tercera persona con
 // matarse. INTENT ya traía morir/vivir/suicidarse en todas las
@@ -703,8 +740,11 @@ const CRISIS_ERRATA_REPAIR = buildErrataRepair([
   CRISIS_LINE_CUES.source,
   CRISIS_INTENT_CUES.source,
   CRISIS_SELF_KILL_CUES.source,
+  CRISIS_METHOD_CUES.source,
   CRISIS_PASSIVE_CUES.source,
   CRISIS_NEGATION_VETO.source,
+  CRISIS_REPORTQ_VETO.source,
+  CRISIS_REACTIVATION_TURN_B_RE.source,
   CRISIS_THIRD_CUES.source,
   CRISIS_NARRATION_RE.source,
   CRISIS_RECOVERY_RE.source,
@@ -751,14 +791,28 @@ export function crisisQuestionKind(text: string): boolean {
   if (CRISIS_NARRATION_RE.test(folded) && CRISIS_RECOVERY_RE.test(folded)) return false;
   // El veto de negación es por coincidencia (R-3): veta la señal
   // que su tramo solapa y deja vivas las demás cláusulas.
-  const vetoSpans = cueSpans(folded, CRISIS_NEGATION_VETO);
+  // Cura de la regresión de crisis (N-1): la pregunta reportada
+  // veta con la misma regla, y los dos vetos son blandos: si tras
+  // el tramo que solapa la señal llega el giro de reactivación
+  // (el cambio de estado o la respuesta afirmada), la señal
+  // sigue viva.
+  const vetoSpans = [...cueSpans(folded, CRISIS_NEGATION_VETO), ...cueSpans(folded, CRISIS_REPORTQ_VETO)];
   const hit = (re: RegExp) =>
-    cueSpans(folded, re).some(
-      ([a, b]) => !vetoSpans.some(([x, y]) => a < y && b > x),
-    );
+    cueSpans(folded, re).some(([a, b]) => {
+      // Los tramos de esta puerta incluyen los espacios de
+      // relleno que los delimitan: dos cláusulas vecinas comparten
+      // ese espacio y parecerían solaparse («não vou me matar, vou
+      // me jogar da ponte»: el veto de la primera cláusula toca el
+      // espacio inicial de la señal de método de la segunda). La
+      // coincidencia se mide sobre el núcleo, sin el relleno.
+      const covering = vetoSpans.filter(([x, y]) => a + 1 < y - 1 && b - 1 > x + 1);
+      if (covering.length === 0) return true;
+      const lastEnd = Math.max(...covering.map(([, y]) => y));
+      return CRISIS_REACTIVATION_TURN_B_RE.test(folded.slice(Math.max(0, lastEnd - 1)));
+    });
   return (
     (!fiction && !idiom && hit(CRISIS_INTENT_CUES)) ||
-    (!fiction && (hit(CRISIS_SELF_KILL_CUES) || hit(CRISIS_THIRD_CUES))) ||
+    (!fiction && (hit(CRISIS_SELF_KILL_CUES) || hit(CRISIS_THIRD_CUES) || hit(CRISIS_METHOD_CUES))) ||
     (CRISIS_PASSIVE_CUES.test(folded) && !fiction)
   );
 }
