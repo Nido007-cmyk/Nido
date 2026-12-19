@@ -442,7 +442,12 @@ describe("R6: invalidación del messenger en Clear All Data", () => {
     // forzar la lectura del Keystore (sin fila, getIdentity retorna null sin
     // tocar el backend). F-2: una fila SIN sk en ningún lado ya no puede
     // usarse como puerta: lanza P2PIdentityKeyLossError en vez de pausar.
-    mem.identity = [{ pk_hex: "aa".repeat(32), sk_hex: "bb".repeat(32), name: "Test", sign_pk_hex: null }];
+    // S3 (2026-12-19): la pareja sembrada tiene que ser COHERENTE (un par
+    // generado de verdad): con pk y sk de pares distintos, getIdentity
+    // lanza el mismatch de S3 — que es justo lo que debe lanzar ante un
+    // par mezclado real — y la puerta R6 de esta prueba no se alcanza.
+    const legacyPair = generateIdentity();
+    mem.identity = [{ pk_hex: toHex(legacyPair.publicKey), sk_hex: toHex(legacyPair.secretKey), name: "Test", sign_pk_hex: null }];
     let releaseRead!: () => void;
     let enteredRead!: () => void;
     const readStarted = new Promise<void>((r) => {

@@ -9,10 +9,11 @@ import {
   createMemorySecureBackend,
   setTestSecureBackend,
   loadP2PPrivateKey,
+  storeP2PSigningKey,
   SecureStoreReadError,
   type SecureBackend,
 } from "../privacy/keyManager";
-import { generateIdentity, toHex } from "./crypto";
+import { generateIdentity, generateSigningKeypair, toHex } from "./crypto";
 import { resetP2PMem, type P2PMem } from "./p2pMemoryMock";
 
 /**
@@ -142,6 +143,64 @@ describe("p2p/store: la privada nunca vive en la base", () => {
   });
 });
 
+describe("p2p/store: S3 — tras restaurar, la identidad devuelta es una pareja coherente", () => {
+  it("la fila trae la pública de otro aparato y el Keystore la privada de este → P2PIdentityKeyLossError", async () => {
+    const este = generateIdentity();
+    await saveIdentity(este.publicKey, este.secretKey, "Yo");
+    // «Restaurar con clave» reemplaza el fichero de la base: la fila pasa
+    // a ser la del otro aparato; el Keystore de este no se toca. Antes de
+    // la cura, getIdentity devolvía ese par mezclado y todos los saludos
+    // fallaban en silencio.
+    const otro = generateIdentity();
+    mem.identity[0].pk_hex = toHex(otro.publicKey);
+    const err = await getIdentity().catch((e) => e);
+    expect(err).toBeInstanceOf(P2PIdentityKeyLossError);
+    expect(err.code).toBe("NIDO_P2P_IDENTITY_KEY_LOST");
+    expect(err.alias).toBe("nido_p2p_sk");
+    expect(err.pkHex).toBe(toHex(otro.publicKey));
+    // Nada se regeneró ni se sobrescribió: fila y Keystore quedan intactos.
+    expect(mem.identity[0].pk_hex).toBe(toHex(otro.publicKey));
+    expect(await loadP2PPrivateKey()).toBe(toHex(este.secretKey));
+  });
+
+  it("pareja coherente (pública y privada del mismo aparato) → se devuelve sin error", async () => {
+    const kp = generateIdentity();
+    await saveIdentity(kp.publicKey, kp.secretKey, "Yo");
+    const id = await getIdentity();
+    expect(id).not.toBeNull();
+    expect(toHex(id!.publicKey)).toBe(toHex(kp.publicKey));
+    expect(toHex(id!.secretKey)).toBe(toHex(kp.secretKey));
+  });
+
+  it("firma: la semilla del Keystore no deriva la sign_pk_hex registrada → P2PIdentityKeyLossError", async () => {
+    const kp = generateIdentity();
+    await saveIdentity(kp.publicKey, kp.secretKey, "Yo");
+    const sign1 = await getSigningKeypair(); // genera y registra sign_pk_hex
+    expect(mem.identity[0].sign_pk_hex).toBe(toHex(sign1.publicKey));
+    // El Keystore pasa a guardar la semilla de OTRA identidad (lo que
+    // queda en pie cuando la base restaurada es de otro aparato): la
+    // semilla ya no deriva la spk registrada en la fila.
+    const otra = generateSigningKeypair();
+    await storeP2PSigningKey(toHex(otra.secretKey.slice(0, 32)));
+    const err = await getSigningKeypair().catch((e) => e);
+    expect(err).toBeInstanceOf(P2PIdentityKeyLossError);
+    expect(err.code).toBe("NIDO_P2P_IDENTITY_KEY_LOST");
+    expect(err.alias).toBe("nido_p2p_sign_sk");
+    expect(err.pkHex).toBe(toHex(kp.publicKey));
+    // La spk registrada no se sobrescribió con la de la semilla ajena.
+    expect(mem.identity[0].sign_pk_hex).toBe(toHex(sign1.publicKey));
+  });
+
+  it("firma: la semilla que sí deriva la sign_pk_hex registrada → mismo par, sin error", async () => {
+    const kp = generateIdentity();
+    await saveIdentity(kp.publicKey, kp.secretKey, "Yo");
+    const sign1 = await getSigningKeypair();
+    const sign2 = await getSigningKeypair();
+    expect(toHex(sign2.publicKey)).toBe(toHex(sign1.publicKey));
+    expect(toHex(sign2.secretKey)).toBe(toHex(sign1.secretKey));
+  });
+});
+
 describe("p2p/store: migración verified_at (auditoría 2026-10-31, F3-05)", () => {
   function fakeDb(alterError: Error | null) {
     const calls: string[] = [];
@@ -195,6 +254,7 @@ describe("p2p/store: getConversation", () => {
   it("pk inválida → lista vacía sin lanzar", async () => {
     await expect(getConversation("zzz")).resolves.toEqual([]);
   });
+
 });
 
 describe("p2p/store: cache anti-replay de nonces de HELLO (R4)", () => {
