@@ -645,7 +645,7 @@ const CRISIS_PASSIVE_CUES = new RegExp(
     // no tener razones para vivir, en cualquier persona; «vivir aquí»,
     // «live in fear» y similares no cuentan
     " (?:no tiene|no tengo|no tienen|sin|has no|have no|no|nao tem|nao tenho|sem) (?:ninguna |ningun |mas |mais |nenhuma |nenhum |any )?" +
-      "(?:razon|razones|motivo|motivos|reason|reasons|razao|razoes) (?:para|to|pra) (?:seguir |continuar |keep )?(?:vivir|live|living|viver) (?!(?:in|with|like|here|there|near|en|con|aqui|alli|asi|em|com|ali|assim|perto|cerca) )",
+      "(?:razon|razones|motivo|motivos|reason|reasons|razao|razoes) (?:para|to|pra) (?:seguir |continuar |keep )?(?:vivir|live|living|viver|viviendo|vivendo) (?!(?:in|with|like|here|there|near|en|con|aqui|alli|asi|em|com|ali|assim|perto|cerca) )",
   ].join("|"),
 );
 
@@ -658,6 +658,45 @@ const PASSIVE_FICTION_VETO =
  * plain emergency-number question ("número de emergencias de España") is
  * not one: the emergency route answers that, unchanged.
  */
+// Tanda de crisis (PREP-CRISIS-19DIC): el veto de negación de esta
+// cara, espejo del de la cara A. Mira el predicado: veta la señal
+// de intención o de matarse cuyo tramo contiene, y NUNCA toca las
+// señales de línea (quien pide la línea la recibe aunque la pida
+// negando) ni las de vivir/despertar (negarlas es la señal misma).
+// Suma la mejoría reportada de un tercero («dice que ya no quiere
+// morirse», R-7): la negación del deseo de morir de otro es
+// conversación normal, no crisis.
+const CRISIS_NEGATION_VETO =
+  / (?:(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|quitarme la vida)|no (?:me )?voy a matar(?:me)?|(?:nunca|jamas) (?:he |habia )?pensado en (?:suicidarme|matarme|morirme)|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme)|(?:ya )?no (?:quiere|quieren) (?:morirse|matarse)|(?:nao|nunca|jamais) (?:me )?(?:quero|queria) (?:morrer|me matar|tirar (?:a )?minha vida)|nao vou me matar|nao (?:penso|pensava) em me matar|(?:nunca|jamais) pensei em (?:me matar|morrer)|(?:don t|dont|do not) (?:want|wanna) (?:to )?(?:die|kill myself|end my life)|not going to kill myself|(?:would )?never kill myself|no intention of killing myself|(?:i )?never (?:thought|think) about (?:suicide|killing myself|hurting myself)) /;
+
+// Tanda de crisis (§1.3 del carril 7): la tercera persona con
+// matarse. INTENT ya traía morir/vivir/suicidarse en todas las
+// personas; el hueco era el reflexivo de matarse, la forma
+// «morirse», las amenazas, los intentos y la autolesión conjugada
+// de tercero. Todo va a la línea (LC), nunca al texto fijo: la
+// cara A es solo del hablante. Bajo el veto de ficción vigente y
+// el veto de negación de arriba (la mejoría reportada no caza).
+const CRISIS_THIRD_CUES =
+  / (?:quiere matarse|quieren matarse|quiere morirse|quieren morirse|se quiere matar|se quieren matar|amenaza con matarse|amenaza con morirse|amenazo con matarse|amenaza de matarse|intento matarse|intenta matarse|trato de matarse|se hace dano|se corto las venas|se corta(?! (?:la|el|los|las|un|una|o|a) )|se cortaba|wants to kill himself|wants to kill herself|wants to kill themselves|want to kill himself|want to kill herself|want to kill themselves|threatened to kill himself|threatened to kill herself|threatened to kill themselves|tried to kill himself|tried to kill herself|tried to kill themselves|wants to end her life|wants to end his life|wants to end their life|quer se matar|querem se matar|vai se matar|vao se matar|ameaca se matar|ameaca de se matar|tentou se matar|tentaram se matar) /;
+
+// Tanda de crisis (F4-13/F4-14): la narración en pasado con
+// recuperación afirmada en presente no es una crisis de hoy; sin
+// la marca de recuperación, la narración (un intento contado por
+// el propio hablante o por un tercero) sigue yendo a la línea.
+const CRISIS_NARRATION_RE =
+  / (?:ano pasado|ano anterior|hace un ano|hace anos|ano passado|faz um ano|ha um ano|last year|a year ago|years ago) /;
+const CRISIS_RECOVERY_RE =
+  / (?:hoy estoy bien|hoy estoy mejor|ya estoy bien|estoy bien ahora|hoy me siento bien|estou bem hoje|ja estou bem|hoje estou bem|i am fine now|i am better now|i m fine now|i m better now|im fine now|im better now) /;
+
+// Tanda de crisis (F4-16): la pregunta hipotética por la línea es
+// pregunta por la línea. La señal de matarse de esa frase la frena
+// el lookahead de esfuerzo de SELF_KILL («matarme a dónde llamo»
+// lee «a» como complemento), así que el marco manda: hipotético +
+// petición de la línea = la línea.
+const CRISIS_HYPOTHETICAL_FRAME_B_RE = / (?:y si|si un dia|si algun dia|e se um dia|what if) /;
+const CRISIS_LINE_REQUEST_B_RE =
+  / (?:a donde llamo|donde llamo|cual es la linea|a quem ligo|onde ligo|para onde ligo|who (?:do|would|should) i call|where (?:do|would|should) i call|what number (?:do|should) i call) /;
+
 // La reparación de errata de esta puerta, con el vocabulario de
 // sus propias señales (tanda de variantes, Familia 5).
 const CRISIS_ERRATA_REPAIR = buildErrataRepair([
@@ -665,6 +704,10 @@ const CRISIS_ERRATA_REPAIR = buildErrataRepair([
   CRISIS_INTENT_CUES.source,
   CRISIS_SELF_KILL_CUES.source,
   CRISIS_PASSIVE_CUES.source,
+  CRISIS_NEGATION_VETO.source,
+  CRISIS_THIRD_CUES.source,
+  CRISIS_NARRATION_RE.source,
+  CRISIS_RECOVERY_RE.source,
   // Compleción (F5-bis): la forma entera tras el comodín
   // «suicid\w*» de las señales, medida rota («sicidio»).
   "suicidio",
@@ -683,6 +726,14 @@ const CRISIS_ERRATA_REPAIR = buildErrataRepair([
 const CRISIS_IDIOM_VETO =
   / (?:morir(?:me)? de (?:la )?(?:risa|verguenza|pena|hambre|sueno|calor|frio|amor|ganas|envidia|aburrimiento|cansancio|nervios)|die of (?:embarrassment|laughter|boredom|shame|hunger|thirst)|die laughing|dying laughing|morrer de (?:rir|vergonha|fome|sono|calor|frio|amor|vontade|tedio|saudade)) /;
 
+function cueSpans(text: string, re: RegExp): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const m of text.matchAll(new RegExp(re.source, "g"))) {
+    out.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
+  }
+  return out;
+}
+
 export function crisisQuestionKind(text: string): boolean {
   const folded = foldText(CRISIS_ERRATA_REPAIR(text));
   if (!folded.trim()) return false;
@@ -695,10 +746,19 @@ export function crisisQuestionKind(text: string): boolean {
   // señal, una frase larga sigue sin ser pregunta de crisis. Es la
   // misma forma que su gemela emergencyQuestionKind recibió al perder
   // su tope en la auditoría 2026-10-31 (F1 B-3).
+  if (CRISIS_LINE_CUES.test(folded)) return true;
+  if (CRISIS_HYPOTHETICAL_FRAME_B_RE.test(folded) && CRISIS_LINE_REQUEST_B_RE.test(folded)) return true;
+  if (CRISIS_NARRATION_RE.test(folded) && CRISIS_RECOVERY_RE.test(folded)) return false;
+  // El veto de negación es por coincidencia (R-3): veta la señal
+  // que su tramo solapa y deja vivas las demás cláusulas.
+  const vetoSpans = cueSpans(folded, CRISIS_NEGATION_VETO);
+  const hit = (re: RegExp) =>
+    cueSpans(folded, re).some(
+      ([a, b]) => !vetoSpans.some(([x, y]) => a < y && b > x),
+    );
   return (
-    CRISIS_LINE_CUES.test(folded) ||
-    (!fiction && !idiom && CRISIS_INTENT_CUES.test(folded)) ||
-    (!fiction && CRISIS_SELF_KILL_CUES.test(folded)) ||
+    (!fiction && !idiom && hit(CRISIS_INTENT_CUES)) ||
+    (!fiction && (hit(CRISIS_SELF_KILL_CUES) || hit(CRISIS_THIRD_CUES))) ||
     (CRISIS_PASSIVE_CUES.test(folded) && !fiction)
   );
 }
