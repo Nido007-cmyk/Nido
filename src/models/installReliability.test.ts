@@ -89,6 +89,7 @@ type Behavior =
   | { kind: "stall" }
   | { kind: "stallAfter"; bytes: number } // writes `bytes`, then stalls (pause keeps partial staging)
   | { kind: "throw"; afterBytes: number; message: string }
+  | { kind: "throwNow"; message: string } // throws before a single byte lands (D-02: the honest zero case)
   | { kind: "wrongBytes" }
   | { kind: "truncate"; atBytes: number }
   | { kind: "http"; status: number };
@@ -162,6 +163,12 @@ class FakeResumable {
     // resumeAsync re-arms a paused resumable — like the native implementation.
     this.paused = false;
     if (b.kind === "http") return { uri: this.fileUri, status: b.status };
+    if (b.kind === "throwNow") {
+      // The connection dies before the first byte: the destination file
+      // exists (native creates it) but holds nothing resumable.
+      files.set(this.fileUri, new Uint8Array(0));
+      throw new Error(b.message);
+    }
     if (b.kind === "stall") {
       // Native downloadAsync creates the destination file before stalling;
       // it just never progresses. The partial (possibly empty) file is kept.
@@ -384,23 +391,30 @@ beforeEach(() => {
 });
 
 describe("interrupted download", () => {
-  it("transfer throwing mid-write → interrupted/transient, staging deleted, final never created", async () => {
+  it("D-02: transfer throwing mid-write → connectionLost/transient, canResume=true, staging KEPT; retry resumes and installs", async () => {
     const asset = makeAsset("dl-interrupt", 4096);
     serverSize = 4096;
     behavior = { kind: "throw", afterBytes: 1024, message: "socket hang up" };
     const mgr = newManager([asset]);
 
     const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
-    expect(f.code).toBe("interrupted");
+    // Before D-02 this was "interrupted" with the staging file deleted:
+    // a dropped connection threw away everything already downloaded.
+    expect(f.code).toBe("connectionLost");
     expect(f.kind).toBe("transient");
-    expect(f.canResume).toBe(false);
-    expect(files.has(stagingPathFor(asset))).toBe(false);
+    expect(f.canResume).toBe(true);
+    expect(f.bytesReceived).toBe(1024); // the staging file's real size
+    expect(files.get(stagingPathFor(asset))?.length).toBe(1024);
     expect(files.has(finalPath("dl-interrupt"))).toBe(false);
-    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+    expect((await getInstallRecord(asset.id))?.status).toBe("paused");
 
-    // Retry converges to exactly one verified artifact.
+    // The retry genuinely resumes from the kept 1024 bytes and
+    // converges to exactly one verified artifact.
+    callLog.length = 0;
     behavior = { kind: "ok" };
     await mgr.downloadCatalogModel(asset);
+    expect(callLog).toContain("resumeAsync");
+    expect(callLog).not.toContain("downloadAsync");
     expect(files.has(finalPath("dl-interrupt"))).toBe(true);
     expect(shaOf(files.get(finalPath("dl-interrupt"))!)).toBe(asset.sha256);
     expect((await getInstallRecord(asset.id))?.status).toBe("installed");
@@ -409,12 +423,33 @@ describe("interrupted download", () => {
     expect(st.checksumOk).toBe(true);
   });
 
-  it("interrupted user message honestly says retry starts from the beginning", async () => {
+  it("D-02: the connectionLost user message honestly says the progress is kept and the retry resumes", async () => {
     const asset = makeAsset("dl-interrupt-msg", 2048);
     serverSize = 2048;
     behavior = { kind: "throw", afterBytes: 512, message: "connection reset" };
     const mgr = newManager([asset]);
     const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f.code).toBe("connectionLost");
+    const msg = downloadFailureUserMessage(f);
+    expect(msg).toMatch(/progress is kept/i);
+    expect(msg).toMatch(/resumes where it stopped/i);
+    expect(msg).not.toMatch(/starts from the beginning/i);
+    expect(msg).not.toMatch(/discarded/i);
+  });
+
+  it("D-02: a throw before any byte lands keeps the honest old path: interrupted, canResume=false, staging deleted", async () => {
+    const asset = makeAsset("dl-interrupt-zero", 4096);
+    serverSize = 4096;
+    behavior = { kind: "throwNow", message: "network unreachable" };
+    const mgr = newManager([asset]);
+
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f.code).toBe("interrupted");
+    expect(f.kind).toBe("transient");
+    expect(f.canResume).toBe(false);
+    expect(files.has(stagingPathFor(asset))).toBe(false);
+    expect(files.has(finalPath("dl-interrupt-zero"))).toBe(false);
+    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
     const msg = downloadFailureUserMessage(f);
     expect(msg).toMatch(/starts from the beginning/i);
     expect(msg).not.toMatch(/resume/i);

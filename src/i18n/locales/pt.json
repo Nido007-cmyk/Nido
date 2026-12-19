@@ -1177,6 +1177,7 @@
     "unknownSourceContract": "A fonte de transferência desta entrada não é uma fonte segura reconhecida, então nenhuma requisição de rede foi feita. Tentar de novo não vai ajudar até que a entrada do catálogo seja corrigida.",
     "stalled": "A transferência parou (sem progresso por {{seconds}}s). Seu progresso ({{received}} de {{expected}}) foi mantido: tentar de novo continua de onde parou.",
     "interrupted": "A transferência foi interrompida após {{received}} de {{expected}}. O arquivo parcial foi descartado, então tentar de novo começa do início.",
+    "connectionLost": "A conexão caiu após {{received}} de {{expected}}. Seu progresso foi mantido: tentar de novo continua de onde parou.",
     "insufficientStorage": "Não há espaço livre suficiente neste telefone para esta transferência: ela precisa de {{needed}}, mas apenas {{free}} estão disponíveis. Libere espaço e tente novamente.",
     "insufficientStorageUnknownFree": "Não há espaço livre suficiente neste telefone para esta transferência: ela precisa de {{needed}}. Libere espaço e tente novamente.",
     "cancelled": "A verificação foi cancelada após {{received}} de {{expected}}. Nada foi excluído. Você pode verificar novamente."

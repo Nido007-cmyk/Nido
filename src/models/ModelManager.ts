@@ -653,8 +653,12 @@ export class ModelManager {
    * - "stalled" (inactivity timeout): the transfer is PAUSED, the partial
    *   staging file is kept, and retry genuinely resumes where it stopped
    *   (canResume=true) — within this process lifetime.
-   * - "interrupted" (transfer threw): the staging file is deleted and
-   *   retry restarts from zero (canResume=false) — the message says so.
+   * - "connectionLost" (transfer threw, e.g. the connection dropped):
+   *   the partial staging file is kept, the journal records "paused" and
+   *   retry genuinely resumes where it stopped (canResume=true) — D-02.
+   * - "interrupted" (transfer threw with nothing resumable left): the
+   *   staging file is deleted and retry restarts from zero
+   *   (canResume=false) — the message says so.
    * - "insufficientStorage": local resource failure, never labeled a
    *   network error; previously valid installs are untouched.
    * - Size/SHA-256 mismatch: staging is deleted, never promoted.
@@ -1126,6 +1130,40 @@ export class ModelManager {
         });
         await recordFailed(failure);
         auditFail(failure.detail ?? failure.code, lastBytesWritten);
+        throw failure;
+      }
+      // D-02 (auditoría 2026-12-19): the transfer threw — the classic
+      // mid-download connection drop. This catch used to delete the
+      // staging file unconditionally, throwing away every byte already
+      // downloaded on exactly the failure a phone on a flaky network
+      // hits most. Now the staging file itself decides: if it holds a
+      // partial prefix of the expected size, the failure is a resumable
+      // pause, handled exactly like the stalled path above (bytes kept,
+      // journal "paused", resume token persisted) under the honest code
+      // "connectionLost". Only when nothing usable remains (no staging
+      // file, an empty one, or more bytes than the model can have) does
+      // the old path below run.
+      const stagingInfo = await FileSystem.getInfoAsync(stagingPath).catch(() => null); // silencio-justificado: si el stat falla no hay parcial aprovechable y manda la vía de borrado de abajo
+      const stagedNow =
+        stagingInfo?.exists && !stagingInfo.isDirectory ? stagingInfo.size ?? 0 : 0;
+      if (stagedNow > 0 && stagedNow <= asset.sizeBytes) {
+        const failure = new DownloadFailure({
+          code: "connectionLost",
+          kind: "transient",
+          canResume: true,
+          assetId: asset.id,
+          bytesReceived: stagedNow,
+          bytesExpected: asset.sizeBytes,
+          detail: `connection lost mid-download (${rawMessage}) at ${stagedNow}/${asset.sizeBytes} bytes — partial kept, retry resumes`,
+        });
+        await recordInstall(asset.id, {
+          status: "paused",
+          sizeBytes: asset.sizeBytes,
+          sha256: asset.sha256,
+          bytesWritten: stagedNow,
+        });
+        await persistResumeToken(downloadResumable);
+        auditFail(failure.detail ?? failure.code, stagedNow);
         throw failure;
       }
       this.pausedDownloads.delete(asset.id);
