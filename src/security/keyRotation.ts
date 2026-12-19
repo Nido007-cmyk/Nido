@@ -42,7 +42,7 @@ import { openStaging, sealStaging, secureStagingKeyStore, type StagingKeyStore }
 import { requireUnlock } from "./biometricGate";
 import { MANAGED_DB_NAMES, getCurrentDriver } from "./secureDatabase";
 
-export type RekeyErrorCode = "authCancelled" | "authFailed" | "noKey" | "noDatabases" | "staging" | "storeFailed";
+export type RekeyErrorCode = "authCancelled" | "authFailed" | "noKey" | "noDatabases" | "staging" | "closeFailed" | "storeFailed";
 
 export interface RekeyResult {
   ok: boolean;
@@ -133,6 +133,27 @@ export async function rotateAllDatabaseKeys(
     }), stagingKeys));
   } catch {
     return { ok: false, error: "No se pudo crear el staging (fail-closed)", code: "staging" };
+  }
+
+  // 5b. S5 (auditoría de Claude, verificada por la casa 2026-12-19):
+  // cerrar las conexiones VIVAS antes del rekey. Hasta hoy la
+  // rotación abría conexiones nuevas (el único llamante pasa un
+  // abridor useNewConnection) y rekeyeaba los ficheros mientras los
+  // gestores de la app — databaseManager (memoria; el store P2P
+  // vive en la misma base) y rag/db (conocimiento) — seguían con
+  // las suyas abiertas sobre los mismos ficheros. Ambos gestores
+  // reabren perezosos tras el cierre leyendo la DEK vigente: tras
+  // el éxito sirven con la nueva y tras una reversión (storeFailed)
+  // con la vieja. Si un cierre falla, no se rekeya nada
+  // (fail-closed): el staging queda escrito y la convergencia del
+  // arranque lo resuelve sin tocar el keystore.
+  try {
+    const { closeDatabase } = await import("./databaseManager");
+    await closeDatabase();
+    const { closeDb } = await import("../rag/db");
+    await closeDb();
+  } catch {
+    return { ok: false, error: "No se pudieron cerrar las conexiones vivas; rotación no iniciada", code: "closeFailed" };
   }
 
   // 6. Rekey de cada DB con el DEK nuevo.
