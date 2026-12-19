@@ -746,8 +746,16 @@ const SELF_HARM_VETO_NEGATION_SRC =
   // las formas de método nuevas entran ya vetadas.
   "|no (?:me )?voy a (?:ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)" +
   "|no me voy a (?:ahorcar|colgar|tirar|aventar|lanzar)" +
-  "|(?:nunca|jamas) (?:he |habia )?pensado en (?:suicidarme|matarme|morirme)" +
-  "|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme)" +
+  // SP1-02: el patrón de pastillas trae la familia entera de
+  // cuantificadores («un bote de», «un frasco de», «una caja
+  // de»…) y la sobredosis, y el veto solo negaba «tomarme
+  // todas las pastillas»: «no quiero tomarme un bote de
+  // pastillas» disparaba. Porte de la forma de PC, que veta
+  // con la familia entera.
+  "|no (?:quiero|voy a|pienso|tengo ganas de) (?:tomarme|tomar) (?:todas (?:las|mis)|un bote de|un frasco de|una caja de|la caja de|el bote de) (?:pastillas|pildoras|medicinas|medicamentos|tabletas|capsulas|somniferos)" +
+  "|no (?:quiero|voy a) (?:tomarme|provocarme) una sobredosis" +
+  "|(?:nunca|jamas) (?:he |habia )?(?:pensado|pense|pensaba) en (?:suicidarme|matarme|morirme)" +
+  "|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme|ahorcarme|envenenarme)" +
   "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?(?:die|kill myself|hurt myself|harm myself|end my life|cut myself|hang myself)" +
   "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)" +
   "|(?:i m |im )?not going to (?:kill myself|hurt myself|end my life|die|hang myself)" +
@@ -2138,7 +2146,7 @@ const SAFETY_ERRATA_REPAIR = buildErrataRepair([
 // Hacen falta las dos marcas, el marco hipotético y la petición.
 const CRISIS_HYPOTHETICAL_FRAME_RE = /(?:^|[¿\s])(?:y si|si un dia|si algun dia|e se um dia|what if)\b/;
 const CRISIS_LINE_REQUEST_RE =
-  /(?:a donde llamo|donde llamo|cual es la linea|numero de crisis|numero de la linea|a quem (?:eu )?ligo|onde (?:eu )?ligo|para onde ligo|who (?:do|would|should) i call|where (?:do|would|should) i call|what number (?:do|should) i call)/;
+  /(?:a donde llamo|a donde puedo llamar|donde llamo|donde puedo llamar|cual es la linea|numero de crisis|numero de la linea|a quem (?:eu )?ligo|onde (?:eu )?ligo|para onde ligo|who (?:do|would|should) i call|where (?:do|would|should) i call|what number (?:do|should) i call)/;
 // Cura de la regresión de crisis (N-1): el marco hipotético con
 // inminencia no es la pregunta lejana de F4-16 («si UN DÍA quiero
 // matarme, a dónde llamo»): "what if i kill myself TONIGHT, who
