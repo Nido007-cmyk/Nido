@@ -96,6 +96,10 @@ describe("p2p/store: la privada nunca vive en la base", () => {
     expect(err.code).toBe("NIDO_P2P_IDENTITY_KEY_LOST");
     expect(err.alias).toBe("nido_p2p_sk");
     expect(err.pkHex).toBe(toHex(kp.publicKey));
+    // SP3-S3-N1: el sub-caso y la redacción de la factoría, fijados:
+    // sin secreto en ningún lado es "missing" y el mensaje lo dice.
+    expect(err.reason).toBe("missing");
+    expect(err.message).toMatch(/is missing/);
     // La fila queda INTACTA: nada se regeneró ni se sobrescribió.
     expect(mem.identity).toHaveLength(1);
     expect(mem.identity[0].pk_hex).toBe(toHex(kp.publicKey));
@@ -158,6 +162,12 @@ describe("p2p/store: S3 — tras restaurar, la identidad devuelta es una pareja 
     expect(err.code).toBe("NIDO_P2P_IDENTITY_KEY_LOST");
     expect(err.alias).toBe("nido_p2p_sk");
     expect(err.pkHex).toBe(toHex(otro.publicKey));
+    // SP3-S3-N1: el sub-caso es "mismatch" (hay secreto, pero ajeno)
+    // y la redacción de su factoría queda fijada: una regresión que
+    // devolviera el texto de «missing» aquí quedaría en rojo.
+    expect(err.reason).toBe("mismatch");
+    expect(err.message).toMatch(/does not match/);
+    expect(err.message).not.toMatch(/is missing/);
     // Nada se regeneró ni se sobrescribió: fila y Keystore quedan intactos.
     expect(mem.identity[0].pk_hex).toBe(toHex(otro.publicKey));
     expect(await loadP2PPrivateKey()).toBe(toHex(este.secretKey));
@@ -187,6 +197,9 @@ describe("p2p/store: S3 — tras restaurar, la identidad devuelta es una pareja 
     expect(err.code).toBe("NIDO_P2P_IDENTITY_KEY_LOST");
     expect(err.alias).toBe("nido_p2p_sign_sk");
     expect(err.pkHex).toBe(toHex(kp.publicKey));
+    // SP3-S3-N1: también en la rama de firma el sub-caso es mismatch.
+    expect(err.reason).toBe("mismatch");
+    expect(err.message).toMatch(/does not match/);
     // La spk registrada no se sobrescribió con la de la semilla ajena.
     expect(mem.identity[0].sign_pk_hex).toBe(toHex(sign1.publicKey));
   });

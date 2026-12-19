@@ -432,6 +432,7 @@
   "p2pIdentityRecovery": {
     "title": "Your identity keys were lost",
     "whatHappened": "NIDO found your identity record, but the secret keys that prove it is you are gone from this phone's secure storage (keystore). This can happen after a system update, a security reset, or a failed restore.",
+    "whatHappenedMismatch": "NIDO found your identity record, and this phone's secure storage does hold a secret key, but it is not the key that belongs to that identity: it came from another device, for example through a restore. NIDO will not mix keys from two identities.",
     "consequence": "Your old identity cannot be used anymore. Your old peers will no longer recognize you. You must re-pair with every contact. Nothing was sent on your behalf.",
     "archived": "Your old identity record was kept in the archive, so you can tell your contacts what happened.",
     "recoverButton": "Create a new identity",
