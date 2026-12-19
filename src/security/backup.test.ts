@@ -98,6 +98,11 @@ vi.mock("../rag/db", () => ({
     getFirstAsync: async () => ({ n: 10 }),
     getAllAsync: async () => [{ integrity_check: "ok" }],
   }),
+  // S1 (2026-12-19): la restauración cierra esta conexión antes de
+  // reemplazar el archivo de conocimiento; el cierre se registra.
+  closeDb: async () => {
+    kdbx.events.push("cierre-conocimiento");
+  },
 }));
 
 import * as FileSystem from "expo-file-system/legacy";
@@ -433,6 +438,70 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-07): el conocimiento 
     expect(rollback, "la principal se revierte desde su copia previa").toBeGreaterThan(mainMove);
     // Y el conocimiento vivo no se tocó.
     expect(events.some((e) => e.endsWith(`->${knowledgeDbPath}`))).toBe(false);
+  });
+});
+
+describe("backup.ts — S1 (2026-12-19): el conocimiento se reemplaza con su conexión cerrada y sin sidecars viejos", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+  const knowledgeDbPath = "/mock/SQLite/nido_knowledge.db";
+  const events: string[] = [];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    events.length = 0;
+    kdbx.events.length = 0;
+    kdbx.sql = [];
+    kdbx.failWith = null;
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
+      events.push(`copy:${args.from}->${args.to}`);
+    });
+    (FileSystem.moveAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
+      events.push(`move:${args.from}->${args.to}`);
+    });
+    (FileSystem.deleteAsync as any).mockImplementation(async (uri: string) => {
+      events.push(`delete:${uri}`);
+    });
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    sqlx.allowOpen = false;
+  });
+
+  it("cierra la base de conocimiento y borra su -wal/-shm ANTES del renombrado que la sustituye", async () => {
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    const kbMove = events.findIndex((e) => e.endsWith(`->${knowledgeDbPath}`) && e.startsWith("move:"));
+    expect(kbMove, "el conocimiento se reemplaza por renombrado").toBeGreaterThanOrEqual(0);
+    const cierre = kdbx.events.indexOf("cierre-conocimiento");
+    expect(cierre, "la conexión de conocimiento se cierra").toBeGreaterThanOrEqual(0);
+    // El orden entre el cierre y el renombrado se lee cruzando los
+    // dos registros por el borrado de sidecars, que va entre ambos.
+    const delWal = events.findIndex((e) => e === `delete:${knowledgeDbPath}-wal`);
+    const delShm = events.findIndex((e) => e === `delete:${knowledgeDbPath}-shm`);
+    expect(delWal, "se borra el -wal viejo del conocimiento").toBeGreaterThanOrEqual(0);
+    expect(delShm, "se borra el -shm viejo del conocimiento").toBeGreaterThanOrEqual(0);
+    expect(delWal).toBeLessThan(kbMove);
+    expect(delShm).toBeLessThan(kbMove);
+  });
+
+  it("un respaldo SIN conocimiento no cierra la base ni borra sus sidecars (no se toca)", async () => {
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    expect(kdbx.events).not.toContain("cierre-conocimiento");
+    expect(events.some((e) => e.startsWith(`delete:${knowledgeDbPath}`))).toBe(false);
   });
 });
 
