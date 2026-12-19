@@ -1001,7 +1001,9 @@ export class ModelManager {
     // from zero. Best-effort: if it fails, the retry restarts from zero and
     // says so (the journal stays "paused" only while the token is on disk;
     // reconcile() discards paused-without-token as a dead attempt).
-    const persistResumeToken = async (resumable: FileSystem.DownloadResumable) => {
+    // Returns whether the token actually landed: the cut branch (N-5)
+    // decides its resume promise on that result instead of assuming it.
+    const persistResumeToken = async (resumable: FileSystem.DownloadResumable): Promise<boolean> => {
       try {
         const savable = resumable.savable();
         if (savable && typeof savable.resumeData === "string" && savable.resumeData.length > 0) {
@@ -1027,14 +1029,17 @@ export class ModelManager {
             { encoding: FileSystem.EncodingType.UTF8 }
           );
           dlog(asset.id, "resume token persisted — a later attempt can genuinely resume");
+          return true;
         } else {
           dlog(asset.id, "savable() returned no resume data — a retry will restart from zero");
+          return false;
         }
       } catch (e: any) {
         dlog(
           asset.id,
           `could not persist resume token (${e?.message ?? String(e)}) — a retry will restart from zero`
         );
+        return false;
       }
     };
     downloadResumable =
@@ -1104,6 +1109,11 @@ export class ModelManager {
           sha256: asset.sha256,
           bytesWritten: lastBytesWritten,
         });
+        // SP2-D02-N2: pausing releases the storage reservation; the
+        // next attempt re-registers it when it starts. The staged
+        // bytes themselves keep counting through the used-bytes
+        // measurement, which reads their real size on disk.
+        downloadsOwningFile.delete(asset.id);
           await persistResumeToken(downloadResumable);
         auditFail(failure.detail ?? failure.code, lastBytesWritten);
         throw failure;
@@ -1132,6 +1142,30 @@ export class ModelManager {
         auditFail(failure.detail ?? failure.code, lastBytesWritten);
         throw failure;
       }
+      if (/(?:permission denied|eacces|eperm|read-only file system|erofs|unable to (?:write|create)|failed to write|could not write|no such file or directory|invalid path)/i.test(rawMessage)) {
+        // SP2-D02-N1: a LOCAL failure (staging write, native module,
+        // permissions) is not a dropped connection, even when it
+        // leaves a usable partial behind. Labelling it
+        // connectionLost with canResume=true blamed the network and
+        // the retry ran into the same local cause without advancing.
+        // Like ENOSPC above, it is classified for what it is and
+        // takes the honest path: partial discarded, retry from zero.
+        this.pausedDownloads.delete(asset.id);
+        downloadsOwningFile.delete(asset.id);
+        await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {});
+        const failure = new DownloadFailure({
+          code: "interrupted",
+          kind: "transient",
+          canResume: false,
+          assetId: asset.id,
+          bytesReceived: lastBytesWritten,
+          bytesExpected: asset.sizeBytes,
+          detail: `local failure mid-download, not a connection problem (${rawMessage}) — partial discarded, a retry restarts from zero`,
+        });
+        await recordFailed(failure);
+        auditFail(failure.detail ?? failure.code, lastBytesWritten);
+        throw failure;
+      }
       // D-02 (auditoría 2026-12-19): the transfer threw — the classic
       // mid-download connection drop. This catch used to delete the
       // staging file unconditionally, throwing away every byte already
@@ -1147,24 +1181,44 @@ export class ModelManager {
       const stagedNow =
         stagingInfo?.exists && !stagingInfo.isDirectory ? stagingInfo.size ?? 0 : 0;
       if (stagedNow > 0 && stagedNow <= asset.sizeBytes) {
-        const failure = new DownloadFailure({
-          code: "connectionLost",
-          kind: "transient",
-          canResume: true,
-          assetId: asset.id,
-          bytesReceived: stagedNow,
-          bytesExpected: asset.sizeBytes,
-          detail: `connection lost mid-download (${rawMessage}) at ${stagedNow}/${asset.sizeBytes} bytes — partial kept, retry resumes`,
-        });
-        await recordInstall(asset.id, {
-          status: "paused",
-          sizeBytes: asset.sizeBytes,
-          sha256: asset.sha256,
-          bytesWritten: stagedNow,
-        });
-        await persistResumeToken(downloadResumable);
-        auditFail(failure.detail ?? failure.code, stagedNow);
-        throw failure;
+        // N-5: the resume promise needs a token backing it — the live
+        // token written during the transfer, or the one this branch
+        // persists right now. When neither landed (the drop came
+        // before the first progress callback, with bytes already in
+        // staging from the native buffer flush and savable() still
+        // holding no resume data), promising "the retry resumes"
+        // would be a lie: nobody can resume without resumeData, and
+        // reconcile() discards a paused-without-token as a dead
+        // attempt. In that case this branch does not run and the
+        // honest interrupted path below decides (partial discarded,
+        // canResume=false, the message says the retry starts over).
+        const tokenPersisted = await persistResumeToken(downloadResumable);
+        const tokenInfo = tokenPersisted
+          ? null
+          : await FileSystem.getInfoAsync(resumeTokenPathFor(asset)).catch(() => null); // silencio-justificado: sin token legible no hay respaldo y manda la vía honesta de abajo
+        if (tokenPersisted || (tokenInfo?.exists ?? false)) {
+          const failure = new DownloadFailure({
+            code: "connectionLost",
+            kind: "transient",
+            canResume: true,
+            assetId: asset.id,
+            bytesReceived: stagedNow,
+            bytesExpected: asset.sizeBytes,
+            detail: `connection lost mid-download (${rawMessage}) at ${stagedNow}/${asset.sizeBytes} bytes — partial kept, retry resumes`,
+          });
+          await recordInstall(asset.id, {
+            status: "paused",
+            sizeBytes: asset.sizeBytes,
+            sha256: asset.sha256,
+            bytesWritten: stagedNow,
+          });
+          // SP2-D02-N2: pausing releases the storage reservation;
+          // the next attempt re-registers it when it starts.
+          downloadsOwningFile.delete(asset.id);
+          auditFail(failure.detail ?? failure.code, stagedNow);
+          throw failure;
+        }
+        dlog(asset.id, "partial on disk but no resume token backs it — the honest interrupted path below decides (N-5)");
       }
       this.pausedDownloads.delete(asset.id);
       downloadsOwningFile.delete(asset.id);
@@ -1211,6 +1265,9 @@ export class ModelManager {
         sha256: asset.sha256,
         bytesWritten: lastBytesWritten,
       });
+      // SP2-D02-N2: pausing releases the storage reservation; the
+      // next attempt re-registers it when it starts.
+      downloadsOwningFile.delete(asset.id);
         await persistResumeToken(downloadResumable);
       auditFail(failure.detail ?? failure.code, lastBytesWritten);
       throw failure;
