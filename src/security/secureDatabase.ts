@@ -178,6 +178,47 @@ export function getWipeGate(): Promise<void> | null {
 }
 
 /**
+ * Barrera de restauración en curso (SP3-S1-N1), gemela de la de wipe:
+ * mientras una restauración reemplaza la base de conocimiento
+ * (closeDb → copia → renombrado en backup.ts), un getDb() nuevo que
+ * empezara en esa ventana abriría el fichero VIEJO aún en su path, y
+ * si ese handle sobreviviera al renombrado seguiría sirviendo la
+ * foto anterior con sus escrituras cayendo en el inodo desvinculado
+ * (la restaurada jamás se corrompe, pero la foto vieja seguiría
+ * viva). Con la barrera, las aperturas y los writers esperan a que
+ * el reemplazo termine y actúan ya sobre el fichero restaurado.
+ */
+let restoreGate: Promise<void> | null = null;
+let restoreGateResolve: (() => void) | null = null;
+let restoreGateReject: ((err: unknown) => void) | null = null;
+
+/** La llama la restauración antes de cerrar la conexión, sin awaits de por medio. */
+export function beginRestoreGate(): void {
+  if (restoreGate) return; // ya hay un reemplazo en curso: el exterior manda
+  restoreGate = new Promise<void>((resolve, reject) => {
+    restoreGateResolve = resolve;
+    restoreGateReject = reject;
+  });
+  restoreGate.catch(() => {});
+}
+
+/** Cierra la barrera. Sin argumento: los que esperan continúan sobre el fichero ya reemplazado. */
+export function endRestoreGate(err?: unknown): void {
+  const resolve = restoreGateResolve;
+  const reject = restoreGateReject;
+  restoreGate = null;
+  restoreGateResolve = null;
+  restoreGateReject = null;
+  if (err !== undefined) reject?.(err);
+  else resolve?.();
+}
+
+/** La barrera vigente, o null si no hay ningún reemplazo en curso. */
+export function getRestoreGate(): Promise<void> | null {
+  return restoreGate;
+}
+
+/**
  * Error lanzado cuando un write encolado pertenece a un ciclo de vida de la
  * base de datos que ya terminó (Clear All Data comenzó después de encolar el
  * write). El trabajo obsoleto falla de forma explícita en vez de reabrir o
