@@ -47,35 +47,46 @@ export function renderChatsTab(ctx: ChatsTabContext) {
           <Text style={styles.paragraph}>{t("nido.noContactsBody")}</Text>
         </View>
       ) : (
-        contacts.map((c) => (
-          <Pressable
-            key={c.pkHex}
-            onPress={() => openChat(c)}
-            style={styles.contactRow}
-            accessibilityRole="button"
-            accessibilityLabel={c.name}
-          >
-            <View
-              style={[
-                styles.statusDot,
-                {
-                  backgroundColor: online.has(c.pkHex.toLowerCase())
-                    ? kitColors(colors.id).accent
-                    : colors.text.dim,
-                },
-              ]}
-            />
-            <View style={styles.contactInfo}>
-              <Text style={styles.contactName}>{c.name}</Text>
-              <Text style={styles.contactSub}>
-                {online.has(c.pkHex.toLowerCase()) ? t("nido.online") : t("nido.offline")}
-                {c.verified ? t("nido.verifiedSuffix") : t("nido.unverifiedSuffix")}
-                {c.blockedAt ? t("nido.blockedSuffix") : ""}
-              </Text>
-            </View>
-            <Text style={styles.chevron}>›</Text>
-          </Pressable>
-        ))
+        contacts.map((c) => {
+          // A1 (accesibilidad): la línea de estado se compone una
+          // sola vez y la usan el subtítulo visual y la etiqueta
+          // accesible de la fila. Antes la etiqueta era solo el
+          // nombre y el estado (al alcance, verificación, bloqueo)
+          // vivía en el punto de color y en el texto, que la
+          // etiqueta explícita sustituye para TalkBack: un estado
+          // de seguridad quedaba invisible. Una sola fuente para
+          // lo que se ve y lo que se oye: no pueden divergir (el
+          // patrón de la etiqueta compuesta de PlacesPanel).
+          const statusLine =
+            (online.has(c.pkHex.toLowerCase()) ? t("nido.online") : t("nido.offline")) +
+            (c.verified ? t("nido.verifiedSuffix") : t("nido.unverifiedSuffix")) +
+            (c.blockedAt ? t("nido.blockedSuffix") : "");
+          return (
+            <Pressable
+              key={c.pkHex}
+              onPress={() => openChat(c)}
+              style={styles.contactRow}
+              accessibilityRole="button"
+              accessibilityLabel={`${c.name}, ${statusLine}`}
+            >
+              <View
+                style={[
+                  styles.statusDot,
+                  {
+                    backgroundColor: online.has(c.pkHex.toLowerCase())
+                      ? kitColors(colors.id).accent
+                      : colors.text.dim,
+                  },
+                ]}
+              />
+              <View style={styles.contactInfo}>
+                <Text style={styles.contactName}>{c.name}</Text>
+                <Text style={styles.contactSub}>{statusLine}</Text>
+              </View>
+              <Text style={styles.chevron}>›</Text>
+            </Pressable>
+          );
+        })
       )}
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.howItWorksTitle")}</Text>

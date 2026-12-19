@@ -370,6 +370,14 @@ export class ModelManager {
    * next cheap: pause (keep the partial bytes + resume token) instead of
    * cancel-and-delete, so a retry continues from here instead of
    * restarting a multi-GB download from 0%.
+   *
+   * D-01 (auditoría 2026-12-19): this map holds only the CURRENT
+   * attempt's resumable, as the handle signalCancelDownload cancels by.
+   * A later attempt never resumes through this map: it rebuilds its
+   * resumable from the persisted token with its own progress callback
+   * (restorePausedResumable). Reusing the previous attempt's resumable
+   * also reused its callback closure, whose inactivity timer belonged
+   * to the dead attempt, so every retry was re-paused after 60 s.
    */
   private pausedDownloads = new Map<string, FileSystem.DownloadResumable>();
 
@@ -645,8 +653,12 @@ export class ModelManager {
    * - "stalled" (inactivity timeout): the transfer is PAUSED, the partial
    *   staging file is kept, and retry genuinely resumes where it stopped
    *   (canResume=true) — within this process lifetime.
-   * - "interrupted" (transfer threw): the staging file is deleted and
-   *   retry restarts from zero (canResume=false) — the message says so.
+   * - "connectionLost" (transfer threw, e.g. the connection dropped):
+   *   the partial staging file is kept, the journal records "paused" and
+   *   retry genuinely resumes where it stopped (canResume=true) — D-02.
+   * - "interrupted" (transfer threw with nothing resumable left): the
+   *   staging file is deleted and retry restarts from zero
+   *   (canResume=false) — the message says so.
    * - "insufficientStorage": local resource failure, never labeled a
    *   network error; previously valid installs are untouched.
    * - Size/SHA-256 mismatch: staging is deleted, never promoted.
@@ -850,8 +862,10 @@ export class ModelManager {
     // same way: pause (keep the staging bytes + resume token), not
     // cancel-and-delete. A subsequent call for the same asset — the Retry
     // button, or the auto-resume-on-foreground in SetupWizardScreen —
-    // reuses the paused resumable and continues from where it left off
-    // instead of restarting a multi-GB download from 0%.
+    // rebuilds the resumable from the persisted token with its own fresh
+    // progress callback and continues from where it left off instead of
+    // restarting a multi-GB download from 0% (D-01: the in-memory
+    // resumable itself is never reused across attempts).
     let timedOut = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let downloadResumable: FileSystem.DownloadResumable;
@@ -943,9 +957,19 @@ export class ModelManager {
         phase: "downloading",
       });
     };
-    const resuming =
-      this.pausedDownloads.get(asset.id) ??
-      (await this.restorePausedResumable(asset, sourceUrl, transferProgressCb));
+    // D-01 (auditoría 2026-12-19): the resumable is NEVER reused from
+    // memory across attempts. The previous attempt's resumable carries
+    // the previous attempt's progress callback — a closure over THAT
+    // attempt's inactivity timer — so on a retry the bytes flowed but
+    // the new attempt's timer was never re-armed, and every retry was
+    // re-paused 60 s in even on a healthy network (the retry could
+    // never finish a model larger than a minute's worth of download).
+    // The resumable is always rebuilt from the persisted token with
+    // THIS attempt's callback; restorePausedResumable resumes from the
+    // staging file's real size, so nothing already downloaded is lost.
+    // pausedDownloads now only holds the CURRENT attempt's resumable,
+    // as the handle signalCancelDownload cancels by.
+    const resuming = await this.restorePausedResumable(asset, sourceUrl, transferProgressCb);
     dlog(
       asset.id,
       resuming
@@ -1106,6 +1130,40 @@ export class ModelManager {
         });
         await recordFailed(failure);
         auditFail(failure.detail ?? failure.code, lastBytesWritten);
+        throw failure;
+      }
+      // D-02 (auditoría 2026-12-19): the transfer threw — the classic
+      // mid-download connection drop. This catch used to delete the
+      // staging file unconditionally, throwing away every byte already
+      // downloaded on exactly the failure a phone on a flaky network
+      // hits most. Now the staging file itself decides: if it holds a
+      // partial prefix of the expected size, the failure is a resumable
+      // pause, handled exactly like the stalled path above (bytes kept,
+      // journal "paused", resume token persisted) under the honest code
+      // "connectionLost". Only when nothing usable remains (no staging
+      // file, an empty one, or more bytes than the model can have) does
+      // the old path below run.
+      const stagingInfo = await FileSystem.getInfoAsync(stagingPath).catch(() => null); // silencio-justificado: si el stat falla no hay parcial aprovechable y manda la vía de borrado de abajo
+      const stagedNow =
+        stagingInfo?.exists && !stagingInfo.isDirectory ? stagingInfo.size ?? 0 : 0;
+      if (stagedNow > 0 && stagedNow <= asset.sizeBytes) {
+        const failure = new DownloadFailure({
+          code: "connectionLost",
+          kind: "transient",
+          canResume: true,
+          assetId: asset.id,
+          bytesReceived: stagedNow,
+          bytesExpected: asset.sizeBytes,
+          detail: `connection lost mid-download (${rawMessage}) at ${stagedNow}/${asset.sizeBytes} bytes — partial kept, retry resumes`,
+        });
+        await recordInstall(asset.id, {
+          status: "paused",
+          sizeBytes: asset.sizeBytes,
+          sha256: asset.sha256,
+          bytesWritten: stagedNow,
+        });
+        await persistResumeToken(downloadResumable);
+        auditFail(failure.detail ?? failure.code, stagedNow);
         throw failure;
       }
       this.pausedDownloads.delete(asset.id);

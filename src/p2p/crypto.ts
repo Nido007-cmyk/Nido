@@ -261,6 +261,17 @@ export function generateIdentity(): KeyPair {
 }
 
 /**
+ * Reconstruye el keypair X25519 desde su clave secreta de 32 B,
+ * derivando la pública que le corresponde. Es la pieza que permite
+ * comprobar que la privada del Keystore y la pública durable forman
+ * pareja (S3): sin derivarla, nadie comparaba las dos mitades.
+ */
+export function boxKeypairFromSecretKey(secretKey: Uint8Array): KeyPair {
+  if (secretKey.length !== 32) throw new Error("Clave secreta X25519 inválida (debe ser 32 bytes).");
+  return nacl.box.keyPair.fromSecretKey(secretKey);
+}
+
+/**
  * Genera la clave de firma de la identidad (keypair Ed25519).
  * Se usa SOLO para firmar el HELLO del handshake v2; nunca cifra.
  */

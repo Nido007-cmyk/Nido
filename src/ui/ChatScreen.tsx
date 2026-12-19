@@ -744,39 +744,72 @@ export function ChatScreen({
       // que es la mitad del uso real — y el LLM pasa a ser residente
       // bajo demanda: lo carga el primer envío (ensureChatModel) y lo
       // descargan la inactividad (3 min) y la presión de memoria. Si
-      // el embedding no cabe, la pantalla sigue sin estar lista y la
-      // tarjeta nombra a ese motor, como hasta ahora.
+      // el embedding no cabe, la tarjeta nombra a ese motor, como
+      // hasta ahora (desde ARR-M1 la tarjeta convive con el chat
+      // listo: ver el escalón de ready más abajo).
       embeddingEngine.setEnsureLoadedProvider(async () => (await resolveActiveModel("embedding")).filename);
-      try {
-        await embeddingEngine.load(emb.filename);
-      } catch (e: any) {
-        throw new Error(embeddingLoadFailureNote(emb.label, e?.message ?? String(e)));
-      }
+
+      // ARR-M1 (auditoría de arranque, 2026-12-19): ready en dos
+      // escalones, la forma que PC cerró con su ARRANQUE-1a. Hasta
+      // hoy esta función esperaba la carga ENTERA del embedding y la
+      // comprobación de siembra antes de setReady(true), y la puerta
+      // de chatSend.ts rechazaba TODO envío mientras tanto: también
+      // una frase de crisis o un número de emergencia, que la capa
+      // determinista responde sin tocar ningún motor (0,6 a 3 s de
+      // espera en cada arranque en frío, estimación del papel de
+      // arranque). La capa determinista no necesita ningún motor: la
+      // pantalla queda lista en cuanto el proveedor perezoso está
+      // registrado. Los caminos que buscan en semántica esperan al
+      // motor por ese proveedor (ensureLoaded en rag/embed.ts, con
+      // su degradación a búsqueda léxica si la carga falla), y el
+      // LLM sigue siendo residente bajo demanda (ensureChatModel).
       lastChatActivityRef.current = Date.now();
       startAppMemoryTracking();
-
-      setLoadStatus(t("chatScreen.indexingKnowledgeBase"));
-      const stopProgress = onSeedProgress((p) =>
-        setLoadStatus(`${t("chatScreen.indexingKnowledgeBase")} ${formatInt(p.done, displayLang(i18n.language))} / ${formatInt(p.total, displayLang(i18n.language))}`)
-      );
-      await seedKnowledgeBaseIfEmpty().finally(stopProgress);
-      // 0.1.84: la marca de último uso del embedding vive en el motor
-      // (lastUsedAtMs, renovada en cada búsqueda); el ref local murió
-      // con la desviación de la fase 4 que dejaba ciclar la descarga.
       setLoadStatus(null);
       setReady(true);
-      // Multilingual search (0.2.0): finish a model switch that was
-      // interrupted, and build pack vector indexes. Background, never blocks
-      // the chat; both are no-ops when there's nothing to do.
-      void import("../rag/reembed")
-        .then(({ reembedMissing }) => reembedMissing())
-        .catch(() => {})
-        .finally(() => {
-          lastBackgroundDoneRef.current = Date.now();
-        });
-      void import("../rag/packs")
-        .then(({ prepareVectorIndexes }) => prepareVectorIndexes(embeddingEngine.loadedModelSha256, embeddingEngine.profile, embeddingEngine.isLoaded))
-        .catch(() => {});
+
+      // Calentamiento en segundo plano (vuelo olvidado, como el e5
+      // de PC al desbloquear): la carga del embedding y, tras ella,
+      // la comprobación de siembra y los índices de packs — el mismo
+      // trabajo de antes, fuera del camino de ready. Si el embedding
+      // no cabe, la tarjeta nombra a ese motor (setLoadError) sin
+      // volver a cerrar el chat: lo determinista ya está sirviendo.
+      void (async () => {
+        try {
+          await embeddingEngine.load(emb.filename);
+        } catch (e: any) {
+          setLoadError(embeddingLoadFailureNote(emb.label, e?.message ?? String(e)));
+          return;
+        }
+        // 0.1.84: la marca de último uso del embedding vive en el motor
+        // (lastUsedAtMs, renovada en cada búsqueda); el ref local murió
+        // con la desviación de la fase 4 que dejaba ciclar la descarga.
+        setLoadStatus(t("chatScreen.indexingKnowledgeBase"));
+        const stopProgress = onSeedProgress((p) =>
+          setLoadStatus(`${t("chatScreen.indexingKnowledgeBase")} ${formatInt(p.done, displayLang(i18n.language))} / ${formatInt(p.total, displayLang(i18n.language))}`)
+        );
+        try {
+          await seedKnowledgeBaseIfEmpty();
+        } catch (e: any) {
+          setLoadError(e?.message ?? String(e));
+          return;
+        } finally {
+          stopProgress();
+        }
+        setLoadStatus(null);
+        // Multilingual search (0.2.0): finish a model switch that was
+        // interrupted, and build pack vector indexes. Background, never blocks
+        // the chat; both are no-ops when there's nothing to do.
+        void import("../rag/reembed")
+          .then(({ reembedMissing }) => reembedMissing())
+          .catch(() => {})
+          .finally(() => {
+            lastBackgroundDoneRef.current = Date.now();
+          });
+        void import("../rag/packs")
+          .then(({ prepareVectorIndexes }) => prepareVectorIndexes(embeddingEngine.loadedModelSha256, embeddingEngine.profile, embeddingEngine.isLoaded))
+          .catch(() => {});
+      })();
     } catch (e: any) {
       setLoadError(e?.message ?? String(e));
     }

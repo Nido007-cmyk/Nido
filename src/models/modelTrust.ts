@@ -58,8 +58,8 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
+import { File, FileMode } from "expo-file-system";
 import { restoreAsideIfOrphaned, restoreOrphanedAsidesIn } from "./promoteVerified";
-import { decodeBase64 } from "../p2p/base64";
 import { createSha256 } from "./sha256";
 import { DownloadFailure } from "./downloadErrors";
 import {
@@ -73,13 +73,15 @@ import {
 import { CatalogModel, MODEL_CATALOG } from "./manifest";
 
 /**
- * Streaming hash chunk.
- *
- * ~1 MiB, a multiple of 3: expo-file-system's position/length are FILE
- * BYTES, and every non-final chunk must decode from base64 independently —
- * a byte length divisible by 3 guarantees no cross-chunk padding.
+ * Streaming hash chunk: ~1 MiB per read. The value is historical (it was
+ * a multiple of 3 back when chunks arrived as base64 text and each one
+ * had to decode independently); reads are raw bytes now, but the chunk
+ * size also sets the progress-reporting cadence, so it stays.
  */
 export const VERIFY_CHUNK_BYTES = 3 * 349_524; // 1,048,572
+
+/** SP2-D06-N1: the hash loop yields the JS thread every ~16 MiB (see sha256OfFile). */
+export const HASH_YIELD_EVERY_BYTES = 16 * 1024 * 1024;
 
 function dlog(assetId: string, message: string): void {
   // Keep the same log namespace ModelManager uses so trust decisions stay
@@ -290,28 +292,68 @@ export async function sha256OfFile(
   }
   const hasher = createSha256();
   let hashedBytes = 0;
+  // SP2-D06-N1 (segunda pasada de descargas, 2026-12-19): bytes
+  // hasheados entre cesiones del hilo. El bucle de D-06 no contenía
+  // ningún await (readBytes y el hasher TS son síncronos), así que
+  // hashear un fichero grande era UN solo tramo síncrono: el
+  // progreso «verifying» no se pintaba y la cancelación — que llega
+  // por un toque o un AppState, código JS que necesita el bucle de
+  // eventos — no podía aterrizar hasta el digest final. Cada
+  // ~16 MiB el bucle espera una macrotarea sin demora real: coste
+  // despreciable frente a trozos de ~1 MiB, y devuelve el pintado
+  // y la cancelación también a la re-verificación rotatoria, que
+  // pasa por esta misma función.
+  let bytesSinceYield = 0;
   const label = opts?.assetId ?? opts?.filename ?? path;
-  while (hashedBytes < totalBytes) {
-    if (opts?.signal?.aborted) {
-      throw new DownloadFailure({
-        code: "cancelled",
-        kind: "transient",
-        canResume: true, // nothing was deleted; verification can simply be retried
-        assetId: label,
-        bytesReceived: hashedBytes,
-        bytesExpected: totalBytes,
-        detail: `sha256OfFile cancelled by signal after ${hashedBytes}/${totalBytes} bytes`,
-      });
+  // D-06 (auditoría 2026-12-19): the chunks are read through the NEW
+  // expo-file-system API (FileHandle), never the legacy one. The legacy
+  // readAsStringAsync takes its `position` as a Kotlin Int
+  // (legacy/FileSystemRecords.kt) and expo-modules-core converts the JS
+  // number with Double.toInt(), which saturates at 2,147,483,647 — past
+  // 2 GiB every chunk re-read the same bytes and the digest could NEVER
+  // match, so no model over 2 GiB (Phi-3.5, Gemma 4 E2B/E4B,
+  // Qwen2.5-7B, LFM2.5-8B) could pass verification, and the periodic
+  // re-verification deleted healthy large models as "corrupt". The
+  // FileHandle's offset and read length are Long on the native side
+  // (FileSystemFileHandle.kt), so positions stay exact at any file
+  // size, and the bytes arrive raw — no base64 round-trip.
+  const handle = new File(path).open(FileMode.ReadOnly);
+  try {
+    while (hashedBytes < totalBytes) {
+      if (opts?.signal?.aborted) {
+        throw new DownloadFailure({
+          code: "cancelled",
+          kind: "transient",
+          canResume: true, // nothing was deleted; verification can simply be retried
+          assetId: label,
+          bytesReceived: hashedBytes,
+          bytesExpected: totalBytes,
+          detail: `sha256OfFile cancelled by signal after ${hashedBytes}/${totalBytes} bytes`,
+        });
+      }
+      const length = Math.min(VERIFY_CHUNK_BYTES, totalBytes - hashedBytes);
+      handle.offset = hashedBytes;
+      const chunk = handle.readBytes(length);
+      if (chunk.length !== length) {
+        // The native read returns fewer bytes only at end-of-file; the
+        // size was just stat'ed, so a short read means the file changed
+        // under us. Fail closed (the caller retries once, then reports
+        // the file unverifiable) instead of hashing a silent gap.
+        throw new Error(
+          `sha256OfFile: short read on ${label} at byte ${hashedBytes}: got ${chunk.length} of ${length} bytes`
+        );
+      }
+      hasher.update(chunk);
+      hashedBytes += length;
+      bytesSinceYield += length;
+      opts?.onProgress?.(hashedBytes, totalBytes);
+      if (bytesSinceYield >= HASH_YIELD_EVERY_BYTES && hashedBytes < totalBytes) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        bytesSinceYield = 0;
+      }
     }
-    const length = Math.min(VERIFY_CHUNK_BYTES, totalBytes - hashedBytes);
-    const chunkB64 = await FileSystem.readAsStringAsync(path, {
-      encoding: FileSystem.EncodingType.Base64,
-      position: hashedBytes,
-      length,
-    });
-    hasher.update(decodeBase64(chunkB64));
-    hashedBytes += length;
-    opts?.onProgress?.(hashedBytes, totalBytes);
+  } finally {
+    handle.close();
   }
   return Array.from(hasher.digest(), (b) => b.toString(16).padStart(2, "0")).join("");
 }
