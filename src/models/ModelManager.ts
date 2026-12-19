@@ -1152,7 +1152,7 @@ export class ModelManager {
         // takes the honest path: partial discarded, retry from zero.
         this.pausedDownloads.delete(asset.id);
         downloadsOwningFile.delete(asset.id);
-        await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {});
+        await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo; el fallo ya va clasificado y reportado en el DownloadFailure de abajo
         const failure = new DownloadFailure({
           code: "interrupted",
           kind: "transient",
