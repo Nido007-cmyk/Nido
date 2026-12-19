@@ -57,3 +57,29 @@ describe("voz Kokoro: entradas raras", () => {
     expect(new Set(out.split(" "))).toEqual(new Set(["siete"]));
   });
 });
+
+describe("voz Kokoro: clase B de PREP-VOZ (2026-12-19) — el decimal menor que 1 no se lee ×1000", () => {
+  it("las dosis por debajo de la unidad se leen como decimales en los tres idiomas", () => {
+    // La forma estándar de escribirlas (0,125 / 0,250 / 0,500) casaba
+    // con la rama de miles: «0,500 mg» sonaba «quinientos
+    // miligramos». Ningún número de miles empieza por 0.
+    expect(normalizeForKokoro("0,500 mg", "es")).toBe("cero coma cinco miligramos");
+    expect(normalizeForKokoro("0,250 mg", "es")).toBe("cero coma veinticinco miligramos");
+    expect(normalizeForKokoro("0,125 mg", "es")).toBe("cero coma ciento veinticinco miligramos");
+    expect(normalizeForKokoro("0.500 mg", "en")).toBe("zero point five milligrams");
+    expect(normalizeForKokoro("0.125 mg", "en")).toBe("zero point one hundred twenty-five milligrams");
+    expect(normalizeForKokoro("0,500 mg", "en")).toBe("zero point five milligrams");
+    expect(normalizeForKokoro("0,500 mg", "pt")).toBe("zero vírgula quinhentos miligramas");
+    expect(normalizeForKokoro("0,250 ml", "pt")).toBe("zero vírgula duzentos e cinquenta mililitros");
+  });
+
+  it("controles de la clase C: los miles de verdad no se tocan", () => {
+    expect(normalizeForKokoro("1.000", "es")).toBe("mil");
+    expect(normalizeForKokoro("3,500", "es")).toBe("tres mil quinientos");
+    expect(normalizeForKokoro("1.200 mg", "es")).toBe("mil doscientos miligramos");
+    expect(normalizeForKokoro("1.000", "pt")).toBe("mil");
+    expect(normalizeForKokoro("1,000", "en")).toBe("one thousand");
+    expect(normalizeForKokoro("0,5 mg", "es")).toBe("cero coma cinco miligramos");
+    expect(normalizeForKokoro("0,25 mg", "es")).toBe("cero coma veinticinco miligramos");
+  });
+});
