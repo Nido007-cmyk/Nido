@@ -1523,7 +1523,7 @@
     "keyTitle": "Sua chave de criptografia",
     "restoreWithKeyButton": "Restaurar com a chave do backup",
     "restoreWithKeyTitle": "Restaurar um backup de outro telefone",
-    "restoreWithKeyBody": "Use quando o backup foi feito em outro telefone, em uma instalação anterior ou antes de trocar sua chave. Cole a chave que você guardou ao criar esse backup e depois escolha o arquivo. Isto substitui suas conversas, notas, documentos e conhecimento atuais; configurações, sua identidade NIDO a NIDO e pacotes baixados não viajam no backup.",
+    "restoreWithKeyBody": "Use quando o backup foi feito em outro telefone, em uma instalação anterior ou antes de trocar sua chave. Cole a chave que você guardou ao criar esse backup e depois escolha o arquivo. Isto substitui suas conversas, notas, documentos e conhecimento atuais; configurações, sua identidade NIDO a NIDO e pacotes baixados não viajam no backup. Ao terminar, você precisará emparelhar seus contatos NIDO de novo neste telefone.",
     "keyPlaceholder": "Chave do backup (64 caracteres)",
     "keyInvalid": "A chave deve ter 64 caracteres, apenas 0–9 e a–f.",
     "chooseFile": "Escolher arquivo",
