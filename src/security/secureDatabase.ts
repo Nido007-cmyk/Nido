@@ -199,7 +199,7 @@ export function beginRestoreGate(): void {
     restoreGateResolve = resolve;
     restoreGateReject = reject;
   });
-  restoreGate.catch(() => {});
+  restoreGate.catch(() => {}); // silencio-justificado: mismo motivo que la barrera de wipe: sin observador no hay «unhandled rejection» ruidoso, y quien espera recibe el rechazo en su propio await
 }
 
 /** Cierra la barrera. Sin argumento: los que esperan continúan sobre el fichero ya reemplazado. */

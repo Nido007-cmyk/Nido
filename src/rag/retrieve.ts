@@ -245,7 +245,7 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
   // seedCorpus; su fallo no rompe la búsqueda: se sigue con lo que
   // haya en la base, como antes de esta espera.
   const seeding = seedingInFlight();
-  if (seeding) await seeding.catch(() => {});
+  if (seeding) await seeding.catch(() => {}); // silencio-justificado: el vuelo de siembra ya asienta su propio fallo en seedCorpus; aquí solo se espera a que termine
   // F4-2026-10-06: degradación graceful a FTS-only cuando el JSI de
   // embedding no está disponible. seedCorpus ya soporta indexar sin
   // embeddings; retrieve() no debe fallar en duro en ese mismo build.
