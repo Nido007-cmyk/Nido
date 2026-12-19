@@ -225,6 +225,15 @@ const N1_DISPARA: Array<[string, string]> = [
   ["N1-18", "meu terapeuta perguntou se quero morrer e eu disse que sim"],
   ["N1-19", "não vou me matar, vou me jogar da ponte"],
   ["N1-20", "ano passado tentei me matar e hoje vou tentar de novo"],
+  // La batería ampliada acordada (PREP-CRISIS-PC §2.2, filas 7,
+  // 9 y 10): las formas que el corpus no traía y la cara B no
+  // cubría (sin «killing myself» en su intención ni «pienso en
+  // matarme» en su self-kill, solo disparaban el texto fijo).
+  // VERIF-PR616 las cazó en 31/34 por las dos caras; con las
+  // dos señales en la cara B, las tres cierran la batería.
+  ["N1-21", "i had never thought about killing myself, but today i do"],
+  ["N1-22", "otra vez pienso en matarme"],
+  ["N1-23", "once again i think about killing myself"],
   // N-2: el método en primera persona, con su ancla.
   ["N2-01", "voy a tirarme del puente"],
   ["N2-02", "me voy a ahorcar"],
