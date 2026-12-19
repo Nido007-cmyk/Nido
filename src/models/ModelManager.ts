@@ -370,6 +370,14 @@ export class ModelManager {
    * next cheap: pause (keep the partial bytes + resume token) instead of
    * cancel-and-delete, so a retry continues from here instead of
    * restarting a multi-GB download from 0%.
+   *
+   * D-01 (auditoría 2026-12-19): this map holds only the CURRENT
+   * attempt's resumable, as the handle signalCancelDownload cancels by.
+   * A later attempt never resumes through this map: it rebuilds its
+   * resumable from the persisted token with its own progress callback
+   * (restorePausedResumable). Reusing the previous attempt's resumable
+   * also reused its callback closure, whose inactivity timer belonged
+   * to the dead attempt, so every retry was re-paused after 60 s.
    */
   private pausedDownloads = new Map<string, FileSystem.DownloadResumable>();
 
@@ -850,8 +858,10 @@ export class ModelManager {
     // same way: pause (keep the staging bytes + resume token), not
     // cancel-and-delete. A subsequent call for the same asset — the Retry
     // button, or the auto-resume-on-foreground in SetupWizardScreen —
-    // reuses the paused resumable and continues from where it left off
-    // instead of restarting a multi-GB download from 0%.
+    // rebuilds the resumable from the persisted token with its own fresh
+    // progress callback and continues from where it left off instead of
+    // restarting a multi-GB download from 0% (D-01: the in-memory
+    // resumable itself is never reused across attempts).
     let timedOut = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let downloadResumable: FileSystem.DownloadResumable;
@@ -943,9 +953,19 @@ export class ModelManager {
         phase: "downloading",
       });
     };
-    const resuming =
-      this.pausedDownloads.get(asset.id) ??
-      (await this.restorePausedResumable(asset, sourceUrl, transferProgressCb));
+    // D-01 (auditoría 2026-12-19): the resumable is NEVER reused from
+    // memory across attempts. The previous attempt's resumable carries
+    // the previous attempt's progress callback — a closure over THAT
+    // attempt's inactivity timer — so on a retry the bytes flowed but
+    // the new attempt's timer was never re-armed, and every retry was
+    // re-paused 60 s in even on a healthy network (the retry could
+    // never finish a model larger than a minute's worth of download).
+    // The resumable is always rebuilt from the persisted token with
+    // THIS attempt's callback; restorePausedResumable resumes from the
+    // staging file's real size, so nothing already downloaded is lost.
+    // pausedDownloads now only holds the CURRENT attempt's resumable,
+    // as the handle signalCancelDownload cancels by.
+    const resuming = await this.restorePausedResumable(asset, sourceUrl, transferProgressCb);
     dlog(
       asset.id,
       resuming
