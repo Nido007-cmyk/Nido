@@ -1914,7 +1914,7 @@
             "title": "Falar com o NIDO",
             "what": "Converse como com qualquer pessoa. Cumprimentos e conversa curta têm resposta na hora.",
             "steps": [
-              "Com o chat vazio você verá quatro ideias para começar: ao tocar em uma, ela é escrita no campo, e quem envia é você.",
+              "Com o chat vazio você verá seis ideias para começar: ao tocar em uma, ela é escrita no campo, e quem envia é você.",
               "O link «$t(chatScreen.home.guideLead)» lá embaixo abre este guia."
             ],
             "examples": [
@@ -1938,7 +1938,7 @@
             "examples": [
               "qual é o número de emergência no México?"
             ],
-            "tip": "Sem o pacote Local (na $t(tabs.library), cerca de 0,4 MB) a aba não consegue mostrar os números do seu país. E se um dia você escrever uma emergência no chat, mesmo sem pacotes o NIDO responde com um texto de segurança fixo: não inventa uma resposta."
+            "tip": "O pacote Local vem dentro do app, então a aba pode mostrar os números do seu país desde o primeiro dia, sem baixar nada. E se um dia você digitar uma emergência no chat, mesmo sem pacotes o NIDO responde com um texto fixo de segurança: ele não inventa a resposta."
           },
           {
             "id": "cpr",
@@ -1982,6 +1982,18 @@
               "quais lembretes eu tenho"
             ],
             "tip": "Diga quando: “amanhã”, “na sexta”, “em 30 minutos”. Se não disser, o NIDO pergunta."
+          },
+          {
+            "id": "scheduledTasks",
+            "title": "Tarefas agendadas",
+            "what": "Uma tarefa agendada é uma instrução que o NIDO faz sozinho em um horário fixo, como um resumo das suas notas toda manhã. As tarefas são executadas enquanto o NIDO está aberto; se estiver fechado nesse horário, o telefone mostra um aviso e a tarefa é executada ao abrir o app. Uma tarefa usa só as ferramentas seguras: pode ler suas notas, seu calendário e sua caixa de entrada do NIDO, e salvar notas. Nunca pode enviar mensagens, ligar, emparelhar nem abrir outros apps, e não confirma nada em seu nome.",
+            "steps": [
+              "Abra $t(tabs.settings) e, no grupo $t(settingsGroups.assistant), abra a seção «$t(scheduledTasks.title)».",
+              "Toque em «$t(scheduledTasks.add)» e escreva um nome, o que o agente deve fazer, o horário (24 h) e os dias da semana; depois toque em «$t(scheduledTasks.save)».",
+              "No cartão você vê cada tarefa com a próxima execução e o resultado da última. Você pode ter até 10 tarefas.",
+              "O interruptor de uma tarefa a pausa sem apagá-la; o botão de apagar pergunta antes e apaga a tarefa com o histórico dela."
+            ],
+            "tip": "Se o aviso de uma tarefa não puder ser agendado, o NIDO diz isso na hora e a tarefa fica salva: confira a permissão de notificações e ative a tarefa de novo."
           },
           {
             "id": "notes",
@@ -2126,7 +2138,7 @@
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → “$t(multilingual.title)” → $t(multilingual.turnOn) (baixa um modelo de 132 MB, uma vez).",
               "Espere “Preparando a busca”: você pode continuar conversando enquanto isso.",
-              "Opcional: baixe “Wikipedia Vital (busca multilíngue)”, cerca de 156 MB."
+              "Opcional: baixe “Wikipedia Vital (busca multilíngue)”, cerca de 164 MB."
             ],
             "tip": "Instalações novas em espanhol ou português já vêm com ela ativada."
           },
@@ -2153,6 +2165,20 @@
               "Lá embaixo, «$t(guideLibrary.open)» abre qualquer guia dos pacotes instalados, inteiro, como um documento."
             ],
             "tip": "Ler um guia não usa internet nem carrega o modelo de IA: funciona mesmo antes de você baixar algum."
+          },
+          {
+            "id": "maps",
+            "title": "Mapa e bússola",
+            "what": "Um mapa da sua região que vive no telefone: você baixa uma vez e ele funciona sem conexão, com a sua posição do GPS e os lugares de ajuda marcados. Sua posição nunca é enviada nem guardada.",
+            "steps": [
+              "Abra o menu no chat e toque em «$t(chatScreen.drawerItems.map)». Se você ainda não tem nenhum mapa, o GPS e a bússola já funcionam; o mapa em si chega com um download.",
+              "Mais abaixo nessa mesma tela, o cartão «$t(mapScreen.packs.title)» baixa um mapa uma única vez, com o tamanho dele. O que cobre onde você está diz isso, e um mapa baixado se abre com «$t(mapScreen.packs.use)».",
+              "A legenda fica na mesma tela: desça além do mapa e do cartão da bússola e você encontra o cartão «$t(mapScreen.legend.title)». Ele diz o que significa cada marca: o ponto azul é você e para onde está virado, o aro vermelho é o lugar para onde você vai, e cada tipo de lugar (hospital, farmácia, água…) vem com o desenho que o mapa dá a ele. Nos mapas de versões anteriores os pontos só têm cor, e o próprio cartão diz isso.",
+              "Abaixo do mapa, «$t(mapScreen.places.title)» lista os pontos de ajuda mais próximos por tipo, cada um com a distância e a direção. Toque em «$t(mapScreen.places.go)» em um deles e o cartão de guia se abre no topo da tela.",
+              "O cartão de guia mostra uma seta grande que gira com a bússola e a distância que falta e, quando o mapa traz a rede de ruas, as viradas rua a rua: escolha «$t(mapScreen.route.mode.foot)» ou «$t(mapScreen.route.mode.car)» e, se quiser, ligue «$t(mapScreen.route.voice)» para ouvi-las. «$t(mapScreen.guide.show)» centraliza o lugar no mapa e «$t(mapScreen.guide.stop)» encerra o guia.",
+              "Você também pode buscar no campo no topo da tela (um tipo de lugar, um nome ou uma rua) ou manter pressionado um ponto do mapa para ir até lá. Quando o mapa não traz a rede de ruas, a seta guia você em linha reta e o cartão diz isso."
+            ],
+            "tip": "As distâncias da lista de lugares são em linha reta: para chegar, siga as ruas desenhadas no mapa. A rosa da bússola fica no canto do mapa, e «$t(mapScreen.action.recenter)» leva você de volta à sua posição."
           }
         ]
       },
@@ -2210,7 +2236,9 @@
               "Para ditar sem depender do telefone: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.whisperLabel) → baixe o modelo (uns 148 MB, uma vez só).",
               "Com o Whisper, toque no microfone, fale e toque de novo ao terminar (ou espere 30 segundos): você verá «$t(voiceInputAlert.transcribingLabel)» e o texto aparece na caixa. O áudio é apagado no fim.",
               "Para ouvir as respostas: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.readAloudLabel).",
-              "Embaixo de cada resposta, «$t(chatScreen.listen)» a lê em voz alta; toque de novo para parar."
+              "Embaixo de cada resposta, «$t(chatScreen.listen)» a lê em voz alta; toque de novo para parar.",
+              "Para conversar falando, toque no chip “$t(chatScreen.handsFree.chip)” na barra do chat: o NIDO escuta, responde em voz alta e volta a escutar, sem você tocar na tela. Diga “pare”, ou toque em “$t(chatScreen.handsFree.end)”, para encerrar.",
+              "Para uma voz de leitura mais natural, nessa mesma seção de Voz baixe “$t(voiceSettings.kokoroLabel)” (uns 177 MB, mais a voz do seu idioma): com os dois baixados, a leitura em voz alta usa primeiro o Kokoro; se não couber na memória naquele momento, lê a voz do sistema."
             ],
             "tip": "Precisa de permissão de microfone. Com o Whisper baixado, o ditado funciona em qualquer telefone e sem internet; se naquele momento não couber na memória ou falhar, segue o reconhecedor do Android."
           },
@@ -2296,7 +2324,7 @@
               "A etiqueta amarela diz com quanta memória de conversa o modelo funciona agora (por exemplo, 1024 de 2048 tokens). Se você fechar outros apps e a memória liberar, ela pode ficar verde.",
               "«$t(modelSetupScreen.benchTitle)» mede o modelo carregado três vezes: mostra a velocidade de leitura e de escrita com o intervalo, e quanto tempo levou para carregar.",
               "Na primeira vez que o assistente usa as ferramentas dele (lembretes, memória, notas) com um modelo, o NIDO guarda no telefone a leitura das instruções fixas do app (nunca a sua memória nem as suas conversas). Na próxima vez que você abrir o app, esses pedidos começam a responder antes. O apagamento total e o botão de pânico a eliminam.",
-              "Em telefones com 8 GB ou mais, «$t(settings.specTitle)» usa o Qwen2.5-0.5B como rascunho do Qwen2.5-7B: o modelo grande decide cada token, e a velocidade sobe sobretudo em listas e números. Em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). Em $t(modelSetupScreen.sections.telemetry) aparece quantos tokens do rascunho foram aceitos."
+              "Em telefones com 8 GB ou mais, o interruptor «$t(settings.specTitle)» (desligado por padrão) usa o Qwen2.5-0.5B como rascunho do Qwen2.5-7B: o modelo grande decide cada token, e a velocidade sobe sobretudo em listas e números. Em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). Em $t(modelSetupScreen.sections.telemetry) aparece quantos tokens do rascunho foram aceitos."
             ],
             "tip": "Se as respostas demoram muito ou o app fecha, tente um modelo menor."
           },

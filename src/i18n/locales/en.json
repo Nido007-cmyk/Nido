@@ -1914,7 +1914,7 @@
             "title": "Talk to NIDO",
             "what": "Chat like you would with anyone. Greetings and small talk get an instant answer.",
             "steps": [
-              "With an empty chat you'll see four ideas to start with: tapping one types it into the box, and you send it.",
+              "With an empty chat you'll see six ideas to start with: tapping one types it into the box, and you send it.",
               "The “$t(chatScreen.home.guideLead)” link below opens this guide."
             ],
             "examples": [
@@ -1938,7 +1938,7 @@
             "examples": [
               "what is the emergency number in Mexico?"
             ],
-            "tip": "Without the Local pack (in the $t(tabs.library), about 0.4 MB) the tab can't show your country's numbers. And if you ever type an emergency in the chat, even with no packs NIDO answers with a fixed safety text: it doesn't make an answer up."
+            "tip": "The Local pack comes inside the app, so the tab can show your country's numbers from the first day, with no download. And if you ever type an emergency in the chat, even with no packs NIDO answers with a fixed safety text: it doesn't make an answer up."
           },
           {
             "id": "cpr",
@@ -1982,6 +1982,18 @@
               "what reminders do I have"
             ],
             "tip": "Say when: “tomorrow”, “on Friday”, “in 30 minutes”. If you don't, NIDO asks."
+          },
+          {
+            "id": "scheduledTasks",
+            "title": "Scheduled tasks",
+            "what": "A scheduled task is an instruction NIDO carries out on its own at a set time, like a summary of your notes every morning. Tasks run while NIDO is open; if it is closed at that time, your phone shows a notice and the task runs when you open the app. A task uses only the safe tools: it can read your notes, your calendar and your NIDO inbox, and save notes. It can never send messages, call, pair or open other apps, and it confirms nothing in your name.",
+            "steps": [
+              "Open $t(tabs.settings) and, in the $t(settingsGroups.assistant) group, open the “$t(scheduledTasks.title)” section.",
+              "Tap “$t(scheduledTasks.add)” and write a name, what the agent should do, the time (24 h) and the days of the week; then tap “$t(scheduledTasks.save)”.",
+              "On the card you see each task with its next run and the result of the last one. You can have up to 10 tasks.",
+              "The switch on a task pauses it without deleting it; the delete button asks first and removes the task with its history."
+            ],
+            "tip": "If a task's notice can't be scheduled, NIDO tells you on the spot and the task stays saved: check the notifications permission and turn the task on again."
           },
           {
             "id": "notes",
@@ -2126,7 +2138,7 @@
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → “$t(multilingual.title)” → $t(multilingual.turnOn) (downloads a 132 MB model, once).",
               "Wait for “Preparing search”: you can keep chatting meanwhile.",
-              "Optional: download “Wikipedia Vital (multilingual search)”, about 156 MB."
+              "Optional: download “Wikipedia Vital (multilingual search)”, about 164 MB."
             ],
             "tip": "New installs in Spanish or Portuguese have it on from the start."
           },
@@ -2153,6 +2165,20 @@
               "At the very bottom, “$t(guideLibrary.open)” opens any guide from the installed packs, whole, as a document."
             ],
             "tip": "Reading a guide uses no internet and doesn't load the AI model: it works even before you've downloaded one."
+          },
+          {
+            "id": "maps",
+            "title": "Map and compass",
+            "what": "A map of your area that lives on the phone: you download it once and it works with no connection, with your position from the GPS and the places of help marked on it. Your position is never sent or saved.",
+            "steps": [
+              "Open the menu in the chat and tap “$t(chatScreen.drawerItems.map)”. If you have no map yet, the GPS and the compass already work; the map itself comes from a download.",
+              "Lower down on that same screen, the “$t(mapScreen.packs.title)” card downloads a map once, with its size. The one that covers where you are says so, and a downloaded map opens with “$t(mapScreen.packs.use)”.",
+              "The legend is on the same screen: scroll down past the map and the compass card and you'll find the “$t(mapScreen.legend.title)” card. It says what each mark means: the blue dot is you and the way you're facing, the red ring is the place you're going to, and each kind of place (hospital, pharmacy, water…) comes with the drawing the map gives it. In maps from earlier versions the points only have a color, and the card itself says so.",
+              "Under the map, “$t(mapScreen.places.title)” lists the nearest help points by kind, each with its distance and its direction. Tap “$t(mapScreen.places.go)” on one and the guide card opens at the top of the screen.",
+              "The guide card shows a big arrow that turns with the compass and the distance left and, when the map brings the street network, the turns street by street: choose “$t(mapScreen.route.mode.foot)” or “$t(mapScreen.route.mode.car)” and, if you want, turn on “$t(mapScreen.route.voice)” to hear them. “$t(mapScreen.guide.show)” centers the place on the map and “$t(mapScreen.guide.stop)” ends the guide.",
+              "You can also search from the field at the top of the screen (a kind of place, a name or a street) or press and hold a spot on the map to go there. When the map has no street network, the arrow guides you in a straight line and the card says so."
+            ],
+            "tip": "Distances in the places list are in a straight line: to arrive, follow the streets drawn on the map. The compass rose sits on the corner of the map, and “$t(mapScreen.action.recenter)” brings you back to your position."
           }
         ]
       },
@@ -2210,7 +2236,9 @@
               "To dictate without depending on the phone: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.whisperLabel) → download the model (about 148 MB, only once).",
               "With Whisper, tap the microphone, speak and tap it again when you finish (or wait 30 seconds): you will see “$t(voiceInputAlert.transcribingLabel)” and the text appears in the box. The audio is deleted afterwards.",
               "To hear answers: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.readAloudLabel).",
-              "Under each answer, “$t(chatScreen.listen)” reads it aloud; tap it again to stop."
+              "Under each answer, “$t(chatScreen.listen)” reads it aloud; tap it again to stop.",
+              "For a spoken conversation, tap the “$t(chatScreen.handsFree.chip)” chip in the chat bar: NIDO listens, answers out loud and listens again, without you touching the screen. Say “stop”, or tap “$t(chatScreen.handsFree.end)”, to end it.",
+              "For a more natural reading voice, in that same Voice section download “$t(voiceSettings.kokoroLabel)” (about 177 MB, plus the voice for your language): with both downloaded, read-aloud uses Kokoro first; if it does not fit in memory at that moment, the system voice reads."
             ],
             "tip": "Needs microphone permission. With Whisper downloaded, dictation works on any phone and without internet; if it does not fit in memory at that moment or fails, the Android recognizer takes over."
           },
@@ -2296,7 +2324,7 @@
               "The yellow badge says how much conversation memory the model runs with right now (for example, 1024 of 2048 tokens). If you close other apps and memory frees up, it can turn green.",
               "“$t(modelSetupScreen.benchTitle)” measures the loaded model three times: it shows the reading and writing speed with their range, and how long it took to load.",
               "The first time the assistant uses its tools (reminders, memory, notes) with a model, NIDO saves on the phone its reading of the app's fixed instructions (never your memory or your conversations). The next time you open the app, those requests start answering sooner. Erasing everything and the panic button delete it.",
-              "On phones with 8 GB or more, “$t(settings.specTitle)” uses Qwen2.5-0.5B as a draft for Qwen2.5-7B: the big model decides every token, and speed goes up mostly on lists and numbers. In $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). $t(modelSetupScreen.sections.telemetry) shows how many draft tokens were accepted."
+              "On phones with 8 GB or more, the “$t(settings.specTitle)” switch (off by default) uses Qwen2.5-0.5B as a draft for Qwen2.5-7B: the big model decides every token, and speed goes up mostly on lists and numbers. In $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). $t(modelSetupScreen.sections.telemetry) shows how many draft tokens were accepted."
             ],
             "tip": "If answers take too long or the app closes, try a smaller model."
           },

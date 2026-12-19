@@ -60,6 +60,11 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
     id: "organize",
     lessons: [
       { id: "reminders", tools: ["create_reminder"], routes: ["reminderCreate", "reminderCreate", "reminderCreate", "tool:reminderList"] },
+      // Las tareas programadas viven en su tarjeta de Ajustes,
+      // no en el chat: sin tools ni rutas, es función de
+      // superficie (como packShare). Su gemela de PC es
+      // tareas-programadas.
+      { id: "scheduledTasks" },
       { id: "notes", tools: ["save_note", "list_notes", "read_note"], routes: ["tool:noteSave", "tool:noteSave", "tool:noteList", "tool:noteRead"] },
       // 0.1.117: borrar con palabras (las tres herramientas piden confirmación).
       {
@@ -94,6 +99,10 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       { id: "linksFiles", tools: ["open_app", "read_picked_file", "analyze_table"], routes: ["tool:openLink", "tool:pickFile"] },
       // 0.1.117: la Biblioteca (paquetes, paquete firmado desde archivo, lector de guías).
       { id: "library" },
+      // 0.1.151: los mapas sin red (pantalla propia que se abre
+      // desde el menú del chat). Sin ejemplos de chat: es
+      // función de superficie, como library y packShare.
+      { id: "maps" },
     ],
   },
   {
