@@ -1143,7 +1143,7 @@ export class ModelManager {
       // "connectionLost". Only when nothing usable remains (no staging
       // file, an empty one, or more bytes than the model can have) does
       // the old path below run.
-      const stagingInfo = await FileSystem.getInfoAsync(stagingPath).catch(() => null);
+      const stagingInfo = await FileSystem.getInfoAsync(stagingPath).catch(() => null); // silencio-justificado: si el stat falla no hay parcial aprovechable y manda la vía de borrado de abajo
       const stagedNow =
         stagingInfo?.exists && !stagingInfo.isDirectory ? stagingInfo.size ?? 0 : 0;
       if (stagedNow > 0 && stagedNow <= asset.sizeBytes) {
