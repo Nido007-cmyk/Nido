@@ -34,7 +34,8 @@ export type DownloadErrorCode =
   | "unpinnedSource" // catalog entry declares no pinned revision → no network request made (permanent)
   | "unknownSourceContract" // source URL matches no known immutable-source contract → no network request made (permanent)
   | "stalled" // no progress for the inactivity timeout; partial KEPT (transient)
-  | "interrupted" // transfer threw; partial DELETED, retry restarts at 0 (transient)
+  | "connectionLost" // transfer threw (connection dropped); partial KEPT, retry resumes (transient). D-02
+  | "interrupted" // transfer threw with nothing resumable left; partial DELETED, retry restarts at 0 (transient)
   | "insufficientStorage" // not enough free space, pre-flight or mid-install (local resource)
   | "cancelled"; // user/system cancelled an in-flight verification (transient)
 
@@ -200,6 +201,8 @@ const EN_FALLBACK: Record<string, string> = {
     "This entry's download source is not a recognized safe source, so no network request was made. Retrying won't help until the catalog entry is fixed.",
   "downloadErrors.stalled":
     "The download stalled (no progress for {{seconds}}s). Your progress ({{received}} of {{expected}}) is kept: retrying resumes where it stopped.",
+  "downloadErrors.connectionLost":
+    "The connection was lost after {{received}} of {{expected}}. Your progress is kept: retrying resumes where it stopped.",
   "downloadErrors.interrupted":
     "The download was interrupted after {{received}} of {{expected}}. The partial file was discarded, so retrying starts from the beginning.",
   "downloadErrors.insufficientStorage":

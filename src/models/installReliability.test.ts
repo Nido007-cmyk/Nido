@@ -85,10 +85,11 @@ const shaOf = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 let serverSize = 0;
 let serverSeed = 7;
 type Behavior =
-  | { kind: "ok"; status?: number } // C/F1: resume scenarios model a real 206 (Partial Content); default 200
+  | { kind: "ok"; status?: number; chunkDelayMs?: number } // C/F1: resume scenarios model a real 206 (Partial Content); default 200. chunkDelayMs: pausa entre trozos (red lenta pero sana, D-01)
   | { kind: "stall" }
   | { kind: "stallAfter"; bytes: number } // writes `bytes`, then stalls (pause keeps partial staging)
   | { kind: "throw"; afterBytes: number; message: string }
+  | { kind: "throwNow"; message: string } // throws before a single byte lands (D-02: the honest zero case)
   | { kind: "wrongBytes" }
   | { kind: "truncate"; atBytes: number }
   | { kind: "http"; status: number };
@@ -99,6 +100,10 @@ let resumablesCreated = 0;
 // URLs handed to createDownloadResumable — proves which endpoint (pinned or
 // mutable) the downloader actually fetches (C/F2).
 const createdResumableUrls: string[] = [];
+// resumeData handed to each created resumable — D-01: a retry must REBUILD
+// its resumable from the persisted token at the staging file's real size,
+// never reuse the previous attempt's instance from memory.
+const createdResumableResumeData: Array<string | undefined> = [];
 
 // C/F1: track every staging/token delete the downloader performs, so tests
 // can prove a successful 206 resume never discards valid staging.
@@ -125,6 +130,7 @@ class FakeResumable {
     resumablesCreated++;
     callLog.push("createResumable");
     createdResumableUrls.push(url);
+    createdResumableResumeData.push(resumeData);
   }
   async pauseAsync() {
     callLog.push("pauseAsync");
@@ -149,13 +155,20 @@ class FakeResumable {
     return this.run(false);
   }
   private async run(isResume: boolean): Promise<{ uri: string; status: number } | undefined> {
-    // Behavior is read fresh on every run: a retry reuses the same resumable
-    // instance (genuine resume), while the test's fault injection can change
+    // Behavior is read fresh on every run: since D-01 a retry builds a NEW
+    // resumable from the persisted token (never reuses the previous
+    // attempt's instance), and the test's fault injection can change
     // between attempts.
     const b = behaviorFor(this.fileUri);
     // resumeAsync re-arms a paused resumable — like the native implementation.
     this.paused = false;
     if (b.kind === "http") return { uri: this.fileUri, status: b.status };
+    if (b.kind === "throwNow") {
+      // The connection dies before the first byte: the destination file
+      // exists (native creates it) but holds nothing resumable.
+      files.set(this.fileUri, new Uint8Array(0));
+      throw new Error(b.message);
+    }
     if (b.kind === "stall") {
       // Native downloadAsync creates the destination file before stalling;
       // it just never progresses. The partial (possibly empty) file is kept.
@@ -198,7 +211,7 @@ class FakeResumable {
       written += step;
       this.cb?.({ totalBytesWritten: written, totalBytesExpectedToWrite: totalSize });
       if (b.kind === "throw" && written >= b.afterBytes) throw new Error(b.message);
-      await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => setTimeout(r, b.kind === "ok" ? b.chunkDelayMs ?? 0 : 0));
     }
     // C/F1: the fake models a real server — a resumed transfer the server
     // honors resolves with 206 (Partial Content), not 200. The status is
@@ -265,6 +278,45 @@ vi.mock("expo-file-system/legacy", () => ({
   ) => new FakeResumable(url, fileUri, options, cb, resumeData),
 }));
 
+// D-06 (auditoría 2026-12-19): el hash de verificación lee con la API
+// NUEVA de expo-file-system (FileHandle, offset de 64 bits); la legada
+// satura la posición en 2 GiB. Doble sobre el mismo almacén en memoria.
+vi.mock("expo-file-system", () => ({
+  FileMode: { ReadOnly: "r" },
+  File: class {
+    constructor(private uri: string) {}
+    open() {
+      const uri = this.uri;
+      let offset = 0;
+      const bytesOf = () => {
+        const f = files.get(uri) as unknown;
+        if (f instanceof Uint8Array) return f;
+        return (f as { bytes: Uint8Array } | undefined)?.bytes;
+      };
+      return {
+        get offset() {
+          return offset;
+        },
+        set offset(v: number | null) {
+          if (v !== null) offset = v;
+        },
+        get size() {
+          return bytesOf()?.length ?? null;
+        },
+        readBytes: (len: number) => {
+          const bytes = bytesOf();
+          if (!bytes) throw new Error(`mock FS: no such file ${uri}`);
+          const slice = bytes.subarray(offset, offset + len);
+          offset += slice.length;
+          return slice.slice();
+        },
+        close: () => {},
+      };
+    }
+  },
+}));
+
+
 vi.mock("bundled-assets", () => ({ copyBundledAssetToFile: async () => 0 }));
 vi.mock("../privacy/networkAudit", () => ({
   networkAudit: { log: () => {} },
@@ -328,6 +380,7 @@ beforeEach(() => {
   callLog.length = 0;
   resumablesCreated = 0;
   createdResumableUrls.length = 0;
+  createdResumableResumeData.length = 0;
   hoisted.deletedPaths.length = 0;
   behavior = { kind: "ok" };
   behaviorFor = () => behavior;
@@ -338,23 +391,30 @@ beforeEach(() => {
 });
 
 describe("interrupted download", () => {
-  it("transfer throwing mid-write → interrupted/transient, staging deleted, final never created", async () => {
+  it("D-02: transfer throwing mid-write → connectionLost/transient, canResume=true, staging KEPT; retry resumes and installs", async () => {
     const asset = makeAsset("dl-interrupt", 4096);
     serverSize = 4096;
     behavior = { kind: "throw", afterBytes: 1024, message: "socket hang up" };
     const mgr = newManager([asset]);
 
     const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
-    expect(f.code).toBe("interrupted");
+    // Before D-02 this was "interrupted" with the staging file deleted:
+    // a dropped connection threw away everything already downloaded.
+    expect(f.code).toBe("connectionLost");
     expect(f.kind).toBe("transient");
-    expect(f.canResume).toBe(false);
-    expect(files.has(stagingPathFor(asset))).toBe(false);
+    expect(f.canResume).toBe(true);
+    expect(f.bytesReceived).toBe(1024); // the staging file's real size
+    expect(files.get(stagingPathFor(asset))?.length).toBe(1024);
     expect(files.has(finalPath("dl-interrupt"))).toBe(false);
-    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+    expect((await getInstallRecord(asset.id))?.status).toBe("paused");
 
-    // Retry converges to exactly one verified artifact.
+    // The retry genuinely resumes from the kept 1024 bytes and
+    // converges to exactly one verified artifact.
+    callLog.length = 0;
     behavior = { kind: "ok" };
     await mgr.downloadCatalogModel(asset);
+    expect(callLog).toContain("resumeAsync");
+    expect(callLog).not.toContain("downloadAsync");
     expect(files.has(finalPath("dl-interrupt"))).toBe(true);
     expect(shaOf(files.get(finalPath("dl-interrupt"))!)).toBe(asset.sha256);
     expect((await getInstallRecord(asset.id))?.status).toBe("installed");
@@ -363,12 +423,33 @@ describe("interrupted download", () => {
     expect(st.checksumOk).toBe(true);
   });
 
-  it("interrupted user message honestly says retry starts from the beginning", async () => {
+  it("D-02: the connectionLost user message honestly says the progress is kept and the retry resumes", async () => {
     const asset = makeAsset("dl-interrupt-msg", 2048);
     serverSize = 2048;
     behavior = { kind: "throw", afterBytes: 512, message: "connection reset" };
     const mgr = newManager([asset]);
     const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f.code).toBe("connectionLost");
+    const msg = downloadFailureUserMessage(f);
+    expect(msg).toMatch(/progress is kept/i);
+    expect(msg).toMatch(/resumes where it stopped/i);
+    expect(msg).not.toMatch(/starts from the beginning/i);
+    expect(msg).not.toMatch(/discarded/i);
+  });
+
+  it("D-02: a throw before any byte lands keeps the honest old path: interrupted, canResume=false, staging deleted", async () => {
+    const asset = makeAsset("dl-interrupt-zero", 4096);
+    serverSize = 4096;
+    behavior = { kind: "throwNow", message: "network unreachable" };
+    const mgr = newManager([asset]);
+
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f.code).toBe("interrupted");
+    expect(f.kind).toBe("transient");
+    expect(f.canResume).toBe(false);
+    expect(files.has(stagingPathFor(asset))).toBe(false);
+    expect(files.has(finalPath("dl-interrupt-zero"))).toBe(false);
+    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
     const msg = downloadFailureUserMessage(f);
     expect(msg).toMatch(/starts from the beginning/i);
     expect(msg).not.toMatch(/resume/i);
@@ -397,8 +478,10 @@ describe("stalled download (inactivity timeout)", () => {
     expect(token.resumeData.length).toBeGreaterThan(0);
     expect((await getInstallRecord(asset.id))?.status).toBe("paused");
 
-    // Same-process retry reuses the paused resumable (resumeAsync) and
-    // genuinely continues from the 1024 staged bytes.
+    // Same-process retry rebuilds the resumable from the persisted token
+    // with its OWN progress callback (D-01: the in-memory resumable is
+    // never reused across attempts) and genuinely continues from the
+    // 1024 staged bytes (resumeAsync, no downloadAsync).
     callLog.length = 0;
     behavior = { kind: "ok" };
     await mgr.downloadCatalogModel(asset);
@@ -407,6 +490,40 @@ describe("stalled download (inactivity timeout)", () => {
     expect(shaOf(files.get(finalPath("dl-stall"))!)).toBe(asset.sha256);
     expect((await getInstallRecord(asset.id))?.status).toBe("installed");
     expect(files.has(resumeTokenPathFor(asset))).toBe(false); // token cleaned up
+  });
+
+  it("D-01: a retry whose progress keeps flowing is NOT re-paused by the inactivity timer", async () => {
+    const asset = makeAsset("dl-stall-retry-slow", 4096);
+    serverSize = 4096;
+    behavior = { kind: "stallAfter", bytes: 1024 };
+    const mgr = newManager([asset]); // inactivity timeout: 150 ms
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f.code).toBe("stalled");
+    expect(files.get(stagingPathFor(asset))?.length).toBe(1024);
+
+    // Retry over a slow but healthy network: the 12 remaining chunks
+    // land ~40 ms apart — every gap is far below the 150 ms inactivity
+    // timeout, yet the whole transfer takes ~480 ms, over three times
+    // the timeout. With the D-01 defect, the retry reused the FIRST
+    // attempt's resumable (and with it the first attempt's progress
+    // callback), so this attempt's inactivity timer was never re-armed
+    // by the flowing progress and the retry was re-paused at 150 ms no
+    // matter how well the bytes were moving.
+    callLog.length = 0;
+    createdResumableResumeData.length = 0;
+    behavior = { kind: "ok", chunkDelayMs: 40 };
+    const progress: number[] = [];
+    await mgr.downloadCatalogModel(asset, (p) => progress.push(p.totalBytesWritten));
+    expect(callLog).toContain("resumeAsync");
+    expect(callLog).not.toContain("downloadAsync");
+    // The retry's resumable was rebuilt from the persisted token at the
+    // staging file's real size (1024), not reused from memory.
+    expect(createdResumableResumeData).toEqual(["1024"]);
+    // Progress flowed to THIS attempt's callback, all the way to the end.
+    expect(progress.length).toBeGreaterThan(0);
+    expect(progress[progress.length - 1]).toBe(4096);
+    expect(shaOf(files.get(finalPath("dl-stall-retry-slow"))!)).toBe(asset.sha256);
+    expect((await getInstallRecord(asset.id))?.status).toBe("installed");
   });
 
   it("app killed while paused → restart restores the token and genuinely resumes", async () => {
@@ -495,7 +612,12 @@ describe("HTTP 206 resume semantics (C/F1)", () => {
     behavior = { kind: "ok", status: 206 };
     await mgr.downloadCatalogModel(asset);
     expect(hoisted.deletedPaths).not.toContain(staged);
-    expect(callLog).not.toContain("createResumable"); // genuine resume, no restart-from-zero
+    // D-01: the retry DOES create a resumable — the rebuild from the
+    // persisted token — but it resumes (resumeAsync) and never restarts
+    // the transfer from zero (no downloadAsync).
+    expect(callLog).toContain("createResumable");
+    expect(callLog).toContain("resumeAsync");
+    expect(callLog).not.toContain("downloadAsync");
     expect(shaOf(files.get(finalPath("dl-206-nodiscard"))!)).toBe(asset.sha256);
   });
 

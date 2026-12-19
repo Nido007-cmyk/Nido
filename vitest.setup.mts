@@ -40,6 +40,23 @@ vi.mock("expo-file-system/legacy", () => ({
   readAsStringAsync: vi.fn(),
 }));
 
+// D-06 (auditoría 2026-12-19): modelTrust.ts lee los trozos para el
+// SHA-256 con la API NUEVA de expo-file-system (File/FileHandle, offset
+// de 64 bits); la legada satura la posición en 2 GiB. Mock benigno como
+// el de la legada: las suites que hashean de verdad declaran su propio
+// vi.mock("expo-file-system") con precedencia; este solo evita que el
+// import de primer nivel cargue el módulo nativo en Node, y su open()
+// lanza si alguna suite lo ejercita sin haberlo mockeado.
+vi.mock("expo-file-system", () => ({
+  File: class {
+    constructor(..._uris: unknown[]) {}
+    open(): never {
+      throw new Error("expo-file-system File is not mocked in this suite");
+    }
+  },
+  FileMode: { ReadWrite: "rw", ReadOnly: "r", WriteOnly: "w", Append: "wa", Truncate: "wt" },
+}));
+
 /**
  * Auditoría 0.1.138 (H-10): los permisos del agente fallan cerrado; hasta
  * que la app lee la lista del usuario, todas las herramientas cuentan como

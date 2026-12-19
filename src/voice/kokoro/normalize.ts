@@ -112,7 +112,13 @@ function isSpelledAcronym(word: string): boolean {
 function readNumber(raw: string, lang: KokoroLang): string {
   const words = WORDS[lang];
   // Miles con punto o coma y grupos de tres exactos: 1.000 / 1,000 / 12.500.000
-  if (/^\d{1,3}([.,]\d{3})+$/.test(raw)) {
+  // Clase B (PREP-VOZ 2026-12-19): un grupo inicial «0» nunca es
+  // miles — ningún número de miles empieza por 0 — así que «0,500»
+  // no entra en esta rama: es el decimal 0,5. Sin la guarda, la
+  // forma estándar de escribir las dosis por debajo de la unidad
+  // (0,125 / 0,250 / 0,500 mg) se leía ×1000: «quinientos
+  // miligramos» por medio miligramo.
+  if (/^\d{1,3}([.,]\d{3})+$/.test(raw) && !/^0[.,]/.test(raw)) {
     const sep = raw.match(/[.,]/)![0];
     // «3,500» en inglés y en México son miles; «3.500» en español y portugués también.
     const n = Number(raw.split(sep).join(""));
@@ -122,7 +128,22 @@ function readNumber(raw: string, lang: KokoroLang): string {
   if (dec) {
     const [, int, sep, frac] = dec;
     const sepWord = sep === "." ? words.point : words.comma;
-    const fracWords = frac.length <= 2 && !frac.startsWith("0") ? cardinal(Number(frac), lang) : digitByDigit(frac, lang);
+    // Fracción de tres dígitos (PREP-VOZ §3.3): se lee como
+    // cardinal de la fracción — en es/en por su valor, sin los
+    // ceros finales (0,500 = 0,5: «cinco»; 0,250: «veinticinco»),
+    // y en pt entera, por milésimas («quinhentos»). Con la regla
+    // anterior (más de 2 dígitos → cifra a cifra) la fracción
+    // estándar de tres decimales se deletreaba entera.
+    let fracWords: string;
+    if (frac.length === 3 && lang === "pt") {
+      fracWords = cardinal(Number(frac), lang);
+    } else if (frac.length === 3) {
+      const trimmed = frac.replace(/0+$/, "");
+      fracWords =
+        trimmed !== "" && !trimmed.startsWith("0") ? cardinal(Number(trimmed), lang) : digitByDigit(frac, lang);
+    } else {
+      fracWords = frac.length <= 2 && !frac.startsWith("0") ? cardinal(Number(frac), lang) : digitByDigit(frac, lang);
+    }
     return `${readInteger(int, lang)} ${sepWord} ${fracWords}`;
   }
   return readInteger(raw.replace(/[.,]/g, ""), lang);

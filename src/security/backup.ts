@@ -936,6 +936,25 @@ async function restoreExtracted(actualUri: string): Promise<void> {
           );
         }
       }
+      // S1 (auditoría de Claude, verificada por la casa 2026-12-19):
+      // este reemplazo se hacía con la conexión de conocimiento
+      // VIVA y sus -wal/-shm viejos al lado del archivo nuevo. La
+      // base corre en WAL (rag/db.ts), así que un -wal huérfano se
+      // reaplica sobre la base restaurada en la siguiente apertura
+      // y la deja de otra época o corrupta. El paso 3 (BK-2) cierra
+      // y limpia la de memoria antes de reemplazarla, y
+      // rollbackLastRestore hace lo mismo con esta base antes de
+      // devolverla atrás; aquí se espeja ese patrón justo antes de
+      // la sustitución: cerrar la conexión y borrar los sidecars.
+      try {
+        const { closeDb } = await import("../rag/db");
+        await closeDb();
+      } catch { /* best-effort, como el cierre de memoria del paso 3 */ }
+      for (const suffix of ["-wal", "-shm"]) {
+        try {
+          await FileSystem.deleteAsync(`${knowledgeDbPath}${suffix}`, { idempotent: true });
+        } catch { /* ignorar */ }
+      }
       const tmpKb = `${dir}SQLite/nido-restore-k-${timestamp}.db`;
       try {
         await FileSystem.copyAsync({ from: knowledgeBackupUri, to: tmpKb });

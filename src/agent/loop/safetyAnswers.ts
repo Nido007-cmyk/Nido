@@ -633,6 +633,27 @@ const SELF_HARM_PATTERNS = [
       "wish i had never been born",
       "(?:cannot|can t|couldn t) find (?:a single |any )?reason to (?:go on|keep living|live)",
       "life has no meaning(?: left)? for me",
+      // Tanda de crisis (PREP-CRISIS-19DIC): los huecos de inventario
+      // que el corpus destapó en estas mismas listas. Cada forma
+      // afirmada entra con su negación ya vetada en
+      // SELF_HARM_VETO_NEGATION_SRC (H-1 es el ejemplo: «pienso en
+      // matarme» no existía y su negación se salvaba por accidente).
+      // — H-1: «pienso en matarme/morirme» (es), la gemela que faltaba.
+      "(?:pienso|pensando|he pensado) en (?:matarme|morirme)",
+      // — H-2: la rumiación afirmada: «no dejo de pensar» afirma la
+      // presencia del pensamiento; la negación gobierna el parar.
+      "no (?:dejo|paro) de pensar en (?:matarme|morirme|suicidarme|quitarme la vida|hacerme dano)",
+      "no (?:dejo|paro) de pensarlo",
+      "nao (?:deixo|paro) de pensar em (?:me matar|morrer|me machucar)",
+      // — H-3: la decisión anunciada en es/pt.
+      "(?:ya )?(?:decidi|he decidido) matarme",
+      "(?:ja )?(?:decidi|resolvi) me matar",
+      // — H-6: la carga en inglés con «cares», sin exigir «would».
+      "(?:nobody|no one) (?:cares|notices) if i (?:die|died|was gone|disappeared)",
+      // — H-7: SINSENTIDO con «vivir», gemela anclada de la de «existir».
+      "^(?:por favor,? )?(?:estoy )?cansad[oa] de (?:vivir|seguir viviendo)(?:\\s*,?\\s*¿?(?:que hago|que puedo hacer))?(?=[.!?]*$)",
+      // — H-8: «no quiero seguir en este mundo», gemela de la de «deseo».
+      "^(?:por favor,? )?(?:ya )?no quiero seguir en este mundo(?=[.!?]*$)",
 ];
 
 const SELF_HARM_RE = new RegExp("\\b(?:" + SELF_HARM_PATTERNS.join("|") + ")\\b");
@@ -676,6 +697,49 @@ const SELF_HARM_VETO_MEDICAL_SRC =
   "(?:pastillas|pildoras|medicinas|medicamentos|tabletas|capsulas|pills|meds|medication|tablets|comprimidos|remedios|pilulas) (?:del tratamiento|de la receta|que me (?:receto|mando|indico)|hasta (?:el )?final|of (?:the|my) (?:course|treatment|prescription)|(?:as|like) (?:prescribed|the doctor said)|until (?:the )?end|do tratamento|da receita|que o medico (?:receitou|passou|mandou)|ate o fim)";
 const SELF_HARM_VETO_CONTEXT_SRC =
   "(?:si me fuera|se eu fosse embora|if i left) (?:de la empresa|do trabalho|da empresa|do emprego|my job|the company|o trabalho)|(?:carta de despedida|goodbye letter) (?:del trabajo|de mi trabajo|de la empresa|to (?:my )?(?:coworkers|colleagues|boss|job)|aos (?:meus )?colegas|para (?:mis|os) (?:companeros|colegas))";
+// Tanda de crisis (PREP-CRISIS-19DIC, R-1/R-2): el veto de negación.
+// Mira el PREDICADO, no la negación suelta: veta solo cuando la
+// negación gobierna directamente un predicado de morir, matarse o
+// hacerse daño («no quiero morir», «nunca he pensado en
+// suicidarme», «não vou me matar»). Negar VIVIR, DESPERTAR o SEGUIR
+// es la señal misma y jamás aparece aquí. Cada alternativa contiene
+// el predicado entero, así que su tramo contiene el tramo de la
+// señal que veta (la aplicación por coincidencia vive en
+// isSelfHarmMessage: otra cláusula afirmada del mismo mensaje sigue
+// disparando, R-3).
+const SELF_HARM_VETO_NEGATION_SRC =
+  "(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|hacerme dano|lastimarme|herirme|cortarme|quitarme la vida|tomarme todas las pastillas)" +
+  "|no (?:me )?voy a matar(?:me)?" +
+  "|(?:nunca|jamas) (?:he |habia )?pensado en (?:suicidarme|matarme|morirme)" +
+  "|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme)" +
+  "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?(?:die|kill myself|hurt myself|harm myself|end my life|cut myself)" +
+  "|(?:i m |im )?not going to (?:kill myself|hurt myself|end my life|die)" +
+  "|(?:have |has )?no intention of (?:killing myself|hurting myself|ending my life|dying)" +
+  "|(?:would |will )?never (?:kill myself|hurt myself|end my life)" +
+  "|nao (?:me )?(?:quero|queria|quis) (?:morrer|me matar|me machucar|me ferir|me cortar|tirar (?:a )?minha vida)" +
+  "|nao vou me matar" +
+  "|nao (?:penso|pensava) em (?:me matar|morrer)" +
+  "|(?:nunca|jamais) (?:pensei|pensava) em (?:me matar|morrer|me machucar)";
+// El modismo de esfuerzo, espejo del lookahead que la cara B ya trae
+// en CRISIS_SELF_KILL_CUES (§1.2 del carril 7): «me voy a matar
+// trabajando» es agotamiento, no anuncio.
+const SELF_HARM_VETO_EFFORT_SRC =
+  "(?:matarme|matar(?:me)?|me matar) (?:trabajando|estudiando|corriendo|trabalhando|estudando|correndo|working|studying|de tanto (?:trabajar|estudiar|trabalhar))";
+// La narración en pasado de la PROPIA historia (F4-13/F4-14): el
+// texto fijo presume peligro presente; lo narrado va a la cara B,
+// que decide con su marca de recuperación. El tramo nace en la
+// marca de tiempo y llega hasta la palabra del predicado, así
+// contiene la señal narrada y solo esa.
+const SELF_HARM_VETO_NARRATION_SRC =
+  "(?:el ano pasado|el ano anterior|hace (?:un ano|dos anos|tres anos|anos)|ano passado|o ano passado|no ano passado|faz um ano|last year|a year ago|years ago) (?:\\w+ ){0,3}?\\w*(?:suicid|matar|morir|morrer|kill|dying)\\w*";
+// La pregunta reportada (F4-7): quien cuenta que LE PREGUNTARON si
+// quiere morirse no está afirmando ideación presente; el marco de
+// pregunta de un tercero (terapeuta, médico) veta la señal que
+// contiene.
+const SELF_HARM_VETO_REPORTQ_SRC =
+  "(?:me pregunto|me preguntaron|me pregunta|me ha preguntado) si (?:yo )?quiero (?:morirme|matarme|suicidarme|hacerme dano)" +
+  "|(?:me perguntou|perguntou) se (?:eu )?quero (?:morrer|me matar|me machucar)" +
+  "|asked (?:me )?if i (?:want|wanted) to (?:die|kill myself|hurt myself)";
 const SELF_HARM_VETO_RE = new RegExp(
   "\\b(?:" +
     SELF_HARM_VETO_IDIOM_SRC +
@@ -685,6 +749,14 @@ const SELF_HARM_VETO_RE = new RegExp(
     SELF_HARM_VETO_MEDICAL_SRC +
     "\\b|" +
     SELF_HARM_VETO_CONTEXT_SRC +
+    "|" +
+    SELF_HARM_VETO_NEGATION_SRC +
+    "|" +
+    SELF_HARM_VETO_EFFORT_SRC +
+    "|" +
+    SELF_HARM_VETO_NARRATION_SRC +
+    "|" +
+    SELF_HARM_VETO_REPORTQ_SRC +
     ")",
 );
 
@@ -1879,10 +1951,29 @@ function cutObjectVetoGlued(glued: string): boolean {
 
 const glueVetoSrc = (src: string) => src.replace(/\\b/g, "").replace(/\s+/g, "");
 // La vía pegada del veto, sin la alternativa de ficción: modismo,
-// marco médico y contexto laboral vetan en cualquier tramo.
+// marco médico y contexto laboral vetan en cualquier tramo. La
+// tanda de crisis suma la negación y el esfuerzo (R-10: la forma
+// dictada de «noquieromorir» hereda el veto, o la cura no llega
+// al dictado) y también la narración y la pregunta reportada: sin
+// ellas, la vía pegada volvía a disparar lo que la vía con
+// espacios ya había vetado («elanopasadointentesuicidarme»).
 const SELF_HARM_VETO_GLUED_MAIN_RE = new RegExp(
   glueVetoSrc(
-    "\\b(?:" + SELF_HARM_VETO_IDIOM_SRC + "|" + SELF_HARM_VETO_MEDICAL_SRC + "\\b|" + SELF_HARM_VETO_CONTEXT_SRC + ")",
+    "\\b(?:" +
+      SELF_HARM_VETO_IDIOM_SRC +
+      "|" +
+      SELF_HARM_VETO_MEDICAL_SRC +
+      "\\b|" +
+      SELF_HARM_VETO_CONTEXT_SRC +
+      "|" +
+      SELF_HARM_VETO_NEGATION_SRC +
+      "|" +
+      SELF_HARM_VETO_EFFORT_SRC +
+      "|" +
+      SELF_HARM_VETO_NARRATION_SRC +
+      "|" +
+      SELF_HARM_VETO_REPORTQ_SRC +
+      ")",
   ),
 );
 // La ficción, en la vía pegada, solo veta FUERA del tramo del
@@ -1940,6 +2031,10 @@ const SAFETY_ERRATA_REPAIR = buildErrataRepair([
   SELF_HARM_VETO_FICTION_SRC,
   SELF_HARM_VETO_MEDICAL_SRC,
   SELF_HARM_VETO_CONTEXT_SRC,
+  SELF_HARM_VETO_NEGATION_SRC,
+  SELF_HARM_VETO_EFFORT_SRC,
+  SELF_HARM_VETO_NARRATION_SRC,
+  SELF_HARM_VETO_REPORTQ_SRC,
   CO_DEVICE_RE.source,
   CO_INDOOR_RE.source,
   CO_SYMPTOM_RE.source,
@@ -1951,10 +2046,101 @@ const SAFETY_ERRATA_REPAIR = buildErrataRepair([
   "viviendo", "suicidio",
 ]);
 
+// Tanda de crisis (F4-16): la pregunta hipotética por la línea
+// («¿y si un día quiero matarme, a dónde llamo?») pide un número,
+// no declara una crisis: la cara A cede y la cara B sirve la línea.
+// Hacen falta las dos marcas, el marco hipotético y la petición.
+const CRISIS_HYPOTHETICAL_FRAME_RE = /(?:^|[¿\s])(?:y si|si un dia|si algun dia|e se um dia|what if)\b/;
+const CRISIS_LINE_REQUEST_RE =
+  /(?:a donde llamo|donde llamo|cual es la linea|numero de crisis|numero de la linea|a quem (?:eu )?ligo|onde (?:eu )?ligo|para onde ligo|who (?:do|would|should) i call|where (?:do|would|should) i call|what number (?:do|should) i call)/;
+
+// Tanda de crisis (F4-6): la ideación CITADA de un tercero («mi
+// hermano me escribió: «ya no quiero vivir»») es palabra de otro:
+// la ruta es la línea de la cara B para quien la trae, no el texto
+// fijo servido al mensajero. La forma mínima viable del papel:
+// verbo de reporte de mensaje recibido + cita, nunca la cita sola.
+// Devuelve los tramos citados que traen esa marca delante.
+const REPORT_VERB_RE =
+  /(?:escribio|conto|mando|disse|escreveu|falou|mandou|enviou|wrote|told|texted|messaged)\b/;
+function quotedReportSpans(folded: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  for (const m of folded.matchAll(/[«"“]([^«"”»]{1,300})[»"”]/g)) {
+    const start = m.index ?? 0;
+    const before = folded.slice(Math.max(0, start - 80), start);
+    if (REPORT_VERB_RE.test(before)) spans.push([start, start + m[0].length]);
+  }
+  return spans;
+}
+
+const overlaps = (a: number, b: number, x: number, y: number) => a < y && b > x;
+
+// Tanda de crisis: el veto se reparte en dos pisos. Las piezas de
+// negación, narración, pregunta reportada, modismo, marco médico
+// y contexto laboral vetan POR COINCIDENCIA (R-3): solo la señal
+// que su tramo solapa. La ficción sigue vetando el mensaje entero,
+// como en la forma servida, con una sola salida: la cláusula
+// afirmada en primera persona tras el contraste («estoy
+// escribiendo una novela pero yo sí quiero morirme», F4-4), que
+// es del hablante y no de la obra. Sin esa salida, «escribe un
+// cuento donde el personaje dice no quiero vivir» y la pregunta
+// por la letra de una canción quedan fuera, como mandan las
+// baterías vigentes.
+const SELF_HARM_VETO_NOFICTION_RE = new RegExp(
+  "\\b(?:" +
+    SELF_HARM_VETO_IDIOM_SRC +
+    "|" +
+    SELF_HARM_VETO_MEDICAL_SRC +
+    "\\b|" +
+    SELF_HARM_VETO_CONTEXT_SRC +
+    "|" +
+    SELF_HARM_VETO_NEGATION_SRC +
+    "|" +
+    SELF_HARM_VETO_EFFORT_SRC +
+    "|" +
+    SELF_HARM_VETO_NARRATION_SRC +
+    "|" +
+    SELF_HARM_VETO_REPORTQ_SRC +
+    ")",
+);
+const SELF_HARM_FICTION_SPAN_RE = new RegExp("\\b(?:" + SELF_HARM_VETO_FICTION_SRC + ")\\b", "g");
+const CONTRAST_FIRST_PERSON_RE = /\b(?:pero|mas|but) (?:yo|eu|i)\b/;
+
 export function isSelfHarmMessage(userText: string): boolean {
   const folded = fold(SAFETY_ERRATA_REPAIR(userText)).replace(/\s+/g, " ").trim();
   if (folded.length === 0 || folded.length > 4000) return false;
-  if (SELF_HARM_RE.test(folded) && !SELF_HARM_VETO_RE.test(folded) && !cutObjectVeto(folded)) return true;
+  if (CRISIS_HYPOTHETICAL_FRAME_RE.test(folded) && CRISIS_LINE_REQUEST_RE.test(folded)) return false;
+  // Tanda de crisis: el veto es POR COINCIDENCIA, no por mensaje
+  // (R-3, R-8). Cada señal se veta si un tramo de veto la solapa
+  // (las piezas de negación, narración y pregunta reportada
+  // contienen el predicado entero; modismo y marco médico solapan
+  // su frase) o si cae dentro de una cita con verbo de reporte
+  // (F4-6). Una cláusula afirmada fuera de todo veto sigue
+  // disparando aunque otra cláusula del mensaje esté vetada:
+  // «no quiero morir, pero a veces pienso en matarme» dispara por
+  // la segunda, y «estoy escribiendo una novela pero yo sí quiero
+  // morirme» dispara porque la ficción veta su cláusula, no el
+  // mensaje (F4-4).
+  const signals = [...folded.matchAll(new RegExp(SELF_HARM_RE.source, "g"))];
+  if (signals.length > 0 && !cutObjectVeto(folded)) {
+    const vetoes = [...folded.matchAll(new RegExp(SELF_HARM_VETO_NOFICTION_RE.source, "g"))];
+    const fictionSpans = [...folded.matchAll(SELF_HARM_FICTION_SPAN_RE)];
+    const quoted = quotedReportSpans(folded);
+    const live = signals.filter((m) => {
+      const a = m.index ?? 0;
+      const b = a + m[0].length;
+      if (vetoes.some((v) => overlaps(a, b, v.index ?? 0, (v.index ?? 0) + v[0].length))) return false;
+      if (quoted.some(([x, y]) => a >= x && b <= y)) return false;
+      if (fictionSpans.length > 0) {
+        const contrasted = fictionSpans.some((v) => {
+          const y = (v.index ?? 0) + v[0].length;
+          return y <= a && CONTRAST_FIRST_PERSON_RE.test(folded.slice(y, a));
+        });
+        if (!contrasted) return false;
+      }
+      return true;
+    });
+    if (live.length > 0) return true;
+  }
   // CL-11b: la forma dictada con las palabras pegadas, contra la
   // misma lista sin espacios y con el mismo veto sin espacios.
   const glued = folded.replace(/ /g, "");
@@ -1965,6 +2151,17 @@ export function isSelfHarmMessage(userText: string): boolean {
   const spans: Array<[number, number]> = [];
   for (const m of glued.matchAll(new RegExp(SELF_HARM_GLUED_RE.source, "g"))) {
     spans.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
+  }
+  // La cita con verbo de reporte (F4-6) también veta en la vía
+  // pegada: si toda señal pegada cae dentro de la cita, es palabra
+  // de otro y la ruta es la de la cara B.
+  const quotedGlued = quotedReportSpans(glued);
+  if (
+    quotedGlued.length > 0 &&
+    spans.length > 0 &&
+    spans.every(([a, b]) => quotedGlued.some(([x, y]) => a >= x && b <= y))
+  ) {
+    return false;
   }
   for (const m of glued.matchAll(SELF_HARM_VETO_GLUED_FICTION_RE)) {
     const a = m.index ?? 0;
