@@ -20,7 +20,7 @@ import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
 import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
 import { remainingSeconds, type RouteStep, type TravelMode } from "../../maps/routing";
 import type { NavState } from "./useNavigation";
-import { orderHits, searchScored, type SearchHit } from "../../maps/search";
+import { isSearchable, orderHits, searchScored, type SearchHit } from "../../maps/search";
 
 /**
  * Mapas sin red, 0.1.151 (pasada del dueño en la Tab A9+: «dónde están las
@@ -381,8 +381,8 @@ export function SearchCard({
           </Pressable>
         );
       })}
-      {q.trim().length >= 2 && hits.length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.none")}</Text> : null}
-      {q.trim().length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.hint")}</Text> : null}
+      {isSearchable(q) && hits.length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.none")}</Text> : null}
+      {!isSearchable(q) ? <Text style={styles.muted}>{t("mapScreen.search.hint")}</Text> : null}
     </View>
   );
 }

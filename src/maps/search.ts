@@ -95,6 +95,16 @@ function foldedStreets(streets: ReadonlyArray<{ name: string; lat: number; lon: 
   return rows;
 }
 
+/**
+ * M-112: ¿la consulta es buscable? La vara es la longitud PLEGADA
+ * (la misma que usa la búsqueda por dentro): «!!» o dos emojis se
+ * pliegan a nada y nunca se buscó, así que la tarjeta no puede
+ * afirmar «no hay nada con ese nombre».
+ */
+export function isSearchable(query: string): boolean {
+  return fold(query).length >= 2;
+}
+
 /** Un acierto con su puntuación, antes de distancias ni cortes. */
 export interface ScoredHit {
   hit: SearchHit;
@@ -114,7 +124,7 @@ export function searchScored(
   kindLabel: (kind: string) => string,
 ): ScoredHit[] {
   const q = fold(query);
-  if (q.length < 2) return [];
+  if (!isSearchable(query)) return [];
   // Las clases son pocas (una docena): su pliegue se calcula una vez
   // por búsqueda y con la etiqueta del idioma de ESTA llamada.
   const kindF = new Map<string, string>();
