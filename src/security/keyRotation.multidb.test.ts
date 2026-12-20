@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // FIX 2026-10-09 (CR2-PATH, CR2-MULTIDB): tests para rotateAllDatabaseKeys.
 // Verifica que:
@@ -46,6 +46,51 @@ vi.mock("expo-file-system/legacy", () => ({
   deleteAsync: (...args: unknown[]) => mockDelete(...args),
   documentDirectory: "/data/data/app/",
 }));
+
+describe("rotateAllDatabaseKeys — S9: la puerta de secretos se pasa una sola vez", () => {
+  afterEach(async () => {
+    const gate = await import("./biometricGate");
+    (gate.requireUnlock as any).mockReset();
+    (gate.requireUnlock as any).mockResolvedValue(undefined);
+  });
+
+  const openDbOk = () =>
+    vi.fn().mockResolvedValue({
+      exec: vi.fn().mockResolvedValue(undefined),
+      close: vi.fn().mockResolvedValue(undefined),
+    });
+
+  it("sin la atestación, un teléfono sin bloqueo sigue muriendo en authFailed (la forma vieja)", async () => {
+    const gate = await import("./biometricGate");
+    (gate.requireUnlock as any).mockRejectedValue(
+      new Error("Este dispositivo no tiene biometría ni credencial del sistema configurada.")
+    );
+    const { rotateAllDatabaseKeys } = await import("./keyRotation");
+    const result = await rotateAllDatabaseKeys(openDbOk(), vi.fn().mockResolvedValue(undefined), "/tmp/staging.json");
+    expect(result.ok).toBe(false);
+    expect(result.code).toBe("authFailed");
+  });
+
+  it("con la puerta ya pasada por el llamante, la rotación no vuelve a pedir desbloqueo y rota", async () => {
+    const gate = await import("./biometricGate");
+    (gate.requireUnlock as any).mockRejectedValue(
+      new Error("Este dispositivo no tiene biometría ni credencial del sistema configurada.")
+    );
+    const { rotateAllDatabaseKeys } = await import("./keyRotation");
+    const openDb = openDbOk();
+    const result = await rotateAllDatabaseKeys(
+      openDb,
+      vi.fn().mockResolvedValue(undefined),
+      "/tmp/staging.json",
+      "Rotar clave de cifrado",
+      undefined,
+      true
+    );
+    expect(result.ok).toBe(true);
+    expect(openDb).toHaveBeenCalledTimes(3);
+    expect(gate.requireUnlock).not.toHaveBeenCalled();
+  });
+});
 
 describe("rotateAllDatabaseKeys", () => {
   beforeEach(() => {
