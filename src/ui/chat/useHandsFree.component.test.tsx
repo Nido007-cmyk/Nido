@@ -154,6 +154,16 @@ describe("useHandsFree", () => {
       expect(result.current.state).toBe("idle");
     });
 
+    it("V-8: con never_ask_again, el aviso dice dónde activarlo", async () => {
+      jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(false);
+      jest.spyOn(PermissionsAndroid, "request").mockResolvedValue(PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN);
+      const { result } = await setup();
+      await act(async () => result.current.start());
+      await waitFor(() => expect(calls).toContain("speak:chatScreen.handsFree.notice.micDeniedSettings"));
+      expect(calls.some((c) => c.startsWith("awake") || c.startsWith("listen"))).toBe(false);
+      expect(result.current.state).toBe("idle");
+    });
+
     it("con el permiso ya dado, abre sin preguntar", async () => {
       jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(true);
       const request = jest.spyOn(PermissionsAndroid, "request");

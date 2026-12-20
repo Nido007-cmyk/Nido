@@ -6,7 +6,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, StyleSheet, Animated, Alert, View, ActivityIndicator } from "react-native";
+import { Text, StyleSheet, Animated, Alert, View, ActivityIndicator, Linking } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { LinearGradient } from "expo-linear-gradient";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -142,7 +142,18 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange }: Props
     setListening(true);
     try {
       const result = await startListening((event: VoiceEvent) => {
-        if (event.type === "error") setListening(false);
+        if (event.type === "error") {
+          setListening(false);
+          // V-8: sin permiso de micrófono no basta con parar: se
+          // dice qué pasó y se ofrece abrir los Ajustes de la app,
+          // como hace el mapa con el permiso de ubicación.
+          if (event.code === "E_PERMISSION_DENIED") {
+            Alert.alert(t("voiceInputAlert.micDeniedTitle"), t("voiceInputAlert.micDeniedMessage"), [
+              { text: t("common.cancel"), style: "cancel" },
+              { text: t("mapScreen.action.openAppSettings"), onPress: () => void Linking.openSettings() },
+            ]);
+          }
+        }
         if (event.type === "transcribing") {
           setListening(false);
           setTranscribing(true);

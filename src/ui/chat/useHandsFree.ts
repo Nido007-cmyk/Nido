@@ -49,15 +49,20 @@ export async function makeRoomForListening(): Promise<void> {
  * cerraba en el acto la primera vez que alguien la usaba. Fuera de
  * Android no hay nada que pedir aquí: el dictado lo resuelve.
  */
-export async function ensureMicPermission(): Promise<boolean> {
-  if (Platform.OS !== "android") return true;
+/** V-8: «never» es el never_ask_again de Android: el diálogo ya no sale y solo los Ajustes lo arreglan. */
+export type MicPermission = "granted" | "denied" | "never";
+
+export async function ensureMicPermission(): Promise<MicPermission> {
+  if (Platform.OS !== "android") return "granted";
   const MIC = PermissionsAndroid.PERMISSIONS.RECORD_AUDIO;
   try {
-    if (await PermissionsAndroid.check(MIC)) return true;
-    return (await PermissionsAndroid.request(MIC)) === PermissionsAndroid.RESULTS.GRANTED;
+    if (await PermissionsAndroid.check(MIC)) return "granted";
+    const r = await PermissionsAndroid.request(MIC);
+    if (r === PermissionsAndroid.RESULTS.GRANTED) return "granted";
+    return r === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN ? "never" : "denied";
   } catch (e) {
     console.warn(`[hands-free] no se pudo pedir el permiso de micrófono: ${e instanceof Error ? e.message : String(e)}`);
-    return false;
+    return "denied";
   }
 }
 
@@ -88,9 +93,12 @@ export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptio
     if (sessionRef.current?.isActive() || starting.current) return;
     starting.current = true;
     void ensureMicPermission()
-      .then((granted) => {
-        if (granted) begin();
-        // Sin permiso no se abre nada: se dice por qué, como lo diría el modo.
+      .then((result) => {
+        if (result === "granted") begin();
+        // Sin permiso no se abre nada: se dice por qué, como lo diría
+        // el modo. V-8: si el sistema ya no muestra el diálogo
+        // (never_ask_again), el aviso dice dónde activarlo.
+        else if (result === "never") void speakAloud(noticeRef.current("chatScreen.handsFree.notice.micDeniedSettings"));
         else void speakAloud(noticeRef.current("chatScreen.handsFree.notice.micDenied"));
       })
       .finally(() => {
