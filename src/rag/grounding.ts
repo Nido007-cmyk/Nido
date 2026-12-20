@@ -1588,34 +1588,88 @@ const VALUE_ROLE_BY_STEM: ReadonlyMap<string, string> = (() => {
 
 /**
  * Los pares (cifra, rol) de un texto, como claves «valor|rol»,
- * emparejados por la cifra precedente dentro de cada frase. Los
- * valores son las lecturas de la casa (parseNumberToken): «3.000»
- * empareja sus dos lecturas, como la evidencia las cuenta todas.
+ * emparejados con la cifra MÁS CERCANA dentro de la misma cláusula
+ * (las cláusulas se cortan en las conjunciones «y/e/and» y en las
+ * comas y los punto y coma, y nunca se cruza de frase). Los valores
+ * son las lecturas de la casa
+ * (parseNumberToken): «3.000» empareja sus dos lecturas, como la
+ * evidencia las cuenta todas.
+ *
+ * F3.10 (PREP-JUEZ): antes el emparejado miraba solo hacia atrás,
+ * a la cifra precedente, y con el rol DELANTE de su cifra el par
+ * salía mal o no salía: la evidencia «La primera dosis es 10 mg y
+ * la última es 5 mg» producía solo «10|last» (la última atada a la
+ * dosis de la primera) y la afirmación «La última dosis es 10 mg»
+ * no producía par alguno, así que el intercambio primera/última
+ * sobrevivía literal en la salida. La forma ingenua de arreglarlo
+ * (emparejar también con la siguiente, sin más) sale mal en la
+ * misma evidencia: daría 10 → última y 5 → última. La forma
+ * afinada es esta: límite de cláusula respetado y, dentro de
+ * ella, la cifra más cercana al rol (en empate, la precedente).
+ * Las cláusulas se cortan en las conjunciones y en las comas y
+ * los punto y coma: sin el corte de la coma, en «…3000 mg por
+ * toma, cada 6 horas» la «toma» quedaba más cerca del 6 de la
+ * coletilla que de su 3000, y el par bueno se perdía igual.
  */
 export function valueRolePairs(text: string): Set<string> {
   const pairs = new Set<string>();
   for (const sentence of splitSentences(text)) {
     // El mismo plegado que words(): minúsculas, sin acentos, sin citas.
     const folded = stripAccents(sentence.toLowerCase()).replace(/\[\d+\]/g, " ");
-    let current: number[] = [];
-    for (const m of folded.matchAll(/\d+\/\d+(?![\d/])|\d[\d.,]*\d|\d|[a-zñ]+/g)) {
+    type Tok =
+      | { kind: "num"; readings: number[] }
+      | { kind: "role"; role: string }
+      | { kind: "cut" }
+      | { kind: "word" };
+    const toks: Tok[] = [];
+    for (const m of folded.matchAll(/\d+\/\d+(?![\d/])|\d[\d.,]*\d|\d|[a-zñ]+|[,;]/g)) {
       const tok = m[0];
+      if (tok === "," || tok === ";") {
+        toks.push({ kind: "cut" });
+        continue;
+      }
       if (/^\d/.test(tok)) {
-        const readings = parseNumberToken(tok);
-        if (readings.length > 0) {
-          current = readings;
-        } else if (tok.includes("/")) {
+        let readings = parseNumberToken(tok);
+        if (readings.length === 0 && tok.includes("/")) {
           // Fracción que no es de cocina (una fecha, una razón):
           // numberTokens la parte en tokens sueltos, así que la
           // cifra vigente pasa a ser su última parte, como allí.
           const parts = tok.match(/\d+/g) ?? [];
-          current = parts.length ? parseNumberToken(parts[parts.length - 1]) : [];
+          readings = parts.length ? parseNumberToken(parts[parts.length - 1]) : [];
         }
+        toks.push({ kind: "num", readings });
+        continue;
+      }
+      if (tok === "y" || tok === "e" || tok === "and") {
+        toks.push({ kind: "cut" });
         continue;
       }
       const role = VALUE_ROLE_BY_STEM.get(stem(tok));
-      if (role !== undefined) {
-        for (const v of current) pairs.add(`${v}|${role}`);
+      toks.push(role !== undefined ? { kind: "role", role } : { kind: "word" });
+    }
+    let clauseStart = 0;
+    const flushClause = (clauseEnd: number): void => {
+      for (let i = clauseStart; i < clauseEnd; i++) {
+        const t = toks[i];
+        if (t.kind !== "role") continue;
+        let best: number[] | null = null;
+        let bestDist = Infinity;
+        for (let j = clauseStart; j < clauseEnd; j++) {
+          const n = toks[j];
+          if (n.kind !== "num" || n.readings.length === 0) continue;
+          const d = Math.abs(j - i);
+          if (d < bestDist) {
+            best = n.readings;
+            bestDist = d;
+          }
+        }
+        if (best) for (const v of best) pairs.add(`${v}|${t.role}`);
+      }
+    };
+    for (let i = 0; i <= toks.length; i++) {
+      if (i === toks.length || toks[i].kind === "cut") {
+        flushClause(i);
+        clauseStart = i + 1;
       }
     }
   }
