@@ -256,7 +256,7 @@ describe("M-35/m-91: la puerta valida el esquema interno, no solo la meta", () =
   });
 });
 
-describe("M-35/B2: la marca de verificado — bytes verificados en la puerta, veredicto de apertura en su forma 0.1.98", () => {
+describe("M-35/B2: la marca de verificado — los bytes siguen verificando al abrir (PC-02-M)", () => {
   function seedImported() {
     seed(FULL_SCHEMA, { chunks: 12, guides: 3, regions: 2, facts: 9 });
     const w = W();
@@ -283,23 +283,27 @@ describe("M-35/B2: la marca de verificado — bytes verificados en la puerta, ve
     expect(marks.get("local-tienda")).toEqual({ name: "Tienda de prueba", origin: "salvora" });
   });
 
-  it("con los bytes manipulados tras la importación (mismo tamaño), la marca se mantiene: el veredicto de apertura es el de la 0.1.98", async () => {
-    // Reversa de la carga de la 0.1.102: packFileState volvió a su
-    // forma de la 0.1.98 dentro de modelTrust — existe + tamaño +
-    // prueba de diario, SIN re-hashear al abrir. La verificación de
-    // los bytes de un pack importado vive en la puerta de
-    // importación (que los verificó enteros antes de registrarlos),
-    // como en la 0.1.98; la era intermedia de M-35 delegaba el
-    // veredicto en checkModelTrust y re-hasheaba al abrir, y eso se
-    // retiró con el resto de la maquinaria. Lo que sí sigue
-    // cayendo: un tamaño distinto del registrado.
+  it("con los bytes manipulados tras la importación (mismo tamaño), la marca cae", async () => {
+    // PC-02-M: este caso asentaba el defecto. Afirmaba que la marca
+    // se mantenía con los bytes cambiados al mismo tamaño porque
+    // packFileState decidía «current» por tamaño solo (la forma
+    // 0.1.98 restaurada en la reversa de la 0.1.102), en contra de
+    // lo que esta misma ficha declara arriba (B2: «un fichero
+    // manipulado tras la importación pierde la marca») y de la
+    // cabecera de verifiedImportedPacks en packImporter.ts («a
+    // manipulated pack loses the mark exactly as it loses the right
+    // to open»: diario como vía rápida y un re-hash cuando el
+    // fichero cambió o nunca se asentó). PC-02-M le da a la puerta
+    // esa disciplina: sin prueba de diario acreditada, los bytes se
+    // hashean contra el pin del registro y el digest que no casa
+    // pierde la marca, igual que un tamaño distinto del registrado.
     seedImported();
     const tampered = PACK_BYTES.slice();
     tampered[7] ^= 0xff; // same size, different bytes
     W().files.set(`${CORPUS}tienda.sqlite`, tampered);
     W().mtimes.set(`${CORPUS}tienda.sqlite`, 2000);
     const marks = await verifiedImportedPacks();
-    expect(marks.has("local-tienda")).toBe(true);
+    expect(marks.has("local-tienda")).toBe(false);
 
     const resized = PACK_BYTES.slice(0, PACK_BYTES.length - 10);
     W().files.set(`${CORPUS}tienda.sqlite`, resized);

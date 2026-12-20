@@ -526,13 +526,66 @@ async function isProvenOutdatedPack(
   }
 }
 
+/**
+ * PC-02-M: proof that the file on disk IS the catalog's current pack
+ * bytes — the same discipline `checkModelTrust` applies to models,
+ * which the "current" decision below did not have: it used to decide
+ * by size alone, so a same-size replacement (bit decay, a hand-restored
+ * copy, another SQLite of the exact same weight) was served as the
+ * verified pack without a single byte being checked after download.
+ *
+ * Fast path: the journal records a completed verified install of
+ * exactly these bytes (size + SHA-256) and the file has not been
+ * rewritten since (mtime binding) — no re-hash. Slow path: hash the
+ * bytes now; on a match, adopt the verification into the journal so
+ * the next open takes the fast path. Anything else — no declared
+ * SHA-256 (fail closed, as with models), wrong size, unreadable
+ * file, digest mismatch — is not proof.
+ */
+async function isProvenCurrentPack(
+  asset: CatalogModel,
+  path: string,
+  sizeOnDisk: number,
+  mtime: number | null,
+  rec: InstallRecord | null
+): Promise<boolean> {
+  if (!asset.sha256) return false;
+  if (sizeOnDisk !== asset.sizeBytes) return false;
+  if (
+    rec?.status === "installed" &&
+    rec.sizeBytes === asset.sizeBytes &&
+    sameSha(rec.sha256, asset.sha256) &&
+    rec.mtimeMs != null &&
+    mtime != null &&
+    rec.mtimeMs === mtime
+  ) {
+    return true;
+  }
+  let digest: string;
+  try {
+    digest = await sha256OfFile(path, { assetId: asset.id, filename: asset.filename });
+  } catch (e) {
+    if (e instanceof DownloadFailure && e.code === "cancelled") throw e;
+    return false;
+  }
+  if (!sameSha(digest, asset.sha256)) return false;
+  await recordInstall(asset.id, {
+    status: "installed",
+    sizeBytes: asset.sizeBytes,
+    sha256: asset.sha256,
+    mtimeMs: mtime ?? undefined,
+  });
+  return true;
+}
+
 export type PackFileState = "current" | "outdated" | "unusable";
 
 /**
- * Whether a knowledge pack's file can be opened: "current" (complete for the
- * catalog, as before), "outdated" (older verified bytes, see above) or
- * "unusable". Local packs (sizeBytes 0, built by the user) have no catalog
- * entry to compare against and are "current" when present.
+ * Whether a knowledge pack's file can be opened: "current" (proven to
+ * be the catalog's bytes, see isProvenCurrentPack), "outdated" (older
+ * verified bytes, see above) or "unusable". Local packs (sizeBytes 0,
+ * built by the user) have no catalog entry to compare against and are
+ * "current" when present.
  */
 export async function packFileState(asset: CatalogModel): Promise<PackFileState> {
   await ensureInstallReconciled();
@@ -541,8 +594,9 @@ export async function packFileState(asset: CatalogModel): Promise<PackFileState>
   if (!info?.exists || info.isDirectory) return "unusable";
   const size = info.size ?? 0;
   if (asset.sizeBytes <= 0) return "current";
-  if (await isProvenOutdatedPack(asset, path, size, mtimeMsOf(info), await getInstallRecord(asset.id))) return "outdated";
-  return size === asset.sizeBytes ? "current" : "unusable";
+  const rec = await getInstallRecord(asset.id);
+  if (await isProvenOutdatedPack(asset, path, size, mtimeMsOf(info), rec)) return "outdated";
+  return (await isProvenCurrentPack(asset, path, size, mtimeMsOf(info), rec)) ? "current" : "unusable";
 }
 
 /**
