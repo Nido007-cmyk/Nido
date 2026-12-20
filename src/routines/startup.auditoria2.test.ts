@@ -94,6 +94,21 @@ describe("S8 · el repetido se reprograma con la hora pedida, no con la de la zo
   });
 });
 
+describe("S7 · el de una sola vez con fecha futura también se reprograma al arrancar", () => {
+  it("uno futuro entra; uno ya vencido no (lo trata el bloque de vencidos)", async () => {
+    const future = new Date(Date.now() + 3_600_000);
+    const past = new Date(Date.now() - 3_600_000);
+    pendingList = [
+      { id: "once-future", text: "cita", due_at: future.toISOString(), repeat: null, minute_of_day: null },
+      { id: "once-past", text: "tarde", due_at: past.toISOString(), repeat: null, minute_of_day: null },
+    ];
+    await runStartupRoutines();
+    const ids = scheduled.map((s) => s.id);
+    expect(ids).toContain("once-future");
+    expect(ids).not.toContain("once-past");
+  });
+});
+
 describe("0.1.132 E-1 · el vencido ya entregado por el sistema no se re-avisa", () => {
   it("con constancia de entrega: se completa sin notifyNow", async () => {
     delivered = ["r1"];

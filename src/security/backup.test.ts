@@ -20,6 +20,12 @@ vi.mock("expo-file-system/legacy", () => ({
   deleteAsync: vi.fn(),
 }));
 
+// S7: el módulo de avisos, con un espía para la cancelación al restaurar.
+const notifySpy = vi.hoisted(() => ({ cancelAll: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("../notify/notifications", () => ({
+  cancelAllReminderNotifications: notifySpy.cancelAll,
+}));
+
 // keyManager: el compuesto nombrado del arnés (B-01, paso 4) — la DEK
 // reprogramable y el handshake como doble mudo DECLARADO: el db falso
 // de esta suite no puede ejecutar el real.
@@ -592,6 +598,38 @@ describe("backup.ts — S2: las copias previas se toman de bases ya cerradas", (
     expect(cierre, "debe cerrarse la base de conocimiento").toBeGreaterThanOrEqual(0);
     expect(copia, "debe existir su copia previa").toBeGreaterThanOrEqual(0);
     expect(cierre).toBeLessThan(copia);
+  });
+});
+
+describe("backup.ts — S7: al restaurar se cancelan los avisos de la base sustituida", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    notifySpy.cancelAll.mockResolvedValue(undefined);
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.writeAsStringAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    sqlx.allowOpen = false;
+  });
+
+  it("una restauración que termina cancela todos los avisos de recordatorio", async () => {
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    expect(notifySpy.cancelAll).toHaveBeenCalledTimes(1);
   });
 });
 
