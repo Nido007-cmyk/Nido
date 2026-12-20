@@ -5,7 +5,7 @@
  */
 
 import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
-import { buildErrataRepair, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
+import { buildErrataRepair, crisisAnaphoricTail, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
 import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
 
 /**
@@ -2571,6 +2571,10 @@ function stateTurnReactivates(rest: string, signalRe: RegExp): boolean {
     const tail = rest.slice((m.index ?? 0) + m[0].length);
     if (!/[a-z0-9]/.test(tail)) return true;
     if (signalRe.test(tail)) return true;
+    // Lazo del 20-dic: la anáfora del acto («en hacerlo», «lo
+    // pienso», "about it") revive como la elipsis (ver
+    // crisisAnaphoricTail en packFacts, compartida con la cara B).
+    if (crisisAnaphoricTail(tail)) return true;
   }
   return false;
 }
