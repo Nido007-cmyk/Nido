@@ -73,9 +73,11 @@ vi.mock("./secureDatabase", () => ({
 
 vi.mock("./databaseManager", () => ({
   getDatabase: vi.fn().mockResolvedValue({ execAsync: vi.fn() }),
-  closeDatabase: async () => {
+  // vi.fn para que S2 pueda juzgar su orden; el cuerpo registra el
+  // cierre en el eje de la puerta (S13).
+  closeDatabase: vi.fn(async () => {
     gateLog.events.push("close");
-  },
+  }),
 }));
 
 // Auditoría 2026-10-31 (F3-08): expo-crypto determinista para poder
@@ -535,6 +537,61 @@ describe("backup.ts — S13: la puerta de restauración cubre la ventana cierre�
     const { restoreBackup } = await import("./backup");
     await expect(restoreBackup(backupUri)).rejects.toBeTruthy();
     expect(gateLog.events).not.toContain("begin");
+  });
+});
+
+describe("backup.ts — S2: las copias previas se toman de bases ya cerradas", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+  const dbPath = "/mock/SQLite/nido_memory.db";
+  const knowledgeDbPath = "/mock/SQLite/nido_knowledge.db";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    kdbx.events.length = 0;
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
+      // Al mismo registro que usa el doble de rag/db para su cierre:
+      // un solo eje de tiempo para la base de conocimiento.
+      kdbx.events.push(`copy:${args.from}->${args.to}`);
+    });
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.writeAsStringAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    sqlx.allowOpen = false;
+  });
+
+  it("la principal se cierra antes de copiarla (orden entre dobles)", async () => {
+    const { closeDatabase } = await import("./databaseManager");
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    const closeOrder = (closeDatabase as any).mock.invocationCallOrder[0];
+    const safetyCall = (FileSystem.copyAsync as any).mock.calls
+      .map((c: any[], i: number) => ({ to: String(c[0]?.to ?? ""), order: (FileSystem.copyAsync as any).mock.invocationCallOrder[i] }))
+      .find((c: any) => c.to.includes(".pre-restore-") && c.to.startsWith(dbPath));
+    expect(safetyCall, "debe existir la copia previa de la principal").toBeDefined();
+    expect(closeOrder).toBeLessThan(safetyCall.order);
+  });
+
+  it("la de conocimiento se cierra antes de copiarla (mismo registro)", async () => {
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    const cierre = kdbx.events.indexOf("cierre-conocimiento");
+    const copia = kdbx.events.findIndex(
+      (e) => e.startsWith(`copy:${knowledgeDbPath}->`) && e.includes(".pre-restore-"),
+    );
+    expect(cierre, "debe cerrarse la base de conocimiento").toBeGreaterThanOrEqual(0);
+    expect(copia, "debe existir su copia previa").toBeGreaterThanOrEqual(0);
+    expect(cierre).toBeLessThan(copia);
   });
 });
 

@@ -933,7 +933,26 @@ async function restoreExtracted(actualUri: string): Promise<void> {
 async function restoreExtractedValidated(actualUri: string): Promise<void> {
   const dbPath = await getDbPath();
 
-  // 2. Hacer copia de seguridad de la base actual.
+  // 2. Cerrar la conexión ANTES de la copia previa (BK-2 + S2).
+  // También eliminar sidecars -wal/-shm viejos para que no contaminen.
+  // S2: el orden antiguo copiaba primero y cerraba después, con la
+  // conexión abierta: la copia podía salir sin lo que aún vivía en
+  // el -wal, y un rollback devolvía una base a la que le faltaba el
+  // final. Al cerrar, SQLite aplica el checkpoint del WAL (la
+  // última conexión lo vuelca al archivo), así que la copia del
+  // paso 3 ya lo lleva todo.
+  try {
+    await closeDatabase();
+  } catch {
+    // Best-effort: si no se puede cerrar, continuamos.
+  }
+  for (const suffix of ["-wal", "-shm"]) {
+    try {
+      await FileSystem.deleteAsync(`${dbPath}${suffix}`, { idempotent: true });
+    } catch { /* ignorar */ }
+  }
+
+  // 3. Hacer copia de seguridad de la base actual, ya cerrada.
   // Auditoría completa 2026-10-31 (F3-04): si la base existe y su
   // copia de seguridad FALLA, se aborta ANTES de tocar la base viva.
   // Antes el catch tragaba el fallo de la copia igual que el caso
@@ -953,19 +972,6 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
       "storage",
       `No se pudo guardar una copia de la base actual antes de restaurar: ${e instanceof Error ? e.message : String(e)}`,
     );
-  }
-
-  // 3. Cerrar la conexión antes de reemplazar el archivo (BK-2).
-  // También eliminar sidecars -wal/-shm viejos para que no contaminen.
-  try {
-    await closeDatabase();
-  } catch {
-    // Best-effort: si no se puede cerrar, continuamos.
-  }
-  for (const suffix of ["-wal", "-shm"]) {
-    try {
-      await FileSystem.deleteAsync(`${dbPath}${suffix}`, { idempotent: true });
-    } catch { /* ignorar */ }
   }
 
   // S14: el marcador durable va ANTES del primer renombrado. Si no
@@ -1065,6 +1071,31 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
         if (e instanceof BackupError) throw e;
         // Sin manifest legible no hay huella que comprobar.
       }
+      // S1 (auditoría de Claude, verificada por la casa 2026-12-19):
+      // este reemplazo se hacía con la conexión de conocimiento
+      // VIVA y sus -wal/-shm viejos al lado del archivo nuevo. La
+      // base corre en WAL (rag/db.ts), así que un -wal huérfano se
+      // reaplica sobre la base restaurada en la siguiente apertura
+      // y la deja de otra época o corrupta. El cierre de memoria
+      // (BK-2) cierra y limpia la suya antes de reemplazarla, y
+      // rollbackLastRestore hace lo mismo con esta base antes de
+      // devolverla atrás; aquí se espeja ese patrón justo antes de
+      // la sustitución: cerrar la conexión y borrar los sidecars.
+      // S2: el cierre va ANTES de la copia previa, como en la
+      // principal: al cerrar, el checkpoint del WAL queda aplicado
+      // y la copia sale completa. SP3-S1-N1/S13: ninguna apertura
+      // nueva atraviesa esta ventana; la barrera exterior de
+      // restoreBackup la cubre desde antes del primer cierre hasta
+      // el último renombrado.
+      try {
+        const { closeDb } = await import("../rag/db");
+        await closeDb();
+      } catch { /* best-effort, como el cierre de memoria */ }
+      for (const suffix of ["-wal", "-shm"]) {
+        try {
+          await FileSystem.deleteAsync(`${knowledgeDbPath}${suffix}`, { idempotent: true });
+        } catch { /* ignorar */ }
+      }
       const curInfo = await FileSystem.getInfoAsync(knowledgeDbPath);
       if (curInfo.exists) {
         knowledgeSafetyCopy = `${knowledgeDbPath}.pre-restore-${timestamp}`;
@@ -1078,32 +1109,6 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
             `No se pudo guardar una copia de la base de conocimiento actual: ${e instanceof Error ? e.message : String(e)}`,
           );
         }
-      }
-      // S1 (auditoría de Claude, verificada por la casa 2026-12-19):
-      // este reemplazo se hacía con la conexión de conocimiento
-      // VIVA y sus -wal/-shm viejos al lado del archivo nuevo. La
-      // base corre en WAL (rag/db.ts), así que un -wal huérfano se
-      // reaplica sobre la base restaurada en la siguiente apertura
-      // y la deja de otra época o corrupta. El paso 3 (BK-2) cierra
-      // y limpia la de memoria antes de reemplazarla, y
-      // rollbackLastRestore hace lo mismo con esta base antes de
-      // devolverla atrás; aquí se espeja ese patrón justo antes de
-      // la sustitución: cerrar la conexión y borrar los sidecars.
-      // SP3-S1-N1: desde el cierre hasta el renombrado, la barrera
-      // de restauración (secureDatabase) hace esperar a cualquier
-      // apertura nueva de la base: sin ella, un getDb() que empezara
-      // en esta ventana (la copia de una base grande puede durar
-      // segundos) abriría el fichero viejo y podría sobrevivir al
-      // renombrado sirviendo la foto anterior.
-      beginRestoreGate();
-      try {
-        const { closeDb } = await import("../rag/db");
-        await closeDb();
-      } catch { /* best-effort, como el cierre de memoria del paso 3 */ }
-      for (const suffix of ["-wal", "-shm"]) {
-        try {
-          await FileSystem.deleteAsync(`${knowledgeDbPath}${suffix}`, { idempotent: true });
-        } catch { /* ignorar */ }
       }
       const tmpKb = `${dir}SQLite/nido-restore-k-${timestamp}.db`;
       try {
@@ -1120,8 +1125,6 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
         }
         await rollbackMain();
         throw new BackupError("rollback", `Falló la restauración del conocimiento y se revirtió: ${e instanceof Error ? e.message : "error desconocido"}`);
-      } finally {
-        endRestoreGate();
       }
     }
   }
