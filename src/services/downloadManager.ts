@@ -258,6 +258,33 @@ export async function discardPartialDownload(asset: CatalogModel): Promise<void>
 }
 
 /**
+ * D-08: the ONE path for deleting a downloaded model. The screens used to
+ * call ModelManager.deleteModel directly: a download still in flight kept
+ * writing to the file being deleted (and could re-create it), and a
+ * transient failure's auto-retry brought the "deleted" download back on
+ * its own. Same cancel-wait-clear sequence as discardPartialDownload,
+ * then the model file itself is deleted and every trace of download
+ * state for the asset goes with it.
+ */
+export async function deleteDownloadedModel(asset: CatalogModel): Promise<void> {
+  clearAutoRetry(asset.id);
+  const stale = inFlight.get(asset.id);
+  await modelManager.signalCancelDownload(asset);
+  if (stale) {
+    await stale.catch(() => {}); // silencio-justificado: el intento cancelado ya asentó su error en el estado; aquí solo se espera a que termine de asentarse
+  }
+  // Same MF10 lesson as discardPartialDownload: the cancelled attempt's
+  // own catch can schedule an auto-retry AFTER the first clearAutoRetry.
+  clearAutoRetry(asset.id);
+  await modelManager.deleteModel(asset);
+  inFlight.delete(asset.id);
+  inFlightAssets.delete(asset.id);
+  state.delete(asset.id);
+  downloadTimestamps.delete(asset.id);
+  notify();
+}
+
+/**
  * Starts (or joins) a download and resolves only when it is really over:
  * finished, or failed for good. startDownload() resolves after each ATTEMPT,
  * so on a transient failure it returns while an automatic retry is still

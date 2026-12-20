@@ -42,6 +42,7 @@ import { deletePackIndexes } from "../rag/vectorIndex";
 import {
   startDownload,
   discardPartialDownload,
+  deleteDownloadedModel,
   getDownloadState,
   isDownloading,
   subscribeDownloads,
@@ -617,7 +618,9 @@ export function ModelSetupScreen(props: Props) {
         await closePack(model.id);
         await deletePackIndexes(model).catch(() => {});
       }
-      await modelManager.deleteModel(model);
+      // D-08: through the download manager, so an in-flight download is
+      // cancelled and its auto-retry cleared before the file goes.
+      await deleteDownloadedModel(model);
       await refreshStatus();
       setToast(t("modelSetupScreen.toasts.removed", { name: model.label }));
     },

@@ -17,7 +17,7 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmShadows, calmSpacing } from "./theme/calm";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
-import { downloadUntilSettled, getDownloadState, subscribeDownloads } from "../services/downloadManager";
+import { deleteDownloadedModel, downloadUntilSettled, getDownloadState, subscribeDownloads } from "../services/downloadManager";
 import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
 import { catalogDescription } from "../models/catalogDescription";
@@ -215,7 +215,9 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         setOpen({ kind: "none" });
       }
       if (selectedId === asset.id) setSelectedId(null);
-      await modelManager.deleteModel(asset);
+      // D-08: through the download manager (cancels an in-flight
+      // download and clears its auto-retry before deleting).
+      await deleteDownloadedModel(asset);
       await refreshPresence();
       setToast(t("mapScreen.packs.removed"));
     },
