@@ -37,6 +37,9 @@ safer.
   NIDO messages recovery screen instead of failing silently, and
   "Restore with key" now says first that your NIDO contacts will need
   pairing again.
+- **Changing the encryption key is safer.** If a key change is cut
+  short, NIDO no longer deletes the only copy of the new key: it keeps
+  it, so the next start can still recover your data.
 - **Ready sooner.** The chat opens without waiting for the search
   engine, and emergency and crisis answers never wait.
 - **The NIDO voice reads doses right** ("0,500 mg" is "cero coma cinco
