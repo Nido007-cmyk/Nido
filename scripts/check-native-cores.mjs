@@ -139,6 +139,19 @@ const SUITES = [
     main: "expo.modules.nidop2p.NidoPqcCheckKt",
     args: [],
   },
+  {
+    // H-M8: la máquina del lock compartido (transición 0↔1, no
+    // contada) y la tabla de contrato de los dos servicios en
+    // primer plano. La cuenta por activo vive en TS con su
+    // batería; el arranque real de los servicios es aparato.
+    name: "check-wakelock-core",
+    sources: [
+      "modules/download-wake-lock/android/src/main/java/expo/modules/downloadwakelock/WakeLockCore.kt",
+      "modules/download-wake-lock/jvm-check/WakeLockCoreCheck.kt",
+    ],
+    main: "expo.modules.downloadwakelock.WakeLockCoreCheckKt",
+    args: [],
+  },
 ];
 
 let failed = false;
