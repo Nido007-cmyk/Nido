@@ -46,11 +46,21 @@ export class P2PIdentityKeyLossError extends Error {
   readonly alias: string;
   /** Identidad durable (pk_hex) cuyo secreto se perdió. */
   readonly pkHex: string;
-  constructor(alias: string, pkHex: string, message: string) {
+  /**
+   * SP3-S3-N1: el sub-caso, para que la vista pueda decir la verdad
+   * en los dos: "missing" = el secreto ya no está en el Keystore;
+   * "mismatch" = el Keystore guarda un secreto, pero es de OTRA
+   * identidad (el caso de la restauración de otro aparato). Sin
+   * este discriminador la pantalla decía «ya no están» también
+   * cuando están y son ajenas.
+   */
+  readonly reason: "missing" | "mismatch";
+  constructor(alias: string, pkHex: string, message: string, reason: "missing" | "mismatch" = "missing") {
     super(message);
     this.name = "P2PIdentityKeyLossError";
     this.alias = alias;
     this.pkHex = pkHex;
+    this.reason = reason;
   }
 }
 
@@ -61,6 +71,7 @@ function p2pIdentityKeyLost(alias: string, pkHex: string): P2PIdentityKeyLossErr
     `P2P identity key lost: durable identity ${pkHex.slice(0, 16)}… exists ` +
       `but Keystore secret "${alias}" is missing. This is key loss, not a ` +
       `first run — refusing to silently generate a new identity.`,
+    "missing",
   );
 }
 
@@ -80,6 +91,7 @@ function p2pIdentityKeyMismatch(alias: string, pkHex: string): P2PIdentityKeyLos
       `not match the Keystore secret "${alias}" (for example, a database ` +
       `restored from another device). Refusing to use a mixed key pair — ` +
       `this is key loss, not a first run.`,
+    "mismatch",
   );
 }
 

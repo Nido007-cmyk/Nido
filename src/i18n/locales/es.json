@@ -441,6 +441,7 @@
   "p2pIdentityRecovery": {
     "title": "Se perdieron tus claves de identidad",
     "whatHappened": "NIDO encontró tu registro de identidad, pero las claves secretas que demuestran que eres tú ya no están en el almacenamiento seguro del teléfono (keystore). Puede ocurrir tras una actualización del sistema, un restablecimiento de seguridad o una restauración fallida.",
+    "whatHappenedMismatch": "NIDO encontró tu registro de identidad, y el almacenamiento seguro de este teléfono sí guarda una clave secreta, pero no es la que corresponde a esa identidad: vino de otro aparato, por ejemplo con una restauración. NIDO no mezcla claves de dos identidades.",
     "consequence": "Tu identidad anterior ya no se puede usar. Tus contactos antiguos ya no te reconocerán. Tendrás que re-emparejar con cada uno. Nada se envió en tu nombre.",
     "archived": "Tu registro de identidad anterior se conservó en el archivo, para que puedas explicar a tus contactos qué ocurrió.",
     "recoverButton": "Crear una identidad nueva",
