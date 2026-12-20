@@ -12,10 +12,26 @@
  * matemáticas, sin escape al runtime.
  */
 
+export type CalcErrorCode =
+  | "sqrtNegative" | "lnNonPositive" | "logNonPositive"
+  | "malformedNumber" | "invalidNumber" | "disallowedChar"
+  | "incompleteExpr" | "trailingSymbols" | "divByZero" | "modByZero"
+  | "unclosedParen" | "needsParens" | "unknownName" | "malformedExpr"
+  | "emptyExpr" | "tooLong" | "nonFinite";
+
 export class CalcError extends Error {
-  constructor(message: string) {
+  // I-11: además del mensaje (en español, para el registro y las
+  // vías que lo leen tal cual), el error lleva un código y el
+  // literal que lo acompaña, para que la superficie lo traduzca:
+  // antes el manejador concatenaba este mensaje fijo en español
+  // tras un prefijo traducido y el error salía mezclado.
+  readonly code?: CalcErrorCode;
+  readonly detail?: string;
+  constructor(message: string, code?: CalcErrorCode, detail?: string) {
     super(message);
     this.name = "CalcError";
+    this.code = code;
+    this.detail = detail;
   }
 }
 
@@ -29,7 +45,7 @@ type Token =
 
 const FUNCTIONS: Record<string, (x: number) => number> = {
   sqrt: (x) => {
-    if (x < 0) throw new CalcError("sqrt de número negativo");
+    if (x < 0) throw new CalcError("sqrt de número negativo", "sqrtNegative");
     return Math.sqrt(x);
   },
   abs: Math.abs,
@@ -40,11 +56,11 @@ const FUNCTIONS: Record<string, (x: number) => number> = {
   cos: Math.cos,
   tan: Math.tan,
   ln: (x) => {
-    if (x <= 0) throw new CalcError("ln de número no positivo");
+    if (x <= 0) throw new CalcError("ln de número no positivo", "lnNonPositive");
     return Math.log(x);
   },
   log: (x) => {
-    if (x <= 0) throw new CalcError("log de número no positivo");
+    if (x <= 0) throw new CalcError("log de número no positivo", "logNonPositive");
     return Math.log10(x);
   },
   exp: Math.exp,
@@ -71,9 +87,9 @@ function tokenize(input: string): Token[] {
         if (input[j] === ".") dots++;
         j++;
       }
-      if (dots > 1) throw new CalcError(`número malformado cerca de «${input.slice(i, j)}»`);
+      if (dots > 1) throw new CalcError(`número malformado cerca de «${input.slice(i, j)}»`, "malformedNumber", input.slice(i, j));
       const value = Number(input.slice(i, j));
-      if (!Number.isFinite(value)) throw new CalcError(`número inválido «${input.slice(i, j)}»`);
+      if (!Number.isFinite(value)) throw new CalcError(`número inválido «${input.slice(i, j)}»`, "invalidNumber", input.slice(i, j));
       tokens.push({ kind: "num", value });
       i = j;
       continue;
@@ -105,7 +121,7 @@ function tokenize(input: string): Token[] {
       i++;
       continue;
     }
-    throw new CalcError(`carácter no permitido: «${ch}»`);
+    throw new CalcError(`carácter no permitido: «${ch}»`, "disallowedChar", ch);
   }
   return tokens;
 }
@@ -120,14 +136,14 @@ class Parser {
 
   private next(): Token {
     const t = this.tokens[this.pos++];
-    if (!t) throw new CalcError("expresión incompleta");
+    if (!t) throw new CalcError("expresión incompleta", "incompleteExpr");
     return t;
   }
 
   parse(): number {
     const value = this.parseExpr();
     if (this.pos < this.tokens.length) {
-      throw new CalcError("sobran símbolos al final de la expresión");
+      throw new CalcError("sobran símbolos al final de la expresión", "trailingSymbols");
     }
     return value;
   }
@@ -155,10 +171,10 @@ class Parser {
         const rhs = this.parseFactor();
         if (t.op === "*") value *= rhs;
         else if (t.op === "/") {
-          if (rhs === 0) throw new CalcError("división entre cero");
+          if (rhs === 0) throw new CalcError("división entre cero", "divByZero");
           value /= rhs;
         } else {
-          if (rhs === 0) throw new CalcError("módulo entre cero");
+          if (rhs === 0) throw new CalcError("módulo entre cero", "modByZero");
           value %= rhs;
         }
       } else return value;
@@ -217,7 +233,7 @@ class Parser {
     if (t.kind === "lparen") {
       const value = this.parseExpr();
       const closing = this.next();
-      if (closing.kind !== "rparen") throw new CalcError("falta cerrar un paréntesis");
+      if (closing.kind !== "rparen") throw new CalcError("falta cerrar un paréntesis", "unclosedParen");
       return value;
     }
     if (t.kind === "ident") {
@@ -225,16 +241,16 @@ class Parser {
       const constant = CONSTANTS[t.name];
       if (fn) {
         const open = this.next();
-        if (open.kind !== "lparen") throw new CalcError(`«${t.name}» necesita paréntesis: ${t.name}(x)`);
+        if (open.kind !== "lparen") throw new CalcError(`«${t.name}» necesita paréntesis: ${t.name}(x)`, "needsParens", t.name);
         const arg = this.parseExpr();
         const close = this.next();
-        if (close.kind !== "rparen") throw new CalcError("falta cerrar un paréntesis");
+        if (close.kind !== "rparen") throw new CalcError("falta cerrar un paréntesis", "unclosedParen");
         return fn(arg);
       }
       if (constant !== undefined) return constant;
-      throw new CalcError(`función o constante desconocida: «${t.name}»`);
+      throw new CalcError(`función o constante desconocida: «${t.name}»`, "unknownName", t.name);
     }
-    throw new CalcError("expresión malformada");
+    throw new CalcError("expresión malformada", "malformedExpr");
   }
 }
 
@@ -245,10 +261,10 @@ class Parser {
  */
 export function evaluateExpression(input: string): number {
   const expr = input.trim();
-  if (!expr) throw new CalcError("expresión vacía");
-  if (expr.length > 200) throw new CalcError("expresión demasiado larga");
+  if (!expr) throw new CalcError("expresión vacía", "emptyExpr");
+  if (expr.length > 200) throw new CalcError("expresión demasiado larga", "tooLong");
   const value = new Parser(tokenize(expr)).parse();
-  if (!Number.isFinite(value)) throw new CalcError("resultado no finito");
+  if (!Number.isFinite(value)) throw new CalcError("resultado no finito", "nonFinite");
   return value;
 }
 

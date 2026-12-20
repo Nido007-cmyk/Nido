@@ -38,7 +38,25 @@ describe("evaluateExpression", () => {
 
   it("rechaza división entre cero", () => {
     expect(() => evaluateExpression("1/0")).toThrow(CalcError);
-    expect(() => evaluateExpression("1%0")).toThrow(CalcError);
+  });
+
+  it("I-11: cada error lleva su código (y el literal) para que la superficie lo traduzca", () => {
+    const codeOf = (expr: string) => {
+      try {
+        evaluateExpression(expr);
+      } catch (e) {
+        return e instanceof CalcError ? e : null;
+      }
+      return null;
+    };
+    expect(codeOf("1/0")?.code).toBe("divByZero");
+    expect(codeOf("1%0")?.code).toBe("modByZero");
+    expect(codeOf("(2 3)")?.code).toBe("unclosedParen");
+    expect(codeOf("(2+3")?.code).toBe("incompleteExpr");
+    expect(codeOf("10^1000")?.code).toBe("nonFinite");
+    expect(codeOf("sqrt(-1)")?.code).toBe("sqrtNegative");
+    expect(codeOf("foo(2)")?.code).toBe("unknownName");
+    expect(codeOf("foo(2)")?.detail).toBe("foo");
   });
 
   it("rechaza entradas maliciosas o malformadas", () => {
