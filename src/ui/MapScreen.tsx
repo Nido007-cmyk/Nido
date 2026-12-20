@@ -17,7 +17,7 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmShadows, calmSpacing } from "./theme/calm";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
-import { discardPartialDownload, downloadUntilSettled, getDownloadState, subscribeDownloads } from "../services/downloadManager";
+import { discardPartialDownload, downloadUntilSettled, getDownloadState, listDownloadStates, subscribeDownloads } from "../services/downloadManager";
 import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
 import { catalogDescription } from "../models/catalogDescription";
@@ -131,9 +131,19 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     setOutdated(old);
   }, [catalog]);
 
+  // M-107: los ids en descarga vistos en el aviso anterior; la
+  // presencia se refresca cuando un id SALE del conjunto (la descarga
+  // se asentó: terminó, falló o se canceló), no en cada tick.
+  const downloadingRef = useRef<ReadonlySet<string>>(new Set());
   useEffect(() => {
     void refreshPresence();
-    return subscribeDownloads(() => setTick((n) => n + 1));
+    return subscribeDownloads(() => {
+      setTick((n) => n + 1);
+      const now = new Set(listDownloadStates().filter(({ state }) => state.downloading).map(({ assetId }) => assetId));
+      const settled = [...downloadingRef.current].some((id) => !now.has(id));
+      downloadingRef.current = now;
+      if (settled) void refreshPresence();
+    });
   }, [refreshPresence]);
 
   // Sin elección del usuario, se enseña el primer pack descargado según el

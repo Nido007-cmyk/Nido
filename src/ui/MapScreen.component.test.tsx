@@ -177,6 +177,32 @@ beforeEach(() => {
 });
 
 describe("MapScreen · G-M5", () => {
+  it("M-107: la presencia se refresca al asentarse una descarga, no por tick", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.getByLabelText(/mapScreen\.packs\.download/)).toBeTruthy();
+    const callsAfterOpen = mockStatusOf.mock.calls.length;
+    // Tres ticks de progreso: ni un refresco de presencia.
+    mockDl.set("pack-a", { downloading: true, progress: 0.5 });
+    await act(async () => {
+      mockListener?.();
+      mockListener?.();
+      mockListener?.();
+    });
+    await flush();
+    expect(mockStatusOf.mock.calls.length).toBe(callsAfterOpen);
+    // La descarga se asienta y el pack ya está: un refresco, y la fila
+    // pasa a presente sin reabrir la pantalla.
+    mockDl.set("pack-a", { downloading: false });
+    mockPresent.set("pack-a", true);
+    await act(async () => {
+      mockListener?.();
+    });
+    await flush();
+    expect(mockStatusOf.mock.calls.length).toBeGreaterThan(callsAfterOpen);
+    expect(screen.getByLabelText(/mapScreen\.packs\.remove/)).toBeTruthy();
+  });
 
   it("M-106: durante la descarga la fila no ofrece Borrar", async () => {
     mockCatalog.push(asset("pack-a", "Pack A"));
