@@ -443,3 +443,29 @@ describe("0.1.151: se lee en el idioma del texto, no siempre en el de la app", (
     expect(speak).toHaveBeenCalled();
   });
 });
+
+describe("V-10: vigilante de la voz del sistema", () => {
+  it("el plazo es holgado y crece con el trozo", async () => {
+    const { systemChunkWatchdogMs } = await import("./tts");
+    expect(systemChunkWatchdogMs(0)).toBe(20_000);
+    expect(systemChunkWatchdogMs(100)).toBe(40_000);
+    expect(systemChunkWatchdogMs(400)).toBeGreaterThan(90_000);
+  });
+
+  it("si el motor de voz nunca avisa, la lectura termina igual", async () => {
+    vi.useFakeTimers();
+    try {
+      const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+      speak.mockReset();
+      speak.mockImplementation(() => {});
+      const onEnd = vi.fn();
+      await speakAloud("Una lectura que el motor nunca termina de avisar.", onEnd);
+      expect(speak).toHaveBeenCalled();
+      expect(onEnd).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(onEnd).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

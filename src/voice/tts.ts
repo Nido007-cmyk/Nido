@@ -197,6 +197,17 @@ export function splitForSpeech(text: string, max: number = SPEECH_CHUNK_CHARS): 
  * la práctica de RCP, cuyos avisos van al compás y no pueden esperar a
  * que se abra un modelo de 177 MB.
  */
+/**
+ * V-10: plazo del vigilante por trozo de la voz del sistema. Es
+ * holgado a propósito, como el del motor Kokoro: un fijo amplio
+ * más el triple de lo que el trozo tardaría a la velocidad más
+ * lenta razonable (5 caracteres por segundo). Solo salta si el
+ * motor de voz no avisa nunca.
+ */
+export function systemChunkWatchdogMs(chars: number): number {
+  return 20_000 + chars * 200;
+}
+
 /** Sube con cada lectura y con cada «parar»: lo que se prepara y ve otro número, no suena. */
 let speakGen = 0;
 
@@ -239,7 +250,24 @@ export async function speakAloud(
     // Auditoría 2026-12-15 (MF13): un trozo tras otro; parar o un error
     // en cualquiera termina la lectura entera.
     const chunks = splitForSpeech(what);
+    // V-10: vigilante de la voz del sistema (Kokoro ya tiene el
+    // suyo en su motor): si el motor de voz no devuelve nunca
+    // ningún aviso de un trozo, la lectura se da por terminada en
+    // vez de quedarse «Hablando» para siempre, con el modo
+    // conversación esperando y la pantalla encendida.
+    let chunkTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearChunkTimer = () => {
+      if (chunkTimer !== null) {
+        clearTimeout(chunkTimer);
+        chunkTimer = null;
+      }
+    };
     const speakChunk = (i: number) => {
+      clearChunkTimer();
+      chunkTimer = setTimeout(() => {
+        chunkTimer = null;
+        end();
+      }, systemChunkWatchdogMs(chunks[i].length));
       Speech.speak(chunks[i], {
         language: locale,
         voice,
@@ -247,11 +275,18 @@ export async function speakAloud(
         pitch: 1.0,
         onDone: () => {
           if (ended) return;
+          clearChunkTimer();
           if (i + 1 < chunks.length) speakChunk(i + 1);
           else end();
         },
-        onStopped: end,
-        onError: end,
+        onStopped: () => {
+          clearChunkTimer();
+          end();
+        },
+        onError: () => {
+          clearChunkTimer();
+          end();
+        },
       });
     };
     speakChunk(0);
