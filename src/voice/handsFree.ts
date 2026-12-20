@@ -107,7 +107,7 @@ export function normalizeUtterance(text: string): string {
  */
 const STOP_PHRASES = new Set([
   // es
-  "terminar", "termina", "terminamos", "para", "parar", "parate", "basta", "salir", "sal",
+  "terminar", "termina", "terminamos", "parar", "parate", "basta", "salir",
   "adios", "fin", "se acabo", "ya esta", "eso es todo", "nada mas", "hasta luego", "cierra",
   "cerrar", "deja de escuchar", "termina la conversacion", "terminar conversacion",
   // en
