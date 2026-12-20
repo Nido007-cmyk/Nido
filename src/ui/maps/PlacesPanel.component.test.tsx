@@ -128,11 +128,58 @@ describe("GuideCard", () => {
 });
 
 describe("LegendCard", () => {
-  it("constructor 3: las doce clases, sin aviso", async () => {
+  it("constructor 3: los cuatro grupos, la fila combinada y las calles y zonas", async () => {
     await render(<LegendCard builderVersion={3} />);
-    expect(screen.getAllByText(/^mapScreen\.poi\./)).toHaveLength(12);
+    for (const g of ["groupYou", "groupHelp", "groupRoads", "groupAreas"]) {
+      expect(screen.getByText(`mapScreen.legend.${g}`)).toBeTruthy();
+    }
+    // Hospital y clínica van en una sola fila (en el mapa son el mismo
+    // cuadrado con cruz); bomberos, refugio y punto de encuentro llevan
+    // su rótulo preciso de leyenda. Quedan 7 clases con el rótulo de su
+    // clave poi.
+    expect(screen.getByText("mapScreen.legend.hospitalClinic")).toBeTruthy();
+    expect(screen.getAllByText(/^mapScreen\.poi\./)).toHaveLength(7);
+    expect(screen.getByText("mapScreen.legend.fireStation")).toBeTruthy();
+    expect(screen.getByText("mapScreen.legend.shelter")).toBeTruthy();
+    expect(screen.getByText("mapScreen.legend.assemblyPoint")).toBeTruthy();
+    // Las calles y las zonas también se explican.
+    expect(screen.getByText("mapScreen.legend.motorway")).toBeTruthy();
+    expect(screen.getByText("mapScreen.legend.oneWay")).toBeTruthy();
+    expect(screen.getByText("mapScreen.legend.highwayNumber")).toBeTruthy();
+    expect(screen.getByText("mapScreen.legend.buildings")).toBeTruthy();
     expect(screen.queryByText("mapScreen.legend.oldPack")).toBeNull();
   });
+
+  it("con lugares, solo salen las clases que el pack trae", async () => {
+    await render(<LegendCard builderVersion={3} places={places} />);
+    // El fixture trae hospital, drinking_water y police.
+    expect(screen.getByText("mapScreen.legend.hospitalClinic")).toBeTruthy();
+    expect(screen.getByText("mapScreen.poi.police")).toBeTruthy();
+    expect(screen.getByText("mapScreen.poi.drinking_water")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.poi.pharmacy")).toBeNull();
+    expect(screen.queryByText("mapScreen.legend.fireStation")).toBeNull();
+    expect(screen.queryByText("mapScreen.poi.supermarket")).toBeNull();
+  });
+
+  it("la fila combinada sale con clínica aunque no haya hospital", async () => {
+    await render(<LegendCard builderVersion={3} places={[{ kind: "clinic", name: "", lat: 32.2, lon: -110.9 }]} />);
+    expect(screen.getByText("mapScreen.legend.hospitalClinic")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.poi.police")).toBeNull();
+  });
+
+  it("un grupo se pliega y se despliega desde su cabecera", async () => {
+    await render(<LegendCard builderVersion={3} />);
+    expect(screen.getByText("mapScreen.legend.motorway")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.legend.groupRoads"));
+    });
+    expect(screen.queryByText("mapScreen.legend.motorway")).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.legend.groupRoads"));
+    });
+    expect(screen.getByText("mapScreen.legend.motorway")).toBeTruthy();
+  });
+
   it("constructor 2: las siete de antes y el aviso", async () => {
     await render(<LegendCard builderVersion={2} />);
     expect(screen.getAllByText(/^mapScreen\.poi\./)).toHaveLength(7);

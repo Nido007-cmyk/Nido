@@ -278,6 +278,26 @@ describe("MapScreen · G-M5", () => {
     expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
   });
 
+  it("la leyenda va bajo el mapa con su botón, enseña solo lo del pack y el botón la pliega", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", {
+      id: "pack-a",
+      meta: meta(),
+      placesList: [{ kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 }],
+    });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.getByTestId("map-legend")).toBeTruthy();
+    // El pack solo trae hospital: la fila combinada sale y farmacia no.
+    expect(screen.getByText("mapScreen.legend.hospitalClinic")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.poi.pharmacy")).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.legend.button"));
+    });
+    expect(screen.queryByTestId("map-legend")).toBeNull();
+  });
+
   it("M-114: cambiar a un pack que cubre el destino conserva la guía; a uno que no, la corta", async () => {
     const target = { kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 };
     mockCatalog.push(asset("pack-a", "Pack A"), asset("pack-b", "Pack B"), asset("pack-c", "Pack C"));

@@ -81,11 +81,14 @@ con cuántos hay. La app la usa para **Lugares cerca**: el más cercano de
 cada clase con la distancia en línea recta y la dirección, e **Ir**, que
 marca el lugar en el mapa con un anillo rojo y una línea roja desde ti, y
 enseña una flecha que gira con la brújula hasta que llegas. Un pack sin
-la tabla se abre igual; solo no sale la lista. La leyenda bajo el mapa
-dibuja cada símbolo desde `assets/maps/legend/`, que
+la tabla se abre igual; solo no sale la lista. La leyenda se abre desde
+un botón «Leyenda» justo bajo el mapa y cubre cuatro grupos: tú y tu
+ruta, ayuda y servicios, calles y caminos, y zonas y edificios. Sus
+símbolos de lugar salen de `assets/maps/legend/`, que
 `scripts/build-poi-legend.py` dibuja con el mismo código del
-constructor, y enseña la leyenda antigua, solo de color, con los packs
-de los constructores 1 y 2.
+constructor, y solo lista las clases de lugar que el pack abierto
+contiene de verdad. Los packs de los constructores 1 y 2 conservan la
+leyenda antigua, solo de color.
 
 ### Revisión previa antes de cada compilación
 
