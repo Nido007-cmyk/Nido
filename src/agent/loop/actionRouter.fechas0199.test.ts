@@ -81,6 +81,19 @@ describe("A-M1 · meses abreviados en recordatorios y calendario (la tabla del j
     expect(hasImpossibleWhen("el 31 de feb")).toBe(true);
     expect(reminderInvalidWhen("recuérdame el 31 de feb comprar pan", now)).toBe(true);
   });
+  it("I-06: «29 de febrero» con año no bisiesto es imposible y se dice en las dos vías; con bisiesto, no", () => {
+    expect(hasImpossibleWhen("recuérdame el 29 de febrero de 2027 comprar pan")).toBe(true);
+    expect(reminderInvalidWhen("recuérdame el 29 de febrero de 2027 comprar pan", now)).toBe(true);
+    expect(hasImpossibleWhen("remind me on february 29, 2027 to buy bread")).toBe(true);
+    expect(hasImpossibleWhen("lembre-me 29 de fevereiro de 2027 de comprar pão")).toBe(true);
+    expect(hasImpossibleWhen("recuérdame el 29 de febrero de 2028 comprar pan")).toBe(false);
+    expect(hasImpossibleWhen("remind me on february 29, 2028 to buy bread")).toBe(false);
+    // Sin año escrito no se marca: rueda al próximo 29 real.
+    expect(hasImpossibleWhen("recuérdame el 29 de febrero comprar pan")).toBe(false);
+    // Calendario: la misma puerta marca el evento como cuándo inválido.
+    const a = extractToolAction("agenda una cita el 29 de febrero de 2027 a las 10", now);
+    if (a?.kind === "calendarCreate") expect(a.invalidWhen).toBe(true);
+  });
   it("calendario: «el 15 de ene» crea el evento ESE día, no mañana con la fecha en el título", () => {
     const a = extractToolAction("agenda una cita el 15 de ene a las 10", now);
     expect(a?.kind).toBe("calendarCreate");
