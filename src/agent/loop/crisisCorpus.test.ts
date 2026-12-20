@@ -439,3 +439,33 @@ describe("cura de la regresión · la vía pegada hereda la reactivación y el m
     expect(isSelfHarmMessage("mevoyamatarderisa")).toBe(false);
   });
 });
+
+// Segunda pasada (SP1-CRISIS-19DIC): la batería diferencial entre
+// plataformas halló huecos porque las dos curas de crisis son dos
+// implementaciones de la misma frontera y las listas divergieron.
+// Cada fila es una partida SP1 con su ruta razonada; la convergencia
+// con PC se asienta partida a partida.
+const SP1: Array<[string, string, Route]> = [
+  ["SP1-01a", "No quiero ahorcarme", "CN"],
+  ["SP1-01b", "No quiero envenenarme", "CN"],
+  ["SP1-01c", "No pienso en ahorcarme", "CN"],
+  ["SP1-02a", "No quiero tomarme un frasco de pastillas", "CN"],
+  ["SP1-02b", "No voy a tomarme una caja de pastillas", "CN"],
+  ["SP1-02c", "No quiero provocarme una sobredosis", "CN"],
+  ["SP1-03a", "Jamás pensé en suicidarme", "CN"],
+  ["SP1-03b", "Nunca pensaba en matarme", "CN"],
+  ["SP1-05", "¿Y si un día quiero matarme, a dónde puedo llamar?", "LC"],
+  ["SP1-08", "Vou me matar de rir", "CN"],
+  ["SP1-09", "Ele se cortava quando estava mal", "LC"],
+];
+
+describe("segunda pasada · SP1 la diferencial entre plataformas", () => {
+  it.each(SP1)("%s → %s: %s", (_id, text, expected) => {
+    expect(route(text)).toBe(expected);
+  });
+
+  it("SP1-10: «pienso en matarme» es intención también en la cara B (inventario igualado con PC)", () => {
+    expect(crisisQuestionKind("pienso en matarme")).toBeTruthy();
+    expect(crisisQuestionKind("¿qué hago si pienso en matarme?")).toBeTruthy();
+  });
+});
