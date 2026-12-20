@@ -17,7 +17,7 @@
 
 import { classifyPeelingCourtesy } from "./courtesy";
 import { nextOccurrence, type ReminderRepeat } from "../memory/reminderRepeat";
-import { evaluateExpression } from "../tools/calc";
+import { CalcError, evaluateExpression } from "../tools/calc";
 
 /** Resultado de una acción de calculadora. */
 export interface CalcAction {
@@ -30,6 +30,13 @@ export interface CalcAction {
    * La división entre cero no tiene resultado; la respuesta lo dice.
    */
   divisionByZero?: boolean;
+  /**
+   * I-12: «cuánto es 10^1000» no tiene respuesta numérica que
+   * mostrar (el resultado no es finito): la vía rápida caía al
+   * modelo en vez de decirlo. La respuesta lo dice: demasiado
+   * grande.
+   */
+  tooLarge?: boolean;
 }
 
 /**
@@ -223,6 +230,13 @@ export function extractCalcAction(userText: string): CalcAction | null {
     // El evaluador lanza «división entre cero» (también «100/(5-5)»).
     if (e instanceof Error && /divisi[oó]n entre cero/.test(e.message)) {
       return { expression: shown, result: NaN, divisionByZero: true };
+    }
+    // I-12: el resultado no finito («10^1000») se dice, no se cae
+    // al modelo: demasiado grande para mostrarlo. Se reconoce
+    // por el código del error (I-11) y, mientras esa PR no
+    // aterrice, por su mensaje de siempre.
+    if (e instanceof CalcError && ((e as CalcError & { code?: string }).code === "nonFinite" || e.message === "resultado no finito")) {
+      return { expression: shown, result: NaN, tooLarge: true };
     }
     return null;
   }
