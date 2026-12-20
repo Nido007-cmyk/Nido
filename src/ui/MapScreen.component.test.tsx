@@ -271,4 +271,40 @@ describe("MapScreen · G-M5", () => {
     expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
   });
 
+  it("M-114: cambiar a un pack que cubre el destino conserva la guía; a uno que no, la corta", async () => {
+    const target = { kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 };
+    mockCatalog.push(asset("pack-a", "Pack A"), asset("pack-b", "Pack B"), asset("pack-c", "Pack C"));
+    for (const id of ["pack-a", "pack-b", "pack-c"]) mockPresent.set(id, true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [target] });
+    mockPackDoubles.set("pack-b", { id: "pack-b", meta: meta(), placesList: [] });
+    mockPackDoubles.set("pack-c", {
+      id: "pack-c",
+      meta: meta({ bounds: { west: -100, south: 40, east: -99, north: 41 } }),
+      placesList: [],
+    });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    // Se elige el destino buscando en el pack A (sin fijo, la tarjeta
+    // de lugares no lista filas: la búsqueda sí).
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), "banner");
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/Banner, mapScreen\.poi\.hospital/));
+    });
+    await flush();
+    expect(screen.queryByLabelText(/mapScreen\.guide\.noFix/)).not.toBeNull();
+    // Pack B cubre el destino: la guía se conserva.
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/mapScreen\.packs\.use.*Pack B/));
+    });
+    await flush();
+    expect(screen.queryByLabelText(/mapScreen\.guide\.noFix/)).not.toBeNull();
+    // Pack C no lo cubre: la guía se corta.
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/mapScreen\.packs\.use.*Pack C/));
+    });
+    await flush();
+    expect(screen.queryByLabelText(/mapScreen\.guide\.noFix/)).toBeNull();
+  });
 });

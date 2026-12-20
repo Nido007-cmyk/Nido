@@ -169,7 +169,10 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       if (res.ok) {
         openRef.current = res.pack;
         setOpen({ kind: "open", pack: res.pack });
-        setTarget(null);
+        // M-114: cambiar de pack no corta la guía si el destino sigue
+        // dentro del mapa nuevo; se limpia solo si queda fuera (guiar
+        // hacia un punto que el mapa nuevo no cubre sería la mentira).
+        setTarget((prev) => (prev && boundsContain(res.pack.meta.bounds, prev.lon, prev.lat) ? prev : null));
         setPlaces([]);
         setStreets([]);
         void res.pack.places().then((list) => {
