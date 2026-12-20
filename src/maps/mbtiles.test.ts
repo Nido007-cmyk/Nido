@@ -16,6 +16,7 @@ const sqlite = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock("expo-sqlite", () => ({ openDatabaseAsync: sqlite.open }));
 
 import { openMapPack, TileCache } from "./mbtiles";
+import { FLAG_CAR_BWD, FLAG_CAR_FWD, FLAG_FOOT, ROUTE_CLASSES } from "./routing";
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const META = [
@@ -32,10 +33,26 @@ const META = [
   ["license", "ODbL 1.0"],
 ].map(([name, value]) => ({ name, value }));
 
+const META_FULL = [...META, { name: "nido_pois", value: "2" }, { name: "nido_graph", value: "1" }];
+
+/** Filas `graph` de una red mínima válida: dos vértices y un tramo. */
+function graphRows() {
+  const res = ROUTE_CLASSES.indexOf("residential");
+  const all = FLAG_FOOT | FLAG_CAR_FWD | FLAG_CAR_BWD;
+  const enc = (a: number[], C: typeof Int32Array | typeof Float32Array) => new Uint8Array(new C(a).buffer);
+  return [
+    { name: "v", data: enc([0, 0, 10000, 0], Int32Array) },
+    { name: "e", data: enc([0, 1, 0, 0, 0, (res << 8) | all], Int32Array) },
+    { name: "el", data: enc([111.19], Float32Array) },
+    { name: "g", data: new Uint8Array(0) },
+    { name: "names", data: new TextEncoder().encode(JSON.stringify(["Calle 0"])) },
+  ];
+}
+
 function fakeDb(tiles: Record<string, unknown>) {
   return {
-    getAllAsync: vi.fn(async () => META),
-    getFirstAsync: vi.fn(async (_sql: string, params: number[]) => {
+    getAllAsync: vi.fn(async (_sql: string): Promise<unknown[]> => META),
+    getFirstAsync: vi.fn(async (_sql: string, params: number[]): Promise<{ tile_data: unknown } | null> => {
       const [z, x, row] = params;
       const v = tiles[`${z}/${x}/${row}`];
       return v === undefined ? null : { tile_data: v };
@@ -138,6 +155,82 @@ describe("openMapPack", () => {
     await r.pack.close();
     expect(db.closeAsync).toHaveBeenCalledTimes(1);
     expect(await r.pack.tile(1, 0, 0)).toBeNull();
+  });
+
+  it("M-104: close() espera a las lecturas en vuelo antes de cerrar la base", async () => {
+    let releaseTile!: (v: { tile_data: unknown } | null) => void;
+    let releaseGraph!: (v: Array<{ name: unknown; data: unknown }>) => void;
+    const tileP = new Promise<{ tile_data: unknown } | null>((r) => { releaseTile = r; });
+    const graphP = new Promise<Array<{ name: unknown; data: unknown }>>((r) => { releaseGraph = r; });
+    const db = fakeDb({});
+    db.getFirstAsync.mockImplementation(() => tileP);
+    db.getAllAsync.mockImplementation(async (sql: string) => (sql.includes("FROM graph") ? graphP : META_FULL));
+    sqlite.open.mockResolvedValue(db);
+    const r = await openMapPack(ASSET);
+    if (!r.ok) throw new Error("debía abrir");
+    const tile = r.pack.tile(2, 1, 1);
+    const router = r.pack.router();
+    let closedFlag = false;
+    const closing = r.pack.close().then(() => { closedFlag = true; });
+    await new Promise((res) => setTimeout(res, 10));
+    expect(closedFlag).toBe(false);
+    expect(db.closeAsync).not.toHaveBeenCalled();
+    releaseTile(null);
+    releaseGraph([]);
+    await closing;
+    await tile;
+    await router;
+    expect(db.closeAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("M-105: un fallo pasajero de lugares no se queda cacheado; el acierto sí", async () => {
+    const db = fakeDb({});
+    let poisCalls = 0;
+    db.getAllAsync.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM pois")) {
+        poisCalls++;
+        if (poisCalls === 1) throw new Error("ocupada");
+        return [{ kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 }];
+      }
+      if (sql.includes("FROM graph")) return graphRows();
+      return META_FULL;
+    });
+    sqlite.open.mockResolvedValue(db);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const r = await openMapPack(ASSET);
+    if (!r.ok) throw new Error("debía abrir");
+    expect(await r.pack.places()).toEqual([]);
+    const second = await r.pack.places();
+    expect(second.length).toBe(1);
+    expect(poisCalls).toBe(2);
+    await r.pack.places();
+    expect(poisCalls).toBe(2);
+    warn.mockRestore();
+  });
+
+  it("M-105: un fallo pasajero de la red no se queda cacheado; el acierto sí", async () => {
+    const db = fakeDb({});
+    let graphCalls = 0;
+    db.getAllAsync.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM graph")) {
+        graphCalls++;
+        if (graphCalls === 1) throw new Error("ocupada");
+        return graphRows();
+      }
+      if (sql.includes("FROM pois")) return [];
+      return META_FULL;
+    });
+    sqlite.open.mockResolvedValue(db);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const r = await openMapPack(ASSET);
+    if (!r.ok) throw new Error("debía abrir");
+    expect(await r.pack.router()).toBeNull();
+    const second = await r.pack.router();
+    expect(second).not.toBeNull();
+    expect(graphCalls).toBe(2);
+    await r.pack.router();
+    expect(graphCalls).toBe(2);
+    warn.mockRestore();
   });
 });
 
