@@ -26,6 +26,17 @@ export interface SecretClipboardDeps {
   now: () => number;
   setTimer: (fn: () => void, ms: number) => unknown;
   onForeground: (fn: () => void) => () => void;
+  /**
+   * S18: la guarda durable del borrado pendiente. El temporizador
+   * y el oyente de primer plano viven en memoria: si el proceso
+   * muere antes del TTL, nadie borraba el secreto. La guarda lo
+   * deja anotado en el almacén privado cifrado (el mismo de los
+   * ajustes privados) y el arranque lo retoma. Opcional: sin
+   * guarda, el comportamiento es el de siempre.
+   */
+  savePendingClear?: (text: string, until: number) => Promise<void>;
+  loadPendingClear?: () => Promise<{ text: string; until: number } | null>;
+  dropPendingClear?: () => Promise<void>;
 }
 
 let pending: { text: string; until: number; stop: () => void } | null = null;
@@ -40,10 +51,8 @@ async function clearNow(deps: SecretClipboardDeps, text: string): Promise<void> 
   }
 }
 
-export async function copySecretWith(deps: SecretClipboardDeps, text: string): Promise<void> {
-  if (!(await deps.copySensitive(text).catch(() => false))) await deps.copyPlain(text);
+function armPendingClear(deps: SecretClipboardDeps, text: string, until: number): void {
   pending?.stop();
-  const until = deps.now() + SECRET_CLIPBOARD_TTL_MS;
   let stopForeground: () => void = () => {};
   const finish = () => {
     if (!pending || pending.text !== text) return;
@@ -51,10 +60,42 @@ export async function copySecretWith(deps: SecretClipboardDeps, text: string): P
     pending.stop();
     pending = null;
     void clearNow(deps, text);
+    void deps.dropPendingClear?.().catch(() => {});
   };
   stopForeground = deps.onForeground(finish);
   pending = { text, until, stop: () => stopForeground() };
-  deps.setTimer(finish, SECRET_CLIPBOARD_TTL_MS + 50);
+  deps.setTimer(finish, Math.max(0, until - deps.now()) + 50);
+}
+
+export async function copySecretWith(deps: SecretClipboardDeps, text: string): Promise<void> {
+  if (!(await deps.copySensitive(text).catch(() => false))) await deps.copyPlain(text);
+  const until = deps.now() + SECRET_CLIPBOARD_TTL_MS;
+  // S18: la anotación durable va antes de armar el temporizador:
+  // si el proceso muere en cualquier punto tras la copia, el
+  // arranque encuentra el borrado pendiente.
+  await deps.savePendingClear?.(text, until).catch(() => {});
+  armPendingClear(deps, text, until);
+}
+
+/**
+ * S18: el arranque retoma el borrado pendiente que un proceso
+ * muerto dejó anotado. Si el plazo ya pasó, borra ahora; si no,
+ * rearma el temporizador y el oyente con el tiempo que queda.
+ * Sin anotación, no hace nada. Nunca lanza.
+ */
+export async function resumePendingSecretClear(deps: SecretClipboardDeps): Promise<void> {
+  try {
+    const saved = await deps.loadPendingClear?.().catch(() => null);
+    if (!saved || typeof saved.text !== "string" || typeof saved.until !== "number") return;
+    if (deps.now() >= saved.until) {
+      await clearNow(deps, saved.text);
+      await deps.dropPendingClear?.().catch(() => {});
+      return;
+    }
+    armPendingClear(deps, saved.text, saved.until);
+  } catch {
+    // Higiene de arranque: el próximo copiado reanota su borrado.
+  }
 }
 
 /** Test hook. */
@@ -63,30 +104,67 @@ export function _resetSecretClipboard(): void {
   pending = null;
 }
 
-/** Copies `text` as a secret using the real clipboard, native module and AppState. */
-export async function copySecret(text: string): Promise<void> {
+const PENDING_CLEAR_KEY = "secret_clipboard_pending";
+
+async function realDeps(): Promise<SecretClipboardDeps> {
   const Clipboard = await import("expo-clipboard");
   const { AppState } = await import("react-native");
   const secure = await import("nido-secure-dialog");
-  return copySecretWith(
-    {
-      copySensitive: secure.copySensitive,
-      clearIfEquals: secure.clearClipboardIfEquals,
-      copyPlain: async (t) => {
-        await Clipboard.setStringAsync(t);
-      },
-      readPlain: () => Clipboard.getStringAsync(),
-      now: () => Date.now(),
-      setTimer: (fn, ms) => setTimeout(fn, ms),
-      onForeground: (fn) => {
-        const sub = AppState.addEventListener("change", (s) => {
-          if (s === "active") fn();
-        });
-        return () => sub.remove();
-      },
+  const { readPrivateSetting, writePrivateSetting } = await import("../privacy/keyManager");
+  return {
+    copySensitive: secure.copySensitive,
+    clearIfEquals: secure.clearClipboardIfEquals,
+    copyPlain: async (t) => {
+      await Clipboard.setStringAsync(t);
     },
-    text,
-  );
+    readPlain: () => Clipboard.getStringAsync(),
+    now: () => Date.now(),
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    onForeground: (fn) => {
+      const sub = AppState.addEventListener("change", (s) => {
+        if (s === "active") fn();
+      });
+      return () => sub.remove();
+    },
+    // S18: la guarda vive en el almacén privado cifrado, junto a
+    // los demás ajustes privados: el secreto anotado no queda en
+    // claro en ningún fichero nuevo.
+    savePendingClear: async (text, until) => {
+      await writePrivateSetting(PENDING_CLEAR_KEY, JSON.stringify({ text, until }));
+    },
+    loadPendingClear: async () => {
+      const raw = await readPrivateSetting(PENDING_CLEAR_KEY);
+      if (!raw) return null;
+      try {
+        const parsed = JSON.parse(raw) as { text?: unknown; until?: unknown };
+        return typeof parsed.text === "string" && typeof parsed.until === "number"
+          ? { text: parsed.text, until: parsed.until }
+          : null;
+      } catch {
+        return null;
+      }
+    },
+    dropPendingClear: async () => {
+      await writePrivateSetting(PENDING_CLEAR_KEY, null);
+    },
+  };
+}
+
+/** Copies `text` as a secret using the real clipboard, native module and AppState. */
+export async function copySecret(text: string): Promise<void> {
+  return copySecretWith(await realDeps(), text);
+}
+
+/**
+ * S18: lo que el arranque llama para retomar el borrado que un
+ * proceso muerto dejó pendiente. Nunca lanza.
+ */
+export async function resumePendingSecretClearNow(): Promise<void> {
+  try {
+    await resumePendingSecretClear(await realDeps());
+  } catch {
+    // Sin almacén o sin portapapeles: nada que retomar.
+  }
 }
 
 /**

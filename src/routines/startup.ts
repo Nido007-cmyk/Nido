@@ -93,6 +93,17 @@ export function briefingFactsLine(n: number, lang: "es" | "en" | "pt"): string {
  *    (0.1.60: opcional y apagado por defecto); si no, lo quita.
  */
 export async function runStartupRoutines(): Promise<void> {
+  // S18: el borrado pendiente del portapapeles secreto se retoma
+  // al arrancar: si el proceso murió antes del plazo, el secreto
+  // copiado no se queda en el portapapeles para siempre. Nunca
+  // bloquea el arranque.
+  try {
+    const { resumePendingSecretClearNow } = await import("../utils/secretClipboard");
+    await resumePendingSecretClearNow();
+  } catch {
+    // La higiene nunca impide arrancar.
+  }
+
   const notifyOk = await initNotifications();
 
   try {
