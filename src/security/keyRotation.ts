@@ -137,6 +137,13 @@ export async function rotateAllDatabaseKeys(
   if (!oldDekHex) {
     return { ok: false, error: "No hay clave actual (fail-closed)", code: "noKey" };
   }
+  // La DEK vieja se interpola en los PRAGMA key/rekey de abajo (al abrir
+  // cada base y en la reversión): si lo guardado no son exactamente 64
+  // caracteres hexadecimales, la rotación sale sin tocar nada, con la
+  // misma guarda que ya usan backup.ts y keyManager.ts.
+  if (!/^[0-9a-f]{64}$/i.test(oldDekHex)) {
+    return { ok: false, error: "La clave actual tiene un formato inválido (fail-closed)", code: "noKey" };
+  }
 
   // 3. Derivar rutas canónicas de las DBs existentes (CR2-PATH: no hardcodear)
   const driver = getCurrentDriver();
