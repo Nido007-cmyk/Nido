@@ -223,6 +223,13 @@ export interface PackShareSession {
   received: Map<number, PackChunk>;
   /** When the transfer started */
   startedAt: number;
+  /**
+   * Última actividad real (VA-02): nace con la sesión, se mueve al
+   * aceptar y SOLO cuando entra un trozo nuevo. Es el reloj de la
+   * caducidad por inactividad de las recepciones aceptadas; el lado
+   * emisor ya tenía el suyo (isSendSessionTimedOut).
+   */
+  lastActivityAt: number;
   /** Receiver device ID */
   receiverId: string;
 }
@@ -234,11 +241,13 @@ export function createReceiveSession(
   adv: PackAdvertisement,
   receiverId: string
 ): PackShareSession {
+  const now = Date.now();
   return {
     packId: adv.id,
     advertisement: adv,
     received: new Map(),
-    startedAt: Date.now(),
+    startedAt: now,
+    lastActivityAt: now,
     receiverId,
   };
 }
@@ -265,6 +274,10 @@ export async function addChunk(
   // Prevent overwrite attacks: reject duplicate indices
   if (session.received.has(chunk.index)) return false;
   session.received.set(chunk.index, chunk);
+  // VA-02: solo el trozo NUEVO es actividad. El duplicado salió por el
+  // return de arriba sin tocar el reloj: repetir el mismo trozo no
+  // puede mantener la sesión viva.
+  session.lastActivityAt = Date.now();
   return session.received.size === session.advertisement.chunkCount;
 }
 

@@ -177,3 +177,39 @@ describe("auditoría 2026-12-15 (MS2/MS5): compartir packs de verdad", () => {
     expect(isValidChunk({ ...ok, index: 1, data: "AAAA" }, adv)).toBe(true);
   });
 });
+
+describe("VA-02 · el reloj de la sesión de recepción", () => {
+  const adv: PackAdvertisement = {
+    id: "pack1",
+    name: "Test Pack",
+    description: "A test",
+    sizeBytes: (PACK_CHUNK_SIZE * 3) / 4 + 3,
+    hash: "abc123",
+    chunkCount: 2,
+    senderId: "device1",
+  };
+
+  it("lastActivityAt nace con startedAt, se mueve con un trozo nuevo y NO con un duplicado", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1_000_000);
+      const session = createReceiveSession(adv, "device2");
+      expect(session.lastActivityAt).toBe(session.startedAt);
+      const chunk1: PackChunk = {
+        packId: "pack1",
+        index: 0,
+        total: 2,
+        data: "a".repeat(PACK_CHUNK_SIZE),
+        hash: "h0",
+      };
+      vi.setSystemTime(2_000_000);
+      await addChunk(session, chunk1);
+      expect(session.lastActivityAt).toBe(2_000_000);
+      vi.setSystemTime(3_000_000);
+      await addChunk(session, chunk1); // duplicado: no es actividad
+      expect(session.lastActivityAt).toBe(2_000_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
