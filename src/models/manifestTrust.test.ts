@@ -93,6 +93,8 @@ describe("superficie firmada (F5-01, orden del dueño 2026-10-31)", () => {
       arch: { nLayer: 28, nKvHeads: 2, headDim: 128 },
       defaultNCtx: 4096,
       bundled: false,
+      quant: "Q4_K_M",
+      hidden: false,
     },
   ];
   const sig = () => signWithTestKey(base);
@@ -122,6 +124,55 @@ describe("superficie firmada (F5-01, orden del dueño 2026-10-31)", () => {
   it("label y description siguen fuera a propósito: cambiarlos no invalida", () => {
     const signature = sig();
     expect(verifies(mutated({ label: "Otro nombre", description: "Otra descripción." }), signature)).toBe(true);
+  });
+
+  it("la firma cubre quant y hidden (D-11, auditoría 2026-12-19): quant decide la aceleración GPU/NPU y hidden qué se ofrece", () => {
+    const signature = sig();
+    expect(verifies(base, signature)).toBe(true);
+    expect(verifies(mutated({ quant: "Q8_0" }), signature)).toBe(false);
+    expect(verifies(mutated({ hidden: true }), signature)).toBe(false);
+    // Quitar el campo también cambia la forma canónica: la entrada
+    // firmada con quant/hidden no casa con la misma sin ellos.
+    const sinQuant: any[] = [{ ...base[0] }];
+    delete sinQuant[0].quant;
+    expect(verifies(sinQuant, signature)).toBe(false);
+    const sinHidden: any[] = [{ ...base[0] }];
+    delete sinHidden[0].hidden;
+    expect(verifies(sinHidden, signature)).toBe(false);
+  });
+
+  it("censo de campos: todo campo de CatalogModel salvo label y description cambia la forma canónica", () => {
+    const full: any[] = [
+      {
+        ...base[0],
+        projectorFor: "toy-vision",
+        mapBounds: [-111, 32, -110, 33],
+      },
+    ];
+    const canonical = canonicalCatalogJSON(full);
+    const mutations: Record<string, unknown> = {
+      id: "otro-modelo",
+      kind: "embedding",
+      filename: "models/otro.gguf",
+      sizeBytes: 11,
+      sha256: "def",
+      sourceUrl: "https://example.invalid/otro.gguf",
+      revision: "9999ffff",
+      format: "sqlite-pack",
+      required: false,
+      license: "MIT",
+      capabilities: { roles: ["general"], usesChatTemplate: false, sampling: { topP: 0.9, topK: 40 } },
+      arch: { nLayer: 1, nKvHeads: 1, headDim: 64 },
+      defaultNCtx: 1024,
+      bundled: true,
+      projectorFor: "otro-modelo",
+      mapBounds: [0, 0, 1, 1],
+      quant: "Q5_K_M",
+      hidden: true,
+    };
+    for (const [k, v] of Object.entries(mutations)) {
+      expect(canonicalCatalogJSON([{ ...full[0], [k]: v }]), k).not.toBe(canonical);
+    }
   });
 });
 

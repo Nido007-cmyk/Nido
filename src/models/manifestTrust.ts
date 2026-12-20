@@ -18,7 +18,10 @@
  * those fields in manifest.ts without re-signing fails CI and fails
  * closed at app startup. Only the two display texts (label,
  * description) sit outside the signature, deliberately, and tests pin
- * that boundary field by field.
+ * that boundary field by field. The signed enumeration is: ids,
+ * kinds, filenames, URLs, revisions, pins, sizes, licenses, routing
+ * capabilities, architecture profiles, quantization declarations,
+ * default context lengths, bundled flags and visibility flags.
  *
  * Design:
  * - Ed25519. Private key lives ONLY in ~/workspace/user/keystores/
@@ -52,7 +55,18 @@ export const NIDO_MANIFEST_PUBLIC_KEY_BASE64 =
  *  2026-10-31 the signed surface now covers every field with a
  *  behavioral or legal effect. The only fields outside are label
  *  and description, the two display texts: rewording them must not
- *  invalidate the signature, and changing anything else must. */
+ *  invalidate the signature, and changing anything else must.
+ *
+ *  D-11 (auditoría del 2026-12-19): dos campos seguían fuera y el
+ *  comentario de arriba ya decía la verdad a medias: `quant` y
+ *  `hidden` no entraban en la canonización. No son escaparate:
+ *  `quant` decide la aceleración GPU/NPU (htpAcceleratesQuant y
+ *  openClAcceleratesQuant sobre la entrada, en LlamaEngine) y
+ *  `hidden` decide qué modelos se ofrecen en las listas
+ *  (isListedModel en manifest.ts). Cambiar cualquiera de los dos
+ *  sin re-firmar dejaba la firma válida. Entran en la lista, el
+ *  catálogo vigente se re-firma con la misma clave de la casa y
+ *  el censo de campos de la batería los fija campo a campo. */
 const SIGNED_FIELDS = [
   "id",
   "kind",
@@ -66,8 +80,10 @@ const SIGNED_FIELDS = [
   "license",
   "capabilities",
   "arch",
+  "quant",
   "defaultNCtx",
   "bundled",
+  "hidden",
   // 0.1.126: el enlace del proyector de visión con su modelo. Una entrada
   // sin él se canoniza igual que antes (los campos ausentes no entran).
   "projectorFor",
