@@ -87,6 +87,40 @@ describe("decodeGraph", () => {
     bad.e = bad.e.slice(0, 20);
     expect(() => decodeGraph(bad)).toThrow();
   });
+
+  it("M-110: un largo negativo, NaN o infinito lanza", () => {
+    for (const val of [-5, NaN, Infinity]) {
+      const p = grid();
+      const arr = new Float32Array(p.el.buffer.slice(0));
+      arr[3] = val;
+      p.el = new Uint8Array(arr.buffer);
+      expect(() => decodeGraph(p)).toThrow();
+    }
+  });
+
+  it("M-110: un vértice o un punto de geometría fuera del mundo lanza", () => {
+    const pv = grid();
+    const v = new Int32Array(pv.v.buffer.slice(0));
+    v[0] = 91 * 1e7;
+    pv.v = new Uint8Array(v.buffer);
+    expect(() => decodeGraph(pv)).toThrow();
+
+    const pg = grid();
+    const e = new Int32Array(pg.e.buffer.slice(0));
+    e[3] = 0; // gs del tramo 0
+    e[4] = 1; // gc del tramo 0
+    pg.e = new Uint8Array(e.buffer);
+    pg.g = new Uint8Array(new Int32Array([91 * 1e7, 0]).buffer);
+    expect(() => decodeGraph(pg)).toThrow();
+  });
+
+  it("M-110: la red válida decodifica con los mismos arrays de siempre", () => {
+    const { g } = setup();
+    expect(g.vLat[0]).toBeCloseTo(LAT0, 9);
+    expect(g.vLon[0]).toBeCloseTo(LON0, 9);
+    expect(g.eLen.length).toBe(40);
+    expect([...g.eLen].every((x) => Number.isFinite(x) && x > 0)).toBe(true);
+  });
 });
 
 describe("pegar a la calle", () => {
@@ -105,6 +139,7 @@ describe("pegar a la calle", () => {
 });
 
 describe("findRoute", () => {
+
   it("de una esquina a la opuesta: distancia de Manhattan y llegada", () => {
     const { g, adj, idx } = setup();
     const a = snapToStreet(g, idx, at(0, 0).lat, at(0, 0).lon, "foot")!;

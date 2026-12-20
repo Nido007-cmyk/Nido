@@ -181,6 +181,25 @@ export function decodeGraph(parts: Record<string, Uint8Array>): StreetGraph {
     out.eClass[i] = (cf >> 8) & 0xff;
     out.eFlags[i] = cf & 0xff;
   }
+  // M-110: finitud y rango, en una pasada al final. `el` viaja en
+  // Float32: un largo NaN, infinito o negativo sí puede entrar, y
+  // corrompe los costes de Dijkstra en silencio. Vértices y geometría
+  // viajan escalados en Int32 (NaN imposible), pero un constructor con
+  // un fallo puede escribir una latitud de 91° y el lector la aceptaba.
+  // La doctrina de la función manda: mejor sin rutas que con una red
+  // rota — el throw lo recoge router() y la guía cae a línea recta.
+  for (let i = 0; i < ne; i++) {
+    if (!Number.isFinite(out.eLen[i]) || out.eLen[i] < 0) throw new Error(`graph: largo ${i} imposible`);
+  }
+  for (let i = 0; i < nv; i++) {
+    if (out.vLat[i] < -90 || out.vLat[i] > 90 || out.vLon[i] < -180 || out.vLon[i] > 180)
+      throw new Error(`graph: vértice ${i} fuera del mundo`);
+  }
+  for (let i = 0; i < npts; i++) {
+    const la = out.geom[2 * i];
+    const lo = out.geom[2 * i + 1];
+    if (la < -90 || la > 90 || lo < -180 || lo > 180) throw new Error(`graph: geometría ${i} fuera del mundo`);
+  }
   return out;
 }
 
