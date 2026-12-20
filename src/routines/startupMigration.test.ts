@@ -112,16 +112,17 @@ describe("resyncAfterEngineChange (parte pura)", () => {
 });
 
 describe("runStartupRoutines", () => {
-  it("sin migración: solo los repetidos, como siempre", async () => {
+  it("sin migración: los repetidos y los de una vez con fecha futura (S7)", async () => {
     await runStartupRoutines();
-    expect(state.scheduledReminders.map(([id]) => id)).toEqual(["diario"]);
+    expect(state.scheduledReminders.map(([id]) => id)).toEqual(["futuro", "diario"]);
     expect(state.scheduledTasks).toEqual([]);
   });
 
-  it("primer arranque tras actualizar: también el recordatorio futuro (de una vez) y la tarea activa", async () => {
+  it("primer arranque tras actualizar: el futuro se programa en el bloque general y otra vez en la migración (mismo identificador, sin duplicar), y la tarea activa", async () => {
     state.migrated = true;
     await runStartupRoutines();
     expect(state.scheduledReminders).toEqual([
+      ["futuro", "Llamar al médico", new Date(state.reminders[0].due_at as string).getTime(), null],
       ["diario", "Pastilla", new Date(state.reminders[3].due_at as string).getTime(), "day"],
       ["futuro", "Llamar al médico", new Date(state.reminders[0].due_at as string).getTime(), null],
     ]);
