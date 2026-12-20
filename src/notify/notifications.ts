@@ -197,6 +197,12 @@ export async function scheduleReminderNotification(
   at: Date,
   repeat?: "day" | "week" | "month" | "year" | null
 ): Promise<boolean> {
+  // S11: una fecha inválida no se rechaza sola en ninguna comparación
+  // (NaN < x es falso): sin esta puerta, el aviso se «programaba» con
+  // un disparador imposible y el anterior quedaba cancelado.
+  if (!Number.isFinite(at.getTime())) {
+    return false;
+  }
   // FIX 2026-10-09 (N4): rechazar fechas pasadas. Un trigger DATE en el
   // pasado tiene comportamiento indefinido según el backend. Un aviso que
   // se repite no tiene «pasado»: solo importan su hora y su día.

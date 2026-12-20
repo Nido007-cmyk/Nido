@@ -118,6 +118,20 @@ describe("auditoría 2026-12-15 (MF3): un disparador que no vale no borra el avi
   });
 });
 
+describe("S11: una fecha inválida no se programa ni cancela el aviso anterior", () => {
+  it("con una Date inválida devuelve false sin tocar el lado nativo", async () => {
+    const ok = await scheduleReminderNotification("r1", "pagar", new Date(NaN));
+    expect(ok).toBe(false);
+    expect(mocks.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+    expect(mocks.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+  it("también con repetición: la hora de una fecha inválida es NaN", async () => {
+    const ok = await scheduleReminderNotification("r1", "pagar", new Date("no es una fecha"), "day");
+    expect(ok).toBe(false);
+    expect(mocks.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+});
+
 describe("cancelReminderNotification", () => {
   it("cancela por identificador", async () => {
     await cancelReminderNotification("r9");

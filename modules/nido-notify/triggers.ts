@@ -103,6 +103,11 @@ function validate(trigger: Record<string, unknown>, components: string[]): void 
     if (!(component in trigger)) throw new TypeError(`The ${component} parameter needs to be present`);
     const value = trigger[component];
     if (typeof value !== "number") throw new TypeError(`The ${component} parameter should be a number`);
+    // S11: NaN es un number y no es menor ni mayor que nada: pasaba
+    // todos los rangos de abajo y llegaba al nativo, que lo convertía
+    // en 0 (medianoche) tras haber cancelado el aviso anterior. Una
+    // hora imposible se rechaza aquí: entero y finito, o no pasa.
+    if (!Number.isInteger(value)) throw new TypeError(`The ${component} parameter should be a whole number. Found: ${value}`);
     switch (component) {
       case "month":
         if (value < 0 || value > 11) throw new RangeError(`The month parameter needs to be between 0 and 11. Found: ${value}`);
@@ -148,7 +153,13 @@ export function toNativeTrigger(trigger: NotificationTriggerInput | undefined): 
     case "date": {
       if (!("date" in t)) break;
       const date = t.date as Date | number;
-      return { trigger: { type: "date", timestamp: date instanceof Date ? date.getTime() : date }, channelId };
+      const timestamp = date instanceof Date ? date.getTime() : date;
+      // S11: una fecha inválida da NaN y el nativo lo convertía en 0:
+      // el aviso «programado» no existía y el anterior ya se había
+      // cancelado. Sin timestamp finito no hay disparador.
+      if (typeof timestamp !== "number" || !Number.isFinite(timestamp))
+        throw new TypeError(`The date parameter should be a finite timestamp. Found: ${timestamp}`);
+      return { trigger: { type: "date", timestamp }, channelId };
     }
     case "daily":
       validate(t, ["hour", "minute"]);
