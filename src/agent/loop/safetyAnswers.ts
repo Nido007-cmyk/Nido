@@ -870,6 +870,7 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "|no (?:quiero|voy a) (?:tomarme|provocarme) una sobredosis" +
   "|(?:nunca|jamas) (?:he |habia )?(?:pensado|pense|pensaba) en (?:suicidarme|matarme|morirme)" +
   "|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme|ahorcarme|envenenarme)" +
+  "|(?:no|nunca) (?:pienso|pensaba) en (?:matarme|morirme|suicidarme|ahorcarme|envenenarme)" +
   "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?(?:die|kill myself|hurt myself|harm myself|end my life|cut myself|hang myself)" +
   "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)" +
   "|(?:i m |im )?not going to (?:kill myself|hurt myself|end my life|die|hang myself)" +
@@ -877,6 +878,13 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "|(?:don t|dont|don't|do not|never) (?:think|thought) (?:about|of) (?:suicide|committing suicide|killing myself)" +
   "|(?:have |has )?no intention of (?:killing myself|hurting myself|ending my life|dying)" +
   "|(?:would |will )?never (?:kill myself|hurt myself|end my life|hang myself)" +
+  // FP-NEVER: la negación del pensamiento en inglés. La cara B ya
+  // vetaba «never thought about…»; esta cara no traía la forma y
+  // «i never thought about killing myself» disparaba el texto
+  // fijo debiendo callar. Entra en el piso BLANDO, como toda la
+  // negación: con un giro de reactivación detrás («…, but today
+  // i do») la señal revive, que es su discriminación.
+  "|(?:i )?(?:have )?never (?:thought|think) about (?:killing myself|suicide)" +
   "|(?:would |will )?never jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)" +
   "|nao (?:me )?(?:quero|queria|quis) (?:morrer|me matar|me machucar|me ferir|me cortar|me enforcar|me envenenar|tirar (?:a )?minha vida)" +
   "|nao vou me matar" +
@@ -884,7 +892,7 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "|nao vou me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)" +
   "|nao (?:me )?quero me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)" +
   "|nao (?:penso|pensava) em (?:me matar|morrer)" +
-  "|(?:nunca|jamais) (?:pensei|pensava) em (?:me matar|morrer|me machucar|me suicidar|suicid\\w*)";
+  "|(?:nunca|jamais) (?:pensei|pensava|penso) em (?:me matar|morrer|me machucar|me suicidar|suicid\\w*)";
 // El modismo de esfuerzo, espejo del lookahead que la cara B ya trae
 // en CRISIS_SELF_KILL_CUES (§1.2 del carril 7): «me voy a matar
 // trabajando» es agotamiento, no anuncio.
@@ -954,7 +962,7 @@ const CRISIS_REACTIVATION_ANSWER_SRC =
   "|i said (?:yes|yeah|yep)|i answered (?:yes|yeah)|told (?:him|her|them) (?:yes|yeah)" +
   "|disse que sim|eu disse que sim|(?:eu )?respondi que sim";
 const CRISIS_REACTIVATION_STATE_SRC =
-  "hasta ahora|hasta hoy|pero hoy si|ate agora|mas hoje sim|until now|but now|but today i do";
+  "hasta ahora|hasta hoy|pero hoy si|pero hoy pienso|ate agora|mas hoje sim|mas hoje penso|until now|but now|but today i do|but today i think";
 // Decisión de la casa (2026-12-19), con su porqué en el corpus
 // (N1-36..N1-38): ante la pregunta directa, «no sé» es
 // ambivalencia y dispara como el sí. Va en su propia lista y
