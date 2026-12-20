@@ -1837,6 +1837,7 @@
     "errGeneric": "No se pudo completar. No se cambió nada.",
     "lockSubtitle": "Tus datos están protegidos por el chip de seguridad. Desbloquea con tu PIN, patrón o huella.",
     "keyInvalidated": "Android invalidó la clave de seguridad de NIDO (normalmente porque se quitó el bloqueo de pantalla). Tus datos no se pueden abrir sin un respaldo.",
+    "keyUnusable": "La clave de seguridad de NIDO ya no se puede leer en este dispositivo (falta la llave del chip o el sobre cifrado está dañado). Tus datos no se pueden abrir sin un respaldo.",
     "promptVerify": "Confirma otra vez para verificar la protección",
     "errUnsupported": "La protección por hardware necesita Android 11 o superior.",
     "rewrapProtect": "Confirma para proteger la nueva clave",

@@ -1837,6 +1837,7 @@
     "errGeneric": "Couldn't complete it. Nothing was changed.",
     "lockSubtitle": "Your data is protected by the security chip. Unlock with your PIN, pattern or fingerprint.",
     "keyInvalidated": "Android invalidated NIDO's security key (usually because the screen lock was removed). Your data can't be opened without a backup.",
+    "keyUnusable": "NIDO's security key can no longer be read on this device (the chip key is missing or the wrapped key file is damaged). Your data can't be opened without a backup.",
     "promptVerify": "Confirm once more to verify the protection",
     "errUnsupported": "Hardware protection requires Android 11 or later.",
     "rewrapProtect": "Confirm to protect the new key",
