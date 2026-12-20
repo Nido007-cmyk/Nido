@@ -401,7 +401,7 @@ async function writeRestoreMarker(startedAt: string): Promise<void> {
 async function clearRestoreMarker(): Promise<void> {
   const uri = await restoreMarkerUri();
   if (!uri) return;
-  await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+  await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined); // silencio-justificado: borrar el marcador es de mejor esfuerzo; si falla, el barrido lo trata como restauración no confirmada y ofrece la vuelta atrás
 }
 
 async function restoreMarkerIn(names: string[]): Promise<boolean> {
