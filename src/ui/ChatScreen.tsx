@@ -244,9 +244,9 @@ export function ChatScreen({
           cancelLabel: tRef.current("common.close"),
           confirmLabel: tRef.current("settings.versionReset"),
         }).catch(() => false);
-        if (reset) await clearSettings().catch(() => {});
+        if (reset) await clearSettings().catch(() => {}); // silencio-justificado: el restablecimiento es de mejor esfuerzo desde el aviso; si falla, el marcador y el aviso quedan para el próximo arranque
       })
-      .catch(() => {});
+      .catch(() => {}); // silencio-justificado: el aviso de versión es de mejor esfuerzo; si la lectura del marcador falla, la lectura de ajustes sigue degradada y segura
     return () => {
       alive = false;
     };
