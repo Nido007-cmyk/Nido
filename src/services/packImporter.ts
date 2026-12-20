@@ -108,6 +108,18 @@ export type PackImportOutcome =
   | { status: "rejected"; reason: PackImportRejectionReason };
 
 const corpusUri = () => `${FileSystem.documentDirectory}${CORPUS_DIR}`;
+/**
+ * D-17: the on-disk URI of an imported pack file. The name comes from
+ * whoever handed over the file, and it used to be built raw into the
+ * URI: a name with '#' or '?' is cut at that character by the native
+ * Uri.parse, so the pack landed, was read and was deleted at a
+ * different address than every check looked at, and a '%' could decode
+ * into another name. Percent-encoding the name segment makes the URI
+ * name exactly the file name. Ordinary names (letters, digits, '.',
+ * '-', '_') encode to themselves, so packs already on disk keep the
+ * URI they have always had.
+ */
+export const packFileUri = (filename: string) => `${corpusUri()}${encodeURIComponent(filename)}`;
 /** The id knowledgePacks() gives a non-catalog pack file (packs.ts). */
 const localPackId = (filename: string) => `local-${filename.replace(/\.sqlite$/, "")}`;
 
@@ -169,7 +181,7 @@ export async function verifiedImportedPacks(): Promise<Map<string, { name: strin
   const out = new Map<string, { name: string; origin: PackOrigin }>();
   for (const [filename, record] of Object.entries(registry)) {
     if (catalogEntryForFilename(filename)) continue;
-    const info = await FileSystem.getInfoAsync(`${corpusUri()}${filename}`).catch(() => null);
+    const info = await FileSystem.getInfoAsync(packFileUri(filename)).catch(() => null);
     if (!info?.exists || info.isDirectory) continue;
     const state = await packFileState(importedPackModel(filename, record)).catch(() => "unusable" as const);
     if (state !== "current") continue;
@@ -192,13 +204,13 @@ export async function listImportedPacks(): Promise<ImportedPackItem[]> {
   const items: ImportedPackItem[] = [];
   for (const [filename, record] of Object.entries(registry)) {
     if (catalogEntryForFilename(filename)) continue;
-    const info = await FileSystem.getInfoAsync(`${corpusUri()}${filename}`).catch(() => null);
+    const info = await FileSystem.getInfoAsync(packFileUri(filename)).catch(() => null);
     if (!info?.exists || info.isDirectory) continue;
     // 0.1.87: la huella de embeddings del pack, de su propia meta,
     // para el aviso de otro modelo en la superficie. Una meta
     // ilegible deja el campo vacío y el aviso calla: no se afirma
     // un desajuste que no se puede leer.
-    const meta = await readPackMeta(`${corpusUri()}${filename}`).catch(() => null);
+    const meta = await readPackMeta(packFileUri(filename)).catch(() => null);
     const embeddingModelSha256 = meta ? summarizePackMeta(meta)?.embeddingModelSha256 : undefined;
     items.push({
       filename,
@@ -391,7 +403,7 @@ async function importPackFromFileCore(
   // bytes under the same file name replace the old pack (an updated
   // edition), after the same confirmation as any import.
   const registry = await readImportedPacks();
-  const targetUri = `${corpusUri()}${filename}`;
+  const targetUri = packFileUri(filename);
   const targetInfo = await FileSystem.getInfoAsync(targetUri).catch(() => null);
   const existing = registry[filename];
   if (existing && targetInfo?.exists && sameSha(existing.sha256, fileSha256)) {
@@ -458,7 +470,7 @@ export async function removeImportedPack(filename: string): Promise<void> {
   await closePack(model.id).catch(() => {});
   if (model.id !== localPackId(filename)) await closePack(localPackId(filename)).catch(() => {});
   await deletePackIndexes(model).catch(() => {});
-  await FileSystem.deleteAsync(`${corpusUri()}${filename}`, { idempotent: true });
+  await FileSystem.deleteAsync(packFileUri(filename), { idempotent: true });
   await clearInstallRecord(model.id).catch(() => {});
   if (model.id !== localPackId(filename)) await clearInstallRecord(localPackId(filename)).catch(() => {});
   const registry = await readImportedPacks();

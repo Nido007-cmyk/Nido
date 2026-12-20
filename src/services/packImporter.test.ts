@@ -209,7 +209,7 @@ vi.mock("../rag/packs", () => ({
 }));
 vi.mock("../rag/vectorIndex", () => ({ deletePackIndexes: async () => {} }));
 
-import { importPackFromFile, listImportedPacks, removeImportedPack, verifiedImportedPacks } from "./packImporter";
+import { importPackFromFile, listImportedPacks, packFileUri, removeImportedPack, verifiedImportedPacks } from "./packImporter";
 import { resetInstallReconcileForTests } from "../models/modelTrust";
 
 // ---------------------------------------------------------------------------
@@ -573,5 +573,26 @@ describe("auditoría 2026-12-15 (MS3): las copias del selector no se quedan en l
     expect(out).toEqual({ status: "rejected", reason: "missing-manifest" });
     expect(h.files.has(pack)).toBe(false);
     expect(h.files.has(other)).toBe(false);
+  });
+});
+
+describe("packFileUri (D-17)", () => {
+  it("un nombre ordinario conserva la URI de siempre, byte a byte", () => {
+    expect(packFileUri("salvora-emergencias-casa.sqlite")).toBe(
+      "file:///docs/corpus/salvora-emergencias-casa.sqlite"
+    );
+    expect(packFileUri("nido-esencial.sqlite")).toBe("file:///docs/corpus/nido-esencial.sqlite");
+  });
+
+  it("los caracteres que Uri.parse cortaría o decodificaría van codificados", () => {
+    expect(packFileUri("pack #1.sqlite")).toBe("file:///docs/corpus/pack%20%231.sqlite");
+    expect(packFileUri("pack?.sqlite")).toBe("file:///docs/corpus/pack%3F.sqlite");
+    expect(packFileUri("pack%20falso.sqlite")).toBe("file:///docs/corpus/pack%2520falso.sqlite");
+    expect(packFileUri("guía #2?.sqlite")).toBe(
+      `file:///docs/corpus/${encodeURIComponent("guía #2?.sqlite")}`
+    );
+    // Y la URI codificada, decodificada, nombra exactamente el fichero.
+    const uri = packFileUri("pack #1.sqlite");
+    expect(decodeURIComponent(uri.slice("file:///docs/corpus/".length))).toBe("pack #1.sqlite");
   });
 });
