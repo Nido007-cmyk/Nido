@@ -21,7 +21,7 @@ import {
   type HandsFreeTurn,
 } from "../../voice/handsFree";
 import { cancelListening, startListening } from "../../voice/VoiceInput";
-import { speakAloud, stopSpeaking } from "../../voice/tts";
+import { speakAloud, speakGeneration, stopSpeaking, whenSpeechIdle } from "../../voice/tts";
 
 export const HANDS_FREE_KEEP_AWAKE_TAG = "nido-hands-free";
 
@@ -112,7 +112,21 @@ export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptio
       },
       cancelListen: cancelListening,
       submit: (text) => submitRef.current(text),
-      speak: (text) => new Promise<void>((resolve) => void speakAloud(text, resolve)),
+      speak: async (text) => {
+        // V-3: si otra lectura corta la del bucle (su onEnd salta
+        // igual al pararse el motor), la escucha no se abre hasta
+        // que esa otra lectura acabe: antes el bucle daba su
+        // lectura por terminada y escuchaba con la otra sonando.
+        let cutByNewer = false;
+        await new Promise<void>((resolve) => {
+          const gen0 = speakGeneration();
+          void speakAloud(text, () => {
+            cutByNewer = speakGeneration() > gen0;
+            resolve();
+          });
+        });
+        if (cutByNewer) await whenSpeechIdle();
+      },
       stopSpeaking,
       notice: (key) => noticeRef.current(`chatScreen.handsFree.notice.${key}`),
       prepareToListen: makeRoomForListening,

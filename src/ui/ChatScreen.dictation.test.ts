@@ -47,6 +47,12 @@ describe("0.1.128 — H-1: el chat sabe que se dicta y cierra envío y foto", ()
     expect(chat).toContain("disabled={!ready || dictating || (!input.trim() && !pendingPhoto)}");
   });
 
+  it("V-3: «Escuchar» no compite con el modo conversación", () => {
+    const tl = chat.slice(chat.indexOf("const toggleListen = useCallback"), chat.indexOf("const toggleListen = useCallback") + 700);
+    expect(tl).toContain("if (handsFreeStateRef.current !== \"idle\") return;");
+    expect(chat).toContain("handsFreeActive: handsFree.state !== \"idle\"");
+  });
+
   it("el aviso de caída por memoria es distinto del de fallo de Whisper", () => {
     expect(button).toContain('event.stage === "memory"');
     expect(button).toContain('t("voiceInputAlert.fallbackMemoryMessage")');

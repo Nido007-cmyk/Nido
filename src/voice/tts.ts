@@ -200,15 +200,48 @@ export function splitForSpeech(text: string, max: number = SPEECH_CHUNK_CHARS): 
 /** Sube con cada lectura y con cada «parar»: lo que se prepara y ve otro número, no suena. */
 let speakGen = 0;
 
+/**
+ * V-3: ¿hay una lectura sonando (la de la generación vigente)? El
+ * bucle de manos libres lo necesita: si otra lectura corta la
+ * suya, su onEnd salta igual, y sin esta espera abría la escucha
+ * con la otra lectura aún sonando.
+ */
+let speechBusy = false;
+let speechIdleWaiters: Array<() => void> = [];
+
+function noteSpeechIdle(): void {
+  speechBusy = false;
+  const waiters = speechIdleWaiters;
+  speechIdleWaiters = [];
+  for (const resolve of waiters) resolve();
+}
+
+/** La generación de lectura vigente (V-3). */
+export function speakGeneration(): number {
+  return speakGen;
+}
+
+/** Resuelve cuando la lectura vigente termina (o ya, si no suena ninguna). */
+export function whenSpeechIdle(): Promise<void> {
+  if (!speechBusy) return Promise.resolve();
+  return new Promise((resolve) => {
+    speechIdleWaiters.push(resolve);
+  });
+}
+
 export async function speakAloud(
   text: string,
   onEnd?: () => void,
   opts: { systemVoiceOnly?: boolean; onVoice?: (v: VoiceUsed) => void } = {},
 ): Promise<void> {
   let ended = false;
+  const genRef = { current: 0 };
   const end = () => {
     if (ended) return;
     ended = true;
+    // Solo el fin de la lectura vigente libera a los que esperan
+    // (V-3): el fin de una lectura cortada no marca reposo.
+    if (genRef.current !== 0 && genRef.current === speakGen) noteSpeechIdle();
     onEnd?.();
   };
   const clean = cleanForSpeech(text);
@@ -217,6 +250,8 @@ export async function speakAloud(
     return;
   }
   const gen = ++speakGen;
+  genRef.current = gen;
+  speechBusy = true;
   const lang = readingLanguage(clean, i18n.language);
   const report = (v: Omit<VoiceUsed, "lang">) => {
     try {
@@ -302,6 +337,7 @@ export async function speakAloud(
 /** Detiene la lectura en curso, sea con Kokoro o con la voz del sistema. */
 export function stopSpeaking(): void {
   speakGen++;
+  noteSpeechIdle();
   Speech.stop().catch(() => {});
   kokoro.stop().catch(() => {}); // silencio-justificado: como Speech.stop de arriba, parar es de mejor esfuerzo
 }
