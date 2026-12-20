@@ -309,6 +309,8 @@ export function PlacesCard({
 export function SearchCard({
   places,
   streets,
+  hasPlaces = true,
+  hasStreets = true,
   fix,
   lang,
   onNeedStreets,
@@ -316,6 +318,10 @@ export function SearchCard({
 }: {
   places: readonly Place[];
   streets: ReadonlyArray<{ name: string; lat: number; lon: number }>;
+  /** M-108: el pack abierto trae lugares (su metadata lo dice). */
+  hasPlaces?: boolean;
+  /** M-108: el pack abierto trae red de calles (su metadata lo dice). */
+  hasStreets?: boolean;
   fix: { latitude: number; longitude: number } | null;
   lang: DisplayLang;
   onNeedStreets?: () => void;
@@ -325,10 +331,15 @@ export function SearchCard({
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [q, setQ] = useState("");
+  // M-108: se busca solo en la fuente que el pack trae; la que falta
+  // da cero aciertos por construcción y el «no hay nada» vuelve a ser
+  // verdad de lo buscado.
+  const effPlaces = hasPlaces ? places : [];
+  const effStreets = hasStreets ? streets : [];
   const hits = useMemo(
     () =>
-      searchMap(q, places, streets, (k) => t(`mapScreen.poi.${k}`), fix ? { lat: fix.latitude, lon: fix.longitude } : null),
-    [q, places, streets, fix?.latitude, fix?.longitude, t],
+      searchMap(q, effPlaces, effStreets, (k) => t(`mapScreen.poi.${k}`), fix ? { lat: fix.latitude, lon: fix.longitude } : null),
+    [q, effPlaces, effStreets, fix?.latitude, fix?.longitude, t],
   );
   return (
     <View style={styles.card} testID="map-search">

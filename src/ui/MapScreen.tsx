@@ -322,10 +322,12 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       </View>
 
       <ScrollView ref={scrollRef} contentContainerStyle={styles.body}>
-        {pack ? (
+        {pack && (pack.meta.poiCount != null || pack.meta.graphVersion != null) ? (
           <SearchCard
             places={places}
             streets={streets}
+            hasPlaces={pack.meta.poiCount != null}
+            hasStreets={pack.meta.graphVersion != null}
             fix={fix}
             lang={lang}
             onNeedStreets={() => {

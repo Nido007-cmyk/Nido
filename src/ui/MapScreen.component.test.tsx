@@ -240,6 +240,35 @@ describe("MapScreen · G-M5", () => {
     alertSpy.mockRestore();
   });
 
+  it("M-108: un pack sin lugares ni calles no ofrece la búsqueda; la nota de pack viejo queda", async () => {
+    mockCatalog.push(asset("pack-viejo", "Pack Viejo"));
+    mockPresent.set("pack-viejo", true);
+    mockPackDoubles.set("pack-viejo", {
+      id: "pack-viejo",
+      meta: meta({ poiCount: null, graphVersion: null }),
+      placesList: [],
+    });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.queryByTestId("map-search")).toBeNull();
+    expect(screen.getByText("mapScreen.places.oldPack")).toBeTruthy();
+  });
 
+  it("M-108: un pack solo con lugares enseña la búsqueda y su «no hay nada» es verdad", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", {
+      id: "pack-a",
+      meta: meta({ poiCount: 2, graphVersion: null }),
+      placesList: [{ kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 }],
+    });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.getByTestId("map-search")).toBeTruthy();
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), "zz");
+    });
+    expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
+  });
 
 });
