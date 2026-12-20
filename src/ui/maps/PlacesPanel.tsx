@@ -123,6 +123,11 @@ export function GuideCard({
   const aim = (() => {
     if (!fix || !near) return null;
     if (routed) {
+      // M-109 (defensa): una ruta sin puntos no tiene «adelante» que
+      // leer — la flecha señala al lugar, como sin ruta. findRoute ya
+      // no las produce; esto blinda contra cualquier ruta construida
+      // por otro camino.
+      if (routed.route.points.length === 0) return near;
       const ahead = routed.route.points.find((q) => q.at > routed.p.along + 15) ?? routed.route.points[routed.route.points.length - 1];
       return nearestPlaces([{ kind: target.kind, name: "", lat: ahead.lat, lon: ahead.lon }], fix.latitude, fix.longitude, { limit: 1 })[0];
     }

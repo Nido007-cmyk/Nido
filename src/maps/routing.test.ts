@@ -139,6 +139,21 @@ describe("pegar a la calle", () => {
 });
 
 describe("findRoute", () => {
+  it("M-109: origen y destino pegados al mismo vértice por dos lados: nunca una ruta sin puntos", () => {
+    const { g, adj, idx } = setup();
+    const v = at(2, 2);
+    // A ~5 mm al oeste del vértice, sobre la Calle 2; y a ~5 mm al sur,
+    // sobre la Avenida 2. Los dos tramos parciales miden menos de 1 cm:
+    // el filtro viejo dejaba la lista vacía y assemble devolvía una
+    // ruta con points = [] (routeProgress con offM infinito y
+    // GuideCard leyendo un punto inexistente).
+    const a = snapToStreet(g, idx, v.lat, v.lon - 5e-8, "foot")!;
+    const b = snapToStreet(g, idx, v.lat - 4e-8, v.lon, "foot")!;
+    expect(a.edge).not.toBe(b.edge);
+    const r = findRoute(g, adj, a, b, "foot");
+    expect(r === null || (r.points.length >= 2 && r.meters >= 0)).toBe(true);
+    if (r) expect(Number.isFinite(routeProgress(r, v.lat, v.lon).offM)).toBe(true);
+  });
 
   it("de una esquina a la opuesta: distancia de Manhattan y llegada", () => {
     const { g, adj, idx } = setup();
