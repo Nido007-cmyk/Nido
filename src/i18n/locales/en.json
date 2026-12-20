@@ -2153,6 +2153,20 @@
               "At the very bottom, “$t(guideLibrary.open)” opens any guide from the installed packs, whole, as a document."
             ],
             "tip": "Reading a guide uses no internet and doesn't load the AI model: it works even before you've downloaded one."
+          },
+          {
+            "id": "maps",
+            "title": "Map and compass",
+            "what": "A map of your area that lives on the phone: you download it once and it works with no connection, with your position from the GPS and the places of help marked on it. Your position is never sent or saved.",
+            "steps": [
+              "Open the menu in the chat and tap “$t(chatScreen.drawerItems.map)”. If you have no map yet, the GPS and the compass already work; the map itself comes from a download.",
+              "Lower down on that same screen, the “$t(mapScreen.packs.title)” card downloads a map once, with its size. The one that covers where you are says so, and a downloaded map opens with “$t(mapScreen.packs.use)”.",
+              "The legend is on the same screen: scroll down past the map and the compass card and you'll find the “$t(mapScreen.legend.title)” card. It says what each mark means: the blue dot is you and the way you're facing, the red ring is the place you're going to, and each kind of place (hospital, pharmacy, water…) comes with the drawing the map gives it. In maps from earlier versions the points only have a color, and the card itself says so.",
+              "Under the map, “$t(mapScreen.places.title)” lists the nearest help points by kind, each with its distance and its direction. Tap “$t(mapScreen.places.go)” on one and the guide card opens at the top of the screen.",
+              "The guide card shows a big arrow that turns with the compass and the distance left and, when the map brings the street network, the turns street by street: choose “$t(mapScreen.route.mode.foot)” or “$t(mapScreen.route.mode.car)” and, if you want, turn on “$t(mapScreen.route.voice)” to hear them. “$t(mapScreen.guide.show)” centers the place on the map and “$t(mapScreen.guide.stop)” ends the guide.",
+              "You can also search from the field at the top of the screen (a kind of place, a name or a street) or press and hold a spot on the map to go there. When the map has no street network, the arrow guides you in a straight line and the card says so."
+            ],
+            "tip": "Distances in the places list are in a straight line: to arrive, follow the streets drawn on the map. The compass rose sits on the corner of the map, and “$t(mapScreen.action.recenter)” brings you back to your position."
           }
         ]
       },

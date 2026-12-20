@@ -2153,6 +2153,20 @@
               "Abajo del todo, «$t(guideLibrary.open)» abre cualquier guía de los paquetes instalados, entera, como un documento."
             ],
             "tip": "Leer una guía no usa internet ni carga el modelo de IA: funciona aunque todavía no hayas descargado ninguno."
+          },
+          {
+            "id": "maps",
+            "title": "Mapa y brújula",
+            "what": "Un mapa de tu zona que vive en el teléfono: lo descargas una vez y funciona sin conexión, con tu posición del GPS y los lugares de ayuda marcados. Tu posición no se envía ni se guarda.",
+            "steps": [
+              "Abre el menú en el chat y toca «$t(chatScreen.drawerItems.map)». Si aún no tienes ningún mapa, el GPS y la brújula ya funcionan; el mapa en sí llega con una descarga.",
+              "Más abajo en esa misma pantalla, la tarjeta «$t(mapScreen.packs.title)» descarga un mapa una sola vez, con su tamaño. El que cubre dónde estás lo dice, y un mapa descargado se abre con «$t(mapScreen.packs.use)».",
+              "La leyenda está en la misma pantalla: baja más allá del mapa y de la tarjeta de la brújula y encontrarás la tarjeta «$t(mapScreen.legend.title)». Dice qué significa cada marca: el punto azul eres tú y hacia dónde miras, el aro rojo es el lugar al que vas, y cada clase de lugar (hospital, farmacia, agua…) viene con el dibujo que el mapa le da. En los mapas de versiones anteriores los puntos solo tienen color, y la propia tarjeta lo dice.",
+              "Debajo del mapa, «$t(mapScreen.places.title)» lista los puntos de ayuda más cercanos por clase, cada uno con su distancia y su dirección. Toca «$t(mapScreen.places.go)» en uno y la tarjeta de guía se abre arriba de la pantalla.",
+              "La tarjeta de guía enseña una flecha grande que gira con la brújula y la distancia que queda y, cuando el mapa trae la red de calles, los giros calle a calle: elige «$t(mapScreen.route.mode.foot)» o «$t(mapScreen.route.mode.car)» y, si quieres, enciende «$t(mapScreen.route.voice)» para oírlos. «$t(mapScreen.guide.show)» centra el lugar en el mapa y «$t(mapScreen.guide.stop)» termina la guía.",
+              "También puedes buscar desde el campo de arriba de la pantalla (una clase de lugar, un nombre o una calle) o mantener pulsado un punto del mapa para ir allí. Cuando el mapa no trae red de calles, la flecha te guía en línea recta y la tarjeta lo dice."
+            ],
+            "tip": "Las distancias de la lista de lugares son en línea recta: para llegar, sigue las calles dibujadas en el mapa. La rosa de la brújula va en la esquina del mapa, y «$t(mapScreen.action.recenter)» te devuelve a tu posición."
           }
         ]
       },

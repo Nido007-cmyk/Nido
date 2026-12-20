@@ -91,6 +91,23 @@ function routeOf(text: string, lang: Lang): GuideRoute | "selfKnowledge" | "none
   return "none";
 }
 
+describe("I-16 · la lección del mapa existe en el catálogo y en los tres idiomas", () => {
+  it("knowledge.maps cierra el módulo de conocimiento y trae título, qué es, 6 pasos y consejo", () => {
+    const knowledge = GUIDE_MODULES.find((m) => m.id === "knowledge")!;
+    expect(knowledge.lessons[knowledge.lessons.length - 1].id).toBe("maps");
+    for (const lang of ["es", "en", "pt"] as Lang[]) {
+      const g = guideOf(lang);
+      const mod = g.modules.find((m) => m.id === "knowledge")!;
+      const lesson = mod.lessons[mod.lessons.length - 1];
+      expect(lesson.id).toBe("maps");
+      expect(lesson.title.length).toBeGreaterThan(0);
+      expect(lesson.what.length).toBeGreaterThan(0);
+      expect((lesson.steps ?? []).length).toBe(6);
+      expect(lesson.tip ?? "").not.toBe("");
+    }
+  });
+});
+
 describe("user guide — same structure in every language", () => {
   for (const lang of ["es", "en", "pt"] as Lang[]) {
     it(`${lang}: modules and lessons match guideCatalog`, () => {

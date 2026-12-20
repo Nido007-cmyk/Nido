@@ -94,6 +94,10 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       { id: "linksFiles", tools: ["open_app", "read_picked_file", "analyze_table"], routes: ["tool:openLink", "tool:pickFile"] },
       // 0.1.117: la Biblioteca (paquetes, paquete firmado desde archivo, lector de guías).
       { id: "library" },
+      // 0.1.151: los mapas sin red (pantalla propia que se abre
+      // desde el menú del chat). Sin ejemplos de chat: es
+      // función de superficie, como library y packShare.
+      { id: "maps" },
     ],
   },
   {
