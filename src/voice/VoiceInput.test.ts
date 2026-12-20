@@ -55,15 +55,25 @@ vi.mock("../models/settings", () => ({
   getWhisperFailures: async () => null,
   setWhisperFailures: async () => {},
 }));
+const fsState = vi.hoisted(() => ({ names: [] as string[], deleted: [] as string[] }));
 vi.mock("expo-file-system/legacy", () => ({
   documentDirectory: "file:///docs/",
   cacheDirectory: "file:///cache/",
-  readDirectoryAsync: async () => [],
+  readDirectoryAsync: async () => fsState.names,
   getInfoAsync: async () => ({ exists: false }),
-  deleteAsync: async () => {},
+  deleteAsync: async (uri: string) => { fsState.deleted.push(uri); },
 }));
 
-import { END_GRACE_MS, startListening, type VoiceEvent } from "./VoiceInput";
+import { END_GRACE_MS, startListening, sweepDictationWavs, type VoiceEvent } from "./VoiceInput";
+
+describe("sweepDictationWavs (S15/V-13)", () => {
+  it("borra solo los WAV de dictado de la caché y deja lo demás", async () => {
+    fsState.names = ["dictation-123.wav", "foto.jpg", "dictation-9.wav", "notas.txt"];
+    fsState.deleted = [];
+    await sweepDictationWavs();
+    expect(fsState.deleted).toEqual(["file:///cache/dictation-123.wav", "file:///cache/dictation-9.wav"]);
+  });
+});
 
 /**
  * 0.1.125: startListening decide antes el motor (Whisper si su modelo

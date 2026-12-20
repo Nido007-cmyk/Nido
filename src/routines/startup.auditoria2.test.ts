@@ -55,6 +55,8 @@ vi.mock("../agent/memory/memoryStore", () => ({
   snapshot: async () => ({ facts: [] }),
 }));
 vi.mock("../agent/tools/handlers", () => ({ upcomingEventsForBriefing: async () => null }));
+const sweepSpy = vi.hoisted(() => ({ sweep: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("../voice/VoiceInput", () => ({ sweepDictationWavs: sweepSpy.sweep }));
 vi.mock("../models/settings", () => ({
   getDailySummaryEnabled: async () => false,
   getDisabledToolNames: async () => [],
@@ -69,6 +71,14 @@ beforeEach(() => {
   delivered = [];
   memoryNotReady = false;
   dueList = [{ id: "r1", text: "tomar la pastilla", repeat: null }];
+});
+
+describe("S15 (V-13) · el arranque barre los WAV de dictado", () => {
+  it("runStartupRoutines llama al barrido", async () => {
+    sweepSpy.sweep.mockClear();
+    await runStartupRoutines();
+    expect(sweepSpy.sweep).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("0.1.132 E-1 · el vencido ya entregado por el sistema no se re-avisa", () => {
