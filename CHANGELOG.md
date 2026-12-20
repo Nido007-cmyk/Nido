@@ -22,8 +22,8 @@ safer.
   crisis help, with your region's crisis line when an installed pack
   has it. Everyday sayings no longer raise the alarm ("me voy a
   matar trabajando", "voy a colgar mi mochila", "¿qué es el
-  suicidio?"). Every change is now checked against more than 13,000
-  test phrases. It still works with words only, on the phone, the
+  suicidio?"). Every change is now checked against a list of more than
+  13,000 phrases. It still works with words only, on the phone, the
   same on every phone.
 - **Large models install.** Models over 2 GB (Gemma 4 E2B) were
   rejected as damaged after the download finished. They are now
@@ -40,6 +40,10 @@ safer.
 - **The NIDO voice reads doses right** ("0,500 mg" is "cero coma cinco
   miligramos"), and with TalkBack a contact row says the name and the
   status.
+- **Copied coordinates stay private.** Copying your position on the
+  map, or a phrase from the list of requests NIDO did not understand,
+  marks it as sensitive and clears it from the clipboard after 60
+  seconds, like the backup key.
 
 ## 0.1.151-alpha - 2026-12-17
 

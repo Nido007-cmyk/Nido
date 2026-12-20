@@ -176,7 +176,7 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   en español, inglés y portugués, también cuando se anuncia una
   decisión, se nombra un método, se escribe como en el chat o la
   preocupación es por otra persona; y menos falsas alarmas con dichos
-  de todos los días. Comprobada con más de 13.000 frases de prueba en
+  de todos los días. Comprobada con una lista de más de 13.000 frases en
   cada cambio. Además, descargas más seguras de los modelos grandes y
   restauraciones más seguras.
 - **Auditoría de lo que hace cada función** (0.1.149): «tengo una

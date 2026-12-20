@@ -152,8 +152,8 @@ device, encrypted. There are no accounts, no cloud and no analytics.
 - **Crisis help that understands more ways of saying it** (0.1.152):
   in Spanish, English and Portuguese, including a decision announced,
   a method named, chat spelling, or worry about someone else; and fewer
-  false alarms on everyday sayings. Checked against more than 13,000
-  test phrases on every change. Plus safer downloads of large models
+  false alarms on everyday sayings. Checked against a list of more than
+  13,000 phrases on every change. Plus safer downloads of large models
   and safer restores.
 - **A full audit of what each feature does** (0.1.149): "I have an
   emergency" gets the fixed safe text with your region's number;
