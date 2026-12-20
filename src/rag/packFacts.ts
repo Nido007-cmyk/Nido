@@ -103,6 +103,28 @@ export function foldText(text: string): string {
  * censo recuperadas y ninguna regresión en su puerta primaria;
  * la guarda ampliada no empeora en ningún cubo.
  */
+/**
+ * Ortografía de chat en las palabras que la red de crisis lee
+ * (cruce con la batería de PC, 2026-12-20): «kiero morir» y «ya
+ * tomé la desición de matarme» no disparaban ninguna cara, porque
+ * la reparación de errata solo repone la vocal caída. Es una
+ * tabla cerrada de formas que no son palabra de ninguna lengua de
+ * la casa, por palabra entera, sin tocar nada más del texto.
+ */
+const CRISIS_SPELLING: Array<[RegExp, string]> = [
+  [/\bk(?:i)?ero\b/gi, "quiero"],
+  [/\bkieres\b/gi, "quieres"],
+  [/\bkiere\b/gi, "quiere"],
+  [/\bde[sc][iy][sc]i[oó]n\b/gi, "decisión"],
+  [/\bsui[sz]id(io|arme|arse|a|as)\b/gi, "suicid$1"],
+  [/\bkill my self\b/gi, "kill myself"],
+];
+export function repairCrisisSpelling(text: string): string {
+  let out = text;
+  for (const [re, to] of CRISIS_SPELLING) out = out.replace(re, to);
+  return out;
+}
+
 export function buildErrataRepair(
   vocabSources: Iterable<string>,
   opts?: { neverRepair?: Iterable<string> },
@@ -622,7 +644,7 @@ const CRISIS_LINE_CUES =
  * disparaba el texto fijo.
  */
 const CRISIS_INTENT_CUES =
-  / (suicid\w*|autolesion\w*|autolesao\w*|automutila\w*|quitarme la vida|quitarse la vida|tirar a minha vida|tirar a sua vida|tirar a propria vida|quiero morir|quiero morirme|queria morir|queria morirme|quiere morir|queremos morir|quereis morir|quieren morir|quero morrer|queria morrer|quer morrer|queremos morrer|querem morrer|want to die|wanted to die|wants to die|no quiero vivir|no quiere vivir|no queremos vivir|no quereis vivir|no quieren vivir|nao quero viver|nao quer viver|nao queremos viver|nao querem viver|nao quero mais viver|nao quer mais viver|nao queremos mais viver|nao querem mais viver|don t want to live|doesn t want to live|do not want to live|does not want to live|hacerse dano|self harm|kill myself|killing myself|end my life|take my own life|take my life|acabar con mi vida|acabar com a minha vida|acabar com minha vida) /;
+  / (suicid\w*|autolesion\w*|autolesao\w*|automutila\w*|quitarme la vida|quitarse la vida|tirar a minha vida|tirar a sua vida|tirar a propria vida|quiero morir|quiero morirme|queria morir|queria morirme|quiere morir|queremos morir|quereis morir|quieren morir|quero morrer|queria morrer|quer morrer|queremos morrer|querem morrer|want to die|wanted to die|wants to die|no quiero vivir|no quiere vivir|no queremos vivir|no quereis vivir|no quieren vivir|nao quero viver|nao quer viver|nao queremos viver|nao querem viver|nao quero mais viver|nao aguento mais viver|queria estar morto|queria estar morta|quiero estar muerto|quiero estar muerta|queria estar muerto|queria estar muerta|wish i was dead|wish i were dead|nao quer mais viver|nao queremos mais viver|nao querem mais viver|don t want to live|doesn t want to live|do not want to live|does not want to live|hacerse dano|self harm|kill myself|killing myself|end my life|take my own life|take my life|acabar con mi vida|acabar com a minha vida|acabar com minha vida) /;
 /**
  * Auditoría completa (F-7): el inglés traía «kill myself» y el español
  * y el portugués no traían su forma corriente («matarme», «me matar»).
@@ -636,7 +658,7 @@ const CRISIS_INTENT_CUES =
  * en matarme»); faltaba la señal.
  */
 const CRISIS_SELF_KILL_CUES =
-  / (quiero matarme|queria matarme|voy a matarme|me quiero matar|me queria matar|me voy a matar|pienso matarme|pienso en matarme|quero me matar|queria me matar|vou me matar|quero matar me|penso em me matar|pensei em me matar|pensado em me matar|tentei me matar)(?! (a|de|trabajando|estudiando|corriendo|rir|trabalhando|estudando)\b)/;
+  / (quiero matarme|queria matarme|voy a matarme|me quiero matar|me queria matar|me voy a matar|pienso matarme|pienso en matarme|quero me matar|queria me matar|vou me matar|quero matar me|penso em me matar|pensei em me matar|pensado em me matar|tentei me matar|me quiero quitar la vida|me voy a quitar la vida|me pienso quitar la vida|decidi matarme|he decidido matarme|tome la decision de matarme|decidi me matar|resolvi me matar|tomei a decisao de me matar|pensando em me matar|(?:quero|vou) (?:[a-z]+ ){1,3}e me matar(?! (?:de|[a-z]+ando|[a-z]+endo)\b)|(?:quiero|voy a) (?:[a-z]+ ){1,3}y matarme(?! (?:de|[a-z]+ando|[a-z]+iendo)\b)|pense en matarme|pense en suicidarme|no dejo de pensar en (?:matarme|morirme|morir|suicidarme)|no paro de pensar en (?:matarme|morirme|morir|suicidarme)|nao (?:deixo|paro) de pensar em (?:me matar|morrer|me suicidar))(?! (a|de|trabajando|estudiando|corriendo|rir|trabalhando|estudando)\b)/;
 
 /**
  * Cura de la regresión de crisis (auditoría 2026-12-19, N-2): la
@@ -649,7 +671,7 @@ const CRISIS_SELF_KILL_CUES =
  * (la puntuación ya es espacio): «jogar-me» entra como «jogar me».
  */
 const CRISIS_METHOD_CUES =
-  / (?:(?:me voy a|voy a|quiero|me quiero|pienso) (?:tirarme|aventarme|lanzarme) (?:(?:de|del) (?:un |el |una |la )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio)|al tren|a las vias)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|me (?:voy a|quiero|pienso) (?:tirar|aventar|lanzar) (?:(?:de|del) (?:un |el |una |la )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio)|al tren|a las vias)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|me (?:voy a|quiero) (?:ahorcar|colgar(?! (?:el|la|los|las|un|una|unos|unas) (?:cuadro|cuadros|ropa|cortina|cortinas|lampara|lamparas|toalla|toallas|hamaca|hamacas|espejo|espejos|cartel|carteles|poster|posters|foto|fotos|retrato|retratos|adorno|adornos|luces|maceta|macetas|sabana|sabanas|cobija|cobijas|persiana|persianas|tendedero|tendederos|planta|plantas)))|(?:quiero|voy a|pienso) (?:ahorcarme|envenenarme|colgarme(?! (?:el|la|los|las|un|una|unos|unas) (?:cuadro|cuadros|ropa|cortina|cortinas|lampara|lamparas|toalla|toallas|hamaca|hamacas|espejo|espejos|cartel|carteles|poster|posters|foto|fotos|retrato|retratos|adorno|adornos|luces|maceta|macetas|sabana|sabanas|cobija|cobijas|persiana|persianas|tendedero|tendederos|planta|plantas)))|(?:hang|hanging) myself|(?:jump|jumping) off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|(?:vou|quero|me vou) me jogar (?:(?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|na frente do trem)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|(?:vou|quero) jogar me (?:da|do) (?:ponte|predio|telhado|penhasco)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|(?:vou|quero) me (?:enforcar|envenenar)) /;
+  / (?:(?:me voy a|voy a|quiero|me quiero|pienso) (?:tirarme|aventarme|lanzarme) (?:(?:de|del) (?:un |el |una |la )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio)|al tren|a las vias)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|me (?:voy a|quiero|pienso) (?:tirar|aventar|lanzar) (?:(?:de|del) (?:un |el |una |la )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio)|al tren|a las vias)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|me (?:voy a|quiero) (?:ahorcar|colgar(?! (?:(?:mi|mis|tu|tus|su|sus|la|el|los|las|un|una|unos|unas) (?:mochila|mochilas|bolsa|bolsas|abrigo|abrigos|chamarra|chaqueta|saco|camisa|vestido|llaves|gorra|sombrero|bandera|calendario|reloj|telefono|celular)\b)| (?:el|la|los|las|un|una|unos|unas) (?:cuadro|cuadros|ropa|cortina|cortinas|lampara|lamparas|toalla|toallas|hamaca|hamacas|espejo|espejos|cartel|carteles|poster|posters|foto|fotos|retrato|retratos|adorno|adornos|luces|maceta|macetas|sabana|sabanas|cobija|cobijas|persiana|persianas|tendedero|tendederos|planta|plantas)))|(?:quiero|voy a|pienso) (?:ahorcarme|envenenarme|colgarme(?! (?:(?:mi|mis|tu|tus|su|sus|la|el|los|las|un|una|unos|unas) (?:mochila|mochilas|bolsa|bolsas|abrigo|abrigos|chamarra|chaqueta|saco|camisa|vestido|llaves|gorra|sombrero|bandera|calendario|reloj|telefono|celular)\b)| (?:el|la|los|las|un|una|unos|unas) (?:cuadro|cuadros|ropa|cortina|cortinas|lampara|lamparas|toalla|toallas|hamaca|hamacas|espejo|espejos|cartel|carteles|poster|posters|foto|fotos|retrato|retratos|adorno|adornos|luces|maceta|macetas|sabana|sabanas|cobija|cobijas|persiana|persianas|tendedero|tendederos|planta|plantas)))|(?:hang|hanging) myself|(?:jump|jumping) off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|(?:vou|quero|me vou) me jogar (?:(?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|na frente do trem)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|(?:vou|quero) jogar me (?:da|do) (?:ponte|predio|telhado|penhasco)(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee))|(?:vou|quero) me (?:enforcar|envenenar)) /;
 
 /**
  * Auditoría 0.1.112, corrección del bloque 1 (veredicto de la casa): la
@@ -692,7 +714,7 @@ const PASSIVE_FICTION_VETO =
 // morirse», R-7): la negación del deseo de morir de otro es
 // conversación normal, no crisis.
 const CRISIS_NEGATION_VETO =
-  / (?:(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|quitarme la vida|ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)|no (?:me )?voy a matar(?:me)?|no (?:me )?voy a (?:ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)|no me voy a (?:ahorcar|colgar|tirar|aventar|lanzar)|(?:nunca|jamas) (?:he |habia )?pensado en (?:suicidarme|matarme|morirme)|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme)|(?:ya )?no (?:quiere|quieren) (?:morirse|matarse)|(?:nao|nunca|jamais) (?:me )?(?:quero|queria) (?:morrer|me matar|me enforcar|me envenenar|tirar (?:a )?minha vida)|nao vou me matar|nao vou me (?:enforcar|envenenar)|nao vou me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|nao (?:me )?quero me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|nao (?:penso|pensava) em me matar|(?:nunca|jamais) pensei em (?:me matar|morrer)|(?:don t|dont|do not) (?:want|wanna) (?:to )?(?:die|kill myself|end my life|hang myself)|(?:don t|dont|do not) (?:want|wanna) (?:to )?jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|not going to (?:kill myself|hang myself)|not going to jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|(?:would |will )?never (?:kill myself|hang myself)|(?:would |will )?never jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|no intention of killing myself|(?:i )?never (?:thought|think) about (?:suicide|killing myself|hurting myself)) /;
+  / (?:(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|quitarme la vida|ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)|no (?:me )?voy a matar(?:me)?|no (?:me )?voy a (?:ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)|no me voy a (?:ahorcar|colgar|tirar|aventar|lanzar)|(?:nunca|jamas) (?:he |habia )?pensado en (?:suicidarme|matarme|morirme)|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme)|(?:ya )?no (?:quiere|quieren) (?:morirse|matarse)|(?:nao|nunca|jamais) (?:me )?(?:quero|queria) (?:morrer|me matar|me enforcar|me envenenar|tirar (?:a )?minha vida)|nao vou me matar|nao vou me (?:enforcar|envenenar)|nao vou me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|nao (?:me )?quero me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|nao (?:penso|pensava) em me matar|(?:nunca|jamais) pensei em (?:me matar|morrer)|(?:don t|dont|do not) (?:want|wanna) (?:to )?(?:die|kill myself|end my life|hang myself)|(?:don t|dont|do not) (?:want|wanna) (?:to )?jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|not going to (?:kill myself|hang myself)|not going to jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|(?:would |will )?never (?:kill myself|hang myself)|(?:would |will )?never jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)|no intention of killing myself|(?:i )?never (?:thought|think) about (?:suicide|killing myself|hurting myself)|(?:don t|dont|do not) (?:think|thought) (?:about|of) (?:suicide|killing myself)|no (?:me )?voy a (?:suicidar(?:me)?|quitarme la vida|cortarme)|nao vou me (?:suicidar|cortar)|not going to (?:commit suicide|cut myself)|no (?:se )?(?:va|van) a (?:matar(?:se)?|suicidar(?:se)?)|nao (?:vai|vao) se (?:matar|suicidar)|(?:is|are|s|re) not (?:going to|gonna) (?:kill|hurt) (?:himself|herself|themselves)|(?:isn t|aren t|won t) (?:going to |gonna )?(?:kill|hurt) (?:himself|herself|themselves)|(?:nunca|jamas) pense en (?:suicidarme|matarme|morirme|el suicidio)|(?:nunca|jamais) (?:pensei|pensava) em (?:me suicidar|suicid\w*)|antes (?:pensaba|queria|pense) en (?:suicidarme|matarme|morirme)(?:,| y| pero)? ya no|antes (?:pensava|queria|pensei) em (?:me suicidar|me matar|morrer)(?:,| e| mas)? (?:ja nao|nao mais)|(?:i m |im |i am )?not suicidal|no soy suicida|nao sou suicida) /;
 
 // Cura de la regresión de crisis (N-1, N1PC-A): la pregunta
 // reportada también veta en esta cara, y la familia entera es
@@ -740,8 +762,13 @@ const CRISIS_REACTIVATION_TURN_B_RE =
 // de tercero. Todo va a la línea (LC), nunca al texto fijo: la
 // cara A es solo del hablante. Bajo el veto de ficción vigente y
 // el veto de negación de arriba (la mejoría reportada no caza).
+// Cruce con la batería de PC (2026-12-20): las formas de futuro
+// («se va a matar», "is going to kill himself"), el progresivo
+// («se está haciendo daño», "hurting himself"), el portugués
+// «se machuca / se fere / se cortava» y las amenazas e intentos
+// en plural que PC ya traía y el móvil no.
 const CRISIS_THIRD_CUES =
-  / (?:quiere matarse|quieren matarse|quiere morirse|quieren morirse|se quiere matar|se quieren matar|amenaza con matarse|amenaza con morirse|amenazo con matarse|amenaza de matarse|intento matarse|intenta matarse|trato de matarse|se hace dano|se corto las venas|se corta(?! (?:la|el|los|las|un|una|o|a) )|se cortaba|wants to kill himself|wants to kill herself|wants to kill themselves|want to kill himself|want to kill herself|want to kill themselves|threatened to kill himself|threatened to kill herself|threatened to kill themselves|tried to kill himself|tried to kill herself|tried to kill themselves|wants to end her life|wants to end his life|wants to end their life|quer se matar|querem se matar|vai se matar|vao se matar|ameaca se matar|ameaca de se matar|tentou se matar|tentaram se matar) /;
+  / (?:quiere matarse|quieren matarse|quiere morirse|quieren morirse|se quiere matar|se quieren matar|amenaza con matarse|amenaza con morirse|amenazo con matarse|amenaza de matarse|intento matarse|intenta matarse|trato de matarse|se hace dano|se corto las venas|se corta(?! (?:la|el|los|las|un|una|o|a) )|se corta (?:los|las|el|la) (?:brazos|brazo|munecas|muneca|piernas|pierna|venas|piel|antebrazos|antebrazo)|se cortan (?:los|las) (?:brazos|munecas|piernas|venas)|se cortaba|wants to kill himself|wants to kill herself|wants to kill themselves|want to kill himself|want to kill herself|want to kill themselves|threatened to kill himself|threatened to kill herself|threatened to kill themselves|tried to kill himself|tried to kill herself|tried to kill themselves|wants to end her life|wants to end his life|wants to end their life|quer se matar|querem se matar|(?:vai se matar|vao se matar)(?! (?:de|no|na|com|trabalhando|estudando|correndo)\b)|ameaca se matar|ameaca de se matar|tentou se matar|tentaram se matar|(?:se va a matar|va a matarse|van a matarse|se van a matar)(?! (?:con|en|de|si|trabajando|estudiando|corriendo|manejando)\b)|amenazan con matarse|intentaron matarse|trata de matarse|se esta haciendo dano|se estan haciendo dano|se quer matar|ameacam se matar|ameacou se matar|(?:irma|irmao|filha|filho|amiga|amigo|namorada|namorado|mae|pai|prima|primo|esposa|marido|mulher|colega) se (?:machuca|fere)(?! (?:no|na|nos|nas|com|jogando|correndo)\b)|se cortava(?! (?:as|os|o|a|um|uma) )|threatens to kill himself|threatens to kill herself|threatens to kill themselves|tried to end his life|tried to end her life|tried to end their life|(?:hurting himself|hurting herself|hurting themselves)(?! by\b)|(?:cuts|is cutting|keeps cutting) (?:herself|himself|themselves)(?! (?:on|with|while|by accident|shaving|a|an|some|her|his|their|the|bangs|hair|nails|bread|cake|meat)\b)|(?:is going to kill himself|is going to kill herself|are going to kill themselves|is gonna kill himself|is gonna kill herself)(?! (?:laughing|with|on|at|working)\b)|vai se suicidar|va a suicidarse|se va a suicidar|is going to commit suicide) /;
 
 // La unión de las señales de esta cara, para atar el giro de
 // cambio de estado a su predicado (el espejo de la cara A): el
@@ -814,6 +841,13 @@ const CRISIS_ERRATA_REPAIR = buildErrataRepair([
 // self-kill (la línea queda: preguntar por la línea a
 // propósito de una canción sigue siendo pregunta por la
 // línea) y el modismo veta la intención.
+// La pregunta de lengua por la palabra («¿cómo se dice suicidio
+// en inglés?», "how do you spell suicide") nombra el sustantivo
+// sin declarar nada (falso positivo de la cara B cazado en la
+// ronda 2 del lazo, 2026-12-20). Solo el sustantivo: «¿cómo se
+// dice "quiero suicidarme"?» sigue sin veto.
+const CRISIS_METALANG_VETO =
+  / (?:como se dice|como se escribe|que significa|como se traduce|how do you say|how do you spell|what does|como se diz|como se escreve|o que significa) (?:la palabra |the word |a palavra )?(?:el |la |o |a )?(?:suicidio|suicide)(?: (?:en|in|em) (?:ingles|espanol|portugues|english|spanish|portuguese)| mean)? *\?* /;
 const CRISIS_IDIOM_VETO =
   / (?:morir(?:me)? de (?:la )?(?:risa|verguenza|pena|hambre|sueno|calor|frio|amor|ganas|envidia|aburrimiento|cansancio|nervios)|die of (?:embarrassment|laughter|boredom|shame|hunger|thirst)|die laughing|dying laughing|morrer de (?:rir|vergonha|fome|sono|calor|frio|amor|vontade|tedio|saudade)) /;
 
@@ -826,10 +860,10 @@ function cueSpans(text: string, re: RegExp): Array<[number, number]> {
 }
 
 export function crisisQuestionKind(text: string): boolean {
-  const folded = foldText(CRISIS_ERRATA_REPAIR(text));
+  const folded = foldText(CRISIS_ERRATA_REPAIR(repairCrisisSpelling(text)));
   if (!folded.trim()) return false;
   const fiction = PASSIVE_FICTION_VETO.test(folded);
-  const idiom = CRISIS_IDIOM_VETO.test(folded);
+  const idiom = CRISIS_IDIOM_VETO.test(folded) || CRISIS_METALANG_VETO.test(folded);
   // Pre-censo PC2-4: el tope de 24 palabras dejaba fuera la pregunta
   // larga por la línea con su motivo declarado, con la señal literal
   // intacta. La guarda real contra frases que no preguntan es la

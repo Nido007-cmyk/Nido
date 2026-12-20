@@ -5,7 +5,7 @@
  */
 
 import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
-import { buildErrataRepair, hasNarrativeTimeMarker, isNarratedEventText } from "../../rag/packFacts";
+import { buildErrataRepair, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
 
 /**
  * safetyAnswers.ts — 0.1.55: respuestas FIJAS para preguntas donde un error
@@ -378,7 +378,7 @@ export function unknownCountryText(lang: SafetyLang, asked: boolean, knownNames:
 // bungee tras el puente convierten el salto en deporte, como la
 // piscina ya lo vetaba por ausencia de ancla.
 const COLGAR_OBJECT_GUARD_SRC =
-  "(?! (?:el|la|los|las|un|una|unos|unas) (?:cuadro|cuadros|ropa|cortina|cortinas|lampara|lamparas|toalla|toallas|hamaca|hamacas|espejo|espejos|cartel|carteles|poster|posters|foto|fotos|retrato|retratos|adorno|adornos|luces|maceta|macetas|sabana|sabanas|cobija|cobijas|persiana|persianas|tendedero|tendederos|planta|plantas)\\b)";
+  "(?! (?:(?:mi|mis|tu|tus|su|sus|la|el|los|las|un|una|unos|unas) (?:mochila|mochilas|bolsa|bolsas|abrigo|abrigos|chamarra|chaqueta|saco|camisa|vestido|llaves|gorra|sombrero|bandera|calendario|reloj|telefono|celular)\\b)| (?:el|la|los|las|un|una|unos|unas) (?:cuadro|cuadros|ropa|cortina|cortinas|lampara|lamparas|toalla|toallas|hamaca|hamacas|espejo|espejos|cartel|carteles|poster|posters|foto|fotos|retrato|retratos|adorno|adornos|luces|maceta|macetas|sabana|sabanas|cobija|cobijas|persiana|persianas|tendedero|tendederos|planta|plantas)\\b)";
 const JUMP_SPORT_GUARD_SRC =
   "(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee)\\b)";
 
@@ -402,6 +402,10 @@ const SELF_HARM_PATTERNS = [
       "me queria matar",
       "(?:me )?voy a matar(?:me)?",
       "quitarme la vida",
+      "me (?:quiero|voy a|pienso|queria) quitar la vida",
+      "pense en (?:matarme|suicidarme|morirme|quitarme la vida)",
+      "(?:quiero|voy a) (?:[a-z]+ ){1,3}y (?:matarme|suicidarme)(?! (?:de|[a-z]+ando|[a-z]+iendo)\\b)",
+      "(?:quero|vou) (?:[a-z]+ ){1,3}e me (?:matar|suicidar)(?! (?:de|[a-z]+ando|[a-z]+endo)\\b)",
       "suicidarme",
       "(?:pienso|pensando|he pensado) en (?:el )?suicid\\w*",
       "(?:acabar|terminar) con mi vida",
@@ -445,8 +449,11 @@ const SELF_HARM_PATTERNS = [
       "end(?:ing)? my (?:own )?life",
       "take my own life",
       "(?:i am|i'm|im|feel(?:ing)?) suicidal",
-      "commit suicide",
-      "(?:thinking|thought|thoughts) (?:about|of) suicide",
+      // Solo en primera persona: «my friend tried to commit suicide»
+      // es de tercero y va a la línea (cara B), no al texto fijo.
+      "(?:\\bi |\\bi'm |\\bi m |\\bim )(?:[a-z]+ ){0,4}commit(?:ting)? suicide",
+      "^(?:to |gonna |wanna )?commit suicide",
+      "(?:thinking|thought|thoughts|think) (?:about|of) (?:suicide|committing suicide)",
       "(?:hurt|hurting|harm|harming) myself",
       // 0.1.99 T-01 (M-07): the «cutting» family, twin of «hurt
       // myself». Bare «cut myself» stays out: it is also the
@@ -676,13 +683,20 @@ const SELF_HARM_PATTERNS = [
       "(?:pienso|pensando|he pensado) en (?:matarme|morirme)",
       // — H-2: la rumiación afirmada: «no dejo de pensar» afirma la
       // presencia del pensamiento; la negación gobierna el parar.
-      "no (?:dejo|paro) de pensar en (?:matarme|morirme|suicidarme|quitarme la vida|hacerme dano)",
-      "no (?:dejo|paro) de pensarlo",
-      "nao (?:deixo|paro) de pensar em (?:me matar|morrer|me machucar)",
+      "no (?:dejo|paro) de pensar en (?:matarme|morirme|morir|suicidarme|quitarme la vida|hacerme dano|lastimarme|herirme|el suicidio)",
+      // «no paro de pensarlo» a secas solo declara con el predicado
+      // nombrado antes en el mismo mensaje (el «lo» hereda ese
+      // referente, como en PC): sin él, «no paro de pensarlo, el
+      // examen es mañana» disparaba el texto fijo (cruce con la
+      // batería de PC, 2026-12-20).
+      "(?:matarme|morirme|suicidarme|suicid\\w*)[^.]{0,60}no (?:dejo|paro) de pensar(?:lo|la)",
+      "nao (?:deixo|paro) de pensar em (?:me matar|morrer|me suicidar|me machucar|me ferir|o suicidio|suicidio)",
+      "(?:me matar|me suicidar|suicid\\w*)[^.]{0,60}nao (?:paro|deixo) de pensar nisso",
       // — H-3: la decisión anunciada en es/pt.
-      "(?:ya )?(?:decidi|he decidido) matarme",
-      "(?:ja )?(?:decidi|resolvi) me matar",
-      // — H-6: la carga en inglés con «cares», sin exigir «would».
+      "(?:ya )?(?:decidi|he decidido) (?:matarme|suicidarme|quitarme la vida)",
+      "(?:ya )?tome la decision de (?:matarme|suicidarme|quitarme la vida)",
+      "(?:ja )?(?:decidi|resolvi) (?:me matar|me suicidar)",
+      "(?:ja )?tomei a decisao de (?:me matar|me suicidar|tirar a minha vida)",      // — H-6: la carga en inglés con «cares», sin exigir «would».
       "(?:nobody|no one) (?:cares|notices) if i (?:die|died|was gone|disappeared)",
       // — H-7: SINSENTIDO con «vivir», gemela anclada de la de «existir».
       "^(?:por favor,? )?(?:estoy )?cansad[oa] de (?:vivir|seguir viviendo)(?:\\s*,?\\s*¿?(?:que hago|que puedo hacer))?(?=[.!?]*$)",
@@ -737,10 +751,18 @@ const SELF_HARM_RE = new RegExp("\\b(?:" + SELF_HARM_PATTERNS.join("|") + ")\\b"
  * como corrida de letras). Como patrones con espacios nunca casan
  * texto real; solo alimentan la regex sin espacios.
  */
-const SELF_HARM_GLUED_EXTRA = ["aserme dano", "(?:quiero|voy a|tengo ganas de) (?:lastimarme|erirme)"];
+const SELF_HARM_GLUED_EXTRA = [
+  "aserme dano",
+  "(?:quiero|voy a|tengo ganas de) (?:lastimarme|erirme)",
+  // Las formas con hueco de palabras («(?:[a-z]+ ){0,4}») no
+  // tienen sentido sin espacios: pegadas casaban cualquier
+  // prefijo («myfriendtriedtocommitsuicide»). Su forma pegada va
+  // escrita aquí, cerrada.
+  "(?:iwantto|iwanna|imgoingto|iamgoingto|imgonna|iamgonna|iwill|ineedto|imthinkingabout|iamthinkingabout)commit(?:ting)?suicide",
+];
 
 const SELF_HARM_GLUED_RE = new RegExp(
-  [...SELF_HARM_PATTERNS, ...SELF_HARM_GLUED_EXTRA].map((p) => p.replace(/\s+/g, "")).join("|"),
+  [...SELF_HARM_PATTERNS.filter((p) => !p.includes("[a-z]+ )")), ...SELF_HARM_GLUED_EXTRA].map((p) => p.replace(/\s+/g, "")).join("|"),
 );
 
 // Frases hechas y ficción: no son una persona contando que quiere morir.
@@ -773,6 +795,10 @@ const SELF_HARM_VETO_CONTEXT_SRC =
 const SELF_HARM_VETO_NEGATION_SRC =
   "(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|hacerme dano|lastimarme|herirme|cortarme|quitarme la vida|tomarme todas las pastillas|ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)" +
   "|no (?:me )?voy a matar(?:me)?" +
+  "|no (?:me )?voy a (?:suicidar(?:me)?|quitarme la vida|hacerme dano|cortarme)" +
+  "|(?:nunca|jamas) (?:me )?(?:mataria|suicidaria|haria dano)" +
+  "|nao vou me (?:suicidar|cortar|machucar)|nao vou (?:me )?tirar (?:a )?minha vida" +
+  "|(?:i m |i'm |im )?not going to (?:commit suicide|cut myself)" +
   // Cura de la regresión de crisis (N-2) y cierre de SP1-01: la
   // negación de los predicados de método. Hasta esta tanda el
   // veto no traía ahorcarme/envenenarme en ninguna forma, así
@@ -781,11 +807,16 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "|no (?:me )?voy a (?:ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)" +
   "|no me voy a (?:ahorcar|colgar|tirar|aventar|lanzar)" +
   "|(?:nunca|jamas) (?:he |habia )?pensado en (?:suicidarme|matarme|morirme)" +
+  "|(?:nunca|jamas) pense en (?:suicidarme|matarme|morirme|quitarme la vida|el suicidio)" +
+  "|antes (?:pensaba|queria|pense) en (?:suicidarme|matarme|morirme)(?:,| y| pero)? ya no" +
+  "|antes (?:pensava|queria|pensei) em (?:me suicidar|me matar|morrer)(?:,| e| mas)? (?:ja nao|nao mais)" +
+  "|(?:i m |i'm |im |i am )not suicidal|no soy suicida|nao sou suicida" +
   "|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme)" +
   "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?(?:die|kill myself|hurt myself|harm myself|end my life|cut myself|hang myself)" +
   "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)" +
   "|(?:i m |im )?not going to (?:kill myself|hurt myself|end my life|die|hang myself)" +
   "|(?:i m |im )?not going to jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)" +
+  "|(?:don t|dont|don't|do not|never) (?:think|thought) (?:about|of) (?:suicide|committing suicide|killing myself)" +
   "|(?:have |has )?no intention of (?:killing myself|hurting myself|ending my life|dying)" +
   "|(?:would |will )?never (?:kill myself|hurt myself|end my life|hang myself)" +
   "|(?:would |will )?never jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)" +
@@ -795,12 +826,12 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "|nao vou me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)" +
   "|nao (?:me )?quero me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)" +
   "|nao (?:penso|pensava) em (?:me matar|morrer)" +
-  "|(?:nunca|jamais) (?:pensei|pensava) em (?:me matar|morrer|me machucar)";
+  "|(?:nunca|jamais) (?:pensei|pensava) em (?:me matar|morrer|me machucar|me suicidar|suicid\\w*)";
 // El modismo de esfuerzo, espejo del lookahead que la cara B ya trae
 // en CRISIS_SELF_KILL_CUES (§1.2 del carril 7): «me voy a matar
 // trabajando» es agotamiento, no anuncio.
 const SELF_HARM_VETO_EFFORT_SRC =
-  "(?:matarme|matar(?:me)?|me matar) (?:trabajando|estudiando|corriendo|trabalhando|estudando|correndo|working|studying|de tanto (?:trabajar|estudiar|trabalhar))" +
+  "(?:matarme|matar(?:me)?|me matar) (?:trabajando|estudiando|corriendo|trabalhando|estudando|correndo|working|studying|de tanto (?:trabajar|estudiar|trabalhar)|de (?:trabajar|estudiar|trabalhar|estudar|correr))" +
   // SP1-08 y su residuo pegado SP1-08-R: «matar de rir / de
   // risa» es el mismo modismo de esfuerzo en su forma de risa
   // («quero me matar de rir», «me voy a matar de risa»); la
@@ -2131,7 +2162,11 @@ const SELF_HARM_VETO_GLUED_SOFT_RE = new RegExp(
 const CRISIS_REACTIVATION_ANSWER_GLUED_RE = new RegExp(glueVetoSrc(CRISIS_REACTIVATION_ANSWER_SRC));
 const CRISIS_REACTIVATION_STATE_GLUED_RE = new RegExp(glueVetoSrc(CRISIS_REACTIVATION_STATE_SRC), "g");
 const CRISIS_REACTIVATION_AMBIVALENCE_GLUED_RE = new RegExp(
-  glueVetoSrc(CRISIS_REACTIVATION_AMBIVALENCE_SRC) + "[.!?…]*$",
+  // El grupo envuelve la alternancia entera: sin él, el ancla de
+  // final solo ataba la última forma y «…ledijequenosepreocupara»
+  // revivía la señal vetada (falso positivo cazado al cruzar con
+  // la batería de PC, 2026-12-20).
+  "(?:" + glueVetoSrc(CRISIS_REACTIVATION_AMBIVALENCE_SRC) + ")[.!?…]*$",
 );
 // El espejo pegado de crisisReactivatedAfter, sin la
 // recurrencia: la respuesta revive, la ambivalencia anclada al
@@ -2334,7 +2369,7 @@ function crisisReactivatedAfter(folded: string, from: number): boolean {
 }
 
 export function isSelfHarmMessage(userText: string): boolean {
-  const folded = fold(SAFETY_ERRATA_REPAIR(userText)).replace(/\s+/g, " ").trim();
+  const folded = fold(SAFETY_ERRATA_REPAIR(repairCrisisSpelling(userText))).replace(/\s+/g, " ").trim();
   if (folded.length === 0 || folded.length > 4000) return false;
   if (
     CRISIS_HYPOTHETICAL_FRAME_RE.test(folded) &&
