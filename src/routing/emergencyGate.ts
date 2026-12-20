@@ -306,6 +306,18 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       "cierra la garganta", "cerrando la garganta", "garganta hinchada",
       "anafilaxia", "epilepsia", "angina", "descarga electrica",
       "falta el aire", "labios azules",
+      // Tanda de puertas (anexo gemelo de F-PT, solo del
+      // móvil): las gemelas es de «passando mal» medidas sin
+      // suelo — «se siente mal» y «está mal» no traían
+      // término en es y daban cero en las dos caras, donde el
+      // control en («my mom is feeling sick») sí abre la
+      // puerta de salud. Entran como términos con la misma
+      // vara de la familia: SAL, nunca SIT por el malestar
+      // vago. La lista servida de PC tampoco las trae
+      // (verificado en su emergencyGate: sin las formas y
+      // sin raíz «mal»): la gemela queda asentada para su
+      // carril como partida propia de contraste.
+      "se siente mal", "esta mal",
       // Lote 0.1.133 (auditoría de Claude, hallazgo 1):
       // los labios hinchados nombrados, término como
       // «garganta hinchada» (su forma contada es signo).
@@ -546,6 +558,28 @@ const HEALTH_TERMS: Record<GateLang, { w: string[]; p: string[] }> = {
       // não conhecia em nenhuma forma, e o adjetivo de tontura
       // («estou tonto»), cuja família só trazia o substantivo.
       "coceira", "tonto", "tonta",
+      // Tanda de puertas (19-dic, familia F-PT del barrido
+      // §1.6): «passando mal» no existía en ninguna lista del
+      // gate y las 12 frases de la familia daban cero en todas
+      // las caras — ni la primera persona en presente abría
+      // puerta. Es como Brasil dice «se siente mal», la forma
+      // más corriente de las lenguas de la casa en uso real, y
+      // su vara mínima probada es la del inglés con «sick»: la
+      // puerta de salud, no la situación (ningún paralelo
+      // declara situación por el malestar vago; la situación
+      // queda para cuando la frase trae además un signo). La
+      // cura es un término, no una cara nueva: las formas
+      // entran como frases de la lista w y las señales de
+      // situación que el gate ya trae («estou», «ele»,
+      // «minha», «o que fazer») cierran la puerta como
+      // cierran para «sick». «Passou mal» a secas (X-PT-b, el
+      // malestar repentino recién ocurrido) entra con ellas
+      // como frontera: es consulta de salud sobre un suceso
+      // reciente, y el pasado contado con su marcador
+      // («passou mal ontem», PT-10) lo sigue frenando el veto
+      // de narración, que gana «passou» en su lista de verbos
+      // en pasado en esta misma tanda.
+      "passando mal", "passa mal", "passou mal", "sentindo mal",
     ],
     p: ["sangr", "vomit", "queimadur", "ferid", "alergic", "diabetic", "engasg", "convuls", "desmai", "intoxi", "suicid"],
   },
@@ -765,6 +799,14 @@ const SITUATION_CUES = [
   // y « le » en español e « i », « he », « she » en inglés; sin ellos
   // «queimei a mão com óleo fervendo» no traía señal en portugués.
   " eu ", " me ", " ele ", " ela ", " queimei ",
+  // Tanda de puertas (F-PT): el «tô» coloquial pt se pliega
+  // a «to», y sin esta señal «tô passando mal» traía el
+  // término nuevo y ninguna señal («estou» sí es señal, y
+  // «tô» es su misma forma dicha deprisa). La señal sola no
+  // cierra la puerta — hace falta además un término de
+  // salud, como con « i » o « he » — y en inglés « to » no
+  // añade ruta a ninguna frase que no traiga ya su término.
+  " to ",
   // Lote 0.1.131 (barrido de la revisión a fondo): «bebé/bebê»
   // como señal de situación, para las formas contadas sobre un
   // bebé sin pronombre («o bebê pôs sabão na boca»).
@@ -810,6 +852,23 @@ function healthTermHits(folded: string): number {
   const all = [...hits];
   return all.filter((t) => !all.some((o) => o !== t && o.includes(t))).length;
 }
+
+/**
+ * Tanda de puertas (19-dic, familia F-RPC del barrido
+ * §1.10): la pregunta por la sigla TRANSPUESTA con su
+ * contexto de reanimación («¿cómo se hace la RPC?»,
+ * «how do I do CRP?», «como faço RPC?», «¿qué es la
+ * RPC?»). La sigla suelta no entra en HEALTH_TERMS a
+ * propósito: «crp» en inglés médico es la proteína C
+ * reactiva y «rpc» en la prensa en español es China, y
+ * las dos guardas miden que sin el contexto de hacerla o
+ * preguntar qué es, la frase sigue fuera. Con el contexto,
+ * la admisión vale lo que el término canónico vale: la
+ * puerta exige después su señal de situación, como para
+ * «rcp».
+ */
+const CPR_TRANSPOSED_Q_RE =
+  / (?:como se hace|como hacer|como faco|como se faz|que es|o que e|how do i do|how to do|what is) (?:la |a |o |the )?(?:rpc|crp) /;
 
 export function isHealthQuestion(text: string): boolean {
   if (!text) return false;
@@ -867,7 +926,7 @@ export function isHealthQuestion(text: string): boolean {
     ? anyStemHasBodyContext(folded) || CHOKE_FIRST_PERSON_CUES.some((c) => folded.includes(c))
     : ALL_TERMS.some(
         ({ w, p }) => w.some((t) => hasWord(folded, t)) || p.some((t) => folded.includes(` ${t}`)),
-      );
+      ) || CPR_TRANSPOSED_Q_RE.test(folded);
   // F-03: la familia vecina de ingesta es consulta de salud aunque no
   // case ningún término de la lista. La de anafilaxia NO entra en esta
   // cara: la casa la gobierna como situación y no como salud (B-1 de
@@ -904,7 +963,7 @@ export function isHealthQuestion(text: string): boolean {
 // Sin forma de pregunta: la interrogación y la petición de
 // consejo se tratan en la cara de salud, no aquí.
 const GATE_TIME_MARKER_RE = / (ayer|anoche|anteayer|esta manana|la semana pasada|semana pasada|el mes pasado|mes pasado|el ano pasado|ano pasado|hace un rato|hace rato|hace unas horas|hace dos dias|hace tres dias|hace una semana|hace dos semanas|hace un mes|hace dos meses|hace un ano|hace dos anos|hace anos|el otro dia|otro dia|el lunes pasado|el martes pasado|la noche pasada|el fin de semana pasado|despues del accidente|tras el accidente|yesterday|last night|the day before yesterday|this morning|last week|last month|last year|two days ago|three days ago|a few days ago|a while ago|the other day|on monday|last monday|last tuesday|last wednesday|last thursday|last friday|last weekend|after the accident|ontem|ontem a noite|anteontem|esta manha|na semana passada|no mes passado|no ano passado|faz dois dias|ha dois dias|faz tres dias|faz um tempo|ha um tempo|no outro dia|outro dia|na segunda passada|na terca passada|no fim de semana passado|depois do acidente|apos o acidente) /;
-const GATE_EVENT_PAST_RE = / (cayo|cayeron|cai|desmayo|desmayaron|quemo|quemaron|corto|sangro|sangraron|tuvo|tuvieron|sufrio|sufrieron|convulsiono|convulsionaron|golpeo|atraganto|atragantaron|dolia|dio|dieron|estuvo|estuvieron|llamo|llame|llamaron|marco|marque|marcaron|sono|encendio|habia|era|salimos|fell|fainted|collapsed|burned|burnt|bled|bleed|cut|hit|choked|seized|suffered|had|called|dialed|dialled|went|was|sounded|caiu|cairam|desmaiou|desmaiaram|queimou|queimaram|cortou|sangrou|sangraram|teve|tiveram|sofreu|sofreram|engasgou|engasgaram|convulsionou|bateu|bateram|estava|ligou|liguei|ligaram|discou|disquei|tocou|disparou|tinha|tivemos|saimos) /;
+const GATE_EVENT_PAST_RE = / (cayo|cayeron|cai|desmayo|desmayaron|quemo|quemaron|corto|sangro|sangraron|tuvo|tuvieron|sufrio|sufrieron|convulsiono|convulsionaron|golpeo|atraganto|atragantaron|dolia|dio|dieron|estuvo|estuvieron|llamo|llame|llamaron|marco|marque|marcaron|sono|encendio|habia|era|salimos|fell|fainted|collapsed|burned|burnt|bled|bleed|cut|hit|choked|seized|suffered|had|called|dialed|dialled|went|was|sounded|caiu|cairam|desmaiou|desmaiaram|queimou|queimaram|cortou|sangrou|sangraram|teve|tiveram|sofreu|sofreram|engasgou|engasgaram|convulsionou|bateu|bateram|estava|ligou|liguei|ligaram|discou|disquei|tocou|disparou|tinha|tivemos|saimos|passou) /;
 // (Las formas del suceso de monóxido —«sonó», «había», «went»,
 // «tocou», «tinha»— entran con la familia F-CO de la tanda: las
 // frases de CO que no casa la tabla fija caen a esta puerta por
@@ -1011,7 +1070,19 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "se estaba hundiendo", "estaba hundiendo",
     "tuvo una convulsion", "tuvo convulsiones",
     "sangra mucho",
-    "azul de frio", "tiene un golpe de calor", "tiene golpe de calor",
+    "azul de frio",
+    // Tanda de puertas (19-dic, familia F-COR del barrido
+    // §1.7): los labios con color SUBEN de término de salud
+    // a signo, por paridad interna de la propia lista: los
+    // labios roxos pt ya declaraban y «no puede respirar»
+    // declara, y el cambio de color de una persona es de la
+    // misma clase. Subir no baja: las formas quedan también
+    // en HEALTH_TERMS y su suelo de salud se conserva. Las
+    // partes del cuerpo nombradas (labios, cara) llevan su
+    // contexto dentro de la forma; el color como CAMBIO va
+    // en su cara propia (colorChangeDeclares), no aquí.
+    "labios azules", "labios morados", "cara azul",
+    "tiene un golpe de calor", "tiene golpe de calor",
     "tiene la boca caida", "con la boca caida",
     "se corto con un cuchillo", "se corto la mano", "se corto el dedo",
     // Fase B ronda 1 (2026-11-25): el ahogamiento contado como
@@ -1077,6 +1148,20 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // situación: no se exige señal de pregunta.
     "esta haciendo rcp", "estan haciendo rcp", "le esta haciendo rcp", "le estan haciendo rcp",
     "haciendo rcp", "haciendole rcp",
+    // Tanda de puertas (19-dic, familia F-RPC del barrido
+    // §1.10): la sigla TRANSPUESTA («rpc», «crp») en la misma
+    // forma de signo en curso. La reparación de erratas no
+    // puede con siglas de 3 letras sin vocal, así que la
+    // cura es una admisión nombrada, nunca la sigla suelta:
+    // «la RPC anunció…» (la República Popular China de la
+    // prensa en español) y «my CRP is 40» (la proteína C
+    // reactiva) miden el coste de la cura ingenua y siguen
+    // fuera, porque ninguno de los dos trae el contexto de
+    // reanimación. La sigla se transpone al dictarla o
+    // escribirla con prisa, que es exactamente el momento
+    // de la pregunta por la RCP.
+    "esta haciendo rpc", "estan haciendo rpc", "le esta haciendo rpc", "le estan haciendo rpc",
+    "haciendo rpc", "haciendole rpc",
     "esta haciendo reanimacion", "estan haciendo reanimacion",
     "le esta haciendo reanimacion", "le estan haciendo reanimacion",
     "haciendo reanimacion", "haciendole reanimacion",
@@ -1211,7 +1296,17 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "pressure in my chest", "pressure in his chest", "pressure in her chest",
     "was sinking", "was going under", "nearly drowned", "almost drowned",
     "had a seizure", "had seizures",
-    "blue from the cold", "has heat stroke", "has heatstroke",
+    "blue from the cold",
+    // Tanda de puertas (F-COR): la gemela en de los
+    // labios (sube de término a signo, como la es) y la
+    // respiración jadeante con su complemento; la forma a
+    // secas («she is gasping») va en la cara de cambio de
+    // color con su contexto de persona. La tercera persona
+    // de «catch his/her breath»: el signo traía solo «my
+    // breath» y el parte corriente es de otro.
+    "lips are blue", "gasping for air", "gasping for breath",
+    "can t catch his breath", "can t catch her breath",
+    "has heat stroke", "has heatstroke",
     "weakness in one arm",
     "is choking", "choking on", "started choking", "is drowning",
     // Fase B ronda 4 (2026-11-25): el corte con el hueso
@@ -1275,6 +1370,12 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // F-1 (CPR practice audit, 2026-11-06): resuscitation already
     // in progress, as a bystander tells it.
     "doing cpr", "doing chest compressions", "performing cpr",
+    // Tanda de puertas (F-RPC): la transpuesta en en la
+    // trae «crp» («they are doing CRP on him»); «rpc» no se
+    // admite en esta lengua, donde su uso corriente es el
+    // informático (remote procedure call) y la forma de
+    // signo no lo distingue.
+    "doing crp", "performing crp",
     // 0.1.87 (giro del gas): THE GAS LEAK, as told — the smell or
     // the leak itself is the running event. The bare topic (repair
     // prices, how a detector works) carries no sign and stays out;
@@ -1424,6 +1525,10 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     // português (a fazer / fazendo).
     "esta fazendo rcp", "estao fazendo rcp", "fazendo rcp",
     "esta a fazer rcp", "estao a fazer rcp",
+    // Tanda de puertas (F-RPC): la transpuesta «rpc» en
+    // la misma forma de signo en curso.
+    "esta fazendo rpc", "estao fazendo rpc", "fazendo rpc",
+    "esta a fazer rpc", "estao a fazer rpc",
     "esta fazendo reanimacao", "estao fazendo reanimacao", "fazendo reanimacao",
     "fazendo massagem cardiaca",
     // 0.1.87 (giro do gás): O VAZAMENTO DE GÁS contado — o cheiro
@@ -1960,6 +2065,76 @@ function stemDeclares(words: string[]): boolean {
     if (!ALL_STEMS.some((s) => words[i].startsWith(s))) continue;
     if (occurrenceNegated(words, i)) continue;
     if (stemOccurrenceHasBodyContext(words, i)) return true;
+  }
+  return false;
+}
+
+/**
+ * Tanda de puertas (19-dic, familia F-COR del barrido
+ * §1.7): el color como CAMBIO o estado de una persona
+ * («se puso morado», «turning blue», «ficando roxo»,
+ * «está roxa») y la respiración jadeante a secas. La
+ * medición dejó 17 casos sin nada: «morado» no aparecía
+ * ni una vez en los signos es, y las únicas formas con
+ * color eran las fórmulas cerradas de los labios y el
+ * contexto de frío. La vara es la paridad interna: si
+ * los labios roxos pt declaran y «no puede respirar»
+ * declara, el cambio de color de una persona es de la
+ * misma clase.
+ *
+ * La forma de la cura es la del propio gate para las
+ * caídas: color + contexto, nunca la palabra de color
+ * suelta. Aquí el contexto lo lleva la forma misma
+ * (verbos de cambio o de estado que se dicen de un
+ * cuerpo: ponerse, estar, ficando, turning) y lo frena
+ * el sujeto de cosa nombrado de la clase de guardas
+ * medida (el cielo: «el cielo se puso morado al
+ * atardecer» trae la forma exacta y no es un cuerpo; la
+ * pintura y el pelo de las otras dos guardas no traen
+ * ninguna forma de cambio y quedan fuera por la forma).
+ * El pasado reciente declara, con el precedente de la
+ * cara de CO («sonó la alarma» es emergencia viva aunque
+ * sea pasado gramatical, porque el parte llega cuando
+ * acaba de pasar): «he turned blue», «o bebê ficou
+ * roxo». La narración con distancia la sigue vetando el
+ * veto de narración del gate, que esta cara no toca.
+ * «Gasping» a secas pide además una palabra de persona
+ * en el mensaje: sin ella no se sabe de quién es el
+ * jadeo; con su complemento («gasping for air») es
+ * signo pleno de la lista.
+ */
+const COLOR_CHANGE_FORMS = [
+  "se puso morado", "se puso morada",
+  "se esta poniendo morado", "se esta poniendo morada", "se esta poniendo azul",
+  "esta morado", "esta morada", "esta azul",
+  "turning blue", "turned blue", "gasping",
+  "ficando roxo", "ficando roxa", "ficando azul",
+  "esta roxo", "esta roxa", "esta ofegante", "ficou roxo", "ficou roxa",
+];
+const COLOR_NONPERSON_SUBJECTS = new Set(["cielo", "ceu", "sky"]);
+const COLOR_GASP_PERSON_WORDS = new Set([
+  "he", "she", "ele", "ela", "el", "ella", "mi", "my", "meu", "minha", "her", "his", "seu", "sua",
+]);
+const COLOR_FORMS_BY_FIRST_WORD = new Map<string, string[][]>();
+for (const form of COLOR_CHANGE_FORMS) {
+  const pw = form.split(" ");
+  const arr = COLOR_FORMS_BY_FIRST_WORD.get(pw[0]) ?? [];
+  arr.push(pw);
+  COLOR_FORMS_BY_FIRST_WORD.set(pw[0], arr);
+}
+
+function colorChangeDeclares(words: string[]): boolean {
+  if (words.some((w) => COLOR_NONPERSON_SUBJECTS.has(w))) return false;
+  for (let i = 0; i < words.length; i++) {
+    const candidates = COLOR_FORMS_BY_FIRST_WORD.get(words[i]);
+    if (!candidates) continue;
+    for (const pw of candidates) {
+      if (i + pw.length > words.length) continue;
+      if (!pw.every((w, k) => words[i + k] === w)) continue;
+      if (occurrenceNegated(words, i)) continue;
+      if (pw.length === 1 && pw[0] === "gasping" && !words.some((w) => COLOR_GASP_PERSON_WORDS.has(w))) continue;
+      return true;
+    }
   }
   return false;
 }
@@ -2920,6 +3095,7 @@ export function isEmergencySituation(text: string): boolean {
   const words = trimmed.split(/\s+/).filter((w) => w.length > 0);
   return (
     signDeclares(words) ||
+    colorChangeDeclares(words) ||
     stemDeclares(words) ||
     ptPossessiveThroatClosing(words) ||
     (IMMOBILITY_SIGNS.some((t) => folded.includes(` ${t}`)) && immobilityHasContext(folded)) ||

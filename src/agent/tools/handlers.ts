@@ -43,7 +43,7 @@ import { NidoMessenger, PairingDisambiguationRequiredError } from "../../p2p/mes
 import { StaleReplaceConflictError } from "../../p2p/store";
 import { decodePairingPayload } from "../../p2p/pairing";
 import { pairingBindingWarning, findPairingCollision } from "../../p2p/pairingCeremony";
-import { findContactRowAny } from "../../p2p/store";
+import { findContactRowAny, P2PIdentityKeyLossError } from "../../p2p/store";
 import { fingerprint, fromHex } from "../../p2p/crypto";
 import { withPermissionRequest } from "../../p2p/permissionGuard";
 import type { ContactSearchResult } from "../loop/contactRouter";
@@ -1323,6 +1323,27 @@ function getNidoMessenger(): NidoMessenger {
 }
 
 /**
+ * REC-NOTA: si el error es la pérdida de la identidad P2P, el sufijo
+ * que la herramienta devuelve es la frase honesta de la casa, sin el
+ * mensaje crudo de la excepción (inglés técnico que el modelo le
+ * enseñaría a la persona: «P2P identity key lost: … refusing to
+ * silently generate a new identity»). La pantalla de la sección ya
+ * trae la explicación completa y los pasos de recuperación; el
+ * detalle técnico se queda en el registro. Para cualquier otro
+ * error, el sufijo sigue siendo el mensaje como hasta hoy.
+ */
+function toolErrorSuffix(e: unknown): string {
+  if (e instanceof P2PIdentityKeyLossError) {
+    return L(
+      "Tu identidad NIDO necesita atención antes de poder hacer eso: abre la sección NIDO y sigue los pasos de recuperación.",
+      "Your NIDO identity needs attention before that can be done: open the NIDO section and follow the recovery steps.",
+      "Sua identidade NIDO precisa de atenção antes disso: abra a seção NIDO e siga os passos de recuperação.",
+    );
+  }
+  return e instanceof Error ? e.message : String(e);
+}
+
+/**
  * N2: derivación canónica del payload de nido_send_message.
  *
  * La descripción para el diálogo de confirmación Y el handler usan esta
@@ -1362,7 +1383,7 @@ const nidoSendMessageHandler: ToolHandler = async (args) => {
           `Mensagem enviada a “${to}” pelo NIDO (criptografia de ponta a ponta).`,
         );
   } catch (e) {
-    return `${L("No pude enviar el mensaje NIDO: ", "I couldn't send the NIDO message: ", "Não consegui enviar a mensagem NIDO: ")}${e instanceof Error ? e.message : String(e)}`;
+    return `${L("No pude enviar el mensaje NIDO: ", "I couldn't send the NIDO message: ", "Não consegui enviar a mensagem NIDO: ")}${toolErrorSuffix(e)}`;
   }
 };
 
@@ -1404,7 +1425,7 @@ const nidoReadInboxHandler: ToolHandler = async () => {
       })
       .join("\n") + (temporalNote ? `\n${temporalNote}` : "");
   } catch (e) {
-    return `${L("No pude leer la bandeja NIDO", "I couldn't read the NIDO inbox", "Não consegui ler a caixa do NIDO")}: ${e instanceof Error ? e.message : String(e)}`;
+    return `${L("No pude leer la bandeja NIDO", "I couldn't read the NIDO inbox", "Não consegui ler a caixa do NIDO")}: ${toolErrorSuffix(e)}`;
   }
 };
 
@@ -1419,7 +1440,7 @@ const nidoMyCodeHandler: ToolHandler = async () => {
       `Seu código de emparelhamento NIDO (mostre-o como QR para que o outro telefone o escaneie):\n${code}\nImpressão digital para verificar em pessoa: ${fp}`,
     );
   } catch (e) {
-    return `${L("No pude generar tu código: ", "I couldn't generate your code: ", "Não consegui gerar seu código: ")}${e instanceof Error ? e.message : String(e)}`;
+    return `${L("No pude generar tu código: ", "I couldn't generate your code: ", "Não consegui gerar seu código: ")}${toolErrorSuffix(e)}`;
   }
 };
 
@@ -1504,7 +1525,7 @@ const nidoPairHandler: ToolHandler = async (args) => {
       } catch {
         // Si el QR ni siquiera decodifica, el mensaje de abajo ya no
         // aplica; se devuelve el error original.
-        return `${L("No pude emparejar: ", "I couldn't pair: ", "Não consegui emparelhar: ")}${e instanceof Error ? e.message : String(e)}`;
+        return `${L("No pude emparejar: ", "I couldn't pair: ", "Não consegui emparelhar: ")}${toolErrorSuffix(e)}`;
       }
       const candidates = e.candidates.map((c) => `«${c.name}»`).join(", ");
       return t("agentConfirm.pairAmbiguousAsk", {
@@ -1514,6 +1535,6 @@ const nidoPairHandler: ToolHandler = async (args) => {
         candidates,
       });
     }
-    return `${L("No pude emparejar: ", "I couldn't pair: ", "Não consegui emparelhar: ")}${e instanceof Error ? e.message : String(e)}`;
+    return `${L("No pude emparejar: ", "I couldn't pair: ", "Não consegui emparelhar: ")}${toolErrorSuffix(e)}`;
   }
 };

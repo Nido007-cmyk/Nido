@@ -24,6 +24,7 @@ import { BGE_SMALL_EN_PROFILE, embeddingProfileForSha, semanticFloor, type Embed
 import type { RetrievedChunk } from "./retrieve.types";
 import { searchPacks } from "./packs";
 import { dedupeArticleCopies } from "./dedupe";
+import { seedingInFlight } from "./seedFlight";
 
 export type { RetrievedChunk } from "./retrieve.types";
 
@@ -236,6 +237,15 @@ export function activeRetrievalProfile(): EmbeddingProfile {
 }
 
 export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[]> {
+  // SP3-ARR-M1-N1: si la siembra inicial está en vuelo (la ventana
+  // entre el ready y el fin de seedKnowledgeBaseIfEmpty, que corre
+  // en el calentamiento tras ARR-M1), la búsqueda espera a que
+  // termine en vez de responder con la base vacía o a medio
+  // sembrar y sin ninguna marca. El vuelo es el compartido de
+  // seedCorpus; su fallo no rompe la búsqueda: se sigue con lo que
+  // haya en la base, como antes de esta espera.
+  const seeding = seedingInFlight();
+  if (seeding) await seeding.catch(() => {}); // silencio-justificado: el vuelo de siembra ya asienta su propio fallo en seedCorpus; aquí solo se espera a que termine
   // F4-2026-10-06: degradación graceful a FTS-only cuando el JSI de
   // embedding no está disponible. seedCorpus ya soporta indexar sin
   // embeddings; retrieve() no debe fallar en duro en ese mismo build.

@@ -58,6 +58,11 @@ vi.mock("../privacy/keyManager", () => ({
 
 vi.mock("./secureDatabase", () => ({
   WAL_CHECKPOINT_SQL: "PRAGMA wal_checkpoint(TRUNCATE);",
+  // SP3-S1-N1: la barrera de restauración existe también en este
+  // doble (la suite ejerce rollbackLastRestore, que la levanta).
+  beginRestoreGate: () => {},
+  endRestoreGate: () => {},
+  getRestoreGate: () => null,
 }));
 
 vi.mock("./databaseManager", () => ({

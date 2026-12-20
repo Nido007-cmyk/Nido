@@ -90,6 +90,7 @@ type Behavior =
   | { kind: "stallAfter"; bytes: number } // writes `bytes`, then stalls (pause keeps partial staging)
   | { kind: "throw"; afterBytes: number; message: string }
   | { kind: "throwNow"; message: string } // throws before a single byte lands (D-02: the honest zero case)
+  | { kind: "throwSilent"; afterBytes: number; message: string } // bytes land WITHOUT any progress callback, then throws (N-5: no live token, savable() still empty)
   | { kind: "wrongBytes" }
   | { kind: "truncate"; atBytes: number }
   | { kind: "http"; status: number };
@@ -167,6 +168,16 @@ class FakeResumable {
       // The connection dies before the first byte: the destination file
       // exists (native creates it) but holds nothing resumable.
       files.set(this.fileUri, new Uint8Array(0));
+      throw new Error(b.message);
+    }
+    if (b.kind === "throwSilent") {
+      // The native layer flushes buffered bytes to the destination file
+      // but no progress callback ever fires (expo delivers them in
+      // batches), and then the transfer throws: at the catch, the
+      // staging holds bytes, no live token was written and savable()
+      // still has no resumeData — the exact N-5 window.
+      const content = serverBytes(sizeFor(this.fileUri), serverSeed);
+      files.set(this.fileUri, content.subarray(0, b.afterBytes));
       throw new Error(b.message);
     }
     if (b.kind === "stall") {
@@ -437,6 +448,46 @@ describe("interrupted download", () => {
     expect(msg).not.toMatch(/discarded/i);
   });
 
+  it("N-5: bytes in staging but NO token anywhere (drop before the first progress callback) → the promise degrades: interrupted, canResume=false, staging deleted", async () => {
+    const asset = makeAsset("dl-n5-notoken", 4096);
+    serverSize = 4096;
+    behavior = { kind: "throwSilent", afterBytes: 1024, message: "socket hang up" };
+    const mgr = newManager([asset]);
+
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    // Before N-5 this was connectionLost with canResume=true: the
+    // message promised a resume that no token could back (no live
+    // token — no callback ever fired — and persistResumeToken found
+    // savable() empty), so the retry restarted from zero anyway and
+    // reconcile() discarded the paused-without-token as a dead attempt.
+    expect(f.code).toBe("interrupted");
+    expect(f.canResume).toBe(false);
+    expect(files.has(stagingPathFor(asset))).toBe(false);
+    expect(files.has(resumeTokenPathFor(asset))).toBe(false);
+    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+    const msg = downloadFailureUserMessage(f);
+    expect(msg).toMatch(/starts from the beginning/i);
+    expect(msg).not.toMatch(/progress is kept/i);
+  });
+
+  it("SP2-D02-N1: a LOCAL failure with a usable partial (write/permission) is not labelled a connection drop: interrupted, canResume=false, staging deleted", async () => {
+    const asset = makeAsset("dl-d02n1-local", 4096);
+    serverSize = 4096;
+    behavior = { kind: "throw", afterBytes: 1024, message: "Unable to write file: permission denied" };
+    const mgr = newManager([asset]);
+
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    // Before SP2-D02-N1 the D-02 branch labelled ANY throw with a
+    // usable partial as connectionLost/canResume=true — including
+    // local causes the retry would hit again unchanged, while the
+    // message blamed the connection.
+    expect(f.code).toBe("interrupted");
+    expect(f.canResume).toBe(false);
+    expect(f.detail).toMatch(/local failure/i);
+    expect(files.has(stagingPathFor(asset))).toBe(false);
+    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+  });
+
   it("D-02: a throw before any byte lands keeps the honest old path: interrupted, canResume=false, staging deleted", async () => {
     const asset = makeAsset("dl-interrupt-zero", 4096);
     serverSize = 4096;
@@ -453,6 +504,46 @@ describe("interrupted download", () => {
     const msg = downloadFailureUserMessage(f);
     expect(msg).toMatch(/starts from the beginning/i);
     expect(msg).not.toMatch(/resume/i);
+  });
+});
+
+describe("storage reservation of a paused download (SP2-D02-N2, reconciliada con D-04)", () => {
+  it("a paused resumable download KEEPS its reservation: a second download that would overrun the disk is refused until the paused one is discarded", async () => {
+    // Dirimación de la casa sobre la auditoría combinada: manda la
+    // invariante de D-04. La primera redacción de SP2-D02-N2 soltaba
+    // la reserva al pausar; eso dejaba que una descarga nueva
+    // ocupara el disco que la pausada necesita para terminar.
+    // Catalog sizes are what the reservation counts; the transfer
+    // itself stays tiny (the fake server serves serverSize bytes), so
+    // the fixture overrides sizeBytes on otherwise-real assets.
+    const assetA = { ...makeAsset("dl-res-a", 4096), sizeBytes: 48 * 1024 ** 3 };
+    const assetB = { ...makeAsset("dl-res-b", 4096), sizeBytes: 5 * 1024 ** 3 };
+    serverSize = 4096;
+    freeDiskBytes = 49 * 1024 ** 3;
+    behaviorFor = (uri) =>
+      uri.includes("dl-res-a")
+        ? { kind: "throw", afterBytes: 1024, message: "socket hang up" }
+        : { kind: "throwNow", message: "network unreachable" };
+    const mgr = newManager([assetA, assetB]);
+
+    const fA = await expectDownloadFailure(mgr.downloadCatalogModel(assetA));
+    expect(fA.code).toBe("connectionLost");
+    expect((await getInstallRecord(assetA.id))?.status).toBe("paused");
+
+    // With the reservation held, B's pre-flight projects
+    // 1 GiB (reserve) + 48 GiB (A's claim) + 5 GiB (B) > 50 GiB budget
+    // and refuses B as insufficientStorage without any network: the
+    // paused download's remaining claim is real, not a ghost.
+    const fB = await expectDownloadFailure(mgr.downloadCatalogModel(assetB));
+    expect(fB.code).toBe("insufficientStorage");
+
+    // The reservation is released when the paused download is
+    // discarded (or cancelled), not when it pauses: after discarding
+    // A's partial, B is admitted and fails honestly at the transfer.
+    await mgr.deletePartialDownload(assetA);
+    const fB2 = await expectDownloadFailure(mgr.downloadCatalogModel(assetB));
+    expect(fB2.code).toBe("interrupted");
+    expect(fB2.code).not.toBe("insufficientStorage");
   });
 });
 

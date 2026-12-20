@@ -6,6 +6,7 @@
 
 import * as FileSystem from "expo-file-system/legacy";
 import { getDb, getDbEpoch, insertChunk, insertChunkWithoutEmbedding, deleteSeedChunks, ChunkRecord } from "./db";
+import { seedingInFlight, setSeedingInFlight } from "./seedFlight";
 import { planSeed, uniqueSeedIds } from "./seedPlan";
 import { publishStatus } from "./corpusIndexStatus";
 export { getCorpusIndexStatus, onCorpusIndexStatus } from "./corpusIndexStatus";
@@ -167,9 +168,10 @@ export interface SeedProgress {
 }
 
 // On globalThis rather than in the module: a dev hot reload re-runs this
-// module while the previous run is still inserting.
+// module while the previous run is still inserting. El vuelo en sí vive
+// en seedFlight (la misma ranura de globalThis), para que retrieve
+// pueda esperarlo sin importar este módulo entero.
 const running = globalThis as {
-  __nidoSeeding?: Promise<void> | null;
   __nidoSeedListeners?: Set<(p: SeedProgress) => void>;
 };
 const listeners = (running.__nidoSeedListeners ??= new Set());
@@ -186,10 +188,14 @@ export function onSeedProgress(listener: (p: SeedProgress) => void): () => void 
  * inserting the same documents twice.
  */
 export function seedKnowledgeBaseIfEmpty(): Promise<void> {
-  running.__nidoSeeding ??= seedNow().finally(() => {
-    running.__nidoSeeding = null;
-  });
-  return running.__nidoSeeding;
+  let flight = seedingInFlight();
+  if (!flight) {
+    flight = seedNow().finally(() => {
+      setSeedingInFlight(null);
+    });
+    setSeedingInFlight(flight);
+  }
+  return flight;
 }
 
 async function seedNow(): Promise<void> {
