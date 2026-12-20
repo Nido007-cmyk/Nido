@@ -1523,7 +1523,7 @@
     "keyTitle": "Your encryption key",
     "restoreWithKeyButton": "Restore with the backup's key",
     "restoreWithKeyTitle": "Restore a backup from another phone",
-    "restoreWithKeyBody": "Use this when the backup was made on another phone, on an earlier install, or before you rotated your key. Paste the key you saved when you created that backup, then choose the file. This replaces your current chats, notes, documents and knowledge; settings, your NIDO-to-NIDO identity and downloaded packs do not travel in a backup.",
+    "restoreWithKeyBody": "Use this when the backup was made on another phone, on an earlier install, or before you rotated your key. Paste the key you saved when you created that backup, then choose the file. This replaces your current chats, notes, documents and knowledge; settings, your NIDO-to-NIDO identity and downloaded packs do not travel in a backup. When it finishes, you will need to pair your NIDO contacts again on this phone.",
     "keyPlaceholder": "Backup key (64 characters)",
     "keyInvalid": "The key must be 64 characters, using only 0–9 and a–f.",
     "chooseFile": "Choose file",

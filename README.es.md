@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.151-alpha"><img alt="Versión: 0.1.151-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.151--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.152-alpha"><img alt="Versión: 0.1.152-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.152--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -172,6 +172,13 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   «Descargando en NIDO» mientras baja un modelo, un paquete o un mapa.
 - **Leer en voz alta en el idioma del texto** (0.1.151), y NIDO dice
   por qué cuando lee la voz del sistema en vez de la voz NIDO.
+- **Una ayuda en crisis que entiende más formas de decirlo** (0.1.152):
+  en español, inglés y portugués, también cuando se anuncia una
+  decisión, se nombra un método, se escribe como en el chat o la
+  preocupación es por otra persona; y menos falsas alarmas con dichos
+  de todos los días. Comprobada con una lista de más de 13.000 frases en
+  cada cambio. Además, descargas más seguras de los modelos grandes y
+  restauraciones más seguras.
 - **Auditoría de lo que hace cada función** (0.1.149): «tengo una
   emergencia» da el texto seguro fijo con el número de tu región; las
   tareas programadas vencidas se ejecutan y «Parar» las corta; un
@@ -465,7 +472,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.151-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.151-alpha).
+   [versión v0.1.152-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.152-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
@@ -482,7 +489,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 NIDO también vive en Windows, con la misma promesa: sin conexión,
 privado, sin cuentas, y con espacio para los modelos grandes que una
 computadora sí puede cargar. Consigue la versión actual de Windows,
-[v0.1.8-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.8-alpha),
+[v0.1.9-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.9-alpha),
 en el repositorio de PC.
 
 ## Privacidad y seguridad
