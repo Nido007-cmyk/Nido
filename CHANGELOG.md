@@ -4,6 +4,45 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.154-alpha - 2026-12-20
+
+Four crash fixes found by reading the 0.1.153 changes together, a
+security hardening pass, and a new check that reads these notes
+before any release can go out.
+
+- **Deleting a model frees its space.** If you deleted a model
+  while its download was paused, the space the download had
+  reserved kept counting for the rest of the session, and a
+  download that did fit could be refused as if there were no room.
+  Deleting the model now releases its reservation with it.
+- **A check can no longer bring back a deleted model.** The
+  periodic check that re-verifies a model's checksum could, if the
+  model was deleted while it was being read, write the "installed"
+  record back for a model that no longer exists, and a fresh
+  download started in that moment could have its own record
+  overwritten by the old one. A failed read now leaves deleted
+  models deleted.
+- **A key change cut short puts things back.** If changing the
+  encryption key failed halfway, the databases already changed
+  stayed on the new key while the app kept the old one, and they
+  would not open until the app restarted. They now return to the
+  old key right away, so everything opens with the key the app
+  holds.
+- **Dictation survives the startup cleanup.** When the app opens
+  it removes the audio of old dictations. If you started dictating
+  in those first seconds, the cleanup could delete the recording
+  in progress. It now skips any dictation still being recorded.
+- **Security hardening.** The conformance test harness no longer
+  runs the program under test through a shell, the
+  reproducible-build workflow takes the release tag from an
+  environment variable instead of placing it inside the command,
+  and changing the encryption key now checks the old key's format
+  before using it, the same check a backup restore already made.
+- **These notes are checked by code now.** The CI composes the
+  release notes exactly as the publishing flow will and fails if
+  they carry an unfinished marker, and the publishing flow repeats
+  the same check just before a release goes out.
+
 ## 0.1.153-alpha - 2026-12-20
 
 The rest of the 19 December audit, fixed across downloads, the map,
