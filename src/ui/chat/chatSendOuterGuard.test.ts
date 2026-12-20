@@ -20,6 +20,15 @@ const end = src.indexOf("\n}\n", start);
 const body = src.slice(start, end);
 const outerTail = body.slice(body.lastIndexOf("    } catch (e: any) {"));
 
+describe("I-05 · las lecturas de la puerta se calculan una vez por turno", () => {
+  it("isEmergencySituation(query) e isHealthQuestion(query) aparecen una sola vez en el envío: el cálculo del turno", () => {
+    expect(body.split("isEmergencySituation(query)").length - 1).toBe(1);
+    expect(body.split("isHealthQuestion(query)").length - 1).toBe(1);
+    expect(body).toContain("const turnIsEmergency = isEmergencySituation(query);");
+    expect(body).toContain("const turnIsHealth = isHealthQuestion(query);");
+  });
+});
+
 describe("MF2 · el envío nunca deja el chat generando", () => {
   it("el último catch del envío pinta el error en una burbuja", () => {
     expect(outerTail).toContain("userFacingError(t, e, i18n.language)");

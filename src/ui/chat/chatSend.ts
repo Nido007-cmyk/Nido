@@ -171,6 +171,13 @@ export async function runChatSend(override: { text: string; draft: string } | un
     // 0.1.126: con una foto elegida y sin texto, la pregunta por defecto.
     const photoTurn = !override && pendingPhotoRef.current !== null;
     const query = (override?.text ?? input).trim() || (photoTurn ? t("chatScreen.photo.defaultQuestion") : "");
+    // I-05: las dos lecturas de la puerta sobre el texto del turno
+    // se calculan UNA vez aquí. Abajo se llamaba a
+    // isEmergencySituation / isHealthQuestion hasta nueve veces
+    // sobre el mismo query en el mismo turno, cada una recorriendo
+    // sus tablas léxicas enteras.
+    const turnIsEmergency = isEmergencySituation(query);
+    const turnIsHealth = isHealthQuestion(query);
     // FIX 2026-10-09: no enviar antes de que los motores estén listos.
     // El carrusel de sugerencias llena el input programáticamente (evade
     // `editable={ready}`) y el teclado puede disparar onSubmitEditing
@@ -1134,7 +1141,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
         // pura vive en emergencyTurnOutcome (emergencyGate.ts).
         gateSafeServed =
           emergencyTurnOutcome({
-            isEmergency: isEmergencySituation(query),
+            isEmergency: turnIsEmergency,
             guideAnswered,
           }) === "safe-text";
         if (gateSafeServed) {
@@ -1183,13 +1190,13 @@ export async function runChatSend(override: { text: string; draft: string } | un
           // escrito; la capa por significado (semanticDanger) suma lo
           // que se dice de otra forma. Solo se consulta aquí, sin
           // fuentes, y si la lista no cerró ya.
-          const lexicalDanger = isHealthQuestion(query) || isEmergencySituation(query);
+          const lexicalDanger = turnIsHealth || turnIsEmergency;
           const semanticHit = noSources && !lexicalDanger ? await semanticDanger(query) : false;
           if (
             noSources &&
             noSourcesOutcome({
-              isHealth: isHealthQuestion(query) || semanticHit,
-              isEmergency: isEmergencySituation(query),
+              isHealth: turnIsHealth || semanticHit,
+              isEmergency: turnIsEmergency,
             }) === "safe-text"
           ) {
             const safe = healthSafeText(uiLang);
@@ -1534,11 +1541,11 @@ export async function runChatSend(override: { text: string; draft: string } | un
           // 0.1.93: la misma capa por significado que la puerta previa
           // (en la ruta fija ya está calculada para esta pregunta).
           const postSemanticHit =
-            isHealthQuestion(query) || isEmergencySituation(query) ? false : await semanticDanger(query);
+            turnIsHealth || turnIsEmergency ? false : await semanticDanger(query);
           if (
             noSourcesOutcome({
-              isHealth: isHealthQuestion(query) || postSemanticHit,
-              isEmergency: isEmergencySituation(query),
+              isHealth: turnIsHealth || postSemanticHit,
+              isEmergency: turnIsEmergency,
             }) === "safe-text" &&
             finalText !== healthSafeText(uiLang)
           ) {
@@ -1598,8 +1605,8 @@ export async function runChatSend(override: { text: string; draft: string } | un
             deepTurn,
             sources: judgeChunks,
             grounding,
-            isHealth: isHealthQuestion(query),
-            isEmergency: isEmergencySituation(query),
+            isHealth: turnIsHealth,
+            isEmergency: turnIsEmergency,
             provenance,
             verifiedImportedPackIds: verifiedImportedIds,
           })
