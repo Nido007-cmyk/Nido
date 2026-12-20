@@ -39,7 +39,7 @@ class NidoLaunchModule : Module() {
     fun capture(intent: Intent?): Boolean {
       if (intent == null) return false
       if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
-        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(MAX_SHARED_CHARS)?.trim()
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.takeCodePoints(MAX_SHARED_CHARS)?.trim()
         intent.action = Intent.ACTION_MAIN
         intent.removeExtra(Intent.EXTRA_TEXT)
         if (text.isNullOrEmpty()) return false
@@ -91,8 +91,8 @@ class NidoLaunchModule : Module() {
           if (id !in ALLOWED) return@mapNotNull null
           val intent = launchIntent(context, id) ?: return@mapNotNull null
           ShortcutInfoCompat.Builder(context, id)
-            .setShortLabel(label.take(25))
-            .setLongLabel(label.take(45))
+            .setShortLabel(label.takeCodePoints(25))
+            .setLongLabel(label.takeCodePoints(45))
             .setIcon(icon)
             .setIntent(intent)
             .build()
@@ -104,4 +104,14 @@ class NidoLaunchModule : Module() {
       }
     }
   }
+}
+
+/**
+ * I-13: corta por PUNTOS DE CÓDIGO, no por unidades UTF-16:
+ * `take(n)` podía partir un emoji y dejar un sustituto suelto
+ * en la etiqueta del atajo o en el texto compartido.
+ */
+private fun String.takeCodePoints(n: Int): String {
+  if (codePointCount(0, length) <= n) return this
+  return substring(0, offsetByCodePoints(0, n))
 }
