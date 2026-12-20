@@ -79,6 +79,7 @@
       "yellowDeviceQ8": "Neste aparelho funciona com memória de conversa comprimida: {{ctx}} de {{max}} tokens"
     },
     "downloadingAsset": "Baixando",
+    "verifyingAsset": "Verificando",
     "eta": "Tempo restante: {{eta}}",
     "retryDownload": "Tentar baixar de novo",
     "downloadAsset": "Baixar recurso",

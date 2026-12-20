@@ -79,6 +79,7 @@
       "yellowDeviceQ8": "On this device it runs with a compressed conversation memory: {{ctx}} of {{max}} tokens"
     },
     "downloadingAsset": "Downloading",
+    "verifyingAsset": "Verifying",
     "eta": "ETA: {{eta}}",
     "retryDownload": "Retry Download",
     "downloadAsset": "Download Asset",
