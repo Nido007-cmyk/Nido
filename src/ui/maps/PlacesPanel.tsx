@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { PrivateTextInput } from "../components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
@@ -20,7 +20,7 @@ import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
 import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
 import { remainingSeconds, type RouteStep, type TravelMode } from "../../maps/routing";
 import type { NavState } from "./useNavigation";
-import { searchMap, type SearchHit } from "../../maps/search";
+import { isSearchable, orderHits, searchScored, type SearchHit } from "../../maps/search";
 
 /**
  * Mapas sin red, 0.1.151 (pasada del dueño en la Tab A9+: «dónde están las
@@ -330,10 +330,15 @@ export function SearchCard({
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [q, setQ] = useState("");
+  const kindLabel = useCallback((k: string) => t(`mapScreen.poi.${k}`), [t]);
+  // M-102: la puntuación depende de la consulta y del corpus, no del
+  // fijo; el fijo solo reordena los aciertos ya calculados por
+  // distancia. Antes, cada fijo del GPS re-ejecutaba la búsqueda
+  // entera (y cada nombre se volvía a plegar en cada comparación).
+  const scored = useMemo(() => searchScored(q, places, streets, kindLabel), [q, places, streets, kindLabel]);
   const hits = useMemo(
-    () =>
-      searchMap(q, places, streets, (k) => t(`mapScreen.poi.${k}`), fix ? { lat: fix.latitude, lon: fix.longitude } : null),
-    [q, places, streets, fix?.latitude, fix?.longitude, t],
+    () => orderHits(scored, fix ? { lat: fix.latitude, lon: fix.longitude } : null),
+    [scored, fix?.latitude, fix?.longitude],
   );
   return (
     <View style={styles.card} testID="map-search">
@@ -341,6 +346,7 @@ export function SearchCard({
         value={q}
         onChangeText={setQ}
         onFocus={onNeedStreets}
+        maxLength={80}
         placeholder={t("mapScreen.search.placeholder")}
         placeholderTextColor={colors.text.secondary}
         accessibilityLabel={t("mapScreen.search.placeholder")}
@@ -380,8 +386,8 @@ export function SearchCard({
           </Pressable>
         );
       })}
-      {q.trim().length >= 2 && hits.length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.none")}</Text> : null}
-      {q.trim().length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.hint")}</Text> : null}
+      {isSearchable(q) && hits.length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.none")}</Text> : null}
+      {!isSearchable(q) ? <Text style={styles.muted}>{t("mapScreen.search.hint")}</Text> : null}
     </View>
   );
 }

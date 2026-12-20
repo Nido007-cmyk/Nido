@@ -229,4 +229,20 @@ describe("SearchCard", () => {
     });
     expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
   });
+  it("M-112: una consulta no buscable enseña la pista, no el «no hay nada»", async () => {
+    await render(<SearchCard places={places} streets={[]} fix={null} lang="es" onPick={() => {}} />);
+    for (const junk of ["!!", "🔥🔥"]) {
+      await act(async () => {
+        fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), junk);
+      });
+      expect(screen.queryByText("mapScreen.search.none")).toBeNull();
+      expect(screen.getByText("mapScreen.search.hint")).toBeTruthy();
+    }
+    // Y una buscable sin aciertos sigue diciendo el «no hay nada».
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), "zz");
+    });
+    expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.search.hint")).toBeNull();
+  });
 });

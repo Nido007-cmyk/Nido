@@ -138,6 +138,14 @@ describe("pegar a la calle", () => {
   });
 });
 
+describe("streetCore", () => {
+  it("M-111: el segundo pliegue pliega ß a ss y no parte palabras con marcas", () => {
+    expect(streetCore("Straße")).toBe("strasse");
+    expect(streetCore("Große Straße")).toBe("grosse strasse");
+    expect(sameStreet("Große Straße", "Grosse Strasse")).toBe(true);
+  });
+});
+
 describe("findRoute", () => {
   it("M-109: origen y destino pegados al mismo vértice por dos lados: nunca una ruta sin puntos", () => {
     const { g, adj, idx } = setup();
