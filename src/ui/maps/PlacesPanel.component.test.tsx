@@ -147,6 +147,20 @@ describe("GuideCard con ruta por calles (constructor 4)", () => {
     expect(screen.getByText(/mapScreen\.route\.then.*arriveNamed.*Banner/)).toBeTruthy();
   });
 
+  it("M-109: una ruta inyectada con points vacío no lanza y guía en línea recta", async () => {
+    const emptyRoute = { ...route, points: [], steps: [] };
+    const emptyNav = {
+      status: "ready" as const,
+      route: emptyRoute,
+      progress: { along: 0, offM: 0, remaining: 0, next: null, toNext: 0 },
+    };
+    await render(
+      <GuideCard target={target} fix={fix} headingDeg={0} lang="es" nav={emptyNav} mode="foot" onMode={() => {}} onStop={() => {}} onShow={() => {}} />
+    );
+    // Sin lanzar: la tarjeta se pinta y la distancia es la de línea recta.
+    expect(screen.getByLabelText(/mapScreen\.guide\.a11y.*Banner/)).toBeTruthy();
+  });
+
   it("cambia de modo y avisa si no hay red de calles", async () => {
     const onMode = jest.fn();
     await render(

@@ -87,6 +87,40 @@ describe("decodeGraph", () => {
     bad.e = bad.e.slice(0, 20);
     expect(() => decodeGraph(bad)).toThrow();
   });
+
+  it("M-110: un largo negativo, NaN o infinito lanza", () => {
+    for (const val of [-5, NaN, Infinity]) {
+      const p = grid();
+      const arr = new Float32Array(p.el.buffer.slice(0));
+      arr[3] = val;
+      p.el = new Uint8Array(arr.buffer);
+      expect(() => decodeGraph(p)).toThrow();
+    }
+  });
+
+  it("M-110: un vértice o un punto de geometría fuera del mundo lanza", () => {
+    const pv = grid();
+    const v = new Int32Array(pv.v.buffer.slice(0));
+    v[0] = 91 * 1e7;
+    pv.v = new Uint8Array(v.buffer);
+    expect(() => decodeGraph(pv)).toThrow();
+
+    const pg = grid();
+    const e = new Int32Array(pg.e.buffer.slice(0));
+    e[3] = 0; // gs del tramo 0
+    e[4] = 1; // gc del tramo 0
+    pg.e = new Uint8Array(e.buffer);
+    pg.g = new Uint8Array(new Int32Array([91 * 1e7, 0]).buffer);
+    expect(() => decodeGraph(pg)).toThrow();
+  });
+
+  it("M-110: la red válida decodifica con los mismos arrays de siempre", () => {
+    const { g } = setup();
+    expect(g.vLat[0]).toBeCloseTo(LAT0, 9);
+    expect(g.vLon[0]).toBeCloseTo(LON0, 9);
+    expect(g.eLen.length).toBe(40);
+    expect([...g.eLen].every((x) => Number.isFinite(x) && x > 0)).toBe(true);
+  });
 });
 
 describe("pegar a la calle", () => {
@@ -105,6 +139,22 @@ describe("pegar a la calle", () => {
 });
 
 describe("findRoute", () => {
+  it("M-109: origen y destino pegados al mismo vértice por dos lados: nunca una ruta sin puntos", () => {
+    const { g, adj, idx } = setup();
+    const v = at(2, 2);
+    // A ~5 mm al oeste del vértice, sobre la Calle 2; y a ~5 mm al sur,
+    // sobre la Avenida 2. Los dos tramos parciales miden menos de 1 cm:
+    // el filtro viejo dejaba la lista vacía y assemble devolvía una
+    // ruta con points = [] (routeProgress con offM infinito y
+    // GuideCard leyendo un punto inexistente).
+    const a = snapToStreet(g, idx, v.lat, v.lon - 5e-8, "foot")!;
+    const b = snapToStreet(g, idx, v.lat - 4e-8, v.lon, "foot")!;
+    expect(a.edge).not.toBe(b.edge);
+    const r = findRoute(g, adj, a, b, "foot");
+    expect(r === null || (r.points.length >= 2 && r.meters >= 0)).toBe(true);
+    if (r) expect(Number.isFinite(routeProgress(r, v.lat, v.lon).offM)).toBe(true);
+  });
+
   it("de una esquina a la opuesta: distancia de Manhattan y llegada", () => {
     const { g, adj, idx } = setup();
     const a = snapToStreet(g, idx, at(0, 0).lat, at(0, 0).lon, "foot")!;
