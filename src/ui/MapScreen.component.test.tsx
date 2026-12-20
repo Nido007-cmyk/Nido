@@ -69,6 +69,10 @@ jest.mock("../services/downloadManager", () => ({
   listDownloadStates: () => [...mockDl.entries()].map(([assetId, state]) => ({ assetId, state })),
   downloadUntilSettled: jest.fn(async () => null),
   discardPartialDownload: (asset: unknown) => mockDiscard(asset),
+  // D-08: el borrado va por la vía de descargas, que en la real
+  // termina en ModelManager.deleteModel; el doble lo registra en el
+  // mismo eje para juzgar el orden con el descarte (M-106).
+  deleteDownloadedModel: (asset: unknown) => mockDeleteModel(asset),
 }));
 
 jest.mock("../models/ModelManager", () => ({
@@ -131,6 +135,9 @@ jest.mock("../voice/tts", () => ({ speakAloud: jest.fn(async () => undefined), s
 jest.mock("./maps/TileMapView", () => ({ TileMapView: () => null }));
 jest.mock("./maps/CompassRose", () => ({ CompassRose: () => null }));
 jest.mock("./maps/useNavigation", () => ({
+  // El doble del hook; las funciones puras del módulo (fixIsStale,
+  // que la tarjeta de guía usa desde M-104/#650) son las reales.
+  ...(jest.requireActual("./maps/useNavigation") as object),
   useNavigation: () => ({ status: "idle", route: null, progress: null }),
 }));
 
