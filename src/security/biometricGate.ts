@@ -123,10 +123,22 @@ export async function getGateStatus(): Promise<GateStatus> {
 
 const UNLOCK_TIMEOUT_MS = 5 * 60 * 1000;
 let lastUnlockAt = 0;
+// S17: la ventana de desbloqueo se mide con el reloj MONÓTONO, no
+// con el de pared. Con Date.now(), atrasar el reloj del teléfono
+// dejaba la diferencia en negativo y la sesión contaba como
+// desbloqueada para siempre (hasta que el reloj volviera a pasar
+// por la hora del desbloqueo más la ventana). El monotónico no
+// se puede atrasar desde Ajustes.
+let lastUnlockMono = -1;
+
+function monoNow(): number {
+  return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+}
 
 /** La UI lo llama al pasar a background: la vuelta exigirá autenticarse. */
 export function lockNow(): void {
   lastUnlockAt = 0;
+  lastUnlockMono = -1;
 }
 
 /**
@@ -135,15 +147,18 @@ export function lockNow(): void {
  */
 export function markUnlockedNow(): void {
   lastUnlockAt = Date.now();
+  lastUnlockMono = monoNow();
 }
 
 /** Solo para tests. */
 export function setLastUnlockAtForTest(t: number): void {
   lastUnlockAt = t;
+  lastUnlockMono = t === 0 ? -1 : monoNow() - Math.max(0, Date.now() - t);
 }
 
 export function isUnlocked(): boolean {
-  return Date.now() - lastUnlockAt < UNLOCK_TIMEOUT_MS;
+  if (lastUnlockMono < 0) return false;
+  return monoNow() - lastUnlockMono < UNLOCK_TIMEOUT_MS;
 }
 
 // ---------------------------------------------------------------------------
@@ -202,7 +217,7 @@ export async function requireUnlock(reason: string): Promise<void> {
     disableDeviceFallback: false, // permite PIN/patrón del SO como fallback
   });
   if (res.success) {
-    lastUnlockAt = Date.now();
+    markUnlockedNow();
     return;
   }
   if (res.error === "user_cancel" || res.error === "system_cancel") {
