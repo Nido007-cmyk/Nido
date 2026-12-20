@@ -638,6 +638,15 @@ jobs:
           if '<APK_' in install:
               sys.exit('unfilled placeholder left in "Install and verify"')
           body = f"{head}\n\n## What changed in {ver}\n\n{ch_body}\n\n{install}\n\n{tail}"
+          # 20-dic: la misma puerta que scripts/check-release-notes-body.mjs,
+          # sobre el cuerpo ya compuesto: ni la frase prohibida ni
+          # marcadores sin terminar llegan a una release pública.
+          low = body.lower()
+          if 'has not been tested on a physical phone yet' in low:
+              sys.exit('release notes carry the forbidden phrase "has not been tested on a physical phone yet"')
+          bad = re.findall(r'^.*\b(?:PENDING|PENDIENTE|TODO|TBD)\b.*$', body, re.M)
+          if bad:
+              sys.exit('unfinished marker in release notes: ' + bad[0][:120])
           open('release-notes.md', 'w').write(body)
           print(f'composed release notes for {ver}: {len(body)} bytes')
           PY
