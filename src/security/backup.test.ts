@@ -393,6 +393,89 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-04): restaurar sin de
   });
 });
 
+describe("backup.ts — S14: el marcador durable de restauración en curso", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+  const dbPath = "/mock/SQLite/nido_memory.db";
+  const knowledgeDbPath = "/mock/SQLite/nido_knowledge.db";
+  const markerUri = "/mock/SQLite/nido-restore-in-progress.json";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.writeAsStringAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    sqlx.allowOpen = false;
+  });
+
+  it("una restauración que termina escribe el marcador antes del primer renombrado y lo borra al final", async () => {
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    const writeCalls = (FileSystem.writeAsStringAsync as any).mock.calls;
+    const markerWrite = writeCalls.findIndex((c: any[]) => c[0] === markerUri);
+    expect(markerWrite, "el marcador se escribe").toBeGreaterThanOrEqual(0);
+    const writeOrder = (FileSystem.writeAsStringAsync as any).mock.invocationCallOrder[markerWrite];
+    const firstMoveOrder = (FileSystem.moveAsync as any).mock.invocationCallOrder[0];
+    expect(writeOrder).toBeLessThan(firstMoveOrder);
+    const deleteCalls = (FileSystem.deleteAsync as any).mock.calls.map((c: any[]) => c[0]);
+    expect(deleteCalls).toContain(markerUri);
+  });
+
+  it("el barrido de arranque resuelve una restauración interrumpida: ambas bases vuelven a su copia previa", async () => {
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([
+      "nido-restore-in-progress.json",
+      "nido_memory.db.pre-restore-2026-01-01",
+      "nido_knowledge.db.pre-restore-2026-01-01",
+      "nido_memory.db",
+      "nido_knowledge.db",
+    ]);
+    const { resolveInterruptedRestore } = await import("./backup");
+    await expect(resolveInterruptedRestore()).resolves.toBe(true);
+    const moves = (FileSystem.moveAsync as any).mock.calls.map((c: any[]) => c[0]);
+    expect(moves.some((m: any) => m.to === dbPath)).toBe(true);
+    expect(moves.some((m: any) => m.to === knowledgeDbPath)).toBe(true);
+    const deleteCalls = (FileSystem.deleteAsync as any).mock.calls.map((c: any[]) => c[0]);
+    expect(deleteCalls).toContain(markerUri);
+  });
+
+  it("sin marcador, el barrido no toca nada", async () => {
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue(["nido_memory.db.pre-restore-2026-01-01"]);
+    const { resolveInterruptedRestore } = await import("./backup");
+    await expect(resolveInterruptedRestore()).resolves.toBe(false);
+    expect(FileSystem.moveAsync).not.toHaveBeenCalled();
+  });
+
+  it("con el marcador vivo, la salud de la pareja es «no sana» aunque cada base abra bien, y no se limpia nada", async () => {
+    (FileSystem.readDirectoryAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith("SQLite/")) {
+        return [
+          "nido-restore-in-progress.json",
+          "nido_memory.db.pre-restore-2026-01-01",
+          "nido_knowledge.db.pre-restore-2026-01-01",
+        ];
+      }
+      return [];
+    });
+    const { checkRestoredDatabases } = await import("./backup");
+    const health = await checkRestoredDatabases();
+    expect(health).toEqual({ state: "unhealthy", bases: ["memory", "knowledge"] });
+    const deleteCalls = (FileSystem.deleteAsync as any).mock.calls.map((c: any[]) => c[0]);
+    expect(deleteCalls.some((u: string) => u.includes(".pre-restore-"))).toBe(false);
+  });
+});
+
 describe("backup.ts — auditoría completa 2026-10-31 (F3-07): el conocimiento se restaura con la misma red", () => {
   const backupUri = "/mock/nido-backup-T.db";
   const knowledgeBackupUri = "/mock/nido-backup-T.knowledge.db";

@@ -93,6 +93,19 @@ export function briefingFactsLine(n: number, lang: "es" | "en" | "pt"): string {
  *    (0.1.60: opcional y apagado por defecto); si no, lo quita.
  */
 export async function runStartupRoutines(): Promise<void> {
+  // S14: antes de tocar ninguna base, el barrido de la restauración
+  // interrumpida: si el proceso murió entre los dos renombrados de
+  // una restauración, las bases quedaron de épocas distintas y este
+  // arranque las devuelve a la pareja de antes en vez de arrancar
+  // sobre la mezcla. Nunca bloquea el arranque: si no puede, la
+  // comprobación de salud de la interfaz ofrece la vuelta atrás.
+  try {
+    const { resolveInterruptedRestore } = await import("../security/backup");
+    await resolveInterruptedRestore();
+  } catch {
+    // El barrido nunca impide arrancar.
+  }
+
   const notifyOk = await initNotifications();
 
   try {
