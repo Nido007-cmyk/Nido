@@ -283,16 +283,19 @@ describe("MapScreen · G-M5", () => {
     mockPresent.set("pack-a", true);
     mockPackDoubles.set("pack-a", {
       id: "pack-a",
-      meta: meta(),
+      // El constructor real firma «build-map-pack.py 6, …»; con ese
+      // texto builderVersionOf da 6 y la leyenda es la moderna.
+      meta: meta({ builder: "build-map-pack.py 6" }),
       placesList: [{ kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 }],
     });
     await render(<MapScreen onClose={() => {}} />);
     await flush();
     expect(screen.getByTestId("map-legend")).toBeTruthy();
-    // El pack solo trae hospital: la fila combinada sale (cuando la
-    // lista de lugares termina de cargar) y farmacia no.
-    expect(await screen.findByText("mapScreen.legend.hospitalClinic")).toBeTruthy();
+    // Sin filtrar aún cabría farmacia; cuando la lista de lugares se
+    // asienta, la leyenda se queda solo con lo que el pack trae.
+    for (let i = 0; i < 20 && screen.queryByText("mapScreen.poi.pharmacy"); i++) await flush();
     expect(screen.queryByText("mapScreen.poi.pharmacy")).toBeNull();
+    expect(screen.getByText("mapScreen.legend.hospitalClinic")).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByLabelText("mapScreen.legend.button"));
     });
