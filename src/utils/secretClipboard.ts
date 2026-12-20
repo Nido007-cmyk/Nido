@@ -60,7 +60,7 @@ function armPendingClear(deps: SecretClipboardDeps, text: string, until: number)
     pending.stop();
     pending = null;
     void clearNow(deps, text);
-    void deps.dropPendingClear?.().catch(() => {});
+    void deps.dropPendingClear?.().catch(() => {}); // silencio-justificado: retirar la anotación es de mejor esfuerzo; si falla, el arranque la encuentra vencida y borra igual
   };
   stopForeground = deps.onForeground(finish);
   pending = { text, until, stop: () => stopForeground() };
@@ -73,7 +73,7 @@ export async function copySecretWith(deps: SecretClipboardDeps, text: string): P
   // S18: la anotación durable va antes de armar el temporizador:
   // si el proceso muere en cualquier punto tras la copia, el
   // arranque encuentra el borrado pendiente.
-  await deps.savePendingClear?.(text, until).catch(() => {});
+  await deps.savePendingClear?.(text, until).catch(() => {}); // silencio-justificado: si la guarda no se puede escribir, el borrado sigue por el temporizador de siempre
   armPendingClear(deps, text, until);
 }
 
@@ -85,11 +85,11 @@ export async function copySecretWith(deps: SecretClipboardDeps, text: string): P
  */
 export async function resumePendingSecretClear(deps: SecretClipboardDeps): Promise<void> {
   try {
-    const saved = await deps.loadPendingClear?.().catch(() => null);
+    const saved = await deps.loadPendingClear?.().catch(() => null); // silencio-justificado: sin guarda legible no hay nada que retomar; el próximo copiado reanota el suyo
     if (!saved || typeof saved.text !== "string" || typeof saved.until !== "number") return;
     if (deps.now() >= saved.until) {
       await clearNow(deps, saved.text);
-      await deps.dropPendingClear?.().catch(() => {});
+      await deps.dropPendingClear?.().catch(() => {}); // silencio-justificado: el secreto ya se borró; una anotación que quede se encuentra vencida en el próximo arranque y se retira entonces
       return;
     }
     armPendingClear(deps, saved.text, saved.until);
