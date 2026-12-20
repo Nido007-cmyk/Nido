@@ -44,7 +44,7 @@ describe("0.1.128 — H-1: el chat sabe que se dicta y cierra envío y foto", ()
     const pp = chat.slice(chat.indexOf("const pickPhoto = useCallback"), chat.indexOf("const pickPhoto = useCallback") + 300);
     expect(pp).toContain("if (dictatingRef.current) return;");
     expect(chat).toContain("disabled={!ready || generating || dictating}");
-    expect(chat).toContain("disabled={!ready || dictating || (!input.trim() && !pendingPhoto)}");
+    expect(chat).toContain("disabled={!ready || dictating || (isBlankMessageText(input) && !pendingPhoto)}");
   });
 
   it("el aviso de caída por memoria es distinto del de fallo de Whisper", () => {
