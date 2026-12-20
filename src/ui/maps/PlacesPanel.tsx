@@ -245,7 +245,14 @@ export function PlacesCard({
   const { t } = useTranslation();
   const kinds = useMemo(() => kindsPresent(places), [places]);
   const [kind, setKind] = useState<string | null>(null);
-  const list: PlaceNear[] = fix ? nearestPlaces(places, fix.latitude, fix.longitude, { kind, limit: 6 }) : [];
+  // M-113: los cercanos se calculan una vez por (lugares, fijo,
+  // clase), como kindsPresent ya hacía con las clases: antes se
+  // recorrían todos los lugares en cada render de la tarjeta.
+  const list: PlaceNear[] = useMemo(
+    () => (fix ? nearestPlaces(places, fix.latitude, fix.longitude, { kind, limit: 6 }) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [places, fix?.latitude, fix?.longitude, kind],
+  );
   return (
     <View style={styles.card} testID="map-places">
       <Text style={styles.cardTitle} accessibilityRole="header">{t("mapScreen.places.title")}</Text>

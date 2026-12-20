@@ -28,6 +28,22 @@ jest.mock("../theme", () => ({
 }));
 jest.mock("../kit/colors", () => ({ kitColors: () => ({ accentSoft: "#eee", accentText: "#063" }) }));
 
+// M-113: contador sobre nearestPlaces (la función real, envuelta):
+// la tarjeta no puede recalcular los cercanos en cada render.
+const mockNearest = { count: 0 };
+jest.mock("../../maps/places", () => {
+  const actual = jest.requireActual("../../maps/places") as Record<string, unknown> & {
+    nearestPlaces: (...args: unknown[]) => unknown;
+  };
+  return {
+    ...actual,
+    nearestPlaces: (...args: unknown[]) => {
+      mockNearest.count += 1;
+      return actual.nearestPlaces(...args);
+    },
+  };
+});
+
 const { PlacesCard, GuideCard, LegendCard, formatDistance } = require("./PlacesPanel");
 
 const places = [
@@ -76,6 +92,17 @@ describe("PlacesCard", () => {
     await render(<PlacesCard places={places} fix={null} headingDeg={null} lang="es" onGo={() => {}} />);
     expect(screen.getByText("mapScreen.places.needFix")).toBeTruthy();
     expect(screen.queryByText("Banner")).toBeNull();
+  });
+
+  it("M-113: un re-render con las mismas entradas no recalcula los cercanos; un fijo nuevo sí", async () => {
+    const antes = mockNearest.count;
+    const ui = await render(<PlacesCard places={places} fix={fix} headingDeg={0} lang="es" onGo={() => {}} />);
+    expect(mockNearest.count).toBe(antes + 1);
+    await ui.rerender(<PlacesCard places={places} fix={fix} headingDeg={45} lang="es" onGo={() => {}} />);
+    await ui.rerender(<PlacesCard places={places} fix={{ ...fix }} headingDeg={90} lang="es" onGo={() => {}} />);
+    expect(mockNearest.count).toBe(antes + 1);
+    await ui.rerender(<PlacesCard places={places} fix={{ ...fix, latitude: 32.3 }} headingDeg={90} lang="es" onGo={() => {}} />);
+    expect(mockNearest.count).toBe(antes + 2);
   });
 });
 

@@ -145,7 +145,7 @@ function routeSegments(
   return [...out.filter((_, k) => k % 2 === 0), ...out.filter((_, k) => k % 2 === 1)];
 }
 
-export function TileMapView({
+function TileMapViewBase({
   pack,
   fix,
   headingDeg,
@@ -413,6 +413,14 @@ export function TileMapView({
 
   const left0 = center.x - size.width / 2;
   const top0 = center.y - size.height / 2;
+  // M-113: los segmentos de la ruta se calculan una vez por (ruta,
+  // zoom, ventana): antes se re-proyectaba cada punto de la ruta en
+  // cada render, y esta pantalla se repinta con cada evento de la
+  // brújula y del GPS.
+  const routeSegs = useMemo(
+    () => (route && route.length > 1 ? routeSegments(route, view.zoom, left0, top0, size.width, size.height) : null),
+    [route, view.zoom, left0, top0, size.width, size.height],
+  );
   const mpp = metersPerPixel(view.lat, view.zoom, DISPLAY_TILE);
   const scale = niceScale(mpp, 96);
 
@@ -452,7 +460,7 @@ export function TileMapView({
     const ty = tp.y - top0;
     let line: React.ReactNode = null;
     if (route && route.length > 1) {
-      line = <>{routeSegments(route, view.zoom, left0, top0, size.width, size.height)}</>;
+      line = <>{routeSegs}</>;
     } else if (fix) {
       const fp = lonLatToWorld(fix.longitude, fix.latitude, view.zoom, DISPLAY_TILE);
       const fx = fp.x - left0;
@@ -527,6 +535,11 @@ export function TileMapView({
     </View>
   );
 }
+
+// M-113: con las mismas props el visor no se re-renderiza: la
+// pantalla lo repinta a la cadencia de la brújula y del GPS, y
+// cada render re-proyectaba teselas, cono y ruta.
+export const TileMapView = React.memo(TileMapViewBase);
 
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: "hidden", backgroundColor: LAND },
