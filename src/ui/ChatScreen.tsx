@@ -1357,11 +1357,14 @@ export function ChatScreen({
   // y pisaba lo que la persona tuviera a medio escribir. El borrador se
   // aparta al abrir la conversación y vuelve al cerrarla si el campo
   // quedó vacío, con su procedencia (escrito o dictado) intacta.
-  const handsFreeDraftRef = useRef<{ text: string; segments: typeof segmentsRef.current } | null>(null);
+  const handsFreeDraftRef = useRef<{ text: string; segments: typeof segmentsRef.current; staged: typeof staged } | null>(null);
   useEffect(() => {
     if (handsFree.state !== "idle") {
       if (handsFreeDraftRef.current === null) {
-        handsFreeDraftRef.current = { text: inputValueRef.current, segments: segmentsRef.current };
+        // V-16: el chip preparado también se aparta: updateInput lo
+        // tira en cuanto entra lo dicho, y sin guardarlo no volvía
+        // aunque el borrador sí.
+        handsFreeDraftRef.current = { text: inputValueRef.current, segments: segmentsRef.current, staged: stagedRef.current };
       }
       return;
     }
@@ -1375,6 +1378,9 @@ export function ChatScreen({
     segmentsRef.current = saved.segments;
     inputValueRef.current = saved.text;
     setInput(saved.text);
+    // V-16: el chip vuelve con su borrador (al tocarlo, runStaged
+    // vuelve a comprobar texto, idioma y modo, como siempre).
+    if (saved.staged) setStaged(saved.staged);
   }, [handsFree.state]);
 
   // 0.1.38: el toque en el chip es el commit. Si el texto, el idioma o el
