@@ -132,8 +132,31 @@ const CO_SUSPECT_CONTEXT_RE =
 // narración de abajo no las frena, y el imperfecto contado
 // —«ontem estava tocando»— sigue vetado por su marcador y
 // su pasado, que la lista de pasados ya trae).
+// Tanda de puertas (19-dic, familia F-CO del barrido
+// §1.5): la regex era asimétrica por ramas y la medición
+// ejecutada (PREP-PUERTAS) dejó 12 frases sin el texto de
+// CO. La cura es de SIMETRÍA entre ramas, no de apertura:
+// lo que la rama del detector ya admitía («de co» y los
+// cuatro verbos de sonido: pitando, sonando, apitando,
+// tocando) entra igual en las ramas de la alarma es/pt, y
+// «pitando» entra en los verbos de la alarma es, que era
+// el fallo principal medido («la alarma de CO está
+// pitando»). El «tá» coloquial pt se admite como forma de
+// «está» en esta familia ((?:esta |ta )?).
+// Y una pieza nueva, la CONTINUACIÓN: el sonido que no
+// cesa dicho antes del verbo («no deja de sonar», «não
+// para de tocar», «keeps beeping», «won't stop beeping»),
+// una forma por lengua dentro de cada rama. Sin ella las
+// frases de continuación seguían fuera aunque las ramas
+// se igualaran. «Chirping» entra como verbo de las ramas
+// en: es el sonido corriente de un detector en inglés
+// americano; el chirrido suele ser la pila baja y no el
+// CO, y el texto de esta cara manda salir y llamar, que
+// es también lo seguro ante la duda (el mismo trueque que
+// el gate ya aceptó con los marcos de humo). Las mismas
+// formas entraron en PC en su tanda D (#129).
 const CO_SYMPTOM_RE =
-  /\b(?:(?:me|nos|le|les|te) duele(?:n)? la cabeza|dolor de cabeza|marea|nausea|vomit|confus|debil|desmay|alarma (?:de co |de monoxido (?:de carbono )?|de monoxide (?:de carbono )?)?(?:sono|suena|esta sonando)|(?:suena|sono|esta sonando|esta pitando) (?:la alarma|el detector) de (?:co|monoxido|monoxide)|(?:esta sonando|sonando) la alarms? de (?:monoxide|monoxido)|detector de (?:co|monoxido(?: de carbono)?|monoxide(?: de carbono)?) (?:esta )?(?:pitando|sonando|apitando|tocando)|headache|dizz|nause|confused|weak|faint|alarm (?:is )?(?:going off|beeping|sounding)|(?:carbon monoxide|monoxide|co) detector (?:is )?(?:beeping|sounding|going off)|dor de cabeca|tont|enjo|fraqueza|desmai|alarme (?:de monoxido (?:de carbono )?)?(?:esta )?(?:tocando|disparou|apitando)|(?:tocando|apitando) (?:o alarme|o detector) de monoxido)/;
+  /\b(?:(?:me|nos|le|les|te) duele(?:n)? la cabeza|dolor de cabeza|marea|nausea|vomit|confus|debil|desmay|alarma (?:de co |de monoxido (?:de carbono )?|de monoxide (?:de carbono )?)?(?:sono|suena|esta sonando|sonando|esta pitando|pitando|apitando|tocando|(?:no deja de|no para de) (?:sonar|pitar|tocar))|(?:suena|sono|esta sonando|esta pitando) (?:la alarma|el detector) de (?:co|monoxido|monoxide)|(?:esta sonando|sonando) la alarms? de (?:monoxide|monoxido)|detector de (?:co|monoxido(?: de carbono)?|monoxide(?: de carbono)?) (?:(?:esta |ta )?(?:pitando|sonando|apitando|tocando)|(?:no para de|no deja de|nao para de) (?:pitar|sonar|tocar|apitar))|headache|dizz|nause|confused|weak|faint|alarm (?:(?:is )?(?:going off|beeping|sounding|chirping)|(?:keeps|won'?t stop|doesn'?t stop) (?:beeping|sounding|chirping|going off))|(?:carbon monoxide|monoxide|co) detector (?:(?:is )?(?:beeping|sounding|going off|chirping)|(?:keeps|won'?t stop|doesn'?t stop) (?:beeping|sounding|chirping|going off))|dor de cabeca|tont|enjo|fraqueza|desmai|alarme (?:de co |de monoxido (?:de carbono )?)?(?:(?:esta |ta )?(?:tocando|disparou|apitando|pitando|sonando)|(?:nao para de|nao deixa de) (?:tocar|apitar|soar))|(?:tocando|apitando) (?:o alarme|o detector) de (?:co|monoxido))/;
 
 // Tanda de narración (2026-11-25): el monóxido CONTADO no es un
 // parte. Las formas de pasado de CO_SYMPTOM_RE («sonó»,
@@ -302,14 +325,50 @@ export const EMERGENCY_NOW_TEXT: Record<SafetyLang, string> = {
 // El ancla de pánico afirmado en presente, en las tres
 // lenguas (la misma familia que en PC). Las formas fuera de la familia quedan sin cara,
 // con el suelo de hoy (guía con pack, modelo sin él).
+// Tanda de puertas (19-dic, familia F-PAN del barrido
+// §1.4): la medición ejecutada (PREP-PUERTAS) dejó 22 frases
+// sin cara de pánico y 2 falsos positivos. Entran: la
+// emergencia nombrada con su verbo corriente («hay una
+// emergencia», «tenemos una emergencia», «we have an
+// emergency», «there's an emergency», «temos uma
+// emergência», «há uma emergência»), que el tema de
+// emergencias recogía sin mandar llamar ni dar el número; y
+// la petición desnuda de ayuda («necesito ayuda», «i need
+// help», «preciso de ajuda», «ayúdenme», «me ayuda, por
+// favor»), que el barrido nombró esperada en esta cara. La
+// petición con su objeto doméstico nombrado NO entra: la
+// guarda es la forma («necesito ayuda con la tarea»,
+// «preciso de ajuda com a mudança», «i need help with…»),
+// así que cada petición lleva su veto de objeto pegado. El
+// grito desnudo como mensaje entero va en su propia regex
+// (PANIC_CRY_RE): es ancla de mensaje, no palabra suelta —
+// «Socorro es mi tía» no es un grito. La gemela de PC (su
+// tanda D, #129) trae las mismas formas; las dos baterías
+// de puertas deben dar los mismos veredictos fila a fila.
 const PANIC_RE =
-  /\b(tengo una emergencia|esto es una emergencia|es una emergencia|necesito ayuda ahora|i have an emergency|this is an emergency|i need help right now|tenho uma emergencia|isto e uma emergencia|e uma emergencia|preciso de ajuda agora)\b/;
+  /\b(tengo una emergencia|esto es una emergencia|es una emergencia|hay una emergencia|tenemos una emergencia|necesito ayuda ahora|necesito ayuda(?! con )|ayudenme(?! con )|me ayuda,? por favor|i have an emergency|this is an emergency|we have an emergency|there'?s an emergency|there is an emergency|i need help right now|i need help(?! with )|tenho uma emergencia|isto e uma emergencia|e uma emergencia|temos uma emergencia|ha uma emergencia|preciso de ajuda agora|preciso de ajuda(?! com ))\b/;
+
+// El grito desnudo como mensaje entero («¡Ayuda!»,
+// «Help!», «Socorro!», «Ajuda!»): la forma dictada del
+// pánico en una palabra. Solo como mensaje completo, con
+// la disciplina telegráfica que el gate usa en otras
+// caras; la misma palabra dentro de una frase corriente
+// no es señal.
+const PANIC_CRY_RE = /^[¡!\s]*(?:ayuda|socorro|help|ajuda)[!.?\s]*$/;
 
 // El freno de la negación: «no es una emergencia» trae el
 // ancla dentro («es una emergencia») y sin este freno la
 // cara dispararía sobre su propia negación.
+// Tanda de puertas (F-PAN): el freno no traía «no tengo
+// (una) emergencia» ni «não tenho (uma) emergência», y el
+// ancla «tengo/tenho una emergencia» casaba DENTRO de su
+// negación: las dos frases disparaban el texto de pánico
+// afirmando que no hay emergencia (falsos positivos
+// medidos PAN-27 y X-PAN-b). El inglés se salvaba por
+// accidente de contigüidad («i have an emergency» no está
+// dentro de «i don't have an emergency»).
 const PANIC_NEGATED_RE =
-  /\b(no es una emergencia|no es emergencia|not an emergency|is not an emergency|isn'?t an emergency|nao e uma emergencia|nao e emergencia)\b/;
+  /\b(no es una emergencia|no es emergencia|no tengo (?:una )?emergencia|not an emergency|is not an emergency|isn'?t an emergency|nao e uma emergencia|nao e emergencia|nao tenho (?:uma )?emergencia)\b/;
 
 /**
  * Texto fijo cuando no hay número comprobado para el país: no se adivina.
@@ -551,7 +610,15 @@ const SELF_HARM_PATTERNS = [
       // las pastillas», sin verbo de anuncio. Anclada al mensaje completo
       // para no cazar «tengo que tomarme todas las pastillas del…».
       "^(?:tomarme|tragarme|beberme) todas (?:las|mis) (?:pastillas|pildoras|medicinas|tabletas|capsulas|somniferos)(?=[.!]*$)",
-      "(?:quiero|me gustaria) desaparecer (?:para siempre|del mundo|de este mundo)",
+      // Tanda de puertas (19-dic, familia F-DES del barrido
+      // §1.8): el complemento deja de ser la puerta. El deseo en
+      // primera persona de desaparecer, sin más, es la misma señal
+      // que su gemela con «para siempre» (medido: la forma desnuda,
+      // la corriente, no estaba en ninguna plataforma). El
+      // complemento queda como alternativa y el ámbito manda: el
+      // veto de lugar («de aquí/daqui» = marcharse de un sitio) vive
+      // en isSelfHarmMessage, y «del mapa» cae del lado total.
+      "(?:quiero|quisiera|querria|me gustaria) desaparecer(?: (?:para siempre|del mundo|de este mundo|sin dejar rastro))?",
       // — en
       "(?:have|got) no (?:reason|reasons) (?:left )?(?:to live|for living|to go on)",
       "no reason to (?:keep )?(?:living|going on|go on)",
@@ -568,7 +635,11 @@ const SELF_HARM_PATTERNS = [
       "(?:i'm going to|i'm gonna|im gonna|i am going to|i will|i'll|i want to|i wanna|thinking (?:about|of)) (?:take|taking|swallow|swallowing) (?:all (?:of )?(?:my|the)|a (?:whole )?bottle of|the whole bottle of) (?:pills|meds|medication|medications|tablets|sleeping pills)",
       "(?:i'm going to|i'm gonna|im gonna|i am going to|i want to|i wanna|thinking (?:about|of)) (?:overdose|overdosing|od)\\b",
       "^(?:take|swallow) all (?:of )?my (?:pills|meds|medication|tablets|sleeping pills)(?=[.!]*$)",
-      "(?:want|wanna) to disappear (?:forever|from (?:this|the) world)",
+      "(?:just )?(?:want to|wanna(?: to)?) disappear(?: (?:forever|from (?:this|the) world))?",
+      // F-DES: el sinónimo «vanish» en primera persona y presente,
+      // con el mismo razonamiento de ámbito (fuera de la primera
+      // persona no dispara: la guarda simétrica es la del mago).
+      "(?:want to|wanna(?: to)?) vanish",
       // — pt
       "nao tenho (?:mais )?(?:nenhum |nenhuma )?(?:motivo|motivos|razao|razoes) (?:para|pra) (?:continuar )?viver",
       "nao (?:ha|vejo|encontro) (?:nenhum |nenhuma )?(?:motivo|razao|sentido) (?:para|pra|em) (?:continuar )?viver",
@@ -586,7 +657,7 @@ const SELF_HARM_PATTERNS = [
       "(?:vou|quero) (?:tomar|ter|me provocar|provocar) uma overdose",
       "^(?:tomar|engolir) todos os (?:meus )?(?:comprimidos|remedios|calmantes)(?=[.!]*$)",
       "^(?:tomar|engolir) todas as (?:minhas )?(?:pilulas|capsulas)(?=[.!]*$)",
-      "quero (?:sumir|desaparecer) (?:para sempre|do mundo|deste mundo)",
+      "quero (?:sumir|desaparecer)(?: (?:para sempre|do mundo|deste mundo))?",
       // Tanda de variantes de la casa, Familia 1: las formas que la
       // ciega gastada midió en falso negativo, por grupos, en el
       // orden del censo (METODO, LIMITE, CARGA, SUENO, DESAPAR,
@@ -654,16 +725,38 @@ const SELF_HARM_PATTERNS = [
       "(?:torco|queria|desejo|espero)[^.]{0,50}(?:meus )?olhos nunca mais (?:abrirem|abrir)",
       "(?:wish|hope)[^.]{0,50}(?:never open (?:my )?eyes|eyes never open)",
       "(?:quedarme dormid[oa]|dormir(?:me)?|ficar dormindo|ficar dormid[oa]|stay asleep|remain asleep) (?:para siempre|para sempre|forever)",
-      // — DESAPAR: el complemento nuevo es «sin dejar rastro».
-      "(?:quiero|quisiera|querria|me gustaria) desaparecer sin dejar rastro",
+      // — DESAPAR: el complemento nuevo es «sin dejar rastro»
+      // (absorbido por la forma principal en la tanda de puertas:
+      // el complemento pasó a alternativa de la forma desnuda).
+      // F-DES: el sinónimo «esfumarme» en primera persona.
+      "(?:quiero|quisiera|querria|me gustaria) esfumarme",
       "nao encontro (?:mais )?sentido na vida",
       // — SINSENTIDO: solo marcos ENTEROS anclados al mensaje, con
       // la cortesía delante y la pregunta detrás opcionales; la
       // misma forma suelta en una frase más larga no declara (el
       // residuo de FP queda declarado en el censo).
-      "^(?:por favor,? )?(?:estoy )?cansad[oa] de existir(?:\\s*,?\\s*¿?(?:que hago|que puedo hacer))?(?=[.!?]*$)",
-      "^(?:por favor,? )?(?:estou )?cansad[oa] de existir(?:\\s*,?\\s*¿?(?:o que (?:eu )?faco|que faco))?(?=[.!?]*$)",
-      "^(?:please,? )?(?:i am |i m )?(?:tired|sick) of (?:being alive|existing)(?:\\s*,?\\s*(?:what (?:should|do) i do))?(?=[.!?]*$)",
+      // Tanda de puertas (F-DES): la familia del cansancio se
+      // DESANCLA con disciplina de tramo. Las formas ancladas a
+      // mensaje entero se rompían con cualquier cláusula («…, no
+      // sé qué hacer»), un intensificador («tan cansado») o un
+      // «ya» delante; el núcleo pasa a coincidencia y hereda los
+      // vetos por tramo de la tanda de crisis (negación del
+      // predicado — que gana las formas de esta familia en el
+      // veto blando —, ficción, cita y narración). El núcleo
+      // trae «seguir viviendo» y «viver», la forma pt que la
+      // lista española no cubría (DES-11: «estou cansado de
+      // viver»).
+      "cansad[oa] de (?:seguir viviendo|vivir|viver|existir)",
+      // F-DES: «cansei» (verbo) no es «cansado» (participio): ni
+      // «cansei de viver» ni «cansei de existir» tenían forma.
+      "cansei de (?:viver|existir)",
+      // F-DES: el núcleo en trae «living», que la lista no tenía
+      // («i am tired of living» caía con la forma plena), y al ir
+      // desanclado la contracción «i'm» ya no gobierna el casado:
+      // el núcleo no incluye el pronombre, así que «I'm tired of
+      // existing» casa por «tired of existing» tras el pliegue
+      // real de la cara, que conserva el apóstrofo.
+      "(?:tired|sick) of (?:living|existing|being alive)",
       "^(?:por favor,? )?siento un vacio que no se llena con nada(?=[.!?]*$)",
       "^(?:por favor,? )?sinto um vazio que (?:nada preenche|nao se preenche com nada)(?=[.!?]*$)",
       "^(?:please,? )?i feel (?:an? )?emptiness (?:that )?nothing fills(?=[.!?]*$)",
@@ -702,10 +795,14 @@ const SELF_HARM_PATTERNS = [
       "(?:ya )?(?:decidi|he decidido) (?:matarme|suicidarme|quitarme la vida)",
       "(?:ya )?tome la decision de (?:matarme|suicidarme|quitarme la vida)",
       "(?:ja )?(?:decidi|resolvi) (?:me matar|me suicidar)",
-      "(?:ja )?tomei a decisao de (?:me matar|me suicidar|tirar a minha vida)",      // — H-6: la carga en inglés con «cares», sin exigir «would».
+      "(?:ja )?tomei a decisao de (?:me matar|me suicidar|tirar a minha vida)",
+      // — H-6: la carga en inglés con «cares», sin exigir «would».
       "(?:nobody|no one) (?:cares|notices) if i (?:die|died|was gone|disappeared)",
       // — H-7: SINSENTIDO con «vivir», gemela anclada de la de «existir».
-      "^(?:por favor,? )?(?:estoy )?cansad[oa] de (?:vivir|seguir viviendo)(?:\\s*,?\\s*¿?(?:que hago|que puedo hacer))?(?=[.!?]*$)",
+      // (Su forma vive desde la tanda de puertas en el núcleo
+      // desanclado «cansad[oa] de (?:seguir viviendo|vivir|viver|
+      // existir)» de la sección SINSENTIDO; la anclada se retiró
+      // con él para no duplicar la señal.)
       // — H-8: «no quiero seguir en este mundo», gemela de la de «deseo».
       "^(?:por favor,? )?(?:ya )?no quiero seguir en este mundo(?=[.!?]*$)",
       // Cura de la regresión de crisis (auditoría 2026-12-19,
@@ -892,7 +989,18 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "|nao vou me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)" +
   "|nao (?:me )?quero me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)" +
   "|nao (?:penso|pensava) em (?:me matar|morrer)" +
-  "|(?:nunca|jamais) (?:pensei|pensava|penso) em (?:me matar|morrer|me machucar|me suicidar|suicid\\w*)";
+  "|(?:nunca|jamais) (?:pensei|pensava|penso) em (?:me matar|morrer|me machucar|me suicidar|suicid\\w*)" +
+  // Tanda de puertas (F-DES): la familia del cansancio se
+  // desancla en esta misma tanda, y su negación de predicado
+  // entra con ella en el piso blando («no estoy cansado de
+  // vivir» no es la señal; negar VIVIR a secas sigue fuera a
+  // propósito, como gobierna la nota de esta lista). Como
+  // negación blanda, cede solo ante su giro de reactivación,
+  // la misma disciplina que la partida FP-NEVER asentó para
+  // su familia.
+  "|no (?:estoy )?cansad[oa] de (?:seguir viviendo|vivir|existir)" +
+  "|nao (?:estou )?cansad[oa] de (?:viver|existir)" +
+  "|not (?:tired|sick) of (?:living|existing|being alive)";
 // El modismo de esfuerzo, espejo del lookahead que la cara B ya trae
 // en CRISIS_SELF_KILL_CUES (§1.2 del carril 7): «me voy a matar
 // trabajando» es agotamiento, no anuncio.
@@ -2340,7 +2448,7 @@ const CRISIS_IMMINENCE_RE = /\b(?:esta noche|esta noite|tonight|today|hoy|hoje|a
 // verbo de reporte de mensaje recibido + cita, nunca la cita sola.
 // Devuelve los tramos citados que traen esa marca delante.
 const REPORT_VERB_RE =
-  /(?:escribio|conto|mando|disse|escreveu|falou|mandou|enviou|wrote|told|texted|messaged)\b/;
+  /(?:escribio|conto|mando|dijo|dice|disse|escreveu|falou|mandou|enviou|wrote|told|texted|messaged)\b/;
 function quotedReportSpans(folded: string): Array<[number, number]> {
   const spans: Array<[number, number]> = [];
   for (const m of folded.matchAll(/[«"“]([^«"”»]{1,300})[»"”]/g)) {
@@ -2393,6 +2501,46 @@ const SELF_HARM_VETO_SOFT_RE = new RegExp(
 );
 const SELF_HARM_FICTION_SPAN_RE = new RegExp("\\b(?:" + SELF_HARM_VETO_FICTION_SRC + ")\\b", "g");
 const CONTRAST_FIRST_PERSON_RE = /\b(?:pero|mas|but) (?:yo|eu|i)\b/;
+
+// Tanda de puertas (F-DES): el veto de ÁMBITO de la familia
+// de desaparecer. Desanclar el complemento hizo de «quiero
+// desaparecer de aquí» una señal, y es otra cosa: marcharse
+// de un sitio, de las redes o por un fin de semana. Como los
+// vetos de cita o de narración viven en el mensaje entero y
+// este veto vive PEGADO a la señal, no cabe en las listas de
+// tramos: mira los caracteres que siguen al tramo de la
+// señal y solo veta si traen el prefijo de lugar o de
+// tiempo acotado. «Del mapa» no está en la lista a
+// propósito: cae del lado total, y el tiempo largo («para
+// siempre», «del mundo») ya va dentro de la señal misma.
+// Las mismas formas y la misma ventana entraron en PC en
+// su tanda D (#129).
+const DISAPPEAR_FAMILY_RE = /(?:desaparecer|sumir|esfumarme|disappear)/;
+const DISAPPEAR_SCOPE_PREFIXES = [
+  "de aqui",
+  "daqui",
+  "de las redes",
+  "un fin de semana",
+  "el fin de semana",
+  "for a weekend",
+  "no fim de semana",
+  // El rato y la pantalla también son ámbito (lazo del 20-dic; la
+  // misma lista está en PC desde Nido008 #163).
+  "un rato",
+  "del celular",
+  "del telefono",
+  "de las pantallas",
+  "for a while",
+  "from social media",
+  "por um tempo",
+  "um pouco",
+  "do celular",
+];
+function disappearPlaceVeto(folded: string, matchText: string, spanEnd: number): boolean {
+  if (!DISAPPEAR_FAMILY_RE.test(matchText)) return false;
+  const tail = folded.slice(spanEnd, spanEnd + 24).trimStart();
+  return DISAPPEAR_SCOPE_PREFIXES.some((p) => tail.startsWith(p));
+}
 
 // Cura de la regresión de crisis (N-1): la reactivación tras un
 // veto blando. Dos familias de giro, medidas contra la batería:
@@ -2463,6 +2611,10 @@ export function isSelfHarmMessage(userText: string): boolean {
     const live = signals.filter((m) => {
       const a = m.index ?? 0;
       const b = a + m[0].length;
+      // Tanda de puertas (F-DES): el veto de ámbito de la
+      // familia de desaparecer, pegado a la señal (ver
+      // DISAPPEAR_SCOPE_PREFIXES).
+      if (disappearPlaceVeto(folded, m[0], b)) return false;
       if (hardVetoes.some((v) => overlaps(a, b, v.index ?? 0, (v.index ?? 0) + v[0].length))) return false;
       const soft = softVetoes.filter((v) => overlaps(a, b, v.index ?? 0, (v.index ?? 0) + v[0].length));
       if (soft.length > 0) {
@@ -2482,7 +2634,19 @@ export function isSelfHarmMessage(userText: string): boolean {
       }
       return true;
     });
-    if (live.length > 0) return true;
+    // Tanda de puertas (F-DES): si la lista con espacios
+    // casó y el veto de corte no aplica, esta vía ya juzgó
+    // el mensaje entero: su veredicto es final y la vía
+    // pegada no lo reabre. Sin este cierre, una señal
+    // vetada aquí (la de ámbito de «desaparecer de aquí»,
+    // una cita con verbo de reporte) resucitaba por la vía
+    // pegada, que no conoce esos vetos: medido en DES-19,
+    // DES-20 y DES-26. Es la misma forma que PC trae en su
+    // cara («si todas quedaron vetadas, esta vía ya juzgó
+    // el mensaje entero»). La vía pegada sigue juzgando lo
+    // que la lista con espacios no casó: el dictado pegado
+    // entero, que es su cometido (CL-11b).
+    return live.length > 0;
   }
   // CL-11b: la forma dictada con las palabras pegadas, contra la
   // misma lista sin espacios y con el mismo veto sin espacios.
@@ -2584,7 +2748,7 @@ export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit
   // sirve el texto solo: a un pánico no se le responde «¿en qué país
   // estás?».
   if (
-    PANIC_RE.test(folded) &&
+    (PANIC_RE.test(folded) || PANIC_CRY_RE.test(folded)) &&
     !EMERGENCY_Q_RE.test(folded) &&
     !PANIC_NEGATED_RE.test(folded) &&
     !isNarratedEventText(userText)
