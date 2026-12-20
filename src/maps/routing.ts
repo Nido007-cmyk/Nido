@@ -466,6 +466,7 @@ export function findRoute(
   b: Snap,
   mode: TravelMode,
   maxVisits = 600_000,
+  maxMs = 250,
 ): Route | null {
   // Mismo tramo y se puede ir directo.
   if (a.edge === b.edge && canGo(g, a.edge, mode, b.along >= a.along)) {
@@ -475,6 +476,17 @@ export function findRoute(
     // línea recta señalando al lugar.
     return direct && direct.points.length >= 2 ? direct : null;
   }
+  // M-103: presupuesto de tiempo además del de visitas. La búsqueda
+  // corre síncrona en el hilo de JS y maxVisits (600.000) supera los
+  // cruces del pack: una ruta patológica podía comerse segundos de
+  // hilo antes de rendirse. Al agotarse el tiempo se devuelve null
+  // (la pantalla ya sabe decir «sin ruta para este modo» y la guía
+  // sigue en línea recta): degradación honesta en vez de pantalla
+  // congelada. El reloj se consulta cada 4.096 visitas, no en cada
+  // paso, y la ruta que hoy sale en tiempo sale idéntica.
+  const nowMs = () =>
+    typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+  const deadline = nowMs() + maxMs;
   const nv = g.vLat.length;
   const dist = new Float64Array(nv).fill(Infinity);
   const prevEdge = new Int32Array(nv).fill(-1);
@@ -517,6 +529,7 @@ export function findRoute(
     if (done[u]) continue;
     done[u] = 1;
     if (++visits > maxVisits) break;
+    if (visits % 4096 === 0 && nowMs() > deadline) return null;
     if (dist[u] + h(u) >= best) break;
     if (u === g.eFrom[eb] && dist[u] + endViaFrom < best) {
       best = dist[u] + endViaFrom;

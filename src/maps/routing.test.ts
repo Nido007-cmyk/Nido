@@ -260,6 +260,22 @@ describe("rendimiento", () => {
     expect(r).not.toBeNull();
     expect(Date.now() - t0).toBeLessThan(2000);
   });
+
+  it("M-103: agotado el presupuesto de tiempo, la búsqueda se rinde en null y a tiempo", () => {
+    const { g, adj, idx } = setup(grid(150));
+    const a = snapToStreet(g, idx, at(0, 0).lat, at(0, 0).lon, "car")!;
+    const b = snapToStreet(g, idx, at(149, 149).lat, at(149, 149).lon, "car")!;
+    // La búsqueda esquina a esquina visita decenas de miles de
+    // cruces (medido: entre 16.384 y 32.768): con 1 ms de presupuesto
+    // el primer control de reloj (a las 4.096 visitas) ya lo da por
+    // agotado. La cota afirmada es holgada a propósito: CI no es un
+    // cronómetro, lo que se fija es el null y que no se come el hilo.
+    const t0 = Date.now();
+    expect(findRoute(g, adj, a, b, "car", 600_000, 1)).toBeNull();
+    expect(Date.now() - t0).toBeLessThan(5000);
+    // Con el presupuesto por defecto, la misma búsqueda da la ruta.
+    expect(findRoute(g, adj, a, b, "car")).not.toBeNull();
+  });
 });
 
 describe("utf8 sin TextDecoder", () => {
