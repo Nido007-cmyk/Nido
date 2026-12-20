@@ -102,7 +102,8 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
           onPress: async () => {
             // Rotar la clave es una operación sensible: pide desbloqueo.
             // Sin bloqueo configurado en el teléfono se permite continuar,
-            // igual que al crear un respaldo.
+            // igual que al crear un respaldo. La puerta ya se pasó aquí:
+            // la rotación no debe volver a pedirla (S9).
             try {
               await unlockForSecret(t("backup.rotateTitle"));
             } catch {
@@ -146,7 +147,9 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
                   await storeDatabaseKeyHex(dekHex);
                 },
                 undefined,
-                t("backup.rotateTitle")
+                t("backup.rotateTitle"),
+                undefined,
+                true
               );
               
               if (result.ok) {

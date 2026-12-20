@@ -74,12 +74,22 @@ export async function rotateAllDatabaseKeys(
   storeDek: (dekHex: string) => Promise<void>,
   stagingPath?: string,
   unlockReason: string = DEFAULT_UNLOCK_REASON,
-  stagingKeys: StagingKeyStore = secureStagingKeyStore
+  stagingKeys: StagingKeyStore = secureStagingKeyStore,
+  gateAlreadyPassed = false
 ): Promise<RekeyResult> {
-  // 1. Biométrico obligatorio.
+  // 1. Biométrico obligatorio — salvo que el llamante ya haya pasado
+  // la puerta de secretos (S9). La pantalla de respaldo pasa por
+  // unlockForSecret, cuya política (B-2) admite «no-lock» en un
+  // teléfono sin PIN ni biometría, igual que al crear un respaldo;
+  // antes, esta función volvía a pedir desbloqueo con requireUnlock,
+  // que en ese teléfono lanza BiometricUnavailable y la rotación
+  // moría siempre con authFailed, y en un teléfono con PIN pedía la
+  // autenticación dos veces seguidas. Con gateAlreadyPassed el
+  // llamante atestigua que la puerta ya se pasó (desbloqueado o
+  // no-lock aceptado por la política) y no se vuelve a pedir.
   // FIX 2026-10-09: distinguir cancelación de error real.
   try {
-    await requireUnlock(unlockReason);
+    if (!gateAlreadyPassed) await requireUnlock(unlockReason);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     // El usuario canceló explícitamente vs. fallo del hardware/sistema.
