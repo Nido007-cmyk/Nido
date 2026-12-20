@@ -1137,9 +1137,45 @@ export class ModelManager {
     // SHA-256 checks below instead: they decide, as for any download.
     const stagedComplete = !!resuming && stagedBytes === asset.sizeBytes;
     if (stagedComplete) dlog(asset.id, "staging already holds the full size — verifying without a request");
+
+    // D-03 (auditoría 2026-12-19): snapshot of the good partial
+    // before a resume touches it. A resume that RESOLVES with a
+    // non-200/206 status has already had the error body appended
+    // to the staging file by the native layer — the partial is
+    // contaminated at the tail — and the old branch deleted the
+    // whole staging, good bytes included, so a 404 at 99% cost
+    // the whole download. The snapshot (a plain copy next to the
+    // staging, `.next`) holds the good prefix for the length of
+    // the attempt: a bad status restores it by rename, any other
+    // outcome discards it. Only a resume with bytes already
+    // staged needs one — a fresh download's staging holds nothing
+    // worth saving — and if the copy itself fails the download
+    // proceeds without it, back to the old behavior exactly
+    // (resumeSnapshotTaken stays false). The truncation
+    // alternative needs an API the legacy filesystem does not
+    // have; the copy is native and one-off per resume attempt.
+    const resumeSnapshotPath = `${stagingPath}.next`;
+    let resumeSnapshotTaken = false;
+    if (resuming && !stagedComplete && stagedBytes > 0) {
+      try {
+        await FileSystem.copyAsync({ from: stagingPath, to: resumeSnapshotPath });
+      } catch {
+        // silencio-justificado: sin copia no hay instantánea y manda la vía vieja (también si la API no existe en esta superficie)
+      }
+      const snapInfo = await FileSystem.getInfoAsync(resumeSnapshotPath).catch(() => null); // silencio-justificado: sin stat no hay instantánea válida y manda la vía vieja
+      resumeSnapshotTaken = !!snapInfo?.exists && !snapInfo.isDirectory && (snapInfo.size ?? 0) === stagedBytes;
+      if (resumeSnapshotTaken) dlog(asset.id, `resume snapshot taken (${stagedBytes} bytes)`);
+    }
+    const discardResumeSnapshot = async () => {
+      if (resumeSnapshotTaken) {
+        resumeSnapshotTaken = false;
+        await FileSystem.deleteAsync(resumeSnapshotPath, { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo de la instantánea
+      }
+    };
     const discardOversize = async (): Promise<never> => {
       this.pausedDownloads.delete(asset.id);
       downloadsOwningFile.delete(asset.id);
+      await discardResumeSnapshot();
       await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {});
       await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
       const failure = new DownloadFailure({
@@ -1169,6 +1205,11 @@ export class ModelManager {
       );
     } catch (e: any) {
       clearTimeout(timer);
+      // D-03: the transfer threw — whatever partial the staging
+      // holds now is the genuine one (the D-02 premise), so the
+      // pre-resume snapshot is stale and goes away on every
+      // throw path below.
+      await discardResumeSnapshot();
       const rawMessage = e?.message ?? String(e);
       dlog(asset.id, `${resuming ? "resumeAsync" : "downloadAsync"}() THREW: ${rawMessage} (timedOut=${timedOut})`);
       if (oversize) await discardOversize();
@@ -1335,6 +1376,7 @@ export class ModelManager {
       // stalled/paused case as the throw path above, just via the resolve
       // side of the promise instead of a rejection. The resumable is kept,
       // so the next attempt genuinely resumes.
+      await discardResumeSnapshot();
       dlog(asset.id, "result was undefined (pause/cancel) — leaving paused for next attempt to resume");
       const failure = new DownloadFailure({
         code: "stalled",
@@ -1376,6 +1418,43 @@ export class ModelManager {
     // instead of letting it fall through to the size check mislabeled.
     if (!isSuccessfulDownloadStatus(result.status)) {
       const { code, kind } = classifyHttpStatus(result.status);
+      // D-03: with a snapshot in place, the resolved error status
+      // contaminated only the staging's tail. Restore the good
+      // partial by rename and keep it as a resumable pause: the
+      // HTTP failure is still reported with its honest code, but
+      // the bytes already downloaded survive it and the retry
+      // resumes from them. If the restore does not land (the
+      // snapshot vanished or came back the wrong size), the old
+      // delete-everything path below runs instead.
+      let restored = false;
+      if (resumeSnapshotTaken) {
+        await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {}); // silencio-justificado: el contaminado se aparta antes de restaurar; si el borrado falla, la renombrada y la comprobación de tamaño deciden
+        await FileSystem.moveAsync({ from: resumeSnapshotPath, to: stagingPath }).catch(() => {}); // silencio-justificado: la comprobación de tamaño de abajo decide si la restauración vale
+        resumeSnapshotTaken = false;
+        const back = await FileSystem.getInfoAsync(stagingPath).catch(() => null); // silencio-justificado: sin stat la restauración se trata como no hecha y manda la vía de borrado
+        restored = !!back?.exists && !back.isDirectory && (back.size ?? 0) === stagedBytes;
+      }
+      if (restored) {
+        const failure = new DownloadFailure({
+          code,
+          kind,
+          canResume: true, // good partial restored; retry resumes from it
+          assetId: asset.id,
+          bytesReceived: stagedBytes,
+          bytesExpected: asset.sizeBytes,
+          httpStatus: result.status,
+          detail: `HTTP ${result.status} for ${asset.id} on resume — error body discarded, previous ${stagedBytes}/${asset.sizeBytes} staged bytes kept`,
+        });
+        await recordInstall(asset.id, {
+          status: "paused",
+          sizeBytes: asset.sizeBytes,
+          sha256: asset.sha256,
+          bytesWritten: stagedBytes,
+        });
+        await persistResumeToken(downloadResumable);
+        auditFail(failure.detail ?? failure.code, stagedBytes);
+        throw failure;
+      }
       await FileSystem.deleteAsync(stagingPath, { idempotent: true });
       const failure = new DownloadFailure({
         code,
@@ -1391,6 +1470,10 @@ export class ModelManager {
       auditFail(failure.detail ?? failure.code, lastBytesWritten);
       throw failure;
     }
+
+    // D-03: the resume proved a good status — the snapshot has
+    // done its job and goes away before verification proceeds.
+    await discardResumeSnapshot();
 
     const info = await FileSystem.getInfoAsync(stagingPath);
     const freeBytesAtEnd = await FileSystem.getFreeDiskStorageAsync().catch(() => -1);
