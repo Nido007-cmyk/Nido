@@ -12,7 +12,6 @@
   "src/models/importedPacksRegistry.ts": 1,
   "src/models/installState.ts": 1,
   "src/models/ModelManager.ts": 25,
-  "src/models/modelReverify.ts": 2,
   "src/models/modelTrust.ts": 9,
   "src/models/promoteVerified.ts": 6,
   "src/models/settings.ts": 4,

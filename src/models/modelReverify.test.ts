@@ -16,6 +16,10 @@ const h = vi.hoisted(() => ({
   deleted: [] as string[],
   cleared: [] as string[],
   recorded: [] as Array<{ id: string; patch: any }>,
+  // VA-01: el mtime pasa a ser una secuencia (antes/después del hash) y
+  // el hash gana un gancho que se ejecuta a mitad de recorrido.
+  mtimes: [] as number[],
+  onHash: null as null | (() => void),
 }));
 
 vi.mock("expo-file-system/legacy", () => ({
@@ -34,9 +38,10 @@ vi.mock("./installState", () => ({
 }));
 vi.mock("./modelTrust", () => ({
   assetPath: (a: { filename: string }) => `/m/${a.filename}`,
-  currentMtimeMs: async () => 4242,
+  currentMtimeMs: async () => (h.mtimes.length > 1 ? h.mtimes.shift()! : h.mtimes[0] ?? 4242),
   sameSha: (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase(),
   sha256OfFile: async (p: string) => {
+    h.onHash?.();
     const d = h.digests[p];
     if (d instanceof Error) throw d;
     return d;
@@ -56,6 +61,8 @@ beforeEach(() => {
   h.deleted = [];
   h.cleared = [];
   h.recorded = [];
+  h.mtimes = [];
+  h.onHash = null;
 });
 
 describe("pickNextForReverify", () => {
@@ -110,6 +117,42 @@ describe("reverifyOneInstalled", () => {
     expect(await reverifyOneInstalled(deps())).toEqual({ kind: "unreadable", assetId: "a" });
     expect(h.deleted).toEqual([]);
     expect(h.cleared).toEqual([]);
+  });
+
+  it("VA-01 · sustitución por re-descarga a mitad de hash: el registro cambia y NO se borra el modelo nuevo", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    h.records = { a: inst("a", NOW - 2 * REVERIFY_MIN_AGE_MS) };
+    const nuevo = inst("a"); // la re-descarga escribe su registro: sin lastFullVerifyAt
+    h.onHash = () => {
+      h.records = { a: nuevo };
+    };
+    h.digests["/m/a.gguf"] = "otra-cosa";
+    expect(await reverifyOneInstalled(deps())).toEqual({ kind: "unreadable", assetId: "a" });
+    expect(h.deleted).toEqual([]);
+    expect(h.cleared).toEqual([]);
+    expect(h.records.a).toBe(nuevo);
+  });
+
+  it("VA-01 · el mtime cambia a mitad de hash sin tocar el registro: tampoco se borra", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    h.records = { a: inst("a") };
+    h.mtimes = [4242, 9999];
+    h.digests["/m/a.gguf"] = "otra-cosa";
+    expect(await reverifyOneInstalled(deps())).toEqual({ kind: "unreadable", assetId: "a" });
+    expect(h.deleted).toEqual([]);
+    expect(h.cleared).toEqual([]);
+  });
+
+  it("VA-01 · el registro cambia a mitad de hash y el digest SÍ casa: no se anota sobre el registro nuevo", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    h.records = { a: inst("a", NOW - 2 * REVERIFY_MIN_AGE_MS) };
+    h.onHash = () => {
+      h.records = { a: inst("a") };
+    };
+    h.digests["/m/a.gguf"] = "SHA-A";
+    expect(await reverifyOneInstalled(deps())).toEqual({ kind: "unreadable", assetId: "a" });
+    expect(h.recorded).toEqual([]);
+    expect(h.deleted).toEqual([]);
   });
 });
 
