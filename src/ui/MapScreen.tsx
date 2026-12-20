@@ -88,6 +88,8 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const [open, setOpen] = useState<OpenState>({ kind: "none" });
   const [recenter, setRecenter] = useState(0);
   const [showCredits, setShowCredits] = useState(false);
+  // La leyenda va pegada al mapa, bajo su botón; nace abierta.
+  const [legendOpen, setLegendOpen] = useState(true);
   const openRef = useRef<OpenMapPack | null>(null);
   // 0.1.151, «Lugares cerca»: los puntos del pack abierto, el lugar al que
   // se va y la señal para encuadrarlo en el mapa.
@@ -283,6 +285,9 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
 
   const fix = geo.fix;
   const pack = open.kind === "open" ? open.pack : null;
+  // La leyenda filtra por las clases del pack solo cuando la lista ya
+  // llegó; sin tabla de lugares (o aún cargando) no se filtra nada.
+  const legendPlaces = pack && pack.meta.poiCount != null && places.length > 0 ? places : undefined;
   const outside = !!(pack && fix && !boundsContain(pack.meta.bounds, fix.longitude, fix.latitude));
   const heading = geo.heading;
   const headingDeg = heading ? (Number.isFinite(heading.declinationDeg) ? heading.trueDeg : heading.magneticDeg) : null;
@@ -435,6 +440,25 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         </View>
         {outside ? <Text style={styles.notice}>{t("mapScreen.map.outside")}</Text> : null}
 
+        {pack ? (
+          <>
+            <View style={styles.legendBtnRow}>
+              <Pressable
+                onPress={() => setLegendOpen((v) => !v)}
+                style={styles.actionBtn}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: legendOpen }}
+                accessibilityLabel={t("mapScreen.legend.button")}
+              >
+                <Text style={styles.actionText}>
+                  {t("mapScreen.legend.button")} {legendOpen ? "▾" : "▸"}
+                </Text>
+              </Pressable>
+            </View>
+            {legendOpen ? <LegendCard builderVersion={builderVersionOf(pack.meta.builder)} places={legendPlaces} /> : null}
+          </>
+        ) : null}
+
         {pack && places.length > 0 ? (
           <PlacesCard
             places={places}
@@ -505,8 +529,6 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
             <Text style={styles.muted}>{t("mapScreen.status.checking")}</Text>
           )}
         </View>
-
-        {pack ? <LegendCard builderVersion={builderVersionOf(pack.meta.builder)} /> : null}
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("mapScreen.packs.title")}</Text>
@@ -672,6 +694,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: k.accentSoft,
     },
     actionText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    legendBtnRow: { flexDirection: "row", justifyContent: "flex-end" },
     packRow: { gap: calmSpacing.tight, paddingTop: calmSpacing.cozy, borderTopWidth: 1, borderTopColor: colors.border.default },
     packName: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
     packActions: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.cozy, alignItems: "center" },
