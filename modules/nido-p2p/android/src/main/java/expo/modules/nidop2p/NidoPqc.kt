@@ -32,34 +32,12 @@ object NidoPqc {
   @JvmStatic private external fun nativeEncaps(pk: ByteArray, m: ByteArray): ByteArray?
   @JvmStatic private external fun nativeDecaps(ct: ByteArray, sk: ByteArray): ByteArray?
 
-  private fun fromHex(s: String): ByteArray? {
-    if (s.length % 2 != 0) return null
-    val out = ByteArray(s.length / 2)
-    for (i in out.indices) {
-      val hi = Character.digit(s[2 * i], 16)
-      val lo = Character.digit(s[2 * i + 1], 16)
-      if (hi < 0 || lo < 0) return null
-      out[i] = ((hi shl 4) or lo).toByte()
-    }
-    return out
-  }
-
-  private fun toHex(b: ByteArray): String {
-    val digits = "0123456789abcdef"
-    val sb = StringBuilder(b.size * 2)
-    for (x in b) {
-      val v = x.toInt() and 0xff
-      sb.append(digits[v ushr 4]).append(digits[v and 0x0f])
-    }
-    return sb.toString()
-  }
-
   /** coins (64 B en hex) → pk||sk en hex, o null. */
   fun keypair(coinsHex: String): String? {
     if (!available) return null
-    val coins = fromHex(coinsHex) ?: return null
+    val coins = NidoPqcHex.fromHex(coinsHex) ?: return null
     return try {
-      nativeKeypair(coins)?.let { r -> toHex(r).also { r.fill(0) } }
+      nativeKeypair(coins)?.let { r -> NidoPqcHex.toHex(r).also { r.fill(0) } }
     } finally {
       coins.fill(0)
     }
@@ -68,10 +46,10 @@ object NidoPqc {
   /** pk (hex), m (32 B en hex) → ct||ss en hex, o null. */
   fun encaps(pkHex: String, mHex: String): String? {
     if (!available) return null
-    val pk = fromHex(pkHex) ?: return null
-    val m = fromHex(mHex) ?: return null
+    val pk = NidoPqcHex.fromHex(pkHex) ?: return null
+    val m = NidoPqcHex.fromHex(mHex) ?: return null
     return try {
-      nativeEncaps(pk, m)?.let { r -> toHex(r).also { r.fill(0) } }
+      nativeEncaps(pk, m)?.let { r -> NidoPqcHex.toHex(r).also { r.fill(0) } }
     } finally {
       m.fill(0)
     }
@@ -80,10 +58,10 @@ object NidoPqc {
   /** ct (hex), sk (hex) → ss en hex, o null. */
   fun decaps(ctHex: String, skHex: String): String? {
     if (!available) return null
-    val ct = fromHex(ctHex) ?: return null
-    val sk = fromHex(skHex) ?: return null
+    val ct = NidoPqcHex.fromHex(ctHex) ?: return null
+    val sk = NidoPqcHex.fromHex(skHex) ?: return null
     return try {
-      nativeDecaps(ct, sk)?.let { r -> toHex(r).also { r.fill(0) } }
+      nativeDecaps(ct, sk)?.let { r -> NidoPqcHex.toHex(r).also { r.fill(0) } }
     } finally {
       sk.fill(0)
     }
