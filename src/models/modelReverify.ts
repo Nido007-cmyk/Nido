@@ -39,7 +39,9 @@ export function pickNextForReverify(
     const rec = records[asset.id];
     if (!rec || rec.status !== "installed" || !asset.sha256) continue;
     if (!sameSha(rec.sha256, asset.sha256) || rec.sizeBytes !== asset.sizeBytes) continue;
-    const at = rec.lastFullVerifyAt ?? 0;
+    // D-15: la rotación ordena por el último INTENTO (éxito o ilegible),
+    // no solo por la última verificación buena.
+    const at = Math.max(rec.lastFullVerifyAt ?? 0, rec.lastReverifyAttemptAt ?? 0);
     if (now - at < REVERIFY_MIN_AGE_MS) continue;
     if (!best || at < best.at) best = { asset, at };
   }
@@ -74,9 +76,22 @@ export async function reverifyOneInstalled(deps: ReverifyDeps): Promise<Reverify
   try {
     digest = await sha256OfFile(path, { assetId: asset.id, filename: asset.filename, signal: deps.signal });
   } catch (e) {
-    // No se pudo leer (o se canceló): no es prueba de daño. Se deja como
-    // está; la puerta de carga sigue decidiendo.
+    // No se pudo leer (o se canceló): no es prueba de daño. El fichero se
+    // deja como está y la puerta de carga sigue decidiendo; pero el
+    // intento queda marcado (D-15, sin tocar lastFullVerifyAt: no se
+    // verificó nada) para que la rotación avance al siguiente fichero
+    // en vez de reelegir este en cada pasada y no avanzar nunca.
     console.warn(`[modelReverify] ${asset.id}: no se pudo leer para re-hashear:`, e instanceof Error ? e.message : String(e));
+    const rec = state.records[asset.id];
+    if (rec) {
+      await recordInstall(asset.id, {
+        status: "installed",
+        sizeBytes: rec.sizeBytes,
+        sha256: rec.sha256,
+        mtimeMs: rec.mtimeMs,
+        lastReverifyAttemptAt: now,
+      });
+    }
     return { kind: "unreadable", assetId: asset.id };
   }
   if (!sameSha(digest, asset.sha256)) {
@@ -93,6 +108,7 @@ export async function reverifyOneInstalled(deps: ReverifyDeps): Promise<Reverify
     sha256: rec.sha256,
     mtimeMs: mtime ?? rec.mtimeMs,
     lastFullVerifyAt: now,
+    lastReverifyAttemptAt: now,
   });
   return { kind: "ok", assetId: asset.id };
 }
