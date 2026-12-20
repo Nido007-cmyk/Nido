@@ -177,6 +177,57 @@ export function getWipeGate(): Promise<void> | null {
   return wipeGate;
 }
 
+// ---------------------------------------------------------------------------
+// Puerta de rekey (barrera de la rotación de clave, S5)
+// ---------------------------------------------------------------------------
+
+/**
+ * Barrera de la rotación de clave (S5, añadida sobre la forma de la
+ * #659 por dirimación de la casa tras la auditoría combinada): el
+ * mismo mecanismo que la puerta de wipe, con puerta propia. Mientras
+ * `rotateMasterKey` está recifrando, las conexiones vivas ya están
+ * cerradas (eso lo hace la rotación), pero sin barrera nada impedía
+ * que un uso concurrente REABRIERA una base a mitad del recifrado —
+ * con la DEK vieja aún vigente en el keystore — y leyera o escribiera
+ * sobre un fichero a medio recifrar. Con la puerta, toda apertura
+ * desde los gestores (databaseManager, rag/db) espera a que la
+ * rotación termine; al bajar la puerta, la clave ya quedó asentada
+ * (la nueva si la rotación terminó, la de antes si se revirtió) y la
+ * apertura ocurre con la clave vigente.
+ *
+ * A diferencia del wipe, esta puerta nunca se envenena: una rotación
+ * fallida deja las bases íntegras con la clave anterior (la rotación
+ * revierte antes de bajar la puerta), así que los trabajos en espera
+ * continúan con normalidad en vez de recibir un error ajeno.
+ *
+ * Las aperturas PROPIAS de la rotación no pasan por los gestores
+ * (abren por el opener inyectado de keyRotation), así que la puerta
+ * no se bloquea a sí misma.
+ */
+let rekeyGate: Promise<void> | null = null;
+let rekeyGateResolve: (() => void) | null = null;
+
+/** La llama `rotateMasterKey` antes de cerrar las conexiones vivas. */
+export function beginRekeyGate(): void {
+  if (rekeyGate) return; // ya hay una rotación en curso: manda la exterior
+  rekeyGate = new Promise<void>((resolve) => {
+    rekeyGateResolve = resolve;
+  });
+}
+
+/** Cierra la puerta: los trabajos en espera continúan con la clave vigente. */
+export function endRekeyGate(): void {
+  const resolve = rekeyGateResolve;
+  rekeyGate = null;
+  rekeyGateResolve = null;
+  resolve?.();
+}
+
+/** La puerta vigente, o null si no hay ninguna rotación en curso. */
+export function getRekeyGate(): Promise<void> | null {
+  return rekeyGate;
+}
+
 /**
  * Error lanzado cuando un write encolado pertenece a un ciclo de vida de la
  * base de datos que ya terminó (Clear All Data comenzó después de encolar el

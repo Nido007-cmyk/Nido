@@ -40,7 +40,7 @@
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import { openStaging, sealStaging, secureStagingKeyStore, type StagingKeyStore } from "./stagingSeal";
 import { requireUnlock } from "./biometricGate";
-import { MANAGED_DB_NAMES, getCurrentDriver } from "./secureDatabase";
+import { MANAGED_DB_NAMES, beginRekeyGate, endRekeyGate, getCurrentDriver } from "./secureDatabase";
 
 export type RekeyErrorCode = "authCancelled" | "authFailed" | "noKey" | "noDatabases" | "staging" | "storeFailed";
 
@@ -175,6 +175,13 @@ export async function rotateAllDatabaseKeys(
   const rekeyedPaths: string[] = [];
   let liveClosed = false;
   try {
+    // S5 (barrera): la puerta de rekey sube ANTES de cerrar las
+    // conexiones vivas y baja en el finally, ya con la clave
+    // asentada y antes de reabrir. Mientras está subida, los
+    // gestores no abren ninguna base (ver secureDatabase): cerrar
+    // las vivas no basta si un uso concurrente puede reabrir a
+    // mitad del recifrado con la clave vieja.
+    beginRekeyGate();
     // S5: antes del primer rekey se cierran las conexiones vivas
     // de la app; si un cierre falla, la rotación no sigue (el
     // catch de fuera lo devuelve como error y el finally reabre).
@@ -225,6 +232,11 @@ export async function rotateAllDatabaseKeys(
     for (const db of openedDbs) {
       try { await db.close(); } catch { /* noop */ }
     }
+    // S5: la puerta baja antes de reabrir — la clave ya quedó
+    // asentada (la nueva, o la de antes si se revirtió) — y las
+    // aperturas que esperaban detrás de la puerta comparten la
+    // reapertura de los gestores.
+    endRekeyGate();
     // S5: la app no se queda con las bases cerradas: se reabren
     // con la clave vigente, haya salido bien la rotación o no.
     if (liveClosed) await reopenLiveDatabases();

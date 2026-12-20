@@ -12,6 +12,7 @@ import {
   DbLifecycleEndedError,
   deleteManagedDatabase,
   ensureEncryptedDatabase,
+  getRekeyGate,
   getWipeGate,
   isDatabaseNotFoundError,
   SecureDbHandle,
@@ -173,6 +174,10 @@ async function getDbForEpoch(epoch: number): Promise<SecureDbHandle> {
   // termine y actúan ya en el ciclo nuevo (o fallan si el wipe falló).
   const gate = await dstage("getWipeGate", async () => getWipeGate());
   if (gate) await gate;
+  // Barrera de rekey (S5): ninguna apertura atraviesa una rotación
+  // de clave en curso (ver secureDatabase.getRekeyGate).
+  const rekeyGate = getRekeyGate();
+  if (rekeyGate) await rekeyGate;
   if (epoch !== dbEpoch) {
     throw new DbLifecycleEndedError(DB_NAME);
   }
@@ -221,6 +226,8 @@ export function writeTransaction(
     // anterior no necesita esperar: el guard de epoch lo invalida igual.
     const gate = getWipeGate();
     if (gate) await gate;
+    const rekeyGate = getRekeyGate();
+    if (rekeyGate) await rekeyGate;
     // Lifecycle guard: si Clear All Data comenzó después de encolar este
     // write, fallar explícitamente en vez de reabrir/repoblar la base.
     // getDbForEpoch repite el chequeo de forma atómica con la adquisición
