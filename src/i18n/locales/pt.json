@@ -2170,6 +2170,20 @@
               "Lá embaixo, «$t(guideLibrary.open)» abre qualquer guia dos pacotes instalados, inteiro, como um documento."
             ],
             "tip": "Ler um guia não usa internet nem carrega o modelo de IA: funciona mesmo antes de você baixar algum."
+          },
+          {
+            "id": "maps",
+            "title": "Mapa e bússola",
+            "what": "Um mapa da sua região que vive no telefone: você baixa uma vez e ele funciona sem conexão, com a sua posição do GPS e os lugares de ajuda marcados. Sua posição nunca é enviada nem guardada.",
+            "steps": [
+              "Abra o menu no chat e toque em «$t(chatScreen.drawerItems.map)». Se você ainda não tem nenhum mapa, o GPS e a bússola já funcionam; o mapa em si chega com um download.",
+              "Mais abaixo nessa mesma tela, o cartão «$t(mapScreen.packs.title)» baixa um mapa uma única vez, com o tamanho dele. O que cobre onde você está diz isso, e um mapa baixado se abre com «$t(mapScreen.packs.use)».",
+              "A legenda fica na mesma tela: desça além do mapa e do cartão da bússola e você encontra o cartão «$t(mapScreen.legend.title)». Ele diz o que significa cada marca: o ponto azul é você e para onde está virado, o aro vermelho é o lugar para onde você vai, e cada tipo de lugar (hospital, farmácia, água…) vem com o desenho que o mapa dá a ele. Nos mapas de versões anteriores os pontos só têm cor, e o próprio cartão diz isso.",
+              "Abaixo do mapa, «$t(mapScreen.places.title)» lista os pontos de ajuda mais próximos por tipo, cada um com a distância e a direção. Toque em «$t(mapScreen.places.go)» em um deles e o cartão de guia se abre no topo da tela.",
+              "O cartão de guia mostra uma seta grande que gira com a bússola e a distância que falta e, quando o mapa traz a rede de ruas, as viradas rua a rua: escolha «$t(mapScreen.route.mode.foot)» ou «$t(mapScreen.route.mode.car)» e, se quiser, ligue «$t(mapScreen.route.voice)» para ouvi-las. «$t(mapScreen.guide.show)» centraliza o lugar no mapa e «$t(mapScreen.guide.stop)» encerra o guia.",
+              "Você também pode buscar no campo no topo da tela (um tipo de lugar, um nome ou uma rua) ou manter pressionado um ponto do mapa para ir até lá. Quando o mapa não traz a rede de ruas, a seta guia você em linha reta e o cartão diz isso."
+            ],
+            "tip": "As distâncias da lista de lugares são em linha reta: para chegar, siga as ruas desenhadas no mapa. A rosa da bússola fica no canto do mapa, e «$t(mapScreen.action.recenter)» leva você de volta à sua posição."
           }
         ]
       },
