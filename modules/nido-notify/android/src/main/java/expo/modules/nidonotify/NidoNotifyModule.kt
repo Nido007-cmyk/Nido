@@ -180,10 +180,22 @@ class NidoNotifyModule : Module() {
   }
 
   private fun triggerFrom(m: Map<*, *>): TriggerSpec {
-    fun int(k: String) = (m[k] as? Number)?.toInt() ?: 0
+    // S11: «as? Number)?.toInt() ?: 0» convertía NaN en 0 (medianoche)
+    // y truncaba 8.9 a 8 en silencio. Un número presente que no es
+    // finito y entero no es un disparador: se rechaza la petición
+    // entera (la AsyncFunction la devuelve como error a JS, que ya
+    // validó antes en triggers.ts; esto es la red nativa).
+    fun int(k: String): Int {
+      val n = m[k] as? Number ?: return 0
+      val d = n.toDouble()
+      require(d.isFinite() && d == kotlin.math.floor(d)) { "trigger field $k is not a whole finite number: $d" }
+      return n.toInt()
+    }
+    val ts = (m["timestamp"] as? Number)?.toDouble()
+    if (ts != null) require(ts.isFinite()) { "trigger timestamp is not finite: $ts" }
     return TriggerSpec(
       type = m["type"] as? String ?: "",
-      timestamp = (m["timestamp"] as? Number)?.toLong() ?: 0L,
+      timestamp = ts?.toLong() ?: 0L,
       hour = int("hour"),
       minute = int("minute"),
       weekday = int("weekday"),

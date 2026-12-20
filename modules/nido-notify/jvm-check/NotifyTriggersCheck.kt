@@ -80,6 +80,16 @@ private fun exactCases() {
   expectAt(phx, "fecha justo ahora", TriggerSpec("date", timestamp = now.timeInMillis), now, "2026-11-13 10:00:30")
   expectAt(phx, "tipo desconocido", TriggerSpec("calendar"), now, null)
 
+  // S11: un campo imposible no lo «arregla» la indulgencia de
+  // Calendar: no hay próximo disparo, como con un tipo desconocido.
+  expectAt(phx, "diario hora 24", TriggerSpec("daily", hour = 24, minute = 0), now, null)
+  expectAt(phx, "diario minuto 60", TriggerSpec("daily", hour = 8, minute = 60), now, null)
+  expectAt(phx, "semanal día 8", TriggerSpec("weekly", weekday = 8, hour = 9, minute = 0), now, null)
+  expectAt(phx, "semanal día 0", TriggerSpec("weekly", weekday = 0, hour = 9, minute = 0), now, null)
+  expectAt(phx, "mensual día 32", TriggerSpec("monthly", day = 32, hour = 9, minute = 0), now, null)
+  expectAt(phx, "mensual día 0", TriggerSpec("monthly", day = 0, hour = 9, minute = 0), now, null)
+  expectAt(phx, "anual mes 12", TriggerSpec("yearly", month = 12, day = 1, hour = 9, minute = 0), now, null)
+
   // Auditoría 2026-12-15 (MF3): sin indulgencia. Un mensual del 31 salta
   // los meses que no tienen 31 (como reminderRepeat.ts en la app) y un
   // anual del 29 de febrero espera al siguiente año bisiesto.

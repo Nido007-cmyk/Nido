@@ -73,11 +73,19 @@ object NotifyTriggers {
    * [now] es «ahora» con el calendario del teléfono; las pruebas pasan uno
    * fijo. No se modifica.
    */
+  // S11: un campo imposible no se «arregla» con la indulgencia de
+  // Calendar (la hora 24 sería mañana, el día 32 el mes que viene):
+  // un disparador imposible no tiene próximo disparo, como un tipo
+  // desconocido. La puerta principal está en triggers.ts y en
+  // triggerFrom; esto es la red del lado nativo.
+  private fun horaValida(spec: TriggerSpec): Boolean = spec.hour in 0..23 && spec.minute in 0..59
+
   fun nextTriggerMillis(spec: TriggerSpec, now: Calendar): Long? {
     val rightNow = now.clone() as Calendar
     return when (spec.type) {
       TriggerSpec.TYPE_DATE -> if (spec.timestamp < rightNow.timeInMillis) null else spec.timestamp
       TriggerSpec.TYPE_DAILY -> {
+        if (!horaValida(spec)) return null
         val next = rightNow.clone() as Calendar
         next[Calendar.HOUR_OF_DAY] = spec.hour
         next[Calendar.MINUTE] = spec.minute
@@ -87,6 +95,7 @@ object NotifyTriggers {
         next.timeInMillis
       }
       TriggerSpec.TYPE_WEEKLY -> {
+        if (!horaValida(spec) || spec.weekday !in 1..7) return null
         val next = rightNow.clone() as Calendar
         next[Calendar.DAY_OF_WEEK] = spec.weekday
         next[Calendar.HOUR_OF_DAY] = spec.hour
@@ -101,8 +110,11 @@ object NotifyTriggers {
       // de marzo tras febrero) y la app, que salta los meses sin ese día
       // (reminderRepeat.ts), mostraba otra fecha. Ahora se salta igual:
       // la próxima vez que ese día exista. Lo mismo con el 29 de febrero.
-      TriggerSpec.TYPE_MONTHLY -> nextCalendarDay(rightNow, spec, Calendar.MONTH)
-      TriggerSpec.TYPE_YEARLY -> nextCalendarDay(rightNow, spec, Calendar.YEAR)
+      TriggerSpec.TYPE_MONTHLY ->
+        if (!horaValida(spec) || spec.day !in 1..31) null else nextCalendarDay(rightNow, spec, Calendar.MONTH)
+      TriggerSpec.TYPE_YEARLY ->
+        if (!horaValida(spec) || spec.month !in 0..11 || spec.day !in 1..31) null
+        else nextCalendarDay(rightNow, spec, Calendar.YEAR)
       else -> null
     }
   }
