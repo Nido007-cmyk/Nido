@@ -7,7 +7,7 @@ phone. There is no account, no server and no cloud behind it: the
 language model, the knowledge base, the memory and every safety answer
 live on the device, and after a one-time setup the app works fully
 offline. This document describes how the app is put together today
-(version 0.1.151). For what the app does, read `README.md`; for how to
+(version 0.1.152). For what the app does, read `README.md`; for how to
 build it, read `AGENTS.md`.
 
 ## Design rules the code enforces
@@ -175,13 +175,13 @@ recognition through the device's own recogniser).
 
 Every pull request runs the type checker and the full automated
 suite in CI, plus secret scanning and the CPR motion parity check.
-The run that built 0.1.151 from the published commit passed the full
-automated suite with no failures: vitest 12,155 passed, 0 failed, 4
-skipped of 12,159, and jest 301 of 301 (command: `npm test` + `npm run
+The run that built 0.1.152 from the published commit passed the full
+automated suite with no failures: vitest 12,689 passed, 0 failed, 4
+skipped of 12,693, and jest 304 of 304 (command: `npm test` + `npm run
 test:components`; environment: CI, ubuntu-24.04 20261129.29.1, Node
 24.22.3; run: Android APK
-https://github.com/Nido007-cmyk/Nido/actions/runs/50116483999 on
-1e3efae4). Behaviour rules that must never change quietly are written
+https://github.com/Nido007-cmyk/Nido/actions/runs/50646351701 on
+9464cff5). Behaviour rules that must never change quietly are written
 in the constitution (`docs/NIDO_CONSTITUTION.md`) and checked by
 script; `conformance/` and `formal/` hold the conformance and formal
 material. Automated tests do not replace a real phone: versions

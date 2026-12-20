@@ -9,15 +9,15 @@
  *
  * La voz del sistema lee las cifras sola; Kokoro no: recibe fonemas, y
  * una cifra sin pasar a palabras se perdería entera. Aquí van los
- * cardinales (hasta 999 999 999 999; lo que pase de ahí se lee cifra a
- * cifra), los ordinales cortos y la lectura cifra a cifra que usan los
- * teléfonos y los números de emergencia.
+ * cardinales (hasta 999 999 999 999 999; lo que pase de ahí se lee
+ * cifra a cifra), los ordinales cortos y la lectura cifra a cifra que
+ * usan los teléfonos y los números de emergencia.
  */
 
 export type KokoroLang = "es" | "en" | "pt";
 
 /** El número más grande que se lee como cantidad. */
-export const MAX_CARDINAL = 999_999_999_999;
+export const MAX_CARDINAL = 999_999_999_999_999;
 
 const ES_UNITS = [
   "cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez",
@@ -60,9 +60,17 @@ function esCardinal(n: number): string {
     const head = th === 1 ? "mil" : `${es999(th, true)} mil`;
     return r === 0 ? head : `${head} ${es999(r, false)}`;
   }
-  const mill = Math.floor(n / 1_000_000);
-  const r = n % 1_000_000;
-  const head = mill === 1 ? "un millón" : `${esCardinal(mill).replace(/veintiuno$/, "veintiún").replace(/(^| )uno$/, "$1un")} millones`;
+  if (n < 1_000_000_000_000) {
+    const mill = Math.floor(n / 1_000_000);
+    const r = n % 1_000_000;
+    const head = mill === 1 ? "un millón" : `${esCardinal(mill).replace(/veintiuno$/, "veintiún").replace(/(^| )uno$/, "$1un")} millones`;
+    return r === 0 ? head : `${head} ${esCardinal(r)}`;
+  }
+  // Billones (PREP-VOZ clase C): 10¹², «un billón». Sin esta escala,
+  // el techo viejo dejaba 1.000.000.000.000 en cifra a cifra.
+  const bill = Math.floor(n / 1_000_000_000_000);
+  const r = n % 1_000_000_000_000;
+  const head = bill === 1 ? "un billón" : `${esCardinal(bill).replace(/veintiuno$/, "veintiún").replace(/(^| )uno$/, "$1un")} billones`;
   return r === 0 ? head : `${head} ${esCardinal(r)}`;
 }
 
@@ -102,6 +110,7 @@ function pt999(n: number): string {
 function ptCardinal(n: number): string {
   if (n < 1000) return pt999(n);
   const scales: Array<[number, string, string]> = [
+    [1_000_000_000_000, "um trilhão", "trilhões"],
     [1_000_000_000, "um bilhão", "bilhões"],
     [1_000_000, "um milhão", "milhões"],
     [1000, "mil", "mil"],
@@ -151,6 +160,7 @@ function en999(n: number): string {
 function enCardinal(n: number): string {
   if (n < 1000) return en999(n);
   const scales: Array<[number, string]> = [
+    [1_000_000_000_000, "trillion"],
     [1_000_000_000, "billion"],
     [1_000_000, "million"],
     [1000, "thousand"],
