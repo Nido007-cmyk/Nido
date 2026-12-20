@@ -94,6 +94,7 @@ NIDO is a private, offline-first personal AI assistant for Android. This is an *
 - Interface fixes found on a real tablet (0.1.148): in NIDO messages, a paired contact's name and status were squeezed into a column one letter wide when all six action buttons were on screen; the name has room again and the buttons can move to a second line; the download progress line on catalog cards (size, speed and time left) wraps instead of running together and off the edge; catalog cards name their kind in English, Spanish and Portuguese (speech, vision and projector cards showed a raw internal key); the metadata and action rows on catalog cards wrap instead of being cut off; headers on five screens and the label rows in usage statistics and the agency receipt can shrink instead of pushing text off screen
 - Offline voice and maps (0.1.150): a natural reading voice on the phone (Kokoro, Spanish, English and Portuguese), conversation mode to talk without touching the screen, a map and compass screen that uses only the phone's GPS with Tucson, Arizona as the first downloadable map, and Gemma 4 E2B for mid-range phones
 - A full offline map (0.1.151): a new Tucson map with street names, road shields, one-way arrows, coloured areas and 789 help points with their own symbols and a legend; places near you; search; routes on foot or by car along the streets with step by step directions, re-routing and optional spoken steps, all worked out on the phone; downloads that keep going when you switch apps; read aloud in the language of the text; more device details in Usage; and the screen fixes found on a tablet
+- Crisis help that understands more ways of saying it (0.1.152): a decision announced, a method named, preparation, chat spelling, and worry about someone else, in Spanish, English and Portuguese, with fewer false alarms on everyday sayings and a list of more than 13,000 phrases checked on every change; models over 2 GB install; downloads that recover after a stall or a dropped connection; safer restores; the chat ready sooner
 
 ## Earlier releases (0.1.1 – 0.1.18)
 
@@ -354,6 +355,9 @@ Fixes from the 2026-10-10 code audit:
 
 ## Known limitations
 
+- **0.1.152 has not been tested on a physical phone yet.** Its fixes passed the automated tests only. The owner's pass on the Galaxy Tab A9+ covers: installing Gemma 4 E2B (over 2 GB), a download with airplane mode turned on and off, restoring a backup, and crisis phrases in each language.
+- **If the connection drops in the first seconds of a download**, before NIDO has saved where it was, Retry can start again from zero even though the message says it continues. Fixed in the next version.
+- **The NIDO voice can misread large numbers with both a thousands separator and decimals** ("1.234,56", "2.500,5 mg" in Spanish). Check doses and amounts on the screen. Fixed in the next version.
 - On Android, the semi-bold weight of the new typeface may be drawn by the system from the regular one, so some medium-weight labels can look slightly heavier or lighter than intended.
 - The 0.5B model is small and will sometimes give wrong or made-up answers. Since 0.1.36 NIDO shows no source when nothing in its knowledge base really matches, but the model can still answer wrongly from its own knowledge.
 - On low-end phones the first word of a long answer can take a while when several sources are used. Later versions have been run on a Galaxy Tab A9+ since, and they answer faster than the 0.1.68 build an older note cited (about 20 seconds there).
