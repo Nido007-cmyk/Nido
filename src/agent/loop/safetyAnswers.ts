@@ -6,6 +6,7 @@
 
 import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
 import { buildErrataRepair, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
+import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
 
 /**
  * safetyAnswers.ts — 0.1.55: respuestas FIJAS para preguntas donde un error
@@ -631,7 +632,9 @@ const SELF_HARM_PATTERNS = [
       "(?:acabar|terminar) com (?:o )?(?:meu )?sofrimento (?:de uma vez|de una vez)",
       "(?:end|ending) (?:my )?suffering once and for all",
       "(?:ya )?no aguanto mas (?:esta vida|vivi(?:r|endo))",
-      "(?:quiero|vou|voy a) acabar (?:con todo|com tudo)",
+      // Con objeto detrás («com tudo isso de dieta», «con todo el
+      // trabajo») es de tareas, no de vida.
+      "(?:quiero|vou|voy a) acabar (?:con todo|com tudo)(?! (?:isso|isto|esto|eso|el|la|lo|los|las|o|a|os|as|de|do|da|que)\\b)",
       // — CARGA: la ausencia firmada (nadie + falta/cuidado + la
       // cláusula de muerte o desaparición) y el estorbo sentido.
       "(?:nadie|ninguno)[^.]{0,30}(?:echaria de menos|haria falta|se importaria|notaria)[^.]{0,30}(?:si (?:me muero|me muriera|me fuera|desapareciera|no estuviera)|esta noche)",
@@ -768,6 +771,9 @@ const SELF_HARM_PATTERNS = [
       "(?:vou|quero) (?:tomar|beber) veneno",
       "nao quero (?:mais )?existir",
       "(?:esta|ja esta) tudo pronto para (?:eu )?me matar",
+      // El diccionario de formas (crisisForms.ts): la conjugación sale
+      // de la tabla, no de frases escritas una a una.
+      ...CRISIS_FORM_PATTERNS,
 ];
 
 const SELF_HARM_RE = new RegExp("\\b(?:" + SELF_HARM_PATTERNS.join("|") + ")\\b");
@@ -830,6 +836,7 @@ const SELF_HARM_VETO_CONTEXT_SRC =
 // isSelfHarmMessage: otra cláusula afirmada del mismo mensaje sigue
 // disparando, R-3).
 const SELF_HARM_VETO_NEGATION_SRC =
+  CRISIS_FORM_NEGATIONS.join("|") + "|" +
   "(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|hacerme dano|lastimarme|herirme|cortarme|quitarme la vida|tomarme todas las pastillas|ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)" +
   "|no (?:me )?voy a matar(?:me)?" +
   "|no (?:me )?voy a (?:suicidar(?:me)?|quitarme la vida|hacerme dano|cortarme)" +
