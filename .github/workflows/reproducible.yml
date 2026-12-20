@@ -137,9 +137,11 @@ jobs:
       - name: Same as the published release
         if: inputs.release_tag != ''
         shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          gh release download "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" --pattern app-release.apk --dir published
-          echo "### Contra el release ${{ inputs.release_tag }}" >> "$GITHUB_STEP_SUMMARY"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern app-release.apk --dir published
+          echo "### Contra el release $RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/compare-apk.py --github dist/apk-a/app-release.apk published/app-release.apk | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Explain resources.arsc differences
         if: failure()
