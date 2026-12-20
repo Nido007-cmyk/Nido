@@ -106,6 +106,12 @@ export function neutralizeStructuralMimics(text: string): string {
 export const MAX_UNTRUSTED_TITLE_CHARS = 120;
 export function sanitizeUntrustedTitle(title: string): string {
   const oneLine = neutralizeUntrustedTags(title)
+    // VA-04: la clase invisible/bidi fuera, en la misma escritura que
+    // la normalización de contenido de este fichero y contactName.ts.
+    // Un título con U+202E se enseñaba y se citaba con el orden visual
+    // invertido: suplantación tipográfica en la superficie que la
+    // persona lee para fiarse de una cita.
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "")
     .replace(/[\u0000-\u001f\u007f]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
