@@ -574,6 +574,8 @@ export function ModelSetupScreen(props: Props) {
         bytesExpected: dl?.bytesExpected,
         speedBytesPerSec: dl?.speedBytesPerSec,
         etaSeconds: dl?.etaSeconds,
+        phase: dl?.phase,
+        verifyProgress: dl?.verifyProgress,
         statusNotice: noticeById[item.id] ?? null,
         partialBytes: partialById[item.id] ?? null,
       };

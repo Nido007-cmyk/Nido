@@ -68,6 +68,7 @@
     "deleteAccessibility": "Eliminar recurso del modelo",
     "downloadAsset": "Descargar recurso",
     "downloadingAsset": "Descargando",
+    "verifyingAsset": "Verificando",
     "eta": "ETA: {{eta}}",
     "indexedNote": "En tu base de conocimiento",
     "indexingNote": "Descargado · indexando para búsqueda {{done}} / {{total}} (deja NIDO abierto)",
