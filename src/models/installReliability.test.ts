@@ -507,8 +507,12 @@ describe("interrupted download", () => {
   });
 });
 
-describe("storage reservation of a paused download (SP2-D02-N2)", () => {
-  it("a paused download releases its reservation: a second large download is not refused against the ghost", async () => {
+describe("storage reservation of a paused download (SP2-D02-N2, reconciliada con D-04)", () => {
+  it("a paused resumable download KEEPS its reservation: a second download that would overrun the disk is refused until the paused one is discarded", async () => {
+    // Dirimación de la casa sobre la auditoría combinada: manda la
+    // invariante de D-04. La primera redacción de SP2-D02-N2 soltaba
+    // la reserva al pausar; eso dejaba que una descarga nueva
+    // ocupara el disco que la pausada necesita para terminar.
     // Catalog sizes are what the reservation counts; the transfer
     // itself stays tiny (the fake server serves serverSize bytes), so
     // the fixture overrides sizeBytes on otherwise-real assets.
@@ -526,13 +530,20 @@ describe("storage reservation of a paused download (SP2-D02-N2)", () => {
     expect(fA.code).toBe("connectionLost");
     expect((await getInstallRecord(assetA.id))?.status).toBe("paused");
 
-    // With the reservation held, B's pre-flight projected
-    // 1 GiB (reserve) + 48 GiB (A's ghost) + 5 GiB (B) > 50 GiB budget
-    // and was refused as insufficientStorage without any network.
-    // Released, B reaches the transfer and fails honestly there.
+    // With the reservation held, B's pre-flight projects
+    // 1 GiB (reserve) + 48 GiB (A's claim) + 5 GiB (B) > 50 GiB budget
+    // and refuses B as insufficientStorage without any network: the
+    // paused download's remaining claim is real, not a ghost.
     const fB = await expectDownloadFailure(mgr.downloadCatalogModel(assetB));
-    expect(fB.code).toBe("interrupted");
-    expect(fB.code).not.toBe("insufficientStorage");
+    expect(fB.code).toBe("insufficientStorage");
+
+    // The reservation is released when the paused download is
+    // discarded (or cancelled), not when it pauses: after discarding
+    // A's partial, B is admitted and fails honestly at the transfer.
+    await mgr.deletePartialDownload(assetA);
+    const fB2 = await expectDownloadFailure(mgr.downloadCatalogModel(assetB));
+    expect(fB2.code).toBe("interrupted");
+    expect(fB2.code).not.toBe("insufficientStorage");
   });
 });
 

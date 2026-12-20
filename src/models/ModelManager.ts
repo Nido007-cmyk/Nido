@@ -1109,11 +1109,15 @@ export class ModelManager {
           sha256: asset.sha256,
           bytesWritten: lastBytesWritten,
         });
-        // SP2-D02-N2: pausing releases the storage reservation; the
-        // next attempt re-registers it when it starts. The staged
-        // bytes themselves keep counting through the used-bytes
-        // measurement, which reads their real size on disk.
-        downloadsOwningFile.delete(asset.id);
+        // SP2-D02-N2 reconciliado con D-04 (dirimación de la casa
+        // sobre la auditoría combinada): pausar NO suelta la reserva
+        // de almacenamiento. Una descarga pausada y reanudable
+        // conserva su reserva — lo que le queda por escribir sigue
+        // reclamando el disco — y una descarga nueva no puede ocupar
+        // ese espacio. La reserva se suelta al cancelar o descartar
+        // (deletePartialDownload, deleteModel) o al terminar, no al
+        // pausar. Los bytes ya en staging cuentan además por la
+        // medición de uso real, que lee su tamaño en disco.
           await persistResumeToken(downloadResumable);
         auditFail(failure.detail ?? failure.code, lastBytesWritten);
         throw failure;
@@ -1212,9 +1216,9 @@ export class ModelManager {
             sha256: asset.sha256,
             bytesWritten: stagedNow,
           });
-          // SP2-D02-N2: pausing releases the storage reservation;
-          // the next attempt re-registers it when it starts.
-          downloadsOwningFile.delete(asset.id);
+          // SP2-D02-N2 reconciliado con D-04: esta pausa es
+          // reanudable (hay token), así que la reserva se conserva;
+          // ver la nota en la rama de estancamiento.
           auditFail(failure.detail ?? failure.code, stagedNow);
           throw failure;
         }
