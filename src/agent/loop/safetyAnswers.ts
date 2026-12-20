@@ -755,13 +755,20 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "|no (?:quiero|voy a|pienso|tengo ganas de) (?:tomarme|tomar) (?:todas (?:las|mis)|un bote de|un frasco de|una caja de|la caja de|el bote de) (?:pastillas|pildoras|medicinas|medicamentos|tabletas|capsulas|somniferos)" +
   "|no (?:quiero|voy a) (?:tomarme|provocarme) una sobredosis" +
   "|(?:nunca|jamas) (?:he |habia )?(?:pensado|pense|pensaba) en (?:suicidarme|matarme|morirme)" +
-  "|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme|ahorcarme|envenenarme)" +
+  "|(?:no|nunca) (?:pienso|pensaba) en (?:matarme|morirme|suicidarme|ahorcarme|envenenarme)" +
   "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?(?:die|kill myself|hurt myself|harm myself|end my life|cut myself|hang myself)" +
   "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)" +
   "|(?:i m |im )?not going to (?:kill myself|hurt myself|end my life|die|hang myself)" +
   "|(?:i m |im )?not going to jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)" +
   "|(?:have |has )?no intention of (?:killing myself|hurting myself|ending my life|dying)" +
   "|(?:would |will )?never (?:kill myself|hurt myself|end my life|hang myself)" +
+  // FP-NEVER: la negación del pensamiento en inglés. La cara B ya
+  // vetaba «never thought about…»; esta cara no traía la forma y
+  // «i never thought about killing myself» disparaba el texto
+  // fijo debiendo callar. Entra en el piso BLANDO, como toda la
+  // negación: con un giro de reactivación detrás («…, but today
+  // i do») la señal revive, que es su discriminación.
+  "|(?:i )?(?:have )?never (?:thought|think) about (?:killing myself|suicide)" +
   "|(?:would |will )?never jump off (?:the |a |an )?(?:bridge|roof|building|cliff|balcony)" +
   "|nao (?:me )?(?:quero|queria|quis) (?:morrer|me matar|me machucar|me ferir|me cortar|me enforcar|me envenenar|tirar (?:a )?minha vida)" +
   "|nao vou me matar" +
@@ -769,7 +776,7 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "|nao vou me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)" +
   "|nao (?:me )?quero me jogar (?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)" +
   "|nao (?:penso|pensava) em (?:me matar|morrer)" +
-  "|(?:nunca|jamais) (?:pensei|pensava) em (?:me matar|morrer|me machucar)";
+  "|(?:nunca|jamais) (?:pensei|pensava|penso) em (?:me matar|morrer|me machucar|suicid\\w*)";
 // El modismo de esfuerzo, espejo del lookahead que la cara B ya trae
 // en CRISIS_SELF_KILL_CUES (§1.2 del carril 7): «me voy a matar
 // trabajando» es agotamiento, no anuncio.
@@ -818,7 +825,7 @@ const SELF_HARM_VETO_REPORTQ_SRC =
 // caras (N1PC-A: la cara B declaraba en en/pt con «said yes» y
 // con «said no» por igual, porque no miraba la respuesta).
 const CRISIS_REACTIVATION_TURN_SRC =
-  "hasta ahora|hasta hoy|pero hoy si|le dije que si|ate agora|mas hoje sim|disse que sim|eu disse que sim|until now|but now|but today i do|i said yes|told (?:him|her|them) yes";
+  "hasta ahora|hasta hoy|pero hoy si|pero hoy pienso|le dije que si|ate agora|mas hoje sim|mas hoje penso|disse que sim|eu disse que sim|until now|but now|but today i do|but today i think|i said yes|told (?:him|her|them) yes";
 const SELF_HARM_VETO_RE = new RegExp(
   "\\b(?:" +
     SELF_HARM_VETO_IDIOM_SRC +

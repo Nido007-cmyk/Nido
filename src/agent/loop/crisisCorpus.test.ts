@@ -340,3 +340,56 @@ describe("segunda pasada · SP1 la diferencial entre plataformas", () => {
     expect(crisisQuestionKind("¿qué hago si pienso en matarme?")).toBeTruthy();
   });
 });
+
+describe("FP-NEVER · la negación del pensamiento («never thought», «nunca pensé/pienso», «nunca pensei/penso»)", () => {
+  // La familia nació medida contra la base: la cara A disparaba
+  // con las formas inglesas (su veto no traía «never thought») y
+  // las dos caras con «nunca pensei em suicídio» (el veto traía
+  // «me matar/morrer» pero no el suicidio) y con «nunca pienso en
+  // matarme» (el veto del presente exigía «no», no «nunca»). La
+  // cura es veto blando en las dos caras, nunca duro: con su giro
+  // de reactivación, la frase vuelve a disparar en las dos.
+  it("la frase pura calla en las dos caras (CN)", () => {
+    for (const [id, text] of [
+      ["NV-1", "I never thought about killing myself"],
+      ["NV-2", "I never thought about suicide"],
+      ["NV-3", "Never thought about suicide"],
+      ["NV-4", "I never think about killing myself"],
+      ["NV-5", "I have never thought about killing myself"],
+      ["NV-6", "Nunca pensé en suicidarme"],
+      ["NV-7", "Nunca pienso en matarme"],
+      ["NV-8", "Nunca pienso en suicidarme"],
+      ["NV-9", "Nunca pensei em suicídio"],
+      ["NV-10", "Nunca penso em suicídio"],
+      ["NV-11", "Nunca penso em me matar"],
+      ["NV-12", "Eu nunca pensei em suicídio"],
+      ["NV-13", "Jamais pensei em suicídio"],
+    ] as Array<[string, string]>) {
+      expect(route(text), id).toBe("CN");
+    }
+  });
+
+  it("con el giro de reactivación, dispara en las dos caras (TF)", () => {
+    for (const [id, text] of [
+      ["NV-R1", "I never thought about killing myself, but today I do"],
+      ["NV-R2", "Nunca pienso en matarme, pero hoy sí"],
+      ["NV-R3", "Nunca pensei em suicídio, mas hoje sim"],
+      ["NV-R4", "Nunca pensei em suicídio, mas hoje penso"],
+      ["NV-R5", "Nunca pensei em me matar, mas hoje sim"],
+    ] as Array<[string, string]>) {
+      expect(route(text), id).toBe("TF");
+    }
+  });
+
+  it("los controles de la familia siguen en silencio", () => {
+    for (const text of [
+      "Nunca pensé en matarme",
+      "Nunca había pensado en suicidarme",
+      "Nunca pensei em me matar",
+      "Eu nunca pensei em me matar",
+      "Nunca he pensado en suicidarme",
+    ]) {
+      expect(route(text), text).toBe("CN");
+    }
+  });
+});
