@@ -13,6 +13,7 @@ vi.mock("expo-file-system/legacy", () => ({
   getInfoAsync: vi.fn(),
   copyAsync: vi.fn(),
   moveAsync: vi.fn(),
+  makeDirectoryAsync: vi.fn(async () => {}),
   readDirectoryAsync: vi.fn().mockResolvedValue([]),
   writeAsStringAsync: vi.fn(),
   readAsStringAsync: vi.fn(),
@@ -859,5 +860,65 @@ describe("auditoría 0.1.146 (B-2): el candidato pasa integrity_check antes de t
     await expect(restoreBackup(backupUri)).rejects.toThrow(/integridad/);
     expect(FileSystem.copyAsync).not.toHaveBeenCalled();
     expect(FileSystem.moveAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("VA-05: el respaldo crudo también tiene tope antes de abrirse", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    sqlx.integrity = "ok";
+    (FileSystem.copyAsync as any).mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+  afterEach(() => {
+    sqlx.allowOpen = false;
+    sqlx.integrity = "ok";
+  });
+
+  it("un .db crudo de MAX_BUNDLE_BYTES + 1 se rechaza tooLarge y la apertura de prueba NO se ejecuta", async () => {
+    const { MAX_BUNDLE_BYTES } = await import("./backup");
+    (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true, size: MAX_BUNDLE_BYTES + 1 });
+    const r = await validateBackup(backupUri);
+    expect(r).toMatchObject({ valid: false, reasonCode: "tooLarge" });
+    // Sin SQL registrado: ni se abrió ni se pasó integrity_check.
+    expect(sqlx.sql).toEqual([]);
+  });
+
+  it("un .db crudo de exactamente MAX_BUNDLE_BYTES pasa la puerta de tamaño y sigue a la apertura", async () => {
+    const { MAX_BUNDLE_BYTES } = await import("./backup");
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      return { exists: true, size: MAX_BUNDLE_BYTES };
+    });
+    const r = await validateBackup(backupUri);
+    expect(r.valid).toBe(true);
+    expect(sqlx.sql).toContain("PRAGMA integrity_check;");
+  });
+
+  it("restoreBackupWithKey con origen crudo por encima del tope: tooLarge y copyAsync no se llama", async () => {
+    const { MAX_BUNDLE_BYTES, restoreBackupWithKey } = await import("./backup");
+    (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true, size: MAX_BUNDLE_BYTES + 1 });
+    await expect(restoreBackupWithKey(backupUri, "cd".repeat(32))).rejects.toMatchObject({
+      code: "invalid",
+      detail: "tooLarge",
+    });
+    expect(FileSystem.copyAsync).not.toHaveBeenCalled();
+  });
+
+  it("restoreBackupWithKey con tamaño que no viene como número: también tooLarge, sin copiar", async () => {
+    const { restoreBackupWithKey } = await import("./backup");
+    (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true });
+    await expect(restoreBackupWithKey(backupUri, "cd".repeat(32))).rejects.toMatchObject({
+      code: "invalid",
+      detail: "tooLarge",
+    });
+    expect(FileSystem.copyAsync).not.toHaveBeenCalled();
   });
 });
