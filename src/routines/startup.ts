@@ -113,7 +113,7 @@ export async function runStartupRoutines(): Promise<void> {
   // hasta entonces. Nunca bloquea el arranque.
   try {
     const { sweepDictationWavs } = await import("../voice/VoiceInput");
-    await sweepDictationWavs();
+    await sweepDictationWavs({ skipWhileDictating: true });
   } catch {
     // La higiene nunca impide arrancar.
   }

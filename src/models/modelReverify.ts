@@ -106,8 +106,15 @@ export async function reverifyOneInstalled(deps: ReverifyDeps): Promise<Reverify
     // verificó nada) para que la rotación avance al siguiente fichero
     // en vez de reelegir este en cada pasada y no avanzar nunca.
     console.warn(`[modelReverify] ${asset.id}: no se pudo leer para re-hashear:`, e instanceof Error ? e.message : String(e));
-    const rec = state.records[asset.id];
-    if (rec) {
+    // VA-01 también aquí (choque de la cadena D-15 × VA-01): la marca
+    // del intento se escribe sobre el registro RE-LEÍDO y solo si sigue
+    // siendo el que se eligió. Con la foto inicial, un borrado hecho
+    // durante el hash (el fichero desaparece y la lectura falla)
+    // resucitaba un registro «installed» de un modelo ya borrado, y una
+    // re-descarga durante el hash veía su registro pisado por el viejo.
+    const fresh = await loadInstallState();
+    const rec = fresh.records[asset.id];
+    if (rec && sameRecord(rec, snapshot)) {
       await recordInstall(asset.id, {
         status: "installed",
         sizeBytes: rec.sizeBytes,

@@ -1615,6 +1615,13 @@ export class ModelManager {
     });
   }
   async deleteModel(asset: CatalogModel): Promise<void> {
+    // D-04 × D-08 (choque de la cadena): borrar suelta la reserva de
+    // almacenamiento, como dice la nota de la pausa (SP2-D02-N2). Antes
+    // solo la soltaba deletePartialDownload: borrar un modelo con su
+    // descarga pausada dejaba su reserva viva toda la sesión (con el
+    // staging ya borrado, cobrada entera) y otra descarga que sí cabía
+    // salía «sin espacio».
+    downloadsOwningFile.delete(asset.id);
     await FileSystem.deleteAsync(assetPath(asset), { idempotent: true });
     await FileSystem.deleteAsync(stagingPathFor(asset), { idempotent: true }).catch(() => {});
     await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
