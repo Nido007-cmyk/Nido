@@ -233,6 +233,11 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta): Ope
     async close() {
       if (closed) return;
       closed = true;
+      // M-104: antes de cerrar la base se asienta todo lo que el pack
+      // tiene en vuelo (teselas, lugares, red de calles): una lectura
+      // en curso no debe tocar una base ya cerrada. Las lecturas que
+      // lleguen tras `closed` ya devuelven vacío por su cuenta.
+      await Promise.allSettled([...inflight.values(), placesPromise, routerPromise].filter(Boolean));
       try {
         await db.closeAsync();
       } catch {
