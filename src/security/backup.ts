@@ -599,6 +599,14 @@ export async function validateBackup(uri: string): Promise<BackupValidation> {
     if (size < 1024) {
       return { valid: false, reason: "El archivo es demasiado pequeño para ser un backup válido.", reasonCode: "tooSmall" };
     }
+    // VA-05: el tope es por fichero candidato, el mismo para el bundle
+    // que para el crudo (nació con nombre de bundle, pero no es una
+    // constante del formato). Sin él, esta ruta pasaba directa a la
+    // apertura de prueba y un .db de varios GB pagaba el coste nativo
+    // y el integrity_check entero que el tope nació para evitar.
+    if (size > MAX_BUNDLE_BYTES) {
+      return { valid: false, reason: "El archivo es demasiado grande para ser un backup válido.", reasonCode: "tooLarge" };
+    }
     // Auditoría 2026-12-15 (PA19, paridad con NIDO PC): un respaldo de NIDO
     // PC empieza por la marca «NID1». Los formatos no se cruzan; decirlo es
     // mejor que «la clave de este teléfono no lo abre». Para llevar la
@@ -1187,6 +1195,14 @@ export async function restoreBackupWithKey(
   try {
     const info = await FileSystem.getInfoAsync(sourceUri);
     if (!info.exists) throw new BackupError("invalid", "El archivo no existe.", "notFound");
+    // VA-05: esta ruta no pasaba por validateBackup para el .db crudo:
+    // el mismo tope por fichero, antes de copiar o abrir nada (y si el
+    // tamaño no viene como número, se rechaza igual, en la forma de
+    // extractPortableBundle).
+    const sourceSize = (info as { size?: number }).size;
+    if (typeof sourceSize !== "number" || sourceSize > MAX_BUNDLE_BYTES) {
+      throw new BackupError("invalid", "El archivo es demasiado grande para ser un backup válido.", "tooLarge");
+    }
     try {
       await rekeyCopy(sourceUri, tempMain, "restore-with-key");
     } catch {
@@ -1201,6 +1217,11 @@ export async function restoreBackupWithKey(
     }
     let knowledgeSkipped = false;
     if (kInfo.exists) {
+      // VA-05: el acompañante pasa por el mismo tope antes de su copia.
+      const knowledgeSize = (kInfo as { size?: number }).size;
+      if (typeof knowledgeSize !== "number" || knowledgeSize > MAX_BUNDLE_BYTES) {
+        throw new BackupError("invalid", "El archivo es demasiado grande para ser un backup válido.", "tooLarge");
+      }
       try {
         await rekeyCopy(knowledgeSource, tempKnowledge, "restore-with-key-knowledge");
       } catch {
