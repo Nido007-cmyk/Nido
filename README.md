@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.152-alpha"><img alt="Version: 0.1.152-alpha" src="https://img.shields.io/badge/version-0.1.152--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.153-alpha"><img alt="Version: 0.1.153-alpha" src="https://img.shields.io/badge/version-0.1.153--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -155,6 +155,11 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   false alarms on everyday sayings. Checked against a list of more than
   13,000 phrases on every change. Plus safer downloads of large models
   and safer restores.
+- **The rest of the 19 December audit, fixed** (0.1.153): downloads
+  that keep what they have, a steadier map, safer backups and key
+  changes, reminders that keep their time, a reply in two languages
+  read in each one, and crisis help that knows more forms of the
+  words.
 - **A full audit of what each feature does** (0.1.149): "I have an
   emergency" gets the fixed safe text with your region's number;
   overdue scheduled tasks run and Stop cuts them; a daily reminder
@@ -440,7 +445,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.152-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.152-alpha).
+   [v0.1.153-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.153-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4

@@ -4,6 +4,54 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.153-alpha - 2026-12-20
+
+The rest of the 19 December audit, fixed across downloads, the map,
+backups and keys, reminders, the voice and the chat, plus crisis help
+that knows more forms of the words.
+
+- **Crisis help knows more forms.** A dictionary of verb forms in
+  Spanish, English and Portuguese ("me mataré", "me mataría", "vou me
+  matar", "I'm going to end it") and, in Portuguese, worry about
+  someone else ("minha irmã se cortava"). Saying you never thought of
+  it ("nunca pensé en matarme") no longer raises the alarm, unless what
+  follows says that today you do.
+- **Downloads that keep what they have.** A resume answered with an
+  error (404, 503) keeps the part already downloaded. A failure at the
+  last step is rolled back cleanly. Deleting a model stops its download
+  first. Two downloads at once each count the other's space. Retry only
+  says it continues when it really can.
+- **A steadier map.** Searching long text no longer freezes the screen,
+  and "nothing with that name" only shows after a real search. A route
+  that cannot exist gives up in time. Guidance with an old position
+  says so and stops announcing turns. Delete is hidden while a map
+  downloads.
+- **Safer backups and keys.** While a backup is restored, nothing else
+  can open the databases, and the safety copies are taken from closed
+  databases. A restore cut short is detected and undone at the next
+  start. Restoring cancels the old reminders. Changing the key closes
+  the databases first and asks to unlock only once. The lock screen
+  has a way out when its key is missing or damaged.
+- **Reminders on time.** A daily reminder keeps its time after a time
+  zone change. One-time reminders come back after a restart. An
+  impossible date ("29 de febrero de 2027") or a date already past is
+  said instead of being created on another day.
+- **The voice.** A reply that mixes languages is read paragraph by
+  paragraph, each in its own language. Conversation mode no longer
+  listens while another reading plays, and "para" or "sal" alone no
+  longer end it. Large numbers with thousands and decimals ("1.234,56",
+  "2.500,5 mg") are read right. A text the NIDO voice cannot read now
+  says so. Dictation without microphone permission offers the
+  Settings.
+- **The chat.** A message of only invisible characters is not sent. If
+  saving a message fails, your text comes back to the box. Titles no
+  longer cut an emoji in half. Contacts put the exact name first, and
+  a contact with no name shows "(no name)" in your language. "What can
+  you do?" now names the map, conversation mode and the NIDO voice.
+- **Sharing packs.** The decision screen shows the catalog name, an
+  accepted transfer expires when it goes quiet, and a pack is only
+  served as current after its bytes are checked.
+
 ## 0.1.152-alpha - 2026-12-20
 
 Crisis help understands far more ways people say they are at risk, and
