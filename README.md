@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.151-alpha"><img alt="Version: 0.1.151-alpha" src="https://img.shields.io/badge/version-0.1.151--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.152-alpha"><img alt="Version: 0.1.152-alpha" src="https://img.shields.io/badge/version-0.1.152--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -69,11 +69,11 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   on the phone.
 - **Knows things offline**: a built-in knowledge base plus an optional
   Wikipedia pack (about 50,000 articles) and nine guide packs written
-  by NIDO (Essentials, Emergencies by country, Children and babies,
+  by NIDO (Essentials, NIDO Local (emergencies by country), Children and babies,
   Crisis and mental health, Living without utilities, Safe home,
   Disasters, Field and animals, Road and travel), with checked
-  emergency numbers for 69 countries. Essentials and Emergencies by
-  country ship inside the app since 0.1.95; the other seven are
+  emergency numbers for 69 countries. Essentials and NIDO Local
+  ship inside the app since 0.1.95; the other seven are
   optional downloads. With multilingual search on, you
   can ask in Spanish, Portuguese or English, and answers show the articles
   they come from, with a line that counts which sentences come from them and
@@ -149,6 +149,12 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   downloads.
 - **Read aloud in the language of the text** (0.1.151), and NIDO says
   why when the system voice reads instead of the NIDO voice.
+- **Crisis help that understands more ways of saying it** (0.1.152):
+  in Spanish, English and Portuguese, including a decision announced,
+  a method named, chat spelling, or worry about someone else; and fewer
+  false alarms on everyday sayings. Checked against a list of more than
+  13,000 phrases on every change. Plus safer downloads of large models
+  and safer restores.
 - **A full audit of what each feature does** (0.1.149): "I have an
   emergency" gets the fixed safe text with your region's number;
   overdue scheduled tasks run and Stop cuts them; a daily reminder
@@ -434,7 +440,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.151-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.151-alpha).
+   [v0.1.152-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.152-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
@@ -451,7 +457,7 @@ reading column instead of stretching across the whole width.
 NIDO also lives on Windows, with the same promise: fully offline,
 private, no accounts, and room for the larger models a computer can
 carry. Get the current Windows release,
-[v0.1.8-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.8-alpha),
+[v0.1.9-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v0.1.9-alpha),
 from the PC repository.
 
 ## Privacy and security

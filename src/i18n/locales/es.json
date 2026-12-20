@@ -441,6 +441,7 @@
   "p2pIdentityRecovery": {
     "title": "Se perdieron tus claves de identidad",
     "whatHappened": "NIDO encontró tu registro de identidad, pero las claves secretas que demuestran que eres tú ya no están en el almacenamiento seguro del teléfono (keystore). Puede ocurrir tras una actualización del sistema, un restablecimiento de seguridad o una restauración fallida.",
+    "whatHappenedMismatch": "NIDO encontró tu registro de identidad, y el almacenamiento seguro de este teléfono sí guarda una clave secreta, pero no es la que corresponde a esa identidad: vino de otro aparato, por ejemplo con una restauración. NIDO no mezcla claves de dos identidades.",
     "consequence": "Tu identidad anterior ya no se puede usar. Tus contactos antiguos ya no te reconocerán. Tendrás que re-emparejar con cada uno. Nada se envió en tu nombre.",
     "archived": "Tu registro de identidad anterior se conservó en el archivo, para que puedas explicar a tus contactos qué ocurrió.",
     "recoverButton": "Crear una identidad nueva",
@@ -1523,7 +1524,7 @@
     "keyTitle": "Tu clave de cifrado",
     "restoreWithKeyButton": "Restaurar con la clave del respaldo",
     "restoreWithKeyTitle": "Restaurar un respaldo de otro teléfono",
-    "restoreWithKeyBody": "Úsalo cuando el respaldo se hizo en otro teléfono, en una instalación anterior o antes de rotar tu clave. Pega la clave que guardaste al crear ese respaldo y luego elige el archivo. Esto reemplaza tus chats, notas, documentos y conocimiento actuales; los ajustes, la identidad NIDO a NIDO y los paquetes descargados no viajan en el respaldo.",
+    "restoreWithKeyBody": "Úsalo cuando el respaldo se hizo en otro teléfono, en una instalación anterior o antes de rotar tu clave. Pega la clave que guardaste al crear ese respaldo y luego elige el archivo. Esto reemplaza tus chats, notas, documentos y conocimiento actuales; los ajustes, la identidad NIDO a NIDO y los paquetes descargados no viajan en el respaldo. Al terminar, tendrás que volver a emparejar tus contactos NIDO en este teléfono.",
     "keyPlaceholder": "Clave del respaldo (64 caracteres)",
     "keyInvalid": "La clave debe tener 64 caracteres, solo 0–9 y a–f.",
     "chooseFile": "Elegir archivo",
@@ -1837,6 +1838,7 @@
     "errGeneric": "No se pudo completar. No se cambió nada.",
     "lockSubtitle": "Tus datos están protegidos por el chip de seguridad. Desbloquea con tu PIN, patrón o huella.",
     "keyInvalidated": "Android invalidó la clave de seguridad de NIDO (normalmente porque se quitó el bloqueo de pantalla). Tus datos no se pueden abrir sin un respaldo.",
+    "keyUnusable": "La clave de seguridad de NIDO ya no se puede leer en este dispositivo (falta la llave del chip o el sobre cifrado está dañado). Tus datos no se pueden abrir sin un respaldo.",
     "promptVerify": "Confirma otra vez para verificar la protección",
     "errUnsupported": "La protección por hardware necesita Android 11 o superior.",
     "rewrapProtect": "Confirma para proteger la nueva clave",
@@ -1914,7 +1916,7 @@
             "title": "Hablar con NIDO",
             "what": "Conversa como con cualquier persona. Los saludos y la charla corta tienen respuesta al instante.",
             "steps": [
-              "Con el chat vacío verás cuatro ideas para empezar: al tocar una se escribe en el campo, y la envías tú.",
+              "Con el chat vacío verás seis ideas para empezar: al tocar una se escribe en el campo, y la envías tú.",
               "El enlace «$t(chatScreen.home.guideLead)» de abajo abre esta guía."
             ],
             "examples": [
@@ -1938,7 +1940,7 @@
             "examples": [
               "¿qué número llamo en una emergencia en México?"
             ],
-            "tip": "Sin el pack Local (en la $t(tabs.library), unos 0,4 MB) la pestaña no puede mostrar los números de tu país. Y si un día escribes una emergencia en el chat, aun sin packs NIDO responde con un texto seguro fijo: no inventa una respuesta."
+            "tip": "El pack Local viene dentro de la app, así que la pestaña puede mostrar los números de tu país desde el primer día, sin descargar nada. Y si alguna vez escribes una emergencia en el chat, incluso sin packs NIDO responde con un texto fijo de seguridad: no se inventa la respuesta."
           },
           {
             "id": "cpr",
@@ -1982,6 +1984,18 @@
               "qué recordatorios tengo"
             ],
             "tip": "Di cuándo: «mañana», «el viernes», «en 30 minutos». Si no lo dices, NIDO te lo pregunta."
+          },
+          {
+            "id": "scheduledTasks",
+            "title": "Tareas programadas",
+            "what": "Una tarea programada es una instrucción que NIDO hace solo a una hora fija, como un resumen de tus notas cada mañana. Las tareas corren mientras NIDO está abierto; si está cerrado a esa hora, el teléfono muestra un aviso y la tarea se ejecuta al abrir la app. Una tarea usa solo las herramientas seguras: puede leer tus notas, tu calendario y tu bandeja de NIDO, y guardar notas. Nunca puede enviar mensajes, llamar, emparejar ni abrir otras apps, y no confirma nada en tu nombre.",
+            "steps": [
+              "Abre $t(tabs.settings) y, en el grupo $t(settingsGroups.assistant), abre la sección «$t(scheduledTasks.title)».",
+              "Toca «$t(scheduledTasks.add)» y escribe un nombre, lo que debe hacer el agente, la hora (24 h) y los días de la semana; después toca «$t(scheduledTasks.save)».",
+              "En la tarjeta ves cada tarea con su próxima ejecución y el resultado de la última. Puedes tener hasta 10 tareas.",
+              "El interruptor de una tarea la pausa sin borrarla; el botón de borrar pregunta antes y elimina la tarea con su historial."
+            ],
+            "tip": "Si el aviso de una tarea no se puede programar, NIDO te lo dice en el momento y la tarea queda guardada: revisa el permiso de notificaciones y vuelve a activarla."
           },
           {
             "id": "notes",
@@ -2126,7 +2140,7 @@
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → «$t(multilingual.title)» → $t(multilingual.turnOn) (descarga un modelo de 132 MB, una sola vez).",
               "Espera «Preparando la búsqueda»: puedes seguir conversando mientras tanto.",
-              "Opcional: descarga «Wikipedia Vital (búsqueda multilingüe)», de unos 156 MB."
+              "Opcional: descarga «Wikipedia Vital (búsqueda multilingüe)», de unos 164 MB."
             ],
             "tip": "Las instalaciones nuevas en español o portugués ya la traen activada."
           },
@@ -2210,7 +2224,9 @@
               "Para dictar sin depender del teléfono: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.whisperLabel) → descarga el modelo (unos 148 MB, una sola vez).",
               "Con Whisper, toca el micrófono, habla y vuelve a tocarlo al terminar (o espera 30 segundos): verás «$t(voiceInputAlert.transcribingLabel)» y el texto aparece en el cuadro. El audio se borra al acabar.",
               "Para escuchar las respuestas: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.readAloudLabel).",
-              "Debajo de cada respuesta, «$t(chatScreen.listen)» la lee en voz alta; tócalo otra vez para parar."
+              "Debajo de cada respuesta, «$t(chatScreen.listen)» la lee en voz alta; tócalo otra vez para parar.",
+              "Para conversar hablando, toca el chip «$t(chatScreen.handsFree.chip)» en la barra del chat: NIDO escucha, responde en voz alta y vuelve a escuchar, sin que toques la pantalla. Di «basta», o toca «$t(chatScreen.handsFree.end)», para terminar.",
+              "Para una voz de lectura más natural, en esa misma sección de Voz descarga «$t(voiceSettings.kokoroLabel)» (unos 177 MB, más la voz de tu idioma): con los dos descargados, la lectura en voz alta usa primero Kokoro; si no cabe en la memoria de ese momento, lee la voz del sistema."
             ],
             "tip": "Necesita permiso de micrófono. Con Whisper descargado, el dictado funciona en cualquier teléfono y sin internet; si en ese momento no cabe en la memoria o falla, sigue el reconocedor de Android."
           },
@@ -2296,7 +2312,7 @@
               "La etiqueta amarilla dice con cuánta memoria de conversación va el modelo ahora mismo (por ejemplo, 1024 de 2048 tokens). Si cierras otras apps y se libera memoria, puede ponerse verde.",
               "«$t(modelSetupScreen.benchTitle)» mide el modelo cargado tres veces: enseña la velocidad de lectura y de escritura con su rango, y lo que tardó en cargar.",
               "La primera vez que el asistente usa sus herramientas (recordatorios, memoria, notas) con un modelo, NIDO guarda en el teléfono la lectura de las instrucciones fijas de la app (nunca tu memoria ni tus conversaciones). La próxima vez que abras la app, esas peticiones empiezan a responder antes. El borrado total y el botón de pánico la eliminan.",
-              "En teléfonos de 8 GB o más, «$t(settings.specTitle)» usa Qwen2.5-0.5B como borrador de Qwen2.5-7B: el modelo grande decide cada token, y la velocidad sube sobre todo en listas y números. En $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). En $t(modelSetupScreen.sections.telemetry) verás cuántos tokens del borrador se aceptaron."
+              "En teléfonos de 8 GB o más, el interruptor «$t(settings.specTitle)» (apagado por defecto) usa Qwen2.5-0.5B como borrador de Qwen2.5-7B: el modelo grande decide cada token, y la velocidad sube sobre todo en listas y números. En $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). En $t(modelSetupScreen.sections.telemetry) verás cuántos tokens del borrador se aceptaron."
             ],
             "tip": "Si una respuesta tarda mucho o la app se cierra, prueba un modelo más pequeño."
           },

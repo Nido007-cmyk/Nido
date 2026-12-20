@@ -7,7 +7,7 @@ completo en el teléfono. No hay cuenta, ni servidor, ni nube detrás:
 el modelo de lenguaje, la base de conocimiento, la memoria y todas
 las respuestas de seguridad viven en el aparato, y tras la
 configuración inicial la app trabaja sin conexión. Este documento
-describe cómo está construida la app hoy (versión 0.1.151). Para
+describe cómo está construida la app hoy (versión 0.1.152). Para
 saber qué hace, lee `README.es.md`; para compilarla, `AGENTS.es.md`.
 
 ## Reglas de diseño que el código hace cumplir
@@ -194,12 +194,12 @@ voz sin conexión mediante el reconocedor propio del aparato).
 Cada pull request corre en CI el comprobador de tipos y la suite
 automática entera, además del escaneo de secretos y la paridad de
 movimiento de la práctica de RCP. La corrida que construyó la
-0.1.151 desde el commit publicado pasó la batería automática entera sin
-ningún fallo: vitest 12.155 pasadas, 0 fallidas y 4 omitidas de 12.159,
-y jest 301 de 301 (orden: `npm test` + `npm run test:components`;
+0.1.152 desde el commit publicado pasó la batería automática entera sin
+ningún fallo: vitest 12.689 pasadas, 0 fallidas y 4 omitidas de 12.693,
+y jest 304 de 304 (orden: `npm test` + `npm run test:components`;
 entorno: CI, ubuntu-24.04 20261129.29.1, Node 24.22.3; corrida: Android
-APK https://github.com/Nido007-cmyk/Nido/actions/runs/50116483999 sobre
-1e3efae4). Las reglas de comportamiento que nunca deben cambiar en
+APK https://github.com/Nido007-cmyk/Nido/actions/runs/50646351701 sobre
+9464cff5). Las reglas de comportamiento que nunca deben cambiar en
 silencio están escritas en la constitución
 (`docs/NIDO_CONSTITUTION.md`) y se comprueban por script;
 `conformance/` y `formal/` guardan el material de conformidad y el
