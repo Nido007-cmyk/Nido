@@ -93,7 +93,7 @@ export async function reverifyOneInstalled(deps: ReverifyDeps): Promise<Reverify
   // VA-01, guarda de identidad: el mtime de antes del hash. Hashear un
   // modelo grande tarda minutos; lo que haya en la ruta al terminar
   // puede ser un fichero nuevo (borrado y re-descarga en primer plano).
-  const mtimeBefore = await currentMtimeMs(path).catch(() => null);
+  const mtimeBefore = await currentMtimeMs(path).catch(() => null); // silencio-justificado: sin lectura no hay identidad que probar; el null lo trata la guarda como «no se sabe» y no se borra
   let digest: string;
   try {
     digest = await sha256OfFile(path, { assetId: asset.id, filename: asset.filename, signal: deps.signal });
@@ -108,7 +108,7 @@ export async function reverifyOneInstalled(deps: ReverifyDeps): Promise<Reverify
     // eligieron? Si el fichero se movió durante el hash, o el registro
     // cambió (una re-descarga escribe el suyo al completarse), el
     // mismatch habla de unos bytes que ya no están: no se toca nada.
-    const mtimeAfter = await currentMtimeMs(path).catch(() => null);
+    const mtimeAfter = await currentMtimeMs(path).catch(() => null); // silencio-justificado: la guarda decide con el null (no se borra), con su aviso propio si difiere
     if (mtimeBefore === null || mtimeAfter === null || mtimeAfter !== mtimeBefore) {
       console.warn(`[modelReverify] ${asset.id}: el archivo cambió durante el re-hash; no se borra`);
       return { kind: "unreadable", assetId: asset.id };
