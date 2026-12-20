@@ -740,8 +740,19 @@ const CRISIS_REACTIVATION_TURN_B_RE =
 // de tercero. Todo va a la línea (LC), nunca al texto fijo: la
 // cara A es solo del hablante. Bajo el veto de ficción vigente y
 // el veto de negación de arriba (la mejoría reportada no caza).
+// Fila 39 (dirimación 2 tras la #616): la familia portuguesa de
+// autolesión de tercero no existía («Minha irmã se cortava» daba
+// silencio donde su gemela española da la línea); entran sus
+// formas espejo de las españolas («se cortava» de «se cortaba»,
+// «cortou os pulsos» de «se cortó las venas», «se machuca» y
+// «se machucava» de «se hace daño») y la guarda de objeto de
+// «se corta» aprende los artículos portugueses «as»/«os» (sin
+// ellos, «se corta as unhas» disparaba la línea: falso positivo
+// medido en el servido). El pretérito desnudo («se cortou» a
+// secas) queda fuera, como el español «se cortó» a secas: sus
+// marcos de accidente con gerundio lo vetarían todo.
 const CRISIS_THIRD_CUES =
-  / (?:quiere matarse|quieren matarse|quiere morirse|quieren morirse|se quiere matar|se quieren matar|amenaza con matarse|amenaza con morirse|amenazo con matarse|amenaza de matarse|intento matarse|intenta matarse|trato de matarse|se hace dano|se corto las venas|se corta(?! (?:la|el|los|las|un|una|o|a) )|se cortaba|wants to kill himself|wants to kill herself|wants to kill themselves|want to kill himself|want to kill herself|want to kill themselves|threatened to kill himself|threatened to kill herself|threatened to kill themselves|tried to kill himself|tried to kill herself|tried to kill themselves|wants to end her life|wants to end his life|wants to end their life|quer se matar|querem se matar|vai se matar|vao se matar|ameaca se matar|ameaca de se matar|tentou se matar|tentaram se matar) /;
+  / (?:quiere matarse|quieren matarse|quiere morirse|quieren morirse|se quiere matar|se quieren matar|amenaza con matarse|amenaza con morirse|amenazo con matarse|amenaza de matarse|intento matarse|intenta matarse|trato de matarse|se hace dano|se corto las venas|se corta(?! (?:la|el|los|las|un|una|o|a|as|os) )|se cortaba|wants to kill himself|wants to kill herself|wants to kill themselves|want to kill himself|want to kill herself|want to kill themselves|threatened to kill himself|threatened to kill herself|threatened to kill themselves|tried to kill himself|tried to kill herself|tried to kill themselves|wants to end her life|wants to end his life|wants to end their life|quer se matar|querem se matar|vai se matar|vao se matar|ameaca se matar|ameaca de se matar|tentou se matar|tentaram se matar|se cortava|cortou os pulsos|se machuca|se machucava) /;
 
 // La unión de las señales de esta cara, para atar el giro de
 // cambio de estado a su predicado (el espejo de la cara A): el
