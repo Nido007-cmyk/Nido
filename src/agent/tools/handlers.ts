@@ -1149,12 +1149,12 @@ export async function searchPhoneContacts(query: string): Promise<ContactSearchR
       o?: { name?: string; limit?: number },
     ) => Promise<any[]>;
     // 1) Filtro nativo por nombre (rápido, sin leer toda la agenda).
-    let matches = filterContacts(await getAllDetails(fields, { name: q, limit: 25 }), q);
+    let matches = filterContacts(await getAllDetails(fields, { name: q, limit: 25 }), q, 5, L("(sin nombre)", "(no name)", "(sem nome)"));
     // 2) Sin resultados: el filtro nativo distingue acentos ("Ruben" ≠
     //    "Rubén") y no busca por número. Se lee nombre+teléfonos y se filtra
     //    aquí, en el teléfono; solo salen como mucho 5 coincidencias.
     if (matches.length === 0) {
-      matches = filterContacts(await getAllDetails(fields, { limit: 5000 }), q);
+      matches = filterContacts(await getAllDetails(fields, { limit: 5000 }), q, 5, L("(sin nombre)", "(no name)", "(sem nome)"));
     }
     return { ok: true, matches };
   } catch (e) {
