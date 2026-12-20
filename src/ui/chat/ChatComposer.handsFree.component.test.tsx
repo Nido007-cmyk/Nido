@@ -44,6 +44,7 @@ function ctx(over: Record<string, unknown> = {}) {
     pickPhoto: asyncNoop,
     dictating: false,
     voiceInputEnabled: true,
+    voiceAvailable: true,
     setDictating: noop,
     inputValueRef: { current: "" },
     updateInput: noop,
@@ -72,6 +73,11 @@ describe("Modo conversación en la barra del chat", () => {
 
   it("sin dictado activado, no hay chip", async () => {
     await render(<>{renderChatComposer(ctx({ voiceInputEnabled: false }))}</>);
+    expect(screen.queryByTestId("hands-free-start")).toBeNull();
+  });
+
+  it("V-9: sin entrada de voz disponible en el teléfono, no hay chip", async () => {
+    await render(<>{renderChatComposer(ctx({ voiceAvailable: false }))}</>);
     expect(screen.queryByTestId("hands-free-start")).toBeNull();
   });
 

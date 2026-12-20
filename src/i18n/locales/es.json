@@ -242,7 +242,8 @@
         "silence": "No te oigo, así que cierro la conversación.",
         "needsTap": "Esto necesita un toque en la pantalla, así que cierro la conversación.",
         "failed": "No pude responder, así que cierro la conversación.",
-        "micDenied": "Sin permiso para usar el micrófono no puedo escucharte."
+        "micDenied": "Sin permiso para usar el micrófono no puedo escucharte.",
+        "listenFailed": "No pude escucharte bien, así que cierro la conversación."
       }
     },
     "voiceNotice": {

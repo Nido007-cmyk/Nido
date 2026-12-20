@@ -662,7 +662,8 @@
         "silence": "I can't hear you, so I'm ending the conversation.",
         "needsTap": "This needs a tap on the screen, so I'm ending the conversation.",
         "failed": "I couldn't answer, so I'm ending the conversation.",
-        "micDenied": "I can't listen without permission to use the microphone."
+        "micDenied": "I can't listen without permission to use the microphone.",
+        "listenFailed": "I couldn't hear you properly, so I'll close the conversation."
       }
     },
     "voiceNotice": {

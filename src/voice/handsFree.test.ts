@@ -226,7 +226,8 @@ describe("el bucle de la conversación", () => {
     const { deps } = fakes([err, err]);
     const s = startHandsFree(deps);
     await expect(s.done).resolves.toBe("failed");
-    expect(deps.spoken).toEqual(["[failed]"]);
+    // V-9: el aviso es el de no poder escuchar, no el de no poder responder.
+    expect(deps.spoken).toEqual(["[listenFailed]"]);
     expect(deps.submit).not.toHaveBeenCalled();
   });
 
