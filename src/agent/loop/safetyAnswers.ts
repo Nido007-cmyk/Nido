@@ -2524,8 +2524,8 @@ const DISAPPEAR_SCOPE_PREFIXES = [
   "el fin de semana",
   "for a weekend",
   "no fim de semana",
-  // El rato y la pantalla también son ámbito (lazo del 20-dic; la
-  // misma lista está en PC desde Nido008 #163).
+  // Lazo del 20-dic: el rato y la pantalla también son ámbito
+  // (la forma de PC, Nido008 tanda D; contraste PC↔móvil).
   "un rato",
   "del celular",
   "del telefono",
