@@ -31,12 +31,30 @@ export interface NavFix {
   latitude: number;
   longitude: number;
   accuracyM?: number | null;
+  /** M-115: ¿la posición es la viva del GPS? (useGeo la pone a falso al parar). */
+  live?: boolean;
+  /** M-115: edad de la posición en ms, si la pantalla la sabe. */
+  ageMs?: number | null;
 }
 
 export interface NavState {
   status: NavStatus;
   route: Route | null;
   progress: Progress | null;
+  /** M-115: el progreso enseñado no es actual (la posición es vieja). */
+  stale?: boolean;
+}
+
+/**
+ * M-115: la cota de viveza de la guía, asentada con la cura: 10 s
+ * (tres ciclos del repaso de 5 s de useGeo más el suyo). No es un
+ * umbral sellado; es la vara de esta partida.
+ */
+export const STALE_FIX_MS = 10_000;
+
+/** M-115: ¿la posición ya no es actual para guiar con ella? */
+export function fixIsStale(fix: NavFix | null): boolean {
+  return !!fix && (fix.live === false || (fix.ageMs != null && fix.ageMs > STALE_FIX_MS));
 }
 
 /** Cuándo se anuncia un paso: a pie 40 m antes; en coche 150 m. */
@@ -129,6 +147,14 @@ export function useNavigation(
   useEffect(() => {
     if (!fix || state.status !== "ready" || !state.route) return;
     const route = state.route;
+    // M-115: con la posición vieja no se anuncia ningún paso ni se
+    // recalcula ninguna ruta (sería guiar con la posición de hace un
+    // rato, y el recálculo saldría de una ruta fantasma): el progreso
+    // se conserva y se marca como no actual para que la tarjeta avise.
+    if (fixIsStale(fix)) {
+      setState((s) => (s.route === route && s.stale !== true ? { ...s, stale: true } : s));
+      return;
+    }
     const p = routeProgress(route, fix.latitude, fix.longitude, along.current);
     along.current = Math.max(along.current - 30, p.along);
     if (offRoute(p.offM, fix.accuracyM ?? null)) {
@@ -144,9 +170,12 @@ export function useNavigation(
       announced.current.add(p.next.at);
       announceRef.current?.(p.next, p.toNext, route);
     }
-    setState((s) => (s.route === route ? { ...s, progress: p } : s));
+    setState((s) => (s.route === route ? { ...s, progress: p, stale: false } : s));
+    // M-115: la viveza entra en las dependencias como booleano: el
+    // efecto se repite cuando la posición DEJA de ser actual aunque
+    // las coordenadas no se muevan (el GPS se paró en el mismo sitio).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fix?.latitude, fix?.longitude]);
+  }, [fix?.latitude, fix?.longitude, fix?.live, fixIsStale(fix)]);
 
   return state;
 }

@@ -286,8 +286,15 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const outside = !!(pack && fix && !boundsContain(pack.meta.bounds, fix.longitude, fix.latitude));
   const heading = geo.heading;
   const headingDeg = heading ? (Number.isFinite(heading.declinationDeg) ? heading.trueDeg : heading.magneticDeg) : null;
+  // M-115: la navegación recibe la viveza y la edad del fijo desde
+  // geo (fixLive y fixAgeMs, expuestos por useGeo con esta partida;
+  // la edad se mide desde que el fijo LLEGÓ, la vara de M-2, nunca
+  // restando la hora de los satélites al reloj del sistema).
+  const navFix = fix
+    ? { latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM, live: geo.fixLive, ageMs: geo.fixAgeMs }
+    : null;
   // Rutas por calles (constructor 4): ruta, progreso y avisos de cada paso.
-  const nav = useNavigation(pack, target, fix, travelMode, (step, distance) => {
+  const nav = useNavigation(pack, target, navFix, travelMode, (step, distance) => {
     if (!voiceRef.current || !target) return;
     const tt = (k: string, o?: Record<string, unknown>) => (o ? t(k, o) : t(k));
     const text = stepText(step, tt, placeTitle(target, (k) => t(k)));
@@ -357,7 +364,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         {target && pack ? (
           <GuideCard
             target={target}
-            fix={fix}
+            fix={navFix}
             headingDeg={headingDeg}
             lang={lang}
             nav={nav}

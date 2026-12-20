@@ -2852,6 +2852,7 @@
       "arrived": "Você está em {{name}}.",
       "noFixShort": "Esperando o GPS localizar você.",
       "noFix": "Indo para {{name}}. Esperando o GPS localizar você.",
+      "stale": "Sua posição não está atualizada. A orientação aguarda o GPS localizar você de novo.",
       "a11y": "Indo para {{name}}: a {{distance}}, direção {{cardinal}}.",
       "show": "Ver no mapa",
       "stop": "Encerrar"
