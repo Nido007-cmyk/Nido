@@ -96,6 +96,13 @@ describe("P5 — nombres de contacto", () => {
     expect(normalizeContactName(" Beto ")).toBe(normalizeContactName("beto"));
     expect(normalizeContactName("Bet")).not.toBe(normalizeContactName("Beto"));
   });
+
+  it("S12: también pliega el guion blando, el unidor combinante, la marca árabe, el separador mongol y el relleno hangul", () => {
+    for (const invisible of ["\u00ad", "\u034f", "\u061c", "\u180e", "\u3164"]) {
+      expect(normalizeContactName(`Be${invisible}to`)).toBe(normalizeContactName("Beto"));
+      expect(normalizeContactName(`Beto${invisible}`)).toBe(normalizeContactName("Beto"));
+    }
+  });
 });
 
 describe("P8 — claves nulas", () => {
