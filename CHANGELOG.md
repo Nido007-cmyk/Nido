@@ -34,7 +34,9 @@ safer.
   downloaded is kept and Retry continues from there.
 - **Safer restores.** Restoring a backup now replaces the knowledge
   library cleanly. Restoring a backup made on another phone opens the
-  NIDO messages recovery screen instead of failing silently.
+  NIDO messages recovery screen instead of failing silently, and
+  "Restore with key" now says first that your NIDO contacts will need
+  pairing again.
 - **Ready sooner.** The chat opens without waiting for the search
   engine, and emergency and crisis answers never wait.
 - **The NIDO voice reads doses right** ("0,500 mg" is "cero coma cinco
