@@ -583,11 +583,6 @@ const ANSWERS: AnswerTable = {
       "message can travel through another contact you both know, sealed so the " +
       "one carrying it can't read or change it. Carrying other people's messages " +
       "is off unless you turn it on (NIDO › Contacts).\n" +
-      "• Offline maps and routes, with a compass: they work from the map packs " +
-      "stored on this device, without internet.\n" +
-      "• Voice: dictate instead of typing, hear answers read aloud (with " +
-      "Kokoro's natural voice if you download it), or talk in Conversation " +
-      "mode without touching the screen.\n" +
       "• Scheduled tasks: I can carry out an instruction on my own at a set " +
       "time, like summarizing your notes every morning.\n\n" +
       "I ask for confirmation before any sensitive action.",
@@ -613,11 +608,6 @@ const ANSWERS: AnswerTable = {
       "alcance, un mensaje puede llegarle a través de otro contacto que conozca a " +
       "los dos, en un sobre sellado que quien lo lleva no puede leer ni cambiar. " +
       "Llevar mensajes de otros está apagado salvo que lo actives (NIDO › Contactos).\n" +
-      "• Mapas y rutas sin conexión, con brújula: funcionan con los packs de " +
-      "mapas guardados en este dispositivo, sin internet.\n" +
-      "• Voz: dicta en vez de escribir, escucha las respuestas en voz alta " +
-      "(con la voz natural de Kokoro si la descargas) o conversa en modo " +
-      "Conversación sin tocar la pantalla.\n" +
       "• Tareas programadas: puedo llevar a cabo una instrucción por mi " +
       "cuenta a una hora fijada, como resumirte las notas cada mañana.\n\n" +
       "Pido confirmación antes de cualquier acción sensible.",
@@ -643,11 +633,6 @@ const ANSWERS: AnswerTable = {
       "alcance, uma mensagem pode chegar por meio de outro contato que conheça " +
       "vocês dois, num envelope selado que quem o leva não pode ler nem alterar. " +
       "Levar mensagens de outros fica desligado a menos que você ative (NIDO › Contatos).\n" +
-      "• Mapas e rotas offline, com bússola: funcionam com os pacotes de " +
-      "mapas guardados neste dispositivo, sem internet.\n" +
-      "• Voz: dite em vez de digitar, ouça as respostas em voz alta (com a " +
-      "voz natural do Kokoro, se você baixá-la) ou converse no modo Conversa " +
-      "sem tocar na tela.\n" +
       "• Tarefas programadas: posso executar uma instrução sozinho em um " +
       "horário definido, como resumir suas notas toda manhã.\n\n" +
       "Peço confirmação antes de qualquer ação sensível.",
