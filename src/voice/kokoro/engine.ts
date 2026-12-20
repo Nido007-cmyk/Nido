@@ -333,7 +333,7 @@ export class KokoroEngine {
     if (vs !== voice.sizeBytes) return { started: false, reason: "no-voice" };
 
     const modelPath = d.pathOf(model);
-    const loaded = this.loadedPath === modelPath;
+    let loaded = this.loadedPath === modelPath;
     if (!kokoroFitsNow(d.ramSnapshot(), model.sizeBytes, loaded)) return { started: false, reason: "no-memory" };
 
     try {
@@ -352,6 +352,13 @@ export class KokoroEngine {
     if (cancelled()) return { started: false, reason: "cancelled" };
     if (utterances.length === 0) return { started: false, reason: "nothing-to-say" };
 
+    // V-1: la foto de «cargado» es de antes de preparar los
+    // fonemas, y el reposo pudo soltar el modelo durante esa
+    // espera: se renueva aquí. Si se soltó, la rama de apertura
+    // de K-1 lo vuelve a abrir; sin la renovación se saltaba la
+    // carga y el nativo rechazaba con «model not loaded»,
+    // contando como fallo de lectura.
+    loaded = this.loadedPath === modelPath;
     if (!loaded) {
       try {
         // K-1 (auditoría en solo lectura, 2026-12-16): si se soltó el
