@@ -2814,6 +2814,7 @@
       "arrived": "You are at {{name}}.",
       "noFixShort": "Waiting for the GPS to find you.",
       "noFix": "Heading to {{name}}. Waiting for the GPS to find you.",
+      "stale": "Your position is not current. Guidance waits until the GPS finds you again.",
       "a11y": "Heading to {{name}}: {{distance}} to the {{cardinal}}.",
       "show": "Show on map",
       "stop": "Stop"

@@ -19,7 +19,7 @@ import { arrived, arrowAngle, kindsPresent, legendFor, nearestPlaces, type Place
 import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
 import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
 import { remainingSeconds, type RouteStep, type TravelMode } from "../../maps/routing";
-import type { NavState } from "./useNavigation";
+import { fixIsStale, type NavState } from "./useNavigation";
 import { searchMap, type SearchHit } from "../../maps/search";
 
 /**
@@ -100,7 +100,7 @@ export function GuideCard({
   onShow,
 }: {
   target: Place;
-  fix: { latitude: number; longitude: number; accuracyM?: number | null } | null;
+  fix: { latitude: number; longitude: number; accuracyM?: number | null; live?: boolean; ageMs?: number | null } | null;
   headingDeg: number | null;
   lang: DisplayLang;
   nav?: NavState;
@@ -199,6 +199,9 @@ export function GuideCard({
             </>
           )}
           {statusText ? <Text style={styles.muted}>{statusText}</Text> : null}
+          {nav?.stale === true || fixIsStale(fix) ? (
+            <Text style={styles.muted}>{t("mapScreen.guide.stale")}</Text>
+          ) : null}
         </View>
       </View>
       <View style={styles.actions}>

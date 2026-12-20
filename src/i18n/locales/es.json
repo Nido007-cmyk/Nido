@@ -2814,6 +2814,7 @@
       "arrived": "Ya estás en {{name}}.",
       "noFixShort": "Esperando a que el GPS te ubique.",
       "noFix": "Vas hacia {{name}}. Esperando a que el GPS te ubique.",
+      "stale": "Tu posición no es actual. La guía espera a que el GPS te ubique de nuevo.",
       "a11y": "Vas hacia {{name}}: a {{distance}} al {{cardinal}}.",
       "show": "Ver en el mapa",
       "stop": "Terminar"

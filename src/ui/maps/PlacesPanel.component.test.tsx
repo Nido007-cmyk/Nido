@@ -113,6 +113,36 @@ describe("LegendCard", () => {
   });
 });
 
+describe("GuideCard · M-115 (el fijo viejo)", () => {
+  const target = places[0];
+  it("con el fijo no vivo enseña el aviso de posición no actual, también en línea recta", async () => {
+    await render(
+      <GuideCard target={target} fix={{ ...fix, live: false }} headingDeg={0} lang="es" onStop={() => {}} onShow={() => {}} />
+    );
+    expect(screen.getByText("mapScreen.guide.stale")).toBeTruthy();
+  });
+  it("con el fijo vivo y reciente, sin aviso", async () => {
+    await render(
+      <GuideCard target={target} fix={{ ...fix, live: true, ageMs: 500 }} headingDeg={0} lang="es" onStop={() => {}} onShow={() => {}} />
+    );
+    expect(screen.queryByText("mapScreen.guide.stale")).toBeNull();
+  });
+  it("con el estado de navegación marcado no actual, enseña el aviso", async () => {
+    await render(
+      <GuideCard
+        target={target}
+        fix={{ ...fix, live: true, ageMs: 500 }}
+        headingDeg={0}
+        lang="es"
+        nav={{ status: "no-graph", route: null, progress: null, stale: true }}
+        onStop={() => {}}
+        onShow={() => {}}
+      />
+    );
+    expect(screen.getByText("mapScreen.guide.stale")).toBeTruthy();
+  });
+});
+
 describe("GuideCard con ruta por calles (constructor 4)", () => {
   const target = { kind: "hospital", name: "Banner", lat: 32.2245, lon: -110.97 };
   const route = {
