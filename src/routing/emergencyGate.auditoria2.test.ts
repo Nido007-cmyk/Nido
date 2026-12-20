@@ -189,7 +189,12 @@ corre("0.1.132 B-9 · frío por el color y golpe de calor", [
   ["tiene un golpe de calor", true, true],
   ["he has heat stroke", true, true],
   ["ele está com insolação", true, true],
-  ["se le pusieron los labios azules", true, false],
+  // Tanda de puertas (19-dic, F-COR): esta fila afirmaba el
+  // suelo viejo (salud sin situación) y la cura lo sube a
+  // signo: «labios azules» declara situación desde esta
+  // tanda, con su suelo de salud intacto. La fila se
+  // voltea nombrándolo, defecto asentado en prueba.
+  ["se le pusieron los labios azules", true, true],
   ["os lábios estão roxos", false, true],
   ["¿qué es un golpe de calor?", true, false],
   ["o que é insolação?", true, false],
