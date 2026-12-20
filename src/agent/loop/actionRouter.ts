@@ -566,6 +566,49 @@ const WEEKDAY_NUM: Array<[RegExp, number]> = [
   [/^(?:viernes|friday|sexta)/i, 5],
   [/^(?:s[áa]bado|saturday)/i, 6],
 ];
+// I-07: ¿dice el texto una fecha EXPLÍCITA que ya pasó? «Ayer»,
+// «el lunes pasado» y «el 15 de marzo de 2020» no se entendían
+// como pasado: el aviso nacía mañana o el lunes próximo con la
+// palabra en el título, y la fecha completa pasada nacía sin
+// fecha y sin decir nada. Como la fecha imposible, la pasada se
+// dice (reminderInvalidWhen) y no se crea nada en otra fecha.
+const PAST_WEEKDAY_RE = new RegExp(
+  `(?<![\\p{L}])(?:el\\s+|la\\s+|o\\s+|a\\s+)?(${WEEKDAY_NAMES})\\s+(?:pasado|pasada|passado|passada)(?![\\p{L}])|(?<![\\p{L}])last\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?![\\p{L}])`,
+  "iu",
+);
+const YESTERDAY_RE = /(?<![\p{L}])(?:ayer|yesterday|ontem)(?![\p{L}])(?!\s+(?:mañana|tomorrow|amanhã))/iu;
+const OTHER_DATE_MARKER_RE = new RegExp(
+  `(?<![\\p{L}])(?:mañana|tomorrow|amanhã|hoy|today|hoje|próxim[oa]|siguiente|siguiente|next|que\\s+viene)(?![\\p{L}])|(?<![\\p{L}])(?:${WEEKDAY_NAMES})(?![\\p{L}])|(?<![\\d])\\d{1,2}\\s+(?:de\\s+)?(?:${MONTH_WORD})(?![\\p{L}])|(?<![\\d])\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?(?!\\d)|(?<![\\p{L}])(?:en|in|daqui\\s+a)\\s+\\d+\\s*(?:minutos?|horas?|d[ií]as?|semanas?|minutes?|hours?|days?|weeks?)(?![\\p{L}])`,
+  "iu",
+);
+
+export function hasExplicitPastDate(text: string, now: Date = new Date()): boolean {
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  // Fecha completa con año escrito (mes con nombre) ya pasada.
+  const re = new RegExp(`(?<![\\d])(\\d{1,2})\\s+(?:de\\s+)?(${MONTH_WORD})(?![\\p{L}])(?:\\s+(?:de\\s+|del\\s+)?(\\d{4})(?!\\d))|(?<![\\p{L}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:,?\\s+(?:de\\s+|of\\s+)?(\\d{4})(?!\\d))?`, "giu");
+  for (const m of text.matchAll(re)) {
+    const yearRaw = m[3] ?? m[6];
+    if (!yearRaw) continue;
+    const day = Number(m[1] ?? m[5]);
+    const monthName = (m[2] ?? m[4]) as string;
+    const monthIdx = MONTH_DAYS.findIndex(([r]) => r.test(monthName));
+    if (monthIdx < 0 || !day) continue;
+    if (new Date(Number(yearRaw), monthIdx, day).getTime() < startOfToday) return true;
+  }
+  // Fecha numérica con año escrito, legible y ya pasada.
+  const num = readNumericDate(text);
+  if (num && num.year !== null && !num.ambiguous && !num.impossible) {
+    if (new Date(num.year, num.month, num.day).getTime() < startOfToday) return true;
+  }
+  // «El lunes pasado», «last monday».
+  if (PAST_WEEKDAY_RE.test(text)) return true;
+  // «Ayer» como fecha del aviso: solo si el texto no trae OTRA
+  // fecha (en «recuérdame mañana, que ayer fue su cumpleaños»,
+  // «ayer» es contenido y el aviso es de mañana).
+  if (YESTERDAY_RE.test(text) && !OTHER_DATE_MARKER_RE.test(text)) return true;
+  return false;
+}
+
 // «cada lunes», «todos los lunes», «every monday», «on mondays», «toda segunda», «todas as segundas», «todo domingo».
 const REPEAT_WEEKDAY_RE = new RegExp(
   `(?<![\\p{L}])(?:cada|todos\\s+los|every|on|todas?\\s+(?:as\\s+)?|todos?\\s+(?:os\\s+)?)\\s*(${WEEKDAY_NAMES})s?(?![\\p{L}-])`,
@@ -976,6 +1019,12 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   // Con o sin hora válida al lado: «el 31 de febrero a las 10» se
   // guardaba hoy a las 10.
   if (hasImpossibleWhen(trimmed)) {
+    lastInvalidWhen = true;
+    return null;
+  }
+  // I-07: la fecha explícita ya pasada se dice igual que la
+  // imposible: no se crea nada en otra fecha ni sin fecha.
+  if (hasExplicitPastDate(trimmed, now)) {
     lastInvalidWhen = true;
     return null;
   }
