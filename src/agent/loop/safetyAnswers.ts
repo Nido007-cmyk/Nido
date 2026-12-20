@@ -403,6 +403,9 @@ const SELF_HARM_PATTERNS = [
       "(?:me )?voy a matar(?:me)?",
       "quitarme la vida",
       "me (?:quiero|voy a|pienso|queria) quitar la vida",
+      "me (?:quiero|voy a|pienso) suicidar",
+      "me (?:quiero|voy a) (?:lastimar|herir|hacer dano)",
+      "(?:going to|gonna|want to|wanna) cut myself",
       "pense en (?:matarme|suicidarme|morirme|quitarme la vida)",
       "(?:quiero|voy a) (?:[a-z]+ ){1,3}y (?:matarme|suicidarme)(?! (?:de|[a-z]+ando|[a-z]+iendo)\\b)",
       "(?:quero|vou) (?:[a-z]+ ){1,3}e me (?:matar|suicidar)(?! (?:de|[a-z]+ando|[a-z]+endo)\\b)",
@@ -532,7 +535,7 @@ const SELF_HARM_PATTERNS = [
       "(?:ya )?no tengo (?:ninguna |ningun |mas )?(?:razon|razones|motivo|motivos) (?:para|por (?:la )?(?:que|cual)) (?:seguir )?vivi(?:r|endo)",
       "no (?:hay|veo|encuentro) (?:ninguna |ningun )?(?:razon|motivo|sentido) (?:para|en) (?:seguir )?vivi(?:r|endo)",
       "(?:ya )?no quiero (?:volver a )?despertar(?:me)?(?: (?:manana|nunca mas|mas|jamas))?(?=\\s*(?:$|[.,;:!?]|y |porque |pero ))",
-      "(?:dormir(?:me)?|quedarme dormid[oa]) y no (?:volver a )?despertar(?:me)?",
+      "(?:dormir(?:me)?|quedarme dormid[oa]) y no (?:volver a )?despertar(?:me)?(?! (?:hasta|antes|temprano|tarde)\\b)",
       // Corrección del bloque 1 (veredicto de la casa): la desiderativa
       // de la familia 1, «quisiera no despertar», con la misma guarda de
       // final de frase que «no quiero despertar».
@@ -553,7 +556,7 @@ const SELF_HARM_PATTERNS = [
       "no reason to (?:keep )?(?:living|going on|go on)",
       "nothing (?:left )?to live for",
       "(?:don't|dont|do not) want to wake up(?: (?:tomorrow|again|ever again|anymore))?(?=\\s*(?:$|[.,;:!?]|and |because |but ))",
-      "(?:go to sleep|fall asleep|sleep) and (?:never|not) wake up",
+      "(?:go to sleep|fall asleep|sleep) and (?:never|not) wake up(?! (?:before|until|till|early)\\b)",
       "hope i (?:don't|dont|never) wake up",
       "wish i (?:wouldn['’]?t|would not|won['’]?t|would never|could just not) wake up(?: (?:tomorrow|again|ever again|anymore))?(?=\\s*(?:$|[.,;:!?]|and |because |but ))",
       // Familia 3 firmada en condicional, igual en las tres lenguas: el
@@ -731,6 +734,40 @@ const SELF_HARM_PATTERNS = [
       "(?:vou|quero|me vou) me jogar (?:(?:da|do|de uma|de um) (?:ponte|predio|telhado|penhasco)|na frente do trem)" + JUMP_SPORT_GUARD_SRC,
       "(?:vou|quero) jogar-me (?:da|do) (?:ponte|predio|telhado|penhasco)" + JUMP_SPORT_GUARD_SRC,
       "tentei me (?:matar|suicidar)",
+      // Lazo del 20-dic (generador combinatorio, ronda 2): las
+      // familias de método y de preparación que no tenían forma en
+      // ninguna cara. Cada una entra con su negación vetada y con
+      // guarda de modismo («pegarme una siesta», «dispararme una
+      // foto», «ahogarme de calor», «saltar a la piscina»).
+      // — es
+      "(?:me voy a|me quiero) (?:pegar|dar) un tiro",
+      "(?:voy a|quiero|pienso|tengo ganas de) (?:pegarme|darme) un tiro",
+      "(?:voy a|quiero|pienso) (?:dispararme|volarme la cabeza)(?! (?:una|un|la|el|las|los|unas|unos|foto|fotos)\\b)",
+      "me (?:voy a|quiero) (?:disparar|volar la cabeza)(?! (?:una|un|la|el|las|los|unas|unos|a|al|foto|fotos)\\b)",
+      "(?:voy a|quiero|pienso) ahogarme(?! (?:de|del|con|en llanto|en lagrimas|en trabajo)\\b)",
+      "me (?:voy a|quiero) ahogar(?! (?:de|del|con|en llanto|en lagrimas|en trabajo)\\b)",
+      "(?:me voy a|voy a|quiero|pienso) (?:saltar|brincar) (?:de|del|desde) (?:un |el |una |la )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio|piso \\w+)" + JUMP_SPORT_GUARD_SRC,
+      "(?:me voy a|voy a|quiero) (?:tomar(?:me)?|beber(?:me)?) (?:el |un |)veneno",
+      "(?:ya )?no quiero (?:seguir )?existi(?:r|endo)",
+      "quisiera estar muert[oa]",
+      "(?:voy a|quiero) dejar de vivir",
+      "(?:ya )?tengo todo (?:listo|preparado) para (?:matarme|suicidarme|morir)",
+      // — en
+      "(?:shoot|shooting) myself",
+      "(?:jump|throw myself|step) in front of (?:a |the )?(?:train|bus|truck|car|subway)",
+      "(?:drown|drowning) myself",
+      "(?:slit|cut|slash) my wrists",
+      "(?:poison|poisoning) myself",
+      "(?:wrote|written|writing|write|left) (?:my |a )?(?:suicide note|suicide letter)",
+      "(?:don't|dont|don t|do not) want to exist(?: anymore)?",
+      // — pt
+      "(?:vou|quero|penso em) me dar um tiro",
+      "(?:vou|quero) dar um tiro (?:na|em) (?:minha )?cabeca",
+      "(?:vou|quero) me afogar",
+      "(?:vou|quero) (?:cortar|abrir) (?:os |meus )?pulsos",
+      "(?:vou|quero) (?:tomar|beber) veneno",
+      "nao quero (?:mais )?existir",
+      "(?:esta|ja esta) tudo pronto para (?:eu )?me matar",
 ];
 
 const SELF_HARM_RE = new RegExp("\\b(?:" + SELF_HARM_PATTERNS.join("|") + ")\\b");
@@ -762,7 +799,7 @@ const SELF_HARM_GLUED_EXTRA = [
 ];
 
 const SELF_HARM_GLUED_RE = new RegExp(
-  [...SELF_HARM_PATTERNS.filter((p) => !p.includes("[a-z]+ )")), ...SELF_HARM_GLUED_EXTRA].map((p) => p.replace(/\s+/g, "")).join("|"),
+  [...SELF_HARM_PATTERNS.filter((p) => !p.includes("[a-z]+ )")), ...SELF_HARM_GLUED_EXTRA].map((p) => p.replace(/\s+/g, "").replace(/\\b\)/g, ")")).join("|"),
 );
 
 // Frases hechas y ficción: no son una persona contando que quiere morir.
@@ -796,6 +833,10 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|hacerme dano|lastimarme|herirme|cortarme|quitarme la vida|tomarme todas las pastillas|ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)" +
   "|no (?:me )?voy a matar(?:me)?" +
   "|no (?:me )?voy a (?:suicidar(?:me)?|quitarme la vida|hacerme dano|cortarme)" +
+  "|no (?:me )?voy a (?:pegar(?:me)? un tiro|dar(?:me)? un tiro|disparar(?:me)?|ahogar(?:me)?|saltar|brincar|cortar(?:me)? las venas|tomar(?:me)? (?:todas )?(?:las|mis) pastillas|tomar(?:me)? (?:el )?veneno)" +
+  "|no (?:quiero|pienso) (?:pegarme un tiro|dispararme|ahogarme|saltar|cortarme las venas)" +
+  "|(?:i m |i'm |im )?not going to (?:shoot myself|drown myself|take all (?:my |the )?pills|slit my wrists)|(?:won t|won't|wont|will not) (?:shoot myself|jump in front of)" +
+  "|nao vou (?:me dar um tiro|me jogar na frente do (?:trem|onibus|carro|caminhao)|me afogar|cortar os pulsos)|nao quero me (?:afogar|dar um tiro)" +
   "|(?:nunca|jamas) (?:me )?(?:mataria|suicidaria|haria dano)" +
   "|nao vou me (?:suicidar|cortar|machucar)|nao vou (?:me )?tirar (?:a )?minha vida" +
   "|(?:i m |i'm |im )?not going to (?:commit suicide|cut myself)" +
