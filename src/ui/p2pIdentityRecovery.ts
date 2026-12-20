@@ -45,6 +45,7 @@ export function routeIdentityBootstrapError(e: unknown): "p2p-identity-loss" | "
 export const P2P_RECOVERY_COPY_KEYS = [
   "title",
   "whatHappened",
+  "whatHappenedMismatch",
   "consequence",
   "archived",
   "recoverButton",
@@ -67,6 +68,8 @@ export interface P2PIdentityRecoveryViewModel {
   alias: string;
   /** Lost identity (pk_hex, full — the renderer shows the fingerprint prefix). */
   pkHex: string;
+  /** SP3-S3-N1: the sub-case ("missing" | "mismatch"), copied from the error. */
+  reason: "missing" | "mismatch";
   /** i18n key paths under the "p2pIdentityRecovery" namespace. */
   copy: Record<P2PRecoveryCopyKey, `p2pIdentityRecovery.${P2PRecoveryCopyKey}`>;
 }
@@ -84,10 +87,18 @@ export function buildP2PIdentityRecoveryViewModel(
   for (const k of P2P_RECOVERY_COPY_KEYS) {
     copy[k] = `p2pIdentityRecovery.${k}`;
   }
+  // SP3-S3-N1: en el sub-caso mismatch la clave guardada SÍ está,
+  // pero es de otra identidad: el «whatHappened» apunta a su texto
+  // propio, que lo dice así, en vez de afirmar que las claves
+  // «ya no están».
+  if (error.reason === "mismatch") {
+    copy.whatHappened = "p2pIdentityRecovery.whatHappenedMismatch";
+  }
   return {
     code: error.code,
     alias: error.alias,
     pkHex: error.pkHex,
+    reason: error.reason,
     copy,
   };
 }

@@ -80,8 +80,8 @@ beforeEach(() => __resetHandsFreeForTests());
 
 describe("frases de parada", () => {
   it.each([
-    "Terminar", "para.", "¡Basta!", "adiós", "vale, terminar", "Terminar, gracias", "Stop", "goodbye", "That's all",
-    "ok bye", "tchau", "pode parar", "Chega", "nido, para", "eso es todo",
+    "Terminar", "¡Basta!", "adiós", "vale, terminar", "Terminar, gracias", "Stop", "goodbye", "That's all",
+    "ok bye", "tchau", "pode parar", "Chega", "eso es todo", "salir", "parar",
     // V-3: «ya está» es frase de parada aunque «ya» sea también relleno.
     "ya está", "bueno, ya está", "ya está, gracias",
   ])("«%s» cierra la conversación", (t) => {
@@ -93,6 +93,10 @@ describe("frases de parada", () => {
     "bye the way, what time is it", "fin de semana en Lisboa",
     // V-3: «ya» como relleno suelto o dentro de una frase no para nada.
     "ya", "ya viene el autobús", "ya te dije que no",
+    // H-9 (I-17): «para» y «sal» sueltas ya no paran el modo manos libres:
+    // «sal» puede ser la sal de una receta que se está dictando, y «para»
+    // es demasiado común como palabra entera. «parar» y «salir» siguen.
+    "para.", "nido, para", "sal", "sal, por favor",
   ])("«%s» no la cierra", (t) => {
     expect(isStopPhrase(t)).toBe(false);
   });

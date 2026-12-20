@@ -167,6 +167,23 @@ export function makeP2PMemoryDb(mem: P2PMem) {
             .sort((a, b) => b.ts - a.ts);
         }
         // Genérico (store.test.ts): filtro por peer y límite opcionales.
+        // ESC-M2: la conversación se pide DESC (página reciente) con
+        // cursor opcional «ts < ?»; el doble aprendió esa forma: el
+        // límite va en el último parámetro y el desempate es el
+        // orden de inserción descendente (el rowid del SQL real).
+        // Sin esta rama, la prueba de la página reciente daría un
+        // verde falso (la lección que PC pagó con su ESC-P2).
+        if (sql.includes("ORDER BY ts DESC")) {
+          const beforeTs = sql.includes("ts < ?") ? params[1] : undefined;
+          const limit = params[params.length - 1] ?? mem.messages.length;
+          return mem.messages
+            .filter((m) => !params.length || m.peer_pk === params[0])
+            .filter((m) => beforeTs === undefined || m.ts < beforeTs)
+            .map((m, i) => [m, i] as const)
+            .sort((x, y) => y[0].ts - x[0].ts || y[1] - x[1])
+            .slice(0, limit)
+            .map(([m]) => m);
+        }
         const rows = mem.messages
           .filter((m) => !params.length || m.peer_pk === params[0])
           .sort((a, b) => a.ts - b.ts);

@@ -13,6 +13,7 @@ import java.io.Closeable
 import java.io.File
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * El modelo Kokoro abierto con ONNX Runtime (MIT), en el teléfono y sin
@@ -22,6 +23,22 @@ import java.nio.LongBuffer
 class KokoroSynth(modelPath: String, threads: Int) : Closeable {
   private val env: OrtEnvironment = OrtEnvironment.getEnvironment()
   private val session: OrtSession
+  /**
+   * V-5 (PREP-VOZ §4.6): la sesión no admite un run y un close a la
+   * vez, y el módulo no siempre puede esperar al job dueño del run:
+   * stop, stopSelf y fail sueltan la referencia del job sin join, así
+   * que un unload o un cambio de modelo que caiga en esa ventana
+   * cerraba la sesión con el hilo de síntesis todavía dentro de
+   * session.run. Este cerrojo lo hace imposible por construcción:
+   * synthesize lo toma alrededor de session.run y close() lo toma
+   * antes de cerrar, así que el cierre espera a que la frase en
+   * curso termine (el hilo sale solo al acabar la frase: runSynth
+   * mira la cancelación entre frases) y dos síntesis nunca corren
+   * a la vez sobre la misma sesión. Es un cerrojo hoja: synthesize
+   * no toma ningún otro cerrojo dentro, así que no hay inversión
+   * con el `lock` del módulo, que sí se sostiene al llamar a close.
+   */
+  private val sessionLock = ReentrantLock()
   private val idsName: String
   private val styleName: String
   private val speedName: String
@@ -45,25 +62,38 @@ class KokoroSynth(modelPath: String, threads: Int) : Closeable {
 
   /** Una frase → su onda a 24 kHz (valores entre −1 y 1). */
   fun synthesize(ids: IntArray, voice: FloatArray, speed: Float): FloatArray {
-    val padded = KokoroCore.paddedIds(ids)
-    val style = KokoroCore.styleRow(voice, ids.size)
-    OnnxTensor.createTensor(env, LongBuffer.wrap(padded), longArrayOf(1, padded.size.toLong())).use { idsT ->
-      OnnxTensor.createTensor(env, FloatBuffer.wrap(style), longArrayOf(1, KokoroCore.STYLE_DIM.toLong())).use { styleT ->
-        OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(speed)), longArrayOf(1)).use { speedT ->
-          session.run(mapOf(idsName to idsT, styleName to styleT, speedName to speedT)).use { result ->
-            val out = result.get(0) as OnnxTensor
-            val fb = out.floatBuffer
-            val wave = FloatArray(fb.remaining())
-            fb.get(wave)
-            return wave
+    sessionLock.lock()
+    try {
+      val padded = KokoroCore.paddedIds(ids)
+      val style = KokoroCore.styleRow(voice, ids.size)
+      OnnxTensor.createTensor(env, LongBuffer.wrap(padded), longArrayOf(1, padded.size.toLong())).use { idsT ->
+        OnnxTensor.createTensor(env, FloatBuffer.wrap(style), longArrayOf(1, KokoroCore.STYLE_DIM.toLong())).use { styleT ->
+          OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(speed)), longArrayOf(1)).use { speedT ->
+            session.run(mapOf(idsName to idsT, styleName to styleT, speedName to speedT)).use { result ->
+              val out = result.get(0) as OnnxTensor
+              val fb = out.floatBuffer
+              val wave = FloatArray(fb.remaining())
+              fb.get(wave)
+              return wave
+            }
           }
         }
       }
+    } finally {
+      sessionLock.unlock()
     }
   }
 
   override fun close() {
-    session.close()
+    // Con el mismo cerrojo que synthesize: si una frase está dentro
+    // de session.run, el cierre espera a que salga; nunca corre
+    // concurrente con él (V-5).
+    sessionLock.lock()
+    try {
+      session.close()
+    } finally {
+      sessionLock.unlock()
+    }
   }
 
   companion object {

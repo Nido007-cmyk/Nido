@@ -64,4 +64,22 @@ describe("aviso de restauración", () => {
     expect(formatBackupDate("no-es-fecha", "es")).toBe("no-es-fech");
     expect(formatBackupDate("2026-09-01T08:00:00.000Z", "en")).toMatch(/2026/);
   });
+
+  it("la pantalla de «Restaurar con clave» avisa antes del re-emparejamiento (N-6)", () => {
+    // Restaurar el respaldo de otro aparato lleva a la
+    // recuperación de identidad: la identidad no viaja y los
+    // contactos hay que emparejarlos otra vez. La confirmación
+    // final ya lo decía; la pantalla de la clave, que es lo
+    // primero que se lee, no. La línea va en los tres idiomas.
+    const lines: Array<[unknown, string]> = [
+      [es, "volver a emparejar tus contactos NIDO"],
+      [en, "pair your NIDO contacts again"],
+      [pt, "emparelhar seus contatos NIDO de novo"],
+    ];
+    for (const [loc, line] of lines) {
+      const body = (loc as { backup: Record<string, unknown> }).backup.restoreWithKeyBody;
+      expect(typeof body).toBe("string");
+      expect(body as string).toContain(line);
+    }
+  });
 });
