@@ -598,7 +598,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             </View>
           )}
 
-          {(present || outdated || fromHuggingFace) && !item.required && (
+          {(present || outdated || fromHuggingFace) && !item.required && !isActive && (
             <Pressable accessibilityRole="button"
               onPress={confirmRemove}
               hitSlop={8}
