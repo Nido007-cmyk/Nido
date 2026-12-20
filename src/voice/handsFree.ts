@@ -106,8 +106,11 @@ export function normalizeUtterance(text: string): string {
  * dicho no siempre es el de la app.
  */
 const STOP_PHRASES = new Set([
-  // es
-  "terminar", "termina", "terminamos", "para", "parar", "parate", "basta", "salir", "sal",
+  // es (H-9: «para» y «sal» ya no paran como frase suelta: «para»
+  // es de las palabras más comunes del dictado y «sal» es
+  // ambigua; quedan «parar», «párate» y «salir», que sí son
+  // órdenes de cierre sin otro uso corriente)
+  "terminar", "termina", "terminamos", "parar", "parate", "basta", "salir",
   "adios", "fin", "se acabo", "ya esta", "eso es todo", "nada mas", "hasta luego", "cierra",
   "cerrar", "deja de escuchar", "termina la conversacion", "terminar conversacion",
   // en
