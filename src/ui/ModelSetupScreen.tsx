@@ -42,6 +42,7 @@ import { deletePackIndexes } from "../rag/vectorIndex";
 import {
   startDownload,
   discardPartialDownload,
+  deleteDownloadedModel,
   getDownloadState,
   isDownloading,
   subscribeDownloads,
@@ -619,7 +620,26 @@ export function ModelSetupScreen(props: Props) {
         await closePack(model.id);
         await deletePackIndexes(model).catch(() => {});
       }
-      await modelManager.deleteModel(model);
+      // D-07: the card no longer offers the trash for the active model,
+      // but if this path is ever reached for it, don't leave
+      // activeModelId pointing at a file that stops existing, nor the
+      // engine holding it loaded: move the pick to the kind's default
+      // first and unload it.
+      if ((await getActiveModelId(model.kind)) === model.id) {
+        const fallback =
+          model.kind === "llm"
+            ? defaultLlmForDevice()
+            : MODEL_CATALOG.find((m) => m.kind === model.kind && m.required);
+        if (fallback && fallback.id !== model.id) {
+          await setActiveModelId(model.kind, fallback.id);
+        }
+        if (model.kind === "llm" && llamaEngine.getModelInfo()?.filename === model.filename) {
+          await llamaEngine.unload().catch(() => {}); // silencio-justificado: si la descarga del motor falla, el fichero se borra igual y el motor lo detecta al cargar; el borrado no debe bloquearse por ello
+        }
+      }
+      // D-08: through the download manager, so an in-flight download is
+      // cancelled and its auto-retry cleared before the file goes.
+      await deleteDownloadedModel(model);
       await refreshStatus();
       setToast(t("modelSetupScreen.toasts.removed", { name: model.label }));
     },

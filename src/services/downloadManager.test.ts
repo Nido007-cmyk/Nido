@@ -26,6 +26,7 @@ const downloadMock = vi.fn(
 const signalCancelMock = vi.fn(async (asset: { id: string }) => {
   pending.get(asset.id)?.reject(new Error("Download paused"));
 });
+const deleteModelMock = vi.fn(async (_asset: { id: string }) => {});
 
 vi.mock("../models/ModelManager", () => ({
   ModelManager: class {
@@ -35,11 +36,14 @@ vi.mock("../models/ModelManager", () => ({
     signalCancelDownload(asset: any) {
       return signalCancelMock(asset);
     }
+    deleteModel(asset: any) {
+      return deleteModelMock(asset);
+    }
     async deletePartialDownload() {}
   },
 }));
 
-import { discardPartialDownload, getDownloadState, resetDownloadState, restartDownload, startDownload } from "./downloadManager";
+import { deleteDownloadedModel, discardPartialDownload, getDownloadState, resetDownloadState, restartDownload, startDownload } from "./downloadManager";
 // downloadErrors.ts is pure (no native imports), so a static import is safe
 // in tests — unlike the i18n chain, which must stay lazy (see notifications.ts).
 import { DownloadFailure } from "../models/downloadErrors";
@@ -523,5 +527,63 @@ describe("download phase (D-14)", () => {
     expect(s.verifyProgress).toBeCloseTo(0.1);
     pending.get("a")!.resolve();
     await p;
+  });
+});
+
+describe("deleteDownloadedModel (D-08)", () => {
+  beforeEach(() => {
+    deleteModelMock.mockClear();
+    signalCancelMock.mockClear();
+    downloadMock.mockImplementation(
+      (a: { id: string }) =>
+        new Promise<void>((resolve, reject) => {
+          pending.set(a.id, { resolve, reject });
+        })
+    );
+  });
+
+  it("cancels an in-flight download, waits for it, then deletes the model and its state", async () => {
+    const p = startDownload(asset("a"));
+    await deleteDownloadedModel(asset("a"));
+    await p.catch(() => {});
+    expect(signalCancelMock).toHaveBeenCalledTimes(1);
+    expect(deleteModelMock).toHaveBeenCalledTimes(1);
+    expect(deleteModelMock.mock.calls[0][0].id).toBe("a");
+    expect(getDownloadState("a")).toBeUndefined();
+  });
+
+  it("deletes an idle model and leaves no download state", async () => {
+    await deleteDownloadedModel(asset("b"));
+    expect(deleteModelMock).toHaveBeenCalledTimes(1);
+    expect(getDownloadState("b")).toBeUndefined();
+  });
+
+  it("a transient failure's auto-retry does not resurrect a deleted download", async () => {
+    vi.useFakeTimers();
+    try {
+      const { downloadUntilSettled } = await import("./downloadManager");
+      downloadMock.mockImplementation(async () => {
+        throw new DownloadFailure({
+          code: "network",
+          kind: "transient",
+          canResume: true,
+          bytesReceived: 10,
+          message: "boom",
+        } as any);
+      });
+      const settled = downloadUntilSettled(asset("c"));
+      await vi.advanceTimersByTimeAsync(0);
+      // The first attempt failed and an auto-retry is counting down.
+      expect(getDownloadState("c")?.autoRetrying).toBe(true);
+      await deleteDownloadedModel(asset("c"));
+      expect(deleteModelMock).toHaveBeenCalledTimes(1);
+      const callsAfterDelete = downloadMock.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(downloadMock.mock.calls.length).toBe(callsAfterDelete);
+      expect(getDownloadState("c")).toBeUndefined();
+      await settled.catch(() => {});
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

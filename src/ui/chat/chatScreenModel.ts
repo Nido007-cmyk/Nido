@@ -8,8 +8,10 @@
  * Tipos y ayudas de módulo de ChatScreen, sin estado de React.
  */
 
+import * as FileSystem from "expo-file-system/legacy";
 import { RetrievedChunk } from "../../rag/retrieve";
 import { MODEL_CATALOG, REQUIRED_MODELS, CatalogModel } from "../../models/manifest";
+import { assetPath } from "../../models/modelTrust";
 import { defaultLlmForDevice } from "../../models/defaultModel";
 import { getActiveModelId } from "../../models/settings";
 import { ResearchProgress } from "../../services/orchestrator";
@@ -116,8 +118,21 @@ export async function resolveActiveModel(kind: "llm" | "embedding"): Promise<Cat
   // NIDO: only curated-catalog models exist — the Hugging Face browser was
   // removed (it leaked search interests over the network).
   const found = MODEL_CATALOG.find((m) => m.id === activeId && m.kind === kind);
-  if (!found) console.warn(`[ChatScreen] active ${kind} model "${activeId}" not found, using ${fallback.id}`);
-  return found ?? fallback;
+  if (!found) {
+    console.warn(`[ChatScreen] active ${kind} model "${activeId}" not found, using ${fallback.id}`);
+    return fallback;
+  }
+  // D-07: the catalog entry can outlive its file (deleted outside the
+  // app's own delete path, a restore that didn't bring it back). Handing
+  // it to the chat sends the load at a file that isn't there; fall back
+  // to the kind's default instead. Existence only — trust in the bytes
+  // is asserted on the load path itself (assertTrustedForLoad).
+  const info = await FileSystem.getInfoAsync(assetPath(found)).catch(() => null); // silencio-justificado: si la comprobación de existencia falla, el modelo se trata como ausente y manda el de por defecto; no hay nada que registrar que el fallback no diga ya
+  if (!info?.exists) {
+    console.warn(`[ChatScreen] active ${kind} model "${activeId}" is not on disk, using ${fallback.id}`);
+    return fallback;
+  }
+  return found;
 }
 
 /**
