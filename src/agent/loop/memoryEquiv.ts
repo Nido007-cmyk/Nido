@@ -54,10 +54,21 @@ export function equivalentsOf(token: string): string[] {
  * «carne», y «ana» no encuentra «mañana» (antes se buscaba como
  * subcadena).
  */
+// I-03: el patrón de cada término se compila UNA vez y se guarda.
+// Antes se construía una RegExp nueva en cada llamada, y la
+// puntuación de memoria llama a hasWord una vez por par
+// término × hecho: el coste era ese producto, con regex nuevas.
+const WORD_PATTERN_CACHE = new Map<string, RegExp>();
+
 export function hasWord(text: string, w: string): boolean {
   if (!w) return false;
-  const esc = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${esc}(?:e?s)?(?![\\p{L}\\p{N}])`, "u").test(text);
+  let pattern = WORD_PATTERN_CACHE.get(w);
+  if (!pattern) {
+    const esc = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    pattern = new RegExp(`(?:^|[^\\p{L}\\p{N}])${esc}(?:e?s)?(?![\\p{L}\\p{N}])`, "u");
+    WORD_PATTERN_CACHE.set(w, pattern);
+  }
+  return pattern.test(text);
 }
 
 /** La palabra o una de sus equivalentes en las otras dos lenguas, como palabra entera. */
