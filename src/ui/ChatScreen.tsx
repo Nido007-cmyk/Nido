@@ -65,6 +65,7 @@ import {
   clearSettings,
 } from "../models/settings";
 import { speakAloud, stopSpeaking } from "../voice/tts";
+import { voiceInputAvailability } from "../voice/VoiceInput";
 import { takeVoiceNotice } from "../voice/voiceNotice";
 import { showSecureAlert } from "nido-secure-dialog";
 // NIDO agent: loop agéntico local con herramientas (Fase A).
@@ -285,6 +286,16 @@ export function ChatScreen({
   }, []);
   const [showNido, setShowNido] = useState(false);
   const [voiceInputEnabled, setVoiceInputEnabledState] = useState(true);
+  // V-9: la disponibilidad real de la entrada de voz (la misma que
+  // usa el botón de dictado): el chip de conversación no se pinta
+  // si en este teléfono no hay forma de dictar. Hasta saberlo, se
+  // pinta como siempre.
+  const [voiceAvailable, setVoiceAvailable] = useState(true);
+  useEffect(() => {
+    voiceInputAvailability()
+      .then((a) => setVoiceAvailable(a.available))
+      .catch(() => setVoiceAvailable(false));
+  }, []);
   const showSettingsRef = useRef(false);
   showSettingsRef.current = showSettings;
   // 0.1.55: selectTab and the Android back action are rebuilt every render;
@@ -1381,11 +1392,14 @@ export function ChatScreen({
   // y pisaba lo que la persona tuviera a medio escribir. El borrador se
   // aparta al abrir la conversación y vuelve al cerrarla si el campo
   // quedó vacío, con su procedencia (escrito o dictado) intacta.
-  const handsFreeDraftRef = useRef<{ text: string; segments: typeof segmentsRef.current } | null>(null);
+  const handsFreeDraftRef = useRef<{ text: string; segments: typeof segmentsRef.current; staged: typeof staged } | null>(null);
   useEffect(() => {
     if (handsFree.state !== "idle") {
       if (handsFreeDraftRef.current === null) {
-        handsFreeDraftRef.current = { text: inputValueRef.current, segments: segmentsRef.current };
+        // V-16: el chip preparado también se aparta: updateInput lo
+        // tira en cuanto entra lo dicho, y sin guardarlo no volvía
+        // aunque el borrador sí.
+        handsFreeDraftRef.current = { text: inputValueRef.current, segments: segmentsRef.current, staged: stagedRef.current };
       }
       return;
     }
@@ -1399,6 +1413,9 @@ export function ChatScreen({
     segmentsRef.current = saved.segments;
     inputValueRef.current = saved.text;
     setInput(saved.text);
+    // V-16: el chip vuelve con su borrador (al tocarlo, runStaged
+    // vuelve a comprobar texto, idioma y modo, como siempre).
+    if (saved.staged) setStaged(saved.staged);
   }, [handsFree.state]);
 
   // 0.1.38: el toque en el chip es el commit. Si el texto, el idioma o el
@@ -1701,7 +1718,7 @@ export function ChatScreen({
   // valores que antes leían en línea, en el mismo render.
   const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, handsFreeActive: handsFree.state !== "idle", copyMessage, copiedMessageId };
   const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide };
-  const composerCtx = { styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, runStaged, ready, generating, recordChipDrop, setStaged, cycleTone, personalityId, deepResearchEnabled, toggleDeepResearch, pickPhoto, dictating, voiceInputEnabled, setDictating, inputValueRef, updateInput, inputRef, input, handleSend, stopGeneration, stopping, i18n, handleEmergencySend, handsFreeState: handsFree.state, startHandsFree: handsFree.start, endHandsFree: () => handsFree.end() };
+  const composerCtx = { styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, runStaged, ready, generating, recordChipDrop, setStaged, cycleTone, personalityId, deepResearchEnabled, toggleDeepResearch, pickPhoto, dictating, voiceInputEnabled, voiceAvailable, setDictating, inputValueRef, updateInput, inputRef, input, handleSend, stopGeneration, stopping, i18n, handleEmergencySend, handsFreeState: handsFree.state, startHandsFree: handsFree.start, endHandsFree: () => handsFree.end() };
 
   return (
     <LinearGradient

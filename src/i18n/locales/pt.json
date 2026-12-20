@@ -665,7 +665,8 @@
         "needsTap": "Isto precisa de um toque na tela, então vou encerrar a conversa.",
         "failed": "Não consegui responder, então vou encerrar a conversa.",
         "micDenied": "Sem permissão para usar o microfone não consigo te ouvir.",
-        "micDeniedSettings": "Sem permissão para usar o microfone não consigo te ouvir. Você pode ativá-la nas configurações do app."
+        "micDeniedSettings": "Sem permissão para usar o microfone não consigo te ouvir. Você pode ativá-la nas configurações do app.",
+        "listenFailed": "Não consegui te ouvir direito, então vou encerrar a conversa."
       }
     },
     "voiceNotice": {

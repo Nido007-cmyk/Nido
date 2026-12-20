@@ -54,7 +54,7 @@ export type HandsFreeTurn =
   | { kind: "none" };
 
 /** Avisos que el modo dice en voz alta (la pantalla da el texto traducido). */
-export type HandsFreeNotice = "goodbye" | "silence" | "needsTap" | "failed" | "micDenied";
+export type HandsFreeNotice = "goodbye" | "silence" | "needsTap" | "failed" | "micDenied" | "listenFailed";
 
 export interface HandsFreeDeps {
   /** Una escucha que termina sola (startListening con handsFree). */
@@ -239,7 +239,10 @@ export function startHandsFree(deps: HandsFreeDeps): HandsFreeSession {
       const said = (text ?? "").trim();
       if (!said && listenFailed) {
         failures++;
-        if (failures >= HANDS_FREE_MAX_MISSES) return sayAndFinish("failed", "failed");
+        // V-9: el cierre es por no poder ESCUCHAR, no por no poder
+        // responder: el aviso lo dice («No pude responder» era el
+        // del fallo de respuesta y no era lo que había pasado).
+        if (failures >= HANDS_FREE_MAX_MISSES) return sayAndFinish("failed", "listenFailed");
         await wait(HANDS_FREE_GAP_MS);
         continue;
       }

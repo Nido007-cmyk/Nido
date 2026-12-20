@@ -665,7 +665,8 @@
         "needsTap": "This needs a tap on the screen, so I'm ending the conversation.",
         "failed": "I couldn't answer, so I'm ending the conversation.",
         "micDenied": "I can't listen without permission to use the microphone.",
-        "micDeniedSettings": "I can't listen without permission to use the microphone. You can turn it on in the app settings."
+        "micDeniedSettings": "I can't listen without permission to use the microphone. You can turn it on in the app settings.",
+        "listenFailed": "I couldn't hear you properly, so I'll close the conversation."
       }
     },
     "voiceNotice": {

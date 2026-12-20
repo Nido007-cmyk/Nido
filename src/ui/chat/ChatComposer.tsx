@@ -50,6 +50,8 @@ export interface ChatComposerContext {
   pickPhoto: () => Promise<void>;
   dictating: boolean;
   voiceInputEnabled: boolean;
+  /** V-9: la entrada de voz está disponible en este teléfono (la misma disponibilidad que usa el botón de dictado). */
+  voiceAvailable: boolean;
   setDictating: (busy: boolean) => void;
   inputValueRef: RefObject<string>;
   updateInput: (next: string, source?: InputSource | undefined) => void;
@@ -93,6 +95,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
     pickPhoto,
     dictating,
     voiceInputEnabled,
+    voiceAvailable,
     setDictating,
     inputValueRef,
     updateInput,
@@ -235,7 +238,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
             {t("chatScreen.researchChip")}
           </Text>
         </Pressable>
-        {voiceInputEnabled && handsFreeState === "idle" && (
+        {voiceInputEnabled && voiceAvailable && handsFreeState === "idle" && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("chatScreen.handsFree.chipA11y")}
