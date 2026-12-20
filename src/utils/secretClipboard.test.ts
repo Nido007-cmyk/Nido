@@ -4,10 +4,10 @@
  * See LICENSE file for details.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { SECRET_CLIPBOARD_TTL_MS, _resetSecretClipboard, copySecretWith, type SecretClipboardDeps } from "./secretClipboard";
+import { SECRET_CLIPBOARD_TTL_MS, _resetSecretClipboard, copySecretWith, resumePendingSecretClear, type SecretClipboardDeps } from "./secretClipboard";
 
 function fake(native: boolean) {
-  const state = { clip: "", t: 0, timers: [] as Array<() => void>, fg: [] as Array<() => void>, sensitive: false };
+  const state = { clip: "", t: 0, timers: [] as Array<() => void>, fg: [] as Array<() => void>, sensitive: false, stash: null as { text: string; until: number } | null };
   const deps: SecretClipboardDeps = {
     copySensitive: async (text) => {
       if (!native) return false;
@@ -32,6 +32,13 @@ function fake(native: boolean) {
       return () => {
         state.fg = state.fg.filter((f) => f !== fn);
       };
+    },
+    savePendingClear: async (text, until) => {
+      state.stash = { text, until };
+    },
+    loadPendingClear: async () => state.stash,
+    dropPendingClear: async () => {
+      state.stash = null;
     },
   };
   return { state, deps };
@@ -73,6 +80,43 @@ describe("secret clipboard", () => {
     await flush();
     expect(state.clip).toBe("");
     expect(state.fg).toHaveLength(0);
+  });
+
+  it("S18: copiar anota el borrado en la guarda durable y el temporizador la retira al borrar", async () => {
+    const { state, deps } = fake(true);
+    await copySecretWith(deps, "KEY");
+    expect(state.stash).toEqual({ text: "KEY", until: SECRET_CLIPBOARD_TTL_MS });
+    state.t = SECRET_CLIPBOARD_TTL_MS + 100;
+    state.timers.forEach((f) => f());
+    await flush();
+    expect(state.clip).toBe("");
+    expect(state.stash).toBeNull();
+  });
+
+  it("S18: el arranque con el plazo ya pasado borra el secreto que el proceso muerto dejó", async () => {
+    const { state, deps } = fake(true);
+    state.clip = "KEY";
+    state.stash = { text: "KEY", until: 500 };
+    state.t = 1_000;
+    await resumePendingSecretClear(deps);
+    await flush();
+    expect(state.clip).toBe("");
+    expect(state.stash).toBeNull();
+  });
+
+  it("S18: el arranque con plazo vivo no borra aún: rearma y borra al cumplirse", async () => {
+    const { state, deps } = fake(true);
+    state.clip = "KEY";
+    state.stash = { text: "KEY", until: SECRET_CLIPBOARD_TTL_MS };
+    state.t = 1_000;
+    await resumePendingSecretClear(deps);
+    await flush();
+    expect(state.clip).toBe("KEY");
+    state.t = SECRET_CLIPBOARD_TTL_MS + 1;
+    state.timers.forEach((f) => f());
+    await flush();
+    expect(state.clip).toBe("");
+    expect(state.stash).toBeNull();
   });
 
   it("doesn't erase something else the user copied afterwards", async () => {
