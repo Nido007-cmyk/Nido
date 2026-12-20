@@ -301,7 +301,13 @@ object NotifyEngine {
 
   private fun setAlarm(ctx: Context, atMillis: Long, operation: PendingIntent) {
     val am = alarmManager(ctx)
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+    // canScheduleExactAlarms() no existe antes de API 31: solo se
+    // consulta cuando el nivel lo permite, y el núcleo decide con
+    // el nivel y ese valor (por debajo de 31 la exacta siempre se
+    // puede, como decidía la condición de antes).
+    val canExact =
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && am.canScheduleExactAlarms()
+    if (NotifyEngineCore.planExactAlarm(Build.VERSION.SDK_INT, canExact)) {
       am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, operation)
     } else {
       am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, operation)
@@ -314,16 +320,14 @@ object NotifyEngine {
    */
   fun schedule(ctx: Context, request: NotifyRequest): String {
     val trigger = request.trigger
-    if (trigger == null) {
-      post(ctx, request)
-      return request.identifier
-    }
-    val next = NotifyTriggers.nextTriggerMillis(trigger, Calendar.getInstance())
-    if (next == null) {
-      cancel(ctx, request.identifier)
-    } else {
-      save(ctx, request)
-      setAlarm(ctx, next, fireIntent(ctx, request.identifier))
+    val next = trigger?.let { NotifyTriggers.nextTriggerMillis(it, Calendar.getInstance()) }
+    when (val plan = NotifyEngineCore.planSchedule(trigger != null, next)) {
+      NotifyEngineCore.SchedulePlan.PostNow -> post(ctx, request)
+      NotifyEngineCore.SchedulePlan.Cancel -> cancel(ctx, request.identifier)
+      is NotifyEngineCore.SchedulePlan.Arm -> {
+        save(ctx, request)
+        setAlarm(ctx, plan.atMillis, fireIntent(ctx, request.identifier))
+      }
     }
     return request.identifier
   }
@@ -347,17 +351,28 @@ object NotifyEngine {
 
   /** Al dispararse una alarma: mostrar y, si se repite, la siguiente. */
   fun onAlarm(ctx: Context, identifier: String) {
-    val raw = prefs(ctx).getString(identifier, null) ?: return
-    val request = decodeEntry(identifier, raw)
-    if (request == null) {
-      forget(ctx, identifier)
-      return
-    }
-    post(ctx, request)
-    if (request.trigger?.repeats == true) {
-      schedule(ctx, request)
-    } else {
-      forget(ctx, identifier)
+    val raw = prefs(ctx).getString(identifier, null)
+    val request = raw?.let { decodeEntry(identifier, it) }
+    // Los planes POST_* solo salen del núcleo cuando la entrada
+    // existe y decodifica, es decir, con request != null: el !!
+    // va fijado por esa garantía, no por optimismo.
+    when (
+      NotifyEngineCore.planOnAlarm(
+        entryPresent = raw != null,
+        entryDecodes = request != null,
+        repeats = request?.trigger?.repeats == true,
+      )
+    ) {
+      NotifyEngineCore.AlarmPlan.NOOP -> Unit
+      NotifyEngineCore.AlarmPlan.FORGET -> forget(ctx, identifier)
+      NotifyEngineCore.AlarmPlan.POST_AND_RESCHEDULE -> {
+        post(ctx, request!!)
+        schedule(ctx, request)
+      }
+      NotifyEngineCore.AlarmPlan.POST_AND_FORGET -> {
+        post(ctx, request!!)
+        forget(ctx, identifier)
+      }
     }
   }
 
@@ -497,24 +512,9 @@ object NotifyEngine {
     notificationManager(ctx).createNotificationChannel(channel)
   }
 
-  fun importanceFromExpo(v: Int): Int = when (v) {
-    1 -> NotificationManager.IMPORTANCE_UNSPECIFIED
-    2 -> NotificationManager.IMPORTANCE_NONE
-    3 -> NotificationManager.IMPORTANCE_MIN
-    4 -> NotificationManager.IMPORTANCE_LOW
-    5 -> NotificationManager.IMPORTANCE_DEFAULT
-    6 -> NotificationManager.IMPORTANCE_HIGH
-    7 -> NotificationManager.IMPORTANCE_MAX
-    else -> NotificationManager.IMPORTANCE_DEFAULT
-  }
+  fun importanceFromExpo(v: Int): Int = NotifyEngineCore.expoImportance(v)
 
-  fun visibilityFromExpo(v: Int): Int? = when (v) {
-    1 -> Notification.VISIBILITY_PUBLIC
-    2 -> Notification.VISIBILITY_PRIVATE
-    3 -> Notification.VISIBILITY_SECRET
-    0 -> Notification.VISIBILITY_PUBLIC
-    else -> null
-  }
+  fun visibilityFromExpo(v: Int): Int? = NotifyEngineCore.expoVisibility(v)
 
   // ---- el almacén viejo de expo ----
 
