@@ -19,10 +19,13 @@ import {
   assertDbHandleShape,
   assertFileSystemShape,
   assertSqliteModuleShape,
+  beginRestoreGate,
   buildAttachEncryptedSql,
   buildKeyPragmaSql,
   ensureEncryptedDatabase,
+  endRestoreGate,
   getMigrationState,
+  getRestoreGate,
   migratePlaintextToEncrypted,
   openEncryptedDatabase,
   recoverInterruptedMigration,
@@ -1011,5 +1014,45 @@ describe("wrapSecureDbHandle delega al handle nativo (regresión 2026-10-06)", (
     await wrapped.getFirstAsync("SELECT n FROM t;");
     expect(native.getFirstAsync).toHaveBeenCalledTimes(1);
     expect(native.getFirstAsync).toHaveBeenCalledWith("SELECT n FROM t;");
+  });
+});
+
+describe("puerta de restauración (S13)", () => {
+  it("sin restauración en curso no hay puerta", () => {
+    expect(getRestoreGate()).toBeNull();
+  });
+
+  it("quien llega durante la restauración espera, y sigue cuando termina bien", async () => {
+    beginRestoreGate();
+    const gate = getRestoreGate();
+    expect(gate).not.toBeNull();
+    let paso = false;
+    const esperando = gate!.then(() => {
+      paso = true;
+    });
+    await Promise.resolve();
+    expect(paso).toBe(false);
+    endRestoreGate();
+    await esperando;
+    expect(paso).toBe(true);
+    expect(getRestoreGate()).toBeNull();
+  });
+
+  it("si la restauración falla, la puerta se envenena con su error (fail-closed)", async () => {
+    beginRestoreGate();
+    const gate = getRestoreGate()!;
+    const fallo = new Error("restauración rota");
+    endRestoreGate(fallo);
+    await expect(gate).rejects.toBe(fallo);
+    expect(getRestoreGate()).toBeNull();
+  });
+
+  it("una segunda instalación no pisa la puerta vigente", async () => {
+    beginRestoreGate();
+    const primera = getRestoreGate();
+    beginRestoreGate();
+    expect(getRestoreGate()).toBe(primera);
+    endRestoreGate();
+    await expect(primera!).resolves.toBeUndefined();
   });
 });

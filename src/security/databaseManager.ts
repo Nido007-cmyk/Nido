@@ -52,6 +52,7 @@ import {
   deleteManagedDatabase,
   ensureEncryptedDatabase,
   getCurrentDriver,
+  getRestoreGate,
   getWipeGate,
   type SecureDbHandle,
 } from "./secureDatabase";
@@ -225,6 +226,10 @@ async function getDatabaseForEpoch(
   // Clear All Data en curso.
   const gate = getWipeGate();
   if (gate) await gate;
+  // Barrera de restauración (S13): tampoco atraviesan una
+  // restauración entre el cierre y el renombrado.
+  const rGate = getRestoreGate();
+  if (rGate) await rGate;
   if (epoch !== currentEpoch) {
     throw new DbLifecycleEndedError(DB_NAME);
   }
@@ -306,6 +311,8 @@ export function writeTransaction<T>(
   const run: Promise<T> = writeChain.then(async (): Promise<T> => {
     const gate = getWipeGate();
     if (gate) await gate;
+    const rGate = getRestoreGate();
+    if (rGate) await rGate;
     if (scheduledEpoch !== currentEpoch) {
       throw new DbLifecycleEndedError(DB_NAME);
     }

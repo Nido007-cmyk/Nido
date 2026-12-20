@@ -26,7 +26,7 @@
 
 import * as FileSystem from "expo-file-system/legacy";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
-import { WAL_CHECKPOINT_SQL } from "./secureDatabase";
+import { WAL_CHECKPOINT_SQL, beginRestoreGate, endRestoreGate } from "./secureDatabase";
 import { getDatabase, closeDatabase } from "./databaseManager";
 import { BackupError, type BackupInvalidReason } from "./backupErrors";
 
@@ -794,12 +794,29 @@ export async function restoreBackup(backupUri: string): Promise<void> {
 }
 
 async function restoreExtracted(actualUri: string): Promise<void> {
-  // 1. Validar ANTES de tocar nada (BK-3).
+  // 1. Validar ANTES de tocar nada (BK-3) — y antes de la puerta: la
+  // validación abre el RESPALDO por su cuenta, nunca las bases vivas.
   const validation = await validateBackup(actualUri);
   if (!validation.valid) {
     throw new BackupError("invalid", `Backup inválido: ${validation.reason}`, validation.reasonCode);
   }
 
+  // S13: desde aquí hasta el final, las bases vivas se cierran, se
+  // les borran los sidecars y se renombran los archivos nuevos. La
+  // puerta de restauración hace que ninguna apertura atraviese esa
+  // ventana: quien llegue espera a que la restauración termine (y
+  // si esta falla, recibe su error en vez de abrir una mezcla).
+  beginRestoreGate();
+  try {
+    await restoreExtractedValidated(actualUri);
+  } catch (e) {
+    endRestoreGate(e);
+    throw e;
+  }
+  endRestoreGate();
+}
+
+async function restoreExtractedValidated(actualUri: string): Promise<void> {
   const dbPath = await getDbPath();
 
   // 2. Hacer copia de seguridad de la base actual.

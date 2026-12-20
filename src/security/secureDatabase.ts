@@ -177,6 +177,56 @@ export function getWipeGate(): Promise<void> | null {
   return wipeGate;
 }
 
+// ---------------------------------------------------------------------------
+// Puerta de restauración (S13)
+// ---------------------------------------------------------------------------
+
+/**
+ * Barrera de restauración de respaldo: mientras `restoreBackup` está
+ * entre el cierre de las bases y el renombrado de los archivos nuevos,
+ * ninguna apertura de base la atraviesa: espera a que la restauración
+ * termine. Sin ella (S13), un trabajo en segundo plano podía reabrir
+ * la base VIEJA en esa ventana (con sus -wal/-shm aún al lado) y el
+ * renombrado dejaba una mezcla, o la reapertura recreaba los sidecars
+ * que la restauración acababa de borrar.
+ *
+ * Misma forma y misma semántica que la puerta de wipe: se instala de
+ * forma síncrona antes de tocar nada, y si la restauración falla la
+ * puerta se envenena con su error (fail-closed): quien esperaba no
+ * abre una base a medio restaurar; la app se reinicia tras restaurar
+ * de todos modos. La restauración misma no atraviesa su puerta: abre
+ * el RESPALDO por su cuenta, nunca las bases vivas.
+ */
+let restoreGate: Promise<void> | null = null;
+let restoreGateResolve: (() => void) | null = null;
+let restoreGateReject: ((err: unknown) => void) | null = null;
+
+/** La llama la restauración antes de cerrar la primera base. */
+export function beginRestoreGate(): void {
+  if (restoreGate) return; // ya hay una restauración en curso: la exterior manda
+  restoreGate = new Promise<void>((resolve, reject) => {
+    restoreGateResolve = resolve;
+    restoreGateReject = reject;
+  });
+  restoreGate.catch(() => {});
+}
+
+/** Cierra la puerta. Con error: fail-closed, como la de wipe. */
+export function endRestoreGate(err?: unknown): void {
+  const resolve = restoreGateResolve;
+  const reject = restoreGateReject;
+  restoreGate = null;
+  restoreGateResolve = null;
+  restoreGateReject = null;
+  if (err !== undefined) reject?.(err);
+  else resolve?.();
+}
+
+/** La puerta vigente, o null si no hay ninguna restauración en curso. */
+export function getRestoreGate(): Promise<void> | null {
+  return restoreGate;
+}
+
 /**
  * Error lanzado cuando un write encolado pertenece a un ciclo de vida de la
  * base de datos que ya terminó (Clear All Data comenzó después de encolar el
