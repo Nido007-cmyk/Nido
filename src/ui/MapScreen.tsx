@@ -263,20 +263,12 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const outside = !!(pack && fix && !boundsContain(pack.meta.bounds, fix.longitude, fix.latitude));
   const heading = geo.heading;
   const headingDeg = heading ? (Number.isFinite(heading.declinationDeg) ? heading.trueDeg : heading.magneticDeg) : null;
-  // M-115: la navegación recibe la viveza y la edad de la posición:
-  // con la posición vieja no se anuncia ni se recalcula. La materia
-  // prima la trae el propio fijo (live y timeMs, la hora del GPS);
-  // los fixLive/fixAgeMs de useGeo son argumentos internos de su
-  // estado, no campos de GeoState (corrección medida sobre la punta
-  // al ejecutar la partida).
+  // M-115: la navegación recibe la viveza y la edad del fijo desde
+  // geo (fixLive y fixAgeMs, expuestos por useGeo con esta partida;
+  // la edad se mide desde que el fijo LLEGÓ, la vara de M-2, nunca
+  // restando la hora de los satélites al reloj del sistema).
   const navFix = fix
-    ? {
-        latitude: fix.latitude,
-        longitude: fix.longitude,
-        accuracyM: fix.accuracyM,
-        live: fix.live,
-        ageMs: fix.timeMs > 0 ? Math.max(0, Date.now() - fix.timeMs) : null,
-      }
+    ? { latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM, live: geo.fixLive, ageMs: geo.fixAgeMs }
     : null;
   // Rutas por calles (constructor 4): ruta, progreso y avisos de cada paso.
   const nav = useNavigation(pack, target, navFix, travelMode, (step, distance) => {

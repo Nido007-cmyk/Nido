@@ -48,6 +48,17 @@ export interface GeoState {
   openAppSettings: () => void;
   /** La precisa quedó en «no volver a preguntar» con la aproximada dada: solo Ajustes la da. */
   preciseBlocked: boolean;
+  /**
+   * M-115: ¿el fijo es el vivo? Los mismos valores que geoStatusOf
+   * recibe por dentro, expuestos para quien guía con la posición.
+   */
+  fixLive: boolean;
+  /**
+   * M-115: edad del fijo en ms DESDE QUE LLEGÓ (reloj del teléfono,
+   * la vara de M-2: nunca restando la hora de los satélites, que en
+   * un teléfono con la hora mal puesta mentiría siempre).
+   */
+  fixAgeMs: number | null;
 }
 
 const FINE = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
@@ -212,5 +223,18 @@ export function useGeo(active: boolean): GeoState {
     fixAgeMs: fix && fixReceivedAt.current !== null ? Date.now() - fixReceivedAt.current : null,
   });
 
-  return { status, permission, fix, gps, heading, hasCompass, requestPermission, openGpsSettings, openAppSettings, preciseBlocked };
+  return {
+    status,
+    permission,
+    fix,
+    gps,
+    heading,
+    hasCompass,
+    requestPermission,
+    openGpsSettings,
+    openAppSettings,
+    preciseBlocked,
+    fixLive: fix?.live === true,
+    fixAgeMs: fix && fixReceivedAt.current !== null ? Date.now() - fixReceivedAt.current : null,
+  };
 }
