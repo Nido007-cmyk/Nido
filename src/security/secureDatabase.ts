@@ -208,7 +208,7 @@ export function beginRestoreGate(): void {
     restoreGateResolve = resolve;
     restoreGateReject = reject;
   });
-  restoreGate.catch(() => {});
+  restoreGate.catch(() => {}); // silencio-justificado: quien espera recibe el rechazo en su propio await; esto solo evita el aviso de «unhandled rejection» cuando nadie espera
 }
 
 /** Cierra la puerta. Con error: fail-closed, como la de wipe. */
