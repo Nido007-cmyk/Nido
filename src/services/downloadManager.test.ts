@@ -37,7 +37,7 @@ vi.mock("../models/ModelManager", () => ({
   },
 }));
 
-import { getDownloadState, resetDownloadState, restartDownload, startDownload } from "./downloadManager";
+import { discardPartialDownload, getDownloadState, resetDownloadState, restartDownload, startDownload } from "./downloadManager";
 // downloadErrors.ts is pure (no native imports), so a static import is safe
 // in tests — unlike the i18n chain, which must stay lazy (see notifications.ts).
 import { DownloadFailure } from "../models/downloadErrors";
@@ -387,5 +387,86 @@ describe("downloadUntilSettled — waits through automatic retries", () => {
     pending.get("b")!.resolve();
     expect(await p).toBeNull();
     expect(isDownloading("b")).toBe(false);
+  });
+});
+
+describe("wake lock across the auto-retry chain (D-09)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const transient = (id: string) =>
+    new DownloadFailure({
+      code: "stalled",
+      kind: "transient",
+      canResume: true,
+      assetId: id,
+      bytesReceived: 10,
+      bytesExpected: 100,
+      extraVars: { seconds: 60 },
+    });
+
+  it("the lock is held during the backoff wait and released exactly once, when the chain ends", async () => {
+    downloadMock
+      .mockImplementationOnce(async () => {
+        throw transient("a");
+      })
+      .mockImplementationOnce(async () => {
+        throw transient("a");
+      });
+    startDownload(asset("a"));
+    await vi.advanceTimersByTimeAsync(0); // attempt 1 fails; retry scheduled
+    expect(getDownloadState("a")?.autoRetrying).toBe(true);
+    expect(acquireMock).toHaveBeenCalledTimes(1);
+    // D-09: the old per-attempt hold was released in that attempt's
+    // finally, so during the backoff the count hit 0 and the
+    // keep-alive service stopped — the chain must hold it through
+    // the wait.
+    expect(releaseMock).not.toHaveBeenCalled();
+    // Past the first backoff (≤2.5 s) but well inside the second
+    // (≥6 s): attempt 2 has run and failed, retry 2 is pending.
+    await vi.advanceTimersByTimeAsync(3_000);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getDownloadState("a")?.autoRetrying).toBe(true);
+    expect(releaseMock).not.toHaveBeenCalled();
+    expect(acquireMock).toHaveBeenCalledTimes(1); // never dropped, never re-taken
+    await vi.advanceTimersByTimeAsync(12_000); // attempt 3 starts (deferred)
+    await vi.advanceTimersByTimeAsync(0);
+    expect(pending.has("a")).toBe(true);
+    pending.get("a")!.resolve();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(releaseMock).toHaveBeenCalledTimes(1); // exactly once, at the end
+    expect(getDownloadState("a")?.progress).toBe(1);
+  });
+
+  it("exhausting the retries releases the lock together with the final failure", async () => {
+    downloadMock.mockImplementation(async () => {
+      throw transient("a");
+    });
+    startDownload(asset("a"));
+    for (let i = 0; i < 4; i++) {
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(120_000);
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getDownloadState("a")?.errorCode).toBe("stalled");
+    expect(releaseMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("discarding a download mid-backoff releases the chain's lock and the retry never fires", async () => {
+    downloadMock.mockImplementationOnce(async () => {
+      throw transient("a");
+    });
+    startDownload(asset("a"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getDownloadState("a")?.autoRetrying).toBe(true);
+    expect(releaseMock).not.toHaveBeenCalled();
+    await discardPartialDownload(asset("a"));
+    expect(releaseMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(downloadMock).toHaveBeenCalledTimes(1);
   });
 });
