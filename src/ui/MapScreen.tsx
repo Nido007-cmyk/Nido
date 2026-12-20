@@ -17,7 +17,7 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmShadows, calmSpacing } from "./theme/calm";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
-import { downloadUntilSettled, getDownloadState, subscribeDownloads } from "../services/downloadManager";
+import { deleteDownloadedModel, discardPartialDownload, downloadUntilSettled, getDownloadState, listDownloadStates, subscribeDownloads } from "../services/downloadManager";
 import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
 import { catalogDescription } from "../models/catalogDescription";
@@ -131,9 +131,19 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     setOutdated(old);
   }, [catalog]);
 
+  // M-107: los ids en descarga vistos en el aviso anterior; la
+  // presencia se refresca cuando un id SALE del conjunto (la descarga
+  // se asentó: terminó, falló o se canceló), no en cada tick.
+  const downloadingRef = useRef<ReadonlySet<string>>(new Set());
   useEffect(() => {
     void refreshPresence();
-    return subscribeDownloads(() => setTick((n) => n + 1));
+    return subscribeDownloads(() => {
+      setTick((n) => n + 1);
+      const now = new Set(listDownloadStates().filter(({ state }) => state.downloading).map(({ assetId }) => assetId));
+      const settled = [...downloadingRef.current].some((id) => !now.has(id));
+      downloadingRef.current = now;
+      if (settled) void refreshPresence();
+    });
   }, [refreshPresence]);
 
   // Sin elección del usuario, se enseña el primer pack descargado según el
@@ -159,7 +169,10 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       if (res.ok) {
         openRef.current = res.pack;
         setOpen({ kind: "open", pack: res.pack });
-        setTarget(null);
+        // M-114: cambiar de pack no corta la guía si el destino sigue
+        // dentro del mapa nuevo; se limpia solo si queda fuera (guiar
+        // hacia un punto que el mapa nuevo no cubre sería la mentira).
+        setTarget((prev) => (prev && boundsContain(res.pack.meta.bounds, prev.lon, prev.lat) ? prev : null));
         setPlaces([]);
         setStreets([]);
         void res.pack.places().then((list) => {
@@ -215,7 +228,14 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         setOpen({ kind: "none" });
       }
       if (selectedId === asset.id) setSelectedId(null);
-      await modelManager.deleteModel(asset);
+      // M-106 + D-08: primero se descarta el parcial (cancela la
+      // descarga del asset aunque la lanzara otra pantalla, borra su
+      // staging y suelta su wake lock); luego el borrado por la vía de
+      // descargas, que limpia el reintento y el estado. Sin lo primero,
+      // la descarga huérfana acababa en sizeMismatch sobre un pack ya
+      // borrado.
+      await discardPartialDownload(asset);
+      await deleteDownloadedModel(asset);
       await refreshPresence();
       setToast(t("mapScreen.packs.removed"));
     },
@@ -266,13 +286,24 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const outside = !!(pack && fix && !boundsContain(pack.meta.bounds, fix.longitude, fix.latitude));
   const heading = geo.heading;
   const headingDeg = heading ? (Number.isFinite(heading.declinationDeg) ? heading.trueDeg : heading.magneticDeg) : null;
+  // M-115: la navegación recibe la viveza y la edad del fijo desde
+  // geo (fixLive y fixAgeMs, expuestos por useGeo con esta partida;
+  // la edad se mide desde que el fijo LLEGÓ, la vara de M-2, nunca
+  // restando la hora de los satélites al reloj del sistema).
+  const navFix = fix
+    ? { latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM, live: geo.fixLive, ageMs: geo.fixAgeMs }
+    : null;
   // Rutas por calles (constructor 4): ruta, progreso y avisos de cada paso.
-  const nav = useNavigation(pack, target, fix, travelMode, (step, distance) => {
+  const nav = useNavigation(pack, target, navFix, travelMode, (step, distance) => {
     if (!voiceRef.current || !target) return;
     const tt = (k: string, o?: Record<string, unknown>) => (o ? t(k, o) : t(k));
     const text = stepText(step, tt, placeTitle(target, (k) => t(k)));
     const said = distance > 15 ? t("mapScreen.route.voiceIn", { distance: spokenDistance(distance, lang, tt), text }) : text;
-    void speakAloud(said);
+    // V-7: los avisos de ruta van con la voz del sistema, como la
+    // práctica de RCP: con Kokoro, el reposo de 45 s del motor
+    // soltaba el modelo entre avisos separados y cada aviso lo
+    // reabría, pagando la apertura en el momento de avisar.
+    void speakAloud(said, undefined, { systemVoiceOnly: true });
   });
   useEffect(() => () => stopSpeaking(), []);
   const compassUnsure = heading && (heading.accuracy === "unreliable" || heading.accuracy === "low");
@@ -309,10 +340,12 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       </View>
 
       <ScrollView ref={scrollRef} contentContainerStyle={styles.body}>
-        {pack ? (
+        {pack && (pack.meta.poiCount != null || pack.meta.graphVersion != null) ? (
           <SearchCard
             places={places}
             streets={streets}
+            hasPlaces={pack.meta.poiCount != null}
+            hasStreets={pack.meta.graphVersion != null}
             fix={fix}
             lang={lang}
             onNeedStreets={() => {
@@ -331,7 +364,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         {target && pack ? (
           <GuideCard
             target={target}
-            fix={fix}
+            fix={navFix}
             headingDeg={headingDeg}
             lang={lang}
             nav={nav}
@@ -517,9 +550,11 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
                           <Text style={styles.actionText}>{t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
                         </Pressable>
                       ) : null}
-                      <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
-                        <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
-                      </Pressable>
+                      {dl?.downloading ? null : (
+                        <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
+                          <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
+                        </Pressable>
+                      )}
                     </>
                   ) : dl?.downloading ? null : (
                     <Pressable

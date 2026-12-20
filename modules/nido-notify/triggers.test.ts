@@ -76,6 +76,30 @@ describe("toNativeTrigger", () => {
     expect(() => toNativeTrigger({ type: "yearly", month: 3, day: 31, hour: 9, minute: 0 })).toThrow(RangeError);
   });
 
+  describe("S11: un disparador imposible se rechaza al programar", () => {
+    it("NaN no pasa ninguna validación (no es menor ni mayor que nada)", () => {
+      expect(() => toNativeTrigger({ type: "daily", hour: NaN, minute: 0 })).toThrow(TypeError);
+      expect(() => toNativeTrigger({ type: "daily", hour: 8, minute: NaN })).toThrow(TypeError);
+      expect(() => toNativeTrigger({ type: "weekly", weekday: NaN, hour: 8, minute: 0 })).toThrow(TypeError);
+      expect(() => toNativeTrigger({ type: "monthly", day: NaN, hour: 8, minute: 0 })).toThrow(TypeError);
+      expect(() => toNativeTrigger({ type: "yearly", month: NaN, day: 1, hour: 8, minute: 0 })).toThrow(TypeError);
+    });
+    it("las fracciones y los infinitos tampoco son una hora", () => {
+      expect(() => toNativeTrigger({ type: "daily", hour: 8.5, minute: 0 })).toThrow(TypeError);
+      expect(() => toNativeTrigger({ type: "daily", hour: Infinity, minute: 0 })).toThrow(TypeError);
+      expect(() => toNativeTrigger({ type: "monthly", day: 15.5, hour: 8, minute: 0 })).toThrow(TypeError);
+    });
+    it("una fecha inválida no produce timestamp", () => {
+      expect(() => toNativeTrigger({ type: "date", date: new Date(NaN) })).toThrow(TypeError);
+      expect(() => toNativeTrigger({ type: "date", date: NaN })).toThrow(TypeError);
+      expect(() => toNativeTrigger({ type: "date", date: Infinity })).toThrow(TypeError);
+    });
+    it("los disparadores de verdad no cambian", () => {
+      expect(toNativeTrigger({ type: "daily", hour: 8, minute: 30 }).trigger).toEqual({ type: "daily", hour: 8, minute: 30 });
+      expect(toNativeTrigger({ type: "date", date: 1234 }).trigger).toEqual({ type: "date", timestamp: 1234 });
+    });
+  });
+
   describe("auditoría 2026-12-15 (MF3): el día de un aviso mensual vale en cualquier mes", () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());

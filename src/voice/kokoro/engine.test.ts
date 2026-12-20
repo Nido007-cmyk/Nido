@@ -323,3 +323,37 @@ describe("voz Kokoro: auditoría en solo lectura (2026-12-16)", () => {
     expect(remainingTextAfter(p, 4)).toBe("");
   });
 });
+
+describe("V-1: el reposo suelta el modelo durante la preparación", () => {
+  it("la segunda lectura lo vuelve a abrir en vez de fallar con «model not loaded»", async () => {
+    const holder: { engine?: KokoroEngine } = {};
+    let piecesCalls = 0;
+    const { engine, native, emit } = setup({
+      toPieces: async () => {
+        piecesCalls++;
+        // En la segunda lectura, el reposo suelta el modelo a
+        // media preparación (lo que hace el temporizador de 45 s).
+        if (piecesCalls === 2) await holder.engine!.unload();
+        return [{ ids: [50, 156, 57, 54, 43], text: "hola" }];
+      },
+    });
+    holder.engine = engine;
+    let modelLoaded = false;
+    native.load.mockImplementation(async () => {
+      modelLoaded = true;
+    });
+    native.unload.mockImplementation(async () => {
+      modelLoaded = false;
+    });
+    native.speak.mockImplementation(async () => {
+      if (!modelLoaded) throw new Error("model not loaded");
+    });
+    const first = await engine.speak("Hola", "es", () => {});
+    expect(first).toEqual({ started: true });
+    emit("onKokoroDone", { requestId: native.speak.mock.calls[0][0] as string });
+    const second = await engine.speak("Otra vez", "es", () => {});
+    expect(second).toEqual({ started: true });
+    expect(native.load).toHaveBeenCalledTimes(2);
+    expect(engine.isSuspended()).toBe(false);
+  });
+});

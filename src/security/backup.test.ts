@@ -13,10 +13,17 @@ vi.mock("expo-file-system/legacy", () => ({
   getInfoAsync: vi.fn(),
   copyAsync: vi.fn(),
   moveAsync: vi.fn(),
+  makeDirectoryAsync: vi.fn(async () => {}),
   readDirectoryAsync: vi.fn().mockResolvedValue([]),
   writeAsStringAsync: vi.fn(),
   readAsStringAsync: vi.fn(),
   deleteAsync: vi.fn(),
+}));
+
+// S7: el módulo de avisos, con un espía para la cancelación al restaurar.
+const notifySpy = vi.hoisted(() => ({ cancelAll: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("../notify/notifications", () => ({
+  cancelAllReminderNotifications: notifySpy.cancelAll,
 }));
 
 // keyManager: el compuesto nombrado del arnés (B-01, paso 4) — la DEK
@@ -51,23 +58,32 @@ vi.mock("expo-sqlite", () => ({
   },
 }));
 
+const gateLog = vi.hoisted(() => ({ events: [] as string[] }));
+
 vi.mock("./secureDatabase", () => ({
   WAL_CHECKPOINT_SQL: "PRAGMA wal_checkpoint(TRUNCATE);",
-  // SP3-S1-N1: la barrera de restauración existe en el doble con su
-  // sitio registrado en el orden único: se levanta antes del cierre
-  // y se suelta tras el renombrado.
+  // SP3-S1-N1 + S13: la barrera de restauración existe en el doble con
+  // su sitio registrado en el orden único (se levanta antes del cierre
+  // y se suelta tras el renombrado) y en el registro de la puerta, que
+  // distingue un cierre limpio de uno con error.
   beginRestoreGate: () => {
     kdbx.orden.push("barrera-restauracion-inicio");
+    gateLog.events.push("begin");
   },
-  endRestoreGate: () => {
+  endRestoreGate: (e?: unknown) => {
     kdbx.orden.push("barrera-restauracion-fin");
+    gateLog.events.push(e ? "end-error" : "end");
   },
   getRestoreGate: () => null,
 }));
 
 vi.mock("./databaseManager", () => ({
   getDatabase: vi.fn().mockResolvedValue({ execAsync: vi.fn() }),
-  closeDatabase: vi.fn().mockResolvedValue(undefined),
+  // vi.fn para que S2 pueda juzgar su orden; el cuerpo registra el
+  // cierre en el eje de la puerta (S13).
+  closeDatabase: vi.fn(async () => {
+    gateLog.events.push("close");
+  }),
 }));
 
 // Auditoría 2026-10-31 (F3-08): expo-crypto determinista para poder
@@ -390,6 +406,230 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-04): restaurar sin de
     const copies = (FileSystem.copyAsync as any).mock.calls.map((c: any[]) => c[0]);
     expect(copies.some((c: any) => c.to === dbPath)).toBe(false);
     expect(copies.some((c: any) => String(c.to).includes("nido-restore-"))).toBe(true);
+  });
+});
+
+describe("backup.ts — S14: el marcador durable de restauración en curso", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+  const dbPath = "/mock/SQLite/nido_memory.db";
+  const knowledgeDbPath = "/mock/SQLite/nido_knowledge.db";
+  const markerUri = "/mock/SQLite/nido-restore-in-progress.json";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.writeAsStringAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    sqlx.allowOpen = false;
+  });
+
+  it("una restauración que termina escribe el marcador antes del primer renombrado y lo borra al final", async () => {
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    const writeCalls = (FileSystem.writeAsStringAsync as any).mock.calls;
+    const markerWrite = writeCalls.findIndex((c: any[]) => c[0] === markerUri);
+    expect(markerWrite, "el marcador se escribe").toBeGreaterThanOrEqual(0);
+    const writeOrder = (FileSystem.writeAsStringAsync as any).mock.invocationCallOrder[markerWrite];
+    const firstMoveOrder = (FileSystem.moveAsync as any).mock.invocationCallOrder[0];
+    expect(writeOrder).toBeLessThan(firstMoveOrder);
+    const deleteCalls = (FileSystem.deleteAsync as any).mock.calls.map((c: any[]) => c[0]);
+    expect(deleteCalls).toContain(markerUri);
+  });
+
+  it("el barrido de arranque resuelve una restauración interrumpida: ambas bases vuelven a su copia previa", async () => {
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([
+      "nido-restore-in-progress.json",
+      "nido_memory.db.pre-restore-2026-01-01",
+      "nido_knowledge.db.pre-restore-2026-01-01",
+      "nido_memory.db",
+      "nido_knowledge.db",
+    ]);
+    const { resolveInterruptedRestore } = await import("./backup");
+    await expect(resolveInterruptedRestore()).resolves.toBe(true);
+    const moves = (FileSystem.moveAsync as any).mock.calls.map((c: any[]) => c[0]);
+    expect(moves.some((m: any) => m.to === dbPath)).toBe(true);
+    expect(moves.some((m: any) => m.to === knowledgeDbPath)).toBe(true);
+    const deleteCalls = (FileSystem.deleteAsync as any).mock.calls.map((c: any[]) => c[0]);
+    expect(deleteCalls).toContain(markerUri);
+  });
+
+  it("sin marcador, el barrido no toca nada", async () => {
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue(["nido_memory.db.pre-restore-2026-01-01"]);
+    const { resolveInterruptedRestore } = await import("./backup");
+    await expect(resolveInterruptedRestore()).resolves.toBe(false);
+    expect(FileSystem.moveAsync).not.toHaveBeenCalled();
+  });
+
+  it("con el marcador vivo, la salud de la pareja es «no sana» aunque cada base abra bien, y no se limpia nada", async () => {
+    (FileSystem.readDirectoryAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith("SQLite/")) {
+        return [
+          "nido-restore-in-progress.json",
+          "nido_memory.db.pre-restore-2026-01-01",
+          "nido_knowledge.db.pre-restore-2026-01-01",
+        ];
+      }
+      return [];
+    });
+    const { checkRestoredDatabases } = await import("./backup");
+    const health = await checkRestoredDatabases();
+    expect(health).toEqual({ state: "unhealthy", bases: ["memory", "knowledge"] });
+    const deleteCalls = (FileSystem.deleteAsync as any).mock.calls.map((c: any[]) => c[0]);
+    expect(deleteCalls.some((u: string) => u.includes(".pre-restore-"))).toBe(false);
+  });
+});
+
+describe("backup.ts — S13: la puerta de restauración cubre la ventana cierre→renombrado", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    gateLog.events.length = 0;
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.writeAsStringAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    sqlx.allowOpen = false;
+  });
+
+  it("la puerta se instala antes de cerrar la base y se levanta al final, sin error", async () => {
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    const begin = gateLog.events.indexOf("begin");
+    const close = gateLog.events.indexOf("close");
+    expect(begin).toBeGreaterThanOrEqual(0);
+    expect(close).toBeGreaterThan(begin);
+    expect(gateLog.events[gateLog.events.length - 1]).toBe("end");
+    expect(gateLog.events).not.toContain("end-error");
+  });
+
+  it("si la restauración falla, la puerta se levanta con su error (fail-closed)", async () => {
+    (FileSystem.copyAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
+      if (args.to.includes(".pre-restore-")) throw new Error("sin espacio");
+    });
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).rejects.toThrow(/copia de la base actual/);
+    expect(gateLog.events).toContain("begin");
+    expect(gateLog.events[gateLog.events.length - 1]).toBe("end-error");
+  });
+
+  it("un respaldo inválido ni siquiera instala la puerta", async () => {
+    sqlx.allowOpen = false;
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).rejects.toBeTruthy();
+    expect(gateLog.events).not.toContain("begin");
+  });
+});
+
+describe("backup.ts — S2: las copias previas se toman de bases ya cerradas", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+  const dbPath = "/mock/SQLite/nido_memory.db";
+  const knowledgeDbPath = "/mock/SQLite/nido_knowledge.db";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    kdbx.events.length = 0;
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
+      // Al mismo registro que usa el doble de rag/db para su cierre:
+      // un solo eje de tiempo para la base de conocimiento.
+      kdbx.events.push(`copy:${args.from}->${args.to}`);
+    });
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.writeAsStringAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    sqlx.allowOpen = false;
+  });
+
+  it("la principal se cierra antes de copiarla (orden entre dobles)", async () => {
+    const { closeDatabase } = await import("./databaseManager");
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    const closeOrder = (closeDatabase as any).mock.invocationCallOrder[0];
+    const safetyCall = (FileSystem.copyAsync as any).mock.calls
+      .map((c: any[], i: number) => ({ to: String(c[0]?.to ?? ""), order: (FileSystem.copyAsync as any).mock.invocationCallOrder[i] }))
+      .find((c: any) => c.to.includes(".pre-restore-") && c.to.startsWith(dbPath));
+    expect(safetyCall, "debe existir la copia previa de la principal").toBeDefined();
+    expect(closeOrder).toBeLessThan(safetyCall.order);
+  });
+
+  it("la de conocimiento se cierra antes de copiarla (mismo registro)", async () => {
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    const cierre = kdbx.events.indexOf("cierre-conocimiento");
+    const copia = kdbx.events.findIndex(
+      (e) => e.startsWith(`copy:${knowledgeDbPath}->`) && e.includes(".pre-restore-"),
+    );
+    expect(cierre, "debe cerrarse la base de conocimiento").toBeGreaterThanOrEqual(0);
+    expect(copia, "debe existir su copia previa").toBeGreaterThanOrEqual(0);
+    expect(cierre).toBeLessThan(copia);
+  });
+});
+
+describe("backup.ts — S7: al restaurar se cancelan los avisos de la base sustituida", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    notifySpy.cancelAll.mockResolvedValue(undefined);
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.writeAsStringAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    sqlx.allowOpen = false;
+  });
+
+  it("una restauración que termina cancela todos los avisos de recordatorio", async () => {
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    expect(notifySpy.cancelAll).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -776,5 +1016,65 @@ describe("auditoría 0.1.146 (B-2): el candidato pasa integrity_check antes de t
     await expect(restoreBackup(backupUri)).rejects.toThrow(/integridad/);
     expect(FileSystem.copyAsync).not.toHaveBeenCalled();
     expect(FileSystem.moveAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("VA-05: el respaldo crudo también tiene tope antes de abrirse", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    sqlx.integrity = "ok";
+    (FileSystem.copyAsync as any).mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+  afterEach(() => {
+    sqlx.allowOpen = false;
+    sqlx.integrity = "ok";
+  });
+
+  it("un .db crudo de MAX_BUNDLE_BYTES + 1 se rechaza tooLarge y la apertura de prueba NO se ejecuta", async () => {
+    const { MAX_BUNDLE_BYTES } = await import("./backup");
+    (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true, size: MAX_BUNDLE_BYTES + 1 });
+    const r = await validateBackup(backupUri);
+    expect(r).toMatchObject({ valid: false, reasonCode: "tooLarge" });
+    // Sin SQL registrado: ni se abrió ni se pasó integrity_check.
+    expect(sqlx.sql).toEqual([]);
+  });
+
+  it("un .db crudo de exactamente MAX_BUNDLE_BYTES pasa la puerta de tamaño y sigue a la apertura", async () => {
+    const { MAX_BUNDLE_BYTES } = await import("./backup");
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      return { exists: true, size: MAX_BUNDLE_BYTES };
+    });
+    const r = await validateBackup(backupUri);
+    expect(r.valid).toBe(true);
+    expect(sqlx.sql).toContain("PRAGMA integrity_check;");
+  });
+
+  it("restoreBackupWithKey con origen crudo por encima del tope: tooLarge y copyAsync no se llama", async () => {
+    const { MAX_BUNDLE_BYTES, restoreBackupWithKey } = await import("./backup");
+    (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true, size: MAX_BUNDLE_BYTES + 1 });
+    await expect(restoreBackupWithKey(backupUri, "cd".repeat(32))).rejects.toMatchObject({
+      code: "invalid",
+      detail: "tooLarge",
+    });
+    expect(FileSystem.copyAsync).not.toHaveBeenCalled();
+  });
+
+  it("restoreBackupWithKey con tamaño que no viene como número: también tooLarge, sin copiar", async () => {
+    const { restoreBackupWithKey } = await import("./backup");
+    (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true });
+    await expect(restoreBackupWithKey(backupUri, "cd".repeat(32))).rejects.toMatchObject({
+      code: "invalid",
+      detail: "tooLarge",
+    });
+    expect(FileSystem.copyAsync).not.toHaveBeenCalled();
   });
 });

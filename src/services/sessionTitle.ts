@@ -22,10 +22,15 @@ export function titleFromQuestion(question: string, maxChars = 48): string {
     .replace(/(?<![?!.…:;,"'»”)])[?!.…:;,"'»”)]+$/, "")
     .trim();
   if (!t) return "";
-  if (t.length > maxChars) {
-    const cut = t.slice(0, maxChars + 1);
+  // I-13: el corte cuenta PUNTOS DE CÓDIGO, no unidades UTF-16:
+  // con slice() el título podía acabar en la mitad de un emoji y
+  // dejar un sustituto suelto, que se pinta como carácter roto.
+  const cps = Array.from(t);
+  if (cps.length > maxChars) {
+    const cut = cps.slice(0, maxChars + 1);
     const lastSpace = cut.lastIndexOf(" ");
-    t = `${(lastSpace > maxChars * 0.5 ? cut.slice(0, lastSpace) : cut.slice(0, maxChars)).replace(/(?<![,;:\s])[,;:\s]+$/, "")}…`;
+    const head = (lastSpace > maxChars * 0.5 ? cut.slice(0, lastSpace) : cut.slice(0, maxChars)).join("");
+    t = `${head.replace(/(?<![,;:\s])[,;:\s]+$/, "")}…`;
   }
   return t.charAt(0).toUpperCase() + t.slice(1);
 }

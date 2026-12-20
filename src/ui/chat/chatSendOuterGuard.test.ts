@@ -20,6 +20,33 @@ const end = src.indexOf("\n}\n", start);
 const body = src.slice(start, end);
 const outerTail = body.slice(body.lastIndexOf("    } catch (e: any) {"));
 
+describe("I-05 · las lecturas de la puerta se calculan una vez por turno", () => {
+  it("isEmergencySituation(query) e isHealthQuestion(query) aparecen una sola vez en el envío: el cálculo del turno", () => {
+    expect(body.split("isEmergencySituation(query)").length - 1).toBe(1);
+    expect(body.split("isHealthQuestion(query)").length - 1).toBe(1);
+    expect(body).toContain("const turnIsEmergency = isEmergencySituation(query);");
+    expect(body).toContain("const turnIsHealth = isHealthQuestion(query);");
+  });
+});
+
+describe("I-09 · si el guardado del turno falla, el borrador vuelve a la caja", () => {
+  it("la persistencia va en un try cuyo catch devuelve el texto y relanza", () => {
+    const persistAt = body.indexOf("await persistMessage(sessionId, \"user\", shownQuery, userMsg.id);");
+    expect(persistAt).toBeGreaterThan(-1);
+    const after = body.slice(persistAt, persistAt + 1400);
+    expect(after).toContain("if (!override && input) updateInput(input, \"typed\");");
+    expect(after).toContain("throw e;");
+    expect(after.indexOf("updateInput(input, \"typed\")")).toBeLessThan(after.indexOf("throw e;"));
+  });
+});
+
+describe("I-14 · el envío usa la misma decisión de vacío que el botón", () => {
+  it("el texto del turno pasa por isBlankMessageText antes de fijarse", () => {
+    expect(body).toContain("isBlankMessageText(trimmedInput) ? \"\" : trimmedInput");
+    expect(body).toContain("if (!query || generating || !ready) return;");
+  });
+});
+
 describe("MF2 · el envío nunca deja el chat generando", () => {
   it("el último catch del envío pinta el error en una burbuja", () => {
     expect(outerTail).toContain("userFacingError(t, e, i18n.language)");

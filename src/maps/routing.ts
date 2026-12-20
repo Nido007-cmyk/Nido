@@ -181,6 +181,25 @@ export function decodeGraph(parts: Record<string, Uint8Array>): StreetGraph {
     out.eClass[i] = (cf >> 8) & 0xff;
     out.eFlags[i] = cf & 0xff;
   }
+  // M-110: finitud y rango, en una pasada al final. `el` viaja en
+  // Float32: un largo NaN, infinito o negativo sí puede entrar, y
+  // corrompe los costes de Dijkstra en silencio. Vértices y geometría
+  // viajan escalados en Int32 (NaN imposible), pero un constructor con
+  // un fallo puede escribir una latitud de 91° y el lector la aceptaba.
+  // La doctrina de la función manda: mejor sin rutas que con una red
+  // rota — el throw lo recoge router() y la guía cae a línea recta.
+  for (let i = 0; i < ne; i++) {
+    if (!Number.isFinite(out.eLen[i]) || out.eLen[i] < 0) throw new Error(`graph: largo ${i} imposible`);
+  }
+  for (let i = 0; i < nv; i++) {
+    if (out.vLat[i] < -90 || out.vLat[i] > 90 || out.vLon[i] < -180 || out.vLon[i] > 180)
+      throw new Error(`graph: vértice ${i} fuera del mundo`);
+  }
+  for (let i = 0; i < npts; i++) {
+    const la = out.geom[2 * i];
+    const lo = out.geom[2 * i + 1];
+    if (la < -90 || la > 90 || lo < -180 || lo > 180) throw new Error(`graph: geometría ${i} fuera del mundo`);
+  }
   return out;
 }
 
@@ -447,11 +466,27 @@ export function findRoute(
   b: Snap,
   mode: TravelMode,
   maxVisits = 600_000,
+  maxMs = 250,
 ): Route | null {
   // Mismo tramo y se puede ir directo.
   if (a.edge === b.edge && canGo(g, a.edge, mode, b.along >= a.along)) {
-    return assemble(g, mode, [{ edge: a.edge, from: a.along, to: b.along }]);
+    const direct = assemble(g, mode, [{ edge: a.edge, from: a.along, to: b.along }]);
+    // M-109: una «ruta» de menos de 2 puntos no es ruta (origen y
+    // destino en el mismo punto del tramo): null, y la guía cae a
+    // línea recta señalando al lugar.
+    return direct && direct.points.length >= 2 ? direct : null;
   }
+  // M-103: presupuesto de tiempo además del de visitas. La búsqueda
+  // corre síncrona en el hilo de JS y maxVisits (600.000) supera los
+  // cruces del pack: una ruta patológica podía comerse segundos de
+  // hilo antes de rendirse. Al agotarse el tiempo se devuelve null
+  // (la pantalla ya sabe decir «sin ruta para este modo» y la guía
+  // sigue en línea recta): degradación honesta en vez de pantalla
+  // congelada. El reloj se consulta cada 4.096 visitas, no en cada
+  // paso, y la ruta que hoy sale en tiempo sale idéntica.
+  const nowMs = () =>
+    typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+  const deadline = nowMs() + maxMs;
   const nv = g.vLat.length;
   const dist = new Float64Array(nv).fill(Infinity);
   const prevEdge = new Int32Array(nv).fill(-1);
@@ -494,6 +529,7 @@ export function findRoute(
     if (done[u]) continue;
     done[u] = 1;
     if (++visits > maxVisits) break;
+    if (visits % 4096 === 0 && nowMs() > deadline) return null;
     if (dist[u] + h(u) >= best) break;
     if (u === g.eFrom[eb] && dist[u] + endViaFrom < best) {
       best = dist[u] + endViaFrom;
@@ -539,7 +575,18 @@ export function findRoute(
     v = forward ? g.eFrom[e] : g.eTo[e];
   }
   legs.reverse();
-  return assemble(g, mode, legs.filter((l) => Math.abs(l.to - l.from) > 0.01 || legs.length === 1));
+  // M-109: el filtro de tramos sub-centímetro puede vaciar la lista
+  // (origen y destino pegados al mismo vértice por dos lados, a menos
+  // de 1 cm cada uno): se conserva el tramo de mayor recorrido en vez
+  // de ninguno. Y el resultado se exige entero: menos de 2 puntos no
+  // es una ruta (routeProgress devolvería offM infinito y GuideCard
+  // leería un punto que no existe).
+  let kept = legs.filter((l) => Math.abs(l.to - l.from) > 0.01 || legs.length === 1);
+  if (kept.length === 0 && legs.length > 0) {
+    kept = [legs.reduce((m, l) => (Math.abs(l.to - l.from) > Math.abs(m.to - m.from) ? l : m))];
+  }
+  const route = assemble(g, mode, kept);
+  return route && route.points.length >= 2 ? route : null;
 }
 
 /** Los puntos de un trozo de tramo, en el sentido en que se recorre. */
@@ -583,8 +630,11 @@ const ROAD_TYPES = new Set([
 export function streetCore(name: string): string {
   const words = name
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    // M-111: la misma expresión que fold (search.ts): toda la
+    // categoría de marcas fuera, y ß a «ss» tras las minúsculas.
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
+    .replace(/ß/g, "ss")
     .replace(/[^a-z0-9 ]+/g, " ")
     .split(/\s+/)
     .filter(Boolean);
@@ -630,7 +680,9 @@ function headingFrom(points: Array<{ lat: number; lon: number; at: number }>, i:
   return 0;
 }
 
-function assemble(g: StreetGraph, mode: TravelMode, legs: Leg[]): Route {
+function assemble(g: StreetGraph, mode: TravelMode, legs: Leg[]): Route | null {
+  // M-109: sin tramos no hay ruta que armar; el contrato lo dice el tipo.
+  if (legs.length === 0) return null;
   const points: Route["points"] = [];
   const legStartIdx: number[] = [];
   let at = 0;

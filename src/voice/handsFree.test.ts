@@ -90,6 +90,8 @@ describe("frases de parada", () => {
 
   it.each([
     "para qué sirve esto", "Stop the timer", "termina la frase: hola", "adiós a la gripe, cómo", "", "gracias", "vale",
+    // H-9: «para» y «sal» sueltas ya no paran (palabra corriente y ambigua).
+    "para.", "nido, para", "sal", "sal, por favor",
     "bye the way, what time is it", "fin de semana en Lisboa",
     // V-3: «ya» como relleno suelto o dentro de una frase no para nada.
     "ya", "ya viene el autobús", "ya te dije que no",
@@ -230,7 +232,8 @@ describe("el bucle de la conversación", () => {
     const { deps } = fakes([err, err]);
     const s = startHandsFree(deps);
     await expect(s.done).resolves.toBe("failed");
-    expect(deps.spoken).toEqual(["[failed]"]);
+    // V-9: el aviso es el de no poder escuchar, no el de no poder responder.
+    expect(deps.spoken).toEqual(["[listenFailed]"]);
     expect(deps.submit).not.toHaveBeenCalled();
   });
 

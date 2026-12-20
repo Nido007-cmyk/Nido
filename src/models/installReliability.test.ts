@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // ram-monitor is a native module: stub it so suites that reach the models
 // layer transitively (via ModelManager -> defaultModel -> ramBudget) don't
@@ -93,7 +93,7 @@ type Behavior =
   | { kind: "throwSilent"; afterBytes: number; message: string } // bytes land WITHOUT any progress callback, then throws (N-5: no live token, savable() still empty)
   | { kind: "wrongBytes" }
   | { kind: "truncate"; atBytes: number }
-  | { kind: "http"; status: number };
+  | { kind: "http"; status: number; errorBytes?: number }; // errorBytes: el nativo añade el cuerpo de error al fichero antes de resolver (D-03)
 let behavior: Behavior = { kind: "ok" };
 let behaviorFor: (fileUri: string) => Behavior = () => behavior;
 let sizeFor: (fileUri: string) => number = () => serverSize;const callLog: Array<"downloadAsync" | "resumeAsync" | "pauseAsync" | "createResumable"> = [];
@@ -108,7 +108,7 @@ const createdResumableResumeData: Array<string | undefined> = [];
 
 // C/F1: track every staging/token delete the downloader performs, so tests
 // can prove a successful 206 resume never discards valid staging.
-const hoisted = vi.hoisted(() => ({ deletedPaths: [] as string[] }));
+const hoisted = vi.hoisted(() => ({ deletedPaths: [] as string[], failPromoteMove: false }));
 
 // ---------- in-memory filesystem ----------
 const files = new Map<string, Uint8Array>();
@@ -163,7 +163,19 @@ class FakeResumable {
     const b = behaviorFor(this.fileUri);
     // resumeAsync re-arms a paused resumable — like the native implementation.
     this.paused = false;
-    if (b.kind === "http") return { uri: this.fileUri, status: b.status };
+    if (b.kind === "http") {
+      // D-03: on a resolved error status the native layer has
+      // already appended the error body to the target file.
+      if (b.errorBytes) {
+        const cur = files.get(this.fileUri) ?? new Uint8Array(0);
+        const err = serverBytes(b.errorBytes, serverSeed + 999);
+        const merged = new Uint8Array(cur.length + err.length);
+        merged.set(cur);
+        merged.set(err, cur.length);
+        files.set(this.fileUri, merged);
+      }
+      return { uri: this.fileUri, status: b.status };
+    }
     if (b.kind === "throwNow") {
       // The connection dies before the first byte: the destination file
       // exists (native creates it) but holds nothing resumable.
@@ -259,9 +271,19 @@ vi.mock("expo-file-system/legacy", () => ({
     files.delete(path);
   }),
   moveAsync: vi.fn(async ({ from, to }: { from: string; to: string }) => {
+    // D-13: fail the staging→destination promotion move once.
+    if (hoisted.failPromoteMove && from.endsWith(".partial")) {
+      hoisted.failPromoteMove = false;
+      throw new Error("mock: promotion move failed");
+    }
     const b = files.get(from);
     if (!b) throw new Error(`move: not found ${from}`);
     files.delete(from);
+    files.set(to, b);
+  }),
+  copyAsync: vi.fn(async ({ from, to }: { from: string; to: string }) => {
+    const b = files.get(from);
+    if (!b) throw new Error(`copy: not found ${from}`);
     files.set(to, b);
   }),
   makeDirectoryAsync: vi.fn(async () => {}),
@@ -336,6 +358,8 @@ vi.mock("../privacy/networkAudit", () => ({
 
 import {
   ModelManager,
+  measureUsedBytes,
+  resetDownloadOwnershipForTests,
   stagingPathFor,
   resumeTokenPathFor,
   resetInstallReconcileForTests,
@@ -343,6 +367,7 @@ import {
 } from "./ModelManager";
 import { getInstallRecord, recordInstall } from "./installState";
 import { DownloadFailure, downloadFailureUserMessage } from "./downloadErrors";
+import { FREE_SPACE_MARGIN_BYTES } from "./storageBudget";
 import type { CatalogModel } from "./manifest";
 
 const DOC = "file:///docs/";
@@ -393,6 +418,7 @@ beforeEach(() => {
   createdResumableUrls.length = 0;
   createdResumableResumeData.length = 0;
   hoisted.deletedPaths.length = 0;
+  hoisted.failPromoteMove = false;
   behavior = { kind: "ok" };
   behaviorFor = () => behavior;
   sizeFor = () => serverSize;
@@ -712,15 +738,23 @@ describe("HTTP 206 resume semantics (C/F1)", () => {
     expect(shaOf(files.get(finalPath("dl-206-nodiscard"))!)).toBe(asset.sha256);
   });
 
-  it("resume + genuine 4xx/5xx → honest failure: staging deleted, canResume=false, correct kind", async () => {
+  it("resume + genuine 4xx/5xx → honest failure: correct code and kind; the good partial survives (D-03)", async () => {
     const asset = makeAsset("dl-resume-503", 4096);
     serverSize = 4096;
     behavior = { kind: "stallAfter", bytes: 1024 };
     const mgr = newManager([asset]);
     await expectDownloadFailure(mgr.downloadCatalogModel(asset));
 
-    // The server refuses the resume: 503 is a genuine transient failure,
-    // not a successful partial response — staging is discarded honestly.
+    // The server refuses the resume: 503 is a genuine transient
+    // failure, not a successful partial response — the failure
+    // keeps its honest code and kind. What D-03 changed is the
+    // staging's fate: this test used to assert the staging was
+    // DELETED here (defecto asentado en prueba — that deletion
+    // was the D-03 defect: a resolved error status had already
+    // appended its error body to the staging, and the branch
+    // threw the good 1024 bytes away with it). Now the partial
+    // is restored from its pre-resume snapshot and kept as a
+    // resumable pause.
     callLog.length = 0;
     behavior = { kind: "http", status: 503 };
     const f503 = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
@@ -728,10 +762,10 @@ describe("HTTP 206 resume semantics (C/F1)", () => {
     expect(f503.code).toBe("httpError");
     expect(f503.kind).toBe("transient");
     expect(f503.httpStatus).toBe(503);
-    expect(f503.canResume).toBe(false);
-    expect(files.has(stagingPathFor(asset))).toBe(false);
+    expect(f503.canResume).toBe(true);
+    expect(files.get(stagingPathFor(asset))?.length).toBe(1024);
     expect(files.has(finalPath("dl-resume-503"))).toBe(false);
-    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+    expect((await getInstallRecord(asset.id))?.status).toBe("paused");
 
     // 404 on resume → permanent, never mislabeled transient.
     const asset404 = makeAsset("dl-resume-404", 1024);
@@ -1085,6 +1119,179 @@ describe("insufficient storage", () => {
     expect((await mgr.statusOf(good)).present).toBe(true);
     // …and the failed asset left no staging behind.
     expect(files.has(stagingPathFor(bad))).toBe(false);
+  });
+});
+
+describe("storage reservation between downloads (D-04)", () => {
+  // The ownership map is module-level and a paused download from an
+  // earlier describe in this file legitimately keeps its
+  // reservation; these tests do exact disk arithmetic, so they
+  // start (and end) from an empty registry.
+  beforeEach(() => {
+    resetDownloadOwnershipForTests();
+  });
+  afterEach(() => {
+    resetDownloadOwnershipForTests();
+  });
+
+
+  it("a second download is charged the first one's REMAINING bytes (size minus staging) in the disk leg", async () => {
+    const a = makeAsset("dl-res-a", 4096);
+    const b = makeAsset("dl-res-b", 4096);
+    serverSize = 4096;
+    behavior = { kind: "stallAfter", bytes: 1024 };
+    const mgr = newManager([a, b]);
+    // A stalls with 1024 of its 4096 bytes staged and stays
+    // registered as paused-for-resume: its remaining claim on the
+    // disk is 3072 bytes, not its full size and not zero.
+    const fa = await expectDownloadFailure(mgr.downloadCatalogModel(a));
+    expect(fa.code).toBe("stalled");
+    expect(files.get(stagingPathFor(a))?.length).toBe(1024);
+
+    behavior = { kind: "ok" };
+    // Free space fits B's own 4096 plus A's remaining 3072 plus the
+    // safety margin, minus one byte: B must be refused before any
+    // network I/O. Before D-04 the disk leg ignored other downloads
+    // entirely and B sailed through.
+    freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 4096 + 3072 - 1;
+    const createdBefore = resumablesCreated;
+    const fb = await expectDownloadFailure(mgr.downloadCatalogModel(b));
+    expect(fb.code).toBe("insufficientStorage");
+    expect(fb.kind).toBe("resource");
+    expect(resumablesCreated).toBe(createdBefore);
+
+    // One byte more admits B. If the reservation were A's FULL size
+    // (the pre-D-04 budget-leg figure) instead of its remaining
+    // 3072, this would refuse too: the boundary pins "remaining".
+    freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 4096 + 3072;
+    await mgr.downloadCatalogModel(b);
+    expect((await mgr.statusOf(b)).present).toBe(true);
+  });
+
+  it("two downloads started in the same tick (the setup wizard's loop): the second sees the first's reservation", async () => {
+    const a = makeAsset("dl-race-a", 4096);
+    const b = makeAsset("dl-race-b", 4096);
+    serverSize = 4096;
+    // A never progresses, so at B's check A has staged nothing and
+    // its remaining claim is its full 4096. The disk has room for
+    // ONE 4096 download plus the margin, not for two.
+    behavior = { kind: "stall" };
+    freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 4096 + 4096 - 1;
+    const mgr = newManager([a, b]);
+    const pa = mgr.downloadCatalogModel(a);
+    const pb = mgr.downloadCatalogModel(b);
+    const [ra, rb] = await Promise.allSettled([pa, pb]);
+    // B is refused at its pre-flight check, before any network I/O.
+    expect(rb.status).toBe("rejected");
+    if (rb.status === "rejected") {
+      expect(rb.reason).toBeInstanceOf(DownloadFailure);
+      expect((rb.reason as DownloadFailure).code).toBe("insufficientStorage");
+    }
+    // A was admitted and later paused by its inactivity timer.
+    expect(ra.status).toBe("rejected");
+    if (ra.status === "rejected") {
+      expect((ra.reason as DownloadFailure).code).toBe("stalled");
+    }
+  });
+});
+
+describe("storage accounting (D-10)", () => {
+  it("measureUsedBytes counts map packs and other downloads' staging, and honors the exclusions", async () => {
+    const mine = makeAsset("dl-used-mine", 4096);
+    const other = makeAsset("dl-used-other", 4096);
+    files.set(finalPath("dl-used-mine"), new Uint8Array(700));
+    files.set(stagingPathFor(mine), new Uint8Array(800));
+    files.set(stagingPathFor(other), new Uint8Array(500));
+    files.set(`${DOC}corpus/pack.sqlite`, new Uint8Array(200));
+    files.set(`${DOC}SQLite/nido.db`, new Uint8Array(300));
+    files.set(`${DOC}maps/map-test.mbtiles`, new Uint8Array(400));
+    const used = await measureUsedBytes(new Set([finalPath("dl-used-mine"), stagingPathFor(mine)]));
+    // 200 (corpus) + 300 (SQLite) + 400 (maps: D-10 — a downloaded
+    // map pack is real usage toward the same budget) + 500 (the
+    // OTHER download's staging is real bytes on disk: it counts
+    // once here, and only its remainder enters via reservedBytes).
+    // This download's own final file (700) and staging (800) are
+    // excluded by the caller's set.
+    expect(used).toBe(1400);
+  });
+});
+
+describe("resume answered with an error status (D-03)", () => {
+  it("a 404 on resume restores the good partial from its snapshot; the failure keeps its honest code", async () => {
+    const asset = makeAsset("dl-d03", 4096);
+    serverSize = 4096;
+    behavior = { kind: "stallAfter", bytes: 1024 };
+    const mgr = newManager([asset]);
+    const f1 = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f1.code).toBe("stalled");
+    const goodPrefix = files.get(stagingPathFor(asset))!;
+    expect(goodPrefix.length).toBe(1024);
+
+    // The retry resumes; the server answers 404 and the native
+    // layer appends the 512-byte error body to the staging file
+    // before resolving — the contamination D-03 is about. The old
+    // branch deleted the whole staging, good bytes included.
+    behaviorFor = () => ({ kind: "http", status: 404, errorBytes: 512 });
+    const f2 = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f2.code).toBe("notFound");
+    expect(f2.httpStatus).toBe(404);
+    expect(f2.canResume).toBe(true);
+    // The good 1024 bytes are back, byte for byte; the error body
+    // is gone and no snapshot file is left behind.
+    const restored = files.get(stagingPathFor(asset))!;
+    expect(restored.length).toBe(1024);
+    expect(shaOf(restored)).toBe(shaOf(goodPrefix));
+    expect(files.has(`${stagingPathFor(asset)}.next`)).toBe(false);
+    expect((await getInstallRecord(asset.id))?.status).toBe("paused");
+
+    // And the kept partial genuinely resumes to a full install.
+    behaviorFor = () => ({ kind: "ok" });
+    await mgr.downloadCatalogModel(asset);
+    expect(shaOf(files.get(finalPath("dl-d03"))!)).toBe(asset.sha256);
+    expect(files.has(`${stagingPathFor(asset)}.next`)).toBe(false);
+  });
+
+  it("a fresh download answered with an error status keeps the old behavior (no snapshot, staging deleted)", async () => {
+    const asset = makeAsset("dl-d03-fresh", 4096);
+    serverSize = 4096;
+    behavior = { kind: "http", status: 404, errorBytes: 512 };
+    const mgr = newManager([asset]);
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f.code).toBe("notFound");
+    expect(f.canResume).toBe(false);
+    expect(files.has(stagingPathFor(asset))).toBe(false);
+    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+  });
+});
+
+describe("promotion failure (D-13)", () => {
+  it("a promotion failure is recorded with rollback and the verified staging survives for a no-network retry", async () => {
+    const asset = makeAsset("dl-d13", 4096);
+    serverSize = 4096;
+    behavior = { kind: "ok" };
+    const mgr = newManager([asset]);
+    hoisted.failPromoteMove = true;
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f).toBeInstanceOf(DownloadFailure);
+    expect(f.code).toBe("interrupted");
+    expect(f.canResume).toBe(true);
+    // The journal does not sit in "verifying": the failure is
+    // recorded (no previous install to roll back to → "failed").
+    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+    // The fully verified staging is kept, byte-complete, and
+    // nothing was promoted.
+    expect(files.get(stagingPathFor(asset))?.length).toBe(4096);
+    expect(files.has(finalPath("dl-d13"))).toBe(false);
+
+    // The retry needs no network transfer: the staging already
+    // holds every verified byte, so it goes straight to
+    // verification + promotion and installs.
+    callLog.length = 0;
+    await mgr.downloadCatalogModel(asset);
+    expect(callLog).not.toContain("downloadAsync");
+    expect(callLog).not.toContain("resumeAsync");
+    expect(shaOf(files.get(finalPath("dl-d13"))!)).toBe(asset.sha256);
+    expect((await getInstallRecord(asset.id))?.status).toBe("installed");
   });
 });
 

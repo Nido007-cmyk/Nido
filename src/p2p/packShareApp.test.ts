@@ -21,9 +21,10 @@ const registered = vi.hoisted(() => ({
   importer: null as unknown,
   filter: null as null | ((adv: unknown) => boolean),
   gate: null as null | ((senderPkHex: string) => Promise<boolean>),
+  labelResolver: null as null | ((adv: { id: string }) => string | null),
 }));
 const knowledgePacksMock = vi.hoisted(() => vi.fn(async () => [
-  { id: "nido-esencial", filename: "nido-esencial.sqlite", sha256: "ab".repeat(32), sizeBytes: 10 },
+  { id: "nido-esencial", filename: "nido-esencial.sqlite", sha256: "ab".repeat(32), sizeBytes: 10, format: "sqlite-pack", label: "Esencial" },
 ]));
 
 vi.mock("expo-file-system/legacy", () => ({
@@ -49,6 +50,7 @@ vi.mock("./packShareService", () => ({
     setImporter: (i: unknown) => { registered.importer = i; },
     setOfferFilter: (f: typeof registered.filter) => { registered.filter = f; },
     setOfferGate: (g: typeof registered.gate) => { registered.gate = g; },
+    setOfferLabelResolver: (r: typeof registered.labelResolver) => { registered.labelResolver = r; },
   },
 }));
 vi.mock("../rag/packs", () => ({
@@ -67,6 +69,7 @@ describe("wirePackShare (F6-09)", () => {
     registered.importer = null;
     registered.filter = null;
     registered.gate = null;
+    registered.labelResolver = null;
   });
 
   it("registra identidad, envío, proveedor, importador y filtro", async () => {
@@ -79,6 +82,12 @@ describe("wirePackShare (F6-09)", () => {
     expect(registered.filter).toBeTypeOf("function");
     // T-13 (M-23): también la puerta de cotejo de huella de las ofertas.
     expect(registered.gate).toBeTypeOf("function");
+    // VA-03: también el resolvedor de etiquetas, alimentado por la
+    // misma foto del catálogo: pack del catálogo → su etiqueta;
+    // desconocido → null (la oferta se ignora).
+    expect(registered.labelResolver).toBeTypeOf("function");
+    expect(registered.labelResolver!({ id: "nido-esencial" })).toBe("Esencial");
+    expect(registered.labelResolver!({ id: "otro" })).toBeNull();
     expect(knowledgePacksMock).toHaveBeenCalled();
   });
 

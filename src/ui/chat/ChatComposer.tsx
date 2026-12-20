@@ -14,6 +14,7 @@ import { Pressable } from "../components/Pressable";
 import { PrivateTextInput as TextInput } from "../components/PrivateTextInput";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import { isEmergencyText } from "../../routing/emergencyGate";
+import { isBlankMessageText } from "./blankText";
 import { toFallbackLang } from "../../agent/loop/fallbackText";
 import { VoiceInputButton } from "../VoiceInputButton";
 import type { Colors } from "../theme/colors";
@@ -49,6 +50,8 @@ export interface ChatComposerContext {
   pickPhoto: () => Promise<void>;
   dictating: boolean;
   voiceInputEnabled: boolean;
+  /** V-9: la entrada de voz está disponible en este teléfono (la misma disponibilidad que usa el botón de dictado). */
+  voiceAvailable: boolean;
   setDictating: (busy: boolean) => void;
   inputValueRef: RefObject<string>;
   updateInput: (next: string, source?: InputSource | undefined) => void;
@@ -92,6 +95,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
     pickPhoto,
     dictating,
     voiceInputEnabled,
+    voiceAvailable,
     setDictating,
     inputValueRef,
     updateInput,
@@ -120,7 +124,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           <View style={styles.stagedRow}>
             <View style={[styles.stagedChip, { backgroundColor: colors.bg.input, borderColor: colors.border.default }]}>
               <Image source={{ uri: pendingPhoto.uri }} style={styles.photoThumb} accessibilityIgnoresInvertColors />
-              <Text numberOfLines={1} style={[styles.stagedText, { color: colors.text.primary }]}>
+              <Text style={[styles.stagedText, { color: colors.text.primary }]}>
                 {t("chatScreen.photo.attached")}
               </Text>
             </View>
@@ -148,7 +152,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
               style={[styles.stagedChip, { backgroundColor: colors.bg.input, borderColor: colors.border.default }]}
             >
               <NidoIcon name="play" size={14} color={colors.text.primary} />
-              <Text numberOfLines={2} style={[styles.stagedText, { color: colors.text.primary }]}>
+              <Text style={[styles.stagedText, { color: colors.text.primary }]}>
                 {staged.label}
               </Text>
             </Pressable>
@@ -180,10 +184,10 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           <View style={[styles.stagedChip, { backgroundColor: k.accentSoft, borderColor: k.accent }]}>
             <NidoIcon name={HANDS_FREE_ICON[handsFreeState]} size={16} color={k.accentText} />
             <View style={{ flexShrink: 1 }}>
-              <Text numberOfLines={1} style={[styles.stagedText, { color: k.accentText }]}>
+              <Text style={[styles.stagedText, { color: k.accentText }]}>
                 {t(`chatScreen.handsFree.${handsFreeState}`)}
               </Text>
-              <Text numberOfLines={1} style={[styles.stagedHint, { color: colors.text.dim }]}>
+              <Text style={[styles.stagedHint, { color: colors.text.dim }]}>
                 {t("chatScreen.handsFree.hint")}
               </Text>
             </View>
@@ -234,7 +238,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
             {t("chatScreen.researchChip")}
           </Text>
         </Pressable>
-        {voiceInputEnabled && handsFreeState === "idle" && (
+        {voiceInputEnabled && voiceAvailable && handsFreeState === "idle" && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("chatScreen.handsFree.chipA11y")}
@@ -326,9 +330,9 @@ export function renderChatComposer(ctx: ChatComposerContext) {
         ) : null}
         {!generating && (
           <Pressable accessibilityRole="button"
-            style={[styles.sendBtn, (!ready || dictating || (!input.trim() && !pendingPhoto)) && styles.sendBtnDisabled]}
+            style={[styles.sendBtn, (!ready || dictating || (isBlankMessageText(input) && !pendingPhoto)) && styles.sendBtnDisabled]}
             onPress={handleSend}
-            disabled={!ready || dictating || (!input.trim() && !pendingPhoto)}
+            disabled={!ready || dictating || (isBlankMessageText(input) && !pendingPhoto)}
             hitSlop={8}
             accessibilityLabel={t("chatScreen.sendMessage")}
           >

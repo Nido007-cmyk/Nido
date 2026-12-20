@@ -61,7 +61,7 @@ export function normalizeForContactSearch(s: string): string {
  * (`fullName`, `phones`) y, por compatibilidad, el de la antigua
  * (`name`, `phoneNumbers`).
  */
-export function filterContacts(all: readonly any[], query: string, limit = 5): ContactMatch[] {
+export function filterContacts(all: readonly any[], query: string, limit = 5, unnamedLabel = "(sin nombre)"): ContactMatch[] {
   const q = normalizeForContactSearch(query);
   if (!q) return [];
   const qDigits = q.replace(/\D/g, "");
@@ -75,17 +75,31 @@ export function filterContacts(all: readonly any[], query: string, limit = 5): C
         c?.name ??
         [c?.givenName ?? c?.firstName, c?.familyName ?? c?.lastName].filter(Boolean).join(" "),
     ).trim();
+  // I-08: las coincidencias se ORDENAN antes de cortar. Antes el
+  // corte cogía las cinco primeras por orden de agenda y la
+  // coincidencia buena podía quedar fuera: con Mariana, Juana,
+  // Susana, Adriana y Diana antes que Ana, «llama a Ana» nunca
+  // ofrecía a Ana, porque las cinco contienen «ana» como
+  // subcadena. Rangos: nombre exacto, palabra entera del nombre,
+  // prefijo del nombre, teléfono, subcadena; dentro de cada rango
+  // manda el orden de la agenda.
+  const rankOf = (c: any): number | null => {
+    const names = normalizeForContactSearch(
+      [nameOf(c), c?.nickname, c?.middleName].filter(Boolean).join(" "),
+    );
+    if (names === q) return 0;
+    if (names.split(/[^a-z0-9]+/).includes(q)) return 1;
+    if (names.startsWith(q)) return 2;
+    if (qDigits.length >= 4 && qDigits.length === q.replace(/[\s+\-().]/g, "").length) {
+      if (phonesOf(c).some((n) => n.replace(/\D/g, "").includes(qDigits))) return 3;
+    }
+    if (names.includes(q)) return 4;
+    return null;
+  };
   return all
-    .filter((c: any) => {
-      const names = normalizeForContactSearch(
-        [nameOf(c), c?.nickname, c?.middleName].filter(Boolean).join(" "),
-      );
-      if (names.includes(q)) return true;
-      if (qDigits.length >= 4 && qDigits.length === q.replace(/[\s+\-().]/g, "").length) {
-        return phonesOf(c).some((n) => n.replace(/\D/g, "").includes(qDigits));
-      }
-      return false;
-    })
+    .map((c: any, i: number) => ({ c, i, rank: rankOf(c) }))
+    .filter((x) => x.rank !== null)
+    .sort((a, b) => (a.rank! - b.rank!) || (a.i - b.i))
     .slice(0, limit)
-    .map((c: any) => ({ name: nameOf(c) || "(sin nombre)", phones: phonesOf(c) }));
+    .map(({ c }: { c: any }) => ({ name: nameOf(c) || unnamedLabel, phones: phonesOf(c) }));
 }

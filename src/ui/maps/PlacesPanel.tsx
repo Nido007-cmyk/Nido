@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { PrivateTextInput } from "../components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
@@ -19,8 +19,8 @@ import { arrived, arrowAngle, kindsPresent, legendFor, nearestPlaces, type Place
 import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
 import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
 import { remainingSeconds, type RouteStep, type TravelMode } from "../../maps/routing";
-import type { NavState } from "./useNavigation";
-import { searchMap, type SearchHit } from "../../maps/search";
+import { fixIsStale, type NavState } from "./useNavigation";
+import { isSearchable, orderHits, searchScored, type SearchHit } from "../../maps/search";
 
 /**
  * Mapas sin red, 0.1.151 (pasada del dueño en la Tab A9+: «dónde están las
@@ -100,7 +100,7 @@ export function GuideCard({
   onShow,
 }: {
   target: Place;
-  fix: { latitude: number; longitude: number; accuracyM?: number | null } | null;
+  fix: { latitude: number; longitude: number; accuracyM?: number | null; live?: boolean; ageMs?: number | null } | null;
   headingDeg: number | null;
   lang: DisplayLang;
   nav?: NavState;
@@ -123,6 +123,11 @@ export function GuideCard({
   const aim = (() => {
     if (!fix || !near) return null;
     if (routed) {
+      // M-109 (defensa): una ruta sin puntos no tiene «adelante» que
+      // leer — la flecha señala al lugar, como sin ruta. findRoute ya
+      // no las produce; esto blinda contra cualquier ruta construida
+      // por otro camino.
+      if (routed.route.points.length === 0) return near;
       const ahead = routed.route.points.find((q) => q.at > routed.p.along + 15) ?? routed.route.points[routed.route.points.length - 1];
       return nearestPlaces([{ kind: target.kind, name: "", lat: ahead.lat, lon: ahead.lon }], fix.latitude, fix.longitude, { limit: 1 })[0];
     }
@@ -199,6 +204,9 @@ export function GuideCard({
             </>
           )}
           {statusText ? <Text style={styles.muted}>{statusText}</Text> : null}
+          {nav?.stale === true || fixIsStale(fix) ? (
+            <Text style={styles.muted}>{t("mapScreen.guide.stale")}</Text>
+          ) : null}
         </View>
       </View>
       <View style={styles.actions}>
@@ -245,7 +253,14 @@ export function PlacesCard({
   const { t } = useTranslation();
   const kinds = useMemo(() => kindsPresent(places), [places]);
   const [kind, setKind] = useState<string | null>(null);
-  const list: PlaceNear[] = fix ? nearestPlaces(places, fix.latitude, fix.longitude, { kind, limit: 6 }) : [];
+  // M-113: los cercanos se calculan una vez por (lugares, fijo,
+  // clase), como kindsPresent ya hacía con las clases: antes se
+  // recorrían todos los lugares en cada render de la tarjeta.
+  const list: PlaceNear[] = useMemo(
+    () => (fix ? nearestPlaces(places, fix.latitude, fix.longitude, { kind, limit: 6 }) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [places, fix?.latitude, fix?.longitude, kind],
+  );
   return (
     <View style={styles.card} testID="map-places">
       <Text style={styles.cardTitle} accessibilityRole="header">{t("mapScreen.places.title")}</Text>
@@ -309,6 +324,8 @@ export function PlacesCard({
 export function SearchCard({
   places,
   streets,
+  hasPlaces = true,
+  hasStreets = true,
   fix,
   lang,
   onNeedStreets,
@@ -316,6 +333,10 @@ export function SearchCard({
 }: {
   places: readonly Place[];
   streets: ReadonlyArray<{ name: string; lat: number; lon: number }>;
+  /** M-108: el pack abierto trae lugares (su metadata lo dice). */
+  hasPlaces?: boolean;
+  /** M-108: el pack abierto trae red de calles (su metadata lo dice). */
+  hasStreets?: boolean;
   fix: { latitude: number; longitude: number } | null;
   lang: DisplayLang;
   onNeedStreets?: () => void;
@@ -325,10 +346,21 @@ export function SearchCard({
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [q, setQ] = useState("");
+  const kindLabel = useCallback((k: string) => t(`mapScreen.poi.${k}`), [t]);
+  // M-108: se busca solo en la fuente que el pack trae; la que falta
+  // da cero aciertos por construcción y el «no hay nada» vuelve a ser
+  // verdad de lo buscado. Memorizadas para que el [] de la fuente
+  // ausente no rompa la memoria de M-102 en cada render.
+  const effPlaces = useMemo(() => (hasPlaces ? places : []), [hasPlaces, places]);
+  const effStreets = useMemo(() => (hasStreets ? streets : []), [hasStreets, streets]);
+  // M-102: la puntuación depende de la consulta y del corpus, no del
+  // fijo; el fijo solo reordena los aciertos ya calculados por
+  // distancia. Antes, cada fijo del GPS re-ejecutaba la búsqueda
+  // entera (y cada nombre se volvía a plegar en cada comparación).
+  const scored = useMemo(() => searchScored(q, effPlaces, effStreets, kindLabel), [q, effPlaces, effStreets, kindLabel]);
   const hits = useMemo(
-    () =>
-      searchMap(q, places, streets, (k) => t(`mapScreen.poi.${k}`), fix ? { lat: fix.latitude, lon: fix.longitude } : null),
-    [q, places, streets, fix?.latitude, fix?.longitude, t],
+    () => orderHits(scored, fix ? { lat: fix.latitude, lon: fix.longitude } : null),
+    [scored, fix?.latitude, fix?.longitude],
   );
   return (
     <View style={styles.card} testID="map-search">
@@ -336,6 +368,7 @@ export function SearchCard({
         value={q}
         onChangeText={setQ}
         onFocus={onNeedStreets}
+        maxLength={80}
         placeholder={t("mapScreen.search.placeholder")}
         placeholderTextColor={colors.text.secondary}
         accessibilityLabel={t("mapScreen.search.placeholder")}
@@ -375,8 +408,8 @@ export function SearchCard({
           </Pressable>
         );
       })}
-      {q.trim().length >= 2 && hits.length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.none")}</Text> : null}
-      {q.trim().length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.hint")}</Text> : null}
+      {isSearchable(q) && hits.length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.none")}</Text> : null}
+      {!isSearchable(q) ? <Text style={styles.muted}>{t("mapScreen.search.hint")}</Text> : null}
     </View>
   );
 }

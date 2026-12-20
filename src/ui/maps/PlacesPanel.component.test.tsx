@@ -28,6 +28,22 @@ jest.mock("../theme", () => ({
 }));
 jest.mock("../kit/colors", () => ({ kitColors: () => ({ accentSoft: "#eee", accentText: "#063" }) }));
 
+// M-113: contador sobre nearestPlaces (la función real, envuelta):
+// la tarjeta no puede recalcular los cercanos en cada render.
+const mockNearest = { count: 0 };
+jest.mock("../../maps/places", () => {
+  const actual = jest.requireActual("../../maps/places") as Record<string, unknown> & {
+    nearestPlaces: (...args: unknown[]) => unknown;
+  };
+  return {
+    ...actual,
+    nearestPlaces: (...args: unknown[]) => {
+      mockNearest.count += 1;
+      return actual.nearestPlaces(...args);
+    },
+  };
+});
+
 const { PlacesCard, GuideCard, LegendCard, formatDistance } = require("./PlacesPanel");
 
 const places = [
@@ -77,6 +93,17 @@ describe("PlacesCard", () => {
     expect(screen.getByText("mapScreen.places.needFix")).toBeTruthy();
     expect(screen.queryByText("Banner")).toBeNull();
   });
+
+  it("M-113: un re-render con las mismas entradas no recalcula los cercanos; un fijo nuevo sí", async () => {
+    const antes = mockNearest.count;
+    const ui = await render(<PlacesCard places={places} fix={fix} headingDeg={0} lang="es" onGo={() => {}} />);
+    expect(mockNearest.count).toBe(antes + 1);
+    await ui.rerender(<PlacesCard places={places} fix={fix} headingDeg={45} lang="es" onGo={() => {}} />);
+    await ui.rerender(<PlacesCard places={places} fix={{ ...fix }} headingDeg={90} lang="es" onGo={() => {}} />);
+    expect(mockNearest.count).toBe(antes + 1);
+    await ui.rerender(<PlacesCard places={places} fix={{ ...fix, latitude: 32.3 }} headingDeg={90} lang="es" onGo={() => {}} />);
+    expect(mockNearest.count).toBe(antes + 2);
+  });
 });
 
 describe("GuideCard", () => {
@@ -113,6 +140,36 @@ describe("LegendCard", () => {
   });
 });
 
+describe("GuideCard · M-115 (el fijo viejo)", () => {
+  const target = places[0];
+  it("con el fijo no vivo enseña el aviso de posición no actual, también en línea recta", async () => {
+    await render(
+      <GuideCard target={target} fix={{ ...fix, live: false }} headingDeg={0} lang="es" onStop={() => {}} onShow={() => {}} />
+    );
+    expect(screen.getByText("mapScreen.guide.stale")).toBeTruthy();
+  });
+  it("con el fijo vivo y reciente, sin aviso", async () => {
+    await render(
+      <GuideCard target={target} fix={{ ...fix, live: true, ageMs: 500 }} headingDeg={0} lang="es" onStop={() => {}} onShow={() => {}} />
+    );
+    expect(screen.queryByText("mapScreen.guide.stale")).toBeNull();
+  });
+  it("con el estado de navegación marcado no actual, enseña el aviso", async () => {
+    await render(
+      <GuideCard
+        target={target}
+        fix={{ ...fix, live: true, ageMs: 500 }}
+        headingDeg={0}
+        lang="es"
+        nav={{ status: "no-graph", route: null, progress: null, stale: true }}
+        onStop={() => {}}
+        onShow={() => {}}
+      />
+    );
+    expect(screen.getByText("mapScreen.guide.stale")).toBeTruthy();
+  });
+});
+
 describe("GuideCard con ruta por calles (constructor 4)", () => {
   const target = { kind: "hospital", name: "Banner", lat: 32.2245, lon: -110.97 };
   const route = {
@@ -145,6 +202,20 @@ describe("GuideCard con ruta por calles (constructor 4)", () => {
     expect(screen.getByText('mapScreen.route.in:{"distance":"395 m"}')).toBeTruthy();
     expect(screen.getByText('mapScreen.route.summary:{"minutes":9,"distance":"705 m"}')).toBeTruthy();
     expect(screen.getByText(/mapScreen\.route\.then.*arriveNamed.*Banner/)).toBeTruthy();
+  });
+
+  it("M-109: una ruta inyectada con points vacío no lanza y guía en línea recta", async () => {
+    const emptyRoute = { ...route, points: [], steps: [] };
+    const emptyNav = {
+      status: "ready" as const,
+      route: emptyRoute,
+      progress: { along: 0, offM: 0, remaining: 0, next: null, toNext: 0 },
+    };
+    await render(
+      <GuideCard target={target} fix={fix} headingDeg={0} lang="es" nav={emptyNav} mode="foot" onMode={() => {}} onStop={() => {}} onShow={() => {}} />
+    );
+    // Sin lanzar: la tarjeta se pinta y la distancia es la de línea recta.
+    expect(screen.getByLabelText(/mapScreen\.guide\.a11y.*Banner/)).toBeTruthy();
   });
 
   it("cambia de modo y avisa si no hay red de calles", async () => {
@@ -214,5 +285,21 @@ describe("SearchCard", () => {
       fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), "zzzz");
     });
     expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
+  });
+  it("M-112: una consulta no buscable enseña la pista, no el «no hay nada»", async () => {
+    await render(<SearchCard places={places} streets={[]} fix={null} lang="es" onPick={() => {}} />);
+    for (const junk of ["!!", "🔥🔥"]) {
+      await act(async () => {
+        fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), junk);
+      });
+      expect(screen.queryByText("mapScreen.search.none")).toBeNull();
+      expect(screen.getByText("mapScreen.search.hint")).toBeTruthy();
+    }
+    // Y una buscable sin aciertos sigue diciendo el «no hay nada».
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), "zz");
+    });
+    expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.search.hint")).toBeNull();
   });
 });

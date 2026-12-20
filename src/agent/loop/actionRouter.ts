@@ -17,7 +17,7 @@
 
 import { classifyPeelingCourtesy } from "./courtesy";
 import { nextOccurrence, type ReminderRepeat } from "../memory/reminderRepeat";
-import { evaluateExpression } from "../tools/calc";
+import { CalcError, evaluateExpression } from "../tools/calc";
 
 /** Resultado de una acción de calculadora. */
 export interface CalcAction {
@@ -30,6 +30,13 @@ export interface CalcAction {
    * La división entre cero no tiene resultado; la respuesta lo dice.
    */
   divisionByZero?: boolean;
+  /**
+   * I-12: «cuánto es 10^1000» no tiene respuesta numérica que
+   * mostrar (el resultado no es finito): la vía rápida caía al
+   * modelo en vez de decirlo. La respuesta lo dice: demasiado
+   * grande.
+   */
+  tooLarge?: boolean;
 }
 
 /**
@@ -223,6 +230,13 @@ export function extractCalcAction(userText: string): CalcAction | null {
     // El evaluador lanza «división entre cero» (también «100/(5-5)»).
     if (e instanceof Error && /divisi[oó]n entre cero/.test(e.message)) {
       return { expression: shown, result: NaN, divisionByZero: true };
+    }
+    // I-12: el resultado no finito («10^1000») se dice, no se cae
+    // al modelo: demasiado grande para mostrarlo. Se reconoce
+    // por el código del error (I-11) y, mientras esa PR no
+    // aterrice, por su mensaje de siempre.
+    if (e instanceof CalcError && ((e as CalcError & { code?: string }).code === "nonFinite" || e.message === "resultado no finito")) {
+      return { expression: shown, result: NaN, tooLarge: true };
     }
     return null;
   }
@@ -545,11 +559,23 @@ export function hasImpossibleWhen(text: string): boolean {
   // 0.1.99 (T-33): la desnuda sin «de» («31 abr», «30 feb»)
   // avisa igual en la rama día-primero; la frontera tras el
   // mes ya la exigía el patrón.
-  const re = new RegExp(`(?<![\\d])(\\d{1,2})\\s+(?:de\\s+)?(${MONTH_WORD})(?![\\p{L}])|(?<![\\p{L}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)`, "giu");
+  // I-06: con el año escrito, febrero manda por su calendario:
+  // el 29 solo existe en bisiesto. La tabla daba 29 siempre, así
+  // que «29 de febrero de 2027» pasaba esta puerta y el extractor
+  // devolvía null en silencio, sin el aviso honesto que «31 de
+  // febrero» sí levanta en las dos vías (recordatorio y
+  // calendario comparten esta función). Sin año escrito no se
+  // marca: el extractor rueda al próximo 29 real.
+  const re = new RegExp(`(?<![\\d])(\\d{1,2})\\s+(?:de\\s+)?(${MONTH_WORD})(?![\\p{L}])(?:\\s+(?:de\\s+|del\\s+)?(\\d{4})(?!\\d))?|(?<![\\p{L}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:,?\\s+(?:de\\s+|of\\s+)?(\\d{4})(?!\\d))?`, "giu");
   for (const m of text.matchAll(re)) {
-    const day = Number(m[1] ?? m[4]);
-    const month = (m[2] ?? m[3]) as string;
-    const max = MONTH_DAYS.find(([r]) => r.test(month))?.[1] ?? 31;
+    const day = Number(m[1] ?? m[5]);
+    const month = (m[2] ?? m[4]) as string;
+    const yearRaw = m[3] ?? m[6];
+    let max = MONTH_DAYS.find(([r]) => r.test(month))?.[1] ?? 31;
+    if (yearRaw && /^(?:febrero|february|fevereiro|feb|fev)$/i.test(month)) {
+      const y = Number(yearRaw);
+      max = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28;
+    }
     if (day < 1 || day > max) return true;
   }
   if (/(?<![\p{L}])(?:el\s+(?:d[ií]a\s+)?|on\s+the\s+|(?:no\s+)?dia\s+)(?:3[2-9]|[4-9]\d|0)(?!\d)/iu.test(text)) return true;
@@ -566,6 +592,49 @@ const WEEKDAY_NUM: Array<[RegExp, number]> = [
   [/^(?:viernes|friday|sexta)/i, 5],
   [/^(?:s[áa]bado|saturday)/i, 6],
 ];
+// I-07: ¿dice el texto una fecha EXPLÍCITA que ya pasó? «Ayer»,
+// «el lunes pasado» y «el 15 de marzo de 2020» no se entendían
+// como pasado: el aviso nacía mañana o el lunes próximo con la
+// palabra en el título, y la fecha completa pasada nacía sin
+// fecha y sin decir nada. Como la fecha imposible, la pasada se
+// dice (reminderInvalidWhen) y no se crea nada en otra fecha.
+const PAST_WEEKDAY_RE = new RegExp(
+  `(?<![\\p{L}])(?:el\\s+|la\\s+|o\\s+|a\\s+)?(${WEEKDAY_NAMES})\\s+(?:pasado|pasada|passado|passada)(?![\\p{L}])|(?<![\\p{L}])last\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?![\\p{L}])`,
+  "iu",
+);
+const YESTERDAY_RE = /(?<![\p{L}])(?:ayer|yesterday|ontem)(?![\p{L}])(?!\s+(?:mañana|tomorrow|amanhã))/iu;
+const OTHER_DATE_MARKER_RE = new RegExp(
+  `(?<![\\p{L}])(?:mañana|tomorrow|amanhã|hoy|today|hoje|próxim[oa]|siguiente|siguiente|next|que\\s+viene)(?![\\p{L}])|(?<![\\p{L}])(?:${WEEKDAY_NAMES})(?![\\p{L}])|(?<![\\d])\\d{1,2}\\s+(?:de\\s+)?(?:${MONTH_WORD})(?![\\p{L}])|(?<![\\d])\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?(?!\\d)|(?<![\\p{L}])(?:en|in|daqui\\s+a)\\s+\\d+\\s*(?:minutos?|horas?|d[ií]as?|semanas?|minutes?|hours?|days?|weeks?)(?![\\p{L}])`,
+  "iu",
+);
+
+export function hasExplicitPastDate(text: string, now: Date = new Date()): boolean {
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  // Fecha completa con año escrito (mes con nombre) ya pasada.
+  const re = new RegExp(`(?<![\\d])(\\d{1,2})\\s+(?:de\\s+)?(${MONTH_WORD})(?![\\p{L}])(?:\\s+(?:de\\s+|del\\s+)?(\\d{4})(?!\\d))|(?<![\\p{L}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:,?\\s+(?:de\\s+|of\\s+)?(\\d{4})(?!\\d))?`, "giu");
+  for (const m of text.matchAll(re)) {
+    const yearRaw = m[3] ?? m[6];
+    if (!yearRaw) continue;
+    const day = Number(m[1] ?? m[5]);
+    const monthName = (m[2] ?? m[4]) as string;
+    const monthIdx = MONTH_DAYS.findIndex(([r]) => r.test(monthName));
+    if (monthIdx < 0 || !day) continue;
+    if (new Date(Number(yearRaw), monthIdx, day).getTime() < startOfToday) return true;
+  }
+  // Fecha numérica con año escrito, legible y ya pasada.
+  const num = readNumericDate(text);
+  if (num && num.year !== null && !num.ambiguous && !num.impossible) {
+    if (new Date(num.year, num.month, num.day).getTime() < startOfToday) return true;
+  }
+  // «El lunes pasado», «last monday».
+  if (PAST_WEEKDAY_RE.test(text)) return true;
+  // «Ayer» como fecha del aviso: solo si el texto no trae OTRA
+  // fecha (en «recuérdame mañana, que ayer fue su cumpleaños»,
+  // «ayer» es contenido y el aviso es de mañana).
+  if (YESTERDAY_RE.test(text) && !OTHER_DATE_MARKER_RE.test(text)) return true;
+  return false;
+}
+
 // «cada lunes», «todos los lunes», «every monday», «on mondays», «toda segunda», «todas as segundas», «todo domingo».
 const REPEAT_WEEKDAY_RE = new RegExp(
   `(?<![\\p{L}])(?:cada|todos\\s+los|every|on|todas?\\s+(?:as\\s+)?|todos?\\s+(?:os\\s+)?)\\s*(${WEEKDAY_NAMES})s?(?![\\p{L}-])`,
@@ -976,6 +1045,12 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   // Con o sin hora válida al lado: «el 31 de febrero a las 10» se
   // guardaba hoy a las 10.
   if (hasImpossibleWhen(trimmed)) {
+    lastInvalidWhen = true;
+    return null;
+  }
+  // I-07: la fecha explícita ya pasada se dice igual que la
+  // imposible: no se crea nada en otra fecha ni sin fecha.
+  if (hasExplicitPastDate(trimmed, now)) {
     lastInvalidWhen = true;
     return null;
   }

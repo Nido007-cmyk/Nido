@@ -129,10 +129,23 @@ export async function hashPackData(base64Data: string): Promise<string> {
  * Validate a pack advertisement before accepting.
  * Fail-closed: returns false for any malformed advertisement.
  */
+/** VA-03: tope del nombre de un anuncio (el mismo que
+ * MAX_UNTRUSTED_TITLE_CHARS de VA-04 para títulos no fiables). */
+export const MAX_ADVERTISEMENT_NAME_CHARS = 120;
+
 export function isValidAdvertisement(adv: PackAdvertisement): boolean {
   if (!adv || typeof adv !== "object") return false;
   if (typeof adv.id !== "string" || !adv.id) return false;
   if (typeof adv.name !== "string" || !adv.name) return false;
+  // VA-03 (defensa en profundidad): el nombre del anuncio se enseña en
+  // la tarjeta donde la persona decide aceptar o rechazar. Ni un
+  // nombre de un megabyte que tire la interfaz, ni caracteres
+  // invisibles o bidi que inviertan lo que se lee: la misma clase que
+  // contactName.ts y policyEngine.ts descartan al normalizar. La cura
+  // de fondo (la etiqueta del catálogo) vive en el servicio; esto
+  // vale también sin resolvedor puesto.
+  if (adv.name.length > MAX_ADVERTISEMENT_NAME_CHARS) return false;
+  if (/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(adv.name)) return false;
   if (typeof adv.sizeBytes !== "number" || adv.sizeBytes <= 0) return false;
   if (adv.sizeBytes > MAX_PACK_SIZE_BYTES) return false;
   if (typeof adv.hash !== "string" || !/^[0-9a-f]{64}$/i.test(adv.hash)) return false;
@@ -223,6 +236,13 @@ export interface PackShareSession {
   received: Map<number, PackChunk>;
   /** When the transfer started */
   startedAt: number;
+  /**
+   * Última actividad real (VA-02): nace con la sesión, se mueve al
+   * aceptar y SOLO cuando entra un trozo nuevo. Es el reloj de la
+   * caducidad por inactividad de las recepciones aceptadas; el lado
+   * emisor ya tenía el suyo (isSendSessionTimedOut).
+   */
+  lastActivityAt: number;
   /** Receiver device ID */
   receiverId: string;
 }
@@ -234,11 +254,13 @@ export function createReceiveSession(
   adv: PackAdvertisement,
   receiverId: string
 ): PackShareSession {
+  const now = Date.now();
   return {
     packId: adv.id,
     advertisement: adv,
     received: new Map(),
-    startedAt: Date.now(),
+    startedAt: now,
+    lastActivityAt: now,
     receiverId,
   };
 }
@@ -265,6 +287,10 @@ export async function addChunk(
   // Prevent overwrite attacks: reject duplicate indices
   if (session.received.has(chunk.index)) return false;
   session.received.set(chunk.index, chunk);
+  // VA-02: solo el trozo NUEVO es actividad. El duplicado salió por el
+  // return de arriba sin tocar el reloj: repetir el mismo trozo no
+  // puede mantener la sesión viva.
+  session.lastActivityAt = Date.now();
   return session.received.size === session.advertisement.chunkCount;
 }
 

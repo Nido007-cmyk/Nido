@@ -1,0 +1,66 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * M-113 (la brújula): el oyente de rumbo no fija estado si el
+ * rumbo suavizado se movió menos de 0,5° desde el último pintado;
+ * la cadencia nativa no se toca. El doble de nido-geo captura el
+ * oyente y el test lo alimenta a mano.
+ */
+import { jest, describe, it, expect } from "@jest/globals";
+import { act, renderHook } from "@testing-library/react-native";
+import { AppState } from "react-native";
+
+const mockGeo = {
+  headingCb: null as null | ((r: { magneticDeg: number; accuracy: "high" }) => void),
+  startHeadingCalls: 0,
+};
+jest.mock("nido-geo", () => ({
+  isAvailable: () => true,
+  hasCompass: () => true,
+  addHeadingListener: (cb: never) => {
+    mockGeo.headingCb = cb as never;
+    return { remove: () => {} };
+  },
+  startHeading: () => {
+    mockGeo.startHeadingCalls += 1;
+  },
+  stopHeading: () => {},
+  addLocationListener: () => ({ remove: () => {} }),
+  addGpsStatusListener: () => ({ remove: () => {} }),
+  startLocation: () => "started",
+  stopLocation: () => {},
+  isGpsEnabled: () => true,
+  declination: () => 0,
+  openLocationSettings: () => {},
+}));
+
+const { useGeo } = require("./useGeo");
+
+describe("useGeo · M-113 (suelo de la brújula)", () => {
+  it("los eventos que no mueven el rumbo suavizado 0,5° no fijan estado; uno grande sí", async () => {
+    (AppState as { currentState: string }).currentState = "active";
+    const hook = await renderHook(() => useGeo(true));
+    expect(mockGeo.headingCb).toBeTruthy();
+    const fire = async (deg: number) => {
+      await act(async () => {
+        mockGeo.headingCb?.({ magneticDeg: deg, accuracy: "high" });
+      });
+    };
+    await fire(100);
+    const primero = hook.result.current.heading;
+    expect(primero?.magneticDeg).toBeCloseTo(100, 5);
+    // Ruido: el suavizado (alfa 0,25) se mueve ~0,025°: sin estado nuevo.
+    await fire(100.1);
+    await fire(99.9);
+    expect(hook.result.current.heading).toBe(primero);
+    // Un giro de verdad supera el suelo y pinta.
+    await fire(140);
+    expect(hook.result.current.heading).not.toBe(primero);
+    expect(hook.result.current.heading?.magneticDeg).toBeGreaterThan(105);
+    await hook.unmount();
+  });
+});

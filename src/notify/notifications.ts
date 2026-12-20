@@ -197,6 +197,12 @@ export async function scheduleReminderNotification(
   at: Date,
   repeat?: "day" | "week" | "month" | "year" | null
 ): Promise<boolean> {
+  // S11: una fecha inválida no se rechaza sola en ninguna comparación
+  // (NaN < x es falso): sin esta puerta, el aviso se «programaba» con
+  // un disparador imposible y el anterior quedaba cancelado.
+  if (!Number.isFinite(at.getTime())) {
+    return false;
+  }
   // FIX 2026-10-09 (N4): rechazar fechas pasadas. Un trigger DATE en el
   // pasado tiene comportamiento indefinido según el backend. Un aviso que
   // se repite no tiene «pasado»: solo importan su hora y su día.
@@ -282,6 +288,31 @@ export function reminderTrigger(at: Date, repeat?: "day" | "week" | "month" | "y
     date: at,
     channelId: "nido-reminders",
   };
+}
+
+/**
+ * S7: cancela TODOS los avisos de recordatorio programados. Lo usa
+ * la restauración de un respaldo: los avisos que suenan son los de
+ * la base que se acaba de sustituir, con sus textos y sus horas;
+ * los de la base restaurada los vuelve a programar el arranque.
+ * De mejor esfuerzo: sin módulo o sin permiso, no hay nada que
+ * cancelar que se pueda alcanzar.
+ */
+export async function cancelAllReminderNotifications(): Promise<void> {
+  try {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    for (const n of all) {
+      if (n.identifier.startsWith(REMINDER_PREFIX)) {
+        try {
+          await Notifications.cancelScheduledNotificationAsync(n.identifier);
+        } catch {
+          // Uno que no se deja cancelar no frena a los demás.
+        }
+      }
+    }
+  } catch {
+    // Sin módulo de avisos: nada programado que cancelar.
+  }
 }
 
 /** Cancela el aviso programado de un recordatorio. */

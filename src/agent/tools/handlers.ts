@@ -35,7 +35,7 @@ import {
   classifyOpenAppTarget,
   type OpenAppRejectReason,
 } from "./externalLink";
-import { evaluateExpression, formatNumber, isApproximate } from "./calc";
+import { CalcError, evaluateExpression, formatNumber, isApproximate } from "./calc";
 import { convertUnits, ConvertError, validUnits } from "./convert";
 import { loadSkill, listSkills } from "../skills/registry";
 import { analyzeTable } from "./analyze";
@@ -909,6 +909,36 @@ export function buildToolHandlers(opts?: {
 // Los módulos nativos se importan de forma diferida: solo se cargan cuando
 // la herramienta se usa de verdad, no al arrancar el chat.
 
+// I-11: el error de la calculadora se dice en el idioma de la
+// interfaz, por el código del CalcError; antes se concatenaba su
+// mensaje fijo en español tras el prefijo traducido y el error
+// salía mezclado. El detalle (el literal que falló) se interpola.
+export function calcErrorText(e: unknown): string {
+  if (e instanceof CalcError && e.code) {
+    const d = e.detail ?? "";
+    switch (e.code) {
+      case "sqrtNegative": return L("la raíz cuadrada de un número negativo no existe", "the square root of a negative number doesn't exist", "a raiz quadrada de um número negativo não existe");
+      case "lnNonPositive": return L("el logaritmo natural de un número no positivo no existe", "the natural logarithm of a non-positive number doesn't exist", "o logaritmo natural de um número não positivo não existe");
+      case "logNonPositive": return L("el logaritmo de un número no positivo no existe", "the logarithm of a non-positive number doesn't exist", "o logaritmo de um número não positivo não existe");
+      case "malformedNumber": return L(`número malformado cerca de «${d}»`, `malformed number near "${d}"`, `número malformado perto de «${d}»`);
+      case "invalidNumber": return L(`número inválido «${d}»`, `invalid number "${d}"`, `número inválido «${d}»`);
+      case "disallowedChar": return L(`carácter no permitido: «${d}»`, `character not allowed: "${d}"`, `caractere não permitido: «${d}»`);
+      case "incompleteExpr": return L("expresión incompleta", "incomplete expression", "expressão incompleta");
+      case "trailingSymbols": return L("sobran símbolos al final de la expresión", "there are extra symbols at the end of the expression", "sobram símbolos no final da expressão");
+      case "divByZero": return L("división entre cero", "division by zero", "divisão por zero");
+      case "modByZero": return L("módulo entre cero", "modulo by zero", "módulo por zero");
+      case "unclosedParen": return L("falta cerrar un paréntesis", "a closing parenthesis is missing", "falta fechar um parêntese");
+      case "needsParens": return L(`«${d}» necesita paréntesis: ${d}(x)`, `"${d}" needs parentheses: ${d}(x)`, `«${d}» precisa de parênteses: ${d}(x)`);
+      case "unknownName": return L(`función o constante desconocida: «${d}»`, `unknown function or constant: "${d}"`, `função ou constante desconhecida: «${d}»`);
+      case "malformedExpr": return L("expresión malformada", "malformed expression", "expressão malformada");
+      case "emptyExpr": return L("expresión vacía", "empty expression", "expressão vazia");
+      case "tooLong": return L("expresión demasiado larga", "expression too long", "expressão longa demais");
+      case "nonFinite": return L("resultado no finito", "non-finite result", "resultado não finito");
+    }
+  }
+  return e instanceof Error ? e.message : String(e);
+}
+
 const calculateHandler: ToolHandler = async (args) => {
   const expr = String(args.expression ?? "").trim();
   if (!expr) return L("Error: falta la expresión a calcular.", "Error: the expression to calculate is missing.", "Erro: falta a expressão a calcular.");
@@ -916,7 +946,7 @@ const calculateHandler: ToolHandler = async (args) => {
     const value = evaluateExpression(expr);
     return `${expr} ${isApproximate(value) ? "≈" : "="} ${formatNumber(value)}`;
   } catch (e) {
-    return `${L("No pude calcular eso: ", "I couldn't calculate that: ", "Não consegui calcular isso: ")}${e instanceof Error ? e.message : String(e)}`;
+    return `${L("No pude calcular eso: ", "I couldn't calculate that: ", "Não consegui calcular isso: ")}${calcErrorText(e)}`;
   }
 };
 
@@ -1149,12 +1179,12 @@ export async function searchPhoneContacts(query: string): Promise<ContactSearchR
       o?: { name?: string; limit?: number },
     ) => Promise<any[]>;
     // 1) Filtro nativo por nombre (rápido, sin leer toda la agenda).
-    let matches = filterContacts(await getAllDetails(fields, { name: q, limit: 25 }), q);
+    let matches = filterContacts(await getAllDetails(fields, { name: q, limit: 25 }), q, 5, L("(sin nombre)", "(no name)", "(sem nome)"));
     // 2) Sin resultados: el filtro nativo distingue acentos ("Ruben" ≠
     //    "Rubén") y no busca por número. Se lee nombre+teléfonos y se filtra
     //    aquí, en el teléfono; solo salen como mucho 5 coincidencias.
     if (matches.length === 0) {
-      matches = filterContacts(await getAllDetails(fields, { limit: 5000 }), q);
+      matches = filterContacts(await getAllDetails(fields, { limit: 5000 }), q, 5, L("(sin nombre)", "(no name)", "(sem nome)"));
     }
     return { ok: true, matches };
   } catch (e) {

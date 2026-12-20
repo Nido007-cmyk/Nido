@@ -79,6 +79,7 @@
       "yellowDeviceQ8": "Neste aparelho funciona com memória de conversa comprimida: {{ctx}} de {{max}} tokens"
     },
     "downloadingAsset": "Baixando",
+    "verifyingAsset": "Verificando",
     "eta": "Tempo restante: {{eta}}",
     "retryDownload": "Tentar baixar de novo",
     "downloadAsset": "Baixar recurso",
@@ -663,14 +664,17 @@
         "silence": "Não estou te ouvindo, então vou encerrar a conversa.",
         "needsTap": "Isto precisa de um toque na tela, então vou encerrar a conversa.",
         "failed": "Não consegui responder, então vou encerrar a conversa.",
-        "micDenied": "Sem permissão para usar o microfone não consigo te ouvir."
+        "micDenied": "Sem permissão para usar o microfone não consigo te ouvir.",
+        "micDeniedSettings": "Sem permissão para usar o microfone não consigo te ouvir. Você pode ativá-la nas configurações do app.",
+        "listenFailed": "Não consegui te ouvir direito, então vou encerrar a conversa."
       }
     },
     "voiceNotice": {
       "noMemory": "Lido com a voz do sistema: agora não havia memória livre para a voz NIDO. Fechar outros apps ajuda.",
       "suspended": "A voz NIDO falhou duas vezes, então a voz do sistema lê até você reiniciar o NIDO.",
       "failed": "A voz NIDO não abriu desta vez, então a voz do sistema leu.",
-      "noVoice": "Você não tem a voz NIDO deste idioma, então a voz do sistema leu. Você pode baixá-la em Voz."
+      "noVoice": "Você não tem a voz NIDO deste idioma, então a voz do sistema leu. Você pode baixá-la em Voz.",
+      "unreadable": "A voz NIDO não conseguiu ler este texto, talvez pelo idioma, então leu a voz do sistema."
     }
   },
   "aboutScreen": {
@@ -1371,7 +1375,9 @@
     "fallbackTitle": "O Whisper não conseguiu com este ditado",
     "fallbackMessage": "Segue o reconhecedor do Android do telefone: diga de novo. Se o Whisper falhar duas vezes seguidas, o ditado usará o Android diretamente até a próxima versão do app.",
     "fallbackMemoryTitle": "Não há memória para transcrever com o Whisper",
-    "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). Segue o reconhecedor do Android do telefone: diga de novo."
+    "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). Segue o reconhecedor do Android do telefone: diga de novo.",
+    "micDeniedTitle": "Falta a permissão de microfone",
+    "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-la nas configurações do app."
   },
   "tasks": {
     "approvalTitle": "Solicitação de tarefa",
@@ -1422,6 +1428,9 @@
     "privateHelloOnlyDesc": "Ao chamar, seu telefone nunca diz às claras quem você é: não chama contatos com um NIDO antigo (anterior à 0.1.49) nem dispositivos que não são seus contatos. Vem ativada; se você a desativar, poderá chamar também quem não atualizou. Se você a ativar aqui por conta própria, ela também deixa de responder às saudações às claras que chegarem.",
     "recoveredTitle": "Ajustes redefinidos",
     "recoveredNotice": "Suas configurações estavam danificadas e voltaram aos padrões de fábrica. Por segurança, as ferramentas do agente ficam desligadas até que você as revise nos Ajustes, nas permissões do agente.",
+    "versionTitle": "Ajustes de uma versão mais nova",
+    "versionNotice": "Seus ajustes foram salvos por uma versão mais nova do NIDO e esta versão não consegue lê-los. O app continua com os padrões de fábrica e os seus dados não são tocados: se você voltar para a versão mais nova, os seus ajustes ainda estarão lá. Se preferir ficar nesta versão, você pode redefinir os ajustes e começar do zero.",
+    "versionReset": "Redefinir ajustes",
     "specTitle": "Rascunho para o Qwen2.5-7B (experimental)",
     "specDesc": "Um modelo pequeno (Qwen2.5-0.5B, que precisa estar baixado) propõe tokens e o Qwen2.5-7B os confere de uma vez. O modelo grande decide cada token, então a qualidade não muda. A velocidade não é garantida: nos nossos testes subiu muito em texto bem previsível (listas, números) e quase nada em texto normal. Vale na próxima vez que o modelo carregar e só se couber na memória sem tirar contexto."
   },
@@ -2167,6 +2176,20 @@
               "Lá embaixo, «$t(guideLibrary.open)» abre qualquer guia dos pacotes instalados, inteiro, como um documento."
             ],
             "tip": "Ler um guia não usa internet nem carrega o modelo de IA: funciona mesmo antes de você baixar algum."
+          },
+          {
+            "id": "maps",
+            "title": "Mapa e bússola",
+            "what": "Um mapa da sua região que vive no telefone: você baixa uma vez e ele funciona sem conexão, com a sua posição do GPS e os lugares de ajuda marcados. Sua posição nunca é enviada nem guardada.",
+            "steps": [
+              "Abra o menu no chat e toque em «$t(chatScreen.drawerItems.map)». Se você ainda não tem nenhum mapa, o GPS e a bússola já funcionam; o mapa em si chega com um download.",
+              "Mais abaixo nessa mesma tela, o cartão «$t(mapScreen.packs.title)» baixa um mapa uma única vez, com o tamanho dele. O que cobre onde você está diz isso, e um mapa baixado se abre com «$t(mapScreen.packs.use)».",
+              "A legenda fica na mesma tela: desça além do mapa e do cartão da bússola e você encontra o cartão «$t(mapScreen.legend.title)». Ele diz o que significa cada marca: o ponto azul é você e para onde está virado, o aro vermelho é o lugar para onde você vai, e cada tipo de lugar (hospital, farmácia, água…) vem com o desenho que o mapa dá a ele. Nos mapas de versões anteriores os pontos só têm cor, e o próprio cartão diz isso.",
+              "Abaixo do mapa, «$t(mapScreen.places.title)» lista os pontos de ajuda mais próximos por tipo, cada um com a distância e a direção. Toque em «$t(mapScreen.places.go)» em um deles e o cartão de guia se abre no topo da tela.",
+              "O cartão de guia mostra uma seta grande que gira com a bússola e a distância que falta e, quando o mapa traz a rede de ruas, as viradas rua a rua: escolha «$t(mapScreen.route.mode.foot)» ou «$t(mapScreen.route.mode.car)» e, se quiser, ligue «$t(mapScreen.route.voice)» para ouvi-las. «$t(mapScreen.guide.show)» centraliza o lugar no mapa e «$t(mapScreen.guide.stop)» encerra o guia.",
+              "Você também pode buscar no campo no topo da tela (um tipo de lugar, um nome ou uma rua) ou manter pressionado um ponto do mapa para ir até lá. Quando o mapa não traz a rede de ruas, a seta guia você em linha reta e o cartão diz isso."
+            ],
+            "tip": "As distâncias da lista de lugares são em linha reta: para chegar, siga as ruas desenhadas no mapa. A rosa da bússola fica no canto do mapa, e «$t(mapScreen.action.recenter)» leva você de volta à sua posição."
           }
         ]
       },
@@ -2830,6 +2853,7 @@
       "arrived": "Você está em {{name}}.",
       "noFixShort": "Esperando o GPS localizar você.",
       "noFix": "Indo para {{name}}. Esperando o GPS localizar você.",
+      "stale": "Sua posição não está atualizada. A orientação aguarda o GPS localizar você de novo.",
       "a11y": "Indo para {{name}}: a {{distance}}, direção {{cardinal}}.",
       "show": "Ver no mapa",
       "stop": "Encerrar"

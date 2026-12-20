@@ -72,16 +72,24 @@ class DownloadWakeLockModule : Module() {
       pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG).apply { setReferenceCounted(false) }
     }.also { wakeLock = it }
     // Timeout is a backstop only; JS releases it when the download settles.
-    if (!lock.isHeld) lock.acquire(MAX_HOLD_MS)
+    // La decisión (adquirir solo si no está sujeto: el lock no es
+    // reference-counted) es de WakeLockCore, probada en JVM.
+    when (val plan = WakeLockCore.planAcquire(lock.isHeld)) {
+      is WakeLockCore.AcquirePlan.Acquire -> lock.acquire(plan.timeoutMs)
+      WakeLockCore.AcquirePlan.None -> Unit
+    }
     return true
   }
 
   private fun release() {
-    wakeLock?.let { if (it.isHeld) it.release() }
+    val lock = wakeLock ?: return
+    if (WakeLockCore.planRelease(lock.isHeld) == WakeLockCore.ReleasePlan.RELEASE) {
+      lock.release()
+    }
   }
 
   companion object {
-    const val TAG = "NIDO:ModelDownload"
-    const val MAX_HOLD_MS = 6L * 60 * 60 * 1000
+    const val TAG = WakeLockCore.TAG
+    const val MAX_HOLD_MS = WakeLockCore.MAX_HOLD_MS
   }
 }

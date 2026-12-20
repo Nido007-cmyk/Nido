@@ -112,6 +112,46 @@ const SUITES = [
     main: "expo.modules.nidogeo.NidoGeoCoreCheckKt",
     args: [],
   },
+  {
+    // H-M5: las decisiones del motor de avisos (programar, al sonar
+    // la alarma, alarma exacta y las tablas de expo), extraídas a su
+    // núcleo sin Android; NotifyEngine delega en él.
+    name: "check-notify-engine",
+    sources: [
+      "modules/nido-notify/android/src/main/java/expo/modules/nidonotify/NotifyEngineCore.kt",
+      "modules/nido-notify/jvm-check/NotifyEngineCoreCheck.kt",
+    ],
+    main: "expo.modules.nidonotify.NotifyEngineCoreCheckKt",
+    args: [],
+  },
+  {
+    // H-M6: la glue PQC (el códec hex de NidoPqcHex y el contrato
+    // null de NidoPqc sin la librería nativa). Los vectores del KEM
+    // se contraprueban contra el C en pqc.yml, no aquí. NidoPqc.kt
+    // compila en JVM: su available se inicializa en try/catch y
+    // queda false sin la .so, que es el estado que se fija.
+    name: "check-pqc",
+    sources: [
+      "modules/nido-p2p/android/src/main/java/expo/modules/nidop2p/NidoPqcHex.kt",
+      "modules/nido-p2p/android/src/main/java/expo/modules/nidop2p/NidoPqc.kt",
+      "modules/nido-p2p/jvm-check/NidoPqcCheck.kt",
+    ],
+    main: "expo.modules.nidop2p.NidoPqcCheckKt",
+    args: [],
+  },
+  {
+    // H-M8: la máquina del lock compartido (transición 0↔1, no
+    // contada) y la tabla de contrato de los dos servicios en
+    // primer plano. La cuenta por activo vive en TS con su
+    // batería; el arranque real de los servicios es aparato.
+    name: "check-wakelock-core",
+    sources: [
+      "modules/download-wake-lock/android/src/main/java/expo/modules/downloadwakelock/WakeLockCore.kt",
+      "modules/download-wake-lock/jvm-check/WakeLockCoreCheck.kt",
+    ],
+    main: "expo.modules.downloadwakelock.WakeLockCoreCheckKt",
+    args: [],
+  },
 ];
 
 let failed = false;

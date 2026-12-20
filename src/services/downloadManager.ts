@@ -53,6 +53,19 @@ export interface DownloadState {
   speedBytesPerSec?: number;
   etaSeconds?: number;
   /**
+   * D-14: which stage the live progress belongs to. ModelManager emits
+   * "verifying" progress events whose byte counts are HASHED bytes
+   * (0..size), not downloaded bytes. Without the phase, this state folded
+   * them into bytesWritten/progress: the bar restarted from zero during
+   * verification and the setup wizard summed hashed bytes as if they
+   * were downloaded bytes. While phase is "verifying", bytesWritten and
+   * progress stay at the completed download and the verification carries
+   * its own progress in verifyProgress.
+   */
+  phase?: "downloading" | "verifying";
+  /** 0..1 of the verification (hashing) pass; only while phase is "verifying". */
+  verifyProgress?: number;
+  /**
    * Meta #3 ("hope is not a strategy"): automatic retry state. When a
    * TRANSIENT failure occurs and auto-retries remain, the manager waits
    * `nextRetryInSeconds` (counted down live) then retries by itself —
@@ -94,6 +107,35 @@ function clearAutoRetry(assetId: string) {
   if (c) clearInterval(c);
   autoRetryCountdowns.delete(assetId);
   autoRetryAttempts.delete(assetId);
+}
+
+// D-09 (auditoría 2026-12-19): the wake lock belongs to the whole
+// retry CHAIN, not to each attempt. It used to be taken per
+// attempt and released in that attempt's finally, so during the
+// auto-retry backoff the count dropped to 0 and the keep-alive
+// foreground service stopped — on Android 12+ the process can be
+// frozen or killed during exactly that wait, and the scheduled
+// retry never fires. Now the first attempt of a chain takes the
+// lock, retries reuse it, and it is released exactly once, when
+// the chain ends: success, final failure, or an external
+// termination (cancel all / discard / reset). The release
+// functions in downloadWakeLock are idempotent and counted, and
+// releasing an id that holds nothing is a no-op here by
+// construction (the map entry is deleted before calling it).
+const chainWakeLocks = new Map<string, () => void>();
+
+function holdChainWakeLock(assetId: string) {
+  if (!chainWakeLocks.has(assetId)) {
+    chainWakeLocks.set(assetId, holdWakeLockForDownload(assetId));
+  }
+}
+
+function releaseChainWakeLock(assetId: string) {
+  const release = chainWakeLocks.get(assetId);
+  if (release) {
+    chainWakeLocks.delete(assetId);
+    release();
+  }
 }
 
 const modelManager = new ModelManager();
@@ -145,6 +187,9 @@ export function listDownloadStates(): Array<{ assetId: string; state: DownloadSt
  */
 export function resetDownloadState(): void {
   for (const id of Array.from(autoRetryTimers.keys())) clearAutoRetry(id);
+  // D-09: a reset forgets every chain — its wake locks go too,
+  // or the native keep-alive would outlive the state it serves.
+  for (const id of Array.from(chainWakeLocks.keys())) releaseChainWakeLock(id);
   state.clear();
   inFlight.clear();
   inFlightAssets.clear();
@@ -177,6 +222,10 @@ export async function cancelAllDownloads(): Promise<void> {
     }
     // Auditoría 2026-12-15 (MF10): sin reintento automático tras el borrado.
     clearAutoRetry(id);
+    // D-09: the chain is dead — its wake lock goes with it (the
+    // settle above may have scheduled a last retry and kept the
+    // lock; the clearAutoRetry above killed that retry).
+    releaseChainWakeLock(id);
     try {
       if (asset) {
         await modelManager.deletePartialDownload(asset);
@@ -245,11 +294,44 @@ export async function discardPartialDownload(asset: CatalogModel): Promise<void>
   // primer clearAutoRetry: la descarga descartada volvía sola. Se borra
   // otra vez una vez asentado el intento viejo.
   clearAutoRetry(asset.id);
+  // D-09: same point as the second clearAutoRetry — the chain is
+  // dead, so its wake lock is released here too.
+  releaseChainWakeLock(asset.id);
   await modelManager.deletePartialDownload(asset);
   const record = await getInstallRecord(asset.id).catch(() => null);
   if (record && record.status !== "installed") {
     await clearInstallRecord(asset.id).catch(() => {});
   }
+  inFlight.delete(asset.id);
+  inFlightAssets.delete(asset.id);
+  state.delete(asset.id);
+  downloadTimestamps.delete(asset.id);
+  notify();
+}
+
+/**
+ * D-08: the ONE path for deleting a downloaded model. The screens used to
+ * call ModelManager.deleteModel directly: a download still in flight kept
+ * writing to the file being deleted (and could re-create it), and a
+ * transient failure's auto-retry brought the "deleted" download back on
+ * its own. Same cancel-wait-clear sequence as discardPartialDownload,
+ * then the model file itself is deleted and every trace of download
+ * state for the asset goes with it.
+ */
+export async function deleteDownloadedModel(asset: CatalogModel): Promise<void> {
+  clearAutoRetry(asset.id);
+  const stale = inFlight.get(asset.id);
+  await modelManager.signalCancelDownload(asset);
+  if (stale) {
+    await stale.catch(() => {}); // silencio-justificado: el intento cancelado ya asentó su error en el estado; aquí solo se espera a que termine de asentarse
+  }
+  // Same MF10 lesson as discardPartialDownload: the cancelled attempt's
+  // own catch can schedule an auto-retry AFTER the first clearAutoRetry.
+  clearAutoRetry(asset.id);
+  // D-09: the chain is dead here too, so its wake lock goes with it
+  // (deleting during an auto-retry wait used to keep the screen lock).
+  releaseChainWakeLock(asset.id);
+  await modelManager.deleteModel(asset);
   inFlight.delete(asset.id);
   inFlightAssets.delete(asset.id);
   state.delete(asset.id);
@@ -312,12 +394,39 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
     bytesExpected: asset.sizeBytes,
     speedBytesPerSec: 0,
     etaSeconds: 0,
+    phase: "downloading",
   });
   notify();
 
-  const releaseWakeLock = holdWakeLockForDownload(asset.id);
+  // D-09: the chain takes the wake lock once (a retry attempt
+  // finds it already held and reuses it); it is released where
+  // the chain ends, below — never in this attempt's finally.
+  holdChainWakeLock(asset.id);
   const promise = modelManager
     .downloadCatalogModel(asset, (p: DownloadProgress) => {
+      if (p.phase === "verifying") {
+        // D-14: verification re-reads the whole file to hash it, so its
+        // byte counts are hashed bytes, not network bytes. The download
+        // itself is complete: keep bytesWritten/progress at the full
+        // size (no surface restarts the bar, and the setup wizard's sum
+        // of downloaded bytes stays honest), no download speed/ETA is
+        // computed from hashing, and the verification carries its own
+        // progress under its phase.
+        state.set(asset.id, {
+          downloading: true,
+          progress: 1,
+          error: null,
+          bytesWritten: p.totalBytesExpectedToWrite,
+          bytesExpected: p.totalBytesExpectedToWrite,
+          speedBytesPerSec: 0,
+          etaSeconds: 0,
+          phase: "verifying",
+          verifyProgress:
+            p.totalBytesExpectedToWrite > 0 ? p.totalBytesWritten / p.totalBytesExpectedToWrite : 0,
+        });
+        notify();
+        return;
+      }
       const progress = p.totalBytesExpectedToWrite > 0 ? p.totalBytesWritten / p.totalBytesExpectedToWrite : 0;
       const ts = downloadTimestamps.get(asset.id);
       const currentTime = Date.now();
@@ -350,11 +459,13 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
         bytesExpected: p.totalBytesExpectedToWrite,
         speedBytesPerSec,
         etaSeconds,
+        phase: "downloading",
       });
       notify();
     })
     .then(() => {
       clearAutoRetry(asset.id);
+      releaseChainWakeLock(asset.id);
       state.set(asset.id, {
         downloading: false,
         progress: 1,
@@ -422,6 +533,7 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
       }
       // Final failure: retries exhausted, non-transient, or unknown error.
       clearAutoRetry(asset.id);
+      releaseChainWakeLock(asset.id);
       state.set(asset.id, {
         downloading: false,
         progress: 0,
@@ -439,7 +551,9 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
       downloadTimestamps.delete(asset.id);
     })
     .finally(() => {
-      releaseWakeLock();
+      // D-09: the wake lock is NOT released here — it belongs to
+      // the chain (see holdChainWakeLock), and a transient failure
+      // continues the chain into its backoff with the lock held.
       inFlight.delete(asset.id);
       inFlightAssets.delete(asset.id);
       notify();

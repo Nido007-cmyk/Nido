@@ -914,10 +914,17 @@ export function scoreMemoryFacts(mem: MemoryQueryData, question: string): Memory
   // testigo de ADV2): sin el plegado aquí, la sonda de la puerta no ve
   // el término «mamá» y la forma fusionada no entra pese a tener el
   // hecho guardado. Idempotente sobre texto ya des-fusionado.
-  const tokens = fold(unfuseMi(question))
-    .split(/[^a-z0-9]+/)
-    // >= 3: «car» y «cor» son términos de búsqueda reales en EN/PT.
-    .filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+  // I-04: los términos se deduplican. Un término repetido en la
+  // pregunta («¿y el perro? ¿qué perro?») sumaba una vez por
+  // aparición y contaba doble en tokenCount, así que una sola
+  // palabra real pasaba las dos puertas (score >= 2, o score == 1
+  // con «un único término») como si fueran dos distintas.
+  const tokens = [...new Set(
+    fold(unfuseMi(question))
+      .split(/[^a-z0-9]+/)
+      // >= 3: «car» y «cor» son términos de búsqueda reales en EN/PT.
+      .filter((w) => w.length >= 3 && !STOPWORDS.has(w)),
+  )];
   let best: { content: string; score: number } | null = null;
   for (const f of mem.facts) {
     const fc = fold(f.content);

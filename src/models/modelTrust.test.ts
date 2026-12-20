@@ -581,4 +581,57 @@ describe("packs desactualizados (0.1.57)", () => {
     // A local pack (built by the user, no catalog size) opens as before.
     expect(await packFileState({ ...oldPack, id: "local-x", sizeBytes: 0, sha256: "" })).toBe("current");
   });
+
+  // PC-02-M: «current» ya no se decide por tamaño. Un fichero del
+  // tamaño exacto con los bytes cambiados (podredumbre, una copia
+  // restaurada a mano, otro SQLite del mismo peso) se servía como
+  // el pack verificado sin comprobar un solo byte tras la descarga.
+  it("PC-02-M: un pack del tamaño exacto con los bytes cambiados y sin prueba es inutilizable", async () => {
+    const { packFileState } = await import("./modelTrust");
+    const tampered = OLD_PACK.slice();
+    tampered[123] ^= 0xff; // mismo tamaño, otro contenido
+    hoisted.writeFile(packPath, tampered, 4242);
+    const readsBefore = hoisted.base64Reads.length;
+    expect(await packFileState(oldPack)).toBe("unusable");
+    // La puerta lo comprobó de verdad: hubo lectura para hashear.
+    expect(hoisted.base64Reads.length).toBeGreaterThan(readsBefore);
+  });
+
+  it("PC-02-M: los bytes buenos sin diario se acreditan hasheando una vez y el diario adopta la prueba", async () => {
+    const { packFileState } = await import("./modelTrust");
+    hoisted.writeFile(packPath, OLD_PACK.slice(), 4242);
+    expect(await packFileState(oldPack)).toBe("current");
+    const readsAfterFirst = hoisted.base64Reads.length;
+    expect(readsAfterFirst).toBeGreaterThan(0);
+    // La segunda apertura va por la vía rápida (diario + mtime): sin re-hash.
+    expect(await packFileState(oldPack)).toBe("current");
+    expect(hoisted.base64Reads.length).toBe(readsAfterFirst);
+  });
+
+  it("PC-02-M: tras una instalación verificada, la vía rápida no vuelve a hashear", async () => {
+    const { packFileState } = await import("./modelTrust");
+    await installOld();
+    resetInstallReconcileForTests();
+    hoisted.base64Reads.length = 0;
+    expect(await packFileState(oldPack)).toBe("current");
+    expect(hoisted.base64Reads.length).toBe(0);
+  });
+
+  it("PC-02-M: un pack reescrito tras instalar (mtime nueva) se re-hashea: bueno abre, cambiado no", async () => {
+    const { packFileState } = await import("./modelTrust");
+    await installOld();
+    resetInstallReconcileForTests();
+    hoisted.writeFile(packPath, OLD_PACK.slice(), 7777); // mismos bytes, otra mtime
+    expect(await packFileState(oldPack)).toBe("current");
+    const tampered = OLD_PACK.slice();
+    tampered[7] ^= 0xff;
+    hoisted.writeFile(packPath, tampered, 8888); // otros bytes, otra mtime
+    expect(await packFileState(oldPack)).toBe("unusable");
+  });
+
+  it("PC-02-M: un pack de catálogo sin SHA-256 declarado no se sirve (falla cerrada, como los modelos)", async () => {
+    const { packFileState } = await import("./modelTrust");
+    hoisted.writeFile(packPath, OLD_PACK.slice(), 4242);
+    expect(await packFileState({ ...oldPack, sha256: "" })).toBe("unusable");
+  });
 });

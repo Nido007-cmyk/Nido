@@ -17,6 +17,7 @@ import {
   listReminders,
   snapshot as memorySnapshot,
 } from "../agent/memory/memoryStore";
+import { dateWithReminderClock } from "../agent/memory/reminderRepeat";
 import {
   initNotifications,
   notifyNow,
@@ -93,6 +94,41 @@ export function briefingFactsLine(n: number, lang: "es" | "en" | "pt"): string {
  *    (0.1.60: opcional y apagado por defecto); si no, lo quita.
  */
 export async function runStartupRoutines(): Promise<void> {
+  // S14: antes de tocar ninguna base, el barrido de la restauración
+  // interrumpida: si el proceso murió entre los dos renombrados de
+  // una restauración, las bases quedaron de épocas distintas y este
+  // arranque las devuelve a la pareja de antes en vez de arrancar
+  // sobre la mezcla. Nunca bloquea el arranque: si no puede, la
+  // comprobación de salud de la interfaz ofrece la vuelta atrás.
+  try {
+    const { resolveInterruptedRestore } = await import("../security/backup");
+    await resolveInterruptedRestore();
+  } catch {
+    // El barrido nunca impide arrancar.
+  }
+
+  // S15 (V-13): el barrido de WAV de dictado también al arrancar.
+  // Hasta ahora solo corría al empezar el próximo dictado: un
+  // proceso muerto grabando dejaba el audio en claro en la caché
+  // hasta entonces. Nunca bloquea el arranque.
+  try {
+    const { sweepDictationWavs } = await import("../voice/VoiceInput");
+    await sweepDictationWavs();
+  } catch {
+    // La higiene nunca impide arrancar.
+  }
+
+  // S18: el borrado pendiente del portapapeles secreto se retoma
+  // al arrancar: si el proceso murió antes del plazo, el secreto
+  // copiado no se queda en el portapapeles para siempre. Nunca
+  // bloquea el arranque.
+  try {
+    const { resumePendingSecretClearNow } = await import("../utils/secretClipboard");
+    await resumePendingSecretClearNow();
+  } catch {
+    // La higiene nunca impide arrancar.
+  }
+
   const notifyOk = await initNotifications();
 
   try {
@@ -141,12 +177,27 @@ export async function runStartupRoutines(): Promise<void> {
   // 0.1.32: los repetidos se vuelven a programar al arrancar (mismo
   // identificador, así que no se duplican). Cubre un aviso que no se pudo
   // programar al crearlo y una copia de seguridad recién restaurada.
+  // S7: los de una sola vez con fecha futura también se reprograman:
+  // hasta ahora solo entraban si la migración de motor de la 0.1.96
+  // estaba pendiente, así que un aviso de una vez que no se pudo
+  // programar al crearlo (o que llega con un respaldo restaurado, cuyas
+  // alarmas se cancelan al restaurar) no volvía nunca. Los ya vencidos
+  // no entran aquí: los trata el bloque de vencidos de arriba.
   if (notifyOk) {
     try {
       const pending = await listReminders(200);
+      const nowMs = Date.now();
       for (const r of pending) {
-        if (r.repeat && r.due_at) {
-          await scheduleReminderNotification(r.id, r.text, new Date(r.due_at), r.repeat);
+        if (!r.due_at) continue;
+        if (r.repeat) {
+          // S8: el disparador se construye con la hora del reloj
+          // pedida (minute_of_day), no con la hora local que el
+          // instante due_at tenga en la zona actual: tras un cambio
+          // de zona, el aviso se quedaba en otra hora del reloj
+          // mientras la lista seguía enseñando la pedida.
+          await scheduleReminderNotification(r.id, r.text, dateWithReminderClock(new Date(r.due_at), r.minute_of_day), r.repeat);
+        } else if (new Date(r.due_at).getTime() > nowMs) {
+          await scheduleReminderNotification(r.id, r.text, new Date(r.due_at), null);
         }
       }
     } catch {

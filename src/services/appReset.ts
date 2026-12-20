@@ -90,6 +90,9 @@ export const DOC_LEFTOVER_FILES = new Set([
   //   «tus ajustes estaban dañados» (clearSettings ya lo borra
   //   también en su capa; aquí queda inventariado y verificado).
   "settings-recovered.json",
+  // - El marcador durable de «ajustes de una versión más nueva»
+  //   (S16): la misma razón que el de recuperación.
+  "settings-version.json",
   // - El registro del CrashGuard del motor (programa bounty, tanda
   //   3): conteo de choques y factor en curso. Su copia en memoria se
   //   olvida en el paso 3 (resetCrashGuardMemory), como la de los

@@ -19,6 +19,7 @@ Sale 0 con «check-map-pack-builder: PASS».
 
 from __future__ import annotations
 
+import importlib.util
 import io
 import json
 import math
@@ -86,6 +87,45 @@ def check_west_bbox(tmp: str) -> None:
         check(res.returncode == 0, f"--bbox con longitud oeste ({form[0]}) falla: {res.stderr.strip()[-200:]}")
         if res.returncode == 0:
             check(json.loads(res.stdout)["map_bounds"][0] == -0.02, "--bbox con longitud oeste pierde el signo")
+
+
+def check_preflight_sur(tmp: str) -> None:
+    """M-101: el preflight acepta su CLI desde cualquier llamante: con
+    latitud sur (y longitud oeste) en forma separada, como el flujo
+    pasa --center, no muere con «expected one argument»; y la forma
+    del flujo de hoy para Tucson (centro norte separado, --bbox con
+    «=») queda intacta tras la reescritura."""
+    pre = os.path.join(ROOT, "scripts", "map-pack-preflight.py")
+    spec = importlib.util.spec_from_file_location("map_pack_preflight", pre)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    junta = getattr(mod, "junta_valores_negativos", None)
+    check(junta is not None, "al preflight le falta la reescritura de valores negativos (M-101)")
+    if junta is None:
+        return
+    check(
+        junta(["--center", "-33.4,-70.6"]) == ["--center=-33.4,-70.6"],
+        "el preflight no junta un --center con latitud sur",
+    )
+    check(
+        junta(["--bbox", "-70.7,-33.5,-70.6,-33.4"]) == ["--bbox=-70.7,-33.5,-70.6,-33.4"],
+        "el preflight no junta un --bbox del hemisferio sur",
+    )
+    check(
+        junta(["--bbox=-111.2,32.0,-110.8,32.4", "--center", "32.2217,-110.9742"])
+        == ["--bbox=-111.2,32.0,-110.8,32.4", "--center=32.2217,-110.9742"],
+        "la reescritura del preflight toca la invocación del flujo de hoy",
+    )
+    # Nivel de parseo, de punta a punta: con la muestra inexistente el
+    # script ya no puede morir en argparse; muere después, al abrirla.
+    res = subprocess.run(
+        [sys.executable, pre, "--input", os.path.join(tmp, "no-existe.geojsonseq"),
+         "--bbox", "-70.7,-33.5,-70.6,-33.4", "--center", "-33.4,-70.6",
+         "--out", os.path.join(tmp, "previa")],
+        capture_output=True, text=True,
+    )
+    check("expected one argument" not in res.stderr, "el preflight sigue muriendo en argparse con el hemisferio sur")
+    check(res.returncode != 2, "el preflight sigue saliendo con el código de argparse (2) con el hemisferio sur")
 
 
 def check_points_unlike_gps_dot() -> None:
@@ -160,6 +200,7 @@ def main() -> int:
         a, b = os.path.join(tmp, "a.mbtiles"), os.path.join(tmp, "b.mbtiles")
         sa, sb = build(a), build(b)
         check_west_bbox(tmp)
+        check_preflight_sur(tmp)
         check_points_unlike_gps_dot()
         check_legend_matches_app()
         check(sa["sha256"] == sb["sha256"], "dos construcciones iguales dan archivos distintos")

@@ -183,6 +183,9 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta): Ope
           .then((rows) => placesFromRows(rows))
           .catch((e: unknown) => {
             console.warn(`[maps] lugares de ${id} ilegibles: ${e instanceof Error ? e.message : String(e)}`);
+            // M-105: el degradado es de este intento, no para siempre:
+            // la promesa se des-cachea y el siguiente llamante reintenta.
+            placesPromise = null;
             return [];
           });
       }
@@ -205,6 +208,8 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta): Ope
           })
           .catch((e: unknown) => {
             console.warn(`[maps] red de calles de ${id} ilegible: ${e instanceof Error ? e.message : String(e)}`);
+            // M-105: como en places(), el fallo pasajero no se cachea.
+            routerPromise = null;
             return null;
           });
       }
@@ -233,6 +238,11 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta): Ope
     async close() {
       if (closed) return;
       closed = true;
+      // M-104: antes de cerrar la base se asienta todo lo que el pack
+      // tiene en vuelo (teselas, lugares, red de calles): una lectura
+      // en curso no debe tocar una base ya cerrada. Las lecturas que
+      // lleguen tras `closed` ya devuelven vacío por su cuenta.
+      await Promise.allSettled([...inflight.values(), placesPromise, routerPromise].filter(Boolean));
       try {
         await db.closeAsync();
       } catch {

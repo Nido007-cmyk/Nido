@@ -166,6 +166,14 @@ let dictationActive = false;
  */
 let cancelPending = false;
 
+/**
+ * V-4: la sesión de Whisper ya existe (aunque la grabación siga
+ * arrancando). Distingue «parar antes de que exista la sesión»
+ * (marca de cancelación) de «parar otra vez mientras se
+ * transcribe» (una segunda parada no cancela nada: H-7).
+ */
+let whisperSessionBegun = false;
+
 /** Para las pruebas: ¿hay una sesión de dictado en curso? */
 export function isDictationActive(): boolean {
   return dictationActive;
@@ -184,11 +192,13 @@ export async function startListening(onEvent?: (event: VoiceEvent) => void, opts
   if (dictationActive) return null;
   dictationActive = true;
   cancelPending = false;
+  whisperSessionBegun = false;
   try {
     return await startListeningSession(onEvent, opts);
   } finally {
     dictationActive = false;
     cancelPending = false;
+    whisperSessionBegun = false;
   }
 }
 
@@ -212,8 +222,13 @@ async function startListeningSession(onEvent: ((event: VoiceEvent) => void) | un
   return listenWithAndroid(onEvent, opts);
 }
 
-/** E-2: borra los WAV de dictado que haya en la caché. Nunca lanza. */
-async function sweepDictationWavs(): Promise<void> {
+/**
+ * E-2: borra los WAV de dictado que haya en la caché. Nunca lanza.
+ * S15 (V-13): también lo llama el arranque, no solo el próximo
+ * dictado: si el proceso murió grabando o transcribiendo, el WAV
+ * en claro no espera en la caché a que el usuario vuelva a dictar.
+ */
+export async function sweepDictationWavs(): Promise<void> {
   try {
     const FileSystem = await import("expo-file-system/legacy");
     const dir = FileSystem.cacheDirectory;
@@ -337,6 +352,15 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         await deleteWav();
         return done(null);
       }
+      // V-14: «Terminar» durante la transcripción la para de
+      // verdad: la marca se comprueba antes de transcribir (y
+      // otra vez tras la puerta de memoria), y el audio se borra
+      // sin transcribir. Sin la comprobación, Whisper trabajaba
+      // entera para tirar el texto.
+      if (cancelPending) {
+        await deleteWav();
+        return done(null);
+      }
       // H-1 (auditoría profunda): la puerta de memoria se cobró al empezar
       // a grabar, pero los ~388 MB se gastan AHORA, hasta 30 s después
       // (puede haber un turno generando o un modelo de fotos cargado): se
@@ -352,6 +376,10 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       } catch {
         await deleteWav();
         return fallBackForMemory();
+      }
+      if (cancelPending) {
+        await deleteWav();
+        return done(null);
       }
       onEvent?.({ type: "transcribing" });
       try {
@@ -382,6 +410,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         );
         if (cancelPending) return done(null);
         whisperSession = mine;
+        whisperSessionBegun = true;
         if (opts.handsFree) {
           subs.push(
             native.addListener("onRecordSilence", () => void stopAndTranscribe()),
@@ -500,6 +529,14 @@ export async function stopListening(): Promise<void> {
     whisperSession.stop();
     return;
   }
+  // V-4: la sesión de Whisper aún no existe y el segundo toque
+  // ya llegó: se deja la marca, como hace cancelListening, para
+  // que el arranque la vea en sus controles y no empiece a
+  // grabar. Sin la marca, la grabación arrancaba después sin que
+  // nadie la parara y a los 30 s se transcribía sola. Si la
+  // sesión ya existe (aunque la parada esté transcribiendo), una
+  // segunda parada no marca nada (H-7).
+  if (dictationActive && !whisperSessionBegun) cancelPending = true;
   await VoiceInputNative.stopListening().catch(() => {});
 }
 

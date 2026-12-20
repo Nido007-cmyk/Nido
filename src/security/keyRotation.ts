@@ -40,7 +40,7 @@
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import { openStaging, sealStaging, secureStagingKeyStore, type StagingKeyStore } from "./stagingSeal";
 import { requireUnlock } from "./biometricGate";
-import { MANAGED_DB_NAMES, getCurrentDriver } from "./secureDatabase";
+import { MANAGED_DB_NAMES, beginRekeyGate, endRekeyGate, getCurrentDriver } from "./secureDatabase";
 
 export type RekeyErrorCode = "authCancelled" | "authFailed" | "noKey" | "noDatabases" | "staging" | "storeFailed";
 
@@ -54,6 +54,39 @@ export interface RekeyResult {
 
 /** Default text of the unlock prompt when the caller doesn't pass a translated one. */
 const DEFAULT_UNLOCK_REASON = "Rotar clave de cifrado";
+
+/**
+ * S5: cierra las conexiones vivas de las bases gestionadas. La
+ * rotación abre cada base por una conexión NUEVA y le aplica el
+ * rekey; si la conexión de la app sigue abierta con la clave
+ * vieja en memoria, sus lecturas siguientes fallan contra el
+ * archivo ya recifrado, y un cierre tardío podría volcar páginas
+ * con la clave anterior. El mismo cierre que la restauración
+ * hace antes de reemplazar archivos (BK-2).
+ */
+async function closeLiveDatabases(): Promise<void> {
+  const { closeDatabase } = await import("./databaseManager");
+  await closeDatabase();
+  const { closeDb } = await import("../rag/db");
+  await closeDb();
+}
+
+/**
+ * S5: reabre las bases tras la rotación, ya con la clave que
+ * quedó guardada (la nueva si la rotación terminó, la de antes
+ * si falló antes de guardarla). De mejor esfuerzo: si una
+ * reapertura falla aquí, el próximo uso la reintenta.
+ */
+async function reopenLiveDatabases(): Promise<void> {
+  try {
+    const { getDatabase } = await import("./databaseManager");
+    await getDatabase();
+  } catch { /* el próximo uso de la base reintenta la apertura */ }
+  try {
+    const { getDb } = await import("../rag/db");
+    await getDb();
+  } catch { /* el próximo uso de la base reintenta la apertura */ }
+}
 
 /**
  * FIX 2026-10-09 (CR2-MULTIDB): rota la DEK de TODAS las bases gestionadas.
@@ -74,12 +107,22 @@ export async function rotateAllDatabaseKeys(
   storeDek: (dekHex: string) => Promise<void>,
   stagingPath?: string,
   unlockReason: string = DEFAULT_UNLOCK_REASON,
-  stagingKeys: StagingKeyStore = secureStagingKeyStore
+  stagingKeys: StagingKeyStore = secureStagingKeyStore,
+  gateAlreadyPassed = false
 ): Promise<RekeyResult> {
-  // 1. Biométrico obligatorio.
+  // 1. Biométrico obligatorio — salvo que el llamante ya haya pasado
+  // la puerta de secretos (S9). La pantalla de respaldo pasa por
+  // unlockForSecret, cuya política (B-2) admite «no-lock» en un
+  // teléfono sin PIN ni biometría, igual que al crear un respaldo;
+  // antes, esta función volvía a pedir desbloqueo con requireUnlock,
+  // que en ese teléfono lanza BiometricUnavailable y la rotación
+  // moría siempre con authFailed, y en un teléfono con PIN pedía la
+  // autenticación dos veces seguidas. Con gateAlreadyPassed el
+  // llamante atestigua que la puerta ya se pasó (desbloqueado o
+  // no-lock aceptado por la política) y no se vuelve a pedir.
   // FIX 2026-10-09: distinguir cancelación de error real.
   try {
-    await requireUnlock(unlockReason);
+    if (!gateAlreadyPassed) await requireUnlock(unlockReason);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     // El usuario canceló explícitamente vs. fallo del hardware/sistema.
@@ -140,7 +183,20 @@ export async function rotateAllDatabaseKeys(
   // para que el recovery sepa exactamente cuáles quedaron con el DEK nuevo.
   const openedDbs: { exec: (sql: string) => Promise<void>; close: () => Promise<void> }[] = [];
   const rekeyedPaths: string[] = [];
+  let liveClosed = false;
   try {
+    // S5 (barrera): la puerta de rekey sube ANTES de cerrar las
+    // conexiones vivas y baja en el finally, ya con la clave
+    // asentada y antes de reabrir. Mientras está subida, los
+    // gestores no abren ninguna base (ver secureDatabase): cerrar
+    // las vivas no basta si un uso concurrente puede reabrir a
+    // mitad del recifrado con la clave vieja.
+    beginRekeyGate();
+    // S5: antes del primer rekey se cierran las conexiones vivas
+    // de la app; si un cierre falla, la rotación no sigue (el
+    // catch de fuera lo devuelve como error y el finally reabre).
+    await closeLiveDatabases();
+    liveClosed = true;
     for (const dbPath of dbPaths) {
       const db = await openDb(dbPath, oldDekHex);
       openedDbs.push(db);
@@ -186,6 +242,14 @@ export async function rotateAllDatabaseKeys(
     for (const db of openedDbs) {
       try { await db.close(); } catch { /* noop */ }
     }
+    // S5: la puerta baja antes de reabrir — la clave ya quedó
+    // asentada (la nueva, o la de antes si se revirtió) — y las
+    // aperturas que esperaban detrás de la puerta comparten la
+    // reapertura de los gestores.
+    endRekeyGate();
+    // S5: la app no se queda con las bases cerradas: se reabren
+    // con la clave vigente, haya salido bien la rotación o no.
+    if (liveClosed) await reopenLiveDatabases();
   }
 }
 

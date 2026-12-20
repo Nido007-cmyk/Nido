@@ -87,6 +87,40 @@ describe("decodeGraph", () => {
     bad.e = bad.e.slice(0, 20);
     expect(() => decodeGraph(bad)).toThrow();
   });
+
+  it("M-110: un largo negativo, NaN o infinito lanza", () => {
+    for (const val of [-5, NaN, Infinity]) {
+      const p = grid();
+      const arr = new Float32Array(p.el.buffer.slice(0));
+      arr[3] = val;
+      p.el = new Uint8Array(arr.buffer);
+      expect(() => decodeGraph(p)).toThrow();
+    }
+  });
+
+  it("M-110: un vértice o un punto de geometría fuera del mundo lanza", () => {
+    const pv = grid();
+    const v = new Int32Array(pv.v.buffer.slice(0));
+    v[0] = 91 * 1e7;
+    pv.v = new Uint8Array(v.buffer);
+    expect(() => decodeGraph(pv)).toThrow();
+
+    const pg = grid();
+    const e = new Int32Array(pg.e.buffer.slice(0));
+    e[3] = 0; // gs del tramo 0
+    e[4] = 1; // gc del tramo 0
+    pg.e = new Uint8Array(e.buffer);
+    pg.g = new Uint8Array(new Int32Array([91 * 1e7, 0]).buffer);
+    expect(() => decodeGraph(pg)).toThrow();
+  });
+
+  it("M-110: la red válida decodifica con los mismos arrays de siempre", () => {
+    const { g } = setup();
+    expect(g.vLat[0]).toBeCloseTo(LAT0, 9);
+    expect(g.vLon[0]).toBeCloseTo(LON0, 9);
+    expect(g.eLen.length).toBe(40);
+    expect([...g.eLen].every((x) => Number.isFinite(x) && x > 0)).toBe(true);
+  });
 });
 
 describe("pegar a la calle", () => {
@@ -104,7 +138,31 @@ describe("pegar a la calle", () => {
   });
 });
 
+describe("streetCore", () => {
+  it("M-111: el segundo pliegue pliega ß a ss y no parte palabras con marcas", () => {
+    expect(streetCore("Straße")).toBe("strasse");
+    expect(streetCore("Große Straße")).toBe("grosse strasse");
+    expect(sameStreet("Große Straße", "Grosse Strasse")).toBe(true);
+  });
+});
+
 describe("findRoute", () => {
+  it("M-109: origen y destino pegados al mismo vértice por dos lados: nunca una ruta sin puntos", () => {
+    const { g, adj, idx } = setup();
+    const v = at(2, 2);
+    // A ~5 mm al oeste del vértice, sobre la Calle 2; y a ~5 mm al sur,
+    // sobre la Avenida 2. Los dos tramos parciales miden menos de 1 cm:
+    // el filtro viejo dejaba la lista vacía y assemble devolvía una
+    // ruta con points = [] (routeProgress con offM infinito y
+    // GuideCard leyendo un punto inexistente).
+    const a = snapToStreet(g, idx, v.lat, v.lon - 5e-8, "foot")!;
+    const b = snapToStreet(g, idx, v.lat - 4e-8, v.lon, "foot")!;
+    expect(a.edge).not.toBe(b.edge);
+    const r = findRoute(g, adj, a, b, "foot");
+    expect(r === null || (r.points.length >= 2 && r.meters >= 0)).toBe(true);
+    if (r) expect(Number.isFinite(routeProgress(r, v.lat, v.lon).offM)).toBe(true);
+  });
+
   it("de una esquina a la opuesta: distancia de Manhattan y llegada", () => {
     const { g, adj, idx } = setup();
     const a = snapToStreet(g, idx, at(0, 0).lat, at(0, 0).lon, "foot")!;
@@ -201,6 +259,22 @@ describe("rendimiento", () => {
     const r = findRoute(g, adj, a, b, "car");
     expect(r).not.toBeNull();
     expect(Date.now() - t0).toBeLessThan(2000);
+  });
+
+  it("M-103: agotado el presupuesto de tiempo, la búsqueda se rinde en null y a tiempo", () => {
+    const { g, adj, idx } = setup(grid(150));
+    const a = snapToStreet(g, idx, at(0, 0).lat, at(0, 0).lon, "car")!;
+    const b = snapToStreet(g, idx, at(149, 149).lat, at(149, 149).lon, "car")!;
+    // La búsqueda esquina a esquina visita decenas de miles de
+    // cruces (medido: entre 16.384 y 32.768): con 1 ms de presupuesto
+    // el primer control de reloj (a las 4.096 visitas) ya lo da por
+    // agotado. La cota afirmada es holgada a propósito: CI no es un
+    // cronómetro, lo que se fija es el null y que no se come el hilo.
+    const t0 = Date.now();
+    expect(findRoute(g, adj, a, b, "car", 600_000, 1)).toBeNull();
+    expect(Date.now() - t0).toBeLessThan(5000);
+    // Con el presupuesto por defecto, la misma búsqueda da la ruta.
+    expect(findRoute(g, adj, a, b, "car")).not.toBeNull();
   });
 });
 

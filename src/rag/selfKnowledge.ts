@@ -575,6 +575,14 @@ const ANSWERS: AnswerTable = {
       "• Calendar: create and list events (with your permission); search your " +
       "contacts; open other apps; place calls or prepare text messages; you always " +
       "confirm before anything happens.\n" +
+      "• Map and compass: an offline map of your area that you download once, " +
+      "with your GPS position, the nearest places of help with their distance " +
+      "and direction, and a guide with a compass arrow (and street-by-street " +
+      "turns when the map brings the street network). Your position is never " +
+      "sent or saved.\n" +
+      "• Voice: I can read answers aloud with a natural voice (Kokoro), keep a " +
+      "hands-free conversation going in conversation mode, and take what you " +
+      "say by voice dictation instead of typing.\n" +
       `• Phone-to-phone: pair another ${APP_DISPLAY_NAME} device by scanning its QR ` +
       "code and exchange encrypted messages over Bluetooth or the local Wi-Fi. " +
       "The link is still being " +
@@ -600,6 +608,13 @@ const ANSWERS: AnswerTable = {
       "• Calendario: crear y listar eventos (con tu permiso); buscar contactos; abrir " +
       "otras apps; marcar números o preparar mensajes; siempre confirmas tú antes " +
       "de que pase nada.\n" +
+      "• Mapa y brújula: un mapa sin conexión de tu zona que descargas una vez, " +
+      "con tu posición del GPS, los lugares de ayuda más cercanos con su distancia " +
+      "y su dirección, y una guía con flecha de brújula (y giros calle a calle " +
+      "cuando el mapa trae la red de calles). Tu posición no se envía ni se guarda.\n" +
+      "• Voz: puedo leer las respuestas en voz alta con una voz natural (Kokoro), " +
+      "mantener una conversación manos libres en el modo conversación y recoger " +
+      "lo que digas por dictado de voz en vez de escribir.\n" +
       `• De teléfono a teléfono: empareja otro dispositivo ${APP_DISPLAY_NAME} ` +
       "escaneando su código QR e intercambia mensajes cifrados por Bluetooth o por la " +
       "Wi-Fi local. El enlace " +
@@ -625,6 +640,13 @@ const ANSWERS: AnswerTable = {
       "• Calendário: criar e listar eventos (com sua permissão); buscar contatos; " +
       "abrir outros apps; ligar ou preparar mensagens; você sempre confirma antes " +
       "de qualquer coisa acontecer.\n" +
+      "• Mapa e bússola: um mapa offline da sua região que você baixa uma vez, " +
+      "com a sua posição do GPS, os lugares de ajuda mais próximos com a distância " +
+      "e a direção deles, e um guia com seta de bússola (e viradas rua a rua " +
+      "quando o mapa traz a rede de ruas). Sua posição nunca é enviada nem guardada.\n" +
+      "• Voz: posso ler as respostas em voz alta com uma voz natural (Kokoro), " +
+      "manter uma conversa mãos-livres no modo conversa e receber o que você " +
+      "diz por ditado de voz em vez de digitar.\n" +
       `• De telefone a telefone: emparelhe outro dispositivo ${APP_DISPLAY_NAME} ` +
       "escaneando o código QR e troque mensagens criptografadas por Bluetooth ou pela " +
       "Wi-Fi local. O link " +

@@ -803,7 +803,10 @@ async function parseFileContent(
         parsed.every((d) => typeof d?.title === "string" && typeof d?.body === "string")
       ) {
         return parsed.map((d) => ({
-          title: sanitizeUntrustedTitle(d.title),
+          // VA-04: un título hecho solo de caracteres que el saneador
+          // descarta (la clase invisible/bidi) sale vacío; el documento
+          // entra con el título de reserva, no sin título.
+          title: sanitizeUntrustedTitle(d.title) || fallbackTitle,
           source: typeof d.source === "string" ? d.source : filename,
           body: d.body,
         }));

@@ -592,3 +592,27 @@ describe("L-13 (gemela de R15 H-2): la expulsión del presupuesto se nombra", ()
     expect(result.evictedNames).toEqual([]);
   });
 });
+
+describe("VA-04: el título que el saneador deja vacío cae al de reserva", () => {
+  it("un JSON cuyo título es solo la clase invisible/bidi entra con el título del fichero", async () => {
+    const body =
+      "El jarabe se toma 5 ml dos veces al día después de comer. Para cambiar la cita llame al 520-555-0147.";
+    const json = JSON.stringify([{ title: "\u202E\u200B\u2060\uFEFF", body }]);
+    W().files.set("file:///reserva.json", json);
+    await M.importDocuments([asset("reserva.json")], "Reserva");
+    const titles = W().chunks.map((c) => c.title);
+    expect(titles.length).toBeGreaterThan(0);
+    expect(titles.every((t) => t === "reserva")).toBe(true);
+  });
+
+  it("un JSON con título legítimo conserva su título saneado", async () => {
+    const body =
+      "El jarabe se toma 5 ml dos veces al día después de comer. Para cambiar la cita llame al 520-555-0147.";
+    const json = JSON.stringify([{ title: "Receta\u202E de la abuela", body }]);
+    W().files.set("file:///receta.json", json);
+    await M.importDocuments([asset("receta.json")], "Recetas");
+    const titles = W().chunks.map((c) => c.title);
+    expect(titles.length).toBeGreaterThan(0);
+    expect(titles.every((t) => t === "Receta de la abuela")).toBe(true);
+  });
+});

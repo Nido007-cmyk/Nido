@@ -79,6 +79,32 @@ def raw_tag_stats(path: str) -> dict:
     }
 
 
+def junta_valores_negativos(argv: list[str]) -> list[str]:
+    """Reescribe «--bbox -33,…» y «--center -33.4,…» a la forma con «=».
+
+    argparse toma un valor que empieza por «-» como otra opción, y toda
+    latitud sur y toda longitud oeste empiezan por «-»: el flujo de
+    packs pasa --center como argumento separado, así que un pack del
+    hemisferio sur moría en esta revisión con «expected one argument»,
+    igual que le pasó al --bbox de Tucson en el constructor (run
+    49841679255). El constructor trae este mismo truco para su --bbox
+    (build-map-pack.py); allí la reescritura vive dentro de su main y
+    no se puede importar sin arrastrarlo, así que aquí va la misma
+    forma, generalizada a --center, que es la opción que el flujo
+    separa. M-101.
+    """
+    fixed: list[str] = []
+    i = 0
+    while i < len(argv):
+        if argv[i] in ("--bbox", "--center") and i + 1 < len(argv):
+            fixed.append(f"{argv[i]}={argv[i + 1]}")
+            i += 2
+            continue
+        fixed.append(argv[i])
+        i += 1
+    return fixed
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True)
@@ -86,7 +112,7 @@ def main() -> int:
     ap.add_argument("--center", required=True, help="LAT,LON del centro de la muestra")
     ap.add_argument("--out", required=True)
     ap.add_argument("--window", type=float, default=0.03, help="lado de la ventana de muestra, en grados")
-    args = ap.parse_args()
+    args = ap.parse_args(junta_valores_negativos(sys.argv[1:]))
     os.makedirs(args.out, exist_ok=True)
     mod = load_builder()
     bbox = tuple(float(x) for x in args.bbox.split(","))

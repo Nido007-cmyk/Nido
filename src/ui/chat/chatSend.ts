@@ -16,6 +16,7 @@ import { answerFromPackFacts, packCountryNames } from "../../rag/packs";
 import { answerFromGuide, answerFromGuideKey, coherenceSubstitute } from "../../rag/guideAnswerRun";
 import { verifiedImportedPacks } from "../../services/packImporter";
 import { notification, NotificationFeedbackType } from "../../services/haptics";
+import { isBlankMessageText } from "./blankText";
 import { llamaEngine } from "../../inference/LlamaEngine";
 import { retrieve, assemblePrompt, RetrievedChunk, ConversationTurn } from "../../rag/retrieve";
 import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
@@ -170,7 +171,18 @@ export async function runChatSend(override: { text: string; draft: string } | un
   } = ctx;
     // 0.1.126: con una foto elegida y sin texto, la pregunta por defecto.
     const photoTurn = !override && pendingPhotoRef.current !== null;
-    const query = (override?.text ?? input).trim() || (photoTurn ? t("chatScreen.photo.defaultQuestion") : "");
+    // I-14: un texto de solo invisibles cuenta como vacío, con la
+    // misma decisión que el botón de enviar (blankText): antes el
+    // trim() lo dejaba pasar y llegaba al modelo con la burbuja vacía.
+    const trimmedInput = (override?.text ?? input).trim();
+    const query = (isBlankMessageText(trimmedInput) ? "" : trimmedInput) || (photoTurn ? t("chatScreen.photo.defaultQuestion") : "");
+    // I-05: las dos lecturas de la puerta sobre el texto del turno
+    // se calculan UNA vez aquí. Abajo se llamaba a
+    // isEmergencySituation / isHealthQuestion hasta nueve veces
+    // sobre el mismo query en el mismo turno, cada una recorriendo
+    // sus tablas léxicas enteras.
+    const turnIsEmergency = isEmergencySituation(query);
+    const turnIsHealth = isHealthQuestion(query);
     // FIX 2026-10-09: no enviar antes de que los motores estén listos.
     // El carrusel de sugerencias llena el input programáticamente (evade
     // `editable={ready}`) y el teclado puede disparar onSubmitEditing
@@ -259,20 +271,32 @@ export async function runChatSend(override: { text: string; draft: string } | un
 
     let sessionId = activeSessionId;
     const isNewSession = !sessionId;
-    if (!sessionId) {
-      const session = await createSession();
-      sessionId = session.id;
-      setActiveSessionId(sessionId);
-    }
     // 0.1.126: el mensaje guardado dice que iba con una foto; la foto no se guarda.
     const shownQuery = photoTurn ? `${t("chatScreen.photo.marker")} ${query}` : query;
     const userMsg: Message = { id: `${Date.now()}-u`, role: "user", text: shownQuery };
     const assistantId = `${Date.now()}-a`;
-    // Explicit id, matching the in-memory message id used for the FlatList
-    // key/React state — so a thumbs-up/down tap on this exact message can
-    // reference `item.id` directly as answer_feedback's foreign key later,
-    // rather than needing a separate id-mapping step.
-    await persistMessage(sessionId, "user", shownQuery, userMsg.id);
+    try {
+      if (!sessionId) {
+        const session = await createSession();
+        sessionId = session.id;
+        setActiveSessionId(sessionId);
+      }
+      // Explicit id, matching the in-memory message id used for the FlatList
+      // key/React state — so a thumbs-up/down tap on this exact message can
+      // reference `item.id` directly as answer_feedback's foreign key later,
+      // rather than needing a separate id-mapping step.
+      await persistMessage(sessionId, "user", shownQuery, userMsg.id);
+    } catch (e) {
+      // I-09: la caja se vació ANTES de guardar (arriba), así que un
+      // fallo al crear la sesión o al persistir (disco lleno) se
+      // llevaba el texto de la persona sin dejar rastro: la burbuja
+      // de error salía y el mensaje se había perdido. El borrador
+      // vuelve a la caja tal como estaba y el error sigue su curso
+      // de siempre. Con override no hay nada que devolver: el texto
+      // venía de un chip y la caja ya guarda su borrador.
+      if (!override && input) updateInput(input, "typed");
+      throw e;
+    }
     // 2026-10-30: la fila de la respuesta nace ya, vacía y marcada como
     // interrumpida. La completa finishAssistantMessage al terminar la
     // generación, o la borra deleteMessage si no hubo respuesta; si el
@@ -1134,7 +1158,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
         // pura vive en emergencyTurnOutcome (emergencyGate.ts).
         gateSafeServed =
           emergencyTurnOutcome({
-            isEmergency: isEmergencySituation(query),
+            isEmergency: turnIsEmergency,
             guideAnswered,
           }) === "safe-text";
         if (gateSafeServed) {
@@ -1183,13 +1207,13 @@ export async function runChatSend(override: { text: string; draft: string } | un
           // escrito; la capa por significado (semanticDanger) suma lo
           // que se dice de otra forma. Solo se consulta aquí, sin
           // fuentes, y si la lista no cerró ya.
-          const lexicalDanger = isHealthQuestion(query) || isEmergencySituation(query);
+          const lexicalDanger = turnIsHealth || turnIsEmergency;
           const semanticHit = noSources && !lexicalDanger ? await semanticDanger(query) : false;
           if (
             noSources &&
             noSourcesOutcome({
-              isHealth: isHealthQuestion(query) || semanticHit,
-              isEmergency: isEmergencySituation(query),
+              isHealth: turnIsHealth || semanticHit,
+              isEmergency: turnIsEmergency,
             }) === "safe-text"
           ) {
             const safe = healthSafeText(uiLang);
@@ -1534,11 +1558,11 @@ export async function runChatSend(override: { text: string; draft: string } | un
           // 0.1.93: la misma capa por significado que la puerta previa
           // (en la ruta fija ya está calculada para esta pregunta).
           const postSemanticHit =
-            isHealthQuestion(query) || isEmergencySituation(query) ? false : await semanticDanger(query);
+            turnIsHealth || turnIsEmergency ? false : await semanticDanger(query);
           if (
             noSourcesOutcome({
-              isHealth: isHealthQuestion(query) || postSemanticHit,
-              isEmergency: isEmergencySituation(query),
+              isHealth: turnIsHealth || postSemanticHit,
+              isEmergency: turnIsEmergency,
             }) === "safe-text" &&
             finalText !== healthSafeText(uiLang)
           ) {
@@ -1598,8 +1622,8 @@ export async function runChatSend(override: { text: string; draft: string } | un
             deepTurn,
             sources: judgeChunks,
             grounding,
-            isHealth: isHealthQuestion(query),
-            isEmergency: isEmergencySituation(query),
+            isHealth: turnIsHealth,
+            isEmergency: turnIsEmergency,
             provenance,
             verifiedImportedPackIds: verifiedImportedIds,
           })

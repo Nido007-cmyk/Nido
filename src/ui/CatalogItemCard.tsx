@@ -56,6 +56,9 @@ export interface CatalogRowState {
   bytesExpected?: number;
   speedBytesPerSec?: number;
   etaSeconds?: number;
+  /** D-14: live stage from the download state; "verifying" shows verifyProgress, not the download's. */
+  phase?: "downloading" | "verifying";
+  verifyProgress?: number;
   /** 0.1.57: older verified pack, still in use; the new version can be downloaded. */
   outdated?: boolean;
   /**
@@ -446,10 +449,12 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
           <View style={styles.downloadProgressHeader}>
             <View style={styles.downloadProgressLeft}>
               <ActivityIndicator size="small" color={kc.accent} />
-              <Text style={styles.downloadStatusTitle}>{t("catalogItemCard.downloadingAsset")}</Text>
+              <Text style={styles.downloadStatusTitle}>
+                {row.phase === "verifying" ? t("catalogItemCard.verifyingAsset") : t("catalogItemCard.downloadingAsset")}
+              </Text>
             </View>
             <Text style={styles.downloadProgressPct}>
-              {Math.round(row.progress * 100)}%
+              {Math.round((row.phase === "verifying" ? row.verifyProgress ?? 0 : row.progress) * 100)}%
             </Text>
           </View>
 
@@ -458,7 +463,9 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             <View
               style={[
                 styles.progressFill,
-                { width: `${Math.max(row.progress * 100, 2)}%` },
+                {
+                  width: `${Math.max((row.phase === "verifying" ? row.verifyProgress ?? 0 : row.progress) * 100, 2)}%`,
+                },
               ]}
             />
           </View>
@@ -466,17 +473,21 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
           {/* Download Telemetry Row (Bytes, Speed, ETA) */}
           <View style={styles.downloadMetricsRow}>
             <Text style={styles.metricText}>
-              {row.bytesWritten ? formatMB(row.bytesWritten, lang) : formatMB(0, lang)} / {formatMB(item.sizeBytes, lang)}
+              {row.phase === "verifying"
+                ? `${formatMB((row.verifyProgress ?? 0) * item.sizeBytes, lang)} / ${formatMB(item.sizeBytes, lang)}`
+                : `${row.bytesWritten ? formatMB(row.bytesWritten, lang) : formatMB(0, lang)} / ${formatMB(item.sizeBytes, lang)}`}
             </Text>
-            <View style={styles.metricsRight}>
-              <Text style={styles.metricSpeedText}>
-                {formatSpeed(row.speedBytesPerSec, calculating, lang)}
-              </Text>
-              <Text style={styles.metricBullet}>•</Text>
-              <Text style={styles.metricEtaText}>
-                {t("catalogItemCard.eta", { eta: formatEta(row.etaSeconds, calculating) })}
-              </Text>
-            </View>
+            {row.phase !== "verifying" && (
+              <View style={styles.metricsRight}>
+                <Text style={styles.metricSpeedText}>
+                  {formatSpeed(row.speedBytesPerSec, calculating, lang)}
+                </Text>
+                <Text style={styles.metricBullet}>•</Text>
+                <Text style={styles.metricEtaText}>
+                  {t("catalogItemCard.eta", { eta: formatEta(row.etaSeconds, calculating) })}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
       )}
@@ -598,7 +609,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             </View>
           )}
 
-          {(present || outdated || fromHuggingFace) && !item.required && (
+          {(present || outdated || fromHuggingFace) && !item.required && !isActive && (
             <Pressable accessibilityRole="button"
               onPress={confirmRemove}
               hitSlop={8}

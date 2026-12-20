@@ -251,13 +251,14 @@ describe("#117 · las guardas que ya vivían, cobradas contra la cadena", () => 
     expect(fx.files.has(`${fx.DOC}settings-recovered.json`)).toBe(true);
   });
 
-  it("versión futura no se toca: la fixture v99 sigue fallando cerrado y la cadena no corre antes de ese fallo", async () => {
+  it("versión futura no se toca: la fixture v99 no se interpreta, la cadena no corre y el fichero queda igual (S16)", async () => {
     const step = registerStep();
     const v99 = fixture("settings.v99.json");
     writeRaw(v99);
-    await expect(settings.getLanguageId()).rejects.toBeInstanceOf(SettingsVersionError);
+    await settings.getLanguageId();
     expect(step.recognitions).toBe(0);
     expect(fx.files.get(SETTINGS_PATH)).toBe(v99);
+    expect(fx.files.has(`${fx.DOC}settings-version.json`)).toBe(true);
   });
 
   it("pre-versionado como hoy: la fixture pre-l1 se acepta y se estampa en la próxima escritura, sin escritura nueva al leer", async () => {

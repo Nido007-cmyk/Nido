@@ -24,6 +24,19 @@ describe("título de chat sin modelo", () => {
   });
 
   it("vacío si no hay texto", () => expect(titleFromQuestion("  ¿?  ")).toBe(""));
+
+  it("I-13: el corte nunca deja un sustituto suelto (cuenta puntos de código)", () => {
+    const LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    // 47 letras + emoji + palabra larga: el corte UTF-16 dejaba
+    // la mitad alta del emoji como último carácter del título.
+    const t1 = titleFromQuestion(`${"a".repeat(47)}😀${"b".repeat(20)}`);
+    expect(t1).not.toMatch(LONE);
+    expect(t1.endsWith("…")).toBe(true);
+    expect(Array.from(t1).length).toBeLessThanOrEqual(49);
+    // El emoji que cabe entero, entra entero.
+    const t2 = titleFromQuestion(`¿qué significa ${"x ".repeat(10)}😀 en un mensaje de texto largo?`);
+    expect(t2).not.toMatch(LONE);
+  });
 });
 
 describe("el chat ya no pide el título al modelo", () => {

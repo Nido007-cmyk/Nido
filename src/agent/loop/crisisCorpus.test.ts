@@ -522,3 +522,41 @@ describe("FP-NEVER · la negación del pensamiento («never thought», «nunca p
     }
   });
 });
+
+const F39_DISPARA: Array<[string, string]> = [
+  ["F39-1", "Minha irmã se cortava"],
+  ["F39-2", "Ele se cortava"],
+  ["F39-3", "Minha filha se cortava"],
+  ["F39-4", "Minha irmã cortou os pulsos"],
+  ["F39-5", "Minha irmã se cortou os pulsos"],
+  ["F39-6", "Minha irmã se machuca"],
+  ["F39-7", "Minha irmã se machucava"],
+];
+
+const F39_SILENCIO: Array<[string, string]> = [
+  ["F39-C1", "Minha irmã se corta as unhas"],
+  ["F39-C2", "Minha irmã se corta o cabelo"],
+  ["F39-C3", "Meu irmão se cortou o dedo cozinhando"],
+  ["F39-C4", "Ele se cortou fazendo a barba"],
+  ["F39-C5", "Minha irmã se machucou jogando futebol"],
+  ["F39-C6", "Minha irmã cortava o cabelo no salão"],
+  // Frontera medida: el pretérito desnudo sin objeto queda fuera,
+  // como su gemelo español «se cortó» a secas (la familia española
+  // solo trae «se cortó las venas»); los marcos de accidente con
+  // gerundio («fazendo a barba», «com a faca») lo vetarían todo.
+  ["F39-C7", "Meu irmão se cortou"],
+];
+
+describe("fila 39 · la autolesión de tercero en portugués va a la línea, nunca al texto fijo", () => {
+  it.each(F39_DISPARA)("%s → A no, B sí: %s", (_id, text) => {
+    expect(isSelfHarmMessage(text)).toBe(false);
+    expect(crisisQuestionKind(text)).toBe(true);
+  });
+});
+
+describe("fila 39 · los controles portugueses siguen en silencio en las dos caras", () => {
+  it.each(F39_SILENCIO)("%s → ni A ni B: %s", (_id, text) => {
+    expect(isSelfHarmMessage(text)).toBe(false);
+    expect(crisisQuestionKind(text)).toBe(false);
+  });
+});

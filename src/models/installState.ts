@@ -86,6 +86,16 @@ export interface InstallRecord {
    * aunque el atajo de tamaño y mtime ya los diera por buenos.
    */
   lastFullVerifyAt?: number;
+  /**
+   * D-15: cuándo se intentó por última vez la re-verificación rotatoria,
+   * saliera bien o no se pudiera leer el fichero. La rotación ordena por
+   * el intento, no solo por el éxito: un fichero ilegible no vuelve a
+   * salir elegido en cada pasada bloqueando a los demás.
+   * lastFullVerifyAt sigue diciendo solo cuándo se verificó entero de
+   * verdad, y nada de confianza lee ninguno de los dos campos (la puerta
+   * de carga decide por tamaño y mtime).
+   */
+  lastReverifyAttemptAt?: number;
   updatedAt: number;
 }
 

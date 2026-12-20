@@ -31,7 +31,7 @@ describe("modo conversación en la pantalla del chat", () => {
   });
 
   it("el borrador a medio escribir se aparta al abrir y vuelve al cerrar", () => {
-    expect(chat).toContain("handsFreeDraftRef.current = { text: inputValueRef.current, segments: segmentsRef.current }");
+    expect(chat).toContain("handsFreeDraftRef.current = { text: inputValueRef.current, segments: segmentsRef.current, staged: stagedRef.current }");
     expect(chat).toMatch(/left !== "" && left !== said/);
     expect(chat).toContain("segmentsRef.current = saved.segments");
   });

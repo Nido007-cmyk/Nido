@@ -9,7 +9,7 @@ import { AppState, Linking, PermissionsAndroid, Platform } from "react-native";
 import * as NidoGeo from "nido-geo";
 import type { GeoFix, GpsStatus, CompassAccuracy } from "nido-geo";
 import { geoStatusOf, permissionFromAndroid, type GeoStatus, type PermissionState, type StartResult } from "./geoStatus";
-import { smoothHeading, trueHeading } from "./heading";
+import { signedDelta, smoothHeading, trueHeading } from "./heading";
 
 /**
  * Mapas sin red: el GPS y la brújula mientras la pantalla del mapa está
@@ -48,6 +48,17 @@ export interface GeoState {
   openAppSettings: () => void;
   /** La precisa quedó en «no volver a preguntar» con la aproximada dada: solo Ajustes la da. */
   preciseBlocked: boolean;
+  /**
+   * M-115: ¿el fijo es el vivo? Los mismos valores que geoStatusOf
+   * recibe por dentro, expuestos para quien guía con la posición.
+   */
+  fixLive: boolean;
+  /**
+   * M-115: edad del fijo en ms DESDE QUE LLEGÓ (reloj del teléfono,
+   * la vara de M-2: nunca restando la hora de los satélites, que en
+   * un teléfono con la hora mal puesta mentiría siempre).
+   */
+  fixAgeMs: number | null;
 }
 
 const FINE = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
@@ -84,6 +95,9 @@ export function useGeo(active: boolean): GeoState {
   const declination = useRef<number>(Number.NaN);
   const lastDeclAt = useRef<{ lat: number; lon: number } | null>(null);
   const smooth = useRef<{ mag: number | null }>({ mag: null });
+  // M-113: el último rumbo magnético ya pintado; el suelo de 0,5°
+  // se mide contra él, no contra el evento anterior.
+  const paintedMag = useRef<number | null>(null);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (s) => setForeground(s === "active"));
@@ -139,6 +153,13 @@ export function useGeo(active: boolean): GeoState {
     const sub = NidoGeo.addHeadingListener((r) => {
       const mag = smoothHeading(smooth.current.mag, r.magneticDeg, HEADING_ALPHA);
       smooth.current.mag = mag;
+      // M-113: el oyente nativo llama unas 20 veces por segundo y
+      // cada setHeading repinta la pantalla entera del mapa. Si el
+      // rumbo suavizado se movió menos de 0,5° desde el último
+      // pintado, no se fija estado: la aguja quieta no repinta por
+      // ruido. El sensor y su cadencia NO se tocan.
+      if (paintedMag.current !== null && Math.abs(signedDelta(paintedMag.current, mag)) < 0.5) return;
+      paintedMag.current = mag;
       setHeading({
         magneticDeg: mag,
         trueDeg: trueHeading(mag, declination.current),
@@ -212,5 +233,18 @@ export function useGeo(active: boolean): GeoState {
     fixAgeMs: fix && fixReceivedAt.current !== null ? Date.now() - fixReceivedAt.current : null,
   });
 
-  return { status, permission, fix, gps, heading, hasCompass, requestPermission, openGpsSettings, openAppSettings, preciseBlocked };
+  return {
+    status,
+    permission,
+    fix,
+    gps,
+    heading,
+    hasCompass,
+    requestPermission,
+    openGpsSettings,
+    openAppSettings,
+    preciseBlocked,
+    fixLive: fix?.live === true,
+    fixAgeMs: fix && fixReceivedAt.current !== null ? Date.now() - fixReceivedAt.current : null,
+  };
 }

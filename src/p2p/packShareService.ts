@@ -123,6 +123,16 @@ export const MAX_PENDING_OFFERS_PER_PEER = 3;
 export const MAX_PENDING_OFFERS_TOTAL = 10;
 /** Una oferta que nadie acepta en este tiempo se olvida. */
 export const OFFER_TTL_MS = 30 * 60 * 1000;
+/**
+ * VA-02: una recepción ACEPTADA y muda caduca a los 30 min sin un
+ * trozo nuevo. Es inactividad, no duración: una transferencia lenta
+ * que sigue trayendo trozos puede durar lo que sea. Antes la
+ * aceptada no caducaba nunca y sus trozos quedaban en memoria con
+ * la app viva.
+ */
+export const RECEIVE_IDLE_TTL_MS = 30 * 60 * 1000;
+/** Cada cuánto corre el barrido de recepciones aceptadas mudas. */
+const RECEIVE_SWEEP_MS = 60 * 1000;
 
 class PackShareService {
   private static instance: PackShareService | null = null;
@@ -135,6 +145,9 @@ class PackShareService {
    * verificaban (memoria y batería). Sin aceptación, los trozos se ignoran.
    */
   private acceptedReceives = new Set<string>();
+  /** Barrido de recepciones aceptadas mudas (VA-02): armado solo
+   * mientras queda alguna aceptada viva. */
+  private receiveSweepTimer: ReturnType<typeof setInterval> | null = null;
   private handlers = new Set<PackShareEventHandler>();
   private myPkHex: string | null = null;
   private sendFn: PackShareSendFn | null = null;
@@ -142,6 +155,15 @@ class PackShareService {
   private importer: PackImporter | null = null;
   /** 0.1.55: qué ofertas se enseñan (la app: solo packs del catálogo). */
   private offerFilter: ((adv: PackAdvertisement) => boolean) | null = null;
+  /**
+   * VA-03: de dónde sale la etiqueta que la pantalla de decisión
+   * enseña. El nombre del anuncio lo escribe el emisor y mentía en la
+   * única pantalla donde el nombre es la base de la decisión; con
+   * resolvedor puesto, la sesión y todos los eventos llevan la
+   * etiqueta que él devuelva (la del catálogo en la app), y un null
+   * ignora la oferta.
+   */
+  private offerLabelResolver: ((adv: PackAdvertisement) => string | null) | null = null;
   /**
    * T-13 (M-23): puerta asíncrona de cotejo de huella. El filtro de
    * ofertas es síncrono y no puede leer el store; esta puerta sí. Una
@@ -193,6 +215,16 @@ class PackShareService {
    */
   setOfferFilter(filter: ((adv: PackAdvertisement) => boolean) | null): void {
     this.offerFilter = filter;
+  }
+
+  /**
+   * VA-03: resolvedor de la etiqueta de una oferta entrante, en la
+   * forma de los demás inyectores. La app lo alimenta del catálogo;
+   * sin él, la sesión lleva el nombre del anuncio (ya validado en
+   * forma por isValidAdvertisement).
+   */
+  setOfferLabelResolver(resolver: ((adv: PackAdvertisement) => string | null) | null): void {
+    this.offerLabelResolver = resolver;
   }
 
   /**
@@ -356,11 +388,16 @@ class PackShareService {
    * Acepta una oferta recibida. La UI llama a esto cuando el usuario acepta.
    */
   async acceptOffer(sessionId: string): Promise<boolean> {
+    // VA-02: barrido oportunista, para no depender del reloj de pared.
+    this.expireStaleReceives();
     const session = this.receiveSessions.get(sessionId);
     if (!session || !this.sendFn) return false;
 
     const senderPkHex = session.advertisement.senderId;
     this.acceptedReceives.add(sessionId);
+    // El plazo de inactividad corre desde la aceptación, no desde la oferta.
+    session.lastActivityAt = Date.now();
+    this.armReceiveSweep();
     await this.sendFn(senderPkHex, "ACCEPT", sessionId, {});
     // El estado cambia a "receiving" cuando llegue el primer chunk
     this.emit({
@@ -379,8 +416,7 @@ class PackShareService {
 
     const senderPkHex = session.advertisement.senderId;
     await this.sendFn(senderPkHex, "DECLINE", sessionId, {}).catch(() => {});
-    this.receiveSessions.delete(sessionId);
-    this.acceptedReceives.delete(sessionId);
+    this.removeReceiveSession(sessionId);
     this.emit({
       type: "offer_declined",
       info: {
@@ -404,6 +440,8 @@ class PackShareService {
 
   async handleEnvelope(env: P2PEnvelope): Promise<void> {
     if (env.type !== "pack_share") return;
+    // VA-02: barrido oportunista al entrar cualquier sobre.
+    this.expireStaleReceives();
 
     const payload = env.payload as unknown as PackSharePayload;
     if (!payload || typeof payload.action !== "string") return;
@@ -482,6 +520,22 @@ class PackShareService {
       if (!ok) return;
     }
 
+    // VA-03: la etiqueta se resuelve aquí, antes de la puerta, para
+    // que TODOS los eventos de esta oferta (también el de retenida)
+    // salgan ya con la etiqueta y ninguno con el nombre del anuncio.
+    // Resolvedor puesto y etiqueta null: la oferta se ignora.
+    let advForSession = adv;
+    if (this.offerLabelResolver) {
+      let label: string | null = null;
+      try {
+        label = this.offerLabelResolver(adv);
+      } catch {
+        label = null;
+      }
+      if (label === null) return;
+      advForSession = { ...adv, name: label };
+    }
+
     // T-13 (M-23): la huella del remitente debe estar comparada antes de
     // que su oferta se enseñe como recibida. Retenida con su causa, sin
     // sesión: quien la mande otra vez tras el cotejo entrará normal.
@@ -496,19 +550,19 @@ class PackShareService {
         this.emit({
           type: "offer_held_unverified",
           senderPkHex: adv.senderId.toLowerCase(),
-          packName: adv.name,
+          packName: advForSession.name,
         });
         return;
       }
     }
 
-    const session = createReceiveSession(adv, this.myPkHex ?? "");
+    const session = createReceiveSession(advForSession, this.myPkHex ?? "");
     this.receiveSessions.set(sessionId, session);
 
     this.emit({
       type: "offer_received",
       info: this.receiveSessionToInfo(sessionId, session),
-      advertisement: adv,
+      advertisement: advForSession,
     });
   }
 
@@ -657,7 +711,7 @@ class PackShareService {
     info.state = "complete";
     info.progress = 1;
     info.updatedAt = Date.now();
-    this.receiveSessions.delete(sessionId);
+    this.removeReceiveSession(sessionId);
     this.emit({ type: "transfer_complete", info });
   }
 
@@ -680,7 +734,7 @@ class PackShareService {
       const info = this.receiveSessionToInfo(sessionId, recvSession);
       info.state = "cancelled";
       info.updatedAt = Date.now();
-      this.receiveSessions.delete(sessionId);
+      this.removeReceiveSession(sessionId);
       this.emit({ type: "transfer_updated", info });
     }
   }
@@ -694,8 +748,56 @@ class PackShareService {
     info.state = "failed";
     info.error = error;
     info.updatedAt = Date.now();
-    this.receiveSessions.delete(sessionId);
+    this.removeReceiveSession(sessionId);
     this.emit({ type: "transfer_failed", info, error });
+  }
+
+  /**
+   * VA-02: ÚNICO sitio donde una sesión de recepción sale del mapa.
+   * Su id sale también de acceptedReceives, siempre: failReceive, el
+   * éxito de handleComplete y la rama de recepción de handleCancel
+   * dejaban el marcador puesto, y un emisor que re-ofertaba con el
+   * MISMO id heredaba la aceptación vieja (entraban trozos de una
+   * oferta nunca aceptada: el daño que la guarda del 2026-10-29
+   * nació para impedir). declineOffer ya lo hacía; ahora es el
+   * patrón de todos los caminos.
+   */
+  private removeReceiveSession(sessionId: string): void {
+    this.receiveSessions.delete(sessionId);
+    this.acceptedReceives.delete(sessionId);
+    if (this.acceptedReceives.size === 0) this.disarmReceiveSweep();
+  }
+
+  /**
+   * VA-02: falla las recepciones aceptadas que llevan más de
+   * RECEIVE_IDLE_TTL_MS sin un trozo nuevo. Corre por temporizador
+   * mientras haya aceptadas y, oportunista, al principio de
+   * handleEnvelope y de acceptOffer.
+   */
+  private expireStaleReceives(now = Date.now()): void {
+    const stale: Array<[string, PackShareSession]> = [];
+    for (const [id, s] of this.receiveSessions) {
+      if (this.acceptedReceives.has(id) && now - s.lastActivityAt > RECEIVE_IDLE_TTL_MS) {
+        stale.push([id, s]);
+      }
+    }
+    for (const [id, s] of stale) {
+      this.failReceive(id, s, "Timeout: sin actividad del emisor");
+    }
+  }
+
+  private armReceiveSweep(): void {
+    if (this.receiveSweepTimer !== null) return;
+    this.receiveSweepTimer = setInterval(() => this.expireStaleReceives(), RECEIVE_SWEEP_MS);
+    // En Node el temporizador no debe sujetar el proceso; en RN no
+    // hay unref y el ?. lo deja en paz.
+    (this.receiveSweepTimer as unknown as { unref?: () => void }).unref?.();
+  }
+
+  private disarmReceiveSweep(): void {
+    if (this.receiveSweepTimer === null) return;
+    clearInterval(this.receiveSweepTimer);
+    this.receiveSweepTimer = null;
   }
 
   /**
@@ -734,7 +836,7 @@ class PackShareService {
   private expireUnacceptedOffers(now = Date.now()): void {
     for (const [id, s] of this.receiveSessions) {
       if (!this.acceptedReceives.has(id) && now - s.startedAt > OFFER_TTL_MS) {
-        this.receiveSessions.delete(id);
+        this.removeReceiveSession(id);
       }
     }
   }
@@ -763,6 +865,7 @@ class PackShareService {
 
   /** Para tests: limpiar todo el estado. */
   _reset(): void {
+    this.disarmReceiveSweep();
     this.sendSessions.clear();
     this.receiveSessions.clear();
     this.acceptedReceives.clear();
@@ -772,6 +875,7 @@ class PackShareService {
     this.importer = null;
     this.offerFilter = null;
     this.offerGate = null;
+    this.offerLabelResolver = null;
   }
 }
 

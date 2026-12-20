@@ -9,7 +9,7 @@
  * Verifica la política: timeout, cancelación, fallo, ausencia de enrollment
  * y que nunca se "autentica" sin pasar por el SO.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BiometricCancelled,
   BiometricFailed,
@@ -167,6 +167,25 @@ describe("ensureUnlocked / lockNow", () => {
     expect(isUnlocked()).toBe(false);
     await ensureUnlocked("a");
     expect(calls).toEqual(["authenticate"]);
+  });
+
+  it("S17: atrasar el reloj de pared no estira la ventana de desbloqueo", async () => {
+    mockModule();
+    await requireUnlock("test");
+    expect(isUnlocked()).toBe(true);
+    const wallBase = Date.now();
+    const monoBase = performance.now();
+    const wallSpy = vi.spyOn(Date, "now").mockReturnValue(wallBase - 60 * 60 * 1000);
+    const monoSpy = vi.spyOn(performance, "now").mockReturnValue(monoBase + 6 * 60 * 1000);
+    try {
+      // Pasaron 6 minutos de verdad y el reloj de pared se atrasó
+      // una hora: la forma vieja (Date.now) seguía dando
+      // desbloqueado; la ventana manda del monotónico.
+      expect(isUnlocked()).toBe(false);
+    } finally {
+      wallSpy.mockRestore();
+      monoSpy.mockRestore();
+    }
   });
 });
 

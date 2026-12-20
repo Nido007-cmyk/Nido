@@ -443,3 +443,130 @@ describe("0.1.151: se lee en el idioma del texto, no siempre en el de la app", (
     expect(speak).toHaveBeenCalled();
   });
 });
+
+describe("V-3: generación de lectura y espera al reposo", () => {
+  it("el fin de una lectura cortada no marca reposo; el de la vigente, sí", async () => {
+    const { speakGeneration, whenSpeechIdle } = await import("./tts");
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation(() => {});
+    stopSpeaking();
+    let endA = 0;
+    let endB = 0;
+    await speakAloud("Primera lectura de prueba.", () => endA++);
+    const genA = speakGeneration();
+    let idle = false;
+    const idleP = whenSpeechIdle().then(() => {
+      idle = true;
+    });
+    await speakAloud("Segunda lectura de prueba.", () => endB++);
+    expect(speakGeneration()).toBeGreaterThan(genA);
+    // La primera lectura es cortada por la segunda: su onStopped
+    // salta, pero el reposo no llega mientras la segunda suena.
+    const optsA = speak.mock.calls[0][1] as { onStopped: () => void };
+    optsA.onStopped();
+    expect(endA).toBe(1);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(idle).toBe(false);
+    const optsB = speak.mock.calls[1][1] as { onDone: () => void };
+    optsB.onDone();
+    await idleP;
+    expect(idle).toBe(true);
+    expect(endB).toBe(1);
+  });
+
+  it("stopSpeaking libera a los que esperan el reposo", async () => {
+    const { whenSpeechIdle } = await import("./tts");
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation(() => {});
+    await speakAloud("Lectura que se para a mano.", () => {});
+    let idle = false;
+    const idleP = whenSpeechIdle().then(() => {
+      idle = true;
+    });
+    stopSpeaking();
+    await idleP;
+    expect(idle).toBe(true);
+  });
+});
+
+describe("V-10: vigilante de la voz del sistema", () => {
+  it("el plazo es holgado y crece con el trozo", async () => {
+    const { systemChunkWatchdogMs } = await import("./tts");
+    expect(systemChunkWatchdogMs(0)).toBe(20_000);
+    expect(systemChunkWatchdogMs(100)).toBe(40_000);
+    expect(systemChunkWatchdogMs(400)).toBeGreaterThan(90_000);
+  });
+
+  it("si el motor de voz nunca avisa, la lectura termina igual", async () => {
+    vi.useFakeTimers();
+    try {
+      const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+      speak.mockReset();
+      speak.mockImplementation(() => {});
+      const onEnd = vi.fn();
+      await speakAloud("Una lectura que el motor nunca termina de avisar.", onEnd);
+      expect(speak).toHaveBeenCalled();
+      expect(onEnd).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(onEnd).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("V-15: una respuesta mezclada se lee párrafo a párrafo en su idioma", () => {
+  it("speechSegments separa los idiomas y junta los párrafos del mismo", async () => {
+    const { speechSegments } = await import("./tts");
+    const mixed =
+      "El zorro marrón rápido salta sobre el perro perezoso y sigue corriendo por el campo verde.\n\nThe quick brown fox jumps over the lazy dog and keeps running through the green field.";
+    const segs = speechSegments(mixed, "es");
+    expect(segs.map((s) => s.lang)).toEqual(["es", "en"]);
+    const oneLang =
+      "El zorro marrón rápido salta sobre el perro perezoso y sigue corriendo.\n\nEl perro perezoso duerme bajo el árbol grande del campo verde.";
+    expect(speechSegments(oneLang, "en")).toHaveLength(1);
+    expect(speechSegments("Texto corto sin párrafos.", "pt")).toEqual([{ text: "Texto corto sin párrafos.", lang: "pt" }]);
+  });
+
+  it("cada párrafo suena con su variante: es-MX y luego en-US, con un solo fin", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation((_t: string, o: { onDone: () => void }) => o.onDone());
+    const onEnd = vi.fn();
+    await speakAloud(
+      "El zorro marrón rápido salta sobre el perro perezoso y sigue corriendo por el campo verde.\n\nThe quick brown fox jumps over the lazy dog and keeps running through the green field.",
+      onEnd,
+    );
+    const locales = speak.mock.calls.map((c) => (c[1] as { language: string }).language);
+    expect(locales).toEqual(["es-MX", "en-US"]);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+  it("V-3 + V-15: el hueco entre párrafos no es reposo; el reposo llega al acabar la cadena", async () => {
+    const { whenSpeechIdle } = await import("./tts");
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation(() => {});
+    stopSpeaking();
+    const onEnd = vi.fn();
+    const chainP = speakAloud(
+      "El zorro marrón rápido salta sobre el perro perezoso y sigue corriendo por el campo verde.\n\nThe quick brown fox jumps over the lazy dog and keeps running through the green field.",
+      onEnd,
+    );
+    await vi.waitFor(() => expect(speak).toHaveBeenCalledTimes(1));
+    let idle = false;
+    void whenSpeechIdle().then(() => {
+      idle = true;
+    });
+    // Termina el primer párrafo: el segundo aún no ha sonado.
+    (speak.mock.calls[0][1] as { onDone: () => void }).onDone();
+    await vi.waitFor(() => expect(speak).toHaveBeenCalledTimes(2));
+    await Promise.resolve();
+    expect(idle).toBe(false);
+    (speak.mock.calls[1][1] as { onDone: () => void }).onDone();
+    await chainP;
+    await vi.waitFor(() => expect(idle).toBe(true));
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+});

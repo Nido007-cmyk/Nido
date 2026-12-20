@@ -14,6 +14,9 @@ const mockState = {
   calls: [] as string[],
   heard: [] as (string | null)[],
   pendingListen: null as ((t: string | null) => void) | null,
+  gen: 0,
+  cutNextSpeak: false,
+  idleRelease: null as (() => void) | null,
 };
 
 jest.mock("../../voice/VoiceInput", () => ({
@@ -33,8 +36,21 @@ jest.mock("../../voice/VoiceInput", () => ({
 jest.mock("../../voice/tts", () => ({
   speakAloud: jest.fn(async (text: string, onEnd?: () => void) => {
     mockState.calls.push(`speak:${text}`);
+    // V-3: simular que otra lectura corta esta (la generación sube
+    // antes de que salte el onEnd).
+    if (mockState.cutNextSpeak) {
+      mockState.gen++;
+      mockState.cutNextSpeak = false;
+    }
     onEnd?.();
   }),
+  speakGeneration: () => mockState.gen,
+  whenSpeechIdle: jest.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        mockState.idleRelease = resolve;
+      }),
+  ),
   stopSpeaking: jest.fn(() => mockState.calls.push("stopSpeaking")),
 }));
 jest.mock("expo-keep-awake", () => ({
@@ -53,6 +69,9 @@ beforeEach(() => {
   calls.length = 0;
   mockState.heard = [];
   mockState.pendingListen = null;
+  mockState.gen = 0;
+  mockState.cutNextSpeak = false;
+  mockState.idleRelease = null;
 });
 
 function setup(dictating: boolean[] = []) {
@@ -83,6 +102,24 @@ describe("useHandsFree", () => {
     expect(calls).toContain("cancel");
     expect(calls).toContain("sleep:nido-hands-free");
     expect(result.current.state).toBe("idle");
+  });
+
+  it("V-3: si otra lectura corta la del bucle, la escucha no se abre hasta que aquella acabe", async () => {
+    mockState.heard = ["hola"];
+    mockState.cutNextSpeak = true;
+    const { result } = await setup();
+    await act(async () => result.current.start());
+    await waitFor(() => expect(calls).toContain("speak:ok hola"));
+    // La otra lectura sigue sonando: pasa la pausa del bucle y la
+    // escucha NO se abre.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 500));
+    });
+    expect(calls.filter((c) => c.startsWith("listen")).length).toBe(1);
+    // Cuando aquella acaba, el bucle sigue su curso.
+    await act(async () => mockState.idleRelease?.());
+    await waitFor(() => expect(calls.filter((c) => c.startsWith("listen")).length).toBe(2));
+    await act(async () => result.current.end());
   });
 
   it("al pasar a segundo plano se cierra", async () => {
@@ -150,6 +187,16 @@ describe("useHandsFree", () => {
       const { result } = await setup();
       await act(async () => result.current.start());
       await waitFor(() => expect(calls).toContain("speak:chatScreen.handsFree.notice.micDenied"));
+      expect(calls.some((c) => c.startsWith("awake") || c.startsWith("listen"))).toBe(false);
+      expect(result.current.state).toBe("idle");
+    });
+
+    it("V-8: con never_ask_again, el aviso dice dónde activarlo", async () => {
+      jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(false);
+      jest.spyOn(PermissionsAndroid, "request").mockResolvedValue(PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN);
+      const { result } = await setup();
+      await act(async () => result.current.start());
+      await waitFor(() => expect(calls).toContain("speak:chatScreen.handsFree.notice.micDeniedSettings"));
       expect(calls.some((c) => c.startsWith("awake") || c.startsWith("listen"))).toBe(false);
       expect(result.current.state).toBe("idle");
     });

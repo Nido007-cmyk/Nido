@@ -44,6 +44,7 @@ function ctx(over: Record<string, unknown> = {}) {
     pickPhoto: asyncNoop,
     dictating: false,
     voiceInputEnabled: true,
+    voiceAvailable: true,
     setDictating: noop,
     inputValueRef: { current: "" },
     updateInput: noop,
@@ -75,6 +76,11 @@ describe("Modo conversación en la barra del chat", () => {
     expect(screen.queryByTestId("hands-free-start")).toBeNull();
   });
 
+  it("V-9: sin entrada de voz disponible en el teléfono, no hay chip", async () => {
+    await render(<>{renderChatComposer(ctx({ voiceAvailable: false }))}</>);
+    expect(screen.queryByTestId("hands-free-start")).toBeNull();
+  });
+
   it.each([
     [{ generating: true }],
     [{ dictating: true }],
@@ -91,6 +97,11 @@ describe("Modo conversación en la barra del chat", () => {
     await render(<>{renderChatComposer(ctx({ handsFreeState: state, endHandsFree: end }))}</>);
     expect(screen.getByText(`chatScreen.handsFree.${state}`)).toBeTruthy();
     expect(screen.getByText("chatScreen.handsFree.hint")).toBeTruthy();
+    // I-10: ni el estado ni la pista llevan numberOfLines: con la
+    // letra grande del sistema se envolvían y salían cortados con
+    // puntos suspensivos, y la pista dice cómo cerrar el modo.
+    expect(screen.getByText(`chatScreen.handsFree.${state}`).props.numberOfLines).toBeUndefined();
+    expect(screen.getByText("chatScreen.handsFree.hint").props.numberOfLines).toBeUndefined();
     expect(screen.queryByTestId("hands-free-start")).toBeNull();
     fireEvent.press(screen.getByLabelText("chatScreen.handsFree.endA11y"));
     expect(end).toHaveBeenCalledTimes(1);

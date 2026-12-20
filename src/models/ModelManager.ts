@@ -136,11 +136,49 @@ function dlog(assetId: string, message: string): void {
 // simply gone at verification time.)
 const downloadsOwningFile = new Map<string, CatalogModel>();
 
-// Everything NIDO stores that counts toward the 50GB budget.
-const STORAGE_DIRS = ["models/", "corpus/", "SQLite/"];
+// D-04: storage admission — registering in downloadsOwningFile and
+// running the pre-flight storage check against the other
+// registrations — is serialized through this tail chain, in the
+// order downloads reach it. Registering at call time instead made
+// two downloads started in the same tick (the setup wizard's tier
+// loop starts them without awaiting) visible to EACH OTHER's
+// checks while neither had been admitted, and before D-04
+// registration happened only after a download's own check, so
+// neither saw the other at all. Inside the serialized section a
+// download registers and is checked against exactly the downloads
+// admitted before it: "the second sees the space the first
+// already committed" is the section's invariant, in start order.
+let storageGateTail: Promise<void> = Promise.resolve();
+function withStorageGate<T>(fn: () => Promise<T>): Promise<T> {
+  const run = storageGateTail.then(fn);
+  storageGateTail = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
 
-/** Bytes used by NIDO's offline assets, not counting the partial files of the given paths. */
-async function measureUsedBytes(excludePaths: Set<string>): Promise<number> {
+/** Test-only: drop every ownership/in-flight registration. */
+export function resetDownloadOwnershipForTests(): void {
+  downloadsOwningFile.clear();
+  catalogDownloadsInFlight.clear();
+}
+
+// Everything NIDO stores that counts toward the 50GB budget.
+// D-10: "maps/" was missing — a downloaded map pack (the Tucson
+// pack is ~266 MB) counted zero toward the budget it shares with
+// the models.
+const STORAGE_DIRS = ["models/", "corpus/", "SQLite/", "maps/"];
+
+/**
+ * Bytes used by NIDO's offline assets, not counting the files at
+ * the given paths. The staging files of OTHER downloads are NOT
+ * excluded by the caller: they are real bytes on disk and count
+ * here exactly once — the storage check charges each of those
+ * downloads only its remaining bytes on top (D-04), never the
+ * same byte twice. Exported for the storage-accounting tests.
+ */
+export async function measureUsedBytes(excludePaths: Set<string>): Promise<number> {
   let total = 0;
   for (const dir of STORAGE_DIRS) {
     const dirPath = `${FileSystem.documentDirectory}${dir}`;
@@ -684,6 +722,19 @@ export class ModelManager {
     catalogDownloadsInFlight.set(asset.id, promise);
     try {
       await promise;
+    } catch (e) {
+      // D-04: the inner registered this download in
+      // downloadsOwningFile inside its storage-admission section.
+      // An exit that leaves nothing resumable behind — a refusal, a
+      // permanent failure, an unexpected throw — must release the
+      // reservation here, because not every such path passes one of
+      // the inner deletes. A resumable exit (stalled, connection
+      // lost) keeps it: the partial on disk is still this download's
+      // and its remaining bytes still claim space.
+      if (!(e instanceof DownloadFailure && e.canResume)) {
+        downloadsOwningFile.delete(asset.id);
+      }
+      throw e;
     } finally {
       if (catalogDownloadsInFlight.get(asset.id) === promise) {
         catalogDownloadsInFlight.delete(asset.id);
@@ -695,6 +746,10 @@ export class ModelManager {
     asset: CatalogModel,
     onProgress?: (p: DownloadProgress) => void
   ): Promise<void> {
+    // (Ownership registration happens inside the serialized
+    // storage-admission section below — see withStorageGate. The
+    // outer wrapper releases the entry on any exit that leaves
+    // nothing resumable.)
     // Reconstruct honest state after a crash BEFORE touching anything.
     await this.ensureReconciled();
 
@@ -798,18 +853,45 @@ export class ModelManager {
 
     // Refuse before any network request if it wouldn't fit. Bytes already
     // staged for THIS asset are reusable (a resume continues them); other
-    // in-flight downloads reserve their full remaining size.
-    const others = [...downloadsOwningFile.values()].filter((m) => m.id !== asset.id);
+    // in-flight downloads reserve their remaining size.
     const staged = await FileSystem.getInfoAsync(stagingPath).catch(() => null);
     const stagedBytes = staged?.exists && !staged.isDirectory ? staged.size ?? 0 : 0;
-    const freeDiskBytes = await FileSystem.getFreeDiskStorageAsync().catch(() => null);
-    const storage = checkStorageForDownload({
-      usedBytes: await measureUsedBytes(new Set([destPath, stagingPath, ...others.map(assetPath)])),
-      reservedBytes: others.reduce((sum, m) => sum + m.sizeBytes, 0),
-      downloadBytes: asset.sizeBytes,
-      alreadyDownloadedBytes: stagedBytes,
-      freeDiskBytes,
-      budgetBytes: STORAGE_BUDGET_BYTES,
+    // D-04: registration and the check run inside the serialized
+    // admission section (withStorageGate, at the ownership map):
+    // this download registers there and is then charged exactly
+    // the reservations of the downloads admitted before it, in
+    // start order — never its own, never a later one's.
+    const { storage, freeDiskBytes } = await withStorageGate(async () => {
+      downloadsOwningFile.set(asset.id, asset);
+      const others = [...downloadsOwningFile.values()].filter((m) => m.id !== asset.id);
+      const freeDisk = await FileSystem.getFreeDiskStorageAsync().catch(() => null); // silencio-justificado: sin lectura de disco libre manda la pata de presupuesto
+      // Another download reserves its REMAINING bytes — its full
+      // size minus what it already staged. Its staged bytes are
+      // real disk usage and already count inside usedBytes (the
+      // exclusion set below removes only THIS download's files and
+      // the others' final destinations), so reserving the full
+      // size on top charged every staged byte twice; and until now
+      // this figure fed only the 50 GiB budget leg, never the
+      // free-disk leg, where two downloads admitted together could
+      // jointly overrun the actual disk.
+      const othersRemaining = await Promise.all(
+        others.map(async (m) => {
+          const info = await FileSystem.getInfoAsync(stagingPathFor(m)).catch(() => null); // silencio-justificado: si el stat del staging ajeno falla, su reserva se cobra entera (el lado conservador)
+          const stagedOther = info?.exists && !info.isDirectory ? info.size ?? 0 : 0;
+          return Math.max(m.sizeBytes - stagedOther, 0);
+        }),
+      );
+      return {
+        freeDiskBytes: freeDisk,
+        storage: checkStorageForDownload({
+          usedBytes: await measureUsedBytes(new Set([destPath, stagingPath, ...others.map(assetPath)])),
+          reservedBytes: othersRemaining.reduce((sum, n) => sum + n, 0),
+          downloadBytes: asset.sizeBytes,
+          alreadyDownloadedBytes: stagedBytes,
+          freeDiskBytes: freeDisk,
+          budgetBytes: STORAGE_BUDGET_BYTES,
+        }),
+      };
     });
     dlog(asset.id, `storage check: ${storage.ok ? "ok" : storage.reason}, projected ${storage.projectedBytes} of ${STORAGE_BUDGET_BYTES} bytes`);
     if (!storage.ok) {
@@ -838,7 +920,8 @@ export class ModelManager {
       throw failure;
     }
 
-    downloadsOwningFile.set(asset.id, asset);
+    // (Ownership was registered inside the admission section
+    // above — there is deliberately no set here any more.)
 
     const freeBytesAtStart = await FileSystem.getFreeDiskStorageAsync().catch(() => -1);
     // NIDO privacy: the gate-validated fetch URL (revision-pinned for
@@ -1054,9 +1137,45 @@ export class ModelManager {
     // SHA-256 checks below instead: they decide, as for any download.
     const stagedComplete = !!resuming && stagedBytes === asset.sizeBytes;
     if (stagedComplete) dlog(asset.id, "staging already holds the full size — verifying without a request");
+
+    // D-03 (auditoría 2026-12-19): snapshot of the good partial
+    // before a resume touches it. A resume that RESOLVES with a
+    // non-200/206 status has already had the error body appended
+    // to the staging file by the native layer — the partial is
+    // contaminated at the tail — and the old branch deleted the
+    // whole staging, good bytes included, so a 404 at 99% cost
+    // the whole download. The snapshot (a plain copy next to the
+    // staging, `.next`) holds the good prefix for the length of
+    // the attempt: a bad status restores it by rename, any other
+    // outcome discards it. Only a resume with bytes already
+    // staged needs one — a fresh download's staging holds nothing
+    // worth saving — and if the copy itself fails the download
+    // proceeds without it, back to the old behavior exactly
+    // (resumeSnapshotTaken stays false). The truncation
+    // alternative needs an API the legacy filesystem does not
+    // have; the copy is native and one-off per resume attempt.
+    const resumeSnapshotPath = `${stagingPath}.next`;
+    let resumeSnapshotTaken = false;
+    if (resuming && !stagedComplete && stagedBytes > 0) {
+      try {
+        await FileSystem.copyAsync({ from: stagingPath, to: resumeSnapshotPath });
+      } catch {
+        // silencio-justificado: sin copia no hay instantánea y manda la vía vieja (también si la API no existe en esta superficie)
+      }
+      const snapInfo = await FileSystem.getInfoAsync(resumeSnapshotPath).catch(() => null); // silencio-justificado: sin stat no hay instantánea válida y manda la vía vieja
+      resumeSnapshotTaken = !!snapInfo?.exists && !snapInfo.isDirectory && (snapInfo.size ?? 0) === stagedBytes;
+      if (resumeSnapshotTaken) dlog(asset.id, `resume snapshot taken (${stagedBytes} bytes)`);
+    }
+    const discardResumeSnapshot = async () => {
+      if (resumeSnapshotTaken) {
+        resumeSnapshotTaken = false;
+        await FileSystem.deleteAsync(resumeSnapshotPath, { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo de la instantánea
+      }
+    };
     const discardOversize = async (): Promise<never> => {
       this.pausedDownloads.delete(asset.id);
       downloadsOwningFile.delete(asset.id);
+      await discardResumeSnapshot();
       await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {});
       await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
       const failure = new DownloadFailure({
@@ -1086,6 +1205,11 @@ export class ModelManager {
       );
     } catch (e: any) {
       clearTimeout(timer);
+      // D-03: the transfer threw — whatever partial the staging
+      // holds now is the genuine one (the D-02 premise), so the
+      // pre-resume snapshot is stale and goes away on every
+      // throw path below.
+      await discardResumeSnapshot();
       const rawMessage = e?.message ?? String(e);
       dlog(asset.id, `${resuming ? "resumeAsync" : "downloadAsync"}() THREW: ${rawMessage} (timedOut=${timedOut})`);
       if (oversize) await discardOversize();
@@ -1252,6 +1376,7 @@ export class ModelManager {
       // stalled/paused case as the throw path above, just via the resolve
       // side of the promise instead of a rejection. The resumable is kept,
       // so the next attempt genuinely resumes.
+      await discardResumeSnapshot();
       dlog(asset.id, "result was undefined (pause/cancel) — leaving paused for next attempt to resume");
       const failure = new DownloadFailure({
         code: "stalled",
@@ -1293,6 +1418,43 @@ export class ModelManager {
     // instead of letting it fall through to the size check mislabeled.
     if (!isSuccessfulDownloadStatus(result.status)) {
       const { code, kind } = classifyHttpStatus(result.status);
+      // D-03: with a snapshot in place, the resolved error status
+      // contaminated only the staging's tail. Restore the good
+      // partial by rename and keep it as a resumable pause: the
+      // HTTP failure is still reported with its honest code, but
+      // the bytes already downloaded survive it and the retry
+      // resumes from them. If the restore does not land (the
+      // snapshot vanished or came back the wrong size), the old
+      // delete-everything path below runs instead.
+      let restored = false;
+      if (resumeSnapshotTaken) {
+        await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {}); // silencio-justificado: el contaminado se aparta antes de restaurar; si el borrado falla, la renombrada y la comprobación de tamaño deciden
+        await FileSystem.moveAsync({ from: resumeSnapshotPath, to: stagingPath }).catch(() => {}); // silencio-justificado: la comprobación de tamaño de abajo decide si la restauración vale
+        resumeSnapshotTaken = false;
+        const back = await FileSystem.getInfoAsync(stagingPath).catch(() => null); // silencio-justificado: sin stat la restauración se trata como no hecha y manda la vía de borrado
+        restored = !!back?.exists && !back.isDirectory && (back.size ?? 0) === stagedBytes;
+      }
+      if (restored) {
+        const failure = new DownloadFailure({
+          code,
+          kind,
+          canResume: true, // good partial restored; retry resumes from it
+          assetId: asset.id,
+          bytesReceived: stagedBytes,
+          bytesExpected: asset.sizeBytes,
+          httpStatus: result.status,
+          detail: `HTTP ${result.status} for ${asset.id} on resume — error body discarded, previous ${stagedBytes}/${asset.sizeBytes} staged bytes kept`,
+        });
+        await recordInstall(asset.id, {
+          status: "paused",
+          sizeBytes: asset.sizeBytes,
+          sha256: asset.sha256,
+          bytesWritten: stagedBytes,
+        });
+        await persistResumeToken(downloadResumable);
+        auditFail(failure.detail ?? failure.code, stagedBytes);
+        throw failure;
+      }
       await FileSystem.deleteAsync(stagingPath, { idempotent: true });
       const failure = new DownloadFailure({
         code,
@@ -1308,6 +1470,10 @@ export class ModelManager {
       auditFail(failure.detail ?? failure.code, lastBytesWritten);
       throw failure;
     }
+
+    // D-03: the resume proved a good status — the snapshot has
+    // done its job and goes away before verification proceeds.
+    await discardResumeSnapshot();
 
     const info = await FileSystem.getInfoAsync(stagingPath);
     const freeBytesAtEnd = await FileSystem.getFreeDiskStorageAsync().catch(() => -1);
@@ -1403,7 +1569,32 @@ export class ModelManager {
     // coloca el nuevo y solo entonces borra el apartado; si el nuevo no
     // entra, el anterior vuelve, y un cierre en medio lo devuelve la
     // reconciliación del arranque (modelTrust, restoreAsideIfOrphaned).
-    await promoteVerified(stagingPath, destPath);
+    // D-13 (auditoría 2026-12-19): the promotion sat outside any
+    // failure handling — if the rename machinery threw, the error
+    // escaped with the journal stuck at "verifying", no failure
+    // recorded and no rollback: the one half-state the rest of
+    // this function is built to avoid. Now a promotion failure is
+    // recorded with rollback like every other failure here. The
+    // verified staging is KEPT — it holds every byte, hash
+    // already proven — so the failure is resumable in the
+    // strongest sense: the retry verifies and promotes without
+    // any network transfer (the stagedComplete path above).
+    try {
+      await promoteVerified(stagingPath, destPath);
+    } catch (e: any) {
+      const failure = new DownloadFailure({
+        code: "interrupted",
+        kind: "transient",
+        canResume: true, // verified staging kept; retry promotes without downloading
+        assetId: asset.id,
+        bytesReceived: asset.sizeBytes,
+        bytesExpected: asset.sizeBytes,
+        detail: `promotion to the final path failed (${e?.message ?? String(e)}) — verified staging kept, retry promotes without downloading`,
+      });
+      await recordFailedWithRollback(failure);
+      auditFail(failure.detail ?? failure.code, asset.sizeBytes);
+      throw failure;
+    }
     await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
     await recordInstall(asset.id, {
       status: "installed",

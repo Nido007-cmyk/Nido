@@ -139,6 +139,24 @@ describe("answerKnowledgeQuery", () => {
     expect(answerKnowledgeQuery("what is nido?", "en")).toBe(identityCard("en"));
   });
 
+  it("I-16: las capacidades nombran el mapa y las rutas, la brújula, Kokoro, la conversación y el dictado en los tres idiomas", () => {
+    const es = answerKnowledgeQuery("¿qué puedes hacer?", "es")!;
+    expect(es).toContain("Mapa y brújula");
+    expect(es).toContain("Kokoro");
+    expect(es).toContain("modo conversación");
+    expect(es).toContain("dictado de voz");
+    const en = answerKnowledgeQuery("what can you do", "en")!;
+    expect(en).toContain("Map and compass");
+    expect(en).toContain("Kokoro");
+    expect(en).toContain("conversation mode");
+    expect(en).toContain("voice dictation");
+    const pt = answerKnowledgeQuery("o que você pode fazer?", "pt")!;
+    expect(pt).toContain("Mapa e bússola");
+    expect(pt).toContain("Kokoro");
+    expect(pt).toContain("modo conversa");
+    expect(pt).toContain("ditado de voz");
+  });
+
   it("answers capabilities questions without inventing features", () => {
     const answer = answerKnowledgeQuery("what can you do", "en")!;
     expect(answer).toContain("Deep Research");

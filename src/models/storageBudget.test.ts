@@ -45,6 +45,20 @@ describe("checkStorageForDownload", () => {
     }
   });
 
+  it("D-04: the disk leg counts what other downloads still have to write, not just this download", () => {
+    // This download still needs 5 GiB and other downloads still have
+    // 3 GiB to write to the same disk. Free space for both plus the
+    // margin, minus one byte, refuses as "disk"; exactly both plus
+    // the margin admits. Before D-04 the disk leg ignored
+    // reservedBytes entirely and admitted both cases.
+    const free = 5 * GB + 3 * GB + FREE_SPACE_MARGIN_BYTES;
+    const r = checkStorageForDownload({ ...base, reservedBytes: 3 * GB, freeDiskBytes: free - 1 });
+    expect(r.ok).toBe(false);
+    expect(r.ok === false && r.reason).toBe("disk");
+    expect(checkStorageForDownload({ ...base, reservedBytes: 3 * GB, freeDiskBytes: free }).ok).toBe(true);
+    if (r.ok === false) expect(r.message).toMatch(/other downloads/);
+  });
+
   it("only needs free space for the part a paused download hasn't fetched yet", () => {
     expect(checkStorageForDownload({ ...base, freeDiskBytes: 2 * GB, alreadyDownloadedBytes: 4 * GB }).ok).toBe(true);
   });

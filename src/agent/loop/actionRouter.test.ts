@@ -21,6 +21,16 @@ describe("actionRouter: calculadora (FIX 2026-10-07)", () => {
     expect(r!.result).toBeCloseTo(3.333, 2);
   });
 
+  it("I-12: «cuánto es 10^1000» se marca demasiado grande, no cae al modelo", () => {
+    const r = extractCalcAction("cuánto es 10^1000");
+    expect(r).not.toBeNull();
+    expect(r!.tooLarge).toBe(true);
+    expect(r!.expression).toBe("10^1000");
+    // La división entre cero conserva su marca propia.
+    expect(extractCalcAction("cuánto es 10/0")!.divisionByZero).toBe(true);
+    expect(extractCalcAction("cuánto es 10/0")!.tooLarge).toBeUndefined();
+  });
+
   it("retorna null sin patrón de cálculo", () => {
     expect(extractCalcAction("hola, ¿cómo estás?")).toBeNull();
     expect(extractCalcAction("cuánto cuesta el pan")).toBeNull();

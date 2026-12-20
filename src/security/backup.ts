@@ -374,6 +374,74 @@ export type RestoreHealth =
   | { state: "healthy"; deleted: number }
   | { state: "unhealthy"; bases: Array<"memory" | "knowledge"> };
 
+/**
+ * S14: el marcador durable de «restauración en curso». Se escribe
+ * justo antes del primer renombrado y se borra solo cuando la
+ * restauración termina entera (o cuando una vuelta atrás resuelve
+ * la mezcla). Si el proceso muere entre el renombrado de la
+ * principal y el del conocimiento, las bases quedan de épocas
+ * distintas y cada una, por separado, puede estar «sana»: sin el
+ * marcador, el siguiente arranque no tenía forma de saber que la
+ * pareja no cuadra. Con él, el arranque lo detecta y lo resuelve
+ * (resolveInterruptedRestore) en vez de arrancar sobre la mezcla.
+ */
+export const RESTORE_MARKER_NAME = "nido-restore-in-progress.json";
+
+async function restoreMarkerUri(): Promise<string | null> {
+  const dir = FileSystem.documentDirectory;
+  return dir ? `${dir}SQLite/${RESTORE_MARKER_NAME}` : null;
+}
+
+async function writeRestoreMarker(startedAt: string): Promise<void> {
+  const uri = await restoreMarkerUri();
+  if (!uri) throw new BackupError("storage", "No se pudo acceder al almacenamiento.");
+  await FileSystem.writeAsStringAsync(uri, JSON.stringify({ startedAt }));
+}
+
+async function clearRestoreMarker(): Promise<void> {
+  const uri = await restoreMarkerUri();
+  if (!uri) return;
+  await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined); // silencio-justificado: borrar el marcador es de mejor esfuerzo; si falla, el barrido lo trata como restauración no confirmada y ofrece la vuelta atrás
+}
+
+async function restoreMarkerIn(names: string[]): Promise<boolean> {
+  return names.includes(RESTORE_MARKER_NAME);
+}
+
+/**
+ * S14: el barrido de arranque. Si el marcador sigue ahí, la última
+ * restauración murió a mitad: se vuelven AMBAS bases a sus copias
+ * previas (la pareja de antes, de la misma época) y se borra el
+ * marcador. Devuelve true si resolvió una restauración interrumpida.
+ * Si alguna base no tiene copia previa no se toca nada: el marcador
+ * y las copias quedan para que la comprobación de salud ofrezca la
+ * vuelta atrás desde la interfaz, como hasta ahora.
+ */
+export async function resolveInterruptedRestore(): Promise<boolean> {
+  try {
+    const dir = FileSystem.documentDirectory;
+    if (!dir) return false;
+    const sqliteDir = `${dir}SQLite/`;
+    const names = await FileSystem.readDirectoryAsync(sqliteDir).catch(() => [] as string[]);
+    if (!(await restoreMarkerIn(names))) return false;
+    const hasMemory = names.some((n) => n.startsWith(`${DB_NAME}.pre-restore-`));
+    const hasKnowledge = names.some((n) => n.startsWith(`${KNOWLEDGE_DB_NAME}.pre-restore-`));
+    const bases: Array<"memory" | "knowledge"> = [];
+    if (hasMemory) bases.push("memory");
+    if (hasKnowledge) bases.push("knowledge");
+    if (bases.length === 0) {
+      // Marcador sin copias: nada que proteger; no debe quedarse
+      // bloqueando cada arranque.
+      await clearRestoreMarker();
+      return false;
+    }
+    await rollbackLastRestore(bases);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function checkRestoredDatabases(): Promise<RestoreHealth> {
   try {
     const dir = FileSystem.documentDirectory;
@@ -388,6 +456,16 @@ export async function checkRestoredDatabases(): Promise<RestoreHealth> {
     const needMemory = memoryCopies.length > 0 || memoryLeftovers.length > 0;
     const needKnowledge = knowledgeCopies.length > 0 || knowledgeLeftovers.length > 0;
     if (!needMemory && !needKnowledge) return { state: "none" };
+    // S14: con el marcador vivo, la última restauración no terminó:
+    // la pareja puede ser una mezcla de épocas aunque cada base, por
+    // separado, abra sana. No se limpia nada y se ofrece la vuelta
+    // atrás de las bases que tienen copia, como un caso no sano.
+    if (await restoreMarkerIn(names)) {
+      const withCopy: Array<"memory" | "knowledge"> = [];
+      if (memoryCopies.length > 0) withCopy.push("memory");
+      if (knowledgeCopies.length > 0) withCopy.push("knowledge");
+      return withCopy.length > 0 ? { state: "unhealthy", bases: withCopy } : { state: "none" };
+    }
     // Solo si CADA base con copias pendientes abre y se puede leer
     // íntegra. Auditoría completa 2026-10-31 (F3-16): contar tablas
     // no prueba que la base restaurada esté sana: una base corrupta
@@ -448,6 +526,28 @@ export async function rollbackLastRestore(bases: ReadonlyArray<"memory" | "knowl
   const sqliteDir = `${dir}SQLite/`;
   const names = await FileSystem.readDirectoryAsync(sqliteDir);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  // S13 en la vuelta atrás: la misma ventana cierre→renombrado que en
+  // la restauración, ahora para las dos bases (la de memoria no tenía
+  // barrera aquí). La capa por base de SP3-S1-N1 se anida dentro.
+  beginRestoreGate();
+  try {
+    await rollbackBases(bases, sqliteDir, names, stamp);
+  } catch (e) {
+    endRestoreGate(e);
+    throw e;
+  }
+  endRestoreGate();
+  // S14: vuelta atrás completa = la mezcla quedó resuelta; el
+  // marcador ya no tiene nada que señalar.
+  await clearRestoreMarker();
+}
+
+async function rollbackBases(
+  bases: ReadonlyArray<"memory" | "knowledge">,
+  sqliteDir: string,
+  names: string[],
+  stamp: string,
+): Promise<void> {
   for (const base of bases) {
     const live = base === "memory" ? await getDbPath() : `${sqliteDir}${KNOWLEDGE_DB_NAME}`;
     const prefix = `${base === "memory" ? live.slice(live.lastIndexOf("/") + 1) : KNOWLEDGE_DB_NAME}.pre-restore-`;
@@ -604,6 +704,14 @@ export async function validateBackup(uri: string): Promise<BackupValidation> {
     const size = (info as any).size ?? 0;
     if (size < 1024) {
       return { valid: false, reason: "El archivo es demasiado pequeño para ser un backup válido.", reasonCode: "tooSmall" };
+    }
+    // VA-05: el tope es por fichero candidato, el mismo para el bundle
+    // que para el crudo (nació con nombre de bundle, pero no es una
+    // constante del formato). Sin él, esta ruta pasaba directa a la
+    // apertura de prueba y un .db de varios GB pagaba el coste nativo
+    // y el integrity_check entero que el tope nació para evitar.
+    if (size > MAX_BUNDLE_BYTES) {
+      return { valid: false, reason: "El archivo es demasiado grande para ser un backup válido.", reasonCode: "tooLarge" };
     }
     // Auditoría 2026-12-15 (PA19, paridad con NIDO PC): un respaldo de NIDO
     // PC empieza por la marca «NID1». Los formatos no se cruzan; decirlo es
@@ -800,15 +908,51 @@ export async function restoreBackup(backupUri: string): Promise<void> {
 }
 
 async function restoreExtracted(actualUri: string): Promise<void> {
-  // 1. Validar ANTES de tocar nada (BK-3).
+  // 1. Validar ANTES de tocar nada (BK-3) — y antes de la puerta: la
+  // validación abre el RESPALDO por su cuenta, nunca las bases vivas.
   const validation = await validateBackup(actualUri);
   if (!validation.valid) {
     throw new BackupError("invalid", `Backup inválido: ${validation.reason}`, validation.reasonCode);
   }
 
+  // S13: desde aquí hasta el final, las bases vivas se cierran, se
+  // les borran los sidecars y se renombran los archivos nuevos. La
+  // puerta de restauración hace que ninguna apertura atraviese esa
+  // ventana: quien llegue espera a que la restauración termine (y
+  // si esta falla, recibe su error en vez de abrir una mezcla).
+  beginRestoreGate();
+  try {
+    await restoreExtractedValidated(actualUri);
+  } catch (e) {
+    endRestoreGate(e);
+    throw e;
+  }
+  endRestoreGate();
+}
+
+async function restoreExtractedValidated(actualUri: string): Promise<void> {
   const dbPath = await getDbPath();
 
-  // 2. Hacer copia de seguridad de la base actual.
+  // 2. Cerrar la conexión ANTES de la copia previa (BK-2 + S2).
+  // También eliminar sidecars -wal/-shm viejos para que no contaminen.
+  // S2: el orden antiguo copiaba primero y cerraba después, con la
+  // conexión abierta: la copia podía salir sin lo que aún vivía en
+  // el -wal, y un rollback devolvía una base a la que le faltaba el
+  // final. Al cerrar, SQLite aplica el checkpoint del WAL (la
+  // última conexión lo vuelca al archivo), así que la copia del
+  // paso 3 ya lo lleva todo.
+  try {
+    await closeDatabase();
+  } catch {
+    // Best-effort: si no se puede cerrar, continuamos.
+  }
+  for (const suffix of ["-wal", "-shm"]) {
+    try {
+      await FileSystem.deleteAsync(`${dbPath}${suffix}`, { idempotent: true });
+    } catch { /* ignorar */ }
+  }
+
+  // 3. Hacer copia de seguridad de la base actual, ya cerrada.
   // Auditoría completa 2026-10-31 (F3-04): si la base existe y su
   // copia de seguridad FALLA, se aborta ANTES de tocar la base viva.
   // Antes el catch tragaba el fallo de la copia igual que el caso
@@ -830,18 +974,10 @@ async function restoreExtracted(actualUri: string): Promise<void> {
     );
   }
 
-  // 3. Cerrar la conexión antes de reemplazar el archivo (BK-2).
-  // También eliminar sidecars -wal/-shm viejos para que no contaminen.
-  try {
-    await closeDatabase();
-  } catch {
-    // Best-effort: si no se puede cerrar, continuamos.
-  }
-  for (const suffix of ["-wal", "-shm"]) {
-    try {
-      await FileSystem.deleteAsync(`${dbPath}${suffix}`, { idempotent: true });
-    } catch { /* ignorar */ }
-  }
+  // S14: el marcador durable va ANTES del primer renombrado. Si no
+  // se puede escribir, se aborta aquí, con las bases aún intactas:
+  // renombrar sin marcador dejaría una muerte a mitad sin señal.
+  await writeRestoreMarker(timestamp);
 
   // 4. Reemplazar el archivo. Si falla, rollback automático (BK-3).
   // Auditoría completa 2026-10-31 (F3-04): el reemplazo ya no copia
@@ -864,6 +1000,8 @@ async function restoreExtracted(actualUri: string): Promise<void> {
         await FileSystem.copyAsync({ from: safetyCopy, to: dbPath });
       } catch { /* rollback best-effort */ }
     }
+    // S14: revertida la principal, no quedó mezcla que señalar.
+    await clearRestoreMarker();
     throw new BackupError("rollback", `Falló la restauración y se revirtió: ${e instanceof Error ? e.message : "error desconocido"}`);
   }
 
@@ -904,6 +1042,11 @@ async function restoreExtracted(actualUri: string): Promise<void> {
             await FileSystem.copyAsync({ from: safetyCopy, to: dbPath });
           } catch { /* rollback best-effort */ }
         }
+        // S14: todo camino que revierte la principal desde el paso 5
+        // deja la pareja en la época de antes (el conocimiento no se
+        // había reemplazado, o se revierte antes de llegar aquí):
+        // el marcador ya no tiene mezcla que señalar.
+        await clearRestoreMarker();
       };
       const kbValidation = await validateBackup(knowledgeBackupUri);
       if (!kbValidation.valid) {
@@ -928,6 +1071,31 @@ async function restoreExtracted(actualUri: string): Promise<void> {
         if (e instanceof BackupError) throw e;
         // Sin manifest legible no hay huella que comprobar.
       }
+      // S1 (auditoría de Claude, verificada por la casa 2026-12-19):
+      // este reemplazo se hacía con la conexión de conocimiento
+      // VIVA y sus -wal/-shm viejos al lado del archivo nuevo. La
+      // base corre en WAL (rag/db.ts), así que un -wal huérfano se
+      // reaplica sobre la base restaurada en la siguiente apertura
+      // y la deja de otra época o corrupta. El cierre de memoria
+      // (BK-2) cierra y limpia la suya antes de reemplazarla, y
+      // rollbackLastRestore hace lo mismo con esta base antes de
+      // devolverla atrás; aquí se espeja ese patrón justo antes de
+      // la sustitución: cerrar la conexión y borrar los sidecars.
+      // S2: el cierre va ANTES de la copia previa, como en la
+      // principal: al cerrar, el checkpoint del WAL queda aplicado
+      // y la copia sale completa. SP3-S1-N1/S13: ninguna apertura
+      // nueva atraviesa esta ventana; la barrera exterior de
+      // restoreBackup la cubre desde antes del primer cierre hasta
+      // el último renombrado.
+      try {
+        const { closeDb } = await import("../rag/db");
+        await closeDb();
+      } catch { /* best-effort, como el cierre de memoria */ }
+      for (const suffix of ["-wal", "-shm"]) {
+        try {
+          await FileSystem.deleteAsync(`${knowledgeDbPath}${suffix}`, { idempotent: true });
+        } catch { /* ignorar */ }
+      }
       const curInfo = await FileSystem.getInfoAsync(knowledgeDbPath);
       if (curInfo.exists) {
         knowledgeSafetyCopy = `${knowledgeDbPath}.pre-restore-${timestamp}`;
@@ -941,32 +1109,6 @@ async function restoreExtracted(actualUri: string): Promise<void> {
             `No se pudo guardar una copia de la base de conocimiento actual: ${e instanceof Error ? e.message : String(e)}`,
           );
         }
-      }
-      // S1 (auditoría de Claude, verificada por la casa 2026-12-19):
-      // este reemplazo se hacía con la conexión de conocimiento
-      // VIVA y sus -wal/-shm viejos al lado del archivo nuevo. La
-      // base corre en WAL (rag/db.ts), así que un -wal huérfano se
-      // reaplica sobre la base restaurada en la siguiente apertura
-      // y la deja de otra época o corrupta. El paso 3 (BK-2) cierra
-      // y limpia la de memoria antes de reemplazarla, y
-      // rollbackLastRestore hace lo mismo con esta base antes de
-      // devolverla atrás; aquí se espeja ese patrón justo antes de
-      // la sustitución: cerrar la conexión y borrar los sidecars.
-      // SP3-S1-N1: desde el cierre hasta el renombrado, la barrera
-      // de restauración (secureDatabase) hace esperar a cualquier
-      // apertura nueva de la base: sin ella, un getDb() que empezara
-      // en esta ventana (la copia de una base grande puede durar
-      // segundos) abriría el fichero viejo y podría sobrevivir al
-      // renombrado sirviendo la foto anterior.
-      beginRestoreGate();
-      try {
-        const { closeDb } = await import("../rag/db");
-        await closeDb();
-      } catch { /* best-effort, como el cierre de memoria del paso 3 */ }
-      for (const suffix of ["-wal", "-shm"]) {
-        try {
-          await FileSystem.deleteAsync(`${knowledgeDbPath}${suffix}`, { idempotent: true });
-        } catch { /* ignorar */ }
       }
       const tmpKb = `${dir}SQLite/nido-restore-k-${timestamp}.db`;
       try {
@@ -983,8 +1125,6 @@ async function restoreExtracted(actualUri: string): Promise<void> {
         }
         await rollbackMain();
         throw new BackupError("rollback", `Falló la restauración del conocimiento y se revirtió: ${e instanceof Error ? e.message : "error desconocido"}`);
-      } finally {
-        endRestoreGate();
       }
     }
   }
@@ -1017,6 +1157,23 @@ async function restoreExtracted(actualUri: string): Promise<void> {
     } catch {
       // Best-effort: la limpieza nunca debe hacer fallar una restauración.
     }
+  }
+  // S14: la restauración terminó entera: el marcador se borra. Si
+  // el borrado fallara, el barrido del siguiente arranque trataría
+  // la pareja como interrumpida y ofrecería la vuelta atrás: un
+  // falso aviso, nunca una mezcla silenciosa.
+  await clearRestoreMarker();
+  // S7: los avisos programados son los de la base que se acaba de
+  // sustituir (sus textos y sus horas ya no son los de nadie). Se
+  // cancelan todos los de recordatorio; los de la base restaurada
+  // los vuelve a programar el arranque tras el reinicio. De mejor
+  // esfuerzo: si el módulo de avisos no responde, la restauración
+  // ya está hecha y no se deshace por esto.
+  try {
+    const { cancelAllReminderNotifications } = await import("../notify/notifications");
+    await cancelAllReminderNotifications();
+  } catch {
+    // La restauración manda; los avisos se resincronizan al arrancar.
   }
   // Nota: no reabrimos la base aquí; la app debe reiniciarse.
 }
@@ -1202,6 +1359,14 @@ export async function restoreBackupWithKey(
   try {
     const info = await FileSystem.getInfoAsync(sourceUri);
     if (!info.exists) throw new BackupError("invalid", "El archivo no existe.", "notFound");
+    // VA-05: esta ruta no pasaba por validateBackup para el .db crudo:
+    // el mismo tope por fichero, antes de copiar o abrir nada (y si el
+    // tamaño no viene como número, se rechaza igual, en la forma de
+    // extractPortableBundle).
+    const sourceSize = (info as { size?: number }).size;
+    if (typeof sourceSize !== "number" || sourceSize > MAX_BUNDLE_BYTES) {
+      throw new BackupError("invalid", "El archivo es demasiado grande para ser un backup válido.", "tooLarge");
+    }
     try {
       await rekeyCopy(sourceUri, tempMain, "restore-with-key");
     } catch {
@@ -1216,6 +1381,11 @@ export async function restoreBackupWithKey(
     }
     let knowledgeSkipped = false;
     if (kInfo.exists) {
+      // VA-05: el acompañante pasa por el mismo tope antes de su copia.
+      const knowledgeSize = (kInfo as { size?: number }).size;
+      if (typeof knowledgeSize !== "number" || knowledgeSize > MAX_BUNDLE_BYTES) {
+        throw new BackupError("invalid", "El archivo es demasiado grande para ser un backup válido.", "tooLarge");
+      }
       try {
         await rekeyCopy(knowledgeSource, tempKnowledge, "restore-with-key-knowledge");
       } catch {
