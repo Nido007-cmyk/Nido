@@ -53,6 +53,7 @@ import {
   ensureEncryptedDatabase,
   getCurrentDriver,
   getRestoreGate,
+  getRekeyGate,
   getWipeGate,
   type SecureDbHandle,
 } from "./secureDatabase";
@@ -230,6 +231,11 @@ async function getDatabaseForEpoch(
   // restauración entre el cierre y el renombrado.
   const rGate = getRestoreGate();
   if (rGate) await rGate;
+  // Barrera de rekey (S5): ninguna apertura atraviesa una rotación
+  // de clave en curso; al bajar la puerta se abre con la clave ya
+  // asentada, nunca con la vieja sobre un fichero a medio recifrar.
+  const rekeyGate = getRekeyGate();
+  if (rekeyGate) await rekeyGate;
   if (epoch !== currentEpoch) {
     throw new DbLifecycleEndedError(DB_NAME);
   }
@@ -313,6 +319,8 @@ export function writeTransaction<T>(
     if (gate) await gate;
     const rGate = getRestoreGate();
     if (rGate) await rGate;
+    const rekeyGate = getRekeyGate();
+    if (rekeyGate) await rekeyGate;
     if (scheduledEpoch !== currentEpoch) {
       throw new DbLifecycleEndedError(DB_NAME);
     }

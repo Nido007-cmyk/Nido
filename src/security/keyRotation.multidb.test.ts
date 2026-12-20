@@ -27,12 +27,50 @@ vi.mock("./biometricGate", () => ({
   requireUnlock: vi.fn().mockResolvedValue(undefined),
 }));
 
+// S5: los gestores vivos, con un registro de eventos compartido.
+// La puerta de rekey del mock de secureDatabase reproduce la real
+// (mismo contrato: begin instala una promesa, end la resuelve, get
+// la expone) y los gestores simulados la consultan al abrir, igual
+// que los de producción consultan getRekeyGate().
+const liveEvents = vi.hoisted(() => [] as string[]);
+const rekeyGateState = vi.hoisted(() => ({
+  gate: null as Promise<void> | null,
+  resolve: null as (() => void) | null,
+}));
+vi.mock("./databaseManager", () => ({
+  closeDatabase: vi.fn(async () => { liveEvents.push("close:memory"); }),
+  getDatabase: vi.fn(async () => {
+    if (rekeyGateState.gate) await rekeyGateState.gate;
+    liveEvents.push("open:memory");
+    return {};
+  }),
+}));
+vi.mock("../rag/db", () => ({
+  closeDb: vi.fn(async () => { liveEvents.push("close:knowledge"); }),
+  getDb: vi.fn(async () => {
+    if (rekeyGateState.gate) await rekeyGateState.gate;
+    liveEvents.push("open:knowledge");
+    return {};
+  }),
+}));
+
 vi.mock("./secureDatabase", () => ({
   MANAGED_DB_NAMES: ["nido_memory.db", "nido_knowledge.db", "aoair_knowledge.db"],
   getCurrentDriver: vi.fn().mockReturnValue({
     dbDir: () => "/data/data/app/SQLite/",
     exists: vi.fn().mockResolvedValue(true),
   }),
+  beginRekeyGate: () => {
+    if (rekeyGateState.gate) return;
+    rekeyGateState.gate = new Promise<void>((resolve) => { rekeyGateState.resolve = resolve; });
+  },
+  endRekeyGate: () => {
+    const resolve = rekeyGateState.resolve;
+    rekeyGateState.gate = null;
+    rekeyGateState.resolve = null;
+    resolve?.();
+  },
+  getRekeyGate: () => rekeyGateState.gate,
 }));
 
 vi.mock("expo-crypto", () => ({
@@ -89,6 +127,80 @@ describe("rotateAllDatabaseKeys — S9: la puerta de secretos se pasa una sola v
     expect(result.ok).toBe(true);
     expect(openDb).toHaveBeenCalledTimes(3);
     expect(gate.requireUnlock).not.toHaveBeenCalled();
+  });
+});
+
+describe("rotateAllDatabaseKeys — S5: la rotación cierra las bases vivas antes y las reabre después", () => {
+  beforeEach(() => {
+    liveEvents.length = 0;
+    rekeyGateState.gate = null;
+    rekeyGateState.resolve = null;
+  });
+
+  it("cierra memoria y conocimiento antes del primer rekey y las reabre al terminar", async () => {
+    const { rotateAllDatabaseKeys } = await import("./keyRotation");
+    const openDb = vi.fn().mockImplementation(async (path: string) => {
+      liveEvents.push(`rekey:${path.split("/").pop()}`);
+      return {
+        exec: vi.fn().mockResolvedValue(undefined),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+    });
+    const result = await rotateAllDatabaseKeys(openDb, vi.fn().mockResolvedValue(undefined), "/tmp/staging.json");
+    expect(result.ok).toBe(true);
+    const firstRekey = liveEvents.findIndex((e) => e.startsWith("rekey:"));
+    expect(liveEvents.indexOf("close:memory")).toBeGreaterThanOrEqual(0);
+    expect(liveEvents.indexOf("close:memory")).toBeLessThan(firstRekey);
+    expect(liveEvents.indexOf("close:knowledge")).toBeLessThan(firstRekey);
+    expect(liveEvents.indexOf("open:memory")).toBeGreaterThan(firstRekey);
+    expect(liveEvents.indexOf("open:knowledge")).toBeGreaterThan(firstRekey);
+  });
+
+  it("barrera S5: una apertura de un gestor NO atraviesa la rotación en curso; espera y abre detrás de ella", async () => {
+    const { rotateAllDatabaseKeys } = await import("./keyRotation");
+    const { getDatabase } = await import("./databaseManager");
+    let releaseRekey!: () => void;
+    const rekeyHeld = new Promise<void>((r) => { releaseRekey = r; });
+    let rekeyStarted!: () => void;
+    const rekeyInFlight = new Promise<void>((r) => { rekeyStarted = r; });
+    const openDb = vi.fn().mockImplementation(async (path: string) => {
+      liveEvents.push(`rekey:${path.split("/").pop()}`);
+      return {
+        exec: vi.fn().mockImplementation(async () => { rekeyStarted(); await rekeyHeld; }),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+    });
+    const rotation = rotateAllDatabaseKeys(openDb, vi.fn().mockResolvedValue(undefined), "/tmp/staging.json");
+    await rekeyInFlight; // la rotación está recifrando, con la puerta subida
+
+    let opened = false;
+    const opening = getDatabase().then(() => { opened = true; });
+    // Varios ciclos de microtareas: sin barrera, la apertura se
+    // colaría aquí con la clave vieja a mitad del recifrado.
+    await new Promise((r) => setTimeout(r, 20));
+    expect(opened).toBe(false);
+    expect(liveEvents).not.toContain("open:memory");
+
+    releaseRekey();
+    const result = await rotation;
+    expect(result.ok).toBe(true);
+    await opening;
+    expect(opened).toBe(true);
+    const lastRekey = liveEvents.map((e, i) => [e, i] as const).filter(([e]) => e.startsWith("rekey:")).pop()![1];
+    expect(liveEvents.indexOf("open:memory")).toBeGreaterThan(lastRekey);
+  });
+
+  it("si el rekey falla a mitad, las bases se reabren igual con la clave de antes", async () => {
+    const { rotateAllDatabaseKeys } = await import("./keyRotation");
+    const openDb = vi.fn().mockResolvedValue({
+      exec: vi.fn().mockRejectedValue(new Error("rekey imposible")),
+      close: vi.fn().mockResolvedValue(undefined),
+    });
+    const result = await rotateAllDatabaseKeys(openDb, vi.fn().mockResolvedValue(undefined), "/tmp/staging.json");
+    expect(result.ok).toBe(false);
+    expect(liveEvents).toContain("close:memory");
+    expect(liveEvents).toContain("open:memory");
+    expect(liveEvents).toContain("open:knowledge");
   });
 });
 
