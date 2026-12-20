@@ -35,6 +35,19 @@ const META = [
 
 const META_FULL = [...META, { name: "nido_pois", value: "2" }, { name: "nido_graph", value: "1" }];
 
+/** Filas `graph` de una red mínima válida: dos vértices y un tramo. */
+function graphRows() {
+  const res = ROUTE_CLASSES.indexOf("residential");
+  const all = FLAG_FOOT | FLAG_CAR_FWD | FLAG_CAR_BWD;
+  const enc = (a: number[], C: typeof Int32Array | typeof Float32Array) => new Uint8Array(new C(a).buffer);
+  return [
+    { name: "v", data: enc([0, 0, 10000, 0], Int32Array) },
+    { name: "e", data: enc([0, 1, 0, 0, 0, (res << 8) | all], Int32Array) },
+    { name: "el", data: enc([111.19], Float32Array) },
+    { name: "g", data: new Uint8Array(0) },
+    { name: "names", data: new TextEncoder().encode(JSON.stringify(["Calle 0"])) },
+  ];
+}
 
 function fakeDb(tiles: Record<string, unknown>) {
   return {
@@ -170,7 +183,55 @@ describe("openMapPack", () => {
     expect(db.closeAsync).toHaveBeenCalledTimes(1);
   });
 
+  it("M-105: un fallo pasajero de lugares no se queda cacheado; el acierto sí", async () => {
+    const db = fakeDb({});
+    let poisCalls = 0;
+    db.getAllAsync.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM pois")) {
+        poisCalls++;
+        if (poisCalls === 1) throw new Error("ocupada");
+        return [{ kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 }];
+      }
+      if (sql.includes("FROM graph")) return graphRows();
+      return META_FULL;
+    });
+    sqlite.open.mockResolvedValue(db);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const r = await openMapPack(ASSET);
+    if (!r.ok) throw new Error("debía abrir");
+    expect(await r.pack.places()).toEqual([]);
+    const second = await r.pack.places();
+    expect(second.length).toBe(1);
+    expect(poisCalls).toBe(2);
+    await r.pack.places();
+    expect(poisCalls).toBe(2);
+    warn.mockRestore();
+  });
 
+  it("M-105: un fallo pasajero de la red no se queda cacheado; el acierto sí", async () => {
+    const db = fakeDb({});
+    let graphCalls = 0;
+    db.getAllAsync.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM graph")) {
+        graphCalls++;
+        if (graphCalls === 1) throw new Error("ocupada");
+        return graphRows();
+      }
+      if (sql.includes("FROM pois")) return [];
+      return META_FULL;
+    });
+    sqlite.open.mockResolvedValue(db);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const r = await openMapPack(ASSET);
+    if (!r.ok) throw new Error("debía abrir");
+    expect(await r.pack.router()).toBeNull();
+    const second = await r.pack.router();
+    expect(second).not.toBeNull();
+    expect(graphCalls).toBe(2);
+    await r.pack.router();
+    expect(graphCalls).toBe(2);
+    warn.mockRestore();
+  });
 });
 
 describe("TileCache", () => {
