@@ -443,3 +443,31 @@ describe("0.1.151: se lee en el idioma del texto, no siempre en el de la app", (
     expect(speak).toHaveBeenCalled();
   });
 });
+
+describe("V-15: una respuesta mezclada se lee párrafo a párrafo en su idioma", () => {
+  it("speechSegments separa los idiomas y junta los párrafos del mismo", async () => {
+    const { speechSegments } = await import("./tts");
+    const mixed =
+      "El zorro marrón rápido salta sobre el perro perezoso y sigue corriendo por el campo verde.\n\nThe quick brown fox jumps over the lazy dog and keeps running through the green field.";
+    const segs = speechSegments(mixed, "es");
+    expect(segs.map((s) => s.lang)).toEqual(["es", "en"]);
+    const oneLang =
+      "El zorro marrón rápido salta sobre el perro perezoso y sigue corriendo.\n\nEl perro perezoso duerme bajo el árbol grande del campo verde.";
+    expect(speechSegments(oneLang, "en")).toHaveLength(1);
+    expect(speechSegments("Texto corto sin párrafos.", "pt")).toEqual([{ text: "Texto corto sin párrafos.", lang: "pt" }]);
+  });
+
+  it("cada párrafo suena con su variante: es-MX y luego en-US, con un solo fin", async () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation((_t: string, o: { onDone: () => void }) => o.onDone());
+    const onEnd = vi.fn();
+    await speakAloud(
+      "El zorro marrón rápido salta sobre el perro perezoso y sigue corriendo por el campo verde.\n\nThe quick brown fox jumps over the lazy dog and keeps running through the green field.",
+      onEnd,
+    );
+    const locales = speak.mock.calls.map((c) => (c[1] as { language: string }).language);
+    expect(locales).toEqual(["es-MX", "en-US"]);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+});
