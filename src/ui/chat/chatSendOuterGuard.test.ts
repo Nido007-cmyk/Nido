@@ -29,6 +29,17 @@ describe("I-05 · las lecturas de la puerta se calculan una vez por turno", () =
   });
 });
 
+describe("I-09 · si el guardado del turno falla, el borrador vuelve a la caja", () => {
+  it("la persistencia va en un try cuyo catch devuelve el texto y relanza", () => {
+    const persistAt = body.indexOf("await persistMessage(sessionId, \"user\", shownQuery, userMsg.id);");
+    expect(persistAt).toBeGreaterThan(-1);
+    const after = body.slice(persistAt, persistAt + 1400);
+    expect(after).toContain("if (!override && input) updateInput(input, \"typed\");");
+    expect(after).toContain("throw e;");
+    expect(after.indexOf("updateInput(input, \"typed\")")).toBeLessThan(after.indexOf("throw e;"));
+  });
+});
+
 describe("MF2 · el envío nunca deja el chat generando", () => {
   it("el último catch del envío pinta el error en una burbuja", () => {
     expect(outerTail).toContain("userFacingError(t, e, i18n.language)");
