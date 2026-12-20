@@ -93,6 +93,24 @@ describe("f2: view model de la pantalla honesta", () => {
   it("se exigen exactamente dos confirmaciones explícitas", () => {
     expect(RECOVERY_CONFIRMATIONS_REQUIRED).toBe(2);
   });
+
+  it("SP3-S3-N1: en el sub-caso mismatch, el whatHappened apunta a su texto propio", () => {
+    const err = new P2PIdentityKeyLossError(
+      "nido_p2p_sk",
+      PK_HEX,
+      "P2P identity key mismatch: durable identity … does not match the Keystore secret",
+      "mismatch",
+    );
+    const vm = buildP2PIdentityRecoveryViewModel(err);
+    expect(vm.reason).toBe("mismatch");
+    expect(vm.copy.whatHappened).toBe("p2pIdentityRecovery.whatHappenedMismatch");
+    // El resto del copy no cambia con el sub-caso.
+    expect(vm.copy.consequence).toBe("p2pIdentityRecovery.consequence");
+    // Y el caso missing conserva el texto original.
+    const vmMissing = buildP2PIdentityRecoveryViewModel(makeErr());
+    expect(vmMissing.reason).toBe("missing");
+    expect(vmMissing.copy.whatHappened).toBe("p2pIdentityRecovery.whatHappened");
+  });
 });
 
 describe("f2: copy honesto en EN/ES/PT", () => {

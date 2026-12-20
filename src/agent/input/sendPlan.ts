@@ -56,7 +56,15 @@ export type SendPlan =
 const ABBREV_RE = /(?:^|\s)(?:dr|dra|sr|sra|srta|mr|mrs|ms|st|av|etc|vs|p\.ej|ej|núm|num|aprox|approx)\.$/iu;
 
 // Conectores que encadenan otra orden: «… y luego …», «… and then …».
-const CONNECTOR_RE = /,?\s+(?:y\s+luego|y\s+despu[eé]s|and\s+then|e\s+depois|e\s+ent[aã]o)\s+/giu;
+// I-01 (auditoría 2026-12-16): las corridas de espacios van ACOTADAS.
+// Sin cota, ante una tira larga de espacios el motor reintenta desde
+// cada posición consumiendo la tira con \s+ y retrocediendo carácter
+// a carácter: coste cuadrático en cada envío (514 ms medidos por la
+// auditoría con 4.000 espacios en su Hermes). Con la cota, el coste
+// por posición es constante y el total, lineal. El conector se
+// sigue encontrando aunque lo rodee una tira larga: la búsqueda lo
+// ancla al final de la tira, dentro de la cota.
+const CONNECTOR_RE = /,?\s{1,16}(?:y\s{1,8}luego|y\s{1,8}despu[eé]s|and\s{1,8}then|e\s{1,8}depois|e\s{1,8}ent[aã]o)\s{1,16}/giu;
 
 /**
  * Corta el texto en frases: salto de línea, «; », «? », «! », «. » seguido
@@ -66,7 +74,10 @@ const CONNECTOR_RE = /,?\s+(?:y\s+luego|y\s+despu[eé]s|and\s+then|e\s+depois|e\
  */
 export function splitClauses(text: string): Clause[] {
   const cuts: Array<{ at: number; resume: number; hard: boolean }> = [];
-  const boundary = /(\n+|;\s+|[?!¿¡]+\s+|\.\s+(?=[A-ZÁÉÍÓÚÑÜ¿¡]))/gu;
+  // I-01: la corrida de signos también va acotada ({1,8}): una tira
+  // de miles de «!» sin espacio detrás hacía retroceder al motor
+  // signo a signo desde cada posición, el mismo coste cuadrático.
+  const boundary = /(\n+|;\s+|[?!¿¡]{1,8}\s+|\.\s+(?=[A-ZÁÉÍÓÚÑÜ¿¡]))/gu;
   let m: RegExpExecArray | null;
   while ((m = boundary.exec(text))) {
     const at = m.index;
@@ -118,6 +129,15 @@ const QUESTION_RE =
  * ¿Es una orden con efecto (crear, guardar, borrar, programar…)? Las
  * preguntas («¿cómo se llama mi mamá?») son lecturas: no se preparan.
  */
+/**
+ * I-02: tope de frases con significado que `planSend` clasifica por
+ * envío. Muy por encima de cualquier mensaje dictado o escrito a
+ * mano (una orden con 64 frases ya es una lista pegada), y convierte
+ * el coste del envío en acotado: como mucho 64 clasificaciones,
+ * menos con la caché por texto.
+ */
+export const MAX_CLAUSES_TO_CLASSIFY = 64;
+
 export function isStageableAction(text: string): boolean {
   const t = text.trim();
   if (!t || QUESTION_RE.test(t)) return false;
@@ -143,13 +163,32 @@ export function planSend(text: string, segments: Segment[], isAction: (t: string
   const clauses = splitClauses(query);
   const meaningful = clauses.filter((c) => !isFiller(c.text));
   if (meaningful.length <= 1) return { kind: "direct" };
-  const first = meaningful.find((c) => isAction(c.text));
+  // I-02 (auditoría 2026-12-16): clasificar frase a frase sin caché
+  // ni tope hacía que una pegada de 2.000 líneas pagara unas 2.000
+  // clasificaciones en el hilo de envío antes de decidir (~2 s
+  // medidos por la auditoría). Dos cotas: la misma frase no se
+  // clasifica dos veces en un envío (las listas repiten líneas), y
+  // se examinan como mucho MAX_CLAUSES_TO_CLASSIFY frases con
+  // significado. Una orden más allá de la cota no se prepara: el
+  // mensaje se trata como conversación directa, que es el trato
+  // conservador para una pegada (la cerca de procedencia ya aparta
+  // lo pegado cuando los tramos se conocen).
+  const cache = new Map<string, boolean>();
+  const classify = (t: string): boolean => {
+    const hit = cache.get(t);
+    if (hit !== undefined) return hit;
+    const r = isAction(t);
+    cache.set(t, r);
+    return r;
+  };
+  const examined = meaningful.slice(0, MAX_CLAUSES_TO_CLASSIFY);
+  const first = examined.find((c) => classify(c.text));
   if (!first) return { kind: "direct" };
-  const others = meaningful.filter((c) => c !== first);
+  const others = examined.filter((c) => c !== first);
   // Corte explícito → otra petición. Solo puntos → hace falta otra ORDEN
   // independiente (dos órdenes = dos toques); si no, es una sola petición.
   const separate = others.some(
-    (c) => c.hard || (isAction(c.text) && !CONTINUATION_RE.test(c.text)),
+    (c) => c.hard || (classify(c.text) && !CONTINUATION_RE.test(c.text)),
   );
   if (!separate) return { kind: "direct" };
   const draft = (query.slice(0, first.start) + " " + query.slice(first.end))

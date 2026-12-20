@@ -94,7 +94,7 @@ describe("T-19 V5b · tabla de roles contra el stemmer de producción", () => {
 
 // ------------------------------------------------------------ valueRolePairs
 
-describe("T-19 V5b · valueRolePairs (emparejado por la cifra precedente)", () => {
+describe("T-19 V5b · valueRolePairs (emparejado con la cifra más cercana de su cláusula)", () => {
   it("la cifra manda sobre los roles que la siguen, y una segunda cifra reparte los suyos", () => {
     const pairs = valueRolePairs(
       "La dosis es de 500 mg por toma y el tope es de 3000 mg al día.",
@@ -102,8 +102,22 @@ describe("T-19 V5b · valueRolePairs (emparejado por la cifra precedente)", () =
     expect(pairs).toEqual(new Set(["500|perdose", "3000|perday"]));
   });
 
-  it("un rol sin cifra precedente en su frase no empareja", () => {
-    expect(valueRolePairs("La toma es de 500 mg.")).toEqual(new Set());
+  // F3.10: este caso fijaba el defecto como si fuera el contrato
+  // («un rol sin cifra precedente en su frase no empareja»). Con el
+  // rol delante de su cifra, la evidencia de primera/última no
+  // producía el par bueno y el intercambio sobrevivía en la salida
+  // del juez. La cura (límite de cláusula + cifra más cercana)
+  // empareja el rol con la cifra que lo sigue en su cláusula.
+  it("un rol delante de su cifra empareja con ella (la cura de F3.10)", () => {
+    expect(valueRolePairs("La toma es de 500 mg.")).toEqual(new Set(["500|perdose"]));
+  });
+
+  it("F3.10/F3.11: la evidencia de primera/última produce los dos pares buenos", () => {
+    const pairs = valueRolePairs("La primera dosis es 10 mg y la última es 5 mg.");
+    expect(pairs.has("10|first")).toBe(true);
+    expect(pairs.has("5|last")).toBe(true);
+    // Y no el par cruzado que producía la extracción vieja.
+    expect(pairs.has("10|last")).toBe(false);
   });
 
   it("el emparejado no cruza de frase: la cifra de la anterior no ata el rol de la siguiente", () => {
@@ -253,5 +267,21 @@ describe("T-19 V6 · relevancia léxica rebajada (integración)", () => {
     const r = verifyGroundedAnswer(frase, [guiaMuseo, guiaInfo], "es", "¿Cuál es el teléfono del museo?");
     expect(r.removed).toBe(0);
     expect(r.text).toContain("teléfono de información general");
+  });
+});
+
+describe("F3.10/F3.11 (PREP-JUEZ): el intercambio primera/última ya no sobrevive", () => {
+  const src = conjuntosFuente(["La primera dosis es 10 mg y la última es 5 mg."]);
+
+  it("F3.10: «La última dosis es 10 mg» dispara el conflicto (bloquea)", () => {
+    expect(
+      valueRoleConflict("La última dosis es 10 mg.", src.pairs, src.roles, src.numbers),
+    ).toBe(true);
+  });
+
+  it("F3.11: «La última dosis es 5 mg» no dispara (pasa)", () => {
+    expect(
+      valueRoleConflict("La última dosis es 5 mg.", src.pairs, src.roles, src.numbers),
+    ).toBe(false);
   });
 });

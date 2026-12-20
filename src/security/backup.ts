@@ -26,7 +26,7 @@
 
 import * as FileSystem from "expo-file-system/legacy";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
-import { WAL_CHECKPOINT_SQL } from "./secureDatabase";
+import { WAL_CHECKPOINT_SQL, beginRestoreGate, endRestoreGate } from "./secureDatabase";
 import { getDatabase, closeDatabase } from "./databaseManager";
 import { BackupError, type BackupInvalidReason } from "./backupErrors";
 
@@ -36,7 +36,7 @@ const BACKUP_VERSION = 1;
 /** Tope de un respaldo portable (.nidobackup.json): evita agotar la memoria. */
 export const MAX_BUNDLE_BYTES = 100 * 1024 * 1024;
 // A14: misma versión que package.json y el tag del release.
-export const APP_VERSION = "0.1.151";
+export const APP_VERSION = "0.1.152";
 // SQLCipher magic header: "SQLite format 3\0" — los primeros 16 bytes
 const SQLITE_MAGIC = "SQLite format 3\0";
 
@@ -459,6 +459,10 @@ export async function rollbackLastRestore(bases: ReadonlyArray<"memory" | "knowl
         await closeDatabase();
       } catch { /* se intenta igual */ }
     } else {
+      // SP3-S1-N1: la misma ventana que en la restauración — entre
+      // el cierre y el renombrado, ninguna apertura nueva puede
+      // caer sobre el fichero viejo.
+      beginRestoreGate();
       try {
         const { closeDb } = await import("../rag/db");
         await closeDb();
@@ -474,6 +478,8 @@ export async function rollbackLastRestore(bases: ReadonlyArray<"memory" | "knowl
     } catch (e) {
       await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => undefined);
       throw new BackupError("rollback", `No se pudo volver a la base anterior: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      if (base !== "memory") endRestoreGate();
     }
   }
 }
@@ -946,6 +952,13 @@ async function restoreExtracted(actualUri: string): Promise<void> {
       // rollbackLastRestore hace lo mismo con esta base antes de
       // devolverla atrás; aquí se espeja ese patrón justo antes de
       // la sustitución: cerrar la conexión y borrar los sidecars.
+      // SP3-S1-N1: desde el cierre hasta el renombrado, la barrera
+      // de restauración (secureDatabase) hace esperar a cualquier
+      // apertura nueva de la base: sin ella, un getDb() que empezara
+      // en esta ventana (la copia de una base grande puede durar
+      // segundos) abriría el fichero viejo y podría sobrevivir al
+      // renombrado sirviendo la foto anterior.
+      beginRestoreGate();
       try {
         const { closeDb } = await import("../rag/db");
         await closeDb();
@@ -970,6 +983,8 @@ async function restoreExtracted(actualUri: string): Promise<void> {
         }
         await rollbackMain();
         throw new BackupError("rollback", `Falló la restauración del conocimiento y se revirtió: ${e instanceof Error ? e.message : "error desconocido"}`);
+      } finally {
+        endRestoreGate();
       }
     }
   }
