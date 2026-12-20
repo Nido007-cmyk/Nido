@@ -184,6 +184,9 @@ export async function rotateAllDatabaseKeys(
   const openedDbs: { exec: (sql: string) => Promise<void>; close: () => Promise<void> }[] = [];
   const rekeyedPaths: string[] = [];
   let liveClosed = false;
+  // La vuelta a la clave de antes, una sola sentencia para las dos
+  // reversiones (fallo del keystore y rotación cortada a mitad).
+  const rekeyBackSql = `PRAGMA rekey = "x'${oldDekHex}'";`;
   try {
     // S5 (barrera): la puerta de rekey sube ANTES de cerrar las
     // conexiones vivas y baja en el finally, ya con la clave
@@ -221,7 +224,7 @@ export async function rotateAllDatabaseKeys(
       // Revertir TODAS las DBs al DEK viejo
       for (const db of openedDbs) {
         try {
-          await db.exec(`PRAGMA rekey = "x'${oldDekHex}'";`);
+          await db.exec(rekeyBackSql);
         } catch { /* noop */ }
       }
       try {
@@ -237,6 +240,28 @@ export async function rotateAllDatabaseKeys(
 
     return { ok: true };
   } catch (e) {
+    // Rotación cortada a mitad (una base no se deja recifrar, o falla
+    // la apertura de la siguiente): las que YA pasaron a la clave nueva
+    // vuelven a la de antes, como en el fallo del keystore. Antes se
+    // quedaban con la nueva mientras el keystore guardaba la vieja: la
+    // reapertura del finally fallaba y la app se quedaba sin esas
+    // bases hasta que la recuperación del siguiente arranque las
+    // convergía hacia delante. Si todas vuelven, el staging sobra y se
+    // borra; si alguna no vuelve, el staging se queda (lleva la clave
+    // nueva) para que esa recuperación la complete sin perder nada.
+    let allReverted = true;
+    for (let i = 0; i < rekeyedPaths.length; i++) {
+      try {
+        await openedDbs[i].exec(rekeyBackSql);
+      } catch {
+        allReverted = false;
+      }
+    }
+    if (allReverted) {
+      try {
+        await FS.deleteAsync(staging, { idempotent: true });
+      } catch { /* noop: la recuperación del arranque lo trata */ }
+    }
     return { ok: false, error: e instanceof Error ? e.message : "Error desconocido" };
   } finally {
     for (const db of openedDbs) {

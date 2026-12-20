@@ -1168,6 +1168,28 @@ describe("storage reservation between downloads (D-04)", () => {
     expect((await mgr.statusOf(b)).present).toBe(true);
   });
 
+  it("D-04 × D-08: deleting a model whose download is paused releases its reservation", async () => {
+    const a = makeAsset("dl-del-a", 4096);
+    const b = makeAsset("dl-del-b", 4096);
+    serverSize = 4096;
+    behavior = { kind: "stallAfter", bytes: 1024 };
+    const mgr = newManager([a, b]);
+    const fa = await expectDownloadFailure(mgr.downloadCatalogModel(a));
+    expect(fa.code).toBe("stalled");
+    // A is paused and resumable: it keeps its reservation. Now the
+    // person deletes A (Delete, D-08: cancel, then deleteModel).
+    await mgr.signalCancelDownload(a);
+    await mgr.deleteModel(a);
+    expect(files.has(stagingPathFor(a))).toBe(false);
+
+    // The disk fits B alone plus the margin. With A's reservation
+    // still alive (charged whole, its staging gone) B was refused.
+    behavior = { kind: "ok" };
+    freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 4096;
+    await mgr.downloadCatalogModel(b);
+    expect((await mgr.statusOf(b)).present).toBe(true);
+  });
+
   it("two downloads started in the same tick (the setup wizard's loop): the second sees the first's reservation", async () => {
     const a = makeAsset("dl-race-a", 4096);
     const b = makeAsset("dl-race-b", 4096);

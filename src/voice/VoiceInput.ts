@@ -228,13 +228,23 @@ async function startListeningSession(onEvent: ((event: VoiceEvent) => void) | un
  * dictado: si el proceso murió grabando o transcribiendo, el WAV
  * en claro no espera en la caché a que el usuario vuelva a dictar.
  */
-export async function sweepDictationWavs(): Promise<void> {
+export async function sweepDictationWavs(opts: { skipWhileDictating?: boolean } = {}): Promise<void> {
+  // S15 × V-4 (choque de la cadena): el arranque lanza sus rutinas sin
+  // esperarlas, y el barrido va detrás del de la restauración
+  // interrumpida. Si en ese rato la persona ya empezó a dictar, el
+  // barrido del arranque borraba el WAV que se estaba grabando. Desde
+  // el arranque se barre solo sin dictado en curso, y se vuelve a
+  // mirar antes de cada borrado. El barrido del propio dictado (al
+  // empezar la sesión, antes de grabar) sigue igual.
+  const busy = () => opts.skipWhileDictating === true && dictationActive;
   try {
+    if (busy()) return;
     const FileSystem = await import("expo-file-system/legacy");
     const dir = FileSystem.cacheDirectory;
     if (!dir || typeof FileSystem.readDirectoryAsync !== "function") return;
     const { isDictationWav } = await import("./whisperDictation");
     for (const name of await FileSystem.readDirectoryAsync(dir)) {
+      if (busy()) return;
       if (isDictationWav(name)) await FileSystem.deleteAsync(`${dir}${name}`, { idempotent: true }).catch(() => {});
     }
   } catch {
