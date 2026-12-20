@@ -70,10 +70,10 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
   indexa en el teléfono.
 - **Sabe cosas sin internet**: una base de conocimiento integrada y un
   paquete opcional de Wikipedia (unos 50.000 artículos) y nueve paquetes
-  de guías escritos por NIDO (Esencial, Emergencias por país, Niños y
+  de guías escritos por NIDO (Esencial, NIDO Local (emergencias por país), Niños y
   bebés, Crisis y salud mental, Vivir sin servicios, Hogar seguro,
   Desastres, Campo y animales, Carretera y viaje), con números de
-  emergencia verificados de 69 países. Esencial y Emergencias por país
+  emergencia verificados de 69 países. Esencial y NIDO Local
   van dentro de la app desde la 0.1.95; los otros siete son descargas
   opcionales. Con la búsqueda
   multilingüe activada puedes preguntar en español, portugués o inglés, y las

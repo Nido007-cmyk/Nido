@@ -69,11 +69,11 @@ device, encrypted. There are no accounts, no cloud and no analytics.
   on the phone.
 - **Knows things offline**: a built-in knowledge base plus an optional
   Wikipedia pack (about 50,000 articles) and nine guide packs written
-  by NIDO (Essentials, Emergencies by country, Children and babies,
+  by NIDO (Essentials, NIDO Local (emergencies by country), Children and babies,
   Crisis and mental health, Living without utilities, Safe home,
   Disasters, Field and animals, Road and travel), with checked
-  emergency numbers for 69 countries. Essentials and Emergencies by
-  country ship inside the app since 0.1.95; the other seven are
+  emergency numbers for 69 countries. Essentials and NIDO Local
+  ship inside the app since 0.1.95; the other seven are
   optional downloads. With multilingual search on, you
   can ask in Spanish, Portuguese or English, and answers show the articles
   they come from, with a line that counts which sentences come from them and
