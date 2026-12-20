@@ -259,20 +259,32 @@ export async function runChatSend(override: { text: string; draft: string } | un
 
     let sessionId = activeSessionId;
     const isNewSession = !sessionId;
-    if (!sessionId) {
-      const session = await createSession();
-      sessionId = session.id;
-      setActiveSessionId(sessionId);
-    }
     // 0.1.126: el mensaje guardado dice que iba con una foto; la foto no se guarda.
     const shownQuery = photoTurn ? `${t("chatScreen.photo.marker")} ${query}` : query;
     const userMsg: Message = { id: `${Date.now()}-u`, role: "user", text: shownQuery };
     const assistantId = `${Date.now()}-a`;
-    // Explicit id, matching the in-memory message id used for the FlatList
-    // key/React state — so a thumbs-up/down tap on this exact message can
-    // reference `item.id` directly as answer_feedback's foreign key later,
-    // rather than needing a separate id-mapping step.
-    await persistMessage(sessionId, "user", shownQuery, userMsg.id);
+    try {
+      if (!sessionId) {
+        const session = await createSession();
+        sessionId = session.id;
+        setActiveSessionId(sessionId);
+      }
+      // Explicit id, matching the in-memory message id used for the FlatList
+      // key/React state — so a thumbs-up/down tap on this exact message can
+      // reference `item.id` directly as answer_feedback's foreign key later,
+      // rather than needing a separate id-mapping step.
+      await persistMessage(sessionId, "user", shownQuery, userMsg.id);
+    } catch (e) {
+      // I-09: la caja se vació ANTES de guardar (arriba), así que un
+      // fallo al crear la sesión o al persistir (disco lleno) se
+      // llevaba el texto de la persona sin dejar rastro: la burbuja
+      // de error salía y el mensaje se había perdido. El borrador
+      // vuelve a la caja tal como estaba y el error sigue su curso
+      // de siempre. Con override no hay nada que devolver: el texto
+      // venía de un chip y la caja ya guarda su borrador.
+      if (!override && input) updateInput(input, "typed");
+      throw e;
+    }
     // 2026-10-30: la fila de la respuesta nace ya, vacía y marcada como
     // interrumpida. La completa finishAssistantMessage al terminar la
     // generación, o la borra deleteMessage si no hubo respuesta; si el
