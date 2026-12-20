@@ -663,7 +663,8 @@
         "silence": "I can't hear you, so I'm ending the conversation.",
         "needsTap": "This needs a tap on the screen, so I'm ending the conversation.",
         "failed": "I couldn't answer, so I'm ending the conversation.",
-        "micDenied": "I can't listen without permission to use the microphone."
+        "micDenied": "I can't listen without permission to use the microphone.",
+        "micDeniedSettings": "I can't listen without permission to use the microphone. You can turn it on in the app settings."
       }
     },
     "voiceNotice": {
@@ -1371,7 +1372,9 @@
     "fallbackTitle": "Whisper could not handle this dictation",
     "fallbackMessage": "The phone's Android recognizer takes over: say it again. If Whisper fails twice in a row, dictation will use Android directly until the next version of the app.",
     "fallbackMemoryTitle": "Not enough memory to transcribe with Whisper",
-    "fallbackMemoryMessage": "Right now the phone has no free memory to transcribe with Whisper (a model is working). The phone's Android recognizer takes over: say it again."
+    "fallbackMemoryMessage": "Right now the phone has no free memory to transcribe with Whisper (a model is working). The phone's Android recognizer takes over: say it again.",
+    "micDeniedTitle": "Microphone permission needed",
+    "micDeniedMessage": "NIDO can't listen without the microphone. You can turn it on in the app settings."
   },
   "tasks": {
     "approvalTitle": "Task request",

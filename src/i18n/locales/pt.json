@@ -663,7 +663,8 @@
         "silence": "Não estou te ouvindo, então vou encerrar a conversa.",
         "needsTap": "Isto precisa de um toque na tela, então vou encerrar a conversa.",
         "failed": "Não consegui responder, então vou encerrar a conversa.",
-        "micDenied": "Sem permissão para usar o microfone não consigo te ouvir."
+        "micDenied": "Sem permissão para usar o microfone não consigo te ouvir.",
+        "micDeniedSettings": "Sem permissão para usar o microfone não consigo te ouvir. Você pode ativá-la nas configurações do app."
       }
     },
     "voiceNotice": {
@@ -1371,7 +1372,9 @@
     "fallbackTitle": "O Whisper não conseguiu com este ditado",
     "fallbackMessage": "Segue o reconhecedor do Android do telefone: diga de novo. Se o Whisper falhar duas vezes seguidas, o ditado usará o Android diretamente até a próxima versão do app.",
     "fallbackMemoryTitle": "Não há memória para transcrever com o Whisper",
-    "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). Segue o reconhecedor do Android do telefone: diga de novo."
+    "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). Segue o reconhecedor do Android do telefone: diga de novo.",
+    "micDeniedTitle": "Falta a permissão de microfone",
+    "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-la nas configurações do app."
   },
   "tasks": {
     "approvalTitle": "Solicitação de tarefa",
