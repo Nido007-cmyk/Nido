@@ -18,6 +18,8 @@
  */
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useTheme } from "../theme";
+import { scaledFont } from "../theme/scaledFont";
 
 const LAND = "#F2EFE9";
 const BLUE = "#1A73E8";
@@ -60,9 +62,10 @@ export function SampleRoute() {
 
 /** La N de la rosa: el mapa siempre va con el norte arriba. */
 export function SampleNorth() {
+  const { typography } = useTheme();
   return (
     <View style={styles.northWrap}>
-      <Text style={styles.northLetter}>N</Text>
+      <Text style={[styles.northLetter, { fontSize: scaledFont(typography, 13) }]}>N</Text>
       <View style={styles.northArrow} />
     </View>
   );
@@ -117,9 +120,10 @@ export function SamplePedestrianPath() {
 
 /** El «escudo» real del mapa: un rótulo blanco con el número de la vía. */
 export function SampleHighwayNumber() {
+  const { typography } = useTheme();
   return (
     <View style={styles.shield}>
-      <Text style={styles.shieldText}>I-10</Text>
+      <Text style={[styles.shieldText, { fontSize: scaledFont(typography, 12) }]}>I-10</Text>
     </View>
   );
 }
@@ -230,7 +234,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(180, 35, 24, 0.08)",
   },
   northWrap: { width: 40, height: 28, alignItems: "center", justifyContent: "center", gap: 1 },
-  northLetter: { fontSize: 13, fontWeight: "700", color: GOAL_RED },
+  northLetter: { fontWeight: "700", color: GOAL_RED },
   northArrow: {
     width: 0,
     height: 0,
@@ -249,7 +253,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
-  shieldText: { fontSize: 11, fontWeight: "700", color: "#282E3C" },
+  shieldText: { fontWeight: "700", color: "#282E3C" },
   oneWayArrow: {
     position: "absolute",
     top: 10,

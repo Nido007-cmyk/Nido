@@ -705,7 +705,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      minHeight: 44,
+      // Es un control: la guarda D-01 pide 48, aunque las filas de la
+      // leyenda (que no se tocan) midan 44.
+      minHeight: 48,
     },
     legendGroupTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
     legendChevron: { ...typography.ui.body, color: colors.text.secondary },
