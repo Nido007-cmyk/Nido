@@ -374,6 +374,74 @@ export type RestoreHealth =
   | { state: "healthy"; deleted: number }
   | { state: "unhealthy"; bases: Array<"memory" | "knowledge"> };
 
+/**
+ * S14: el marcador durable de «restauración en curso». Se escribe
+ * justo antes del primer renombrado y se borra solo cuando la
+ * restauración termina entera (o cuando una vuelta atrás resuelve
+ * la mezcla). Si el proceso muere entre el renombrado de la
+ * principal y el del conocimiento, las bases quedan de épocas
+ * distintas y cada una, por separado, puede estar «sana»: sin el
+ * marcador, el siguiente arranque no tenía forma de saber que la
+ * pareja no cuadra. Con él, el arranque lo detecta y lo resuelve
+ * (resolveInterruptedRestore) en vez de arrancar sobre la mezcla.
+ */
+export const RESTORE_MARKER_NAME = "nido-restore-in-progress.json";
+
+async function restoreMarkerUri(): Promise<string | null> {
+  const dir = FileSystem.documentDirectory;
+  return dir ? `${dir}SQLite/${RESTORE_MARKER_NAME}` : null;
+}
+
+async function writeRestoreMarker(startedAt: string): Promise<void> {
+  const uri = await restoreMarkerUri();
+  if (!uri) throw new BackupError("storage", "No se pudo acceder al almacenamiento.");
+  await FileSystem.writeAsStringAsync(uri, JSON.stringify({ startedAt }));
+}
+
+async function clearRestoreMarker(): Promise<void> {
+  const uri = await restoreMarkerUri();
+  if (!uri) return;
+  await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+}
+
+async function restoreMarkerIn(names: string[]): Promise<boolean> {
+  return names.includes(RESTORE_MARKER_NAME);
+}
+
+/**
+ * S14: el barrido de arranque. Si el marcador sigue ahí, la última
+ * restauración murió a mitad: se vuelven AMBAS bases a sus copias
+ * previas (la pareja de antes, de la misma época) y se borra el
+ * marcador. Devuelve true si resolvió una restauración interrumpida.
+ * Si alguna base no tiene copia previa no se toca nada: el marcador
+ * y las copias quedan para que la comprobación de salud ofrezca la
+ * vuelta atrás desde la interfaz, como hasta ahora.
+ */
+export async function resolveInterruptedRestore(): Promise<boolean> {
+  try {
+    const dir = FileSystem.documentDirectory;
+    if (!dir) return false;
+    const sqliteDir = `${dir}SQLite/`;
+    const names = await FileSystem.readDirectoryAsync(sqliteDir).catch(() => [] as string[]);
+    if (!(await restoreMarkerIn(names))) return false;
+    const hasMemory = names.some((n) => n.startsWith(`${DB_NAME}.pre-restore-`));
+    const hasKnowledge = names.some((n) => n.startsWith(`${KNOWLEDGE_DB_NAME}.pre-restore-`));
+    const bases: Array<"memory" | "knowledge"> = [];
+    if (hasMemory) bases.push("memory");
+    if (hasKnowledge) bases.push("knowledge");
+    if (bases.length === 0) {
+      // Marcador sin copias: nada que proteger; no debe quedarse
+      // bloqueando cada arranque.
+      await clearRestoreMarker();
+      return false;
+    }
+    await rollbackLastRestore(bases);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function checkRestoredDatabases(): Promise<RestoreHealth> {
   try {
     const dir = FileSystem.documentDirectory;
@@ -388,6 +456,16 @@ export async function checkRestoredDatabases(): Promise<RestoreHealth> {
     const needMemory = memoryCopies.length > 0 || memoryLeftovers.length > 0;
     const needKnowledge = knowledgeCopies.length > 0 || knowledgeLeftovers.length > 0;
     if (!needMemory && !needKnowledge) return { state: "none" };
+    // S14: con el marcador vivo, la última restauración no terminó:
+    // la pareja puede ser una mezcla de épocas aunque cada base, por
+    // separado, abra sana. No se limpia nada y se ofrece la vuelta
+    // atrás de las bases que tienen copia, como un caso no sano.
+    if (await restoreMarkerIn(names)) {
+      const withCopy: Array<"memory" | "knowledge"> = [];
+      if (memoryCopies.length > 0) withCopy.push("memory");
+      if (knowledgeCopies.length > 0) withCopy.push("knowledge");
+      return withCopy.length > 0 ? { state: "unhealthy", bases: withCopy } : { state: "none" };
+    }
     // Solo si CADA base con copias pendientes abre y se puede leer
     // íntegra. Auditoría completa 2026-10-31 (F3-16): contar tablas
     // no prueba que la base restaurada esté sana: una base corrupta
@@ -476,6 +554,9 @@ export async function rollbackLastRestore(bases: ReadonlyArray<"memory" | "knowl
       throw new BackupError("rollback", `No se pudo volver a la base anterior: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+  // S14: vuelta atrás completa = la mezcla quedó resuelta; el
+  // marcador ya no tiene nada que señalar.
+  await clearRestoreMarker();
 }
 
 export async function cleanupAfterSuccessfulRestore(): Promise<number> {
@@ -837,6 +918,11 @@ async function restoreExtracted(actualUri: string): Promise<void> {
     } catch { /* ignorar */ }
   }
 
+  // S14: el marcador durable va ANTES del primer renombrado. Si no
+  // se puede escribir, se aborta aquí, con las bases aún intactas:
+  // renombrar sin marcador dejaría una muerte a mitad sin señal.
+  await writeRestoreMarker(timestamp);
+
   // 4. Reemplazar el archivo. Si falla, rollback automático (BK-3).
   // Auditoría completa 2026-10-31 (F3-04): el reemplazo ya no copia
   // encima de la base viva. Se copia a un temporal vecino (prefijo
@@ -858,6 +944,8 @@ async function restoreExtracted(actualUri: string): Promise<void> {
         await FileSystem.copyAsync({ from: safetyCopy, to: dbPath });
       } catch { /* rollback best-effort */ }
     }
+    // S14: revertida la principal, no quedó mezcla que señalar.
+    await clearRestoreMarker();
     throw new BackupError("rollback", `Falló la restauración y se revirtió: ${e instanceof Error ? e.message : "error desconocido"}`);
   }
 
@@ -898,6 +986,11 @@ async function restoreExtracted(actualUri: string): Promise<void> {
             await FileSystem.copyAsync({ from: safetyCopy, to: dbPath });
           } catch { /* rollback best-effort */ }
         }
+        // S14: todo camino que revierte la principal desde el paso 5
+        // deja la pareja en la época de antes (el conocimiento no se
+        // había reemplazado, o se revierte antes de llegar aquí):
+        // el marcador ya no tiene mezcla que señalar.
+        await clearRestoreMarker();
       };
       const kbValidation = await validateBackup(knowledgeBackupUri);
       if (!kbValidation.valid) {
@@ -1003,6 +1096,11 @@ async function restoreExtracted(actualUri: string): Promise<void> {
       // Best-effort: la limpieza nunca debe hacer fallar una restauración.
     }
   }
+  // S14: la restauración terminó entera: el marcador se borra. Si
+  // el borrado fallara, el barrido del siguiente arranque trataría
+  // la pareja como interrumpida y ofrecería la vuelta atrás: un
+  // falso aviso, nunca una mezcla silenciosa.
+  await clearRestoreMarker();
   // Nota: no reabrimos la base aquí; la app debe reiniciarse.
 }
 
