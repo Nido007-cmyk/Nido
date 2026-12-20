@@ -5,7 +5,25 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { isReminderRepeat, nextOccurrence } from "./reminderRepeat";
+import { dateWithReminderClock, isReminderRepeat, nextOccurrence } from "./reminderRepeat";
+
+describe("dateWithReminderClock (S8)", () => {
+  it("pone la hora pedida sobre la fecha del instante, sin tocar el día", () => {
+    // El instante cae a las 2:00 en la zona actual (p. ej. tras un
+    // cambio de zona); la hora pedida era las 8:00 (480).
+    const at = new Date(2026, 5, 15, 2, 0);
+    const out = dateWithReminderClock(at, 480);
+    expect([out.getFullYear(), out.getMonth(), out.getDate(), out.getHours(), out.getMinutes()]).toEqual([2026, 5, 15, 8, 0]);
+  });
+
+  it("sin hora pedida válida, la fecha vuelve tal cual", () => {
+    const at = new Date(2026, 5, 15, 2, 0);
+    expect(dateWithReminderClock(at, null)).toBe(at);
+    expect(dateWithReminderClock(at, undefined)).toBe(at);
+    expect(dateWithReminderClock(at, 1440)).toBe(at);
+    expect(dateWithReminderClock(at, -1)).toBe(at);
+  });
+});
 
 describe("nextOccurrence", () => {
   const base = new Date(2026, 9, 13, 9, 0); // martes 9:00

@@ -912,12 +912,15 @@ export interface AgentReminder {
   created_at: string;
   /** 0.1.32: «day»/«week» si se repite; null si es de una vez. */
   repeat?: ReminderRepeat | null;
+  /** S8: la hora del reloj pedida (minutos desde medianoche), si el
+   * recordatorio se repite; la guarda agent_reminder_clock. */
+  minute_of_day?: number | null;
 }
 
 const REMINDER_COLS =
-  "r.id AS id, r.text AS text, r.due_at AS due_at, r.done AS done, r.created_at AS created_at, COALESCE(rr.every, rc.every) AS repeat";
+  "r.id AS id, r.text AS text, r.due_at AS due_at, r.done AS done, r.created_at AS created_at, COALESCE(rr.every, rc.every) AS repeat, ck.minute_of_day AS minute_of_day";
 const REMINDER_FROM =
-  "agent_reminders r LEFT JOIN agent_reminder_repeat rr ON rr.reminder_id = r.id LEFT JOIN agent_reminder_repeat_cal rc ON rc.reminder_id = r.id";
+  "agent_reminders r LEFT JOIN agent_reminder_repeat rr ON rr.reminder_id = r.id LEFT JOIN agent_reminder_repeat_cal rc ON rc.reminder_id = r.id LEFT JOIN agent_reminder_clock ck ON ck.reminder_id = r.id";
 
 /** Crea un recordatorio. due_at en ISO-8601 o null (sin fecha). */
 export async function saveReminder(input: {
@@ -1013,7 +1016,7 @@ export async function getDueReminders(nowIso?: string): Promise<AgentReminder[]>
 export async function completeReminder(id: string, now: Date = new Date()): Promise<void> {
   await writeMemoryTransaction(async (db) => {
     const row = await db.getFirstAsync<{ due_at: string | null; every: string | null; minute_of_day: number | null }>(
-      `SELECT r.due_at AS due_at, COALESCE(rr.every, rc.every) AS every, ck.minute_of_day AS minute_of_day FROM ${REMINDER_FROM} LEFT JOIN agent_reminder_clock ck ON ck.reminder_id = r.id WHERE r.id = ?;`,
+      `SELECT r.due_at AS due_at, COALESCE(rr.every, rc.every) AS every, ck.minute_of_day AS minute_of_day FROM ${REMINDER_FROM} WHERE r.id = ?;`,
       [id]
     );
     if (row && isReminderRepeat(row.every) && row.due_at) {

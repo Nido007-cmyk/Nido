@@ -138,6 +138,24 @@ export function clockFromMinuteOfDay(v: unknown): ReminderClock | undefined {
 }
 
 /**
+ * S8: la fecha de un recordatorio repetido con la hora del reloj
+ * PEDIDA puesta encima. `due_at` es un instante absoluto: tras un
+ * cambio de zona horaria, leer su hora local da la hora de la zona
+ * nueva, no la pedida, y el disparador reprogramado al arrancar se
+ * movía con ella mientras la lista seguía enseñando la pedida. La
+ * fecha (día, día de la semana, mes) no se toca: solo la hora y el
+ * minuto salen de minute_of_day. Sin hora pedida válida, la fecha
+ * vuelve tal cual.
+ */
+export function dateWithReminderClock(at: Date, minuteOfDay: unknown): Date {
+  const clock = clockFromMinuteOfDay(minuteOfDay);
+  if (!clock) return at;
+  const out = new Date(at);
+  out.setHours(clock.hh, clock.mm, 0, 0);
+  return out;
+}
+
+/**
  * Próxima vez, ESTRICTAMENTE después de `after`, con la misma hora local
  * (y el mismo día de la semana si es semanal) que `base`.
  */
