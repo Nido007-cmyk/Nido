@@ -1421,6 +1421,9 @@
     "privateHelloOnlyDesc": "When calling, your phone never reveals who you are in the clear: it doesn't call contacts with an old NIDO (before 0.1.49) or devices that aren't your contacts. It comes turned on; if you turn it off, you can also call people who haven't updated. If you turn it on yourself here, it also stops answering plain hellos that reach you.",
     "recoveredTitle": "Settings reset",
     "recoveredNotice": "Your settings were damaged and went back to the factory defaults. For safety, the agent's tools stay off until you review them in Settings, in the agent permissions.",
+    "versionTitle": "Settings from a newer version",
+    "versionNotice": "Your settings were saved by a newer version of NIDO and this version cannot read them. The app keeps running with the factory defaults and your data is untouched: if you go back to the newer version, your settings will still be there. If you would rather stay on this version, you can reset the settings and start fresh.",
+    "versionReset": "Reset settings",
     "specTitle": "Draft model for Qwen2.5-7B (experimental)",
     "specDesc": "A small model (Qwen2.5-0.5B, which must be downloaded) proposes tokens and Qwen2.5-7B checks them in one go. The big model decides every token, so quality does not change. Speed is not guaranteed: in our tests it went up a lot on very predictable text (lists, numbers) and barely on normal text. It applies the next time the model loads, and only if it fits in memory without giving up context."
   },

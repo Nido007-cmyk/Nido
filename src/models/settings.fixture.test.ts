@@ -8,8 +8,11 @@
  * settings.fixture.test.ts — L2 HISTORICAL FIXTURE CORPUS + MIGRATION HARNESS
  * (settings.json).
  *
- * Longevity rule under test: "v1 data opens in current code; unknown major
- * fails closed with a named error". The fixtures in __fixtures__/ are
+ * Longevity rule under test: "v1 data opens in current code; an unknown
+ * major is never interpreted" (desde S16: se sirven los defaults
+ * degradados, el fichero queda intacto y queda el marcador de versión
+ * para que la pantalla lo explique; antes la lectura lanzaba
+ * SettingsVersionError sin ninguna salida en la interfaz). The fixtures in __fixtures__/ are
  * byte-faithful artifacts: settings.v1.json was captured from the REAL
  * writer (writeSettings via setThemePref); negatives mutate ONLY the version
  * stamp. Each test seeds the mocked FS with the fixture FILE bytes and runs
@@ -19,7 +22,8 @@
  * Encoded L1 semantics (do not "fix" here):
  * - v1 / pre-L1-no-field / v1+unknown-keys → ACCEPT (grandfathering of
  *   field-less files is the deliberate L1 deviation, documented not fixed).
- * - v2 / v99 / corrupt → REJECT with SettingsVersionError (exact name).
+ * - v2 / v99 / corrupt → S16: nunca se interpretan; degradados,
+ *   fichero intacto y marcador settings-version.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
@@ -55,7 +59,6 @@ vi.mock("expo-file-system/legacy", () => ({
   },
 }));
 
-import { SettingsVersionError } from "../security/formatVersion";
 import { getThemePref, setThemePref } from "./settings";
 
 const SETTINGS_PATH = `${fx.DOC}settings.json`;
@@ -92,20 +95,27 @@ describe("settings.json fixture corpus — longevity contract", () => {
     await expect(getThemePref()).resolves.toBe("daylight");
   });
 
-  it("v99 fixture → REJECT with SettingsVersionError (exact named error)", async () => {
+  it("v99 fixture → S16: no se interpreta ni se toca; degradados y marcador de versión", async () => {
     seedFixture("settings.v99.json");
-    const err = await getThemePref().catch((e) => e);
-    expect(err).toBeInstanceOf(SettingsVersionError);
-    expect((err as Error).name).toBe("SettingsVersionError");
+    const theme = await getThemePref();
+    expect(typeof theme).toBe("string");
+    expect(fx.files.get(SETTINGS_PATH)).toBe(fixtureBytes("settings.v99.json"));
+    expect(fx.files.has(`${fx.DOC}settings-version.json`)).toBe(true);
   });
 
-  it("v2 fixture (newer than this reader) → REJECT with SettingsVersionError", async () => {
+  it("v2 fixture (newer than this reader) → S16: la misma forma", async () => {
     seedFixture("settings.v2.json");
-    await expect(getThemePref()).rejects.toBeInstanceOf(SettingsVersionError);
+    const theme = await getThemePref();
+    expect(typeof theme).toBe("string");
+    expect(fx.files.get(SETTINGS_PATH)).toBe(fixtureBytes("settings.v2.json"));
+    expect(fx.files.has(`${fx.DOC}settings-version.json`)).toBe(true);
   });
 
-  it("corrupt version value → REJECT with SettingsVersionError", async () => {
+  it("corrupt version value → S16: la misma forma", async () => {
     seedFixture("settings.corrupt-version.json");
-    await expect(getThemePref()).rejects.toBeInstanceOf(SettingsVersionError);
+    const theme = await getThemePref();
+    expect(typeof theme).toBe("string");
+    expect(fx.files.get(SETTINGS_PATH)).toBe(fixtureBytes("settings.corrupt-version.json"));
+    expect(fx.files.has(`${fx.DOC}settings-version.json`)).toBe(true);
   });
 });

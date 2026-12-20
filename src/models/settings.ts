@@ -245,6 +245,42 @@ export async function takeSettingsRecoveryNotice(): Promise<string | null> {
   }
 }
 
+// S16: el marcador durable de «los ajustes son de una versión
+// más nueva». La lectura con un format_version que este lector
+// no soporta ya no lanza a ninguna parte (no había ni una
+// pantalla que lo explicara): degrada como la de un fichero
+// dañado, sin tocar el fichero, y este marcador es como la
+// pantalla principal se entera y puede ofrecer el restablecimiento.
+const VERSION_MARKER_PATH = `${FileSystem.documentDirectory}settings-version.json`;
+
+async function noteSettingsVersionMismatch(found: unknown): Promise<void> {
+  try {
+    await FileSystem.writeAsStringAsync(
+      VERSION_MARKER_PATH,
+      JSON.stringify({ found: found ?? null, supported: SETTINGS_FORMAT_VERSION, at: new Date().toISOString() }),
+    );
+  } catch {
+    // Ni el marcador puede romper la lectura de ajustes.
+  }
+}
+
+/**
+ * Devuelve la versión encontrada que este lector no soporta y
+ * borra el marcador (aviso de un solo uso), o null si no hubo
+ * ninguna lectura así.
+ */
+export async function takeSettingsVersionNotice(): Promise<{ found: unknown; supported: number } | null> {
+  try {
+    const info = await FileSystem.getInfoAsync(VERSION_MARKER_PATH);
+    if (!info.exists) return null;
+    const raw = JSON.parse(await FileSystem.readAsStringAsync(VERSION_MARKER_PATH));
+    await FileSystem.deleteAsync(VERSION_MARKER_PATH, { idempotent: true });
+    return { found: raw?.found ?? null, supported: typeof raw?.supported === "number" ? raw.supported : SETTINGS_FORMAT_VERSION };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * L-11 del lote de la casa (#117, adopción BOAR 2.1.0):
  * la cadena de migración de settings.json. La costura
@@ -399,7 +435,7 @@ export function runSettingsMigrations(
  * con «io» aborta sin escribir (mutateSettings), porque escribir los
  * defaults degradados encima de un fichero sano lo destruiría.
  */
-type SettingsReadHealth = "ok" | "io" | "corrupt";
+type SettingsReadHealth = "ok" | "io" | "corrupt" | "version";
 
 interface SettingsReadResult {
   settings: Settings;
@@ -461,12 +497,27 @@ async function readSettingsDetailed(): Promise<SettingsReadResult> {
   }
   const parsed = raw as Settings;
   if (parsed.format_version !== undefined) {
-    checkFormatVersion({
-      formatId: "settings.json",
-      found: parsed.format_version,
-      supportedMajor: SETTINGS_FORMAT_VERSION,
-      ErrorClass: SettingsVersionError,
-    });
+    try {
+      checkFormatVersion({
+        formatId: "settings.json",
+        found: parsed.format_version,
+        supportedMajor: SETTINGS_FORMAT_VERSION,
+        ErrorClass: SettingsVersionError,
+      });
+    } catch {
+      // S16: un format_version que este lector no soporta (el de
+      // una versión más nueva de la app, típicamente) lanzaba
+      // SettingsVersionError en CADA lectura, sin ninguna pantalla
+      // que lo explicara ni ofreciera salida: la app moría al
+      // arrancar para siempre. Ahora degrada como el fichero
+      // dañado (defaults seguros, sin tocar el fichero: una
+      // versión más nueva lo sigue pudiendo leer) y deja el
+      // marcador de versión para que la pantalla lo explique y
+      // ofrezca el restablecimiento. La cadena de migración no
+      // corre: el formato no es de este lector.
+      await noteSettingsVersionMismatch(parsed.format_version);
+      return { settings: degradedDefaults(), health: "version" };
+    }
   }
   // L-11 (#117): la cadena de migración corre AQUÍ,
   // tras el chequeo de versión y antes de componer lo
@@ -690,7 +741,7 @@ function enqueueSettingsTask<T>(task: () => Promise<T>): Promise<T> {
 function mutateSettings(change: (s: Settings) => void): Promise<void> {
   return enqueueSettingsTask(async () => {
     const { settings: s, health } = await readSettingsDetailed();
-    if (health === "io") {
+    if (health === "io" || health === "version") {
       // H-1: el fichero no se pudo leer por un fallo pasajero y su
       // contenido no se juzgó: lo leído son los defaults degradados,
       // y escribirlos encima destruiría un fichero que puede estar
@@ -699,6 +750,9 @@ function mutateSettings(change: (s: Settings) => void): Promise<void> {
       // con error y el fichero queda intacto. Con «corrupt» se
       // escribe como siempre: el daño es real y el comportamiento
       // sellado (degradados, marca y aviso) se conserva entero.
+      // S16: con «version» manda la misma razón, más fuerte: el
+      // fichero es de una versión más nueva y escribir los
+      // degradados encima lo destruiría para su lector legítimo.
       throw new SettingsIoError();
     }
     change(s);
@@ -719,6 +773,8 @@ export async function clearSettings(): Promise<void> {
     // estaban dañados» sobre un estado que no viene de ningún daño,
     // viene del borrado (revisión de la 0.1.67, F-REV-2).
     await FileSystem.deleteAsync(RECOVERY_MARKER_PATH, { idempotent: true });
+    // S16: también el marcador de versión, por la misma razón.
+    await FileSystem.deleteAsync(VERSION_MARKER_PATH, { idempotent: true });
     // También el ajuste privado cifrado (prompt personalizado).
     const km = await import("../privacy/keyManager").catch(() => null);
     await km?.writePrivateSetting(CUSTOM_PROMPT_KEY, null).catch(() => false);
@@ -864,13 +920,13 @@ export async function setCustomSystemPrompt(prompt: string): Promise<void> {
     // volátil y el viejo no debe quedar escrito en claro.
     volatileCustomPrompt = secured ? null : value;
     const { settings: s, health } = await readSettingsDetailed();
-    if (health === "io") {
+    if (health === "io" || health === "version") {
       // H-1: la misma regla que en mutateSettings (esta función
       // escribe el fichero por su cuenta dentro de la cola): con la
       // lectura muerta por E/S no se toca el fichero. El valor
       // vigente ya vive cifrado o en el slot volátil, y el campo
       // legado, si lo había, se queda como está hasta que una
-      // lectura buena lo retire.
+      // lectura buena lo retire. S16: con «version», lo mismo.
       throw new SettingsIoError();
     }
     delete s.customSystemPrompt;
