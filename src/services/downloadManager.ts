@@ -53,6 +53,19 @@ export interface DownloadState {
   speedBytesPerSec?: number;
   etaSeconds?: number;
   /**
+   * D-14: which stage the live progress belongs to. ModelManager emits
+   * "verifying" progress events whose byte counts are HASHED bytes
+   * (0..size), not downloaded bytes. Without the phase, this state folded
+   * them into bytesWritten/progress: the bar restarted from zero during
+   * verification and the setup wizard summed hashed bytes as if they
+   * were downloaded bytes. While phase is "verifying", bytesWritten and
+   * progress stay at the completed download and the verification carries
+   * its own progress in verifyProgress.
+   */
+  phase?: "downloading" | "verifying";
+  /** 0..1 of the verification (hashing) pass; only while phase is "verifying". */
+  verifyProgress?: number;
+  /**
    * Meta #3 ("hope is not a strategy"): automatic retry state. When a
    * TRANSIENT failure occurs and auto-retries remain, the manager waits
    * `nextRetryInSeconds` (counted down live) then retries by itself —
@@ -312,12 +325,36 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
     bytesExpected: asset.sizeBytes,
     speedBytesPerSec: 0,
     etaSeconds: 0,
+    phase: "downloading",
   });
   notify();
 
   const releaseWakeLock = holdWakeLockForDownload(asset.id);
   const promise = modelManager
     .downloadCatalogModel(asset, (p: DownloadProgress) => {
+      if (p.phase === "verifying") {
+        // D-14: verification re-reads the whole file to hash it, so its
+        // byte counts are hashed bytes, not network bytes. The download
+        // itself is complete: keep bytesWritten/progress at the full
+        // size (no surface restarts the bar, and the setup wizard's sum
+        // of downloaded bytes stays honest), no download speed/ETA is
+        // computed from hashing, and the verification carries its own
+        // progress under its phase.
+        state.set(asset.id, {
+          downloading: true,
+          progress: 1,
+          error: null,
+          bytesWritten: p.totalBytesExpectedToWrite,
+          bytesExpected: p.totalBytesExpectedToWrite,
+          speedBytesPerSec: 0,
+          etaSeconds: 0,
+          phase: "verifying",
+          verifyProgress:
+            p.totalBytesExpectedToWrite > 0 ? p.totalBytesWritten / p.totalBytesExpectedToWrite : 0,
+        });
+        notify();
+        return;
+      }
       const progress = p.totalBytesExpectedToWrite > 0 ? p.totalBytesWritten / p.totalBytesExpectedToWrite : 0;
       const ts = downloadTimestamps.get(asset.id);
       const currentTime = Date.now();
@@ -350,6 +387,7 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
         bytesExpected: p.totalBytesExpectedToWrite,
         speedBytesPerSec,
         etaSeconds,
+        phase: "downloading",
       });
       notify();
     })

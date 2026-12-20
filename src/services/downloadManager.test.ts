@@ -15,9 +15,11 @@ vi.mock("download-wake-lock", () => ({
 
 type Deferred = { resolve: () => void; reject: (e: unknown) => void };
 const pending = new Map<string, Deferred>();
+const progressCallbacks = new Map<string, (p: any) => void>();
 const downloadMock = vi.fn(
-  (asset: { id: string }) =>
+  (asset: { id: string }, onProgress?: (p: any) => void) =>
     new Promise<void>((resolve, reject) => {
+      if (onProgress) progressCallbacks.set(asset.id, onProgress);
       pending.set(asset.id, { resolve, reject });
     })
 );
@@ -27,8 +29,8 @@ const signalCancelMock = vi.fn(async (asset: { id: string }) => {
 
 vi.mock("../models/ModelManager", () => ({
   ModelManager: class {
-    downloadCatalogModel(asset: any) {
-      return downloadMock(asset);
+    downloadCatalogModel(asset: any, onProgress?: (p: any) => void) {
+      return downloadMock(asset, onProgress);
     }
     signalCancelDownload(asset: any) {
       return signalCancelMock(asset);
@@ -48,6 +50,7 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   resetDownloadState();
   pending.clear();
+  progressCallbacks.clear();
   acquireMock.mockClear();
   releaseMock.mockClear();
   downloadMock.mockClear();
@@ -387,5 +390,57 @@ describe("downloadUntilSettled — waits through automatic retries", () => {
     pending.get("b")!.resolve();
     expect(await p).toBeNull();
     expect(isDownloading("b")).toBe(false);
+  });
+});
+
+describe("download phase (D-14)", () => {
+  beforeEach(() => {
+    // Earlier suites reset/re-implement downloadMock for their own
+    // scenarios; this block needs the progress-capturing form.
+    downloadMock.mockImplementation(
+      (a: { id: string }, cb?: (p: any) => void) =>
+        new Promise<void>((resolve, reject) => {
+          if (cb) progressCallbacks.set(a.id, cb);
+          pending.set(a.id, { resolve, reject });
+        })
+    );
+  });
+
+  it("marks network progress with the downloading phase", async () => {
+    const p = startDownload(asset("a"));
+    progressCallbacks.get("a")!({ totalBytesWritten: 40, totalBytesExpectedToWrite: 100 });
+    const s = getDownloadState("a")!;
+    expect(s.phase).toBe("downloading");
+    expect(s.bytesWritten).toBe(40);
+    expect(s.progress).toBeCloseTo(0.4);
+    pending.get("a")!.resolve();
+    await p;
+  });
+
+  it("keeps the completed byte count during verification and carries verifyProgress", async () => {
+    const p = startDownload(asset("a"));
+    const cb = progressCallbacks.get("a")!;
+    cb({ totalBytesWritten: 100, totalBytesExpectedToWrite: 100 });
+    cb({ totalBytesWritten: 25, totalBytesExpectedToWrite: 100, phase: "verifying" });
+    const s = getDownloadState("a")!;
+    expect(s.phase).toBe("verifying");
+    // Hashed bytes are not downloaded bytes: the count must not restart.
+    expect(s.bytesWritten).toBe(100);
+    expect(s.progress).toBe(1);
+    expect(s.verifyProgress).toBeCloseTo(0.25);
+    expect(s.speedBytesPerSec).toBe(0);
+    pending.get("a")!.resolve();
+    await p;
+  });
+
+  it("verification as the first event (staged file) does not report hashed bytes as downloaded", async () => {
+    const p = startDownload(asset("a"));
+    progressCallbacks.get("a")!({ totalBytesWritten: 10, totalBytesExpectedToWrite: 100, phase: "verifying" });
+    const s = getDownloadState("a")!;
+    expect(s.phase).toBe("verifying");
+    expect(s.bytesWritten).toBe(100);
+    expect(s.verifyProgress).toBeCloseTo(0.1);
+    pending.get("a")!.resolve();
+    await p;
   });
 });
