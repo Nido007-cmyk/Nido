@@ -120,7 +120,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           <View style={styles.stagedRow}>
             <View style={[styles.stagedChip, { backgroundColor: colors.bg.input, borderColor: colors.border.default }]}>
               <Image source={{ uri: pendingPhoto.uri }} style={styles.photoThumb} accessibilityIgnoresInvertColors />
-              <Text numberOfLines={1} style={[styles.stagedText, { color: colors.text.primary }]}>
+              <Text style={[styles.stagedText, { color: colors.text.primary }]}>
                 {t("chatScreen.photo.attached")}
               </Text>
             </View>
@@ -148,7 +148,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
               style={[styles.stagedChip, { backgroundColor: colors.bg.input, borderColor: colors.border.default }]}
             >
               <NidoIcon name="play" size={14} color={colors.text.primary} />
-              <Text numberOfLines={2} style={[styles.stagedText, { color: colors.text.primary }]}>
+              <Text style={[styles.stagedText, { color: colors.text.primary }]}>
                 {staged.label}
               </Text>
             </Pressable>
@@ -180,10 +180,10 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           <View style={[styles.stagedChip, { backgroundColor: k.accentSoft, borderColor: k.accent }]}>
             <NidoIcon name={HANDS_FREE_ICON[handsFreeState]} size={16} color={k.accentText} />
             <View style={{ flexShrink: 1 }}>
-              <Text numberOfLines={1} style={[styles.stagedText, { color: k.accentText }]}>
+              <Text style={[styles.stagedText, { color: k.accentText }]}>
                 {t(`chatScreen.handsFree.${handsFreeState}`)}
               </Text>
-              <Text numberOfLines={1} style={[styles.stagedHint, { color: colors.text.dim }]}>
+              <Text style={[styles.stagedHint, { color: colors.text.dim }]}>
                 {t("chatScreen.handsFree.hint")}
               </Text>
             </View>
