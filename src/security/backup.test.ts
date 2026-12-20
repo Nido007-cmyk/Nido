@@ -52,23 +52,30 @@ vi.mock("expo-sqlite", () => ({
   },
 }));
 
+const gateLog = vi.hoisted(() => ({ events: [] as string[] }));
+
 vi.mock("./secureDatabase", () => ({
   WAL_CHECKPOINT_SQL: "PRAGMA wal_checkpoint(TRUNCATE);",
-  // SP3-S1-N1: la barrera de restauración existe en el doble con su
-  // sitio registrado en el orden único: se levanta antes del cierre
-  // y se suelta tras el renombrado.
+  // SP3-S1-N1 + S13: la barrera de restauración existe en el doble con
+  // su sitio registrado en el orden único (se levanta antes del cierre
+  // y se suelta tras el renombrado) y en el registro de la puerta, que
+  // distingue un cierre limpio de uno con error.
   beginRestoreGate: () => {
     kdbx.orden.push("barrera-restauracion-inicio");
+    gateLog.events.push("begin");
   },
-  endRestoreGate: () => {
+  endRestoreGate: (e?: unknown) => {
     kdbx.orden.push("barrera-restauracion-fin");
+    gateLog.events.push(e ? "end-error" : "end");
   },
   getRestoreGate: () => null,
 }));
 
 vi.mock("./databaseManager", () => ({
   getDatabase: vi.fn().mockResolvedValue({ execAsync: vi.fn() }),
-  closeDatabase: vi.fn().mockResolvedValue(undefined),
+  closeDatabase: async () => {
+    gateLog.events.push("close");
+  },
 }));
 
 // Auditoría 2026-10-31 (F3-08): expo-crypto determinista para poder
@@ -474,6 +481,60 @@ describe("backup.ts — S14: el marcador durable de restauración en curso", () 
     expect(health).toEqual({ state: "unhealthy", bases: ["memory", "knowledge"] });
     const deleteCalls = (FileSystem.deleteAsync as any).mock.calls.map((c: any[]) => c[0]);
     expect(deleteCalls.some((u: string) => u.includes(".pre-restore-"))).toBe(false);
+  });
+});
+
+describe("backup.ts — S13: la puerta de restauración cubre la ventana cierre→renombrado", () => {
+  const backupUri = "/mock/nido-backup-T.db";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    gateLog.events.length = 0;
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
+      if (uri.endsWith(".manifest.json")) return { exists: false };
+      if (uri.endsWith(".knowledge.db")) return { exists: false };
+      return { exists: true, size: 5000 };
+    });
+    (FileSystem.copyAsync as any).mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockResolvedValue(undefined);
+    (FileSystem.deleteAsync as any).mockResolvedValue(undefined);
+    (FileSystem.writeAsStringAsync as any).mockResolvedValue(undefined);
+    (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    sqlx.allowOpen = false;
+  });
+
+  it("la puerta se instala antes de cerrar la base y se levanta al final, sin error", async () => {
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    const begin = gateLog.events.indexOf("begin");
+    const close = gateLog.events.indexOf("close");
+    expect(begin).toBeGreaterThanOrEqual(0);
+    expect(close).toBeGreaterThan(begin);
+    expect(gateLog.events[gateLog.events.length - 1]).toBe("end");
+    expect(gateLog.events).not.toContain("end-error");
+  });
+
+  it("si la restauración falla, la puerta se levanta con su error (fail-closed)", async () => {
+    (FileSystem.copyAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
+      if (args.to.includes(".pre-restore-")) throw new Error("sin espacio");
+    });
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).rejects.toThrow(/copia de la base actual/);
+    expect(gateLog.events).toContain("begin");
+    expect(gateLog.events[gateLog.events.length - 1]).toBe("end-error");
+  });
+
+  it("un respaldo inválido ni siquiera instala la puerta", async () => {
+    sqlx.allowOpen = false;
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).rejects.toBeTruthy();
+    expect(gateLog.events).not.toContain("begin");
   });
 });
 

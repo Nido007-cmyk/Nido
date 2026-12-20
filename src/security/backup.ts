@@ -526,6 +526,28 @@ export async function rollbackLastRestore(bases: ReadonlyArray<"memory" | "knowl
   const sqliteDir = `${dir}SQLite/`;
   const names = await FileSystem.readDirectoryAsync(sqliteDir);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  // S13 en la vuelta atrás: la misma ventana cierre→renombrado que en
+  // la restauración, ahora para las dos bases (la de memoria no tenía
+  // barrera aquí). La capa por base de SP3-S1-N1 se anida dentro.
+  beginRestoreGate();
+  try {
+    await rollbackBases(bases, sqliteDir, names, stamp);
+  } catch (e) {
+    endRestoreGate(e);
+    throw e;
+  }
+  endRestoreGate();
+  // S14: vuelta atrás completa = la mezcla quedó resuelta; el
+  // marcador ya no tiene nada que señalar.
+  await clearRestoreMarker();
+}
+
+async function rollbackBases(
+  bases: ReadonlyArray<"memory" | "knowledge">,
+  sqliteDir: string,
+  names: string[],
+  stamp: string,
+): Promise<void> {
   for (const base of bases) {
     const live = base === "memory" ? await getDbPath() : `${sqliteDir}${KNOWLEDGE_DB_NAME}`;
     const prefix = `${base === "memory" ? live.slice(live.lastIndexOf("/") + 1) : KNOWLEDGE_DB_NAME}.pre-restore-`;
@@ -560,9 +582,6 @@ export async function rollbackLastRestore(bases: ReadonlyArray<"memory" | "knowl
       if (base !== "memory") endRestoreGate();
     }
   }
-  // S14: vuelta atrás completa = la mezcla quedó resuelta; el
-  // marcador ya no tiene nada que señalar.
-  await clearRestoreMarker();
 }
 
 export async function cleanupAfterSuccessfulRestore(): Promise<number> {
@@ -889,12 +908,29 @@ export async function restoreBackup(backupUri: string): Promise<void> {
 }
 
 async function restoreExtracted(actualUri: string): Promise<void> {
-  // 1. Validar ANTES de tocar nada (BK-3).
+  // 1. Validar ANTES de tocar nada (BK-3) — y antes de la puerta: la
+  // validación abre el RESPALDO por su cuenta, nunca las bases vivas.
   const validation = await validateBackup(actualUri);
   if (!validation.valid) {
     throw new BackupError("invalid", `Backup inválido: ${validation.reason}`, validation.reasonCode);
   }
 
+  // S13: desde aquí hasta el final, las bases vivas se cierran, se
+  // les borran los sidecars y se renombran los archivos nuevos. La
+  // puerta de restauración hace que ninguna apertura atraviese esa
+  // ventana: quien llegue espera a que la restauración termine (y
+  // si esta falla, recibe su error en vez de abrir una mezcla).
+  beginRestoreGate();
+  try {
+    await restoreExtractedValidated(actualUri);
+  } catch (e) {
+    endRestoreGate(e);
+    throw e;
+  }
+  endRestoreGate();
+}
+
+async function restoreExtractedValidated(actualUri: string): Promise<void> {
   const dbPath = await getDbPath();
 
   // 2. Hacer copia de seguridad de la base actual.

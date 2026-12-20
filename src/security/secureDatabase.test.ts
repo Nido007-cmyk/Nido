@@ -19,10 +19,13 @@ import {
   assertDbHandleShape,
   assertFileSystemShape,
   assertSqliteModuleShape,
+  beginRestoreGate,
   buildAttachEncryptedSql,
   buildKeyPragmaSql,
   ensureEncryptedDatabase,
+  endRestoreGate,
   getMigrationState,
+  getRestoreGate,
   migratePlaintextToEncrypted,
   openEncryptedDatabase,
   recoverInterruptedMigration,
@@ -1011,5 +1014,68 @@ describe("wrapSecureDbHandle delega al handle nativo (regresión 2026-10-06)", (
     await wrapped.getFirstAsync("SELECT n FROM t;");
     expect(native.getFirstAsync).toHaveBeenCalledTimes(1);
     expect(native.getFirstAsync).toHaveBeenCalledWith("SELECT n FROM t;");
+  });
+});
+
+describe("puerta de restauración (S13)", () => {
+  it("sin restauración en curso no hay puerta", () => {
+    expect(getRestoreGate()).toBeNull();
+  });
+
+  it("quien llega durante la restauración espera, y sigue cuando termina bien", async () => {
+    beginRestoreGate();
+    const gate = getRestoreGate();
+    expect(gate).not.toBeNull();
+    let paso = false;
+    const esperando = gate!.then(() => {
+      paso = true;
+    });
+    await Promise.resolve();
+    expect(paso).toBe(false);
+    endRestoreGate();
+    await esperando;
+    expect(paso).toBe(true);
+    expect(getRestoreGate()).toBeNull();
+  });
+
+  it("si la restauración falla, la puerta se envenena con su error (fail-closed)", async () => {
+    beginRestoreGate();
+    const gate = getRestoreGate()!;
+    const fallo = new Error("restauración rota");
+    endRestoreGate(fallo);
+    await expect(gate).rejects.toBe(fallo);
+    expect(getRestoreGate()).toBeNull();
+  });
+
+  it("una segunda instalación no pisa la puerta vigente", async () => {
+    beginRestoreGate();
+    const primera = getRestoreGate();
+    beginRestoreGate();
+    expect(getRestoreGate()).toBe(primera);
+    // Capas anidadas (S13 por fuera, SP3-S1-N1 por dentro): cerrar la
+    // interior no suelta la exterior; solo el último cierre la suelta.
+    endRestoreGate();
+    expect(getRestoreGate()).toBe(primera);
+    endRestoreGate();
+    expect(getRestoreGate()).toBeNull();
+    await expect(primera!).resolves.toBeUndefined();
+  });
+
+  it("un error en la capa interior envenena la barrera al soltarse la exterior (fail-closed)", async () => {
+    beginRestoreGate();
+    const gate = getRestoreGate()!;
+    beginRestoreGate();
+    endRestoreGate(new Error("copia fallida"));
+    expect(getRestoreGate()).toBe(gate);
+    endRestoreGate();
+    expect(getRestoreGate()).toBeNull();
+    await expect(gate).rejects.toThrow("copia fallida");
+  });
+
+  it("un cierre de más sin barrera levantada no deja la cuenta en negativo", () => {
+    endRestoreGate();
+    beginRestoreGate();
+    endRestoreGate();
+    expect(getRestoreGate()).toBeNull();
   });
 });

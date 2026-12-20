@@ -177,24 +177,44 @@ export function getWipeGate(): Promise<void> | null {
   return wipeGate;
 }
 
+// ---------------------------------------------------------------------------
+// Barrera de restauración (SP3-S1-N1 + S13)
+// ---------------------------------------------------------------------------
+
 /**
- * Barrera de restauración en curso (SP3-S1-N1), gemela de la de wipe:
- * mientras una restauración reemplaza la base de conocimiento
- * (closeDb → copia → renombrado en backup.ts), un getDb() nuevo que
- * empezara en esa ventana abriría el fichero VIEJO aún en su path, y
- * si ese handle sobreviviera al renombrado seguiría sirviendo la
- * foto anterior con sus escrituras cayendo en el inodo desvinculado
- * (la restaurada jamás se corrompe, pero la foto vieja seguiría
- * viva). Con la barrera, las aperturas y los writers esperan a que
- * el reemplazo termine y actúan ya sobre el fichero restaurado.
+ * Barrera de restauración, gemela de la de wipe. Dos capas la usan:
+ *
+ * - S13: `restoreBackup` la levanta alrededor de TODO el reemplazo,
+ *   desde antes de cerrar la primera base hasta después del último
+ *   renombrado. Sin ella, un trabajo en segundo plano podía reabrir
+ *   la base VIEJA en esa ventana (con sus -wal/-shm aún al lado) y el
+ *   renombrado dejaba una mezcla, o la reapertura recreaba los
+ *   sidecars que la restauración acababa de borrar.
+ * - SP3-S1-N1: el reemplazo de la base de conocimiento (closeDb →
+ *   copia → renombrado) y la vuelta atrás la levantan alrededor de su
+ *   propia ventana.
+ *
+ * Las capas se anidan: la barrera cuenta sus aperturas y solo se
+ * suelta cuando se cierra la más exterior. Sin el contador, el cierre
+ * de la capa interior soltaba la exterior a mitad de restauración y
+ * la ventana S13 quedaba abierta otra vez. Si cualquier capa cierra
+ * con error, la barrera se envenena con el primero (fail-closed):
+ * quien esperaba no abre una base a medio restaurar; la app se
+ * reinicia tras restaurar de todos modos. La restauración misma no
+ * atraviesa su barrera: abre el RESPALDO por su cuenta, nunca las
+ * bases vivas.
  */
 let restoreGate: Promise<void> | null = null;
 let restoreGateResolve: (() => void) | null = null;
 let restoreGateReject: ((err: unknown) => void) | null = null;
+let restoreGateDepth = 0;
+let restoreGateError: { err: unknown } | null = null;
 
-/** La llama la restauración antes de cerrar la conexión, sin awaits de por medio. */
+/** La llama la restauración antes de cerrar una base, sin awaits de por medio. */
 export function beginRestoreGate(): void {
-  if (restoreGate) return; // ya hay un reemplazo en curso: el exterior manda
+  restoreGateDepth += 1;
+  if (restoreGate) return; // capa anidada: la exterior ya tiene la barrera levantada
+  restoreGateError = null;
   restoreGate = new Promise<void>((resolve, reject) => {
     restoreGateResolve = resolve;
     restoreGateReject = reject;
@@ -202,14 +222,24 @@ export function beginRestoreGate(): void {
   restoreGate.catch(() => {}); // silencio-justificado: mismo motivo que la barrera de wipe: sin observador no hay «unhandled rejection» ruidoso, y quien espera recibe el rechazo en su propio await
 }
 
-/** Cierra la barrera. Sin argumento: los que esperan continúan sobre el fichero ya reemplazado. */
+/**
+ * Cierra una capa. La barrera se suelta al cerrar la última; sin error
+ * en ninguna capa, los que esperan continúan sobre el fichero ya
+ * reemplazado; con error, lo reciben (fail-closed).
+ */
 export function endRestoreGate(err?: unknown): void {
+  if (!restoreGate) return; // sin barrera levantada no hay nada que cerrar
+  if (err !== undefined && !restoreGateError) restoreGateError = { err };
+  restoreGateDepth = Math.max(0, restoreGateDepth - 1);
+  if (restoreGateDepth > 0) return;
   const resolve = restoreGateResolve;
   const reject = restoreGateReject;
+  const failure = restoreGateError;
   restoreGate = null;
   restoreGateResolve = null;
   restoreGateReject = null;
-  if (err !== undefined) reject?.(err);
+  restoreGateError = null;
+  if (failure) reject?.(failure.err);
   else resolve?.();
 }
 

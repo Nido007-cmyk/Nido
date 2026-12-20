@@ -109,6 +109,14 @@ describe("Garantías de seguridad preservadas", () => {
     expect(content).toContain("getWipeGate()");
   });
 
+  it("Usa la puerta de restauración centralizada (S13)", async () => {
+    const content = fs.readFileSync(
+      path.join(__dirname, "databaseManager.ts"),
+      "utf-8"
+    );
+    expect(content).toContain("getRestoreGate()");
+  });
+
   it("Usa epoch para invalidar handles", async () => {
     const content = fs.readFileSync(
       path.join(__dirname, "databaseManager.ts"),
