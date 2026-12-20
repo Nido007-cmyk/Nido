@@ -56,6 +56,39 @@ export interface RekeyResult {
 const DEFAULT_UNLOCK_REASON = "Rotar clave de cifrado";
 
 /**
+ * S5: cierra las conexiones vivas de las bases gestionadas. La
+ * rotación abre cada base por una conexión NUEVA y le aplica el
+ * rekey; si la conexión de la app sigue abierta con la clave
+ * vieja en memoria, sus lecturas siguientes fallan contra el
+ * archivo ya recifrado, y un cierre tardío podría volcar páginas
+ * con la clave anterior. El mismo cierre que la restauración
+ * hace antes de reemplazar archivos (BK-2).
+ */
+async function closeLiveDatabases(): Promise<void> {
+  const { closeDatabase } = await import("./databaseManager");
+  await closeDatabase();
+  const { closeDb } = await import("../rag/db");
+  await closeDb();
+}
+
+/**
+ * S5: reabre las bases tras la rotación, ya con la clave que
+ * quedó guardada (la nueva si la rotación terminó, la de antes
+ * si falló antes de guardarla). De mejor esfuerzo: si una
+ * reapertura falla aquí, el próximo uso la reintenta.
+ */
+async function reopenLiveDatabases(): Promise<void> {
+  try {
+    const { getDatabase } = await import("./databaseManager");
+    await getDatabase();
+  } catch { /* el próximo uso de la base reintenta la apertura */ }
+  try {
+    const { getDb } = await import("../rag/db");
+    await getDb();
+  } catch { /* el próximo uso de la base reintenta la apertura */ }
+}
+
+/**
  * FIX 2026-10-09 (CR2-MULTIDB): rota la DEK de TODAS las bases gestionadas.
  *
  * Las 3 DBs de MANAGED_DB_NAMES comparten la misma DEK del Keystore, así que
@@ -140,7 +173,13 @@ export async function rotateAllDatabaseKeys(
   // para que el recovery sepa exactamente cuáles quedaron con el DEK nuevo.
   const openedDbs: { exec: (sql: string) => Promise<void>; close: () => Promise<void> }[] = [];
   const rekeyedPaths: string[] = [];
+  let liveClosed = false;
   try {
+    // S5: antes del primer rekey se cierran las conexiones vivas
+    // de la app; si un cierre falla, la rotación no sigue (el
+    // catch de fuera lo devuelve como error y el finally reabre).
+    await closeLiveDatabases();
+    liveClosed = true;
     for (const dbPath of dbPaths) {
       const db = await openDb(dbPath, oldDekHex);
       openedDbs.push(db);
@@ -186,6 +225,9 @@ export async function rotateAllDatabaseKeys(
     for (const db of openedDbs) {
       try { await db.close(); } catch { /* noop */ }
     }
+    // S5: la app no se queda con las bases cerradas: se reabren
+    // con la clave vigente, haya salido bien la rotación o no.
+    if (liveClosed) await reopenLiveDatabases();
   }
 }
 
