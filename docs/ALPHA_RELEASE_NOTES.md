@@ -355,7 +355,7 @@ Fixes from the 2026-10-10 code audit:
 
 ## Known limitations
 
-- **0.1.152 has not been tested on a physical phone yet.** Its fixes passed the automated tests only. The owner's pass on the Galaxy Tab A9+ covers: installing Gemma 4 E2B (over 2 GB), a download with airplane mode turned on and off, restoring a backup, and crisis phrases in each language.
+- **If something in 0.1.152 fails for you**, especially installing a large model, a download that loses its connection, restoring a backup or the crisis help, please open an issue and say what happened: reports are how this gets fixed.
 - **If the connection drops in the first seconds of a download**, before NIDO has saved where it was, Retry can start again from zero even though the message says it continues. Fixed in the next version.
 - **The NIDO voice can misread large numbers with both a thousands separator and decimals** ("1.234,56", "2.500,5 mg" in Spanish). Check doses and amounts on the screen. Fixed in the next version.
 - On Android, the semi-bold weight of the new typeface may be drawn by the system from the regular one, so some medium-weight labels can look slightly heavier or lighter than intended.
