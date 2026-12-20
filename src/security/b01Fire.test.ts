@@ -560,7 +560,7 @@ describeEngine("B-01 · convergencia de staging de rotación interrumpida (check
         expect(res.recovered).toBe(false);
         expect(res.error ?? "").toContain("DB inaccesible:");
         expect(res.error ?? "").toContain("(fail-closed)");
-        expect(fs.existsSync(stagingPath)).toBe(false); // el staging SÍ se borra en esta rama
+        expect(fs.existsSync(stagingPath)).toBe(true); // el staging NO se borra en esta rama (cura S4: es la única copia de la DEK nueva y el próximo arranque reintenta la convergencia)
         expect(store.calls).toHaveLength(0);
         expect(await getDatabaseKeyHex()).toBe(OLD_DEK);
         expect(sha256OfFile(paths[0])).toBe(foreignBefore);
@@ -574,9 +574,13 @@ describeEngine("B-01 · convergencia de staging de rotación interrumpida (check
       // Por el orden del bucle, las anteriores que abran con la vieja
       // YA habrán sido re-cifradas a la nueva cuando el fallo llega, y
       // como storeDek nunca se llama, quedan con una clave que el
-      // almacén no tiene: su puerta pasa a ser la recuperación de
-      // pérdida de clave. Propiedad real y áspera del orden de
-      // iteración, afirmada tal cual se leyó y el motor confirma.
+      // almacén no tiene. Desde la cura S4 el staging NO se borra en
+      // esta rama: la DEK nueva sobrevive en el staging y el próximo
+      // arranque reintenta la convergencia, en vez de dejar esas
+      // bases huérfanas para siempre (antes su única puerta era la
+      // recuperación de pérdida de clave). Propiedad real y áspera
+      // del orden de iteración, afirmada tal cual se leyó y el motor
+      // confirma, con el staging en pie como su red de recuperación.
       {
         const dir = freshDir("stg-s5bis");
         const driver = makeRealSqlcipherDriver(dir);
@@ -601,6 +605,7 @@ describeEngine("B-01 · convergencia de staging de rotación interrumpida (check
         expect(res.error ?? "").toContain("DB inaccesible:");
         expect(store.calls).toHaveLength(0);
         expect(await getDatabaseKeyHex()).toBe(OLD_DEK); // el almacén sigue con la vieja
+        expect(fs.existsSync(stagingPath)).toBe(true); // la DEK nueva sobrevive en el staging (cura S4)
         // Las dos anteriores YA están con la nueva, que el almacén no tiene:
         for (const name of MANAGED_DB_NAMES.slice(0, 2)) {
           expect(await readSentinel(driver, name, STG_NEW)).toBe(secretFor(name));

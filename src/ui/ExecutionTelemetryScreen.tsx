@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Switch } from "react-native";
 import { Pressable } from "./components/Pressable";
-import * as Clipboard from "expo-clipboard";
+import { copySecret } from "../utils/secretClipboard";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
 import {
@@ -169,7 +169,9 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
 
   const copyMissed = async () => {
     impact(ImpactFeedbackStyle.Light);
-    await Clipboard.setStringAsync(formatMissedForCopy(missed)).catch(() => {});
+    // P-04: las frases literales del registro son texto de la
+    // persona: se copian con copySecret, no en plano.
+    await copySecret(formatMissedForCopy(missed)).catch(() => {});
   };
 
   const clearMissed = async () => {
