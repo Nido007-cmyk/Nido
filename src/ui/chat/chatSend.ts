@@ -16,6 +16,7 @@ import { answerFromPackFacts, packCountryNames } from "../../rag/packs";
 import { answerFromGuide, answerFromGuideKey, coherenceSubstitute } from "../../rag/guideAnswerRun";
 import { verifiedImportedPacks } from "../../services/packImporter";
 import { notification, NotificationFeedbackType } from "../../services/haptics";
+import { isBlankMessageText } from "./blankText";
 import { llamaEngine } from "../../inference/LlamaEngine";
 import { retrieve, assemblePrompt, RetrievedChunk, ConversationTurn } from "../../rag/retrieve";
 import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
@@ -170,7 +171,11 @@ export async function runChatSend(override: { text: string; draft: string } | un
   } = ctx;
     // 0.1.126: con una foto elegida y sin texto, la pregunta por defecto.
     const photoTurn = !override && pendingPhotoRef.current !== null;
-    const query = (override?.text ?? input).trim() || (photoTurn ? t("chatScreen.photo.defaultQuestion") : "");
+    // I-14: un texto de solo invisibles cuenta como vacío, con la
+    // misma decisión que el botón de enviar (blankText): antes el
+    // trim() lo dejaba pasar y llegaba al modelo con la burbuja vacía.
+    const trimmedInput = (override?.text ?? input).trim();
+    const query = (isBlankMessageText(trimmedInput) ? "" : trimmedInput) || (photoTurn ? t("chatScreen.photo.defaultQuestion") : "");
     // FIX 2026-10-09: no enviar antes de que los motores estén listos.
     // El carrusel de sugerencias llena el input programáticamente (evade
     // `editable={ready}`) y el teclado puede disparar onSubmitEditing

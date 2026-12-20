@@ -14,6 +14,7 @@ import { Pressable } from "../components/Pressable";
 import { PrivateTextInput as TextInput } from "../components/PrivateTextInput";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import { isEmergencyText } from "../../routing/emergencyGate";
+import { isBlankMessageText } from "./blankText";
 import { toFallbackLang } from "../../agent/loop/fallbackText";
 import { VoiceInputButton } from "../VoiceInputButton";
 import type { Colors } from "../theme/colors";
@@ -326,9 +327,9 @@ export function renderChatComposer(ctx: ChatComposerContext) {
         ) : null}
         {!generating && (
           <Pressable accessibilityRole="button"
-            style={[styles.sendBtn, (!ready || dictating || (!input.trim() && !pendingPhoto)) && styles.sendBtnDisabled]}
+            style={[styles.sendBtn, (!ready || dictating || (isBlankMessageText(input) && !pendingPhoto)) && styles.sendBtnDisabled]}
             onPress={handleSend}
-            disabled={!ready || dictating || (!input.trim() && !pendingPhoto)}
+            disabled={!ready || dictating || (isBlankMessageText(input) && !pendingPhoto)}
             hitSlop={8}
             accessibilityLabel={t("chatScreen.sendMessage")}
           >
