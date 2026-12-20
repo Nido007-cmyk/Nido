@@ -1,0 +1,60 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * V-6 (auditoría de la casa, 2026-12-19): el trabajo largo del
+ * módulo Kokoro (abrir el modelo, esperar a que la síntesis
+ * suelte la sesión) corría dentro de las AsyncFunction de Expo,
+ * en la cola del módulo: mientras una carga duraba, un stop
+ * esperaba detrás. La cura lo mueve a un hilo de trabajo propio
+ * y único (el orden load → speak → unload se conserva), y stop e
+ * isLoaded quedan en la cola del módulo, sin esperas. Prueba por
+ * lectura del código nativo servido, como las demás guardas de
+ * módulos: el módulo se compila con la cadena del APK.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const kt = readFileSync(
+  join(__dirname, "../../modules/nido-kokoro/android/src/main/java/expo/modules/nidokokoro/NidoKokoroModule.kt"),
+  "utf8",
+);
+
+function bodyOf(marker: string, length: number): string {
+  const start = kt.indexOf(marker);
+  expect(start).toBeGreaterThan(-1);
+  return kt.slice(start, start + length);
+}
+
+describe("V-6: el trabajo largo de Kokoro no corre en la cola del módulo", () => {
+  it("hay un único hilo de trabajo propio para el módulo", () => {
+    expect(kt).toContain("Executors.newSingleThreadExecutor");
+    expect(kt).toContain("private fun onWorker(promise: Promise");
+  });
+
+  it("load, speak y unload corren por el hilo de trabajo", () => {
+    expect(bodyOf("AsyncFunction(\"load\")", 200)).toContain("onWorker(promise, \"KOKORO_LOAD_FAILED\"");
+    expect(bodyOf("AsyncFunction(\"speak\")", 200)).toContain("onWorker(promise, \"KOKORO_SPEAK_FAILED\"");
+    expect(bodyOf("AsyncFunction(\"unload\")", 200)).toContain("onWorker(promise, \"KOKORO_UNLOAD_FAILED\"");
+  });
+
+  it("stop e isLoaded no esperan a ninguna síntesis", () => {
+    const stop = bodyOf("AsyncFunction(\"stop\")", 160);
+    expect(stop).not.toContain("awaitSynth");
+    expect(stop).not.toContain("onWorker");
+    expect(bodyOf("AsyncFunction(\"isLoaded\")", 160)).not.toContain("awaitSynth");
+  });
+
+  it("las esperas a la síntesis viven solo dentro del trabajo en el hilo propio", () => {
+    // Fuera de onWorker y de OnDestroy no queda ningún awaitSynth:
+    // el cuerpo de las AsyncFunction ya no espera en la cola.
+    const withoutWorker = kt.replace(/onWorker\(promise[\s\S]*?\n    \}\n/g, "");
+    const asyncBodies = withoutWorker.slice(withoutWorker.indexOf("override fun definition"));
+    const destroyAt = asyncBodies.indexOf("OnDestroy");
+    expect(asyncBodies.slice(0, destroyAt)).not.toContain("awaitSynth()");
+  });
+});

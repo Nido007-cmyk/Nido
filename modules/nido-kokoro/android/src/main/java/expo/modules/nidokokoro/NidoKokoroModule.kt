@@ -16,6 +16,8 @@ import android.os.Build
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.util.concurrent.Executors
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -41,6 +43,20 @@ class NidoKokoroModule : Module() {
     get() = requireNotNull(appContext.reactContext) { "React context is null" }
 
   private val lock = Any()
+
+  /**
+   * V-6: el trabajo largo del módulo (abrir el modelo, esperar a
+   * que la síntesis suelte la sesión antes de hablar o descargar)
+   * corre en este hilo propio y no en la cola del módulo de Expo:
+   * mientras una carga dura lo que dure, `stop` e `isLoaded`
+   * responden al momento en vez de esperar detrás en la misma
+   * cola. Un solo hilo: el orden load → speak → unload se
+   * conserva tal cual.
+   */
+  private val worker: ExecutorService = Executors.newSingleThreadExecutor { r ->
+    Thread(r, "kokoro-module").apply { isDaemon = true }
+  }
+
   private var synth: KokoroSynth? = null
   private var modelPath: String? = null
   private var voicePath: String? = null
@@ -52,7 +68,7 @@ class NidoKokoroModule : Module() {
     Events("onKokoroDone", "onKokoroStopped", "onKokoroError")
 
     AsyncFunction("load") { path: String, promise: Promise ->
-      try {
+      onWorker(promise, "KOKORO_LOAD_FAILED", "Couldn't open the Kokoro model") {
         val swap = synchronized(lock) { synth == null || modelPath != path }
         if (swap) {
           // Cambia el modelo: la lectura en curso no puede seguir usando
@@ -60,9 +76,6 @@ class NidoKokoroModule : Module() {
           stopCurrent(emit = true)?.awaitSynth()
           synchronized(lock) { ensureLoaded(path) }
         }
-        promise.resolve(null)
-      } catch (e: Throwable) {
-        promise.reject("KOKORO_LOAD_FAILED", "Couldn't open the Kokoro model: ${e.message}", e)
       }
     }
 
@@ -71,7 +84,7 @@ class NidoKokoroModule : Module() {
     }
 
     AsyncFunction("speak") { requestId: String, utterances: List<List<Int>>, vPath: String, speed: Double, promise: Promise ->
-      try {
+      onWorker(promise, "KOKORO_SPEAK_FAILED", "Couldn't start the Kokoro voice") {
         val (s, v) = synchronized(lock) {
           val s = synth ?: throw IllegalStateException("model not loaded")
           if (voicePath != vPath || voice == null) {
@@ -87,9 +100,6 @@ class NidoKokoroModule : Module() {
         val next = SpeakJob(requestId, s, v, lines, KokoroCore.clampSpeed(speed))
         synchronized(lock) { job = next }
         next.start()
-        promise.resolve(null)
-      } catch (e: Throwable) {
-        promise.reject("KOKORO_SPEAK_FAILED", "Couldn't start the Kokoro voice: ${e.message}", e)
       }
     }
 
@@ -99,17 +109,18 @@ class NidoKokoroModule : Module() {
     }
 
     AsyncFunction("unload") { promise: Promise ->
-      // Se espera a que el hilo de síntesis suelte la sesión antes de
-      // cerrarla: cerrarla a media frase rompería el proceso.
-      stopCurrent(emit = true)?.awaitSynth()
-      synchronized(lock) {
-        synth?.close()
-        synth = null
-        modelPath = null
-        voice = null
-        voicePath = null
+      onWorker(promise, "KOKORO_UNLOAD_FAILED", "Couldn't unload the Kokoro model") {
+        // Se espera a que el hilo de síntesis suelte la sesión antes de
+        // cerrarla: cerrarla a media frase rompería el proceso.
+        stopCurrent(emit = true)?.awaitSynth()
+        synchronized(lock) {
+          synth?.close()
+          synth = null
+          modelPath = null
+          voice = null
+          voicePath = null
+        }
       }
-      promise.resolve(null)
     }
 
     OnDestroy {
@@ -118,6 +129,29 @@ class NidoKokoroModule : Module() {
         synth?.close()
         synth = null
       }
+      worker.shutdown()
+    }
+  }
+
+  /**
+   * Corre el cuerpo en el hilo de trabajo del módulo (V-6) y
+   * resuelve o rechaza la promesa desde allí, con el mismo código
+   * y mensaje que tenía cada función. Si el módulo ya se destruyó
+   * y el hilo no acepta trabajo, la promesa se rechaza igual: no
+   * queda colgada.
+   */
+  private fun onWorker(promise: Promise, code: String, what: String, block: () -> Unit) {
+    try {
+      worker.execute {
+        try {
+          block()
+          promise.resolve(null)
+        } catch (e: Throwable) {
+          promise.reject(code, "$what: ${e.message}", e)
+        }
+      }
+    } catch (e: Throwable) {
+      promise.reject(code, "$what: ${e.message}", e)
     }
   }
 
