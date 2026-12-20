@@ -4,6 +4,52 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.152-alpha - 2026-12-20
+
+Crisis help understands far more ways people say they are at risk, and
+the fixes from the 19 December audit that make downloads and restores
+safer.
+
+- **Crisis help that understands more.** In Spanish, English and
+  Portuguese, NIDO now recognises a decision announced ("ya tomé la
+  decisión de matarme"), a method named (a bridge, a train, a gun,
+  pills, drowning), preparation ("I wrote my suicide note"), chat
+  spelling ("kiero morir") and phrases where the help used to stay
+  silent ("nunca había pensado en suicidarme hasta ahora", "me preguntó
+  si quiero morirme y le dije que sí"). When you worry about someone
+  else ("mi hermano se va a matar", "my brother is going to kill
+  himself"), NIDO now treats it as a crisis and answers with the
+  crisis help, with your region's crisis line when an installed pack
+  has it. Everyday sayings no longer raise the alarm ("me voy a
+  matar trabajando", "voy a colgar mi mochila", "¿qué es el
+  suicidio?"). Every change is now checked against a list of more than
+  13,000 phrases. It still works with words only, on the phone, the
+  same on every phone.
+- **Large models install.** Models over 2 GB (Gemma 4 E2B) were
+  rejected as damaged after the download finished. They are now
+  checked correctly, and "Checking the file" shows its progress and
+  can be cancelled.
+- **Downloads that recover.** After a stalled download, Retry no longer
+  pauses again every minute. If the connection drops, what was already
+  downloaded is kept and Retry continues from there.
+- **Safer restores.** Restoring a backup now replaces the knowledge
+  library cleanly. Restoring a backup made on another phone opens the
+  NIDO messages recovery screen instead of failing silently, and
+  "Restore with key" now says first that your NIDO contacts will need
+  pairing again.
+- **Changing the encryption key is safer.** If a key change is cut
+  short, NIDO no longer deletes the only copy of the new key: it keeps
+  it, so the next start can still recover your data.
+- **Ready sooner.** The chat opens without waiting for the search
+  engine, and emergency and crisis answers never wait.
+- **The NIDO voice reads doses right** ("0,500 mg" is "cero coma cinco
+  miligramos"), and with TalkBack a contact row says the name and the
+  status.
+- **Copied coordinates stay private.** Copying your position on the
+  map, or a phrase from the list of requests NIDO did not understand,
+  marks it as sensitive and clears it from the clipboard after 60
+  seconds, like the backup key.
+
 ## 0.1.151-alpha - 2026-12-17
 
 The map becomes a full offline map: street names, places near you,
