@@ -25,6 +25,8 @@ import type { RetrievedChunk } from "./retrieve.types";
 import { searchPacks } from "./packs";
 import { dedupeArticleCopies } from "./dedupe";
 import { seedingInFlight } from "./seedFlight";
+import type { SecureDbHandle } from "../security/secureDatabase";
+import { scoreOwnSemantic, type OwnScoredChunk } from "./vectorMatrix";
 
 export type { RetrievedChunk } from "./retrieve.types";
 
@@ -109,14 +111,19 @@ async function lexicalSearch(query: string, limit: number): Promise<RetrievedChu
  * ella. La consulta queda siempre en float32; en el brazo int8 la escala
  * por vector se cancela en el coseno (cosineSimilarityInt8).
  */
-async function semanticSearch(
-  query: string,
-  queryVec: Float32Array,
-  limit: number,
-  profile: EmbeddingProfile
-): Promise<RetrievedChunk[]> {
-  const db = await getDb();
-
+/**
+ * ESC-M1: la vía SQL de la pasada de puntuación, extraída byte a byte
+ * de `semanticSearch`. Es la reserva cuando la matriz residente no
+ * puede servir (construcción no abrazada por la época o rechazo por
+ * tamaño) y el oráculo vivo de la guarda de identidad de la batería
+ * (retrieve.vectorMatrix.test.ts): lo que la matriz puntúa, esta vía
+ * lo puntúa igual, porque ambas llaman a las mismas funciones de
+ * `pure.ts` sobre los mismos bytes.
+ */
+async function scoreOwnSemanticSql(
+  db: SecureDbHandle,
+  queryVec: Float32Array
+): Promise<OwnScoredChunk[]> {
   // P-01 paso 1 (cuerpos desacoplados): la pasada de puntuación NO trae
   // title/body — arrastrar el texto de cada fila para puntuar vectores
   // multiplicaba el coste de cruzar el puente por consulta. Se puntúa
@@ -137,17 +144,7 @@ async function semanticSearch(
   );
 
   const dim = queryVec.length;
-  const scored: Array<{
-    chunkId: string;
-    docId: string;
-    sourceKind: "user" | "builtin";
-    // L-13: la colección del trozo, para el toque de uso.
-    collectionId?: string;
-    // L-16: su nombre, para la cita.
-    collectionName?: string;
-    score: number;
-    matchType: "semantic";
-  }> = [];
+  const scored: OwnScoredChunk[] = [];
   for (const r of rows) {
     const len = r.embedding.byteLength;
     let score: number;
@@ -178,6 +175,22 @@ async function semanticSearch(
       matchType: "semantic" as const,
     });
   }
+  return scored;
+}
+
+async function semanticSearch(
+  query: string,
+  queryVec: Float32Array,
+  limit: number,
+  profile: EmbeddingProfile
+): Promise<RetrievedChunk[]> {
+  const db = await getDb();
+
+  // ESC-M1: primero la matriz residente (vectorMatrix.ts); si no puede
+  // servir esta llamada, la vía SQL de arriba la sirve, y de
+  // scored.sort en adelante el comportamiento no cambia en una línea.
+  const scored =
+    (await scoreOwnSemantic(db, queryVec)) ?? (await scoreOwnSemanticSql(db, queryVec));
 
   scored.sort((a, b) => b.score - a.score);
   // H1-2026-10-06: umbral más alto para queries de un solo término.

@@ -117,6 +117,43 @@ export function getDbEpoch(): number {
   return dbEpoch;
 }
 
+/**
+ * Época de CONTENIDO de `chunk_embeddings` (ESC-M1, porte de la
+ * OPT-4′ de PC): avanza en cada camino que muta la tabla de
+ * vectores, y solo en ellos. Es la versión de la que cuelga la
+ * matriz residente de `vectorMatrix.ts`: una matriz construida
+ * bajo la época N solo se sirve mientras la época vigente siga
+ * siendo N.
+ *
+ * No confundir con `dbEpoch`: aquella es la época de ciclo de
+ * vida (avanza solo en el borrado total y mata escritores
+ * obsoletos); una importación, un borrado de colección o una
+ * recuantización no son eventos de ciclo de vida y no la tocan.
+ * Regla asentada por la prep de OPT-4′: ninguna pieza debe citar
+ * `dbEpoch` como versión del contenido de `chunk_embeddings`.
+ *
+ * Los puntos de avance son los del censo de la prep de ESC-M1,
+ * camino a camino, y todos viven en este fichero porque toda la
+ * SQL que escribe en la tabla vive en este fichero: `insertChunk`
+ * (al resolver, en sus dos ramas), `deleteSeedChunks` (al
+ * resolver; sitio que PC no tiene), `deleteCustomCollection` (al
+ * resolver), `deleteOrphanCollectionChunks` (cuando quitó algo),
+ * `resetEmbeddingsForModel` (al resolver),
+ * `insertEmbeddingForModel` (cuando almacenó),
+ * `storeQuantizedVectorBatch` (cuando aplicó) y `resetDatabase`
+ * (junto a `dbEpoch`). No avanzan, con su causa en la prep:
+ * `insertChunkWithoutEmbedding` (ninguna fila de vector nace),
+ * `sealVectorStorageInt8` (solo fija el sello de formato) y la
+ * apertura (la matriz va ligada a la identidad del mango, que
+ * nace con la apertura).
+ */
+let vectorEpoch = 0;
+
+/** La época de contenido vigente de `chunk_embeddings`. */
+export function getVectorEpoch(): number {
+  return vectorEpoch;
+}
+
 /** Opciones de escritura: token de ciclo de vida de la operación origen. */
 export interface WriteOptions {
   /**
@@ -316,6 +353,12 @@ export async function resetDatabase(): Promise<void> {
   // Invalidar el ciclo de vida antes de cualquier await: a partir de aquí
   // ningún trabajo obsoleto puede reabrir la base.
   dbEpoch += 1;
+  // ESC-M1: la época de contenido avanza en el mismo punto síncrono
+  // que la de ciclo de vida, para que el invariante «todo camino que
+  // muta la tabla avanza la época» no tenga excepciones que
+  // memorizar. (La matriz además va ligada al mango, que el reset
+  // anula: esto es la red, no la única cuerda.)
+  vectorEpoch += 1;
   const oldDbPromise = dbPromise;
   dbPromise = null;
   dbOpenEpoch = -1;
@@ -769,6 +812,10 @@ export async function insertChunk(
       [chunk.chunkId, bytes, embedding.length]
     );
   }, opts);
+  // ESC-M1: las dos ramas de esta función mutan la tabla de vectores
+  // (la rama de sello ajeno BORRA el vector del trozo): la época de
+  // contenido avanza al resolver la transacción.
+  vectorEpoch += 1;
 }
 
 /**
@@ -786,6 +833,10 @@ export async function deleteSeedChunks(ids: readonly string[], opts?: WriteOptio
       await txn.runAsync(`DELETE FROM chunks WHERE chunk_id = ? AND collection_id IS NULL`, [id]);
     }
   }, opts);
+  // ESC-M1: la barrida borra vectores: la época avanza al resolver
+  // (con la lista vacía la función ya salió arriba sin tocar nada).
+  // Es el sitio del censo que PC no tiene.
+  vectorEpoch += 1;
 }
 
 /**
@@ -847,6 +898,9 @@ export async function resetEmbeddingsForModel(sha256: string, opts?: WriteOption
     await txn.runAsync(`DELETE FROM chunk_embeddings`);
     await txn.runAsync("INSERT OR REPLACE INTO meta (key, value) VALUES ('embedding_model_sha256', ?);", [sha256]);
   }, opts);
+  // ESC-M1: el cambio de modelo vacía la tabla: la época de contenido
+  // avanza al resolver, y ninguna puntuación vieja se sirve después.
+  vectorEpoch += 1;
 }
 
 /** The model the stored vectors belong to (meta stamp), or null. */
@@ -911,6 +965,12 @@ export async function insertEmbeddingForModel(
     );
     stored = true;
   }, opts);
+  // ESC-M1: cuando almacenó, la época de contenido avanza
+  // (conservador, como en PC: `stored` se pone con el sello en regla
+  // aunque la fila del trozo no exista y el INSERT…SELECT no escriba;
+  // un avance de más cuesta una reconstrucción perezosa, nunca una
+  // puntuación vieja).
+  if (stored) vectorEpoch += 1;
   return stored;
 }
 
@@ -1003,6 +1063,10 @@ export async function storeQuantizedVectorBatch(
     }
     applied = true;
   }, opts);
+  // ESC-M1: los bytes nuevos puntúan distinto (coseno int8 contra
+  // float32): cuando el lote aplicó, la época de contenido avanza y
+  // la matriz residente se reconstruye sobre los bytes nuevos.
+  if (applied) vectorEpoch += 1;
   return applied;
 }
 
@@ -1150,6 +1214,9 @@ export async function deleteCustomCollection(id: string): Promise<void> {
     await txn.runAsync(`DELETE FROM custom_collection_docs WHERE collection_id = ?`, [id]);
     await txn.runAsync(`DELETE FROM custom_collections WHERE id = ?`, [id]);
   });
+  // ESC-M1: el borrado quitó los vectores de la colección: la época
+  // de contenido avanza al resolver.
+  vectorEpoch += 1;
 }
 
 /**
@@ -1194,6 +1261,9 @@ export async function deleteOrphanCollectionChunks(
       removed++;
     }
   }, opts);
+  // ESC-M1: la barrida solo muta la tabla cuando quitó algo; sin
+  // retiradas no hay época nueva ni reconstrucción.
+  if (removed > 0) vectorEpoch += 1;
   return removed;
 }
 
