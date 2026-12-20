@@ -61,6 +61,8 @@ import {
   setDeepResearchMode,
   getVoiceInputEnabled,
   takeSettingsRecoveryNotice,
+  takeSettingsVersionNotice,
+  clearSettings,
 } from "../models/settings";
 import { speakAloud, stopSpeaking } from "../voice/tts";
 import { takeVoiceNotice } from "../voice/voiceNotice";
@@ -222,6 +224,29 @@ export function ChatScreen({
         }
       })
       .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  // S16: si los ajustes son de una versión más nueva de la app,
+  // la lectura degradó sin tocar el fichero y dejó este marcador:
+  // se explica qué pasa (la app sigue con los valores de fábrica
+  // y los datos no se tocan) y se ofrece el restablecimiento,
+  // que es la única salida si no se va a volver a la versión nueva.
+  useEffect(() => {
+    let alive = true;
+    takeSettingsVersionNotice()
+      .then(async (notice) => {
+        if (!alive || notice === null) return;
+        const reset = await showSecureAlert({
+          title: tRef.current("settings.versionTitle"),
+          message: tRef.current("settings.versionNotice"),
+          cancelLabel: tRef.current("common.close"),
+          confirmLabel: tRef.current("settings.versionReset"),
+        }).catch(() => false);
+        if (reset) await clearSettings().catch(() => {}); // silencio-justificado: el restablecimiento es de mejor esfuerzo desde el aviso; si falla, el marcador y el aviso quedan para el próximo arranque
+      })
+      .catch(() => {}); // silencio-justificado: el aviso de versión es de mejor esfuerzo; si la lectura del marcador falla, la lectura de ajustes sigue degradada y segura
     return () => {
       alive = false;
     };

@@ -1422,6 +1422,9 @@
     "privateHelloOnlyDesc": "Ao chamar, seu telefone nunca diz às claras quem você é: não chama contatos com um NIDO antigo (anterior à 0.1.49) nem dispositivos que não são seus contatos. Vem ativada; se você a desativar, poderá chamar também quem não atualizou. Se você a ativar aqui por conta própria, ela também deixa de responder às saudações às claras que chegarem.",
     "recoveredTitle": "Ajustes redefinidos",
     "recoveredNotice": "Suas configurações estavam danificadas e voltaram aos padrões de fábrica. Por segurança, as ferramentas do agente ficam desligadas até que você as revise nos Ajustes, nas permissões do agente.",
+    "versionTitle": "Ajustes de uma versão mais nova",
+    "versionNotice": "Seus ajustes foram salvos por uma versão mais nova do NIDO e esta versão não consegue lê-los. O app continua com os padrões de fábrica e os seus dados não são tocados: se você voltar para a versão mais nova, os seus ajustes ainda estarão lá. Se preferir ficar nesta versão, você pode redefinir os ajustes e começar do zero.",
+    "versionReset": "Redefinir ajustes",
     "specTitle": "Rascunho para o Qwen2.5-7B (experimental)",
     "specDesc": "Um modelo pequeno (Qwen2.5-0.5B, que precisa estar baixado) propõe tokens e o Qwen2.5-7B os confere de uma vez. O modelo grande decide cada token, então a qualidade não muda. A velocidade não é garantida: nos nossos testes subiu muito em texto bem previsível (listas, números) e quase nada em texto normal. Vale na próxima vez que o modelo carregar e só se couber na memória sem tirar contexto."
   },

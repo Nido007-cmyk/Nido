@@ -53,10 +53,11 @@ vi.mock("expo-file-system/legacy", () => ({
   },
 }));
 
-import { clearSettings, getActiveModelId, takeSettingsRecoveryNotice } from "./settings";
+import { clearSettings, getActiveModelId, setActiveModelId, takeSettingsRecoveryNotice, takeSettingsVersionNotice } from "./settings";
 
 const SETTINGS = `${fx.DOC}settings.json`;
 const MARKER = `${fx.DOC}settings-recovered.json`;
+const VERSION_MARKER = `${fx.DOC}settings-version.json`;
 
 describe("aviso de ajustes restablecidos (F3-10)", () => {
   beforeEach(() => fx.reset());
@@ -122,6 +123,24 @@ describe("aviso de ajustes restablecidos (F3-10)", () => {
     fx.files.set(SETTINGS, "[1,2]");
     expect(await getActiveModelId("llm")).toBeNull();
     expect(fx.files.has(MARKER)).toBe(true);
+  });
+
+  it("S16: un format_version de una versión más nueva no lanza: degrada, no toca el fichero y deja su marcador", async () => {
+    const foreign = JSON.stringify({ format_version: 99, activeModelId: { llm: "del-futuro" } });
+    fx.files.set(SETTINGS, foreign);
+    await expect(getActiveModelId("llm")).resolves.toBeNull();
+    expect(fx.files.get(SETTINGS)).toBe(foreign);
+    expect(fx.files.has(VERSION_MARKER)).toBe(true);
+    const notice = await takeSettingsVersionNotice();
+    expect(notice).toEqual({ found: 99, supported: 1 });
+    expect(await takeSettingsVersionNotice()).toBeNull();
+  });
+
+  it("S16: una mutación sobre el fichero de otra versión se aborta y no lo sobrescribe", async () => {
+    const foreign = JSON.stringify({ format_version: 99, activeModelId: { llm: "del-futuro" } });
+    fx.files.set(SETTINGS, foreign);
+    await expect(setActiveModelId("llm", "m1")).rejects.toThrow();
+    expect(fx.files.get(SETTINGS)).toBe(foreign);
   });
 
   it("revisión 0.1.67 (F-REV-2): clearSettings se lleva también el marcador", async () => {
