@@ -112,3 +112,41 @@ describe("reverifyOneInstalled", () => {
     expect(h.cleared).toEqual([]);
   });
 });
+
+describe("D-15: un fichero ilegible no bloquea la rotación", () => {
+  const deps = () => ({ catalog, charging: () => true, busy: () => false, now: () => NOW });
+
+  it("pickNext salta un fichero intentado hace poco aunque su última verificación buena sea vieja", () => {
+    const r: any = {
+      a: { ...inst("a", NOW - 3 * REVERIFY_MIN_AGE_MS), lastReverifyAttemptAt: NOW - 1000 },
+      b: inst("b", NOW - 2 * REVERIFY_MIN_AGE_MS),
+    };
+    expect(pickNextForReverify(catalog, r, NOW)?.id).toBe("b");
+  });
+
+  it("lo ilegible anota el intento sin tocar lastFullVerifyAt, y la rotación avanza al siguiente", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    h.records = { a: inst("a"), b: inst("b", NOW - 2 * REVERIFY_MIN_AGE_MS) };
+    h.digests["/m/a.gguf"] = new Error("EIO");
+    expect(await reverifyOneInstalled(deps())).toEqual({ kind: "unreadable", assetId: "a" });
+    expect(h.recorded).toEqual([
+      { id: "a", patch: expect.objectContaining({ status: "installed", lastReverifyAttemptAt: NOW }) },
+    ]);
+    expect(h.recorded[0].patch.lastFullVerifyAt).toBeUndefined();
+    // Con el intento aplicado al registro, la siguiente pasada elige b.
+    h.records = {
+      a: { ...inst("a"), lastReverifyAttemptAt: NOW },
+      b: inst("b", NOW - 2 * REVERIFY_MIN_AGE_MS),
+    };
+    expect(pickNextForReverify(catalog, h.records, NOW)?.id).toBe("b");
+  });
+
+  it("el éxito también anota el intento", async () => {
+    h.records = { a: inst("a") };
+    h.digests["/m/a.gguf"] = "SHA-A";
+    expect(await reverifyOneInstalled(deps())).toEqual({ kind: "ok", assetId: "a" });
+    expect(h.recorded).toEqual([
+      { id: "a", patch: expect.objectContaining({ lastFullVerifyAt: NOW, lastReverifyAttemptAt: NOW }) },
+    ]);
+  });
+});
