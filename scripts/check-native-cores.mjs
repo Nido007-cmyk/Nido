@@ -112,6 +112,18 @@ const SUITES = [
     main: "expo.modules.nidogeo.NidoGeoCoreCheckKt",
     args: [],
   },
+  {
+    // H-M5: las decisiones del motor de avisos (programar, al sonar
+    // la alarma, alarma exacta y las tablas de expo), extraídas a su
+    // núcleo sin Android; NotifyEngine delega en él.
+    name: "check-notify-engine",
+    sources: [
+      "modules/nido-notify/android/src/main/java/expo/modules/nidonotify/NotifyEngineCore.kt",
+      "modules/nido-notify/jvm-check/NotifyEngineCoreCheck.kt",
+    ],
+    main: "expo.modules.nidonotify.NotifyEngineCoreCheckKt",
+    args: [],
+  },
 ];
 
 let failed = false;
