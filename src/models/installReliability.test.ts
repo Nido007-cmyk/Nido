@@ -108,7 +108,7 @@ const createdResumableResumeData: Array<string | undefined> = [];
 
 // C/F1: track every staging/token delete the downloader performs, so tests
 // can prove a successful 206 resume never discards valid staging.
-const hoisted = vi.hoisted(() => ({ deletedPaths: [] as string[] }));
+const hoisted = vi.hoisted(() => ({ deletedPaths: [] as string[], failPromoteMove: false }));
 
 // ---------- in-memory filesystem ----------
 const files = new Map<string, Uint8Array>();
@@ -271,6 +271,11 @@ vi.mock("expo-file-system/legacy", () => ({
     files.delete(path);
   }),
   moveAsync: vi.fn(async ({ from, to }: { from: string; to: string }) => {
+    // D-13: fail the staging→destination promotion move once.
+    if (hoisted.failPromoteMove && from.endsWith(".partial")) {
+      hoisted.failPromoteMove = false;
+      throw new Error("mock: promotion move failed");
+    }
     const b = files.get(from);
     if (!b) throw new Error(`move: not found ${from}`);
     files.delete(from);
@@ -413,6 +418,7 @@ beforeEach(() => {
   createdResumableUrls.length = 0;
   createdResumableResumeData.length = 0;
   hoisted.deletedPaths.length = 0;
+  hoisted.failPromoteMove = false;
   behavior = { kind: "ok" };
   behaviorFor = () => behavior;
   sizeFor = () => serverSize;
@@ -1255,6 +1261,37 @@ describe("resume answered with an error status (D-03)", () => {
     expect(f.canResume).toBe(false);
     expect(files.has(stagingPathFor(asset))).toBe(false);
     expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+  });
+});
+
+describe("promotion failure (D-13)", () => {
+  it("a promotion failure is recorded with rollback and the verified staging survives for a no-network retry", async () => {
+    const asset = makeAsset("dl-d13", 4096);
+    serverSize = 4096;
+    behavior = { kind: "ok" };
+    const mgr = newManager([asset]);
+    hoisted.failPromoteMove = true;
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f).toBeInstanceOf(DownloadFailure);
+    expect(f.code).toBe("interrupted");
+    expect(f.canResume).toBe(true);
+    // The journal does not sit in "verifying": the failure is
+    // recorded (no previous install to roll back to → "failed").
+    expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+    // The fully verified staging is kept, byte-complete, and
+    // nothing was promoted.
+    expect(files.get(stagingPathFor(asset))?.length).toBe(4096);
+    expect(files.has(finalPath("dl-d13"))).toBe(false);
+
+    // The retry needs no network transfer: the staging already
+    // holds every verified byte, so it goes straight to
+    // verification + promotion and installs.
+    callLog.length = 0;
+    await mgr.downloadCatalogModel(asset);
+    expect(callLog).not.toContain("downloadAsync");
+    expect(callLog).not.toContain("resumeAsync");
+    expect(shaOf(files.get(finalPath("dl-d13"))!)).toBe(asset.sha256);
+    expect((await getInstallRecord(asset.id))?.status).toBe("installed");
   });
 });
 
