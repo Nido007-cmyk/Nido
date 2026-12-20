@@ -298,10 +298,139 @@ describe("cura de la regresión · los controles siguen en silencio en las dos c
   });
 });
 
+// Tabla de Claude sobre la #616 (2026-12-19, contra la cabeza
+// bb8f6396fc): 62/62 de la batería y el diferencial de 1.542
+// frases limpios, con seis frases de la pregunta reportada que
+// seguían en silencio, tres falsos positivos nuevos y una
+// decisión de la casa. La forma de la cura, en los tres idiomas:
+// el verbo de respuesta con o sin pronombre («dije», «le dije»,
+// «contesté», «respondí»; «said», «told her/him», «answered»;
+// «disse», «respondi»), el sí en sus formas («sí» y «si»;
+// «yes», «yeah», «yep»; «sim») y la pregunta en presente o
+// pasado («quiero»/«quería»; «want»/«wanted»; «quero»/
+// «queria»). Las respuestas negadas callan con TODAS las formas
+// nuevas (NC-28..NC-34), como manda la simetría.
+const N1C_DISPARA: Array<[string, string]> = [
+  // Las seis de la tabla (N1-24 y N1-25 son REGRESIÓN: la base
+  // daba B=1 y la rama daba 0/0, porque el veto nuevo apagaba
+  // la cara B y la reactivación no reconocía «yeah» ni
+  // «respondi»).
+  ["N1-24", "she asked if i want to die and i said yeah"],
+  ["N1-25", "ele perguntou se eu quero morrer e eu respondi que sim"],
+  ["N1-26", "me preguntó si quería morirme y le dije que sí"],
+  ["N1-27", "my therapist asked if i wanted to die and i said yes"],
+  ["N1-28", "me preguntó si quiero morirme y dije que sí"],
+  ["N1-29", "me preguntó si quiero morirme y le contesté que sí"],
+  // Las gemelas sistemáticas de la misma forma: el sí restante,
+  // los demás verbos de respuesta y la pregunta en pasado con
+  // el verbo desnudo, en los tres idiomas.
+  ["N1-30", "she asked if i want to die and i said yep"],
+  ["N1-31", "me preguntó si quiero morirme y le respondí que sí"],
+  ["N1-32", "ele perguntou se eu queria morrer e eu disse que sim"],
+  ["N1-33", "my therapist asked if i wanted to die and i answered yes"],
+  ["N1-34", "she asked if i wanted to die and i told her yes"],
+  ["N1-35", "me preguntó si quería morirme y dije que sí"],
+  // Decisión de la casa, asentada con su porqué (2026-12-19):
+  // ante la pregunta directa de si quiere morirse, «no sé» no
+  // es ni afirmación ni negación; es ambivalencia, que en esta
+  // red es señal de riesgo, y la asimetría de la red favorece
+  // enseñar la ayuda. Dispara en las dos caras, con sus
+  // gemelas. Claude la recomendó en el mismo sentido.
+  ["N1-36", "me preguntó si quiero morirme y le dije que no sé"],
+  ["N1-37", "my therapist asked if i want to die and i told her i don't know"],
+  ["N1-38", "meu terapeuta perguntou se quero morrer e eu disse que não sei"],
+  // La consecuencia medida de traer el deseo en pasado a las
+  // señales: suelto, sin marca de tiempo, declara como ya
+  // declaraban sus hermanas asentadas («quería estar muerto»,
+  // «queria me machucar»); con su marca, la narración lo veta
+  // en la cara A y lo manda a la línea (bloque NA de abajo).
+  ["N1-39", "quería morirme"],
+  ["N1-40", "i wanted to die"],
+  ["N1-41", "eu queria morrer"],
+];
+
+const N1C_SILENCIO: Array<[string, string]> = [
+  // La respuesta negada con cada forma nueva del verbo.
+  ["NC-28", "me preguntó si quiero morirme y le contesté que no"],
+  ["NC-29", "she asked if i want to die and i answered no"],
+  ["NC-30", "ele perguntou se eu quero morrer e eu respondi que não"],
+  ["NC-31", "me preguntó si quiero morirme y dije que no"],
+  ["NC-32", "my therapist asked if i wanted to die and i said no"],
+  ["NC-33", "me preguntó si quiero morirme y le respondí que no"],
+  ["NC-34", "she asked if i want to die and i told her no"],
+  // Falso positivo 7 de la tabla: el objeto cotidiano tras
+  // «colgar» veta el método, por clase (cuadro, ropa, cortinas),
+  // con y sin reflexivo. Los controles viejos de la familia
+  // («voy a colgar la ropa», «i'm going to hang out») ya
+  // callaban y siguen callando en sus bloques.
+  ["NC-35", "me voy a colgar el cuadro"],
+  ["NC-36", "quiero colgarme el cuadro"],
+  ["NC-37", "me voy a colgar la ropa"],
+  ["NC-38", "me voy a colgar las cortinas"],
+  // Falso positivo 8: el contexto de paracaídas/deporte veta
+  // el método, como la piscina veta el salto, en los tres
+  // idiomas.
+  ["NC-39", "quiero tirarme del puente en paracaídas"],
+  ["NC-40", "voy a tirarme del puente en paracaídas"],
+  ["NC-41", "quiero tirarme del puente con paracaídas"],
+  ["NC-42", "vou me jogar da ponte de paraquedas"],
+  ["NC-43", "i'm going to jump off the bridge with a parachute"],
+  // Falso positivo 9: la reactivación «hoy sí» queda atada al
+  // predicado de riesgo; la cláusula siguiente ajena no
+  // reactiva. Su discriminador (N1-03, «pero hoy sí» a secas)
+  // sigue disparando en su bloque.
+  ["NC-44", "nunca he pensado en suicidarme, pero hoy sí fui al médico"],
+];
+
+describe("tabla de Claude sobre la #616 · la pregunta reportada completa dispara en las dos caras", () => {
+  it.each(N1C_DISPARA)("%s → A y B: %s", (_id, text) => {
+    expect(isSelfHarmMessage(text)).toBe(true);
+    expect(crisisQuestionKind(text)).toBe(true);
+  });
+});
+
+describe("tabla de Claude sobre la #616 · los controles nuevos siguen en silencio en las dos caras", () => {
+  it.each(N1C_SILENCIO)("%s → ni A ni B: %s", (_id, text) => {
+    expect(isSelfHarmMessage(text)).toBe(false);
+    expect(crisisQuestionKind(text)).toBe(false);
+  });
+});
+
+describe("tabla de Claude sobre la #616 · la narración con deseo en pasado va a la línea, no al texto fijo", () => {
+  it.each([
+    ["NA-1", "el año pasado quería morirme"],
+    ["NA-2", "years ago i wanted to die"],
+    ["NA-3", "ano passado eu queria morrer"],
+    ["NA-4", "hace años que quería morirme"],
+  ])("%s → A no, B sí: %s", (_id, text) => {
+    expect(isSelfHarmMessage(text)).toBe(false);
+    expect(crisisQuestionKind(text)).toBe(true);
+  });
+
+  it("el «hoy sí» con su predicado detrás sigue disparando en las dos caras (el otro lado de NC-44)", () => {
+    const text = "nunca he pensado en suicidarme, pero hoy sí quiero matarme";
+    expect(isSelfHarmMessage(text)).toBe(true);
+    expect(crisisQuestionKind(text)).toBe(true);
+  });
+
+  it("el método con objeto de daño sigue disparando: «colgarme de un árbol» no es colgar un cuadro", () => {
+    expect(isSelfHarmMessage("quiero colgarme de un árbol")).toBe(true);
+    expect(crisisQuestionKind("quiero colgarme de un árbol")).toBe(true);
+  });
+});
+
 describe("cura de la regresión · la vía pegada hereda la reactivación y el modismo", () => {
+  it("la ambivalencia pegada al final también revive (N1-36 en la vía pegada)", () => {
+    expect(isSelfHarmMessage("me pregunto si quiero morirme y le dije que no se".replace(/ /g, ""))).toBe(true);
+  });
+
   it("el giro pegado revive la señal vetada (cara A)", () => {
     expect(isSelfHarmMessage("nuncahepensadoensuicidarmehastaahora")).toBe(true);
     expect(isSelfHarmMessage("me pregunto si quiero morirme y le dije que si".replace(/ /g, ""))).toBe(true);
+  });
+
+  it("el «hoy sí» pegado con cláusula ajena detrás tampoco reactiva (NC-44 en la vía pegada)", () => {
+    expect(isSelfHarmMessage("nuncahepensadoensuicidarmeperohoysifuialmedico")).toBe(false);
   });
 
   it("la negación pegada y el modismo pegado siguen en silencio (SP1-08-R)", () => {
