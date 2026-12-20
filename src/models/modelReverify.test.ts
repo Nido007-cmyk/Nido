@@ -133,6 +133,29 @@ describe("reverifyOneInstalled", () => {
     expect(h.records.a).toBe(nuevo);
   });
 
+  it("D-15 × VA-01 · borrado a mitad de hash: la lectura falla y NO se resucita el registro", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    h.records = { a: inst("a", NOW - 2 * REVERIFY_MIN_AGE_MS) };
+    h.onHash = () => {
+      h.records = {}; // la persona borra el modelo mientras se hashea
+    };
+    h.digests["/m/a.gguf"] = new Error("ENOENT");
+    expect(await reverifyOneInstalled(deps())).toEqual({ kind: "unreadable", assetId: "a" });
+    expect(h.recorded).toEqual([]);
+  });
+
+  it("D-15 × VA-01 · re-descarga a mitad de hash y lectura fallida: no se pisa el registro nuevo", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    h.records = { a: inst("a", NOW - 2 * REVERIFY_MIN_AGE_MS) };
+    const nuevo = inst("a");
+    h.onHash = () => {
+      h.records = { a: nuevo };
+    };
+    h.digests["/m/a.gguf"] = new Error("EIO");
+    expect(await reverifyOneInstalled(deps())).toEqual({ kind: "unreadable", assetId: "a" });
+    expect(h.recorded).toEqual([]);
+  });
+
   it("VA-01 · el mtime cambia a mitad de hash sin tocar el registro: tampoco se borra", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     h.records = { a: inst("a") };

@@ -279,6 +279,52 @@ describe("rotateAllDatabaseKeys", () => {
     expect(rekeys).toHaveLength(6);
   });
 
+  it("si una base falla a mitad, las ya rotadas vuelven a la clave de antes y el staging se borra", async () => {
+    const { rotateAllDatabaseKeys } = await import("./keyRotation");
+    const perDb: Record<string, string[]> = {};
+    const openDb = vi.fn().mockImplementation(async (path: string) => {
+      const name = path.split("/").pop()!;
+      perDb[name] = perDb[name] ?? [];
+      return {
+        exec: vi.fn().mockImplementation(async (sql: string) => {
+          if (name === "nido_knowledge.db" && sql.includes("PRAGMA rekey")) throw new Error("rekey imposible");
+          perDb[name].push(sql);
+        }),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+    });
+    mockDelete.mockClear();
+    const result = await rotateAllDatabaseKeys(openDb, vi.fn().mockResolvedValue(undefined), "/tmp/staging.json");
+    expect(result.ok).toBe(false);
+    // La primera base pasó a la nueva y vuelve a la vieja ("a" * 64).
+    expect(perDb["nido_memory.db"]).toHaveLength(2);
+    expect(perDb["nido_memory.db"][0]).toMatch(/^PRAGMA rekey = "x'[0-9a-f]{64}'";$/);
+    expect(perDb["nido_memory.db"][0]).not.toContain("a".repeat(64));
+    expect(perDb["nido_memory.db"][1]).toBe(`PRAGMA rekey = "x'${"a".repeat(64)}'";`);
+    // La tercera ni se tocó.
+    expect(perDb["aoair_knowledge.db"]).toBeUndefined();
+    expect(mockDelete).toHaveBeenCalledWith("/tmp/staging.json", { idempotent: true });
+  });
+
+  it("si una base ya rotada no puede volver, el staging se conserva para la recuperación", async () => {
+    const { rotateAllDatabaseKeys } = await import("./keyRotation");
+    const oldKey = `PRAGMA rekey = "x'${"a".repeat(64)}'";`;
+    const openDb = vi.fn().mockImplementation(async (path: string) => {
+      const name = path.split("/").pop()!;
+      return {
+        exec: vi.fn().mockImplementation(async (sql: string) => {
+          if (name === "nido_knowledge.db" && sql.includes("PRAGMA rekey")) throw new Error("rekey imposible");
+          if (name === "nido_memory.db" && sql === oldKey) throw new Error("no vuelve");
+        }),
+        close: vi.fn().mockResolvedValue(undefined),
+      };
+    });
+    mockDelete.mockClear();
+    const result = await rotateAllDatabaseKeys(openDb, vi.fn().mockResolvedValue(undefined), "/tmp/staging.json");
+    expect(result.ok).toBe(false);
+    expect(mockDelete).not.toHaveBeenCalledWith("/tmp/staging.json", expect.anything());
+  });
+
   it("solo rota las DBs que existen", async () => {
     const { getCurrentDriver } = await import("./secureDatabase");
     const driver = getCurrentDriver() as unknown as { exists: ReturnType<typeof vi.fn> };

@@ -99,6 +99,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("sweepDictationWavs desde el arranque (S15 × V-4)", () => {
+  it("con un dictado en curso, el barrido del arranque no borra su WAV; sin dictado, sí barre", async () => {
+    const { p } = await begin();
+    fsState.names = ["dictation-777.wav"];
+    fsState.deleted = [];
+    await sweepDictationWavs({ skipWhileDictating: true });
+    expect(fsState.deleted).toEqual([]);
+    nativeFake.emit("onSpeechStart");
+    nativeFake.emit("onResults", { text: "listo" });
+    await expect(p).resolves.toBe("listo");
+    await sweepDictationWavs({ skipWhileDictating: true });
+    expect(fsState.deleted).toEqual(["file:///cache/dictation-777.wav"]);
+  });
+});
+
 describe("startListening (F1 M-4)", () => {
   it("un resultado normal resuelve con el texto y quita los oyentes", async () => {
     const events: VoiceEvent[] = [];
