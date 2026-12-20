@@ -141,12 +141,22 @@ export async function runStartupRoutines(): Promise<void> {
   // 0.1.32: los repetidos se vuelven a programar al arrancar (mismo
   // identificador, así que no se duplican). Cubre un aviso que no se pudo
   // programar al crearlo y una copia de seguridad recién restaurada.
+  // S7: los de una sola vez con fecha futura también se reprograman:
+  // hasta ahora solo entraban si la migración de motor de la 0.1.96
+  // estaba pendiente, así que un aviso de una vez que no se pudo
+  // programar al crearlo (o que llega con un respaldo restaurado, cuyas
+  // alarmas se cancelan al restaurar) no volvía nunca. Los ya vencidos
+  // no entran aquí: los trata el bloque de vencidos de arriba.
   if (notifyOk) {
     try {
       const pending = await listReminders(200);
+      const nowMs = Date.now();
       for (const r of pending) {
-        if (r.repeat && r.due_at) {
+        if (!r.due_at) continue;
+        if (r.repeat) {
           await scheduleReminderNotification(r.id, r.text, new Date(r.due_at), r.repeat);
+        } else if (new Date(r.due_at).getTime() > nowMs) {
+          await scheduleReminderNotification(r.id, r.text, new Date(r.due_at), null);
         }
       }
     } catch {

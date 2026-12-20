@@ -28,6 +28,8 @@ let notifyOk = true;
 let delivered: string[] = [];
 let memoryNotReady = false;
 let dueList: Array<{ id: string; text: string; repeat?: string | null }> = [];
+let pendingList: Array<{ id: string; text: string; due_at: string | null; repeat?: string | null; minute_of_day?: number | null }> = [];
+const scheduled: Array<{ id: string; at: Date; repeat?: string | null }> = [];
 
 vi.mock("../notify/notifications", () => ({
   initNotifications: async () => notifyOk,
@@ -36,7 +38,9 @@ vi.mock("../notify/notifications", () => ({
   nextBriefingTimes: () => [new Date(2026, 11, 16, 8, 0)],
   cancelBriefingNotification: async () => {},
   cancelReminderNotification: async (id: string) => { calls.push(`cancelNotif:${id}`); },
-  scheduleReminderNotification: async () => {},
+  scheduleReminderNotification: async (id: string, _text: string, at: Date, repeat?: string | null) => {
+    scheduled.push({ id, at, repeat });
+  },
   scheduleTaskNotification: async () => true,
   reminderNotificationTitle: () => "NIDO · Reminder",
   consumeEngineMigration: async () => false,
@@ -51,7 +55,7 @@ vi.mock("../agent/memory/memoryStore", () => ({
     return dueList;
   },
   completeReminder: async (id: string) => { calls.push(`complete:${id}`); },
-  listReminders: async () => [],
+  listReminders: async () => pendingList,
   snapshot: async () => ({ facts: [] }),
 }));
 vi.mock("../agent/tools/handlers", () => ({ upcomingEventsForBriefing: async () => null }));
@@ -69,6 +73,23 @@ beforeEach(() => {
   delivered = [];
   memoryNotReady = false;
   dueList = [{ id: "r1", text: "tomar la pastilla", repeat: null }];
+  pendingList = [];
+  scheduled.length = 0;
+});
+
+describe("S7 · el de una sola vez con fecha futura también se reprograma al arrancar", () => {
+  it("uno futuro entra; uno ya vencido no (lo trata el bloque de vencidos)", async () => {
+    const future = new Date(Date.now() + 3_600_000);
+    const past = new Date(Date.now() - 3_600_000);
+    pendingList = [
+      { id: "once-future", text: "cita", due_at: future.toISOString(), repeat: null, minute_of_day: null },
+      { id: "once-past", text: "tarde", due_at: past.toISOString(), repeat: null, minute_of_day: null },
+    ];
+    await runStartupRoutines();
+    const ids = scheduled.map((s) => s.id);
+    expect(ids).toContain("once-future");
+    expect(ids).not.toContain("once-past");
+  });
 });
 
 describe("0.1.132 E-1 · el vencido ya entregado por el sistema no se re-avisa", () => {

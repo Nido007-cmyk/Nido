@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   setNotificationChannelAsync: vi.fn(),
   scheduleNotificationAsync: vi.fn(),
   cancelScheduledNotificationAsync: vi.fn(),
+  getAllScheduledNotificationsAsync: vi.fn(),
   addNotificationReceivedListener: vi.fn(),
   consumeLegacyStoreAsync: vi.fn(),
   toNativeTrigger: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock("nido-notify", () => ({
   setNotificationChannelAsync: mocks.setNotificationChannelAsync,
   scheduleNotificationAsync: mocks.scheduleNotificationAsync,
   cancelScheduledNotificationAsync: mocks.cancelScheduledNotificationAsync,
+  getAllScheduledNotificationsAsync: mocks.getAllScheduledNotificationsAsync,
   addNotificationReceivedListener: mocks.addNotificationReceivedListener,
   consumeLegacyStoreAsync: mocks.consumeLegacyStoreAsync,
   toNativeTrigger: mocks.toNativeTrigger,
@@ -41,6 +43,7 @@ import {
   initNotifications,
   scheduleReminderNotification,
   cancelReminderNotification,
+  cancelAllReminderNotifications,
   refreshBriefingNotifications,
   nextBriefingTimes,
   cancelBriefingNotification,
@@ -115,6 +118,26 @@ describe("auditoría 2026-12-15 (MF3): un disparador que no vale no borra el avi
     expect(ok).toBe(false);
     expect(mocks.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
     expect(mocks.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("cancelAllReminderNotifications (S7)", () => {
+  it("cancela solo los avisos con el prefijo de recordatorio", async () => {
+    mocks.getAllScheduledNotificationsAsync.mockResolvedValue([
+      { identifier: "nido-reminder-a" },
+      { identifier: "nido-daily-briefing" },
+      { identifier: "nido-reminder-b" },
+      { identifier: "nido-task-t1" },
+    ]);
+    mocks.cancelScheduledNotificationAsync.mockResolvedValue(undefined);
+    await cancelAllReminderNotifications();
+    const cancelled = mocks.cancelScheduledNotificationAsync.mock.calls.map((c) => c[0]);
+    expect(cancelled).toEqual(["nido-reminder-a", "nido-reminder-b"]);
+  });
+
+  it("si el módulo no responde, vuelve sin lanzar", async () => {
+    mocks.getAllScheduledNotificationsAsync.mockRejectedValue(new Error("sin módulo"));
+    await expect(cancelAllReminderNotifications()).resolves.toBeUndefined();
   });
 });
 

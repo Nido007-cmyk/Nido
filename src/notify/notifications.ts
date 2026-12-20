@@ -284,6 +284,31 @@ export function reminderTrigger(at: Date, repeat?: "day" | "week" | "month" | "y
   };
 }
 
+/**
+ * S7: cancela TODOS los avisos de recordatorio programados. Lo usa
+ * la restauración de un respaldo: los avisos que suenan son los de
+ * la base que se acaba de sustituir, con sus textos y sus horas;
+ * los de la base restaurada los vuelve a programar el arranque.
+ * De mejor esfuerzo: sin módulo o sin permiso, no hay nada que
+ * cancelar que se pueda alcanzar.
+ */
+export async function cancelAllReminderNotifications(): Promise<void> {
+  try {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    for (const n of all) {
+      if (n.identifier.startsWith(REMINDER_PREFIX)) {
+        try {
+          await Notifications.cancelScheduledNotificationAsync(n.identifier);
+        } catch {
+          // Uno que no se deja cancelar no frena a los demás.
+        }
+      }
+    }
+  } catch {
+    // Sin módulo de avisos: nada programado que cancelar.
+  }
+}
+
 /** Cancela el aviso programado de un recordatorio. */
 export async function cancelReminderNotification(reminderId: string): Promise<void> {
   try {

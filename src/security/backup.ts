@@ -1003,6 +1003,18 @@ async function restoreExtracted(actualUri: string): Promise<void> {
       // Best-effort: la limpieza nunca debe hacer fallar una restauración.
     }
   }
+  // S7: los avisos programados son los de la base que se acaba de
+  // sustituir (sus textos y sus horas ya no son los de nadie). Se
+  // cancelan todos los de recordatorio; los de la base restaurada
+  // los vuelve a programar el arranque tras el reinicio. De mejor
+  // esfuerzo: si el módulo de avisos no responde, la restauración
+  // ya está hecha y no se deshace por esto.
+  try {
+    const { cancelAllReminderNotifications } = await import("../notify/notifications");
+    await cancelAllReminderNotifications();
+  } catch {
+    // La restauración manda; los avisos se resincronizan al arrancar.
+  }
   // Nota: no reabrimos la base aquí; la app debe reiniciarse.
 }
 
