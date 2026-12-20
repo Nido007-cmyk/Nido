@@ -347,6 +347,16 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         await deleteWav();
         return done(null);
       }
+      // V-14: «Terminar» durante la transcripción la para de
+      // verdad: la marca se comprueba antes de transcribir (y
+      // otra vez tras la puerta de memoria), y el audio se borra
+      // sin transcribir. Sin la comprobación, Whisper trabajaba
+      // entera para tirar el texto.
+      if (cancelPending) {
+        await deleteWav();
+        return done(null);
+      }
+      // H-1 (auditoría profunda): la puerta de memoria se cobró al empezar
       // a grabar, pero los ~388 MB se gastan AHORA, hasta 30 s después
       // (puede haber un turno generando o un modelo de fotos cargado): se
       // vuelve a cobrar con la memoria de este momento.
@@ -361,6 +371,10 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       } catch {
         await deleteWav();
         return fallBackForMemory();
+      }
+      if (cancelPending) {
+        await deleteWav();
+        return done(null);
       }
       onEvent?.({ type: "transcribing" });
       try {

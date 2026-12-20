@@ -125,6 +125,36 @@ describe("0.1.125 — dictado: Whisper primero, Android de respaldo", () => {
     expect(vi.mocked(transcribeWithWhisper).mock.calls[0][1]).toMatchObject({ uiLanguage: "es" });
   });
 
+  it("V-4: parar mientras la sesión aún arranca deja la marca y la grabación nunca empieza", async () => {
+    const p = startListening();
+    let settled: unknown = "pendiente";
+    void p.then((v) => {
+      settled = v;
+    });
+    await stopListening();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(nativeFake.startRecording).not.toHaveBeenCalled();
+    expect(settled).toBeNull();
+  });
+
+  it("V-14: cancelar mientras se prepara la transcripción la para: no se transcribe y el audio se borra", async () => {
+    let releaseStop: (() => void) | null = null;
+    nativeFake.stopRecording.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseStop = () => resolve({ path: "file:///cache/dictation-1.wav", durationMs: 2000 });
+        }),
+    );
+    const p = startListening();
+    await flush();
+    await stopListening();
+    await cancelListening();
+    releaseStop!();
+    await expect(p).resolves.toBeNull();
+    expect(transcribeWithWhisper).not.toHaveBeenCalled();
+    expect(env.deleted.length).toBeGreaterThan(0);
+  });
+
   it("al llegar al tope de 30 s para sola y transcribe", async () => {
     const p = startListening();
     await flush();
