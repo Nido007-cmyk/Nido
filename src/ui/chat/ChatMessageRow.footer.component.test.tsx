@@ -46,6 +46,7 @@ function ctx(over: Record<string, unknown> = {}) {
     reportMessage: noop,
     toggleListen: noop,
     speakingId: "a",
+    handsFreeActive: false,
     copyMessage: noop,
     copiedMessageId: "a",
     ...over,
@@ -75,5 +76,13 @@ describe("Pie de la respuesta: nunca se sale de la pantalla", () => {
     const style = StyleSheet.flatten(row.props.style);
     expect(style.flexDirection).toBe("row");
     expect(style.flexWrap).toBe("wrap");
+  });
+
+  it("V-3: con el modo conversación vivo, «Escuchar» queda deshabilitado", async () => {
+    const item = { id: "a", role: "assistant", text: "Respuesta." };
+    await render(<>{renderChatMessage(item, ctx({ handsFreeActive: true }))}</>);
+    const listen = screen.getByTestId("chat-listen");
+    expect(listen.props.accessibilityState?.disabled).toBe(true);
+    expect(StyleSheet.flatten(listen.props.style)?.opacity).toBe(0.5);
   });
 });

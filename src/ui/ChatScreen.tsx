@@ -124,7 +124,7 @@ import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { renderChatHome } from "./chat/ChatHome";
 import { renderChatComposer } from "./chat/ChatComposer";
 import { useHandsFree } from "./chat/useHandsFree";
-import { turnOutcome, type HandsFreeTurn } from "../voice/handsFree";
+import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
 import { runScheduledCheck } from "./chat/scheduledCheck";
 import { runChatSend } from "./chat/chatSend";
 
@@ -292,7 +292,14 @@ export function ChatScreen({
     stopSpeaking();
   }, []);
   const voiceNoticeRef = useRef<((message: string) => void) | null>(null);
+  // V-3: el estado del modo conversación, espejado en una ref
+  // para que toggleListen (definido antes que el gancho) lo vea.
+  const handsFreeStateRef = useRef<HandsFreeState>("idle");
   const toggleListen = useCallback((id: string, text: string) => {
+    // V-3: con el modo conversación vivo, «Escuchar» no compite:
+    // su lectura cortaba la del bucle y el bucle abría la escucha
+    // con esta sonando. El botón además se pinta deshabilitado.
+    if (handsFreeStateRef.current !== "idle") return;
     impact(ImpactFeedbackStyle.Light);
     if (speakingId === id) {
       stopSpeaking();
@@ -1342,6 +1349,9 @@ export function ChatScreen({
     waiting.resolve(turnOutcome(messages, waiting.before, staged != null));
   }, [handsFreeTick, messages, staged, generating]);
   const handsFree = useHandsFree({ submit: submitHandsFree, setDictating, notice: (key) => t(key) });
+  useEffect(() => {
+    handsFreeStateRef.current = handsFree.state;
+  }, [handsFree.state]);
   // Pasada como usuario (2026-12-16): lo dicho entra por el campo de texto
   // y pisaba lo que la persona tuviera a medio escribir. El borrador se
   // aparta al abrir la conversación y vuelve al cerrarla si el campo
@@ -1664,7 +1674,7 @@ export function ChatScreen({
 
   // Contextos de las piezas de render partidas (ui/chat/*): los mismos
   // valores que antes leían en línea, en el mismo render.
-  const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, copyMessage, copiedMessageId };
+  const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, handsFreeActive: handsFree.state !== "idle", copyMessage, copiedMessageId };
   const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide };
   const composerCtx = { styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, runStaged, ready, generating, recordChipDrop, setStaged, cycleTone, personalityId, deepResearchEnabled, toggleDeepResearch, pickPhoto, dictating, voiceInputEnabled, setDictating, inputValueRef, updateInput, inputRef, input, handleSend, stopGeneration, stopping, i18n, handleEmergencySend, handsFreeState: handsFree.state, startHandsFree: handsFree.start, endHandsFree: () => handsFree.end() };
 

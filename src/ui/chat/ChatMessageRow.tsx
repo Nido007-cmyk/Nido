@@ -57,6 +57,8 @@ export interface ChatMessageRowContext {
   reportMessage: (id: string) => void;
   toggleListen: (id: string, text: string) => void;
   speakingId: string | null;
+  /** V-3: el modo conversación está vivo; «Escuchar» no compite. */
+  handsFreeActive: boolean;
   copyMessage: (id: string, text: string) => Promise<void>;
   copiedMessageId: string | null;
 }
@@ -79,6 +81,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     reportMessage,
     toggleListen,
     speakingId,
+    handsFreeActive,
     copyMessage,
     copiedMessageId,
   } = ctx;
@@ -421,9 +424,10 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           {!isStreamingThis && (
             <Pressable accessibilityRole="button"
               onPress={() => toggleListen(item.id, shownText)}
+              disabled={handsFreeActive}
               hitSlop={6}
               accessibilityLabel={speakingId === item.id ? t("chatScreen.stopListeningA11y") : t("chatScreen.listenA11y")}
-              accessibilityState={{ selected: speakingId === item.id }}
+              accessibilityState={{ selected: speakingId === item.id, disabled: handsFreeActive }}
               testID="chat-listen"
               style={[
                 styles.footerBtn,
@@ -431,6 +435,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
                   backgroundColor: speakingId === item.id ? k.accentSoft : colors.bg.subtle,
                   borderColor: speakingId === item.id ? k.accent : colors.border.subtle,
                 },
+                handsFreeActive ? { opacity: 0.5 } : null,
               ]}
             >
               <NidoIcon name={speakingId === item.id ? "stop" : "play"} size={12} color={speakingId === item.id ? k.accentText : colors.text.dim} />

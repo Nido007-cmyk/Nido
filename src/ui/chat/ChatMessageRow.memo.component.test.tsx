@@ -36,6 +36,7 @@ const baseCtx = {
   reportMessage: noop,
   toggleListen: noop,
   speakingId: null as string | null,
+  handsFreeActive: false,
   copyMessage: noop,
   copiedMessageId: null as string | null,
 };

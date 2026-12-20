@@ -443,3 +443,50 @@ describe("0.1.151: se lee en el idioma del texto, no siempre en el de la app", (
     expect(speak).toHaveBeenCalled();
   });
 });
+
+describe("V-3: generación de lectura y espera al reposo", () => {
+  it("el fin de una lectura cortada no marca reposo; el de la vigente, sí", async () => {
+    const { speakGeneration, whenSpeechIdle } = await import("./tts");
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation(() => {});
+    stopSpeaking();
+    let endA = 0;
+    let endB = 0;
+    await speakAloud("Primera lectura de prueba.", () => endA++);
+    const genA = speakGeneration();
+    let idle = false;
+    const idleP = whenSpeechIdle().then(() => {
+      idle = true;
+    });
+    await speakAloud("Segunda lectura de prueba.", () => endB++);
+    expect(speakGeneration()).toBeGreaterThan(genA);
+    // La primera lectura es cortada por la segunda: su onStopped
+    // salta, pero el reposo no llega mientras la segunda suena.
+    const optsA = speak.mock.calls[0][1] as { onStopped: () => void };
+    optsA.onStopped();
+    expect(endA).toBe(1);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(idle).toBe(false);
+    const optsB = speak.mock.calls[1][1] as { onDone: () => void };
+    optsB.onDone();
+    await idleP;
+    expect(idle).toBe(true);
+    expect(endB).toBe(1);
+  });
+
+  it("stopSpeaking libera a los que esperan el reposo", async () => {
+    const { whenSpeechIdle } = await import("./tts");
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation(() => {});
+    await speakAloud("Lectura que se para a mano.", () => {});
+    let idle = false;
+    const idleP = whenSpeechIdle().then(() => {
+      idle = true;
+    });
+    stopSpeaking();
+    await idleP;
+    expect(idle).toBe(true);
+  });
+});
