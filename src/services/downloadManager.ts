@@ -328,6 +328,9 @@ export async function deleteDownloadedModel(asset: CatalogModel): Promise<void> 
   // Same MF10 lesson as discardPartialDownload: the cancelled attempt's
   // own catch can schedule an auto-retry AFTER the first clearAutoRetry.
   clearAutoRetry(asset.id);
+  // D-09: the chain is dead here too, so its wake lock goes with it
+  // (deleting during an auto-retry wait used to keep the screen lock).
+  releaseChainWakeLock(asset.id);
   await modelManager.deleteModel(asset);
   inFlight.delete(asset.id);
   inFlightAssets.delete(asset.id);

@@ -321,6 +321,8 @@ export function PlacesCard({
 export function SearchCard({
   places,
   streets,
+  hasPlaces = true,
+  hasStreets = true,
   fix,
   lang,
   onNeedStreets,
@@ -328,6 +330,10 @@ export function SearchCard({
 }: {
   places: readonly Place[];
   streets: ReadonlyArray<{ name: string; lat: number; lon: number }>;
+  /** M-108: el pack abierto trae lugares (su metadata lo dice). */
+  hasPlaces?: boolean;
+  /** M-108: el pack abierto trae red de calles (su metadata lo dice). */
+  hasStreets?: boolean;
   fix: { latitude: number; longitude: number } | null;
   lang: DisplayLang;
   onNeedStreets?: () => void;
@@ -338,11 +344,17 @@ export function SearchCard({
   const { t } = useTranslation();
   const [q, setQ] = useState("");
   const kindLabel = useCallback((k: string) => t(`mapScreen.poi.${k}`), [t]);
+  // M-108: se busca solo en la fuente que el pack trae; la que falta
+  // da cero aciertos por construcción y el «no hay nada» vuelve a ser
+  // verdad de lo buscado. Memorizadas para que el [] de la fuente
+  // ausente no rompa la memoria de M-102 en cada render.
+  const effPlaces = useMemo(() => (hasPlaces ? places : []), [hasPlaces, places]);
+  const effStreets = useMemo(() => (hasStreets ? streets : []), [hasStreets, streets]);
   // M-102: la puntuación depende de la consulta y del corpus, no del
   // fijo; el fijo solo reordena los aciertos ya calculados por
   // distancia. Antes, cada fijo del GPS re-ejecutaba la búsqueda
   // entera (y cada nombre se volvía a plegar en cada comparación).
-  const scored = useMemo(() => searchScored(q, places, streets, kindLabel), [q, places, streets, kindLabel]);
+  const scored = useMemo(() => searchScored(q, effPlaces, effStreets, kindLabel), [q, effPlaces, effStreets, kindLabel]);
   const hits = useMemo(
     () => orderHits(scored, fix ? { lat: fix.latitude, lon: fix.longitude } : null),
     [scored, fix?.latitude, fix?.longitude],
