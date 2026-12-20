@@ -42,15 +42,15 @@ import android.os.Looper
 class DownloadKeepAliveService : Service() {
 
   companion object {
-    const val CHANNEL_ID = "nido_downloading"
-    const val NOTIFICATION_ID = 0x1D2
+    const val CHANNEL_ID = WakeLockCore.DOWNLOAD_CHANNEL_ID
+    const val NOTIFICATION_ID = WakeLockCore.DOWNLOAD_NOTIFICATION_ID
     const val ACTION_START = "team.nido.app.download.START"
     const val ACTION_STOP = "team.nido.app.download.STOP"
     const val EXTRA_TITLE = "title"
     const val EXTRA_TEXT = "text"
     const val EXTRA_CHANNEL = "channel"
     /** El mismo tope que el wake lock de descargas (6 h). */
-    const val MAX_ALIVE_MS = 6L * 60 * 60 * 1000
+    const val MAX_ALIVE_MS = WakeLockCore.DOWNLOAD_MAX_ALIVE_MS
 
     fun start(context: Context, title: String, text: String, channelName: String): Boolean {
       val intent = Intent(context, DownloadKeepAliveService::class.java)

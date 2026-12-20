@@ -38,15 +38,15 @@ import android.os.Looper
 class AnswerKeepAliveService : Service() {
 
   companion object {
-    const val CHANNEL_ID = "nido_answering"
-    const val NOTIFICATION_ID = 0x1D1
+    const val CHANNEL_ID = WakeLockCore.ANSWER_CHANNEL_ID
+    const val NOTIFICATION_ID = WakeLockCore.ANSWER_NOTIFICATION_ID
     const val ACTION_START = "team.nido.app.answer.START"
     const val ACTION_STOP = "team.nido.app.answer.STOP"
     const val EXTRA_TITLE = "title"
     const val EXTRA_TEXT = "text"
     const val EXTRA_CHANNEL = "channel"
     /** Más que cualquier respuesta razonable en un teléfono (n_predict + carga). */
-    const val MAX_ALIVE_MS = 15L * 60 * 1000
+    const val MAX_ALIVE_MS = WakeLockCore.ANSWER_MAX_ALIVE_MS
 
     /** Pide el servicio. Si Android no deja (NIDO ya en segundo plano), se ignora. */
     fun start(context: Context, title: String, text: String, channelName: String): Boolean {
