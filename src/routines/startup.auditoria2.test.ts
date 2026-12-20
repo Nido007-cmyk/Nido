@@ -28,6 +28,8 @@ let notifyOk = true;
 let delivered: string[] = [];
 let memoryNotReady = false;
 let dueList: Array<{ id: string; text: string; repeat?: string | null }> = [];
+let pendingList: Array<{ id: string; text: string; due_at: string | null; repeat?: string | null; minute_of_day?: number | null }> = [];
+const scheduled: Array<{ id: string; at: Date; repeat?: string | null }> = [];
 
 vi.mock("../notify/notifications", () => ({
   initNotifications: async () => notifyOk,
@@ -36,7 +38,9 @@ vi.mock("../notify/notifications", () => ({
   nextBriefingTimes: () => [new Date(2026, 11, 16, 8, 0)],
   cancelBriefingNotification: async () => {},
   cancelReminderNotification: async (id: string) => { calls.push(`cancelNotif:${id}`); },
-  scheduleReminderNotification: async () => {},
+  scheduleReminderNotification: async (id: string, _text: string, at: Date, repeat?: string | null) => {
+    scheduled.push({ id, at, repeat });
+  },
   scheduleTaskNotification: async () => true,
   reminderNotificationTitle: () => "NIDO · Reminder",
   consumeEngineMigration: async () => false,
@@ -51,7 +55,7 @@ vi.mock("../agent/memory/memoryStore", () => ({
     return dueList;
   },
   completeReminder: async (id: string) => { calls.push(`complete:${id}`); },
-  listReminders: async () => [],
+  listReminders: async () => pendingList,
   snapshot: async () => ({ facts: [] }),
 }));
 vi.mock("../agent/tools/handlers", () => ({ upcomingEventsForBriefing: async () => null }));
@@ -69,6 +73,25 @@ beforeEach(() => {
   delivered = [];
   memoryNotReady = false;
   dueList = [{ id: "r1", text: "tomar la pastilla", repeat: null }];
+  pendingList = [];
+  scheduled.length = 0;
+});
+
+describe("S8 · el repetido se reprograma con la hora pedida, no con la de la zona actual", () => {
+  it("due_at a las 2:00 locales con minute_of_day 480 se programa a las 8:00", async () => {
+    pendingList = [{
+      id: "r8",
+      text: "pastilla",
+      due_at: new Date(2026, 5, 15, 2, 0).toISOString(),
+      repeat: "day",
+      minute_of_day: 480,
+    }];
+    await runStartupRoutines();
+    const got = scheduled.find((s) => s.id === "r8");
+    expect(got).toBeDefined();
+    expect([got!.at.getHours(), got!.at.getMinutes()]).toEqual([8, 0]);
+    expect(got!.at.getDate()).toBe(15);
+  });
 });
 
 describe("0.1.132 E-1 · el vencido ya entregado por el sistema no se re-avisa", () => {

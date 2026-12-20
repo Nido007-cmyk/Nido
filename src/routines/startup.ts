@@ -17,6 +17,7 @@ import {
   listReminders,
   snapshot as memorySnapshot,
 } from "../agent/memory/memoryStore";
+import { dateWithReminderClock } from "../agent/memory/reminderRepeat";
 import {
   initNotifications,
   notifyNow,
@@ -159,7 +160,12 @@ export async function runStartupRoutines(): Promise<void> {
       const pending = await listReminders(200);
       for (const r of pending) {
         if (r.repeat && r.due_at) {
-          await scheduleReminderNotification(r.id, r.text, new Date(r.due_at), r.repeat);
+          // S8: el disparador se construye con la hora del reloj
+          // pedida (minute_of_day), no con la hora local que el
+          // instante due_at tenga en la zona actual: tras un cambio
+          // de zona, el aviso se quedaba en otra hora del reloj
+          // mientras la lista seguía enseñando la pedida.
+          await scheduleReminderNotification(r.id, r.text, dateWithReminderClock(new Date(r.due_at), r.minute_of_day), r.repeat);
         }
       }
     } catch {

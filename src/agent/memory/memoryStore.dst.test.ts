@@ -131,6 +131,15 @@ describe("recordatorio diario de las 2:30 y el cambio de hora", () => {
     expect([monday.getDate(), monday.getHours(), monday.getMinutes()]).toEqual([30, 2, 30]);
   });
 
+  it("S8: listReminders trae la hora pedida (minute_of_day) del recordatorio", async () => {
+    const r = await saveReminder({ text: "riego", dueAt: new Date(2026, 3, 1, 8, 0).toISOString(), repeat: "week" });
+    const listed = (await listReminders(50)).find((x) => x.id === r.id);
+    expect(listed?.minute_of_day).toBe(480);
+    const once = await saveReminder({ text: "una vez", dueAt: new Date(2026, 3, 2, 9, 30).toISOString() });
+    const listedOnce = (await listReminders(50)).find((x) => x.id === once.id);
+    expect(listedOnce?.minute_of_day ?? null).toBeNull();
+  });
+
   it("borrar el recordatorio borra también su hora guardada", async () => {
     const r = await saveReminder({ text: "riego", dueAt: new Date(2026, 3, 1, 8, 0).toISOString(), repeat: "week" });
     await deleteReminder(r.id);
