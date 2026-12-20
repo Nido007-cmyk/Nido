@@ -1341,7 +1341,32 @@ export class ModelManager {
     // coloca el nuevo y solo entonces borra el apartado; si el nuevo no
     // entra, el anterior vuelve, y un cierre en medio lo devuelve la
     // reconciliación del arranque (modelTrust, restoreAsideIfOrphaned).
-    await promoteVerified(stagingPath, destPath);
+    // D-13 (auditoría 2026-12-19): the promotion sat outside any
+    // failure handling — if the rename machinery threw, the error
+    // escaped with the journal stuck at "verifying", no failure
+    // recorded and no rollback: the one half-state the rest of
+    // this function is built to avoid. Now a promotion failure is
+    // recorded with rollback like every other failure here. The
+    // verified staging is KEPT — it holds every byte, hash
+    // already proven — so the failure is resumable in the
+    // strongest sense: the retry verifies and promotes without
+    // any network transfer (the stagedComplete path above).
+    try {
+      await promoteVerified(stagingPath, destPath);
+    } catch (e: any) {
+      const failure = new DownloadFailure({
+        code: "interrupted",
+        kind: "transient",
+        canResume: true, // verified staging kept; retry promotes without downloading
+        assetId: asset.id,
+        bytesReceived: asset.sizeBytes,
+        bytesExpected: asset.sizeBytes,
+        detail: `promotion to the final path failed (${e?.message ?? String(e)}) — verified staging kept, retry promotes without downloading`,
+      });
+      await recordFailedWithRollback(failure);
+      auditFail(failure.detail ?? failure.code, asset.sizeBytes);
+      throw failure;
+    }
     await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
     await recordInstall(asset.id, {
       status: "installed",
