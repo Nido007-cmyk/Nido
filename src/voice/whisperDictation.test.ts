@@ -76,6 +76,15 @@ describe("0.1.125 — dictado con Whisper (piezas)", () => {
     expect(cleanWhisperText(null)).toBe("");
   });
 
+  it("V-11: el texto fantasma conocido, entero, se descarta; dentro de un dictado, no", () => {
+    expect(cleanWhisperText("Thank you for watching.")).toBe("");
+    expect(cleanWhisperText("¡Gracias por ver!")).toBe("");
+    expect(cleanWhisperText("Obrigado por assistir ao vídeo")).toBe("");
+    expect(cleanWhisperText("Subtitles by the Amara.org community")).toBe("");
+    expect(cleanWhisperText("Di gracias por ver el video ayer")).toBe("Di gracias por ver el video ayer");
+    expect(cleanWhisperText("Thank you for watching, dijo el presentador")).toBe("Thank you for watching, dijo el presentador");
+  });
+
   it("el WAV temporal vive en la caché", () => {
     expect(dictationWavPath("file:///cache/", 42)).toBe("file:///cache/dictation-42.wav");
   });

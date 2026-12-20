@@ -63,17 +63,46 @@ export function whisperLanguageFor(uiLanguage: string | undefined | null): "es" 
 }
 
 /**
+ * V-11: el texto fantasma que Whisper base escribe entero cuando
+ * lo que grabó no era voz (silencio, un golpe, ruido): frases de
+ * cierre de vídeo que el modelo aprendió de sus datos. Si TODA la
+ * salida es una de ellas, no se dijo nada. Dentro de un dictado
+ * más largo no se toca: la persona puede dictar esa frase.
+ */
+const WHISPER_PHANTOMS: ReadonlySet<string> = new Set([
+  "thank you for watching",
+  "thanks for watching",
+  "thank you for watching and please subscribe",
+  "please subscribe",
+  "subtitles by the amara org community",
+  "subtitles by amara org",
+  "gracias por ver",
+  "gracias por ver el video",
+  "gracias por ver el vídeo",
+  "obrigado por assistir",
+  "obrigado por assistir ao video",
+  "obrigado por assistir ao vídeo",
+]);
+
+/**
  * Limpia la salida de Whisper: quita marcas de no-habla que el modelo
  * escribe entre corchetes o paréntesis ([BLANK_AUDIO], (música), [Música])
  * y espacios sobrantes. Una salida que solo era eso queda vacía.
  */
 export function cleanWhisperText(raw: string | null | undefined): string {
   if (!raw) return "";
-  return raw
+  const cleaned = raw
     .replace(/\[[^\]]{1,40}\]/g, " ")
     .replace(/\((?:m[uú]sica|music|música|aplausos|applause|risas|laughter|silencio|silence|ruido|noise)\)/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
+  // V-11: texto fantasma conocido, entero, fuera.
+  const normalized = cleaned
+    .toLowerCase()
+    .replace(/[¡!¿?.,;:"«»“”'’]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return WHISPER_PHANTOMS.has(normalized) ? "" : cleaned;
 }
 
 /**
