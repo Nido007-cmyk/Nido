@@ -71,6 +71,11 @@ jobs:
       # Desde 0.1.96: toda cifra de pruebas de las notas declara comando,
       # entorno y run (docs/release/RELEASE_MODEL.md, §Test figures).
       - run: node scripts/check-release-test-figures.mjs
+      # 20-dic: el cuerpo de la release que compondrá el flujo Android
+      # APK no lleva la frase prohibida ni marcadores sin terminar
+      # (PENDING, PENDIENTE, TODO, TBD). Lo ve el PR de versión, antes
+      # de que fusionar publique.
+      - run: node scripts/check-release-notes-body.mjs
       # Verificación de la casa sobre la 0.1.142: la cara pública del repo
       # (README, ARCHITECTURE) anuncia la versión de package.json
       # (AGENTS.md, «Publishing a version», punto 9).
