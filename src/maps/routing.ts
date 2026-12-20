@@ -583,8 +583,11 @@ const ROAD_TYPES = new Set([
 export function streetCore(name: string): string {
   const words = name
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    // M-111: la misma expresión que fold (search.ts): toda la
+    // categoría de marcas fuera, y ß a «ss» tras las minúsculas.
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
+    .replace(/ß/g, "ss")
     .replace(/[^a-z0-9 ]+/g, " ")
     .split(/\s+/)
     .filter(Boolean);

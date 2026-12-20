@@ -38,6 +38,25 @@ describe("búsqueda en el mapa sin red", () => {
     expect(searchMap("b", places, [], label, null)).toEqual([]);
   });
 
+  it("M-111: las marcas combinantes no latinas no parten la palabra", () => {
+    // Devanagari con virama y vocales: hoy el pliegue las volvía
+    // espacios y la palabra quedaba partida en dos.
+    const hindi = "दिल्ली";
+    expect(fold(hindi)).not.toContain(" ");
+    expect(matchScore(hindi, fold(hindi))).toBe(3);
+    // Árabe con vocales cortas (harakat): casa con su consulta sin marcas.
+    const arabic = "مَدْرَسَة";
+    expect(fold(arabic)).not.toContain(" ");
+    expect(fold(arabic)).toBe(fold("مدرسة"));
+    expect(matchScore(arabic, "مدرسة")).toBe(3);
+  });
+
+
+  it("M-111: la ß se pliega a ss", () => {
+    expect(fold("straße")).toBe("strasse");
+    expect(matchScore("Große Straße", "strasse")).toBe(2);
+  });
+
   it("las calles de la red del constructor", () => {
     const raw = JSON.parse(readFileSync("scripts/fixtures/map-pack/expected-graph.json", "utf8")) as Record<string, string>;
     const g = decodeGraph(Object.fromEntries(Object.entries(raw).map(([k, b]) => [k, new Uint8Array(Buffer.from(b, "base64"))])));

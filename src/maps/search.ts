@@ -28,23 +28,24 @@ export interface SearchHit {
 export function fold(s: string): string {
   return s
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    // M-111: TODA la categoría de marcas (categoría M), no solo el
+    // rango latino U+0300–U+036F: el virama devanagari o las vocales
+    // cortas del árabe no casaban con letra ni número y el paso
+    // siguiente las convertía en espacio, partiendo la palabra en dos.
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
+    // M-111: la ß se pliega a «ss», como la busca quien la escribe sin ella.
+    .replace(/ß/g, "ss")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
 /** 3 empieza igual, 2 una palabra empieza igual, 1 lo contiene, 0 nada. */
 export function matchScore(text: string, query: string): number {
-  const t = fold(text);
-  const q = fold(query);
-  if (!q || !t) return 0;
-  if (t.startsWith(q)) return 3;
-  if (t.split(" ").some((w) => w.startsWith(q))) return 2;
-  if (q.length >= 3 && t.includes(q)) return 1;
-  return 0;
+  return matchScoreFolded(fold(text), fold(query));
 }
 
+function matchScoreFolded_PLACEHOLDER() {}
 /**
  * Un punto por calle: el centro del tramo más largo con ese nombre. Se
  * calcula una vez por red.
