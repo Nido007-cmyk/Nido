@@ -25,8 +25,8 @@ import kotlin.math.sqrt
  * fondo medido y además el mínimo absoluto `MIN_SPEECH_DBFS`. El ruido de
  * fondo se mide en los primeros tramos (sin pasar de `NOISE_CAP_DBFS`),
  * luego baja deprisa si el ruido baja y sube despacio solo con tramos que
- * no son voz. La voz empieza tras `START_FRAMES`
- * tramos de voz seguidos (un golpe suelto no cuenta).
+ * no son voz. La voz empieza al juntar la voz acumulada de
+ * `START_SPEECH_FRAMES` (un golpe suelto no la junta).
  *
  * Sin Android: lo prueba modules/voice-input/jvm-check en la CI.
  */
@@ -44,7 +44,8 @@ class VoiceVad(
   private var noiseDb = Double.NaN
   private var calSum = 0.0
   private var calMin = Double.MAX_VALUE
-  private var speechRun = 0
+  /** V-11: voz acumulada (sube 2 por tramo de voz, baja 1 por tramo que no lo es). */
+  private var speechBank = 0
   private var silenceRun = 0
   private var speaking = false
   private var verdict = Verdict.CONTINUE
@@ -90,11 +91,16 @@ class VoiceVad(
     val threshold = max(MIN_SPEECH_DBFS, noiseDb + MARGIN_DB)
     val isSpeech = frames > CALIBRATION_FRAMES / 2 && db >= threshold
     if (isSpeech) {
-      speechRun++
+      speechBank += 2
       silenceRun = 0
-      if (speechRun >= START_FRAMES) speaking = true
+      // V-11: la voz se da por empezada solo con la acumulada
+      // (START_SPEECH_FRAMES): la voz real fluctúa y una racha
+      // larga de tramos seguidos no llega nunca (la batería JVM
+      // lo mide con la voz desde el principio), pero un golpe o
+      // un estallido corto tampoco juntan la acumulada entera.
+      if (speechBank >= START_SPEECH_FRAMES) speaking = true
     } else {
-      speechRun = 0
+      speechBank = maxOf(0, speechBank - 1)
       if (frames > CALIBRATION_FRAMES && db > noiseDb) noiseDb += (db - noiseDb) * NOISE_ADAPT
       if (speaking) silenceRun++
     }
@@ -111,7 +117,16 @@ class VoiceVad(
     const val DEFAULT_SILENCE_MS = 1200
     const val DEFAULT_NO_SPEECH_MS = 8000
     const val CALIBRATION_FRAMES = 10
-    const val START_FRAMES = 5
+    /**
+     * V-11: unidades de voz acumulada para dar la voz por
+     * empezada (speechBank: +2 por tramo de voz, −1 por tramo
+     * que no lo es): 20 unidades son unos 300 ms de voz plena, y
+     * más si la voz fluctúa. Antes bastaban 150 ms seguidos y
+     * un ruido corto abría una transcripción que Whisper
+     * rellenaba con texto fantasma. La tasa real de falsos
+     * positivos se mide en el aparato.
+     */
+    const val START_SPEECH_FRAMES = 20
     const val MARGIN_DB = 12.0
     const val MIN_SPEECH_DBFS = -50.0
     const val NOISE_ADAPT = 0.05

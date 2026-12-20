@@ -97,6 +97,13 @@ fun main() {
     check("golpe suelto: no cuenta como voz", v == VoiceVad.Verdict.NO_SPEECH)
   }
 
+  // 3b. V-11: un estallido de 240 ms tampoco es voz (antes, con
+  // 150 ms seguidos, abría la transcripción y Whisper la
+  // rellenaba con texto fantasma).
+  run(VoiceVad(), bytes(noise(500, -70.0, rnd), speech(240, -10.0, -70.0, rnd), noise(8000, -70.0, rnd))).let { (v, _) ->
+    check("estallido de 240 ms: no cuenta como voz", v == VoiceVad.Verdict.NO_SPEECH)
+  }
+
   // 4. Quien habla desde el primer instante también se oye (el umbral queda
   //    más alto, así que el valle final de la «voz» ya cuenta como silencio).
   run(VoiceVad(), bytes(speech(1500, -20.0, -70.0, rnd), noise(2000, -70.0, rnd))).let { (v, ms) ->
