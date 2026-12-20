@@ -27,7 +27,16 @@ export function normalizeContactName(name: string): string {
   // identidad, el nombre solo es una etiqueta.
   return name
     .normalize("NFKC")
-    .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "")
+    // S12: la lista de invisibles crece con los que la auditoría
+    // cazó fuera: el guion blando (U+00AD), el unidor de grafemas
+    // combinante (U+034F), la marca de letra árabe (U+061C), el
+    // separador vocálico mongol (U+180E) y el relleno hangul
+    // (U+3164, que el NFKC de arriba convierte en U+1160: se
+    // descartan el relleno y su forma convertida, con su pareja
+    // U+115F). Sin plegarlos, un nombre visualmente idéntico a un
+    // contacto no disparaba el aviso de «mismo nombre, otra
+    // identidad».
+    .replace(/[\u00ad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\u3164\ufeff]/g, "")
     .trim()
     .toLowerCase()
     .normalize("NFC");
