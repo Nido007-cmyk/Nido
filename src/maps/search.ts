@@ -45,7 +45,123 @@ export function matchScore(text: string, query: string): number {
   return matchScoreFolded(fold(text), fold(query));
 }
 
-function matchScoreFolded_PLACEHOLDER() {}
+/** La misma puntuación sobre textos YA plegados (M-102). */
+function matchScoreFolded(t: string, q: string): number {
+  if (!q || !t) return 0;
+  if (t.startsWith(q)) return 3;
+  if (t.split(" ").some((w) => w.startsWith(q))) return 2;
+  if (q.length >= 3 && t.includes(q)) return 1;
+  return 0;
+}
+
+/**
+ * M-102: el pliegue del corpus se calcula una vez por identidad de
+ * array (caché débil del módulo): buscar en cada fijo del GPS o en
+ * cada tecla no vuelve a plegar los miles de nombres del pack.
+ */
+interface FoldedPlace {
+  place: Place;
+  name: string;
+  nameF: string;
+}
+const foldedPlacesCache = new WeakMap<readonly Place[], FoldedPlace[]>();
+function foldedPlaces(places: readonly Place[]): FoldedPlace[] {
+  let rows = foldedPlacesCache.get(places);
+  if (!rows) {
+    rows = places.map((p) => {
+      const name = p.name;
+      return { place: p, name, nameF: fold(name) };
+    });
+    foldedPlacesCache.set(places, rows);
+  }
+  return rows;
+}
+
+interface FoldedStreet {
+  street: { name: string; lat: number; lon: number };
+  name: string;
+  nameF: string;
+}
+const foldedStreetsCache = new WeakMap<ReadonlyArray<{ name: string; lat: number; lon: number }>, FoldedStreet[]>();
+function foldedStreets(streets: ReadonlyArray<{ name: string; lat: number; lon: number }>): FoldedStreet[] {
+  let rows = foldedStreetsCache.get(streets);
+  if (!rows) {
+    rows = streets.map((s) => {
+      const name = s.name;
+      return { street: s, name, nameF: fold(name) };
+    });
+    foldedStreetsCache.set(streets, rows);
+  }
+  return rows;
+}
+
+/** Un acierto con su puntuación, antes de distancias ni cortes. */
+export interface ScoredHit {
+  hit: SearchHit;
+  score: number;
+}
+
+/**
+ * M-102: la pasada de puntuación, sin distancias. La consulta se
+ * pliega una vez y el corpus llega plegado de la caché; el resultado
+ * queda ordenado por puntuación y nombre, listo para que
+ * `orderHits` aplique el fijo del momento sin re-puntuar nada.
+ */
+export function searchScored(
+  query: string,
+  places: readonly Place[],
+  streets: ReadonlyArray<{ name: string; lat: number; lon: number }>,
+  kindLabel: (kind: string) => string,
+): ScoredHit[] {
+  const q = fold(query);
+  if (q.length < 2) return [];
+  // Las clases son pocas (una docena): su pliegue se calcula una vez
+  // por búsqueda y con la etiqueta del idioma de ESTA llamada.
+  const kindF = new Map<string, string>();
+  const kindFolded = (kind: string): string => {
+    let v = kindF.get(kind);
+    if (v === undefined) {
+      v = fold(kindLabel(kind));
+      kindF.set(kind, v);
+    }
+    return v;
+  };
+  const scored: ScoredHit[] = [];
+  for (const row of foldedPlaces(places)) {
+    const score = Math.max(matchScoreFolded(row.nameF, q), matchScoreFolded(kindFolded(row.place.kind), q) - 0.5);
+    if (score <= 0) continue;
+    scored.push({
+      score,
+      hit: { kind: row.place.kind, name: row.name, lat: row.place.lat, lon: row.place.lon, source: "place", distanceM: null },
+    });
+  }
+  for (const row of foldedStreets(streets)) {
+    const score = matchScoreFolded(row.nameF, q);
+    if (score <= 0) continue;
+    scored.push({
+      score,
+      hit: { kind: "street", name: row.name, lat: row.street.lat, lon: row.street.lon, source: "street", distanceM: null },
+    });
+  }
+  scored.sort((a, b) => b.score - a.score || a.hit.name.localeCompare(b.hit.name));
+  return scored;
+}
+
+/**
+ * M-102: aplica el fijo (distancias), la ordenación de siempre
+ * (puntuación, distancia, nombre) y el corte, sobre aciertos ya
+ * puntuados. Un fijo nuevo reordena; nunca re-busca.
+ */
+export function orderHits(scored: readonly ScoredHit[], from: { lat: number; lon: number } | null, limit = 8): SearchHit[] {
+  const withDist = scored.map((s) =>
+    from ? { score: s.score, hit: { ...s.hit, distanceM: distanceM(from.lat, from.lon, s.hit.lat, s.hit.lon) } } : s,
+  );
+  withDist.sort(
+    (a, b) => b.score - a.score || (a.hit.distanceM ?? 0) - (b.hit.distanceM ?? 0) || a.hit.name.localeCompare(b.hit.name),
+  );
+  return withDist.slice(0, limit).map((s) => s.hit);
+}
+
 /**
  * Un punto por calle: el centro del tramo más largo con ese nombre. Se
  * calcula una vez por red.
@@ -77,29 +193,5 @@ export function searchMap(
   from: { lat: number; lon: number } | null,
   limit = 8,
 ): SearchHit[] {
-  if (fold(query).length < 2) return [];
-  const scored: Array<{ hit: SearchHit; score: number }> = [];
-  for (const p of places) {
-    const score = Math.max(matchScore(p.name, query), matchScore(kindLabel(p.kind), query) - 0.5);
-    if (score <= 0) continue;
-    scored.push({
-      score,
-      hit: { kind: p.kind, name: p.name, lat: p.lat, lon: p.lon, source: "place", distanceM: from ? distanceM(from.lat, from.lon, p.lat, p.lon) : null },
-    });
-  }
-  for (const s of streets) {
-    const score = matchScore(s.name, query);
-    if (score <= 0) continue;
-    scored.push({
-      score,
-      hit: { kind: "street", name: s.name, lat: s.lat, lon: s.lon, source: "street", distanceM: from ? distanceM(from.lat, from.lon, s.lat, s.lon) : null },
-    });
-  }
-  scored.sort(
-    (a, b) =>
-      b.score - a.score ||
-      (a.hit.distanceM ?? 0) - (b.hit.distanceM ?? 0) ||
-      a.hit.name.localeCompare(b.hit.name),
-  );
-  return scored.slice(0, limit).map((s) => s.hit);
+  return orderHits(searchScored(query, places, streets, kindLabel), from, limit);
 }

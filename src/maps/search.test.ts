@@ -5,8 +5,9 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { fold, matchScore, searchMap, streetIndex } from "./search";
+import { fold, matchScore, orderHits, searchMap, searchScored, streetIndex } from "./search";
 import { decodeGraph } from "./routing";
+import type { Place } from "./places";
 
 describe("búsqueda en el mapa sin red", () => {
   it("sin acentos ni mayúsculas", () => {
@@ -51,6 +52,34 @@ describe("búsqueda en el mapa sin red", () => {
     expect(matchScore(arabic, "مدرسة")).toBe(3);
   });
 
+  it("M-102: el corpus se pliega una vez por identidad de array; el fijo solo reordena", () => {
+    let nameReads = 0;
+    const corpus: Place[] = Array.from({ length: 200 }, (_, i) => {
+      const p = { kind: "hospital", lat: 32.22, lon: -110.97 } as Place;
+      Object.defineProperty(p, "name", {
+        get: () => {
+          nameReads++;
+          return `Clínica ${i}`;
+        },
+      });
+      return p;
+    });
+    expect(searchScored("zzz sin resultados", corpus, [], label)).toEqual([]);
+    expect(nameReads).toBe(200);
+    // Segunda búsqueda sobre el MISMO array: ni un nombre se vuelve a leer.
+    searchScored("otra cosa distinta", corpus, [], label);
+    expect(nameReads).toBe(200);
+    // Puntuar una vez y ordenar con dos fijos distintos: el corpus no se toca.
+    const scored = searchScored("clinica", corpus, [], label);
+    const a = orderHits(scored, { lat: 32.22, lon: -110.97 });
+    const b = orderHits(scored, { lat: 32.3, lon: -110.9 });
+    expect(nameReads).toBe(200);
+    expect(a).toHaveLength(8);
+    expect(b).toHaveLength(8);
+    // Un array nuevo (otra identidad) sí se pliega: es otro pack.
+    searchScored("clinica", [...corpus], [], label);
+    expect(nameReads).toBe(400);
+  });
 
   it("M-111: la ß se pliega a ss", () => {
     expect(fold("straße")).toBe("strasse");
