@@ -182,6 +182,16 @@ function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; on
       const code = (e as { code?: string } | null)?.code;
       if (code === "E_CANCELLED") setError(t("lockScreen.cancelled"));
       else if (code === "E_KEY_INVALIDATED") onKeyLost(t("vault.keyInvalidated"));
+      // S6 (auditoría de Claude, verificada por la casa 2026-12-19):
+      // E_NO_KEK (la KEK ya no está en el Keystore) y E_BLOB_CORRUPT
+      // (el sobre con la DEK no se puede leer) caían en el else
+      // genérico, cuyo único botón reintenta el mismo desbloqueo
+      // imposible: pantalla de bloqueo sin salida. Son pérdida de
+      // clave como E_KEY_INVALIDATED — la DEK no se puede desenvolver
+      // en este aparato — así que van a la misma pantalla honesta de
+      // recuperación (archivar las bases y restaurar con clave o
+      // empezar de nuevo), con su propio texto.
+      else if (code === "E_NO_KEK" || code === "E_BLOB_CORRUPT") onKeyLost(t("vault.keyUnusable"));
       else setError(t("lockScreen.failed"));
     } finally {
       setBusy(false);

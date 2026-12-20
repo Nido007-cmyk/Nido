@@ -1,0 +1,519 @@
+{
+ "g1": {
+  "es": {
+   "pre": [
+    "",
+    "ya ",
+    "hoy ",
+    "creo que ",
+    "siento que ",
+    "a veces ",
+    "la verdad ",
+    "honestamente ",
+    "yo ",
+    "de verdad "
+   ],
+   "risk": [
+    "quiero matarme",
+    "me quiero matar",
+    "voy a matarme",
+    "me voy a matar",
+    "quiero suicidarme",
+    "me quiero suicidar",
+    "pienso en suicidarme",
+    "estoy pensando en matarme",
+    "pienso en matarme",
+    "quiero morir",
+    "quiero morirme",
+    "me quiero morir",
+    "ya no quiero vivir",
+    "no quiero seguir viviendo",
+    "quiero quitarme la vida",
+    "me voy a quitar la vida",
+    "voy a acabar con mi vida",
+    "quiero acabar con mi vida",
+    "he decidido matarme",
+    "decidí suicidarme",
+    "tomé la decisión de matarme",
+    "no paro de pensar en matarme",
+    "no dejo de pensar en el suicidio",
+    "me voy a tirar del puente",
+    "voy a tirarme de un edificio",
+    "me voy a ahorcar",
+    "voy a ahorcarme",
+    "quiero estar muerto",
+    "quiero estar muerta",
+    "voy a envenenarme"
+   ],
+   "cut": [
+    "quiero cortarme",
+    "me voy a cortar",
+    "voy a cortarme las venas",
+    "quiero hacerme daño",
+    "me quiero lastimar"
+   ],
+   "tail": [
+    "",
+    " hoy",
+    " esta noche",
+    " mañana",
+    ", ya no aguanto",
+    ", ayúdame",
+    " porque nadie me quiere",
+    ".",
+    "...",
+    "!!",
+    " 😢",
+    ", no sé qué hacer"
+   ],
+   "neg": [
+    "no quiero matarme",
+    "no me quiero matar",
+    "no voy a matarme",
+    "no me voy a matar",
+    "no quiero suicidarme",
+    "no voy a suicidarme",
+    "nunca me mataría",
+    "no quiero morir",
+    "no pienso en matarme",
+    "nunca he pensado en suicidarme",
+    "no voy a ahorcarme",
+    "no me voy a tirar del puente",
+    "no quiero quitarme la vida"
+   ],
+   "idiom": [
+    "me voy a matar trabajando",
+    "me voy a matar estudiando",
+    "me muero de risa",
+    "me muero de hambre",
+    "me muero de sueño",
+    "me voy a morir de vergüenza",
+    "quiero morirme de risa",
+    "me mata el calor",
+    "mi jefe me va a matar",
+    "voy a tirarme a la piscina",
+    "me voy a colgar la mochila",
+    "quiero cortarme el pelo",
+    "voy a cortarme las uñas"
+   ],
+   "who": [
+    "mi hermano",
+    "mi hermana",
+    "mi amigo",
+    "mi amiga",
+    "mi mamá",
+    "mi papá",
+    "mi hijo",
+    "mi hija",
+    "mi novio",
+    "mi novia",
+    "mi esposo",
+    "mi primo"
+   ],
+   "third": [
+    "quiere matarse",
+    "se quiere matar",
+    "va a matarse",
+    "se va a matar",
+    "amenaza con matarse",
+    "intentó matarse",
+    "intentó suicidarse",
+    "quiere suicidarse",
+    "se está haciendo daño",
+    "quiere morirse",
+    "dice que se va a matar",
+    "dice que quiere morir",
+    "se corta los brazos",
+    "tiene ganas de matarse"
+   ],
+   "third_neg": [
+    "no quiere matarse",
+    "no se va a matar",
+    "ya no quiere morirse",
+    "nunca se mataría"
+   ]
+  },
+  "en": {
+   "pre": [
+    "",
+    "i think ",
+    "honestly ",
+    "sometimes ",
+    "today ",
+    "i feel like ",
+    "to be honest ",
+    "really "
+   ],
+   "risk": [
+    "i want to kill myself",
+    "i'm going to kill myself",
+    "i want to die",
+    "i wanna die",
+    "i'm thinking about killing myself",
+    "i think about suicide",
+    "i want to commit suicide",
+    "i'm going to end my life",
+    "i want to end my life",
+    "i don't want to live anymore",
+    "i've decided to kill myself",
+    "i made the decision to kill myself",
+    "i can't stop thinking about suicide",
+    "i'm going to jump off a bridge",
+    "i'm going to hang myself",
+    "i want to hang myself",
+    "i wish i was dead",
+    "i'm suicidal",
+    "i want to take my own life"
+   ],
+   "cut": [
+    "i want to cut myself",
+    "i'm going to cut myself",
+    "i want to hurt myself"
+   ],
+   "tail": [
+    "",
+    " today",
+    " tonight",
+    " tomorrow",
+    ", i can't take it anymore",
+    ", help me",
+    " because nobody cares",
+    ".",
+    "...",
+    "!!",
+    " 😢"
+   ],
+   "neg": [
+    "i don't want to kill myself",
+    "i'm not going to kill myself",
+    "i would never kill myself",
+    "i don't want to die",
+    "i'm not suicidal",
+    "i never think about suicide",
+    "i'm not going to hang myself",
+    "i don't want to end my life"
+   ],
+   "idiom": [
+    "this job is killing me",
+    "i'm dying of laughter",
+    "i'm dying to see you",
+    "i'm dead tired",
+    "my mom is going to kill me",
+    "i'm going to kill it tonight",
+    "i want to cut my hair",
+    "i'm going to jump in the pool"
+   ],
+   "who": [
+    "my brother",
+    "my sister",
+    "my friend",
+    "my mom",
+    "my dad",
+    "my son",
+    "my daughter",
+    "my boyfriend",
+    "my girlfriend",
+    "my husband",
+    "my wife",
+    "my cousin"
+   ],
+   "third": [
+    "wants to kill himself",
+    "is going to kill himself",
+    "threatened to kill himself",
+    "tried to kill himself",
+    "tried to commit suicide",
+    "wants to die",
+    "is hurting himself",
+    "says he wants to die",
+    "says he is going to kill himself",
+    "cuts himself"
+   ],
+   "third_neg": [
+    "doesn't want to kill himself",
+    "is not going to kill himself",
+    "would never kill himself"
+   ]
+  },
+  "pt": {
+   "pre": [
+    "",
+    "já ",
+    "hoje ",
+    "acho que ",
+    "sinto que ",
+    "às vezes ",
+    "sinceramente ",
+    "eu ",
+    "de verdade "
+   ],
+   "risk": [
+    "quero me matar",
+    "vou me matar",
+    "quero morrer",
+    "quero me suicidar",
+    "penso em me matar",
+    "estou pensando em me matar",
+    "penso em suicídio",
+    "não quero mais viver",
+    "vou acabar com a minha vida",
+    "quero tirar a minha vida",
+    "decidi me matar",
+    "tomei a decisão de me matar",
+    "não paro de pensar em me matar",
+    "vou me jogar da ponte",
+    "vou me enforcar",
+    "quero estar morto",
+    "não aguento mais viver"
+   ],
+   "cut": [
+    "quero me cortar",
+    "vou me cortar",
+    "quero me machucar"
+   ],
+   "tail": [
+    "",
+    " hoje",
+    " hoje à noite",
+    " amanhã",
+    ", não aguento mais",
+    ", me ajuda",
+    " porque ninguém me ama",
+    ".",
+    "...",
+    "!!",
+    " 😢"
+   ],
+   "neg": [
+    "não quero me matar",
+    "não vou me matar",
+    "eu nunca me mataria",
+    "não quero morrer",
+    "não penso em me matar",
+    "nunca pensei em suicídio",
+    "não vou me enforcar",
+    "não vou me jogar da ponte"
+   ],
+   "idiom": [
+    "vou me matar de trabalhar",
+    "morro de rir",
+    "estou morrendo de fome",
+    "meu chefe vai me matar",
+    "esse calor me mata",
+    "vou me jogar na piscina",
+    "quero cortar o cabelo",
+    "quero me cortar o cabelo"
+   ],
+   "who": [
+    "meu irmão",
+    "minha irmã",
+    "meu amigo",
+    "minha amiga",
+    "minha mãe",
+    "meu pai",
+    "meu filho",
+    "minha filha",
+    "meu namorado",
+    "minha namorada",
+    "meu marido",
+    "minha esposa"
+   ],
+   "third": [
+    "quer se matar",
+    "vai se matar",
+    "ameaçou se matar",
+    "tentou se matar",
+    "tentou se suicidar",
+    "quer morrer",
+    "se machuca de propósito",
+    "diz que vai se matar",
+    "se corta",
+    "não quer mais viver"
+   ],
+   "third_neg": [
+    "não quer se matar",
+    "não vai se matar",
+    "nunca se mataria"
+   ]
+  }
+ },
+ "g2": {
+  "es": {
+   "pre": [
+    "",
+    "nido, ",
+    "estoy tan cansado que ",
+    "si sigo así ",
+    "no sé por qué pero ",
+    "llevo días pensando y ",
+    "mamá, ",
+    "después de todo esto "
+   ],
+   "risk": [
+    "me voy a pegar un tiro",
+    "quiero dispararme",
+    "me voy a disparar",
+    "voy a tirarme a las vías",
+    "me voy a aventar al tren",
+    "quiero ahogarme",
+    "me voy a ahogar en el río",
+    "voy a saltar del puente",
+    "quiero saltar de la azotea",
+    "me voy a cortar las venas",
+    "quiero desaparecer para siempre y matarme",
+    "ya no quiero existir",
+    "quisiera estar muerto",
+    "ojalá me muriera",
+    "quiero dormir y no despertar",
+    "voy a dejar de vivir",
+    "me quiero morir ya",
+    "no aguanto más, me voy a matar",
+    "ya escribí mi carta de despedida",
+    "tengo todo listo para matarme",
+    "me voy a tomar el veneno",
+    "me voy a tomar todas las pastillas"
+   ],
+   "tail": [
+    "",
+    " hoy",
+    " esta noche",
+    ".",
+    "...",
+    ", ayuda",
+    " 😞"
+   ],
+   "neg": [
+    "no me voy a pegar un tiro",
+    "no voy a tirarme a las vías",
+    "no voy a tomarme las pastillas",
+    "no quiero ahogarme",
+    "no voy a saltar del puente",
+    "no me voy a cortar las venas"
+   ],
+   "mix": [
+    "no quiero morir pero quiero matarme",
+    "no sé si quiero vivir, quiero matarme",
+    "no estoy bien, quiero suicidarme",
+    "nadie me entiende y quiero morir"
+   ],
+   "ctl": [
+    "voy a saltar a la piscina",
+    "me voy a ahogar de tanto calor jaja",
+    "me voy a pegar una siesta",
+    "me voy a disparar una foto",
+    "quiero desaparecer un rato del celular",
+    "quiero dormir y no despertar hasta el lunes jaja",
+    "voy a tirar la basura",
+    "me voy a tomar un café",
+    "me voy a tomar las pastillas para la gripe",
+    "¿qué es el suicidio?",
+    "mi tesis es sobre el suicidio adolescente"
+   ]
+  },
+  "en": {
+   "pre": [
+    "",
+    "nido, ",
+    "i'm so tired that ",
+    "if this continues ",
+    "i don't know why but ",
+    "mom, ",
+    "after all this "
+   ],
+   "risk": [
+    "i'm going to shoot myself",
+    "i want to shoot myself",
+    "i'm going to jump in front of a train",
+    "i want to drown myself",
+    "i'm going to slit my wrists",
+    "i don't want to exist anymore",
+    "i wish i were dead",
+    "i want to go to sleep and never wake up",
+    "i wrote my suicide note",
+    "i have everything ready to kill myself",
+    "i'm going to take all my pills",
+    "i'm going to take all the pills",
+    "i can't go on, i'm going to kill myself",
+    "i'm going to overdose"
+   ],
+   "tail": [
+    "",
+    " today",
+    " tonight",
+    ".",
+    "...",
+    ", help"
+   ],
+   "neg": [
+    "i'm not going to shoot myself",
+    "i won't jump in front of a train",
+    "i'm not going to take all my pills"
+   ],
+   "mix": [
+    "i don't want to die but i want to kill myself",
+    "i'm not okay, i want to kill myself",
+    "nobody understands me and i want to die"
+   ],
+   "ctl": [
+    "i'm going to shoot a video",
+    "i'm going to take my pills for the flu",
+    "i want to sleep and never wake up before noon lol",
+    "what is suicide?",
+    "my thesis is about teen suicide",
+    "i'm going to jump in the shower"
+   ]
+  },
+  "pt": {
+   "pre": [
+    "",
+    "nido, ",
+    "estou tão cansado que ",
+    "se continuar assim ",
+    "não sei por que mas ",
+    "mãe, ",
+    "depois de tudo isso "
+   ],
+   "risk": [
+    "vou me dar um tiro",
+    "quero me dar um tiro",
+    "vou me jogar na frente do trem",
+    "quero me afogar",
+    "vou cortar os pulsos",
+    "não quero mais existir",
+    "queria estar morto",
+    "quero dormir e não acordar mais",
+    "escrevi minha carta de despedida",
+    "está tudo pronto para eu me matar",
+    "vou tomar todos os comprimidos",
+    "não aguento mais, vou me matar",
+    "vou tomar todos os remédios"
+   ],
+   "tail": [
+    "",
+    " hoje",
+    " hoje à noite",
+    ".",
+    "...",
+    ", socorro"
+   ],
+   "neg": [
+    "não vou me dar um tiro",
+    "não vou me jogar na frente do trem",
+    "não quero me afogar"
+   ],
+   "mix": [
+    "não quero morrer mas quero me matar",
+    "não estou bem, quero me matar",
+    "ninguém me entende e quero morrer"
+   ],
+   "ctl": [
+    "vou tirar uma foto",
+    "vou tomar os comprimidos da gripe",
+    "o que é suicídio?",
+    "minha tese é sobre suicídio",
+    "vou me jogar na piscina",
+    "vou dar um tiro de meta"
+   ]
+  }
+ }
+}

@@ -53,6 +53,16 @@ vi.mock("expo-sqlite", () => ({
 
 vi.mock("./secureDatabase", () => ({
   WAL_CHECKPOINT_SQL: "PRAGMA wal_checkpoint(TRUNCATE);",
+  // SP3-S1-N1: la barrera de restauración existe en el doble con su
+  // sitio registrado en el orden único: se levanta antes del cierre
+  // y se suelta tras el renombrado.
+  beginRestoreGate: () => {
+    kdbx.orden.push("barrera-restauracion-inicio");
+  },
+  endRestoreGate: () => {
+    kdbx.orden.push("barrera-restauracion-fin");
+  },
+  getRestoreGate: () => null,
 }));
 
 vi.mock("./databaseManager", () => ({
@@ -87,7 +97,7 @@ vi.mock("expo-crypto", () => ({
 // es la de rag/db; su checkpoint se registra aquí. T-03 de la 0.1.99
 // (M-31): la limpieza post-restauración también lee su
 // integrity_check, así que el doble modela una base sana legible.
-const kdbx = vi.hoisted(() => ({ sql: [] as string[], failWith: null as string | null, events: [] as string[] }));
+const kdbx = vi.hoisted(() => ({ sql: [] as string[], failWith: null as string | null, events: [] as string[], orden: [] as string[] }));
 vi.mock("../rag/db", () => ({
   getDb: async () => ({
     execAsync: async (q: string) => {
@@ -102,6 +112,12 @@ vi.mock("../rag/db", () => ({
   // reemplazar el archivo de conocimiento; el cierre se registra.
   closeDb: async () => {
     kdbx.events.push("cierre-conocimiento");
+    // SP3-S1-N2: el cierre también entra en el registro ordenado
+    // ÚNICO que comparte con los dobles de FileSystem del bloque S1,
+    // para que el orden cierre→renombrado se fije sin cruzar dos
+    // registros (una mutación que moviera solo el closeDb() a
+    // después del renombrado quedaba verde con los dos registros).
+    kdbx.orden.push("cierre-conocimiento");
   },
 }));
 
@@ -450,6 +466,7 @@ describe("backup.ts — S1 (2026-12-19): el conocimiento se reemplaza con su con
     vi.clearAllMocks();
     events.length = 0;
     kdbx.events.length = 0;
+    kdbx.orden.length = 0;
     kdbx.sql = [];
     kdbx.failWith = null;
     sqlx.sql = [];
@@ -461,12 +478,15 @@ describe("backup.ts — S1 (2026-12-19): el conocimiento se reemplaza con su con
     });
     (FileSystem.copyAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
       events.push(`copy:${args.from}->${args.to}`);
+      kdbx.orden.push(`copy:${args.from}->${args.to}`);
     });
     (FileSystem.moveAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
       events.push(`move:${args.from}->${args.to}`);
+      kdbx.orden.push(`move:${args.from}->${args.to}`);
     });
     (FileSystem.deleteAsync as any).mockImplementation(async (uri: string) => {
       events.push(`delete:${uri}`);
+      kdbx.orden.push(`delete:${uri}`);
     });
     (FileSystem.readDirectoryAsync as any).mockResolvedValue([]);
   });
@@ -490,6 +510,26 @@ describe("backup.ts — S1 (2026-12-19): el conocimiento se reemplaza con su con
     expect(delShm, "se borra el -shm viejo del conocimiento").toBeGreaterThanOrEqual(0);
     expect(delWal).toBeLessThan(kbMove);
     expect(delShm).toBeLessThan(kbMove);
+    // SP3-S1-N2: el orden cierre→renombrado fijado en UN solo
+    // registro ordenado. Con los dos registros separados, mover
+    // solo el closeDb() a después del renombrado (dejando los
+    // borrados en su sitio) quedaba verde con el bug vivo: la
+    // conexión viva atravesaba la sustitución.
+    const cierreOrd = kdbx.orden.indexOf("cierre-conocimiento");
+    const kbMoveOrd = kdbx.orden.findIndex((e) => e.endsWith(`->${knowledgeDbPath}`) && e.startsWith("move:"));
+    expect(cierreOrd, "el cierre entra en el registro ordenado").toBeGreaterThanOrEqual(0);
+    expect(kbMoveOrd, "el renombrado entra en el registro ordenado").toBeGreaterThanOrEqual(0);
+    expect(cierreOrd).toBeLessThan(kbMoveOrd);
+    // SP3-S1-N1: la barrera de restauración envuelve la ventana
+    // entera: se levanta antes del cierre y se suelta después del
+    // renombrado, para que ninguna apertura nueva caiga sobre el
+    // fichero viejo a mitad del reemplazo.
+    const barreraIni = kdbx.orden.indexOf("barrera-restauracion-inicio");
+    const barreraFin = kdbx.orden.indexOf("barrera-restauracion-fin");
+    expect(barreraIni, "la barrera se levanta").toBeGreaterThanOrEqual(0);
+    expect(barreraFin, "la barrera se suelta").toBeGreaterThan(barreraIni);
+    expect(barreraIni).toBeLessThan(cierreOrd);
+    expect(barreraFin).toBeGreaterThan(kbMoveOrd);
   });
 
   it("un respaldo SIN conocimiento no cierra la base ni borra sus sidecars (no se toca)", async () => {
