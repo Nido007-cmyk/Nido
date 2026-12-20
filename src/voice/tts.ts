@@ -220,8 +220,18 @@ let speakGen = 0;
 let speechBusy = false;
 let speechIdleWaiters: Array<() => void> = [];
 
+/** V-3 + V-15: una cadena de párrafos viva cuenta como lectura sonando. */
+function chainSpeaking(): boolean {
+  return activeSpeechChain !== null && !activeSpeechChain.cancelled;
+}
+
 function noteSpeechIdle(): void {
   speechBusy = false;
+  // V-3 + V-15: el hueco entre dos párrafos de una cadena no es
+  // reposo: sin esto, quien esperaba (el bucle de manos libres)
+  // abría la escucha al acabar el primer párrafo, con el segundo a
+  // punto de sonar. Los que esperan se sueltan al acabar la cadena.
+  if (chainSpeaking()) return;
   const waiters = speechIdleWaiters;
   speechIdleWaiters = [];
   for (const resolve of waiters) resolve();
@@ -234,16 +244,103 @@ export function speakGeneration(): number {
 
 /** Resuelve cuando la lectura vigente termina (o ya, si no suena ninguna). */
 export function whenSpeechIdle(): Promise<void> {
-  if (!speechBusy) return Promise.resolve();
+  if (!speechBusy && !chainSpeaking()) return Promise.resolve();
   return new Promise((resolve) => {
     speechIdleWaiters.push(resolve);
   });
 }
 
+/**
+ * V-15: los párrafos de un texto, cada uno con su idioma de
+ * lectura. El idioma se detecta párrafo a párrafo; un párrafo
+ * sin veredicto (corto) hereda el del vecino detectado más
+ * cercano, y si ninguno lo tiene, el del texto entero. Párrafos
+ * seguidos del mismo idioma se juntan: la mayoría de los textos
+ * dan un solo tramo y se leen como siempre.
+ */
+export function speechSegments(
+  text: string,
+  appLanguage: string | null | undefined,
+): { text: string; lang: string }[] {
+  const paras = text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+  if (paras.length <= 1) return [{ text, lang: readingLanguage(text, appLanguage) }];
+  const whole = readingLanguage(text, appLanguage);
+  const detected = paras.map((p) => detectTextLang(p));
+  const langs = paras.map((_p, i) => {
+    if (detected[i]) return detected[i]!;
+    for (let j = i - 1; j >= 0; j--) if (detected[j]) return detected[j]!;
+    for (let j = i + 1; j < paras.length; j++) if (detected[j]) return detected[j]!;
+    return whole;
+  });
+  const out: { text: string; lang: string }[] = [];
+  for (let i = 0; i < paras.length; i++) {
+    const last = out[out.length - 1];
+    if (last && last.lang === langs[i]) last.text += "\n\n" + paras[i];
+    else out.push({ text: paras[i], lang: langs[i] });
+  }
+  return out;
+}
+
+/** La cadena de párrafos en curso (V-15): una lectura nueva o un «parar» la cancelan. */
+let activeSpeechChain: { cancelled: boolean } | null = null;
+
 export async function speakAloud(
   text: string,
   onEnd?: () => void,
   opts: { systemVoiceOnly?: boolean; onVoice?: (v: VoiceUsed) => void } = {},
+): Promise<void> {
+  // Una lectura nueva cancela la cadena de párrafos anterior.
+  if (activeSpeechChain) activeSpeechChain.cancelled = true;
+  const clean = cleanForSpeech(text);
+  if (!clean) {
+    onEnd?.();
+    return;
+  }
+  // V-15: los párrafos se sacan del texto crudo y se limpian uno
+  // a uno (cleanForSpeech funde los saltos dobles en «. », así que
+  // del texto limpio ya no se pueden recuperar).
+  const cleanedParas = text
+    .split(/\n{2,}/)
+    .map((p) => cleanForSpeech(p))
+    .filter((p) => p.length > 0);
+  const segments =
+    cleanedParas.length > 1
+      ? speechSegments(cleanedParas.join("\n\n"), i18n.language)
+      : [{ text: clean, lang: readingLanguage(clean, i18n.language) }];
+  if (segments.length <= 1) {
+    return speakAloudWhole(clean, onEnd, opts, segments[0]?.lang ?? i18n.language);
+  }
+  // V-15: una respuesta mezclada se lee párrafo a párrafo, cada
+  // uno con su fonética, en orden; el fin se avisa una sola vez.
+  const chain = { cancelled: false };
+  activeSpeechChain = chain;
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    if (activeSpeechChain === chain) activeSpeechChain = null;
+    // Fin de la cadena: ahora sí es reposo, salvo que ya suene otra.
+    if (!speechBusy) noteSpeechIdle();
+    onEnd?.();
+  };
+  for (const seg of segments) {
+    if (chain.cancelled) break;
+    await new Promise<void>((resolve) => {
+      // El tramo se lee con la limpieza de siempre (saltos a «. »).
+      void speakAloudWhole(seg.text.replace(/\n{2,}/g, ". "), resolve, opts, seg.lang);
+    });
+  }
+  end();
+}
+
+async function speakAloudWhole(
+  clean: string,
+  onEnd?: () => void,
+  opts: { systemVoiceOnly?: boolean; onVoice?: (v: VoiceUsed) => void } = {},
+  fallbackLang: string | null | undefined = undefined,
 ): Promise<void> {
   let ended = false;
   const genRef = { current: 0 };
@@ -255,7 +352,6 @@ export async function speakAloud(
     if (genRef.current !== 0 && genRef.current === speakGen) noteSpeechIdle();
     onEnd?.();
   };
-  const clean = cleanForSpeech(text);
   if (!clean) {
     end();
     return;
@@ -263,7 +359,7 @@ export async function speakAloud(
   const gen = ++speakGen;
   genRef.current = gen;
   speechBusy = true;
-  const lang = readingLanguage(clean, i18n.language);
+  const lang = readingLanguage(clean, fallbackLang ?? i18n.language);
   const report = (v: Omit<VoiceUsed, "lang">) => {
     try {
       opts.onVoice?.({ ...v, lang });
@@ -372,6 +468,8 @@ export async function speakAloud(
 /** Detiene la lectura en curso, sea con Kokoro o con la voz del sistema. */
 export function stopSpeaking(): void {
   speakGen++;
+  // V-15: parar también cancela la cadena de párrafos en curso.
+  if (activeSpeechChain) activeSpeechChain.cancelled = true;
   noteSpeechIdle();
   Speech.stop().catch(() => {});
   kokoro.stop().catch(() => {}); // silencio-justificado: como Speech.stop de arriba, parar es de mejor esfuerzo
