@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // ram-monitor is a native module: stub it so suites that reach the models
 // layer transitively (via ModelManager -> defaultModel -> ramBudget) don't
@@ -336,6 +336,8 @@ vi.mock("../privacy/networkAudit", () => ({
 
 import {
   ModelManager,
+  measureUsedBytes,
+  resetDownloadOwnershipForTests,
   stagingPathFor,
   resumeTokenPathFor,
   resetInstallReconcileForTests,
@@ -343,6 +345,7 @@ import {
 } from "./ModelManager";
 import { getInstallRecord, recordInstall } from "./installState";
 import { DownloadFailure, downloadFailureUserMessage } from "./downloadErrors";
+import { FREE_SPACE_MARGIN_BYTES } from "./storageBudget";
 import type { CatalogModel } from "./manifest";
 
 const DOC = "file:///docs/";
@@ -1085,6 +1088,100 @@ describe("insufficient storage", () => {
     expect((await mgr.statusOf(good)).present).toBe(true);
     // …and the failed asset left no staging behind.
     expect(files.has(stagingPathFor(bad))).toBe(false);
+  });
+});
+
+describe("storage reservation between downloads (D-04)", () => {
+  // The ownership map is module-level and a paused download from an
+  // earlier describe in this file legitimately keeps its
+  // reservation; these tests do exact disk arithmetic, so they
+  // start (and end) from an empty registry.
+  beforeEach(() => {
+    resetDownloadOwnershipForTests();
+  });
+  afterEach(() => {
+    resetDownloadOwnershipForTests();
+  });
+
+
+  it("a second download is charged the first one's REMAINING bytes (size minus staging) in the disk leg", async () => {
+    const a = makeAsset("dl-res-a", 4096);
+    const b = makeAsset("dl-res-b", 4096);
+    serverSize = 4096;
+    behavior = { kind: "stallAfter", bytes: 1024 };
+    const mgr = newManager([a, b]);
+    // A stalls with 1024 of its 4096 bytes staged and stays
+    // registered as paused-for-resume: its remaining claim on the
+    // disk is 3072 bytes, not its full size and not zero.
+    const fa = await expectDownloadFailure(mgr.downloadCatalogModel(a));
+    expect(fa.code).toBe("stalled");
+    expect(files.get(stagingPathFor(a))?.length).toBe(1024);
+
+    behavior = { kind: "ok" };
+    // Free space fits B's own 4096 plus A's remaining 3072 plus the
+    // safety margin, minus one byte: B must be refused before any
+    // network I/O. Before D-04 the disk leg ignored other downloads
+    // entirely and B sailed through.
+    freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 4096 + 3072 - 1;
+    const createdBefore = resumablesCreated;
+    const fb = await expectDownloadFailure(mgr.downloadCatalogModel(b));
+    expect(fb.code).toBe("insufficientStorage");
+    expect(fb.kind).toBe("resource");
+    expect(resumablesCreated).toBe(createdBefore);
+
+    // One byte more admits B. If the reservation were A's FULL size
+    // (the pre-D-04 budget-leg figure) instead of its remaining
+    // 3072, this would refuse too: the boundary pins "remaining".
+    freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 4096 + 3072;
+    await mgr.downloadCatalogModel(b);
+    expect((await mgr.statusOf(b)).present).toBe(true);
+  });
+
+  it("two downloads started in the same tick (the setup wizard's loop): the second sees the first's reservation", async () => {
+    const a = makeAsset("dl-race-a", 4096);
+    const b = makeAsset("dl-race-b", 4096);
+    serverSize = 4096;
+    // A never progresses, so at B's check A has staged nothing and
+    // its remaining claim is its full 4096. The disk has room for
+    // ONE 4096 download plus the margin, not for two.
+    behavior = { kind: "stall" };
+    freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 4096 + 4096 - 1;
+    const mgr = newManager([a, b]);
+    const pa = mgr.downloadCatalogModel(a);
+    const pb = mgr.downloadCatalogModel(b);
+    const [ra, rb] = await Promise.allSettled([pa, pb]);
+    // B is refused at its pre-flight check, before any network I/O.
+    expect(rb.status).toBe("rejected");
+    if (rb.status === "rejected") {
+      expect(rb.reason).toBeInstanceOf(DownloadFailure);
+      expect((rb.reason as DownloadFailure).code).toBe("insufficientStorage");
+    }
+    // A was admitted and later paused by its inactivity timer.
+    expect(ra.status).toBe("rejected");
+    if (ra.status === "rejected") {
+      expect((ra.reason as DownloadFailure).code).toBe("stalled");
+    }
+  });
+});
+
+describe("storage accounting (D-10)", () => {
+  it("measureUsedBytes counts map packs and other downloads' staging, and honors the exclusions", async () => {
+    const mine = makeAsset("dl-used-mine", 4096);
+    const other = makeAsset("dl-used-other", 4096);
+    files.set(finalPath("dl-used-mine"), new Uint8Array(700));
+    files.set(stagingPathFor(mine), new Uint8Array(800));
+    files.set(stagingPathFor(other), new Uint8Array(500));
+    files.set(`${DOC}corpus/pack.sqlite`, new Uint8Array(200));
+    files.set(`${DOC}SQLite/nido.db`, new Uint8Array(300));
+    files.set(`${DOC}maps/map-test.mbtiles`, new Uint8Array(400));
+    const used = await measureUsedBytes(new Set([finalPath("dl-used-mine"), stagingPathFor(mine)]));
+    // 200 (corpus) + 300 (SQLite) + 400 (maps: D-10 — a downloaded
+    // map pack is real usage toward the same budget) + 500 (the
+    // OTHER download's staging is real bytes on disk: it counts
+    // once here, and only its remainder enters via reservedBytes).
+    // This download's own final file (700) and staging (800) are
+    // excluded by the caller's set.
+    expect(used).toBe(1400);
   });
 });
 

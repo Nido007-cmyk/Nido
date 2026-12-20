@@ -136,11 +136,49 @@ function dlog(assetId: string, message: string): void {
 // simply gone at verification time.)
 const downloadsOwningFile = new Map<string, CatalogModel>();
 
-// Everything NIDO stores that counts toward the 50GB budget.
-const STORAGE_DIRS = ["models/", "corpus/", "SQLite/"];
+// D-04: storage admission — registering in downloadsOwningFile and
+// running the pre-flight storage check against the other
+// registrations — is serialized through this tail chain, in the
+// order downloads reach it. Registering at call time instead made
+// two downloads started in the same tick (the setup wizard's tier
+// loop starts them without awaiting) visible to EACH OTHER's
+// checks while neither had been admitted, and before D-04
+// registration happened only after a download's own check, so
+// neither saw the other at all. Inside the serialized section a
+// download registers and is checked against exactly the downloads
+// admitted before it: "the second sees the space the first
+// already committed" is the section's invariant, in start order.
+let storageGateTail: Promise<void> = Promise.resolve();
+function withStorageGate<T>(fn: () => Promise<T>): Promise<T> {
+  const run = storageGateTail.then(fn);
+  storageGateTail = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
 
-/** Bytes used by NIDO's offline assets, not counting the partial files of the given paths. */
-async function measureUsedBytes(excludePaths: Set<string>): Promise<number> {
+/** Test-only: drop every ownership/in-flight registration. */
+export function resetDownloadOwnershipForTests(): void {
+  downloadsOwningFile.clear();
+  catalogDownloadsInFlight.clear();
+}
+
+// Everything NIDO stores that counts toward the 50GB budget.
+// D-10: "maps/" was missing — a downloaded map pack (the Tucson
+// pack is ~266 MB) counted zero toward the budget it shares with
+// the models.
+const STORAGE_DIRS = ["models/", "corpus/", "SQLite/", "maps/"];
+
+/**
+ * Bytes used by NIDO's offline assets, not counting the files at
+ * the given paths. The staging files of OTHER downloads are NOT
+ * excluded by the caller: they are real bytes on disk and count
+ * here exactly once — the storage check charges each of those
+ * downloads only its remaining bytes on top (D-04), never the
+ * same byte twice. Exported for the storage-accounting tests.
+ */
+export async function measureUsedBytes(excludePaths: Set<string>): Promise<number> {
   let total = 0;
   for (const dir of STORAGE_DIRS) {
     const dirPath = `${FileSystem.documentDirectory}${dir}`;
@@ -684,6 +722,19 @@ export class ModelManager {
     catalogDownloadsInFlight.set(asset.id, promise);
     try {
       await promise;
+    } catch (e) {
+      // D-04: the inner registered this download in
+      // downloadsOwningFile inside its storage-admission section.
+      // An exit that leaves nothing resumable behind — a refusal, a
+      // permanent failure, an unexpected throw — must release the
+      // reservation here, because not every such path passes one of
+      // the inner deletes. A resumable exit (stalled, connection
+      // lost) keeps it: the partial on disk is still this download's
+      // and its remaining bytes still claim space.
+      if (!(e instanceof DownloadFailure && e.canResume)) {
+        downloadsOwningFile.delete(asset.id);
+      }
+      throw e;
     } finally {
       if (catalogDownloadsInFlight.get(asset.id) === promise) {
         catalogDownloadsInFlight.delete(asset.id);
@@ -695,6 +746,10 @@ export class ModelManager {
     asset: CatalogModel,
     onProgress?: (p: DownloadProgress) => void
   ): Promise<void> {
+    // (Ownership registration happens inside the serialized
+    // storage-admission section below — see withStorageGate. The
+    // outer wrapper releases the entry on any exit that leaves
+    // nothing resumable.)
     // Reconstruct honest state after a crash BEFORE touching anything.
     await this.ensureReconciled();
 
@@ -798,18 +853,45 @@ export class ModelManager {
 
     // Refuse before any network request if it wouldn't fit. Bytes already
     // staged for THIS asset are reusable (a resume continues them); other
-    // in-flight downloads reserve their full remaining size.
-    const others = [...downloadsOwningFile.values()].filter((m) => m.id !== asset.id);
+    // in-flight downloads reserve their remaining size.
     const staged = await FileSystem.getInfoAsync(stagingPath).catch(() => null);
     const stagedBytes = staged?.exists && !staged.isDirectory ? staged.size ?? 0 : 0;
-    const freeDiskBytes = await FileSystem.getFreeDiskStorageAsync().catch(() => null);
-    const storage = checkStorageForDownload({
-      usedBytes: await measureUsedBytes(new Set([destPath, stagingPath, ...others.map(assetPath)])),
-      reservedBytes: others.reduce((sum, m) => sum + m.sizeBytes, 0),
-      downloadBytes: asset.sizeBytes,
-      alreadyDownloadedBytes: stagedBytes,
-      freeDiskBytes,
-      budgetBytes: STORAGE_BUDGET_BYTES,
+    // D-04: registration and the check run inside the serialized
+    // admission section (withStorageGate, at the ownership map):
+    // this download registers there and is then charged exactly
+    // the reservations of the downloads admitted before it, in
+    // start order — never its own, never a later one's.
+    const { storage, freeDiskBytes } = await withStorageGate(async () => {
+      downloadsOwningFile.set(asset.id, asset);
+      const others = [...downloadsOwningFile.values()].filter((m) => m.id !== asset.id);
+      const freeDisk = await FileSystem.getFreeDiskStorageAsync().catch(() => null); // silencio-justificado: sin lectura de disco libre manda la pata de presupuesto
+      // Another download reserves its REMAINING bytes — its full
+      // size minus what it already staged. Its staged bytes are
+      // real disk usage and already count inside usedBytes (the
+      // exclusion set below removes only THIS download's files and
+      // the others' final destinations), so reserving the full
+      // size on top charged every staged byte twice; and until now
+      // this figure fed only the 50 GiB budget leg, never the
+      // free-disk leg, where two downloads admitted together could
+      // jointly overrun the actual disk.
+      const othersRemaining = await Promise.all(
+        others.map(async (m) => {
+          const info = await FileSystem.getInfoAsync(stagingPathFor(m)).catch(() => null); // silencio-justificado: si el stat del staging ajeno falla, su reserva se cobra entera (el lado conservador)
+          const stagedOther = info?.exists && !info.isDirectory ? info.size ?? 0 : 0;
+          return Math.max(m.sizeBytes - stagedOther, 0);
+        }),
+      );
+      return {
+        freeDiskBytes: freeDisk,
+        storage: checkStorageForDownload({
+          usedBytes: await measureUsedBytes(new Set([destPath, stagingPath, ...others.map(assetPath)])),
+          reservedBytes: othersRemaining.reduce((sum, n) => sum + n, 0),
+          downloadBytes: asset.sizeBytes,
+          alreadyDownloadedBytes: stagedBytes,
+          freeDiskBytes: freeDisk,
+          budgetBytes: STORAGE_BUDGET_BYTES,
+        }),
+      };
     });
     dlog(asset.id, `storage check: ${storage.ok ? "ok" : storage.reason}, projected ${storage.projectedBytes} of ${STORAGE_BUDGET_BYTES} bytes`);
     if (!storage.ok) {
@@ -838,7 +920,8 @@ export class ModelManager {
       throw failure;
     }
 
-    downloadsOwningFile.set(asset.id, asset);
+    // (Ownership was registered inside the admission section
+    // above — there is deliberately no set here any more.)
 
     const freeBytesAtStart = await FileSystem.getFreeDiskStorageAsync().catch(() => -1);
     // NIDO privacy: the gate-validated fetch URL (revision-pinned for

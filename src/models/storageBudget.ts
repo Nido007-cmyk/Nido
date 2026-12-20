@@ -18,7 +18,13 @@ export const FREE_SPACE_MARGIN_BYTES = 512 * 1024 ** 2;
 export interface StorageCheckInput {
   /** Bytes NIDO already uses on disk (models, knowledge base, database), excluding partial downloads. */
   usedBytes: number;
-  /** Full sizes of other downloads still running or paused. */
+  /**
+   * Bytes other downloads (running or paused) still have to write:
+   * their full size minus what they already staged on disk (D-04).
+   * Their staged bytes already sit inside usedBytes, so this is the
+   * remaining claim only — counting their full size here as well
+   * charged every staged byte twice.
+   */
   reservedBytes: number;
   /** Size of the file to download. */
   downloadBytes: number;
@@ -49,14 +55,26 @@ export function checkStorageForDownload(input: StorageCheckInput): StorageCheck 
     };
   }
   const stillNeeded = Math.max(input.downloadBytes - input.alreadyDownloadedBytes, 0);
-  if (input.freeDiskBytes !== null && stillNeeded + FREE_SPACE_MARGIN_BYTES > input.freeDiskBytes) {
+  // D-04: the free-disk leg must charge what OTHER downloads still
+  // have to write to the same disk, not just this download's own
+  // remainder. Until now reservedBytes only fed the budget leg, so
+  // two downloads admitted together could jointly overrun the disk
+  // even though each one "fit" on its own.
+  if (
+    input.freeDiskBytes !== null &&
+    stillNeeded + input.reservedBytes + FREE_SPACE_MARGIN_BYTES > input.freeDiskBytes
+  ) {
     return {
       ok: false,
       reason: "disk",
       projectedBytes,
       message:
-        `Not enough free space on this phone: the download needs ${gb(stillNeeded)} and only ` +
-        `${gb(input.freeDiskBytes)} is free. Free up space or remove a model first.`,
+        input.reservedBytes > 0
+          ? `Not enough free space on this phone: the download needs ${gb(stillNeeded)} and other downloads ` +
+            `still need ${gb(input.reservedBytes)} more, but only ${gb(input.freeDiskBytes)} is free. ` +
+            `Free up space or remove a model first.`
+          : `Not enough free space on this phone: the download needs ${gb(stillNeeded)} and only ` +
+            `${gb(input.freeDiskBytes)} is free. Free up space or remove a model first.`,
     };
   }
   return { ok: true, projectedBytes };
