@@ -96,6 +96,35 @@ function clearAutoRetry(assetId: string) {
   autoRetryAttempts.delete(assetId);
 }
 
+// D-09 (auditoría 2026-12-19): the wake lock belongs to the whole
+// retry CHAIN, not to each attempt. It used to be taken per
+// attempt and released in that attempt's finally, so during the
+// auto-retry backoff the count dropped to 0 and the keep-alive
+// foreground service stopped — on Android 12+ the process can be
+// frozen or killed during exactly that wait, and the scheduled
+// retry never fires. Now the first attempt of a chain takes the
+// lock, retries reuse it, and it is released exactly once, when
+// the chain ends: success, final failure, or an external
+// termination (cancel all / discard / reset). The release
+// functions in downloadWakeLock are idempotent and counted, and
+// releasing an id that holds nothing is a no-op here by
+// construction (the map entry is deleted before calling it).
+const chainWakeLocks = new Map<string, () => void>();
+
+function holdChainWakeLock(assetId: string) {
+  if (!chainWakeLocks.has(assetId)) {
+    chainWakeLocks.set(assetId, holdWakeLockForDownload(assetId));
+  }
+}
+
+function releaseChainWakeLock(assetId: string) {
+  const release = chainWakeLocks.get(assetId);
+  if (release) {
+    chainWakeLocks.delete(assetId);
+    release();
+  }
+}
+
 const modelManager = new ModelManager();
 const state = new Map<string, DownloadState>();
 const inFlight = new Map<string, Promise<void>>();
@@ -145,6 +174,9 @@ export function listDownloadStates(): Array<{ assetId: string; state: DownloadSt
  */
 export function resetDownloadState(): void {
   for (const id of Array.from(autoRetryTimers.keys())) clearAutoRetry(id);
+  // D-09: a reset forgets every chain — its wake locks go too,
+  // or the native keep-alive would outlive the state it serves.
+  for (const id of Array.from(chainWakeLocks.keys())) releaseChainWakeLock(id);
   state.clear();
   inFlight.clear();
   inFlightAssets.clear();
@@ -177,6 +209,10 @@ export async function cancelAllDownloads(): Promise<void> {
     }
     // Auditoría 2026-12-15 (MF10): sin reintento automático tras el borrado.
     clearAutoRetry(id);
+    // D-09: the chain is dead — its wake lock goes with it (the
+    // settle above may have scheduled a last retry and kept the
+    // lock; the clearAutoRetry above killed that retry).
+    releaseChainWakeLock(id);
     try {
       if (asset) {
         await modelManager.deletePartialDownload(asset);
@@ -245,6 +281,9 @@ export async function discardPartialDownload(asset: CatalogModel): Promise<void>
   // primer clearAutoRetry: la descarga descartada volvía sola. Se borra
   // otra vez una vez asentado el intento viejo.
   clearAutoRetry(asset.id);
+  // D-09: same point as the second clearAutoRetry — the chain is
+  // dead, so its wake lock is released here too.
+  releaseChainWakeLock(asset.id);
   await modelManager.deletePartialDownload(asset);
   const record = await getInstallRecord(asset.id).catch(() => null);
   if (record && record.status !== "installed") {
@@ -315,7 +354,10 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
   });
   notify();
 
-  const releaseWakeLock = holdWakeLockForDownload(asset.id);
+  // D-09: the chain takes the wake lock once (a retry attempt
+  // finds it already held and reuses it); it is released where
+  // the chain ends, below — never in this attempt's finally.
+  holdChainWakeLock(asset.id);
   const promise = modelManager
     .downloadCatalogModel(asset, (p: DownloadProgress) => {
       const progress = p.totalBytesExpectedToWrite > 0 ? p.totalBytesWritten / p.totalBytesExpectedToWrite : 0;
@@ -355,6 +397,7 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
     })
     .then(() => {
       clearAutoRetry(asset.id);
+      releaseChainWakeLock(asset.id);
       state.set(asset.id, {
         downloading: false,
         progress: 1,
@@ -422,6 +465,7 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
       }
       // Final failure: retries exhausted, non-transient, or unknown error.
       clearAutoRetry(asset.id);
+      releaseChainWakeLock(asset.id);
       state.set(asset.id, {
         downloading: false,
         progress: 0,
@@ -439,7 +483,9 @@ function startDownloadInternal(asset: CatalogModel): Promise<void> {
       downloadTimestamps.delete(asset.id);
     })
     .finally(() => {
-      releaseWakeLock();
+      // D-09: the wake lock is NOT released here — it belongs to
+      // the chain (see holdChainWakeLock), and a transient failure
+      // continues the chain into its backoff with the lock held.
       inFlight.delete(asset.id);
       inFlightAssets.delete(asset.id);
       notify();
