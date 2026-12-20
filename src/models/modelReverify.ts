@@ -119,7 +119,7 @@ export async function reverifyOneInstalled(deps: ReverifyDeps): Promise<Reverify
       return { kind: "unreadable", assetId: asset.id };
     }
     console.warn(`[modelReverify] ${asset.id}: los bytes ya no son los del catálogo; se borra (falla cerrado)`);
-    await FileSystem.deleteAsync(path, { idempotent: true }).catch(() => undefined);
+    await FileSystem.deleteAsync(path, { idempotent: true }).catch(() => undefined); // silencio-justificado: borrado de mejor esfuerzo tras el aviso de corrupción ya emitido; si falla, el fichero queda pero sin confianza (la puerta de carga decide) y la siguiente pasada lo reintenta
     await clearInstallRecord(asset.id);
     return { kind: "corrupt", assetId: asset.id };
   }
@@ -132,7 +132,7 @@ export async function reverifyOneInstalled(deps: ReverifyDeps): Promise<Reverify
     console.warn(`[modelReverify] ${asset.id}: el registro cambió durante el re-hash; no se anota`);
     return { kind: "unreadable", assetId: asset.id };
   }
-  const mtime = await currentMtimeMs(path).catch(() => null);
+  const mtime = await currentMtimeMs(path).catch(() => null); // silencio-justificado: sin lectura se conserva el mtime del registro (mtime ?? rec.mtimeMs, justo debajo); el null está tratado en la misma expresión
   await recordInstall(asset.id, {
     status: "installed",
     sizeBytes: rec.sizeBytes,
