@@ -371,6 +371,15 @@ async function runAgentLoopCore(
     }[l];
     return { response: msg, intent, toolUses: [{ name: "calc", result: `División entre cero: ${calcAction.expression}.` }] };
   }
+  if (calcAction?.tooLarge) {
+    const l = options.lang === "en" || options.lang === "pt" ? options.lang : "es";
+    const msg = {
+      es: `${calcAction.expression}: el resultado es demasiado grande para mostrarlo.`,
+      en: `${calcAction.expression}: the result is too large to show.`,
+      pt: `${calcAction.expression}: o resultado é grande demais para mostrar.`,
+    }[l];
+    return { response: msg, intent, toolUses: [{ name: "calc", result: `Resultado no finito: ${calcAction.expression}.` }] };
+  }
   if (calcAction) {
     const { formatNumber, isApproximate } = await import("../tools/calc");
     return {
