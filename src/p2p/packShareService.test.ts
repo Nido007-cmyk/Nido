@@ -663,3 +663,67 @@ describe("VA-02 · recepciones aceptadas: caducidad por inactividad y limpieza t
     expect(acksFor("va-reuso-fallo")).toBe(acksTrasFallar);
   });
 });
+
+describe("VA-03 · la pantalla de decisión enseña la etiqueta del catálogo", () => {
+  let events: any[] = [];
+
+  beforeEach(() => {
+    packShareService._reset();
+    packShareService.setLocalIdentity(RECEIVER_PK);
+    packShareService.setSendFunction(async () => {});
+    events = [];
+    packShareService.subscribe((e) => events.push(e));
+  });
+
+  it("nombre mentiroso con resolvedor puesto: el evento y el info llevan la etiqueta del catálogo", async () => {
+    packShareService.setOfferLabelResolver((adv) =>
+      adv.id === "pack1" ? "NIDO Essentials" : null
+    );
+    const adv = makeValidAdvertisement();
+    adv.name = "Actualización urgente de seguridad";
+    await packShareService.handleEnvelope(
+      makeEnvelope(SENDER_PK, "OFFER", "va03-mentira", { advertisement: adv })
+    );
+    const ev = events.find((e) => e.type === "offer_received");
+    expect(ev).toBeDefined();
+    expect(ev.advertisement.name).toBe("NIDO Essentials");
+    expect(ev.info.packName).toBe("NIDO Essentials");
+    expect(packShareService._getReceiveSession("va03-mentira")?.advertisement.name).toBe(
+      "NIDO Essentials"
+    );
+  });
+
+  it("pack fuera de catálogo con resolvedor puesto (devuelve null): la oferta se ignora entera", async () => {
+    packShareService.setOfferLabelResolver(() => null);
+    const adv = makeValidAdvertisement();
+    await packShareService.handleEnvelope(
+      makeEnvelope(SENDER_PK, "OFFER", "va03-fuera", { advertisement: adv })
+    );
+    expect(events.some((e) => e.type === "offer_received")).toBe(false);
+    expect(packShareService._getReceiveSession("va03-fuera")).toBeUndefined();
+  });
+
+  it("sin resolvedor, la forma manda: un nombre de un megabyte no crea sesión ni evento", async () => {
+    const adv = makeValidAdvertisement();
+    adv.name = "x".repeat(1024 * 1024);
+    await packShareService.handleEnvelope(
+      makeEnvelope(SENDER_PK, "OFFER", "va03-mega", { advertisement: adv })
+    );
+    expect(events.length).toBe(0);
+    expect(packShareService._getReceiveSession("va03-mega")).toBeUndefined();
+  });
+
+  it("gemelo honesto: el nombre que ya es la etiqueta entra idéntico", async () => {
+    packShareService.setOfferLabelResolver((adv) =>
+      adv.id === "pack1" ? "NIDO Essentials" : null
+    );
+    const adv = makeValidAdvertisement();
+    adv.name = "NIDO Essentials";
+    await packShareService.handleEnvelope(
+      makeEnvelope(SENDER_PK, "OFFER", "va03-honesta", { advertisement: adv })
+    );
+    const ev = events.find((e) => e.type === "offer_received");
+    expect(ev?.advertisement.name).toBe("NIDO Essentials");
+    expect(ev?.info.packName).toBe("NIDO Essentials");
+  });
+});

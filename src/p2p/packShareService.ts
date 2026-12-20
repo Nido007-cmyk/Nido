@@ -156,6 +156,15 @@ class PackShareService {
   /** 0.1.55: qué ofertas se enseñan (la app: solo packs del catálogo). */
   private offerFilter: ((adv: PackAdvertisement) => boolean) | null = null;
   /**
+   * VA-03: de dónde sale la etiqueta que la pantalla de decisión
+   * enseña. El nombre del anuncio lo escribe el emisor y mentía en la
+   * única pantalla donde el nombre es la base de la decisión; con
+   * resolvedor puesto, la sesión y todos los eventos llevan la
+   * etiqueta que él devuelva (la del catálogo en la app), y un null
+   * ignora la oferta.
+   */
+  private offerLabelResolver: ((adv: PackAdvertisement) => string | null) | null = null;
+  /**
    * T-13 (M-23): puerta asíncrona de cotejo de huella. El filtro de
    * ofertas es síncrono y no puede leer el store; esta puerta sí. Una
    * oferta que no la pasa queda retenida con su causa (evento
@@ -206,6 +215,16 @@ class PackShareService {
    */
   setOfferFilter(filter: ((adv: PackAdvertisement) => boolean) | null): void {
     this.offerFilter = filter;
+  }
+
+  /**
+   * VA-03: resolvedor de la etiqueta de una oferta entrante, en la
+   * forma de los demás inyectores. La app lo alimenta del catálogo;
+   * sin él, la sesión lleva el nombre del anuncio (ya validado en
+   * forma por isValidAdvertisement).
+   */
+  setOfferLabelResolver(resolver: ((adv: PackAdvertisement) => string | null) | null): void {
+    this.offerLabelResolver = resolver;
   }
 
   /**
@@ -501,6 +520,22 @@ class PackShareService {
       if (!ok) return;
     }
 
+    // VA-03: la etiqueta se resuelve aquí, antes de la puerta, para
+    // que TODOS los eventos de esta oferta (también el de retenida)
+    // salgan ya con la etiqueta y ninguno con el nombre del anuncio.
+    // Resolvedor puesto y etiqueta null: la oferta se ignora.
+    let advForSession = adv;
+    if (this.offerLabelResolver) {
+      let label: string | null = null;
+      try {
+        label = this.offerLabelResolver(adv);
+      } catch {
+        label = null;
+      }
+      if (label === null) return;
+      advForSession = { ...adv, name: label };
+    }
+
     // T-13 (M-23): la huella del remitente debe estar comparada antes de
     // que su oferta se enseñe como recibida. Retenida con su causa, sin
     // sesión: quien la mande otra vez tras el cotejo entrará normal.
@@ -515,19 +550,19 @@ class PackShareService {
         this.emit({
           type: "offer_held_unverified",
           senderPkHex: adv.senderId.toLowerCase(),
-          packName: adv.name,
+          packName: advForSession.name,
         });
         return;
       }
     }
 
-    const session = createReceiveSession(adv, this.myPkHex ?? "");
+    const session = createReceiveSession(advForSession, this.myPkHex ?? "");
     this.receiveSessions.set(sessionId, session);
 
     this.emit({
       type: "offer_received",
       info: this.receiveSessionToInfo(sessionId, session),
-      advertisement: adv,
+      advertisement: advForSession,
     });
   }
 
@@ -840,6 +875,7 @@ class PackShareService {
     this.importer = null;
     this.offerFilter = null;
     this.offerGate = null;
+    this.offerLabelResolver = null;
   }
 }
 

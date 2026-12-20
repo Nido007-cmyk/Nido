@@ -23,6 +23,7 @@ import {
   isAcceptableOffer,
   makePackDataProvider,
   makePackImporter,
+  offerLabelFor,
   shareablePack,
   type PackShareDeps,
 } from "./packShareWiring";
@@ -175,5 +176,27 @@ describe("makePackImporter", () => {
     expect(await makePackImporter(deps)("nido-esencial", "x", encodeBase64(BYTES))).toBe(true);
     expect(files[target]).toBe(encodeBase64(BYTES));
     expect(files[`${target}.p2p-old`]).toBeUndefined();
+  });
+});
+
+describe("offerLabelFor (VA-03)", () => {
+  const adv = (id: string): PackAdvertisement => ({
+    id,
+    name: "Nombre mentiroso del anuncio",
+    description: "",
+    sizeBytes: BYTES.length,
+    hash: SHA,
+    chunkCount: 1,
+    senderId: "device1",
+  });
+
+  it("pack del catálogo → su label, no el nombre del anuncio", () => {
+    expect(offerLabelFor([pack()], adv("nido-esencial"))).toBe("NIDO Essentials");
+  });
+
+  it("desconocido o local → null (la oferta se ignora)", () => {
+    expect(offerLabelFor([pack()], adv("otro"))).toBeNull();
+    expect(offerLabelFor([pack({ id: "local-mio", sha256: "" })], adv("local-mio"))).toBeNull();
+    expect(offerLabelFor([], adv("nido-esencial"))).toBeNull();
   });
 });

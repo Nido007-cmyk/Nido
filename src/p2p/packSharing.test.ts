@@ -213,3 +213,30 @@ describe("VA-02 · el reloj de la sesión de recepción", () => {
     }
   });
 });
+
+describe("VA-03 · la forma del nombre del anuncio en la puerta", () => {
+  const advConNombre = (name: string): PackAdvertisement => ({
+    id: "pack1",
+    name,
+    description: "A test",
+    sizeBytes: 100,
+    hash: "a".repeat(64),
+    chunkCount: 1,
+    senderId: "device1",
+  });
+
+  it("un nombre de un megabyte no es un anuncio válido", () => {
+    expect(isValidAdvertisement(advConNombre("x".repeat(1024 * 1024)))).toBe(false);
+  });
+
+  it("un nombre con U+202E (bidi) no es un anuncio válido", () => {
+    expect(isValidAdvertisement(advConNombre("Pack\u202Eseguro"))).toBe(false);
+    expect(isValidAdvertisement(advConNombre("Pack\u200Bseguro"))).toBe(false);
+  });
+
+  it("el nombre honesto, corto y limpio, sigue válido", () => {
+    expect(isValidAdvertisement(advConNombre("NIDO Essentials"))).toBe(true);
+    expect(isValidAdvertisement(advConNombre("x".repeat(120)))).toBe(true);
+    expect(isValidAdvertisement(advConNombre("x".repeat(121)))).toBe(false);
+  });
+});
