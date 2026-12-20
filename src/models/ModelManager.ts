@@ -1074,14 +1074,14 @@ export class ModelManager {
       } catch {
         // silencio-justificado: sin copia no hay instantánea y manda la vía vieja (también si la API no existe en esta superficie)
       }
-      const snapInfo = await FileSystem.getInfoAsync(resumeSnapshotPath).catch(() => null);
+      const snapInfo = await FileSystem.getInfoAsync(resumeSnapshotPath).catch(() => null); // silencio-justificado: sin stat no hay instantánea válida y manda la vía vieja
       resumeSnapshotTaken = !!snapInfo?.exists && !snapInfo.isDirectory && (snapInfo.size ?? 0) === stagedBytes;
       if (resumeSnapshotTaken) dlog(asset.id, `resume snapshot taken (${stagedBytes} bytes)`);
     }
     const discardResumeSnapshot = async () => {
       if (resumeSnapshotTaken) {
         resumeSnapshotTaken = false;
-        await FileSystem.deleteAsync(resumeSnapshotPath, { idempotent: true }).catch(() => {});
+        await FileSystem.deleteAsync(resumeSnapshotPath, { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo de la instantánea
       }
     };
     const discardOversize = async (): Promise<never> => {
@@ -1283,10 +1283,10 @@ export class ModelManager {
       // delete-everything path below runs instead.
       let restored = false;
       if (resumeSnapshotTaken) {
-        await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {});
+        await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {}); // silencio-justificado: el contaminado se aparta antes de restaurar; si el borrado falla, la renombrada y la comprobación de tamaño deciden
         await FileSystem.moveAsync({ from: resumeSnapshotPath, to: stagingPath }).catch(() => {}); // silencio-justificado: la comprobación de tamaño de abajo decide si la restauración vale
         resumeSnapshotTaken = false;
-        const back = await FileSystem.getInfoAsync(stagingPath).catch(() => null);
+        const back = await FileSystem.getInfoAsync(stagingPath).catch(() => null); // silencio-justificado: sin stat la restauración se trata como no hecha y manda la vía de borrado
         restored = !!back?.exists && !back.isDirectory && (back.size ?? 0) === stagedBytes;
       }
       if (restored) {
