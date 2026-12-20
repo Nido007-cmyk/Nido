@@ -15,6 +15,7 @@ Usage:
 import argparse
 import json
 import os
+import shlex
 import subprocess
 import sys
 
@@ -43,8 +44,10 @@ def main():
         vectors = [v for v in vectors if v["kind"] == args.only]
     print(f"loaded {len(vectors)} vectors", file=sys.stderr)
 
+    # --impl is the operator's own command for the implementation under
+    # test: it is split with shlex and launched without a shell.
     proc = subprocess.Popen(
-        args.impl, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        shlex.split(args.impl), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         stderr=sys.stderr, text=True, bufsize=1,
     )
     assert proc.stdin and proc.stdout
