@@ -2515,6 +2515,17 @@ const DISAPPEAR_SCOPE_PREFIXES = [
   "el fin de semana",
   "for a weekend",
   "no fim de semana",
+  // Lazo del 20-dic: el rato y la pantalla también son ámbito
+  // (la forma de PC, Nido008 tanda D; contraste PC↔móvil).
+  "un rato",
+  "del celular",
+  "del telefono",
+  "de las pantallas",
+  "for a while",
+  "from social media",
+  "por um tempo",
+  "um pouco",
+  "do celular",
 ];
 function disappearPlaceVeto(folded: string, matchText: string, spanEnd: number): boolean {
   if (!DISAPPEAR_FAMILY_RE.test(matchText)) return false;
