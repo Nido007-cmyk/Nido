@@ -133,3 +133,47 @@ describe("planSend: directo, preparar o inerte", () => {
     expect(isStageableAction("recuérdame pan mañana")).toBe(true);
   });
 });
+
+describe("I-01/I-02 (auditoría 2026-12-16): el coste del envío va acotado", () => {
+  it("I-01: las tiras patológicas no disparan el coste y lo normal sigue partiendo igual", () => {
+    // 4.000 espacios: la forma cuadrática vieja tardaba ~514 ms en
+    // Hermes (medición de la auditoría). Con las corridas acotadas
+    // el corte es lineal: se exige que acabe muy por debajo.
+    const t0 = Date.now();
+    expect(splitClauses(" ".repeat(4000)).length).toBe(0);
+    expect(splitClauses("!".repeat(4000) + "hola").length).toBe(1);
+    // Y el conector se sigue encontrando tras una tira larga: la
+    // búsqueda lo ancla al final de la tira, dentro de la cota.
+    expect(splitClauses("compra pan" + " ".repeat(400) + "y luego compra leche").length).toBe(2);
+    expect(Date.now() - t0).toBeLessThan(1000);
+    // Lo normal no cambia: el conector con espacios normales parte,
+    // y la frontera de signos también.
+    expect(splitClauses("recuérdame comprar pan mañana y luego escribe un poema").length).toBe(2);
+    expect(splitClauses("¡¿Qué?! Recuérdame comprar pan").length).toBe(2);
+  });
+
+  it("I-02: como mucho MAX_CLAUSES_TO_CLASSIFY clasificaciones por envío, y ninguna frase se clasifica dos veces", () => {
+    let calls = 0;
+    const spy = (t: string): boolean => {
+      calls++;
+      return t.includes("ORDEN");
+    };
+    // 300 cláusulas distintas sin orden: la decisión (directo) sale
+    // tras examinar solo la cota, no las 300.
+    const lines = Array.from({ length: 300 }, (_, i) => `línea número ${i} de la lista\n`).join("");
+    expect(planSend(lines, [], spy).kind).toBe("direct");
+    expect(calls).toBeLessThanOrEqual(64);
+    // La misma orden repetida en cláusulas separadas se clasifica
+    // una sola vez (caché por texto dentro del envío).
+    calls = 0;
+    const repeated = Array.from({ length: 10 }, () => "esto es una ORDEN clara\n").join("");
+    planSend(repeated, [], spy);
+    expect(calls).toBe(1);
+  });
+
+  it("I-02: la orden dentro de la cota se sigue preparando como antes", () => {
+    const spy = (t: string): boolean => t.includes("ORDEN");
+    const plan = planSend("una ORDEN clara\notra petición distinta", [], spy);
+    expect(plan.kind).toBe("stage");
+  });
+});
