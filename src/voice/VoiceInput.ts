@@ -222,8 +222,13 @@ async function startListeningSession(onEvent: ((event: VoiceEvent) => void) | un
   return listenWithAndroid(onEvent, opts);
 }
 
-/** E-2: borra los WAV de dictado que haya en la caché. Nunca lanza. */
-async function sweepDictationWavs(): Promise<void> {
+/**
+ * E-2: borra los WAV de dictado que haya en la caché. Nunca lanza.
+ * S15 (V-13): también lo llama el arranque, no solo el próximo
+ * dictado: si el proceso murió grabando o transcribiendo, el WAV
+ * en claro no espera en la caché a que el usuario vuelva a dictar.
+ */
+export async function sweepDictationWavs(): Promise<void> {
   try {
     const FileSystem = await import("expo-file-system/legacy");
     const dir = FileSystem.cacheDirectory;

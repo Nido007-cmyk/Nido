@@ -59,6 +59,8 @@ vi.mock("../agent/memory/memoryStore", () => ({
   snapshot: async () => ({ facts: [] }),
 }));
 vi.mock("../agent/tools/handlers", () => ({ upcomingEventsForBriefing: async () => null }));
+const sweepSpy = vi.hoisted(() => ({ sweep: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("../voice/VoiceInput", () => ({ sweepDictationWavs: sweepSpy.sweep }));
 vi.mock("../models/settings", () => ({
   getDailySummaryEnabled: async () => false,
   getDisabledToolNames: async () => [],
@@ -106,6 +108,14 @@ describe("S7 · el de una sola vez con fecha futura también se reprograma al ar
     const ids = scheduled.map((s) => s.id);
     expect(ids).toContain("once-future");
     expect(ids).not.toContain("once-past");
+  });
+});
+
+describe("S15 (V-13) · el arranque barre los WAV de dictado", () => {
+  it("runStartupRoutines llama al barrido", async () => {
+    sweepSpy.sweep.mockClear();
+    await runStartupRoutines();
+    expect(sweepSpy.sweep).toHaveBeenCalledTimes(1);
   });
 });
 

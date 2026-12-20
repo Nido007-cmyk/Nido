@@ -107,6 +107,17 @@ export async function runStartupRoutines(): Promise<void> {
     // El barrido nunca impide arrancar.
   }
 
+  // S15 (V-13): el barrido de WAV de dictado también al arrancar.
+  // Hasta ahora solo corría al empezar el próximo dictado: un
+  // proceso muerto grabando dejaba el audio en claro en la caché
+  // hasta entonces. Nunca bloquea el arranque.
+  try {
+    const { sweepDictationWavs } = await import("../voice/VoiceInput");
+    await sweepDictationWavs();
+  } catch {
+    // La higiene nunca impide arrancar.
+  }
+
   const notifyOk = await initNotifications();
 
   try {
