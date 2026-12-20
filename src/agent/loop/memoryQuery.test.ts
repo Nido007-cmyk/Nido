@@ -16,6 +16,7 @@ import {
   scoreMemoryFacts,
   type MemoryQueryData,
 } from "./memoryQuery";
+import { hasWord } from "./memoryEquiv";
 
 const MEM: MemoryQueryData = {
   facts: [
@@ -153,6 +154,30 @@ describe("Pieza 4 (resto de ADV-M1) — la forma fusionada también pasa la puer
   it("la vía principal no se mueve: la respuesta sigue citando el hecho", () => {
     expect(answerMemoryQuery("¿Cómo se llama mi mamá?", MEM_MAMA, "es")).toBe("Tu mamá se llama Marta.");
     expect(answerMemoryQuery("¿Cómo se llama mima?", MEM_MAMA, "es")).toBe("Tu mamá se llama Marta.");
+  });
+});
+
+describe("G-I1 — I-04: un término repetido cuenta una vez; I-03: el patrón de palabra se compila una vez", () => {
+  const MEM_PERRO: MemoryQueryData = {
+    facts: [{ content: "mi perro se llama Toby", category: "general" }],
+    people: [],
+  };
+
+  it("«¿y el perro? ¿qué perro?» puntúa 1 con tokenCount 1, no 2 y 2", () => {
+    expect(scoreMemoryFacts(MEM_PERRO, "¿y el perro? ¿qué perro?")).toEqual({
+      fact: "mi perro se llama Toby",
+      score: 1,
+      tokenCount: 1,
+    });
+  });
+
+  it("hasWord da el mismo resultado en llamadas repetidas (patrón guardado, sin estado)", () => {
+    for (let i = 0; i < 3; i++) {
+      expect(hasWord("mi perro y mis perros", "perro")).toBe(true);
+      expect(hasWord("la carne asada", "car")).toBe(false);
+      expect(hasWord("mañana voy", "ana")).toBe(false);
+      expect(hasWord("el coche rojo", "coche")).toBe(true);
+    }
   });
 });
 
