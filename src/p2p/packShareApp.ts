@@ -12,7 +12,7 @@
  */
 import * as FileSystem from "expo-file-system/legacy";
 import { packShareService } from "./packShareService";
-import { isAcceptableOffer, makePackDataProvider, makePackImporter, type PackShareDeps } from "./packShareWiring";
+import { isAcceptableOffer, makePackDataProvider, makePackImporter, offerLabelFor, type PackShareDeps } from "./packShareWiring";
 import type { CatalogModel } from "../models/manifest";
 
 /** Lo mínimo del messenger que hace falta (NidoMessenger.sendPackShare). */
@@ -76,6 +76,9 @@ export async function wirePackShare(messenger: PackShareMessenger, myPkHex: stri
   packShareService.setDataProvider(makePackDataProvider(deps));
   packShareService.setImporter(makePackImporter(deps));
   packShareService.setOfferFilter((adv) => isAcceptableOffer(packsSnapshot, adv));
+  // VA-03: la tarjeta de decisión enseña la etiqueta del catálogo de
+  // la misma foto que alimenta el filtro, no el nombre del anuncio.
+  packShareService.setOfferLabelResolver((adv) => offerLabelFor(packsSnapshot, adv));
   // T-13 (M-23): una oferta solo entra si la huella de ese contacto ya se
   // comparó. La puerta lee el store en el momento de la oferta (el filtro
   // de arriba es síncrono y no puede).

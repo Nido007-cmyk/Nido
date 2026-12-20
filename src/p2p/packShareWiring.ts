@@ -57,6 +57,17 @@ export function shareablePack(packs: CatalogModel[], packId: string): CatalogMod
 }
 
 /**
+ * VA-03: la etiqueta que la pantalla de decisión enseña para una
+ * oferta: la del CATÁLOGO, nunca la que el anuncio diga (un nombre
+ * mentiroso — «Actualización urgente de seguridad» — sobre un pack
+ * cualquiera era la base de la decisión). null si el pack no es
+ * compartible: la oferta se ignora, como con el filtro.
+ */
+export function offerLabelFor(packs: CatalogModel[], adv: PackAdvertisement): string | null {
+  return shareablePack(packs, adv.id)?.label ?? null;
+}
+
+/**
  * Filtro de ofertas entrantes: solo se enseñan las de packs del catálogo,
  * con el tamaño del catálogo. (El SHA-256 de la oferta es el del texto
  * base64, no el del archivo: el del archivo se comprueba al instalar.)

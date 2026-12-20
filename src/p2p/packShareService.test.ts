@@ -19,7 +19,7 @@
  * - Sesión duplicada
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createHash } from "crypto";
 
 vi.mock("expo-crypto", () => ({
@@ -29,9 +29,10 @@ vi.mock("expo-crypto", () => ({
   },
 }));
 
-import { packShareService } from "./packShareService";
+import { packShareService, RECEIVE_IDLE_TTL_MS } from "./packShareService";
 import type { P2PEnvelope } from "./protocol";
 import type { PackAdvertisement } from "./packSharing";
+import { PACK_CHUNK_SIZE } from "./packSharing";
 
 // Mock del revocation registry
 vi.mock("./replayProtection", () => ({
@@ -486,5 +487,243 @@ describe("PackShareService: cuota de ofertas por contacto", () => {
     }
     expect(offers).toContain("flood-late");
     expect(packShareService._getReceiveSession("flood-0")).toBeUndefined();
+  });
+});
+
+describe("VA-02 · recepciones aceptadas: caducidad por inactividad y limpieza terminal", () => {
+  const sent: Array<{ action: string; sessionId: string }> = [];
+  let events: any[] = [];
+
+  // Pack de N trozos válidos contra el anuncio (la geometría de
+  // packSharing.test.ts): trozos llenos de PACK_CHUNK_SIZE y uno
+  // final de 4 caracteres.
+  function advMulti(chunkCount: number): PackAdvertisement {
+    const totalB64 = (chunkCount - 1) * PACK_CHUNK_SIZE + 4;
+    return {
+      id: "pack1",
+      name: "Test Pack",
+      description: "A test pack",
+      sizeBytes: (totalB64 * 3) / 4,
+      hash: "a".repeat(64),
+      chunkCount,
+      senderId: SENDER_PK,
+    };
+  }
+  function chunk(index: number, total: number) {
+    return {
+      packId: "pack1",
+      index,
+      total,
+      data: index === total - 1 ? "cccc" : "a".repeat(PACK_CHUNK_SIZE),
+      hash: "",
+    };
+  }
+  const acksFor = (sessionId: string) =>
+    sent.filter((m) => m.action === "CHUNK_ACK" && m.sessionId === sessionId).length;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-19T12:00:00.000Z"));
+    packShareService._reset();
+    packShareService.setLocalIdentity(RECEIVER_PK);
+    sent.length = 0;
+    events = [];
+    packShareService.setSendFunction(async (_peer: string, action: string, sessionId: string) => {
+      sent.push({ action, sessionId });
+    });
+    packShareService.subscribe((e) => events.push(e));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("aceptada con trozos y muda más del TTL: el barrido la falla por tiempo y no retiene nada", async () => {
+    const adv = advMulti(2);
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "OFFER", "va-muda", { advertisement: adv }));
+    await packShareService.acceptOffer("va-muda");
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-muda", { chunk: chunk(0, 2) }));
+    expect(packShareService._getReceiveSession("va-muda")?.received.size).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(RECEIVE_IDLE_TTL_MS + 60_000);
+
+    expect(packShareService._getReceiveSession("va-muda")).toBeUndefined();
+    const failed = events.find((e) => e.type === "transfer_failed" && e.info.sessionId === "va-muda");
+    expect(failed?.error).toContain("Timeout");
+  });
+
+  it("lenta pero activa: trozos nuevos espaciados menos del TTL durante más de 2×TTL y sigue viva", async () => {
+    const adv = advMulti(3);
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "OFFER", "va-lenta", { advertisement: adv }));
+    await packShareService.acceptOffer("va-lenta");
+    const paso = (RECEIVE_IDLE_TTL_MS * 3) / 4;
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-lenta", { chunk: chunk(0, 3) }));
+    await vi.advanceTimersByTimeAsync(paso);
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-lenta", { chunk: chunk(1, 3) }));
+    await vi.advanceTimersByTimeAsync(paso);
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-lenta", { chunk: chunk(2, 3) }));
+    await vi.advanceTimersByTimeAsync(paso); // total: 2,25 × TTL desde la aceptación
+
+    const session = packShareService._getReceiveSession("va-lenta");
+    expect(session).toBeDefined();
+    expect(session?.received.size).toBe(3);
+    expect(events.some((e) => e.type === "transfer_failed")).toBe(false);
+    expect(sent.some((m) => m.action === "CHUNK_ACK" && m.sessionId === "va-lenta")).toBe(true);
+    expect(acksFor("va-lenta")).toBe(3);
+  });
+
+  it("solo duplicados tras la aceptación: no refrescan y la sesión caduca igual", async () => {
+    const adv = advMulti(2);
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "OFFER", "va-dup", { advertisement: adv }));
+    await packShareService.acceptOffer("va-dup");
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-dup", { chunk: chunk(0, 2) }));
+    for (let i = 0; i < 5; i++) {
+      await vi.advanceTimersByTimeAsync(RECEIVE_IDLE_TTL_MS / 2);
+      await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-dup", { chunk: chunk(0, 2) }));
+    }
+    expect(packShareService._getReceiveSession("va-dup")).toBeUndefined();
+    expect(
+      events.some((e) => e.type === "transfer_failed" && e.info.sessionId === "va-dup")
+    ).toBe(true);
+  });
+
+  it("tras COMPLETAR, el mismo emisor re-oferta con el mismo id: sin aceptación nueva el trozo no entra", async () => {
+    let imports = 0;
+    packShareService.setImporter(async () => {
+      imports++;
+      return true;
+    });
+    const adv = makeValidAdvertisement();
+    adv.sizeBytes = Buffer.from("test pack content").length;
+    const data = Buffer.from("test pack content").toString("base64");
+    const unChunk = { packId: "pack1", index: 0, total: 1, data, hash: "" };
+
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "OFFER", "va-reuso", { advertisement: adv }));
+    await packShareService.acceptOffer("va-reuso");
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-reuso", { chunk: unChunk }));
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "COMPLETE", "va-reuso", {}));
+    expect(imports).toBe(1);
+    expect(packShareService._getReceiveSession("va-reuso")).toBeUndefined();
+    const acksTrasCompletar = acksFor("va-reuso");
+
+    // Re-oferta con EL MISMO id y empuja sin que nadie acepte de nuevo.
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "OFFER", "va-reuso", { advertisement: adv }));
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-reuso", { chunk: unChunk }));
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "COMPLETE", "va-reuso", {}));
+
+    expect(packShareService._getReceiveSession("va-reuso")?.received.size).toBe(0);
+    expect(acksFor("va-reuso")).toBe(acksTrasCompletar);
+    expect(imports).toBe(1);
+  });
+
+  it("tras CANCELAR, el mismo id tampoco hereda la aceptación", async () => {
+    const adv = advMulti(2);
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "OFFER", "va-reuso-cancel", { advertisement: adv }));
+    await packShareService.acceptOffer("va-reuso-cancel");
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-reuso-cancel", { chunk: chunk(0, 2) }));
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CANCEL", "va-reuso-cancel", {}));
+    expect(packShareService._getReceiveSession("va-reuso-cancel")).toBeUndefined();
+    const acksTrasCancelar = acksFor("va-reuso-cancel");
+
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "OFFER", "va-reuso-cancel", { advertisement: adv }));
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-reuso-cancel", { chunk: chunk(0, 2) }));
+
+    expect(packShareService._getReceiveSession("va-reuso-cancel")?.received.size).toBe(0);
+    expect(acksFor("va-reuso-cancel")).toBe(acksTrasCancelar);
+  });
+
+  it("tras FALLAR (hash que no casa), el mismo id tampoco hereda la aceptación", async () => {
+    const realData = Buffer.from("real content").toString("base64");
+    const adv: PackAdvertisement = {
+      id: "pack1",
+      name: "Test",
+      description: "Test",
+      sizeBytes: Buffer.from("real content").length,
+      hash: createHash("sha256").update(realData, "utf8").digest("hex"),
+      chunkCount: 1,
+      senderId: SENDER_PK,
+    };
+    const fakeChunk = {
+      packId: "pack1",
+      index: 0,
+      total: 1,
+      data: Buffer.from("fake content").toString("base64"),
+      hash: "",
+    };
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "OFFER", "va-reuso-fallo", { advertisement: adv }));
+    await packShareService.acceptOffer("va-reuso-fallo");
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-reuso-fallo", { chunk: fakeChunk }));
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "COMPLETE", "va-reuso-fallo", {}));
+    expect(packShareService._getReceiveSession("va-reuso-fallo")).toBeUndefined();
+    const acksTrasFallar = acksFor("va-reuso-fallo");
+
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "OFFER", "va-reuso-fallo", { advertisement: adv }));
+    await packShareService.handleEnvelope(makeEnvelope(SENDER_PK, "CHUNK", "va-reuso-fallo", { chunk: fakeChunk }));
+
+    expect(packShareService._getReceiveSession("va-reuso-fallo")?.received.size).toBe(0);
+    expect(acksFor("va-reuso-fallo")).toBe(acksTrasFallar);
+  });
+});
+
+describe("VA-03 · la pantalla de decisión enseña la etiqueta del catálogo", () => {
+  let events: any[] = [];
+
+  beforeEach(() => {
+    packShareService._reset();
+    packShareService.setLocalIdentity(RECEIVER_PK);
+    packShareService.setSendFunction(async () => {});
+    events = [];
+    packShareService.subscribe((e) => events.push(e));
+  });
+
+  it("nombre mentiroso con resolvedor puesto: el evento y el info llevan la etiqueta del catálogo", async () => {
+    packShareService.setOfferLabelResolver((adv) =>
+      adv.id === "pack1" ? "NIDO Essentials" : null
+    );
+    const adv = makeValidAdvertisement();
+    adv.name = "Actualización urgente de seguridad";
+    await packShareService.handleEnvelope(
+      makeEnvelope(SENDER_PK, "OFFER", "va03-mentira", { advertisement: adv })
+    );
+    const ev = events.find((e) => e.type === "offer_received");
+    expect(ev).toBeDefined();
+    expect(ev.advertisement.name).toBe("NIDO Essentials");
+    expect(ev.info.packName).toBe("NIDO Essentials");
+    expect(packShareService._getReceiveSession("va03-mentira")?.advertisement.name).toBe(
+      "NIDO Essentials"
+    );
+  });
+
+  it("pack fuera de catálogo con resolvedor puesto (devuelve null): la oferta se ignora entera", async () => {
+    packShareService.setOfferLabelResolver(() => null);
+    const adv = makeValidAdvertisement();
+    await packShareService.handleEnvelope(
+      makeEnvelope(SENDER_PK, "OFFER", "va03-fuera", { advertisement: adv })
+    );
+    expect(events.some((e) => e.type === "offer_received")).toBe(false);
+    expect(packShareService._getReceiveSession("va03-fuera")).toBeUndefined();
+  });
+
+  it("sin resolvedor, la forma manda: un nombre de un megabyte no crea sesión ni evento", async () => {
+    const adv = makeValidAdvertisement();
+    adv.name = "x".repeat(1024 * 1024);
+    await packShareService.handleEnvelope(
+      makeEnvelope(SENDER_PK, "OFFER", "va03-mega", { advertisement: adv })
+    );
+    expect(events.length).toBe(0);
+    expect(packShareService._getReceiveSession("va03-mega")).toBeUndefined();
+  });
+
+  it("gemelo honesto: el nombre que ya es la etiqueta entra idéntico", async () => {
+    packShareService.setOfferLabelResolver((adv) =>
+      adv.id === "pack1" ? "NIDO Essentials" : null
+    );
+    const adv = makeValidAdvertisement();
+    adv.name = "NIDO Essentials";
+    await packShareService.handleEnvelope(
+      makeEnvelope(SENDER_PK, "OFFER", "va03-honesta", { advertisement: adv })
+    );
+    const ev = events.find((e) => e.type === "offer_received");
+    expect(ev?.advertisement.name).toBe("NIDO Essentials");
+    expect(ev?.info.packName).toBe("NIDO Essentials");
   });
 });
