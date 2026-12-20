@@ -14,7 +14,7 @@ describe("voiceNotice: por qué sonó la voz del sistema", () => {
 
   it("Kokoro sonando o Kokoro sin instalar: nada que explicar", () => {
     expect(voiceNoticeKey({ engine: "kokoro", lang: "es" })).toBeNull();
-    for (const reason of ["no-model", "no-native", "no-language", "nothing-to-say", "cancelled"] as const) {
+    for (const reason of ["no-model", "no-native", "no-language", "cancelled"] as const) {
       expect(voiceNoticeKey({ engine: "system", reason, lang: "es" })).toBeNull();
     }
     expect(voiceNoticeKey({ engine: "system", lang: "es" })).toBeNull();
@@ -24,6 +24,9 @@ describe("voiceNotice: por qué sonó la voz del sistema", () => {
     expect(voiceNoticeKey({ engine: "system", reason: "no-memory", lang: "es" })).toBe("noMemory");
     expect(voiceNoticeKey({ engine: "system", reason: "suspended", lang: "es" })).toBe("suspended");
     expect(voiceNoticeKey({ engine: "system", reason: "no-voice", lang: "es" })).toBe("noVoice");
+    // V-12: la voz NIDO no pudo fonemizar el texto (su idioma no
+    // lo trae): ya no cae a la voz del sistema en silencio.
+    expect(voiceNoticeKey({ engine: "system", reason: "nothing-to-say", lang: "es" })).toBe("unreadable");
     for (const reason of ["load-failed", "untrusted", "speak-failed", "kokoro-error", "unloaded"] as const) {
       expect(voiceNoticeKey({ engine: "system", reason, lang: "es" })).toBe("failed");
     }
@@ -40,9 +43,9 @@ describe("voiceNotice: por qué sonó la voz del sistema", () => {
     ["en", en],
     ["es", es],
     ["pt", pt],
-  ] as const)("los cuatro avisos existen en %s, sin raya", (_l, d) => {
+  ] as const)("los cinco avisos existen en %s, sin raya", (_l, d) => {
     const n = (d as { chatScreen: { voiceNotice: Record<string, string> } }).chatScreen.voiceNotice;
-    for (const k of ["noMemory", "suspended", "failed", "noVoice"]) {
+    for (const k of ["noMemory", "suspended", "failed", "noVoice", "unreadable"]) {
       expect(n[k]?.length).toBeGreaterThan(20);
       expect(n[k]).not.toMatch(/—/);
     }

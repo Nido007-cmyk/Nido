@@ -250,7 +250,8 @@
       "noMemory": "Se leyó con la voz del sistema: ahora no había memoria libre para la voz NIDO. Cerrar otras apps ayuda.",
       "suspended": "La voz NIDO falló dos veces, así que lee la voz del sistema hasta que reinicies NIDO.",
       "failed": "La voz NIDO no se pudo abrir esta vez, así que leyó la voz del sistema.",
-      "noVoice": "No tienes la voz NIDO de este idioma, así que leyó la voz del sistema. Puedes descargarla en Voz."
+      "noVoice": "No tienes la voz NIDO de este idioma, así que leyó la voz del sistema. Puedes descargarla en Voz.",
+      "unreadable": "La voz NIDO no pudo leer este texto, puede que por el idioma, así que leyó la voz del sistema."
     }
   },
   "common": {
