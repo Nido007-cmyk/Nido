@@ -20,11 +20,11 @@ safer.
   else ("mi hermano se va a matar", "my brother is going to kill
   himself"), NIDO now treats it as a crisis and answers with the
   crisis help, with your region's crisis line when an installed pack
-  has it. Everyday
-  sayings no longer raise the alarm ("me voy a matar trabajando",
-  "voy a colgar mi mochila", "¿qué es el suicidio?"). Every change is
-  now checked against more than 13,000 test phrases. It still works
-  with words only, on the phone, the same on every phone.
+  has it. Everyday sayings no longer raise the alarm ("me voy a
+  matar trabajando", "voy a colgar mi mochila", "¿qué es el
+  suicidio?"). Every change is now checked against more than 13,000
+  test phrases. It still works with words only, on the phone, the
+  same on every phone.
 - **Large models install.** Models over 2 GB (Gemma 4 E2B) were
   rejected as damaged after the download finished. They are now
   checked correctly, and "Checking the file" shows its progress and
