@@ -12,6 +12,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 const mockRouter = { samples: [] as Array<Record<string, unknown>> };
 const mockMissed = { on: false, rows: [] as Array<Record<string, unknown>>, setCalls: [] as boolean[], copied: [] as string[] };
+const mockSecret = { copied: [] as string[] };
 const mockRejections = { rows: [] as Array<Record<string, unknown>> };
 
 jest.mock("./theme", () => ({
@@ -52,6 +53,14 @@ jest.mock("expo-clipboard", () => ({
     mockMissed.copied.push(v);
   },
 }));
+// P-04: la copia de las frases va por copySecret; el mock de
+// expo-clipboard de arriba queda como testigo de que la vía plana
+// NO se usa.
+jest.mock("../utils/secretClipboard", () => ({
+  copySecret: async (v: string) => {
+    mockSecret.copied.push(v);
+  },
+}));
 jest.mock("../services/missedPhrases", () => {
   const pure = jest.requireActual("../services/missedPhrases.pure") as any;
   return {
@@ -75,6 +84,7 @@ beforeEach(() => {
   mockMissed.rows = [];
   mockMissed.setCalls = [];
   mockMissed.copied = [];
+  mockSecret.copied = [];
   mockRejections.rows = [];
 });
 
@@ -150,7 +160,12 @@ describe("ExecutionTelemetryScreen · 0.1.39 frases no reconocidas (opcional)", 
     await render(<ExecutionTelemetryScreen onClose={() => {}} />);
     expect(await screen.findByText(/avísame del dentista/)).toBeTruthy();
     await fireEvent.press(screen.getByText("executionTelemetry.missed.copy"));
-    await waitFor(() => expect(mockMissed.copied).toEqual(["[tool:create_reminder] avísame del dentista"]));
+    // P-04: la cadena exacta llega a copySecret y la vía plana
+    // (setStringAsync) no se llama: si la pantalla volviera a
+    // Clipboard.setStringAsync, mockSecret quedaría vacío y
+    // mockMissed.copied traería la frase.
+    await waitFor(() => expect(mockSecret.copied).toEqual(["[tool:create_reminder] avísame del dentista"]));
+    expect(mockMissed.copied).toEqual([]);
   });
 
   it("encenderlo lo guarda", async () => {

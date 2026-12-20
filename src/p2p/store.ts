@@ -1347,7 +1347,11 @@ export async function saveMessage(msg: {
 }
 
 /** Conversación con un peer (entrantes + salientes), ordenada por fecha. */
-export async function getConversation(peerPkHex: string, limit = 200): Promise<P2PStoredMessage[]> {
+export async function getConversation(
+  peerPkHex: string,
+  limit = 200,
+  beforeTs?: number,
+): Promise<P2PStoredMessage[]> {
   await migrate();
   // 0.1.46: un mensaje temporal vencido nunca se vuelve a mostrar.
   await purgeExpiredIfDue();
@@ -1357,14 +1361,34 @@ export async function getConversation(peerPkHex: string, limit = 200): Promise<P
   } catch {
     return [];
   }
+  // ESC-M2 (porte de la cura ESC-P2 de PC, PR #118 de Nido008): la
+  // consulta pedía «ORDER BY ts ASC LIMIT 200», es decir, los 200
+  // mensajes MÁS ANTIGUOS: pasados 200, los nuevos dejaban de
+  // aparecer en la conversación para siempre. La página que se
+  // pinta es la reciente: se lee en DESC con desempate por rowid,
+  // se filtra vencidos y se devuelve en ascendente, como siempre.
+  // El cursor beforeTs trae la página anterior (ts < cursor); su
+  // hueco conocido: dos mensajes con el mismo ts en la frontera
+  // pueden saltarse, y se cura con cursor compuesto (ts, rowid)
+  // cuando una superficie pagine de verdad.
   const db = await getMemoryDb();
-  const rows = await db.getAllAsync<P2PMessageRow>(
-    `SELECT ${P2P_MESSAGE_COLS} FROM p2p_messages ` +
-      "WHERE peer_pk = ? ORDER BY ts ASC LIMIT ?",
-    [pk, limit],
-  );
+  const rows =
+    beforeTs === undefined
+      ? await db.getAllAsync<P2PMessageRow>(
+          `SELECT ${P2P_MESSAGE_COLS} FROM p2p_messages ` +
+            "WHERE peer_pk = ? ORDER BY ts DESC, rowid DESC LIMIT ?",
+          [pk, limit],
+        )
+      : await db.getAllAsync<P2PMessageRow>(
+          `SELECT ${P2P_MESSAGE_COLS} FROM p2p_messages ` +
+            "WHERE peer_pk = ? AND ts < ? ORDER BY ts DESC, rowid DESC LIMIT ?",
+          [pk, beforeTs, limit],
+        );
   const now = Date.now();
-  return rows.map(rowToMessage).filter((m) => !isExpired(m, now));
+  return rows
+    .map(rowToMessage)
+    .filter((m) => !isExpired(m, now))
+    .reverse();
 }
 
 /** Bandeja de entrada: mensajes recibidos no leídos. */

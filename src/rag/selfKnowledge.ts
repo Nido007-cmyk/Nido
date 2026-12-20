@@ -582,7 +582,9 @@ const ANSWERS: AnswerTable = {
       "• Friend to friend (new, experimental): if a contact is out of range, a " +
       "message can travel through another contact you both know, sealed so the " +
       "one carrying it can't read or change it. Carrying other people's messages " +
-      "is off unless you turn it on (NIDO › Contacts).\n\n" +
+      "is off unless you turn it on (NIDO › Contacts).\n" +
+      "• Scheduled tasks: I can carry out an instruction on my own at a set " +
+      "time, like summarizing your notes every morning.\n\n" +
       "I ask for confirmation before any sensitive action.",
     es:
       "Esto es lo que puedo hacer. Todo funciona en este dispositivo, sin conexión:\n\n" +
@@ -605,7 +607,9 @@ const ANSWERS: AnswerTable = {
       "• De amigo en amigo (nuevo, experimental): si un contacto no está al " +
       "alcance, un mensaje puede llegarle a través de otro contacto que conozca a " +
       "los dos, en un sobre sellado que quien lo lleva no puede leer ni cambiar. " +
-      "Llevar mensajes de otros está apagado salvo que lo actives (NIDO › Contactos).\n\n" +
+      "Llevar mensajes de otros está apagado salvo que lo actives (NIDO › Contactos).\n" +
+      "• Tareas programadas: puedo llevar a cabo una instrucción por mi " +
+      "cuenta a una hora fijada, como resumirte las notas cada mañana.\n\n" +
       "Pido confirmación antes de cualquier acción sensible.",
     pt:
       "Isto é o que posso fazer. Tudo roda neste dispositivo, offline:\n\n" +
@@ -628,7 +632,9 @@ const ANSWERS: AnswerTable = {
       "• De amigo em amigo (novo, experimental): se um contato não está ao " +
       "alcance, uma mensagem pode chegar por meio de outro contato que conheça " +
       "vocês dois, num envelope selado que quem o leva não pode ler nem alterar. " +
-      "Levar mensagens de outros fica desligado a menos que você ative (NIDO › Contatos).\n\n" +
+      "Levar mensagens de outros fica desligado a menos que você ative (NIDO › Contatos).\n" +
+      "• Tarefas programadas: posso executar uma instrução sozinho em um " +
+      "horário definido, como resumir suas notas toda manhã.\n\n" +
       "Peço confirmação antes de qualquer ação sensível.",
   },
   advantages: {
@@ -736,7 +742,11 @@ const ANSWERS: AnswerTable = {
       "settings control session titles, conversation summaries and how many sessions " +
       "are kept, and you can review or clear everything there.\n" +
       "• Voice: enable voice input in Settings to dictate instead of typing; " +
-      "read-aloud speaks answers back to you.\n" +
+      "read-aloud speaks answers back to you. The Conversation chip in the " +
+      "chat bar talks hands-free, and Kokoro (in Voice settings) gives " +
+      "read-aloud a more natural voice.\n" +
+      "• Maps: open the Maps tab to see your map packs, follow a route and " +
+      "use the compass, all offline.\n" +
       "• Lock: the app asks for your system biometrics or PIN when opened and after " +
       "being in the background for a while, so someone picking up your unlocked " +
       "phone still can't open it.",
@@ -751,8 +761,12 @@ const ANSWERS: AnswerTable = {
       "• Memoria: dime «recuerda que…» y lo guardaré para futuros chats. Los ajustes " +
       "de memoria controlan los títulos de sesión, los resúmenes de conversación y " +
       "cuántas sesiones se guardan, y puedes revisar o borrar todo ahí.\n" +
-      "• Voz: activa la entrada de voz en Ajustes para dictar en vez de escribir; la " +
-      "lectura en voz alta te lee las respuestas.\n" +
+      "• Voz: activa la entrada de voz en Ajustes para dictar en vez de escribir; " +
+      "la lectura en voz alta te lee las respuestas. El chip de Conversación " +
+      "en la barra del chat conversa sin manos, y Kokoro (en los ajustes de " +
+      "Voz) da a la lectura una voz más natural.\n" +
+      "• Mapas: abre la pestaña de Mapas para ver tus packs, seguir una ruta " +
+      "y usar la brújula, todo sin conexión.\n" +
       "• Bloqueo: la app pide tu biometría o PIN del sistema al abrirla y tras " +
       "estar un rato en segundo plano, así alguien con tu teléfono desbloqueado no " +
       "puede abrirla.",
@@ -768,7 +782,11 @@ const ANSWERS: AnswerTable = {
       "ajustes de memória controlam os títulos de sessão, os resumos de conversa e " +
       "quantas sessões são mantidas, e você pode revisar ou apagar tudo lá.\n" +
       "• Voz: ative a entrada de voz em Ajustes para ditar em vez de digitar; a " +
-      "leitura em voz alta lê as respostas para você.\n" +
+      "leitura em voz alta lê as respostas para você. O chip de Conversa na " +
+      "barra do chat conversa sem as mãos, e o Kokoro (nos ajustes de Voz) dá " +
+      "à leitura uma voz mais natural.\n" +
+      "• Mapas: abra a aba de Mapas para ver seus pacotes, seguir uma rota e " +
+      "usar a bússola, tudo offline.\n" +
       "• Bloqueio: o app pede sua biometria ou PIN do sistema ao abrir e depois de " +
       "um tempo em segundo plano, então alguém com seu telefone desbloqueado não " +
       "consegue abri-lo.",

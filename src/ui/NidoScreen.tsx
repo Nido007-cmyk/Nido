@@ -208,6 +208,8 @@ export function NidoScreen({
   const [sessionV5, setSessionV5] = useState(false);
   const [v5Warning, setV5Warning] = useState(false);
   const [messages, setMessages] = useState<P2PStoredMessage[]>([]);
+  /** ESC-M2: página ya asentada por loadConversation (guarda del sondeo de 4 s). */
+  const settledConvRef = useRef<{ pkHex: string; ids: string[] } | null>(null);
   /** Mensajes que llegaron o salieron de amigo en amigo (etiqueta «vía amigos»). */
   const [viaFriends, setViaFriends] = useState<Record<string, "in" | "out">>({});
   const [draft, setDraft] = useState("");
@@ -368,6 +370,25 @@ export function NidoScreen({
         const started = await mRef.current.markConversationSeen(pkHex).catch(() => 0);
         if (started > 0) conv = await getConversation(pkHex);
       }
+      // ESC-M2 (segundo tiempo, porte de PC): el sondeo de 4 s
+      // re-asentaba el estado entero en cada vuelta — array nuevo a
+      // setMessages y relayFlags reparseando las banderas — aunque
+      // la página no hubiera cambiado: la conversación se repintaba
+      // sin parar. Si los ids leídos son los de la página asentada
+      // (mismo peer, misma longitud, mismo orden), no hay nada que
+      // pintar y se sale sin tocar el estado; si difieren, se
+      // asienta la ref y se sigue el camino de siempre.
+      const settled = settledConvRef.current;
+      const pageIds = conv.map((m) => m.id);
+      if (
+        settled !== null &&
+        settled.pkHex === pkHex &&
+        settled.ids.length === pageIds.length &&
+        settled.ids.every((id, i) => id === pageIds[i])
+      ) {
+        return;
+      }
+      settledConvRef.current = { pkHex, ids: pageIds };
       setMessages(conv);
       setViaFriends(await relayFlags(conv.map((m) => m.id)).catch(() => ({})));
       // Temporizador (puede haberlo adoptado de un mensaje del contacto) y

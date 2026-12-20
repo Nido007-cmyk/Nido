@@ -268,6 +268,61 @@ describe("p2p/store: getConversation", () => {
     await expect(getConversation("zzz")).resolves.toEqual([]);
   });
 
+  it("ESC-M2: pasados 200 mensajes devuelve la página más reciente, en orden ascendente", async () => {
+    const kp = generateIdentity();
+    const peer = toHex(generateIdentity().publicKey);
+    await saveIdentity(kp.publicKey, kp.secretKey, "Yo");
+    // 205 mensajes con ts creciente: la página por defecto (200)
+    // tiene que ser la de los ts 6..205, no la de los 1..200 que
+    // devolvía el «ORDER BY ts ASC LIMIT 200» anterior.
+    for (let i = 1; i <= 205; i++) {
+      await saveMessage({
+        id: `m${i}`,
+        dir: i % 2 === 0 ? "in" : "out",
+        peerPk: peer,
+        type: "chat",
+        text: `mensaje ${i}`,
+        status: "read",
+        ts: i,
+      });
+    }
+    const page = await getConversation(peer);
+    expect(page).toHaveLength(200);
+    expect(page[0].id).toBe("m6");
+    expect(page[page.length - 1].id).toBe("m205");
+    // El orden de pintado se conserva: ascendente por ts.
+    const tss = page.map((m) => m.ts);
+    expect(tss).toEqual([...tss].sort((a, b) => a - b));
+  });
+
+  it("ESC-M2: el cursor beforeTs devuelve la página anterior", async () => {
+    const kp = generateIdentity();
+    const peer = toHex(generateIdentity().publicKey);
+    await saveIdentity(kp.publicKey, kp.secretKey, "Yo");
+    for (let i = 1; i <= 30; i++) {
+      await saveMessage({
+        id: `p${i}`,
+        dir: "in",
+        peerPk: peer,
+        type: "chat",
+        text: `mensaje ${i}`,
+        status: "read",
+        ts: i * 10,
+      });
+    }
+    const recent = await getConversation(peer, 10);
+    expect(recent.map((m) => m.id)).toEqual([
+      "p21", "p22", "p23", "p24", "p25", "p26", "p27", "p28", "p29", "p30",
+    ]);
+    const older = await getConversation(peer, 10, recent[0].ts);
+    expect(older.map((m) => m.id)).toEqual([
+      "p11", "p12", "p13", "p14", "p15", "p16", "p17", "p18", "p19", "p20",
+    ]);
+    const oldest = await getConversation(peer, 10, older[0].ts);
+    expect(oldest.map((m) => m.id)).toEqual([
+      "p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10",
+    ]);
+  });
 });
 
 describe("p2p/store: cache anti-replay de nonces de HELLO (R4)", () => {

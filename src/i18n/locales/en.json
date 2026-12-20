@@ -1524,7 +1524,7 @@
     "keyTitle": "Your encryption key",
     "restoreWithKeyButton": "Restore with the backup's key",
     "restoreWithKeyTitle": "Restore a backup from another phone",
-    "restoreWithKeyBody": "Use this when the backup was made on another phone, on an earlier install, or before you rotated your key. Paste the key you saved when you created that backup, then choose the file. This replaces your current chats, notes, documents and knowledge; settings, your NIDO-to-NIDO identity and downloaded packs do not travel in a backup.",
+    "restoreWithKeyBody": "Use this when the backup was made on another phone, on an earlier install, or before you rotated your key. Paste the key you saved when you created that backup, then choose the file. This replaces your current chats, notes, documents and knowledge; settings, your NIDO-to-NIDO identity and downloaded packs do not travel in a backup. When it finishes, you will need to pair your NIDO contacts again on this phone.",
     "keyPlaceholder": "Backup key (64 characters)",
     "keyInvalid": "The key must be 64 characters, using only 0–9 and a–f.",
     "chooseFile": "Choose file",
@@ -1838,6 +1838,7 @@
     "errGeneric": "Couldn't complete it. Nothing was changed.",
     "lockSubtitle": "Your data is protected by the security chip. Unlock with your PIN, pattern or fingerprint.",
     "keyInvalidated": "Android invalidated NIDO's security key (usually because the screen lock was removed). Your data can't be opened without a backup.",
+    "keyUnusable": "NIDO's security key can no longer be read on this device (the chip key is missing or the wrapped key file is damaged). Your data can't be opened without a backup.",
     "promptVerify": "Confirm once more to verify the protection",
     "errUnsupported": "Hardware protection requires Android 11 or later.",
     "rewrapProtect": "Confirm to protect the new key",
@@ -1915,7 +1916,7 @@
             "title": "Talk to NIDO",
             "what": "Chat like you would with anyone. Greetings and small talk get an instant answer.",
             "steps": [
-              "With an empty chat you'll see four ideas to start with: tapping one types it into the box, and you send it.",
+              "With an empty chat you'll see six ideas to start with: tapping one types it into the box, and you send it.",
               "The “$t(chatScreen.home.guideLead)” link below opens this guide."
             ],
             "examples": [
@@ -1939,7 +1940,7 @@
             "examples": [
               "what is the emergency number in Mexico?"
             ],
-            "tip": "Without the Local pack (in the $t(tabs.library), about 0.4 MB) the tab can't show your country's numbers. And if you ever type an emergency in the chat, even with no packs NIDO answers with a fixed safety text: it doesn't make an answer up."
+            "tip": "The Local pack comes inside the app, so the tab can show your country's numbers from the first day, with no download. And if you ever type an emergency in the chat, even with no packs NIDO answers with a fixed safety text: it doesn't make an answer up."
           },
           {
             "id": "cpr",
@@ -1983,6 +1984,18 @@
               "what reminders do I have"
             ],
             "tip": "Say when: “tomorrow”, “on Friday”, “in 30 minutes”. If you don't, NIDO asks."
+          },
+          {
+            "id": "scheduledTasks",
+            "title": "Scheduled tasks",
+            "what": "A scheduled task is an instruction NIDO carries out on its own at a set time, like a summary of your notes every morning. Tasks run while NIDO is open; if it is closed at that time, your phone shows a notice and the task runs when you open the app. A task uses only the safe tools: it can read your notes, your calendar and your NIDO inbox, and save notes. It can never send messages, call, pair or open other apps, and it confirms nothing in your name.",
+            "steps": [
+              "Open $t(tabs.settings) and, in the $t(settingsGroups.assistant) group, open the “$t(scheduledTasks.title)” section.",
+              "Tap “$t(scheduledTasks.add)” and write a name, what the agent should do, the time (24 h) and the days of the week; then tap “$t(scheduledTasks.save)”.",
+              "On the card you see each task with its next run and the result of the last one. You can have up to 10 tasks.",
+              "The switch on a task pauses it without deleting it; the delete button asks first and removes the task with its history."
+            ],
+            "tip": "If a task's notice can't be scheduled, NIDO tells you on the spot and the task stays saved: check the notifications permission and turn the task on again."
           },
           {
             "id": "notes",
@@ -2127,7 +2140,7 @@
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → “$t(multilingual.title)” → $t(multilingual.turnOn) (downloads a 132 MB model, once).",
               "Wait for “Preparing search”: you can keep chatting meanwhile.",
-              "Optional: download “Wikipedia Vital (multilingual search)”, about 156 MB."
+              "Optional: download “Wikipedia Vital (multilingual search)”, about 164 MB."
             ],
             "tip": "New installs in Spanish or Portuguese have it on from the start."
           },
@@ -2211,7 +2224,9 @@
               "To dictate without depending on the phone: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.whisperLabel) → download the model (about 148 MB, only once).",
               "With Whisper, tap the microphone, speak and tap it again when you finish (or wait 30 seconds): you will see “$t(voiceInputAlert.transcribingLabel)” and the text appears in the box. The audio is deleted afterwards.",
               "To hear answers: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.readAloudLabel).",
-              "Under each answer, “$t(chatScreen.listen)” reads it aloud; tap it again to stop."
+              "Under each answer, “$t(chatScreen.listen)” reads it aloud; tap it again to stop.",
+              "For a spoken conversation, tap the “$t(chatScreen.handsFree.chip)” chip in the chat bar: NIDO listens, answers out loud and listens again, without you touching the screen. Say “stop”, or tap “$t(chatScreen.handsFree.end)”, to end it.",
+              "For a more natural reading voice, in that same Voice section download “$t(voiceSettings.kokoroLabel)” (about 177 MB, plus the voice for your language): with both downloaded, read-aloud uses Kokoro first; if it does not fit in memory at that moment, the system voice reads."
             ],
             "tip": "Needs microphone permission. With Whisper downloaded, dictation works on any phone and without internet; if it does not fit in memory at that moment or fails, the Android recognizer takes over."
           },
@@ -2297,7 +2312,7 @@
               "The yellow badge says how much conversation memory the model runs with right now (for example, 1024 of 2048 tokens). If you close other apps and memory frees up, it can turn green.",
               "“$t(modelSetupScreen.benchTitle)” measures the loaded model three times: it shows the reading and writing speed with their range, and how long it took to load.",
               "The first time the assistant uses its tools (reminders, memory, notes) with a model, NIDO saves on the phone its reading of the app's fixed instructions (never your memory or your conversations). The next time you open the app, those requests start answering sooner. Erasing everything and the panic button delete it.",
-              "On phones with 8 GB or more, “$t(settings.specTitle)” uses Qwen2.5-0.5B as a draft for Qwen2.5-7B: the big model decides every token, and speed goes up mostly on lists and numbers. In $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). $t(modelSetupScreen.sections.telemetry) shows how many draft tokens were accepted."
+              "On phones with 8 GB or more, the “$t(settings.specTitle)” switch (off by default) uses Qwen2.5-0.5B as a draft for Qwen2.5-7B: the big model decides every token, and speed goes up mostly on lists and numbers. In $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). $t(modelSetupScreen.sections.telemetry) shows how many draft tokens were accepted."
             ],
             "tip": "If answers take too long or the app closes, try a smaller model."
           },
