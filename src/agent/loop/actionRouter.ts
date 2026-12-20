@@ -545,11 +545,23 @@ export function hasImpossibleWhen(text: string): boolean {
   // 0.1.99 (T-33): la desnuda sin «de» («31 abr», «30 feb»)
   // avisa igual en la rama día-primero; la frontera tras el
   // mes ya la exigía el patrón.
-  const re = new RegExp(`(?<![\\d])(\\d{1,2})\\s+(?:de\\s+)?(${MONTH_WORD})(?![\\p{L}])|(?<![\\p{L}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)`, "giu");
+  // I-06: con el año escrito, febrero manda por su calendario:
+  // el 29 solo existe en bisiesto. La tabla daba 29 siempre, así
+  // que «29 de febrero de 2027» pasaba esta puerta y el extractor
+  // devolvía null en silencio, sin el aviso honesto que «31 de
+  // febrero» sí levanta en las dos vías (recordatorio y
+  // calendario comparten esta función). Sin año escrito no se
+  // marca: el extractor rueda al próximo 29 real.
+  const re = new RegExp(`(?<![\\d])(\\d{1,2})\\s+(?:de\\s+)?(${MONTH_WORD})(?![\\p{L}])(?:\\s+(?:de\\s+|del\\s+)?(\\d{4})(?!\\d))?|(?<![\\p{L}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:,?\\s+(?:de\\s+|of\\s+)?(\\d{4})(?!\\d))?`, "giu");
   for (const m of text.matchAll(re)) {
-    const day = Number(m[1] ?? m[4]);
-    const month = (m[2] ?? m[3]) as string;
-    const max = MONTH_DAYS.find(([r]) => r.test(month))?.[1] ?? 31;
+    const day = Number(m[1] ?? m[5]);
+    const month = (m[2] ?? m[4]) as string;
+    const yearRaw = m[3] ?? m[6];
+    let max = MONTH_DAYS.find(([r]) => r.test(month))?.[1] ?? 31;
+    if (yearRaw && /^(?:febrero|february|fevereiro|feb|fev)$/i.test(month)) {
+      const y = Number(yearRaw);
+      max = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28;
+    }
     if (day < 1 || day > max) return true;
   }
   if (/(?<![\p{L}])(?:el\s+(?:d[ií]a\s+)?|on\s+the\s+|(?:no\s+)?dia\s+)(?:3[2-9]|[4-9]\d|0)(?!\d)/iu.test(text)) return true;

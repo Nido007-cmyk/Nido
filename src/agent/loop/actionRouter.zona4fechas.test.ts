@@ -185,14 +185,15 @@ describe("Declaración T-28 · el router NO comparte el defecto de Date.parse (h
     expect(extractReminderAction(t, now)).toBeNull();
     expect(reminderInvalidWhen(t, now)).toBe(true);
   });
-  it("«el 29 de febrero de 2027» tampoco se crea corrido al 1 de marzo (sin aviso: es el m-18 declarado, fuera del encargo)", () => {
+  it("«el 29 de febrero de 2027» no se crea corrido al 1 de marzo y avisa (I-06 cierra el m-18 declarado)", () => {
     expect(parseReminderDateTime("el 29 de febrero de 2027", now)).toBeNull();
-    // Sin aviso (m-18, declarado fuera del encargo de T-02 e idéntico
-    // a la 0.1.98), pero la fecha NO se inventa: el aviso nace sin
-    // fecha (dueAt null, se pregunta para cuándo), nunca el 1 de
-    // marzo normalizado.
-    const r = extractReminderAction("recuérdame el 29 de febrero de 2027 comprar pan", now);
-    expect(r?.dueAt).toBeNull();
+    // Hasta I-06 esto era el m-18 declarado fuera del encargo de
+    // T-02: no se creaba nada pero tampoco avisaba. Con la puerta
+    // consciente del año, la fecha imposible con año escrito
+    // recibe el mismo aviso honesto que «30 de febrero de 2027»:
+    // no se crea y reminderInvalidWhen lo dice.
+    expect(extractReminderAction("recuérdame el 29 de febrero de 2027 comprar pan", now)).toBeNull();
+    expect(reminderInvalidWhen("recuérdame el 29 de febrero de 2027 comprar pan", now)).toBe(true);
   });
   it("en calendario: la imposible con año no crea el evento en la fecha corrida", () => {
     const a = extractToolAction("agenda una cita el 30/2/2027 a las 10", now);
