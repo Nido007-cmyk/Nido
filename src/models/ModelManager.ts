@@ -1269,9 +1269,10 @@ export class ModelManager {
         sha256: asset.sha256,
         bytesWritten: lastBytesWritten,
       });
-      // SP2-D02-N2: pausing releases the storage reservation; the
-      // next attempt re-registers it when it starts.
-      downloadsOwningFile.delete(asset.id);
+      // SP2-D02-N2 reconciliado con D-04: esta salida deja la
+      // descarga pausada y reanudable (hay token), así que la
+      // reserva se conserva; ver la nota en la rama de
+      // estancamiento.
         await persistResumeToken(downloadResumable);
       auditFail(failure.detail ?? failure.code, lastBytesWritten);
       throw failure;
