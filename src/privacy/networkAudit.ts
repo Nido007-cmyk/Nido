@@ -18,6 +18,13 @@
  * - Entries are append-only and never contain user content — only the URL
  *   host/path, byte counts, timestamps and outcome. The full URL is
  *   truncated to host + path (no query strings, which could carry tokens).
+ * - The endpoint recorded is the one the app REQUESTED (D-12). The HTTP
+ *   library may follow a redirect to a delivery server (Hugging Face
+ *   hands large files to a signed CDN address); that hop happens inside
+ *   the library, the app never sees the address the transfer lands on,
+ *   and it is not recorded. This log is a record of what the app asked
+ *   for, and PRIVACY.md says exactly that — nobody should read it as
+ *   the address that served the bytes.
  * - Persisted in the app's encrypted database (SQLCipher, table
  *   `network_audit`, newest 500 rows) so it survives restarts. The audit of
  *   2026-10-29 found the earlier comment promised a JSONL file that was never
@@ -55,7 +62,9 @@ export interface NetworkAuditEntry {
   /** ISO timestamp of the event. */
   ts: string;
   kind: NetworkEventKind;
-  /** Host + path only, e.g. "huggingface.co/bartowski/.../model.gguf". No query strings. */
+  /** Host + path only, e.g. "huggingface.co/bartowski/.../model.gguf". No query strings.
+   * The REQUESTED endpoint: a redirect the library follows to a delivery
+   * server is not visible to the app and is not recorded (see header). */
   endpoint: string;
   /** Catalog asset id being fetched ("" if not a catalog asset). */
   assetId: string;
