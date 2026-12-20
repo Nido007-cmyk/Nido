@@ -9,7 +9,7 @@ The list covers every package that `package-lock.json` does not mark as developm
 
 AI models are not part of the app: they are downloaded separately and keep their own licenses. Two of NIDO's own knowledge packs ship inside the APK since 0.1.95 (NIDO Essentials and NIDO Local, CC BY 4.0); the other packs are downloaded separately. All of them keep their own licenses (see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher, ONNX Runtime and their dependencies) do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as `android-runtime-dependencies.txt` (see below).
 
-Source: `package-lock.json sha256:521c390c751a` · 593 packages.
+Source: `package-lock.json sha256:664d15b6b223` · 593 packages.
 
 ## License elections
 
@@ -358,7 +358,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | html-parse-stringify | 4.0.1 | MIT |
 | http-errors | 2.0.1 | MIT |
 | https-proxy-agent | 7.0.6 | MIT |
-| i18next | 27.2.11 | MIT |
+| i18next | 27.2.13 | MIT |
 | ieee754 | 1.2.1 | BSD-3-Clause |
 | ignore | 5.3.2 | MIT |
 | imurmurhash | 0.1.4 | MIT |
@@ -9895,7 +9895,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### i18next@27.2.11 — LICENSE
+### i18next@27.2.13 — LICENSE
 
 ```text
 The MIT License (MIT)
