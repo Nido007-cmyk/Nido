@@ -325,6 +325,7 @@ vi.mock("../privacy/networkAudit", () => ({
 
 import {
   ModelManager,
+  measureUsedBytes,
   stagingPathFor,
   resumeTokenPathFor,
   resetInstallReconcileForTests,
@@ -994,6 +995,27 @@ describe("insufficient storage", () => {
     expect((await mgr.statusOf(good)).present).toBe(true);
     // …and the failed asset left no staging behind.
     expect(files.has(stagingPathFor(bad))).toBe(false);
+  });
+});
+
+describe("storage accounting (D-10)", () => {
+  it("measureUsedBytes counts map packs and other downloads' staging, and honors the exclusions", async () => {
+    const mine = makeAsset("dl-used-mine", 4096);
+    const other = makeAsset("dl-used-other", 4096);
+    files.set(finalPath("dl-used-mine"), new Uint8Array(700));
+    files.set(stagingPathFor(mine), new Uint8Array(800));
+    files.set(stagingPathFor(other), new Uint8Array(500));
+    files.set(`${DOC}corpus/pack.sqlite`, new Uint8Array(200));
+    files.set(`${DOC}SQLite/nido.db`, new Uint8Array(300));
+    files.set(`${DOC}maps/map-test.mbtiles`, new Uint8Array(400));
+    const used = await measureUsedBytes(new Set([finalPath("dl-used-mine"), stagingPathFor(mine)]));
+    // 200 (corpus) + 300 (SQLite) + 400 (maps: D-10 — a downloaded
+    // map pack is real usage toward the same budget) + 500 (the
+    // OTHER download's staging is real bytes on disk: it counts
+    // once here, and only its remainder enters via reservedBytes).
+    // This download's own final file (700) and staging (800) are
+    // excluded by the caller's set.
+    expect(used).toBe(1400);
   });
 });
 

@@ -137,10 +137,20 @@ function dlog(assetId: string, message: string): void {
 const downloadsOwningFile = new Map<string, CatalogModel>();
 
 // Everything NIDO stores that counts toward the 50GB budget.
-const STORAGE_DIRS = ["models/", "corpus/", "SQLite/"];
+// D-10: "maps/" was missing — a downloaded map pack (the Tucson
+// pack is ~266 MB) counted zero toward the budget it shares with
+// the models.
+const STORAGE_DIRS = ["models/", "corpus/", "SQLite/", "maps/"];
 
-/** Bytes used by NIDO's offline assets, not counting the partial files of the given paths. */
-async function measureUsedBytes(excludePaths: Set<string>): Promise<number> {
+/**
+ * Bytes used by NIDO's offline assets, not counting the files at
+ * the given paths. The staging files of OTHER downloads are NOT
+ * excluded by the caller: they are real bytes on disk and count
+ * here exactly once — the storage check charges each of those
+ * downloads only its remaining bytes on top (D-04), never the
+ * same byte twice. Exported for the storage-accounting tests.
+ */
+export async function measureUsedBytes(excludePaths: Set<string>): Promise<number> {
   let total = 0;
   for (const dir of STORAGE_DIRS) {
     const dirPath = `${FileSystem.documentDirectory}${dir}`;
