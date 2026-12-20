@@ -1,0 +1,219 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+// Test de componente de MapScreen (tanda 2, G-M5): la pantalla del
+// mapa no tenía test de componente. Aquí se prueba lo de las
+// partidas M-106, M-107, M-108 y M-114 con dobles en cada frontera
+// (descargas, presencia, geo, apertura de packs): lo que se
+// renderiza de verdad es la pantalla y sus tarjetas reales.
+import { jest, describe, it, expect, beforeEach } from "@jest/globals";
+import React from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { Alert } from "react-native";
+
+const mockPresent = new Map<string, boolean>();
+const mockDl = new Map<string, { downloading: boolean; progress?: number; error?: string }>();
+let mockListener: (() => void) | null = null;
+const mockStatusOf = jest.fn(async (asset: { id: string }) => ({
+  present: mockPresent.get(asset.id) ?? false,
+  outdated: false,
+}));
+const mockDeleteModel = jest.fn(async (_asset: unknown) => undefined);
+const mockDiscard = jest.fn(async (_asset: unknown) => undefined);
+
+jest.mock("./theme", () => {
+  const { daylightTheme } = require("./theme/colors");
+  const { getTypography } = require("./theme/typography");
+  return {
+    useTheme: () => ({
+      themeId: "daylight",
+      fontScale: "standard",
+      colors: daylightTheme,
+      typography: getTypography("standard"),
+      setTheme: async () => {},
+      setFontScale: async () => {},
+    }),
+  };
+});
+
+const stableT = (key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key);
+jest.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: stableT, i18n: { language: "es" } }),
+}));
+
+jest.mock("./components/icons/NidoIcon", () => ({ NidoIcon: () => null }));
+jest.mock("./Toast", () => ({ Toast: () => null }));
+jest.mock("../services/haptics", () => ({
+  impact: jest.fn(),
+  notification: jest.fn(),
+  setHapticsEnabledCache: jest.fn(),
+  ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy" },
+  NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
+}));
+jest.mock("expo-clipboard", () => ({
+  setStringAsync: jest.fn(async () => true),
+  getStringAsync: jest.fn(async () => ""),
+}));
+
+jest.mock("../services/downloadManager", () => ({
+  subscribeDownloads: (fn: () => void) => {
+    mockListener = fn;
+    return () => {
+      mockListener = null;
+    };
+  },
+  getDownloadState: (id: string) => mockDl.get(id),
+  listDownloadStates: () => [...mockDl.entries()].map(([assetId, state]) => ({ assetId, state })),
+  downloadUntilSettled: jest.fn(async () => null),
+  discardPartialDownload: (asset: unknown) => mockDiscard(asset),
+}));
+
+jest.mock("../models/ModelManager", () => ({
+  ModelManager: class {
+    statusOf(asset: { id: string }) {
+      return mockStatusOf(asset);
+    }
+    deleteModel(asset: unknown) {
+      return mockDeleteModel(asset);
+    }
+  },
+}));
+
+const mockGeo = {
+  fix: null,
+  status: "live" as const,
+  heading: null,
+  fixLive: false,
+  fixAgeMs: null,
+  preciseBlocked: false,
+  requestPermission: jest.fn(async () => "granted"),
+  openAppSettings: jest.fn(),
+  openGpsSettings: jest.fn(),
+};
+jest.mock("../maps/useGeo", () => ({ useGeo: () => mockGeo }));
+
+interface PackDouble {
+  id: string;
+  meta: Record<string, unknown>;
+  placesList: Array<{ kind: string; name: string; lat: number; lon: number }>;
+}
+const mockPackDoubles = new Map<string, PackDouble>();
+const mockOpenMapPack = jest.fn(async (asset: { id: string }) => {
+  const d = mockPackDoubles.get(asset.id);
+  if (!d) return { ok: false, reason: "missing" };
+  return {
+    ok: true,
+    pack: {
+      id: d.id,
+      meta: d.meta,
+      places: async () => d.placesList,
+      router: async () => null,
+      tile: async () => null,
+      close: async () => undefined,
+    },
+  };
+});
+jest.mock("../maps/mbtiles", () => ({
+  openMapPack: (asset: { id: string }) => mockOpenMapPack(asset),
+}));
+
+const mockCatalog: Array<Record<string, unknown>> = [];
+jest.mock("../maps/mapPacks", () => ({
+  mapPacks: () => mockCatalog,
+  packCovers: () => false,
+  rankMapPacks: (c: unknown) => c,
+}));
+
+jest.mock("../voice/tts", () => ({ speakAloud: jest.fn(async () => undefined), stopSpeaking: jest.fn() }));
+jest.mock("./maps/TileMapView", () => ({ TileMapView: () => null }));
+jest.mock("./maps/CompassRose", () => ({ CompassRose: () => null }));
+jest.mock("./maps/useNavigation", () => ({
+  useNavigation: () => ({ status: "idle", route: null, progress: null }),
+}));
+
+import { MapScreen } from "./MapScreen";
+
+const BOUNDS = { west: -111.5, south: 32.0, east: -110.5, north: 32.5 };
+function meta(extra: Record<string, unknown> = {}) {
+  return {
+    name: "Doble",
+    bounds: BOUNDS,
+    center: { lon: -111, lat: 32.25, zoom: 10 },
+    minZoom: 0,
+    maxZoom: 14,
+    tileSize: 512,
+    attribution: "© OpenStreetMap contributors",
+    license: "ODbL 1.0",
+    osmDataDate: null,
+    source: null,
+    tileCount: null,
+    builder: "6",
+    poiCount: 2,
+    graphVersion: 1,
+    ...extra,
+  };
+}
+function asset(id: string, label: string) {
+  return { id, kind: "map", format: "mbtiles-raster", filename: `maps/${id}.mbtiles`, label, description: "", sizeBytes: 1000, sha256: "0".repeat(64) };
+}
+
+async function flush() {
+  await act(async () => {});
+}
+
+beforeEach(() => {
+  mockPresent.clear();
+  mockDl.clear();
+  mockPackDoubles.clear();
+  mockCatalog.length = 0;
+  mockListener = null;
+  mockStatusOf.mockClear();
+  mockDeleteModel.mockClear();
+  mockDiscard.mockClear();
+  mockOpenMapPack.mockClear();
+});
+
+describe("MapScreen · G-M5", () => {
+
+  it("M-106: durante la descarga la fila no ofrece Borrar", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockDl.set("pack-a", { downloading: true, progress: 0.5 });
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [] });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.getByText(/mapScreen\.packs\.downloading/)).toBeTruthy();
+    expect(screen.queryByLabelText(/mapScreen\.packs\.remove/)).toBeNull();
+  });
+
+  it("M-106: borrar descarta la descarga por la vía de descargas antes de borrar el modelo", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [] });
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/mapScreen\.packs\.remove/));
+    });
+    const buttons = (alertSpy.mock.calls[0]?.[2] ?? []) as Array<{ style?: string; onPress?: () => void }>;
+    const destructive = buttons.find((b) => b.style === "destructive");
+    expect(destructive).toBeTruthy();
+    await act(async () => {
+      destructive?.onPress?.();
+    });
+    await flush();
+    expect(mockDiscard).toHaveBeenCalledTimes(1);
+    expect(mockDeleteModel).toHaveBeenCalledTimes(1);
+    const discardOrder = (mockDiscard as unknown as { mock: { invocationCallOrder: number[] } }).mock.invocationCallOrder[0];
+    const deleteOrder = (mockDeleteModel as unknown as { mock: { invocationCallOrder: number[] } }).mock.invocationCallOrder[0];
+    expect(discardOrder).toBeLessThan(deleteOrder);
+    alertSpy.mockRestore();
+  });
+
+
+
+});

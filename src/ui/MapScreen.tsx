@@ -17,7 +17,7 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmShadows, calmSpacing } from "./theme/calm";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
-import { downloadUntilSettled, getDownloadState, subscribeDownloads } from "../services/downloadManager";
+import { discardPartialDownload, downloadUntilSettled, getDownloadState, subscribeDownloads } from "../services/downloadManager";
 import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
 import { catalogDescription } from "../models/catalogDescription";
@@ -215,6 +215,12 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         setOpen({ kind: "none" });
       }
       if (selectedId === asset.id) setSelectedId(null);
+      // M-106: por la vía de descargas (la de G-D5): cancelar la
+      // descarga del asset y descartar su parcial ANTES de borrar,
+      // también cuando la descarga la lanzó otra pantalla. Sin esto,
+      // la descarga huérfana seguía hasta el final y acababa en
+      // sizeMismatch sobre un pack ya borrado.
+      await discardPartialDownload(asset);
       await modelManager.deleteModel(asset);
       await refreshPresence();
       setToast(t("mapScreen.packs.removed"));
@@ -514,9 +520,11 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
                           <Text style={styles.actionText}>{t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
                         </Pressable>
                       ) : null}
-                      <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
-                        <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
-                      </Pressable>
+                      {dl?.downloading ? null : (
+                        <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
+                          <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
+                        </Pressable>
+                      )}
                     </>
                   ) : dl?.downloading ? null : (
                     <Pressable
