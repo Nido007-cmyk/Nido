@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   extractReminderAction,
+  hasExplicitPastDate,
   hasImpossibleWhen,
   parseReminderDateTime,
   reminderInvalidWhen,
@@ -93,6 +94,35 @@ describe("A-M1 · meses abreviados en recordatorios y calendario (la tabla del j
     // Calendario: la misma puerta marca el evento como cuándo inválido.
     const a = extractToolAction("agenda una cita el 29 de febrero de 2027 a las 10", now);
     if (a?.kind === "calendarCreate") expect(a.invalidWhen).toBe(true);
+  });
+
+  it("I-07: la fecha explícita ya pasada se dice y no se crea en otra fecha, en las dos vías", () => {
+    for (const t of [
+      "recuérdame ayer a las 9 comprar pan",
+      "remind me yesterday at 9 to buy bread",
+      "lembre-me ontem às 9 de comprar pão",
+      "recuérdame el lunes pasado a las 9 comprar pan",
+      "remind me last monday at 9 to buy bread",
+      "recuérdame el 15 de marzo de 2020 comprar pan",
+      "recuérdame el 15/3/2020 comprar pan",
+    ]) {
+      expect(hasExplicitPastDate(t, now), t).toBe(true);
+      expect(reminderInvalidWhen(t, now), t).toBe(true);
+      expect(extractReminderAction(t, now), t).toBeNull();
+    }
+    for (const t of ["crea un evento ayer a las 9", "crea un evento el 15 de marzo de 2020 a las 9"]) {
+      const a = extractToolAction(t, now);
+      if (a?.kind === "calendarCreate") expect(a.invalidWhen, t).toBe(true);
+    }
+  });
+  it("I-07 (controles): «ayer» como contenido no marca, y el futuro explícito crea", () => {
+    const r = extractReminderAction("recuérdame mañana a las 9 que ayer fue su cumpleaños", now);
+    expect(r).not.toBeNull();
+    expect(ymd(r?.dueAt)).toEqual([2026, 10, 15, 9, 0]);
+    expect(reminderInvalidWhen("recuérdame mañana a las 9 que ayer fue su cumpleaños", now)).toBe(false);
+    expect(extractReminderAction("recuérdame el lunes a las 9 comprar pan", now)).not.toBeNull();
+    expect(extractReminderAction("recuérdame el 15 de marzo de 2027 comprar pan", now)).not.toBeNull();
+    expect(hasExplicitPastDate("recuérdame pasado mañana comprar pan", now)).toBe(false);
   });
   it("calendario: «el 15 de ene» crea el evento ESE día, no mañana con la fecha en el título", () => {
     const a = extractToolAction("agenda una cita el 15 de ene a las 10", now);

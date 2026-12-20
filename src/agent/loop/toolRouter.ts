@@ -32,6 +32,7 @@ import {
   extractCalcAction,
   extractReminderAction,
   extractTimerAction,
+  hasExplicitPastDate,
   hasImpossibleWhen,
   parseReminderDateTime,
   reminderMissingText,
@@ -1579,7 +1580,7 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     }
     // «el 31 de febrero a las 10», «mañana a las 25»: antes se creaba hoy a
     // las 10 o se preguntaba «¿para cuándo?» con la hora en el título.
-    const invalidWhen = hasImpossibleWhen(rest);
+    const invalidWhen = hasImpossibleWhen(rest) || hasExplicitPastDate(rest, now);
     const start = invalidWhen ? null : parseReminderDateTime(rest, now);
     // Pruebas adversarias del 2026-11-03: «agenda una cita con el
     // dentista» titulaba el evento «el dentista». El sustantivo de la cita
