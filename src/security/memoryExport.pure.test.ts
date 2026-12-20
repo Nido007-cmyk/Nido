@@ -21,7 +21,7 @@ const base = (): MemoryExportV1 => ({
   facts: [{ content: "x", category: "general", confidence: 1, source: "user", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z" }],
   people: [{ name: "Ana", relationship: null, notes: null, updatedAt: "2026-01-01T00:00:00Z" }],
   notes: [{ title: "t", body: "", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z" }],
-  reminders: [{ text: "r", dueAt: "2026-02-01T09:00:00Z", repeat: "month", createdAt: "2026-01-01T00:00:00Z" }],
+  reminders: [{ text: "r", dueAt: "2026-02-01T09:00:00.000Z", repeat: "month", createdAt: "2026-01-01T00:00:00Z" }],
   preferences: [{ key: "k", value: "v", updatedAt: "2026-01-01T00:00:00Z" }],
   dailyLog: [{ day: "2026-01-01", entry: "e", createdAt: "2026-01-01T00:00:00Z" }],
 });
@@ -71,6 +71,34 @@ describe("parseMemoryExport", () => {
     ["a note title too long", { notes: [{ ...base().notes[0], title: "x".repeat(1001) }] }],
   ])("refuses the whole file for %s", (_name, patch) => {
     expect(code(() => parseMemoryExport(bytes({ ...base(), ...patch })))).toBe("invalid");
+  });
+});
+
+describe("S10: el dueAt importado se canonicaliza al instante que dice", () => {
+  it("una forma con offset se guarda como el mismo instante en la forma de la app", () => {
+    const m = parseMemoryExport(bytes({ ...base(), reminders: [{ ...base().reminders[0], dueAt: "2026-02-01T09:00:00-07:00" }] }));
+    expect(m.reminders[0].dueAt).toBe("2026-02-01T16:00:00.000Z");
+    expect(Date.parse(m.reminders[0].dueAt!)).toBe(Date.parse("2026-02-01T09:00:00-07:00"));
+  });
+
+  it("la comparación de texto de getDueReminders ya no vence horas antes", () => {
+    const m = parseMemoryExport(bytes({ ...base(), reminders: [{ ...base().reminders[0], dueAt: "2026-02-01T09:00:00-07:00" }] }));
+    const due = m.reminders[0].dueAt!;
+    // A las 12:00Z el aviso de las 16:00Z aún no vence; con la forma
+    // cruda, «…T09:00…-07:00» <= «…T12:00….000Z» salía que sí.
+    expect(due <= "2026-02-01T12:00:00.000Z").toBe(false);
+    expect(due <= "2026-02-01T17:00:00.000Z").toBe(true);
+  });
+
+  it("importado el caso de la auditoría, se programa: el disparador es ese instante y es finito", async () => {
+    const { toNativeTrigger } = await import("../../modules/nido-notify/triggers");
+    const m = parseMemoryExport(bytes({ ...base(), reminders: [{ ...base().reminders[0], dueAt: "2026-02-01T09:00:00-07:00" }] }));
+    const out = toNativeTrigger({ type: "date", date: new Date(m.reminders[0].dueAt!) });
+    expect(out.trigger).toEqual({ type: "date", timestamp: Date.parse("2026-02-01T09:00:00-07:00") });
+  });
+
+  it("una fecha imposible se sigue rechazando entera", () => {
+    expect(code(() => parseMemoryExport(bytes({ ...base(), reminders: [{ ...base().reminders[0], dueAt: "ayer a las nueve" }] })))).toBe("invalid");
   });
 });
 

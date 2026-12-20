@@ -118,6 +118,16 @@ const iso = (v: unknown, path: string): string => {
   if (!isIso(v)) throw new MemoryExportError("invalid", path);
   return v;
 };
+const isoInstant = (v: unknown, path: string): string => {
+  if (!isIso(v)) throw new MemoryExportError("invalid", path);
+  // S10: el dueAt se guarda como texto y getDueReminders lo compara
+  // COMO TEXTO contra el toISOString() de ahora. Una forma con
+  // offset («2026-02-01T09:00:00-07:00») es el mismo instante que
+  // las 16:00Z pero como texto vence horas antes. Al importar se
+  // canonicaliza a la forma que la propia app escribe, el mismo
+  // instante: la comparación de texto vuelve a ser la de verdad.
+  return new Date(Date.parse(v)).toISOString();
+};
 
 function list<T>(v: unknown, name: string, item: (x: unknown, path: string) => T): T[] {
   if (v === undefined) return [];
@@ -184,7 +194,7 @@ export function parseMemoryExport(bytes: Uint8Array): MemoryExportV1 {
   });
   const reminders = list(raw.reminders, "reminders", (x, p) => {
     const r = x as Record<string, unknown>;
-    const dueAt = r.dueAt === null || r.dueAt === undefined ? null : iso(r.dueAt, `${p}.dueAt`);
+    const dueAt = r.dueAt === null || r.dueAt === undefined ? null : isoInstant(r.dueAt, `${p}.dueAt`);
     const repeat = r.repeat === null || r.repeat === undefined ? null : r.repeat;
     if (repeat !== null && !REPEATS.has(repeat as string)) throw new MemoryExportError("invalid", `${p}.repeat`);
     if (repeat !== null && dueAt === null) throw new MemoryExportError("invalid", `${p}.repeat`);
