@@ -289,8 +289,9 @@ describe("MapScreen · G-M5", () => {
     await render(<MapScreen onClose={() => {}} />);
     await flush();
     expect(screen.getByTestId("map-legend")).toBeTruthy();
-    // El pack solo trae hospital: la fila combinada sale y farmacia no.
-    expect(screen.getByText("mapScreen.legend.hospitalClinic")).toBeTruthy();
+    // El pack solo trae hospital: la fila combinada sale (cuando la
+    // lista de lugares termina de cargar) y farmacia no.
+    expect(await screen.findByText("mapScreen.legend.hospitalClinic")).toBeTruthy();
     expect(screen.queryByText("mapScreen.poi.pharmacy")).toBeNull();
     await act(async () => {
       fireEvent.press(screen.getByLabelText("mapScreen.legend.button"));
