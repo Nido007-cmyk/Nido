@@ -864,7 +864,7 @@ export class ModelManager {
     const { storage, freeDiskBytes } = await withStorageGate(async () => {
       downloadsOwningFile.set(asset.id, asset);
       const others = [...downloadsOwningFile.values()].filter((m) => m.id !== asset.id);
-      const freeDisk = await FileSystem.getFreeDiskStorageAsync().catch(() => null);
+      const freeDisk = await FileSystem.getFreeDiskStorageAsync().catch(() => null); // silencio-justificado: sin lectura de disco libre manda la pata de presupuesto
       // Another download reserves its REMAINING bytes — its full
       // size minus what it already staged. Its staged bytes are
       // real disk usage and already count inside usedBytes (the
@@ -876,7 +876,7 @@ export class ModelManager {
       // jointly overrun the actual disk.
       const othersRemaining = await Promise.all(
         others.map(async (m) => {
-          const info = await FileSystem.getInfoAsync(stagingPathFor(m)).catch(() => null);
+          const info = await FileSystem.getInfoAsync(stagingPathFor(m)).catch(() => null); // silencio-justificado: si el stat del staging ajeno falla, su reserva se cobra entera (el lado conservador)
           const stagedOther = info?.exists && !info.isDirectory ? info.size ?? 0 : 0;
           return Math.max(m.sizeBytes - stagedOther, 0);
         }),
