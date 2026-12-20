@@ -447,7 +447,11 @@ export function llmInitParamsForProfile(
 ): Record<string, unknown> {
   const common = {
     model: base.model,
-    use_mlock: false, // avoid pinning full weights in RAM; rely on mmap streaming
+    use_mlock: false, // do not pin the weights in RAM. D-16: no use_mmap is
+    // passed, so with the pinned llama.rn rc.12 the effective load mode is
+    // LLAMA_LOAD_MODE_NONE — the weights are read into RAM, NOT mmap-streamed.
+    // The RAM pre-flight budget is built on that; if a future llama.rn bump
+    // turns mmap on, this comment and the budget get revisited together.
     n_ctx: base.n_ctx,
     n_threads: base.n_threads,
     n_gpu_layers: 0, // CPU-only for broad device compatibility; adjust per-device
@@ -618,10 +622,11 @@ export function composeBackendSummary(
 const ACCEL_PROBE_TIMEOUT_MS = 1000;
 
 /**
- * Thin wrapper around llama.rn. Loads a GGUF model with mmap so weights
- * stream from disk rather than being fully resident, keeping peak RAM under
- * the model's working-set size (weights touched + KV cache), not the full
- * file size. No network access anywhere in this module.
+ * Thin wrapper around llama.rn. With the pinned rc.12 and no use_mmap in
+ * the init params, a GGUF model's weights are read into RAM in full
+ * (LLAMA_LOAD_MODE_NONE, see llmInitParamsForProfile); the RAM pre-flight
+ * budget counts exactly that, plus the KV cache. No network access
+ * anywhere in this module.
  */
 export class LlamaEngine {
   private context: LlamaContext | null = null;
