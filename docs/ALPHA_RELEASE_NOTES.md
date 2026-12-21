@@ -432,6 +432,11 @@ Please use the issue templates:
 - **NIDO messages / Bluetooth issue:** both device models, Android versions, whether system-level Bluetooth pairing was done, WiFi on/off during pairing
 - **Feature request:** what you'd like to see and why
 
+NIDO is built and funded by one person, and it is free for everyone. If
+it helps you, the [support page](https://salvorapacks.com/apoyar-a-nido.html)
+lists three ways to help back, from checking a translation to chipping
+in toward the next city map.
+
 ## License
 
 MIT — see LICENSE file. Forked from BOAR, heavily extended. Attribution in ATTRIBUTION.md.

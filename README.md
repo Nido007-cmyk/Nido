@@ -33,6 +33,24 @@ device, encrypted. There are no accounts, no cloud and no analytics.
 > not had an independent security audit. Do not rely on it for high-stakes
 > secrets yet. See [known limitations](docs/ALPHA_RELEASE_NOTES.md#known-limitations).
 
+## Support NIDO
+
+NIDO is free, and it stays free. One person builds it and pays for all of
+it: the test devices, the compute that builds each offline map, the
+accounts. If NIDO is useful to you, there are three ways to help it keep
+going.
+
+1. **Check a language.** NIDO speaks several languages and gets some of
+   them wrong. If you are a native speaker, the language issues on this
+   repo are open for reviewers.
+2. **Test it and report what breaks.** Every report gets read, and most
+   fixes in recent releases started as one.
+3. **Chip in, if you can.** A few dollars a month covers map builds, test
+   hardware and CI. Details and options are on the
+   [support page](https://salvorapacks.com/apoyar-a-nido.html). Nothing is
+   unlocked by donating, and donations are not tax-deductible. The app is
+   the same either way.
+
 ## What it does today
 
 - **Chats offline** with a small language model that runs on the phone
