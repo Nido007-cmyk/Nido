@@ -457,7 +457,7 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-04): restaurar sin de
 
   it("el reemplazo es por temporal y renombrado, nunca copia directa sobre la base viva", async () => {
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     const moves = (FileSystem.moveAsync as any).mock.calls.map((c: any[]) => c[0]);
     expect(moves).toHaveLength(1);
     expect(moves[0].to).toBe(dbPath);
@@ -497,7 +497,7 @@ describe("backup.ts — S14: el marcador durable de restauración en curso", () 
 
   it("una restauración que termina escribe el marcador antes del primer renombrado y lo borra al final", async () => {
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     const writeCalls = (FileSystem.writeAsStringAsync as any).mock.calls;
     const markerWrite = writeCalls.findIndex((c: any[]) => c[0] === markerUri);
     expect(markerWrite, "el marcador se escribe").toBeGreaterThanOrEqual(0);
@@ -578,7 +578,7 @@ describe("backup.ts — S13: la puerta de restauración cubre la ventana cierre�
 
   it("la puerta se instala antes de cerrar la base y se levanta al final, sin error", async () => {
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     const begin = gateLog.events.indexOf("begin");
     const close = gateLog.events.indexOf("close");
     expect(begin).toBeGreaterThanOrEqual(0);
@@ -638,7 +638,7 @@ describe("backup.ts — S2: las copias previas se toman de bases ya cerradas", (
   it("la principal se cierra antes de copiarla (orden entre dobles)", async () => {
     const { closeDatabase } = await import("./databaseManager");
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     const closeOrder = (closeDatabase as any).mock.invocationCallOrder[0];
     const safetyCall = (FileSystem.copyAsync as any).mock.calls
       .map((c: any[], i: number) => ({ to: String(c[0]?.to ?? ""), order: (FileSystem.copyAsync as any).mock.invocationCallOrder[i] }))
@@ -649,7 +649,7 @@ describe("backup.ts — S2: las copias previas se toman de bases ya cerradas", (
 
   it("la de conocimiento se cierra antes de copiarla (mismo registro)", async () => {
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     const cierre = kdbx.events.indexOf("cierre-conocimiento");
     const copia = kdbx.events.findIndex(
       (e) => e.startsWith(`copy:${knowledgeDbPath}->`) && e.includes(".pre-restore-"),
@@ -687,7 +687,7 @@ describe("backup.ts — S7: al restaurar se cancelan los avisos de la base susti
 
   it("una restauración que termina cancela todos los avisos de recordatorio", async () => {
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     expect(notifySpy.cancelAll).toHaveBeenCalledTimes(1);
   });
 });
@@ -725,7 +725,7 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-07): el conocimiento 
 
   it("copia previa del conocimiento vivo antes de reemplazarlo, y reemplazo por renombrado", async () => {
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     const safety = events.findIndex(
       (e) => e.startsWith(`copy:${knowledgeDbPath}->`) && e.includes(".pre-restore-"),
     );
@@ -737,7 +737,7 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-07): el conocimiento 
     expect(events.some((e) => e === `copy:${knowledgeBackupUri}->${knowledgeDbPath}`)).toBe(false);
   });
 
-  it("un respaldo de conocimiento inválido aborta y revierte también la principal", async () => {
+  it("un respaldo de conocimiento inválido aborta sin tocar ninguna base", async () => {
     (FileSystem.getInfoAsync as any).mockImplementation(async (uri: string) => {
       if (uri.endsWith(".manifest.json")) return { exists: false };
       if (uri === knowledgeBackupUri) return { exists: true, size: 100 }; // demasiado pequeño: inválido
@@ -745,13 +745,9 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-07): el conocimiento 
     });
     const { restoreBackup } = await import("./backup");
     await expect(restoreBackup(backupUri)).rejects.toThrow(/conocimiento no es válido/);
-    const mainMove = events.findIndex((e) => e.endsWith(`->${dbPath}`) && e.startsWith("move:"));
-    const rollback = events.findIndex(
-      (e, i) => i > mainMove && e.startsWith("copy:") && e.includes(".pre-restore-") && e.endsWith(`->${dbPath}`),
-    );
-    expect(mainMove).toBeGreaterThanOrEqual(0);
-    expect(rollback, "la principal se revierte desde su copia previa").toBeGreaterThan(mainMove);
-    // Y el conocimiento vivo no se tocó.
+    // M-04 (2026-12-21): se juzga antes de tocar nada; ya no hay
+    // sustitución que revertir.
+    expect(events).toEqual([]);
     expect(events.some((e) => e.endsWith(`->${knowledgeDbPath}`))).toBe(false);
   });
 });
@@ -796,7 +792,7 @@ describe("backup.ts — S1 (2026-12-19): el conocimiento se reemplaza con su con
 
   it("cierra la base de conocimiento y borra su -wal/-shm ANTES del renombrado que la sustituye", async () => {
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     const kbMove = events.findIndex((e) => e.endsWith(`->${knowledgeDbPath}`) && e.startsWith("move:"));
     expect(kbMove, "el conocimiento se reemplaza por renombrado").toBeGreaterThanOrEqual(0);
     const cierre = kdbx.events.indexOf("cierre-conocimiento");
@@ -838,7 +834,7 @@ describe("backup.ts — S1 (2026-12-19): el conocimiento se reemplaza con su con
       return { exists: true, size: 5000 };
     });
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     expect(kdbx.events).not.toContain("cierre-conocimiento");
     expect(events.some((e) => e.startsWith(`delete:${knowledgeDbPath}`))).toBe(false);
   });
@@ -932,7 +928,7 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-08): huella del conoc
   it("restaurar con la huella del conocimiento correcta pasa", async () => {
     setupRestore(shaOfB64(KNOW_B64));
     const { restoreBackup } = await import("./backup");
-    await expect(restoreBackup(backupUri)).resolves.toBeUndefined();
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     expect(events.some((e) => e.endsWith(`->${knowledgeDbPath}`) && e.startsWith("move:"))).toBe(true);
   });
 
@@ -1034,7 +1030,7 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-15): nada parcial con
   });
 
   it("el bundle comprueba el tope antes de leer los ficheros enteros", async () => {
-    (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true, size: 90_000_000 });
+    (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true, size: 900_000_000 });
     const { createPortableBundle } = await import("./backup");
     await expect(createPortableBundle("/mock/nido-backup-T.db")).rejects.toThrow(/demasiado grande/);
     expect(FileSystem.readAsStringAsync).not.toHaveBeenCalled();

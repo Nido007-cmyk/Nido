@@ -162,7 +162,9 @@ describe("auditoría 0.1.146 (B-2): base restaurada dañada → se ofrece volver
 
   it("si el renombrado falla, lanza y limpia el temporal", async () => {
     const FS = await import("expo-file-system/legacy");
-    (FS.moveAsync as any).mockRejectedValueOnce(new Error("sin espacio"));
+    // M-01: si la copia no se puede colocar se renombra la previa; solo
+    // lanza cuando tampoco eso funciona.
+    (FS.moveAsync as any).mockRejectedValueOnce(new Error("sin espacio")).mockRejectedValueOnce(new Error("sin espacio"));
     const { rollbackLastRestore } = await import("./backup");
     await expect(rollbackLastRestore(["memory"])).rejects.toThrow(/volver a la base anterior/);
     expect(W.deleted.some((d) => d.includes("nido-restore-back-memory-"))).toBe(true);
