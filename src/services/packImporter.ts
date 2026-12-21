@@ -63,13 +63,14 @@ import {
   type PackSchemaDescriptor,
 } from "../models/packImport";
 import { ensureInstallReconciled, packFileState, sameSha, sha256OfFile } from "../models/modelTrust";
+import { checkStorageForDownload } from "../models/storageBudget";
 import {
   readImportedPacks,
   writeImportedPacks,
   type ImportedPackRecord,
 } from "../models/importedPacksRegistry";
 import { clearInstallRecord, recordInstall } from "../models/installState";
-import { CORPUS_CATALOG, type CatalogModel } from "../models/manifest";
+import { CORPUS_CATALOG, STORAGE_BUDGET_BYTES, type CatalogModel } from "../models/manifest";
 import { closePack } from "../rag/packs";
 import { discardPickedFiles } from "./pickedFileCleanup";
 import { deletePackIndexes } from "../rag/vectorIndex";
@@ -99,7 +100,8 @@ export type PackImportRejectionReason =
   | "not-signed-by-us"
   | "not-a-pack"
   | "damaged"
-  | "too-large";
+  | "too-large"
+  | "insufficient-storage";
 
 export type PackImportOutcome =
   | { status: "imported"; item: ImportedPackItem }
@@ -335,6 +337,40 @@ async function importPackFromFileCore(
   const sizeBytes = sqliteAsset.size ?? (pickedInfo?.exists ? pickedInfo.size ?? 0 : 0);
   if (sizeBytes > PACK_IMPORT_MAX_BYTES) return { status: "rejected", reason: "too-large" };
   if (!pickedInfo?.exists || sizeBytes <= 0) return { status: "rejected", reason: "damaged" };
+
+  // F6-7 (ROMPER Tanda F, confirmado en V-MEMORIA) · EC-6: la
+  // importación manual pasa por la MISMA pre-vuelo de almacenamiento
+  // que la vía de catálogo (checkStorageForDownload: la reserva de la
+  // app y el margen de espacio libre, contra el presupuesto de la
+  // casa) antes de leer, hashear o copiar nada. Antes este camino no
+  // llamaba nunca a getFreeDiskStorageAsync: su único control era el
+  // tope de 512 MB por fichero, y un teléfono sin sitio lo descubría
+  // a mitad de la copia. Lo ya importado (el registro trae el tamaño
+  // de cada pack) cuenta como uso; sin lectura de disco libre manda
+  // la pata de presupuesto, como en ModelManager.
+  {
+    let freeDiskBytes: number | null = null;
+    try {
+      const freeDiskFn = (FileSystem as { getFreeDiskStorageAsync?: () => Promise<number> }).getFreeDiskStorageAsync;
+      if (typeof freeDiskFn === "function") {
+        freeDiskBytes = await freeDiskFn.call(FileSystem).catch(() => null); // silencio-justificado: sin lectura de disco libre (null) manda la pata de presupuesto de checkStorageForDownload, como en la puerta de ModelManager
+      }
+    } catch {
+      // silencio-justificado: sin lectura de disco libre manda la pata de presupuesto, como en la puerta de ModelManager
+      freeDiskBytes = null;
+    }
+    const registryNow = await readImportedPacks().catch(() => ({}) as Record<string, ImportedPackRecord>); // silencio-justificado: sin registro legible el uso se cuenta a cero y manda el disco libre medido
+    const usedBytes = Object.values(registryNow).reduce((sum, r) => sum + (r.sizeBytes ?? 0), 0);
+    const storage = checkStorageForDownload({
+      usedBytes,
+      reservedBytes: 0,
+      downloadBytes: sizeBytes,
+      alreadyDownloadedBytes: 0,
+      freeDiskBytes,
+      budgetBytes: STORAGE_BUDGET_BYTES,
+    });
+    if (!storage.ok) return { status: "rejected", reason: "insufficient-storage" };
+  }
 
   // PI-2 · 1 — manifest present and legible.
   let manifestAsset = assets.find((a) => a.name === `${filename}.json`);

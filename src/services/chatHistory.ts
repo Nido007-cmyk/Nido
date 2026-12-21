@@ -284,6 +284,59 @@ export async function getMessagesPage(
  * reference `item.id` directly as `setMessageFeedback`'s foreign key,
  * rather than needing a separate id-mapping step.
  */
+/**
+ * F6-6 (ROMPER Tanda F, confirmado en V-MEMORIA): topes de la
+ * historia de chat. Ni `addMessage` ni el esquema acotaban la
+ * longitud por mensaje ni los bytes por sesión; la única poda era
+ * por número de sesiones (y 0 = sin tope), así que una sola sesión
+ * podía crecer sin límite en disco y en memoria al abrirla.
+ *
+ * - Tope por mensaje al escribir: 100.000 caracteres (una respuesta
+ *   muy larga cabe ~25 veces en el mensaje hostil de 4.000 que la
+ *   casa usa de vara; es un tope de cordura, no de uso normal).
+ * - Tope por sesión: 4 MiB de texto (bytes UTF-8). Al escribir, la
+ *   misma transacción poda los mensajes MÁS ANTIGUOS de esa sesión
+ *   hasta volver bajo el tope: la sesión y lo reciente se conservan
+ *   siempre, y el conteo de sesiones no cambia.
+ */
+export const MAX_CHAT_MESSAGE_CHARS = 100_000;
+export const MAX_CHAT_SESSION_BYTES = 4 * 1024 * 1024;
+
+function capMessageText(text: string): string {
+  return text.length > MAX_CHAT_MESSAGE_CHARS ? text.slice(0, MAX_CHAT_MESSAGE_CHARS) : text;
+}
+
+/** Ids de la sesión cuya suma acumulada (de nuevo a viejo) pasa del tope. */
+const SESSION_OVERFLOW_IDS = `SELECT id FROM (
+  SELECT id, SUM(LENGTH(CAST(text AS BLOB))) OVER (ORDER BY created_at DESC, rowid DESC) AS cum
+  FROM chat_messages WHERE session_id = ?
+) WHERE cum > ?`;
+
+async function pruneSessionOverflow(
+  txn: { runAsync: (sql: string, params?: unknown[]) => Promise<unknown> },
+  sessionId: string,
+  keepId: string
+): Promise<void> {
+  // Las marcas (feedback/reportes) de lo podado se borran con su
+  // mensaje, como en deleteSession.
+  await txn.runAsync(`DELETE FROM answer_feedback WHERE message_id != ? AND message_id IN (${SESSION_OVERFLOW_IDS})`, [
+    keepId,
+    sessionId,
+    MAX_CHAT_SESSION_BYTES,
+  ]);
+  await txn.runAsync(`DELETE FROM answer_reports WHERE message_id != ? AND message_id IN (${SESSION_OVERFLOW_IDS})`, [
+    keepId,
+    sessionId,
+    MAX_CHAT_SESSION_BYTES,
+  ]);
+  await txn.runAsync(`DELETE FROM chat_messages WHERE session_id = ? AND id != ? AND id IN (${SESSION_OVERFLOW_IDS})`, [
+    sessionId,
+    keepId,
+    sessionId,
+    MAX_CHAT_SESSION_BYTES,
+  ]);
+}
+
 export async function addMessage(
   sessionId: string,
   role: "user" | "assistant",
@@ -295,12 +348,16 @@ export async function addMessage(
   // aplican ambos bajo el ciclo de vida vigente, o el mensaje obsoleto falla
   // explícito sin recrear nada tras Clear All Data.
   const now = Date.now();
+  const capped = capMessageText(text);
   await writeTransaction(async (txn) => {
     await txn.runAsync(
       `INSERT INTO chat_messages (id, session_id, role, text, created_at, provenance) VALUES (?, ?, ?, ?, ?, ?)`,
-      [id, sessionId, role, text, now, serializeProvenance(provenance)]
+      [id, sessionId, role, capped, now, serializeProvenance(provenance)]
     );
     await txn.runAsync(`UPDATE chat_sessions SET updated_at = ? WHERE id = ?`, [now, sessionId]);
+    // F6-6: la poda de la sesión va en la misma transacción que el
+    // mensaje que la desborda.
+    await pruneSessionOverflow(txn, sessionId, id);
   });
 }
 
@@ -329,7 +386,7 @@ export async function addAssistantDraft(sessionId: string, id: string): Promise<
 /** Lo generado hasta ahora, sin quitar la marca: sigue sin haber terminado. */
 export async function updateAssistantDraft(id: string, text: string): Promise<void> {
   await writeTransaction(async (txn) => {
-    await txn.runAsync(`UPDATE chat_messages SET text = ? WHERE id = ?`, [text, id]);
+    await txn.runAsync(`UPDATE chat_messages SET text = ? WHERE id = ?`, [capMessageText(text), id]);
   });
 }
 
@@ -346,13 +403,16 @@ export async function finishAssistantMessage(
 ): Promise<void> {
   // R2: ver addMessage (misma transacción guardada).
   const now = Date.now();
+  const capped = capMessageText(text);
   await writeTransaction(async (txn) => {
     await txn.runAsync(
       `INSERT INTO chat_messages (id, session_id, role, text, created_at, interrupted, provenance) VALUES (?, ?, 'assistant', ?, ?, 0, ?)
        ON CONFLICT(id) DO UPDATE SET text = excluded.text, interrupted = 0, provenance = excluded.provenance`,
-      [id, sessionId, text, now, serializeProvenance(provenance)]
+      [id, sessionId, capped, now, serializeProvenance(provenance)]
     );
     await txn.runAsync(`UPDATE chat_sessions SET updated_at = ? WHERE id = ?`, [now, sessionId]);
+    // F6-6: también al asentar la respuesta se poda la sesión.
+    await pruneSessionOverflow(txn, sessionId, id);
   });
 }
 

@@ -40,6 +40,7 @@ vi.mock("expo-file-system/legacy", () => ({
 }));
 
 vi.mock("../security/backup", () => ({
+  validateBackup: vi.fn(async () => ({ valid: true })),
   createBackup: vi.fn(),
   exportDatabaseKey: vi.fn(async () => "test-key"),
   createPortableBundle: vi.fn(async (uri: string) => uri.replace(/\.db$/, ".nidobackup.json")),

@@ -52,7 +52,7 @@ import {
 import { assertTrustedModelFileByName } from "../models/modelTrust";
 import { htpAcceleratesQuant, MODEL_CATALOG, openClAcceleratesQuant, type CatalogModel } from "../models/manifest";
 import { contextCeilingForDevice } from "../models/defaultModel";
-import { currentDevicePressure } from "./devicePressure";
+import { currentDevicePressure, refreshDevicePressure } from "./devicePressure";
 import { withStage } from "../utils/stageError";
 import { fromNativeTimings, generatedTokens, sealedWriteRate, type NativeTimings } from "./nativeTimings";
 import { recordInferenceEvent, recordRamRejection, type TelemetryStopReason } from "./telemetry";
@@ -2134,6 +2134,16 @@ export class LlamaEngine {
   private generationsInLine = 0;
 
   async generate(options: GenerateOptions): Promise<string> {
+    // F6-8 (ROMPER Tanda F, confirmado en V-MEMORIA): la foto de
+    // presión se refresca al inicio de CADA generación. Hasta ahora
+    // solo se refrescaba al montar la pantalla, al volver a primer
+    // plano y al (re)cargar el modelo: una generación larga — y cada
+    // paso del bucle del agente, que es una generación nueva — corría
+    // entera con la foto de la carga, y un aparato que se calentaba
+    // o se quedaba sin batería a mitad no veía aplicados los topes
+    // hasta la siguiente recarga. La lectura es síncrona y barata
+    // (dos getters nativos), y refreshDevicePressure nunca lanza.
+    refreshDevicePressure();
     // P-15 (auditoría 2026-11-13, B-p1): la cola tenía ni cota ni
     // plazo — un llamante desbocado (un bucle de reintentos, un agente
     // atascado) podía encolar generaciones para siempre, cada una con

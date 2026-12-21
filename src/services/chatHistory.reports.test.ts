@@ -31,7 +31,31 @@ vi.mock("../rag/db", () => ({
   writeTransaction: async (fn: (txn: { runAsync: (sql: string, params?: unknown[]) => Promise<void> }) => Promise<void>) => {
     await fn({
       runAsync: async (sql: string, params: unknown[] = []) => {
-        if (sql.includes("INSERT INTO chat_messages")) {
+        if (sql.includes("OVER (ORDER BY created_at DESC, rowid DESC)")) {
+          // F6-6: la poda por bytes de la sesión. El almacén falso la
+          // aplica de verdad: suma los bytes de nuevo a viejo y borra
+          // lo que pasa del tope (salvo el mensaje protegido).
+          const isMain = sql.startsWith("DELETE FROM chat_messages");
+          const sessionId = (isMain ? params[0] : params[1]) as string;
+          const keepId = (isMain ? params[1] : params[0]) as string;
+          const cap = params[params.length - 1] as number;
+          const rows = [...store.messages.values()]
+            .filter((r) => r.session_id === sessionId)
+            .reverse();
+          let cum = 0;
+          const overflow = new Set<string>();
+          for (const r of rows) {
+            cum += Buffer.byteLength(r.text as string, "utf8");
+            if (cum > cap && r.id !== keepId) overflow.add(r.id as string);
+          }
+          if (sql.startsWith("DELETE FROM answer_feedback")) {
+            for (const id of overflow) store.feedback.delete(id);
+          } else if (sql.startsWith("DELETE FROM answer_reports")) {
+            for (const id of overflow) store.reports.delete(id);
+          } else {
+            for (const id of overflow) store.messages.delete(id);
+          }
+        } else if (sql.includes("INSERT INTO chat_messages")) {
           const [id, sessionId, role, text, createdAt, provenance] = params as [string, string, string, string, number, string | null];
           store.messages.set(id, {
             id, session_id: sessionId, role, text,

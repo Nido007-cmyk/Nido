@@ -54,6 +54,7 @@ vi.mock("expo-file-system/legacy", () => ({
 }));
 
 vi.mock("../security/backup", () => ({
+  validateBackup: vi.fn(async () => ({ valid: true })),
   createBackup: vi.fn(async () => {}),
   exportDatabaseKey: vi.fn(async () => "la-clave-en-hex"),
   createPortableBundle: (uri: string) => W.bundleSpy(uri),

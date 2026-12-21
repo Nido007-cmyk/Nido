@@ -121,6 +121,9 @@ vi.mock("../models/manifest", () => ({
   get CORPUS_CATALOG() {
     return h.catalog;
   },
+  // F6-7: la pre-vuelo de almacenamiento cobra contra el presupuesto
+  // de la casa (el mismo valor que el manifest real declara).
+  STORAGE_BUDGET_BYTES: 50 * 1024 * 1024 * 1024,
 }));
 
 import { importPackFromFile } from "./packImporter";

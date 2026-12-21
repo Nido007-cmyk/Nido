@@ -883,6 +883,12 @@ export function ChatScreen({
    * motivo es la RAM).
    */
   const ensureChatModel = useCallback(async (): Promise<boolean> => {
+    // F6-8 (ROMPER Tanda F): la foto de presión se refresca en CADA
+    // paso por aquí, también cuando el modelo ya está cargado (antes
+    // ese retorno temprano se saltaba el refresco y la generación
+    // corría con la foto de la carga; el motor además refresca al
+    // inicio de cada generate()).
+    refreshDevicePressure();
     if (llamaEngine.isLoaded) return true;
     if (!modelLoadingRef.current) {
       modelLoadingRef.current = (async () => {
@@ -893,7 +899,6 @@ export function ChatScreen({
           // clave homónima de catalogItemCard es otra: aquella vive
           // en la tarjeta del catálogo, esta en la franja del chat).
           setLoadStatus(t("chatScreen.loadingModel"));
-          refreshDevicePressure();
           const llm = await resolveActiveModel("llm");
           setActiveModel(llm);
           await llamaEngine.load(llm.filename);

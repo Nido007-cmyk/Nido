@@ -20,8 +20,24 @@
 
 import * as Sharing from "expo-sharing";
 import * as FS from "expo-file-system/legacy";
-import { createBackup, exportDatabaseKey, knowledgeBackupUriFor } from "../security/backup";
+import { createBackup, exportDatabaseKey, knowledgeBackupUriFor, validateBackup } from "../security/backup";
 import { BackupError } from "../security/backupErrors";
+
+/**
+ * F6-2 (ROMPER Tanda F): quien recoge un respaldo por nombre lo
+ * VALIDA antes de compartirlo o guardarlo. `findLatestBackup` elige
+ * por nombre, y un fichero con nombre de respaldo puede ser un
+ * parcial de una creación muerta a mitad o un archivo manipulado:
+ * compartirlo «como válido» era mentir sobre su contenido. La
+ * validación es la completa de backup.ts (EC-5: el mismo camino que
+ * usa la restauración).
+ */
+async function assertBackupValid(sourcePath: string): Promise<void> {
+  const v = await validateBackup(sourcePath);
+  if (!v.valid) {
+    throw new BackupError("invalid", `Backup inválido: ${v.reason ?? "no se pudo verificar"}`, v.reasonCode);
+  }
+}
 
 export interface CreatedBackup {
   path: string;
@@ -125,6 +141,9 @@ export async function findLatestBackup(): Promise<string | null> {
  * Ajustes ofrezca exactamente el mismo guardado.
  */
 export async function saveBackupToFolder(sourcePath: string): Promise<string[] | null> {
+  // F6-2: validar ANTES de pedir la carpeta y de copiar nada; la
+  // fecha de bóveda de abajo solo se registra tras esta validación.
+  await assertBackupValid(sourcePath);
   const perms = await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();
   if (!perms.granted) return null;
   // FIX 2026-10-09 (C1): copiar los 3 archivos (db + manifest + knowledge).
@@ -175,6 +194,8 @@ export async function saveBackupToFolder(sourcePath: string): Promise<string[] |
  * Lanza si el compartido no está disponible en el dispositivo.
  */
 export async function shareBackupFile(path: string): Promise<void> {
+  // F6-2: el bundle portable solo se crea sobre un respaldo válido.
+  await assertBackupValid(path);
   const available = await Sharing.isAvailableAsync();
   if (!available) {
     throw new Error("sharing-unavailable");
