@@ -279,6 +279,35 @@ export function sentenceWordReadings(sentence: string): Array<{ value: number; d
     if (next === undefined || !DOSE_UNIT_WORDS.has(next)) continue;
     push(m[1], at, m[0].length);
   }
+  // TANDA B (F3-11 de la auditoría ROMPER 2026-12-21): los números
+  // en letra de 13 en adelante se juzgan SIEMPRE, sin portillo. Los
+  // portillos de arriba existen porque las palabras del 1 al 12 son
+  // también artículos y prosa corriente («una», «dos veces»); las
+  // decenas y los compuestos («twenty», «thirty people», «veinte
+  // personas», «duzentos») no son otra cosa que cifras, y dejarlos
+  // fuera hacía que «twenty people» → «thirty people» saliera
+  // grounded donde su gemelo en dígitos («20» → «30») abstenía.
+  // La lectura es la del parser pleno de este fichero (unidades,
+  // decenas y centenas con conector, hasta 100 y más allá con la
+  // misma tabla cerrada), con la misma vara que los dígitos: el
+  // valor entra en el conjunto de la evidencia y se contrasta
+  // igual. Lo ya consumido por los portillos no se duplica.
+  const wordToks = [...folded.matchAll(/[a-zñ]+/g)].map((m) => ({
+    t: m[0],
+    at: m.index ?? 0,
+    end: (m.index ?? 0) + m[0].length,
+  }));
+  const tokenStrs = wordToks.map((w) => w.t);
+  for (let i = 0; i < wordToks.length; i++) {
+    const w = wordToks[i]!;
+    if (consumed.some(([a, b]) => w.at >= a && w.at < b)) continue;
+    const wn = parseWordNumber(tokenStrs, i);
+    if (!wn || wn.value < 13) continue;
+    out.push({ value: wn.value, decimals: 0 });
+    const lastTok = wordToks[i + wn.len - 1]!;
+    consumed.push([w.at, lastTok.end]);
+    i += wn.len - 1;
+  }
   return out;
 }
 
