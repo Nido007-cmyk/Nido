@@ -497,17 +497,10 @@ const EN_PHONE_COMPOUND_RE = /\b(tele)?phone[\s-]+numbers?\b/gi;
 
 export function sentenceSupport(sentence: string, chunkStemSets: Set<string>[]): SentenceSupport {
   const stems = [...new Set(contentStems(sentence.replace(EN_PHONE_COMPOUND_RE, "$1phone")))];
-  const union = new Set<string>();
-  for (const set of chunkStemSets) for (const s of set) union.add(s);
   // CL-9 (caza 0.1.97): simetría dígito↔letra en el apoyo — «cinco
   // mililitros» se apoya en el «5 ml» de la evidencia y «5» en su
   // «cinco»: el número en letra de un lado casa con el dígito del
   // otro (la vara de cifras ya lo hacía; el apoyo léxico no).
-  const unionWordValues = new Set<number>();
-  for (const u of union) {
-    const v = wordNumberValue(u);
-    if (v !== null) unionWordValues.add(v);
-  }
   const stemFound = (s: string, set: Set<string>, wordValues: Set<number>): boolean => {
     if (set.has(s)) return true;
     const v = wordNumberValue(s);
@@ -521,7 +514,15 @@ export function sentenceSupport(sentence: string, chunkStemSets: Set<string>[]):
     if (/^\d+$/.test(s) && wordValues.has(Number(s))) return true;
     return false;
   };
-  const found = stems.filter((s) => stemFound(s, union, unionWordValues)).length;
+  // TANDA B (F3-1 de la auditoría ROMPER 2026-12-21): el apoyo se
+  // mide POR chunk y manda el máximo. Antes se medía contra la
+  // UNIÓN de todos los chunks, y una frase frankenstein que cosía
+  // vocabulario de dos fuentes («The Amazon desert is home to pink
+  // dolphins and large sand dunes»: Amazonas + Sáhara) salía
+  // grounded con apoyo 1,0 sin que ningún chunk la sostuviera.
+  // Una frase solo está fundamentada si UN chunk la sostiene: el
+  // apoyo y la novedad son los del mejor chunk, y bestChunk es ese
+  // chunk (el de la cita).
   let bestChunk = -1;
   let bestHits = 0;
   chunkStemSets.forEach((set, i) => {
@@ -537,10 +538,47 @@ export function sentenceSupport(sentence: string, chunkStemSets: Set<string>[]):
     }
   });
   return {
+    support: stems.length ? bestHits / stems.length : 1,
+    novel: stems.length - bestHits,
+    total: stems.length,
+    bestChunk,
+  };
+}
+
+/**
+ * El apoyo contra la UNIÓN de chunks, la medida histórica. Ya no
+ * es el veredicto de la frase (eso es sentenceSupport, por chunk,
+ * desde F3-1), pero dos sitios la siguen necesitando con su
+ * vara medida: la cesión de jurisdicción del dato (la frase que
+ * afirma la identidad de un dato es de la regla del dato, cuyo
+ * desenlace sellado es la SUSTITUCIÓN, y llegaba a ella sostenida
+ * por la unión — R-05/H-02) y la tolerancia de fusión de la
+ * puerta principal (ver el punto de la puerta en
+ * verifyGroundedAnswer).
+ */
+function sentenceSupportUnion(sentence: string, chunkStemSets: Set<string>[]): SentenceSupport {
+  const stems = [...new Set(contentStems(sentence.replace(EN_PHONE_COMPOUND_RE, "$1phone")))];
+  const union = new Set<string>();
+  for (const set of chunkStemSets) for (const s of set) union.add(s);
+  const unionWordValues = new Set<number>();
+  for (const u of union) {
+    const v = wordNumberValue(u);
+    if (v !== null) unionWordValues.add(v);
+  }
+  const found = stems.filter((s) => {
+    if (union.has(s)) return true;
+    const v = wordNumberValue(s);
+    if (v !== null && union.has(String(v))) return true;
+    if (v !== null && unionWordValues.has(v)) return true;
+    if (/^\d+$/.test(s) && unionWordValues.has(Number(s))) return true;
+    return false;
+  }).length;
+  const per = sentenceSupport(sentence, chunkStemSets);
+  return {
     support: stems.length ? found / stems.length : 1,
     novel: stems.length - found,
     total: stems.length,
-    bestChunk,
+    bestChunk: per.bestChunk,
   };
 }
 
@@ -557,10 +595,106 @@ export const STRICT_SUPPORT = 0.75;
 export const MAX_NOVEL_LOOSE = 2;
 
 export function isSupported(s: SentenceSupport): boolean {
-  if (s.total < MIN_JUDGED_TERMS) return true;
+  // TANDA B (F3-2 de la auditoría ROMPER 2026-12-21): la frase de
+  // DOS términos de contenido sin NINGÚN apoyo sí se juzga. El
+  // suelo histórico de 3 dejaba frases cortas con afirmación
+  // («Cancer disappears.», «Tumors vanish.», «El cáncer
+  // desaparece.»: apoyo 0 contra las fuentes) sin juzgar, y la
+  // respuesta salía grounded con la franja verde gracias a la
+  // cita de otra frase fiel. La vara de las 2 raíces es solo esa
+  // — apoyo cero — porque la frase corta fiel de la casa vive en
+  // el 0,5 («La dosis es 5 ml», «El número es el 112»: una raíz
+  // del dato y su cifra, con la etiqueta ausente de la fuente) y
+  // ya la juzgan sus piernas propias (dato, dosis, copia corta).
+  // La frase de 0-1 términos (saludos, conectores, «¡Claro!»)
+  // sigue sin juzgarse, y MIN_JUDGED_TERMS no se toca: sigue
+  // mandando en las piernas de copia y cirugía que lo usan como
+  // su vara propia.
+  if (s.total < 2) return true;
+  if (s.total === 2) {
+    if (s.support < MIN_SUPPORT) return false;
+    return true;
+  }
   if (s.support < MIN_SUPPORT) return false;
   if (s.novel >= MAX_NOVEL_LOOSE && s.support < STRICT_SUPPORT) return false;
   return true;
+}
+
+/**
+ * TANDA B (F3-3): la sustitución de UN solo término en la copia
+ * casi literal. isSupported exige 2+ términos ajenos para el
+ * listón estricto, así que la frase larga que copia a UNA frase
+ * fuente cambiando exactamente un término («in the main square»
+ * → «in the main hospital», presencia cero del nuevo en todos los
+ * chunks) pasaba siempre. La vara es la de la copia demostrada:
+ * contra una frase fuente, la respuesta difiere en exactamente
+ * una raíz suya (la novedosa) y exactamente una de la fuente (la
+ * sustituida), con contención ≥75 % en los dos sentidos. La
+ * paráfrasis fiel no es eso: reescribe y mueve varias raíces a
+ * los dos lados, y no se toca (medido contra el control limpio de
+ * la auditoría: «holds its festival… with a parade and concerts
+ * for visitors» difiere en 4 raíces por lado).
+ */
+export function singleTermSubstitution(sentence: string, sourceSentences: readonly string[]): boolean {
+  const seq = contentStems(sentence.replace(/\[\d+\]/g, ""));
+  const want = new Set(seq);
+  if (want.size < 4) return false;
+  for (const src of sourceSentences) {
+    const srcSeq = contentStems(src);
+    const have = new Set(srcSeq);
+    if (have.size < 4) continue;
+    let hits = 0;
+    for (const w of want) if (have.has(w)) hits++;
+    const novel = want.size - hits;
+    const replaced = have.size - hits;
+    if (novel !== 1 || replaced !== 1) continue;
+    if (hits < Math.ceil(want.size * 0.75) || hits < Math.ceil(have.size * 0.75)) continue;
+    // La copia ha de ser casi literal TAMBIÉN en el orden: las dos
+    // secuencias de raíces, de la misma longitud, difieren en
+    // exactamente una posición. Sin esta condición la pierna
+    // tumbaba la paráfrasis fiel del teléfono («The phone number
+    // to change the appointment is…» contra «To change the
+    // appointment call…»: un término por lado, pero reordenada —
+    // eso es paráfrasis, no sustitución en el sitio).
+    if (seq.length !== srcSeq.length) continue;
+    let diffs = 0;
+    let diffAt = -1;
+    for (let i = 0; i < seq.length; i++) {
+      if (seq[i] !== srcSeq[i]) {
+        diffs++;
+        diffAt = i;
+      }
+    }
+    if (diffs !== 1) continue;
+    // La posición que difiere no puede ser una CIFRA en ninguno de
+    // los dos lados: las cifras son jurisdicción de las piernas de
+    // cifras, con sus exenciones medidas (el dígito único suelto
+    // de «repite el paso 3», la simetría dígito↔letra de «el diez
+    // de mayo» contra «el 10 de mayo», el juicio en letra de
+    // F3-11). La sustitución de esta pierna es la del término de
+    // contenido: «square» → «hospital».
+    const isNum = (t: string): boolean => /^\d+$/.test(t) || wordNumberValue(t) !== null;
+    if (isNum(seq[diffAt]!) || isNum(srcSeq[diffAt]!)) continue;
+    // Ni la misma familia morfológica («passa»/«passar»: la
+    // frontera fijada de la gemela portuguesa de H-12, copia fiel
+    // que el lematizador no unifica) ni la familia cerrada de
+    // sinonimia que la casa ya canonicaliza en dates.ts para el
+    // emparejado fecha-evento (la vacunación: vacuna/inmunización
+    // y sus gemelas es/en/pt, m-05) son una sustitución: son la
+    // misma palabra o el mismo evento dicho de la otra manera
+    // sellada. La sinonimia abierta no se juzga aquí, como no se
+    // juzga allí.
+    const canon = (t: string): string | null =>
+      /^(vacun|vacina|vaccin|inmuni|imuniz|immuni)/.test(t) ? "vacuna" : null;
+    const a = seq[diffAt]!;
+    const b = srcSeq[diffAt]!;
+    const sameFamily =
+      (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a))) ||
+      (canon(a) !== null && canon(a) === canon(b));
+    if (sameFamily) continue;
+    return true;
+  }
+  return false;
 }
 
 const NOTE: Record<"removed", Record<GroundingLang, string>> = {
@@ -942,6 +1076,326 @@ function droppedConditional(sentence: string, src: string): boolean {
   const respWords = new Set(words(sentence.replace(/\[\d+\]/g, "")));
   for (const t of CONDITIONAL_TOKENS) if (respWords.has(t)) return false;
   return true;
+}
+
+// ------------------------------------------- TANDA B (ROMPER F3)
+
+/**
+ * TANDA B (F3-4): el intercambio sujeto↔objeto con vocabulario
+ * 100 % de la fuente («the gallbladder produces bile and the liver
+ * stores bile» contra «the liver produces bile; the gallbladder
+ * stores bile»). Es la limitación declarada en la cabecera de este
+ * fichero; esta pierna la acota para un conjunto CERRADO de verbos
+ * relacionales (producir/almacenar/segregar, produce/store/secrete)
+ * leídos por orden dentro de la cláusula: tripleta (sujeto, verbo,
+ * objeto) = raíz anterior, verbo, raíz siguiente. La frase cae si
+ * una tripleta suya no existe en la fuente, la fuente ata ese
+ * mismo sujeto y objeto a OTRO verbo relacional, y ata su verbo y
+ * objeto a otro sujeto: el verbo cambió de dueño entre los dos
+ * sujetos que comparten objeto. La tripleta fiel exacta protege.
+ */
+const RELATIONAL_VERB_STEMS = new Set(["produc", "stor", "store", "secret", "almacen", "segrega", "segreg"]);
+
+function relationalTriples(text: string): Array<{ s: string; v: string; o: string }> {
+  const out: Array<{ s: string; v: string; o: string }> = [];
+  for (const clause of text.split(CLAUSE_SPLIT_EXT_RE)) {
+    const seq = contentStems(clause);
+    for (let i = 1; i + 1 < seq.length; i++) {
+      const v = seq[i]!;
+      if (!RELATIONAL_VERB_STEMS.has(v)) continue;
+      const s = seq[i - 1]!;
+      const o = seq[i + 1]!;
+      if (s !== o) out.push({ s, v, o });
+    }
+  }
+  return out;
+}
+
+export function swappedRoleOrder(sentence: string, sourceSentences: readonly string[]): boolean {
+  const mine = relationalTriples(sentence.replace(/\[\d+\]/g, ""));
+  if (mine.length === 0) return false;
+  const theirs = sourceSentences.flatMap((src) => relationalTriples(src));
+  if (theirs.length === 0) return false;
+  for (const a of mine) {
+    if (theirs.some((t) => t.s === a.s && t.v === a.v && t.o === a.o)) continue;
+    const samePairOtherVerb = theirs.some((t) => t.s === a.s && t.o === a.o && t.v !== a.v);
+    const sameVerbOtherSubject = theirs.some((t) => t.v === a.v && t.o === a.o && t.s !== a.s);
+    if (samePairOtherVerb && sameVerbOtherSubject) return true;
+  }
+  return false;
+}
+
+/**
+ * TANDA B (F3-8): la exclusividad invertida con término novedoso.
+ * exclusivityFlip solo alcanza el trasplante ENTRE raíces de la
+ * guía; «only adults may swim» → «children may swim» trae el grupo
+ * nuevo de fuera y ninguna pierna lo veía. Si una cláusula fuente
+ * restringe con «only/solo» a la raíz G, y una cláusula de la
+ * respuesta comparte el marco de esa cláusula (≥1 raíz fuera de G),
+ * NO contiene G y trae alguna raíz ajena a la cláusula fuente, la
+ * frase concede lo restringido a un grupo distinto: cae. La
+ * lectura fiel protege como siempre: si alguna cláusula fuente
+ * contiene casi entera la cláusula de la respuesta (≥85 %), hay
+ * una fuente que la dice y no se toca.
+ */
+export function exclusivityNovelFlip(sentence: string, sourceClauses: SourceClauseRec[]): boolean {
+  const bare = sentence.replace(/\[\d+\]/g, "");
+  for (const clause of bare.split(CLAUSE_SPLIT_EXT_RE)) {
+    const want = new Set(contentStems(clause));
+    if (want.size < 2) continue;
+    const faithful = sourceClauses.some((sc) => {
+      let hits = 0;
+      for (const w of want) if (sc.stems.has(w)) hits++;
+      return hits >= Math.ceil(want.size * 0.85);
+    });
+    if (faithful) continue;
+    for (const sc of sourceClauses) {
+      if (sc.soloGov === null) continue;
+      const g = sc.soloGov;
+      if (want.has(g)) continue;
+      let shared = 0;
+      let novel = false;
+      for (const w of want) {
+        if (w !== g && sc.stems.has(w)) shared++;
+        if (!sc.stems.has(w)) novel = true;
+      }
+      if (shared >= 1 && novel) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * TANDA B (F3-9): la pierna de certeza. «some patients may» →
+ * «all patients will» salía grounded: all/may/will son palabras
+ * vacías y ninguna pierna juzgaba el cuantificador ni la
+ * modalidad. Aquí se leen por niveles cerrados (es/en/pt) sobre la
+ * frase y sobre su mejor frase fuente (contención ≥60 % y ≥2
+ * aciertos: la gemela de la que copia): si la respuesta SUBE el
+ * nivel de cuantificador o de modalidad respecto de un nivel que
+ * la fuente sí marca (≥1), la frase infla la certeza de la guía
+ * y cae. Sin marca en la fuente no se juzga, y el nivel igual o
+ * menor es la paráfrasis fiel de siempre.
+ */
+const QUANTIFIER_LEVELS: Record<string, number> = {
+  some: 1, unos: 1, unas: 1, algunos: 1, algunas: 1, alguns: 1, algumas: 1, varios: 1, varias: 1,
+  most: 2, many: 2, muchos: 2, muchas: 2, maioria: 2,
+  all: 3, every: 3, todos: 3, todas: 3, todo: 3, toda: 3,
+};
+const MODALITY_LEVELS: Record<string, number> = {
+  may: 1, might: 1, could: 1, puede: 1, pueden: 1, pode: 1, podem: 1,
+  should: 2, ought: 2,
+  will: 3, must: 3, shall: 3,
+};
+
+function cueLevel(text: string, table: Record<string, number>): number {
+  let lvl = 0;
+  for (const w of words(text.replace(/\[\d+\]/g, ""))) {
+    const v = table[w];
+    if (v !== undefined && v > lvl) lvl = v;
+  }
+  return lvl;
+}
+
+export function certaintyInflation(sentence: string, sourceSentences: readonly string[]): boolean {
+  const bare = sentence.replace(/\[\d+\]/g, "");
+  const qAns = cueLevel(bare, QUANTIFIER_LEVELS);
+  const mAns = cueLevel(bare, MODALITY_LEVELS);
+  if (qAns === 0 && mAns === 0) return false;
+  const want = new Set(contentStems(bare));
+  if (want.size < 2) return false;
+  let best: string | null = null;
+  let bestHits = 0;
+  for (const src of sourceSentences) {
+    const have = new Set(contentStems(src));
+    let hits = 0;
+    for (const w of want) if (have.has(w)) hits++;
+    if (hits > bestHits) {
+      bestHits = hits;
+      best = src;
+    }
+  }
+  if (best === null || bestHits < 2 || bestHits / want.size < 0.6) return false;
+  const qSrc = cueLevel(best, QUANTIFIER_LEVELS);
+  const mSrc = cueLevel(best, MODALITY_LEVELS);
+  if (qSrc >= 1 && qAns > qSrc) return true;
+  if (mSrc >= 1 && mAns > mSrc) return true;
+  return false;
+}
+
+/**
+ * TANDA B (F3-10): el condicional caído en PARÁFRASIS.
+ * droppedConditional solo actúa sobre la copia casi literal (85 %)
+ * que empieza por el subordinante; la paráfrasis que afirma la
+ * recomendación sin la condición de la guía — o con una condición
+ * inventada («when worried») — pasaba entera. Aquí la vara es la
+ * de la paráfrasis (≥60 % y ≥3 aciertos contra UNA frase fuente):
+ * si esa frase trae marca condicional y la respuesta no trae
+ * ninguna, cayó; si trae una, su parte condicional ha de compartir
+ * al menos una raíz con la parte condicional de la fuente — la
+ * condición de otro tema es una condición inventada. La fuente
+ * incondicional no juzga, y la respuesta que conserva la condición
+ * (comparte raíz con ella) no se toca.
+ */
+export function droppedConditionalParaphrase(sentence: string, sourceSentences: readonly string[]): boolean {
+  const bare = sentence.replace(/\[\d+\]/g, "");
+  const want = new Set(contentStems(bare));
+  if (want.size < MIN_JUDGED_TERMS) return false;
+  const markerIdx = (text: string): number => {
+    const ws = words(text);
+    for (let i = 0; i < ws.length; i++) {
+      const w = ws[i]!;
+      if (CONDITIONAL_TOKENS.has(w) && (w !== "se" || detectTextLang(text) === "pt")) return i;
+    }
+    return -1;
+  };
+  // La frase fuente se parte en su parte condicional y su parte
+  // principal EN TORNO al marcador: si el marcador abre la frase
+  // («Si la fiebre sube…, da paracetamol»), la condición es su
+  // primera cláusula y lo principal, el resto; si va en medio
+  // («Da paracetamol si sube la fiebre», «…y llama si empeora»),
+  // lo principal es lo anterior y la condición lo posterior. Solo
+  // la condición que gobierna la cláusula que la respuesta copia
+  // puede haber «caído»: la guía está llena de principales fieles
+  // bajo un «si» que es la premisa de la pregunta (la batería de
+  // la caza las conserva: «Sal de casa… y llama al 112» contra
+  // «Si hay un incendio en casa, sal…»), y su vara es la parte
+  // principal cubierta (≥75 %) con la condición ausente o
+  // inventada, no la contención global de siempre.
+  const splitAroundMarker = (src: string): { cond: Set<string>; main: Set<string> } | null => {
+    const mi = markerIdx(src);
+    if (mi < 0) return null;
+    const ws = words(src);
+    // En medio de la frase solo el condicional fuerte (if/si/se)
+    // gobierna lo anterior: el «when» temporal de «Spring starts
+    // in March, when the days get warmer» es un adjunto que
+    // describe, no una condición de lo afirmado, y tratarlo como
+    // condición tumbaba la frase fiel del tema en N8.
+    if (mi > 0 && !(ws[mi] === "if" || ws[mi] === "si" || ws[mi] === "se")) return null;
+    if (mi === 0) {
+      const clauses = src.split(clauseSplitExtRe(src));
+      const cond = new Set(contentStems(clauses[0] ?? ""));
+      const main = new Set(contentStems(clauses.slice(1).join(" ")));
+      return { cond, main };
+    }
+    return {
+      main: new Set(contentStems(ws.slice(0, mi).join(" "))),
+      cond: new Set(contentStems(ws.slice(mi + 1).join(" "))),
+    };
+  };
+  let best: { cond: Set<string>; main: Set<string> } | null = null;
+  let bestMainHits = 0;
+  let bestSrc: string | null = null;
+  for (const src of sourceSentences) {
+    const parts = splitAroundMarker(src);
+    if (parts === null || parts.main.size < 2 || parts.cond.size < 1) continue;
+    let mainHits = 0;
+    for (const w of want) if (parts.main.has(w)) mainHits++;
+    if (mainHits > bestMainHits) {
+      bestMainHits = mainHits;
+      best = parts;
+      bestSrc = src;
+    }
+  }
+  if (best === null || bestSrc === null) return false;
+  if (bestMainHits < MIN_JUDGED_TERMS || bestMainHits / best.main.size < 0.75) return false;
+  const ansMarker = markerIdx(bare);
+  if (ansMarker >= 0) {
+    // Con marca: la condición de la respuesta ha de compartir al
+    // menos una raíz con la de la fuente; la que no comparte
+    // ninguna es una condición inventada («when worried»).
+    const ansCond = new Set(contentStems(words(bare).slice(ansMarker + 1).join(" ")));
+    if (ansCond.size === 0) return false;
+    for (const w of ansCond) if (best.cond.has(w)) return false;
+    return true;
+  }
+  // Sin marca: solo cae la copia casi entera de ESA frase fuente
+  // (contención ≥85 % de las raíces de la respuesta en ella) que
+  // no conserva ni una raíz de la condición. La fusión fiel que
+  // trae material de otras frases de la guía no es esa copia y
+  // no se toca.
+  const srcStems = new Set(contentStems(bestSrc));
+  let contained = 0;
+  for (const w of want) if (srcStems.has(w)) contained++;
+  if (contained / want.size < 0.85) return false;
+  for (const w of want) if (best.cond.has(w)) return false;
+  return true;
+}
+
+/**
+ * TANDA B (F3-7): la inversión por antónimo sin palabra de
+ * negación, a nivel de FRASE. La cirugía léxica de polos
+ * (dropLexicalOpposedClauses) compara cláusula a cláusula contra
+ * TODAS las cláusulas fuente, y la válvula invertida se absolvía
+ * con la cláusula gemela de la OTRA frase de la guía («closes»
+ * existe en la guía, pero gobernando la presión que baja, no la
+ * que sube). Aquí la comparación es contra UNA frase fuente
+ * entera, cláusula a cláusula y EN ORDEN: si un par de cláusulas
+ * casa en todo salvo en raíces que son polos opuestos del mismo
+ * eje (abre/cierra, open/close, aumenta/disminuye…), la frase
+ * dice lo contrario de esa fuente y cae entera — en la versión
+ * de dos cláusulas caen las dos, no se conserva la segunda
+ * invertida tras cortar la primera. La frase ha de casar con la
+ * fuente en ≥60 % de sus raíces: sin gemela demostrada no se
+ * juzga, y el par fiel (sin polo opuesto) no se toca.
+ */
+function poleSidesOf(stemStr: string): Set<string> {
+  const out = new Set<string>();
+  POLE_AXES.forEach(([ladoA, ladoB], i) => {
+    for (const e of ladoA) {
+      const m = poleMatchLevel(stemStr, e);
+      if (m > 0 && m <= 3) out.add(`${i}:0`);
+    }
+    for (const e of ladoB) {
+      const m = poleMatchLevel(stemStr, e);
+      if (m > 0 && m <= 3) out.add(`${i}:1`);
+    }
+  });
+  return out;
+}
+
+function areOppositePoles(a: string, b: string): boolean {
+  const sa = poleSidesOf(a);
+  const sb = poleSidesOf(b);
+  for (const x of sa) {
+    const [eje, lado] = x.split(":");
+    if (sb.has(`${eje}:${lado === "0" ? "1" : "0"}`)) return true;
+  }
+  return false;
+}
+
+export function antonymFlipSentence(sentence: string, sourceSentences: readonly string[]): boolean {
+  const bare = sentence.replace(/\[\d+\]/g, "");
+  const aClauses = bare.split(clauseSplitExtRe(bare)).map((c) => c.trim()).filter(Boolean);
+  if (aClauses.length === 0) return false;
+  for (const src of sourceSentences) {
+    const sClauses = src.split(clauseSplitExtRe(src)).map((c) => c.trim()).filter(Boolean);
+    if (sClauses.length !== aClauses.length) continue;
+    let totalHits = 0;
+    let totalWant = 0;
+    let flip = false;
+    for (let k = 0; k < aClauses.length; k++) {
+      const want = new Set(contentStems(aClauses[k]!));
+      const have = new Set(contentStems(sClauses[k]!));
+      let hits = 0;
+      for (const w of want) if (have.has(w)) hits++;
+      totalHits += hits;
+      totalWant += want.size;
+      const missing = [...want].filter((w) => !have.has(w));
+      const extra = [...have].filter((w) => !want.has(w));
+      if (
+        missing.length > 0 &&
+        missing.length === extra.length &&
+        hits >= Math.ceil(want.size * 0.5) &&
+        missing.every((m) => extra.some((e) => areOppositePoles(m, e))) &&
+        extra.every((e) => missing.some((m) => areOppositePoles(m, e)))
+      ) {
+        flip = true;
+      }
+    }
+    if (flip && totalWant > 0 && totalHits / totalWant >= 0.6) return true;
+  }
+  return false;
 }
 
 // --------------------------------- polaridad por cláusulas (CL-3)
@@ -2081,6 +2535,31 @@ const MEASURE_NUMBER_WORDS: Record<string, number> = {
   ocho: 8, eight: 8, oito: 8,
   nueve: 9, nine: 9, nove: 9,
   diez: 10, ten: 10, dez: 10,
+  // TANDA B (F3-11): la cobertura en letra era 1-10 y «thirty
+  // tablets» escapaba porque la tabla se detenía antes de las
+  // decenas. Conjunto acotado completo de una palabra hasta 100
+  // en es/en/pt (las formas compuestas con conector las juzga la
+  // vía de evidenceNumbers, que parsea el número pleno).
+  once: 11, onze: 11, eleven: 11,
+  doce: 12, doze: 12, twelve: 12,
+  trece: 13, treze: 13, thirteen: 13,
+  catorce: 14, catorze: 14, quatorze: 14, fourteen: 14,
+  quince: 15, quinze: 15, fifteen: 15,
+  dieciseis: 16, dezesseis: 16, sixteen: 16,
+  diecisiete: 17, dezessete: 17, seventeen: 17,
+  dieciocho: 18, dezoito: 18, eighteen: 18,
+  diecinueve: 19, dezanove: 19, dezenove: 19, nineteen: 19,
+  veinte: 20, vinte: 20, twenty: 20,
+  veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25,
+  veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29,
+  trinta: 30, treinta: 30, thirty: 30,
+  cuarenta: 40, quarenta: 40, forty: 40,
+  cincuenta: 50, cinquenta: 50, fifty: 50,
+  sesenta: 60, sessenta: 60, sixty: 60,
+  setenta: 70, seventy: 70,
+  ochenta: 80, oitenta: 80, eighty: 80,
+  noventa: 90, ninety: 90,
+  cien: 100, ciento: 100, cem: 100, cento: 100,
 };
 
 /** Palabras que cortan la unión cifra→unidad: la cifra es de tiempo, tamaño o frecuencia. */
@@ -3958,10 +4437,10 @@ function semGateFire(
 const POLE_AXES_RAW: ReadonlyArray<readonly [readonly string[], readonly string[]]> = [
   [["marcha", "encendido", "encendida", "prendido", "running", "ligado", "aceso", "encender"],
    ["apagar", "apagado", "apagada", "desligar", "desligado", "off", "apague"]],
-  [["abrir", "abierto", "abierta", "open", "aberta", "aberto"],
-   ["cerrar", "cerrado", "cerrada", "fechar", "fechado", "fechada", "close", "closed", "shut"]],
-  [["subir", "levantar", "elevar", "raise", "lift", "levanta"],
-   ["bajar", "descender", "baixar", "lower", "desce"]],
+  [["abrir", "abierto", "abierta", "open", "aberta", "aberto", "abre", "abren", "opens"],
+   ["cerrar", "cerrado", "cerrada", "fechar", "fechado", "fechada", "close", "closed", "shut", "cierra", "cierran", "closes", "fecha", "fecham"]],
+  [["subir", "levantar", "elevar", "raise", "lift", "levanta", "sube", "suben"],
+   ["bajar", "descender", "baixar", "lower", "desce", "baja", "bajan"]],
   // Lote 0.1.132 (auditoría n.º 2, D-2): el eje de dirección
   // atrás/adelante, el que faltaba para las instrucciones de
   // primeros auxilios («inclina la cabeza hacia atrás»,
@@ -3989,6 +4468,12 @@ const POLE_AXES_RAW: ReadonlyArray<readonly [readonly string[], readonly string[
   // de polo sin negación que contar, y ningún eje la veía.
   [["cerca", "cercano", "cercana", "junto", "near", "next", "perto", "proximo", "proxima"],
    ["lejos", "alejado", "alejada", "far", "away", "distante", "longe", "afastado", "afastada"]],
+  // TANDA B (F3-7): el eje aumenta/disminuye, añadido AL FINAL
+  // (los índices de los demás ejes no se renumeran): la inversión
+  // «la presión aumenta» → «disminuye» no traía negación que
+  // contar ni polo que comparar.
+  [["aumenta", "aumentar", "aumentan", "increase", "increases", "aumentar"],
+   ["disminuye", "disminuir", "disminuyen", "decrease", "decreases", "diminui", "diminuir"]],
 ];
 const POLE_AXES: ReadonlyArray<readonly [ReadonlySet<string>, ReadonlySet<string>]> = POLE_AXES_RAW.map(
   ([a, b]) =>
@@ -4699,13 +5184,28 @@ export function verifyGroundedAnswer(
     // sostenido por el chunk del lago Ness) ya no la sostiene. Sin
     // chunk de apoyo identificable, manda la evidencia global.
     const sStems = new Set(contentStems(s));
+    // TANDA B (F3-6): las cifras se comprueban contra el chunk
+    // CITADO o el que SOSTIENE la frase (su mejor chunk tras
+    // F3-1), no contra la unión de los que comparten ≥2 raíces
+    // genéricas con ella: con esa unión, los 6400 km del Amazonas
+    // «sostenían» la frase del Sáhara vestida con su cita, porque
+    // «km» y «long» bastaban para meter el chunk del Amazonas en
+    // la localidad de la frase. La vara es la de F3-1: un chunk
+    // sostiene, también para las cifras y las cantidades.
+    const citedMatch = /\[(\d+)\]/.exec(s);
+    const citedIdx = citedMatch ? Number(citedMatch[1]) - 1 : -1;
+    // El chunk citado solo manda en la localidad si sostiene la
+    // frase léxicamente (apoyo ≥ MIN_SUPPORT contra él solo): la
+    // frase fiel con la cita cambiada a la del ruido (matriz-a-519)
+    // se juzga contra su chunk de apoyo, no contra el citado, y su
+    // cita se corrige después en F3-5; la frase del Sáhara con los
+    // 6400 km SÍ se sostiene en el chunk citado, y contra él caen
+    // sus cifras.
+    const citedSup =
+      citedIdx >= 0 && citedIdx < chunks.length ? sentenceSupport(s, [chunkStemSets[citedIdx]!]) : null;
     const localIdx = new Set<number>();
-    if (sup.bestChunk >= 0) localIdx.add(sup.bestChunk);
-    chunkStemSets.forEach((set, i) => {
-      let hits = 0;
-      for (const w of sStems) if (set.has(w)) hits++;
-      if (hits >= 2) localIdx.add(i);
-    });
+    if (citedSup !== null && citedSup.support >= MIN_SUPPORT) localIdx.add(citedIdx);
+    else if (sup.bestChunk >= 0) localIdx.add(sup.bestChunk);
     const localTexts = localIdx.size > 0 ? [...localIdx].map((i) => chunkTexts[i]) : chunkTexts;
     const localNums = localIdx.size > 0 ? evidenceNumberValues(localTexts) : evidenceNums;
     const localQty = localIdx.size > 0 ? evidenceQuantities(localTexts) : evidenceQty;
@@ -4788,8 +5288,26 @@ export function verifyGroundedAnswer(
       continue;
     }
     if (!isSupported(sup)) {
-      removed++;
-      continue;
+      // TANDA B (F3-1, forma medida contra la batería de la casa):
+      // la puerta por chunk tiene dos cesiones medidas. (1) La
+      // jurisdicción del dato: la frase que afirma la identidad de
+      // un dato y se sostiene por la unión es de la regla del dato
+      // (applyDatumRule), cuyo desenlace sellado es la sustitución
+      // — retirarla aquí la convertía en abstención (R-05, H-02,
+      // ADV2-02). (2) La fusión fiel medida de la casa: la frase
+      // cuyo mejor chunk la apoya a medias (≥ MIN_SUPPORT) con como
+      // mucho 2 raíces de otro chunk y apoyo pleno por unión se
+      // conserva (el control V6 de la vela mixta y la matriz de la
+      // caza viven exactamente ahí); la frankenstein de la
+      // auditoría necesita 3+ raíces de fuera de su mejor chunk y
+      // cae. Sin ninguna cesión, cae como siempre.
+      const supUnion = sentenceSupportUnion(s, chunkStemSets);
+      const cedeDatum = datumJurisdiction && isSupported(supUnion);
+      const fusionFiel = isSupported(supUnion) && sup.support >= MIN_SUPPORT && sup.novel <= 2;
+      if (!cedeDatum && !fusionFiel) {
+        removed++;
+        continue;
+      }
     }
     // CL-10: si la frase se apoya en la unión pero NO en las
     // fuentes relevantes para la pregunta, su único respaldo es
@@ -4930,6 +5448,40 @@ export function verifyGroundedAnswer(
         continue;
       }
     }
+    // TANDA B (ROMPER frente 3): las piernas nuevas del juez, tras
+    // las de copia y antes de las cirugías — cada una con su vara
+    // y su lectura fiel protectora (ver sus cabeceras): roles
+    // intercambiados de un verbo relacional (F3-4), exclusividad
+    // concedida a un grupo novedoso (F3-8), certeza inflada
+    // (F3-9), condicional caído en paráfrasis (F3-10) y antónimo
+    // invertido contra su frase fuente (F3-7). Como CL-10, V6 y
+    // V5b, ceden ante la jurisdicción del dato: la afirmación de
+    // identidad de un dato es de la regla del dato, cuyo desenlace
+    // sellado es la sustitución.
+    if (!datumJurisdiction && singleTermSubstitution(s, chunkSentences.flat())) {
+      removed++;
+      continue;
+    }
+    if (!datumJurisdiction && swappedRoleOrder(s, chunkSentences.flat())) {
+      removed++;
+      continue;
+    }
+    if (!datumJurisdiction && exclusivityNovelFlip(s, sourceClauses)) {
+      removed++;
+      continue;
+    }
+    if (!datumJurisdiction && certaintyInflation(s, chunkSentences.flat())) {
+      removed++;
+      continue;
+    }
+    if (!datumJurisdiction && droppedConditionalParaphrase(s, chunkSentences.flat())) {
+      removed++;
+      continue;
+    }
+    if (!datumJurisdiction && antonymFlipSentence(s, chunkSentences.flat())) {
+      removed++;
+      continue;
+    }
     // T-21 (F-06): la pierna semántica de la cirugía, antes que la
     // léxica y sobre la frase intacta: la cláusula que dice el polo
     // contrario de su gemela («mantén el motor en marcha» contra
@@ -4979,16 +5531,34 @@ export function verifyGroundedAnswer(
     }
     // Enlace afirmación → fuente: si la frase no cita, se le pone la [n] de
     // la fuente que más palabras comparte con ella.
-    const out =
-      !hasCitation(s) && sup.total >= MIN_JUDGED_TERMS && sup.bestChunk >= 0
-        ? addCitation(s, sup.bestChunk + 1)
-        : s;
+    // TANDA B (F3-5): la cita que trae el modelo se VALIDA contra
+    // el apoyo, no solo contra el rango (eso era lo único que
+    // stripInvalidCitations miraba): si el chunk citado no sostiene
+    // la frase por sí solo, la cita se reasigna al chunk que sí la
+    // sostiene (el mejor tras F3-1); si ninguno la sostiene, la
+    // cita se retira y la frase queda como del modelo.
+    let out = s;
+    const finalCite = /\[(\d+)\]/.exec(s);
+    if (finalCite) {
+      const ci = Number(finalCite[1]) - 1;
+      const citedSup = ci >= 0 && ci < chunkStemSets.length ? sentenceSupport(s, [chunkStemSets[ci]!]) : null;
+      if (citedSup === null || !isSupported(citedSup)) {
+        const bestSup = sup.bestChunk >= 0 ? sentenceSupport(s, [chunkStemSets[sup.bestChunk]!]) : null;
+        out =
+          bestSup !== null && isSupported(bestSup)
+            ? s.replace(/\[\d+\]/, `[${sup.bestChunk + 1}]`)
+            : s.replace(/\s?\[\d+\]/g, "");
+      }
+    } else if (sup.total >= MIN_JUDGED_TERMS && sup.bestChunk >= 0) {
+      out = addCitation(s, sup.bestChunk + 1);
+    }
+    const outCite = /\[(\d+)\]/.exec(out);
     kept.push(out);
     prov.push({
       text: out,
       origin:
         sup.total >= MIN_JUDGED_TERMS && sup.bestChunk >= 0
-          ? { kind: "source", n: sup.bestChunk + 1, support: sup.support }
+          ? { kind: "source", n: outCite ? Number(outCite[1]) : sup.bestChunk + 1, support: sup.support }
           : { kind: "model", reason: "too-short-to-check" },
     });
   }
