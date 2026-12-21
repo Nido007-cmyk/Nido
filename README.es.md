@@ -34,6 +34,25 @@ en el dispositivo, cifrados. No hay cuentas, ni nube, ni analíticas.
 > en él para secretos importantes. Consulta las
 > [limitaciones conocidas](docs/ALPHA_RELEASE_NOTES.md#known-limitations).
 
+## Apoya a NIDO
+
+NIDO es gratis, y seguirá siéndolo. Lo construye una sola persona y lo
+paga todo ella: los aparatos de prueba, el cómputo que construye cada
+mapa sin conexión, las cuentas. Si NIDO te sirve, hay tres formas de
+ayudar a que siga.
+
+1. **Revisa un idioma.** NIDO habla varios idiomas y en algunos se
+   equivoca. Si uno de ellos es tu lengua materna, los issues de idiomas
+   de este repo están abiertos para revisores.
+2. **Pruébalo y reporta lo que falle.** Cada reporte se lee, y la mayoría
+   de los arreglos de las últimas versiones empezaron con uno.
+3. **Aporta, si puedes.** Unos pocos dólares al mes cubren la
+   construcción de mapas, los aparatos de prueba y la CI. Los detalles y
+   las opciones están en la
+   [página de apoyo](https://salvorapacks.com/apoyar-a-nido.html). Donar no
+   desbloquea nada, y las donaciones no son deducibles de impuestos. La
+   app es la misma de cualquier forma.
+
 ## Qué hace hoy
 
 - **Conversa sin conexión** con un modelo de lenguaje pequeño que corre en
