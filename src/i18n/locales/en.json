@@ -2184,6 +2184,7 @@
             "steps": [
               "Open the menu in the chat and tap “$t(chatScreen.drawerItems.map)”. If you have no map yet, the GPS and the compass already work; the map itself comes from a download.",
               "Lower down on that same screen, the “$t(mapScreen.packs.title)” card downloads a map once, with its size. The one that covers where you are says so, and a downloaded map opens with “$t(mapScreen.packs.use)”.",
+          "If you have the file of a NIDO map (for example, because you downloaded it from a downloads page on another device), the same card adds it with “$t(mapScreen.packs.add)”: you pick the file and the app checks it is a map signed by NIDO before installing it; a file that is not does not get installed. If the file is a newer version of a map you already have, it updates it in place, and if you already have that same version it tells you.",
               "The legend is on the same screen: scroll down past the map and the compass card and you'll find the “$t(mapScreen.legend.title)” card. It says what each mark means: the blue dot is you and the way you're facing, the red ring is the place you're going to, and each kind of place (hospital, pharmacy, water…) comes with the drawing the map gives it. In maps from earlier versions the points only have a color, and the card itself says so.",
               "Under the map, “$t(mapScreen.places.title)” lists the nearest help points by kind, each with its distance and its direction. Tap “$t(mapScreen.places.go)” on one and the guide card opens at the top of the screen.",
               "The guide card shows a big arrow that turns with the compass and the distance left and, when the map brings the street network, the turns street by street: choose “$t(mapScreen.route.mode.foot)” or “$t(mapScreen.route.mode.car)” and, if you want, turn on “$t(mapScreen.route.voice)” to hear them. “$t(mapScreen.guide.show)” centers the place on the map and “$t(mapScreen.guide.stop)” ends the guide.",
@@ -2810,7 +2811,22 @@
       "removed": "Map deleted",
       "failed": "The download failed: {{error}}",
       "update": "Update ({{size}})",
-      "outdated": "There is a new version of this map. The one you have keeps working offline; update it when you have a connection."
+      "outdated": "There is a new version of this map. The one you have keeps working offline; update it when you have a connection.",
+      "add": "Add a map",
+      "addChecking": "Checking…",
+      "addHint": "Have the file of a NIDO map, for example from a downloads page? Add it here: the app checks it is a map signed by NIDO before installing it, and if it is a newer version of one you already have, it updates it.",
+      "addTitle": "Add this map",
+      "addBody": "The map {{name}} passed the signature check. It will be installed on this phone and stay available offline.",
+      "addUpdateTitle": "Update this map",
+      "addUpdateBody": "The map {{name}} is a newer version of the one you already have. It will be installed in its place; if anything fails, the one you have stays as it is.",
+      "added": "Map added: {{name}}",
+      "addUpdated": "Map updated: {{name}}",
+      "addCurrent": "You already have the map {{name}} up to date.",
+      "addNotSigned": "That file is not a map signed by NIDO. Nothing was installed.",
+      "addNotPack": "That file is not a NIDO map pack. Nothing was installed.",
+      "addDamaged": "That file could not be read; it may be damaged. Nothing was installed.",
+      "addTooLarge": "That file is too large to be a NIDO map. Nothing was installed.",
+      "addFailed": "The map could not be added. Try again."
     },
     "credits": {
       "title": "Map data",

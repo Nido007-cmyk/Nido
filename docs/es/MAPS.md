@@ -207,3 +207,45 @@ pack, con la fecha de los datos) a `src/i18n/locales/en.json`, `es.json` y
 etiqueta de licencia de arriba ya está en `src/legal/licenses.ts` (con su
 nota en los tres idiomas); si el flujo escribiera otra, añádela también
 allí, o falla `licenses.test.ts`.
+
+## Agregar un mapa desde un fichero (y actualizar uno)
+
+Un mapa publicado solo llega a la lista dentro de la app cuando sale
+una versión nueva de la app con el catálogo firmado que lo nombra.
+Desde que existe la puerta de esta sección, esa no es la única vía:
+en la pantalla de mapas, **Agregar mapa** deja elegir el propio
+fichero del pack (por ejemplo, el `.mbtiles` bajado de una página de
+releases con otro aparato) e instalarlo sin esperar a una
+actualización de la app.
+
+La comprobación es la regla de la casa para las releases: una app
+instalada solo acepta los bytes exactos que nombra su propio
+catálogo firmado. La puerta (`src/models/mapPackImport.ts` +
+`src/services/mapPackImporter.ts`) hashea el fichero elegido y solo
+lo instala cuando esa huella es el pin de un mapa del catálogo
+firmado y cuando la meta del propio fichero se lee como un pack de
+mapa de NIDO. Un fichero alterado en un byte tiene otra huella y se
+rechaza, sin instalar nada; igual que un fichero que no es un pack
+de mapa. No hace falta fichero acompañante: la identidad del mapa
+es su huella, y el JSON de resumen del constructor no es un
+manifiesto firmado.
+
+El mapa agregado queda en el mismo sitio y con el mismo asiento de
+diario que uno descargado, así que se puede elegir, funciona sin
+conexión, se borra desde su fila y se conserva al actualizar la
+app, como cualquier pack descargado. Dos casos van en el mismo
+gesto:
+
+- **Ya está al día**: el fichero elegido es, byte a byte, el mapa
+  ya instalado. La app lo dice y no copia nada.
+- **Actualización**: el fichero elegido es una versión firmada más
+  nueva de un mapa ya instalado. La persona confirma una
+  actualización y la sustitución es atómica (la promoción
+  verificada de las descargas): el fichero viejo se aparta y solo
+  se borra cuando el nuevo está en su sitio; si el nuevo no pasa
+  alguna comprobación, se rechaza antes de que nada se mueva y el
+  mapa viejo queda intacto. Un mapa agregado por fichero también se
+  reconoce después: cuando una versión futura de la app firme una
+  versión nueva de ese mismo mapa, su fila ofrecerá **Actualizar**
+  como la de cualquier mapa descargado, en vez de tratar el fichero
+  como ajeno.

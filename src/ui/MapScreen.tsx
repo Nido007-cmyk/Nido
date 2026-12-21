@@ -18,6 +18,8 @@ import type { Typography } from "./theme/typography";
 import { calmShadows, calmSpacing } from "./theme/calm";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { deleteDownloadedModel, discardPartialDownload, downloadUntilSettled, getDownloadState, listDownloadStates, subscribeDownloads } from "../services/downloadManager";
+import { importMapFromFile } from "../services/mapPackImporter";
+import type { MapImportRejection, MapInstallKind } from "../models/mapPackImport";
 import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
 import { catalogDescription } from "../models/catalogDescription";
@@ -81,6 +83,10 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   // sigue abriéndose sin red (modelTrust.isUpdatablePack); la fila dice
   // que hay versión nueva y ofrece «Actualizar».
   const [outdated, setOutdated] = useState<Record<string, boolean>>({});
+  // «Agregar mapa» en curso: el selector y la comprobación de un
+  // fichero de cientos de megas tardan; un segundo toque no debe
+  // abrir otro selector encima.
+  const [addingMap, setAddingMap] = useState(false);
   // Tras actualizar el mapa que está en pantalla, se vuelve a abrir para
   // leer el archivo nuevo (el abierto seguía siendo el viejo).
   const [reopen, setReopen] = useState(0);
@@ -257,6 +263,62 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     },
     [remove, t, lang]
   );
+
+  // «Agregar mapa» (2026-12-21): la persona trae el fichero del pack
+  // (por ejemplo, el .mbtiles de una página de descargas) y la puerta
+  // lo verifica contra el catálogo firmado antes de instalarlo. La
+  // confirmación enseña qué mapa es y si entra nuevo o actualiza el
+  // que hay; la puerta no copia nada antes de que la persona acepte.
+  const confirmMapImport = useCallback(
+    (entry: CatalogModel, kind: Exclude<MapInstallKind, "up-to-date">) =>
+      new Promise<boolean>((resolve) => {
+        Alert.alert(
+          t(kind === "update" ? "mapScreen.packs.addUpdateTitle" : "mapScreen.packs.addTitle"),
+          t(kind === "update" ? "mapScreen.packs.addUpdateBody" : "mapScreen.packs.addBody", { name: entry.label ?? entry.id }),
+          [
+            { text: t("common.cancel"), style: "cancel", onPress: () => resolve(false) },
+            { text: t("common.confirm"), onPress: () => resolve(true) },
+          ],
+          { onDismiss: () => resolve(false) }
+        );
+      }),
+    [t]
+  );
+
+  const addMap = useCallback(async () => {
+    if (addingMap) return;
+    impact(ImpactFeedbackStyle.Medium);
+    setAddingMap(true);
+    try {
+      const outcome = await importMapFromFile(confirmMapImport);
+      if (outcome.status === "imported" || outcome.status === "updated") {
+        await refreshPresence();
+        setSelectedId(outcome.entry.id);
+        setReopen((n) => n + 1);
+        setToast(
+          t(outcome.status === "imported" ? "mapScreen.packs.added" : "mapScreen.packs.addUpdated", {
+            name: outcome.entry.label ?? outcome.entry.id,
+          })
+        );
+      } else if (outcome.status === "already-current") {
+        setToast(t("mapScreen.packs.addCurrent", { name: outcome.entry.label ?? outcome.entry.id }));
+      } else if (outcome.status === "rejected") {
+        const key: Record<MapImportRejection, string> = {
+          "not-signed-by-us": "mapScreen.packs.addNotSigned",
+          "not-a-map-pack": "mapScreen.packs.addNotPack",
+          damaged: "mapScreen.packs.addDamaged",
+          "too-large": "mapScreen.packs.addTooLarge",
+        };
+        setToast(t(key[outcome.reason]));
+      }
+      // «cancelled»: silencio; fue la propia persona la que salió.
+    } catch (e) {
+      console.warn(`[maps] no se pudo agregar el mapa: ${e instanceof Error ? e.message : String(e)}`);
+      setToast(t("mapScreen.packs.addFailed"));
+    } finally {
+      setAddingMap(false);
+    }
+  }, [addingMap, confirmMapImport, refreshPresence, t]);
 
   // 0.1.151: si Android ya no enseña su diálogo, se explica qué tocar en
   // Ajustes y se abre solo si la persona quiere (antes NIDO saltaba a
@@ -592,6 +654,18 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               </View>
             );
           })}
+          <Text style={styles.muted}>{t("mapScreen.packs.addHint")}</Text>
+          <View style={styles.packActions}>
+            <Pressable
+              onPress={() => void addMap()}
+              style={styles.actionBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t("mapScreen.packs.add")}
+              disabled={addingMap}
+            >
+              <Text style={styles.actionText}>{addingMap ? t("mapScreen.packs.addChecking") : t("mapScreen.packs.add")}</Text>
+            </Pressable>
+          </View>
         </View>
 
         {showCredits ? (

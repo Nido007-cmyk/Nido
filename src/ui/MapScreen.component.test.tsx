@@ -75,6 +75,12 @@ jest.mock("../services/downloadManager", () => ({
   deleteDownloadedModel: (asset: unknown) => mockDeleteModel(asset),
 }));
 
+type ImportOutcomeDouble = { status: string; entry?: { id: string; label: string } };
+const mockImportMap = jest.fn(async (_confirm: unknown): Promise<ImportOutcomeDouble> => ({ status: "cancelled" }));
+jest.mock("../services/mapPackImporter", () => ({
+  importMapFromFile: (confirm: unknown) => mockImportMap(confirm),
+}));
+
 jest.mock("../models/ModelManager", () => ({
   ModelManager: class {
     statusOf(asset: { id: string }) {
@@ -181,6 +187,8 @@ beforeEach(() => {
   mockDeleteModel.mockClear();
   mockDiscard.mockClear();
   mockOpenMapPack.mockClear();
+  mockImportMap.mockClear();
+  mockImportMap.mockImplementation(async () => ({ status: "cancelled" }));
 });
 
 describe("MapScreen · G-M5", () => {
@@ -300,6 +308,61 @@ describe("MapScreen · G-M5", () => {
       fireEvent.press(screen.getByLabelText("mapScreen.legend.button"));
     });
     expect(screen.queryByTestId("map-legend")).toBeNull();
+  });
+
+  it("Agregar mapa: el botón vive en la tarjeta de packs y corre la puerta; la confirmación enseña el mapa y su clase", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.getByLabelText("mapScreen.packs.add")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.packs.add"));
+    });
+    await flush();
+    expect(mockImportMap).toHaveBeenCalledTimes(1);
+    // La confirmación que la pantalla pasa a la puerta: enseña el
+    // título de instalación o de actualización según la clase, y el
+    // botón de confirmar resuelve true.
+    const confirm = mockImportMap.mock.calls[0]?.[0] as (
+      entry: Record<string, unknown>,
+      kind: string
+    ) => Promise<boolean>;
+    let settled: boolean | undefined;
+    await act(async () => {
+      void confirm({ id: "pack-a", label: "Pack A" }, "install").then((v) => {
+        settled = v;
+      });
+    });
+    expect(alertSpy.mock.calls.at(-1)?.[0]).toBe("mapScreen.packs.addTitle");
+    const installButtons = (alertSpy.mock.calls.at(-1)?.[2] ?? []) as Array<{ text?: string; onPress?: () => void }>;
+    await act(async () => {
+      installButtons.find((b) => b.text === "common.confirm")?.onPress?.();
+    });
+    expect(settled).toBe(true);
+    await act(async () => {
+      void confirm({ id: "pack-a", label: "Pack A" }, "update");
+    });
+    expect(alertSpy.mock.calls.at(-1)?.[0]).toBe("mapScreen.packs.addUpdateTitle");
+    alertSpy.mockRestore();
+  });
+
+  it("Agregar mapa: un mapa importado refresca la presencia de la tarjeta", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockImportMap.mockImplementation(async () => ({
+      status: "imported",
+      entry: { id: "pack-a", label: "Pack A" },
+    }));
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    const callsAfterOpen = mockStatusOf.mock.calls.length;
+    mockPresent.set("pack-a", true);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.packs.add"));
+    });
+    await flush();
+    expect(mockStatusOf.mock.calls.length).toBeGreaterThan(callsAfterOpen);
+    expect(screen.getByLabelText(/mapScreen\.packs\.remove/)).toBeTruthy();
   });
 
   it("M-114: cambiar a un pack que cubre el destino conserva la guía; a uno que no, la corta", async () => {

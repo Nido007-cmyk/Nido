@@ -92,7 +92,7 @@ function routeOf(text: string, lang: Lang): GuideRoute | "selfKnowledge" | "none
 }
 
 describe("I-16 · la lección del mapa existe en el catálogo y en los tres idiomas", () => {
-  it("knowledge.maps cierra el módulo de conocimiento y trae título, qué es, 6 pasos y consejo", () => {
+  it("knowledge.maps cierra el módulo de conocimiento y trae título, qué es, 7 pasos y consejo", () => {
     const knowledge = GUIDE_MODULES.find((m) => m.id === "knowledge")!;
     expect(knowledge.lessons[knowledge.lessons.length - 1].id).toBe("maps");
     for (const lang of ["es", "en", "pt"] as Lang[]) {
@@ -102,7 +102,10 @@ describe("I-16 · la lección del mapa existe en el catálogo y en los tres idio
       expect(lesson.id).toBe("maps");
       expect(lesson.title.length).toBeGreaterThan(0);
       expect(lesson.what.length).toBeGreaterThan(0);
-      expect((lesson.steps ?? []).length).toBe(6);
+      // 7 desde «Agregar mapa» (2026-12-21): el paso de agregar un
+      // mapa desde un fichero, con su comprobación de firma y su
+      // actualización, va en la misma lección.
+      expect((lesson.steps ?? []).length).toBe(7);
       expect(lesson.tip ?? "").not.toBe("");
     }
   });
