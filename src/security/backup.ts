@@ -25,6 +25,8 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
+import { File, FileMode } from "expo-file-system";
+import { createSha256 } from "../models/sha256";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import { WAL_CHECKPOINT_SQL, beginRestoreGate, endRestoreGate } from "./secureDatabase";
 import { getDatabase, closeDatabase } from "./databaseManager";
@@ -70,14 +72,106 @@ export function hexOfBytes(buf: ArrayBuffer | Uint8Array): string {
   return out;
 }
 
-async function readFileBytes(uri: string): Promise<Uint8Array<ArrayBuffer>> {
-  const base64 = await FileSystem.readAsStringAsync(uri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
-  const binary = atob(base64);
+/**
+ * F6-5 (ROMPER, Tanda F-alto 2026-12-21): bloque de los caminos de
+ * fichero entero de este módulo. 1_048_572 = 3 × 349_524: múltiplo de
+ * 3 (cada trozo se codifica en base64 por sí solo y la concatenación
+ * es exacta) y de 4. Ninguna lectura, string ni escritura de estos
+ * caminos supera este bloque: el pico de memoria queda acotado al
+ * bloque, no al fichero (antes `readFileBytes` hacía coexistir base64
+ * + string binario + Uint8Array = 3,33× el fichero; réplica V-MEMORIA:
+ * +439 MB de RSS con un fichero de 100 MB).
+ */
+export const BACKUP_CHUNK_BYTES = 3 * 349_524;
+/** Bloque de texto al escanear un bundle portable (JSON en ASCII). */
+export const BUNDLE_TEXT_CHUNK_BYTES = 262_144;
+
+function decodeBase64Chunk(base64: string): Uint8Array {
+  const binary = atob(base64.replace(/\s+/g, ""));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const SUB = 32_768;
+  for (let i = 0; i < bytes.length; i += SUB) {
+    binary += String.fromCharCode(...bytes.subarray(i, Math.min(bytes.length, i + SUB)));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Lee un fichero por bloques con la API legada (posición + longitud;
+ * los ficheros de respaldo están topados a 100 MB, muy por debajo del
+ * punto donde la posición legada satura, que es el problema de los
+ * modelos de varios GiB que modelTrust resuelve con FileHandle).
+ * Cada bloque vivo es como mucho BACKUP_CHUNK_BYTES bytes y su base64.
+ * Un lector que ignore la ventana y devuelva más de lo pedido se toma
+ * como «ya lo dio todo»: nunca se re-lee lo mismo dos veces.
+ */
+async function* readFileByteChunks(uri: string): AsyncGenerator<Uint8Array> {
+  let position = 0;
+  for (;;) {
+    const base64 = await FileSystem.readAsStringAsync(uri, {
+      encoding: FileSystem.EncodingType.Base64,
+      position,
+      length: BACKUP_CHUNK_BYTES,
+    });
+    if (!base64) return;
+    const bytes = decodeBase64Chunk(base64);
+    if (bytes.length === 0) return;
+    yield bytes;
+    position += bytes.length;
+    if (bytes.length !== BACKUP_CHUNK_BYTES) return;
+  }
+}
+
+/** Lee un fichero de texto (un bundle) por bloques, sin cargarlo entero. */
+async function* readTextChunks(uri: string): AsyncGenerator<string> {
+  let position = 0;
+  for (;;) {
+    const text = await FileSystem.readAsStringAsync(uri, {
+      position,
+      length: BUNDLE_TEXT_CHUNK_BYTES,
+    });
+    if (!text) return;
+    yield text;
+    position += text.length;
+    if (text.length !== BUNDLE_TEXT_CHUNK_BYTES) return;
+  }
+}
+
+/**
+ * EC-6 (puerta de presión de almacenamiento): las operaciones de este
+ * módulo que ESCRIBEN otro fichero entero (copias del respaldo, bundle
+ * de salida, ficheros extraídos) comprueban antes de leer nada que el
+ * disco tiene sitio para el resultado. Sin lectura de disco libre
+ * (API ausente o fallo) no se bloquea: manda la conducta de siempre,
+ * como en la puerta de ModelManager. La pata de memoria de EC-6 en
+ * estos caminos es el propio bloque: ya no existe operación que
+ * cargue un fichero entero (la app no expone RAM libre a JS;
+ * devicePressure solo da topes de inferencia, no memoria disponible).
+ */
+export function diskRoomOk(neededBytes: number, freeDiskBytes: number | null): boolean {
+  return freeDiskBytes === null || freeDiskBytes >= neededBytes;
+}
+
+async function assertDiskRoomFor(neededBytes: number): Promise<void> {
+  let free: number | null = null;
+  try {
+    const fn = (FileSystem as { getFreeDiskStorageAsync?: () => Promise<number> }).getFreeDiskStorageAsync;
+    if (typeof fn === "function") free = await fn.call(FileSystem).catch(() => null); // silencio-justificado: sin lectura de disco libre la puerta no bloquea, como en ModelManager
+  } catch {
+    free = null;
+  }
+  if (!diskRoomOk(neededBytes, free)) {
+    throw new BackupError(
+      "storage",
+      "No hay espacio libre suficiente en el teléfono para esta operación de respaldo.",
+    );
+  }
 }
 
 /**
@@ -94,10 +188,13 @@ async function readFileBytes(uri: string): Promise<Uint8Array<ArrayBuffer>> {
  */
 async function sha256File(uri: string): Promise<string | null> {
   try {
-    const { default: Crypto } = await import("expo-crypto");
-    const bytes = await readFileBytes(uri);
-    const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes as Uint8Array<ArrayBuffer>);
-    return hexOfBytes(digest);
+    // F6-5: hash incremental por bloques (el mismo createSha256 puro
+    // que sha256OfFile usa para los modelos), sin materializar el
+    // fichero. El resultado es idéntico al cálculo de una pasada:
+    // SHA-256 no depende de cómo se trocee la entrada.
+    const hasher = createSha256();
+    for await (const chunk of readFileByteChunks(uri)) hasher.update(chunk);
+    return hexOfBytes(hasher.digest());
   } catch {
     return null;
   }
@@ -106,13 +203,30 @@ async function sha256File(uri: string): Promise<string | null> {
 /** El cálculo de 0.1.61 y anteriores, solo para comprobar respaldos viejos. */
 async function legacySha256File(uri: string): Promise<string | null> {
   try {
-    const { default: Crypto } = await import("expo-crypto");
-    const bytes = await readFileBytes(uri);
-    let latin1 = "";
-    for (let i = 0; i < bytes.length; i++) latin1 += String.fromCharCode(bytes[i]);
-    return await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, latin1, {
-      encoding: Crypto.CryptoEncoding.HEX,
-    });
+    // F6-5: el cálculo viejo era SHA-256 sobre la codificación UTF-8
+    // del string latin1 de los bytes (digestStringAsync codifica en
+    // UTF-8): cada byte b se alimenta como b si b < 0x80 y como el par
+    // UTF-8 del punto de código U+0080..U+00FF si b ≥ 0x80. Alimentado por bloques con
+    // esa transformación, el resultado es idéntico sin construir el
+    // string entero.
+    const hasher = createSha256();
+    for await (const chunk of readFileByteChunks(uri)) {
+      let extra = 0;
+      for (let i = 0; i < chunk.length; i++) if (chunk[i] >= 0x80) extra++;
+      const utf8 = new Uint8Array(chunk.length + extra);
+      let j = 0;
+      for (let i = 0; i < chunk.length; i++) {
+        const b = chunk[i];
+        if (b < 0x80) {
+          utf8[j++] = b;
+        } else {
+          utf8[j++] = 0xc0 | (b >> 6);
+          utf8[j++] = 0x80 | (b & 0x3f);
+        }
+      }
+      hasher.update(utf8);
+    }
+    return hexOfBytes(hasher.digest());
   } catch {
     return null;
   }
@@ -183,6 +297,15 @@ async function createBackupInner(destinationUri: string): Promise<string> {
   const info = await FileSystem.getInfoAsync(dbPath);
   if (!info.exists) {
     throw new BackupError("dbMissing", "Base de datos no encontrada.");
+  }
+
+  // EC-6 (F6-5): crear el respaldo escribe una copia entera de cada
+  // base; la puerta de almacenamiento va antes de copiar nada.
+  {
+    let needed = (info as { size?: number }).size ?? 0;
+    const kInfo0 = await FileSystem.getInfoAsync(knowledgePath).catch(() => null); // silencio-justificado: es solo para dimensionar la puerta EC-6; la copia real vuelve a mirar la base de conocimiento y falla en voz alta si procede
+    if (kInfo0?.exists) needed += (kInfo0 as { size?: number }).size ?? 0;
+    await assertDiskRoomFor(needed);
   }
 
   // 1. Checkpoint WAL: consolidar -wal en el archivo principal.
@@ -608,6 +731,312 @@ export async function exportDatabaseKey(): Promise<string> {
  *   decía 500MB pero el código siempre fue 100MB)
  * - NEW-H-2: valida la forma del manifest (no solo JSON.parse)
  */
+/**
+ * F6-5: escáner incremental del bundle portable. El bundle es un JSON
+ * plano ({format, version, manifest, db, knowledge}) cuyos valores
+ * grandes (db, knowledge) son strings base64: cargarlo entero con
+ * readAsStringAsync + JSON.parse hacía coexistir el texto completo y
+ * cada string decodificada. Este escáner recorre el texto por bloques
+ * con una máquina de estados carácter a carácter: del manifest solo
+ * retiene su JSON crudo (pequeño, con tope), de db/knowledge solo
+ * cuenta caracteres y, si hay sumidero, entrega los bytes decodificados
+ * bloque a bloque. Lo que no es esa forma plana lanza SyntaxError,
+ * como hacía JSON.parse.
+ */
+const MANIFEST_RAW_MAX = 4 * 1024 * 1024;
+const B64_FLUSH_CHARS = 4 * 65_536;
+
+export interface BundleScan {
+  format: string | null;
+  manifestRaw: string | null;
+  dbChars: number;
+  dbIsString: boolean;
+  knowledgeChars: number;
+  knowledgeIsString: boolean;
+}
+
+type ScanSink = (field: "db" | "knowledge", bytes: Uint8Array) => void;
+
+class BundleScanner {
+  private mode:
+    | "beforeObject" | "keyOrEnd" | "keyString" | "colon" | "valueStart"
+    | "captureString" | "streamString" | "skipString"
+    | "captureBalanced" | "skipBalanced" | "tokenValue" | "afterValue" | "done" = "beforeObject";
+  private key = "";
+  private keyEscaped = false;
+  private strBuf = "";
+  private strEscaped = false;
+  private uniBuf: string | null = null;
+  private depth = 0;
+  private balInString = false;
+  private balEscaped = false;
+  private tokenBuf = "";
+  private b64Buf = "";
+  readonly result: BundleScan = {
+    format: null, manifestRaw: null, dbChars: 0, dbIsString: false, knowledgeChars: 0, knowledgeIsString: false,
+  };
+
+  constructor(private readonly sink?: ScanSink) {}
+
+  private fail(): never {
+    throw new SyntaxError("bundle JSON inválido");
+  }
+
+  /** Resuelve un carácter dentro de un string JSON (con escapes). Devuelve null si el escape sigue. */
+  private unescapeChar(ch: string): string | null {
+    if (this.uniBuf !== null) {
+      this.uniBuf += ch;
+      if (this.uniBuf.length < 4) return null;
+      const code = parseInt(this.uniBuf, 16);
+      this.uniBuf = null;
+      this.strEscaped = false;
+      return Number.isNaN(code) ? "�" : String.fromCharCode(code);
+    }
+    if (!this.strEscaped) {
+      if (ch === "\\") {
+        this.strEscaped = true;
+        return null;
+      }
+      return ch;
+    }
+    switch (ch) {
+      case "u": this.uniBuf = ""; return null;
+      case "n": this.strEscaped = false; return "\n";
+      case "t": this.strEscaped = false; return "\t";
+      case "r": this.strEscaped = false; return "\r";
+      case "b": this.strEscaped = false; return "\b";
+      case "f": this.strEscaped = false; return "\f";
+      default: this.strEscaped = false; return ch; // \" \\ \/ y cualquier otro: el carácter tal cual
+    }
+  }
+
+  private flushB64(field: "db" | "knowledge", final: boolean): void {
+    if (!this.sink) {
+      this.b64Buf = "";
+      return;
+    }
+    const take = final ? this.b64Buf.length : this.b64Buf.length - (this.b64Buf.length % 4);
+    if (take === 0) return;
+    const part = this.b64Buf.slice(0, take);
+    this.b64Buf = this.b64Buf.slice(take);
+    this.sink(field, decodeBase64Chunk(part));
+  }
+
+  private feedStreamSlice(slice: string): void {
+    const field = this.key as "db" | "knowledge";
+    if (field === "db") this.result.dbChars += slice.length;
+    else this.result.knowledgeChars += slice.length;
+    if (!this.sink) return;
+    this.b64Buf += slice;
+    if (this.b64Buf.length >= B64_FLUSH_CHARS) this.flushB64(field, false);
+  }
+
+  private endStreamString(): void {
+    const field = this.key as "db" | "knowledge";
+    this.flushB64(field, true);
+    this.mode = "afterValue";
+  }
+
+  private beginValue(ch: string): void {
+    if (ch === '"') {
+      this.strEscaped = false;
+      this.uniBuf = null;
+      if (this.key === "db" || this.key === "knowledge") {
+        if (this.key === "db") this.result.dbIsString = true;
+        else this.result.knowledgeIsString = true;
+        this.b64Buf = "";
+        this.mode = "streamString";
+      } else if (this.key === "format") {
+        this.strBuf = "";
+        this.mode = "captureString";
+      } else {
+        this.mode = "skipString";
+      }
+      return;
+    }
+    if (ch === "{" || ch === "[") {
+      this.depth = 1;
+      this.balInString = false;
+      this.balEscaped = false;
+      if (this.key === "manifest") {
+        this.strBuf = ch;
+        this.mode = "captureBalanced";
+      } else {
+        this.mode = "skipBalanced";
+      }
+      return;
+    }
+    if (ch === "," || ch === "}") this.fail();
+    this.tokenBuf = ch;
+    this.mode = "tokenValue";
+  }
+
+  private endToken(endCh: string): void {
+    if (this.key === "manifest") this.result.manifestRaw = this.tokenBuf.trim() || null;
+    this.tokenBuf = "";
+    this.mode = endCh === "}" ? "done" : "keyOrEnd";
+  }
+
+  feed(text: string): void {
+    let i = 0;
+    while (i < text.length) {
+      // Los strings (base64 de las bases, sobre todo) se recorren por
+      // tramos entre comillas/barras: carácter a carácter, la
+      // concatenación del búfer sería cuadrática en bundles grandes.
+      if (
+        (this.mode === "streamString" || this.mode === "captureString" || this.mode === "skipString") &&
+        !this.strEscaped &&
+        this.uniBuf === null
+      ) {
+        let j = i;
+        while (j < text.length && text[j] !== '"' && text[j] !== "\\") j++;
+        if (j > i) {
+          const slice = text.slice(i, j);
+          if (this.mode === "streamString") this.feedStreamSlice(slice);
+          else if (this.mode === "captureString") this.strBuf += slice;
+          i = j;
+          continue;
+        }
+        // text[i] es '"' o '\\': lo resuelve el camino por carácter.
+      }
+      const ch = text[i];
+      i++;
+      switch (this.mode) {
+        case "beforeObject":
+          if (ch === "{") this.mode = "keyOrEnd";
+          else if (!/\s/.test(ch)) this.fail();
+          break;
+        case "keyOrEnd":
+          if (ch === '"') {
+            this.key = "";
+            this.keyEscaped = false;
+            this.mode = "keyString";
+          } else if (ch === "}") this.mode = "done";
+          else if (ch !== "," && !/\s/.test(ch)) this.fail();
+          break;
+        case "keyString": {
+          if (this.keyEscaped) {
+            this.key += ch === "n" ? "\n" : ch === "t" ? "\t" : ch;
+            this.keyEscaped = false;
+          } else if (ch === "\\") this.keyEscaped = true;
+          else if (ch === '"') this.mode = "colon";
+          else this.key += ch;
+          break;
+        }
+        case "colon":
+          if (ch === ":") this.mode = "valueStart";
+          else if (!/\s/.test(ch)) this.fail();
+          break;
+        case "valueStart":
+          if (!/\s/.test(ch)) this.beginValue(ch);
+          break;
+        case "captureString": {
+          if (ch === '"' && !this.strEscaped && this.uniBuf === null) {
+            this.result.format = this.strBuf;
+            this.strBuf = "";
+            this.mode = "afterValue";
+          } else {
+            const c = this.unescapeChar(ch);
+            if (c !== null) this.strBuf += c;
+          }
+          break;
+        }
+        case "streamString": {
+          if (ch === '"' && !this.strEscaped && this.uniBuf === null) {
+            this.endStreamString();
+          } else {
+            const c = this.unescapeChar(ch);
+            if (c !== null) this.feedStreamSlice(c);
+          }
+          break;
+        }
+        case "skipString": {
+          if (ch === '"' && !this.strEscaped && this.uniBuf === null) this.mode = "afterValue";
+          else this.unescapeChar(ch);
+          break;
+        }
+        case "captureBalanced":
+        case "skipBalanced": {
+          const capture = this.mode === "captureBalanced";
+          if (capture) {
+            this.strBuf += ch;
+            if (this.strBuf.length > MANIFEST_RAW_MAX) this.fail();
+          }
+          if (this.balInString) {
+            if (this.balEscaped) this.balEscaped = false;
+            else if (ch === "\\") this.balEscaped = true;
+            else if (ch === '"') this.balInString = false;
+          } else if (ch === '"') this.balInString = true;
+          else if (ch === "{" || ch === "[") this.depth++;
+          else if (ch === "}" || ch === "]") {
+            this.depth--;
+            if (this.depth === 0) {
+              if (capture) {
+                this.result.manifestRaw = this.strBuf;
+                this.strBuf = "";
+              }
+              this.mode = "afterValue";
+            }
+          }
+          break;
+        }
+        case "tokenValue":
+          if (ch === "," || ch === "}") this.endToken(ch);
+          else this.tokenBuf += ch;
+          break;
+        case "afterValue":
+          if (ch === ",") this.mode = "keyOrEnd";
+          else if (ch === "}") this.mode = "done";
+          else if (!/\s/.test(ch)) this.fail();
+          break;
+        case "done":
+          if (!/\s/.test(ch)) this.fail();
+          break;
+      }
+    }
+  }
+
+  finish(): BundleScan {
+    if (this.mode !== "done") this.fail();
+    return this.result;
+  }
+}
+
+async function scanBundle(bundleUri: string, sink?: ScanSink): Promise<BundleScan> {
+  const scanner = new BundleScanner(sink);
+  for await (const text of readTextChunks(bundleUri)) scanner.feed(text);
+  return scanner.finish();
+}
+
+/** Escritor por bloques sobre la API nueva de ficheros (FileHandle). */
+interface ChunkWriter {
+  writeText(s: string): void;
+  writeBytes(b: Uint8Array): void;
+  close(): void;
+}
+
+function openChunkWriter(uri: string): ChunkWriter {
+  const file = new File(uri);
+  try {
+    file.create();
+  } catch {
+    /* ya existe: Truncate lo deja a cero al abrir */
+  }
+  const handle = file.open(FileMode.Truncate);
+  const encoder = new TextEncoder();
+  return {
+    writeText(s: string) {
+      if (s) handle.writeBytes(encoder.encode(s));
+    },
+    writeBytes(b: Uint8Array) {
+      if (b.length) handle.writeBytes(b);
+    },
+    close() {
+      handle.close();
+    },
+  };
+}
+
 async function validateBundle(bundleUri: string): Promise<BackupValidation> {
   const info = await FileSystem.getInfoAsync(bundleUri);
   if (!info.exists) {
@@ -621,24 +1050,34 @@ async function validateBundle(bundleUri: string): Promise<BackupValidation> {
     return { valid: false, reason: "El bundle es demasiado pequeño.", reasonCode: "tooSmall" };
   }
 
-  let bundle: any;
+  // F6-5: la validación escanea el bundle por bloques (scanBundle);
+  // ya no coexisten el texto entero y el objeto parseado con sus
+  // strings base64 completas.
+  let scan: BundleScan;
   try {
-    const raw = await FileSystem.readAsStringAsync(bundleUri);
-    bundle = JSON.parse(raw);
+    scan = await scanBundle(bundleUri);
   } catch {
     return { valid: false, reason: "El bundle no es JSON válido.", reasonCode: "notJson" };
   }
 
-  if (!bundle || typeof bundle !== "object" || bundle.format !== "nidobackup") {
+  if (scan.format !== "nidobackup") {
     return { valid: false, reason: "Formato de bundle no reconocido.", reasonCode: "unknownFormat" };
   }
-  if (!bundle.manifest || typeof bundle.manifest !== "object") {
+  let manifestParsed: unknown = null;
+  if (scan.manifestRaw !== null) {
+    try {
+      manifestParsed = JSON.parse(scan.manifestRaw);
+    } catch {
+      return { valid: false, reason: "El bundle no es JSON válido.", reasonCode: "notJson" };
+    }
+  }
+  if (!manifestParsed || typeof manifestParsed !== "object") {
     return { valid: false, reason: "El bundle no tiene manifest válido.", reasonCode: "noManifest" };
   }
-  if (typeof bundle.db !== "string" || bundle.db.length < 100) {
+  if (!scan.dbIsString || scan.dbChars < 100) {
     return { valid: false, reason: "El bundle no tiene base de datos válida.", reasonCode: "noDatabase" };
   }
-  const m = bundle.manifest;
+  const m = manifestParsed as Record<string, unknown>;
   if (typeof m.sha256 !== "string" || typeof m.dekFingerprint !== "string") {
     return { valid: false, reason: "El manifest está incompleto (falta SHA o fingerprint).", reasonCode: "manifestIncomplete" };
   }
@@ -1202,31 +1641,48 @@ export async function createPortableBundle(backupUri: string): Promise<string> {
     throw new BackupError("invalid", "El respaldo es demasiado grande para compartirlo como un solo archivo.", "tooLargeToShare");
   }
 
+  // EC-6 (F6-5): el bundle de salida (~1,4× la entrada) se comprueba
+  // contra el disco libre ANTES de leer el primer byte.
+  await assertDiskRoomFor(Math.ceil(totalBytes * 1.4));
+
   const manifestRaw = await FileSystem.readAsStringAsync(manifestUri);
-  const dbBase64 = await FileSystem.readAsStringAsync(backupUri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
+  // El manifest se parsea solo para validar su forma (es pequeño);
+  // al bundle entra su JSON crudo, sin re-materializarlo.
+  JSON.parse(manifestRaw);
 
-  let knowledgeBase64: string | null = null;
-  try {
-    const kInfo = await FileSystem.getInfoAsync(knowledgeUri);
-    if (kInfo.exists) {
-      knowledgeBase64 = await FileSystem.readAsStringAsync(knowledgeUri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-    }
-  } catch { /* noop */ }
+  const kInfo = await FileSystem.getInfoAsync(knowledgeUri);
+  const hasKnowledge = kInfo.exists;
 
-  const bundle = {
-    format: "nidobackup",
-    version: 1,
-    manifest: JSON.parse(manifestRaw),
-    db: dbBase64,
-    knowledge: knowledgeBase64,
-  };
-
+  // F6-5: el bundle se escribe por bloques con FileHandle: el prefijo,
+  // el base64 de cada base alimentado trozo a trozo (cada trozo es
+  // múltiplo de 3 bytes, así su base64 concatena exacto) y el cierre.
+  // Nunca existe el string del bundle entero. Antes, si la base de
+  // conocimiento no se podía leer, el bundle nacía sin ella en
+  // silencio; ahora un fallo de lectura tumba la creación en voz
+  // alta, como manda F3-03 para el resto del respaldo.
   const bundleUri = backupUri.replace(/\.db$/, ".nidobackup.json");
-  await FileSystem.writeAsStringAsync(bundleUri, JSON.stringify(bundle));
+  const writer = openChunkWriter(bundleUri);
+  try {
+    writer.writeText('{"format":"nidobackup","version":1,"manifest":');
+    writer.writeText(manifestRaw.trim());
+    writer.writeText(',"db":"');
+    for await (const chunk of readFileByteChunks(backupUri)) {
+      writer.writeText(bytesToBase64(chunk));
+    }
+    writer.writeText('","knowledge":');
+    if (hasKnowledge) {
+      writer.writeText('"');
+      for await (const chunk of readFileByteChunks(knowledgeUri)) {
+        writer.writeText(bytesToBase64(chunk));
+      }
+      writer.writeText('"');
+    } else {
+      writer.writeText("null");
+    }
+    writer.writeText("}");
+  } finally {
+    writer.close();
+  }
   return bundleUri;
 }
 
@@ -1242,11 +1698,9 @@ export async function extractPortableBundle(bundleUri: string, destDir: string):
   if (!info.exists || typeof size !== "number" || size > MAX_BUNDLE_BYTES) {
     throw new BackupError("invalid", "El bundle no existe o es demasiado grande.", "tooLarge");
   }
-  const raw = await FileSystem.readAsStringAsync(bundleUri);
-  const bundle = JSON.parse(raw);
-  if (bundle.format !== "nidobackup") {
-    throw new BackupError("invalid", "Formato de bundle no reconocido", "unknownFormat");
-  }
+  // EC-6 (F6-5): extraer escribe casi el tamaño del bundle en
+  // ficheros; la puerta de almacenamiento va antes de leerlo.
+  await assertDiskRoomFor(size);
 
   // Auditoría completa 2026-10-31 (F3-19): la extracción ya no usa el
   // nombre fijo restored.db ni escribe directo sobre el nombre final.
@@ -1258,23 +1712,55 @@ export async function extractPortableBundle(bundleUri: string, destDir: string):
   // escribe a un temporal y se renombra.
   const uniq = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
   const dbUri = `${destDir.replace(/\/+$/, "")}/restored.db-${uniq}`;
-  const writeAtomic = async (uri: string, content: string, base64: boolean) => {
+  const knowledgeUri = knowledgeBackupUriFor(dbUri);
+  const writeAtomicText = async (uri: string, content: string) => {
     const tmp = `${uri}.tmp-${uniq}`;
-    await FileSystem.writeAsStringAsync(
-      tmp,
-      content,
-      base64 ? { encoding: FileSystem.EncodingType.Base64 } : undefined,
-    );
+    await FileSystem.writeAsStringAsync(tmp, content);
     await FileSystem.moveAsync({ from: tmp, to: uri });
   };
-  // FIX 2026-10-09 (B1): argumentos en orden correcto (uri, contenido).
-  // Estaban invertidos: el blob base64 iba como URI y el path como contenido.
-  await writeAtomic(dbUri, bundle.db, true);
 
-  await writeAtomic(`${dbUri}.manifest.json`, JSON.stringify(bundle.manifest, null, 2), false);
-
-  if (bundle.knowledge) {
-    await writeAtomic(knowledgeBackupUriFor(dbUri), bundle.knowledge, true);
+  // F6-5: el bundle se escanea por bloques y los bytes decodificados
+  // de cada base se escriben por bloques a su temporal (FileHandle);
+  // el texto entero y los strings base64 completos nunca existen.
+  const writers = new Map<string, ChunkWriter>();
+  const tmpFor = (field: "db" | "knowledge") => `${field === "db" ? dbUri : knowledgeUri}.tmp-${uniq}`;
+  const sink: ScanSink = (field, bytes) => {
+    let w = writers.get(field);
+    if (!w) {
+      w = openChunkWriter(tmpFor(field));
+      writers.set(field, w);
+    }
+    w.writeBytes(bytes);
+  };
+  let scan: BundleScan;
+  try {
+    scan = await scanBundle(bundleUri, sink);
+  } catch (e) {
+    for (const w of writers.values()) w.close();
+    for (const uri of [tmpFor("db"), tmpFor("knowledge")]) {
+      await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined); // silencio-justificado: limpieza de mejor esfuerzo de un temporal de extracción fallida; el error real es el que se relanza
+    }
+    throw e;
+  }
+  for (const w of writers.values()) w.close();
+  try {
+    if (scan.format !== "nidobackup") {
+      throw new BackupError("invalid", "Formato de bundle no reconocido", "unknownFormat");
+    }
+    if (!writers.has("db")) {
+      // Un bundle sin base en string no extrae nada (forma inválida).
+      throw new BackupError("invalid", "El bundle no tiene base de datos válida.", "noDatabase");
+    }
+    await FileSystem.moveAsync({ from: tmpFor("db"), to: dbUri });
+    await writeAtomicText(`${dbUri}.manifest.json`, scan.manifestRaw ?? "null");
+    if (writers.has("knowledge")) {
+      await FileSystem.moveAsync({ from: tmpFor("knowledge"), to: knowledgeUri });
+    }
+  } catch (e) {
+    for (const uri of [dbUri, `${dbUri}.manifest.json`, knowledgeUri, tmpFor("db"), tmpFor("knowledge")]) {
+      await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined); // silencio-justificado: limpieza de mejor esfuerzo de una extracción rechazada; el error real es el que se relanza
+    }
+    throw e;
   }
 
   return dbUri;
