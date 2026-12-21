@@ -146,7 +146,9 @@ export function appendMutationConfirmation(
   toolUses: AgentToolUse[],
   lang: "es" | "en" | "pt" = "es"
 ): string {
-  const used = new Set(toolUses.map((t) => t.name));
+  // N-03 (2026-12-21): solo lo que de verdad se ejecutó. Un
+  // remember_fact que fallaba añadía «Guardado en memoria.».
+  const used = new Set(toolUses.filter((t) => t.ok !== false).map((t) => t.name));
   const confirmations: string[] = [];
   const lower = response.toLowerCase();
   for (const [tool, byLang] of Object.entries(MUTATING_TOOLS)) {

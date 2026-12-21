@@ -54,7 +54,7 @@ export const DECLARED_ASYMMETRIES = {
     why: "el inglés pone el nombre antes de «note» («delete the birthday note»)",
   },
   "toolRouter.ts:CAL_CREATE_RULES": {
-    counts: { es: 2, en: 2, pt: 3 },
+    counts: { es: 3, en: 3, pt: 4 },
     why: "el portugués separa en otra regla los verbos «marca/marque/agenda» + sustantivo; en es «agenda» ya está en la primera regla",
   },
   "toolRouter.ts:CURRENCY_RULES": {

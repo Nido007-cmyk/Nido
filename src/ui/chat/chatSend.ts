@@ -38,6 +38,7 @@ import { classifyIntent } from "../../agent/loop/intent";
 import { isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
 import { beginUserTurn, choiceTurnKind, resetConversationState } from "../../agent/loop/toolRouter";
 import { planSend } from "../../agent/input/sendPlan";
+import { gateActionClaims } from "../../agent/loop/actionClaims";
 import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsGroundingNet } from "../../agent/loop/agentLoop";
 import { buildToolHandlers, searchPhoneContacts } from "../../agent/tools/handlers";
 import { matchSmallTalk, smallTalkSessionTitle } from "../../agent/loop/smallTalk";
@@ -1631,6 +1632,12 @@ export async function runChatSend(override: { text: string; draft: string } | un
           finalText = healthSafeText(uiLang);
           provenance = healthSafeProvenance(finalText);
           grounding = "abstained";
+        }
+        // X-05 (2026-12-21): si ninguna vía reconoció la orden y el modelo
+        // contesta «Listo, ya lo guardé», aquí no se ejecutó nada: se dice
+        // la verdad en vez de servir la promesa.
+        if (!guideAnswered && !gateSafeServed && !deepTurn) {
+          finalText = gateActionClaims(finalText, query, false, uiLang);
         }
         if (stripThinking(finalText).trim().length === 0) {
           finalText = agentFallbackText("emptyAnswer", uiLang);

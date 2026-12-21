@@ -219,7 +219,7 @@ export function convertErrorMessage(e: ConvertError, lang: ConvertLang): string 
         ? lang === "en"
           ? `I don't know the unit “${d.unit}”. Valid: ${validUnits().join(", ")}`
           : lang === "pt"
-            ? `não conheço a unidade «${d.unit}». Válidas: ${validUnits().join(", ")}`
+            ? `não conheço a unidade “${d.unit}”. Válidas: ${validUnits().join(", ")}`
             : `no conozco la unidad «${d.unit}». Válidas: ${validUnits().join(", ")}`
         : e.code === "mismatch"
           ? lang === "en"

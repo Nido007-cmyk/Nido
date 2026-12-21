@@ -773,11 +773,11 @@ const NOTE_SAVE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
 ];
 
 const NOTE_LIST_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
-  { re: /^(?:(?:mu[eé]strame|lista|listar|ver|dame|ens[eé][ñn]ame|abre)\s+)?(?:mis|las|todas las|todas mis)\s+notas(?: guardadas)?$|^qu[eé] notas tengo(?: guardadas)?$|^cu[aá]les son mis notas$|^notas$/i, lang: "es" },
+  { re: /^(?:(?:mu[eé]strame|lista|listar|ver|dame|ens[eé][ñn]ame|abre)\s+)?(?:mis|las|todas las|todas mis)\s+notas(?: guardadas)?$|^qu[eé] notas tengo(?: guardadas)?$|^cu[aá]les son mis notas$|^notas$|^l[eé]e(?:me)? (?:todas )?mis notas$/i, lang: "es" },
   // ROMPER F4-3 (2026-12-21): «what are my notes» y «quais são minhas
   // notas» no tenían espejo del «cuáles son mis notas» español.
-  { re: /^(?:(?:show|list|see|open)(?: me)?\s+)?(?:my|all|all my)\s+notes$|^what notes do i have(?: saved)?$|^what are my notes(?: saved)?$/i, lang: "en" },
-  { re: /^(?:(?:mostra|mostre|lista|listar|ver|abre)\s+)?(?:minhas|as minhas|as|todas as)\s+notas$|^quais notas eu tenho$|^que notas (?:eu )?tenho(?: salvas)?$|^quais s[aã]o (?:as )?minhas notas$/i, lang: "pt" },
+  { re: /^(?:(?:show|list|see|open)(?: me)?\s+)?(?:my|all|all my)\s+notes$|^what notes do i have(?: saved)?$|^what are my notes(?: saved)?$|^read (?:me )?(?:all )?my notes$/i, lang: "en" },
+  { re: /^(?:(?:mostra|mostre|lista|listar|ver|abre)\s+)?(?:minhas|as minhas|as|todas as)\s+notas$|^quais notas eu tenho$|^que notas (?:eu )?tenho(?: salvas)?$|^quais s[aã]o (?:as )?minhas notas$|^(?:l[eê]|leia)(?: todas)?(?: as)? minhas notas$/i, lang: "pt" },
 ];
 
 // 0.1.14 (guía de usuario): "qué recordatorios tengo" no tenía camino propio.
@@ -866,9 +866,9 @@ const UNIT = "((?:grad[oe]s? |degrees? |graus? )?[a-záéíóúâêôãõçñº�
 // ("pasa 5 km a millas") sí funcionaba, así que el éxito en tablet
 // dependía de cómo lo pidiera el usuario (o del modelo).
 const CONVERT_RULES: Array<{ re: RegExp; lang: RouterLang; inv?: boolean }> = [
-  { re: new RegExp(`^(?:convierte|pasa|cu[aá]nto(?:s|as)? son|cu[aá]nto es)?\\s*${NUM}\\s*${UNIT}\\s+(?:a|en)\\s+${UNIT}$`, "i"), lang: "es" },
-  { re: new RegExp(`^(?:convert|how much is|what is)?\\s*${NUM}\\s*${UNIT}\\s+(?:to|in|into)\\s+${UNIT}$`, "i"), lang: "en" },
-  { re: new RegExp(`^(?:converte|converta|quanto(?:s|as)? s[aã]o)?\\s*${NUM}\\s*${UNIT}\\s+(?:para|em)\\s+${UNIT}$`, "i"), lang: "pt" },
+  { re: new RegExp(`^(?:convierte|pasa|cambia|transforma|cu[aá]nto(?:s|as)? son|cu[aá]nto es)?\\s*${NUM}\\s*${UNIT}\\s+(?:a|en)\\s+${UNIT}$`, "i"), lang: "es" },
+  { re: new RegExp(`^(?:convert|change|turn|how much is|what is)?\\s*${NUM}\\s*${UNIT}\\s+(?:to|in|into)\\s+${UNIT}$`, "i"), lang: "en" },
+  { re: new RegExp(`^(?:converte|converta|muda|mude|passa|passe|transforma|transforme|quanto(?:s|as)? s[aã]o)?\\s*${NUM}\\s*${UNIT}\\s+(?:para|em)\\s+${UNIT}$`, "i"), lang: "pt" },
   // 0.1.30: también femenino («cuántas millas son 10 km»).
   { re: new RegExp(`^cu[aá]nt(?:o|a|os|as)\\s+${UNIT}\\s+(?:son|hay(?:\\s+en)?)\\s+${NUM}\\s+${UNIT}$`, "i"), lang: "es", inv: true },
   { re: new RegExp(`^how many\\s+${UNIT}\\s+(?:are|is)(?:\\s+in)?\\s+${NUM}\\s+${UNIT}$`, "i"), lang: "en", inv: true },
@@ -891,9 +891,9 @@ function unitWord(raw: string): string {
 // primera unidad (5 pies 6 pulgadas = 5,5 pies → cm). La temperatura
 // queda fuera: sus unidades llevan desplazamiento y no se suman.
 const COMPOUND_CONVERT_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
-  { re: new RegExp(`^(?:convierte|pasa|cu[aá]nto(?:s|as)? son|cu[aá]nto es)?\\s*${NUM}\\s*${UNIT}\\s+${NUM}\\s*${UNIT}\\s+(?:a|en)\\s+${UNIT}$`, "i"), lang: "es" },
-  { re: new RegExp(`^(?:convert|how much is|what is)?\\s*${NUM}\\s*${UNIT}\\s+${NUM}\\s*${UNIT}\\s+(?:to|in|into)\\s+${UNIT}$`, "i"), lang: "en" },
-  { re: new RegExp(`^(?:converte|converta|quanto(?:s|as)? s[aã]o)?\\s*${NUM}\\s*${UNIT}\\s+${NUM}\\s*${UNIT}\\s+(?:para|em)\\s+${UNIT}$`, "i"), lang: "pt" },
+  { re: new RegExp(`^(?:convierte|pasa|cambia|transforma|cu[aá]nto(?:s|as)? son|cu[aá]nto es)?\\s*${NUM}\\s*${UNIT}\\s+${NUM}\\s*${UNIT}\\s+(?:a|en)\\s+${UNIT}$`, "i"), lang: "es" },
+  { re: new RegExp(`^(?:convert|change|turn|how much is|what is)?\\s*${NUM}\\s*${UNIT}\\s+${NUM}\\s*${UNIT}\\s+(?:to|in|into)\\s+${UNIT}$`, "i"), lang: "en" },
+  { re: new RegExp(`^(?:converte|converta|muda|mude|passa|passe|transforma|transforme|quanto(?:s|as)? s[aã]o)?\\s*${NUM}\\s*${UNIT}\\s+${NUM}\\s*${UNIT}\\s+(?:para|em)\\s+${UNIT}$`, "i"), lang: "pt" },
 ];
 
 function compoundConvertAction(t: string): Extract<ToolAction, { kind: "convert" }> | null {
@@ -1004,6 +1004,11 @@ const CAL_DAY_RANGE_RE = /(?<![\p{L}])(?:del?|from|dos?)\s+(\d{1,2})\s+(?:al?|to
 const CAL_TIME_RANGE_RE = /(?<![\p{L}])(?:de\s+(?:las\s+)?|from\s+|das\s+|entre\s+(?:las\s+)?|between\s+)(\d{1,2})(?::(\d{2}))?\s*(?:a\s+(?:las\s+)?|to\s+|-\s*|[àa]s\s+|y\s+(?:las\s+)?|and\s+|e\s+)(\d{1,2})(?::(\d{2}))?(?![\d:])(?!\s*(?:de|of|del)\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|janeiro|fevereiro|mar[çc]o|maio|junho|julho|setembro|outubro|novembro|dezembro)(?![\p{L}]))(?!\s*(?:personas|people|pessoas|invitados|guests|convidados|años|years|anos))/iu;
 
 const CAL_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
+  // X-12: el evento en medio («put dinner with Ana on the calendar
+  // saturday at 8»). Se une lo de antes y lo de después.
+  { re: /^(?:put|add)\s+(.+?\s+(?:on|to|in)\s+(?:my|the)\s+(?:calendar|agenda|schedule)\s+(?!of\b|in\b|for the\b).+)$/i, lang: "en" },
+  { re: /^(?:pon|agrega|a[ñn]ade|apunta|anota)\s+(.+?\s+en\s+(?:el|mi|la)\s+(?:calendario|agenda)\s+(?!del?\b).+)$/i, lang: "es" },
+  { re: /^(?:coloca|coloque|p[õo]e|adiciona|adicione|bota)\s+(.+?\s+(?:no|na)\s+(?:meu\s+|minha\s+)?(?:calend[aá]rio|agenda)\s+(?!d[aeo]s?\b).+)$/i, lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:ag[eé]ndame|agenda|crea(?: un)? evento|crea una cita|a[ñn]ade (?:un |una )?(?:evento|cita)|agrega (?:un |una )?(?:evento|cita)|pon en (?:mi |el )?calendario)(?: (?:al|en (?:mi|el)) calendario)?(?::)?\\s+(.+)$`, "is"), lang: "es" },
   // 0.1.35 (barrido de paridad): «agrega una reunión el lunes a las 9» y
   // «adiciona uma reunião segunda às 9» (el inglés ya casaba).
@@ -1666,7 +1671,9 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
   for (const { re, lang } of CAL_CREATE_RULES) {
     const m = re.exec(t);
     if (!m) continue;
-    let rest = m[1].trim();
+    let rest = m[1]
+      .trim()
+      .replace(/\s+(?:(?:on|to|in)\s+(?:my|the)\s+(?:calendar|agenda|schedule)|en\s+(?:el|mi|la)\s+(?:calendario|agenda)|(?:no|na)\s+(?:meu\s+|minha\s+)?(?:calend[aá]rio|agenda))(?=\s)/i, "");
     // «de 3 a 5», «from 3 to 5», «das 3 às 5»: el inicio es la primera
     // hora y el fin la segunda (antes el título era «reunión de 3 a» y la
     // hora, las 9 por defecto).

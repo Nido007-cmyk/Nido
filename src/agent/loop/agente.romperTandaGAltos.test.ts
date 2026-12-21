@@ -60,8 +60,11 @@ describe("F7-4 · pasos agotados: ninguna afirmación de una llamada descartada 
       loadMemory: noMemory,
     });
     expect(reminderExec).toBe(0); // la llamada de la generación final no se despacha
-    expect(result.response).toContain("ya creé tu recordatorio"); // la prosa queda…
-    expect(result.response).toContain(NOTE_ES); // …pero nunca a secas
+    // X-05 (2026-12-21): antes la prosa falsa quedaba con la nota detrás.
+    // Ahora la promesa sin acción ejecutada no se sirve en absoluto.
+    expect(result.response).not.toContain("ya creé tu recordatorio");
+    expect(result.response).toContain("No he hecho ningún cambio");
+    expect(result.response).toContain(NOTE_ES);
   });
 
   it("control: la generación final sin llamadas no lleva nota", async () => {
