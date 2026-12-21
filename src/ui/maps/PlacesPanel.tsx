@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { PrivateTextInput } from "../components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { Pressable } from "../components/Pressable";
@@ -18,6 +18,22 @@ import { cardinalOf } from "../../maps/heading";
 import { arrived, arrowAngle, kindsPresent, legendFor, nearestPlaces, type Place, type PlaceNear } from "../../maps/places";
 import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
 import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
+import {
+  SampleAccuracy,
+  SampleArea,
+  SampleBuildings,
+  SampleHighwayNumber,
+  SampleLocal,
+  SampleMotorway,
+  SampleNorth,
+  SampleOneWay,
+  SampleOtherAreas,
+  SamplePedestrianPath,
+  SampleRoad,
+  SampleRoute,
+  SampleWater,
+  SampleYou,
+} from "./LegendSamples";
 import { remainingSeconds, type RouteStep, type TravelMode } from "../../maps/routing";
 import { fixIsStale, type NavState } from "./useNavigation";
 import { isSearchable, orderHits, searchScored, type SearchHit } from "../../maps/search";
@@ -30,8 +46,11 @@ import { isSearchable, orderHits, searchScored, type SearchHit } from "../../map
  *   gira con la brújula y apunta al lugar, y el aviso de llegada.
  * - PlacesCard: los puntos de ayuda más cercanos del pack, por clase, con
  *   distancia y dirección; «Ir» los marca en el mapa y empieza la guía.
- * - LegendCard: qué es cada símbolo del mapa, con el mismo dibujo que el
- *   pack (según su constructor).
+ * - LegendCard: la leyenda completa del mapa en cuatro grupos (tú y tu
+ *   ruta, ayuda y servicios, calles y caminos, zonas y edificios), con
+ *   muestras fieles a lo que el constructor dibuja y solo las clases de
+ *   lugar que el pack abierto contiene; los packs de constructores 1 y 2
+ *   conservan su leyenda antigua, solo de color.
  */
 
 const GOAL_RED = "#B42318";
@@ -414,30 +433,177 @@ export function SearchCard({
   );
 }
 
-export function LegendCard({ builderVersion }: { builderVersion: number | null }) {
+export function LegendCard({ builderVersion, places }: { builderVersion: number | null; places?: readonly Place[] }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
-  const kinds = legendFor(builderVersion);
-  const symbols = builderVersion !== null && builderVersion >= 3 ? POI_SYMBOLS : POI_SYMBOLS_V2;
+  const { width } = useWindowDimensions();
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const modern = builderVersion !== null && builderVersion >= 3;
+  // En tableta las filas van a dos columnas; en el teléfono, a una.
+  const wide = width >= 600;
+
+  if (!modern) {
+    // Packs de los constructores 1 y 2 (o sin versión): la leyenda
+    // antigua tal cual, solo de color, con su nota. No promete ni un
+    // símbolo que ese pack no dibuje.
+    const kinds = legendFor(builderVersion);
+    return (
+      <View style={styles.card} testID="map-legend">
+        <Text style={styles.cardTitle} accessibilityRole="header">{t("mapScreen.legend.title")}</Text>
+        <View style={styles.legendRow}>
+          <View style={styles.legendSample}>
+            <View style={styles.youDot} />
+          </View>
+          <Text style={styles.legendText}>{t("mapScreen.legend.you")}</Text>
+        </View>
+        <View style={styles.legendRow}>
+          <View style={styles.legendSample}>
+            <View style={styles.goalRing} />
+          </View>
+          <Text style={styles.legendText}>{t("mapScreen.legend.goal")}</Text>
+        </View>
+        {kinds.map((k) => (
+          <View key={k.id} style={styles.legendRow}>
+            <View style={styles.legendSample}>
+              <Image source={POI_SYMBOLS_V2[k.id]} style={styles.legendIcon} />
+            </View>
+            <Text style={styles.legendText}>{t(`mapScreen.poi.${k.id}`)}</Text>
+          </View>
+        ))}
+        <Text style={styles.muted}>{t("mapScreen.legend.oldPack")}</Text>
+      </View>
+    );
+  }
+
+  // Solo las clases que el pack abierto contiene de verdad (la pantalla
+  // pasa los lugares cargados; sin ellos no se filtra nada).
+  const present = places ? new Set(kindsPresent(places)) : null;
+  const has = (id: string) => present === null || present.has(id);
+
+  const row = (key: string, sample: React.ReactNode, label: string, note?: string) => (
+    <View key={key} style={[styles.legendRow, wide ? styles.legendRowHalf : null]}>
+      <View style={styles.legendSample}>{sample}</View>
+      <View style={styles.legendTextWrap}>
+        <Text style={styles.legendLabel}>{label}</Text>
+        {note ? <Text style={styles.muted}>{note}</Text> : null}
+      </View>
+    </View>
+  );
+  const poiRow = (id: string, labelKey?: string) =>
+    row(id, <Image source={POI_SYMBOLS[id]} style={styles.legendIcon} accessibilityIgnoresInvertColors />, t(labelKey ?? `mapScreen.poi.${id}`));
+
+  const group = (id: string, titleKey: string, children: React.ReactNode, footer?: string) => {
+    const open = !closed.has(id);
+    return (
+      <View key={id} style={styles.legendGroup}>
+        <Pressable
+          onPress={() =>
+            setClosed((prev) => {
+              const next = new Set(prev);
+              if (open) next.add(id);
+              else next.delete(id);
+              return next;
+            })
+          }
+          style={styles.legendGroupHead}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={t(titleKey)}
+        >
+          <Text style={styles.legendGroupTitle}>{t(titleKey)}</Text>
+          <Text style={styles.legendChevron}>{open ? "▾" : "▸"}</Text>
+        </Pressable>
+        {open ? (
+          <>
+            <View style={wide ? styles.legendCols : undefined}>{children}</View>
+            {footer ? <Text style={styles.muted}>{footer}</Text> : null}
+          </>
+        ) : null}
+      </View>
+    );
+  };
+
+  // Ayuda y servicios, en el orden de urgencia de la propuesta: primero
+  // salud y emergencia, después agua y servicios. Hospital y clínica
+  // comparten fila porque en el mapa son el mismo cuadrado con cruz.
+  const health: React.ReactNode[] = [];
+  if (has("hospital") || has("clinic")) {
+    health.push(
+      row(
+        "hospitalClinic",
+        <Image source={POI_SYMBOLS.hospital} style={styles.legendIcon} accessibilityIgnoresInvertColors />,
+        t("mapScreen.legend.hospitalClinic"),
+        t("mapScreen.legend.hospitalClinicNote"),
+      ),
+    );
+  }
+  if (has("defibrillator")) health.push(poiRow("defibrillator"));
+  if (has("pharmacy")) health.push(poiRow("pharmacy"));
+  if (has("police")) health.push(poiRow("police"));
+  if (has("fire_station")) health.push(poiRow("fire_station", "mapScreen.legend.fireStation"));
+  if (has("shelter")) health.push(poiRow("shelter", "mapScreen.legend.shelter"));
+  if (has("assembly_point")) health.push(poiRow("assembly_point", "mapScreen.legend.assemblyPoint"));
+  const services: React.ReactNode[] = [];
+  if (has("drinking_water")) services.push(poiRow("drinking_water"));
+  if (has("toilets")) services.push(poiRow("toilets"));
+  if (has("fuel")) services.push(poiRow("fuel"));
+  if (has("supermarket")) services.push(poiRow("supermarket"));
+  const helpChildren: React.ReactNode[] = [];
+  if (health.length > 0) {
+    helpChildren.push(
+      <Text key="sub-health" style={styles.legendSubTitle}>{t("mapScreen.legend.healthGroup")}</Text>,
+      ...health,
+    );
+  }
+  if (services.length > 0) {
+    helpChildren.push(
+      <Text key="sub-services" style={styles.legendSubTitle}>{t("mapScreen.legend.servicesGroup")}</Text>,
+      ...services,
+    );
+  }
+
   return (
     <View style={styles.card} testID="map-legend">
       <Text style={styles.cardTitle} accessibilityRole="header">{t("mapScreen.legend.title")}</Text>
-      <View style={styles.legendRow}>
-        <View style={styles.youDot} />
-        <Text style={styles.legendText}>{t("mapScreen.legend.you")}</Text>
-      </View>
-      <View style={styles.legendRow}>
-        <View style={styles.goalRing} />
-        <Text style={styles.legendText}>{t("mapScreen.legend.goal")}</Text>
-      </View>
-      {kinds.map((k) => (
-        <View key={k.id} style={styles.legendRow}>
-          <Image source={symbols[k.id]} style={styles.legendIcon} />
-          <Text style={styles.legendText}>{t(`mapScreen.poi.${k.id}`)}</Text>
-        </View>
-      ))}
-      {builderVersion === null || builderVersion < 3 ? <Text style={styles.muted}>{t("mapScreen.legend.oldPack")}</Text> : null}
+      {group(
+        "you",
+        "mapScreen.legend.groupYou",
+        [
+          row("you", <SampleYou />, t("mapScreen.legend.youFacing")),
+          row("accuracy", <SampleAccuracy />, t("mapScreen.legend.accuracy")),
+          row("route", <SampleRoute />, t("mapScreen.legend.goalRoute")),
+          row("north", <SampleNorth />, t("mapScreen.legend.north")),
+        ],
+        t("mapScreen.legend.straightNote"),
+      )}
+      {helpChildren.length > 0
+        ? group("help", "mapScreen.legend.groupHelp", helpChildren, t("mapScreen.legend.poiNote"))
+        : null}
+      {group(
+        "roads",
+        "mapScreen.legend.groupRoads",
+        [
+          row("motorway", <SampleMotorway />, t("mapScreen.legend.motorway")),
+          row("primary", <SampleRoad color="#F5C77E" />, t("mapScreen.legend.primary")),
+          row("secondary", <SampleRoad color="#F7E39C" />, t("mapScreen.legend.secondary")),
+          row("local", <SampleLocal />, t("mapScreen.legend.local")),
+          row("pedestrianPath", <SamplePedestrianPath />, t("mapScreen.legend.pedestrianPath")),
+          row("railway", <SampleRoad color="#8C8C8C" height={3} />, t("mapScreen.legend.railway")),
+          row("highwayNumber", <SampleHighwayNumber />, t("mapScreen.legend.highwayNumber")),
+          row("oneWay", <SampleOneWay />, t("mapScreen.legend.oneWay")),
+        ],
+        t("mapScreen.legend.oneWayNote"),
+      )}
+      {group("areas", "mapScreen.legend.groupAreas", [
+        row("water", <SampleWater />, t("mapScreen.legend.water")),
+        row("park", <SampleArea fill="#CDE6C0" />, t("mapScreen.legend.park")),
+        row("woodland", <SampleArea fill="#ADD19E" />, t("mapScreen.legend.woodland")),
+        row("buildings", <SampleBuildings />, t("mapScreen.legend.buildings"), t("mapScreen.legend.buildingsNote")),
+        row("healthGrounds", <SampleArea fill="#FAE5E5" />, t("mapScreen.legend.healthGrounds")),
+        row("schoolGrounds", <SampleArea fill="#FCF4D6" />, t("mapScreen.legend.schoolGrounds")),
+        row("otherAreas", <SampleOtherAreas />, t("mapScreen.legend.otherAreas")),
+      ])}
     </View>
   );
 }
@@ -526,13 +692,35 @@ const getStyles = (colors: Colors, typography: Typography) => {
       justifyContent: "center",
     },
     streetIconLine: { width: 4, height: 22, backgroundColor: "#FFFFFF", borderRadius: 2 },
-    legendRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, minHeight: 32 },
-    legendIcon: { width: 28, height: 28 },
+    legendRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, minHeight: 44 },
+    legendRowHalf: { flexBasis: "47%", flexGrow: 1 },
+    legendCols: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.cozy },
+    legendSample: { width: 48, alignItems: "center", justifyContent: "center" },
+    legendIcon: { width: 36, height: 36 },
     legendText: { ...typography.ui.body, color: colors.text.primary, flex: 1 },
+    legendTextWrap: { flex: 1, minWidth: 0, gap: 2 },
+    legendLabel: { ...typography.ui.body, color: colors.text.primary },
+    legendGroup: { gap: calmSpacing.tight },
+    legendGroupHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      // Es un control: la guarda D-01 pide 48, aunque las filas de la
+      // leyenda (que no se tocan) midan 44.
+      minHeight: 48,
+    },
+    legendGroupTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
+    legendChevron: { ...typography.ui.body, color: colors.text.secondary },
+    legendSubTitle: {
+      ...typography.ui.caption,
+      color: colors.text.secondary,
+      fontWeight: "700",
+      width: "100%",
+      marginTop: calmSpacing.tight,
+    },
     youDot: {
       width: 18,
       height: 18,
-      marginHorizontal: 5,
       borderRadius: 9,
       backgroundColor: "#1A73E8",
       borderWidth: 3,
@@ -541,7 +729,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     goalRing: {
       width: 24,
       height: 24,
-      marginHorizontal: 2,
       borderRadius: 12,
       borderWidth: 3,
       borderColor: GOAL_RED,

@@ -80,10 +80,13 @@ The app uses it for **Places near you**: the nearest of each kind with
 the straight-line distance and direction, and **Go**, which marks the
 place on the map with a red ring and a red line from you, and shows an
 arrow that turns with the compass until you arrive. A pack without the
-table still opens; the list just does not show. The legend under the map
-draws each symbol from `assets/maps/legend/`, rendered by
+table still opens; the list just does not show. The legend opens from a
+Legend button right under the map and covers four groups: you and your
+route, help and services, roads and paths, and areas and buildings. Its
+place symbols come from `assets/maps/legend/`, rendered by
 `scripts/build-poi-legend.py` with the builder's own drawing code, and
-shows the older colour-only legend for packs from builders 1 and 2.
+it lists only the kinds of place the open pack actually contains.
+Packs from builders 1 and 2 keep the older colour-only legend.
 
 ### Preflight before every build
 
