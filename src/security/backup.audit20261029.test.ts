@@ -38,7 +38,9 @@ vi.mock("expo-file-system/legacy", () => ({
     fsx.files.set(to, data);
   },
   copyAsync: async () => {},
-  deleteAsync: async () => {},
+  deleteAsync: async (uri: string) => {
+    fsx.files.delete(uri);
+  },
 }));
 // F6-5 (Tanda F-alto): la extracción escribe los bytes por bloques
 // con la API nueva de ficheros sobre el mismo almacén fsx (strings

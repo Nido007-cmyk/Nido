@@ -25,7 +25,6 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
-import { File, FileMode } from "expo-file-system";
 import { createSha256 } from "../models/sha256";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import { WAL_CHECKPOINT_SQL, beginRestoreGate, endRestoreGate } from "./secureDatabase";
@@ -1015,7 +1014,13 @@ interface ChunkWriter {
   close(): void;
 }
 
-function openChunkWriter(uri: string): ChunkWriter {
+async function openChunkWriter(uri: string): Promise<ChunkWriter> {
+  // Import diferido de la API nueva, como holdWithExpoFile en
+  // secureDatabase: el import estático de "expo-file-system" (ESM
+  // puro) rompe los tests de componentes de Jest, que solo mapean
+  // la legada; la API nueva solo se necesita al crear/extraer un
+  // bundle de verdad.
+  const { File, FileMode } = await import("expo-file-system");
   const file = new File(uri);
   try {
     file.create();
@@ -1661,7 +1666,7 @@ export async function createPortableBundle(backupUri: string): Promise<string> {
   // silencio; ahora un fallo de lectura tumba la creación en voz
   // alta, como manda F3-03 para el resto del respaldo.
   const bundleUri = backupUri.replace(/\.db$/, ".nidobackup.json");
-  const writer = openChunkWriter(bundleUri);
+  const writer = await openChunkWriter(bundleUri);
   try {
     writer.writeText('{"format":"nidobackup","version":1,"manifest":');
     writer.writeText(manifestRaw.trim());
@@ -1722,15 +1727,18 @@ export async function extractPortableBundle(bundleUri: string, destDir: string):
   // F6-5: el bundle se escanea por bloques y los bytes decodificados
   // de cada base se escriben por bloques a su temporal (FileHandle);
   // el texto entero y los strings base64 completos nunca existen.
-  const writers = new Map<string, ChunkWriter>();
+  // Los dos escritores se abren antes del escaneo (la API nueva se
+  // carga con import diferido); el temporal de conocimiento se
+  // borra si el bundle no trae base de conocimiento.
   const tmpFor = (field: "db" | "knowledge") => `${field === "db" ? dbUri : knowledgeUri}.tmp-${uniq}`;
+  const writers = new Map<string, ChunkWriter>([
+    ["db", await openChunkWriter(tmpFor("db"))],
+    ["knowledge", await openChunkWriter(tmpFor("knowledge"))],
+  ]);
+  const written = { db: 0, knowledge: 0 };
   const sink: ScanSink = (field, bytes) => {
-    let w = writers.get(field);
-    if (!w) {
-      w = openChunkWriter(tmpFor(field));
-      writers.set(field, w);
-    }
-    w.writeBytes(bytes);
+    writers.get(field)!.writeBytes(bytes);
+    written[field] += bytes.length;
   };
   let scan: BundleScan;
   try {
@@ -1747,14 +1755,16 @@ export async function extractPortableBundle(bundleUri: string, destDir: string):
     if (scan.format !== "nidobackup") {
       throw new BackupError("invalid", "Formato de bundle no reconocido", "unknownFormat");
     }
-    if (!writers.has("db")) {
+    if (!scan.dbIsString || written.db === 0) {
       // Un bundle sin base en string no extrae nada (forma inválida).
       throw new BackupError("invalid", "El bundle no tiene base de datos válida.", "noDatabase");
     }
     await FileSystem.moveAsync({ from: tmpFor("db"), to: dbUri });
     await writeAtomicText(`${dbUri}.manifest.json`, scan.manifestRaw ?? "null");
-    if (writers.has("knowledge")) {
+    if (written.knowledge > 0) {
       await FileSystem.moveAsync({ from: tmpFor("knowledge"), to: knowledgeUri });
+    } else {
+      await FileSystem.deleteAsync(tmpFor("knowledge"), { idempotent: true }).catch(() => undefined); // silencio-justificado: el temporal de conocimiento vacío de un bundle sin esa base es limpieza de mejor esfuerzo
     }
   } catch (e) {
     for (const uri of [dbUri, `${dbUri}.manifest.json`, knowledgeUri, tmpFor("db"), tmpFor("knowledge")]) {
