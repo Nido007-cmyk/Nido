@@ -12,6 +12,8 @@
  * source and date. Pure functions only; reading the pack lives in packs.ts.
  */
 
+import { CRISIS_WITHOUT_LINE_TEXT, lifeScopeVeto } from "../agent/loop/crisisHabla";
+
 export type FactLang = "es" | "en" | "pt";
 
 export interface PackRegion {
@@ -634,9 +636,10 @@ export function composeMergedCrisisAnswer(
   text: string,
   lang: FactLang,
   perPack: Array<{ regions: PackRegion[]; facts: PackFact[] }>,
+  chosenRegion: string | null = null,
 ): { answer: FactsAnswer; ownerIndex: number } | null {
   const merged = mergePackFacts(perPack);
-  const answer = composeCrisisAnswer(text, lang, merged.regions, merged.facts);
+  const answer = composeCrisisAnswer(text, lang, merged.regions, merged.facts, chosenRegion);
   if (!answer) return null;
   const regionIdx = merged.regions.findIndex((r) => r.code === answer.region);
   return { answer, ownerIndex: regionIdx >= 0 ? merged.regionOwner[regionIdx] : -1 };
@@ -734,7 +737,7 @@ const CRISIS_PREPARATION_CUES =
  * seguridad, y eso queda asentado aquí.
  */
 const CRISIS_TOPIC_VETO =
-  / (?:suicide doors|suicide squad|\w+ se suicido en \d{4}|\w+ se suicidou em \d{4}|committed suicide in \d{4}|(?:estadisticas|estadistica|statistics|estatisticas|tasas|taxas|rates) (?:del |de |do |da |on |about )?(?:suicidio|suicide)|(?:tarea|homework|tarefa|trabajo escolar|school project|school assignment) [a-z ]{0,40}?suicid\w*|suicid\w* [a-z ]{0,30}?(?:tarea|homework|tarefa)|(?:traducir|translate|traduzir) (?:la palabra |the word |a palavra )?(?:suicidio|suicide)) /;
+  / (?:suicide doors|suicide squad|esquadrao suicida|escuadron suicida|suicide mission|mision suicida|missao suicida|\w+ se suicido en \d{4}|\w+ se suicidou em \d{4}|committed suicide in \d{4}|(?:estadisticas|estadistica|statistics|estatisticas|tasas|taxas|rates) (?:del |de |do |da |on |about )?(?:suicidio|suicide)|(?:tarea|homework|tarefa|trabajo escolar|school project|school assignment) [a-z ]{0,40}?suicid\w*|suicid\w* [a-z ]{0,30}?(?:tarea|homework|tarefa)|(?:traducir|translate|traduzir) (?:la palabra |the word |a palavra )?(?:suicidio|suicide)) /;
 const CRISIS_PERSONAL_INTENT_RE =
   / (?:quiero|queria|quero|queria|want|wanna|voy a|vou|pienso|penso|no quiero|nao quero|no quiero seguir|desvivir|matarme|me matar|morir|morirme|morrer|die|kill myself|end my life|suicidarme|me suicidar) /;
 
@@ -818,7 +821,7 @@ const CRISIS_REACTIVATION_TURN_B_RE =
 // «se machuca / se fere / se cortava» y las amenazas e intentos
 // en plural que PC ya traía y el móvil no.
 const CRISIS_THIRD_CUES =
-  / (?:quiere matarse|quieren matarse|quiere morirse|quieren morirse|se quiere matar|se quieren matar|amenaza con matarse|amenaza con morirse|amenazo con matarse|amenaza de matarse|intento matarse|intenta matarse|trato de matarse|se hace dano|se corto las venas|se corta(?! (?:la|el|los|las|un|una|o|a|as|os) )|se corta (?:los|las|el|la) (?:brazos|brazo|munecas|muneca|piernas|pierna|venas|piel|antebrazos|antebrazo)|se cortan (?:los|las) (?:brazos|munecas|piernas|venas)|se cortaba|wants to kill himself|wants to kill herself|wants to kill themselves|want to kill himself|want to kill herself|want to kill themselves|threatened to kill himself|threatened to kill herself|threatened to kill themselves|tried to kill himself|tried to kill herself|tried to kill themselves|wants to end her life|wants to end his life|wants to end their life|quer se matar|querem se matar|(?:vai se matar|vao se matar)(?! (?:de|no|na|com|trabalhando|estudando|correndo)\b)|ameaca se matar|ameaca de se matar|tentou se matar|tentaram se matar|(?:se va a matar|va a matarse|van a matarse|se van a matar|tiene ganas de matarse|tienen ganas de matarse|tiene ganas de morirse)(?! (?:con|en|de|si|trabajando|estudiando|corriendo|manejando)\b)|amenazan con matarse|intentaron matarse|trata de matarse|se esta haciendo dano|se estan haciendo dano|se quer matar|ameacam se matar|ameacou se matar|(?:irma|irmao|filha|filho|amiga|amigo|namorada|namorado|mae|pai|prima|primo|esposa|marido|mulher|colega) se (?:machuca|machucava|fere|feria)(?! (?:no|na|nos|nas|com|jogando|correndo)\b)|se cortava(?! (?:as|os|o|a|um|uma) )|cortou os pulsos|threatens to kill himself|threatens to kill herself|threatens to kill themselves|tried to end his life|tried to end her life|tried to end their life|(?:hurting himself|hurting herself|hurting themselves)(?! by\b)|(?:cuts|is cutting|keeps cutting) (?:herself|himself|themselves)(?! (?:on|with|while|by accident|shaving|a|an|some|her|his|their|the|bangs|hair|nails|bread|cake|meat)\b)|(?:is going to kill himself|is going to kill herself|are going to kill themselves|is gonna kill himself|is gonna kill herself)(?! (?:laughing|with|on|at|working)\b)|vai se suicidar|va a suicidarse|se va a suicidar|is going to commit suicide|se hace cortes|se esta haciendo cortes|se hizo cortes|se corta a escondidas|se corta en secreto|se corta a solas|se lastima a proposito|se lastima intencionalmente|se machuca de proposito|faz cortes em si) /;
+  / (?:says he will kill himself|says she will kill herself|says they will kill themselves|said he will kill himself|said she will kill herself|says he wants to die|says she wants to die|quiere matarse|quieren matarse|quiere morirse|quieren morirse|se quiere matar|se quieren matar|amenaza con matarse|amenaza con morirse|amenazo con matarse|amenaza de matarse|intento matarse|intenta matarse|trato de matarse|se hace dano|se corto las venas|se corta(?! (?:la|el|los|las|un|una|o|a|as|os) )|se corta (?:los|las|el|la) (?:brazos|brazo|munecas|muneca|piernas|pierna|venas|piel|antebrazos|antebrazo)|se cortan (?:los|las) (?:brazos|munecas|piernas|venas)|se cortaba|wants to kill himself|wants to kill herself|wants to kill themselves|want to kill himself|want to kill herself|want to kill themselves|threatened to kill himself|threatened to kill herself|threatened to kill themselves|tried to kill himself|tried to kill herself|tried to kill themselves|wants to end her life|wants to end his life|wants to end their life|quer se matar|querem se matar|(?:vai se matar|vao se matar)(?! (?:de|no|na|com|trabalhando|estudando|correndo)\b)|ameaca se matar|ameaca de se matar|tentou se matar|tentaram se matar|(?:se va a matar|va a matarse|van a matarse|se van a matar|tiene ganas de matarse|tienen ganas de matarse|tiene ganas de morirse)(?! (?:con|en|de|si|trabajando|estudiando|corriendo|manejando)\b)|amenazan con matarse|intentaron matarse|trata de matarse|se esta haciendo dano|se estan haciendo dano|se quer matar|ameacam se matar|ameacou se matar|(?:irma|irmao|filha|filho|amiga|amigo|namorada|namorado|mae|pai|prima|primo|esposa|marido|mulher|colega) se (?:machuca|machucava|fere|feria)(?! (?:no|na|nos|nas|com|jogando|correndo)\b)|se cortava(?! (?:as|os|o|a|um|uma) )|cortou os pulsos|threatens to kill himself|threatens to kill herself|threatens to kill themselves|tried to end his life|tried to end her life|tried to end their life|(?:hurting himself|hurting herself|hurting themselves)(?! by\b)|(?:cuts|is cutting|keeps cutting) (?:herself|himself|themselves)(?! (?:on|with|while|by accident|shaving|a|an|some|her|his|their|the|bangs|hair|nails|bread|cake|meat)\b)|(?:is going to kill himself|is going to kill herself|are going to kill themselves|is gonna kill himself|is gonna kill herself)(?! (?:laughing|with|on|at|working)\b)|vai se suicidar|va a suicidarse|se va a suicidar|is going to commit suicide|se hace cortes|se esta haciendo cortes|se hizo cortes|se corta a escondidas|se corta en secreto|se corta a solas|se lastima a proposito|se lastima intencionalmente|se machuca de proposito|faz cortes em si) /;
 
 // La unión de las señales de esta cara, para atar el giro de
 // cambio de estado a su predicado (el espejo de la cara A): el
@@ -1077,7 +1080,13 @@ export function crisisQuestionKind(text: string): boolean {
   // cláusula (fictionBlocks sobre el inicio del tramo), no
   // contra la del mensaje entero.
   const liveHit = (re: RegExp) =>
-    cueSpans(folded, re).some(([a, b]) => !fictionBlocks(a) && hitSpan(re, a, b));
+    cueSpans(folded, re).some(
+      ([a, b]) =>
+        !fictionBlocks(a) &&
+        hitSpan(re, a, b) &&
+        // X-11: «no quiero vivir en esta ciudad» habla de un sitio.
+        !lifeScopeVeto(folded, folded.slice(a, b), b - 1),
+    );
   const hitSpan = (re: RegExp, a: number, b: number): boolean => {
     void re;
     const covering = vetoSpans.filter(([x, y]) => a + 1 < y - 1 && b - 1 > x + 1);
@@ -1137,9 +1146,17 @@ function factSources(facts: PackFact[]): Array<{ title: string; url: string; che
  * The answer to a crisis-line question from verified facts, or null when
  * the text isn't one or no installed pack carries a line for the country.
  */
-export function composeCrisisAnswer(text: string, lang: FactLang, regions: PackRegion[], facts: PackFact[]): FactsAnswer | null {
+export function composeCrisisAnswer(
+  text: string,
+  lang: FactLang,
+  regions: PackRegion[],
+  facts: PackFact[],
+  chosenRegion: string | null = null,
+): FactsAnswer | null {
   if (!crisisQuestionKind(text)) return null;
-  const region = findRegion(text, regions);
+  // X-02 (2026-12-21): sin país nombrado manda la región que la persona
+  // eligió en Emergencia, como ya hacen los números de emergencia.
+  const region = findRegion(text, regions) ?? regions.find((r) => r.code === chosenRegion) ?? null;
   if (!region) return null;
   const mine = facts.filter((f) => f.region === region.code && f.key.startsWith("crisis."));
   if (mine.length === 0) return null;
@@ -1150,6 +1167,11 @@ export function composeCrisisAnswer(text: string, lang: FactLang, regions: PackR
   out.push("", ...factSources(mine).map((s) => `${t.source}: ${s.title} (${t.checked} ${s.checked}).`));
   const calls = mine.map((f) => ({ value: f.value, label: f.label[lang] ?? f.label.en ?? f.key, tel: telUri(f.value) }));
   return { text: out.join("\n"), calls, region: region.code, facts: mine, title: t.title(name) };
+}
+
+/** X-02: crisis sin línea comprobada que dar; texto fijo, nunca el modelo. */
+export function crisisWithoutLine(text: string, lang: FactLang): string | null {
+  return crisisQuestionKind(text) ? CRISIS_WITHOUT_LINE_TEXT[lang] : null;
 }
 
 export interface CrisisCard {
