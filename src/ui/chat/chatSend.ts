@@ -13,6 +13,7 @@
  */
 
 import { answerFromPackFacts, packCountryNames } from "../../rag/packs";
+import { crisisWithoutLine } from "../../rag/packFacts";
 import { answerFromGuide, answerFromGuideKey, coherenceSubstitute } from "../../rag/guideAnswerRun";
 import { verifiedImportedPacks } from "../../services/packImporter";
 import { notification, NotificationFeedbackType } from "../../services/haptics";
@@ -359,6 +360,15 @@ export async function runChatSend(override: { text: string; draft: string } | un
       coHit === null && kbQueryMeta === null && smallTalkHit === null && !inertRouting
         ? await answerFromPackFacts(query, uiLang)
         : null;
+    // X-02 (2026-12-21): alguien está en crisis y no hay línea comprobada
+    // que dar (sin país nombrado ni elegido, o sin pack que lo cubra).
+    // Se sirve el texto fijo con las líneas de apoyo; antes el turno
+    // seguía a las guías o al modelo. La emergencia viva («no respira»)
+    // conserva su propia puerta, que da la guía o manda llamar.
+    const crisisText =
+      coHit === null && kbQueryMeta === null && factsHit === null && !inertRouting && !turnIsEmergency
+        ? crisisWithoutLine(query, uiLang)
+        : null;
     let numberHit = safetyHit !== null && safetyHit.kind === "emergency-number" && factsHit === null ? safetyHit : null;
     if (numberHit?.countryUnknown) {
       // Lote de la casa, L-4 (el fork §2.4 de PREP-AJ1): si la pregunta
@@ -407,7 +417,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
       numberText: numberHit?.text ?? null,
       guideAnswer: kbQueryMeta?.answer ?? null,
       smallTalkText: smallTalkHit?.text ?? null,
-      factsText: factsHit?.text ?? null,
+      factsText: factsHit?.text ?? crisisText,
     });
     const kbAnswer = photoRoute.route === "vision" ? null : photoRoute.text;
     if (kbAnswer !== null) {
