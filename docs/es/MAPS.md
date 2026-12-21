@@ -176,6 +176,12 @@ derivada) no se publica en ningún sitio.
 
 ## Cómo publica la casa un mapa
 
+Una zona que cruza una frontera puede salir de dos extractos: rellena también
+`extract_url_2`. El flujo los une, se queda solo con la última versión de cada
+objeto (sin eso, `osmium extract` se para con «Node ID twice in input»),
+comprueba que no quede ninguno repetido y anota las dos fuentes dentro del
+pack. Los dos extractos tienen que ser del mismo día, con uno de margen.
+
 1. Lanza a mano **Map pack (offline maps)** (`.github/workflows/map-pack.yml`)
    con la zona (`O,S,E,N`), los zooms, un id de pack, un nombre y la URL de
    un `.osm.pbf` de Geofabrik o de planet.openstreetmap.org (y su SHA-256
