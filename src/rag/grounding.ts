@@ -71,6 +71,7 @@
  * Puro, sin dependencias, 100% testeable.
  */
 
+import { copyContradiction } from "./copyContradiction";
 import type { SentenceProvenance } from "./provenance";
 import { evidenceNumberValues, evidenceQuantities, evidenceRanges, isJudged, numberTokens, parseNumberToken, quantitiesOf, quantityConflict, sentenceNumbersSupported, sentenceWordReadings, wordNumberValue } from "./evidenceNumbers";
 import { dateConflictForSentence, parseSourceDateSentences } from "./dates";
@@ -5102,6 +5103,9 @@ export function verifyGroundedAnswer(
         removed++;
       }
     }
+    const crossFix = fixCopyContradictions(kept, langProv, sourceRecs);
+    removed += crossFix.removed;
+    sourceFixed += crossFix.replaced;
     if (kept.length === 0) {
       return abstainedResult(chunks, lang, removed);
     }
@@ -5582,7 +5586,11 @@ export function verifyGroundedAnswer(
       ownerRemoved++;
     }
   }
-  if (datumFix.removedExtra > 0 || datumFix.replaced || ownerRemoved > 0) {
+  // M-03, P-02, X-04: la casi copia con una pieza cambiada, al final y
+  // sobre lo que de verdad se va a servir.
+  const copyFix = fixCopyContradictions(kept, prov, sourceRecs);
+  removed += copyFix.removed;
+  if (datumFix.removedExtra > 0 || datumFix.replaced || ownerRemoved > 0 || copyFix.removed + copyFix.replaced > 0) {
     judgedKept = kept.reduce(
       (acc, s, i) => acc + (prov[i].origin.kind !== "abstain" && new Set(contentStems(s)).size >= MIN_JUDGED_TERMS ? 1 : 0),
       0,
@@ -5606,6 +5614,39 @@ export function verifyGroundedAnswer(
 }
 
 /** «No lo sé» honesto + lo que la fuente sí dice, con su procedencia. */
+/**
+ * La frase que contradice a la guía de la que es casi copia se cambia por
+ * la frase de la guía; si esa ya está servida, sobra y se retira.
+ */
+function fixCopyContradictions(
+  kept: string[],
+  prov: SentenceProvenance[],
+  recs: SourceSentenceRec[],
+): { removed: number; replaced: number } {
+  const texts = recs.map((r) => r.text);
+  let removed = 0;
+  let replaced = 0;
+  for (let i = kept.length - 1; i >= 0; i--) {
+    const origin = prov[i]!.origin;
+    if (origin.kind === "abstain" || origin.kind === "fixed" || (origin.kind === "source" && origin.replaced)) continue;
+    const hit = copyContradiction(kept[i]!, texts, contentStems);
+    if (hit === null) continue;
+    const rec = recs[hit.sourceIndex]!;
+    const core = rec.text.replace(/[.!?\s]+$/, "");
+    if (kept.some((k, j) => j !== i && k.includes(core))) {
+      kept.splice(i, 1);
+      prov.splice(i, 1);
+      removed++;
+      continue;
+    }
+    const fixed = addCitation(rec.text, rec.chunk + 1);
+    kept[i] = fixed;
+    prov[i] = { text: fixed, origin: { kind: "source", n: rec.chunk + 1, support: 1, replaced: true } };
+    replaced++;
+  }
+  return { removed, replaced };
+}
+
 function abstainedResult(chunks: GroundingChunk[], lang: GroundingLang, removed: number): GroundingResult {
   const sentences: SentenceProvenance[] = [{ text: IDK_TEXT[lang], origin: { kind: "abstain" } }];
   if (chunks.length > 0) {
