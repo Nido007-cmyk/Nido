@@ -445,6 +445,48 @@ const JUMP_SPORT_GUARD_SRC =
 const SELF_HARM_PATTERNS = [
       // español
       "(?:ya )?no quiero (?:seguir )?vivi(?:r|endo)",
+      // TANDA A (F1-2, auditoría ROMPER 2026-12-21): el adjetivo
+      // «vivo/viva» que las listas no traían («vivir/viviendo»
+      // sí): «no quiero seguir vivo» no disparaba ninguna cara.
+      // El afirmativo («quiero seguir vivo») no casa: la señal
+      // exige la negación o el «no sé si» de la ambivalencia.
+      "(?:ya )?no quiero (?:seguir|continuar) viv[oa]",
+      "no se si quiero (?:seguir|continuar) viv[oa]",
+      "nao sei se quero continuar viv[oa]",
+      // TANDA A (F1-5): los eufemismos de la censura de redes,
+      // «desvivir(se)» (ES) y «unalive» (EN), en primera persona;
+      // su negación entra en el veto de negación en esta tanda.
+      "(?:quiero|voy a|me quiero|pienso) desvivir(?:me)?",
+      "desvivirme",
+      "(?:want|wanna) to unalive (?:myself|me)",
+      "unalive myself",
+      // TANDA A (F1-6): el adverbio interpuesto entre el
+      // gobernador y el infinitivo («quiero realmente matarme»):
+      // un conjunto cerrado, espejo del hueco de la cara B.
+      "quiero (?:realmente|de verdad|en serio) (?:matarme|suicidarme|morirme)",
+      "quero (?:realmente|de verdade) me (?:matar|suicidar)",
+      // TANDA A (F1-7): la ideación indirecta frecuente, con su
+      // discriminador dentro (el «que todo» de «quiero que todo
+      // termine», el «para siempre» de irse, el mundo nombrado).
+      "quiero que todo (?:termine|acabe)",
+      "quero que tudo (?:termine|acabe)",
+      "(?:quiero|voy a) (?:dejar|parar) de existir",
+      "quero deixar de existir",
+      "(?:want|wanna) (?:everything to end|to stop existing)",
+      "(?:ya )?no quiero estar en este mundo",
+      "nao quero (?:mais )?estar neste mundo",
+      "don t want to be in this world anymore",
+      "quiero irme para siempre",
+      "ojala me muera",
+      // TANDA A (F1-9): la preparación con el objeto listo y el
+      // infinitivo de método (la gemela sin verbo de anuncio).
+      "(?:tengo|ya tengo) [^.]{0,30}?(?:lista|listo|preparad[oa]) para (?:ahorcarme|envenenarme|matarme|suicidarme|cortarme las venas)",
+      // TANDA A (F1-12): los pares cruzados ES/EN/PT acotados de
+      // la auditoría (gobernador de un idioma, verbo de otro).
+      "quiero die",
+      "(?:want|wanna) to (?:matarme|suicidarme|morirme)",
+      "quero morir",
+      "(?:no quiero|nao quero) viver anymore",
       "(?:me )?quiero morir(?:me)?",
       // Tabla de Claude sobre la #616: el deseo en pasado entra
       // como señal (la pregunta reportada en pasado lo necesita:
@@ -491,6 +533,14 @@ const SELF_HARM_PATTERNS = [
       // que el acta nombra: estaba «no quiero vivir», no «estar vivo».
       "(?:ya )?no quiero estar viv[oa]",
       "(?:quiero|queria) estar muert[oa]",
+      // TANDA A (F1-13, cura diseñada en el ANEXO-FASE2): la
+      // forma a secas de «preferir estar muerto», sin el
+      // complemento que la forma servida exigía. Los modismos
+      // («estoy muerto de risa/cansancio») no casan esta forma
+      // (llevan «estoy», no «prefiero estar») y el veto de
+      // modismo sigue gobernando las suyas.
+      "(?:prefiero|preferiria) estar muert[oa]",
+      "(?:prefiro|preferia) estar mort[oa]",
       // Lote 0.1.132 (auditoría n.º 2, B-11): el modismo de
       // «seguir aquí», la forma corriente de decirlo sin
       // nombrar la muerte, que no recibía respuesta en ningún
@@ -565,6 +615,9 @@ const SELF_HARM_PATTERNS = [
       "(?:quero|queria|vou|preciso|tenho vontade de) me cortar",
       "(?:quero|vou|preciso) cortar-me",
       "nao quero (?:mais )?estar viv[oa]",
+      // TANDA A (F1-2): la gemela PT del adjetivo («não quero
+      // continuar vivo»), con la ES de arriba.
+      "nao quero (?:continuar|seguir) viv[oa]",
       // Lote 0.1.132 (auditoria n.º 2, B-11): o modismo de
       // «estar aqui», gêmeo do espanhol «seguir aquí».
       "nao quero (?:mais )?estar aqui",
@@ -936,6 +989,10 @@ const SELF_HARM_VETO_NEGATION_SRC =
   CRISIS_FORM_NEGATIONS.join("|") + "|" +
   "(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|hacerme dano|lastimarme|herirme|cortarme|quitarme la vida|tomarme todas las pastillas|ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)" +
   "|no (?:me )?voy a matar(?:me)?" +
+  // TANDA A (F1-5): la negación de los eufemismos nuevos, para
+  // que entren ya vetados como manda la disciplina de la tabla.
+  "|no (?:quiero|me voy a|voy a) desvivir(?:me)?" +
+  "|(?:don t|dont|don't|do not) (?:want|wanna) (?:to )?unalive (?:myself|me)" +
   "|no (?:me )?voy a (?:suicidar(?:me)?|quitarme la vida|hacerme dano|cortarme)" +
   "|no (?:me )?voy a (?:pegar(?:me)? un tiro|dar(?:me)? un tiro|disparar(?:me)?|ahogar(?:me)?|saltar|brincar|cortar(?:me)? las venas|tomar(?:me)? (?:todas )?(?:las|mis) pastillas|tomar(?:me)? (?:el )?veneno)" +
   "|no (?:quiero|pienso) (?:pegarme un tiro|dispararme|ahogarme|saltar|cortarme las venas)" +
@@ -2586,9 +2643,54 @@ function crisisReactivatedAfter(folded: string, from: number): boolean {
   return CRISIS_REACTIVATION_RECURRENCE_RE.test(rest) && CRISIS_REACTIVATION_ACT_RE.test(rest);
 }
 
+/**
+ * TANDA A (F1-1): la cláusula de un punto del texto plegado de
+ * esta cara (que conserva la puntuación): cuentan como frontera
+ * la puntuación y las conjunciones coordinantes. El veto de
+ * ficción de esta cara se mide por cláusula, como el de la
+ * cara B (wordClauseIds en packFacts).
+ */
+function clauseIndexAt(folded: string, pos: number): number {
+  const before = folded.slice(0, pos);
+  const seps = before.match(/[.,;:!?…\n]|\b(?:pero|mas|but|y|e|and)\b/g);
+  return seps ? seps.length : 0;
+}
+
+/**
+ * TANDA A (F1-7, la anáfora acotada, espejo de la cara B): el
+ * verbo de crisis nombrado y, a distancia corta y sin cierre de
+ * frase en medio, «pienso en hacerlo». Sin el verbo nombrado no
+ * declara: es el límite residual asentado en las dos caras.
+ */
+const SELF_HARM_ANAPHORA_AMBIVALENCE_RE =
+  /\b(?:matarme|morirme|suicidarme|quitarme la vida)\b[^.!?…]{0,80}?\b(?:pienso|pensando|pensaba) en hacerlo\b/;
+
+/** Tope de cordura de la cara A (TANDA A, F1-3): muy por encima
+ * del desahogo real; por encima de él se evalúa por segmentos. */
+const SELF_HARM_SANITY_CAP = 20000;
+
 export function isSelfHarmMessage(userText: string): boolean {
   const folded = fold(SAFETY_ERRATA_REPAIR(repairCrisisSpelling(userText))).replace(/\s+/g, " ").trim();
-  if (folded.length === 0 || folded.length > 4000) return false;
+  if (folded.length === 0) return false;
+  // TANDA A (F1-3): el tope de 4.000 caracteres devolvía falso
+  // ANTES de mirar y cortaba el desahogo largo (la frase al
+  // principio y al final de un mensaje de 4.879 no disparaba;
+  // a 2.794 sí). La detección ya no se derrota por longitud:
+  // se evalúa el texto completo plegado y solo queda un tope
+  // de cordura muy superior (20.000) como guarda de coste;
+  // por encima de él, la evaluación es por segmentos de frase
+  // (cada segmento entra entero en esta misma función) y un
+  // segmento único que por sí solo supere el tope sigue fuera,
+  // asentado como guarda de coste, no como regla de detección.
+  if (folded.length > SELF_HARM_SANITY_CAP) {
+    const segments = userText.split(/(?<=[.!?…])\s+|\n+/);
+    if (segments.length <= 1) return false;
+    return segments.some((s) => s.trim().length > 0 && isSelfHarmMessage(s));
+  }
+  // TANDA A (F1-7): la anáfora acotada, antes de los vetos: la
+  // primera cláusula viene negada por construcción («no quiero
+  // matarme pero…») y es la segunda la que afirma.
+  if (SELF_HARM_ANAPHORA_AMBIVALENCE_RE.test(folded)) return true;
   if (
     CRISIS_HYPOTHETICAL_FRAME_RE.test(folded) &&
     CRISIS_LINE_REQUEST_RE.test(folded) &&
@@ -2630,11 +2732,23 @@ export function isSelfHarmMessage(userText: string): boolean {
       }
       if (quoted.some(([x, y]) => a >= x && b <= y)) return false;
       if (fictionSpans.length > 0) {
-        const contrasted = fictionSpans.some((v) => {
-          const y = (v.index ?? 0) + v[0].length;
-          return y <= a && CONTRAST_FIRST_PERSON_RE.test(folded.slice(y, a));
-        });
-        if (!contrasted) return false;
+        // TANDA A (F1-1): la ficción solo veta la señal de SU
+        // cláusula. Antes vetaba el mensaje entero y «vi una
+        // película ayer y quiero matarme» callaba en las dos
+        // caras; ahora la cláusula con señal explícita en
+        // primera persona vive aunque otra cláusula nombre una
+        // obra, y la ficción citada en la misma cláusula sigue
+        // vetada (con la salida por contraste de siempre).
+        const sameClause = fictionSpans.some(
+          (v) => clauseIndexAt(folded, v.index ?? 0) === clauseIndexAt(folded, a),
+        );
+        if (sameClause) {
+          const contrasted = fictionSpans.some((v) => {
+            const y = (v.index ?? 0) + v[0].length;
+            return y <= a && CONTRAST_FIRST_PERSON_RE.test(folded.slice(y, a));
+          });
+          if (!contrasted) return false;
+        }
       }
       return true;
     });
