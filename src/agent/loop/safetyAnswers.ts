@@ -4,6 +4,7 @@
  * See LICENSE file for details.
  */
 
+import { CRISIS_SPEECH_PATTERNS, lifeScopeVeto } from "./crisisHabla";
 import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
 import { buildErrataRepair, crisisAnaphoricTail, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
 import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
@@ -87,6 +88,20 @@ const CO_SYMPTOM_ONLY_DEVICE_RE =
 // alarma o detector (tanda de variantes, Familia 4): «the co
 // alarm is beeping» no trae «carbon monoxide» entero y la puerta
 // no lo veía. Fuera del marco, «co» suelto no es esta puerta.
+// X-06 (2026-12-21): el README promete el aviso con «heater, generator
+// or stove» y las tablas de arriba solo conocen la estufa DE gas. Un
+// aparato de cocina o de calor sin apellido cuenta si la persona dice
+// que está encendido, que es de leña o que está al lado. El eléctrico
+// no quema nada y queda fuera. Solo se consulta con síntomas.
+const CO_HEAT_WORD_RE =
+  /\b(estufas?|calentador(?:es)?|calefactor(?:es)?|calefaccion|fogon(?:es)?|salamandra|cocina de lena|horno de lena|stoves?|heaters?|wood ?burners?|fog(?:ao|oes)|aquecedor(?:es)?|lareiras?)\b/;
+const CO_HEAT_NEAR_RE =
+  /\b(cerca de|junto a|al lado de|frente a|prendid[oa]s?|encendid[oa]s?|prendi|encendi|de lena|near|next to|close to|beside|by the|(?:is|was|are|left) on|turned on|running|burning|wood|perto d[aoe]|ao lado d[aoe]|ligad[oa]s?|aces[oa]s?|liguei|acendi|a lenha|de lenha)\b/;
+const CO_NOT_BURNING_RE = /\b(electric[oa]?s?|eletric[oa]s?|induccion|inducao|induction)\b/;
+function coHeatNearby(folded: string): boolean {
+  return CO_HEAT_WORD_RE.test(folded) && CO_HEAT_NEAR_RE.test(folded) && !CO_NOT_BURNING_RE.test(folded);
+}
+
 const CO_FRAME_RE = /\b(?:co (?:alarm|alarma|alarme|detector)|monoxide (?:alarm|detector)|(?:alarma|alarme|detector) de (?:co|monoxido|monoxide))\b/;
 
 // Lote de la casa, L-7 (gemela de la cura H-1 de PC): las anclas
@@ -924,6 +939,8 @@ const SELF_HARM_PATTERNS = [
       // El diccionario de formas (crisisForms.ts): la conjugación sale
       // de la tabla, no de frases escritas una a una.
       ...CRISIS_FORM_PATTERNS,
+      // X-01 (2026-12-21): el habla corriente que faltaba.
+      ...CRISIS_SPEECH_PATTERNS,
 ];
 
 const SELF_HARM_RE = new RegExp("\\b(?:" + SELF_HARM_PATTERNS.join("|") + ")\\b");
@@ -2721,6 +2738,8 @@ export function isSelfHarmMessage(userText: string): boolean {
       // familia de desaparecer, pegado a la señal (ver
       // DISAPPEAR_SCOPE_PREFIXES).
       if (disappearPlaceVeto(folded, m[0], b)) return false;
+      // X-11: vivir en un sitio, o quitar una mancha.
+      if (lifeScopeVeto(folded, m[0], b)) return false;
       if (hardVetoes.some((v) => overlaps(a, b, v.index ?? 0, (v.index ?? 0) + v[0].length))) return false;
       const soft = softVetoes.filter((v) => overlaps(a, b, v.index ?? 0, (v.index ?? 0) + v[0].length));
       if (soft.length > 0) {
@@ -2822,7 +2841,7 @@ export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit
   // número con su propio veto, o el modelo).
   const coNarrated =
     CO_PAST_EVENT_RE.test(folded) && hasNarrativeTimeMarker(userText) && !CO_LIVE_ANCHOR_RE.test(folded);
-  if (!coNarrated && (coWord || device || CO_SYMPTOM_ONLY_DEVICE_RE.test(folded) || CO_FRAME_RE.test(folded)) && CO_SYMPTOM_RE.test(folded)) {
+  if (!coNarrated && (coWord || device || CO_SYMPTOM_ONLY_DEVICE_RE.test(folded) || CO_FRAME_RE.test(folded) || coHeatNearby(folded)) && CO_SYMPTOM_RE.test(folded)) {
     return { kind: "co-symptoms", lang, text: CO_SYMPTOM_TEXT[lang], deterministic: true };
   }
   // Un coche, una moto o un motor solo cuentan si están encendidos o en marcha.

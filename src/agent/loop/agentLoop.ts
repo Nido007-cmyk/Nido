@@ -23,6 +23,8 @@
  * herramienta toca la red.
  */
 
+import { didSomething, gateActionClaims } from "./actionClaims";
+import { expandReminders, multiReminderText } from "./reminderMulti";
 import { normalizeForRouting } from "./routingText";
 import { readNumbers } from "./numberReading";
 import { estimateTokens } from "./contextBudget";
@@ -619,6 +621,43 @@ async function runAgentLoopCore(
       ],
     };
   }
+  // X-03 y X-07 (2026-12-21): una frase que pide varios avisos («a las 8 y
+  // a las 20», «los lunes y miércoles», «durante 7 días») los crea todos.
+  // Antes guardaba el primero y contestaba «Listo».
+  const multiReminders =
+    fastPathAllowed("create_reminder") && !fillWithRepeat && !starterFill ? expandReminders(userText) : null;
+  if (multiReminders) {
+    const { saveReminderWithStatus } = await import("../memory/memoryStore");
+    const lang: RouterLang = options.lang === "en" || options.lang === "pt" ? options.lang : "es";
+    const done: Array<{ text: string; when: string }> = [];
+    let failed = 0;
+    for (const a of multiReminders) {
+      try {
+          const saved = await saveReminderWithStatus({ text: a.text, dueAt: a.dueAt, repeat: a.repeat ?? null });
+          actionLog.record("create_reminder", "executed", false, saved.created ? { kind: "reminder", id: saved.reminder.id } : undefined);
+          const row = saved.reminder;
+          done.push({
+            text: row.text,
+            when: a.repeat ? reminderRepeatWhen(a.dueAt!, a.repeat, lang) : reminderWhen(a.dueAt!, lang),
+          });
+          try {
+            const { scheduleReminderNotification } = await import("../../notify/notifications");
+            await scheduleReminderNotification(row.id, row.text, new Date(a.dueAt!), a.repeat ?? null);
+          } catch { /* sin notificaciones: el recordatorio sigue guardado */ }
+      } catch {
+        failed++;
+        actionLog.record("create_reminder", "failed");
+      }
+    }
+    if (done.length === 0) {
+      return { response: routerMessage("reminderSaveFailed", lang), intent, toolUses: [{ name: "create_reminder", result: "Error: no se guardó ningún recordatorio.", ok: false }] };
+    }
+    return {
+      response: multiReminderText(done, failed, lang),
+      intent,
+      toolUses: done.map((d) => ({ name: "create_reminder", result: `Recordatorio creado vía pre-router determinístico: «${d.text}» (${d.when.trim()}).`, ok: true })),
+    };
+  }
   let reminderAction: ReturnType<typeof extractReminderAction> = null;
   if (fastPathAllowed("create_reminder")) {
     if (fillWithRepeat && fillWithRepeat.kind === "reminderFill") {
@@ -1107,7 +1146,11 @@ async function runAgentLoopCore(
   // último limpio que haya, con la confirmación de mutaciones.
   // T-10 (0.1.99).
   const closeTurn = (): AgentLoopResult => {
-    const base = appendMutationConfirmation(finalizeResponse(lastText) ?? safeFallback(), toolUses, options.lang ?? "es");
+    const base = appendMutationConfirmation(
+      gateActionClaims(finalizeResponse(lastText) ?? safeFallback(), userText, didSomething(toolUses), options.lang),
+      toolUses,
+      options.lang ?? "es",
+    );
     return {
       response: lastGenDiscardedCalls
         ? `${base}\n\n${agentFallbackText("stepsExhausted", options.lang ?? "es")}`
@@ -1175,7 +1218,7 @@ async function runAgentLoopCore(
         haltedByFailure = true;
       }
       executedThisTurn.set(key, result);
-      toolUses.push({ name: call.name, result });
+      toolUses.push({ name: call.name, result, ok: outcome.status === "executed" });
       // Wrap tool results as untrusted content (defense in depth).
       // The system prompt instructs the model to treat <untrusted> blocks as DATA ONLY.
       observations.push(wrapUntrusted({
@@ -1333,7 +1376,7 @@ async function runAgentLoopCore(
         continue;
       }
       const final = finalizeResponse(text);
-      if (final !== null) return { response: appendMutationConfirmation(final, toolUses, options.lang ?? "es"), intent, toolUses };
+      if (final !== null) return { response: appendMutationConfirmation(gateActionClaims(final, userText, didSomething(toolUses), options.lang), toolUses, options.lang ?? "es"), intent, toolUses };
       // T-echo-2026-10-06: el modelo solo repitió la directiva interna.
       // Un único reintento con instrucción mínima; si falla, respuesta segura.
       // m-28 (T-10, 0.1.99): la regeneración puede traer la llamada que
