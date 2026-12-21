@@ -1460,6 +1460,7 @@
       "tooSmall": "É pequeno demais para ser um backup do NIDO.",
       "tooLarge": "É grande demais para abrir com segurança.",
       "tooLargeToShare": "É grande demais para compartilhar como um único arquivo.",
+      "tooLargeToCreate": "Suas conversas e documentos ocupam mais do que um backup consegue restaurar. Apague documentos que você não usa mais e tente de novo.",
       "notJson": "O arquivo está danificado ou incompleto.",
       "unknownFormat": "Não é um backup do NIDO.",
       "noManifest": "Falta a ficha que descreve o backup.",
@@ -1504,6 +1505,7 @@
       "noDbKey": "Não foi possível obter a chave do banco de dados.",
       "invalid": "O arquivo não é um backup válido.",
       "rollback": "Não foi possível restaurar; seus dados anteriores ficaram como estavam.",
+      "rollbackPending": "Não foi possível restaurar, e o telefone não deixou devolver os dados de antes ao lugar. Nada se perdeu: a cópia continua guardada. Libere espaço, feche o NIDO e abra de novo para recuperá-los.",
       "keyFormat": "A chave do backup deve ter 64 caracteres hexadecimais.",
       "noDeviceKey": "Este telefone não tem uma chave de criptografia disponível. Use “Restaurar com a chave do backup”.",
       "wrongKey": "A chave não abre este backup. Verifique se é a chave que você guardou ao criá-lo.",
@@ -1543,7 +1545,8 @@
     "restoreRollbackButton": "Voltar para meus dados anteriores",
     "restoreRolledBack": "Pronto: você voltou para seus dados de antes da restauração. Reinicie o app para usá-los.",
     "restoreRollbackFailed": "Não foi possível voltar para os dados anteriores. Reinicie o app e tente de novo.",
-    "restoreKnowledgeSkipped": "Seus documentos importados não puderam ser abertos com essa chave e não foram restaurados. Você pode importá-los de novo."
+    "restoreKnowledgeSkipped": "Seus documentos importados não puderam ser abertos com essa chave e não foram restaurados. Você pode importá-los de novo.",
+    "restoreWithoutDocuments": "Esse arquivo não trazia documentos: os que você já tinha neste telefone ficaram como estavam."
   },
   "remoteTasks": {
     "title_one": "{{count}} tarefa remota aguarda sua decisão",

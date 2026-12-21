@@ -22,6 +22,7 @@ export type BackupErrorCode =
   | "noDbKey"
   | "invalid"
   | "rollback"
+  | "rollbackPending"
   | "keyFormat"
   | "noDeviceKey"
   | "wrongKey"
@@ -39,6 +40,7 @@ export type BackupInvalidReason =
   | "tooSmall"
   | "tooLarge"
   | "tooLargeToShare"
+  | "tooLargeToCreate"
   | "notJson"
   | "unknownFormat"
   | "noManifest"
@@ -58,6 +60,7 @@ export const INVALID_REASONS: readonly BackupInvalidReason[] = [
   "tooSmall",
   "tooLarge",
   "tooLargeToShare",
+  "tooLargeToCreate",
   "notJson",
   "unknownFormat",
   "noManifest",
@@ -79,6 +82,7 @@ const CODES: readonly BackupErrorCode[] = [
   "noDbKey",
   "invalid",
   "rollback",
+  "rollbackPending",
   "keyFormat",
   "noDeviceKey",
   "wrongKey",

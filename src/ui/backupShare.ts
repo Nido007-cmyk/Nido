@@ -20,7 +20,7 @@
 
 import * as Sharing from "expo-sharing";
 import * as FS from "expo-file-system/legacy";
-import { createBackup, exportDatabaseKey, knowledgeBackupUriFor, validateBackup } from "../security/backup";
+import { createBackup, exportDatabaseKey, validateBackup, writePortableBundle } from "../security/backup";
 import { BackupError } from "../security/backupErrors";
 
 /**
@@ -75,7 +75,13 @@ export async function pruneLocalBackups(keep: number = LOCAL_BACKUPS_KEPT): Prom
       .sort();
     let deleted = 0;
     for (const main of mains.slice(0, Math.max(0, mains.length - keep))) {
-      const group = [main, main.replace(/\.db$/, ".knowledge.db"), `${main}.manifest.json`];
+      const group = [
+        main,
+        main.replace(/\.db$/, ".knowledge.db"),
+        `${main}.manifest.json`,
+        // El respaldo portable que «Compartir» dejó al lado.
+        main.replace(/\.db$/, ".nidobackup.json"),
+      ];
       for (const name of group) {
         if (!names.includes(name)) continue;
         await FS.deleteAsync(`${dir}${name}`, { idempotent: true }).catch(() => {});
@@ -134,9 +140,9 @@ export async function findLatestBackup(): Promise<string | null> {
 }
 
 /**
- * Copia el backup (y sus acompañantes .manifest.json / .knowledge.db si
- * existen) a una carpeta elegida por el usuario vía SAF (Descargas).
- * Devuelve los nombres copiados, o null si no se concedió el permiso de
+ * Guarda el respaldo portable (un solo fichero con todo dentro) en una
+ * carpeta elegida por el usuario vía SAF (Descargas). Devuelve los
+ * nombres guardados, o null si no se concedió el permiso de
  * carpeta. Extraído de BackupScreen (2026-10-12) para que la tarjeta de
  * Ajustes ofrezca exactamente el mismo guardado.
  */
@@ -146,36 +152,25 @@ export async function saveBackupToFolder(sourcePath: string): Promise<string[] |
   await assertBackupValid(sourcePath);
   const perms = await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();
   if (!perms.granted) return null;
-  // FIX 2026-10-09 (C1): copiar los 3 archivos (db + manifest + knowledge).
-  // Si no, K1/K2/K3 no protegen el flujo de Descargas.
-  // Auditoría completa 2026-10-31 (F3-02): el nombre del acompañante de
-  // conocimiento sale de knowledgeBackupUriFor, la única fuente (A2).
-  // Aquí se buscaba "X.db.knowledge.db" por concatenación, un fichero
-  // que createBackup nunca escribe ("X.knowledge.db"): el guardado en
-  // Descargas nunca copiaba el conocimiento, en silencio.
-  const filesToCopy = [sourcePath];
-  for (const extra of [`${sourcePath}.manifest.json`, knowledgeBackupUriFor(sourcePath)]) {
-    try {
-      const info = await FS.getInfoAsync(extra);
-      if (info.exists) filesToCopy.push(extra);
-    } catch { /* noop */ }
+  // N-02 (2026-12-21): se guarda UN fichero, el respaldo portable, con
+  // la base, su ficha y los documentos dentro. Antes se copiaban tres
+  // ficheros sueltos, pero la restauración solo deja elegir uno: los
+  // documentos se quedaban fuera sin decirlo. Además cada uno se leía
+  // entero en memoria; ahora se escribe por bloques.
+  const fileName = (sourcePath.split("/").pop() ?? "nido-backup.db").replace(/\.db$/, ".nidobackup.json");
+  const destUri = await FS.StorageAccessFramework.createFileAsync(
+    perms.directoryUri,
+    fileName,
+    "application/octet-stream",
+  );
+  try {
+    await writePortableBundle(sourcePath, destUri, false);
+  } catch (e) {
+    // Un respaldo a medias no se deja en la carpeta con nombre bueno.
+    await FS.deleteAsync(destUri, { idempotent: true }).catch(() => undefined); // silencio-justificado: limpiar el fichero a medias; el fallo real se relanza
+    throw e;
   }
-  const copied: string[] = [];
-  for (const srcUri of filesToCopy) {
-    const fileName = srcUri.split("/").pop() ?? "nido-backup.db";
-    const destUri = await FS.StorageAccessFramework.createFileAsync(
-      perms.directoryUri,
-      fileName,
-      "application/octet-stream"
-    );
-    const content = await FS.readAsStringAsync(srcUri, {
-      encoding: FS.EncodingType.Base64,
-    });
-    await FS.writeAsStringAsync(destUri, content, {
-      encoding: FS.EncodingType.Base64,
-    });
-    copied.push(fileName);
-  }
+  const copied = [fileName];
   // Auditoría completa 2026-10-31 (F3-09): SOLO aquí se registra la
   // fecha del respaldo para la puerta D9 de la bóveda. Guardar en
   // una carpeta elegida por el usuario es la única salida con

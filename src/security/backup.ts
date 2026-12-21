@@ -34,8 +34,19 @@ import { BackupError, type BackupInvalidReason } from "./backupErrors";
 const DB_NAME = "nido_memory.db";
 const KNOWLEDGE_DB_NAME = "nido_knowledge.db";
 const BACKUP_VERSION = 1;
-/** Tope de un respaldo portable (.nidobackup.json): evita agotar la memoria. */
-export const MAX_BUNDLE_BYTES = 100 * 1024 * 1024;
+/**
+ * Tope de un fichero de respaldo que NIDO acepta abrir (.nidobackup.json
+ * o .db). M-02 (auditoría de las dos NIDO, 2026-12-21): era de 100 MiB
+ * porque el fichero se cargaba entero en memoria, y solo se miraba al
+ * RESTAURAR. Una biblioteca grande creaba respaldos sin aviso que
+ * después no se podían restaurar nunca. Desde F6-5 todo se lee y se
+ * escribe por bloques, así que el tope ya no cuida la memoria: cuida
+ * el tiempo de abrir un fichero ajeno y enorme (VA-05). Y rige en los
+ * dos extremos: lo que no cabría al restaurar se rechaza al CREAR.
+ */
+export const MAX_BUNDLE_BYTES = 1024 * 1024 * 1024;
+/** Lo que crece un respaldo al ir en un solo fichero (base64 + JSON). */
+const BUNDLE_GROWTH = 1.4;
 // A14: misma versión que package.json y el tag del release.
 export const APP_VERSION = "0.1.154";
 // SQLCipher magic header: "SQLite format 3\0" — los primeros 16 bytes
@@ -328,6 +339,15 @@ async function createBackupInner(destinationUri: string, tmpDest: string): Promi
     let needed = (info as { size?: number }).size ?? 0;
     const kInfo0 = await FileSystem.getInfoAsync(knowledgePath).catch(() => null); // silencio-justificado: es solo para dimensionar la puerta EC-6; la copia real vuelve a mirar la base de conocimiento y falla en voz alta si procede
     if (kInfo0?.exists) needed += (kInfo0 as { size?: number }).size ?? 0;
+    // M-02: un respaldo que ninguna puerta de restauración aceptaría
+    // no se crea en silencio. Se dice aquí, antes de copiar nada.
+    if (needed * BUNDLE_GROWTH > MAX_BUNDLE_BYTES) {
+      throw new BackupError(
+        "invalid",
+        "Los datos ocupan más de lo que un respaldo puede volver a restaurar.",
+        "tooLargeToCreate",
+      );
+    }
     await assertDiskRoomFor(needed);
   }
 
@@ -731,8 +751,15 @@ async function rollbackBases(
     }
     const tmp = `${sqliteDir}nido-restore-back-${base}-${stamp}.db`;
     try {
-      await FileSystem.copyAsync({ from: `${sqliteDir}${latest}`, to: tmp });
-      await FileSystem.moveAsync({ from: tmp, to: live });
+      try {
+        await FileSystem.copyAsync({ from: `${sqliteDir}${latest}`, to: tmp });
+        await FileSystem.moveAsync({ from: tmp, to: live });
+      } catch {
+        // M-01: sin sitio para una copia más, la previa se renombra a
+        // su lugar. Se gasta la copia, pero los datos vuelven.
+        await FileSystem.deleteAsync(tmp, { idempotent: true });
+        await FileSystem.moveAsync({ from: `${sqliteDir}${latest}`, to: live });
+      }
     } catch (e) {
       await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => undefined);
       throw new BackupError("rollback", `No se pudo volver a la base anterior: ${e instanceof Error ? e.message : String(e)}`);
@@ -1226,11 +1253,39 @@ async function startsWithPcBackupMagic(uri: string): Promise<boolean> {
   }
 }
 
+/**
+ * ¿Es un respaldo portable? Se decide por lo que el fichero TRAE, no por
+ * cómo se llama (hallazgo N-01, 2026-12-21). El selector de documentos
+ * de Android no conserva el nombre: su copia en caché es un UUID con la
+ * última extensión («….json»), así que un «….nidobackup.json» llegaba
+ * sin su nombre, se trataba como una base suelta y se rechazaba: el
+ * respaldo que NIDO comparte no se podía restaurar desde la pantalla.
+ * El nombre se sigue aceptando; la cabecera decide cuando falta. Una
+ * base cifrada empieza por bytes al azar y una sin cifrar por «SQLite
+ * format 3»: ninguna abre como un objeto JSON con su primera clave.
+ */
+export async function isPortableBundle(uri: string): Promise<boolean> {
+  if (uri.endsWith(".nidobackup.json")) return true;
+  try {
+    const b64 = await FileSystem.readAsStringAsync(uri, {
+      encoding: FileSystem.EncodingType.Base64,
+      position: 0,
+      length: 48,
+    });
+    const head = String.fromCharCode(...decodeBase64Chunk(b64));
+    return /^(?:\u00ef\u00bb\u00bf)?\s*\{\s*"[a-zA-Z]+"\s*:/.test(head);
+  } catch {
+    // silencio-justificado: si la cabecera no se puede leer, sigue la
+    // validación de base suelta, que decide con la apertura de prueba.
+    return false;
+  }
+}
+
 export async function validateBackup(uri: string): Promise<BackupValidation> {
   try {
     // FIX 2026-10-09 (NEW-CR-1): si es un bundle, validar el contenido extraído.
     // Antes rechazaba el bundle por no tener header SQLite.
-    if (uri.endsWith(".nidobackup.json")) {
+    if (await isPortableBundle(uri)) {
       return await validateBundle(uri);
     }
     const info = await FileSystem.getInfoAsync(uri);
@@ -1405,7 +1460,7 @@ export async function validateBackup(uri: string): Promise<BackupValidation> {
  *
  * ADVERTENCIA: esto sobrescribe los datos actuales. La app debe reiniciarse después.
  */
-export async function restoreBackup(backupUri: string): Promise<void> {
+export async function restoreBackup(backupUri: string): Promise<{ knowledgeIncluded: boolean }> {
   // 0.1.29 (B-1): sin clave en este teléfono no hay forma de comprobar el
   // respaldo (ni de abrirlo después): validateBackup solo podía fiarse del
   // manifest, que no va firmado, y aceptaba un archivo fabricado. Se
@@ -1422,14 +1477,16 @@ export async function restoreBackup(backupUri: string): Promise<void> {
   // FIX 2026-10-09 (CR-1): si es un bundle portable, extraer primero.
   let actualUri = backupUri;
   const extracted: string[] = [];
-  if (backupUri.endsWith(".nidobackup.json")) {
+  if (await isPortableBundle(backupUri)) {
     const dir = FileSystem.documentDirectory;
     if (!dir) throw new BackupError("storage", "No se pudo acceder al almacenamiento.");
     actualUri = await extractPortableBundle(backupUri, dir);
     extracted.push(actualUri, `${actualUri}.manifest.json`, knowledgeBackupUriFor(actualUri));
   }
   try {
+    const knowledgeIncluded = (await findKnowledgeBackup(actualUri)) !== null;
     await restoreExtracted(actualUri);
+    return { knowledgeIncluded };
   } finally {
     // 0.1.29 (B-3): los archivos extraídos del bundle (restored.db, su
     // manifest y la base de conocimiento) ya no se quedan para siempre en
@@ -1466,6 +1523,78 @@ async function restoreExtracted(actualUri: string): Promise<void> {
   endRestoreGate();
 }
 
+/** La base de conocimiento que acompaña a un respaldo, o null si no trae. */
+async function findKnowledgeBackup(actualUri: string): Promise<string | null> {
+  // A2: nombre canónico; se acepta también el sufijo antiguo por si el
+  // usuario conserva archivos extraídos con una versión anterior.
+  for (const uri of [knowledgeBackupUriFor(actualUri), `${actualUri}.knowledge.db`]) {
+    if ((await FileSystem.getInfoAsync(uri)).exists) return uri;
+  }
+  return null;
+}
+
+/** Juzga el conocimiento del respaldo sin tocar ninguna base viva. */
+async function assertKnowledgeBackupValid(actualUri: string, knowledgeBackupUri: string): Promise<void> {
+  const kbValidation = await validateBackup(knowledgeBackupUri);
+  if (!kbValidation.valid) {
+    throw new BackupError("invalid", `El respaldo de conocimiento no es válido: ${kbValidation.reason}`, kbValidation.reasonCode);
+  }
+  // F3-08: si el manifest de la principal declara la huella del
+  // conocimiento, se comprueba. Los respaldos anteriores no la declaran
+  // y se aceptan como antes (la apertura de prueba ya lo juzgó).
+  try {
+    const m = JSON.parse(await FileSystem.readAsStringAsync(`${actualUri}.manifest.json`));
+    if (typeof m?.knowledgeSha256 === "string" && m.knowledgeSha256) {
+      const actualKbSha = await sha256File(knowledgeBackupUri);
+      if (!actualKbSha || actualKbSha.toLowerCase() !== m.knowledgeSha256.toLowerCase()) {
+        throw new BackupError("invalid", "El respaldo de conocimiento está corrupto (SHA-256 no coincide).", "corrupt");
+      }
+    }
+  } catch (e) {
+    if (e instanceof BackupError) throw e;
+    // Sin manifest legible no hay huella que comprobar.
+  }
+}
+
+/**
+ * M-01 (auditoría de las dos NIDO, 2026-12-21): la vuelta atrás de una
+ * restauración que falló. Antes COPIABA la copia previa sobre la base
+ * viva: con el disco lleno (justo la causa más corriente del fallo) esa
+ * copia fallaba también, el fallo se tragaba, el marcador se borraba y
+ * el arranque siguiente, al ver una base sana, borraba la única copia
+ * de los datos actuales. Ahora:
+ *  - se RENOMBRA, que no necesita espacio y es atómico;
+ *  - el marcador solo se borra si TODO volvió a su sitio. Si algo no
+ *    volvió, marcador y copia se quedan: el arranque no limpia nada y
+ *    ofrece la vuelta atrás;
+ *  - lo que se lanza dice cuál de las dos cosas pasó.
+ */
+async function undoRestore(
+  items: Array<{ copy: string | null; live: string }>,
+  cause: unknown,
+  what: string,
+  code: "rollback" | "storage" = "rollback",
+): Promise<never> {
+  const why = cause instanceof Error ? cause.message : String(cause);
+  let allBack = true;
+  for (const { copy, live } of items) {
+    if (!copy) continue;
+    try {
+      await FileSystem.moveAsync({ from: copy, to: live });
+    } catch {
+      allBack = false;
+    }
+  }
+  if (!allBack) {
+    throw new BackupError(
+      "rollbackPending",
+      `${what} y los datos de antes no se pudieron devolver a su sitio todavía; su copia sigue guardada: ${why}`,
+    );
+  }
+  await clearRestoreMarker();
+  throw new BackupError(code, `${what} y se revirtió: ${why}`);
+}
+
 async function restoreExtractedValidated(actualUri: string): Promise<void> {
   const dbPath = await getDbPath();
 
@@ -1479,16 +1608,22 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
   // «storage», el texto de disco insuficiente de la casa) sin haber
   // cerrado ni copiado nada. Sin lectura de disco libre la puerta no
   // bloquea, como en el resto de EC-6.
+  const dirForKnowledge = FileSystem.documentDirectory;
+  const knowledgeDbPath = `${dirForKnowledge}SQLite/${KNOWLEDGE_DB_NAME}`;
+  // M-04 (auditoría 2026-12-21): el conocimiento del respaldo se
+  // localiza y se juzga AQUÍ, con las dos bases vivas intactas. Antes
+  // se validaba en el paso 5, con la principal ya sustituida: un
+  // respaldo con el conocimiento dañado tocaba los datos y dependía de
+  // la vuelta atrás para no estropearlos.
+  const knowledgeBackupUri = await findKnowledgeBackup(actualUri);
+  if (knowledgeBackupUri) await assertKnowledgeBackupValid(actualUri, knowledgeBackupUri);
   {
     const sizeOf = async (uri: string): Promise<number> => {
       const info = await FileSystem.getInfoAsync(uri).catch(() => null); // silencio-justificado: dimensionar la puerta; un fichero que no se puede medir no bloquea la restauración, que tiene sus propias comprobaciones
       return info?.exists ? (info as { size?: number }).size ?? 0 : 0;
     };
-    const dir = FileSystem.documentDirectory;
-    const knowledgeLive = dir ? `${dir}SQLite/${KNOWLEDGE_DB_NAME}` : null;
     let needed = (await sizeOf(actualUri)) + (await sizeOf(dbPath));
-    needed += await sizeOf(knowledgeBackupUriFor(actualUri));
-    if (knowledgeLive) needed += await sizeOf(knowledgeLive);
+    if (knowledgeBackupUri) needed += (await sizeOf(knowledgeBackupUri)) + (await sizeOf(knowledgeDbPath));
     await assertDiskRoomFor(needed);
   }
 
@@ -1527,6 +1662,8 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
       hasSafetyCopy = true;
     }
   } catch (e) {
+    // Una copia a medias no es una red: fuera, para que nadie la ofrezca.
+    await FileSystem.deleteAsync(safetyCopy, { idempotent: true }).catch(() => undefined); // silencio-justificado: limpiar la copia a medias; el fallo que importa se lanza abajo
     throw new BackupError(
       "storage",
       `No se pudo guardar una copia de la base actual antes de restaurar: ${e instanceof Error ? e.message : String(e)}`,
@@ -1553,15 +1690,10 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
     try {
       await FileSystem.deleteAsync(tmpRestore, { idempotent: true });
     } catch { /* best-effort */ }
-    // Rollback: restaurar la copia de seguridad.
-    if (hasSafetyCopy) {
-      try {
-        await FileSystem.copyAsync({ from: safetyCopy, to: dbPath });
-      } catch { /* rollback best-effort */ }
-    }
-    // S14: revertida la principal, no quedó mezcla que señalar.
-    await clearRestoreMarker();
-    throw new BackupError("rollback", `Falló la restauración y se revirtió: ${e instanceof Error ? e.message : "error desconocido"}`);
+    // El reemplazo es un renombrado: si algo falló antes de él, la base
+    // viva sigue siendo la de siempre. Se devuelve igualmente desde la
+    // copia previa, por renombrado (M-01).
+    await undoRestore([{ copy: hasSafetyCopy ? safetyCopy : null, live: dbPath }], e, "Falló la restauración");
   }
 
   // 5. FIX 2026-10-09 (K3): restaurar la DB de conocimiento también.
@@ -1578,58 +1710,7 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
   // conocimiento, que es una forma legítima: no se toca.
   let knowledgeSafetyCopy: string | null = null;
   {
-    // A2: nombre canónico; se acepta también el sufijo antiguo por si el
-    // usuario conserva archivos extraídos con una versión anterior.
-    let knowledgeBackupUri = knowledgeBackupUriFor(actualUri);
-    let kbInfo = await FileSystem.getInfoAsync(knowledgeBackupUri);
-    if (!kbInfo.exists) {
-      const legacyUri = `${actualUri}.knowledge.db`;
-      const legacyInfo = await FileSystem.getInfoAsync(legacyUri);
-      if (legacyInfo.exists) {
-        knowledgeBackupUri = legacyUri;
-        kbInfo = legacyInfo;
-      }
-    }
-    if (kbInfo.exists) {
-      // FIX 2026-10-09 (R3): usar KNOWLEDGE_DB_NAME, no derivar del nombre.
-      // dbPath.replace() producía "nido_memory_knowledge.db" (huérfano).
-      const dir = FileSystem.documentDirectory;
-      const knowledgeDbPath = `${dir}SQLite/${KNOWLEDGE_DB_NAME}`;
-      const rollbackMain = async () => {
-        if (hasSafetyCopy) {
-          try {
-            await FileSystem.copyAsync({ from: safetyCopy, to: dbPath });
-          } catch { /* rollback best-effort */ }
-        }
-        // S14: todo camino que revierte la principal desde el paso 5
-        // deja la pareja en la época de antes (el conocimiento no se
-        // había reemplazado, o se revierte antes de llegar aquí):
-        // el marcador ya no tiene mezcla que señalar.
-        await clearRestoreMarker();
-      };
-      const kbValidation = await validateBackup(knowledgeBackupUri);
-      if (!kbValidation.valid) {
-        await rollbackMain();
-        throw new BackupError("invalid", `El respaldo de conocimiento no es válido: ${kbValidation.reason}`, kbValidation.reasonCode);
-      }
-      // F3-08: si el manifest de la principal declara la huella del
-      // conocimiento, se comprueba antes de reemplazar nada. Los
-      // respaldos anteriores no la declaran y se aceptan como antes
-      // (la apertura de prueba ya juzgó el acompañante).
-      try {
-        const mRaw = await FileSystem.readAsStringAsync(`${actualUri}.manifest.json`);
-        const m = JSON.parse(mRaw);
-        if (typeof m?.knowledgeSha256 === "string" && m.knowledgeSha256) {
-          const actualKbSha = await sha256File(knowledgeBackupUri);
-          if (!actualKbSha || actualKbSha.toLowerCase() !== m.knowledgeSha256.toLowerCase()) {
-            await rollbackMain();
-            throw new BackupError("invalid", "El respaldo de conocimiento está corrupto (SHA-256 no coincide).", "corrupt");
-          }
-        }
-      } catch (e) {
-        if (e instanceof BackupError) throw e;
-        // Sin manifest legible no hay huella que comprobar.
-      }
+    if (knowledgeBackupUri) {
       // S1 (auditoría de Claude, verificada por la casa 2026-12-19):
       // este reemplazo se hacía con la conexión de conocimiento
       // VIVA y sus -wal/-shm viejos al lado del archivo nuevo. La
@@ -1661,15 +1742,17 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
         try {
           await FileSystem.copyAsync({ from: knowledgeDbPath, to: knowledgeSafetyCopy });
         } catch (e) {
-          knowledgeSafetyCopy = null;
-          await rollbackMain();
-          throw new BackupError(
+          // La copia a medias se quita: el arranque la tomaría por red.
+          await FileSystem.deleteAsync(knowledgeSafetyCopy, { idempotent: true }).catch(() => undefined); // silencio-justificado: limpiar la copia a medias; undoRestore lanza el fallo
+          await undoRestore(
+            [{ copy: hasSafetyCopy ? safetyCopy : null, live: dbPath }],
+            e,
+            "No se pudo guardar una copia de la base de conocimiento actual",
             "storage",
-            `No se pudo guardar una copia de la base de conocimiento actual: ${e instanceof Error ? e.message : String(e)}`,
           );
         }
       }
-      const tmpKb = `${dir}SQLite/nido-restore-k-${timestamp}.db`;
+      const tmpKb = `${dirForKnowledge}SQLite/nido-restore-k-${timestamp}.db`;
       try {
         await FileSystem.copyAsync({ from: knowledgeBackupUri, to: tmpKb });
         await FileSystem.moveAsync({ from: tmpKb, to: knowledgeDbPath });
@@ -1677,13 +1760,14 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
         try {
           await FileSystem.deleteAsync(tmpKb, { idempotent: true });
         } catch { /* best-effort */ }
-        if (knowledgeSafetyCopy) {
-          try {
-            await FileSystem.copyAsync({ from: knowledgeSafetyCopy, to: knowledgeDbPath });
-          } catch { /* rollback best-effort */ }
-        }
-        await rollbackMain();
-        throw new BackupError("rollback", `Falló la restauración del conocimiento y se revirtió: ${e instanceof Error ? e.message : "error desconocido"}`);
+        await undoRestore(
+          [
+            { copy: knowledgeSafetyCopy, live: knowledgeDbPath },
+            { copy: hasSafetyCopy ? safetyCopy : null, live: dbPath },
+          ],
+          e,
+          "Falló la restauración del conocimiento",
+        );
       }
     }
   }
@@ -1744,6 +1828,17 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
  * el flujo real de compartir.
  */
 export async function createPortableBundle(backupUri: string): Promise<string> {
+  const bundleUri = backupUri.replace(/\.db$/, ".nidobackup.json");
+  await writePortableBundle(backupUri, bundleUri, true);
+  return bundleUri;
+}
+
+/**
+ * Escribe el respaldo portable en `targetUri`: un fichero propio o uno
+ * de una carpeta elegida por la persona (SAF, content://). `ownDisk`
+ * dice si el destino gasta el espacio de NIDO.
+ */
+export async function writePortableBundle(backupUri: string, targetUri: string, ownDisk: boolean): Promise<void> {
   const manifestUri = `${backupUri}.manifest.json`;
   const knowledgeUri = knowledgeBackupUriFor(backupUri);
 
@@ -1757,13 +1852,13 @@ export async function createPortableBundle(backupUri: string): Promise<string> {
     if (inf.exists) totalBytes += (inf as { size?: number }).size ?? 0;
   }
   // El bundle infla los bytes (base64, ~4/3) más el envoltorio JSON.
-  if (totalBytes * 1.4 > MAX_BUNDLE_BYTES) {
+  if (totalBytes * BUNDLE_GROWTH > MAX_BUNDLE_BYTES) {
     throw new BackupError("invalid", "El respaldo es demasiado grande para compartirlo como un solo archivo.", "tooLargeToShare");
   }
 
   // EC-6 (F6-5): el bundle de salida (~1,4× la entrada) se comprueba
   // contra el disco libre ANTES de leer el primer byte.
-  await assertDiskRoomFor(Math.ceil(totalBytes * 1.4));
+  if (ownDisk) await assertDiskRoomFor(Math.ceil(totalBytes * BUNDLE_GROWTH));
 
   const manifestRaw = await FileSystem.readAsStringAsync(manifestUri);
   // El manifest se parsea solo para validar su forma (es pequeño);
@@ -1780,8 +1875,7 @@ export async function createPortableBundle(backupUri: string): Promise<string> {
   // conocimiento no se podía leer, el bundle nacía sin ella en
   // silencio; ahora un fallo de lectura tumba la creación en voz
   // alta, como manda F3-03 para el resto del respaldo.
-  const bundleUri = backupUri.replace(/\.db$/, ".nidobackup.json");
-  const writer = await openChunkWriter(bundleUri);
+  const writer = await openChunkWriter(targetUri);
   try {
     writer.writeText('{"format":"nidobackup","version":1,"manifest":');
     writer.writeText(manifestRaw.trim());
@@ -1803,7 +1897,6 @@ export async function createPortableBundle(backupUri: string): Promise<string> {
   } finally {
     writer.close();
   }
-  return bundleUri;
 }
 
 /**
@@ -1917,7 +2010,7 @@ export async function restoreBackupWithKey(
   backupKeyInput: string,
 ): Promise<{ knowledgeSkipped: boolean }> {
   // PA19: un respaldo de NIDO PC no se abre con ninguna clave del móvil.
-  if (!backupUri.endsWith(".nidobackup.json") && (await startsWithPcBackupMagic(backupUri))) {
+  if (await startsWithPcBackupMagic(backupUri)) {
     throw new BackupError("invalid", "Backup inválido: es un respaldo de NIDO PC.", "fromComputer");
   }
   const backupKey = normalizeBackupKey(backupKeyInput);
@@ -1935,7 +2028,7 @@ export async function restoreBackupWithKey(
 
   let sourceUri = backupUri;
   const extracted: string[] = [];
-  if (backupUri.endsWith(".nidobackup.json")) {
+  if (await isPortableBundle(backupUri)) {
     const v = await validateBackup(backupUri);
     if (!v.valid) throw new BackupError("invalid", `Backup inválido: ${v.reason}`, v.reasonCode);
     sourceUri = await extractPortableBundle(backupUri, dir);
