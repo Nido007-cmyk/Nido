@@ -38,6 +38,14 @@ on:
         description: "SHA-256 del extracto (vacío: se calcula y se anota)"
         required: false
         default: ""
+      extract_url_2:
+        description: "Segundo extracto vecino, para zonas de frontera (vacío: solo uno)"
+        required: false
+        default: ""
+      extract_sha256_2:
+        description: "SHA-256 del segundo extracto (vacío: se calcula y se anota)"
+        required: false
+        default: ""
       minzoom:
         description: "Zoom mínimo"
         required: true
@@ -71,13 +79,15 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    timeout-minutes: 240
+    timeout-minutes: 360
     env:
       PACK_ID: ${{ inputs.pack_id }}
       PACK_NAME: ${{ inputs.name }}
       BBOX: ${{ inputs.bbox }}
       EXTRACT_URL: ${{ inputs.extract_url }}
       EXTRACT_SHA256: ${{ inputs.extract_sha256 }}
+      EXTRACT_URL_2: ${{ inputs.extract_url_2 }}
+      EXTRACT_SHA256_2: ${{ inputs.extract_sha256_2 }}
       MINZOOM: ${{ inputs.minzoom }}
       MAXZOOM: ${{ inputs.maxzoom }}
       RELEASE_TAG: ${{ inputs.release_tag }}
@@ -96,6 +106,9 @@ jobs:
           [[ "$BBOX" =~ ^-?[0-9]+(\.[0-9]+)?,-?[0-9]+(\.[0-9]+)?,-?[0-9]+(\.[0-9]+)?,-?[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::bbox no válido"; exit 1; }
           [[ "$EXTRACT_URL" =~ ^https://(download\.geofabrik\.de|planet\.openstreetmap\.org)/[A-Za-z0-9._/-]+\.osm\.pbf$ ]] || { echo "::error::extract_url tiene que ser un .osm.pbf de download.geofabrik.de o planet.openstreetmap.org"; exit 1; }
           [[ -z "$EXTRACT_SHA256" || "$EXTRACT_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::extract_sha256 no válido"; exit 1; }
+          [[ -z "$EXTRACT_URL_2" || "$EXTRACT_URL_2" =~ ^https://(download\.geofabrik\.de|planet\.openstreetmap\.org)/[A-Za-z0-9._/-]+\.osm\.pbf$ ]] || { echo "::error::extract_url_2 no válido"; exit 1; }
+          [[ -z "$EXTRACT_SHA256_2" || "$EXTRACT_SHA256_2" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::extract_sha256_2 no válido"; exit 1; }
+          [[ -n "$EXTRACT_URL_2" || -z "$EXTRACT_SHA256_2" ]] || { echo "::error::extract_sha256_2 sin extract_url_2"; exit 1; }
           [[ "$MINZOOM" =~ ^[0-9]+$ && "$MAXZOOM" =~ ^[0-9]+$ && "$MINZOOM" -le "$MAXZOOM" && "$MAXZOOM" -le 17 ]] || { echo "::error::zooms no válidos"; exit 1; }
           [[ "$RELEASE_TAG" =~ ^map-packs-v[0-9]+$ ]] || { echo "::error::release_tag tiene que ser map-packs-vN"; exit 1; }
           [[ ${#PACK_NAME} -ge 2 && ${#PACK_NAME} -le 60 ]] || { echo "::error::name entre 2 y 60 caracteres"; exit 1; }
@@ -110,21 +123,41 @@ jobs:
       # La misma prueba que en ci.yml: el constructor es reproducible y su
       # metadata es la que la app acepta.
       - run: python3 scripts/check-map-pack-builder.py
+      - run: bash scripts/merge-osm-extracts.sh --self-test
 
       - name: Download the extract
         run: |
           set -euo pipefail
           mkdir -p "$W"
-          curl -fsSL --retry 4 -o "$W/extract.osm.pbf" "$EXTRACT_URL"
-          got="$(sha256sum "$W/extract.osm.pbf" | cut -d' ' -f1)"
-          if [[ -n "$EXTRACT_SHA256" ]]; then
-            echo "$EXTRACT_SHA256  $W/extract.osm.pbf" | sha256sum -c -
+          # fetch URL SHA_ESPERADO FICHERO: deja GOT (huella) y DATE (fecha de los datos).
+          fetch() {
+            curl -fsSL --retry 4 --retry-all-errors -o "$3" "$1"
+            GOT="$(sha256sum "$3" | cut -d' ' -f1)"
+            if [[ -n "$2" ]]; then echo "$2  $3" | sha256sum -c -; fi
+            local ts
+            ts="$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$3" || true)"
+            [[ -z "$ts" || "$ts" == "null" ]] && ts="$(osmium fileinfo -e -g data.timestamp.last "$3")"
+            DATE="${ts:0:10}"
+            echo "Extracto $1: $GOT, datos del $DATE"
+          }
+          fetch "$EXTRACT_URL" "$EXTRACT_SHA256" "$W/extract.osm.pbf"
+          date="$DATE"
+          source="$EXTRACT_URL (sha256 $GOT)"
+          if [[ -n "$EXTRACT_URL_2" ]]; then
+            fetch "$EXTRACT_URL_2" "$EXTRACT_SHA256_2" "$W/extract2.osm.pbf"
+            days="$(( ($(date -u -d "$date" +%s) - $(date -u -d "$DATE" +%s)) / 86400 ))"
+            [[ "${days#-}" -le 1 ]] || { echo "::error::los dos extractos se llevan ${days#-} días; tienen que ser de la misma hornada"; exit 1; }
+            source="$source + $EXTRACT_URL_2 (sha256 $GOT)"
+            # La fecha honesta de un conjunto unido es la de su foto más vieja.
+            [[ "$DATE" < "$date" ]] && date="$DATE"
+            bash scripts/merge-osm-extracts.sh "$W/extract.osm.pbf" "$W/extract2.osm.pbf" "$W/merged.osm.pbf"
+            rm -f "$W/extract2.osm.pbf"
+            mv "$W/merged.osm.pbf" "$W/extract.osm.pbf"
           fi
-          echo "EXTRACT_GOT_SHA256=$got" >> "$GITHUB_ENV"
-          ts="$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$W/extract.osm.pbf" || true)"
-          [[ -z "$ts" || "$ts" == "null" ]] && ts="$(osmium fileinfo -e -g data.timestamp.last "$W/extract.osm.pbf")"
-          echo "OSM_DATE=${ts:0:10}" >> "$GITHUB_ENV"
-          echo "Extracto: $got, datos del ${ts:0:10}"
+          {
+            echo "OSM_DATE=$date"
+            echo "OSM_SOURCE=$source"
+          } >> "$GITHUB_ENV"
 
       - name: Cut, filter and export the area
         run: |
@@ -189,7 +222,7 @@ jobs:
             --input "$W/area.geojsonseq" --output "$W/map-$PACK_ID.mbtiles" \
             --bbox="$BBOX" --minzoom "$MINZOOM" --maxzoom "$MAXZOOM" \
             --name "$PACK_NAME" --osm-date "$OSM_DATE" \
-            --source "OpenStreetMap, $EXTRACT_URL (sha256 $EXTRACT_GOT_SHA256)" \
+            --source "OpenStreetMap, $OSM_SOURCE" \
             --summary "$W/map-$PACK_ID.mbtiles.json" --quiet > /dev/null
           cat "$W/map-$PACK_ID.mbtiles.json"
 
@@ -204,8 +237,7 @@ jobs:
 
           The map images in map-$PACK_ID.mbtiles are a Produced Work drawn by
           NIDO (scripts/build-map-pack.py) from OpenStreetMap data of $OSM_DATE.
-          Source extract: $EXTRACT_URL
-          SHA-256 of the extract: $EXTRACT_GOT_SHA256
+          Source: $OSM_SOURCE
           Area (W,S,E,N): $BBOX
           EOF
 
