@@ -380,6 +380,17 @@ async function runAgentLoopCore(
     }[l];
     return { response: msg, intent, toolUses: [{ name: "calc", result: `Resultado no finito: ${calcAction.expression}.` }] };
   }
+  // ROMPER F2-5: NaN no es «demasiado grande»: la cuenta no tiene
+  // resultado real y se dice así.
+  if (calcAction?.noRealResult) {
+    const l = options.lang === "en" || options.lang === "pt" ? options.lang : "es";
+    const msg = {
+      es: `${calcAction.expression}: no tiene resultado real.`,
+      en: `${calcAction.expression}: it has no real result.`,
+      pt: `${calcAction.expression}: não tem resultado real.`,
+    }[l];
+    return { response: msg, intent, toolUses: [{ name: "calc", result: `Sin resultado real: ${calcAction.expression}.` }] };
+  }
   if (calcAction) {
     const { formatNumber, isApproximate } = await import("../tools/calc");
     return {
@@ -710,11 +721,18 @@ async function runAgentLoopCore(
     // sola vez — antes se creaba en silencio y el usuario creía que el
     // aviso se repetiría.
     const oneTimeNote = reminderAction.recurrenceRequested ? routerMessage("reminderOneTimeOnly", reminderLang) : "";
+    // ROMPER F2-6: el hueco/solape de DST se avisa con la hora real.
+    const dstNote = reminderAction.dstNote
+      ? routerMessage(reminderAction.dstNote.kind === "gap" ? "dstGapNote" : "dstOverlapNote", reminderLang, {
+          requested: reminderAction.dstNote.requested,
+          actual: reminderAction.dstNote.actual,
+        })
+      : "";
     return {
       response:
         (dateStr
           ? routerMessage("reminderSet", reminderLang, { when: dateStr, text: reminder.text }) + aviso
-          : routerMessage("reminderSavedAskWhen", reminderLang, { text: reminder.text })) + oneTimeNote,
+          : routerMessage("reminderSavedAskWhen", reminderLang, { text: reminder.text })) + oneTimeNote + dstNote,
       intent,
       toolUses: [
         {

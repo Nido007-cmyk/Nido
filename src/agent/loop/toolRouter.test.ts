@@ -89,9 +89,12 @@ describe("extractToolAction — conversiones", () => {
     expect(extractToolAction(text as string, NOW)).toEqual({ kind: "convert", value, from, to, lang });
   });
 
-  it("unidades desconocidas o de distinta categoría → no se enruta", () => {
-    expect(extractToolAction("10 km a libras", NOW)).toBeNull();
-    expect(extractToolAction("5 manzanas a peras", NOW)).toBeNull();
+  it("unidades desconocidas o de distinta categoría → error honesto determinista (ROMPER F2-3)", () => {
+    // Antes no se enrutaba y la frase caía al modelo, que podía
+    // «convertir» lo imposible. Desde la TANDA C se enruta a
+    // convertError con el aviso honesto de convertUnits.
+    expect(extractToolAction("10 km a libras", NOW)).toMatchObject({ kind: "convertError", code: "mismatch" });
+    expect(extractToolAction("5 manzanas a peras", NOW)).toMatchObject({ kind: "convertError", code: "unknownUnit" });
   });
 
   it("auditoría 2026-10-31 (F1 M-2): el separador de miles ambiguo no se enruta, como en la calculadora", () => {
@@ -229,7 +232,9 @@ describe("extractToolAction — enlaces y archivos", () => {
 
 describe("extractToolAction — adversarial: NO debe disparar", () => {
   it.each([
-    "¿qué hora es en Tokio?",
+    // «¿qué hora es en Tokio?» salió de esta lista con ROMPER F2-8:
+    // ya no cae al modelo; la responde la honestidad determinista
+    // (timeOtherCity, ver determinista.romperTandaC.test.ts).
     "explícame cómo funciona una agenda",
     "¿qué tengo que hacer para aprender inglés?",
     "las notas musicales son siete",

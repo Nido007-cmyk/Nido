@@ -17,7 +17,7 @@ export type CalcErrorCode =
   | "malformedNumber" | "invalidNumber" | "disallowedChar"
   | "incompleteExpr" | "trailingSymbols" | "divByZero" | "modByZero"
   | "unclosedParen" | "needsParens" | "unknownName" | "malformedExpr"
-  | "emptyExpr" | "tooLong" | "nonFinite";
+  | "emptyExpr" | "tooLong" | "nonFinite" | "noRealResult";
 
 export class CalcError extends Error {
   // I-11: además del mensaje (en español, para el registro y las
@@ -128,6 +128,16 @@ function tokenize(input: string): Token[] {
 
 class Parser {
   private pos = 0;
+  /**
+   * ROMPER F2-4 (2026-12-21): valor crudo de un término que es SOLO
+   * un porcentaje suelto («10%» → 10), para que parseExpr aplique la
+   * semántica de la calculadora de teléfono en «A ± B%» (el B% DE A),
+   * la misma que la vía rápida del router ya aplicaba: las dos rutas
+   * daban 110 y 100,1 para la misma cuenta. Lo fija parsePostfix al
+   * consumir el «%» de cierre y lo anula cualquier otra forma
+   * (paréntesis, potencia, signo, producto): ahí el % vale /100.
+   */
+  private lonePercent: number | null = null;
   constructor(private readonly tokens: Token[]) {}
 
   private peek(): Token | undefined {
@@ -151,12 +161,28 @@ class Parser {
   // expr := term (("+"|"-") term)*
   private parseExpr(): number {
     let value = this.parseTerm();
+    // Si la base misma es un % suelto («15%+8%»), no hay base sobre
+    // la que aplicar el porcentaje: cada % vale /100, como siempre.
+    let leftLonePercent = this.lonePercent !== null;
     for (;;) {
       const t = this.peek();
       if (t?.kind === "op" && (t.op === "+" || t.op === "-")) {
         this.next();
+        this.lonePercent = null;
         const rhs = this.parseTerm();
-        value = t.op === "+" ? value + rhs : value - rhs;
+        const pct = this.lonePercent;
+        this.lonePercent = null;
+        // ROMPER F2-4: «100+10%» = 110 y «100-30%» = 70 (el % de la
+        // base), igual que la vía rápida; no 100,1 ni 99,7.
+        value =
+          pct !== null && !leftLonePercent
+            ? t.op === "+"
+              ? value + (value * pct) / 100
+              : value - (value * pct) / 100
+            : t.op === "+"
+              ? value + rhs
+              : value - rhs;
+        leftLonePercent = false;
       } else return value;
     }
   }
@@ -164,9 +190,11 @@ class Parser {
   // term := factor (("*"|"/"|"%") factor)*
   private parseTerm(): number {
     let value = this.parseFactor();
+    let combined = false;
     for (;;) {
       const t = this.peek();
       if (t?.kind === "op" && (t.op === "*" || t.op === "/" || t.op === "%")) {
+        combined = true;
         this.next();
         const rhs = this.parseFactor();
         if (t.op === "*") value *= rhs;
@@ -177,8 +205,11 @@ class Parser {
           if (rhs === 0) throw new CalcError("módulo entre cero", "modByZero");
           value %= rhs;
         }
-      } else return value;
+      } else break;
     }
+    // Un término compuesto («10%*2») ya no es un % suelto.
+    if (combined) this.lonePercent = null;
+    return value;
   }
 
   // factor := unary
@@ -195,6 +226,8 @@ class Parser {
     if (t?.kind === "op" && (t.op === "-" || t.op === "+")) {
       this.next();
       const value = this.parseUnary();
+      // «-10%» con signo ya no es el % suelto de parseExpr (F2-4).
+      this.lonePercent = null;
       return t.op === "-" ? -value : value;
     }
     return this.parsePower();
@@ -206,7 +239,9 @@ class Parser {
     const t = this.peek();
     if (t?.kind === "op" && t.op === "^") {
       this.next();
-      return Math.pow(base, this.parseUnary());
+      const result = Math.pow(base, this.parseUnary());
+      this.lonePercent = null;
+      return result;
     }
     return base;
   }
@@ -214,6 +249,7 @@ class Parser {
   // postfix := primary "%"?   — "15%" es 0.15 cuando el % no va seguido de
   // un operando (si lo va, "10%3", sigue siendo el módulo de siempre).
   private parsePostfix(): number {
+    this.lonePercent = null;
     const value = this.parsePrimary();
     const t = this.peek();
     if (t?.kind === "op" && t.op === "%") {
@@ -221,6 +257,8 @@ class Parser {
       const operandFollows = after !== undefined && (after.kind === "num" || after.kind === "lparen" || after.kind === "ident");
       if (!operandFollows) {
         this.next();
+        // F2-4: se anota el % suelto; parseExpr decide su semántica.
+        this.lonePercent = value;
         return value / 100;
       }
     }
@@ -234,6 +272,8 @@ class Parser {
       const value = this.parseExpr();
       const closing = this.next();
       if (closing.kind !== "rparen") throw new CalcError("falta cerrar un paréntesis", "unclosedParen");
+      // «(10%)» es un valor, no el % suelto de parseExpr (F2-4).
+      this.lonePercent = null;
       return value;
     }
     if (t.kind === "ident") {
@@ -245,6 +285,8 @@ class Parser {
         const arg = this.parseExpr();
         const close = this.next();
         if (close.kind !== "rparen") throw new CalcError("falta cerrar un paréntesis", "unclosedParen");
+        // Una llamada tampoco es el % suelto de parseExpr (F2-4).
+        this.lonePercent = null;
         return fn(arg);
       }
       if (constant !== undefined) return constant;
@@ -264,6 +306,11 @@ export function evaluateExpression(input: string): number {
   if (!expr) throw new CalcError("expresión vacía", "emptyExpr");
   if (expr.length > 200) throw new CalcError("expresión demasiado larga", "tooLong");
   const value = new Parser(tokenize(expr)).parse();
+  // ROMPER F2-5 (2026-12-21): NaN no es «demasiado grande»: es que la
+  // cuenta no tiene resultado real (la raíz cúbica de un negativo por
+  // la vía de Math.pow, «(-8)^(1/3)»). tooLarge/nonFinite queda solo
+  // para los infinitos («10^1000»).
+  if (Number.isNaN(value)) throw new CalcError("sin resultado real", "noRealResult");
   if (!Number.isFinite(value)) throw new CalcError("resultado no finito", "nonFinite");
   return value;
 }
