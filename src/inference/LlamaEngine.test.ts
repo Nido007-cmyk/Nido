@@ -1966,6 +1966,41 @@ describe("Crash nativo: puerta nativa y guarda de repetición", () => {
   });
 });
 
+describe("M-06: la presión que llega después de cargar", () => {
+  const LOW = { levelPct: 10, charging: false, powerSave: false };
+  const FULL = { levelPct: 90, charging: true, powerSave: false };
+  it("el modelo ya cargado se recarga con menos hilos, y solo para apretar", async () => {
+    const { refreshDevicePressure } = await import("./devicePressure");
+    mockProcessorCount = 12;
+    mockBattery = FULL;
+    refreshDevicePressure();
+    const engine = new LlamaEngine();
+    expect(engine.exceedsThreadCap).toBe(false);
+    await engine.load("models/a.gguf");
+    expect(engine.getModelInfo()?.nThreads).toBe(6);
+    expect(engine.exceedsThreadCap).toBe(false);
+
+    mockBattery = LOW;
+    refreshDevicePressure();
+    expect(engine.exceedsThreadCap).toBe(true);
+    await engine.load("models/a.gguf");
+    expect(engine.getModelInfo()?.nThreads).toBe(3);
+    expect(engine.exceedsThreadCap).toBe(false);
+
+    // Al enchufar, el modelo no se recarga: los 3 hilos siguen valiendo.
+    mockBattery = FULL;
+    refreshDevicePressure();
+    expect(engine.exceedsThreadCap).toBe(false);
+    mockProcessorCount = null;
+  });
+
+  it("el chat consulta el tope antes de dar por bueno el modelo cargado", async () => {
+    const { readFileSync } = await import("node:fs");
+    const screen = readFileSync("src/ui/ChatScreen.tsx", "utf8");
+    expect(screen).toContain("if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap) return true;");
+  });
+});
+
 describe("P-03: hilos según los núcleos reales", () => {
   it("sin sonda (null) carga con 4, el default de siempre", async () => {
     mockProcessorCount = null;

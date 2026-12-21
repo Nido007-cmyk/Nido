@@ -49,9 +49,9 @@ import { assetPath, ensureInstallReconciled, packFileState, sha256OfFile } from 
 import { recordInstall } from "../models/installState";
 import { MAP_CATALOG, type CatalogModel } from "../models/manifest";
 import {
-  MAP_IMPORT_MAX_BYTES,
   catalogMapForHash,
   classifyMapInstall,
+  mapImportMaxBytes,
   type MapImportRejection,
   type MapInstallKind,
 } from "../models/mapPackImport";
@@ -121,7 +121,10 @@ async function importMapFromFileCore(
     type: "*/*",
     multiple: false,
     copyToCacheDirectory: true,
-  }).catch(() => null); // silencio-justificado: si el selector falla, el gesto se lee como cancelación y no se toca nada
+  });
+  // M-05: si el selector FALLA (típico: no cabe la copia de 400 MB), el
+  // error sale a la pantalla. Antes se leía como «canceló» y la persona
+  // se quedaba mirando una pantalla que no decía nada.
   if (!picked || picked.canceled || picked.assets.length === 0) return { status: "cancelled" };
   const asset = picked.assets[0];
   pickedUris.push(asset.uri);
@@ -131,7 +134,7 @@ async function importMapFromFileCore(
   if (!asset.name.toLowerCase().endsWith(".mbtiles")) return { status: "rejected", reason: "not-a-map-pack" };
   const pickedInfo = await FileSystem.getInfoAsync(asset.uri).catch(() => null); // silencio-justificado: sin info del fichero elegido, el paso 1 lo rechaza como dañado
   const sizeBytes = asset.size ?? (pickedInfo?.exists ? pickedInfo.size ?? 0 : 0);
-  if (sizeBytes > MAP_IMPORT_MAX_BYTES) return { status: "rejected", reason: "too-large" };
+  if (sizeBytes > mapImportMaxBytes(catalog)) return { status: "rejected", reason: "too-large" };
   if (!pickedInfo?.exists || sizeBytes <= 0) return { status: "rejected", reason: "damaged" };
 
   // Paso 2 — la huella manda: solo el pin de un mapa del catálogo

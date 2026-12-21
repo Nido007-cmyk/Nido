@@ -340,6 +340,8 @@ describe("MapScreen · G-M5", () => {
       installButtons.find((b) => b.text === "common.confirm")?.onPress?.();
     });
     expect(settled).toBe(true);
+    // N-04: la descarga a medias del mismo mapa se limpia antes de instalar.
+    expect(mockDiscard).toHaveBeenCalledWith(expect.objectContaining({ id: "pack-a" }));
     await act(async () => {
       void confirm({ id: "pack-a", label: "Pack A" }, "update");
     });

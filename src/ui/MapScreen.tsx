@@ -281,6 +281,16 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
           ],
           { onDismiss: () => resolve(false) }
         );
+      }).then(async (accepted) => {
+        // N-04: con una descarga a medias de este mismo mapa, el fichero
+        // entraba y el parcial (cientos de megas) se quedaba en el
+        // teléfono; y si seguía bajando, acababa pisando lo instalado.
+        if (accepted) {
+          await discardPartialDownload(entry).catch((e: unknown) =>
+            console.warn(`[maps] parcial sin limpiar: ${e instanceof Error ? e.message : String(e)}`)
+          );
+        }
+        return accepted;
       }),
     [t]
   );

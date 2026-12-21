@@ -323,7 +323,8 @@ async function importPackFromFileCore(
     type: "*/*",
     multiple: true,
     copyToCacheDirectory: true,
-  }).catch(() => null);
+  });
+  // M-05 (clase): un selector que falla no es una persona que cancela.
   if (!picked || picked.canceled || picked.assets.length === 0) return { status: "cancelled" };
   pickedUris.push(...picked.assets.map((a) => a.uri));
 

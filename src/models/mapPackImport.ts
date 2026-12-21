@@ -52,6 +52,16 @@ import { mapPacks } from "../maps/mapPacks";
 export const MAP_IMPORT_MAX_BYTES = 512 * 1024 * 1024;
 
 /**
+ * El tope que de verdad se aplica. Un mapa del catálogo firmado nunca
+ * puede ser «demasiado grande»: con el tope fijo, el pack San
+ * Diego–Tijuana preparado para la fase 2 (unos 660 MB) se habría podido
+ * descargar pero no agregar desde un fichero (N-05, 2026-12-21).
+ */
+export function mapImportMaxBytes(catalog: readonly CatalogModel[] = MAP_CATALOG): number {
+  return Math.max(MAP_IMPORT_MAX_BYTES, ...mapPacks(catalog).map((m) => m.sizeBytes));
+}
+
+/**
  * La entrada del catálogo firmado cuyo pin es esta huella, o null
  * si ningún mapa nuestro la nombra. Solo cuentan las entradas que
  * la pantalla de mapas ofrece (mapPacks(): kind «map», formato

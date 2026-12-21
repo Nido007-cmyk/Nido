@@ -280,6 +280,7 @@
     "addedHeading": "Paquetes añadidos desde archivos",
     "confirmBody": "Este paquete está firmado por {{origin}} y la app ha comprobado su firma: el archivo es el que {{origin}} firmó, sin cambios. Se guardará en tu teléfono y el asistente podrá responder con su contenido.",
     "confirmTitle": "Añadir este paquete",
+    "failed": "No se pudo añadir el paquete. Comprueba que el teléfono tiene espacio libre e inténtalo de nuevo.",
     "damaged": "El archivo está dañado o incompleto y no se pudo abrir.",
     "hashMismatch": "El archivo no coincide con su firma: ha cambiado desde que se firmó, así que no se puede añadir. Descárgalo de nuevo desde donde lo compraste.",
     "missingManifest": "A este paquete le falta su manifiesto firmado, y sin él la app no puede comprobar su firma. No se puede añadir. Elige también el archivo que termina en .sqlite.json y que venía junto al paquete.",
@@ -2827,11 +2828,11 @@
       "added": "Mapa agregado: {{name}}",
       "addUpdated": "Mapa actualizado: {{name}}",
       "addCurrent": "Ya tienes el mapa {{name}} al día.",
-      "addNotSigned": "Ese fichero no es un mapa firmado por NIDO. No se instaló nada.",
+      "addNotSigned": "Ese fichero no es ninguno de los mapas firmados que esta versión de NIDO conoce. Si lo bajaste de NIDO, puede ser de otra versión: actualiza la app y vuelve a probar. No se instaló nada.",
       "addNotPack": "Ese fichero no es un pack de mapa de NIDO. No se instaló nada.",
       "addDamaged": "No se pudo leer ese fichero; puede estar dañado. No se instaló nada.",
       "addTooLarge": "Ese fichero es demasiado grande para ser un mapa de NIDO. No se instaló nada.",
-      "addFailed": "No se pudo agregar el mapa. Inténtalo de nuevo."
+      "addFailed": "No se pudo agregar el mapa. Comprueba que el teléfono tiene espacio libre e inténtalo de nuevo. Tus mapas siguen como estaban."
     },
     "credits": {
       "title": "Datos del mapa",

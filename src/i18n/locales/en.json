@@ -309,6 +309,7 @@
     "addedHeading": "Packs added from files",
     "confirmBody": "This pack is signed by {{origin}} and the app has checked its signature: the file is exactly the one {{origin}} signed, unchanged. It will be saved on your phone and the assistant will be able to answer from its content.",
     "confirmTitle": "Add this pack",
+    "failed": "The pack could not be added. Check that the phone has free space and try again.",
     "damaged": "The file is damaged or incomplete and could not be opened.",
     "hashMismatch": "The file does not match its signature: it has changed since it was signed, so it cannot be added. Download it again from where you bought it.",
     "missingManifest": "This pack is missing its signed manifest, and without it the app cannot check its signature. It cannot be added. Also pick the file ending in .sqlite.json that came with the pack.",
@@ -2827,11 +2828,11 @@
       "added": "Map added: {{name}}",
       "addUpdated": "Map updated: {{name}}",
       "addCurrent": "You already have the map {{name}} up to date.",
-      "addNotSigned": "That file is not a map signed by NIDO. Nothing was installed.",
+      "addNotSigned": "That file is not one of the signed maps this version of NIDO knows. If you got it from NIDO, it may belong to another version: update the app and try again. Nothing was installed.",
       "addNotPack": "That file is not a NIDO map pack. Nothing was installed.",
       "addDamaged": "That file could not be read; it may be damaged. Nothing was installed.",
       "addTooLarge": "That file is too large to be a NIDO map. Nothing was installed.",
-      "addFailed": "The map could not be added. Try again."
+      "addFailed": "The map could not be added. Check that the phone has free space and try again. Your maps are as they were."
     },
     "credits": {
       "title": "Map data",
