@@ -17,6 +17,7 @@
  *
  * Pure, no dependencies.
  */
+import type { GuideTopic } from "./guideHelp";
 
 export type GuideRoute =
   | "smallTalk" // instant reply (smallTalk.ts)
@@ -139,4 +140,47 @@ export const ONBOARDING_ROUTES: GuideRoute[] = ["smallTalk", "calc", "reminderCr
 
 export function allLessonIds(): string[] {
   return GUIDE_MODULES.flatMap((m) => m.lessons.map((l) => `${m.id}.${l.id}`));
+}
+
+/** De qué habla cada lección, para que la guía conteste en el chat y en su buscador. */
+export const GUIDE_TOPIC_LESSONS: Record<GuideTopic, string> = {
+  backup: "privacy.backup",
+  erase: "privacy.erase",
+  panic: "privacy.panic",
+  lock: "privacy.hardware",
+  models: "personalize.models",
+  accel: "personalize.accel",
+  appearance: "personalize.appearance",
+  tone: "personalize.tone",
+  problems: "personalize.problems",
+  voice: "connect.voice",
+  photos: "connect.photos",
+  packShare: "connect.packShare",
+  p2p: "connect.p2p",
+  maps: "knowledge.maps",
+  library: "knowledge.library",
+  wikipedia: "knowledge.wikipedia",
+  documents: "knowledge.documents",
+  scanned: "knowledge.scanned",
+  research: "knowledge.research",
+  scheduledTasks: "organize.scheduledTasks",
+  reminders: "organize.reminders",
+  notes: "organize.notes",
+  calendar: "organize.calendar",
+  contacts: "organize.contacts",
+  forget: "organize.cleanup",
+  cpr: "start.cpr",
+};
+
+export function topicsOfLesson(lessonId: string): GuideTopic[] {
+  return (Object.keys(GUIDE_TOPIC_LESSONS) as GuideTopic[]).filter((topic) => GUIDE_TOPIC_LESSONS[topic] === lessonId);
+}
+
+/** Dónde están los textos de una lección en los ficheros de idioma. */
+export function lessonTextKey(lessonId: string): string | null {
+  for (const [mi, m] of GUIDE_MODULES.entries()) {
+    const li = m.lessons.findIndex((l) => `${m.id}.${l.id}` === lessonId);
+    if (li >= 0) return `guide.modules.${mi}.lessons.${li}`;
+  }
+  return null;
 }

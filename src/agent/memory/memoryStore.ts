@@ -100,9 +100,19 @@ export function getMemoryDb(): Promise<SQLiteDatabase> {
 export function writeMemoryTransaction<T>(
   work: (db: SQLiteDatabase) => Promise<T>
 ): Promise<T> {
-  // F6-4: dentro del ámbito de importación, las escrituras de los
-  // guardados se unen a la transacción ambiente de la fusión (ver
-  // withImportTransactionScope); fuera de él, el camino de siempre.
+  return writeTransaction(work);
+}
+
+/**
+ * La escritura de los guardados de ESTE módulo. F6-4: dentro de la
+ * importación se unen a la transacción ambiente de la fusión (ver
+ * withImportTransactionScope); fuera de ella, el camino de siempre.
+ *
+ * N-09 (2026-12-21): solo ellos. Cuando se unía cualquiera, un mensaje de
+ * un contacto que llegaba durante la importación entraba en su transacción,
+ * se daba por guardado, y si la importación fallaba desaparecía con ella.
+ */
+function writeOwnTransaction<T>(work: (db: SQLiteDatabase) => Promise<T>): Promise<T> {
   if (importScopeDepth > 0) {
     const joined = joinAmbientTransaction(work);
     if (joined) return joined;
@@ -112,8 +122,8 @@ export function writeMemoryTransaction<T>(
 
 /**
  * F6-4 (ROMPER Tanda F): ámbito de la importación de memoria
- * portable. Mientras dura, las writeMemoryTransaction que provocan
- * las funciones de guardado se unen a la transacción que el ámbito
+ * portable. Mientras dura, las escrituras de las funciones de
+ * guardado de este módulo se unen a la transacción que el ámbito
  * abre (la de la fusión entera), en vez de abrir cada una la suya:
  * la importación es todo o nada. El ámbito es un contador con
  * restauración del valor previo: un ámbito dentro de otro no rompe
@@ -159,7 +169,7 @@ export async function saveFact(input: {
       ? content
       : mergeFactContent(content, existing.content);
     const updatedAt = new Date().toISOString();
-    await writeMemoryTransaction(async (db) => {
+    await writeOwnTransaction(async (db) => {
       await db.runAsync("UPDATE facts SET content = ?, updated_at = ? WHERE id = ?;", [
         merged,
         updatedAt,
@@ -178,7 +188,7 @@ export async function saveFact(input: {
   if (attrHit) {
     const newContent = attrHit.replace ? content : mergeFactContent(content, attrHit.fact.content);
     const updatedAt = new Date().toISOString();
-    await writeMemoryTransaction(async (db) => {
+    await writeOwnTransaction(async (db) => {
       await db.runAsync("UPDATE facts SET content = ?, updated_at = ? WHERE id = ?;", [
         newContent,
         updatedAt,
@@ -196,7 +206,7 @@ export async function saveFact(input: {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync(
       "INSERT INTO facts (id, content, category, confidence, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?);",
       [fact.id, fact.content, fact.category, fact.confidence, fact.source, fact.createdAt, fact.updatedAt]
@@ -652,7 +662,7 @@ export function dropContradictedFacts(facts: Fact[]): Fact[] {
 }
 
 export async function deleteFact(id: string): Promise<void> {
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync("DELETE FROM facts WHERE id = ?;", [id]);
   });
 }
@@ -662,7 +672,7 @@ export async function deleteFact(id: string): Promise<void> {
 export async function setPreference(key: string, value: string): Promise<void> {
   // H6-2026-10-06: cap por ítem.
   const cappedValue = (value ?? "").slice(0, MAX_PREFERENCE_VALUE_CHARS);
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync(
       "INSERT INTO preferences (key, value, updated_at) VALUES (?, ?, datetime('now')) " +
         "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now');",
@@ -707,7 +717,7 @@ export async function savePerson(input: {
       notes: input.notes?.slice(0, MAX_PERSON_NOTES_CHARS) ?? dup.notes,
       updatedAt: new Date().toISOString(),
     };
-    await writeMemoryTransaction(async (db) => {
+    await writeOwnTransaction(async (db) => {
       await db.runAsync(
         "UPDATE people SET relationship = ?, notes = ?, updated_at = ? WHERE id = ?;",
         [updated.relationship ?? null, updated.notes ?? null, updated.updatedAt, dup.id]
@@ -744,7 +754,7 @@ export async function savePerson(input: {
         notes: input.notes?.slice(0, MAX_PERSON_NOTES_CHARS) ?? spouseCard.notes,
         updatedAt: new Date().toISOString(),
       };
-      await writeMemoryTransaction(async (db) => {
+      await writeOwnTransaction(async (db) => {
         await db.runAsync(
           "UPDATE people SET name = ?, notes = ?, updated_at = ? WHERE id = ?;",
           [updated.name, updated.notes ?? null, updated.updatedAt, spouseCard.id]
@@ -762,7 +772,7 @@ export async function savePerson(input: {
     notes: input.notes?.slice(0, MAX_PERSON_NOTES_CHARS),
     updatedAt: new Date().toISOString(),
   };
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync(
       "INSERT INTO people (id, name, relationship, notes, updated_at) VALUES (?, ?, ?, ?, ?);",
       [person.id, person.name, person.relationship ?? null, person.notes ?? null, person.updatedAt]
@@ -780,7 +790,7 @@ export async function getPeople(): Promise<Person[]> {
 }
 
 export async function deletePerson(id: string): Promise<void> {
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync("DELETE FROM people WHERE id = ?;", [id]);
   });
 }
@@ -794,7 +804,7 @@ export async function logDay(entry: string, day?: string): Promise<DailyLogEntry
     entry,
     createdAt: new Date().toISOString(),
   };
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync("INSERT INTO daily_log (id, day, entry, created_at) VALUES (?, ?, ?, ?);", [
       item.id,
       item.day,
@@ -881,7 +891,7 @@ export async function saveNote(input: {
     created_at: input.createdAt ?? new Date().toISOString(),
     updated_at: input.updatedAt ?? input.createdAt ?? new Date().toISOString(),
   };
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync(
       "INSERT INTO agent_notes (id, title, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?);",
       [note.id, note.title, note.body, note.created_at, note.updated_at]
@@ -925,7 +935,7 @@ export async function getNote(id: string): Promise<AgentNote | null> {
 
 /** Elimina una nota por id. */
 export async function deleteNote(id: string): Promise<void> {
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync("DELETE FROM agent_notes WHERE id = ?;", [id]);
   });
 }
@@ -995,7 +1005,7 @@ export async function saveReminderWithStatus(input: {
     created_at: new Date().toISOString(),
     repeat,
   };
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync(
       "INSERT INTO agent_reminders (id, text, due_at, done, created_at) VALUES (?, ?, ?, 0, ?);",
       [reminder.id, reminder.text, reminder.due_at, reminder.created_at]
@@ -1042,7 +1052,7 @@ export async function getDueReminders(nowIso?: string): Promise<AgentReminder[]>
  * repetido; aquí solo se mantiene la lista al día).
  */
 export async function completeReminder(id: string, now: Date = new Date()): Promise<void> {
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     const row = await db.getFirstAsync<{ due_at: string | null; every: string | null; minute_of_day: number | null }>(
       `SELECT r.due_at AS due_at, COALESCE(rr.every, rc.every) AS every, ck.minute_of_day AS minute_of_day FROM ${REMINDER_FROM} WHERE r.id = ?;`,
       [id]
@@ -1062,7 +1072,7 @@ export async function completeReminder(id: string, now: Date = new Date()): Prom
 
 /** Elimina un recordatorio por id. */
 export async function deleteReminder(id: string): Promise<void> {
-  await writeMemoryTransaction(async (db) => {
+  await writeOwnTransaction(async (db) => {
     await db.runAsync("DELETE FROM agent_reminder_repeat WHERE reminder_id = ?;", [id]);
     await db.runAsync("DELETE FROM agent_reminder_clock WHERE reminder_id = ?;", [id]);
     await db.runAsync("DELETE FROM agent_reminder_repeat_cal WHERE reminder_id = ?;", [id]);

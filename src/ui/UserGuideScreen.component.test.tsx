@@ -63,6 +63,28 @@ describe("UserGuideScreen · diseño nuevo (0.1.117)", () => {
   });
 });
 
+describe("UserGuideScreen · el buscador de la guía (2026-12-21)", () => {
+  const { UserGuideScreen } = require("./UserGuideScreen");
+
+  it("se busca con palabras de la calle y la lección se abre ahí mismo", async () => {
+    await render(<UserGuideScreen onClose={() => {}} onTryExample={() => {}} />);
+    await fireEvent.changeText(await screen.findByLabelText("¿Qué quieres hacer?"), "cambiar de telefono");
+    expect(screen.getByText("Esto te puede servir")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Respaldo"));
+    expect(screen.getByText(/copia cifrada de tus datos/)).toBeTruthy();
+    // Con la búsqueda puesta, la guía entera se aparta.
+    expect(screen.queryByText("Primeros pasos")).toBeNull();
+  });
+
+  it("si no hay nada, lo dice; y propone la siguiente lección sin ver", async () => {
+    await render(<UserGuideScreen onClose={() => {}} onTryExample={() => {}} />);
+    // «Hablar con NIDO» ya está vista: la siguiente es Emergencias.
+    expect(await screen.findByLabelText("Sigue por aquí: Emergencias")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("¿Qué quieres hacer?"), "xyzzyq");
+    expect(screen.getByText(/No encuentro eso en la guía/)).toBeTruthy();
+  });
+});
+
 describe("UserGuideScreen · permisos del agente sin leer (H-10)", () => {
   const { UserGuideScreen } = require("./UserGuideScreen");
   const perms = require("../agent/tools/toolPermissions");

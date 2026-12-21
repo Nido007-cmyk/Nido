@@ -135,3 +135,15 @@ describe("controles: la paráfrasis fiel no se toca", () => {
     expect(copyContradiction(answer, source.split(/(?<=\.)\s+/), contentStems)).toBeNull();
   });
 });
+
+describe("N-08 · la copia literal que empieza por «No,» no es una inversión", () => {
+  it.each([
+    ["es", "No, cancelado."],
+    ["en", "No, cancelled."],
+    ["pt", "Não, cancelado."],
+  ] as const)("%s · %s", (lang, text) => {
+    const r = verifyGroundedAnswer(text, [{ title: "NIDO", body: text }], lang, Q[lang]);
+    expect(plain(r.text)).toContain(text.toLowerCase().replace(/\.$/, ""));
+    expect(r.removed).toBe(0);
+  });
+});
