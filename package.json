@@ -111,6 +111,9 @@
       "minimatch": "11.0.10"
     },
     "tar": "8.1.4",
+    "simple-plist": {
+      "plist": "6.0.1"
+    },
     "@expo/fingerprint": {
       "minimatch": "11.0.10"
     },
