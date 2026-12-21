@@ -53,7 +53,8 @@
     "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v17/wiki-vital5.sqlite": "c5f32a6ed86aa5d0ec7211ae53ac52811b8b63f74ba52232d1aea97ac98d2996",
     "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v17/wiki-vital5-e5.sqlite": "15cd1b2a2b5e3ec141778a1b5fe943f0f1bbe91bcf5131df86ab36274b74e4d2",
     "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v1/map-tucson.mbtiles": "ed5a9949b586a21b1c73dd9a1688d405aaf2acc3876366d8f3047130df14db73",
-    "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v2/map-tucson.mbtiles": "2530a72fd5073f820fca58ab2cd14e5e59ad44ccfe7bf58cdb2ad895b56138dd"
+    "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v2/map-tucson.mbtiles": "2530a72fd5073f820fca58ab2cd14e5e59ad44ccfe7bf58cdb2ad895b56138dd",
+    "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v3/map-san-diego.mbtiles": "6200864c4af4557b3de0b37c8a249fce8a6d4b8e5b297b6e3ca8af292b97f808"
   },
   "localPublishedFloor": {
     "about": "Measured table counts of the newest PUBLISHED NIDO Local set, read from its published sqlite files. A candidate Local whose regions or facts fall below these numbers would silently take checked emergency numbers away from everyone who updates, so it must never ship. (Near-miss 2026-10-31: the knowledge-packs-v9 draft was built from the app tree, whose facts table was still the old 32-region / 71-fact copy, against v8's published 69 / 155; the publication stopped at its own pre-flight gate.) Enforced by scripts/lib/pack-floor-lib.test.mjs on the source candidate and by scripts/check-pack-floor.mjs on the built bytes (the knowledge-pack workflow runs it before upload). Advance tag and counts ONLY when a newer Local set is actually published, with the counts measured from the published files.",
