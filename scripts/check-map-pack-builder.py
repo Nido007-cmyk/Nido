@@ -14,7 +14,11 @@ OpenStreetMap) y exige:
   * que el dibujo no esté vacío: a zoom 16 hay agua, verde y carretera;
   * (constructor 7) que el mar salga de la línea de costa: bahía e isla
     bien cerradas, la reserva marina en agua y no en verde, y que sin
-    vías de costa no se genere mar (zonas de interior como Tucson).
+    vías de costa no se genere mar (zonas de interior como Tucson);
+  * (constructor 8) que dos orillas que se miran a través de un corte
+    de la zona formen una sola cara de agua, y que los símbolos de
+    ayuda no se encimen: el que no cabe sin tocar a otro no se dibuja,
+    y manda la clase más importante.
 
 Uso: python3 scripts/check-map-pack-builder.py  (necesita Pillow 13.0.0)
 Sale 0 con «check-map-pack-builder: PASS».
@@ -296,6 +300,74 @@ def check_coastline(tmp: str) -> None:
     check(pixel(db, 16, -0.007, 0.009) == parque_con, "sin costa, la tierra adentro cambió de color")
     db.close()
 
+    # Constructor 8: dos orillas que se miran a través del corte este
+    # de la zona (las dos orillas de una bahía que la zona parte en
+    # dos) forman UNA sola cara de agua. Cerrada cada una por su
+    # cuenta, la orilla norte encerraba también la península del sur
+    # (el fallo de Point Loma en la subzona real de San Diego).
+    bahia = [
+        feat("LineString", [[0.02, 0.005], [0.008, 0.005], [0.008, 0.0]], {"natural": "coastline"}),
+        feat("LineString", [[0.010, 0.012], [0.010, 0.009], [0.02, 0.009]], {"natural": "coastline"}),
+    ]
+    ruta_bahia = os.path.join(tmp, "bahia.geojsonseq")
+    with open(ruta_bahia, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(bahia) + "\n")
+    feats_b = mod.load_features(ruta_bahia, (0.0, 0.0, 0.02, 0.012))
+    sea_b = [f for f in feats_b if f.layer == "water" and f.kind == "sea"]
+    check(len(sea_b) == 1, f"la bahía partida en dos orillas da {len(sea_b)} polígonos de mar")
+    if sea_b:
+        anillo = sea_b[0].rings[0][0]
+        check(mod._point_in_ring(mod.project(0.016, 0.007), anillo), "el canal entre las dos orillas no es agua")
+        check(mod._point_in_ring(mod.project(0.003, 0.007), anillo), "el agua al oeste de las orillas no entra en la cara")
+        check(not mod._point_in_ring(mod.project(0.016, 0.0105), anillo), "la tierra al norte de la bahía sale como agua")
+        check(not mod._point_in_ring(mod.project(0.014, 0.002), anillo), "la península al sur de la bahía sale como agua")
+
+
+def check_label_collisions() -> None:
+    """Constructor 8: los símbolos de ayuda no se enciman. Cuando dos
+    caen a menos de la separación del zoom, queda el de la clase más
+    importante (el orden de POIS) y el otro no se dibuja; los que
+    caben sin tocarse se dibujan todos. Y los nombres de calles se
+    pueden colocar por grupos de prioridad sin perder la distancia
+    de repetición de un mismo nombre."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_map_pack_labels8", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    def punto(lon, lat):
+        return mod.project(lon, lat)
+
+    def poi(kind, lon, lat, name=""):
+        x, y = punto(lon, lat)
+        return mod.Feature("poi", kind, [[(x, y)]], (x, y, x, y), name)
+
+    # Un hospital y unos baños casi en el mismo sitio a zoom 14: solo
+    # el hospital (la clase manda). Un parque de bomberos lejos: entra.
+    cerca = [poi("amenity=toilets", -0.0100, 0.0060, "Baños"),
+             poi("amenity=hospital", -0.0101, 0.0061, "Hospital"),
+             poi("amenity=fire_station", -0.0040, 0.0100, "Bomberos")]
+    ok = mod.poi_icons(cerca, 14, mod.LabelSpace())
+    clases = {f.kind for f in cerca if id(f) in ok}
+    check(clases == {"amenity=hospital", "amenity=fire_station"},
+          f"a zoom 14 los símbolos que quedan no son los de más clase: {clases}")
+    # A zoom 16 la separación es menor, pero dos símbolos a ~10 px
+    # siguen sin caber los dos.
+    ok16 = mod.poi_icons(cerca[:2], 16, mod.LabelSpace())
+    check(len(ok16) == 1, f"a zoom 16 dos símbolos pegados dan {len(ok16)} dibujados")
+    # Sin zoom de símbolos no se dibuja ninguno.
+    check(mod.poi_icons(cerca, 13, mod.LabelSpace()) == set(), "a zoom 13 se dibujan símbolos")
+
+    # Los grupos de prioridad reparten las clases sin solaparse y sin
+    # dejar ninguna fuera.
+    grupos = (mod.STREET_LABEL_MAJOR, mod.STREET_LABEL_ARTERIAL, mod.STREET_LABEL_MINOR)
+    check(not (grupos[0] & grupos[1] or grupos[0] & grupos[2] or grupos[1] & grupos[2]),
+          "los grupos de calles se solapan")
+    check(set().union(*grupos) == mod.STREET_LABEL_CLASSES, "los grupos de calles no cubren todas las clases")
+    check("primary" in grupos[0] and "tertiary" in grupos[1] and "residential" in grupos[2],
+          "el reparto de prioridad de calles no es el pedido")
+
 
 def project(lon: float, lat: float) -> tuple[float, float]:
     s = math.sin(math.radians(lat))
@@ -308,6 +380,7 @@ def main() -> int:
         sa, sb = build(a), build(b)
         check_west_bbox(tmp)
         check_coastline(tmp)
+        check_label_collisions()
         check_preflight_sur(tmp)
         check_points_unlike_gps_dot()
         check_legend_matches_app()
