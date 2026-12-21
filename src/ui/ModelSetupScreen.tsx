@@ -234,7 +234,8 @@ export function ModelSetupScreen(props: Props) {
       // dentro; con un .db suelto el aviso va sin fecha.
       const { validateBackup } = await import("../security/backup");
       const { restoreConfirmText } = await import("../security/restoreNotice");
-      const info = uri.endsWith(".nidobackup.json") ? (await validateBackup(uri)).info : undefined;
+      const { isPortableBundle } = await import("../security/backup");
+      const info = (await isPortableBundle(uri)) ? (await validateBackup(uri)).info : undefined;
       const confirmed = await new Promise<boolean>((resolve) =>
         Alert.alert(
           t("backup.restoreTitle"),
@@ -1380,10 +1381,12 @@ export function ModelSetupScreen(props: Props) {
                                 // autenticación biométrica.
                                 const { unlockForSecret } = await import("../security/biometricGate");
                                 await unlockForSecret(t("backup.restoreTitle"));
-                                await restoreBackup(uri);
+                                const { knowledgeIncluded } = await restoreBackup(uri);
                                 Alert.alert(
                                   t("backup.restoreDoneTitle"),
-                                  t("backup.restoreDoneBody"),
+                                  knowledgeIncluded
+                                    ? t("backup.restoreDoneBody")
+                                    : `${t("backup.restoreDoneBody")}\n\n${t("backup.restoreWithoutDocuments")}`,
                                   [{ text: t("backup.ok") }]
                                 );
                               } catch (e) {

@@ -45,6 +45,7 @@ vi.mock("../security/backup", () => ({
   createBackup: vi.fn(async () => {}),
   exportDatabaseKey: vi.fn(async () => "la-clave"),
   createPortableBundle: (uri: string) => W.bundleSpy(uri),
+  writePortableBundle: vi.fn(async () => {}),
   validateBackup: vi.fn(async () =>
     W.valid ? { valid: true } : { valid: false, reason: "corrupto", reasonCode: "corrupt" }
   ),

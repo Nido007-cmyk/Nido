@@ -15,6 +15,8 @@ const createFileAsync = vi.fn();
 const getInfoAsync = vi.fn();
 const readAsStringAsync = vi.fn();
 const writeAsStringAsync = vi.fn();
+const deleteAsync = vi.fn(async (..._args: unknown[]) => {});
+const writePortableBundleSpy = vi.fn(async (..._args: unknown[]) => {});
 
 vi.mock("expo-sharing", () => ({
   isAvailableAsync: (...args: unknown[]) => isAvailableAsync(...args),
@@ -36,10 +38,12 @@ vi.mock("expo-file-system/legacy", () => ({
   getInfoAsync: (...args: unknown[]) => getInfoAsync(...args),
   readAsStringAsync: (...args: unknown[]) => readAsStringAsync(...args),
   writeAsStringAsync: (...args: unknown[]) => writeAsStringAsync(...args),
+  deleteAsync: (...args: unknown[]) => deleteAsync(...args),
   EncodingType: { Base64: "base64", UTF8: "utf8" },
 }));
 
 vi.mock("../security/backup", () => ({
+  writePortableBundle: (...args: unknown[]) => writePortableBundleSpy(...args),
   validateBackup: vi.fn(async () => ({ valid: true })),
   createBackup: vi.fn(),
   exportDatabaseKey: vi.fn(async () => "test-key"),
@@ -106,31 +110,31 @@ describe("saveBackupToFolder (guardar en carpeta, 2026-10-12)", () => {
     writeAsStringAsync.mockResolvedValue(undefined);
   });
 
-  it("copia db + manifest + knowledge cuando los tres existen", async () => {
-    // F3-02: el mock de existencia responde por NOMBRE, como el disco
-    // real: solo existen los tres ficheros que createBackup escribe.
-    // Con el nombre equivocado ("X.db.knowledge.db") el conocimiento
-    // no se encontraba y esta prueba quedaba en rojo.
-    const existing = new Set([
-      src,
-      `${src}.manifest.json`,
-      src.replace(/\.db$/, ".knowledge.db"),
-    ]);
-    getInfoAsync.mockImplementation(async (uri: string) => ({ exists: existing.has(uri) }));
+  // N-02 (2026-12-21): estas pruebas consagraban tres ficheros sueltos.
+  // La restauración solo deja elegir uno, así que los documentos se
+  // quedaban fuera; ahora sale un respaldo portable con todo dentro.
+  it("guarda UN respaldo portable con todo dentro, escrito por bloques", async () => {
     const copied = await saveBackupToFolder(src);
-    expect(copied).toEqual([
-      "nido-backup-2026-10-09T01-01-29.db",
-      "nido-backup-2026-10-09T01-01-29.db.manifest.json",
-      "nido-backup-2026-10-09T01-01-29.knowledge.db",
-    ]);
-    expect(writeAsStringAsync).toHaveBeenCalledTimes(3);
+    expect(copied).toEqual(["nido-backup-2026-10-09T01-01-29.nidobackup.json"]);
+    expect(writePortableBundleSpy).toHaveBeenCalledTimes(1);
+    expect(writePortableBundleSpy).toHaveBeenCalledWith(
+      src,
+      "content://tree/downloads/nido-backup-2026-10-09T01-01-29.nidobackup.json",
+      false,
+    );
+    // Ningún fichero se lee ni se escribe entero en memoria.
+    expect(readAsStringAsync).not.toHaveBeenCalled();
+    expect(writeAsStringAsync).not.toHaveBeenCalled();
   });
 
-  it("copia solo la db cuando los acompañantes no existen", async () => {
-    getInfoAsync.mockResolvedValue({ exists: false });
-    const copied = await saveBackupToFolder(src);
-    expect(copied).toEqual(["nido-backup-2026-10-09T01-01-29.db"]);
-    expect(writeAsStringAsync).toHaveBeenCalledTimes(1);
+  it("si la escritura falla, quita el fichero a medias y no registra la fecha", async () => {
+    writePortableBundleSpy.mockRejectedValueOnce(new Error("ENOSPC"));
+    await expect(saveBackupToFolder(src)).rejects.toThrow("ENOSPC");
+    expect(deleteAsync).toHaveBeenCalledWith(
+      "content://tree/downloads/nido-backup-2026-10-09T01-01-29.nidobackup.json",
+      { idempotent: true },
+    );
+    expect(recordBackupMadeSpy).not.toHaveBeenCalled();
   });
 
   it("F3-09: registrar la fecha de la puerta D9 solo cuando el guardado termina", async () => {

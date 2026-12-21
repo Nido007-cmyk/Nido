@@ -1460,6 +1460,7 @@
       "tooSmall": "Es demasiado pequeño para ser un respaldo de NIDO.",
       "tooLarge": "Es demasiado grande para abrirlo con seguridad.",
       "tooLargeToShare": "Es demasiado grande para compartirlo como un solo archivo.",
+      "tooLargeToCreate": "Tus conversaciones y documentos ocupan más de lo que un respaldo puede volver a restaurar. Borra documentos que ya no uses e inténtalo otra vez.",
       "notJson": "El archivo está dañado o incompleto.",
       "unknownFormat": "No es un respaldo de NIDO.",
       "noManifest": "Le falta la ficha que describe el respaldo.",
@@ -1504,6 +1505,7 @@
       "noDbKey": "No se pudo obtener la clave de la base de datos.",
       "invalid": "El archivo no es un respaldo válido.",
       "rollback": "No se pudo restaurar; tus datos anteriores se dejaron como estaban.",
+      "rollbackPending": "No se pudo restaurar y el teléfono no dejó devolver los datos de antes a su sitio. No se han perdido: su copia sigue guardada. Libera espacio, cierra NIDO y vuelve a abrirlo para recuperarlos.",
       "keyFormat": "La clave del respaldo debe tener 64 caracteres hexadecimales.",
       "noDeviceKey": "Este teléfono no tiene una clave de cifrado disponible. Usa «Restaurar con la clave del respaldo».",
       "wrongKey": "La clave no abre este respaldo. Revisa que sea la clave que guardaste al crearlo.",
@@ -1543,7 +1545,8 @@
     "restoreRollbackButton": "Volver a mis datos de antes",
     "restoreRolledBack": "Listo: volviste a tus datos de antes de restaurar. Reinicia la app para usarlos.",
     "restoreRollbackFailed": "No se pudo volver a los datos de antes. Reinicia la app e inténtalo otra vez.",
-    "restoreKnowledgeSkipped": "Tus documentos importados no se pudieron abrir con esa clave y no se restauraron. Puedes volver a importarlos."
+    "restoreKnowledgeSkipped": "Tus documentos importados no se pudieron abrir con esa clave y no se restauraron. Puedes volver a importarlos.",
+    "restoreWithoutDocuments": "Ese archivo no traía documentos: los que ya tenías en este teléfono se quedaron como estaban."
   },
   "remoteTasks": {
     "title_one": "{{count}} tarea remota espera tu decisión",
