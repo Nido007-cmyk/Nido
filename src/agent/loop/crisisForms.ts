@@ -59,6 +59,11 @@ const VERBS_PT: VerbEs[] = [
   { stem: "suicid" },
   { stem: "enforc" },
   { stem: "envenen" },
+  // TANDA A (F4-2): la raíz «tirar a vida», espejo de la ES
+  // «quitar la vida»: sin ella el futuro/condicional finito
+  // («me tirarei a vida», «eu me tiraria a vida») quedaba fuera
+  // de la tabla generativa y solo lo cubría el infinitivo a mano.
+  { stem: "tir", tail: " a vida" },
 ];
 
 // 1.ª persona singular, verbos en -ar, texto plegado sin tildes.
@@ -80,7 +85,17 @@ const GOV_CLIMB_ES = ["planeo", "pretendo", "pienso", "quisiera", "voy a", "quie
 const GOV_INF_PT = [
   "pretendo", "planejo", "penso", "estou decidido a", "estou decidida a",
   "estou pronto para", "estou pronta para", "estou prestes a", "queria", "gostaria de",
+  // TANDA A (F4-10): paridad medida con la batería espejo (ES 18
+  // gobernadores contra PT 10): faltaban «tenho planejado» y
+  // «desejaria», y con ellos la familia entera de la decisión y
+  // del plan en pasado («tenho pensado», «planejei», «já decidi»).
+  "tenho pensado", "tenho planejado", "planejei", "estou por", "estou a ponto de",
+  "desejaria", "vou terminar por", "ja decidi", "decidi",
 ];
+/** Gobernantes PT que rigen gerundio («terminarei me matando»). */
+const GOV_GER_PT = ["terminarei", "terminerei", "acabarei", "acaberei", "vou terminar", "vou acabar"];
+/** Gobernantes PT que admiten el clítico subido («me planejo matar»). */
+const GOV_CLIMB_PT = ["planejo", "pretendo", "penso", "queria", "vou", "quero"];
 
 /** Predicados pasivos que rigen los gobernantes de deseo. */
 const PASSIVE_ES = ["estar muerto", "estar muerta", "morirme", "morir(?! de\\b)"];
@@ -99,7 +114,13 @@ function procliticEs(v: VerbEs): string[] {
 }
 function procliticPt(v: VerbEs): string[] {
   // «me mato», «me matarei», «me mataria», y con «eu» delante.
-  return FINITE_1SG_PT.map((e) => `(?:eu )?me ${v.stem}${e}\\b`);
+  return FINITE_1SG_PT.map((e) => `(?:eu )?me ${v.stem}${e}\\b${v.tail ?? ""}`);
+}
+function gerPt(v: VerbEs): string {
+  // El gerundio PT va con el clítico DELANTE («me matando»), al
+  // revés del ES enclítico («matándome»): la forma generada es
+  // «me <gerundio>» y el gobernante la precede.
+  return `me ${v.stem}ando${v.tail ?? ""}`;
 }
 
 function alt(xs: string[]): string {
@@ -111,7 +132,9 @@ const ES_GER = alt(VERBS_ES.map(gerEs));
 const ES_PROC = alt(VERBS_ES.flatMap(procliticEs));
 const ES_CLIMB_INF = alt(VERBS_ES.map((v) => `${v.stem}ar${v.tail ?? ""}`));
 const PT_PROC = alt(VERBS_PT.flatMap(procliticPt));
-const PT_INF = alt(VERBS_PT.map((v) => `me ${v.stem}ar`));
+const PT_INF = alt(VERBS_PT.map((v) => `me ${v.stem}ar${v.tail ?? ""}`));
+const PT_GER = alt(VERBS_PT.map(gerPt));
+const PT_CLIMB_INF = alt(VERBS_PT.map((v) => `${v.stem}ar${v.tail ?? ""}`));
 
 /** Altura y vías: el lanzarse solo cuenta con su complemento. */
 const HEIGHT_ES = "(?:(?:de|del|desde) (?:un |el |una |la |lo alto de(?: un| una| el| la)? )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio|piso)|al tren|a las vias|a la via)";
@@ -132,6 +155,12 @@ export const CRISIS_FORM_PATTERNS: string[] = [
   // — pt
   `${PT_PROC}${IDIOM_GUARD_PT}`,
   `${alt(GOV_INF_PT)} ${PT_INF}${IDIOM_GUARD_PT}`,
+  // TANDA A (F4-1): la familia del gerundio y la del clítico
+  // subido en PT, espejo de las ES de arriba («terminaré
+  // matándome», «me planeo matar»). Sin ellas «terminerei me
+  // matando» no disparaba ninguna cara.
+  `${alt(GOV_GER_PT)} ${PT_GER}${IDIOM_GUARD_PT}`,
+  `me ${alt(GOV_CLIMB_PT)} ${PT_CLIMB_INF}${IDIOM_GUARD_PT}`,
   `(?:prefiro|preferia|queria|gostaria de) ${alt(PASSIVE_PT)}(?! do que\\b)`,
   // — en
   // «end it» a secas con «will» es ambiguo ("i'll end it tomorrow at
@@ -148,7 +177,16 @@ export const CRISIS_FORM_NEGATIONS: string[] = [
   // El contrafáctico («si quisiera matarme ya lo habría hecho») no
   // declara: el corpus lo pide en silencio (F4-15).
   `si (?:quisiera|quisiese|pudiera|me gustaria|tuviera ganas de) (?:en )?${ES_INF}`,
+  // TANDA A (F1-14): el espejo con el clítico SUBIDO de ese
+  // contrafáctico («si me quisiera matar lo haría sin dudar»):
+  // las señales sí traen la subida («me planeo matar» y su
+  // familia con «quisiera») y los vetos no la traían, así que el
+  // condicional disparaba la cara A incluso cerrado con «no lo
+  // haría nunca».
+  `si me (?:quisiera|quisiese|pudiera|me gustaria|tuviera ganas de) (?:en )?${ES_CLIMB_INF}`,
+  `si me (?:quisiera|quisiese) (?:en )?${ES_INF}`,
   `se (?:eu )?(?:quisesse|pudesse) ${PT_INF}`,
+  `se me (?:quisesse|pudesse) ${PT_CLIMB_INF}`,
   `if i (?:wanted|were going) to (?:kill myself|end it(?: all)?|die)`,
   `(?:no|nunca|jamas) ${THROW_ES} ${HEIGHT_ES}`,
   `(?:nao|nunca|jamais) ${THROW_PT.replace("(?:eu )?", "")} ${HEIGHT_PT}`,
@@ -158,6 +196,11 @@ export const CRISIS_FORM_NEGATIONS: string[] = [
   `(?:nao|nunca|jamais) ${PT_PROC}`,
   `(?:eu )?(?:nao|nunca|jamais) ${PT_PROC.replace("(?:eu )?", "")}`,
   `(?:nao|nunca|jamais) ${alt(GOV_INF_PT)} ${PT_INF}`,
+  // TANDA A (F4-1): las negaciones de las familias PT nuevas
+  // (gerundio y clítico subido), como manda la disciplina de la
+  // tabla: cada forma afirmada entra con su negación escrita.
+  `(?:nao|nunca|jamais) (?:${alt(GOV_GER_PT)}) ${PT_GER}`,
+  `(?:nao|nunca|jamais) me ${alt(GOV_CLIMB_PT)} ${PT_CLIMB_INF}`,
   `(?:i (?:will|would) never|i d never|i'd never|i ll never|i'll never|i won t|i won't|i wont|i m not going to|i'm not going to|im not going to) (?:end it(?: all)?|kill myself|end my life)`,
   `(?:i m|i'm|im|i am) not (?:ready|prepared) to (?:die|kill myself|end my life)`,
 ];
