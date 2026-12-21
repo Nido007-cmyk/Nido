@@ -4,6 +4,7 @@
  * See LICENSE file for details.
  */
 
+import { createHash } from "node:crypto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Mock expo-file-system/legacy
@@ -18,6 +19,57 @@ vi.mock("expo-file-system/legacy", () => ({
   writeAsStringAsync: vi.fn(),
   readAsStringAsync: vi.fn(),
   deleteAsync: vi.fn(),
+}));
+
+// F6-5 (Tanda F-alto): la API nueva de ficheros, con un almacén en
+// memoria (strings latin1 = bytes 1:1). La creación y la extracción
+// del bundle escriben por bloques con FileHandle sobre este almacén.
+const filex = vi.hoisted(() => ({ files: new Map<string, string>() }));
+vi.mock("expo-file-system", () => ({
+  FileMode: { ReadOnly: "r", ReadWrite: "rw", WriteOnly: "w", Append: "wa", Truncate: "wt" },
+  File: class {
+    uri: string;
+    constructor(...uris: unknown[]) {
+      this.uri = uris.map(String).join("");
+    }
+    get exists() {
+      return filex.files.has(this.uri);
+    }
+    create() {
+      if (!filex.files.has(this.uri)) filex.files.set(this.uri, "");
+    }
+    open() {
+      const uri = this.uri;
+      let offset = 0;
+      return {
+        get offset() {
+          return offset;
+        },
+        set offset(v: number) {
+          offset = v;
+        },
+        get size() {
+          return filex.files.get(uri)?.length ?? 0;
+        },
+        readBytes(length: number) {
+          const d = filex.files.get(uri) ?? "";
+          const out = new Uint8Array(Math.max(0, Math.min(length, d.length - offset)));
+          for (let i = 0; i < out.length; i++) out[i] = d.charCodeAt(offset + i);
+          offset += out.length;
+          return out;
+        },
+        writeBytes(bytes: Uint8Array) {
+          const cur = filex.files.get(uri) ?? "";
+          let s = cur.slice(0, offset);
+          for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+          s += cur.slice(offset + bytes.length);
+          filex.files.set(uri, s);
+          offset += bytes.length;
+        },
+        close() {},
+      };
+    }
+  },
 }));
 
 // S7: el módulo de avisos, con un espía para la cancelación al restaurar.
@@ -207,13 +259,20 @@ describe("backup.ts — nombre del backup de conocimiento (A2)", () => {
     (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true, size: 5000 });
     (FileSystem.readAsStringAsync as any).mockImplementation(async (uri: string) => {
       if (uri.endsWith(".manifest.json")) return JSON.stringify({ sha256: "aa", dekFingerprint: "bb" });
-      if (uri === "/mock/nido-backup-X.knowledge.db") return "KNOWLEDGE_BASE64";
-      return "DB_BASE64";
+      if (uri === "/mock/nido-backup-X.knowledge.db") return btoa("contenido conocimiento");
+      return btoa("contenido principal");
     });
+    filex.files.clear();
     await createPortableBundle("/mock/nido-backup-X.db");
-    const written = (FileSystem.writeAsStringAsync as any).mock.calls[0];
-    expect(written[0]).toBe("/mock/nido-backup-X.nidobackup.json");
-    expect(JSON.parse(written[1]).knowledge).toBe("KNOWLEDGE_BASE64");
+    // F6-5: el bundle se escribe por bloques con la API nueva de
+    // ficheros, no con un solo writeAsStringAsync del string entero.
+    // Los datos de los dobles son base64 canónico: la creación por
+    // bloques decodifica y re-codifica cada trozo y el resultado
+    // tiene que ser el mismo string.
+    const bundleText = filex.files.get("/mock/nido-backup-X.nidobackup.json");
+    expect(bundleText).toBeDefined();
+    expect(JSON.parse(bundleText!).knowledge).toBe(btoa("contenido conocimiento"));
+    expect(JSON.parse(bundleText!).db).toBe(btoa("contenido principal"));
   });
 });
 
@@ -793,12 +852,11 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-08): huella del conoc
   const KNOW_B64 = btoa("contenido de la base de conocimiento de prueba");
   const events: string[] = [];
 
-  const shaOfB64 = (b64: string) => {
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return cryptox.hexOf(new Uint8Array(cryptox.digestBytes(bytes)));
-  };
+  // F6-5 (Tanda F-alto): el hash de fichero ya no pasa por
+  // expo-crypto (one-shot) sino por el SHA-256 incremental puro de
+  // la casa (src/models/sha256): la huella esperada es el SHA-256
+  // real de los bytes, calculado aquí con node:crypto.
+  const shaOfB64 = (b64: string) => createHash("sha256").update(Buffer.from(b64, "base64")).digest("hex");
 
   beforeEach(() => {
     vi.clearAllMocks();

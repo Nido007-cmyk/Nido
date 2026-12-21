@@ -38,7 +38,58 @@ vi.mock("expo-file-system/legacy", () => ({
     fsx.files.set(to, data);
   },
   copyAsync: async () => {},
-  deleteAsync: async () => {},
+  deleteAsync: async (uri: string) => {
+    fsx.files.delete(uri);
+  },
+}));
+// F6-5 (Tanda F-alto): la extracción escribe los bytes por bloques
+// con la API nueva de ficheros sobre el mismo almacén fsx (strings
+// latin1 = bytes 1:1); el renombrado sigue siendo el legado de fsx.
+vi.mock("expo-file-system", () => ({
+  FileMode: { ReadOnly: "r", ReadWrite: "rw", WriteOnly: "w", Append: "wa", Truncate: "wt" },
+  File: class {
+    uri: string;
+    constructor(...uris: unknown[]) {
+      this.uri = uris.map(String).join("");
+    }
+    get exists() {
+      return fsx.files.has(this.uri);
+    }
+    create() {
+      if (!fsx.files.has(this.uri)) fsx.files.set(this.uri, "");
+    }
+    open() {
+      const uri = this.uri;
+      let offset = 0;
+      return {
+        get offset() {
+          return offset;
+        },
+        set offset(v: number) {
+          offset = v;
+        },
+        get size() {
+          return fsx.files.get(uri)?.length ?? 0;
+        },
+        readBytes(length: number) {
+          const d = fsx.files.get(uri) ?? "";
+          const out = new Uint8Array(Math.max(0, Math.min(length, d.length - offset)));
+          for (let i = 0; i < out.length; i++) out[i] = d.charCodeAt(offset + i);
+          offset += out.length;
+          return out;
+        },
+        writeBytes(bytes: Uint8Array) {
+          const cur = fsx.files.get(uri) ?? "";
+          let s = cur.slice(0, offset);
+          for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+          s += cur.slice(offset + bytes.length);
+          fsx.files.set(uri, s);
+          offset += bytes.length;
+        },
+        close() {},
+      };
+    }
+  },
 }));
 vi.mock("expo-crypto", () => ({
   default: {
