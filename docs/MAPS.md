@@ -77,9 +77,8 @@ are here" dot (a blue circle with a white border);
 Builder 3 also writes table `pois` (`kind`, `name`, `lat`, `lon`) with
 every help point in the area, and `nido_pois` in `metadata` with how many.
 The app uses it for **Places near you**: the nearest of each kind with
-the straight-line distance and direction, and **Go**, which marks the
-place on the map with a red ring and a red line from you, and shows an
-arrow that turns with the compass until you arrive. A pack without the
+the straight-line distance and direction, and **Go**, which starts
+navigation until you arrive. A pack without the
 table still opens; the list just does not show. The legend opens from a
 Legend button right under the map and covers four groups: you and your
 route, help and services, roads and paths, and areas and buildings. Its
@@ -133,6 +132,16 @@ position along the route, re-routes when you are more than 40 m off it
 Everything happens on the phone: the position and the destination are
 not saved or sent. A pack without the table, or a place with no street
 near it, falls back to the straight-line arrow.
+
+**Navigation screen.** Three bands of the layout, with nothing floating
+over the map: the next turn on top, the map in the middle, and time,
+distance, arrival and controls at the bottom. The map follows you and
+greys out what you have already covered; dragging it lets go, and **Follow
+me** brings it back. North stays up by default, because street names are
+drawn into the tiles and would turn upside down with the map; **Turn the
+map with me** is a choice. In a car under about 5 km/h the map keeps its
+last heading, so it does not swing at a traffic light. The screen stays on
+while you move. `src/maps/navMath.ts`, `src/ui/maps/NavigationView.tsx`.
 
 **Search and pick on the map.** The search box above the map finds, offline, the pack's help points by name or by kind ("hospital", "water") and its streets by name, without accents or capitals, nearest first among equal matches. Pressing and holding a spot on the map (half a second, without moving) makes it the destination. Either way, the guidance starts as with **Go**.
 

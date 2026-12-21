@@ -2203,9 +2203,9 @@
               "Mais abaixo nessa mesma tela, o cartão «$t(mapScreen.packs.title)» baixa um mapa uma única vez, com o tamanho dele. O que cobre onde você está diz isso, e um mapa baixado se abre com «$t(mapScreen.packs.use)».",
           "Se você tem o arquivo de um mapa do NIDO (por exemplo, porque baixou de uma página de downloads em outro aparelho), o mesmo cartão o adiciona com «$t(mapScreen.packs.add)»: você escolhe o arquivo e o app verifica se é um mapa assinado pelo NIDO antes de instalar; um arquivo que não é não é instalado. Se o arquivo for uma versão mais nova de um mapa que você já tem, ele o atualiza no lugar, e se você já tem essa mesma versão ele avisa.",
               "A legenda fica na mesma tela: desça além do mapa e do cartão da bússola e você encontra o cartão «$t(mapScreen.legend.title)». Ele diz o que significa cada marca: o ponto azul é você e para onde está virado, o aro vermelho é o lugar para onde você vai, e cada tipo de lugar (hospital, farmácia, água…) vem com o desenho que o mapa dá a ele. Nos mapas de versões anteriores os pontos só têm cor, e o próprio cartão diz isso.",
-              "Abaixo do mapa, «$t(mapScreen.places.title)» lista os pontos de ajuda mais próximos por tipo, cada um com a distância e a direção. Toque em «$t(mapScreen.places.go)» em um deles e o cartão de guia se abre no topo da tela.",
-              "O cartão de guia mostra uma seta grande que gira com a bússola e a distância que falta e, quando o mapa traz a rede de ruas, as viradas rua a rua: escolha «$t(mapScreen.route.mode.foot)» ou «$t(mapScreen.route.mode.car)» e, se quiser, ligue «$t(mapScreen.route.voice)» para ouvi-las. «$t(mapScreen.guide.show)» centraliza o lugar no mapa e «$t(mapScreen.guide.stop)» encerra o guia.",
-              "Você também pode buscar no campo no topo da tela (um tipo de lugar, um nome ou uma rua) ou manter pressionado um ponto do mapa para ir até lá. Quando o mapa não traz a rede de ruas, a seta guia você em linha reta e o cartão diz isso."
+              "Abaixo do mapa, «$t(mapScreen.places.title)» lista os pontos de ajuda mais próximos por tipo, cada um com a distância e a direção. Toque em «$t(mapScreen.places.go)» em um deles e a navegação começa.",
+              "A navegação ocupa a tela: em cima, a seta da próxima virada e a que distância está; no meio, o mapa, que segue você e deixa em cinza o que você já andou; embaixo, os minutos, a distância e a hora de chegada. Escolha «$t(mapScreen.route.mode.foot)» ou «$t(mapScreen.route.mode.car)» e, se quiser, ligue «$t(mapScreen.route.voice)» para ouvir as viradas. Se você mover o mapa, «$t(mapScreen.nav.resume)» o traz de volta para você. O norte fica em cima; «$t(mapScreen.nav.headingUp)» gira o mapa para onde você está virado. A tela não se apaga enquanto você avança, e «$t(mapScreen.guide.stop)» encerra o guia.",
+              "Você também pode buscar no campo no topo da tela (um tipo de lugar, um nome ou uma rua) ou manter pressionado um ponto do mapa para ir até lá. Quando o mapa não traz a rede de ruas, a seta guia você em linha reta e a tela diz isso."
             ],
             "tip": "As distâncias da lista de lugares são em linha reta: para chegar, siga as ruas desenhadas no mapa. A rosa da bússola fica no canto do mapa, e «$t(mapScreen.action.recenter)» leva você de volta à sua posição."
           }
@@ -2749,6 +2749,13 @@
     }
   },
   "mapScreen": {
+    "nav": {
+      "eta": "Chegada {{time}}",
+      "resume": "Seguir-me",
+      "headingUp": "Girar o mapa comigo",
+      "headingUpNote": "Quando o mapa gira, os nomes das ruas giram com ele.",
+      "north": "N"
+    },
     "title": "Mapa e bússola",
     "offline": "Funciona sem internet: o mapa vem do pacote baixado e a posição, do GPS do telefone. Sua posição não é enviada nem guardada.",
     "status": {
@@ -2880,7 +2887,6 @@
       "oldPack": "Este mapa não traz a lista de lugares. Os mapas novos trazem."
     },
     "guide": {
-      "towards": "Indo para",
       "distance": "a {{distance}}, direção {{cardinal}}",
       "howTo": "Caminhe para onde a seta aponta, pelas ruas do mapa.",
       "noCompass": "Sem bússola: a seta fica com o norte para cima, como o mapa.",
@@ -2890,7 +2896,6 @@
       "noFix": "Indo para {{name}}. Esperando o GPS localizar você.",
       "stale": "Sua posição não está atualizada. A orientação aguarda o GPS localizar você de novo.",
       "a11y": "Indo para {{name}}: a {{distance}}, direção {{cardinal}}.",
-      "show": "Ver no mapa",
       "stop": "Encerrar"
     },
     "legend": {
@@ -2907,7 +2912,7 @@
       "accuracy": "Zona de precisão do GPS: você está dentro desse círculo",
       "goalRoute": "O lugar para onde você vai e o caminho até ele",
       "straightNote": "Se não houver rota pelas ruas, a linha vermelha vai em linha reta: siga as ruas do mapa.",
-      "north": "Norte: o mapa vai sempre com o norte para cima",
+      "north": "Norte: o mapa vai com o norte para cima, a menos que você escolha girá-lo com você durante a rota",
       "hospitalClinic": "Hospital · Clínica ou posto de saúde",
       "hospitalClinicNote": "O nome do lugar os distingue a partir do zoom 16",
       "fireStation": "Quartel de bombeiros",

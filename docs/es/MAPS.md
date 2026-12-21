@@ -79,8 +79,7 @@ El constructor 3 escribe además la tabla `pois` (`kind`, `name`, `lat`,
 `lon`) con cada punto de ayuda de la zona, y `nido_pois` en `metadata`
 con cuántos hay. La app la usa para **Lugares cerca**: el más cercano de
 cada clase con la distancia en línea recta y la dirección, e **Ir**, que
-marca el lugar en el mapa con un anillo rojo y una línea roja desde ti, y
-enseña una flecha que gira con la brújula hasta que llegas. Un pack sin
+empieza la navegación hasta que llegas. Un pack sin
 la tabla se abre igual; solo no sale la lista. La leyenda se abre desde
 un botón «Leyenda» justo bajo el mapa y cubre cuatro grupos: tú y tu
 ruta, ayuda y servicios, calles y caminos, y zonas y edificios. Sus
@@ -138,6 +137,17 @@ sales más de 40 m (o más que el error del GPS) dos veces seguidas, y puede
 decir cada paso en voz alta. Todo ocurre en el teléfono: ni la posición
 ni el destino se guardan ni se envían. Un pack sin la tabla, o un lugar
 sin calle cerca, vuelve a la flecha en línea recta.
+
+**Pantalla de navegación.** Tres bandas del propio diseño, sin nada
+flotando sobre el mapa: arriba el próximo giro, en medio el mapa, abajo el
+tiempo, la distancia, la hora de llegada y los mandos. El mapa te sigue y
+deja en gris lo ya andado; si lo arrastras se suelta, y **Seguirme** lo
+devuelve. El norte va arriba de fábrica, porque los nombres de las calles
+están dibujados en las teselas y girarían con el mapa; **Girar el mapa
+conmigo** es una elección. En coche, por debajo de unos 5 km/h, el mapa
+conserva el último rumbo para no bailar en un semáforo. La pantalla no se
+apaga mientras avanzas. `src/maps/navMath.ts`,
+`src/ui/maps/NavigationView.tsx`.
 
 **Buscar y elegir en el mapa.** La caja de búsqueda sobre el mapa encuentra, sin red, los puntos de ayuda del pack por su nombre o su clase («hospital», «agua») y sus calles por nombre, sin acentos ni mayúsculas, el más cercano primero entre los que casan igual. Mantener pulsado un punto del mapa (medio segundo, sin mover) lo hace destino. En los dos casos la guía empieza como con **Ir**.
 
