@@ -137,6 +137,18 @@ export function boundsContain(b: Bounds, lon: number, lat: number): boolean {
 }
 
 /**
+ * F5-2: ¿la tesela (z, x, y) toca los límites del pack? El visor solo
+ * marca «tesela no disponible» dentro de ellos: fuera del pack no hay
+ * tesela que echar en falta, y dentro, una tesela que el pack no trae
+ * no puede disfrazarse de descampado.
+ */
+export function tileIntersectsBounds(z: number, x: number, y: number, b: Bounds): boolean {
+  const nw = worldToLonLat(x * 256, y * 256, z, 256);
+  const se = worldToLonLat((x + 1) * 256, (y + 1) * 256, z, 256);
+  return se.lon >= b.west && nw.lon <= b.east && nw.lat >= b.south && se.lat <= b.north;
+}
+
+/**
  * Lleva un centro (píxeles de mundo) a que la ventana no salga de los
  * límites del pack. Si la ventana es más grande que los límites, centra.
  */

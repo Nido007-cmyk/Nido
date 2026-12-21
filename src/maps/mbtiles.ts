@@ -138,6 +138,16 @@ export async function openMapPack(asset: CatalogModel): Promise<OpenMapResult> {
       await db.closeAsync();
       return { ok: false, reason: "not-a-map-pack", detail: parsed.reason };
     }
+    // F5-1 (auditoría adversaria 2026-12-21): los conteos que la
+    // metadata DECLARA nunca se contrastaban con las tablas, y
+    // gobernaban: un pack bien firmado pero mal construido con
+    // `nido_pois=0` y la tabla `pois` llena se abría «sin lugares»
+    // para siempre. Al abrir se contrastan con COUNT(*) y manda la
+    // tabla. Si una tabla no se puede contar (no existe o la lectura
+    // falla), manda la metadata como antes: el contraste nunca rompe
+    // una apertura que antes funcionaba.
+    parsed.meta.poiCount = (await countTableRows(db, "pois")) ?? parsed.meta.poiCount;
+    parsed.meta.tileCount = (await countTableRows(db, "tiles")) ?? parsed.meta.tileCount;
     return { ok: true, pack: makePack(asset.id, db, parsed.meta) };
   } catch (e) {
     if (db) {
@@ -148,6 +158,17 @@ export async function openMapPack(asset: CatalogModel): Promise<OpenMapResult> {
       }
     }
     return { ok: false, reason: "error", detail: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** COUNT(*) de una tabla del pack, o null si no se puede contar. */
+async function countTableRows(db: SQLite.SQLiteDatabase, table: "pois" | "tiles"): Promise<number | null> {
+  try {
+    const row = await db.getFirstAsync<{ n: unknown }>(`SELECT COUNT(*) AS n FROM ${table}`);
+    const n = typeof row?.n === "number" ? row.n : Number(row?.n);
+    return Number.isInteger(n) && n >= 0 ? n : null;
+  } catch {
+    return null; // silencio-justificado: sin conteo manda la metadata, como antes de F5-1
   }
 }
 

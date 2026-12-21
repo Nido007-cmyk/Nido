@@ -2795,7 +2795,8 @@
       "moveSouth": "Move south",
       "moveEast": "Move east",
       "moveWest": "Move west",
-      "zoomValue": "Zoom {{zoom}}"
+      "zoomValue": "Zoom {{zoom}}",
+      "tileUnavailable": "Tile unavailable"
     },
     "packs": {
       "title": "Maps to download",
