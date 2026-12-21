@@ -604,7 +604,9 @@ const MEMORY_FORGET_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   // B18 (barrido «revisa todo», clase 1): PT con el objeto primero,
   // espejo de es/en: «apaga meu endereço da memória» y «exclui meu
   // endereço da memória» daban null y la orden caía al modelo.
-  { re: /^(?:apaga|apague|exclui|exclua|elimina|deleta|remove)\s+(?:meu|minha|o|a|esse|essa|este|esta)\s+.{2,}?\s+da\s+(?:sua\s+)?mem[oó]ria$/i, lang: "pt" },
+  // ROMPER F4-6 (2026-12-21): la misma regla gana «tira/tire», como la
+  // gemela «tira da memória» y el «quita» español.
+  { re: /^(?:apaga|apague|exclui|exclua|elimina|deleta|remove|tira|tire)\s+(?:meu|minha|o|a|esse|essa|este|esta)\s+.{2,}?\s+da\s+(?:sua\s+)?mem[oó]ria$/i, lang: "pt" },
   // Auditoría 0.1.146 (A-04): gemelas de «elimina de la memoria …» y
   // «borra el hecho …».
   { re: /^(?:exclui|exclua|remove|remova|tira|tire|deleta|delete)\s+da\s+(?:sua\s+|minha\s+)?mem[oó]ria\s+(?!(?:isso|isto)$).{2,}/i, lang: "pt" },
@@ -619,7 +621,9 @@ const TIME_RULES: Array<{ re: RegExp; what: "time" | "date"; lang: RouterLang }>
   { re: /^(?:qu[eé] (?:d[ií]a|fecha) es(?: hoy)?|a qu[eé] (?:d[ií]a|fecha) estamos|qu[eé] d[ií]a es hoy|cu[aá]l es la fecha(?: de hoy)?)$/i, what: "date", lang: "es" },
   { re: /^(?:what time is it(?: now)?|what(?:'s| is) the time(?: now)?|do you have the time|tell me the time|current time|time please|the time)$/i, what: "time", lang: "en" },
   { re: /^(?:what(?:'s| is) (?:the date|today'?s date|the day)(?: today)?|what day is (?:it|today)(?: today)?|what(?:'s| is) today)$/i, what: "date", lang: "en" },
-  { re: /^(?:que horas s[aã]o(?: agora)?|me diz as horas|diga as horas|hora atual)$/i, what: "time", lang: "pt" },
+  // ROMPER F4-7 (2026-12-21): la forma de posesión «você tem horas?»,
+  // espejo del «tienes la hora» español.
+  { re: /^(?:que horas s[aã]o(?: agora)?|me diz as horas|diga as horas|hora atual|(?:você\s+)?tem\s+(?:as\s+)?horas)$/i, what: "time", lang: "pt" },
   { re: /^(?:que dia [eé] hoje|qual [eé] a data(?: de hoje)?|que dia [eé] hoje\??)$/i, what: "date", lang: "pt" },
 ];
 
@@ -770,8 +774,10 @@ const NOTE_SAVE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
 
 const NOTE_LIST_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(?:(?:mu[eé]strame|lista|listar|ver|dame|ens[eé][ñn]ame|abre)\s+)?(?:mis|las|todas las|todas mis)\s+notas(?: guardadas)?$|^qu[eé] notas tengo(?: guardadas)?$|^cu[aá]les son mis notas$|^notas$/i, lang: "es" },
-  { re: /^(?:(?:show|list|see|open)(?: me)?\s+)?(?:my|all|all my)\s+notes$|^what notes do i have(?: saved)?$/i, lang: "en" },
-  { re: /^(?:(?:mostra|mostre|lista|listar|ver|abre)\s+)?(?:minhas|as minhas|as|todas as)\s+notas$|^quais notas eu tenho$|^que notas (?:eu )?tenho(?: salvas)?$/i, lang: "pt" },
+  // ROMPER F4-3 (2026-12-21): «what are my notes» y «quais são minhas
+  // notas» no tenían espejo del «cuáles son mis notas» español.
+  { re: /^(?:(?:show|list|see|open)(?: me)?\s+)?(?:my|all|all my)\s+notes$|^what notes do i have(?: saved)?$|^what are my notes(?: saved)?$/i, lang: "en" },
+  { re: /^(?:(?:mostra|mostre|lista|listar|ver|abre)\s+)?(?:minhas|as minhas|as|todas as)\s+notas$|^quais notas eu tenho$|^que notas (?:eu )?tenho(?: salvas)?$|^quais s[aã]o (?:as )?minhas notas$/i, lang: "pt" },
 ];
 
 // 0.1.14 (guía de usuario): "qué recordatorios tengo" no tenía camino propio.
@@ -785,11 +791,15 @@ const REMINDER_LIST_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
     lang: "es",
   },
   {
-    re: /^(?:(?:show|list|see)(?: me)?\s+)?(?:my|all|all my)\s+reminders$|^what reminders do i have$|^do i have any reminders$|^what'?s pending$|^what do i have pending$/i,
+    // ROMPER F4-3 (2026-12-21): «what are my reminders», espejo del
+    // «cuáles son mis recordatorios».
+    re: /^(?:(?:show|list|see)(?: me)?\s+)?(?:my|all|all my)\s+reminders$|^what reminders do i have$|^what are my reminders$|^do i have any reminders$|^what'?s pending$|^what do i have pending$/i,
     lang: "en",
   },
   {
-    re: /^(?:(?:mostra|mostre|lista|listar|ver)\s+)?(?:meus|os|todos os)\s+lembretes$|^(?:que|quais)\s+lembretes\s+(?:eu\s+)?tenho$|^tenho algum lembrete$|^o que (?:eu )?tenho pendente$|^o que (?:tem|h[aá]) pendente$/i,
+    // ROMPER F4-3 (2026-12-21): «quais são meus lembretes», espejo del
+    // «cuáles son mis recordatorios».
+    re: /^(?:(?:mostra|mostre|lista|listar|ver)\s+)?(?:meus|os|todos os)\s+lembretes$|^(?:que|quais)\s+lembretes\s+(?:eu\s+)?tenho$|^quais s[aã]o (?:os )?meus lembretes$|^tenho algum lembrete$|^o que (?:eu )?tenho pendente$|^o que (?:tem|h[aá]) pendente$/i,
     lang: "pt",
   },
 ];
@@ -1125,7 +1135,9 @@ const NIDO_SEND_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
 const NIDO_INBOX_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(?:(?:lee|leer|l[eé]eme|revisa|mu[eé]strame|ver|abre)\s+)?(?:mis\s+)?mensajes(?:\s+(?:de\s+)?nido)?(?:\s+nuevos)?$|^(?:tengo|hay)\s+mensajes(?:\s+nuevos)?(?:\s+de\s+nido)?$|^(?:tengo|hay)\s+alg[uú]n\s+mensaje(?:\s+nuevo)?(?:\s+de\s+nido)?$|^(?:mi\s+)?bandeja(?:\s+de\s+entrada)?(?:\s+de\s+nido)?$/i, lang: "es" },
   { re: /^(?:(?:read|check|show(?: me)?|open)\s+)?my\s+(?:nido\s+)?(?:messages|inbox)$|^do i have (?:any )?(?:new )?(?:nido )?messages(?: from nido)?$|^any (?:new )?nido messages$/i, lang: "en" },
-  { re: /^(?:(?:l[eê]|ler|leia|ver|mostra|mostre|abre)\s+)?(?:minhas\s+)?mensagens(?:\s+(?:do\s+)?nido)?$|^(?:eu\s+)?tenho\s+(?:mensagens(?:\s+novas)?|alguma\s+mensagem(?:\s+nova)?)(?:\s+do\s+nido)?$/i, lang: "pt" },
+  // ROMPER F4-8 (2026-12-21): el inbox PT gana «verifica/confere»,
+  // espejo del «revisa» español y el «check» inglés.
+  { re: /^(?:(?:l[eê]|ler|leia|ver|mostra|mostre|abre|verifica|verifique|confere|confira)\s+)?(?:minhas\s+)?mensagens(?:\s+(?:do\s+)?nido)?$|^(?:eu\s+)?tenho\s+(?:mensagens(?:\s+novas)?|alguma\s+mensagem(?:\s+nova)?)(?:\s+do\s+nido)?$/i, lang: "pt" },
 ];
 
 const NIDO_CODE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
@@ -1152,13 +1164,17 @@ const OPEN_LINK_RE: Array<{ re: RegExp; lang: RouterLang }> = [
   // no cuenta como dominio.
   { re: /^(?:abre|abrir|abre el enlace|abre la p[aá]gina|ve a)\s+((?:https?:\/\/\S+|www\.\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?!(?:pdf|txt|csv|docx?|xlsx?|pptx?|jpe?g|png|gif|mp[34]|json|md|zip|apk)(?:\/|$))[a-z]{2,}(?:\/\S*)?))$/i, lang: "es" },
   { re: /^(?:open|open the link|go to|visit)\s+((?:https?:\/\/\S+|www\.\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?!(?:pdf|txt|csv|docx?|xlsx?|pptx?|jpe?g|png|gif|mp[34]|json|md|zip|apk)(?:\/|$))[a-z]{2,}(?:\/\S*)?))$/i, lang: "en" },
-  { re: /^(?:abra|abrir|abre o link|v[aá] para)\s+((?:https?:\/\/\S+|www\.\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?!(?:pdf|txt|csv|docx?|xlsx?|pptx?|jpe?g|png|gif|mp[34]|json|md|zip|apk)(?:\/|$))[a-z]{2,}(?:\/\S*)?))$/i, lang: "pt" },
+  // ROMPER F4-9 (2026-12-21): el PT gana «visita», espejo del «visit»
+  // inglés: «visita youtube.com» daba null solo en PT.
+  { re: /^(?:abra|abrir|abre o link|visita|visite|visitar|v[aá] para)\s+((?:https?:\/\/\S+|www\.\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?!(?:pdf|txt|csv|docx?|xlsx?|pptx?|jpe?g|png|gif|mp[34]|json|md|zip|apk)(?:\/|$))[a-z]{2,}(?:\/\S*)?))$/i, lang: "pt" },
 ];
 
 const PICK_FILE_RE: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(lee|leer|abre|abrir|analiza|analizar|revisa|elige|escoge|selecciona)\s+(?:un|el|este|mi|una)\s+(?:archivo|documento|csv|excel|tabla)$/i, lang: "es" },
   { re: /^(read|open|analy[sz]e|check|pick|choose|select)\s+(?:a|the|this|my)\s+(?:file|document|csv|spreadsheet|table)$/i, lang: "en" },
-  { re: /^(l[eê]|ler|leia|abre|abra|abrir|analisa|analise|analisar|escolha|escolhe|seleciona|selecione)\s+(?:um|o|este|meu|uma)\s+(?:arquivo|documento|csv|planilha|tabela)$/i, lang: "pt" },
+  // ROMPER F4-9 (2026-12-21): el PT gana «revisa», espejo del español:
+  // «revisa um arquivo» daba null solo en PT.
+  { re: /^(l[eê]|ler|leia|abre|abra|abrir|analisa|analise|analisar|revisa|revise|revisar|escolha|escolhe|seleciona|selecione)\s+(?:um|o|este|meu|uma)\s+(?:arquivo|documento|csv|planilha|tabela)$/i, lang: "pt" },
 ];
 
 /**
@@ -1179,8 +1195,11 @@ const DELETE_VERB_ES = "(?:borra|borrar|elimina|eliminar|quita|quitar)";
 const DELETE_VERB_ES_C = "(?:borra|borrar|elimina|eliminar|cancela|cancelar|quita|quitar)";
 const DELETE_VERB_EN = "(?:delete|remove)";
 const DELETE_VERB_EN_C = "(?:delete|remove|cancel)";
-const DELETE_VERB_PT = "(?:apaga|apague|exclui|exclua|remove|remova)";
-const DELETE_VERB_PT_C = "(?:apaga|apague|exclui|exclua|remove|remova|cancela|cancele)";
+// ROMPER F4-4 (2026-12-21): el PT ganaba «elimina/deleta» en las
+// reglas de olvidar pero no en las de borrar: «elimina todas as
+// minhas notas» caía al modelo.
+const DELETE_VERB_PT = "(?:apaga|apague|exclui|exclua|remove|remova|elimina|elimine|deleta|delete)";
+const DELETE_VERB_PT_C = "(?:apaga|apague|exclui|exclua|remove|remova|elimina|elimine|deleta|delete|cancela|cancele)";
 
 /**
  * 0.1.20 (P3-9): borrados por chat. La auditoría de routing confirmó

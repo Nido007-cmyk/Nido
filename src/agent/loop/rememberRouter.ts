@@ -364,6 +364,13 @@ const ES_REL =
 const PT_REL =
   "mãe|mae|pai|irmão|irmao|irmã|irma|esposa|marido|esposo|filho|filha|namorado|namorada|amigo|amiga|tio|tia|primo|prima|avô|avo|avó|sobrinho|sobrinha|cunhado|cunhada|sogro|sogra|genro|nora|neto|neta|compadre|comadre|parceiro|parceira";
 /**
+ * ROMPER F4-5 (2026-12-21): la familia de parentescos EN vive como
+ * constante, espejo de ES_REL/PT_REL, para que las familias nuevas
+ * (sin verbo, inversa) usen la misma lista que la de «is called».
+ */
+const EN_REL =
+  "mom|dad|mother|father|brother|sister|husband|wife|son|daughter|boyfriend|girlfriend|friend|uncle|aunt|grandfather|grandmother|cousin|nephew|niece|grandson|granddaughter|partner|grandpa|grandma|godfather|godmother|father-in-law|mother-in-law|brother-in-law|sister-in-law|son-in-law|daughter-in-law";
+/**
  * Nombre: corrida de 1 a 3 palabras (la validación fina va en
  * validName, en código, porque con la bandera /i las clases de
  * mayúsculas también aceptan minúsculas y el regex solo no basta).
@@ -432,6 +439,20 @@ function looksLikeQuestion(t: string): boolean {
 function canonRel(raw: string): string {
   const rel = raw.toLowerCase();
   return CANON_REL[rel] ?? rel;
+}
+
+/**
+ * ROMPER F4-11 (2026-12-21): «avo» sin acento es ambiguo en PT y la
+ * canonización a ciegas lo guardaba siempre como el abuelo: «minha
+ * avo» (la abuela) quedaba «avô». El posesivo manda: minha → avó,
+ * meu → avô. Con acento la propia palabra ya trae el género.
+ */
+function canonRelPt(raw: string, possessive?: string): string {
+  const rel = raw.toLowerCase();
+  if (rel === "avo") {
+    return possessive?.toLowerCase() === "minha" ? "avó" : "avô";
+  }
+  return canonRel(rel);
 }
 
 /**
@@ -554,6 +575,8 @@ export function extractPeople(userText: string): PersonExtraction[] {
     nameGroup: number;
     rel: (m: RegExpExecArray) => string;
     notes?: boolean;
+    /** El nombre debe venir capitalizado en el original (inversa EN). */
+    upperFirst?: boolean;
   }> = [
     // "mi mejor amigo se llama Diego"
     {
@@ -585,11 +608,40 @@ export function extractPeople(userText: string): PersonExtraction[] {
     // godfather, godmother y los cinco -in-law).
     {
       re: new RegExp(
-        `${lead}my (mom|dad|mother|father|brother|sister|husband|wife|son|daughter|boyfriend|girlfriend|friend|uncle|aunt|grandfather|grandmother|cousin|nephew|niece|grandson|granddaughter|partner|grandpa|grandma|godfather|godmother|father-in-law|mother-in-law|brother-in-law|sister-in-law|son-in-law|daughter-in-law)(?:'s name)? is (?:called )?(${NAME_SRC})`,
+        `${lead}my (${EN_REL})(?:'s name)? is (?:called )?(${NAME_SRC})`,
         "gi"
       ),
       nameGroup: 2,
       rel: (m) => m[1].toLowerCase(),
+    },
+    // ROMPER F4-5 (2026-12-21): la familia sin verbo era solo-española:
+    // «remember my brother John» y «lembra que meu irmão João» no
+    // creaban a la persona. Espejos de la de «recuerda que mi…».
+    {
+      // Las dos guardas finales: (1) tras la captura no puede venir
+      // otra letra de nombre, o el motor recorta el nombre para
+      // esquivar la segunda guarda («Laur» de «Laura's»); (2) si tras
+      // el nombre (con más nombre detrás) viene el posesivo «'s», la
+      // frase es un HECHO sobre la persona («my friend Laura's
+      // birthday is…», el ejemplo del carrusel), no su presentación:
+      // la posee la ruta de hechos, que la guarda limpia, y no esta,
+      // cuya rama guarda el texto crudo.
+      re: new RegExp(
+        `remember( that)? my (${EN_REL}) (${NAME_SRC})(?![A-Za-zÀ-ÖØ-öø-ÿĀ-ž])(?!(?:\\s+${NAME_SRC})?[\\u2019']s\\b)`,
+        "gi"
+      ),
+      nameGroup: 3,
+      rel: (m) => m[2].toLowerCase(),
+      notes: true,
+    },
+    {
+      re: new RegExp(
+        `lembr[ae](?:-se)?(?:\\s+de)?(?:\\s+que)?\\s+(?:[ao]\\s+)?(meu|minha) (${PT_REL}) (${NAME_SRC})`,
+        "gi"
+      ),
+      nameGroup: 3,
+      rel: (m) => canonRelPt(m[2], m[1]),
+      notes: true,
     },
     // F-PC43: "my best friend is called Sam"
     {
@@ -603,16 +655,42 @@ export function extractPeople(userText: string): PersonExtraction[] {
       nameGroup: 1,
       rel: (m) => canonRel(m[2]),
     },
+    // ROMPER F4-5 (2026-12-21): la inversa también era solo-española.
+    // PT: «se chama João, é meu irmão». EN: «his name is John, he is my
+    // brother» y la forma breve «John is my brother», esta última solo
+    // con el nombre capitalizado en el original (como la continuación
+    // de F-PC59: lo que sigue en minúscula es el verbo de la frase).
+    {
+      re: new RegExp(`se chama (${NAME_SRC}),? [eé] (meu|minha) (${PT_REL})`, "gi"),
+      nameGroup: 1,
+      rel: (m) => canonRelPt(m[3], m[2]),
+    },
+    {
+      re: new RegExp(
+        `(?:his|her) name is (${NAME_SRC}),? (?:he|she) is my (${EN_REL})`,
+        "gi"
+      ),
+      nameGroup: 1,
+      rel: (m) => m[2].toLowerCase(),
+    },
+    {
+      re: new RegExp(`${lead}(${NAME_SRC}) is my (${EN_REL})`, "gi"),
+      nameGroup: 1,
+      rel: (m) => m[2].toLowerCase(),
+      upperFirst: true,
+    },
     // PT: "minha mãe se chama Maria", "meu irmão chama-se João"
     // F-PC58 (serie de curas): el artículo delante del posesivo entra,
     // como el lado de consulta ya admite.
+    // ROMPER F4-11 (2026-12-21): el posesivo se captura para que
+    // canonRelPt resuelva «avo» con su género.
     {
       re: new RegExp(
-        `${lead}(?:[ao]\\s+)?(?:minha|meu) (${PT_REL}) (?:se chama|chama-se) (${NAME_SRC})`,
+        `${lead}(?:[ao]\\s+)?(minha|meu) (${PT_REL}) (?:se chama|chama-se) (${NAME_SRC})`,
         "gi"
       ),
-      nameGroup: 2,
-      rel: (m) => canonRel(m[1]),
+      nameGroup: 3,
+      rel: (m) => canonRelPt(m[2], m[1]),
     },
     // F-PC43: "meu melhor amigo se chama Sam"
     {
@@ -630,7 +708,11 @@ export function extractPeople(userText: string): PersonExtraction[] {
     while ((m = s.re.exec(trimmed)) !== null) {
       const raw = m[s.nameGroup];
       const name = raw ? validName(raw) : null;
-      if (raw && name) {
+      if (
+        raw &&
+        name &&
+        !(s.upperFirst && !STARTS_UPPER.test(raw.charAt(0)))
+      ) {
         push(m.index, raw, s.rel(m), s.notes ? trimmed : undefined);
         // La captura de nombre puede comerse el puente hacia la
         // presentación siguiente («Marta y mi»): el barrido reanuda
@@ -658,15 +740,20 @@ export function extractPeople(userText: string): PersonExtraction[] {
     brothers: "brother",
     sisters: "sister",
   };
+  // ROMPER F4-5 (2026-12-21): los plurales EN/PT solo aceptaban
+  // exactamente dos nombres unidos por «and/e»; ahora parten la lista
+  // entera por comas como el español («my kids are called Leo, Max
+  // and Ana», «meus filhos se chamam Leo, Max e Ana»).
   const mpEn = new RegExp(
-    `${lead}my (kids|children|sons|daughters|brothers|sisters) are called (${NAME_SRC}) and (${NAME_SRC})`,
+    `${lead}my (kids|children|sons|daughters|brothers|sisters) are called (.+)`,
     "gi"
   );
   for (const m of trimmed.matchAll(mpEn)) {
     const rel = PLURAL_EN[m[1].toLowerCase()];
     if (rel) {
-      push(m.index, m[2], rel, trimmed);
-      push(m.index, m[3], rel, trimmed);
+      for (const raw of m[2].split(/(?<!\s)\s*,\s*|,\s*|(?<!\s)\s+and\s+/)) {
+        push(m.index, raw.trim().replace(/(?<![.!])[.!]+$/, ""), rel, trimmed);
+      }
     }
   }
   const PLURAL_PT: Record<string, string> = {
@@ -675,15 +762,41 @@ export function extractPeople(userText: string): PersonExtraction[] {
     irmãos: "irmão",
     irmãs: "irmã",
   };
+  // ROMPER F4-11 (2026-12-21): los plurales de abuelos y padres no
+  // creaban a nadie en ninguna grafía. Son parejas mixtas: la relación
+  // se reparte por orden de nombre (el padre y la madre; el abuelo y
+  // la abuela), salvo «minhas avós», que son las dos abuelas.
+  const PLURAL_PT_PAIR: Record<string, [string, string]> = {
+    avós: ["avô", "avó"],
+    avôs: ["avô", "avô"],
+    avos: ["avô", "avó"],
+    pais: ["pai", "mãe"],
+  };
   const mpPt = new RegExp(
-    `${lead}(?:meus|minhas) (filhos|filhas|irmãos|irmãs) se chamam (${NAME_SRC}) e (${NAME_SRC})`,
+    `${lead}(meus|minhas) (filhos|filhas|irmãos|irmãs|avós|avôs|avos|pais) se chamam (.+)`,
     "gi"
   );
   for (const m of trimmed.matchAll(mpPt)) {
-    const rel = PLURAL_PT[m[1].toLowerCase()];
-    if (rel) {
-      push(m.index, m[2], rel, trimmed);
-      push(m.index, m[3], rel, trimmed);
+    const word = m[2].toLowerCase();
+    const names = m[3]
+      .split(/(?<!\s)\s*,\s*|,\s*|(?<!\s)\s+e\s+/)
+      .map((s) => s.trim().replace(/(?<![.!])[.!]+$/, ""))
+      .filter(Boolean);
+    const pair = PLURAL_PT_PAIR[word];
+    if (pair) {
+      const rels: [string, string] =
+        (word === "avós" || word === "avos") &&
+        m[1].toLowerCase() === "minhas"
+          ? ["avó", "avó"]
+          : pair;
+      names.forEach((raw, i) => {
+        push(m.index, raw, rels[Math.min(i, rels.length - 1)], trimmed);
+      });
+    } else {
+      const rel = PLURAL_PT[word];
+      if (rel) {
+        for (const raw of names) push(m.index, raw, rel, trimmed);
+      }
     }
   }
 
@@ -694,17 +807,25 @@ export function extractPeople(userText: string): PersonExtraction[] {
   if (found.length) {
     const NAME_UPPER_SRC =
       "[A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+(?: [A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÑÜÀÂÊÔÃÕÇáéíóúñüàâêôãõç]+){0,2}";
-    const cont: Array<{ re: RegExp; rel: (m: RegExpExecArray) => string }> = [
+    const cont: Array<{
+      re: RegExp;
+      rel: (m: RegExpExecArray) => string;
+      nameGroup?: number;
+    }> = [
       {
         re: new RegExp(`(?<!\\s)\\s+(?:y|e)\\s+mi (${ES_REL}) (${NAME_UPPER_SRC})`, "gi"),
         rel: (m) => canonRel(m[1]),
       },
       {
+        // ROMPER F4-11 (2026-12-21): el posesivo se captura para que
+        // la continuación resuelva «avo» con su género, como el
+        // patrón principal.
         re: new RegExp(
-          `(?<!\\s)\\s+e\\s+(?:[ao]\\s+)?(?:meu|minha) (${PT_REL}) (${NAME_UPPER_SRC})`,
+          `(?<!\\s)\\s+e\\s+(?:[ao]\\s+)?(meu|minha) (${PT_REL}) (${NAME_UPPER_SRC})`,
           "gi"
         ),
-        rel: (m) => canonRel(m[1]),
+        rel: (m) => canonRelPt(m[2], m[1]),
+        nameGroup: 3,
       },
       {
         re: new RegExp(
@@ -718,7 +839,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
       for (const m of trimmed.matchAll(c.re)) {
         // La clase de mayúsculas no discrimina bajo la bandera i: el
         // recorte a la corrida capitalizada va en código.
-        const words = (m[2] ?? "").split(/\s+/).filter(Boolean);
+        const words = (m[c.nameGroup ?? 2] ?? "").split(/\s+/).filter(Boolean);
         const run: string[] = [];
         for (const w of words) {
           if (!STARTS_UPPER.test(w)) break;
