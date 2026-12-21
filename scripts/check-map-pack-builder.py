@@ -11,7 +11,14 @@ OpenStreetMap) y exige:
     también lee la prueba de vitest con el validador real de la app;
   * que estén todas las teselas de la zona, en filas TMS, y cada una sea
     un PNG de 512 x 512;
-  * que el dibujo no esté vacío: a zoom 16 hay agua, verde y carretera.
+  * que el dibujo no esté vacío: a zoom 16 hay agua, verde y carretera;
+  * (constructor 7) que el mar salga de la línea de costa: bahía e isla
+    bien cerradas, la reserva marina en agua y no en verde, y que sin
+    vías de costa no se genere mar (zonas de interior como Tucson);
+  * (constructor 8) que dos orillas que se miran a través de un corte
+    de la zona formen una sola cara de agua, y que los símbolos de
+    ayuda no se encimen: el que no cabe sin tocar a otro no se dibuja,
+    y manda la clase más importante.
 
 Uso: python3 scripts/check-map-pack-builder.py  (necesita Pillow 13.0.0)
 Sale 0 con «check-map-pack-builder: PASS».
@@ -190,6 +197,178 @@ def check_legend_matches_app() -> None:
         check(f"assets/maps/legend/{name}" in syms, f"{name} falta en src/ui/maps/poiSymbols.ts")
 
 
+def check_coastline(tmp: str) -> None:
+    """Constructor 7: el mar se construye desde la línea de costa
+    (natural=coastline), no de polígonos cerrados: la cadena cosida se
+    cierra contra los bordes de la zona por el lado del agua, un anillo
+    cerrado es una isla (hueco), una reserva marina dentro del mar se
+    pinta de agua y lleva su nombre en azul, y sin vías de costa no se
+    genera mar alguno (la regresión de Tucson, interior)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_map_pack_coast", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    def feat(gtype, coords, props):
+        return json.dumps({"type": "Feature", "geometry": {"type": gtype, "coordinates": coords},
+                           "properties": props})
+
+    costa = [
+        # La costa en dos vías cosidas, de norte a sur (en OpenStreetMap
+        # la tierra queda a la izquierda del sentido de la vía), con un
+        # entrante que hace de bahía.
+        feat("LineString", [[-0.0135, 0.012], [-0.0142, 0.0095], [-0.0148, 0.0075]], {"natural": "coastline"}),
+        feat("LineString", [[-0.0148, 0.0075], [-0.0118, 0.0068], [-0.0112, 0.0058], [-0.0118, 0.0048],
+                            [-0.0148, 0.0042], [-0.0140, 0.0020], [-0.0135, 0.0]], {"natural": "coastline"}),
+        # Una isla: anillo cerrado de costa.
+        feat("LineString", [[-0.018, 0.0082], [-0.0162, 0.0082], [-0.0162, 0.0098], [-0.018, 0.0098],
+                            [-0.018, 0.0082]], {"natural": "coastline"}),
+        # Una reserva marina dentro del mar y un parque en tierra.
+        feat("Polygon", [[[-0.0195, 0.0012], [-0.0160, 0.0012], [-0.0160, 0.0028], [-0.0195, 0.0028],
+                          [-0.0195, 0.0012]]], {"leisure": "nature_reserve", "name": "Reserva Marina Sintética"}),
+        feat("Polygon", [[[-0.008, 0.008], [-0.006, 0.008], [-0.006, 0.010], [-0.008, 0.010],
+                          [-0.008, 0.008]]], {"leisure": "park", "name": "Parque de Tierra"}),
+    ]
+    bbox = (-0.02, 0.0, 0.0, 0.012)
+    con = os.path.join(tmp, "costa.geojsonseq")
+    sin = os.path.join(tmp, "sincosta.geojsonseq")
+    with open(con, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(costa) + "\n")
+    with open(sin, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(costa[3:]) + "\n")
+
+    feats = mod.load_features(con, bbox)
+    sea = [f for f in feats if f.layer == "water" and f.kind == "sea"]
+    check(len(sea) == 1, f"polígonos de mar desde la costa: {len(sea)}")
+    if sea:
+        poly = sea[0].rings[0]
+        check(len(poly) == 2, f"la isla no entró como hueco del mar ({len(poly)} anillos)")
+
+        def dentro(lon, lat, ring):
+            return mod._point_in_ring(mod.project(lon, lat), ring)
+
+        check(dentro(-0.019, 0.0055, poly[0]), "el mar abierto queda fuera del polígono del mar")
+        check(dentro(-0.0128, 0.0058, poly[0]), "la bahía queda fuera del polígono del mar")
+        check(not dentro(-0.004, 0.003, poly[0]), "la tierra firme queda dentro del polígono del mar")
+        if len(poly) == 2:
+            check(dentro(-0.0171, 0.009, poly[1]), "el interior de la isla no cae en su hueco")
+    labels = {f.name: f.extra.get("label") for f in feats if f.name}
+    check(labels.get("Reserva Marina Sintética") == "water",
+          f"la reserva marina lleva la etiqueta en {labels.get('Reserva Marina Sintética')}, no en azul de agua")
+    check(labels.get("Parque de Tierra") == "park", "el parque de tierra perdió su etiqueta verde")
+    check(not [f for f in mod.load_features(sin, bbox) if f.kind == "sea"],
+          "sin vías de costa se generó mar igual (regresión de zonas de interior)")
+
+    def build_costa(out: str, inp: str) -> dict:
+        res = subprocess.run([sys.executable, BUILDER, "--input", inp, "--bbox", ",".join(str(v) for v in bbox),
+                              "--minzoom", "14", "--maxzoom", "16", "--name", "Costa Prueba",
+                              "--font", mod.DEFAULT_FONT, "--quiet", "--output", out],
+                             capture_output=True, text=True)
+        check(res.returncode == 0, f"la construcción de costa falló: {res.stderr.strip()[-200:]}")
+        return json.loads(res.stdout) if res.returncode == 0 else {}
+
+    def pixel(db, z, lon, lat):
+        x, y = project(lon, lat)
+        k = 2 ** z
+        tx, ty = int(x * k), int(y * k)
+        row = db.execute("SELECT tile_data FROM tiles WHERE zoom_level = ? AND tile_column = ? AND tile_row = ?",
+                         (z, tx, k - 1 - ty)).fetchone()
+        if not row:
+            return None
+        img = Image.open(io.BytesIO(row[0])).convert("RGB")
+        return img.getpixel((int((x * k - tx) * 512), int((y * k - ty) * 512)))
+
+    agua, verde, fondo = (170, 211, 223), (205, 230, 192), (242, 239, 233)
+    build_costa(os.path.join(tmp, "costa.mbtiles"), con)
+    build_costa(os.path.join(tmp, "sincosta.mbtiles"), sin)
+    db = sqlite3.connect(os.path.join(tmp, "costa.mbtiles"))
+    for lon, lat, que in ((-0.019, 0.0055, "el mar abierto"), (-0.0128, 0.0058, "la bahía"),
+                          (-0.0192, 0.0014, "la reserva marina")):
+        px = pixel(db, 16, lon, lat)
+        check(px is not None and math.dist(px, agua) < 25, f"a zoom 16 {que} no sale agua: {px}")
+    px = pixel(db, 16, -0.0171, 0.009)
+    check(px is not None and math.dist(px, agua) > 60, f"a zoom 16 la isla sale pintada de mar: {px}")
+    px = pixel(db, 16, -0.007, 0.009)
+    check(px is not None and math.dist(px, verde) < 25, f"a zoom 16 el parque de tierra no sale verde: {px}")
+    parque_con = pixel(db, 16, -0.007, 0.009)
+    db.close()
+    db = sqlite3.connect(os.path.join(tmp, "sincosta.mbtiles"))
+    px = pixel(db, 16, -0.019, 0.0055)
+    check(px is not None and math.dist(px, fondo) < 25,
+          f"sin costa, el oeste no queda en el fondo de siempre: {px}")
+    check(pixel(db, 16, -0.007, 0.009) == parque_con, "sin costa, la tierra adentro cambió de color")
+    db.close()
+
+    # Constructor 8: dos orillas que se miran a través del corte este
+    # de la zona (las dos orillas de una bahía que la zona parte en
+    # dos) forman UNA sola cara de agua. Cerrada cada una por su
+    # cuenta, la orilla norte encerraba también la península del sur
+    # (el fallo de Point Loma en la subzona real de San Diego).
+    bahia = [
+        feat("LineString", [[0.02, 0.005], [0.008, 0.005], [0.008, 0.0]], {"natural": "coastline"}),
+        feat("LineString", [[0.010, 0.012], [0.010, 0.009], [0.02, 0.009]], {"natural": "coastline"}),
+    ]
+    ruta_bahia = os.path.join(tmp, "bahia.geojsonseq")
+    with open(ruta_bahia, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(bahia) + "\n")
+    feats_b = mod.load_features(ruta_bahia, (0.0, 0.0, 0.02, 0.012))
+    sea_b = [f for f in feats_b if f.layer == "water" and f.kind == "sea"]
+    check(len(sea_b) == 1, f"la bahía partida en dos orillas da {len(sea_b)} polígonos de mar")
+    if sea_b:
+        anillo = sea_b[0].rings[0][0]
+        check(mod._point_in_ring(mod.project(0.016, 0.007), anillo), "el canal entre las dos orillas no es agua")
+        check(mod._point_in_ring(mod.project(0.003, 0.007), anillo), "el agua al oeste de las orillas no entra en la cara")
+        check(not mod._point_in_ring(mod.project(0.016, 0.0105), anillo), "la tierra al norte de la bahía sale como agua")
+        check(not mod._point_in_ring(mod.project(0.014, 0.002), anillo), "la península al sur de la bahía sale como agua")
+
+
+def check_label_collisions() -> None:
+    """Constructor 8: los símbolos de ayuda no se enciman. Cuando dos
+    caen a menos de la separación del zoom, queda el de la clase más
+    importante (el orden de POIS) y el otro no se dibuja; los que
+    caben sin tocarse se dibujan todos. Y los nombres de calles se
+    pueden colocar por grupos de prioridad sin perder la distancia
+    de repetición de un mismo nombre."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_map_pack_labels8", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    def punto(lon, lat):
+        return mod.project(lon, lat)
+
+    def poi(kind, lon, lat, name=""):
+        x, y = punto(lon, lat)
+        return mod.Feature("poi", kind, [[(x, y)]], (x, y, x, y), name)
+
+    # Un hospital y unos baños casi en el mismo sitio a zoom 14: solo
+    # el hospital (la clase manda). Un parque de bomberos lejos: entra.
+    cerca = [poi("amenity=toilets", -0.0100, 0.0060, "Baños"),
+             poi("amenity=hospital", -0.0101, 0.0061, "Hospital"),
+             poi("amenity=fire_station", -0.0040, 0.0100, "Bomberos")]
+    ok = mod.poi_icons(cerca, 14, mod.LabelSpace())
+    clases = {f.kind for f in cerca if id(f) in ok}
+    check(clases == {"amenity=hospital", "amenity=fire_station"},
+          f"a zoom 14 los símbolos que quedan no son los de más clase: {clases}")
+    # A zoom 16 la separación es menor, pero dos símbolos a ~10 px
+    # siguen sin caber los dos.
+    ok16 = mod.poi_icons(cerca[:2], 16, mod.LabelSpace())
+    check(len(ok16) == 1, f"a zoom 16 dos símbolos pegados dan {len(ok16)} dibujados")
+    # Sin zoom de símbolos no se dibuja ninguno.
+    check(mod.poi_icons(cerca, 13, mod.LabelSpace()) == set(), "a zoom 13 se dibujan símbolos")
+
+    # Los grupos de prioridad reparten las clases sin solaparse y sin
+    # dejar ninguna fuera.
+    grupos = (mod.STREET_LABEL_MAJOR, mod.STREET_LABEL_ARTERIAL, mod.STREET_LABEL_MINOR)
+    check(not (grupos[0] & grupos[1] or grupos[0] & grupos[2] or grupos[1] & grupos[2]),
+          "los grupos de calles se solapan")
+    check(set().union(*grupos) == mod.STREET_LABEL_CLASSES, "los grupos de calles no cubren todas las clases")
+    check("primary" in grupos[0] and "tertiary" in grupos[1] and "residential" in grupos[2],
+          "el reparto de prioridad de calles no es el pedido")
+
+
 def project(lon: float, lat: float) -> tuple[float, float]:
     s = math.sin(math.radians(lat))
     return (lon + 180) / 360, 0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)
@@ -200,6 +379,8 @@ def main() -> int:
         a, b = os.path.join(tmp, "a.mbtiles"), os.path.join(tmp, "b.mbtiles")
         sa, sb = build(a), build(b)
         check_west_bbox(tmp)
+        check_coastline(tmp)
+        check_label_collisions()
         check_preflight_sur(tmp)
         check_points_unlike_gps_dot()
         check_legend_matches_app()

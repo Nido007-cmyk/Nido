@@ -27,6 +27,26 @@ Formato del pack (lo comprueba src/maps/mapPackMeta.ts antes de abrirlo):
     `nido_pois` en metadata con cuántos hay. Un pack sin ella se abre
     igual: la app solo no muestra la lista de lugares.
 
+Constructor 7 (2026-12-20): el mar y las bahías se dibujan. En
+OpenStreetMap el agua salada no es un polígono cerrado: la define la
+línea de costa (natural=coastline), y el constructor la cose y la cierra
+contra los bordes de la zona para formar el polígono del mar. Sin vías
+de costa en la zona (Tucson), la ruta no se activa y el pack sale como
+con el constructor 6. La cura nació del pack de San Diego: sin ella el
+Pacífico y la bahía salían en el color del fondo y las reservas marinas
+se pintaban en verde sobre el mar.
+
+Constructor 8 (2026-12-20): nada se encima. El dueño, mirando las
+teselas del centro de San Diego, pidió que los nombres y las leyendas
+no se hagan overlay. Los símbolos de ayuda se colocan ahora como las
+etiquetas, por orden de importancia de la clase y con separación
+mínima según el zoom: el que no cabe sin tocar a otro no se dibuja
+(sigue en la tabla `pois` y en «Lugares cerca»), y ningún nombre se
+escribe encima de un símbolo. Los nombres se colocan por grupos de
+prioridad: ciudades y pueblos anclan primero; luego escudos, vías
+principales, arteriales, el resto de lugares y zonas, calles menores
+y, al final, el nombre de cada punto de ayuda.
+
 Reproducible: misma entrada, mismos parámetros y misma versión de Pillow
 dan los mismos bytes. El resumen que imprime (`content_sha256`) cubre la
 metadata y cada tesela, y la prueba de CI construye dos veces y compara.
@@ -67,7 +87,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "6"
+BUILDER_VERSION = "8"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -221,12 +241,25 @@ POI_MIN_ZOOM = 14
 POI_HALF = 15        # medio lado del cuadrado de un punto, en px de tesela
 POI_LABEL_MIN_ZOOM = 16
 POI_LABEL_SIZE = 20
+# Constructor 8: separación mínima entre centros de símbolos de ayuda
+# según el zoom (px de tesela). A zoom bajo cabe poco y manda el aire;
+# a zoom 16 cabe casi todo. El orden de POIS es el de importancia de la
+# clase (salud y emergencias primero): si dos símbolos se enciman,
+# queda el primero en ese orden.
+POI_ICON_SEP_PX = {14: 64, 15: 48}
+POI_ICON_SEP_DEFAULT = 36
+POI_RANK = {key: i for i, key in enumerate(POIS)}
 STREET_LABEL_MIN_ZOOM = 15
 STREET_LABEL_SIZE = 22
 STREET_MAJOR_LABEL_MIN_ZOOM = 13
 STREET_MAJOR_CLASSES = {"motorway", "trunk", "primary", "secondary"}
 # Clases de carretera cuyos nombres se escriben (las de servicio no).
 STREET_LABEL_CLASSES = {k for k in ROADS if not k.startswith("service")}
+# Constructor 8: grupos de prioridad al colocar los nombres de calles.
+STREET_LABEL_MAJOR = {k for k in STREET_LABEL_CLASSES
+                      if k in STREET_MAJOR_CLASSES or (k.endswith("_link") and k[:-5] in STREET_MAJOR_CLASSES)}
+STREET_LABEL_ARTERIAL = {k for k in STREET_LABEL_CLASSES if k.startswith("tertiary")}
+STREET_LABEL_MINOR = STREET_LABEL_CLASSES - STREET_LABEL_MAJOR - STREET_LABEL_ARTERIAL
 # Una misma calle se vuelve a nombrar como mucho cada tantos píxeles de mundo.
 STREET_REPEAT_PX = 900
 
@@ -326,12 +359,300 @@ def _centroid(points: list) -> tuple[float, float]:
     return (sum(xs) / len(xs), sum(ys) / len(ys))
 
 
+# ── Costa y mar (constructor 7) ────────────────────────────────────
+#
+# En OpenStreetMap el mar y las bahías no son polígonos cerrados: los
+# define la línea de costa (vías natural=coastline), orientada con la
+# tierra a la izquierda del sentido de la vía y el agua a la derecha.
+# El constructor cose las vías que el extracto trae recortadas a la
+# zona, cierra cada cadena contra los bordes de la zona por el lado del
+# agua y forma el polígono del mar; un anillo cerrado de costa es una
+# isla y entra como hueco. Si la zona no trae vías de costa (Tucson),
+# no se genera nada y el pack sale como con el constructor 6.
+
+_COAST_EPS = 1e-9
+
+
+def _coast_key(p: tuple) -> tuple:
+    return (round(p[0] / _COAST_EPS), round(p[1] / _COAST_EPS))
+
+
+def _same_point(a: tuple, b: tuple) -> bool:
+    return abs(a[0] - b[0]) <= _COAST_EPS and abs(a[1] - b[1]) <= _COAST_EPS
+
+
+def _clip_segment(p: tuple, q: tuple, w: float, s: float, e: float, n: float):
+    """Liang-Barsky: el tramo p->q recortado al rectángulo, o None."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    t0, t1 = 0.0, 1.0
+    for d, lo, hi, c in ((dx, w, e, p[0]), (dy, s, n, p[1])):
+        if d == 0:
+            if c < lo or c > hi:
+                return None
+            continue
+        ta, tb = (lo - c) / d, (hi - c) / d
+        if ta > tb:
+            ta, tb = tb, ta
+        t0, t1 = max(t0, ta), min(t1, tb)
+        if t0 > t1:
+            return None
+    return ((p[0] + dx * t0, p[1] + dy * t0), (p[0] + dx * t1, p[1] + dy * t1))
+
+
+def _clip_line(line: list, w: float, s: float, e: float, n: float) -> list:
+    """Recorta una polilínea a la zona: devuelve los trozos que quedan
+    dentro, cada uno con sus extremos sobre el borde o en nodos."""
+    out: list = []
+    cur: list = []
+    for i in range(len(line) - 1):
+        seg = _clip_segment(line[i], line[i + 1], w, s, e, n)
+        if seg is None:
+            if len(cur) >= 2:
+                out.append(cur)
+            cur = []
+            continue
+        a, b = seg
+        if cur and _same_point(cur[-1], a):
+            if not _same_point(cur[-1], b):
+                cur.append(b)
+        else:
+            if len(cur) >= 2:
+                out.append(cur)
+            cur = [a] if _same_point(a, b) else [a, b]
+    if len(cur) >= 2:
+        out.append(cur)
+    return out
+
+
+def _stitch_chains(lines: list) -> list:
+    """Cose los trozos de costa por sus extremos coincidentes.
+
+    Devuelve cadenas (puntos, voto): el voto es el largo firmado de los
+    trozos en su sentido original de OpenStreetMap menos el de los
+    trozos que hubo que dar la vuelta para coser; su signo dice si la
+    cadena cosida conserva el sentido de la convención (tierra a la
+    izquierda, agua a la derecha) o va al revés, aunque algún tramo
+    suelto venga mal orientado en los datos."""
+    segs = []
+    for ln in lines:
+        if len(ln) >= 2:
+            largo = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(ln, ln[1:]))
+            segs.append((list(ln), largo))
+    by_start: dict = {}
+    by_end: dict = {}
+    for i, (pts, _l) in enumerate(segs):
+        by_start.setdefault(_coast_key(pts[0]), []).append(i)
+        by_end.setdefault(_coast_key(pts[-1]), []).append(i)
+    used = [False] * len(segs)
+    chains = []
+    for i in range(len(segs)):
+        if used[i]:
+            continue
+        used[i] = True
+        pts = list(segs[i][0])
+        vote = segs[i][1]
+        changed = True
+        while changed:
+            changed = False
+            for j in by_start.get(_coast_key(pts[-1]), ()):  # sigue en su sentido
+                if not used[j]:
+                    used[j] = True
+                    pts.extend(segs[j][0][1:])
+                    vote += segs[j][1]
+                    changed = True
+                    break
+            if changed:
+                continue
+            for j in by_end.get(_coast_key(pts[-1]), ()):  # llega dado la vuelta
+                if not used[j]:
+                    used[j] = True
+                    pts.extend(segs[j][0][::-1][1:])
+                    vote -= segs[j][1]
+                    changed = True
+                    break
+            if changed:
+                continue
+            for j in by_end.get(_coast_key(pts[0]), ()):  # precede en su sentido
+                if not used[j]:
+                    used[j] = True
+                    pts = segs[j][0][:-1] + pts
+                    vote += segs[j][1]
+                    changed = True
+                    break
+            if changed:
+                continue
+            for j in by_start.get(_coast_key(pts[0]), ()):  # precede dado la vuelta
+                if not used[j]:
+                    used[j] = True
+                    pts = segs[j][0][::-1][:-1] + pts
+                    vote -= segs[j][1]
+                    changed = True
+                    break
+        chains.append((pts, vote))
+    return chains
+
+
+def _boundary_t(p: tuple, w: float, s: float, e: float, n: float):
+    """Posición de un punto del borde en el recorrido con el interior a
+    la derecha (norte hacia el este, este hacia el sur, sur hacia el
+    oeste, oeste hacia el norte), como t en [0, 4); None si no está en
+    el borde."""
+    x, y = p
+    eps = 1e-9
+    if abs(y - n) <= eps and w - eps <= x <= e + eps:
+        return ((x - w) / (e - w)) % 4.0
+    if abs(x - e) <= eps and s - eps <= y <= n + eps:
+        return 1.0 + (n - y) / (n - s)
+    if abs(y - s) <= eps and w - eps <= x <= e + eps:
+        return 2.0 + (e - x) / (e - w)
+    if abs(x - w) <= eps and s - eps <= y <= n + eps:
+        return 3.0 + (y - s) / (n - s)
+    return None
+
+
+def _boundary_corners(ta: float, tb: float, w: float, s: float, e: float, n: float,
+                      clockwise: bool) -> list:
+    """Las esquinas de la zona al caminar el borde desde ta hasta tb en
+    el sentido pedido (clockwise = t creciente, interior a la derecha)."""
+    corner_at = {0: (w, n), 1: (e, n), 2: (e, s), 3: (w, s)}
+    total = (tb - ta) % 4.0 if clockwise else (ta - tb) % 4.0
+    pts = []
+    k = math.floor(ta) + 1 if clockwise else math.ceil(ta) - 1
+    while True:
+        dist = (k - ta) % 4.0 if clockwise else (ta - k) % 4.0
+        if dist <= 1e-9 or dist >= total - 1e-9:
+            break
+        pts.append(corner_at[k % 4])
+        k += 1 if clockwise else -1
+    return pts
+
+
+def _trim_spur(pts: list, w: float, s: float, e: float, n: float) -> list:
+    """Si un extremo de la cadena queda dentro de la zona (un espolón de
+    ida y vuelta cosido a la cadena: un espigón, un muelle), se corta la
+    cadena en el último nodo que se repite o que toca el borde, para no
+    perder el resto de la costa por un tramo sin salida."""
+    for _ in range(2):
+        if _boundary_t(pts[-1], w, s, e, n) is not None:
+            return pts
+        keys = [_coast_key(p) for p in pts]
+        cut = None
+        for j in range(len(pts) - 2, 0, -1):
+            if keys[j] in keys[:j] or _boundary_t(pts[j], w, s, e, n) is not None:
+                cut = j
+                break
+        if cut is None:
+            return pts
+        pts = pts[:cut + 1]
+    return pts
+
+
+def _point_in_ring(pt: tuple, ring: list) -> bool:
+    x, y = pt
+    inside = False
+    j = len(ring) - 1
+    for i in range(len(ring)):
+        xi, yi = ring[i]
+        xj, yj = ring[j]
+        if (yi > y) != (yj > y):
+            if x < xi + (y - yi) * (xj - xi) / (yj - yi):
+                inside = not inside
+        j = i
+    return inside
+
+
+def sea_features(coast_lines: list, bbox: tuple) -> list:
+    """Los polígonos del mar (capa water, clase sea) desde la costa.
+
+    Cada cadena abierta se orienta con el agua a la derecha (el voto
+    de _stitch_chains dice si el sentido cosido ya es ese o va al
+    revés) y las caras del agua se caminan enteras: cadena, borde con
+    el interior a la derecha hasta el inicio de la siguiente cadena,
+    esa cadena, y así hasta volver al inicio de la vuelta. Caminar las
+    caras, y no cerrar cada cadena por su cuenta, es lo que hace que
+    dos orillas que se miran a través de un corte de la zona (las dos
+    orillas de una bahía que la zona parte en dos) formen una sola
+    cara: cerradas por separado, cada una encerraba también la tierra
+    de la otra. Los anillos cerrados de costa son islas y entran como
+    huecos del polígono que los contiene. Una cadena que no une dos
+    bordes ni se cierra no puede cerrarse con fiabilidad y se deja
+    fuera."""
+    w, s, e, n = bbox
+    lines: list = []
+    for ln in coast_lines:
+        lines.extend(_clip_line(ln, w, s, e, n))
+    islands: list = []
+    abiertas: list = []  # (puntos con el agua a la derecha, t del inicio, t del fin)
+    for pts, vote in _stitch_chains(lines):
+        if len(pts) >= 4 and _same_point(pts[0], pts[-1]):
+            ring = pts[:-1]
+            if len({(_coast_key(p)) for p in ring}) >= 3:
+                islands.append(ring)
+            continue
+        pts = _trim_spur(pts, w, s, e, n)
+        pts = _trim_spur(pts[::-1], w, s, e, n)[::-1]
+        if vote < 0:
+            pts = pts[::-1]
+        ta = _boundary_t(pts[-1], w, s, e, n)
+        tb = _boundary_t(pts[0], w, s, e, n)
+        if ta is None or tb is None:
+            continue
+        abiertas.append((pts, tb, ta))
+    outers: list = []
+    if abiertas:
+        def siguiente(t: float) -> int:
+            """La cadena cuyo inicio sale primero al caminar el borde
+            con el interior a la derecha desde t (0 si empieza en el
+            mismo punto)."""
+            mejor, mejor_d = 0, None
+            for i in range(len(abiertas)):
+                d = (abiertas[i][1] - t) % 4.0
+                if mejor_d is None or d < mejor_d:
+                    mejor, mejor_d = i, d
+            return mejor
+
+        usado = [False] * len(abiertas)
+        for i0 in range(len(abiertas)):
+            if usado[i0]:
+                continue
+            ring: list = []
+            cur = i0
+            while not usado[cur]:
+                usado[cur] = True
+                pts, _tb, ta = abiertas[cur]
+                ring.extend(pts)
+                nxt = siguiente(ta)
+                ring.extend(_boundary_corners(ta, abiertas[nxt][1], w, s, e, n, clockwise=True))
+                cur = nxt
+            outers.append(ring)
+    polys: list = []
+    used: set = set()
+    for outer in outers:
+        holes = []
+        for i, isl in enumerate(islands):
+            if i not in used and _point_in_ring(isl[0], outer):
+                holes.append(isl)
+                used.add(i)
+        polys.append([outer] + holes)
+    if not polys and islands:
+        polys = [[(w, s), (e, s), (e, n), (w, n)] + islands]
+    feats = []
+    for poly in polys:
+        rings = [[_ring(r) for r in poly]]
+        allpts = [p for r in rings[0] for p in r]
+        fb = (min(p[0] for p in allpts), min(p[1] for p in allpts),
+              max(p[0] for p in allpts), max(p[1] for p in allpts))
+        feats.append(Feature("water", "sea", rings, fb))
+    return feats
+
+
 def load_features(path: str, bbox: tuple) -> list:
     """Lee GeoJSON-seq (una entidad por línea, con o sin el separador RS)."""
     w, s, e, n = bbox
     bx0, by1 = project(w, s)
     bx1, by0 = project(e, n)
     out: list = []
+    coast: list = []
     with open(path, "r", encoding="utf-8") as fh:
         for lineno, raw in enumerate(fh, 1):
             raw = raw.strip().lstrip("\x1e").strip()
@@ -344,6 +665,13 @@ def load_features(path: str, bbox: tuple) -> list:
             geom = feat.get("geometry") or {}
             gtype = geom.get("type")
             tags = feat.get("properties") or {}
+            if tags.get("natural") == "coastline" and gtype in ("LineString", "MultiLineString"):
+                # La costa no se clasifica: se guarda en crudo (lon/lat)
+                # y al final de la lectura se cose el polígono del mar.
+                raw = geom.get("coordinates") or []
+                for ln in ([raw] if gtype == "LineString" else raw):
+                    if len(ln) >= 2:
+                        coast.append([(float(c[0]), float(c[1])) for c in ln])
             cls = classify(tags, gtype)
             if not cls and gtype in ("Polygon", "MultiPolygon") and landuse_kind(tags):
                 cls = ("landuse", landuse_kind(tags))
@@ -417,6 +745,21 @@ def load_features(path: str, bbox: tuple) -> list:
                         else:
                             lparts = [[_ring(r) for r in poly] for poly in coords]
                     out.append(Feature("landuse", lu, lparts, fb, name, 0.0))
+    if coast:
+        sea = sea_features(coast, bbox)
+        out.extend(sea)
+        if sea:
+            # Una reserva marina cuyo centro cae en el mar lleva su
+            # nombre en azul de agua, no en verde de parque: en verde se
+            # leía como un parque terrestre flotando sobre el mar. Su
+            # relleno verde ya lo tapa el relleno del mar, que se dibuja
+            # después (render_tile pinta el agua tras el verde).
+            for f in out:
+                if f.extra.get("label") == "park":
+                    ring = f.rings[0][0] if isinstance(f.rings[0][0], list) else f.rings[0]
+                    cx, cy = _centroid(ring)
+                    if any(_point_in_ring((cx, cy), poly[0]) for sf in sea for poly in sf.rings):
+                        f.extra["label"] = "water"
     return out
 
 
@@ -516,8 +859,13 @@ def _aabb(poly: list) -> tuple:
     return (min(xs), min(ys), max(xs), max(ys))
 
 
-def place_labels(features: list, z: int, font_path: str, space: LabelSpace | None = None) -> list:
-    """Coloca los nombres de lugares sin solaparse, en píxeles de mundo."""
+def place_labels(features: list, z: int, font_path: str, space: LabelSpace | None = None,
+                 prios: set | None = None, seen: dict | None = None) -> list:
+    """Coloca los nombres de lugares sin solaparse, en píxeles de mundo.
+
+    Con prios se coloca solo un grupo de prioridades de PLACES
+    (constructor 8) y con seen se comparte entre grupos la distancia
+    mínima de repetición de un mismo nombre."""
     world = TILE * 2 ** z
     space = space if space is not None else LabelSpace()
     cands = []
@@ -525,13 +873,13 @@ def place_labels(features: list, z: int, font_path: str, space: LabelSpace | Non
         if f.layer != "place":
             continue
         minz, size, prio = PLACES[f.kind]
-        if z < minz:
+        if z < minz or (prios is not None and prio not in prios):
             continue
         cands.append((prio, f.rank, f.name, f, size))
     cands.sort(key=lambda c: (c[0], c[1], c[2]))
     placed: list = []
     measure = ImageDraw.Draw(Image.new("L", (1, 1)))
-    seen: dict = {}
+    seen = seen if seen is not None else {}
     for _prio, _rank, name, f, size in cands:
         x, y = f.rings[0][0]
         px, py = x * world, y * world
@@ -552,19 +900,57 @@ def place_labels(features: list, z: int, font_path: str, space: LabelSpace | Non
     return placed
 
 
-def poi_labels(features: list, z: int, font_path: str, space: LabelSpace) -> list:
-    """Nombre de cada punto de ayuda debajo de su cuadrado (zoom 16 o más)."""
+def poi_icons(features: list, z: int, space: LabelSpace) -> set:
+    """Los símbolos de ayuda que se dibujan a este zoom, sin encimarse.
+
+    Constructor 8: hasta el constructor 7 cada punto de ayuda dibujaba
+    su cuadrado siempre, y en las zonas densas (el centro de San Diego
+    a zoom 14) los cuadrados se apilaban unos sobre otros. Ahora los
+    símbolos se colocan como las etiquetas: por orden de importancia
+    de la clase (POI_RANK), cada uno reserva su cuadrado en el espacio
+    común si no toca a otro ya colocado ni queda a menos de la
+    separación del zoom del centro de otro, y el que no cabe no se
+    dibuja (sigue en la tabla `pois` del pack y en «Lugares cerca» de
+    la app). Al reservar antes que los nombres, ningún nombre se
+    escribe ya encima de un símbolo. Devuelve los id() de las
+    entidades aceptadas."""
+    if z < POI_MIN_ZOOM:
+        return set()
+    world = TILE * 2 ** z
+    sep = POI_ICON_SEP_PX.get(z, POI_ICON_SEP_DEFAULT)
+    r = POI_HALF
+    pois = [f for f in features if f.layer == "poi"]
+    pois.sort(key=lambda f: (POI_RANK.get(tuple(f.kind.split("=", 1)), 99),
+                             f.kind, f.rings[0][0], f.name))
+    accepted: set = set()
+    centers: list = []
+    for f in pois:
+        x, y = f.rings[0][0]
+        px, py = x * world, y * world
+        if any(math.hypot(px - ox, py - oy) < sep for ox, oy in centers):
+            continue
+        poly = _corners(px, py, 2 * r + 4, 2 * r + 4, 0.0)
+        if not space.free(poly):
+            continue
+        space.take(poly)
+        centers.append((px, py))
+        accepted.add(id(f))
+    return accepted
+
+
+def poi_labels(features: list, z: int, font_path: str, space: LabelSpace, icons: set | None = None) -> list:
+    """Nombre de cada punto de ayuda debajo de su cuadrado (zoom 16 o más).
+
+    Solo llevan nombre los símbolos que se dibujan (los de poi_icons,
+    que ya reservaron su cuadrado en el espacio)."""
     if z < POI_LABEL_MIN_ZOOM:
         return []
     world = TILE * 2 ** z
     measure = ImageDraw.Draw(Image.new("L", (1, 1)))
     font = font_for(font_path, POI_LABEL_SIZE)
     r = POI_HALF
-    # Primero reservar los cuadrados, para que ningún nombre los tape.
-    pois = sorted((f for f in features if f.layer == "poi"), key=lambda f: (f.kind, f.rings[0][0], f.name))
-    for f in pois:
-        x, y = f.rings[0][0]
-        space.take(_corners(x * world, y * world, 2 * r + 4, 2 * r + 4, 0.0))
+    pois = sorted((f for f in features if f.layer == "poi" and (icons is None or id(f) in icons)),
+                  key=lambda f: (f.kind, f.rings[0][0], f.name))
     placed: list = []
     for f in pois:
         name = f.name.strip()
@@ -698,8 +1084,14 @@ def shield_labels(features: list, z: int, font_path: str, space: LabelSpace) -> 
     return placed
 
 
-def street_labels(features: list, z: int, font_path: str, space: LabelSpace) -> list:
-    """Nombres de calles a lo largo de la calle (zoom 15 o más), sin solaparse."""
+def street_labels(features: list, z: int, font_path: str, space: LabelSpace,
+                  classes: set | None = None, done: dict | None = None) -> list:
+    """Nombres de calles a lo largo de la calle (zoom 15 o más), sin solaparse.
+
+    Con classes se coloca solo un grupo de prioridad (constructor 8) y
+    con done se comparte entre grupos la distancia de repetición de un
+    mismo nombre, para que una calle que cambia de clase a mitad de su
+    recorrido no se nombre dos veces pegada."""
     if z < STREET_MAJOR_LABEL_MIN_ZOOM:
         return []
     world = TILE * 2 ** z
@@ -707,7 +1099,7 @@ def street_labels(features: list, z: int, font_path: str, space: LabelSpace) -> 
     font = font_for(font_path, STREET_LABEL_SIZE)
     cands = []
     for f in features:
-        if f.layer != "road" or f.kind not in STREET_LABEL_CLASSES or not f.name.strip() or z < ROADS[f.kind][0]:
+        if f.layer != "road" or f.kind not in (classes if classes is not None else STREET_LABEL_CLASSES) or not f.name.strip() or z < ROADS[f.kind][0]:
             continue
         # Las vías principales llevan nombre desde zoom 13, como en los
         # mapas de referencia; las demás, desde zoom 15.
@@ -722,7 +1114,7 @@ def street_labels(features: list, z: int, font_path: str, space: LabelSpace) -> 
                 cands.append((-ROADS[f.kind][3], -chord, f.name.strip(), a, b))
     cands.sort(key=lambda c: (c[0], c[1], c[2], c[3], c[4]))
     widths: dict = {}
-    done: dict = {}
+    done = done if done is not None else {}
     placed: list = []
     for _rank, negchord, name, a, b in cands:
         if name not in widths:
@@ -858,7 +1250,8 @@ def draw_glyph(draw, glyph: str, cx: float, cy: float, r: float) -> None:
 
 def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: list, font_path: str,
                 street_lbls: list | None = None, poi_lbls: list | None = None,
-                area_lbls: list | None = None, shield_lbls: list | None = None) -> bytes:
+                area_lbls: list | None = None, shield_lbls: list | None = None,
+                poi_ok: set | None = None) -> bytes:
     street_lbls = street_lbls or []
     poi_lbls = poi_lbls or []
     area_lbls = area_lbls or []
@@ -963,6 +1356,8 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
         r = POI_HALF * SS
         for f in chosen:
             if f.layer != "poi":
+                continue
+            if poi_ok is not None and id(f) not in poi_ok:
                 continue
             k, v = f.kind.split("=", 1)
             _cls, color, glyph = POIS[(k, v)]
@@ -1205,17 +1600,29 @@ def build(args) -> dict:
     digest = hashlib.sha256()
     count = 0
     for z in range(args.minzoom, args.maxzoom + 1):
-        # Prioridad de los nombres: lugares, luego puntos de ayuda, luego calles.
+        # Constructor 8: nada se encima. Anclan primero los nombres
+        # principales de lugar (ciudad, pueblo, aldea); luego los
+        # símbolos de ayuda que caben, y después, por prioridad:
+        # escudos, nombres de vías principales, arteriales, el resto
+        # de lugares y zonas, calles menores y el nombre de cada punto
+        # de ayuda. Lo que no cabe sin tocar lo ya colocado, no se
+        # dibuja.
         space = LabelSpace()
-        labels = place_labels(feats, z, font_path, space)
-        plabels = poi_labels(feats, z, font_path, space)
+        seen_places: dict = {}
+        labels = place_labels(feats, z, font_path, space, {0, 1, 2}, seen_places)
+        icons = poi_icons(feats, z, space)
         shields = shield_labels(feats, z, font_path, space)
+        rep_names: dict = {}
+        slabels = street_labels(feats, z, font_path, space, STREET_LABEL_MAJOR, rep_names)
+        slabels += street_labels(feats, z, font_path, space, STREET_LABEL_ARTERIAL, rep_names)
+        labels += place_labels(feats, z, font_path, space, {3, 4, 5}, seen_places)
         alabels = area_labels(feats, z, font_path, space)
-        slabels = street_labels(feats, z, font_path, space)
+        slabels += street_labels(feats, z, font_path, space, STREET_LABEL_MINOR, rep_names)
+        plabels = poi_labels(feats, z, font_path, space, icons)
         x0, y0, x1, y1 = tile_range(bbox, z)
         for tx in range(x0, x1 + 1):
             for ty in range(y0, y1 + 1):
-                png = render_tile(z, tx, ty, feats, idx, labels, font_path, slabels, plabels, alabels, shields)
+                png = render_tile(z, tx, ty, feats, idx, labels, font_path, slabels, plabels, alabels, shields, icons)
                 row = (2 ** z) - 1 - ty   # TMS
                 db.execute("INSERT INTO tiles VALUES (?, ?, ?, ?)", (z, tx, row, png))
                 digest.update(f"{z}/{tx}/{ty}:".encode() + hashlib.sha256(png).digest())
