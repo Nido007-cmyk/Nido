@@ -655,7 +655,7 @@ export async function answerFromPackFacts(text: string, lang: FactLang): Promise
       const open = await openPack(pack).catch(() => null);
       if (!open || open.formatVersion < 2) continue;
       const { regions, facts } = await packFacts(pack.id, open).catch(() => ({ regions: [], facts: [] }));
-      const answer = composeFactsAnswerForRegion(text, lang, regions, facts, chosenRegion) ?? composeCrisisAnswer(text, lang, regions, facts);
+      const answer = composeFactsAnswerForRegion(text, lang, regions, facts, chosenRegion) ?? composeCrisisAnswer(text, lang, regions, facts, chosenRegion);
       if (answer) return open.outdated ? markOutdated(answer, lang, pack.label) : answer;
       perPack.push({ regions, facts });
       packMeta.push({ label: pack.label, outdated: !!open.outdated });
@@ -671,7 +671,7 @@ export async function answerFromPackFacts(text: string, lang: FactLang): Promise
     // pack responde solo, se compone la respuesta de crisis sobre
     // el conjunto fusionado, con la misma regla que la pestaña.
     if (perPack.length > 1) {
-      const fallback = composeMergedCrisisAnswer(text, lang, perPack);
+      const fallback = composeMergedCrisisAnswer(text, lang, perPack, chosenRegion);
       if (fallback) {
         const meta = packMeta[fallback.ownerIndex];
         return meta?.outdated ? markOutdated(fallback.answer, lang, meta.label) : fallback.answer;

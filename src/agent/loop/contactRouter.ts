@@ -129,7 +129,7 @@ const FIND_PATTERNS: Array<{ lang: RouterLang; re: RegExp; group: number | null;
   // es: "teléfono de Ana", "cuál es el número de teléfono de Ana", "número de contacto de Ana"
   {
     lang: "es",
-    re: /^(?:cu[aá]l es\s+)?(?:el\s+)?(?:tel[eé]fono|celular|n[uú]mero de (?:tel[eé]fono|celular|contacto))\s+de\s+(.+)$/i,
+    re: /^(?:(?:cu[aá]l es|busca(?:me)?|encuentra(?:me)?|dame|dime|p[aá]same|mu[eé]strame)\s+)?(?:el\s+)?(?:tel[eé]fono|celular|n[uú]mero de (?:tel[eé]fono|celular|contacto))\s+de\s+(.+)$/i,
     group: 1,
     barePhone: true,
   },
@@ -148,14 +148,15 @@ const FIND_PATTERNS: Array<{ lang: RouterLang; re: RegExp; group: number | null;
   // en: "what's Ruben's number", "what is Ana's phone number"
   {
     lang: "en",
-    re: /^(?:what(?:'s| is)\s+)?(.+?)'s\s+(?:phone\s+|cell\s+|mobile\s+)?number$/i,
+    // X-12: «find Ana's phone number» buscaba a «find Ana».
+    re: /^(?:please,?\s+)?(?:(?:what(?:'s| is)|find(?:\s+me)?|get(?:\s+me)?|look\s*up|search\s+for|give\s+me|show\s+me|tell\s+me)\s+)?(.+?)'s\s+(?:phone\s+|cell\s+|mobile\s+)?number$/i,
     group: 1,
     barePhone: true,
   },
   // en: "phone number of/for Ana"
   {
     lang: "en",
-    re: /^(?:what(?:'s| is)\s+the\s+)?(?:phone|cell|mobile)\s+number\s+(?:of|for)\s+(.+)$/i,
+    re: /^(?:(?:what(?:'s| is)|find|get|look\s*up|give\s+me|show\s+me)\s+(?:the\s+)?)?(?:phone|cell|mobile)\s+number\s+(?:of|for)\s+(.+)$/i,
     group: 1,
     barePhone: true,
   },
@@ -174,7 +175,7 @@ const FIND_PATTERNS: Array<{ lang: RouterLang; re: RegExp; group: number | null;
   // pt: "telefone da Ana", "qual é o número de telefone do João"
   {
     lang: "pt",
-    re: /^(?:qual [eé]\s+)?(?:o\s+)?(?:telefone|celular|n[uú]mero de (?:telefone|celular))\s+(?:de|do|da)\s+(.+)$/i,
+    re: /^(?:(?:qual [eé]|procura|procure|busca|busque|encontra|encontre|me d[aá]|me diga|me passa)\s+)?(?:o\s+)?(?:telefone|celular|n[uú]mero de (?:telefone|celular))\s+(?:de|do|da)\s+(.+)$/i,
     group: 1,
     barePhone: true,
   },
