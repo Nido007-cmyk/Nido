@@ -220,6 +220,22 @@ describe("importMapFromFile: aceptación", () => {
     expect(h.files.has(DEST)).toBe(false);
   });
 
+  it("M-05: un selector que falla lo dice; no se confunde con cancelar", async () => {
+    h.state.pickerResults = [Promise.reject(new Error("ENOSPC: no space left on device"))];
+    await expect(importMapFromFile(acceptAll, [mapEntry(new Uint8Array([1]))])).rejects.toThrow("ENOSPC");
+    expect(h.files.has(DEST)).toBe(false);
+  });
+
+  it("N-05: un mapa del catálogo firmado nunca es «demasiado grande»", async () => {
+    const bytes = new Uint8Array([5, 5, 5]);
+    const big = 700 * 1024 * 1024;
+    const entry = { ...mapEntry(bytes), sizeBytes: big };
+    stageMapFile("map-prueba.mbtiles", bytes);
+    (h.state.pickerResult as { assets: Array<{ size: number }> }).assets[0]!.size = big;
+    const outcome = await importMapFromFile(async () => false, [entry]);
+    expect(outcome).toEqual({ status: "cancelled" }); // llegó a la confirmación
+  });
+
   it("cancelar el selector no toca nada", async () => {
     h.state.pickerResult = { canceled: true, assets: [] };
     const outcome = await importMapFromFile(acceptAll, [mapEntry(new Uint8Array([1]))]);

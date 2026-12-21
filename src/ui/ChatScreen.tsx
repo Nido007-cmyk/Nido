@@ -889,7 +889,10 @@ export function ChatScreen({
     // corría con la foto de la carga; el motor además refresca al
     // inicio de cada generate()).
     refreshDevicePressure();
-    if (llamaEngine.isLoaded) return true;
+    // M-06: refrescar la foto no bajaba los hilos de un modelo ya
+    // cargado (se fijan al cargar). Solo se recarga para APRETAR: al
+    // aflojar la presión, el modelo se queda como está.
+    if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap) return true;
     if (!modelLoadingRef.current) {
       modelLoadingRef.current = (async () => {
         try {

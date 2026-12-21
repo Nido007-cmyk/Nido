@@ -109,7 +109,7 @@ export function ImportedPacksSection() {
       }
       refresh();
     } catch {
-      Alert.alert(t("packImport.damaged"));
+      Alert.alert(t("packImport.failed"));
     } finally {
       setBusy(false);
     }

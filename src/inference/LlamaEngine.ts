@@ -1939,6 +1939,16 @@ export class LlamaEngine {
     return this.modelInfo;
   }
 
+  /**
+   * M-06: el modelo cargado usa más hilos de los que la presión de ahora
+   * permite (se calentó o bajó la batería DESPUÉS de cargarlo). Los hilos
+   * de llama.rn se fijan al cargar, así que solo recargar los baja.
+   */
+  get exceedsThreadCap(): boolean {
+    const cap = currentDevicePressure().threadCap;
+    return this.context !== null && this.modelInfo !== null && cap !== null && this.modelInfo.nThreads > cap;
+  }
+
   get isLoaded(): boolean {
     return this.context !== null;
   }
