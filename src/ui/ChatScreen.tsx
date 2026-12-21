@@ -76,7 +76,9 @@ import { getPersonality, PersonalityId, PERSONALITIES } from "../constants/perso
 import {
   updateAssistantDraft,
   deleteMessage,
+  getChatSpace,
   getMessagesPage,
+  type ChatSpace,
   type ChatPageCursor,
   type ChatMessageRecord,
   listSessions,
@@ -376,6 +378,8 @@ export function ChatScreen({
   // páginas; el cursor apunta al mensaje más antiguo cargado.
   const earlierRef = useRef<ChatPageCursor | null>(null);
   const [hasEarlier, setHasEarlier] = useState(false);
+  // N-11: cuánto le queda a esta conversación y qué se le quitó ya.
+  const [chatSpace, setChatSpace] = useState<ChatSpace | null>(null);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   // Columna de lectura en pantallas grandes (ChatScreen.pure.ts).
   const { width: windowWidth } = useWindowDimensions();
@@ -1248,6 +1252,24 @@ export function ChatScreen({
     sessionSummaryRef.current = session?.summary ?? null;
   }, [stopAndAwaitGeneration, cancelBackgroundTask, sessions, recordChipDrop, dropPhoto]);
 
+  // N-11: se mide al abrir la conversación y al terminar cada respuesta.
+  useEffect(() => {
+    if (!activeSessionId) {
+      setChatSpace(null);
+      return;
+    }
+    if (generating) return;
+    let alive = true;
+    getChatSpace(activeSessionId)
+      .then((s) => {
+        if (alive) setChatSpace(s);
+      })
+      .catch((e) => console.warn("[chat] getChatSpace:", e));
+    return () => {
+      alive = false;
+    };
+  }, [activeSessionId, generating]);
+
   // Auditoría 0.1.146 (C-01): «Ver mensajes anteriores» trae la página
   // anterior y la pone delante; la lista conserva la posición a la vista.
   const loadEarlier = useCallback(async () => {
@@ -1792,6 +1814,16 @@ export function ChatScreen({
         <RestoreHealthBanner />
         <VaultOfferBanner />
 
+        {/* N-11: antes de que el tope quite nada, se dice. En su franja. */}
+        {chatSpace?.nearlyFull && (
+          <View style={styles.chatFull} accessibilityLiveRegion="polite" testID="chat-nearly-full">
+            <Text style={[styles.chatFullText, { color: colors.text.secondary }]}>{t("chatScreen.nearlyFull")}</Text>
+            <Pressable onPress={() => void resetToNewChat()} style={styles.loadEarlier} accessibilityRole="button">
+              <Text style={[styles.loadEarlierText, { color: kc.accentText }]}>{t("chatScreen.nearlyFullNew")}</Text>
+            </Pressable>
+          </View>
+        )}
+
         {/* 0.1.108: la lista vive en su propio flex para que el botón
             de ir al final flote sobre ella, abajo a la derecha. */}
         <View style={styles.flex}>
@@ -1838,6 +1870,10 @@ export function ChatScreen({
                   {loadingEarlier ? t("chatScreen.loadingEarlier") : t("chatScreen.loadEarlier")}
                 </Text>
               </Pressable>
+            ) : chatSpace && chatSpace.removed > 0 ? (
+              <Text style={[styles.chatFullText, styles.chatTrimmed, { color: colors.text.secondary }]} testID="chat-trimmed">
+                {t("chatScreen.trimmed", { count: chatSpace.removed })}
+              </Text>
             ) : null
           }
           // Al poner la página anterior delante, lo que se estaba leyendo
