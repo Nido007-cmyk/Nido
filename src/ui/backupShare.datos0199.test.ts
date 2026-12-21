@@ -53,6 +53,7 @@ vi.mock("expo-file-system/legacy", () => ({
 }));
 
 vi.mock("../security/backup", () => ({
+  validateBackup: vi.fn(async () => ({ valid: true })),
   createBackup: (...args: unknown[]) => W.createBackupSpy(...(args as [string])),
   exportDatabaseKey: (...args: unknown[]) => W.exportDatabaseKeySpy(...(args as [])),
   createPortableBundle: vi.fn(async (uri: string) => uri),

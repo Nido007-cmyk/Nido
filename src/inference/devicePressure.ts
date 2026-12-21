@@ -17,7 +17,10 @@ import * as RamMonitor from "ram-monitor";
  *
  * La política es pura y se testea sin nativo; la lectura vive aquí
  * con una caché corta: la carga consulta la foto cacheada y el chat
- * la refresca al montar y al volver la app a primer plano.
+ * la refresca al montar y al volver la app a primer plano. F6-8
+ * (ROMPER Tanda F): también se refresca al inicio de cada generación
+ * (LlamaEngine.generate) y en cada ensureChatModel, cargado o no —
+ * una generación larga ya no corre entera con la foto de la carga.
  */
 
 export interface DevicePressureInput {

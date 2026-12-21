@@ -223,7 +223,18 @@ describe("F6-5 · el hash de respaldo va por bloques y da lo mismo", () => {
 describe("F6-5 · el bundle se crea y se extrae por partes", () => {
   const DB = pseudoRandom(2 * 1024 * 1024 + 77, 7);
   const KB = pseudoRandom(1024 * 1024 + 31, 99);
-  const MANIFEST = { version: 1, sha256: "a".repeat(64), dekFingerprint: "b".repeat(64), createdAt: "2026-12-01T00:00:00.000Z" };
+  // EC-5 (F6-1, Tanda F): la puerta del bundle comprueba el SHA del
+  // manifest contra los bytes: el manifest declara las huellas
+  // reales de las dos bases (sin clave en el teléfono, el
+  // fingerprint no se contrasta).
+  const MANIFEST = {
+    version: 1,
+    sha256: createHash("sha256").update(DB).digest("hex"),
+    sha256Kind: "bytes",
+    knowledgeSha256: createHash("sha256").update(KB).digest("hex"),
+    dekFingerprint: "b".repeat(64),
+    createdAt: "2026-12-01T00:00:00.000Z",
+  };
 
   function putSources() {
     store.files.set("/mock/b.db", DB);

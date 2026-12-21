@@ -288,7 +288,8 @@
     "removeAction": "Quitar este paquete",
     "removeConfirmBody": "Se borrará el archivo del paquete de tu teléfono. Podrás volver a añadirlo cuando quieras.",
     "signedBy": "Firmado por {{origin}}",
-    "tooLarge": "Este paquete es demasiado grande para añadirlo: el máximo es {{max}} MB."
+    "tooLarge": "Este paquete es demasiado grande para añadirlo: el máximo es {{max}} MB.",
+    "insufficientStorage": "No hay espacio libre suficiente en el teléfono para añadir este paquete. Libera espacio o quita un modelo e inténtalo de nuevo."
   },
   "drawer": {
     "newChat": "Nuevo chat",

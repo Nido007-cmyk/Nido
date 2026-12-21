@@ -38,6 +38,7 @@ export const MAX_PERSON_NOTES_CHARS = 500;
 import {
   getDatabase,
   writeTransaction,
+  joinAmbientTransaction,
   closeDatabase,
   wipeDatabase,
   getDatabaseEpoch,
@@ -99,7 +100,34 @@ export function getMemoryDb(): Promise<SQLiteDatabase> {
 export function writeMemoryTransaction<T>(
   work: (db: SQLiteDatabase) => Promise<T>
 ): Promise<T> {
+  // F6-4: dentro del ámbito de importación, las escrituras de los
+  // guardados se unen a la transacción ambiente de la fusión (ver
+  // withImportTransactionScope); fuera de él, el camino de siempre.
+  if (importScopeDepth > 0) {
+    const joined = joinAmbientTransaction(work);
+    if (joined) return joined;
+  }
   return writeTransaction(work);
+}
+
+/**
+ * F6-4 (ROMPER Tanda F): ámbito de la importación de memoria
+ * portable. Mientras dura, las writeMemoryTransaction que provocan
+ * las funciones de guardado se unen a la transacción que el ámbito
+ * abre (la de la fusión entera), en vez de abrir cada una la suya:
+ * la importación es todo o nada. El ámbito es un contador con
+ * restauración del valor previo: un ámbito dentro de otro no rompe
+ * el exterior al cerrarse.
+ */
+let importScopeDepth = 0;
+
+export async function withImportTransactionScope<T>(fn: () => Promise<T>): Promise<T> {
+  importScopeDepth++;
+  try {
+    return await fn();
+  } finally {
+    importScopeDepth--;
+  }
 }
 
 // ---------------------------------------------------------------- facts

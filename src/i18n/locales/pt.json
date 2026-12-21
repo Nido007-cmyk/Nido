@@ -317,7 +317,8 @@
     "removeAction": "Remover este pacote",
     "removeConfirmBody": "O arquivo do pacote será apagado do seu telefone. Você poderá adicioná-lo de novo quando quiser.",
     "signedBy": "Assinado por {{origin}}",
-    "tooLarge": "Este pacote é grande demais para adicionar: o máximo é {{max}} MB."
+    "tooLarge": "Este pacote é grande demais para adicionar: o máximo é {{max}} MB.",
+    "insufficientStorage": "Não há espaço livre suficiente no telefone para adicionar este pacote. Libere espaço ou remova um modelo e tente de novo."
   },
   "personalDocumentsManager": {
     "errors": {

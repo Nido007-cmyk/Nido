@@ -53,6 +53,8 @@ import {
   savePerson,
   saveReminder,
   setPreference,
+  withImportTransactionScope,
+  writeMemoryTransaction,
 } from "../agent/memory/memoryStore";
 
 /** Large enough for "all": the store functions take a LIMIT. */
@@ -174,15 +176,49 @@ export interface MemoryImportCounts {
 
 const norm = (s: string) => s.trim().toLowerCase();
 
+type ScheduleFn = (
+  id: string,
+  text: string,
+  at: Date,
+  repeat: MemoryExportV1["reminders"][number]["repeat"]
+) => Promise<unknown>;
+
 /**
  * Merges a validated export into the memory. `schedule` programs the
  * system notification of a reminder (injected so tests don't touch the
  * native notifications; the UI passes the real one).
+ *
+ * F6-4 (ROMPER Tanda F): la fusión entera va dentro de UNA
+ * transacción de escritura (todo o nada). Antes cada guardado hacía
+ * su propia transacción y un fallo a mitad dejaba la memoria a
+ * medias: lo ya fusionado se quedaba sin decir que el resto no
+ * entró. Ahora, si algo falla, la transacción revierte entera, el
+ * error sube a la pantalla (que ya avisa «la importación falló») y
+ * la memoria queda como estaba. Las notificaciones de los
+ * recordatorios se programan DESPUÉS de confirmar la transacción:
+ * programarlas dentro habría dejado avisos de recordatorios que la
+ * reversión borró.
  */
-export async function importMemory(
-  m: MemoryExportV1,
-  schedule?: (id: string, text: string, at: Date, repeat: MemoryExportV1["reminders"][number]["repeat"]) => Promise<unknown>,
-): Promise<MemoryImportCounts> {
+export async function importMemory(m: MemoryExportV1, schedule?: ScheduleFn): Promise<MemoryImportCounts> {
+  const { counts, pendingNotifications } = await withImportTransactionScope(() =>
+    writeMemoryTransaction(async () => {
+      const collected: Array<{ id: string; text: string; at: Date; repeat: MemoryExportV1["reminders"][number]["repeat"] }> = [];
+      const merged = await mergeMemoryExport(m, (id, text, at, repeat) => {
+        collected.push({ id, text, at, repeat });
+        return Promise.resolve();
+      });
+      return { counts: merged, pendingNotifications: collected };
+    })
+  );
+  if (schedule) {
+    for (const n of pendingNotifications) {
+      await schedule(n.id, n.text, n.at, n.repeat).catch(() => undefined); // silencio-justificado: la notificación se programa tras confirmar la transacción; su fallo no debe romper una importación ya aplicada
+    }
+  }
+  return counts;
+}
+
+async function mergeMemoryExport(m: MemoryExportV1, schedule?: ScheduleFn): Promise<MemoryImportCounts> {
   const counts: MemoryImportCounts = { facts: 0, people: 0, notes: 0, reminders: 0, preferences: 0, dailyLog: 0, skipped: 0 };
 
   // saveFact and savePerson keep the existing row's id when they merge

@@ -883,7 +883,10 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-08): huella del conoc
   it("createBackup declara la huella del conocimiento en el manifest", async () => {
     (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true, size: 5000 });
     (FileSystem.readAsStringAsync as any).mockImplementation(async (uri: string) =>
-      uri === knowledgeBackupUri ? KNOW_B64 : MAIN_B64,
+      // F6-2: las copias se leen por su nombre temporal (.partial-…)
+      // antes del renombrado; el de conocimiento se reconoce por el
+      // nombre, como en disco.
+      uri.includes("knowledge") ? KNOW_B64 : MAIN_B64,
     );
     const written: Record<string, string> = {};
     (FileSystem.writeAsStringAsync as any).mockImplementation(async (uri: string, content: string) => {
@@ -891,7 +894,10 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-08): huella del conoc
     });
     const { createBackup } = await import("./backup");
     await createBackup(backupUri);
-    const manifest = JSON.parse(written[`${backupUri}.manifest.json`]);
+    // F6-2: el manifest se escribe a su nombre temporal y se renombra
+    // al definitivo al completar; lo escrito es lo que se comprueba.
+    const manifestKey = Object.keys(written).find((k) => k.startsWith(`${backupUri}.manifest.json`))!;
+    const manifest = JSON.parse(written[manifestKey]);
     expect(manifest.knowledgeSha256).toBe(shaOfB64(KNOW_B64));
     expect(manifest.sha256).toBe(shaOfB64(MAIN_B64));
     expect(manifest.knowledgeSha256).not.toBe(manifest.sha256);
@@ -1011,7 +1017,9 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-15): nada parcial con
 
   it("si crear el respaldo muere a mitad, los parciales se borran", async () => {
     (FileSystem.writeAsStringAsync as any).mockImplementation(async (uri: string) => {
-      if (uri.endsWith(".manifest.json")) throw new Error("disco lleno");
+      // F6-2: el manifest se escribe a su nombre temporal
+      // («…manifest.json.partial-…»): la muerte se inyecta ahí.
+      if (uri.includes(".manifest.json")) throw new Error("disco lleno");
     });
     const { createBackup } = await import("./backup");
     await expect(createBackup("/mock/nido-backup-T.db")).rejects.toThrow(/disco lleno/);

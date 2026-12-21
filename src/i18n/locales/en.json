@@ -317,7 +317,8 @@
     "removeAction": "Remove this pack",
     "removeConfirmBody": "The pack file will be deleted from your phone. You can add it again whenever you want.",
     "signedBy": "Signed by {{origin}}",
-    "tooLarge": "This pack is too large to add: the maximum is {{max}} MB."
+    "tooLarge": "This pack is too large to add: the maximum is {{max}} MB.",
+    "insufficientStorage": "There is not enough free space on this phone to add this pack. Free up space or remove a model and try again."
   },
   "personalDocumentsManager": {
     "errors": {

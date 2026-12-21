@@ -203,10 +203,20 @@ describe("versión del manifest", () => {
   });
 
   it("un portable válido devuelve su fecha para el aviso", async () => {
+    // EC-5 (F6-1, Tanda F): la puerta del bundle ahora comprueba el
+    // SHA-256 de la base contra el manifest, como la extracción: el
+    // manifest de este portable declara la huella real de sus bytes
+    // (sin clave en el teléfono, el fingerprint no se contrasta).
     const bundle = {
       format: "nidobackup",
       version: 1,
-      manifest: { version: 1, sha256: "a", dekFingerprint: "b", createdAt: "2026-09-01T08:00:00.000Z" },
+      manifest: {
+        version: 1,
+        sha256: createHash("sha256").update(Buffer.from("A".repeat(200), "base64")).digest("hex"),
+        sha256Kind: "bytes",
+        dekFingerprint: "b",
+        createdAt: "2026-09-01T08:00:00.000Z",
+      },
       db: "A".repeat(200),
     };
     fsx.files.set("/mock/p.nidobackup.json", JSON.stringify(bundle));

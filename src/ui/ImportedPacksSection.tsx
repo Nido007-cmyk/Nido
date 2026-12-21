@@ -38,6 +38,7 @@ const REJECTION_KEYS: Record<PackImportRejectionReason, string> = {
   "not-a-pack": "packImport.notAPack",
   damaged: "packImport.damaged",
   "too-large": "packImport.tooLarge",
+  "insufficient-storage": "packImport.insufficientStorage",
 };
 
 /**

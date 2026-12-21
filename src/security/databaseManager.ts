@@ -310,6 +310,34 @@ async function openAndMigrate(): Promise<SQLiteDatabase> {
  * Escrituras serializadas sobre la conexión compartida.
  * Todos los stores usan esta única cola (no 4 colas independientes).
  */
+/**
+ * F6-4 (ROMPER Tanda F): transacción AMBIENTE con unión EXPRESA.
+ * Mientras una writeTransaction ejecuta su trabajo, la transacción
+ * queda registrada como ambiente. Unirse a ella no es automático
+ * (una escritura ajena encolada durante ese rato conserva su
+ * contrato de siempre: espera su turno y muere con su epoch si la
+ * base se cierra): la unión la pide quien la necesita con
+ * `joinAmbientTransaction`, y hoy la pide un solo camino — el ámbito
+ * de importación de memoryStore, para que la fusión de la memoria
+ * portable sea todo o nada sin deadlock (la interior no puede
+ * encolarse tras la exterior que la espera) ni transacción anidada
+ * (SQLite no la admite).
+ */
+let ambientTx: { db: SQLiteDatabase; epoch: number } | null = null;
+
+/**
+ * Ejecuta `work` dentro de la transacción ambiente si la hay (y es
+ * de la epoch vigente); si no la hay, devuelve null y el llamante
+ * sigue su camino normal.
+ */
+export function joinAmbientTransaction<T>(
+  work: (db: SQLiteDatabase) => Promise<T>
+): Promise<T> | null {
+  if (!ambientTx || ambientTx.epoch !== currentEpoch) return null;
+  const { db } = ambientTx;
+  return Promise.resolve().then(() => work(db));
+}
+
 export function writeTransaction<T>(
   work: (db: SQLiteDatabase) => Promise<T>
 ): Promise<T> {
@@ -327,7 +355,13 @@ export function writeTransaction<T>(
     const db = await getDatabaseForEpoch(scheduledEpoch);
     let result: T;
     await db.withTransactionAsync(async () => {
-      result = await work(db);
+      const prev = ambientTx;
+      ambientTx = { db, epoch: scheduledEpoch };
+      try {
+        result = await work(db);
+      } finally {
+        ambientTx = prev;
+      }
     });
     return result!;
   });

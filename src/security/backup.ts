@@ -199,31 +199,39 @@ async function sha256File(uri: string): Promise<string | null> {
   }
 }
 
+/**
+ * La transformación del cálculo viejo sobre un bloque: SHA-256 sobre
+ * la codificación UTF-8 del string latin1 de los bytes
+ * (digestStringAsync codifica en UTF-8): cada byte b se alimenta como
+ * b si b < 0x80 y como el par UTF-8 del punto de código
+ * U+0080..U+00FF si b ≥ 0x80.
+ */
+function legacyUtf8OfChunk(chunk: Uint8Array): Uint8Array {
+  let extra = 0;
+  for (let i = 0; i < chunk.length; i++) if (chunk[i] >= 0x80) extra++;
+  const utf8 = new Uint8Array(chunk.length + extra);
+  let j = 0;
+  for (let i = 0; i < chunk.length; i++) {
+    const b = chunk[i];
+    if (b < 0x80) {
+      utf8[j++] = b;
+    } else {
+      utf8[j++] = 0xc0 | (b >> 6);
+      utf8[j++] = 0x80 | (b & 0x3f);
+    }
+  }
+  return utf8;
+}
+
 /** El cálculo de 0.1.61 y anteriores, solo para comprobar respaldos viejos. */
 async function legacySha256File(uri: string): Promise<string | null> {
   try {
-    // F6-5: el cálculo viejo era SHA-256 sobre la codificación UTF-8
-    // del string latin1 de los bytes (digestStringAsync codifica en
-    // UTF-8): cada byte b se alimenta como b si b < 0x80 y como el par
-    // UTF-8 del punto de código U+0080..U+00FF si b ≥ 0x80. Alimentado por bloques con
-    // esa transformación, el resultado es idéntico sin construir el
-    // string entero.
+    // F6-5: alimentado por bloques con la transformación de arriba, el
+    // resultado es idéntico al cálculo entero de antes sin construir
+    // el string entero.
     const hasher = createSha256();
     for await (const chunk of readFileByteChunks(uri)) {
-      let extra = 0;
-      for (let i = 0; i < chunk.length; i++) if (chunk[i] >= 0x80) extra++;
-      const utf8 = new Uint8Array(chunk.length + extra);
-      let j = 0;
-      for (let i = 0; i < chunk.length; i++) {
-        const b = chunk[i];
-        if (b < 0x80) {
-          utf8[j++] = b;
-        } else {
-          utf8[j++] = 0xc0 | (b >> 6);
-          utf8[j++] = 0x80 | (b & 0x3f);
-        }
-      }
-      hasher.update(utf8);
+      hasher.update(legacyUtf8OfChunk(chunk));
     }
     return hexOfBytes(hasher.digest());
   } catch {
@@ -273,10 +281,26 @@ export async function createBackup(destinationUri: string): Promise<string> {
   // mitad, los ficheros parciales no se quedan con el nombre válido:
   // findLatestBackup ofrece el respaldo más reciente por nombre y un
   // parcial pasaría por bueno hasta que alguien intentara restaurarlo.
+  // F6-2 (ROMPER Tanda F): la limpieza de F3-15 solo corría ante una
+  // excepción JS; la MUERTE DEL PROCESO a mitad dejaba el parcial ya
+  // copiado con el nombre definitivo. Ahora la creación entera
+  // escribe a nombres temporales (`.partial-<único>`) y solo al
+  // completar renombra cada fichero a su nombre definitivo, el
+  // manifest el último: un parcial nunca lleva el nombre válido, lo
+  // mate una excepción o lo mate el proceso.
+  const uniq = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
+  const tmpDest = `${destinationUri}.partial-${uniq}`;
   try {
-    return await createBackupInner(destinationUri);
+    return await createBackupInner(destinationUri, tmpDest);
   } catch (e) {
-    for (const uri of [destinationUri, `${destinationUri}.manifest.json`, knowledgeBackupUriFor(destinationUri)]) {
+    for (const uri of [
+      destinationUri,
+      `${destinationUri}.manifest.json`,
+      knowledgeBackupUriFor(destinationUri),
+      tmpDest,
+      knowledgeBackupUriFor(tmpDest),
+      `${destinationUri}.manifest.json.partial-${uniq}`,
+    ]) {
       try {
         await FileSystem.deleteAsync(uri, { idempotent: true });
       } catch {
@@ -287,7 +311,7 @@ export async function createBackup(destinationUri: string): Promise<string> {
   }
 }
 
-async function createBackupInner(destinationUri: string): Promise<string> {
+async function createBackupInner(destinationUri: string, tmpDest: string): Promise<string> {
   const dir = FileSystem.documentDirectory;
   if (!dir) throw new BackupError("storage", "No se pudo acceder al almacenamiento.");
   const dbPath = `${dir}SQLite/${DB_NAME}`;
@@ -322,8 +346,9 @@ async function createBackupInner(destinationUri: string): Promise<string> {
     );
   }
 
-  // 2. Copiar la base principal.
-  await FileSystem.copyAsync({ from: dbPath, to: destinationUri });
+  // 2. Copiar la base principal — al nombre TEMPORAL (F6-2): el
+  // definitivo solo lo recibe el renombrado del paso 5.
+  await FileSystem.copyAsync({ from: dbPath, to: tmpDest });
 
   // 2b. 0.1.47 (como Signal): los mensajes temporales NO viajan en los
   // respaldos. Se borran de la COPIA (nunca de la base viva) y se compacta,
@@ -331,10 +356,10 @@ async function createBackupInner(destinationUri: string): Promise<string> {
   // puede limpiar, no hay respaldo: mejor fallar que guardar lo que debía
   // desaparecer.
   try {
-    await stripDisappearingMessages(destinationUri);
+    await stripDisappearingMessages(tmpDest);
   } catch (e) {
     try {
-      await FileSystem.deleteAsync(destinationUri, { idempotent: true });
+      await FileSystem.deleteAsync(tmpDest, { idempotent: true });
     } catch {
       /* best-effort */
     }
@@ -351,6 +376,7 @@ async function createBackupInner(destinationUri: string): Promise<string> {
   // el respaldo entero falla en voz alta en vez de nacer sin el
   // conocimiento y con un manifest que lo calla.
   const knowledgeDest = knowledgeBackupUriFor(destinationUri);
+  const tmpKnowledgeDest = knowledgeBackupUriFor(tmpDest);
   let knowledgeBackedUp = false;
   try {
     const kInfo = await FileSystem.getInfoAsync(knowledgePath);
@@ -358,7 +384,7 @@ async function createBackupInner(destinationUri: string): Promise<string> {
       const { getDb } = await import("../rag/db");
       const kdb = await getDb();
       await kdb.execAsync(WAL_CHECKPOINT_SQL);
-      await FileSystem.copyAsync({ from: knowledgePath, to: knowledgeDest });
+      await FileSystem.copyAsync({ from: knowledgePath, to: tmpKnowledgeDest });
       knowledgeBackedUp = true;
     }
   } catch (e) {
@@ -389,18 +415,28 @@ async function createBackupInner(destinationUri: string): Promise<string> {
     knowledgeDbName: knowledgeBackedUp ? KNOWLEDGE_DB_NAME : null,
     knowledgeBackupPath: knowledgeBackedUp ? knowledgeDest : null,
     appVersion: APP_VERSION,
-    sha256: await sha256File(destinationUri),
+    sha256: await sha256File(tmpDest),
     sha256Kind: SHA256_KIND_BYTES,
     // Auditoría completa 2026-10-31 (F3-08): huella del acompañante de
     // conocimiento. Sin ella nadie comprobaba su contenido: la base
     // principal llevaba SHA en el manifest, el conocimiento no, y su
     // validación al restaurar no busca manifest propio.
-    knowledgeSha256: knowledgeBackedUp ? await sha256File(knowledgeDest) : null,
+    knowledgeSha256: knowledgeBackedUp ? await sha256File(tmpKnowledgeDest) : null,
     // FIX 2026-10-09 (K1): fingerprint del DEK para detectar key mismatch en restore.
     dekFingerprint,
   };
   const manifestUri = `${destinationUri}.manifest.json`;
-  await FileSystem.writeAsStringAsync(manifestUri, JSON.stringify(manifest, null, 2));
+  const tmpManifestUri = `${manifestUri}${tmpDest.slice(destinationUri.length)}`;
+  await FileSystem.writeAsStringAsync(tmpManifestUri, JSON.stringify(manifest, null, 2));
+
+  // 5. F6-2: renombrado atómico al completar, el manifest el ÚLTIMO
+  // (su presencia con el nombre definitivo es la señal de grupo
+  // completo: principal y conocimiento ya están en su sitio).
+  if (knowledgeBackedUp) {
+    await FileSystem.moveAsync({ from: tmpKnowledgeDest, to: knowledgeDest });
+  }
+  await FileSystem.moveAsync({ from: tmpDest, to: destinationUri });
+  await FileSystem.moveAsync({ from: tmpManifestUri, to: manifestUri });
 
   // D9 (29-10-2026): la bóveda solo se activa con un respaldo reciente.
   // Auditoría completa 2026-10-31 (F3-09): crear el fichero en el
@@ -1058,9 +1094,30 @@ async function validateBundle(bundleUri: string): Promise<BackupValidation> {
   // F6-5: la validación escanea el bundle por bloques (scanBundle);
   // ya no coexisten el texto entero y el objeto parseado con sus
   // strings base64 completas.
+  // EC-5 (F6-1, ROMPER Tanda F): el escaneo alimenta a la vez los
+  // hashes de las dos bases decodificadas — el de bytes reales y el
+  // legacy de ≤0.1.61 para la principal, el de bytes para el
+  // conocimiento — para que la PUERTA compruebe lo mismo que la
+  // extracción y la restauración comprueban después (abajo). Antes
+  // esta puerta no calculaba ningún SHA ni comparaba el fingerprint:
+  // un bundle con la base manipulada y el manifest intacto pasaba la
+  // puerta y solo caía al extraer. Un solo camino, fail-closed por
+  // construcción: lo que la puerta declara válido es lo que la
+  // extracción entregará.
+  const dbHasher = createSha256();
+  const dbLegacyHasher = createSha256();
+  const kbHasher = createSha256();
+  const hashSink: ScanSink = (field, bytes) => {
+    if (field === "db") {
+      dbHasher.update(bytes);
+      dbLegacyHasher.update(legacyUtf8OfChunk(bytes));
+    } else {
+      kbHasher.update(bytes);
+    }
+  };
   let scan: BundleScan;
   try {
-    scan = await scanBundle(bundleUri);
+    scan = await scanBundle(bundleUri, hashSink);
   } catch {
     return { valid: false, reason: "El bundle no es JSON válido.", reasonCode: "notJson" };
   }
@@ -1089,6 +1146,41 @@ async function validateBundle(bundleUri: string): Promise<BackupValidation> {
   const mInfo = backupManifestInfo(m);
   if (mInfo.tooNew) {
     return { valid: false, reason: "Este respaldo es de una versión más nueva de NIDO. Actualiza NIDO para restaurarlo.", reasonCode: "tooNew" };
+  }
+
+  // EC-5 (F6-1): la comprobación completa, la misma vara que el
+  // camino crudo aplica al .db extraído (K1/K2): el SHA-256 del
+  // manifest tiene que ser el de los bytes que el bundle trae (en su
+  // clase, bytes o legacy), la huella del conocimiento declarada
+  // tiene que ser la de su base, y el fingerprint tiene que ser el
+  // de la clave de ESTE teléfono cuando hay clave con la que
+  // compararlo. Sin esto la puerta mentía: decía «válido» de un
+  // bundle que la restauración iba a rechazar.
+  const actualSha =
+    m.sha256Kind === SHA256_KIND_BYTES ? hexOfBytes(dbHasher.digest()) : hexOfBytes(dbLegacyHasher.digest());
+  if (actualSha.toLowerCase() !== (m.sha256 as string).toLowerCase()) {
+    return { valid: false, reason: "El backup está corrupto (SHA-256 no coincide).", reasonCode: "corrupt" };
+  }
+  if (typeof m.knowledgeSha256 === "string" && m.knowledgeSha256) {
+    if (scan.knowledgeChars === 0 || hexOfBytes(kbHasher.digest()).toLowerCase() !== m.knowledgeSha256.toLowerCase()) {
+      return { valid: false, reason: "El respaldo de conocimiento está corrupto (SHA-256 no coincide).", reasonCode: "corrupt" };
+    }
+  }
+  try {
+    const currentDek = await getDatabaseKeyHex().catch(() => null); // silencio-justificado: sin DEK legible no hay fingerprint que comparar y la puerta sigue fail-closed (bundle inválido), que es la conducta segura
+    if (currentDek) {
+      const { default: Crypto } = await import("expo-crypto");
+      const currentFp = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, currentDek, {
+        encoding: Crypto.CryptoEncoding.HEX,
+      });
+      if (currentFp.toLowerCase() !== (m.dekFingerprint as string).toLowerCase()) {
+        return { valid: false, reason: "Este backup es de otra instalación (clave distinta). No se puede restaurar.", reasonCode: "otherInstall" };
+      }
+    }
+  } catch {
+    // Sin forma de calcular la huella de este teléfono no se finge
+    // una comparación: el SHA de arriba ya se comprobó, y la
+    // restauración repetirá la comparación con su camino de siempre.
   }
 
   return { valid: true, sizeBytes: size, info: mInfo };
@@ -1376,6 +1468,29 @@ async function restoreExtracted(actualUri: string): Promise<void> {
 
 async function restoreExtractedValidated(actualUri: string): Promise<void> {
   const dbPath = await getDbPath();
+
+  // F6-3 (ROMPER Tanda F): pre-chequeo de espacio ANTES de tocar
+  // nada. Restaurar escribe, por cada base, su copia previa
+  // `.pre-restore-…` (el tamaño de la viva) y el temporal de
+  // reemplazo (el tamaño del respaldo): ~2× el tamaño de las bases
+  // entre lo que entra y lo que se guarda. Sin la comprobación, un
+  // teléfono sin sitio moría a mitad con las bases ya cerradas y los
+  // parciales acumulándose; ahora avisa en voz alta (BackupError
+  // «storage», el texto de disco insuficiente de la casa) sin haber
+  // cerrado ni copiado nada. Sin lectura de disco libre la puerta no
+  // bloquea, como en el resto de EC-6.
+  {
+    const sizeOf = async (uri: string): Promise<number> => {
+      const info = await FileSystem.getInfoAsync(uri).catch(() => null); // silencio-justificado: dimensionar la puerta; un fichero que no se puede medir no bloquea la restauración, que tiene sus propias comprobaciones
+      return info?.exists ? (info as { size?: number }).size ?? 0 : 0;
+    };
+    const dir = FileSystem.documentDirectory;
+    const knowledgeLive = dir ? `${dir}SQLite/${KNOWLEDGE_DB_NAME}` : null;
+    let needed = (await sizeOf(actualUri)) + (await sizeOf(dbPath));
+    needed += await sizeOf(knowledgeBackupUriFor(actualUri));
+    if (knowledgeLive) needed += await sizeOf(knowledgeLive);
+    await assertDiskRoomFor(needed);
+  }
 
   // 2. Cerrar la conexión ANTES de la copia previa (BK-2 + S2).
   // También eliminar sidecars -wal/-shm viejos para que no contaminen.
