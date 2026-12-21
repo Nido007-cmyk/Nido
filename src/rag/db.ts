@@ -491,6 +491,14 @@ async function openAndMigrate(): Promise<SecureDbHandle> {
     CREATE INDEX IF NOT EXISTS idx_chat_messages_session
       ON chat_messages(session_id, created_at);
 
+    -- N-11 (2026-12-21): cuántos mensajes antiguos se quitaron de una
+    -- conversación por el tope de tamaño, para decirlo en su sitio en vez
+    -- de que desaparezcan en silencio. Tabla aditiva; no lleva texto.
+    CREATE TABLE IF NOT EXISTS chat_trims (
+      session_id TEXT PRIMARY KEY REFERENCES chat_sessions(id),
+      removed INTEGER NOT NULL
+    );
+
     -- One rating per assistant message (message_id is the primary key, not
     -- an auto-increment id) - a re-tap replaces the row via INSERT OR
     -- REPLACE rather than accumulating a history of rating changes; this

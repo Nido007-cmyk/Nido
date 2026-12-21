@@ -649,6 +649,11 @@
       "hint": "Escreva a sua pergunta sobre a foto (ou envie sem texto). A foto é apagada do telefone ao responder.",
       "add": "Adicionar uma foto para perguntar sobre ela"
     },
+    "nearlyFull": "Esta conversa está quase cheia. Quando encher, as mensagens mais antigas serão removidas. Comece uma conversa nova para guardar todas.",
+    "nearlyFullNew": "Nova conversa",
+    "trimmed_one": "1 mensagem antiga foi removida desta conversa porque ela estava cheia.",
+    "trimmed_other": "{{count}} mensagens antigas foram removidas desta conversa porque ela estava cheia.",
+    "inputFull": "Cabem 4000 caracteres por mensagem. Se você colou mais, o final não entrou: divida ou importe como documento.",
     "loadEarlier": "Ver mensagens anteriores",
     "loadingEarlier": "Carregando mensagens anteriores…",
     "loadEarlierFailed": "Não foi possível carregar as mensagens anteriores. Tente de novo.",

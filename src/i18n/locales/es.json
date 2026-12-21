@@ -226,6 +226,11 @@
       "hint": "Escribe tu pregunta sobre la foto (o envía sin texto). La foto se borra del teléfono al contestar.",
       "add": "Añadir una foto para preguntar sobre ella"
     },
+    "nearlyFull": "Este chat está casi lleno. Al llenarse, se quitan sus mensajes más antiguos. Empieza un chat nuevo para conservarlos todos.",
+    "nearlyFullNew": "Chat nuevo",
+    "trimmed_one": "Se quitó 1 mensaje antiguo de este chat porque estaba lleno.",
+    "trimmed_other": "Se quitaron {{count}} mensajes antiguos de este chat porque estaba lleno.",
+    "inputFull": "Caben 4000 caracteres por mensaje. Si pegaste más, el final no entró: divídelo o impórtalo como documento.",
     "loadEarlier": "Ver mensajes anteriores",
     "loadingEarlier": "Cargando mensajes anteriores…",
     "loadEarlierFailed": "No se pudieron cargar los mensajes anteriores. Inténtalo otra vez.",
