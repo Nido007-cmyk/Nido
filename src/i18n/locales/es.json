@@ -2795,7 +2795,8 @@
       "moveSouth": "Mover al sur",
       "moveEast": "Mover al este",
       "moveWest": "Mover al oeste",
-      "zoomValue": "Zoom {{zoom}}"
+      "zoomValue": "Zoom {{zoom}}",
+      "tileUnavailable": "Tesela no disponible"
     },
     "packs": {
       "title": "Mapas para descargar",

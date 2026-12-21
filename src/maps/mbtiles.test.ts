@@ -118,9 +118,11 @@ describe("openMapPack", () => {
     // XYZ (2, 1, 1) es TMS (2, 1, 2).
     const uri = await r.pack.tile(2, 1, 1);
     expect(uri).toBe(`data:image/png;base64,${Buffer.from(PNG).toString("base64")}`);
-    // La segunda vez sale de la caché.
+    // La segunda vez sale de la caché. (F5-1: la apertura hace además
+    // sus COUNT(*) de contraste por getFirstAsync; la vara cuenta solo
+    // las lecturas de tesela.)
     await r.pack.tile(2, 1, 1);
-    expect(db.getFirstAsync).toHaveBeenCalledTimes(1);
+    expect(db.getFirstAsync.mock.calls.filter(([sql]) => String(sql).includes("FROM tiles WHERE"))).toHaveLength(1);
   });
 
   it("no enseña lo que no es PNG ni lo que está fuera de zoom", async () => {
@@ -163,7 +165,11 @@ describe("openMapPack", () => {
     const tileP = new Promise<{ tile_data: unknown } | null>((r) => { releaseTile = r; });
     const graphP = new Promise<Array<{ name: unknown; data: unknown }>>((r) => { releaseGraph = r; });
     const db = fakeDb({});
-    db.getFirstAsync.mockImplementation(() => tileP);
+    // F5-1: los COUNT(*) de contraste de la apertura resuelven al
+    // momento; la promesa en vuelo es solo la de la tesela.
+    db.getFirstAsync.mockImplementation((sql: string) =>
+      sql.includes("COUNT(*)") ? Promise.resolve({ n: 0 } as unknown as { tile_data: unknown }) : tileP
+    );
     db.getAllAsync.mockImplementation(async (sql: string) => (sql.includes("FROM graph") ? graphP : META_FULL));
     sqlite.open.mockResolvedValue(db);
     const r = await openMapPack(ASSET);

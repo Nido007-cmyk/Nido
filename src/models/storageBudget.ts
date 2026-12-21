@@ -30,6 +30,16 @@ export interface StorageCheckInput {
   downloadBytes: number;
   /** Bytes of this file already on disk from a paused download. */
   alreadyDownloadedBytes: number;
+  /**
+   * F5-6: bytes transitorios que el intento va a duplicar en disco
+   * además de lo que descargue: la instantánea `.next` del parcial que
+   * una reanudación copia antes de tocar el staging (ModelManager,
+   * D-03). Mientras el intento vive, en disco hay parcial + copia, así
+   * que la puerta cobra la copia entera aquí; sin esto, un teléfono
+   * que pasaba la puerta con el margen justo se quedaba sin disco a
+   * mitad de la reanudación (hasta +398 MB con el pack de San Diego).
+   */
+  snapshotBytes?: number;
   /** The phone's free space, or null if unknown. */
   freeDiskBytes: number | null;
   budgetBytes: number;
@@ -43,7 +53,8 @@ export type StorageCheck =
 const gb = (b: number) => `${(b / 1024 ** 3).toFixed(1)}GiB`;
 
 export function checkStorageForDownload(input: StorageCheckInput): StorageCheck {
-  const projectedBytes = APP_RESERVE_BYTES + input.usedBytes + input.reservedBytes + input.downloadBytes;
+  const snapshotBytes = Math.max(input.snapshotBytes ?? 0, 0);
+  const projectedBytes = APP_RESERVE_BYTES + input.usedBytes + input.reservedBytes + input.downloadBytes + snapshotBytes;
   if (projectedBytes > input.budgetBytes) {
     return {
       ok: false,
@@ -62,19 +73,22 @@ export function checkStorageForDownload(input: StorageCheckInput): StorageCheck 
   // even though each one "fit" on its own.
   if (
     input.freeDiskBytes !== null &&
-    stillNeeded + input.reservedBytes + FREE_SPACE_MARGIN_BYTES > input.freeDiskBytes
+    stillNeeded + input.reservedBytes + snapshotBytes + FREE_SPACE_MARGIN_BYTES > input.freeDiskBytes
   ) {
     return {
       ok: false,
       reason: "disk",
       projectedBytes,
       message:
-        input.reservedBytes > 0
+        (input.reservedBytes > 0
           ? `Not enough free space on this phone: the download needs ${gb(stillNeeded)} and other downloads ` +
-            `still need ${gb(input.reservedBytes)} more, but only ${gb(input.freeDiskBytes)} is free. ` +
-            `Free up space or remove a model first.`
+            `still need ${gb(input.reservedBytes)} more, but only ${gb(input.freeDiskBytes)} is free. `
           : `Not enough free space on this phone: the download needs ${gb(stillNeeded)} and only ` +
-            `${gb(input.freeDiskBytes)} is free. Free up space or remove a model first.`,
+            `${gb(input.freeDiskBytes)} is free. `) +
+        (snapshotBytes > 0
+          ? `Resuming also copies the ${gb(snapshotBytes)} already downloaded as a safety snapshot while it works. `
+          : ``) +
+        `Free up space or remove a model first.`,
     };
   }
   return { ok: true, projectedBytes };

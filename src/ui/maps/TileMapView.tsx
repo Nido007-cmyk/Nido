@@ -17,6 +17,7 @@ import {
   lonLatToWorld,
   metersPerPixel,
   niceScale,
+  tileIntersectsBounds,
   visibleTiles,
   worldToLonLat,
 } from "../../maps/tileMath";
@@ -503,15 +504,33 @@ function TileMapViewBase({
       {tiles.map((tl) => {
         const key = `${tl.z}/${tl.x}/${tl.y}`;
         const uri = uris.current.get(key);
-        if (!uri) return null;
-        return (
-          <Image
-            key={key}
-            source={{ uri }}
-            fadeDuration={0}
-            style={{ position: "absolute", left: Math.floor(tl.left), top: Math.floor(tl.top), width: Math.ceil(tl.size) + 1, height: Math.ceil(tl.size) + 1 }}
-          />
-        );
+        if (uri) {
+          return (
+            <Image
+              key={key}
+              source={{ uri }}
+              fadeDuration={0}
+              style={{ position: "absolute", left: Math.floor(tl.left), top: Math.floor(tl.top), width: Math.ceil(tl.size) + 1, height: Math.ceil(tl.size) + 1 }}
+            />
+          );
+        }
+        // F5-2: la tesela ya se pidió y el pack no la trae (ausente o
+        // dañada). Dentro de los bounds del pack se marca como no
+        // disponible, distinguible del fondo tierra: un descampado
+        // real es una tesela que el pack SÍ trae y se pinta normal;
+        // fuera de los bounds no hay nada que marcar.
+        if (uris.current.has(key) && tileIntersectsBounds(tl.z, tl.x, tl.y, meta.bounds)) {
+          return (
+            <View
+              key={key}
+              testID="tile-unavailable"
+              style={[styles.tileMissing, { left: Math.floor(tl.left), top: Math.floor(tl.top), width: Math.ceil(tl.size) + 1, height: Math.ceil(tl.size) + 1 }]}
+            >
+              <Text style={[styles.tileMissingText, smallFont]}>{t("mapScreen.map.tileUnavailable")}</Text>
+            </View>
+          );
+        }
+        return null;
       })}
       </View>
       {goal}
@@ -580,6 +599,17 @@ const styles = StyleSheet.create({
     borderColor: GOAL_RED,
     backgroundColor: "rgba(180, 35, 24, 0.08)",
   },
+  tileMissing: {
+    position: "absolute",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: "#8A8378",
+    backgroundColor: "rgba(21, 32, 26, 0.05)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 4,
+  },
+  tileMissingText: { color: "#5C5648", fontWeight: "700", textAlign: "center" },
   scale: { position: "absolute", left: 12, bottom: 12 },
   scaleBar: { height: 4, borderWidth: 1.5, borderTopWidth: 0, borderColor: "#15201A", backgroundColor: "rgba(255,255,255,0.7)" },
   scaleText: { color: "#15201A", fontWeight: "700", marginTop: 2 },

@@ -888,6 +888,13 @@ export class ModelManager {
           reservedBytes: othersRemaining.reduce((sum, n) => sum + n, 0),
           downloadBytes: asset.sizeBytes,
           alreadyDownloadedBytes: stagedBytes,
+          // F5-6: si este intento reanuda un parcial, dentro de él se
+          // copia el parcial entero a la instantánea `.next` (D-03):
+          // la puerta cobra esa copia AHORA, antes de empezar, o un
+          // teléfono con el margen justo se queda sin disco a mitad
+          // de la reanudación. Un parcial completo no se copia (va
+          // directo a verificar) y uno vacío no duplica nada.
+          snapshotBytes: stagedBytes > 0 && stagedBytes < asset.sizeBytes ? stagedBytes : 0,
           freeDiskBytes: freeDisk,
           budgetBytes: STORAGE_BUDGET_BYTES,
         }),
@@ -1250,7 +1257,49 @@ export class ModelManager {
         // The phone ran out of space mid-transfer. This is a LOCAL
         // RESOURCE failure, not a network problem — classify it honestly.
         // Previously valid installs are untouched (we only ever wrote to
-        // staging); the unusable staging file is discarded.
+        // staging).
+        // F5-4 (auditoría adversaria 2026-12-21): esta rama BORRABA todo
+        // el staging, mientras el resto de fallos (corte de red,
+        // estancamiento) conservan el parcial con su token. El parcial
+        // que el disco alcanzó a escribir es válido: se conserva como
+        // pausa reanudable, con el mensaje clasificado de disco lleno —
+        // la persona libera espacio y el reintento continúa donde iba,
+        // no desde cero. Solo si no queda parcial aprovechable o ningún
+        // token lo respalda (N-5) corre la vía vieja de descarte.
+        const enospcInfo = await FileSystem.getInfoAsync(stagingPath).catch(() => null); // silencio-justificado: si el stat falla no hay parcial aprovechable y manda la vía de descarte de abajo
+        const enospcStaged =
+          enospcInfo?.exists && !enospcInfo.isDirectory ? enospcInfo.size ?? 0 : 0;
+        if (enospcStaged > 0 && enospcStaged <= asset.sizeBytes) {
+          const tokenPersisted = await persistResumeToken(downloadResumable);
+          const tokenInfo = tokenPersisted
+            ? null
+            : await FileSystem.getInfoAsync(resumeTokenPathFor(asset)).catch(() => null); // silencio-justificado: sin token legible no hay respaldo y manda la vía de descarte de abajo
+          if (tokenPersisted || (tokenInfo?.exists ?? false)) {
+            const failure = new DownloadFailure({
+              code: "insufficientStorage",
+              kind: "resource",
+              canResume: true,
+              assetId: asset.id,
+              bytesReceived: enospcStaged,
+              bytesExpected: asset.sizeBytes,
+              extraVars: {
+                neededBytes: Math.max(asset.sizeBytes - enospcStaged, 0),
+              },
+              detail: `disk filled mid-download: ${rawMessage} — partial kept at ${enospcStaged}/${asset.sizeBytes} bytes, free up space and the retry resumes`,
+            });
+            await recordInstall(asset.id, {
+              status: "paused",
+              sizeBytes: asset.sizeBytes,
+              sha256: asset.sha256,
+              bytesWritten: enospcStaged,
+            });
+            // Como en las demás pausas reanudables (SP2-D02-N2/D-04):
+            // la reserva de almacenamiento se conserva, no se suelta.
+            auditFail(failure.detail ?? failure.code, enospcStaged);
+            throw failure;
+          }
+          dlog(asset.id, "ENOSPC partial on disk but no resume token backs it — the discard path below decides (N-5)");
+        }
         this.pausedDownloads.delete(asset.id);
         downloadsOwningFile.delete(asset.id);
         await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {});

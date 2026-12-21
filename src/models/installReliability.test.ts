@@ -1117,8 +1117,11 @@ describe("insufficient storage", () => {
     // The good install is byte-identical and still trusted…
     expect(shaOf(files.get(finalPath("dl-keepme"))!)).toBe(good.sha256);
     expect((await mgr.statusOf(good)).present).toBe(true);
-    // …and the failed asset left no staging behind.
-    expect(files.has(stagingPathFor(bad))).toBe(false);
+    // …and the failed asset keeps its valid partial for a resume once
+    // space is freed (F5-4: ENOSPC used to discard the whole staging;
+    // the shield is descargas.romperTandaE.test.ts).
+    expect(f.canResume).toBe(true);
+    expect(files.get(stagingPathFor(bad))?.length).toBe(1024);
   });
 });
 
