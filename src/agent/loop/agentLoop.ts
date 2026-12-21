@@ -28,7 +28,6 @@ import { readNumbers } from "./numberReading";
 import { estimateTokens } from "./contextBudget";
 import type { ChatMessageInput } from "../../inference/LlamaEngine";
 import {
-  dispatchToolCall,
   dispatchToolCallDetailed,
   type DispatchOptions,
 } from "../tools/dispatcher";
@@ -1091,15 +1090,32 @@ async function runAgentLoopCore(
     lang: options.lang,
   };
 
+  // ROMPER F7-4: ¿trae la última generación llamadas que ya no se
+  // despachan? Solo puede pasar en las generaciones FINALES (la de
+  // M-18 tras agotar los pasos y la que cierra la reparación de
+  // eco): finalizeResponse retira sus bloques del texto visible,
+  // pero sus afirmaciones de cumplimiento quedarían servidas a
+  // secas — la auditoría reprodujo un «Listo, ya creé tu
+  // recordatorio» con el handler ejecutado 0 veces. El cierre lo
+  // registra aquí y añade la nota determinista de incompleto
+  // (stepsExhausted), la misma vara que la nota de corte por
+  // tokens de la ruta fija.
+  let lastGenDiscardedCalls = false;
+
   // Cierre estándar del turno cuando ya no se genera más (pasos
   // agotados, desborde de presupuesto tras ejecutar, aborto): lo
   // último limpio que haya, con la confirmación de mutaciones.
   // T-10 (0.1.99).
-  const closeTurn = (): AgentLoopResult => ({
-    response: appendMutationConfirmation(finalizeResponse(lastText) ?? safeFallback(), toolUses, options.lang ?? "es"),
-    intent,
-    toolUses,
-  });
+  const closeTurn = (): AgentLoopResult => {
+    const base = appendMutationConfirmation(finalizeResponse(lastText) ?? safeFallback(), toolUses, options.lang ?? "es");
+    return {
+      response: lastGenDiscardedCalls
+        ? `${base}\n\n${agentFallbackText("stepsExhausted", options.lang ?? "es")}`
+        : base,
+      intent,
+      toolUses,
+    };
+  };
 
   // T-10 (0.1.99, M-16): despacho de UNA generación dentro del turno,
   // compartido por la vía principal, la de reintento y la reparación
@@ -1113,8 +1129,27 @@ async function runAgentLoopCore(
   const dispatchGeneration = async (genCalls: ParsedToolCall[]): Promise<string[]> => {
     const observations: string[] = [];
     let dispatched = 0;
+    // ROMPER F7-5: las llamadas de una generación nacen preescritas
+    // por el modelo antes de ejecutar ninguna; despacharlas todas a
+    // ciegas ejecutaba la 2ª aunque la 1ª hubiera fallado, con sus
+    // argumentos intactos. Ahora el despacho lee el ESTADO
+    // (dispatchToolCallDetailed): ante failed/blocked/cancelled el
+    // resto de la cola preescrita de ESTA generación no se ejecuta
+    // — la siguiente generación ya decide con el resultado real.
+    // Un error de validación (invalid) o una herramienta
+    // desactivada (disabled) no detienen la cola: son hechos que la
+    // siguiente generación corrige sin coste de ejecución.
+    let haltedByFailure = false;
     for (const call of genCalls) {
       trace.modelTools.push(call.name);
+      if (haltedByFailure) {
+        observations.push(wrapUntrusted({
+          source: "tool_result",
+          content: `[${call.name}] No ejecutada: una llamada anterior de esta generación no se completó y el resto de la cola se detuvo.`,
+          origin: call.name,
+        }));
+        continue;
+      }
       const key = `${call.name}\n${canonicalArgsKey(call.arguments)}`;
       const cached = executedThisTurn.get(key);
       if (cached !== undefined) {
@@ -1134,7 +1169,11 @@ async function runAgentLoopCore(
         continue;
       }
       dispatched++;
-      const result = await dispatchToolCall(call, handlers, dispatchOptions);
+      const outcome = await dispatchToolCallDetailed(call, handlers, dispatchOptions);
+      const result = outcome.text;
+      if (outcome.status === "failed" || outcome.status === "blocked" || outcome.status === "cancelled") {
+        haltedByFailure = true;
+      }
       executedThisTurn.set(key, result);
       toolUses.push({ name: call.name, result });
       // Wrap tool results as untrusted content (defense in depth).
@@ -1216,6 +1255,10 @@ async function runAgentLoopCore(
     }
     const text = await generateOnce();
     lastText = text;
+    // Las llamadas de esta generación SÍ se despachan abajo (o el
+    // turno sale por la vía de finalización directa): nada queda
+    // descartado. ROMPER F7-4.
+    lastGenDiscardedCalls = false;
     observationsPending = false;
 
     // m-23 (T-10, 0.1.99): parseo con conteo de malformados.
@@ -1314,6 +1357,9 @@ async function runAgentLoopCore(
       try {
         assertPromptBudget(messages, nCtx, adaptiveNPredict(messages, nCtx, maxNPredict), "respuesta final");
         lastText = await generateOnce();
+        // Esta generación ya no se despacha: si trae llamadas,
+        // quedan descartadas y el cierre lo dice (ROMPER F7-4).
+        lastGenDiscardedCalls = parseToolCallsDetailed(lastText).calls.length > 0;
       } catch {
         // Sin sitio para la respuesta final: se cierra con lo hecho.
       }
@@ -1341,6 +1387,9 @@ async function runAgentLoopCore(
     try {
       assertPromptBudget(messages, nCtx, adaptiveNPredict(messages, nCtx, maxNPredict), "respuesta final");
       lastText = await generateOnce();
+      // La generación final no se despacha: si trae llamadas,
+      // quedan descartadas y el cierre lo dice (ROMPER F7-4).
+      lastGenDiscardedCalls = parseToolCallsDetailed(lastText).calls.length > 0;
     } catch {
       // Sin sitio (o motor caído) tras ejecutar: cierre con lo hecho.
     }
