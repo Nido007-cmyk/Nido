@@ -302,8 +302,32 @@ export async function getMessagesPage(
 export const MAX_CHAT_MESSAGE_CHARS = 100_000;
 export const MAX_CHAT_SESSION_BYTES = 4 * 1024 * 1024;
 
+/** N-11: lo que se corta se ve cortado. */
+const CUT_MARK = "\n\n[…]";
+
 function capMessageText(text: string): string {
-  return text.length > MAX_CHAT_MESSAGE_CHARS ? text.slice(0, MAX_CHAT_MESSAGE_CHARS) : text;
+  return text.length > MAX_CHAT_MESSAGE_CHARS ? text.slice(0, MAX_CHAT_MESSAGE_CHARS - CUT_MARK.length) + CUT_MARK : text;
+}
+
+/** N-11: desde aquí (80 % del tope) la pantalla avisa, antes de quitar nada. */
+export const CHAT_NEARLY_FULL_BYTES = Math.floor(MAX_CHAT_SESSION_BYTES * 0.8);
+
+export interface ChatSpace {
+  usedBytes: number;
+  nearlyFull: boolean;
+  /** Mensajes antiguos ya quitados de esta conversación por el tope. */
+  removed: number;
+}
+
+export async function getChatSpace(sessionId: string): Promise<ChatSpace> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ used: number; removed: number }>(
+    `SELECT (SELECT COALESCE(SUM(LENGTH(CAST(text AS BLOB))), 0) FROM chat_messages WHERE session_id = ?) AS used,
+            (SELECT COALESCE(MAX(removed), 0) FROM chat_trims WHERE session_id = ?) AS removed`,
+    [sessionId, sessionId]
+  );
+  const usedBytes = Number(rows[0]?.used ?? 0);
+  return { usedBytes, nearlyFull: usedBytes >= CHAT_NEARLY_FULL_BYTES, removed: Number(rows[0]?.removed ?? 0) };
 }
 
 /** Ids de la sesión cuya suma acumulada (de nuevo a viejo) pasa del tope. */
@@ -329,12 +353,21 @@ async function pruneSessionOverflow(
     sessionId,
     MAX_CHAT_SESSION_BYTES,
   ]);
-  await txn.runAsync(`DELETE FROM chat_messages WHERE session_id = ? AND id != ? AND id IN (${SESSION_OVERFLOW_IDS})`, [
+  const gone = await txn.runAsync(`DELETE FROM chat_messages WHERE session_id = ? AND id != ? AND id IN (${SESSION_OVERFLOW_IDS})`, [
     sessionId,
     keepId,
     sessionId,
     MAX_CHAT_SESSION_BYTES,
   ]);
+  // N-11: la cuenta de lo quitado va en la misma transacción que el borrado.
+  const removed = Number((gone as { changes?: number } | null | undefined)?.changes ?? 0);
+  if (removed > 0) {
+    await txn.runAsync(
+      `INSERT INTO chat_trims (session_id, removed) VALUES (?, ?)
+       ON CONFLICT(session_id) DO UPDATE SET removed = removed + excluded.removed`,
+      [sessionId, removed]
+    );
+  }
 }
 
 export async function addMessage(
@@ -501,6 +534,7 @@ export async function deleteSession(sessionId: string): Promise<void> {
       [sessionId]
     );
     await txn.runAsync(`DELETE FROM chat_messages WHERE session_id = ?`, [sessionId]);
+    await txn.runAsync(`DELETE FROM chat_trims WHERE session_id = ?`, [sessionId]);
     await txn.runAsync(`DELETE FROM chat_sessions WHERE id = ?`, [sessionId]);
   });
   await checkpointAfterChatDelete();
@@ -511,6 +545,7 @@ export async function clearAllHistory(): Promise<void> {
     await txn.runAsync(`DELETE FROM answer_feedback`);
     await txn.runAsync(`DELETE FROM answer_reports`);
     await txn.runAsync(`DELETE FROM chat_messages`);
+    await txn.runAsync(`DELETE FROM chat_trims`);
     await txn.runAsync(`DELETE FROM chat_sessions`);
   });
   await checkpointAfterChatDelete();
