@@ -27,6 +27,9 @@ import type { useTranslation } from "react-i18next";
 import type { HandsFreeState } from "../../voice/handsFree";
 import type { IconName } from "../components/icons/iconRegistry";
 
+/** Lo que cabe en un mensaje escrito o pegado. */
+export const MAX_INPUT_CHARS = 4000;
+
 type TFunction = ReturnType<typeof useTranslation>["t"];
 type ChatI18n = ReturnType<typeof useTranslation>["i18n"];
 
@@ -257,6 +260,12 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           </Pressable>
         )}
       </View>
+      {/* N-11: la caja corta en 4000 caracteres; lo pegado de más se perdía sin decirlo. */}
+      {input.length >= MAX_INPUT_CHARS && (
+        <Text style={[styles.chatFullText, { color: colors.text.secondary, paddingBottom: 6 }]} accessibilityLiveRegion="polite" testID="chat-input-full">
+          {t("chatScreen.inputFull")}
+        </Text>
+      )}
       <View style={[styles.inputRow, { backgroundColor: colors.bg.input, borderColor: colors.border.default }]}>
         {/* 0.1.126: añadir una foto para preguntar sobre ella. */}
         <Pressable
@@ -297,7 +306,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           onSubmitEditing={handleSend}
           returnKeyType="send"
           multiline={true}
-          maxLength={4000}
+          maxLength={MAX_INPUT_CHARS}
         />
         {generating && (
           <Pressable accessibilityRole="button"

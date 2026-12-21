@@ -649,6 +649,11 @@
       "hint": "Type your question about the photo (or send with no text). The photo is deleted from the phone once answered.",
       "add": "Add a photo to ask about it"
     },
+    "nearlyFull": "This chat is almost full. When it fills up, its oldest messages are removed. Start a new chat to keep them all.",
+    "nearlyFullNew": "New chat",
+    "trimmed_one": "1 old message was removed from this chat because it was full.",
+    "trimmed_other": "{{count}} old messages were removed from this chat because it was full.",
+    "inputFull": "A message holds 4000 characters. If you pasted more, the end did not fit: split it or import it as a document.",
     "loadEarlier": "Show earlier messages",
     "loadingEarlier": "Loading earlier messages…",
     "loadEarlierFailed": "Couldn't load earlier messages. Please try again.",

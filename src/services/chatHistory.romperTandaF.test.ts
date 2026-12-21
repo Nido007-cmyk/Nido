@@ -26,6 +26,7 @@ CREATE TABLE chat_messages (id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERE
 CREATE INDEX idx_chat_messages_session ON chat_messages(session_id, created_at);
 CREATE TABLE answer_feedback (message_id TEXT PRIMARY KEY REFERENCES chat_messages(id), rating TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE answer_reports (message_id TEXT PRIMARY KEY REFERENCES chat_messages(id), created_at INTEGER NOT NULL);
+CREATE TABLE chat_trims (session_id TEXT PRIMARY KEY REFERENCES chat_sessions(id), removed INTEGER NOT NULL);
 `;
 
 interface Txn {
@@ -55,6 +56,10 @@ vi.mock("../rag/db", () => ({
 
 import {
   addMessage,
+  CHAT_NEARLY_FULL_BYTES,
+  clearAllHistory,
+  deleteSession,
+  getChatSpace,
   createSession,
   finishAssistantMessage,
   getMessages,
@@ -117,5 +122,40 @@ describe("F6-6 · topes de la historia de chat", () => {
     const sessions = await listSessions();
     expect(sessions.map((x) => x.id).sort()).toEqual([s.id, other.id].sort());
     expect((await getMessages(other.id)).map((m) => m.id)).toEqual(["o-1"]);
+  });
+});
+
+describe("N-11 · el tope no quita nada en silencio", () => {
+  it("avisa antes de llenarse y cuenta lo que quitó, por conversación", async () => {
+    const s = await createSession("larga");
+    const chunk = "z".repeat(100_000);
+    let warnedAt = -1;
+    let sent = 0;
+    while ((await getChatSpace(s.id)).removed === 0) {
+      await addMessage(s.id, "user", chunk, `m-${sent++}`);
+      if (warnedAt < 0 && (await getChatSpace(s.id)).nearlyFull) warnedAt = sent;
+    }
+    expect(warnedAt).toBeGreaterThan(0);
+    expect(sent - warnedAt).toBeGreaterThanOrEqual(5);
+    for (let i = 0; i < 3; i++) await finishAssistantMessage(s.id, `f-${i}`, chunk);
+    sent += 3;
+    const space = await getChatSpace(s.id);
+    expect(space.removed).toBe(sent - (await getMessages(s.id)).length);
+    expect(space.usedBytes).toBeGreaterThanOrEqual(CHAT_NEARLY_FULL_BYTES);
+    const other = await createSession("otra");
+    expect(await getChatSpace(other.id)).toEqual({ usedBytes: 0, nearlyFull: false, removed: 0 });
+    await deleteSession(s.id);
+    expect((await getChatSpace(s.id)).removed).toBe(0);
+  });
+
+  it("un texto cortado se ve cortado, y borrar todo borra también la cuenta", async () => {
+    const s = await createSession("corte");
+    await addMessage(s.id, "user", "x".repeat(MAX_CHAT_MESSAGE_CHARS + 1), "m-1");
+    expect((await getMessages(s.id))[0].text.endsWith("[…]")).toBe(true);
+    await addMessage(s.id, "user", "y".repeat(MAX_CHAT_MESSAGE_CHARS), "m-2");
+    expect((await getMessages(s.id))[1].text.endsWith("y")).toBe(true);
+    h.sqlite.prepare("INSERT INTO chat_trims VALUES (?, 4)").run(s.id);
+    await clearAllHistory();
+    expect(h.sqlite.prepare("SELECT COUNT(*) AS n FROM chat_trims").get()).toEqual({ n: 0 });
   });
 });

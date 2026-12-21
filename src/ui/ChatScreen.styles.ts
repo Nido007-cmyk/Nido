@@ -51,6 +51,9 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     color: colors.text.secondary,
   },
   // Auditoría 0.1.146 (C-01): «Ver mensajes anteriores», 48 de alto.
+  chatFull: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  chatFullText: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 13), lineHeight: scaledFont(typography, 18) },
+  chatTrimmed: { paddingHorizontal: spacing.md, paddingVertical: spacing.md, textAlign: "center" },
   loadEarlier: {
     minHeight: 48,
     alignItems: "center",
