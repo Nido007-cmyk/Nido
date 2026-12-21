@@ -199,3 +199,40 @@ and `pt.json`: `src/i18n/catalogDescriptions.test.ts` fails without it.
 The license label above is already in `src/legal/licenses.ts` (with its
 note in the three languages); if the workflow ever writes another label,
 add it there too, or `licenses.test.ts` fails.
+
+## Adding a map from a file (and updating one)
+
+A published map only reaches the list inside the app when a new app
+version ships with the signed catalog that names it. Since this
+section's door exists, that is not the only way in: on the maps
+screen, **Add a map** lets the person pick the pack file itself (for
+example, the `.mbtiles` downloaded from a releases page on another
+device) and install it without waiting for an app update.
+
+The check is the house rule for releases: an installed app only
+accepts the exact bytes its own signed catalog names. The door
+(`src/models/mapPackImport.ts` + `src/services/mapPackImporter.ts`)
+hashes the picked file and installs it only when that hash is the
+pin of a map in the signed catalog, and when the file's own
+metadata parses as a NIDO map pack. A file altered by one byte has
+a different hash and is rejected, with nothing installed; so is a
+file that is not a map pack at all. No companion file is needed:
+the map's identity is its hash, and the builder's summary JSON is
+not a signed manifest.
+
+The imported map lands in the same place and with the same install
+record as a downloaded one, so it is selectable, works offline, can
+be deleted from its row, and survives app updates like any
+downloaded pack. Two cases ride the same gesture:
+
+- **Already up to date**: the picked file is byte for byte the map
+  already installed. The app says so and copies nothing.
+- **Update**: the picked file is a newer signed version of a map
+  already installed. The person confirms an update, and the
+  replacement is atomic (the verified promotion used by downloads):
+  the old file is set aside and only deleted once the new one is in
+  place; if the new file fails any check, it is rejected before
+  anything moves and the old map stays untouched. A map added from
+  a file is also recognized later: when a future app version signs
+  a newer version of that same map, its row offers **Update** like
+  any downloaded map, instead of treating the file as foreign.

@@ -2184,6 +2184,7 @@
             "steps": [
               "Abre el menú en el chat y toca «$t(chatScreen.drawerItems.map)». Si aún no tienes ningún mapa, el GPS y la brújula ya funcionan; el mapa en sí llega con una descarga.",
               "Más abajo en esa misma pantalla, la tarjeta «$t(mapScreen.packs.title)» descarga un mapa una sola vez, con su tamaño. El que cubre dónde estás lo dice, y un mapa descargado se abre con «$t(mapScreen.packs.use)».",
+          "Si tienes el fichero de un mapa de NIDO (por ejemplo, porque lo bajaste de una página de descargas con otro aparato), la misma tarjeta lo agrega con «$t(mapScreen.packs.add)»: eliges el fichero y la app comprueba que es un mapa firmado por NIDO antes de instalarlo; un fichero que no lo es no se instala. Si el fichero es una versión más nueva de un mapa que ya tienes, lo actualiza en su lugar, y si ya tienes esa misma versión te lo dice.",
               "La leyenda está en la misma pantalla: baja más allá del mapa y de la tarjeta de la brújula y encontrarás la tarjeta «$t(mapScreen.legend.title)». Dice qué significa cada marca: el punto azul eres tú y hacia dónde miras, el aro rojo es el lugar al que vas, y cada clase de lugar (hospital, farmacia, agua…) viene con el dibujo que el mapa le da. En los mapas de versiones anteriores los puntos solo tienen color, y la propia tarjeta lo dice.",
               "Debajo del mapa, «$t(mapScreen.places.title)» lista los puntos de ayuda más cercanos por clase, cada uno con su distancia y su dirección. Toca «$t(mapScreen.places.go)» en uno y la tarjeta de guía se abre arriba de la pantalla.",
               "La tarjeta de guía enseña una flecha grande que gira con la brújula y la distancia que queda y, cuando el mapa trae la red de calles, los giros calle a calle: elige «$t(mapScreen.route.mode.foot)» o «$t(mapScreen.route.mode.car)» y, si quieres, enciende «$t(mapScreen.route.voice)» para oírlos. «$t(mapScreen.guide.show)» centra el lugar en el mapa y «$t(mapScreen.guide.stop)» termina la guía.",
@@ -2810,7 +2811,22 @@
       "removed": "Mapa borrado",
       "failed": "La descarga falló: {{error}}",
       "update": "Actualizar ({{size}})",
-      "outdated": "Hay una versión nueva de este mapa. La que tienes sigue funcionando sin conexión; actualízala cuando tengas red."
+      "outdated": "Hay una versión nueva de este mapa. La que tienes sigue funcionando sin conexión; actualízala cuando tengas red.",
+      "add": "Agregar mapa",
+      "addChecking": "Comprobando…",
+      "addHint": "¿Tienes el fichero de un mapa de NIDO, por ejemplo el de una página de descargas? Agrégalo aquí: la app comprueba que es un mapa firmado por NIDO antes de instalarlo, y si es una versión nueva de uno que ya tienes, lo actualiza.",
+      "addTitle": "Agregar este mapa",
+      "addBody": "El mapa {{name}} pasó la comprobación de firma. Se instalará en este teléfono y quedará disponible sin conexión.",
+      "addUpdateTitle": "Actualizar este mapa",
+      "addUpdateBody": "El mapa {{name}} es una versión más nueva del que ya tienes. Se instalará en su lugar; si algo falla, el que tienes se queda como está.",
+      "added": "Mapa agregado: {{name}}",
+      "addUpdated": "Mapa actualizado: {{name}}",
+      "addCurrent": "Ya tienes el mapa {{name}} al día.",
+      "addNotSigned": "Ese fichero no es un mapa firmado por NIDO. No se instaló nada.",
+      "addNotPack": "Ese fichero no es un pack de mapa de NIDO. No se instaló nada.",
+      "addDamaged": "No se pudo leer ese fichero; puede estar dañado. No se instaló nada.",
+      "addTooLarge": "Ese fichero es demasiado grande para ser un mapa de NIDO. No se instaló nada.",
+      "addFailed": "No se pudo agregar el mapa. Inténtalo de nuevo."
     },
     "credits": {
       "title": "Datos del mapa",
