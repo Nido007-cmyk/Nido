@@ -158,6 +158,12 @@ not published anywhere.
 
 ## How the house publishes a map
 
+Areas that cross a border can come from two extracts: fill `extract_url_2`
+too. The workflow joins them, keeps only the newest version of each object
+(otherwise `osmium extract` stops with "Node ID twice in input"), checks
+that none is repeated, and records both sources inside the pack. Both
+extracts must be from the same day, give or take one.
+
 1. Run **Map pack (offline maps)** (`.github/workflows/map-pack.yml`) by
    hand with the area (`W,S,E,N`), zooms, a pack id, a name and a
    Geofabrik or planet.openstreetmap.org `.osm.pbf` URL (and its SHA-256
