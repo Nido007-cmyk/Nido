@@ -1040,6 +1040,12 @@ function flippedSingleStem(sentence: string, bestChunkSentences: string[], allSe
   // contra el 1 de la frase y la lectura fiel dejaba de proteger.
   const neg = hardNegationCount(bare);
   const stem1 = stems[0]!;
+  // N-08 (2026-12-21): la copia literal nunca es una inversión. «No,
+  // cancelado» de una fuente que dice «No, cancelado» se partía por la coma,
+  // el «no» quedaba en otra cláusula y la frase fiel se retiraba.
+  const flat = (t: string) => words(t).join(" ");
+  const copy = flat(bare);
+  if (allSentences.some((src) => ` ${flat(src)} `.includes(` ${copy} `))) return false;
   const clausesOf = (ss: string[]) => ss.flatMap((src) => src.split(CLAUSE_SPLIT_RE));
   for (const clause of clausesOf(allSentences)) {
     if (new Set(contentStems(clause)).has(stem1) && hardNegationCount(clause) === neg) return false;
@@ -5613,7 +5619,6 @@ export function verifyGroundedAnswer(
   return { text, status: "grounded", removed: 0, kept: kept.length, sentences: prov };
 }
 
-/** «No lo sé» honesto + lo que la fuente sí dice, con su procedencia. */
 /**
  * La frase que contradice a la guía de la que es casi copia se cambia por
  * la frase de la guía; si esa ya está servida, sobra y se retira.
@@ -5647,6 +5652,7 @@ function fixCopyContradictions(
   return { removed, replaced };
 }
 
+/** «No lo sé» honesto + lo que la fuente sí dice, con su procedencia. */
 function abstainedResult(chunks: GroundingChunk[], lang: GroundingLang, removed: number): GroundingResult {
   const sentences: SentenceProvenance[] = [{ text: IDK_TEXT[lang], origin: { kind: "abstain" } }];
   if (chunks.length > 0) {

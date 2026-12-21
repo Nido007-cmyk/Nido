@@ -59,7 +59,7 @@ vi.mock("../privacy/keyManager", async () => {
 // Código REAL bajo prueba.
 import { setSecureDbTestDriver } from "./secureDatabase";
 import { makeNodeSqliteHandle } from "./secureDbTestHarness";
-import { clearMemoryDb, saveFact, savePerson, saveReminder, logDay, getFacts, getPeople, listNotes, listReminders, getRecentLog } from "../agent/memory/memoryStore";
+import { clearMemoryDb, saveFact, savePerson, saveReminder, logDay, getFacts, getPeople, listNotes, listReminders, getRecentLog, getPreference } from "../agent/memory/memoryStore";
 import { ageDecrypt } from "./age";
 import { collectMemory, decryptMemoryFile, exportMemoryEncrypted, importMemory, MemoryImportError } from "./memoryExport";
 import { parseMemoryExport, serializeMemoryExport } from "./memoryExport.pure";
@@ -124,11 +124,20 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 // saveNote envuelto: la nota «BOOM-MITAD» hace fallar la fusión a mitad.
 // ---------------------------------------------------------------------------
+const outside = vi.hoisted(() => ({ write: null as Promise<unknown> | null }));
 vi.mock("../agent/memory/memoryStore", async (orig) => {
   const real = await orig<typeof import("../agent/memory/memoryStore")>();
   return {
     ...real,
     saveNote: async (input: { title: string; body?: string; createdAt?: string; updatedAt?: string }) => {
+      if (input.title === "MENSAJE-DE-FUERA") {
+        // Lo que hace el store P2P cuando llega un mensaje: no espera a nadie.
+        outside.write = real.writeMemoryTransaction(async (db) => {
+          await db.runAsync("INSERT INTO preferences (key, value, updated_at) VALUES ('de-fuera', 'mensaje', datetime('now'))");
+        });
+        await Promise.resolve();
+        await Promise.resolve();
+      }
       if (input.title === "BOOM-MITAD") throw new Error("fallo inyectado a mitad de la importación");
       return real.saveNote(input);
     },
@@ -177,6 +186,20 @@ describe("F6-4 · la importación de memoria es todo o nada", () => {
     expect(await listNotes(100)).toEqual(before.notes);
     expect(await getPeople()).toEqual(before.people);
     expect(await listReminders(100)).toHaveLength(0);
+  });
+
+  it("N-09: lo que otro módulo escribe durante una importación que falla no se pierde con ella", async () => {
+    useFixture(FIXTURE);
+    const m = emptyMemory();
+    const when = "2026-12-01T00:00:00.000Z";
+    m.notes.push(
+      { title: "MENSAJE-DE-FUERA", body: "", createdAt: when, updatedAt: when },
+      { title: "BOOM-MITAD", body: "", createdAt: when, updatedAt: when }
+    );
+    await expect(importMemory(m)).rejects.toThrow("fallo inyectado");
+    await outside.write;
+    expect(await getPreference("de-fuera")).toBe("mensaje");
+    expect(await listNotes(100)).toEqual([]);
   });
 
   it("una importación sin fallos se aplica entera (control)", async () => {

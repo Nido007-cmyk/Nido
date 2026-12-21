@@ -30,7 +30,10 @@ import { makeSurfaces } from "./theme/surfaces";
 import { calmSpacing } from "./theme/calm";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import type { IconName } from "./components/icons/iconRegistry";
-import { GUIDE_MODULES, allLessonIds } from "../guide/guideCatalog";
+import { GUIDE_MODULES, allLessonIds, lessonTextKey, topicsOfLesson, type GuideLessonSpec } from "../guide/guideCatalog";
+import { rankLessons, type GuideLessonText } from "../guide/guideHelp";
+import { countLessonItems } from "../guide/guideAnswer";
+import { TextField } from "./kit/TextField";
 import { getGuideVisited, markGuideVisited } from "../models/settings";
 import {
   getDisabledTools,
@@ -50,6 +53,7 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [visited, setVisited] = useState<string[]>([]);
   // H-10: la guía lee los permisos que de verdad aplica el agente (en
   // memoria), no los ajustes por su cuenta: si la lista no se pudo leer,
@@ -77,13 +81,120 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
 
   // Arrays come from the locale; every string is then read by its own key so
   // nested labels ($t(...)) resolve to the names the user sees in the app.
-  const count = (key: string): number => {
-    if (!i18n.exists(key)) return 0;
-    const v = t(key, { returnObjects: true }) as unknown;
-    return Array.isArray(v) ? v.length : 0;
-  };
+  const count = (key: string): number => countLessonItems({ t: t as never, exists: (k) => i18n.exists(k) }, key);
+
+  // El buscador lee los mismos textos que se enseñan: nada que mantener aparte.
+  const texts = useMemo<GuideLessonText[]>(
+    () =>
+      allLessonIds().map((id) => {
+        const base = lessonTextKey(id) ?? "";
+        const part = (key: string) => (i18n.exists(key) ? String(t(key)) : "");
+        const list = (key: string) =>
+          Array.from({ length: countLessonItems({ t: t as never, exists: (k) => i18n.exists(k) }, key) }, (_, i) => part(`${key}.${i}`));
+        return {
+          id,
+          title: part(`${base}.title`),
+          body: [part(`${base}.what`), ...list(`${base}.steps`), ...list(`${base}.examples`), part(`${base}.tip`)].join(" "),
+        };
+      }),
+    [t, i18n]
+  );
+  const searching = query.trim().length > 1;
+  const found = useMemo(() => (searching ? rankLessons(query, texts, topicsOfLesson) : []), [searching, query, texts]);
+  // La primera lección que aún no se ha abierto, en el orden de la guía.
+  const nextId = allLessonIds().find((id) => !visited.includes(id)) ?? null;
 
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  const renderLesson = (id: string, lesson: GuideLessonSpec, divided: boolean) => {
+    const base = lessonTextKey(id) ?? "";
+    const isOpen = open === id;
+    const seen = visited.includes(id);
+    const hasTools = (lesson.tools ?? []).length > 0;
+    const notRead = hasTools && permState !== "loaded";
+    const off = !notRead && (lesson.tools ?? []).some((tool) => disabledTools.includes(tool));
+    const nSteps = count(`${base}.steps`);
+    const nExamples = count(`${base}.examples`);
+    const tip = i18n.exists(`${base}.tip`) ? t(`${base}.tip`) : "";
+    return (
+      <View key={id} style={[styles.lesson, divided && styles.lessonDivider]}>
+        <Pressable
+          style={styles.lessonHead}
+          onPress={() => toggle(id)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isOpen }}
+          accessibilityLabel={t(`${base}.title`)}
+        >
+          <View style={[styles.check, seen && styles.checkSeen]}>
+            {seen ? <NidoIcon name="check" size={12} color={kc.textOnAccent} /> : null}
+          </View>
+          <Text style={styles.lessonTitle}>{t(`${base}.title`)}</Text>
+          <NidoIcon name={isOpen ? "chev-up" : "chev-down"} size={14} color={colors.text.dim} />
+        </Pressable>
+
+        {isOpen && (
+          <View style={styles.lessonBody}>
+            <Text style={styles.text}>{t(`${base}.what`)}</Text>
+
+            {(off || notRead) && (
+              <View style={styles.warning}>
+                <Text style={styles.warningText}>
+                  {t(notRead ? "guide.toolsNotRead" : "guide.toolOff")}
+                </Text>
+              </View>
+            )}
+
+            {nSteps > 0 && (
+              <View style={styles.block}>
+                <Text style={styles.label}>{t("guide.steps")}</Text>
+                {Array.from({ length: nSteps }, (_, i) => (
+                  <View key={i} style={styles.stepRow}>
+                    <View style={styles.stepNum}>
+                      <Text style={styles.stepNumText}>{i + 1}</Text>
+                    </View>
+                    <Text style={[styles.text, styles.stepText]}>{t(`${base}.steps.${i}`)}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {nExamples > 0 && (
+              <View style={styles.block}>
+                <Text style={styles.label}>{t("guide.try")}</Text>
+                <View style={styles.examples}>
+                  {Array.from({ length: nExamples }, (_, i) => {
+                    const ex = t(`${base}.examples.${i}`);
+                    return (
+                      <Pressable
+                        key={i}
+                        style={styles.example}
+                        onPress={() => {
+                          impact(ImpactFeedbackStyle.Medium);
+                          onTryExample(ex);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t("guide.try")}: ${ex}`}
+                      >
+                        <NidoIcon name="chat" size={13} color={kc.accentText} />
+                        <Text style={styles.exampleText}>{ex}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {tip.length > 0 && (
+              <View style={styles.note}>
+                <NidoIcon name="info" size={16} color={kc.accentText} />
+                <Text style={[styles.noteText, styles.noteTextFlex]}>{`${t("guide.tip")}: ${tip}`}</Text>
+              </View>
+            )}
+          </View>
+        )}
+      </View>
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -108,7 +219,7 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {/* 0.1.117 (UI nueva): portada de la guía con el progreso a la vista. */}
         <View style={styles.hero}>
           <Text style={styles.title} accessibilityRole="header">
@@ -125,9 +236,56 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
             <View style={[styles.progressFill, { width: `${pct}%` }]} />
           </View>
           <Text style={styles.progress}>{t("guide.progress", { done: String(done), total: String(total) })}</Text>
+          <TextField
+            variant="search"
+            label={t("guide.searchLabel")}
+            hint={searching ? undefined : t("guide.searchHint")}
+            value={query}
+            onChangeText={setQuery}
+            autoCorrect={false}
+          />
         </View>
 
-        {GUIDE_MODULES.map((mod, mi) => (
+        {searching ? (
+          <View style={styles.module} accessibilityLiveRegion="polite">
+            {found.length === 0 ? (
+              <Text style={styles.text}>{t("guide.searchEmpty")}</Text>
+            ) : (
+              <>
+                <Text style={styles.moduleTitle} accessibilityRole="header">
+                  {t("guide.results")}
+                </Text>
+                <View style={styles.moduleCard}>
+                  {found.map((id, i) => {
+                    const lesson = lessonSpec(id);
+                    return lesson ? renderLesson(id, lesson, i > 0) : null;
+                  })}
+                </View>
+              </>
+            )}
+          </View>
+        ) : nextId !== null && done > 0 ? (
+          <View style={styles.module}>
+            <Text style={styles.moduleTitle} accessibilityRole="header">
+              {t("guide.nextTitle")}
+            </Text>
+            <Pressable
+              style={styles.next}
+              onPress={() => {
+                // Se abre ahí mismo, arriba, sin mandar a buscarla más abajo.
+                setQuery(String(t(`${lessonTextKey(nextId)}.title`)));
+                toggle(nextId);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${t("guide.nextTitle")}: ${t(`${lessonTextKey(nextId)}.title`)}`}
+            >
+              <Text style={styles.nextText}>{t(`${lessonTextKey(nextId)}.title`)}</Text>
+              <NidoIcon name="chev-right" size={16} color={kc.accentText} />
+            </Pressable>
+          </View>
+        ) : null}
+
+        {searching ? null : GUIDE_MODULES.map((mod, mi) => (
           <View key={mod.id} style={styles.module}>
             <View style={styles.moduleHead}>
               <View style={styles.moduleIcon}>
@@ -138,102 +296,18 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
               </Text>
             </View>
             <View style={styles.moduleCard}>
-            {mod.lessons.map((lesson, li) => {
-              const id = `${mod.id}.${lesson.id}`;
-              const base = `guide.modules.${mi}.lessons.${li}`;
-              const isOpen = open === id;
-              const seen = visited.includes(id);
-              const hasTools = (lesson.tools ?? []).length > 0;
-              const notRead = hasTools && permState !== "loaded";
-              const off = !notRead && (lesson.tools ?? []).some((tool) => disabledTools.includes(tool));
-              const nSteps = count(`${base}.steps`);
-              const nExamples = count(`${base}.examples`);
-              const tip = i18n.exists(`${base}.tip`) ? t(`${base}.tip`) : "";
-              return (
-                <View key={id} style={[styles.lesson, li > 0 && styles.lessonDivider]}>
-                  <Pressable
-                    style={styles.lessonHead}
-                    onPress={() => toggle(id)}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: isOpen }}
-                    accessibilityLabel={t(`${base}.title`)}
-                  >
-                    <View style={[styles.check, seen && styles.checkSeen]}>
-                      {seen ? <NidoIcon name="check" size={12} color={kc.textOnAccent} /> : null}
-                    </View>
-                    <Text style={styles.lessonTitle}>{t(`${base}.title`)}</Text>
-                    <NidoIcon name={isOpen ? "chev-up" : "chev-down"} size={14} color={colors.text.dim} />
-                  </Pressable>
-
-                  {isOpen && (
-                    <View style={styles.lessonBody}>
-                      <Text style={styles.text}>{t(`${base}.what`)}</Text>
-
-                      {(off || notRead) && (
-                        <View style={styles.warning}>
-                          <Text style={styles.warningText}>
-                            {t(notRead ? "guide.toolsNotRead" : "guide.toolOff")}
-                          </Text>
-                        </View>
-                      )}
-
-                      {nSteps > 0 && (
-                        <View style={styles.block}>
-                          <Text style={styles.label}>{t("guide.steps")}</Text>
-                          {Array.from({ length: nSteps }, (_, i) => (
-                            <View key={i} style={styles.stepRow}>
-                              <View style={styles.stepNum}>
-                                <Text style={styles.stepNumText}>{i + 1}</Text>
-                              </View>
-                              <Text style={[styles.text, styles.stepText]}>{t(`${base}.steps.${i}`)}</Text>
-                            </View>
-                          ))}
-                        </View>
-                      )}
-
-                      {nExamples > 0 && (
-                        <View style={styles.block}>
-                          <Text style={styles.label}>{t("guide.try")}</Text>
-                          <View style={styles.examples}>
-                            {Array.from({ length: nExamples }, (_, i) => {
-                              const ex = t(`${base}.examples.${i}`);
-                              return (
-                                <Pressable
-                                  key={i}
-                                  style={styles.example}
-                                  onPress={() => {
-                                    impact(ImpactFeedbackStyle.Medium);
-                                    onTryExample(ex);
-                                  }}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`${t("guide.try")}: ${ex}`}
-                                >
-                                  <NidoIcon name="chat" size={13} color={kc.accentText} />
-                                  <Text style={styles.exampleText}>{ex}</Text>
-                                </Pressable>
-                              );
-                            })}
-                          </View>
-                        </View>
-                      )}
-
-                      {tip.length > 0 && (
-                        <View style={styles.note}>
-                          <NidoIcon name="info" size={16} color={kc.accentText} />
-                          <Text style={[styles.noteText, styles.noteTextFlex]}>{`${t("guide.tip")}: ${tip}`}</Text>
-                        </View>
-                      )}
-                    </View>
-                  )}
-                </View>
-              );
-            })}
+            {mod.lessons.map((lesson, li) => renderLesson(`${mod.id}.${lesson.id}`, lesson, li > 0))}
             </View>
           </View>
         ))}
       </ScrollView>
     </View>
   );
+}
+
+function lessonSpec(id: string): GuideLessonSpec | null {
+  const [mod, lesson] = id.split(".");
+  return GUIDE_MODULES.find((m) => m.id === mod)?.lessons.find((l) => l.id === lesson) ?? null;
 }
 
 /** 0.1.117: un icono por módulo de la guía (solo iconos que ya existen). */
@@ -271,6 +345,16 @@ const getStyles = (colors: Colors, typography: Typography) => {
     progressFill: { height: 8, borderRadius: 4, backgroundColor: k.accent },
     progress: { ...ui.caption, color: colors.text.secondary },
     module: { gap: 10 },
+    next: {
+      ...ui.card,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: 52,
+      borderColor: k.accent,
+      backgroundColor: k.accentSoft,
+    },
+    nextText: { ...typography.ui.body, color: k.accentText, fontWeight: "700", flex: 1 },
     moduleHead: { flexDirection: "row", alignItems: "center", gap: 10 },
     moduleIcon: {
       width: 30,

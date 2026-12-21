@@ -58,6 +58,9 @@ import { titleFromQuestion } from "../../services/sessionTitle";
 import { stripThinking } from "../../services/thinking";
 import { buildEvidenceCard, servedSourceIndex, abstentionGuideChunkId } from "../../rag/evidenceCard";
 import { findDateConflicts, findNumberConflicts } from "../../rag/sourceCheck";
+import { getDisabledTools } from "../../agent/tools/toolPermissions";
+import { composeGuideAnswer } from "../../guide/guideAnswer";
+import { guideTopicFor } from "../../guide/guideHelp";
 import { answerKnowledgeQueryWithCategory, toIdentityLocale, knowledgeSessionTitle } from "../../rag/selfKnowledge";
 import { recordQueryStats, trackPeakRss, QueryStats } from "../../services/telemetry";
 import { recordExecution } from "../../services/executionTelemetry";
@@ -370,6 +373,17 @@ export async function runChatSend(override: { text: string; draft: string } | un
       coHit === null && kbQueryMeta === null && factsHit === null && !inertRouting && !turnIsEmergency
         ? crisisWithoutLine(query, uiLang)
         : null;
+    // La guía que contesta (2026-12-21): «¿cómo hago un respaldo?» se
+    // responde con la lección de la guía integrada, sin modelo. Va detrás
+    // de todo lo que puede salvar una vida y nunca en una emergencia.
+    const guideTopic =
+      safetyHit === null && kbQueryMeta === null && smallTalkHit === null && factsHit === null && crisisText === null &&
+      !inertRouting && !turnIsEmergency && !photoTurn
+        ? guideTopicFor(query)
+        : null;
+    const guideHit = guideTopic
+      ? composeGuideAnswer(guideTopic, { t: t as never, exists: (k) => i18n.exists(k) }, getDisabledTools())
+      : null;
     let numberHit = safetyHit !== null && safetyHit.kind === "emergency-number" && factsHit === null ? safetyHit : null;
     if (numberHit?.countryUnknown) {
       // Lote de la casa, L-4 (el fork §2.4 de PREP-AJ1): si la pregunta
@@ -418,7 +432,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
       numberText: numberHit?.text ?? null,
       guideAnswer: kbQueryMeta?.answer ?? null,
       smallTalkText: smallTalkHit?.text ?? null,
-      factsText: factsHit?.text ?? crisisText,
+      factsText: factsHit?.text ?? crisisText ?? guideHit?.text ?? null,
     });
     const kbAnswer = photoRoute.route === "vision" ? null : photoRoute.text;
     if (kbAnswer !== null) {
@@ -482,6 +496,8 @@ export async function runChatSend(override: { text: string; draft: string } | un
           ? smallTalkSessionTitle(smallTalkHit.lang)
           : factsHit
             ? factsHit.title
+            : guideHit
+              ? guideHit.title
             : knowledgeSessionTitle(query, kbLocale);
         await setSessionTitle(sid, kbTitle);
         await refreshSessions();
