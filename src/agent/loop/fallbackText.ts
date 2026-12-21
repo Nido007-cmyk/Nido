@@ -26,7 +26,8 @@ export type FallbackKind =
   | "memoryFailed"
   | "emptyAnswer"
   | "spaceShortened"
-  | "answerCut";
+  | "answerCut"
+  | "stepsExhausted";
 
 const TEXTS: Record<FallbackKind, Record<FallbackLang, string>> = {
   notUnderstood: {
@@ -82,6 +83,19 @@ const TEXTS: Record<FallbackKind, Record<FallbackLang, string>> = {
     es: "Nota: esta respuesta llegó al límite de lo que puedo escribir en un turno y la cerré en la última frase completa. Si quieres, pídeme que continúe.",
     en: "Note: this answer reached the limit of what I can write in one turn, so I closed it at the last complete sentence. If you want, ask me to continue.",
     pt: "Nota: esta resposta chegou ao limite do que posso escrever em um turno e a fechei na última frase completa. Se quiser, peça para eu continuar.",
+  },
+  // ROMPER F7-4 (auditoría adversaria 2026-12-21): el bucle del
+  // agente agotó sus pasos y la generación final emitió llamadas que
+  // ya no se despachan; finalizeResponse retira los bloques del
+  // texto, pero las afirmaciones de cumplimiento de esas llamadas
+  // quedan en la prosa. Esta nota es la verdad que acompaña a esa
+  // respuesta: una parte quedó sin hacer. No es la nota de corte por
+  // tokens (answerCut, ruta fija): aquí no faltaron tokens, faltaron
+  // pasos, y lo que quedó sin hacer es una ACCIÓN, no texto.
+  stepsExhausted: {
+    es: "Nota: se me acabaron los pasos de este turno y una parte de lo que me pediste quedó sin hacer. Pídeme que continúe y lo termino.",
+    en: "Note: I ran out of steps this turn and part of what you asked for was left undone. Ask me to continue and I will finish it.",
+    pt: "Nota: acabaram os passos deste turno e uma parte do que você me pediu ficou sem fazer. Peça para eu continuar e eu termino.",
   },
 };
 
