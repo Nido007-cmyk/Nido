@@ -183,7 +183,10 @@ export function extractCalcAction(userText: string): CalcAction | null {
     if (/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(trimmed)) return null;
   }
 
-  const raw = (m ? m[1] : loose ? loose[1] : trimmed).trim();
+  const raw = (m ? m[1] : loose ? loose[1] : trimmed)
+    .trim()
+    // X-12: «80 menos el 25%», «100 más el 10%», «80 menos o 25%».
+    .replace(/(?<!\p{L})(menos|m[áa]s|mais|minus|plus)\s+(?:el|un|o|um|the|a)\s+(?=\d)/giu, "$1 ");
   // «Teléfono es 555-1234» no es una resta.
   if (loose && !m && /^\d+(?:\s*-\s*\d+)+$/.test(raw)) return null;
   // 0.1.37 (auditoría): «hoy es 14/10», «today is 10/14» son fechas, no divisiones.
@@ -840,7 +843,37 @@ function withDstNote(action: ReminderAction | null): ReminderAction | null {
   return action;
 }
 
-function extractReminderActionCore(userText: string, now: Date): ReminderAction | null {
+/**
+ * X-12 (2026-12-21): formas corrientes que no llegaban al extractor.
+ * «alarma a las 6» sin verbo, «acuérdame de…», «não me deixe esquecer
+ * de…» y «tengo que pagar la renta mañana, recuérdamelo a las 9» se
+ * reescriben a la forma que el extractor ya entiende. X-09: «14h30» es
+ * una hora con minutos; se leía «14» y el aviso sonaba media hora antes.
+ */
+export function normalizeReminderForms(text: string): string {
+  return text
+    .replace(/(?<![\p{L}\d])(\d{1,2})\s?h\s?(\d{2})(?!\d)/giu, "$1:$2")
+    .replace(/^\s*(?:una\s+)?alarma\s+(?=(?:a|para)\s+las?\s)/iu, "ponme una alarma ")
+    .replace(/^\s*(?:an?\s+)?alarm\s+(?=(?:at|for)\s)/iu, "set an alarm ")
+    .replace(/^\s*(?:um\s+)?alarme\s+(?=(?:[àa]s?|para)\s)/iu, "coloca um alarme ")
+    .replace(/(?<!\p{L})acu[ée]rdame(?=\s+(?:de\s+)?\p{L})/iu, "recuérdame")
+    .replace(/(?<!\p{L})n[ãa]o\s+me\s+deix[ea]\s+esquecer(?=\s+(?:de|que)\s)/iu, "me lembre")
+    .replace(
+      /^\s*(?:tengo\s+que|hay\s+que|debo)\s+(.{3,160}?)\s*[,;.]\s*(?:y\s+)?recu[ée]rdamelo(?:\s+(.{1,60}))?\s*$/iu,
+      (_m, task: string, when?: string) => `recuérdame ${task}${when ? ` ${when}` : ""}`,
+    )
+    .replace(
+      /^\s*(?:i\s+have\s+to|i\s+need\s+to|i\s+must)\s+(.{3,160}?)\s*[,;.]\s*(?:and\s+|so\s+)?remind\s+me(?:\s+(?:about|of)\s+it)?(?:\s+(.{1,60}))?\s*$/iu,
+      (_m, task: string, when?: string) => `remind me to ${task}${when ? ` ${when}` : ""}`,
+    )
+    .replace(
+      /^\s*(?:tenho\s+que|tenho\s+de|preciso)\s+(.{3,160}?)\s*[,;.]\s*(?:e\s+)?me\s+lembr[ae](?:\s+disso)?(?:\s+(.{1,60}))?\s*$/iu,
+      (_m, task: string, when?: string) => `me lembre de ${task}${when ? ` ${when}` : ""}`,
+    );
+}
+
+function extractReminderActionCore(rawText: string, now: Date): ReminderAction | null {
+  const userText = normalizeReminderForms(rawText);
   lastMissingText = null;
   lastInvalidWhen = false;
   // 0.1.37: un intervalo no soportado manda: una sola vez y aviso honesto,
@@ -1012,6 +1045,10 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   // «traduce al inglés: recuérdame comprar pan», «una canción que se llame
   // recuérdame siempre» o «how do I say remind me to…» no crean nada.
   if (!isOrderLead(trimmed.slice(0, m.index))) return null;
+  // X-08 (2026-12-21): «não me lembre de comprar leite» pide lo
+  // contrario. «não» suelto pasaba por muletilla y el aviso se creaba.
+  // Con coma («não, me lembra amanhã») sí es una corrección.
+  if (/(?<!\p{L})n[ãa]o\s*$/iu.test(trimmed.slice(0, m.index)) && /^(?:me\s+|(?:voc[eê]\s+)?(?:pode|podes|poderia)\s)/i.test(m[1])) return null;
   // «avísame si llueve», «let me know if…», «me avisa se chover»: NIDO no
   // puede comprobar condiciones; no es un recordatorio.
   if (/^(?:si|if|se)\s+\S/i.test(m[2].trim())) return null;
@@ -1031,7 +1068,11 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   // explícita, se añade la de la mañana según el idioma del verbo.
   // 0.1.35: una ALARMA sin parte del día también es de mañana (como el
   // despertador): «set an alarm for 7» a las 20:00 son las 7:00, no las 19:00.
-  const isWakeVerb = /despi|despert|wake|acord|alarm/i.test(m[1]);
+  // X-10 (2026-12-21): en «ponme una alarma…» el verbo capturado es solo
+  // «ponme» (la palabra va en una mirada adelante) y la alarma de las 7
+  // caía a las 19:00; en inglés y portugués era de mañana.
+  const isAlarmNoun = /^\S+\s+una?\s+alarma(?!\p{L})/iu.test(trimmed.slice(m.index));
+  const isWakeVerb = isAlarmNoun || /despi|despert|wake|acord|alarm/i.test(m[1]);
   // «set an alarm for 7» / «coloca um alarme para 7»: hora suelta → «at 7».
   // Pruebas adversarias del 2026-11-03: «coloca um alarme para as 7» deja
   // «as 7» (el «para» lo consume el verbo) y quedaba sin hora.
@@ -1259,7 +1300,7 @@ export function stripDateWords(input: string): string {
   // («el 25/12 comprar pan» → «comprar pan», no «/12 comprar pan»).
   // Solo sale la que readNumericDate fija: la fracción de cocina y
   // la ambigua (que no creó nada) se quedan como texto del usuario.
-  const noNumeric = input.replace(
+  const noNumeric = input.replace(/(?<![\p{L}\d])(\d{1,2})\s?h\s?(\d{2})(?!\d)/giu, "$1:$2").replace(
     /(?:(?<![\p{L}])(?:el|on|no|em)\s+)?(?<![\d/])\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?![\d/])/giu,
     (match) => {
       const r = readNumericDate(match);
@@ -1560,9 +1601,9 @@ const TIMER_FORMS: Array<{ re: RegExp }> = [
   // PT: «coloca um temporizador de 10 minutos (para a massa)»
   // 0.1.133 (hallazgo 7): «em» entra junto a «de» y «para»
   // («coloca o temporizador em 3 minutos» daba null).
-  { re: /^(?:coloca|inicia|come[çc]a|ativa|p[õo]e|ponha)\s+(?:(?:um|o)\s+)?(?:temporizador|cron[ôo]metro|timer)\s+(?:(?:de|para|em)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
+  { re: /^(?:coloca|inicia|come[çc]a|ativa|p[õo]e|ponha|bota|bote|marca|marque)\s+(?:(?:um|o)\s+)?(?:temporizador|cron[ôo]metro|timer)\s+(?:(?:de|para|em|por)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
   // 0.1.42 (barrido): «cuenta 3 minutos», «cronometra 5 minutos».
-  { re: /^(?:cuenta|cronometra|count|conta)\s+(\d+\s*(?:segundos?|seconds?|minutos?|minutes?|min|horas?|hours?))(?:\s+(?:para|de|for)\s+(.+))?$/i },
+  { re: /^(?:cuenta(?:\s+(?:atr[aá]s|regresiva)(?:\s+de)?)?|cronometra|count(?:\s+down)?(?:\s+from)?|conta(?:gem\s+regressiva(?:\s+de)?)?)\s+(\d+\s*(?:segundos?|seconds?|minutos?|minutes?|min|horas?|hours?))(?:\s+(?:para|de|for)\s+(.+))?$/i },
   { re: /^(?:temporizador|cron[ôo]metro)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
 ];
 
@@ -1845,7 +1886,8 @@ function isAmbiguousWallTime(d: Date): boolean {
  * Devuelve ISO string o null si no hay fecha clara.
  */
 export function parseReminderDateTime(text: string, now: Date = new Date()): string | null {
-  const full = text.toLowerCase();
+  // X-09: «14h30» → «14:30», también para el calendario.
+  const full = text.toLowerCase().replace(/(?<![\p{L}\d])(\d{1,2})\s?h\s?(\d{2})(?!\d)/gu, "$1:$2");
   const period = dayPeriod(full);
   const noon = new RegExp(NOON_RE.source, "iu").test(full);
   const midnight = new RegExp(MIDNIGHT_RE.source, "iu").test(full);

@@ -145,6 +145,8 @@ export interface AgentLoopOptions {
 export interface AgentToolUse {
   name: string;
   result: string;
+  /** false: la herramienta falló, se bloqueó o se canceló (N-03). */
+  ok?: boolean;
 }
 
 export interface AgentLoopResult {
