@@ -36,10 +36,11 @@ import { TileMapView } from "./maps/TileMapView";
 import { CompassRose } from "./maps/CompassRose";
 import { GuideCard, LegendCard, PlacesCard, SearchCard, placeTitle, spokenDistance, stepText } from "./maps/PlacesPanel";
 import { streetIndex } from "../maps/search";
+import { useGuideAwake } from "./maps/useGuideAwake";
 import { useNavigation } from "./maps/useNavigation";
 import type { TravelMode } from "../maps/routing";
 import { speakAloud, stopSpeaking } from "../voice/tts";
-import { builderVersionOf, type Place } from "../maps/places";
+import { arrived, builderVersionOf, distanceM, type Place } from "../maps/places";
 
 /**
  * Mapas sin red: la pantalla. El mapa sale de un pack descargado (MBTiles
@@ -382,6 +383,9 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     // reabría, pagando la apertura en el momento de avisar.
     void speakAloud(said, undefined, { systemVoiceOnly: true });
   });
+  // N-10: la guía no se calla porque se apague la pantalla a mitad de camino.
+  const reached = !!(target && fix && arrived(distanceM(fix.latitude, fix.longitude, target.lat, target.lon), fix.accuracyM ?? null));
+  useGuideAwake(target !== null && !reached, fix);
   useEffect(() => () => stopSpeaking(), []);
   const compassUnsure = heading && (heading.accuracy === "unreliable" || heading.accuracy === "low");
 

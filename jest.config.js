@@ -34,6 +34,7 @@ module.exports = {
     "^expo-local-authentication$": "<rootDir>/jest-mocks/expo-local-authentication.js",
     "^expo-clipboard$": "<rootDir>/jest-mocks/expo-clipboard.js",
     "^expo-system-ui$": "<rootDir>/jest-mocks/expo-system-ui.js",
+    "^expo-keep-awake$": "<rootDir>/jest-mocks/expo-keep-awake.js",
     "^expo-modules-core(/.*)?$": "<rootDir>/jest-mocks/expo-modules-core.js",
   },
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
