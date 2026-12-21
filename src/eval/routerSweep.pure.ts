@@ -89,8 +89,12 @@ export const EXPECTED: Record<Family, readonly string[]> = {
   note: ["noteSave", "noteList", "noteRead", "noteSearch"],
   memoryQuestion: ["memory_query"],
   calc: ["calc"],
-  convert: ["convert"],
-  date: ["time", "weekday", "countdown"],
+  // ROMPER F2-3/F2-9 (TANDA C): la conversión imposible también es
+  // un acierto de la familia: responde el error honesto determinista.
+  convert: ["convert", "convertError"],
+  // ROMPER F2-8 (TANDA C): la hora de otra ciudad es acierto de la
+  // familia de fecha/hora: la responde la honestidad determinista.
+  date: ["time", "weekday", "countdown", "timeOtherCity"],
   // Conversación: lo correcto es NO actuar (chat o modelo).
   chat: ["chat", "model", "canned"],
   // 0.1.43 (paso 2): «contact» cubre llamar y SMS (contactRouter); la
@@ -332,10 +336,22 @@ const CONVERT = [
   ["en", "30 celsius to fahrenheit"],
   ["pt", "quantos quilômetros são 10 milhas"],
   ["pt", "converte 5 libras para kg"],
+  // ROMPER F2-3 (TANDA C): imposibles con forma de conversión.
+  ["es", "convierte -500 grados fahrenheit a celsius"],
+  ["es", "convierte 1000 metros a kg"],
+  ["en", "convert -10 kelvin to celsius"],
+  // ROMPER F2-9 (TANDA C): compuestas de la misma dimensión.
+  ["es", "convierte 5 pies 6 pulgadas a cm"],
+  ["es", "convierte 1 hora 30 minutos a minutos"],
+  ["en", "1 hour 30 minutes to minutes"],
 ] as const;
 
 const DATE = [
   ["es", "qué hora es"],
+  // ROMPER F2-8 (TANDA C): la hora de otra ciudad, honestidad.
+  ["es", "qué hora es en Tokio"],
+  ["en", "what time is it in London"],
+  ["pt", "que horas são em Nova York"],
   ["es", "qué día es hoy"],
   ["es", "qué día cae el 25 de diciembre"],
   ["es", "cuántos días faltan para navidad"],

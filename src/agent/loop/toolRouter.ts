@@ -27,7 +27,7 @@
 import { classifyPeelingCourtesy, isContentIntroducerTail, isPureCourtesy } from "./courtesy";
 import { mentionsTerm } from "./memoryEquiv";
 import { nextOccurrence } from "../memory/reminderRepeat";
-import { convertUnits } from "../tools/convert";
+import { convertUnits, ConvertError, convertErrorMessage, type ConvertErrorCode } from "../tools/convert";
 import {
   extractCalcAction,
   extractReminderAction,
@@ -37,6 +37,8 @@ import {
   parseReminderDateTime,
   reminderMissingText,
   stripDateWords,
+  takeDstNote,
+  type DstNote,
 } from "./actionRouter";
 import type { ReminderRepeat } from "../memory/reminderRepeat";
 import { extractImplicitFact, extractPeople, extractRememberFact } from "./rememberRouter";
@@ -59,6 +61,7 @@ export const TOOL_KINDS = [
   "calendarCreate",
   "calendarList",
   "convert",
+  "convertError",
   "countdown",
   "currencyInfo",
   "memoryForgetHelp",
@@ -87,6 +90,7 @@ export const TOOL_KINDS = [
   "reminderStarter",
   "reminderStarterFill",
   "time",
+  "timeOtherCity",
   "weekday",
 ] as const;
 
@@ -94,6 +98,14 @@ export type ToolKind = (typeof TOOL_KINDS)[number];
 
 export type ToolAction =
   | { kind: "time"; what: "time" | "date"; lang: RouterLang }
+  /** ROMPER F2-8 (2026-12-21): «qué hora es en Tokio» — sin conexión no
+   *  hay reloj mundial: la respuesta honesta sale del router, como la
+   *  de moneda. Un reloj mundial real sería función nueva, aparte. */
+  | { kind: "timeOtherCity"; city: string; lang: RouterLang }
+  /** ROMPER F2-3 (2026-12-21): la conversión tiene forma pero es
+   *  imposible o desconocida: el error honesto de convertUnits se
+   *  responde determinista, no se cae al modelo. */
+  | { kind: "convertError"; code: ConvertErrorCode; unit?: string; fromUnit?: string; toUnit?: string; lang: RouterLang }
   /** 0.1.41: «qué día cae el 25 de diciembre» → día de la semana, calculado. */
   | { kind: "weekday"; year: number; month: number; day: number; lang: RouterLang }
   | { kind: "noteSave"; title: string; body: string; lang: RouterLang }
@@ -108,7 +120,7 @@ export type ToolAction =
   | { kind: "reminderOfferCreate"; range: "today" | "tomorrow" | null; lang: RouterLang }
   | { kind: "reminderFill"; text: string; dueAt: string; lang: RouterLang; repeat?: ReminderRepeat | null }
   | { kind: "calendarList"; from: string; to: string; label: CalendarRange; lang: RouterLang; rangeText?: string }
-  | { kind: "calendarCreate"; title: string; start: string | null; end?: string | null; invalidWhen?: boolean; lang: RouterLang }
+  | { kind: "calendarCreate"; title: string; start: string | null; end?: string | null; invalidWhen?: boolean; dstNote?: DstNote; lang: RouterLang }
   | { kind: "nidoSend"; to: string; text: string | null; lang: RouterLang }
   | { kind: "nidoInbox"; lang: RouterLang }
   | { kind: "nidoCode"; lang: RouterLang }
@@ -177,6 +189,7 @@ export function settleSharedLang<T extends { lang: RouterLang }>(action: T, text
 export function toolForAction(a: ToolAction): string {
   switch (a.kind) {
     case "time":
+    case "timeOtherCity":
     case "weekday":
       return "device_time";
     case "noteSave":
@@ -188,6 +201,7 @@ export function toolForAction(a: ToolAction): string {
     case "noteRead":
       return "read_note";
     case "convert":
+    case "convertError":
       return "convert_units";
     case "calendarList":
       return "list_calendar_events";
@@ -609,6 +623,19 @@ const TIME_RULES: Array<{ re: RegExp; what: "time" | "date"; lang: RouterLang }>
   { re: /^(?:que dia [eé] hoje|qual [eé] a data(?: de hoje)?|que dia [eé] hoje\??)$/i, what: "date", lang: "pt" },
 ];
 
+// ROMPER F2-8 (2026-12-21): la hora de OTRA ciudad. No existe
+// herramienta de zona horaria y la ruta «time» solo cubre la hora
+// local: las 9 frases auditadas (3 ciudades × 3 idiomas) daban null
+// en las tres rutas y caían al modelo, que inventaba la hora. La
+// cura asentada es la honestidad determinista (como la de moneda):
+// sin conexión no se puede saber la hora de otro lugar. Un reloj
+// mundial real sería función nueva, decisión aparte del dueño.
+const TIME_CITY_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
+  { re: /^(?:qu[eé] hora es|qu[eé] horas son)(?: ahora)? en (.+)$/i, lang: "es" },
+  { re: /^(?:what time is it(?: now)?|what(?:'s| is) the time) in (.+)$/i, lang: "en" },
+  { re: /^que horas s[aã]o(?: agora)? em (.+)$/i, lang: "pt" },
+];
+
 // ------------------------------------------------- día de la semana
 
 // 0.1.41 (prueba física): «que dia cae el 25 de diciembre» caía al modelo,
@@ -843,6 +870,44 @@ function unitWord(raw: string): string {
   const w = raw.trim().toLowerCase().replace(/^(?:grad[oe]s?|degrees?|graus?)\s+/, "").replace(/[º°]/g, "");
   // «grades»/«grado» solos son la misma unidad que «grados».
   return /^grad[oe]s?$/.test(w) ? "grados" : w;
+}
+
+// ROMPER F2-9 (2026-12-21): las conversiones COMPUESTAS cotidianas
+// («5 pies 6 pulgadas a cm», «1 hora 30 minutos a minutos») daban
+// null en las tres lenguas y caían al modelo: el extractor solo
+// admitía un valor y un par de unidades. Aquí se acepta la suma de
+// dos términos de la MISMA dimensión y se convierte el total: la
+// acción sale como una conversión simple del total expresado en la
+// primera unidad (5 pies 6 pulgadas = 5,5 pies → cm). La temperatura
+// queda fuera: sus unidades llevan desplazamiento y no se suman.
+const COMPOUND_CONVERT_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
+  { re: new RegExp(`^(?:convierte|pasa|cu[aá]nto(?:s|as)? son|cu[aá]nto es)?\\s*${NUM}\\s*${UNIT}\\s+${NUM}\\s*${UNIT}\\s+(?:a|en)\\s+${UNIT}$`, "i"), lang: "es" },
+  { re: new RegExp(`^(?:convert|how much is|what is)?\\s*${NUM}\\s*${UNIT}\\s+${NUM}\\s*${UNIT}\\s+(?:to|in|into)\\s+${UNIT}$`, "i"), lang: "en" },
+  { re: new RegExp(`^(?:converte|converta|quanto(?:s|as)? s[aã]o)?\\s*${NUM}\\s*${UNIT}\\s+${NUM}\\s*${UNIT}\\s+(?:para|em)\\s+${UNIT}$`, "i"), lang: "pt" },
+];
+
+function compoundConvertAction(t: string): Extract<ToolAction, { kind: "convert" }> | null {
+  for (const { re, lang } of COMPOUND_CONVERT_RULES) {
+    const m = re.exec(t);
+    if (!m) continue;
+    if (isAmbiguousThousandsNumber(m[1]) || isAmbiguousThousandsNumber(m[3])) return null;
+    const v1 = Number(m[1].replace(",", "."));
+    const v2 = Number(m[3].replace(",", "."));
+    const u1 = unitWord(m[2]);
+    const u2 = unitWord(m[4]);
+    const to = unitWord(m[5]);
+    try {
+      // El segundo término se expresa en la primera unidad y se suma;
+      // convertUnits valida unidades y que la dimensión sea la misma.
+      const second = convertUnits(v2, u2, u1);
+      if (second.category === "temperature") return null;
+      convertUnits(v1 + second.value, u1, to); // valida el destino
+      return { kind: "convert", value: v1 + second.value, from: u1, to, lang };
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 /**
@@ -1313,6 +1378,12 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
   const t = clean(userText ?? "");
   if (!t || t.length > 600) return null;
 
+  // ROMPER F2-8: la hora de otra ciudad se cobra ANTES que la local:
+  // su respuesta es la honestidad determinista, no el modelo.
+  for (const { re, lang } of TIME_CITY_RULES) {
+    const mCity = re.exec(t);
+    if (mCity) return { kind: "timeOtherCity", city: mCity[1].trim(), lang };
+  }
   for (const { re, what, lang } of TIME_RULES) if (re.test(t)) return { kind: "time", what, lang };
   const weekday = weekdayAction(t, now);
   if (weekday) return weekday;
@@ -1456,11 +1527,18 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     }
     break;
   }
+  // ROMPER F2-9: la compuesta válida también es conversión a efectos
+  // de la moneda («libras» como peso, no como divisa).
+  if (!isConversion && compoundConvertAction(t)) isConversion = true;
   if (!isConversion) {
     for (const { re, lang } of CURRENCY_RULES) {
       if (re.test(t)) return { kind: "currencyInfo", lang };
     }
   }
+
+  // ROMPER F2-9: la compuesta se cobra antes que la simple.
+  const compound = compoundConvertAction(t);
+  if (compound) return compound;
 
   for (const { re, lang, inv } of CONVERT_RULES) {
     const m = re.exec(t);
@@ -1476,7 +1554,21 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     try {
       convertUnits(value, from, to); // valida unidades y categoría
       return { kind: "convert", value, from, to, lang };
-    } catch {
+    } catch (e) {
+      // ROMPER F2-3: el error honesto de conversión se responde como
+      // acción determinista (debajo del cero absoluto, categorías
+      // distintas, unidad desconocida); antes el catch lo tragaba y
+      // la frase caía al modelo, que podía «convertir» lo imposible.
+      if (e instanceof ConvertError) {
+        return {
+          kind: "convertError",
+          code: e.code,
+          unit: e.detail.unit,
+          fromUnit: e.detail.from,
+          toUnit: e.detail.to,
+          lang,
+        };
+      }
       return null;
     }
   }
@@ -1630,8 +1722,12 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
         end = e.toISOString();
       }
     }
+    // ROMPER F2-6: la nota del hueco/solape de DST viaja con el evento.
+    const dstNote = start && startFixed === start ? (takeDstNote(start) ?? undefined) : undefined;
     if (startFixed !== start) return end ? { kind: "calendarCreate", title, start: startFixed, end, lang } : { kind: "calendarCreate", title, start: startFixed, lang };
-    return end ? { kind: "calendarCreate", title, start, end, lang } : { kind: "calendarCreate", title, start, lang };
+    return end
+      ? { kind: "calendarCreate", title, start, end, dstNote, lang }
+      : { kind: "calendarCreate", title, start, dstNote, lang };
   }
 
   for (const { re, lang } of OPEN_LINK_RE) {
@@ -1665,6 +1761,9 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
 
 type Key =
   | "timeNow"
+  | "timeOtherCity"
+  | "dstGapNote"
+  | "dstOverlapNote"
   | "dateToday"
   | "weekdayOf"
   | "noteSaved"
@@ -1929,6 +2028,24 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     pt: " Também criei um lembrete para essa data.",
   },
   timeNow: { es: "Son las {{time}} ({{day}}).", en: "It's {{time}} ({{day}}).", pt: "São {{time}} ({{day}})." },
+  // ROMPER F2-8: la hora de otra ciudad no se inventa: sin conexión
+  // solo se sabe la de aquí.
+  timeOtherCity: {
+    es: "No puedo saber la hora de {{city}}: sin conexión solo sé la hora de aquí, la de este teléfono.",
+    en: "I can't know the time in {{city}}: offline I only know the local time, the one on this phone.",
+    pt: "Não consigo saber as horas de {{city}}: sem conexão só sei a hora daqui, a deste telefone.",
+  },
+  // ROMPER F2-6: avisos del hueco y del solape del cambio de horario.
+  dstGapNote: {
+    es: " Ojo: las {{requested}} no existen ese día por el cambio de horario; quedó a las {{actual}}.",
+    en: " Note: {{requested}} doesn't exist that day because of the clock change; it was set to {{actual}}.",
+    pt: " Atenção: as {{requested}} não existem nesse dia pela mudança de horário; ficou às {{actual}}.",
+  },
+  dstOverlapNote: {
+    es: " Ojo: las {{requested}} se repiten ese día por el cambio de horario; tomé la primera vez que ocurren.",
+    en: " Note: {{requested}} happens twice that day because of the clock change; I took the first one.",
+    pt: " Atenção: as {{requested}} se repetem nesse dia pela mudança de horário; peguei a primeira vez.",
+  },
   dateToday: { es: "Hoy es {{day}} de {{year}}.", en: "Today is {{day}}, {{year}}.", pt: "Hoje é {{day}} de {{year}}." },
   weekdayOf: {
     es: "El {{date}} de {{year}} cae en {{weekday}}.",
@@ -2728,6 +2845,13 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
           : say(routerMessage("dateToday", lang, { day: formatDay(now, lang), year: String(now.getFullYear()) }));
       }
 
+      case "timeOtherCity": {
+        // ROMPER F2-8: sin herramienta de zonas horarias ni red, la
+        // respuesta honesta ES la función (como currencyInfo).
+        uses.push({ name: "device_time", result: "Hora de otra ciudad: sin zona horaria offline; respuesta honesta." });
+        return say(routerMessage("timeOtherCity", lang, { city: action.city }));
+      }
+
       case "weekday": {
         const d = new Date(action.year, action.month - 1, action.day);
         const date =
@@ -3048,6 +3172,19 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         return out.ok ? say(out.text) : failure(out);
       }
 
+      case "convertError": {
+        // ROMPER F2-3: el error honesto de convertUnits, con la misma
+        // redacción del handler (convertErrorMessage), sin despachar
+        // la herramienta ni caer al modelo.
+        uses.push({ name: "convert_units", result: "Conversión imposible: respuesta honesta determinista." });
+        const err = new ConvertError("", action.code, {
+          unit: action.unit,
+          from: action.fromUnit,
+          to: action.toUnit,
+        });
+        return say(convertErrorMessage(err, lang));
+      }
+
       case "calendarList": {
         const out = await run("list_calendar_events", { from: action.from, to: action.to });
         if (out.status !== "executed") return failure(out);
@@ -3070,7 +3207,14 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
             : lang === "pt"
               ? ` para ${formatDay(d, lang)} às ${formatTime(d, lang)}`
               : ` para el ${formatDay(d, lang)} a las ${formatTime(d, lang)}`;
-        return say(routerMessage("calCreated", lang, { title: action.title, when }));
+        // ROMPER F2-6: el hueco/solape de DST se avisa con la hora real.
+        const dstNote = action.dstNote
+          ? routerMessage(action.dstNote.kind === "gap" ? "dstGapNote" : "dstOverlapNote", lang, {
+              requested: action.dstNote.requested,
+              actual: action.dstNote.actual,
+            })
+          : "";
+        return say(routerMessage("calCreated", lang, { title: action.title, when }) + dstNote);
       }
 
       case "nidoSendNoContact":

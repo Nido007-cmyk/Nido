@@ -194,3 +194,43 @@ export function convertUnits(
   }
   return { value: toDef.fromBase(base), category: fromDef.category, from: fromKey, to: toKey };
 }
+
+export type ConvertLang = "es" | "en" | "pt";
+
+/**
+ * ROMPER F2-3 (2026-12-21): el texto honesto de un error de conversión,
+ * en la lengua de quien pregunta. Es la ÚNICA redacción de ese error:
+ * la usa el handler de la herramienta y la vía determinista del
+ * router (que antes tragaba el error y caía al modelo, capaz de
+ * «convertir» lo físicamente imposible).
+ */
+export function convertErrorMessage(e: ConvertError, lang: ConvertLang): string {
+  const prefix =
+    lang === "en" ? "I couldn't convert that" : lang === "pt" ? "Não consegui converter isso" : "No pude convertir eso";
+  const d = e.detail;
+  const why =
+    e.code === "belowAbsoluteZero"
+      ? lang === "en"
+        ? "it is below absolute zero (−273.15 °C); that temperature doesn't exist"
+        : lang === "pt"
+          ? "está abaixo do zero absoluto (−273,15 °C); essa temperatura não existe"
+          : "está por debajo del cero absoluto (−273,15 °C); esa temperatura no existe"
+      : e.code === "unknownUnit"
+        ? lang === "en"
+          ? `I don't know the unit “${d.unit}”. Valid: ${validUnits().join(", ")}`
+          : lang === "pt"
+            ? `não conheço a unidade «${d.unit}». Válidas: ${validUnits().join(", ")}`
+            : `no conozco la unidad «${d.unit}». Válidas: ${validUnits().join(", ")}`
+        : e.code === "mismatch"
+          ? lang === "en"
+            ? `${d.from} and ${d.to} measure different things`
+            : lang === "pt"
+              ? `${d.from} e ${d.to} medem coisas diferentes`
+              : `${d.from} y ${d.to} miden cosas distintas`
+          : lang === "en"
+            ? "the value isn't a number"
+            : lang === "pt"
+              ? "o valor não é um número"
+              : "el valor no es un número";
+  return `${prefix}: ${why}.`;
+}
