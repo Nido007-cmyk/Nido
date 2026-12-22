@@ -132,19 +132,21 @@ describe("buildNotices", () => {
 });
 
 describe("0.1.55 (P-10): código nativo del repo y librerías Android", () => {
-  it("mlkem-native va con su licencia del repo, y el markdown explica dónde está la lista de Gradle", () => {
+  it("mlkem-native y mldsa-native van con su licencia del repo, y el markdown explica dónde está la lista de Gradle", () => {
     const native = NATIVE_COMPONENTS.map((c) => ({
       ...c,
       licenseText: readFileSync(new URL(`../../${c.licenseFile}`, import.meta.url), "utf8"),
     }));
     const n = buildNotices(productionPackages(lock), () => [], { native });
-    const ml = n.native.find((c) => c.name === "mlkem-native");
-    expect(ml).toMatchObject({ version: "2.0.0", license: "Apache-2.0 OR ISC OR MIT" });
-    expect(ml.licenseText).toBeUndefined();
-    expect(n.texts[ml.text]).toMatch(/Apache-2\.0 license OR the ISC license OR the MIT license/);
     const md = renderMarkdown(n);
-    expect(md).toMatch(/\| mlkem-native \| 2\.0\.0 \| Apache-2\.0 OR ISC OR MIT \|/);
-    expect(md).toMatch(/### mlkem-native@2\.0\.0 — modules\/nido-p2p/);
+    for (const [name, version] of [["mlkem-native", "2.0.0"], ["mldsa-native", "2.1.0"]]) {
+      const ml = n.native.find((c) => c.name === name);
+      expect(ml).toMatchObject({ version, license: "Apache-2.0 OR ISC OR MIT" });
+      expect(ml.licenseText).toBeUndefined();
+      expect(n.texts[ml.text]).toMatch(/Apache-2\.0 license OR\s+the ISC license OR\s+the MIT license/);
+      expect(md).toContain(`| ${name} | ${version} | Apache-2.0 OR ISC OR MIT |`);
+      expect(md).toContain(`### ${name}@${version} — modules/nido-p2p`);
+    }
     expect(md).toMatch(/android-runtime-dependencies\.txt/);
     expect(md).not.toMatch(/are not listed here yet/);
   });

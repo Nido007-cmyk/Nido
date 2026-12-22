@@ -138,14 +138,15 @@ const SUITES = [
   },
   {
     // H-M6: la glue PQC (el códec hex de NidoPqcHex y el contrato
-    // null de NidoPqc sin la librería nativa). Los vectores del KEM
-    // se contraprueban contra el C en pqc.yml, no aquí. NidoPqc.kt
-    // compila en JVM: su available se inicializa en try/catch y
+    // null de NidoPqc y NidoPqSig sin la librería nativa). Los
+    // vectores, y las dos con su librería de verdad, van en pqc.yml.
+    // Compilan en JVM: su available se inicializa en try/catch y
     // queda false sin la .so, que es el estado que se fija.
     name: "check-pqc",
     sources: [
       "modules/nido-p2p/android/src/main/java/expo/modules/nidop2p/NidoPqcHex.kt",
       "modules/nido-p2p/android/src/main/java/expo/modules/nidop2p/NidoPqc.kt",
+      "modules/nido-p2p/android/src/main/java/expo/modules/nidop2p/NidoPqSig.kt",
       "modules/nido-p2p/jvm-check/NidoPqcCheck.kt",
     ],
     main: "expo.modules.nidop2p.NidoPqcCheckKt",

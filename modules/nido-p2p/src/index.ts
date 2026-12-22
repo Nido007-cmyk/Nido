@@ -75,6 +75,11 @@ interface NidoP2PNativeModule {
   mlkemKeypair?(coinsHex: string): string | null;
   mlkemEncaps?(pkHex: string, mHex: string): string | null;
   mlkemDecaps?(ctHex: string, skHex: string): string | null;
+  /** ML-DSA-65 nativo (mldsa-native). Solo entra la semilla, nunca la clave desplegada. */
+  mldsaAvailable?(): boolean;
+  mldsaPublicKey?(seedHex: string): string | null;
+  mldsaSign?(seedHex: string, ctxHex: string, msgHex: string, rndHex: string): string | null;
+  mldsaVerify?(pkHex: string, ctxHex: string, msgHex: string, sigHex: string): boolean;
 }
 
 const native = requireNativeModule<NidoP2PNativeModule>("NidoP2P");
@@ -232,6 +237,35 @@ export const mlkemNative: {
       keypair: (c: string) => native.mlkemKeypair!(c),
       encaps: (pk: string, m: string) => native.mlkemEncaps!(pk, m),
       decaps: (ct: string, sk: string) => native.mlkemDecaps!(ct, sk),
+    };
+  } catch {
+    return null;
+  }
+})();
+
+/**
+ * ML-DSA-65 nativo. null si este build no lo trae. src/p2p/pqSig.ts lo pasa
+ * por respuestas conocidas antes de usarlo.
+ */
+export const mldsaNative: {
+  publicKey(seedHex: string): string | null;
+  sign(seedHex: string, ctxHex: string, msgHex: string, rndHex: string): string | null;
+  verify(pkHex: string, ctxHex: string, msgHex: string, sigHex: string): boolean;
+} | null = (() => {
+  try {
+    if (
+      typeof native.mldsaAvailable !== "function" ||
+      typeof native.mldsaPublicKey !== "function" ||
+      typeof native.mldsaSign !== "function" ||
+      typeof native.mldsaVerify !== "function" ||
+      !native.mldsaAvailable()
+    ) {
+      return null;
+    }
+    return {
+      publicKey: (s: string) => native.mldsaPublicKey!(s),
+      sign: (s: string, c: string, m: string, r: string) => native.mldsaSign!(s, c, m, r),
+      verify: (pk: string, c: string, m: string, sig: string) => native.mldsaVerify!(pk, c, m, sig),
     };
   } catch {
     return null;

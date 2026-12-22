@@ -7,8 +7,8 @@ package expo.modules.nidop2p
 
 /**
  * Batería JVM de la glue PQC (H-M6): el códec hex de NidoPqcHex
- * y el contrato null de NidoPqc sin la librería nativa. Los
- * vectores del KEM no viven aquí (ya se contraprueban contra
+ * y el contrato null de NidoPqc y NidoPqSig sin la librería
+ * nativa. Los vectores no viven aquí (se contraprueban contra
  * el C en pqc.yml); lo que se fija es lo que separa a la capa
  * TS de esos bytes: un hex malformado devuelve null, nunca
  * bytes inventados, y sin la .so las tres operaciones
@@ -69,6 +69,11 @@ fun main() {
   check("keypair sin librería → null", NidoPqc.keypair("ab".repeat(64)) == null)
   check("encaps sin librería → null", NidoPqc.encaps("ab".repeat(1184), "cd".repeat(32)) == null)
   check("decaps sin librería → null", NidoPqc.decaps("ab".repeat(1088), "cd".repeat(2400)) == null)
+  val s = "ab".repeat(32)
+  check("ML-DSA sin librería: available === false", !NidoPqSig.available)
+  check("clave pública sin librería → null", NidoPqSig.publicKey(s) == null)
+  check("firmar sin librería → null", NidoPqSig.sign(s, "01", "02", s) == null)
+  check("comprobar sin librería → no", !NidoPqSig.verify("ab".repeat(1952), "01", "02", "cd".repeat(3309)))
 
   if (failures == 0) println("check-pqc: PASS ($checks comprobaciones)")
   else println("check-pqc: FAIL ($failures de $checks)")

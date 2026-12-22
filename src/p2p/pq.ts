@@ -13,10 +13,11 @@
  * sin auditoría independiente) queda solo como respaldo: en tests y si el
  * build no trae la parte nativa.
  *
- * Antes de usar la nativa, se comprueba UNA vez que da exactamente los mismos
- * bytes que la JS (clave, cifrado, secreto y rechazo implícito) con valores
- * fijos y con valores al azar. Si algo no coincide, se usa la JS: nunca se
- * rompe la compatibilidad con el otro teléfono.
+ * Antes de usar la nativa, se comprueba UNA vez que da exactamente los bytes
+ * que da la JS (clave, cifrado, secreto y rechazo implícito) con valores
+ * fijos, y que se entiende consigo misma con valores al azar. Si algo no
+ * coincide, se usa la JS: nunca se rompe la compatibilidad con el otro
+ * teléfono.
  *
  * La aleatoriedad la pone NIDO (nacl.randomBytes, la misma fuente segura del
  * resto del P2P): nunca dependemos del generador interno de ninguna de las
@@ -26,7 +27,7 @@
  * secreto compartido 32 B.
  */
 import { ml_kem768 } from "@noble/post-quantum/ml-kem.js";
-import { fromHex, randomNonce, toHex } from "./crypto";
+import { fromHex, randomNonce, sha512, toHex } from "./crypto";
 
 export const KEM_PUBLIC_KEY_BYTES = 1184;
 export const KEM_SECRET_KEY_BYTES = 2400;
@@ -88,31 +89,40 @@ export function nativeKemImpl(n: NativeMlkem): KemImpl {
 
 const eq = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && toHex(a) === toHex(b);
 
+/** SHA-512 de lo que dan los valores fijos: clave pública y secreta, cifrado, secreto y rechazo implícito. */
+export const KEM_KNOWN_SHA512 =
+  "ac332848dc4f59c2ac586fe3bc12359f0814b5dda81302836eec7df8756fae10d50d1ee20a462f28027709d0e8702bda51c4ce41ad4374cd916d06e319f7bf36";
+
 /**
- * ¿`candidate` da exactamente los mismos bytes que la JS? Con una semilla fija
- * y otra al azar: clave pública y secreta, cifrado, secreto, desencapsulado y
- * el rechazo implícito de un cifrado alterado. Nunca lanza.
+ * ¿`candidate` da exactamente los mismos bytes que la JS? Con valores fijos se
+ * compara con su respuesta conocida (repetir la cuenta en JS costaba décimas
+ * de segundo en la primera conexión), y con valores al azar tiene que
+ * entenderse consigo misma. Que las dos coincidan con cualquier valor lo
+ * comprueba la CI (pqc.yml). Nunca lanza.
  */
 export function kemImplMatchesReference(candidate: KemImpl): boolean {
   try {
-    const fixedSeed = new Uint8Array(64).map((_, i) => (i * 7 + 1) & 0xff);
-    const fixedM = new Uint8Array(32).map((_, i) => (i * 13 + 5) & 0xff);
-    for (const [seed, m] of [
-      [fixedSeed, fixedM],
-      [randomNonce(64), randomNonce(32)],
-    ] as const) {
-      const a = candidate.keygen(seed);
-      const b = jsImpl.keygen(seed);
-      if (!eq(a.publicKey, b.publicKey) || !eq(a.secretKey, b.secretKey)) return false;
-      const ea = candidate.encapsulate(b.publicKey, m);
-      const eb = jsImpl.encapsulate(b.publicKey, m);
-      if (!eq(ea.cipherText, eb.cipherText) || !eq(ea.sharedSecret, eb.sharedSecret)) return false;
-      if (!eq(candidate.decapsulate(eb.cipherText, b.secretKey), eb.sharedSecret)) return false;
-      const bad = eb.cipherText.slice();
+    const run = (seed: Uint8Array, m: Uint8Array) => {
+      const kp = candidate.keygen(seed);
+      const e = candidate.encapsulate(kp.publicKey, m);
+      const same = eq(candidate.decapsulate(e.cipherText, kp.secretKey), e.sharedSecret);
+      const bad = e.cipherText.slice();
       bad[0] ^= 1;
-      if (!eq(candidate.decapsulate(bad, b.secretKey), jsImpl.decapsulate(bad, b.secretKey))) return false;
+      const rejected = candidate.decapsulate(bad, kp.secretKey);
+      return { all: [kp.publicKey, kp.secretKey, e.cipherText, e.sharedSecret, rejected], ok: same && !eq(rejected, e.sharedSecret) };
+    };
+    const fixed = run(
+      new Uint8Array(64).map((_, i) => (i * 7 + 1) & 0xff),
+      new Uint8Array(32).map((_, i) => (i * 13 + 5) & 0xff),
+    );
+    const bytes = new Uint8Array(fixed.all.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of fixed.all) {
+      bytes.set(p, at);
+      at += p.length;
     }
-    return true;
+    if (!fixed.ok || toHex(sha512(bytes)) !== KEM_KNOWN_SHA512) return false;
+    return run(randomNonce(64), randomNonce(32)).ok;
   } catch {
     return false;
   }
