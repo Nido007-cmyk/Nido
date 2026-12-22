@@ -1,4 +1,4 @@
-# w5-052913
+# w6-053018
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -118,10 +118,10 @@ def sube(orden):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-foto(); print('\n'.join(textos(hasta=1900,ancho=330))); desliza(1300,500); foto(); print('---'); print('\n'.join(textos(hasta=1900,ancho=330)[-12:]))
-toca('Leer las guías',espera=3); foto()
-toca('Alergia grave (anafilaxia)',espera=3); foto(); atras(2); atras(2); print('--- tras volver:',textos(hasta=1900)[:2])
+toca('Qwen2.5 0.5B',parte=True); toca('Iniciar descarga',espera=4); foto(); print('\n'.join(textos(hasta=1900,ancho=330)))
+time.sleep(12); foto(); print('---'); print('\n'.join(textos(hasta=1900,ancho=330)))
+toca('Emergencia',espera=3); foto(); atras(2)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('w5-052913')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('w6-053018')" 2>&1 | tail -3
