@@ -1310,12 +1310,13 @@ export async function runChatSend(override: { text: string; draft: string } | un
           const onFitted = (fitted: RetrievedChunk[]): void => {
             fittedChunks = fitted;
           };
+          const absent = noSources && (await (await import("../../rag/essentialsLookup")).noSourcesNote(query, uiLang));
           const directMessages = useChatTemplate
-            ? assembleChatMessages(query, c, systemPrompt, history, styleReminder, noSources, budget, onFitted)
+            ? assembleChatMessages(query, c, systemPrompt, history, styleReminder, absent, budget, onFitted)
             : undefined;
           const directPrompt = useChatTemplate
             ? undefined
-            : assemblePrompt(query, c, systemPrompt, history, styleReminder, noSources, budget, onFitted);
+            : assemblePrompt(query, c, systemPrompt, history, styleReminder, absent, budget, onFitted);
           const promptText = useChatTemplate ? directMessages!.map((m) => m.content).join("\n") : directPrompt!;
           // R-01: suelo de generación degradable — si tras el recorte el
           // prompt no deja 512 tokens, el suelo baja por peldaños
@@ -1374,7 +1375,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
           try {
             await requireChatModel();
             const result = await runAdaptiveChat(
-              { query, systemPrompt, styleReminder, history },
+              { query, systemPrompt, styleReminder, history, uiLang },
               maxTokens,
               {
                 onToken,

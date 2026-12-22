@@ -7,7 +7,7 @@
 /** Lo que define.ts necesita de la base: buscar un tema por su nombre. */
 import { getDb } from "./db";
 import { ESSENTIALS_DATE, type EssentialsLang } from "./essentials";
-import type { DefineDeps, LibraryTopic } from "../agent/instant/define";
+import { absentNote, type DefineDeps, type LibraryTopic } from "../agent/instant/define";
 
 const phrase = (words: readonly string[]): string => words.map((w) => `"${w.replace(/"/g, "")}"`).join(" AND ");
 
@@ -19,6 +19,21 @@ async function topics(words: string[], lang: EssentialsLang): Promise<LibraryTop
     [`title : (${phrase(words)})`, `wiki-${lang}-Q%`],
   );
   return rows.map((r) => ({ id: r.chunk_id, title: r.title, names: r.names.split("\n"), body: r.body }));
+}
+
+async function known(word: string, lang: EssentialsLang): Promise<boolean> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ n: number }>(
+    `SELECT 1 AS n FROM chunks_fts WHERE chunks_fts MATCH ? AND (chunk_id LIKE ? OR chunk_id NOT LIKE 'wiki-%') LIMIT 1`,
+    [phrase([word]), `wiki-${lang}-Q%`],
+  );
+  return !!row;
+}
+
+async function names(lang: EssentialsLang): ReturnType<DefineDeps["names"]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ chunk_id: string; title: string }>("SELECT chunk_id, title FROM chunks_fts WHERE chunk_id LIKE ?", [`wiki-${lang}-Q%`]);
+  return rows.map((r) => ({ id: r.chunk_id, title: r.title.split("\n")[0], names: r.title.split("\n") }));
 }
 
 async function inOwnDocuments(words: string[]): Promise<boolean> {
@@ -41,4 +56,14 @@ async function guideTitles(lang: EssentialsLang): Promise<string[]> {
   return out;
 }
 
-export const defineDeps: DefineDeps = { topics, inOwnDocuments, guideTitles, date: ESSENTIALS_DATE };
+export const defineDeps: DefineDeps = { topics, known, names, inOwnDocuments, guideTitles, date: ESSENTIALS_DATE };
+
+/** Sin ninguna fuente: el aviso con el nombre que la biblioteca no trae, o `true` a secas si no hay un nombre que señalar. */
+export async function noSourcesNote(query: string, uiLang: EssentialsLang): Promise<string | true> {
+  try {
+    return (await absentNote(query, uiLang, defineDeps)) ?? true;
+  } catch (e) {
+    console.warn("[essentialsLookup]", e instanceof Error ? e.message : String(e));
+    return true;
+  }
+}

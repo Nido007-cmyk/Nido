@@ -14,6 +14,7 @@
  * de sus otros nombres. «¿Qué es lo que más duele de la inflación?» no es una
  * definición: la contesta el modelo con sus fuentes.
  */
+import { allowed, typos } from "./spelling";
 import { LANGS, plain, strip, tr, type Lang } from "./text";
 
 const ART = {
@@ -51,6 +52,9 @@ const ASK: Record<Lang, RegExp[]> = {
 
 const FEELING =
   /^(?:miedo|dolor|amor|tristeza|soledad|ansiedad|depresion|panico|estres|duelo|muerte|suicidio|insomnio|enojo|ira|verguenza|culpa|fear|pain|love|sadness|loneliness|anxiety|depression|panic|stress|grief|death|suicide|insomnia|anger|shame|guilt|medo|dor|solidao|ansiedade|depressao|luto|morte|insonia|raiva|vergonha)$/;
+
+/** «Mi dentista», «your number»: eso no lo tendría ninguna biblioteca. */
+const PERSONAL = /\b(?:mi|mis|tu|tus|su|sus|yo|nuestr[oa]s?|my|your|you|his|her|our|their|meus?|minhas?|seus?|suas?|voce|noss[oa]s?)\b/;
 
 export interface Definition {
   /** El tema, plegado. */
@@ -106,6 +110,10 @@ export interface DefineDeps {
   topics: (words: string[], lang: Lang) => Promise<LibraryTopic[]>;
   /** ¿Hablan de esto los documentos de la persona? Entonces contesta el modelo con ellos. */
   inOwnDocuments: (words: string[]) => Promise<boolean>;
+  /** ¿Aparece esta palabra en algún texto de ese idioma, o en los documentos de la persona? */
+  known: (word: string, lang: Lang) => Promise<boolean>;
+  /** Todos los temas de ese idioma con sus nombres. */
+  names: (lang: Lang) => Promise<Array<Omit<LibraryTopic, "body">>>;
   /** Las guías de NIDO en ese idioma. */
   guideTitles: (lang: Lang) => Promise<string[]>;
   /** Cuándo se tomaron los textos. */
@@ -144,6 +152,50 @@ function closeness(t: LibraryTopic, topic: string): number {
 interface Hit {
   t: LibraryTopic;
   near: number;
+  /** El nombre venía con una errata. */
+  misspelled?: boolean;
+}
+
+/** Las palabras del tema que ningún texto de ese idioma trae: una errata, o algo que no está. */
+async function unknownWords(topic: string, lang: Lang, deps: DefineDeps): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (const w of new Set(topic.split(" "))) if (w.length > 3 && !/\d/.test(w) && !(await deps.known(w, lang))) out.add(w);
+  return out;
+}
+
+/**
+ * «Frida Khalo», «fotocintesis»: el único tema que se llama así salvo erratas.
+ * Solo se perdona en las palabras que no salen en ningún texto: «casa» no es
+ * una errata de «caza». Si dos temas quedan igual de cerca, ninguno.
+ */
+async function misspelled(topic: string, unknown: ReadonlySet<string>, lang: Lang, deps: DefineDeps): Promise<Hit | null> {
+  const typed = topic.split(" ");
+  let best = Infinity;
+  let winners = new Map<string, string>();
+  for (const t of await deps.names(lang))
+    for (const raw of t.names) {
+      if (Math.abs(raw.length - topic.length) > 3) continue;
+      const n = foldName(raw);
+      const real = n.split(" ");
+      const cost =
+        real.length !== typed.length
+          ? n.replace(/ /g, "") === topic.replace(/ /g, "") ? 0 : Infinity
+          : typed.reduce((sum, w, i) => {
+              if (w === real[i]) return sum;
+              if (!unknown.has(w) || sum === Infinity) return Infinity;
+              const k = allowed(w);
+              const c = typos(w, real[i], k, typed.length > 1 || w.length > 6);
+              return c > k ? Infinity : sum + c;
+            }, 0);
+      if (cost > best || cost === Infinity) continue;
+      if (cost < best) winners = new Map();
+      best = cost;
+      winners.set(t.id, n);
+    }
+  if (winners.size !== 1) return null;
+  const [[id, name]] = winners;
+  const t = (await deps.topics(name.split(" "), lang)).find((x) => x.id === id);
+  return t ? { t, near: 2, misspelled: best > 0 } : null;
 }
 
 /** Los temas que se llaman así. Si se pregunta «quién», una persona: «¿quién fue Juárez?» no es la ciudad. */
@@ -157,6 +209,12 @@ async function find(topic: string, lang: Lang, who: boolean, deps: DefineDeps): 
     if (hits.length > 0) break;
   }
   hits.sort((a, b) => a.near - b.near || a.t.title.length - b.t.title.length);
+  if (hits.length === 0) {
+    const unknown = await unknownWords(topic, lang, deps);
+    // Sin palabras raras solo puede faltar o sobrar un espacio: «Leonardo Davinci».
+    const meant = unknown.size > 0 || topic.includes(" ") ? await misspelled(topic, unknown, lang, deps) : null;
+    if (meant) hits = [meant];
+  }
   if (!who) return hits;
   const people = hits.filter((h) => life(h.t.body, lang) !== null);
   if (people.length > 0) return people;
@@ -186,8 +244,9 @@ export async function define(query: string, uiLang: Lang, deps: DefineDeps): Pro
   // A secas, solo el nombre de verdad: «sal» puede ser una orden a medias.
   if (q.bare && hits[0].near === 2) return null;
   if (await deps.inOwnDocuments(q.topic.split(" "))) return null;
-  const [{ t: best, near }] = hits;
-  const out = [best.body];
+  const [{ t: best, near, misspelled: guessed }] = hits;
+  const called = best.title.replace(/\s*\([^)]*\)$/, "");
+  const out = [guessed ? `${tr(q.lang, `Creo que preguntas por ${called}.`, `I think you mean ${called}.`, `Acho que você quer saber de ${called}.`)}\n\n${best.body}` : best.body];
   // «Mercurio»: el planeta y el elemento se llaman igual.
   const others = hits.slice(1).filter((h) => h.near <= Math.max(1, near) && foldName(h.t.title) === foldName(best.title));
   if (others.length > 0) {
@@ -198,7 +257,35 @@ export async function define(query: string, uiLang: Lang, deps: DefineDeps): Pro
   const guide = (await deps.guideTitles(q.lang).catch(() => [] as string[])).find((g) => q.topic.length >= 4 && ` ${foldName(g)} `.includes(` ${q.topic} `));
   if (guide) out.push(tr(q.lang, `NIDO tiene además una guía con lo que hay que hacer: «${guide}», en Biblioteca.`, `NIDO also has a guide on what to do: “${guide}”, in Library.`, `O NIDO também tem um guia com o que fazer: «${guide}», em Biblioteca.`));
   out.push(source(q.lang, deps.date, best.title));
-  return { text: out.join("\n\n"), title: best.title.replace(/\s*\([^)]*\)$/, ""), lang: q.lang };
+  return { text: out.join("\n\n"), title: called, lang: q.lang };
+}
+
+/**
+ * Lo que se le dice al modelo, pegado a la pregunta, cuando preguntan por algo
+ * de lo que la biblioteca no trae ni el nombre. Un modelo pequeño contesta con
+ * seguridad quién fue alguien que no existe; con el nombre delante, casi nunca.
+ * Idea y medida de BOAR (rferrari/boar-app, MIT).
+ */
+export async function absentNote(query: string, uiLang: Lang, deps: DefineDeps): Promise<string | null> {
+  for (const { topic, lang, bare } of [...lifeSubjects(query, uiLang), ...readDefinition(query, uiLang)]) {
+    if (bare || topic.split(" ").length > 4 || PERSONAL.test(topic) || (await unknownWords(topic, lang, deps)).size === 0) continue;
+    const name = asWritten(query, topic);
+    return tr(
+      lang,
+      `La biblioteca de NIDO no tiene nada sobre «${name}»: puede que no exista o que esté mal escrito. Si no lo sabes con certeza, di que no lo sabes. No inventes nombres, números ni fechas.`,
+      `NIDO's library has nothing on “${name}”: it may not exist, or be misspelled. If you don't know it for certain, say you don't know. Never invent names, numbers or dates.`,
+      `A biblioteca do NIDO não tem nada sobre «${name}»: pode não existir ou estar escrito errado. Se não souber com certeza, diga que não sabe. Não invente nomes, números nem datas.`,
+    );
+  }
+  return null;
+}
+
+/** El tema con las letras de la pregunta: «Zorbinho Kastrelli», no «zorbinho kastrelli». */
+function asWritten(query: string, topic: string): string {
+  const words = query.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const n = topic.split(" ").length;
+  for (let i = 0; i + n <= words.length; i++) if (foldName(words.slice(i, i + n).join(" ")) === topic) return words.slice(i, i + n).join(" ");
+  return topic;
 }
 
 // ───────────────────────── cuándo y dónde nació ─────────────────────────
@@ -290,6 +377,18 @@ function parseDate(s: string, lang: Lang): { y: number; m: number; d: number } |
   const m = MONTHS[lang].findIndex((n) => new RegExp(`(?<!\\p{L})${n}(?!\\p{L})`, "iu").test(s));
   const nums = (s.match(/\d+/g) ?? []).map(Number);
   return m < 0 || nums.length < 2 ? null : { d: nums[0], m, y: nums[1] };
+}
+
+/** De quién se preguntan las fechas. */
+function lifeSubjects(query: string, uiLang: Lang): Definition[] {
+  const p = plain((query ?? "").trim());
+  if (p.length > 90) return [];
+  for (const lang of [uiLang, ...LANGS.filter((l) => l !== uiLang)])
+    for (const [, re] of LIFE[lang]) {
+      const who = re.exec(strip(p, lang))?.[1];
+      if (who) return [{ topic: foldName(who), lang, bare: false, who: true }];
+    }
+  return [];
 }
 
 /** «¿Cuándo nació Frida Kahlo?», «¿qué edad tiene Messi?», con las fechas de su artículo. */

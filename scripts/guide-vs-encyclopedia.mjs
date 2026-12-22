@@ -47,7 +47,7 @@ const cosine = (a, b) => {
   for (let i = 0; i < DIMS; i++) { ab += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i]; }
   return ab / Math.sqrt(aa * bb);
 };
-const top = (query, list, n) => list.map((x) => [x.id, Math.round(cosine(query, x.vec) * 1000)]).sort((a, b) => b[1] - a[1]).slice(0, n);
+const top = (query, list, n) => list.map((x) => [x.id, cosine(query, x.vec)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(([id, c]) => [id, Math.round(c * 1000)]);
 
 const { getLlama } = await import("node-llama-cpp");
 const llama = await getLlama({ gpu: false, logLevel: "error" });

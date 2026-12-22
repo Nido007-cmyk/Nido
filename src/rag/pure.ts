@@ -1383,7 +1383,8 @@ export function effectiveReserveGeneration(
  * instead of answering from general knowledge as if sources backed it -
  * the honest no-result behavior. The UI also shows a deterministic note
  * (see ChatScreen's noSourcesFound), so this instruction is a nudge, not
- * the only signal.
+ * the only signal. A string is that same signal plus what to say next to the
+ * question: the name the library doesn't have (absentNote, define.ts).
  */
 export function assemblePrompt(
   userQuery: string,
@@ -1391,7 +1392,7 @@ export function assemblePrompt(
   systemPrompt?: string,
   history?: ConversationHistory,
   styleReminder?: string,
-  noSourcesFoundNote: boolean = false,
+  noSourcesFoundNote: boolean | string = false,
   // R-01: optional context budget, same shape as assembleChatMessages'.
   // When provided, turns are dropped oldest-first and then the chunks are
   // fitted (fitChunksToBudget) until the prompt + reserve fit nCtx; when
@@ -1459,7 +1460,7 @@ export function assemblePrompt(
       `${summarySection}${turnsSection}` +
       `${contextSection}` +
       `${hasContext ? `${GROUNDED_QUESTION_REMINDER}\n\n` : ""}` +
-      `Question: ${userQuery}${styleSection(styleReminder)}\n\nAnswer:`;
+      `Question: ${userQuery}${styleSection(styleReminder)}${absentSection(noSourcesFoundNote)}\n\nAnswer:`;
   };
 
   let prompt = buildPrompt(chunks, history?.turns);
@@ -1519,7 +1520,7 @@ export function assembleChatMessages(
   systemPrompt?: string,
   history?: ConversationHistory,
   styleReminder?: string,
-  noSourcesFoundNote: boolean = false,
+  noSourcesFoundNote: boolean | string = false,
   // P2.3-2026-10-08: optional context budget. When provided, history turns
   // are cut recent-first (never silently overflowing the native context);
   // when absent, behavior is exactly as before (all turns appended).
@@ -1577,7 +1578,7 @@ export function assembleChatMessages(
         : "";
     return {
       role: "user",
-      content: `${sourcesBlock}${userQuery}${styleSection(styleReminder)}`,
+      content: `${sourcesBlock}${userQuery}${styleSection(styleReminder)}${absentSection(noSourcesFoundNote)}`,
     };
   };
 
@@ -1696,6 +1697,11 @@ export function assembleChatMessages(
  * Personality.styleReminder). Only this turn carries it: history keeps the
  * user's own words, and retrieval searches the question alone.
  */
+/** Lo que la biblioteca no trae, dicho junto a la pregunta: es lo último que lee el modelo. */
+function absentSection(note: boolean | string): string {
+  return typeof note === "string" && note ? `\n\n(${note})` : "";
+}
+
 function styleSection(styleReminder: string | undefined): string {
   const s = styleReminder?.trim();
   return s ? `\n\n(Response style: ${s})` : "";
