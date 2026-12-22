@@ -869,13 +869,13 @@
     }
   },
   "sourceFootnotes": {
-    "localIndex": "Índice local",
+    "localIndex": "En tu teléfono",
     "title": "Fuentes consultadas sin conexión",
     "titleGrounded": "Basada en estas fuentes sin conexión",
     "titlePartial": "Basada en estas fuentes · se quitaron frases sin respaldo",
     "titleAbstained": "Hay fuentes, pero no responden exactamente a esto",
     "titleUnverified": "Fuentes consultadas · sin verificación automática (otro idioma)",
-    "relevanceCaption": "Los números indican fuerza de coincidencia absoluta con el índice sin conexión, no confianza.",
+    "relevanceCaption": "El porcentaje dice cuánto se parece cada fuente a tu pregunta, no si es cierta.",
     "readWhole": "Leer la guía entera",
     "evidenceFirst": "Fuente principal",
     "numberConflict": "Una cifra de la respuesta no coincide con la fuente, que dice: «{{source}}»"

@@ -726,8 +726,8 @@
     "titlePartial": "Based on these sources · unsupported sentences removed",
     "titleAbstained": "Sources found, but they don't answer this exactly",
     "titleUnverified": "Sources consulted · not auto-checked (different language)",
-    "localIndex": "Local index",
-    "relevanceCaption": "Numbers are absolute match strength against the offline index, not confidence.",
+    "localIndex": "On your phone",
+    "relevanceCaption": "The percentage says how closely each source matches your question, not whether it is right.",
     "readWhole": "Read the whole guide",
     "evidenceFirst": "Main source",
     "numberConflict": "One figure in the answer does not match the source, which says: “{{source}}”"
