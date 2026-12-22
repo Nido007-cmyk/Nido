@@ -1,4 +1,4 @@
-# w2-052711
+# w3-052742
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -102,7 +102,8 @@ def errores():
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-limpia(); toca('Permitir',espera=3); foto(); print(textos(hasta=1900))
-toca('Emergencia',espera=4); foto(); print(textos(hasta=1900)[:40]); 
+print(textos(hasta=1900)[17:60]); desliza(1500,500); foto(); atras(2); foto(); print(textos(hasta=1900)[:4],'...',len(textos(hasta=1900)))
+
+mosaico(); errores()
 PYORD
 timeout 200 python3 -u /tmp/a.py 2>&1
