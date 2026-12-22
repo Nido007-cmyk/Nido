@@ -256,7 +256,7 @@
       "modelTitle": "Escolha seu modelo",
       "modelSubtitle": "O modelo inicial é escolhido conforme a RAM do seu telefone. Você pode mudar depois em Ajustes.",
       "modelRecommendedForDevice": "Recomendado para este dispositivo",
-      "modelRam": "precisa de ~{{ram}} GB de RAM",
+      "modelRam": "precisa de cerca de {{ram}} de RAM",
       "tierName": {
         "minimum": "Mínimo",
         "standard": "Padrão",
@@ -271,7 +271,7 @@
       "timeLeft": "Cerca de {{time}} restantes",
       "timeUnknown": "Calculando quanto falta…",
       "keepOpen": "Você pode deixar o app aberto; ele continuará.",
-      "assetCounter": "Modelo {{current}} de {{total}}",
+      "assetCounter": "Arquivo {{current}} de {{total}}",
       "errorTitle": "A transferência foi interrompida.",
       "errorText": "Verifique sua conexão e tente novamente. Nada foi instalado ainda.",
       "tryAgain": "Tentar novamente",
@@ -2562,7 +2562,19 @@
     "noGuides": "Este pacote não tem guias legíveis.",
     "readError": "Não foi possível abrir este guia. O pacote pode ter sido removido ou atualizado.",
     "truncated": "Este texto é muito longo e é mostrado encurtado na tela. O guia continua guardado inteiro no pacote.",
-    "back": "Voltar"
+    "back": "Voltar",
+    "also": {
+      "es_one": "Também em espanhol, {{count}} guia",
+      "es_other": "Também em espanhol, {{count}} guias",
+      "en_one": "Também em inglês, {{count}} guia",
+      "en_other": "Também em inglês, {{count}} guias",
+      "pt_one": "Também em português, {{count}} guia",
+      "pt_other": "Também em português, {{count}} guias"
+    },
+    "packs": {
+      "nido-esencial": "Primeiros socorros, saúde e desastres",
+      "nido-local": "Emergências em cada país"
+    }
   },
   "sourceReader": {
     "title": "Fonte",

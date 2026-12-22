@@ -256,7 +256,7 @@
       "modelTitle": "Choose your model",
       "modelSubtitle": "The default is picked for your phone's RAM. You can switch later in Settings.",
       "modelRecommendedForDevice": "Recommended for this device",
-      "modelRam": "needs ~{{ram}} GB RAM",
+      "modelRam": "needs about {{ram}} of RAM",
       "tierName": {
         "minimum": "Minimum",
         "standard": "Standard",
@@ -271,7 +271,7 @@
       "timeLeft": "About {{time}} left",
       "timeUnknown": "Working out the time left…",
       "keepOpen": "You can leave the app open; it will continue.",
-      "assetCounter": "Model {{current}} of {{total}}",
+      "assetCounter": "File {{current}} of {{total}}",
       "errorTitle": "The download was interrupted.",
       "errorText": "Check your connection and try again. Nothing was installed yet.",
       "tryAgain": "Try again",
@@ -2562,7 +2562,19 @@
     "noGuides": "This pack has no readable guides.",
     "readError": "This guide could not be opened. The pack may have been removed or updated.",
     "truncated": "This text is very long and is shown shortened on screen. The guide is still stored in full in the pack.",
-    "back": "Back"
+    "back": "Back",
+    "also": {
+      "es_one": "Also in Spanish, {{count}} guide",
+      "es_other": "Also in Spanish, {{count}} guides",
+      "en_one": "Also in English, {{count}} guide",
+      "en_other": "Also in English, {{count}} guides",
+      "pt_one": "Also in Portuguese, {{count}} guide",
+      "pt_other": "Also in Portuguese, {{count}} guides"
+    },
+    "packs": {
+      "nido-esencial": "First aid, health and disasters",
+      "nido-local": "Emergencies in each country"
+    }
   },
   "sourceReader": {
     "title": "Source",

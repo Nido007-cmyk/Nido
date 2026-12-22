@@ -38,6 +38,27 @@ interface PackSection {
 type Selection = { packId: string; guideId: number } | null;
 
 /**
+ * Las guías en el idioma de la app, juntas por tema, y aparte las de cada otro
+ * idioma. Un pack trae la misma guía en tres idiomas, y salían las 58 en inglés
+ * antes que ninguna en español (tablet emulada, 2026-12-21). Si no hay ninguna
+ * en este idioma, se enseñan todas.
+ */
+export function byLanguage(
+  guides: readonly PackGuideEntry[],
+  lang: string,
+): { mine: PackGuideEntry[]; others: Array<[string, PackGuideEntry[]]> } {
+  const together = (list: readonly PackGuideEntry[]) => {
+    const order = [...new Set(list.map((g) => g.category))];
+    return order.flatMap((c) => list.filter((g) => g.category === c));
+  };
+  const own = guides.filter((g) => !g.lang || g.lang === lang);
+  if (own.length === 0) return { mine: together(guides), others: [] };
+  const rest = guides.filter((g) => g.lang && g.lang !== lang);
+  const codes = [...new Set(rest.map((g) => g.lang))];
+  return { mine: together(own), others: codes.map((c) => [c, together(rest.filter((g) => g.lang === c))]) };
+}
+
+/**
  * Tope de pintado del lector (RED TEAM 2026-11-08): montar un texto
  * gigante en un solo <Text> puede tumbar un teléfono de gama baja, así
  * que el cuerpo se recorta en pantalla por encima de este tamaño y se
@@ -59,7 +80,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // 0.1.89: App monta esta pantalla en una capa absoluta a pantalla
   // completa, que no hereda el padding del SafeAreaView raíz: sin
   // este inset la cabecera nacía en el borde superior de la ventana
@@ -79,6 +100,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
   // pantalla pintaba «no hay guías» sobre un fallo del canal.
   const [loadFailed, setLoadFailed] = useState(false);
   const [selection, setSelection] = useState<Selection>(null);
+  const [openLangs, setOpenLangs] = useState<ReadonlySet<string>>(new Set());
   const [doc, setDoc] = useState<PackGuideDoc | null>(null);
   const [docState, setDocState] = useState<"idle" | "loading" | "ready" | "missing">("idle");
 
@@ -136,6 +158,34 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
       cancelled = true;
     };
   }, [selection]);
+
+  const lang = (i18n.resolvedLanguage ?? i18n.language ?? "es").slice(0, 2);
+  // El nombre del catálogo está en inglés y habla del modelo de búsqueda.
+  const packTitle = (section: PackSection) =>
+    t(`guideLibrary.packs.${section.packId.replace(/-e5$/, "")}`, { defaultValue: section.label });
+  const guideRows = (packId: string, guides: PackGuideEntry[]) => {
+    let last: string | null = null;
+    return guides.map((guide) => {
+      const heading = guide.category && guide.category !== last ? guide.category : null;
+      last = guide.category || last;
+      return (
+        <React.Fragment key={`${packId}:${guide.id}`}>
+          {heading ? <Text style={styles.category} accessibilityRole="header">{heading}</Text> : null}
+          <Pressable
+            style={styles.guideRow}
+            accessibilityRole="button"
+            accessibilityLabel={guide.title}
+            onPress={() => {
+              impact(ImpactFeedbackStyle.Light);
+              setSelection({ packId, guideId: guide.id });
+            }}
+          >
+            <Text style={styles.guideTitle}>{guide.title}</Text>
+          </Pressable>
+        </React.Fragment>
+      );
+    });
+  };
 
   const handleClose = () => {
     impact(ImpactFeedbackStyle.Light);
@@ -215,26 +265,40 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
             <Text style={styles.bodyText}>{t("guideLibrary.noPacks")}</Text>
           )
         ) : (
-          sections.map((section) => (
-            <View key={section.packId} style={styles.packBlock}>
-              <Text style={styles.packLabel}>{section.label}</Text>
-              {section.guides.map((guide) => (
-                <Pressable
-                  key={`${section.packId}:${guide.id}`}
-                  style={styles.guideRow}
-                  accessibilityRole="button"
-                  accessibilityLabel={guide.title}
-                  onPress={() => {
-                    impact(ImpactFeedbackStyle.Light);
-                    setSelection({ packId: section.packId, guideId: guide.id });
-                  }}
-                >
-                  <Text style={styles.guideTitle}>{guide.title}</Text>
-                  {guide.category ? <Text style={styles.hint}>{guide.category}</Text> : null}
-                </Pressable>
-              ))}
-            </View>
-          ))
+          sections.map((section) => {
+            const { mine, others } = byLanguage(section.guides, lang);
+            return (
+              <View key={section.packId} style={styles.packBlock}>
+                <Text style={styles.packLabel} accessibilityRole="header">{packTitle(section)}</Text>
+                {guideRows(section.packId, mine)}
+                {others.map(([code, guides]) => {
+                  const key = `${section.packId}:${code}`;
+                  const open = openLangs.has(key);
+                  return (
+                    <React.Fragment key={key}>
+                      <Pressable
+                        style={styles.langRow}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: open }}
+                        onPress={() => {
+                          impact(ImpactFeedbackStyle.Light);
+                          setOpenLangs((prev) => {
+                            const next = new Set(prev);
+                            if (!next.delete(key)) next.add(key);
+                            return next;
+                          });
+                        }}
+                      >
+                        <Text style={styles.langText}>{t(`guideLibrary.also.${code}`, { count: guides.length, defaultValue: code })}</Text>
+                        <Text style={styles.langText}>{open ? "▾" : "▸"}</Text>
+                      </Pressable>
+                      {open ? guideRows(section.packId, guides) : null}
+                    </React.Fragment>
+                  );
+                })}
+              </View>
+            );
+          })
         )}
       </ScrollView>
     </View>
@@ -271,7 +335,17 @@ const getStyles = (colors: Colors, typography: Typography) => {
     hint: { ...typography.ui.caption, color: colors.text.dim },
     bodyText: { ...typography.ui.body, color: colors.text.primary, padding: calmSpacing.comfortable },
     packBlock: { gap: calmSpacing.tight, marginTop: calmSpacing.comfortable },
-    packLabel: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "700" },
+    packLabel: { ...typography.ui.title, color: colors.text.heading },
+    category: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "700", marginTop: calmSpacing.cozy },
+    langRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      minHeight: 48,
+      marginTop: calmSpacing.cozy,
+      paddingHorizontal: calmSpacing.comfortable,
+    },
+    langText: { ...typography.ui.body, color: k.accentText, fontWeight: "700" },
     guideRow: {
       paddingHorizontal: calmSpacing.comfortable,
       paddingVertical: calmSpacing.cozy,

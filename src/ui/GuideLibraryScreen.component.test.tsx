@@ -68,7 +68,8 @@ jest.mock("../services/haptics", () => ({
 }));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (k: string, opts?: { source?: string }) => (opts?.source ? `${k}:${opts.source}` : k),
+    t: (k: string, opts?: { source?: string; defaultValue?: string }) => (opts?.source ? `${k}:${opts.source}` : (opts?.defaultValue ?? k)),
+    i18n: { language: "es", resolvedLanguage: "es" },
   }),
 }));
 // 0.1.89: el área segura queda fijada en 24 para probar que la

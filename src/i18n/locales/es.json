@@ -829,7 +829,7 @@
       "modelTitle": "Elige tu modelo",
       "modelSubtitle": "El modelo inicial se elige según la RAM de tu teléfono. Puedes cambiarlo después en Ajustes.",
       "modelRecommendedForDevice": "Recomendado para este dispositivo",
-      "modelRam": "necesita ~{{ram}} GB de RAM",
+      "modelRam": "necesita unos {{ram}} de RAM",
       "tierName": {
         "minimum": "Mínimo",
         "standard": "Estándar",
@@ -844,7 +844,7 @@
       "timeLeft": "Unos {{time}} restantes",
       "timeUnknown": "Calculando cuánto falta…",
       "keepOpen": "Puedes dejar la app abierta; continuará.",
-      "assetCounter": "Modelo {{current}} de {{total}}",
+      "assetCounter": "Archivo {{current}} de {{total}}",
       "errorTitle": "La descarga se interrumpió.",
       "errorText": "Revisa tu conexión e inténtalo de nuevo. Aún no se instaló nada.",
       "tryAgain": "Reintentar",
@@ -2562,7 +2562,19 @@
     "noGuides": "Este paquete no tiene guías legibles.",
     "readError": "No se pudo abrir esta guía. Puede que el paquete se haya quitado o actualizado.",
     "truncated": "Este texto es muy largo y se muestra recortado en pantalla. La guía sigue guardada entera en el paquete.",
-    "back": "Volver"
+    "back": "Volver",
+    "also": {
+      "es_one": "También en español, {{count}} guía",
+      "es_other": "También en español, {{count}} guías",
+      "en_one": "También en inglés, {{count}} guía",
+      "en_other": "También en inglés, {{count}} guías",
+      "pt_one": "También en portugués, {{count}} guía",
+      "pt_other": "También en portugués, {{count}} guías"
+    },
+    "packs": {
+      "nido-esencial": "Primeros auxilios, salud y desastres",
+      "nido-local": "Emergencias en cada país"
+    }
   },
   "sourceReader": {
     "title": "Fuente",

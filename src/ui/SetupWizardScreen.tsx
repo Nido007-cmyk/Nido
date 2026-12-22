@@ -45,7 +45,7 @@ import {
   totalManifestBytes,
 } from "../models/manifest";
 import { defaultLlmForRam, setupLlmChoices, preselectLlmId, contextSpecForModel } from "../models/defaultModel";
-import { estimateContextBytes, toGb } from "../inference/ramBudget";
+import { estimateContextBytes } from "../inference/ramBudget";
 import { getActiveModelId, setActiveModelId } from "../models/settings";
 import { ModelManager } from "../models/ModelManager";
 import {
@@ -94,6 +94,15 @@ interface Props {
 
 type WizardStep = 1 | 2 | 3 | 4;
 
+/**
+ * Hasta dónde había llegado. Salir de la app a mitad de la descarga pasa por la
+ * pantalla de bloqueo y vuelve a montar el asistente: enseñaba otra vez «Tu
+ * dispositivo», como si se hubiera perdido todo (tablet emulada, 2026-12-22).
+ * Solo en memoria: si el sistema cerró la app, seguir descargando se vuelve a
+ * preguntar, que puede ser otra red.
+ */
+let reached: { step: WizardStep; llmId: string | null; tier: SetupTier } | null = null;
+
 interface HardwareScan {
   totalRamBytes: number;
   freeStorageBytes: number;
@@ -109,6 +118,11 @@ const STORAGE_COMFORT_BYTES = 3 * 1024 * 1024 * 1024;
 /** El tamaño de una descarga, en la unidad que toque: un paquete de 1,8 MiB decía «Unos 0 GiB». */
 function formatSize(bytes: number, lang: DisplayLang): string {
   return formatBytes(bytes, lang);
+}
+
+/** «Qwen2.5-1.5B-Instruct (Q4_K_M)» → «Qwen2.5 1.5B»: la variante y la cuantización se ven en Ajustes. */
+export function plainModelName(label: string): string {
+  return label.replace(/\s*\(.*$/, "").replace(/-Instruct$/, "").replace(/-/g, " ");
 }
 
 /** Lo que queda, o null si aún no se puede saber: «Unos Estimando… restantes» no es una frase. */
@@ -293,12 +307,19 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   };
   // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
   const readingGutter = useReadingGutter();
-  const [step, setStep] = useState<WizardStep>(1);
-  const [selectedTier, setSelectedTier] = useState<SetupTier>("standard");
+  const [step, setStep] = useState<WizardStep>(reached?.step ?? 1);
+  const [selectedTier, setSelectedTier] = useState<SetupTier>(reached?.tier ?? "standard");
   // Model picker (2026-10-05): the user chooses which LLM to download in
   // step 2, preselected for their device's RAM. Persisted to settings on
   // download start so ChatScreen's resolveActiveModel honors the choice.
-  const [selectedLlmId, setSelectedLlmId] = useState<string | null>(null);
+  const [selectedLlmId, setSelectedLlmId] = useState<string | null>(reached?.llmId ?? null);
+  useEffect(() => {
+    reached = { step, llmId: selectedLlmId, tier: selectedTier };
+  }, [step, selectedLlmId, selectedTier]);
+  const finish = () => {
+    reached = null;
+    onReady();
+  };
   const [presence, setPresence] = useState<Record<string, boolean>>({});
   const [hardware, setHardware] = useState<HardwareScan>({
     totalRamBytes: 0,
@@ -360,10 +381,6 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
     return presMap;
   }, []);
 
-  useEffect(() => {
-    refreshPresence();
-  }, [refreshPresence]);
-
   // Search model (0.2.0, docs/design/BUSQUEDA_MULTILINGUE.md): multilingual
   // for Spanish/Portuguese, but only on a fresh knowledge base. A wizard
   // re-run over existing data keeps whatever model is in use; switching
@@ -412,6 +429,13 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   ];
 
   const allAssetsPresent = tierAssets.every((m) => presence[m.id]);
+
+  // Una descarga que empezó antes de volver a montar esta pantalla también avisa
+  // al terminar: quien la lanzó (`handleStartDownloads`) ya no está.
+  const running = tierAssets.filter((m) => getDownloadState(m.id)?.downloading).map((m) => m.id).join();
+  useEffect(() => {
+    void refreshPresence();
+  }, [running, refreshPresence]);
 
   const handleStartDownloads = useCallback(async () => {
     impact(ImpactFeedbackStyle.Medium);
@@ -713,7 +737,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
         {setupLlmChoices().map((m) => {
           const isSelected = setupLlm.id === m.id;
           const isRecommended = recommendedId !== null && recommendedId === m.id;
-          const ramNeeded = toGb(estimateContextBytes(contextSpecForModel(m, hardware.totalRamBytes)).totalBytes);
+          const ramNeeded = formatSize(estimateContextBytes(contextSpecForModel(m, hardware.totalRamBytes)).totalBytes, lang);
           return (
             <Pressable
               key={m.id}
@@ -727,7 +751,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             >
               <View style={styles.tierHeader}>
                 <View style={styles.tierTitleRow}>
-                  <Text style={[styles.tierName]}>{m.label}</Text>
+                  <Text style={[styles.tierName]}>{plainModelName(m.label)}</Text>
                   {isRecommended && (
                     <View style={styles.recommendedPill}>
                       <Text style={[styles.recommendedText]}>
@@ -827,8 +851,9 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           <View style={styles.progressGap} />
           <Text style={[styles.statusLine, styles.tabular]}>
             {t("setupWizard.step3.downloading", {
-              done: formatSize(totalBytesWritten, lang),
-              total: formatSize(totalBytesExpected, lang),
+              // Dos decimales: con uno, el final decía «1 GiB de 1 GiB» un buen rato.
+              done: formatBytes(totalBytesWritten, lang, 2),
+              total: formatBytes(totalBytesExpected, lang, 2),
             })}
           </Text>
           <Text style={[styles.statusSub, styles.tabular]}>
@@ -934,7 +959,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
               label={t("setupWizard.step4.startChatting")}
               onPress={() => {
                 notification(NotificationFeedbackType.Success);
-                onReady();
+                finish();
               }}
               icon="chat"
               fullWidth
@@ -968,7 +993,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
               label={t("setupWizard.step4.continueAnyway")}
               onPress={() => {
                 notification(NotificationFeedbackType.Success);
-                onReady();
+                finish();
               }}
               variant="tertiary"
             />
