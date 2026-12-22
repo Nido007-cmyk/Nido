@@ -1,4 +1,4 @@
-# hum1-131853
+# hum2-131941
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,17 +158,33 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Voces de personas (FLEURS, Google, CC BY 4.0): 60 por idioma, con las opciones exactas de la app
-import json,os,re,unicodedata,glob
-def r(c,t=900):
-    o=subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t); return (o.stdout+o.stderr)
-SET={'es':'es_419','en':'en_us','pt':'pt_br'}
-os.makedirs('/tmp/hum',exist_ok=True)
-for l,s in SET.items():
-    print(l,r(f'cd /tmp/hum; mkdir -p {l}; B=https://huggingface.co/datasets/google/fleurs/resolve/main/data/{s}; curl -sfL -o {l}.tsv $B/test.tsv; curl -sfL $B/audio/test.tar.gz | tar xz -C {l} --strip-components=1; wc -l {l}.tsv; ls {l} | wc -l')[-160:])
-src=open(f'/dev/null')
-print(r("head -2 /tmp/hum/es.tsv; ls /tmp/wm/w/build/bin | head -3; nproc"))
+import re,unicodedata,csv,os
+P={'es': 'Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?', 'en': 'Hello, NIDO. Remind me to pay the electric bill on Friday at 9. Let me know in an hour. Note: take the car to the shop. What is 15 times 4? Who was Frida Kahlo? How do I make rice?', 'pt': 'Olá, NIDO. Me lembre de pagar a luz na sexta-feira às 9. Me avise em uma hora. Anote: levar o carro à oficina. Quanto é 15 vezes 4? Quem foi Frida Kahlo? Como se faz arroz?'}
+def norm(s): 
+    s=unicodedata.normalize('NFC',s.lower()); return re.sub(r'[^\w\s]',' ',s).split()
+def dist(a,b):
+    d=list(range(len(b)+1))
+    for i,x in enumerate(a,1):
+        p,d[0]=d[0],i
+        for j,y in enumerate(b,1): p,d[j]=d[j],min(d[j]+1,d[j-1]+1,p+(x!=y))
+    return d[-1]
+N=40; C='/tmp/wm/w/build/bin/whisper-cli'
+for l in('es','en','pt'):
+    rows=[x.split('\t') for x in open(f'/tmp/hum/{l}.tsv').read().strip().split('\n')]; seen=set(); pick=[]
+    for x in rows:
+        if x[0] in seen or int(x[5])/16000>14: continue
+        seen.add(x[0]); pick.append(x)
+        if len(pick)==N: break
+    # solo números escritos igual: las cifras se cuentan aparte
+    pick=[x for x in pick if not re.search(r'\d',x[2])]
+    F=[f'/tmp/hum/{l}/{x[1]}' for x in pick]; open(f'/tmp/hum/{l}.pick','w').write('\n'.join(x[1]+'\t'+x[2] for x in pick))
+    for m in('base','small-q5_1'):
+        t=time.time(); subprocess.run([C,'-m',f'/tmp/wm/ggml-{m}.bin','-l',l,'-nt','-np','-otxt','-t','4','-bs','5','--prompt',P[l],*F],capture_output=True); t=(time.time()-t)/len(F)
+        e=n=0
+        for x,f in zip(pick,F):
+            h=open(f+'.txt').read(); e+=dist(norm(x[2]),norm(h)); n+=len(norm(x[2]))
+        print(f'{l} {m}: err {100*e/n:.1f}% en {n} palabras, {len(F)} grabaciones, {sum(x[6]=="FEMALE" for x in pick)} de mujeres, {t:.1f} s cada una',flush=True)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 320 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum1-131853')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum2-131941')" 2>&1 | tail -3
