@@ -1,4 +1,4 @@
-# pip1-141413
+# pip2-141428
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,13 +158,14 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-R=lambda c,t=300: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(R('pip show piper-tts | head -3; ls -la ~/voces | head -20; sha256sum ~/voces/*.onnx ~/voces/*.json; ffmpeg -version | head -1; nproc; free -m | head -2'))
-print(R('/tmp/nido-dictation-bench/cpp/build/bin/whisper-cli --help 2>&1 | grep -E "flash|best|beam|timest|no-fall|temperature|context|audio-ctx|prompt"'))
-import urllib.request
-for u in ['https://huggingface.co/api/models/rhasspy/piper-voices','https://pypi.org/pypi/piper-tts/json']:
-    d=json.load(urllib.request.urlopen(u,timeout=30)); print(u,d.get('sha') or d['info']['version'],d.get('lastModified'))
+import json,urllib.request
+d=json.load(urllib.request.urlopen('https://huggingface.co/api/models/rhasspy/piper-voices',timeout=30)); rev=d['sha']; print(rev,d.get('lastModified'))
+for v in ['es/es_MX/claude/high/es_MX-claude-high','es/es_ES/davefx/medium/es_ES-davefx-medium','es/es_AR/daniela/high/es_AR-daniela-high','en/en_US/lessac/medium/en_US-lessac-medium','en/en_US/ryan/high/en_US-ryan-high','en/en_GB/alba/medium/en_GB-alba-medium','pt/pt_BR/faber/medium/pt_BR-faber-medium','pt/pt_BR/cadu/medium/pt_BR-cadu-medium','pt/pt_BR/jeff/medium/pt_BR-jeff-medium']:
+    x=json.load(urllib.request.urlopen(f'https://huggingface.co/api/models/rhasspy/piper-voices/tree/{rev}/{"/".join(v.split("/")[:-1])}',timeout=30))
+    print(v,[(f['path'].split('/')[-1],f['size'],(f.get('lfs') or {}).get('oid')) for f in x if f['path'].endswith('.onnx')])
+    try: print('   ',urllib.request.urlopen(f'https://huggingface.co/rhasspy/piper-voices/resolve/{rev}/{"/".join(v.split("/")[:-1])}/MODEL_CARD',timeout=30).read().decode()[:700].replace('\n',' | '))
+    except Exception as e: print('  sin ficha',e)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pip1-141413')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pip2-141428')" 2>&1 | tail -3
