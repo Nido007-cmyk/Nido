@@ -42,6 +42,21 @@ La firma v2 del CONFIRM nombra también al destinatario.
 | 3 | Autenticidad del primer mensaje v5 | ✅ demostrado |
 | 4 | Secreto del mensaje v5 durante la sesión, también con el contacto malicioso C | ✅ demostrado |
 
+### `nido_v5_chain.pv`: cadena entre conexiones (2026-12-21)
+
+Aquí el atacante **ya rompió toda la criptografía clásica** y está en la red
+desde el principio: conoce la clave de sesión y puede firmar como cualquiera.
+Lo único que no tiene es la clave que dejó la conexión anterior.
+
+| # | Propiedad | Resultado esperado |
+|---|-----------|-----------|
+| 1 | Lo que L acepta con la cadena lo mandó H | ✅ demostrado |
+| 2 | Lo que H manda con la cadena es secreto | ✅ demostrado |
+| 3–4 | Control: sin cadena (primera conexión), ese atacante suplanta y lee | ❌ ataque encontrado (esperado) |
+
+El control dice también el límite: la **primera** conexión con un contacto no
+tiene esta protección, y NIDO avisa si falta la cadena, pero no corta.
+
 ## El ataque de CONFIRM v1: "unknown key share" (y cómo se cerró)
 
 Con CONFIRM v1, ni la firma del HELLO ni la del CONFIRM nombran al otro

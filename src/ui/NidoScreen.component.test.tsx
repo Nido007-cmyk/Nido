@@ -79,6 +79,7 @@ const mockMessenger = {
   sendChat: jest.fn(async () => ({ queued: false })),
   sessionUsesV5: jest.fn(() => false),
   sessionV5Warning: jest.fn(async () => false),
+  chainAlert: jest.fn(async () => false),
 };
 jest.mock("../services/nidoMessenger", () => ({
   getSharedNidoMessenger: () => mockMessenger,

@@ -83,7 +83,11 @@ jobs:
         id: pq
         continue-on-error: true
         run: python3 formal/check.py --github nido_v5_pq.pv
+      - name: Cadena entre conexiones (atacante cuántico activo)
+        id: chain
+        continue-on-error: true
+        run: python3 formal/check.py --github nido_v5_chain.pv
       - name: Result
         run: |
-          echo "handshake=${{ steps.hs.outcome }} handshake_v2=${{ steps.hs2.outcome }} v5=${{ steps.pq.outcome }}"
-          [ "${{ steps.hs.outcome }}" = success ] && [ "${{ steps.hs2.outcome }}" = success ] && [ "${{ steps.pq.outcome }}" = success ]
+          echo "handshake=${{ steps.hs.outcome }} handshake_v2=${{ steps.hs2.outcome }} v5=${{ steps.pq.outcome }} chain=${{ steps.chain.outcome }}"
+          [ "${{ steps.hs.outcome }}" = success ] && [ "${{ steps.hs2.outcome }}" = success ] && [ "${{ steps.pq.outcome }}" = success ] && [ "${{ steps.chain.outcome }}" = success ]

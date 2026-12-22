@@ -207,6 +207,8 @@ export function NidoScreen({
   const [showTimerPicker, setShowTimerPicker] = useState(false);
   const [sessionV5, setSessionV5] = useState(false);
   const [v5Warning, setV5Warning] = useState(false);
+  /** La última conexión no reconoció la clave guardada de la anterior. */
+  const [chainAlert, setChainAlert] = useState(false);
   const [messages, setMessages] = useState<P2PStoredMessage[]>([]);
   /** ESC-M2: página ya asentada por loadConversation (guarda del sondeo de 4 s). */
   const settledConvRef = useRef<{ pkHex: string; ids: string[] } | null>(null);
@@ -396,6 +398,7 @@ export function NidoScreen({
       setDisappearSec(await mRef.current.getDisappearingTimer(pkHex).catch(() => 0));
       setSessionV5(mRef.current.sessionUsesV5(pkHex));
       setV5Warning(await mRef.current.sessionV5Warning(pkHex).catch(() => false));
+      setChainAlert(await mRef.current.chainAlert(pkHex));
     } catch (e) {
       // FIX 2026-10-09 (UI-AUDIT/F4): error visible en vez de silencio.
       // Auditoría 2026-10-12: por el mapeo localizado, no el mensaje crudo.
@@ -1342,7 +1345,7 @@ export function NidoScreen({
   if (peer) {
     const isOnline = online.has(peer.pkHex.toLowerCase());
     return (
-      renderConversation({ styles, keyboardHeight, readingGutter, setPeer, t, isOnline, colors, peer, sessionV5, v5Warning, setShowTimerPicker, timerLabel, disappearSec, panicSlot, showTimerPicker, chooseTimer, notice, setNotice, contacts, handleVerifyContact, listRef, messages, renderMessage, draft, setDraft, handleSend, sending })
+      renderConversation({ styles, keyboardHeight, readingGutter, setPeer, t, isOnline, colors, peer, sessionV5, v5Warning, chainAlert, setShowTimerPicker, timerLabel, disappearSec, panicSlot, showTimerPicker, chooseTimer, notice, setNotice, contacts, handleVerifyContact, listRef, messages, renderMessage, draft, setDraft, handleSend, sending })
     );
   }
 

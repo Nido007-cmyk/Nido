@@ -1117,14 +1117,15 @@
     },
     "disappearShort": "Temporal: {{value}}",
     "v5Active": "clave por mensaje",
-    "v5Missing": "Esta conexión no usa clave por mensaje, aunque este contacto ya la usaba. Si no la apagó, alguien pudo bloquearla: vuelve a conectar y compruébalo con él en persona.",
+    "v5Missing": "Esta conexión no usa la clave por mensaje ni la protección cuántica, aunque este contacto las tiene. Tus mensajes esperan aquí sin enviarse y NIDO vuelve a intentarlo. Si sigue igual, puede que alguien la esté bloqueando: hablad en persona.",
     "oldNidoWarning": "Saludo privado aún sin confirmar con este contacto: hasta que se conecten con NIDO 0.1.49 o posterior en los dos teléfonos, quien esté cerca puede ver que le llamas.",
     "info": {
       "btNoPermissionLan": "Sin permiso de Bluetooth: NIDO usará solo la Wi-Fi local.",
       "btServerDownLan": "El Bluetooth no quedó listo para recibir. Mientras tanto NIDO usa la Wi-Fi local; si quieres Bluetooth, cierra esta pantalla y vuelve a abrirla.",
       "btUnavailableLan": "El Bluetooth no está disponible: NIDO usa la Wi-Fi local.",
       "discoverable": "Durante 2 minutos tu teléfono será visible por Bluetooth con su nombre real para cualquier aparato cercano."
-    }
+    },
+    "chainMissing": "NIDO guarda una clave de cada conexión para reconocer a {{name}} en la siguiente, y esta vez no coincidió. Es normal si reinstaló NIDO, restauró una copia o borró tu contacto. Si no hizo nada de eso, no escribas nada delicado hasta comprobarlo en persona."
   },
   "notifications": {
     "reminderChannel": "Recordatorios de NIDO",

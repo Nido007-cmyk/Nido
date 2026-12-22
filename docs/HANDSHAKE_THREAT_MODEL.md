@@ -264,10 +264,27 @@ Let L be the side with the lower identity key and H the higher one.
   does not reveal whether an offer is inside. Their position still does
   (it is L's first session frame).
 - Because the offer travels inside a frame authenticated with `SK`, an
-  attacker cannot remove or alter it, only drop the whole frame. That leaves
-  both phones in the classical mode. The chat screen shows when a session
-  uses v5, and warns when a contact that used v5 before, and has not said
-  (in an authenticated frame) that it turned it off, is connected without it.
+  attacker cannot remove or alter it, only drop the whole frame. With a
+  contact that has v5 (its QR says so, or it used it before) and has not said
+  in an authenticated frame that it turned it off, NIDO then **sends nothing
+  with content**: messages stay queued, the chat screen says so, and the
+  route is dropped so the connection starts again. Until 2026-12-21 it only
+  warned and sent them in classical mode after 5 seconds.
+
+**Key chain between connections (2026-12-21).** Each v5 connection leaves a
+32-byte key on both phones, `HKDF(root, "nido-v5-chain")`, and the next one
+mixes it into its root. L lists the ids of the last two keys in its offer;
+H uses the newest one it also has. Two are kept so a connection cut halfway
+does not break the chain. The keys live in the encrypted database.
+- What it gives: someone who one day breaks X25519 **and** Ed25519 can sign
+  as a contact, but does not have this key, which came out of ML-KEM-768. The
+  connection does not match and NIDO shows it, and the contact stops being
+  verified (`formal/nido_v5_chain.pv`).
+- Limits: the first connection with a contact has nothing to compare; a
+  mismatch warns but does not cut the chat, because reinstalling, restoring a
+  backup or deleting the contact also cause it; and comparing the fingerprint
+  again does not detect that attacker, who has the same public keys. Someone
+  who steals the unlocked phone's database has the chain too.
 
 **Start (as Signal's RatchetInitAlice/Bob).** H encapsulates to `ek` →
 `(ct, ss)`, derives
@@ -316,8 +333,8 @@ frame goes inside a second box:
   next connection.
 - "Harvest now, decrypt later": the root mixes ML-KEM-768 (FIPS 203) with
   X25519, so recorded traffic stays closed unless both are broken.
-  Authentication stays Ed25519, as in Signal's PQXDH: this is not protection
-  against an active quantum attacker during the connection.
+  Signatures stay Ed25519, as in Signal's PQXDH. Against an active quantum
+  attacker there is only the key chain above, from the second connection on.
 
 **What it does not.**
 - With a phone older than 0.1.50, the v5 header (ratchet key, counters)

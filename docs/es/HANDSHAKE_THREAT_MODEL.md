@@ -213,10 +213,26 @@ L es el lado con la clave de identidad menor y H el de la mayor.
   no revela si llevan oferta. Su posición sí (es el primer frame de sesión
   de L).
 - La oferta viaja dentro de un frame autenticado con `SK`: nadie puede
-  quitarla ni cambiarla, solo descartar el frame entero. Eso deja a los dos
-  en modo clásico. La pantalla del chat muestra cuándo una sesión va en v5
-  y avisa si un contacto que ya usaba v5, y que no ha dicho (en un frame
-  autenticado) que lo apagó, está conectado sin él.
+  quitarla ni cambiarla, solo descartar el frame entero. Con un contacto que
+  tiene v5 (lo dice su QR o ya lo usó) y no ha dicho en un frame autenticado
+  que lo apagó, NIDO **no envía nada con contenido**: los mensajes esperan en
+  cola, el chat lo dice y la ruta se corta para empezar de nuevo. Hasta el
+  2026-12-21 solo avisaba y los mandaba en clásico a los 5 segundos.
+
+**Cadena entre conexiones (2026-12-21).** Cada conexión v5 deja en los dos
+teléfonos una clave de 32 bytes, `HKDF(raíz, "nido-v5-chain")`, y la siguiente
+la mezcla en su raíz. L pone en su oferta los ids de las dos últimas; H usa la
+más nueva que también tenga. Se guardan dos para que una conexión cortada a
+medias no rompa la cadena. Viven en la base cifrada.
+- Qué da: quien un día rompa X25519 **y** Ed25519 podrá firmar como un
+  contacto, pero no tiene esta clave, que salió de ML-KEM-768. La conexión no
+  coincide, NIDO lo enseña y el contacto deja de estar verificado
+  (`formal/nido_v5_chain.pv`).
+- Límites: la primera conexión con un contacto no tiene con qué comparar; un
+  desacuerdo avisa pero no corta el chat, porque reinstalar, restaurar una
+  copia o borrar el contacto también lo causan; volver a comparar la huella no
+  descubre a ese atacante, que tiene las mismas claves públicas. Quien robe la
+  base del teléfono desbloqueado tiene también la cadena.
 
 **Arranque (como RatchetInitAlice/Bob de Signal).** H encapsula hacia `ek` →
 `(ct, ss)`, deriva
@@ -249,9 +265,9 @@ dos sentidos van en v5 la clave clásica `SK` se borra de la memoria.
   un ML-KEM-768 nuevo: frente a un atacante cuántico la curación llega en la
   siguiente conexión.
 - "Grabar ahora, descifrar después": la raíz mezcla ML-KEM-768 (FIPS 203)
-  con X25519; lo grabado sigue cerrado salvo que se rompan los dos. La
-  autenticación sigue siendo Ed25519, como en PQXDH de Signal: no protege
-  contra un atacante cuántico activo durante la conexión.
+  con X25519; lo grabado sigue cerrado salvo que se rompan los dos. Las
+  firmas siguen siendo Ed25519, como en PQXDH de Signal. Contra un atacante
+  cuántico activo solo está la cadena de arriba, desde la segunda conexión.
 
 **Qué no consigue.**
 - Desde 0.1.50, si los dos teléfonos lo soportan, la cabecera v5 (clave de

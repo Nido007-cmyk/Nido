@@ -1117,14 +1117,15 @@
     },
     "disappearShort": "Timer: {{value}}",
     "v5Active": "new key per message",
-    "v5Missing": "This connection is not using per-message keys, although this contact used them before. If they did not turn it off, someone may have blocked it: reconnect, and check with them in person.",
+    "v5Missing": "This connection is not using per-message keys or quantum protection, although this contact has them. Your messages wait here unsent and NIDO keeps trying. If it stays like this, someone may be blocking it: talk in person.",
     "oldNidoWarning": "Private hello not confirmed with this contact yet: until you connect with NIDO 0.1.49 or later on both phones, people nearby can see you are calling them.",
     "info": {
       "btNoPermissionLan": "No Bluetooth permission: NIDO will use local Wi-Fi only.",
       "btServerDownLan": "Bluetooth didn't get ready to receive. NIDO uses local Wi-Fi meanwhile; for Bluetooth, close this screen and open it again.",
       "btUnavailableLan": "Bluetooth isn't available: NIDO uses local Wi-Fi.",
       "discoverable": "For 2 minutes your phone will be visible over Bluetooth with its real name to any nearby device."
-    }
+    },
+    "chainMissing": "NIDO keeps a key from each connection to recognize {{name}} in the next one, and this time it did not match. That is normal if they reinstalled NIDO, restored a backup or deleted your contact. If they did none of that, do not write anything sensitive until you check in person."
   },
   "notifications": {
     "reminderChannel": "NIDO Reminders",

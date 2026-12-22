@@ -36,6 +36,7 @@ export interface ConversationContext {
   peer: P2PContact;
   sessionV5: boolean;
   v5Warning: boolean;
+  chainAlert: boolean;
   setShowTimerPicker: Dispatch<SetStateAction<boolean>>;
   timerLabel: (sec: number) => string;
   disappearSec: number;
@@ -67,6 +68,7 @@ export function renderConversation(ctx: ConversationContext) {
     peer,
     sessionV5,
     v5Warning,
+    chainAlert,
     setShowTimerPicker,
     timerLabel,
     disappearSec,
@@ -114,6 +116,7 @@ export function renderConversation(ctx: ConversationContext) {
             {isOnline && sessionV5 ? ` · ${t("nido.v5Active")}` : ""}
           </Text>
           {isOnline && v5Warning ? <Text style={styles.v5Warning}>{t("nido.v5Missing")}</Text> : null}
+          {chainAlert ? <Text style={styles.v5Warning}>{t("nido.chainMissing", { name: peer.name })}</Text> : null}
         </View>
         <Pressable
           onPress={() => setShowTimerPicker((v) => !v)}

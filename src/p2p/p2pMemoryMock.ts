@@ -427,6 +427,19 @@ export function makeP2PMemoryDb(mem: P2PMem) {
         if (c) c[cap[1]] = value;
         return ok(c ? 1 : 0);
       }
+      if (sql.includes("UPDATE p2p_contacts SET v5_chain")) {
+        const alert = sql.includes("v5_chain_alert");
+        const pk = String(params[alert ? 0 : 1]).toLowerCase();
+        const c = mem.contacts.find((x) => x.pk_hex === pk && x.superseded_by === null) as
+          | (Record<string, unknown> & { pk_hex: string })
+          | undefined;
+        if (c && !alert) c.v5_chain = params[0];
+        if (c && alert) {
+          c.v5_chain_alert = sql.includes("v5_chain_alert = 1") ? 1 : 0;
+          if (sql.includes("verified = 0")) c.verified = 0;
+        }
+        return ok(c ? 1 : 0);
+      }
       if (sql.includes("UPDATE p2p_contacts SET verified = ?")) {
         const [v, _at, pk] = params as Array<number | string | null>;
         const c = mem.contacts.find((x) => x.pk_hex === pk && x.superseded_by === null);

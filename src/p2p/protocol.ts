@@ -22,7 +22,7 @@ import {
   utf8Encode,
   HANDSHAKE_NONCE_BYTES,
 } from "./crypto";
-import { V5Ratchet, V5_HE_MARKER, V5_MARKER, type V5Offer } from "./ratchet";
+import { V5Ratchet, type ChainStatus, V5_HE_MARKER, V5_MARKER, type V5Offer } from "./ratchet";
 
 export const PROTOCOL_VERSION = 2;
 
@@ -280,6 +280,8 @@ export function padPlaintext(bytes: Uint8Array): Uint8Array {
   out.fill(0x20, bytes.length);
   return out;
 }
+/** Tope de cualquier id que venga por el cable. */
+export const MAX_WIRE_ID_CHARS = 128;
 /** Tope de ids recordados por sesión (anti-replay en memoria). */
 const MAX_SEEN_IDS = 10_000;
 /**
@@ -344,6 +346,8 @@ export class P2PSession {
   private v5: V5Ratchet | null = null;
   /** ¿Este lado tiene v5 activado (interruptor)? Lo fija el messenger. */
   private v5Enabled = false;
+  /** Claves de conexiones anteriores con este contacto (ver ratchet.ts). */
+  private v5Chains: readonly Uint8Array[] = [];
   /** H: v5 acaba de arrancar y conviene mandar un frame para que L arranque. */
   private v5KickoffPending = false;
   /**
@@ -421,8 +425,27 @@ export class P2PSession {
    * Activa (o no) v5 para esta sesión. Solo tiene efecto si el peer también
    * lo tiene: si no, la sesión sigue en modo clásico como siempre.
    */
-  enableV5(on: boolean): void {
+  enableV5(on: boolean, chains: readonly Uint8Array[] = []): void {
     this.v5Enabled = on;
+    this.v5Chains = chains;
+  }
+
+  /** Continuidad con la conexión anterior; null hasta que v5 arranca en los dos lados. */
+  get v5Chain(): ChainStatus | null {
+    return this.v5?.chain ?? null;
+  }
+
+  /** Claves para la próxima conexión (una sola vez). */
+  takeNextV5Chains(): Uint8Array[] | null {
+    return this.v5?.takeNextChains() ?? null;
+  }
+
+  /**
+   * Lo bastante vieja para que v5 ya debiera haber arrancado. Pasado este
+   * margen, seguir en clásico con quien tiene v5 no es normal.
+   */
+  get v5Overdue(): boolean {
+    return !this.usesV5 && !this.peerSaidNoV5 && Date.now() - this.createdAt > V5_HOLD_MS + 2000;
   }
 
   /** ¿La sesión ya cifra en v5? (para diagnóstico y la UI). */
@@ -484,7 +507,7 @@ export class P2PSession {
     // H solo anuncia que lo tiene: así L sabe que merece la pena esperar.
     if (!(this.ownPkHex < this.peerPkHex)) return { r5cap: 1 };
     try {
-      const { ratchet, offer } = V5Ratchet.createOffer(this.sessionKey, this.ownPkHex, this.peerPkHex);
+      const { ratchet, offer } = V5Ratchet.createOffer(this.sessionKey, this.ownPkHex, this.peerPkHex, this.v5Chains);
       this.v5 = ratchet;
       return { r5: offer satisfies V5Offer };
     } catch {
@@ -545,7 +568,7 @@ export class P2PSession {
     if (!(this.peerPkHex < this.ownPkHex)) return; // solo H acepta
     const offer = (env.payload as { r5?: unknown }).r5;
     if (offer === undefined) return;
-    const r = V5Ratchet.acceptOffer(this.sessionKey, this.peerPkHex, this.ownPkHex, offer);
+    const r = V5Ratchet.acceptOffer(this.sessionKey, this.peerPkHex, this.ownPkHex, offer, this.v5Chains);
     if (r) {
       this.v5 = r;
       this.v5KickoffPending = true;
@@ -715,6 +738,9 @@ function validateEnvelope(env: P2PEnvelope): void {
   const types: P2PMessageType[] = ["chat", "agent_task", "agent_result", "receipt", "session_confirm", "delivery_ack", "negotiation", "pack_share", "delegation", "settings", "carry", "ping"];
   if (!types.includes(env.type)) throw new Error("Tipo de mensaje desconocido.");
   if (typeof env.id !== "string" || !env.id) throw new Error("Falta id.");
+  // Los ids propios son UUID (36). Sin tope, un contacto podía mandar ids de
+  // 200 KB: cada sesión recuerda 10.000 y además se guardan en la base.
+  if (env.id.length > MAX_WIRE_ID_CHARS) throw new Error("Id demasiado largo.");
   if (typeof env.from !== "string" || typeof env.to !== "string") throw new Error("Falta from/to.");
   // from/to deben ser claves hex válidas de 32 bytes
   if (fromHex(env.from).length !== 32 || fromHex(env.to).length !== 32) {
@@ -723,7 +749,7 @@ function validateEnvelope(env: P2PEnvelope): void {
   // Normaliza a minúsculas
   env.from = env.from.toLowerCase();
   env.to = env.to.toLowerCase();
-  if (typeof env.ts !== "number") throw new Error("Falta ts.");
+  if (typeof env.ts !== "number" || !(env.ts >= 0)) throw new Error("Falta ts.");
   if (typeof env.payload !== "object" || env.payload === null) throw new Error("Falta payload.");
 }
 

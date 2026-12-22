@@ -334,6 +334,10 @@ async function migrateOn(db: Awaited<ReturnType<typeof getMemoryDb>>): Promise<v
     "ALTER TABLE p2p_contacts ADD COLUMN v5_capable INTEGER NOT NULL DEFAULT 0",
     // 0.1.48: el contacto ya firmó un CONFIRM v2 (con destinatario).
     "ALTER TABLE p2p_contacts ADD COLUMN confirm_v2 INTEGER NOT NULL DEFAULT 0",
+    // 2026-12-21: claves de las dos últimas conexiones v5 (hex, ver ratchet.ts)
+    // y si la última no las reconoció.
+    "ALTER TABLE p2p_contacts ADD COLUMN v5_chain TEXT",
+    "ALTER TABLE p2p_contacts ADD COLUMN v5_chain_alert INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE p2p_messages ADD COLUMN ttl_sec INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE p2p_messages ADD COLUMN ttl_v INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE p2p_messages ADD COLUMN expires_at INTEGER",
@@ -696,6 +700,8 @@ export async function setContactVerified(pkHex: string, verified: boolean): Prom
       [verified ? 1 : 0, verified ? Date.now() : null, pk],
     );
     changed = Number(res?.changes ?? 0);
+    // Comparada de nuevo: el aviso de la cadena ya cumplió.
+    if (verified) await db.runAsync("UPDATE p2p_contacts SET v5_chain_alert = 0 WHERE pk_hex = ?", [pk]);
   });
   return changed > 0;
 }
@@ -2288,6 +2294,49 @@ export async function isContactConfirmV2(pkHex: string): Promise<boolean> {
     [pkHex.toLowerCase()],
   );
   return row?.confirm_v2 === 1;
+}
+
+/** Claves de la cadena v5 de todos los contactos vivos (una lectura al activar el enlace). */
+export async function loadV5Chains(): Promise<Map<string, Uint8Array[]>> {
+  await migrate();
+  const db = await getMemoryDb();
+  const rows = await db.getAllAsync<{ pk_hex: string; v5_chain?: string | null }>(
+    "SELECT pk_hex, v5_chain FROM p2p_contacts WHERE superseded_by IS NULL AND v5_chain IS NOT NULL",
+  );
+  const out = new Map<string, Uint8Array[]>();
+  for (const r of rows) {
+    const chains = String(r.v5_chain ?? "").split(",").filter((h) => /^[0-9a-f]{64}$/.test(h)).map(fromHex);
+    if (chains.length) out.set(r.pk_hex.toLowerCase(), chains);
+  }
+  return out;
+}
+
+/**
+ * Guarda las claves para la próxima conexión. `broken`: el contacto no tenía
+ * la anterior; deja de constar como verificado hasta volver a comparar.
+ */
+export async function saveV5Chains(pkHex: string, chains: readonly Uint8Array[], broken: boolean): Promise<void> {
+  const value = chains.map((c) => toHex(c)).join(",");
+  await writeMemoryTransaction(async (db) => {
+    await migrateOn(db);
+    await db.runAsync("UPDATE p2p_contacts SET v5_chain = ? WHERE pk_hex = ? AND superseded_by IS NULL", [value, pkHex.toLowerCase()]);
+    if (broken) {
+      await db.runAsync(
+        "UPDATE p2p_contacts SET v5_chain_alert = 1, verified = 0, verified_at = NULL WHERE pk_hex = ? AND superseded_by IS NULL",
+        [pkHex.toLowerCase()],
+      );
+    }
+  });
+}
+
+export async function hasV5ChainAlert(pkHex: string): Promise<boolean> {
+  await migrate();
+  const db = await getMemoryDb();
+  const row = await db.getFirstAsync<{ v5_chain_alert?: number | null }>(
+    "SELECT v5_chain_alert FROM p2p_contacts WHERE pk_hex = ? AND superseded_by IS NULL LIMIT 1",
+    [pkHex.toLowerCase()],
+  );
+  return row?.v5_chain_alert === 1;
 }
 
 export async function isContactV5Capable(pkHex: string): Promise<boolean> {
