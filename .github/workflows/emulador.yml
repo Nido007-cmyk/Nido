@@ -113,3 +113,4 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           python3 pruebas/emulador/puente.py
 # Tue Dec 22 12:16:00 MST 2026
+# usb limpio
