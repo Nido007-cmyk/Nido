@@ -12,7 +12,7 @@ export const MAX_BODY = 1000;
 
 const IPA = "ˈˌɪʊɛɔæʃʒθðŋɾβɣʎɲʁɐɨʉɡɫχʰʲːˑʌɑɒɜɹɻɟʝɕʑɦʔ̩̃";
 
-const LANGUAGES = "(?:alem[áa]n|alem[ãa]o|german|ingl[éêe]s|english|espa[ñn]ol|castellano|spanish|espanhol|castelhano|franc[ée]s|franc[êe]s|french|italiano|italian|portugu[ée]s|portugu[êe]s|portuguese|lat[íi]n|latim|ruso|russo|russian|[áa]rabe|arabic|griego|grego|greek|hebreo|hebraico|hebrew|japon[ée]s|japon[êe]s|japanese|chino|chin[êe]s|chinese|neerland[ée]s|holand[êe]s|dutch|catal[áa]n|catal[ãa]o|catalan|polaco|polon[êe]s|polish|sueco|swedish|dan[ée]s|danish|noruego|norwegian|turco|turkish|n[áa]huatl|quechua|guaran[íi]|cherokee|navajo)(?: (?:europeo|europeu|brasile[ñnir]+[oa]|brasileiro|cl[áa]sico|american[oa]?|brit[áa]nico|local|sudamericano|rioplatense))?";
+const LANGUAGES = "(?:latin american |american |mexican |european |brazilian |castilian |british )?(?:alem[áa]n|alem[ãa]o|german|ingl[éêe]s|english|espa[ñn]ol|castellano|spanish|espanhol|castelhano|franc[ée]s|franc[êe]s|french|italiano|italian|portugu[ée]s|portugu[êe]s|portuguese|lat[íi]n|latim|ruso|russo|russian|[áa]rabe|arabic|griego|grego|greek|hebreo|hebraico|hebrew|japon[ée]s|japon[êe]s|japanese|chino|chin[êe]s|chinese|neerland[ée]s|holand[êe]s|dutch|catal[áa]n|catal[ãa]o|catalan|polaco|polon[êe]s|polish|sueco|swedish|dan[ée]s|danish|noruego|norwegian|turco|turkish|n[áa]huatl|quechua|guaran[íi]|cherokee|navajo)(?: (?:europeo|europeu|brasile[ñnir]+[oa]|brasileiro|cl[áa]sico|american[oa]?|brit[áa]nico|local|sudamericano|rioplatense))?";
 const JUNK = [
   /^[\s\p{P}\p{S}]*$/u,
   /^(?:o|or|ou|y|and|e|also|también|também)$/iu,
@@ -21,6 +21,8 @@ const JUNK = [
   // «GWAH-də-lə-HAR-ə», «sur-VAN-teez».
   /^[^\d]*(?:\p{Lu}{2,}-\p{L}|\p{L}-\p{Lu}{2,})[^\d]*$/u,
   new RegExp(`^(?:y|e|and|o|or|ou)\\s+(?:en|em|in)\\s+${LANGUAGES}$`, "iu"),
+  // El código de un idioma suelto: «es-419».
+  /^(?:[a-z]{2}|[a-z]{2}-[a-z0-9]{2,4}|[_\p{P}]+\p{Ll}{1,6})$/iu,
   // Lo que queda de ellas: «-teez», «(t)suu-».
   /^(?:-[^\d\s]{1,14}|[^\d\s]{1,14}-)$/u,
   // Un idioma suelto, sin la palabra que anunciaba.
@@ -112,6 +114,8 @@ export function cleanIntro(text, max = MAX_BODY) {
     .replace(/\{\{|\}\}/g, "")
     .replace(/\(\d{4}-\d{2}-\d{2}\)/g, "")
     .replace(/ⓘ|🔊/g, "")
+    // Siglas que iban de superíndice: «paracetamolDCI».
+    .replace(/(\p{Ll})(?:DCI|INN|DCB|BAN|USAN)(?!\p{L})/gu, "$1")
     // «[1]», «[cita requerida]», «[carece de fontes]?», una pronunciación o una transcripción.
     .replace(/\[(\p{Ll}[\p{Ll} ]{0,20})\](?!\?)/gu, (m, w) => (/requerida|needed|fontes|fuente|quien|quién|who|when|cu[áa]ndo/i.test(w) ? "" : w))
     .replace(/\s?\[[^\]\n]{0,80}\]\??/g, "")

@@ -19,7 +19,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanIntro, pickAliases } from "./lib/essentials-lib.mjs";
+import { cleanIntro, fold, pickAliases } from "./lib/essentials-lib.mjs";
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "essentials");
 const TOPICS = path.join(DIR, "topics.txt");
@@ -130,8 +130,15 @@ async function main() {
   if (process.argv.includes("--vital")) await vital();
   const topics = readTopics();
   const ids = await wikidataIds(topics);
+  const extra = JSON.parse(readFileSync(path.join(DIR, "names.json"), "utf8"));
   const order = [...new Set(topics.map((t) => ids.get(t)).filter(Boolean))];
   const titles = await siteTitles(order);
+  // «es:Vela (iluminación)» en topics.txt es también un nombre de ese tema.
+  const typed = new Map();
+  for (const [t, q] of ids) {
+    const m = /^(es|pt):(.+)$/.exec(t);
+    if (m) typed.set(`${m[1]}:${q}`, [...(typed.get(`${m[1]}:${q}`) ?? []), m[2].replace(/\s*\([^)]*\)$/, "")]);
+  }
   for (const lang of LANGS) {
     const of = order.filter((q) => titles.get(q)?.[lang]);
     const texts = await intros(lang, of.map((q) => titles.get(q)[lang]));
@@ -147,8 +154,12 @@ async function main() {
         console.log(`${lang}: texto corto: ${t} (${b.length})`);
         continue;
       }
-      rows.push({ q, t, b, a: pickAliases(t, e.names, taken) });
+      // Los nombres de la calle que Wikipedia no tiene como redirección van delante.
+      const mine = [...(extra[lang]?.[t] ?? []), ...(typed.get(`${lang}:${q}`) ?? [])].filter((n) => fold(n) !== fold(t));
+      delete extra[lang]?.[t];
+      rows.push({ q, t, b, a: [...mine, ...pickAliases(t, e.names, taken).filter((n) => !mine.some((m) => fold(m) === fold(n)))] });
     }
+    for (const t of Object.keys(extra[lang] ?? {})) console.log(`${lang}: names.json nombra «${t}», que no está`);
     const json = `[\n${rows.map((r) => JSON.stringify(r)).join(",\n")}\n]\n`;
     writeFileSync(path.join(DIR, `${lang}.json`), json);
     console.log(`${lang}: ${rows.length} artículos de ${order.length}, ${(json.length / 1e6).toFixed(2)} MB`);

@@ -1,0 +1,199 @@
+{
+  "es": {
+    "Teléfono móvil": [
+      "celular",
+      "cel",
+      "teléfono celular"
+    ],
+    "Infarto agudo de miocardio": [
+      "infarto",
+      "ataque al corazón",
+      "ataque cardíaco",
+      "ataque cardiaco"
+    ],
+    "Accidente cerebrovascular": [
+      "ictus",
+      "embolia",
+      "derrame",
+      "derrame cerebral"
+    ],
+    "Hipertensión arterial": [
+      "presión alta",
+      "alta presión"
+    ],
+    "Hipotensión": [
+      "presión baja",
+      "baja presión"
+    ],
+    "Diabetes mellitus": [
+      "azúcar en la sangre",
+      "azúcar alta"
+    ],
+    "Neumático": [
+      "llanta",
+      "goma",
+      "caucho",
+      "cubierta"
+    ],
+    "Refrigerador": [
+      "refri",
+      "nevera",
+      "frigorífico",
+      "heladera"
+    ],
+    "Gripe": [
+      "gripa",
+      "influenza"
+    ],
+    "Resfriado común": [
+      "resfriado",
+      "catarro",
+      "resfrío"
+    ],
+    "Maíz": [
+      "elote",
+      "choclo"
+    ],
+    "Aguacate": [
+      "palta"
+    ],
+    "Autobús": [
+      "camión de pasajeros",
+      "guagua",
+      "colectivo",
+      "micro"
+    ],
+    "Automóvil": [
+      "carro",
+      "coche",
+      "auto"
+    ],
+    "Computadora": [
+      "compu",
+      "ordenador"
+    ],
+    "Caspa": [
+      "descamación del cuero cabelludo"
+    ],
+    "Vesícula biliar": [
+      "vesícula"
+    ],
+    "Úlcera péptica": [
+      "úlcera",
+      "úlcera estomacal"
+    ],
+    "Seguridad social": [
+      "seguro social"
+    ],
+    "Jubilación": [
+      "retiro",
+      "plan de retiro"
+    ],
+    "Bien inmueble": [
+      "bienes raíces",
+      "inmueble"
+    ],
+    "Currículum vitae": [
+      "currículum",
+      "cv",
+      "hoja de vida"
+    ],
+    "Toxina botulínica": [
+      "botox"
+    ],
+    "Juegos Olímpicos": [
+      "olimpiadas"
+    ],
+    "Objeto volador no identificado": [
+      "ovni",
+      "ovnis"
+    ],
+    "Dólar estadounidense": [
+      "dólar"
+    ],
+    "Etanol": [
+      "alcohol"
+    ],
+    "Bicarbonato de sodio": [
+      "bicarbonato"
+    ],
+    "Goma de mascar": [
+      "chicle"
+    ],
+    "Palomitas de maíz": [
+      "palomitas"
+    ],
+    "Acoso escolar": [
+      "bullying"
+    ],
+    "Trastorno de déficit de atención e hiperactividad": [
+      "tdah"
+    ],
+    "Cannabis (psicotrópico)": [
+      "marihuana",
+      "mota"
+    ],
+    "Metanfetamina": [
+      "cristal"
+    ],
+    "Estados Unidos": [
+      "eua",
+      "usa",
+      "ee uu"
+    ],
+    "Virgen de Guadalupe (México)": [
+      "virgen de guadalupe"
+    ],
+    "Fútbol": [
+      "soccer",
+      "balompié"
+    ]
+  },
+  "en": {
+    "Myocardial infarction": [
+      "heart attack"
+    ],
+    "Stroke": [
+      "brain attack"
+    ],
+    "Hypertension": [
+      "high blood pressure"
+    ],
+    "Hypotension": [
+      "low blood pressure"
+    ]
+  },
+  "pt": {
+    "Telefone celular": [
+      "celular",
+      "telemóvel"
+    ],
+    "Infarto agudo do miocárdio": [
+      "infarto",
+      "enfarte",
+      "ataque cardíaco",
+      "ataque do coração"
+    ],
+    "Acidente vascular cerebral": [
+      "avc",
+      "derrame",
+      "derrame cerebral"
+    ],
+    "Hipertensão arterial": [
+      "pressão alta"
+    ],
+    "Hipotensão": [
+      "pressão baixa"
+    ],
+    "Gripe": [
+      "influenza"
+    ],
+    "Autocarro": [
+      "ônibus"
+    ],
+    "Ônibus": [
+      "autocarro",
+      "busão"
+    ]
+  }
+}

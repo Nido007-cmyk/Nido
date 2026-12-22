@@ -3125,3 +3125,473 @@ Euthanasia
 Cremation
 Funeral
 Mourning
+
+# Estados de Brasil y comunidades de España
+Acre (state)
+Alagoas
+Amapá
+Amazonas (Brazilian state)
+Bahia
+Ceará
+Federal District (Brazil)
+Espírito Santo
+Goiás
+Maranhão
+Mato Grosso
+Mato Grosso do Sul
+Minas Gerais
+Pará
+Paraíba
+Paraná (state)
+Pernambuco
+Piauí
+Rio de Janeiro (state)
+Rio Grande do Norte
+Rio Grande do Sul
+Rondônia
+Roraima
+Santa Catarina (state)
+São Paulo (state)
+Sergipe
+Tocantins
+Andalusia
+Aragon
+Asturias
+Cantabria
+Castile and León
+Castilla–La Mancha
+Catalonia
+Community of Madrid
+Extremadura
+Galicia (Spain)
+La Rioja (Spain)
+Region of Murcia
+Navarre
+Basque Country (autonomous community)
+Valencian Community
+
+# Como se llaman en español
+es:Perro
+es:Elefante
+es:Riñón
+es:Delfín
+es:Conejo
+es:Ballena
+es:Autismo
+es:Trigo
+es:Zanahoria
+es:Calabacín
+es:Pimiento
+es:Azafrán
+es:Melón
+es:Guayaba
+es:Arándano
+es:Chile habanero
+es:Vainilla
+es:Coatí
+es:Mofeta
+es:Alpaca
+es:Ratón
+es:Rata
+es:Topo
+es:Quetzal
+es:Guacamaya
+es:Gaviota
+es:Pavo real
+es:Cuervo
+es:Serpiente de cascabel
+es:Gecko
+es:Sapo
+es:Salmón
+es:Medusa
+es:Lombriz de tierra
+es:Cucaracha
+es:Saltamontes
+es:Grillo
+es:Ciprés
+es:Césped
+es:Cambio climático
+es:Incendio forestal
+es:Linux
+es:Cámara fotográfica
+es:Pólvora
+es:Acción (finanzas)
+es:Pequeña y mediana empresa
+es:Ciudadanía
+es:Acoso escolar
+es:Profesor
+es:Cumbia
+es:Misa
+es:Naipe
+es:Penalti (fútbol)
+es:Caminata
+es:Alquiler
+es:Adiestramiento canino
+es:Conducción bajo la influencia del alcohol
+es:Número de teléfono de emergencias
+es:Soledad
+es:Niño
+es:Etnia
+es:Humano
+es:Lesión
+es:Batalla de Normandía
+es:Enfermedad por reflujo gastroesofágico
+es:Alopecia
+es:Hipoacusia
+es:Electrocardiograma
+es:Aceite
+es:Aceite vegetal
+es:Acoso sexual
+es:Actor
+es:Ahorro
+es:Albañil
+es:Etanol
+es:Bebida alcohólica
+es:Almendra
+es:Altitud
+es:Ambulancia
+es:Ángel
+es:Ansiedad
+es:Antena
+es:Antídoto
+es:Apnea del sueño
+es:Atún
+es:Bandera
+es:Bicarbonato de sodio
+es:Billar
+es:Boda
+es:Bomba
+es:Toxina botulínica
+es:Buey
+es:Bulimia
+es:Anorexia nerviosa
+es:Búho
+es:Cacao
+es:Calambre
+es:Calculadora
+es:Vela (iluminación)
+es:Cara
+es:Cartílago
+es:Casino
+es:Celos
+es:Goma de mascar
+es:Ciclón
+es:Cigarrillo
+es:Cine
+es:Circo
+es:Cirrosis hepática
+es:Clonación
+es:Cocodrilo
+es:Cólico
+es:Colonoscopia
+es:Columna vertebral
+es:Conmoción cerebral
+es:Conciencia
+es:Convulsión
+es:Creatina
+es:Cremación
+es:Crucifijo
+es:Currículum vitae
+es:Daltonismo
+es:Dieta (alimentación)
+es:Dólar estadounidense
+es:Elección
+es:Embolia
+es:Embrión
+es:Empatía
+es:Escalofrío
+es:Espejo
+es:Esperma
+es:Estornudo
+es:Eutanasia
+es:Faraón
+es:Feto
+es:Fibra alimentaria
+es:Flúor
+es:Fobia
+es:Foca
+es:Fractura
+es:Frío
+es:Gelatina
+es:Gemelo
+es:Glucosa
+es:Gluten
+es:Gonorrea
+es:Hambre
+es:Herpes
+es:Hielo
+es:Hipnosis
+es:Hipopótamo
+es:Horóscopo
+es:Ictericia
+es:Iglesia
+es:Inca
+es:Independencia
+es:Inmigración
+es:Intestino
+es:Invento
+es:Invierno
+es:Primavera
+es:Verano
+es:Otoño
+es:IPhone
+es:Jirafa
+es:Laberinto
+es:Lactancia materna
+es:Ley
+es:Longitud
+es:Machismo
+es:Magia
+es:Mariposa
+es:Menstruación
+es:Metástasis
+es:Milagro
+es:Moho
+es:Mosca
+es:Mosquito
+es:Narcisismo
+es:Nazismo
+es:Nopal
+es:Olfato
+es:Juegos Olímpicos
+es:Orgasmo
+es:Ortografía
+es:Objeto volador no identificado
+es:Palma
+es:Palomitas de maíz
+es:Panda gigante
+es:Parásito
+es:Patente
+es:Píldora anticonceptiva
+es:Pirámide
+es:Pirata
+es:Placenta
+es:Polen
+es:Presidente
+es:Próstata
+es:Quiropráctica
+es:Radiación
+es:Relámpago
+es:Respiración
+es:Retina
+es:Reumatismo
+es:Revolución
+es:Salmonella
+es:Satélite artificial
+es:Siglo
+es:Silencio
+es:Sonambulismo
+es:Taxi
+es:Psicoterapia
+es:Terapia
+es:Tomate
+es:Triglicérido
+es:Tumor
+es:Úlcera péptica
+es:Útero
+es:Varices
+es:Veneno
+es:Vesícula biliar
+es:Vitíligo
+es:Vudú
+es:Yeso
+es:Pueblo zapoteco
+es:Zombi
+es:Zorro
+es:Servicio de red social
+es:Imperio romano
+es:Calentamiento global
+es:Cadena perpetua
+es:Luna de miel
+es:Cuenta corriente (banca)
+es:Seguridad social
+es:Jubilación
+es:Medio ambiente
+es:Mal de ojo
+es:Dolor de espalda
+es:Control remoto
+es:Carta astral
+es:Tarjeta de residente permanente en los Estados Unidos
+es:Cártel
+es:Narcotráfico
+es:Lavado de dinero
+es:Inmueble
+es:Inteligencia emocional
+es:Kilómetro
+es:Grado Fahrenheit
+es:Grado Celsius
+es:Decibelio
+es:Hercio
+es:Tacaño
+es:Curp
+es:Clave Única de Registro de Población
+es:Registro Federal de Contribuyentes (México)
+es:Instituto Mexicano del Seguro Social
+es:Documento Nacional de Identidad (España)
+es:Tequio
+es:Chupacabras
+es:Alebrije
+es:Rebozo
+es:Sarape
+es:Temazcal
+es:Molcajete
+es:Comal
+es:Metate
+es:Huarache
+es:Quesadilla
+es:Gordita
+es:Sope
+es:Tostada
+es:Birria
+es:Barbacoa
+es:Carnitas
+es:Cochinita pibil
+es:Chiles en nogada
+es:Aguachile
+es:Menudo (gastronomía)
+es:Buñuelo
+es:Champurrado
+es:Concha (pan)
+es:Lomo saltado
+es:Ajiaco
+es:Bandeja paisa
+es:Sancocho
+es:Mofongo
+es:Gallo pinto
+es:Baleada
+es:Nacatamal
+es:Pabellón criollo
+es:Hallaca
+es:Cachapa
+es:Chimichurri
+es:Milanesa
+es:Alfajor
+es:Humita
+es:Locro
+es:Curanto
+es:Pastel de choclo
+es:Completo (comida)
+es:Cocido
+es:Fabada asturiana
+es:Salmorejo
+es:Turrón
+es:Polvorón
+
+# Como se llaman en portugués
+pt:Rim
+pt:Autismo
+pt:Rato
+pt:Ratazana
+pt:Corvo
+pt:Gambá
+pt:Tatu
+pt:Caranguejo
+pt:Gafanhoto
+pt:Camomila
+pt:Grama
+pt:Motor de busca
+pt:Relógio
+pt:Pólvora
+pt:Peso mexicano
+pt:Juros
+pt:Taxa de juros
+pt:Juros compostos
+pt:Fundo de investimento
+pt:Seguro de automóvel
+pt:Pequena empresa
+pt:Cumbia
+pt:Missa
+pt:Dia do Trabalhador
+pt:Carta de baralho
+pt:Caminhada
+pt:Halterofilismo
+pt:Luto
+pt:Proteína
+pt:Pressão arterial
+pt:Eletrocardiograma
+pt:Nariz
+pt:Otite
+pt:Piolho
+pt:Coco
+pt:Melão
+pt:Noz
+pt:Açafrão
+pt:Mirtilo
+pt:Presunto
+pt:Churrasco
+pt:Flamingo
+pt:Abutre
+pt:Urubu
+pt:Tomate
+pt:Elefante
+pt:Mosquito
+pt:Pernilongo
+pt:Cachorro
+pt:Cachaça
+pt:Coxinha
+pt:Tapioca
+pt:Farofa
+pt:Açaí
+pt:Guaraná
+pt:Cuscuz
+pt:Vatapá
+pt:Pamonha
+pt:Canjica
+pt:Beijinho
+pt:Quindim
+pt:Romeu e Julieta (sobremesa)
+pt:Pastel de nata
+pt:Bacalhau
+pt:Francesinha
+pt:Futebol de salão
+pt:Clube de Regatas do Flamengo
+pt:Sport Club Corinthians Paulista
+pt:São Paulo Futebol Clube
+pt:Sociedade Esportiva Palmeiras
+pt:Santos Futebol Clube
+pt:Seleção Brasileira de Futebol
+pt:Copa do Mundo FIFA
+pt:Campeonato Brasileiro de Futebol
+pt:Lampião (cangaceiro)
+pt:Cangaço
+pt:Quilombo
+pt:Lei Áurea
+pt:Golpe de Estado no Brasil em 1964
+pt:Constituição brasileira de 1988
+pt:Diretas Já
+pt:Semana de Arte Moderna
+pt:Cinema Novo
+pt:Tropicalismo
+pt:Funk carioca
+pt:Música sertaneja
+pt:Axé (gênero musical)
+pt:Pagode
+pt:Choro
+pt:Frevo
+pt:Saci
+pt:Curupira
+pt:Iara
+pt:Boto (folclore)
+pt:Folclore brasileiro
+pt:Nossa Senhora Aparecida
+pt:Iemanjá
+pt:Petrobras
+pt:Rio Amazonas
+pt:Rio São Francisco
+pt:Usina Hidrelétrica de Itaipu
+pt:Cristo Redentor
+pt:Pão de Açúcar
+pt:Mata Atlântica
+pt:Cerrado
+pt:Caatinga
+pt:Onça-pintada
+pt:Boto-cor-de-rosa
+pt:Tucano
+pt:Preguiça
+pt:Dengue
+pt:Depressão nervosa
+pt:Ansiedade
+pt:Enxaqueca
+pt:Insônia
+pt:Tosse
+pt:Febre
