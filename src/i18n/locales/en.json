@@ -2665,7 +2665,8 @@
     "kokoro-voice-pt": "Portuguese voice",
     "lfm2-vl-450m-q4_0": "Photos, small model (LFM2-VL)",
     "lfm2-vl-450m-mmproj-q8_0": "Photos, the small model's eyes (LFM2-VL)",
-    "gemma-4-e4b-it-mmproj": "Photos, Gemma 4's eyes"
+    "gemma-4-e4b-it-mmproj": "Photos, Gemma 4's eyes",
+    "whisper-small-q5": "More accurate, slower dictation (Whisper)"
   },
   "catalogDescriptions": {
     "phi-3_5-mini-instruct-q4km": "Powerful. Best for complex reasoning and detailed analysis. Slower, uses more storage (~2.4GB).",
@@ -2714,7 +2715,8 @@
     "kokoro-voice-en": "The English voice for Kokoro.",
     "kokoro-voice-pt": "The Brazilian Portuguese voice for Kokoro.",
     "map-tucson": "Offline map of Tucson, Arizona: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~266MB.",
-    "map-san-diego": "Offline map of San Diego, California: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~398MB."
+    "map-san-diego": "Offline map of San Diego, California: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~398MB.",
+    "whisper-small-q5": "Optional, for phones with 6 GB of memory or more. Writes down what you dictate with fewer mistakes, but takes about four times longer. If memory is short, NIDO uses the normal one."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",

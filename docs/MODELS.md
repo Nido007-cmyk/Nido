@@ -255,6 +255,10 @@ without the Android recognizer. With it downloaded, dictation records a
 16 kHz mono WAV in the app cache (`modules/voice-input`, `startRecording`),
 transcribes it with `whisper.rn` after the model passes the trust gate, then
 releases the model and deletes the audio (`src/voice/whisperDictation.ts`).
+`whisper-small-q5` (~190 MB, MIT) is an extra, optional download that makes
+fewer mistakes and takes about four times longer. It never replaces the base
+model: with less than about 6 GB of RAM, or when it doesn't fit in the memory
+free at that moment, NIDO uses the base model.
 If Whisper does not fit in the memory free at that moment (~388 MB, the
 figure whisper.cpp publishes for base), dictation falls back to the Android
 on-device recognizer (owner's decision: Whisper first, Android as fallback).

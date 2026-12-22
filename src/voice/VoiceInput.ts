@@ -6,6 +6,7 @@
 
 import { requireOptionalNativeModule, EventSubscription } from "expo-modules-core";
 import { getVoiceOnDeviceOnly } from "../models/settings";
+import type { CatalogModel } from "../models/manifest";
 import { ensureMicPermission } from "./micPermission";
 import { chooseSpeechLanguage, LANGUAGE_NOT_INSTALLED, type SpeechLanguage } from "./speechLanguage";
 import { parseEngineState, voiceAvailability, type VoiceAvailability, type VoiceEngineState } from "./voicePolicy";
@@ -70,16 +71,23 @@ export async function voiceEngineState(): Promise<VoiceEngineState> {
  * lo comprueba de verdad antes de abrirlo, en transcribeWithWhisper.)
  */
 export async function whisperModelPresent(): Promise<boolean> {
-  if (!VoiceInputNative?.startRecording) return false;
+  return (await installedWhisper()).length > 0;
+}
+
+/** Los modelos de dictado descargados, el más preciso primero. */
+export async function installedWhisper(): Promise<CatalogModel[]> {
+  if (!VoiceInputNative?.startRecording) return [];
   try {
-    const { whisperAsset } = await import("./whisperDictation");
-    const asset = whisperAsset();
-    if (!asset) return false;
+    const { whisperAssets } = await import("./whisperDictation");
     const FileSystem = await import("expo-file-system/legacy");
-    const info = await FileSystem.getInfoAsync(`${FileSystem.documentDirectory}${asset.filename}`);
-    return info.exists && (info as { size?: number }).size === asset.sizeBytes;
+    const out: CatalogModel[] = [];
+    for (const asset of whisperAssets()) {
+      const info = await FileSystem.getInfoAsync(`${FileSystem.documentDirectory}${asset.filename}`);
+      if (info.exists && (info as { size?: number }).size === asset.sizeBytes) out.push(asset);
+    }
+    return out;
   } catch {
-    return false;
+    return [];
   }
 }
 
@@ -217,15 +225,15 @@ async function startListeningSession(onEvent: ((event: VoiceEvent) => void) | un
   // E-2: barre los WAV que quedaron de una sesión cortada (proceso muerto
   // grabando): el audio no sobrevive a la sesión que lo grabó.
   await sweepDictationWavs();
-  if (await whisperModelPresent()) {
-    const { whisperAsset, whisperFitsNow, whisperSuspended } = await import("./whisperDictation");
+  const installed = await installedWhisper();
+  if (installed.length > 0) {
+    const { whisperToUse, whisperSuspended } = await import("./whisperDictation");
     const { readRamSnapshot } = await import("../inference/ramBudget");
     const { getWhisperFailures } = await import("../models/settings");
     const { APP_VERSION } = await import("../security/backup");
-    const asset = whisperAsset();
     const suspended = whisperSuspended(await getWhisperFailures().catch(() => null), APP_VERSION);
     if (cancelPending) return null;
-    if (asset && !suspended && whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) {
+    if (!suspended && whisperToUse(installed, readRamSnapshot())) {
       return listenWithWhisper(onEvent, opts);
     }
   }
@@ -386,11 +394,12 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       // a grabar, pero los ~388 MB se gastan AHORA, hasta 30 s después
       // (puede haber un turno generando o un modelo de fotos cargado): se
       // vuelve a cobrar con la memoria de este momento.
+      let asset: CatalogModel | null = null;
       try {
-        const { whisperAsset, whisperFitsNow } = await import("./whisperDictation");
+        const { whisperToUse } = await import("./whisperDictation");
         const { readRamSnapshot } = await import("../inference/ramBudget");
-        const asset = whisperAsset();
-        if (!asset || !whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) {
+        asset = whisperToUse(await installedWhisper(), readRamSnapshot());
+        if (!asset) {
           await deleteWav();
           return fallBackForMemory();
         }
@@ -409,7 +418,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         // La URI que creó esta sesión (file://…), no la ruta que devuelve el
         // nativo: con ella se transcribe y, sobre todo, se BORRA (deleteAsync
         // de expo solo acepta URIs file://).
-        const text = await transcribeWithWhisper(wavPath ?? rec.path, { uiLanguage: i18n.language });
+        const text = await transcribeWithWhisper(wavPath ?? rec.path, asset, { uiLanguage: i18n.language });
         await noteWhisperSuccess();
         onEvent?.({ type: "result", text });
         done(text.length > 0 ? text : null);

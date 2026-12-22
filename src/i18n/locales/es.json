@@ -2665,7 +2665,8 @@
     "kokoro-voice-pt": "Voz en portugués",
     "lfm2-vl-450m-q4_0": "Fotos, modelo pequeño (LFM2-VL)",
     "lfm2-vl-450m-mmproj-q8_0": "Fotos, los ojos del modelo pequeño (LFM2-VL)",
-    "gemma-4-e4b-it-mmproj": "Fotos, los ojos de Gemma 4"
+    "gemma-4-e4b-it-mmproj": "Fotos, los ojos de Gemma 4",
+    "whisper-small-q5": "Dictado más preciso, más lento (Whisper)"
   },
   "catalogDescriptions": {
     "phi-3_5-mini-instruct-q4km": "Potente. El mejor para razonar a fondo y analizar con detalle. Más lento y ocupa más espacio (~2,4 GB).",
@@ -2714,7 +2715,8 @@
     "kokoro-voice-en": "La voz en inglés para Kokoro.",
     "kokoro-voice-pt": "La voz en portugués de Brasil para Kokoro.",
     "map-tucson": "Mapa sin conexión de Tucson, Arizona: calles, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche, y zooms del 10 al 16. ~266 MB.",
-    "map-san-diego": "Mapa sin conexión de San Diego, California: calles, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche, y zooms del 10 al 16. ~398 MB."
+    "map-san-diego": "Mapa sin conexión de San Diego, California: calles, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche, y zooms del 10 al 16. ~398 MB.",
+    "whisper-small-q5": "Opcional, para teléfonos de 6 GB de memoria o más. Escribe lo que dictas con menos errores, pero tarda unas cuatro veces más. Si falta memoria, NIDO usa el normal."
   },
   "groundingBadge": {
     "verified": "Comprobada con las fuentes",
