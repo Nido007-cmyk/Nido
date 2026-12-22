@@ -1,4 +1,4 @@
-# hum2-131941
+# hum3-133529
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,8 +158,34 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import re,unicodedata,csv,os
-P={'es': 'Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?', 'en': 'Hello, NIDO. Remind me to pay the electric bill on Friday at 9. Let me know in an hour. Note: take the car to the shop. What is 15 times 4? Who was Frida Kahlo? How do I make rice?', 'pt': 'Olá, NIDO. Me lembre de pagar a luz na sexta-feira às 9. Me avise em uma hora. Anote: levar o carro à oficina. Quanto é 15 vezes 4? Quem foi Frida Kahlo? Como se faz arroz?'}
+import re,unicodedata
+R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+CACHE='/data/data/team.nido.app/cache'
+def prepara_voz(nombre,texto=None,l='es',seg=None):
+    """Una voz (o silencio) en 16 kHz mono, dentro de la tablet."""
+    f=f'/tmp/{nombre}.wav'
+    if texto: graba_voz(texto,l,'/tmp/_v.wav'); R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB,apad=pad_dur=0.4 -ac 1 -ar 16000 -c:a pcm_s16le {f}')
+    else: R(f'ffmpeg -y -v error -f lavfi -i anullsrc=r=16000:cl=mono -t {seg or 3} -c:a pcm_s16le {f}')
+    R(f'adb push {f} /data/local/tmp/{nombre}.wav'); return dura(f)
+def boton_micro():
+    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz')]
+    return centro(N[0]['b']) if N else None
+def dicta(nombre,b,espera=90,guarda=None,hablando=2.0):
+    """Toca el micrófono, para, y pone en el fichero grabado la voz `nombre`: lo demás es NIDO entero."""
+    R('adb logcat -c'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(hablando)
+    sh('input','tap',str(b[0]),str(b[1])); t0=time.time()
+    if guarda: R(f"adb shell 'cp {CACHE}/dictation-*.wav /data/local/tmp/copia.wav'"); 
+    print('cambio:',R(f"adb shell 'for f in {CACHE}/dictation-*.wav; do cat /data/local/tmp/{nombre}.wav > $f && ls -la $f; done'"), round(time.time()-t0,2),'s')
+    if guarda: R(f'adb pull /data/local/tmp/copia.wav {guarda}')
+    r=''; time.sleep(1.5)
+    while time.time()-t0<espera:
+        try: c=caja()
+        except Exception as e: c=None
+        r=c['t'] if c else ''
+        if r and not r.startswith(('Pregunta','Ask','Pergunte')): break
+        r=''; time.sleep(.5)
+    print('NIDO escribió a los',round(time.time()-t0,1),'s:',repr(r)); print('queda en la caché:',R(f"adb shell 'ls {CACHE} | grep dictation'") or 'nada'); return r
+
 def norm(s): 
     s=unicodedata.normalize('NFC',s.lower()); return re.sub(r'[^\w\s]',' ',s).split()
 def dist(a,b):
@@ -168,23 +194,26 @@ def dist(a,b):
         p,d[0]=d[0],i
         for j,y in enumerate(b,1): p,d[j]=d[j],min(d[j]+1,d[j-1]+1,p+(x!=y))
     return d[-1]
-N=40; C='/tmp/wm/w/build/bin/whisper-cli'
-for l in('es','en','pt'):
-    rows=[x.split('\t') for x in open(f'/tmp/hum/{l}.tsv').read().strip().split('\n')]; seen=set(); pick=[]
-    for x in rows:
-        if x[0] in seen or int(x[5])/16000>14: continue
-        seen.add(x[0]); pick.append(x)
-        if len(pick)==N: break
-    # solo números escritos igual: las cifras se cuentan aparte
-    pick=[x for x in pick if not re.search(r'\d',x[2])]
-    F=[f'/tmp/hum/{l}/{x[1]}' for x in pick]; open(f'/tmp/hum/{l}.pick','w').write('\n'.join(x[1]+'\t'+x[2] for x in pick))
-    for m in('base','small-q5_1'):
-        t=time.time(); subprocess.run([C,'-m',f'/tmp/wm/ggml-{m}.bin','-l',l,'-nt','-np','-otxt','-t','4','-bs','5','--prompt',P[l],*F],capture_output=True); t=(time.time()-t)/len(F)
-        e=n=0
-        for x,f in zip(pick,F):
-            h=open(f+'.txt').read(); e+=dist(norm(x[2]),norm(h)); n+=len(norm(x[2]))
-        print(f'{l} {m}: err {100*e/n:.1f}% en {n} palabras, {len(F)} grabaciones, {sum(x[6]=="FEMALE" for x in pick)} de mujeres, {t:.1f} s cada una',flush=True)
+
+print(subprocess.run('adb root; sleep 3; adb wait-for-device; command -v ffmpeg || (sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; command -v ffmpeg)',shell=True,capture_output=True,text=True).stdout[-120:])
+for p in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+p)
+toca('Empezar',calla=True); time.sleep(3)
+for b in('Saltar','Omitir'):
+    if toca(b,calla=True): break
+time.sleep(2); print(textos(desde=0,hasta=1900,ancho=50)[:8])
+b=boton_micro(); print('micro',b)
+rows=[x.split('\t') for x in open('/tmp/hum/es.pick').read().split('\n')][:10]
+e=n=0
+for i,(f,t) in enumerate(rows):
+    R(f'ffmpeg -y -v error -i /tmp/hum/es/{f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h{i}.wav; adb push /tmp/h{i}.wav /data/local/tmp/h{i}.wav')
+    try: x=dicta(f'h{i}',boton_micro() or b,espera=60)
+    except Exception as z: print('!',z); continue
+    d=dist(norm(t),norm(x)); e+=d; n+=len(norm(t)); print(i,d,'|',t,'|',x,flush=True)
+    escribe('',caja()) if False else None
+    c=caja()
+    if c and c['t']: sh('input','tap',*map(str,centro(c['b']))); sh('input','keyevent','KEYCODE_MOVE_END'); R("adb shell 'for i in $(seq 1 260); do echo; done | wc -l; input keyevent --longpress $(printf \"67 %.0s\" $(seq 1 250))'"); atras(1)
+print(f'DENTRO DE LA APP, español, modelo de serie: err {100*e/max(1,n):.1f}% en {n} palabras')
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum2-131941')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum3-133529')" 2>&1 | tail -3
