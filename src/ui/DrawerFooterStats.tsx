@@ -9,7 +9,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { type DisplayLang, displayLang, formatDecimal, formatGiB } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import * as FileSystem from "expo-file-system/legacy";
-import { getMemoryInfo, getDeviceTotalRamBytes } from "ram-monitor";
+import { getMemoryInfo, getDeviceTotalRamBytes, getStorageInfo } from "ram-monitor";
 import { getLastQueryStats, subscribeQueryStats } from "../services/telemetry";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
@@ -49,7 +49,8 @@ function MiniBar({
   );
 }
 
-export function DrawerFooterStats() {
+/** `visible`: el menú vive montado aunque esté cerrado; cerrado no se mide nada. */
+export function DrawerFooterStats({ visible = true }: { visible?: boolean }) {
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -64,9 +65,9 @@ export function DrawerFooterStats() {
   //   Antes el denominador era RAM_BUDGET_BYTES (12 GB), el tope de
   //   la auditoría bounty: medía el proceso contra un presupuesto,
   //   no contra el aparato.
-  // - DISCO: el disco real del aparato (capacidad total − libre, vía
-  //   expo-file-system). Antes numeraba solo los archivos del
-  //   catálogo de NIDO contra el tope de 50 GB. La fila no enseña
+  // - DISCO: el disco real del aparato, con el tamaño y lo libre que dice
+  //   Android en Ajustes (getStorageInfo). Antes numeraba solo los archivos
+  //   del catálogo de NIDO contra el tope de 50 GB. La fila no enseña
   //   cifra hasta que la primera medición real llega.
   // - tok/s: solo la última tasa con generación real; un turno sin
   //   generación (guía literal, texto seguro) registra 0 y no debe
@@ -80,13 +81,14 @@ export function DrawerFooterStats() {
   });
 
   useEffect(() => {
+    if (!visible) return;
     let cancelled = false;
     async function poll() {
       try {
-        const [total, free] = await Promise.all([
-          FileSystem.getTotalDiskCapacityAsync(),
-          FileSystem.getFreeDiskStorageAsync(),
-        ]);
+        const device = getStorageInfo();
+        const [total, free] = device
+          ? [device.totalBytes, device.freeBytes]
+          : await Promise.all([FileSystem.getTotalDiskCapacityAsync(), FileSystem.getFreeDiskStorageAsync()]);
         if (!cancelled && total > 0) {
           setDisk({ used: Math.max(0, total - free), total });
         }
@@ -102,17 +104,20 @@ export function DrawerFooterStats() {
         // Native module not linked
       }
     }
-    poll();
-    const id = setInterval(poll, 5000);
-    const unsubscribe = subscribeQueryStats((s) => {
-      if (s.tokPerSec > 0) setTokPerSec(s.tokPerSec);
-    });
+    void poll();
+    const id = setInterval(() => void poll(), 5000);
     return () => {
       cancelled = true;
       clearInterval(id);
-      unsubscribe();
     };
-  }, []);
+  }, [visible]);
+  useEffect(
+    () =>
+      subscribeQueryStats((s) => {
+        if (s.tokPerSec > 0) setTokPerSec(s.tokPerSec);
+      }),
+    [],
+  );
 
   const ramFraction = totalRamBytes > 0 ? rssBytes / totalRamBytes : 0;
   const storageFraction = disk && disk.total > 0 ? disk.used / disk.total : 0;

@@ -55,7 +55,7 @@ describe("MF2 · el envío nunca deja el chat generando", () => {
 
   it("el finally exterior repone el reposo antes de soltar el candado", () => {
     const fin = outerTail.slice(outerTail.indexOf("} finally {"));
-    for (const call of ["setGeneratingNow(false)", "setStopping(false)", "setProcessing(null)", "setLiveTokPerSec(null)"]) {
+    for (const call of ["setGeneratingNow(false)", "setStopping(false)", "setProcessing(null)"]) {
       expect(fin, call).toContain(call);
       expect(fin.indexOf(call), call).toBeLessThan(fin.indexOf("sendGuardRef.current.release()"));
     }

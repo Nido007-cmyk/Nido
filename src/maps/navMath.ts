@@ -16,17 +16,16 @@ export interface RoutePoint {
   at: number;
 }
 
-/** La ruta partida en lo hecho y lo que falta; el corte está en las dos. */
-export function splitRouteAt(points: readonly RoutePoint[], along: number): { done: RoutePoint[]; left: RoutePoint[] } {
-  if (points.length < 2 || !(along > points[0].at)) return { done: [], left: [...points] };
+/** Lo ya andado de la ruta, hasta el punto exacto. Vacío si aún no se ha empezado. */
+export function walkedPart(points: readonly RoutePoint[], along: number): RoutePoint[] {
+  if (points.length < 2 || !(along > points[0].at)) return [];
   const last = points[points.length - 1];
-  if (along >= last.at) return { done: [...points], left: [] };
+  if (along >= last.at) return [...points];
   const i = points.findIndex((p) => p.at > along);
   const a = points[i - 1];
   const b = points[i];
   const k = b.at > a.at ? (along - a.at) / (b.at - a.at) : 0;
-  const cut = { lat: a.lat + (b.lat - a.lat) * k, lon: a.lon + (b.lon - a.lon) * k, at: along };
-  return { done: [...points.slice(0, i), cut], left: [cut, ...points.slice(i)] };
+  return [...points.slice(0, i), { lat: a.lat + (b.lat - a.lat) * k, lon: a.lon + (b.lon - a.lon) * k, at: along }];
 }
 
 /** Lo recorrido, de 0 a 1. */

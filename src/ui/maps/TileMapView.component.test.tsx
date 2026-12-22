@@ -42,13 +42,15 @@ jest.mock("../../maps/tileMath", () => {
 });
 
 const { TileMapView } = require("./TileMapView");
+const { createSource } = require("../../maps/source");
 
 const pack = {
   meta: {
     center: { lon: -110.9742, lat: 32.2217, zoom: 14 },
     minZoom: 10,
     maxZoom: 16,
-    bounds: { minLon: -111.1, minLat: 32.1, maxLon: -110.8, maxLat: 32.35 },
+    tileSize: 512,
+    bounds: { west: -111.1, south: 32.1, east: -110.8, north: 32.35 },
   },
   tile: async () => null,
   close: async () => {},
@@ -70,7 +72,7 @@ describe("TileMapView · M-113", () => {
     const props = {
       pack: pack as never,
       fix: fix as never,
-      headingDeg: 0,
+      heading: createSource(0),
       recenterSignal: 0,
       attribution: "OSM",
       onOpenCredits: () => {},

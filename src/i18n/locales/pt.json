@@ -2214,12 +2214,12 @@
               "Abra o menu no chat e toque em «$t(chatScreen.drawerItems.map)». Se você ainda não tem nenhum mapa, o GPS e a bússola já funcionam; o mapa em si chega com um download.",
               "Mais abaixo nessa mesma tela, o cartão «$t(mapScreen.packs.title)» baixa um mapa uma única vez, com o tamanho dele. O que cobre onde você está diz isso, e um mapa baixado se abre com «$t(mapScreen.packs.use)».",
               "Se você tem o arquivo de um mapa do NIDO (por exemplo, porque baixou de uma página de downloads em outro aparelho), o mesmo cartão o adiciona com «$t(mapScreen.packs.add)»: você escolhe o arquivo e o app verifica se é um mapa assinado pelo NIDO antes de instalar; um arquivo que não é não é instalado. Se o arquivo for uma versão mais nova de um mapa que você já tem, ele o atualiza no lugar, e se você já tem essa mesma versão ele avisa.",
-              "A legenda fica na mesma tela: desça além do mapa e do cartão da bússola e você encontra o cartão «$t(mapScreen.legend.title)». Ele diz o que significa cada marca: o ponto azul é você e para onde está virado, o aro vermelho é o lugar para onde você vai, e cada tipo de lugar (hospital, farmácia, água…) vem com o desenho que o mapa dá a ele. Nos mapas de versões anteriores os pontos só têm cor, e o próprio cartão diz isso.",
-              "Abaixo do mapa, «$t(mapScreen.places.title)» lista os pontos de ajuda mais próximos por tipo, cada um com a distância e a direção. Toque em «$t(mapScreen.places.go)» em um deles e a navegação começa.",
+              "No topo está «$t(mapScreen.search.title)»: escreva um lugar ou uma rua, ou toque em um tipo de lugar (hospital, água, farmácia…) e aparecem os mais próximos, cada um com a distância e a direção. Você também pode tocar em um ponto do mapa: logo abaixo o app diz o que é e oferece «$t(mapScreen.map.goHere)». Com «$t(mapScreen.places.go)» a navegação começa.",
               "A navegação ocupa a tela: em cima, a seta da próxima virada e a que distância está; no meio, o mapa, que segue você e deixa em cinza o que você já andou; embaixo, os minutos, a distância e a hora de chegada. Escolha «$t(mapScreen.route.mode.foot)» ou «$t(mapScreen.route.mode.car)» e, se quiser, ligue «$t(mapScreen.route.voice)» para ouvir as viradas. Se você mover o mapa, «$t(mapScreen.nav.resume)» o traz de volta para você. O norte fica em cima; «$t(mapScreen.nav.headingUp)» gira o mapa para onde você está virado. A tela não se apaga enquanto você avança, e «$t(mapScreen.guide.stop)» encerra o guia.",
-              "Você também pode buscar no campo no topo da tela (um tipo de lugar, um nome ou uma rua) ou manter pressionado um ponto do mapa para ir até lá. Quando o mapa não traz a rede de ruas, a seta guia você em linha reta e a tela diz isso."
+              "Se você está fora do mapa aberto, ou o GPS ainda não localizou você, toque no mapa em um ponto de partida: você vê a rota inteira a partir dali, e «$t(mapScreen.nav.steps)» mostra todas as viradas. Quando o mapa não traz a rede de ruas, a seta guia você em linha reta e a tela diz isso.",
+              "A legenda fica na mesma tela, logo abaixo do mapa, com o botão «$t(mapScreen.legend.button)». Ela diz o que significa cada marca: o ponto azul é você e para onde está virado, o pino vermelho é o lugar para onde você vai, e cada tipo de lugar (hospital, farmácia, água…) vem com o desenho que o mapa dá a ele. Nos mapas de versões anteriores os pontos só têm cor, e o próprio cartão diz isso."
             ],
-            "tip": "As distâncias da lista de lugares são em linha reta: para chegar, siga as ruas desenhadas no mapa. A rosa da bússola fica no canto do mapa, e «$t(mapScreen.action.recenter)» leva você de volta à sua posição."
+            "tip": "As distâncias da lista são em linha reta; a rota pelas ruas aparece ao tocar em «$t(mapScreen.places.go)». A rosa da bússola fica no canto do mapa, e «$t(mapScreen.action.recenter)» traz você de volta à sua posição."
           }
         ]
       },
@@ -2766,7 +2766,12 @@
       "resume": "Seguir-me",
       "headingUp": "Girar o mapa comigo",
       "headingUpNote": "Quando o mapa gira, os nomes das ruas giram com ele.",
-      "north": "N"
+      "north": "N",
+      "preview": "Esta é a rota a partir do ponto que você tocou. Toque em outro para mudar.",
+      "outside": "Você está fora deste mapa. Toque nele em um ponto de partida para ver a rota pelas ruas.",
+      "waiting": "Para ver a rota agora, toque no mapa em um ponto de partida.",
+      "useGps": "Partir da minha posição",
+      "steps": "Ver os passos"
     },
     "title": "Mapa e bússola",
     "offline": "Funciona sem internet: o mapa vem do pacote baixado e a posição, do GPS do telefone. Sua posição não é enviada nem guardada.",
@@ -2832,7 +2837,10 @@
       "moveEast": "Mover para o leste",
       "moveWest": "Mover para o oeste",
       "zoomValue": "Zoom {{zoom}}",
-      "tileUnavailable": "Bloco do mapa indisponível"
+      "tileUnavailable": "Bloco do mapa indisponível",
+      "tapHint": "Toque em um ponto do mapa para ir até lá.",
+      "goHere": "Ir até aqui",
+      "clearPoint": "Remover o ponto"
     },
     "packs": {
       "title": "Mapas para baixar",
@@ -2888,15 +2896,11 @@
       "supermarket": "Supermercado"
     },
     "places": {
-      "title": "Lugares por perto",
-      "all": "Todos",
-      "needFix": "Quando o GPS localizar você, os lugares mais próximos aparecem aqui.",
-      "none": "Este mapa não tem nenhum deste tipo.",
       "where": "a {{distance}}, direção {{cardinal}}",
       "go": "Ir",
-      "goA11y": "Ir para {{name}}, a {{distance}}, direção {{cardinal}}",
-      "straightLine": "As distâncias são em linha reta. Para chegar, siga as ruas do mapa.",
-      "oldPack": "Este mapa não traz a lista de lugares. Os mapas novos trazem."
+      "straightLine": "As distâncias são em linha reta.",
+      "oldPack": "Este mapa não traz a lista de lugares. Os mapas novos trazem.",
+      "fromCenter": "Distâncias em linha reta a partir do centro do que você vê no mapa."
     },
     "guide": {
       "distance": "a {{distance}}, direção {{cardinal}}",
@@ -2999,10 +3003,13 @@
     },
     "search": {
       "placeholder": "Buscar um lugar ou uma rua",
-      "hint": "Escreva um nome («hospital», «água», uma rua) ou mantenha pressionado um ponto do mapa para ir até lá.",
+      "hint": "Escreva um nome ou toque em um tipo de lugar para ver os mais próximos.",
       "none": "Não há nada com esse nome neste mapa.",
       "street": "Rua",
-      "pin": "Ponto no mapa"
+      "pin": "Ponto no mapa",
+      "title": "Para onde você quer ir?",
+      "hintStreets": "Escreva o nome de um lugar ou de uma rua.",
+      "loading": "Procurando nas ruas."
     }
   },
   "downloadingNotice": {

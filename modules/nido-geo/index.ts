@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import { requireNativeModule, EventEmitter } from "expo-modules-core";
+import { requireNativeModule, requireOptionalNativeModule, EventEmitter } from "expo-modules-core";
 
 /**
  * GPS y brújula en el propio teléfono, sin red.
@@ -194,4 +194,87 @@ export function addGpsStatusListener(listener: (status: GpsStatus) => void): Sub
 
 export function addHeadingListener(listener: (reading: HeadingReading) => void): Sub {
   return listen("onHeading", listener);
+}
+
+// ------------------------------------------------- red de calles e imágenes
+//
+// Lo pesado de los mapas, fuera del hilo de la pantalla (StreetEngine.kt,
+// NidoStreetsModule.kt). `path` es siempre la de un pack ya verificado.
+
+export interface NativeRoute {
+  status: "ok" | "off-network" | "no-route" | "cancelled";
+  /** Seis números por tramo: metro inicial, final, largo, clase, permisos y puntos. */
+  legs: number[];
+  /** lat y lon de los puntos de todos los tramos, seguidos. */
+  points: number[];
+  /** El nombre de la calle de cada tramo ("" si no tiene). */
+  names: string[];
+}
+
+export interface NativeStreetHit {
+  name: string;
+  lat: number;
+  lon: number;
+  /** 3 empieza igual, 2 una palabra empieza igual, 1 lo contiene. */
+  score: number;
+}
+
+interface NidoStreetsNative {
+  open(path: string): Promise<number>;
+  wantRoute(id: number): boolean;
+  route(path: string, id: number, from: number[], to: number[], mode: "foot" | "car"): Promise<NativeRoute>;
+  searchStreets(path: string, query: string, from: number[] | null, limit: number): Promise<NativeStreetHit[]>;
+  tile(path: string, z: number, x: number, row: number): Promise<string | null>;
+  close(path: string): Promise<boolean>;
+}
+
+const Streets = requireOptionalNativeModule<NidoStreetsNative>("NidoStreets");
+let routeSeq = 0;
+
+/** ¿Este build trae el motor de calles? */
+export function hasStreets(): boolean {
+  return typeof Streets?.route === "function";
+}
+
+const streets = (): NidoStreetsNative => {
+  if (!Streets) throw new Error("NidoStreets no está en este build");
+  return Streets;
+};
+
+export async function openStreets(path: string): Promise<number> {
+  return streets().open(path);
+}
+
+/** Busca una ruta. Una petición nueva cancela la anterior ("cancelled"). */
+export async function streetRoute(
+  path: string,
+  from: { lat: number; lon: number },
+  to: { lat: number; lon: number },
+  mode: "foot" | "car",
+): Promise<NativeRoute> {
+  const id = ++routeSeq;
+  streets().wantRoute(id);
+  return streets().route(path, id, [from.lat, from.lon], [to.lat, to.lon], mode);
+}
+
+export async function searchStreetNames(
+  path: string,
+  query: string,
+  from: { lat: number; lon: number } | null,
+  limit: number,
+): Promise<NativeStreetHit[]> {
+  return streets().searchStreets(path, query, from ? [from.lat, from.lon] : null, limit);
+}
+
+/** La imagen (z, x, fila TMS) como data URI, o null si el pack no la trae. */
+export async function mapTile(path: string, z: number, x: number, row: number): Promise<string | null> {
+  return streets().tile(path, z, x, row);
+}
+
+export async function closeStreets(path: string): Promise<void> {
+  try {
+    await Streets?.close(path);
+  } catch {
+    /* cerrar es de mejor esfuerzo: el módulo también suelta todo al destruirse */
+  }
 }

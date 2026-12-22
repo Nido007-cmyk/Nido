@@ -77,10 +77,10 @@ blanco); `scripts/check-map-pack-builder.py` lo comprueba.
 
 El constructor 3 escribe además la tabla `pois` (`kind`, `name`, `lat`,
 `lon`) con cada punto de ayuda de la zona, y `nido_pois` en `metadata`
-con cuántos hay. La app la usa para **Lugares cerca**: el más cercano de
-cada clase con la distancia en línea recta y la dirección, e **Ir**, que
-empieza la navegación hasta que llegas. Un pack sin
-la tabla se abre igual; solo no sale la lista. La leyenda se abre desde
+con cuántos hay. La app la usa para **¿A dónde quieres ir?**, la tarjeta de
+encima del mapa: tocas una clase y salen los más cercanos con su distancia
+en línea recta y su dirección, e **Ir**, que empieza la navegación hasta
+que llegas. Un pack sin la tabla se abre igual; solo no salen las clases. La leyenda se abre desde
 un botón «Leyenda» justo bajo el mapa y cubre cuatro grupos: tú y tu
 ruta, ayuda y servicios, calles y caminos, y zonas y edificios. Sus
 símbolos de lugar salen de `assets/maps/legend/`, que
@@ -125,18 +125,50 @@ autopistas). Las autopistas y vías rápidas no son para ir a pie; las
 aceras, senderos, escaleras y calles peatonales no son para el coche; las
 vías privadas quedan fuera. El formato exacto en bytes está al principio
 de la sección de la red en `scripts/build-map-pack.py`, y
-`src/maps/routing.ts` lo lee.
+`src/maps/routing.ts` y `StreetGraph.kt` lo leen.
 
-Al tocar **Ir**, el teléfono te pega a ti y al lugar a la calle más cercana
-(hasta 300 m y 400 m), busca la ruta más rápida a pie o en coche (A*, por
-tiempo: 4,8 km/h a pie y una velocidad por clase de vía en coche, sin
-datos de tráfico), la dibuja en rojo en el mapa y la convierte en pasos
-(«En 120 m, gira a la derecha en Speedway Blvd»), con el tiempo y la
-distancia que faltan. Sigue tu posición por la ruta, recalcula cuando te
-sales más de 40 m (o más que el error del GPS) dos veces seguidas, y puede
-decir cada paso en voz alta. Todo ocurre en el teléfono: ni la posición
-ni el destino se guardan ni se envían. Un pack sin la tabla, o un lugar
-sin calle cerca, vuelve a la flecha en línea recta.
+Al tocar **Ir**, el teléfono toma las calles que hay a tu alrededor (hasta
+300 m) y alrededor del lugar (hasta 400 m), y busca la ruta más rápida
+entre ellas a pie o en coche (A*, por tiempo: 4,8 km/h a pie y una
+velocidad por clase de vía en coche, sin datos de tráfico). Sopesa varias
+calles en cada punta y no solo la más cercana, porque la más cercana puede
+ser un aparcamiento cerrado; si ninguna está unida, mira más lejos (800 m y
+1 km) antes de decir que no hay ruta. La dibuja en rojo en el mapa y la
+convierte en pasos («En 120 m, gira a la derecha en Speedway Blvd»), con el
+tiempo y la distancia que faltan. Sigue tu posición por la ruta, recalcula
+cuando te sales más de 40 m (o más que el error del GPS) dos veces
+seguidas, y puede decir cada paso en voz alta. Todo ocurre en el teléfono:
+ni la posición ni el destino se guardan ni se envían. Un pack sin la tabla,
+o un lugar sin calle cerca, vuelve a la flecha en línea recta, y pasa sola a
+la ruta en cuanto te acercas a una calle.
+
+Si estás fuera del mapa abierto, o el GPS aún no tiene posición, toca en el
+mapa un punto de salida: la ruta desde ahí se enseña entera, como vista
+previa. No te sigue ni habla.
+
+### Por qué la pantalla no se para
+
+La red de calles de San Diego tiene 420.229 tramos y su pack ocupa 398 MB.
+Nada de ese tamaño puede ir en el hilo que mueve la pantalla:
+
+- **Comprobar un mapa** (SHA-256 del fichero entero) va en código nativo
+  (`modules/download-wake-lock`, `FileHashCore.kt`), en su propio hilo y con
+  el SHA-256 de Android, que usa las instrucciones del procesador para ello
+  donde las hay.
+- **Las rutas y los nombres de calle** también van en nativo
+  (`modules/nido-geo`, `StreetGraph.kt` y `StreetEngine.kt`), en un hilo
+  suyo; una petición nueva deja la anterior. La misma búsqueda está en
+  TypeScript, donde viven sus pruebas y para un build sin el módulo;
+  `scripts/check-streets-parity.mjs` (en CI) inventa una ciudad, pide a las
+  dos cientos de rutas y de búsquedas, y falla si no dan la misma ruta, paso
+  a paso y punto a punto.
+- **Las teselas** se leen y se codifican en nativo, de la del centro hacia
+  fuera.
+- **Mover el mapa** mueve un solo lienzo. Las teselas y la ruta que lleva
+  encima no se vuelven a colocar hasta que entran otras, y al acercar el
+  nivel de antes sigue debajo hasta que carga el nuevo.
+- **La brújula** habla hasta 20 veces por segundo, y solo se repinta lo que
+  gira con ella: la rosa, el cono y las flechas (`src/maps/source.ts`).
 
 **Pantalla de navegación.** Tres bandas del propio diseño, sin nada
 flotando sobre el mapa: arriba el próximo giro, en medio el mapa, abajo el
@@ -146,10 +178,10 @@ devuelve. El norte va arriba de fábrica, porque los nombres de las calles
 están dibujados en las teselas y girarían con el mapa; **Girar el mapa
 conmigo** es una elección. En coche, por debajo de unos 5 km/h, el mapa
 conserva el último rumbo para no bailar en un semáforo. La pantalla no se
-apaga mientras avanzas. `src/maps/navMath.ts`,
-`src/ui/maps/NavigationView.tsx`.
+apaga mientras avanzas. **Ver los pasos** enseña todos los giros de la
+ruta. `src/maps/navMath.ts`, `src/ui/maps/NavigationView.tsx`.
 
-**Buscar y elegir en el mapa.** La caja de búsqueda sobre el mapa encuentra, sin red, los puntos de ayuda del pack por su nombre o su clase («hospital», «agua») y sus calles por nombre, sin acentos ni mayúsculas, el más cercano primero entre los que casan igual. Mantener pulsado un punto del mapa (medio segundo, sin mover) lo hace destino. En los dos casos la guía empieza como con **Ir**.
+**Buscar y elegir en el mapa.** La caja de búsqueda sobre el mapa encuentra, sin red, los puntos de ayuda del pack por su nombre o su clase («hospital», «agua») y sus calles por nombre, sin acentos ni mayúsculas, el más cercano primero entre los que casan igual. Tocar el mapa elige el punto de ayuda que queda bajo el dedo (desde el zoom 14, que es cuando se dibujan) o ese mismo punto, y la franja de debajo dice qué es y ofrece **Ir aquí**. Mantener pulsado (medio segundo, sin mover) lleva directamente allí. En los dos casos la guía empieza como con **Ir**. Sin posición del GPS en ese mapa, las distancias se miden desde el centro de lo que ves, y la tarjeta lo dice.
 
 El constructor es reproducible: el mismo extracto, los mismos parámetros
 y la misma versión de Pillow dan los mismos bytes.

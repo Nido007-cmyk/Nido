@@ -119,7 +119,6 @@ export interface ChatSendContext {
   memorySettingsRef: RefObject<MemorySettings>;
   refreshSessions: () => Promise<void>;
   setStopping: Dispatch<SetStateAction<boolean>>;
-  setLiveTokPerSec: Dispatch<SetStateAction<number | null>>;
   setPhoto: (p: { uri: string; name: string; } | null) => void;
   agentAbortRef: RefObject<AbortController | null>;
   messagesRef: RefObject<Message[]>;
@@ -164,7 +163,6 @@ export async function runChatSend(override: { text: string; draft: string } | un
     memorySettingsRef,
     refreshSessions,
     setStopping,
-    setLiveTokPerSec,
     setPhoto,
     agentAbortRef,
     messagesRef,
@@ -506,7 +504,6 @@ export async function runChatSend(override: { text: string; draft: string } | un
       setGeneratingNow(false);
       setStopping(false);
       setProcessing(null);
-      setLiveTokPerSec(null);
       // Lectura en voz alta (Fase C): solo si el usuario la activó.
       if (kbAnswer.trim().length > 0) {
         getReadAloudEnabled()
@@ -642,7 +639,6 @@ export async function runChatSend(override: { text: string; draft: string } | un
       setGeneratingNow(false);
       setStopping(false);
       setProcessing(null);
-      setLiveTokPerSec(null);
       return;
     }
 
@@ -974,7 +970,6 @@ export async function runChatSend(override: { text: string; draft: string } | un
           setGeneratingNow(false);
           setStopping(false);
           setProcessing(null);
-          setLiveTokPerSec(null);
         }
       }
       // Lectura en voz alta (Fase C): solo si el usuario la activó.
@@ -1022,6 +1017,9 @@ export async function runChatSend(override: { text: string; draft: string } | un
         assistantText += piece;
         // FIX 2026-10-09 (5.1): buffer tokens, flush a React cada ~100ms.
         // Antes cada token hacía setMessages → re-render de toda la lista.
+        // 2026-12-21: y aquí no se toca ningún otro estado. Se actualizaba
+        // una velocidad en vivo que ya no enseñaba nadie, y con eso cada
+        // token volvía a pintar el chat entero.
         tokenBuffer += piece;
         const now = performance.now();
         if (firstToken) {
@@ -1035,9 +1033,6 @@ export async function runChatSend(override: { text: string; draft: string } | un
           // Primer token sí va inmediato (TTFT).
           flushTokenBuffer();
         } else {
-          const elapsedSinceFirst = (now - firstTokenTime) / 1000;
-          // 0.1.118: tras el primer token van tokensGenerated − 1.
-          if (elapsedSinceFirst > 0) setLiveTokPerSec((tokensGenerated - 1) / elapsedSinceFirst);
           if (now - lastFlushTime >= 100) {
             flushTokenBuffer();
           }
@@ -1948,7 +1943,6 @@ export async function runChatSend(override: { text: string; draft: string } | un
       setGeneratingNow(false);
       setStopping(false);
       setProcessing(null);
-      setLiveTokPerSec(null);
       setDeepResearchActive(false);
     }
     } catch (e: any) {
@@ -1973,7 +1967,6 @@ export async function runChatSend(override: { text: string; draft: string } | un
       setGeneratingNow(false);
       setStopping(false);
       setProcessing(null);
-      setLiveTokPerSec(null);
       // N3: always released — normal completion, early returns (self-knowledge
       // and agentic branches return above), and thrown errors all flow through
       // here, so error/retry keeps working and the send button is never wedged.

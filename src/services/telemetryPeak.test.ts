@@ -18,13 +18,23 @@ describe("pico de RSS de la sesión", () => {
     expect(getAppPeakRssBytes()).toBe(900);
   });
 
-  it("sin VmHWM (build anterior) se queda con lo muestreado", async () => {
+  it("sin VmHWM manda el RSS de ahora, y el pico tampoco baja", async () => {
     vi.resetModules();
     mem.peakRssBytes = undefined;
-    const { getAppPeakRssBytes, startAppMemoryTracking } = await import("./telemetry");
-    vi.useFakeTimers();
-    startAppMemoryTracking(1000);
+    const { getAppPeakRssBytes } = await import("./telemetry");
     expect(getAppPeakRssBytes()).toBe(200);
-    vi.useRealTimers();
+    mem.rssBytes = 150;
+    expect(getAppPeakRssBytes()).toBe(200);
+  });
+
+  it("2026-12-21: nadie consulta la memoria mientras no se pide", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    try {
+      await import("./telemetry");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

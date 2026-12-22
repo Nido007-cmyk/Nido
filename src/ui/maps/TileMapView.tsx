@@ -4,27 +4,33 @@
  * See LICENSE file for details.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Image, PanResponder, PixelRatio, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { GeoFix } from "nido-geo";
 import type { OpenMapPack } from "../../maps/mbtiles";
-import type { Place } from "../../maps/places";
+import type { GeoPoint } from "../../maps/routing";
 import { followStage } from "../../maps/navMath";
 import { OVERZOOM_LEVELS } from "../../maps/mapPackMeta";
+import { createSource, useSource, type Source } from "../../maps/source";
 import {
+  ANCHOR_STEP,
   boundsContain,
   clampCenterToBounds,
   lonLatToWorld,
+  mapCanvas,
   metersPerPixel,
   niceScale,
   tileIntersectsBounds,
-  visibleTiles,
+  tileRange,
   worldToLonLat,
+  type Bounds,
+  type TileRange,
 } from "../../maps/tileMath";
 import { Pressable } from "../components/Pressable";
 import { useTheme } from "../theme";
 import { scaledFont } from "../theme/scaledFont";
+import { GOAL_RED, MapPin, pinWidth } from "./MapPin";
 
 /**
  * Mapas sin red: el visor. Pinta las teselas del pack abierto (todas del
@@ -34,16 +40,24 @@ import { scaledFont } from "../theme/scaledFont";
  *
  * Las teselas de 512 px se dibujan a 256 puntos (doble densidad), como los
  * mapas web: los niveles de zoom significan lo mismo que en OpenStreetMap.
+ *
+ * 2026-12-21 (el dueño: «la parte de mapas anda trabando el app»): las
+ * teselas y la ruta van en un lienzo anclado (mapCanvas). Arrastrar o
+ * pellizcar mueve ese lienzo y nada más; antes, cada movimiento del dedo
+ * recolocaba las 20 o 40 imágenes y todos los trozos de la ruta.
  */
 
 const DISPLAY_TILE = 256;
 const DOUBLE_TAP_MS = 300;
-const PIN_W = 34;
+/** Teselas que se piden fuera de la vista, en puntos: al arrastrar ya están. */
+const TILE_MARGIN = 64;
+/** Teselas ya leídas que se guardan además de las que se ven. */
+const SPARE_TILES = 48;
 const PIN_H = 44;
+const PIN_W = pinWidth(PIN_H);
 const DOT = 18;
+const START = 22;
 const CONE = 64;
-const GOAL = 40;
-const GOAL_RED = "#B42318";
 const DONE_LINE = "#5B6672";
 const DONE_CASING = "#C9CED4";
 const ROUTE_CASING = 9;
@@ -53,41 +67,55 @@ const FOLLOW_ZOOM = 16;
 const LAND = "#F2EFE9";
 const BLUE = "#1A73E8";
 
+/** Un toque en el mapa: el punto, el zoom y los metros que mide ahí un punto de pantalla. */
+export interface MapTap extends GeoPoint {
+  zoom: number;
+  metersPerPoint: number;
+}
+
 export interface TileMapViewProps {
   pack: OpenMapPack;
   fix: GeoFix | null;
-  /** Rumbo verdadero del teléfono, o null sin brújula. */
-  headingDeg: number | null;
+  /** Rumbo verdadero del teléfono; null sin brújula. Solo lo lee el cono. */
+  heading: Source<number | null>;
   /** Cada cambio pide centrar en la posición (botón «Centrar en mí»). */
   recenterSignal: number;
   attribution: string;
   onOpenCredits: () => void;
   /**
-   * 0.1.151, «Lugares cerca»: el lugar al que se va. Se marca con un anillo
-   * rojo y una línea roja desde la posición (nunca azul: azul es «tú»).
+   * 0.1.151, «Lugares cerca»: el lugar al que se va. Lleva un pin rojo y,
+   * sin ruta por calles, una línea roja desde la salida (nunca azul: azul
+   * es «tú»).
    */
-  target?: Place | null;
-  /** Cada cambio encuadra la posición y el destino (o solo el destino). */
+  target?: GeoPoint | null;
+  /** El punto que la persona ha tocado y todavía no ha elegido: solo el pin. */
+  marked?: GeoPoint | null;
+  /** La salida elegida a mano, cuando no se sale de la posición del GPS. */
+  start?: GeoPoint | null;
+  /** Cada cambio encuadra la salida y el destino (o solo el destino). */
   focusSignal?: number;
-  /** La ruta por calles (en lugar de la línea recta), si la hay. */
-  route?: ReadonlyArray<{ lat: number; lon: number }> | null;
+  /** La ruta por calles (en lugar de la línea recta), entera. */
+  route?: ReadonlyArray<GeoPoint> | null;
+  /** El tramo ya andado, en gris, por encima de `route`. */
+  routeDone?: ReadonlyArray<GeoPoint> | null;
+  onTap?: (at: MapTap) => void;
   /**
    * Mantener pulsado un punto del mapa (medio segundo sin mover): «llévame
    * aquí», como en los mapas de siempre.
    */
   onLongPress?: (lat: number, lon: number) => void;
-  /** El tramo ya andado de la ruta, en gris; `route` es lo que falta. */
-  routeDone?: ReadonlyArray<{ lat: number; lon: number }> | null;
   /**
-   * Navegación: la cámara sigue a la persona. Con `rotateDeg` el mapa gira
-   * para que ese rumbo quede arriba; con null, el norte queda arriba.
+   * Navegación: la cámara sigue a la persona. Con `turn` el mapa gira para
+   * que ese rumbo quede arriba; sin él, el norte queda arriba.
    */
-  follow?: { rotateDeg: number | null } | null;
+  follow?: { turn: Source<number | null> | null } | null;
   /** La persona arrastró el mapa: el seguimiento se suelta. */
   onFollowBreak?: () => void;
-  /** En navegación el destino lleva un pin, no el aro. */
-  goalPin?: boolean;
+  /** Se rellena con una función que da el centro de lo que se ve. */
+  centerRef?: React.RefObject<(() => GeoPoint) | null>;
 }
+
+const NO_TURN = createSource<number | null>(null);
 
 const LONG_PRESS_MS = 550;
 
@@ -128,7 +156,7 @@ export function zoomToFit(
  * línea) de puntas redondas. Se saltan los puntos a menos de 4 px del anterior.
  */
 function routeSegments(
-  route: ReadonlyArray<{ lat: number; lon: number }>,
+  route: ReadonlyArray<GeoPoint>,
   zoom: number,
   left0: number,
   top0: number,
@@ -183,24 +211,183 @@ function routeSegments(
   return [...casings, ...lines];
 }
 
+/** La ruta sobre el lienzo. Solo se rehace si cambia la ruta, el nivel o el ancla. */
+const RouteLine = React.memo(function RouteLine({
+  points,
+  zoom,
+  originX,
+  originY,
+  width,
+  height,
+  id,
+  casing,
+  line,
+}: {
+  points: ReadonlyArray<GeoPoint>;
+  zoom: number;
+  originX: number;
+  originY: number;
+  width: number;
+  height: number;
+  id: string;
+  casing: string;
+  line: string;
+}) {
+  return <>{routeSegments(points, zoom, originX, originY, width, height, id, casing, line)}</>;
+});
+
+interface TileAt {
+  z: number;
+  x: number;
+  y: number;
+}
+const tileKey = (t: TileAt) => `${t.z}/${t.x}/${t.y}`;
+
+const MapTile = React.memo(function MapTile({ uri, left, top, size }: { uri: string; left: number; top: number; size: number }) {
+  const source = useMemo(() => ({ uri }), [uri]);
+  // Un punto de más por la derecha y por abajo: al escalar no asoma la costura.
+  return <Image source={source} fadeDuration={0} style={{ position: "absolute", left, top, width: size + 1, height: size + 1 }} />;
+});
+
+/**
+ * Las teselas del lienzo. Pide las que faltan, del centro hacia fuera, y al
+ * cambiar de nivel deja debajo las de antes hasta tener las nuevas: acercar no
+ * pasa por un mapa en blanco.
+ */
+const TileLayer = React.memo(function TileLayer({
+  pack,
+  range,
+  zoom,
+  originX,
+  originY,
+  bounds,
+}: {
+  pack: OpenMapPack;
+  range: TileRange;
+  zoom: number;
+  originX: number;
+  originY: number;
+  bounds: Bounds;
+}) {
+  const { t } = useTranslation();
+  const { typography } = useTheme();
+  const [, paint] = useReducer((n: number) => n + 1, 0);
+  const frame = useRef<number | null>(null);
+  const uris = useRef(new Map<string, string | null>()).current;
+  const pending = useRef(new Set<string>()).current;
+  const wanted = useMemo(() => {
+    const out: TileAt[] = [];
+    for (let y = range.y0; y <= range.y1; y++) for (let x = range.x0; x <= range.x1; x++) out.push({ z: range.z, x, y });
+    return out;
+  }, [range]);
+  const complete = useRef<TileAt[]>([]);
+  if (wanted.every((tl) => uris.has(tileKey(tl)))) complete.current = wanted;
+  const behind = complete.current === wanted ? [] : complete.current.filter((tl) => tl.z !== range.z);
+
+  useEffect(() => {
+    // Las que llegan en el mismo fotograma se pintan juntas.
+    const repaint = () => {
+      frame.current ??= requestAnimationFrame(() => {
+        frame.current = null;
+        paint();
+      });
+    };
+    const cx = (range.x0 + range.x1) / 2;
+    const cy = (range.y0 + range.y1) / 2;
+    const far = (tl: TileAt) => Math.hypot(tl.x - cx, tl.y - cy);
+    for (const tl of [...wanted].sort((a, b) => far(a) - far(b))) {
+      const key = tileKey(tl);
+      if (uris.has(key) || pending.has(key)) continue;
+      pending.add(key);
+      void pack.tile(tl.z, tl.x, tl.y).then((uri) => {
+        pending.delete(key);
+        uris.set(key, uri);
+        repaint();
+      });
+    }
+    const keep = new Set([...wanted, ...complete.current].map(tileKey));
+    for (const key of [...uris.keys()]) {
+      if (uris.size <= keep.size + SPARE_TILES) break;
+      if (!keep.has(key)) uris.delete(key);
+    }
+  }, [wanted, range, pack, uris, pending]);
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
+
+  return (
+    <>
+      {[...behind, ...wanted].map((tl) => {
+        const key = tileKey(tl);
+        const size = DISPLAY_TILE * Math.pow(2, zoom - tl.z);
+        const left = tl.x * size - originX;
+        const top = tl.y * size - originY;
+        const uri = uris.get(key);
+        if (uri) return <MapTile key={key} uri={uri} left={left} top={top} size={size} />;
+        // F5-2: la tesela ya se pidió y el pack no la trae (ausente o
+        // dañada). Dentro de los bounds del pack se marca como no
+        // disponible, distinguible del fondo tierra: un descampado
+        // real es una tesela que el pack SÍ trae y se pinta normal;
+        // fuera de los bounds no hay nada que marcar.
+        if (uri === null && tl.z === range.z && tileIntersectsBounds(tl.z, tl.x, tl.y, bounds)) {
+          return (
+            <View key={key} testID="tile-unavailable" style={[styles.tileMissing, { left, top, width: size + 1, height: size + 1 }]}>
+              <Text style={[styles.tileMissingText, { fontSize: scaledFont(typography, 12) }]}>{t("mapScreen.map.tileUnavailable")}</Text>
+            </View>
+          );
+        }
+        return null;
+      })}
+    </>
+  );
+});
+
+/** Hacia dónde mira el teléfono. Es lo único del mapa que se repinta con la brújula. */
+function HeadingCone({ heading, x, y }: { heading: Source<number | null>; x: number; y: number }) {
+  const deg = useSource(heading);
+  if (deg === null || !Number.isFinite(deg)) return null;
+  return (
+    <View style={[styles.coneWrap, { left: x - CONE / 2, top: y - CONE / 2, transform: [{ rotate: `${deg}deg` }] }]}>
+      <View style={styles.cone} />
+    </View>
+  );
+}
+
+/** El pin, con la punta en (x, y). Al girar el mapa gira al revés sobre la punta y se queda derecho. */
+function Pin({ x, y, turnedDeg, testID }: { x: number; y: number; turnedDeg: number; testID: string }) {
+  return (
+    <View testID={testID} style={[styles.pin, { left: x - PIN_W / 2, top: y - PIN_H, transform: [{ rotate: `${turnedDeg}deg` }] }]}>
+      <MapPin height={PIN_H} />
+    </View>
+  );
+}
+
 function TileMapViewBase({
   pack,
   fix,
-  headingDeg,
+  heading,
   recenterSignal,
   attribution,
   onOpenCredits,
   target = null,
+  marked = null,
+  start = null,
   focusSignal = 0,
   route = null,
-  onLongPress,
   routeDone = null,
+  onTap,
+  onLongPress,
   follow = null,
   onFollowBreak,
-  goalPin = false,
+  centerRef,
 }: TileMapViewProps) {
   const longPressRef = useRef(onLongPress);
   longPressRef.current = onLongPress;
+  const tapRef = useRef(onTap);
+  tapRef.current = onTap;
   const { t } = useTranslation();
   const { typography } = useTheme();
   const smallFont = { fontSize: scaledFont(typography, 12) };
@@ -209,9 +396,6 @@ function TileMapViewBase({
   const maxZoom = meta.maxZoom + OVERZOOM_LEVELS;
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState<ViewState>(() => ({ lon: meta.center.lon, lat: meta.center.lat, zoom: meta.center.zoom }));
-  const [, setTick] = useState(0);
-  const uris = useRef(new Map<string, string | null>());
-  const pending = useRef(new Set<string>());
   const centeredOnce = useRef(false);
 
   // Normaliza un estado: zoom en rango y encuadre dentro del pack.
@@ -230,7 +414,8 @@ function TileMapViewBase({
 
   // La cámara en seguimiento manda sobre el encuadre a mano.
   const following = follow !== null && fix !== null;
-  const rotateDeg = following && follow.rotateDeg !== null && Number.isFinite(follow.rotateDeg) ? follow.rotateDeg : null;
+  const turn = useSource(follow?.turn ?? NO_TURN);
+  const rotateDeg = following && turn !== null && Number.isFinite(turn) ? turn : null;
   const stage = following
     ? followStage(size.width, size.height, rotateDeg !== null)
     : { width: size.width, height: size.height, left: 0, top: 0, userX: size.width / 2, userY: size.height / 2 };
@@ -249,6 +434,16 @@ function TileMapViewBase({
   };
   const looseRef = useRef(looseView);
   looseRef.current = looseView;
+  useEffect(() => {
+    if (!centerRef) return;
+    centerRef.current = () => {
+      const v = followingRef.current ? looseRef.current() : viewRef.current;
+      return { lat: v.lat, lon: v.lon };
+    };
+    return () => {
+      centerRef.current = null;
+    };
+  }, [centerRef]);
 
   useEffect(() => {
     if (following) setView((v) => ({ ...v, zoom: Math.max(v.zoom, Math.min(meta.maxZoom, FOLLOW_ZOOM)) }));
@@ -270,11 +465,11 @@ function TileMapViewBase({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recenterSignal]);
 
-  // «Ir» a un lugar: se encuadran tu posición y el lugar; sin posición
-  // dentro del mapa, solo el lugar.
+  // «Ir» a un lugar: se encuadran la salida (la elegida, o tu posición) y
+  // el lugar; sin salida dentro del mapa, solo el lugar.
   useEffect(() => {
     if (focusSignal === 0 || !target) return;
-    const from = fix && boundsContain(meta.bounds, fix.longitude, fix.latitude) ? { lat: fix.latitude, lon: fix.longitude } : null;
+    const from = start ?? (fix && fixInside ? { lat: fix.latitude, lon: fix.longitude } : null);
     const base = Math.min(meta.maxZoom + 1, 17);
     const zoom = zoomToFit({ lat: target.lat, lon: target.lon }, from, sizeRef.current.width, sizeRef.current.height, base);
     const lat = from ? (from.lat + target.lat) / 2 : target.lat;
@@ -293,47 +488,22 @@ function TileMapViewBase({
   const center = fixWorld
     ? { x: fixWorld.x + stage.width / 2 - stage.userX, y: fixWorld.y + stage.height / 2 - stage.userY }
     : lonLatToWorld(view.lon, view.lat, view.zoom, DISPLAY_TILE);
-  const tiles = useMemo(
-    () =>
-      visibleTiles({
-        centerX: center.x,
-        centerY: center.y,
-        zoom: view.zoom,
-        width: stage.width,
-        height: stage.height,
-        tileSize: DISPLAY_TILE,
-        minDataZoom: meta.minZoom,
-        maxDataZoom: meta.maxZoom,
-        pixelRatio: PixelRatio.get(),
-        tilePixels: meta.tileSize,
-      }),
-    [center.x, center.y, view.zoom, stage.width, stage.height, meta.minZoom, meta.maxZoom]
-  );
-
-  // Pide las teselas que faltan; guarda solo las de pantalla y un margen.
-  useEffect(() => {
-    let alive = true;
-    const wanted = new Set(tiles.map((tl) => `${tl.z}/${tl.x}/${tl.y}`));
-    for (const tl of tiles) {
-      const key = `${tl.z}/${tl.x}/${tl.y}`;
-      if (uris.current.has(key) || pending.current.has(key)) continue;
-      pending.current.add(key);
-      void pack.tile(tl.z, tl.x, tl.y).then((uri) => {
-        pending.current.delete(key);
-        uris.current.set(key, uri);
-        if (alive) setTick((n) => n + 1);
-      });
-    }
-    if (uris.current.size > wanted.size + 48) {
-      for (const key of [...uris.current.keys()]) {
-        if (!wanted.has(key)) uris.current.delete(key);
-        if (uris.current.size <= wanted.size + 24) break;
-      }
-    }
-    return () => {
-      alive = false;
-    };
-  }, [tiles, pack]);
+  const want = tileRange({
+    centerX: center.x,
+    centerY: center.y,
+    zoom: view.zoom,
+    width: stage.width,
+    height: stage.height,
+    tileSize: DISPLAY_TILE,
+    minDataZoom: meta.minZoom,
+    maxDataZoom: meta.maxZoom,
+    pixelRatio: PixelRatio.get(),
+    tilePixels: meta.tileSize,
+    margin: TILE_MARGIN,
+  });
+  // El mismo objeto mientras las teselas sean las mismas: arrastrar dentro de
+  // ellas no repinta la capa.
+  const range = useMemo(() => want, [want?.z, want?.x0, want?.y0, want?.x1, want?.y1]);
 
   // Gestos: un dedo mueve, dos dedos acercan o alejan alrededor del punto medio.
   const gesture = useRef<{
@@ -346,7 +516,15 @@ function TileMapViewBase({
     moved: boolean;
     longTimer: ReturnType<typeof setTimeout> | null;
     longFired: boolean;
-  }>({ touches: 0, startView: view, startX: 0, startY: 0, startDist: 1, lastTapAt: 0, moved: false, longTimer: null, longFired: false });
+    tapTimer: ReturnType<typeof setTimeout> | null;
+  }>({ touches: 0, startView: view, startX: 0, startY: 0, startDist: 1, lastTapAt: 0, moved: false, longTimer: null, longFired: false, tapTimer: null });
+  useEffect(() => {
+    const g = gesture.current;
+    return () => {
+      if (g.longTimer) clearTimeout(g.longTimer);
+      if (g.tapTimer) clearTimeout(g.tapTimer);
+    };
+  }, []);
 
   const responder = useMemo(() => {
     const begin = (e: GestureResponderEvent) => {
@@ -363,6 +541,12 @@ function TileMapViewBase({
         g.startY = ts[0].pageY;
       }
     };
+    /** El punto del mapa bajo un punto de la franja, con el norte arriba. */
+    const pointAt = (x: number, y: number): GeoPoint => {
+      const v = viewRef.current;
+      const c0 = lonLatToWorld(v.lon, v.lat, v.zoom, DISPLAY_TILE);
+      return worldToLonLat(c0.x - sizeRef.current.width / 2 + x, c0.y - sizeRef.current.height / 2 + y, v.zoom, DISPLAY_TILE);
+    };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
@@ -373,16 +557,16 @@ function TileMapViewBase({
         g.longFired = false;
         begin(e);
         if (g.longTimer) clearTimeout(g.longTimer);
+        if (g.tapTimer) clearTimeout(g.tapTimer);
+        g.tapTimer = null;
         const lx = e.nativeEvent.locationX;
         const ly = e.nativeEvent.locationY;
         g.longTimer = setTimeout(() => {
           g.longTimer = null;
           if (g.moved || g.touches !== 1 || !longPressRef.current) return;
           g.longFired = true;
-          const v = viewRef.current;
-          const c0 = lonLatToWorld(v.lon, v.lat, v.zoom, DISPLAY_TILE);
-          const ll = worldToLonLat(c0.x - sizeRef.current.width / 2 + lx, c0.y - sizeRef.current.height / 2 + ly, v.zoom, DISPLAY_TILE);
-          longPressRef.current(ll.lat, ll.lon);
+          const at = pointAt(lx, ly);
+          longPressRef.current(at.lat, at.lon);
         }, LONG_PRESS_MS);
       },
       onPanResponderTerminate: () => {
@@ -470,6 +654,14 @@ function TileMapViewBase({
           setView(settleRef.current({ lon: target.lon, lat: target.lat, zoom }));
         } else {
           g.lastTapAt = now;
+          if (!tapRef.current || followingRef.current) return;
+          // Se espera por si es el primero de dos toques (acercar).
+          const at = pointAt(e.nativeEvent.locationX, e.nativeEvent.locationY);
+          const { zoom } = viewRef.current;
+          g.tapTimer = setTimeout(() => {
+            g.tapTimer = null;
+            tapRef.current?.({ ...at, zoom, metersPerPoint: metersPerPixel(at.lat, zoom, DISPLAY_TILE) });
+          }, DOUBLE_TAP_MS);
         }
       },
     });
@@ -506,18 +698,10 @@ function TileMapViewBase({
 
   const left0 = center.x - stage.width / 2;
   const top0 = center.y - stage.height / 2;
-  // M-113: los segmentos de la ruta se calculan una vez por (ruta,
-  // zoom, ventana): antes se re-proyectaba cada punto de la ruta en
-  // cada render, y esta pantalla se repinta con cada evento de la
-  // brújula y del GPS.
-  const routeSegs = useMemo(
-    () => (route && route.length > 1 ? routeSegments(route, view.zoom, left0, top0, stage.width, stage.height, "r", "#FFFFFF", GOAL_RED) : null),
-    [route, view.zoom, left0, top0, stage.width, stage.height],
-  );
-  const doneSegs = useMemo(
-    () => (routeDone && routeDone.length > 1 ? routeSegments(routeDone, view.zoom, left0, top0, stage.width, stage.height, "d", DONE_CASING, DONE_LINE) : null),
-    [routeDone, view.zoom, left0, top0, stage.width, stage.height],
-  );
+  const canvas = mapCanvas(left0, top0, view.zoom);
+  // Los trozos de ruta que se pintan: una vuelta de ancla y la ventana entera.
+  const reachX = ANCHOR_STEP + Math.ceil(stage.width * Math.SQRT2);
+  const reachY = ANCHOR_STEP + Math.ceil(stage.height * Math.SQRT2);
   const mpp = metersPerPixel(following ? fix.latitude : view.lat, view.zoom, DISPLAY_TILE);
   const scale = niceScale(mpp, 96);
 
@@ -539,61 +723,38 @@ function TileMapViewBase({
               ]}
             />
           ) : null}
-          {headingDeg !== null && Number.isFinite(headingDeg) ? (
-            <View style={[styles.coneWrap, { left: x - CONE / 2, top: y - CONE / 2, transform: [{ rotate: `${headingDeg}deg` }] }]}>
-              <View style={styles.cone} />
-            </View>
-          ) : null}
+          <HeadingCone heading={heading} x={x} y={y} />
           <View style={[styles.dot, { left: x - DOT / 2, top: y - DOT / 2, opacity: fix.live ? 1 : 0.55 }]} />
         </View>
       );
     }
   }
 
-  let goal: React.ReactNode = null;
-  if (target && size.width > 0) {
-    const tp = lonLatToWorld(target.lon, target.lat, view.zoom, DISPLAY_TILE);
-    const tx = tp.x - left0;
-    const ty = tp.y - top0;
-    let line: React.ReactNode = null;
-    if (route && route.length > 1) {
-      line = <>{routeSegs}</>;
-    } else if (fix) {
-      const fp = lonLatToWorld(fix.longitude, fix.latitude, view.zoom, DISPLAY_TILE);
-      const fx = fp.x - left0;
-      const fy = fp.y - top0;
-      const len = Math.hypot(tx - fx, ty - fy);
-      if (len > 4 && len < 40000) {
-        const ang = (Math.atan2(ty - fy, tx - fx) * 180) / Math.PI;
-        const mx = (fx + tx) / 2;
-        const my = (fy + ty) / 2;
-        line = (
-          <>
-            <View style={[styles.routeCasing, { left: mx - len / 2, top: my - 3, width: len, transform: [{ rotate: `${ang}deg` }] }]} />
-            <View style={[styles.routeLine, { left: mx - len / 2, top: my - 1.5, width: len, transform: [{ rotate: `${ang}deg` }] }]} />
-          </>
-        );
-      }
+  const onStage = (p: GeoPoint) => {
+    const w = lonLatToWorld(p.lon, p.lat, view.zoom, DISPLAY_TILE);
+    return { x: w.x - left0, y: w.y - top0 };
+  };
+  const hasRoute = route !== null && route.length > 1;
+  const from = start ?? (fix ? { lat: fix.latitude, lon: fix.longitude } : null);
+  let straight: React.ReactNode = null;
+  if (target && !hasRoute && from && size.width > 0) {
+    const a = onStage(from);
+    const b = onStage(target);
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len > 4 && len < 40000) {
+      const transform = [{ rotate: `${(Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI}deg` }];
+      const left = (a.x + b.x) / 2 - len / 2;
+      const mid = (a.y + b.y) / 2;
+      straight = (
+        <>
+          <View style={[styles.routeCasing, { left, top: mid - 3, width: len, transform }]} />
+          <View style={[styles.routeLine, { left, top: mid - 1.5, width: len, transform }]} />
+        </>
+      );
     }
-    goal = (
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {doneSegs}
-        {line}
-        {goalPin ? (
-          // La caja del pin está centrada en el destino: al girar el mapa, gira
-          // al revés sobre la punta y se queda derecho.
-          <View testID="goal-pin" style={[styles.pin, { left: tx - PIN_W / 2, top: ty - PIN_H, transform: [{ rotate: `${rotateDeg ?? 0}deg` }] }]}>
-            <View style={styles.pinTip} />
-            <View style={styles.pinHead}>
-              <View style={styles.pinHole} />
-            </View>
-          </View>
-        ) : (
-          <View style={[styles.goalRing, { left: tx - GOAL / 2, top: ty - GOAL / 2 }]} />
-        )}
-      </View>
-    );
   }
+  const startAt = start && size.width > 0 ? onStage(start) : null;
+  const pinAt = size.width > 0 ? (target ?? marked) : null;
 
   return (
     <View
@@ -620,39 +781,33 @@ function TileMapViewBase({
           transform: [{ rotate: `${rotateDeg === null ? 0 : -rotateDeg}deg` }],
         }}
       >
-      {tiles.map((tl) => {
-        const key = `${tl.z}/${tl.x}/${tl.y}`;
-        const uri = uris.current.get(key);
-        if (uri) {
-          return (
-            <Image
-              key={key}
-              source={{ uri }}
-              fadeDuration={0}
-              style={{ position: "absolute", left: Math.floor(tl.left), top: Math.floor(tl.top), width: Math.ceil(tl.size) + 1, height: Math.ceil(tl.size) + 1 }}
-            />
-          );
-        }
-        // F5-2: la tesela ya se pidió y el pack no la trae (ausente o
-        // dañada). Dentro de los bounds del pack se marca como no
-        // disponible, distinguible del fondo tierra: un descampado
-        // real es una tesela que el pack SÍ trae y se pinta normal;
-        // fuera de los bounds no hay nada que marcar.
-        if (uris.current.has(key) && tileIntersectsBounds(tl.z, tl.x, tl.y, meta.bounds)) {
-          return (
-            <View
-              key={key}
-              testID="tile-unavailable"
-              style={[styles.tileMissing, { left: Math.floor(tl.left), top: Math.floor(tl.top), width: Math.ceil(tl.size) + 1, height: Math.ceil(tl.size) + 1 }]}
-            >
-              <Text style={[styles.tileMissingText, smallFont]}>{t("mapScreen.map.tileUnavailable")}</Text>
-            </View>
-          );
-        }
-        return null;
-      })}
-      {goal}
-      {dot}
+        <View
+          testID="map-canvas"
+          collapsable={false}
+          // Sin tamaño: así el origen de la escala es su esquina.
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: 0,
+            height: 0,
+            transform: [{ translateX: canvas.translateX }, { translateY: canvas.translateY }, { scale: canvas.scale }],
+          }}
+        >
+          {range ? (
+            <TileLayer key={pack.id} pack={pack} range={range} zoom={canvas.zoom} originX={canvas.originX} originY={canvas.originY} bounds={meta.bounds} />
+          ) : null}
+          {hasRoute ? (
+            <RouteLine points={route} zoom={canvas.zoom} originX={canvas.originX} originY={canvas.originY} width={reachX} height={reachY} id="r" casing="#FFFFFF" line={GOAL_RED} />
+          ) : null}
+          {routeDone && routeDone.length > 1 ? (
+            <RouteLine points={routeDone} zoom={canvas.zoom} originX={canvas.originX} originY={canvas.originY} width={reachX} height={reachY} id="d" casing={DONE_CASING} line={DONE_LINE} />
+          ) : null}
+        </View>
+        {straight}
+        {startAt ? <View testID="route-start" style={[styles.start, { left: startAt.x - START / 2, top: startAt.y - START / 2 }]} /> : null}
+        {pinAt ? <Pin testID={target ? "goal-pin" : "marked-pin"} {...onStage(pinAt)} turnedDeg={rotateDeg ?? 0} /> : null}
+        {dot}
       </View>
       {scale.px > 0 ? (
         <View pointerEvents="none" style={styles.scale}>
@@ -674,9 +829,7 @@ function TileMapViewBase({
   );
 }
 
-// M-113: con las mismas props el visor no se re-renderiza: la
-// pantalla lo repinta a la cadencia de la brújula y del GPS, y
-// cada render re-proyectaba teselas, cono y ruta.
+// M-113: con las mismas props el visor no se re-renderiza.
 export const TileMapView = React.memo(TileMapViewBase);
 
 const styles = StyleSheet.create({
@@ -709,43 +862,18 @@ const styles = StyleSheet.create({
   },
   routeCasing: { position: "absolute", height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.9)" },
   routeLine: { position: "absolute", height: 3, borderRadius: 1.5, backgroundColor: GOAL_RED },
-  goalRing: {
+  start: {
     position: "absolute",
-    width: GOAL,
-    height: GOAL,
-    borderRadius: GOAL / 2,
-    borderWidth: 4,
-    borderColor: GOAL_RED,
-    backgroundColor: "rgba(180, 35, 24, 0.08)",
+    width: START,
+    height: START,
+    borderRadius: START / 2,
+    borderWidth: 6,
+    borderColor: "#15201A",
+    backgroundColor: "#FFFFFF",
   },
   // El alto del pin va del destino hacia arriba; la caja entera es el doble
   // para que su centro (el eje del giro) sea la punta.
-  pin: { position: "absolute", width: PIN_W, height: PIN_H * 2, alignItems: "center" },
-  pinHead: {
-    position: "absolute",
-    top: 0,
-    width: PIN_W,
-    height: PIN_W,
-    borderRadius: PIN_W / 2,
-    borderWidth: 3,
-    borderColor: "#FFFFFF",
-    backgroundColor: GOAL_RED,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pinHole: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FFFFFF" },
-  pinTip: {
-    position: "absolute",
-    top: PIN_W - 9,
-    width: 0,
-    height: 0,
-    borderLeftWidth: 9,
-    borderRightWidth: 9,
-    borderTopWidth: PIN_H - PIN_W + 9,
-    borderLeftColor: "transparent",
-    borderRightColor: "transparent",
-    borderTopColor: GOAL_RED,
-  },
+  pin: { position: "absolute", width: PIN_W, height: PIN_H * 2 },
   tileMissing: {
     position: "absolute",
     borderWidth: 1.5,

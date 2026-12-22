@@ -65,20 +65,21 @@ internal object RamMonitorCore {
   }
 
   /**
-   * Los bytes de la primera línea de /proc que empieza por
-   * [field]: la cifra en kB (se conserva solo los dígitos) por
-   * 1024. 0 si el campo no está o su cifra no parsea — la forma
-   * exacta con la que el módulo lee VmRSS, VmHWM y los SwapTotal
-   * y SwapFree de meminfo.
+   * Los bytes de la primera línea de un fichero de /proc que empieza
+   * por [field]: la cifra en kB por 1024. 0 si el campo no está o no
+   * trae cifra. Sin partir el texto en líneas ni expresiones
+   * regulares: se llama cada 400 ms mientras se escribe una respuesta.
    */
-  fun procFieldBytes(lines: List<String>, field: String): Long {
-    for (line in lines) {
-      if (line.startsWith(field)) {
-        val kb = line.replace(Regex("[^0-9]"), "").toLongOrNull() ?: 0L
-        return kb * 1024L
-      }
+  fun procFieldBytes(text: String, field: String): Long {
+    var at = if (text.startsWith(field)) 0 else text.indexOf("\n$field").let { if (it < 0) return 0L else it + 1 }
+    at += field.length
+    while (at < text.length && (text[at] == ' ' || text[at] == '\t')) at++
+    var kb = 0L
+    while (at < text.length && text[at] in '0'..'9') {
+      if (kb > Long.MAX_VALUE / 20480) return 0L // no cabe en bytes: no es una cifra de memoria
+      kb = kb * 10 + (text[at++] - '0')
     }
-    return 0L
+    return kb * 1024L
   }
 
   /**

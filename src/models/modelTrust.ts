@@ -61,6 +61,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { File, FileMode } from "expo-file-system";
 import { restoreAsideIfOrphaned, restoreOrphanedAsidesIn } from "./promoteVerified";
 import { createSha256 } from "./sha256";
+import { hashFileNatively, JS_HASH_STEP_BYTES, makeYielder } from "./fileHash";
 import { DownloadFailure } from "./downloadErrors";
 import {
   clearInstallRecord,
@@ -80,7 +81,11 @@ import { CatalogModel, MODEL_CATALOG } from "./manifest";
  */
 export const VERIFY_CHUNK_BYTES = 3 * 349_524; // 1,048,572
 
-/** SP2-D06-N1: the hash loop yields the JS thread every ~16 MiB (see sha256OfFile). */
+/**
+ * SP2-D06-N1: the JS fallback yields at least every ~16 MiB. Since 2026-12-21
+ * it also yields by clock (fileHash.ts): without a JIT, 16 MiB in JS froze the
+ * app for many seconds at a time.
+ */
 export const HASH_YIELD_EVERY_BYTES = 16 * 1024 * 1024;
 
 function dlog(assetId: string, message: string): void {
@@ -268,7 +273,8 @@ export interface Sha256OfFileOptions {
 
 /**
  * Computes SHA-256 over the file's RAW BYTES (never the base64 text),
- * streaming from disk in ~1 MiB chunks with O(chunk) peak memory.
+ * streaming from disk in ~1 MiB chunks with O(chunk) peak memory. In native
+ * code when the build has it (fileHash.ts); in JS otherwise.
  *
  * Fail-closed: a missing/empty file or a missing expected hash can never
  * produce a digest that matches — use `verifyBytesAgainstSha256` when the
@@ -290,7 +296,29 @@ export async function sha256OfFile(
       `cannot hash ${opts?.filename ?? path}: file is missing or empty`
     );
   }
+  const label = opts?.assetId ?? opts?.filename ?? path;
+  const cancelledAt = (bytes: number) =>
+    new DownloadFailure({
+      code: "cancelled",
+      kind: "transient",
+      canResume: true, // nothing was deleted; verification can simply be retried
+      assetId: label,
+      bytesReceived: bytes,
+      bytesExpected: totalBytes,
+      detail: `sha256OfFile cancelled by signal after ${bytes}/${totalBytes} bytes`,
+    });
+  let nativeDone = 0;
+  const native = await hashFileNatively(path, {
+    signal: opts?.signal,
+    onProgress: (done, total) => {
+      nativeDone = done;
+      opts?.onProgress?.(done, total);
+    },
+  });
+  if (native === null) throw cancelledAt(nativeDone);
+  if (native !== undefined) return native;
   const hasher = createSha256();
+  const breathe = makeYielder();
   let hashedBytes = 0;
   // SP2-D06-N1 (segunda pasada de descargas, 2026-12-19): bytes
   // hasheados entre cesiones del hilo. El bucle de D-06 no contenía
@@ -304,7 +332,6 @@ export async function sha256OfFile(
   // y la cancelación también a la re-verificación rotatoria, que
   // pasa por esta misma función.
   let bytesSinceYield = 0;
-  const label = opts?.assetId ?? opts?.filename ?? path;
   // D-06 (auditoría 2026-12-19): the chunks are read through the NEW
   // expo-file-system API (FileHandle), never the legacy one. The legacy
   // readAsStringAsync takes its `position` as a Kotlin Int
@@ -320,17 +347,7 @@ export async function sha256OfFile(
   const handle = new File(path).open(FileMode.ReadOnly);
   try {
     while (hashedBytes < totalBytes) {
-      if (opts?.signal?.aborted) {
-        throw new DownloadFailure({
-          code: "cancelled",
-          kind: "transient",
-          canResume: true, // nothing was deleted; verification can simply be retried
-          assetId: label,
-          bytesReceived: hashedBytes,
-          bytesExpected: totalBytes,
-          detail: `sha256OfFile cancelled by signal after ${hashedBytes}/${totalBytes} bytes`,
-        });
-      }
+      if (opts?.signal?.aborted) throw cancelledAt(hashedBytes);
       const length = Math.min(VERIFY_CHUNK_BYTES, totalBytes - hashedBytes);
       handle.offset = hashedBytes;
       const chunk = handle.readBytes(length);
@@ -343,7 +360,14 @@ export async function sha256OfFile(
           `sha256OfFile: short read on ${label} at byte ${hashedBytes}: got ${chunk.length} of ${length} bytes`
         );
       }
-      hasher.update(chunk);
+      for (let at = 0; at < length; at += JS_HASH_STEP_BYTES) {
+        hasher.update(chunk.subarray(at, Math.min(length, at + JS_HASH_STEP_BYTES)));
+        const pause = breathe();
+        if (pause) {
+          await pause;
+          bytesSinceYield = 0;
+        }
+      }
       hashedBytes += length;
       bytesSinceYield += length;
       opts?.onProgress?.(hashedBytes, totalBytes);

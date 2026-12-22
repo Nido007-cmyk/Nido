@@ -19,7 +19,7 @@ export interface AvailableMemory {
 export interface MemoryInfo {
   /** Resident set size in bytes (includes resident mmap'd pages, e.g. the loaded GGUF model). */
   rssBytes: number;
-  /** Proportional set size in bytes, via ActivityManager (cross-check figure). */
+  /** Proportional set size in bytes, via ActivityManager. 0 unless the kernel gave no RSS. */
   totalPssBytes: number;
   /** 0.1.118: pico de RSS del proceso según el kernel (VmHWM); ausente en builds anteriores. */
   peakRssBytes?: number;
@@ -94,6 +94,7 @@ interface RamMonitorNativeModule {
   getMemoryInfo(): MemoryInfo;
   getDeviceTotalRamBytes(): number;
   getDeviceRamInfo?(): DeviceRamInfo;
+  getStorageInfo?(): StorageInfo;
   getProcessorCount?(): number;
   getCpuMaxFreqsKHz?(): number[];
   getDeviceIdentity?(): DeviceIdentity;
@@ -140,6 +141,22 @@ export function getDeviceRamInfo(): DeviceRamInfo | null {
   try {
     const r = RamMonitor.getDeviceRamInfo?.();
     return r && r.totalBytes > 0 ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+/** El almacenamiento del aparato, como lo cuenta Android en Ajustes. */
+export interface StorageInfo {
+  totalBytes: number;
+  freeBytes: number;
+}
+
+/** Tamaño y espacio libre del aparato; null en builds nativos anteriores o sin lectura. */
+export function getStorageInfo(): StorageInfo | null {
+  try {
+    const s = RamMonitor.getStorageInfo?.();
+    return s && s.totalBytes > 0 ? s : null;
   } catch {
     return null;
   }

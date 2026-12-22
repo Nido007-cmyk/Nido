@@ -10,6 +10,7 @@ import * as NidoGeo from "nido-geo";
 import type { GeoFix, GpsStatus, CompassAccuracy } from "nido-geo";
 import { geoStatusOf, permissionFromAndroid, type GeoStatus, type PermissionState, type StartResult } from "./geoStatus";
 import { signedDelta, smoothHeading, trueHeading } from "./heading";
+import { createSource, type Source } from "./source";
 
 /**
  * Mapas sin red: el GPS y la brújula mientras la pantalla del mapa está
@@ -33,7 +34,8 @@ export interface GeoState {
   permission: PermissionState;
   fix: GeoFix | null;
   gps: GpsStatus | null;
-  heading: HeadingState | null;
+  /** El rumbo, como fuente: solo se repinta quien lo lee (ver source.ts). */
+  heading: Source<HeadingState | null>;
   hasCompass: boolean;
   /** Pide el permiso (precisa y aproximada juntas, como exige Android 12+). */
   /**
@@ -89,7 +91,7 @@ export function useGeo(active: boolean): GeoState {
   const [preciseBlocked, setPreciseBlocked] = useState(false);
   const [, setAgeTick] = useState(0);
   const [gps, setGps] = useState<GpsStatus | null>(null);
-  const [heading, setHeading] = useState<HeadingState | null>(null);
+  const [heading] = useState(() => createSource<HeadingState | null>(null));
   const [foreground, setForeground] = useState(AppState.currentState === "active");
   const [hasCompass] = useState(() => NidoGeo.hasCompass());
   const declination = useRef<number>(Number.NaN);
@@ -153,14 +155,13 @@ export function useGeo(active: boolean): GeoState {
     const sub = NidoGeo.addHeadingListener((r) => {
       const mag = smoothHeading(smooth.current.mag, r.magneticDeg, HEADING_ALPHA);
       smooth.current.mag = mag;
-      // M-113: el oyente nativo llama unas 20 veces por segundo y
-      // cada setHeading repinta la pantalla entera del mapa. Si el
+      // M-113: el oyente nativo llama unas 20 veces por segundo. Si el
       // rumbo suavizado se movió menos de 0,5° desde el último
-      // pintado, no se fija estado: la aguja quieta no repinta por
+      // pintado, no se avisa a nadie: la aguja quieta no repinta por
       // ruido. El sensor y su cadencia NO se tocan.
       if (paintedMag.current !== null && Math.abs(signedDelta(paintedMag.current, mag)) < 0.5) return;
       paintedMag.current = mag;
-      setHeading({
+      heading.set({
         magneticDeg: mag,
         trueDeg: trueHeading(mag, declination.current),
         declinationDeg: declination.current,
@@ -173,7 +174,7 @@ export function useGeo(active: boolean): GeoState {
       sub.remove();
       smooth.current.mag = null;
     };
-  }, [running, hasCompass]);
+  }, [running, hasCompass, heading]);
 
   // Sin fijos nuevos (se perdió la señal) nada vuelve a pintar la pantalla
   // y el estado se quedaba en «en directo»: se repasa cada pocos segundos.
