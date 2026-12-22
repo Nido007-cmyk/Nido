@@ -8,6 +8,7 @@
     "Leer papeles y fotos (Tesseract)": ["libtesseract.so", "libleptonica.so", "libpngx.so", "libjpeg.so"],
     "Bases cifradas (SQLCipher)": ["libexpo-sqlite.so", "libcrypto.so"],
     "Claves e identidad poscuánticas": ["libnidomlkem.so", "libnidomldsa.so"],
+    "Lo que se le escribe a NIDO, fuera del registro del sistema": ["libnidolog.so"],
     "Motor de la app (React Native, Hermes, Expo)": ["libappmodules.so", "libc++_shared.so", "libexpo-modules-core.so", "libfbjni.so", "libhermestooling.so", "libhermesvm.so", "libjsi.so", "libreact_codegen_safeareacontext.so", "libreactnative.so"],
     "Imágenes (Fresco) y compresión de los mapas (zstd)": ["libgifimage.so", "libimagepipeline.so", "libnative-filters.so", "libnative-imagetranscoder.so", "libstatic-webp.so", "libzstd-kmp.so"]
   },
