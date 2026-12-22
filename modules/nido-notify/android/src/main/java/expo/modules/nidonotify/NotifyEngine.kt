@@ -75,6 +75,8 @@ object NotifyEngine {
   const val EXTRA_IDENTIFIER = "identifier"
   /** Mismo id que expo (ANDROID_NOTIFICATION_ID): la etiqueta distingue. */
   const val NOTIFY_ID = 0
+  /** El verde de la marca (tokens/nido.tokens.json, pine.600). */
+  private const val NIDO_GREEN = 0xFF1E5B45.toInt()
   /** El canal de los recordatorios (lo crea src/notify/notifications.ts). */
   private const val REMINDERS_CHANNEL_ID = "nido-reminders"
   /** El canal de respaldo de expo: mismo id, así no aparece uno nuevo en Ajustes. */
@@ -401,6 +403,14 @@ object NotifyEngine {
   private fun notificationManager(ctx: Context) =
     ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
+  /**
+   * El icono de NIDO (lo trae el módulo nido-p2p); si faltara, el de la app. Android
+   * pinta de un color todo lo que no es transparente: con el de la app, que es una
+   * imagen llena, el recordatorio salía con un círculo vacío (2026-12-22).
+   */
+  private fun smallIcon(ctx: Context): Int =
+    ctx.resources.getIdentifier("ic_stat_nido", "drawable", ctx.packageName).takeIf { it != 0 } ?: ctx.applicationInfo.icon
+
   fun post(ctx: Context, request: NotifyRequest) {
     // Sin título ni cuerpo es un aviso cuyo texto no se pudo guardar cifrado (save).
     val plain = request.title == null && request.body == null
@@ -435,8 +445,8 @@ object NotifyEngine {
       )
     }
     builder
-      // Como expo sin icono configurado: el icono de la app.
-      .setSmallIcon(ctx.applicationInfo.icon)
+      .setSmallIcon(smallIcon(ctx))
+      .setColor(NIDO_GREEN)
       .setAutoCancel(true)
       .setContentTitle(title)
       .setContentText(body)
