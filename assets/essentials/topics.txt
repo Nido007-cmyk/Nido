@@ -2291,7 +2291,6 @@ International Women's Day
 Hanukkah
 Ramadan
 Chinese New Year
-San Fermín
 La Tomatina
 Zodiac
 Astrology
@@ -3036,26 +3035,20 @@ es:Llanta
 es:Descubrimiento de América
 es:Bolsa de valores
 es:Independencia de México
-es:Recibo de luz
 es:Tortas ahogadas
-es:Torta
 es:Agua de Jamaica
 es:Curandero
-es:Compadrazgo
 es:Refrán
-es:Zócalo
 pt:Descobrimento do Brasil
 pt:Saudade
 pt:Independência do Brasil
 pt:Brasileiros
-pt:Real (moeda)
 pt:Festa junina
 pt:Acarajé
 pt:Moqueca
 pt:Vestibular
 pt:Bolsa Família
 pt:Sistema Único de Saúde
-pt:Carteira de identidade (Brasil)
 pt:Cadastro de Pessoas Físicas
 Brazilian real
 Colombian peso
@@ -3185,16 +3178,12 @@ es:Pimiento
 es:Azafrán
 es:Melón
 es:Guayaba
-es:Arándano
 es:Chile habanero
 es:Vainilla
 es:Coatí
-es:Mofeta
 es:Alpaca
 es:Ratón
 es:Rata
-es:Topo
-es:Quetzal
 es:Guacamaya
 es:Gaviota
 es:Pavo real
@@ -3203,7 +3192,6 @@ es:Serpiente de cascabel
 es:Gecko
 es:Sapo
 es:Salmón
-es:Medusa
 es:Lombriz de tierra
 es:Cucaracha
 es:Saltamontes
@@ -3220,14 +3208,10 @@ es:Pequeña y mediana empresa
 es:Ciudadanía
 es:Acoso escolar
 es:Profesor
-es:Cumbia
 es:Misa
 es:Naipe
 es:Penalti (fútbol)
-es:Caminata
 es:Alquiler
-es:Adiestramiento canino
-es:Conducción bajo la influencia del alcohol
 es:Número de teléfono de emergencias
 es:Soledad
 es:Niño
@@ -3260,7 +3244,6 @@ es:Bandera
 es:Bicarbonato de sodio
 es:Billar
 es:Boda
-es:Bomba
 es:Toxina botulínica
 es:Buey
 es:Bulimia
@@ -3295,7 +3278,6 @@ es:Currículum vitae
 es:Daltonismo
 es:Dieta (alimentación)
 es:Dólar estadounidense
-es:Elección
 es:Embolia
 es:Embrión
 es:Empatía
@@ -3313,18 +3295,15 @@ es:Foca
 es:Fractura
 es:Frío
 es:Gelatina
-es:Gemelo
 es:Glucosa
 es:Gluten
 es:Gonorrea
 es:Hambre
-es:Herpes
 es:Hielo
 es:Hipnosis
 es:Hipopótamo
 es:Horóscopo
 es:Ictericia
-es:Iglesia
 es:Inca
 es:Independencia
 es:Inmigración
@@ -3357,13 +3336,11 @@ es:Juegos Olímpicos
 es:Orgasmo
 es:Ortografía
 es:Objeto volador no identificado
-es:Palma
 es:Palomitas de maíz
 es:Panda gigante
 es:Parásito
 es:Patente
 es:Píldora anticonceptiva
-es:Pirámide
 es:Pirata
 es:Placenta
 es:Polen
@@ -3379,7 +3356,6 @@ es:Revolución
 es:Salmonella
 es:Satélite artificial
 es:Siglo
-es:Silencio
 es:Sonambulismo
 es:Taxi
 es:Psicoterapia
@@ -3411,8 +3387,6 @@ es:Mal de ojo
 es:Dolor de espalda
 es:Control remoto
 es:Carta astral
-es:Tarjeta de residente permanente en los Estados Unidos
-es:Cártel
 es:Narcotráfico
 es:Lavado de dinero
 es:Inmueble
@@ -3423,7 +3397,6 @@ es:Grado Celsius
 es:Decibelio
 es:Hercio
 es:Tacaño
-es:Curp
 es:Clave Única de Registro de Población
 es:Registro Federal de Contribuyentes (México)
 es:Instituto Mexicano del Seguro Social
@@ -3437,13 +3410,10 @@ es:Temazcal
 es:Molcajete
 es:Comal
 es:Metate
-es:Huarache
-es:Quesadilla
 es:Gordita
 es:Sope
 es:Tostada
 es:Birria
-es:Barbacoa
 es:Carnitas
 es:Cochinita pibil
 es:Chiles en nogada
@@ -3453,7 +3423,6 @@ es:Buñuelo
 es:Champurrado
 es:Concha (pan)
 es:Lomo saltado
-es:Ajiaco
 es:Bandeja paisa
 es:Sancocho
 es:Mofongo
@@ -3465,12 +3434,10 @@ es:Hallaca
 es:Cachapa
 es:Chimichurri
 es:Milanesa
-es:Alfajor
 es:Humita
 es:Locro
 es:Curanto
 es:Pastel de choclo
-es:Completo (comida)
 es:Cocido
 es:Fabada asturiana
 es:Salmorejo
@@ -3484,20 +3451,15 @@ pt:Rato
 pt:Ratazana
 pt:Corvo
 pt:Gambá
-pt:Tatu
 pt:Caranguejo
 pt:Gafanhoto
-pt:Camomila
-pt:Grama
 pt:Motor de busca
 pt:Relógio
 pt:Pólvora
-pt:Peso mexicano
 pt:Juros
 pt:Taxa de juros
 pt:Juros compostos
 pt:Fundo de investimento
-pt:Seguro de automóvel
 pt:Pequena empresa
 pt:Cumbia
 pt:Missa
@@ -3510,7 +3472,6 @@ pt:Proteína
 pt:Pressão arterial
 pt:Eletrocardiograma
 pt:Nariz
-pt:Otite
 pt:Piolho
 pt:Coco
 pt:Melão
@@ -3536,8 +3497,6 @@ pt:Guaraná
 pt:Cuscuz
 pt:Vatapá
 pt:Pamonha
-pt:Canjica
-pt:Beijinho
 pt:Quindim
 pt:Romeu e Julieta (sobremesa)
 pt:Pastel de nata
@@ -3565,13 +3524,11 @@ pt:Tropicalismo
 pt:Funk carioca
 pt:Música sertaneja
 pt:Axé (gênero musical)
-pt:Pagode
 pt:Choro
 pt:Frevo
 pt:Saci
 pt:Curupira
 pt:Iara
-pt:Boto (folclore)
 pt:Folclore brasileiro
 pt:Nossa Senhora Aparecida
 pt:Iemanjá
@@ -3595,3 +3552,394 @@ pt:Enxaqueca
 pt:Insônia
 pt:Tosse
 pt:Febre
+
+# Lo que más se pregunta y faltaba
+es:Torta (gastronomía mexicana)
+es:Plaza de la Constitución (Ciudad de México)
+es:Talpidae
+es:Pharomachrus mocinno
+es:Quetzal (moneda)
+es:Medusa (mitología)
+es:Bomba (explosivo)
+es:Bomba hidráulica
+es:Herpes simple
+es:Herpes zóster
+es:Iglesia (organización)
+es:Iglesia (edificio)
+es:Arecaceae
+es:Pirámides de Egipto
+es:Pirámide (arquitectura)
+es:Esquema de pirámide
+es:Pirámide alimentaria
+es:Silencio (sonido)
+es:Cártel (organización ilícita)
+es:Huarache (calzado)
+es:Huarache (comida)
+es:Barbacoa (México)
+es:Ajiaco (Colombia)
+es:Alfajor (Hispanoamérica)
+es:Alcoholemia
+es:Green Card
+es:Completo (gastronomía)
+es:Senderismo
+es:Mephitidae
+es:Elecciones
+es:Vaccinium corymbosum
+Festival of San Fermín
+pt:Camomila-vulgar
+pt:Munguzá
+pt:Beijinho (doce)
+pt:Pagode (estilo musical)
+pt:Carteira de Identidade Nacional
+pt:Lenda do boto
+pt:Otite média
+Omeprazole
+Loratadine
+Metformin
+Losartan
+Naproxen
+Diclofenac
+Salbutamol
+Cetirizine
+Ranitidine
+Dexamethasone
+Prednisone
+Azithromycin
+Ciprofloxacin
+Clonazepam
+Diazepam
+Alprazolam
+Fluoxetine
+Sertraline
+Tramadol
+Morphine
+Metamizole
+Atorvastatin
+Enalapril
+Levothyroxine
+Warfarin
+Heparin
+Oral rehydration therapy
+Folate
+Sildenafil
+Semaglutide
+Naloxone
+Diphenhydramine
+Loperamide
+Laxative
+Antacid
+Collagen
+Hydrochlorothiazide
+Amlodipine
+Simvastatin
+Clopidogrel
+Pantoprazole
+Cefalexin
+Clindamycin
+Doxycycline
+Metronidazole
+Fluconazole
+Aciclovir
+Ivermectin
+Albendazole
+Hydrocortisone
+Betamethasone
+Ketorolac
+Celecoxib
+Codeine
+Oxycodone
+Hydrocodone
+Gabapentin
+Pregabalin
+Carbamazepine
+Quetiapine
+Risperidone
+Methylphenidate
+Zolpidem
+Escitalopram
+Citalopram
+Paroxetine
+Venlafaxine
+Amitriptyline
+Furosemide
+Spironolactone
+Propranolol
+Tadalafil
+Finasteride
+Minoxidil
+Emergency contraception
+Dizziness
+Vomiting
+Edema
+Fatigue
+Syncope (medicine)
+Hepatitis A
+Hepatitis B
+Hepatitis C
+Chlamydia
+Cystitis
+Colitis
+Pre-eclampsia
+Postpartum period
+Baby colic
+Melanoma
+Lymphoma
+Medical ultrasound
+Radiography
+Creatinine
+Shock (circulatory)
+Tourniquet
+Botulism
+Norovirus
+Itch
+Rash
+Bruise
+Blister
+Ingrown nail
+Bunion
+Varicose veins
+Tendinitis
+Carpal tunnel syndrome
+Whiplash (medicine)
+Dry eye syndrome
+Stye
+Mouth ulcer
+Halitosis
+Toothache
+Wisdom tooth
+Erectile dysfunction
+Tubal ligation
+Intrauterine device
+Asylum seeker
+Deportation
+Deferred Action for Childhood Arrivals
+Temporary protected status
+U.S. Immigration and Customs Enforcement
+U.S. Citizenship and Immigration Services
+U.S. Customs and Border Protection
+Supplemental Nutrition Assistance Program
+Individual Taxpayer Identification Number
+Tax return
+Federal Emergency Management Agency
+Central Intelligence Agency
+Drug Enforcement Administration
+Interpol
+Miranda warning
+Habeas corpus
+Child support
+Child custody
+Power of attorney
+Notary public
+Bail
+Lawsuit
+Rape
+Robbery
+Scam
+Identity theft
+Credit bureau
+Credit history
+Cheque
+Wire transfer
+Automated teller machine
+Ethereum
+Christmas bonus
+Unemployment benefits
+Gratuity
+Surplus value
+Monopoly
+Startup company
+Limited liability company
+Joint-stock company
+PDF
+ChatGPT
+Claude (language model)
+Gemini (chatbot)
+Server (computing)
+Mac (computer)
+Samsung
+Twitter
+Amazon (company)
+Uber
+Spamming
+Ransomware
+Computer programming
+HTML
+Graphics card
+Electric generator
+Power inverter
+Alternating current
+Direct current
+Voltage
+Ampere
+Watt
+Kilowatt-hour
+Ohm
+Fuse (electrical)
+Circuit breaker
+Automatic transmission
+Airbag
+Motor oil
+Spark plug
+Alternator
+Radiator (engine cooling)
+Diesel fuel
+Clothes iron
+Blender
+Stove
+Television set
+Xbox
+Nintendo
+Roblox
+Fortnite
+Pokémon
+Bad Bunny
+Taylor Swift
+LeBron James
+Mike Tyson
+Sergio Pérez
+Lewis Hamilton
+Simone Biles
+Beyoncé
+Rihanna
+Eminem
+John Lennon
+Luis Miguel
+José José
+Karol G
+Peso Pluma (singer)
+Rosalía
+Salma Hayek
+Eugenio Derbez
+Leonardo DiCaprio
+Tom Cruise
+Will Smith
+Dwayne Johnson
+Jennifer Lopez
+Ricky Martin
+Daddy Yankee
+J Balvin
+Maluma
+Marc Anthony
+Romeo Santos
+Juanes
+Maná
+Los Tigres del Norte
+Joan Sebastian
+Rocío Dúrcal
+Julio Iglesias
+Enrique Iglesias
+Christian Nodal
+Natanael Cano
+Bruno Mars
+Lady Gaga
+Drake (musician)
+Kanye West
+Justin Bieber
+Billie Eilish
+Ariana Grande
+Adele
+Metallica
+Nirvana (band)
+Pink Floyd
+Led Zeppelin
+AC/DC
+Coldplay
+BTS
+Keanu Reeves
+Robert De Niro
+Al Pacino
+Morgan Freeman
+Denzel Washington
+Brad Pitt
+Angelina Jolie
+Arnold Schwarzenegger
+Sylvester Stallone
+Bruce Lee
+Jackie Chan
+Christopher Nolan
+Quentin Tarantino
+Pope Francis
+Pope Leo XIV
+Nicolás Maduro
+Mark Twain
+Ernest Hemingway
+Stephen King
+Theodore Roosevelt
+Barack Obama
+Donald Trump
+Joe Biden
+Bill Clinton
+Hillary Clinton
+Ronald Reagan
+Richard Nixon
+George W. Bush
+Kamala Harris
+JD Vance
+Andrés Manuel López Obrador
+Claudia Sheinbaum
+Enrique Peña Nieto
+Vicente Fox
+Felipe Calderón
+Carlos Salinas de Gortari
+Ernesto Zedillo
+Luiz Inácio Lula da Silva
+Dilma Rousseff
+Jair Bolsonaro
+Javier Milei
+Cristina Fernández de Kirchner
+Gabriel Boric
+José Antonio Kast
+Gustavo Petro
+Álvaro Uribe
+Nayib Bukele
+Daniel Ortega
+Miguel Díaz-Canel
+Raúl Castro
+Pedro Sánchez
+Felipe VI
+Vladimir Putin
+Volodymyr Zelenskyy
+Xi Jinping
+Kim Jong Un
+Emmanuel Macron
+Angela Merkel
+Benjamin Netanyahu
+Narendra Modi
+Charles III
+Elon Musk
+Mark Zuckerberg
+Jeff Bezos
+Sam Altman
+Warren Buffett
+Carlos Slim
+Joaquín "El Chapo" Guzmán
+Pablo Escobar
+Al Capone
+Osama bin Laden
+Saddam Hussein
+Attila
+Spartacus
+Hannibal
+Pythagoras
+Hypatia
+Johannes Kepler
+J. Robert Oppenheimer
+Niels Bohr
+Werner Heisenberg
+Erwin Schrödinger
+Richard Feynman
+Jacques Cousteau
+Lautaro (toqui)
+Tupac Amaru II
+Vicente Guerrero
+Agustín de Iturbide
+Star Wars
+Titanic
+The Simpsons
+Dragon Ball
+Atlético Madrid
+Cruz Azul
+Manchester United F.C.
+National Football League
+Ultimate Fighting Championship
+World Boxing Council

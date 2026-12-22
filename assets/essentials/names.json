@@ -147,6 +147,310 @@
     "Fútbol": [
       "soccer",
       "balompié"
+    ],
+    "Plaza de la Constitución (Ciudad de México)": [
+      "zócalo",
+      "zócalo de la ciudad de méxico"
+    ],
+    "Talpidae": [
+      "topo",
+      "topos"
+    ],
+    "Pharomachrus mocinno": [
+      "quetzal"
+    ],
+    "Herpes simple": [
+      "herpes"
+    ],
+    "Herpes zóster": [
+      "culebrilla",
+      "zóster",
+      "herpes zoster"
+    ],
+    "Arecaceae": [
+      "palma",
+      "palmera",
+      "palmeras"
+    ],
+    "Mephitidae": [
+      "zorrillo",
+      "mofeta",
+      "zorrillos"
+    ],
+    "Green Card": [
+      "tarjeta verde",
+      "residencia permanente",
+      "tarjeta de residencia",
+      "tarjeta de residente permanente"
+    ],
+    "Síncope (medicina)": [
+      "desmayo",
+      "desmayarse"
+    ],
+    "Mareo": [
+      "mareos",
+      "aturdimiento"
+    ],
+    "Edema": [
+      "hinchazón"
+    ],
+    "Fatiga": [
+      "cansancio"
+    ],
+    "Servicio de Inmigración y Control de Aduanas de los Estados Unidos": [
+      "ice",
+      "la migra"
+    ],
+    "Servicio de Ciudadanía e Inmigración de Estados Unidos": [
+      "uscis"
+    ],
+    "Programa de Asistencia Nutricional Suplementaria": [
+      "cupones de alimentos",
+      "estampillas de comida",
+      "snap"
+    ],
+    "Servicio de Impuestos Internos": [
+      "irs"
+    ],
+    "Agencia Federal para el Manejo de Emergencias": [
+      "fema"
+    ],
+    "Acción Diferida para los Llegados en la Infancia": [
+      "daca",
+      "dreamers"
+    ],
+    "Papa Francisco": [
+      "francisco"
+    ],
+    "León XIV": [
+      "papa león xiv",
+      "el papa",
+      "papa actual"
+    ],
+    "Donald Trump": [
+      "trump"
+    ],
+    "Joe Biden": [
+      "biden"
+    ],
+    "Barack Obama": [
+      "obama"
+    ],
+    "Andrés Manuel López Obrador": [
+      "amlo",
+      "lópez obrador"
+    ],
+    "Claudia Sheinbaum": [
+      "sheinbaum",
+      "presidenta de méxico"
+    ],
+    "Luiz Inácio Lula da Silva": [
+      "lula"
+    ],
+    "Isabel II del Reino Unido": [
+      "isabel ii",
+      "reina isabel"
+    ],
+    "Carlos III del Reino Unido": [
+      "carlos iii"
+    ],
+    "Joaquín Guzmán Loera": [
+      "el chapo",
+      "chapo guzmán"
+    ],
+    "Sergio Pérez": [
+      "checo pérez"
+    ],
+    "Edson Arantes do Nascimento": [
+      "pelé"
+    ],
+    "Moctezuma Xocoyotzin": [
+      "moctezuma"
+    ],
+    "Maximiliano de México": [
+      "maximiliano",
+      "emperador maximiliano"
+    ],
+    "Fernando de Magallanes": [
+      "magallanes"
+    ],
+    "Real Madrid Club de Fútbol": [
+      "real madrid"
+    ],
+    "Fútbol Club Barcelona": [
+      "barça",
+      "barcelona fc"
+    ],
+    "Club Deportivo Guadalajara": [
+      "chivas"
+    ],
+    "Club América": [
+      "américa",
+      "las águilas del américa"
+    ],
+    "Diésel": [
+      "diesel"
+    ],
+    "Interruptor magnetotérmico": [
+      "pastilla de luz",
+      "breaker",
+      "térmica"
+    ],
+    "Fusible": [
+      "fusibles"
+    ],
+    "Panel fotovoltaico": [
+      "panel solar",
+      "placas solares",
+      "celdas solares"
+    ],
+    "Cocina (artefacto)": [
+      "estufa"
+    ],
+    "Tomografía axial computarizada": [
+      "tomografía",
+      "tac"
+    ],
+    "Imagen por resonancia magnética": [
+      "resonancia magnética",
+      "resonancia"
+    ],
+    "Ecografía": [
+      "ultrasonido"
+    ],
+    "Radiografía": [
+      "rayos x",
+      "placa de tórax"
+    ],
+    "Preeclampsia": [
+      "preeclampsia"
+    ],
+    "Cólico del lactante": [
+      "cólicos del bebé",
+      "cólicos"
+    ],
+    "Catarata": [
+      "cataratas"
+    ],
+    "Metamizol": [
+      "dipirona",
+      "novalgina"
+    ],
+    "Paracetamol": [
+      "acetaminofén",
+      "tylenol",
+      "tempra"
+    ],
+    "Ibuprofeno": [
+      "advil",
+      "motrin"
+    ],
+    "Naproxeno": [
+      "aleve"
+    ],
+    "Difenhidramina": [
+      "benadryl"
+    ],
+    "Sildenafilo": [
+      "viagra"
+    ],
+    "Semaglutida": [
+      "ozempic",
+      "wegovy"
+    ],
+    "Alprazolam": [
+      "xanax",
+      "tafil"
+    ],
+    "Clonazepam": [
+      "rivotril",
+      "klonopin"
+    ],
+    "Diazepam": [
+      "valium"
+    ],
+    "Loratadina": [
+      "claritin",
+      "clarityne"
+    ],
+    "Salbutamol": [
+      "albuterol",
+      "ventolin",
+      "inhalador"
+    ],
+    "Ácido fólico": [
+      "vitamina b9"
+    ],
+    "Terapia de rehidratación oral": [
+      "suero oral",
+      "vida suero oral",
+      "electrolitos"
+    ],
+    "Anticoncepción de emergencia": [
+      "pastilla del día después",
+      "píldora del día después",
+      "pastilla del día siguiente"
+    ],
+    "Hipo": [
+      "singulto"
+    ],
+    "Prurito": [
+      "comezón",
+      "picazón"
+    ],
+    "Exantema": [
+      "sarpullido",
+      "salpullido",
+      "ronchas"
+    ],
+    "Equimosis": [
+      "moretón",
+      "moretones",
+      "moratón"
+    ],
+    "Úlcera bucal": [
+      "fuego en la boca",
+      "afta",
+      "aftas",
+      "llaga en la boca"
+    ],
+    "Juanete": [
+      "juanetes"
+    ],
+    "Tercer molar": [
+      "muela del juicio",
+      "muelas del juicio"
+    ],
+    "Halitosis": [
+      "mal aliento"
+    ],
+    "Odontalgia": [
+      "dolor de muelas",
+      "dolor de dientes"
+    ],
+    "Disfunción eréctil": [
+      "impotencia"
+    ],
+    "Dispositivo intrauterino": [
+      "diu"
+    ],
+    "Preservativo": [
+      "condón",
+      "condones"
+    ],
+    "Pensión alimenticia": [
+      "manutención",
+      "pensión de alimentos"
+    ],
+    "Aguinaldo": [
+      "aguinaldo"
+    ],
+    "Propina": [
+      "propinas"
+    ],
+    "Sociedad de responsabilidad limitada": [
+      "llc",
+      "srl"
     ]
   },
   "en": {
@@ -161,6 +465,25 @@
     ],
     "Hypotension": [
       "low blood pressure"
+    ],
+    "Joaquín \"El Chapo\" Guzmán": [
+      "el chapo"
+    ],
+    "Edema": [
+      "swelling"
+    ],
+    "Syncope (medicine)": [
+      "fainting"
+    ],
+    "Paracetamol": [
+      "acetaminophen",
+      "tylenol"
+    ],
+    "Rash": [
+      "skin rash"
+    ],
+    "Aphthous stomatitis": [
+      "canker sore"
     ]
   },
   "pt": {
@@ -194,6 +517,54 @@
     "Ônibus": [
       "autocarro",
       "busão"
+    ],
+    "Camomila-vulgar": [
+      "camomila",
+      "chá de camomila"
+    ],
+    "Munguzá": [
+      "canjica",
+      "mungunzá"
+    ],
+    "Carteira de Identidade Nacional": [
+      "rg",
+      "carteira de identidade",
+      "identidade"
+    ],
+    "Otite média": [
+      "otite",
+      "dor de ouvido"
+    ],
+    "Lenda do boto": [
+      "boto"
+    ],
+    "Metamizol": [
+      "dipirona",
+      "novalgina"
+    ],
+    "Paracetamol": [
+      "tylenol"
+    ],
+    "Papa Leão XIV": [
+      "leão xiv",
+      "o papa",
+      "papa atual"
+    ],
+    "Luiz Inácio Lula da Silva": [
+      "lula"
+    ],
+    "Donald Trump": [
+      "trump"
+    ],
+    "Imposto de renda": [
+      "leão",
+      "declaração de imposto"
+    ],
+    "Contracepção de emergência": [
+      "pílula do dia seguinte"
+    ],
+    "Síncope (medicina)": [
+      "desmaio"
     ]
   }
 }
