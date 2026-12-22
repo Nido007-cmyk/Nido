@@ -1,5 +1,5 @@
-# hilos-152855
-[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
+# bes-152952
+[ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,12 +159,13 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-p=R('adb shell pidof team.nido.app'); print('pid',p,R("adb shell 'ls -la /data/data/team.nido.app/cache | grep dict'"))
-print(R(f"adb shell 'top -H -b -n 2 -d 3 -p {p} | tail -30'"))
-print(R("uptime; ps aux --sort=-%cpu | head -5 | cut -c1-140"))
-print(R(f"adb shell 'debuggerd -b {p}' 2>&1 | grep -E '^\"|whisper|ggml|#0[0-6]' | head -150",90)[:9000])
+def R(c,t=120):
+    o=subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t); return (o.stdout+o.stderr).strip()
+print(R("adb shell am force-stop team.nido.app; pkill -f dictation-bench; pkill -f whisper-cli; sleep 1; uptime; free -m | head -2; df -h /tmp | tail -1; ls /tmp/nido-dictation-bench 2>/dev/null | tr '\\n' ' '"))
+print(R("rm -rf /tmp/dicb; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicb && cd /tmp/dicb && git log --oneline -1; rm -f eval/dictation/results.json"))
+subprocess.Popen("cd /tmp/dicb && nohup python3 -u scripts/dictation-bench.py --langs es,en --out /tmp/bes.json > /tmp/bes.log 2>&1 &",shell=True,start_new_session=True)
+time.sleep(75); print(R("cat /tmp/bes.log | tail -5; pgrep -fa 'whisper-cli|cmake|curl|pip' | cut -c1-150 | head -5"))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hilos-152855')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('bes-152952')" 2>&1 | tail -3
