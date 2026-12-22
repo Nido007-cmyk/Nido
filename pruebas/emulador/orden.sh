@@ -1,3 +1,2 @@
-# o23 mapa
-python3 /tmp/ver.py "Don't show again"; sleep 1; python3 /tmp/ver.py "Close"; sleep 2; adb shell input tap 53 84; sleep 3; python3 /tmp/ver.py "Map and compass"; sleep 6
-bash /tmp/foto.sh; python3 /tmp/ver.py | head -40
+# o24 lista
+adb shell input swipe 600 1700 600 700 400; sleep 2; bash /tmp/foto.sh; python3 /tmp/ver.py | sed -n 1,60p
