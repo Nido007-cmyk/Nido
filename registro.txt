@@ -31,9 +31,8 @@ es: texto corto: Niño (0)
 es: texto corto: Humano (0)
 es: texto corto: Historia moderna (0)
 es: 2898 artículos de 2973, 2.80 MB
-en: texto corto: Chilaquiles (83)
 en: texto corto: Screwdriver (68)
-en: 2971 artículos de 2973, 3.33 MB
+en: 2972 artículos de 2973, 3.33 MB
 pt: texto corto: Naiarite (78)
 pt: texto corto: El Cid (0)
 pt: texto corto: Otite (0)
