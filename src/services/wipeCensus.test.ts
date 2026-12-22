@@ -49,6 +49,7 @@ import { fileURLToPath } from "node:url";
 
 // El grafo de appReset necesita los mismos mocks que appReset.test.ts
 // para cargar en Node; aquí solo se usan sus constantes y predicados.
+vi.mock("../../modules/bundled-assets/usbImport", () => ({ usbFolder: null }));
 vi.mock("expo-file-system/legacy", () => ({
   documentDirectory: "file:///docs/",
   cacheDirectory: "file:///cache/",
@@ -153,7 +154,8 @@ const DIR_SCOPED: Record<string, string> = {
   "imported-packs.json":
     "corpus/ (registro de origen del importador de packs firmados, packImporter: vive en CORPUS_DIR, que appReset borra entero y verifica)",
   "pending.json": "eval/ (EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR)",
-  "status.json": "eval/ (las *.status.json de deviceEvalRequest)",
+  "status.json": "eval/ (las *.status.json de deviceEvalRequest) y usb-import/ (usbImport.ts), que appReset vacía y verifica",
+  "import.json": "usb-import/ (el recado de la instalación por USB, usbImport.ts: appReset vacía esa carpeta y lo verifica)",
   "embed-probes.pending.json":
     "eval/ (petición de la captura de sondas de embeddings, embedProbeRequest: EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR, que appReset borra entero)",
   "resume.json": "models/ (cola de <modelo>.gguf.resume.json, modelTrust)",
@@ -176,6 +178,7 @@ const FRAGMENTS: Record<string, string> = {
 
 /** No son ficheros de los datos de la app en el teléfono. */
 const EXCLUDED: Record<string, string> = {
+  "qwen2.5-0.5b.gguf": "nombre de ejemplo de la comprobación en JVM de BundledAssetsCore (jvm-check): no viaja en la app",
   "anon.jsonl":
     "herramienta de evaluación ciega (blindCore, node:fs): sale en la máquina de desarrollo, no en el directorio de documentos",
   "nido-backup.db":

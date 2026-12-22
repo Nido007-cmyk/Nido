@@ -474,6 +474,9 @@ going.
   yourself. Map data © OpenStreetMap contributors
   (ODbL). Packs appear in that screen as they are published
   ([how it works](docs/MAPS.md)).
+- **Can be set up over USB, with no internet on the phone**: a computer sends
+  the models and packs over a cable, and NIDO checks each one against its own
+  signed catalogue ([how to](docs/USB_SETUP.md)).
 - **Five sections one tap away**: Chat, Emergency, Library, NIDO and
   Settings, in a bottom bar. Settings is grouped and has a search box.
 - **Shows its network use**: every download the app makes, and every local

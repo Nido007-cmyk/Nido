@@ -59,6 +59,15 @@ const mockEmbeddingLoad = jest.fn();
 const mockLockNow = jest.fn();
 const mockInstallBundled = jest.fn(async () => {});
 
+// Lo que mandó una computadora por el cable (usbSession.ts tiene sus pruebas):
+// aquí, qué pantalla sale. null = nada pendiente, como casi siempre.
+const mockUsb = { note: null as Record<string, unknown> | null };
+jest.mock("./src/models/usbSession", () => ({ usbWaiting: async () => mockUsb.note }));
+jest.mock("./src/ui/UsbImportScreen", () => {
+  const ReactLocal = require("react");
+  const { Text: TextLocal } = require("react-native");
+  return { UsbImportScreen: ({ onClose }: { onClose: () => void }) => ReactLocal.createElement(TextLocal, { onPress: onClose }, "USB-MARKER") };
+});
 jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
 jest.mock("react-native-safe-area-context", () =>
   require("react-native-safe-area-context/jest/mock").default
@@ -486,6 +495,20 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expect(mockLockNow).toHaveBeenCalled();
     expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
     expect(screen.queryByText("WIZARD-MARKER")).toBeNull();
+  });
+
+  it("lo que llegó por USB sale al desbloquear, antes que el asistente; al terminar, el chat con lo recién puesto", async () => {
+    mockUsb.note = { transfer: "t1", language: "es", model: null, files: [] };
+    try {
+      await render(<App />);
+      const usb = await screen.findByText("USB-MARKER");
+      expect(screen.queryByText("WIZARD-MARKER")).toBeNull();
+      mockState.modelsReady = true; // los modelos ya están en su sitio
+      await fireEvent.press(usb);
+      expect(await screen.findByText("CHAT-MARKER")).toBeTruthy();
+    } finally {
+      mockUsb.note = null;
+    }
   });
 
   it("con modelos listos, el desbloqueo va al chat como siempre (flujo intacto)", async () => {
