@@ -1,4 +1,4 @@
-# wsp2-130924
+# hum1-131853
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,8 +158,17 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run('cd /tmp/wm; ls -l *.bin; sha256sum *.bin; curl -s "https://huggingface.co/api/models/ggerganov/whisper.cpp/revision/main" | python3 -c "import json,sys;d=json.load(sys.stdin);print(d[\'sha\'],d[\'tags\'])"; curl -s "https://huggingface.co/api/models/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1" | python3 -c "import json,sys;[print(f[\'path\'],f[\'size\'],f.get(\'lfs\',{}).get(\'oid\')) for f in json.load(sys.stdin) if f[\'path\'] in (\'ggml-small-q5_1.bin\',\'ggml-base.bin\')]"',shell=True,capture_output=True,text=True).stdout)
+# Voces de personas (FLEURS, Google, CC BY 4.0): 60 por idioma, con las opciones exactas de la app
+import json,os,re,unicodedata,glob
+def r(c,t=900):
+    o=subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t); return (o.stdout+o.stderr)
+SET={'es':'es_419','en':'en_us','pt':'pt_br'}
+os.makedirs('/tmp/hum',exist_ok=True)
+for l,s in SET.items():
+    print(l,r(f'cd /tmp/hum; mkdir -p {l}; B=https://huggingface.co/datasets/google/fleurs/resolve/main/data/{s}; curl -sfL -o {l}.tsv $B/test.tsv; curl -sfL $B/audio/test.tar.gz | tar xz -C {l} --strip-components=1; wc -l {l}.tsv; ls {l} | wc -l')[-160:])
+src=open(f'/dev/null')
+print(r("head -2 /tmp/hum/es.tsv; ls /tmp/wm/w/build/bin | head -3; nproc"))
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('wsp2-130924')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 320 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum1-131853')" 2>&1 | tail -3
