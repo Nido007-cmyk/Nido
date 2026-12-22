@@ -27,6 +27,7 @@ import {
   toHex,
 } from "./crypto";
 import { decodePairingPayload, encodePairingPayload, isSafeContactName } from "./pairing";
+import { NO_CHAIN, type ChainKeys } from "./ratchet";
 import * as relay from "./relay/relayService";
 import {
   deriveAckSessionTag,
@@ -372,7 +373,7 @@ export class NidoMessenger {
    * Cadena v5 por contacto, en memoria porque el handshake no puede esperar a
    * la base. null hasta cargarla: sin saber qué había no se acusa a nadie.
    */
-  private v5Chains: Map<string, Uint8Array[]> | null = null;
+  private v5Chains: Map<string, ChainKeys> | null = null;
   /** Sesiones cortadas por seguir en clásico con quien tiene v5 (una vez cada una). */
   private v5Dropped = new WeakSet<P2PSession>();
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
@@ -1208,7 +1209,7 @@ export class NidoMessenger {
     // Síncrono a propósito: nada de await antes de registrar la candidata,
     // o el session_confirm del peer podría llegar sin sesión que lo abra.
     const key = peerPkHex.toLowerCase();
-    session.enableV5(isFeatureEnabled("p2p.ratchetV5"), this.v5Chains?.get(key) ?? []);
+    session.enableV5(isFeatureEnabled("p2p.ratchetV5"), this.v5Chains?.get(key) ?? NO_CHAIN);
     // H-8: candidata, no sustitución. La sesión viva sigue en `sessions`.
     this.pendingSessions.set(key, session);
     // Confirmación de sesión: un frame autenticado que demuestra al peer
@@ -2240,6 +2241,7 @@ export class NidoMessenger {
     const status = session.v5Chain;
     const next = status ? session.takeNextV5Chains() : null;
     if (!next) return;
+    // `known`: sin haber cargado lo que había no se acusa a nadie.
     const known = this.v5Chains !== null;
     (this.v5Chains ??= new Map()).set(key, next);
     try {

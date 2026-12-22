@@ -117,6 +117,17 @@ export const CHAIN_BYTES = 32;
 /** none: no había; matched: se usó; missing: aquí había y el otro lado no la tiene. */
 export type ChainStatus = "none" | "matched" | "missing";
 
+/**
+ * Lo que se guarda. `firm`: consta que el otro lado también la tiene. L deriva
+ * la primera clave antes de saber si H le oyó; si la conexión muere ahí, H no
+ * tiene nada, y dar la alarma en la siguiente sería acusar a quien no es.
+ */
+export interface ChainKeys {
+  keys: readonly Uint8Array[];
+  firm: boolean;
+}
+export const NO_CHAIN: ChainKeys = { keys: [], firm: false };
+
 interface State {
   rk: Uint8Array;
   dhs: KeyPair;
@@ -418,6 +429,11 @@ export class V5Ratchet {
   private chainUsed: Uint8Array | null = null;
   private chainNext: Uint8Array | null = null;
   private chainState: ChainStatus = "none";
+  /** ¿Consta que el contacto tenía alguna de `chains`? Sin eso, faltar no es alarma. */
+  private chainsFirm = false;
+  /** L: H ya demostró habernos oído (dejó de mandar el cifrado ML-KEM). */
+  private chainConfirmed = false;
+  private chainSaved: "no" | "tentative" | "firm" = "no";
 
   private constructor(role: V5Role, sessionKey: Uint8Array, lowPk: string, highPk: string) {
     this.role = role;
@@ -438,14 +454,15 @@ export class V5Ratchet {
     sessionKey: Uint8Array,
     lowPk: string,
     highPk: string,
-    chains: readonly Uint8Array[] = [],
+    chains: ChainKeys = NO_CHAIN,
   ): { ratchet: V5Ratchet; offer: V5Offer } {
     const r = new V5Ratchet("low", sessionKey, lowPk, highPk);
     const dhKp = nacl.box.keyPair();
     const kem = kemKeygen();
     r.offer = { dh: dhKp, kem };
     r.he = null; // se sabrá con el primer frame v5 de H
-    r.chains = usableChains(chains);
+    r.chains = usableChains(chains.keys);
+    r.chainsFirm = chains.firm;
     const pc = r.chains.map((c) => chainId(c, r.lowPk, r.highPk));
     return {
       ratchet: r,
@@ -454,7 +471,7 @@ export class V5Ratchet {
   }
 
   /** H: acepta la oferta de L y arranca como Alice. null si la oferta no es válida. */
-  static acceptOffer(sessionKey: Uint8Array, lowPk: string, highPk: string, offer: unknown, chains: readonly Uint8Array[] = []): V5Ratchet | null {
+  static acceptOffer(sessionKey: Uint8Array, lowPk: string, highPk: string, offer: unknown, chains: ChainKeys = NO_CHAIN): V5Ratchet | null {
     const parsed = parseOffer(offer);
     if (!parsed) return null;
     try {
@@ -462,9 +479,10 @@ export class V5Ratchet {
       const { cipherText, sharedSecret } = kemEncapsulate(parsed.ek);
       const base = deriveV5Root(r.sessionKey, sharedSecret, r.lowPk, r.highPk, parsed.ek, cipherText);
       sharedSecret.fill(0);
-      r.chains = usableChains(chains);
+      r.chains = usableChains(chains.keys);
+      r.chainsFirm = chains.firm;
       r.chainUsed = r.chains.find((c) => parsed.pc.includes(chainId(c, r.lowPk, r.highPk))) ?? null;
-      r.chainState = r.chainUsed ? "matched" : r.chains.length ? "missing" : "none";
+      r.chainState = r.chainUsed ? "matched" : r.chains.length && r.chainsFirm ? "missing" : "none";
       const rk0 = mixChain(base, r.chainUsed, r.lowPk, r.highPk);
       base.fill(0);
       r.chainNext = headerKey(rk0, T_CHAIN, r.lowPk, r.highPk);
@@ -510,16 +528,22 @@ export class V5Ratchet {
   }
 
   /**
-   * Claves para la próxima conexión: la nueva y la que valió en esta. Solo
-   * cuando el otro lado ya demostró tener la misma raíz. Se entrega una vez.
+   * Claves para la próxima conexión: la nueva y la que valió en esta. Se
+   * entregan al oír al otro lado y, si entonces no era seguro que él también
+   * las tuviera, otra vez al confirmarse.
    */
-  takeNextChains(): Uint8Array[] | null {
-    if (!this.heardV5 || !this.chainNext) return null;
-    const out = this.chainUsed ? [this.chainNext, this.chainUsed] : [this.chainNext];
-    this.chainNext = null;
-    this.chainUsed = null;
-    this.chains = [];
-    return out;
+  takeNextChains(): ChainKeys | null {
+    if (!this.heardV5 || !this.chainNext || this.chainSaved === "firm") return null;
+    const firm = this.chainConfirmed || this.chainUsed !== null;
+    if (!firm && this.chainSaved === "tentative") return null;
+    this.chainSaved = firm ? "firm" : "tentative";
+    const keys = this.chainUsed ? [this.chainNext, this.chainUsed] : [this.chainNext];
+    if (firm) {
+      this.chainNext = null;
+      this.chainUsed = null;
+      this.chains = [];
+    }
+    return { keys, firm };
   }
 
   /** Cifra un mensaje (ya relleno). Lanza si todavía no puede enviar. */
@@ -631,7 +655,7 @@ export class V5Ratchet {
         if (!opened) return null;
         s = opened.s;
         this.chainUsed = opened.used;
-        this.chainState = opened.used ? "matched" : this.chains.length ? "missing" : "none";
+        this.chainState = opened.used ? "matched" : this.chains.length && this.chainsFirm ? "missing" : "none";
       } else {
         s = cloneState(this.state);
         plain = this.openWithState(s, p);
@@ -649,6 +673,8 @@ export class V5Ratchet {
         this.offer = null;
         this.sessionKey.fill(0);
       }
+      // H solo habla cuando L ya derivó; L lo sabe cuando H deja de mandar el ct.
+      if (this.role === "high" || !p.ct) this.chainConfirmed = true;
       if (this.role === "high") {
         s.ctToSend = null; // L ya tiene el secreto ML-KEM
         this.wipeHk0(); // H ya no manda frames con el cifrado ML-KEM
