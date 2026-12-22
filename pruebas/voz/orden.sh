@@ -1,4 +1,4 @@
-# v28-082620
+# v29-083125
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -238,31 +238,38 @@ import sys; sys.path.insert(0,'/tmp'); from lib import *
 FRASES={'es':['Recuérdame llamar a mamá mañana a las cinco de la tarde','Recuérdame tomar la pastilla todos los días a las ocho de la mañana','Pon un temporizador de diez minutos','Pon una alarma a las seis y media','Apunta comprar leche, huevos y pan','Guarda una nota: la reunión es el jueves en la oficina de Pedro','Llama a mi hermana Nayeli','Mándale un mensaje a Carlos que llego tarde','¿Cuánto es doscientos cuarenta y cinco por treinta y ocho?','¿Cuántos kilómetros son veinte millas?','¿Qué es la inflación?','¿Quién fue Benito Juárez?','¿Cómo se trata una quemadura con agua caliente?','Mi hijo se está ahogando, ¿qué hago?','¿Dónde está la farmacia más cercana?','Llévame al hospital','¿Qué recordatorios tengo?','Borra el recordatorio de la pastilla','Mi color favorito es el verde','¿Qué tengo mañana en el calendario?','Enciende la linterna','Sube el volumen','¿Qué día cae Navidad?','Traduce al inglés: ¿dónde está el baño?','Escribe un correo a mi jefe para pedir el viernes libre'],
 'en':['Remind me to call mom tomorrow at five in the afternoon','Remind me to take my pill every day at eight in the morning','Set a timer for ten minutes','Set an alarm for six thirty','Write down buy milk, eggs and bread','Save a note: the meeting is on Thursday at Peter\'s office','Call my sister Nayeli','Send a message to Carlos that I am running late','What is two hundred forty five times thirty eight?','How many kilometers are twenty miles?','What is inflation?','Who was Benito Juárez?','How do I treat a burn from hot water?','My son is choking, what do I do?','Where is the nearest pharmacy?','Take me to the hospital','What reminders do I have?','Delete the reminder about the pill','My favorite color is green','What do I have on my calendar tomorrow?','Turn on the flashlight','Turn up the volume','What day is Christmas?','Translate to Spanish: where is the bathroom?','Write an email to my boss asking for Friday off'],
 'pt':['Me lembre de ligar para a mamãe amanhã às cinco da tarde','Me lembre de tomar o remédio todos os dias às oito da manhã','Coloque um temporizador de dez minutos','Coloque um alarme para as seis e meia','Anote comprar leite, ovos e pão','Guarde uma nota: a reunião é na quinta-feira no escritório do Pedro','Ligue para minha irmã Nayeli','Mande uma mensagem para o Carlos que vou chegar tarde','Quanto é duzentos e quarenta e cinco vezes trinta e oito?','Quantos quilômetros são vinte milhas?','O que é a inflação?','Quem foi Dom Pedro Segundo?','Como tratar uma queimadura com água quente?','Meu filho está se engasgando, o que eu faço?','Onde fica a farmácia mais próxima?','Me leve ao hospital','Quais lembretes eu tenho?','Apague o lembrete do remédio','Minha cor favorita é verde','O que eu tenho amanhã na agenda?','Ligue a lanterna','Aumente o volume','Que dia cai o Natal?','Traduza para o inglês: onde fica o banheiro?','Escreva um e-mail para o meu chefe pedindo a sexta-feira livre']}
-import shutil,threading
+import json,unicodedata,glob
 R=lambda c,t=900: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-t0=time.time()
-print(R('''cd /tmp && [ -d wc ] || git clone -q --depth 1 -b v1.8.2 https://github.com/ggml-org/whisper.cpp wc 2>&1 | tail -2; cd wc && cmake -B build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DGGML_NATIVE=ON > /tmp/cm.log 2>&1; cmake --build build -j4 --target whisper-cli >> /tmp/cm.log 2>&1; tail -2 /tmp/cm.log; ls -la build/bin/whisper-cli'''),round(time.time()-t0),'s')
-B='https://huggingface.co/ggerganov/whisper.cpp/resolve/main/'
-for m in ['ggml-base.bin','ggml-base-q8_0.bin','ggml-base-q5_1.bin','ggml-small-q5_1.bin','ggml-small-q8_0.bin']: R(f'cd /tmp/wc && [ -s {m} ] || curl -fsSL --retry 4 -o {m} {B}{m}')
-print(R('ls -la /tmp/wc/*.bin | cut -c20-'))
-V={'es':['es_MX-claude-high','es_ES-davefx-medium','es_AR-daniela-high'],'en':['en_US-lessac-medium','en_US-ryan-high','en_GB-alba-medium'],'pt':['pt_BR-faber-medium','pt_BR-cadu-medium']}
-v0=os.path.expanduser('~/voces')
-for l in V:
-    for v in V[l]:
-        if not os.path.exists(f'{v0}/{v}.onnx'): R(f'cd {v0} && python3 -m piper.download_voices {v}')
-print(R(f'ls {v0} | grep onnx$ | tr "\\n" " "'))
-os.makedirs('/tmp/fr',exist_ok=True); L=[]
-for l in V:
-    for j,v in enumerate(V[l]):
-        if not os.path.exists(f'{v0}/{v}.onnx'): continue
-        for i,x in enumerate(FRASES[l]):
-            f=f'/tmp/fr/{l}{j}_{i:02d}.wav'; L.append((f,l,x))
-            if os.path.exists(f): continue
-            subprocess.run(['python3','-m','piper','-m',f'{v0}/{v}.onnx','-f','/tmp/_p.wav'],input=x,capture_output=True,text=True)
-            # Con el ruido de un cuarto: 22 dB por debajo de la voz.
-            R(f'ffmpeg -y -v error -i /tmp/_p.wav -f lavfi -i anoisesrc=color=pink:amplitude=0.02:sample_rate=16000 -filter_complex "[0:a]aresample=16000,volume=-6dB,adelay=300,apad=pad_dur=0.5[a];[a][1:a]amix=inputs=2:duration=first:normalize=0[o]" -map "[o]" -ac 1 -ar 16000 -c:a pcm_s16le {f}')
-print(len(L),'audios',round(time.time()-t0),'s'); json.dump(L,open('/tmp/fr/lista.json','w'))
+P={'es':'Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?',
+'en':'Hello, NIDO. Remind me to pay the electric bill on Friday at 9. Let me know in an hour. Note: take the car to the shop. What is 15 times 4? Who was Frida Kahlo? How do I make rice?',
+'pt':'Olá, NIDO. Me lembre de pagar a luz na sexta-feira às 9. Me avise em uma hora. Anote: levar o carro à oficina. Quanto é 15 vezes 4? Quem foi Frida Kahlo? Como se faz arroz?'}
+NUM={'es':{'5':'cinco','8':'ocho','10':'diez','6:30':'seis y media','245':'doscientos cuarenta y cinco','38':'treinta y ocho','20':'veinte','x':'por','×':'por'},'en':{'5':'five','8':'eight','10':'ten','6:30':'six thirty','245':'two hundred forty five','38':'thirty eight','20':'twenty','x':'times','×':'times','8am':'eight in the morning'},'pt':{'5':'cinco','8':'oito','10':'dez','6h30':'seis e meia','6:30':'seis e meia','245':'duzentos e quarenta e cinco','38':'trinta e oito','20':'vinte','x':'vezes','×':'vezes'}}
+def norm(s,l):
+    s=unicodedata.normalize('NFC',s.lower()); s=re.sub(r'[^\w\s:]',' ',s); s=re.sub(r':(?!\d)',' ',s); w=[]
+    for x in s.split(): w+=NUM[l].get(x,x).split()
+    return w
+def dist(a,b):
+    d=list(range(len(b)+1))
+    for i,x in enumerate(a,1):
+        p,d[0]=d[0],i
+        for j,y in enumerate(b,1): p,d[j]=d[j],min(d[j]+1,d[j-1]+1,p+(x!=y))
+    return d[-1]
+CFG=[('base','ggml-base.bin','-bs 1',0),('base+guia','ggml-base.bin','-bs 1',1),('base+guia+haz','ggml-base.bin','-bs 5',1),('base-q8+guia','ggml-base-q8_0.bin','-bs 1',1),('base+guia ac768','ggml-base.bin','-bs 1 -ac 768',1),('small-q5+guia','ggml-small-q5_1.bin','-bs 1',1),('small-q5','ggml-small-q5_1.bin','-bs 1',0)]
+bad={}
+for n,m,o,g in CFG:
+    line=[]
+    for l in FRASES:
+        F=sorted(glob.glob(f'/tmp/fr/{l}*_*.wav')); R('rm -f /tmp/fr/*.txt'); t=time.time()
+        cmd=['/tmp/wc/build/bin/whisper-cli','-m','/tmp/wc/'+m,'-l',l,'-nt','-np','-otxt','-t','4',*o.split()]+(['--prompt',P[l]] if g else [])+F
+        r=subprocess.run(cmd,capture_output=True,text=True,timeout=1500); dt=(time.time()-t)/len(F); e=w=ok=0
+        for f in F:
+            ref=norm(FRASES[l][int(f[-6:-4])],l); h=open(f+'.txt').read().strip() if os.path.exists(f+'.txt') else ''; x=dist(ref,norm(h,l)); e+=x; w+=len(ref); ok+=x==0
+            if x: bad.setdefault(n,[]).append((os.path.basename(f)[:-4],h.replace('\n',' ')))
+        line.append(f'{l} err {100*e/w:.1f}% exactas {ok}/{len(F)} {dt:.2f}s')
+    print(f'{n:18}',' | '.join(line),flush=True)
+for n in('base','base+guia','small-q5+guia'):
+    print('==',n); print(' ; '.join(f'{a}: {b}' for a,b in bad.get(n,[])[:75]))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v28-082620')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v29-083125')" 2>&1 | tail -3
