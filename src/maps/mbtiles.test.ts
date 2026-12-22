@@ -159,6 +159,31 @@ describe("openMapPack", () => {
     expect(await r.pack.tile(1, 0, 0)).toBeNull();
   });
 
+  it("busca por nombre solo si el pack trae la tabla (constructor 11), y un fallo da vacío", async () => {
+    const old = fakeDb({});
+    sqlite.open.mockResolvedValue(old);
+    const before = await openMapPack(ASSET);
+    if (!before.ok) throw new Error(before.reason);
+    old.getAllAsync.mockClear();
+    expect(await before.pack.named("balboa", (k) => k, null)).toEqual([]);
+    expect(old.getAllAsync).not.toHaveBeenCalled();
+
+    const db = fakeDb({});
+    db.getAllAsync.mockImplementation(async (sql: string) =>
+      sql.includes("FROM named") ? [{ kind: "park", name: "Balboa Park", key: " balboa park", lat: 32.73, lon: -117.14 }] : [...META, { name: "nido_named", value: "1" }]
+    );
+    sqlite.open.mockResolvedValue(db);
+    const r = await openMapPack(ASSET);
+    if (!r.ok) throw new Error(r.reason);
+    expect((await r.pack.named("balboa", (k) => k, null))[0].hit).toMatchObject({ kind: "park", name: "Balboa Park", source: "place" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    db.getAllAsync.mockRejectedValue(new Error("io"));
+    expect(await r.pack.named("balboa", (k) => k, null)).toEqual([]);
+    warn.mockRestore();
+    await r.pack.close();
+    expect(await r.pack.named("balboa", (k) => k, null)).toEqual([]);
+  });
+
   it("M-104: close() espera a las lecturas en vuelo antes de cerrar la base", async () => {
     let releaseTile!: (v: { tile_data: unknown } | null) => void;
     let releaseGraph!: (v: Array<{ name: unknown; data: unknown }>) => void;
