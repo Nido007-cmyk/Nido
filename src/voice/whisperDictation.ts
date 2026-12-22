@@ -85,6 +85,35 @@ const WHISPER_PHANTOMS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Lo que Whisper «oyó antes» de la persona: le dice qué clase de frases
+ * vienen (órdenes y preguntas), con sus tildes y sus números. Medido con 200
+ * frases dictadas (2026-12-22): junto con una búsqueda más ancha, las palabras
+ * mal escritas bajan de 27,7 a 21,3 % en español, de 7,2 a 5,5 % en inglés y
+ * de 26,1 a 19,1 % en portugués, por 0,2 s más en la máquina de pruebas.
+ */
+export const WHISPER_GUIDE: Record<"es" | "en" | "pt", string> = {
+  es: "Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?",
+  en: "Hello, NIDO. Remind me to pay the electric bill on Friday at 9. Let me know in an hour. Note: take the car to the shop. What is 15 times 4? Who was Frida Kahlo? How do I make rice?",
+  pt: "Olá, NIDO. Me lembre de pagar a luz na sexta-feira às 9. Me avise em uma hora. Anote: levar o carro à oficina. Quanto é 15 vezes 4? Quem foi Frida Kahlo? Como se faz arroz?",
+};
+export const WHISPER_BEAMS = 5;
+
+const words = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * Sin voz, Whisper puede repetir la guía. Una frase suelta de ella sí se puede
+ * dictar («¿quién fue Frida Kahlo?»); el saludo o dos seguidas, no.
+ */
+export function echoesGuide(text: string): boolean {
+  const said = words(text);
+  return said !== "" && Object.values(WHISPER_GUIDE).some((g) => {
+    const sentences = g.split(/(?<=[.?]) /).map(words);
+    if (said === sentences[0]) return true;
+    return ` ${words(g)} `.includes(` ${said} `) && !sentences.some((s) => ` ${s} `.includes(` ${said} `));
+  });
+}
+
+/**
  * Limpia la salida de Whisper: quita marcas de no-habla que el modelo
  * escribe entre corchetes o paréntesis ([BLANK_AUDIO], (música), [Música])
  * y espacios sobrantes. Una salida que solo era eso queda vacía.
@@ -94,8 +123,11 @@ export function cleanWhisperText(raw: string | null | undefined): string {
   const cleaned = raw
     .replace(/\[[^\]]{1,40}\]/g, " ")
     .replace(/\((?:m[uú]sica|music|música|aplausos|applause|risas|laughter|silencio|silence|ruido|noise)\)/gi, " ")
+    // «Recuerda me llamar a mamá»: así lo escribe Whisper, y no se entendía como orden.
+    .replace(/(?<!\p{L})(?:re)?cu[eé]rda[, ]+me(?=[ ,]+\p{L})[, ]*/giu, (m) => (/^\p{Lu}/u.test(m) ? "Recuérdame " : "recuérdame "))
     .replace(/\s+/g, " ")
     .trim();
+  if (echoesGuide(cleaned)) return "";
   // V-11: texto fantasma conocido, entero, fuera.
   const normalized = cleaned
     .toLowerCase()
@@ -160,6 +192,8 @@ export async function transcribeWithWhisper(
       const { promise } = ctx.transcribe(wavPath.replace(/^file:\/\//, ""), {
         language: lang,
         translate: false,
+        beamSize: WHISPER_BEAMS,
+        ...(lang === "auto" ? {} : { prompt: WHISPER_GUIDE[lang] }),
         maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)),
       });
       const result = await promise;

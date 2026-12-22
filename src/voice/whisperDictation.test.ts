@@ -27,6 +27,7 @@ import {
   cleanWhisperText,
   dictationWavPath,
   transcribeWithWhisper,
+  WHISPER_GUIDE,
   whisperAsset,
   whisperFitsNow,
   whisperLanguageFor,
@@ -90,6 +91,23 @@ describe("0.1.125 — dictado con Whisper (piezas)", () => {
   });
 });
 
+describe("la frase guía", () => {
+  it("si Whisper la repite sin que nadie hable, no se dictó nada", () => {
+    for (const g of Object.values(WHISPER_GUIDE)) {
+      const s = g.split(/(?<=[.?]) /);
+      for (const echo of [g, s[0], s.slice(0, 2).join(" "), s.slice(-2).join(" ")]) expect(cleanWhisperText(echo), echo).toBe("");
+    }
+  });
+  it("una de sus frases, dictada de verdad, se queda", () => {
+    for (const s of ["¿Quién fue Frida Kahlo?", "Avísame en una hora.", "What is 15 times 4?", "Como se faz arroz?", "Hola", "Hola, NIDO, ¿qué hora es?"]) expect(cleanWhisperText(s)).toBe(s);
+  });
+  it("«recuerda me» es recuérdame", () => {
+    expect(cleanWhisperText("Recuerda me llamar a mamá mañana a las 5 de la tarde.")).toBe("Recuérdame llamar a mamá mañana a las 5 de la tarde.");
+    expect(cleanWhisperText("cuerda, me comprar pan")).toBe("recuérdame comprar pan");
+    expect(cleanWhisperText("¿Qué me recuerda? Me gusta el mar")).toBe("¿Qué me recuerda? Me gusta el mar");
+  });
+});
+
 describe("0.1.125 — transcribeWithWhisper", () => {
   const runtime = (result: string | Error) => {
     const calls: { path: string; opts: Record<string, unknown> }[] = [];
@@ -114,7 +132,7 @@ describe("0.1.125 — transcribeWithWhisper", () => {
       "Recuérdame comprar pan",
     );
     expect(trust.checked).toEqual(["whisper-base"]);
-    expect(r.calls[0].opts).toMatchObject({ language: "es", translate: false });
+    expect(r.calls[0].opts).toMatchObject({ language: "es", translate: false, beamSize: 5, prompt: WHISPER_GUIDE.es });
     // whisper.cpp recibe una ruta del sistema de ficheros, sin «file://».
     expect(r.calls[0].path).toBe("/cache/d.wav");
     expect(r.released()).toBe(1);
