@@ -1,4 +1,4 @@
-# prim9-163224
+# e5map-163610
 [ "$GITHUB_SHA" = "6ec1ef4bf570d60eff9833acdc2b4f7692ed62da" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -160,18 +160,11 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-Q='Qué hago si alguien se atraganta'
-for vez in(1,2):
-    sh('am','force-stop','team.nido.app'); time.sleep(1); subprocess.run(['adb','logcat','-c']); vuelve(); t0=time.time()
-    for _ in range(40):
-        if caja(): break
-        time.sleep(.5)
-    print(f'caja a los {time.time()-t0:.0f} s')
-    if vez==2: time.sleep(45)
-    toca('Nuevo chat',calla=True,espera=1.5)
-    di(Q,tope=60,n=3,ancho=200); nuevo(); di(Q,tope=60,n=3,ancho=200)
-    print(X("adb logcat -d | grep -E 'ReactNativeJS' | tail -12 | cut -c30-330"))
+m=lambda: X("adb shell 'cat /proc/$(pidof team.nido.app)/maps | grep -E \"gguf|\\.bin\" | sed \"s/.*files/files/\" | sort | uniq -c; grep -E \"VmRSS|VmSwap\" /proc/$(pidof team.nido.app)/status; free -m | head -2; ls -la /data/data/team.nido.app/files/models'")
+print(m()); nuevo(); di('Qué hago si alguien se atraganta',tope=60,n=2,ancho=120); print(m())
+for q in('Qué hago si alguien se está ahogando con comida','Me quemé la mano','Qué hago si me muerde una víbora','Tengo dolor en el pecho'):
+    nuevo(); di(q,tope=60,n=2,ancho=160)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('prim9-163224')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e5map-163610')" 2>&1 | tail -3
