@@ -769,8 +769,11 @@ const LEAD_RESIDUE_WORDS = new Set([
 export function isOrderLead(rawLead: string): boolean {
   const lead = rawLead.trim().replace(/(?<![,:;])[,:;]+$/, "").trim();
   if (!lead) return true;
+  // Cada muletilla se lee de UNA sola manera. Con «você pode» además de «você»
+  // y «pode», cada repetición doblaba el trabajo: 40 seguidas y la app no
+  // volvía nunca (auditoría 2026-12-21).
   if (
-    /^(?:(?:por\s+favor|porfa|oye|hey|hola|ok|okay|vale|bueno|please|hi|nido|ei|olá|ola|mejor|better|melhor|no|n[aã]o|y|and|e|tambi[eé]n|also|tamb[eé]m|entonces|then|ent[aã]o|ahora|now|agora|can\s+you|could\s+you|would\s+you|will\s+you|puedes|podr[ií]as|me\s+puedes|me\s+podr[ií]as|pode|voc[eê]|voc[eê]\s+pode)[,!.]?\s*)+$/i.test(lead)
+    /^(?:(?:por\s+favor|porfa|oye|hey|hola|ok|okay|vale|bueno|please|hi|nido|ei|olá|ola|mejor|better|melhor|no|n[aã]o|y|and|e|tambi[eé]n|also|tamb[eé]m|entonces|then|ent[aã]o|ahora|now|agora|can\s+you|could\s+you|would\s+you|will\s+you|puedes|podr[ií]as|me\s+puedes|me\s+podr[ií]as|pode|voc[eê])[,!.]?\s*)+$/i.test(lead)
   ) {
     return true;
   }
