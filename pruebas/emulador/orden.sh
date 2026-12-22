@@ -1,4 +1,5 @@
-# ban-141653
+# usb3-141843
+[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,8 +159,15 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run('rm -rf /tmp/dicr; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicr; cd /tmp/dicr; git log --oneline -1; which ffmpeg; (nohup python3 scripts/dictation-bench.py --out /tmp/res2.json > /tmp/res2.log 2>&1 &) ; sleep 45; cat /tmp/res2.log',shell=True,capture_output=True,text=True).stdout)
+import os,glob
+R='/tmp/nidorepo'
+subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
+node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
+sh('svc','wifi','disable'); sh('svc','data','disable'); sh('cmd','connectivity','airplane-mode','enable')
+t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],stdout=log,stderr=subprocess.STDOUT)
+while p.poll() is None and time.time()-t0<420: time.sleep(4)
+print('SALIDA',p.poll(),f'{time.time()-t0:.0f} s, sin tocar la tablet'); p.kill(); print(open('/tmp/usb.log').read()[-700:]); print('PANTALLA',textos(desde=0,hasta=1920,ancho=70)[:6])
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ban-141653')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 460 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('usb3-141843')" 2>&1 | tail -3
