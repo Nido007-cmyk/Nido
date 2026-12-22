@@ -1,4 +1,4 @@
-# pip3-141558
+# ban-141653
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,16 +158,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import json,urllib.request
-rev='97f2183611472245675bc257b5849a85ad0e853e'
-for v in ['en/en_US/ljspeech/medium/x','en/en_US/joe/medium/x','en/en_US/kristin/medium/x','en/en_US/norman/medium/x','en/en_US/john/medium/x','en/en_US/bryce/medium/x','en/en_US/hfc_male/medium/x','en/en_US/amy/medium/x']:
-    d='/'.join(v.split('/')[:-1])
-    try:
-        x=json.load(urllib.request.urlopen(f'https://huggingface.co/api/models/rhasspy/piper-voices/tree/{rev}/{d}',timeout=30))
-        print(v,[(f['path'].split('/')[-1],f['size'],(f.get('lfs') or {}).get('oid')) for f in x if f['path'].endswith('.onnx')])
-        t=urllib.request.urlopen(f'https://huggingface.co/rhasspy/piper-voices/resolve/{rev}/{d}/MODEL_CARD',timeout=30).read().decode(); print('   ',' | '.join(l for l in t.split('\n') if 'icense' in l or 'URL' in l or 'Finetuned' in l or 'Trained' in l)[:500])
-    except Exception as e: print(v,'no',e)
+print(subprocess.run('rm -rf /tmp/dicr; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicr; cd /tmp/dicr; git log --oneline -1; which ffmpeg; (nohup python3 scripts/dictation-bench.py --out /tmp/res2.json > /tmp/res2.log 2>&1 &) ; sleep 45; cat /tmp/res2.log',shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pip3-141558')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ban-141653')" 2>&1 | tail -3
