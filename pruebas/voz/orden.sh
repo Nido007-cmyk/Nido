@@ -1,4 +1,4 @@
-# v12-073944
+# v13-074107
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -190,25 +190,14 @@ adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-P='team.nido.app'
-print(subprocess.run('adb root',shell=True,capture_output=True,text=True)); time.sleep(3); subprocess.run('adb wait-for-device',shell=True); print('id',sh('id')[:60])
-print('permiso:', [l.strip() for l in sh('dumpsys','package',P).splitlines() if 'RECORD_AUDIO' in l][:4])
-print('appops:', sh('appops','get',P,'RECORD_AUDIO').strip()[:200])
-pestana('chat'); print([x for x in textos(desde=0,hasta=1900) if 'oz' in x or 'regunta' in x])
-f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav')
-subprocess.run('adb logcat -c',shell=True)
-b=centro(busca('Dictar por voz')[0]['b'])
-w=subprocess.Popen("adb shell 'for i in $(seq 1 60); do date +%s.%N | cut -c7-14; ls -la /data/data/team.nido.app/cache 2>&1 | grep -i dictation; sleep 0.15; done'",shell=True,stdout=subprocess.PIPE,text=True)
-time.sleep(.5); print('toco', sh('date','+%s.%N').strip()[6:14]); sh('input','tap',str(b[0]),str(b[1]))
-subprocess.run(['paplay','--device=voz',f]); print('fin de la voz', sh('date','+%s.%N').strip()[6:14])
-print([x for x in textos(desde=1500,hasta=1900)][:9])
-time.sleep(3); print([x for x in textos(desde=1500,hasta=1900)][:9])
-try: o=w.communicate(timeout=30)[0]; print(o[-3500:])
-except Exception as e: print(e)
-pid=sh('pidof',P).strip(); print('pid',pid)
-print(subprocess.run(f"adb logcat -d -v time --pid={pid} | tail -70 | cut -c1-200",shell=True,capture_output=True,text=True).stdout)
-print(subprocess.run("adb logcat -d -v time | grep -iE 'audio|record|mic' | grep -viE 'AiAi|media_session|oneway|musicfx' | tail -40 | cut -c1-200",shell=True,capture_output=True,text=True).stdout)
+def r(c,t=40): 
+    o=subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t); return (o.stdout+o.stderr).strip()
+print(r('ps aux | grep -E "qemu-system|emulator" | grep -v grep | cut -c1-700')[:1800])
+print(r('ls -la /tmp/*.log ~/*.log 2>/dev/null; grep -iE "audio|pulse|mic|pa_" /tmp/emu*.log ~/emu*.log 2>/dev/null | tail -30'))
+print('clientes:', r('pactl list short clients; pactl list short sink-inputs; pactl list short source-outputs; pactl info | head -14'))
+print('config:', r('grep -iE "audio" ~/.android/avd/*.avd/config.ini ~/.android/avd/*.avd/hardware-qemu.ini'))
+print(r('adb emu avd hostmicon')); print(r('adb emu help | head -40')); print(r('env | grep -iE "pulse|qemu|audio"'))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 170 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v12-073944')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v13-074107')" 2>&1 | tail -3
