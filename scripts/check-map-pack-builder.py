@@ -493,6 +493,7 @@ def main() -> int:
         doble = [lbl for lbl in mod.place_labels(feats, 16, mod.DEFAULT_FONT, mod.LabelSpace()) if lbl[0] == "Barrio Doble"]
         check(len(doble) == 1, f"Barrio Doble sale {len(doble)} veces (punto y área)")
         check(mod.shield_text("I 10;US 89") == "I-10" and mod.shield_text("AZ 77") == "AZ-77", "shield_text")
+        check(mod.shield_text("County Highway S21") == "CR S21", f"shield_text condado: {mod.shield_text('County Highway S21')}")
         check(mod.shield_text("US 80 Historic") == "US-80", f"shield_text US 80 Historic: {mod.shield_text('US 80 Historic')}")
         # Constructor 6: solo refugios para personas.
         check(mod.poi_key({"amenity": "shelter", "shelter_type": "basic_hut"}) == "amenity=shelter", "refugio de verdad")

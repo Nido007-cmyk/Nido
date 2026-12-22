@@ -87,7 +87,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "8"
+BUILDER_VERSION = "9"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -1031,6 +1031,8 @@ def area_labels(features: list, z: int, font_path: str, space: LabelSpace) -> li
 def shield_text(ref: str) -> str:
     """«I 10;US 89» → «I-10»: la primera, con guion entre letras y número."""
     first = ref.split(";")[0].strip()
+    # «County Highway S21» → «CR S21», como el resto de las del condado (antes «County H»).
+    first = re.sub(r"^County\s+(?:Highway|Road|Route)\s+", "CR ", first, flags=re.I)
     # «US 80 Historic» → «US-80» (antes salía «US 80 Hi», cortado).
     m = re.match(r"([A-Za-z]{1,4})\s*-?\s*(\d+[A-Za-z]?)\b", first)
     return f"{m.group(1).upper()}-{m.group(2)}" if m else first[:8]
