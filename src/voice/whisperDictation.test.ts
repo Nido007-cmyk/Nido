@@ -4,6 +4,7 @@
  * See LICENSE file for details.
  */
 
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fs = vi.hoisted(() => ({ deleted: [] as string[] }));
@@ -94,19 +95,35 @@ describe("0.1.125 — dictado con Whisper (piezas)", () => {
 });
 
 describe("la frase guía", () => {
-  it("si Whisper la repite sin que nadie hable, no se dictó nada", () => {
+  it("sin voz, lo que Whisper repite de ella no se escribe", () => {
     for (const g of Object.values(WHISPER_GUIDE)) {
-      const s = g.split(/(?<=[.?]) /);
-      for (const echo of [g, s[0], s.slice(0, 2).join(" "), s.slice(-2).join(" ")]) expect(cleanWhisperText(echo), echo).toBe("");
+      expect(cleanWhisperText(g)).toBe("");
+      const sentences = g.split(/(?<=[.?]) /);
+      for (const s of sentences) expect(cleanWhisperText(s), s).toBe("");
+      expect(cleanWhisperText(sentences.slice(2, 4).join(" "))).toBe("");
     }
   });
-  it("una de sus frases, dictada de verdad, se queda", () => {
-    for (const s of ["¿Quién fue Frida Kahlo?", "Avísame en una hora.", "What is 15 times 4?", "Como se faz arroz?", "Hola", "Hola, NIDO, ¿qué hora es?"]) expect(cleanWhisperText(s)).toBe(s);
+
+  it("lo que alguien sí dicta, aunque se parezca, se escribe", () => {
+    for (const s of ["Avísame en una hora.", "Enciende la luz.", "Baja el volumen.", "Abre Telegram", "Turn on the light.", "Call my aunt.", "Ligue a luz.", "Hola", "Hola, NIDO, ¿qué hora es?"]) expect(cleanWhisperText(s)).toBe(s);
   });
+
   it("«recuerda me» es recuérdame", () => {
     expect(cleanWhisperText("Recuerda me llamar a mamá mañana a las 5 de la tarde.")).toBe("Recuérdame llamar a mamá mañana a las 5 de la tarde.");
     expect(cleanWhisperText("cuerda, me comprar pan")).toBe("recuérdame comprar pan");
     expect(cleanWhisperText("¿Qué me recuerda? Me gusta el mar")).toBe("¿Qué me recuerda? Me gusta el mar");
+  });
+
+  it("cabe en lo que Whisper lee antes: 223 fichas", () => {
+    // A tres letras por ficha, de sobra: en español salen a unas cuatro.
+    for (const g of Object.values(WHISPER_GUIDE)) expect(g.length / 3).toBeLessThan(223);
+  });
+
+  it("ninguna de sus frases es de las que miden el dictado", () => {
+    const measured = Object.values(JSON.parse(readFileSync("eval/dictation/phrases.json", "utf8")) as Record<string, { phrases: string[] }>).flatMap((l) => l.phrases ?? []);
+    expect(measured.length).toBe(120);
+    const guide = Object.values(WHISPER_GUIDE).join(" ").toLowerCase();
+    for (const p of measured) expect(guide, p).not.toContain(p.toLowerCase().replace(/[¿?¡!.]/g, ""));
   });
 });
 
