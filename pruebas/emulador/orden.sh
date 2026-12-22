@@ -1,5 +1,5 @@
-# bpt-153006
-[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
+# hum8-153527
+[ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,13 +159,42 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-def R(c,t=120):
-    o=subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t); return (o.stdout+o.stderr).strip()
-print(R("adb shell am force-stop team.nido.app; pkill -f dictation-bench; pkill -f whisper-cli; sleep 1; uptime; free -m | head -2; df -h /tmp | tail -1; ls /tmp/nido-dictation-bench 2>/dev/null | tr '\\n' ' '"))
-print(R("rm -rf /tmp/dicb; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicb && cd /tmp/dicb && git log --oneline -1; rm -f eval/dictation/results.json"))
-subprocess.Popen("cd /tmp/dicb && nohup python3 -u scripts/dictation-bench.py --langs pt --out /tmp/bpt.json > /tmp/bpt.log 2>&1 &",shell=True,start_new_session=True)
-time.sleep(75); print(R("cat /tmp/bpt.log | tail -5; pgrep -fa 'whisper-cli|cmake|curl|pip' | cut -c1-150 | head -5"))
+import re,os
+R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+CACHE='/data/data/team.nido.app/cache'
+def dura(f):
+    o=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout.strip(); return float(o or 0)
+print(subprocess.run('adb root; sleep 3; adb wait-for-device; command -v ffmpeg || (sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; command -v ffmpeg)',shell=True,capture_output=True,text=True).stdout[-120:])
+for p in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+p)
+def boton_micro():
+    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz')]
+    return centro(N[0]['b']) if N else None
+def prepara(nombre,texto):
+    f=f'/tmp/{nombre}.wav'; graba_voz(texto,'es','/tmp/_v.wav'); R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB,apad=pad_dur=0.4 -ac 1 -ar 16000 -c:a pcm_s16le {f}; adb push {f} /data/local/tmp/{nombre}.wav'); return dura(f)
+T={'corta':'Recuérdame llamar a mi mamá mañana a las cinco.','larga':'Construimos nuestras casas a partir de las plantas y con ellas también fabricamos ropa. La mayoría de los alimentos que comemos son plantas. Sin ellas, los animales no sobrevivirían.'}
+D={k:prepara(k,v) for k,v in T.items()}; print(D)
+sh('am','force-stop','team.nido.app'); time.sleep(1); vuelve(); time.sleep(6); pestana('chat'); time.sleep(4)
+if busca('Descartar'): toca('Descartar',espera=2)
+sh('settings','put','global','animator_duration_scale','1')
+for nombre in('corta','larga'):
+    b=boton_micro(); print('micro',b, textos(desde=0,hasta=1900,ancho=60)[:4]); subprocess.run(['adb','logcat','-c'])
+    ls=lambda: R(f"adb shell 'ls -l {CACHE} | grep dictation'")
+    sh('input','tap',str(b[0]),str(b[1])); time.sleep(2); sh('input','tap',str(b[0]),str(b[1])); t0=time.time(); a=''
+    for _ in range(12):
+        x=ls()
+        if x and x==a: break
+        a=x; time.sleep(.12)
+    f=a.split()[-1]; print(nombre,'puesta',R(f"adb shell 'cat /data/local/tmp/{nombre}.wav > {CACHE}/{f}; ls -l {CACHE}/{f}'")[-60:],round(time.time()-t0,2))
+    p=R('adb shell pidof team.nido.app'); k=0
+    while time.time()-t0<300 and f in ls():
+        time.sleep(8); k+=1
+        if k in(1,3,6,12,20,30): print(f'-- {time.time()-t0:.0f} s'); print('\n'.join(l for l in R(f"adb shell 'top -H -b -n 1 -m 9 -p {p}'").split('\n')[-9:]))
+    print(nombre,'acaba' if f not in ls() else 'NO ACABA',round(time.time()-t0),'s'); 
+    if f in ls(): print(R(f"adb shell 'debuggerd -b {p}' 2>&1 | grep -A7 -E 'whisper|ggml|RNW' | cut -c1-150 | head -60",90))
+    time.sleep(2); d=caja(); print('caja:',d['t'] if d else None); print(R("adb logcat -d | grep -iE 'whisper|ggml' | tail -12 | cut -c1-200"))
+    c=caja()
+    if c: sh('input','tap',*map(str,centro(c['b']))); time.sleep(.6); sh('input','keycombination','113','29'); time.sleep(.3); sh('input','keyevent','67'); time.sleep(.4); atras(1)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('bpt-153006')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum8-153527')" 2>&1 | tail -3
