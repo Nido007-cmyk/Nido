@@ -43,19 +43,34 @@ const PT: Record<string, string> = {
 };
 const flat = (s: string) => s.replace(/\s+/g, " ").toLowerCase();
 
+/** El párrafo (o el punto de una lista) que empieza a contar la lista, y solo ese: «la cámara» sale en más sitios. */
+function paragraph(p: string, anchor: string): string {
+  const parts = read(p).split(/\n(?:\s*\n|(?=- ))/).map(flat);
+  const hits = parts.filter((x) => x.includes(anchor));
+  expect(hits, `${p}: «${anchor}» tiene que salir en un solo párrafo`).toHaveLength(1);
+  return hits[0];
+}
+
 it("la persona ve la misma lista, entera, en cada sitio que la dice", () => {
   const short = (s: string) => s.replace(/^(?:open|set|abrir|poner) /, "").toLowerCase();
   const switchText = (l: string) => {
     const hit = read(`src/i18n/locales/${l}.json`).split("\n").filter((x) => /"description": .*(?:flashlight|linterna|lanterna)/.test(x));
     expect(hit).toHaveLength(1);
-    return hit[0];
+    return flat(hit[0]);
   };
+  const places: Array<["en" | "es" | "pt", string]> = [
+    ["en", paragraph("README.md", "the flashlight")],
+    ["en", paragraph("docs/PRIVACY_MODEL.md", "the flashlight")],
+    ["en", paragraph("docs/DECISIONS.md", "flashlight, the volume")],
+    ["es", paragraph("README.es.md", "la linterna")],
+    ["es", paragraph("docs/es/PRIVACY_MODEL.md", "la linterna")],
+    ["es", paragraph("docs/es/DECISIONS.md", "la linterna")],
+    ["en", switchText("en")],
+    ["es", switchText("es")],
+    ["pt", switchText("pt")],
+  ];
   for (const [kind, [en, es]] of Object.entries(APPROVED)) {
-    for (const p of ["README.md", "docs/PRIVACY_MODEL.md", "docs/DECISIONS.md"]) expect(flat(read(p)), `${p}: ${kind}`).toContain(short(en));
-    for (const p of ["README.es.md", "docs/es/PRIVACY_MODEL.md", "docs/es/DECISIONS.md"]) expect(flat(read(p)), `${p}: ${kind}`).toContain(short(es));
-    expect(flat(switchText("en")), kind).toContain(short(en));
-    expect(flat(switchText("es")), kind).toContain(short(es));
-    expect(flat(switchText("pt")), kind).toContain(PT[kind].toLowerCase());
+    for (const [l, text] of places) expect(text, `${l} ${kind}`).toContain({ en: short(en), es: short(es), pt: PT[kind].toLowerCase() }[l]);
   }
 });
 
