@@ -1,4 +1,4 @@
-# v16-074632
+# v17-075307
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -191,25 +191,23 @@ FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-def mic():
-    N=[x for x in dump() if x['t'] in('Dictar por voz','Terminar','Dictate','Ditar por voz')]; return centro(N[0]['b']) if N else (158,1670)
-sh('monkey','-p','team.nido.app','-c','android.intent.category.LAUNCHER','1'); time.sleep(4)
-toca('Continuar sin puerta',calla=True,espera=8)
-pestana('chat'); b=mic(); print('micro',b,textos(desde=0,hasta=1900)[:6])
-def dicta(frase,l='es'):
-    f=graba_voz(frase,l,'/tmp/d.wav'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.6)
-    oyen=R('pactl list short source-outputs').replace('\n',' | ')
-    subprocess.run(['paplay','--device=voz',f]); time.sleep(.5); sh('input','tap',str(b[0]),str(b[1])); t0=time.time(); r=''
-    while time.time()-t0<60:
-        c=caja(); r=c['t'] if c else ''
-        if r and not r.startswith(('Pregunta','Ask','Pergunte')): break
-        time.sleep(.5)
-    print(f'▶ [{l}] {frase}\n    voz {dura(f):.1f} s · texto a los {time.time()-t0:.1f} s: {r!r}\n    oyen: {oyen}'); return r
-dicta('Recuérdame llamar a mamá mañana a las cinco de la tarde'); foto()
-print(R("adb logcat -d -v time | grep -iE 'audio' | grep -iE 'ranchu|record' | tail -8 | cut -c1-200"))
-dicta('¿Qué hora es en Tokio?'); dicta('Agrega leche, huevos y pan a la lista de compras')
-dicta('Where can I find a pharmacy near me?','en'); dicta('Me lembre de ligar para o médico amanhã às dez','pt')
+R('adb root'); time.sleep(3); R('adb wait-for-device')
+pestana('chat'); N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']) if N else (158,1670); print(b,len(N))
+f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav')
+R('adb logcat -c'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.5); p=subprocess.Popen(['paplay','--device=voz',f]); p.wait(); time.sleep(.4)
+print(sh('ls','-la','/data/data/team.nido.app/cache/').strip()[-400:])
+R("adb shell 'cp /data/data/team.nido.app/cache/dictation-*.wav /sdcard/copia.wav'"); R('adb pull /sdcard/copia.wav /tmp/copia.wav')
+sh('input','tap',str(b[0]),str(b[1])); t0=time.time()
+print('copia', R('ls -la /tmp/copia.wav; ffmpeg -hide_banner -i /tmp/copia.wav -af volumedetect -f null - 2>&1 | grep -E "Duration|volume"'))
+R('ffmpeg -y -v error -f s16le -ar 16000 -ac 1 -i /tmp/copia.wav /tmp/copia2.wav'); print('volumen', volumen('/tmp/copia2.wav'), 'oido:', transcribe('/tmp/copia2.wav'))
+for i in range(40):
+    c=caja(); r=c['t'] if c else ''
+    if r and not r.startswith('Pregunta'): break
+    time.sleep(.5)
+print('texto', round(time.time()-t0,1), repr(r))
+print(sh('ls','-la','/data/data/team.nido.app/cache/').strip()[-300:])
+pid=sh('pidof','team.nido.app').strip(); print(R(f"adb logcat -d -v time --pid={pid} | grep -v EGL_emul | tail -40 | cut -c1-220"))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v16-074632')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 150 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v17-075307')" 2>&1 | tail -3
