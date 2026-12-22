@@ -9,7 +9,7 @@
  * con los vectores ya calculados, y quita lo que traían las versiones de antes.
  *
  * Entra el idioma de la app, y los demás la primera vez que se pregunta en
- * ellos (ensureEssentials): cada uno son unos 2.900 textos, y un teléfono no
+ * ellos (ensureEssentials): cada uno son más de 3.700 textos, y un teléfono no
  * tiene que buscar entre los tres para contestar en uno.
  *
  * Se llama en cada arranque; con todo puesto solo lee una clave por idioma.

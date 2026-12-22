@@ -2211,7 +2211,7 @@
             "title": "The library: packs and guides",
             "what": "In the $t(tabs.library) you download knowledge packs, add a signed one from a file and read any guide from start to finish.",
             "steps": [
-              "In “$t(library.tabPacks)” download the packs you want. The two basic packs already come inside the app.",
+              "In “$t(library.tabPacks)” download the packs you want. The nine guide collections already come inside the app.",
               "If you have a pack in a file, tap “$t(packImport.addButton)”: NIDO checks its signature before copying anything and refuses any pack that fails.",
               "At the very bottom, “$t(guideLibrary.open)” opens any guide from the installed packs, whole, as a document."
             ],
@@ -2446,7 +2446,7 @@
     "modelsTitle": "AI models and knowledge packs",
     "modelsBody": "They are not inside the app: they are downloaded from their publishers when you choose them, and each keeps its own license.",
     "knowledgeTitle": "Wikipedia text",
-    "knowledgeBody": "The app carries 858 Wikipedia article introductions, and the optional knowledge packs carry more. Text by Wikipedia contributors (wikipedia.org), licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). Every answer that uses it shows its article URL. The Wikipedia packs compiled by NIDO are shared under the same license; the NIDO Essentials guides, written by NIDO, are CC BY 4.0. NIDO is not affiliated with the Wikimedia Foundation.",
+    "knowledgeBody": "The beginning of 3,806 Wikipedia articles in Spanish, 3,855 in English and 3,717 in Portuguese comes inside the app, and the optional packs carry more. Text by Wikipedia contributors (wikipedia.org), licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). NIDO kept only the introductions, removed pronunciations, notes and leftover formatting, and shortened some. Every answer that uses it shows its article URL. These texts and the Wikipedia packs compiled by NIDO are shared under the same license; the guides written by NIDO are CC BY 4.0. NIDO is not affiliated with the Wikimedia Foundation.",
     "embeddingNote": "The multilingual search model (multilingual-e5-small, by intfloat) is MIT, Copyright (c) Microsoft Corporation; NIDO publishes its GGUF conversion with that notice.",
     "thirdPartyTitle": "Third-party software",
     "thirdPartyBody_one": "{{count}} open-source package. Tap one to read its license.",
@@ -2704,14 +2704,16 @@
     "nido-campo-e5": "18 offline guides on life in the country and with animals, searchable in Spanish, Portuguese and English. ~0.3MB.",
     "nido-viaje": "18 offline guides (6 each in Spanish, English and Portuguese) for the road and car travel. ~0.2MB.",
     "nido-viaje-e5": "18 offline guides for the road and car travel, searchable in Spanish, Portuguese and English. ~0.2MB.",
-    "standard": "About 3,000 encyclopedia topics and 122 guides on first aid, disasters, home and travel, in English, Spanish and Portuguese. They come inside the app: nothing else to download.",
+    "standard": "An encyclopedia (3,806 topics in Spanish, 3,855 in English and 3,717 in Portuguese) and 122 guides in each language: first aid, disasters, home and travel. They come inside the app: nothing else to download.",
     "encyclopedia": "Adds the beginning of some 50,000 Wikipedia articles, written in English, for less common topics.",
     "kokoro-82m-fp16": "Reads answers aloud with a natural voice, in Spanish, English and Portuguese. Works offline. Needs the voice for your language.",
     "kokoro-voice-es": "The Spanish voice for Kokoro.",
     "kokoro-voice-en": "The English voice for Kokoro.",
     "kokoro-voice-pt": "The Brazilian Portuguese voice for Kokoro.",
     "map-tucson": "Offline map of Tucson, Arizona: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~266MB.",
-    "map-san-diego": "Offline map of San Diego, California: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~398MB."
+    "map-san-diego": "Offline map of San Diego, California: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~398MB.",
+    "corpus-standard": "1,000 more topics from Wikipedia, to answer without internet.",
+    "corpus-full": "4,000 more topics from Wikipedia, to answer without internet."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",

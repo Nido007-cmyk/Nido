@@ -166,7 +166,7 @@ describe("la siembra de la enciclopedia", () => {
 
     await seedKnowledgeBaseIfEmpty();
     for (const id of old) expect(count(`chunk_id = '${id}'`), id).toBe(0);
-    expect(raw("SELECT count(*) n FROM chunks_fts WHERE chunks_fts MATCH 'antes AND texto'")[0].n).toBe(raw("SELECT count(*) n FROM chunks WHERE body LIKE '%texto%' AND body LIKE '%antes%' AND chunk_id LIKE 'wiki-es-%'")[0].n);
+    expect(raw(`SELECT count(*) n FROM chunks_fts WHERE chunks_fts MATCH '"texto de antes"'`)[0].n).toBe(0);
     expect(count("collection_id = 'c1'")).toBe(2);
     expect(vectorOf("mio").equals(mine)).toBe(true);
     expect(files.map((f) => existsSync(f))).toEqual([false, false]);

@@ -138,11 +138,10 @@ describe("TIERS", () => {
     }
   });
 
-  it("higher tiers are supersets of lower tiers' corpus packs (minimum -> standard -> full -> encyclopedia)", () => {
+  it("higher tiers are supersets of lower tiers' corpus packs (standard -> encyclopedia)", () => {
     const byId = Object.fromEntries(TIERS.map((t) => [t.id, new Set(t.corpusPackIds)]));
-    for (const id of byId.minimum) expect(byId.standard.has(id)).toBe(true);
-    for (const id of byId.standard) expect(byId.full.has(id)).toBe(true);
-    for (const id of byId.full) expect(byId.encyclopedia.has(id)).toBe(true);
+    expect(Object.keys(byId)).toEqual(["standard", "encyclopedia"]);
+    for (const id of byId.standard) expect(byId.encyclopedia.has(id)).toBe(true);
   });
 
   it("each tier's written download size approximates its real catalog sum (D-2 ratchet)", () => {

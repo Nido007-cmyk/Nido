@@ -20,7 +20,10 @@ vi.mock("./db", () => ({
   getDb: getDbMock,
   getDbEpoch: async () => 0,
 }));
-vi.mock("./shippedVectors", () => ({ SHIPPED_VECTORS_ID: "x", loadShippedVectors: async () => null }));
+vi.mock("expo-file-system", () => ({}));
+vi.mock("bundled-assets", () => ({}));
+vi.mock("../models/settings", () => ({ getActiveModelId: async () => null }));
+vi.mock("../i18n", () => ({ default: { language: "es" } }));
 
 import { seedKnowledgeBaseIfEmpty, onSeedProgress } from "./seedCorpus";
 

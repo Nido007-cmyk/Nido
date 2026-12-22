@@ -28,7 +28,7 @@ const sha256 = (d: string | Uint8Array) => createHash("sha256").update(d).digest
 describe.each(LANGS)("la enciclopedia en «%s»", (lang) => {
   const all = LIB[lang];
 
-  it("trae unos 3.000 temas, cada uno una vez", () => {
+  it("trae cada tema una sola vez", () => {
     expect(all.length).toBeGreaterThan(3000);
     expect(new Set(all.map((e) => e.q)).size).toBe(all.length);
     expect(new Set(all.map((e) => e.t)).size).toBe(all.length);

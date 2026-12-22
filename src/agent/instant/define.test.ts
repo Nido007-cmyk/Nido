@@ -66,7 +66,9 @@ describe("«¿qué es…?»: el artículo de ese tema, tal como está escrito y 
   ])("%s · %s", async (lang, q, title) => {
     const r = await ask(q, lang);
     expect(r?.text.startsWith(body(lang, title))).toBe(true);
-    expect(r?.text.endsWith({ es: "Wikipedia, 22 de diciembre de 2026", en: "Wikipedia, December 22, 2026", pt: "Wikipedia, 22 de dezembro de 2026" }[lang])).toBe(true);
+    const when = { es: "22 de diciembre de 2026", en: "December 22, 2026", pt: "22 de dezembro de 2026" }[lang];
+    // Texto CC BY-SA: con su fecha, su licencia y la dirección de su artículo.
+    expect(r?.text.endsWith(`Wikipedia, ${when} (CC BY-SA 4.0)\nhttps://${lang}.wikipedia.org/wiki/${title.replace(/ /g, "_")}`)).toBe(true);
   });
 
   it("la pregunta manda sobre el idioma de la app", async () => {

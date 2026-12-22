@@ -118,10 +118,13 @@ const MONTHS: Record<Lang, string[]> = {
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
   pt: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
 };
-function source(lang: Lang, iso: string): string {
+/** El crédito que pide la licencia: de dónde es el texto, su dirección y la licencia. */
+function source(lang: Lang, iso: string, title: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   const when = lang === "en" ? `${MONTHS.en[m - 1]} ${d}, ${y}` : `${d} de ${MONTHS[lang][m - 1]} de ${y}`;
-  return `Wikipedia, ${when}`;
+  // Con las letras a la vista («Benito_Juárez»): los navegadores la entienden igual.
+  const page = title.replace(/ /g, "_").replace(/[%?#"<>]/g, encodeURIComponent);
+  return `Wikipedia, ${when} (CC BY-SA 4.0)\nhttps://${lang}.wikipedia.org/wiki/${page}`;
 }
 
 /** Un plural o un singular que la enciclopedia no trae como otro nombre. */
@@ -188,7 +191,7 @@ export async function define(query: string, uiLang: Lang, deps: DefineDeps): Pro
   // Una guía de NIDO dice qué hacer; la enciclopedia, qué es.
   const guide = (await deps.guideTitles(q.lang).catch(() => [] as string[])).find((g) => q.topic.length >= 4 && ` ${foldName(g)} `.includes(` ${q.topic} `));
   if (guide) out.push(tr(q.lang, `NIDO tiene además una guía con lo que hay que hacer: «${guide}», en Biblioteca.`, `NIDO also has a guide on what to do: “${guide}”, in Library.`, `O NIDO também tem um guia com o que fazer: «${guide}», em Biblioteca.`));
-  out.push(source(q.lang, deps.date));
+  out.push(source(q.lang, deps.date, best.title));
   return { text: out.join("\n\n"), title: best.title.replace(/\s*\([^)]*\)$/, ""), lang: q.lang };
 }
 
@@ -297,7 +300,7 @@ async function lifeAnswer(query: string, uiLang: Lang, deps: DefineDeps): Promis
       if (!hit || !l) return null;
       const name = hit.t.title.replace(/\s*\([^)]*\)$/, "");
       const text = lifeText(ask, name, l, lang, deps.now ?? new Date());
-      return text === null ? null : { text: `${text}\n\n${source(lang, deps.date)}`, title: name, lang };
+      return text === null ? null : { text: `${text}\n\n${source(lang, deps.date, hit.t.title)}`, title: name, lang };
     }
   }
   return null;

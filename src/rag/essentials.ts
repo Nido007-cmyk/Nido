@@ -6,7 +6,7 @@
 
 /**
  * La enciclopedia que trae NIDO: el principio del artículo de Wikipedia de
- * unos 2.900 temas (assets/essentials, hechos por scripts/build-essentials.mjs)
+ * 3.806 temas en español, 3.855 en inglés y 3.717 en portugués (assets/essentials, hechos por scripts/build-essentials.mjs)
  * en español, inglés y portugués, con los otros nombres de cada uno.
  *
  * Hasta la 0.1.156 la base eran 858 artículos, 303 de ellos al azar y en

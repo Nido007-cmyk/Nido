@@ -1444,13 +1444,13 @@ export const TIERS: TierDefinition[] = [
   {
     id: "standard",
     label: "What NIDO already has",
-    description: "About 3,000 encyclopedia topics and 122 guides (first aid, disasters, home, travel) in Spanish, English and Portuguese. They come inside the app: nothing else to download.",
+    description: "An encyclopedia (3,806 topics in Spanish, 3,855 in English, 3,717 in Portuguese) and 122 guides in each language (first aid, disasters, home, travel). They come inside the app: nothing else to download.",
     corpusPackIds: [],
   },
   {
     id: "encyclopedia",
     label: "With the larger Wikipedia",
-    description: "Adds the beginning of some 50,000 Wikipedia articles, written in English, for less common topics.",
+    description: "Adds the beginning of some 50,000 Wikipedia articles, written in English, for less common topics (~164MB extra download).",
     corpusPackIds: ["wiki-vital5"],
   },
 ];

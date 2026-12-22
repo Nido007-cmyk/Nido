@@ -32,6 +32,7 @@ const EXPECTED_FILES = PACKS.flatMap((id) => [`nido-${id}.sqlite`, `nido-${id}-e
 /** Los textos de la enciclopedia y sus vectores, con los nombres que lee src/rag/essentials.ts. */
 const ESSENTIALS_DIR = path.join(__dirname, "..", "assets", "essentials");
 const ESSENTIALS_FILES = [
+  "ATTRIBUTION.txt",
   ...["es", "en", "pt"].map((l) => `${l}.json`),
   ...Object.keys(require("../assets/essentials/vectors/index.json").files).map((f) => `vectors/${f}`),
 ];
