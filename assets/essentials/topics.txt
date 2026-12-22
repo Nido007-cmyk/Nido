@@ -3784,7 +3784,7 @@ Alternator
 Radiator (engine cooling)
 Diesel fuel
 Clothes iron
-Blender
+es:Licuadora
 Stove
 Television set
 Xbox
@@ -3806,7 +3806,7 @@ John Lennon
 Luis Miguel
 José José
 Karol G
-Peso Pluma (singer)
+es:Peso Pluma (cantante)
 Rosalía
 Salma Hayek
 Eugenio Derbez
@@ -3943,3 +3943,71 @@ Manchester United F.C.
 National Football League
 Ultimate Fighting Championship
 World Boxing Council
+
+# Casa, oficios, campo y medidas
+pt:Pix
+es:Tortilla de maíz
+es:Tortilla de patatas
+es:Lucha libre mexicana
+es:Lucha libre profesional
+Alimony
+Limited company
+es:Bienes raíces
+Real estate
+es:Agente inmobiliario
+Food poisoning
+Spider bite
+Scorpion sting
+Bedbug
+Mold
+Water purification
+Well
+Septic tank
+Water heater
+Pipe (fluid conveyance)
+Faucet
+Drywall
+Brick
+Saw
+Wrench
+Welding
+Carpentry
+Electrician
+Mechanic
+Truck driver
+Farmer
+Police officer
+Soldier
+Accountant
+Engineer
+Architect
+Chef
+Hairdresser
+Housekeeping
+Babysitting
+Greenhouse
+Pruning
+Tent
+Knot
+Bonfire
+Latitude
+Longitude
+Avalanche
+Storm surge
+Thunderstorm
+Humidity
+Heat index
+Wind chill
+UV index
+Beaufort scale
+Saffir–Simpson scale
+Fahrenheit
+Celsius
+Pound (mass)
+Ounce
+Mile
+Foot (unit)
+Inch
+Gallon
+Acre
+Hectare

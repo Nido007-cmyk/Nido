@@ -50,13 +50,6 @@
       "catarro",
       "resfrío"
     ],
-    "Maíz": [
-      "elote",
-      "choclo"
-    ],
-    "Aguacate": [
-      "palta"
-    ],
     "Autobús": [
       "camión de pasajeros",
       "guagua",
@@ -89,24 +82,11 @@
       "retiro",
       "plan de retiro"
     ],
-    "Bien inmueble": [
-      "bienes raíces",
-      "inmueble"
-    ],
-    "Currículum vitae": [
-      "currículum",
-      "cv",
-      "hoja de vida"
-    ],
     "Toxina botulínica": [
       "botox"
     ],
     "Juegos Olímpicos": [
       "olimpiadas"
-    ],
-    "Objeto volador no identificado": [
-      "ovni",
-      "ovnis"
     ],
     "Dólar estadounidense": [
       "dólar"
@@ -126,9 +106,6 @@
     "Acoso escolar": [
       "bullying"
     ],
-    "Trastorno de déficit de atención e hiperactividad": [
-      "tdah"
-    ],
     "Cannabis (psicotrópico)": [
       "marihuana",
       "mota"
@@ -140,9 +117,6 @@
       "eua",
       "usa",
       "ee uu"
-    ],
-    "Virgen de Guadalupe (México)": [
-      "virgen de guadalupe"
     ],
     "Fútbol": [
       "soccer",
@@ -183,10 +157,6 @@
       "tarjeta de residencia",
       "tarjeta de residente permanente"
     ],
-    "Síncope (medicina)": [
-      "desmayo",
-      "desmayarse"
-    ],
     "Mareo": [
       "mareos",
       "aturdimiento"
@@ -194,33 +164,9 @@
     "Edema": [
       "hinchazón"
     ],
-    "Fatiga": [
-      "cansancio"
-    ],
-    "Servicio de Inmigración y Control de Aduanas de los Estados Unidos": [
-      "ice",
-      "la migra"
-    ],
-    "Servicio de Ciudadanía e Inmigración de Estados Unidos": [
-      "uscis"
-    ],
-    "Programa de Asistencia Nutricional Suplementaria": [
-      "cupones de alimentos",
-      "estampillas de comida",
-      "snap"
-    ],
-    "Servicio de Impuestos Internos": [
-      "irs"
-    ],
-    "Agencia Federal para el Manejo de Emergencias": [
-      "fema"
-    ],
     "Acción Diferida para los Llegados en la Infancia": [
       "daca",
       "dreamers"
-    ],
-    "Papa Francisco": [
-      "francisco"
     ],
     "León XIV": [
       "papa león xiv",
@@ -261,9 +207,6 @@
     "Sergio Pérez": [
       "checo pérez"
     ],
-    "Edson Arantes do Nascimento": [
-      "pelé"
-    ],
     "Moctezuma Xocoyotzin": [
       "moctezuma"
     ],
@@ -281,20 +224,12 @@
       "barça",
       "barcelona fc"
     ],
-    "Club Deportivo Guadalajara": [
-      "chivas"
-    ],
     "Club América": [
       "américa",
       "las águilas del américa"
     ],
     "Diésel": [
       "diesel"
-    ],
-    "Interruptor magnetotérmico": [
-      "pastilla de luz",
-      "breaker",
-      "térmica"
     ],
     "Fusible": [
       "fusibles"
@@ -303,13 +238,6 @@
       "panel solar",
       "placas solares",
       "celdas solares"
-    ],
-    "Cocina (artefacto)": [
-      "estufa"
-    ],
-    "Tomografía axial computarizada": [
-      "tomografía",
-      "tac"
     ],
     "Imagen por resonancia magnética": [
       "resonancia magnética",
@@ -381,16 +309,6 @@
     "Ácido fólico": [
       "vitamina b9"
     ],
-    "Terapia de rehidratación oral": [
-      "suero oral",
-      "vida suero oral",
-      "electrolitos"
-    ],
-    "Anticoncepción de emergencia": [
-      "pastilla del día después",
-      "píldora del día después",
-      "pastilla del día siguiente"
-    ],
     "Hipo": [
       "singulto"
     ],
@@ -398,35 +316,14 @@
       "comezón",
       "picazón"
     ],
-    "Exantema": [
-      "sarpullido",
-      "salpullido",
-      "ronchas"
-    ],
-    "Equimosis": [
-      "moretón",
-      "moretones",
-      "moratón"
-    ],
     "Úlcera bucal": [
       "fuego en la boca",
       "afta",
       "aftas",
       "llaga en la boca"
     ],
-    "Juanete": [
-      "juanetes"
-    ],
-    "Tercer molar": [
-      "muela del juicio",
-      "muelas del juicio"
-    ],
     "Halitosis": [
       "mal aliento"
-    ],
-    "Odontalgia": [
-      "dolor de muelas",
-      "dolor de dientes"
     ],
     "Disfunción eréctil": [
       "impotencia"
@@ -438,19 +335,131 @@
       "condón",
       "condones"
     ],
-    "Pensión alimenticia": [
-      "manutención",
-      "pensión de alimentos"
-    ],
     "Aguinaldo": [
       "aguinaldo"
     ],
     "Propina": [
       "propinas"
     ],
-    "Sociedad de responsabilidad limitada": [
-      "llc",
-      "srl"
+    "Maize": [
+      "elote",
+      "choclo"
+    ],
+    "Avocado": [
+      "palta"
+    ],
+    "es:Inmueble": [
+      "bienes raíces",
+      "inmueble"
+    ],
+    "es:Currículum vitae": [
+      "currículum",
+      "cv",
+      "hoja de vida"
+    ],
+    "es:Objeto volador no identificado": [
+      "ovni",
+      "ovnis"
+    ],
+    "Attention deficit hyperactivity disorder": [
+      "tdah"
+    ],
+    "Our Lady of Guadalupe": [
+      "virgen de guadalupe"
+    ],
+    "Syncope (medicine)": [
+      "desmayo",
+      "desmayarse"
+    ],
+    "Fatigue": [
+      "cansancio"
+    ],
+    "U.S. Immigration and Customs Enforcement": [
+      "ice",
+      "la migra"
+    ],
+    "U.S. Citizenship and Immigration Services": [
+      "uscis"
+    ],
+    "Supplemental Nutrition Assistance Program": [
+      "cupones de alimentos",
+      "estampillas de comida",
+      "snap"
+    ],
+    "Internal Revenue Service": [
+      "irs",
+      "impuestos internos"
+    ],
+    "Federal Emergency Management Agency": [
+      "fema"
+    ],
+    "Pope Francis": [
+      "papa francisco"
+    ],
+    "C.D. Guadalajara": [
+      "chivas"
+    ],
+    "Circuit breaker": [
+      "pastilla de luz",
+      "breaker",
+      "térmica"
+    ],
+    "Stove": [
+      "estufa"
+    ],
+    "CT scan": [
+      "tomografía",
+      "tac"
+    ],
+    "Oral rehydration therapy": [
+      "suero oral",
+      "vida suero oral",
+      "electrolitos"
+    ],
+    "Emergency contraception": [
+      "pastilla del día después",
+      "píldora del día después",
+      "pastilla del día siguiente"
+    ],
+    "Rash": [
+      "sarpullido",
+      "salpullido",
+      "ronchas"
+    ],
+    "Bruise": [
+      "moretón",
+      "moretones",
+      "moratón"
+    ],
+    "Bunion": [
+      "juanetes"
+    ],
+    "Wisdom tooth": [
+      "muela del juicio",
+      "muelas del juicio"
+    ],
+    "Toothache": [
+      "dolor de muelas",
+      "dolor de dientes"
+    ],
+    "Loan": [
+      "préstamo",
+      "préstamos"
+    ],
+    "Sleep apnea": [
+      "apnea",
+      "apnea del sueño"
+    ],
+    "es:Tortilla de maíz": [
+      "tortilla",
+      "tortillas"
+    ],
+    "es:Lucha libre mexicana": [
+      "lucha libre"
+    ],
+    "Child support": [
+      "pensión alimenticia",
+      "manutención"
     ]
   },
   "en": {
@@ -482,20 +491,18 @@
     "Rash": [
       "skin rash"
     ],
-    "Aphthous stomatitis": [
+    "Mouth ulcer": [
       "canker sore"
+    ],
+    "HIV/AIDS": [
+      "aids",
+      "hiv"
     ]
   },
   "pt": {
     "Telefone celular": [
       "celular",
       "telemóvel"
-    ],
-    "Infarto agudo do miocárdio": [
-      "infarto",
-      "enfarte",
-      "ataque cardíaco",
-      "ataque do coração"
     ],
     "Acidente vascular cerebral": [
       "avc",
@@ -505,14 +512,8 @@
     "Hipertensão arterial": [
       "pressão alta"
     ],
-    "Hipotensão": [
-      "pressão baixa"
-    ],
     "Gripe": [
       "influenza"
-    ],
-    "Autocarro": [
-      "ônibus"
     ],
     "Ônibus": [
       "autocarro",
@@ -565,6 +566,28 @@
     ],
     "Síncope (medicina)": [
       "desmaio"
+    ],
+    "Myocardial infarction": [
+      "infarto",
+      "enfarte",
+      "ataque cardíaco",
+      "ataque do coração"
+    ],
+    "Hypotension": [
+      "pressão baixa"
+    ],
+    "Bus": [
+      "ônibus"
+    ],
+    "Avocado": [
+      "abacate"
+    ],
+    "Loan": [
+      "empréstimo"
+    ],
+    "Pedro II of Brazil": [
+      "dom pedro ii",
+      "d pedro ii"
     ]
   }
 }

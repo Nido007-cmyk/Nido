@@ -110,6 +110,7 @@ export function cleanIntro(text, max = MAX_BODY) {
     .replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, "").replace(/[\u00a0\u2009\u202f\u200a]/g, " ");
   s = s
     // Restos de la página: imágenes, enlaces sin deshacer y un enlace partido.
+    .replace(/<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>/g, "")
     .replace(/\[\[(?:File|Image|Archivo|Imagen|Ficheiro|Imagem):[^\]]*\]\]\s*/gi, "")
     .replace(/\[\[[^[\]|]*\|([^[\]]*)\]\]/g, "$1")
     .replace(/\n\|[^\]]*\]\][^.\n]*\.?/g, "")
@@ -137,6 +138,7 @@ export function cleanIntro(text, max = MAX_BODY) {
     .replace(new RegExp(`/(?:[^/\\n()]|\\([^()\\n]{0,8}\\)){0,60}[${IPA}ə](?:[^/\\n()]|\\([^()\\n]{0,8}\\)){0,60}/`, "gu"), "")
     // «(pronunciado em inglês: [...] ()» es un paréntesis que no se cerró.
     .split("\n").map((line) => (count(line, "(") > count(line, ")") ? line.replace(/\s*\(\s*\)/, ")") : line)).join("\n")
+    .split("\n").reduce(joinLists, []).join("\n")
     // Una frase partida en dos renglones.
     .replace(/([\p{L}\p{N},;)])[ \t]*\n+[ \t]*(?=\p{Ll})/gu, "$1 ")
     .replace(/\n\s*([,.;:)])/g, "$1");
@@ -154,12 +156,42 @@ export function cleanIntro(text, max = MAX_BODY) {
     )
     .map(closeParen)
     .map(openParen)
-    // «…fórmula C6H12O6.\naldosa, esto es»: se perdió el principio de la frase.
-    .map((p, i) => (i > 0 && /^\p{Ll}/u.test(p) ? p.replace(/^.*?[.!?]\s+(?=\p{Lu})/su, "") : p))
+    .map(startOfLine)
     .map((p) => p.replace(HATNOTE, "").trim())
     .filter((p) => p.length > 0 && !/^(?:Coordenadas|Coordinates)\s*:/.test(p));
   const out = cutAtSentence(paragraphs, max);
   return !out || /[.!?…»”"')\]]$/.test(out) ? out : `${out.replace(/[\s,;:]+$/, "")}.`;
+}
+
+const endOfItem = (s) => s.replace(/[;,.]+$/, "").replace(/\s+(?:y|e|o|u|and|or|ou)$/i, "");
+
+/** Una lista llega un elemento por renglón, sin sus viñetas: «enfermedades como:», «hipertensión», «infarto». */
+function joinLists(out, line, i, lines) {
+  const item = line.trim();
+  const lead = out.length - 1 - (out.at(-1)?.trim() === "" ? 1 : 0);
+  const open = out[lead]?.trimEnd() ?? "";
+  if (/^[\p{Ll}«]/u.test(item) && open.endsWith(":") && !/^\p{Ll}\S*=/u.test(item)) {
+    out.length = lead + 1;
+    // «…se escribe así:», la fórmula, «donde a es…»: sin la fórmula no se entiende.
+    if (/^(?:en )?(?:donde|where|onde|siendo)\s/i.test(item)) {
+      out[lead] = open.replace(/(?:^|(?<=[.!?]\s))[^.!?]*:$/, "");
+      return out;
+    }
+    out[lead] = `${open} ${endOfItem(item)}\u0001`;
+  } else if (/^\p{Ll}/u.test(item) && open.endsWith("\u0001")) out[lead] = `${open.slice(0, -1)}; ${endOfItem(item)}\u0001`;
+  else out.push(line);
+  if (i === lines.length - 1) for (let k = 0; k < out.length; k++) out[k] = out[k].replace(/\u0001/g, ".");
+  return out;
+}
+
+/** Un renglón que empieza en minúscula: una fórmula suelta, o el principio de una frase que se perdió. */
+function startOfLine(p, i) {
+  if (/⏟/.test(p)) return "";
+  if (i === 0 || !/^\p{Ll}/u.test(p)) return p;
+  if (/^\p{Ll}\S*=|^(?:en )?(?:donde|where|onde)\s/u.test(p)) return "";
+  // «…fórmula C6H12O6.\naldosa, esto es, …»
+  if (/^\p{Ll}+,/u.test(p)) return p.replace(/^.*?[.!?]\s+(?=\p{Lu})/su, "");
+  return p[0].toUpperCase() + p.slice(1);
 }
 
 /** «No confundir con…»: un aviso para quien navega, no parte del artículo. */
@@ -204,7 +236,7 @@ function cutAtSentence(paragraphs, max) {
       from = end;
     }
     const rest = p.slice(from).trim();
-    if (/[.!?…»”"')\]]$/.test(rest) || (!out && parts.length === 0)) parts.push(rest);
+    if (/[.!?…»”"')\]]$/.test(rest) || (!out && parts.length === 0)) parts.push(rest.replace(/\s*:$/, "."));
     let first = true;
     for (const s of parts) {
       if (!s) continue;
@@ -218,6 +250,8 @@ function cutAtSentence(paragraphs, max) {
 }
 
 const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Sin lo que va entre paréntesis: «Vela (iluminación)» se busca como «vela». */
+const bare = (s) => fold(s.replace(/\s*\([^)]*\)/g, ""));
 export { fold };
 
 /**
@@ -226,11 +260,11 @@ export { fold };
  * artículo de la enciclopedia no valen.
  */
 export function pickAliases(title, names, taken = new Set(), max = 14) {
-  const seen = new Set([fold(title), fold(title.replace(/\s*\([^)]*\)$/, ""))]);
+  const seen = new Set([bare(title)]);
   const good = [];
   for (const n of names) {
     const clean = n.replace(/_/g, " ").trim();
-    const f = fold(clean);
+    const f = bare(clean);
     if (!f || f.length < 2 || clean.length > 42 || f.split(" ").length > 6) continue;
     if (seen.has(f) || taken.has(clean.toLowerCase())) continue;
     if (/[:/#*{}[\]|<>«»“”"]|^\d|\b\d{3,}\b|^(?:lista|list|anexo|categor|historia de|history of|história)/i.test(clean)) continue;
@@ -247,15 +281,18 @@ export const MIN_BODY = 60;
 /**
  * Las entradas de un idioma, listas para guardar.
  * `items`: [número de Wikidata, título, { text, names }].
- * `names`: los nombres de la calle que Wikipedia no tiene como redirección.
- * `typed`: cómo está escrito cada tema en topics.txt («es:Vela (iluminación)»).
+ * `ids`: cómo está escrito cada tema en topics.txt → su número.
+ * `names`: los nombres de la calle que Wikipedia no tiene como redirección, por
+ *   el título del artículo o por el tema de topics.txt («Pope Francis»).
  * `fixes`: [lo que dice, lo que tenía que decir] de los pocos textos que en
  *   Wikipedia estaban rotos aquel día.
  */
-export function entries(items, { names = {}, typed = new Map(), fixes = {}, warn = () => {} } = {}) {
+export function entries(items, lang, { ids = [], names = {}, fixes = {}, warn = () => {} } = {}) {
   const taken = new Set(items.map(([, t]) => t.toLowerCase()));
   const out = [];
   const used = new Set();
+  const asked = new Map();
+  for (const [topic, q] of ids) asked.set(q, [...(asked.get(q) ?? []), topic]);
   for (const [q, t, e] of items) {
     let b = cleanIntro(e?.text ?? "");
     for (const [wrong, right] of fixes[t] ?? []) {
@@ -266,24 +303,17 @@ export function entries(items, { names = {}, typed = new Map(), fixes = {}, warn
       warn(`texto corto: ${t} (${b.length})`);
       continue;
     }
-    used.add(t);
+    const topics = asked.get(q) ?? [];
+    for (const k of [t, ...topics]) used.add(k);
+    // «es:Vela (iluminación)» en topics.txt es también un nombre de ese tema.
+    const typed = topics.flatMap((k) => (k.startsWith(`${lang}:`) ? [k.slice(3).replace(/\s*\([^)]*\)$/, "")] : []));
     // Los nombres propios van delante: son los que la gente dice.
-    const mine = [...(names[t] ?? []), ...(typed.get(q) ?? [])].filter((n) => fold(n) !== fold(t));
-    const seen = new Set(mine.map(fold));
-    out.push({ q, t, b, a: [...new Set(mine), ...pickAliases(t, e?.names ?? [], taken).filter((n) => !seen.has(fold(n)))] });
+    const mine = [...[t, ...topics].flatMap((k) => names[k] ?? []), ...typed].filter((n, i, all) => bare(n) !== bare(t) && all.findIndex((o) => bare(o) === bare(n)) === i);
+    const seen = new Set(mine.map(bare));
+    out.push({ q, t, b, a: [...mine, ...pickAliases(t, e?.names ?? [], taken).filter((n) => !seen.has(bare(n)))] });
   }
   for (const t of Object.keys(names)) if (!used.has(t)) warn(`names.json nombra «${t}», que no está`);
   for (const t of Object.keys(fixes)) if (!used.has(t)) warn(`fixes.json arregla «${t}», que no está`);
-  return out;
-}
-
-/** «es:Vela (iluminación)» en topics.txt es también un nombre de ese tema, en ese idioma. */
-export function typedNames(ids, lang) {
-  const out = new Map();
-  for (const [topic, q] of ids) {
-    const [, l, name] = /^(es|pt):(.+)$/.exec(topic) ?? [];
-    if (l === lang) out.set(q, [...(out.get(q) ?? []), name.replace(/\s*\([^)]*\)$/, "")]);
-  }
   return out;
 }
 

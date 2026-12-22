@@ -23,7 +23,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { entries, MIN_BODY, toJson, typedNames } from "./lib/essentials-lib.mjs";
+import { entries, MIN_BODY, toJson } from "./lib/essentials-lib.mjs";
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "essentials");
 const TOPICS = path.join(DIR, "topics.txt");
@@ -142,7 +142,7 @@ async function main() {
     const items = of.map((q) => [q, titles.get(q)[lang], texts.get(titles.get(q)[lang])]);
     // --raw: también los textos sin limpiar, para afinar la limpieza sin volver a bajarlos.
     if (process.argv.includes("--raw")) writeFileSync(`${lang}.raw.json`, JSON.stringify(items));
-    const rows = entries(items, { names: names[lang], fixes: fixes[lang], typed: typedNames(ids, lang), warn: (m) => console.log(`${lang}: ${m}`) });
+    const rows = entries(items, lang, { ids: [...ids], names: names[lang], fixes: fixes[lang], warn: (m) => console.log(`${lang}: ${m}`) });
     const json = toJson(rows);
     writeFileSync(path.join(DIR, `${lang}.json`), json);
     console.log(`${lang}: ${rows.length} artículos de ${order.length}, ${(json.length / 1e6).toFixed(2)} MB`);
