@@ -22,7 +22,11 @@ target_compile_definitions(nidomlkem PRIVATE MLK_CONFIG_FILE="nido_mlkem_config.
 add_library(nidomldsa SHARED ${NIDO_MLDSA_SOURCES})
 target_compile_definitions(nidomldsa PRIVATE MLD_CONFIG_FILE="nido_mldsa_config.h")
 
-foreach(lib nidomlkem nidomldsa)
+# El filtro del registro del sistema (nido_log_jni.c).
+add_library(nidolog SHARED nido_log_jni.c)
+target_link_libraries(nidolog log dl)
+
+foreach(lib nidomlkem nidomldsa nidolog)
   target_include_directories(${lib} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
   target_compile_options(${lib} PRIVATE -O2 -std=c99 -Wall -Wextra -fvisibility=hidden)
   # Páginas de 16 KB (Android 15+).

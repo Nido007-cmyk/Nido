@@ -87,6 +87,9 @@ class NidoP2PModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("NidoP2P")
 
+    // Al arrancar la app, antes de que se cargue ningún modelo.
+    OnCreate { NidoLog.install() }
+
     Events(
       "onDeviceFound",
       "onDiscoveryFinished",
