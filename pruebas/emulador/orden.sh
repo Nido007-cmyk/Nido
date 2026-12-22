@@ -1,4 +1,4 @@
-# b2-062030
+# b3-062211
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -146,10 +146,10 @@ def vuelve():
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-vuelve(); pestana('biblioteca')
-for s in ('Paquetes','Tus documentos','Documentos','Guías','Mapas'):
-    if busca(s): toca(s,espera=3); foto(); print('---',s); print('\n'.join(textos(hasta=1760,ancho=200)[:40]))
+vuelve(); pestana('biblioteca'); toca('Mis documentos',espera=3); foto(); print('--- MIS DOCUMENTOS'); print('\n'.join(textos(hasta=1760,ancho=260)[:40]))
+toca('Aprender',espera=3); foto(); print('--- APRENDER'); print('\n'.join(textos(hasta=1760,ancho=200)[:40]))
+toca('Leer las guías',espera=3); foto(); T=textos(hasta=1900); print('--- guías:',len(T)); desliza(1700,200,ms=150); desliza(1700,200,ms=150); desliza(1700,200,ms=150); foto(); print(textos(hasta=1900)[-12:])
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b2-062030')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b3-062211')" 2>&1 | tail -3
