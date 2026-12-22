@@ -4,7 +4,14 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
-## Unreleased
+## 0.1.156-alpha - 2026-12-21
+
+This version replaces 0.1.155, which could freeze for minutes after
+adding a map and then open to a white screen. If you have 0.1.155,
+please update before using maps.
+
+It also makes the map and the chat lighter, and adds a way to meet
+someone at the same place.
 
 ### Fixed
 
@@ -32,9 +39,9 @@ All notable changes to NIDO are recorded here. Versions follow
   memory use one byte at a time, every two seconds for as long as it was
   open and more often while answering. It now reads it in one go, and
   only when something needs it.
-- **Low memory on Android 14 and later.** Android stopped telling apps in
-  use that memory is running out, so NIDO never unloaded its models on
-  newer phones. It now asks.
+- **Low memory on Android 14 and later.** Android stopped telling the app
+  in use that memory is running out, so on newer phones NIDO did not
+  unload its models when it should. It now asks.
 
 ### Changed
 

@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.155-alpha"><img alt="Versión: 0.1.155-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.155--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.156-alpha"><img alt="Versión: 0.1.156-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.156--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -173,8 +173,8 @@ ayudar a que siga.
 - **Mapa y brújula, sin red** (0.1.150): una pantalla con tu posición
   según el GPS del teléfono (solo satélites), su precisión y altitud, y
   una brújula con el norte verdadero; la posición vive en memoria y
-  nunca se envía, guarda ni registra. El primer mapa descargable es
-  Tucson, Arizona (datos de OpenStreetMap, dibujado por NIDO, unos
+  nada la envía, guarda ni registra por su cuenta. El primer mapa
+  descargable es Tucson, Arizona (datos de OpenStreetMap, dibujado por NIDO, unos
   266 MB), comprobado contra el catálogo firmado antes de abrirse.
   Funciona con TalkBack.
 - **Gemma 4 E2B** (0.1.150): el modelo pequeño de Google para el
@@ -185,8 +185,8 @@ ayudar a que siga.
   búsqueda por nombre o por tipo, o manteniendo pulsado un punto; rutas
   a pie o en coche por las calles, con indicaciones paso a paso,
   recálculo y pasos en voz alta si quieres. Todo se calcula en el
-  teléfono: tu posición, el destino y la ruta no se envían ni se
-  guardan. Sin información de tráfico.
+  teléfono: nada envía por su cuenta tu posición, el destino ni la
+  ruta, ni los guarda. Sin información de tráfico.
 - **Las descargas siguen aunque cambies de app** (0.1.151): un aviso
   «Descargando en NIDO» mientras baja un modelo, un paquete o un mapa.
 - **Leer en voz alta en el idioma del texto** (0.1.151), y NIDO dice
@@ -198,6 +198,14 @@ ayudar a que siga.
   de todos los días. Comprobada con una lista de más de 13.000 frases en
   cada cambio. Además, descargas más seguras de los modelos grandes y
   restauraciones más seguras.
+- **Se acabó el congelarse con los mapas, y un punto para encontrarse**
+  (0.1.156): la 0.1.155 podía quedarse congelada varios minutos al
+  agregar un mapa. Comprobar un fichero grande y calcular una ruta
+  corren ahora en código nativo, fuera del hilo que mueve la pantalla, y
+  el mapa y el chat solo repintan lo que cambia. Para ir a un sitio se
+  empieza por «¿A dónde quieres ir?», se puede ver una ruta sin estar
+  allí, y se le puede mandar a un contacto un punto del mapa, o dónde
+  estás en ese momento, para encontrarse.
 - **Un ataque al propio NIDO, y lo que encontró, arreglado** (0.1.155):
   límites que un contacto emparejado podía saltarse, un bloqueo que
   no cerraba todas las puertas y textos que congelaban la app. Cada
@@ -511,7 +519,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.155-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.155-alpha).
+   [versión v0.1.156-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.156-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
