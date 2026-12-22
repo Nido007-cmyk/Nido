@@ -91,7 +91,8 @@ const WHISPER_PHANTOMS: ReadonlySet<string> = new Set([
  * resultados en eval/dictation/results.json. Al cambiarla hay que repetirlo.
  *
  * Sin búsqueda ancha (beamSize): fuera de la app acertaba algo más por casi
- * nada, pero dentro, una frase de 8 s tardó 156 (tablet emulada, 2026-12-22).
+ * nada, pero dentro, una frase de 8 segundos tardó 156 segundos (tablet
+ * emulada, 2026-12-22).
  */
 export const WHISPER_GUIDE: Record<"es" | "en" | "pt", string> = {
   es: "Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?",

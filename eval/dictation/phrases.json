@@ -1,0 +1,320 @@
+{
+ "es": {
+  "phrases": [
+   "Recuérdame llamar a mamá mañana a las cinco de la tarde",
+   "Recuérdame tomar la pastilla todos los días a las ocho de la mañana",
+   "Recuérdame sacar la basura los martes y los viernes por la noche",
+   "Avísame en veinte minutos que apague el horno",
+   "Pon un temporizador de diez minutos",
+   "Pon una alarma a las seis y media",
+   "Apunta comprar leche, huevos y pan",
+   "Guarda una nota: la reunión es el jueves en la oficina de Pedro",
+   "¿Qué recordatorios tengo?",
+   "Borra el recordatorio de la pastilla",
+   "Cambia el recordatorio del dentista al lunes",
+   "¿Qué tengo mañana en el calendario?",
+   "Agrega una cita con el doctor el miércoles a las diez",
+   "Llama a mi hermana Nayeli",
+   "Mándale un mensaje a Carlos: voy en camino",
+   "Abre WhatsApp",
+   "Abre los ajustes de Bluetooth",
+   "Enciende la linterna",
+   "Sube el volumen",
+   "Pausa la música",
+   "¿Cuánta batería me queda?",
+   "¿Cuánto es doscientos cuarenta y cinco por treinta y ocho?",
+   "¿Cuánto es el quince por ciento de ochenta?",
+   "¿Cuántos kilómetros son veinte millas?",
+   "¿Qué día cae Navidad?",
+   "¿Qué es la inflación?",
+   "¿Quién fue Benito Juárez?",
+   "¿Cuál es la capital de Australia?",
+   "¿Por qué el cielo es azul?",
+   "¿Cómo se trata una quemadura con agua caliente?",
+   "Mi hijo se está ahogando, ¿qué hago?",
+   "¿Cómo hago una fogata sin cerillos?",
+   "¿Dónde está la farmacia más cercana?",
+   "Llévame al hospital",
+   "¿Qué dice mi documento sobre la garantía?",
+   "Mi color favorito es el verde",
+   "¿Qué sabes de mí?",
+   "Traduce al inglés: ¿dónde está el baño?",
+   "Escribe un correo a mi jefe para pedir el viernes libre",
+   "Resume este texto en tres puntos"
+  ],
+  "same": [
+   [
+    "doscientos cuarenta y cinco",
+    "245"
+   ],
+   [
+    "treinta y ocho",
+    "38"
+   ],
+   [
+    "y media",
+    "30"
+   ],
+   [
+    "por ciento",
+    ""
+   ],
+   [
+    "quince",
+    "15"
+   ],
+   [
+    "ochenta",
+    "80"
+   ],
+   [
+    "veinte",
+    "20"
+   ],
+   [
+    "diez",
+    "10"
+   ],
+   [
+    "cinco",
+    "5"
+   ],
+   [
+    "seis",
+    "6"
+   ],
+   [
+    "ocho",
+    "8"
+   ],
+   [
+    "tres",
+    "3"
+   ]
+  ]
+ },
+ "en": {
+  "phrases": [
+   "Remind me to call mom tomorrow at five in the afternoon",
+   "Remind me to take my pill every day at eight in the morning",
+   "Remind me to take out the trash on Tuesday and Friday nights",
+   "Let me know in twenty minutes to turn off the oven",
+   "Set a timer for ten minutes",
+   "Set an alarm for six thirty",
+   "Write down buy milk, eggs and bread",
+   "Save a note: the meeting is on Thursday at Peter's office",
+   "What reminders do I have?",
+   "Delete the reminder about the pill",
+   "Move the dentist reminder to Monday",
+   "What do I have on my calendar tomorrow?",
+   "Add a doctor's appointment on Wednesday at ten",
+   "Call my sister Nayeli",
+   "Send a message to Carlos: I am on my way",
+   "Open WhatsApp",
+   "Open Bluetooth settings",
+   "Turn on the flashlight",
+   "Turn up the volume",
+   "Pause the music",
+   "How much battery do I have left?",
+   "What is two hundred forty five times thirty eight?",
+   "What is fifteen percent of eighty?",
+   "How many kilometers are twenty miles?",
+   "What day is Christmas?",
+   "What is inflation?",
+   "Who was Abraham Lincoln?",
+   "What is the capital of Australia?",
+   "Why is the sky blue?",
+   "How do I treat a burn from hot water?",
+   "My son is choking, what do I do?",
+   "How do I start a campfire without matches?",
+   "Where is the nearest pharmacy?",
+   "Take me to the hospital",
+   "What does my document say about the warranty?",
+   "My favorite color is green",
+   "What do you know about me?",
+   "Translate to Spanish: where is the bathroom?",
+   "Write an email to my boss asking for Friday off",
+   "Summarize this text in three points"
+  ],
+  "same": [
+   [
+    "two hundred and forty five",
+    "245"
+   ],
+   [
+    "two hundred forty five",
+    "245"
+   ],
+   [
+    "thirty eight",
+    "38"
+   ],
+   [
+    "thirty",
+    "30"
+   ],
+   [
+    "percent",
+    ""
+   ],
+   [
+    "per cent",
+    ""
+   ],
+   [
+    "fifteen",
+    "15"
+   ],
+   [
+    "eighty",
+    "80"
+   ],
+   [
+    "twenty",
+    "20"
+   ],
+   [
+    "ten",
+    "10"
+   ],
+   [
+    "five",
+    "5"
+   ],
+   [
+    "six",
+    "6"
+   ],
+   [
+    "eight",
+    "8"
+   ],
+   [
+    "three",
+    "3"
+   ],
+   [
+    "what s",
+    "what is"
+   ],
+   [
+    "i m",
+    "i am"
+   ],
+   [
+    "favourite",
+    "favorite"
+   ],
+   [
+    "colour",
+    "color"
+   ],
+   [
+    "kilometres",
+    "kilometers"
+   ],
+   [
+    "e mail",
+    "email"
+   ]
+  ]
+ },
+ "pt": {
+  "phrases": [
+   "Me lembre de ligar para a mamãe amanhã às cinco da tarde",
+   "Me lembre de tomar o remédio todos os dias às oito da manhã",
+   "Me lembre de levar o lixo para fora às terças e sextas à noite",
+   "Me avise em vinte minutos para desligar o forno",
+   "Coloque um temporizador de dez minutos",
+   "Coloque um alarme para as seis e meia",
+   "Anote comprar leite, ovos e pão",
+   "Guarde uma nota: a reunião é na quinta-feira no escritório do Pedro",
+   "Quais lembretes eu tenho?",
+   "Apague o lembrete do remédio",
+   "Mude o lembrete do dentista para segunda-feira",
+   "O que eu tenho amanhã na agenda?",
+   "Adicione uma consulta com o médico na quarta-feira às dez",
+   "Ligue para minha irmã Nayeli",
+   "Mande uma mensagem para o Carlos: estou a caminho",
+   "Abra o WhatsApp",
+   "Abra as configurações de Bluetooth",
+   "Ligue a lanterna",
+   "Aumente o volume",
+   "Pause a música",
+   "Quanto de bateria eu tenho?",
+   "Quanto é duzentos e quarenta e cinco vezes trinta e oito?",
+   "Quanto é quinze por cento de oitenta?",
+   "Quantos quilômetros são vinte milhas?",
+   "Que dia cai o Natal?",
+   "O que é a inflação?",
+   "Quem foi Tiradentes?",
+   "Qual é a capital da Austrália?",
+   "Por que o céu é azul?",
+   "Como tratar uma queimadura com água quente?",
+   "Meu filho está se engasgando, o que eu faço?",
+   "Como faço uma fogueira sem fósforos?",
+   "Onde fica a farmácia mais próxima?",
+   "Me leve ao hospital",
+   "O que meu documento diz sobre a garantia?",
+   "Minha cor favorita é verde",
+   "O que você sabe sobre mim?",
+   "Traduza para o inglês: onde fica o banheiro?",
+   "Escreva um e-mail para o meu chefe pedindo a sexta-feira livre",
+   "Resuma este texto em três pontos"
+  ],
+  "same": [
+   [
+    "duzentos e quarenta e cinco",
+    "245"
+   ],
+   [
+    "trinta e oito",
+    "38"
+   ],
+   [
+    "e meia",
+    "30"
+   ],
+   [
+    "por cento",
+    ""
+   ],
+   [
+    "quinze",
+    "15"
+   ],
+   [
+    "oitenta",
+    "80"
+   ],
+   [
+    "vinte",
+    "20"
+   ],
+   [
+    "dez",
+    "10"
+   ],
+   [
+    "cinco",
+    "5"
+   ],
+   [
+    "seis",
+    "6"
+   ],
+   [
+    "oito",
+    "8"
+   ],
+   [
+    "três",
+    "3"
+   ],
+   [
+    "e mail",
+    "email"
+   ]
+  ]
+ }
+}
