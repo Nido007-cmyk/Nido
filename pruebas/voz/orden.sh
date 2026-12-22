@@ -1,4 +1,4 @@
-# v4-070941
+# v5-071056
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -191,13 +191,15 @@ FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 R=lambda c,t=60: subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t)
-print(R('sudo apt-get install -y -q strace libpulse-dev > /dev/null 2>&1; ls -la /run/user/1001/pulse; ls -la /usr/lib/x86_64-linux-gnu/libpulse*',200).stdout)
-R('adb emu kill',30); time.sleep(6); R('pkill -f qemu-system',10); time.sleep(3)
-env=dict(os.environ,PULSE_SERVER='unix:/run/user/1001/pulse/native',ANDROID_AVD_HOME=os.path.expanduser('~/.android/avd'),XDG_RUNTIME_DIR='/run/user/1001')
-log=open('/tmp/emu4.log','w')
-subprocess.Popen(['strace','-f','-e','trace=openat,connect,newfstatat,access,readlink','-o','/tmp/st.txt',os.environ['ANDROID_HOME']+'/emulator/emulator','-avd','tablet','-no-window','-audio','pa','-allow-host-audio','-no-boot-anim','-gpu','swiftshader_indirect','-no-snapshot','-camera-back','none','-camera-front','none'],stdout=log,stderr=log,env=env,start_new_session=True)
-time.sleep(25); print(R('grep -iE "audio driver" /tmp/emu4.log; grep -i pulse /tmp/st.txt | head -60; pactl list short sink-inputs').stdout)
+print(R('sudo apt-get install -y -q xvfb libxcb-cursor0 libxkbcommon-x11-0 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxkbfile1 libasound2t64 > /dev/null 2>&1; wc -l /tmp/st.txt; grep -c execve /tmp/st.txt; ls $ANDROID_HOME/emulator/qemu/linux-x86_64/',300).stdout)
+R('adb emu kill',30); time.sleep(6); R('pkill -f qemu-system; pkill strace',10); time.sleep(3)
+subprocess.Popen(['Xvfb',':7','-screen','0','1280x2000x24'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); time.sleep(2)
+env=dict(os.environ,DISPLAY=':7',PULSE_SERVER='unix:/run/user/1001/pulse/native',ANDROID_AVD_HOME=os.path.expanduser('~/.android/avd'),XDG_RUNTIME_DIR='/run/user/1001')
+log=open('/tmp/emu5.log','w')
+subprocess.Popen([os.environ['ANDROID_HOME']+'/emulator/emulator','-avd','tablet','-audio','pa','-allow-host-audio','-no-boot-anim','-gpu','swiftshader_indirect','-no-snapshot','-camera-back','none','-camera-front','none','-no-metrics'],stdout=log,stderr=log,env=env,start_new_session=True)
+print(R("timeout 240 adb wait-for-device shell 'while [ \"$(getprop sys.boot_completed)\" != 1 ]; do sleep 2; done; echo arrancada'",260).stdout)
+print(R('grep -iE "audio driver|error|fatal|xcb" /tmp/emu5.log | head; tail -5 /tmp/emu5.log; pactl list short sink-inputs; pactl list short source-outputs').stdout)
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v4-070941')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v5-071056')" 2>&1 | tail -3
