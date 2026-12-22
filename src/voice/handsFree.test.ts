@@ -331,3 +331,12 @@ describe("cableado en la pantalla del chat", () => {
     expect(block).toMatch(/if \(generating \|\| inputValueRef\.current !== pending\.text\)/);
   });
 });
+
+describe("un ruido largo no congela las manos libres (auditoría 2026-12-21)", () => {
+  it("«you you you…», lo que Whisper se inventa con ruido, se resuelve al momento", () => {
+    const t = performance.now();
+    expect(isStopPhrase("you ".repeat(20_000))).toBe(false);
+    expect(isStopPhrase(`${"you ".repeat(5_000)}stop listening${" please".repeat(5_000)}`)).toBe(true);
+    expect(performance.now() - t).toBeLessThan(2_000); // antes: minutos
+  });
+});

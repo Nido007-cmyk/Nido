@@ -276,12 +276,16 @@ describe("revisión independiente: cola de L y aviso de temporizador", () => {
     const { queued } = await s.m.sendChat("Beto", "tarde");
     expect(queued).toBe(true);
     const before = s.wire.length;
-    await new Promise((r) => setTimeout(r, 8500));
+    // 8 segundos después, sin esperarlos: el reloj, y la vuelta que daría el temporizador.
+    const real = Date.now.bind(Date);
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => real() + 8000);
+    await (s.m as unknown as { flushOutbox(k: string): Promise<void> }).flushOutbox(s.peerPk);
+    clock.mockRestore();
     // Hasta el 2026-12-21 aquí salía «tarde» solo con X25519.
     for (const f of s.wire.slice(before)) expect(s.peer.unpack(f)?.type).not.toBe("chat");
     expect((await getConversation(s.peerPk)).find((x) => x.text === "tarde")?.status).toBe("queued");
     expect(s.m.connectedPeers()).toEqual([]);
-  }, 15_000);
+  });
 
   it("cambiar el temporizador avisa al contacto en cuanto hay conexión", async () => {
     const s = await setup();

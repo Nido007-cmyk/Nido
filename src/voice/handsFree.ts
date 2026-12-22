@@ -125,16 +125,23 @@ const FILLERS = new Set([
   "thanks", "thank", "you", "please", "well", "hey", "obrigado", "obrigada", "entao", "certo",
 ]);
 
+const STOP_MAX_WORDS = Math.max(...[...STOP_PHRASES].map((p) => p.split(" ").length));
+
 export function isStopPhrase(text: string): boolean {
   const words = normalizeUtterance(text).split(" ").filter(Boolean);
   // Se prueba cada ventana que sale de quitar relleno de los extremos,
   // nunca del medio. Probar solo la ventana más recortada dejaba fuera
   // «ya está»: «ya» es relleno y se comía el principio de la frase
   // antes de comparar (caza de errores de la casa, 2026-12-16, V-3).
-  for (let a = 0; a < words.length; a++) {
-    if (a > 0 && !FILLERS.has(words[a - 1])) break;
-    for (let b = words.length; b > a; b--) {
-      if (b < words.length && !FILLERS.has(words[b])) break;
+  let lead = 0;
+  while (lead < words.length && FILLERS.has(words[lead])) lead++;
+  let tail = words.length;
+  while (tail > 0 && FILLERS.has(words[tail - 1])) tail--;
+  // Ninguna frase pasa de STOP_MAX_WORDS. Sin este tope, un «you you you…»
+  // (lo que Whisper se inventa con ruido) probaba millones de ventanas y
+  // congelaba la app: 3,6 s con 4.000 letras, 8 minutos con 20.000.
+  for (let a = 0; a <= Math.min(lead, words.length - 1); a++) {
+    for (let b = Math.max(a + 1, tail); b <= Math.min(words.length, a + STOP_MAX_WORDS); b++) {
       if (STOP_PHRASES.has(words.slice(a, b).join(" "))) return true;
     }
   }

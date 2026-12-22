@@ -699,7 +699,7 @@ export function quantitiesOf(text: string): Quantity[] {
   // para el segundo. El marco incluye «between» desde T-43 (H-B1):
   // sin él, de «between 2 and 8 degrees» solo salía el extremo
   // pegado a la unidad y el interior de la respuesta chocaba.
-  const rangeRe = /(\d+(?:[.,]\d+)?)\s*(?:[-–—]|\ba\b|\bto\b|\baté\b)\s*(\d+(?:[.,]\d+)?)\s*([a-zñ°%]+)/g;
+  const rangeRe = /(?<!\d)(\d+(?:[.,]\d+)?)\s*(?:[-–—]|\ba\b|\bto\b|\baté\b)\s*(\d+(?:[.,]\d+)?)\s*([a-zñ°%]+)/g;
   const marcoRe = /\b(?:entre|between)\s+(\d+(?:[.,]\d+)?)\s+(?:y|e|and)\s+(\d+(?:[.,]\d+)?)\s*([a-zñ°%]+)/g;
   for (const re of [rangeRe, marcoRe]) {
     for (const m of foldForWords(text).replace(/\[\d+\]/g, " ").matchAll(re)) {
