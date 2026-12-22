@@ -60,26 +60,27 @@ function PlaceIcon({ place, street }: { place: Place; street?: boolean }) {
 
 export const DestinationCard = React.memo(function DestinationCard({
   places,
-  hasStreets,
+  hasIndex,
   here,
   mapCenter,
   heading,
   lang,
-  searchStreets,
+  searchPack,
   onTyping,
   onGo,
 }: {
   /** Los lugares del pack abierto; vacío si no los trae. */
   places: readonly Place[];
-  /** M-108: el pack trae red de calles (lo dice su metadata). */
-  hasStreets: boolean;
+  /** M-108: el pack trae calles o nombres que buscar (lo dice su metadata). */
+  hasIndex: boolean;
   /** Tu posición, si está dentro de este mapa. */
   here: GeoPoint | null;
   /** El centro de lo que se ve: de ahí se mide si no hay posición. */
   mapCenter: () => GeoPoint | null;
   heading: Source<number | null>;
   lang: DisplayLang;
-  searchStreets: (query: string, from: GeoPoint | null, limit: number) => Promise<ScoredHit[]>;
+  /** Las calles y lo que tiene nombre en el mapa: se busca en la base, no aquí. */
+  searchPack: (query: string, from: GeoPoint | null, limit: number) => Promise<ScoredHit[]>;
   /** Se ha tocado el campo: buen momento para ir cargando las calles. */
   onTyping?: () => void;
   onGo: (place: Place) => void;
@@ -99,12 +100,12 @@ export const DestinationCard = React.memo(function DestinationCard({
   // M-102: puntuar depende de lo escrito, no de la posición: moverse solo reordena.
   const scoredPlaces = useMemo(() => searchScored(query, places, [], kindLabel), [query, places, kindLabel]);
   useEffect(() => {
-    if (!hasStreets || !searching) return;
+    if (!hasIndex || !searching) return;
     let alive = true;
     const timer = setTimeout(() => {
-      void searchStreets(query, from, RESULTS)
+      void searchPack(query, from, RESULTS)
         .catch((e: unknown) => {
-          console.warn(`[maps] calles: ${e instanceof Error ? e.message : String(e)}`);
+          console.warn(`[maps] búsqueda: ${e instanceof Error ? e.message : String(e)}`);
           return [];
         })
         .then((hits) => {
@@ -117,16 +118,16 @@ export const DestinationCard = React.memo(function DestinationCard({
     };
     // La posición se lee al buscar; moverse no vuelve a buscar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, searching, hasStreets, searchStreets]);
-  const streetsPending = hasStreets && searching && streets.query !== query;
+  }, [query, searching, hasIndex, searchPack]);
+  const streetsPending = hasIndex && searching && streets.query !== query;
   const rows = useMemo(() => {
     if (searching) {
-      const hits = hasStreets && streets.query === query ? [...scoredPlaces, ...streets.hits] : scoredPlaces;
+      const hits = hasIndex && streets.query === query ? [...scoredPlaces, ...streets.hits] : scoredPlaces;
       return orderHits(hits, from, RESULTS).map((h) => ({ place: h as Place, street: h.source === "street", meters: h.distanceM }));
     }
     if (!kind || !from) return [];
     return nearestPlaces(places, from.lat, from.lon, { kind, limit: 6 }).map((p) => ({ place: p as Place, street: false, meters: p.distanceM }));
-  }, [searching, scoredPlaces, streets, query, hasStreets, from, kind, places]);
+  }, [searching, scoredPlaces, streets, query, hasIndex, from, kind, places]);
 
   const measureFromMap = () => {
     if (!here) setCenter(mapCenter());

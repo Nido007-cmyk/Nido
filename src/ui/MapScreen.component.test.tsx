@@ -127,6 +127,7 @@ const mockOpenMapPack = jest.fn(async (asset: { id: string }) => {
       meta: d.meta,
       places: async () => d.placesList,
       router: mockRouter,
+      named: async () => [],
       tile: async () => null,
       close: async () => undefined,
     },

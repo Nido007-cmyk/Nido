@@ -51,7 +51,7 @@ const here = { lat: 32.2217, lon: -110.9742 };
 const speedway = { score: 2, hit: { kind: "street", name: "East Speedway Boulevard", lat: 32.236, lon: -110.93, source: "street", distanceM: null } };
 const heading = createSource(0);
 const noStreets = async () => [];
-const base = { places, hasStreets: true, here, mapCenter: () => null, heading, lang: "es", searchStreets: noStreets, onGo: () => {} };
+const base = { places, hasIndex: true, here, mapCenter: () => null, heading, lang: "es", searchPack: noStreets, onGo: () => {} };
 
 const type = (text: string) =>
   act(async () => {
@@ -106,10 +106,21 @@ describe("DestinationCard", () => {
     expect(screen.getByText("mapScreen.places.fromCenter")).toBeTruthy();
   });
 
+  it("lo que tiene nombre en el mapa sale con lo que es", async () => {
+    const onGo = jest.fn();
+    const park = { score: 3.9, hit: { kind: "park", name: "Reid Park", lat: 32.2101, lon: -110.921, source: "place", distanceM: null } };
+    await render(<DestinationCard {...base} searchPack={async () => [park, speedway]} onGo={onGo} />);
+    await type("reid");
+    await wait(300);
+    expect(screen.getByText(/mapScreen\.poi\.park/)).toBeTruthy();
+    await tap(/Reid Park/);
+    expect(onGo).toHaveBeenCalledWith({ kind: "park", name: "Reid Park", lat: 32.2101, lon: -110.921 });
+  });
+
   it("busca lugares al momento y calles sin buscar en cada letra", async () => {
     const searchStreets = jest.fn(async () => [speedway]);
     const onGo = jest.fn();
-    await render(<DestinationCard {...base} searchStreets={searchStreets} onGo={onGo} />);
+    await render(<DestinationCard {...base} searchPack={searchStreets} onGo={onGo} />);
     await type("ban");
     expect(screen.getByLabelText(/Banner, mapScreen\.poi\.hospital/)).toBeTruthy();
     for (const q of ["sp", "spe", "speed"]) await type(q);
@@ -125,7 +136,7 @@ describe("DestinationCard", () => {
   it("«no hay nada» solo cuando las calles también han contestado", async () => {
     let answer: (hits: unknown[]) => void = () => undefined;
     const searchStreets = jest.fn(() => new Promise((r) => { answer = r; }));
-    await render(<DestinationCard {...base} searchStreets={searchStreets} />);
+    await render(<DestinationCard {...base} searchPack={searchStreets} />);
     await type("zzzz");
     await wait(200);
     expect(screen.queryByText("mapScreen.search.none")).toBeNull();
@@ -135,7 +146,7 @@ describe("DestinationCard", () => {
 
   it("si la búsqueda de calles falla, quedan los lugares y no se rompe", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
-    await render(<DestinationCard {...base} searchStreets={async () => { throw new Error("nativo"); }} />);
+    await render(<DestinationCard {...base} searchPack={async () => { throw new Error("nativo"); }} />);
     await type("banner");
     await wait(200);
     expect(screen.getByLabelText(/Banner, mapScreen\.poi\.hospital/)).toBeTruthy();
@@ -145,7 +156,7 @@ describe("DestinationCard", () => {
 
   it("M-108: un pack sin calles no espera por ellas; M-112: «!!» no es una búsqueda", async () => {
     const searchStreets = jest.fn(noStreets);
-    await render(<DestinationCard {...base} hasStreets={false} searchStreets={searchStreets} />);
+    await render(<DestinationCard {...base} hasIndex={false} searchPack={searchStreets} />);
     await type("zz");
     expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
     for (const junk of ["!!", "🔥🔥"]) {
@@ -160,7 +171,7 @@ describe("DestinationCard", () => {
   it("M-113: la brújula mueve las flechas sin volver a buscar los cercanos ni las calles", async () => {
     const searchStreets = jest.fn(noStreets);
     const compass = createSource(0);
-    const props = { ...base, heading: compass, searchStreets };
+    const props = { ...base, heading: compass, searchPack: searchStreets };
     const ui = await render(<DestinationCard {...props} />);
     await tap("mapScreen.poi.hospital");
     const counted = mockNearest.count;

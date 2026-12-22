@@ -4,7 +4,9 @@
  * See LICENSE file for details.
  */
 
+import { searchNamed, type NamedRow } from "./named";
 import { placesFromRows, type Place } from "./places";
+import type { ScoredHit } from "./search";
 import { createJsRouter, openNativeRouter, type PackRouter } from "./packRouter";
 import { decodeGraph } from "./routing";
 import * as SQLite from "expo-sqlite";
@@ -45,6 +47,8 @@ export interface OpenMapPack {
    * pack no la trae o no se puede leer: la lista de lugares no sale.
    */
   places(): Promise<Place[]>;
+  /** Busca entre lo que tiene nombre (tabla `named`, constructor 11). Vacío si el pack no la trae. */
+  named(query: string, kindLabel: (kind: string) => string, from: { lat: number; lon: number } | null): Promise<ScoredHit[]>;
   /**
    * La red de calles para rutas y nombres (tabla `graph`, constructor 4),
    * ya lista para buscar. null si el pack no la trae o no se puede leer:
@@ -206,6 +210,7 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta, path
 
   let placesPromise: Promise<Place[]> | null = null;
   let routerPromise: Promise<PackRouter | null> | null = null;
+  const searching = new Set<Promise<ScoredHit[]>>();
 
   return {
     id,
@@ -228,6 +233,15 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta, path
           });
       }
       return placesPromise;
+    },
+    async named(query, kindLabel, from) {
+      if (closed || !meta.namedCount) return [];
+      const search = searchNamed((sql, params) => db.getAllAsync<NamedRow>(sql, params), query, kindLabel, from).catch((e: unknown) => {
+        console.warn(`[maps] nombres de ${id} ilegibles: ${e instanceof Error ? e.message : String(e)}`);
+        return [];
+      });
+      searching.add(search);
+      return search.finally(() => searching.delete(search));
     },
     router() {
       if (closed || !meta.graphVersion) return Promise.resolve(null);
@@ -279,7 +293,7 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta, path
       // tiene en vuelo (teselas, lugares, red de calles): una lectura
       // en curso no debe tocar una base ya cerrada. Las lecturas que
       // lleguen tras `closed` ya devuelven vacío por su cuenta.
-      await Promise.allSettled([...inflight.values(), placesPromise, routerPromise].filter(Boolean));
+      await Promise.allSettled([...inflight.values(), ...searching, placesPromise, routerPromise].filter(Boolean));
       await geo?.closeStreets(path);
       try {
         await db.closeAsync();

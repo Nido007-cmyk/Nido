@@ -47,6 +47,7 @@ BUILDER = os.path.join(ROOT, "scripts", "build-map-pack.py")
 FIXTURE = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "villa-prueba.geojsonseq")
 EXPECTED = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "expected-metadata.json")
 EXPECTED_GRAPH = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "expected-graph.json")
+EXPECTED_NAMED = os.path.join(ROOT, "scripts", "fixtures", "map-pack", "expected-named.json")
 META_TS = os.path.join(ROOT, "src", "maps", "mapPackMeta.ts")
 BBOX = (0.0, 0.0, 0.02, 0.012)
 MINZ, MAXZ = 12, 17
@@ -292,7 +293,7 @@ def check_coastline(tmp: str) -> None:
         check(px is not None and math.dist(px, agua) < 25, f"a zoom 16 {que} no sale agua: {px}")
     px = pixel(db, 16, -0.0171, 0.009)
     check(px is not None and math.dist(px, agua) > 60, f"a zoom 16 la isla sale pintada de mar: {px}")
-    px = pixel(db, 16, -0.007, 0.009)
+    px = pixel(db, 16, -0.0078, 0.0098)  # lejos del nombre, que va en el centro
     check(px is not None and math.dist(px, verde) < 25, f"a zoom 16 el parque de tierra no sale verde: {px}")
     parque_con = pixel(db, 16, -0.007, 0.009)
     db.close()
@@ -377,6 +378,22 @@ def project(lon: float, lat: float) -> tuple[float, float]:
     return (lon + 180) / 360, 0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)
 
 
+def check_centroid() -> None:
+    """Constructor 11: el centro es el de la superficie, y siempre queda dentro."""
+    spec = importlib.util.spec_from_file_location("build_map_pack_center", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["build_map_pack_center"] = mod
+    spec.loader.exec_module(mod)
+    detallado = [(0.0, 0.0)] + [(0.0, i / 100) for i in range(1, 100)] + [(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)]
+    check(all(abs(v - 0.5) < 1e-9 for v in mod._centroid(detallado)), f"un borde detallado mueve el centro: {mod._centroid(detallado)}")
+    u = [(0, 0), (5, 0), (5, 9), (4, 9), (4, 1), (1, 1), (1, 9), (0, 9), (0, 0)]
+    check(mod._point_in_ring(mod._centroid(u), u), f"el centro de una U cae fuera: {mod._centroid(u)}")
+    check(mod._centroid([(1.0, 2.0), (3.0, 4.0)]) == (2.0, 3.0), "una línea no tiene superficie: vale la media")
+    fold = json.load(open(os.path.join(ROOT, "scripts", "fixtures", "map-pack", "fold.json"), encoding="utf-8"))
+    for text, want in fold:
+        check(mod.fold(text) == want, f"fold({text!r}) = {mod.fold(text)!r}, la app dice {want!r}")
+
+
 def check_symbol_colors() -> None:
     """(Constructor 10) El color de un símbolo es su clave en la leyenda: en una
     tesela con miles de tonos no se puede mezclar con otro."""
@@ -410,6 +427,7 @@ def main() -> int:
         check_preflight_sur(tmp)
         check_points_unlike_gps_dot()
         check_symbol_colors()
+        check_centroid()
         check_legend_matches_app()
         check(sa["sha256"] == sb["sha256"], "dos construcciones iguales dan archivos distintos")
         check(sa["content_sha256"] == sb["content_sha256"], "dos construcciones iguales dan teselas distintas")
@@ -444,6 +462,31 @@ def main() -> int:
         check(("fire_station", "Estación de Bomberos 2") in {(p[0], p[1]) for p in pois}, "el parque de bomberos dibujado como edificio se perdió")
         for kind, name, lat, lon in pois:
             check(BBOX[1] <= lat <= BBOX[3] and BBOX[0] <= lon <= BBOX[2], f"{kind} {name} fuera de la zona")
+
+        # Constructor 11: lo que tiene nombre, una vez cada cosa, y con la
+        # clave que la app sabe buscar (src/maps/mapPackNamed.test.ts lee el
+        # mismo volcado).
+        named = [list(x) for x in db.execute("SELECT kind, name, key, lat, lon FROM named ORDER BY rowid")]
+        check(meta.get("nido_named") == str(len(named)), "nido_named no cuadra con la tabla named")
+        by = {}
+        for kind, name, key, lat, lon in named:
+            by.setdefault((kind, name), []).append((key, lat, lon))
+            check(BBOX[1] <= lat <= BBOX[3] and BBOX[0] <= lon <= BBOX[2], f"{kind} {name} fuera de la zona")
+        check(by.get(("museum", "Museo de la Villa")) == [(" museo de la villa | village museum | casa del conde | palacio viejo", 0.003, 0.005)],
+              f"el museo: su recinto y su punto son uno, con sus otros nombres: {by.get(('museum', 'Museo de la Villa'))}")
+        check(by.get(("airport", "Aeródromo Ñandú"), [("",)])[0][0] == " aerodromo nandu | ndu", "el aeropuerto, sin acentos y con su código")
+        check(len(by.get(("food", "Tacos El Güero"), [])) == 2, "dos locales de la misma cadena son dos")
+        check(("border", "Garita del Este") in by and ("area", "Barrio Norte") in by and ("park", "Parque Central") in by and
+              ("shop", "No se dibuja") in by, "faltan clases con nombre")
+        check(not any(k in ("hospital", "pharmacy") or n in ("Hospital de Prueba", "Nada", "") for k, n in by), "un punto de ayuda o algo sin clase entró en named")
+        kinds_app = open(os.path.join(ROOT, "src", "maps", "named.ts"), encoding="utf-8").read()
+        rules = re.search(r"^NAMED = \((.*?)^\)", open(BUILDER, encoding="utf-8").read(), re.S | re.M).group(1)
+        for kind in re.findall(r'^    \("(\w+)", ', rules, re.M):
+            check(f'"{kind}"' in kinds_app, f"la app no conoce la clase {kind}")
+        if os.environ.get("NIDO_WRITE_GRAPH_FIXTURE") == "1":
+            with open(EXPECTED_NAMED, "w", encoding="utf-8") as fh:
+                fh.write("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in named) + "\n]\n")
+        check(named == json.load(open(EXPECTED_NAMED, encoding="utf-8")), "la tabla named difiere de expected-named.json (NIDO_WRITE_GRAPH_FIXTURE=1 la reescribe)")
 
         # Constructor 4: la red de calles. Coherente por dentro, con el
         # sentido único y el camino peatonal, y la misma que lee la prueba de

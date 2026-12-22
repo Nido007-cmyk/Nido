@@ -47,6 +47,16 @@ prioridad: ciudades y pueblos anclan primero; luego escudos, vías
 principales, arteriales, el resto de lugares y zonas, calles menores
 y, al final, el nombre de cada punto de ayuda.
 
+Constructor 11 (2026-12-22): todo lo que tiene nombre se puede buscar.
+En la app, «balboa park» solo encontraba la calle del mismo nombre: el
+pack traía los puntos de ayuda y las calles, nada más. Ahora lleva la
+tabla `named` (kind, name, key, lat, lon) con barrios, parques, playas,
+museos, aeropuertos, estaciones, cruces de frontera, hoteles, escuelas,
+restaurantes, comercios y edificios con nombre. `key` es el nombre y sus
+otros nombres (en español, en inglés, el corto, el antiguo) sin acentos ni
+mayúsculas, con el mismo pliegue que la app (fold en src/maps/search.ts).
+La app de antes no la lee y abre el pack igual.
+
 Reproducible: misma entrada, mismos parámetros y misma versión de Pillow
 dan los mismos bytes. El resumen que imprime (`content_sha256`) cubre la
 metadata y cada tesela, y la prueba de CI construye dos veces y compara.
@@ -70,6 +80,7 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 
 try:
@@ -89,7 +100,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "10"
+BUILDER_VERSION = "11"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -314,6 +325,110 @@ def poi_key(tags: dict) -> str | None:
     return None
 
 
+# Constructor 11: qué es cada cosa con nombre, por orden: gana la primera que
+# case. Un conjunto vacío admite cualquier valor de esa etiqueta. Las clases
+# tienen su palabra en la app (mapScreen.poi.<clase>); mapPackNamed.test.ts
+# compara las dos listas.
+NAMED = (
+    ("border", {"barrier": {"border_control"}, "amenity": {"customs"}}),
+    ("area", {"place": {"city", "town", "village", "hamlet", "suburb", "neighbourhood", "quarter", "island", "islet"}}),
+    ("airport", {"aeroway": {"aerodrome", "terminal", "heliport"}}),
+    ("station", {"railway": {"station", "halt"}, "public_transport": {"station"},
+                 "amenity": {"bus_station", "ferry_terminal"}}),
+    ("beach", {"natural": {"beach"}}),
+    ("attraction", {"tourism": {"attraction", "zoo", "aquarium", "theme_park", "viewpoint"},
+                    "leisure": {"water_park", "marina"}, "man_made": {"lighthouse", "pier"}, "historic": set()}),
+    ("museum", {"tourism": {"museum", "gallery"}}),
+    ("park", {"leisure": {"park", "garden", "nature_reserve", "dog_park", "golf_course"},
+              "boundary": {"national_park", "protected_area"}}),
+    ("sport", {"leisure": {"stadium", "sports_centre", "ice_rink", "fitness_centre"}}),
+    ("school", {"amenity": {"school", "university", "college", "kindergarten", "language_school", "music_school"}}),
+    ("library", {"amenity": {"library"}}),
+    ("theatre", {"amenity": {"theatre", "cinema", "arts_centre", "events_venue", "conference_centre", "nightclub", "casino"}}),
+    ("mall", {"shop": {"mall", "department_store"}, "amenity": {"marketplace"}}),
+    ("hotel", {"tourism": {"hotel", "motel", "hostel", "guest_house", "apartment"}}),
+    ("camp", {"tourism": {"camp_site", "caravan_site"}}),
+    ("office", {"amenity": {"townhall", "courthouse", "embassy", "post_office", "community_centre", "social_facility"},
+                "office": {"government", "diplomatic"}}),
+    ("bank", {"amenity": {"bank", "bureau_de_change", "money_transfer"}}),
+    ("health", {"amenity": {"doctors", "dentist", "veterinary"}, "healthcare": set()}),
+    ("food", {"amenity": {"restaurant", "fast_food", "cafe", "bar", "pub", "biergarten", "food_court", "ice_cream"}}),
+    ("worship", {"amenity": {"place_of_worship"}}),
+    ("charging", {"amenity": {"charging_station"}}),
+    ("parking", {"amenity": {"parking"}}),
+    ("cemetery", {"landuse": {"cemetery"}, "amenity": {"grave_yard"}}),
+    ("peak", {"natural": {"peak", "hill", "cape"}}),
+    ("water", {"natural": {"water", "bay", "spring"}, "landuse": {"reservoir"}, "waterway": {"waterfall"}}),
+    ("shop", {"shop": set()}),
+    ("building", {"building": set()}),
+)
+# Otros nombres por los que también se busca. El código de aeropuerto cuenta.
+OTHER_NAMES = ("name:es", "name:en", "alt_name", "short_name", "official_name", "old_name", "loc_name", "iata")
+NAMED_SAME_M = 250   # la misma cosa dibujada dos veces (el punto y su recinto)
+
+
+def fold(text: str) -> str:
+    """El pliegue de fold() en src/maps/search.ts: sin acentos, sin mayúsculas, solo letras y números."""
+    plain = "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c)[0] != "M")
+    plain = plain.lower().replace("ß", "ss")
+    return " ".join("".join(c if unicodedata.category(c)[0] in "LN" else " " for c in plain).split())
+
+
+def named_kind(tags: dict) -> str | None:
+    """La clase de una cosa con nombre, o None: sin nombre, sin clase, o ya es un punto de ayuda (tabla `pois`)."""
+    if not str(tags.get("name") or "").strip() or poi_key(tags):
+        return None
+    for kind, rules in NAMED:
+        for key, values in rules.items():
+            v = tags.get(key)
+            if v and v != "no" and (not values or v in values):
+                return kind
+    return None
+
+
+def named_row(tags: dict, gtype: str, coords) -> tuple | None:
+    """(área, clase, nombre, clave de búsqueda, lon, lat), o None."""
+    kind = named_kind(tags)
+    if not kind or not coords:
+        return None
+    if gtype == "Point":
+        lon, lat, area = float(coords[0]), float(coords[1]), 0.0
+    elif gtype in ("Polygon", "MultiPolygon"):
+        ring = coords[0] if gtype == "Polygon" else max((p[0] for p in coords), key=len)
+        pts = _ring(ring)
+        lon, lat = unproject(*_centroid(pts))
+        area = (max(p[0] for p in pts) - min(p[0] for p in pts)) * (max(p[1] for p in pts) - min(p[1] for p in pts))
+    else:
+        return None
+    name = " ".join(str(tags["name"]).split())
+    folds = []
+    for text in [name] + [str(tags[k]) for k in OTHER_NAMES if tags.get(k)]:
+        for part in text.split(";"):
+            f = fold(part)
+            if f and f not in folds:
+                folds.append(f)
+    if not folds:
+        return None
+    return area, kind, name, " " + " | ".join(folds), lon, lat
+
+
+def named_rows(found: list, bbox: tuple) -> list:
+    """Las filas de `named`: dentro de la zona, una por cosa, en orden estable."""
+    w, s, e, n = bbox
+    kept: dict = {}
+    rows = []
+    # El recinto antes que su punto: su centro es el de verdad.
+    for _area, kind, name, key, lon, lat in sorted(found, key=lambda r: (-r[0], r[1:])):
+        if not (w <= lon <= e and s <= lat <= n):
+            continue
+        near = kept.setdefault((kind, fold(name)), [])
+        if any(_haversine(lat, lon, a, b) < NAMED_SAME_M for a, b in near):
+            continue
+        near.append((lat, lon))
+        rows.append((kind, name, key, round(lat, 6), round(lon, 6)))
+    return sorted(rows)
+
+
 def classify(tags: dict, gtype: str) -> tuple[str, str] | None:
     area = gtype in ("Polygon", "MultiPolygon")
     line = gtype in ("LineString", "MultiLineString")
@@ -356,9 +471,29 @@ def _ring(coords) -> list:
 
 
 def _centroid(points: list) -> tuple[float, float]:
-    xs = [p[0] for p in points]
-    ys = [p[1] for p in points]
-    return (sum(xs) / len(xs), sum(ys) / len(ys))
+    """El centro de un área (constructor 11). Antes era la media de sus
+    vértices, y un borde muy detallado por un lado tiraba de ella: el nombre
+    de un parque o el símbolo de un hospital salían pegados a esa orilla. Si
+    el centro de la superficie cae fuera (un recinto en forma de U), el medio
+    del tramo interior más ancho a su altura."""
+    x0, y0 = points[0]
+    area = sx = sy = 0.0
+    for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1]):
+        k = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        area += k
+        sx += k * (x1 + x2 - 2 * x0)
+        sy += k * (y1 + y2 - 2 * y0)
+    if area == 0:
+        return (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points))
+    cx, cy = x0 + sx / (3 * area), y0 + sy / (3 * area)
+    if _point_in_ring((cx, cy), points):
+        return (cx, cy)
+    cuts = sorted(x1 + (cy - y1) * (x2 - x1) / (y2 - y1)
+                  for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1]) if (y1 > cy) != (y2 > cy))
+    if len(cuts) < 2:
+        return (cx, cy)
+    left, right = max(zip(cuts[::2], cuts[1::2]), key=lambda p: p[1] - p[0])
+    return ((left + right) / 2, cy)
 
 
 # ── Costa y mar (constructor 7) ────────────────────────────────────
@@ -648,8 +783,9 @@ def sea_features(coast_lines: list, bbox: tuple) -> list:
     return feats
 
 
-def load_features(path: str, bbox: tuple) -> list:
-    """Lee GeoJSON-seq (una entidad por línea, con o sin el separador RS)."""
+def load_features(path: str, bbox: tuple, named: list | None = None) -> list:
+    """Lee GeoJSON-seq (una entidad por línea, con o sin el separador RS).
+    En `named` deja, de paso, lo que tiene nombre (constructor 11)."""
     w, s, e, n = bbox
     bx0, by1 = project(w, s)
     bx1, by0 = project(e, n)
@@ -674,6 +810,10 @@ def load_features(path: str, bbox: tuple) -> list:
                 for ln in ([raw] if gtype == "LineString" else raw):
                     if len(ln) >= 2:
                         coast.append([(float(c[0]), float(c[1])) for c in ln])
+            if named is not None:
+                row = named_row(tags, gtype, geom.get("coordinates"))
+                if row:
+                    named.append(row)
             cls = classify(tags, gtype)
             if not cls and gtype in ("Polygon", "MultiPolygon") and landuse_kind(tags):
                 cls = ("landuse", landuse_kind(tags))
@@ -1656,7 +1796,8 @@ def build(args) -> dict:
     if not os.path.isfile(font_path):
         sys.exit(f"build-map-pack: no está la fuente {font_path}")
 
-    feats = load_features(args.input, bbox)
+    found: list = []
+    feats = load_features(args.input, bbox, found)
     idx = GridIndex(feats)
     total = sum((r[2] - r[0] + 1) * (r[3] - r[1] + 1)
                 for r in (tile_range(bbox, z) for z in range(args.minzoom, args.maxzoom + 1)))
@@ -1676,6 +1817,8 @@ def build(args) -> dict:
     db.execute("CREATE TABLE pois (kind TEXT NOT NULL, name TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL)")
     # Constructor 4: la red de calles para buscar rutas en el teléfono.
     db.execute("CREATE TABLE graph (name TEXT PRIMARY KEY, data BLOB NOT NULL)")
+    # Constructor 11: lo que tiene nombre, para buscarlo en la app.
+    db.execute("CREATE TABLE named (kind TEXT NOT NULL, name TEXT NOT NULL, key TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL)")
 
     digest = hashlib.sha256()
     count = 0
@@ -1717,6 +1860,11 @@ def build(args) -> dict:
         db.execute("INSERT INTO pois VALUES (?, ?, ?, ?)", row)
         digest.update(f"poi:{row[0]}|{row[1]}|{row[2]:.6f}|{row[3]:.6f}\n".encode())
 
+    names = named_rows(found, bbox)
+    for row in names:
+        db.execute("INSERT INTO named VALUES (?, ?, ?, ?, ?)", row)
+        digest.update(f"named:{row[0]}|{row[1]}|{row[2]}|{row[3]:.6f}|{row[4]:.6f}\n".encode())
+
     graph = build_graph(load_ways(args.input, bbox))
     for key in ("v", "e", "el", "g", "names"):
         db.execute("INSERT INTO graph VALUES (?, ?)", (key, graph[key]))
@@ -1744,6 +1892,7 @@ def build(args) -> dict:
         "builder": f"NIDO build-map-pack.py {BUILDER_VERSION}, Pillow {PIL.__version__}",
         "tile_count": str(count),
         "nido_pois": str(len(pois)),
+        "nido_named": str(len(names)),
         "nido_graph": str(GRAPH_VERSION),
         "nido_graph_edges": str(graph["_edges"]),
     }

@@ -10,8 +10,7 @@
 // llamadas concurrentes comparten UNA corrida (no se siembra dos
 // veces) y, si la corrida falla, el hueco queda libre para
 // reintentar en vez de quedarse con el fallo para siempre. La
-// siembra en sí (SQL y embeddings) la cubren las pruebas de db y
-// de planSeed; aquí la base falla a propósito a la primera.
+// siembra en sí (SQL y vectores) la cubre seedCorpus.base.test.ts; aquí la base falla a propósito a la primera.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -20,13 +19,8 @@ vi.mock("expo-file-system/legacy", () => ({ documentDirectory: "file:///docs/" }
 vi.mock("./db", () => ({
   getDb: getDbMock,
   getDbEpoch: async () => 0,
-  insertChunk: vi.fn(async () => {}),
-  insertChunkWithoutEmbedding: vi.fn(async () => {}),
-  deleteSeedChunks: vi.fn(async () => {}),
 }));
-vi.mock("./embed", () => ({
-  embeddingEngine: { loadedModelSha256: null, profile: null, embed: vi.fn(async () => null) },
-}));
+vi.mock("./shippedVectors", () => ({ SHIPPED_VECTORS_ID: "x", loadShippedVectors: async () => null }));
 
 import { seedKnowledgeBaseIfEmpty, onSeedProgress } from "./seedCorpus";
 

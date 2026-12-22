@@ -41,6 +41,8 @@ export interface MapPackMeta {
   builder: string | null;
   /** Puntos de ayuda en la tabla `pois` (constructor 3), o null si no la trae. */
   poiCount: number | null;
+  /** Cuántas cosas con nombre trae la tabla `named` (constructor 11); null en los de antes. */
+  namedCount: number | null;
   /** Versión de la red de calles (tabla `graph`, constructor 4), o null. */
   graphVersion: number | null;
 }
@@ -114,6 +116,7 @@ export function parseMapPackMeta(rows: Record<string, string>): MapPackMetaResul
   const date = (rows.osm_data_date ?? "").trim();
   const tileCount = num(rows.tile_count);
   const poiCount = num(rows.nido_pois);
+  const namedCount = num(rows.nido_named);
   const graphVersion = num(rows.nido_graph);
   return {
     ok: true,
@@ -131,6 +134,7 @@ export function parseMapPackMeta(rows: Record<string, string>): MapPackMetaResul
       tileCount: Number.isInteger(tileCount) && tileCount >= 0 ? tileCount : null,
       builder: (rows.builder ?? "").trim() || null,
       poiCount: Number.isInteger(poiCount) && poiCount >= 0 ? poiCount : null,
+      namedCount: Number.isInteger(namedCount) && namedCount >= 0 ? namedCount : null,
       graphVersion: Number.isInteger(graphVersion) && graphVersion > 0 ? graphVersion : null,
     },
   };

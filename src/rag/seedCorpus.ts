@@ -5,15 +5,29 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
-import { getDb, getDbEpoch, insertChunk, insertChunkWithoutEmbedding, deleteSeedChunks, ChunkRecord } from "./db";
+import {
+  getDb,
+  getDbEpoch,
+  getEmbeddingStamp,
+  getMetaValue,
+  insertSeedChunks,
+  deleteSeedChunks,
+  replaceSeedVectors,
+  setMetaValue,
+  SHIPPED_VECTORS_KEY,
+} from "./db";
+import { APP_TOPIC_DOCS } from "./appTopicDocs";
+import { loadShippedVectors, SHIPPED_VECTORS_ID, type ShippedVectors } from "./shippedVectors";
 import { seedingInFlight, setSeedingInFlight } from "./seedFlight";
 import { planSeed, uniqueSeedIds } from "./seedPlan";
 import { publishStatus } from "./corpusIndexStatus";
 export { getCorpusIndexStatus, onCorpusIndexStatus } from "./corpusIndexStatus";
 export type { CorpusIndexStatus } from "./corpusIndexStatus";
-import { embeddingEngine } from "./embed";
 import minimumCorpus from "../../assets/corpus/corpus.json";
 import { CORPUS_CATALOG } from "../models/manifest";
+
+/** Textos por transacción: una por texto costaba más que escribirlos. */
+const SEED_BATCH = 50;
 
 /**
  * Date of the Wikipedia snapshot the bundled corpus was captured from
@@ -35,99 +49,27 @@ export const CORPUS_SNAPSHOT_DATE = "2026-11-01";
  *    the first-run tier picker; skipped if not present.
  *
  * Called on every app start; each doc has a stable id so re-running only
- * inserts docs that aren't already in the DB (embedding is the expensive
- * part, so this avoids re-embedding everything just because a new corpus
- * pack was added later). Embeddings are computed on-device (not
- * precomputed at build/download time) so the vector index always matches
- * whatever embedding model actually ships.
+ * inserts docs that aren't already in the DB. Nothing is embedded here: the
+ * app ships the vectors of these texts for its two search models
+ * (shippedVectors.ts), so a new phone is ready in seconds instead of minutes.
+ * Whatever has no shipped vector is stored as text and reembed.ts computes it
+ * in the background; keyword search works meanwhile.
  */
-type SeedDoc = { id: string; title: string; source: string; body: string; packId?: string };
+type SeedDoc = {
+  id: string;
+  title: string;
+  source: string;
+  body: string;
+  packId?: string;
+  /** Su puesto en el conjunto: el de su vector en el archivo que trae la app (shippedVectors.ts). */
+  at: number;
+};
 
-const APP_TOPIC_DOCS: SeedDoc[] = [
-  {
-    id: "app-moe-ram",
-    title: "Mixture-of-Experts models and phone RAM",
-    source: "NIDO seed corpus",
-    body:
-      "A Mixture-of-Experts (MoE) model has many 'expert' sub-networks but only " +
-      "routes each token through a small subset of them (the active parameters). " +
-      "Total parameter count determines disk footprint (all experts must be " +
-      "stored), but RAM usage during inference tracks the active parameters " +
-      "actually touched per token, plus the KV cache for the current context. " +
-      "This is why an MoE model with, say, 100B total but 8B active parameters " +
-      "can run in far less RAM than a dense 100B model, provided weights are " +
-      "streamed from disk (mmap) rather than fully resident.",
-  },
-  {
-    id: "app-mmap-streaming",
-    title: "mmap-based weight streaming vs. full RAM loading",
-    source: "NIDO seed corpus",
-    body:
-      "Memory-mapping (mmap) a GGUF model file lets the OS page in only the " +
-      "weight blocks actually touched during inference, backed by the file on " +
-      "disk rather than requiring the whole file to be read into RAM upfront. " +
-      "This trades some latency (first-touch page faults, and repeated faults " +
-      "if the OS evicts pages under memory pressure) for a dramatically lower " +
-      "resident memory floor. Fully loading weights into RAM (or locking them " +
-      "with mlock) avoids page-fault latency and eviction thrashing, at the " +
-      "cost of requiring RAM at least as large as the active working set. On " +
-      "memory-constrained phones, mmap streaming is usually the right default; " +
-      "it loses when storage I/O is slow enough that page faults dominate " +
-      "generation latency, e.g. on slow eMMC storage under heavy background load.",
-  },
-  {
-    id: "app-bm25-vs-cosine",
-    title: "BM25 lexical search vs. cosine similarity over embeddings",
-    source: "NIDO seed corpus",
-    body:
-      "BM25 (used by SQLite's FTS5) ranks documents by term frequency and " +
-      "inverse document frequency, rewarding exact keyword and phrase matches. " +
-      "It's fast, needs no model, and is precise for queries with distinctive " +
-      "vocabulary, but misses paraphrases and synonyms. Cosine similarity over " +
-      "dense embeddings captures semantic closeness even without shared " +
-      "keywords, but can retrieve topically related-but-irrelevant chunks and " +
-      "needs a trained embedding model. Hybrid retrieval (combining both, as " +
-      "this app does) helps when a query mixes exact terms with a broader " +
-      "conceptual ask; it can hurt if the two signals disagree and the fusion " +
-      "weighting isn't tuned for the corpus, effectively adding noise instead " +
-      "of complementary signal.",
-  },
-  {
-    id: "app-grapheneos",
-    title: "GrapheneOS and Google Play Services",
-    source: "NIDO seed corpus",
-    body:
-      "GrapheneOS is a privacy- and security-focused Android fork that does " +
-      "not ship Google Play Services by default. Play Services provides many " +
-      "convenience APIs apps rely on, including on-device AI features like " +
-      "Gemini Nano access via AICore, push notifications (FCM), location " +
-      "fusion, and Play Integrity attestation. Apps that depend on these APIs " +
-      "either fail or fall back to degraded behavior on GrapheneOS. An offline " +
-      "AI app targeting GrapheneOS compatibility must reimplement equivalent " +
-      "functionality itself, bundling its own inference engine (e.g. " +
-      "llama.cpp) rather than calling a Play-Services-mediated model API.",
-  },
-  {
-    id: "app-ram-budgeting",
-    title: "Budgeting RAM for on-device LLM inference",
-    source: "NIDO seed corpus",
-    body:
-      "On a phone with a 12GB RAM budget for an offline AI app, the usable " +
-      "headroom for the LLM's active weight working set is whatever remains " +
-      "after OS/app overhead, the embedding model's resident memory, and the " +
-      "KV cache for the chosen context length. KV cache size scales with " +
-      "context length, number of layers, and attention head dimensions; a " +
-      "longer context window directly reduces the RAM left for model weights. " +
-      "Quantization (e.g. Q4_K_M) reduces both weight size and the working-set " +
-      "footprint compared to higher precision, which is why quantized GGUF " +
-      "models are the standard choice for phone-class inference.",
-  },
-];
-
-const MINIMUM_CORPUS_DOCS: SeedDoc[] = (() => {
+/** Los textos de la propia app y los 858 de Wikipedia. */
+const BASE_DOCS: SeedDoc[] = (() => {
   const raw = minimumCorpus as Array<{ title: string; source: string; body: string }>;
   const ids = uniqueSeedIds("wiki-min-", raw.map((d) => d.title));
-  return raw.map((d, i) => ({ ...d, id: ids[i] }));
+  return [...APP_TOPIC_DOCS, ...raw.map((d, i) => ({ ...d, id: ids[i] }))].map((d, at) => ({ ...d, at }));
 })();
 
 async function loadDownloadedCorpusPacks(): Promise<{ docs: SeedDoc[]; removedPackIds: string[] }> {
@@ -149,7 +91,7 @@ async function loadDownloadedCorpusPacks(): Promise<{ docs: SeedDoc[]; removedPa
       const parsed = JSON.parse(raw) as Array<{ title: string; source: string; body: string }>;
       const ids = uniqueSeedIds(`wiki-${pack.id}-`, parsed.map((d) => d.title));
       parsed.forEach((d, i) => {
-        docs.push({ ...d, id: ids[i], packId: pack.id });
+        docs.push({ ...d, id: ids[i], packId: pack.id, at: i });
       });
     } catch (e) {
       console.warn(`Failed to load corpus pack ${pack.id}:`, e);
@@ -219,7 +161,7 @@ async function seedNow(): Promise<void> {
   const runEpoch = await stage("getDbEpoch", async () => getDbEpoch());
   const db = await stage("getDb", async () => getDb());
   const loaded = await stage("loadDownloadedCorpusPacks", async () => loadDownloadedCorpusPacks());
-  const allDocs = [...APP_TOPIC_DOCS, ...MINIMUM_CORPUS_DOCS, ...loaded.docs];
+  const allDocs = [...BASE_DOCS, ...loaded.docs];
 
   // INDEX-FIX 2026-10-11 (evidencia: "Preparing your knowledge… 1,710 /
   // 5,305" volvía a salir con el índice ya completo). Antes: COUNT(*) ===
@@ -241,62 +183,39 @@ async function seedNow(): Promise<void> {
   }
   const packStatus = plan.packs;
   publishStatus({ ...packStatus });
-  if (plan.missing.length === 0) return;
 
+  // Con los vectores de otro modelo, o de una versión que calculaba mal los
+  // textos largos (ver embedWindow.ts), los de TODOS estos textos se cambian
+  // por los que trae la app; si no, solo entra lo que falta.
+  const modelSha256 = await stage("stamp", getEmbeddingStamp);
+  const mark = `${modelSha256}:${SHIPPED_VECTORS_ID}`;
+  const renew = (await getMetaValue(SHIPPED_VECTORS_KEY)) !== mark;
   const missing = new Set(plan.missing);
   const todo = allDocs.filter((d) => missing.has(d.id));
-  let lastReport = 0;
-  for (const [i, doc] of todo.entries()) {
-    // About four updates a second is enough to show it's moving.
-    const now = Date.now();
-    const report = now - lastReport > 250 || i === todo.length - 1;
-    if (report) {
-      lastReport = now;
-      listeners.forEach((l) => l({ done: i + 1, total: todo.length, title: doc.title }));
-    }
+  if (todo.length === 0 && !renew) return;
 
-    const chunk: ChunkRecord = {
-      chunkId: doc.id,
-      docId: doc.id,
-      title: doc.title,
-      body: doc.body,
-      source: doc.source,
-    };
-    // RESTORED 2026-10-06: revert of diagnostic bypass 60046a0. The bypass
-    // was only an A/B experiment; the d830374 device log proved the
-    // "undefined is not a function" is NOT in embeddings (it is in
-    // openAndMigrate()/execAsync). Embeddings are back with the original
-    // graceful-degradation behavior.
-    const embedding = await stage("embedChunk", async () => {
-      // If the native embedding engine is unavailable in this build, seed
-      // the document FTS-only (no vector) rather than blocking setup. The
-      // chat LLM is unaffected; only semantic vector search is degraded.
-      try {
-        return await embeddingEngine.embedPassageTagged(`${doc.title}\n${doc.body}`);
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        if (msg.includes("native embedding unavailable")) {
-          return null;
-        }
-        throw e;
-      }
-    });
-    if (embedding) {
-      await stage("insertChunk", async () =>
-        insertChunk(chunk, embedding.vector, { lifecycleEpoch: runEpoch, modelSha256: embedding.modelSha256 })
-      );
-    } else {
-      // Native embedding unavailable: FTS-only fallback (graceful degradation).
-      await stage("insertChunk", async () =>
-        insertChunkWithoutEmbedding(chunk, { lifecycleEpoch: runEpoch })
-      );
-    }
-    if (doc.packId && packStatus[doc.packId]) {
-      packStatus[doc.packId].indexed++;
-      // Ajustes no necesita cada documento: se publica con el mismo ritmo
-      // que el aviso del chat, y siempre al terminar un paquete.
-      const p = packStatus[doc.packId];
-      if (p.indexed === p.total || report) publishStatus({ ...packStatus });
-    }
+  const vectors = new Map<string, ShippedVectors | null>();
+  const vectorOf = async (doc: SeedDoc) => {
+    const pack = doc.packId ?? "base";
+    if (!vectors.has(pack)) vectors.set(pack, await loadShippedVectors(pack, modelSha256));
+    return vectors.get(pack)?.(doc.at) ?? null;
+  };
+  for (let i = 0; i < todo.length; i += SEED_BATCH) {
+    const part = todo.slice(i, i + SEED_BATCH);
+    const rows = await Promise.all(
+      part.map(async (d) => ({ chunkId: d.id, title: d.title, body: d.body, source: d.source, vector: await vectorOf(d) }))
+    );
+    await stage("insertSeedChunks", async () => insertSeedChunks(rows, modelSha256, { lifecycleEpoch: runEpoch }));
+    const done = i + part.length;
+    listeners.forEach((l) => l({ done, total: todo.length, title: part[part.length - 1].title }));
+    for (const doc of part) if (doc.packId && packStatus[doc.packId]) packStatus[doc.packId].indexed++;
+    publishStatus({ ...packStatus });
   }
+  if (!renew) return;
+  const stored = allDocs.filter((d) => !missing.has(d.id));
+  for (let i = 0; i < stored.length; i += SEED_BATCH) {
+    const rows = await Promise.all(stored.slice(i, i + SEED_BATCH).map(async (d) => ({ chunkId: d.id, title: d.title, body: d.body, vector: await vectorOf(d) })));
+    await stage("replaceSeedVectors", async () => replaceSeedVectors(rows, modelSha256, { lifecycleEpoch: runEpoch }));
+  }
+  await setMetaValue(SHIPPED_VECTORS_KEY, mark, { lifecycleEpoch: runEpoch });
 }
