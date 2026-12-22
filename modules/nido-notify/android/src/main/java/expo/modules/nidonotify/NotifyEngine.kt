@@ -72,7 +72,11 @@ object NotifyEngine {
   /** El almacén que dejaba expo-notifications (texto de los avisos en claro). */
   const val LEGACY_EXPO_STORE = "expo.modules.notifications.SharedPreferencesNotificationsStore"
   const val ACTION_FIRE = "expo.modules.nidonotify.FIRE"
+  const val ACTION_SNOOZE = "expo.modules.nidonotify.SNOOZE"
+  const val ACTION_DONE = "expo.modules.nidonotify.DONE"
   const val EXTRA_IDENTIFIER = "identifier"
+  const val EXTRA_TITLE = "title"
+  const val EXTRA_BODY = "body"
   /** Mismo id que expo (ANDROID_NOTIFICATION_ID): la etiqueta distingue. */
   const val NOTIFY_ID = 0
   /** El verde de la marca (tokens/nido.tokens.json, pine.600). */
@@ -352,6 +356,28 @@ object NotifyEngine {
     deleteLegacyStore(ctx)
   }
 
+  /** Un botón del aviso. El texto viaja con él, como en el propio aviso: no se guarda en ningún fichero. */
+  private fun buttonIntent(ctx: Context, action: String, request: NotifyRequest): PendingIntent =
+    PendingIntent.getBroadcast(
+      ctx,
+      0,
+      Intent(ctx, NidoNotifyReceiver::class.java)
+        .setAction(action)
+        .setData(Uri.Builder().scheme("nidonotify").authority("button").appendPath(request.identifier).build())
+        .putExtra(EXTRA_IDENTIFIER, request.identifier)
+        .putExtra(EXTRA_TITLE, request.title)
+        .putExtra(EXTRA_BODY, request.body),
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+  /** «Posponer»: quita el aviso y lo vuelve a enseñar a los diez minutos, sin abrir la app. */
+  fun snooze(ctx: Context, identifier: String, title: String?, body: String?) {
+    val again = NotifyEngineCore.snoozedIdentifier(identifier) ?: return
+    val at = NotifyEngineCore.snoozeUntil(System.currentTimeMillis())
+    schedule(ctx, NotifyRequest(again, title, body, REMINDERS_CHANNEL_ID, TriggerSpec(type = "date", timestamp = at), sound = true))
+    dismiss(ctx, identifier)
+  }
+
   /** Al dispararse una alarma: mostrar y, si se repite, la siguiente. */
   fun onAlarm(ctx: Context, identifier: String) {
     val raw = prefs(ctx).getString(identifier, null)
@@ -456,6 +482,11 @@ object NotifyEngine {
       // versiones de Android solo la respetan si la persona la fijó a mano
       // en Ajustes, y el aviso salía con su texto visible sin desbloquear.
       .setVisibility(Notification.VISIBILITY_SECRET)
+    if (NotifyEngineCore.hasButtons(request.identifier)) {
+      val snooze = ctx.getString(R.string.nido_notify_snooze, NotifyEngineCore.SNOOZE_MINUTES)
+      builder.addAction(Notification.Action.Builder(null, snooze, buttonIntent(ctx, ACTION_SNOOZE, request)).build())
+      builder.addAction(Notification.Action.Builder(null, ctx.getString(R.string.nido_notify_done), buttonIntent(ctx, ACTION_DONE, request)).build())
+    }
     try {
       notificationManager(ctx).notify(request.identifier, NOTIFY_ID, builder.build())
     } catch (e: SecurityException) {

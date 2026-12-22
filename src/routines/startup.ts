@@ -24,7 +24,7 @@ import {
   refreshBriefingNotifications,
   nextBriefingTimes,
   cancelBriefingNotification,
-  cancelReminderNotification,
+  cancelReminderAlarm,
   scheduleReminderNotification,
   scheduleTaskNotification,
   reminderNotificationTitle,
@@ -167,7 +167,8 @@ export async function runStartupRoutines(): Promise<void> {
       if (!deliveredIds.has(r.id)) {
         await notifyNow(reminderNotificationTitle(), r.text);
       }
-      await cancelReminderNotification(r.id);
+      // Solo su alarma: un «Posponer» que la persona acaba de tocar sigue en pie.
+      await cancelReminderAlarm(r.id);
       await completeReminder(r.id);
     }
   } catch {

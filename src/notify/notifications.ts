@@ -21,6 +21,8 @@ import * as Notifications from "nido-notify";
 import { withPermissionRequest } from "../p2p/permissionGuard";
 
 const REMINDER_PREFIX = "nido-reminder-";
+/** El aviso que vuelve tras tocar «Posponer» (lo programa nido-notify, sin abrir la app). */
+const SNOOZE_PREFIX = "nido-snooze-";
 const BRIEFING_IDENTIFIER = "nido-daily-briefing";
 /** Tope para programar un aviso (ms): nunca bloquear la respuesta del chat. */
 export const SCHEDULE_TIMEOUT_MS = 5_000;
@@ -225,7 +227,7 @@ export async function scheduleReminderNotification(
     const trigger = reminderTrigger(at, repeat);
     Notifications.toNativeTrigger(trigger);
     const scheduled = (async () => {
-      await cancelReminderNotification(reminderId);
+      await cancelReminderAlarm(reminderId);
       await Notifications.scheduleNotificationAsync({
         identifier: REMINDER_PREFIX + reminderId,
         content: {
@@ -317,7 +319,7 @@ export async function cancelAllReminderNotifications(): Promise<void> {
   try {
     const all = await Notifications.getAllScheduledNotificationsAsync();
     for (const n of all) {
-      if (n.identifier.startsWith(REMINDER_PREFIX)) {
+      if (n.identifier.startsWith(REMINDER_PREFIX) || n.identifier.startsWith(SNOOZE_PREFIX)) {
         try {
           await Notifications.cancelScheduledNotificationAsync(n.identifier);
         } catch {
@@ -330,10 +332,26 @@ export async function cancelAllReminderNotifications(): Promise<void> {
   }
 }
 
-/** Cancela el aviso programado de un recordatorio. */
+/**
+ * Quita el aviso programado de un recordatorio que la persona borra o cambia,
+ * y también el pospuesto si lo hay.
+ */
 export async function cancelReminderNotification(reminderId: string): Promise<void> {
+  await cancelReminderAlarm(reminderId);
+  await cancelQuietly(SNOOZE_PREFIX + reminderId);
+}
+
+/**
+ * Solo la alarma del propio recordatorio (al arrancar o al volver a
+ * programarlo): si la persona tocó «Posponer», ese aviso sigue en pie.
+ */
+export async function cancelReminderAlarm(reminderId: string): Promise<void> {
+  await cancelQuietly(REMINDER_PREFIX + reminderId);
+}
+
+async function cancelQuietly(identifier: string): Promise<void> {
   try {
-    await Notifications.cancelScheduledNotificationAsync(REMINDER_PREFIX + reminderId);
+    await Notifications.cancelScheduledNotificationAsync(identifier);
   } catch {
     // No estaba programado: nada que hacer.
   }

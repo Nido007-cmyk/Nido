@@ -160,6 +160,18 @@ describe("cancelReminderNotification", () => {
     await cancelReminderNotification("r9");
     expect(mocks.cancelScheduledNotificationAsync).toHaveBeenCalledWith("nido-reminder-r9");
   });
+
+  // 2026-12-22: el botón «Posponer» deja otro aviso, con su propio nombre.
+  it("al borrarlo se va también el pospuesto", async () => {
+    await cancelReminderNotification("r9");
+    expect(mocks.cancelScheduledNotificationAsync).toHaveBeenCalledWith("nido-snooze-r9");
+  });
+
+  it("volver a programarlo no quita el pospuesto", async () => {
+    await scheduleReminderNotification("r9", "Pagar la luz", new Date(Date.now() + 3_600_000));
+    expect(mocks.cancelScheduledNotificationAsync).toHaveBeenCalledWith("nido-reminder-r9");
+    expect(mocks.cancelScheduledNotificationAsync).not.toHaveBeenCalledWith("nido-snooze-r9");
+  });
 });
 
 describe("refreshBriefingNotifications (auditoría 2026-12-15, MF4)", () => {
