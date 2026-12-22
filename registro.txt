@@ -1,39 +1,5 @@
-sin artículo: es:Recibo de luz
-desambiguación: es:Torta
-desambiguación: es:Zócalo
-desambiguación: es:Arándano
-desambiguación: es:Topo
-desambiguación: es:Quetzal
-desambiguación: es:Medusa
-desambiguación: es:Cumbia
-sin artículo: es:Adiestramiento canino
-sin artículo: es:Conducción bajo la influencia del alcohol
-desambiguación: es:Bomba
-desambiguación: es:Gemelo
-desambiguación: es:Herpes
-desambiguación: es:Iglesia
-desambiguación: es:Palma
-desambiguación: es:Pirámide
-desambiguación: es:Silencio
-sin artículo: es:Tarjeta de residente permanente en los Estados Unidos
-desambiguación: es:Cártel
-sin artículo: es:Curp
-desambiguación: es:Huarache
-desambiguación: es:Quesadilla
-desambiguación: es:Barbacoa
-desambiguación: es:Ajiaco
-desambiguación: es:Alfajor
-sin artículo: es:Completo (comida)
-desambiguación: en:San Fermín
-desambiguación: pt:Real (moeda)
-sin artículo: pt:Carteira de identidade (Brasil)
-desambiguación: pt:Tatu
-desambiguación: pt:Camomila
-sin artículo: pt:Seguro de automóvel
-desambiguación: pt:Canjica
-desambiguación: pt:Beijinho
-desambiguación: pt:Pagode
-sin artículo: pt:Boto (folclore)
+desambiguación: en:Blender
+sin artículo: en:Peso Pluma (singer)
 es: names.json nombra «Maíz», que no está
 es: names.json nombra «Aguacate», que no está
 es: names.json nombra «Bien inmueble», que no está
@@ -41,13 +7,38 @@ es: names.json nombra «Currículum vitae», que no está
 es: names.json nombra «Objeto volador no identificado», que no está
 es: names.json nombra «Trastorno de déficit de atención e hiperactividad», que no está
 es: names.json nombra «Virgen de Guadalupe (México)», que no está
-es: 3383 artículos de 3437, 3.20 MB
-en: 3427 artículos de 3437, 3.76 MB
+es: names.json nombra «Síncope (medicina)», que no está
+es: names.json nombra «Fatiga», que no está
+es: names.json nombra «Servicio de Inmigración y Control de Aduanas de los Estados Unidos», que no está
+es: names.json nombra «Servicio de Ciudadanía e Inmigración de Estados Unidos», que no está
+es: names.json nombra «Programa de Asistencia Nutricional Suplementaria», que no está
+es: names.json nombra «Servicio de Impuestos Internos», que no está
+es: names.json nombra «Agencia Federal para el Manejo de Emergencias», que no está
+es: names.json nombra «Papa Francisco», que no está
+es: names.json nombra «Edson Arantes do Nascimento», que no está
+es: names.json nombra «Club Deportivo Guadalajara», que no está
+es: names.json nombra «Interruptor magnetotérmico», que no está
+es: names.json nombra «Cocina (artefacto)», que no está
+es: names.json nombra «Tomografía axial computarizada», que no está
+es: names.json nombra «Terapia de rehidratación oral», que no está
+es: names.json nombra «Anticoncepción de emergencia», que no está
+es: names.json nombra «Exantema», que no está
+es: names.json nombra «Equimosis», que no está
+es: names.json nombra «Juanete», que no está
+es: names.json nombra «Tercer molar», que no está
+es: names.json nombra «Odontalgia», que no está
+es: names.json nombra «Pensión alimenticia», que no está
+es: names.json nombra «Sociedad de responsabilidad limitada», que no está
+es: 3749 artículos de 3809, 3.52 MB
+en: names.json nombra «Joaquín "El Chapo" Guzmán», que no está
+en: names.json nombra «Aphthous stomatitis», que no está
+en: 3797 artículos de 3809, 4.16 MB
 pt: texto corto: Otite (0)
 pt: texto corto: Doença de refluxo gastroesofágico (0)
 pt: texto corto: Camomila (27)
 pt: texto corto: Peso mexicano (53)
+pt: texto corto: Tensão elétrica (0)
 pt: names.json nombra «Infarto agudo do miocárdio», que no está
 pt: names.json nombra «Hipotensão», que no está
 pt: names.json nombra «Autocarro», que no está
-pt: 3310 artículos de 3437, 3.08 MB
+pt: 3664 artículos de 3809, 3.38 MB
