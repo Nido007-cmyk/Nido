@@ -30,10 +30,33 @@ describe("verbatimSpans · qué es cita", () => {
     expect(spans).toEqual([{ text: "El teléfono de la clínica es 520-555-0147 [1].", n: 1 }]);
   });
 
-  it("la guía es cita por definición, sin número de fuente", () => {
-    const sentences = [S("Enfriar pronto una quemadura con agua.", { kind: "guide" })];
-    const spans = verbatimSpans(sentences, "Enfriar pronto una quemadura con agua.");
+  it("la guía es cita por definición, sin número de fuente, cuando comparte la respuesta con el modelo", () => {
+    const sentences = [
+      S("Enfriar pronto una quemadura con agua.", { kind: "guide" }),
+      S("Es del modelo.", { kind: "model", reason: "no-sources" }),
+    ];
+    const spans = verbatimSpans(sentences, "Enfriar pronto una quemadura con agua. Es del modelo.");
     expect(spans).toEqual([{ text: "Enfriar pronto una quemadura con agua." }]);
+  });
+
+  it("la guía entera, sin una palabra del modelo, se lee limpia: su primera línea ya dice que va tal cual", () => {
+    const sentences = [
+      S("Guía «Quemaduras» de NIDO Esencial, tal como está escrita (sin modelo):", { kind: "fixed" }),
+      S("1.", { kind: "guide" }),
+      S("Aleja a la persona de la fuente de calor.", { kind: "guide" }),
+      S("Llama al número de emergencias en quemaduras graves.", { kind: "guide" }),
+    ];
+    expect(verbatimSpans(sentences, sentences.map((s) => s.text).join(" "))).toEqual([]);
+  });
+
+  it("frases literales seguidas de la misma fuente son una cita; en otra línea o de otra fuente, otra", () => {
+    const cite = (text: string, n: number) => S(text, { kind: "source", n, support: 1, replaced: true });
+    const sentences = [cite("Uno [1].", 1), cite("Dos [1].", 1), cite("Tres [2].", 2), cite("Cuatro [2].", 2)];
+    expect(verbatimSpans(sentences, "Uno [1]. Dos [1]. Tres [2].\nCuatro [2].")).toEqual([
+      { text: "Uno [1]. Dos [1].", n: 1 },
+      { text: "Tres [2].", n: 2 },
+      { text: "Cuatro [2].", n: 2 },
+    ]);
   });
 
   it("una frase respaldada pero NO sustituida no es cita", () => {
@@ -83,13 +106,13 @@ describe("verbatimSpans · alineación secuencial exacta", () => {
     expect(verbatimSpans(sentences, "Esto sí está [1].")).toEqual([{ text: "Esto sí está [1].", n: 1 }]);
   });
 
-  it("dos citas idénticas se alinean dos veces, en orden, sin solaparse", () => {
+  it("dos citas idénticas se alinean en orden, sin solaparse", () => {
     const sentences = [
       S("Llama al 911 [1].", { kind: "source", n: 1, support: 1, replaced: true }),
       S("Llama al 911 [1].", { kind: "source", n: 1, support: 1, replaced: true }),
     ];
     const spans = verbatimSpans(sentences, "Llama al 911 [1]. Llama al 911 [1].");
-    expect(spans.length).toBe(2);
+    expect(spans).toEqual([{ text: "Llama al 911 [1]. Llama al 911 [1].", n: 1 }]);
   });
 
   it("la búsqueda es secuencial: una cita no se alinea hacia atrás", () => {

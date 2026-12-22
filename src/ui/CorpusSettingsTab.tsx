@@ -16,6 +16,7 @@ import { PersonalDocumentsManager } from "./PersonalDocumentsManager";
 import { ImportedPacksSection } from "./ImportedPacksSection";
 import { MultilingualSearchCard } from "./MultilingualSearchCard";
 import { activeEmbeddingModel, embeddingIdForPack } from "../rag/embeddingSwitch";
+import { BUNDLED_PACK_BASE_IDS } from "../models/firstRunPacks";
 import { fontFamilies } from "./theme/typography";
 import type { Typography } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
@@ -64,7 +65,14 @@ export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpe
     const forModel = embeddingIdForPack(item.id);
     return forModel !== null && embeddingId !== null && forModel !== embeddingId;
   };
-  const visible = corpusItems.filter((item) => !otherModel(item) || getRow(item).present);
+  // Los paquetes que trae la app se instalan solos, uno por buscador: tras cambiar
+  // de idioma salían los dos, con el mismo nombre (tablet emulada). El que no se
+  // usa ocupa 1 MB y no hay nada que decidir. Los descargados sí se enseñan, para
+  // poder borrarlos: el de Wikipedia pesa 156.
+  const base = (item: CatalogModel) => item.id.replace(/-e5$/, "");
+  const usable = new Set(corpusItems.filter((item) => !otherModel(item) && getRow(item).present).map(base));
+  const spare = (item: CatalogModel) => usable.has(base(item)) && (BUNDLED_PACK_BASE_IDS as readonly string[]).includes(base(item));
+  const visible = corpusItems.filter((item) => !otherModel(item) || (getRow(item).present && !spare(item)));
   return (
     <View style={{ gap: 4 }}>
       <MultilingualSearchCard onChanged={refreshEmbedding} />
