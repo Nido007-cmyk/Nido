@@ -107,8 +107,8 @@ describe("Ajustes por grupos (0.1.55)", () => {
 });
 
 describe("pulido 2026-12-08 (P3): el registro de red vive en Diagnóstico y avanzado", () => {
-  const heading = (g: string) => SETTINGS.indexOf(`{t("settingsGroups.${g}")}</Text>`);
-  const checkAt = SETTINGS.indexOf('match(t("settingsMore.checkSection")');
+  const heading = (g: string) => at(SETTINGS, `{t("settingsGroups.${g}")}</Text>`);
+  const checkAt = at(SETTINGS, 'match(t("settingsMore.checkSection")');
 
   it("la sección sigue existiendo una sola vez, con sus dos tarjetas", () => {
     expect(checkAt).toBeGreaterThan(-1);
@@ -143,7 +143,7 @@ describe("pulido 2026-12-08 (P3): el registro de red vive en Diagnóstico y avan
 
 describe("auditoría 0.1.55: orden de las respuestas fijas de seguridad", () => {
   it("monóxido primero; números: pack verificado antes que la tabla fija", () => {
-    const i = (s: string) => CHAT.indexOf(s);
+    const i = (s: string) => at(CHAT, s);
     // Auditoría 2026-12-15: «let», porque la cara de pánico sin país
     // se compone después con la región elegida.
     expect(i("let coHit")).toBeGreaterThan(-1);
