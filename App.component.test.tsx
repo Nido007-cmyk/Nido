@@ -220,6 +220,7 @@ jest.mock("./src/models/ModelManager", () => ({
     requiredModelsPresent = async () => (mockState.verifiedReady ? mockState.verifiedReady : mockState.modelsReady);
     requiredModelsPresentBySize = async () => mockState.modelsReady;
     installBundled = (...args: unknown[]) => mockInstallBundled(...args);
+    statusOf = async () => ({ present: false });
   },
 }));
 jest.mock("./src/models/manifestTrust", () => ({
@@ -349,6 +350,7 @@ async function renderApp(lang: "en" | "es" | "pt" = "en") {
 }
 
 async function renderAppToWizard(lang: "en" | "es" | "pt" = "en") {
+  require("./src/services/bundledPacks").__forgetPlacedForTests();
   await renderApp(lang);
   // El arranque termina en el gate (desbloqueo mockeado: pasa) y sin
   // modelo el destino es el wizard de instalación requerida.

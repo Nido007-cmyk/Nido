@@ -24,6 +24,8 @@ import type { SentenceProvenance } from "./provenance";
 import { BGE_SMALL_EN_PROFILE, guideMinScore, type EmbeddingProfile } from "./embeddingProfile";
 import { buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
 import { isEmergencySituation } from "../routing/emergencyGate";
+import { isEncyclopediaChunk } from "./aboutness";
+import { guideOverArticle } from "./guideOverArticle";
 
 /**
  * Packs whose guides are shown word for word (both embedding variants),
@@ -442,8 +444,16 @@ export function pickGuideChunk(
   // como hasta ahora: la cercanía en su propia escala sigue
   // decidiendo entre clases, y la preferencia de idioma corre sobre
   // los cercanos del ganador, como siempre.
-  const globalBestChunk =
-    inScope.length > 0 ? inScope.reduce((a, b) => ((b.rawScore as number) > (a.rawScore as number) ? b : a)) : null;
+  const highest = (list: RetrievedChunk[]) =>
+    list.length > 0 ? list.reduce((a, b) => ((b.rawScore as number) > (a.rawScore as number) ? b : a)) : null;
+  // 2026-12-22: la enciclopedia que trae la app no estaba cuando se calibró
+  // esta regla, y vetaba a la guía de atragantamiento con su artículo. La
+  // regla se juzga sin ella; si un artículo se parece más que la guía, decide
+  // guideOverArticle.
+  const article = highest(inScope.filter(isEncyclopediaChunk));
+  const rivals = inScope.filter((c) => !isEncyclopediaChunk(c));
+  const globalBestChunk = highest(rivals);
+  const rivalBest = globalBestChunk ? (globalBestChunk.rawScore as number) : Number.NEGATIVE_INFINITY;
   const eligible = inScope.filter((c) => {
     if (!isLiteralGuideChunk(c.chunkId, route)) return false;
     if (isEssentialsChunk(c.chunkId)) {
@@ -453,8 +463,9 @@ export function pickGuideChunk(
       // mejor también es literal. Fuera de eso, no compite. (Con la
       // capa B, «el mejor» es el mejor de la competencia en curso.)
       if ((c.rawScore as number) < GUIDE_MIN_SCORE) return false;
+      if (article && (article.rawScore as number) > (c.rawScore as number) && !guideOverArticle(query, c, article, lang)) return false;
       if (c === globalBestChunk) return true;
-      return globalBestChunk !== null && isLiteralGuideChunk(globalBestChunk.chunkId, route) && globalBest - (c.rawScore as number) <= 0.03;
+      return globalBestChunk !== null && isLiteralGuideChunk(globalBestChunk.chunkId, route) && rivalBest - (c.rawScore as number) <= 0.03;
     }
     return (c.rawScore as number) >= guideMinScore(profile, opts?.query ?? "") && globalBest - (c.rawScore as number) <= profile.guidePickMargin;
   });

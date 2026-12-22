@@ -37,6 +37,7 @@ import { ThemeProvider } from "./src/ui/theme";
 import { AlertHost, Button, dismissAlerts, fontFace, useKit } from "./src/ui/kit";
 import { useDialogStyle } from "./src/ui/kit/dialogStyle";
 import { NidoIcon } from "./src/ui/components/icons/NidoIcon";
+import { ensureBundledPacks } from "./src/services/bundledPacks";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
 import { wipeInterrupted, recoverInterruptedWipe } from "./src/services/appReset";
@@ -287,48 +288,6 @@ function VaultLockScreen({
 }
 
 /**
- * 0.1.95: instala los packs que viajan en el APK (src/models/firstRunPacks.ts)
- * en la variante del modelo de búsqueda activo. Best-effort.
- */
-async function installFirstRunPacks(): Promise<void> {
-  try {
-    const { installBundledPacks, BUNDLED_PACK_ASSET_DIR, recordBundledPacksOutcome } = await import("./src/models/firstRunPacks");
-    // La parte pura de la elección de modelo de búsqueda: sin motores ni
-    // base de conocimiento en el arranque.
-    const { embeddingModelById, defaultEmbeddingIdForLanguage, packIdForEmbedding } = await import(
-      "./src/rag/packVariants"
-    );
-    const { getActiveModelId } = await import("./src/models/settings");
-    // El modelo que la persona ya usa; en una instalación nueva, el mismo
-    // que elegirá el asistente (SetupWizardScreen): multilingüe en español
-    // y portugués, bge en inglés.
-    const stored = await getActiveModelId("embedding").catch(() => null);
-    const embeddingId =
-      stored && embeddingModelById(stored) ? stored : defaultEmbeddingIdForLanguage(i18n.language);
-    const result = await installBundledPacks({
-      catalog: MODEL_CATALOG,
-      packIdFor: (baseId) => packIdForEmbedding(baseId, embeddingId),
-      install: (asset) => modelManager.installBundled(asset, BUNDLED_PACK_ASSET_DIR),
-    });
-    // Auditoría 0.1.146 (B-1): además del registro, el resultado queda
-    // para la pestaña de Emergencia, que avisa y sirve la tabla fija.
-    recordBundledPacksOutcome(result);
-    if (result.failed.length > 0) {
-      console.warn("[startup] packs del APK sin instalar:", JSON.stringify(result.failed));
-    }
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    console.warn("[startup] installFirstRunPacks:", error);
-    try {
-      const { recordBundledPacksOutcome } = await import("./src/models/firstRunPacks");
-      recordBundledPacksOutcome({ error });
-    } catch {
-      /* el propio módulo no cargó: la pestaña igual sirve la tabla fija sin pack */
-    }
-  }
-}
-
-/**
  * Mejora de la auditoría 0.1.146: re-hash rotatorio de UN archivo
  * instalado (src/models/modelReverify.ts), unos minutos después de
  * arrancar, solo si el teléfono está cargando y no hay una respuesta en
@@ -379,6 +338,11 @@ function AppContent() {
   const [modelsReady, setModelsReady] = useState(false);
   // Lo que mandó una computadora por el cable y todavía no se guarda (usbImport.ts).
   const [usbNote, setUsbNote] = useState<UsbNote | null>(null);
+  // En el asistente se elige idioma, y con él el buscador: al llegar al chat,
+  // las guías que trae la app van en su variante.
+  useEffect(() => {
+    if (screen === "chat") void ensureBundledPacks();
+  }, [screen]);
   // R13: si la recuperación de un wipe interrumpido falla, la app no entra
   // en estado normal: se muestra el error y la opción de reintentar.
   const [wipeError, setWipeError] = useState<string | null>(null);
@@ -543,7 +507,7 @@ function AppContent() {
       // emergencia) se instalan desde el APK, verificados contra el
       // catálogo recién comprobado. Sin red y sin modelo. Nunca bloquea
       // el arranque: si falla, la app sigue como en la 0.1.94.
-      await installFirstRunPacks();
+      await ensureBundledPacks();
       // Auditoría 0.1.146 (C-02): la pantalla de bloqueo ya no espera a
       // re-hashear los modelos. Decide con los tamaños; la verificación
       // de bytes corre detrás y la carga del modelo sigue fallando cerrado

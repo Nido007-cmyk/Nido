@@ -55,6 +55,7 @@ vi.mock("./packs", () => ({
   closeAllPacks: async () => W().log.push("closePacks"),
   prepareVectorIndexes: async () => W().log.push("prepareIndexes"),
 }));
+vi.mock("../services/bundledPacks", () => ({ ensureBundledPacks: async () => void W().log.push("guías del APK") }));
 vi.mock("./seedCorpus", () => ({ seedKnowledgeBaseIfEmpty: async () => void W().log.push("textos de la app") }));
 vi.mock("./reembed", () => ({
   reembedMissing: async () => W().log.push("reembed"),
@@ -136,6 +137,7 @@ describe("switchEmbeddingModel — order and recovery", () => {
       `reset:${e5().sha256.slice(0, 6)}`,
       `setActive:${MULTILINGUAL_EMBEDDING_ID}`,
       "closePacks",
+      "guías del APK",
       "prepareIndexes",
       // En segundo plano: primero los vectores que trae la app, después los de la persona.
       "textos de la app",
