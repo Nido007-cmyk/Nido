@@ -1,0 +1,14 @@
+[
+["airport", "Aeródromo Ñandú", " aerodromo nandu | ndu", 0.01, 0.012],
+["area", "Barrio Doble", " barrio doble", 0.0106, 0.00365],
+["area", "Barrio Norte", " barrio norte", 0.0105, 0.008],
+["area", "Villa Prueba", " villa prueba", 0.0072, 0.0095],
+["border", "Garita del Este", " garita del este", 0.002, 0.018],
+["food", "Tacos El Güero", " tacos el guero", 0.0061, 0.0081],
+["food", "Tacos El Güero", " tacos el guero", 0.0061, 0.015],
+["museum", "Museo de la Villa", " museo de la villa | village museum | casa del conde | palacio viejo", 0.003, 0.005],
+["park", "Parque Central", " parque central", 0.00775, 0.004],
+["school", "Escuela Prueba", " escuela prueba", 0.0105, 0.002],
+["shop", "No se dibuja", " no se dibuja", 0.005, 0.005],
+["water", "Lago Sintético", " lago sintetico", 0.00875, 0.0155]
+]

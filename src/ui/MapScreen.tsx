@@ -494,9 +494,15 @@ export function MapScreen({
   }, []);
   const mapCenter = useCallback(() => centerRef.current?.() ?? null, []);
   const warmStreets = useCallback(() => void pack?.router(), [pack]);
-  const searchStreets = useCallback(
-    async (query: string, near: GeoPoint | null, limit: number) => (await (await pack?.router())?.searchStreets(query, near, limit)) ?? [],
-    [pack]
+  const searchPack = useCallback(
+    async (query: string, near: GeoPoint | null, limit: number) => {
+      const [streets, named] = await Promise.all([
+        pack?.router().then((r) => r?.searchStreets(query, near, limit)),
+        pack?.named(query, (k) => t(`mapScreen.poi.${k}`), near),
+      ]);
+      return [...(named ?? []), ...(streets ?? [])];
+    },
+    [pack, t]
   );
   const pinName = t("mapScreen.search.pin");
   const goToPoint = useCallback((lat: number, lon: number) => goTo({ kind: "pin", name: pinName, lat, lon }), [goTo, pinName]);
@@ -727,12 +733,12 @@ export function MapScreen({
         {pack && (pack.meta.poiCount != null || pack.meta.graphVersion != null) ? (
           <DestinationCard
             places={places}
-            hasStreets={pack.meta.graphVersion != null}
+            hasIndex={pack.meta.graphVersion != null || pack.meta.namedCount != null}
             here={hereInMap}
             mapCenter={mapCenter}
             heading={heading}
             lang={lang}
-            searchStreets={searchStreets}
+            searchPack={searchPack}
             onTyping={warmStreets}
             onGo={goTo}
           />
