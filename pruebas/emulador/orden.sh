@@ -1,4 +1,4 @@
-# hoy2-123950
+# hoy3-124235
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,14 +158,18 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-D='/sdcard/Android/data/team.nido.app/files/usb-import'
-print('PANTALLA',textos(desde=0,hasta=1920,ancho=70)[:14]); print(sh('ls','-la',D)); print('estado',sh('cat',D+'/status.json')); print(sh('dumpsys','window')[:0])
-print(sh('sh','-c',"dumpsys activity activities | grep -m2 -i resumed"))
-toca('Allow',calla=True); time.sleep(8); print('TRAS PERMITIR',textos(desde=0,hasta=1920,ancho=70)[:14]); print(sh('ls',D))
-sh('input','keyevent','KEYCODE_HOME'); time.sleep(2); sh('monkey','-p','team.nido.app','-c','android.intent.category.LAUNCHER','1'); 
-for i in range(8):
-    time.sleep(5); print(i,textos(desde=0,hasta=1920,ancho=60)[:6],sh('cat',D+'/status.json')[:150])
+toca('Empezar',calla=True); time.sleep(3)
+for b in ('Saltar','Omitir'):
+    if toca(b,calla=True): break
+time.sleep(2)
+for q in ('¿Por qué el cielo es azul?','why do cats purr?'): di(q,tope=60,ancho=420)
+def ve(): return ' '.join(textos(desde=0,hasta=1920,ancho=200))
+print(sh('am','start','-a','android.intent.action.SEND','-t','text/plain','--es','android.intent.extra.TEXT','TEXTOCOMPARTIDO','-n','team.nido.app/.MainActivity')[-200:]); time.sleep(8)
+print('1 compartido en pantalla:','TEXTOCOMPARTIDO' in ve(),'| caja:',caja())
+sh('input','keyevent','KEYCODE_HOME'); time.sleep(4); sh('am','kill','team.nido.app'); time.sleep(2); print('proceso tras matar:',repr(sh('pidof','team.nido.app')))
+sh('input','keyevent','KEYCODE_APP_SWITCH'); time.sleep(4); print('recientes:',ve()[:120]); pulsa(600,900,14)
+v=ve(); print('2 desde Recientes, ¿vuelve a entrar?:','TEXTOCOMPARTIDO' in v,'|',v[:260])
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 150 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hoy2-123950')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 170 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hoy3-124235')" 2>&1 | tail -3
