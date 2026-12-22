@@ -359,7 +359,7 @@ export function choicesFor({ app, language, ram, names }) {
       .filter((a) => !app.BUNDLED_PACK_BASE_IDS.includes(a.id.replace(/-e5$/, "")))
       .map((a) => one("corpus", a, true)),
     ...of("map").map((a) => one("map", a)),
-    ...of("speech").map((a) => one("extra", a, true)),
+    ...of("speech").map((a) => one("extra", a, a.id === "whisper-base")), // el preciso, solo si se pide
     ...of("tts").map((a) => ({ ...one("extra", a), name: t.voice, assets: voice ? [a, voice] : [a] })),
     ...of("projector").map((a) => {
       const eyes = shown.find((m) => m.id === a.projectorFor);
