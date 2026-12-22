@@ -1,14 +1,54 @@
-Wikipedia:Vital articles/Level/3 999
-vitales añadidos: 504
-desambiguación: Hollywood
-sin artículo: Hugo Sánchez (footballer, born 1958)
-desambiguación: Dialysis
-desambiguación: Flan
-desambiguación: Prickly pear
-desambiguación: Seal
-desambiguación: Marigold
-desambiguación: Daisy
-desambiguación: Nuclear energy
-desambiguación: Drone
-desambiguación: Interest
-sin artículo: Fiestas de San Fermín
+desambiguación: San Fermín
+es: texto corto: Desembarco de Normandia (0)
+es: texto corto: Enfermedad por reflujo gastroesofágico (0)
+es: texto corto: Autismo (0)
+es: texto corto: Discapacidad auditiva (0)
+es: texto corto: Electrocardiografía (0)
+es: texto corto: Vainilla (0)
+es: texto corto: Trigo (0)
+es: texto corto: Zanahoria (0)
+es: texto corto: Pimiento morrón (0)
+es: texto corto: Azafrán (0)
+es: texto corto: Guayaba (0)
+es: texto corto: Perro (0)
+es: texto corto: Conejo (0)
+es: texto corto: Elefante (0)
+es: texto corto: Ballenas (0)
+es: texto corto: Delfín (0)
+es: texto corto: Gaviotas (0)
+es: texto corto: Salmon (0)
+es: texto corto: Medusa (animal) (0)
+es: texto corto: Lumbricina (0)
+es: texto corto: Cambio climático global (0)
+es: texto corto: Linux (0)
+es: texto corto: Cámara óptica (0)
+es: texto corto: Ciudadanía (0)
+es: texto corto: Enseñante (0)
+es: texto corto: Naipes (0)
+es: texto corto: Tiro penal (fútbol) (0)
+es: texto corto: Batería de cocina (81)
+es: texto corto: Niño (0)
+es: texto corto: Humano (0)
+es: texto corto: Historia moderna (0)
+es: 2898 artículos de 2973, 2.80 MB
+en: texto corto: Chilaquiles (83)
+en: texto corto: Screwdriver (68)
+en: 2971 artículos de 2973, 3.33 MB
+pt: texto corto: Naiarite (78)
+pt: texto corto: El Cid (0)
+pt: texto corto: Otite (0)
+pt: texto corto: Doença de refluxo gastroesofágico (0)
+pt: texto corto: Autismo (0)
+pt: texto corto: Açafrão (0)
+pt: texto corto: Desjejum (81)
+pt: texto corto: Tatu (animal) (0)
+pt: texto corto: Camomila (27)
+pt: texto corto: Decaimento radioativo (0)
+pt: texto corto: Peso mexicano (53)
+pt: texto corto: Conta-poupança (84)
+pt: texto corto: Previdência social (0)
+pt: texto corto: Grupo Banco Mundial (0)
+pt: texto corto: Tomatina (0)
+pt: texto corto: Carta de baralho (0)
+pt: texto corto: Gestão (0)
+pt: 2888 artículos de 2973, 2.73 MB
