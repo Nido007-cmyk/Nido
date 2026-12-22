@@ -22,7 +22,7 @@ import {
   utf8Encode,
   HANDSHAKE_NONCE_BYTES,
 } from "./crypto";
-import { V5Ratchet, type ChainStatus, V5_HE_MARKER, V5_MARKER, type V5Offer } from "./ratchet";
+import { V5Ratchet, type ChainKeys, type ChainStatus, NO_CHAIN, V5_HE_MARKER, V5_MARKER, type V5Offer } from "./ratchet";
 
 export const PROTOCOL_VERSION = 2;
 
@@ -347,7 +347,7 @@ export class P2PSession {
   /** ¿Este lado tiene v5 activado (interruptor)? Lo fija el messenger. */
   private v5Enabled = false;
   /** Claves de conexiones anteriores con este contacto (ver ratchet.ts). */
-  private v5Chains: readonly Uint8Array[] = [];
+  private v5Chains: ChainKeys = NO_CHAIN;
   /** H: v5 acaba de arrancar y conviene mandar un frame para que L arranque. */
   private v5KickoffPending = false;
   /**
@@ -425,7 +425,7 @@ export class P2PSession {
    * Activa (o no) v5 para esta sesión. Solo tiene efecto si el peer también
    * lo tiene: si no, la sesión sigue en modo clásico como siempre.
    */
-  enableV5(on: boolean, chains: readonly Uint8Array[] = []): void {
+  enableV5(on: boolean, chains: ChainKeys = NO_CHAIN): void {
     this.v5Enabled = on;
     this.v5Chains = chains;
   }
@@ -435,8 +435,8 @@ export class P2PSession {
     return this.v5?.chain ?? null;
   }
 
-  /** Claves para la próxima conexión (una sola vez). */
-  takeNextV5Chains(): Uint8Array[] | null {
+  /** Claves para la próxima conexión (ver V5Ratchet.takeNextChains). */
+  takeNextV5Chains(): ChainKeys | null {
     return this.v5?.takeNextChains() ?? null;
   }
 
