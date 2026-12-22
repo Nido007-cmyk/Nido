@@ -36,7 +36,7 @@ import {
 import { encodePairingPayload } from "./pairing";
 import { getContactDisappear, hasV5ChainAlert, loadV5Chains, setContactBlocked, setContactVerified } from "./store";
 import { resetInboundQuotaForTests, setInboundQuotaLimitsForTests } from "./inboundQuota";
-import { V5Ratchet, chainId } from "./ratchet";
+import { NO_CHAIN, V5Ratchet, chainId, type ChainKeys } from "./ratchet";
 import { resetFeatureFlagsForTests, setFeatureEnabled } from "../config/featureFlags";
 
 beforeEach(() => {
@@ -150,28 +150,32 @@ describe("cadena entre conexiones (resistencia cuántica de la autenticación)",
   const HIGH = "22".repeat(32);
   const enc = (t: string) => new TextEncoder().encode(t);
   /** Una conexión v5 entera; `reply` = ¿le llega a H la respuesta de L? */
-  function connect(lo: Uint8Array[], hi: Uint8Array[], reply = true) {
+  function connect(lo: ChainKeys, hi: ChainKeys, reply = true) {
     const sk = randomNonce(32);
     const { ratchet: L, offer } = V5Ratchet.createOffer(sk, LOW, HIGH, lo);
     const H = V5Ratchet.acceptOffer(sk, LOW, HIGH, JSON.parse(JSON.stringify(offer)), hi)!;
     expect(new TextDecoder().decode(L.open(H.seal(enc("hola")))!)).toBe("hola");
-    if (reply) expect(new TextDecoder().decode(H.open(L.seal(enc("qué tal")))!)).toBe("qué tal");
-    return { L, H, offer, lo: L.takeNextChains(), hi: H.takeNextChains(), chain: [L.chain, H.chain] };
+    const early = L.takeNextChains();
+    if (reply) {
+      expect(new TextDecoder().decode(H.open(L.seal(enc("qué tal")))!)).toBe("qué tal");
+      expect(new TextDecoder().decode(L.open(H.seal(enc("bien")))!)).toBe("bien");
+    }
+    return { L, H, offer, lo: L.takeNextChains() ?? early, hi: H.takeNextChains(), chain: [L.chain, H.chain] };
   }
 
   it("la primera deja la misma clave en los dos y la segunda la usa", () => {
-    const a = connect([], []);
+    const a = connect(NO_CHAIN, NO_CHAIN);
     expect(a.chain).toEqual(["none", "none"]);
     expect(a.offer.pc).toBeUndefined();
     expect(a.lo).toEqual(a.hi);
     const b = connect(a.lo!, a.hi!);
     expect(b.chain).toEqual(["matched", "matched"]);
-    expect(b.lo![0]).not.toEqual(a.lo![0]);
-    expect(b.offer.pc).toEqual([chainId(a.lo![0], LOW, HIGH)]);
+    expect(b.lo!.keys[0]).not.toEqual(a.lo!.keys[0]);
+    expect(b.offer.pc).toEqual([chainId(a.lo!.keys[0], LOW, HIGH)]);
   });
 
   it("un corte que solo dejó guardar a un lado no rompe la siguiente", () => {
-    const a = connect([], []);
+    const a = connect(NO_CHAIN, NO_CHAIN);
     const b = connect(a.lo!, a.hi!, false);
     expect(b.hi).toBeNull(); // H no oyó a L: conserva la anterior
     const c = connect(b.lo!, a.hi!);
@@ -180,14 +184,55 @@ describe("cadena entre conexiones (resistencia cuántica de la autenticación)",
     expect(d.chain).toEqual(["matched", "matched"]);
   });
 
+  it("si la PRIMERA conexión muere antes de que H oiga a L, la siguiente no acusa a nadie", () => {
+    const a = connect(NO_CHAIN, NO_CHAIN, false);
+    expect(a.lo?.firm).toBe(false);
+    expect(a.hi).toBeNull();
+    const b = connect(a.lo!, NO_CHAIN);
+    expect(b.chain).toEqual(["none", "none"]);
+    expect(b.lo?.firm).toBe(true);
+  });
+
+  it("caos: con pérdidas, desorden, repeticiones y frames alterados, ni una falsa alarma ni una falsificación", () => {
+    const rnd = (n: number) => Math.floor(Math.random() * n);
+    for (let pair = 0; pair < 40; pair++) {
+      let lo = NO_CHAIN;
+      let hi = NO_CHAIN;
+      for (let c = 0; c < 6; c++) {
+        const sk = randomNonce(32);
+        const { ratchet: L, offer } = V5Ratchet.createOffer(sk, LOW, HIGH, lo);
+        const H = V5Ratchet.acceptOffer(sk, LOW, HIGH, JSON.parse(JSON.stringify(offer)), hi)!;
+        const wire: { to: V5Ratchet; f: Uint8Array }[] = [];
+        for (let i = rnd(20); i > 0; i--) {
+          const from = rnd(2) ? H : L;
+          const to = from === H ? L : H;
+          if (from.canSend) wire.push({ to, f: from.seal(enc(`${i}`)) });
+          if (!wire.length) continue;
+          const m = wire[rnd(wire.length)];
+          const luck = rnd(6);
+          if (luck === 0) {
+            const bad = m.f.slice();
+            bad[rnd(bad.length)] ^= 1 << rnd(8);
+            expect(m.to.open(bad)).toBeNull();
+          } else if (luck > 1) {
+            m.to.open(m.f);
+          }
+          lo = L.takeNextChains() ?? lo;
+          hi = H.takeNextChains() ?? hi;
+        }
+        expect([L.chain, H.chain]).not.toContain("missing");
+      }
+    }
+  });
+
   it("quien rompió X25519 y Ed25519 no tiene la clave: se ve en los dos papeles", () => {
-    const a = connect([], []);
-    expect(connect(a.lo!, []).chain[0]).toBe("missing"); // el impostor hace de H
-    expect(connect([], a.hi!).chain[1]).toBe("missing"); // el impostor hace de L
+    const a = connect(NO_CHAIN, NO_CHAIN);
+    expect(connect(a.lo!, NO_CHAIN).chain[0]).toBe("missing"); // el impostor hace de H
+    expect(connect(NO_CHAIN, a.hi!).chain[1]).toBe("missing"); // el impostor hace de L
     // Copiar el id que se ve en la oferta no sirve sin la clave.
     const sk = randomNonce(32);
-    const { ratchet: L, offer } = V5Ratchet.createOffer(sk, LOW, HIGH, [randomNonce(32)]);
-    const H = V5Ratchet.acceptOffer(sk, LOW, HIGH, { ...offer, pc: [chainId(a.hi![0], LOW, HIGH)] }, a.hi!)!;
+    const { ratchet: L, offer } = V5Ratchet.createOffer(sk, LOW, HIGH, { keys: [randomNonce(32)], firm: true });
+    const H = V5Ratchet.acceptOffer(sk, LOW, HIGH, { ...offer, pc: [chainId(a.hi!.keys[0], LOW, HIGH)] }, a.hi!)!;
     expect(L.open(H.seal(enc("x")))).toBeNull();
   });
 
@@ -195,7 +240,7 @@ describe("cadena entre conexiones (resistencia cuántica de la autenticación)",
     const s = await setup();
     const { saveV5Chains } = await import("./store");
     await setContactVerified(s.peerPk, true);
-    const k = [randomNonce(32), randomNonce(32)];
+    const k = { keys: [randomNonce(32), randomNonce(32)], firm: false };
     await saveV5Chains(s.peerPk, k, false);
     expect((await loadV5Chains()).get(s.peerPk)).toEqual(k);
     expect(await hasV5ChainAlert(s.peerPk)).toBe(false);

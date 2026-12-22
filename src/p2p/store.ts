@@ -11,6 +11,7 @@
  * identidad, contactos emparejados y mensajes (bandeja de entrada/salida).
  */
 
+import type { ChainKeys } from "./ratchet";
 import { DEFAULT_P2P_NAME } from "./defaultNames";
 import { getMemoryDb, getMemoryDbEpoch, writeMemoryTransaction } from "../agent/memory/memoryStore";
 import {
@@ -2297,16 +2298,18 @@ export async function isContactConfirmV2(pkHex: string): Promise<boolean> {
 }
 
 /** Claves de la cadena v5 de todos los contactos vivos (una lectura al activar el enlace). */
-export async function loadV5Chains(): Promise<Map<string, Uint8Array[]>> {
+export async function loadV5Chains(): Promise<Map<string, ChainKeys>> {
   await migrate();
   const db = await getMemoryDb();
   const rows = await db.getAllAsync<{ pk_hex: string; v5_chain?: string | null }>(
     "SELECT pk_hex, v5_chain FROM p2p_contacts WHERE superseded_by IS NULL AND v5_chain IS NOT NULL",
   );
-  const out = new Map<string, Uint8Array[]>();
+  const out = new Map<string, ChainKeys>();
   for (const r of rows) {
-    const chains = String(r.v5_chain ?? "").split(",").filter((h) => /^[0-9a-f]{64}$/.test(h)).map(fromHex);
-    if (chains.length) out.set(r.pk_hex.toLowerCase(), chains);
+    // «~» delante: aún no consta que el contacto también las tenga.
+    const raw = String(r.v5_chain ?? "");
+    const keys = raw.replace(/^~/, "").split(",").filter((h) => /^[0-9a-f]{64}$/.test(h)).map(fromHex);
+    if (keys.length) out.set(r.pk_hex.toLowerCase(), { keys, firm: !raw.startsWith("~") });
   }
   return out;
 }
@@ -2315,8 +2318,8 @@ export async function loadV5Chains(): Promise<Map<string, Uint8Array[]>> {
  * Guarda las claves para la próxima conexión. `broken`: el contacto no tenía
  * la anterior; deja de constar como verificado hasta volver a comparar.
  */
-export async function saveV5Chains(pkHex: string, chains: readonly Uint8Array[], broken: boolean): Promise<void> {
-  const value = chains.map((c) => toHex(c)).join(",");
+export async function saveV5Chains(pkHex: string, chains: ChainKeys, broken: boolean): Promise<void> {
+  const value = (chains.firm ? "" : "~") + chains.keys.map((c) => toHex(c)).join(",");
   await writeMemoryTransaction(async (db) => {
     await migrateOn(db);
     await db.runAsync("UPDATE p2p_contacts SET v5_chain = ? WHERE pk_hex = ? AND superseded_by IS NULL", [value, pkHex.toLowerCase()]);
