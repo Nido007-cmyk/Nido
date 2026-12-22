@@ -20,7 +20,8 @@ const nativeFake = vi.hoisted(() => {
     removed,
     isAvailable: async () => true,
     engineState: async () => "on_device",
-    startListening: vi.fn(async () => {}),
+    installedLanguages: vi.fn(async (): Promise<string[] | null> => null),
+    startListening: vi.fn(async (_onDeviceOnly: boolean, _language: string | null, _systemService: boolean) => {}),
     stopListening: vi.fn(async () => {}),
     addListener(name: string, listener: Listener) {
       if (!listeners.has(name)) listeners.set(name, new Set());
@@ -53,8 +54,10 @@ vi.mock("./micPermission", () => ({ ensureMicPermission: async () => mic.result 
 vi.mock("expo-modules-core", () => ({
   requireOptionalNativeModule: () => nativeFake,
 }));
+const app = vi.hoisted(() => ({ language: "es", onDeviceOnly: true }));
+vi.mock("../i18n", () => ({ default: { get language() { return app.language; } } }));
 vi.mock("../models/settings", () => ({
-  getVoiceOnDeviceOnly: async () => true,
+  getVoiceOnDeviceOnly: async () => app.onDeviceOnly,
   getWhisperFailures: async () => null,
   setWhisperFailures: async () => {},
 }));
@@ -221,5 +224,50 @@ describe("arranque rechazado del reconocedor (pasada como usuario, 2026-12-16)",
     const events: VoiceEvent[] = [];
     expect(await startListening((e) => events.push(e))).toBeNull();
     expect(events).toContainEqual(expect.objectContaining({ type: "error", code: "E_START_FAILED", message: "busy" }));
+  });
+});
+
+describe("el reconocedor del teléfono escucha en el idioma de NIDO (0.1.157)", () => {
+  afterEach(() => {
+    app.language = "es";
+    app.onDeviceOnly = true;
+    nativeFake.installedLanguages.mockImplementation(async () => null);
+  });
+
+  it("pide la variante descargada de ese idioma, no la del teléfono", async () => {
+    app.language = "pt";
+    nativeFake.installedLanguages.mockImplementation(async () => ["en-US", "pt-BR"]);
+    const { p } = await begin();
+    expect(nativeFake.startListening).toHaveBeenCalledWith(true, "pt-BR", false);
+    nativeFake.emit("onResults", { text: "olá" });
+    await expect(p).resolves.toBe("olá");
+  });
+
+  it("si no la tiene, lo dice con su código y no abre el micrófono", async () => {
+    nativeFake.installedLanguages.mockImplementation(async () => ["en-US"]);
+    const events: VoiceEvent[] = [];
+    await expect(startListening((e) => events.push(e))).resolves.toBeNull();
+    expect(events).toEqual([expect.objectContaining({ type: "error", code: "E_LANGUAGE_NOT_INSTALLED" })]);
+    expect(nativeFake.startListening).not.toHaveBeenCalled();
+    expect(nativeFake.listenerCount()).toBe(0);
+  });
+
+  it("si no la tiene y la persona permite el servicio del sistema, escucha con él", async () => {
+    app.onDeviceOnly = false;
+    nativeFake.installedLanguages.mockImplementation(async () => ["en-US"]);
+    const { p } = await begin();
+    expect(nativeFake.startListening).toHaveBeenCalledWith(false, expect.stringMatching(/^es-/), true);
+    nativeFake.emit("onResults", { text: "hola" });
+    await expect(p).resolves.toBe("hola");
+  });
+
+  it("si Android no contesta qué tiene, se intenta igual", async () => {
+    nativeFake.installedLanguages.mockImplementation(async () => {
+      throw new Error("sin respuesta");
+    });
+    const { p } = await begin();
+    expect(nativeFake.startListening).toHaveBeenCalledWith(true, expect.stringMatching(/^es-/), false);
+    nativeFake.emit("onResults", { text: "hola" });
+    await expect(p).resolves.toBe("hola");
   });
 });

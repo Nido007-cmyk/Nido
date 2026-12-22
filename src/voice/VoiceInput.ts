@@ -7,6 +7,7 @@
 import { requireOptionalNativeModule, EventSubscription } from "expo-modules-core";
 import { getVoiceOnDeviceOnly } from "../models/settings";
 import { ensureMicPermission } from "./micPermission";
+import { chooseSpeechLanguage, LANGUAGE_NOT_INSTALLED, type SpeechLanguage } from "./speechLanguage";
 import { parseEngineState, voiceAvailability, type VoiceAvailability, type VoiceEngineState } from "./voicePolicy";
 
 export type VoiceEvent =
@@ -31,7 +32,9 @@ export type VoiceEvent =
 interface VoiceInputNativeModule {
   isAvailable(): Promise<boolean>;
   engineState(): Promise<string>;
-  startListening(onDeviceOnly: boolean): Promise<void>;
+  startListening(onDeviceOnly: boolean, language: string | null, systemService: boolean): Promise<void>;
+  /** 0.1.157: idiomas descargados del reconocedor del teléfono; null si Android no lo dice (anterior al 13). */
+  installedLanguages?(): Promise<string[] | null>;
   stopListening(): Promise<void>;
   /** 0.1.125: grabación WAV 16 kHz mono para Whisper (solo en el teléfono). */
   startRecording?(path: string, maxMs: number): Promise<void>;
@@ -470,6 +473,15 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
   });
 }
 
+/** La variante del idioma de NIDO que el reconocedor de este teléfono puede escuchar. */
+async function listeningLanguage(): Promise<SpeechLanguage> {
+  const [installed, { default: i18n }] = await Promise.all([
+    Promise.resolve(VoiceInputNative?.installedLanguages?.() ?? null).catch(() => null), // silencio-justificado: sin saber qué hay descargado se pide la variante preferida y, si falta, Android lo dice con su error
+    import("../i18n"),
+  ]);
+  return chooseSpeechLanguage(i18n.language, Intl.DateTimeFormat().resolvedOptions().locale, installed);
+}
+
 function listenWithAndroid(onEvent: ((event: VoiceEvent) => void) | undefined, opts: ListenOptions = {}): Promise<string | null> {
   if (!VoiceInputNative) return Promise.resolve(null);
 
@@ -515,7 +527,12 @@ function listenWithAndroid(onEvent: ((event: VoiceEvent) => void) | undefined, o
       .catch(() => true)
       .then(async (onDeviceOnly) => {
         if (cancelPending) return finish(null);
-        await VoiceInputNative.startListening(onDeviceOnly);
+        const language = await listeningLanguage();
+        if (cancelPending) return finish(null);
+        if (language.missing && onDeviceOnly) {
+          throw Object.assign(new Error(`On-device recognizer has no ${language.tag}`), { code: LANGUAGE_NOT_INSTALLED });
+        }
+        await VoiceInputNative.startListening(onDeviceOnly, language.tag, language.missing);
         // Cortada mientras el reconocedor arrancaba: el «parar» de
         // cancelListening llegó antes de que hubiera nada que parar.
         if (cancelPending) {
