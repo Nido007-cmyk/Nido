@@ -12,6 +12,7 @@ import { recordRamRejection } from "../inference/telemetry";
 import { assertTrustedModelFileByName } from "../models/modelTrust";
 import { withStage } from "../utils/stageError";
 import { MODEL_CATALOG } from "../models/manifest";
+import { EMBED_MAX_TOKENS, EMBED_WINDOW, fitToWindow } from "./embedWindow";
 import { BGE_SMALL_EN_PROFILE, embeddingProfileForSha, type EmbeddingProfile } from "./embeddingProfile";
 
 /**
@@ -118,7 +119,7 @@ export class EmbeddingEngine {
       initLlama({
         model: modelPath,
         embedding: true,
-        n_ctx: 512,
+        n_ctx: EMBED_WINDOW,
         n_threads: 2,
       })
     );
@@ -241,9 +242,10 @@ export class EmbeddingEngine {
   }
 
   private async embedNow(text: string): Promise<Float32Array> {
-    if (!this.context) throw new Error("EmbeddingEngine: model not loaded");
+    const context = this.context;
+    if (!context) throw new Error("EmbeddingEngine: model not loaded");
     try {
-      const result = await this.context.embedding(text);
+      const result = await context.embedding(await fitToWindow(text, (t) => this.countTokens(context, t)));
       // Uso consumado: renueva la marca (0.1.84, ver lastUsedAt).
       this.touchUsed();
       return Float32Array.from(result.embedding);
@@ -261,6 +263,20 @@ export class EmbeddingEngine {
       }
       throw e;
     }
+  }
+
+  private async countTokens(context: LlamaContext, text: string): Promise<number> {
+    return (await context.tokenize(text)).tokens.length;
+  }
+
+  /** ¿Cabe entero? (con el prefijo del modelo). Lo pregunta reembed.ts para rehacer los vectores mal calculados. */
+  passageFits(text: string): Promise<boolean> {
+    return this.ensureLoaded().then(() =>
+      this.enqueue(async () => {
+        if (!this.context) throw new Error("EmbeddingEngine: model not loaded");
+        return (await this.countTokens(this.context, this.profile.passagePrefix + text)) <= EMBED_MAX_TOKENS;
+      }),
+    );
   }
 
   unload(): Promise<void> {

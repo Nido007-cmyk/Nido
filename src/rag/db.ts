@@ -826,6 +826,71 @@ export async function insertChunk(
   vectorEpoch += 1;
 }
 
+/** Qué vectores de los que trae la app están puestos: «modelo:versión de los archivos» (seedCorpus.ts). */
+export const SHIPPED_VECTORS_KEY = "shipped_vectors";
+
+export interface SeedRow {
+  chunkId: string;
+  title: string;
+  body: string;
+  source?: string;
+  /** El vector que trae la app, en int8 (el lector distingue cada fila por su tamaño), o null: lo pondrá reembed.ts. */
+  vector: Uint8Array | null;
+}
+
+const marks = (rows: number, columns: number) => Array(rows).fill(`(${Array(columns).fill("?").join(",")})`).join(",");
+
+/** El sello del modelo, dentro de la transacción: un vector solo entra en la base de su modelo. */
+async function stampedFor(txn: SecureDbHandle, modelSha256: string | null): Promise<boolean> {
+  const stamp = await txn.getFirstAsync<{ value: string }>("SELECT value FROM meta WHERE key = 'embedding_model_sha256';");
+  return modelSha256 !== null && stamp?.value === modelSha256;
+}
+
+/** Un lote de textos del corpus que faltaban, con su vector si la app lo trae. Una transacción. */
+export async function insertSeedChunks(rows: readonly SeedRow[], modelSha256: string | null, opts?: WriteOptions): Promise<void> {
+  if (rows.length === 0) return;
+  await writeTransaction(async (txn) => {
+    await txn.runAsync(
+      `INSERT OR REPLACE INTO chunks (chunk_id, doc_id, title, body, source, collection_id) VALUES ${marks(rows.length, 6)}`,
+      rows.flatMap((r) => [r.chunkId, r.chunkId, r.title, r.body, r.source ?? null, null])
+    );
+    await txn.runAsync(
+      `INSERT INTO chunks_fts (chunk_id, doc_id, title, body) VALUES ${marks(rows.length, 4)}`,
+      rows.flatMap((r) => [r.chunkId, r.chunkId, r.title, r.body])
+    );
+    const known = rows.filter((r) => r.vector !== null);
+    if (known.length > 0 && (await stampedFor(txn, modelSha256))) {
+      await txn.runAsync(
+        `INSERT OR REPLACE INTO chunk_embeddings (chunk_id, embedding, dim) VALUES ${marks(known.length, 3)}`,
+        known.flatMap((r) => [r.chunkId, r.vector!, r.vector!.length])
+      );
+    }
+  }, opts);
+  vectorEpoch += 1;
+}
+
+/**
+ * Pone el vector que trae la app en textos ya guardados, solo si el texto es
+ * EXACTAMENTE el que se calculó. Los que la app no trae pierden el suyo: se
+ * vuelven a calcular en segundo plano.
+ */
+export async function replaceSeedVectors(rows: readonly SeedRow[], modelSha256: string | null, opts?: WriteOptions): Promise<void> {
+  if (rows.length === 0) return;
+  await writeTransaction(async (txn) => {
+    if (!(await stampedFor(txn, modelSha256))) return;
+    for (const r of rows) {
+      await txn.runAsync(`DELETE FROM chunk_embeddings WHERE chunk_id = ?`, [r.chunkId]);
+      if (!r.vector) continue;
+      await txn.runAsync(
+        `INSERT INTO chunk_embeddings (chunk_id, embedding, dim)
+         SELECT chunk_id, ?, ? FROM chunks WHERE chunk_id = ? AND title = ? AND body = ? AND collection_id IS NULL`,
+        [r.vector, r.vector.length, r.chunkId, r.title, r.body]
+      );
+    }
+  }, opts);
+  vectorEpoch += 1;
+}
+
 /**
  * Borra filas del corpus incluido/descargado (sin collection_id) por id.
  * Lo usa seedCorpus para limpiar el índice de un paquete que el usuario
@@ -905,6 +970,7 @@ export async function resetEmbeddingsForModel(sha256: string, opts?: WriteOption
   await writeTransaction(async (txn) => {
     await txn.runAsync(`DELETE FROM chunk_embeddings`);
     await txn.runAsync("INSERT OR REPLACE INTO meta (key, value) VALUES ('embedding_model_sha256', ?);", [sha256]);
+    await txn.runAsync("DELETE FROM meta WHERE key = ?;", [SHIPPED_VECTORS_KEY]);
   }, opts);
   // ESC-M1: el cambio de modelo vacía la tabla: la época de contenido
   // avanza al resolver, y ninguna puntuación vieja se sirve después.
@@ -916,6 +982,31 @@ export async function getEmbeddingStamp(): Promise<string | null> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ value: string }>("SELECT value FROM meta WHERE key = 'embedding_model_sha256';");
   return row?.value ?? null;
+}
+
+/** Trozos importados con vector y más de `minChars` caracteres, por orden de id a partir de `after`. */
+export async function listLongChunksWithVector(
+  minChars: number,
+  after: string,
+  limit: number
+): Promise<Array<{ chunkId: string; title: string; body: string }>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ chunk_id: string; title: string | null; body: string }>(
+    `SELECT c.chunk_id, c.title, c.body FROM chunks c JOIN chunk_embeddings e ON e.chunk_id = c.chunk_id
+     WHERE c.collection_id IS NOT NULL AND length(coalesce(c.title, '')) + length(c.body) > ? AND c.chunk_id > ?
+     ORDER BY c.chunk_id LIMIT ?`,
+    [minChars, after, limit]
+  );
+  return rows.map((r) => ({ chunkId: r.chunk_id, title: r.title ?? "", body: r.body }));
+}
+
+/** Quita vectores que no valen: reembed.ts los vuelve a calcular. El texto no se toca. */
+export async function deleteChunkVectors(ids: readonly string[], opts?: WriteOptions): Promise<void> {
+  if (ids.length === 0) return;
+  await writeTransaction(async (txn) => {
+    await txn.runAsync(`DELETE FROM chunk_embeddings WHERE chunk_id IN (${ids.map(() => "?").join(",")})`, [...ids]);
+  }, opts);
+  vectorEpoch += 1;
 }
 
 /** Chunks with no vector yet (new model, or indexed while embeddings were unavailable). */
