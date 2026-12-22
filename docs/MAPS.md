@@ -193,10 +193,12 @@ and the time, once: if the message waits in the queue, whoever reads it
 knows how old it is. With an out-of-date position it waits for the GPS.
 
 The builder is reproducible: the same extract, parameters and Pillow
-version give the same bytes. `scripts/check-map-pack-builder.py` (in CI)
-builds the synthetic area in `scripts/fixtures/map-pack/` (invented data,
-not OpenStreetMap) twice and compares, and `src/maps/builderMetadata.test.ts`
-runs the builder's metadata through the app's own validator.
+version give the same bytes, drawn by one process or by several (`--jobs`,
+every core by default). `scripts/check-map-pack-builder.py` (in CI) builds
+the synthetic area in `scripts/fixtures/map-pack/` (invented data, not
+OpenStreetMap) both ways and compares, and
+`src/maps/builderMetadata.test.ts` runs the builder's metadata through the
+app's own validator.
 
 ## OpenStreetMap and the ODbL
 

@@ -4,7 +4,8 @@
 Mapas sin red (2026-12-16). Construye dos veces el pack de la zona
 sintética de scripts/fixtures/map-pack (datos inventados, no de
 OpenStreetMap) y exige:
-  * que las dos construcciones den los mismos bytes (reproducible);
+  * que las dos construcciones den los mismos bytes (reproducible), una
+    dibujada con un proceso y la otra repartida entre cuatro;
   * que la metadata sea la que la app acepta (mismas reglas que
     src/maps/mapPackMeta.ts, cuyas constantes se leen del propio archivo)
     y coincida con scripts/fixtures/map-pack/expected-metadata.json, que
@@ -73,8 +74,8 @@ def ts_const(name: str) -> str:
     return m.group(1).strip('"')
 
 
-def build(out: str) -> dict:
-    res = subprocess.run([sys.executable, BUILDER, *ARGS, "--output", out], capture_output=True, text=True)
+def build(out: str, jobs: int) -> dict:
+    res = subprocess.run([sys.executable, BUILDER, *ARGS, "--jobs", str(jobs), "--output", out], capture_output=True, text=True)
     if res.returncode != 0:
         sys.exit(f"check-map-pack-builder: el constructor falló\n{res.stderr}")
     return json.loads(res.stdout)
@@ -377,7 +378,8 @@ def project(lon: float, lat: float) -> tuple[float, float]:
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         a, b = os.path.join(tmp, "a.mbtiles"), os.path.join(tmp, "b.mbtiles")
-        sa, sb = build(a), build(b)
+        # Una con un solo proceso y otra repartida: tienen que ser el mismo fichero.
+        sa, sb = build(a, 1), build(b, 4)
         check_west_bbox(tmp)
         check_coastline(tmp)
         check_label_collisions()
