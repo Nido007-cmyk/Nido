@@ -1,4 +1,4 @@
-# v2-070746
+# v3-070846
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -191,17 +191,15 @@ FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 R=lambda c,t=60: subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t)
-print(R('pactl info | head -12; echo $XDG_RUNTIME_DIR; ls -la /run/user/$(id -u)/pulse ~/.config/pulse 2>&1 | head; ldconfig -p | grep pulse; ls $ANDROID_HOME/emulator/lib64 | grep -i "pulse\|asound" ').stdout)
+print(R('sudo apt-get install -y -q libasound2-plugins libasound2t64 alsa-utils > /dev/null 2>&1; aplay -L | head -12; $ANDROID_HOME/emulator/emulator -version | head -2; $ANDROID_HOME/emulator/emulator -help-audio | head -20; ldd $ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless | grep -i "pulse|asound|not found"; strings -a $ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless | grep -iE "libpulse|libasound" | head',200).stdout)
+open(os.path.expanduser('~/.asoundrc'),'w').write('pcm.!default { type pulse }\nctl.!default { type pulse }\n')
 R('adb emu kill',30); time.sleep(6); R('pkill -f qemu-system',10); time.sleep(3)
-srv=R("pactl info | sed -n 's/^Server String: //p'").stdout.strip(); print('servidor',srv)
-env=dict(os.environ,PULSE_SERVER=srv if srv.startswith('unix:') else 'unix:'+srv,QEMU_AUDIO_DRV='pa',QEMU_PA_SERVER='',ANDROID_AVD_HOME=os.path.expanduser('~/.android/avd'))
-log=open('/tmp/emu2.log','w')
-subprocess.Popen([os.environ['ANDROID_HOME']+'/emulator/emulator','-avd','tablet','-no-window','-audio','pa','-allow-host-audio','-no-boot-anim','-gpu','swiftshader_indirect','-no-snapshot','-camera-back','none','-camera-front','none','-verbose'],stdout=log,stderr=log,env=env,start_new_session=True)
+env=dict(os.environ,PULSE_SERVER='unix:/run/user/1001/pulse/native',QEMU_AUDIO_DRV='alsa',ANDROID_AVD_HOME=os.path.expanduser('~/.android/avd'))
+log=open('/tmp/emu3.log','w')
+subprocess.Popen([os.environ['ANDROID_HOME']+'/emulator/emulator','-avd','tablet','-no-window','-audio','alsa','-allow-host-audio','-no-boot-anim','-gpu','swiftshader_indirect','-no-snapshot','-camera-back','none','-camera-front','none'],stdout=log,stderr=log,env=env,start_new_session=True)
 print(R("timeout 300 adb wait-for-device shell 'while [ \"$(getprop sys.boot_completed)\" != 1 ]; do sleep 2; done; echo arrancada'",320).stdout)
-print(R('grep -i "audio\|pulse" /tmp/emu2.log | head -30').stdout)
-print(R('pactl list short sink-inputs; pactl list short source-outputs').stdout)
-f=graba_voz('Hola, esto es una prueba del micrófono','es'); print('voz',dura(f),'s:',transcribe(f))
+print(R('grep -iE "audio driver|alsa|pulse" /tmp/emu3.log | head -12; pactl list short sink-inputs; pactl list short source-outputs').stdout)
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v2-070746')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v3-070846')" 2>&1 | tail -3
