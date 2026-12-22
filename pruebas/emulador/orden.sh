@@ -1,5 +1,5 @@
-# vis6-150144
-[ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
+# hum6-150248
+[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,10 +159,70 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(app(), textos(desde=0,hasta=1900,ancho=300)[:20]); foto('estado'); print(sh('cat','/proc/loadavg'), subprocess.run('uptime',capture_output=True,text=True).stdout)
-print(subprocess.run("adb shell 'top -b -n1 -m 8 | tail -9'",shell=True,capture_output=True,text=True).stdout)
-print(subprocess.run('ps aux --sort=-%cpu | head -6 | cut -c1-130',shell=True,capture_output=True,text=True).stdout)
+import re,unicodedata,os
+LENGUA='es'; N_P=4; ELIGE=[0,30,13,95]; ANCHO=1; EMPIEZA=False; TOPE=1300
+R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+ULT=[0]
+def dura(f):
+    o=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout.strip(); return float(o or 0)
+print('la medición de fuera corría aquí:',R('pgrep -fa "dictation-bench|whisper-cli" | cut -c1-90; pkill -f dictation-bench; pkill whisper-cli; sleep 1; uptime; tail -4 /tmp/res2.log'))
+CACHE='/data/data/team.nido.app/cache'
+def prepara_voz(nombre,texto=None,l='es',seg=None):
+    """Una voz (o silencio) en 16 kHz mono, dentro de la tablet."""
+    f=f'/tmp/{nombre}.wav'
+    if texto: graba_voz(texto,l,'/tmp/_v.wav'); R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB,apad=pad_dur=0.4 -ac 1 -ar 16000 -c:a pcm_s16le {f}')
+    else: R(f'ffmpeg -y -v error -f lavfi -i anullsrc=r=16000:cl=mono -t {seg or 3} -c:a pcm_s16le {f}')
+    R(f'adb push {f} /data/local/tmp/{nombre}.wav'); return dura(f)
+def boton_micro():
+    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz')]
+    return centro(N[0]['b']) if N else None
+def dicta(nombre,b,espera=420,hablando=2.0):
+    """Toca el micrófono, para, espera a que NIDO cierre la grabación y pone en ese fichero la voz `nombre`: lo demás es NIDO entero."""
+    ls=lambda: R(f"adb shell 'ls -l {CACHE} | grep dictation'")
+    sh('input','tap',str(b[0]),str(b[1])); time.sleep(hablando); sh('input','tap',str(b[0]),str(b[1])); t0=time.time(); a=''
+    for _ in range(12):
+        x=ls()
+        if x and x==a: break
+        a=x; time.sleep(.12)
+    f=a.split()[-1] if a else ''
+    if not f: print('no hay grabación'); return ''
+    m=R(f"adb shell 'cat /data/local/tmp/{nombre}.wav > {CACHE}/{f}; md5sum {CACHE}/{f} /data/local/tmp/{nombre}.wav | cut -c1-32 | sort -u | wc -l'"); c=time.time()-t0
+    while time.time()-t0<espera and f in ls(): time.sleep(1)
+    ULT[0]=time.time()-t0; time.sleep(1.5); d=caja(); r=d['t'] if d else ''; r='' if r.startswith(('Pregunta','Ask','Pergunte')) else r
+    print(f'   puesta a los {c:.2f} s, '+('entera' if m=='1' else 'NO ENTERA')+('' if f not in ls() else ', SIN ACABAR')); return r
+import importlib.util
+def trae(t=900):
+    """La medición de la rama, con sus frases, sus voces y su manera de contar."""
+    R('rm -rf /tmp/dicr; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicr')
+    sp=importlib.util.spec_from_file_location('b','/tmp/dicr/scripts/dictation-bench.py'); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+W='/tmp/nido-dictation-bench'; os.makedirs(W,exist_ok=True)
+print(subprocess.run('adb root; sleep 3; adb wait-for-device; command -v ffmpeg || (sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; command -v ffmpeg)',shell=True,capture_output=True,text=True).stdout[-120:])
+for p in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+p)
+B=trae(); LG=LENGUA; t0=time.time(); G=B.people(LG,W)[:N_P]; print('personas',len(G),round(time.time()-t0),'s',flush=True); K=B.to_nido(LG,W); K=[K[i] for i in ELIGE]; print('a NIDO',len(K),round(time.time()-t0),'s',flush=True)
+if EMPIEZA:
+    toca('Empezar',calla=True); time.sleep(3)
+    for b in('Saltar','Omitir'):
+        if toca(b,calla=True): break
+    time.sleep(2)
+print(textos(desde=0,hasta=1900,ancho=50)[:8]); b=boton_micro(); print('micro',b,'carga',sh('cat','/proc/loadavg'))
+GUIA=B.guides()[LG]
+def fuera(f):
+    o=subprocess.run([f'{W}/cpp/build/bin/whisper-cli','-m',f'{W}/ggml-base.bin','-l',LG,'-np','-nfa','-nt','-t','4','-bs',str(ANCHO),'-bo','5','--prompt',GUIA,f],capture_output=True,text=True).stdout; return ' '.join(o.split())
+sh('am','force-stop','team.nido.app'); time.sleep(1); vuelve(); time.sleep(6); pestana('chat'); time.sleep(4)
+for k in('Descartar',):
+    if busca(k): toca(k,espera=2)
+b=boton_micro() or b; print('micro',b)
+iguales=0; v=0
+for juego,L in(('personas',G),('a NIDO',K)):
+    for i,(f,t) in enumerate(L):
+        if time.time()-t0>TOPE: print('hasta aquí'); break
+        R(f'ffmpeg -y -v error -i {f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h.wav; adb push /tmp/h.wav /data/local/tmp/h.wav'); seg=dura('/tmp/h.wav'); y=fuera('/tmp/h.wav')
+        b=boton_micro() or b; x=dicta('h',b); v+=1; ig=B.words(x,LG)==B.words(y,LG); iguales+=ig
+        print(f'{juego} {i}: audio {seg:.1f} s, texto a los {ULT[0]:.0f} s, {"IGUAL que fuera" if ig else "DISTINTO"} | dicho: {t} | app: {x} | fuera: {y}',flush=True)
+        c=caja()
+        if c and x: sh('input','tap',*map(str,centro(c['b']))); time.sleep(.6); sh('input','keycombination','113','29'); time.sleep(.3); sh('input','keyevent','67'); time.sleep(.4); atras(1)
+print(f'{iguales} de {v} iguales')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('vis6-150144')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum6-150248')" 2>&1 | tail -3
