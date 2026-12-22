@@ -1,4 +1,4 @@
-# usb1-112636
+# usb1-113059
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -169,20 +169,20 @@ print('sin red:',sh('ping','-c','1','-W','2','8.8.8.8')[-160:])
 log=open('/tmp/usb.log','w')
 p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],stdout=log,stderr=subprocess.STDOUT)
 t0=time.time(); last=''; n=0
-while p.poll() is None and time.time()-t0<900:
+while p.poll() is None and time.time()-t0<480:
     time.sleep(6)
     x=open('/tmp/usb.log').read()
     try: tt=' | '.join(textos(desde=0,hasta=1900,ancho=90))
     except Exception as e: tt='?'+str(e)[:80]
-    if tt!=last and n<14: print(f'[{time.time()-t0:.0f}s] PANTALLA {tt[:420]}'); foto(); n+=1; last=tt
+    if tt!=last and n<14: print(f'[{time.time()-t0:.0f}s] PC: '+x.strip().split(chr(10))[-1][-150:]); print(f'      PANTALLA {tt[:300]}',flush=True); foto(); n+=1; last=tt
     if 'NIDO lo guarda' in x:
         for b in ('Continuar','Entendido','Seguir','Desbloquear','Continuar sin bloqueo','Empezar'):
             try: toca(b,calla=True)
             except Exception: pass
-print('SALIDA',p.poll()); print(open('/tmp/usb.log').read()[-5200:])
+print('SALIDA',p.poll()); p.kill(); print(open('/tmp/usb.log').read()[-5200:])
 print('carpeta:',sh('ls','-la','/sdcard/Android/data/team.nido.app/files/usb-import'))
 time.sleep(3); foto(); print('AL TERMINAR',textos(desde=0,hasta=1900,ancho=120))
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 250 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('usb1-112636')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 530 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('usb1-113059')" 2>&1 | tail -3
