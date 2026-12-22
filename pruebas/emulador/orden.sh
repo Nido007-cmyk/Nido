@@ -1,5 +1,3 @@
-# r12-mediciones
+# r13-detalle
 rm -f /tmp/fs/*
-adb shell input keyevent 4; sleep 1; python3 /tmp/ver.py "Historial de chats y atajos"; sleep 2; bash /tmp/clic.sh 1; python3 /tmp/ver.py | cut -c1-120 | head -40
-python3 /tmp/ver.py "Telemetría de ejecución"; sleep 3; bash /tmp/clic.sh 2; echo ----; python3 /tmp/ver.py | cut -c1-220 | head -60
-nproc; adb shell nproc; adb shell getprop ro.product.cpu.abilist; python3 /tmp/mosaico.py
+adb shell input swipe 600 1600 600 300 500; sleep 2; bash /tmp/foto.sh; python3 /tmp/ver.py | cut -c1-200 | sed -n 1,70p
