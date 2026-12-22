@@ -1366,11 +1366,22 @@
     "offerFailedMessage": "Não foi possível enviar a oferta. Verifique se o contato continua conectado. Só é possível compartilhar os pacotes do catálogo do NIDO, exatamente como foram baixados.",
     "unavailableTitle": "Ainda não está pronto",
     "unavailableMessage": "O NIDO ainda está carregando sua identidade. Espere alguns segundos e tente de novo.",
-    "tooLargeTitle": "Pacote grande demais",
-    "tooLargeMessage": "Este pacote tem {{size}} MB e o limite para compartilhar é {{max}} MB.",
     "choosePeerTitle": "Para quem você quer enviar?",
     "offerHeldUnverified": "A oferta de {{name}} ficou em pausa: vocês ainda não compararam a impressão digital. Quando compararem, peçam para enviar de novo.",
-    "offerHeldUnverifiedGeneric": "Uma oferta ficou em pausa: vocês ainda não compararam a impressão digital com esse contato. Quando compararem, peçam para enviar de novo."
+    "offerHeldUnverifiedGeneric": "Uma oferta ficou em pausa: vocês ainda não compararam a impressão digital com esse contato. Quando compararem, peçam para enviar de novo.",
+    "verifying": "Verificando se chegou inteiro...",
+    "waiting": "Em pausa: continua sozinho quando o outro telefone voltar",
+    "largeHint": "É grande: por Bluetooth pode levar uma hora ou mais; na mesma rede Wi-Fi, bem menos. Deixe o NIDO aberto nos dois telefones. Se cair, continua de onde parou.",
+    "error": {
+      "incomplete": "Chegou incompleto. Peça para enviarem de novo.",
+      "integrity": "O que chegou não é igual ao do catálogo do NIDO, por isso não foi instalado.",
+      "import": "Não foi possível instalar. Tente de novo.",
+      "timeout": "O outro telefone parou de responder. Se enviarem de novo, um mapa ou pacote grande continua de onde parou.",
+      "no-space": "Não há espaço livre suficiente neste telefone.",
+      "already": "Você já tem isso instalado.",
+      "busy": "Você já está recebendo isso de outro contato.",
+      "storage": "Não foi possível ler ou salvar o arquivo no telefone."
+    }
   },
   "voiceInputAlert": {
     "unavailableTitle": "Entrada de voz indisponível",
@@ -2201,7 +2212,7 @@
             "steps": [
               "Abra o menu no chat e toque em «$t(chatScreen.drawerItems.map)». Se você ainda não tem nenhum mapa, o GPS e a bússola já funcionam; o mapa em si chega com um download.",
               "Mais abaixo nessa mesma tela, o cartão «$t(mapScreen.packs.title)» baixa um mapa uma única vez, com o tamanho dele. O que cobre onde você está diz isso, e um mapa baixado se abre com «$t(mapScreen.packs.use)».",
-          "Se você tem o arquivo de um mapa do NIDO (por exemplo, porque baixou de uma página de downloads em outro aparelho), o mesmo cartão o adiciona com «$t(mapScreen.packs.add)»: você escolhe o arquivo e o app verifica se é um mapa assinado pelo NIDO antes de instalar; um arquivo que não é não é instalado. Se o arquivo for uma versão mais nova de um mapa que você já tem, ele o atualiza no lugar, e se você já tem essa mesma versão ele avisa.",
+              "Se você tem o arquivo de um mapa do NIDO (por exemplo, porque baixou de uma página de downloads em outro aparelho), o mesmo cartão o adiciona com «$t(mapScreen.packs.add)»: você escolhe o arquivo e o app verifica se é um mapa assinado pelo NIDO antes de instalar; um arquivo que não é não é instalado. Se o arquivo for uma versão mais nova de um mapa que você já tem, ele o atualiza no lugar, e se você já tem essa mesma versão ele avisa.",
               "A legenda fica na mesma tela: desça além do mapa e do cartão da bússola e você encontra o cartão «$t(mapScreen.legend.title)». Ele diz o que significa cada marca: o ponto azul é você e para onde está virado, o aro vermelho é o lugar para onde você vai, e cada tipo de lugar (hospital, farmácia, água…) vem com o desenho que o mapa dá a ele. Nos mapas de versões anteriores os pontos só têm cor, e o próprio cartão diz isso.",
               "Abaixo do mapa, «$t(mapScreen.places.title)» lista os pontos de ajuda mais próximos por tipo, cada um com a distância e a direção. Toque em «$t(mapScreen.places.go)» em um deles e a navegação começa.",
               "A navegação ocupa a tela: em cima, a seta da próxima virada e a que distância está; no meio, o mapa, que segue você e deixa em cinza o que você já andou; embaixo, os minutos, a distância e a hora de chegada. Escolha «$t(mapScreen.route.mode.foot)» ou «$t(mapScreen.route.mode.car)» e, se quiser, ligue «$t(mapScreen.route.voice)» para ouvir as viradas. Se você mover o mapa, «$t(mapScreen.nav.resume)» o traz de volta para você. O norte fica em cima; «$t(mapScreen.nav.headingUp)» gira o mapa para onde você está virado. A tela não se apaga enquanto você avança, e «$t(mapScreen.guide.stop)» encerra o guia.",
@@ -2238,11 +2249,11 @@
           {
             "id": "packShare",
             "title": "Compartilhar um pacote",
-            "what": "Você pode oferecer um dos seus pacotes de conhecimento a um contato do NIDO, sem internet.",
+            "what": "Você pode oferecer um dos seus pacotes de conhecimento ou um mapa a um contato do NIDO, sem internet.",
             "steps": [
               "Abra a $t(tabs.library) e o pacote que você quer compartilhar.",
               "Toque em compartilhar e escolha um contato emparelhado: a outra pessoa vê a oferta com o nome e o tamanho, e decide se aceita.",
-              "A transferência vai por Bluetooth e pode ser cancelada. Se o pacote for grande demais ou não houver ninguém por perto, o NIDO avisa antes de oferecer qualquer coisa."
+              "A transferência vai por Bluetooth ou pela mesma rede Wi-Fi e pode ser cancelada. Um mapa por Bluetooth pode levar uma hora ou mais: deixe o NIDO aberto nos dois telefones. Se cair, continua de onde parou."
             ],
             "tip": "Compartilhar não gasta dados: tudo viaja entre os dois telefones."
           },

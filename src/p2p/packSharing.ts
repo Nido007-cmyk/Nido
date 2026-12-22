@@ -44,6 +44,8 @@ export interface PackAdvertisement {
   chunkCount: number;
   /** Sender device ID */
   senderId: string;
+  /** `file`: mapas y paquetes grandes, del disco al disco (ver más abajo). */
+  transfer?: "file";
 }
 
 export interface PackChunk {
@@ -147,10 +149,12 @@ export function isValidAdvertisement(adv: PackAdvertisement): boolean {
   if (adv.name.length > MAX_ADVERTISEMENT_NAME_CHARS) return false;
   if (/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(adv.name)) return false;
   if (typeof adv.sizeBytes !== "number" || adv.sizeBytes <= 0) return false;
-  if (adv.sizeBytes > MAX_PACK_SIZE_BYTES) return false;
+  if (adv.transfer !== undefined && adv.transfer !== "file") return false;
+  if (!Number.isInteger(adv.sizeBytes)) return false;
+  if (adv.sizeBytes > (isFileOffer(adv) ? MAX_FILE_TRANSFER_BYTES : MAX_PACK_SIZE_BYTES)) return false;
   if (typeof adv.hash !== "string" || !/^[0-9a-f]{64}$/i.test(adv.hash)) return false;
   if (typeof adv.chunkCount !== "number" || adv.chunkCount <= 0) return false;
-  if (adv.chunkCount > MAX_CHUNKS) return false;
+  if (!isFileOffer(adv) && adv.chunkCount > MAX_CHUNKS) return false;
   if (typeof adv.senderId !== "string" || !adv.senderId) return false;
   // Chunk count must match size
   const expectedChunks = chunkCountFor(adv.sizeBytes);
@@ -163,6 +167,69 @@ export function isValidAdvertisement(adv: PackAdvertisement): boolean {
  */
 export function chunkCountFor(sizeBytes: number): number {
   return Math.ceil(base64LengthFor(sizeBytes) / PACK_CHUNK_SIZE);
+}
+
+// ============================================================================
+// PAQUETES GRANDES Y MAPAS (2026-12-21): del disco al disco
+// ============================================================================
+
+/**
+ * Hasta hoy un pack viajaba entero por la memoria (tope de 100 MB) y si la
+ * conexión se cortaba había que empezar de cero: ningún mapa cabía. En el
+ * modo `file` el emisor lee cada trozo del disco y el receptor lo escribe en
+ * el suyo; la rejilla de trozos es la misma (64 KB de base64 = 48 KB justos).
+ * El hash del anuncio es el del FICHERO, el mismo que el catálogo firmado.
+ * Una versión anterior ignora estas ofertas: no conoce el id o pasa de su tope.
+ */
+export const FILE_CHUNK_BYTES = (PACK_CHUNK_SIZE / 4) * 3;
+/** Tope de cordura del anuncio; el tamaño de verdad lo fija el catálogo. */
+export const MAX_FILE_TRANSFER_BYTES = 2 * 1024 * 1024 * 1024;
+
+export function isFileOffer(adv: Pick<PackAdvertisement, "transfer">): boolean {
+  return adv.transfer === "file";
+}
+
+/** Trozos que ya tiene el receptor, en cualquiera de los dos modos. */
+export function receivedCount(session: PackShareSession): number {
+  return session.file ? session.file.next : session.received.size;
+}
+
+/** Trozos que el receptor ya confirmó, en cualquiera de los dos modos. */
+export function ackedCount(session: PackSendSession): number {
+  return session.file ? session.file.next : session.acked.size;
+}
+
+/** Sesión de envío de un fichero ya probado contra el catálogo. */
+export function createFileSendSession(
+  sessionId: string,
+  pack: { id: string; name: string; description: string; sizeBytes: number; sha256: string },
+  senderId: string,
+  peerPkHex: string
+): PackSendSession | null {
+  const advertisement: PackAdvertisement = {
+    id: pack.id,
+    name: pack.name,
+    description: pack.description,
+    sizeBytes: pack.sizeBytes,
+    hash: pack.sha256.toLowerCase(),
+    chunkCount: chunkCountFor(pack.sizeBytes),
+    senderId,
+    transfer: "file",
+  };
+  if (!isValidAdvertisement(advertisement)) return null;
+  const now = Date.now();
+  return {
+    sessionId,
+    packId: pack.id,
+    peerPkHex: peerPkHex.toLowerCase(),
+    advertisement,
+    chunks: [],
+    acked: new Set(),
+    file: { next: 0 },
+    state: "OFFERED",
+    startedAt: now,
+    lastActivityAt: now,
+  };
 }
 
 const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
@@ -245,6 +312,10 @@ export interface PackShareSession {
   lastActivityAt: number;
   /** Receiver device ID */
   receiverId: string;
+  /** Modo fichero: siguiente trozo que falta (los anteriores están en disco). */
+  file?: { next: number; busy: boolean };
+  /** Última vez que se volvió a pedir el trozo que falta. */
+  lastNudgeAt?: number;
 }
 
 /**
@@ -262,6 +333,7 @@ export function createReceiveSession(
     startedAt: now,
     lastActivityAt: now,
     receiverId,
+    ...(isFileOffer(adv) ? { file: { next: 0, busy: false } } : {}),
   };
 }
 
@@ -331,6 +403,12 @@ export interface PackSendSession {
   startedAt: number;
   /** Last activity (for timeout) */
   lastActivityAt: number;
+  /** Modo fichero: siguiente trozo por enviar (los anteriores, confirmados). */
+  file?: { next: number };
+  /** Cuándo salió el último trozo (no repetir el que aún va de camino). */
+  lastSentAt?: number;
+  /** Código del fallo, si lo hubo (PackShareErrorCode). */
+  error?: string;
 }
 
 /**
@@ -406,7 +484,7 @@ export function markChunkAcked(
   session: PackSendSession,
   index: number
 ): boolean {
-  if (index < 0 || index >= session.chunks.length) return false;
+  if (!Number.isInteger(index) || index < 0 || index >= session.chunks.length) return false;
   session.acked.add(index);
   session.lastActivityAt = Date.now();
   return session.acked.size === session.chunks.length;
@@ -427,6 +505,7 @@ export function isSendSessionTimedOut(
   session: PackSendSession,
   nowMs: number = Date.now()
 ): boolean {
-  const TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
+  // Un mapa tarda mucho más y se reanuda: aguanta un rato sin alcance.
+  const TIMEOUT_MS = (session.file ? 30 : 5) * 60 * 1000;
   return nowMs - session.lastActivityAt > TIMEOUT_MS;
 }
