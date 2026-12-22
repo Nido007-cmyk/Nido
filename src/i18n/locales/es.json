@@ -2415,8 +2415,12 @@
   "exactAlarm": {
     "title": "Recordatorios a la hora exacta",
     "ok": "Los recordatorios llegan a la hora exacta.",
-    "off": "Android puede retrasar tus recordatorios unos minutos cuando el teléfono está en reposo. Para que lleguen a la hora exacta, permite «Alarmas y recordatorios» para NIDO.",
-    "allow": "Permitir alarmas exactas"
+    "off": "Android puede retrasar tus recordatorios hasta una hora para ahorrar batería. Para que lleguen a su hora, permite «Alarmas y recordatorios» para NIDO.",
+    "allow": "Permitir alarmas exactas",
+    "offerTitle": "¿Que suene a su hora exacta?",
+    "offerBody": "Android puede retrasar los avisos hasta una hora para ahorrar batería. Si permites «Alarmas y recordatorios» para NIDO, este y los demás sonarán a su hora.",
+    "offerAllow": "Permitir",
+    "offerLater": "Ahora no"
   },
   "dailySummary": {
     "title": "Resumen diario",

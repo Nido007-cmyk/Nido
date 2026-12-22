@@ -38,12 +38,16 @@ fun main() {
     C.planSchedule(true, 12345L) == NotifyEngineCore.SchedulePlan.Arm(12345L),
   )
 
-  // 2 · planOnAlarm: sin entrada nada; corrupta se olvida; sana se
-  // muestra y se reprograma solo si se repite.
+  // 2 · planOnAlarm: sin entrada nada; la que no se puede leer avisa sin
+  // texto y se olvida; sana se muestra y se reprograma solo si se repite.
   check("sin entrada → NOOP", C.planOnAlarm(false, false, false) == NotifyEngineCore.AlarmPlan.NOOP)
   check("sin entrada (da igual lo demás) → NOOP", C.planOnAlarm(false, true, true) == NotifyEngineCore.AlarmPlan.NOOP)
-  check("entrada corrupta → FORGET", C.planOnAlarm(true, false, false) == NotifyEngineCore.AlarmPlan.FORGET)
-  check("entrada corrupta que repetiría → FORGET", C.planOnAlarm(true, false, true) == NotifyEngineCore.AlarmPlan.FORGET)
+  for (repeats in listOf(false, true)) {
+    check(
+      "entrada ilegible (repite: $repeats) → suena sin texto",
+      C.planOnAlarm(true, false, repeats) == NotifyEngineCore.AlarmPlan.POST_WITHOUT_TEXT_AND_FORGET,
+    )
+  }
   check(
     "sana y se repite → POST_AND_RESCHEDULE",
     C.planOnAlarm(true, true, true) == NotifyEngineCore.AlarmPlan.POST_AND_RESCHEDULE,
@@ -52,6 +56,12 @@ fun main() {
     "sana y no se repite → POST_AND_FORGET",
     C.planOnAlarm(true, true, false) == NotifyEngineCore.AlarmPlan.POST_AND_FORGET,
   )
+
+  // Al encender el teléfono: lo de una vez cuya hora ya pasó se enseña, no se cancela.
+  check("de una vez y vencido → perdido", C.missed(true, 1_000L, 2_000L))
+  check("de una vez, justo ahora → perdido", C.missed(true, 2_000L, 2_000L))
+  check("de una vez y por llegar → se programa", !C.missed(true, 3_000L, 2_000L))
+  check("el que se repite → se programa la siguiente", !C.missed(false, 0L, 2_000L))
 
   // 3 · planExactAlarm: antes de API 31 el permiso no existe y la
   // alarma exacta siempre se puede; desde 31 manda el permiso.
