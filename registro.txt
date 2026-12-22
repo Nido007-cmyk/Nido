@@ -1,53 +1,53 @@
-desambiguación: San Fermín
-es: texto corto: Desembarco de Normandia (0)
-es: texto corto: Enfermedad por reflujo gastroesofágico (0)
-es: texto corto: Autismo (0)
-es: texto corto: Discapacidad auditiva (0)
-es: texto corto: Electrocardiografía (0)
-es: texto corto: Vainilla (0)
-es: texto corto: Trigo (0)
-es: texto corto: Zanahoria (0)
-es: texto corto: Pimiento morrón (0)
-es: texto corto: Azafrán (0)
-es: texto corto: Guayaba (0)
-es: texto corto: Perro (0)
-es: texto corto: Conejo (0)
-es: texto corto: Elefante (0)
-es: texto corto: Ballenas (0)
-es: texto corto: Delfín (0)
-es: texto corto: Gaviotas (0)
-es: texto corto: Salmon (0)
-es: texto corto: Medusa (animal) (0)
-es: texto corto: Lumbricina (0)
-es: texto corto: Cambio climático global (0)
-es: texto corto: Linux (0)
-es: texto corto: Cámara óptica (0)
-es: texto corto: Ciudadanía (0)
-es: texto corto: Enseñante (0)
-es: texto corto: Naipes (0)
-es: texto corto: Tiro penal (fútbol) (0)
-es: texto corto: Batería de cocina (81)
-es: texto corto: Niño (0)
-es: texto corto: Humano (0)
-es: texto corto: Historia moderna (0)
-es: 2898 artículos de 2973, 2.80 MB
-en: texto corto: Screwdriver (68)
-en: 2972 artículos de 2973, 3.33 MB
-pt: texto corto: Naiarite (78)
-pt: texto corto: El Cid (0)
+sin artículo: es:Recibo de luz
+desambiguación: es:Torta
+desambiguación: es:Zócalo
+desambiguación: es:Arándano
+desambiguación: es:Topo
+desambiguación: es:Quetzal
+desambiguación: es:Medusa
+desambiguación: es:Cumbia
+sin artículo: es:Adiestramiento canino
+sin artículo: es:Conducción bajo la influencia del alcohol
+desambiguación: es:Bomba
+desambiguación: es:Gemelo
+desambiguación: es:Herpes
+desambiguación: es:Iglesia
+desambiguación: es:Palma
+desambiguación: es:Pirámide
+desambiguación: es:Silencio
+sin artículo: es:Tarjeta de residente permanente en los Estados Unidos
+desambiguación: es:Cártel
+sin artículo: es:Curp
+desambiguación: es:Huarache
+desambiguación: es:Quesadilla
+desambiguación: es:Barbacoa
+desambiguación: es:Ajiaco
+desambiguación: es:Alfajor
+sin artículo: es:Completo (comida)
+desambiguación: en:San Fermín
+desambiguación: pt:Real (moeda)
+sin artículo: pt:Carteira de identidade (Brasil)
+desambiguación: pt:Tatu
+desambiguación: pt:Camomila
+sin artículo: pt:Seguro de automóvel
+desambiguación: pt:Canjica
+desambiguación: pt:Beijinho
+desambiguación: pt:Pagode
+sin artículo: pt:Boto (folclore)
+es: names.json nombra «Maíz», que no está
+es: names.json nombra «Aguacate», que no está
+es: names.json nombra «Bien inmueble», que no está
+es: names.json nombra «Currículum vitae», que no está
+es: names.json nombra «Objeto volador no identificado», que no está
+es: names.json nombra «Trastorno de déficit de atención e hiperactividad», que no está
+es: names.json nombra «Virgen de Guadalupe (México)», que no está
+es: 3383 artículos de 3437, 3.20 MB
+en: 3427 artículos de 3437, 3.76 MB
 pt: texto corto: Otite (0)
 pt: texto corto: Doença de refluxo gastroesofágico (0)
-pt: texto corto: Autismo (0)
-pt: texto corto: Açafrão (0)
-pt: texto corto: Desjejum (81)
-pt: texto corto: Tatu (animal) (0)
 pt: texto corto: Camomila (27)
-pt: texto corto: Decaimento radioativo (0)
 pt: texto corto: Peso mexicano (53)
-pt: texto corto: Conta-poupança (84)
-pt: texto corto: Previdência social (0)
-pt: texto corto: Grupo Banco Mundial (0)
-pt: texto corto: Tomatina (0)
-pt: texto corto: Carta de baralho (0)
-pt: texto corto: Gestão (0)
-pt: 2888 artículos de 2973, 2.73 MB
+pt: names.json nombra «Infarto agudo do miocárdio», que no está
+pt: names.json nombra «Hipotensão», que no está
+pt: names.json nombra «Autocarro», que no está
+pt: 3310 artículos de 3437, 3.08 MB
