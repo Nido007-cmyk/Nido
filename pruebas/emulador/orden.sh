@@ -1,5 +1,5 @@
-# gve2-162659
-[ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
+# prim9-163224
+[ "$GITHUB_SHA" = "6ec1ef4bf570d60eff9833acdc2b4f7692ed62da" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,18 +159,19 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-
-import base64,gzip,json
 X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-open('/tmp/gv/scripts/guide-vs-encyclopedia.mjs','wb').write(base64.b64decode("IyEvdXNyL2Jpbi9lbnYgbm9kZQovKioKICogTUlUIExpY2Vuc2UKICogQ29weXJpZ2h0IChjKSAyMDI2IE5JRE8gY29udHJpYnV0b3JzCiAqIFNlZSBMSUNFTlNFIGZpbGUgZm9yIGRldGFpbHMuCiAqLwoKLy8gUmVoYWNlIHNyYy9yYWcvX19maXh0dXJlc19fL2d1aWFzWUFydGljdWxvcy5qc29uOiBwYXJhIGNhZGEgcHJlZ3VudGEgcXVlIHlhCi8vIHRpZW5lLCBsYXMgdHJlcyBndcOtYXMgZGUgcHJpbWVyb3MgYXV4aWxpb3MsIGxvcyBkb3MgYXJ0w61jdWxvcyBkZSBsYQovLyBlbmNpY2xvcGVkaWEgeSBsYXMgZG9zIGRlIGxhcyBkZW3DoXMgZ3XDrWFzIGRlIE5JRE8gcXVlIG3DoXMgc2UgbGUgcGFyZWNlbiwgY29uCi8vIGVsIG1vZGVsbyBkZSBiw7pzcXVlZGEgbXVsdGlsaW5nw7xlIGRlIGxhIGFwcC4gTG8gbGVlIHNyYy9yYWcvZ3VpZGVPdmVyQXJ0aWNsZS50ZXN0LnRzLiBIYXkgcXVlIGNvcnJlcmxvIHNpIGNhbWJpYW4KLy8gbGFzIGd1w61hcywgbGEgZW5jaWNsb3BlZGlhIG8gZWwgbW9kZWxvLgovLwovLyAgIG5vZGUgc2NyaXB0cy9ndWlkZS12cy1lbmN5Y2xvcGVkaWEubWpzIG11bHRpbGluZ3VhbC1lNS1zbWFsbC1xOF8wLmdndWYKaW1wb3J0IHsgY3JlYXRlSGFzaCB9IGZyb20gIm5vZGU6Y3J5cHRvIjsKaW1wb3J0IHsgcmVhZEZpbGVTeW5jLCB3cml0ZUZpbGVTeW5jIH0gZnJvbSAibm9kZTpmcyI7CmltcG9ydCBwYXRoIGZyb20gIm5vZGU6cGF0aCI7CmltcG9ydCB7IERhdGFiYXNlU3luYyB9IGZyb20gIm5vZGU6c3FsaXRlIjsKaW1wb3J0IHsgZmlsZVVSTFRvUGF0aCB9IGZyb20gIm5vZGU6dXJsIjsKCmNvbnN0IHJvb3QgPSBwYXRoLnJlc29sdmUocGF0aC5kaXJuYW1lKGZpbGVVUkxUb1BhdGgoaW1wb3J0Lm1ldGEudXJsKSksICIuLiIpOwpjb25zdCBGSVhUVVJFID0gcGF0aC5qb2luKHJvb3QsICJzcmMiLCAicmFnIiwgIl9fZml4dHVyZXNfXyIsICJndWlhc1lBcnRpY3Vsb3MuanNvbiIpOwpjb25zdCBFNSA9ICI4MDJjODY4ZjU3Y2NkZGQyZTBjODA2NDVjM2RiMWNiOTZhMWFhNTA5ODZhMDU3Y2JhZWUyNTI2ZjZlNDc0Y2RlIjsKY29uc3QgRElNUyA9IDM4NDsKCmNvbnN0IFttb2RlbFBhdGhdID0gcHJvY2Vzcy5hcmd2LnNsaWNlKDIpOwppZiAoIW1vZGVsUGF0aCB8fCBjcmVhdGVIYXNoKCJzaGEyNTYiKS51cGRhdGUocmVhZEZpbGVTeW5jKG1vZGVsUGF0aCkpLmRpZ2VzdCgiaGV4IikgIT09IEU1KSB7CiAgY29uc29sZS5lcnJvcigiVXNvOiBub2RlIHNjcmlwdHMvZ3VpZGUtdnMtZW5jeWNsb3BlZGlhLm1qcyA8bXVsdGlsaW5ndWFsLWU1LXNtYWxsLXE4XzAuZ2d1ZiBkZWwgY2F0w6Fsb2dvPiIpOwogIHByb2Nlc3MuZXhpdCgyKTsKfQoKLyoqIExvcyBmcmFnbWVudG9zIGRlIHVuIHBhcXVldGUsIGNvbiB1bmEgbGV0cmEgZGVsYW50ZTogbGEgc3V5YSBlbiBndWlkZU92ZXJBcnRpY2xlLnRlc3QudHMuICovCmNvbnN0IHBhY2sgPSAoW2xldHRlciwgaWRdKSA9PiB7CiAgY29uc3QgZGIgPSBuZXcgRGF0YWJhc2VTeW5jKHBhdGguam9pbihyb290LCAiYXNzZXRzIiwgImJ1bmRsZWQtcGFja3MiLCBgJHtpZH0tZTUuc3FsaXRlYCksIHsgcmVhZE9ubHk6IHRydWUgfSk7CiAgY29uc3Qgcm93cyA9IGRiLnByZXBhcmUoIlNFTEVDVCBpZCwgdmVjIEZST00gY2h1bmtzIikuYWxsKCk7CiAgZGIuY2xvc2UoKTsKICByZXR1cm4gcm93cy5tYXAoKHIpID0+ICh7IGlkOiBgJHtsZXR0ZXJ9JHtyLmlkfWAsIHZlYzogbmV3IEludDhBcnJheShyLnZlYy5idWZmZXIsIHIudmVjLmJ5dGVPZmZzZXQsIERJTVMpIH0pKTsKfTsKY29uc3QgZ3VpZGVzID0gW1siZSIsICJuaWRvLWVzZW5jaWFsIl0sIFsibiIsICJuaWRvLW5pbm9zIl1dLmZsYXRNYXAocGFjayk7CmNvbnN0IG90aGVycyA9IFtbImMiLCAibmlkby1jYW1wbyJdLCBbInIiLCAibmlkby1jcmlzaXMiXSwgWyJkIiwgIm5pZG8tZGVzYXN0cmVzIl0sIFsiaCIsICJuaWRvLWhvZ2FyIl0sIFsibCIsICJuaWRvLWxvY2FsIl0sIFsicyIsICJuaWRvLXNpbi1zZXJ2aWNpb3MiXSwgWyJ2IiwgIm5pZG8tdmlhamUiXV0uZmxhdE1hcChwYWNrKTsKY29uc3QgYXJ0aWNsZXMgPSBPYmplY3QuZnJvbUVudHJpZXMoCiAgWyJlcyIsICJlbiIsICJwdCJdLm1hcCgobCkgPT4gewogICAgY29uc3QgZG9jcyA9IEpTT04ucGFyc2UocmVhZEZpbGVTeW5jKHBhdGguam9pbihyb290LCAiYXNzZXRzIiwgImVzc2VudGlhbHMiLCBgJHtsfS5qc29uYCksICJ1dGY4IikpOwogICAgY29uc3QgYWxsID0gbmV3IEludDhBcnJheShyZWFkRmlsZVN5bmMocGF0aC5qb2luKHJvb3QsICJhc3NldHMiLCAiZXNzZW50aWFscyIsICJ2ZWN0b3JzIiwgYCR7bH0uZTUuaThgKSkpOwogICAgcmV0dXJuIFtsLCBkb2NzLm1hcCgoZCwgaSkgPT4gKHsgaWQ6IGQucSwgdmVjOiBhbGwuc3ViYXJyYXkoaSAqIERJTVMsIChpICsgMSkgKiBESU1TKSB9KSldOwogIH0pLAopOwpjb25zdCBjb3NpbmUgPSAoYSwgYikgPT4gewogIGxldCBhYiA9IDAsIGFhID0gMCwgYmIgPSAwOwogIGZvciAobGV0IGkgPSAwOyBpIDwgRElNUzsgaSsrKSB7IGFiICs9IGFbaV0gKiBiW2ldOyBhYSArPSBhW2ldICogYVtpXTsgYmIgKz0gYltpXSAqIGJbaV07IH0KICByZXR1cm4gYWIgLyBNYXRoLnNxcnQoYWEgKiBiYik7Cn07CmNvbnN0IHRvcCA9IChxdWVyeSwgbGlzdCwgbikgPT4gbGlzdC5tYXAoKHgpID0+IFt4LmlkLCBjb3NpbmUocXVlcnksIHgudmVjKV0pLnNvcnQoKGEsIGIpID0+IGJbMV0gLSBhWzFdKS5zbGljZSgwLCBuKS5tYXAoKFtpZCwgY10pID0+IFtpZCwgTWF0aC5yb3VuZChjICogMTAwMCldKTsKCmNvbnN0IHsgZ2V0TGxhbWEgfSA9IGF3YWl0IGltcG9ydCgibm9kZS1sbGFtYS1jcHAiKTsKY29uc3QgbGxhbWEgPSBhd2FpdCBnZXRMbGFtYSh7IGdwdTogZmFsc2UsIGxvZ0xldmVsOiAiZXJyb3IiIH0pOwpjb25zdCBtb2RlbCA9IGF3YWl0IGxsYW1hLmxvYWRNb2RlbCh7IG1vZGVsUGF0aCB9KTsKY29uc3QgY29udGV4dCA9IGF3YWl0IG1vZGVsLmNyZWF0ZUVtYmVkZGluZ0NvbnRleHQoeyBjb250ZXh0U2l6ZTogNTEyIH0pOwpjb25zdCByb3dzID0gW107CmZvciAoY29uc3QgW2xhbmcsIGtpbmQsIHF1ZXN0aW9uXSBvZiBKU09OLnBhcnNlKHJlYWRGaWxlU3luYyhGSVhUVVJFLCAidXRmOCIpKSkgewogIGNvbnN0IHsgdmVjdG9yIH0gPSBhd2FpdCBjb250ZXh0LmdldEVtYmVkZGluZ0ZvcihgcXVlcnk6ICR7cXVlc3Rpb259YCk7CiAgcm93cy5wdXNoKEpTT04uc3RyaW5naWZ5KFtsYW5nLCBraW5kLCBxdWVzdGlvbiwgdG9wKHZlY3RvciwgZ3VpZGVzLCAzKSwgdG9wKHZlY3RvciwgYXJ0aWNsZXNbbGFuZ10sIDIpLCB0b3AodmVjdG9yLCBvdGhlcnMsIDIpXSkpOwp9CndyaXRlRmlsZVN5bmMoRklYVFVSRSwgYFtcbiR7cm93cy5qb2luKCIsXG4iKX1cbl1cbmApOwpjb25zb2xlLmxvZyhgJHtyb3dzLmxlbmd0aH0gcHJlZ3VudGFzYCk7CmF3YWl0IGNvbnRleHQuZGlzcG9zZSgpOwphd2FpdCBtb2RlbC5kaXNwb3NlKCk7CnByb2Nlc3MuZXhpdCgwKTsK"))
-node=X("ls -d /opt/hostedtoolcache/node/24*/x64/bin/node | tail -1") or 'node'
-print(X(f"cd /tmp/gv && {node} scripts/guide-vs-encyclopedia.mjs /tmp/v/e5.gguf 2>&1 | tail -5",700))
-d=base64.b64encode(gzip.compress(open('/tmp/gv/src/rag/__fixtures__/guiasYArticulos.json','rb').read(),9)).decode()
-for k in range(0,len(d),60000):
-    c={"name":f"gve@{int(time.time())}#{k//60000:02d}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":"gve","summary":"muestra de guías","text":d[k:k+60000]}}
-    subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True)
-print('trozos',len(d)//60000+1)
+Q='Qué hago si alguien se atraganta'
+for vez in(1,2):
+    sh('am','force-stop','team.nido.app'); time.sleep(1); subprocess.run(['adb','logcat','-c']); vuelve(); t0=time.time()
+    for _ in range(40):
+        if caja(): break
+        time.sleep(.5)
+    print(f'caja a los {time.time()-t0:.0f} s')
+    if vez==2: time.sleep(45)
+    toca('Nuevo chat',calla=True,espera=1.5)
+    di(Q,tope=60,n=3,ancho=200); nuevo(); di(Q,tope=60,n=3,ancho=200)
+    print(X("adb logcat -d | grep -E 'ReactNativeJS' | tail -12 | cut -c30-330"))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('gve2-162659')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('prim9-163224')" 2>&1 | tail -3
