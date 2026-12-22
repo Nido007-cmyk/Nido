@@ -1,4 +1,4 @@
-# v5-071056
+# v6-071132
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -190,16 +190,23 @@ adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-R=lambda c,t=60: subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t)
-print(R('sudo apt-get install -y -q xvfb libxcb-cursor0 libxkbcommon-x11-0 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxkbfile1 libasound2t64 > /dev/null 2>&1; wc -l /tmp/st.txt; grep -c execve /tmp/st.txt; ls $ANDROID_HOME/emulator/qemu/linux-x86_64/',300).stdout)
-R('adb emu kill',30); time.sleep(6); R('pkill -f qemu-system; pkill strace',10); time.sleep(3)
-subprocess.Popen(['Xvfb',':7','-screen','0','1280x2000x24'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); time.sleep(2)
-env=dict(os.environ,DISPLAY=':7',PULSE_SERVER='unix:/run/user/1001/pulse/native',ANDROID_AVD_HOME=os.path.expanduser('~/.android/avd'),XDG_RUNTIME_DIR='/run/user/1001')
-log=open('/tmp/emu5.log','w')
-subprocess.Popen([os.environ['ANDROID_HOME']+'/emulator/emulator','-avd','tablet','-audio','pa','-allow-host-audio','-no-boot-anim','-gpu','swiftshader_indirect','-no-snapshot','-camera-back','none','-camera-front','none','-no-metrics'],stdout=log,stderr=log,env=env,start_new_session=True)
-print(R("timeout 240 adb wait-for-device shell 'while [ \"$(getprop sys.boot_completed)\" != 1 ]; do sleep 2; done; echo arrancada'",260).stdout)
-print(R('grep -iE "audio driver|error|fatal|xcb" /tmp/emu5.log | head; tail -5 /tmp/emu5.log; pactl list short sink-inputs; pactl list short source-outputs').stdout)
+sh('settings','put','system','screen_off_timeout','1800000'); sh('settings','put','global','window_animation_scale','0'); sh('settings','put','global','transition_animation_scale','0'); sh('settings','put','global','animator_duration_scale','0'); sh('settings','put','secure','show_ime_with_hard_keyboard','1')
+sh('cmd','locale','set-app-locales','team.nido.app','--locales','es-MX')
+for p in ('POST_NOTIFICATIONS','RECORD_AUDIO'): sh('pm','grant','team.nido.app','android.permission.'+p)
+sh('input','keyevent','82'); sh('am','force-stop','team.nido.app'); sh('monkey','-p','team.nido.app','-c','android.intent.category.LAUNCHER','1'); time.sleep(10); foto(); print(textos(hasta=1900)[:20])
+for paso in range(6):
+    if busca('Iniciar descarga'): break
+    for b in ('Español','Continuar sin puerta','Continuar','Entendido','Siguiente','Empezar'):
+        if busca(b): toca(b,espera=3); print('toqué',b); break
+foto(); print(textos(hasta=1900)[:30])
+if toca('Qwen2.5 0.5B',parte=True): toca('Iniciar descarga',espera=4)
+t0=time.time()
+while time.time()-t0<300:
+    d=dump(); T=textos(d,hasta=1900)
+    if any(k in ' '.join(T) for k in ('Todo listo','Empezar','Comenzar','Abrir NIDO')) and not any('Descargando' in x for x in T): break
+    time.sleep(3)
+print('listo en',round(time.time()-t0)); foto(); print('\n'.join(textos(hasta=1900,ancho=330)))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v5-071056')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v6-071132')" 2>&1 | tail -3
