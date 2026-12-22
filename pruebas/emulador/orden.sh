@@ -1,5 +1,5 @@
-# diag1-145442
-[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
+# vis4-145500
+[ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,16 +159,17 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-CACHE='/data/data/team.nido.app/cache'
-print(app(), textos(desde=0,hasta=1900,ancho=80)[:16]); print(R(f"adb shell 'ls -la {CACHE}'")[-500:])
-R('adb logcat -c'); sh('input','tap','158','1670')
-for i in range(5): time.sleep(.5); print(i,R(f"adb shell 'ls -la {CACHE} | grep -i dict'"))
-print(textos(desde=0,hasta=1900,ancho=80)[-12:])
-sh('input','tap','158','1670')
-for i in range(5): time.sleep(.3); print(i,R(f"adb shell 'ls -la {CACHE} | grep -i dict'"))
-print(textos(desde=0,hasta=1900,ancho=80)[-12:]); print(R("adb logcat -d -v time | grep -iE 'voice|whisper|record|ReactNativeJS|dict' | tail -20 | cut -c1-220"))
+arriba(4); toca('Seguridad',espera=2.5)
+for _ in range(8):
+    if busca('capturas',parte=True): break
+    desliza(1500,1000)
+N=busca('capturas',parte=True); print([(x['t'][:70],x['cls'],x['c'],x['ck'],x['b']) for x in N][:4])
+if N:
+    pulsa(*centro(N[0]['b']),e=2.5); d=dump(); print('tras tocar:',textos(d,desde=0,hasta=1900)[:8]); foto('dialogo-capturas')
+    for k in('Permitir capturas','Permitir','Activar','Entendido'):
+        if busca(k): toca(k); break
+foto('ajustes-seguridad'); arriba(4); foto('ajustes-arriba')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('diag1-145442')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('vis4-145500')" 2>&1 | tail -3
