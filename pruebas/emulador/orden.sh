@@ -1,5 +1,5 @@
-# pico4-151554
-[ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
+# corp-152532
+[ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,8 +159,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-T=open('/tmp/v/tabla.txt').read(); print(T[116000:174000])
+print(subprocess.run("adb root >/dev/null; sleep 1; adb wait-for-device; adb shell 'ls -la /data/data/team.nido.app/files/corpus; cat /data/data/team.nido.app/files/settings.json; echo; cat /data/data/team.nido.app/files/nido-install-state.json | head -c 3200'",shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pico4-151554')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('corp-152532')" 2>&1 | tail -3
