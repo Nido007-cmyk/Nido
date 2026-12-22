@@ -1,4 +1,4 @@
-# a4-064819
+# a4-070005
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -166,4 +166,4 @@ for s in ('Diagnóstico de fallos','Comprobación de seguridad y registro de red
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('a4-064819')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('a4-070005')" 2>&1 | tail -3
