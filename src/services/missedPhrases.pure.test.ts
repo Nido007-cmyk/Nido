@@ -76,3 +76,13 @@ describe("0.1.41 — órdenes que NIDO tomó por conversación", () => {
     },
   );
 });
+
+describe("comas y espacios seguidos no congelan la app (auditoría 2026-12-21)", () => {
+  it("en los tres idiomas", () => {
+    const t = performance.now();
+    for (const w of ["oye", "oh", "aliás"]) expect(looksLikeMissedCommand(`${w}${" ,".repeat(120)} x`)).toBe(false);
+    expect(performance.now() - t).toBeLessThan(1_000);
+    expect(looksLikeMissedCommand("oye, , bueno, tengo dos gatos")).toBe(true);
+    expect(looksLikeMissedCommand("oh, by the way, i live here")).toBe(true);
+  });
+});
