@@ -1,4 +1,4 @@
-# v27-082403
+# v28-082620
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -235,17 +235,34 @@ adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-R('adb root'); time.sleep(2); R('adb wait-for-device'); pestana('chat')
-for k in('Descartar','Cerrar','CERRAR','Entendido'):
-    if busca(k): toca(k,calla=True); break
-print('voz',prepara_voz('es1','Recuérdame llamar a mamá mañana a las cinco de la tarde','es')); print('voz',prepara_voz('es2','¿Qué es la inflación y por qué suben los precios?','es')); print('voz',prepara_voz('nada',None,seg=3))
-b=boton_micro(); print('micro',b)
-r=dicta('es1',b,guarda='/tmp/copia.wav')
-print('lo que grabó NIDO del micrófono:',R('ffprobe -v error -show_entries stream=codec_name,sample_rate,channels,duration -of csv=p=0 /tmp/copia.wav')); print(R('ffmpeg -hide_banner -i /tmp/copia.wav -af volumedetect -f null - 2>&1 | grep _volume | cut -d] -f2'))
-foto('es1')
-R("adb logcat -d -v time | grep -iE 'whisper|ReactNativeJS' | tail -5"); 
-print('buscar enviar',[x['t'] for x in dump() if 'nviar' in x['t']])
+FRASES={'es':['Recuérdame llamar a mamá mañana a las cinco de la tarde','Recuérdame tomar la pastilla todos los días a las ocho de la mañana','Pon un temporizador de diez minutos','Pon una alarma a las seis y media','Apunta comprar leche, huevos y pan','Guarda una nota: la reunión es el jueves en la oficina de Pedro','Llama a mi hermana Nayeli','Mándale un mensaje a Carlos que llego tarde','¿Cuánto es doscientos cuarenta y cinco por treinta y ocho?','¿Cuántos kilómetros son veinte millas?','¿Qué es la inflación?','¿Quién fue Benito Juárez?','¿Cómo se trata una quemadura con agua caliente?','Mi hijo se está ahogando, ¿qué hago?','¿Dónde está la farmacia más cercana?','Llévame al hospital','¿Qué recordatorios tengo?','Borra el recordatorio de la pastilla','Mi color favorito es el verde','¿Qué tengo mañana en el calendario?','Enciende la linterna','Sube el volumen','¿Qué día cae Navidad?','Traduce al inglés: ¿dónde está el baño?','Escribe un correo a mi jefe para pedir el viernes libre'],
+'en':['Remind me to call mom tomorrow at five in the afternoon','Remind me to take my pill every day at eight in the morning','Set a timer for ten minutes','Set an alarm for six thirty','Write down buy milk, eggs and bread','Save a note: the meeting is on Thursday at Peter\'s office','Call my sister Nayeli','Send a message to Carlos that I am running late','What is two hundred forty five times thirty eight?','How many kilometers are twenty miles?','What is inflation?','Who was Benito Juárez?','How do I treat a burn from hot water?','My son is choking, what do I do?','Where is the nearest pharmacy?','Take me to the hospital','What reminders do I have?','Delete the reminder about the pill','My favorite color is green','What do I have on my calendar tomorrow?','Turn on the flashlight','Turn up the volume','What day is Christmas?','Translate to Spanish: where is the bathroom?','Write an email to my boss asking for Friday off'],
+'pt':['Me lembre de ligar para a mamãe amanhã às cinco da tarde','Me lembre de tomar o remédio todos os dias às oito da manhã','Coloque um temporizador de dez minutos','Coloque um alarme para as seis e meia','Anote comprar leite, ovos e pão','Guarde uma nota: a reunião é na quinta-feira no escritório do Pedro','Ligue para minha irmã Nayeli','Mande uma mensagem para o Carlos que vou chegar tarde','Quanto é duzentos e quarenta e cinco vezes trinta e oito?','Quantos quilômetros são vinte milhas?','O que é a inflação?','Quem foi Dom Pedro Segundo?','Como tratar uma queimadura com água quente?','Meu filho está se engasgando, o que eu faço?','Onde fica a farmácia mais próxima?','Me leve ao hospital','Quais lembretes eu tenho?','Apague o lembrete do remédio','Minha cor favorita é verde','O que eu tenho amanhã na agenda?','Ligue a lanterna','Aumente o volume','Que dia cai o Natal?','Traduza para o inglês: onde fica o banheiro?','Escreva um e-mail para o meu chefe pedindo a sexta-feira livre']}
+import shutil,threading
+R=lambda c,t=900: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+t0=time.time()
+print(R('''cd /tmp && [ -d wc ] || git clone -q --depth 1 -b v1.8.2 https://github.com/ggml-org/whisper.cpp wc 2>&1 | tail -2; cd wc && cmake -B build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DGGML_NATIVE=ON > /tmp/cm.log 2>&1; cmake --build build -j4 --target whisper-cli >> /tmp/cm.log 2>&1; tail -2 /tmp/cm.log; ls -la build/bin/whisper-cli'''),round(time.time()-t0),'s')
+B='https://huggingface.co/ggerganov/whisper.cpp/resolve/main/'
+for m in ['ggml-base.bin','ggml-base-q8_0.bin','ggml-base-q5_1.bin','ggml-small-q5_1.bin','ggml-small-q8_0.bin']: R(f'cd /tmp/wc && [ -s {m} ] || curl -fsSL --retry 4 -o {m} {B}{m}')
+print(R('ls -la /tmp/wc/*.bin | cut -c20-'))
+V={'es':['es_MX-claude-high','es_ES-davefx-medium','es_AR-daniela-high'],'en':['en_US-lessac-medium','en_US-ryan-high','en_GB-alba-medium'],'pt':['pt_BR-faber-medium','pt_BR-cadu-medium']}
+v0=os.path.expanduser('~/voces')
+for l in V:
+    for v in V[l]:
+        if not os.path.exists(f'{v0}/{v}.onnx'): R(f'cd {v0} && python3 -m piper.download_voices {v}')
+print(R(f'ls {v0} | grep onnx$ | tr "\\n" " "'))
+os.makedirs('/tmp/fr',exist_ok=True); L=[]
+for l in V:
+    for j,v in enumerate(V[l]):
+        if not os.path.exists(f'{v0}/{v}.onnx'): continue
+        for i,x in enumerate(FRASES[l]):
+            f=f'/tmp/fr/{l}{j}_{i:02d}.wav'; L.append((f,l,x))
+            if os.path.exists(f): continue
+            subprocess.run(['python3','-m','piper','-m',f'{v0}/{v}.onnx','-f','/tmp/_p.wav'],input=x,capture_output=True,text=True)
+            # Con el ruido de un cuarto: 22 dB por debajo de la voz.
+            R(f'ffmpeg -y -v error -i /tmp/_p.wav -f lavfi -i anoisesrc=color=pink:amplitude=0.02:sample_rate=16000 -filter_complex "[0:a]aresample=16000,volume=-6dB,adelay=300,apad=pad_dur=0.5[a];[a][1:a]amix=inputs=2:duration=first:normalize=0[o]" -map "[o]" -ac 1 -ar 16000 -c:a pcm_s16le {f}')
+print(len(L),'audios',round(time.time()-t0),'s'); json.dump(L,open('/tmp/fr/lista.json','w'))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v27-082403')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v28-082620')" 2>&1 | tail -3
