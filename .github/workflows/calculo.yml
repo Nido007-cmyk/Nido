@@ -1,0 +1,23 @@
+# Cálculos de prueba del dictado, un idioma por máquina. Lo que sale queda en el registro de la corrida.
+# Vive solo en la rama pruebas/emulador: no se fusiona ni publica nada.
+name: Cálculo
+on:
+  push:
+    branches: [pruebas/emulador]
+    paths: ['pruebas/calculo/**']
+permissions:
+  contents: read
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        idioma: [es, en, pt]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q ffmpeg > /dev/null
+      - run: python3 pruebas/calculo/orden.py ${{ matrix.idioma }} 2>&1 | grep -v onnx
