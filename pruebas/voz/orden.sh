@@ -1,4 +1,4 @@
-# v17-075307
+# v18-075720
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -191,23 +191,10 @@ FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-R('adb root'); time.sleep(3); R('adb wait-for-device')
-pestana('chat'); N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']) if N else (158,1670); print(b,len(N))
-f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav')
-R('adb logcat -c'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.5); p=subprocess.Popen(['paplay','--device=voz',f]); p.wait(); time.sleep(.4)
-print(sh('ls','-la','/data/data/team.nido.app/cache/').strip()[-400:])
-R("adb shell 'cp /data/data/team.nido.app/cache/dictation-*.wav /sdcard/copia.wav'"); R('adb pull /sdcard/copia.wav /tmp/copia.wav')
-sh('input','tap',str(b[0]),str(b[1])); t0=time.time()
-print('copia', R('ls -la /tmp/copia.wav; ffmpeg -hide_banner -i /tmp/copia.wav -af volumedetect -f null - 2>&1 | grep -E "Duration|volume"'))
-R('ffmpeg -y -v error -f s16le -ar 16000 -ac 1 -i /tmp/copia.wav /tmp/copia2.wav'); print('volumen', volumen('/tmp/copia2.wav'), 'oido:', transcribe('/tmp/copia2.wav'))
-for i in range(40):
-    c=caja(); r=c['t'] if c else ''
-    if r and not r.startswith('Pregunta'): break
-    time.sleep(.5)
-print('texto', round(time.time()-t0,1), repr(r))
-print(sh('ls','-la','/data/data/team.nido.app/cache/').strip()[-300:])
-pid=sh('pidof','team.nido.app').strip(); print(R(f"adb logcat -d -v time --pid={pid} | grep -v EGL_emul | tail -40 | cut -c1-220"))
+pestana('ajustes'); print(textos(desde=0,hasta=1900)[:30])
+c=caja(); print('buscador',c and c['t']); escribe('capturas'); time.sleep(1.5); sh('input','keyevent','111'); time.sleep(1); print(textos(desde=0,hasta=1900)[:20])
+N=[(x['t'],x['b'],x['cls'],x['ck']) for x in dump() if 'aptura' in x['t'] or x['cls']=='Switch']; print(N)
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 150 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v17-075307')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 90 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v18-075720')" 2>&1 | tail -3
