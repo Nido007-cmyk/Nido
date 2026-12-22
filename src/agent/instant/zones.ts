@@ -114,8 +114,8 @@ export function timeDifference(a: string, b: string, ctx: InstantCtx, l: Lang): 
   const change = varies === null ? "" : tr(l, ` Con el horario de verano pasan a ser ${spanText(varies, l)}.`, ` With daylight saving time it becomes ${spanText(varies, l)}.`, ` Com o horário de verão passam a ser ${spanText(varies, l)}.`);
   return tr(
     l,
-    `Hay ${spanText(diff, l)}: cuando en ${A.name} son las 12:00, en ${B.name} son las ${clockText(noonB, l)}${nextDay}.${change}`,
-    `${spanText(diff, l)}: when it's 12:00 PM in ${A.name}, it's ${clockText(noonB, l)}${nextDay} in ${B.name}.${change}`,
-    `São ${spanText(diff, l)}: quando em ${A.name} são 12:00, em ${B.name} são ${clockText(noonB, l)}${nextDay}.${change}`,
+    `Hay ${spanText(diff, l)}: cuando en ${A.name} son las ${clockText(720, l)}, en ${B.name} son las ${clockText(noonB, l)}${nextDay}.${change}`,
+    `${spanText(diff, l)}: when it's ${clockText(720, l)} in ${A.name}, it's ${clockText(noonB, l)}${nextDay} in ${B.name}.${change}`,
+    `São ${spanText(diff, l)}: quando em ${A.name} são ${clockText(720, l)}, em ${B.name} são ${clockText(noonB, l)}${nextDay}.${change}`,
   ).replace("en aquí", "aquí").replace("in here", "here").replace("em aqui", "aqui");
 }

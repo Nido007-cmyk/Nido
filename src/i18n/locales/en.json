@@ -1764,6 +1764,10 @@
         "label": "Prepare a call",
         "description": "Opens the dialer with the number ready. You place the call."
       },
+      "phone_controls": {
+        "label": "Control the phone",
+        "description": "Opens apps and settings screens, sets alarms in the clock, turns on the flashlight and handles volume and music, when you say so in plain words. The model can't do it on its own."
+      },
       "send_sms": {
         "label": "Prepare a text message",
         "description": "Opens messages with the recipient and the text ready. You send it."

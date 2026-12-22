@@ -1764,6 +1764,10 @@
         "label": "Preparar uma ligação",
         "description": "Abre o discador com o número pronto. Quem liga é você."
       },
+      "phone_controls": {
+        "label": "Mandar no telefone",
+        "description": "Abre aplicativos e telas de Ajustes, cria alarmes no relógio, liga a lanterna e cuida do volume e da música, quando você pede com todas as letras. O modelo não pode fazer isso por conta própria."
+      },
       "send_sms": {
         "label": "Preparar um SMS",
         "description": "Abre as mensagens com o destinatário e o texto prontos. Quem envia é você."

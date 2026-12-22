@@ -1764,6 +1764,10 @@
         "label": "Preparar una llamada",
         "description": "Abre el marcador con el número listo. La llamada la haces tú."
       },
+      "phone_controls": {
+        "label": "Mandar en el teléfono",
+        "description": "Abre aplicaciones y pantallas de Ajustes, pone alarmas en el reloj, enciende la linterna y maneja el volumen y la música, cuando se lo dices con todas las letras. El modelo no puede hacerlo por su cuenta."
+      },
       "send_sms": {
         "label": "Preparar un SMS",
         "description": "Abre los mensajes con el destinatario y el texto listos. Lo envías tú."

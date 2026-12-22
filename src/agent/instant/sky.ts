@@ -184,6 +184,8 @@ export function moonAnswer(ctx: InstantCtx, l: Lang): string {
   const name =
     exact >= 0
       ? PHASE[exact][l]
+      : m.lit > 0.95
+        ? m.waxing ? tr(l, "luna casi llena, creciendo", "nearly full moon, waxing", "lua quase cheia, crescendo") : tr(l, "luna casi llena, menguando", "nearly full moon, waning", "lua quase cheia, minguando")
       : m.lit < 0.5
         ? m.waxing ? tr(l, "luna creciente", "waxing crescent", "lua crescente") : tr(l, "luna menguante", "waning crescent", "lua minguante")
         : m.waxing ? tr(l, "luna creciente, más de la mitad", "waxing gibbous", "lua crescente, mais da metade") : tr(l, "luna menguante, más de la mitad", "waning gibbous", "lua minguante, mais da metade");

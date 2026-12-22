@@ -22,6 +22,7 @@
  * nada que la persona haya pegado o compartido desde otra app.
  */
 import { between } from "./apart";
+import { singularOne } from "./clock";
 import { caloriesAnswer } from "./foods";
 import { phraseAnswer } from "./phrases";
 import { extractCalcAction } from "../loop/actionRouter";
@@ -267,6 +268,11 @@ function inLang(p: string, raw: string, ctx: InstantCtx, l: Lang): InstantHit | 
 
 /** La respuesta exacta a una pregunta de todos los días, o null si no es de aquí. */
 export function instantAnswer(raw: string, ctx: InstantCtx): InstantHit | null {
+  const hit = find(raw, ctx);
+  return hit && { ...hit, text: singularOne(hit.text) };
+}
+
+function find(raw: string, ctx: InstantCtx): InstantHit | null {
   const text = (raw ?? "").trim();
   if (!text || text.length > MAX || text.includes("\n")) return null;
   const p = plain(text);

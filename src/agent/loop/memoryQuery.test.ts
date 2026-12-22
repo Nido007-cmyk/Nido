@@ -57,7 +57,7 @@ describe("0.1.20 (M1) — consultas de memoria deterministas", () => {
   });
 
   it("búsqueda genérica en hechos", () => {
-    expect(answerMemoryQuery("¿cuál es mi color favorito?", MEM, "es")).toContain("mi color favorito es el azul");
+    expect(answerMemoryQuery("¿cuál es mi color favorito?", MEM, "es")).toBe("Tu color favorito es el azul.");
     expect(answerMemoryQuery("¿qué coche tengo?", MEM, "es")).toContain("Toyota");
     expect(answerMemoryQuery("¿dónde vivo?", MEM, "es")).toContain("Tucson");
   });

@@ -22,7 +22,6 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
 import { makeSurfaces } from "./theme/surfaces";
-import { LOCAL_TOOLS } from "../agent/tools/manifest";
 import { actionLog, type ActionLogEntry } from "../agent/actionLog";
 import {
   canUndo,
@@ -43,7 +42,7 @@ import {
 import { getDisabledToolNames, setDisabledToolNames } from "../models/settings";
 import { loadDisabledToolsWithDiagnostic } from "../services/startupBackground";
 import { displayLang, formatDateTime } from "../utils/safeFormat";
-import { agentToolLabel, agentToolDescription } from "./agentToolLabels";
+import { AGENT_SWITCHES, agentToolLabel, agentToolDescription } from "./agentToolLabels";
 
 const MAX_LOG_ROWS = 20;
 
@@ -100,7 +99,7 @@ export function AgentPermissionsCard() {
   const startAllOff = async () => {
     setRetrying(true);
     try {
-      const all = LOCAL_TOOLS.map((tool) => tool.name);
+      const all = [...AGENT_SWITCHES];
       await setDisabledToolNames(all);
       setDisabledTools(all);
     } catch (e) {
@@ -295,19 +294,19 @@ export function AgentPermissionsCard() {
           ) : null}
         </View>
       ) : null}
-      {LOCAL_TOOLS.map((tool) => {
-        const enabled = permState === "loaded" && !disabled.includes(tool.name);
+      {AGENT_SWITCHES.map((name) => {
+        const enabled = permState === "loaded" && !disabled.includes(name);
         return (
-          <View key={tool.name} style={styles.row}>
+          <View key={name} style={styles.row}>
             <View style={styles.rowText}>
-              <Text style={styles.rowName}>{agentToolLabel(t, tool.name)}</Text>
-              <Text style={styles.rowDesc}>{agentToolDescription(t, tool.name)}</Text>
+              <Text style={styles.rowName}>{agentToolLabel(t, name)}</Text>
+              <Text style={styles.rowDesc}>{agentToolDescription(t, name)}</Text>
             </View>
             <Switch
               value={enabled}
-              onValueChange={(v) => toggle(tool.name, v)}
+              onValueChange={(v) => toggle(name, v)}
               disabled={permState !== "loaded"}
-              accessibilityLabel={t("agentPermissions.toggleLabel", { tool: agentToolLabel(t, tool.name) })}
+              accessibilityLabel={t("agentPermissions.toggleLabel", { tool: agentToolLabel(t, name) })}
               trackColor={{ false: colors.border.elevated, true: kc.accent }}
               thumbColor={colors.bg.card}
             />

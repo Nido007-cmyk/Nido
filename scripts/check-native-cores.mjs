@@ -137,6 +137,17 @@ const SUITES = [
     args: [],
   },
   {
+    // 2026-12-22: husos, alarmas, volumen y las listas cerradas de lo
+    // que se puede abrir en el teléfono (nido-phone), sin Android.
+    name: "check-phone-core",
+    sources: [
+      "modules/nido-phone/android/src/main/java/expo/modules/nidophone/PhoneCore.kt",
+      "modules/nido-phone/jvm-check/PhoneCoreCheck.kt",
+    ],
+    main: "expo.modules.nidophone.PhoneCoreCheckKt",
+    args: [],
+  },
+  {
     // H-M6: la glue PQC (el códec hex de NidoPqcHex y el contrato
     // null de NidoPqc y NidoPqSig sin la librería nativa). Los
     // vectores, y las dos con su librería de verdad, van en pqc.yml.

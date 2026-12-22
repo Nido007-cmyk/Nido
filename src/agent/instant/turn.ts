@@ -17,7 +17,6 @@ import { actionLog } from "../actionLog";
 import { normalizeForRouting } from "../loop/routingText";
 import { choiceTurnKind, extractToolAction, type PendingChoice } from "../loop/toolRouter";
 import { isToolDisabled } from "../tools/toolPermissions";
-import { setPhoneFormat } from "../../utils/phoneFormat";
 import { singularOne } from "./clock";
 import { instantAnswer } from "./index";
 import { extractListAction, runListAction } from "./lists";
@@ -67,7 +66,6 @@ async function expoRandom(): Promise<(() => number) | undefined> {
 
 async function context(uiLang: Lang): Promise<InstantCtx> {
   const f = phoneFormat();
-  if (f) setPhoneFormat(f);
   const { zoneOffset } = await import("../../../modules/nido-phone");
   return {
     now: new Date(),
@@ -100,14 +98,24 @@ async function phoneTurn(query: string, ctx: InstantCtx): Promise<DirectTurn | n
     }
   }
   const P = await import("../../../modules/nido-phone");
+  const { openAndExpectReturn } = await import("../../utils/systemDialogs");
+  // Pantallas a las que se va para volver enseguida: NIDO no echa la llave.
+  const roundTrip = async (open: () => Promise<boolean>): Promise<boolean> => {
+    let ok = false;
+    await openAndExpectReturn(async () => {
+      ok = await open();
+      if (!ok) throw new Error("not opened");
+    }).catch(() => undefined); // silencio-justificado: «no se pudo abrir» viaja en ok y la respuesta lo dice
+    return ok;
+  };
   const deps: PhoneDeps = {
     status: P.phoneStatus,
     apps: P.installedApps,
     openApp: P.openInstalledApp,
-    openCamera: P.openCamera,
-    openSettings: P.openSettings,
+    openCamera: (...a) => roundTrip(() => P.openCamera(...a)),
+    openSettings: (...a) => roundTrip(() => P.openSettings(...a)),
     setAlarm: P.setClockAlarm,
-    showAlarms: P.showClockAlarms,
+    showAlarms: () => roundTrip(() => P.showClockAlarms()),
     torch: P.setTorch,
     volume: P.setVolume,
     media: P.mediaKey,
@@ -229,7 +237,7 @@ export async function directTurn(query: string, uiLang: Lang): Promise<DirectTur
   const watch = stopwatchTurn(query, ctx);
   if (watch) return watch;
   const hit = instantAnswer(query, ctx);
-  if (hit) return { text: singularOne(hit.text), title: titleFor(hit.kind, hit.lang), kind: hit.kind };
+  if (hit) return { text: hit.text, title: titleFor(hit.kind, hit.lang), kind: hit.kind };
   const phone = await phoneTurn(query, ctx);
   if (phone) return phone;
   const map = await mapTurn(query, ctx, mapDeps);

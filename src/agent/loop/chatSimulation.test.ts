@@ -216,13 +216,6 @@ describe("simulación del chat — consultas genéricas con hit de memoria (0.1.
   // intent.test.ts); lo que las rescata es la sonda de ChatScreen: forma
   // genérica + hit fuerte contra lo guardado. Guardar primero, preguntar
   // después, y la respuesta es la cita exacta del hecho guardado.
-  const quote = (fact: string, lang: Lang) =>
-    lang === "es"
-      ? `Según lo que me contaste: «${fact}».`
-      : lang === "en"
-        ? `From what you told me: “${fact}”.`
-        : `Pelo que você me contou: “${fact}”.`;
-
   it("ES: «Mi color favorito es el verde» → «¿cuál es mi color favorito?» cita el hecho", async () => {
     const engine = fakeEngine();
     const t1 = await send("Mi color favorito es el verde", "es", engine);
@@ -231,7 +224,7 @@ describe("simulación del chat — consultas genéricas con hit de memoria (0.1.
 
     const t2 = await send("¿cuál es mi color favorito?", "es", engine);
     expect(t2.route).toBe("agent");
-    expect(t2.response).toBe(quote(store.facts[0].content, "es"));
+    expect(t2.response).toBe("Tu color favorito es el verde.");
     expect(engine.calls).toHaveLength(0);
   });
 
@@ -243,7 +236,7 @@ describe("simulación del chat — consultas genéricas con hit de memoria (0.1.
 
     const t2 = await send("¿dónde vivo?", "es", engine);
     expect(t2.route).toBe("agent");
-    expect(t2.response).toBe(quote(store.facts[0].content, "es"));
+    expect(t2.response).toBe("Vives en Tucson.");
     expect(engine.calls).toHaveLength(0);
   });
 
@@ -255,7 +248,7 @@ describe("simulación del chat — consultas genéricas con hit de memoria (0.1.
 
     const t2 = await send("¿qué coche tengo?", "es", engine);
     expect(t2.route).toBe("agent");
-    expect(t2.response).toBe(quote(store.facts[0].content, "es"));
+    expect(t2.response).toBe("Tu coche es un Toyota.");
     expect(engine.calls).toHaveLength(0);
   });
 
@@ -267,7 +260,7 @@ describe("simulación del chat — consultas genéricas con hit de memoria (0.1.
 
     const t2 = await send("What's my favorite color?", "en", engine);
     expect(t2.route).toBe("agent");
-    expect(t2.response).toBe(quote(store.facts[0].content, "en"));
+    expect(t2.response).toBe("Your favorite color is green.");
     expect(engine.calls).toHaveLength(0);
   });
 
@@ -279,7 +272,7 @@ describe("simulación del chat — consultas genéricas con hit de memoria (0.1.
 
     const t2 = await send("Where do I live?", "en", engine);
     expect(t2.route).toBe("agent");
-    expect(t2.response).toBe(quote(store.facts[0].content, "en"));
+    expect(t2.response).toBe("You live in Tucson.");
     expect(engine.calls).toHaveLength(0);
   });
 
@@ -291,7 +284,7 @@ describe("simulación del chat — consultas genéricas con hit de memoria (0.1.
 
     const t2 = await send("Qual é a minha cor favorita?", "pt", engine);
     expect(t2.route).toBe("agent");
-    expect(t2.response).toBe(quote(store.facts[0].content, "pt"));
+    expect(t2.response).toBe("Sua cor favorita é verde.");
     expect(engine.calls).toHaveLength(0);
   });
 
@@ -303,7 +296,7 @@ describe("simulación del chat — consultas genéricas con hit de memoria (0.1.
 
     const t2 = await send("Onde eu moro?", "pt", engine);
     expect(t2.route).toBe("agent");
-    expect(t2.response).toBe(quote(store.facts[0].content, "pt"));
+    expect(t2.response).toBe("Você mora em Tucson.");
     expect(engine.calls).toHaveLength(0);
   });
 
