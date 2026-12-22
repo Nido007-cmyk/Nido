@@ -1,7 +1,5 @@
-# r11-preguntar
+# r12-mediciones
 rm -f /tmp/fs/*
-python3 /tmp/ver.py "Aprender"; sleep 2; bash /tmp/clic.sh 0
-adb shell input tap 120 1812; sleep 2; python3 /tmp/ver.py "Cerrar" >/dev/null; python3 /tmp/ver.py "Nuevo chat"; sleep 2; bash /tmp/clic.sh 1
-python3 /tmp/ver.py "Pregunta lo que sea…"; sleep 2; adb shell input text "cuando%ses%sla%sreunion%sde%svecinos"; sleep 1; python3 /tmp/ver.py "Enviar mensaje"; T0=$(date +%s)
-for i in $(seq 1 40); do python3 /tmp/ver.py > /tmp/n.txt; grep -q "Copiar respuesta" /tmp/n.txt && break; sleep 2; done; echo "respuesta en $(( $(date +%s)-T0 )) s"; bash /tmp/clic.sh 2; cut -c1-300 /tmp/n.txt | sed -n 6,22p
-python3 /tmp/mosaico.py
+adb shell input keyevent 4; sleep 1; python3 /tmp/ver.py "Historial de chats y atajos"; sleep 2; bash /tmp/clic.sh 1; python3 /tmp/ver.py | cut -c1-120 | head -40
+python3 /tmp/ver.py "Telemetría de ejecución"; sleep 3; bash /tmp/clic.sh 2; echo ----; python3 /tmp/ver.py | cut -c1-220 | head -60
+nproc; adb shell nproc; adb shell getprop ro.product.cpu.abilist; python3 /tmp/mosaico.py
