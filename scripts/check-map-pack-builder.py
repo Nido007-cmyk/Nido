@@ -39,6 +39,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import tracemalloc
 
 from PIL import Image
 
@@ -394,6 +395,32 @@ def check_centroid() -> None:
         check(mod.fold(text) == want, f"fold({text!r}) = {mod.fold(text)!r}, la app dice {want!r}")
 
 
+def check_feature_memory() -> None:
+    """Las entidades van empaquetadas: con listas de tuplas, un área de 3,5 millones no cabía en la
+    máquina que la dibuja (San Diego–Tijuana, 2026-12-22). Y lo que se abre es lo que se guardó."""
+    formas = [
+        [[(0.1, 0.2)]],                                                       # punto
+        [[(0.1, 0.2), (0.3, 0.4)], [(0.5, 0.6), (0.7, 0.8), (0.9, 1 / 3)]],   # dos líneas
+        [[[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)], [(0.2, 0.2), (0.3, 0.2), (0.3, 0.3)]],
+         [[(0.5, 0.5), (0.6, 0.5), (0.6, math.pi / 7)]]],                     # dos polígonos, uno con hueco
+    ]
+    for rings in formas:
+        f = mod.Feature("building", "yes", rings, (0.0, 0.1, 0.2, 1 / 3))
+        check(f.rings == rings, f"la geometría vuelve igual: {f.rings}")
+        check(f.bbox == (0.0, 0.1, 0.2, 1 / 3), "la caja vuelve igual")
+    n = 20000
+    tracemalloc.start()
+    casas = []
+    for i in range(n):
+        x, y = i / n, i / (2 * n)
+        r = [[[(x, y), (x + 1e-6, y), (x + 1e-6, y + 1e-6), (x, y + 1e-6), (x, y)]]]
+        casas.append(mod.Feature("building", "yes", r, (x, y, x + 1e-6, y + 1e-6)))
+        del r
+    por_casa = tracemalloc.get_traced_memory()[0] / len(casas)
+    tracemalloc.stop()
+    check(por_casa < 420, f"una casa ocupa {por_casa:.0f} bytes, más de 420")
+
+
 def check_symbol_colors() -> None:
     """(Constructor 10) El color de un símbolo es su clave en la leyenda: en una
     tesela con miles de tonos no se puede mezclar con otro."""
@@ -427,6 +454,7 @@ def main() -> int:
         check_preflight_sur(tmp)
         check_points_unlike_gps_dot()
         check_symbol_colors()
+        check_feature_memory()
         check_centroid()
         check_legend_matches_app()
         check(sa["sha256"] == sb["sha256"], "dos construcciones iguales dan archivos distintos")
