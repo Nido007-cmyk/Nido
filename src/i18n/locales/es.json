@@ -205,6 +205,7 @@
     "researchOn": "Investigación profunda activada",
     "researchOff": "Investigación profunda desactivada",
     "openFullGuide": "Abrir la guía completa",
+    "seeOnMap": "Ver en el mapa",
     "home": {
       "title": "¿En qué te ayudo hoy?",
       "guideLead": "¿Primera vez?",
@@ -2848,10 +2849,10 @@
     },
     "gps": {
       "satellites": "{{used}} de {{visible}} satélites",
-      "accuracy": "Precisión: {{meters}} m",
-      "altitudeMsl": "Altitud: {{meters}} m sobre el nivel del mar",
-      "altitudeEllipsoid": "Altura del GPS: {{meters}} m (sobre el elipsoide, no sobre el nivel del mar)",
-      "speed": "Velocidad: {{kmh}} km/h"
+      "accuracy": "Precisión: {{length}}",
+      "altitudeMsl": "Altitud: {{length}} sobre el nivel del mar",
+      "altitudeEllipsoid": "Altura del GPS: {{length}} (sobre el elipsoide, no sobre el nivel del mar)",
+      "speed": "Velocidad: {{speed}}"
     },
     "compass": {
       "title": "Brújula",
@@ -3049,6 +3050,9 @@
       "voiceIn": "En {{distance}}, {{text}}",
       "meters": "{{n}} metros",
       "km": "{{n}} kilómetros",
+      "feet": "{{n}} pies",
+      "mile": "una milla",
+      "miles": "{{n}} millas",
       "step": {
         "depart": "Sal hacia el destino",
         "departNamed": "Sal por {{street}}",
@@ -3096,7 +3100,7 @@
       "wait": "Tu posición no está al día. En cuanto el GPS te sitúe de nuevo podrás mandarla.",
       "meet": "Nos vemos aquí: {{name}}",
       "meetPin": "Nos vemos aquí",
-      "here": "Estoy aquí, con un margen de {{meters}} m ({{when}})",
+      "here": "Estoy aquí, con un margen de {{length}} ({{when}})",
       "sent": "Enviado a {{name}}.",
       "queued": "Guardado. A {{name}} le llegará cuando su NIDO esté cerca.",
       "none": "Todavía no tienes contactos. Empareja a alguien en la pestaña NIDO y podrás mandarle puntos del mapa.",

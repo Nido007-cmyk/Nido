@@ -12,6 +12,7 @@ import { p2pErrorText } from "../../p2p/p2pErrorText";
 import type { P2PContact } from "../../p2p/store";
 import type { Place } from "../../maps/places";
 import { displayLang, formatDateTime } from "../../utils/safeFormat";
+import { formatShortLength } from "../../maps/distance";
 import { Pressable } from "../components/Pressable";
 import { kitColors } from "../kit/colors";
 import { useTheme } from "../theme";
@@ -73,7 +74,7 @@ export function SharePoint({ what, onClose }: { what: PointToShare; onClose: () 
     // Con la hora dentro: si espera en la cola, quien lo lea sabe de cuándo es.
     const note = mine
       ? t("mapScreen.share.here", {
-          meters: Math.max(1, Math.round(mine.accuracyM)),
+          length: formatShortLength(Math.max(1, mine.accuracyM), displayLang(i18n.language)),
           when: formatDateTime(Date.now(), displayLang(i18n.language)),
         })
       : name

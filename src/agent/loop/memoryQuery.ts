@@ -22,6 +22,7 @@
  */
 
 import { extractDateISO } from "./rememberRouter";
+import { toSecondPerson } from "./secondPerson";
 import { formatDay } from "./toolRouter";
 import { mentionsTerm } from "./memoryEquiv";
 
@@ -866,6 +867,11 @@ function birthdayCountdown(iso: string, who: string | null, lang: MemoryQueryLan
   return `Falta${days === 1 ? "" : "n"} ${days} día${days === 1 ? "" : "s"} para ${whose} (${day}).`;
 }
 
+/** El recuerdo dicho a quien lo contó («Vives en Valencia»); si no se puede decir bien, se cita. */
+function factAnswer(fact: string, lang: MemoryQueryLang): string {
+  return toSecondPerson(fact, lang) ?? msg("factQuote", lang, { fact });
+}
+
 function birthdayAnswer(fact: string, who: string | null, lang: MemoryQueryLang): string {
   const iso = extractDateISO(fact, lang);
   if (iso) {
@@ -874,7 +880,7 @@ function birthdayAnswer(fact: string, who: string | null, lang: MemoryQueryLang)
       ? msg("birthday", lang, { who, day })
       : msg("yourBirthday", lang, { day });
   }
-  return msg("factQuote", lang, { fact });
+  return factAnswer(fact, lang);
 }
 
 const STOPWORDS = new Set([
@@ -1524,14 +1530,14 @@ export function answerMemoryQuery(
   // (0.1.23), para que puerta y respuesta nunca discrepen.
   if (isGenericMemoryQuestionShape(t)) {
     const { fact } = scoreMemoryFacts(mem, t);
-    if (fact) return msg("factQuote", lang, { fact });
+    if (fact) return factAnswer(fact, lang);
     return msg("notKnown", lang);
   }
   // 0.1.42: la otra puerta de la sonda (memoryFullCoverageHit), con la
   // misma regla, para que puerta y respuesta tampoco discrepen aquí.
   if (memoryFullCoverageHit(t, mem)) {
     const { fact } = scoreMemoryFacts(mem, t);
-    if (fact) return msg("factQuote", lang, { fact });
+    if (fact) return factAnswer(fact, lang);
   }
 
   return null;

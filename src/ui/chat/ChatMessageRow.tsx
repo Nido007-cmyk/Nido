@@ -38,6 +38,7 @@ import { crashReportOnce } from "./chatScreenModel";
 import type { Message } from "./chatScreenModel";
 import type { useTranslation } from "react-i18next";
 import { openAndExpectReturn } from "../../utils/systemDialogs";
+import type { Place } from "../../maps/places";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
@@ -62,6 +63,7 @@ export interface ChatMessageRowContext {
   handsFreeActive: boolean;
   copyMessage: (id: string, text: string) => Promise<void>;
   copiedMessageId: string | null;
+  showMapAt: (at: Place | null) => void;
 }
 
 export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
@@ -85,6 +87,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     handsFreeActive,
     copyMessage,
     copiedMessageId,
+    showMapAt,
   } = ctx;
   // UI común (fase 2, chat): colores con significado desde los tokens del kit.
   const k = kitColors(colors.id);
@@ -225,6 +228,19 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           ))}
         </View>
       )}
+
+      {item.map ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            impact(ImpactFeedbackStyle.Light);
+            showMapAt(item.map?.at ?? null);
+          }}
+          style={[styles.callBtn, { alignSelf: "flex-start", marginTop: 8, backgroundColor: k.buttonPrimaryBg, borderColor: k.buttonPrimaryBg }]}
+        >
+          <Text style={[styles.callBtnText, { color: k.buttonPrimaryText }]}>{t("chatScreen.seeOnMap")}</Text>
+        </Pressable>
+      ) : null}
 
       {item.guideChunkId ? (
         <Pressable

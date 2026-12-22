@@ -211,10 +211,123 @@ function splitTwoTasks(text: string): [string, string] | null {
   return [first, `${open[0]}${second}`];
 }
 
+// ───────────── ritmos que no son «cada día» ni «cada semana» ─────────────
+
+const N = `(\\d{1,3}|${Object.keys(NUM).join("|")})`;
+const EVERY_HOURS: Array<[Lang, RegExp]> = [
+  // En portugués, «a cada 8 horas»: la «a» se va con el ritmo.
+  ["es", new RegExp(`${L}(?:a\\s+)?cada\\s+(?:${N}\\s+)?horas?${R}`, "iu")],
+  ["en", new RegExp(`${L}every\\s+(?:${N}\\s+)?hours?${R}`, "iu")],
+];
+const TIMES_A_DAY: Array<[Lang, RegExp]> = [
+  ["es", new RegExp(`${L}${N}\\s+veces\\s+(?:al|por)\\s+d[ií]a${R}`, "iu")],
+  ["en", new RegExp(`${L}(?:${N}\\s+times|(twice))\\s+(?:a|per)\\s+day${R}`, "iu")],
+  ["pt", new RegExp(`${L}${N}\\s+vezes\\s+(?:ao|por)\\s+dia${R}`, "iu")],
+];
+const EVERY_DAYS: Array<[Lang, RegExp, number]> = [
+  ["es", new RegExp(`${L}(?:cada\\s+tercer\\s+d[ií]a|un\\s+d[ií]a\\s+s[ií]\\s+y\\s+(?:otro|uno)\\s+no|d[ií]a\\s+por\\s+medio)${R}`, "iu"), 2],
+  ["en", new RegExp(`${L}every\\s+other\\s+day${R}`, "iu"), 2],
+  ["pt", new RegExp(`${L}dia\\s+sim,?\\s+dia\\s+n[ãa]o${R}`, "iu"), 2],
+  ["en", new RegExp(`${L}every\\s+other\\s+week${R}`, "iu"), 14],
+  ["es", new RegExp(`${L}(?:cada\\s+quincena|quincenalmente)${R}`, "iu"), 15],
+];
+const EVERY_N: Array<[Lang, RegExp]> = [
+  ["es", new RegExp(`${L}(?:a\\s+)?cada\\s+${N}\\s+(d[ií]as?|semanas?)${R}`, "iu")],
+  ["en", new RegExp(`${L}every\\s+${N}\\s+(days?|weeks?)${R}`, "iu")],
+];
+/** «desde las 7», «starting at 8», «a partir das 9»: es la hora del primero. */
+const FROM: Array<[RegExp, string]> = [
+  [new RegExp(`${L}(?:desde|a\\s+partir\\s+de|empezando|comenzando|iniciando)\\s+(?:a\\s+|desde\\s+)?(las?)\\s+(?=\\S)`, "iu"), "a $1 "],
+  [new RegExp(`${L}(?:starting|beginning|from)\\s+(?:at\\s+|from\\s+)?(?=${CLOCK})`, "iu"), "at "],
+  [new RegExp(`${L}(?:desde|a\\s+partir\\s+d?|come[çc]ando)\\s*(?:[àa]s|as)\\s+(?=\\S)`, "iu"), "às "],
+  [new RegExp(`${L}(?:desde|a\\s+partir\\s+de|empezando|starting|from|beginning|come[çc]ando)\\s+(?=(?:hoy|ma[ñn]ana|el|today|tomorrow|on|hoje|amanh[ãa])\\s)`, "iu"), ""],
+];
+const fromTime = (t: string): string => FROM.reduce((x, [re, by]) => x.replace(re, by), t);
+const num = (w: string | undefined): number => (w === undefined ? 1 : /^\d/.test(w) ? parseInt(w, 10) : (NUM[w.toLowerCase()] ?? 0));
+
+/** De noche no se avisa para beber agua cada hora: solo lo que va cada 4 horas o más suena de madrugada. */
+const DAY_FROM = 8;
+const DAY_TO = 22;
+/** Cuántos avisos sueltos se dejan puestos cuando el ritmo es cada varios días. */
+const AHEAD_DAYS = 120;
+const AHEAD_MAX = 20;
+
+/**
+ * «Cada 8 horas», «tres veces al día», «cada 15 días» (2026-12-22). El
+ * teléfono solo sabe repetir por día, semana, mes o año: las horas se
+ * vuelven varios avisos diarios y los días sueltos, los próximos avisos con
+ * su fecha. Antes NIDO contestaba preguntando para cuándo.
+ */
+function rhythm(text: string, now: Date): ReminderAction[] | null {
+  const daily = (at: Date[], body: string): ReminderAction[] | null => {
+    const probe = extractReminderAction(body, now);
+    if (!probe) return null;
+    return at.map((d) => ({ text: probe.text, dueAt: d.toISOString(), repeat: "day" as const }));
+  };
+  const at = (h: number, m = 0): Date => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+    if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+    return d;
+  };
+  for (const [, re] of EVERY_HOURS) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const n = num(m[1]);
+    if (n < 1 || n > 12 || 24 % n !== 0) return null;
+    let body = fromTime(cut(text, m.index, m.index + m[0].length, ""));
+    // ¿Dice a qué hora empieza? («cada 8 horas desde las 7»)
+    const start = extractReminderAction(body, now);
+    if (!start) return null;
+    const first = start.dueAt ? new Date(start.dueAt) : new Date(now.getTime() + n * 3_600_000);
+    if (start.dueAt) body = `${OPENING_RE.exec(body)?.[0] ?? ""}${start.text}`;
+    const mm = first.getMinutes();
+    const hours = n >= 4 ? Array.from({ length: 24 / n }, (_, i) => (first.getHours() + i * n) % 24) : Array.from({ length: Math.floor((DAY_TO - DAY_FROM) / n) + 1 }, (_, i) => DAY_FROM + i * n);
+    return daily(hours.map((h) => at(h, n >= 4 ? mm : 0)), body);
+  }
+  for (const [, re] of TIMES_A_DAY) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const n = m[2] ? 2 : num(m[1]);
+    const plan: Record<number, number[]> = { 1: [9], 2: [9, 21], 3: [8, 14, 20], 4: [8, 12, 16, 20] };
+    if (!plan[n]) return null;
+    return daily(plan[n]!.map((h) => at(h)), cut(text, m.index, m.index + m[0].length, ""));
+  }
+  let step = 0;
+  let body = text;
+  for (const [, re, days] of EVERY_DAYS) {
+    const m = re.exec(text);
+    if (!m) continue;
+    step = days;
+    body = cut(text, m.index, m.index + m[0].length, "");
+    break;
+  }
+  if (!step) {
+    for (const [, re] of EVERY_N) {
+      const m = re.exec(text);
+      if (!m) continue;
+      step = num(m[1]) * (/^(?:sem|week)/iu.test(m[2]!) ? 7 : 1);
+      body = cut(text, m.index, m.index + m[0].length, "");
+      break;
+    }
+  }
+  if (step < 2 || step > 90) return null;
+  const a = extractReminderAction(fromTime(body), now);
+  if (!a) return null;
+  const first = a.dueAt ? new Date(a.dueAt) : new Date(now.getFullYear(), now.getMonth(), now.getDate() + step, 9, 0);
+  const count = Math.max(3, Math.min(AHEAD_MAX, Math.floor(AHEAD_DAYS / step)));
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(first);
+    d.setDate(d.getDate() + i * step);
+    return { text: a.text, dueAt: d.toISOString() };
+  });
+}
+
 /** Los avisos que pide la frase cuando son más de uno, o null. */
 export function expandReminders(userText: string, now: Date = new Date()): ReminderAction[] | null {
   const text = userText.trim();
   if (text.length > 400) return null;
+  const paced = rhythm(text, now);
+  if (paced && paced.length <= MAX_REMINDERS_PER_REQUEST) return paced.sort((a, b) => a.dueAt!.localeCompare(b.dueAt!));
   let variants: string[] = [text];
   const apply = (find: (t: string) => string[] | null) => {
     variants = variants.flatMap((v) => find(v) ?? [v]);
@@ -231,7 +344,13 @@ export function expandReminders(userText: string, now: Date = new Date()): Remin
   if (days === 0) {
     apply((v) => {
       const d = findDays(v);
-      return d ? d.days.map((x) => cut(v, d.start, d.end, dayPhrase(d.lang, x, d.weekly))) : null;
+      if (!d) return null;
+      // «de lunes a viernes a las 7»: entre semana, a esa hora, es la mañana.
+      // El extractor lee «a las 7» a secas como las 7 de la tarde.
+      const routine = d.weekly && [1, 2, 3, 4, 5].every((x) => d.days.includes(x));
+      const body = routine ? v.replace(new RegExp(`${L}(${AT[d.lang]}\\s+[4-7](?::\\d{2}|\\s+y\\s+media|\\s+e\\s+meia)?)(?!\\s*(?:am|pm|a\\.|p\\.|h|:|\\d|de\\s+la|da\\s|in\\s+the|y\\s|e\\s))${R}`, "iu"), (m) => `${m} ${{ es: "de la mañana", en: "am", pt: "da manhã" }[d.lang]}`) : v;
+      const e = body === v ? d : findDays(body)!;
+      return e.days.map((x) => cut(body, e.start, e.end, dayPhrase(e.lang, x, e.weekly)));
     });
   }
   apply((v) => {
