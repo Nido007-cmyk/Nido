@@ -1,4 +1,6 @@
-# o7 bajar
-adb shell input swipe 600 1500 600 700 300; sleep 1
-python3 /tmp/ver.py "Start download"; sleep 8
-bash /tmp/foto.sh; python3 /tmp/ver.py
+# o8 bajar otra vez
+adb logcat -c
+adb shell input tap 650 1661; sleep 5
+bash /tmp/foto.sh; python3 /tmp/ver.py | head -30
+adb logcat -d | grep -i "ReactNativeJS\|ANR\|Skipped" | cut -c1-300 | tail -8
+adb shell top -b -n 1 | head -12 | tail -6
