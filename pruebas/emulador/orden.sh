@@ -1,4 +1,7 @@
-# s13-reinicio
-python3 /tmp/ver.py "Pregunta lo que sea…"; sleep 2; adb shell input text "recuerdame%ssacar%sal%sperro%sen%s1%sminuto"; sleep 1; adb shell input keyevent 111; sleep 1; python3 /tmp/ver.py "Enviar mensaje"; sleep 4; echo "pedido a las $(adb shell date +%T)"; adb shell input keyevent 3; sleep 2; adb reboot; sleep 5
-echo "apagada; se espera a que venza"; sleep 60; timeout 280 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'; echo "encendida a las $(adb shell date +%T)"
-for i in $(seq 1 60); do adb shell "dumpsys notification --noredact" | grep -q "sacar al perro" && { echo "enseñado a las $(adb shell date +%T) sin abrir NIDO"; break; }; sleep 2; done; bash /tmp/foto.sh
+# t1-dictado
+rm -f /tmp/fs/*
+adb shell cmd statusbar collapse; adb shell am start -n team.nido.app/.MainActivity >/dev/null 2>&1; sleep 5; python3 /tmp/ver.py | cut -c1-120 | head -12; bash /tmp/clic.sh 1
+adb shell pm grant team.nido.app android.permission.RECORD_AUDIO; sleep 1
+python3 /tmp/ver.py "Dictar por voz"; sleep 5; bash /tmp/clic.sh 2; echo ---; python3 /tmp/ver.py | cut -c1-330 | head -14
+adb logcat -d -t 1500 | grep -iE "\[voice\]|voiceinput|SpeechRecog|RecognitionService" | cut -c1-200 | tail -5
+python3 /tmp/mosaico.py
