@@ -869,7 +869,12 @@ function AppContent() {
         <View style={styles.container} importantForAccessibility={under}>
           <ModelSetupScreen
             mode="required"
-            onReady={() => setScreen("chat")}
+            onReady={() => {
+              // El desbloqueo lee modelsReady: sin decírselo aquí, el primer día, al
+              // salir de NIDO y volver, salía otra vez el asistente en vez del chat.
+              setModelsReady(true);
+              setScreen("chat");
+            }}
             onOpenEmergency={() => setEmergencyOpen(true)}
             onOpenLibrary={() => setLibraryOpen(true)}
             onKeyLossError={(e) => {

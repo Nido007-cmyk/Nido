@@ -91,7 +91,8 @@ jest.mock("./src/ui/ChatScreen", () => {
 jest.mock("./src/ui/ModelSetupScreen", () => {
   const ReactLocal = require("react");
   const { Text: TextLocal } = require("react-native");
-  return { ModelSetupScreen: () => ReactLocal.createElement(TextLocal, null, "WIZARD-MARKER") };
+  // Tocarlo termina el asistente, como «Empezar a chatear».
+  return { ModelSetupScreen: ({ onReady }: { onReady?: () => void }) => ReactLocal.createElement(TextLocal, { onPress: onReady }, "WIZARD-MARKER") };
 });
 // El importador de packs firmados entra en el grafo real del wizard
 // (ModelSetupScreen → ImportedPacksSection → packImporter) y arrastra
@@ -474,6 +475,17 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expect(screen.queryByText(en.guideLibrary.intro)).toBeNull();
     expect(screen.getByLabelText(en.guideLibrary.open)).toBeTruthy();
     expectNoEngines();
+  });
+
+  it("terminado el asistente, salir de NIDO y volver lleva al chat, no otra vez al asistente (tablet emulada, 0.1.157)", async () => {
+    await renderAppToWizard();
+    await fireEvent.press(screen.getByText("WIZARD-MARKER"));
+    expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+    await act(async () => { fireAppState("background"); await Promise.resolve(); });
+    await act(async () => { fireAppState("active"); await Promise.resolve(); });
+    expect(mockLockNow).toHaveBeenCalled();
+    expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+    expect(screen.queryByText("WIZARD-MARKER")).toBeNull();
   });
 
   it("con modelos listos, el desbloqueo va al chat como siempre (flujo intacto)", async () => {
