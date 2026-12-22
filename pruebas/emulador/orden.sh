@@ -1,4 +1,4 @@
-# w4-052806
+# w5-052913
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -99,13 +99,29 @@ def errores():
             if q not in v: v.append(q)
     for q in v[-14:]: print('  !',q)
     if not v: print('  (registro limpio)')
+def sube(orden):
+    """Cada foto va en su propio check, a buen tamaño (WebP por debajo del tope)."""
+    import base64,glob,json
+    from PIL import Image
+    for f in sorted(glob.glob('/tmp/fs/*.png')):
+        im=Image.open(f).convert('RGB')
+        for an,ca in ((900,70),(900,55),(800,50),(720,45),(600,40)):
+            i=im.resize((an,round(im.height*an/im.width))) if im.width>an else im
+            i.save('/tmp/s.webp',quality=ca,method=4); b=base64.b64encode(open('/tmp/s.webp','rb').read()).decode()
+            if len(b)<65000: break
+        n=orden+'#'+os.path.basename(f)[:-4]
+        c={"name":n,"head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":n,"summary":"foto","text":b}}
+        for _ in range(3):
+            r=subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True)
+            if r.returncode==0: break
+            time.sleep(2)
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-toca('Leer las guías',espera=4); foto(); T=textos(hasta=1900); print(len(T),T[:30]); 
-toca(T[8] if len(T)>8 else T[-1],parte=True,espera=4); foto(); print(textos(hasta=1900)[:12]); atras(2); foto(); atras(2)
-print(textos(hasta=1900)[:3]); toca('Continuar',espera=3); foto(); print(textos(hasta=1900))
+foto(); print('\n'.join(textos(hasta=1900,ancho=330))); desliza(1300,500); foto(); print('---'); print('\n'.join(textos(hasta=1900,ancho=330)[-12:]))
+toca('Leer las guías',espera=3); foto()
+toca('Alergia grave (anafilaxia)',espera=3); foto(); atras(2); atras(2); print('--- tras volver:',textos(hasta=1900)[:2])
 
-mosaico(); errores()
+errores()
 PYORD
-timeout 200 python3 -u /tmp/a.py 2>&1
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('w5-052913')" 2>&1 | tail -3
