@@ -6,17 +6,23 @@
  * Rutas por calles sin red (2026-12-16, «mételo como Google»). Redes
  * sintéticas con el formato binario del constructor 4.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   ROUTE_CLASSES,
   sameStreet,
   streetCore,
   buildAdjacency,
+  buildNetwork,
   decodeGraph,
+  edgePoints,
   findRoute,
   indexEdges,
   offRoute,
+  routeBetween,
+  routeFromLegs,
+  routeFromNative,
   routeProgress,
+  searchRoute,
   snapToStreet,
   turnKind,
   FLAG_CAR_BWD,
@@ -261,20 +267,107 @@ describe("rendimiento", () => {
     expect(Date.now() - t0).toBeLessThan(2000);
   });
 
-  it("M-103: agotado el presupuesto de tiempo, la búsqueda se rinde en null y a tiempo", () => {
-    const { g, adj, idx } = setup(grid(150));
-    const a = snapToStreet(g, idx, at(0, 0).lat, at(0, 0).lon, "car")!;
-    const b = snapToStreet(g, idx, at(149, 149).lat, at(149, 149).lon, "car")!;
-    // La búsqueda esquina a esquina visita decenas de miles de
-    // cruces (medido: entre 16.384 y 32.768): con 1 ms de presupuesto
-    // el primer control de reloj (a las 4.096 visitas) ya lo da por
-    // agotado. La cota afirmada es holgada a propósito: CI no es un
-    // cronómetro, lo que se fija es el null y que no se come el hilo.
-    const t0 = Date.now();
-    expect(findRoute(g, adj, a, b, "car", 600_000, 1)).toBeNull();
-    expect(Date.now() - t0).toBeLessThan(5000);
-    // Con el presupuesto por defecto, la misma búsqueda da la ruta.
-    expect(findRoute(g, adj, a, b, "car")).not.toBeNull();
+  it("una búsqueda larga cede el hilo y llega hasta el final: «no hay ruta» solo si no la hay", async () => {
+    // Hasta el 2026-12-21 se rendía a los 250 ms (M-103) y en un teléfono
+    // eso eran los trayectos largos: decía que no había ruta y la había.
+    const net = buildNetwork(decodeGraph(grid(150)));
+    const breathe = vi.fn(() => null);
+    const out = await routeBetween(net, at(0, 0), at(149, 149), "car", { breathe });
+    expect(out.status).toBe("ready");
+    expect(breathe.mock.calls.length).toBeGreaterThan(10);
+  });
+
+  it("si llega otra petición, la vieja se deja", async () => {
+    const net = buildNetwork(decodeGraph(grid(150)));
+    let asked = 0;
+    const out = await routeBetween(net, at(0, 0), at(149, 149), "car", { stopped: () => ++asked > 2 });
+    expect(out).toEqual({ status: "superseded" });
+    expect(asked).toBe(3);
+  });
+});
+
+describe("routeBetween: de un punto cualquiera a otro", () => {
+  const net = buildNetwork(decodeGraph(grid()));
+  it("la ruta de dos esquinas es la de siempre", async () => {
+    const out = await routeBetween(net, at(0, 0), at(4, 4), "foot");
+    expect(out.status === "ready" && out.route.meters).toBeCloseTo(4 * 111.2 + 4 * 94.2, -1);
+  });
+
+  it("lejos de toda calle lo dice, sin confundirlo con que no haya ruta", async () => {
+    expect(await routeBetween(net, { lat: LAT0 + 0.5, lon: LON0 }, at(4, 4), "foot")).toEqual({ status: "off-network" });
+  });
+
+  it("si la calle más cercana es un patio cerrado, sale por la de al lado", async () => {
+    // Un tramo suelto, sin unir a nada, entre la Calle 0 y la Calle 1.
+    const parts = grid();
+    const add = (old: Uint8Array, more: Int32Array | Float32Array) => {
+      const out = new Uint8Array(old.length + more.byteLength);
+      out.set(old);
+      out.set(new Uint8Array(more.buffer), old.length);
+      return out;
+    };
+    const p = at(0.4, 1.4);
+    const q = at(0.4, 1.6);
+    parts.v = add(parts.v, new Int32Array([p.lat, p.lon, q.lat, q.lon].map((x) => Math.round(x * 1e7))));
+    parts.e = add(parts.e, new Int32Array([25, 26, 0, 0, 0, (ROUTE_CLASSES.indexOf("service") << 8) | FLAG_FOOT | FLAG_CAR_FWD | FLAG_CAR_BWD]));
+    parts.el = add(parts.el, new Float32Array([18.8]));
+    const yard = buildNetwork(decodeGraph(parts));
+    const inYard = at(0.4, 1.5);
+    expect(snapToStreet(yard.graph, yard.index, inYard.lat, inYard.lon, "foot")!.edge).toBe(40);
+    const out = await routeBetween(yard, inYard, at(4, 4), "foot");
+    expect(out.status).toBe("ready");
+  });
+
+  it("una carretera recta y larga también se encuentra a mitad de camino", async () => {
+    // Dos cruces separados 5 km y ni un punto entre ellos: la rejilla solo
+    // apuntaba los extremos y a mitad «no había calle».
+    const enc = (a: number[], C: typeof Int32Array | typeof Float32Array) => new Uint8Array(new C(a).buffer);
+    const e7 = (x: number) => Math.round(x * 1e7);
+    const far = { lat: LAT0, lon: LON0 + 0.053 };
+    const road = buildNetwork(
+      decodeGraph({
+        v: enc([e7(LAT0), e7(LON0), e7(far.lat), e7(far.lon)], Int32Array),
+        e: enc([0, 1, 0, 0, 0, (ROUTE_CLASSES.indexOf("primary") << 8) | FLAG_FOOT | FLAG_CAR_FWD | FLAG_CAR_BWD], Int32Array),
+        el: enc([4985], Float32Array),
+        g: new Uint8Array(0),
+        names: new TextEncoder().encode(JSON.stringify(["Carretera"])),
+      }),
+    );
+    const out = await routeBetween(road, { lat: LAT0 + 0.0002, lon: LON0 + 0.0265 }, far, "car");
+    expect(out.status === "ready" && Math.round(out.route.meters / 100)).toBe(25);
+  });
+});
+
+describe("routeFromNative: los tramos que devuelve el motor nativo", () => {
+  it("dan la misma ruta, los mismos pasos y las mismas calles", () => {
+    const { g, adj, idx } = setup();
+    const a = snapToStreet(g, idx, at(0, 0.5).lat, at(0, 0.5).lon, "foot")!;
+    const b = snapToStreet(g, idx, at(3.3, 2).lat, at(3.3, 2).lon, "foot")!;
+    const search = searchRoute(g, adj, [a], [b], b, "foot");
+    let step = search.next();
+    while (!step.done) step = search.next();
+    const legs = step.value!;
+    const head: number[] = [];
+    const points: number[] = [];
+    for (const l of legs) {
+      const pts = edgePoints(g, l.edge);
+      head.push(l.from, l.to, g.eLen[l.edge], g.eClass[l.edge], g.eFlags[l.edge], pts.length);
+      for (const [la, lo] of pts) points.push(la, lo);
+    }
+    const names = legs.map((l) => (g.eName[l.edge] >= 0 ? g.names[g.eName[l.edge]] : ""));
+    const mine = routeFromLegs(g, "foot", legs)!;
+    const theirs = routeFromNative("foot", head, points, names)!;
+    expect(theirs.steps.map((s) => [s.kind, s.street])).toEqual(mine.steps.map((s) => [s.kind, s.street]));
+    expect(theirs.points).toEqual(mine.points);
+    expect(theirs.meters).toBeCloseTo(mine.meters, 6);
+    expect(theirs.seconds).toBeCloseTo(mine.seconds, 6);
+  });
+
+  it("una respuesta que no cuadra no es una ruta", () => {
+    expect(routeFromNative("foot", [], [], [])).toBeNull();
+    expect(routeFromNative("foot", [0, 10, 10, 6, 7, 2], [32, -110], ["Calle"])).toBeNull();
+    expect(routeFromNative("foot", [0, 10, 10, 6, 7, 1], [32, -110], ["Calle"])).toBeNull();
+    expect(routeFromNative("foot", [0, 10, 10, 6, 7, 2], [32, -110, 32, -111], [])).toBeNull();
   });
 });
 

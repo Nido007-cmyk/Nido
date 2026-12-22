@@ -5,20 +5,16 @@
  */
 
 import { placesFromRows, type Place } from "./places";
-import { buildAdjacency, decodeGraph, indexEdges, type Adjacency, type EdgeIndex, type StreetGraph } from "./routing";
-
-/** La red de un pack, lista para buscar rutas. */
-export interface PackRouter {
-  graph: StreetGraph;
-  adj: Adjacency;
-  index: EdgeIndex;
-}
+import { createJsRouter, openNativeRouter, type PackRouter } from "./packRouter";
+import { decodeGraph } from "./routing";
 import * as SQLite from "expo-sqlite";
 import type { CatalogModel } from "../models/manifest";
 import { assetPath, checkModelTrust } from "../models/modelTrust";
 import { bytesToBase64, isPng } from "./base64";
 import { parseMapPackMeta, type MapPackMeta } from "./mapPackMeta";
 import { xyzToTmsRow } from "./tileMath";
+
+export type { PackRouter } from "./packRouter";
 
 /**
  * Mapas sin red: el lector de un pack de mapa (MBTiles). El pack es un
@@ -50,9 +46,9 @@ export interface OpenMapPack {
    */
   places(): Promise<Place[]>;
   /**
-   * La red de calles para rutas (tabla `graph`, constructor 4), ya lista
-   * para buscar. null si el pack no la trae o no se puede leer: «Ir»
-   * guía en línea recta como antes.
+   * La red de calles para rutas y nombres (tabla `graph`, constructor 4),
+   * ya lista para buscar. null si el pack no la trae o no se puede leer:
+   * «Ir» guía en línea recta como antes.
    */
   router(): Promise<PackRouter | null>;
   close(): Promise<void>;
@@ -110,6 +106,18 @@ function asBytes(blob: unknown): Uint8Array | null {
   return null;
 }
 
+type Geo = typeof import("nido-geo");
+
+/** El módulo nativo de mapas, si este build lo trae (el JS basta para las pruebas). */
+async function loadGeo(): Promise<Geo | null> {
+  try {
+    const geo = await import("nido-geo");
+    return geo.hasStreets() ? geo : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Abre un pack de mapa del catálogo. Nunca lanza: devuelve el motivo
  * si no se puede abrir, para que la pantalla lo diga con palabras.
@@ -148,7 +156,7 @@ export async function openMapPack(asset: CatalogModel): Promise<OpenMapResult> {
     // una apertura que antes funcionaba.
     parsed.meta.poiCount = (await countTableRows(db, "pois")) ?? parsed.meta.poiCount;
     parsed.meta.tileCount = (await countTableRows(db, "tiles")) ?? parsed.meta.tileCount;
-    return { ok: true, pack: makePack(asset.id, db, parsed.meta) };
+    return { ok: true, pack: makePack(asset.id, db, parsed.meta, path, await loadGeo()) };
   } catch (e) {
     if (db) {
       try {
@@ -172,12 +180,21 @@ async function countTableRows(db: SQLite.SQLiteDatabase, table: "pois" | "tiles"
   }
 }
 
-function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta): OpenMapPack {
+function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta, path: string, geo: Geo | null): OpenMapPack {
   const cache = new TileCache(CACHE_TILES);
   const inflight = new Map<string, Promise<string | null>>();
   let closed = false;
 
   async function read(z: number, x: number, y: number): Promise<string | null> {
+    // Leer y pasar a base64 en nativo: en JavaScript cada imagen paraba la
+    // pantalla unos milisegundos, y una pantalla son decenas.
+    if (geo) {
+      try {
+        return await geo.mapTile(path, z, x, xyzToTmsRow(z, y));
+      } catch (e) {
+        console.warn(`[maps] lectura nativa de ${z}/${x}/${y}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
     const row = await db.getFirstAsync<{ tile_data: unknown }>(
       "SELECT tile_data FROM tiles WHERE zoom_level = ? AND tile_column = ? AND tile_row = ?",
       [z, x, xyzToTmsRow(z, y)]
@@ -216,23 +233,22 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta): Ope
       if (closed || !meta.graphVersion) return Promise.resolve(null);
       if (meta.graphVersion !== 1) return Promise.resolve(null);
       if (!routerPromise) {
-        routerPromise = db
-          .getAllAsync<{ name: unknown; data: unknown }>("SELECT name, data FROM graph")
-          .then((rows) => {
-            const parts: Record<string, Uint8Array> = {};
-            for (const r of rows) {
-              const bytes = asBytes(r.data);
-              if (typeof r.name === "string" && bytes) parts[r.name] = bytes;
-            }
-            const graph = decodeGraph(parts);
-            return { graph, adj: buildAdjacency(graph), index: indexEdges(graph) };
-          })
-          .catch((e: unknown) => {
+        const opening: Promise<PackRouter> = geo
+          ? openNativeRouter(geo, path)
+          : db.getAllAsync<{ name: unknown; data: unknown }>("SELECT name, data FROM graph").then((rows) => {
+              const parts: Record<string, Uint8Array> = {};
+              for (const r of rows) {
+                const bytes = asBytes(r.data);
+                if (typeof r.name === "string" && bytes) parts[r.name] = bytes;
+              }
+              return createJsRouter(decodeGraph(parts));
+            });
+        routerPromise = opening.catch((e: unknown) => {
             console.warn(`[maps] red de calles de ${id} ilegible: ${e instanceof Error ? e.message : String(e)}`);
             // M-105: como en places(), el fallo pasajero no se cachea.
             routerPromise = null;
             return null;
-          });
+        });
       }
       return routerPromise;
     },
@@ -264,6 +280,7 @@ function makePack(id: string, db: SQLite.SQLiteDatabase, meta: MapPackMeta): Ope
       // en curso no debe tocar una base ya cerrada. Las lecturas que
       // lleguen tras `closed` ya devuelven vacío por su cuenta.
       await Promise.allSettled([...inflight.values(), placesPromise, routerPromise].filter(Boolean));
+      await geo?.closeStreets(path);
       try {
         await db.closeAsync();
       } catch {
