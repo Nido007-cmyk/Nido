@@ -28,6 +28,7 @@ import { resetEmbeddingsForModel } from "./db";
 import { closeAllPacks, prepareVectorIndexes } from "./packs";
 import { embeddingProfileForSha } from "./embeddingProfile";
 import { reembedMissing } from "./reembed";
+import { seedKnowledgeBaseIfEmpty } from "./seedCorpus";
 
 export {
   DEFAULT_EMBEDDING_ID,
@@ -112,7 +113,8 @@ async function switchNow(target: CatalogModel): Promise<void> {
   }
   // Packs are opened (and checked) per model.
   await closeAllPacks();
-  // 4. Background; progress via onReembedProgress.
-  void reembedMissing();
+  // 4. Los textos de la app traen también los vectores de este modelo; los de
+  //    las personas se calculan aquí, en segundo plano (onReembedProgress).
+  void seedKnowledgeBaseIfEmpty().catch(() => {}).then(reembedMissing);
   void prepareVectorIndexes(target.sha256, embeddingProfileForSha(target.sha256));
 }
