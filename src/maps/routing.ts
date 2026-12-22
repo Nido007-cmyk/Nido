@@ -664,7 +664,8 @@ export function findRoute(g: StreetGraph, adj: Adjacency, a: Snap, b: Snap, mode
   }
 }
 
-export type RouteOutcome = { status: "ready"; route: Route } | { status: "off-network" | "no-route" };
+/** "superseded": llegó otra petición y esta se dejó a medias. */
+export type RouteOutcome = { status: "ready"; route: Route } | { status: "off-network" | "no-route" | "superseded" };
 
 export interface GeoPoint {
   lat: number;
@@ -673,14 +674,14 @@ export interface GeoPoint {
 
 /**
  * La ruta entre dos puntos cualesquiera del mapa. `breathe` se espera entre
- * tandas: ahí se cede el hilo.
+ * tandas (ahí se cede el hilo) y `stopped` dice si ya no hace falta seguir.
  */
 export async function routeBetween(
   net: StreetNetwork,
   from: GeoPoint,
   to: GeoPoint,
   mode: TravelMode,
-  breathe: () => Promise<void> | null = () => null,
+  { breathe, stopped }: { breathe?: () => Promise<void> | null; stopped?: () => boolean } = {},
 ): Promise<RouteOutcome> {
   // Primero lo cercano; si de ahí no se puede salir o llegar, un poco más lejos.
   for (const wide of [false, true]) {
@@ -690,7 +691,8 @@ export async function routeBetween(
     const search = searchRoute(net.graph, net.adj, a, b, to, mode);
     let step = search.next();
     while (!step.done) {
-      await breathe();
+      if (stopped?.()) return { status: "superseded" };
+      await breathe?.();
       step = search.next();
     }
     if (!step.value) continue;

@@ -2766,7 +2766,12 @@
       "resume": "Seguir-me",
       "headingUp": "Girar o mapa comigo",
       "headingUpNote": "Quando o mapa gira, os nomes das ruas giram com ele.",
-      "north": "N"
+      "north": "N",
+      "preview": "Esta é a rota a partir do ponto que você tocou. Toque em outro para mudar.",
+      "outside": "Você está fora deste mapa. Toque nele em um ponto de partida para ver a rota pelas ruas.",
+      "waiting": "Para ver a rota agora, toque no mapa em um ponto de partida.",
+      "useGps": "Partir da minha posição",
+      "steps": "Ver os passos"
     },
     "title": "Mapa e bússola",
     "offline": "Funciona sem internet: o mapa vem do pacote baixado e a posição, do GPS do telefone. Sua posição não é enviada nem guardada.",
@@ -2832,7 +2837,10 @@
       "moveEast": "Mover para o leste",
       "moveWest": "Mover para o oeste",
       "zoomValue": "Zoom {{zoom}}",
-      "tileUnavailable": "Bloco do mapa indisponível"
+      "tileUnavailable": "Bloco do mapa indisponível",
+      "tapHint": "Toque em um ponto do mapa para ir até lá.",
+      "goHere": "Ir até aqui",
+      "clearPoint": "Remover o ponto"
     },
     "packs": {
       "title": "Mapas para baixar",
@@ -2888,15 +2896,11 @@
       "supermarket": "Supermercado"
     },
     "places": {
-      "title": "Lugares por perto",
-      "all": "Todos",
-      "needFix": "Quando o GPS localizar você, os lugares mais próximos aparecem aqui.",
-      "none": "Este mapa não tem nenhum deste tipo.",
       "where": "a {{distance}}, direção {{cardinal}}",
       "go": "Ir",
-      "goA11y": "Ir para {{name}}, a {{distance}}, direção {{cardinal}}",
-      "straightLine": "As distâncias são em linha reta. Para chegar, siga as ruas do mapa.",
-      "oldPack": "Este mapa não traz a lista de lugares. Os mapas novos trazem."
+      "straightLine": "As distâncias são em linha reta.",
+      "oldPack": "Este mapa não traz a lista de lugares. Os mapas novos trazem.",
+      "fromCenter": "Distâncias em linha reta a partir do centro do que você vê no mapa."
     },
     "guide": {
       "distance": "a {{distance}}, direção {{cardinal}}",
@@ -2999,10 +3003,13 @@
     },
     "search": {
       "placeholder": "Buscar um lugar ou uma rua",
-      "hint": "Escreva um nome («hospital», «água», uma rua) ou mantenha pressionado um ponto do mapa para ir até lá.",
+      "hint": "Escreva um nome ou toque em um tipo de lugar para ver os mais próximos.",
       "none": "Não há nada com esse nome neste mapa.",
       "street": "Rua",
-      "pin": "Ponto no mapa"
+      "pin": "Ponto no mapa",
+      "title": "Para onde você quer ir?",
+      "hintStreets": "Escreva o nome de um lugar ou de uma rua.",
+      "loading": "Procurando nas ruas."
     }
   },
   "downloadingNotice": {

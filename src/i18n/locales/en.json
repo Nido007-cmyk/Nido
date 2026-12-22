@@ -2766,7 +2766,12 @@
       "resume": "Follow me",
       "headingUp": "Turn the map with me",
       "headingUpNote": "When the map turns, street names turn with it.",
-      "north": "N"
+      "north": "N",
+      "preview": "This is the route from the spot you tapped. Tap another one to change it.",
+      "outside": "You are outside this map. Tap a starting point on it to see the route by street.",
+      "waiting": "To see the route now, tap a starting point on the map.",
+      "useGps": "Start from my position",
+      "steps": "See the steps"
     },
     "title": "Map and compass",
     "offline": "Works offline: the map comes from the downloaded pack and your position from the phone's GPS. Your position is never sent or saved.",
@@ -2832,7 +2837,10 @@
       "moveEast": "Move east",
       "moveWest": "Move west",
       "zoomValue": "Zoom {{zoom}}",
-      "tileUnavailable": "Tile unavailable"
+      "tileUnavailable": "Tile unavailable",
+      "tapHint": "Tap a spot on the map to go there.",
+      "goHere": "Go here",
+      "clearPoint": "Remove the point"
     },
     "packs": {
       "title": "Maps to download",
@@ -2888,15 +2896,11 @@
       "supermarket": "Supermarket"
     },
     "places": {
-      "title": "Places near you",
-      "all": "All",
-      "needFix": "When the GPS finds you, the nearest places show up here.",
-      "none": "This map has none of this kind.",
       "where": "{{distance}} to the {{cardinal}}",
       "go": "Go",
-      "goA11y": "Go to {{name}}, {{distance}} to the {{cardinal}}",
-      "straightLine": "Distances are in a straight line. Follow the streets on the map to get there.",
-      "oldPack": "This map does not include the list of places. Newer maps do."
+      "straightLine": "Distances are in a straight line.",
+      "oldPack": "This map does not include the list of places. Newer maps do.",
+      "fromCenter": "Straight-line distances from the center of what you see on the map."
     },
     "guide": {
       "distance": "{{distance}} to the {{cardinal}}",
@@ -2999,10 +3003,13 @@
     },
     "search": {
       "placeholder": "Search for a place or a street",
-      "hint": "Type a name (\"hospital\", \"water\", a street) or press and hold a spot on the map to go there.",
+      "hint": "Type a name, or tap a kind of place to see the nearest ones.",
       "none": "Nothing with that name on this map.",
       "street": "Street",
-      "pin": "Point on the map"
+      "pin": "Point on the map",
+      "title": "Where do you want to go?",
+      "hintStreets": "Type the name of a place or a street.",
+      "loading": "Searching the streets."
     }
   },
   "downloadingNotice": {

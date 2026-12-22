@@ -11,17 +11,8 @@
 // routing.test.ts, construida con el mismo formato binario.
 import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { renderHook, waitFor } from "@testing-library/react-native";
-import {
-  buildAdjacency,
-  decodeGraph,
-  indexEdges,
-  snapToStreet,
-  FLAG_CAR_BWD,
-  FLAG_CAR_FWD,
-  FLAG_FOOT,
-  ROUTE_CLASSES,
-  type StreetGraph,
-} from "../../maps/routing";
+import { createJsRouter } from "../../maps/packRouter";
+import { decodeGraph, FLAG_CAR_BWD, FLAG_CAR_FWD, FLAG_FOOT, ROUTE_CLASSES, type RouteOutcome } from "../../maps/routing";
 import { fixIsStale, useNavigation, type NavFix } from "./useNavigation";
 import type { OpenMapPack } from "../../maps/mbtiles";
 import type { Place } from "../../maps/places";
@@ -62,9 +53,9 @@ function grid(n = 5): Record<string, Uint8Array> {
   };
 }
 
-const graph: StreetGraph = decodeGraph(grid());
-const router = { graph, adj: buildAdjacency(graph), index: indexEdges(graph) };
-const mockRouter = jest.fn(async () => router);
+const router = createJsRouter(decodeGraph(grid()));
+const mockRoute = jest.fn(router.route);
+const mockRouter = jest.fn(async () => ({ ...router, route: mockRoute }));
 const pack = { id: "doble", router: mockRouter } as unknown as OpenMapPack;
 const target: Place = { kind: "hospital", name: "Destino", lat: LAT0 + 4 * STEP, lon: LON0 + 4 * STEP };
 const at = (i: number, j: number) => ({ lat: LAT0 + i * STEP, lon: LON0 + j * STEP });
@@ -73,6 +64,8 @@ const liveFix = (lat: number, lon: number): NavFix => ({ latitude: lat, longitud
 describe("useNavigation · M-115", () => {
   beforeEach(() => {
     mockRouter.mockClear();
+    mockRoute.mockClear();
+    mockRoute.mockImplementation(router.route);
   });
   afterEach(() => {
     jest.restoreAllMocks();
@@ -90,7 +83,7 @@ describe("useNavigation · M-115", () => {
     const onAnnounce = jest.fn();
     const start = at(0, 0);
     const hook = await renderHook(
-      ({ fix }: { fix: NavFix }) => useNavigation(pack, target, fix, "foot", onAnnounce),
+      ({ fix }: { fix: NavFix }) => useNavigation(pack, target, fix, "foot", null, onAnnounce),
       { initialProps: { fix: liveFix(start.lat, start.lon) } },
     );
     await waitFor(() => expect(hook.result.current.status).toBe("ready"));
@@ -129,6 +122,71 @@ describe("useNavigation · M-115", () => {
     await hook.rerender({ fix: liveFix(nearPoint.lat, nearPoint.lon) });
     expect(onAnnounce.mock.calls.length).toBeGreaterThan(announceCalls);
     expect(hook.result.current.stale).toBe(false);
+  });
+});
+
+describe("useNavigation · empezar, reintentar y cambiar de idea (2026-12-21)", () => {
+  beforeEach(() => {
+    mockRoute.mockReset();
+    mockRoute.mockImplementation(router.route);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+  const show = (fix: NavFix, start: { lat: number; lon: number } | null = null) =>
+    renderHook(({ fix, start }: { fix: NavFix; start: { lat: number; lon: number } | null }) => useNavigation(pack, target, fix, "foot", start), {
+      initialProps: { fix, start },
+    });
+
+  it("quien empieza lejos de una calle pasa solo a la ruta al acercarse a una", async () => {
+    const away = { lat: LAT0 - 0.02, lon: LON0 };
+    const hook = await show(liveFix(away.lat, away.lon));
+    await waitFor(() => expect(hook.result.current.status).toBe("off-network"));
+    // Moverse poco, o al momento, no vuelve a preguntar.
+    const asked = mockRoute.mock.calls.length;
+    await hook.rerender({ fix: liveFix(away.lat + 0.0001, away.lon), start: null });
+    expect(mockRoute.mock.calls.length).toBe(asked);
+    jest.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+    await hook.rerender({ fix: liveFix(at(0, 0).lat, at(0, 0).lon), start: null });
+    await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+  });
+
+  it("otra salida elegida en el mapa calcula otra ruta", async () => {
+    const from = at(0, 0);
+    const hook = await show(liveFix(from.lat, from.lon), from);
+    await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+    const long = hook.result.current.route!.meters;
+    const near = at(4, 3);
+    await hook.rerender({ fix: liveFix(near.lat, near.lon), start: near });
+    await waitFor(() => expect(hook.result.current.route?.meters ?? long).toBeLessThan(long / 2));
+  });
+
+  it("una respuesta que llega tarde no pisa a la nueva, y una dejada a medias no dice nada", async () => {
+    let release: (r: RouteOutcome) => void = () => undefined;
+    mockRoute.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    const from = at(0, 0);
+    const hook = await show(liveFix(from.lat, from.lon), from);
+    expect(hook.result.current.status).toBe("computing");
+    const near = at(4, 3);
+    await hook.rerender({ fix: liveFix(near.lat, near.lon), start: near });
+    await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+    const route = hook.result.current.route;
+    release({ status: "no-route" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(hook.result.current.route).toBe(route);
+
+    mockRoute.mockImplementation(async () => ({ status: "superseded" }));
+    await hook.rerender({ fix: liveFix(from.lat, from.lon), start: from });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(hook.result.current.status).toBe("computing");
+  });
+
+  it("si el motor de rutas falla, la guía sigue en línea recta", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockRoute.mockRejectedValue(new Error("nativo"));
+    const hook = await show(liveFix(at(0, 0).lat, at(0, 0).lon));
+    await waitFor(() => expect(hook.result.current.status).toBe("no-graph"));
+    expect(warn).toHaveBeenCalled();
   });
 });
 

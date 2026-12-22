@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 import { describe, expect, it } from "vitest";
-import { cameraHeading, followStage, progressFraction, splitRouteAt } from "./navMath";
+import { cameraHeading, followStage, progressFraction, walkedPart } from "./navMath";
 
 const P = [
   { lat: 0, lon: 0, at: 0 },
@@ -12,25 +12,21 @@ const P = [
   { lat: 1, lon: 1, at: 200 },
 ];
 
-describe("splitRouteAt", () => {
-  it("corta dentro del tramo y las dos partes comparten el corte", () => {
-    const { done, left } = splitRouteAt(P, 150);
-    expect(done).toEqual([P[0], P[1], { lat: 0.5, lon: 1, at: 150 }]);
-    expect(left).toEqual([{ lat: 0.5, lon: 1, at: 150 }, P[2]]);
+describe("walkedPart", () => {
+  it("llega al punto exacto dentro del tramo", () => {
+    expect(walkedPart(P, 150)).toEqual([P[0], P[1], { lat: 0.5, lon: 1, at: 150 }]);
   });
   it("los bordes: sin empezar, terminada, en un vértice, y rutas de cero o un punto", () => {
-    expect(splitRouteAt(P, 0)).toEqual({ done: [], left: P });
-    expect(splitRouteAt(P, -5)).toEqual({ done: [], left: P });
-    expect(splitRouteAt(P, Number.NaN)).toEqual({ done: [], left: P });
-    expect(splitRouteAt(P, 200)).toEqual({ done: P, left: [] });
-    expect(splitRouteAt(P, 999)).toEqual({ done: P, left: [] });
-    expect(splitRouteAt(P, 100).left[0]).toEqual({ ...P[1] });
-    expect(splitRouteAt([], 5)).toEqual({ done: [], left: [] });
-    expect(splitRouteAt([P[0]], 5)).toEqual({ done: [], left: [P[0]] });
+    for (const none of [0, -5, Number.NaN]) expect(walkedPart(P, none)).toEqual([]);
+    expect(walkedPart(P, 200)).toEqual(P);
+    expect(walkedPart(P, 999)).toEqual(P);
+    expect(walkedPart(P, 100).at(-1)).toEqual(P[1]);
+    expect(walkedPart([], 5)).toEqual([]);
+    expect(walkedPart([P[0]], 5)).toEqual([]);
   });
   it("dos puntos en el mismo sitio no dividen por cero", () => {
     const same = [P[0], { ...P[1], at: 0 }, P[2]];
-    expect(splitRouteAt(same, 50).left[0].lat).toBeCloseTo(0.25);
+    expect(walkedPart(same, 50).at(-1)?.lat).toBeCloseTo(0.25);
   });
 });
 

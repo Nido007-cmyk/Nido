@@ -10,6 +10,7 @@ import { distanceM, type Place } from "../../maps/places";
 import {
   offRoute,
   routeProgress,
+  type GeoPoint,
   type Progress,
   type Route,
   type RouteStep,
@@ -70,6 +71,8 @@ export function useNavigation(
   target: Place | null,
   fix: NavFix | null,
   mode: TravelMode,
+  /** La salida elegida a mano, si la hay: al cambiarla se calcula de nuevo. */
+  start: GeoPoint | null,
   onAnnounce?: (step: RouteStep, distance: number, route: Route) => void,
 ): NavState {
   const [state, setState] = useState<NavState>({ status: "idle", route: null, progress: null });
@@ -82,7 +85,7 @@ export function useNavigation(
   const lastRoute = useRef(0);
   const announced = useRef(new Set<number>());
   const along = useRef(0);
-  const triedFrom = useRef<{ lat: number; lon: number } | null>(null);
+  const triedFrom = useRef<GeoPoint | null>(null);
   const hasFix = fix !== null;
 
   const compute = (why: "start" | "reroute" | "retry") => {
@@ -141,7 +144,7 @@ export function useNavigation(
       gen.current++;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pack, target, mode, hasFix]);
+  }, [pack, target, mode, hasFix, start]);
 
   // En camino: progreso, anuncios y recálculo.
   useEffect(() => {

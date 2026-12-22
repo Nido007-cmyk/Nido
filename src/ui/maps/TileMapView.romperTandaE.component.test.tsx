@@ -30,6 +30,7 @@ jest.mock("expo-haptics", () => ({
 }));
 
 const { TileMapView } = require("./TileMapView");
+const { createSource } = require("../../maps/source");
 const { tileIntersectsBounds, lonLatToWorld } = require("../../maps/tileMath");
 
 const BOUNDS = { west: -111.1, south: 32.1, east: -110.8, north: 32.35 };
@@ -58,7 +59,7 @@ async function renderMap(pack: unknown) {
     <TileMapView
       pack={pack as never}
       fix={null}
-      headingDeg={null}
+      heading={createSource(null)}
       recenterSignal={0}
       attribution="© OpenStreetMap contributors"
       onOpenCredits={() => {}}

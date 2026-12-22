@@ -19,6 +19,7 @@ jest.mock("expo-haptics", () => ({
   selectionAsync: async () => {},
 }));
 const { TileMapView } = require("./TileMapView");
+const { createSource } = require("../../maps/source");
 
 const pack = {
   meta: {
@@ -34,7 +35,7 @@ const pack = {
 };
 const fix = (lat: number, lon: number) => ({ latitude: lat, longitude: lon, accuracyM: 0, timeMs: 1, live: true });
 const target = { kind: "hospital", name: "Banner", lat: 32.2221, lon: -110.9738 };
-const base = { pack: pack as never, headingDeg: 0, recenterSignal: 0, attribution: "OSM", onOpenCredits: () => {}, target: target as never, goalPin: true };
+const base = { pack: pack as never, heading: createSource(0), recenterSignal: 0, attribution: "OSM", onOpenCredits: () => {}, target: target as never };
 
 async function show(props: Record<string, unknown>) {
   const r = await render(<TileMapView {...base} {...props} />);
@@ -53,14 +54,16 @@ function dotAt() {
 }
 
 describe("TileMapView siguiendo a la persona", () => {
+  const turn = createSource(135);
+
   it("la persona se queda en su sitio de la franja aunque se mueva, con o sin giro", async () => {
-    const r = await show({ fix: fix(32.2217, -110.9742), follow: { rotateDeg: null } });
+    const r = await show({ fix: fix(32.2217, -110.9742), follow: { turn: null } });
     expect(dotAt().x).toBeCloseTo(200, 0);
     expect(dotAt().y).toBeCloseTo(390, 0);
-    await r.rerender(<TileMapView {...base} fix={fix(32.23, -110.96)} follow={{ rotateDeg: null }} />);
+    await r.rerender(<TileMapView {...base} fix={fix(32.23, -110.96)} follow={{ turn: null }} />);
     expect(dotAt().x).toBeCloseTo(200, 0);
     expect(dotAt().y).toBeCloseTo(390, 0);
-    await r.rerender(<TileMapView {...base} fix={fix(32.23, -110.96)} follow={{ rotateDeg: 135 }} />);
+    await r.rerender(<TileMapView {...base} fix={fix(32.23, -110.96)} follow={{ turn }} />);
     expect(dotAt().x).toBeCloseTo(200, 0);
     expect(dotAt().y).toBeCloseTo(390, 0);
     const stage = flat(screen.getByTestId("map-stage", { includeHiddenElements: true }));
@@ -76,7 +79,7 @@ describe("TileMapView siguiendo a la persona", () => {
 
   it("mover el mapa con el lector de pantalla suelta el seguimiento; acercar no", async () => {
     const onFollowBreak = jest.fn();
-    await show({ fix: fix(32.2217, -110.9742), follow: { rotateDeg: null }, onFollowBreak });
+    await show({ fix: fix(32.2217, -110.9742), follow: { turn: null }, onFollowBreak });
     const map = screen.getByRole("adjustable");
     await act(async () => {
       fireEvent(map, "accessibilityAction", { nativeEvent: { actionName: "increment" } });

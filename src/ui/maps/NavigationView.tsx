@@ -4,13 +4,14 @@
  * See LICENSE file for details.
  */
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { cardinalOf } from "../../maps/heading";
 import { progressFraction } from "../../maps/navMath";
 import { arrived, arrowAngle, nearestPlaces, type Place } from "../../maps/places";
-import { remainingSeconds, type RouteStep, type TravelMode } from "../../maps/routing";
+import { remainingSeconds, type Route, type RouteStep, type TravelMode } from "../../maps/routing";
+import { createSource, derivedSource, useSource, type Source } from "../../maps/source";
 import { formatClock, type DisplayLang } from "../../utils/safeFormat";
 import { Pressable } from "../components/Pressable";
 import { kitColors } from "../kit/colors";
@@ -20,6 +21,7 @@ import type { Colors } from "../theme/colors";
 import { scaledFont } from "../theme/scaledFont";
 import type { Typography } from "../theme/typography";
 import { ManeuverIcon } from "./ManeuverIcon";
+import { GOAL_RED } from "./MapPin";
 import { Arrow, formatDistance, placeTitle, stepText } from "./PlacesPanel";
 import { fixIsStale, type NavState } from "./useNavigation";
 
@@ -32,13 +34,62 @@ import { fixIsStale, type NavState } from "./useNavigation";
  * el mapa.
  */
 
-const GOAL_RED = "#B42318";
 type T = (k: string, o?: Record<string, unknown>) => string;
+
+/**
+ * De dónde se sale. "gps": de la posición. "outside": la posición está fuera
+ * del mapa abierto. "waiting": el GPS todavía no ha dado ninguna. "chosen": de
+ * un punto tocado en el mapa; no es una guía en vivo, es ver la ruta antes.
+ */
+export type StartFrom = "gps" | "outside" | "waiting" | "chosen";
+
+const NOT_TURNED = createSource<number | null>(null);
+
+/** La flecha hacia delante. Con la guía, es lo único de estas bandas que se repinta con la brújula. */
+function AimArrow({ bearing, heading }: { bearing: number; heading: Source<number | null> }) {
+  return <Arrow angle={arrowAngle(bearing, useSource(heading))} size={56} color={GOAL_RED} />;
+}
+
+/** Dónde queda el norte cuando el mapa gira con la persona. */
+function NorthMark({ turned }: { turned: Source<number | null> }) {
+  const { colors, typography } = useTheme();
+  const { t } = useTranslation();
+  const deg = useSource(turned);
+  if (deg === null) return null;
+  return (
+    <View style={{ alignItems: "center" }} testID="nav-north">
+      <View style={{ transform: [{ rotate: `${-deg}deg` }] }}>
+        <Arrow angle={0} size={26} color={GOAL_RED} />
+      </View>
+      <Text style={{ ...typography.ui.caption, color: colors.text.secondary, fontWeight: "700" }}>{t("mapScreen.nav.north")}</Text>
+    </View>
+  );
+}
+
+/** Todos los pasos de la ruta. No cambia mientras se camina: se pinta una vez por ruta. */
+const StepList = React.memo(function StepList({ route, destination, lang }: { route: Route; destination: string; lang: DisplayLang }) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  const { t } = useTranslation();
+  return (
+    <View testID="nav-steps">
+      {route.steps.map((s, i) => (
+        <View key={`${s.at}|${i}`} style={styles.stepRow} accessible>
+          <ManeuverIcon kind={s.kind} size={28} color={s.kind === "arrive" ? GOAL_RED : colors.text.heading} />
+          <Text style={[styles.text, styles.stepText]}>{stepText(s, (k, o) => (o ? t(k, o) : t(k)), destination)}</Text>
+          <Text style={styles.muted}>{i === 0 ? "" : formatDistance(s.at - route.steps[i - 1].at, lang)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+});
 
 export function NavigationView({
   target,
   fix,
-  headingDeg,
+  from = "gps",
+  onUseGps,
+  heading,
   lang,
   nav,
   mode,
@@ -50,13 +101,16 @@ export function NavigationView({
   onResume,
   headingUp = false,
   onHeadingUp,
-  mapTurnedDeg = null,
+  turned = NOT_TURNED,
   now = () => new Date(),
   children,
 }: {
   target: Place;
   fix: { latitude: number; longitude: number; accuracyM?: number | null; live?: boolean; ageMs?: number | null } | null;
-  headingDeg: number | null;
+  from?: StartFrom;
+  /** Volver de un punto tocado en el mapa a la posición del GPS, si se puede. */
+  onUseGps?: () => void;
+  heading: Source<number | null>;
   lang: DisplayLang;
   nav?: NavState;
   mode?: TravelMode;
@@ -71,7 +125,7 @@ export function NavigationView({
   headingUp?: boolean;
   onHeadingUp?: (on: boolean) => void;
   /** Cuánto está girado el mapa ahora, para señalar el norte. */
-  mapTurnedDeg?: number | null;
+  turned?: Source<number | null>;
   now?: () => Date;
   /** El mapa, en su propia franja. */
   children?: React.ReactNode;
@@ -83,7 +137,9 @@ export function NavigationView({
   const tt: T = (k, o) => (o ? t(k, o) : t(k));
   const title = placeTitle(target, (k) => t(k));
   const near = fix ? nearestPlaces([target], fix.latitude, fix.longitude, { limit: 1 })[0] : null;
-  const done = near ? arrived(near.distanceM, fix?.accuracyM ?? null) : false;
+  const done = near && from === "gps" ? arrived(near.distanceM, fix?.accuracyM ?? null) : false;
+  const [showSteps, setShowSteps] = useState(false);
+  const noCompass = useSource(useMemo(() => derivedSource(heading, (deg) => deg === null), [heading]));
   const routed = nav?.status === "ready" && nav.route && nav.progress ? { route: nav.route, p: nav.progress } : null;
   // Con ruta, la flecha señala el próximo punto de la ruta; sin ella, el lugar.
   const aim = (() => {
@@ -99,7 +155,6 @@ export function NavigationView({
     }
     return near;
   })();
-  const angle = aim ? arrowAngle(aim.bearingDeg, headingDeg) : 0;
   const cardinal = near ? t(`mapScreen.cardinal.${cardinalOf(near.bearingDeg)}`) : "";
   const distance = routed ? formatDistance(routed.p.remaining, lang) : near ? formatDistance(near.distanceM, lang) : "";
   const nextText = routed?.p.next ? stepText(routed.p.next, tt, title) : "";
@@ -113,6 +168,9 @@ export function NavigationView({
       : routed && nextText
         ? `${t("mapScreen.route.in", { distance: nextDistance })}: ${nextText}. ${t("mapScreen.route.summary", { minutes, distance })}`
         : t("mapScreen.guide.a11y", { name: title, distance, cardinal });
+  // Sin una salida en este mapa no hay ruta que calcular: se dice cómo darla.
+  const startText =
+    from === "chosen" ? t("mapScreen.nav.preview") : from === "outside" ? t("mapScreen.nav.outside") : from === "waiting" ? t("mapScreen.nav.waiting") : null;
   const statusText = (() => {
     switch (nav?.status) {
       case "computing":
@@ -153,7 +211,7 @@ export function NavigationView({
           ) : routed?.p.next && nextText ? (
             <ManeuverIcon kind={routed.p.next.kind} size={56} color={colors.text.heading} />
           ) : aim ? (
-            <Arrow angle={angle} size={56} color={GOAL_RED} />
+            <AimArrow bearing={aim.bearingDeg} heading={heading} />
           ) : null}
           <View style={styles.text}>
             {!near ? (
@@ -176,20 +234,14 @@ export function NavigationView({
               <>
                 <Text style={styles.step}>{title}</Text>
                 <Text style={styles.big}>{t("mapScreen.guide.distance", { distance, cardinal })}</Text>
-                <Text style={styles.muted}>{headingDeg === null ? t("mapScreen.guide.noCompass") : t("mapScreen.guide.howTo")}</Text>
+                {from === "gps" ? <Text style={styles.muted}>{noCompass ? t("mapScreen.guide.noCompass") : t("mapScreen.guide.howTo")}</Text> : null}
               </>
             )}
             {statusText ? <Text style={styles.muted}>{statusText}</Text> : null}
+            {startText ? <Text style={styles.muted} testID="nav-start-from">{startText}</Text> : null}
             {nav?.stale === true || fixIsStale(fix) ? <Text style={styles.muted}>{t("mapScreen.guide.stale")}</Text> : null}
           </View>
-          {mapTurnedDeg !== null ? (
-            <View style={styles.north} testID="nav-north">
-              <View style={{ transform: [{ rotate: `${-mapTurnedDeg}deg` }] }}>
-                <Arrow angle={0} size={26} color={GOAL_RED} />
-              </View>
-              <Text style={styles.northText}>{t("mapScreen.nav.north")}</Text>
-            </View>
-          ) : null}
+          <NorthMark turned={turned} />
         </View>
       </ScrollView>
 
@@ -200,7 +252,7 @@ export function NavigationView({
           <>
             <View style={styles.summary}>
               <Text style={styles.big}>{t("mapScreen.route.summary", { minutes, distance })}</Text>
-              <Text style={styles.muted}>{t("mapScreen.nav.eta", { time: eta })}</Text>
+              {from === "gps" ? <Text style={styles.muted}>{t("mapScreen.nav.eta", { time: eta })}</Text> : null}
             </View>
             <View style={styles.track} testID="nav-progress">
               <View style={[styles.trackDone, { width: `${Math.round(done01 * 100)}%` }]} />
@@ -209,7 +261,9 @@ export function NavigationView({
         ) : null}
         <View style={styles.pills}>
           {pill("stop", t("mapScreen.guide.stop"), onStop)}
+          {from === "chosen" && onUseGps ? pill("gps", t("mapScreen.nav.useGps"), onUseGps) : null}
           {!following && onResume ? pill("resume", t("mapScreen.nav.resume"), onResume) : null}
+          {routed && !done ? pill("steps", t("mapScreen.nav.steps"), () => setShowSteps(!showSteps), showSteps) : null}
           {onVoice ? pill("voice", t("mapScreen.route.voice"), () => onVoice(!voice), !!voice) : null}
           {onHeadingUp ? pill("turn", t("mapScreen.nav.headingUp"), () => onHeadingUp(!headingUp), headingUp) : null}
           {onMode && mode
@@ -228,6 +282,7 @@ export function NavigationView({
             : null}
         </View>
         {headingUp ? <Text style={styles.muted}>{t("mapScreen.nav.headingUpNote")}</Text> : null}
+        {showSteps && routed && !done ? <StepList route={routed.route} destination={title} lang={lang} /> : null}
       </ScrollView>
     </View>
   );
@@ -247,8 +302,15 @@ const getStyles = (colors: Colors, typography: Typography) => {
     big: { ...typography.ui.title, fontSize: scaledFont(typography, 26), lineHeight: scaledFont(typography, 32), color: colors.text.heading },
     step: { ...typography.ui.title, color: colors.text.heading },
     muted: { ...typography.ui.caption, color: colors.text.secondary },
-    north: { alignItems: "center" },
-    northText: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "700" },
+    stepRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: calmSpacing.cozy,
+      minHeight: 44,
+      borderTopWidth: 1,
+      borderTopColor: colors.border.default,
+    },
+    stepText: { ...typography.ui.body, color: colors.text.primary },
     map: { flex: 1, minHeight: 120 },
     summary: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: calmSpacing.tight },
     track: { height: 6, borderRadius: 3, backgroundColor: colors.border.default, overflow: "hidden" },

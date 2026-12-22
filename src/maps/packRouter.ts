@@ -18,11 +18,8 @@ import { buildNetwork, routeBetween, routeFromNative, type GeoPoint, type RouteO
 import { searchScored, streetIndex, type ScoredHit } from "./search";
 
 export interface PackRouter {
-  /**
-   * La ruta más rápida entre dos puntos. "superseded": llegó otra petición y
-   * esta se dejó; quien la pidió no tiene que hacer nada.
-   */
-  route(from: GeoPoint, to: GeoPoint, mode: TravelMode): Promise<RouteOutcome | { status: "superseded" }>;
+  /** La ruta más rápida entre dos puntos. Una petición nueva deja a medias la anterior. */
+  route(from: GeoPoint, to: GeoPoint, mode: TravelMode): Promise<RouteOutcome>;
   /** Las calles que casan con lo escrito, las mejores primero. */
   searchStreets(query: string, from: GeoPoint | null, limit: number): Promise<ScoredHit[]>;
 }
@@ -52,15 +49,9 @@ export function createJsRouter(graph: StreetGraph): PackRouter {
   let streets: ReturnType<typeof streetIndex> | null = null;
   let latest = 0;
   return {
-    async route(from, to, mode) {
+    route(from, to, mode) {
       const mine = ++latest;
-      const breathe = makeYielder();
-      let left = false;
-      const out = await routeBetween(net, from, to, mode, () => {
-        if (mine !== latest) left = true;
-        return breathe();
-      });
-      return left ? { status: "superseded" } : out;
+      return routeBetween(net, from, to, mode, { breathe: makeYielder(), stopped: () => mine !== latest });
     },
     async searchStreets(query) {
       streets ??= streetIndex(graph);

@@ -2766,7 +2766,12 @@
       "resume": "Seguirme",
       "headingUp": "Girar el mapa conmigo",
       "headingUpNote": "Al girar, los nombres de las calles giran con el mapa.",
-      "north": "N"
+      "north": "N",
+      "preview": "Así es la ruta desde el punto que tocaste. Toca otro para cambiarlo.",
+      "outside": "Estás fuera de este mapa. Toca en él un punto de salida y verás la ruta por calles.",
+      "waiting": "Para ver la ruta ya, toca en el mapa un punto de salida.",
+      "useGps": "Salir de mi posición",
+      "steps": "Ver los pasos"
     },
     "title": "Mapa y brújula",
     "offline": "Funciona sin conexión: el mapa sale del paquete descargado y la posición, del GPS del teléfono. Tu posición no se envía ni se guarda.",
@@ -2832,7 +2837,10 @@
       "moveEast": "Mover al este",
       "moveWest": "Mover al oeste",
       "zoomValue": "Zoom {{zoom}}",
-      "tileUnavailable": "Tesela no disponible"
+      "tileUnavailable": "Tesela no disponible",
+      "tapHint": "Toca un punto del mapa para ir allí.",
+      "goHere": "Ir aquí",
+      "clearPoint": "Quitar el punto"
     },
     "packs": {
       "title": "Mapas para descargar",
@@ -2888,15 +2896,11 @@
       "supermarket": "Supermercado"
     },
     "places": {
-      "title": "Lugares cerca",
-      "all": "Todos",
-      "needFix": "Cuando el GPS te ubique, aquí salen los lugares más cercanos.",
-      "none": "Este mapa no tiene ninguno de este tipo.",
       "where": "a {{distance}} al {{cardinal}}",
       "go": "Ir",
-      "goA11y": "Ir a {{name}}, a {{distance}} al {{cardinal}}",
-      "straightLine": "Las distancias son en línea recta. Para llegar, sigue las calles del mapa.",
-      "oldPack": "Este mapa no trae la lista de lugares. Los mapas nuevos sí."
+      "straightLine": "Las distancias son en línea recta.",
+      "oldPack": "Este mapa no trae la lista de lugares. Los mapas nuevos sí.",
+      "fromCenter": "Distancias en línea recta desde el centro de lo que ves en el mapa."
     },
     "guide": {
       "distance": "a {{distance}} al {{cardinal}}",
@@ -2999,10 +3003,13 @@
     },
     "search": {
       "placeholder": "Buscar un lugar o una calle",
-      "hint": "Escribe un nombre («hospital», «agua», una calle) o mantén pulsado un punto del mapa para ir allí.",
+      "hint": "Escribe un nombre, o toca una clase para ver los más cercanos.",
       "none": "No hay nada con ese nombre en este mapa.",
       "street": "Calle",
-      "pin": "Punto del mapa"
+      "pin": "Punto del mapa",
+      "title": "¿A dónde quieres ir?",
+      "hintStreets": "Escribe el nombre de un lugar o de una calle.",
+      "loading": "Buscando en las calles."
     }
   },
   "downloadingNotice": {
