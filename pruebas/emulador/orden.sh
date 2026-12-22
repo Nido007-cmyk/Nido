@@ -1,4 +1,4 @@
-# a1-063248
+# n1-063400
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -157,10 +157,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-vuelve(); atras(1); vuelve(); pestana('ajustes'); arriba(4); foto(); print(app())
-d=dump(); print([ (x['t'][:60],x['b'][1]) for x in d if x['c'] and x['t']])
-recorre(12)
+vuelve(); pestana('nido'); arriba(4); d=dump(); print([ (x['t'][:60],x['b'][1]) for x in d if x['c'] and x['t']])
+recorre(8)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('a1-063248')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('n1-063400')" 2>&1 | tail -3
