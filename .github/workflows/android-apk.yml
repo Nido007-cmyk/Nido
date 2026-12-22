@@ -368,6 +368,14 @@ jobs:
         run: |
           python3 scripts/check-16kb-alignment.py --github android/app/build/outputs/apk/release/app-release.apk
 
+      - name: Escudo de publicación (el APK firmado está completo)
+        # Un motor que falta no tumba la compilación: se nota en el teléfono
+        # de alguien. Aquí se mira el APK final: cada librería, cada módulo
+        # propio, cada pack byte a byte, la versión y la firma de NIDO.
+        # plugins/withReleaseShield.js corre lo mismo dentro de Gradle.
+        shell: bash
+        run: python3 scripts/check-release-apk.py android/app/build/outputs/apk/release/app-release.apk --signed --github
+
       - name: Android runtime dependencies (P-10)
         # 0.1.55: las librerías Android que Gradle mete en el APK (AndroidX,
         # Kotlin, SQLCipher, BouncyCastle…) no salen de npm y no estaban en
@@ -540,6 +548,13 @@ jobs:
             scripts/generate-sbom.mjs
             scripts/lib/third-party-notices-lib.mjs
             scripts/repair-release-assets.sh
+            scripts/check-release-apk.py
+            scripts/apk-contents.json
+            app.json
+            docs/SIGNING.md
+            src/models/manifest.ts
+            modules/*/expo-module.config.json
+            assets/bundled-packs/
           sparse-checkout-cone-mode: false
 
       - name: Decide release tag
@@ -588,6 +603,11 @@ jobs:
         if: steps.tag.outputs.publish == 'true'
         working-directory: dist
         run: sha256sum -c app-release.apk.sha256
+
+      # El mismo escudo, sobre los bytes que se van a publicar.
+      - name: Escudo de publicación
+        if: steps.tag.outputs.publish == 'true'
+        run: python3 scripts/check-release-apk.py dist/app-release.apk --signed --github
 
       # Las notas se COMPONEN desde el CHANGELOG (sección de la versión
       # que se publica) + las partes fijas de ALPHA_RELEASE_NOTES.md
