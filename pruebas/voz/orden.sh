@@ -1,4 +1,4 @@
-# v1-070722
+# v2-070746
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -173,7 +173,9 @@ def transcribe(f,l='es'):
     if _oido is None:
         from faster_whisper import WhisperModel
         _oido=WhisperModel('small',device='cpu',compute_type='int8')
-    seg,_=_oido.transcribe(f,language=l); return ' '.join(s.text.strip() for s in seg)
+    import numpy as np
+    raw=subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar','16000','-f','f32le','-'],capture_output=True).stdout
+    seg,_=_oido.transcribe(np.frombuffer(raw,np.float32),language=l); return ' '.join(s.text.strip() for s in seg)
 class Escucha:
     """Graba lo que sale por el altavoz de la tablet."""
     def __init__(s,f='/tmp/alt.wav'): s.f=f
@@ -188,11 +190,18 @@ adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run('pactl list short sinks; pactl list short sources; pactl list short source-outputs; pactl list short sink-inputs; ls -la ~/voces; grep -i audio /home/runner/work/Nido/Nido/emulador.log | head; ls',shell=True,capture_output=True,text=True).stdout)
-sh('settings','put','system','screen_off_timeout','1800000'); sh('settings','put','global','window_animation_scale','0'); sh('settings','put','global','transition_animation_scale','0'); sh('settings','put','global','animator_duration_scale','0')
-sh('cmd','locale','set-app-locales','team.nido.app','--locales','es-MX'); print(sh('getprop','persist.sys.locale'), sh('getprop','ro.product.locale'))
-f=graba_voz('Hola, esto es una prueba del micrófono','es'); print('voz',dura(f),'s'); print(transcribe(f))
+R=lambda c,t=60: subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t)
+print(R('pactl info | head -12; echo $XDG_RUNTIME_DIR; ls -la /run/user/$(id -u)/pulse ~/.config/pulse 2>&1 | head; ldconfig -p | grep pulse; ls $ANDROID_HOME/emulator/lib64 | grep -i "pulse\|asound" ').stdout)
+R('adb emu kill',30); time.sleep(6); R('pkill -f qemu-system',10); time.sleep(3)
+srv=R("pactl info | sed -n 's/^Server String: //p'").stdout.strip(); print('servidor',srv)
+env=dict(os.environ,PULSE_SERVER=srv if srv.startswith('unix:') else 'unix:'+srv,QEMU_AUDIO_DRV='pa',QEMU_PA_SERVER='',ANDROID_AVD_HOME=os.path.expanduser('~/.android/avd'))
+log=open('/tmp/emu2.log','w')
+subprocess.Popen([os.environ['ANDROID_HOME']+'/emulator/emulator','-avd','tablet','-no-window','-audio','pa','-allow-host-audio','-no-boot-anim','-gpu','swiftshader_indirect','-no-snapshot','-camera-back','none','-camera-front','none','-verbose'],stdout=log,stderr=log,env=env,start_new_session=True)
+print(R("timeout 300 adb wait-for-device shell 'while [ \"$(getprop sys.boot_completed)\" != 1 ]; do sleep 2; done; echo arrancada'",320).stdout)
+print(R('grep -i "audio\|pulse" /tmp/emu2.log | head -30').stdout)
+print(R('pactl list short sink-inputs; pactl list short source-outputs').stdout)
+f=graba_voz('Hola, esto es una prueba del micrófono','es'); print('voz',dura(f),'s:',transcribe(f))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v1-070722')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v2-070746')" 2>&1 | tail -3
