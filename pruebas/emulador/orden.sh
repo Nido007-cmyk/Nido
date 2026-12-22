@@ -1,4 +1,4 @@
-# gve-162012
+# gve-162035
 [ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -160,9 +160,12 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(X("pkill -f dictation-bench; pkill -f whisper-cli; tail -3 /tmp/bes.log | cut -c1-200; ls -la /tmp/v | head -30; ls -la /tmp/v/*.gguf; cd /tmp/v && git status --short | head; git log --oneline -1"))
-print(X("cd /tmp/v && git fetch -q --depth 5 origin biblioteca/esenciales && git checkout -q -f FETCH_HEAD && git log --oneline -1; ls node_modules | grep -i llama; node --version"))
+X("pkill -f 'dictation-benc[h]'; pkill whisper-cli")
+print(X("ls /tmp/v | head -20; find /tmp/v -maxdepth 2 -name '*.gguf' | head; pgrep -fa whisper-cli | head -2"))
+print(X("rm -rf /tmp/gv; git clone -q --depth 1 -b biblioteca/esenciales https://github.com/Nido007-cmyk/Nido /tmp/gv; ln -s /tmp/v/node_modules /tmp/gv/node_modules; cd /tmp/gv; git log --oneline -1",200))
+node=X("ls -d /opt/hostedtoolcache/node/24*/x64/bin/node | tail -1") or 'node'
+t0=time.time(); print(X(f"cd /tmp/gv && {node} scripts/guide-vs-encyclopedia.mjs $(find /tmp/v -maxdepth 2 -name 'e5*.gguf' | head -1) 2>&1 | tail -5; git status --short; git diff --stat; git diff --word-diff=porcelain src/rag/__fixtures__/guiasYArticulos.json | grep '^[+-]' | head -40",700)); print(round(time.time()-t0),'s')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('gve-162012')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('gve-162035')" 2>&1 | tail -3
