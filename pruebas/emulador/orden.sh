@@ -1,5 +1,5 @@
-# hum6-150248
-[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
+# pico1-150626
+[ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,70 +159,54 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import re,unicodedata,os
-LENGUA='es'; N_P=4; ELIGE=[0,30,13,95]; ANCHO=1; EMPIEZA=False; TOPE=1300
-R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-ULT=[0]
-def dura(f):
-    o=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout.strip(); return float(o or 0)
-print('la medición de fuera corría aquí:',R('pgrep -fa "dictation-bench|whisper-cli" | cut -c1-90; pkill -f dictation-bench; pkill whisper-cli; sleep 1; uptime; tail -4 /tmp/res2.log'))
-CACHE='/data/data/team.nido.app/cache'
-def prepara_voz(nombre,texto=None,l='es',seg=None):
-    """Una voz (o silencio) en 16 kHz mono, dentro de la tablet."""
-    f=f'/tmp/{nombre}.wav'
-    if texto: graba_voz(texto,l,'/tmp/_v.wav'); R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB,apad=pad_dur=0.4 -ac 1 -ar 16000 -c:a pcm_s16le {f}')
-    else: R(f'ffmpeg -y -v error -f lavfi -i anullsrc=r=16000:cl=mono -t {seg or 3} -c:a pcm_s16le {f}')
-    R(f'adb push {f} /data/local/tmp/{nombre}.wav'); return dura(f)
-def boton_micro():
-    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz')]
-    return centro(N[0]['b']) if N else None
-def dicta(nombre,b,espera=420,hablando=2.0):
-    """Toca el micrófono, para, espera a que NIDO cierre la grabación y pone en ese fichero la voz `nombre`: lo demás es NIDO entero."""
-    ls=lambda: R(f"adb shell 'ls -l {CACHE} | grep dictation'")
-    sh('input','tap',str(b[0]),str(b[1])); time.sleep(hablando); sh('input','tap',str(b[0]),str(b[1])); t0=time.time(); a=''
-    for _ in range(12):
-        x=ls()
-        if x and x==a: break
-        a=x; time.sleep(.12)
-    f=a.split()[-1] if a else ''
-    if not f: print('no hay grabación'); return ''
-    m=R(f"adb shell 'cat /data/local/tmp/{nombre}.wav > {CACHE}/{f}; md5sum {CACHE}/{f} /data/local/tmp/{nombre}.wav | cut -c1-32 | sort -u | wc -l'"); c=time.time()-t0
-    while time.time()-t0<espera and f in ls(): time.sleep(1)
-    ULT[0]=time.time()-t0; time.sleep(1.5); d=caja(); r=d['t'] if d else ''; r='' if r.startswith(('Pregunta','Ask','Pergunte')) else r
-    print(f'   puesta a los {c:.2f} s, '+('entera' if m=='1' else 'NO ENTERA')+('' if f not in ls() else ', SIN ACABAR')); return r
-import importlib.util
-def trae(t=900):
-    """La medición de la rama, con sus frases, sus voces y su manera de contar."""
-    R('rm -rf /tmp/dicr; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicr')
-    sp=importlib.util.spec_from_file_location('b','/tmp/dicr/scripts/dictation-bench.py'); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
-W='/tmp/nido-dictation-bench'; os.makedirs(W,exist_ok=True)
-print(subprocess.run('adb root; sleep 3; adb wait-for-device; command -v ffmpeg || (sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; command -v ffmpeg)',shell=True,capture_output=True,text=True).stdout[-120:])
-for p in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+p)
-B=trae(); LG=LENGUA; t0=time.time(); G=B.people(LG,W)[:N_P]; print('personas',len(G),round(time.time()-t0),'s',flush=True); K=B.to_nido(LG,W); K=[K[i] for i in ELIGE]; print('a NIDO',len(K),round(time.time()-t0),'s',flush=True)
-if EMPIEZA:
-    toca('Empezar',calla=True); time.sleep(3)
-    for b in('Saltar','Omitir'):
-        if toca(b,calla=True): break
-    time.sleep(2)
-print(textos(desde=0,hasta=1900,ancho=50)[:8]); b=boton_micro(); print('micro',b,'carga',sh('cat','/proc/loadavg'))
-GUIA=B.guides()[LG]
-def fuera(f):
-    o=subprocess.run([f'{W}/cpp/build/bin/whisper-cli','-m',f'{W}/ggml-base.bin','-l',LG,'-np','-nfa','-nt','-t','4','-bs',str(ANCHO),'-bo','5','--prompt',GUIA,f],capture_output=True,text=True).stdout; return ' '.join(o.split())
-sh('am','force-stop','team.nido.app'); time.sleep(1); vuelve(); time.sleep(6); pestana('chat'); time.sleep(4)
-for k in('Descartar',):
-    if busca(k): toca(k,espera=2)
-b=boton_micro() or b; print('micro',b)
-iguales=0; v=0
-for juego,L in(('personas',G),('a NIDO',K)):
-    for i,(f,t) in enumerate(L):
-        if time.time()-t0>TOPE: print('hasta aquí'); break
-        R(f'ffmpeg -y -v error -i {f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h.wav; adb push /tmp/h.wav /data/local/tmp/h.wav'); seg=dura('/tmp/h.wav'); y=fuera('/tmp/h.wav')
-        b=boton_micro() or b; x=dicta('h',b); v+=1; ig=B.words(x,LG)==B.words(y,LG); iguales+=ig
-        print(f'{juego} {i}: audio {seg:.1f} s, texto a los {ULT[0]:.0f} s, {"IGUAL que fuera" if ig else "DISTINTO"} | dicho: {t} | app: {x} | fuera: {y}',flush=True)
-        c=caja()
-        if c and x: sh('input','tap',*map(str,centro(c['b']))); time.sleep(.6); sh('input','keycombination','113','29'); time.sleep(.3); sh('input','keyevent','67'); time.sleep(.4); atras(1)
-print(f'{iguales} de {v} iguales')
+import glob
+R=lambda c,t=900: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+node=os.path.dirname(sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]); os.environ['PATH']=node+':'+os.environ['PATH']; t0=time.time()
+print(R('''mkdir -p /tmp/v; cd /tmp/v; [ -d nido ] || git clone -q --depth 1 -b biblioteca/esenciales https://github.com/Nido007-cmyk/Nido nido; rm -rf emu; git clone -q --depth 1 -b pruebas/emulador https://github.com/Nido007-cmyk/Nido emu
+[ -d node_modules/node-llama-cpp ] || (npm init -y > /dev/null; npm i --silent node-llama-cpp@3.22.4); python3 -c "import numpy" 2>/dev/null || pip install -q --break-system-packages numpy
+[ -s e5.gguf ] || curl -fsSL --retry 5 -o e5.gguf https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf
+[ -s bge.gguf ] || curl -fsSL --retry 5 -o bge.gguf https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/d32f8c040ea3b516330eeb75b72bcc2d3a780ab7/bge-small-en-v1.5-q8_0.gguf
+sha256sum e5.gguf bge.gguf | cut -c1-20'''),round(time.time()-t0),'s')
+open('/tmp/v/a.mjs','w').write('''import { readFileSync, writeFileSync } from "node:fs"; import { getLlama } from "node-llama-cpp";
+const Q = JSON.parse(readFileSync("/tmp/v/emu/pruebas/textos.json", "utf8")); const llama = await getLlama({ gpu: false, logLevel: "error" });
+for (const [k, prefix, langs] of [["e5", "query: ", null], ["bge", "", ["en"]]]) {
+  const m = await llama.loadModel({ modelPath: `/tmp/v/${k}.gguf` }); const c = await m.createEmbeddingContext({ contextSize: 512 });
+  const sel = Q.filter((q) => !langs || langs.includes(q[0])); const out = new Float32Array(sel.length * 384); let n = 0;
+  for (const q of sel) { const { vector } = await c.getEmbeddingFor(prefix + q[2]); out.set(vector, 384 * n++); }
+  writeFileSync(`/tmp/v/q-${k}.f32`, Buffer.from(out.buffer)); console.log(k, n);
+}
+process.exit(0);
+''')
+print(R('cd /tmp/v && node a.mjs'),round(time.time()-t0),'s')
+exec('''
+import json,sqlite3,collections,re,os
+import numpy as np
+D='/tmp/v/nido/assets/'
+Q=json.load(open('/tmp/v/emu/pruebas/textos.json')); nz=lambda V:V/np.linalg.norm(V,axis=1,keepdims=True)
+E=nz(np.fromfile('/tmp/v/q-e5.f32',np.float32).reshape(-1,384)); B=nz(np.fromfile('/tmp/v/q-bge.f32',np.float32).reshape(-1,384))
+bi={i:k for k,i in enumerate([i for i,q in enumerate(Q) if q[0]=='en'])}
+def pack(n):
+    c=sqlite3.connect(D+f'bundled-packs/{n}.sqlite'); r=c.execute('select ch.id,ch.title,ch.vec,ch.guide,g.lang,ch.body from chunks ch left join guides g on g.id=ch.guide').fetchall(); return r,nz(np.stack([np.frombuffer(x[2],np.int8) for x in r]).astype(np.float32))
+def ess(l,k):
+    d=json.load(open(D+f'essentials/{l}.json')); return d,nz(np.fromfile(D+f'essentials/vectors/{l}.{k}.i8',np.int8).reshape(-1,384).astype(np.float32))
+GP=('nido-esencial','nido-ninos'); P5={n:pack(n+'-e5') for n in GP}; PB={n:pack(n) for n in GP}
+X5={l:ess(l,'e5') for l in('es','en','pt')}; XB={'en':ess('en','bge')}
+def mejor(i,modelo='e5'):
+    l=Q[i][0]; q=E[i] if modelo=='e5' else B[bi[i]]; P,X=(P5,X5) if modelo=='e5' else (PB,XB); b=None
+    for n,(r,V) in P.items():
+        s=V@q; k=int(s.argmax())
+        if b is None or s[k]>b[0]: b=(float(s[k]),n,r[k][1],r[k][3],r[k][4])
+    d,V=X[l]; s=V@q; k=int(s.argmax()); return b,(float(s[k]),d[k]['t'])
+''')
+for modelo in('e5','bge'):
+    I=[i for i,q in enumerate(Q) if modelo=='e5' or q[0]=='en']; M={i:mejor(i,modelo) for i in I}
+    print('=====',modelo)
+    for tipo in('auxilio','clave','tema','suelta'):
+        J=[i for i in I if Q[i][1]==tipo and (tipo!='clave' or Q[i][3][0] in('nido-esencial-e5','nido-ninos-e5'))]; d=[M[i][1][0]-M[i][0][0] for i in J]
+        print(tipo,len(J),'| guía ≥0,8:',sum(M[i][0][0]>=.8 for i in J),'| el artículo le gana:',sum(x>0 for x in d),'| por más de 0,01/0,02/0,03/0,05:',*(sum(x>u for x in d) for u in(.01,.02,.03,.05)))
+    for i in I:
+        if Q[i][1]=='auxilio' and M[i][1][0]>M[i][0][0]: g,a=M[i]; print(f'  {Q[i][0]} {Q[i][2]} | guía {g[0]:.3f} {g[2][:46]} ({g[4]}) | artículo {a[0]:.3f} {a[1]}')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum6-150248')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pico1-150626')" 2>&1 | tail -3
