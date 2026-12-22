@@ -1,4 +1,4 @@
-# hum3-133838
+# bn-134737
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,62 +158,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import re,unicodedata
-R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-CACHE='/data/data/team.nido.app/cache'
-def prepara_voz(nombre,texto=None,l='es',seg=None):
-    """Una voz (o silencio) en 16 kHz mono, dentro de la tablet."""
-    f=f'/tmp/{nombre}.wav'
-    if texto: graba_voz(texto,l,'/tmp/_v.wav'); R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB,apad=pad_dur=0.4 -ac 1 -ar 16000 -c:a pcm_s16le {f}')
-    else: R(f'ffmpeg -y -v error -f lavfi -i anullsrc=r=16000:cl=mono -t {seg or 3} -c:a pcm_s16le {f}')
-    R(f'adb push {f} /data/local/tmp/{nombre}.wav'); return dura(f)
-def boton_micro():
-    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz')]
-    return centro(N[0]['b']) if N else None
-def dicta(nombre,b,espera=90,guarda=None,hablando=2.0):
-    """Toca el micrófono, para, y pone en el fichero grabado la voz `nombre`: lo demás es NIDO entero."""
-    R('adb logcat -c'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(hablando)
-    sh('input','tap',str(b[0]),str(b[1])); t0=time.time()
-    if guarda: R(f"adb shell 'cp {CACHE}/dictation-*.wav /data/local/tmp/copia.wav'"); 
-    print('cambio:',R(f"adb shell 'for f in {CACHE}/dictation-*.wav; do cat /data/local/tmp/{nombre}.wav > $f && ls -la $f; done'"), round(time.time()-t0,2),'s')
-    if guarda: R(f'adb pull /data/local/tmp/copia.wav {guarda}')
-    r=''; time.sleep(1.5)
-    while time.time()-t0<espera:
-        try: c=caja()
-        except Exception as e: c=None
-        r=c['t'] if c else ''
-        if r and not r.startswith(('Pregunta','Ask','Pergunte')): break
-        r=''; time.sleep(.5)
-    print('NIDO escribió a los',round(time.time()-t0,1),'s:',repr(r)); print('queda en la caché:',R(f"adb shell 'ls {CACHE} | grep dictation'") or 'nada'); return r
-
-def norm(s): 
-    s=unicodedata.normalize('NFC',s.lower()); return re.sub(r'[^\w\s]',' ',s).split()
-def dist(a,b):
-    d=list(range(len(b)+1))
-    for i,x in enumerate(a,1):
-        p,d[0]=d[0],i
-        for j,y in enumerate(b,1): p,d[j]=d[j],min(d[j]+1,d[j-1]+1,p+(x!=y))
-    return d[-1]
-
-print(subprocess.run('adb root; sleep 3; adb wait-for-device; command -v ffmpeg || (sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; command -v ffmpeg)',shell=True,capture_output=True,text=True).stdout[-120:])
-for p in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+p)
-print('carga',sh('cat','/proc/loadavg')); toca('Empezar',calla=True); time.sleep(3)
-for b in('Saltar','Omitir'):
-    if toca(b,calla=True): break
-time.sleep(2); print(textos(desde=0,hasta=1900,ancho=50)[:8])
-b=boton_micro(); print('micro',b)
-rows=[x.split('\t') for x in open('/tmp/hum/es.pick').read().split('\n')][:3]
-e=n=0
-for i,(f,t) in enumerate(rows):
-    R(f'ffmpeg -y -v error -i /tmp/hum/es/{f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h{i}.wav; adb push /tmp/h{i}.wav /data/local/tmp/h{i}.wav')
-    try: x=dicta(f'h{i}',boton_micro() or b,espera=240)
-    except Exception as z: print('!',z); continue
-    d=dist(norm(t),norm(x)); e+=d; n+=len(norm(t)); print(i,d,'|',t,'|',x,flush=True)
-    c=caja()
-    if c and x: sh('input','tap',*map(str,centro(c['b']))); time.sleep(.6); sh('input','keycombination','113','29'); time.sleep(.3); sh('input','keyevent','67'); time.sleep(.4); atras(1)
-    print('   caja tras borrar:',repr((caja() or {}).get('t'))[:60]); print(R("adb logcat -d | grep -iE 'whisper|ReactNativeJS' | tail -6")[:700],flush=True)
-print(f'DENTRO DE LA APP, español, modelo de serie: err {100*e/max(1,n):.1f}% en {n} palabras')
+import base64
+print(subprocess.run('cd /tmp/wm/w && git rev-parse HEAD; curl -s https://huggingface.co/api/datasets/google/fleurs | python3 -c "import json,sys;print(json.load(sys.stdin)[\'sha\'])"',shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum3-133838')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 40 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('bn-134737')" 2>&1 | tail -3
