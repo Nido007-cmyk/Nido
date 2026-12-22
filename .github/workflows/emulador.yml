@@ -13,7 +13,7 @@ on:
     paths: ['.github/workflows/emulador.yml']
 
 concurrency:
-  group: emulador
+  group: emulador-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -21,7 +21,7 @@ permissions:
   checks: write
 
 env:
-  VERSION: pruebas/juntas
+  VERSION: arreglo/los-recordatorios-suenan
 
 jobs:
   # El APK publicado es solo arm64. Traducido a x86_64 por el emulador, ONNX
