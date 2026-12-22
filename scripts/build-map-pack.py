@@ -89,7 +89,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "9"
+BUILDER_VERSION = "10"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -1031,13 +1031,20 @@ def area_labels(features: list, z: int, font_path: str, space: LabelSpace) -> li
 
 
 def shield_text(ref: str) -> str:
-    """«I 10;US 89» → «I-10»: la primera, con guion entre letras y número."""
-    first = ref.split(";")[0].strip()
+    """«I 10;US 89» → «I-10»: la primera, con guion entre letras y número.
+    Vacío si no queda ninguna carretera de hoy."""
+    # «US 80 Historic» ya no es carretera: en el centro de San Diego, su escudo
+    # haría creer que la US-80 pasa por ahí. La calle conserva su nombre.
+    alive = [r.strip() for r in ref.split(";") if not re.search(r"\b(historic(al)?|hist|old)\b", r, re.I)]
+    first = next((r for r in alive if r), "")
     # «County Highway S21» → «CR S21», como el resto de las del condado (antes «County H»).
     first = re.sub(r"^County\s+(?:Highway|Road|Route)\s+", "CR ", first, flags=re.I)
-    # «US 80 Historic» → «US-80» (antes salía «US 80 Hi», cortado).
     m = re.match(r"([A-Za-z]{1,4})\s*-?\s*(\d+[A-Za-z]?)\b", first)
-    return f"{m.group(1).upper()}-{m.group(2)}" if m else first[:8]
+    if not m:
+        return first[:8]
+    # «I 8 Business» es la calle que entra al pueblo, no la autopista.
+    business = " BUS" if re.search(r"\bbus(iness)?\b", first, re.I) else ""
+    return f"{m.group(1).upper()}-{m.group(2)}{business}"
 
 
 def shield_labels(features: list, z: int, font_path: str, space: LabelSpace) -> list:
@@ -1049,8 +1056,8 @@ def shield_labels(features: list, z: int, font_path: str, space: LabelSpace) -> 
     for f in features:
         if f.layer != "road" or f.kind not in SHIELD_CLASSES or z < ROADS[f.kind][0] + 1:
             continue
-        ref = f.extra.get("ref") if f.extra else None
-        if not ref:
+        text = shield_text((f.extra or {}).get("ref") or "")
+        if not text:
             continue
         for line in f.rings:
             pts = [(x * world, y * world) for (x, y) in line]
@@ -1066,7 +1073,7 @@ def shield_labels(features: list, z: int, font_path: str, space: LabelSpace) -> 
                 for i, sl in enumerate(segs):
                     if walked + sl >= target and sl > 0:
                         t = (target - walked) / sl
-                        cands.append((-ROADS[f.kind][3], shield_text(ref),
+                        cands.append((-ROADS[f.kind][3], text,
                                       pts[i][0] + t * (pts[i + 1][0] - pts[i][0]),
                                       pts[i][1] + t * (pts[i + 1][1] - pts[i][1])))
                         break
@@ -1252,6 +1259,25 @@ def draw_glyph(draw, glyph: str, cx: float, cy: float, r: float) -> None:
                       (cx - a * 0.65, cy + a * 0.8)], fill=W)
 
 
+KEEP_ROWS = 12       # filas de más por cada color que no se puede perder
+
+
+def to_palette(img, keep: list):
+    """256 colores, y los de `keep` tal cual. Un símbolo ocupa pocos píxeles, y
+    en una zona con muchos tonos su color acababa mezclado con otro: el 29 % de
+    los de San Diego–Tijuana, con baños del color del agua potable. Una franja
+    de más con cada uno le da sitio propio en la paleta; luego se recorta."""
+    w, h = img.size
+    if keep:
+        tall = Image.new("RGB", (w, h + KEEP_ROWS * len(keep)))
+        tall.paste(img, (0, 0))
+        for i, color in enumerate(keep):
+            tall.paste(color, (0, h + i * KEEP_ROWS, w, h + (i + 1) * KEEP_ROWS))
+        img = tall
+    out = img.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    return out.crop((0, 0, w, h)) if keep else out
+
+
 class TileTexts:
     """Los textos de un zoom, repartidos por tesela: cada una mira solo los
     suyos, en el orden de la lista. `box_at` es dónde lleva cada texto su caja
@@ -1378,6 +1404,7 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
             for line in f.rings:
                 draw_oneway_arrows(draw, pts(line), d, z)
 
+    marks: dict = {}   # los colores de los símbolos que salen en esta tesela
     if z >= POI_MIN_ZOOM:
         r = POI_HALF * SS
         for f in chosen:
@@ -1387,6 +1414,7 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
                 continue
             k, v = f.kind.split("=", 1)
             _cls, color, glyph = POIS[(k, v)]
+            marks[color] = True
             cx, cy = pts(f.rings[0])[0]
             draw.rounded_rectangle((cx - r, cy - r, cx + r, cy + r), radius=round(r * 0.3), fill=color, outline=HALO, width=2 * SS)
             draw_glyph(draw, glyph, cx, cy, r)
@@ -1428,7 +1456,7 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
                       stroke_width=3 * SS, stroke_fill=HALO)
 
     out = img.resize((TILE, TILE), Image.Resampling.LANCZOS)
-    out = out.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    out = to_palette(out, list(marks))
     bio = io.BytesIO()
     out.save(bio, format="PNG", optimize=False, compress_level=9)
     return bio.getvalue()

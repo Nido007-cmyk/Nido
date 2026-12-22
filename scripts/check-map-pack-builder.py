@@ -19,7 +19,9 @@ OpenStreetMap) y exige:
   * (constructor 8) que dos orillas que se miran a través de un corte
     de la zona formen una sola cara de agua, y que los símbolos de
     ayuda no se encimen: el que no cabe sin tocar a otro no se dibuja,
-    y manda la clase más importante.
+    y manda la clase más importante;
+  * (constructor 10) que cada símbolo salga con el color de su clase, y
+    que las carreteras históricas no lleven escudo.
 
 Uso: python3 scripts/check-map-pack-builder.py  (necesita Pillow 13.0.0)
 Sale 0 con «check-map-pack-builder: PASS».
@@ -375,6 +377,28 @@ def project(lon: float, lat: float) -> tuple[float, float]:
     return (lon + 180) / 360, 0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)
 
 
+def check_symbol_colors() -> None:
+    """(Constructor 10) El color de un símbolo es su clave en la leyenda: en una
+    tesela con miles de tonos no se puede mezclar con otro."""
+    spec = importlib.util.spec_from_file_location("build_map_pack_colors", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["build_map_pack_colors"] = mod
+    spec.loader.exec_module(mod)
+    colors = sorted({c for _cls, c, _g in mod.POIS.values()})
+    # Un fondo con todos los tonos, y un símbolo pequeño de cada clase encima.
+    img = Image.new("RGB", (mod.TILE, mod.TILE))
+    img.putdata([(x // 2, y // 2, (x * 7 + y * 13) % 256) for y in range(mod.TILE) for x in range(mod.TILE)])
+    at = {}
+    for i, c in enumerate(colors):
+        at[c] = (20 + i * 40, 60)
+        img.paste(c, (at[c][0], at[c][1], at[c][0] + 12, at[c][1] + 12))
+    off = lambda im: [c for c in colors if math.dist(im.convert("RGB").getpixel((at[c][0] + 6, at[c][1] + 6)), c) > 4]
+    check(off(mod.to_palette(img, [])) != [], "la prueba de color no distingue: sin reservar ya salían bien")
+    kept = mod.to_palette(img, colors)
+    check(off(kept) == [], f"colores de símbolo cambiados: {off(kept)}")
+    check(kept.size == (mod.TILE, mod.TILE) and kept.mode == "P", "to_palette cambia el tamaño o el modo")
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         a, b = os.path.join(tmp, "a.mbtiles"), os.path.join(tmp, "b.mbtiles")
@@ -385,6 +409,7 @@ def main() -> int:
         check_label_collisions()
         check_preflight_sur(tmp)
         check_points_unlike_gps_dot()
+        check_symbol_colors()
         check_legend_matches_app()
         check(sa["sha256"] == sb["sha256"], "dos construcciones iguales dan archivos distintos")
         check(sa["content_sha256"] == sb["content_sha256"], "dos construcciones iguales dan teselas distintas")
@@ -496,7 +521,9 @@ def main() -> int:
         check(len(doble) == 1, f"Barrio Doble sale {len(doble)} veces (punto y área)")
         check(mod.shield_text("I 10;US 89") == "I-10" and mod.shield_text("AZ 77") == "AZ-77", "shield_text")
         check(mod.shield_text("County Highway S21") == "CR S21", f"shield_text condado: {mod.shield_text('County Highway S21')}")
-        check(mod.shield_text("US 80 Historic") == "US-80", f"shield_text US 80 Historic: {mod.shield_text('US 80 Historic')}")
+        # Constructor 10: una carretera histórica no lleva escudo; la de negocios lo dice.
+        for ref, want in (("US 80 Historic", ""), ("US 101 Historic;I 5", "I-5"), ("Old US 395", ""), ("I 15 Business", "I-15 BUS"), ("", "")):
+            check(mod.shield_text(ref) == want, f"shield_text {ref!r}: {mod.shield_text(ref)!r}, no {want!r}")
         # Constructor 6: solo refugios para personas.
         check(mod.poi_key({"amenity": "shelter", "shelter_type": "basic_hut"}) == "amenity=shelter", "refugio de verdad")
         for st in (None, "picnic_shelter", "public_transport", "field_shelter"):
