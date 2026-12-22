@@ -9,8 +9,11 @@ dispositivos, modo avión incluido, se ha ejercitado después en hardware físic
 (ver docs/ALPHA_RELEASE_NOTES.md); **no** EXTERNALLY AUDITED.
 
 Este documento describe con precisión el protocolo implementado hoy,
-sus garantías, sus límites y la ruta de migración. No se afirma resistencia cuántica
-ni auditoría externa: no existen. §4 se conserva como referencia v2; §4bis
+sus garantías, sus límites y la ruta de migración. No se afirma
+auditoría externa: no existe. Entre dos NIDO que admiten el protocolo v5 (§13),
+las claves de los mensajes suman ML-KEM-768 a X25519, así que romper solo X25519
+no abre el tráfico grabado. Las firmas de identidad siguen siendo Ed25519, que
+no es poscuántica. §4 se conserva como referencia v2; §4bis
 describe el handshake R4 vigente (KDF, QR y framing sin cambios).
 
 ## 1. Versión del protocolo y domain separation
@@ -292,7 +295,7 @@ para las listas completas de verificado y no cubierto.
 
 ## 13. Protocolo v5 y otras novedades de 0.1.46
 
-- **P2P v5** (experimental, apagado por defecto): Double Ratchet con clave
+- **P2P v5** (activo de fábrica desde la 0.1.49, cuando los dos teléfonos lo admiten): Double Ratchet con clave
   nueva por mensaje y raíz híbrida X25519 + ML-KEM-768 por conexión.
   Descripción completa, garantías y límites en
   [HANDSHAKE_THREAT_MODEL.md](HANDSHAKE_THREAT_MODEL.md#p2p-v5-0146-clave-nueva-por-mensaje-y-ml-kem-en-cada-conexión).

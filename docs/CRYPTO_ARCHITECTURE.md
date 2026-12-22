@@ -9,8 +9,11 @@ airplane mode included, has since been exercised on physical hardware (see
 docs/ALPHA_RELEASE_NOTES.md); **not** EXTERNALLY AUDITED.
 
 This document precisely describes the protocol as implemented today,
-its guarantees, its limits, and the migration path. No quantum resistance
-or external audit is claimed: neither exists. §4 below is kept as the v2
+its guarantees, its limits, and the migration path. No external
+audit is claimed: none exists. Between two NIDOs that support protocol v5
+(§13), the message keys add ML-KEM-768 to X25519, so recorded traffic is not
+opened by breaking X25519 alone. Identity signatures are still Ed25519,
+which is not post-quantum. §4 below is kept as the v2
 reference; §4bis describes the current R4 handshake (KDF, QR, and framing
 are unchanged).
 
