@@ -9,6 +9,7 @@
 import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { AppState, PermissionsAndroid, Platform } from "react-native";
+import { at } from "../../testing/at";
 
 const mockState = {
   calls: [] as string[],
@@ -178,7 +179,7 @@ describe("useHandsFree", () => {
       await act(async () => result.current.start());
       await waitFor(() => expect(calls).toContain("listen:true"));
       expect(request).toHaveBeenCalledTimes(1);
-      expect(calls.indexOf("permission-dialog")).toBeLessThan(calls.indexOf("awake:nido-hands-free"));
+      expect(at(calls, "permission-dialog")).toBeLessThan(at(calls, "awake:nido-hands-free"));
       await act(async () => result.current.end());
     });
 

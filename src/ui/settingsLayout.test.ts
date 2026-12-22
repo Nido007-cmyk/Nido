@@ -13,6 +13,7 @@ import es from "../i18n/locales/es.json";
 import en from "../i18n/locales/en.json";
 import pt from "../i18n/locales/pt.json";
 import { readChatScreenSource } from "./chatScreenSource.testkit";
+import { at } from "../testing/at";
 
 const SETTINGS = readFileSync(new URL("./ModelSetupScreen.tsx", import.meta.url), "utf8");
 const ABOUT = readFileSync(new URL("./AboutScreen.tsx", import.meta.url), "utf8");
@@ -82,9 +83,9 @@ describe("Ajustes por grupos (0.1.55)", () => {
     expect(CHAT).toContain("onOpenTelemetry={() => setShowExecutionTelemetry(true)}");
     expect(CHAT).toContain("onOpenAbout={() => setShowAbout(true)}");
     // Las pantallas que se abren desde Ajustes van antes que Ajustes (vuelven a Ajustes al cerrar).
-    expect(CHAT.indexOf("if (showMemoryManager)")).toBeLessThan(CHAT.indexOf("  if (showSettings) {"));
-    expect(CHAT.indexOf("if (showAbout)")).toBeLessThan(CHAT.indexOf("  if (showSettings) {"));
-    expect(CHAT.indexOf("if (showExecutionTelemetry)")).toBeLessThan(CHAT.indexOf("  if (showSettings) {"));
+    expect(at(CHAT, "if (showMemoryManager)")).toBeLessThan(at(CHAT, "  if (showSettings) {"));
+    expect(at(CHAT, "if (showAbout)")).toBeLessThan(at(CHAT, "  if (showSettings) {"));
+    expect(at(CHAT, "if (showExecutionTelemetry)")).toBeLessThan(at(CHAT, "  if (showSettings) {"));
   });
 
   it("la Biblioteca muestra los paquetes con la misma lógica que Ajustes", () => {

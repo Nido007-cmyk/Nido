@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { at } from "../testing/at";
 
 /**
  * Fase 2 de mapas (2026-12-21): una zona de frontera sale de dos extractos.
@@ -22,8 +23,8 @@ describe("el flujo de mapas con dos extractos", () => {
     expect(merge).toBeGreaterThan(0);
     expect(filter).toBeGreaterThan(merge);
     expect(sh.indexOf("data.multiple_versions")).toBeGreaterThan(filter);
-    expect(yml.indexOf("merge-osm-extracts.sh --self-test")).toBeLessThan(yml.indexOf("fetch \"$EXTRACT_URL\""));
-    expect(yml.indexOf('merge-osm-extracts.sh "$W/extract.osm.pbf"')).toBeLessThan(yml.indexOf("osmium extract -b"));
+    expect(at(yml, "merge-osm-extracts.sh --self-test")).toBeLessThan(at(yml, "fetch \"$EXTRACT_URL\""));
+    expect(at(yml, 'merge-osm-extracts.sh "$W/extract.osm.pbf"')).toBeLessThan(at(yml, "osmium extract -b"));
   });
   it("el segundo extracto pasa la misma puerta que el primero y es opcional", () => {
     expect(yml.match(/download\\\.geofabrik\\\.de\|planet\\\.openstreetmap\\\.org/g)).toHaveLength(2);
