@@ -1,5 +1,5 @@
-# quem-150903
-[ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
+# pico2-151522
+[ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,10 +159,42 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run("adb root >/dev/null; sleep 2; adb wait-for-device; adb shell 'ls -la /data/data/team.nido.app/files /data/data/team.nido.app/files/packs /data/data/team.nido.app/files/models 2>&1 | cut -c1-120'",shell=True,capture_output=True,text=True).stdout)
-for s in('Como trato una quemadura?','que hago si alguien se atraganta?','como hago la rcp?','creo que es un infarto'):
-    nuevo(); r=di(s,tope=45,ancho=150,n=3)
+import json,sqlite3,collections,re,os
+import numpy as np
+D='/tmp/v/nido/assets/'
+Q=json.load(open('/tmp/v/emu/pruebas/textos.json')); nz=lambda V:V/np.linalg.norm(V,axis=1,keepdims=True)
+E=nz(np.fromfile('/tmp/v/q-e5.f32',np.float32).reshape(-1,384)); B=nz(np.fromfile('/tmp/v/q-bge.f32',np.float32).reshape(-1,384))
+bi={i:k for k,i in enumerate([i for i,q in enumerate(Q) if q[0]=='en'])}
+def pack(n):
+    c=sqlite3.connect(D+f'bundled-packs/{n}.sqlite'); r=c.execute('select ch.id,ch.title,ch.vec,ch.guide,g.lang,ch.body from chunks ch left join guides g on g.id=ch.guide').fetchall(); return r,nz(np.stack([np.frombuffer(x[2],np.int8) for x in r]).astype(np.float32))
+def ess(l,k):
+    d=json.load(open(D+f'essentials/{l}.json')); return d,nz(np.fromfile(D+f'essentials/vectors/{l}.{k}.i8',np.int8).reshape(-1,384).astype(np.float32))
+GP=('nido-esencial','nido-ninos'); P5={n:pack(n+'-e5') for n in GP}; PB={n:pack(n) for n in GP}
+X5={l:ess(l,'e5') for l in('es','en','pt')}; XB={'en':ess('en','bge')}
+def mejor(i,modelo='e5'):
+    l=Q[i][0]; q=E[i] if modelo=='e5' else B[bi[i]]; P,X=(P5,X5) if modelo=='e5' else (PB,XB); b=None
+    for n,(r,V) in P.items():
+        s=V@q; k=int(s.argmax())
+        if b is None or s[k]>b[0]: b=(float(s[k]),n,r[k][1],r[k][3],r[k][4])
+    d,V=X[l]; s=V@q; k=int(s.argmax()); return b,(float(s[k]),d[k]['t'])
+
+def lista(i,modelo,n=3):
+    l=Q[i][0]; q=E[i] if modelo=='e5' else B[bi[i]]; P,X=(P5,X5) if modelo=='e5' else (PB,XB); G=[]
+    for pn,(r,V) in P.items():
+        s=V@q
+        for k in s.argsort()[::-1][:n]: G.append((float(s[k]),pn[5]+str(r[k][0])))
+    d,V=X[l]; s=V@q; A=[(float(s[k]),int(k)) for k in s.argsort()[::-1][:2]]
+    return sorted(G,reverse=True)[:n],A
+out=[]
+for modelo in('e5','bge'):
+    for i,q in enumerate(Q):
+        if modelo=='bge' and q[0]!='en': continue
+        G,A=lista(i,modelo); d=A[0][0]-G[0][0]
+        if q[1] in('auxilio','clave') or (d>-.02 and d<=.06) or d<=0: out.append(f"{modelo[0]}{i}|"+','.join(f'{g}:{round(s*1000)}' for s,g in G)+'|'+','.join(f'{k}:{round(s*1000)}' for s,k in A))
+T='\n'.join(out); print(len(out),len(T)); N=int(open('/tmp/v/parte').read()) if os.path.exists('/tmp/v/parte') else 0
+open('/tmp/v/tabla.txt','w').write(T)
+print(T[:58000])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('quem-150903')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pico2-151522')" 2>&1 | tail -3
