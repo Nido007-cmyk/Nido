@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.155-alpha"><img alt="Version: 0.1.155-alpha" src="https://img.shields.io/badge/version-0.1.155--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.156-alpha"><img alt="Version: 0.1.156-alpha" src="https://img.shields.io/badge/version-0.1.156--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -149,10 +149,11 @@ going.
   the chat or the app, or when an answer needs a tap.
 - **Map and compass, offline** (0.1.150): a screen with your position
   from the phone's GPS (satellites only), its accuracy and altitude,
-  and a compass with true north; the position stays in memory and is
-  never sent, saved or logged. The first downloadable map is Tucson,
-  Arizona (OpenStreetMap data, drawn by NIDO, about 266 MB), checked
-  against the signed catalog before it opens. Works with TalkBack.
+  and a compass with true north; the position stays in memory, and
+  nothing sends, saves or logs it on its own. The first downloadable
+  map is Tucson, Arizona (OpenStreetMap data, drawn by NIDO, about
+  266 MB), checked against the signed catalog before it opens. Works
+  with TalkBack.
 - **Gemma 4 E2B** (0.1.150): Google's smaller on-device model, for
   mid-range phones (6 GB of RAM or more), about 2.8 GB.
 - **A full offline map** (0.1.151): street names, road shields,
@@ -160,8 +161,9 @@ going.
   and names, and a legend; places near you; search by name or kind, or
   press and hold a spot; routes on foot or by car along the streets,
   with step by step directions, re-routing and optional spoken steps.
-  All of it is worked out on the phone: your position, the destination
-  and the route are not sent or saved. No traffic information.
+  All of it is worked out on the phone: nothing sends your position, the
+  destination or the route on its own, or saves them. No traffic
+  information.
 - **Downloads keep going when you switch apps** (0.1.151): a
   "Downloading in NIDO" notification while a model, pack or map
   downloads.
@@ -173,6 +175,13 @@ going.
   false alarms on everyday sayings. Checked against a list of more than
   13,000 phrases on every change. Plus safer downloads of large models
   and safer restores.
+- **No more freezing with maps, and a place to meet** (0.1.156):
+  0.1.155 could freeze for minutes after adding a map. Checking a large
+  file and working out a route now run in native code, off the thread
+  that moves the screen, and the map and the chat redraw only what
+  changes. Going somewhere starts with "Where do you want to go?", you
+  can see a route without being there, and you can send a contact a
+  point on the map, or where you are at that moment, to meet.
 - **An attack on NIDO itself, and what it found, fixed** (0.1.155):
   limits a paired contact could go around, a block that did not
   close every door, and texts that froze the app. Each connection
@@ -476,7 +485,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.155-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.155-alpha).
+   [v0.1.156-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.156-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
