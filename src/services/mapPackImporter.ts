@@ -43,7 +43,7 @@
  */
 import * as FileSystem from "expo-file-system/legacy";
 import * as SQLite from "expo-sqlite";
-import * as DocumentPicker from "expo-document-picker";
+import { pickFiles } from "../utils/systemDialogs";
 import { promoteVerified } from "../models/promoteVerified";
 import { assetPath, ensureInstallReconciled, packFileState, sha256OfFile } from "../models/modelTrust";
 import { recordInstall } from "../models/installState";
@@ -115,7 +115,7 @@ async function importMapFromFileCore(
   // a su sitio (promoteVerified) y esta puerta lo ve como lo que es.
   await ensureInstallReconciled();
 
-  const picked = await DocumentPicker.getDocumentAsync({
+  const picked = await pickFiles({
     // El selector de Android no puede prometer un MIME de MBTiles:
     // puede elegirse cualquier fichero y la extensión decide.
     type: "*/*",

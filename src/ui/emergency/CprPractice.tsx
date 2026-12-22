@@ -66,6 +66,7 @@ import { kitColors } from "../kit/colors";
 import { emergencyRed, emergencyRedText, ON_EMERGENCY_RED } from "../theme/emergencyRed";
 import { useReadingGutter } from "../useReadingGutter";
 import { scaledFont } from "../theme/scaledFont";
+import { withPermissionRequest } from "../../p2p/permissionGuard";
 
 const KEEP_AWAKE_TAG = "nido-cpr-practice";
 
@@ -168,12 +169,15 @@ export function CprPractice({ visible, onClose }: Props) {
       camSession.current = createCameraSession(
         {
           open: (onError) =>
-            startCprCamera(
-              (b) => onSamplesRef.current(b),
-              () => {
-                setRate(null);
-                onError();
-              },
+            // La primera vez pide permiso de cámara: un viaje de ida y vuelta.
+            withPermissionRequest(() =>
+              startCprCamera(
+                (b) => onSamplesRef.current(b),
+                () => {
+                  setRate(null);
+                  onError();
+                },
+              ),
             ),
         },
         setCamState,

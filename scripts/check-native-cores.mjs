@@ -175,6 +175,17 @@ const SUITES = [
     main: "expo.modules.downloadwakelock.FileHashCheckKt",
     args: [],
   },
+  {
+    // 2026-12-21: los packs que viajan en el APK. El destino llega como URI
+    // file://, y la copia fallaba en todos los teléfonos.
+    name: "check-bundled-assets",
+    sources: [
+      "modules/bundled-assets/android/src/main/java/expo/modules/bundledassets/BundledAssetsCore.kt",
+      "modules/bundled-assets/jvm-check/BundledAssetsCheck.kt",
+    ],
+    main: "expo.modules.bundledassets.BundledAssetsCheckKt",
+    args: [],
+  },
 ];
 
 let failed = false;

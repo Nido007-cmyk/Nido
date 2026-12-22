@@ -11,6 +11,7 @@ import type { GeoFix, GpsStatus, CompassAccuracy } from "nido-geo";
 import { geoStatusOf, permissionFromAndroid, type GeoStatus, type PermissionState, type StartResult } from "./geoStatus";
 import { signedDelta, smoothHeading, trueHeading } from "./heading";
 import { createSource, type Source } from "./source";
+import { askPermissions, openAndExpectReturn } from "../utils/systemDialogs";
 
 /**
  * Mapas sin red: el GPS y la brújula mientras la pantalla del mapa está
@@ -135,6 +136,9 @@ export function useGeo(active: boolean): GeoState {
         if (!prev || Math.abs(prev.lat - f.latitude) > 0.1 || Math.abs(prev.lon - f.longitude) > 0.1) {
           declination.current = NidoGeo.declination(f.latitude, f.longitude, f.ellipsoidAltitudeM ?? 0, f.timeMs);
           lastDeclAt.current = { lat: f.latitude, lon: f.longitude };
+          // Con el teléfono quieto el rumbo no cambia y la brújula seguía
+          // diciendo «norte magnético» aunque ya hubiera posición.
+          paintedMag.current = null;
         }
       }),
       NidoGeo.addGpsStatusListener(setGps),
@@ -188,7 +192,7 @@ export function useGeo(active: boolean): GeoState {
   const requestPermission = useCallback(async (): Promise<"asked" | "needs-settings"> => {
     if (Platform.OS !== "android") return "asked";
     try {
-      const r = await PermissionsAndroid.requestMultiple([FINE, COARSE]);
+      const r = await askPermissions([FINE, COARSE]);
       setPermission(permissionFromAndroid(r[FINE], r[COARSE]));
       // M-6 (auditoría en solo lectura, 2026-12-16): con la aproximada dada
       // y la precisa en «no volver a preguntar», Android ya no enseña el
@@ -215,11 +219,13 @@ export function useGeo(active: boolean): GeoState {
   }, []);
 
   const openGpsSettings = useCallback(() => {
-    NidoGeo.openLocationSettings();
+    void openAndExpectReturn(() => NidoGeo.openLocationSettings()).catch((e: unknown) => {
+      console.warn(`[maps] no se pudieron abrir los ajustes de ubicación: ${e instanceof Error ? e.message : String(e)}`);
+    });
   }, []);
 
   const openAppSettings = useCallback(() => {
-    void Linking.openSettings().catch((e: unknown) => {
+    void openAndExpectReturn(() => Linking.openSettings()).catch((e: unknown) => {
       console.warn(`[maps] no se pudieron abrir los ajustes: ${e instanceof Error ? e.message : String(e)}`);
     });
   }, []);

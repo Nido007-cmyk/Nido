@@ -14,8 +14,8 @@
  * que nunca toca los motores. ChatScreen no se monta por estar aquí, y el
  * modelo solo carga cuando el usuario entra al chat, como siempre.
  */
-import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -26,7 +26,7 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { calmSpacing, calmRadii } from "./theme/calm";
-import { knowledgePacks, listPackGuides, readPackGuide } from "../rag/packs";
+import { isCatalogPack, knowledgePacks, listPackGuides, readPackGuide } from "../rag/packs";
 import type { PackGuideDoc, PackGuideEntry } from "../rag/packs";
 
 interface PackSection {
@@ -49,7 +49,13 @@ type Selection = { packId: string; guideId: number } | null;
  */
 export const MAX_PAINTED_BODY_CHARS = 100_000;
 
-export function GuideLibraryScreen({ onClose }: { onClose: () => void }) {
+interface Props {
+  onClose: () => void;
+  /** Solo las guías del catálogo firmado (con NIDO bloqueado): lo importado es de su dueño. */
+  catalogOnly?: boolean;
+}
+
+export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -80,7 +86,7 @@ export function GuideLibraryScreen({ onClose }: { onClose: () => void }) {
     let cancelled = false;
     Promise.resolve()
       .then(async () => {
-        const packs = await knowledgePacks();
+        const packs = (await knowledgePacks()).filter((p) => !catalogOnly || isCatalogPack(p.id));
         const found: PackSection[] = [];
         for (const pack of packs) {
           const guides = await listPackGuides(pack.id).catch(() => [] as PackGuideEntry[]);
@@ -97,6 +103,18 @@ export function GuideLibraryScreen({ onClose }: { onClose: () => void }) {
     return () => {
       cancelled = true;
     };
+  }, [catalogOnly]);
+
+  // Atrás vuelve de la guía a la lista, y de la lista a donde se estaba. Sin
+  // esto sacaba de NIDO (tablet emulada, 2026-12-21).
+  const backRef = useRef<() => void>(onClose);
+  backRef.current = selection ? () => setSelection(null) : onClose;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      backRef.current();
+      return true;
+    });
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {

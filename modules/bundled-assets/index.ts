@@ -8,7 +8,7 @@ import { requireNativeModule } from "expo-modules-core";
 
 interface BundledAssetsNativeModule {
   list(subdir: string): Promise<string[]>;
-  copyToFile(assetPath: string, destAbsolutePath: string): Promise<number>;
+  copyToFile(assetPath: string, destination: string): Promise<number>;
 }
 
 const BundledAssets = requireNativeModule<BundledAssetsNativeModule>("BundledAssets");
@@ -19,10 +19,11 @@ export function listBundledAssets(subdir: string): Promise<string[]> {
 }
 
 /**
- * Copies android/app/src/main/assets/<assetPath> to destAbsolutePath
- * (typically under FileSystem.documentDirectory), purely locally, no
- * network. Returns the copied file's size in bytes.
+ * Copies android/app/src/main/assets/<assetPath> to `destination`, purely
+ * locally, no network. `destination` is a file:// URI under
+ * FileSystem.documentDirectory, or a plain path: the native side takes both.
+ * Returns the copied file's size in bytes.
  */
-export function copyBundledAssetToFile(assetPath: string, destAbsolutePath: string): Promise<number> {
-  return BundledAssets.copyToFile(assetPath, destAbsolutePath);
+export function copyBundledAssetToFile(assetPath: string, destination: string): Promise<number> {
+  return BundledAssets.copyToFile(assetPath, destination);
 }

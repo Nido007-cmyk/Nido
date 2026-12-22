@@ -100,6 +100,11 @@ export async function knowledgePacks(): Promise<CatalogModel[]> {
 /** Ids of the signed catalog's packs: the deterministic-facts authority set (M-35/B3). */
 const CATALOG_PACK_IDS = new Set(CORPUS_CATALOG.filter((m) => m.format === "sqlite-pack").map((m) => m.id));
 
+/** ¿Es un pack del catálogo firmado, y no uno importado por la persona? */
+export function isCatalogPack(id: string): boolean {
+  return CATALOG_PACK_IDS.has(id);
+}
+
 /**
  * 0.1.55: la guía entera de la que salió un trozo de una respuesta, con la
  * parte usada marcada. Solo lectura, sin internet. null si el pack ya no

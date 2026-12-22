@@ -51,7 +51,7 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { promoteVerified } from "../models/promoteVerified";
 import * as SQLite from "expo-sqlite";
-import * as DocumentPicker from "expo-document-picker";
+import { pickFiles } from "../utils/systemDialogs";
 import {
   PACK_IMPORT_MAX_BYTES,
   parsePackManifest,
@@ -317,7 +317,7 @@ async function importPackFromFileCore(
   confirm: (origin: PackOrigin) => Promise<boolean>,
   pickedUris: string[]
 ): Promise<PackImportOutcome> {
-  const picked = await DocumentPicker.getDocumentAsync({
+  const picked = await pickFiles({
     // Android's picker cannot be trusted to offer a SQLite MIME type, so
     // any file may be picked and the extensions decide (PI-1).
     type: "*/*",
@@ -385,7 +385,7 @@ async function importPackFromFileCore(
     // exactly as it was. The rest of the chain (parse, hash, origin,
     // meta, confirmation, promotion) is untouched: the manifest from
     // either gesture travels the same line.
-    const second = await DocumentPicker.getDocumentAsync({
+    const second = await pickFiles({
       type: "*/*",
       multiple: false,
       copyToCacheDirectory: true,

@@ -66,7 +66,7 @@ import {
 import { countChunkVectors, resetEmbeddingsForModel } from "../rag/db";
 import { Button, fontFace, radius, space, useKit, type Kit } from "./kit";
 import { LanguageSelector } from "./components/LanguageSelector";
-import { displayLang, formatInt, type DisplayLang, formatDecimal, formatGiB } from "../utils/safeFormat";
+import { displayLang, formatInt, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
 import { errorReason } from "./userFacingError";
 import { useReadingGutter } from "./useReadingGutter";
 
@@ -106,16 +106,19 @@ const RAM_COMFORT_BYTES = 4 * 1024 * 1024 * 1024;
 /** Below 3 GB free the storage verdict turns cautious. */
 const STORAGE_COMFORT_BYTES = 3 * 1024 * 1024 * 1024;
 
-function formatGB(bytes: number, lang: DisplayLang): string {
-  return formatGiB(bytes, lang, 1);
+/** El tamaño de una descarga, en la unidad que toque: un paquete de 1,8 MiB decía «Unos 0 GiB». */
+function formatSize(bytes: number, lang: DisplayLang): string {
+  return formatBytes(bytes, lang);
 }
 
-function formatEta(seconds: number | undefined, estimatingLabel: string): string {
-  if (seconds == null || seconds <= 0 || !isFinite(seconds)) return estimatingLabel;
-  if (seconds < 60) return `${Math.ceil(seconds)}s`;
-  const m = Math.floor(seconds / 60);
-  const s = Math.ceil(seconds % 60);
-  return `${m}m ${s}s`;
+/** Lo que queda, o null si aún no se puede saber: «Unos Estimando… restantes» no es una frase. */
+function formatEta(seconds: number | undefined): string | null {
+  if (seconds == null || seconds <= 0 || !isFinite(seconds)) return null;
+  if (seconds < 60) return `${Math.ceil(seconds)} s`;
+  const total = Math.ceil(seconds);
+  const m = Math.floor(total / 60);
+  // Por encima de diez minutos los segundos son ruido.
+  return m >= 10 ? `${m} min` : `${m} min ${total % 60} s`;
 }
 
 /** Seconds left at the pace since the screen started watching, or undefined while too early to tell. */
@@ -284,6 +287,10 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   const kit = useKit();
   const { t, i18n } = useTranslation();
   const lang = displayLang(i18n.language);
+  const timeLeft = (seconds: number | undefined): string => {
+    const time = formatEta(seconds);
+    return time ? t("setupWizard.step3.timeLeft", { time }) : t("setupWizard.step3.timeUnknown");
+  };
   // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
   const readingGutter = useReadingGutter();
   const [step, setStep] = useState<WizardStep>(1);
@@ -607,7 +614,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             <Text style={[styles.cardHead]}>{t("setupWizard.step1.memoryTitle")}</Text>
             {hardware.scanned ? (
               <Text style={[styles.cardSub, styles.tabular]}>
-                {t("setupWizard.step1.totalOf", { total: formatGB(hardware.totalRamBytes, lang) })}
+                {t("setupWizard.step1.totalOf", { total: formatSize(hardware.totalRamBytes, lang) })}
               </Text>
             ) : (
               <ActivityIndicator size="small" color={kit.c.accent} style={styles.inlineSpinner} />
@@ -635,7 +642,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             <Text style={[styles.cardHead]}>{t("setupWizard.step1.storageTitle")}</Text>
             {hardware.scanned ? (
               <Text style={[styles.cardSub, styles.tabular]}>
-                {t("setupWizard.step1.freeOf", { free: formatGB(hardware.freeStorageBytes, lang) })}
+                {t("setupWizard.step1.freeOf", { free: formatSize(hardware.freeStorageBytes, lang) })}
               </Text>
             ) : (
               <ActivityIndicator size="small" color={kit.c.accent} style={styles.inlineSpinner} />
@@ -735,7 +742,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
               </View>
               <Text style={[styles.tierDesc]}>{catalogDescription(t, m)}</Text>
               <Text style={[styles.tierSize, styles.tabular]}>
-                {t("setupWizard.step2.downloadSize", { size: formatGB(m.sizeBytes, lang) })}
+                {t("setupWizard.step2.downloadSize", { size: formatSize(m.sizeBytes, lang) })}
                 {" · "}
                 {t("setupWizard.step2.modelRam", { ram: ramNeeded })}
               </Text>
@@ -746,7 +753,10 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
     );
   };
 
+  // La lista no cabe en ninguna pantalla: los botones van fuera de ella, para
+  // que «Empezar la descarga» se vea siempre (en una tablet quedaba debajo).
   const renderStep2 = () => (
+    <View style={styles.stepFill}>
     <ScrollView contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false}>
       <Text style={[styles.h1]}>{t("setupWizard.step2.title")}</Text>
       <Text style={[styles.lead]}>{t("setupWizard.step2.subtitle")}</Text>
@@ -785,7 +795,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             {tierDownloadBytes(tier.corpusPackIds ?? []) > 0 && (
               <Text style={[styles.tierSize, styles.tabular]}>
                 {t("setupWizard.step2.downloadSize", {
-                  size: formatGB(tierDownloadBytes(tier.corpusPackIds ?? []), lang),
+                  size: formatSize(tierDownloadBytes(tier.corpusPackIds ?? []), lang),
                 })}
               </Text>
             )}
@@ -793,6 +803,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
         );
       })}
 
+    </ScrollView>
       <View style={styles.footerRow}>
         <Button label={t("setupWizard.step2.back")} onPress={() => setStep(1)} variant="tertiary" />
         <Button
@@ -802,7 +813,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           style={styles.footerRowPrimary}
         />
       </View>
-    </ScrollView>
+    </View>
   );
 
   const renderStep3 = () => (
@@ -816,15 +827,13 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           <View style={styles.progressGap} />
           <Text style={[styles.statusLine, styles.tabular]}>
             {t("setupWizard.step3.downloading", {
-              done: formatGB(totalBytesWritten, lang),
-              total: formatGB(totalBytesExpected, lang),
+              done: formatSize(totalBytesWritten, lang),
+              total: formatSize(totalBytesExpected, lang),
             })}
           </Text>
           <Text style={[styles.statusSub, styles.tabular]}>
             {isAnyDownloading
-              ? `${t("setupWizard.step3.timeLeft", {
-                  time: formatEta(maxEta, t("setupWizard.estimating")),
-                })} · ${t("setupWizard.step3.assetCounter", {
+              ? `${timeLeft(maxEta)} · ${t("setupWizard.step3.assetCounter", {
                   current: Math.min(completedCount + 1, tierAssets.length),
                   total: tierAssets.length,
                 })}`
@@ -988,9 +997,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             />
             {seedProgress && seedProgress.total > 0 && (
               <Text style={[styles.statusSub, styles.tabular]}>
-                {t("setupWizard.step3.timeLeft", {
-                  time: formatEta(seedEtaSeconds(seedProgress, seedStart.current), t("setupWizard.estimating")),
-                })}
+                {timeLeft(seedEtaSeconds(seedProgress, seedStart.current))}
               </Text>
             )}
           </View>
@@ -1039,6 +1046,9 @@ function makeStyles(kit: Kit) {
   const strong = { ...kit.text("bodyLg"), ...fontFace("sans", 700) };
   return StyleSheet.create({
     root: {
+      flex: 1,
+    },
+    stepFill: {
       flex: 1,
     },
     stepContent: {
@@ -1256,7 +1266,10 @@ function makeStyles(kit: Kit) {
       flexDirection: "row",
       alignItems: "center",
       gap: space[2],
-      marginTop: space[2],
+      paddingHorizontal: space[5],
+      paddingVertical: space[3],
+      borderTopWidth: 1,
+      borderTopColor: c.borderDefault,
     },
     footerRowPrimary: {
       flex: 1,

@@ -64,9 +64,12 @@ describe("0.1.132 S-E4 · las cifras de catálogo cumplen la doctrina del «~» 
     expect(packBytes("corpus-full")).toBe(2_530_725);
     const source = MODEL_CATALOG.find((m) => m.id === "corpus-full")?.description ?? "";
     honestFigure(source, 2_530_725, "manifiesto");
+    // Desde la 0.1.157 los textos no llevan cifra: la tarjeta enseña al lado el
+    // tamaño real («2.4 MiB») y el texto decía otro («~2.6MB»). Si alguna
+    // vuelve, tiene que ser honesta.
     for (const [nombre, loc] of LOCALES) {
       const d = (loc as { catalogDescriptions: { "corpus-full": string } }).catalogDescriptions["corpus-full"];
-      honestFigure(d, 2_530_725, nombre);
+      if (writtenBytes(d) !== null) honestFigure(d, 2_530_725, nombre);
     }
   });
   it("encyclopedia: «~169 MB» es el techo válido de su suma (168.049.769 B) y se queda", () => {

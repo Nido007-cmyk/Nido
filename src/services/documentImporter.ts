@@ -4,9 +4,9 @@
  * See LICENSE file for details.
  */
 
-import * as DocumentPicker from "expo-document-picker";
+import type * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
-import * as Sharing from "expo-sharing";
+import { canShareFiles, pickFiles, shareFile } from "../utils/systemDialogs";
 import { extractPdfTextCapped, PdfTextError } from "./pdfText";
 import { isOcrAvailable, recognizeImageText, recognizeScannedPdfPages, OCR_PROVENANCE_NOTE, OcrError, OcrLang } from "./ocr";
 import { attachmentKind, KIND_SAMPLE_BYTES, MAX_OCR_PAGES, type UnsupportedReason } from "./attachmentPolicy";
@@ -825,13 +825,20 @@ async function parseFileContent(
   return [{ title: fallbackTitle, source: filename, body: raw }];
 }
 
+/** El nombre de una colección cuando la persona no escribe uno: el del primer archivo, y cuántos más van con él. */
+export function defaultCollectionName(files: readonly string[]): string {
+  const more = files.length > 1 ? ` (+${files.length - 1})` : "";
+  const first = (files[0] ?? "").replace(/\.[a-z0-9]{1,5}$/i, "").replace(/\s+/g, " ").trim() || "NIDO";
+  return `${Array.from(first).slice(0, 60 - more.length).join("").trim()}${more}`;
+}
+
 function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 }
 
 
 export async function pickDocuments(): Promise<DocumentPicker.DocumentPickerAsset[] | null> {
-  const result = await DocumentPicker.getDocumentAsync({
+  const result = await pickFiles({
     type: SUPPORTED_MIME_TYPES,
     multiple: true,
     copyToCacheDirectory: true,
@@ -1370,8 +1377,8 @@ export async function exportCollection(collection: CustomCollection): Promise<vo
   await FileSystem.writeAsStringAsync(path, json);
 
   try {
-    if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(path, {
+    if (await canShareFiles()) {
+      await shareFile(path, {
         mimeType: "application/json",
         dialogTitle: `Share "${collection.name}" knowledge base`,
       });

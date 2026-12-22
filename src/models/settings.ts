@@ -94,6 +94,8 @@ interface Settings {
   vaultOfferSnoozeUntil?: number;
   /** 0.1.55: country chosen on the Emergency tab (ISO 3166-1 alpha-2). */
   emergencyRegion?: string;
+  /** 0.1.157: sin PIN ni huella en el teléfono, la persona ya eligió «Continuar sin puerta». */
+  noGateAccepted?: boolean;
 }
 
 export interface MemorySettings {
@@ -1005,6 +1007,22 @@ export async function getVoiceOnDeviceOnly(): Promise<boolean> {
 export async function setVoiceOnDeviceOnly(onDeviceOnly: boolean): Promise<void> {
   return mutateSettings((s) => {
     s.voiceOnDeviceOnly = onDeviceOnly;
+  });
+}
+
+/**
+ * 0.1.157: en un teléfono sin PIN ni huella la puerta no protege nada, y NIDO
+ * volvía a enseñarla cada vez que se regresaba a él. La decisión de seguir sin
+ * ella se guarda; App la olvida en cuanto el teléfono sí tiene con qué cerrar.
+ */
+export async function getNoGateAccepted(): Promise<boolean> {
+  const s = await readSettings();
+  return boolOr(s.noGateAccepted, false);
+}
+
+export async function setNoGateAccepted(accepted: boolean): Promise<void> {
+  return mutateSettings((s) => {
+    s.noGateAccepted = accepted;
   });
 }
 

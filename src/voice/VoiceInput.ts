@@ -6,6 +6,7 @@
 
 import { requireOptionalNativeModule, EventSubscription } from "expo-modules-core";
 import { getVoiceOnDeviceOnly } from "../models/settings";
+import { ensureMicPermission } from "./micPermission";
 import { parseEngineState, voiceAvailability, type VoiceAvailability, type VoiceEngineState } from "./voicePolicy";
 
 export type VoiceEvent =
@@ -194,6 +195,13 @@ export async function startListening(onEvent?: (event: VoiceEvent) => void, opts
   cancelPending = false;
   whisperSessionBegun = false;
   try {
+    // El permiso se pide aquí, y no desde la parte nativa, para que el diálogo
+    // de Android no cierre NIDO con llave (micPermission.ts).
+    if ((await ensureMicPermission()) !== "granted") {
+      onEvent?.({ type: "error", code: "E_PERMISSION_DENIED", message: "Microphone permission denied" });
+      return null;
+    }
+    if (cancelPending) return null;
     return await startListeningSession(onEvent, opts);
   } finally {
     dictationActive = false;

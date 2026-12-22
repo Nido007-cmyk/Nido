@@ -32,6 +32,7 @@ import { kitColors } from "./kit/colors";
 import { emergencyFallbackEntries } from "../agent/loop/emergencyTable";
 import { bundledPacksFailed } from "../models/firstRunPacks";
 import { scaledFont } from "./theme/scaledFont";
+import { openAndExpectReturn } from "../utils/systemDialogs";
 
 interface Props {
   /**
@@ -128,7 +129,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
     impact(ImpactFeedbackStyle.Medium);
     // Opens the dialer with the number typed in; the person presses call.
     setCallFailed(null);
-    void Linking.openURL(tel).catch((e: unknown) => {
+    void openAndExpectReturn(() => Linking.openURL(tel)).catch((e: unknown) => {
       console.warn("[emergency] openURL:", e);
       setCallFailed(tel.replace(/^tel:/, ""));
     });

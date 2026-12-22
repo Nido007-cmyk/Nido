@@ -133,6 +133,7 @@ import { useHandsFree } from "./chat/useHandsFree";
 import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
 import { runScheduledCheck } from "./chat/scheduledCheck";
 import { runChatSend } from "./chat/chatSend";
+import { pickFiles } from "../utils/systemDialogs";
 
 export { embeddingLoadFailureNote, llmLoadFailureNote };
 
@@ -199,6 +200,8 @@ export function ChatScreen({
   const [showMemoryManager, setShowMemoryManager] = useState(false);
   const [showExecutionTelemetry, setShowExecutionTelemetry] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  // Lo que se busca al abrir Ajustes desde un aviso (p. ej. el modelo de fotos que falta).
+  const [settingsSearch, setSettingsSearch] = useState("");
   // 0.1.55: barra inferior. Ajustes y NIDO siguen siendo showSettings /
   // showNido (sus efectos dependen de ellos); Emergencia y Biblioteca son
   // pestañas nuevas. La pestaña visible sale de effectiveTab, más abajo.
@@ -479,16 +482,19 @@ export function ChatScreen({
       await sweepStalePhotoCopies(pendingPhotoRef.current?.uri ?? null);
       const active = await resolveActiveModel("llm").catch(() => undefined);
       if (!(await photoRouteNow(active))) {
-        await showSecureAlert({
+        const go = await showSecureAlert({
           title: t("chatScreen.photo.noModelTitle"),
           message: t("chatScreen.photo.noModel"),
           cancelLabel: t("common.close"),
-          confirmLabel: t("common.done"),
-        }).catch(() => {});
+          confirmLabel: t("chatScreen.photo.openModels"),
+        });
+        if (go) {
+          setSettingsSearch(t("modelSetupScreen.photoTitle"));
+          selectTabRef.current?.("settings");
+        }
         return;
       }
-      const DocumentPicker = await import("expo-document-picker");
-      const r = await DocumentPicker.getDocumentAsync({ type: "image/*", copyToCacheDirectory: true, multiple: false });
+      const r = await pickFiles({ type: "image/*", copyToCacheDirectory: true, multiple: false });
       if (r.canceled || !r.assets?.[0]) return;
       const prev = pendingPhotoRef.current;
       if (prev) await deletePhotoCopy(prev.uri);
@@ -1558,6 +1564,7 @@ export function ChatScreen({
   }, [chatOnScreen, endHandsFreeSession]);
 
   const selectTab = (tab: MainTab) => {
+    if (tab !== "settings") setSettingsSearch("");
     if (showSettings && tab !== "settings") void closeSettings();
     setShowNido(tab === "nido");
     setShowSettings(tab === "settings");
@@ -1709,6 +1716,7 @@ export function ChatScreen({
     return withTabs(
       <ModelSetupScreen
         mode="optional"
+        initialQuery={settingsSearch}
         onOpenGuide={() => {
           void closeSettings();
           setActiveTab("library");

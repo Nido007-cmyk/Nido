@@ -15,6 +15,7 @@ import type { VoiceAvailability } from "../voice/voicePolicy";
 import { useTheme } from "./theme/ThemeContext";
 import { kitColors } from "./kit/colors";
 import { fontFamilies } from "./theme/typography";
+import { openAndExpectReturn } from "../utils/systemDialogs";
 
 interface Props {
   disabled?: boolean;
@@ -150,7 +151,14 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange }: Props
           if (event.code === "E_PERMISSION_DENIED") {
             Alert.alert(t("voiceInputAlert.micDeniedTitle"), t("voiceInputAlert.micDeniedMessage"), [
               { text: t("common.cancel"), style: "cancel" },
-              { text: t("mapScreen.action.openAppSettings"), onPress: () => void Linking.openSettings() },
+              {
+                text: t("mapScreen.action.openAppSettings"),
+                onPress: () => {
+                  openAndExpectReturn(() => Linking.openSettings()).catch((e: unknown) => {
+                    console.warn(`[voice] no se abrieron los ajustes: ${e instanceof Error ? e.message : String(e)}`);
+                  });
+                },
+              },
             ]);
           }
         }

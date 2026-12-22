@@ -286,6 +286,23 @@ describe("MapScreen · G-M5", () => {
     alertSpy.mockRestore();
   });
 
+  it("sin ningún mapa, lo primero es la lista para bajar uno, no un marco vacío (tablet emulada, 2026-12-21)", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    const texts = JSON.stringify(screen.toJSON());
+    const at = (k: string) => {
+      const i = texts.indexOf(k);
+      expect(i).toBeGreaterThan(-1);
+      return i;
+    };
+    expect(at("mapScreen.map.empty")).toBeLessThan(at("Pack A"));
+    expect(at("Pack A")).toBeLessThan(at("mapScreen.compass.title"));
+    // Una sola vez: la tarjeta cambia de sitio, no se repite.
+    expect(screen.getAllByText("mapScreen.packs.title")).toHaveLength(1);
+    expect(screen.queryByText("mapScreen.legend.button")).toBeNull();
+  });
+
   it("M-108: un pack sin lugares ni calles no ofrece la búsqueda; la nota de pack viejo queda", async () => {
     mockCatalog.push(asset("pack-viejo", "Pack Viejo"));
     mockPresent.set("pack-viejo", true);

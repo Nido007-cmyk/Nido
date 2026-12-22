@@ -16,6 +16,7 @@ import type { Colors } from "./theme/colors";
 import {
   pickDocuments,
   importDocuments,
+  defaultCollectionName,
   exportCollection,
   listCustomCollections,
   setCustomCollectionActive,
@@ -157,13 +158,10 @@ export function PersonalDocumentsManager() {
   );
 
   const handleImport = useCallback(async () => {
-    const name = newName.trim();
-    if (!name) {
-      Alert.alert(t("personalDocumentsManager.nameRequiredTitle"), t("personalDocumentsManager.nameRequiredMessage"));
-      return;
-    }
     const files = await pickDocuments();
     if (!files || files.length === 0) return;
+    // Sin nombre no se para a nadie: el del primer archivo dice lo que es.
+    const name = newName.trim() || defaultCollectionName(files.map((f) => f.name));
 
     setImportProgress({ stage: "reading" });
     // Auditoría 2026-12-15 (MS3): las copias en claro que deja el selector
@@ -391,8 +389,6 @@ export function PersonalDocumentsManager() {
         <EmptyState
           title={t("personalDocumentsManager.emptyTitle")}
           description={t("personalDocumentsManager.emptyDescription")}
-          actionLabel={t("personalDocumentsManager.emptyAction")}
-          onAction={handleImport}
         />
       )}
 

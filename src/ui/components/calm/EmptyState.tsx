@@ -89,6 +89,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.body,
       fontWeight: "600",
       color: colors.text.primary,
+      // A lo ancho: ajustado a su texto, a 1,5 px por punto se partía en dos.
+      alignSelf: "stretch",
       textAlign: "center",
       marginBottom: spacing.sm,
     },

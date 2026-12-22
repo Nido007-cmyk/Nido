@@ -174,7 +174,8 @@ export const DestinationCard = React.memo(function DestinationCard({
                 accessibilityLabel={label}
               >
                 <Image source={POI_SYMBOLS[k]} style={staticStyles.chipIcon} />
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
+                {/* En una línea: a 1,5 px por punto, «Clinic or health center» se partía y perdía la última palabra. */}
+                <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1} ellipsizeMode="clip">{label}</Text>
               </Pressable>
             );
           })}

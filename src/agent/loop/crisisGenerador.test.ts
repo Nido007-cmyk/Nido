@@ -65,6 +65,7 @@ describe("generador combinatorio de crisis (es/en/pt)", () => {
       }
       expect(rows.length).toBeGreaterThan(name === "g1" ? 10900 : 2700);
       expect(wrong).toEqual([]);
-    });
+      // Son más de 13.000 frases: en una máquina lenta pasan de los 5 s de fábrica.
+    }, 60_000);
   }
 });

@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { makeSurfaces } from "./theme/surfaces";
 import { canScheduleExactAlarms, openExactAlarmSettings } from "exact-alarm";
+import { openAndExpectReturn } from "../utils/systemDialogs";
 
 export function ExactAlarmCard() {
   const { colors, typography } = useTheme();
@@ -71,7 +72,11 @@ export function ExactAlarmCard() {
           </View>
           <Pressable
             style={styles.button}
-            onPress={() => void openExactAlarmSettings()}
+            onPress={() => {
+              openAndExpectReturn(() => openExactAlarmSettings()).catch((e: unknown) => {
+                console.warn(`[exact-alarm] no se abrieron los ajustes: ${e instanceof Error ? e.message : String(e)}`);
+              });
+            }}
             accessibilityRole="button"
             accessibilityLabel={t("exactAlarm.allow")}
           >

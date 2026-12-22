@@ -8,7 +8,6 @@ package expo.modules.bundledassets
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import java.io.File
 
 /**
  * Copies large model files that were baked into the APK's compiled assets
@@ -38,36 +37,16 @@ class BundledAssetsModule : Module() {
       }
     }
 
-    // Streams android/app/src/main/assets/<assetPath> to destAbsolutePath,
-    // overwriting any existing file. Runs off the main thread (AsyncFunction
-    // default) since this copies up to a few GB.
-    AsyncFunction("copyToFile") { assetPath: String, destAbsolutePath: String ->
+    // Streams android/app/src/main/assets/<assetPath> to the destination (a
+    // file:// URI, as Expo hands it out, or a plain path), overwriting any
+    // existing file. Runs off the main thread (AsyncFunction default) since
+    // this copies up to a few GB.
+    AsyncFunction("copyToFile") { assetPath: String, destination: String ->
       val context = appContext.reactContext
         ?: throw IllegalStateException("BundledAssets: no react context")
-
-      val destFile = File(destAbsolutePath)
-      destFile.parentFile?.mkdirs()
-
-      val tmpFile = File(destFile.parentFile, "${destFile.name}.part")
-
       context.assets.open(assetPath).use { input ->
-        tmpFile.outputStream().use { output ->
-          val buffer = ByteArray(1 shl 20) // 1MB chunks
-          while (true) {
-            val read = input.read(buffer)
-            if (read == -1) break
-            output.write(buffer, 0, read)
-          }
-          output.flush()
-        }
+        BundledAssetsCore.copy(input, BundledAssetsCore.fileOf(destination))
       }
-
-      if (destFile.exists()) destFile.delete()
-      if (!tmpFile.renameTo(destFile)) {
-        throw IllegalStateException("BundledAssets: failed to finalize $destAbsolutePath")
-      }
-
-      destFile.length()
     }
   }
 }

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { StatusBar } from "expo-status-bar";
 import { AppState, BackHandler, Image, StyleSheet, ActivityIndicator, Text, View } from "react-native";
 import { Pressable } from "./src/ui/components/Pressable";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import i18n from "./src/i18n";
 import { LanguageProvider } from "./src/i18n/LanguageContext";
@@ -90,7 +90,36 @@ function DevPreviewHost({ onClose }: { onClose: () => void }) {
  * se avisa de forma explícita y el usuario decide continuar (nunca bypass
  * silencioso).
  */
-function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
+/**
+ * Emergencia desde la pantalla de bloqueo, como en cualquier teléfono: los
+ * números del país y las guías de primeros auxilios no son datos de nadie, y
+ * quien ayuda puede no saber el PIN.
+ */
+function LockedEmergencyButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      label={t("emergency.title")}
+      onPress={onPress}
+      icon="emergency"
+      variant="tertiary"
+      style={styles.lockEmergency}
+      testID="lock-open-emergency"
+    />
+  );
+}
+
+/** Guarda (u olvida) que se sigue sin puerta en un teléfono sin PIN ni huella. Nunca lanza. */
+function rememberNoGate(accepted: boolean): void {
+  void (async () => {
+    const { getNoGateAccepted, setNoGateAccepted } = await import("./src/models/settings");
+    if ((await getNoGateAccepted()) !== accepted) await setNoGateAccepted(accepted);
+  })().catch((e: unknown) => {
+    console.warn("[lock] noGateAccepted:", e instanceof Error ? e.message : e);
+  });
+}
+
+function LockScreen({ onUnlocked, onOpenEmergency }: { onUnlocked: () => void; onOpenEmergency: () => void }) {
   const { t } = useTranslation();
   const kit = useKit();
   const [busy, setBusy] = useState(false);
@@ -102,10 +131,15 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
     setError(null);
     try {
       await ensureUnlocked(t("lockScreen.subtitle"));
+      // El teléfono ya tiene con qué cerrar: si algún día lo quita, se vuelve a avisar.
+      rememberNoGate(false);
       onUnlocked();
     } catch (e) {
       if (e instanceof BiometricUnavailable) {
-        setNoGate(true); // degradado explícito: el usuario decide
+        // Degradado explícito: el usuario decide, y una vez basta.
+        const { getNoGateAccepted } = await import("./src/models/settings");
+        if (await getNoGateAccepted().catch(() => false)) return onUnlocked();
+        setNoGate(true);
       } else if (e instanceof BiometricCancelled) {
         setError(t("lockScreen.cancelled"));
       } else {
@@ -149,11 +183,19 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
                 ? t("lockScreen.retry")
                 : t("lockScreen.unlock")
         }
-        onPress={noGate ? onUnlocked : tryUnlock}
+        onPress={
+          noGate
+            ? () => {
+                rememberNoGate(true);
+                onUnlocked();
+              }
+            : tryUnlock
+        }
         loading={busy}
         icon={noGate ? undefined : "lock"}
         style={styles.lockButton}
       />
+      <LockedEmergencyButton onPress={onOpenEmergency} />
     </View>
   );
 }
@@ -163,7 +205,15 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
  * llave de la base solo se abre con el PIN o la huella del dueño; sin eso,
  * los datos de NIDO no se pueden leer ni con la tablet en otras manos.
  */
-function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; onKeyLost: (message: string) => void }) {
+function VaultLockScreen({
+  onUnlocked,
+  onKeyLost,
+  onOpenEmergency,
+}: {
+  onUnlocked: () => void;
+  onKeyLost: (message: string) => void;
+  onOpenEmergency: () => void;
+}) {
   const { t } = useTranslation();
   const kit = useKit();
   const [busy, setBusy] = useState(false);
@@ -221,6 +271,7 @@ function VaultLockScreen({ onUnlocked, onKeyLost }: { onUnlocked: () => void; on
         icon="lock"
         style={styles.lockButton}
       />
+      <LockedEmergencyButton onPress={onOpenEmergency} />
     </View>
   );
 }
@@ -332,10 +383,10 @@ function AppContent() {
   // wizard o el chat. Abrirla no monta ChatScreen ni carga el modelo: la
   // lectura de guías solo usa el almacén local de packs.
   const [libraryOpen, setLibraryOpen] = useState(false);
-  // 0.1.95: Emergencia antes del modelo. En el asistente de instalación la
-  // pestaña de Emergencia (números comprobados del país, llamar, práctica
-  // de RCP) se abre como capa propia, igual que la biblioteca: no monta
-  // ChatScreen ni carga el modelo.
+  // 0.1.95: Emergencia antes del modelo. En el asistente de instalación, y
+  // desde la 0.1.157 también con NIDO bloqueado, la pestaña de Emergencia
+  // (números comprobados del país, llamar, práctica de RCP) se abre como capa
+  // propia, igual que la biblioteca: no monta ChatScreen ni carga el modelo.
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   // Al salir de las pantallas desbloqueadas (re-bloqueo, pérdida de
   // clave, error de arranque) la biblioteca se cierra de verdad, no
@@ -343,13 +394,16 @@ function AppContent() {
   // la capa reaparecía sola sobre el wizard sin que el usuario la
   // abriera (defecto cazado por la prueba de integración de App del
   // 2026-11-08, «al re-bloquear…»).
+  // Con NIDO bloqueado las dos se pueden abrir después, desde Emergencia.
   useEffect(() => {
     if (screen !== "chat" && screen !== "required-setup") setLibraryOpen(false);
     if (screen !== "required-setup") setEmergencyOpen(false);
   }, [screen]);
-  // La tecla Atrás de Android cierra la capa de Emergencia del asistente
-  // y vuelve a él, en vez de sacar a la persona de la app. La hoja de
-  // países, si está abierta, es un Modal y se cierra antes por sí sola.
+  const isLocked = screen === "locked" || screen === "vault-locked";
+  // La tecla Atrás de Android cierra la capa de Emergencia y vuelve a la
+  // pantalla de debajo, en vez de sacar a la persona de la app. La hoja de
+  // países, si está abierta, es un Modal y se cierra antes por sí sola. La
+  // biblioteca atiende la tecla ella misma (GuideLibraryScreen).
   useEffect(() => {
     if (!emergencyOpen) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -360,6 +414,10 @@ function AppContent() {
   }, [emergencyOpen]);
   const { t } = useTranslation();
   const kit = useKit();
+  const insets = useSafeAreaInsets();
+  // Lo que queda debajo de una capa tampoco se lee: sin esto, el lector de
+  // pantalla seguía recorriendo el asistente por detrás de Emergencia.
+  const under = libraryOpen || emergencyOpen ? ("no-hide-descendants" as const) : ("auto" as const);
   const screenRef = useRef(screen);
   screenRef.current = screen;
   // C1-2026-10-06: timestamp del último "inactive" para la ventana de gracia
@@ -775,6 +833,7 @@ function AppContent() {
         <ReadingColumn>
           <VaultLockScreen
             onUnlocked={() => void runStartupGate()}
+            onOpenEmergency={() => setEmergencyOpen(true)}
             onKeyLost={(message) => {
               // Android invalidó la llave de hardware (p. ej. se quitó el PIN):
               // misma pantalla honesta de recuperación que la pérdida de clave.
@@ -786,7 +845,10 @@ function AppContent() {
       )}
       {screen === "locked" && (
         <ReadingColumn>
-          <LockScreen onUnlocked={() => setScreen(modelsReady ? "chat" : "required-setup")} />
+          <LockScreen
+            onUnlocked={() => setScreen(modelsReady ? "chat" : "required-setup")}
+            onOpenEmergency={() => setEmergencyOpen(true)}
+          />
         </ReadingColumn>
       )}
       {/* N4-RECOVERY-UI: Keystore perdido/degradado con bases cifradas
@@ -801,19 +863,21 @@ function AppContent() {
         </ReadingColumn>
       )}
       {screen === "required-setup" && (
-        <ModelSetupScreen
-          mode="required"
-          onReady={() => setScreen("chat")}
-          onOpenEmergency={() => setEmergencyOpen(true)}
-          onOpenLibrary={() => setLibraryOpen(true)}
-          onKeyLossError={(e) => {
-            // N4: el indexado del wizard detectó pérdida de clave — la misma
-            // pantalla honesta de recuperación que usa el gate de arranque.
-            // Tras recuperar, runStartupGate reintenta y vuelve al wizard.
-            setKeyLossError(e);
-            setScreen("key-loss");
-          }}
-        />
+        <View style={styles.container} importantForAccessibility={under}>
+          <ModelSetupScreen
+            mode="required"
+            onReady={() => setScreen("chat")}
+            onOpenEmergency={() => setEmergencyOpen(true)}
+            onOpenLibrary={() => setLibraryOpen(true)}
+            onKeyLossError={(e) => {
+              // N4: el indexado del wizard detectó pérdida de clave — la misma
+              // pantalla honesta de recuperación que usa el gate de arranque.
+              // Tras recuperar, runStartupGate reintenta y vuelve al wizard.
+              setKeyLossError(e);
+              setScreen("key-loss");
+            }}
+          />
+        </View>
       )}
       {screen === "required-setup" && !libraryOpen && !emergencyOpen && (
         <View style={[styles.setupEntries, { borderTopColor: kit.c.borderDefault, backgroundColor: kit.c.bgPage }]}>
@@ -838,8 +902,15 @@ function AppContent() {
           </Pressable>
         </View>
       )}
-      {emergencyOpen && screen === "required-setup" && (
-        <View style={[styles.libraryOverlay, { backgroundColor: kit.c.bgPage }]}>
+      {emergencyOpen && !libraryOpen && (screen === "required-setup" || isLocked) && (
+        // Una capa absoluta no hereda el margen del SafeAreaView de fuera: sin
+        // sumarlo aquí, «Cerrar» quedaba debajo de la hora y de la batería.
+        <View
+          style={[
+            styles.libraryOverlay,
+            { backgroundColor: kit.c.bgPage, paddingTop: insets.top, paddingBottom: insets.bottom },
+          ]}
+        >
           <View style={[styles.overlayBar, { borderBottomColor: kit.c.borderDefault }]}>
             <Pressable
               onPress={() => setEmergencyOpen(false)}
@@ -852,26 +923,26 @@ function AppContent() {
               <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("emergency.close")}</Text>
             </Pressable>
           </View>
-          <EmergencyScreen
-            onOpenLibrary={() => {
-              setEmergencyOpen(false);
-              setLibraryOpen(true);
-            }}
-          />
+          {/* La biblioteca se pone delante y, al cerrarla, se vuelve aquí. */}
+          <EmergencyScreen onOpenLibrary={() => setLibraryOpen(true)} />
         </View>
       )}
       {screen === "chat" && !devPreview && (
-        <ChatScreen
-          onRelaunchWizard={() => setScreen("required-setup")}
-          onOpenLibrary={() => setLibraryOpen(true)}
-        />
+        <View style={styles.container} importantForAccessibility={under}>
+          <ChatScreen
+            onRelaunchWizard={() => setScreen("required-setup")}
+            onOpenLibrary={() => setLibraryOpen(true)}
+          />
+        </View>
       )}
-      {/* El lector solo se pinta sobre el wizard o el chat ya desbloqueado:
-          al re-bloquear la app la capa desaparece con su pantalla madre. */}
-      {libraryOpen && (screen === "chat" || screen === "required-setup") && (
+      {/* El lector se pinta sobre el wizard o el chat ya desbloqueado, y al
+          re-bloquear la app la capa desaparece con su pantalla madre. Con
+          NIDO bloqueado solo se llega desde Emergencia, y solo a las guías
+          del catálogo: lo que cada quien importó sigue detrás del bloqueo. */}
+      {libraryOpen && (screen === "chat" || screen === "required-setup" || (isLocked && emergencyOpen)) && (
         <View style={styles.libraryOverlay}>
           <ReadingColumn>
-            <GuideLibraryScreen onClose={() => setLibraryOpen(false)} />
+            <GuideLibraryScreen onClose={() => setLibraryOpen(false)} catalogOnly={isLocked} />
           </ReadingColumn>
         </View>
       )}
@@ -990,5 +1061,8 @@ const styles = StyleSheet.create({
   },
   lockButton: {
     minWidth: 200,
+  },
+  lockEmergency: {
+    marginTop: 12,
   },
 });
