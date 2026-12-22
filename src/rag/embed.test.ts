@@ -25,6 +25,7 @@ vi.mock("llama.rn", () => ({
       busy = false;
       return { embedding: [text.length] };
     },
+    tokenize: async (text: string) => ({ tokens: Array.from(text) }),
     release: async () => {},
   }),
 }));
@@ -40,6 +41,7 @@ vi.mock("../models/modelTrust", () => ({
 }));
 
 import { EmbeddingEngine } from "./embed";
+import { EMBED_MAX_TOKENS } from "./embedWindow";
 
 describe("EmbeddingEngine", () => {
   it("runs overlapping embed calls one at a time", async () => {
@@ -55,6 +57,15 @@ describe("EmbeddingEngine", () => {
     const embedded = engine.embed("abcd");
     await load;
     expect((await embedded)[0]).toBe(4);
+  });
+
+  it("un texto que no cabe en la ventana se recorta antes de dárselo a llama.rn (que devolvería el vector del anterior)", async () => {
+    const engine = new EmbeddingEngine();
+    await engine.load("models/embedding.gguf");
+    expect((await engine.embedPassage("a".repeat(3000)))[0]).toBe(EMBED_MAX_TOKENS);
+    expect((await engine.embedQuery("a".repeat(400)))[0]).toBe(400);
+    expect(await engine.passageFits("a".repeat(EMBED_MAX_TOKENS))).toBe(true);
+    expect(await engine.passageFits("a".repeat(EMBED_MAX_TOKENS + 1))).toBe(false);
   });
 
   it("refuses to load with a clear RAM error when the device cannot fit it", async () => {

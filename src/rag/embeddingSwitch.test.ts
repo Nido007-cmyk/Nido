@@ -55,6 +55,7 @@ vi.mock("./packs", () => ({
   closeAllPacks: async () => W().log.push("closePacks"),
   prepareVectorIndexes: async () => W().log.push("prepareIndexes"),
 }));
+vi.mock("./seedCorpus", () => ({ seedKnowledgeBaseIfEmpty: async () => void W().log.push("textos de la app") }));
 vi.mock("./reembed", () => ({
   reembedMissing: async () => W().log.push("reembed"),
 }));
@@ -124,16 +125,21 @@ describe("choosing the model", () => {
   });
 });
 
+const settled = () => vi.waitFor(() => expect(W().log.at(-1)).toBe("reembed"));
+
 describe("switchEmbeddingModel — order and recovery", () => {
   it("load → drop vectors + re-stamp → Settings → packs → background rebuild", async () => {
     await m.switchEmbeddingModel(e5());
+    await settled();
     expect(W().log).toEqual([
       `load:${e5().filename}`,
       `reset:${e5().sha256.slice(0, 6)}`,
       `setActive:${MULTILINGUAL_EMBEDDING_ID}`,
       "closePacks",
-      "reembed",
       "prepareIndexes",
+      // En segundo plano: primero los vectores que trae la app, después los de la persona.
+      "textos de la app",
+      "reembed",
     ]);
   });
 
@@ -154,11 +160,13 @@ describe("switchEmbeddingModel — order and recovery", () => {
   it("if Settings can't be saved, the base is re-stamped back and rebuilt for the previous model", async () => {
     W().failSetActive = true;
     await expect(m.switchEmbeddingModel(e5())).rejects.toThrow(/disk full/);
+    await settled();
     expect(W().log).toEqual([
       `load:${e5().filename}`,
       `reset:${e5().sha256.slice(0, 6)}`,
       `reset:${bge().sha256.slice(0, 6)}`,
       `load:${bge().filename}`,
+      "textos de la app",
       "reembed",
     ]);
   });

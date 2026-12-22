@@ -476,16 +476,12 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
     if (step === 3 && allAssetsPresent) setStep(4);
   }, [step, allAssetsPresent]);
 
-  // Step 4: seed the knowledge base on the phone. Indexing embeds every
-  // article, so the embedding model has to be loaded first; only the chat
-  // screen loaded it before.
+  // Step 4: seed the knowledge base on the phone. The texts come with their
+  // vectors (rag/shippedVectors.ts), so it takes seconds and no model.
   const runIndexing = useCallback(async () => {
     try {
       setIndexingPhase("building");
       setIndexingError(null);
-      const embId = (await getActiveModelId("embedding").catch(() => null)) ?? DEFAULT_EMBEDDING_ID;
-      const emb = embeddingModelById(embId) ?? MODEL_CATALOG.find((m) => m.kind === "embedding" && m.required)!;
-      await embeddingEngine.load(emb.filename);
       await withStage("seed-knowledge-base", () => seedKnowledgeBaseIfEmpty());
       setIndexingPhase("ready");
       notification(NotificationFeedbackType.Success);
