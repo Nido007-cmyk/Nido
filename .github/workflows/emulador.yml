@@ -1,0 +1,73 @@
+# Pruebas en un Android de verdad (emulado), 2026-12-21.
+#
+# Orden del dueño: «si consigues emular Android prueba nido también».
+# Vive solo en la rama pruebas/emulador: no se fusiona ni publica nada.
+# Levanta una tablet emulada, instala el APK de una release y va
+# ejecutando pruebas/emulador/orden.sh cada vez que cambia en la rama.
+# Lo que sale (texto y una captura) se deja como «check» del commit.
+name: Emulador
+
+on:
+  push:
+    branches: [pruebas/emulador]
+    paths: ['.github/workflows/emulador.yml']
+
+concurrency:
+  group: emulador
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  tablet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGEN: system-images;android-35;google_apis;x86_64
+      PAQUETE: team.nido.app
+      ETIQUETA: v0.1.156-alpha
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: pruebas/emulador
+      - name: Aceleración, sitio en el disco y herramientas
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get install -y -q imagemagick sqlite3 > /dev/null
+          df -h / | tail -1; ls -l /dev/kvm; nproc; free -g | head -2
+      - name: Tablet
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$SDK/sdkmanager" "emulator" "platform-tools" "$IMAGEN" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n tablet -k "$IMAGEN" --force
+          cat >> "$HOME/.android/avd/tablet.avd/config.ini" <<'INI'
+          hw.lcd.width=1200
+          hw.lcd.height=1920
+          hw.lcd.density=240
+          hw.ramSize=6144
+          hw.cpu.ncore=4
+          disk.dataPartition.size=12G
+          hw.keyboard=yes
+          hw.gps=yes
+          hw.sensors.magnetic_field=yes
+          INI
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
+            -no-snapshot -camera-back none -camera-front none > emulador.log 2>&1 &
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Instalar la app publicada
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          gh release download "$ETIQUETA" -p app-release.apk -p app-release.apk.sha256
+          sha256sum -c app-release.apk.sha256
+          adb install -r app-release.apk
+      - name: Órdenes
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 pruebas/emulador/puente.py
