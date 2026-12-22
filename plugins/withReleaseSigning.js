@@ -21,7 +21,10 @@ const { withAppBuildGradle } = require("@expo/config-plugins");
 function withReleaseSigning(config) {
   return withAppBuildGradle(config, (config) => {
     let gradle = config.modResults.contents;
-    if (gradle.includes("NIDO_UPLOAD_STORE_FILE")) return config;
+    // Se mira la propia firma, no el nombre de la llave: otro plugin (el
+    // escudo de publicación) también lo nombra, y con eso bastaba para que el
+    // APK saliera con la llave de pruebas (compilación 51119034006).
+    if (gradle.includes("storeFile file(NIDO_UPLOAD_STORE_FILE)")) return config;
 
     gradle = gradle.replace(
       /signingConfigs \{\n/,

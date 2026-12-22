@@ -80,7 +80,10 @@ cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
 `NIDO_UPLOAD_STORE_FILE`, `NIDO_UPLOAD_KEY_ALIAS`, `NIDO_UPLOAD_STORE_PASSWORD`
 and `NIDO_UPLOAD_KEY_PASSWORD` in `~/.gradle/gradle.properties` (never in the
 repo; in CI they come from the NIDO_UPLOAD_* GitHub Secrets — see
-docs/SIGNING.md). Without them the release build is debug-signed, which is fine for your own
+docs/SIGNING.md). With that key the build also checks the finished APK
+(`scripts/check-release-apk.py`): every native library and module, every guide pack, the version and the
+signature. If anything NIDO promises is missing, the build fails; a new native library has to be written
+down in `scripts/apk-contents.json` with what it is for. Without the key the release build is debug-signed, which is fine for your own
 phone. An APK signed with a different key can't install over an existing NIDO:
 Android requires uninstalling first, which deletes the app's downloaded models.
 A first release build takes about 40 minutes.

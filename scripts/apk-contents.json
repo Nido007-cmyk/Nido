@@ -1,0 +1,20 @@
+{
+  "_": "Lo que el APK publicado tiene que llevar dentro, y para qué. Lo comprueba scripts/check-release-apk.py sobre el APK final firmado: si falta algo de aquí, o aparece una librería nativa que no está, no se publica. Las variantes de llama.rn las juzga además check-apk-trims.py.",
+  "abi": "arm64-v8a",
+  "libs": {
+    "Contestar (llama.cpp)": ["librnllama*.so"],
+    "Dictar sin internet (Whisper)": ["librnwhisper.so", "librnwhisper_v8.so", "librnwhisper_v8fp16_va_2.so"],
+    "Leer en voz alta con Kokoro (ONNX Runtime)": ["libonnxruntime.so", "libonnxruntime4j_jni.so"],
+    "Leer papeles y fotos (Tesseract)": ["libtesseract.so", "libleptonica.so", "libpngx.so", "libjpeg.so"],
+    "Bases cifradas (SQLCipher)": ["libexpo-sqlite.so", "libcrypto.so"],
+    "Claves e identidad poscuánticas": ["libnidomlkem.so", "libnidomldsa.so"],
+    "Lo que se le escribe a NIDO, fuera del registro del sistema": ["libnidolog.so"],
+    "Motor de la app (React Native, Hermes, Expo)": ["libappmodules.so", "libc++_shared.so", "libexpo-modules-core.so", "libfbjni.so", "libhermestooling.so", "libhermesvm.so", "libjsi.so", "libreact_codegen_safeareacontext.so", "libreactnative.so"],
+    "Imágenes (Fresco) y compresión de los mapas (zstd)": ["libgifimage.so", "libimagepipeline.so", "libnative-filters.so", "libnative-imagetranscoder.so", "libstatic-webp.so", "libzstd-kmp.so"]
+  },
+  "assets": {
+    "Los modelos de lectura de papeles": ["tessdata/spa.traineddata", "tessdata/eng.traineddata", "tessdata/por.traineddata"],
+    "Las letras de la app": ["fonts/AtkinsonHyperlegibleNext.ttf", "fonts/AtkinsonHyperlegibleNextSemiBold.ttf", "fonts/AtkinsonHyperlegibleNext_bold.ttf", "fonts/SourceSerif4.ttf"],
+    "Leer PDF": ["com/tom_roush/pdfbox/resources/glyphlist/glyphlist.txt", "com/tom_roush/pdfbox/resources/ttf/LiberationSans-Regular.ttf"]
+  }
+}
