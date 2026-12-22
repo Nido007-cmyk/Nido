@@ -1,5 +1,5 @@
-# corp-152532
-[ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
+# hilos-152855
+[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,8 +159,12 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run("adb root >/dev/null; sleep 1; adb wait-for-device; adb shell 'ls -la /data/data/team.nido.app/files/corpus; cat /data/data/team.nido.app/files/settings.json; echo; cat /data/data/team.nido.app/files/nido-install-state.json | head -c 3200'",shell=True,capture_output=True,text=True).stdout)
+R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+p=R('adb shell pidof team.nido.app'); print('pid',p,R("adb shell 'ls -la /data/data/team.nido.app/cache | grep dict'"))
+print(R(f"adb shell 'top -H -b -n 2 -d 3 -p {p} | tail -30'"))
+print(R("uptime; ps aux --sort=-%cpu | head -5 | cut -c1-140"))
+print(R(f"adb shell 'debuggerd -b {p}' 2>&1 | grep -E '^\"|whisper|ggml|#0[0-6]' | head -150",90)[:9000])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('corp-152532')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hilos-152855')" 2>&1 | tail -3
