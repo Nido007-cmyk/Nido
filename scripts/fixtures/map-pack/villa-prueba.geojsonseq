@@ -65,3 +65,12 @@
 {"geometry": {"coordinates": [[[0.0025, 0.0098], [0.0048, 0.0098], [0.0048, 0.0114], [0.0025, 0.0114], [0.0025, 0.0098]]], "type": "Polygon"}, "properties": {"place": "neighbourhood", "name": "Barrio Doble"}, "type": "Feature"}
 {"geometry": {"coordinates": [0.0165, 0.0045], "type": "Point"}, "properties": {"amenity": "shelter"}, "type": "Feature"}
 {"geometry": {"coordinates": [0.0035, 0.0075], "type": "Point"}, "properties": {"amenity": "shelter", "shelter_type": "picnic_shelter", "name": "Ramada"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0052, 0.0031], "type": "Point"}, "properties": {"tourism": "museum", "name": "Museo de la Villa"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0046, 0.0026], [0.0054, 0.0026], [0.0054, 0.0034000000000000002], [0.0046, 0.0034000000000000002], [0.0046, 0.0026]]], "type": "Polygon"}, "properties": {"tourism": "museum", "building": "yes", "name": "Museo de la Villa", "name:en": "Village Museum", "old_name": "Casa del Conde; Palacio Viejo"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.012, 0.01], "type": "Point"}, "properties": {"aeroway": "aerodrome", "name": "Aeródromo Ñandú", "iata": "NDU"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.018, 0.002], "type": "Point"}, "properties": {"barrier": "border_control", "name": "Garita del Este"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0081, 0.0061], "type": "Point"}, "properties": {"amenity": "restaurant", "name": "Tacos El Güero"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.015, 0.0061], "type": "Point"}, "properties": {"amenity": "restaurant", "name": "Tacos El Güero"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0082, 0.0062], "type": "Point"}, "properties": {"amenity": "restaurant"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.03, 0.0061], "type": "Point"}, "properties": {"amenity": "cafe", "name": "Café de fuera"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0021, 0.0101], "type": "Point"}, "properties": {"historic": "no", "name": "Nada"}, "type": "Feature"}
