@@ -1,0 +1,30 @@
+{
+  "id": "c0e768b39ba2",
+  "dims": 384,
+  "models": {
+    "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514": "bge",
+    "802c868f57ccddd2e0c80645c3db1cb96a1aa50986a057cbaee2526f6e474cde": "e5"
+  },
+  "packs": {
+    "base": {
+      "count": 863,
+      "texts": "440c5dd4d69c7d05986f6731cee70501ec1baf672eb66fcf39a8faa9009933ff"
+    },
+    "corpus-standard": {
+      "count": 1000,
+      "texts": "89b0128d199469db8dbb7d5cf29e0e6304076b1309c75e622ae74d0c3991d837"
+    },
+    "corpus-full": {
+      "count": 4000,
+      "texts": "1a2f8cbd24dc85fb7cc775064495a07bd849d3b102de6aaefbb85322625c441e"
+    }
+  },
+  "files": {
+    "base.bge.i8": "58e0f89b219dc531db74ae8e4aa39fb50e561d9bda07c07f2ca9d14324a3074a",
+    "base.e5.i8": "bad8e4aaf51a25fc718a5b7640a540d57c2ec5a124d0e1284ae9ce0316120da6",
+    "corpus-full.bge.i8": "74701e694d3b2c4a0cf2d2caa5877e2e64e7bc1711d7a085e80733d2e730ceb6",
+    "corpus-full.e5.i8": "f3620b3a7f5a605fc43b02ecb99dfc83b9aec4ef5778cbc311c8a84d388e1041",
+    "corpus-standard.bge.i8": "ec46687f37764c00cdfa89587f70a79ef20cb055655007ea4b1c8340a2597028",
+    "corpus-standard.e5.i8": "fb9ab45b2c61e8f68a15fd7c05ef44a980dedc0921bd6961ae85b24e366b79a0"
+  }
+}

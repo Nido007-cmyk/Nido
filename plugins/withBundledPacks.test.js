@@ -21,7 +21,7 @@ import path from "node:path";
 import { MODEL_CATALOG } from "../src/models/manifest";
 
 const require = createRequire(import.meta.url);
-const { copyBundledPacks, EXPECTED_FILES, SOURCE_DIR } = require("./withBundledPacks.js");
+const { copyBundledPacks, EXPECTED_FILES, SOURCE_DIR, VECTORS_DIR, VECTOR_FILES } = require("./withBundledPacks.js");
 
 describe("withBundledPacks", () => {
   it.each(EXPECTED_FILES)("%s coincide con su entrada del catálogo firmado", (file) => {
@@ -37,6 +37,13 @@ describe("withBundledPacks", () => {
     const copied = copyBundledPacks(SOURCE_DIR, dest);
     expect(copied).toEqual(EXPECTED_FILES);
     for (const f of EXPECTED_FILES) expect(fs.existsSync(path.join(dest, f))).toBe(true);
+  });
+
+  it("copia los vectores de los textos que trae la app", () => {
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), "vectors-"));
+    expect(copyBundledPacks(VECTORS_DIR, dest, VECTOR_FILES)).toEqual(VECTOR_FILES);
+    expect(VECTOR_FILES).toHaveLength(6);
+    for (const f of VECTOR_FILES) expect(fs.existsSync(path.join(dest, f))).toBe(true);
   });
 
   it("falla si falta un pack: nunca un APK sin números de emergencia", () => {

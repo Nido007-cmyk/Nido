@@ -21,7 +21,17 @@
  *   (src/inference/nativeGate.ts).
  */
 import { embeddingEngine } from "./embed";
-import { countChunkVectors, getDbEpoch, insertEmbeddingForModel, listChunksWithoutEmbedding } from "./db";
+import {
+  countChunkVectors,
+  deleteChunkVectors,
+  getDbEpoch,
+  getMetaValue,
+  insertEmbeddingForModel,
+  listChunksWithoutEmbedding,
+  listLongChunksWithVector,
+  setMetaValue,
+} from "./db";
+import { EMBED_MAX_TOKENS } from "./embedWindow";
 import { isNativeGateTaken, waitForNativeGateFree } from "../inference/nativeGate";
 import { isBackgroundIndexingHeld } from "../diagnostics/nativeSession";
 
@@ -32,6 +42,34 @@ export interface ReembedProgress {
 }
 
 const BATCH = 24;
+
+/** La base ya se revisó: ningún trozo importado guarda el vector de otro texto. */
+export const LONG_CHUNKS_KEY = "long_chunks_checked";
+
+/**
+ * Hasta la 0.1.156, un trozo que no cabía en la ventana del modelo se guardaba
+ * con el vector del texto anterior (ver embedWindow.ts). Se cuentan una vez y a
+ * los que no caben se les quita, para que el bucle de abajo lo rehaga. `false`:
+ * hubo que parar antes de acabar.
+ */
+async function dropMiscomputed(sha: string, epoch: number): Promise<boolean> {
+  if ((await getMetaValue(LONG_CHUNKS_KEY)) === "1") return true;
+  let after = "";
+  for (;;) {
+    const batch = await listLongChunksWithVector(EMBED_MAX_TOKENS, after, BATCH);
+    if (batch.length === 0) break;
+    const wrong: string[] = [];
+    for (const c of batch) {
+      if (isNativeGateTaken()) await waitForNativeGateFree();
+      if (getDbEpoch() !== epoch || embeddingEngine.loadedModelSha256 !== sha) return false;
+      if (!(await embeddingEngine.passageFits(`${c.title}\n${c.body}`))) wrong.push(c.chunkId);
+    }
+    await deleteChunkVectors(wrong, { lifecycleEpoch: epoch });
+    after = batch[batch.length - 1].chunkId;
+  }
+  await setMetaValue(LONG_CHUNKS_KEY, "1", { lifecycleEpoch: epoch });
+  return true;
+}
 
 type Listener = (p: ReembedProgress) => void;
 const listeners = new Set<Listener>();
@@ -88,6 +126,17 @@ async function run(): Promise<ReembedProgress> {
   // parada.
   if (isBackgroundIndexingHeld()) return last;
   const epoch = getDbEpoch();
+  // M1 (crash nativo): con una generación en vuelo, este arranque no
+  // empieza — computar embeddings a la vez que el otro contexto
+  // decodifica es el solape que la puerta existe para evitar. La
+  // deuda sigue ahí y el siguiente arranque la recoge, como tras
+  // cualquier parada.
+  if (isNativeGateTaken()) return last;
+  try {
+    if (!(await dropMiscomputed(sha, epoch))) return last;
+  } catch (e) {
+    console.warn("[reembed] long chunks:", e instanceof Error ? e.message : String(e));
+  }
   const counts = await countChunkVectors();
   let done = counts.withVector;
   const total = counts.chunks;
@@ -95,12 +144,6 @@ async function run(): Promise<ReembedProgress> {
     emit({ done, total, running: false });
     return last;
   }
-  // M1 (crash nativo): con una generación en vuelo, este arranque no
-  // empieza — computar embeddings a la vez que el otro contexto
-  // decodifica es el solape que la puerta existe para evitar. La
-  // deuda sigue ahí y el siguiente arranque la recoge, como tras
-  // cualquier parada.
-  if (isNativeGateTaken()) return last;
   emit({ done, total, running: true });
   let previousFirst: string | null = null;
   try {
