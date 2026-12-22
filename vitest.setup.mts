@@ -57,6 +57,10 @@ vi.mock("expo-file-system", () => ({
   FileMode: { ReadWrite: "rw", ReadOnly: "r", WriteOnly: "w", Append: "wa", Truncate: "wt" },
 }));
 
+// Sin parte nativa en Node: la huella de los ficheros y el motor de calles
+// usan su versión en TypeScript. Quien prueba la nativa declara su mock.
+vi.mock("nido-geo", () => ({ hasStreets: () => false }));
+
 /**
  * Auditoría 0.1.138 (H-10): los permisos del agente fallan cerrado; hasta
  * que la app lee la lista del usuario, todas las herramientas cuentan como

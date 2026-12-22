@@ -6,9 +6,11 @@
 
 package expo.modules.nidogeo
 
+import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.util.Base64
+import android.util.Log
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.text.Collator
@@ -128,6 +130,9 @@ class NidoStreetsModule : Module() {
     if (path.startsWith("file:")) requireNotNull(Uri.parse(path).path) { "bad path" } else path,
     null,
     SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+    // El manejador de fábrica borra un fichero que no se puede leer: un mapa
+    // de cientos de megas desaparecería sin preguntar.
+    DatabaseErrorHandler { Log.w("NidoStreets", "map pack unreadable") },
   )
 
   private fun readPart(db: SQLiteDatabase, name: String): ByteArray? {

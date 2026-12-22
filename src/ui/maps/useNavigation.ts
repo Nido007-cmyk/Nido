@@ -6,12 +6,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { OpenMapPack } from "../../maps/mbtiles";
-import type { Place } from "../../maps/places";
+import { distanceM, type Place } from "../../maps/places";
 import {
-  findRoute,
   offRoute,
   routeProgress,
-  snapToStreet,
   type Progress,
   type Route,
   type RouteStep,
@@ -64,6 +62,8 @@ export function announceDistance(mode: TravelMode): number {
 
 /** Recalcular como mucho cada tantos ms, y tras dos posiciones fuera de la ruta. */
 const REROUTE_MS = 8000;
+/** Sin ruta desde aquí, se vuelve a probar al haber andado esto: quizá ya hay calle. */
+const RETRY_MOVE_M = 40;
 
 export function useNavigation(
   pack: OpenMapPack | null,
@@ -82,9 +82,10 @@ export function useNavigation(
   const lastRoute = useRef(0);
   const announced = useRef(new Set<number>());
   const along = useRef(0);
+  const triedFrom = useRef<{ lat: number; lon: number } | null>(null);
   const hasFix = fix !== null;
 
-  const compute = (why: "start" | "reroute") => {
+  const compute = (why: "start" | "reroute" | "retry") => {
     const my = ++gen.current;
     const f = fixRef.current;
     if (!pack || !target) {
@@ -97,40 +98,39 @@ export function useNavigation(
     }
     if (why === "start") setState({ status: "computing", route: null, progress: null });
     lastRoute.current = Date.now();
-    void pack.router().then((router) => {
+    void (async () => {
+      const router = await pack.router();
       if (my !== gen.current) return;
       if (!router) {
         setState({ status: "no-graph", route: null, progress: null });
         return;
       }
-      // Un respiro para que se pinte «Calculando la ruta…» antes del cálculo.
-      setTimeout(() => {
-        if (my !== gen.current) return;
-        const now = fixRef.current ?? f;
-        const a = snapToStreet(router.graph, router.index, now.latitude, now.longitude, mode, 300);
-        const b = snapToStreet(router.graph, router.index, target.lat, target.lon, mode, 400);
-        if (!a || !b) {
-          setState({ status: "off-network", route: null, progress: null });
-          return;
-        }
-        const route = findRoute(router.graph, router.adj, a, b, mode);
-        if (my !== gen.current) return;
-        if (!route) {
-          setState({ status: "no-route", route: null, progress: null });
-          return;
-        }
-        offCount.current = 0;
-        along.current = 0;
-        announced.current = new Set();
-        const progress = routeProgress(route, now.latitude, now.longitude, 0);
-        setState({ status: "ready", route, progress });
-        // El primer paso se dice al empezar.
-        const first = progress.next;
-        if (first && why === "start") {
-          announced.current.add(first.at);
-          announceRef.current?.(first, progress.toNext, route);
-        }
-      }, 30);
+      const now = fixRef.current ?? f;
+      triedFrom.current = { lat: now.latitude, lon: now.longitude };
+      const out = await router.route(triedFrom.current, { lat: target.lat, lon: target.lon }, mode);
+      if (my !== gen.current || out.status === "superseded") return;
+      if (out.status !== "ready") {
+        // Al recalcular sin suerte se conserva la ruta que había (quizá se
+        // cruza un parque): a los pocos segundos se vuelve a probar.
+        if (why !== "reroute") setState({ status: out.status, route: null, progress: null });
+        return;
+      }
+      const { route } = out;
+      const here = fixRef.current ?? now;
+      offCount.current = 0;
+      along.current = 0;
+      announced.current = new Set();
+      const progress = routeProgress(route, here.latitude, here.longitude, 0);
+      setState({ status: "ready", route, progress });
+      // El primer paso se dice al empezar.
+      const first = progress.next;
+      if (first && why !== "reroute") {
+        announced.current.add(first.at);
+        announceRef.current?.(first, progress.toNext, route);
+      }
+    })().catch((e: unknown) => {
+      console.warn(`[maps] ruta: ${e instanceof Error ? e.message : String(e)}`);
+      if (my === gen.current && why !== "reroute") setState({ status: "no-graph", route: null, progress: null });
     });
   };
 
@@ -145,6 +145,14 @@ export function useNavigation(
 
   // En camino: progreso, anuncios y recálculo.
   useEffect(() => {
+    if (fix && (state.status === "off-network" || state.status === "no-route") && !fixIsStale(fix)) {
+      // Se empezó lejos de una calle (un aparcamiento, un parque): al
+      // acercarse a una, la guía pasa sola de la flecha a la ruta.
+      const t = triedFrom.current;
+      const moved = t ? distanceM(t.lat, t.lon, fix.latitude, fix.longitude) : Infinity;
+      if (moved >= RETRY_MOVE_M && Date.now() - lastRoute.current > REROUTE_MS) compute("retry");
+      return;
+    }
     if (!fix || state.status !== "ready" || !state.route) return;
     const route = state.route;
     // M-115: con la posición vieja no se anuncia ningún paso ni se

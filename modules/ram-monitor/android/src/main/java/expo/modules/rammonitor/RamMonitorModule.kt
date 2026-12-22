@@ -8,6 +8,7 @@ package expo.modules.rammonitor
 
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
+import android.app.usage.StorageStatsManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
@@ -16,12 +17,15 @@ import android.content.res.Configuration
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Debug
+import android.os.Environment
 import android.os.PowerManager
+import android.os.StatFs
+import android.os.storage.StorageManager
 import android.util.Log
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
-import java.io.RandomAccessFile
+import java.io.FileInputStream
 
 /**
  * Reports this process's real memory usage, unlike the JS heap size (which
@@ -32,9 +36,9 @@ import java.io.RandomAccessFile
  *   mmap'd pages actually resident in RAM right now, which is the figure
  *   that matters for auditing the 12GB RAM cap while a GGUF model is
  *   memory-mapped.
- * - totalPssBytes: proportional set size via ActivityManager, a slower but
- *   more "fair" accounting that avoids double-counting shared pages across
- *   processes; useful as a cross-check.
+ * - totalPssBytes: proportional set size via ActivityManager. Only read when
+ *   the kernel gave no RSS: with a model mapped, the system walks every one of
+ *   its pages to work it out, and the caller (JavaScript) waits meanwhile.
  */
 class RamMonitorModule : Module() {
   companion object {
@@ -94,17 +98,28 @@ class RamMonitorModule : Module() {
       true
     }
 
+    // 2026-12-21: una sola lectura de /proc/self/status para las dos cifras.
+    // Antes se leía dos veces y byte a byte (unas 3.000 lecturas al sistema
+    // por consulta), con el PSS encima, y se consulta cada 400 ms mientras se
+    // escribe una respuesta: ese rato la pantalla no podía moverse.
     Function("getMemoryInfo") {
-      val rss = readRssBytes()
-      val pss = readTotalPssBytes()
+      val status = readProc("/proc/self/status")
+      val rss = RamMonitorCore.procFieldBytes(status, "VmRSS:")
       mapOf(
         "rssBytes" to rss,
-        "totalPssBytes" to pss,
+        "totalPssBytes" to if (rss > 0) 0L else readTotalPssBytes(),
         // 0.1.118: el pico de RSS que el kernel guarda para el proceso
         // (VmHWM). Exacto: no depende de muestrear cada pocos segundos y
         // no se pierde los picos cortos de una carga.
-        "peakRssBytes" to readStatusKb("VmHWM:")
+        "peakRssBytes" to RamMonitorCore.procFieldBytes(status, "VmHWM:")
       )
+    }
+
+    // El almacenamiento como lo cuenta Android en Ajustes: el tamaño del
+    // aparato entero (los «128 GB» de la caja) y lo libre. La partición de
+    // datos sola, que es lo que se leía antes, daba unos 20 GB menos.
+    Function("getStorageInfo") {
+      readStorageInfo()
     }
 
     // Total physical RAM on this device, for the model catalog's
@@ -398,11 +413,9 @@ class RamMonitorModule : Module() {
     }
     var swapTotal = 0L
     var swapFree = 0L
-    try {
-      val lines = readProcLines("/proc/meminfo")
-      swapTotal = RamMonitorCore.procFieldBytes(lines, "SwapTotal:")
-      swapFree = RamMonitorCore.procFieldBytes(lines, "SwapFree:")
-    } catch (_: Exception) {
+    readProc("/proc/meminfo").let {
+      swapTotal = RamMonitorCore.procFieldBytes(it, "SwapTotal:")
+      swapFree = RamMonitorCore.procFieldBytes(it, "SwapFree:")
     }
     return mapOf(
       "totalBytes" to total,
@@ -447,11 +460,8 @@ class RamMonitorModule : Module() {
     return RamMonitorCore.maxFreqsKHz(cores, perCore, policies)
   }
 
-  private fun readSmallFile(path: String): String? = try {
-    RandomAccessFile(path, "r").use { r -> r.readLine() }
-  } catch (_: Exception) {
-    null
-  }
+  /** La primera línea de un fichero del kernel, o null. */
+  private fun readSmallFile(path: String): String? = readProc(path).lineSequence().firstOrNull()?.takeIf { it.isNotEmpty() }
 
   /**
    * 0.1.151: la ficha del equipo para «Uso y rendimiento»: fabricante y
@@ -478,28 +488,30 @@ class RamMonitorModule : Module() {
   }
 
 
-  /** Las líneas de un fichero de /proc, en orden; lanza si no se puede leer. */
-  private fun readProcLines(path: String): List<String> =
-    RandomAccessFile(path, "r").use { reader ->
-      val acc = ArrayList<String>()
-      var line: String?
-      while (reader.readLine().also { line = it } != null) acc.add(line!!)
-      acc
-    }
-
-  private fun readStatusKb(field: String): Long {
-    return try {
-      RamMonitorCore.procFieldBytes(readProcLines("/proc/self/status"), field)
-    } catch (e: Exception) {
-      0L
-    }
+  /** Un fichero de /proc o /sys entero y de una vez ("" si no se puede leer). */
+  private fun readProc(path: String): String = try {
+    FileInputStream(path).use { String(it.readBytes(), Charsets.US_ASCII) }
+  } catch (_: Exception) {
+    ""
   }
 
-  private fun readRssBytes(): Long {
+  private fun readStorageInfo(): Map<String, Long> {
+    val ctx = appContext.reactContext
+    if (ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      try {
+        val stats = ctx.getSystemService(Context.STORAGE_STATS_SERVICE) as StorageStatsManager
+        val total = stats.getTotalBytes(StorageManager.UUID_DEFAULT)
+        val free = stats.getFreeBytes(StorageManager.UUID_DEFAULT)
+        if (total > 0 && free in 0..total) return mapOf("totalBytes" to total, "freeBytes" to free)
+      } catch (_: Exception) {
+        // Sin el servicio de estadísticas, la partición de datos.
+      }
+    }
     return try {
-      RamMonitorCore.procFieldBytes(readProcLines("/proc/self/status"), "VmRSS:")
-    } catch (e: Exception) {
-      0L
+      val fs = StatFs(Environment.getDataDirectory().path)
+      mapOf("totalBytes" to fs.totalBytes, "freeBytes" to fs.availableBytes)
+    } catch (_: Exception) {
+      mapOf("totalBytes" to 0L, "freeBytes" to 0L)
     }
   }
 
