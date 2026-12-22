@@ -35,6 +35,9 @@ describe("los avisos de la app, con el diálogo del kit", () => {
       ]),
     );
     expect(buttons()).toEqual(["Borrar", "Cancelar"]);
+    // Con un teclado conectado, el foco no empieza en «Borrar».
+    const card = screen.getByTestId("nido-alert");
+    expect((card.children[0] as unknown as { props: Record<string, unknown> }).props).toMatchObject({ testID: "dialog-first-focus", focusable: true });
     await fireEvent.press(screen.getByText("Borrar"));
     expect(order).toHaveLength(1);
     expect(screen.queryByText("¿Borrar el chat?")).toBeNull();
