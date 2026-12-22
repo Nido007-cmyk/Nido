@@ -1,4 +1,4 @@
-# g3-054314
+# g4-055040
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -86,9 +86,14 @@ def di(s,tope=170,muestra=True,ancho=420,n=8):
     return r
 def dialogo(d):
     T=[x['t'].strip().lower() for x in d if x['c']]
-    return any(t in ('cancelar','no','ahora no','cancel','cerrar') for t in T)
+    return any(t in ('cancelar','no','ahora no','cancel','no permitir','no cerrar') for t in T)
+def para():
+    """Corta lo que esté generando (con la animación en marcha no hay volcado: se toca a ciegas)."""
+    d=dump()
+    if any('Detener la gen' in x['t'] for x in d): toca('Detener la generación',espera=3); return
+    if not d: pulsa(1123,1297 if teclado() else 1670,3)
 def nuevo():
-    pestana('chat')
+    para(); pestana('chat')
     if not toca('Nuevo chat',calla=True,espera=2): print('  (sin Nuevo chat)')
     if busca('Cerrar'): toca('Cerrar',calla=True)
 _n=[0]
@@ -122,23 +127,34 @@ def sube(orden):
             r=subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True)
             if r.returncode==0: break
             time.sleep(2)
+
+def si(espera=2):
+    """Toca el botón afirmativo del diálogo que haya."""
+    B=[x for x in dump() if x['c'] and x['t']]
+    for x in B[::-1]:
+        if re.match(r'(?i)(s[ií]\b|borrar|olvidar|eliminar|confirmar|aceptar|permitir|mientras|solo esta|crear|abrir|llamar|enviar|guardar|continuar|ok$)',x['t'].strip()) and x['b'][1]<1750:
+            pulsa(*centro(x['b']),e=espera); return x['t']
+    print('   (sin botón afirmativo:',[x['t'] for x in B][-4:],')'); return None
+def app(): 
+    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=.*? (\S+?)\}',o); return m[1] if m else '?'
+def vuelve(): sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(2.5)
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 nuevo()
-for q,b in [('borra el recordatorio de llamar a mama',None),('borra la nota del cumpleanos',None)]:
-    r=di(q,tope=40); foto(); 
-    S=[x['t'] for x in dump() if x['c'] and x['t']]; print('   botones:',S[-3:])
-    for k in S[::-1]:
-        if re.match(r'(?i)(s[ií]|borrar|eliminar|confirmar|aceptar)',k): toca(k,espera=2); break
-    print('   después:',textos()[-7:][:3])
-for q in ['que recordatorios tengo','que notas tengo','Mi mama se llama Carmen','Como se llama mi mama?','Mi color favorito es el verde','Cual es mi color favorito?','Vivo en Valencia','Donde vivo?','Mi cumpleanos es el 5 de mayo','cuando es mi cumpleanos?','guarda a Ana como mi hermana','quien es Ana?']: di(q,tope=40)
-foto()
-di('olvida mi color favorito',tope=40); foto()
-for k in [x['t'] for x in dump() if x['c'] and x['t']][::-1]:
-    if re.match(r'(?i)(s[ií]|borrar|olvidar|eliminar|confirmar|aceptar)',k): toca(k,espera=2); break
-di('cual es mi color favorito?',tope=40)
+for i,(n,t) in enumerate([('Ana Lopez','5205550101'),('Carlos Ruiz','5205550102'),('Dra. Marta Vega','5205550103')],1):
+    sh('content','insert','--uri','content://com.android.contacts/raw_contacts','--bind','account_type:n:','--bind','account_name:n:')
+    rid=re.findall(r'_id=(\d+)',sh('content','query','--uri','content://com.android.contacts/raw_contacts','--projection','_id'))[-1]
+    sh('content','insert','--uri','content://com.android.contacts/data','--bind','raw_contact_id:i:'+rid,'--bind','mimetype:s:vnd.android.cursor.item/name','--bind',"data1:s:'"+n+"'")
+    sh('content','insert','--uri','content://com.android.contacts/data','--bind','raw_contact_id:i:'+rid,'--bind','mimetype:s:vnd.android.cursor.item/phone_v2','--bind','data1:s:'+t)
+print(sh('content','query','--uri','content://com.android.contacts/data/phones','--projection','display_name:data1')[:300])
+di('guarda a Ana como mi hermana',tope=170)
+di('quien es Ana?',tope=60)
+di('busca el contacto Ana',tope=30); foto(); print('   permiso:',si()); time.sleep(2); print('   ',textos()[-9:][:3]); foto()
+di('llama a Ana',tope=30); foto(); print('   dice sí:',si(3),'→',app()); foto(); vuelve(); print('   ',textos()[-9:][:2])
+di('manda un sms a Ana que llego tarde',tope=30); foto(); print('   dice sí:',si(3),'→',app()); foto(); vuelve(); print('   ',textos()[-9:][:2])
+di('llama a Pedro',tope=30); di('cual es el telefono de Carlos',tope=30); di('envia un mensaje a Carlos: ya voy en camino',tope=30)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g3-054314')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g4-055040')" 2>&1 | tail -3
