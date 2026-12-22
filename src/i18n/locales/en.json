@@ -3110,5 +3110,27 @@
     "title": "Downloading in NIDO",
     "text": "The download keeps going if you switch apps.",
     "channel": "Downloads"
+  },
+  "usbImport": {
+    "title": "Receiving from your computer",
+    "body": "Your computer sent models and packs over the cable. NIDO checks each one before keeping it. Leave the phone plugged in and this screen open.",
+    "reading": "Looking at what arrived",
+    "preparing": "Setting up the library",
+    "count": "{{done}} of {{total}}",
+    "doneTitle": "Everything is in place",
+    "doneBody": "NIDO has what it needs. You can unplug the cable and turn on airplane mode: it won't ask for the internet.",
+    "start": "Get started",
+    "leftOutTitle": "These didn't get in",
+    "leftOut": {
+      "missing": "didn't reach the phone",
+      "unknown": "isn't in NIDO's catalogue",
+      "size": "arrived incomplete",
+      "damaged": "arrived damaged and was deleted",
+      "failed": "couldn't be saved"
+    },
+    "failedTitle": "Couldn't finish",
+    "noSpace": "There isn't enough room: {{size}} must be free. Delete something from the phone and try again.",
+    "retry": "Try again",
+    "later": "Leave it for later"
   }
 }

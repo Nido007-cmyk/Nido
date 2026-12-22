@@ -3110,5 +3110,27 @@
     "title": "Descargando en NIDO",
     "text": "La descarga sigue aunque cambies de app.",
     "channel": "Descargas"
+  },
+  "usbImport": {
+    "title": "Recibiendo de tu computadora",
+    "body": "Tu computadora mandó modelos y paquetes por el cable. NIDO revisa cada uno antes de guardarlo. Deja el teléfono conectado y esta pantalla abierta.",
+    "reading": "Mirando lo que llegó",
+    "preparing": "Preparando la biblioteca",
+    "count": "{{done}} de {{total}}",
+    "doneTitle": "Todo en su sitio",
+    "doneBody": "NIDO ya tiene lo que necesita. Puedes desconectar el cable y poner el modo avión: no va a pedir internet.",
+    "start": "Empezar",
+    "leftOutTitle": "Esto no entró",
+    "leftOut": {
+      "missing": "no llegó al teléfono",
+      "unknown": "no es del catálogo de NIDO",
+      "size": "llegó incompleto",
+      "damaged": "llegó dañado y se borró",
+      "failed": "no se pudo guardar"
+    },
+    "failedTitle": "No se pudo terminar",
+    "noSpace": "No hay sitio: hacen falta {{size}} libres. Borra algo del teléfono y vuelve a intentarlo.",
+    "retry": "Intentar otra vez",
+    "later": "Dejarlo para luego"
   }
 }

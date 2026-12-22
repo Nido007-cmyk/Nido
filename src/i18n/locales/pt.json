@@ -3110,5 +3110,27 @@
     "title": "Baixando no NIDO",
     "text": "O download continua mesmo se você trocar de app.",
     "channel": "Downloads"
+  },
+  "usbImport": {
+    "title": "Recebendo do seu computador",
+    "body": "O seu computador enviou modelos e pacotes pelo cabo. O NIDO confere cada um antes de guardar. Deixe o celular conectado e esta tela aberta.",
+    "reading": "Vendo o que chegou",
+    "preparing": "Preparando a biblioteca",
+    "count": "{{done}} de {{total}}",
+    "doneTitle": "Tudo no lugar",
+    "doneBody": "O NIDO já tem o que precisa. Pode desligar o cabo e ativar o modo avião: ele não vai pedir internet.",
+    "start": "Começar",
+    "leftOutTitle": "Isto não entrou",
+    "leftOut": {
+      "missing": "não chegou ao celular",
+      "unknown": "não é do catálogo do NIDO",
+      "size": "chegou incompleto",
+      "damaged": "chegou danificado e foi apagado",
+      "failed": "não deu para guardar"
+    },
+    "failedTitle": "Não deu para terminar",
+    "noSpace": "Falta espaço: é preciso ter {{size}} livres. Apague algo do celular e tente de novo.",
+    "retry": "Tentar de novo",
+    "later": "Deixar para depois"
   }
 }
