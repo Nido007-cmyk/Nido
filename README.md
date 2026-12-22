@@ -78,10 +78,12 @@ going.
 - **Acts on your requests**: reminders (once, or every day, week, month or
   year, with snooze and "done" on the notification), countdowns, notes,
   lists, calendar events and opening links. NIDO asks for your confirmation
-  before it sends, saves or deletes anything outside the app. It also opens
-  your apps, sets an alarm in your phone's clock, and handles the
-  flashlight, the volume and the music as soon as you ask, and you can turn
-  that off (0.1.157). Text you paste or share from another app is never
+  before it sends, saves or deletes anything outside the app. As soon as you
+  ask, it also opens an installed app, the camera, the clock's alarms or a
+  settings screen, sets an alarm in the clock, and handles the flashlight,
+  the volume and the music; you can turn that off. It also tells you the
+  battery, the free space and the phone's model, which changes nothing and
+  works either way (0.1.157). Text you paste or share from another app is never
   taken as a command, and when a message holds more than one request, NIDO
   shows the command as a button and waits for your tap.
 - **Answers everyday questions at once**, without the language model, in

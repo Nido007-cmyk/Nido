@@ -61,9 +61,11 @@ La app **nunca** manda, guarda ni borra nada fuera de sí misma sin confirmació
 El texto de cada confirmación está en lenguaje humano (qué se va a hacer, con quién,
 qué riesgo tiene), no en jerga técnica.
 
-Abrir una aplicación instalada o una pantalla de Ajustes, poner una alarma en el
-reloj, la linterna, el volumen y la música se hacen en cuanto la persona lo pide con
-todas las letras, y nunca por decisión del modelo. No mandan nada a ningún sitio.
+Abrir una aplicación instalada, la cámara, las alarmas del reloj o una pantalla de
+Ajustes, poner una alarma en el reloj, la linterna, el volumen y la música se hacen en
+cuanto la persona lo pide con todas las letras, y nunca por decisión del modelo. No
+mandan nada a ningún sitio, y un interruptor los apaga. Leer la batería, el espacio
+libre y el modelo del teléfono no cambia nada y sigue disponible con él apagado.
 
 ## 5. Superficies de fuga involuntaria (estado y plan)
 

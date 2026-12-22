@@ -61,9 +61,12 @@ The app **never** sends, saves or deletes anything outside itself without the us
 Each confirmation's text is in plain language (what will be done, with whom,
 what risk it has), not technical jargon.
 
-Opening an installed app or a settings screen, setting an alarm in the clock,
-the flashlight, the volume and the music run as soon as the person asks for
-them in plain words, and never on the model's decision. They send nothing.
+Opening an installed app, the camera, the clock's alarms or a settings screen,
+setting an alarm in the clock, the flashlight, the volume and the music run as
+soon as the person asks for them in plain words, and never on the model's
+decision. They send nothing, and one switch turns them off. Reading the
+battery, the free space and the phone's model changes nothing and stays
+available with the switch off.
 
 ## 5. Involuntary leak surfaces (status and plan)
 

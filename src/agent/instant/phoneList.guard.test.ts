@@ -34,3 +34,35 @@ it("lo que NIDO hace en el teléfono sin preguntar es la lista de R4, ni una má
     expect(rule("docs/es/NIDO_CONSTITUTION.md"), kind).toContain(es);
   }
 });
+
+// La lista también se le enseña a la persona: en el interruptor, en el README y
+// en privacidad se había quedado con seis de las once.
+const PT: Record<string, string> = {
+  openApp: "um aplicativo instalado", camera: "a câmera", showAlarms: "os alarmes do relógio", settings: "uma tela de Ajustes", battery: "a bateria", storage: "o espaço livre",
+  device: "o modelo do celular", alarm: "um alarme no relógio", torch: "lanterna", volume: "volume", media: "música",
+};
+const flat = (s: string) => s.replace(/\s+/g, " ").toLowerCase();
+
+it("la persona ve la misma lista, entera, en cada sitio que la dice", () => {
+  const short = (s: string) => s.replace(/^(?:open|set|abrir|poner) /, "").toLowerCase();
+  const switchText = (l: string) => {
+    const hit = read(`src/i18n/locales/${l}.json`).split("\n").filter((x) => /"description": .*(?:flashlight|linterna|lanterna)/.test(x));
+    expect(hit).toHaveLength(1);
+    return hit[0];
+  };
+  for (const [kind, [en, es]] of Object.entries(APPROVED)) {
+    for (const p of ["README.md", "docs/PRIVACY_MODEL.md", "docs/DECISIONS.md"]) expect(flat(read(p)), `${p}: ${kind}`).toContain(short(en));
+    for (const p of ["README.es.md", "docs/es/PRIVACY_MODEL.md", "docs/es/DECISIONS.md"]) expect(flat(read(p)), `${p}: ${kind}`).toContain(short(es));
+    expect(flat(switchText("en")), kind).toContain(short(en));
+    expect(flat(switchText("es")), kind).toContain(short(es));
+    expect(flat(switchText("pt")), kind).toContain(PT[kind].toLowerCase());
+  }
+});
+
+it("con el interruptor apagado solo se lee, y la regla lo dice", () => {
+  const turn = read("src/agent/instant/turn.ts");
+  const off = turn.slice(turn.indexOf("if (isToolDisabled(PHONE_TOOL))"), turn.indexOf('actionLog.record(PHONE_TOOL, "disabled")'));
+  expect([...off.matchAll(/a\.kind !== "(\w+)"/g)].map((m) => m[1]).sort()).toEqual(["battery", "device", "storage"]);
+  expect(read("docs/NIDO_CONSTITUTION.md")).toContain("are only read, and are still answered with it off");
+  expect(read("docs/es/NIDO_CONSTITUTION.md")).toContain("solo se leen, y se siguen contestando con él apagado");
+});
