@@ -2214,9 +2214,9 @@
               "Más abajo en esa misma pantalla, la tarjeta «$t(mapScreen.packs.title)» descarga un mapa una sola vez, con su tamaño. El que cubre dónde estás lo dice, y un mapa descargado se abre con «$t(mapScreen.packs.use)».",
               "Si tienes el fichero de un mapa de NIDO (por ejemplo, porque lo bajaste de una página de descargas con otro aparato), la misma tarjeta lo agrega con «$t(mapScreen.packs.add)»: eliges el fichero y la app comprueba que es un mapa firmado por NIDO antes de instalarlo; un fichero que no lo es no se instala. Si el fichero es una versión más nueva de un mapa que ya tienes, lo actualiza en su lugar, y si ya tienes esa misma versión te lo dice.",
               "La leyenda está en la misma pantalla: baja más allá del mapa y de la tarjeta de la brújula y encontrarás la tarjeta «$t(mapScreen.legend.title)». Dice qué significa cada marca: el punto azul eres tú y hacia dónde miras, el aro rojo es el lugar al que vas, y cada clase de lugar (hospital, farmacia, agua…) viene con el dibujo que el mapa le da. En los mapas de versiones anteriores los puntos solo tienen color, y la propia tarjeta lo dice.",
-              "Debajo del mapa, «$t(mapScreen.places.title)» lista los puntos de ayuda más cercanos por clase, cada uno con su distancia y su dirección. Toca «$t(mapScreen.places.go)» en uno y la tarjeta de guía se abre arriba de la pantalla.",
-              "La tarjeta de guía enseña una flecha grande que gira con la brújula y la distancia que queda y, cuando el mapa trae la red de calles, los giros calle a calle: elige «$t(mapScreen.route.mode.foot)» o «$t(mapScreen.route.mode.car)» y, si quieres, enciende «$t(mapScreen.route.voice)» para oírlos. «$t(mapScreen.guide.show)» centra el lugar en el mapa y «$t(mapScreen.guide.stop)» termina la guía.",
-              "También puedes buscar desde el campo de arriba de la pantalla (una clase de lugar, un nombre o una calle) o mantener pulsado un punto del mapa para ir allí. Cuando el mapa no trae red de calles, la flecha te guía en línea recta y la tarjeta lo dice."
+              "Debajo del mapa, «$t(mapScreen.places.title)» lista los puntos de ayuda más cercanos por clase, cada uno con su distancia y su dirección. Toca «$t(mapScreen.places.go)» en uno y empieza la navegación.",
+              "La navegación llena la pantalla: arriba, la flecha del próximo giro y a qué distancia está; en medio, el mapa, que te sigue y deja en gris lo que ya anduviste; abajo, los minutos, la distancia y la hora de llegada. Elige «$t(mapScreen.route.mode.foot)» o «$t(mapScreen.route.mode.car)» y, si quieres, enciende «$t(mapScreen.route.voice)» para oír los giros. Si mueves el mapa, «$t(mapScreen.nav.resume)» lo devuelve a tu sitio. El norte va arriba; «$t(mapScreen.nav.headingUp)» lo gira hacia donde miras. La pantalla no se apaga mientras avanzas, y «$t(mapScreen.guide.stop)» termina la guía.",
+              "También puedes buscar desde el campo de arriba de la pantalla (una clase de lugar, un nombre o una calle) o mantener pulsado un punto del mapa para ir allí. Cuando el mapa no trae red de calles, la flecha te guía en línea recta y la pantalla lo dice."
             ],
             "tip": "Las distancias de la lista de lugares son en línea recta: para llegar, sigue las calles dibujadas en el mapa. La rosa de la brújula va en la esquina del mapa, y «$t(mapScreen.action.recenter)» te devuelve a tu posición."
           }
@@ -2760,6 +2760,13 @@
     }
   },
   "mapScreen": {
+    "nav": {
+      "eta": "Llegada {{time}}",
+      "resume": "Seguirme",
+      "headingUp": "Girar el mapa conmigo",
+      "headingUpNote": "Al girar, los nombres de las calles giran con el mapa.",
+      "north": "N"
+    },
     "title": "Mapa y brújula",
     "offline": "Funciona sin conexión: el mapa sale del paquete descargado y la posición, del GPS del teléfono. Tu posición no se envía ni se guarda.",
     "status": {
@@ -2891,7 +2898,6 @@
       "oldPack": "Este mapa no trae la lista de lugares. Los mapas nuevos sí."
     },
     "guide": {
-      "towards": "Vas hacia",
       "distance": "a {{distance}} al {{cardinal}}",
       "howTo": "Camina hacia donde apunta la flecha, por las calles del mapa.",
       "noCompass": "Sin brújula: la flecha va con el norte arriba, como el mapa.",
@@ -2901,7 +2907,6 @@
       "noFix": "Vas hacia {{name}}. Esperando a que el GPS te ubique.",
       "stale": "Tu posición no es actual. La guía espera a que el GPS te ubique de nuevo.",
       "a11y": "Vas hacia {{name}}: a {{distance}} al {{cardinal}}.",
-      "show": "Ver en el mapa",
       "stop": "Terminar"
     },
     "legend": {
@@ -2918,7 +2923,7 @@
       "accuracy": "Zona de precisión del GPS: estás dentro de ese círculo",
       "goalRoute": "El lugar al que vas y el camino hacia él",
       "straightNote": "Si no hay ruta por calles, la línea roja va en línea recta: sigue las calles del mapa.",
-      "north": "Norte: el mapa siempre va con el norte arriba",
+      "north": "Norte: el mapa va con el norte arriba, salvo que al guiarte elijas girarlo contigo",
       "hospitalClinic": "Hospital · Clínica o centro de salud",
       "hospitalClinicNote": "El nombre del lugar los distingue desde zoom 16",
       "fireStation": "Estación de bomberos",
