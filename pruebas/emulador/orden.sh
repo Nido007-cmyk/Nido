@@ -1,4 +1,4 @@
-# m4-063230
+# a1-063248
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -143,17 +143,24 @@ def app():
 def vuelve():
     sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(2.5)
     if busca('Continuar sin puerta'): toca('Continuar sin puerta',espera=2.5)
+def recorre(maxi=9,fotos=True,ancho=170):
+    """Baja por la pantalla entera: textos nuevos de cada tramo y una foto por tramo."""
+    visto=set(); prev=None
+    for i in range(maxi):
+        d=dump(); T=textos(d,hasta=1760,ancho=ancho); nuevos=[t for t in T if t not in visto]
+        if i and not nuevos: break
+        visto|=set(T)
+        if fotos: foto()
+        print(f'  ·{i+1}· '+' | '.join(nuevos)); desliza(1500,560,e=1.6)
+def arriba(n=7):
+    for _ in range(n): desliza(560,1650,ms=140,e=.5)
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print([x['t'][:40] for x in dump() if x['c'] and x['t']][:40])
-for b in ('Empezar','Iniciar ruta','Iniciar','Ir','Guiarme','Guíame'):
-    if busca(b,parte=True): toca(b,parte=True,espera=5); print('tocado',b); break
-foto(); print('\n'.join(textos(hasta=1900,ancho=220)[:24]))
-for i in range(4):
-    subprocess.run(['adb','emu','geo','fix',str(-110.9747+0.0008*(i+1)),'32.2226']); time.sleep(3)
-foto(); print('---',textos(hasta=1900,ancho=220)[:14]); atras(2); foto(); print('--- atrás:',textos(hasta=1900,ancho=160)[:8])
+vuelve(); atras(1); vuelve(); pestana('ajustes'); arriba(4); foto(); print(app())
+d=dump(); print([ (x['t'][:60],x['b'][1]) for x in d if x['c'] and x['t']])
+recorre(12)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 240 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('m4-063230')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('a1-063248')" 2>&1 | tail -3
