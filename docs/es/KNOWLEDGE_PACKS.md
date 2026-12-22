@@ -396,8 +396,18 @@ local: pestaña Packs → Compartir. Las reglas:
   si algo falla, el pack anterior se queda en su sitio.
 - Los dos teléfonos deben llevar versiones con el mismo catálogo: un
   pack de otra versión del catálogo se rechaza.
-- Los packs de más de 100 MB (los de Wikipedia) no se pueden compartir
-  así.
+- **Los mapas y los packs de más de 100 MB** van del disco al disco, sin
+  pasar enteros por la memoria. Si la conexión se corta, la transferencia
+  sigue desde el último trozo entero, incluso tras cerrar la app (lo que
+  queda a medias se guarda una semana). Quien recibe mira antes el espacio
+  libre e instala solo si el fichero entero coincide con el SHA-256 de su
+  propio catálogo firmado.
+- **Cuánto tarda:** un mapa son cientos de megas. Por Bluetooth, cuenta con
+  una hora o más; es una estimación a partir de velocidades típicas de
+  Bluetooth, no una medición. Por Wi-Fi local es mucho más rápido. NIDO tiene
+  que seguir abierto en los dos teléfonos.
+- Las versiones anteriores de NIDO ignoran las ofertas de mapas y packs
+  grandes: los dos teléfonos necesitan una versión que incluya esto.
 
 ## Cómo la app busca en un pack
 

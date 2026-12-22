@@ -19,6 +19,7 @@ const registered = vi.hoisted(() => ({
   send: null as null | ((peer: string, action: string, session: string, data: Record<string, unknown>) => Promise<void>),
   provider: null as unknown,
   importer: null as unknown,
+  fileStore: null as unknown,
   filter: null as null | ((adv: unknown) => boolean),
   gate: null as null | ((senderPkHex: string) => Promise<boolean>),
   labelResolver: null as null | ((adv: { id: string }) => string | null),
@@ -35,6 +36,7 @@ vi.mock("expo-file-system/legacy", () => ({
   makeDirectoryAsync: vi.fn(async () => {}),
   moveAsync: vi.fn(async () => {}),
   deleteAsync: vi.fn(async () => {}),
+  getInfoAsync: vi.fn(async () => ({ exists: false })),
 }));
 // packSharing importa expo-crypto, que arrastra react-native
 // (mismo apaño que packShareWiring.test.ts).
@@ -48,6 +50,7 @@ vi.mock("./packShareService", () => ({
     setSendFunction: (fn: typeof registered.send) => { registered.send = fn; },
     setDataProvider: (p: unknown) => { registered.provider = p; },
     setImporter: (i: unknown) => { registered.importer = i; },
+    setFileStore: (f: unknown) => { registered.fileStore = f; },
     setOfferFilter: (f: typeof registered.filter) => { registered.filter = f; },
     setOfferGate: (g: typeof registered.gate) => { registered.gate = g; },
     setOfferLabelResolver: (r: typeof registered.labelResolver) => { registered.labelResolver = r; },
@@ -67,6 +70,7 @@ describe("wirePackShare (F6-09)", () => {
     registered.send = null;
     registered.provider = null;
     registered.importer = null;
+    registered.fileStore = null;
     registered.filter = null;
     registered.gate = null;
     registered.labelResolver = null;
@@ -79,6 +83,15 @@ describe("wirePackShare (F6-09)", () => {
     expect(registered.send).toBeTypeOf("function");
     expect(registered.provider).toBeTruthy();
     expect(registered.importer).toBeTruthy();
+    // Mapas y paquetes grandes, del disco al disco.
+    expect(registered.fileStore).toBeTruthy();
+    const { mapPacks } = await import("../maps/mapPacks");
+    const { chunkCountFor } = await import("./packSharing");
+    const map = mapPacks()[0];
+    const offer = { id: map.id, name: "Mentira", description: "", sizeBytes: map.sizeBytes, hash: map.sha256, chunkCount: chunkCountFor(map.sizeBytes), senderId: "p", transfer: "file" };
+    expect(registered.filter!(offer)).toBe(true);
+    expect(registered.filter!({ ...offer, hash: "0".repeat(64) })).toBe(false);
+    expect(registered.labelResolver!(offer)).toBe(map.label);
     expect(registered.filter).toBeTypeOf("function");
     // T-13 (M-23): también la puerta de cotejo de huella de las ofertas.
     expect(registered.gate).toBeTypeOf("function");
