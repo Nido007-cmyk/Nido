@@ -398,6 +398,10 @@ def check_centroid() -> None:
 def check_feature_memory() -> None:
     """Las entidades van empaquetadas: con listas de tuplas, un área de 3,5 millones no cabía en la
     máquina que la dibuja (San Diego–Tijuana, 2026-12-22). Y lo que se abre es lo que se guardó."""
+    spec = importlib.util.spec_from_file_location("build_map_pack_memory", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["build_map_pack_memory"] = mod
+    spec.loader.exec_module(mod)
     formas = [
         [[(0.1, 0.2)]],                                                       # punto
         [[(0.1, 0.2), (0.3, 0.4)], [(0.5, 0.6), (0.7, 0.8), (0.9, 1 / 3)]],   # dos líneas
