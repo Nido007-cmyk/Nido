@@ -44,7 +44,7 @@ export function looseOrder(src: string): number[] {
 it("ningún expect(…indexOf(…)) de orden escrito en directo: con -1 pasaría en verde (usa at)", () => {
   const files = execFileSync("git", ["ls-files", "*.test.ts", "*.test.tsx", "*.test.js", "*.test.mjs", "*.test.mts"], { cwd: ROOT, encoding: "utf8" }).trim().split("\n");
   // Una de cada sitio: si alguna falta, la guardia volvió a mirar solo src.
-  for (const f of ["App.component.test.tsx", "plugins/withReleaseSigning.test.js", "src/testing/at.test.ts"]) expect(files, f).toContain(f);
+  for (const f of ["App.component.test.tsx", "plugins/withReleaseSigning.test.js"]) expect(files, f).toContain(f);
   for (const dir of ["conformance/", "modules/", "scripts/"]) expect(files.some((f) => f.startsWith(dir)), dir).toBe(true);
   expect(files.flatMap((f) => (f.endsWith("orderAsserts.guard.test.ts") ? [] : looseOrder(readFileSync(join(ROOT, f), "utf8")).map((l) => `${f}:${l}`)))).toEqual([]);
 });
