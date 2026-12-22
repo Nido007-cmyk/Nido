@@ -17,6 +17,6 @@ jobs:
         shell: bash
       - run: |
           xz -T0 -9 -f *.raw.json
-          git add assets/essentials registro.txt *.raw.json.xz
+          git add assets/essentials registro.txt ids.json *.raw.json.xz
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "Textos de la enciclopedia [skip ci]"
           git push

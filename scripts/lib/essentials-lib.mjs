@@ -104,7 +104,10 @@ function splitTop(s, sep) {
 
 /** Los símbolos de pronunciación, los audios y los restos que dejan no son para leer. */
 export function cleanIntro(text, max = MAX_BODY) {
-  let s = String(text ?? "").replace(/\r/g, "").replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, "").replace(/[\u00a0\u2009\u202f\u200a]/g, " ");
+  let s = String(text ?? "").replace(/\r/g, "")
+    // Donde iba la llamada a una nota queda una marca sin ancho, y a veces no hay espacio: «sordez)​es».
+    .replace(/([\p{L}\p{N},;:.)»”"])\u200b+(?=\p{L})/gu, "$1 ")
+    .replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, "").replace(/[\u00a0\u2009\u202f\u200a]/g, " ");
   s = s
     // Restos de la página: imágenes, enlaces sin deshacer y un enlace partido.
     .replace(/\[\[(?:File|Image|Archivo|Imagen|Ficheiro|Imagem):[^\]]*\]\]\s*/gi, "")
@@ -114,10 +117,21 @@ export function cleanIntro(text, max = MAX_BODY) {
     .replace(/\{\{|\}\}/g, "")
     .replace(/\(\d{4}-\d{2}-\d{2}\)/g, "")
     .replace(/ⓘ|🔊/g, "")
+    // «(sur-VAN-teez, -tiz; Spanish: ; (29 September 1547…»: sobra el primer paréntesis.
+    .replace(/\(((?:[^()[\]\n]|\[[^\]\n]*\]){0,160});\s*\((?=\d|c\. ?\d|\p{L}+ \d)/gu, (m, before) => (/\d{3}/.test(before.replace(/\[[^\]]*\]/g, "")) ? m : "("))
+    // «((em urdu) Jalāl»: el idioma, entre sus propios paréntesis.
+    .replace(/\(\((em|en|in) ([^()\n]{3,30})\)\s*/g, "($1 $2: ")
+    .replace(/,?\s*pronunciad[oa]\s*\/[^/\n]{2,60}\//g, "")
+    .replace(/,\s*pronunciad[oa]\s*:\s*(?:\[[^\]\n]{0,60}\]\s*)?(?:\(\s*\)\s*)?,/g, ",")
+    .replace(/ AO 1990(?=\s)/g, "")
+    // «서울?, SeoulRR, SŏulMR»: una llamada de ayuda y las siglas de cada transcripción.
+    .replace(/([\uac00-\ud7af])\?/g, "$1")
+    .replace(/(\p{Ll})(?:RR|MR)(?!\p{L})/gu, "$1")
+    .replace(/(\p{Script=Latin})(?=[\p{Script=Han}\p{Script=Hangul}])/gu, "$1 ")
     // Siglas que iban de superíndice: «paracetamolDCI».
     .replace(/(\p{Ll})(?:DCI|INN|DCB|BAN|USAN)(?!\p{L})/gu, "$1")
     // «[1]», «[cita requerida]», «[carece de fontes]?», una pronunciación o una transcripción.
-    .replace(/\[(\p{Ll}[\p{Ll} ]{0,20})\](?!\?)/gu, (m, w) => (/requerida|needed|fontes|fuente|quien|quién|who|when|cu[áa]ndo/i.test(w) ? "" : w))
+    .replace(/\[(\p{Ll}[\p{Ll} ]{0,20})\](?!\?)/gu, (m, w) => (/[ʃʒʁɹʊɪɾβɣʎʔɑɒʌɜɐɛɔəɡŋðθæɲ]|requerida|needed|fontes|fuente|quien|quién|who|when|cu[áa]ndo/i.test(w) ? "" : w))
     .replace(/\s?\[[^\]\n]{0,80}\]\??/g, "")
     .replace(/^[^\n]*\]/gm, (line) => line.replace(/(?<!\[[^\]]*)\]/g, ""))
     .replace(new RegExp(`/(?:[^/\\n()]|\\([^()\\n]{0,8}\\)){0,60}[${IPA}ə](?:[^/\\n()]|\\([^()\\n]{0,8}\\)){0,60}/`, "gu"), "")
@@ -139,6 +153,9 @@ export function cleanIntro(text, max = MAX_BODY) {
         .trim(),
     )
     .map(closeParen)
+    .map(openParen)
+    // «…fórmula C6H12O6.\naldosa, esto es»: se perdió el principio de la frase.
+    .map((p, i) => (i > 0 && /^\p{Ll}/u.test(p) ? p.replace(/^.*?[.!?]\s+(?=\p{Lu})/su, "") : p))
     .map((p) => p.replace(HATNOTE, "").trim())
     .filter((p) => p.length > 0 && !/^(?:Coordenadas|Coordinates)\s*:/.test(p));
   const out = cutAtSentence(paragraphs, max);
@@ -155,6 +172,21 @@ function closeParen(p) {
   if (open !== close + 1 || close === 0) return p;
   const at = p.indexOf(")", p.lastIndexOf("(", p.length));
   return at < 0 ? p : `${p.slice(0, at + 1)})${p.slice(at + 1)}`;
+}
+
+/** «Bartolomé de las Casas, OP; 11 de noviembre de 1484 – …) fue»: en el original falta abrir. */
+function openParen(p) {
+  let depth = 0;
+  let at = -1;
+  for (let i = 0; i < Math.min(p.length, 400) && at < 0; i++) {
+    if (p[i] === "(") depth++;
+    else if (p[i] === ")" && --depth < 0) at = i;
+  }
+  if (at < 0) return p;
+  const said = new RegExp(`\\s+(?:en|em|in)\\s+${LANGUAGES}\\s*[,;:]\\s*`, "iu").exec(p.slice(0, at));
+  const cut = p.lastIndexOf(";", at);
+  const [name, rest] = said ? [p.slice(0, said.index), p.slice(said.index + said[0].length, at)] : cut < 0 ? ["", ""] : [p.slice(0, cut), p.slice(cut + 1, at)];
+  return /\d{3}/.test(rest) ? `${name} (${rest.trim()})${p.slice(at + 1)}` : p;
 }
 
 const ABBREV = /(?:^|[\s(])(?:\p{L}|Sr|Sra|Dr|Dra|St|Mr|Mrs|Ms|Jr|Sr|Prof|Gral|Cía|Inc|Ltd|etc|aprox|ca|cf|vs|núm|no|pág|art|ed|op|cit|lat|gr|ej|EE|UU|a|d|C|b|c|s|v|U|S|D|p|Fr|Gen|Lt|Col|Capt|Sgt|e\.g|i\.e|a\.k\.a|al)\.$/u;
@@ -208,3 +240,51 @@ export function pickAliases(title, names, taken = new Set(), max = 14) {
   }
   return good.sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).slice(0, max);
 }
+
+/** Un texto más corto que esto no cuenta nada. */
+export const MIN_BODY = 60;
+
+/**
+ * Las entradas de un idioma, listas para guardar.
+ * `items`: [número de Wikidata, título, { text, names }].
+ * `names`: los nombres de la calle que Wikipedia no tiene como redirección.
+ * `typed`: cómo está escrito cada tema en topics.txt («es:Vela (iluminación)»).
+ * `fixes`: [lo que dice, lo que tenía que decir] de los pocos textos que en
+ *   Wikipedia estaban rotos aquel día.
+ */
+export function entries(items, { names = {}, typed = new Map(), fixes = {}, warn = () => {} } = {}) {
+  const taken = new Set(items.map(([, t]) => t.toLowerCase()));
+  const out = [];
+  const used = new Set();
+  for (const [q, t, e] of items) {
+    let b = cleanIntro(e?.text ?? "");
+    for (const [wrong, right] of fixes[t] ?? []) {
+      if (!b.includes(wrong)) warn(`«${t}» ya no dice «${wrong}»: quita el arreglo`);
+      b = b.replace(wrong, right);
+    }
+    if (b.length < MIN_BODY) {
+      warn(`texto corto: ${t} (${b.length})`);
+      continue;
+    }
+    used.add(t);
+    // Los nombres propios van delante: son los que la gente dice.
+    const mine = [...(names[t] ?? []), ...(typed.get(q) ?? [])].filter((n) => fold(n) !== fold(t));
+    const seen = new Set(mine.map(fold));
+    out.push({ q, t, b, a: [...new Set(mine), ...pickAliases(t, e?.names ?? [], taken).filter((n) => !seen.has(fold(n)))] });
+  }
+  for (const t of Object.keys(names)) if (!used.has(t)) warn(`names.json nombra «${t}», que no está`);
+  for (const t of Object.keys(fixes)) if (!used.has(t)) warn(`fixes.json arregla «${t}», que no está`);
+  return out;
+}
+
+/** «es:Vela (iluminación)» en topics.txt es también un nombre de ese tema, en ese idioma. */
+export function typedNames(ids, lang) {
+  const out = new Map();
+  for (const [topic, q] of ids) {
+    const [, l, name] = /^(es|pt):(.+)$/.exec(topic) ?? [];
+    if (l === lang) out.set(q, [...(out.get(q) ?? []), name.replace(/\s*\([^)]*\)$/, "")]);
+  }
+  return out;
+}
+
+export const toJson = (rows) => `[\n${rows.map((r) => JSON.stringify(r)).join(",\n")}\n]\n`;

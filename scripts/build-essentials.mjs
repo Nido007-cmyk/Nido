@@ -13,19 +13,21 @@
 //   node scripts/build-essentials.mjs            escribe es.json, en.json y pt.json
 //   node scripts/build-essentials.mjs --vital    añade a topics.txt los que falten del nivel 3 de artículos vitales
 //
+// Junto a topics.txt: names.json (nombres de la calle que Wikipedia no tiene:
+// «infarto», «celular», «llanta») y fixes.json (los pocos textos que aquel día
+// estaban rotos en Wikipedia).
+//
 // Texto de Wikipedia, CC BY-SA 4.0. Cada entrada: {q, t, b, a}: su número en
 // Wikidata, título, texto y otros nombres. La fuente se compone con el idioma
 // y el título (src/rag/essentials.ts).
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanIntro, fold, pickAliases } from "./lib/essentials-lib.mjs";
+import { entries, MIN_BODY, toJson, typedNames } from "./lib/essentials-lib.mjs";
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "essentials");
 const TOPICS = path.join(DIR, "topics.txt");
 const LANGS = ["es", "en", "pt"];
-/** Con menos, no hay artículo que contar. */
-const MIN_BODY = 60;
 const UA = { "User-Agent": "NIDO-essentials/1.0 (https://github.com/Nido007-cmyk/Nido)" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -130,37 +132,18 @@ async function main() {
   if (process.argv.includes("--vital")) await vital();
   const topics = readTopics();
   const ids = await wikidataIds(topics);
-  const extra = JSON.parse(readFileSync(path.join(DIR, "names.json"), "utf8"));
+  if (process.argv.includes("--raw")) writeFileSync("ids.json", JSON.stringify([...ids]));
+  const [names, fixes] = ["names.json", "fixes.json"].map((f) => JSON.parse(readFileSync(path.join(DIR, f), "utf8")));
   const order = [...new Set(topics.map((t) => ids.get(t)).filter(Boolean))];
   const titles = await siteTitles(order);
-  // «es:Vela (iluminación)» en topics.txt es también un nombre de ese tema.
-  const typed = new Map();
-  for (const [t, q] of ids) {
-    const m = /^(es|pt):(.+)$/.exec(t);
-    if (m) typed.set(`${m[1]}:${q}`, [...(typed.get(`${m[1]}:${q}`) ?? []), m[2].replace(/\s*\([^)]*\)$/, "")]);
-  }
   for (const lang of LANGS) {
     const of = order.filter((q) => titles.get(q)?.[lang]);
     const texts = await intros(lang, of.map((q) => titles.get(q)[lang]));
+    const items = of.map((q) => [q, titles.get(q)[lang], texts.get(titles.get(q)[lang])]);
     // --raw: también los textos sin limpiar, para afinar la limpieza sin volver a bajarlos.
-    if (process.argv.includes("--raw")) writeFileSync(`${lang}.raw.json`, JSON.stringify(of.map((q) => [q, titles.get(q)[lang], texts.get(titles.get(q)[lang])])));
-    const taken = new Set(of.map((q) => titles.get(q)[lang].toLowerCase()));
-    const rows = [];
-    for (const q of of) {
-      const t = titles.get(q)[lang];
-      const e = texts.get(t);
-      const b = cleanIntro(e?.text ?? "");
-      if (b.length < MIN_BODY) {
-        console.log(`${lang}: texto corto: ${t} (${b.length})`);
-        continue;
-      }
-      // Los nombres de la calle que Wikipedia no tiene como redirección van delante.
-      const mine = [...(extra[lang]?.[t] ?? []), ...(typed.get(`${lang}:${q}`) ?? [])].filter((n) => fold(n) !== fold(t));
-      delete extra[lang]?.[t];
-      rows.push({ q, t, b, a: [...mine, ...pickAliases(t, e.names, taken).filter((n) => !mine.some((m) => fold(m) === fold(n)))] });
-    }
-    for (const t of Object.keys(extra[lang] ?? {})) console.log(`${lang}: names.json nombra «${t}», que no está`);
-    const json = `[\n${rows.map((r) => JSON.stringify(r)).join(",\n")}\n]\n`;
+    if (process.argv.includes("--raw")) writeFileSync(`${lang}.raw.json`, JSON.stringify(items));
+    const rows = entries(items, { names: names[lang], fixes: fixes[lang], typed: typedNames(ids, lang), warn: (m) => console.log(`${lang}: ${m}`) });
+    const json = toJson(rows);
     writeFileSync(path.join(DIR, `${lang}.json`), json);
     console.log(`${lang}: ${rows.length} artículos de ${order.length}, ${(json.length / 1e6).toFixed(2)} MB`);
   }
