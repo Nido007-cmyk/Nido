@@ -1,4 +1,4 @@
-# usb1-113059
+# usb2-113201
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,30 +159,14 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 import os
-subprocess_ok=os.system('python3 -c "import PIL" 2>/dev/null || pip install -q --break-system-packages pillow'); open('/tmp/foto.sh','w').write('adb exec-out screencap -p > captura.png\n'); os.makedirs('/tmp/fs',exist_ok=True)
-import subprocess,glob,threading
-R='/tmp/nidorepo'
-subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
-node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node')); print('node',node); node=node[-1]
-sh('svc','wifi','disable'); sh('svc','data','disable'); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(3)
-print('sin red:',sh('ping','-c','1','-W','2','8.8.8.8')[-160:])
-log=open('/tmp/usb.log','w')
-p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],stdout=log,stderr=subprocess.STDOUT)
-t0=time.time(); last=''; n=0
-while p.poll() is None and time.time()-t0<480:
-    time.sleep(6)
-    x=open('/tmp/usb.log').read()
-    try: tt=' | '.join(textos(desde=0,hasta=1900,ancho=90))
-    except Exception as e: tt='?'+str(e)[:80]
-    if tt!=last and n<14: print(f'[{time.time()-t0:.0f}s] PC: '+x.strip().split(chr(10))[-1][-150:]); print(f'      PANTALLA {tt[:300]}',flush=True); foto(); n+=1; last=tt
-    if 'NIDO lo guarda' in x:
-        for b in ('Continuar','Entendido','Seguir','Desbloquear','Continuar sin bloqueo','Empezar'):
-            try: toca(b,calla=True)
-            except Exception: pass
-print('SALIDA',p.poll()); p.kill(); print(open('/tmp/usb.log').read()[-5200:])
-print('carpeta:',sh('ls','-la','/sdcard/Android/data/team.nido.app/files/usb-import'))
-time.sleep(3); foto(); print('AL TERMINAR',textos(desde=0,hasta=1900,ancho=120))
+os.system('pip install -q --break-system-packages pillow 2>/dev/null'); open('/tmp/foto.sh','w').write('adb exec-out screencap -p > captura.png\n')
+r=subprocess.run(['adb','shell','settings get global airplane_mode_on; ping -c 1 -W 2 8.8.8.8 2>&1 | tail -1; dumpsys wifi | grep -m1 "Wi-Fi is"'],capture_output=True,text=True); print('RED:',r.stdout,r.stderr)
+for b in ('Saltar','Omitir'):
+    if toca(b,calla=True): break
+time.sleep(3); foto(); print(textos(desde=0,hasta=1900,ancho=80)[:20])
+for q in ('¿Qué es la inflación?','¿Cuándo nació Frida Kahlo?','¿por qué el cielo es azul?','What is a volcano?','enciende la linterna'):
+    di(q,tope=170,ancho=700); foto()
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 530 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('usb1-113059')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 520 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('usb2-113201')" 2>&1 | tail -3
