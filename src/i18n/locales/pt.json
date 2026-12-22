@@ -1,6 +1,6 @@
 {
   "common": {
-    "done": "PRONTO",
+    "done": "Pronto",
     "cancel": "Cancelar",
     "close": "Fechar",
     "remove": "Remover",
@@ -12,7 +12,11 @@
     "no": "Não",
     "delete": "Apagar",
     "deny": "Negar",
-    "send": "Enviar"
+    "send": "Enviar",
+    "understood": "Entendi",
+    "add": "Adicionar",
+    "update": "Atualizar",
+    "continue": "Continuar"
   },
   "time": {
     "justNow": "agora mesmo",
@@ -945,7 +949,6 @@
       "btServerDown": "O Bluetooth não ficou pronto para receber. Feche esta tela e abra de novo.",
       "badFrame": "Chegou uma mensagem do outro NIDO que não pôde ser lida. Se acontecer de novo, desconecte e conecte outra vez."
     },
-    "back": "‹ Voltar",
     "online": "ao alcance",
     "offline": "fora de alcance",
     "offlineQueued": "fora de alcance · as mensagens ficam em fila criptografada",

@@ -69,6 +69,13 @@ describe("R3 — native dialog-window FLAG_SECURE (build-time assertion)", () =>
     expect(src).toMatch(/AtomicBoolean|compareAndSet/);
   });
 
+  it("con el aspecto de NIDO, solo el botón que acepta contesta que sí, y otra app encima no puede tocarlo", () => {
+    const src = readFileSync(KOTLIN_PATH, "utf8");
+    expect(src.match(/settle\(true\)/g)).toHaveLength(2); // el de NIDO y el de Android
+    expect(src).toMatch(/NidoDialogView\.Action\(cancelLabel,[^{]*\) \{ shown\?\.dismiss\(\) \}/);
+    expect(src).toContain("dialog.window?.decorView?.filterTouchesWhenObscured = true");
+  });
+
   it("rejects (fail-closed) when there is no activity", () => {
     const src = readFileSync(KOTLIN_PATH, "utf8");
     expect(src).toMatch(/NO_ACTIVITY/);
@@ -179,7 +186,7 @@ describe("R3 — TS wrapper fail-closed behavior", () => {
     ).resolves.toBe(false);
   });
 
-  it("defaults cancelable to true", async () => {
+  it("defaults cancelable to true, and danger to false", async () => {
     const fn = vi.fn(async () => true);
     mockedRequire.mockReturnValue({ showSecureAlert: fn });
     await showSecureAlert({
@@ -188,7 +195,7 @@ describe("R3 — TS wrapper fail-closed behavior", () => {
       cancelLabel: "Cancel",
       confirmLabel: "OK",
     });
-    expect(fn).toHaveBeenCalledWith("t", "m", "Cancel", "OK", true);
+    expect(fn).toHaveBeenCalledWith("t", "m", "Cancel", "OK", true, false);
   });
 });
 

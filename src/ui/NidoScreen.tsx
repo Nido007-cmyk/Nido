@@ -427,6 +427,7 @@ export function NidoScreen({
       message: t("nido.revocationRecoveryMessage"),
       cancelLabel: t("common.cancel"),
       confirmLabel: t("nido.revocationRecoveryConfirm"),
+      danger: true,
       cancelable: true,
     });
     if (!ok) return;
@@ -854,6 +855,7 @@ export function NidoScreen({
         message: t("nido.deleteMessageConfirm"),
         cancelLabel: t("common.cancel"),
         confirmLabel: t("common.delete"),
+        danger: true,
         cancelable: true,
       });
       if (!ok) return;
@@ -899,7 +901,7 @@ export function NidoScreen({
             title,
             message,
             cancelLabel: t("common.cancel"),
-            confirmLabel: t("common.confirm"),
+            confirmLabel: t("nido.pairButton"),
             cancelable: true,
           }),
         chooseDisambiguation: (collision, newFingerprint, newName) =>
@@ -1325,7 +1327,7 @@ export function NidoScreen({
         title: t("p2pIdentityRecovery.confirmTitle"),
         message: t("p2pIdentityRecovery.confirmBody"),
         cancelLabel: t("p2pIdentityRecovery.cancel"),
-        confirmLabel: t("common.confirm"),
+        confirmLabel: t("common.continue"),
         cancelable: true,
       });
       if (!first) return;
@@ -1333,7 +1335,8 @@ export function NidoScreen({
         title: t("p2pIdentityRecovery.secondTitle"),
         message: t("p2pIdentityRecovery.secondBody"),
         cancelLabel: t("p2pIdentityRecovery.cancel"),
-        confirmLabel: t("common.confirm"),
+        confirmLabel: t("p2pIdentityRecovery.recoverButton"),
+        danger: true,
         cancelable: true,
       });
       if (!second) return;

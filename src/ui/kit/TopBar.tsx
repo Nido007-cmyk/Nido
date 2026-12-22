@@ -11,6 +11,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { IconButton, type IconButtonProps } from "./IconButton";
 import { space, TOUCH, useKit } from "./theme";
 
@@ -18,6 +19,8 @@ export type TopBarAction = Pick<IconButtonProps, "icon" | "accessibilityLabel" |
 
 export type TopBarProps = {
   title: string;
+  /** Una línea debajo del título, solo si dice algo que cambia. */
+  subtitle?: string;
   onBack?: () => void;
   /** Nombre accesible del botón atrás; por defecto «Atrás». */
   backLabel?: string;
@@ -25,19 +28,33 @@ export type TopBarProps = {
   testID?: string;
 };
 
-export function TopBar({ title, onBack, backLabel, actions = [], testID }: TopBarProps) {
+export function TopBar({ title, subtitle, onBack, backLabel, actions = [], testID }: TopBarProps) {
   const kit = useKit();
   const { t } = useTranslation();
   return (
     <View style={[styles.bar, { backgroundColor: kit.c.bgPage, borderBottomColor: kit.c.divider }]} testID={testID}>
       {onBack ? (
-        <IconButton icon="back" accessibilityLabel={backLabel ?? t("kit.back")} onPress={onBack} />
+        <IconButton
+          icon="back"
+          accessibilityLabel={backLabel ?? t("kit.back")}
+          onPress={() => {
+            impact(ImpactFeedbackStyle.Light);
+            onBack();
+          }}
+        />
       ) : (
         <View style={styles.gutter} />
       )}
-      <Text accessibilityRole="header" style={[kit.text("title"), styles.title, { color: kit.c.textPrimary }]} numberOfLines={2}>
-        {title}
-      </Text>
+      <View style={styles.title}>
+        <Text accessibilityRole="header" style={[kit.text("title"), { color: kit.c.textPrimary }]} numberOfLines={2}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]} numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
       <View style={styles.actions}>
         {actions.map((a) => (
           <IconButton key={a.accessibilityLabel} {...a} />

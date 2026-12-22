@@ -5,7 +5,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, StyleSheet, Switch, Alert, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, Switch, ActivityIndicator } from "react-native";
+import { Alert } from "./kit/alert";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { type DisplayLang, displayLang, formatBytes } from "../utils/safeFormat";

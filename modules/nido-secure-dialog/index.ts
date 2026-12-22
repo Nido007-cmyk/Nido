@@ -27,6 +27,31 @@ export interface SecureAlertOptions {
   confirmLabel: string;
   /** Defaults to true. */
   cancelable?: boolean;
+  /** The confirm button deletes or rejects something: it's drawn in the danger color. */
+  danger?: boolean;
+}
+
+/** NIDO's current theme for the native dialog (NidoDialogView.kt). Colors are #RRGGBB; sizes, sp. */
+export interface SecureDialogStyle {
+  surface: string;
+  border: string;
+  text: string;
+  textSoft: string;
+  primary: string;
+  onPrimary: string;
+  danger: string;
+  onDanger: string;
+  quiet: string;
+  quietBorder: string;
+  dim: number;
+  titleSize: number;
+  titleLine: number;
+  bodySize: number;
+  bodyLine: number;
+  labelSize: number;
+  /** Font files in assets/fonts, without the extension. */
+  font: string;
+  fontStrong: string;
 }
 
 interface NidoSecureDialogNativeModule {
@@ -39,8 +64,19 @@ interface NidoSecureDialogNativeModule {
     message: string,
     cancelLabel: string,
     confirmLabel: string,
-    cancelable: boolean
+    cancelable: boolean,
+    danger: boolean
   ): Promise<boolean>;
+  setDialogStyle?(style: SecureDialogStyle): boolean;
+}
+
+/** Gives the native dialog NIDO's look. Without it (old build, tests) Android's own dialog is shown. */
+export function setDialogStyle(style: SecureDialogStyle): void {
+  try {
+    requireNativeModule<NidoSecureDialogNativeModule>("NidoSecureDialog").setDialogStyle?.(style);
+  } catch {
+    /* only the look is at stake */
+  }
 }
 
 /**
@@ -58,7 +94,8 @@ export async function showSecureAlert(
       options.message,
       options.cancelLabel,
       options.confirmLabel,
-      options.cancelable ?? true
+      options.cancelable ?? true,
+      options.danger ?? false
     );
   } catch {
     // N2 fail-closed: confirmation unavailable → deny.

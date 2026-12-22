@@ -5,7 +5,9 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Switch } from "react-native";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Switch } from "react-native";
+import { Alert } from "./kit/alert";
+import { TopBar } from "./kit/TopBar";
 import { Pressable } from "./components/Pressable";
 import { copySecret } from "../utils/secretClipboard";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
@@ -119,11 +121,6 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
     refresh();
   }, [refresh]);
 
-  const handleClose = () => {
-    impact(ImpactFeedbackStyle.Light);
-    onClose?.();
-  };
-
   const handleExport = async (format: "json" | "csv") => {
     impact(ImpactFeedbackStyle.Light);
     setExporting(true);
@@ -194,20 +191,11 @@ export function ExecutionTelemetryScreen({ onClose, chatBusy }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <NidoIcon name="telemetry" size={20} />
-          <View>
-            <Text accessibilityRole="header" style={styles.headerTitle}>{t("executionTelemetry.title")}</Text>
-            <Text style={styles.headerSubtitle}>{t("executionTelemetry.subtitle", { count: records.length })}</Text>
-          </View>
-        </View>
-        <Pressable onPress={handleClose} hitSlop={8} style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t("common.done")}>
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
-      </View>
+      <TopBar
+        title={t("executionTelemetry.title")}
+        subtitle={t("executionTelemetry.subtitle", { count: records.length })}
+        onBack={onClose}
+      />
 
       <View style={styles.actionsRow}>
         <Pressable
@@ -590,27 +578,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg.black },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: calmSpacing.comfortable,
-    paddingVertical: calmSpacing.comfortable,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.default,
-    backgroundColor: colors.bg.cardElevated,
-    ...calmShadows.none,
-  },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
-  closeBtn: {
-    paddingHorizontal: calmSpacing.cozy,
-    paddingVertical: calmSpacing.tight,
-    borderRadius: calmRadii.subtle,
-    backgroundColor: colors.bg.subtle,
-  },
-  closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
-  headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
-  headerSubtitle: { ...typography.ui.caption, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   actionsRow: {
     flexDirection: "row",
     gap: calmSpacing.cozy,

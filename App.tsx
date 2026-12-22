@@ -34,7 +34,8 @@ import {
 import { MODEL_CATALOG } from "./src/models/manifest";
 import { MANIFEST_SIGNATURE_BASE64 } from "./src/models/manifestSignature";
 import { ThemeProvider } from "./src/ui/theme";
-import { Button, fontFace, useKit } from "./src/ui/kit";
+import { AlertHost, Button, dismissAlerts, fontFace, useKit } from "./src/ui/kit";
+import { useDialogStyle } from "./src/ui/kit/dialogStyle";
 import { NidoIcon } from "./src/ui/components/icons/NidoIcon";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
@@ -425,6 +426,7 @@ function AppContent() {
   }, [emergencyOpen]);
   const { t } = useTranslation();
   const kit = useKit();
+  useDialogStyle();
   const insets = useSafeAreaInsets();
   // Lo que queda debajo de una capa tampoco se lee: sin esto, el lector de
   // pantalla seguía recorriendo el asistente por detrás de Emergencia.
@@ -814,6 +816,7 @@ function AppContent() {
           return void lookForUsb();
         }
         lockNow();
+        dismissAlerts();
         if (screenRef.current === "chat" || screenRef.current === "required-setup" || screenRef.current === "usb-import") {
           setScreen("locked");
         }
@@ -1007,6 +1010,7 @@ function AppContent() {
       {__DEV__ && devPreview && (
         <DevPreviewHost onClose={() => setDevPreview(false)} />
       )}
+      <AlertHost />
     </SafeAreaView>
   );
 }

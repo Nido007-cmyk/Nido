@@ -437,7 +437,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
     await renderAppToWizard();
     await fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
     await screen.findByText("Guía larga de prueba");
-    await fireEvent.press(screen.getByLabelText(en.common.done));
+    await fireEvent.press(screen.getByLabelText(en.kit.back));
     expect(await screen.findByText("WIZARD-MARKER")).toBeTruthy();
     expect(screen.getByLabelText(en.guideLibrary.open)).toBeTruthy();
     expect(screen.queryByText(en.guideLibrary.intro)).toBeNull();
@@ -617,7 +617,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expect(screen.getByText("Pack Semilla")).toBeTruthy();
     expect(screen.getByText("Guía larga de prueba")).toBeTruthy();
     // Cerrar vuelve a la pantalla madre: el chat, con su entrada.
-    await fireEvent.press(screen.getByLabelText(en.common.done));
+    await fireEvent.press(screen.getByLabelText(en.kit.back));
     expect(await screen.findByText("CHAT-MARKER")).toBeTruthy();
     expect(screen.getByLabelText(en.guideLibrary.open)).toBeTruthy();
     expect(screen.queryByText(en.guideLibrary.intro)).toBeNull();
@@ -806,7 +806,7 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
       expect(screen.queryByText("Guía privada mía")).toBeNull();
       expectNoEngines();
       // Al cerrar la biblioteca se vuelve a Emergencia, y al cerrar esta, al bloqueo.
-      await fireEvent.press(screen.getByLabelText(en.common.done));
+      await fireEvent.press(screen.getByLabelText(en.kit.back));
       expect(await screen.findByText(en.emergency.disclaimer)).toBeTruthy();
       await fireEvent.press(screen.getByTestId("setup-close-emergency"));
       expect(await screen.findByText(en.lockScreen.title)).toBeTruthy();

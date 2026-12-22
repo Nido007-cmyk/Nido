@@ -386,7 +386,7 @@ describe("MapScreen · G-M5", () => {
     expect(alertSpy.mock.calls.at(-1)?.[0]).toBe("mapScreen.packs.addTitle");
     const installButtons = (alertSpy.mock.calls.at(-1)?.[2] ?? []) as Array<{ text?: string; onPress?: () => void }>;
     await act(async () => {
-      installButtons.find((b) => b.text === "common.confirm")?.onPress?.();
+      installButtons.find((b) => b.text === "common.add")?.onPress?.();
     });
     expect(settled).toBe(true);
     // N-04: la descarga a medias del mismo mapa se limpia antes de instalar.

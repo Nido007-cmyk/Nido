@@ -34,9 +34,12 @@ module.exports = {
     "^expo-sharing$": "<rootDir>/jest-mocks/expo-sharing.js",
     "^expo-local-authentication$": "<rootDir>/jest-mocks/expo-local-authentication.js",
     "^expo-clipboard$": "<rootDir>/jest-mocks/expo-clipboard.js",
+    "^expo-haptics$": "<rootDir>/jest-mocks/expo-haptics.js",
     "^expo-system-ui$": "<rootDir>/jest-mocks/expo-system-ui.js",
     "^expo-keep-awake$": "<rootDir>/jest-mocks/expo-keep-awake.js",
     "^expo-modules-core(/.*)?$": "<rootDir>/jest-mocks/expo-modules-core.js",
+    // El de este árbol, no el que haya enlazado la última instalación.
+    "^nido-secure-dialog$": "<rootDir>/modules/nido-secure-dialog",
   },
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
   // 0.1.38: la primera prueba de un archivo carga y transforma en frío toda

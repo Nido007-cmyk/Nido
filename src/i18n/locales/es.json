@@ -267,7 +267,7 @@
     "close": "Cerrar",
     "deny": "Denegar",
     "dismiss": "Descartar",
-    "done": "LISTO",
+    "done": "Listo",
     "remove": "Eliminar",
     "retry": "Reintentar",
     "languageSection": "IDIOMA",
@@ -275,7 +275,11 @@
     "yes": "Sí",
     "no": "No",
     "delete": "Borrar",
-    "send": "Enviar"
+    "send": "Enviar",
+    "understood": "Entendido",
+    "add": "Añadir",
+    "update": "Actualizar",
+    "continue": "Continuar"
   },
   "corpusSettingsTab": {
     "downloadablePacks": "Paquetes de conocimiento descargables",
@@ -945,7 +949,6 @@
       "btServerDown": "El Bluetooth no quedó listo para recibir. Cierra esta pantalla y vuelve a abrirla.",
       "badFrame": "Llegó un mensaje del otro NIDO que no se pudo leer. Si se repite, desconecta y vuelve a conectar."
     },
-    "back": "‹ Atrás",
     "online": "al alcance",
     "offline": "fuera de alcance",
     "offlineQueued": "fuera de alcance · los mensajes se encolan cifrados",
