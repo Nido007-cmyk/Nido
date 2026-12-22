@@ -1118,6 +1118,9 @@
     "disappearShort": "Timer: {{value}}",
     "v5Active": "new key per message",
     "v5Missing": "This connection is not using per-message keys or quantum protection, although this contact has them. Your messages wait here unsent and NIDO keeps trying. If it stays like this, someone may be blocking it: talk in person.",
+    "pqActive": "new key per message · post-quantum signature checked",
+    "pqFailed": "The last connection could not prove the post-quantum key in {{name}}’s QR code, so NIDO cut it. No message was sent over it. Someone may be posing as {{name}}: check in person. If they reinstalled NIDO, delete the contact and scan each other’s codes again.",
+    "pqWaiting": "{{name}} has post-quantum protection turned off. Your messages wait here unsent. Ask them to turn it on in Settings or to scan your code again.",
     "oldNidoWarning": "Private hello not confirmed with this contact yet: until you connect with NIDO 0.1.49 or later on both phones, people nearby can see you are calling them.",
     "info": {
       "btNoPermissionLan": "No Bluetooth permission: NIDO will use local Wi-Fi only.",
@@ -1442,7 +1445,7 @@
     "sealedHelloTitle": "Private hello",
     "sealedHelloDesc": "When this phone calls a paired NIDO that supports it, the first messages are sealed so nobody nearby can see who is calling. On by default; with an older NIDO nothing changes.",
     "ratchetV5Title": "New key per message + quantum-resistant",
-    "ratchetV5Desc": "Every message gets its own key, like Signal's Double Ratchet: a key stolen today does not open earlier messages. The session also mixes in ML-KEM-768, so traffic recorded today stays closed to future quantum computers. On by default; used when both phones have it. Applies from the next connection.",
+    "ratchetV5Desc": "Every message gets its own key, like Signal's Double Ratchet: a key stolen today does not open earlier messages. The session also mixes in ML-KEM-768, so traffic recorded today stays closed to future quantum computers. On by default; used when both phones have it. With the new QR codes, every connection also checks a post-quantum signature (ML-DSA-65), starting with the first one; for contacts you already had, scan each other’s codes again in person. With new-code contacts it always stays on. Applies from the next connection.",
     "privateHelloOnlyTitle": "Private hello only",
     "privateHelloOnlyDesc": "When calling, your phone never reveals who you are in the clear: it doesn't call contacts with an old NIDO (before 0.1.49) or devices that aren't your contacts. It comes turned on; if you turn it off, you can also call people who haven't updated. If you turn it on yourself here, it also stops answering plain hellos that reach you.",
     "recoveredTitle": "Settings reset",

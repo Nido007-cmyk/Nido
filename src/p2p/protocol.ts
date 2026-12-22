@@ -23,6 +23,7 @@ import {
   HANDSHAKE_NONCE_BYTES,
 } from "./crypto";
 import { V5Ratchet, type ChainKeys, type ChainStatus, NO_CHAIN, V5_HE_MARKER, V5_MARKER, type V5Offer } from "./ratchet";
+import { newPqAuth, type PqAuth } from "./pqIdentity";
 
 export const PROTOCOL_VERSION = 2;
 
@@ -259,7 +260,7 @@ export function paddedLength(n: number): number {
 }
 
 /** Tamaño fijo de todos los session_confirm. */
-const CONFIRM_PADDED_BYTES = 4096;
+const CONFIRM_PADDED_BYTES = 12 * 1024;
 /** Cuánto espera L el primer frame v5 de H antes de enviar en clásico. */
 export const V5_HOLD_MS = 5000;
 
@@ -348,6 +349,8 @@ export class P2PSession {
   private v5Enabled = false;
   /** Claves de conexiones anteriores con este contacto (ver ratchet.ts). */
   private v5Chains: ChainKeys = NO_CHAIN;
+  /** Identidad poscuántica propia y huella del QR del contacto (ver pqIdentity.ts). */
+  private pq: PqAuth = newPqAuth();
   /** H: v5 acaba de arrancar y conviene mandar un frame para que L arranque. */
   private v5KickoffPending = false;
   /**
@@ -425,9 +428,25 @@ export class P2PSession {
    * Activa (o no) v5 para esta sesión. Solo tiene efecto si el peer también
    * lo tiene: si no, la sesión sigue en modo clásico como siempre.
    */
-  enableV5(on: boolean, chains: ChainKeys = NO_CHAIN): void {
+  enableV5(on: boolean, chains: ChainKeys = NO_CHAIN, pq: PqAuth = newPqAuth()): void {
     this.v5Enabled = on;
     this.v5Chains = chains;
+    this.pq = pq;
+  }
+
+  /** El contacto no pudo probar la clave poscuántica de su QR: esta sesión no vale. */
+  get pqRefused(): "missing" | "invalid" | null {
+    return this.pq.refused;
+  }
+
+  /** ¿Esta sesión comprobó la firma poscuántica del contacto del QR? */
+  get pqVerified(): boolean {
+    return this.pq.verified;
+  }
+
+  /** ¿Llegó ya un frame v5 suyo? Desde entonces no se acepta nada en clásico. */
+  get peerUsesV5(): boolean {
+    return this.v5?.peerUsesV5 === true;
   }
 
   /** Continuidad con la conexión anterior; null hasta que v5 arranca en los dos lados. */
@@ -507,7 +526,7 @@ export class P2PSession {
     // H solo anuncia que lo tiene: así L sabe que merece la pena esperar.
     if (!(this.ownPkHex < this.peerPkHex)) return { r5cap: 1 };
     try {
-      const { ratchet, offer } = V5Ratchet.createOffer(this.sessionKey, this.ownPkHex, this.peerPkHex, this.v5Chains);
+      const { ratchet, offer } = V5Ratchet.createOffer(this.sessionKey, this.ownPkHex, this.peerPkHex, this.v5Chains, this.pq);
       this.v5 = ratchet;
       return { r5: offer satisfies V5Offer };
     } catch {
@@ -568,7 +587,7 @@ export class P2PSession {
     if (!(this.peerPkHex < this.ownPkHex)) return; // solo H acepta
     const offer = (env.payload as { r5?: unknown }).r5;
     if (offer === undefined) return;
-    const r = V5Ratchet.acceptOffer(this.sessionKey, this.peerPkHex, this.ownPkHex, offer, this.v5Chains);
+    const r = V5Ratchet.acceptOffer(this.sessionKey, this.peerPkHex, this.ownPkHex, offer, this.v5Chains, this.pq);
     if (r) {
       this.v5 = r;
       this.v5KickoffPending = true;
@@ -581,8 +600,8 @@ export class P2PSession {
     const json = JSON.stringify(envelope);
     const plain = utf8Encode(json);
     if (plain.length > MAX_PLAINTEXT_BYTES) throw new Error("Mensaje demasiado grande.");
-    // Todos los session_confirm miden lo mismo (4 KB), lleven o no la oferta
-    // v5 (~2,8 KB): el tamaño no delata si hay oferta. Ojo: su POSICIÓN sí
+    // Todos los session_confirm miden lo mismo (12 KB), lleven o no la oferta
+    // v5 (~10 KB con la prueba ML-DSA): el tamaño no delata si hay oferta. Ojo: su POSICIÓN sí
     // (es el primer frame de sesión de L), así que un atacante en el camino
     // podría descartarlo; eso solo deja la sesión en clásico y la UI lo
     // avisa (ver NidoMessenger.sessionV5Warning). No es de los dos primeros
@@ -590,6 +609,7 @@ export class P2PSession {
     const padded = envelope.type === "session_confirm" ? padTo(plain, CONFIRM_PADDED_BYTES) : padPlaintext(plain);
     let body: Uint8Array;
     if (this.v5 && this.v5.canSend) {
+      if (padded.length + this.v5.pendingProofBytes > MAX_PLAINTEXT_BYTES) throw new Error("Mensaje demasiado grande.");
       body = this.v5.seal(padded);
     } else {
       const sealed = sealMessage(padded, this.sessionKey);

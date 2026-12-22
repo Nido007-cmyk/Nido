@@ -20,7 +20,7 @@ Wi-Fi, without servers or internet.
 |---|------|------|----------------|
 | 1 | P2P handshake (HELLO v3, CONFIRM v1/v2, sealed hello v4) | `src/p2p/nativeTransport.ts`, `src/p2p/handshakeV3.ts`, `src/p2p/crypto.ts`, `src/p2p/sealedHandshake.ts`, `src/p2p/nonceCache.ts` | Authentication of contacts, identity hiding, replay protection |
 | 2 | Session layer and P2P v5 (Double Ratchet + ML-KEM-768, encrypted headers) | `src/p2p/protocol.ts`, `src/p2p/ratchet.ts`, `src/p2p/pq.ts` | Confidentiality, forward secrecy, post-compromise security, downgrade resistance |
-| 3 | Native ML-KEM-768 | `modules/nido-p2p/android/src/main/cpp/` (mlkem-native v2.0.0, unmodified, plus NIDO's config and JNI) | Memory safety of the JNI bridge, correct configuration |
+| 3 | Native ML-KEM-768 and ML-DSA-65 | `modules/nido-p2p/android/src/main/cpp/` (mlkem-native v2.0.0 and mldsa-native v2.1.0, unmodified, plus NIDO's configs and JNI) | Memory safety of the JNI bridge, correct configuration |
 | 4 | Messenger state machine (delivery, ACKs, re-pairing, revocation, disappearing messages) | `src/p2p/messenger.ts`, `src/p2p/store.ts` | Logic bugs that leak or lose messages |
 | 5 | Pairing by QR code | `src/p2p/pairing.ts`, `src/p2p/pairingCeremony.ts` | Trust on first use, key changes |
 | 6 | Storage encryption and hardware vault | `src/security/secureDatabase.ts`, `src/privacy/keyManager.ts`, `src/security/keyVault.ts`, `modules/nido-keyvault/` | Data at rest, key handling, biometric binding |

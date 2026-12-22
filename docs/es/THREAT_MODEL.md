@@ -199,13 +199,17 @@ Los identificadores (T-01…) enlazan con SECURITY_ROADMAP.md.
 - **Activo:** confidencialidad a largo plazo de conversaciones capturadas hoy.
 - **Capacidad:** capturar tráfico Bluetooth hoy; computador cuántico criptográficamente
   relevante en el futuro.
-- **Ataque:** descifrar retroactivamente las sesiones X25519.
-- **Mitigación actual:** ninguna específica (X25519 es vulnerable a HNDL en teoría).
+- **Ataque:** descifrar retroactivamente las sesiones X25519, o hacerse pasar por un
+  contacto falsificando firmas Ed25519.
+- **Mitigación actual:** el protocolo v5 mezcla ML-KEM-768 en cada conexión entre dos NIDO
+  que lo soportan, así que lo grabado no se abre rompiendo solo X25519. Contra la
+  suplantación: la clave ML-DSA-65 del QR de emparejamiento, y la cadena entre conexiones
+  para contactos con un QR anterior (HANDSHAKE_THREAT_MODEL.md).
 - **Contexto honesto:** el modelo HNDL es más débil en Bluetooth que en Internet (requiere
   proximidad física durante la sesión para cosechar). No es la amenaza prioritaria frente a
   T-01/T-02/T-03.
-- **Mitigación planificada:** X-1 (híbrido X25519+ML-KEM-768, activación condicionada a
-  implementación auditada); cripto-agilidad desde ya (versión + suite en el cable).
+- **Lo que queda:** un contacto con una versión antigua sigue en modo clásico; el código
+  ML-DSA no tiene auditoría independiente.
 - **Riesgo residual:** MEDIO (aceptado y documentado; no se promete "quantum-proof").
 
 ## T-15. Extracción forense (laboratorio)

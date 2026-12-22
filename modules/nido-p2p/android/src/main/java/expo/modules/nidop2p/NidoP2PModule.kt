@@ -104,6 +104,15 @@ class NidoP2PModule : Module() {
     Function("mlkemKeypair") { coinsHex: String -> NidoPqc.keypair(coinsHex) }
     Function("mlkemEncaps") { pkHex: String, mHex: String -> NidoPqc.encaps(pkHex, mHex) }
     Function("mlkemDecaps") { ctHex: String, skHex: String -> NidoPqc.decaps(ctHex, skHex) }
+    // ML-DSA-65 nativo (mldsa-native): la firma de la identidad poscuántica.
+    Function("mldsaAvailable") { NidoPqSig.available }
+    Function("mldsaPublicKey") { seedHex: String -> NidoPqSig.publicKey(seedHex) }
+    Function("mldsaSign") { seedHex: String, ctxHex: String, msgHex: String, rndHex: String ->
+      NidoPqSig.sign(seedHex, ctxHex, msgHex, rndHex)
+    }
+    Function("mldsaVerify") { pkHex: String, ctxHex: String, msgHex: String, sigHex: String ->
+      NidoPqSig.verify(pkHex, ctxHex, msgHex, sigHex)
+    }
 
     /**
      * DIAG-2026-10-07: estado del servidor RFCOMM para diagnóstico.

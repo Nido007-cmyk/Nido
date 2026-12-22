@@ -28,6 +28,7 @@ import {
 } from "./crypto";
 import { decodePairingPayload, encodePairingPayload, isSafeContactName } from "./pairing";
 import { NO_CHAIN, type ChainKeys } from "./ratchet";
+import { newPqAuth, type PqIdentity } from "./pqIdentity";
 import * as relay from "./relay/relayService";
 import {
   deriveAckSessionTag,
@@ -59,6 +60,9 @@ import {
   getOutbox,
   getSentOutbox,
   getSigningKeypair,
+  getPqIdentity,
+  getContactPqPin,
+  loadPqPins,
   getUnreadInbox,
   incrementAckAttempts,
   listContacts,
@@ -374,6 +378,12 @@ export class NidoMessenger {
    * la base. null hasta cargarla: sin saber qué había no se acusa a nadie.
    */
   private v5Chains: Map<string, ChainKeys> | null = null;
+  /** Identidad poscuántica propia (ver pqIdentity.ts). En memoria: el saludo es síncrono. */
+  private pqSelf: PqIdentity | null = null;
+  /** Huellas poscuánticas de los QR de los contactos. */
+  private pqPins: Map<string, string> | null = null;
+  /** Contactos cuya última conexión no pudo probar la clave de su QR. */
+  private pqFailed = new Set<string>();
   /** Sesiones cortadas por seguir en clásico con quien tiene v5 (una vez cada una). */
   private v5Dropped = new WeakSet<P2PSession>();
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
@@ -494,6 +504,10 @@ export class NidoMessenger {
     } catch {
       /* sin cadena se conecta como antes; se reintenta al volver a activar el enlace */
     }
+    // Sin try: sin saber qué contactos exigen la prueba, activar el enlace
+    // sería conectar con ellos sin pedirla.
+    this.pqPins ??= await loadPqPins();
+    this.pqSelf ??= await getPqIdentity();
     this.assertLive();
     await this.transport.startDiscovery({
       onPeerFound: events?.onPeerFound,
@@ -850,6 +864,7 @@ export class NidoMessenger {
     this.pendingSessions.clear();
     this.reassemblers.clear();
     this.myPk = null;
+    this.pqSelf = null;
     this.transport.resetMyIdentityCache?.();
     const failedOutbox = await failAllOutbox("identity_changed");
     this.assertLive();
@@ -865,10 +880,12 @@ export class NidoMessenger {
     if (!identity) throw new Error("Primero crea tu identidad NIDO.");
     const signing = await getSigningKeypair();
     this.assertLive();
+    this.pqSelf ??= await getPqIdentity();
+    this.assertLive();
     // MA5: las identidades antiguas guardan «Mi NIDO»; al QR va el nombre
     // neutro para que el contacto no lo vea en español.
     const qrName = identity.name === LEGACY_IDENTITY_NAME ? DEFAULT_P2P_NAME : identity.name;
-    return encodePairingPayload(qrName, identity.publicKey, signing.publicKey);
+    return encodePairingPayload(qrName, identity.publicKey, signing.publicKey, this.pqSelf.pin);
   }
 
   /**
@@ -917,12 +934,21 @@ export class NidoMessenger {
       ) {
         throw new PairingKeyChangedError(knownLive.name);
       }
+      // Lo mismo con la huella poscuántica: la primera se queda.
+      const knownPin = await getContactPqPin(payload.pk);
+      this.assertLive();
+      if (knownPin && payload.pq && knownPin !== payload.pq) throw new PairingKeyChangedError(knownLive.name);
       await commitRepair({
         oldPkHexes: [],
         newPkHex: payload.pk,
         name: payload.name,
         sigPkHex: payload.spk ?? null,
+        pqPin: payload.pq ?? null,
       });
+      await this.refreshPqPin(newPkLower);
+      // Un contacto de antes que ahora trae la huella: la conexión que hubiera
+      // no la comprobó. Se corta y la siguiente ya la exige.
+      if (!knownPin && payload.pq) await this.dropRoute(newPkLower);
       this.assertLive();
       const contact = await findContactByPk(payload.pk);
       this.assertLive();
@@ -1018,7 +1044,9 @@ export class NidoMessenger {
       newPkHex: payload.pk,
       name: contactName,
       sigPkHex: payload.spk ?? null,
+      pqPin: payload.pq ?? null,
     });
+    await this.refreshPqPin(newPkLower);
     this.assertLive();
     // Post-commit, orden fijo: teardown in-memory por identidad retirada,
     // luego borrado del intent journalizado.
@@ -1048,6 +1076,36 @@ export class NidoMessenger {
     }
     this.assertLive();
     return contact;
+  }
+
+  /**
+   * Trae a memoria la huella que quedó guardada. Si el mapa aún no se cargó no
+   * se crea: startLink lo lee entero, y uno a medias parecería completo.
+   */
+  private async refreshPqPin(key: string): Promise<void> {
+    this.pqFailed.delete(key);
+    const pin = await getContactPqPin(key);
+    if (!this.pqPins) return;
+    if (pin) this.pqPins.set(key, pin);
+    else this.pqPins.delete(key);
+  }
+
+  /** La otra punta tiene la clave clásica pero no la del QR. Ver pqStatus. */
+  private async rejectPqRefused(key: string): Promise<null> {
+    this.pqFailed.add(key);
+    await this.dropRoute(key);
+    return null;
+  }
+
+  /** Suelta las sesiones con este contacto y corta la ruta; la reconexión empieza de cero. */
+  private async dropRoute(key: string): Promise<void> {
+    this.sessions.delete(key);
+    this.pendingSessions.delete(key);
+    try {
+      await this.transport.disconnect(key);
+    } catch {
+      /* si la ruta ya no está, no hay nada que cortar */
+    }
   }
 
   /**
@@ -1109,6 +1167,8 @@ export class NidoMessenger {
       /* best-effort */
     }
     await deleteContact(pkHex);
+    this.pqPins?.delete(pkHex.toLowerCase());
+    this.pqFailed.delete(pkHex.toLowerCase());
   }
 
   /**
@@ -1209,7 +1269,10 @@ export class NidoMessenger {
     // Síncrono a propósito: nada de await antes de registrar la candidata,
     // o el session_confirm del peer podría llegar sin sesión que lo abra.
     const key = peerPkHex.toLowerCase();
-    session.enableV5(isFeatureEnabled("p2p.ratchetV5"), this.v5Chains?.get(key) ?? NO_CHAIN);
+    // Con la huella del QR del contacto, v5 va siempre: el interruptor no
+    // puede dejar sin comprobar a quien prometió esa clave.
+    const pin = this.pqPins?.get(key) ?? null;
+    session.enableV5(isFeatureEnabled("p2p.ratchetV5") || pin !== null, this.v5Chains?.get(key) ?? NO_CHAIN, newPqAuth(this.pqSelf, pin));
     // H-8: candidata, no sustitución. La sesión viva sigue en `sessions`.
     this.pendingSessions.set(key, session);
     // Confirmación de sesión: un frame autenticado que demuestra al peer
@@ -1690,6 +1753,7 @@ export class NidoMessenger {
     const key = peerPkHex.toLowerCase();
     let session = this.sessions.get(key) ?? null;
     let env = session?.unpack(frame) ?? null;
+    if (session?.pqRefused) return this.rejectPqRefused(key);
     if (!env) {
       // ¿Es un frame válido bajo la sesión CANDIDATA? Si sí, el peer
       // demostró conocer la clave del nuevo handshake: liveness → se
@@ -1697,6 +1761,9 @@ export class NidoMessenger {
       // anterior siguió intacta (H-8): un HELLO repetido no la desaloja.
       const candidate = this.pendingSessions.get(key);
       const candEnv = candidate?.unpack(frame) ?? null;
+      // El contacto tiene la clave clásica pero no la del QR: o no es él, o
+      // alguien en medio rompió la criptografía clásica. No hay sesión.
+      if (candidate?.pqRefused) return this.rejectPqRefused(key);
       // 0.1.52: un frame auténtico de esta sesión pero para otra persona es un
       // "unknown key share": la sesión no se usa y se corta.
       const liveUks = session?.unknownKeyShare ?? null;
@@ -1728,6 +1795,11 @@ export class NidoMessenger {
       await this.rejectConfirmV2Downgrade(key);
       return null;
     }
+    // Quien trae la huella en su QR no manda contenido en clásico: un frame
+    // así solo prueba X25519. Del arranque solo pasa la confirmación, que no
+    // lleva contenido.
+    if (session && this.pqPins?.has(key) && !session.peerUsesV5 && env.type !== "session_confirm" && env.type !== "ping") return null;
+    if (session?.pqVerified && session.peerUsesV5) this.pqFailed.delete(key);
     this.lastInboundAt.set(key, Date.now());
     if (session) await this.recordV5Chain(key, session);
     if (env.type === "ping") {
@@ -2219,10 +2291,15 @@ export class NidoMessenger {
    * para que la reconexión de siempre lo intente otra vez desde cero.
    */
   private async classicRefused(key: string, session: P2PSession): Promise<boolean> {
-    if (!isFeatureEnabled("p2p.ratchetV5") || session.usesV5 || session.peerDeclinedV5) return false;
+    if (session.usesV5) return false;
+    if (this.pqPins?.has(key)) {
+      // El «no tengo v5» solo va con firma clásica: aquí no basta. Se espera
+      // en cola y la pantalla lo dice (ver pqStatus).
+      if (session.peerDeclinedV5) return true;
+    } else if (!isFeatureEnabled("p2p.ratchetV5") || session.peerDeclinedV5) return false;
     let capable = false;
     try {
-      capable = await isContactV5Capable(key);
+      capable = this.pqPins?.has(key) || (await isContactV5Capable(key));
     } catch {
       return false;
     }
@@ -2258,6 +2335,23 @@ export class NidoMessenger {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Estado de la comprobación poscuántica con un contacto:
+   * - verified: esta conexión comprobó la firma de la clave de su QR.
+   * - failed: la última conexión no pudo probarla y se cortó.
+   * - waiting: su QR la trae, pero él dice no tener v5; los mensajes esperan.
+   * - pinned: su QR la trae y ahora mismo no hay conexión comprobada.
+   * - none: su QR es de antes de esto.
+   */
+  pqStatus(peerPkHex: string): "verified" | "failed" | "waiting" | "pinned" | "none" {
+    const key = peerPkHex.toLowerCase();
+    if (!this.pqPins?.has(key)) return "none";
+    const session = this.sessions.get(key);
+    if (session?.pqVerified && session.usesV5) return "verified";
+    if (this.pqFailed.has(key)) return "failed";
+    return session?.peerDeclinedV5 ? "waiting" : "pinned";
   }
 
   /** Espera a que arranque v5 antes de un envío directo. */

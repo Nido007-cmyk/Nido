@@ -4,6 +4,17 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## Unreleased
+
+### Security
+
+- **The first connection is post-quantum too.** Your pairing code now
+  carries the fingerprint of an ML-DSA-65 key, and every connection
+  has to prove it. Someone who one day breaks today's signatures could
+  not pose as your contact, not even the first time. If the proof does
+  not match, NIDO does not connect and tells you. Contacts you already
+  have keep working; scan each other's code again to add it.
+
 ## 0.1.156-alpha - 2026-12-21
 
 This version replaces 0.1.155, which could freeze for minutes after

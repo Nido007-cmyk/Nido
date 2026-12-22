@@ -21,8 +21,10 @@ import { beginWipeGate, endWipeGate } from "../security/secureDatabase";
 import {
   deleteDatabaseKey,
   deleteP2PPrivateKey,
+  deleteP2PPqSeed,
   deleteP2PSigningKey,
   loadP2PPrivateKey,
+  loadP2PPqSeed,
   loadP2PSigningKey,
   peekDatabaseKey,
   readVaultBlob,
@@ -364,6 +366,7 @@ async function resetAllAppDataInner(): Promise<void> {
   // SecureStore. Sin esto la identidad P2P sobrevivía al borrado.
   await deleteP2PPrivateKey();
   await deleteP2PSigningKey();
+  await deleteP2PPqSeed();
   // Auditoría completa 2026-10-31 (F2-02): la marca del último respaldo
   // (la fecha que satisface la puerta D9 de la bóveda) también muere.
   // Si sobrevivía, un teléfono recién borrado podía activar la bóveda
@@ -511,6 +514,7 @@ async function resetAllAppDataInner(): Promise<void> {
   }
   if ((await loadP2PPrivateKey()) !== null) survivors.push("keystore:nido_p2p_sk");
   if ((await loadP2PSigningKey()) !== null) survivors.push("keystore:nido_p2p_sign_sk");
+  if ((await loadP2PPqSeed()) !== null) survivors.push("keystore:nido_p2p_pq_seed");
   // 5. Notificaciones del SO: ni programadas ni ya presentadas (bandeja)
   //    pueden sobrevivir. N1: las presentadas son un estado separado — la
   //    ceguera que las ignoraba fue la que creó el hallazgo.

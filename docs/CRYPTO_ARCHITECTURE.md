@@ -12,8 +12,10 @@ This document precisely describes the protocol as implemented today,
 its guarantees, its limits, and the migration path. No external
 audit is claimed: none exists. Between two NIDOs that support protocol v5
 (§13), the message keys add ML-KEM-768 to X25519, so recorded traffic is not
-opened by breaking X25519 alone. Identity signatures are still Ed25519,
-which is not post-quantum. §4 below is kept as the v2
+opened by breaking X25519 alone. The handshake signatures are Ed25519, which
+is not post-quantum; contacts paired with a QR that carries the ML-DSA-65 key
+(2026-12-21) are also authenticated with it on every connection, see
+[HANDSHAKE_THREAT_MODEL.md](HANDSHAKE_THREAT_MODEL.md). §4 below is kept as the v2
 reference; §4bis describes the current R4 handshake (KDF, QR, and framing
 are unchanged).
 
@@ -322,12 +324,13 @@ not-covered lists.
 - **P2P v5** (on by default since 0.1.49, used when both phones support
   it): Double Ratchet with a new key per message and a hybrid X25519 +
   ML-KEM-768 root per connection; encrypted headers since 0.1.50; native
-  ML-KEM (mlkem-native) since 0.1.51. Full
+  ML-KEM (mlkem-native) since 0.1.51; ML-DSA-65 key in the pairing QR
+  (native, mldsa-native). Full
   description, guarantees and limits in
   [HANDSHAKE_THREAT_MODEL.md](HANDSHAKE_THREAT_MODEL.md#p2p-v5-0146-a-new-key-per-message-and-ml-kem-in-every-connection).
 - **Padding**: session plaintext (the JSON envelope) is padded with trailing
   spaces to 512 B, 1 KB, 2 KB … 16 KB, then multiples of 16 KB;
-  `session_confirm` is always 4 KB. `JSON.parse` ignores the spaces, so older
+  `session_confirm` is always 12 KB. `JSON.parse` ignores the spaces, so older
   versions read padded frames.
 - **Disappearing messages**: per-conversation timer with a version number
   (the higher version wins; on a tie, the longer timer), sent with every chat

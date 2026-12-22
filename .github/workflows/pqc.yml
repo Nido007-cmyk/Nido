@@ -1,15 +1,16 @@
-# ML-KEM-768 nativo (0.1.51): el C de mlkem-native con la configuración de
-# NIDO da exactamente los mismos bytes que @noble/post-quantum.
+# ML-KEM-768 (0.1.51) y ML-DSA-65 nativos: el C de mlkem-native y de
+# mldsa-native con la configuración de NIDO da exactamente los mismos bytes
+# que @noble/post-quantum, solo y a través de Kotlin y JNI como en la app.
 # x86_64 = C portable; arm64 = con el ensamblador AArch64 verificado (el
 # mismo camino que en los teléfonos arm64).
-name: Native ML-KEM
+name: Native ML-KEM and ML-DSA
 
 on:
   pull_request:
-    paths: ['modules/nido-p2p/android/src/main/cpp/**', 'src/p2p/pq.ts', 'scripts/pqc-*', '.github/workflows/pqc.yml']
+    paths: ['modules/nido-p2p/android/src/main/cpp/**', 'modules/nido-p2p/**/NidoPq*.kt', 'src/p2p/pq*.ts', 'scripts/pqc-*', '.github/workflows/pqc.yml']
   push:
     branches: [main]
-    paths: ['modules/nido-p2p/android/src/main/cpp/**', 'src/p2p/pq.ts', 'scripts/pqc-*']
+    paths: ['modules/nido-p2p/android/src/main/cpp/**', 'modules/nido-p2p/**/NidoPq*.kt', 'src/p2p/pq*.ts', 'scripts/pqc-*']
   workflow_dispatch:
 
 permissions:
@@ -30,17 +31,35 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Build native ML-KEM for this machine
+      - name: Build native ML-KEM and ML-DSA for this machine
         shell: bash
         run: |
           set -euo pipefail
           C=modules/nido-p2p/android/src/main/cpp
-          SRC="scripts/pqc-cli.c $C/nido_mlkem.c"
-          if [ "$(uname -m)" = aarch64 ]; then SRC="$SRC $C/mlkem-native/mlkem_native_asm.S"; else EXTRA=-DNIDO_MLKEM_PORTABLE; fi
-          gcc -O2 -std=c99 -Wall -Wextra -Werror ${EXTRA:-} -DMLK_CONFIG_FILE='"nido_mlkem_config.h"' -I$C -o pqc-cli $SRC
-          if [ "$(uname -m)" = aarch64 ]; then
-            # Comprobar que de verdad entra el ensamblador verificado.
-            nm pqc-cli | grep -qi "ntt_asm\|keccak_f1600_x" && echo "::notice title=ML-KEM nativo::arm64 con backend AArch64"
-          fi
+          build() { # programa nombre prefijo salida
+            local src="scripts/$1 $C/nido_$2.c" extra="-DNIDO_${2^^}_PORTABLE"
+            if [ "$(uname -m)" = aarch64 ]; then src="$src $C/$2-native/$2_native_asm.S"; extra=; fi
+            gcc -O2 -std=c99 -Wall -Wextra -Werror $extra "-D$3_CONFIG_FILE=\"nido_$2_config.h\"" -I$C -o $4 $src
+            if [ "$(uname -m)" = aarch64 ]; then
+              # Comprobar que de verdad entra el ensamblador verificado.
+              nm $4 | grep -qi "ntt_asm\|ntt_aarch64_asm\|keccak_f1600_x"
+              echo "::notice title=$2-native::arm64 con backend AArch64"
+            fi
+          }
+          build pqc-cli.c mlkem MLK pqc-cli
+          build pqc-sig-cli.c mldsa MLD pqc-sig-cli
       - name: Compare with @noble/post-quantum
-        run: node scripts/pqc-crosscheck.mjs ./pqc-cli 300 --github
+        run: |
+          node scripts/pqc-crosscheck.mjs ./pqc-cli 300 --github
+          node scripts/pqc-crosscheck.mjs ./pqc-sig-cli 400 --sig --github
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: kotlinc 2.1.21 (hash fijado)
+        run: |
+          curl -fsSL -o kc.zip https://github.com/JetBrains/kotlin/releases/download/v2.1.21/kotlin-compiler-2.1.21.zip
+          echo "1ba08a8b45da99339a0601134cc037b54cf85e9bc0edbe76dcbd27c2d684a977  kc.zip" | sha256sum -c -
+          unzip -q kc.zip -d "$RUNNER_TEMP"
+      # Kotlin → JNI → C, como en el teléfono.
+      - run: KOTLINC="$RUNNER_TEMP/kotlinc/bin/kotlinc" node scripts/pqc-jni-check.mjs 100 --github

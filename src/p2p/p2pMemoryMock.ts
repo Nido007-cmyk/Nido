@@ -38,6 +38,8 @@ export interface P2PMemIdentity {
   name: string;
   /** F-2: spk Ed25519 de NUESTRA identidad (null = aún no generada). */
   sign_pk_hex: string | null;
+  /** Huella poscuántica propia (sin ella: aún no generada). */
+  pq_pin?: string | null;
 }
 
 export interface P2PMem {
@@ -47,6 +49,8 @@ export interface P2PMem {
     name: string;
     verified: number;
     sig_pk: string | null;
+    /** Huella poscuántica del QR del contacto. */
+    pq_pin?: string | null;
     /** UNIT B: pk que retiró esta identidad (null = viva). */
     superseded_by: string | null;
     /** UNIT B: epoch ms del commit de re-pair. */
@@ -248,6 +252,12 @@ export function makeP2PMemoryDb(mem: P2PMem) {
         mem.identity = [{ pk_hex: params[0], sk_hex: params[1], name: params[2], sign_pk_hex: null }];
         return ok(1);
       }
+      if (sql.includes("UPDATE p2p_identity SET pq_pin")) {
+        const [pin, pkHex] = params as string[];
+        const row = mem.identity.find((r) => r.pk_hex === pkHex);
+        if (row) row.pq_pin = pin;
+        return ok(row ? 1 : 0);
+      }
       if (sql.includes("UPDATE p2p_identity SET sign_pk_hex")) {
         const [signPkHex, pkHex] = params as string[];
         const row = mem.identity.find((r) => r.pk_hex === pkHex);
@@ -342,7 +352,7 @@ export function makeP2PMemoryDb(mem: P2PMem) {
         return ok(1);
       }
       if (sql.includes("INTO p2p_contacts")) {
-        const [pk, name, sig] = params as Array<string | null>;
+        const [pk, name, sig, pin] = params as Array<string | null>;
         const existing = mem.contacts.find((c) => c.pk_hex === pk);
         if (existing) {
           existing.name = name as string;
@@ -351,6 +361,8 @@ export function makeP2PMemoryDb(mem: P2PMem) {
           // Re-emparejar con otra clave de firma pierde la verificación.
           if (nextSig !== existing.sig_pk) existing.verified = 0;
           existing.sig_pk = nextSig;
+          if (existing.pq_pin && pin && pin !== existing.pq_pin) existing.verified = 0;
+          existing.pq_pin = pin ?? existing.pq_pin ?? null;
           // UNIT B: re-pair con la misma pk la restaura (defensivo).
           existing.superseded_by = null;
           existing.superseded_at = null;
@@ -360,6 +372,7 @@ export function makeP2PMemoryDb(mem: P2PMem) {
             name: name as string,
             verified: 0,
             sig_pk: sig ?? null,
+            pq_pin: pin ?? null,
             superseded_by: null,
             superseded_at: null,
             blocked_at: null,

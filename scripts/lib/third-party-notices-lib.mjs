@@ -69,6 +69,13 @@ export const NATIVE_COMPONENTS = [
     where: "modules/nido-p2p (ML-KEM-768, compiled into libnidomlkem.so)",
     licenseFile: "modules/nido-p2p/android/src/main/cpp/mlkem-native/LICENSE",
   },
+  {
+    name: "mldsa-native",
+    version: "2.1.0",
+    license: "Apache-2.0 OR ISC OR MIT",
+    where: "modules/nido-p2p (ML-DSA-65, compiled into libnidomldsa.so)",
+    licenseFile: "modules/nido-p2p/android/src/main/cpp/mldsa-native/LICENSE",
+  },
   // 0.1.117 (UI nueva): tipografías empaquetadas en el APK (plugins/withNidoFonts.js).
   {
     name: "Atkinson Hyperlegible Next",

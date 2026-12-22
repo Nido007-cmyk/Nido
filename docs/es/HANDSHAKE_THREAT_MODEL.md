@@ -209,7 +209,7 @@ L es el lado con la clave de identidad menor y H el de la mayor.
 - L (si tiene v5) mete una oferta: una clave de ratchet X25519 nueva `dh_L`
   y una clave pública ML-KEM-768 nueva `ek`.
 - H (si tiene v5) pone `r5cap: 1` en su confirm.
-- Todos los `session_confirm` se rellenan al mismo tamaño (4 KB): su tamaño
+- Todos los `session_confirm` se rellenan al mismo tamaño (12 KB): su tamaño
   no revela si llevan oferta. Su posición sí (es el primer frame de sesión
   de L).
 - La oferta viaja dentro de un frame autenticado con `SK`: nadie puede
@@ -228,11 +228,49 @@ medias no rompa la cadena. Viven en la base cifrada.
   contacto, pero no tiene esta clave, que salió de ML-KEM-768. La conexión no
   coincide, NIDO lo enseña y el contacto deja de estar verificado
   (`formal/nido_v5_chain.pv`).
-- Límites: la primera conexión con un contacto no tiene con qué comparar; un
+- Límites: la primera conexión con un contacto no tiene con qué comparar (esa
+  la cubre la clave poscuántica del QR, más abajo); un
   desacuerdo avisa pero no corta el chat, porque reinstalar, restaurar una
   copia o borrar el contacto también lo causan; volver a comparar la huella no
   descubre a ese atacante, que tiene las mismas claves públicas. Quien robe la
   base del teléfono desbloqueado tiene también la cadena.
+
+**Clave poscuántica en el QR (2026-12-21).** Cada NIDO tiene una segunda clave
+de identidad, ML-DSA-65 (FIPS 204), con su propia semilla aleatoria de 32 bytes
+en el Android Keystore. No se deriva de las claves X25519 ni Ed25519. El QR de
+emparejamiento lleva `"pq":"mldsa65:<hex>"`, los primeros 32 bytes de
+`SHA-512("nido-pq-identity|mldsa65|" ‖ clave pública)`. La huella cubre la
+clave entera y el nombre del algoritmo; un algoritmo desconocido o un valor mal
+escrito rechaza el QR completo. En cada conexión:
+- L añade a su oferta su clave pública y una firma. La firma cubre los papeles,
+  las dos identidades, un valor derivado de `SK`, `dh_L`, `ek` y las opciones
+  de la oferta.
+- H la comprueba con el QR **antes** de encapsular. Después pone su clave y su
+  firma (sobre todo lo anterior más `ct` y su clave de ratchet) al principio
+  del texto cifrado de su primer frame v5 (`flags & 2`).
+- **Falla cerrado.** Si el QR traía la clave y la prueba falta o es mala, no
+  hay sesión: la ruta se corta, el chat lo dice y los mensajes esperan en cola.
+  No se vuelve al modo clásico, ni siquiera cuando el contacto dice tener v5
+  apagado, porque eso solo va con firma clásica. Con estos contactos v5 está
+  siempre activo.
+- Qué da: quien rompa X25519 **y** Ed25519 no puede hacerse pasar por el
+  contacto ni leer mensajes, desde la primera conexión
+  (`formal/nido_v5_pqid.pv`, donde ese atacante además elige las dos claves de
+  sesión y es contacto de los dos).
+- Los contactos emparejados con un QR anterior funcionan como antes, con la
+  cadena. Volver a escanear los códigos añade la clave; un código anterior
+  nunca la quita, y una clave distinta para el mismo contacto se rechaza igual
+  que un cambio de clave de firma.
+- Límites: el QR tiene que llegar intacto. Escaneado en persona, llega; enviado
+  por otra app, quien pueda alterar ese medio puede alterar la clave, y la
+  huella que se lee en voz alta cubre solo las claves clásicas. Quien robe las
+  claves del teléfono desbloqueado puede firmar como su dueño.
+- El código ML-DSA es mldsa-native v2.1.0, del mismo proyecto que mlkem-native
+  y con el mismo tipo de demostraciones (más abajo). Entre JavaScript y el
+  código nativo solo pasa la semilla de 32 bytes; la clave secreta desplegada
+  vive y se borra en C. Antes de usarlo, NIDO le hace una prueba con respuestas
+  conocidas; si falla, o si el build no trae la parte nativa, firma con
+  `@noble/post-quantum`.
 
 **Arranque (como RatchetInitAlice/Bob de Signal).** H encapsula hacia `ek` →
 `(ct, ss)`, deriva
@@ -252,6 +290,7 @@ la confirma —y solo entonces borra las claves retiradas— si el mensaje
 autentica: un frame falso no cambia nada.
 
 **Frame.** `0x05 ‖ flags ‖ dh(32) ‖ pn ‖ n ‖ [ct(1088)] ‖ nonce(24) ‖ secretbox`.
+`flags`: 1 = lleva `ct`; 2 = el texto cifrado empieza por la prueba ML-DSA de H.
 La cabecera se liga al mensaje derivando la clave de cifrado como
 `HKDF(sal=mk, ikm=cabecera, "nido-v5-msg")`: un bit cambiado da otra clave.
 Desde el primer frame v5 del otro lado se rechazan los clásicos, y cuando los
@@ -265,9 +304,11 @@ dos sentidos van en v5 la clave clásica `SK` se borra de la memoria.
   un ML-KEM-768 nuevo: frente a un atacante cuántico la curación llega en la
   siguiente conexión.
 - "Grabar ahora, descifrar después": la raíz mezcla ML-KEM-768 (FIPS 203)
-  con X25519; lo grabado sigue cerrado salvo que se rompan los dos. Las
-  firmas siguen siendo Ed25519, como en PQXDH de Signal. Contra un atacante
-  cuántico activo solo está la cadena de arriba, desde la segunda conexión.
+  con X25519; lo grabado sigue cerrado salvo que se rompan los dos.
+- Atacante cuántico activo: las firmas del saludo siguen siendo Ed25519, como
+  en PQXDH de Signal, pero la clave ML-DSA-65 del QR autentica cada conexión
+  con los contactos que la tienen. Con los de un QR anterior solo está la
+  cadena de arriba, desde la segunda conexión.
 
 **Qué no consigue.**
 - Desde 0.1.50, si los dos teléfonos lo soportan, la cabecera v5 (clave de
@@ -287,9 +328,10 @@ dos sentidos van en v5 la clave clásica `SK` se borra de la memoria.
   - su ensamblador AArch64, el que usan los teléfonos arm64, está demostrado
     correcto y de tiempo constante con HOL-Light.
 
-  Antes de usarlo, NIDO comprueba que da exactamente los mismos bytes que
-  `@noble/post-quantum` 0.7.1, que queda solo como respaldo (JavaScript
-  puro, sin tiempo constante y sin auditoría independiente). El propio v5
+  Antes de usarlo, NIDO le hace una prueba con respuestas conocidas en el
+  propio teléfono, y la CI lo compara byte a byte con `@noble/post-quantum`
+  0.7.1 en x86-64 y arm64. Este queda solo como respaldo (JavaScript puro,
+  sin tiempo constante y sin auditoría independiente). El propio v5
   de NIDO tuvo una revisión independiente hecha por otro agente de IA, no
   una auditoría profesional.
 - v5 todavía no se ha probado en dos teléfonos físicos. Viene activado

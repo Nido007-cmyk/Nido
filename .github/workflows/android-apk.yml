@@ -318,15 +318,16 @@ jobs:
           fi
           python3 scripts/check-permission-census.py manifest.txt --github
 
-      - name: Native ML-KEM in the APK
+      - name: Native ML-KEM and ML-DSA in the APK
         # 0.1.51: el APK tiene que llevar mlkem-native (libnidomlkem.so) para
-        # cada ABI; si falta en arm64-v8a, la compilación falla.
+        # cada ABI; si falta en arm64-v8a, la compilación falla. Lo mismo con
+        # mldsa-native (libnidomldsa.so), que firma la identidad poscuántica.
         shell: bash
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
-          LIBS=$(unzip -l "$APK" | awk '{print $4}' | grep 'libnidomlkem\.so$' || true)
-          echo "::notice title=ML-KEM nativo en el APK::$(echo $LIBS | tr ' ' ',')"
-          echo "$LIBS" | grep -q '^lib/arm64-v8a/libnidomlkem\.so$'
+          LIBS=$(unzip -l "$APK" | awk '{print $4}' | grep -E 'libnido(mlkem|mldsa)\.so$' || true)
+          echo "::notice title=ML-KEM y ML-DSA nativos en el APK::$(echo $LIBS | tr ' ' ',')"
+          for lib in mlkem mldsa; do echo "$LIBS" | grep -q "^lib/arm64-v8a/libnido$lib\.so$"; done
 
       - name: Recortes de APK en el listado (P-04/P-05) y pareja Hexagon dentro (VEL-5)
         # P-resto (auditoría de rendimiento 2026-11-01) + VEL-5

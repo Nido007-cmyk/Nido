@@ -260,7 +260,7 @@ Let L be the side with the lower identity key and H the higher one.
 - L (if v5 is on) puts an offer in it: a fresh X25519 ratchet key `dh_L` and
   a fresh ML-KEM-768 public key `ek`.
 - H (if v5 is on) puts `r5cap: 1` in its own confirm.
-- All `session_confirm` frames are padded to the same 4 KB, so their size
+- All `session_confirm` frames are padded to the same 12 KB, so their size
   does not reveal whether an offer is inside. Their position still does
   (it is L's first session frame).
 - Because the offer travels inside a frame authenticated with `SK`, an
@@ -280,11 +280,48 @@ does not break the chain. The keys live in the encrypted database.
   as a contact, but does not have this key, which came out of ML-KEM-768. The
   connection does not match and NIDO shows it, and the contact stops being
   verified (`formal/nido_v5_chain.pv`).
-- Limits: the first connection with a contact has nothing to compare; a
+- Limits: the first connection with a contact has nothing to compare (the
+  post-quantum key in the QR, below, covers that one); a
   mismatch warns but does not cut the chat, because reinstalling, restoring a
   backup or deleting the contact also cause it; and comparing the fingerprint
   again does not detect that attacker, who has the same public keys. Someone
   who steals the unlocked phone's database has the chain too.
+
+**Post-quantum key in the QR (2026-12-21).** Each NIDO has a second identity
+key, ML-DSA-65 (FIPS 204), from its own random 32-byte seed in the Android
+Keystore. It is not derived from the X25519 or Ed25519 keys. The pairing QR
+carries `"pq":"mldsa65:<hex>"`, the first 32 bytes of
+`SHA-512("nido-pq-identity|mldsa65|" ‖ public key)`. The hash covers the whole
+key and the algorithm name; an unknown algorithm or a malformed value rejects
+the whole QR. On every connection:
+- L adds its public key and a signature to its offer. The signature covers the
+  roles, both identities, a value derived from `SK`, `dh_L`, `ek`, and the
+  offer's options.
+- H checks it against the QR **before** encapsulating. H then puts its own key
+  and signature (over all of that plus `ct` and its ratchet key) at the start
+  of the plaintext of its first v5 frame (`flags & 2`).
+- **It fails closed.** If the QR had the key and the proof is missing or
+  wrong, there is no session: the route is cut, the chat says so and messages
+  stay queued. There is no fallback to classical mode, not even when the
+  contact says it has v5 off, because that statement is only classically
+  signed. For these contacts v5 is always on.
+- What it gives: someone who breaks X25519 **and** Ed25519 cannot pose as the
+  contact or read messages, from the first connection on
+  (`formal/nido_v5_pqid.pv`, where that attacker also picks both session keys
+  and is a contact of both sides).
+- Contacts paired with an older QR work as before, with the key chain. Scanning
+  each other's code again adds the key; an older code never removes it, and a
+  different key for the same contact is refused like a changed signature key.
+- Limits: the QR must reach the other phone unchanged. Scanned in person, it
+  does; sent through another app, whoever can alter that channel can alter
+  the key, and the fingerprint you read aloud covers the classical keys only.
+  Someone who steals the unlocked phone's keys can sign as its owner.
+- The ML-DSA code is mldsa-native v2.1.0, from the same project as
+  mlkem-native and with the same kind of proofs (below). Only the 32-byte
+  seed crosses between JavaScript and the native code; the expanded secret
+  key lives and is wiped in C. Before using it, NIDO runs a known-answer
+  test; if it fails, or the build has no native code, it signs with
+  `@noble/post-quantum`.
 
 **Start (as Signal's RatchetInitAlice/Bob).** H encapsulates to `ek` →
 `(ct, ss)`, derives
@@ -304,6 +341,7 @@ then erases the keys it retired — when the message authenticates; a forged
 frame changes nothing.
 
 **Frame.** `0x05 ‖ flags ‖ dh(32) ‖ pn ‖ n ‖ [ct(1088)] ‖ nonce(24) ‖ secretbox`.
+`flags`: 1 = carries `ct`; 2 = the plaintext starts with H's ML-DSA proof.
 The header is bound to the message by deriving the encryption key as
 `HKDF(salt=mk, ikm=header, "nido-v5-msg")`: one changed bit gives another key.
 After the first v5 frame from the peer, classical frames are refused, and
@@ -333,8 +371,10 @@ frame goes inside a second box:
   next connection.
 - "Harvest now, decrypt later": the root mixes ML-KEM-768 (FIPS 203) with
   X25519, so recorded traffic stays closed unless both are broken.
-  Signatures stay Ed25519, as in Signal's PQXDH. Against an active quantum
-  attacker there is only the key chain above, from the second connection on.
+- Active quantum attacker: the handshake signatures stay Ed25519, as in
+  Signal's PQXDH, but the ML-DSA-65 key in the QR authenticates every
+  connection with contacts that have it. With contacts from an older QR there
+  is only the key chain above, from the second connection on.
 
 **What it does not.**
 - With a phone older than 0.1.50, the v5 header (ratchet key, counters)
@@ -346,10 +386,10 @@ frame goes inside a second box:
 - Since 0.1.51 ML-KEM runs natively with mlkem-native v2.0.0 (the
   implementation used by AWS-LC and libOQS: its C code is proven memory-safe
   with CBMC, and its AArch64 assembly, used on arm64 phones, is proven
-  correct and constant-time with HOL-Light). Before using it, NIDO checks
-  that it gives exactly the same bytes as `@noble/post-quantum` 0.7.1 (pure
-  JavaScript, not constant-time, not independently audited), which stays
-  only as a fallback. Known limit: on the way between JavaScript and the
+  correct and constant-time with HOL-Light). Before using it, NIDO runs a
+  known-answer test on the phone; CI compares it with `@noble/post-quantum`
+  0.7.1, byte by byte, on x86-64 and arm64. That one (pure JavaScript, not
+  constant-time, not independently audited) stays only as a fallback. Known limit: on the way between JavaScript and the
   native code, the ML-KEM secret key and shared secret travel as text
   (hex), which cannot be wiped from memory until the garbage collector
   frees it. NIDO's v5 itself has had independent reviews by other AI

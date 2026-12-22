@@ -198,13 +198,17 @@ Identifiers (T-01…) link to SECURITY_ROADMAP.md.
 - **Asset:** long-term confidentiality of conversations captured today.
 - **Capability:** capture Bluetooth traffic today; cryptographically relevant quantum computer
   in the future.
-- **Attack:** retroactively decrypt X25519 sessions.
-- **Current mitigation:** none specific (X25519 is vulnerable to HNDL in theory).
+- **Attack:** retroactively decrypt X25519 sessions, or pose as a contact by forging
+  Ed25519 signatures.
+- **Current mitigation:** protocol v5 mixes ML-KEM-768 into every connection between two
+  NIDOs that support it, so recorded traffic does not open by breaking X25519 alone. For
+  impersonation: the ML-DSA-65 key in the pairing QR, and the key chain between
+  connections for contacts paired with an older QR (HANDSHAKE_THREAT_MODEL.md).
 - **Honest context:** the HNDL model is weaker over Bluetooth than over the Internet (it requires
   physical proximity during the session to harvest). It's not the priority threat vs
   T-01/T-02/T-03.
-- **Planned mitigation:** X-1 (X25519+ML-KEM-768 hybrid, activation conditioned on an
-  audited implementation); crypto-agility from now (version + suite in the wire).
+- **What remains:** a contact on an old version falls back to the classical mode; NIDO's
+  protocol has had no professional audit.
 - **Residual risk:** MEDIUM (accepted and documented; "quantum-proof" is not promised).
 
 ## T-15. Forensic extraction (lab)
