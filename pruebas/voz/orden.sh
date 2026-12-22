@@ -1,4 +1,4 @@
-# v23-080906
+# v24-081040
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -184,21 +184,50 @@ class Escucha:
 def volumen(f):
     o=subprocess.run(['ffmpeg','-i',f,'-af','volumedetect','-f','null','-'],capture_output=True,text=True).stderr
     m=re.search(r'max_volume: (\S+) dB',o); return m[1] if m else '?'
+def _emu():
+    """El servicio del emulador, con su ficha de acceso."""
+    import grpc; sys.path.insert(0,'/tmp/pb')
+    import emulator_controller_pb2 as pb, emulator_controller_pb2_grpc as rpc
+    d=subprocess.run(['adb','emu','avd','discoverypath'],capture_output=True,text=True).stdout.splitlines()[0]
+    ini=dict(l.strip().split('=',1) for l in open(d) if '=' in l)
+    canal=grpc.insecure_channel('localhost:'+ini.get('grpc.port','8554')); tok=ini.get('grpc.token')
+    return pb,rpc.EmulatorControllerStub(canal),([('authorization','Bearer '+tok)] if tok else [])
+def al_micro(f,cola=.6):
+    """Mete un WAV en el micrófono de la tablet, a su velocidad."""
+    pb,st,meta=_emu(); rate=16000; n=rate//50*2
+    raw=subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar',str(rate),'-f','s16le','-'],capture_output=True).stdout+b'\0'*int(rate*2*cola)
+    def trozos():
+        fmt=pb.AudioFormat(samplingRate=rate,channels=pb.AudioFormat.Mono,format=pb.AudioFormat.AUD_FMT_S16); t0=time.time()
+        for i in range(0,len(raw),n):
+            yield pb.AudioPacket(format=fmt,timestamp=int(i/2/rate*1e6),audio=raw[i:i+n])
+            d=t0+(i+n)/2/rate-time.time()-.1
+            if d>0: time.sleep(d)
+    st.injectAudio(trozos(),metadata=meta)
 PYLIB
 cat > /tmp/foto.sh <<'FS'
 adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+R=lambda c,t=120: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+print(R('pip install -q --break-system-packages grpcio grpcio-tools 2>&1 | tail -1'))
+print(R('mkdir -p /tmp/pb && cd /tmp/pb && P=$ANDROID_HOME/emulator/lib && python3 -m grpc_tools.protoc -I$P --python_out=. --grpc_python_out=. $P/emulator_controller.proto && ls /tmp/pb'))
+print('grpc',R('adb emu avd grpc')); d=R('adb emu avd discoverypath').splitlines()[0]; print(d); print(R(f'cut -c1-60 {d}'))
 f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav')
+R('adb root'); time.sleep(2); R('adb wait-for-device')
 N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']) if N else (158,1670); R('adb logcat -c')
-sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.2); subprocess.run(['paplay','--device=voz',f]); time.sleep(.3); sh('input','tap',str(b[0]),str(b[1])); time.sleep(1)
-print(R("adb logcat -d -v time | grep -iE 'ranchu|audiorecord|AudioFlinger|audio_hw|APM_|AudioPolicy|record' | grep -viE 'AiAi|MediaSession|AconfigFlags' | tail -30 | cut -c1-230"))
-print(R("adb shell 'dumpsys media.audio_flinger | grep -iE \"input|record|mic|silenc\" | head -40'"))
-print(R("adb shell 'dumpsys audio | grep -iE \"micro|silenced|recording\" | head -20'"))
-print(R('ls ~/.android/avd/running/ 2>/dev/null; cat ~/.android/avd/running/*.ini 2>/dev/null | cut -c1-120; ls $ANDROID_HOME/emulator/lib/*.proto; python3 -c "import grpc; print(grpc.__version__)"; pip download grpcio-tools 2>&1 | tail -1'))
+sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.2)
+try: al_micro(f); print('metido')
+except Exception as e: print('fallo',repr(e)[:600])
+R("adb shell 'cp /data/data/team.nido.app/cache/dictation-*.wav /sdcard/copia.wav'"); R('rm -f /tmp/copia.wav; adb pull /sdcard/copia.wav /tmp/copia.wav')
+sh('input','tap',str(b[0]),str(b[1])); t0=time.time(); r=''
+R('ffmpeg -y -v error -f s16le -ar 16000 -ac 1 -i /tmp/copia.wav /tmp/copia2.wav'); print('lo grabado', volumen('/tmp/copia2.wav'), dura('/tmp/copia2.wav'), transcribe('/tmp/copia2.wav'))
+while time.time()-t0<90:
+    c=caja(); r=c['t'] if c else ''
+    if r and not r.startswith(('Pregunta','Ask','Pergunte')): break
+    time.sleep(.4)
+print('NIDO escribió a los',round(time.time()-t0,1),repr(r)); foto('dictado')
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 80 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v23-080906')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 230 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v24-081040')" 2>&1 | tail -3
