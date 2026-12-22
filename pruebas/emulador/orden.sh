@@ -1,4 +1,4 @@
-# g2-053909
+# g3-054314
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -71,6 +71,10 @@ def di(s,tope=170,muestra=True,ancho=420,n=8):
     if not escribe(s): print('▶',s,'  SIN CAJA:',textos()[:5]); return []
     if not toca('Enviar mensaje',espera=.6,calla=True) and not toca('Enviar como emergencia',espera=.6,calla=True): print('  sin botón de enviar'); return []
     d,seg=espera_respuesta(tope)
+    if dialogo(d):
+        r=[x['t'].replace('\n',' / ') for x in d if x['t'].strip()]; r=r[-9:]
+        if muestra: print(f'▶ {s}  [{seg:.0f} s]  DIÁLOGO:',r)
+        return r
     if teclado(): sh('input','keyevent','111'); time.sleep(.8); d=dump()
     K=[k for k,x in enumerate(d) if norm(x['t']) and norm(s)[:40]==norm(x['t'])[:40]]; i=K[-1] if K else -1; r=[]
     for x in d[i+1:]:
@@ -80,6 +84,9 @@ def di(s,tope=170,muestra=True,ancho=420,n=8):
     if muestra:
         print(f'▶ {s}  [{seg:.0f} s]'+('' if K else '  (pregunta fuera de la vista)')); [print('    ',q[:ancho]) for q in r[:n]]
     return r
+def dialogo(d):
+    T=[x['t'].strip().lower() for x in d if x['c']]
+    return any(t in ('cancelar','no','ahora no','cancel','cerrar') for t in T)
 def nuevo():
     pestana('chat')
     if not toca('Nuevo chat',calla=True,espera=2): print('  (sin Nuevo chat)')
@@ -119,11 +126,19 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 nuevo()
-for q in ['recuerdame llamar a mama manana a las 5','recuerdame comprar leche en 2 horas','pon un temporizador de 2 minutos','que recordatorios tengo','guarda una nota: ideas para el cumpleanos de Ana','apunta: regar las plantas el domingo','que notas tengo','lee la nota del cumpleanos']: di(q,tope=40)
+for q,b in [('borra el recordatorio de llamar a mama',None),('borra la nota del cumpleanos',None)]:
+    r=di(q,tope=40); foto(); 
+    S=[x['t'] for x in dump() if x['c'] and x['t']]; print('   botones:',S[-3:])
+    for k in S[::-1]:
+        if re.match(r'(?i)(s[ií]|borrar|eliminar|confirmar|aceptar)',k): toca(k,espera=2); break
+    print('   después:',textos()[-7:][:3])
+for q in ['que recordatorios tengo','que notas tengo','Mi mama se llama Carmen','Como se llama mi mama?','Mi color favorito es el verde','Cual es mi color favorito?','Vivo en Valencia','Donde vivo?','Mi cumpleanos es el 5 de mayo','cuando es mi cumpleanos?','guarda a Ana como mi hermana','quien es Ana?']: di(q,tope=40)
 foto()
-for q in ['borra el recordatorio de llamar a mama']:
-    di(q,tope=40); foto(); print('  diálogo:',[x['t'] for x in dump() if x['c']][-8:])
+di('olvida mi color favorito',tope=40); foto()
+for k in [x['t'] for x in dump() if x['c'] and x['t']][::-1]:
+    if re.match(r'(?i)(s[ií]|borrar|olvidar|eliminar|confirmar|aceptar)',k): toca(k,espera=2); break
+di('cual es mi color favorito?',tope=40)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g2-053909')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g3-054314')" 2>&1 | tail -3
