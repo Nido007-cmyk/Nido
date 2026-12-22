@@ -478,7 +478,8 @@ ayudar a que siga.
 - **Tiene mapas, GPS y brújula sin conexión**: Mapa y brújula (menú lateral)
   enseña un pack de mapa que descargaste una vez, tu posición con el GPS del
   teléfono solo por satélites y el rumbo de la brújula, todo sin red. Tu
-  posición no se envía ni se guarda. Datos del mapa © colaboradores de
+  posición no se envía ni se guarda, salvo que tú se la mandes a un
+  contacto. Datos del mapa © colaboradores de
   OpenStreetMap (ODbL). Los packs aparecen en esa pantalla a medida que se
   publican ([cómo funciona](docs/es/MAPS.md)).
 - **Cinco secciones a un toque**: Chat, Emergencia, Biblioteca, NIDO y

@@ -227,12 +227,15 @@ export function MapFoot({
   here,
   lang,
   onGo,
+  onShare,
   onClear,
 }: {
   point: Place | null;
   here: GeoPoint | null;
   lang: DisplayLang;
   onGo: (place: Place) => void;
+  /** Mandárselo a un contacto, para encontrarse ahí. */
+  onShare: (place: Place) => void;
   onClear: () => void;
 }) {
   const { colors, typography } = useTheme();
@@ -257,18 +260,25 @@ export function MapFoot({
     .filter(Boolean)
     .join(" · ");
   return (
-    <View style={styles.foot} testID="map-foot">
-      <PlaceIcon place={point} />
-      <View style={styles.rowText} accessibilityLiveRegion="polite">
-        <Text style={styles.name} numberOfLines={2}>{title}</Text>
-        {detail ? <Text style={styles.muted}>{detail}</Text> : null}
+    <View style={styles.footPoint} testID="map-foot">
+      <View style={styles.footRow}>
+        <PlaceIcon place={point} />
+        <View style={styles.rowText} accessibilityLiveRegion="polite">
+          <Text style={styles.name} numberOfLines={2}>{title}</Text>
+          {detail ? <Text style={styles.muted}>{detail}</Text> : null}
+        </View>
+        <Pressable onPress={onClear} style={styles.clear} accessibilityRole="button" accessibilityLabel={t("mapScreen.map.clearPoint")}>
+          <Text style={styles.clearText}>✕</Text>
+        </Pressable>
       </View>
-      <Pressable onPress={() => onGo(point)} style={styles.go} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.map.goHere")}: ${title}`}>
-        <Text style={styles.goText}>{t("mapScreen.map.goHere")}</Text>
-      </Pressable>
-      <Pressable onPress={onClear} style={styles.clear} accessibilityRole="button" accessibilityLabel={t("mapScreen.map.clearPoint")}>
-        <Text style={styles.clearText}>✕</Text>
-      </Pressable>
+      <View style={styles.footRow}>
+        <Pressable onPress={() => onGo(point)} style={styles.go} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.map.goHere")}: ${title}`}>
+          <Text style={styles.goText}>{t("mapScreen.map.goHere")}</Text>
+        </Pressable>
+        <Pressable onPress={() => onShare(point)} style={styles.go} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.share.button")}: ${title}`}>
+          <Text style={styles.goText}>{t("mapScreen.share.button")}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -358,6 +368,15 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderTopColor: colors.border.default,
       backgroundColor: colors.bg.cardElevated,
     },
+    footPoint: {
+      gap: calmSpacing.tight,
+      paddingHorizontal: calmSpacing.cozy,
+      paddingVertical: calmSpacing.tight,
+      borderTopWidth: 1,
+      borderTopColor: colors.border.default,
+      backgroundColor: colors.bg.cardElevated,
+    },
+    footRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
     clear: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
     clearText: { ...typography.ui.title, color: colors.text.secondary },
   });

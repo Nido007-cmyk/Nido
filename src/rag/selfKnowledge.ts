@@ -578,8 +578,8 @@ const ANSWERS: AnswerTable = {
       "• Map and compass: an offline map of your area that you download once, " +
       "with your GPS position, the nearest places of help with their distance " +
       "and direction, and a guide with a compass arrow (and street-by-street " +
-      "turns when the map brings the street network). Your position is never " +
-      "sent or saved.\n" +
+      "turns when the map brings the street network). Your position is not " +
+      "sent or saved, unless you send it to a contact yourself.\n" +
       "• Voice: I can read answers aloud with a natural voice (Kokoro), keep a " +
       "hands-free conversation going in conversation mode, and take what you " +
       "say by voice dictation instead of typing.\n" +
@@ -611,7 +611,8 @@ const ANSWERS: AnswerTable = {
       "• Mapa y brújula: un mapa sin conexión de tu zona que descargas una vez, " +
       "con tu posición del GPS, los lugares de ayuda más cercanos con su distancia " +
       "y su dirección, y una guía con flecha de brújula (y giros calle a calle " +
-      "cuando el mapa trae la red de calles). Tu posición no se envía ni se guarda.\n" +
+      "cuando el mapa trae la red de calles). Tu posición no se envía ni se guarda, " +
+      "salvo que tú se la mandes a un contacto.\n" +
       "• Voz: puedo leer las respuestas en voz alta con una voz natural (Kokoro), " +
       "mantener una conversación manos libres en el modo conversación y recoger " +
       "lo que digas por dictado de voz en vez de escribir.\n" +
@@ -643,7 +644,8 @@ const ANSWERS: AnswerTable = {
       "• Mapa e bússola: um mapa offline da sua região que você baixa uma vez, " +
       "com a sua posição do GPS, os lugares de ajuda mais próximos com a distância " +
       "e a direção deles, e um guia com seta de bússola (e viradas rua a rua " +
-      "quando o mapa traz a rede de ruas). Sua posição nunca é enviada nem guardada.\n" +
+      "quando o mapa traz a rede de ruas). Sua posição não é enviada nem guardada, " +
+      "a menos que você mesmo a envie para um contato.\n" +
       "• Voz: posso ler as respostas em voz alta com uma voz natural (Kokoro), " +
       "manter uma conversa mãos-livres no modo conversa e receber o que você " +
       "diz por ditado de voz em vez de digitar.\n" +

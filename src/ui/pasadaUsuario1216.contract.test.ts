@@ -37,10 +37,24 @@ describe("modo conversación en la pantalla del chat", () => {
   });
 
   it("los ganchos nuevos van antes de cualquier retorno temprano de la pantalla", () => {
-    const firstEarlyReturn = chat.indexOf("  if (showMap) {");
+    const firstEarlyReturn = chat.indexOf("  if (deviceEvalRequest) {");
     expect(firstEarlyReturn).toBeGreaterThan(0);
     expect(chat.indexOf("const chatOnScreen =")).toBeLessThan(firstEarlyReturn);
     expect(chat.indexOf("const handsFreeDraftRef")).toBeLessThan(firstEarlyReturn);
+  });
+});
+
+describe("el punto que llega en un mensaje", () => {
+  it("abre el mapa sin desmontar la conversación, y nada lo deja puesto para la próxima vez", () => {
+    const nido = chat.slice(chat.indexOf("  if (showNido) {"), chat.indexOf('  if (activeTab === "emergency") {'));
+    expect(nido).toContain("<View style={map ? styles.hidden : styles.flex}>");
+    expect(nido.indexOf("<NidoScreen")).toBeLessThan(nido.indexOf("{map}"));
+    expect(nido).toContain("onOpenMap={openPointOnMap}");
+    // El punto y el mapa abierto son un solo estado: cerrarlo por cualquier
+    // camino (Hecho, Atrás o las pestañas) se lleva también el punto.
+    expect(chat).toContain("const openPointOnMap = useStable((at: Place) => setOpenMap({ at }))");
+    expect(chat).toContain("onPress: () => setOpenMap({ at: null })");
+    expect(chat.match(/setOpenMap\(null\)/g)).toHaveLength(3);
   });
 });
 

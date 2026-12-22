@@ -62,6 +62,9 @@ import {
 /** BUG-6-2026-10-07: extraer MAC de alias "nombre (MAC)" para deduplicar. */
 import { extractLanAddress, extractMac, loadNidoP2PBindings } from "../p2p/nativeTransport";
 import { describeP2PError, describeP2PInfo } from "../p2p/p2pErrorText";
+import { meetingPointIn } from "../p2p/meetingPoint";
+import { formatDecimal } from "../maps/coords";
+import type { Place } from "../maps/places";
 import { useSecureScreen } from "./useSecureScreen";
 import { useReadingGutter } from "./useReadingGutter";
 import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS, OUT_STATUS_ICON } from "./nido/nidoScreenModel";
@@ -79,9 +82,12 @@ import { renderLinkTab } from "./nido/LinkTab";
 
 export function NidoScreen({
   onClose,
+  onOpenMap,
   panicSlot,
 }: {
   onClose: () => void;
+  /** Un mensaje trae un punto del mapa: abrirlo ahí. */
+  onOpenMap?: (place: Place) => void;
   /** 0.1.46: botón de pánico (solo si el usuario lo activó). */
   panicSlot?: React.ReactNode;
 }) {
@@ -1241,6 +1247,8 @@ export function NidoScreen({
     // N6 §10: icono del estado saliente junto a su palabra (solo
     // 'delivered' lleva el check).
     const statusIcon = out && item.status in OUT_STATUS_ICON ? OUT_STATUS_ICON[item.status as OutStatus] : null;
+    // Un punto de encuentro (meetingPoint.ts): la frase y un botón, en vez del enlace.
+    const point = meetingPointIn(item.text);
     // DELETE-MSG 2026-10-07: long-press sobre la burbuja para borrar (solo local).
     return (
       <Pressable accessibilityRole="button"
@@ -1255,7 +1263,22 @@ export function NidoScreen({
         delayLongPress={500}
         style={[styles.bubble, out ? styles.bubbleOut : styles.bubbleIn]}
       >
-        <Text style={[styles.bubbleText, out && styles.bubbleTextOut]}>{item.text}</Text>
+        <Text style={[styles.bubbleText, out && styles.bubbleTextOut]}>
+          {point ? point.note || point.name || formatDecimal(point.lat, point.lon) : item.text}
+        </Text>
+        {point && onOpenMap ? (
+          <Pressable
+            onPress={() => {
+              impact(ImpactFeedbackStyle.Light);
+              onOpenMap({ kind: "pin", name: point.name || t("mapScreen.share.point"), lat: point.lat, lon: point.lon });
+            }}
+            style={styles.mapAction}
+            accessibilityRole="button"
+            accessibilityLabel={t("mapScreen.share.open")}
+          >
+            <Text style={styles.retryActionText}>{t("mapScreen.share.open")}</Text>
+          </Pressable>
+        ) : null}
         <View style={styles.bubbleMetaRow}>
           <Text style={[styles.bubbleMeta, out && styles.bubbleMetaOut]}>
             {fmtTime(item.ts, displayLang(i18n.language))}
@@ -1286,7 +1309,7 @@ export function NidoScreen({
         ) : null}
       </Pressable>
     );
-  }, [t, outStatusSuffix, handleRetry, handleDeleteMessage, viaFriends, colors]);
+  }, [t, outStatusSuffix, handleRetry, handleDeleteMessage, viaFriends, colors, onOpenMap]);
 
   // ── F-2: recovery honesto de identidad P2P ─────────────────────────
   // Doble confirmación explícita con showSecureAlert (misma ceremonia que

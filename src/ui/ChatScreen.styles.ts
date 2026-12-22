@@ -29,6 +29,10 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   flex: {
     flex: 1,
   },
+  // Montada sin verse: la conversación de NIDO mientras su punto está en el mapa.
+  hidden: {
+    display: "none",
+  },
   deepResearchBanner: {
     paddingHorizontal: spacing.md,
     paddingVertical: 5,

@@ -42,6 +42,13 @@ All notable changes to NIDO are recorded here. Versions follow
   map screen: type a place or a street, or tap a kind of place and see
   the nearest ones. You can also tap the map itself; under it you see
   what you touched and **Go here**.
+- **Meet at the same place.** Tap a point on the map, or use the one you
+  are going to, and **Share** it with a contact over NIDO, encrypted and
+  with no internet. If they have that map, a button in the message opens
+  the point there and their phone works out its own route. Your location
+  is not sent, unless you choose **Send my location**: that sends where
+  you are at that moment, with the time, once. A phone with an older
+  version shows the text and the coordinates, without the button.
 - **See a route without being there.** If you are outside the open map,
   or the GPS has not found you yet, tap a starting point and NIDO shows
   the route from there. **See the steps** lists every turn.

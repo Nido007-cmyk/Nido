@@ -92,7 +92,7 @@ export interface TileMapViewProps {
   marked?: GeoPoint | null;
   /** La salida elegida a mano, cuando no se sale de la posición del GPS. */
   start?: GeoPoint | null;
-  /** Cada cambio encuadra la salida y el destino (o solo el destino). */
+  /** Cada cambio encuadra la salida y el destino (o solo el destino), o el punto tocado. */
   focusSignal?: number;
   /** La ruta por calles (en lugar de la línea recta), entera. */
   route?: ReadonlyArray<GeoPoint> | null;
@@ -468,12 +468,15 @@ function TileMapViewBase({
   // «Ir» a un lugar: se encuadran la salida (la elegida, o tu posición) y
   // el lugar; sin salida dentro del mapa, solo el lugar.
   useEffect(() => {
-    if (focusSignal === 0 || !target) return;
+    const to = target ?? marked;
+    if (focusSignal === 0 || !to) return;
+    // Lo pedido manda: el primer fijo del GPS no se lleva el mapa a otra parte.
+    centeredOnce.current = true;
     const from = start ?? (fix && fixInside ? { lat: fix.latitude, lon: fix.longitude } : null);
     const base = Math.min(meta.maxZoom + 1, 17);
-    const zoom = zoomToFit({ lat: target.lat, lon: target.lon }, from, sizeRef.current.width, sizeRef.current.height, base);
-    const lat = from ? (from.lat + target.lat) / 2 : target.lat;
-    const lon = from ? (from.lon + target.lon) / 2 : target.lon;
+    const zoom = zoomToFit({ lat: to.lat, lon: to.lon }, from, sizeRef.current.width, sizeRef.current.height, base);
+    const lat = from ? (from.lat + to.lat) / 2 : to.lat;
+    const lon = from ? (from.lon + to.lon) / 2 : to.lon;
     setView(settleRef.current({ lon, lat, zoom }));
     // Solo al pedirlo: la posición se lee en ese momento.
     // eslint-disable-next-line react-hooks/exhaustive-deps

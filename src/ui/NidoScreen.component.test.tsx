@@ -17,7 +17,7 @@
 // «chats» activa, estado vacío sin contactos, el botón de cierre y
 // la lista con un contacto. Los flujos P2P (emparejar, enviar,
 // negociar) viven en los tests de src/p2p/ y no se duplican aquí.
-import { jest, describe, it, expect, beforeEach } from "@jest/globals";
+import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
@@ -80,16 +80,18 @@ const mockMessenger = {
   sessionUsesV5: jest.fn(() => false),
   sessionV5Warning: jest.fn(async () => false),
   chainAlert: jest.fn(async () => false),
+  getDisappearingTimer: jest.fn(async () => 0),
 };
 jest.mock("../services/nidoMessenger", () => ({
   getSharedNidoMessenger: () => mockMessenger,
 }));
 
 let mockContacts: any[] = [];
+let mockConversation: any[] = [];
 jest.mock("../p2p/store", () => ({
   listContacts: async () => mockContacts,
   findContactRowAny: async () => null,
-  getConversation: async () => [],
+  getConversation: async () => mockConversation,
   deleteMessage: async () => {},
   setContactBlocked: async () => true,
   savePeerReport: async () => {},
@@ -226,6 +228,34 @@ describe("NidoScreen · red de montaje (m-95)", () => {
   });
 });
 
+
+describe("NidoScreen · un punto de encuentro en un mensaje (2026-12-21)", () => {
+  const geo = "geo:32.240500,-110.945900?q=32.240500,-110.945900(Banner)";
+  const message = (id: string, text: string) => ({ id, dir: "in", peerPk: "aabbcc", type: "chat", text, status: "read", ts: 1 });
+  beforeEach(() => {
+    mockContacts = [{ pkHex: "aabbcc", name: "Ana", verified: true }];
+    mockTermsAccepted = true;
+    jest.clearAllMocks();
+  });
+  afterEach(() => {
+    mockConversation = [];
+  });
+
+  it("enseña la frase y un botón que abre el mapa en ese punto; el enlace no se ve", async () => {
+    mockConversation = [message("1", `Nos vemos aquí: Banner\n${geo}`), message("2", "geo:95,0 no es un sitio")];
+    const onOpenMap = jest.fn();
+    await render(<NidoScreen onClose={() => {}} onOpenMap={onOpenMap} />);
+    await fireEvent.press(await screen.findByLabelText(/Ana, nido\.offline/));
+    expect(await screen.findByText("Nos vemos aquí: Banner")).toBeTruthy();
+    expect(screen.queryByText(/geo:32/)).toBeNull();
+    // Un punto imposible se queda en texto, sin botón.
+    expect(screen.getByText("geo:95,0 no es un sitio")).toBeTruthy();
+    const open = screen.getAllByLabelText("mapScreen.share.open");
+    expect(open).toHaveLength(1);
+    await fireEvent.press(open[0]);
+    expect(onOpenMap).toHaveBeenCalledWith({ kind: "pin", name: "Banner", lat: 32.2405, lon: -110.9459 });
+  });
+});
 
 describe("NidoScreen · fila del contacto emparejado (defecto UI 0.1.147)", () => {
   beforeEach(() => {

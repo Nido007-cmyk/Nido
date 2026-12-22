@@ -139,7 +139,7 @@ jest.mock("../maps/mbtiles", () => ({
 const mockCatalog: Array<Record<string, unknown>> = [];
 jest.mock("../maps/mapPacks", () => ({
   mapPacks: () => mockCatalog,
-  packCovers: () => false,
+  packCovers: (p: { covers?: boolean }) => p.covers === true,
   rankMapPacks: (c: unknown) => c,
 }));
 
@@ -154,6 +154,13 @@ jest.mock("./maps/TileMapView", () => ({
   },
 }));
 jest.mock("./maps/CompassRose", () => ({ CompassRose: () => null }));
+const mockShare = { what: null as unknown };
+jest.mock("./maps/SharePoint", () => ({
+  SharePoint: ({ what }: { what: unknown }) => {
+    mockShare.what = what;
+    return null;
+  },
+}));
 const mockNav = { calls: [] as unknown[][] };
 jest.mock("./maps/useNavigation", () => ({
   // El doble del hook; las funciones puras del módulo (fixIsStale,
@@ -212,6 +219,7 @@ beforeEach(() => {
   mockGeo.fixLive = false;
   mockHeading.value = null;
   mockNav.calls = [];
+  mockShare.what = null;
 });
 
 describe("MapScreen · G-M5", () => {
@@ -564,6 +572,56 @@ describe("MapScreen · ir a un sitio, sin trabas (2026-12-21)", () => {
     }
     expect(mockMap.paints).toBe(settled);
     expect(screen.getByText(/mapScreen\.compass\.heading:\{"degrees":330/)).toBeTruthy();
+  });
+
+  it("compartir: el punto tocado, el destino de la guía, o dónde estoy, y esto solo con la posición viva", async () => {
+    mockGeo.fix = { latitude: 32.23, longitude: -110.96, accuracyM: 6.4, live: true };
+    mockGeo.fixLive = true;
+    await open();
+    await tapMap({});
+    await press("mapScreen.share.button: Banner");
+    expect(mockShare.what).toEqual({ place: hospital });
+    await press("mapScreen.share.mine");
+    expect(mockShare.what).toEqual({ place: { kind: "pin", name: "", lat: 32.23, lon: -110.96 }, mine: { accuracyM: 6.4, live: true } });
+    await press("mapScreen.map.goHere: Banner");
+    await press("mapScreen.share.button");
+    expect(mockShare.what).toEqual({ place: hospital });
+  });
+
+  it("con la posición de hace un rato no se ofrece mandarla", async () => {
+    mockGeo.fix = { latitude: 32.23, longitude: -110.96, accuracyM: 6, live: false };
+    await open();
+    expect(screen.getByLabelText("mapScreen.action.copy")).toBeTruthy();
+    expect(screen.queryByLabelText("mapScreen.share.mine")).toBeNull();
+  });
+
+  describe("abrir el punto de un mensaje", () => {
+    const point = { kind: "pin", name: "La plaza", lat: 32.3, lon: -110.8 };
+    const other = { ...asset("pack-b", "Pack B"), covers: true };
+    it("abre el mapa que lo cubre, lo marca y deja la decisión a la persona", async () => {
+      mockCatalog.push(asset("pack-a", "Pack A"), other);
+      mockPresent.set("pack-a", true);
+      mockPresent.set("pack-b", true);
+      for (const id of ["pack-a", "pack-b"]) mockPackDoubles.set(id, { id, meta: meta(), placesList: [] });
+      await render(<MapScreen onClose={() => {}} openAt={point} />);
+      for (let i = 0; i < 6; i++) await flush();
+      expect(mockOpenMapPack.mock.calls.at(-1)?.[0].id).toBe("pack-b");
+      expect(mockMap.props?.marked).toEqual(point);
+      expect(mockMap.props?.focusSignal).toBe(1);
+      expect(screen.queryByTestId("map-navigation")).toBeNull();
+      expect(screen.getByLabelText("mapScreen.map.goHere: La plaza")).toBeTruthy();
+    });
+    it("si ese mapa no está bajado, o no existe, lo dice", async () => {
+      mockCatalog.push(other);
+      const ui = await render(<MapScreen onClose={() => {}} openAt={point} />);
+      await flush();
+      expect(screen.getByText('mapScreen.share.otherMap:{"map":"Pack B"}')).toBeTruthy();
+      await ui.unmount();
+      mockCatalog.length = 0;
+      await render(<MapScreen onClose={() => {}} openAt={point} />);
+      await flush();
+      expect(screen.getByText(/^mapScreen\.share\.noMap/)).toBeTruthy();
+    });
   });
 
   it("la red de calles se monta al tocar el campo, y una vez abierta se le pregunta a ella", async () => {

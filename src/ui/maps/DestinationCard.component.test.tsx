@@ -182,17 +182,20 @@ describe("MapFoot: el pie del mapa", () => {
   it("sin nada tocado dice qué hacer; con un punto, qué es, a cuánto está y «Ir aquí»", async () => {
     const onGo = jest.fn();
     const onClear = jest.fn();
-    const r = await render(<MapFoot point={null} here={here} lang="es" onGo={onGo} onClear={onClear} />);
+    const onShare = jest.fn();
+    const r = await render(<MapFoot point={null} here={here} lang="es" onGo={onGo} onShare={onShare} onClear={onClear} />);
     expect(screen.getByText("mapScreen.map.tapHint")).toBeTruthy();
-    await r.rerender(<MapFoot point={places[0]} here={here} lang="es" onGo={onGo} onClear={onClear} />);
+    await r.rerender(<MapFoot point={places[0]} here={here} lang="es" onGo={onGo} onShare={onShare} onClear={onClear} />);
     expect(screen.getByText("Banner")).toBeTruthy();
     expect(screen.getByText(/^mapScreen\.poi\.hospital · mapScreen\.places\.where/)).toBeTruthy();
     await tap("mapScreen.map.goHere: Banner");
     expect(onGo).toHaveBeenCalledWith(places[0]);
+    await tap("mapScreen.share.button: Banner");
+    expect(onShare).toHaveBeenCalledWith(places[0]);
     await tap("mapScreen.map.clearPoint");
     expect(onClear).toHaveBeenCalled();
     // Sin posición no se inventa una distancia.
-    await r.rerender(<MapFoot point={{ kind: "pin", name: "Punto", lat: 1, lon: 1 }} here={null} lang="es" onGo={onGo} onClear={onClear} />);
+    await r.rerender(<MapFoot point={{ kind: "pin", name: "Punto", lat: 1, lon: 1 }} here={null} lang="es" onGo={onGo} onShare={onShare} onClear={onClear} />);
     expect(screen.queryByText(/mapScreen\.places\.where/)).toBeNull();
   });
 });

@@ -2209,12 +2209,12 @@
           {
             "id": "maps",
             "title": "Mapa e bússola",
-            "what": "Um mapa da sua região que vive no telefone: você baixa uma vez e ele funciona sem conexão, com a sua posição do GPS e os lugares de ajuda marcados. Sua posição nunca é enviada nem guardada.",
+            "what": "Um mapa da sua região que vive no telefone: você baixa uma vez e ele funciona sem conexão, com a sua posição do GPS e os lugares de ajuda marcados. Sua posição não é enviada nem guardada, a menos que você mesmo a envie para um contato.",
             "steps": [
               "Abra o menu no chat e toque em «$t(chatScreen.drawerItems.map)». Se você ainda não tem nenhum mapa, o GPS e a bússola já funcionam; o mapa em si chega com um download.",
               "Mais abaixo nessa mesma tela, o cartão «$t(mapScreen.packs.title)» baixa um mapa uma única vez, com o tamanho dele. O que cobre onde você está diz isso, e um mapa baixado se abre com «$t(mapScreen.packs.use)».",
               "Se você tem o arquivo de um mapa do NIDO (por exemplo, porque baixou de uma página de downloads em outro aparelho), o mesmo cartão o adiciona com «$t(mapScreen.packs.add)»: você escolhe o arquivo e o app verifica se é um mapa assinado pelo NIDO antes de instalar; um arquivo que não é não é instalado. Se o arquivo for uma versão mais nova de um mapa que você já tem, ele o atualiza no lugar, e se você já tem essa mesma versão ele avisa.",
-              "No topo está «$t(mapScreen.search.title)»: escreva um lugar ou uma rua, ou toque em um tipo de lugar (hospital, água, farmácia…) e aparecem os mais próximos, cada um com a distância e a direção. Você também pode tocar em um ponto do mapa: logo abaixo o app diz o que é e oferece «$t(mapScreen.map.goHere)». Com «$t(mapScreen.places.go)» a navegação começa.",
+              "No topo está «$t(mapScreen.search.title)»: escreva um lugar ou uma rua, ou toque em um tipo de lugar (hospital, água, farmácia…) e aparecem os mais próximos, cada um com a distância e a direção. Você também pode tocar em um ponto do mapa: logo abaixo o app diz o que é e oferece «$t(mapScreen.map.goHere)». Com «$t(mapScreen.places.go)» a navegação começa. Para encontrar alguém, «$t(mapScreen.share.button)» envia esse ponto a um contato do NIDO, que o abre no próprio mapa se o tiver baixado.",
               "A navegação ocupa a tela: em cima, a seta da próxima virada e a que distância está; no meio, o mapa, que segue você e deixa em cinza o que você já andou; embaixo, os minutos, a distância e a hora de chegada. Escolha «$t(mapScreen.route.mode.foot)» ou «$t(mapScreen.route.mode.car)» e, se quiser, ligue «$t(mapScreen.route.voice)» para ouvir as viradas. Se você mover o mapa, «$t(mapScreen.nav.resume)» o traz de volta para você. O norte fica em cima; «$t(mapScreen.nav.headingUp)» gira o mapa para onde você está virado. A tela não se apaga enquanto você avança, e «$t(mapScreen.guide.stop)» encerra o guia.",
               "Se você está fora do mapa aberto, ou o GPS ainda não localizou você, toque no mapa em um ponto de partida: você vê a rota inteira a partir dali, e «$t(mapScreen.nav.steps)» mostra todas as viradas. Quando o mapa não traz a rede de ruas, a seta guia você em linha reta e a tela diz isso.",
               "A legenda fica na mesma tela, logo abaixo do mapa, com o botão «$t(mapScreen.legend.button)». Ela diz o que significa cada marca: o ponto azul é você e para onde está virado, o pino vermelho é o lugar para onde você vai, e cada tipo de lugar (hospital, farmácia, água…) vem com o desenho que o mapa dá a ele. Nos mapas de versões anteriores os pontos só têm cor, e o próprio cartão diz isso."
@@ -2774,10 +2774,10 @@
       "steps": "Ver os passos"
     },
     "title": "Mapa e bússola",
-    "offline": "Funciona sem internet: o mapa vem do pacote baixado e a posição, do GPS do telefone. Sua posição não é enviada nem guardada.",
+    "offline": "Funciona sem internet: o mapa vem do pacote baixado e a posição, do GPS do telefone. Sua posição não é enviada nem guardada, a menos que você mesmo a envie para um contato.",
     "status": {
       "checking": "Verificando o GPS.",
-      "needPermission": "Para mostrar você no mapa, o NIDO precisa da permissão de localização. Sua posição fica no telefone.",
+      "needPermission": "Para mostrar você no mapa, o NIDO precisa da permissão de localização. Sua posição fica no telefone, a menos que você mesmo a envie para um contato.",
       "blocked": "A permissão de localização está desativada para o NIDO. Você pode ativá-la nas configurações do app.",
       "approximateOnly": "Você permitiu só a localização aproximada. O GPS precisa da precisa para mostrar onde você está.",
       "gpsOff": "O GPS do telefone está desligado.",
@@ -3010,6 +3010,25 @@
       "title": "Para onde você quer ir?",
       "hintStreets": "Escreva o nome de um lugar ou de uma rua.",
       "loading": "Procurando nas ruas."
+    },
+    "share": {
+      "button": "Compartilhar",
+      "mine": "Enviar minha localização",
+      "title": "Para quem você quer enviar?",
+      "to": "Enviar para {{name}}",
+      "what": "A pessoa recebe este ponto pelo NIDO, criptografado e sem internet. Com o mesmo mapa baixado, o telefone dela calcula a própria rota. Sua localização não é enviada.",
+      "whatMine": "A pessoa recebe o ponto onde você está agora, uma única vez, criptografado e sem internet. Se você se mover, ele não é atualizado.",
+      "wait": "Sua posição não está atualizada. Assim que o GPS localizar você de novo, dá para enviar.",
+      "meet": "A gente se vê aqui: {{name}}",
+      "meetPin": "A gente se vê aqui",
+      "here": "Estou aqui, com margem de {{meters}} m ({{when}})",
+      "sent": "Enviado para {{name}}.",
+      "queued": "Salvo. {{name}} vai receber quando o NIDO dessa pessoa estiver por perto.",
+      "none": "Você ainda não tem contatos. Emparelhe com alguém na aba NIDO e poderá enviar pontos do mapa.",
+      "open": "Ver no mapa",
+      "point": "Ponto de encontro",
+      "otherMap": "Esse ponto está no mapa «{{map}}», que você ainda não baixou. Ele está mais abaixo, nos mapas.",
+      "noMap": "Esse ponto ({{point}}) não está em nenhum dos mapas do NIDO."
     }
   },
   "downloadingNotice": {
