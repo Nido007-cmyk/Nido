@@ -1,4 +1,4 @@
-# w7-053208
+# c1-053233
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -118,13 +118,11 @@ def sube(orden):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-t0=time.time()
-while time.time()-t0<240:
-    d=dump(); T=textos(d,hasta=1900)
-    if any(k in ' '.join(T) for k in ('Todo listo','Empezar','Comenzar')) and not any('Descargando' in x for x in T): break
-    time.sleep(3)
-print('listo en',round(time.time()-t0)); foto(); print('\n'.join(textos(hasta=1900,ancho=330)))
+sh('settings','put','global','transition_animation_scale','0'); sh('settings','put','global','animator_duration_scale','0'); sh('settings','put','global','window_animation_scale','0')
+toca('Empezar a chatear',espera=5); foto(); print('\n'.join(textos(hasta=1900,ancho=200)))
+sh('input','keyevent','3'); time.sleep(2); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4); print('--- tras salir y volver:', textos(hasta=1900)[:5])
+sh('am','force-stop','team.nido.app'); time.sleep(1); print(sh('am','start','-W','-n','team.nido.app/.MainActivity').split('\n')[4:6]); time.sleep(6); foto(); print('--- tras cerrarla del todo:', textos(hasta=1900)[:6])
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('w7-053208')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c1-053233')" 2>&1 | tail -3
