@@ -1,4 +1,4 @@
-# humes-142136
+# humes-142258
 [ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -160,9 +160,12 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 import re,unicodedata,os
-LENGUA='es'; N_P=8; ELIGE=[0, 3, 7, 12, 15, 45, 61, 68, 81, 110]; EMPIEZA=True; TOPE=1300
+LENGUA='es'; N_P=8; ELIGE=[0, 3, 7, 12, 15, 45, 61, 68, 81, 110]; EMPIEZA=False; TOPE=1300
 R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
 ULT=[0]
+def dura(f):
+    o=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout.strip(); return float(o or 0)
+print('la medición de fuera corría aquí:',R('pgrep -fa "dictation-bench|whisper-cli" | cut -c1-90; pkill -f dictation-bench; pkill whisper-cli; sleep 1; uptime; tail -4 /tmp/res2.log'))
 CACHE='/data/data/team.nido.app/cache'
 def prepara_voz(nombre,texto=None,l='es',seg=None):
     """Una voz (o silencio) en 16 kHz mono, dentro de la tablet."""
@@ -222,4 +225,4 @@ for k,(d,n,m,s) in tot.items(): print(f'DENTRO DE LA APP, {LG}, {k}: {100*d/max(
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 1420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('humes-142136')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 1420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('humes-142258')" 2>&1 | tail -3
