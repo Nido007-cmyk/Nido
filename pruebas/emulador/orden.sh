@@ -1,4 +1,4 @@
-# g5-060000
+# g5-060624
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -140,7 +140,9 @@ def si(espera=2):
     print('   (sin botón afirmativo:',[x['t'] for x in B][-4:],')'); return None
 def app(): 
     o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=.*? (\S+?)\}',o); return m[1] if m else '?'
-def vuelve(): sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(2.5)
+def vuelve():
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(2.5)
+    if busca('Continuar sin puerta'): toca('Continuar sin puerta',espera=2.5)
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
@@ -155,4 +157,4 @@ di('que tengo esta semana',tope=30); di('abre https://es.wikipedia.org',tope=30)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g5-060000')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g5-060624')" 2>&1 | tail -3
