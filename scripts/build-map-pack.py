@@ -60,10 +60,12 @@ Solo Python 3 y Pillow (fijado en CI a 13.0.0). Uso:
 from __future__ import annotations
 
 import argparse
+import gc
 import hashlib
 import io
 import json
 import math
+import multiprocessing
 import os
 import re
 import sqlite3
@@ -1250,6 +1252,24 @@ def draw_glyph(draw, glyph: str, cx: float, cy: float, r: float) -> None:
                       (cx - a * 0.65, cy + a * 0.8)], fill=W)
 
 
+class TileTexts:
+    """Los textos de un zoom, repartidos por tesela: cada una mira solo los
+    suyos, en el orden de la lista. `box_at` es dónde lleva cada texto su caja
+    (x0, y0, x1, y1 en px de mundo). Reparte de más, nunca de menos: el
+    contacto exacto lo decide render_tile."""
+
+    def __init__(self, texts: list, box_at: int):
+        self.tiles: dict = {}
+        for t in texts:
+            x0, y0, x1, y1 = t[box_at]
+            for tx in range(int((x0 - BUFFER) // TILE) - 1, int((x1 + BUFFER) // TILE) + 2):
+                for ty in range(int((y0 - BUFFER) // TILE) - 1, int((y1 + BUFFER) // TILE) + 2):
+                    self.tiles.setdefault((tx, ty), []).append(t)
+
+    def at(self, tx: int, ty: int) -> list:
+        return self.tiles.get((tx, ty), [])
+
+
 def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: list, font_path: str,
                 street_lbls: list | None = None, poi_lbls: list | None = None,
                 area_lbls: list | None = None, shield_lbls: list | None = None,
@@ -1265,6 +1285,9 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
     buf = BUFFER / (TILE * n)
     cand = idx.query(tx / n - buf, ty / n - buf, (tx + 1) / n + buf, (ty + 1) / n + buf)
     chosen = [feats[i] for i in cand]
+    by_layer: dict = {}
+    for f in chosen:
+        by_layer.setdefault(f.layer, []).append(f)
 
     img = Image.new("RGB", (size, size), LAND)
     draw = ImageDraw.Draw(img)
@@ -1279,12 +1302,13 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
         fill_areas(layer, color, only_kind=kind)
 
     def fill_areas(layer: str, color, outline=None, only_kind=None):
+        areas = [f for f in by_layer.get(layer, ()) if not tiny(f) and (only_kind is None or f.kind == only_kind)]
+        if not areas:
+            return
         mask = Image.new("L", (size, size), 0)
         md = ImageDraw.Draw(mask)
         any_drawn = False
-        for f in chosen:
-            if f.layer != layer or tiny(f) or (only_kind is not None and f.kind != only_kind):
-                continue
+        for f in areas:
             for poly in f.rings:
                 if len(poly[0]) < 3:
                     continue
@@ -1296,11 +1320,11 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
         if any_drawn:
             img.paste(color, (0, 0, size, size), mask)
             if outline:
-                for f in chosen:
-                    if f.layer == layer and not tiny(f):
-                        for poly in f.rings:
-                            if len(poly[0]) >= 3:
-                                draw.line(pts(poly[0]) + [pts(poly[0])[0]], fill=outline, width=max(1, SS))
+                for f in areas:
+                    for poly in f.rings:
+                        if len(poly[0]) >= 3:
+                            ring = pts(poly[0])
+                            draw.line(ring + [ring[0]], fill=outline, width=max(1, SS))
 
     if z >= 10:
         for lk in ("farmland", "scrub", "sand", "rock", "residential", "commercial", "retail", "industrial",
@@ -1408,6 +1432,32 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
     bio = io.BytesIO()
     out.save(bio, format="PNG", optimize=False, compress_level=9)
     return bio.getvalue()
+
+
+# Lo que hace falta para dibujar un zoom. Los procesos hijos lo heredan al
+# bifurcar, sin copiarlo ni mandarlo.
+_ZOOM: tuple = ()
+
+
+def _draw_one(at: tuple) -> bytes:
+    z, feats, idx, labels, font_path, streets, pois, areas, shields, icons = _ZOOM
+    tx, ty = at
+    return render_tile(z, tx, ty, feats, idx, labels.at(tx, ty), font_path, streets.at(tx, ty),
+                       pois.at(tx, ty), areas.at(tx, ty), shields.at(tx, ty), icons)
+
+
+def draw_tiles(cells: list, jobs: int):
+    """Las teselas de un zoom, en el orden de `cells`. Cada una depende solo de
+    los datos, así que se reparten entre los núcleos y el pack sale igual, byte
+    a byte, con uno que con ocho (lo exige check-map-pack-builder.py)."""
+    if jobs < 2 or len(cells) < 2 * jobs or "fork" not in multiprocessing.get_all_start_methods():
+        yield from map(_draw_one, cells)
+        return
+    # Fuera del recolector: si lo recorriera cada hijo, copiaría los datos enteros.
+    gc.collect()
+    gc.freeze()
+    with multiprocessing.get_context("fork").Pool(jobs) as pool:
+        yield from pool.imap(_draw_one, cells, chunksize=8)
 
 
 # ── Pack ───────────────────────────────────────────────────────────────
@@ -1622,13 +1672,15 @@ def build(args) -> dict:
         slabels += street_labels(feats, z, font_path, space, STREET_LABEL_MINOR, rep_names)
         plabels = poi_labels(feats, z, font_path, space, icons)
         x0, y0, x1, y1 = tile_range(bbox, z)
-        for tx in range(x0, x1 + 1):
-            for ty in range(y0, y1 + 1):
-                png = render_tile(z, tx, ty, feats, idx, labels, font_path, slabels, plabels, alabels, shields, icons)
-                row = (2 ** z) - 1 - ty   # TMS
-                db.execute("INSERT INTO tiles VALUES (?, ?, ?, ?)", (z, tx, row, png))
-                digest.update(f"{z}/{tx}/{ty}:".encode() + hashlib.sha256(png).digest())
-                count += 1
+        cells = [(tx, ty) for tx in range(x0, x1 + 1) for ty in range(y0, y1 + 1)]
+        global _ZOOM
+        _ZOOM = (z, feats, idx, TileTexts(labels, 4), font_path, TileTexts(slabels, 4),
+                 TileTexts(plabels, 4), TileTexts(alabels, 4), TileTexts(shields, 5), icons)
+        for (tx, ty), png in zip(cells, draw_tiles(cells, args.jobs)):
+            row = (2 ** z) - 1 - ty   # TMS
+            db.execute("INSERT INTO tiles VALUES (?, ?, ?, ?)", (z, tx, row, png))
+            digest.update(f"{z}/{tx}/{ty}:".encode() + hashlib.sha256(png).digest())
+            count += 1
         if not args.quiet:
             print(f"build-map-pack: zoom {z} listo ({count} teselas)", file=sys.stderr)
 
@@ -1702,6 +1754,7 @@ def main(argv=None) -> int:
     ap.add_argument("--font", default="", help="fuente TTF para los nombres")
     ap.add_argument("--max-tiles", type=int, default=60000)
     ap.add_argument("--summary", default="", help="escribe aquí el resumen JSON")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="procesos que dibujan a la vez")
     ap.add_argument("--quiet", action="store_true")
     # argparse toma un valor que empieza por «-» como otra opción, y toda
     # longitud oeste empieza por «-» (Tucson, toda América): «--bbox -111,…»
