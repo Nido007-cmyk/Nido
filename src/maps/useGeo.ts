@@ -80,6 +80,11 @@ async function currentPermission(): Promise<PermissionState> {
   }
 }
 
+/** El rumbo con el norte de verdad, si ya se sabe cuánto se desvía aquí la aguja. */
+function corrected(r: Pick<HeadingState, "magneticDeg" | "accuracy"> | null, declinationDeg: number): HeadingState | null {
+  return r && { ...r, trueDeg: trueHeading(r.magneticDeg, declinationDeg), declinationDeg };
+}
+
 export function useGeo(active: boolean): GeoState {
   const [permission, setPermission] = useState<PermissionState>("unknown");
   const [start, setStart] = useState<StartResult>(null);
@@ -101,6 +106,7 @@ export function useGeo(active: boolean): GeoState {
   // M-113: el último rumbo magnético ya pintado; el suelo de 0,5°
   // se mide contra él, no contra el evento anterior.
   const paintedMag = useRef<number | null>(null);
+  const lastHeading = useRef<Pick<HeadingState, "magneticDeg" | "accuracy"> | null>(null);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (s) => setForeground(s === "active"));
@@ -136,9 +142,9 @@ export function useGeo(active: boolean): GeoState {
         if (!prev || Math.abs(prev.lat - f.latitude) > 0.1 || Math.abs(prev.lon - f.longitude) > 0.1) {
           declination.current = NidoGeo.declination(f.latitude, f.longitude, f.ellipsoidAltitudeM ?? 0, f.timeMs);
           lastDeclAt.current = { lat: f.latitude, lon: f.longitude };
-          // Con el teléfono quieto el rumbo no cambia y la brújula seguía
-          // diciendo «norte magnético» aunque ya hubiera posición.
-          paintedMag.current = null;
+          // Con el teléfono quieto el sensor no avisa y la brújula seguía
+          // diciendo «norte magnético» aunque ya hubiera posición: se repinta aquí.
+          heading.set(corrected(lastHeading.current, declination.current));
         }
       }),
       NidoGeo.addGpsStatusListener(setGps),
@@ -151,7 +157,7 @@ export function useGeo(active: boolean): GeoState {
       // pantalla lo enseña como último conocido hasta que llegue otro.
       setFix((f) => (f ? { ...f, live: false } : f));
     };
-  }, [running, permission]);
+  }, [running, permission, heading]);
 
   // Brújula: no necesita permiso.
   useEffect(() => {
@@ -165,18 +171,15 @@ export function useGeo(active: boolean): GeoState {
       // ruido. El sensor y su cadencia NO se tocan.
       if (paintedMag.current !== null && Math.abs(signedDelta(paintedMag.current, mag)) < 0.5) return;
       paintedMag.current = mag;
-      heading.set({
-        magneticDeg: mag,
-        trueDeg: trueHeading(mag, declination.current),
-        declinationDeg: declination.current,
-        accuracy: r.accuracy,
-      });
+      lastHeading.current = { magneticDeg: mag, accuracy: r.accuracy };
+      heading.set(corrected(lastHeading.current, declination.current));
     });
     NidoGeo.startHeading();
     return () => {
       NidoGeo.stopHeading();
       sub.remove();
       smooth.current.mag = null;
+      lastHeading.current = null;
     };
   }, [running, hasCompass, heading]);
 

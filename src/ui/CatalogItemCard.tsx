@@ -24,6 +24,7 @@ import { spacing, radii } from "./theme/spacing";
 import { getCorpusIndexStatus, onCorpusIndexStatus, type CorpusIndexStatus } from "../rag/corpusIndexStatus";
 import type { ModelSpeedSummary } from "../inference/telemetry";
 import { catalogDescription } from "../models/catalogDescription";
+import { catalogName } from "../models/catalogName";
 import { displayLang, formatInt, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
@@ -320,7 +321,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
       {/* Top Header Row */}
       <View style={styles.headerRow}>
         <View style={styles.titleColumn}>
-          <Text style={styles.label}>{item.label}</Text>
+          <Text style={styles.label}>{catalogName(t, item)}</Text>
           <View style={styles.metaChipsRow}>
             <View style={styles.kindChip}>
               <Text style={styles.kindChipText}>{t(`catalogItemCard.kind.${item.kind}`)}</Text>
@@ -719,21 +720,21 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderRadius: radii.xs,
   },
   kindChipText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     fontSize: scaledFont(typography, 12),
     color: colors.text.secondary,
     fontWeight: "700",
   },
   metaText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: colors.text.dim,
   },
   metaBullet: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: colors.text.dim,
   },
   defaultChipText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "700",
@@ -743,7 +744,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
   },
   measuredBasis: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: colors.text.dim,
   },
   // Auditoría UI (2026-12-15): la frase del aviso amarillo o rojo
@@ -765,7 +766,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: k.accent,
   },
   compatGreenText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     flexShrink: 1,
     color: k.accentText,
     fontWeight: "700",
@@ -775,7 +776,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: k.warningIcon,
   },
   compatAmberText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     flexShrink: 1,
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido
     // (amber.600); accentAmber queda para iconos y titulares.
@@ -787,7 +788,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: k.danger,
   },
   compatRedText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     flexShrink: 1,
     color: k.dangerText,
     fontWeight: "700",
@@ -827,14 +828,14 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: k.warningIcon,
   },
   badgeTextAmber: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     fontSize: scaledFont(typography, 12),
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido.
     color: k.warningText,
     fontWeight: "800",
   },
   errorText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: k.dangerText,
     flex: 1,
   },
@@ -859,12 +860,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
   // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   downloadStatusTitle: {
     flexShrink: 1,
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: k.accentText,
     fontWeight: "700",
   },
   downloadProgressPct: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: colors.text.heading,
     fontWeight: "800",
     fontVariant: ["tabular-nums"],
@@ -889,7 +890,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     rowGap: 2,
   },
   metricText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: colors.text.dim,
     fontVariant: ["tabular-nums"],
     flexShrink: 1,
@@ -901,17 +902,17 @@ const getStyles = (colors: Colors, typography: Typography) => {
     gap: 4,
   },
   metricSpeedText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: k.accentText,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
   metricBullet: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: colors.text.dim,
   },
   metricEtaText: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido.
     color: k.warningText,
     fontWeight: "600",
@@ -971,7 +972,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   activeNote: {
     flexShrink: 1,
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: k.accentText,
     fontWeight: "600",
   },
@@ -995,7 +996,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: colors.border.subtle,
   },
   badgeTextMuted: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     fontSize: scaledFont(typography, 12),
     color: colors.text.dim,
     fontWeight: "700",
@@ -1011,7 +1012,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     backgroundColor: k.accent,
   },
   badgeTextEmerald: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "800",
@@ -1021,7 +1022,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: k.accent,
   },
   badgeTextCached: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "700",
@@ -1031,7 +1032,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: k.accent,
   },
   badgeTextCyan: {
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "800",

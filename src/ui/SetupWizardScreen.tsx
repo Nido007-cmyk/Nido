@@ -16,6 +16,7 @@
  * "resume".
  */
 import { catalogDescription } from "../models/catalogDescription";
+import { catalogName } from "../models/catalogName";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -890,7 +891,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           {/* GAP-4 fix: mostrar qué asset falló y por qué (el dato ya existía, no se renderizaba) */}
           {failedAssets.map(({ asset, error }) => (
             <View key={asset.id} style={styles.failedAssetRow}>
-              <Text style={[styles.failedAssetLabel]}>{asset.label}</Text>
+              <Text style={[styles.failedAssetLabel]}>{catalogName(t, asset)}</Text>
               <Text style={[styles.failedAssetError]}>
                 {error}
               </Text>
