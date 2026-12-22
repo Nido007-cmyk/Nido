@@ -1,0 +1,2514 @@
+# Países y territorios
+Afghanistan
+Albania
+Algeria
+Andorra
+Angola
+Antigua and Barbuda
+Argentina
+Armenia
+Australia
+Austria
+Azerbaijan
+The Bahamas
+Bahrain
+Bangladesh
+Barbados
+Belarus
+Belgium
+Belize
+Benin
+Bhutan
+Bolivia
+Bosnia and Herzegovina
+Botswana
+Brazil
+Brunei
+Bulgaria
+Burkina Faso
+Burundi
+Cambodia
+Cameroon
+Canada
+Cape Verde
+Central African Republic
+Chad
+Chile
+China
+Colombia
+Comoros
+Democratic Republic of the Congo
+Republic of the Congo
+Costa Rica
+Croatia
+Cuba
+Cyprus
+Czech Republic
+Denmark
+Djibouti
+Dominica
+Dominican Republic
+Ecuador
+Egypt
+El Salvador
+Equatorial Guinea
+Eritrea
+Estonia
+Eswatini
+Ethiopia
+Fiji
+Finland
+France
+Gabon
+The Gambia
+Georgia (country)
+Germany
+Ghana
+Greece
+Grenada
+Guatemala
+Guinea
+Guinea-Bissau
+Guyana
+Haiti
+Honduras
+Hungary
+Iceland
+India
+Indonesia
+Iran
+Iraq
+Republic of Ireland
+Israel
+Italy
+Ivory Coast
+Jamaica
+Japan
+Jordan
+Kazakhstan
+Kenya
+Kiribati
+Kuwait
+Kyrgyzstan
+Laos
+Latvia
+Lebanon
+Lesotho
+Liberia
+Libya
+Liechtenstein
+Lithuania
+Luxembourg
+Madagascar
+Malawi
+Malaysia
+Maldives
+Mali
+Malta
+Marshall Islands
+Mauritania
+Mauritius
+Mexico
+Federated States of Micronesia
+Moldova
+Monaco
+Mongolia
+Montenegro
+Morocco
+Mozambique
+Myanmar
+Namibia
+Nauru
+Nepal
+Netherlands
+New Zealand
+Nicaragua
+Niger
+Nigeria
+North Korea
+North Macedonia
+Norway
+Oman
+Pakistan
+Palau
+State of Palestine
+Panama
+Papua New Guinea
+Paraguay
+Peru
+Philippines
+Poland
+Portugal
+Puerto Rico
+Qatar
+Romania
+Russia
+Rwanda
+Saint Lucia
+Samoa
+San Marino
+São Tomé and Príncipe
+Saudi Arabia
+Senegal
+Serbia
+Seychelles
+Sierra Leone
+Singapore
+Slovakia
+Slovenia
+Solomon Islands
+Somalia
+South Africa
+South Korea
+South Sudan
+Spain
+Sri Lanka
+Sudan
+Suriname
+Sweden
+Switzerland
+Syria
+Taiwan
+Tajikistan
+Tanzania
+Thailand
+East Timor
+Togo
+Tonga
+Trinidad and Tobago
+Tunisia
+Turkey
+Turkmenistan
+Tuvalu
+Uganda
+Ukraine
+United Arab Emirates
+United Kingdom
+United States
+Uruguay
+Uzbekistan
+Vanuatu
+Vatican City
+Venezuela
+Vietnam
+Yemen
+Zambia
+Zimbabwe
+Scotland
+Wales
+England
+Northern Ireland
+Greenland
+Hong Kong
+European Union
+Latin America
+Central America
+Caribbean
+Iberian Peninsula
+Middle East
+Scandinavia
+Balkans
+
+# México
+Aguascalientes
+Baja California
+Baja California Sur
+Campeche
+Chiapas
+Chihuahua (state)
+Coahuila
+Colima
+Durango
+Guanajuato
+Guerrero
+Hidalgo (state)
+Jalisco
+State of Mexico
+Michoacán
+Morelos
+Nayarit
+Nuevo León
+Oaxaca
+Puebla
+Querétaro
+Quintana Roo
+San Luis Potosí
+Sinaloa
+Sonora
+Tabasco
+Tamaulipas
+Tlaxcala
+Veracruz
+Yucatán
+Zacatecas
+Mexico City
+Guadalajara
+Monterrey
+Tijuana
+Ciudad Juárez
+Puebla (city)
+Mérida, Yucatán
+Cancún
+Acapulco
+Hermosillo
+Chichen Itza
+Teotihuacan
+Palenque
+Tenochtitlan
+Popocatépetl
+Copper Canyon
+Lake Chapala
+Baja California peninsula
+Yucatán Peninsula
+Flag of Mexico
+Himno Nacional Mexicano
+Constitution of Mexico
+Institutional Revolutionary Party
+1985 Mexico City earthquake
+Our Lady of Guadalupe
+Day of the Dead
+Cinco de Mayo
+Battle of Puebla
+Mexican War of Independence
+Mexican Revolution
+Reform War
+Mexican–American War
+Treaty of Guadalupe Hidalgo
+Spanish conquest of the Aztec Empire
+New Spain
+Tlatelolco massacre
+Mexican muralism
+Nahuatl
+Lucha libre
+Mariachi
+Ranchera
+Banda music
+Quinceañera
+Las Posadas
+
+# Estados Unidos
+Alabama
+Alaska
+Arizona
+Arkansas
+California
+Colorado
+Connecticut
+Delaware
+Florida
+Georgia (U.S. state)
+Hawaii
+Idaho
+Illinois
+Indiana
+Iowa
+Kansas
+Kentucky
+Louisiana
+Maine
+Maryland
+Massachusetts
+Michigan
+Minnesota
+Mississippi
+Missouri
+Montana
+Nebraska
+Nevada
+New Hampshire
+New Jersey
+New Mexico
+New York (state)
+North Carolina
+North Dakota
+Ohio
+Oklahoma
+Oregon
+Pennsylvania
+Rhode Island
+South Carolina
+South Dakota
+Tennessee
+Texas
+Utah
+Vermont
+Virginia
+Washington (state)
+West Virginia
+Wisconsin
+Wyoming
+Washington, D.C.
+New York City
+Los Angeles
+Chicago
+Houston
+Phoenix, Arizona
+Tucson, Arizona
+San Diego
+San Antonio
+Dallas
+San Francisco
+Miami
+Las Vegas
+El Paso, Texas
+Boston
+Seattle
+Denver
+Atlanta
+Orlando, Florida
+Grand Canyon
+Yellowstone National Park
+Statue of Liberty
+Golden Gate Bridge
+White House
+Constitution of the United States
+United States Declaration of Independence
+American Revolution
+American Civil War
+Civil rights movement
+United States Congress
+Supreme Court of the United States
+President of the United States
+Federal Bureau of Investigation
+Social Security (United States)
+Medicare (United States)
+Medicaid
+Thanksgiving (United States)
+Independence Day (United States)
+Hollywood
+NASA
+Mexican Americans
+Hispanic and Latino Americans
+Sonoran Desert
+Saguaro
+
+# Ciudades y lugares del mundo
+Buenos Aires
+Bogotá
+Medellín
+Lima
+Cusco
+Machu Picchu
+Santiago
+Quito
+Guayaquil
+Caracas
+La Paz
+Santa Cruz de la Sierra
+Asunción
+Montevideo
+San José, Costa Rica
+San Salvador
+Tegucigalpa
+Guatemala City
+Managua
+Panama City
+Havana
+Santo Domingo
+San Juan, Puerto Rico
+Madrid
+Barcelona
+Seville
+Valencia
+Bilbao
+Granada
+Alhambra
+Santiago de Compostela
+Lisbon
+Porto
+São Paulo
+Rio de Janeiro
+Brasília
+Salvador, Bahia
+Recife
+Fortaleza
+Belo Horizonte
+Curitiba
+Porto Alegre
+Manaus
+London
+Paris
+Rome
+Berlin
+Amsterdam
+Brussels
+Vienna
+Prague
+Athens
+Istanbul
+Moscow
+Saint Petersburg
+Kyiv
+Warsaw
+Budapest
+Stockholm
+Oslo
+Copenhagen
+Dublin
+Zürich
+Geneva
+Milan
+Venice
+Florence
+Naples
+Tokyo
+Kyoto
+Osaka
+Beijing
+Shanghai
+Seoul
+Bangkok
+Mumbai
+Delhi
+Dubai
+Mecca
+Jerusalem
+Tel Aviv
+Cairo
+Alexandria
+Casablanca
+Marrakesh
+Lagos
+Nairobi
+Cape Town
+Johannesburg
+Sydney
+Melbourne
+Toronto
+Montreal
+Vancouver
+Eiffel Tower
+Colosseum
+Great Wall of China
+Taj Mahal
+Great Pyramid of Giza
+Petra
+Stonehenge
+Big Ben
+Leaning Tower of Pisa
+Sagrada Família
+Christ the Redeemer (statue)
+Easter Island
+Galápagos Islands
+Canary Islands
+Balearic Islands
+Patagonia
+Tierra del Fuego
+Aconcagua
+Iguazu Falls
+Angel Falls
+Niagara Falls
+Lake Titicaca
+Atacama Desert
+Salar de Uyuni
+Pantanal
+Orinoco
+Paraná River
+Rio Grande
+Colorado River
+Mississippi River
+Danube
+Rhine
+Thames
+Seine
+Volga
+Panama Canal
+Suez Canal
+Strait of Gibraltar
+Gulf of Mexico
+Caribbean Sea
+Mediterranean Sea
+Red Sea
+Dead Sea
+Black Sea
+Baltic Sea
+North Sea
+Persian Gulf
+Bermuda Triangle
+Mariana Trench
+Mount Everest
+Mount Fuji
+Mont Blanc
+Kilimanjaro
+Vesuvius
+Mount Etna
+Cotopaxi
+Chimborazo
+Sierra Nevada (Spain)
+Pyrenees
+Sierra Madre Occidental
+
+# Historia
+Aztecs
+Maya civilization
+Inca Empire
+Olmecs
+Toltec Empire
+Zapotec civilization
+Mixtec
+Nazca Lines
+Tiwanaku
+Taíno
+Mapuche
+Guaraní people
+Quechua people
+Tupi people
+Spanish Empire
+Portuguese Empire
+Spanish conquest of the Inca Empire
+Columbian exchange
+Treaty of Tordesillas
+Spanish American wars of independence
+Independence of Brazil
+Empire of Brazil
+Inconfidência Mineira
+Paraguayan War
+War of the Pacific
+Chaco War
+Cuban Revolution
+Cuban Missile Crisis
+Bay of Pigs Invasion
+Falklands War
+Dirty War
+1973 Chilean coup d'état
+Nicaraguan Revolution
+Salvadoran Civil War
+Guatemalan Civil War
+Colombian conflict
+Shining Path
+Spanish–American War
+Reconquista
+Al-Andalus
+Catholic Monarchs of Spain
+Spanish Inquisition
+Peninsular War
+Spanish Civil War
+Francoist Spain
+Spanish transition to democracy
+Estado Novo (Portugal)
+Carnation Revolution
+Vargas Era
+Military dictatorship in Brazil
+Bracero program
+Operation Condor
+Atomic bombings of Hiroshima and Nagasaki
+The Holocaust
+Nazi Germany
+Battle of Stalingrad
+Normandy landings
+Attack on Pearl Harbor
+Treaty of Versailles
+Great Depression
+Vietnam War
+Korean War
+Gulf War
+Iraq War
+September 11 attacks
+Fall of the Berlin Wall
+Dissolution of the Soviet Union
+Apartheid
+Rwandan genocide
+Chernobyl disaster
+Fukushima nuclear accident
+Sinking of the Titanic
+Black Death
+Spanish flu
+COVID-19 pandemic
+Apollo 11
+International Space Station
+Space Race
+Slavery
+Atlantic slave trade
+Women's suffrage
+Feudalism
+Crusades
+Magna Carta
+Vikings
+Samurai
+Ottoman Empire
+Persian Empire
+Ancient Rome
+Ancient Egypt
+Mesopotamia
+Sumer
+Babylon
+Sparta
+Troy
+Carthage
+Napoleonic Wars
+Arab Spring
+Russo-Ukrainian War
+Israeli–Palestinian conflict
+
+# Personas
+Benito Juárez
+Miguel Hidalgo y Costilla
+José María Morelos
+Josefa Ortiz de Domínguez
+Emiliano Zapata
+Pancho Villa
+Porfirio Díaz
+Francisco I. Madero
+Venustiano Carranza
+Álvaro Obregón
+Lázaro Cárdenas
+Antonio López de Santa Anna
+Maximilian I of Mexico
+Moctezuma II
+Cuauhtémoc
+Hernán Cortés
+La Malinche
+Nezahualcoyotl (tlatoani)
+Juana Inés de la Cruz
+Frida Kahlo
+Diego Rivera
+José Clemente Orozco
+David Alfaro Siqueiros
+Octavio Paz
+Carlos Fuentes
+Juan Rulfo
+Elena Poniatowska
+Cantinflas
+Pedro Infante
+Jorge Negrete
+María Félix
+Vicente Fernández
+José Alfredo Jiménez
+Juan Gabriel
+Selena
+Agustín Lara
+Roberto Gómez Bolaños
+Guillermo del Toro
+Alfonso Cuarón
+Alejandro González Iñárritu
+Luis Barragán
+Mario Molina
+Hugo Sánchez (footballer, born 1958)
+Julio César Chávez
+Canelo Álvarez
+Fernando Valenzuela
+Lorena Ochoa
+José Martí
+Simón Bolívar
+José de San Martín
+Bernardo O'Higgins
+Antonio José de Sucre
+Francisco de Miranda
+Manuel Belgrano
+Domingo Faustino Sarmiento
+Juan Perón
+Eva Perón
+Che Guevara
+Fidel Castro
+Salvador Allende
+Augusto Pinochet
+Hugo Chávez
+Jorge Eliécer Gaitán
+Augusto César Sandino
+Óscar Romero
+Rigoberta Menchú
+Túpac Amaru II
+Atahualpa
+Pachacuti
+Francisco Pizarro
+Bartolomé de las Casas
+Christopher Columbus
+Amerigo Vespucci
+Ferdinand Magellan
+Gabriel García Márquez
+Pablo Neruda
+Gabriela Mistral
+Jorge Luis Borges
+Julio Cortázar
+Ernesto Sabato
+Mario Vargas Llosa
+Isabel Allende
+Rubén Darío
+Miguel Ángel Asturias
+César Vallejo
+Eduardo Galeano
+Mario Benedetti
+Fernando Botero
+Celia Cruz
+Tito Puente
+Carlos Gardel
+Astor Piazzolla
+Violeta Parra
+Víctor Jara
+Mercedes Sosa
+Gustavo Cerati
+Shakira
+Carlos Santana
+Carlos Finlay
+Lionel Messi
+Diego Maradona
+Pelé
+Cristiano Ronaldo
+Neymar
+Garrincha
+Ronaldo (Brazilian footballer)
+Ronaldinho
+Alfredo Di Stéfano
+Roberto Clemente
+Rafael Nadal
+Ayrton Senna
+Miguel de Cervantes
+Don Quixote
+Lope de Vega
+Francisco de Quevedo
+Gustavo Adolfo Bécquer
+Benito Pérez Galdós
+Federico García Lorca
+Antonio Machado
+Miguel de Unamuno
+Miguel Hernández
+Camilo José Cela
+El Cid
+Isabella I of Castile
+Charles V, Holy Roman Emperor
+Philip II of Spain
+Francisco Franco
+Juan Carlos I
+Adolfo Suárez
+Pablo Picasso
+Salvador Dalí
+Joan Miró
+Francisco Goya
+Diego Velázquez
+El Greco
+Antoni Gaudí
+Luis Buñuel
+Pedro Almodóvar
+Santiago Ramón y Cajal
+Severo Ochoa
+Teresa of Ávila
+Ignatius of Loyola
+Pedro Álvares Cabral
+Vasco da Gama
+Luís de Camões
+Fernando Pessoa
+José Saramago
+António de Oliveira Salazar
+Sebastião José de Carvalho e Melo, 1st Marquis of Pombal
+Amália Rodrigues
+Pedro I of Brazil
+Pedro II of Brazil
+Isabel, Princess Imperial of Brazil
+Tiradentes
+Zumbi
+Getúlio Vargas
+Juscelino Kubitschek
+Machado de Assis
+Clarice Lispector
+Jorge Amado
+Carlos Drummond de Andrade
+Cecília Meireles
+Monteiro Lobato
+Oscar Niemeyer
+Alberto Santos-Dumont
+Oswaldo Cruz
+Paulo Freire
+Carmen Miranda
+Antônio Carlos Jobim
+Gilberto Gil
+Caetano Veloso
+Tarsila do Amaral
+Marie Curie
+Albert Einstein
+Isaac Newton
+Galileo Galilei
+Nikola Tesla
+Thomas Edison
+Alexander Graham Bell
+Charles Darwin
+Louis Pasteur
+Alexander Fleming
+Gregor Mendel
+Sigmund Freud
+Stephen Hawking
+Carl Sagan
+Ada Lovelace
+Alan Turing
+Grace Hopper
+Rosalind Franklin
+Jane Goodall
+Leonardo da Vinci
+Michelangelo
+Raphael
+Rembrandt
+Vincent van Gogh
+Claude Monet
+Andy Warhol
+Wolfgang Amadeus Mozart
+Ludwig van Beethoven
+Johann Sebastian Bach
+Frédéric Chopin
+Antonio Vivaldi
+The Beatles
+Elvis Presley
+Michael Jackson
+Bob Marley
+Queen (band)
+Madonna
+Freddie Mercury
+William Shakespeare
+Homer
+Dante Alighieri
+Victor Hugo
+Leo Tolstoy
+Fyodor Dostoevsky
+Franz Kafka
+Edgar Allan Poe
+Agatha Christie
+J. R. R. Tolkien
+J. K. Rowling
+George Orwell
+Jules Verne
+Antoine de Saint-Exupéry
+Anne Frank
+Socrates
+Plato
+Aristotle
+Confucius
+René Descartes
+Immanuel Kant
+Friedrich Nietzsche
+Karl Marx
+Jesus
+Mary, mother of Jesus
+Muhammad
+Gautama Buddha
+Moses
+Saint Peter
+Paul the Apostle
+Francis of Assisi
+Martin Luther
+Pope John Paul II
+Mother Teresa
+Mahatma Gandhi
+Nelson Mandela
+Martin Luther King Jr.
+Rosa Parks
+Malcolm X
+Cesar Chavez
+Dolores Huerta
+Helen Keller
+Amelia Earhart
+Neil Armstrong
+Yuri Gagarin
+Walt Disney
+Charlie Chaplin
+Marilyn Monroe
+Alfred Hitchcock
+Steven Spielberg
+Steve Jobs
+Bill Gates
+Henry Ford
+Wright brothers
+George Washington
+Thomas Jefferson
+Abraham Lincoln
+Franklin D. Roosevelt
+John F. Kennedy
+Winston Churchill
+Elizabeth II
+Queen Victoria
+Napoleon
+Joan of Arc
+Louis XIV
+Marie Antoinette
+Charles de Gaulle
+Otto von Bismarck
+Adolf Hitler
+Benito Mussolini
+Joseph Stalin
+Vladimir Lenin
+Mikhail Gorbachev
+Mao Zedong
+Genghis Khan
+Alexander the Great
+Julius Caesar
+Augustus
+Cleopatra
+Tutankhamun
+Ramesses II
+Marco Polo
+Catherine the Great
+Diana, Princess of Wales
+Muhammad Ali
+Michael Jordan
+Usain Bolt
+Michael Phelps
+Serena Williams
+Babe Ruth
+
+# Salud
+Diabetes
+Type 1 diabetes
+Type 2 diabetes
+Gestational diabetes
+Hypertension
+Hypotension
+High-density lipoprotein
+Hypercholesterolemia
+Obesity
+Body mass index
+Myocardial infarction
+Stroke
+Heart failure
+Arrhythmia
+Atherosclerosis
+Asthma
+Chronic obstructive pulmonary disease
+Pneumonia
+Bronchitis
+Common cold
+Influenza
+COVID-19
+Sinusitis
+Pharyngitis
+Tonsillitis
+Otitis
+Allergy
+Allergic rhinitis
+Anaphylaxis
+Food intolerance
+Lactose intolerance
+Coeliac disease
+Gastritis
+Gastroesophageal reflux disease
+Peptic ulcer disease
+Appendicitis
+Gallstone
+Hepatitis
+Cirrhosis
+Fatty liver disease
+Irritable bowel syndrome
+Constipation
+Diarrhea
+Gastroenteritis
+Foodborne illness
+Dehydration
+Hemorrhoid
+Kidney stone disease
+Urinary tract infection
+Chronic kidney disease
+Dialysis
+Anemia
+Hemophilia
+Leukemia
+Cancer
+Breast cancer
+Prostate cancer
+Lung cancer
+Colorectal cancer
+Cervical cancer
+Skin cancer
+Chemotherapy
+Radiation therapy
+Tumor
+Alzheimer's disease
+Dementia
+Parkinson's disease
+Epilepsy
+Migraine
+Headache
+Multiple sclerosis
+Autism
+Down syndrome
+Attention deficit hyperactivity disorder
+Dyslexia
+Depression (mood)
+Major depressive disorder
+Anxiety disorder
+Panic attack
+Bipolar disorder
+Schizophrenia
+Post-traumatic stress disorder
+Obsessive–compulsive disorder
+Stress (biology)
+Insomnia
+Sleep apnea
+Sleep
+Arthritis
+Osteoarthritis
+Rheumatoid arthritis
+Osteoporosis
+Gout
+Fibromyalgia
+Low back pain
+Sciatica
+Scoliosis
+Bone fracture
+Sprain
+Hernia
+Lupus
+Hypothyroidism
+Hyperthyroidism
+Tuberculosis
+Malaria
+Dengue fever
+Zika fever
+Chikungunya
+Chagas disease
+Cholera
+Rabies
+Tetanus
+Measles
+Rubella
+Mumps
+Chickenpox
+Shingles
+Whooping cough
+Polio
+Smallpox
+HIV/AIDS
+Sexually transmitted infection
+Human papillomavirus infection
+Syphilis
+Herpes simplex
+Candidiasis
+Athlete's foot
+Acne
+Eczema
+Psoriasis
+Dandruff
+Hair loss
+Hives
+Sunburn
+Burn
+Wart
+Head louse
+Scabies
+Conjunctivitis
+Cataract
+Glaucoma
+Near-sightedness
+Astigmatism
+Hearing loss
+Tinnitus
+Tooth decay
+Gingivitis
+Menstrual cycle
+Menopause
+Polycystic ovary syndrome
+Endometriosis
+Pregnancy
+Childbirth
+Caesarean section
+Breastfeeding
+Miscarriage
+Birth control
+Combined oral contraceptive pill
+Condom
+Vasectomy
+Infertility
+In vitro fertilisation
+Fever
+Cough
+Inflammation
+Infection
+Pain
+Nausea
+Vertigo
+Hiccup
+Snoring
+Blood type
+Blood pressure
+Blood donation
+Organ transplantation
+Vaccine
+Antibiotic
+Paracetamol
+Ibuprofen
+Aspirin
+Insulin
+Penicillin
+Amoxicillin
+Anesthesia
+Surgery
+X-ray
+Magnetic resonance imaging
+CT scan
+Ultrasound
+Electrocardiography
+Blood test
+Placebo
+Homeopathy
+Acupuncture
+Physical therapy
+Physical exercise
+Yoga
+Meditation
+Vitamin C
+Vitamin D
+Vitamin B12
+Vitamin A
+Iron deficiency
+Calcium
+Magnesium
+Omega-3 fatty acid
+Dietary fiber
+Protein (nutrient)
+Carbohydrate
+Fat
+Cholesterol
+Calorie
+Mediterranean diet
+Vegetarianism
+Veganism
+Alcoholism
+Drug overdose
+Tobacco smoking
+Nicotine
+Electronic cigarette
+Caffeine
+Cannabis (drug)
+Cocaine
+Heroin
+Methamphetamine
+Opioid
+Fentanyl
+
+# Cuerpo humano
+Human body
+Human brain
+Heart
+Lung
+Liver
+Kidney
+Stomach
+Small intestine
+Large intestine
+Pancreas
+Gallbladder
+Spleen
+Appendix (anatomy)
+Bladder
+Skin
+Bone
+Skeleton
+Human skeleton
+Muscle
+Tendon
+Ligament
+Knee
+Vertebral column
+Skull
+Tooth
+Tongue
+Human nose
+Human eye
+Ear
+Hair
+Nail (anatomy)
+Blood
+Red blood cell
+White blood cell
+Platelet
+Artery
+Vein
+Circulatory system
+Digestive system
+Respiratory system
+Nervous system
+Immune system
+Endocrine system
+Reproductive system
+Lymphatic system
+Thyroid
+Hormone
+Adrenaline
+Cortisol
+Serotonin
+Dopamine
+Oxytocin
+Testosterone
+Estrogen
+Melatonin
+Neuron
+Spinal cord
+Memory
+Dream
+Emotion
+Fear
+Love
+Happiness
+Laughter
+Crying
+Yawn
+Tears
+Perspiration
+Fingerprint
+Puberty
+Ageing
+Death
+Life expectancy
+
+# Comida y cocina
+Taco
+Tortilla
+Tamale
+Mole (sauce)
+Guacamole
+Pozole
+Enchilada
+Burrito
+Quesadilla
+Chilaquiles
+Salsa (food)
+Chili pepper
+Jalapeño
+Habanero
+Avocado
+Maize
+Nixtamalization
+Masa
+Bean
+Common bean
+Chocolate
+Cocoa bean
+Vanilla
+Tequila
+Mezcal
+Pulque
+Atole
+Horchata
+Flan
+Churro
+Tres leches cake
+Rosca de reyes
+Pan de muerto
+Ceviche
+Empanada
+Arepa
+Pupusa
+Asado
+Dulce de leche
+Mate (drink)
+Feijoada
+Pão de queijo
+Brigadeiro
+Caipirinha
+Paella
+Tortilla de patatas
+Gazpacho
+Tapas
+Jamón serrano
+Chorizo
+Sangria
+Croquette
+Pizza
+Pasta
+Hamburger
+Hot dog
+Sushi
+Curry
+Hummus
+Falafel
+Kebab
+Soup
+Salad
+Sandwich
+Bread
+Cheese
+Yogurt
+Butter
+Milk
+Egg as food
+Ice cream
+Cake
+Cookie
+Rice
+Wheat
+Oat
+Barley
+Quinoa
+Lentil
+Chickpea
+Soybean
+Tofu
+Peanut
+Almond
+Walnut
+Potato
+Sweet potato
+Cassava
+Tomato
+Onion
+Garlic
+Carrot
+Lettuce
+Cabbage
+Broccoli
+Spinach
+Cucumber
+Pumpkin
+Zucchini
+Eggplant
+Bell pepper
+Mushroom
+Prickly pear
+Olive
+Olive oil
+Vinegar
+Salt
+Sugar
+Honey
+Black pepper
+Cinnamon
+Oregano
+Coriander
+Cumin
+Turmeric
+Ginger
+Saffron
+Basil
+Parsley
+Peppermint
+Apple
+Banana
+Orange (fruit)
+Lemon
+Lime (fruit)
+Grape
+Strawberry
+Mango
+Pineapple
+Papaya
+Watermelon
+Melon
+Coconut
+Guava
+Passion fruit
+Tamarind
+Cherry
+Peach
+Pear
+Plum
+Kiwifruit
+Pomegranate
+Blueberry
+Coffee
+Tea
+Beer
+Wine
+Whisky
+Rum
+Soft drink
+Coca-Cola
+Drinking water
+Beef
+Pork
+Chicken as food
+Fish as food
+Shrimp
+Bacon
+Sausage
+Fermentation
+Baking
+Frying
+Grilling
+Boiling
+Microwave oven
+Refrigerator
+Pasteurization
+Food preservation
+Recipe
+Breakfast
+Restaurant
+Fast food
+
+# Animales
+Dog
+Cat
+Horse
+Cattle
+Donkey
+Mule
+Pig
+Sheep
+Goat
+Rabbit
+Hamster
+Guinea pig
+Chicken
+Rooster
+Duck
+Goose
+Turkey (bird)
+Pigeon
+Parrot
+Budgerigar
+Domestic canary
+Goldfish
+Lion
+Tiger
+Jaguar
+Leopard
+Cheetah
+Cougar
+Lynx
+Ocelot
+Wolf
+Coyote
+Red fox
+Mexican wolf
+Brown bear
+Polar bear
+Giant panda
+Raccoon
+Coati
+Skunk
+Elephant
+Rhinoceros
+Hippopotamus
+Giraffe
+Zebra
+Camel
+Llama
+Alpaca
+Vicuña
+Deer
+Moose
+Bison
+Antelope
+Wild boar
+Peccary
+Kangaroo
+Koala
+Platypus
+Opossum
+Armadillo
+Sloth
+Anteater
+Capybara
+Squirrel
+Beaver
+Mouse
+Rat
+Hedgehog
+Mole (animal)
+Bat
+Vampire bat
+Monkey
+Chimpanzee
+Gorilla
+Orangutan
+Whale
+Blue whale
+Gray whale
+Humpback whale
+Orca
+Dolphin
+Vaquita
+Seal
+Sea lion
+Manatee
+Otter
+Eagle
+Bald eagle
+Golden eagle
+Falcon
+Vulture
+Andean condor
+Owl
+Hummingbird
+Quetzal
+Toucan
+Macaw
+Flamingo
+Pelican
+Seagull
+Penguin
+Ostrich
+Peacock
+Crow
+Swallow
+Woodpecker
+Snake
+Rattlesnake
+Boa constrictor
+Anaconda
+Cobra
+Coral snake
+Lizard
+Iguana
+Gecko
+Chameleon
+Gila monster
+Komodo dragon
+Crocodile
+Alligator
+Turtle
+Sea turtle
+Tortoise
+Frog
+Toad
+Salamander
+Axolotl
+Shark
+Great white shark
+Ray (fish)
+Salmon
+Tuna
+Piranha
+Seahorse
+Octopus
+Squid
+Jellyfish
+Crab
+Lobster
+Starfish
+Coral
+Coral reef
+Snail
+Slug
+Earthworm
+Bee
+Honey bee
+Wasp
+Ant
+Termite
+Butterfly
+Monarch butterfly
+Moth
+Mosquito
+Fly
+Cockroach
+Flea
+Tick
+Bed bug
+Beetle
+Ladybug
+Grasshopper
+Cricket (insect)
+Dragonfly
+Spider
+Tarantula
+Black widow
+Scorpion
+Centipede
+Dinosaur
+Tyrannosaurus
+Triceratops
+Velociraptor
+Mammoth
+Dodo
+
+# Plantas
+Plant
+Tree
+Flower
+Leaf
+Root
+Seed
+Fruit
+Cactus
+Agave
+Aloe vera
+Rose
+Sunflower
+Tulip
+Orchid
+Marigold
+Poinsettia
+Dahlia
+Daisy
+Jasmine
+Lavender
+Chamomile
+Rosemary
+Eucalyptus
+Pine
+Oak
+Palm tree
+Bamboo
+Ceiba
+Jacaranda
+Willow
+Cypress
+Fern
+Moss
+Grass
+Tobacco
+Cannabis
+Coca
+Cotton
+Sugarcane
+Rubber tree
+Pollination
+Photosynthesis
+Forest
+Rainforest
+Jungle
+Desert
+Savanna
+Tundra
+Mangrove
+Fungus
+Yeast
+Lichen
+Algae
+
+# Ciencia y naturaleza
+Atom
+Electron
+Proton
+Neutron
+Molecule
+Periodic table
+Chemical element
+Hydrogen
+Oxygen
+Carbon
+Nitrogen
+Helium
+Iron
+Gold
+Silver
+Copper
+Aluminium
+Lead
+Mercury (element)
+Uranium
+Lithium
+Sodium
+Chlorine
+Water
+Carbon dioxide
+Carbon monoxide
+Methane
+Ozone
+Ozone layer
+Acid
+Base (chemistry)
+PH
+Chemical reaction
+Combustion
+Rust
+Gravity
+Force
+Energy
+Speed of light
+Sound
+Light
+Color
+Heat
+Temperature
+Electricity
+Electric current
+Volt
+Magnetism
+Friction
+Pressure
+Density
+Mass
+Weight
+Inertia
+Newton's laws of motion
+Theory of relativity
+Quantum mechanics
+Nuclear energy
+Radioactive decay
+Laser
+Sun
+Moon
+Earth
+Mercury (planet)
+Venus
+Mars
+Jupiter
+Saturn
+Uranus
+Neptune
+Pluto
+Solar System
+Milky Way
+Galaxy
+Star
+Supernova
+Black hole
+Big Bang
+Universe
+Dark matter
+Comet
+Halley's Comet
+Asteroid
+Meteorite
+Eclipse
+Solar eclipse
+Lunar eclipse
+Lunar phase
+Season
+Solstice
+Equinox
+Leap year
+Tide
+Aurora
+Constellation
+Telescope
+Hubble Space Telescope
+James Webb Space Telescope
+Satellite
+Rocket
+Astronaut
+Extraterrestrial life
+Atmosphere of Earth
+Weather
+Climate
+Climate change
+Greenhouse effect
+Global warming
+El Niño–Southern Oscillation
+Rain
+Snow
+Hail
+Fog
+Cloud
+Wind
+Lightning
+Thunder
+Rainbow
+Storm
+Tropical cyclone
+Tornado
+Earthquake
+Richter scale
+Tsunami
+Volcano
+Flood
+Drought
+Wildfire
+Landslide
+Plate tectonics
+San Andreas Fault
+Continent
+Ocean
+Pacific Ocean
+Atlantic Ocean
+Sea
+River
+Lake
+Mountain
+Island
+Glacier
+Cave
+Rock (geology)
+Mineral
+Diamond
+Quartz
+Fossil
+Petroleum
+Natural gas
+Coal
+Renewable energy
+Solar energy
+Wind power
+Hydroelectricity
+Recycling
+Pollution
+Air pollution
+Plastic pollution
+Deforestation
+Biodiversity
+Extinction
+Endangered species
+Ecosystem
+Food chain
+Evolution
+Natural selection
+Human evolution
+Neanderthal
+Cell (biology)
+Bacteria
+Virus
+DNA
+Gene
+Chromosome
+Genetics
+Mutation
+Cloning
+Stem cell
+Protein
+Enzyme
+Metabolism
+Mammal
+Bird
+Reptile
+Amphibian
+Fish
+Insect
+Vertebrate
+Invertebrate
+Scientific method
+Mathematics
+Number
+Prime number
+Pi
+Percentage
+Fraction
+Decimal
+Algebra
+Geometry
+Triangle
+Circle
+Pythagorean theorem
+Probability
+Statistics
+Average
+Calculus
+Infinity
+Zero
+Roman numerals
+Fibonacci sequence
+Golden ratio
+Metric system
+International System of Units
+Kilogram
+Litre
+
+# Tecnología
+Computer
+Personal computer
+Laptop
+Tablet computer
+Smartphone
+Mobile phone
+Telephone
+Internet
+World Wide Web
+Website
+Web browser
+Search engine
+Google
+Email
+Wi-Fi
+Bluetooth
+5G
+Router (computing)
+IP address
+Global Positioning System
+QR code
+Barcode
+USB
+Hard disk drive
+Solid-state drive
+Random-access memory
+Central processing unit
+Graphics processing unit
+Operating system
+Microsoft Windows
+MacOS
+Linux
+Android (operating system)
+IOS
+Software
+Open-source software
+Mobile app
+Programming language
+Python (programming language)
+JavaScript
+Algorithm
+Artificial intelligence
+Machine learning
+Artificial neural network
+Large language model
+Chatbot
+Robot
+Virtual reality
+Cloud computing
+Database
+Computer virus
+Malware
+Phishing
+Hacker
+Password
+Encryption
+Virtual private network
+Cryptocurrency
+Bitcoin
+Blockchain
+Social media
+Facebook
+Instagram
+WhatsApp
+YouTube
+TikTok
+Wikipedia
+Podcast
+Streaming media
+Netflix
+Video game
+Minecraft
+Super Mario
+Tetris
+PlayStation
+Television
+Radio
+Camera
+Photography
+Printer (computing)
+3D printing
+Drone
+Electric battery
+Lithium-ion battery
+Solar panel
+Light-emitting diode
+Incandescent light bulb
+Electric motor
+Transistor
+Integrated circuit
+Radar
+Microscope
+Thermometer
+Compass
+Clock
+Watch
+Calendar
+Gregorian calendar
+Wheel
+Bicycle
+Motorcycle
+Car
+Electric car
+Internal combustion engine
+Diesel engine
+Gasoline
+Tire
+Car battery
+Brake
+Air conditioning
+Washing machine
+Vacuum cleaner
+Elevator
+Train
+High-speed rail
+Rapid transit
+Bus
+Truck
+Airplane
+Helicopter
+Airport
+Ship
+Submarine
+Bridge
+Tunnel
+Dam
+Nuclear power plant
+Electrical grid
+Cement
+Concrete
+Steel
+Glass
+Plastic
+Paper
+Printing press
+Gunpowder
+Nuclear weapon
+Fire extinguisher
+Smoke detector
+
+# Economía, trabajo y derechos
+Economy
+Economics
+Money
+Currency
+United States dollar
+Mexican peso
+Euro
+Inflation
+Deflation
+Interest
+Interest rate
+Compound interest
+Loan
+Mortgage
+Credit card
+Debit card
+Credit score
+Debt
+Bankruptcy
+Bank
+Savings account
+Budget
+Investment
+Stock
+Stock market
+Bond (finance)
+Mutual fund
+Recession
+Gross domestic product
+Supply and demand
+Market economy
+Capitalism
+Socialism
+Communism
+Tax
+Income tax
+Value-added tax
+Sales tax
+Minimum wage
+Unemployment
+Pension
+Retirement
+Social security
+Insurance
+Health insurance
+Vehicle insurance
+Life insurance
+Trade union
+Strike action
+Contract
+Employment
+Job interview
+Résumé
+Cover letter
+Entrepreneurship
+Business
+Small business
+Company
+Franchising
+Marketing
+Advertising
+Accounting
+Invoice
+Customer service
+Outsourcing
+Remittance
+International trade
+Globalization
+Tariff
+Poverty
+Human rights
+Universal Declaration of Human Rights
+Children's rights
+Women's rights
+Constitution
+Law
+Criminal law
+Civil law (common law)
+Court
+Judge
+Lawyer
+Police
+Prison
+Crime
+Theft
+Fraud
+Corruption
+Drug trafficking
+Human trafficking
+Terrorism
+Death penalty
+Marriage
+Divorce
+Adoption
+Inheritance
+Will and testament
+Citizenship
+Passport
+Travel visa
+Human migration
+Immigration to the United States
+Refugee
+Right of asylum
+Democracy
+Dictatorship
+Monarchy
+Republic
+Federation
+Parliament
+Election
+Voting
+Political party
+Left–right political spectrum
+Liberalism
+Conservatism
+Fascism
+Anarchism
+Feminism
+Racism
+Discrimination
+Sexism
+Bullying
+Domestic violence
+United Nations
+World Health Organization
+UNESCO
+UNICEF
+International Red Cross and Red Crescent Movement
+NATO
+Organization of American States
+Mercosur
+World Bank
+International Monetary Fund
+
+# Cultura, religión y sociedad
+Culture
+Society
+Family
+Education
+School
+University
+Teacher
+Literacy
+Language
+Spanish language
+Portuguese language
+English language
+French language
+Italian language
+German language
+Latin
+Chinese language
+Arabic
+Sign language
+Alphabet
+Writing
+Book
+Library
+Newspaper
+Poetry
+Novel
+Short story
+Theatre
+Dance
+Music
+Musical instrument
+Guitar
+Piano
+Violin
+Accordion
+Drum kit
+Trumpet
+Flute
+Harp
+Saxophone
+Singing
+Opera
+Classical music
+Jazz
+Rock music
+Pop music
+Hip hop music
+Reggae
+Blues
+Electronic music
+Salsa music
+Merengue music
+Bachata (music)
+Cumbia
+Reggaeton
+Bolero
+Son cubano
+Tango
+Flamenco
+Samba
+Bossa nova
+Forró
+Fado
+Vallenato
+Corrido
+Norteño (music)
+Tejano music
+Film
+Cinema of Mexico
+Animation
+Anime
+Comics
+Mafalda
+El Chavo del Ocho
+Telenovela
+Painting
+Sculpture
+Architecture
+Mona Lisa
+The Last Supper (Leonardo)
+Guernica (Picasso)
+Las Meninas
+The Starry Night
+Museum
+Louvre
+Museo del Prado
+Renaissance
+Baroque
+Impressionism
+Surrealism
+Cubism
+Fashion
+Jeans
+Tattoo
+Philosophy
+Ethics
+Logic
+Psychology
+Psychoanalysis
+Sociology
+Anthropology
+Archaeology
+Religion
+God
+Christianity
+Catholic Church
+Protestantism
+Evangelicalism
+Jehovah's Witnesses
+The Church of Jesus Christ of Latter-day Saints
+Judaism
+Islam
+Hinduism
+Buddhism
+Atheism
+Candomblé
+Santería
+Umbanda
+Bible
+Quran
+Torah
+Ten Commandments
+Lord's Prayer
+Pope
+Mass (liturgy)
+Baptism
+Easter
+Holy Week
+Lent
+Christmas
+Christmas tree
+Santa Claus
+Biblical Magi
+New Year's Eve
+Carnival
+Rio Carnival
+Halloween
+Valentine's Day
+Mother's Day
+Father's Day
+Children's Day
+International Workers' Day
+International Women's Day
+Hanukkah
+Ramadan
+Chinese New Year
+Fiestas de San Fermín
+La Tomatina
+Zodiac
+Astrology
+Tarot
+Superstition
+Ghost
+La Llorona
+Chupacabra
+Quetzalcōātl
+Greek mythology
+Zeus
+Norse mythology
+Dragon
+Unicorn
+Mermaid
+Vampire
+Witchcraft
+Fairy tale
+Little Red Riding Hood
+Cinderella
+One Thousand and One Nights
+One Hundred Years of Solitude
+The Little Prince
+Pedro Páramo
+Harry Potter
+The Lord of the Rings
+Iliad
+Odyssey
+Romeo and Juliet
+Hamlet
+Popol Vuh
+Aesop's Fables
+Nobel Prize
+Academy Awards
+Grammy Awards
+Friendship
+Humour
+Etiquette
+Gift
+Toy
+Doll
+Lego
+Chess
+Dominoes
+Dice
+Playing card
+Poker
+Lotería
+Kite
+Piñata
+Yo-yo
+Origami
+
+# Deportes
+Sport
+Association football
+FIFA World Cup
+2026 FIFA World Cup
+UEFA Champions League
+Copa América
+Copa Libertadores
+Liga MX
+La Liga
+Real Madrid CF
+FC Barcelona
+Club América
+C.D. Guadalajara
+Boca Juniors
+Club Atlético River Plate
+CR Flamengo
+Mexico national football team
+Brazil national football team
+Argentina national football team
+Spain national football team
+Penalty kick (association football)
+Offside (association football)
+Olympic Games
+Paralympic Games
+1968 Summer Olympics
+Baseball
+Major League Baseball
+World Series
+Los Angeles Dodgers
+New York Yankees
+Basketball
+National Basketball Association
+American football
+Super Bowl
+Volleyball
+Tennis
+Table tennis
+Golf
+Boxing
+Mixed martial arts
+Wrestling
+Karate
+Judo
+Taekwondo
+Capoeira
+Swimming (sport)
+Athletics (sport)
+Marathon
+Running
+Walking
+Cycling
+Tour de France
+Formula One
+Gymnastics
+Weightlifting
+Bodybuilding
+Surfing
+Skateboarding
+Skiing
+Ice hockey
+Rugby football
+Cricket
+Fishing
+Hunting
+Camping
+Hiking
+Climbing
+Bullfighting
+Rodeo
+Charreada
+Mesoamerican ballgame
+
+# Vida diaria
+Soap
+Detergent
+Bleach
+Sodium bicarbonate
+Shampoo
+Toothpaste
+Toothbrush
+Toilet
+Shower
+Hand washing
+Hygiene
+Cosmetics
+Perfume
+Deodorant
+Sunscreen
+Shaving
+Diaper
+Clothing
+Laundry
+Sewing
+Knitting
+Shoe
+Furniture
+Bed
+Pillow
+Kitchen
+Kitchen knife
+Cookware and bakeware
+Pressure cooker
+Oven
+Gas stove
+Barbecue
+House
+Apartment
+Renting
+Plumbing
+Paint
+Hammer
+Screwdriver
+Drill
+Nail (fastener)
+Garden
+Gardening
+Compost
+Fertilizer
+Pesticide
+Mousetrap
+Pet
+Dog training
+Veterinary medicine
+Agriculture
+Farm
+Irrigation
+Livestock
+Beekeeping
+Postal service
+Driver's license
+Traffic light
+Traffic sign
+Speed limit
+Seat belt
+Child safety seat
+Drunk driving
+Road traffic safety
+Hitchhiking
+Hotel
+Tourism
+Backpacking (travel)
+Luggage
+Jet lag
+Time zone
+Daylight saving time
+Emergency telephone number
+9-1-1
+First aid
+Cardiopulmonary resuscitation
+Automated external defibrillator
+Firefighter
+Emergency medical services
+Nurse
+Physician
+Dentist
+Pharmacy
+Hospital
+Time management
+Procrastination
+Study skills
+Public speaking
+Self-esteem
+Mindfulness
+Grief
+Loneliness
+Addiction
