@@ -68,7 +68,7 @@ describe("GuideLibraryScreen · idioma", () => {
     expect(t.filter((x) => x === "Primeros auxilios")).toHaveLength(1);
     expect(screen.queryByText("Burns")).toBeNull();
     expect(screen.queryByText(/NIDO Essentials/)).toBeNull();
-    expect(screen.getByText(es.guideLibrary.packs["nido-esencial"])).toBeTruthy();
+    expect(screen.getByText(es.catalogNames["nido-esencial"])).toBeTruthy();
     await fireEvent.press(screen.getByText("También en inglés, 2 guías"));
     expect(screen.getByText("Burns")).toBeTruthy();
     expect(screen.getByText("También en portugués, 1 guía")).toBeTruthy();

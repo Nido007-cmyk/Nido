@@ -92,8 +92,7 @@ describe("useGeo · M-113 (suelo de la brújula)", () => {
       await act(async () => {
         mockGeo.locationCb?.({ latitude: 32.7157, longitude: -117.1611, ellipsoidAltitudeM: 10, timeMs: Date.now(), accuracyM: 5, live: true });
       });
-      // El rumbo no se ha movido ni medio grado, y aun así se vuelve a decir.
-      await fire();
+      // Sin que el sensor diga nada más: quieto del todo no avisa.
       expect(heading.get()?.declinationDeg).toBe(11.4);
       expect(heading.get()?.trueDeg).toBeCloseTo(111.4, 1);
       await hook.unmount();

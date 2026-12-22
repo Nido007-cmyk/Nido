@@ -61,6 +61,7 @@ import { HardwareProtectionCard } from "./HardwareProtectionCard";
 import { BackupKeyModal } from "./BackupKeyModal";
 import { useMemoryExport } from "./MemoryExportCard";
 import { NidoIcon } from "./components/icons/NidoIcon";
+import { catalogName } from "../models/catalogName";
 import { SetupWizardScreen } from "./SetupWizardScreen";
 import { ThemeSelector } from "./components/ThemeSelector";
 import { LanguageSelector } from "./components/LanguageSelector";
@@ -611,7 +612,7 @@ export function ModelSetupScreen(props: Props) {
           if (e instanceof DbLifecycleEndedError) seedAborted = true;
           else throw e;
         }
-        if (!seedAborted) setToast(t("modelSetupScreen.toasts.indexed", { name: model.label }));
+        if (!seedAborted) setToast(t("modelSetupScreen.toasts.indexed", { name: catalogName(t, model) }));
       }
     },
     [requiredMode, refreshStatus, t]
@@ -644,7 +645,7 @@ export function ModelSetupScreen(props: Props) {
       // cancelled and its auto-retry cleared before the file goes.
       await deleteDownloadedModel(model);
       await refreshStatus();
-      setToast(t("modelSetupScreen.toasts.removed", { name: model.label }));
+      setToast(t("modelSetupScreen.toasts.removed", { name: catalogName(t, model) }));
     },
     [refreshStatus, t]
   );
@@ -655,7 +656,7 @@ export function ModelSetupScreen(props: Props) {
     async (model: CatalogModel) => {
       await discardPartialDownload(model).catch(() => {});
       await refreshStatus();
-      setToast(t("modelSetupScreen.toasts.partialDiscarded", { name: model.label }));
+      setToast(t("modelSetupScreen.toasts.partialDiscarded", { name: catalogName(t, model) }));
     },
     [refreshStatus, t]
   );
@@ -677,9 +678,9 @@ export function ModelSetupScreen(props: Props) {
         const { switchEmbeddingModel } = await import("../rag/embeddingSwitch");
         try {
           await switchEmbeddingModel(model);
-          setToast(t("modelSetupScreen.toasts.activeSet", { kind: model.kind, name: model.label }));
+          setToast(t("modelSetupScreen.toasts.activeSet", { kind: model.kind, name: catalogName(t, model) }));
         } catch (e: any) {
-          setToast(t("modelSetupScreen.toasts.loadFailed", { name: model.label, error: errorReason(t, e, i18n.language) }));
+          setToast(t("modelSetupScreen.toasts.loadFailed", { name: catalogName(t, model), error: errorReason(t, e, i18n.language) }));
         }
         await refreshStatus();
         return;
@@ -687,7 +688,7 @@ export function ModelSetupScreen(props: Props) {
       if (model.kind !== "llm") {
         await setActiveModelId(model.kind, model.id);
         await refreshStatus();
-        setToast(t("modelSetupScreen.toasts.activeSet", { kind: model.kind, name: model.label }));
+        setToast(t("modelSetupScreen.toasts.activeSet", { kind: model.kind, name: catalogName(t, model) }));
         return;
       }
       // Load it here, so the chat is ready on return and a failure shows
@@ -698,11 +699,11 @@ export function ModelSetupScreen(props: Props) {
       await setActiveModelId("llm", model.id);
       try {
         await llamaEngine.load(model.filename);
-        setToast(t("modelSetupScreen.toasts.activeSet", { kind: model.kind, name: model.label }));
+        setToast(t("modelSetupScreen.toasts.activeSet", { kind: model.kind, name: catalogName(t, model) }));
       } catch (e: any) {
         // Keep the previous model active; the chat reloads it on return.
         await setActiveModelId("llm", previousId);
-        setToast(t("modelSetupScreen.toasts.loadFailed", { name: model.label, error: errorReason(t, e, i18n.language) }));
+        setToast(t("modelSetupScreen.toasts.loadFailed", { name: catalogName(t, model), error: errorReason(t, e, i18n.language) }));
       } finally {
         setActivatingId(null);
         await refreshStatus();
