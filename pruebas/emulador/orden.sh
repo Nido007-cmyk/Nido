@@ -1,9 +1,6 @@
-# r7-voz-con-permiso
+# r8-dictar
 rm -f /tmp/fs/*
-python3 /tmp/ver.py "CANCELAR"; sleep 1; adb shell pm grant team.nido.app android.permission.RECORD_AUDIO; adb shell pm grant team.nido.app android.permission.CAMERA; sleep 1
-python3 /tmp/ver.py "Dictar por voz"; sleep 5; bash /tmp/clic.sh 1; python3 /tmp/ver.py | cut -c1-260 | grep -v "Chat \|Emergencia\|Biblioteca" | tail -14
-adb shell input keyevent 4; sleep 2
-echo ---- conv; python3 /tmp/ver.py "Modo conversación" 0 1; sleep 5; bash /tmp/clic.sh 2; python3 /tmp/ver.py | cut -c1-260 | head -14
-adb shell input keyevent 4; sleep 2
-echo ---- foto; python3 /tmp/ver.py "Añadir una foto" 0 1; sleep 4; bash /tmp/clic.sh 3; python3 /tmp/ver.py | cut -c1-260 | head -14
+adb shell am start -n team.nido.app/.MainActivity >/dev/null; sleep 3; python3 /tmp/ver.py "Cerrar" >/dev/null
+adb logcat -c; python3 /tmp/ver.py "Dictar por voz"; sleep 1; bash /tmp/clic.sh 1; sleep 3; bash /tmp/clic.sh 2; python3 /tmp/ver.py | cut -c1-260 | tail -18 | head -12
+adb logcat -d | grep -iE "ReactNativeJS|whisper|AudioRecord|SpeechRec" | cut -c1-240 | tail -12
 python3 /tmp/mosaico.py
