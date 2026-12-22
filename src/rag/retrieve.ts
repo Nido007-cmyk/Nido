@@ -336,7 +336,10 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
   // Dedupe cross-library copies (upstream item 20): same article in multiple
   // sources should appear once, not waste context.
   const related = dropUnrelated(query, dedupeArticleCopies(fused), lang);
-  const deduped = comparedSides(query) ? await withBothSides(query, related, topK, topicIn(toEssentialsLang(lang))).catch(() => related) : related;
+  const deduped = comparedSides(query) ? await withBothSides(query, related, topK, topicIn(toEssentialsLang(lang))).catch((e: unknown) => {
+    console.warn("[retrieve] comparación:", e instanceof Error ? e.message : String(e)); // se sigue con la búsqueda de siempre, y se sabe por qué
+    return related;
+  }) : related;
   // L-13 (gemela de R15 H-2, segunda pata): el uso se toca.
   // El presupuesto de documentos expulsa por último uso
   // (last_accessed) y su toque no tenía ningún llamador: la

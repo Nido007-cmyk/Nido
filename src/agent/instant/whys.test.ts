@@ -20,6 +20,7 @@ describe("los «¿por qué…?» de todos los días", () => {
     ["es", "¿por qué la luna cambia de forma?", "moonPhases"], ["en", "why does the moon change shape?", "moonPhases"], ["pt", "por que a lua muda de forma?", "moonPhases"],
     ["es", "¿por qué hay mareas?", "tides"], ["en", "why are there tides?", "tides"], ["pt", "por que existem as marés?", "tides"],
     ["es", "¿por qué parpadean las estrellas?", "starsTwinkle"], ["en", "why do stars twinkle?", "starsTwinkle"], ["pt", "por que as estrelas piscam?", "starsTwinkle"],
+    ["es", "¿por qué brillan las estrellas?", "starsShine"], ["en", "why do stars shine?", "starsShine"], ["pt", "por que as estrelas brilham?", "starsShine"],
     ["es", "¿por qué llueve?", "rain"], ["en", "why does it rain?", "rain"], ["pt", "por que chove?", "rain"],
     ["es", "¿por qué hay truenos?", "thunder"], ["en", "why is there thunder?", "thunder"], ["pt", "por que há raios e trovões?", "thunder"],
     ["es", "¿por qué las nubes son blancas?", "cloudsWhite"], ["en", "why are clouds white?", "cloudsWhite"], ["pt", "por que as nuvens são brancas?", "cloudsWhite"],
