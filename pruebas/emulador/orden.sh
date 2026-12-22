@@ -1,5 +1,5 @@
-# saca-160142
-[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
+# mira-160451
+[ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,15 +159,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import gzip,base64,json
-F=[f for f in('/tmp/bes.json','/tmp/bpt.json','/tmp/enapp-es.json','/tmp/enapp-en.json','/tmp/enapp-pt.json') if os.path.exists(f)]
-for f in F:
-    n=os.path.basename(f)[:-5]; b=base64.b64encode(gzip.compress(open(f,'rb').read(),9)).decode()
-    for k in range(0,len(b),60000):
-        c={"name":f"{n}@{int(time.time())}#{k//60000:02d}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":n,"summary":"datos de la medición","text":b[k:k+60000]}}
-        r=subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True)
-    print(n,'trozos',len(b)//60000+1)
+print(subprocess.run("for f in /tmp/enapp-*.log /tmp/bes.log /tmp/bpt.log; do [ -f $f ] && echo == $f && grep -v onnx $f | tail -4 | cut -c1-210; done; uptime",shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('saca-160142')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 40 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mira-160451')" 2>&1 | tail -3
