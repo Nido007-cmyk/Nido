@@ -29,6 +29,8 @@ interface Settings {
   format_version?: unknown;
   activeModelId: Partial<Record<AssetKind, string>>;
   hidePromptIdeas?: boolean;
+  /** 0.1.157: ya se ofreció permitir las alarmas exactas (src/notify/exactAlarms.ts). */
+  exactAlarmsOffered?: boolean;
   personalityId?: PersonalityId;
   customSystemPrompt?: string;
   maxTokens?: number;
@@ -831,6 +833,16 @@ export async function getHidePromptIdeas(): Promise<boolean> {
 export async function setHidePromptIdeas(hide: boolean): Promise<void> {
   return mutateSettings((s) => {
     s.hidePromptIdeas = hide;
+  });
+}
+
+export async function getExactAlarmsOffered(): Promise<boolean> {
+  return boolOr((await readSettings()).exactAlarmsOffered, false);
+}
+
+export async function setExactAlarmsOffered(offered: boolean): Promise<void> {
+  return mutateSettings((s) => {
+    s.exactAlarmsOffered = offered;
   });
 }
 
