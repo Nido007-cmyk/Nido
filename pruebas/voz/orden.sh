@@ -1,4 +1,4 @@
-# v6-071132
+# v7-071825
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -190,23 +190,21 @@ adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-sh('settings','put','system','screen_off_timeout','1800000'); sh('settings','put','global','window_animation_scale','0'); sh('settings','put','global','transition_animation_scale','0'); sh('settings','put','global','animator_duration_scale','0'); sh('settings','put','secure','show_ime_with_hard_keyboard','1')
-sh('cmd','locale','set-app-locales','team.nido.app','--locales','es-MX')
-for p in ('POST_NOTIFICATIONS','RECORD_AUDIO'): sh('pm','grant','team.nido.app','android.permission.'+p)
-sh('input','keyevent','82'); sh('am','force-stop','team.nido.app'); sh('monkey','-p','team.nido.app','-c','android.intent.category.LAUNCHER','1'); time.sleep(10); foto(); print(textos(hasta=1900)[:20])
-for paso in range(6):
+toca('Continuar',espera=4); print(textos(hasta=1900)[:30])
+for _ in range(3):
     if busca('Iniciar descarga'): break
-    for b in ('Español','Continuar sin puerta','Continuar','Entendido','Siguiente','Empezar'):
-        if busca(b): toca(b,espera=3); print('toqué',b); break
-foto(); print(textos(hasta=1900)[:30])
-if toca('Qwen2.5 0.5B',parte=True): toca('Iniciar descarga',espera=4)
+    toca('Continuar',espera=4,calla=True)
+toca('Qwen2.5 0.5B',parte=True); toca('Iniciar descarga',espera=4)
 t0=time.time()
-while time.time()-t0<300:
-    d=dump(); T=textos(d,hasta=1900)
+while time.time()-t0<260:
+    T=textos(hasta=1900)
     if any(k in ' '.join(T) for k in ('Todo listo','Empezar','Comenzar','Abrir NIDO')) and not any('Descargando' in x for x in T): break
     time.sleep(3)
 print('listo en',round(time.time()-t0)); foto(); print('\n'.join(textos(hasta=1900,ancho=330)))
+for b in ('Empezar a chatear','Empezar','Comenzar','Abrir NIDO','Ir al chat'):
+    if toca(b,parte=True,espera=5,calla=True): print('toqué',b); break
+foto(); print(textos(hasta=1900)[:20])
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v6-071132')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v7-071825')" 2>&1 | tail -3
