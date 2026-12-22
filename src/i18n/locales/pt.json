@@ -2586,7 +2586,11 @@
       "en_other": "Também em inglês, {{count}} guias",
       "pt_one": "Também em português, {{count}} guia",
       "pt_other": "Também em português, {{count}} guias"
-    }
+    },
+    "search": "Buscar um guia",
+    "noMatch": "Nenhum guia tem “{{query}}” no título.",
+    "listen": "Ouvir o guia",
+    "stopListening": "Parar de ouvir"
   },
   "sourceReader": {
     "title": "Fonte",

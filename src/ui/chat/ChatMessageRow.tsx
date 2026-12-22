@@ -24,6 +24,7 @@ import { MarkdownMessage } from "../components/MarkdownMessage";
 import { splitInlineBullets } from "../../services/answerFormat";
 import { ReasoningPeek } from "../components/ReasoningPeek";
 import { splitThinking } from "../../services/thinking";
+import { guideMarkdown } from "../guideText";
 import { cleanCitations } from "../../services/citations";
 import { SourceFootnotes } from "../components/SourceFootnotes";
 import { ProvenanceLine } from "../components/ProvenanceLine";
@@ -219,7 +220,8 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               <Text style={[styles.userText, { color: k.textOnAccent }]}>{shownText}</Text>
             ) : (
               <MarkdownMessage
-                content={shownText}
+                // Una guía tal cual está escrita: sus apartados se ven como títulos.
+                content={item.guideChunkId ? guideMarkdown(shownText) : shownText}
                 isStreaming={isStreamingThis}
                 citationColors={item.citations?.map((_, i) => sourceAccent(colors, i).solid)}
                 verbatimSpans={

@@ -2586,7 +2586,11 @@
       "en_other": "Also in English, {{count}} guides",
       "pt_one": "Also in Portuguese, {{count}} guide",
       "pt_other": "Also in Portuguese, {{count}} guides"
-    }
+    },
+    "search": "Search the guides",
+    "noMatch": "No guide has “{{query}}” in its title.",
+    "listen": "Listen to the guide",
+    "stopListening": "Stop listening"
   },
   "sourceReader": {
     "title": "Source",

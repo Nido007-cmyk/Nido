@@ -10,7 +10,7 @@
 // de packs va mockeado: lo que se prueba es la superficie y su aislamiento.
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react-native";
 
 const mockState = {
   failPacks: false,
@@ -43,6 +43,9 @@ jest.mock("../rag/packs", () => ({
 jest.mock("../inference/LlamaEngine", () => ({ llamaEngine: { load: mockLlamaLoad } }));
 jest.mock("../rag/embed", () => ({ embeddingEngine: { load: mockEmbeddingLoad } }));
 jest.mock("./ChatScreen", () => ({ ChatScreen: () => null }));
+const mockSpeak = jest.fn<(text: string, done: () => void) => Promise<void>>(async () => {});
+const mockStop = jest.fn();
+jest.mock("../voice/tts", () => ({ speakAloud: (t: string, d: () => void) => mockSpeak(t, d), stopSpeaking: () => mockStop() }));
 jest.mock("./theme", () => ({
   __esModule: true,
   useTheme: () => ({
@@ -226,5 +229,47 @@ describe("GuideLibraryScreen", () => {
     await screen.findByText(/Check response first/);
     expect(mockLlamaLoad).not.toHaveBeenCalled();
     expect(mockEmbeddingLoad).not.toHaveBeenCalled();
+  });
+
+  it("buscar mira el título y el tema, sin acentos, en todos los idiomas; sin nada, lo dice", async () => {
+    mockState.guidesByPack["pack-1"] = [
+      { id: 1, key: "a", lang: "es", title: "Hemorragias graves", category: "Primeros auxilios", region: "", sources: "", verified: "" },
+      { id: 2, key: "b", lang: "es", title: "Quemaduras", category: "Primeros auxilios", region: "", sources: "", verified: "" },
+      { id: 3, key: "b", lang: "pt", title: "Queimaduras graves", category: "Primeiros socorros", region: "", sources: "", verified: "" },
+    ];
+    const { GuideLibraryScreen } = require("./GuideLibraryScreen");
+    await render(<GuideLibraryScreen onClose={() => {}} />);
+    const box = await screen.findByLabelText("guideLibrary.search");
+    expect(screen.queryByText("Queimaduras graves")).toBeNull(); // las de otro idioma, plegadas
+    await fireEvent.changeText(box, "GRÁVES");
+    expect(screen.getByText("Hemorragias graves")).toBeTruthy();
+    expect(screen.getByText("Queimaduras graves")).toBeTruthy();
+    expect(screen.queryByText("Quemaduras")).toBeNull();
+    await fireEvent.changeText(box, "volcán");
+    expect(screen.getByText("guideLibrary.noMatch")).toBeTruthy();
+    expect(screen.queryByText("Pack Uno")).toBeNull();
+  });
+
+  it("«Escuchar» lee la guía entera; otra vez, o volver a la lista, para", async () => {
+    mockState.guidesByPack["pack-1"] = [{ id: 1, key: "cpr", lang: "es", title: "CPR for adults", category: "", region: "", sources: "", verified: "" }];
+    const { GuideLibraryScreen } = require("./GuideLibraryScreen");
+    await render(<GuideLibraryScreen onClose={() => {}} />);
+    await fireEvent.press(await screen.findByText("CPR for adults"));
+    await screen.findByText(/Check response first/);
+    expect(mockSpeak).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText("guideLibrary.listen"));
+    await waitFor(() => expect(mockSpeak).toHaveBeenCalledTimes(1));
+    expect(mockSpeak.mock.calls[0]![0]).toBe("CPR for adults.\n\nCheck response first.\n\nPush in the center.");
+    await fireEvent.press(screen.getByLabelText("guideLibrary.stopListening"));
+    await waitFor(() => expect(mockStop).toHaveBeenCalledTimes(1));
+    // Al acabar sola, el botón vuelve a ofrecer escuchar.
+    await fireEvent.press(screen.getByLabelText("guideLibrary.listen"));
+    await waitFor(() => expect(mockSpeak).toHaveBeenCalledTimes(2));
+    await act(async () => mockSpeak.mock.calls[1]![1]());
+    expect(screen.getByLabelText("guideLibrary.listen")).toBeTruthy();
+    // Y salir a media lectura la para.
+    await fireEvent.press(screen.getByLabelText("guideLibrary.listen"));
+    await fireEvent.press(screen.getByLabelText("guideLibrary.back"));
+    await waitFor(() => expect(mockStop).toHaveBeenCalledTimes(2));
   });
 });
