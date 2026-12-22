@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.154-alpha"><img alt="Versión: 0.1.154-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.154--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.155-alpha"><img alt="Versión: 0.1.155-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.155--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -198,6 +198,14 @@ ayudar a que siga.
   de todos los días. Comprobada con una lista de más de 13.000 frases en
   cada cambio. Además, descargas más seguras de los modelos grandes y
   restauraciones más seguras.
+- **Un ataque al propio NIDO, y lo que encontró, arreglado** (0.1.155):
+  límites que un contacto emparejado podía saltarse, un bloqueo que
+  no cerraba todas las puertas y textos que congelaban la app. Cada
+  conexión comprueba ahora un secreto que dejó la anterior: romper
+  las firmas de hoy no bastaría para hacerse pasar por un contacto
+  con el que ya hablaste. Además, mapa de San Diego, una vista de
+  navegación nueva y mapas que pasan de teléfono a teléfono sin
+  internet.
 - **Cuatro arreglos de choques y un endurecimiento de seguridad**
   (0.1.154): borrar un modelo libera el espacio que su descarga
   tenía reservado, la comprobación de un modelo ya no puede
@@ -502,7 +510,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.154-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.154-alpha).
+   [versión v0.1.155-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.155-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
