@@ -1,4 +1,4 @@
-# t2-073515
+# wk1-082831
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,9 +158,23 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-nuevo(); di('mi hijo tiene una alergia grave que hago',tope=90); foto()
-arriba(4); foto(); recorre(8); foto()
+import json,urllib.request,urllib.parse
+def api(l,**k):
+    k.update(format='json',formatversion=2); u=f'https://{l}.wikipedia.org/w/api.php?'+urllib.parse.urlencode(k)
+    for i in range(4):
+        try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'NIDO-essentials/1.0 (https://github.com/Nido007-cmyk/Nido)'}),timeout=20))
+        except Exception as e: time.sleep(1+i)
+    return {}
+Q={'es':['Torta','Zócalo','Arándano','Topo','Quetzal','Medusa','Cumbia','Bomba','Gemelo','Herpes','Iglesia','Palma','Pirámide','Silencio','Cártel','Huarache','Quesadilla','Barbacoa','Ajiaco','Alfajor'],'en':['San Fermín'],'pt':['Real (moeda)','Tatu','Camomila','Canjica','Beijinho','Pagode','Real']}
+for l,T in Q.items():
+    for t in T:
+        r=api(l,action='query',generator='links',titles=t,gpllimit=60,gplnamespace=0,prop='description',redirects=1)
+        P=(r.get('query') or {}).get('pages',[]); print(l,t,'→',' | '.join(p['title']+(' ('+p['description'][:40]+')' if p.get('description') else '') for p in P if not p.get('missing'))[:900])
+S={'es':['Recibo de la luz factura eléctrica','Adiestramiento canino perro','conducir borracho alcoholemia','tarjeta verde residente permanente Estados Unidos green card','completo hot dog chileno','CURP clave población'],'pt':['carteira de identidade brasil RG','seguro automóvel','boto cor de rosa lenda','otite média ouvido','refluxo gastroesofágico','camomila planta','peso mexicano moeda']}
+for l,T in S.items():
+    for t in T:
+        r=api(l,action='query',list='search',srsearch=t,srlimit=6); print(l,'buscar',t,'→',' | '.join(x['title'] for x in (r.get('query') or {}).get('search',[])))
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('t2-073515')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('wk1-082831')" 2>&1 | tail -3
