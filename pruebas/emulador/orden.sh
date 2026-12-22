@@ -1,4 +1,4 @@
-# pip2-141428
+# pip3-141558
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,13 +159,15 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 import json,urllib.request
-d=json.load(urllib.request.urlopen('https://huggingface.co/api/models/rhasspy/piper-voices',timeout=30)); rev=d['sha']; print(rev,d.get('lastModified'))
-for v in ['es/es_MX/claude/high/es_MX-claude-high','es/es_ES/davefx/medium/es_ES-davefx-medium','es/es_AR/daniela/high/es_AR-daniela-high','en/en_US/lessac/medium/en_US-lessac-medium','en/en_US/ryan/high/en_US-ryan-high','en/en_GB/alba/medium/en_GB-alba-medium','pt/pt_BR/faber/medium/pt_BR-faber-medium','pt/pt_BR/cadu/medium/pt_BR-cadu-medium','pt/pt_BR/jeff/medium/pt_BR-jeff-medium']:
-    x=json.load(urllib.request.urlopen(f'https://huggingface.co/api/models/rhasspy/piper-voices/tree/{rev}/{"/".join(v.split("/")[:-1])}',timeout=30))
-    print(v,[(f['path'].split('/')[-1],f['size'],(f.get('lfs') or {}).get('oid')) for f in x if f['path'].endswith('.onnx')])
-    try: print('   ',urllib.request.urlopen(f'https://huggingface.co/rhasspy/piper-voices/resolve/{rev}/{"/".join(v.split("/")[:-1])}/MODEL_CARD',timeout=30).read().decode()[:700].replace('\n',' | '))
-    except Exception as e: print('  sin ficha',e)
+rev='97f2183611472245675bc257b5849a85ad0e853e'
+for v in ['en/en_US/ljspeech/medium/x','en/en_US/joe/medium/x','en/en_US/kristin/medium/x','en/en_US/norman/medium/x','en/en_US/john/medium/x','en/en_US/bryce/medium/x','en/en_US/hfc_male/medium/x','en/en_US/amy/medium/x']:
+    d='/'.join(v.split('/')[:-1])
+    try:
+        x=json.load(urllib.request.urlopen(f'https://huggingface.co/api/models/rhasspy/piper-voices/tree/{rev}/{d}',timeout=30))
+        print(v,[(f['path'].split('/')[-1],f['size'],(f.get('lfs') or {}).get('oid')) for f in x if f['path'].endswith('.onnx')])
+        t=urllib.request.urlopen(f'https://huggingface.co/rhasspy/piper-voices/resolve/{rev}/{d}/MODEL_CARD',timeout=30).read().decode(); print('   ',' | '.join(l for l in t.split('\n') if 'icense' in l or 'URL' in l or 'Finetuned' in l or 'Trained' in l)[:500])
+    except Exception as e: print(v,'no',e)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pip2-141428')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pip3-141558')" 2>&1 | tail -3
