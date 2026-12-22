@@ -1,4 +1,4 @@
-# b3-062211
+# m1-062257
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -146,10 +146,12 @@ def vuelve():
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-vuelve(); pestana('biblioteca'); toca('Mis documentos',espera=3); foto(); print('--- MIS DOCUMENTOS'); print('\n'.join(textos(hasta=1760,ancho=260)[:40]))
-toca('Aprender',espera=3); foto(); print('--- APRENDER'); print('\n'.join(textos(hasta=1760,ancho=200)[:40]))
-toca('Leer las guías',espera=3); foto(); T=textos(hasta=1900); print('--- guías:',len(T)); desliza(1700,200,ms=150); desliza(1700,200,ms=150); desliza(1700,200,ms=150); foto(); print(textos(hasta=1900)[-12:])
+sh('pm','grant','team.nido.app','android.permission.ACCESS_FINE_LOCATION'); sh('pm','grant','team.nido.app','android.permission.ACCESS_COARSE_LOCATION')
+subprocess.run(['adb','emu','geo','fix','-110.9747','32.2226']); vuelve(); atras(1); vuelve(); pestana('chat')
+toca('Historial de chats y atajos',espera=3); foto(); print('--- MENÚ'); print('\n'.join(textos(hasta=1900,ancho=160)))
+toca('Mapa y brújula',espera=5); subprocess.run(['adb','emu','geo','fix','-110.9747','32.2226']); time.sleep(4); foto(); print('--- MAPA'); print('\n'.join(textos(hasta=1900,ancho=260)))
+desliza(1500,400); foto(); print('--- más abajo'); print('\n'.join(textos(hasta=1900,ancho=260)[-30:]))
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b3-062211')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('m1-062257')" 2>&1 | tail -3
