@@ -33,6 +33,14 @@ describe("lo que se puede mandar", () => {
     expect(defaults.preselectLlmId(8 * GB)).not.toBe(defaults.preselectLlmId(3 * GB));
   });
 
+  it("de dictado recomienda solo el modelo de serie; otro, si se pide", () => {
+    const bigger = { ...manifest.MODEL_CATALOG.find((m) => m.id === "whisper-base"), id: "whisper-otro", filename: "models/otro.bin", sizeBytes: 2e8 };
+    const list = choicesFor({ app: { ...app, MODEL_CATALOG: [...manifest.MODEL_CATALOG, bigger] }, language: "es", ram: 16 * GB, names: {} });
+    const speech = list.filter((c) => c.assets.some((a) => a.kind === "speech"));
+    expect(speech.map((c) => c.id)).toContain("whisper-otro");
+    expect(speech.filter((c) => c.recommended).map((c) => c.id)).toEqual(["whisper-base"]);
+  });
+
   it("los paquetes son los del buscador de ese idioma, y no salen los que ya trae la app", () => {
     for (const [language, e5] of [["es", true], ["pt", true], ["en", false]]) {
       const packs = choices(language).filter((c) => c.group === "corpus").map((c) => c.id);

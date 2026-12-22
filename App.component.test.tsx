@@ -539,13 +539,9 @@ describe("App · lector de guías sin modelo (integración)", () => {
       expect(mockLockNow).not.toHaveBeenCalled(); // fue por esta rama, no por el bloqueo
     } finally {
       mockUsb.note = null;
-      const now = Date.now();
       answer();
       await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-      // La gracia de 5 s del permiso no se queda abierta para la prueba siguiente.
-      const spy = jest.spyOn(Date, "now").mockReturnValue(now + 10_000);
-      guard.isPermissionFlowActive();
-      spy.mockRestore();
+      guard.__resetPermissionGuardForTests(); // la gracia de 5 s no se queda abierta para la prueba siguiente
     }
   });
 
