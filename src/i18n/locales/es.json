@@ -128,7 +128,7 @@
       "about": "Acerca de e información",
       "memory": "Mi memoria",
       "myDocuments": "Mis documentos",
-      "prompts": "Ideas de prompts",
+      "prompts": "Ideas para preguntar",
       "settings": "Ajustes",
       "telemetry": "Telemetría de ejecución",
       "map": "Mapa y brújula"
@@ -2213,7 +2213,7 @@
             "what": "Un mapa de tu zona que vive en el teléfono: lo descargas una vez y funciona sin conexión, con tu posición del GPS y los lugares de ayuda marcados. Tu posición no se envía ni se guarda, salvo que tú se la mandes a un contacto.",
             "steps": [
               "Abre el menú en el chat y toca «$t(chatScreen.drawerItems.map)». Si aún no tienes ningún mapa, el GPS y la brújula ya funcionan; el mapa en sí llega con una descarga.",
-              "Más abajo en esa misma pantalla, la tarjeta «$t(mapScreen.packs.title)» descarga un mapa una sola vez, con su tamaño. El que cubre dónde estás lo dice, y un mapa descargado se abre con «$t(mapScreen.packs.use)».",
+              "Más abajo en esa misma pantalla, la tarjeta «$t(mapScreen.packs.title)» descarga un mapa una sola vez, con su tamaño. El que cubre el lugar donde estás lo dice, y un mapa descargado se abre con «$t(mapScreen.packs.use)».",
               "Si tienes el fichero de un mapa de NIDO (por ejemplo, porque lo bajaste de una página de descargas con otro aparato), la misma tarjeta lo agrega con «$t(mapScreen.packs.add)»: eliges el fichero y la app comprueba que es un mapa firmado por NIDO antes de instalarlo; un fichero que no lo es no se instala. Si el fichero es una versión más nueva de un mapa que ya tienes, lo actualiza en su lugar, y si ya tienes esa misma versión te lo dice.",
               "Arriba está «$t(mapScreen.search.title)»: escribe un lugar o una calle, o toca una clase (hospital, agua, farmacia…) y salen los más cercanos, cada uno con su distancia y su dirección. También puedes tocar un punto del mapa: justo debajo la app dice qué es y ofrece «$t(mapScreen.map.goHere)». Con «$t(mapScreen.places.go)» empieza la navegación. Para encontrarte con alguien, «$t(mapScreen.share.button)» le manda ese punto a un contacto de NIDO, que lo abre en su propio mapa si lo tiene descargado.",
               "La navegación llena la pantalla: arriba, la flecha del próximo giro y a qué distancia está; en medio, el mapa, que te sigue y deja en gris lo que ya anduviste; abajo, los minutos, la distancia y la hora de llegada. Elige «$t(mapScreen.route.mode.foot)» o «$t(mapScreen.route.mode.car)» y, si quieres, enciende «$t(mapScreen.route.voice)» para oír los giros. Si mueves el mapa, «$t(mapScreen.nav.resume)» lo devuelve a tu sitio. El norte va arriba; «$t(mapScreen.nav.headingUp)» lo gira hacia donde miras. La pantalla no se apaga mientras avanzas, y «$t(mapScreen.guide.stop)» termina la guía.",
@@ -2514,7 +2514,7 @@
     "learnTitle": "Aprende a usar NIDO",
     "learnBody": "Una guía corta con ejemplos que puedes tocar para probar cada función.",
     "openGuide": "Abrir la guía",
-    "promptIdeas": "Ideas de prompts"
+    "promptIdeas": "Ideas para preguntar"
   },
   "settingsGroups": {
     "security": "Seguridad y privacidad",
@@ -2570,10 +2570,6 @@
       "en_other": "También en inglés, {{count}} guías",
       "pt_one": "También en portugués, {{count}} guía",
       "pt_other": "También en portugués, {{count}} guías"
-    },
-    "packs": {
-      "nido-esencial": "Primeros auxilios, salud y desastres",
-      "nido-local": "Emergencias en cada país"
     }
   },
   "sourceReader": {
@@ -2631,6 +2627,32 @@
     "afterCrash": "Tras un cierre por falta de memoria, NIDO solo usa el {{pct}} % de lo libre para no volver a cerrarse.",
     "advice": "Cierra otras apps o elige un modelo más pequeño, como Qwen2.5-0.5B.",
     "refusedNow": "No cabe ahora: necesita unos {{need}} GB libres y hay {{free}} GB"
+  },
+  "catalogNames": {
+    "corpus-standard": "1.000 temas de Wikipedia",
+    "corpus-full": "4.000 temas más de Wikipedia",
+    "wiki-vital5": "Enciclopedia: 50.000 artículos de Wikipedia",
+    "nido-esencial": "NIDO Esencial: primeros auxilios, salud y desastres",
+    "nido-local": "NIDO Local: números de emergencia y alertas por país",
+    "nido-ninos": "NIDO Niños y Bebés: primeros auxilios y salud por edad",
+    "nido-crisis": "NIDO Crisis: apoyo en los momentos más difíciles",
+    "nido-sin-servicios": "NIDO Sin Servicios: en casa cuando falla la luz o el agua",
+    "nido-hogar": "NIDO Hogar Seguro: prevenir peligros en casa",
+    "nido-desastres": "NIDO Desastres: guías por región",
+    "nido-campo": "NIDO Campo y Animales: la vida en el campo",
+    "nido-viaje": "NIDO Viaje: la carretera y el coche",
+    "map-tucson": "Mapa de Tucson",
+    "map-san-diego": "Mapa de San Diego",
+    "bge-small-en-v1_5-q8": "Búsqueda en inglés (bge-small)",
+    "multilingual-e5-small-q8": "Búsqueda en español, inglés y portugués (e5-small)",
+    "whisper-base": "Dictado por voz (Whisper)",
+    "kokoro-82m-fp16": "Voz natural (Kokoro)",
+    "kokoro-voice-es": "Voz en español",
+    "kokoro-voice-en": "Voz en inglés",
+    "kokoro-voice-pt": "Voz en portugués",
+    "lfm2-vl-450m-q4_0": "Fotos, modelo pequeño (LFM2-VL)",
+    "lfm2-vl-450m-mmproj-q8_0": "Fotos, los ojos del modelo pequeño (LFM2-VL)",
+    "gemma-4-e4b-it-mmproj": "Fotos, los ojos de Gemma 4"
   },
   "catalogDescriptions": {
     "phi-3_5-mini-instruct-q4km": "Potente. El mejor para razonar a fondo y analizar con detalle. Más lento y ocupa más espacio (~2,4 GB).",
@@ -2858,7 +2880,7 @@
     "packs": {
       "title": "Mapas para descargar",
       "none": "Todavía no hay mapas en el catálogo. Cuando se publiquen aparecerán aquí para descargarlos una vez y usarlos sin conexión.",
-      "covers": "Cubre dónde estás",
+      "covers": "Cubre el lugar donde estás",
       "download": "Descargar ({{size}})",
       "downloading": "Descargando: {{percent}} %",
       "use": "Ver en el mapa",

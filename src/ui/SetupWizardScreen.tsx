@@ -16,6 +16,7 @@
  * "resume".
  */
 import { catalogDescription } from "../models/catalogDescription";
+import { catalogName } from "../models/catalogName";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -476,16 +477,12 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
     if (step === 3 && allAssetsPresent) setStep(4);
   }, [step, allAssetsPresent]);
 
-  // Step 4: seed the knowledge base on the phone. Indexing embeds every
-  // article, so the embedding model has to be loaded first; only the chat
-  // screen loaded it before.
+  // Step 4: seed the knowledge base on the phone. The texts come with their
+  // vectors (rag/shippedVectors.ts), so it takes seconds and no model.
   const runIndexing = useCallback(async () => {
     try {
       setIndexingPhase("building");
       setIndexingError(null);
-      const embId = (await getActiveModelId("embedding").catch(() => null)) ?? DEFAULT_EMBEDDING_ID;
-      const emb = embeddingModelById(embId) ?? MODEL_CATALOG.find((m) => m.kind === "embedding" && m.required)!;
-      await embeddingEngine.load(emb.filename);
       await withStage("seed-knowledge-base", () => seedKnowledgeBaseIfEmpty());
       setIndexingPhase("ready");
       notification(NotificationFeedbackType.Success);
@@ -894,7 +891,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           {/* GAP-4 fix: mostrar qué asset falló y por qué (el dato ya existía, no se renderizaba) */}
           {failedAssets.map(({ asset, error }) => (
             <View key={asset.id} style={styles.failedAssetRow}>
-              <Text style={[styles.failedAssetLabel]}>{asset.label}</Text>
+              <Text style={[styles.failedAssetLabel]}>{catalogName(t, asset)}</Text>
               <Text style={[styles.failedAssetError]}>
                 {error}
               </Text>

@@ -12,7 +12,7 @@ import {
   resetBackgroundIndexingHold,
 } from "../diagnostics/nativeSession";
 
-type Chunk = { chunkId: string; title: string; body: string };
+type Chunk = { chunkId: string; title: string; body: string; mine?: boolean };
 type World = {
   chunks: Chunk[];
   vectors: Map<string, string>; // chunkId → model sha
@@ -23,6 +23,8 @@ type World = {
   failEmbedAt: number | null;
   switchAfter: number | null;
   ignoreWrites: boolean;
+  meta: Map<string, string>;
+  counted: string[];
 };
 const W = (): World => (globalThis as unknown as { __reW: World }).__reW;
 (globalThis as unknown as { __reW: World }).__reW = {} as World;
@@ -31,6 +33,10 @@ vi.mock("./embed", () => ({
   embeddingEngine: {
     get loadedModelSha256() {
       return W().engineSha;
+    },
+    passageFits: async (text: string) => {
+      W().counted.push(text);
+      return !text.includes("LARGO");
     },
     embedPassage: async (text: string) => {
       const w = W();
@@ -44,6 +50,14 @@ vi.mock("./embed", () => ({
   },
 }));
 vi.mock("./db", () => ({
+  getMetaValue: async (key: string) => W().meta.get(key) ?? null,
+  setMetaValue: async (key: string, value: string) => void W().meta.set(key, value),
+  listLongChunksWithVector: async (min: number, after: string, limit: number) =>
+    W()
+      .chunks.filter((c) => c.mine && W().vectors.has(c.chunkId) && c.title.length + c.body.length > min && c.chunkId > after)
+      .sort((a, b) => (a.chunkId < b.chunkId ? -1 : 1))
+      .slice(0, limit),
+  deleteChunkVectors: async (ids: string[]) => ids.forEach((id) => W().vectors.delete(id)),
   getDbEpoch: () => W().epoch,
   countChunkVectors: async () => ({
     chunks: W().chunks.length,
@@ -78,6 +92,8 @@ beforeEach(() => {
     failEmbedAt: null,
     switchAfter: null,
     ignoreWrites: false,
+    meta: new Map(),
+    counted: [],
   });
 });
 
@@ -93,6 +109,32 @@ describe("reembedMissing", () => {
     expect(W().embedded).toHaveLength(59);
     expect(W().embedded[0]).toBe("T1\nB1");
     expect(seen.at(-1)).toBe(60);
+  });
+
+  it("rehace, una sola vez, los trozos importados que no cabían: tenían el vector del anterior", async () => {
+    const body = "x".repeat(2000);
+    const mine = Array.from({ length: 60 }, (_, i) => ({ chunkId: `m${String(i).padStart(2, "0")}`, title: "Contrato", body: i % 3 === 0 ? `LARGO ${body}` : body, mine: true }));
+    W().chunks = [...mine, { chunkId: "corto", title: "Nota", body: "LARGO", mine: true }, { chunkId: "wiki", title: "México", body: `LARGO ${body}` }];
+    for (const c of W().chunks) W().vectors.set(c.chunkId, E5);
+    await m.reembedMissing();
+    expect(W().counted).toHaveLength(60);
+    expect(W().embedded).toHaveLength(20);
+    expect(W().embedded.every((t) => t.startsWith("Contrato\nLARGO"))).toBe(true);
+    expect(W().vectors.size).toBe(62);
+    await m.reembedMissing();
+    expect(W().counted).toHaveLength(60);
+    expect(W().embedded).toHaveLength(20);
+  });
+
+  it("si el modelo cambia mientras se revisan, no da la base por revisada", async () => {
+    W().chunks = [{ chunkId: "a", title: "T", body: "x".repeat(900), mine: true }];
+    W().vectors.set("a", E5);
+    const list = W().counted;
+    Object.defineProperty(W(), "counted", { value: { push: (t: string) => { list.push(t); W().epoch++; } }, configurable: true, writable: true });
+    W().chunks.push({ chunkId: "b", title: "T", body: "x".repeat(900), mine: true });
+    W().vectors.set("b", E5);
+    await m.reembedMissing();
+    expect(W().meta.size).toBe(0);
   });
 
   it("nothing missing → no work", async () => {

@@ -35,28 +35,33 @@ const EXPECTED_FILES = [
   "nido-local-e5.sqlite",
 ];
 
-/** Copia los packs esperados a destDir. Lanza si falta alguno. Devuelve los copiados. */
-function copyBundledPacks(sourceDir, destDir) {
-  const missing = EXPECTED_FILES.filter((f) => !fs.existsSync(path.join(sourceDir, f)));
+/** Los vectores de los textos que trae la app (src/rag/shippedVectors.ts), con su índice. */
+const VECTORS_DIR = path.join(__dirname, "..", "assets", "corpus", "vectors");
+const VECTOR_FILES = Object.keys(require("../assets/corpus/vectors/index.json").files);
+
+/** Copia los archivos esperados a destDir. Lanza si falta alguno. Devuelve los copiados. */
+function copyBundledPacks(sourceDir, destDir, files = EXPECTED_FILES) {
+  const missing = files.filter((f) => !fs.existsSync(path.join(sourceDir, f)));
   if (missing.length > 0) {
     throw new Error(
       `[withBundledPacks] faltan packs de primer arranque en ${sourceDir}: ${missing.join(", ")}`
     );
   }
   fs.mkdirSync(destDir, { recursive: true });
-  for (const file of EXPECTED_FILES) {
+  for (const file of files) {
     fs.copyFileSync(path.join(sourceDir, file), path.join(destDir, file));
   }
-  return [...EXPECTED_FILES];
+  return [...files];
 }
 
 function withBundledPacks(config) {
   return withDangerousMod(config, [
     "android",
     async (cfg) => {
-      const destDir = path.join(cfg.modRequest.platformProjectRoot, "app", "src", "main", "assets", "packs");
-      const copied = copyBundledPacks(SOURCE_DIR, destDir);
-      console.log(`[withBundledPacks] ${copied.length} packs copiados a ${destDir}`);
+      const assets = path.join(cfg.modRequest.platformProjectRoot, "app", "src", "main", "assets");
+      const copied = copyBundledPacks(SOURCE_DIR, path.join(assets, "packs"));
+      const vectors = copyBundledPacks(VECTORS_DIR, path.join(assets, "vectors"), VECTOR_FILES);
+      console.log(`[withBundledPacks] ${copied.length} packs y ${vectors.length} archivos de vectores copiados a ${assets}`);
       return cfg;
     },
   ]);
@@ -66,3 +71,5 @@ module.exports = withBundledPacks;
 module.exports.copyBundledPacks = copyBundledPacks;
 module.exports.EXPECTED_FILES = EXPECTED_FILES;
 module.exports.SOURCE_DIR = SOURCE_DIR;
+module.exports.VECTORS_DIR = VECTORS_DIR;
+module.exports.VECTOR_FILES = VECTOR_FILES;
