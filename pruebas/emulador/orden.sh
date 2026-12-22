@@ -1,70 +1,109 @@
-# t6-dictado-y-cuentas
-rm -f /tmp/fs/*; cat > /tmp/lib.py <<'PYLIB'
-import subprocess,re,time,sys,html
-def sh(*a,t=60): return subprocess.run(['adb','shell',*a],capture_output=True,text=True,timeout=t).stdout
+# p01-051224
+cat > /tmp/lib.py <<'PYLIB'
+import subprocess,re,time,sys,html,os
+BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
+def sh(*a,t=90):
+    try: return subprocess.run(['adb','shell',*a],capture_output=True,text=True,timeout=t).stdout
+    except Exception as e: return ''
 def dump():
-    for _ in range(4):
-        sh('uiautomator','dump','/sdcard/u.xml'); x=sh('cat','/sdcard/u.xml')
+    x=''
+    for _ in range(5):
+        sh('rm','-f','/sdcard/u.xml'); sh('uiautomator','dump','/sdcard/u.xml'); x=sh('cat','/sdcard/u.xml')
         if '<node' in x: break
         time.sleep(1)
     r=[]
     for m in re.finditer(r'<node ([^>]*)>',x):
         a=dict(re.findall(r'([\w-]+)="([^"]*)"',m[1])); b=[int(v) for v in re.findall(r'-?\d+',a.get('bounds','[0,0][0,0]'))]
-        t=html.unescape(a.get('text') or a.get('content-desc') or '')
-        r.append(dict(t=t,b=b,c=a.get('clickable')=='true',cls=a.get('class',''),en=a.get('enabled')=='true',sel=a.get('selected')=='true',ck=a.get('checked')=='true'))
+        r.append(dict(t=html.unescape(a.get('text') or a.get('content-desc') or ''),d=html.unescape(a.get('content-desc') or ''),b=b,c=a.get('clickable')=='true',cls=a.get('class','').split('.')[-1],en=a.get('enabled')=='true',sel=a.get('selected')=='true',ck=a.get('checked')=='true',sc=a.get('scrollable')=='true',f=a.get('focused')=='true'))
     return r
 def centro(b): return (b[0]+b[2])//2,(b[1]+b[3])//2
+def busca(t,parte=False,d=None):
+    N=[x for x in (d or dump()) if x['t'] and (t.lower() in x['t'].lower() if parte else x['t']==t)]
+    return [x for x in N if x['c']] or N
 def toca(t,parte=False,n=0,espera=1.5,calla=False):
-    N=[x for x in dump() if x['t'] and (t in x['t'] if parte else x['t']==t)]
-    N=[x for x in N if x['c']] or N
+    N=busca(t,parte)
     if len(N)<=n:
         if not calla: print('  (no está: '+t+')')
         return False
     x,y=centro(N[n]['b']); sh('input','tap',str(x),str(y)); time.sleep(espera); return True
-def pulsa(x,y,e=1): sh('input','tap',str(x),str(y)); time.sleep(e)
+def pulsa(x,y,e=1.2): sh('input','tap',str(x),str(y)); time.sleep(e)
+def desliza(y1,y2,x=600,ms=350,e=1.2): sh('input','swipe',str(x),str(y1),str(x),str(y2),str(ms)); time.sleep(e)
 def atras(e=1.5): sh('input','keyevent','4'); time.sleep(e)
-def textos(d=None,desde=130,hasta=1700,ancho=300):
+def textos(d=None,desde=130,hasta=1700,ancho=260):
     v=[]
     for x in (d or dump()):
-        if x['t'].strip() and desde<=x['b'][1]<hasta and x['t'] not in v: v.append(x['t'])
-    return [s[:ancho].replace('\n',' / ') for s in v]
-def escribe(s): sh('input','text',"'"+s.replace(' ','%s').replace("'","")+"'")
-def limpia_avisos():
-    for t in ('Esperar','Cerrar','CERRAR'): 
-        if any(x['t']==t for x in dump()): toca(t,calla=True)
-def nuevo(): pulsa(120,1812,1.5); toca('Nuevo chat',calla=True); limpia=[toca('Cerrar',calla=True)] if any(x['t']=='Cerrar' for x in dump()) else 0
-def di(s,tope=150,muestra=True):
-    """Escribe en el chat, envía y espera la respuesta. Devuelve los textos que salen debajo de la pregunta."""
-    if not any('Pregunta lo que sea' in x['t'] for x in dump()): pulsa(120,1812,2)
-    if not toca('Pregunta lo que sea…',calla=True): print('  sin caja de texto:',textos()[:6]); return []
-    escribe(s); time.sleep(.6); sh('input','keyevent','111'); time.sleep(.6); toca('Enviar mensaje',espera=.5); t0=time.time(); d=[]
+        s=x['t'].strip().replace('\n',' / ')
+        if s and desde<=x['b'][1]<hasta and s not in v: v.append(s)
+    v=[q for q in v if not any(q!=o and q in o for o in v)]
+    return [s[:ancho] for s in v]
+def teclado(): return 'mInputShown=true' in sh('dumpsys','input_method')
+def pestana(n):
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+    pulsa({'chat':120,'emergencia':360,'biblioteca':600,'nido':840,'ajustes':1080}[n],1812,2.2)
+def norm(s): return re.sub(r'[^a-z0-9]+',' ',s.lower().translate(str.maketrans('áéíóúüñ','aeiouun'))).strip()
+def caja():
+    E=[x for x in dump() if x['cls']=='EditText' and x['en']]
+    return max(E,key=lambda x:x['b'][1]) if E else None
+def escribe(s,c=None):
+    """Escribe en la caja y comprueba que quedó lo escrito."""
+    for k in range(3):
+        c=caja()
+        if not c: return False
+        pulsa(*centro(c['b']),e=.4)
+        for _ in range(12):
+            if teclado(): break
+            time.sleep(.4)
+        time.sleep(.5); sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.3)
+        sh('input','text',"'"+s.replace("'","").replace(' ','%s')+"'"); time.sleep(.7)
+        c=caja()
+        if c and norm(c['t'])==norm(s): return True
+    print('  (la caja quedó en: '+(c['t'][:80] if c else '-')+')'); return False
+def espera_respuesta(tope=170):
+    t0=time.time(); quieto=0; antes=None; d=[]
     while time.time()-t0<tope:
-        time.sleep(1.2); d=dump()
-        if not any(x['t'].startswith(('Detener','Parar')) for x in d): break
-    i=max([k for k,x in enumerate(d) if s[:28].lower() in x['t'].lower()] or [0]); r=[]
+        d=dump(); gen=any(x['t'].startswith('Detener la gen') for x in d); f=[x['t'] for x in d]
+        quieto=quieto+1 if (not gen and f==antes) else 0; antes=f
+        if quieto>=1: break
+        time.sleep(.5)
+    return d,time.time()-t0
+def di(s,tope=170,muestra=True,ancho=420,n=8):
+    if not caja(): pestana('chat')
+    if not escribe(s): print('▶',s,'  SIN CAJA:',textos()[:5]); return []
+    if not toca('Enviar mensaje',espera=.6,calla=True) and not toca('Enviar como emergencia',espera=.6,calla=True): print('  sin botón de enviar'); return []
+    d,seg=espera_respuesta(tope)
+    if teclado(): sh('input','keyevent','111'); time.sleep(.8); d=dump()
+    K=[k for k,x in enumerate(d) if norm(x['t']) and norm(s)[:40]==norm(x['t'])[:40]]; i=K[-1] if K else -1; r=[]
     for x in d[i+1:]:
-        if x['t'].strip() and x['b'][1]<1500 and x['t'] not in r and s.lower() not in x['t'].lower(): r.append(x['t'])
-    fuera=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Bajar al final')
-    r=[q.replace('\n',' / ')[:420] for q in r if not q.startswith(fuera)]
-    # Se queda el texto más largo de cada repetido.
+        q=x['t'].strip().replace('\n',' / ')
+        if q and 100<x['b'][1]<1530 and q not in r and not q.startswith(BOTON): r.append(q)
     r=[q for q in r if not any(q!=o and q in o for o in r)]
-    if muestra: print(f'▶ {s}  [{time.time()-t0:.1f} s]'); [print('   ',q) for q in r[:7]]
+    if muestra:
+        print(f'▶ {s}  [{seg:.0f} s]'+('' if K else '  (pregunta fuera de la vista)')); [print('    ',q[:ancho]) for q in r[:n]]
     return r
-def foto(n):
-    subprocess.run(['bash','/tmp/foto.sh'],capture_output=True); subprocess.run(['bash','-c',f'mkdir -p /tmp/fs; cp captura.png /tmp/fs/{n}.png'])
+def nuevo():
+    pestana('chat')
+    if not toca('Nuevo chat',calla=True,espera=2): print('  (sin Nuevo chat)')
+    if busca('Cerrar'): toca('Cerrar',calla=True)
+_n=[0]
+def foto(n=None):
+    _n[0]+=1; n=n or f'{_n[0]:02d}'
+    os.makedirs('/tmp/fs',exist_ok=True); subprocess.run(['bash','/tmp/foto.sh'],capture_output=True); subprocess.run(['cp','captura.png',f'/tmp/fs/{n}.png'])
+def limpia():
+    subprocess.run('rm -f /tmp/fs/*',shell=True); subprocess.run(['adb','logcat','-c'])
 def mosaico(): subprocess.run(['python3','/tmp/mosaico.py'])
-def errores(t='3000'):
-    o=subprocess.run(['adb','logcat','-d','-t',t],capture_output=True,text=True).stdout
+def errores():
+    o=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout; v=[]
     for l in o.split('\n'):
-        if re.search(r'ReactNativeJS.*( E | W |rror|arn|ailed)|FATAL EXCEPTION|ANR in|nido-notify|No se pudo',l) and not re.search('deprecated|extracted|progress:',l): print('  !',l[:230])
+        if re.search(r' [EW] ReactNativeJS|FATAL EXCEPTION|ANR in|nido-notify|AndroidRuntime.* E |CrashGuard|Fatal signal',l) and not re.search('deprecated|extracted',l):
+            q=re.sub(r'^\S+ \S+ +\d+ +\d+ ','',l)[:240]
+            if q not in v: v.append(q)
+    for q in v[-14:]: print('  !',q)
+    if not v: print('  (registro limpio)')
 PYLIB
-cat > /tmp/a.py <<'PY'
+cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-sh('logcat','-c')
-print([x['t'] for x in dump() if 'dict' in x['t'].lower() or 'escuch' in x['t'].lower() or 'grab' in x['t'].lower()][:6])
-toca('Detener el dictado',calla=True) or toca('Detener',parte=True,calla=True) or toca('Parar',parte=True,calla=True); time.sleep(9); foto(1); print(textos()[-6:]); errores()
-nuevo()
-for q in ['cuanto es 18% de 240','cuantas onzas son 3 kilos','cuantos dias faltan para navidad','que hora es en Tokio']: di(q)
-foto(2); mosaico(); errores()
-PY
-python3 /tmp/a.py
+limpia(); toca('Cancelar',calla=True); nuevo()
+for q in ['cuanto es 18% de 240','cuantas onzas son 3 kilos','cuantos dias faltan para navidad','que hora es en Tokio','que dia es hoy','convierte 100 fahrenheit a celsius','cuanto es 15% de propina de 48.50 entre 3']: di(q)
+foto(); errores(); mosaico()
+PYORD
+timeout 420 python3 -u /tmp/a.py 2>&1
