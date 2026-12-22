@@ -47,6 +47,6 @@ fun main() {
   // Listas cerradas.
   check("Ajustes que no conoce, nada", c.SETTINGS["../otra"] == null)
   check("todas las acciones de Ajustes son de Android", c.SETTINGS.values.flatten().all { it.startsWith("android.settings.") || it.startsWith("android.intent.action.") })
-  println(if (failures == 0) "PhoneCoreCheck PASS ($checks)" else "PhoneCoreCheck: $failures de $checks FALLARON")
+  println(if (failures == 0) "check-phone-core: PASS ($checks comprobaciones)" else "PhoneCoreCheck: $failures de $checks FALLARON")
   if (failures > 0) kotlin.system.exitProcess(1)
 }
