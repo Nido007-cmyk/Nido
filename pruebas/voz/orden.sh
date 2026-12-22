@@ -1,4 +1,4 @@
-# v10-073353
+# v11-073618
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -190,20 +190,22 @@ adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-def graba(): 
-    r=sh('dumpsys','audio'); i=r.find('Recording activity'); return ' | '.join(x.strip() for x in r[i:i+900].splitlines()[:8])[:500]
-def fuentes(): return subprocess.run('pactl list short source-outputs; pactl list short sources | cut -c1-90',shell=True,capture_output=True,text=True).stdout
+print('permiso:', [l.strip() for l in sh('dumpsys','package','com.nidoai.app').splitlines() if 'RECORD_AUDIO' in l][:3])
+print(sh('pm','list','packages','-3')[:300])
 pestana('chat')
-d=dump(); print([ (t['t'],t['b']) for t in d if 'ictar' in t['t'] or 'icr' in t['t'] or 'nviar' in t['t']][:6])
-f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav')
-print('toca:',toca('Dictar por voz',espera=.5))
-for i in range(4): print(i,textos(desde=0,hasta=1900)[:40]); time.sleep(.8)
-print('ANTES', graba()); print(fuentes())
-subprocess.run(['paplay','--device=voz',f])
-for i in range(12): print('+',i*2,textos(desde=0,hasta=1900)[-14:]); time.sleep(1.5)
-print('DESPUÉS', graba())
-print(sh('logcat','-d','-t','400')[-6000:])
+f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav'); print('dura',dura(f))
+subprocess.run('adb logcat -c',shell=True)
+b=centro(busca('Dictar por voz')[0]['b']); sh('input','tap',str(b[0]),str(b[1])); time.sleep(.3)
+print('oyen:',subprocess.run('pactl list short source-outputs',shell=True,capture_output=True,text=True).stdout.strip())
+p=subprocess.Popen(['paplay','--device=voz',f]); 
+for i in range(3): print(i,[x for x in textos(desde=1500,hasta=1900) if 'oz' in x or 'ranscrib' in x or 'scuch' in x or 'regunta' in x]); print('   oyen:',subprocess.run('pactl list short source-outputs',shell=True,capture_output=True,text=True).stdout.strip().replace('\n',' | '))
+p.wait()
+b=[x for x in dump() if 'oz' in x['t'] or 'eten' in x['t'] or 'scuch' in x['t'] or 'ranscrib' in x['t']]; print('botones',[(x['t'],x['b']) for x in b])
+for i in range(20):
+    c=caja(); print('+',i,c['t'][:90] if c else None,[x for x in textos(desde=1500,hasta=1900) if 'oz' in x or 'ranscrib' in x or 'scuch' in x]); time.sleep(1.5)
+    if c and not c['t'].startswith('Pregunta'): break
+print(subprocess.run("adb logcat -d | grep -iE 'audiorecord|voice|whisper|ReactNativeJS|AudioFlinger|audio_hw|record' | grep -v AiAi | tail -60 | cut -c1-230",shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v10-073353')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v11-073618')" 2>&1 | tail -3
