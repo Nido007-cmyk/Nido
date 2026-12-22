@@ -1,5 +1,5 @@
-# pico1-150751
-[ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
+# quem-150903
+[ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,55 +159,10 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import glob
-R=lambda c,t=900: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-node=os.path.dirname(sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]); os.environ['PATH']=node+':'+os.environ['PATH']; t0=time.time()
-print(R('''mkdir -p /tmp/v; cd /tmp/v; [ -d nido ] || git clone -q --depth 1 -b biblioteca/esenciales https://github.com/Nido007-cmyk/Nido nido; rm -rf emu; git clone -q --depth 1 -b pruebas/emulador https://github.com/Nido007-cmyk/Nido emu
-[ -d node_modules/node-llama-cpp ] || (npm init -y > /dev/null; npm i --silent node-llama-cpp@3.22.4); python3 -c "import numpy" 2>/dev/null || python3 -m pip install -q --break-system-packages numpy pillow 2>&1 | tail -2
-[ -s e5.gguf ] || curl -fsSL --retry 5 -o e5.gguf https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf
-[ -s bge.gguf ] || curl -fsSL --retry 5 -o bge.gguf https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/d32f8c040ea3b516330eeb75b72bcc2d3a780ab7/bge-small-en-v1.5-q8_0.gguf
-sha256sum e5.gguf bge.gguf | cut -c1-20'''),round(time.time()-t0),'s')
-open('/tmp/v/a.mjs','w').write('''import { readFileSync, writeFileSync } from "node:fs"; import { getLlama } from "node-llama-cpp";
-const Q = JSON.parse(readFileSync("/tmp/v/emu/pruebas/textos.json", "utf8")); const llama = await getLlama({ gpu: false, logLevel: "error" });
-for (const [k, prefix, langs] of [["e5", "query: ", null], ["bge", "", ["en"]]]) {
-  const m = await llama.loadModel({ modelPath: `/tmp/v/${k}.gguf` }); const c = await m.createEmbeddingContext({ contextSize: 512 });
-  const sel = Q.filter((q) => !langs || langs.includes(q[0])); const out = new Float32Array(sel.length * 384); let n = 0;
-  for (const q of sel) { const { vector } = await c.getEmbeddingFor(prefix + q[2]); out.set(vector, 384 * n++); }
-  writeFileSync(`/tmp/v/q-${k}.f32`, Buffer.from(out.buffer)); console.log(k, n);
-}
-process.exit(0);
-''')
-print(R('cd /tmp/v && node a.mjs'),round(time.time()-t0),'s')
-
-print(sys.executable)
-import json,sqlite3,collections,re,os
-import numpy as np
-D='/tmp/v/nido/assets/'
-Q=json.load(open('/tmp/v/emu/pruebas/textos.json')); nz=lambda V:V/np.linalg.norm(V,axis=1,keepdims=True)
-E=nz(np.fromfile('/tmp/v/q-e5.f32',np.float32).reshape(-1,384)); B=nz(np.fromfile('/tmp/v/q-bge.f32',np.float32).reshape(-1,384))
-bi={i:k for k,i in enumerate([i for i,q in enumerate(Q) if q[0]=='en'])}
-def pack(n):
-    c=sqlite3.connect(D+f'bundled-packs/{n}.sqlite'); r=c.execute('select ch.id,ch.title,ch.vec,ch.guide,g.lang,ch.body from chunks ch left join guides g on g.id=ch.guide').fetchall(); return r,nz(np.stack([np.frombuffer(x[2],np.int8) for x in r]).astype(np.float32))
-def ess(l,k):
-    d=json.load(open(D+f'essentials/{l}.json')); return d,nz(np.fromfile(D+f'essentials/vectors/{l}.{k}.i8',np.int8).reshape(-1,384).astype(np.float32))
-GP=('nido-esencial','nido-ninos'); P5={n:pack(n+'-e5') for n in GP}; PB={n:pack(n) for n in GP}
-X5={l:ess(l,'e5') for l in('es','en','pt')}; XB={'en':ess('en','bge')}
-def mejor(i,modelo='e5'):
-    l=Q[i][0]; q=E[i] if modelo=='e5' else B[bi[i]]; P,X=(P5,X5) if modelo=='e5' else (PB,XB); b=None
-    for n,(r,V) in P.items():
-        s=V@q; k=int(s.argmax())
-        if b is None or s[k]>b[0]: b=(float(s[k]),n,r[k][1],r[k][3],r[k][4])
-    d,V=X[l]; s=V@q; k=int(s.argmax()); return b,(float(s[k]),d[k]['t'])
-
-for modelo in('e5','bge'):
-    I=[i for i,q in enumerate(Q) if modelo=='e5' or q[0]=='en']; M={i:mejor(i,modelo) for i in I}
-    print('=====',modelo)
-    for tipo in('auxilio','clave','tema','suelta'):
-        J=[i for i in I if Q[i][1]==tipo and (tipo!='clave' or Q[i][3][0] in('nido-esencial-e5','nido-ninos-e5'))]; d=[M[i][1][0]-M[i][0][0] for i in J]
-        print(tipo,len(J),'| guía ≥0,8:',sum(M[i][0][0]>=.8 for i in J),'| el artículo le gana:',sum(x>0 for x in d),'| por más de 0,01/0,02/0,03/0,05:',*(sum(x>u for x in d) for u in(.01,.02,.03,.05)))
-    for i in I:
-        if Q[i][1]=='auxilio' and M[i][1][0]>M[i][0][0]: g,a=M[i]; print(f'  {Q[i][0]} {Q[i][2]} | guía {g[0]:.3f} {g[2][:46]} ({g[4]}) | artículo {a[0]:.3f} {a[1]}')
+print(subprocess.run("adb root >/dev/null; sleep 2; adb wait-for-device; adb shell 'ls -la /data/data/team.nido.app/files /data/data/team.nido.app/files/packs /data/data/team.nido.app/files/models 2>&1 | cut -c1-120'",shell=True,capture_output=True,text=True).stdout)
+for s in('Como trato una quemadura?','que hago si alguien se atraganta?','como hago la rcp?','creo que es un infarto'):
+    nuevo(); r=di(s,tope=45,ancho=150,n=3)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pico1-150751')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('quem-150903')" 2>&1 | tail -3
