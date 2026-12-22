@@ -476,7 +476,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
 /** La variante del idioma de NIDO que el reconocedor de este teléfono puede escuchar. */
 async function listeningLanguage(): Promise<SpeechLanguage> {
   const [installed, { default: i18n }] = await Promise.all([
-    Promise.resolve(VoiceInputNative?.installedLanguages?.() ?? null).catch(() => null),
+    Promise.resolve(VoiceInputNative?.installedLanguages?.() ?? null).catch(() => null), // silencio-justificado: sin saber qué hay descargado se pide la variante preferida y, si falta, Android lo dice con su error
     import("../i18n"),
   ]);
   return chooseSpeechLanguage(i18n.language, Intl.DateTimeFormat().resolvedOptions().locale, installed);
