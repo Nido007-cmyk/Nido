@@ -1,4 +1,4 @@
-# p01-051224
+# p02-051843
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -61,7 +61,7 @@ def escribe(s,c=None):
 def espera_respuesta(tope=170):
     t0=time.time(); quieto=0; antes=None; d=[]
     while time.time()-t0<tope:
-        d=dump(); gen=any(x['t'].startswith('Detener la gen') for x in d); f=[x['t'] for x in d]
+        d=dump(); gen=not d or any(x['t'].startswith(('Detener la gen','Pensando')) for x in d); f=[x['t'] for x in d]
         quieto=quieto+1 if (not gen and f==antes) else 0; antes=f
         if quieto>=1: break
         time.sleep(.5)
@@ -102,8 +102,8 @@ def errores():
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-limpia(); toca('Cancelar',calla=True); nuevo()
-for q in ['cuanto es 18% de 240','cuantas onzas son 3 kilos','cuantos dias faltan para navidad','que hora es en Tokio','que dia es hoy','convierte 100 fahrenheit a celsius','cuanto es 15% de propina de 48.50 entre 3']: di(q)
+limpia(); toca('Detener la generación',calla=True,espera=3); nuevo()
+for q in ['anota que el codigo del gimnasio es azul 7','que notas tengo','lee la nota del gimnasio','recuerda que mi hermana se llama Laura','como se llama mi hermana','mi color favorito es el verde','cual es mi color favorito','el cumple de Laura es el 3 de marzo','cuando es el cumple de Laura','que sabes de mi']: di(q,tope=60)
 foto(); errores(); mosaico()
 PYORD
 timeout 420 python3 -u /tmp/a.py 2>&1
