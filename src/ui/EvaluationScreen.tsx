@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
 import { Alert } from "./kit/alert";
+import { TopBar } from "./kit/TopBar";
 import { Pressable } from "./components/Pressable";
 import { type DisplayLang, displayLang, formatDurationMs, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
@@ -193,24 +194,11 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <NidoIcon name="flask" size={22} />
-          <View>
-            <Text accessibilityRole="header" style={styles.headerTitle}>{t("evaluation.title")}</Text>
-            <Text style={styles.headerSubtitle}>
-              {t("evaluation.subtitle", { version: EVAL_SET_VERSION, count: EVAL_SET.length })}
-            </Text>
-          </View>
-        </View>
-        {!running && (
-          <Pressable onPress={onClose} hitSlop={8} style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t("common.done")}>
-            <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-          </Pressable>
-        )}
-      </View>
+      <TopBar
+        title={t("evaluation.title")}
+        subtitle={t("evaluation.subtitle", { version: EVAL_SET_VERSION, count: EVAL_SET.length })}
+        onBack={running ? undefined : onClose}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {deviceRequest && (
@@ -396,26 +384,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg.black },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: calmSpacing.comfortable,
-    paddingVertical: calmSpacing.comfortable,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.default,
-    backgroundColor: colors.bg.cardElevated,
-  },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
-  headerTitle: { ...typography.ui.titleSm, color: colors.text.heading, letterSpacing: 0.5 },
-  headerSubtitle: { ...typography.ui.caption, fontSize: scaledFont(typography, 12), color: colors.text.dim },
-  closeBtn: {
-    paddingHorizontal: calmSpacing.cozy,
-    paddingVertical: calmSpacing.tight,
-    borderRadius: calmRadii.subtle,
-    backgroundColor: colors.bg.subtle,
-  },
-  closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600" },
   scrollContent: { padding: calmSpacing.comfortable, gap: calmSpacing.cozy, paddingBottom: calmSpacing.generous },
   sectionTitle: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700" },
   configRow: {

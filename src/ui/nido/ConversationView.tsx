@@ -22,6 +22,7 @@ import { type P2PContact, type P2PStoredMessage } from "../../p2p/store";
 import type { useTranslation } from "react-i18next";
 import type React from "react";
 import { kitColors } from "../kit/colors";
+import { IconButton } from "../kit/IconButton";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
@@ -92,15 +93,7 @@ export function renderConversation(ctx: ConversationContext) {
   return (
     <View style={[styles.container, { paddingBottom: keyboardHeight, paddingHorizontal: readingGutter }]}>
       <View style={styles.header}>
-        <Pressable
-          onPress={() => setPeer(null)}
-          hitSlop={8}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("nido.back")}
-        >
-          <Text style={styles.backBtnText}>{t("nido.back")}</Text>
-        </Pressable>
+        <IconButton icon="back" accessibilityLabel={t("kit.back")} onPress={() => setPeer(null)} />
         <View style={styles.peerTitleWrap}>
           <View style={styles.peerTitleRow}>
             <View
@@ -117,10 +110,6 @@ export function renderConversation(ctx: ConversationContext) {
             {isOnline ? t("nido.online") : t("nido.offlineQueued")}
             {isOnline && sessionV5 ? ` · ${t(pqStatus === "verified" ? "nido.pqActive" : "nido.v5Active")}` : ""}
           </Text>
-          {pqStatus === "failed" ? <Text style={styles.v5Warning}>{t("nido.pqFailed", { name: peer.name })}</Text> : null}
-          {pqStatus === "waiting" ? <Text style={styles.v5Warning}>{t("nido.pqWaiting", { name: peer.name })}</Text> : null}
-          {isOnline && v5Warning && pqStatus !== "failed" ? <Text style={styles.v5Warning}>{t("nido.v5Missing")}</Text> : null}
-          {chainAlert ? <Text style={styles.v5Warning}>{t("nido.chainMissing", { name: peer.name })}</Text> : null}
         </View>
         <Pressable
           onPress={() => setShowTimerPicker((v) => !v)}
@@ -137,6 +126,11 @@ export function renderConversation(ctx: ConversationContext) {
         </Pressable>
         {panicSlot}
       </View>
+      {/* Los avisos, a lo ancho y no apretados entre la flecha y los botones. */}
+      {pqStatus === "failed" ? <Text style={styles.v5Warning}>{t("nido.pqFailed", { name: peer.name })}</Text> : null}
+      {pqStatus === "waiting" ? <Text style={styles.v5Warning}>{t("nido.pqWaiting", { name: peer.name })}</Text> : null}
+      {isOnline && v5Warning && pqStatus !== "failed" ? <Text style={styles.v5Warning}>{t("nido.v5Missing")}</Text> : null}
+      {chainAlert ? <Text style={styles.v5Warning}>{t("nido.chainMissing", { name: peer.name })}</Text> : null}
       {showTimerPicker ? (
         <View style={styles.timerPicker}>
           <Text accessibilityRole="header" style={styles.timerPickerTitle}>{t("nido.disappearTitle")}</Text>

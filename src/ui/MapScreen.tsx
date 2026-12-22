@@ -7,16 +7,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Alert } from "./kit/alert";
+import { TopBar } from "./kit/TopBar";
 import { useTranslation } from "react-i18next";
 import { copySecret } from "../utils/secretClipboard";
 import { Pressable } from "./components/Pressable";
-import { NidoIcon } from "./components/icons/NidoIcon";
 import { Toast } from "./Toast";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
-import { calmShadows, calmSpacing } from "./theme/calm";
+import { calmSpacing } from "./theme/calm";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { deleteDownloadedModel, discardPartialDownload, downloadUntilSettled, getDownloadState, listDownloadStates, subscribeDownloads } from "../services/downloadManager";
 import { importMapFromFile } from "../services/mapPackImporter";
@@ -261,11 +261,6 @@ export function MapScreen({
     },
     []
   );
-
-  const handleClose = () => {
-    impact(ImpactFeedbackStyle.Light);
-    onClose();
-  };
 
   const download = useCallback(
     async (asset: CatalogModel) => {
@@ -647,17 +642,7 @@ export function MapScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <NidoIcon name="map" size={20} />
-          <Text style={styles.title} accessibilityRole="header">{t("mapScreen.title")}</Text>
-        </View>
-        <Pressable onPress={handleClose} hitSlop={8} style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t("common.done")}>
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
-      </View>
+      <TopBar title={t("mapScreen.title")} onBack={onClose} />
 
       {target && pack ? (
         <NavigationView
@@ -929,28 +914,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
-    header: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: calmSpacing.comfortable,
-      paddingVertical: calmSpacing.comfortable,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border.default,
-      backgroundColor: colors.bg.cardElevated,
-      ...calmShadows.none,
-    },
-    headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
-    title: { ...typography.ui.title, color: colors.text.heading },
-    closeBtn: {
-      paddingHorizontal: calmSpacing.cozy,
-      paddingVertical: calmSpacing.tight,
-      borderRadius: 9999,
-      minHeight: 48,
-      justifyContent: "center",
-      backgroundColor: k.accentSoft,
-    },
-    closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
     body: { padding: calmSpacing.comfortable, gap: calmSpacing.comfortable, paddingBottom: calmSpacing.generous },
     mapBox: {
       borderRadius: 16,

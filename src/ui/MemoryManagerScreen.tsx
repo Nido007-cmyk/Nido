@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
 import { Alert } from "./kit/alert";
+import { TopBar } from "./kit/TopBar";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { reminderWhen } from "../agent/loop/toolRouter";
@@ -31,7 +32,6 @@ import {
   type AgentReminder,
 } from "../agent/memory/memoryStore";
 import type { Fact, Person } from "../agent/memory/types";
-import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { fontFamilies } from "./theme/typography";
 import type { Typography } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
@@ -152,11 +152,6 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
     [load, t]
   );
 
-  const handleClose = () => {
-    impact(ImpactFeedbackStyle.Light);
-    onClose();
-  };
-
   const tabs: { key: Tab; label: string; icon: string }[] = [
     { key: "facts", label: t("memoryManager.tabs.facts"), icon: "memory" },
     { key: "notes", label: t("memoryManager.tabs.notes"), icon: "note" },
@@ -166,21 +161,7 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <NidoIcon name="memory" size={20} />
-          <Text accessibilityRole="header" style={styles.title}>{t("memoryManager.title")}</Text>
-        </View>
-        <Pressable
-          onPress={handleClose}
-          hitSlop={8}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.done")}
-        >
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
-      </View>
+      <TopBar title={t("memoryManager.title")} onBack={onClose} />
 
       <View style={styles.tabBar}>
         {tabs.map((tb) => (
@@ -381,39 +362,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
-    header: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: calmSpacing.comfortable,
-      paddingVertical: calmSpacing.comfortable,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border.default,
-      backgroundColor: colors.bg.cardElevated,
-      ...calmShadows.none,
-    },
-    headerLeft: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: calmSpacing.cozy,
-      flex: 1,
-    },
-    title: {
-      fontFamily: fontFamilies.sans,
-      fontSize: scaledFont(typography, 18),
-      fontWeight: "700",
-      color: colors.text.primary,
-    },
-    closeBtn: {
-      paddingHorizontal: calmSpacing.cozy,
-      paddingVertical: 6,
-    },
-    closeBtnText: {
-      color: k.accentText,
-      fontWeight: "600",
-      fontFamily: fontFamilies.sans,
-      fontSize: scaledFont(typography, 16),
-    },
     tabBar: {
       flexDirection: "row",
       // Auditoría de UI 2026-12-15: «Recordatorios» se salía por la derecha

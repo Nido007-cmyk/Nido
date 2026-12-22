@@ -11,11 +11,11 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Pressable } from "./Pressable";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme";
 import { kitColors } from "../kit/colors";
+import { TopBar } from "../kit/TopBar";
 import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
 import { radii, spacing } from "../theme/spacing";
@@ -67,14 +67,7 @@ export function SourceReader({ chunkId, onClose }: Props) {
   return (
     <Modal visible={chunkId !== null} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.screen, { paddingTop: spacing.lg + insets.top, paddingHorizontal: readingGutter }]}>
-        <View style={styles.header}>
-          <Text style={styles.title} numberOfLines={2}>
-            {doc?.title ? displaySourceTitle(doc.title) : t("sourceReader.title")}
-          </Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("sourceReader.close")} hitSlop={8}>
-            <Text style={styles.close}>{t("sourceReader.close")}</Text>
-          </Pressable>
-        </View>
+        <TopBar title={doc?.title ? displaySourceTitle(doc.title) : t("sourceReader.title")} backLabel={t("sourceReader.close")} onBack={onClose} />
         {state === "loading" ? (
           <ActivityIndicator style={{ marginTop: spacing.lg }} />
         ) : state === "missing" || !doc ? (
@@ -105,18 +98,6 @@ export function SourceReader({ chunkId, onClose }: Props) {
 const getStyles = (colors: Colors, typography: Typography) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bg.black, paddingTop: spacing.lg },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: spacing.sm,
-      paddingHorizontal: spacing.md,
-      paddingBottom: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border.subtle,
-    },
-    title: { ...typography.ui.title, color: colors.text.heading, flex: 1 },
-    close: { ...typography.ui.body, color: kitColors(colors.id).accentText, fontWeight: "700" },
     scroll: { padding: spacing.md, gap: spacing.sm },
     hint: { ...typography.ui.caption, color: colors.text.dim },
     part: { paddingVertical: 2 },

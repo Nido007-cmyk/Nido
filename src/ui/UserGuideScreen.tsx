@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
+import { TopBar } from "./kit/TopBar";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { makeSurfaces } from "./theme/surfaces";
@@ -198,26 +199,7 @@ export function UserGuideScreen({ onClose, onTryExample }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <NidoIcon name="compass" size={20} color={kc.accentText} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {t("guide.drawer")}
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => {
-            impact(ImpactFeedbackStyle.Light);
-            onClose();
-          }}
-          hitSlop={8}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.done")}
-        >
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
-      </View>
+      <TopBar title={t("guide.drawer")} onBack={onClose} />
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {/* 0.1.117 (UI nueva): portada de la guía con el progreso a la vista. */}
@@ -325,18 +307,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
-    header: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: calmSpacing.comfortable,
-      paddingVertical: 10,
-      backgroundColor: colors.bg.black,
-    },
-    headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flexShrink: 1 },
-    headerTitle: { ...typography.ui.titleSm, color: colors.text.secondary, flexShrink: 1 },
-    closeBtn: ui.topBarAction,
-    closeBtnText: ui.topBarActionText,
     body: { paddingHorizontal: calmSpacing.comfortable, paddingTop: 4, gap: 18, paddingBottom: calmSpacing.generous },
     hero: { gap: 8 },
     title: { ...typography.ui.headline, color: colors.text.heading },

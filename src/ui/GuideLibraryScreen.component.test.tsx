@@ -172,7 +172,7 @@ describe("GuideLibraryScreen", () => {
     };
     expect(withInset().length).toBe(1);
     expect(screen.getByText("guideLibrary.title")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("common.done"));
+    await fireEvent.press(screen.getByLabelText("kit.back"));
     expect(onClose).toHaveBeenCalledTimes(1);
     // La vista de documento comparte la raíz: el margen sigue ahí.
     await fireEvent.press(await screen.findByText("CPR for adults"));

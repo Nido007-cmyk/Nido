@@ -16,6 +16,7 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
 import { Alert } from "./kit/alert";
+import { TopBar } from "./kit/TopBar";
 import { Pressable } from "./components/Pressable";
 import { BackupKeyModal } from "./BackupKeyModal";
 import { saveBackupToFolder, pruneLocalBackups } from "./backupShare";
@@ -224,7 +225,6 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
   const styles = StyleSheet.create({
     container: ui.page,
     content: { padding: 16, gap: 12, paddingBottom: 48 },
-    title: { ...ui.topBarTitle, marginTop: 8 },
     desc: ui.body,
     button: ui.primaryButton,
     buttonText: ui.primaryButtonText,
@@ -236,8 +236,8 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={{ flex: 1 }}>
+    <TopBar title={t("backup.screenTitle")} onBack={onClose} />
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text accessibilityRole="header" style={styles.title}>{t("backup.screenTitle")}</Text>
       <Text style={styles.desc}>
         {t("backup.screenDesc")}
       </Text>
@@ -297,15 +297,6 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
           {t("backup.warning")}
         </Text>
       </View>
-
-      <Pressable
-        style={styles.buttonSecondary}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel={t("backup.close")}
-      >
-        <Text style={styles.buttonSecondaryText}>{t("backup.close")}</Text>
-      </Pressable>
 
     </ScrollView>
       {/* FIX 2026-10-09 (K4): modal con clave copiable. Desde 2026-10-12

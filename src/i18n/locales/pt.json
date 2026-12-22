@@ -952,7 +952,6 @@
       "btServerDown": "O Bluetooth não ficou pronto para receber. Feche esta tela e abra de novo.",
       "badFrame": "Chegou uma mensagem do outro NIDO que não pôde ser lida. Se acontecer de novo, desconecte e conecte outra vez."
     },
-    "back": "‹ Voltar",
     "online": "ao alcance",
     "offline": "fora de alcance",
     "offlineQueued": "fora de alcance · as mensagens ficam em fila criptografada",
