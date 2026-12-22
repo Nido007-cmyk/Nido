@@ -238,6 +238,8 @@ class SecureDialogModule : Module() {
           // Android 11 y anteriores: si otra app lo tapa, los toques no cuentan
           // (en 12+ sus ventanas ya se ocultan). Esta ventana no hereda lo de la app.
           dialog.window?.decorView?.filterTouchesWhenObscured = true
+          // Con teclado, el foco empieza en Cancelar. Con el dedo no cambia nada.
+          dialog.window?.decorView?.findViewWithTag<View>(NidoDialogView.FIRST_FOCUS)?.requestFocus()
           if (look != null) {
             val metrics = activity.resources.displayMetrics
             val room = metrics.widthPixels - (2 * NidoDialogView.MARGIN_DP * metrics.density).toInt()

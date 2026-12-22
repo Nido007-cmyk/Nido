@@ -11,7 +11,6 @@ import {
   ScrollView,
   FlatList,
   Modal,
-  Keyboard,
   AppState,
 } from "react-native";
 import { Pressable } from "./components/Pressable";
@@ -67,6 +66,7 @@ import { meetingPointIn } from "../p2p/meetingPoint";
 import { formatDecimal } from "../maps/coords";
 import type { Place } from "../maps/places";
 import { useSecureScreen } from "./useSecureScreen";
+import { useKeyboardHeight } from "./useKeyboardHeight";
 import { useReadingGutter } from "./useReadingGutter";
 import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS, OUT_STATUS_ICON } from "./nido/nidoScreenModel";
 import type { NidoNotice, NoticeSetter, OutStatus, Tab } from "./nido/nidoScreenModel";
@@ -238,24 +238,7 @@ export function NidoScreen({
     (text, icon) => setNoticeState(text === null ? null : { text, icon }),
     [],
   );
-  /**
-   * UI-2026-10-07: altura del teclado para que no tape el composer en la
-   * vista de conversación. Mismo patrón que ChatScreen (keyboardDidShow/
-   * keyboardDidHide → paddingBottom).
-   */
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-  useEffect(() => {
-    const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
-      setKeyboardHeight(e.endCoordinates.height);
-    });
-    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
-      setKeyboardHeight(0);
-    });
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
+  const keyboardHeight = useKeyboardHeight();
   // UNIT B (R2): modal de desambiguación de emparejamiento (Replace /
   // Different person / Cancel). Dismiss = cancel. El rename para
   // "different_person" debe ser único entre los contactos vivos antes de

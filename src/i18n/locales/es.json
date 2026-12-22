@@ -866,13 +866,13 @@
     }
   },
   "sourceFootnotes": {
-    "localIndex": "Índice local",
+    "localIndex": "En tu teléfono",
     "title": "Fuentes consultadas sin conexión",
     "titleGrounded": "Basada en estas fuentes sin conexión",
     "titlePartial": "Basada en estas fuentes · se quitaron frases sin respaldo",
     "titleAbstained": "Hay fuentes, pero no responden exactamente a esto",
     "titleUnverified": "Fuentes consultadas · sin verificación automática (otro idioma)",
-    "relevanceCaption": "Los números indican fuerza de coincidencia absoluta con el índice sin conexión, no confianza.",
+    "relevanceCaption": "El porcentaje dice cuánto se parece cada fuente a tu pregunta, no si es cierta.",
     "readWhole": "Leer la guía entera",
     "evidenceFirst": "Fuente principal",
     "numberConflict": "Una cifra de la respuesta no coincide con la fuente, que dice: «{{source}}»"
@@ -2521,7 +2521,10 @@
     "fallbackBody": "Mientras no haya un paquete con los números de tu país, estos vienen dentro de la app, comprobados en una fuente oficial. Elige tu país.",
     "fallbackInstallFailed": "No se pudo instalar el paquete de emergencias que trae la app. Te mostramos la lista fija de respaldo. Si el problema sigue, reinstala la app o descarga NIDO Local desde la Biblioteca.",
     "callNumber": "Llamar al {{number}}",
-    "callFailed": "No se pudo abrir el marcador. Marca {{number}} a mano."
+    "callFailed": "No se pudo abrir el marcador. Marca {{number}} a mano.",
+    "searchCountry": "Buscar un país",
+    "phoneCountry": "El de este teléfono",
+    "noCountry": "No está en la lista."
   },
   "library": {
     "title": "Biblioteca",
@@ -2587,7 +2590,11 @@
       "en_other": "También en inglés, {{count}} guías",
       "pt_one": "También en portugués, {{count}} guía",
       "pt_other": "También en portugués, {{count}} guías"
-    }
+    },
+    "search": "Buscar una guía",
+    "noMatch": "No hay ninguna guía con «{{query}}» en el título.",
+    "listen": "Escuchar la guía",
+    "stopListening": "Dejar de escuchar"
   },
   "sourceReader": {
     "title": "Fuente",

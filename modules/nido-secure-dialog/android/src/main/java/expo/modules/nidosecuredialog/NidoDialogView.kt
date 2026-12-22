@@ -52,10 +52,16 @@ internal class DialogStyle(values: Map<String, Any?>) {
   val fontStrong = values["fontStrong"] as String
 }
 
-/** El mismo diálogo que src/ui/kit/Dialog.tsx: tarjeta, título, texto y las acciones apiladas, la principal arriba. */
+/**
+ * El mismo diálogo que src/ui/kit/Dialog.tsx: tarjeta, título, texto y las
+ * acciones apiladas, la principal arriba. Con un teclado conectado, el foco
+ * empieza en la última (cancelar): un espacio o un Intro que ya venía de
+ * escribir no puede aceptar nada.
+ */
 internal object NidoDialogView {
   const val MAX_WIDTH_DP = 520
   const val MARGIN_DP = 24
+  const val FIRST_FOCUS = "nido-first-focus"
 
   class Action(val label: String, val background: Int, val foreground: Int, val outline: Int?, val onClick: () -> Unit)
 
@@ -109,6 +115,7 @@ internal object NidoDialogView {
       LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f).apply { topMargin = dp(12) },
     )
     actions.forEachIndexed { i, action ->
+      val last = i == actions.size - 1
       card.addView(
         Button(context, null, 0).apply {
           text = action.label
@@ -119,6 +126,7 @@ internal object NidoDialogView {
           background = pill(action, dp(24).toFloat(), dp(1))
           isClickable = true
           isFocusable = true
+          if (last) tag = FIRST_FOCUS
           setOnClickListener { action.onClick() }
         },
         LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (i == 0) 20 else 8) },

@@ -254,16 +254,18 @@ const MarkdownLine = React.memo(function MarkdownLine({
    * Sin prop (o sin ningún tramo en la línea), el resultado es el
    * render en línea de siempre.
    */
-  const renderInline = (text: string) => {
+  const renderInline = (text: string, marker = "") => {
     if (!verbatimSpans || verbatimSpans.length === 0) return renderInlineParts(text, "");
     const segments: { text: string; span?: VerbatimSpan }[] = [];
     let rest = text;
     for (const span of verbatimSpans) {
-      const at = rest.indexOf(span.text);
+      // El número del paso se pinta aparte: si la cita empieza por él, se busca sin él.
+      const wanted = marker && span.text.startsWith(marker) ? span.text.slice(marker.length) : span.text;
+      const at = rest.indexOf(wanted);
       if (at < 0) continue;
       if (at > 0) segments.push({ text: rest.slice(0, at) });
-      segments.push({ text: span.text, span });
-      rest = rest.slice(at + span.text.length);
+      segments.push({ text: wanted, span });
+      rest = rest.slice(at + wanted.length);
     }
     if (rest.length > 0) segments.push({ text: rest });
     if (!segments.some((s) => s.span)) return renderInlineParts(text, "");
@@ -289,9 +291,11 @@ const MarkdownLine = React.memo(function MarkdownLine({
   };
 
   const trimmed = line.trim();
+  if (trimmed === "") return <View style={styles.blank} />;
   if (trimmed.startsWith("### ")) {
     return (
       <Text
+        accessibilityRole="header"
         style={[
           typography.ui.titleSm,
           { color: kitColors(colors.id).accentText, marginTop: 4, marginBottom: 2 },
@@ -304,6 +308,7 @@ const MarkdownLine = React.memo(function MarkdownLine({
   if (trimmed.startsWith("## ")) {
     return (
       <Text
+        accessibilityRole="header"
         style={[
           typography.ui.title,
           { color: colors.text.heading, marginTop: 6, marginBottom: 2 },
@@ -316,6 +321,7 @@ const MarkdownLine = React.memo(function MarkdownLine({
   if (trimmed.startsWith("# ")) {
     return (
       <Text
+        accessibilityRole="header"
         style={[
           typography.ui.titleLg,
           { color: colors.text.heading, marginTop: 8, marginBottom: 4 },
@@ -337,6 +343,16 @@ const MarkdownLine = React.memo(function MarkdownLine({
           •
         </Text>
         <Text style={styles.bulletText}>{renderInline(trimmed.slice(2))}</Text>
+      </View>
+    );
+  }
+  // Un paso: el número en su columna y el texto a plomo debajo de sí mismo.
+  const step = /^(\d{1,3}[.)])\s+(?=\S)/.exec(trimmed);
+  if (step) {
+    return (
+      <View style={styles.bulletRow}>
+        <Text style={[typography.ui.bodyLg, styles.stepNumber, { color: kitColors(colors.id).accentText }]}>{step[1]}</Text>
+        <Text style={styles.bulletText}>{renderInline(trimmed.slice(step[0].length), step[0])}</Text>
       </View>
     );
   }
@@ -413,6 +429,13 @@ const styles = StyleSheet.create({
   },
   bulletText: {
     flex: 1,
+  },
+  stepNumber: {
+    minWidth: 22,
+    fontWeight: "800",
+  },
+  blank: {
+    height: 6,
   },
   codeBlock: {
     borderRadius: radii.md,

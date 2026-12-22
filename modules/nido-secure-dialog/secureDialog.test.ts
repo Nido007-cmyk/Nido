@@ -76,6 +76,16 @@ describe("R3 — native dialog-window FLAG_SECURE (build-time assertion)", () =>
     expect(src).toContain("dialog.window?.decorView?.filterTouchesWhenObscured = true");
   });
 
+  it("con un teclado, el foco empieza en Cancelar: un espacio de quien estaba escribiendo no acepta nada", () => {
+    const src = readFileSync(KOTLIN_PATH, "utf8");
+    const view = readFileSync(String(KOTLIN_PATH).replace("SecureDialogModule", "NidoDialogView").replace(/^file:\/\//, ""), "utf8");
+    expect(src).toMatch(/dialog\.show\(\)[\s\S]*findViewWithTag<View>\(NidoDialogView\.FIRST_FOCUS\)\?\.requestFocus\(\)/);
+    expect(view).toMatch(/val last = i == actions\.size - 1/);
+    expect(view).toMatch(/if \(last\) tag = FIRST_FOCUS/);
+    // Y la última es Cancelar.
+    expect(src).toMatch(/NidoDialogView\.Action\(cancelLabel,[^\n]*\n\s*\),/);
+  });
+
   it("rejects (fail-closed) when there is no activity", () => {
     const src = readFileSync(KOTLIN_PATH, "utf8");
     expect(src).toMatch(/NO_ACTIVITY/);

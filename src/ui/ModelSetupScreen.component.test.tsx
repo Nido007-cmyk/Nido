@@ -214,7 +214,7 @@ describe("ModelSetupScreen · aceleración en la UI (0.1.112)", () => {
   it("sin chip detectado, el interruptor de NPU ni se pinta", async () => {
     await renderModelsSection();
     expect(screen.queryByText("settings.npuAccelTitle")).toBeNull();
-    expect(screen.queryByLabelText("settings.npuAccelTitle")).toBeNull();
+    expect(screen.queryByLabelText(/^settings\.npuAccelTitle/)).toBeNull();
     // Y la GPU automática sigue explicada: no depende del chip.
     expect(screen.getByText("settings.gpuAccelDesc")).toBeTruthy();
   });
@@ -224,7 +224,7 @@ describe("ModelSetupScreen · aceleración en la UI (0.1.112)", () => {
     await renderModelsSection();
     expect(await screen.findByText("settings.npuAccelTitle")).toBeTruthy();
     expect(screen.getByText("settings.npuAccelDesc")).toBeTruthy();
-    const toggle = screen.getByLabelText("settings.npuAccelTitle");
+    const toggle = screen.getByLabelText(/^settings\.npuAccelTitle/);
     expect(toggle.props.value ?? toggle.props.accessibilityState?.checked ?? false).toBe(false);
     // La explicación de la GPU convive con la del NPU.
     expect(screen.getByText("settings.gpuAccelDesc")).toBeTruthy();
@@ -250,26 +250,26 @@ describe("ModelSetupScreen · borrador del 7B (0.1.127, auditoría de la casa F-
     await renderModelsSection();
     expect(screen.getByText("settings.gpuAccelDesc")).toBeTruthy();
     expect(screen.queryByText("settings.specTitle")).toBeNull();
-    expect(screen.queryByLabelText("settings.specTitle")).toBeNull();
+    expect(screen.queryByLabelText(/^settings\.specTitle/)).toBeNull();
     expect(screen.queryByText("settings.specDesc")).toBeNull();
   });
 
   it("justo por debajo de 8 GiB tampoco", async () => {
     mockTotalRam = 8 * GiB - 1;
     await renderModelsSection();
-    expect(screen.queryByLabelText("settings.specTitle")).toBeNull();
+    expect(screen.queryByLabelText(/^settings\.specTitle/)).toBeNull();
   });
 
   it("sin lectura de RAM tampoco (fallo cerrado)", async () => {
     mockTotalRam = null;
     await renderModelsSection();
-    expect(screen.queryByLabelText("settings.specTitle")).toBeNull();
+    expect(screen.queryByLabelText(/^settings\.specTitle/)).toBeNull();
   });
 
   it("con 8 GiB o más aparece habilitado y nace apagado", async () => {
     mockTotalRam = 12 * GiB;
     await renderModelsSection();
-    const toggle = await screen.findByLabelText("settings.specTitle");
+    const toggle = await screen.findByLabelText(/^settings\.specTitle/);
     expect(screen.getByText("settings.specDesc")).toBeTruthy();
     expect(toggle.props.disabled ?? toggle.props.accessibilityState?.disabled ?? false).toBe(false);
     expect(toggle.props.value ?? toggle.props.accessibilityState?.checked ?? false).toBe(false);
@@ -279,7 +279,7 @@ describe("ModelSetupScreen · borrador del 7B (0.1.127, auditoría de la casa F-
     mockTotalRam = 8 * GiB;
     mockSpecEnabled = true;
     await renderModelsSection();
-    const on = await screen.findByLabelText("settings.specTitle");
+    const on = await screen.findByLabelText(/^settings\.specTitle/);
     expect(on.props.value ?? on.props.accessibilityState?.checked).toBe(true);
   });
 });

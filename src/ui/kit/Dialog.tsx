@@ -39,6 +39,9 @@ export function Dialog({ visible, title, message, actions, onDismiss, children, 
           accessibilityViewIsModal
           style={[styles.card, { backgroundColor: kit.dark ? kit.c.bgRaised : kit.c.bgSurface, borderColor: kit.c.borderDefault }, kit.shadow("overlay")]}
         >
+          {/* Con un teclado conectado, Android da el foco a lo primero que lo admite, que
+              era la acción principal: el espacio de quien estaba escribiendo la aceptaba. */}
+          <View focusable importantForAccessibility="no" style={styles.firstFocus} testID="dialog-first-focus" />
           <Text accessibilityRole="header" style={[kit.text("title"), { color: kit.c.textPrimary }]}>
             {title}
           </Text>
@@ -63,6 +66,8 @@ export function Dialog({ visible, title, message, actions, onDismiss, children, 
 const styles = StyleSheet.create({
   scrim: { flex: 1, justifyContent: "center", padding: space[6] },
   card: { borderRadius: radius.xl, borderWidth: 1, padding: space[6], gap: space[3], maxWidth: 520, maxHeight: "88%", width: "100%", alignSelf: "center" },
+  // De un punto y no de cero: Android no da el foco a lo que no tiene tamaño.
+  firstFocus: { position: "absolute", width: 1, height: 1 },
   message: { flexGrow: 0, flexShrink: 1 },
   actions: { gap: space[2], marginTop: space[2] },
 });

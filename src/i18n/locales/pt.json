@@ -723,8 +723,8 @@
     "titlePartial": "Baseada nestas fontes · frases sem respaldo removidas",
     "titleAbstained": "Há fontes, mas não respondem exatamente a isso",
     "titleUnverified": "Fontes consultadas · sem verificação automática (outro idioma)",
-    "localIndex": "Índice local",
-    "relevanceCaption": "Os números indicam força de correspondência absoluta com o índice sem conexão, não confiança.",
+    "localIndex": "No seu telefone",
+    "relevanceCaption": "A porcentagem diz quanto cada fonte se parece com a sua pergunta, não se está certa.",
     "readWhole": "Ler o guia inteiro",
     "evidenceFirst": "Fonte principal",
     "numberConflict": "Um número da resposta não coincide com a fonte, que diz: «{{source}}»"
@@ -2521,7 +2521,10 @@
     "fallbackBody": "Enquanto não houver um pacote com os números do seu país, estes vêm dentro do app, verificados em uma fonte oficial. Escolha seu país.",
     "fallbackInstallFailed": "Não foi possível instalar o pacote de emergência que vem com o app. Mostramos a lista fixa de reserva. Se o problema continuar, reinstale o app ou baixe o NIDO Local na Biblioteca.",
     "callNumber": "Ligar para {{number}}",
-    "callFailed": "Não foi possível abrir o discador. Disque {{number}} manualmente."
+    "callFailed": "Não foi possível abrir o discador. Disque {{number}} manualmente.",
+    "searchCountry": "Buscar um país",
+    "phoneCountry": "O deste telefone",
+    "noCountry": "Não está na lista."
   },
   "library": {
     "title": "Biblioteca",
@@ -2587,7 +2590,11 @@
       "en_other": "Também em inglês, {{count}} guias",
       "pt_one": "Também em português, {{count}} guia",
       "pt_other": "Também em português, {{count}} guias"
-    }
+    },
+    "search": "Buscar um guia",
+    "noMatch": "Nenhum guia tem “{{query}}” no título.",
+    "listen": "Ouvir o guia",
+    "stopListening": "Parar de ouvir"
   },
   "sourceReader": {
     "title": "Fonte",

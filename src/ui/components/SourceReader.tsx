@@ -22,6 +22,9 @@ import { radii, spacing } from "../theme/spacing";
 import type { PackSourceDoc } from "../../rag/packSource";
 import { useReadingGutter } from "../useReadingGutter";
 import { displaySourceTitle } from "../sourceTitle";
+import { guideMarkdown } from "../guideText";
+import { useReadAloud } from "../useReadAloud";
+import { MarkdownMessage } from "./MarkdownMessage";
 
 interface Props {
   /** chunkId del trozo usado (`pack:<id>:<fila>`); null = cerrado. */
@@ -43,8 +46,10 @@ export function SourceReader({ chunkId, onClose }: Props) {
   const { t } = useTranslation();
   const [doc, setDoc] = useState<PackSourceDoc | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+  const { reading, toggle, stop } = useReadAloud();
 
   useEffect(() => {
+    stop();
     if (!chunkId) return;
     let cancelled = false;
     setState("loading");
@@ -62,12 +67,12 @@ export function SourceReader({ chunkId, onClose }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [chunkId]);
+  }, [chunkId, stop]);
 
   return (
     <Modal visible={chunkId !== null} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.screen, { paddingTop: spacing.lg + insets.top, paddingHorizontal: readingGutter }]}>
-        <TopBar title={doc?.title ? displaySourceTitle(doc.title) : t("sourceReader.title")} backLabel={t("sourceReader.close")} onBack={onClose} />
+        <TopBar title={doc?.title ? displaySourceTitle(doc.title) : t("sourceReader.title")} backLabel={t("sourceReader.close")} onBack={onClose} actions={doc ? [{ icon: reading ? "stop" : "speaker", accessibilityLabel: t(reading ? "guideLibrary.stopListening" : "guideLibrary.listen"), onPress: () => toggle(doc.parts.map((p) => p.body).join("\n\n")) }] : []} />
         {state === "loading" ? (
           <ActivityIndicator style={{ marginTop: spacing.lg }} />
         ) : state === "missing" || !doc ? (
@@ -78,9 +83,7 @@ export function SourceReader({ chunkId, onClose }: Props) {
             {doc.parts.map((p) => (
               <View key={p.id} style={p.used ? styles.usedPart : styles.part}>
                 {p.used ? <Text style={styles.usedLabel}>{t("sourceReader.usedPart")}</Text> : null}
-                <Text style={styles.body} selectable>
-                  {p.body}
-                </Text>
+                <MarkdownMessage content={guideMarkdown(p.body)} />
               </View>
             ))}
             {doc.source ? (

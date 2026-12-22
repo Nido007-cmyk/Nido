@@ -4,14 +4,12 @@
  * See LICENSE file for details.
  */
 
-import React, { useMemo } from "react";
+import React from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
 import { useTranslation } from "react-i18next";
 import { PersonalDocumentsManager } from "./PersonalDocumentsManager";
-import { useTheme } from "./theme";
 import { TopBar } from "./kit/TopBar";
-import type { Colors } from "./theme/colors";
-import { calmSpacing } from "./theme/calm";
+import { space, useKit } from "./kit/theme";
 
 /**
  * Drawer shortcut straight to "manage my documents" — the same
@@ -21,11 +19,10 @@ import { calmSpacing } from "./theme/calm";
  * its own path too, alongside the downloadable corpus packs.
  */
 export function KnowledgeBaseScreen({ onClose }: { onClose: () => void }) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const kit = useKit();
   const { t } = useTranslation();
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: kit.c.bgPage }]}>
       <TopBar title={t("knowledgeBaseScreen.title")} onBack={onClose} />
       <ScrollView contentContainerStyle={styles.body}>
         <PersonalDocumentsManager />
@@ -34,8 +31,7 @@ export function KnowledgeBaseScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-const getStyles = (colors: Colors) =>
-  StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.bg.black },
-    body: { paddingBottom: calmSpacing.generous },
-  });
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  body: { paddingBottom: space[5] },
+});
