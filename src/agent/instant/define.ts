@@ -165,6 +165,12 @@ async function find(topic: string, lang: Lang, who: boolean, deps: DefineDeps): 
   return byLastName.length === 1 ? [{ t: byLastName[0], near: 2 }] : hits;
 }
 
+/** El artículo que se llama así, para quien ya sabe qué nombre busca (rag/comparison.ts). */
+export async function topicNamed(name: string, lang: Lang, deps: DefineDeps): Promise<LibraryTopic | null> {
+  const topic = foldName(name);
+  return topic.length > 1 ? ((await find(topic, lang, false, deps))[0]?.t ?? null) : null;
+}
+
 export async function define(query: string, uiLang: Lang, deps: DefineDeps): Promise<{ text: string; title: string; lang: Lang } | null> {
   const dates = await lifeAnswer(query, uiLang, deps);
   if (dates) return dates;

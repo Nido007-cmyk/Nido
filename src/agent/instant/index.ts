@@ -29,6 +29,7 @@ import { extractCalcAction } from "../loop/actionRouter";
 import { atlasAnswer } from "./atlas";
 import { clockChangeAnswer, clockText, DATE_RULES, readClock } from "./dates";
 import { knownAnswer } from "./known";
+import { whyAnswer } from "./whys";
 import { aboutAnswer, liveAnswer } from "./live";
 import { CURRENCY, MATH_RULES, tipAnswer } from "./math";
 import { findMany, findPlace } from "./places";
@@ -248,7 +249,7 @@ function inLang(p: string, raw: string, ctx: InstantCtx, l: Lang): InstantHit | 
     // «cuántos dólares son 500 pesos» solo trae un número: no es una cuenta.
     if (c && Number.isFinite(c.result) && /\S\s*[-+*/×÷^%]/.test(c.expression)) return hit("calcWords", `${c.expression} = ${show(c.result, commaStyle(raw, l, ctx.region), 6)}`);
   }
-  const fact = atlasAnswer(s, l) ?? knownAnswer(s, l);
+  const fact = atlasAnswer(s, l) ?? knownAnswer(s, l) ?? whyAnswer(s, l);
   if (fact) return hit(fact.kind, fact.text);
   const live = liveAnswer(s, l);
   if (live) return hit(`live:${live.kind}`, live.text);
