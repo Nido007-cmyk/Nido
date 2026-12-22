@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.156-alpha"><img alt="Version: 0.1.156-alpha" src="https://img.shields.io/badge/version-0.1.156--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.157-alpha"><img alt="Version: 0.1.157-alpha" src="https://img.shields.io/badge/version-0.1.157--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -185,6 +185,13 @@ going.
   false alarms on everyday sayings. Checked against a list of more than
   13,000 phrases on every change. Plus safer downloads of large models
   and safer restores.
+- **Reminders that ring, and a first day that works** (0.1.157):
+  reminders did not ring at their time from 0.1.99 on; now they do,
+  with NIDO closed and after restarting the phone. The first-aid guides
+  that come inside the app are installed again, getting started takes
+  minutes instead of hours, dictation listens in NIDO's language, and
+  what you write no longer reaches Android's system log. Your pairing
+  code now makes the first connection post-quantum too.
 - **No more freezing with maps, and a place to meet** (0.1.156):
   0.1.155 could freeze for minutes after adding a map. Checking a large
   file and working out a route now run in native code, off the thread
@@ -495,7 +502,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.156-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.156-alpha).
+   [v0.1.157-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.157-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
