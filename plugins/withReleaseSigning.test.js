@@ -97,10 +97,7 @@ describe("withReleaseSigning (NIDO identity)", () => {
   });
 
   it("is a no-op when the block is already present (guard)", () => {
-    const already = GRADLE_FIXTURE.replace(
-      "signingConfigs {",
-      "signingConfigs {\n        // NIDO_UPLOAD_STORE_FILE already here"
-    );
+    const already = apply(GRADLE_FIXTURE);
     expect(apply(already)).toBe(already);
   });
 });
