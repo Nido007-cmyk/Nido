@@ -26,6 +26,7 @@ import { toEssentialsLang, type EssentialsLang } from "./essentialIds";
 import type { RetrievedChunk } from "./retrieve.types";
 import { searchPacks } from "./packs";
 import { dropUnrelated, preferLanguage } from "./aboutness";
+import { comparedSides, withBothSides } from "./comparison";
 import { dedupeArticleCopies } from "./dedupe";
 import { detectTextLang } from "./grounding";
 import { seedingInFlight } from "./seedFlight";
@@ -277,6 +278,11 @@ export function activeRetrievalProfile(): EmbeddingProfile {
   return lastRetrievalProfile;
 }
 
+const topicIn = (lang: EssentialsLang) => async (name: string) => {
+  const [{ topicNamed }, { defineDeps }] = await Promise.all([import("../agent/instant/define"), import("./essentialsLookup")]);
+  return topicNamed(name, lang, defineDeps);
+};
+
 export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[]> {
   // SP3-ARR-M1-N1: si la siembra inicial está en vuelo (la ventana
   // entre el ready y el fin de seedKnowledgeBaseIfEmpty, que corre
@@ -329,7 +335,8 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
   );
   // Dedupe cross-library copies (upstream item 20): same article in multiple
   // sources should appear once, not waste context.
-  const deduped = dropUnrelated(query, dedupeArticleCopies(fused), lang);
+  const related = dropUnrelated(query, dedupeArticleCopies(fused), lang);
+  const deduped = comparedSides(query) ? await withBothSides(query, related, topK, topicIn(toEssentialsLang(lang))).catch(() => related) : related;
   // L-13 (gemela de R15 H-2, segunda pata): el uso se toca.
   // El presupuesto de documentos expulsa por último uso
   // (last_accessed) y su toque no tenía ningún llamador: la
