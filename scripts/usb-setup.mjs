@@ -419,15 +419,13 @@ export function latestRelease(releases) {
 // ---- La app, tal cual: el catálogo y sus recomendaciones --------------------------------------------------------------
 
 async function loadApp() {
-  const { registerHooks, stripTypeScriptTypes } = await import("node:module");
+  const { registerHooks } = await import("node:module");
   process.removeAllListeners("warning"); // Node avisa de que leer TypeScript es una función reciente: a quien lo usa no le dice nada
   registerHooks({
     resolve: (s, context, next) =>
       s === "ram-monitor" // la memoria del teléfono se lee por el cable, no con el módulo nativo
         ? { shortCircuit: true, url: "data:text/javascript,export const getAvailableMemory=()=>0,getDeviceTotalRamBytes=()=>0,getMemoryInfo=()=>null,getProcessorCount=()=>0;" }
         : next(/^\.\.?\//.test(s) && !/\.\w+$/.test(s) ? `${s}.ts` : s, context),
-    load: (url, context, next) =>
-      url.endsWith(".ts") ? { shortCircuit: true, format: "module", source: stripTypeScriptTypes(readFileSync(new URL(url), "utf8"), { mode: "transform" }) } : next(url, context),
   });
   const load = (p) => import(pathToFileURL(join(ROOT, p)).href);
   const parts = await Promise.all(["src/models/manifest.ts", "src/models/defaultModel.ts", "src/models/firstRunPacks.ts", "src/rag/packVariants.ts"].map(load));
