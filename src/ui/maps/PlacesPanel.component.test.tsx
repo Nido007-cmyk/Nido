@@ -44,7 +44,8 @@ jest.mock("../../maps/places", () => {
   };
 });
 
-const { PlacesCard, GuideCard, LegendCard, formatDistance } = require("./PlacesPanel");
+const { PlacesCard, LegendCard, formatDistance } = require("./PlacesPanel");
+const { NavigationView } = require("./NavigationView");
 
 const places = [
   { kind: "hospital", name: "Banner", lat: 32.2405, lon: -110.9459 },
@@ -106,21 +107,21 @@ describe("PlacesCard", () => {
   });
 });
 
-describe("GuideCard", () => {
+describe("NavigationView", () => {
   it("dice la distancia y la dirección, y avisa al llegar", async () => {
     const target = places[0];
     const r = await render(
-      <GuideCard target={target} fix={fix} headingDeg={0} lang="es" onStop={() => {}} onShow={() => {}} />
+      <NavigationView target={target} fix={fix} headingDeg={0} lang="es" onStop={() => {}} />
     );
     expect(screen.getByLabelText(/mapScreen\.guide\.a11y.*Banner.*km/)).toBeTruthy();
     await r.rerender(
-      <GuideCard
+      <NavigationView
         target={target}
         fix={{ latitude: target.lat, longitude: target.lon, accuracyM: 5 }}
         headingDeg={0}
         lang="es"
         onStop={() => {}}
-        onShow={() => {}}
+       
       />
     );
     expect(screen.getByText("mapScreen.guide.arrivedShort")).toBeTruthy();
@@ -187,37 +188,37 @@ describe("LegendCard", () => {
   });
 });
 
-describe("GuideCard · M-115 (el fijo viejo)", () => {
+describe("NavigationView · M-115 (el fijo viejo)", () => {
   const target = places[0];
   it("con el fijo no vivo enseña el aviso de posición no actual, también en línea recta", async () => {
     await render(
-      <GuideCard target={target} fix={{ ...fix, live: false }} headingDeg={0} lang="es" onStop={() => {}} onShow={() => {}} />
+      <NavigationView target={target} fix={{ ...fix, live: false }} headingDeg={0} lang="es" onStop={() => {}} />
     );
     expect(screen.getByText("mapScreen.guide.stale")).toBeTruthy();
   });
   it("con el fijo vivo y reciente, sin aviso", async () => {
     await render(
-      <GuideCard target={target} fix={{ ...fix, live: true, ageMs: 500 }} headingDeg={0} lang="es" onStop={() => {}} onShow={() => {}} />
+      <NavigationView target={target} fix={{ ...fix, live: true, ageMs: 500 }} headingDeg={0} lang="es" onStop={() => {}} />
     );
     expect(screen.queryByText("mapScreen.guide.stale")).toBeNull();
   });
   it("con el estado de navegación marcado no actual, enseña el aviso", async () => {
     await render(
-      <GuideCard
+      <NavigationView
         target={target}
         fix={{ ...fix, live: true, ageMs: 500 }}
         headingDeg={0}
         lang="es"
         nav={{ status: "no-graph", route: null, progress: null, stale: true }}
         onStop={() => {}}
-        onShow={() => {}}
+       
       />
     );
     expect(screen.getByText("mapScreen.guide.stale")).toBeTruthy();
   });
 });
 
-describe("GuideCard con ruta por calles (constructor 4)", () => {
+describe("NavigationView con ruta por calles (constructor 4)", () => {
   const target = { kind: "hospital", name: "Banner", lat: 32.2245, lon: -110.97 };
   const route = {
     mode: "foot" as const,
@@ -243,7 +244,7 @@ describe("GuideCard con ruta por calles (constructor 4)", () => {
 
   it("dice el próximo giro con su calle, cuánto falta y lo que viene después", async () => {
     await render(
-      <GuideCard target={target} fix={fix} headingDeg={0} lang="es" nav={nav} mode="foot" onMode={() => {}} onStop={() => {}} onShow={() => {}} />
+      <NavigationView target={target} fix={fix} headingDeg={0} lang="es" nav={nav} mode="foot" onMode={() => {}} onStop={() => {}} />
     );
     expect(screen.getByText('mapScreen.route.step.leftNamed:{"street":"Avenida 2"}')).toBeTruthy();
     expect(screen.getByText('mapScreen.route.in:{"distance":"395 m"}')).toBeTruthy();
@@ -259,7 +260,7 @@ describe("GuideCard con ruta por calles (constructor 4)", () => {
       progress: { along: 0, offM: 0, remaining: 0, next: null, toNext: 0 },
     };
     await render(
-      <GuideCard target={target} fix={fix} headingDeg={0} lang="es" nav={emptyNav} mode="foot" onMode={() => {}} onStop={() => {}} onShow={() => {}} />
+      <NavigationView target={target} fix={fix} headingDeg={0} lang="es" nav={emptyNav} mode="foot" onMode={() => {}} onStop={() => {}} />
     );
     // Sin lanzar: la tarjeta se pinta y la distancia es la de línea recta.
     expect(screen.getByLabelText(/mapScreen\.guide\.a11y.*Banner/)).toBeTruthy();
@@ -268,7 +269,7 @@ describe("GuideCard con ruta por calles (constructor 4)", () => {
   it("cambia de modo y avisa si no hay red de calles", async () => {
     const onMode = jest.fn();
     await render(
-      <GuideCard
+      <NavigationView
         target={target}
         fix={fix}
         headingDeg={0}
@@ -277,7 +278,7 @@ describe("GuideCard con ruta por calles (constructor 4)", () => {
         mode="foot"
         onMode={onMode}
         onStop={() => {}}
-        onShow={() => {}}
+       
       />
     );
     expect(screen.getByText("mapScreen.route.noGraph")).toBeTruthy();
@@ -348,5 +349,73 @@ describe("SearchCard", () => {
     });
     expect(screen.getByText("mapScreen.search.none")).toBeTruthy();
     expect(screen.queryByText("mapScreen.search.hint")).toBeNull();
+  });
+});
+
+describe("NavigationView: las tres bandas", () => {
+  const target = { kind: "hospital", name: "Banner", lat: 32.2245, lon: -110.97 };
+  const steps = [
+    { kind: "depart" as const, street: "Calle 0", at: 0, lat: 32.2217, lon: -110.9742 },
+    { kind: "left" as const, street: "Avenida 2", at: 395, lat: 32.2217, lon: -110.97 },
+    { kind: "arrive" as const, street: "", at: 706, lat: 32.2245, lon: -110.97 },
+  ];
+  const points = [
+    { lat: 32.2217, lon: -110.9742, at: 0 },
+    { lat: 32.2217, lon: -110.97, at: 395 },
+    { lat: 32.2245, lon: -110.97, at: 706 },
+  ];
+  const nav = {
+    status: "ready" as const,
+    route: { mode: "foot" as const, legs: [], points, meters: 706, seconds: 600, steps },
+    progress: { along: 353, offM: 0, remaining: 353, next: steps[1], toNext: 42 },
+  };
+  const base = { target, fix, headingDeg: 0, lang: "es" as const, nav, mode: "foot" as const, onStop: () => {} };
+
+  it("el giro, el mapa y el resumen van uno debajo de otro, sin nada flotando", async () => {
+    await render(<NavigationView {...base} now={() => new Date(2026, 0, 1, 9, 30)} />);
+    expect(screen.getByTestId("maneuver-left")).toBeTruthy();
+    expect(screen.getByText('mapScreen.nav.eta:{"time":"9:35"}')).toBeTruthy();
+    const { StyleSheet } = require("react-native");
+    for (const id of ["nav-top", "nav-bottom"]) {
+      const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(style.position).not.toBe("absolute");
+      expect(style.opacity ?? 1).toBe(1);
+      expect(style.backgroundColor).toMatch(/^#(?:[0-9a-f]{3}){1,2}$/i);
+      // Con letra enorme, las bandas se desplazan por dentro y el mapa conserva su sitio.
+      expect(style.maxHeight).toBeGreaterThan(0);
+    }
+    const bar = screen.getByTestId("nav-progress");
+    expect(StyleSheet.flatten((bar.children[0] as unknown as { props: { style: unknown } }).props.style).width).toBe("50%");
+  });
+
+  it("«Seguirme» solo sale si el mapa se soltó, y girar es una elección con su aviso", async () => {
+    const onResume = jest.fn();
+    const onHeadingUp = jest.fn();
+    const r = await render(<NavigationView {...base} following onResume={onResume} onHeadingUp={onHeadingUp} />);
+    expect(screen.queryByLabelText("mapScreen.nav.resume")).toBeNull();
+    expect(screen.queryByText("mapScreen.nav.headingUpNote")).toBeNull();
+    expect(screen.queryByTestId("nav-north")).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.nav.headingUp"));
+    });
+    expect(onHeadingUp).toHaveBeenCalledWith(true);
+    await r.rerender(<NavigationView {...base} following={false} onResume={onResume} headingUp onHeadingUp={onHeadingUp} mapTurnedDeg={90} />);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.nav.resume"));
+    });
+    expect(onResume).toHaveBeenCalled();
+    expect(screen.getByText("mapScreen.nav.headingUpNote")).toBeTruthy();
+    expect(screen.getByTestId("nav-north")).toBeTruthy();
+  });
+
+  it("cada maniobra tiene su propio dibujo", async () => {
+    const { ManeuverIcon, MANEUVER_PATHS } = require("./ManeuverIcon");
+    const shapes = Object.values(MANEUVER_PATHS).map((p) => JSON.stringify(p));
+    expect(new Set(shapes).size).toBe(shapes.length);
+    for (const kind of [...Object.keys(MANEUVER_PATHS), "arrive"]) {
+      const r = await render(<ManeuverIcon kind={kind} size={56} color="#000000" />);
+      expect(r.getByTestId(`maneuver-${kind}`)).toBeTruthy();
+      await r.unmount();
+    }
   });
 });

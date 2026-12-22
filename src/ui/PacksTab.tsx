@@ -31,8 +31,14 @@ import {
   type PackShareEvent,
 } from "../p2p/packShareService";
 import { knowledgePacks } from "../rag/packs";
-import { MAX_PACK_SIZE_BYTES } from "../p2p/packSharing";
+import { installedFileShares } from "../p2p/packShareApp";
+import { fileShareable } from "../p2p/packShareFiles";
+import { displayLang, formatBytes } from "../utils/safeFormat";
+import { useTransferAwake } from "./useTransferAwake";
 import type { CatalogModel } from "../models/manifest";
+
+/** A partir de aquí se avisa de que tarda y de que puede cortarse sin perder nada. */
+const LARGE_TRANSFER_BYTES = 50 * 1024 * 1024;
 
 interface PeerOption {
   pkHex: string;
@@ -50,7 +56,8 @@ export function PacksTab({ peers, getPeerName }: Props) {
   const { colors, typography: typo } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLang(i18n.language);
   const [transfers, setTransfers] = useState<PackTransferInfo[]>(() =>
     packShareService.listTransfers()
   );
@@ -69,8 +76,10 @@ export function PacksTab({ peers, getPeerName }: Props) {
 
   const loadPacks = useCallback(async () => {
     try {
+      // Los mapas y los paquetes grandes solo salen si están en este teléfono.
       const list = await knowledgePacks();
-      setPacks(list);
+      const files = await installedFileShares().catch(() => []); // silencio-justificado: sin esa lista quedan los paquetes de siempre
+      setPacks([...files, ...list.filter((p) => !fileShareable(list, p.id))]);
     } catch {
       setPacks([]);
     }
@@ -100,22 +109,11 @@ export function PacksTab({ peers, getPeerName }: Props) {
     async (packId: string) => {
       // PACKS-2026-10-10: decir la verdad. Si el servicio no está conectado
       // (desde 0.1.55 lo conecta NidoScreen al arrancar la identidad), se
-      // dice; y el máximo por pack es MAX_PACK_SIZE_BYTES.
+      // dice.
       // Antes, cualquier intento terminaba en "Verifica la conexión con el
       // peer", aunque la conexión estuviera bien.
       if (!packShareService.isReady()) {
         Alert.alert(t("packshare.unavailableTitle"), t("packshare.unavailableMessage"));
-        return;
-      }
-      const pack = packs.find((p) => p.id === packId);
-      if (pack && pack.sizeBytes > MAX_PACK_SIZE_BYTES) {
-        Alert.alert(
-          t("packshare.tooLargeTitle"),
-          t("packshare.tooLargeMessage", {
-            size: Math.round(pack.sizeBytes / (1024 * 1024)),
-            max: Math.round(MAX_PACK_SIZE_BYTES / (1024 * 1024)),
-          }),
-        );
         return;
       }
       if (peers.length === 0) {
@@ -154,7 +152,7 @@ export function PacksTab({ peers, getPeerName }: Props) {
         refresh();
       }
     },
-    [peers, packs, t, refresh]
+    [peers, t, refresh]
   );
 
   const handleAccept = useCallback(
@@ -203,6 +201,10 @@ export function PacksTab({ peers, getPeerName }: Props) {
   const activeTransfers = transfers.filter(
     (tr) => tr.state !== "complete" && tr.state !== "declined" && tr.state !== "cancelled"
   );
+  const moving = activeTransfers.some(
+    (tr) => !tr.waiting && (tr.state === "sending" || tr.state === "receiving" || tr.state === "verifying")
+  );
+  useTransferAwake(moving);
   const pastTransfers = transfers.filter(
     (tr) => tr.state === "complete" || tr.state === "declined" || tr.state === "cancelled"
   );
@@ -233,6 +235,7 @@ export function PacksTab({ peers, getPeerName }: Props) {
               <Text style={[typo.ui.caption, styles.packMeta]}>
                 {pack.description || t("packshare.noDescription")}
               </Text>
+              <Text style={[typo.ui.caption, styles.packMeta]}>{formatBytes(pack.sizeBytes, lang)}</Text>
             </View>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("packshare.share")}
               style={styles.shareButton}
@@ -250,6 +253,9 @@ export function PacksTab({ peers, getPeerName }: Props) {
       {activeTransfers.length > 0 && (
         <>
           <Text style={[typo.ui.title, styles.sectionTitle]}>{t("packshare.activeTransfers")}</Text>
+          {activeTransfers.some((tr) => tr.sizeBytes >= LARGE_TRANSFER_BYTES) && (
+            <Text style={[typo.ui.caption, styles.emptyText]}>{t("packshare.largeHint")}</Text>
+          )}
           {activeTransfers.map((transfer) => (
             <PackShareCard
               key={transfer.sessionId}

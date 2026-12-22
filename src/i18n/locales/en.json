@@ -1367,11 +1367,22 @@
     "offerFailedMessage": "The offer could not be sent. Check that the contact is still connected. Only NIDO catalog packs, exactly as downloaded, can be shared.",
     "unavailableTitle": "Not ready yet",
     "unavailableMessage": "NIDO is still loading your identity. Wait a few seconds and try again.",
-    "tooLargeTitle": "Pack too large",
-    "tooLargeMessage": "This pack is {{size}} MB and the sharing limit is {{max}} MB.",
     "choosePeerTitle": "Who do you want to send it to?",
     "offerHeldUnverified": "{{name}}'s offer is paused: you have not compared fingerprints yet. Once you have, ask them to send it again.",
-    "offerHeldUnverifiedGeneric": "An offer is paused: you have not compared fingerprints with that contact yet. Once you have, ask them to send it again."
+    "offerHeldUnverifiedGeneric": "An offer is paused: you have not compared fingerprints with that contact yet. Once you have, ask them to send it again.",
+    "verifying": "Checking it arrived intact...",
+    "waiting": "Paused: it resumes when the other phone is back",
+    "largeHint": "This one is large: over Bluetooth it can take an hour or more; on the same Wi-Fi network, much less. Keep NIDO open on both phones. If it is interrupted, it picks up where it left off.",
+    "error": {
+      "incomplete": "It arrived incomplete. Ask them to send it again.",
+      "integrity": "What arrived does not match NIDO's catalog, so it was not installed.",
+      "import": "It could not be installed. Try again.",
+      "timeout": "The other phone stopped responding. If they send it again, a map or large pack picks up where it left off.",
+      "no-space": "There is not enough free space on this phone.",
+      "already": "You already have it installed.",
+      "busy": "You are already receiving it from another contact.",
+      "storage": "The file could not be read or saved on the phone."
+    }
   },
   "voiceInputAlert": {
     "unavailableTitle": "Voice input unavailable",
@@ -2204,9 +2215,9 @@
               "Lower down on that same screen, the “$t(mapScreen.packs.title)” card downloads a map once, with its size. The one that covers where you are says so, and a downloaded map opens with “$t(mapScreen.packs.use)”.",
               "If you have the file of a NIDO map (for example, because you downloaded it from a downloads page on another device), the same card adds it with “$t(mapScreen.packs.add)”: you pick the file and the app checks it is a map signed by NIDO before installing it; a file that is not does not get installed. If the file is a newer version of a map you already have, it updates it in place, and if you already have that same version it tells you.",
               "The legend is on the same screen: scroll down past the map and the compass card and you'll find the “$t(mapScreen.legend.title)” card. It says what each mark means: the blue dot is you and the way you're facing, the red ring is the place you're going to, and each kind of place (hospital, pharmacy, water…) comes with the drawing the map gives it. In maps from earlier versions the points only have a color, and the card itself says so.",
-              "Under the map, “$t(mapScreen.places.title)” lists the nearest help points by kind, each with its distance and its direction. Tap “$t(mapScreen.places.go)” on one and the guide card opens at the top of the screen.",
-              "The guide card shows a big arrow that turns with the compass and the distance left and, when the map brings the street network, the turns street by street: choose “$t(mapScreen.route.mode.foot)” or “$t(mapScreen.route.mode.car)” and, if you want, turn on “$t(mapScreen.route.voice)” to hear them. “$t(mapScreen.guide.show)” centers the place on the map and “$t(mapScreen.guide.stop)” ends the guide.",
-              "You can also search from the field at the top of the screen (a kind of place, a name or a street) or press and hold a spot on the map to go there. When the map has no street network, the arrow guides you in a straight line and the card says so."
+              "Under the map, “$t(mapScreen.places.title)” lists the nearest help points by kind, each with its distance and its direction. Tap “$t(mapScreen.places.go)” on one and navigation starts.",
+              "Navigation fills the screen: at the top, the arrow of the next turn and how far it is; in the middle, the map, which follows you and turns grey where you have already been; at the bottom, the minutes, the distance and the arrival time. Choose “$t(mapScreen.route.mode.foot)” or “$t(mapScreen.route.mode.car)” and, if you want, turn on “$t(mapScreen.route.voice)” to hear the turns. If you move the map, “$t(mapScreen.nav.resume)” brings it back to you. North is at the top; “$t(mapScreen.nav.headingUp)” turns it the way you are facing. The screen stays on while you move, and “$t(mapScreen.guide.stop)” ends the guide.",
+              "You can also search from the field at the top of the screen (a kind of place, a name or a street) or press and hold a spot on the map to go there. When the map has no street network, the arrow guides you in a straight line and the screen says so."
             ],
             "tip": "Distances in the places list are in a straight line: to arrive, follow the streets drawn on the map. The compass rose sits on the corner of the map, and “$t(mapScreen.action.recenter)” brings you back to your position."
           }
@@ -2239,11 +2250,11 @@
           {
             "id": "packShare",
             "title": "Sharing a pack",
-            "what": "You can offer one of your knowledge packs to a NIDO contact, with no internet.",
+            "what": "You can offer one of your knowledge packs or a map to a NIDO contact, with no internet.",
             "steps": [
               "Open the $t(tabs.library) and the pack you want to share.",
               "Tap share and pick a paired contact: the other person sees the offer with the name and size, and decides whether to accept.",
-              "The transfer goes over Bluetooth and can be cancelled. If the pack is too big or nobody is in range, NIDO tells you before offering anything."
+              "The transfer goes over Bluetooth or the same Wi-Fi network and can be cancelled. A map over Bluetooth can take an hour or more: keep NIDO open on both phones. If it is interrupted, it picks up where it left off."
             ],
             "tip": "Sharing uses no data: everything travels between the two phones."
           },
@@ -2750,6 +2761,13 @@
     }
   },
   "mapScreen": {
+    "nav": {
+      "eta": "Arrival {{time}}",
+      "resume": "Follow me",
+      "headingUp": "Turn the map with me",
+      "headingUpNote": "When the map turns, street names turn with it.",
+      "north": "N"
+    },
     "title": "Map and compass",
     "offline": "Works offline: the map comes from the downloaded pack and your position from the phone's GPS. Your position is never sent or saved.",
     "status": {
@@ -2881,7 +2899,6 @@
       "oldPack": "This map does not include the list of places. Newer maps do."
     },
     "guide": {
-      "towards": "Heading to",
       "distance": "{{distance}} to the {{cardinal}}",
       "howTo": "Walk where the arrow points, using the streets on the map.",
       "noCompass": "No compass: the arrow points with north up, like the map.",
@@ -2891,7 +2908,6 @@
       "noFix": "Heading to {{name}}. Waiting for the GPS to find you.",
       "stale": "Your position is not current. Guidance waits until the GPS finds you again.",
       "a11y": "Heading to {{name}}: {{distance}} to the {{cardinal}}.",
-      "show": "Show on map",
       "stop": "Stop"
     },
     "legend": {
@@ -2908,7 +2924,7 @@
       "accuracy": "GPS accuracy area: you are inside that circle",
       "goalRoute": "The place you are going to and the way to it",
       "straightNote": "If there is no street route, the red line runs straight: follow the streets on the map.",
-      "north": "North: the map always has north at the top",
+      "north": "North: the map has north at the top, unless you choose to turn it with you while guiding",
       "hospitalClinic": "Hospital · Clinic or health center",
       "hospitalClinicNote": "The place name tells them apart from zoom 16",
       "fireStation": "Fire station",

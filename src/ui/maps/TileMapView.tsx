@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import type { GeoFix } from "nido-geo";
 import type { OpenMapPack } from "../../maps/mbtiles";
 import type { Place } from "../../maps/places";
+import { followStage } from "../../maps/navMath";
 import { OVERZOOM_LEVELS } from "../../maps/mapPackMeta";
 import {
   boundsContain,
@@ -37,10 +38,18 @@ import { scaledFont } from "../theme/scaledFont";
 
 const DISPLAY_TILE = 256;
 const DOUBLE_TAP_MS = 300;
+const PIN_W = 34;
+const PIN_H = 44;
 const DOT = 18;
 const CONE = 64;
 const GOAL = 40;
 const GOAL_RED = "#B42318";
+const DONE_LINE = "#5B6672";
+const DONE_CASING = "#C9CED4";
+const ROUTE_CASING = 9;
+const ROUTE_LINE = 5.5;
+/** El zoom con el que se sigue a la persona: ahí el mapa ya nombra las calles. */
+const FOLLOW_ZOOM = 16;
 const LAND = "#F2EFE9";
 const BLUE = "#1A73E8";
 
@@ -67,6 +76,17 @@ export interface TileMapViewProps {
    * aquí», como en los mapas de siempre.
    */
   onLongPress?: (lat: number, lon: number) => void;
+  /** El tramo ya andado de la ruta, en gris; `route` es lo que falta. */
+  routeDone?: ReadonlyArray<{ lat: number; lon: number }> | null;
+  /**
+   * Navegación: la cámara sigue a la persona. Con `rotateDeg` el mapa gira
+   * para que ese rumbo quede arriba; con null, el norte queda arriba.
+   */
+  follow?: { rotateDeg: number | null } | null;
+  /** La persona arrastró el mapa: el seguimiento se suelta. */
+  onFollowBreak?: () => void;
+  /** En navegación el destino lleva un pin, no el aro. */
+  goalPin?: boolean;
 }
 
 const LONG_PRESS_MS = 550;
@@ -104,8 +124,8 @@ export function zoomToFit(
 }
 
 /**
- * Los trozos de la ruta que caen en pantalla, como barras giradas (casco
- * blanco y línea roja). Se saltan los puntos a menos de 4 px del anterior.
+ * Los trozos de la ruta que caen en pantalla, como barras giradas (casco y
+ * línea) de puntas redondas. Se saltan los puntos a menos de 4 px del anterior.
  */
 function routeSegments(
   route: ReadonlyArray<{ lat: number; lon: number }>,
@@ -114,6 +134,9 @@ function routeSegments(
   top0: number,
   width: number,
   height: number,
+  id: string,
+  casing: string,
+  line: string,
 ): React.ReactNode[] {
   const pts: Array<{ x: number; y: number }> = [];
   for (const p of route) {
@@ -125,9 +148,25 @@ function routeSegments(
   const lastRaw = route[route.length - 1];
   const lw = lonLatToWorld(lastRaw.lon, lastRaw.lat, zoom, DISPLAY_TILE);
   pts.push({ x: lw.x - left0, y: lw.y - top0 });
-  const out: React.ReactNode[] = [];
+  const casings: React.ReactNode[] = [];
+  const lines: React.ReactNode[] = [];
   const margin = 60;
-  for (let i = 0; i + 1 < pts.length && out.length < 1200; i++) {
+  const bar = (key: string, mx: number, my: number, len: number, thick: number, color: string, ang: number) => (
+    <View
+      key={key}
+      style={{
+        position: "absolute",
+        left: mx - (len + thick) / 2,
+        top: my - thick / 2,
+        width: len + thick,
+        height: thick,
+        borderRadius: thick / 2,
+        backgroundColor: color,
+        transform: [{ rotate: `${ang}deg` }],
+      }}
+    />
+  );
+  for (let i = 0; i + 1 < pts.length && lines.length < 600; i++) {
     const a = pts[i];
     const b = pts[i + 1];
     if (Math.max(a.x, b.x) < -margin || Math.min(a.x, b.x) > width + margin) continue;
@@ -135,15 +174,13 @@ function routeSegments(
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     if (len < 0.5) continue;
     const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-    const mx = (a.x + b.x) / 2;
-    const my = (a.y + b.y) / 2;
-    out.push(
-      <View key={`c${i}`} style={[styles.routeCasing, { left: mx - len / 2 - 2, top: my - 4, width: len + 4, height: 8, borderRadius: 4, transform: [{ rotate: `${ang}deg` }] }]} />,
-      <View key={`l${i}`} style={[styles.routeLine, { left: mx - len / 2 - 1, top: my - 2.5, width: len + 2, height: 5, borderRadius: 2.5, transform: [{ rotate: `${ang}deg` }] }]} />
-    );
+    // Cada barra acaba en media luna de su propio grosor: dos seguidas se
+    // tapan en el vértice y la esquina sale redonda sin piezas de más.
+    casings.push(bar(`${id}c${i}`, (a.x + b.x) / 2, (a.y + b.y) / 2, len, ROUTE_CASING, casing, ang));
+    lines.push(bar(`${id}l${i}`, (a.x + b.x) / 2, (a.y + b.y) / 2, len, ROUTE_LINE, line, ang));
   }
   // Los cascos primero, las líneas encima: los cruces quedan limpios.
-  return [...out.filter((_, k) => k % 2 === 0), ...out.filter((_, k) => k % 2 === 1)];
+  return [...casings, ...lines];
 }
 
 function TileMapViewBase({
@@ -157,6 +194,10 @@ function TileMapViewBase({
   focusSignal = 0,
   route = null,
   onLongPress,
+  routeDone = null,
+  follow = null,
+  onFollowBreak,
+  goalPin = false,
 }: TileMapViewProps) {
   const longPressRef = useRef(onLongPress);
   longPressRef.current = onLongPress;
@@ -186,6 +227,32 @@ function TileMapViewBase({
   settleRef.current = settle;
   const viewRef = useRef(view);
   viewRef.current = view;
+
+  // La cámara en seguimiento manda sobre el encuadre a mano.
+  const following = follow !== null && fix !== null;
+  const rotateDeg = following && follow.rotateDeg !== null && Number.isFinite(follow.rotateDeg) ? follow.rotateDeg : null;
+  const stage = following
+    ? followStage(size.width, size.height, rotateDeg !== null)
+    : { width: size.width, height: size.height, left: 0, top: 0, userX: size.width / 2, userY: size.height / 2 };
+  const fixWorld = following ? lonLatToWorld(fix.longitude, fix.latitude, view.zoom, DISPLAY_TILE) : null;
+  const followingRef = useRef(following);
+  followingRef.current = following;
+  const breakRef = useRef(onFollowBreak);
+  breakRef.current = onFollowBreak;
+  // El encuadre equivalente (norte arriba) al que se ve siguiendo: de ahí
+  // sale el mapa libre cuando la persona lo arrastra.
+  const looseView = (): ViewState => {
+    if (!fixWorld) return viewRef.current;
+    const flat = followStage(size.width, size.height, false);
+    const ll = worldToLonLat(fixWorld.x + size.width / 2 - flat.userX, fixWorld.y + size.height / 2 - flat.userY, view.zoom, DISPLAY_TILE);
+    return { lon: ll.lon, lat: ll.lat, zoom: view.zoom };
+  };
+  const looseRef = useRef(looseView);
+  looseRef.current = looseView;
+
+  useEffect(() => {
+    if (following) setView((v) => ({ ...v, zoom: Math.max(v.zoom, Math.min(meta.maxZoom, FOLLOW_ZOOM)) }));
+  }, [following, meta.maxZoom]);
 
   const fixInside = fix ? boundsContain(meta.bounds, fix.longitude, fix.latitude) : false;
 
@@ -223,22 +290,24 @@ function TileMapViewBase({
     setView((v) => settleRef.current(v, width, height));
   };
 
-  const center = lonLatToWorld(view.lon, view.lat, view.zoom, DISPLAY_TILE);
+  const center = fixWorld
+    ? { x: fixWorld.x + stage.width / 2 - stage.userX, y: fixWorld.y + stage.height / 2 - stage.userY }
+    : lonLatToWorld(view.lon, view.lat, view.zoom, DISPLAY_TILE);
   const tiles = useMemo(
     () =>
       visibleTiles({
         centerX: center.x,
         centerY: center.y,
         zoom: view.zoom,
-        width: size.width,
-        height: size.height,
+        width: stage.width,
+        height: stage.height,
         tileSize: DISPLAY_TILE,
         minDataZoom: meta.minZoom,
         maxDataZoom: meta.maxZoom,
         pixelRatio: PixelRatio.get(),
         tilePixels: meta.tileSize,
       }),
-    [center.x, center.y, view.zoom, size.width, size.height, meta.minZoom, meta.maxZoom]
+    [center.x, center.y, view.zoom, stage.width, stage.height, meta.minZoom, meta.maxZoom]
   );
 
   // Pide las teselas que faltan; guarda solo las de pantalla y un margen.
@@ -328,7 +397,13 @@ function TileMapViewBase({
         const sv = g.startView;
         const w = sizeRef.current.width;
         const h = sizeRef.current.height;
-        if (ts.length >= 2) {
+        if (ts.length >= 2 && followingRef.current) {
+          // Siguiendo, el pellizco acerca o aleja sin mover a la persona de su sitio.
+          g.moved = true;
+          const dist = Math.max(1, Math.hypot(ts[0].pageX - ts[1].pageX, ts[0].pageY - ts[1].pageY));
+          const zoom = Math.max(minZoom, Math.min(maxZoom, sv.zoom + Math.log2(dist / g.startDist)));
+          setView((v) => ({ ...v, zoom }));
+        } else if (ts.length >= 2) {
           g.moved = true;
           const dist = Math.max(1, Math.hypot(ts[0].pageX - ts[1].pageX, ts[0].pageY - ts[1].pageY));
           const zoom = Math.max(minZoom, Math.min(maxZoom, sv.zoom + Math.log2(dist / g.startDist)));
@@ -350,6 +425,18 @@ function TileMapViewBase({
             if (g.longTimer) clearTimeout(g.longTimer);
             g.longTimer = null;
           }
+          if (followingRef.current) {
+            if (!g.moved) return;
+            // Arrastrar suelta el seguimiento y el mapa sigue desde donde estaba.
+            const loose = looseRef.current();
+            g.startView = loose;
+            g.startX = ts[0].pageX;
+            g.startY = ts[0].pageY;
+            followingRef.current = false;
+            setView(settleRef.current(loose));
+            breakRef.current?.();
+            return;
+          }
           const c0 = lonLatToWorld(sv.lon, sv.lat, sv.zoom, DISPLAY_TILE);
           const ll = worldToLonLat(c0.x - dx, c0.y - dy, sv.zoom, DISPLAY_TILE);
           setView(settleRef.current({ lon: ll.lon, lat: ll.lat, zoom: sv.zoom }));
@@ -365,6 +452,10 @@ function TileMapViewBase({
           g.lastTapAt = 0;
           // Doble toque: acerca un nivel hacia el punto tocado.
           const v = viewRef.current;
+          if (followingRef.current) {
+            setView({ ...v, zoom: Math.min(maxZoom, v.zoom + 1) });
+            return;
+          }
           const w = sizeRef.current.width;
           const h = sizeRef.current.height;
           const c0 = lonLatToWorld(v.lon, v.lat, v.zoom, DISPLAY_TILE);
@@ -391,7 +482,7 @@ function TileMapViewBase({
   // acciones de accesibilidad acercan, alejan y mueven medio mapa hacia
   // cada punto cardinal; deslizar arriba o abajo acerca o aleja.
   const onA11yAction = (actionName: string) => {
-    const v = viewRef.current;
+    const v = followingRef.current ? looseRef.current() : viewRef.current;
     if (actionName === "increment" || actionName === "decrement") {
       const zoom = Math.max(minZoom, Math.min(maxZoom, v.zoom + (actionName === "increment" ? 1 : -1)));
       setView(settleRef.current({ ...v, zoom }));
@@ -399,6 +490,7 @@ function TileMapViewBase({
     }
     const step = { moveNorth: [0, -1], moveSouth: [0, 1], moveEast: [1, 0], moveWest: [-1, 0] }[actionName];
     if (!step) return;
+    if (followingRef.current) breakRef.current?.();
     const c = lonLatToWorld(v.lon, v.lat, v.zoom, DISPLAY_TILE);
     const ll = worldToLonLat(c.x + (step[0] * sizeRef.current.width) / 2, c.y + (step[1] * sizeRef.current.height) / 2, v.zoom, DISPLAY_TILE);
     setView(settleRef.current({ lon: ll.lon, lat: ll.lat, zoom: v.zoom }));
@@ -412,17 +504,21 @@ function TileMapViewBase({
     { name: "moveWest", label: t("mapScreen.map.moveWest") },
   ];
 
-  const left0 = center.x - size.width / 2;
-  const top0 = center.y - size.height / 2;
+  const left0 = center.x - stage.width / 2;
+  const top0 = center.y - stage.height / 2;
   // M-113: los segmentos de la ruta se calculan una vez por (ruta,
   // zoom, ventana): antes se re-proyectaba cada punto de la ruta en
   // cada render, y esta pantalla se repinta con cada evento de la
   // brújula y del GPS.
   const routeSegs = useMemo(
-    () => (route && route.length > 1 ? routeSegments(route, view.zoom, left0, top0, size.width, size.height) : null),
-    [route, view.zoom, left0, top0, size.width, size.height],
+    () => (route && route.length > 1 ? routeSegments(route, view.zoom, left0, top0, stage.width, stage.height, "r", "#FFFFFF", GOAL_RED) : null),
+    [route, view.zoom, left0, top0, stage.width, stage.height],
   );
-  const mpp = metersPerPixel(view.lat, view.zoom, DISPLAY_TILE);
+  const doneSegs = useMemo(
+    () => (routeDone && routeDone.length > 1 ? routeSegments(routeDone, view.zoom, left0, top0, stage.width, stage.height, "d", DONE_CASING, DONE_LINE) : null),
+    [routeDone, view.zoom, left0, top0, stage.width, stage.height],
+  );
+  const mpp = metersPerPixel(following ? fix.latitude : view.lat, view.zoom, DISPLAY_TILE);
   const scale = niceScale(mpp, 96);
 
   let dot: React.ReactNode = null;
@@ -431,7 +527,7 @@ function TileMapViewBase({
     const x = p.x - left0;
     const y = p.y - top0;
     const r = Number.isFinite(fix.accuracyM) ? fix.accuracyM / mpp : 0;
-    const onScreen = x > -r && y > -r && x < size.width + r && y < size.height + r;
+    const onScreen = x > -r && y > -r && x < stage.width + r && y < stage.height + r;
     if (onScreen) {
       dot = (
         <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible accessibilityLabel={t("mapScreen.map.you")}>
@@ -481,8 +577,20 @@ function TileMapViewBase({
     }
     goal = (
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {doneSegs}
         {line}
-        <View style={[styles.goalRing, { left: tx - GOAL / 2, top: ty - GOAL / 2 }]} />
+        {goalPin ? (
+          // La caja del pin está centrada en el destino: al girar el mapa, gira
+          // al revés sobre la punta y se queda derecho.
+          <View testID="goal-pin" style={[styles.pin, { left: tx - PIN_W / 2, top: ty - PIN_H, transform: [{ rotate: `${rotateDeg ?? 0}deg` }] }]}>
+            <View style={styles.pinTip} />
+            <View style={styles.pinHead}>
+              <View style={styles.pinHole} />
+            </View>
+          </View>
+        ) : (
+          <View style={[styles.goalRing, { left: tx - GOAL / 2, top: ty - GOAL / 2 }]} />
+        )}
       </View>
     );
   }
@@ -500,7 +608,18 @@ function TileMapViewBase({
       {...responder.panHandlers}
     >
       {/* Sin eventos en las capas: así las coordenadas del toque son siempre las del mapa. */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View
+        pointerEvents="none"
+        testID="map-stage"
+        style={{
+          position: "absolute",
+          left: stage.left,
+          top: stage.top,
+          width: stage.width,
+          height: stage.height,
+          transform: [{ rotate: `${rotateDeg === null ? 0 : -rotateDeg}deg` }],
+        }}
+      >
       {tiles.map((tl) => {
         const key = `${tl.z}/${tl.x}/${tl.y}`;
         const uri = uris.current.get(key);
@@ -532,9 +651,9 @@ function TileMapViewBase({
         }
         return null;
       })}
-      </View>
       {goal}
       {dot}
+      </View>
       {scale.px > 0 ? (
         <View pointerEvents="none" style={styles.scale}>
           <View style={[styles.scaleBar, { width: scale.px }]} />
@@ -598,6 +717,34 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: GOAL_RED,
     backgroundColor: "rgba(180, 35, 24, 0.08)",
+  },
+  // El alto del pin va del destino hacia arriba; la caja entera es el doble
+  // para que su centro (el eje del giro) sea la punta.
+  pin: { position: "absolute", width: PIN_W, height: PIN_H * 2, alignItems: "center" },
+  pinHead: {
+    position: "absolute",
+    top: 0,
+    width: PIN_W,
+    height: PIN_W,
+    borderRadius: PIN_W / 2,
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    backgroundColor: GOAL_RED,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pinHole: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FFFFFF" },
+  pinTip: {
+    position: "absolute",
+    top: PIN_W - 9,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 9,
+    borderRightWidth: 9,
+    borderTopWidth: PIN_H - PIN_W + 9,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderTopColor: GOAL_RED,
   },
   tileMissing: {
     position: "absolute",

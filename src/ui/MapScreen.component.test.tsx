@@ -390,17 +390,47 @@ describe("MapScreen · G-M5", () => {
     });
     await flush();
     expect(screen.queryByLabelText(/mapScreen\.guide\.noFix/)).not.toBeNull();
-    // Pack B cubre el destino: la guía se conserva.
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText(/mapScreen\.packs\.use.*Pack B/));
-    });
-    await flush();
+    // Guiando, la pantalla es la navegación: la búsqueda y los paquetes no
+    // se montan a la vez, y el mapa cambia solo si el abierto desaparece.
+    expect(screen.getByTestId("map-navigation")).toBeTruthy();
+    expect(screen.queryByTestId("map-search")).toBeNull();
+    const drop = async (id: string) => {
+      mockDl.set(id, { downloading: true });
+      await act(async () => mockListener?.());
+      mockPresent.set(id, false);
+      mockDl.set(id, { downloading: false });
+      await act(async () => mockListener?.());
+      await flush();
+      await flush();
+    };
+    // Queda el pack B, que cubre el destino: la guía se conserva.
+    await drop("pack-a");
+    expect(mockOpenMapPack.mock.calls.at(-1)?.[0].id).toBe("pack-b");
     expect(screen.queryByLabelText(/mapScreen\.guide\.noFix/)).not.toBeNull();
-    // Pack C no lo cubre: la guía se corta.
+    // Queda el pack C, que no lo cubre: la guía se corta.
+    await drop("pack-b");
+    expect(mockOpenMapPack.mock.calls.at(-1)?.[0].id).toBe("pack-c");
+    expect(screen.queryByLabelText(/mapScreen\.guide\.noFix/)).toBeNull();
+  });
+
+  it("navegación: terminar vuelve a la pantalla de siempre", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [{ kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 }] });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText(/mapScreen\.packs\.use.*Pack C/));
+      fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), "banner");
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/Banner, mapScreen\.poi\.hospital/));
     });
     await flush();
-    expect(screen.queryByLabelText(/mapScreen\.guide\.noFix/)).toBeNull();
+    expect(screen.getByTestId("map-navigation")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.guide.stop"));
+    });
+    expect(screen.queryByTestId("map-navigation")).toBeNull();
+    expect(screen.getByTestId("map-search")).toBeTruthy();
   });
 });

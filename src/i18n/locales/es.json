@@ -1367,11 +1367,22 @@
     "offerFailedMessage": "No se pudo enviar la oferta. Comprueba que el contacto siga conectado. Solo se pueden compartir los paquetes del catálogo de NIDO, tal como se descargaron.",
     "unavailableTitle": "Todavía no está listo",
     "unavailableMessage": "NIDO aún está cargando tu identidad. Espera unos segundos y vuelve a intentarlo.",
-    "tooLargeTitle": "Paquete demasiado grande",
-    "tooLargeMessage": "Este paquete ocupa {{size}} MB y el máximo para compartir es {{max}} MB.",
     "choosePeerTitle": "¿A quién se lo envías?",
     "offerHeldUnverified": "La oferta de {{name}} queda en pausa: todavía no has comparado la huella. Cuando la compares, pídele que la envíe otra vez.",
-    "offerHeldUnverifiedGeneric": "Una oferta quedó en pausa: todavía no has comparado la huella con ese contacto. Cuando la compares, pídele que la envíe otra vez."
+    "offerHeldUnverifiedGeneric": "Una oferta quedó en pausa: todavía no has comparado la huella con ese contacto. Cuando la compares, pídele que la envíe otra vez.",
+    "verifying": "Comprobando que llegó entero...",
+    "waiting": "En pausa: sigue solo cuando el otro teléfono vuelva",
+    "largeHint": "Es grande: por Bluetooth puede tardar una hora o más; por la misma red Wi-Fi, bastante menos. Deja NIDO abierto en los dos teléfonos. Si se corta, sigue desde donde iba.",
+    "error": {
+      "incomplete": "Llegó incompleto. Pide que lo envíen otra vez.",
+      "integrity": "Lo que llegó no es igual al del catálogo de NIDO, así que no se instaló.",
+      "import": "No se pudo instalar. Vuelve a intentarlo.",
+      "timeout": "El otro teléfono dejó de responder. Si lo envían otra vez, un mapa o paquete grande sigue desde donde iba.",
+      "no-space": "No hay espacio libre suficiente en este teléfono.",
+      "already": "Ya lo tienes instalado.",
+      "busy": "Ya lo estás recibiendo de otro contacto.",
+      "storage": "No se pudo leer o guardar el archivo en el teléfono."
+    }
   },
   "voiceInputAlert": {
     "unavailableTitle": "Entrada de voz no disponible",
@@ -2204,9 +2215,9 @@
               "Más abajo en esa misma pantalla, la tarjeta «$t(mapScreen.packs.title)» descarga un mapa una sola vez, con su tamaño. El que cubre dónde estás lo dice, y un mapa descargado se abre con «$t(mapScreen.packs.use)».",
               "Si tienes el fichero de un mapa de NIDO (por ejemplo, porque lo bajaste de una página de descargas con otro aparato), la misma tarjeta lo agrega con «$t(mapScreen.packs.add)»: eliges el fichero y la app comprueba que es un mapa firmado por NIDO antes de instalarlo; un fichero que no lo es no se instala. Si el fichero es una versión más nueva de un mapa que ya tienes, lo actualiza en su lugar, y si ya tienes esa misma versión te lo dice.",
               "La leyenda está en la misma pantalla: baja más allá del mapa y de la tarjeta de la brújula y encontrarás la tarjeta «$t(mapScreen.legend.title)». Dice qué significa cada marca: el punto azul eres tú y hacia dónde miras, el aro rojo es el lugar al que vas, y cada clase de lugar (hospital, farmacia, agua…) viene con el dibujo que el mapa le da. En los mapas de versiones anteriores los puntos solo tienen color, y la propia tarjeta lo dice.",
-              "Debajo del mapa, «$t(mapScreen.places.title)» lista los puntos de ayuda más cercanos por clase, cada uno con su distancia y su dirección. Toca «$t(mapScreen.places.go)» en uno y la tarjeta de guía se abre arriba de la pantalla.",
-              "La tarjeta de guía enseña una flecha grande que gira con la brújula y la distancia que queda y, cuando el mapa trae la red de calles, los giros calle a calle: elige «$t(mapScreen.route.mode.foot)» o «$t(mapScreen.route.mode.car)» y, si quieres, enciende «$t(mapScreen.route.voice)» para oírlos. «$t(mapScreen.guide.show)» centra el lugar en el mapa y «$t(mapScreen.guide.stop)» termina la guía.",
-              "También puedes buscar desde el campo de arriba de la pantalla (una clase de lugar, un nombre o una calle) o mantener pulsado un punto del mapa para ir allí. Cuando el mapa no trae red de calles, la flecha te guía en línea recta y la tarjeta lo dice."
+              "Debajo del mapa, «$t(mapScreen.places.title)» lista los puntos de ayuda más cercanos por clase, cada uno con su distancia y su dirección. Toca «$t(mapScreen.places.go)» en uno y empieza la navegación.",
+              "La navegación llena la pantalla: arriba, la flecha del próximo giro y a qué distancia está; en medio, el mapa, que te sigue y deja en gris lo que ya anduviste; abajo, los minutos, la distancia y la hora de llegada. Elige «$t(mapScreen.route.mode.foot)» o «$t(mapScreen.route.mode.car)» y, si quieres, enciende «$t(mapScreen.route.voice)» para oír los giros. Si mueves el mapa, «$t(mapScreen.nav.resume)» lo devuelve a tu sitio. El norte va arriba; «$t(mapScreen.nav.headingUp)» lo gira hacia donde miras. La pantalla no se apaga mientras avanzas, y «$t(mapScreen.guide.stop)» termina la guía.",
+              "También puedes buscar desde el campo de arriba de la pantalla (una clase de lugar, un nombre o una calle) o mantener pulsado un punto del mapa para ir allí. Cuando el mapa no trae red de calles, la flecha te guía en línea recta y la pantalla lo dice."
             ],
             "tip": "Las distancias de la lista de lugares son en línea recta: para llegar, sigue las calles dibujadas en el mapa. La rosa de la brújula va en la esquina del mapa, y «$t(mapScreen.action.recenter)» te devuelve a tu posición."
           }
@@ -2239,11 +2250,11 @@
           {
             "id": "packShare",
             "title": "Compartir un paquete",
-            "what": "Puedes ofrecer uno de tus paquetes de conocimiento a un contacto de NIDO, sin internet.",
+            "what": "Puedes ofrecer uno de tus paquetes de conocimiento o un mapa a un contacto de NIDO, sin internet.",
             "steps": [
               "Abre la $t(tabs.library) y el paquete que quieres compartir.",
               "Toca compartir y elige un contacto emparejado: el otro ve la oferta con el nombre y el tamaño, y decide si acepta.",
-              "La transferencia va por Bluetooth y puede cancelarse. Si el paquete es demasiado grande o no hay nadie al alcance, NIDO te lo dice antes de ofrecer nada."
+              "La transferencia va por Bluetooth o por la misma red Wi-Fi y puede cancelarse. Un mapa por Bluetooth puede tardar una hora o más: deja NIDO abierto en los dos teléfonos. Si se corta, sigue desde donde iba."
             ],
             "tip": "Compartir no gasta datos: todo viaja entre los dos teléfonos."
           },
@@ -2750,6 +2761,13 @@
     }
   },
   "mapScreen": {
+    "nav": {
+      "eta": "Llegada {{time}}",
+      "resume": "Seguirme",
+      "headingUp": "Girar el mapa conmigo",
+      "headingUpNote": "Al girar, los nombres de las calles giran con el mapa.",
+      "north": "N"
+    },
     "title": "Mapa y brújula",
     "offline": "Funciona sin conexión: el mapa sale del paquete descargado y la posición, del GPS del teléfono. Tu posición no se envía ni se guarda.",
     "status": {
@@ -2881,7 +2899,6 @@
       "oldPack": "Este mapa no trae la lista de lugares. Los mapas nuevos sí."
     },
     "guide": {
-      "towards": "Vas hacia",
       "distance": "a {{distance}} al {{cardinal}}",
       "howTo": "Camina hacia donde apunta la flecha, por las calles del mapa.",
       "noCompass": "Sin brújula: la flecha va con el norte arriba, como el mapa.",
@@ -2891,7 +2908,6 @@
       "noFix": "Vas hacia {{name}}. Esperando a que el GPS te ubique.",
       "stale": "Tu posición no es actual. La guía espera a que el GPS te ubique de nuevo.",
       "a11y": "Vas hacia {{name}}: a {{distance}} al {{cardinal}}.",
-      "show": "Ver en el mapa",
       "stop": "Terminar"
     },
     "legend": {
@@ -2908,7 +2924,7 @@
       "accuracy": "Zona de precisión del GPS: estás dentro de ese círculo",
       "goalRoute": "El lugar al que vas y el camino hacia él",
       "straightNote": "Si no hay ruta por calles, la línea roja va en línea recta: sigue las calles del mapa.",
-      "north": "Norte: el mapa siempre va con el norte arriba",
+      "north": "Norte: el mapa va con el norte arriba, salvo que al guiarte elijas girarlo contigo",
       "hospitalClinic": "Hospital · Clínica o centro de salud",
       "hospitalClinicNote": "El nombre del lugar los distingue desde zoom 16",
       "fireStation": "Estación de bomberos",
