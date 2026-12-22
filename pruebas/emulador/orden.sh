@@ -1,4 +1,4 @@
-# hoy1-123305
+# hoy2-123950
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,27 +158,14 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import os,glob,threading
-R='/tmp/nidorepo'
-subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
-node='/opt/hostedtoolcache/node/26.13.1/x64/bin/node'
-if not os.path.exists(node): node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
-p=subprocess.run([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],capture_output=True,text=True,timeout=330)
-print('USB',p.returncode,(p.stdout+p.stderr)[-260:])
-time.sleep(2); toca('Empezar',calla=True); time.sleep(3)
-for b in ('Saltar','Omitir'):
-    if toca(b,calla=True): break
-time.sleep(2)
-for q in ('¿Por qué el cielo es azul?','why do cats purr?'): di(q,tope=60,ancho=500)
-# Compartir, matar el proceso y volver desde Recientes
-sh('am','start','-a','android.intent.action.SEND','-t','text/plain','--es','android.intent.extra.TEXT','TEXTO-COMPARTIDO-UNO','team.nido.app/.MainActivity'); time.sleep(7)
-print('1 compartido en pantalla:', 'TEXTO-COMPARTIDO-UNO' in ' '.join(textos(desde=0,hasta=1920)), '| caja:',caja())
-sh('input','keyevent','KEYCODE_HOME'); time.sleep(3)
-sh('am','kill','team.nido.app'); time.sleep(2); print('vivo tras matar:',repr(sh('pidof','team.nido.app')))
-sh('input','keyevent','KEYCODE_APP_SWITCH'); time.sleep(3); sh('input','tap','600','900'); time.sleep(12)
-tt=' '.join(textos(desde=0,hasta=1920)); print('2 al volver de Recientes, ¿está?:','TEXTO-COMPARTIDO-UNO' in tt,'|',tt[:260])
-print('intención:',sh('dumpsys','activity','activities')[:0])
+D='/sdcard/Android/data/team.nido.app/files/usb-import'
+print('PANTALLA',textos(desde=0,hasta=1920,ancho=70)[:14]); print(sh('ls','-la',D)); print('estado',sh('cat',D+'/status.json')); print(sh('dumpsys','window')[:0])
+print(sh('sh','-c',"dumpsys activity activities | grep -m2 -i resumed"))
+toca('Allow',calla=True); time.sleep(8); print('TRAS PERMITIR',textos(desde=0,hasta=1920,ancho=70)[:14]); print(sh('ls',D))
+sh('input','keyevent','KEYCODE_HOME'); time.sleep(2); sh('monkey','-p','team.nido.app','-c','android.intent.category.LAUNCHER','1'); 
+for i in range(8):
+    time.sleep(5); print(i,textos(desde=0,hasta=1920,ancho=60)[:6],sh('cat',D+'/status.json')[:150])
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hoy1-123305')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 150 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hoy2-123950')" 2>&1 | tail -3
