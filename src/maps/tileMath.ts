@@ -65,24 +65,22 @@ export function xyzToTmsRow(z: number, y: number): number {
   return Math.pow(2, z) - 1 - y;
 }
 
-export interface TileRef {
+/** Las teselas de un nivel que cubren una ventana: columnas y filas, extremos incluidos. */
+export interface TileRange {
   z: number;
-  x: number;
-  y: number;
-  /** Posición de la esquina superior izquierda en pantalla, en píxeles. */
-  left: number;
-  top: number;
-  /** Lado en pantalla, en píxeles (más que el de la tesela cuando hay sobrezoom). */
-  size: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 /**
- * Las teselas que cubren una ventana. `centerX/centerY` son píxeles de
- * mundo al zoom `zoom` (fraccionario); `dataZoom` es el zoom entero de
- * las teselas que se piden, que nunca pasa de `maxDataZoom` (por encima
- * se estiran: sobrezoom). Las teselas fuera del mundo no se piden.
+ * Qué teselas hacen falta para una ventana. `centerX/centerY` son píxeles de
+ * mundo al zoom `zoom` (fraccionario); el nivel de las teselas es entero y
+ * nunca pasa de `maxDataZoom` (por encima se estiran: sobrezoom). Las de
+ * fuera del mundo no se piden. null si la ventana está vacía.
  */
-export function visibleTiles(opts: {
+export function tileRange(opts: {
   centerX: number;
   centerY: number;
   zoom: number;
@@ -99,30 +97,50 @@ export function visibleTiles(opts: {
    */
   pixelRatio?: number;
   tilePixels?: number;
-}): TileRef[] {
+  /** Puntos de más por cada lado, para que al arrastrar ya esté puesta la orilla. */
+  margin?: number;
+}): TileRange | null {
   const { centerX, centerY, zoom, width, height, tileSize } = opts;
-  if (!(width > 0 && height > 0 && tileSize > 0) || !Number.isFinite(zoom)) return [];
-  let dataZoom = Math.max(opts.minDataZoom, Math.min(opts.maxDataZoom, Math.round(zoom)));
+  if (!(width > 0 && height > 0 && tileSize > 0) || !Number.isFinite(zoom)) return null;
+  let z = Math.max(opts.minDataZoom, Math.min(opts.maxDataZoom, Math.round(zoom)));
   const pr = opts.pixelRatio ?? 1;
   const tp = opts.tilePixels ?? tileSize;
-  if (tileSize * Math.pow(2, zoom - dataZoom) * pr > tp * 1.2 && dataZoom < opts.maxDataZoom) dataZoom += 1;
-  const scale = Math.pow(2, zoom - dataZoom);
-  const shown = tileSize * scale;
-  // Esquina superior izquierda de la ventana en píxeles de mundo (zoom de datos, a escala de pantalla).
-  const left = centerX - width / 2;
-  const top = centerY - height / 2;
-  const count = Math.pow(2, dataZoom);
-  const x0 = Math.max(0, Math.floor(left / shown));
-  const y0 = Math.max(0, Math.floor(top / shown));
-  const x1 = Math.min(count - 1, Math.floor((left + width) / shown));
-  const y1 = Math.min(count - 1, Math.floor((top + height) / shown));
-  const out: TileRef[] = [];
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      out.push({ z: dataZoom, x, y, left: x * shown - left, top: y * shown - top, size: shown });
-    }
-  }
-  return out;
+  if (tileSize * Math.pow(2, zoom - z) * pr > tp * 1.2 && z < opts.maxDataZoom) z += 1;
+  const shown = tileSize * Math.pow(2, zoom - z);
+  const m = opts.margin ?? 0;
+  const count = Math.pow(2, z);
+  const lo = (c: number, span: number) => Math.max(0, Math.floor((c - span / 2 - m) / shown));
+  const hi = (c: number, span: number) => Math.min(count - 1, Math.floor((c + span / 2 + m) / shown));
+  return { z, x0: lo(centerX, width), y0: lo(centerY, height), x1: hi(centerX, width), y1: hi(centerY, height) };
+}
+
+/**
+ * El lienzo donde se colocan las teselas y la ruta (2026-12-21): un zoom
+ * entero y un origen que solo cambia cada `ANCHOR_STEP` puntos. Al arrastrar
+ * o pellizcar se mueve y escala el lienzo, y nada de lo que lleva dentro
+ * cambia: antes, cada movimiento del dedo recolocaba todas las imágenes.
+ *
+ * Un punto del mundo `w` (píxeles de mundo al zoom del lienzo) va en
+ * `w - origin`, y se ve en `(w - origin) * scale + translate`.
+ */
+export const ANCHOR_STEP = 1024;
+
+export interface MapCanvas {
+  zoom: number;
+  originX: number;
+  originY: number;
+  scale: number;
+  translateX: number;
+  translateY: number;
+}
+
+/** `left` y `top`: la esquina de la ventana, en píxeles de mundo al zoom `zoom`. */
+export function mapCanvas(left: number, top: number, zoom: number): MapCanvas {
+  const whole = Math.round(zoom);
+  const scale = Math.pow(2, zoom - whole);
+  const originX = Math.floor(left / scale / ANCHOR_STEP) * ANCHOR_STEP;
+  const originY = Math.floor(top / scale / ANCHOR_STEP) * ANCHOR_STEP;
+  return { zoom: whole, originX, originY, scale, translateX: originX * scale - left, translateY: originY * scale - top };
 }
 
 export interface Bounds {

@@ -25,24 +25,25 @@ import { formatBytes } from "../models/downloadErrors";
 import { catalogDescription } from "../models/catalogDescription";
 import { displayLang } from "../utils/safeFormat";
 import type { CatalogModel } from "../models/manifest";
-import { useGeo } from "../maps/useGeo";
+import { useGeo, type HeadingState } from "../maps/useGeo";
+import { derivedSource, useSource, type Source } from "../maps/source";
 import { openMapPack, type OpenMapPack } from "../maps/mbtiles";
 import { mapPacks, packCovers, rankMapPacks } from "../maps/mapPacks";
 import { boundsContain } from "../maps/tileMath";
 import { formatDecimal as formatLatLon, formatDms } from "../maps/coords";
 import { cardinalOf } from "../maps/heading";
 import { roundedAccuracyM, type GeoStatus } from "../maps/geoStatus";
-import { TileMapView } from "./maps/TileMapView";
+import { TileMapView, type MapTap } from "./maps/TileMapView";
 import { CompassRose } from "./maps/CompassRose";
-import { NavigationView } from "./maps/NavigationView";
-import { cameraHeading, splitRouteAt } from "../maps/navMath";
-import { LegendCard, PlacesCard, SearchCard, placeTitle, spokenDistance, stepText } from "./maps/PlacesPanel";
-import { streetIndex } from "../maps/search";
+import { NavigationView, type StartFrom } from "./maps/NavigationView";
+import { cameraHeading, walkedPart } from "../maps/navMath";
+import { DestinationCard, MapFoot } from "./maps/DestinationCard";
+import { LegendCard, placeTitle, spokenDistance, stepText } from "./maps/PlacesPanel";
 import { useGuideAwake } from "./maps/useGuideAwake";
 import { fixIsStale, useNavigation } from "./maps/useNavigation";
-import type { TravelMode } from "../maps/routing";
+import type { GeoPoint, TravelMode } from "../maps/routing";
 import { speakAloud, stopSpeaking } from "../voice/tts";
-import { arrived, builderVersionOf, distanceM, type Place } from "../maps/places";
+import { arrived, builderVersionOf, distanceM, nearestPlaces, type Place } from "../maps/places";
 
 /**
  * Mapas sin red: la pantalla. El mapa sale de un pack descargado (MBTiles
@@ -71,6 +72,40 @@ const STATUS_KEY: Record<GeoStatus, string> = {
   live: "mapScreen.status.live",
   error: "mapScreen.status.error",
 };
+
+/** El constructor dibuja los lugares desde este zoom: antes, un toque no puede referirse a uno. */
+const PLACES_ZOOM = 14;
+/** Hasta dónde llega un dedo, en puntos de pantalla. */
+const TAP_REACH = 24;
+/** Las distancias de la lista se rehacen al moverse esto, no con cada temblor del GPS. */
+const STEADY_M = 10;
+
+/** La rosa y la tarjeta de la brújula: lo único de esta pantalla que cambia con cada giro. */
+function LiveRose({ heading }: { heading: Source<number | null> }) {
+  return <CompassRose headingDeg={useSource(heading)} size={80} />;
+}
+
+type Styles = ReturnType<typeof getStyles>;
+
+function CompassReading({ heading, styles }: { heading: Source<HeadingState | null>; styles: Styles }) {
+  const { t } = useTranslation();
+  const h = useSource(heading);
+  if (!h) return <Text style={styles.muted}>{t("mapScreen.status.checking")}</Text>;
+  return (
+    <>
+      <Text style={styles.coords}>
+        {t("mapScreen.compass.heading", {
+          degrees: Math.round(h.trueDeg) % 360,
+          cardinal: t(`mapScreen.cardinal.${cardinalOf(h.trueDeg)}`),
+        })}
+      </Text>
+      <Text style={styles.muted}>
+        {Number.isFinite(h.declinationDeg) ? t("mapScreen.compass.trueNorth") : t("mapScreen.compass.magneticNorth")}
+      </Text>
+      {h.accuracy === "unreliable" || h.accuracy === "low" ? <Text style={styles.notice}>{t("mapScreen.compass.calibrate")}</Text> : null}
+    </>
+  );
+}
 
 export function MapScreen({ onClose }: { onClose: () => void }) {
   const { colors, typography } = useTheme();
@@ -106,8 +141,12 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const [target, setTarget] = useState<Place | null>(null);
   const [focus, setFocus] = useState(0);
   const [travelMode, setTravelMode] = useState<TravelMode>("foot");
-  // Búsqueda: los nombres de calle de la red del pack, al primer uso.
-  const [streets, setStreets] = useState<Array<{ name: string; lat: number; lon: number }>>([]);
+  // El punto tocado en el mapa, y la salida elegida a mano para ver una ruta
+  // sin estar ahí (2026-12-21: con el mapa de San Diego abierto desde
+  // Arizona, «Ir» no podía enseñar más que una flecha de cientos de km).
+  const [marked, setMarked] = useState<Place | null>(null);
+  const [start, setStart] = useState<GeoPoint | null>(null);
+  const centerRef = useRef<(() => GeoPoint) | null>(null);
   const [voiceGuide, setVoiceGuide] = useState(false);
   const voiceRef = useRef(voiceGuide);
   voiceRef.current = voiceGuide;
@@ -182,9 +221,11 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         // M-114: cambiar de pack no corta la guía si el destino sigue
         // dentro del mapa nuevo; se limpia solo si queda fuera (guiar
         // hacia un punto que el mapa nuevo no cubre sería la mentira).
-        setTarget((prev) => (prev && boundsContain(res.pack.meta.bounds, prev.lon, prev.lat) ? prev : null));
+        const inside = <P extends GeoPoint>(p: P | null) => (p && boundsContain(res.pack.meta.bounds, p.lon, p.lat) ? p : null);
+        setTarget(inside);
+        setStart(inside);
+        setMarked(null);
         setPlaces([]);
-        setStreets([]);
         void res.pack.places().then((list) => {
           if (!cancelled && openRef.current === res.pack) setPlaces(list);
         });
@@ -363,8 +404,10 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   // llegó; sin tabla de lugares (o aún cargando) no se filtra nada.
   const legendPlaces = pack && pack.meta.poiCount != null && places.length > 0 ? places : undefined;
   const outside = !!(pack && fix && !boundsContain(pack.meta.bounds, fix.longitude, fix.latitude));
-  const heading = geo.heading;
-  const headingDeg = heading ? (Number.isFinite(heading.declinationDeg) ? heading.trueDeg : heading.magneticDeg) : null;
+  // El rumbo no es estado de esta pantalla: cambia hasta 20 veces por segundo
+  // y lo lee solo quien gira (source.ts). trueDeg ya es el magnético si aún
+  // no hay posición con la que corregirlo.
+  const heading = useMemo(() => derivedSource(geo.heading, (h) => (h ? h.trueDeg : null)), [geo.heading]);
   // M-115: la navegación recibe la viveza y la edad del fijo desde
   // geo (fixLive y fixAgeMs, expuestos por useGeo con esta partida;
   // la edad se mide desde que el fijo LLEGÓ, la vara de M-2, nunca
@@ -372,9 +415,15 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const navFix = fix
     ? { latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM, live: geo.fixLive, ageMs: geo.fixAgeMs }
     : null;
+  // Con red de calles, quien no está en el mapa puede tocar de dónde saldría.
+  const canPickStart = pack?.meta.graphVersion != null;
+  const from: StartFrom = start ? "chosen" : !canPickStart ? "gps" : outside ? "outside" : fix ? "gps" : "waiting";
+  // La ruta sale del punto elegido o de la posición, si está en este mapa.
+  const routeFix = useMemo(() => (start ? { latitude: start.lat, longitude: start.lon, live: true, ageMs: 0 } : null), [start]);
   // Rutas por calles (constructor 4): ruta, progreso y avisos de cada paso.
-  const nav = useNavigation(pack, target, navFix, travelMode, (step, distance) => {
-    if (!voiceRef.current || !target) return;
+  const nav = useNavigation(pack, target, routeFix ?? (from === "outside" ? null : navFix), travelMode, start, (step, distance) => {
+    // Mirando una ruta de antemano no se da ninguna indicación en voz alta.
+    if (!voiceRef.current || !target || start) return;
     const tt = (k: string, o?: Record<string, unknown>) => (o ? t(k, o) : t(k));
     const text = stepText(step, tt, placeTitle(target, (k) => t(k)));
     const said = distance > 15 ? t("mapScreen.route.voiceIn", { distance: spokenDistance(distance, lang, tt), text }) : text;
@@ -386,7 +435,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   });
   // N-10: la guía no se calla porque se apague la pantalla a mitad de camino.
   const reached = !!(target && fix && arrived(distanceM(fix.latitude, fix.longitude, target.lat, target.lon), fix.accuracyM ?? null));
-  useGuideAwake(target !== null && !reached, fix);
+  useGuideAwake(target !== null && !start && !reached, fix);
   useEffect(() => () => stopSpeaking(), []);
   // La navegación: la cámara sigue a la persona hasta que arrastra el mapa.
   // De fábrica el norte queda arriba (los nombres de las calles van dibujados
@@ -396,23 +445,71 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (target) setFollowing(true);
   }, [target]);
-  const camera = useRef<number | null>(null);
-  camera.current = headingUp ? cameraHeading(camera.current, headingDeg, travelMode, fix?.speedMps) : null;
-  const canFollow = target !== null && following && fix !== null && !outside && !fixIsStale(navFix);
-  const rotateDeg = canFollow ? camera.current : null;
-  const follow = useMemo(() => (canFollow ? { rotateDeg } : null), [canFollow, rotateDeg]);
-  // El corte entre lo andado y lo que falta avanza de cinco en cinco metros:
-  // no se repinta la ruta entera con cada posición.
-  const alongStep = nav.progress ? Math.floor(nav.progress.along / 5) * 5 : 0;
+  const motion = useRef({ mode: travelMode, speed: fix?.speedMps });
+  motion.current = { mode: travelMode, speed: fix?.speedMps };
+  const camera = useMemo(
+    () => derivedSource<number | null, number | null>(heading, (deg, prev) => cameraHeading(prev, deg, motion.current.mode, motion.current.speed)),
+    // Al volver a encender el giro se empieza sin rumbo retenido.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [heading, headingUp]
+  );
+  const canFollow = target !== null && !start && following && fix !== null && !outside && !fixIsStale(navFix);
+  const turned = canFollow && headingUp ? camera : null;
+  const follow = useMemo(() => (canFollow ? { turn: turned } : null), [canFollow, turned]);
+  // Lo andado avanza de cinco en cinco metros: no se repinta con cada posición.
+  const alongStep = nav.progress && !start ? Math.floor(nav.progress.along / 5) * 5 : 0;
   const routePoints = nav.route?.points ?? null;
-  const parts = useMemo(() => (routePoints ? splitRouteAt(routePoints, alongStep) : null), [routePoints, alongStep]);
+  const walked = useMemo(() => (routePoints ? walkedPart(routePoints, alongStep) : null), [routePoints, alongStep]);
   const breakFollow = useCallback(() => setFollowing(false), []);
+
+  // Tu posición para medir distancias, si está en este mapa: cambia al moverte
+  // de verdad, no con cada fijo del GPS.
+  const steady = useRef<GeoPoint | null>(null);
+  if (!fix || outside) steady.current = null;
+  else if (!steady.current || distanceM(steady.current.lat, steady.current.lon, fix.latitude, fix.longitude) >= STEADY_M) {
+    steady.current = { lat: fix.latitude, lon: fix.longitude };
+  }
+  const hereInMap = steady.current;
+
+  const goTo = useCallback((place: Place) => {
+    impact(ImpactFeedbackStyle.Medium);
+    setMarked(null);
+    setStart(null);
+    setTarget(place);
+    setFocus((n) => n + 1);
+  }, []);
+  const mapCenter = useCallback(() => centerRef.current?.() ?? null, []);
+  const warmStreets = useCallback(() => void pack?.router(), [pack]);
+  const searchStreets = useCallback(
+    async (query: string, near: GeoPoint | null, limit: number) => (await (await pack?.router())?.searchStreets(query, near, limit)) ?? [],
+    [pack]
+  );
+  const pinName = t("mapScreen.search.pin");
+  const goToPoint = useCallback((lat: number, lon: number) => goTo({ kind: "pin", name: pinName, lat, lon }), [goTo, pinName]);
+  const markPoint = useCallback(
+    (at: MapTap) => {
+      impact(ImpactFeedbackStyle.Light);
+      const near = at.zoom >= PLACES_ZOOM ? nearestPlaces(places, at.lat, at.lon, { limit: 1 })[0] : undefined;
+      const touched = near && near.distanceM <= TAP_REACH * at.metersPerPoint;
+      setMarked(
+        touched
+          ? { kind: near.kind, name: near.name, lat: near.lat, lon: near.lon }
+          : { kind: "pin", name: pinName, lat: at.lat, lon: at.lon }
+      );
+    },
+    [places, pinName]
+  );
+  const pickStart = useCallback((at: MapTap) => {
+    impact(ImpactFeedbackStyle.Medium);
+    setStart({ lat: at.lat, lon: at.lon });
+    setFocus((n) => n + 1);
+  }, []);
+  const openCreditsCard = useCallback(() => setShowCredits(true), []);
+  const clearMark = useCallback(() => setMarked(null), []);
   // Los créditos viven en la pantalla del mapa, fuera de la navegación.
   const openCredits = useCallback(() => {
     Alert.alert(t("mapScreen.credits.title"), t("mapScreen.credits.body"));
   }, [t]);
-  const compassUnsure = heading && (heading.accuracy === "unreliable" || heading.accuracy === "low");
-
   const statusAction = (() => {
     switch (geo.status) {
       case "need-permission":
@@ -447,8 +544,18 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
       {target && pack ? (
         <NavigationView
           target={target}
-          fix={navFix}
-          headingDeg={headingDeg}
+          fix={routeFix ?? navFix}
+          from={from}
+          onUseGps={
+            fix && !outside
+              ? () => {
+                  impact(ImpactFeedbackStyle.Light);
+                  setStart(null);
+                  setFollowing(true);
+                }
+              : undefined
+          }
+          heading={heading}
           lang={lang}
           nav={nav}
           mode={travelMode}
@@ -465,16 +572,17 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
           onStop={() => {
             impact(ImpactFeedbackStyle.Light);
             setTarget(null);
+            setStart(null);
             stopSpeaking();
           }}
-          following={following}
+          following={following || from !== "gps"}
           onResume={() => {
             impact(ImpactFeedbackStyle.Light);
             setFollowing(true);
           }}
           headingUp={headingUp}
           onHeadingUp={
-            geo.hasCompass
+            geo.hasCompass && from === "gps"
               ? (on) => {
                   impact(ImpactFeedbackStyle.Light);
                   setHeadingUp(on);
@@ -482,61 +590,54 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
                 }
               : undefined
           }
-          mapTurnedDeg={rotateDeg}
+          turned={turned ?? undefined}
         >
           <TileMapView
             pack={pack}
             fix={fix}
-            headingDeg={headingDeg}
+            heading={heading}
             recenterSignal={0}
             attribution={t("mapScreen.attribution")}
             onOpenCredits={openCredits}
             target={target}
+            start={start}
             focusSignal={focus}
-            route={parts?.left ?? null}
-            routeDone={parts?.done ?? null}
+            route={routePoints}
+            routeDone={walked}
             follow={follow}
             onFollowBreak={breakFollow}
-            goalPin
+            onTap={from === "gps" ? undefined : pickStart}
           />
         </NavigationView>
       ) : (
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {pack && (pack.meta.poiCount != null || pack.meta.graphVersion != null) ? (
-          <SearchCard
+          <DestinationCard
             places={places}
-            streets={streets}
-            hasPlaces={pack.meta.poiCount != null}
             hasStreets={pack.meta.graphVersion != null}
-            fix={fix}
+            here={hereInMap}
+            mapCenter={mapCenter}
+            heading={heading}
             lang={lang}
-            onNeedStreets={() => {
-              if (streets.length > 0) return;
-              void pack.router().then((r) => {
-                if (r && openRef.current === pack) setStreets(streetIndex(r.graph));
-              });
-            }}
-            onPick={(h) => {
-              impact(ImpactFeedbackStyle.Medium);
-              setTarget({ kind: h.kind, name: h.name, lat: h.lat, lon: h.lon });
-              setFocus((n) => n + 1);
-            }}
+            searchStreets={searchStreets}
+            onTyping={warmStreets}
+            onGo={goTo}
           />
         ) : null}
         <View style={[styles.mapBox, { height: mapHeight }]}>
+          <View style={styles.mapArea}>
           {pack ? (
             <TileMapView
               pack={pack}
               fix={fix}
-              headingDeg={headingDeg}
+              heading={heading}
               recenterSignal={recenter}
               attribution={t("mapScreen.attribution")}
-              onOpenCredits={() => setShowCredits(true)}
-              onLongPress={(lat, lon) => {
-                impact(ImpactFeedbackStyle.Medium);
-                setTarget({ kind: "pin", name: t("mapScreen.search.pin"), lat, lon });
-                setFocus((n) => n + 1);
-              }}
+              onOpenCredits={openCreditsCard}
+              marked={marked}
+              onTap={markPoint}
+              onLongPress={goToPoint}
+              centerRef={centerRef}
             />
           ) : (
             <View style={styles.mapEmpty}>
@@ -551,7 +652,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
           )}
           <View style={styles.overlay} pointerEvents="box-none">
             <View style={styles.roseWrap}>
-              <CompassRose headingDeg={headingDeg} size={80} />
+              <LiveRose heading={heading} />
             </View>
             {pack && fix ? (
               <Pressable
@@ -564,6 +665,8 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               </Pressable>
             ) : null}
           </View>
+          </View>
+          {pack ? <MapFoot point={marked} here={hereInMap} lang={lang} onGo={goTo} onClear={clearMark} /> : null}
         </View>
         {outside ? <Text style={styles.notice}>{t("mapScreen.map.outside")}</Text> : null}
 
@@ -586,19 +689,6 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
           </>
         ) : null}
 
-        {pack && places.length > 0 ? (
-          <PlacesCard
-            places={places}
-            fix={fix}
-            headingDeg={headingDeg}
-            lang={lang}
-            onGo={(p) => {
-              impact(ImpactFeedbackStyle.Medium);
-              setTarget(p);
-              setFocus((n) => n + 1);
-            }}
-          />
-        ) : null}
         {pack && places.length === 0 && pack.meta.poiCount === null ? (
           <Text style={styles.muted}>{t("mapScreen.places.oldPack")}</Text>
         ) : null}
@@ -638,21 +728,8 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
           <Text style={styles.cardTitle}>{t("mapScreen.compass.title")}</Text>
           {!geo.hasCompass ? (
             <Text style={styles.cardText}>{t("mapScreen.compass.none")}</Text>
-          ) : heading && headingDeg !== null ? (
-            <>
-              <Text style={styles.coords}>
-                {t("mapScreen.compass.heading", {
-                  degrees: Math.round(headingDeg) % 360,
-                  cardinal: t(`mapScreen.cardinal.${cardinalOf(headingDeg)}`),
-                })}
-              </Text>
-              <Text style={styles.muted}>
-                {Number.isFinite(heading.declinationDeg) ? t("mapScreen.compass.trueNorth") : t("mapScreen.compass.magneticNorth")}
-              </Text>
-              {compassUnsure ? <Text style={styles.notice}>{t("mapScreen.compass.calibrate")}</Text> : null}
-            </>
           ) : (
-            <Text style={styles.muted}>{t("mapScreen.status.checking")}</Text>
+            <CompassReading heading={geo.heading} styles={styles} />
           )}
         </View>
 
@@ -797,6 +874,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderColor: colors.border.default,
       backgroundColor: colors.bg.cardElevated,
     },
+    mapArea: { flex: 1 },
     mapEmpty: { flex: 1, alignItems: "center", justifyContent: "center", padding: calmSpacing.comfortable },
     overlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, justifyContent: "space-between", padding: calmSpacing.cozy },
     roseWrap: { alignSelf: "flex-end" },

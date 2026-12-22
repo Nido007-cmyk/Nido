@@ -51,16 +51,38 @@ describe("useGeo · M-113 (suelo de la brújula)", () => {
       });
     };
     await fire(100);
-    const primero = hook.result.current.heading;
+    const { heading } = hook.result.current;
+    const primero = heading.get();
     expect(primero?.magneticDeg).toBeCloseTo(100, 5);
     // Ruido: el suavizado (alfa 0,25) se mueve ~0,025°: sin estado nuevo.
     await fire(100.1);
     await fire(99.9);
-    expect(hook.result.current.heading).toBe(primero);
+    expect(heading.get()).toBe(primero);
     // Un giro de verdad supera el suelo y pinta.
     await fire(140);
-    expect(hook.result.current.heading).not.toBe(primero);
-    expect(hook.result.current.heading?.magneticDeg).toBeGreaterThan(105);
+    expect(heading.get()).not.toBe(primero);
+    expect(heading.get()?.magneticDeg).toBeGreaterThan(105);
+    await hook.unmount();
+  });
+
+  it("la brújula avisa a quien la lee, sin repintar a quien usa el GPS", async () => {
+    (AppState as { currentState: string }).currentState = "active";
+    let paints = 0;
+    const hook = await renderHook(() => {
+      paints++;
+      return useGeo(true);
+    });
+    const settled = paints;
+    const heard = jest.fn();
+    const off = hook.result.current.heading.subscribe(heard);
+    for (let deg = 0; deg < 360; deg += 20) {
+      await act(async () => {
+        mockGeo.headingCb?.({ magneticDeg: deg, accuracy: "high" });
+      });
+    }
+    expect(heard.mock.calls.length).toBeGreaterThan(10);
+    expect(paints).toBe(settled);
+    off();
     await hook.unmount();
   });
 });

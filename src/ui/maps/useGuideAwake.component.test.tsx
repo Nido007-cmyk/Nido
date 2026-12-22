@@ -62,7 +62,7 @@ describe("N-10: la pantalla sigue encendida mientras se guía", () => {
 
   it("la pantalla de mapas la usa, y al llegar la suelta", () => {
     const src = readFileSync(join(__dirname, "../MapScreen.tsx"), "utf8");
-    expect(src).toContain("useGuideAwake(target !== null && !reached, fix)");
+    expect(src).toContain("useGuideAwake(target !== null && !start && !reached, fix)");
     expect(GUIDE_AWAKE_TAG).not.toBe("nido-model-download");
   });
 });

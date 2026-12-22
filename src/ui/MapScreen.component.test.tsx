@@ -92,12 +92,17 @@ jest.mock("../models/ModelManager", () => ({
   },
 }));
 
+const mockHeading = {
+  value: null as null | { trueDeg: number; magneticDeg: number; declinationDeg: number; accuracy: string },
+  heard: new Set<() => void>(),
+};
 const mockGeo = {
-  fix: null,
+  fix: null as null | { latitude: number; longitude: number; accuracyM: number; live: boolean },
   status: "live" as const,
-  heading: null,
+  heading: { get: () => mockHeading.value, subscribe: (fn: () => void) => { mockHeading.heard.add(fn); return () => mockHeading.heard.delete(fn); } },
+  hasCompass: true,
   fixLive: false,
-  fixAgeMs: null,
+  fixAgeMs: null as number | null,
   preciseBlocked: false,
   requestPermission: jest.fn(async () => "granted"),
   openAppSettings: jest.fn(),
@@ -111,6 +116,7 @@ interface PackDouble {
   placesList: Array<{ kind: string; name: string; lat: number; lon: number }>;
 }
 const mockPackDoubles = new Map<string, PackDouble>();
+const mockRouter = jest.fn(async (): Promise<unknown> => null);
 const mockOpenMapPack = jest.fn(async (asset: { id: string }) => {
   const d = mockPackDoubles.get(asset.id);
   if (!d) return { ok: false, reason: "missing" };
@@ -120,7 +126,7 @@ const mockOpenMapPack = jest.fn(async (asset: { id: string }) => {
       id: d.id,
       meta: d.meta,
       places: async () => d.placesList,
-      router: async () => null,
+      router: mockRouter,
       tile: async () => null,
       close: async () => undefined,
     },
@@ -138,13 +144,25 @@ jest.mock("../maps/mapPacks", () => ({
 }));
 
 jest.mock("../voice/tts", () => ({ speakAloud: jest.fn(async () => undefined), stopSpeaking: jest.fn() }));
-jest.mock("./maps/TileMapView", () => ({ TileMapView: () => null }));
+// El mapa de verdad tiene sus pruebas; aquí se guarda lo que recibe.
+const mockMap = { props: null as null | Record<string, unknown>, paints: 0 };
+jest.mock("./maps/TileMapView", () => ({
+  TileMapView: (props: Record<string, unknown>) => {
+    mockMap.props = props;
+    mockMap.paints += 1;
+    return null;
+  },
+}));
 jest.mock("./maps/CompassRose", () => ({ CompassRose: () => null }));
+const mockNav = { calls: [] as unknown[][] };
 jest.mock("./maps/useNavigation", () => ({
   // El doble del hook; las funciones puras del módulo (fixIsStale,
   // que la tarjeta de guía usa desde M-104/#650) son las reales.
   ...(jest.requireActual("./maps/useNavigation") as object),
-  useNavigation: () => ({ status: "idle", route: null, progress: null }),
+  useNavigation: (...args: unknown[]) => {
+    mockNav.calls.push(args);
+    return { status: "idle", route: null, progress: null };
+  },
 }));
 
 import { MapScreen } from "./MapScreen";
@@ -189,6 +207,11 @@ beforeEach(() => {
   mockOpenMapPack.mockClear();
   mockImportMap.mockClear();
   mockImportMap.mockImplementation(async () => ({ status: "cancelled" }));
+  mockRouter.mockClear();
+  mockGeo.fix = null;
+  mockGeo.fixLive = false;
+  mockHeading.value = null;
+  mockNav.calls = [];
 });
 
 describe("MapScreen · G-M5", () => {
@@ -432,5 +455,126 @@ describe("MapScreen · G-M5", () => {
     });
     expect(screen.queryByTestId("map-navigation")).toBeNull();
     expect(screen.getByTestId("map-search")).toBeTruthy();
+  });
+});
+
+describe("MapScreen · ir a un sitio, sin trabas (2026-12-21)", () => {
+  const hospital = { kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 };
+  type Tap = (at: { lat: number; lon: number; zoom: number; metersPerPoint: number }) => void;
+  const tapMap = (at: Partial<Parameters<Tap>[0]>) =>
+    act(async () => (mockMap.props?.onTap as Tap)({ lat: 32.22, lon: -110.97, zoom: 15, metersPerPoint: 4, ...at }));
+  const press = (label: string | RegExp) =>
+    act(async () => {
+      fireEvent.press(screen.getByLabelText(label));
+    });
+  const lastNav = () => mockNav.calls.at(-1) as [unknown, unknown, { latitude: number } | null, string, { lat: number } | null];
+
+  async function open(metaExtra: Record<string, unknown> = {}) {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(metaExtra), placesList: [hospital] });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    await flush();
+  }
+
+  it("ir empieza arriba: la tarjeta va antes que el mapa, y el pie del mapa dice qué hacer", async () => {
+    await open();
+    const ids = screen.root!.queryAll((n) => ["map-search", "map-foot", "map-legend"].includes(String(n.props.testID))).map((n) => n.props.testID);
+    expect(ids).toEqual(["map-search", "map-foot", "map-legend"]);
+    expect(screen.getByText("mapScreen.search.title")).toBeTruthy();
+    expect(screen.getByText("mapScreen.map.tapHint")).toBeTruthy();
+  });
+
+  it("tocar un símbolo del mapa elige ese lugar; tocar otra cosa, ese punto; «Ir aquí» empieza la guía", async () => {
+    await open();
+    await tapMap({ lat: 32.2203 }); // a 33 m del hospital: bajo el dedo
+    expect(screen.getByText("Banner")).toBeTruthy();
+    expect(mockMap.props?.marked).toEqual(hospital);
+    await tapMap({ lat: 32.25 });
+    expect(screen.getByText("mapScreen.search.pin")).toBeTruthy();
+    // Con el mapa lejano los símbolos no se ven: un toque es un punto, no un lugar.
+    await tapMap({ zoom: 11, metersPerPoint: 60 });
+    expect(screen.getByText("mapScreen.search.pin")).toBeTruthy();
+    await press("mapScreen.map.clearPoint");
+    expect(mockMap.props?.marked).toBeNull();
+    await tapMap({ lat: 32.2203 });
+    await press("mapScreen.map.goHere: Banner");
+    expect(screen.getByTestId("map-navigation")).toBeTruthy();
+    expect(mockMap.props?.target).toEqual(hospital);
+  });
+
+  it("fuera del mapa se elige la salida tocándolo, la ruta sale de ahí y nadie habla ni sigue a la persona", async () => {
+    // Phoenix, con el mapa de Tucson abierto.
+    mockGeo.fix = { latitude: 33.45, longitude: -112.07, accuracyM: 5, live: true };
+    mockGeo.fixLive = true;
+    await open();
+    await tapMap({});
+    await press("mapScreen.map.goHere: Banner");
+    expect(screen.getByText("mapScreen.nav.outside")).toBeTruthy();
+    // Desde fuera no se pide una ruta que no puede existir.
+    expect(lastNav()[2]).toBeNull();
+    await tapMap({ lat: 32.4, lon: -111.1 });
+    expect(screen.getByText("mapScreen.nav.preview")).toBeTruthy();
+    expect(lastNav()[2]).toMatchObject({ latitude: 32.4, longitude: -111.1 });
+    expect(lastNav()[4]).toEqual({ lat: 32.4, lon: -111.1 });
+    expect(mockMap.props?.start).toEqual({ lat: 32.4, lon: -111.1 });
+    expect(mockMap.props?.follow).toBeNull();
+    const { speakAloud } = jest.requireMock("../voice/tts") as { speakAloud: jest.Mock };
+    await press("mapScreen.route.voice");
+    (mockNav.calls.at(-1)![5] as (s: unknown, d: number) => void)({ kind: "left", street: "Speedway", at: 0, lat: 0, lon: 0 }, 50);
+    expect(speakAloud).not.toHaveBeenCalled();
+    await press("mapScreen.guide.stop");
+    expect(mockMap.props?.start).toBeUndefined();
+  });
+
+  it("sin red de calles no se ofrece elegir salida: la flecha guía como siempre", async () => {
+    mockGeo.fix = { latitude: 33.45, longitude: -112.07, accuracyM: 5, live: true };
+    await open({ graphVersion: null });
+    await tapMap({});
+    await press("mapScreen.map.goHere: Banner");
+    expect(screen.queryByText("mapScreen.nav.outside")).toBeNull();
+    expect(mockMap.props?.onTap).toBeUndefined();
+    expect(lastNav()[2]).toMatchObject({ latitude: 33.45 });
+  });
+
+  it("dentro del mapa la guía sale de la posición y la cámara la sigue", async () => {
+    mockGeo.fix = { latitude: 32.23, longitude: -110.96, accuracyM: 5, live: true };
+    mockGeo.fixLive = true;
+    await open();
+    await tapMap({});
+    await press("mapScreen.map.goHere: Banner");
+    expect(mockMap.props?.follow).toEqual({ turn: null });
+    expect(mockMap.props?.onTap).toBeUndefined();
+    expect(lastNav()[4]).toBeNull();
+    await press("mapScreen.nav.headingUp");
+    const { turn } = mockMap.props?.follow as { turn: { get: () => number | null } };
+    mockHeading.value = { trueDeg: 40, magneticDeg: 30, declinationDeg: 10, accuracy: "high" };
+    expect(turn.get()).toBe(40);
+  });
+
+  it("la brújula no repinta la pantalla del mapa: solo su tarjeta", async () => {
+    await open();
+    const settled = mockMap.paints;
+    for (let deg = 0; deg < 360; deg += 30) {
+      await act(async () => {
+        mockHeading.value = { trueDeg: deg, magneticDeg: deg, declinationDeg: 0, accuracy: "high" };
+        for (const fn of [...mockHeading.heard]) fn();
+      });
+    }
+    expect(mockMap.paints).toBe(settled);
+    expect(screen.getByText(/mapScreen\.compass\.heading:\{"degrees":330/)).toBeTruthy();
+  });
+
+  it("la red de calles se monta al tocar el campo, y una vez abierta se le pregunta a ella", async () => {
+    const searchStreets = jest.fn(async () => []);
+    mockRouter.mockImplementation(async () => ({ searchStreets }));
+    await open();
+    expect(mockRouter).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent(screen.getByLabelText("mapScreen.search.placeholder"), "focus");
+    });
+    expect(mockRouter).toHaveBeenCalledTimes(1);
+    mockRouter.mockImplementation(async () => null);
   });
 });

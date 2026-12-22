@@ -8,8 +8,8 @@
  * Las muestras de la leyenda que no son un punto de ayuda: posición,
  * ruta, calles, escudos, sentido único y zonas. Cada muestra replica
  * la forma, el color y la caja que el mapa dibuja de verdad:
- * - posición, precisión, cono, línea y anillo: los de TileMapView.tsx
- *   (punto de 18, cono de 64, anillo de 40, rojo #B42318);
+ * - posición, precisión, cono, línea y pin: los de TileMapView.tsx y
+ *   MapPin.tsx (punto de 18, cono de 64, pin de 44, rojo #B42318);
  * - calles, sendas, ferrocarril y zonas: los colores de
  *   scripts/build-map-pack.py (constructor), escritos aquí una sola
  *   vez; si el constructor cambia un color, esta leyenda debe seguir.
@@ -20,10 +20,10 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme";
 import { scaledFont } from "../theme/scaledFont";
+import { GOAL_RED, MapPin } from "./MapPin";
 
 const LAND = "#F2EFE9";
 const BLUE = "#1A73E8";
-const GOAL_RED = "#B42318";
 const CASING = "#BEB6AC";
 const FRAME_BORDER = "rgba(21, 32, 26, 0.35)";
 
@@ -47,7 +47,7 @@ export function SampleAccuracy() {
   );
 }
 
-/** La línea roja con su caja blanca llegando al anillo del destino. */
+/** La línea roja con su caja blanca llegando al pin del destino. */
 export function SampleRoute() {
   return (
     <View style={styles.frame}>
@@ -55,7 +55,9 @@ export function SampleRoute() {
         <View style={styles.routeCasing} />
         <View style={styles.routeLine} />
       </View>
-      <View style={styles.goalRing} />
+      <View style={styles.goalPin}>
+        <MapPin height={20} />
+      </View>
     </View>
   );
 }
@@ -219,20 +221,11 @@ const styles = StyleSheet.create({
     borderColor: "rgba(26, 115, 232, 0.45)",
   },
   accuracyDot: { position: "absolute", width: 8, height: 8, borderRadius: 4, backgroundColor: BLUE },
-  routeLineWrap: { position: "absolute", left: 0, top: 0, bottom: 0, width: 18, justifyContent: "center" },
+  routeLineWrap: { position: "absolute", left: 0, top: 18, width: 26, height: 6 },
   routeCasing: { height: 6, borderRadius: 3, backgroundColor: "rgba(255, 255, 255, 0.9)" },
-  routeLine: { position: "absolute", left: 0, right: 0, top: 12.5, height: 3, borderRadius: 1.5, backgroundColor: GOAL_RED },
-  goalRing: {
-    position: "absolute",
-    right: 1,
-    top: 3,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 3,
-    borderColor: GOAL_RED,
-    backgroundColor: "rgba(180, 35, 24, 0.08)",
-  },
+  routeLine: { position: "absolute", left: 0, right: 0, top: 1.5, height: 3, borderRadius: 1.5, backgroundColor: GOAL_RED },
+  // La punta del pin toca el final de la línea.
+  goalPin: { position: "absolute", left: 18, top: 1 },
   northWrap: { width: 40, height: 28, alignItems: "center", justifyContent: "center", gap: 1 },
   northLetter: { fontWeight: "700", color: GOAL_RED },
   northArrow: {

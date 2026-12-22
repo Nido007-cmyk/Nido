@@ -4,18 +4,15 @@
  * See LICENSE file for details.
  */
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { PrivateTextInput } from "../components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { Pressable } from "../components/Pressable";
 import { useTheme } from "../theme";
 import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
-import { kitColors } from "../kit/colors";
 import { calmSpacing } from "../theme/calm";
-import { cardinalOf } from "../../maps/heading";
-import { arrowAngle, kindsPresent, legendFor, nearestPlaces, type Place, type PlaceNear } from "../../maps/places";
+import { kindsPresent, legendFor, type Place } from "../../maps/places";
 import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
 import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
 import {
@@ -35,22 +32,17 @@ import {
   SampleYou,
 } from "./LegendSamples";
 import type { RouteStep } from "../../maps/routing";
-import { isSearchable, orderHits, searchScored, type SearchHit } from "../../maps/search";
+import { MapPin } from "./MapPin";
 
 /**
  * Mapas sin red, 0.1.151 (pasada del dueño en la Tab A9+: «dónde están las
- * leyendas o cómo se navega a los lugares»).
- *
- * - PlacesCard: los puntos de ayuda más cercanos del pack, por clase, con
- *   distancia y dirección; «Ir» los marca en el mapa y empieza la guía.
- * - LegendCard: la leyenda completa del mapa en cuatro grupos (tú y tu
- *   ruta, ayuda y servicios, calles y caminos, zonas y edificios), con
- *   muestras fieles a lo que el constructor dibuja y solo las clases de
- *   lugar que el pack abierto contiene; los packs de constructores 1 y 2
- *   conservan su leyenda antigua, solo de color.
+ * leyendas o cómo se navega a los lugares»): los textos de distancias y
+ * pasos, la flecha, y la leyenda completa del mapa en cuatro grupos (tú y tu
+ * ruta, ayuda y servicios, calles y caminos, zonas y edificios), con
+ * muestras fieles a lo que el constructor dibuja y solo las clases de lugar
+ * que el pack abierto contiene; los packs de constructores 1 y 2 conservan
+ * su leyenda antigua, solo de color. Elegir a dónde ir: DestinationCard.
  */
-
-const GOAL_RED = "#B42318";
 
 export function formatDistance(meters: number, lang: DisplayLang): string {
   if (!Number.isFinite(meters)) return "?";
@@ -102,186 +94,13 @@ export function Arrow({ angle, size, color }: { angle: number; size: number; col
   );
 }
 
-export function PlacesCard({
+export const LegendCard = React.memo(function LegendCard({
+  builderVersion,
   places,
-  fix,
-  headingDeg,
-  lang,
-  onGo,
 }: {
-  places: readonly Place[];
-  fix: { latitude: number; longitude: number } | null;
-  headingDeg: number | null;
-  lang: DisplayLang;
-  onGo: (p: Place) => void;
+  builderVersion: number | null;
+  places?: readonly Place[];
 }) {
-  const { colors, typography } = useTheme();
-  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
-  const kinds = useMemo(() => kindsPresent(places), [places]);
-  const [kind, setKind] = useState<string | null>(null);
-  // M-113: los cercanos se calculan una vez por (lugares, fijo,
-  // clase), como kindsPresent ya hacía con las clases: antes se
-  // recorrían todos los lugares en cada render de la tarjeta.
-  const list: PlaceNear[] = useMemo(
-    () => (fix ? nearestPlaces(places, fix.latitude, fix.longitude, { kind, limit: 6 }) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [places, fix?.latitude, fix?.longitude, kind],
-  );
-  return (
-    <View style={styles.card} testID="map-places">
-      <Text style={styles.cardTitle} accessibilityRole="header">{t("mapScreen.places.title")}</Text>
-      <View style={styles.chips}>
-        {[null, ...kinds].map((k) => {
-          const on = kind === k;
-          const label = k ? t(`mapScreen.poi.${k}`) : t("mapScreen.places.all");
-          return (
-            <Pressable
-              key={k ?? "all"}
-              onPress={() => setKind(k)}
-              style={[styles.chip, on && styles.chipOn]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={label}
-            >
-              {k ? <Image source={POI_SYMBOLS[k]} style={styles.chipIcon} /> : null}
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {!fix ? <Text style={styles.muted}>{t("mapScreen.places.needFix")}</Text> : null}
-      {list.map((p) => {
-        const title = placeTitle(p, (k) => t(k));
-        const distance = formatDistance(p.distanceM, lang);
-        const cardinal = t(`mapScreen.cardinal.${cardinalOf(p.bearingDeg)}`);
-        const kindLabel = t(`mapScreen.poi.${p.kind}`);
-        return (
-          <View key={`${p.kind}|${p.lat}|${p.lon}|${p.name}`} style={styles.placeRow}>
-            <Image source={POI_SYMBOLS[p.kind]} style={styles.placeIcon} accessibilityIgnoresInvertColors />
-            <View style={styles.placeText}>
-              <Text style={styles.placeName}>{title}</Text>
-              <Text style={styles.muted}>
-                {p.name ? `${kindLabel} · ` : ""}
-                {t("mapScreen.places.where", { distance, cardinal })}
-              </Text>
-            </View>
-            <Arrow angle={arrowAngle(p.bearingDeg, headingDeg)} size={28} color={colors.text.secondary} />
-            <Pressable
-              onPress={() => onGo(p)}
-              style={styles.goBtn}
-              accessibilityRole="button"
-              accessibilityLabel={t("mapScreen.places.goA11y", { name: title, distance, cardinal })}
-            >
-              <Text style={styles.actionText}>{t("mapScreen.places.go")}</Text>
-            </Pressable>
-          </View>
-        );
-      })}
-      {fix && list.length === 0 ? <Text style={styles.muted}>{t("mapScreen.places.none")}</Text> : null}
-      <Text style={styles.muted}>{t("mapScreen.places.straightLine")}</Text>
-    </View>
-  );
-}
-
-/**
- * Buscar un lugar o una calle del mapa, sin red. Al elegir un resultado,
- * empieza la guía hacia él (ruta por calles si el pack la trae).
- */
-export function SearchCard({
-  places,
-  streets,
-  hasPlaces = true,
-  hasStreets = true,
-  fix,
-  lang,
-  onNeedStreets,
-  onPick,
-}: {
-  places: readonly Place[];
-  streets: ReadonlyArray<{ name: string; lat: number; lon: number }>;
-  /** M-108: el pack abierto trae lugares (su metadata lo dice). */
-  hasPlaces?: boolean;
-  /** M-108: el pack abierto trae red de calles (su metadata lo dice). */
-  hasStreets?: boolean;
-  fix: { latitude: number; longitude: number } | null;
-  lang: DisplayLang;
-  onNeedStreets?: () => void;
-  onPick: (hit: SearchHit) => void;
-}) {
-  const { colors, typography } = useTheme();
-  const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
-  const [q, setQ] = useState("");
-  const kindLabel = useCallback((k: string) => t(`mapScreen.poi.${k}`), [t]);
-  // M-108: se busca solo en la fuente que el pack trae; la que falta
-  // da cero aciertos por construcción y el «no hay nada» vuelve a ser
-  // verdad de lo buscado. Memorizadas para que el [] de la fuente
-  // ausente no rompa la memoria de M-102 en cada render.
-  const effPlaces = useMemo(() => (hasPlaces ? places : []), [hasPlaces, places]);
-  const effStreets = useMemo(() => (hasStreets ? streets : []), [hasStreets, streets]);
-  // M-102: la puntuación depende de la consulta y del corpus, no del
-  // fijo; el fijo solo reordena los aciertos ya calculados por
-  // distancia. Antes, cada fijo del GPS re-ejecutaba la búsqueda
-  // entera (y cada nombre se volvía a plegar en cada comparación).
-  const scored = useMemo(() => searchScored(q, effPlaces, effStreets, kindLabel), [q, effPlaces, effStreets, kindLabel]);
-  const hits = useMemo(
-    () => orderHits(scored, fix ? { lat: fix.latitude, lon: fix.longitude } : null),
-    [scored, fix?.latitude, fix?.longitude],
-  );
-  return (
-    <View style={styles.card} testID="map-search">
-      <PrivateTextInput
-        value={q}
-        onChangeText={setQ}
-        onFocus={onNeedStreets}
-        maxLength={80}
-        placeholder={t("mapScreen.search.placeholder")}
-        placeholderTextColor={colors.text.secondary}
-        accessibilityLabel={t("mapScreen.search.placeholder")}
-        style={styles.searchInput}
-        returnKeyType="search"
-        autoCorrect={false}
-      />
-      {hits.map((h, i) => {
-        const title = h.name || t(`mapScreen.poi.${h.kind}`);
-        const what = h.source === "street" ? t("mapScreen.search.street") : t(`mapScreen.poi.${h.kind}`);
-        const where = h.distanceM !== null ? ` · ${formatDistance(h.distanceM, lang)}` : "";
-        return (
-          <Pressable
-            key={`${h.source}|${h.name}|${h.lat}|${h.lon}|${i}`}
-            onPress={() => {
-              setQ("");
-              onPick(h);
-            }}
-            style={styles.placeRow}
-            accessibilityRole="button"
-            accessibilityLabel={`${title}, ${what}${where}`}
-          >
-            {h.source === "place" && POI_SYMBOLS[h.kind] ? (
-              <Image source={POI_SYMBOLS[h.kind]} style={styles.placeIcon} />
-            ) : (
-              <View style={styles.streetIcon}>
-                <View style={styles.streetIconLine} />
-              </View>
-            )}
-            <View style={styles.placeText}>
-              <Text style={styles.placeName}>{title}</Text>
-              <Text style={styles.muted}>
-                {what}
-                {where}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      })}
-      {isSearchable(q) && hits.length === 0 ? <Text style={styles.muted}>{t("mapScreen.search.none")}</Text> : null}
-      {!isSearchable(q) ? <Text style={styles.muted}>{t("mapScreen.search.hint")}</Text> : null}
-    </View>
-  );
-}
-
-export function LegendCard({ builderVersion, places }: { builderVersion: number | null; places?: readonly Place[] }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
@@ -307,7 +126,7 @@ export function LegendCard({ builderVersion, places }: { builderVersion: number 
         </View>
         <View style={styles.legendRow}>
           <View style={styles.legendSample}>
-            <View style={styles.goalRing} />
+            <MapPin height={30} />
           </View>
           <Text style={styles.legendText}>{t("mapScreen.legend.goal")}</Text>
         </View>
@@ -454,18 +273,9 @@ export function LegendCard({ builderVersion, places }: { builderVersion: number 
       ])}
     </View>
   );
-}
+});
 
 const getStyles = (colors: Colors, typography: Typography) => {
-  const k = kitColors(colors.id);
-  const pill = {
-    minHeight: 48,
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
-    paddingHorizontal: calmSpacing.comfortable,
-    borderRadius: 9999,
-    backgroundColor: k.accentSoft,
-  };
   return StyleSheet.create({
     card: {
       padding: calmSpacing.comfortable,
@@ -477,54 +287,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     cardTitle: { ...typography.ui.title, color: colors.text.heading },
     muted: { ...typography.ui.caption, color: colors.text.secondary },
-    chips: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.tight },
-    chip: {
-      minHeight: 48,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingHorizontal: calmSpacing.cozy,
-      borderRadius: 9999,
-      borderWidth: 1,
-      borderColor: colors.border.default,
-    },
-    chipOn: { backgroundColor: k.accentSoft, borderColor: k.accentText },
-    chipIcon: { width: 22, height: 22 },
-    chipText: { ...typography.ui.caption, color: colors.text.primary },
-    chipTextOn: { color: k.accentText, fontWeight: "700" },
-    placeRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: calmSpacing.cozy,
-      paddingTop: calmSpacing.cozy,
-      borderTopWidth: 1,
-      borderTopColor: colors.border.default,
-    },
-    placeIcon: { width: 32, height: 32 },
-    placeText: { flex: 1, minWidth: 0 },
-    placeName: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
-    goBtn: pill,
-    actionText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
-    searchInput: {
-      ...typography.ui.body,
-      color: colors.text.primary,
-      minHeight: 48,
-      paddingHorizontal: calmSpacing.comfortable,
-      borderRadius: 9999,
-      borderWidth: 1,
-      borderColor: colors.border.default,
-    },
-    streetIcon: {
-      width: 32,
-      height: 32,
-      borderRadius: 8,
-      backgroundColor: "#F7E39C",
-      borderWidth: 2,
-      borderColor: "#FFFFFF",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    streetIconLine: { width: 4, height: 22, backgroundColor: "#FFFFFF", borderRadius: 2 },
     legendRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, minHeight: 44 },
     legendRowHalf: { flexBasis: "47%", flexGrow: 1 },
     legendCols: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.cozy },
@@ -558,13 +320,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: "#1A73E8",
       borderWidth: 3,
       borderColor: "#FFFFFF",
-    },
-    goalRing: {
-      width: 24,
-      height: 24,
-      borderRadius: 12,
-      borderWidth: 3,
-      borderColor: GOAL_RED,
     },
   });
 };

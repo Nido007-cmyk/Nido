@@ -12,7 +12,8 @@ import {
   lonLatToWorld,
   metersPerPixel,
   niceScale,
-  visibleTiles,
+  mapCanvas,
+  tileRange,
   worldToLonLat,
   wrapLon,
   xyzToTmsRow,
@@ -66,32 +67,67 @@ describe("Web Mercator", () => {
   });
 });
 
-describe("visibleTiles", () => {
-  it("a zoom entero cubre la ventana sin huecos", () => {
-    const c = lonLatToWorld(-3.7, 40.4, 10, 512);
-    const tiles = visibleTiles({ centerX: c.x, centerY: c.y, zoom: 10, width: 1080, height: 1920, tileSize: 512, minDataZoom: 0, maxDataZoom: 14 });
-    expect(tiles.length).toBeGreaterThanOrEqual(6);
-    expect(tiles.every((t) => t.z === 10 && t.size === 512)).toBe(true);
-    const minLeft = Math.min(...tiles.map((t) => t.left));
-    const maxRight = Math.max(...tiles.map((t) => t.left + t.size));
-    expect(minLeft).toBeLessThanOrEqual(0);
-    expect(maxRight).toBeGreaterThanOrEqual(1080);
+describe("tileRange", () => {
+  const madrid = (zoom: number) => lonLatToWorld(-3.7, 40.4, zoom, 512);
+  it("a zoom entero cubre la ventana sin huecos y sin sobrar", () => {
+    const c = madrid(10);
+    const r = tileRange({ centerX: c.x, centerY: c.y, zoom: 10, width: 1080, height: 1920, tileSize: 512, minDataZoom: 0, maxDataZoom: 14 })!;
+    expect(r.z).toBe(10);
+    expect(r.x0 * 512).toBeLessThanOrEqual(c.x - 540);
+    expect((r.x0 + 1) * 512).toBeGreaterThan(c.x - 540);
+    expect((r.x1 + 1) * 512).toBeGreaterThan(c.x + 540);
+    expect(r.x1 * 512).toBeLessThanOrEqual(c.x + 540);
+    expect(r.y0 * 512).toBeLessThanOrEqual(c.y - 960);
+    expect((r.y1 + 1) * 512).toBeGreaterThan(c.y + 960);
+  });
+
+  it("el margen pide la orilla de más", () => {
+    const c = madrid(10);
+    const at = { centerX: c.x, centerY: c.y, zoom: 10, width: 512, height: 512, tileSize: 512, minDataZoom: 0, maxDataZoom: 14 };
+    const near = tileRange(at)!;
+    const wide = tileRange({ ...at, margin: 512 })!;
+    expect([wide.x0, wide.y0, wide.x1, wide.y1]).toEqual([near.x0 - 1, near.y0 - 1, near.x1 + 1, near.y1 + 1]);
   });
 
   it("por encima del zoom máximo estira la última capa (sobrezoom)", () => {
     const c = lonLatToWorld(0, 0, 16, 512);
-    const tiles = visibleTiles({ centerX: c.x, centerY: c.y, zoom: 16, width: 500, height: 500, tileSize: 512, minDataZoom: 0, maxDataZoom: 14 });
-    expect(tiles.every((t) => t.z === 14 && t.size === 2048)).toBe(true);
+    const r = tileRange({ centerX: c.x, centerY: c.y, zoom: 16, width: 500, height: 500, tileSize: 512, minDataZoom: 0, maxDataZoom: 14 });
+    // Una tesela del 14 mide 2048 a ese zoom: el centro es una esquina de cuatro.
+    expect(r).toEqual({ z: 14, x0: 8191, y0: 8191, x1: 8192, y1: 8192 });
   });
 
   it("no pide teselas fuera del mundo", () => {
-    const tiles = visibleTiles({ centerX: 0, centerY: 0, zoom: 0, width: 2000, height: 2000, tileSize: 256, minDataZoom: 0, maxDataZoom: 5 });
-    expect(tiles).toHaveLength(1);
-    expect(tiles[0]).toMatchObject({ z: 0, x: 0, y: 0 });
+    const r = tileRange({ centerX: 0, centerY: 0, zoom: 0, width: 2000, height: 2000, tileSize: 256, minDataZoom: 0, maxDataZoom: 5, margin: 300 });
+    expect(r).toEqual({ z: 0, x0: 0, y0: 0, x1: 0, y1: 0 });
   });
 
   it("una ventana vacía no pide nada", () => {
-    expect(visibleTiles({ centerX: 0, centerY: 0, zoom: 3, width: 0, height: 10, tileSize: 256, minDataZoom: 0, maxDataZoom: 5 })).toEqual([]);
+    expect(tileRange({ centerX: 0, centerY: 0, zoom: 3, width: 0, height: 10, tileSize: 256, minDataZoom: 0, maxDataZoom: 5 })).toBeNull();
+  });
+});
+
+describe("mapCanvas", () => {
+  it("un punto del lienzo se ve donde lo pone la proyección, a cualquier zoom", () => {
+    for (const zoom of [11, 13.4, 13.5, 14.49, 16.73]) {
+      const p = lonLatToWorld(-110.97, 32.22, zoom, 256);
+      const left = p.x - 137.25;
+      const top = p.y - 402.5;
+      const c = mapCanvas(left, top, zoom);
+      expect(Number.isInteger(c.zoom)).toBe(true);
+      const w = lonLatToWorld(-110.97, 32.22, c.zoom, 256);
+      expect((w.x - c.originX) * c.scale + c.translateX).toBeCloseTo(137.25, 5);
+      expect((w.y - c.originY) * c.scale + c.translateY).toBeCloseTo(402.5, 5);
+      // Lo que se pinta queda cerca del origen: ni un número enorme.
+      expect(w.x - c.originX).toBeLessThan(1024 + 200);
+    }
+  });
+
+  it("al arrastrar, el lienzo se mueve y su contenido no cambia de sitio", () => {
+    const a = mapCanvas(500_100, 300_300, 14.3);
+    const b = mapCanvas(500_160, 300_220, 14.3);
+    expect([b.zoom, b.originX, b.originY, b.scale]).toEqual([a.zoom, a.originX, a.originY, a.scale]);
+    expect(b.translateX - a.translateX).toBeCloseTo(-60, 6);
+    expect(b.translateY - a.translateY).toBeCloseTo(80, 6);
   });
 });
 
@@ -132,15 +168,15 @@ describe("límites y distancias", () => {
 describe("teselas nítidas en pantallas densas (0.1.151)", () => {
   const base = { centerX: 1000, centerY: 1000, width: 400, height: 800, tileSize: 256, minDataZoom: 10, maxDataZoom: 16, tilePixels: 512 };
   it("a 1,5 px por punto basta el nivel redondeado", () => {
-    expect(visibleTiles({ ...base, zoom: 15.4, pixelRatio: 1.5 })[0].z).toBe(15);
+    expect(tileRange({ ...base, zoom: 15.4, pixelRatio: 1.5 })!.z).toBe(15);
   });
   it("a 3 px por punto, con la tesela estirada, se usa el nivel siguiente", () => {
-    expect(visibleTiles({ ...base, zoom: 15.4, pixelRatio: 3 })[0].z).toBe(16);
+    expect(tileRange({ ...base, zoom: 15.4, pixelRatio: 3 })!.z).toBe(16);
   });
   it("sin nivel siguiente en el pack, el último", () => {
-    expect(visibleTiles({ ...base, zoom: 16.4, pixelRatio: 3 })[0].z).toBe(16);
+    expect(tileRange({ ...base, zoom: 16.4, pixelRatio: 3 })!.z).toBe(16);
   });
   it("sin pixelRatio, como antes", () => {
-    expect(visibleTiles({ ...base, zoom: 15.4 })[0].z).toBe(15);
+    expect(tileRange({ ...base, zoom: 15.4 })!.z).toBe(15);
   });
 });
