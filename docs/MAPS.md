@@ -76,10 +76,10 @@ are here" dot (a blue circle with a white border);
 
 Builder 3 also writes table `pois` (`kind`, `name`, `lat`, `lon`) with
 every help point in the area, and `nido_pois` in `metadata` with how many.
-The app uses it for **Places near you**: the nearest of each kind with
-the straight-line distance and direction, and **Go**, which starts
-navigation until you arrive. A pack without the
-table still opens; the list just does not show. The legend opens from a
+The app uses it for **Where do you want to go?**, the card above the map:
+tap a kind of place and the nearest ones come up with their straight-line
+distance and direction, and **Go**, which starts navigation until you
+arrive. A pack without the table still opens; the kinds just do not show. The legend opens from a
 Legend button right under the map and covers four groups: you and your
 route, help and services, roads and paths, and areas and buildings. Its
 place symbols come from `assets/maps/legend/`, rendered by
@@ -120,18 +120,49 @@ backwards, from `oneway`, roundabouts and motorways). Motorways and trunk
 roads are not for walking; footways, paths, steps and pedestrian streets
 are not for cars; private roads are left out. The exact byte layout is
 documented at the top of the graph section of `scripts/build-map-pack.py`,
-and `src/maps/routing.ts` reads it.
+and `src/maps/routing.ts` and `StreetGraph.kt` read it.
 
-On **Go**, the phone snaps you and the place to the nearest street (up to
-300 m and 400 m), searches the fastest route on foot or by car (A*, by
-time: 4.8 km/h walking, a speed per road class driving, no traffic data),
-draws it on the map in red and turns it into steps ("In 120 m, turn right
-onto Speedway Blvd"), with the time and distance left. It follows your
-position along the route, re-routes when you are more than 40 m off it
-(or more than the GPS error) twice in a row, and can say each step aloud.
-Everything happens on the phone: the position and the destination are
-not saved or sent. A pack without the table, or a place with no street
-near it, falls back to the straight-line arrow.
+On **Go**, the phone takes the streets around you (up to 300 m) and around
+the place (up to 400 m), and searches the fastest route between them on
+foot or by car (A*, by time: 4.8 km/h walking, a speed per road class
+driving, no traffic data). It weighs several streets at each end and not
+only the nearest one, because the nearest one may be a closed car park;
+if none of them connects, it looks further (800 m and 1 km) before saying
+there is no route. The route is drawn on the map in red and turned into steps ("In
+120 m, turn right onto Speedway Blvd"), with the time and distance left.
+It follows your position along the route, re-routes when you are more
+than 40 m off it (or more than the GPS error) twice in a row, and can say
+each step aloud. Everything happens on the phone: the position and the
+destination are not saved or sent. A pack without the table, or a place
+with no street near it, falls back to the straight-line arrow, and turns
+into a route by itself when you get near a street.
+
+If you are outside the open map, or the GPS has no position yet, tap a
+starting point on the map: the route from there is shown whole, as a
+preview. It does not follow you or speak.
+
+### What keeps the screen moving
+
+The street network of San Diego has 420,229 pieces and its pack takes
+398 MB. Nothing that size may run on the thread that moves the screen:
+
+- **Checking a map** (SHA-256 of the whole file) runs in native code
+  (`modules/download-wake-lock`, `FileHashCore.kt`), on its own thread and
+  with Android's own SHA-256, which uses the processor's instructions for
+  it where there are any.
+- **Routes and street names** run in native code too
+  (`modules/nido-geo`, `StreetGraph.kt` and `StreetEngine.kt`), on one
+  thread of their own; a new request drops the old one. The same search
+  exists in TypeScript, where its tests are and for a build without the
+  module; `scripts/check-streets-parity.mjs` (in CI) builds an invented
+  city, asks both for hundreds of routes and searches, and fails unless
+  they give the same route, step by step and point by point.
+- **Tiles** are read and encoded natively, nearest to the centre first.
+- **Moving the map** moves one canvas. The tiles and the route on it are
+  not laid out again until you cross into new ones, and when you zoom the
+  old level stays underneath until the new one has loaded.
+- **The compass** speaks up to 20 times a second, and only what turns with
+  it is redrawn: the rose, the cone and the arrows (`src/maps/source.ts`).
 
 **Navigation screen.** Three bands of the layout, with nothing floating
 over the map: the next turn on top, the map in the middle, and time,
@@ -141,9 +172,10 @@ me** brings it back. North stays up by default, because street names are
 drawn into the tiles and would turn upside down with the map; **Turn the
 map with me** is a choice. In a car under about 5 km/h the map keeps its
 last heading, so it does not swing at a traffic light. The screen stays on
-while you move. `src/maps/navMath.ts`, `src/ui/maps/NavigationView.tsx`.
+while you move. **See the steps** lists every turn of the route.
+`src/maps/navMath.ts`, `src/ui/maps/NavigationView.tsx`.
 
-**Search and pick on the map.** The search box above the map finds, offline, the pack's help points by name or by kind ("hospital", "water") and its streets by name, without accents or capitals, nearest first among equal matches. Pressing and holding a spot on the map (half a second, without moving) makes it the destination. Either way, the guidance starts as with **Go**.
+**Search and pick on the map.** The search box above the map finds, offline, the pack's help points by name or by kind ("hospital", "water") and its streets by name, without accents or capitals, nearest first among equal matches. Tapping the map picks the help point under your finger (from zoom 14, where they are drawn) or that very spot, and the strip under the map says what it is and offers **Go here**. Pressing and holding (half a second, without moving) goes straight there. Either way, the guidance starts as with **Go**. Without a GPS position on this map, distances are measured from the centre of what you see, and the card says so.
 
 The builder is reproducible: the same extract, parameters and Pillow
 version give the same bytes. `scripts/check-map-pack-builder.py` (in CI)

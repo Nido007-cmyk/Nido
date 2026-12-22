@@ -48,7 +48,9 @@ describe("0.1.128 — H-1: el chat sabe que se dicta y cierra envío y foto", ()
   });
 
   it("V-3: «Escuchar» no compite con el modo conversación", () => {
-    const tl = chat.slice(chat.indexOf("const toggleListen = useCallback"), chat.indexOf("const toggleListen = useCallback") + 700);
+    const at = chat.indexOf("const toggleListen = useStable(");
+    expect(at).toBeGreaterThan(0);
+    const tl = chat.slice(at, at + 700);
     expect(tl).toContain("if (handsFreeStateRef.current !== \"idle\") return;");
     expect(chat).toContain("handsFreeActive: handsFree.state !== \"idle\"");
   });

@@ -4,6 +4,48 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## Unreleased
+
+### Fixed
+
+- **The app froze after adding a map.** To check that a map is the one
+  NIDO signed, the app read the whole file (398 MB for San Diego) on the
+  same thread that moves the screen. The check ran for minutes with the
+  app stuck, and opening it again showed a white screen until it was
+  force-stopped. Maps, models and backups are now checked in native code
+  on a separate thread.
+- **Routes that existed and NIDO said did not.** A search that took more
+  than a quarter of a second gave up and answered "no route", which on a
+  phone meant most long trips. It now runs to the end, off the screen's
+  thread. It also considers several streets around you and around the
+  destination, not only the nearest one, and finds you in the middle of a
+  long straight road.
+- **Moving the map stuttered.** Every move of the finger laid out all the
+  tiles and every piece of the route again, and every tremble of the
+  compass redrew the whole screen. Now only what changes is redrawn.
+- **The chat redrew itself whole with every word** NIDO wrote, and with
+  every key you pressed: all the messages, the menu and the text box. Now
+  only the line being written is.
+- **Memory readings that slowed everything down.** NIDO read its own
+  memory use one byte at a time, every two seconds for as long as it was
+  open and more often while answering. It now reads it in one go, and
+  only when something needs it.
+- **Low memory on Android 14 and later.** Android stopped telling apps in
+  use that memory is running out, so NIDO never unloaded its models on
+  newer phones. It now asks.
+
+### Changed
+
+- **Where do you want to go?** Going somewhere starts at the top of the
+  map screen: type a place or a street, or tap a kind of place and see
+  the nearest ones. You can also tap the map itself; under it you see
+  what you touched and **Go here**.
+- **See a route without being there.** If you are outside the open map,
+  or the GPS has not found you yet, tap a starting point and NIDO shows
+  the route from there. **See the steps** lists every turn.
+- **Storage as Android counts it.** NIDO shows the phone's full size and
+  free space, the same figures as in Android's settings.
+
 ## 0.1.155-alpha - 2026-12-21
 
 Two full audits in one day: first of what every feature does, then
