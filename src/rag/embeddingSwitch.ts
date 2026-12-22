@@ -122,8 +122,10 @@ async function switchNow(target: CatalogModel): Promise<void> {
     rebuildVectors();
     throw e;
   }
-  // Packs are opened (and checked) per model.
+  // Packs are opened (and checked) per model, and the guides that come with the
+  // app go in this model's variant.
   await closeAllPacks();
+  await import("../services/bundledPacks").then((m) => m.ensureBundledPacks());
   // 4. Background; progress via onReembedProgress.
   rebuildVectors();
   void prepareVectorIndexes(target.sha256, embeddingProfileForSha(target.sha256));
