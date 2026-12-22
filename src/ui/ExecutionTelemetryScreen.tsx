@@ -5,7 +5,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Switch } from "react-native";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Switch } from "react-native";
+import { Alert } from "./kit/alert";
 import { Pressable } from "./components/Pressable";
 import { copySecret } from "../utils/secretClipboard";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";

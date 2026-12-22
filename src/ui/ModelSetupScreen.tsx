@@ -16,9 +16,9 @@ import {
   Modal,
   ActivityIndicator,
   Switch,
-  Alert,
   BackHandler,
 } from "react-native";
+import { Alert } from "./kit/alert";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType, setHapticsEnabledCache } from "../services/haptics";

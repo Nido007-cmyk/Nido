@@ -1,6 +1,6 @@
 {
   "common": {
-    "done": "DONE",
+    "done": "Done",
     "cancel": "Cancel",
     "close": "Close",
     "remove": "Remove",
@@ -12,7 +12,11 @@
     "no": "No",
     "delete": "Delete",
     "deny": "Deny",
-    "send": "Send"
+    "send": "Send",
+    "understood": "Got it",
+    "add": "Add",
+    "update": "Update",
+    "continue": "Continue"
   },
   "time": {
     "justNow": "just now",

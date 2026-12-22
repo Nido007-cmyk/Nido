@@ -5,14 +5,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-} from "react-native";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
+import { Alert } from "./kit/alert";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { reminderWhen } from "../agent/loop/toolRouter";

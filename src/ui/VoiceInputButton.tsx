@@ -6,7 +6,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, StyleSheet, Animated, Alert, View, ActivityIndicator, Linking } from "react-native";
+import { Text, StyleSheet, Animated, View, ActivityIndicator, Linking } from "react-native";
+import { Alert } from "./kit/alert";
 import { Pressable } from "./components/Pressable";
 import { LinearGradient } from "expo-linear-gradient";
 import { NidoIcon } from "./components/icons/NidoIcon";

@@ -5,7 +5,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Alert } from "./kit/alert";
 import { useTranslation } from "react-i18next";
 import { copySecret } from "../utils/secretClipboard";
 import { Pressable } from "./components/Pressable";
@@ -333,7 +334,7 @@ export function MapScreen({
           t(kind === "update" ? "mapScreen.packs.addUpdateBody" : "mapScreen.packs.addBody", { name: catalogName(t, entry) }),
           [
             { text: t("common.cancel"), style: "cancel", onPress: () => resolve(false) },
-            { text: t("common.confirm"), onPress: () => resolve(true) },
+            { text: t(kind === "update" ? "common.update" : "common.add"), onPress: () => resolve(true) },
           ],
           { onDismiss: () => resolve(false) }
         );

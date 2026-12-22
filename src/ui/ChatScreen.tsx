@@ -229,7 +229,7 @@ export function ChatScreen({
             title: tRef.current("settings.recoveredTitle"),
             message: tRef.current("settings.recoveredNotice"),
             cancelLabel: tRef.current("common.close"),
-            confirmLabel: tRef.current("common.done"),
+            confirmLabel: tRef.current("common.understood"),
           }).catch(() => {});
         }
       })
@@ -253,6 +253,7 @@ export function ChatScreen({
           message: tRef.current("settings.versionNotice"),
           cancelLabel: tRef.current("common.close"),
           confirmLabel: tRef.current("settings.versionReset"),
+          danger: true,
         }).catch(() => false);
         if (reset) await clearSettings().catch(() => {}); // silencio-justificado: el restablecimiento es de mejor esfuerzo desde el aviso; si falla, el marcador y el aviso quedan para el próximo arranque
       })
@@ -1320,6 +1321,7 @@ export function ChatScreen({
           message: t("drawer.deleteBody", { title }),
           cancelLabel: t("common.cancel"),
           confirmLabel: t("drawer.deleteConfirm"),
+          danger: true,
         });
       } catch {
         ok = false;

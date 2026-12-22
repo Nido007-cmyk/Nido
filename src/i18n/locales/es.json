@@ -268,7 +268,7 @@
     "close": "Cerrar",
     "deny": "Denegar",
     "dismiss": "Descartar",
-    "done": "LISTO",
+    "done": "Listo",
     "remove": "Eliminar",
     "retry": "Reintentar",
     "languageSection": "IDIOMA",
@@ -276,7 +276,11 @@
     "yes": "Sí",
     "no": "No",
     "delete": "Borrar",
-    "send": "Enviar"
+    "send": "Enviar",
+    "understood": "Entendido",
+    "add": "Añadir",
+    "update": "Actualizar",
+    "continue": "Continuar"
   },
   "corpusSettingsTab": {
     "downloadablePacks": "Paquetes de conocimiento descargables",
