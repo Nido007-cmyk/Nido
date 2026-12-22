@@ -1,4 +1,4 @@
-# v15-074453
+# v16-074632
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -194,7 +194,8 @@ R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=T
 def mic():
     N=[x for x in dump() if x['t'] in('Dictar por voz','Terminar','Dictate','Ditar por voz')]; return centro(N[0]['b']) if N else (158,1670)
 sh('monkey','-p','team.nido.app','-c','android.intent.category.LAUNCHER','1'); time.sleep(4)
-print(textos(desde=0,hasta=1900)[:12]); pestana('chat'); b=mic(); print('micro',b)
+toca('Continuar sin puerta',calla=True,espera=8)
+pestana('chat'); b=mic(); print('micro',b,textos(desde=0,hasta=1900)[:6])
 def dicta(frase,l='es'):
     f=graba_voz(frase,l,'/tmp/d.wav'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.6)
     oyen=R('pactl list short source-outputs').replace('\n',' | ')
@@ -206,7 +207,9 @@ def dicta(frase,l='es'):
     print(f'▶ [{l}] {frase}\n    voz {dura(f):.1f} s · texto a los {time.time()-t0:.1f} s: {r!r}\n    oyen: {oyen}'); return r
 dicta('Recuérdame llamar a mamá mañana a las cinco de la tarde'); foto()
 print(R("adb logcat -d -v time | grep -iE 'audio' | grep -iE 'ranchu|record' | tail -8 | cut -c1-200"))
+dicta('¿Qué hora es en Tokio?'); dicta('Agrega leche, huevos y pan a la lista de compras')
+dicta('Where can I find a pharmacy near me?','en'); dicta('Me lembre de ligar para o médico amanhã às dez','pt')
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v15-074453')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v16-074632')" 2>&1 | tail -3
