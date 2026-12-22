@@ -1,4 +1,4 @@
-# v7-071825
+# v8-072450
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -190,21 +190,23 @@ adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-toca('Continuar',espera=4); print(textos(hasta=1900)[:30])
-for _ in range(3):
-    if busca('Iniciar descarga'): break
-    toca('Continuar',espera=4,calla=True)
-toca('Qwen2.5 0.5B',parte=True); toca('Iniciar descarga',espera=4)
-t0=time.time()
-while time.time()-t0<260:
-    T=textos(hasta=1900)
-    if any(k in ' '.join(T) for k in ('Todo listo','Empezar','Comenzar','Abrir NIDO')) and not any('Descargando' in x for x in T): break
+toca('Saltar',espera=3,calla=True); print(textos(hasta=1900)[:12])
+pestana('ajustes'); arriba(3); toca('Buscar en ajustes',espera=1); sh('input','text','voz'); time.sleep(2); print(textos(hasta=1700)[:20]); foto()
+if teclado(): sh('input','keyevent','111'); time.sleep(1)
+if not busca('Entrada de voz'): toca('Voz',espera=2)
+for _ in range(5):
+    d=dump(); W=[x for x in d if 'Whisper' in x['t']]; D=[x for x in d if x['c'] and x['t'].startswith('Descargar')]
+    if W and D and min(abs(D0['b'][1]-W[-1]['b'][1]) for D0 in D)<400: break
+    desliza(1300,800)
+d=dump(); print([(x['t'][:70],x['b'][1]) for x in d if x['c'] and x['t']][:20]); foto()
+D=[x for x in d if x['c'] and x['t'].startswith('Descargar') and ('isper' in x['t'] or 'ictado' in x['t'])] or [x for x in d if x['c'] and x['t'].startswith('Descargar')]
+pulsa(*centro(D[0]['b']),e=4); t0=time.time()
+while time.time()-t0<200:
+    T=' '.join(textos(hasta=1900,ancho=300))
+    if 'Descargando' not in T and '%' not in T: break
     time.sleep(3)
-print('listo en',round(time.time()-t0)); foto(); print('\n'.join(textos(hasta=1900,ancho=330)))
-for b in ('Empezar a chatear','Empezar','Comenzar','Abrir NIDO','Ir al chat'):
-    if toca(b,parte=True,espera=5,calla=True): print('toqué',b); break
-foto(); print(textos(hasta=1900)[:20])
+print('whisper en',round(time.time()-t0)); foto(); print(textos(hasta=1900,ancho=140)[:24])
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v7-071825')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v8-072450')" 2>&1 | tail -3
