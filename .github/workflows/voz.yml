@@ -1,0 +1,90 @@
+# Pruebas del dictado y de la voz en una tablet emulada con micrófono y
+# altavoz virtuales, 2026-12-22. Orden del dueño: «Busca la forma de comprobar
+# el dictado». Vive solo en la rama pruebas/voz: no se fusiona ni publica nada.
+# PulseAudio pone dos tarjetas de mentira: una voz sintética suena en el
+# micrófono de la tablet, y lo que la tablet dice se graba y se transcribe.
+name: Voz
+
+on:
+  push:
+    branches: [pruebas/voz]
+    paths: ['.github/workflows/voz.yml']
+
+concurrency:
+  group: voz-${{ github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  actions: read
+  contents: read
+  checks: write
+
+jobs:
+  tablet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGEN: system-images;android-35;google_apis;x86_64
+      PAQUETE: team.nido.app
+      RAMA: pruebas/voz
+      ORDEN: pruebas/voz/orden.sh
+      APK_RUN: '51052791159'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Aceleración, sitio en el disco y herramientas
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q imagemagick sqlite3 pulseaudio pulseaudio-utils ffmpeg libpulse0 > /dev/null
+          pip install --break-system-packages -q piper-tts faster-whisper pillow 2>&1 | tail -2
+          df -h / | tail -1; nproc; free -g | head -2
+      - name: Tarjetas de sonido virtuales
+        run: |
+          set -euo pipefail
+          pulseaudio --kill 2>/dev/null || true
+          pulseaudio -D --exit-idle-time=-1 --disallow-exit
+          for i in 1 2 3 4 5; do pactl info > /dev/null 2>&1 && break; sleep 1; done
+          pactl load-module module-null-sink sink_name=voz sink_properties=device.description=voz
+          pactl load-module module-null-sink sink_name=altavoz sink_properties=device.description=altavoz
+          pactl load-module module-remap-source master=voz.monitor source_name=micro source_properties=device.description=micro
+          pactl set-default-sink altavoz; pactl set-default-source micro
+          pactl list short sinks; pactl list short sources
+      - name: Voces
+        run: |
+          mkdir -p "$HOME/voces" && cd "$HOME/voces"
+          python3 -m piper.download_voices es_MX-claude-high en_US-lessac-medium pt_BR-faber-medium es_ES-davefx-medium || true
+          ls -la
+      - name: Tablet
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          (yes || true) | "$SDK/sdkmanager" "emulator" "platform-tools" "$IMAGEN" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n tablet -k "$IMAGEN" --force
+          cat >> "$HOME/.android/avd/tablet.avd/config.ini" <<'INI'
+          hw.lcd.width=1200
+          hw.lcd.height=1920
+          hw.lcd.density=240
+          hw.ramSize=6144
+          hw.cpu.ncore=4
+          disk.dataPartition.size=12G
+          hw.keyboard=yes
+          hw.audioInput=yes
+          hw.audioOutput=yes
+          INI
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -audio pa -allow-host-audio -no-boot-anim -gpu swiftshader_indirect \
+            -no-snapshot -camera-back none -camera-front none > emulador.log 2>&1 &
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulador.log; exit 1; }
+          grep -i "audio\|error" emulador.log | head -20 || true
+      - name: Instalar la app
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          gh run download "$APK_RUN" -n apk-x86_64
+          adb install -r app-release.apk
+      - name: Órdenes
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 pruebas/voz/puente.py

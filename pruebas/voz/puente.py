@@ -9,8 +9,8 @@ import time
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 SHA = os.environ["GITHUB_SHA"]
-RAMA = "pruebas/emulador"
-ORDEN = "pruebas/emulador/orden.sh"
+RAMA = os.environ.get("RAMA", "pruebas/emulador")
+ORDEN = os.environ.get("ORDEN", "pruebas/emulador/orden.sh")
 
 
 def sh(*a, **k):
