@@ -136,9 +136,12 @@ function LockScreen({ onUnlocked, onOpenEmergency }: { onUnlocked: () => void; o
       onUnlocked();
     } catch (e) {
       if (e instanceof BiometricUnavailable) {
-        // Degradado explícito: el usuario decide, y una vez basta.
-        const { getNoGateAccepted } = await import("./src/models/settings");
-        if (await getNoGateAccepted().catch(() => false)) return onUnlocked();
+        // Degradado explícito: el usuario decide, y una vez basta. Recién
+        // instalada aún no hay nada que proteger: la primera pantalla era «NIDO
+        // bloqueado» y un aviso. Se pregunta la siguiente vez, ya con datos.
+        const { getGuideOnboardingDone, getNoGateAccepted } = await import("./src/models/settings");
+        const [accepted, started] = await Promise.all([getNoGateAccepted().catch(() => false), getGuideOnboardingDone().catch(() => true)]);
+        if (accepted || !started) return onUnlocked();
         setNoGate(true);
       } else if (e instanceof BiometricCancelled) {
         setError(t("lockScreen.cancelled"));

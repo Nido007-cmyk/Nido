@@ -77,7 +77,7 @@ describe("MarkdownMessage: citas literales en el párrafo (T-17)", () => {
     return undefined;
   }
 
-  it("un tramo de cita lleva comilla de apertura y fondo sutil del color de su fuente", async () => {
+  it("un tramo de cita va entre comillas y con el fondo sutil del color de su fuente", async () => {
     await render(
       <MarkdownMessage
         content={`${SPAN} Y una frase del modelo.`}
@@ -85,7 +85,8 @@ describe("MarkdownMessage: citas literales en el párrafo (T-17)", () => {
         verbatimSpans={[{ text: SPAN, n: 1 }]}
       />,
     );
-    expect(screen.getByText("«")).toBeTruthy();
+    expect(screen.getAllByText("«")).toHaveLength(1);
+    expect(screen.getAllByText("»")).toHaveLength(1);
     expect(backgroundOf(screen.getByText(/520-555-0147/))).toBe("#AA000026");
     // La frase del modelo, fuera del tramo, no lleva ese fondo.
     expect(backgroundOf(screen.getByText(/frase del modelo/))).toBeUndefined();

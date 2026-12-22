@@ -124,6 +124,11 @@ export function isVerbatimSentence(s: SentenceProvenance): boolean {
   return s.origin.kind === "guide" || (s.origin.kind === "source" && s.origin.replaced === true);
 }
 
+/** ¿Son palabras del modelo, con respaldo o sin él? */
+function isModelWritten(s: SentenceProvenance): boolean {
+  return s.origin.kind === "model" || (s.origin.kind === "source" && s.origin.replaced !== true);
+}
+
 /**
  * T-17 (0.1.99): los tramos verbatim de una respuesta, alineados
  * contra su texto final tal y como se guarda, citas [n] incluidas.
@@ -135,15 +140,29 @@ export function isVerbatimSentence(s: SentenceProvenance): boolean {
  * limpieza de citas al pintar) NO se marca: fallar a «sin marca»,
  * nunca a «marca equivocada» — pintar como cita lo que no lo es
  * sería el engaño contrario al que esta marca existe para evitar.
+ *
+ * 0.1.157 (tablet emulada, «¿cómo trato una quemadura?»): la marca separa lo
+ * literal de lo que escribe el modelo. En una guía entera, sin una palabra del
+ * modelo, no hay nada que separar y su primera línea ya dice que va tal como está
+ * escrita: salía una comilla suelta delante de cada frase, «1. «Aleja a la
+ * persona…. «Si la ropa arde…», justo donde más falta hace leer rápido. Y las
+ * frases literales seguidas son UNA cita, no varias.
  */
 export function verbatimSpans(sentences: readonly SentenceProvenance[], fullText: string): VerbatimSpan[] {
+  // En la guía entera no hay nada que separar; la frase sustituida por su fuente se marca siempre.
+  const mixed = sentences.some(isModelWritten);
   const spans: VerbatimSpan[] = [];
   let from = 0;
   for (const s of sentences) {
-    if (!isVerbatimSentence(s) || s.text.length === 0) continue;
+    if (!isVerbatimSentence(s) || s.text.length === 0 || (s.origin.kind === "guide" && !mixed)) continue;
     const at = fullText.indexOf(s.text, from);
     if (at < 0) continue;
-    spans.push(s.origin.kind === "source" ? { text: s.text, n: s.origin.n } : { text: s.text });
+    const n = s.origin.kind === "source" ? s.origin.n : undefined;
+    const before = spans[spans.length - 1];
+    const gap = fullText.slice(from, at);
+    // Seguida de la anterior, en la misma línea y de la misma fuente: la misma cita.
+    if (before && before.n === n && /^[ \t]*$/.test(gap)) before.text += gap + s.text;
+    else spans.push(n === undefined ? { text: s.text } : { text: s.text, n });
     from = at + s.text.length;
   }
   return spans;

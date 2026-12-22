@@ -40,6 +40,7 @@ const mockState = {
   verifiedReady: null as Promise<boolean> | null,
   ensureUnlockedImpl: (async () => {}) as () => Promise<void>,
   noGateAccepted: false,
+  onboardingDone: true,
   packs: [{ id: "pack-1", label: "Pack Semilla", format: "sqlite-pack" }] as Array<Record<string, unknown>>,
   guidesByPack: {
     "pack-1": [
@@ -223,6 +224,7 @@ jest.mock("./src/models/settings", () => ({
   getEmergencyRegion: async () => null,
   setEmergencyRegion: async () => {},
   getNoGateAccepted: async () => mockState.noGateAccepted,
+  getGuideOnboardingDone: async () => mockState.onboardingDone,
   setNoGateAccepted: async (v: boolean) => {
     mockState.noGateAccepted = v;
   },
@@ -769,6 +771,28 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
       await waitFor(() => expect(mockState.noGateAccepted).toBe(false));
     } finally {
       mockState.noGateAccepted = false;
+    }
+  });
+
+  it("recién instalada en un teléfono sin PIN, la primera pantalla es la bienvenida, no «NIDO bloqueado»", async () => {
+    const { BiometricUnavailable } = require("./src/security/biometricGate");
+    mockState.modelsReady = false;
+    mockState.noGateAccepted = false;
+    mockState.onboardingDone = false;
+    mockState.ensureUnlockedImpl = async () => {
+      throw new BiometricUnavailable("sin PIN");
+    };
+    try {
+      const first = await render(<App />);
+      expect(await screen.findByText("WIZARD-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+      // No ha decidido nada: con datos dentro, se le preguntará.
+      expect(mockState.noGateAccepted).toBe(false);
+      await first.unmount();
+      mockState.onboardingDone = true;
+      await render(<App />);
+      expect(await screen.findByText(en.lockScreen.continueWithoutGate, {}, { timeout: 8000 })).toBeTruthy();
+    } finally {
+      mockState.onboardingDone = true;
     }
   });
 
