@@ -1,4 +1,4 @@
-# v8-072450
+# v9-072726
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -190,23 +190,23 @@ adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-toca('Saltar',espera=3,calla=True); print(textos(hasta=1900)[:12])
-pestana('ajustes'); arriba(3); toca('Buscar en ajustes',espera=1); sh('input','text','voz'); time.sleep(2); print(textos(hasta=1700)[:20]); foto()
-if teclado(): sh('input','keyevent','111'); time.sleep(1)
-if not busca('Entrada de voz'): toca('Voz',espera=2)
-for _ in range(5):
-    d=dump(); W=[x for x in d if 'Whisper' in x['t']]; D=[x for x in d if x['c'] and x['t'].startswith('Descargar')]
-    if W and D and min(abs(D0['b'][1]-W[-1]['b'][1]) for D0 in D)<400: break
-    desliza(1300,800)
-d=dump(); print([(x['t'][:70],x['b'][1]) for x in d if x['c'] and x['t']][:20]); foto()
-D=[x for x in d if x['c'] and x['t'].startswith('Descargar') and ('isper' in x['t'] or 'ictado' in x['t'])] or [x for x in d if x['c'] and x['t'].startswith('Descargar')]
-pulsa(*centro(D[0]['b']),e=4); t0=time.time()
-while time.time()-t0<200:
-    T=' '.join(textos(hasta=1900,ancho=300))
-    if 'Descargando' not in T and '%' not in T: break
-    time.sleep(3)
-print('whisper en',round(time.time()-t0)); foto(); print(textos(hasta=1900,ancho=140)[:24])
+def dicta(frase,l='es',tope=70,espera=.8):
+    pestana('chat'); c=caja(); 
+    if c and c['t'] and not c['t'].startswith('Pregunta'): pulsa(*centro(c['b']),e=.4); sh('input','keycombination','113','29'); sh('input','keyevent','67'); 
+    if teclado(): sh('input','keyevent','111'); time.sleep(.8)
+    f=graba_voz(frase,l,'/tmp/d.wav')
+    if not toca('Dictar por voz',espera=espera): print(textos(hasta=1900)[-12:]); return None
+    T0=textos(hasta=1900)[-6:]; subprocess.run(['paplay','--device=voz',f]); t0=time.time(); r=''
+    while time.time()-t0<tope:
+        c=caja(); r=c['t'] if c else ''
+        if r and not r.startswith(('Pregunta','Escuch','Habla')): break
+        time.sleep(.7)
+    print(f'▶ [{l}] {frase}\n    voz {dura(f):.1f} s, texto a los {time.time()-t0:.1f} s: {r!r}   (mientras: {T0})'); return r
+print(subprocess.run('pactl list short source-outputs',shell=True,capture_output=True,text=True).stdout)
+dicta('Recuérdame llamar a mamá mañana a las cinco de la tarde'); foto()
+dicta('¿Qué hora es en Tokio?'); foto()
+dicta('Agrega leche, huevos y pan a la lista de compras'); foto()
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v8-072450')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v9-072726')" 2>&1 | tail -3
