@@ -1,4 +1,4 @@
-# bench-134803
+# pip1-141413
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,14 +158,13 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import gzip,base64,json
-print(subprocess.run('rm -rf /tmp/dicr; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicr; cd /tmp/dicr; python3 scripts/dictation-bench.py --out /tmp/res.json 2>&1 | tail -14',shell=True,capture_output=True,text=True).stdout)
-b=base64.b64encode(gzip.compress(open('/tmp/res.json','rb').read(),9)).decode()
-for k in range(0,len(b),60000):
-    c={"name":f"bench#{k//60000:02d}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":"bench","summary":"datos","text":b[k:k+60000]}}
-    subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True)
-print('trozos',len(b)//60000+1)
+R=lambda c,t=300: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+print(R('pip show piper-tts | head -3; ls -la ~/voces | head -20; sha256sum ~/voces/*.onnx ~/voces/*.json; ffmpeg -version | head -1; nproc; free -m | head -2'))
+print(R('/tmp/nido-dictation-bench/cpp/build/bin/whisper-cli --help 2>&1 | grep -E "flash|best|beam|timest|no-fall|temperature|context|audio-ctx|prompt"'))
+import urllib.request
+for u in ['https://huggingface.co/api/models/rhasspy/piper-voices','https://pypi.org/pypi/piper-tts/json']:
+    d=json.load(urllib.request.urlopen(u,timeout=30)); print(u,d.get('sha') or d['info']['version'],d.get('lastModified'))
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('bench-134803')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pip1-141413')" 2>&1 | tail -3
