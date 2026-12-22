@@ -26,7 +26,7 @@ function inside(src: string, from: number): string {
 
 const SEARCH = /\.(?:indexOf|lastIndexOf|findIndex|findLastIndex|search)\(/;
 
-/** Líneas donde lo que «va antes» se busca con algo que vale -1 si no está. */
+/** Solo la forma directa: por una variable o un ayudante no la ve. Líneas donde lo que «va antes» se busca con algo que vale -1 si no está. */
 export function looseOrder(src: string): number[] {
   const out: number[] = [];
   for (const m of src.matchAll(/\bexpect\(/g)) {
@@ -41,9 +41,11 @@ export function looseOrder(src: string): number[] {
   return out;
 }
 
-it("ninguna prueba de orden pasa en verde si lo que ordena desaparece (usa at, no indexOf)", () => {
+it("ningún expect(…indexOf(…)) de orden escrito en directo: con -1 pasaría en verde (usa at)", () => {
   const files = execFileSync("git", ["ls-files", "*.test.ts", "*.test.tsx", "*.test.js", "*.test.mjs", "*.test.mts"], { cwd: ROOT, encoding: "utf8" }).trim().split("\n");
-  expect(files.length).toBeGreaterThan(800);
+  // Una de cada sitio: si alguna falta, la guardia volvió a mirar solo src.
+  for (const f of ["App.component.test.tsx", "plugins/withReleaseSigning.test.js", "src/testing/at.test.ts"]) expect(files, f).toContain(f);
+  for (const dir of ["conformance/", "modules/", "scripts/"]) expect(files.some((f) => f.startsWith(dir)), dir).toBe(true);
   expect(files.flatMap((f) => (f.endsWith("orderAsserts.guard.test.ts") ? [] : looseOrder(readFileSync(join(ROOT, f), "utf8")).map((l) => `${f}:${l}`)))).toEqual([]);
 });
 
@@ -54,14 +56,12 @@ it("la guardia ve las formas en varias líneas, con findIndex y del revés", () 
     `${e}(\n  a.indexOf("x)"),\n).toBeLessThan(\n  3,\n);`,
     `${e}(a.findIndex((q) => q === "x")).toBeLessThanOrEqual(2);`,
     `${e}(a.indexOf("y")).toBeGreaterThan(a.indexOf("x"));`,
+    `${e}(3).toBeGreaterThanOrEqual(a.lastIndexOf("x"));`,
+    `${e}(a.lastIndexOf("x")).toBeLessThan(3);`,
+    `${e}(a.findLastIndex((q) => q)).toBeLessThan(3);`,
+    `${e}(a.search(/x/)).toBeLessThan(3);`,
   ]) expect(looseOrder(bad), bad).toEqual([1]);
   for (const ok of [`${e}(at(a, "x")).toBeLessThan(at(a, "y"));`, `${e}(a.indexOf("x")).toBeGreaterThan(-1);`, `${e}(a.indexOf("x")).toBe(3);`]) expect(looseOrder(ok), ok).toEqual([]);
-});
-
-it("at encuentra, y falla si no está", () => {
-  expect(at("abc", "b")).toBe(1);
-  expect(at(["x", "y"], "y")).toBe(1);
-  expect(() => at("abc", "z")).toThrow("No aparece: z");
 });
 
 it("lo compartido no vuelve a entrar al reabrir NIDO desde Recientes", () => {

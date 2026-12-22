@@ -14,3 +14,10 @@ export function at<T>(where: string | readonly T[], what: T | string): number {
   if (i < 0) throw new Error(`No aparece: ${String(what)}`);
   return i;
 }
+
+/** Igual, con la última vez que aparece. */
+export function atLast(where: string, what: string): number {
+  const i = where.lastIndexOf(what);
+  if (i < 0) throw new Error(`No aparece: ${what}`);
+  return i;
+}
