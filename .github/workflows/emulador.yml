@@ -44,6 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           (yes || true) | "$SDK/sdkmanager" "emulator" "platform-tools" "$IMAGEN" > /dev/null
           echo no | "$SDK/avdmanager" create avd -n tablet -k "$IMAGEN" --force
           cat >> "$HOME/.android/avd/tablet.avd/config.ini" <<'INI'
@@ -59,7 +60,7 @@ jobs:
           INI
           nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
             -no-snapshot -camera-back none -camera-front none > emulador.log 2>&1 &
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulador.log; exit 1; }
       - name: Instalar la app publicada
         run: |
           set -euo pipefail
