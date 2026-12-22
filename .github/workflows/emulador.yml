@@ -52,7 +52,11 @@ jobs:
       - run: npm run notices
       - run: npx expo prebuild -p android --clean --non-interactive
       - working-directory: android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PrnllamaBuildFromSource=false --console=plain | tail -60
+        run: |
+          set -o pipefail
+          G() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PrnllamaBuildFromSource=false --console=plain | tail -60; }
+          # El repositorio de Gradle falla a veces: otra oportunidad.
+          G || { sleep 60; G; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: apk-x86_64
@@ -77,7 +81,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL || true
-          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q imagemagick sqlite3 ffmpeg python3-pil > /dev/null
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q imagemagick sqlite3 ffmpeg python3-pil pulseaudio > /dev/null
           df -h / | tail -1; ls -l /dev/kvm; nproc; free -g | head -2
       - name: Tablet
         run: |
@@ -97,7 +101,10 @@ jobs:
           hw.gps=yes
           hw.sensors.magnetic_field=yes
           INI
-          nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
+          # Con sonido el micrófono de la tablet da señal; sin él, silencio digital, y la app lo toma por mudo.
+          pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=altavoz > /dev/null; pactl load-module module-null-sink sink_name=voz > /dev/null
+          pactl load-module module-remap-source master=voz.monitor source_name=micro > /dev/null; pactl set-default-sink altavoz; pactl set-default-source micro
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -audio pa -allow-host-audio -no-boot-anim -gpu swiftshader_indirect \
             -no-snapshot -camera-back none -camera-front none > emulador.log 2>&1 &
           timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulador.log; exit 1; }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -117,3 +124,4 @@ jobs:
 # 14:05 dictado sin búsqueda ancha y todo lo de hoy
 # 14:27 interfaz: diálogos y cabeceras
 # construcción: 15:32 guías en su variante, interfaz, dictado
+# 16:15 búsqueda ancha, corte del dictado, y con sonido
