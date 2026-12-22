@@ -22,7 +22,7 @@
  * SQLite/file-system/sharing glue around it.
  */
 import * as FileSystem from "expo-file-system/legacy";
-import * as Sharing from "expo-sharing";
+import { canShareFiles, shareFile } from "../utils/systemDialogs";
 import { getDb, writeTransaction } from "../rag/db";
 import {
   ExecutionTelemetryRecord,
@@ -122,8 +122,8 @@ export async function exportExecutionTelemetry(format: "json" | "csv"): Promise<
   const path = `${FileSystem.cacheDirectory}execution_telemetry.${format}`;
   await FileSystem.writeAsStringAsync(path, content);
 
-  if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(path, {
+  if (await canShareFiles()) {
+    await shareFile(path, {
       mimeType: format === "json" ? "application/json" : "text/csv",
       dialogTitle: "Export execution telemetry",
     });

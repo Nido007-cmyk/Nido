@@ -555,6 +555,88 @@ export function MapScreen({
     }
   })();
 
+  // Sin ningún mapa en el teléfono, lo primero es la lista para bajar uno: antes
+  // un marco vacío ocupaba la pantalla y la lista quedaba fuera de la vista.
+  const noMap = open.kind === "none";
+  const packsCard = (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{t("mapScreen.packs.title")}</Text>
+      {noMap ? <Text style={styles.cardText}>{t("mapScreen.map.empty")}</Text> : null}
+      {ranked.length === 0 ? <Text style={styles.cardText}>{t("mapScreen.packs.none")}</Text> : null}
+      {ranked.map((asset) => {
+        const dl = getDownloadState(asset.id);
+        const isPresent = present[asset.id] ?? false;
+        const covers = here ? packCovers(asset, here.lat, here.lon) : false;
+        const showing = shownId === asset.id && open.kind === "open";
+        return (
+          <View key={asset.id} style={styles.packRow}>
+            <Text style={styles.packName}>{asset.label}</Text>
+            {asset.description ? <Text style={styles.muted}>{catalogDescription(t, asset)}</Text> : null}
+            {covers ? <Text style={styles.covers}>{t("mapScreen.packs.covers")}</Text> : null}
+            {dl?.downloading ? (
+              <Text style={styles.muted}>{t("mapScreen.packs.downloading", { percent: Math.round((dl.progress ?? 0) * 100) })}</Text>
+            ) : null}
+            {outdated[asset.id] && !dl?.downloading ? (
+              <Text style={styles.notice}>{t("mapScreen.packs.outdated")}</Text>
+            ) : null}
+            {dl?.error && !dl.downloading ? (
+              <Text style={styles.notice}>{t("mapScreen.packs.failed", { error: dl.error })}</Text>
+            ) : null}
+            <View style={styles.packActions}>
+              {isPresent ? (
+                <>
+                  {showing ? (
+                    <Text style={styles.covers}>{t("mapScreen.packs.showing")}</Text>
+                  ) : (
+                    <Pressable onPress={() => setSelectedId(asset.id)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.use")}: ${asset.label}`}>
+                      <Text style={styles.actionText}>{t("mapScreen.packs.use")}</Text>
+                    </Pressable>
+                  )}
+                  {outdated[asset.id] && !dl?.downloading ? (
+                    <Pressable
+                      onPress={() => void download(asset)}
+                      style={styles.actionBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}
+                    >
+                      <Text style={styles.actionText}>{t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
+                    </Pressable>
+                  ) : null}
+                  {dl?.downloading ? null : (
+                    <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
+                      <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
+                    </Pressable>
+                  )}
+                </>
+              ) : dl?.downloading ? null : (
+                <Pressable
+                  onPress={() => void download(asset)}
+                  style={styles.actionBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}
+                >
+                  <Text style={styles.actionText}>{t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        );
+      })}
+      <Text style={styles.muted}>{t("mapScreen.packs.addHint")}</Text>
+      <View style={styles.packActions}>
+        <Pressable
+          onPress={() => void addMap()}
+          style={styles.actionBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t("mapScreen.packs.add")}
+          disabled={addingMap}
+        >
+          <Text style={styles.actionText}>{addingMap ? t("mapScreen.packs.addChecking") : t("mapScreen.packs.add")}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -655,6 +737,7 @@ export function MapScreen({
             onGo={goTo}
           />
         ) : null}
+        {noMap ? packsCard : (
         <View style={[styles.mapBox, { height: mapHeight }]}>
           <View style={styles.mapArea}>
           {pack ? (
@@ -676,9 +759,7 @@ export function MapScreen({
               <Text style={styles.muted}>
                 {open.kind === "failed"
                   ? t("mapScreen.map.openFailed")
-                  : open.kind === "opening"
-                    ? t("mapScreen.status.checking")
-                    : t("mapScreen.map.empty")}
+                  : t("mapScreen.status.checking")}
               </Text>
             </View>
           )}
@@ -700,6 +781,7 @@ export function MapScreen({
           </View>
           {pack ? <MapFoot point={marked} here={hereInMap} lang={lang} onGo={goTo} onShare={sharePlace} onClear={clearMark} /> : null}
         </View>
+        )}
         {sharing && sharing !== "me" ? <SharePoint what={sharing} onClose={closeSharing} /> : null}
         {asked && !(askedPack && present[askedPack.id]) ? (
           <Text style={styles.notice} accessibilityLiveRegion="polite">
@@ -794,85 +876,15 @@ export function MapScreen({
           {!geo.hasCompass ? (
             <Text style={styles.cardText}>{t("mapScreen.compass.none")}</Text>
           ) : (
-            <CompassReading heading={geo.heading} styles={styles} />
+            <>
+              {/* Con un mapa abierto, la rosa va encima de él. */}
+              {noMap ? <LiveRose heading={heading} /> : null}
+              <CompassReading heading={geo.heading} styles={styles} />
+            </>
           )}
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{t("mapScreen.packs.title")}</Text>
-          {ranked.length === 0 ? <Text style={styles.cardText}>{t("mapScreen.packs.none")}</Text> : null}
-          {ranked.map((asset) => {
-            const dl = getDownloadState(asset.id);
-            const isPresent = present[asset.id] ?? false;
-            const covers = here ? packCovers(asset, here.lat, here.lon) : false;
-            const showing = shownId === asset.id && open.kind === "open";
-            return (
-              <View key={asset.id} style={styles.packRow}>
-                <Text style={styles.packName}>{asset.label}</Text>
-                {asset.description ? <Text style={styles.muted}>{catalogDescription(t, asset)}</Text> : null}
-                {covers ? <Text style={styles.covers}>{t("mapScreen.packs.covers")}</Text> : null}
-                {dl?.downloading ? (
-                  <Text style={styles.muted}>{t("mapScreen.packs.downloading", { percent: Math.round((dl.progress ?? 0) * 100) })}</Text>
-                ) : null}
-                {outdated[asset.id] && !dl?.downloading ? (
-                  <Text style={styles.notice}>{t("mapScreen.packs.outdated")}</Text>
-                ) : null}
-                {dl?.error && !dl.downloading ? (
-                  <Text style={styles.notice}>{t("mapScreen.packs.failed", { error: dl.error })}</Text>
-                ) : null}
-                <View style={styles.packActions}>
-                  {isPresent ? (
-                    <>
-                      {showing ? (
-                        <Text style={styles.covers}>{t("mapScreen.packs.showing")}</Text>
-                      ) : (
-                        <Pressable onPress={() => setSelectedId(asset.id)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.use")}: ${asset.label}`}>
-                          <Text style={styles.actionText}>{t("mapScreen.packs.use")}</Text>
-                        </Pressable>
-                      )}
-                      {outdated[asset.id] && !dl?.downloading ? (
-                        <Pressable
-                          onPress={() => void download(asset)}
-                          style={styles.actionBtn}
-                          accessibilityRole="button"
-                          accessibilityLabel={`${t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}
-                        >
-                          <Text style={styles.actionText}>{t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
-                        </Pressable>
-                      ) : null}
-                      {dl?.downloading ? null : (
-                        <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
-                          <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
-                        </Pressable>
-                      )}
-                    </>
-                  ) : dl?.downloading ? null : (
-                    <Pressable
-                      onPress={() => void download(asset)}
-                      style={styles.actionBtn}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}
-                    >
-                      <Text style={styles.actionText}>{t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
-                    </Pressable>
-                  )}
-                </View>
-              </View>
-            );
-          })}
-          <Text style={styles.muted}>{t("mapScreen.packs.addHint")}</Text>
-          <View style={styles.packActions}>
-            <Pressable
-              onPress={() => void addMap()}
-              style={styles.actionBtn}
-              accessibilityRole="button"
-              accessibilityLabel={t("mapScreen.packs.add")}
-              disabled={addingMap}
-            >
-              <Text style={styles.actionText}>{addingMap ? t("mapScreen.packs.addChecking") : t("mapScreen.packs.add")}</Text>
-            </Pressable>
-          </View>
-        </View>
+        {noMap ? null : packsCard}
 
         {showCredits ? (
           <View style={styles.card}>

@@ -159,6 +159,7 @@ describe("useHandsFree", () => {
 
   describe("permiso de micrófono antes de abrir (pasada como usuario, 2026-12-16)", () => {
     const realOS = Platform.OS;
+    const MIC = PermissionsAndroid.PERMISSIONS.RECORD_AUDIO;
     beforeEach(() => {
       Object.defineProperty(Platform, "OS", { configurable: true, get: () => "android" });
     });
@@ -169,10 +170,10 @@ describe("useHandsFree", () => {
 
     it("sin permiso, lo pide ANTES de abrir: el diálogo ya no cierra la conversación", async () => {
       jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(false);
-      const request = jest.spyOn(PermissionsAndroid, "request").mockImplementation(async () => {
+      const request = jest.spyOn(PermissionsAndroid, "requestMultiple").mockImplementation((async () => {
         calls.push("permission-dialog");
-        return PermissionsAndroid.RESULTS.GRANTED;
-      });
+        return { [MIC]: PermissionsAndroid.RESULTS.GRANTED };
+      }) as never);
       const { result } = await setup();
       await act(async () => result.current.start());
       await waitFor(() => expect(calls).toContain("listen:true"));
@@ -183,7 +184,7 @@ describe("useHandsFree", () => {
 
     it("si se deniega, no abre nada y dice que falta el permiso", async () => {
       jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(false);
-      jest.spyOn(PermissionsAndroid, "request").mockResolvedValue(PermissionsAndroid.RESULTS.DENIED);
+      jest.spyOn(PermissionsAndroid, "requestMultiple").mockResolvedValue({ [MIC]: PermissionsAndroid.RESULTS.DENIED } as never);
       const { result } = await setup();
       await act(async () => result.current.start());
       await waitFor(() => expect(calls).toContain("speak:chatScreen.handsFree.notice.micDenied"));
@@ -193,7 +194,7 @@ describe("useHandsFree", () => {
 
     it("V-8: con never_ask_again, el aviso dice dónde activarlo", async () => {
       jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(false);
-      jest.spyOn(PermissionsAndroid, "request").mockResolvedValue(PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN);
+      jest.spyOn(PermissionsAndroid, "requestMultiple").mockResolvedValue({ [MIC]: PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN } as never);
       const { result } = await setup();
       await act(async () => result.current.start());
       await waitFor(() => expect(calls).toContain("speak:chatScreen.handsFree.notice.micDeniedSettings"));
@@ -203,7 +204,7 @@ describe("useHandsFree", () => {
 
     it("con el permiso ya dado, abre sin preguntar", async () => {
       jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(true);
-      const request = jest.spyOn(PermissionsAndroid, "request");
+      const request = jest.spyOn(PermissionsAndroid, "requestMultiple");
       const { result } = await setup();
       await act(async () => result.current.start());
       await waitFor(() => expect(calls).toContain("listen:true"));

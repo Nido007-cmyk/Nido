@@ -66,7 +66,7 @@
     },
     "default": "Predeterminado",
     "deleteAccessibility": "Eliminar recurso del modelo",
-    "downloadAsset": "Descargar recurso",
+    "downloadAsset": "Descargar",
     "downloadingAsset": "Descargando",
     "verifyingAsset": "Verificando",
     "eta": "ETA: {{eta}}",
@@ -74,7 +74,7 @@
     "indexingNote": "Descargado · indexando para búsqueda {{done}} / {{total}} (deja NIDO abierto)",
     "downloadedNote": "Descargado",
     "kind": {
-      "corpus": "Corpus",
+      "corpus": "Conocimiento",
       "embedding": "Embedding",
       "llm": "LLM",
       "projector": "Proyector",
@@ -218,6 +218,7 @@
       "defaultQuestion": "¿Qué se ve en esta foto?",
       "marker": "[Foto]",
       "noModelTitle": "Falta el modelo de fotos",
+      "openModels": "Ver modelos de fotos",
       "noModel": "Para preguntar sobre una foto, descarga primero un modelo de fotos en Ajustes → Modelos → «Preguntar sobre fotos». Funciona sin internet.",
       "busy": "El modelo está ocupado con otra respuesta. Espera a que termine y vuelve a preguntar por la foto.",
       "failed": "No pude mirar la foto: {{reason}}",
@@ -708,10 +709,8 @@
     "exporting": "Exportando…",
     "hint": "Importa tus propias notas .txt, .md, .csv, .json o .pdf, o imágenes de texto impreso: se indexan solo en este aparato, nunca se suben a ningún sitio. Las páginas escaneadas de los PDF y las imágenes se leen con reconocimiento de texto (OCR) en el propio aparato, y los PDF con contraseña no se admiten.",
     "importFailedTitle": "Falló la importación",
-    "namePlaceholder": "Nombre de la colección (p. ej., Especificaciones del proyecto)",
-    "nameRequiredMessage": "Dale un nombre a esta colección antes de importar.",
-    "nameRequiredTitle": "Se requiere un nombre",
-    "pickButton": "Elegir archivos e importar",
+    "namePlaceholder": "Nombre para estos documentos (opcional)",
+    "pickButton": "Elegir archivos",
     "removeConfirmMessage_one": "Esto elimina «{{name}}» ({{count}} fragmento) de tu base de conocimiento local. No se puede deshacer: expórtala primero si quieres conservar una copia.",
     "removeConfirmMessage_other": "Esto elimina «{{name}}» ({{count}} fragmentos) de tu base de conocimiento local. No se puede deshacer: expórtala primero si quieres conservar una copia.",
     "removeConfirmTitle": "¿Eliminar esta colección?",
@@ -720,8 +719,7 @@
     "stageOcr": "Reconociendo el texto (OCR)…",
     "stageReading": "Leyendo archivos…",
     "emptyTitle": "Tu biblioteca está vacía",
-    "emptyDescription": "Agrega tus documentos y Nido podrá buscar en ellos sin conexión. Todo queda en tu dispositivo.",
-    "emptyAction": "Agregar documentos",
+    "emptyDescription": "Agrega tus documentos y NIDO podrá buscar en ellos sin conexión. Todo queda en tu dispositivo.",
     "importFailedBody": "No se pudo importar el documento. Revisa que el archivo sea válido e inténtalo de nuevo.",
     "exportFailedBody": "No se pudo exportar el documento."
   },
@@ -799,7 +797,6 @@
   },
   "setupWizard": {
     "calculating": "Calculando…",
-    "estimating": "Estimando…",
     "steps": {
       "device": "Dispositivo",
       "model": "Modelo",
@@ -832,7 +829,7 @@
       "modelTitle": "Elige tu modelo",
       "modelSubtitle": "El modelo inicial se elige según la RAM de tu teléfono. Puedes cambiarlo después en Ajustes.",
       "modelRecommendedForDevice": "Recomendado para este dispositivo",
-      "modelRam": "necesita ~{{ram}} GB de RAM",
+      "modelRam": "necesita unos {{ram}} de RAM",
       "tierName": {
         "minimum": "Mínimo",
         "standard": "Estándar",
@@ -845,8 +842,9 @@
       "subtitle": "Descargando lo que tu asistente necesita. NIDO solo usa internet cuando tú se lo pides.",
       "downloading": "Descargando… {{done}} de {{total}}",
       "timeLeft": "Unos {{time}} restantes",
+      "timeUnknown": "Calculando cuánto falta…",
       "keepOpen": "Puedes dejar la app abierta; continuará.",
-      "assetCounter": "Modelo {{current}} de {{total}}",
+      "assetCounter": "Archivo {{current}} de {{total}}",
       "errorTitle": "La descarga se interrumpió.",
       "errorText": "Revisa tu conexión e inténtalo de nuevo. Aún no se instaló nada.",
       "tryAgain": "Reintentar",
@@ -2564,7 +2562,19 @@
     "noGuides": "Este paquete no tiene guías legibles.",
     "readError": "No se pudo abrir esta guía. Puede que el paquete se haya quitado o actualizado.",
     "truncated": "Este texto es muy largo y se muestra recortado en pantalla. La guía sigue guardada entera en el paquete.",
-    "back": "Volver"
+    "back": "Volver",
+    "also": {
+      "es_one": "También en español, {{count}} guía",
+      "es_other": "También en español, {{count}} guías",
+      "en_one": "También en inglés, {{count}} guía",
+      "en_other": "También en inglés, {{count}} guías",
+      "pt_one": "También en portugués, {{count}} guía",
+      "pt_other": "También en portugués, {{count}} guías"
+    },
+    "packs": {
+      "nido-esencial": "Primeros auxilios, salud y desastres",
+      "nido-local": "Emergencias en cada país"
+    }
   },
   "sourceReader": {
     "title": "Fuente",
@@ -2638,8 +2648,8 @@
     "lfm2-vl-450m-q4_0": "Responde preguntas sobre una foto en teléfonos pequeños, en español e inglés.",
     "lfm2-vl-450m-mmproj-q8_0": "Los ojos del modelo pequeño de fotos: descárgalo junto con ese modelo para que pueda ver tus fotos.",
     "gemma-4-e4b-it-mmproj": "Trabaja junto con el modelo Gemma para que pueda responder preguntas sobre fotos en español, inglés y portugués.",
-    "corpus-standard": "1.000 temas más sacados de Wikipedia para la búsqueda local. ~600 KB.",
-    "corpus-full": "4.000 temas más sacados de Wikipedia para la búsqueda local. ~2,6 MB.",
+    "corpus-standard": "1.000 temas más sacados de Wikipedia, para responder sin internet.",
+    "corpus-full": "4.000 temas más sacados de Wikipedia, para responder sin internet.",
     "wiki-vital5": "Las introducciones de los ~50.000 Artículos Vitales de Wikipedia (nivel 5), para buscar sin conexión. ~164 MB.",
     "wiki-vital5-e5": "Las introducciones de los ~50.000 Artículos Vitales de Wikipedia, para buscar sin conexión en español, portugués e inglés. ~164 MB.",
     "nido-esencial": "174 guías sin conexión (58 en cada idioma: español, inglés y portugués) de primeros auxilios, salud en casa, desastres y supervivencia. ~1,23 MB.",

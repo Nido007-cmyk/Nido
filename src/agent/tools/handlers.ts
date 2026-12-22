@@ -45,7 +45,7 @@ import { decodePairingPayload } from "../../p2p/pairing";
 import { pairingBindingWarning, findPairingCollision } from "../../p2p/pairingCeremony";
 import { findContactRowAny, P2PIdentityKeyLossError } from "../../p2p/store";
 import { fingerprint, fromHex } from "../../p2p/crypto";
-import { withPermissionRequest } from "../../p2p/permissionGuard";
+import { openAndExpectReturn, pickFiles } from "../../utils/systemDialogs";
 import type { ContactSearchResult } from "../loop/contactRouter";
 import { ensureRuntimePermission, filterContacts } from "./contactSearch";
 import { formatDay, formatTime, type RouterLang } from "../loop/toolRouter";
@@ -1204,7 +1204,7 @@ const placeCallHandler: ToolHandler = async (args) => {
   if (!phone) return L("Error: falta un número de teléfono válido.", "Error: a valid phone number is missing.", "Erro: falta um número de telefone válido.");
   try {
     const { Linking } = await import("react-native");
-    await Linking.openURL(`tel:${phone}`);
+    await openAndExpectReturn(() => Linking.openURL(`tel:${phone}`));
     return L(`Abriendo el marcador con ${phone}… confírmame tú la llamada.`, `Opening the dialer with ${phone}… you confirm the call.`, `Abrindo o discador com ${phone}… confirme você a chamada.`);
   } catch {
     return L("No pude abrir el marcador del teléfono.", "I couldn't open the phone dialer.", "Não consegui abrir o discador do telefone.");
@@ -1219,7 +1219,7 @@ const sendSmsHandler: ToolHandler = async (args) => {
   try {
     const RN = await import("react-native");
     const sep = RN.Platform.OS === "ios" ? "&" : "?";
-    await RN.Linking.openURL(`sms:${phone}${sep}body=${encodeURIComponent(message)}`);
+    await openAndExpectReturn(() => RN.Linking.openURL(`sms:${phone}${sep}body=${encodeURIComponent(message)}`));
     return L(`Abriendo mensajes para ${phone} con el texto listo… envíalo tú cuando quieras.`, `Opening messages for ${phone} with the text ready… send it yourself whenever you want.`, `Abrindo mensagens para ${phone} com o texto pronto… envie você quando quiser.`);
   } catch {
     return L("No pude abrir la app de mensajes.", "I couldn't open the messages app.", "Não consegui abrir o app de mensagens.");
@@ -1230,16 +1230,10 @@ const MAX_PICKED_FILE_BYTES = 200 * 1024;
 
 const readPickedFileHandler: ToolHandler = async () => {
   try {
-    const DocumentPicker = await import("expo-document-picker");
     // TOOLS-AUDIT 2026-10-11: el selector del sistema es otra actividad →
     // NIDO pasa a "background" y el gate bloqueaba al volver (el archivo
     // elegido se perdía detrás de "NIDO locked"). Mismo guard que permisos.
-    const picked = await withPermissionRequest(() =>
-      DocumentPicker.getDocumentAsync({
-        type: "*/*",
-        copyToCacheDirectory: true,
-      }),
-    );
+    const picked = await pickFiles({ type: "*/*", copyToCacheDirectory: true });
     if (picked.canceled || !picked.assets?.length) {
       return L("No elegiste ningún archivo.", "You didn't choose any file.", "Você não escolheu nenhum arquivo.");
     }

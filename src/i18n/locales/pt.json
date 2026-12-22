@@ -59,7 +59,7 @@
     "kind": {
       "llm": "LLM",
       "embedding": "Embedding",
-      "corpus": "Corpus",
+      "corpus": "Conhecimento",
       "speech": "Voz",
       "vision": "Visão",
       "projector": "Projetor",
@@ -82,7 +82,7 @@
     "verifyingAsset": "Verificando",
     "eta": "Tempo restante: {{eta}}",
     "retryDownload": "Tentar baixar de novo",
-    "downloadAsset": "Baixar recurso",
+    "downloadAsset": "Baixar",
     "loadingModel": "Carregando modelo…",
     "selectUse": "Selecionar e Usar",
     "indexedNote": "Na sua base de conhecimento",
@@ -224,7 +224,6 @@
   },
   "setupWizard": {
     "calculating": "Calculando…",
-    "estimating": "Estimando…",
     "steps": {
       "device": "Dispositivo",
       "model": "Modelo",
@@ -257,7 +256,7 @@
       "modelTitle": "Escolha seu modelo",
       "modelSubtitle": "O modelo inicial é escolhido conforme a RAM do seu telefone. Você pode mudar depois em Ajustes.",
       "modelRecommendedForDevice": "Recomendado para este dispositivo",
-      "modelRam": "precisa de ~{{ram}} GB de RAM",
+      "modelRam": "precisa de cerca de {{ram}} de RAM",
       "tierName": {
         "minimum": "Mínimo",
         "standard": "Padrão",
@@ -270,8 +269,9 @@
       "subtitle": "Baixando o que seu assistente precisa. O NIDO só usa a internet quando você pedir.",
       "downloading": "Baixando… {{done}} de {{total}}",
       "timeLeft": "Cerca de {{time}} restantes",
+      "timeUnknown": "Calculando quanto falta…",
       "keepOpen": "Você pode deixar o app aberto; ele continuará.",
-      "assetCounter": "Modelo {{current}} de {{total}}",
+      "assetCounter": "Arquivo {{current}} de {{total}}",
       "errorTitle": "A transferência foi interrompida.",
       "errorText": "Verifique sua conexão e tente novamente. Nada foi instalado ainda.",
       "tryAgain": "Tentar novamente",
@@ -334,15 +334,13 @@
       "unsupported": "“{{name}}” é um tipo de arquivo que o NIDO não consegue importar: arquivos compactados e documentos do Office não podem ser lidos como texto."
     },
     "hint": "Importe suas próprias notas em .txt, .md, .csv, .json ou .pdf, ou imagens de texto impresso, indexadas apenas neste aparelho, nunca enviadas a lugar nenhum. As páginas digitalizadas dos PDFs e as imagens são lidas com reconhecimento de texto (OCR) no próprio aparelho, e PDFs protegidos por senha não são aceitos.",
-    "nameRequiredTitle": "Nome obrigatório",
-    "nameRequiredMessage": "Dê um nome a esta coleção antes de importar.",
     "importFailedTitle": "Falha na importação",
     "exportFailedTitle": "Falha na exportação",
     "removeConfirmTitle": "Remover esta coleção?",
     "removeConfirmMessage_one": "Isso exclui \"{{name}}\" ({{count}} trecho) da sua base de conhecimento local. Isso não pode ser desfeito. Exporte antes se quiser guardar uma cópia.",
     "removeConfirmMessage_other": "Isso exclui \"{{name}}\" ({{count}} trechos) da sua base de conhecimento local. Isso não pode ser desfeito. Exporte antes se quiser guardar uma cópia.",
-    "namePlaceholder": "Nome da coleção (ex.: especificações do projeto)",
-    "pickButton": "Selecionar Arquivos e Importar",
+    "namePlaceholder": "Nome para estes documentos (opcional)",
+    "pickButton": "Escolher arquivos",
     "stageReading": "Lendo arquivos…",
     "stageOcr": "Reconhecendo o texto (OCR)…",
     "stageChunking": "Dividindo em trechos…",
@@ -375,8 +373,7 @@
     "exportButton": "Exportar / Compartilhar",
     "exporting": "Exportando…",
     "emptyTitle": "Sua biblioteca está vazia",
-    "emptyDescription": "Adicione seus documentos e o Nido poderá pesquisá-los sem conexão. Tudo fica no seu dispositivo.",
-    "emptyAction": "Adicionar documentos",
+    "emptyDescription": "Adicione seus documentos e o NIDO poderá pesquisá-los sem conexão. Tudo fica no seu dispositivo.",
     "importFailedBody": "Não foi possível importar o documento. Verifique se o arquivo é válido e tente de novo.",
     "exportFailedBody": "Não foi possível exportar o documento."
   },
@@ -641,6 +638,7 @@
       "defaultQuestion": "O que aparece nesta foto?",
       "marker": "[Foto]",
       "noModelTitle": "Falta o modelo de fotos",
+      "openModels": "Ver modelos de fotos",
       "noModel": "Para perguntar sobre uma foto, baixe primeiro um modelo de fotos em Ajustes → Modelos → «Perguntar sobre fotos». Funciona sem internet.",
       "busy": "O modelo está ocupado com outra resposta. Aguarde até terminar e pergunte sobre a foto de novo.",
       "failed": "Não consegui olhar a foto: {{reason}}",
@@ -2564,7 +2562,19 @@
     "noGuides": "Este pacote não tem guias legíveis.",
     "readError": "Não foi possível abrir este guia. O pacote pode ter sido removido ou atualizado.",
     "truncated": "Este texto é muito longo e é mostrado encurtado na tela. O guia continua guardado inteiro no pacote.",
-    "back": "Voltar"
+    "back": "Voltar",
+    "also": {
+      "es_one": "Também em espanhol, {{count}} guia",
+      "es_other": "Também em espanhol, {{count}} guias",
+      "en_one": "Também em inglês, {{count}} guia",
+      "en_other": "Também em inglês, {{count}} guias",
+      "pt_one": "Também em português, {{count}} guia",
+      "pt_other": "Também em português, {{count}} guias"
+    },
+    "packs": {
+      "nido-esencial": "Primeiros socorros, saúde e desastres",
+      "nido-local": "Emergências em cada país"
+    }
   },
   "sourceReader": {
     "title": "Fonte",
@@ -2638,8 +2648,8 @@
     "lfm2-vl-450m-q4_0": "Responde a perguntas sobre uma foto em celulares pequenos, em espanhol e inglês.",
     "lfm2-vl-450m-mmproj-q8_0": "Os olhos do modelo pequeno de fotos: baixe junto com esse modelo para que ele possa ver as suas fotos.",
     "gemma-4-e4b-it-mmproj": "Trabalha junto com o modelo Gemma para que ele possa responder a perguntas sobre fotos em espanhol, inglês e português.",
-    "corpus-standard": "Mais 1.000 temas tirados da Wikipédia para a busca local. ~600 KB.",
-    "corpus-full": "Mais 4.000 temas tirados da Wikipédia para a busca local. ~2,6 MB.",
+    "corpus-standard": "Mais 1.000 temas tirados da Wikipédia, para responder sem internet.",
+    "corpus-full": "Mais 4.000 temas tirados da Wikipédia, para responder sem internet.",
     "wiki-vital5": "As introduções dos ~50.000 Artigos Vitais da Wikipédia (nível 5), para buscar sem conexão. ~164 MB.",
     "wiki-vital5-e5": "As introduções dos ~50.000 Artigos Vitais da Wikipédia, para buscar sem conexão em espanhol, português e inglês. ~164 MB.",
     "nido-esencial": "174 guias sem conexão (58 em cada idioma: espanhol, inglês e português) de primeiros socorros, saúde em casa, desastres e sobrevivência. ~1,23 MB.",

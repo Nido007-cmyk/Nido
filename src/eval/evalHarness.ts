@@ -16,7 +16,7 @@
  * runs show up in the Execution Telemetry screen like any other message.
  */
 import * as FileSystem from "expo-file-system/legacy";
-import * as Sharing from "expo-sharing";
+import { canShareFiles, shareFile } from "../utils/systemDialogs";
 import { getBatteryStatus, getMemoryInfo, getThermalStatus } from "ram-monitor";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { executeRoutingPlan, ExecutableModel, PipelineCallbacks, PipelineResult } from "../routing/executor";
@@ -261,8 +261,8 @@ export async function exportEvalResults(run: Pick<EvaluationRun, "runId" | "rows
   const content = format === "jsonl" ? evalRowsToJsonl(run.rows) : evalRowsToCsv(run.rows);
   const path = `${FileSystem.cacheDirectory}${run.runId}.${format}`;
   await FileSystem.writeAsStringAsync(path, content);
-  if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing isn't available on this device");
-  await Sharing.shareAsync(path, {
+  if (!(await canShareFiles())) throw new Error("Sharing isn't available on this device");
+  await shareFile(path, {
     mimeType: format === "jsonl" ? "application/x-ndjson" : "text/csv",
     dialogTitle: "Export evaluation results",
   });

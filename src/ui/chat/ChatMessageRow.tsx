@@ -37,6 +37,7 @@ import type { ChatScreenStyles } from "../ChatScreen.styles";
 import { crashReportOnce } from "./chatScreenModel";
 import type { Message } from "./chatScreenModel";
 import type { useTranslation } from "react-i18next";
+import { openAndExpectReturn } from "../../utils/systemDialogs";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
@@ -208,7 +209,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               onPress={() => {
                 impact(ImpactFeedbackStyle.Medium);
                 // Abre el marcador con el número escrito; la llamada la hace la persona.
-                void Linking.openURL(c.tel).catch(() => {});
+                void openAndExpectReturn(() => Linking.openURL(c.tel)).catch(() => {});
               }}
               style={[
                 styles.callBtn,

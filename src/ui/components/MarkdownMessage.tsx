@@ -5,7 +5,7 @@
  */
 
 import React from "react";
-import { View, Text, StyleSheet, Share } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { Pressable } from "./Pressable";
 import { useTranslation } from "react-i18next";
 import { NidoIcon } from "./icons/NidoIcon";
@@ -14,6 +14,7 @@ import { useTheme } from "../theme";
 import { kitColors } from "../kit/colors";
 import { spacing, radii } from "../theme/spacing";
 import type { VerbatimSpan } from "../../rag/provenance";
+import { shareText } from "../../utils/systemDialogs";
 
 interface Props {
   content: string;
@@ -93,7 +94,7 @@ function CodeBlockView({
   const handleShare = async () => {
     try {
       impact(ImpactFeedbackStyle.Light);
-      await Share.share({ message: code });
+      await shareText(code);
     } catch {
       // La hoja no se pudo abrir: no hay nada que deshacer.
     }

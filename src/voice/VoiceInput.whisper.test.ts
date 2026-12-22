@@ -33,6 +33,7 @@ const nativeFake = vi.hoisted(() => {
     },
   };
 });
+vi.mock("./micPermission", () => ({ ensureMicPermission: async () => "granted" }));
 vi.mock("expo-modules-core", () => ({ requireOptionalNativeModule: () => nativeFake }));
 const env = vi.hoisted(() => ({
   modelSize: 147951465 as number | null,

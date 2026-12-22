@@ -21,12 +21,13 @@
 /** Ventana de gracia tras resolverse la solicitud (ms). */
 export const PERMISSION_FLOW_GRACE_MS = 5_000;
 
-let inFlight = false;
+/** Cuántos hay abiertos: dos a la vez no se pisan (antes, al cerrarse uno, el otro se daba por acabado). */
+let inFlight = 0;
 let lastEndedAt = 0;
 
 /** True mientras el diálogo de permiso del sistema puede estar visible. */
 export function isPermissionRequestInFlight(): boolean {
-  return inFlight;
+  return inFlight > 0;
 }
 
 /**
@@ -38,7 +39,7 @@ export function isPermissionRequestInFlight(): boolean {
  * seguridad es mínimo.
  */
 export function isPermissionFlowActive(): boolean {
-  if (inFlight) return true;
+  if (inFlight > 0) return true;
   return Date.now() - lastEndedAt < PERMISSION_FLOW_GRACE_MS;
 }
 
@@ -47,11 +48,11 @@ export function isPermissionFlowActive(): boolean {
  * incluso si `fn` lanza.
  */
 export async function withPermissionRequest<T>(fn: () => Promise<T>): Promise<T> {
-  inFlight = true;
+  inFlight++;
   try {
     return await fn();
   } finally {
-    inFlight = false;
+    inFlight--;
     lastEndedAt = Date.now();
   }
 }
@@ -72,6 +73,6 @@ export function permissionAwayExpired(awayAt: number, now: number): boolean {
 
 /** Solo para tests: restablece el estado del módulo. */
 export function __resetPermissionGuardForTests(): void {
-  inFlight = false;
+  inFlight = 0;
   lastEndedAt = 0;
 }

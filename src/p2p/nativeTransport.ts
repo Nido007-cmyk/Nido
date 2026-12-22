@@ -88,6 +88,7 @@ import { encodeBase64, decodeBase64 } from "./base64";
 import { inboundQuota } from "./inboundQuota";
 import { networkAudit } from "../privacy/networkAudit";
 import { withPermissionRequest } from "./permissionGuard";
+import { openAndExpectReturn } from "../utils/systemDialogs";
 
 /** Subconjunto estructural de los bindings de `nido-p2p` (sin expo en tests). */
 export interface NidoP2PBindings {
@@ -1112,7 +1113,8 @@ export class NidoBluetoothTransport implements P2PTransport {
       this.info(
         "Ojo: durante 2 minutos tu teléfono será visible por Bluetooth con su nombre real para cualquier aparato cercano.",
       );
-      await b.requestDiscoverable().catch(() => {});
+      const ask = b.requestDiscoverable.bind(b);
+      await openAndExpectReturn(ask).catch(() => {});
     }
   }
 

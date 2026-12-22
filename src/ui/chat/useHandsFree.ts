@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, PermissionsAndroid, Platform } from "react-native";
+import { AppState } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import {
   startHandsFree,
@@ -22,6 +22,7 @@ import {
 } from "../../voice/handsFree";
 import { cancelListening, startListening } from "../../voice/VoiceInput";
 import { speakAloud, speakGeneration, stopSpeaking, whenSpeechIdle } from "../../voice/tts";
+import { ensureMicPermission } from "../../voice/micPermission";
 
 export const HANDS_FREE_KEEP_AWAKE_TAG = "nido-hands-free";
 
@@ -39,31 +40,6 @@ export async function makeRoomForListening(): Promise<void> {
   if (!asset || whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) return;
   const { kokoroEngine } = await import("../../voice/kokoro/engine");
   await kokoroEngine.unload();
-}
-
-/**
- * Pasada como usuario (2026-12-16): el permiso de micrófono se pide ANTES
- * de abrir la conversación. El diálogo del permiso es otra actividad de
- * Android y React Native la cuenta como segundo plano (AppState
- * «background»), así que pedirlo con la conversación ya abierta la
- * cerraba en el acto la primera vez que alguien la usaba. Fuera de
- * Android no hay nada que pedir aquí: el dictado lo resuelve.
- */
-/** V-8: «never» es el never_ask_again de Android: el diálogo ya no sale y solo los Ajustes lo arreglan. */
-export type MicPermission = "granted" | "denied" | "never";
-
-export async function ensureMicPermission(): Promise<MicPermission> {
-  if (Platform.OS !== "android") return "granted";
-  const MIC = PermissionsAndroid.PERMISSIONS.RECORD_AUDIO;
-  try {
-    if (await PermissionsAndroid.check(MIC)) return "granted";
-    const r = await PermissionsAndroid.request(MIC);
-    if (r === PermissionsAndroid.RESULTS.GRANTED) return "granted";
-    return r === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN ? "never" : "denied";
-  } catch (e) {
-    console.warn(`[hands-free] no se pudo pedir el permiso de micrófono: ${e instanceof Error ? e.message : String(e)}`);
-    return "denied";
-  }
 }
 
 export interface UseHandsFreeOptions {
@@ -92,6 +68,10 @@ export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptio
   const start = useCallback(() => {
     if (sessionRef.current?.isActive() || starting.current) return;
     starting.current = true;
+    // Pasada como usuario (2026-12-16): el permiso de micrófono se pide ANTES
+    // de abrir la conversación. El diálogo es otra actividad de Android y
+    // cuenta como segundo plano: con la conversación ya abierta, la cerraba en
+    // el acto la primera vez que alguien la usaba.
     void ensureMicPermission()
       .then((result) => {
         if (result === "granted") begin();

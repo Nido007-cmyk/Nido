@@ -17,7 +17,7 @@
  */
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
 
 const holder = {
   collections: [] as any[],
@@ -30,6 +30,7 @@ const holder = {
 
 jest.mock("../services/documentImporter", () => ({
   pickDocuments: async () => holder.pickedFiles,
+  defaultCollectionName: (files: string[]) => `auto:${files[0]}`,
   importDocuments: async (...args: any[]) => {
     holder.importCalls.push(args);
     return holder.nextImportResult;
@@ -187,13 +188,30 @@ describe("C-06: «importar de todos modos» vive solo en el momento", () => {
     // La tarjeta está montada cuando su aviso sembrado se lee de la base.
     await view.findByText(/ya estaba en esta colección/);
     // La persona escribe el nombre y pulsa importar.
-    const input = view.getByPlaceholderText(/Nombre de la colección/);
+    const input = view.getByPlaceholderText(/Nombre para estos documentos/);
     await fireEvent.changeText(input, "Otra");
-    await fireEvent.press(await view.findByText("Elegir archivos e importar"));
+    await fireEvent.press(await view.findByText("Elegir archivos"));
     const anyway = await view.findByText("Importar de todos modos");
     await fireEvent.press(anyway);
     expect(holder.importCalls).toHaveLength(2);
     expect(holder.importCalls[1][3]).toEqual({ forceDuplicates: true });
+  });
+});
+
+describe("importar sin escribir un nombre (tablet emulada, 2026-12-21)", () => {
+  it("no para a la persona: abre el selector y usa el nombre del archivo; si escribe uno, manda el suyo", async () => {
+    holder.pickedFiles = [{ uri: "file:///nota.txt", name: "nota.txt", size: 10 }];
+    holder.nextImportResult = { ...COL, importWarnings: [] };
+    const before = holder.importCalls.length;
+    const view = await render(<PersonalDocumentsManager />);
+    await fireEvent.press(await view.findByText("Elegir archivos"));
+    await waitFor(() => expect(holder.importCalls).toHaveLength(before + 1));
+    expect(holder.importCalls[before][1]).toBe("auto:nota.txt");
+    await fireEvent.changeText(view.getByPlaceholderText(/Nombre para estos documentos/), "  Recibos ");
+    await fireEvent.press(await view.findByText("Elegir archivos"));
+    await waitFor(() => expect(holder.importCalls).toHaveLength(before + 2));
+    expect(holder.importCalls[before + 1][1]).toBe("Recibos");
+    await view.unmount();
   });
 });
 
@@ -212,9 +230,9 @@ describe("L-13 (gemela de R15 H-2): la expulsión se nombra en el momento", () =
       };
       holder.collections = [{ ...COL }, { ...COL, id: "c2", name: "Nueva" }];
       const view = await render(<PersonalDocumentsManager />);
-      const input = view.getByPlaceholderText(/Nombre de la colección/);
+      const input = view.getByPlaceholderText(/Nombre para estos documentos/);
       await fireEvent.changeText(input, "Nueva");
-      await fireEvent.press(await view.findByText("Elegir archivos e importar"));
+      await fireEvent.press(await view.findByText("Elegir archivos"));
       // La alerta del momento nombra la colección expulsada:
       // hoy el resultado de la expulsión se descarta y la
       // pantalla no dice nada.

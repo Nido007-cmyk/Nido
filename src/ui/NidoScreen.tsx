@@ -35,6 +35,7 @@ import { PacksTab } from "./PacksTab";
 import { RemoteTasksCard } from "./RemoteTasksCard";
 import { relayFlags } from "../p2p/relay/relayService";
 import { dismissBatteryHint, openBatterySettings, shouldShowBatteryHint } from "../p2p/batteryHint";
+import { openAndExpectReturn } from "../utils/systemDialogs";
 
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { getSharedNidoMessenger } from "../services/nidoMessenger";
@@ -1420,7 +1421,9 @@ export function NidoScreen({
               style={styles.batteryHintButton}
               onPress={() => {
                 impact(ImpactFeedbackStyle.Light);
-                if (!openBatterySettings()) setNotice(t("nido.batteryHintManual"));
+                openAndExpectReturn(() => {
+                  if (!openBatterySettings()) throw new Error("no battery settings screen");
+                }).catch(() => setNotice(t("nido.batteryHintManual")));
               }}
               accessibilityRole="button"
               accessibilityLabel={t("nido.batteryHintAllow")}

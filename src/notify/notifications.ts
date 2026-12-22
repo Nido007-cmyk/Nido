@@ -18,6 +18,7 @@
  */
 
 import * as Notifications from "nido-notify";
+import { withPermissionRequest } from "../p2p/permissionGuard";
 
 const REMINDER_PREFIX = "nido-reminder-";
 const BRIEFING_IDENTIFIER = "nido-daily-briefing";
@@ -98,7 +99,7 @@ export async function initNotifications(): Promise<boolean> {
     // Con la app abierta, el aviso se muestra igual que cerrada (banner,
     // lista y sonido, sin número en el icono): lo que respondía el
     // setNotificationHandler de expo lo hace ya el lado nativo.
-    const { status } = await Notifications.requestPermissionsAsync();
+    const { status } = await withPermissionRequest(() => Notifications.requestPermissionsAsync());
     if (status !== "granted") return false;
     await Notifications.setNotificationChannelAsync("nido-reminders", {
       name: notifyStrings().reminderChannel,

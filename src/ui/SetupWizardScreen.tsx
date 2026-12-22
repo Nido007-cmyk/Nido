@@ -45,7 +45,7 @@ import {
   totalManifestBytes,
 } from "../models/manifest";
 import { defaultLlmForRam, setupLlmChoices, preselectLlmId, contextSpecForModel } from "../models/defaultModel";
-import { estimateContextBytes, toGb } from "../inference/ramBudget";
+import { estimateContextBytes } from "../inference/ramBudget";
 import { getActiveModelId, setActiveModelId } from "../models/settings";
 import { ModelManager } from "../models/ModelManager";
 import {
@@ -66,7 +66,7 @@ import {
 import { countChunkVectors, resetEmbeddingsForModel } from "../rag/db";
 import { Button, fontFace, radius, space, useKit, type Kit } from "./kit";
 import { LanguageSelector } from "./components/LanguageSelector";
-import { displayLang, formatInt, type DisplayLang, formatDecimal, formatGiB } from "../utils/safeFormat";
+import { displayLang, formatInt, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
 import { errorReason } from "./userFacingError";
 import { useReadingGutter } from "./useReadingGutter";
 
@@ -94,6 +94,15 @@ interface Props {
 
 type WizardStep = 1 | 2 | 3 | 4;
 
+/**
+ * Hasta dónde había llegado. Salir de la app a mitad de la descarga pasa por la
+ * pantalla de bloqueo y vuelve a montar el asistente: enseñaba otra vez «Tu
+ * dispositivo», como si se hubiera perdido todo (tablet emulada, 2026-12-22).
+ * Solo en memoria: si el sistema cerró la app, seguir descargando se vuelve a
+ * preguntar, que puede ser otra red.
+ */
+let reached: { step: WizardStep; llmId: string | null; tier: SetupTier } | null = null;
+
 interface HardwareScan {
   totalRamBytes: number;
   freeStorageBytes: number;
@@ -106,16 +115,24 @@ const RAM_COMFORT_BYTES = 4 * 1024 * 1024 * 1024;
 /** Below 3 GB free the storage verdict turns cautious. */
 const STORAGE_COMFORT_BYTES = 3 * 1024 * 1024 * 1024;
 
-function formatGB(bytes: number, lang: DisplayLang): string {
-  return formatGiB(bytes, lang, 1);
+/** El tamaño de una descarga, en la unidad que toque: un paquete de 1,8 MiB decía «Unos 0 GiB». */
+function formatSize(bytes: number, lang: DisplayLang): string {
+  return formatBytes(bytes, lang);
 }
 
-function formatEta(seconds: number | undefined, estimatingLabel: string): string {
-  if (seconds == null || seconds <= 0 || !isFinite(seconds)) return estimatingLabel;
-  if (seconds < 60) return `${Math.ceil(seconds)}s`;
-  const m = Math.floor(seconds / 60);
-  const s = Math.ceil(seconds % 60);
-  return `${m}m ${s}s`;
+/** «Qwen2.5-1.5B-Instruct (Q4_K_M)» → «Qwen2.5 1.5B»: la variante y la cuantización se ven en Ajustes. */
+export function plainModelName(label: string): string {
+  return label.replace(/\s*\(.*$/, "").replace(/-Instruct$/, "").replace(/-/g, " ");
+}
+
+/** Lo que queda, o null si aún no se puede saber: «Unos Estimando… restantes» no es una frase. */
+function formatEta(seconds: number | undefined): string | null {
+  if (seconds == null || seconds <= 0 || !isFinite(seconds)) return null;
+  if (seconds < 60) return `${Math.ceil(seconds)} s`;
+  const total = Math.ceil(seconds);
+  const m = Math.floor(total / 60);
+  // Por encima de diez minutos los segundos son ruido.
+  return m >= 10 ? `${m} min` : `${m} min ${total % 60} s`;
 }
 
 /** Seconds left at the pace since the screen started watching, or undefined while too early to tell. */
@@ -284,14 +301,25 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   const kit = useKit();
   const { t, i18n } = useTranslation();
   const lang = displayLang(i18n.language);
+  const timeLeft = (seconds: number | undefined): string => {
+    const time = formatEta(seconds);
+    return time ? t("setupWizard.step3.timeLeft", { time }) : t("setupWizard.step3.timeUnknown");
+  };
   // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
   const readingGutter = useReadingGutter();
-  const [step, setStep] = useState<WizardStep>(1);
-  const [selectedTier, setSelectedTier] = useState<SetupTier>("standard");
+  const [step, setStep] = useState<WizardStep>(reached?.step ?? 1);
+  const [selectedTier, setSelectedTier] = useState<SetupTier>(reached?.tier ?? "standard");
   // Model picker (2026-10-05): the user chooses which LLM to download in
   // step 2, preselected for their device's RAM. Persisted to settings on
   // download start so ChatScreen's resolveActiveModel honors the choice.
-  const [selectedLlmId, setSelectedLlmId] = useState<string | null>(null);
+  const [selectedLlmId, setSelectedLlmId] = useState<string | null>(reached?.llmId ?? null);
+  useEffect(() => {
+    reached = { step, llmId: selectedLlmId, tier: selectedTier };
+  }, [step, selectedLlmId, selectedTier]);
+  const finish = () => {
+    reached = null;
+    onReady();
+  };
   const [presence, setPresence] = useState<Record<string, boolean>>({});
   const [hardware, setHardware] = useState<HardwareScan>({
     totalRamBytes: 0,
@@ -353,10 +381,6 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
     return presMap;
   }, []);
 
-  useEffect(() => {
-    refreshPresence();
-  }, [refreshPresence]);
-
   // Search model (0.2.0, docs/design/BUSQUEDA_MULTILINGUE.md): multilingual
   // for Spanish/Portuguese, but only on a fresh knowledge base. A wizard
   // re-run over existing data keeps whatever model is in use; switching
@@ -405,6 +429,13 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   ];
 
   const allAssetsPresent = tierAssets.every((m) => presence[m.id]);
+
+  // Una descarga que empezó antes de volver a montar esta pantalla también avisa
+  // al terminar: quien la lanzó (`handleStartDownloads`) ya no está.
+  const running = tierAssets.filter((m) => getDownloadState(m.id)?.downloading).map((m) => m.id).join();
+  useEffect(() => {
+    void refreshPresence();
+  }, [running, refreshPresence]);
 
   const handleStartDownloads = useCallback(async () => {
     impact(ImpactFeedbackStyle.Medium);
@@ -607,7 +638,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             <Text style={[styles.cardHead]}>{t("setupWizard.step1.memoryTitle")}</Text>
             {hardware.scanned ? (
               <Text style={[styles.cardSub, styles.tabular]}>
-                {t("setupWizard.step1.totalOf", { total: formatGB(hardware.totalRamBytes, lang) })}
+                {t("setupWizard.step1.totalOf", { total: formatSize(hardware.totalRamBytes, lang) })}
               </Text>
             ) : (
               <ActivityIndicator size="small" color={kit.c.accent} style={styles.inlineSpinner} />
@@ -635,7 +666,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             <Text style={[styles.cardHead]}>{t("setupWizard.step1.storageTitle")}</Text>
             {hardware.scanned ? (
               <Text style={[styles.cardSub, styles.tabular]}>
-                {t("setupWizard.step1.freeOf", { free: formatGB(hardware.freeStorageBytes, lang) })}
+                {t("setupWizard.step1.freeOf", { free: formatSize(hardware.freeStorageBytes, lang) })}
               </Text>
             ) : (
               <ActivityIndicator size="small" color={kit.c.accent} style={styles.inlineSpinner} />
@@ -706,7 +737,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
         {setupLlmChoices().map((m) => {
           const isSelected = setupLlm.id === m.id;
           const isRecommended = recommendedId !== null && recommendedId === m.id;
-          const ramNeeded = toGb(estimateContextBytes(contextSpecForModel(m, hardware.totalRamBytes)).totalBytes);
+          const ramNeeded = formatSize(estimateContextBytes(contextSpecForModel(m, hardware.totalRamBytes)).totalBytes, lang);
           return (
             <Pressable
               key={m.id}
@@ -720,7 +751,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             >
               <View style={styles.tierHeader}>
                 <View style={styles.tierTitleRow}>
-                  <Text style={[styles.tierName]}>{m.label}</Text>
+                  <Text style={[styles.tierName]}>{plainModelName(m.label)}</Text>
                   {isRecommended && (
                     <View style={styles.recommendedPill}>
                       <Text style={[styles.recommendedText]}>
@@ -735,7 +766,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
               </View>
               <Text style={[styles.tierDesc]}>{catalogDescription(t, m)}</Text>
               <Text style={[styles.tierSize, styles.tabular]}>
-                {t("setupWizard.step2.downloadSize", { size: formatGB(m.sizeBytes, lang) })}
+                {t("setupWizard.step2.downloadSize", { size: formatSize(m.sizeBytes, lang) })}
                 {" · "}
                 {t("setupWizard.step2.modelRam", { ram: ramNeeded })}
               </Text>
@@ -746,7 +777,10 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
     );
   };
 
+  // La lista no cabe en ninguna pantalla: los botones van fuera de ella, para
+  // que «Empezar la descarga» se vea siempre (en una tablet quedaba debajo).
   const renderStep2 = () => (
+    <View style={styles.stepFill}>
     <ScrollView contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false}>
       <Text style={[styles.h1]}>{t("setupWizard.step2.title")}</Text>
       <Text style={[styles.lead]}>{t("setupWizard.step2.subtitle")}</Text>
@@ -785,7 +819,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             {tierDownloadBytes(tier.corpusPackIds ?? []) > 0 && (
               <Text style={[styles.tierSize, styles.tabular]}>
                 {t("setupWizard.step2.downloadSize", {
-                  size: formatGB(tierDownloadBytes(tier.corpusPackIds ?? []), lang),
+                  size: formatSize(tierDownloadBytes(tier.corpusPackIds ?? []), lang),
                 })}
               </Text>
             )}
@@ -793,6 +827,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
         );
       })}
 
+    </ScrollView>
       <View style={styles.footerRow}>
         <Button label={t("setupWizard.step2.back")} onPress={() => setStep(1)} variant="tertiary" />
         <Button
@@ -802,7 +837,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           style={styles.footerRowPrimary}
         />
       </View>
-    </ScrollView>
+    </View>
   );
 
   const renderStep3 = () => (
@@ -816,15 +851,14 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
           <View style={styles.progressGap} />
           <Text style={[styles.statusLine, styles.tabular]}>
             {t("setupWizard.step3.downloading", {
-              done: formatGB(totalBytesWritten, lang),
-              total: formatGB(totalBytesExpected, lang),
+              // Dos decimales: con uno, el final decía «1 GiB de 1 GiB» un buen rato.
+              done: formatBytes(totalBytesWritten, lang, 2),
+              total: formatBytes(totalBytesExpected, lang, 2),
             })}
           </Text>
           <Text style={[styles.statusSub, styles.tabular]}>
             {isAnyDownloading
-              ? `${t("setupWizard.step3.timeLeft", {
-                  time: formatEta(maxEta, t("setupWizard.estimating")),
-                })} · ${t("setupWizard.step3.assetCounter", {
+              ? `${timeLeft(maxEta)} · ${t("setupWizard.step3.assetCounter", {
                   current: Math.min(completedCount + 1, tierAssets.length),
                   total: tierAssets.length,
                 })}`
@@ -925,7 +959,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
               label={t("setupWizard.step4.startChatting")}
               onPress={() => {
                 notification(NotificationFeedbackType.Success);
-                onReady();
+                finish();
               }}
               icon="chat"
               fullWidth
@@ -959,7 +993,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
               label={t("setupWizard.step4.continueAnyway")}
               onPress={() => {
                 notification(NotificationFeedbackType.Success);
-                onReady();
+                finish();
               }}
               variant="tertiary"
             />
@@ -988,9 +1022,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
             />
             {seedProgress && seedProgress.total > 0 && (
               <Text style={[styles.statusSub, styles.tabular]}>
-                {t("setupWizard.step3.timeLeft", {
-                  time: formatEta(seedEtaSeconds(seedProgress, seedStart.current), t("setupWizard.estimating")),
-                })}
+                {timeLeft(seedEtaSeconds(seedProgress, seedStart.current))}
               </Text>
             )}
           </View>
@@ -1039,6 +1071,9 @@ function makeStyles(kit: Kit) {
   const strong = { ...kit.text("bodyLg"), ...fontFace("sans", 700) };
   return StyleSheet.create({
     root: {
+      flex: 1,
+    },
+    stepFill: {
       flex: 1,
     },
     stepContent: {
@@ -1256,7 +1291,10 @@ function makeStyles(kit: Kit) {
       flexDirection: "row",
       alignItems: "center",
       gap: space[2],
-      marginTop: space[2],
+      paddingHorizontal: space[5],
+      paddingVertical: space[3],
+      borderTopWidth: 1,
+      borderTopColor: c.borderDefault,
     },
     footerRowPrimary: {
       flex: 1,

@@ -31,6 +31,7 @@ import { copySecret } from "../utils/secretClipboard";
 import { useSecureScreen } from "./useSecureScreen";
 import { b64Decode, b64Encode } from "../security/age";
 import { scaledFont } from "./theme/scaledFont";
+import { canShareFiles, pickFiles, pickFolder, shareFile } from "../utils/systemDialogs";
 
 /** expo-file-system wants padded base64; age.ts writes it unpadded. */
 const padded = (b64: string) => b64 + "=".repeat((4 - (b64.length % 4)) % 4);
@@ -143,12 +144,11 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
   const handleShare = async () => {
     if (!exported) return;
     try {
-      const Sharing = await import("expo-sharing");
-      if (!(await Sharing.isAvailableAsync())) {
+      if (!(await canShareFiles())) {
         Alert.alert(t("memoryExport.errorTitle"), t("backup.sharingUnavailable"));
         return;
       }
-      await Sharing.shareAsync(exported.uri, { mimeType: "application/octet-stream", dialogTitle: exported.name });
+      await shareFile(exported.uri, { mimeType: "application/octet-stream", dialogTitle: exported.name });
     } catch {
       Alert.alert(t("memoryExport.errorTitle"), t("memoryExport.shareFailed"));
     }
@@ -158,7 +158,7 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
     if (!exported) return;
     try {
       const FS = await import("expo-file-system/legacy");
-      const perms = await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();
+      const perms = await pickFolder();
       if (!perms.granted) return;
       const dest = await FS.StorageAccessFramework.createFileAsync(perms.directoryUri, exported.name, "application/octet-stream");
       const content = await FS.readAsStringAsync(exported.uri, { encoding: FS.EncodingType.Base64 });
@@ -173,8 +173,7 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
     if (busy) return;
     let pickedUri: string | null = null;
     try {
-      const DocumentPicker = await import("expo-document-picker");
-      const picked = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
+      const picked = await pickFiles({ type: "*/*", copyToCacheDirectory: true });
       if (picked.canceled) return;
       const FS = await import("expo-file-system/legacy");
       const uri = picked.assets[0].uri;

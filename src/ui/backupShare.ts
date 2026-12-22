@@ -18,7 +18,7 @@
  * sistema cuyo texto no se puede copiar.
  */
 
-import * as Sharing from "expo-sharing";
+import { canShareFiles, pickFolder, shareFile } from "../utils/systemDialogs";
 import * as FS from "expo-file-system/legacy";
 import { createBackup, exportDatabaseKey, validateBackup, writePortableBundle } from "../security/backup";
 import { BackupError } from "../security/backupErrors";
@@ -150,7 +150,7 @@ export async function saveBackupToFolder(sourcePath: string): Promise<string[] |
   // F6-2: validar ANTES de pedir la carpeta y de copiar nada; la
   // fecha de bóveda de abajo solo se registra tras esta validación.
   await assertBackupValid(sourcePath);
-  const perms = await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();
+  const perms = await pickFolder();
   if (!perms.granted) return null;
   // N-02 (2026-12-21): se guarda UN fichero, el respaldo portable, con
   // la base, su ficha y los documentos dentro. Antes se copiaban tres
@@ -191,13 +191,13 @@ export async function saveBackupToFolder(sourcePath: string): Promise<string[] |
 export async function shareBackupFile(path: string): Promise<void> {
   // F6-2: el bundle portable solo se crea sobre un respaldo válido.
   await assertBackupValid(path);
-  const available = await Sharing.isAvailableAsync();
+  const available = await canShareFiles();
   if (!available) {
     throw new Error("sharing-unavailable");
   }
   const { createPortableBundle } = await import("../security/backup");
   const bundleUri = await createPortableBundle(path);
-  await Sharing.shareAsync(bundleUri);
+  await shareFile(bundleUri);
 }
 
 

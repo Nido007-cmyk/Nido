@@ -85,6 +85,7 @@ import { matchesSearch } from "./navigation/search";
 import { useSecureScreen } from "./useSecureScreen";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
+import { pickFiles } from "../utils/systemDialogs";
 
 const modelManager = new ModelManager();
 const LLM_EMBEDDING_KINDS: AssetKind[] = ["llm", "embedding"];
@@ -132,6 +133,8 @@ type OptionalProps = {
   onOpenAbout?: () => void;
   /** 0.1.55: only the knowledge packs (the Library tab embeds them). */
   section?: "knowledge";
+  /** Abre Ajustes con esta búsqueda ya hecha: lleva directo a lo que falta. */
+  initialQuery?: string;
 };
 
 /**
@@ -224,8 +227,7 @@ export function ModelSetupScreen(props: Props) {
     // Auditoría 2026-12-15 (MS3): la copia del selector se borra al terminar.
     let pickedUri: string | null = null;
     try {
-      const DocumentPicker = await import("expo-document-picker");
-      const result = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
+      const result = await pickFiles({ type: "*/*", copyToCacheDirectory: true });
       if (result.canceled) return;
       const uri = result.assets[0].uri;
       pickedUri = uri;
@@ -270,7 +272,7 @@ export function ModelSetupScreen(props: Props) {
   };
   const [resetting, setResetting] = useState(false);
   // 0.1.55: buscador de Ajustes y la pantalla de clave/rotación (antes solo en Acerca de).
-  const [settingsQuery, setSettingsQuery] = useState("");
+  const [settingsQuery, setSettingsQuery] = useState(props.mode === "optional" ? (props.initialQuery ?? "") : "");
   const [showBackupScreen, setShowBackupScreen] = useState(false);
   const [, forceRender] = useState(0);
   const [hapticsEnabled, setHapticsEnabledState] = useState(true);
@@ -951,7 +953,7 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.models")}</Text>}
-        {match(t("modelSetupScreen.sections.models"), t("modelSetupScreen.installedModels"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), specDeviceOk ? t("settings.specTitle") : "") && (
+        {match(t("modelSetupScreen.sections.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), specDeviceOk ? t("settings.specTitle") : "") && (
           <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
             <View style={styles.hapticRow}>
               <View style={{ flex: 1 }}>
@@ -1343,8 +1345,7 @@ export function ModelSetupScreen(props: Props) {
                   style={[styles.wizardBtn, { marginTop: 8 }]}
                   onPress={async () => {
                     try {
-                      const DocumentPicker = await import("expo-document-picker");
-                      const result = await DocumentPicker.getDocumentAsync({
+                      const result = await pickFiles({
                         type: "*/*",
                         copyToCacheDirectory: true,
                       });

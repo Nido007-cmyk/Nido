@@ -47,6 +47,9 @@ const nativeFake = vi.hoisted(() => {
   };
 });
 
+// El permiso lo pide micPermission.ts, con su propia prueba.
+const mic = vi.hoisted(() => ({ result: "granted" as "granted" | "denied" | "never" }));
+vi.mock("./micPermission", () => ({ ensureMicPermission: async () => mic.result }));
 vi.mock("expo-modules-core", () => ({
   requireOptionalNativeModule: () => nativeFake,
 }));
@@ -111,6 +114,30 @@ describe("sweepDictationWavs desde el arranque (S15 × V-4)", () => {
     await expect(p).resolves.toBe("listo");
     await sweepDictationWavs({ skipWhileDictating: true });
     expect(fsState.deleted).toEqual(["file:///cache/dictation-777.wav"]);
+  });
+});
+
+describe("el permiso de micrófono se pide antes de escuchar (tablet emulada, 2026-12-21)", () => {
+  afterEach(() => {
+    mic.result = "granted";
+  });
+  for (const answer of ["denied", "never"] as const) {
+    it(`si la persona contesta «${answer}», avisa con el mismo código que la parte nativa y no abre el micrófono`, async () => {
+      mic.result = answer;
+      const events: VoiceEvent[] = [];
+      await expect(startListening((e) => events.push(e))).resolves.toBeNull();
+      expect(events).toEqual([{ type: "error", code: "E_PERMISSION_DENIED", message: "Microphone permission denied" }]);
+      expect(nativeFake.startListening).not.toHaveBeenCalled();
+    });
+  }
+
+  it("un no de antes no estorba al siguiente intento", async () => {
+    mic.result = "denied";
+    await startListening();
+    mic.result = "granted";
+    const { p } = await begin();
+    nativeFake.emit("onResults", { text: "ahora sí" });
+    await expect(p).resolves.toBe("ahora sí");
   });
 });
 

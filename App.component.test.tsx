@@ -16,8 +16,8 @@
 // flujo, cero llamadas a llamaEngine.load y embeddingEngine.load, y
 // ChatScreen (sustituido por un marcador) jamás se monta en esta ruta.
 import React from "react";
-import { AppState, ScrollView } from "react-native";
-import { render, screen, fireEvent, act } from "@testing-library/react-native";
+import { AppState, ScrollView, StyleSheet } from "react-native";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react-native";
 import App from "./App";
 import i18n from "./src/i18n";
 import en from "./src/i18n/locales/en.json";
@@ -39,6 +39,7 @@ const mockState = {
   /** Auditoría 2026-12-15 (MF11): la verificación completa de fondo; null = igual que modelsReady. */
   verifiedReady: null as Promise<boolean> | null,
   ensureUnlockedImpl: (async () => {}) as () => Promise<void>,
+  noGateAccepted: false,
   packs: [{ id: "pack-1", label: "Pack Semilla", format: "sqlite-pack" }] as Array<Record<string, unknown>>,
   guidesByPack: {
     "pack-1": [
@@ -221,6 +222,10 @@ jest.mock("./src/models/settings", () => ({
   // 0.1.95: la pestaña de Emergencia del asistente y el modelo de búsqueda activo.
   getEmergencyRegion: async () => null,
   setEmergencyRegion: async () => {},
+  getNoGateAccepted: async () => mockState.noGateAccepted,
+  setNoGateAccepted: async (v: boolean) => {
+    mockState.noGateAccepted = v;
+  },
   getActiveModelId: async () => null,
   setActiveModelId: async () => {},
 }));
@@ -299,6 +304,7 @@ jest.mock("./src/ui/theme/calm", () => ({
 }));
 jest.mock("./src/ui/components/icons/NidoIcon", () => ({ NidoIcon: () => null }));
 jest.mock("./src/rag/packs", () => ({
+  isCatalogPack: (id: string) => !id.startsWith("local-"),
   knowledgePacks: async () => mockState.packs,
   listPackGuides: async (packId: string) => mockState.guidesByPack[packId] ?? [],
   readPackGuide: async (packId: string, guideId: number) => mockState.docs[`${packId}:${guideId}`] ?? null,
@@ -663,6 +669,107 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
     spy.mockRestore();
     expect(await screen.findByTestId("setup-open-emergency")).toBeTruthy();
     expect(screen.queryByText(en.emergency.disclaimer)).toBeNull();
+  });
+
+  it("la capa empieza debajo de la hora y de la batería, y lo de detrás no se lee", async () => {
+    const safeArea = require("react-native-safe-area-context");
+    const real = safeArea.useSafeAreaInsets;
+    safeArea.useSafeAreaInsets = () => ({ top: 36, bottom: 24, left: 0, right: 0 });
+    await renderAppToWizard();
+    expect(screen.getByText("WIZARD-MARKER")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("setup-open-emergency"));
+    const close = await screen.findByTestId("setup-close-emergency");
+    const layer = StyleSheet.flatten(close.parent!.parent!.props.style);
+    expect(layer).toMatchObject({ position: "absolute", paddingTop: 36, paddingBottom: 24 });
+    // El asistente sigue montado (la descarga continúa), pero el lector de
+    // pantalla ya no lo recorre por detrás.
+    expect(screen.queryByText("WIZARD-MARKER")).toBeNull();
+    expect(screen.getByText("WIZARD-MARKER", { includeHiddenElements: true })).toBeTruthy();
+    safeArea.useSafeAreaInsets = real;
+  });
+
+  it("Atrás vuelve de la guía a la lista y de la lista al asistente, sin salir de la app", async () => {
+    const { BackHandler } = require("react-native");
+    const handlers: Array<() => boolean> = [];
+    const spy = jest.spyOn(BackHandler, "addEventListener").mockImplementation(((type: string, cb: () => boolean) => {
+      if (type === "hardwareBackPress") handlers.push(cb);
+      return { remove: () => handlers.splice(handlers.indexOf(cb), 1) };
+    }) as never);
+    const back = async () => {
+      let consumed = false;
+      await act(async () => {
+        consumed = handlers[handlers.length - 1]();
+      });
+      return consumed;
+    };
+    await renderAppToWizard();
+    await fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
+    await fireEvent.press(await screen.findByText("Guía corta de prueba"));
+    expect(await screen.findByText(/Texto breve/)).toBeTruthy();
+    expect(await back()).toBe(true);
+    expect(await screen.findByText("Guía larga de prueba")).toBeTruthy();
+    expect(await back()).toBe(true);
+    expect(await screen.findByText("WIZARD-MARKER")).toBeTruthy();
+    expect(handlers).toHaveLength(0);
+    spy.mockRestore();
+  });
+
+  it("con NIDO bloqueado, Emergencia se abre sin PIN: los números y las guías del catálogo, nunca lo importado", async () => {
+    mockState.modelsReady = true;
+    mockState.ensureUnlockedImpl = () => new Promise<void>(() => {}); // el PIN sigue sin ponerse
+    mockState.packs = [
+      { id: "pack-1", label: "Pack Semilla", format: "sqlite-pack" },
+      { id: "local-mio", label: "Pack importado", format: "sqlite-pack" },
+    ];
+    mockState.guidesByPack["local-mio"] = [
+      { id: 9, key: "mia", lang: "es", title: "Guía privada mía", category: "", region: "", sources: "", verified: "" },
+    ];
+    try {
+      await renderApp();
+      await fireEvent.press(await screen.findByTestId("lock-open-emergency", {}, { timeout: 8000 }));
+      expect(await screen.findByText(en.emergency.disclaimer)).toBeTruthy();
+      expect(screen.queryByTestId("emergency-describe-card")).toBeNull();
+      expect(screen.queryByText("CHAT-MARKER", { includeHiddenElements: true })).toBeNull();
+      await fireEvent.press(screen.getAllByText(en.emergency.guides.burns)[0]);
+      expect(await screen.findByText("Guía larga de prueba")).toBeTruthy();
+      expect(screen.queryByText("Guía privada mía")).toBeNull();
+      expectNoEngines();
+      // Al cerrar la biblioteca se vuelve a Emergencia, y al cerrar esta, al bloqueo.
+      await fireEvent.press(screen.getByLabelText(en.common.done));
+      expect(await screen.findByText(en.emergency.disclaimer)).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("setup-close-emergency"));
+      expect(await screen.findByText(en.lockScreen.title)).toBeTruthy();
+    } finally {
+      mockState.packs = [{ id: "pack-1", label: "Pack Semilla", format: "sqlite-pack" }];
+      delete mockState.guidesByPack["local-mio"];
+    }
+  });
+
+  it("en un teléfono sin PIN ni huella se avisa una vez, no en cada vuelta", async () => {
+    const { BiometricUnavailable } = require("./src/security/biometricGate");
+    mockState.modelsReady = true;
+    mockState.noGateAccepted = false;
+    mockState.ensureUnlockedImpl = async () => {
+      throw new BiometricUnavailable("sin PIN");
+    };
+    try {
+      const first = await render(<App />);
+      await fireEvent.press(await screen.findByText(en.lockScreen.continueWithoutGate, {}, { timeout: 8000 }));
+      expect(await screen.findByText("CHAT-MARKER")).toBeTruthy();
+      expect(mockState.noGateAccepted).toBe(true);
+      // Sale y vuelve: la puerta que no protege nada ya no se interpone.
+      await act(async () => { fireAppState("background"); await Promise.resolve(); });
+      await act(async () => { fireAppState("active"); await Promise.resolve(); });
+      expect(await screen.findByText("CHAT-MARKER")).toBeTruthy();
+      await first.unmount();
+      // Le pone PIN al teléfono: la puerta vuelve y la decisión se olvida.
+      mockState.ensureUnlockedImpl = async () => {};
+      await render(<App />);
+      expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+      await waitFor(() => expect(mockState.noGateAccepted).toBe(false));
+    } finally {
+      mockState.noGateAccepted = false;
+    }
   });
 
   it("con modelos listos, el chat no cambia: no hay entrada del asistente", async () => {
