@@ -131,7 +131,8 @@ jobs:
           mkdir -p "$W"
           # fetch URL SHA_ESPERADO FICHERO: deja GOT (huella) y DATE (fecha de los datos).
           fetch() {
-            curl -fsSL --retry 4 --retry-all-errors -o "$3" "$1"
+            # El servidor de los extractos se cae a ratos: se espera hasta veinte minutos.
+            curl -fsSL --retry 40 --retry-delay 30 --retry-max-time 1200 --retry-all-errors -o "$3" "$1"
             GOT="$(sha256sum "$3" | cut -d' ' -f1)"
             if [[ -n "$2" ]]; then echo "$2  $3" | sha256sum -c -; fi
             local ts
@@ -217,12 +218,15 @@ jobs:
         if: ${{ inputs.preflight == 'false' }}
         run: |
           set -euo pipefail
+          # Si la máquina se cierra por falta de memoria, el registro no lo dice: que quede apuntada.
+          (while sleep 120; do free -m | awk 'NR==2 {print "memoria: " $3 " MB en uso, " $7 " MB libres"}'; done) &
+          VIGILA=$!; trap 'kill "$VIGILA" 2>/dev/null || true' EXIT
           python3 scripts/build-map-pack.py \
             --input "$W/area.geojsonseq" --output "$W/map-$PACK_ID.mbtiles" \
             --bbox="$BBOX" --minzoom "$MINZOOM" --maxzoom "$MAXZOOM" \
             --name "$PACK_NAME" --osm-date "$OSM_DATE" \
             --source "OpenStreetMap, $OSM_SOURCE" \
-            --summary "$W/map-$PACK_ID.mbtiles.json" --quiet > /dev/null
+            --summary "$W/map-$PACK_ID.mbtiles.json" > /dev/null
           cat "$W/map-$PACK_ID.mbtiles.json"
 
       - name: License notice (ODbL)
