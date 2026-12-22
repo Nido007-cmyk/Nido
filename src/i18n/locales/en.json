@@ -2520,7 +2520,10 @@
     "fallbackBody": "Until there's a pack with your country's numbers, these come built into the app, checked against an official source. Choose your country.",
     "fallbackInstallFailed": "The emergency pack that comes with the app couldn't be installed. Here is the built-in backup list. If this keeps happening, reinstall the app or download NIDO Local from the Library.",
     "callNumber": "Call {{number}}",
-    "callFailed": "The dialer couldn't be opened. Dial {{number}} yourself."
+    "callFailed": "The dialer couldn't be opened. Dial {{number}} yourself.",
+    "searchCountry": "Search for a country",
+    "phoneCountry": "This phone’s country",
+    "noCountry": "Not in the list."
   },
   "library": {
     "title": "Library",

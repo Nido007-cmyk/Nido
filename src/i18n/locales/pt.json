@@ -2520,7 +2520,10 @@
     "fallbackBody": "Enquanto não houver um pacote com os números do seu país, estes vêm dentro do app, verificados em uma fonte oficial. Escolha seu país.",
     "fallbackInstallFailed": "Não foi possível instalar o pacote de emergência que vem com o app. Mostramos a lista fixa de reserva. Se o problema continuar, reinstale o app ou baixe o NIDO Local na Biblioteca.",
     "callNumber": "Ligar para {{number}}",
-    "callFailed": "Não foi possível abrir o discador. Disque {{number}} manualmente."
+    "callFailed": "Não foi possível abrir o discador. Disque {{number}} manualmente.",
+    "searchCountry": "Buscar um país",
+    "phoneCountry": "O deste telefone",
+    "noCountry": "Não está na lista."
   },
   "library": {
     "title": "Biblioteca",

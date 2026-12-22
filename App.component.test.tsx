@@ -223,6 +223,7 @@ jest.mock("./src/models/settings", () => ({
   setLanguageId: async () => {},
   // 0.1.95: la pestaña de Emergencia del asistente y el modelo de búsqueda activo.
   getEmergencyRegion: async () => null,
+  deviceRegion: () => null,
   setEmergencyRegion: async () => {},
   getNoGateAccepted: async () => mockState.noGateAccepted,
   getGuideOnboardingDone: async () => mockState.onboardingDone,

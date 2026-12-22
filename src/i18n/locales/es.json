@@ -2520,7 +2520,10 @@
     "fallbackBody": "Mientras no haya un paquete con los números de tu país, estos vienen dentro de la app, comprobados en una fuente oficial. Elige tu país.",
     "fallbackInstallFailed": "No se pudo instalar el paquete de emergencias que trae la app. Te mostramos la lista fija de respaldo. Si el problema sigue, reinstala la app o descarga NIDO Local desde la Biblioteca.",
     "callNumber": "Llamar al {{number}}",
-    "callFailed": "No se pudo abrir el marcador. Marca {{number}} a mano."
+    "callFailed": "No se pudo abrir el marcador. Marca {{number}} a mano.",
+    "searchCountry": "Buscar un país",
+    "phoneCountry": "El de este teléfono",
+    "noCountry": "No está en la lista."
   },
   "library": {
     "title": "Biblioteca",
