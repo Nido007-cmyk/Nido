@@ -1,1 +1,24 @@
-{"id":"000000000000","dims":384,"models":{"ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514":"bge","802c868f57ccddd2e0c80645c3db1cb96a1aa50986a057cbaee2526f6e474cde":"e5"},"counts":{"es":2899,"en":2973,"pt":2891},"texts":{},"files":{}}
+{
+  "id": "7fbab9b5170f",
+  "dims": 384,
+  "models": {
+    "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514": "bge",
+    "802c868f57ccddd2e0c80645c3db1cb96a1aa50986a057cbaee2526f6e474cde": "e5"
+  },
+  "counts": {
+    "es": 3806,
+    "en": 3855,
+    "pt": 3717
+  },
+  "texts": {
+    "es": "861116f728ab698c6ee95fe07e3125496271e3353a8f37e5420e09721211132c",
+    "en": "567b357bddcd4ae2029850eed20ac0a81c28e963f7362e52642b7d7657bd542b",
+    "pt": "5b7a293bb535e49bff7b2fd7e0743bd3d7f897fc6fb6da5d1a707d911200c64d"
+  },
+  "files": {
+    "en.bge.i8": "af29092affd9056901f9b2e4c3baa231adc14b8c7a021ac5d6ff30d99f0ce1ed",
+    "en.e5.i8": "86568d20f16b92b7ce1bcf2fd0d5ce8f8c2b9b757da86ea26b766b44284a349d",
+    "es.e5.i8": "3671ad363ad29cbe023218cf575fe1d595bbea06332d09a68fd0c307a3179138",
+    "pt.e5.i8": "8689f790c46440c17ef1a7bd9a4564b34b78fc2aeaa74d5b6e15405797025d96"
+  }
+}
