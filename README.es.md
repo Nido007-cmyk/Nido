@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.156-alpha"><img alt="Versión: 0.1.156-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.156--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.157-alpha"><img alt="Versión: 0.1.157-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.157--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -198,6 +198,13 @@ ayudar a que siga.
   de todos los días. Comprobada con una lista de más de 13.000 frases en
   cada cambio. Además, descargas más seguras de los modelos grandes y
   restauraciones más seguras.
+- **Recordatorios que suenan, y un primer día sin tropiezos** (0.1.157):
+  los recordatorios no sonaban a su hora desde la 0.1.99; ahora sí, con
+  NIDO cerrado y después de reiniciar el teléfono. Las guías de primeros
+  auxilios que trae la app vuelven a instalarse, se empieza en minutos y
+  no en horas, el dictado escucha en el idioma de NIDO, y lo que escribes
+  ya no llega al registro del sistema de Android. El código de
+  emparejamiento hace poscuántica también la primera conexión.
 - **Se acabó el congelarse con los mapas, y un punto para encontrarse**
   (0.1.156): la 0.1.155 podía quedarse congelada varios minutos al
   agregar un mapa. Comprobar un fichero grande y calcular una ruta
@@ -519,7 +526,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.156-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.156-alpha).
+   [versión v0.1.157-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.157-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
