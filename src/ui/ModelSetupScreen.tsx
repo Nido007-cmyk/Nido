@@ -116,7 +116,6 @@ type Props =
 /** 0.1.55: Settings also opens Mi memoria, the execution telemetry and About. */
 type OptionalProps = {
   mode: "optional";
-  onClose: () => void;
   onRelaunchWizard?: () => void;
   onOpenGuide?: () => void;
   /** 0.1.86: abre el lector de guías desde Ajustes > Biblioteca. */
@@ -819,16 +818,6 @@ export function ModelSetupScreen(props: Props) {
             <Text style={styles.subtitle}>{t("modelSetupScreen.header.subtitle")}</Text>
           </View>
         </View>
-        <Pressable
-          style={[styles.closeBtn, activatingId !== null && { opacity: 0.4 }]}
-          onPress={(props as { onClose: () => void }).onClose}
-          disabled={activatingId !== null}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.done")}
-        >
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
       </View>
       <View style={styles.searchBox}>
         <NidoIcon name="search" size={16} color={colors.text.dim} />
@@ -927,18 +916,18 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {match(t("settingsMore.agentSection"), t("agentPermissions.toolsTitle"), t("agentPermissions.historyTitle"), t("skillsCard.title")) && (
-          <AccordionSection key={`102-${searchKey}`} defaultOpen={searching} icon="activity" title={t("settingsMore.agentSection")}>
+          <AccordionSection key={`102-${searchKey}`} defaultOpen={searching} icon="eye" title={t("settingsMore.agentSection")}>
             <AgentPermissionsCard />
             <SkillsCard />
           </AccordionSection>
         )}
         {match(t("scheduledTasks.title")) && (
-          <AccordionSection key={`103-${searchKey}`} defaultOpen={searching} icon="activity" title={t("scheduledTasks.title")}>
+          <AccordionSection key={`103-${searchKey}`} defaultOpen={searching} icon="clock" title={t("scheduledTasks.title")}>
             <ScheduledTasksCard />
           </AccordionSection>
         )}
         {match(t("settings.delegationTitle")) && (
-          <AccordionSection key={`3-${searchKey}`} defaultOpen={searching} icon="activity" title={t("settings.delegationTitle")}>
+          <AccordionSection key={`3-${searchKey}`} defaultOpen={searching} icon="flask" title={t("settings.delegationTitle")}>
             <View style={styles.hapticRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.hapticRowLabel}>{t("settings.delegationTitle")}</Text>
@@ -1244,7 +1233,7 @@ export function ModelSetupScreen(props: Props) {
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.backup")}</Text>}
         {match(t("backup.screenTitle"), t("backup.createButton"), t("backup.restoreButton"), t("backup.showKey"), t("backup.rotateKey")) && (
-          <AccordionSection key={`104-${searchKey}`} defaultOpen={searching} icon="security" title={t("backup.screenTitle")}>
+          <AccordionSection key={`104-${searchKey}`} defaultOpen={searching} icon="backup" title={t("backup.screenTitle")}>
             <View style={styles.recoveryContainer}>
               {/* BACKUP 2026-10-07: respaldo y restauración de la base cifrada. */}
               <View style={styles.recoveryCard}>
@@ -1432,7 +1421,7 @@ export function ModelSetupScreen(props: Props) {
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.diagnostics")}</Text>}
         {match(t("modelSetupScreen.sections.telemetry"), t("settingsMore.openTelemetry"), t("executionTelemetry.title")) && (
-          <AccordionSection key={`10-${searchKey}`} defaultOpen={searching} icon="activity" title={t("modelSetupScreen.sections.telemetry")}>
+          <AccordionSection key={`10-${searchKey}`} defaultOpen={searching} icon="telemetry" title={t("modelSetupScreen.sections.telemetry")}>
             {(props as OptionalProps).onOpenTelemetry && (
               <View style={styles.guideCard}>
               <Text style={styles.guideBody}>{t("settingsMore.openTelemetryDesc")}</Text>
@@ -1445,7 +1434,7 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {match(t("settingsMore.crashSection"), t("crashReport.title")) && (
-          <AccordionSection key={`105-${searchKey}`} defaultOpen={searching} icon="activity" title={t("settingsMore.crashSection")}>
+          <AccordionSection key={`105-${searchKey}`} defaultOpen={searching} icon="error" title={t("settingsMore.crashSection")}>
             <CrashReportCard />
           </AccordionSection>
         )}
@@ -1456,7 +1445,7 @@ export function ModelSetupScreen(props: Props) {
             match suma el nombre del grupo nuevo para seguir
             encontrándola también por él. */}
         {match(t("settingsMore.checkSection"), t("securityStatus.title"), t("networkLog.title"), t("settingsGroups.diagnostics")) && (
-          <AccordionSection key={`101-${searchKey}`} defaultOpen={searching} icon="security" title={t("settingsMore.checkSection")}>
+          <AccordionSection key={`101-${searchKey}`} defaultOpen={searching} icon="success" title={t("settingsMore.checkSection")}>
             <SecurityStatusCard />
             <NetworkAuditCard />
           </AccordionSection>
@@ -1708,8 +1697,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   title: ui.topBarTitle,
   subtitle: { ...typography.ui.caption, color: colors.text.secondary },
-  closeBtn: ui.topBarAction,
-  closeBtnText: ui.topBarActionText,
   accordionScroll: {
     paddingBottom: calmSpacing.generous,
   },

@@ -34,8 +34,8 @@ export interface EmergencyEntry {
    * Cuba antepone desde el móvil no es un número propio.
    */
   dial: readonly string[];
-  /** Fuente oficial consultada (2026-10-27). */
-  source: string;
+  /** Fuente oficial consultada (2026-10-27), en el idioma de quien lee; el título de la página, en el suyo. */
+  source: Record<EmergencyLang, string>;
 }
 
 /**
@@ -51,7 +51,11 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
     names: ["estados unidos", "eeuu", "ee uu", "united states", "the us", "the usa", "estados unidos da america"],
     label: { es: "Estados Unidos", en: "the United States", pt: "nos Estados Unidos" },
     numbers: { es: "911", en: "911", pt: "911" },
-    source: "CPSC de EE. UU., «What to Know About Generators» (2022)",
+    source: {
+      es: "CPSC de EE. UU., «What to Know About Generators» (2022)",
+      en: "US CPSC, “What to Know About Generators” (2022)",
+      pt: "CPSC dos EUA, “What to Know About Generators” (2022)",
+    },
   },
   {
     code: "PR",
@@ -59,7 +63,11 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
     names: ["puerto rico"],
     label: { es: "Puerto Rico", en: "Puerto Rico", pt: "em Porto Rico" },
     numbers: { es: "9-1-1", en: "9-1-1", pt: "9-1-1" },
-    source: "Junta de Gobierno del Servicio 9-1-1 de Puerto Rico, informe anual",
+    source: {
+      es: "Junta de Gobierno del Servicio 9-1-1 de Puerto Rico, informe anual",
+      en: "Puerto Rico 9-1-1 Service Governing Board, annual report",
+      pt: "Junta de Governo do Serviço 9-1-1 de Porto Rico, relatório anual",
+    },
   },
   {
     code: "MX",
@@ -67,7 +75,11 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
     names: ["mexico", "méxico"],
     label: { es: "México", en: "Mexico", pt: "no México" },
     numbers: { es: "911", en: "911", pt: "911" },
-    source: "Embajada de España en México: «911, único para todo el territorio de México»",
+    source: {
+      es: "Embajada de España en México: «911, único para todo el territorio de México»",
+      en: "Embassy of Spain in Mexico: “911, único para todo el territorio de México”",
+      pt: "Embaixada da Espanha no México: “911, único para todo el territorio de México”",
+    },
   },
   {
     code: "DO",
@@ -75,7 +87,11 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
     names: ["republica dominicana", "dominicana", "dominican republic", "santo domingo"],
     label: { es: "República Dominicana", en: "the Dominican Republic", pt: "na República Dominicana" },
     numbers: { es: "9-1-1", en: "9-1-1", pt: "9-1-1" },
-    source: "Decreto 187-14 del Sistema Nacional 9-1-1 (Indotel)",
+    source: {
+      es: "Decreto 187-14 del Sistema Nacional 9-1-1 (Indotel)",
+      en: "Decree 187-14, National 9-1-1 System (Indotel)",
+      pt: "Decreto 187-14 do Sistema Nacional 9-1-1 (Indotel)",
+    },
   },
   {
     code: "CU",
@@ -88,7 +104,11 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
       en: "104 ambulance, 105 fire and 106 police (from a mobile phone, the Spanish Consulate says to dial a 7 first)",
       pt: "104 ambulância, 105 bombeiros e 106 polícia (de um celular, o Consulado da Espanha indica discar um 7 antes)",
     },
-    source: "Consulado General de España en La Habana",
+    source: {
+      es: "Consulado General de España en La Habana",
+      en: "Consulate General of Spain in Havana",
+      pt: "Consulado Geral da Espanha em Havana",
+    },
   },
   {
     code: "ES",
@@ -100,7 +120,11 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
       en: "112, free from landlines and mobiles, even with the phone locked",
       pt: "112, gratuito de fixos e celulares, mesmo com o celular bloqueado",
     },
-    source: "administracion.gob.es, «Números de urgencia»",
+    source: {
+      es: "administracion.gob.es, «Números de urgencia»",
+      en: "administracion.gob.es, “Números de urgencia”",
+      pt: "administracion.gob.es, “Números de urgencia”",
+    },
   },
   {
     code: "PT",
@@ -112,7 +136,11 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
       en: "112, free and 24 hours a day",
       pt: "112, gratuito e 24 horas",
     },
-    source: "gov.pt, «Contactos de emergência em Portugal»",
+    source: {
+      es: "gov.pt, «Contactos de emergência em Portugal»",
+      en: "gov.pt, “Contactos de emergência em Portugal”",
+      pt: "gov.pt, “Contactos de emergência em Portugal”",
+    },
   },
   {
     code: "BR",
@@ -125,7 +153,11 @@ export const EMERGENCY_NUMBERS: readonly EmergencyEntry[] = [
       en: "190 police, 192 SAMU (ambulance) and 193 fire department",
       pt: "190 polícia, 192 SAMU e 193 bombeiros",
     },
-    source: "Governo do Paraná, «193: em quais ocorrências…»",
+    source: {
+      es: "Gobierno de Paraná (Brasil), «193: em quais ocorrências…»",
+      en: "Government of Paraná (Brazil), “193: em quais ocorrências…”",
+      pt: "Governo do Paraná, “193: em quais ocorrências…”",
+    },
   },
 ];
 
@@ -134,10 +166,10 @@ export function emergencyEntryText(lang: EmergencyLang, e: EmergencyEntry): stri
   const pl = e.plural === true;
   const ptLabel = e.label.pt.charAt(0).toUpperCase() + e.label.pt.slice(1);
   return lang === "en"
-    ? `In ${e.label.en}, the emergency ${pl ? "numbers are" : "number is"} ${e.numbers.en}.\n\nSource: ${e.source}.`
+    ? `In ${e.label.en}, the emergency ${pl ? "numbers are" : "number is"} ${e.numbers.en}.\n\nSource: ${e.source.en}.`
     : lang === "pt"
-      ? `${ptLabel}, ${pl ? "os números de emergência são" : "o número de emergência é"} ${e.numbers.pt}.\n\nFonte: ${e.source}.`
-      : `En ${e.label.es}, ${pl ? "los números de emergencia son" : "el número de emergencias es"} ${e.numbers.es}.\n\nFuente: ${e.source}.`;
+      ? `${ptLabel}, ${pl ? "os números de emergência são" : "o número de emergência é"} ${e.numbers.pt}.\n\nFonte: ${e.source.pt}.`
+      : `En ${e.label.es}, ${pl ? "los números de emergencia son" : "el número de emergencias es"} ${e.numbers.es}.\n\nFuente: ${e.source.es}.`;
 }
 
 /**

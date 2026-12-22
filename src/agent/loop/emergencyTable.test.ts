@@ -38,4 +38,17 @@ describe("tabla fija de números de emergencia", () => {
     expect(emergencyFallbackEntries("en").find((e) => e.code === "US")!.name).toBe("United States");
     expect(emergencyFallbackEntries("es").find((e) => e.code === "DO")!.name).toBe("República Dominicana");
   });
+
+  it("la fuente se dice en el idioma de quien lee (0.1.157: «Source: CPSC de EE. UU.»)", () => {
+    const line = (lang: "es" | "en" | "pt", code: string) => emergencyTableTextForRegion(lang, code)!.text.split("\n").at(-1);
+    expect(line("es", "US")).toBe("Fuente: CPSC de EE. UU., «What to Know About Generators» (2022).");
+    expect(line("en", "US")).toBe("Source: US CPSC, “What to Know About Generators” (2022).");
+    expect(line("pt", "US")).toBe("Fonte: CPSC dos EUA, “What to Know About Generators” (2022).");
+    // Fuera de los títulos de las páginas, que van en su idioma, nada de español en inglés.
+    for (const e of EMERGENCY_NUMBERS) {
+      const en = e.source.en.replace(/“[^”]*”/g, "");
+      expect(en, e.code).not.toMatch(/\b(de|del|la|en|y)\b/i);
+      expect(e.source.en, e.code).not.toMatch(/[«»]/);
+    }
+  });
 });

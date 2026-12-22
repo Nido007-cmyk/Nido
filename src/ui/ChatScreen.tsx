@@ -25,7 +25,7 @@ import { VaultOfferBanner } from "./VaultOfferBanner";
 import { RestoreHealthBanner } from "./RestoreHealthBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
-import { distanceToBottomPx, isAwayFromBottom, readingGutter } from "./ChatScreen.pure";
+import { distanceToBottomPx, isAwayFromBottom, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
@@ -624,10 +624,6 @@ export function ChatScreen({
         /* settings unreadable: no onboarding, as before */
       }
       if (onboarding) setShowOnboarding(true);
-      else {
-        const hide = await getHidePromptIdeas();
-        if (!hide) setShowPromptIdeas(true);
-      }
       setPersonalityIdState(await getPersonalityId());
       memorySettingsRef.current = await getMemorySettings();
       const drMode = await getDeepResearchMode();
@@ -638,11 +634,13 @@ export function ChatScreen({
       // T-008: reabrir la última sesión al arrancar en frío, en vez de
       // mostrar siempre un chat vacío. El historial sí persiste en la base;
       // solo faltaba recargarlo al montar.
+      let restoredMessages = 0;
       try {
         const ss = await listSessions();
         if (ss.length > 0) {
           const latest = ss[0];
           const page = await getMessagesPage(latest.id);
+          restoredMessages = page.messages.length;
           followBottom.current = true;
           setMessages(page.messages.map(recordToMessage));
           earlierRef.current = page.hasEarlier ? page.cursor : null;
@@ -653,6 +651,7 @@ export function ChatScreen({
       } catch {
         /* noop: si falla, arranca en chat vacío como antes */
       }
+      if (showIdeasOnStart({ onboarding, restoredMessages, hidden: await getHidePromptIdeas() })) setShowPromptIdeas(true);
     })();
   }, [refreshSessions]);
 
@@ -1520,7 +1519,7 @@ export function ChatScreen({
     }
   });
 
-  // Cerrar Ajustes: lo que antes hacía solo su botón LISTO, ahora también
+  // Cerrar Ajustes: lo que antes hacía solo su botón LISTO, ahora
   // al cambiar de pestaña (voz, investigación profunda, modelo elegido).
   const closeSettings = async () => {
     setShowSettings(false);
@@ -1646,9 +1645,7 @@ export function ChatScreen({
   const drawerItems: DrawerItem[] = useMemo(() => [
     { key: "emergency", icon: "warning", label: t("tabs.emergency"), onPress: () => openTab("emergency") },
     { key: "guide", icon: "compass", label: t("guide.drawer"), onPress: () => setShowGuide(true) },
-    // Mapas sin red: comparte el icono de brújula con la guía hasta que
-    // exista un glifo propio en tokens/nido.icons.json (común con NIDO PC).
-    { key: "map", icon: "compass", label: t("chatScreen.drawerItems.map"), onPress: () => setOpenMap({ at: null }) },
+    { key: "map", icon: "map", label: t("chatScreen.drawerItems.map"), onPress: () => setOpenMap({ at: null }) },
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
     { key: "knowledge", icon: "knowledge", label: t("chatScreen.drawerItems.myDocuments"), onPress: () => {
       openTab("library");
@@ -1722,10 +1719,6 @@ export function ChatScreen({
           void closeSettings();
           setActiveTab("library");
           setShowGuide(true);
-        }}
-        onClose={async () => {
-          setActiveTab("chat");
-          await closeSettings();
         }}
         onRelaunchWizard={onRelaunchWizard}
         onOpenLibrary={onOpenLibrary}

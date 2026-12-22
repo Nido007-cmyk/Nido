@@ -89,7 +89,7 @@ export function LibraryScreen({ initialSection = "packs", onOpenGuide, onOpenPro
         // las contó y mandó «debe estar más abajo para que no
         // interfiera».
         <View style={styles.flex}>
-          <ModelSetupScreen mode="optional" section="knowledge" libraryEntryInside={false} onClose={() => {}} />
+          <ModelSetupScreen mode="optional" section="knowledge" libraryEntryInside={false} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">

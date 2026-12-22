@@ -1384,18 +1384,6 @@ export function NidoScreen({
           <Text accessibilityRole="header" style={styles.title}>NIDO</Text>
         </View>
         {panicSlot}
-        <Pressable
-          onPress={() => {
-            impact(ImpactFeedbackStyle.Light);
-            onClose();
-          }}
-          hitSlop={8}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.done")}
-        >
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
       </View>
 
       <View style={styles.linkBar}>

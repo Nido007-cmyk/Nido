@@ -11,7 +11,7 @@
 // «al final»; a 120 o más, el botón aparece. Un solo umbral, una sola
 // fuente de verdad para las dos cosas.
 import { describe, expect, it } from "vitest";
-import { AWAY_FROM_BOTTOM_PX, READING_MAX_DP, distanceToBottomPx, isAwayFromBottom, readingGutter } from "./ChatScreen.pure";
+import { AWAY_FROM_BOTTOM_PX, READING_MAX_DP, distanceToBottomPx, isAwayFromBottom, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
 
 describe("ChatScreen.pure: el botón de ir al final (0.1.108)", () => {
   it("la distancia al final es contenido menos vista menos desplazamiento", () => {
@@ -52,5 +52,15 @@ describe("readingGutter · columna de lectura en pantallas grandes", () => {
   it("un ancho inválido no rompe el diseño", () => {
     expect(readingGutter(0, 12)).toBe(12);
     expect(readingGutter(Number.NaN, 12)).toBe(12);
+  });
+});
+
+describe("showIdeasOnStart · las ideas al abrir (0.1.157)", () => {
+  const start = { onboarding: false, restoredMessages: 0, hidden: false };
+  it("salen sobre un chat vacío", () => expect(showIdeasOnStart(start)).toBe(true));
+  it("nunca encima de la conversación que se reabre", () => expect(showIdeasOnStart({ ...start, restoredMessages: 1 })).toBe(false));
+  it("ni en la bienvenida, ni si la persona las quitó", () => {
+    expect(showIdeasOnStart({ ...start, onboarding: true })).toBe(false);
+    expect(showIdeasOnStart({ ...start, hidden: true })).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
   "aboutScreen": {
     "airGappedBody": "NIDO es tu asistente personal de IA que funciona por completo en tu teléfono: sin cuenta, sin nube, sin servidores. Tus preguntas y tus documentos se quedan en este dispositivo. Los mensajes que envías a tus contactos emparejados viajan cifrados, de teléfono a teléfono, sin pasar por ningún servidor.",
     "airGappedTitle": "Privado por diseño",
-    "benchmarkBody": "NIDO mide cada respuesta en tu propio teléfono: tiempo de carga del modelo, tiempo hasta el primer token, tokens/s, pico de memoria y qué fuentes se usaron. Ejecuta la evaluación integrada desde Telemetría de ejecución → Evaluar para comparar cualquier modelo instalado con las mismas preguntas.",
+    "benchmarkBody": "NIDO mide cada respuesta en tu propio teléfono: tiempo de carga del modelo, tiempo hasta el primer token, tokens/s, pico de memoria y qué fuentes se usaron. Ejecuta la evaluación integrada desde Mediciones → Evaluar para comparar cualquier modelo instalado con las mismas preguntas.",
     "benchmarkTitle": "Mídelo tú mismo",
     "buildDevelopment": "COMPILACIÓN DE DESARROLLO",
     "buildRelease": "COMPILACIÓN DE LANZAMIENTO",
@@ -130,7 +130,7 @@
       "myDocuments": "Mis documentos",
       "prompts": "Ideas para preguntar",
       "settings": "Ajustes",
-      "telemetry": "Telemetría de ejecución",
+      "telemetry": "Mediciones",
       "map": "Mapa y brújula"
     },
     "hideReasoning": "Ocultar razonamiento",
@@ -392,7 +392,7 @@
     "clear": "Borrar",
     "clearConfirm": "Borrar",
     "clearMessage": "Elimina todos los registros de ejecución guardados en este dispositivo. No se puede deshacer.",
-    "clearTitle": "¿Borrar la telemetría de ejecución?",
+    "clearTitle": "¿Borrar las mediciones?",
     "empty": "Aún no hay ejecuciones registradas. Envía un mensaje para registrar la primera.",
     "exportCsv": "CSV",
     "exportFailedTitle": "Falló la exportación",
@@ -403,7 +403,7 @@
     "runEvaluation": "Evaluar",
     "subtitle_one": "{{count}} ejecución reciente",
     "subtitle_other": "{{count}} ejecuciones recientes",
-    "title": "Telemetría de ejecución",
+    "title": "Mediciones",
     "tokPerSec": "Velocidad",
     "tokens": "Tokens",
     "totalTime": "Total",
@@ -418,7 +418,7 @@
       "stateOn": "Activado",
       "stateOff": "Desactivado"
     },
-    "exportFailedBody": "No se pudo exportar la telemetría.",
+    "exportFailedBody": "No se pudieron exportar las mediciones.",
     "rejections": {
       "title": "Rechazos de memoria",
       "hint": "Cuando la comprobación de memoria se negó a cargar un modelo, esto es lo que vio: cuánto pedía el modelo, cuánto había disponible y cómo estaba el dispositivo en ese momento. Queda en este dispositivo.",
@@ -2547,7 +2547,7 @@
     "agentSection": "Permisos y actividad del agente",
     "openMemory": "Abrir Mi memoria",
     "openMemoryDesc": "Datos, notas, personas y recordatorios que NIDO guarda de ti.",
-    "openTelemetry": "Abrir la telemetría de ejecución",
+    "openTelemetry": "Abrir las mediciones",
     "openTelemetryDesc": "Velocidad, tiempos y memoria de cada respuesta. Exporta en JSON o CSV y evalúa modelos.",
     "crashSection": "Diagnóstico de fallos",
     "backupKeyDesc": "Ver tu clave de cifrado o rotarla.",
