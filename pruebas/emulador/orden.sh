@@ -1,4 +1,4 @@
-# g5-060624
+# e1-061221
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -146,15 +146,16 @@ def vuelve():
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-para(); vuelve(); nuevo()
-di('busca el contacto Ana',tope=30); foto(); print('   permiso:',si()); time.sleep(2); print('   ',textos()[-9:][:3]); foto()
-di('llama a Ana',tope=30); foto(); print('   dice sí:',si(3),'→',app()); foto(); vuelve(); print('   ',textos()[-9:][:2])
-di('manda un sms a Ana que llego tarde',tope=30); foto(); print('   dice sí:',si(3),'→',app()); foto(); vuelve(); print('   ',textos()[-9:][:2])
-di('llama a Pedro',tope=30); di('cual es el telefono de Carlos',tope=30); di('envia un sms a Carlos: ya voy en camino',tope=30); atras(); di('llama a mama',tope=30)
-di('que tengo hoy',tope=30); print('   permiso:',si()); time.sleep(2); print('   ',textos()[-9:][:3])
-di('agenda dentista el viernes a las 10',tope=30); foto(); print('   dice sí:',si(3),'→',app()); foto(); print('   ',textos()[-9:][:3])
-di('que tengo esta semana',tope=30); di('abre https://es.wikipedia.org',tope=30); foto(); print('   dice sí:',si(4),'→',app()); vuelve()
+vuelve(); atras(1); vuelve()
+pestana('emergencia'); foto(); print('\n'.join(textos(hasta=1760,ancho=200)))
+toca('Cambiar de país: México',parte=True,espera=2.5); foto(); T=textos(hasta=1900); print('--- países:',len(T),T[:12])
+if busca('Estados Unidos',parte=True): toca('Estados Unidos',parte=True,espera=2.5)
+foto(); print('---',textos(hasta=1760,ancho=200)[:12])
+toca('RCP',espera=3); foto(); print('--- RCP:',textos(hasta=1900,ancho=500)[:14]); atras(2)
+for g in ('Hemorragia','Atragantamiento','Quemaduras','Terremoto','Huracán'):
+    toca(g,espera=3); T=textos(hasta=1900,ancho=160); print('---',g,':',T[:5]); atras(2)
+foto()
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g5-060624')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e1-061221')" 2>&1 | tail -3
