@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import { requireOptionalNativeModule } from "expo-modules-core";
+import { EventEmitter, requireOptionalNativeModule } from "expo-modules-core";
 
 interface DownloadWakeLockNativeModule {
   acquire(): boolean;
@@ -53,4 +53,47 @@ export function startDownloadKeepAlive(title: string, text: string, channelName:
 /** Lo para. Seguro aunque no esté activo. */
 export function stopDownloadKeepAlive(): void {
   native?.stopDownloading?.();
+}
+
+// ---------------------------------------------------------------- SHA-256
+
+interface NidoFileHashNative {
+  sha256(id: string, uri: string): Promise<string>;
+  cancel(id: string): boolean;
+  addListener?(eventName: string): void;
+  removeListeners?(count: number): void;
+}
+
+const hashNative = requireOptionalNativeModule<NidoFileHashNative>("NidoFileHash");
+let hashSeq = 0;
+
+/** ¿Este build comprueba ficheros en código nativo? */
+export function canHashNatively(): boolean {
+  return typeof hashNative?.sha256 === "function";
+}
+
+/**
+ * SHA-256 (hexadecimal) de un fichero, en código nativo y fuera del hilo de la
+ * pantalla. Lanza si no se puede leer entero. null si se canceló con `signal`.
+ */
+export async function sha256FileNative(
+  uri: string,
+  opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {},
+): Promise<string | null> {
+  if (!hashNative) throw new Error("NidoFileHash no está en este build");
+  if (opts.signal?.aborted) return null;
+  const id = `h${++hashSeq}`;
+  const onAbort = () => hashNative.cancel(id);
+  opts.signal?.addEventListener("abort", onAbort);
+  const sub = opts.onProgress
+    ? new EventEmitter(hashNative as never).addListener("onHashProgress" as never, ((e: { id: string; done: number; total: number }) => {
+        if (e.id === id) opts.onProgress?.(e.done, e.total);
+      }) as never)
+    : null;
+  try {
+    return (await hashNative.sha256(id, uri)) || null;
+  } finally {
+    sub?.remove();
+    opts.signal?.removeEventListener("abort", onAbort);
+  }
 }

@@ -26,6 +26,7 @@
 
 import * as FileSystem from "expo-file-system/legacy";
 import { createSha256 } from "../models/sha256";
+import { hashFileNatively, makeYielder } from "../models/fileHash";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import { WAL_CHECKPOINT_SQL, beginRestoreGate, endRestoreGate } from "./secureDatabase";
 import { getDatabase, closeDatabase } from "./databaseManager";
@@ -201,9 +202,16 @@ async function sha256File(uri: string): Promise<string | null> {
     // F6-5: hash incremental por bloques (el mismo createSha256 puro
     // que sha256OfFile usa para los modelos), sin materializar el
     // fichero. El resultado es idéntico al cálculo de una pasada:
-    // SHA-256 no depende de cómo se trocee la entrada.
+    // SHA-256 no depende de cómo se trocee la entrada. En nativo si el
+    // build lo trae: en JavaScript congelaba la pantalla con bases grandes.
+    const native = await hashFileNatively(uri);
+    if (native !== undefined) return native;
     const hasher = createSha256();
-    for await (const chunk of readFileByteChunks(uri)) hasher.update(chunk);
+    const breathe = makeYielder();
+    for await (const chunk of readFileByteChunks(uri)) {
+      hasher.update(chunk);
+      await breathe();
+    }
     return hexOfBytes(hasher.digest());
   } catch {
     return null;

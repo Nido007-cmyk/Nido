@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["expo.modules.downloadwakelock.DownloadWakeLockModule"]
+    "modules": ["expo.modules.downloadwakelock.DownloadWakeLockModule", "expo.modules.downloadwakelock.NidoFileHashModule"]
   }
 }
