@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.154-alpha"><img alt="Version: 0.1.154-alpha" src="https://img.shields.io/badge/version-0.1.154--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.155-alpha"><img alt="Version: 0.1.155-alpha" src="https://img.shields.io/badge/version-0.1.155--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -173,6 +173,13 @@ going.
   false alarms on everyday sayings. Checked against a list of more than
   13,000 phrases on every change. Plus safer downloads of large models
   and safer restores.
+- **An attack on NIDO itself, and what it found, fixed** (0.1.155):
+  limits a paired contact could go around, a block that did not
+  close every door, and texts that froze the app. Each connection
+  now checks a secret left by the previous one, so breaking today's
+  signatures would not be enough to pose as a contact you already
+  talked to. Also a San Diego map, a new navigation view, and maps
+  that pass from phone to phone without internet.
 - **Four crash fixes and a security hardening pass** (0.1.154):
   deleting a model frees the space its download had reserved, a
   model check can no longer bring back a deleted model, a key
@@ -468,7 +475,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.154-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.154-alpha).
+   [v0.1.155-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.155-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4

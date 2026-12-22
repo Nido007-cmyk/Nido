@@ -4,6 +4,86 @@ All notable changes to NIDO are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); alpha releases are tagged
 `vX.Y.Z-alpha`.
 
+## 0.1.155-alpha - 2026-12-21
+
+Two full audits in one day: first of what every feature does, then
+an attack on the app itself. This version fixes what both found and
+adds a new way to navigate, a second map and maps that pass from
+phone to phone.
+
+### Security
+
+- **A paired contact can no longer fill your phone.** The storage
+  limit counted only the text of chat messages. Task requests,
+  oversized message ids and empty messages went around it.
+- **Blocked means blocked.** A blocked contact could still reach
+  you with proposals, pack offers, timer changes and carried
+  messages. All of those doors are closed now.
+- **Nobody nearby can switch off the quantum protection.** Dropping
+  a single message in the air made a conversation continue without
+  ML-KEM after five seconds, with only a warning. Now nothing with
+  content is sent that way: your messages wait and NIDO connects
+  again.
+- **Each connection now vouches for the next one.** Every protected
+  connection leaves a secret key on both phones, and the next one
+  checks it. Someone who one day breaks today's signatures could
+  sign as your contact, but would not have that key, and NIDO
+  would tell you. A formal model proves it against an attacker
+  who has already broken all the classic cryptography. It does not
+  cover the first connection with a contact.
+- **Texts that froze the app.** A tool looked for inputs that make
+  the app's 1,686 text patterns explode, and a few could freeze
+  NIDO for good. Hands-free mode could also hang on a long noise.
+  The ones it found are fixed.
+
+### Maps
+
+- **A second map: San Diego.** It joins Tucson in the catalog.
+- **A new navigation view.** The next turn on top, the map in the
+  middle and the trip below, with nothing covering anything. North
+  stays up by default, and the map can turn with you if you prefer.
+  The screen stays on while NIDO guides you.
+- **Pass a map to another phone without internet.** Maps and large
+  packs now travel between two NIDO phones, and if the connection
+  drops they continue where they left off. Over Bluetooth a map
+  can take an hour or more; that is an estimate. Both phones need
+  this version.
+- **Add a map from a file**, signed by NIDO, which can also update
+  the one you have. The map has a complete legend, and a missing
+  tile says so instead of looking like empty land.
+
+### Help in an emergency
+
+- **Crisis help understands more everyday ways of saying it** in
+  Spanish, English and Portuguese, uses the region you chose for
+  the crisis line, and raises fewer false alarms.
+- **Carbon monoxide:** symptoms near a lit stove or heater now get
+  the fixed warning.
+- **A copied guide with one piece changed is not served.** Above
+  for below, before for after, adults for children: NIDO now shows
+  the guide's own sentence.
+
+### Your data
+
+- **Restoring a backup never costs you your current data.** A full
+  disk halfway through could lose them. What NIDO shares can now be
+  restored from the screen, documents included, and backups over
+  100 MB can be restored.
+- **Long chats say it.** NIDO warns before a conversation gets too
+  long and tells you if older messages were removed.
+- **Importing your memory is all or nothing**, and a message that
+  arrives during the import is kept.
+
+### The assistant
+
+- **What it says is what it did.** NIDO no longer claims it saved a
+  reminder it did not save. "At 8 and at 20", "Mondays and
+  Wednesdays" and "for 7 days" create exactly those reminders.
+- **Ask NIDO how to use NIDO.** "How do I make a backup?" is
+  answered by the built-in guide, which you can now search.
+- **Messages written just after reconnecting** arrive at once
+  instead of waiting 30 seconds.
+
 ## 0.1.154-alpha - 2026-12-20
 
 Four crash fixes found by reading the 0.1.153 changes together, a
