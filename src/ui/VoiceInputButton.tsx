@@ -10,13 +10,16 @@ import { Text, StyleSheet, Animated, Alert, View, ActivityIndicator, Linking } f
 import { Pressable } from "./components/Pressable";
 import { LinearGradient } from "expo-linear-gradient";
 import { NidoIcon } from "./components/icons/NidoIcon";
-import { voiceInputAvailability, startListening, stopListening, VoiceEvent } from "../voice/VoiceInput";
+import { voiceInputAvailability, cancelListening, startListening, stopListening, VoiceEvent } from "../voice/VoiceInput";
 import type { VoiceAvailability } from "../voice/voicePolicy";
 import { dictationProblem } from "../voice/speechLanguage";
 import { useTheme } from "./theme/ThemeContext";
 import { kitColors } from "./kit/colors";
 import { fontFamilies } from "./theme/typography";
 import { openAndExpectReturn } from "../utils/systemDialogs";
+
+/** Lo que hace el micrófono ahora mismo. */
+export type DictationPhase = "listening" | "transcribing" | null;
 
 interface Props {
   disabled?: boolean;
@@ -26,7 +29,7 @@ interface Props {
    * dictado graba o transcribe, para que cierre el envío y la foto mientras
    * tanto (la transcripción de Whisper gasta ~388 MB).
    */
-  onBusyChange?: (busy: boolean) => void;
+  onBusyChange?: (busy: boolean, phase: DictationPhase) => void;
   /** Un aviso que no pide respuesta («no oí nada»). */
   onNotice?: (text: string) => void;
   /** Abre Ajustes › Voz, donde está el dictado de NIDO (Whisper). */
@@ -94,19 +97,19 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
   const available = availability == null ? null : availability.available;
   const [listening, setListening] = useState(false);
   // 0.1.125: con Whisper, entre soltar y el texto hay unos segundos de
-  // transcripción en el teléfono: se ve y no se puede volver a pulsar.
+  // transcripción en el teléfono: se ve, y otro toque la corta.
   const [transcribing, setTranscribing] = useState(false);
   const pulse = useRef(new Animated.Value(1)).current;
 
   // H-1: la pantalla sabe si el dictado está en curso (y deja de estarlo al
   // desmontar el botón).
-  const busy = listening || transcribing;
+  const phase: DictationPhase = transcribing ? "transcribing" : listening ? "listening" : null;
   const onBusyChangeRef = useRef(onBusyChange);
   onBusyChangeRef.current = onBusyChange;
   useEffect(() => {
-    onBusyChangeRef.current?.(busy);
-  }, [busy]);
-  useEffect(() => () => onBusyChangeRef.current?.(false), []);
+    onBusyChangeRef.current?.(phase !== null, phase);
+  }, [phase]);
+  useEffect(() => () => onBusyChangeRef.current?.(false, null), []);
 
   useEffect(() => {
     voiceInputAvailability()
@@ -173,7 +176,10 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
       );
       return;
     }
-    if (transcribing) return;
+    if (transcribing) {
+      await cancelListening();
+      return;
+    }
     if (listening) {
       stoppedByPerson.current = true;
       await stopListening();
@@ -192,6 +198,7 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
           setListening(false);
           setTranscribing(true);
         }
+        if (event.type === "result" && !event.text.trim()) onNotice?.(t("voiceInputAlert.silence"));
         // 0.1.125 (auditoría de la casa, E-1): Whisper falló y el dictado
         // sigue con el reconocedor de Android: hay que volver a hablar.
         if (event.type === "fallback") {
@@ -221,14 +228,14 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
         <Pressable accessibilityRole="button"
           accessibilityLabel={
             transcribing
-              ? t("voiceInputAlert.transcribingLabel")
+              ? t("voiceInputAlert.cancelTranscribing")
               : listening
                 ? t("voiceInputAlert.stopLabel")
                 : t("voiceInputAlert.startLabel")
           }
           accessibilityState={{ busy: transcribing }}
           onPress={handlePress}
-          disabled={(disabled && !listening) || transcribing}
+          disabled={disabled && phase === null}
           hitSlop={8}
           style={(disabled || available === false) && styles.btnDisabled}
         >
@@ -239,7 +246,10 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
             style={styles.btn}
           >
             {transcribing ? (
-              <ActivityIndicator size="small" color={kc.accent} />
+              <>
+                <ActivityIndicator size={36} color={kc.accent} style={styles.spinner} />
+                <NidoIcon name="stop" size={12} color={kc.accentText} />
+              </>
             ) : listening ? (
               <Text style={styles.icon}>●</Text>
             ) : (
@@ -262,6 +272,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   btnDisabled: { opacity: 0.4 },
+  spinner: { position: "absolute" },
   icon: { fontFamily: fontFamilies.sans, fontSize: 16, color: "#fff" },
   ring: {
     position: "absolute",

@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fs = vi.hoisted(() => ({ deleted: [] as string[] }));
 vi.mock("expo-file-system/legacy", () => ({
@@ -31,6 +31,7 @@ import {
   whisperAsset,
   whisperFitsNow,
   whisperLanguageFor,
+  WHISPER_MAX_TRANSCRIBE_MS,
   type WhisperRuntime,
 } from "./whisperDictation";
 
@@ -116,7 +117,7 @@ describe("0.1.125 — transcribeWithWhisper", () => {
       initWhisper: async () => ({
         transcribe: (path, opts) => {
           calls.push({ path, opts });
-          return { promise: result instanceof Error ? Promise.reject(result) : Promise.resolve({ result }) };
+          return { stop: async () => {}, promise: result instanceof Error ? Promise.reject(result) : Promise.resolve({ result }) };
         },
         release: async () => {
           released++;
@@ -145,6 +146,68 @@ describe("0.1.125 — transcribeWithWhisper", () => {
     await expect(transcribeWithWhisper("file:///cache/e.wav", { runtime: r.rt })).rejects.toThrow("boom");
     expect(r.released()).toBe(1);
     expect(fs.deleted).toEqual(["file:///cache/e.wav"]);
+  });
+
+  describe("nunca se queda transcribiendo para siempre", () => {
+    /** Un Whisper que solo acaba cuando se le pide parar; `deaf`, ni así. */
+    const endless = (deaf = false) => {
+      const log: string[] = [];
+      const rt: WhisperRuntime = {
+        initWhisper: async () => ({
+          transcribe: () => {
+            log.push("transcribe");
+            let end = (_: { result: string }) => {};
+            const promise = new Promise<{ result: string }>((r) => (end = r));
+            return {
+              promise,
+              stop: async () => {
+                log.push("para");
+                if (!deaf) end({ result: "a medias" });
+              },
+            };
+          },
+          release: async () => {
+            log.push("suelta");
+            if (deaf) await new Promise(() => {});
+          },
+        }),
+      };
+      return { rt, log };
+    };
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it.each([false, true])("pasado el tope la para y falla, y el audio se borra (no responde: %s)", async (deaf) => {
+      const w = endless(deaf);
+      const p = transcribeWithWhisper("file:///cache/g.wav", { runtime: w.rt });
+      const failed = expect(p).rejects.toThrow("not finished after 90 s");
+      await vi.advanceTimersByTimeAsync(WHISPER_MAX_TRANSCRIBE_MS - 1);
+      expect(w.log).toEqual(["transcribe"]);
+      await vi.advanceTimersByTimeAsync(11_000);
+      await failed;
+      expect(w.log).toEqual(["transcribe", "para", "suelta"]);
+      expect(fs.deleted).toEqual(["file:///cache/g.wav"]);
+    });
+
+    it("si la persona la corta, para al momento y no escribe lo que llevaba", async () => {
+      const w = endless();
+      const cut = new AbortController();
+      const p = transcribeWithWhisper("file:///cache/h.wav", { runtime: w.rt, signal: cut.signal });
+      await vi.advanceTimersByTimeAsync(2_000);
+      cut.abort();
+      await expect(p).resolves.toBe("");
+      expect(w.log).toEqual(["transcribe", "para", "suelta"]);
+      expect(fs.deleted).toEqual(["file:///cache/h.wav"]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("cortada antes de empezar, no transcribe", async () => {
+      const w = endless();
+      const cut = new AbortController();
+      cut.abort();
+      await expect(transcribeWithWhisper("file:///cache/i.wav", { runtime: w.rt, signal: cut.signal })).resolves.toBe("");
+      expect(w.log).toEqual(["suelta"]);
+    });
   });
 
   it("una ruta desnuda también se borra, como URI file:// (deleteAsync solo acepta URIs)", async () => {

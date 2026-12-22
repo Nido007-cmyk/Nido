@@ -78,6 +78,11 @@ fun main() {
   check("silencio digital: -96 dBFS", VoiceVad.frameDbfs(ShortArray(480), 480) == VoiceVad.FLOOR_DBFS)
   check("onda cuadrada al máximo: 0 dBFS", kotlin.math.abs(VoiceVad.frameDbfs(ShortArray(480) { if (it % 2 == 0) 32767 else -32767 }, 480)) < 0.01)
 
+  check("lo más fuerte de un silencio digital: 0", VoiceVad.loudest(ByteArray(960)) == 0)
+  check("lo más fuerte, también en negativo", VoiceVad.loudest(bytes(shortArrayOf(5, -32768, 12000))) == 32768)
+  check("lo que sobra del trozo no cuenta", VoiceVad.loudest(bytes(shortArrayOf(7, 9000)), 2) == 7)
+  check("un cuarto en silencio ya no es un micrófono mudo", VoiceVad.loudest(bytes(noise(1000, -60.0, rnd))) >= 33)
+
   // 1. Solo ruido: nadie habla y a los 8 s se para sin voz.
   run(VoiceVad(), bytes(noise(9000, -70.0, rnd))).let { (v, ms) ->
     check("solo ruido: sin voz", v == VoiceVad.Verdict.NO_SPEECH)

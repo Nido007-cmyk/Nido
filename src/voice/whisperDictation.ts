@@ -90,9 +90,8 @@ const WHISPER_PHANTOMS: ReadonlySet<string> = new Set([
  * los tres idiomas de NIDO. Cuánto ayuda: scripts/dictation-bench.py, con sus
  * resultados en eval/dictation/results.json. Al cambiarla hay que repetirlo.
  *
- * Sin búsqueda ancha (beamSize): fuera de la app acertaba algo más por casi
- * nada, pero dentro, una frase de 8 segundos tardó 156 segundos (tablet
- * emulada, 2026-12-22).
+ * Sin búsqueda ancha (beamSize): lo que gana y lo que cuesta sale en la misma
+ * medición.
  */
 export const WHISPER_GUIDE: Record<"es" | "en" | "pt", string> = {
   es: "Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?",
@@ -165,21 +164,60 @@ export function dictationWavPath(cacheDir: string, now: number = Date.now()): st
   return `${cacheDir}dictation-${now}.wav`;
 }
 
+/**
+ * Lo más que se espera a Whisper. Una grabación de 30 s puede pasar de medio
+ * minuto en un teléfono lento; al minuto y medio ya no es lentitud. Se para y
+ * sigue el reconocedor de Android, como con cualquier otro fallo.
+ */
+export const WHISPER_MAX_TRANSCRIBE_MS = 90_000;
+/** Lo que se le da para parar cuando se le pide. */
+const WHISPER_STOP_MS = 5_000;
+
 export interface WhisperRuntime {
   initWhisper: (o: { filePath: string }) => Promise<{
-    transcribe: (path: string, o: Record<string, unknown>) => { promise: Promise<{ result: string }> };
+    transcribe: (path: string, o: Record<string, unknown>) => { stop: () => Promise<void>; promise: Promise<{ result: string }> };
     release: () => Promise<void>;
   }>;
 }
 
+/** Espera a que acabe, bien o mal, pero no más de `ms`. */
+async function within(p: Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([p.then(() => {}, () => {}), new Promise<void>((r) => (timer = setTimeout(r, ms)))]); // silencio-justificado: aquí solo cuenta que haya acabado
+  clearTimeout(timer);
+}
+
+/** Espera a Whisper hasta que acaba, hasta que lo cortan (null) o hasta su tope (lanza). */
+async function finishOrStop<T>(promise: Promise<T>, stop: () => Promise<void>, signal?: AbortSignal): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+  const cut = new Promise<"cut" | "late">((resolve) => {
+    timer = setTimeout(() => resolve("late"), WHISPER_MAX_TRANSCRIBE_MS);
+    onAbort = () => resolve("cut");
+    signal?.addEventListener("abort", onAbort);
+  });
+  try {
+    const first = await Promise.race([promise.then((value) => ({ value })), cut]);
+    if (typeof first === "object") return first.value;
+    // Parar es pedirlo: el motor lo mira entre cálculo y cálculo. Si ni así
+    // responde, no se le espera más.
+    await within(stop().then(() => promise), WHISPER_STOP_MS);
+    if (first === "late") throw new Error(`whisper: not finished after ${WHISPER_MAX_TRANSCRIBE_MS / 1000} s`);
+    return null;
+  } finally {
+    clearTimeout(timer);
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 /**
  * Transcribe el WAV con Whisper y lo borra SIEMPRE al acabar. Devuelve el
- * texto limpio ("" si no se dijo nada). Lanza si Whisper falla: quien
- * llama decide el respaldo.
+ * texto limpio ("" si no se dijo nada, o si `signal` lo cortó). Lanza si
+ * Whisper falla o no acaba a tiempo: quien llama decide el respaldo.
  */
 export async function transcribeWithWhisper(
   wavPath: string,
-  opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime } = {},
+  opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime; signal?: AbortSignal } = {},
 ): Promise<string> {
   const asset = whisperAsset();
   try {
@@ -191,16 +229,17 @@ export async function transcribeWithWhisper(
     try {
       const lang = whisperLanguageFor(opts.uiLanguage);
       // whisper.cpp abre una ruta del sistema de ficheros, sin «file://».
-      const { promise } = ctx.transcribe(wavPath.replace(/^file:\/\//, ""), {
+      if (opts.signal?.aborted) return "";
+      const { stop, promise } = ctx.transcribe(wavPath.replace(/^file:\/\//, ""), {
         language: lang,
         translate: false,
         ...(lang === "auto" ? {} : { prompt: WHISPER_GUIDE[lang] }),
         maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)),
       });
-      const result = await promise;
-      return cleanWhisperText(result?.result);
+      const result = await finishOrStop(promise, stop, opts.signal);
+      return opts.signal?.aborted ? "" : cleanWhisperText(result?.result);
     } finally {
-      await ctx.release().catch(() => {});
+      await within(ctx.release(), WHISPER_STOP_MS);
     }
   } finally {
     // deleteAsync de expo solo acepta URIs: una ruta desnuda fallaría en

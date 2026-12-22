@@ -126,6 +126,47 @@ describe("0.1.125 — dictado: Whisper primero, Android de respaldo", () => {
     expect(vi.mocked(transcribeWithWhisper).mock.calls[0][1]).toMatchObject({ uiLanguage: "es" });
   });
 
+  it("mientras transcribe se puede cortar: sin texto, sin respaldo y sin contar como fallo ni acierto", async () => {
+    env.failures = { count: 1, appVersion: "0.1.125" };
+    let given: AbortSignal | undefined;
+    vi.mocked(transcribeWithWhisper).mockImplementationOnce(async (_path, opts) => {
+      given = opts?.signal;
+      await new Promise((r) => given?.addEventListener("abort", r));
+      return "";
+    });
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e));
+    await flush();
+    await stopListening();
+    await vi.waitFor(() => expect(given).toBeDefined());
+    await stopListening(); // otra parada no corta nada (H-7)
+    expect(given?.aborted).toBe(false);
+    await cancelListening();
+    await expect(p).resolves.toBeNull();
+    expect(given?.aborted).toBe(true);
+    expect(events.map((e) => e.type)).toEqual(["start", "end", "transcribing"]);
+    expect(nativeFake.startListening).not.toHaveBeenCalled();
+    expect(env.failures).toEqual({ count: 1, appVersion: "0.1.125" });
+    // Y la siguiente funciona.
+    nativeFake.startRecording.mockClear();
+    const again = startListening();
+    await flush();
+    await stopListening();
+    await expect(again).resolves.toBe("hola desde whisper");
+  });
+
+  it("con el micrófono mudo no transcribe: borra el audio y dice que no oyó nada", async () => {
+    nativeFake.stopRecording.mockImplementation(async () => ({ path: "file:///cache/dictation-1.wav", durationMs: 2000, peak: 4 }));
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e));
+    await flush();
+    await stopListening();
+    await expect(p).resolves.toBeNull();
+    expect(events).toEqual([{ type: "start" }, { type: "end" }, { type: "result", text: "" }]);
+    expect(transcribeWithWhisper).not.toHaveBeenCalled();
+    expect(env.deleted).toHaveLength(1);
+  });
+
   it("V-4: parar mientras la sesión aún arranca deja la marca y la grabación nunca empieza", async () => {
     const p = startListening();
     let settled: unknown = "pendiente";

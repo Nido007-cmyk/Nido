@@ -17,7 +17,7 @@ import { NidoIcon } from "../components/icons/NidoIcon";
 import { isEmergencyText } from "../../routing/emergencyGate";
 import { isBlankMessageText } from "./blankText";
 import { toFallbackLang } from "../../agent/loop/fallbackText";
-import { VoiceInputButton } from "../VoiceInputButton";
+import { VoiceInputButton, type DictationPhase } from "../VoiceInputButton";
 import type { Colors } from "../theme/colors";
 import { kitColors } from "../kit/colors";
 import type { Dispatch, RefObject, SetStateAction } from "react";
@@ -53,10 +53,12 @@ export interface ChatComposerContext {
   toggleDeepResearch: () => Promise<void>;
   pickPhoto: () => Promise<void>;
   dictating: boolean;
+  /** Lo que hace el micrófono: se lee en el cuadro de texto mientras está vacío. */
+  dictationPhase?: DictationPhase;
   voiceInputEnabled: boolean;
   /** V-9: la entrada de voz está disponible en este teléfono (la misma disponibilidad que usa el botón de dictado). */
   voiceAvailable: boolean;
-  setDictating: (busy: boolean) => void;
+  setDictating: (busy: boolean, phase?: DictationPhase) => void;
   inputValueRef: RefObject<string>;
   updateInput: (next: string, source?: InputSource | undefined) => void;
   inputRef: RefObject<TextInput | null>;
@@ -114,6 +116,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
     showNotice,
     openVoiceSettings,
     dictating,
+    dictationPhase,
     voiceInputEnabled,
     voiceAvailable,
     setDictating,
@@ -314,7 +317,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           style={[styles.input, { color: colors.text.primary }]}
           value={input}
           onChangeText={(next) => updateInput(next)}
-          placeholder={t("chatScreen.inputPlaceholder")}
+          placeholder={t(dictationPhase ? `voiceInputAlert.${dictationPhase}Label` : "chatScreen.inputPlaceholder")}
           placeholderTextColor={colors.text.dim}
           // Programa bounty, tanda 2: se puede ESCRIBIR durante la
           // generación (antes: editable solo sin generar), para que
