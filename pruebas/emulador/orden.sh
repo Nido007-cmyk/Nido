@@ -1,2 +1,2 @@
-# o16 atras
-adb shell input keyevent BACK; sleep 3; bash /tmp/foto.sh; adb shell pidof team.nido.app; adb logcat -d | grep -i "ReactNativeJS\|ANR\|Skipped" | grep -v progress | cut -c1-260 | tail -4
+# o17 volver
+adb shell am start -W -n team.nido.app/.MainActivity; sleep 3; bash /tmp/foto.sh; adb shell pidof team.nido.app; python3 /tmp/ver.py | head -20
