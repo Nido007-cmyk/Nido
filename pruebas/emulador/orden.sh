@@ -1,5 +1,6 @@
-# s3-descarga
+# s4-recordatorio
 rm -f /tmp/fs/*
-python3 /tmp/ver.py "Qwen2.5 0.5B"; sleep 1; python3 /tmp/ver.py "Iniciar descarga"; T0=$(date +%s)
-for i in $(seq 1 80); do python3 /tmp/ver.py > /tmp/n.txt; grep -qE "Todo listo|Comenzar|Empezar a usar|Entrar" /tmp/n.txt && break; sleep 3; done; echo "listo en $(( $(date +%s)-T0 )) s"; bash /tmp/clic.sh 1; cut -c1-150 /tmp/n.txt | sed -n 5,30p
+python3 /tmp/ver.py "Empezar a chatear"; sleep 4; python3 /tmp/ver.py | cut -c1-120 | head -20; python3 /tmp/ver.py "Saltar"; sleep 2; python3 /tmp/ver.py "Cerrar" >/dev/null; bash /tmp/clic.sh 1
+python3 /tmp/ver.py "Pregunta lo que sea…"; sleep 2; adb shell input text "recuerdame%sregar%slas%splantas%sen%s2%sminutos"; sleep 1; adb shell input keyevent 111; sleep 1; python3 /tmp/ver.py "Enviar mensaje"; sleep 4; adb shell date; python3 /tmp/ver.py | cut -c1-260 | grep -iv "chat \|emergencia" | head -20; bash /tmp/clic.sh 2
+adb logcat -d -t 2000 | grep -i "nido-notify" | cut -c1-200 | tail -4
 python3 /tmp/mosaico.py
