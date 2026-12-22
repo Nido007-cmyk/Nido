@@ -19,10 +19,10 @@ const button = readFileSync(join(__dirname, "VoiceInputButton.tsx"), "utf8");
 
 describe("0.1.128 — H-1: el chat sabe que se dicta y cierra envío y foto", () => {
   it("el botón de voz avisa de grabar o transcribir (y de dejar de hacerlo al desmontarse)", () => {
-    expect(button).toContain("onBusyChange?: (busy: boolean) => void;");
-    expect(button).toContain("const busy = listening || transcribing;");
-    expect(button).toContain("onBusyChangeRef.current?.(busy);");
-    expect(button).toContain("useEffect(() => () => onBusyChangeRef.current?.(false), []);");
+    expect(button).toContain("onBusyChange?: (busy: boolean, phase: DictationPhase) => void;");
+    expect(button).toContain('const phase: DictationPhase = transcribing ? "transcribing" : listening ? "listening" : null;');
+    expect(button).toContain("onBusyChangeRef.current?.(phase !== null, phase);");
+    expect(button).toContain("useEffect(() => () => onBusyChangeRef.current?.(false, null), []);");
   });
 
   it("la pantalla recibe el aviso en un ref síncrono", () => {

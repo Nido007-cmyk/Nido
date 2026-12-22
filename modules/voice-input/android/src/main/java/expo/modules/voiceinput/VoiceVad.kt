@@ -6,6 +6,7 @@
 
 package expo.modules.voiceinput
 
+import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -134,6 +135,18 @@ class VoiceVad(
     const val NOISE_CAP_DBFS = -40.0
     /** Silencio digital: lo más bajo que se mide. */
     const val FLOOR_DBFS = -96.0
+
+    /** La muestra más fuerte (0 a 32768) de un trozo PCM de 16 bits. */
+    fun loudest(bytes: ByteArray, length: Int = bytes.size): Int {
+      var peak = 0
+      var i = 0
+      while (i + 1 < length) {
+        val v = abs((bytes[i + 1].toInt() shl 8) or (bytes[i].toInt() and 0xFF))
+        if (v > peak) peak = v
+        i += 2
+      }
+      return peak
+    }
 
     /** Energía RMS de un tramo en dBFS (0 = el máximo de 16 bits). */
     fun frameDbfs(samples: ShortArray, count: Int): Double {
