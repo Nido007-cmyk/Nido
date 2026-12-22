@@ -54,3 +54,13 @@ export function readingGutter(windowWidth: number, baseGutter: number): number {
   if (!Number.isFinite(windowWidth) || windowWidth <= 0) return baseGutter;
   return Math.max(baseGutter, Math.floor((windowWidth - READING_MAX_DP) / 2));
 }
+
+/**
+ * ¿Se enseñan solas las ideas para preguntar al abrir la app? Solo sobre un
+ * chat vacío (0.1.157, tablet emulada): al reabrir NIDO la hoja tapaba media
+ * respuesta, aunque fuera la guía de primeros auxilios que se estaba leyendo.
+ * Siguen a un toque en el menú y en la Biblioteca.
+ */
+export function showIdeasOnStart(o: { onboarding: boolean; restoredMessages: number; hidden: boolean }): boolean {
+  return !o.onboarding && o.restoredMessages === 0 && !o.hidden;
+}

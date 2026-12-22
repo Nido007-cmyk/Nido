@@ -648,7 +648,7 @@ export function MapScreen({
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <NidoIcon name="compass" size={20} />
+          <NidoIcon name="map" size={20} />
           <Text style={styles.title} accessibilityRole="header">{t("mapScreen.title")}</Text>
         </View>
         <Pressable onPress={handleClose} hitSlop={8} style={styles.closeBtn}

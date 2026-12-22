@@ -93,7 +93,7 @@ describe("números de emergencia: solo los comprobados", () => {
 
   it("cada país de la tabla trae su fuente y su número en los tres idiomas", () => {
     for (const e of EMERGENCY_NUMBERS) {
-      expect(e.source.length).toBeGreaterThan(10);
+      for (const lang of ["es", "en", "pt"] as const) expect(e.source[lang].length).toBeGreaterThan(10);
       for (const l of ["es", "en", "pt"] as const) expect(e.numbers[l]).toMatch(/\d/);
     }
   });
