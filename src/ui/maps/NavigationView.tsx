@@ -97,6 +97,8 @@ export function NavigationView({
   voice,
   onVoice,
   onStop,
+  onShare,
+  extra,
   following = true,
   onResume,
   headingUp = false,
@@ -118,6 +120,10 @@ export function NavigationView({
   voice?: boolean;
   onVoice?: (on: boolean) => void;
   onStop: () => void;
+  /** Mandarle el destino a un contacto. */
+  onShare?: () => void;
+  /** Lo que se abre en la franja de abajo (a quién mandárselo). */
+  extra?: React.ReactNode;
   /** El mapa sigue a la persona; si no, se ofrece «Seguirme». */
   following?: boolean;
   onResume?: () => void;
@@ -263,6 +269,7 @@ export function NavigationView({
           {pill("stop", t("mapScreen.guide.stop"), onStop)}
           {from === "chosen" && onUseGps ? pill("gps", t("mapScreen.nav.useGps"), onUseGps) : null}
           {!following && onResume ? pill("resume", t("mapScreen.nav.resume"), onResume) : null}
+          {onShare ? pill("share", t("mapScreen.share.button"), onShare) : null}
           {routed && !done ? pill("steps", t("mapScreen.nav.steps"), () => setShowSteps(!showSteps), showSteps) : null}
           {onVoice ? pill("voice", t("mapScreen.route.voice"), () => onVoice(!voice), !!voice) : null}
           {onHeadingUp ? pill("turn", t("mapScreen.nav.headingUp"), () => onHeadingUp(!headingUp), headingUp) : null}
@@ -282,6 +289,7 @@ export function NavigationView({
             : null}
         </View>
         {headingUp ? <Text style={styles.muted}>{t("mapScreen.nav.headingUpNote")}</Text> : null}
+        {extra}
         {showSteps && routed && !done ? <StepList route={routed.route} destination={title} lang={lang} /> : null}
       </ScrollView>
     </View>

@@ -45,8 +45,13 @@ ever processed on the device is **not "collected"**, and nothing is
   (2026-12-16, `modules/nido-geo`, `src/maps/useGeo.ts`) read the GPS
   receiver by satellite only, and only while the Map and compass screen
   is open and the app is in the foreground. The position lives in memory:
-  it is not sent off the device, not stored and not logged, so it is not
-  "collected" in Play's sense. `ACCESS_FINE_LOCATION` and
+  it is not stored or logged, and nothing sends it off the device except
+  the user's own tap on "Send my location" (2026-12-21), which puts it in
+  one end-to-end encrypted message to one paired contact. The developer
+  receives nothing, and Play does not count as collection what is
+  unreadable to anyone but sender and recipient, nor as sharing a transfer
+  the user starts and expects, so the answers above stay the same.
+  `ACCESS_FINE_LOCATION` and
   `ACCESS_COARSE_LOCATION` are declared for every API level for that; on
   API ≤ 30 the same permission is also the legacy Bluetooth discovery
   requirement, and scanning on API 31+ stays `neverForLocation`.

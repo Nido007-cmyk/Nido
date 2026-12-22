@@ -2209,12 +2209,12 @@
           {
             "id": "maps",
             "title": "Map and compass",
-            "what": "A map of your area that lives on the phone: you download it once and it works with no connection, with your position from the GPS and the places of help marked on it. Your position is never sent or saved.",
+            "what": "A map of your area that lives on the phone: you download it once and it works with no connection, with your position from the GPS and the places of help marked on it. Your position is not sent or saved, unless you send it to a contact yourself.",
             "steps": [
               "Open the menu in the chat and tap “$t(chatScreen.drawerItems.map)”. If you have no map yet, the GPS and the compass already work; the map itself comes from a download.",
               "Lower down on that same screen, the “$t(mapScreen.packs.title)” card downloads a map once, with its size. The one that covers where you are says so, and a downloaded map opens with “$t(mapScreen.packs.use)”.",
               "If you have the file of a NIDO map (for example, because you downloaded it from a downloads page on another device), the same card adds it with “$t(mapScreen.packs.add)”: you pick the file and the app checks it is a map signed by NIDO before installing it; a file that is not does not get installed. If the file is a newer version of a map you already have, it updates it in place, and if you already have that same version it tells you.",
-              "At the top, “$t(mapScreen.search.title)” is where you start: type a place or a street, or tap a kind of place (hospital, water, pharmacy…) and the nearest ones come up, each with its distance and its direction. You can also tap a spot on the map: right under it the app says what it is and offers “$t(mapScreen.map.goHere)”. With “$t(mapScreen.places.go)”, navigation starts.",
+              "At the top, “$t(mapScreen.search.title)” is where you start: type a place or a street, or tap a kind of place (hospital, water, pharmacy…) and the nearest ones come up, each with its distance and its direction. You can also tap a spot on the map: right under it the app says what it is and offers “$t(mapScreen.map.goHere)”. With “$t(mapScreen.places.go)”, navigation starts. To meet someone, “$t(mapScreen.share.button)” sends that point to a NIDO contact, who opens it on their own map if they have it downloaded.",
               "Navigation fills the screen: at the top, the arrow of the next turn and how far it is; in the middle, the map, which follows you and turns grey where you have already been; at the bottom, the minutes, the distance and the arrival time. Choose “$t(mapScreen.route.mode.foot)” or “$t(mapScreen.route.mode.car)” and, if you want, turn on “$t(mapScreen.route.voice)” to hear the turns. If you move the map, “$t(mapScreen.nav.resume)” brings it back to you. North is at the top; “$t(mapScreen.nav.headingUp)” turns it the way you are facing. The screen stays on while you move, and “$t(mapScreen.guide.stop)” ends the guide.",
               "If you are outside the open map, or the GPS has not found you yet, tap a starting point on the map: you see the whole route from there, and “$t(mapScreen.nav.steps)” lists every turn. When the map has no street network, the arrow guides you in a straight line and the screen says so.",
               "The legend is on the same screen, right under the map, with the “$t(mapScreen.legend.button)” button. It says what each mark means: the blue dot is you and the way you're facing, the red pin is the place you're going to, and each kind of place (hospital, pharmacy, water…) comes with the drawing the map gives it. In maps from earlier versions the points only have a color, and the card itself says so."
@@ -2774,10 +2774,10 @@
       "steps": "See the steps"
     },
     "title": "Map and compass",
-    "offline": "Works offline: the map comes from the downloaded pack and your position from the phone's GPS. Your position is never sent or saved.",
+    "offline": "Works offline: the map comes from the downloaded pack and your position from the phone's GPS. Your position is not sent or saved, unless you send it to a contact yourself.",
     "status": {
       "checking": "Checking the GPS.",
-      "needPermission": "To show you on the map, NIDO needs location permission. Your position stays on the phone.",
+      "needPermission": "To show you on the map, NIDO needs location permission. Your position stays on the phone, unless you send it to a contact yourself.",
       "blocked": "Location permission is turned off for NIDO. You can turn it on in the app's settings.",
       "approximateOnly": "You allowed approximate location only. The GPS needs precise location to show where you are.",
       "gpsOff": "The phone's GPS is off.",
@@ -3010,6 +3010,25 @@
       "title": "Where do you want to go?",
       "hintStreets": "Type the name of a place or a street.",
       "loading": "Searching the streets."
+    },
+    "share": {
+      "button": "Share",
+      "mine": "Send my location",
+      "title": "Who do you want to send it to?",
+      "to": "Send it to {{name}}",
+      "what": "They get this point over NIDO, encrypted and with no internet. With the same map downloaded, their phone works out its own route. Your location is not sent.",
+      "whatMine": "They get the spot where you are right now, once, encrypted and with no internet. If you move, it does not update.",
+      "wait": "Your position is out of date. As soon as the GPS places you again you can send it.",
+      "meet": "Let's meet here: {{name}}",
+      "meetPin": "Let's meet here",
+      "here": "I am here, give or take {{meters}} m ({{when}})",
+      "sent": "Sent to {{name}}.",
+      "queued": "Saved. {{name}} will get it when their NIDO is in range.",
+      "none": "You have no contacts yet. Pair with someone in the NIDO tab and you can send them points on the map.",
+      "open": "See on the map",
+      "point": "Meeting point",
+      "otherMap": "That point is on the map “{{map}}”, which you have not downloaded yet. You will find it further down, with the maps.",
+      "noMap": "That point ({{point}}) is not on any of NIDO's maps."
     }
   },
   "downloadingNotice": {

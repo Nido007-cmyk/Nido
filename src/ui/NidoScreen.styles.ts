@@ -362,6 +362,18 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderWidth: 1,
     borderColor: colors.border.subtle,
   },
+  // El punto de un mensaje se abre en el mapa: 48 de alto, como todo control.
+  mapAction: {
+    marginTop: calmSpacing.tight,
+    alignSelf: "flex-start",
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: calmSpacing.comfortable,
+    borderRadius: calmRadii.pill,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    backgroundColor: colors.bg.cardElevated,
+  },
   retryActionText: { ...typography.ui.caption, color: colors.text.primary, fontWeight: "600" },
   composer: {
     flexDirection: "row",

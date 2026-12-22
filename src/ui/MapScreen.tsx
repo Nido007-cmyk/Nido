@@ -39,6 +39,7 @@ import { NavigationView, type StartFrom } from "./maps/NavigationView";
 import { cameraHeading, walkedPart } from "../maps/navMath";
 import { DestinationCard, MapFoot } from "./maps/DestinationCard";
 import { LegendCard, placeTitle, spokenDistance, stepText } from "./maps/PlacesPanel";
+import { SharePoint, type PointToShare } from "./maps/SharePoint";
 import { useGuideAwake } from "./maps/useGuideAwake";
 import { fixIsStale, useNavigation } from "./maps/useNavigation";
 import type { GeoPoint, TravelMode } from "../maps/routing";
@@ -107,7 +108,14 @@ function CompassReading({ heading, styles }: { heading: Source<HeadingState | nu
   );
 }
 
-export function MapScreen({ onClose }: { onClose: () => void }) {
+export function MapScreen({
+  onClose,
+  openAt = null,
+}: {
+  onClose: () => void;
+  /** Un punto que llegó en un mensaje: se abre el mapa que lo cubre y se enseña. */
+  openAt?: Place | null;
+}) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
@@ -146,6 +154,9 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   // Arizona, «Ir» no podía enseñar más que una flecha de cientos de km).
   const [marked, setMarked] = useState<Place | null>(null);
   const [start, setStart] = useState<GeoPoint | null>(null);
+  /** Lo que se manda a un contacto: un punto, o «me», dónde está la persona. */
+  const [sharing, setSharing] = useState<PointToShare | "me" | null>(null);
+  const [asked, setAsked] = useState<Place | null>(openAt);
   const centerRef = useRef<(() => GeoPoint) | null>(null);
   const [voiceGuide, setVoiceGuide] = useState(false);
   const voiceRef = useRef(voiceGuide);
@@ -197,7 +208,8 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
 
   // Sin elección del usuario, se enseña el primer pack descargado según el
   // orden (el que cubre dónde estás, si lo hay).
-  const shownId = selectedId ?? ranked.find((p) => present[p.id])?.id ?? null;
+  const askedPack = asked ? catalog.find((p) => packCovers(p, asked.lat, asked.lon)) : undefined;
+  const shownId = (askedPack && present[askedPack.id] ? askedPack.id : null) ?? selectedId ?? ranked.find((p) => present[p.id])?.id ?? null;
 
   useEffect(() => {
     let cancelled = false;
@@ -415,6 +427,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const navFix = fix
     ? { latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM, live: geo.fixLive, ageMs: geo.fixAgeMs }
     : null;
+  const fixNow = geo.fixLive && !fixIsStale(navFix);
   // Con red de calles, quien no está en el mapa puede tocar de dónde saldría.
   const canPickStart = pack?.meta.graphVersion != null;
   const from: StartFrom = start ? "chosen" : !canPickStart ? "gps" : outside ? "outside" : fix ? "gps" : "waiting";
@@ -475,6 +488,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     impact(ImpactFeedbackStyle.Medium);
     setMarked(null);
     setStart(null);
+    setSharing(null);
     setTarget(place);
     setFocus((n) => n + 1);
   }, []);
@@ -505,6 +519,20 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
     setFocus((n) => n + 1);
   }, []);
   const openCreditsCard = useCallback(() => setShowCredits(true), []);
+  // El punto de un mensaje queda tocado en el mapa, con su «Ir aquí»: ir es
+  // cosa de la persona, no de quien se lo mandó.
+  useEffect(() => {
+    if (!asked || !pack || !boundsContain(pack.meta.bounds, asked.lon, asked.lat)) return;
+    setSelectedId(pack.id);
+    setMarked(asked);
+    setFocus((n) => n + 1);
+    setAsked(null);
+  }, [asked, pack]);
+  const sharePlace = useCallback((place: Place) => {
+    impact(ImpactFeedbackStyle.Light);
+    setSharing({ place });
+  }, []);
+  const closeSharing = useCallback(() => setSharing(null), []);
   const clearMark = useCallback(() => setMarked(null), []);
   // Los créditos viven en la pantalla del mapa, fuera de la navegación.
   const openCredits = useCallback(() => {
@@ -573,8 +601,11 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
             impact(ImpactFeedbackStyle.Light);
             setTarget(null);
             setStart(null);
+            setSharing(null);
             stopSpeaking();
           }}
+          onShare={() => (sharing ? closeSharing() : sharePlace(target))}
+          extra={sharing && sharing !== "me" ? <SharePoint what={sharing} onClose={closeSharing} /> : null}
           following={following || from !== "gps"}
           onResume={() => {
             impact(ImpactFeedbackStyle.Light);
@@ -635,6 +666,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               attribution={t("mapScreen.attribution")}
               onOpenCredits={openCreditsCard}
               marked={marked}
+              focusSignal={focus}
               onTap={markPoint}
               onLongPress={goToPoint}
               centerRef={centerRef}
@@ -666,8 +698,16 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
             ) : null}
           </View>
           </View>
-          {pack ? <MapFoot point={marked} here={hereInMap} lang={lang} onGo={goTo} onClear={clearMark} /> : null}
+          {pack ? <MapFoot point={marked} here={hereInMap} lang={lang} onGo={goTo} onShare={sharePlace} onClear={clearMark} /> : null}
         </View>
+        {sharing && sharing !== "me" ? <SharePoint what={sharing} onClose={closeSharing} /> : null}
+        {asked && !(askedPack && present[askedPack.id]) ? (
+          <Text style={styles.notice} accessibilityLiveRegion="polite">
+            {askedPack
+              ? t("mapScreen.share.otherMap", { map: askedPack.label ?? askedPack.id })
+              : t("mapScreen.share.noMap", { point: formatLatLon(asked.lat, asked.lon) })}
+          </Text>
+        ) : null}
         {outside ? <Text style={styles.notice}>{t("mapScreen.map.outside")}</Text> : null}
 
         {pack ? (
@@ -713,9 +753,34 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               {typeof fix.speedMps === "number" && fix.speedMps > 0.5 ? (
                 <Text style={styles.muted}>{t("mapScreen.gps.speed", { kmh: Math.round(fix.speedMps * 3.6) })}</Text>
               ) : null}
-              <Pressable onPress={() => void copyCoords()} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.action.copy")}>
-                <Text style={styles.actionText}>{t("mapScreen.action.copy")}</Text>
-              </Pressable>
+              <View style={styles.packActions}>
+                <Pressable onPress={() => void copyCoords()} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.action.copy")}>
+                  <Text style={styles.actionText}>{t("mapScreen.action.copy")}</Text>
+                </Pressable>
+                {/* Solo la posición de ahora: una de hace un rato mandaría a la gente a otro sitio. */}
+                {fixNow ? (
+                  <Pressable
+                    onPress={() => {
+                      impact(ImpactFeedbackStyle.Light);
+                      setSharing("me");
+                    }}
+                    style={styles.actionBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("mapScreen.share.mine")}
+                  >
+                    <Text style={styles.actionText}>{t("mapScreen.share.mine")}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              {sharing === "me" ? (
+                <SharePoint
+                  what={{
+                    place: { kind: "pin", name: "", lat: fix.latitude, lon: fix.longitude },
+                    mine: { accuracyM: fix.accuracyM, live: fixNow },
+                  }}
+                  onClose={closeSharing}
+                />
+              ) : null}
             </>
           ) : null}
           {/* M-1 (auditoría en solo lectura): -1 es «aún no se sabe», no un número. */}

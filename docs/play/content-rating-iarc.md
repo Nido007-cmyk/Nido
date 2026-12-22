@@ -20,8 +20,13 @@ not promised here.
   contact and a terms gate before first use (tanda 2).
 - **User interaction / communication between users:** Yes — 1:1
   messaging between mutually paired users only.
-- **Shares the user's location with other users:** No. The app never
-  accesses location.
+- **Shares the user's location with other users:** **Yes**, only when the
+  user chooses it. "Send my location" (Map and compass, 2026-12-21) sends
+  the current GPS position once, to one paired contact, as an end-to-end
+  encrypted message. There is no live tracking, no public or nearby
+  sharing, and nothing is sent without that tap. (Until 2026-12-21 this
+  answer said the app never accesses location; that had stopped being
+  true with the offline maps of 0.1.150, which read it on the device.)
 - **Personal information shared with third parties:** No.
 - **In-app purchases / digital goods:** No. The app sells nothing.
   (The About screen shows an optional, voluntary donation note that

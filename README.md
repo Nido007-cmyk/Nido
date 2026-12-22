@@ -444,7 +444,8 @@ going.
 - **Has maps, GPS and a compass with no connection**: Map and compass (side
   menu) shows a map pack you downloaded once, your position from the phone's
   GPS by satellite only and the compass heading, all without the network.
-  Your position is not sent or saved. Map data © OpenStreetMap contributors
+  Your position is not sent or saved, unless you send it to a contact
+  yourself. Map data © OpenStreetMap contributors
   (ODbL). Packs appear in that screen as they are published
   ([how it works](docs/MAPS.md)).
 - **Five sections one tap away**: Chat, Emergency, Library, NIDO and

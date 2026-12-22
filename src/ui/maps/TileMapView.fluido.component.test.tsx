@@ -264,6 +264,18 @@ describe("tocar el mapa", () => {
     expect(onTap).not.toHaveBeenCalled();
   });
 
+  it("un punto que llega en un mensaje se encuadra, y el primer fijo del GPS no se lleva el mapa", async () => {
+    const point = { lat: 32.3, lon: -110.8 };
+    const ui = await show({ marked: point });
+    await ui.rerender(<TileMapView {...base} pack={makePack() as never} marked={point} focusSignal={1} />);
+    const pin = () => flat(screen.getByTestId("marked-pin", { includeHiddenElements: true }));
+    expect(Number(pin().left) + 17).toBeCloseTo(200, 0);
+    expect(Number(pin().top) + 44).toBeCloseTo(300, 0);
+    const fix = { latitude: 32.0, longitude: -111.2, accuracyM: 5, timeMs: 1, live: true };
+    await ui.rerender(<TileMapView {...base} pack={makePack() as never} marked={point} focusSignal={1} fix={fix as never} />);
+    expect(Number(pin().left) + 17).toBeCloseTo(200, 0);
+  });
+
   it("el punto tocado lleva su pin y la salida elegida su marca; la línea recta sale de ella", async () => {
     const start = { lat: CENTER.lat + 0.004, lon: CENTER.lon };
     const ui = await show({ marked: CENTER });

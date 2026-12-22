@@ -96,6 +96,7 @@ import { useStable } from "./useStable";
 import { AboutScreen } from "./AboutScreen";
 import { KnowledgeBaseScreen } from "./KnowledgeBaseScreen";
 import { MapScreen } from "./MapScreen";
+import type { Place } from "../maps/places";
 import { MemoryManagerScreen } from "./MemoryManagerScreen";
 import { NidoScreen } from "./NidoScreen";
 import { ExecutionTelemetryScreen } from "./ExecutionTelemetryScreen";
@@ -192,7 +193,9 @@ export function ChatScreen({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
-  const [showMap, setShowMap] = useState(false);
+  /** El mapa abierto, y el punto que hay que enseñar si vino en un mensaje. */
+  const [openMap, setOpenMap] = useState<{ at: Place | null } | null>(null);
+  const showMap = openMap !== null;
   const [showMemoryManager, setShowMemoryManager] = useState(false);
   const [showExecutionTelemetry, setShowExecutionTelemetry] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -1560,7 +1563,7 @@ export function ChatScreen({
     setShowSettings(tab === "settings");
     setShowGuide(false);
     setShowKnowledgeBase(false);
-    setShowMap(false);
+    setOpenMap(null);
     setShowMemoryManager(false);
     setShowExecutionTelemetry(false);
     setShowAbout(false);
@@ -1571,6 +1574,7 @@ export function ChatScreen({
 
   selectTabRef.current = selectTab;
   const openTab = useStable(selectTab);
+  const openPointOnMap = useStable((at: Place) => setOpenMap({ at }));
   const openEmergency = useStable(() => selectTab("emergency"));
   const openDrawer = useStable(() => {
     void refreshSessions();
@@ -1612,7 +1616,7 @@ export function ChatScreen({
       setShowGuide(false);
       setShowExecutionTelemetry(false);
       setShowKnowledgeBase(false);
-      setShowMap(false);
+      setOpenMap(null);
       setShowMemoryManager(false);
       setShowAbout(false);
       return true;
@@ -1636,7 +1640,7 @@ export function ChatScreen({
     { key: "guide", icon: "compass", label: t("guide.drawer"), onPress: () => setShowGuide(true) },
     // Mapas sin red: comparte el icono de brújula con la guía hasta que
     // exista un glifo propio en tokens/nido.icons.json (común con NIDO PC).
-    { key: "map", icon: "compass", label: t("chatScreen.drawerItems.map"), onPress: () => setShowMap(true) },
+    { key: "map", icon: "compass", label: t("chatScreen.drawerItems.map"), onPress: () => setOpenMap({ at: null }) },
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
     { key: "knowledge", icon: "knowledge", label: t("chatScreen.drawerItems.myDocuments"), onPress: () => {
       openTab("library");
@@ -1682,13 +1686,12 @@ export function ChatScreen({
     );
   }
 
-  if (showMap) {
-    return (
-      <ReadingColumn>
-        <MapScreen onClose={() => setShowMap(false)} />
-      </ReadingColumn>
-    );
-  }
+  const map = openMap ? (
+    <ReadingColumn>
+      <MapScreen openAt={openMap.at} onClose={() => setOpenMap(null)} />
+    </ReadingColumn>
+  ) : null;
+  if (map && !showNido) return map;
 
   if (showMemoryManager) {
     return (
@@ -1725,14 +1728,24 @@ export function ChatScreen({
   }
 
   if (showNido) {
-    return withTabs(
-      <NidoScreen
-        onClose={() => {
-          setShowNido(false);
-          setActiveTab("chat");
-        }}
-        panicSlot={panicNode}
-      />
+    // El punto de un mensaje se abre en el mapa sin desmontar la
+    // conversación: al cerrarlo se vuelve a ella, tal como estaba.
+    return (
+      <View style={styles.flex}>
+        <View style={map ? styles.hidden : styles.flex}>
+          {withTabs(
+            <NidoScreen
+              onClose={() => {
+                setShowNido(false);
+                setActiveTab("chat");
+              }}
+              onOpenMap={openPointOnMap}
+              panicSlot={panicNode}
+            />
+          )}
+        </View>
+        {map}
+      </View>
     );
   }
 

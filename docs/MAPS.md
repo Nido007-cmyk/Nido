@@ -37,8 +37,10 @@ connection at all.
   the foreground. Leaving the screen, or sending the app to the
   background, stops the GPS and the compass.
 - The position lives in memory. It is not sent anywhere, not saved, not
-  written to the conversation, memory or any log. Copying the coordinates
-  is the person's own tap.
+  written to the conversation, memory or any log. Two things take it out
+  of there, and both are the person's own tap: copying the coordinates,
+  and **Send my location** to a contact, which sends it once, encrypted,
+  and keeps it in that conversation like any other message.
 - The permission is asked the first time the person taps "Allow
   location". Refusing it leaves the downloaded maps and the compass
   working. "Approximate" location is not enough for the GPS, and the
@@ -176,6 +178,19 @@ while you move. **See the steps** lists every turn of the route.
 `src/maps/navMath.ts`, `src/ui/maps/NavigationView.tsx`.
 
 **Search and pick on the map.** The search box above the map finds, offline, the pack's help points by name or by kind ("hospital", "water") and its streets by name, without accents or capitals, nearest first among equal matches. Tapping the map picks the help point under your finger (from zoom 14, where they are drawn) or that very spot, and the strip under the map says what it is and offers **Go here**. Pressing and holding (half a second, without moving) goes straight there. Either way, the guidance starts as with **Go**. Without a GPS position on this map, distances are measured from the centre of what you see, and the card says so.
+
+**Meeting points.** **Share**, under the map and in the navigation, sends
+a point to a contact as a normal NIDO message: a sentence and, under it, a
+`geo:` link (RFC 5870), with the same encryption, queue and disappearing
+timer as any other message. The point travels, not the route, because each
+person starts somewhere else. A NIDO that receives it shows a button that
+opens the map covering that point, with the pin already placed, or says
+which map to download; going there is the person's own tap. An older version shows the text and the link. The
+name that arrives is somebody else's text: `src/p2p/meetingPoint.ts` checks
+the coordinates and strips control and direction marks from it. **Send my
+location** sends the GPS position of that moment with its margin of error
+and the time, once: if the message waits in the queue, whoever reads it
+knows how old it is. With an out-of-date position it waits for the GPS.
 
 The builder is reproducible: the same extract, parameters and Pillow
 version give the same bytes. `scripts/check-map-pack-builder.py` (in CI)

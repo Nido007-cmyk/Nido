@@ -38,7 +38,10 @@ ninguna conexión.
   brújula se paran.
 - La posición vive en memoria. No se envía a ningún sitio, no se guarda y
   no se escribe en la conversación, en la memoria ni en ningún registro.
-  Copiar las coordenadas es un toque de la propia persona.
+  Dos cosas la sacan de ahí, y las dos son un toque de la propia persona:
+  copiar las coordenadas, y **Enviar mi ubicación** a un contacto, que la
+  manda una vez, cifrada, y la deja en esa conversación como cualquier otro
+  mensaje.
 - El permiso se pide la primera vez que la persona toca «Permitir
   ubicación». Si lo niega, los mapas descargados y la brújula siguen
   funcionando. La ubicación «aproximada» no le basta al GPS, y la
@@ -182,6 +185,20 @@ apaga mientras avanzas. **Ver los pasos** enseña todos los giros de la
 ruta. `src/maps/navMath.ts`, `src/ui/maps/NavigationView.tsx`.
 
 **Buscar y elegir en el mapa.** La caja de búsqueda sobre el mapa encuentra, sin red, los puntos de ayuda del pack por su nombre o su clase («hospital», «agua») y sus calles por nombre, sin acentos ni mayúsculas, el más cercano primero entre los que casan igual. Tocar el mapa elige el punto de ayuda que queda bajo el dedo (desde el zoom 14, que es cuando se dibujan) o ese mismo punto, y la franja de debajo dice qué es y ofrece **Ir aquí**. Mantener pulsado (medio segundo, sin mover) lleva directamente allí. En los dos casos la guía empieza como con **Ir**. Sin posición del GPS en ese mapa, las distancias se miden desde el centro de lo que ves, y la tarjeta lo dice.
+
+**Puntos de encuentro.** **Compartir**, bajo el mapa y en la navegación,
+manda un punto a un contacto como un mensaje NIDO normal: una frase y,
+debajo, un enlace `geo:` (RFC 5870), con el mismo cifrado, la misma cola y
+el mismo temporizador que los demás. Viaja el punto y no la ruta, porque
+cada quien sale de un sitio distinto. El NIDO que lo recibe enseña un botón
+que abre el mapa que cubre ese punto, con el pin ya puesto, o dice qué mapa
+hay que descargar; ir hasta allí es un toque de la propia persona. Una versión anterior enseña el texto y el
+enlace. El nombre que llega es texto de otra persona:
+`src/p2p/meetingPoint.ts` comprueba las coordenadas y le quita los
+caracteres de control y de dirección. **Enviar mi ubicación** manda la
+posición del GPS de ese momento con su margen de error y la hora, una vez:
+si el mensaje espera en la cola, quien lo lea sabe de cuándo es. Con una
+posición atrasada, espera a que el GPS la actualice.
 
 El constructor es reproducible: el mismo extracto, los mismos parámetros
 y la misma versión de Pillow dan los mismos bytes.
