@@ -1,4 +1,4 @@
-# g4-055040
+# g5-060000
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -65,6 +65,8 @@ def espera_respuesta(tope=170):
         quieto=quieto+1 if (not gen and f==antes) else 0; antes=f
         if quieto>=1: break
         time.sleep(.5)
+    else:
+        print('  (cortada a los',tope,'s)'); para(); d=dump()
     return d,time.time()-t0
 def di(s,tope=170,muestra=True,ancho=420,n=8):
     if not caja(): pestana('chat')
@@ -130,7 +132,8 @@ def sube(orden):
 
 def si(espera=2):
     """Toca el botón afirmativo del diálogo que haya."""
-    B=[x for x in dump() if x['c'] and x['t']]
+    d=dump(); B=[x for x in d if x['c'] and x['t']]
+    if not dialogo(d): print('   (no hay diálogo; a la vista:',[x['t'][:30] for x in B][-4:],')'); return None
     for x in B[::-1]:
         if re.match(r'(?i)(s[ií]\b|borrar|olvidar|eliminar|confirmar|aceptar|permitir|mientras|solo esta|crear|abrir|llamar|enviar|guardar|continuar|ok$)',x['t'].strip()) and x['b'][1]<1750:
             pulsa(*centro(x['b']),e=espera); return x['t']
@@ -141,20 +144,15 @@ def vuelve(): sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(2.
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-nuevo()
-for i,(n,t) in enumerate([('Ana Lopez','5205550101'),('Carlos Ruiz','5205550102'),('Dra. Marta Vega','5205550103')],1):
-    sh('content','insert','--uri','content://com.android.contacts/raw_contacts','--bind','account_type:n:','--bind','account_name:n:')
-    rid=re.findall(r'_id=(\d+)',sh('content','query','--uri','content://com.android.contacts/raw_contacts','--projection','_id'))[-1]
-    sh('content','insert','--uri','content://com.android.contacts/data','--bind','raw_contact_id:i:'+rid,'--bind','mimetype:s:vnd.android.cursor.item/name','--bind',"data1:s:'"+n+"'")
-    sh('content','insert','--uri','content://com.android.contacts/data','--bind','raw_contact_id:i:'+rid,'--bind','mimetype:s:vnd.android.cursor.item/phone_v2','--bind','data1:s:'+t)
-print(sh('content','query','--uri','content://com.android.contacts/data/phones','--projection','display_name:data1')[:300])
-di('guarda a Ana como mi hermana',tope=170)
-di('quien es Ana?',tope=60)
+para(); vuelve(); nuevo()
 di('busca el contacto Ana',tope=30); foto(); print('   permiso:',si()); time.sleep(2); print('   ',textos()[-9:][:3]); foto()
 di('llama a Ana',tope=30); foto(); print('   dice sí:',si(3),'→',app()); foto(); vuelve(); print('   ',textos()[-9:][:2])
 di('manda un sms a Ana que llego tarde',tope=30); foto(); print('   dice sí:',si(3),'→',app()); foto(); vuelve(); print('   ',textos()[-9:][:2])
-di('llama a Pedro',tope=30); di('cual es el telefono de Carlos',tope=30); di('envia un mensaje a Carlos: ya voy en camino',tope=30)
+di('llama a Pedro',tope=30); di('cual es el telefono de Carlos',tope=30); di('envia un sms a Carlos: ya voy en camino',tope=30); atras(); di('llama a mama',tope=30)
+di('que tengo hoy',tope=30); print('   permiso:',si()); time.sleep(2); print('   ',textos()[-9:][:3])
+di('agenda dentista el viernes a las 10',tope=30); foto(); print('   dice sí:',si(3),'→',app()); foto(); print('   ',textos()[-9:][:3])
+di('que tengo esta semana',tope=30); di('abre https://es.wikipedia.org',tope=30); foto(); print('   dice sí:',si(4),'→',app()); vuelve()
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g4-055040')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g5-060000')" 2>&1 | tail -3
