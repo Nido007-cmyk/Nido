@@ -131,7 +131,8 @@ jobs:
           mkdir -p "$W"
           # fetch URL SHA_ESPERADO FICHERO: deja GOT (huella) y DATE (fecha de los datos).
           fetch() {
-            curl -fsSL --retry 4 --retry-all-errors -o "$3" "$1"
+            # El servidor de los extractos se cae a ratos: se espera hasta veinte minutos.
+            curl -fsSL --retry 40 --retry-delay 30 --retry-max-time 1200 --retry-all-errors -o "$3" "$1"
             GOT="$(sha256sum "$3" | cut -d' ' -f1)"
             if [[ -n "$2" ]]; then echo "$2  $3" | sha256sum -c -; fi
             local ts
