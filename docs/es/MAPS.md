@@ -201,9 +201,10 @@ si el mensaje espera en la cola, quien lo lea sabe de cuándo es. Con una
 posición atrasada, espera a que el GPS la actualice.
 
 El constructor es reproducible: el mismo extracto, los mismos parámetros
-y la misma versión de Pillow dan los mismos bytes.
-`scripts/check-map-pack-builder.py` (en CI) construye dos veces la zona
-sintética de `scripts/fixtures/map-pack/` (datos inventados, no de
+y la misma versión de Pillow dan los mismos bytes, dibuje un proceso o
+varios (`--jobs`, por defecto todos los núcleos).
+`scripts/check-map-pack-builder.py` (en CI) construye de las dos formas la
+zona sintética de `scripts/fixtures/map-pack/` (datos inventados, no de
 OpenStreetMap) y compara, y `src/maps/builderMetadata.test.ts` pasa la
 metadata del constructor por el validador real de la app.
 
