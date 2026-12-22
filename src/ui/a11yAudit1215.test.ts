@@ -96,11 +96,13 @@ describe("lector de pantalla", () => {
       ["ExecutionTelemetryScreen.tsx", 't("executionTelemetry.title")'],
       ["NegotiationsTab.tsx", 't("negotiations.activeTitle")'],
     ];
+    expect(read("kit/TopBar.tsx")).toMatch(/<Text accessibilityRole="header"/);
     for (const [f, key] of titles) {
-      const line = read(f)
-        .split("\n")
-        .find((l) => l.includes(key) && l.includes("<Text"));
-      expect(line, f).toMatch(/accessibilityRole="header"/);
+      const src = read(f);
+      // La barra del kit anuncia su título; un <Text> suelto lo declara él.
+      const bar = src.split("<TopBar").slice(1).some((b) => b.slice(0, b.indexOf("/>")).includes(key));
+      const line = src.split("\n").find((l) => l.includes(key) && l.includes("<Text"));
+      expect(bar || /accessibilityRole="header"/.test(line ?? ""), f).toBe(true);
     }
   });
 
