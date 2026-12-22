@@ -1,4 +1,4 @@
-# v29-083125
+# v30-100105
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -254,7 +254,7 @@ def dist(a,b):
         p,d[0]=d[0],i
         for j,y in enumerate(b,1): p,d[j]=d[j],min(d[j]+1,d[j-1]+1,p+(x!=y))
     return d[-1]
-CFG=[('base','ggml-base.bin','-bs 1',0),('base+guia','ggml-base.bin','-bs 1',1),('base+guia+haz','ggml-base.bin','-bs 5',1),('base-q8+guia','ggml-base-q8_0.bin','-bs 1',1),('base+guia ac768','ggml-base.bin','-bs 1 -ac 768',1),('small-q5+guia','ggml-small-q5_1.bin','-bs 1',1),('small-q5','ggml-small-q5_1.bin','-bs 1',0)]
+CFG=[('small-q5+guia ac768','ggml-small-q5_1.bin','-bs 1 -ac 768',1),('base+guia+haz ac768','ggml-base.bin','-bs 5 -ac 768',1),('small-q5+guia+haz ac768','ggml-small-q5_1.bin','-bs 5 -ac 768',1)]
 bad={}
 for n,m,o,g in CFG:
     line=[]
@@ -267,9 +267,9 @@ for n,m,o,g in CFG:
             if x: bad.setdefault(n,[]).append((os.path.basename(f)[:-4],h.replace('\n',' ')))
         line.append(f'{l} err {100*e/w:.1f}% exactas {ok}/{len(F)} {dt:.2f}s')
     print(f'{n:18}',' | '.join(line),flush=True)
-for n in('base','base+guia','small-q5+guia'):
+for n in('small-q5+guia ac768','base+guia+haz ac768'):
     print('==',n); print(' ; '.join(f'{a}: {b}' for a,b in bad.get(n,[])[:75]))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v29-083125')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v30-100105')" 2>&1 | tail -3
