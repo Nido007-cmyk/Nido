@@ -1,2 +1,2 @@
-# o15 guias
-adb shell input tap 900 1834; sleep 5; bash /tmp/foto.sh
+# o16 atras
+adb shell input keyevent BACK; sleep 3; bash /tmp/foto.sh; adb shell pidof team.nido.app; adb logcat -d | grep -i "ReactNativeJS\|ANR\|Skipped" | grep -v progress | cut -c1-260 | tail -4
