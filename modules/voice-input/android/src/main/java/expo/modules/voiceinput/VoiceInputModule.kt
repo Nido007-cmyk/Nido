@@ -148,7 +148,28 @@ class VoiceInputModule : Module() {
       }
     }
 
-    AsyncFunction("startListening") { onDeviceOnly: Boolean, promise: Promise ->
+    // 0.1.157: los idiomas que el reconocedor del teléfono tiene descargados;
+    // null si no hay reconocedor en el teléfono o Android es anterior al 13.
+    AsyncFunction("installedLanguages") { promise: Promise ->
+      val context = appContext.reactContext
+      if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        promise.resolve(null)
+        return@AsyncFunction
+      }
+      mainHandler.post {
+        try {
+          if (onDeviceAvailable(context)) InstalledLanguages.ask(context) { promise.resolve(it) }
+          else promise.resolve(null)
+        } catch (e: Exception) {
+          promise.reject("E_LANGUAGES", e.message ?: "Could not ask the recognizer for its languages", e)
+        }
+      }
+    }
+
+    // `language` es la variante que se escucha («es-US»); `systemService`, no usar
+    // el reconocedor del teléfono porque no tiene ese idioma (solo si la persona
+    // permite el servicio del sistema).
+    AsyncFunction("startListening") { onDeviceOnly: Boolean, language: String?, systemService: Boolean, promise: Promise ->
       val context = appContext.reactContext
       if (context == null) {
         promise.reject("E_NO_CONTEXT", "No React context available", null)
@@ -161,7 +182,7 @@ class VoiceInputModule : Module() {
       ) == PackageManager.PERMISSION_GRANTED
 
       if (hasPermission) {
-        beginListening(context, onDeviceOnly, promise)
+        beginListening(context, onDeviceOnly, language, systemService, promise)
         return@AsyncFunction
       }
 
@@ -173,7 +194,7 @@ class VoiceInputModule : Module() {
       permissions.askForPermissions({ result ->
         val granted = result[Manifest.permission.RECORD_AUDIO]?.status == PermissionsStatus.GRANTED
         if (granted) {
-          beginListening(context, onDeviceOnly, promise)
+          beginListening(context, onDeviceOnly, language, systemService, promise)
         } else {
           promise.reject("E_PERMISSION_DENIED", "Microphone permission denied", null)
         }
@@ -206,12 +227,18 @@ class VoiceInputModule : Module() {
     else -> "none"
   }
 
-  private fun beginListening(context: Context, onDeviceOnly: Boolean, promise: Promise) {
+  private fun beginListening(
+    context: Context,
+    onDeviceOnly: Boolean,
+    language: String?,
+    systemService: Boolean,
+    promise: Promise,
+  ) {
     mainHandler.post {
       try {
         recognizer?.destroy()
         recognizer = null
-        val onDevice = onDeviceAvailable(context)
+        val onDevice = onDeviceAvailable(context) && (onDeviceOnly || !systemService)
         if (onDeviceOnly && !onDevice) {
           promise.reject("E_ON_DEVICE_UNAVAILABLE", "No on-device speech recognizer on this phone", null)
           return@post
@@ -265,6 +292,7 @@ class VoiceInputModule : Module() {
           putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
           putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
           putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+          if (language != null) putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
         }
 
         recognizer?.startListening(intent)

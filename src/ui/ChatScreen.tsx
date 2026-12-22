@@ -1604,6 +1604,11 @@ export function ChatScreen({
     handleEmergencySend: useStable(handleEmergencySend),
     startHandsFree: useStable(() => handsFree.start()),
     endHandsFree: useStable(() => handsFree.end()),
+    showNotice: useStable((text: string) => setToast(text)),
+    openVoiceSettings: useStable(() => {
+      setSettingsSearch(t("modelSetupScreen.sections.voice"));
+      selectTab("settings");
+    }),
   };
   // 0.1.55 (auditoría): «Atrás» de Android cierra lo que está abierto y luego
   // vuelve al Chat; antes salía de la app desde cualquier pantalla. Las

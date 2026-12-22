@@ -251,7 +251,8 @@
         "failed": "No pude responder, así que cierro la conversación.",
         "micDenied": "Sin permiso para usar el micrófono no puedo escucharte.",
         "micDeniedSettings": "Sin permiso para usar el micrófono no puedo escucharte. Puedes activarlo en los ajustes de la app.",
-        "listenFailed": "No pude escucharte bien, así que cierro la conversación."
+        "listenFailed": "No pude escucharte bien, así que cierro la conversación.",
+        "languageMissing": "Al dictado del teléfono le falta tu idioma, así que cierro la conversación. El de NIDO se descarga en Ajustes, en Voz."
       }
     },
     "voiceNotice": {
@@ -1397,7 +1398,15 @@
     "fallbackMemoryTitle": "No queda memoria para transcribir con Whisper",
     "fallbackMemoryMessage": "Ahora mismo el teléfono no tiene memoria libre para transcribir con Whisper (hay un modelo trabajando). Sigue el reconocedor de Android del teléfono: vuelve a decirlo.",
     "micDeniedTitle": "Falta el permiso de micrófono",
-    "micDeniedMessage": "NIDO no puede escuchar sin el micrófono. Puedes activarlo en los ajustes de la app."
+    "micDeniedMessage": "NIDO no puede escuchar sin el micrófono. Puedes activarlo en los ajustes de la app.",
+    "silence": "No oí nada. Toca el micrófono y habla enseguida.",
+    "busyTitle": "El micrófono está ocupado",
+    "busyMessage": "Otra app está dictando o grabando. Ciérrala y vuelve a tocar el micrófono.",
+    "languageTitle": "Al dictado del teléfono le falta tu idioma",
+    "languageMessage": "Android solo dicta sin internet en los idiomas que tiene descargados. NIDO trae su propio dictado, Whisper: se descarga una vez y entiende español, inglés y portugués en cualquier teléfono, sin conexión.",
+    "failedTitle": "El dictado del teléfono falló",
+    "failedMessage": "Toca el micrófono y vuelve a intentarlo. Si sigue igual, el dictado de NIDO, Whisper, no depende del teléfono: se descarga una vez y funciona sin conexión.",
+    "openVoiceSettings": "Ver el dictado de NIDO"
   },
   "tasks": {
     "approvalTitle": "Solicitud de tarea",

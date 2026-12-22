@@ -21,7 +21,8 @@ const button = readFileSync(join(__dirname, "VoiceInputButton.tsx"), "utf8");
 
 describe("V-8: el dictado sin permiso avisa y ofrece los Ajustes", () => {
   it("el error E_PERMISSION_DENIED enseña el aviso con salida a Ajustes", () => {
-    expect(button).toContain("if (event.code === \"E_PERMISSION_DENIED\")");
+    // Qué código es «sin permiso» lo decide dictationProblem (speechLanguage.test.ts).
+    expect(button).toContain("if (problem === \"permission\")");
     expect(button).toContain("voiceInputAlert.micDeniedTitle");
     expect(button).toContain("voiceInputAlert.micDeniedMessage");
     expect(button).toContain("mapScreen.action.openAppSettings");

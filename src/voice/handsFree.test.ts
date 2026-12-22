@@ -237,6 +237,14 @@ describe("el bucle de la conversación", () => {
     expect(deps.submit).not.toHaveBeenCalled();
   });
 
+  it("si al reconocedor le falta el idioma, lo dice a la primera en vez de volver a escuchar (0.1.157)", async () => {
+    for (const code of ["E_LANGUAGE_NOT_INSTALLED", "13"]) {
+      const { deps } = fakes([{ events: [{ type: "error", code, message: "no es-US" }], text: null }]);
+      await expect(startHandsFree(deps).done).resolves.toBe("failed");
+      expect(deps.spoken).toEqual(["[languageMissing]"]);
+    }
+  });
+
   it("un error suelto entre silencios no gasta la cuenta de silencios (V-2)", async () => {
     const err: Heard = { events: [{ type: "error", code: "ERROR_AUDIO", message: "audio" }], text: null };
     const { deps } = fakes([err, { events: [{ type: "noSpeech" }], text: null }, "uno"]);

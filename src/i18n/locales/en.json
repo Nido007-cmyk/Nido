@@ -671,7 +671,8 @@
         "failed": "I couldn't answer, so I'm ending the conversation.",
         "micDenied": "I can't listen without permission to use the microphone.",
         "micDeniedSettings": "I can't listen without permission to use the microphone. You can turn it on in the app settings.",
-        "listenFailed": "I couldn't hear you properly, so I'll close the conversation."
+        "listenFailed": "I couldn't hear you properly, so I'll close the conversation.",
+        "languageMissing": "The phone's dictation is missing your language, so I'm closing the conversation. You can download NIDO's in Settings, under Voice."
       }
     },
     "voiceNotice": {
@@ -1397,7 +1398,15 @@
     "fallbackMemoryTitle": "Not enough memory to transcribe with Whisper",
     "fallbackMemoryMessage": "Right now the phone has no free memory to transcribe with Whisper (a model is working). The phone's Android recognizer takes over: say it again.",
     "micDeniedTitle": "Microphone permission needed",
-    "micDeniedMessage": "NIDO can't listen without the microphone. You can turn it on in the app settings."
+    "micDeniedMessage": "NIDO can't listen without the microphone. You can turn it on in the app settings.",
+    "silence": "I didn't hear anything. Tap the microphone and speak right away.",
+    "busyTitle": "The microphone is busy",
+    "busyMessage": "Another app is dictating or recording. Close it and tap the microphone again.",
+    "languageTitle": "The phone's dictation is missing your language",
+    "languageMessage": "Android can only dictate offline in the languages it has downloaded. NIDO has its own dictation, Whisper: you download it once and it understands English, Spanish and Portuguese on any phone, with no connection.",
+    "failedTitle": "The phone's dictation failed",
+    "failedMessage": "Tap the microphone and try again. If it keeps happening, NIDO's own dictation, Whisper, doesn't depend on the phone: you download it once and it works offline.",
+    "openVoiceSettings": "See NIDO's dictation"
   },
   "tasks": {
     "approvalTitle": "Task request",

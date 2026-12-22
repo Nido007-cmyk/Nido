@@ -12,6 +12,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { voiceInputAvailability, startListening, stopListening, VoiceEvent } from "../voice/VoiceInput";
 import type { VoiceAvailability } from "../voice/voicePolicy";
+import { dictationProblem } from "../voice/speechLanguage";
 import { useTheme } from "./theme/ThemeContext";
 import { kitColors } from "./kit/colors";
 import { fontFamilies } from "./theme/typography";
@@ -26,6 +27,10 @@ interface Props {
    * tanto (la transcripción de Whisper gasta ~388 MB).
    */
   onBusyChange?: (busy: boolean) => void;
+  /** Un aviso que no pide respuesta («no oí nada»). */
+  onNotice?: (text: string) => void;
+  /** Abre Ajustes › Voz, donde está el dictado de NIDO (Whisper). */
+  onOpenVoiceSettings?: () => void;
 }
 
 function AuraRing({ active, delay, colors }: { active: boolean; delay: number; colors: [string, string] }) {
@@ -79,7 +84,7 @@ function AuraRing({ active, delay, colors }: { active: boolean; delay: number; c
  * de-Googled builds; shows a clear "unavailable" message there instead of
  * pretending to listen.
  */
-export function VoiceInputButton({ disabled, onTranscript, onBusyChange }: Props) {
+export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotice, onOpenVoiceSettings }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const kc = kitColors(colors.id);
@@ -124,6 +129,40 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange }: Props
     return () => loop.stop();
   }, [listening, pulse]);
 
+  // Tras el «parar» de la persona, el error de Android al cortar no se cuenta.
+  const stoppedByPerson = useRef(false);
+
+  /** Ningún fallo del dictado se queda sin explicación (0.1.157). */
+  const explain = (code: string) => {
+    const problem = dictationProblem(code);
+    if (problem === "permission") {
+      // V-8: sin permiso de micrófono no basta con parar: se
+      // dice qué pasó y se ofrece abrir los Ajustes de la app,
+      // como hace el mapa con el permiso de ubicación.
+      Alert.alert(t("voiceInputAlert.micDeniedTitle"), t("voiceInputAlert.micDeniedMessage"), [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("mapScreen.action.openAppSettings"),
+          onPress: () => {
+            openAndExpectReturn(() => Linking.openSettings()).catch((e: unknown) => {
+              console.warn(`[voice] no se abrieron los ajustes: ${e instanceof Error ? e.message : String(e)}`);
+            });
+          },
+        },
+      ]);
+    } else if (problem === "silence") {
+      onNotice?.(t("voiceInputAlert.silence"));
+    } else if (problem === "busy") {
+      Alert.alert(t("voiceInputAlert.busyTitle"), t("voiceInputAlert.busyMessage"));
+    } else {
+      // El dictado de NIDO (Whisper) no depende del reconocedor del teléfono.
+      Alert.alert(t(`voiceInputAlert.${problem}Title`), t(`voiceInputAlert.${problem}Message`), [
+        { text: t("common.close"), style: "cancel" },
+        ...(onOpenVoiceSettings ? [{ text: t("voiceInputAlert.openVoiceSettings"), onPress: onOpenVoiceSettings }] : []),
+      ]);
+    }
+  };
+
   const handlePress = async () => {
     if (availability && !availability.available) {
       Alert.alert(
@@ -136,31 +175,18 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange }: Props
     }
     if (transcribing) return;
     if (listening) {
+      stoppedByPerson.current = true;
       await stopListening();
       setListening(false);
       return;
     }
+    stoppedByPerson.current = false;
     setListening(true);
     try {
       const result = await startListening((event: VoiceEvent) => {
         if (event.type === "error") {
           setListening(false);
-          // V-8: sin permiso de micrófono no basta con parar: se
-          // dice qué pasó y se ofrece abrir los Ajustes de la app,
-          // como hace el mapa con el permiso de ubicación.
-          if (event.code === "E_PERMISSION_DENIED") {
-            Alert.alert(t("voiceInputAlert.micDeniedTitle"), t("voiceInputAlert.micDeniedMessage"), [
-              { text: t("common.cancel"), style: "cancel" },
-              {
-                text: t("mapScreen.action.openAppSettings"),
-                onPress: () => {
-                  openAndExpectReturn(() => Linking.openSettings()).catch((e: unknown) => {
-                    console.warn(`[voice] no se abrieron los ajustes: ${e instanceof Error ? e.message : String(e)}`);
-                  });
-                },
-              },
-            ]);
-          }
+          if (!stoppedByPerson.current) explain(event.code);
         }
         if (event.type === "transcribing") {
           setListening(false);

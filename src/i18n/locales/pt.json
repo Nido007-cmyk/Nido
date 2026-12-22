@@ -671,7 +671,8 @@
         "failed": "Não consegui responder, então vou encerrar a conversa.",
         "micDenied": "Sem permissão para usar o microfone não consigo te ouvir.",
         "micDeniedSettings": "Sem permissão para usar o microfone não consigo te ouvir. Você pode ativá-la nas configurações do app.",
-        "listenFailed": "Não consegui te ouvir direito, então vou encerrar a conversa."
+        "listenFailed": "Não consegui te ouvir direito, então vou encerrar a conversa.",
+        "languageMissing": "Falta o seu idioma no ditado do telefone, então encerro a conversa. O do NIDO se baixa em Ajustes, em Voz."
       }
     },
     "voiceNotice": {
@@ -1397,7 +1398,15 @@
     "fallbackMemoryTitle": "Não há memória para transcrever com o Whisper",
     "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). Segue o reconhecedor do Android do telefone: diga de novo.",
     "micDeniedTitle": "Falta a permissão de microfone",
-    "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-la nas configurações do app."
+    "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-la nas configurações do app.",
+    "silence": "Não ouvi nada. Toque no microfone e fale em seguida.",
+    "busyTitle": "O microfone está ocupado",
+    "busyMessage": "Outro app está ditando ou gravando. Feche-o e toque no microfone de novo.",
+    "languageTitle": "Falta o seu idioma no ditado do telefone",
+    "languageMessage": "O Android só dita sem internet nos idiomas que já baixou. O NIDO tem o próprio ditado, o Whisper: você baixa uma vez e ele entende português, espanhol e inglês em qualquer telefone, sem conexão.",
+    "failedTitle": "O ditado do telefone falhou",
+    "failedMessage": "Toque no microfone e tente de novo. Se continuar, o ditado do NIDO, o Whisper, não depende do telefone: você baixa uma vez e ele funciona sem conexão.",
+    "openVoiceSettings": "Ver o ditado do NIDO"
   },
   "tasks": {
     "approvalTitle": "Solicitação de tarefa",
