@@ -165,11 +165,10 @@ jobs:
           osmium extract -b "$BBOX" --strategy smart -o "$W/area.osm.pbf" "$W/extract.osm.pbf"
           osmium tags-filter -o "$W/filtered.osm.pbf" "$W/area.osm.pbf" \
             nwr/highway nwr/railway nwr/waterway nwr/natural nwr/landuse nwr/leisure \
-            nwr/building nwr/place \
-            nwr/amenity=hospital,clinic,pharmacy,police,fire_station,drinking_water \
-            nwr/amenity=shelter,toilets,fuel,parking \
-            nwr/amenity=school,university,college,kindergarten \
-            nwr/shop=supermarket \
+            nwr/building nwr/place nwr/amenity nwr/shop nwr/tourism nwr/historic \
+            nwr/aeroway nwr/public_transport=station nwr/healthcare nwr/barrier=border_control \
+            nwr/office=government,diplomatic nwr/man_made=lighthouse,pier \
+            nwr/boundary=national_park,protected_area \
             nwr/emergency=defibrillator,assembly_point
           osmium export -f geojsonseq -o "$W/area.geojsonseq" "$W/filtered.osm.pbf"
           wc -l "$W/area.geojsonseq"

@@ -27,6 +27,7 @@ import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { calmSpacing, calmRadii } from "./theme/calm";
 import { isCatalogPack, knowledgePacks, listPackGuides, readPackGuide } from "../rag/packs";
+import { catalogName } from "../models/catalogName";
 import type { PackGuideDoc, PackGuideEntry } from "../rag/packs";
 
 interface PackSection {
@@ -160,9 +161,6 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
   }, [selection]);
 
   const lang = (i18n.resolvedLanguage ?? i18n.language ?? "es").slice(0, 2);
-  // El nombre del catálogo está en inglés y habla del modelo de búsqueda.
-  const packTitle = (section: PackSection) =>
-    t(`guideLibrary.packs.${section.packId.replace(/-e5$/, "")}`, { defaultValue: section.label });
   const guideRows = (packId: string, guides: PackGuideEntry[]) => {
     let last: string | null = null;
     return guides.map((guide) => {
@@ -269,7 +267,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
             const { mine, others } = byLanguage(section.guides, lang);
             return (
               <View key={section.packId} style={styles.packBlock}>
-                <Text style={styles.packLabel} accessibilityRole="header">{packTitle(section)}</Text>
+                <Text style={styles.packLabel} accessibilityRole="header">{catalogName(t, { id: section.packId, label: section.label })}</Text>
                 {guideRows(section.packId, mine)}
                 {others.map(([code, guides]) => {
                   const key = `${section.packId}:${code}`;

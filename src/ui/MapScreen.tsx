@@ -23,6 +23,7 @@ import type { MapImportRejection, MapInstallKind } from "../models/mapPackImport
 import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
 import { catalogDescription } from "../models/catalogDescription";
+import { catalogName } from "../models/catalogName";
 import { displayLang } from "../utils/safeFormat";
 import type { CatalogModel } from "../models/manifest";
 import { useGeo, type HeadingState } from "../maps/useGeo";
@@ -329,7 +330,7 @@ export function MapScreen({
       new Promise<boolean>((resolve) => {
         Alert.alert(
           t(kind === "update" ? "mapScreen.packs.addUpdateTitle" : "mapScreen.packs.addTitle"),
-          t(kind === "update" ? "mapScreen.packs.addUpdateBody" : "mapScreen.packs.addBody", { name: entry.label ?? entry.id }),
+          t(kind === "update" ? "mapScreen.packs.addUpdateBody" : "mapScreen.packs.addBody", { name: catalogName(t, entry) }),
           [
             { text: t("common.cancel"), style: "cancel", onPress: () => resolve(false) },
             { text: t("common.confirm"), onPress: () => resolve(true) },
@@ -362,11 +363,11 @@ export function MapScreen({
         setReopen((n) => n + 1);
         setToast(
           t(outcome.status === "imported" ? "mapScreen.packs.added" : "mapScreen.packs.addUpdated", {
-            name: outcome.entry.label ?? outcome.entry.id,
+            name: catalogName(t, outcome.entry),
           })
         );
       } else if (outcome.status === "already-current") {
-        setToast(t("mapScreen.packs.addCurrent", { name: outcome.entry.label ?? outcome.entry.id }));
+        setToast(t("mapScreen.packs.addCurrent", { name: catalogName(t, outcome.entry) }));
       } else if (outcome.status === "rejected") {
         const key: Record<MapImportRejection, string> = {
           "not-signed-by-us": "mapScreen.packs.addNotSigned",
@@ -494,9 +495,15 @@ export function MapScreen({
   }, []);
   const mapCenter = useCallback(() => centerRef.current?.() ?? null, []);
   const warmStreets = useCallback(() => void pack?.router(), [pack]);
-  const searchStreets = useCallback(
-    async (query: string, near: GeoPoint | null, limit: number) => (await (await pack?.router())?.searchStreets(query, near, limit)) ?? [],
-    [pack]
+  const searchPack = useCallback(
+    async (query: string, near: GeoPoint | null, limit: number) => {
+      const [streets, named] = await Promise.all([
+        pack?.router().then((r) => r?.searchStreets(query, near, limit)),
+        pack?.named(query, (k) => t(`mapScreen.poi.${k}`), near),
+      ]);
+      return [...(named ?? []), ...(streets ?? [])];
+    },
+    [pack, t]
   );
   const pinName = t("mapScreen.search.pin");
   const goToPoint = useCallback((lat: number, lon: number) => goTo({ kind: "pin", name: pinName, lat, lon }), [goTo, pinName]);
@@ -570,7 +577,7 @@ export function MapScreen({
         const showing = shownId === asset.id && open.kind === "open";
         return (
           <View key={asset.id} style={styles.packRow}>
-            <Text style={styles.packName}>{asset.label}</Text>
+            <Text style={styles.packName}>{catalogName(t, asset)}</Text>
             {asset.description ? <Text style={styles.muted}>{catalogDescription(t, asset)}</Text> : null}
             {covers ? <Text style={styles.covers}>{t("mapScreen.packs.covers")}</Text> : null}
             {dl?.downloading ? (
@@ -588,7 +595,7 @@ export function MapScreen({
                   {showing ? (
                     <Text style={styles.covers}>{t("mapScreen.packs.showing")}</Text>
                   ) : (
-                    <Pressable onPress={() => setSelectedId(asset.id)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.use")}: ${asset.label}`}>
+                    <Pressable onPress={() => setSelectedId(asset.id)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.use")}: ${catalogName(t, asset)}`}>
                       <Text style={styles.actionText}>{t("mapScreen.packs.use")}</Text>
                     </Pressable>
                   )}
@@ -597,13 +604,13 @@ export function MapScreen({
                       onPress={() => void download(asset)}
                       style={styles.actionBtn}
                       accessibilityRole="button"
-                      accessibilityLabel={`${t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}
+                      accessibilityLabel={`${t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}: ${catalogName(t, asset)}`}
                     >
                       <Text style={styles.actionText}>{t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
                     </Pressable>
                   ) : null}
                   {dl?.downloading ? null : (
-                    <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${asset.label}`}>
+                    <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${catalogName(t, asset)}`}>
                       <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
                     </Pressable>
                   )}
@@ -613,7 +620,7 @@ export function MapScreen({
                   onPress={() => void download(asset)}
                   style={styles.actionBtn}
                   accessibilityRole="button"
-                  accessibilityLabel={`${t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}: ${asset.label}`}
+                  accessibilityLabel={`${t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}: ${catalogName(t, asset)}`}
                 >
                   <Text style={styles.actionText}>{t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
                 </Pressable>
@@ -727,12 +734,12 @@ export function MapScreen({
         {pack && (pack.meta.poiCount != null || pack.meta.graphVersion != null) ? (
           <DestinationCard
             places={places}
-            hasStreets={pack.meta.graphVersion != null}
+            hasIndex={pack.meta.graphVersion != null || pack.meta.namedCount != null}
             here={hereInMap}
             mapCenter={mapCenter}
             heading={heading}
             lang={lang}
-            searchStreets={searchStreets}
+            searchPack={searchPack}
             onTyping={warmStreets}
             onGo={goTo}
           />
@@ -786,7 +793,7 @@ export function MapScreen({
         {asked && !(askedPack && present[askedPack.id]) ? (
           <Text style={styles.notice} accessibilityLiveRegion="polite">
             {askedPack
-              ? t("mapScreen.share.otherMap", { map: askedPack.label ?? askedPack.id })
+              ? t("mapScreen.share.otherMap", { map: catalogName(t, askedPack) })
               : t("mapScreen.share.noMap", { point: formatLatLon(asked.lat, asked.lon) })}
           </Text>
         ) : null}

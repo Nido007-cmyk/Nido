@@ -2514,7 +2514,7 @@
     "learnTitle": "Learn to use NIDO",
     "learnBody": "A short guide with examples you can tap to try each feature.",
     "openGuide": "Open the guide",
-    "promptIdeas": "Prompt ideas"
+    "promptIdeas": "Things to ask"
   },
   "settingsGroups": {
     "security": "Security and privacy",
@@ -2570,10 +2570,6 @@
       "en_other": "Also in English, {{count}} guides",
       "pt_one": "Also in Portuguese, {{count}} guide",
       "pt_other": "Also in Portuguese, {{count}} guides"
-    },
-    "packs": {
-      "nido-esencial": "First aid, health and disasters",
-      "nido-local": "Emergencies in each country"
     }
   },
   "sourceReader": {
@@ -2631,6 +2627,32 @@
     "afterCrash": "After a close caused by low memory, NIDO only uses {{pct}}% of what is free, so it doesn't close again.",
     "advice": "Close other apps or choose a smaller model, such as Qwen2.5-0.5B.",
     "refusedNow": "Doesn't fit right now: needs about {{need}} GB free, {{free}} GB available"
+  },
+  "catalogNames": {
+    "corpus-standard": "1,000 Wikipedia topics",
+    "corpus-full": "4,000 more Wikipedia topics",
+    "wiki-vital5": "Encyclopedia: 50,000 Wikipedia articles",
+    "nido-esencial": "NIDO Essentials: first aid, health and disasters",
+    "nido-local": "NIDO Local: emergency numbers and alerts by country",
+    "nido-ninos": "NIDO Children and Babies: first aid and health by age",
+    "nido-crisis": "NIDO Crisis: support in the hardest moments",
+    "nido-sin-servicios": "NIDO Without Utilities: at home when power or water fails",
+    "nido-hogar": "NIDO Safe Home: preventing dangers at home",
+    "nido-desastres": "NIDO Disasters: guides by region",
+    "nido-campo": "NIDO Field and Animals: country life",
+    "nido-viaje": "NIDO Road Travel: the road and the car",
+    "map-tucson": "Map of Tucson",
+    "map-san-diego": "Map of San Diego",
+    "bge-small-en-v1_5-q8": "Search in English (bge-small)",
+    "multilingual-e5-small-q8": "Search in English, Spanish and Portuguese (e5-small)",
+    "whisper-base": "Voice dictation (Whisper)",
+    "kokoro-82m-fp16": "Natural voice (Kokoro)",
+    "kokoro-voice-es": "Spanish voice",
+    "kokoro-voice-en": "English voice",
+    "kokoro-voice-pt": "Portuguese voice",
+    "lfm2-vl-450m-q4_0": "Photos, small model (LFM2-VL)",
+    "lfm2-vl-450m-mmproj-q8_0": "Photos, the small model's eyes (LFM2-VL)",
+    "gemma-4-e4b-it-mmproj": "Photos, Gemma 4's eyes"
   },
   "catalogDescriptions": {
     "phi-3_5-mini-instruct-q4km": "Powerful. Best for complex reasoning and detailed analysis. Slower, uses more storage (~2.4GB).",
@@ -2906,7 +2928,34 @@
       "assembly_point": "Assembly point",
       "toilets": "Toilets",
       "fuel": "Fuel station",
-      "supermarket": "Supermarket"
+      "supermarket": "Supermarket",
+      "area": "Neighborhood or city",
+      "airport": "Airport",
+      "border": "Border crossing",
+      "station": "Station",
+      "park": "Park",
+      "beach": "Beach",
+      "museum": "Museum",
+      "attraction": "Place of interest",
+      "school": "School or university",
+      "mall": "Mall or market",
+      "sport": "Sports",
+      "library": "Library",
+      "theatre": "Theater, cinema or venue",
+      "hotel": "Hotel",
+      "office": "Public office",
+      "camp": "Campground",
+      "peak": "Peak or cape",
+      "water": "Lake or bay",
+      "health": "Doctor or dentist",
+      "bank": "Bank",
+      "worship": "Place of worship",
+      "cemetery": "Cemetery",
+      "food": "Restaurant or café",
+      "charging": "EV charger",
+      "parking": "Parking",
+      "building": "Building",
+      "shop": "Shop"
     },
     "places": {
       "where": "{{distance}} to the {{cardinal}}",
@@ -3022,7 +3071,7 @@
       "pin": "Point on the map",
       "title": "Where do you want to go?",
       "hintStreets": "Type the name of a place or a street.",
-      "loading": "Searching the streets."
+      "loading": "Searching the map."
     },
     "share": {
       "button": "Share",

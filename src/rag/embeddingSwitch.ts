@@ -75,6 +75,18 @@ export function switchEmbeddingModel(target: CatalogModel): Promise<void> {
   return run;
 }
 
+/**
+ * Los textos que trae la app llevan los vectores de los dos modelos; los de la
+ * persona se calculan aquí. En segundo plano, sin fallo que propagar.
+ */
+function rebuildVectors(): void {
+  // Import dinámico: quien solo pregunta por ids de modelos no carga la siembra.
+  void import("./seedCorpus")
+    .then((m) => m.seedKnowledgeBaseIfEmpty())
+    .catch((e: unknown) => console.warn("[embeddingSwitch] siembra:", e instanceof Error ? e.message : String(e)))
+    .then(reembedMissing);
+}
+
 async function switchNow(target: CatalogModel): Promise<void> {
   const before = await activeEmbeddingModel();
   if (before.id === target.id) {
@@ -107,12 +119,12 @@ async function switchNow(target: CatalogModel): Promise<void> {
       () => false
     );
     if (back) await embeddingEngine.load(before.filename).catch(() => {});
-    void reembedMissing();
+    rebuildVectors();
     throw e;
   }
   // Packs are opened (and checked) per model.
   await closeAllPacks();
   // 4. Background; progress via onReembedProgress.
-  void reembedMissing();
+  rebuildVectors();
   void prepareVectorIndexes(target.sha256, embeddingProfileForSha(target.sha256));
 }

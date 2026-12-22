@@ -211,12 +211,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
       color: colors.text.heading,
     },
     signedBy: {
-      ...typography.mono.xs,
+      ...typography.ui.caption,
       color: k.accentText,
       fontWeight: "700",
     },
     meta: {
-      ...typography.mono.xs,
+      ...typography.ui.caption,
       color: colors.text.dim,
     },
     otherModelNote: {

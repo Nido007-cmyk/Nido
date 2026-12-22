@@ -73,6 +73,7 @@ import { resetConversationState, type ChoiceStore } from "../agent/loop/toolRout
 import { applyEdit, createBurstState, type BurstState, type InputSource, type Segment } from "../agent/input/provenance";
 import { toFallbackLang } from "../agent/loop/fallbackText";
 import { getPersonality, PersonalityId, PERSONALITIES } from "../constants/personalities";
+import { catalogName } from "../models/catalogName";
 import {
   updateAssistantDraft,
   deleteMessage,
@@ -596,14 +597,7 @@ export function ChatScreen({
         } else if (seenDownloadingRef.current.has(assetId)) {
           seenDownloadingRef.current.delete(assetId);
           if (!dl.error && !showSettingsRef.current) {
-            const known = assetLabelsRef.current[assetId];
-            if (known) {
-              setToast(t("chatScreen.modelDownloadComplete", { label: known }), "success");
-            } else {
-              // Unknown asset id (shouldn't happen: every downloadable asset
-              // is in the catalog); fall back to the raw id.
-              setToast(t("chatScreen.modelDownloadComplete", { label: assetId }), "success");
-            }
+            setToast(t("chatScreen.modelDownloadComplete", { label: catalogName(t, { id: assetId, label: assetLabelsRef.current[assetId] }) }), "success");
           }
         }
       }
@@ -823,21 +817,14 @@ export function ChatScreen({
       setReady(true);
 
       // Calentamiento en segundo plano (vuelo olvidado, como el e5
-      // de PC al desbloquear): la carga del embedding y, tras ella,
-      // la comprobación de siembra y los índices de packs — el mismo
-      // trabajo de antes, fuera del camino de ready. Si el embedding
+      // de PC al desbloquear): la comprobación de siembra, la carga
+      // del embedding y los índices de packs, fuera del camino de
+      // ready. Si el embedding
       // no cabe, la tarjeta nombra a ese motor (setLoadError) sin
       // volver a cerrar el chat: lo determinista ya está sirviendo.
       void (async () => {
-        try {
-          await embeddingEngine.load(emb.filename);
-        } catch (e: any) {
-          setLoadError(embeddingLoadFailureNote(emb.label, e?.message ?? String(e)));
-          return;
-        }
-        // 0.1.84: la marca de último uso del embedding vive en el motor
-        // (lastUsedAtMs, renovada en cada búsqueda); el ref local murió
-        // con la desviación de la fase 4 que dejaba ciclar la descarga.
+        // La siembra ya no necesita el motor (los vectores vienen en la app):
+        // va primero, y la base está entera aunque el motor no quepa.
         setLoadStatus(t("chatScreen.indexingKnowledgeBase"));
         const stopProgress = onSeedProgress((p) =>
           setLoadStatus(`${t("chatScreen.indexingKnowledgeBase")} ${formatInt(p.done, displayLang(i18n.language))} / ${formatInt(p.total, displayLang(i18n.language))}`)
@@ -851,6 +838,15 @@ export function ChatScreen({
           stopProgress();
         }
         setLoadStatus(null);
+        // 0.1.84: la marca de último uso del embedding vive en el motor
+        // (lastUsedAtMs, renovada en cada búsqueda); el ref local murió
+        // con la desviación de la fase 4 que dejaba ciclar la descarga.
+        try {
+          await embeddingEngine.load(emb.filename);
+        } catch (e: any) {
+          setLoadError(embeddingLoadFailureNote(emb.label, e?.message ?? String(e)));
+          return;
+        }
         // Multilingual search (0.2.0): finish a model switch that was
         // interrupted, and build pack vector indexes. Background, never blocks
         // the chat; both are no-ops when there's nothing to do.

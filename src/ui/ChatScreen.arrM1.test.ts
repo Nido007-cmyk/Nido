@@ -52,11 +52,13 @@ describe("ARR-M1 · ready en dos escalones", () => {
     expect(loadAt).toBeGreaterThan(voidAt);
   });
 
-  it("la siembra va tras la carga, dentro del calentamiento, nunca antes del ready", () => {
+  // Desde la 0.1.157 la siembra no usa el motor: va antes, y la base queda
+  // entera aunque el motor no quepa en la memoria.
+  it("la siembra va antes que la carga, dentro del calentamiento, nunca antes del ready", () => {
     const readyAt = init.indexOf("setReady(true)");
     const loadAt = init.indexOf("embeddingEngine.load(");
     const seedAt = init.indexOf("seedKnowledgeBaseIfEmpty()");
-    expect(seedAt).toBeGreaterThan(loadAt);
+    expect(seedAt).toBeLessThan(loadAt);
     expect(seedAt).toBeGreaterThan(readyAt);
   });
 

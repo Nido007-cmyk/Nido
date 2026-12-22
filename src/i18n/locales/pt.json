@@ -2514,7 +2514,7 @@
     "learnTitle": "Aprenda a usar o NIDO",
     "learnBody": "Um guia curto com exemplos que você pode tocar para testar cada função.",
     "openGuide": "Abrir o guia",
-    "promptIdeas": "Ideias de prompts"
+    "promptIdeas": "Ideias para perguntar"
   },
   "settingsGroups": {
     "security": "Segurança e privacidade",
@@ -2570,10 +2570,6 @@
       "en_other": "Também em inglês, {{count}} guias",
       "pt_one": "Também em português, {{count}} guia",
       "pt_other": "Também em português, {{count}} guias"
-    },
-    "packs": {
-      "nido-esencial": "Primeiros socorros, saúde e desastres",
-      "nido-local": "Emergências em cada país"
     }
   },
   "sourceReader": {
@@ -2631,6 +2627,32 @@
     "afterCrash": "Depois de um fechamento por falta de memória, o NIDO só usa {{pct}}% do que está livre para não fechar de novo.",
     "advice": "Feche outros apps ou escolha um modelo menor, como o Qwen2.5-0.5B.",
     "refusedNow": "Não cabe agora: precisa de uns {{need}} GB livres e há {{free}} GB"
+  },
+  "catalogNames": {
+    "corpus-standard": "1.000 temas da Wikipédia",
+    "corpus-full": "Mais 4.000 temas da Wikipédia",
+    "wiki-vital5": "Enciclopédia: 50.000 artigos da Wikipédia",
+    "nido-esencial": "NIDO Essencial: primeiros socorros, saúde e desastres",
+    "nido-local": "NIDO Local: números de emergência e alertas por país",
+    "nido-ninos": "NIDO Crianças e Bebês: primeiros socorros e saúde por idade",
+    "nido-crisis": "NIDO Crise: apoio nos momentos mais difíceis",
+    "nido-sin-servicios": "NIDO Sem Serviços: em casa quando falta luz ou água",
+    "nido-hogar": "NIDO Lar Seguro: prevenir perigos em casa",
+    "nido-desastres": "NIDO Desastres: guias por região",
+    "nido-campo": "NIDO Campo e Animais: a vida no campo",
+    "nido-viaje": "NIDO Viagem: a estrada e o carro",
+    "map-tucson": "Mapa de Tucson",
+    "map-san-diego": "Mapa de San Diego",
+    "bge-small-en-v1_5-q8": "Busca em inglês (bge-small)",
+    "multilingual-e5-small-q8": "Busca em português, espanhol e inglês (e5-small)",
+    "whisper-base": "Ditado por voz (Whisper)",
+    "kokoro-82m-fp16": "Voz natural (Kokoro)",
+    "kokoro-voice-es": "Voz em espanhol",
+    "kokoro-voice-en": "Voz em inglês",
+    "kokoro-voice-pt": "Voz em português",
+    "lfm2-vl-450m-q4_0": "Fotos, modelo pequeno (LFM2-VL)",
+    "lfm2-vl-450m-mmproj-q8_0": "Fotos, os olhos do modelo pequeno (LFM2-VL)",
+    "gemma-4-e4b-it-mmproj": "Fotos, os olhos do Gemma 4"
   },
   "catalogDescriptions": {
     "phi-3_5-mini-instruct-q4km": "Potente. O melhor para raciocinar a fundo e analisar com detalhe. Mais lento e ocupa mais espaço (~2,4 GB).",
@@ -2906,7 +2928,34 @@
       "assembly_point": "Ponto de encontro",
       "toilets": "Banheiros",
       "fuel": "Posto de combustível",
-      "supermarket": "Supermercado"
+      "supermarket": "Supermercado",
+      "area": "Bairro ou cidade",
+      "airport": "Aeroporto",
+      "border": "Passagem de fronteira",
+      "station": "Estação",
+      "park": "Parque",
+      "beach": "Praia",
+      "museum": "Museu",
+      "attraction": "Ponto de interesse",
+      "school": "Escola ou universidade",
+      "mall": "Shopping ou mercado",
+      "sport": "Esportes",
+      "library": "Biblioteca",
+      "theatre": "Teatro, cinema ou eventos",
+      "hotel": "Hotel",
+      "office": "Repartição pública",
+      "camp": "Camping",
+      "peak": "Morro ou cabo",
+      "water": "Lago ou baía",
+      "health": "Consultório",
+      "bank": "Banco",
+      "worship": "Igreja ou templo",
+      "cemetery": "Cemitério",
+      "food": "Restaurante ou café",
+      "charging": "Carregador de carros",
+      "parking": "Estacionamento",
+      "building": "Edifício",
+      "shop": "Loja"
     },
     "places": {
       "where": "a {{distance}}, direção {{cardinal}}",
@@ -3022,7 +3071,7 @@
       "pin": "Ponto no mapa",
       "title": "Para onde você quer ir?",
       "hintStreets": "Escreva o nome de um lugar ou de uma rua.",
-      "loading": "Procurando nas ruas."
+      "loading": "Procurando no mapa."
     },
     "share": {
       "button": "Compartilhar",
