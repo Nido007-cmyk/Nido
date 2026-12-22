@@ -267,7 +267,7 @@ describe("revisión independiente: cola de L y aviso de temporizador", () => {
     expect(s.peer.unpack(out)?.payload).toEqual({ text: "escrito antes", message_id: id, ttl: 0, ttl_v: 0 });
   });
 
-  it("con el anuncio de H pero sin su v5, L espera y luego manda igual (respaldo)", async () => {
+  it("con el anuncio de H pero sin su v5, el mensaje NO sale en clásico: queda en cola y se corta la ruta", async () => {
     const s = await setup({ v5: true, peerV5: false, iAm: "low" });
     s.peer.unpack(s.wire[0]);
     // Peer clásico que (por versión rara) anuncia r5cap pero nunca arranca.
@@ -275,9 +275,12 @@ describe("revisión independiente: cola de L y aviso de temporizador", () => {
     await s.m.handleFrame(s.peerPk, fake);
     const { queued } = await s.m.sendChat("Beto", "tarde");
     expect(queued).toBe(true);
-    await new Promise((r) => setTimeout(r, 5300));
-    const env = s.peer.unpack(s.wire[s.wire.length - 1]);
-    expect((env?.payload as { text?: string })?.text).toBe("tarde");
+    const before = s.wire.length;
+    await new Promise((r) => setTimeout(r, 8500));
+    // Hasta el 2026-12-21 aquí salía «tarde» solo con X25519.
+    for (const f of s.wire.slice(before)) expect(s.peer.unpack(f)?.type).not.toBe("chat");
+    expect((await getConversation(s.peerPk)).find((x) => x.text === "tarde")?.status).toBe("queued");
+    expect(s.m.connectedPeers()).toEqual([]);
   }, 15_000);
 
   it("cambiar el temporizador avisa al contacto en cuanto hay conexión", async () => {

@@ -98,7 +98,24 @@ export interface V5Offer {
   ek: string;
   /** 0.1.50: L entiende cabeceras cifradas. Un H viejo ignora el campo. */
   he?: 1;
+  /** Cadena entre conexiones: ids (hex) de las claves que L guarda de este contacto. */
+  pc?: string[];
 }
+
+/**
+ * CADENA ENTRE CONEXIONES (2026-12-21) — autenticación que aguanta a un
+ * ordenador cuántico. Cada conexión v5 deja en los dos teléfonos una clave
+ * sacada de su raíz (que ya mezcló ML-KEM), y la siguiente la mezcla en la
+ * suya. Quien rompa X25519 y Ed25519 en el futuro puede firmar como un
+ * contacto, pero no tiene esa clave: la conexión no abre con ella y se ve
+ * (`chain === "missing"`). Es la continuidad de claves de ZRTP, con ML-KEM.
+ *
+ * Se guardan dos (la última y la que valió antes): si una conexión se corta
+ * cuando solo un lado llegó a guardar la nueva, la anterior sigue sirviendo.
+ */
+export const CHAIN_BYTES = 32;
+/** none: no había; matched: se usó; missing: aquí había y el otro lado no la tiene. */
+export type ChainStatus = "none" | "matched" | "missing";
 
 interface State {
   rk: Uint8Array;
@@ -129,6 +146,9 @@ const T_CK = utf8Encode("nido-v5-ck");
 const T_MSG = utf8Encode("nido-v5-msg");
 const T_HK0 = utf8Encode("nido-v5-hk0");
 const T_HK1 = utf8Encode("nido-v5-hk1");
+const T_CHAIN = utf8Encode("nido-v5-chain");
+const T_CHAIN_ID = utf8Encode("nido-v5-chain-id");
+const T_CHAIN_MIX = utf8Encode("nido-v5-chain-mix");
 const T_CHAIN_STEP_MK = new Uint8Array([0x01]);
 const T_CHAIN_STEP_CK = new Uint8Array([0x02]);
 
@@ -192,6 +212,17 @@ function headerKey(secret: Uint8Array, tag: Uint8Array, lowPkHex: string, highPk
   return hkdfSha512(tag, secret, utf8Encode(`${lowPkHex}|${highPkHex}`), 32);
 }
 
+/** Id público de una clave de la cadena: no dice nada de ella. */
+export function chainId(chain: Uint8Array, lowPkHex: string, highPkHex: string): string {
+  return toHex(hkdfSha512(T_CHAIN_ID, chain, utf8Encode(`${lowPkHex}|${highPkHex}`), 16));
+}
+
+/** Mezcla la clave de la conexión anterior en la raíz nueva (null: la deja igual). */
+function mixChain(rk0: Uint8Array, chain: Uint8Array | null, lowPkHex: string, highPkHex: string): Uint8Array {
+  if (!chain) return rk0.slice();
+  return hkdfSha512(chain, rk0, concat(T_CHAIN_MIX, utf8Encode(`|${lowPkHex}|${highPkHex}`)), 32);
+}
+
 /* ---------- utilidades de estado ---------- */
 
 function cloneState(s: State): State {
@@ -208,6 +239,27 @@ function cloneState(s: State): State {
     ctToSend: s.ctToSend,
     retired: [],
   };
+}
+
+/** Estado de L antes de su primer mensaje. */
+function bootState(rk0: Uint8Array, dhKp: KeyPair): State {
+  return {
+    rk: rk0,
+    dhs: dhKp,
+    dhr: null,
+    cks: null,
+    ckr: null,
+    ns: 0,
+    nr: 0,
+    pn: 0,
+    skipped: new Map(),
+    ctToSend: null,
+    retired: [],
+  };
+}
+
+function usableChains(chains: readonly Uint8Array[]): Uint8Array[] {
+  return chains.filter((c) => c.length === CHAIN_BYTES).slice(0, 2).map((c) => c.slice());
 }
 
 function skipKey(dhPub: Uint8Array, n: number): string {
@@ -361,6 +413,11 @@ export class V5Ratchet {
   private hk0: Uint8Array | null;
   /** 0.1.50: clave de cabecera desde la raíz v5 (null hasta conocer la raíz). */
   private hk1: Uint8Array | null = null;
+  /** Claves de conexiones anteriores con este contacto, la más nueva primero. */
+  private chains: Uint8Array[] = [];
+  private chainUsed: Uint8Array | null = null;
+  private chainNext: Uint8Array | null = null;
+  private chainState: ChainStatus = "none";
 
   private constructor(role: V5Role, sessionKey: Uint8Array, lowPk: string, highPk: string) {
     this.role = role;
@@ -377,24 +434,40 @@ export class V5Ratchet {
   }
 
   /** L: prepara la oferta (clave de ratchet + clave ML-KEM). */
-  static createOffer(sessionKey: Uint8Array, lowPk: string, highPk: string): { ratchet: V5Ratchet; offer: V5Offer } {
+  static createOffer(
+    sessionKey: Uint8Array,
+    lowPk: string,
+    highPk: string,
+    chains: readonly Uint8Array[] = [],
+  ): { ratchet: V5Ratchet; offer: V5Offer } {
     const r = new V5Ratchet("low", sessionKey, lowPk, highPk);
     const dhKp = nacl.box.keyPair();
     const kem = kemKeygen();
     r.offer = { dh: dhKp, kem };
     r.he = null; // se sabrá con el primer frame v5 de H
-    return { ratchet: r, offer: { v: 1, dh: toHex(dhKp.publicKey), ek: toHex(kem.publicKey), he: 1 } };
+    r.chains = usableChains(chains);
+    const pc = r.chains.map((c) => chainId(c, r.lowPk, r.highPk));
+    return {
+      ratchet: r,
+      offer: { v: 1, dh: toHex(dhKp.publicKey), ek: toHex(kem.publicKey), he: 1, ...(pc.length ? { pc } : {}) },
+    };
   }
 
   /** H: acepta la oferta de L y arranca como Alice. null si la oferta no es válida. */
-  static acceptOffer(sessionKey: Uint8Array, lowPk: string, highPk: string, offer: unknown): V5Ratchet | null {
+  static acceptOffer(sessionKey: Uint8Array, lowPk: string, highPk: string, offer: unknown, chains: readonly Uint8Array[] = []): V5Ratchet | null {
     const parsed = parseOffer(offer);
     if (!parsed) return null;
     try {
       const r = new V5Ratchet("high", sessionKey, lowPk, highPk);
       const { cipherText, sharedSecret } = kemEncapsulate(parsed.ek);
-      const rk0 = deriveV5Root(r.sessionKey, sharedSecret, r.lowPk, r.highPk, parsed.ek, cipherText);
+      const base = deriveV5Root(r.sessionKey, sharedSecret, r.lowPk, r.highPk, parsed.ek, cipherText);
       sharedSecret.fill(0);
+      r.chains = usableChains(chains);
+      r.chainUsed = r.chains.find((c) => parsed.pc.includes(chainId(c, r.lowPk, r.highPk))) ?? null;
+      r.chainState = r.chainUsed ? "matched" : r.chains.length ? "missing" : "none";
+      const rk0 = mixChain(base, r.chainUsed, r.lowPk, r.highPk);
+      base.fill(0);
+      r.chainNext = headerKey(rk0, T_CHAIN, r.lowPk, r.highPk);
       r.he = parsed.he;
       r.hk1 = headerKey(rk0, T_HK1, r.lowPk, r.highPk);
       const dhs = nacl.box.keyPair();
@@ -429,6 +502,24 @@ export class V5Ratchet {
   /** ¿Llegó ya un frame v5 válido del peer? Desde entonces no se acepta el modo clásico. */
   get peerUsesV5(): boolean {
     return this.heardV5;
+  }
+
+  /** ¿Se mezcló la clave de la conexión anterior? null hasta que el otro lado hable en v5. */
+  get chain(): ChainStatus | null {
+    return this.heardV5 ? this.chainState : null;
+  }
+
+  /**
+   * Claves para la próxima conexión: la nueva y la que valió en esta. Solo
+   * cuando el otro lado ya demostró tener la misma raíz. Se entrega una vez.
+   */
+  takeNextChains(): Uint8Array[] | null {
+    if (!this.heardV5 || !this.chainNext) return null;
+    const out = this.chainUsed ? [this.chainNext, this.chainUsed] : [this.chainNext];
+    this.chainNext = null;
+    this.chainUsed = null;
+    this.chains = [];
+    return out;
   }
 
   /** Cifra un mensaje (ya relleno). Lanza si todavía no puede enviar. */
@@ -509,6 +600,7 @@ export class V5Ratchet {
     let newHk1: Uint8Array | null = null;
     try {
       let s: State;
+      let plain: Uint8Array | null = null;
       if (this.state === null) {
         // L (Bob) arrancando: hace falta el cifrado ML-KEM.
         if (this.role !== "low" || !this.offer || !p.ct) return null;
@@ -516,29 +608,34 @@ export class V5Ratchet {
         if (this.bootAttempts >= MAX_BOOT_ATTEMPTS) return null;
         this.bootAttempts += 1;
         const ss = kemDecapsulate(p.ct, this.offer.kem.secretKey);
-        const rk0 = deriveV5Root(this.sessionKey, ss, this.lowPk, this.highPk, this.offer.kem.publicKey, p.ct);
+        const base = deriveV5Root(this.sessionKey, ss, this.lowPk, this.highPk, this.offer.kem.publicKey, p.ct);
         ss.fill(0);
-        newHk1 = headerKey(rk0, T_HK1, this.lowPk, this.highPk);
-        s = {
-          rk: rk0,
-          dhs: this.offer.dh,
-          dhr: null,
-          cks: null,
-          ckr: null,
-          ns: 0,
-          nr: 0,
-          pn: 0,
-          skipped: new Map(),
-          ctToSend: null,
-          retired: [],
-        };
+        // H no dice qué clave anterior usó: la que abre es la que usó. La
+        // última opción, sin ninguna, es la de siempre y queda señalada.
+        let opened: { s: State; used: Uint8Array | null } | null = null;
+        for (const used of [...this.chains, null]) {
+          const rk0 = mixChain(base, used, this.lowPk, this.highPk);
+          const hk1 = headerKey(rk0, T_HK1, this.lowPk, this.highPk);
+          const next = headerKey(rk0, T_CHAIN, this.lowPk, this.highPk);
+          const trial = bootState(rk0, this.offer.dh);
+          plain = this.openWithState(trial, p);
+          if (plain) {
+            newHk1 = hk1;
+            this.chainNext = next;
+            opened = { s: trial, used };
+            break;
+          }
+          for (const k of [rk0, hk1, next]) k.fill(0);
+        }
+        base.fill(0);
+        if (!opened) return null;
+        s = opened.s;
+        this.chainUsed = opened.used;
+        this.chainState = opened.used ? "matched" : this.chains.length ? "missing" : "none";
       } else {
         s = cloneState(this.state);
-      }
-      const plain = this.openWithState(s, p);
-      if (!plain) {
-        newHk1?.fill(0);
-        return null;
+        plain = this.openWithState(s, p);
+        if (!plain) return null;
       }
       // 0.1.50: L decide con el primer frame auténtico de H si hay cabeceras
       // cifradas (lo hay si H mandó la caja), y desde entonces no cambia.
@@ -611,7 +708,7 @@ export function unwrapHeaderForTests(r: V5Ratchet, body: Uint8Array): Uint8Array
   return (r as unknown as { unwrapHeader(b: Uint8Array): Uint8Array | null }).unwrapHeader(body);
 }
 
-function parseOffer(offer: unknown): { dh: Uint8Array; ek: Uint8Array; he: boolean } | null {
+function parseOffer(offer: unknown): { dh: Uint8Array; ek: Uint8Array; he: boolean; pc: string[] } | null {
   if (typeof offer !== "object" || offer === null) return null;
   const o = offer as Record<string, unknown>;
   if (o.v !== 1 || typeof o.dh !== "string" || typeof o.ek !== "string") return null;
@@ -621,5 +718,8 @@ function parseOffer(offer: unknown): { dh: Uint8Array; ek: Uint8Array; he: boole
   for (let i = 0; i < 32; i++) dhBytes[i] = parseInt(o.dh.slice(i * 2, i * 2 + 2), 16);
   const ek = new Uint8Array(KEM_PUBLIC_KEY_BYTES);
   for (let i = 0; i < ek.length; i++) ek[i] = parseInt(o.ek.slice(i * 2, i * 2 + 2), 16);
-  return { dh: dhBytes, ek, he: o.he === 1 };
+  const pc = Array.isArray(o.pc)
+    ? o.pc.slice(0, 2).filter((x): x is string => typeof x === "string" && /^[0-9a-f]{32}$/.test(x))
+    : [];
+  return { dh: dhBytes, ek, he: o.he === 1, pc };
 }

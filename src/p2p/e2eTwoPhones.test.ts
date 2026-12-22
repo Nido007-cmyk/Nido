@@ -219,6 +219,31 @@ describe("dos teléfonos NIDO de punta a punta", () => {
     expect(lastBeto[4]).toBe(V5_HE_MARKER);
   }, 30000);
 
+  it("al volver a conectar, los dos usan la clave de la conexión anterior y nadie pierde la verificación", async () => {
+    const { ana, beto } = await pairAndConnect();
+    const chainOf = (p: Phone, peer: string) =>
+      (p.ctx.mem.contacts.find((c) => c.pk_hex === peer) as unknown as { v5_chain?: string })?.v5_chain;
+    const talk = async (n: number) => {
+      await ana.run(() => ana.m.sendChat("Beto", `a-${n}`));
+      await until(async () => (await inboxTexts(beto)).includes(`a-${n}`), "Beto recibe");
+      await beto.run(() => beto.m.sendChat("Ana", `b-${n}`));
+      await until(async () => (await inboxTexts(ana)).includes(`b-${n}`), "Ana recibe");
+      await until(() => !!chainOf(ana, beto.pk) && chainOf(ana, beto.pk)!.slice(0, 64) === chainOf(beto, ana.pk)?.slice(0, 64), "la misma clave en los dos");
+    };
+    await talk(1);
+    const first = chainOf(ana, beto.pk)!;
+    await ana.run(() => ana.m.disconnectPeer(beto.pk));
+    await until(async () => (await beto.run(async () => beto.m.connectedPeers())).length === 0, "desconectados");
+    await ana.run(() => ana.m.connectPeer(beto.mac, { targetPkHex: beto.pk }));
+    await until(async () => (await beto.run(async () => beto.m.connectedPeers())).includes(ana.pk), "reconectados");
+    await talk(2);
+    const second = chainOf(ana, beto.pk)!;
+    expect(second.slice(0, 64)).not.toBe(first.slice(0, 64));
+    expect(second.slice(65)).toBe(first.slice(0, 64)); // la que valió queda de reserva
+    expect(await ana.run(() => ana.m.chainAlert(beto.pk))).toBe(false);
+    expect(await beto.run(() => beto.m.chainAlert(ana.pk))).toBe(false);
+  }, 40000);
+
   it("con v5 apagado por el usuario: sigue conectando y chateando (modo clásico)", async () => {
     setFeatureOverrideForTests("p2p.ratchetV5", false);
     const { ana, beto } = await pairAndConnect();

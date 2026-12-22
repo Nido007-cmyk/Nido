@@ -35,6 +35,7 @@ import {
   P2PMessageType,
   P2PSession,
   makeEnvelope,
+  MAX_WIRE_ID_CHARS,
   V5_HOLD_MS,
   type AgentTaskPayload,
   type DeliveryAckPayload,
@@ -79,6 +80,9 @@ import {
   getPendingDisappear,
   setContactV5Capable,
   isContactV5Capable,
+  loadV5Chains,
+  saveV5Chains,
+  hasV5ChainAlert,
   clearPendingDisappear,
   deleteExpiredMessages,
   purgeExpiredIfDue,
@@ -145,6 +149,11 @@ export function setIncomingSignalWindowForTests(ms: number): void {
  * ACK después del commit de persistencia, y el emisor solo alcanza
  * "delivered" con un ACK validado.
  */
+/** Lo que ocupa una fila además del texto (ids, claves, índices), a ojo por arriba. */
+const ROW_OVERHEAD_BYTES = 256;
+/** Tope del texto de una tarea entrante; el chat tiene el suyo (4.000). */
+export const MAX_TASK_TEXT_CHARS = 16_000;
+
 const N6_ACK_TYPES: ReadonlySet<string> = new Set(["chat", "agent_task"]);
 
 /**
@@ -359,6 +368,13 @@ export class NidoMessenger {
   private lastInboundAt = new Map<string, number>();
   /** 0.1.145: contactos que ya mandaron algún latido en esta conexión. */
   private peerSendsHeartbeat = new Set<string>();
+  /**
+   * Cadena v5 por contacto, en memoria porque el handshake no puede esperar a
+   * la base. null hasta cargarla: sin saber qué había no se acusa a nadie.
+   */
+  private v5Chains: Map<string, Uint8Array[]> | null = null;
+  /** Sesiones cortadas por seguir en clásico con quien tiene v5 (una vez cada una). */
+  private v5Dropped = new WeakSet<P2PSession>();
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   /**
    * R6 (wipe-terminal): una vez destruida (Clear All Data), la instancia no
@@ -472,6 +488,12 @@ export class NidoMessenger {
       await this.recoverOutbox();
       this.assertLive();
     }
+    try {
+      this.v5Chains ??= await loadV5Chains();
+    } catch {
+      /* sin cadena se conecta como antes; se reintenta al volver a activar el enlace */
+    }
+    this.assertLive();
     await this.transport.startDiscovery({
       onPeerFound: events?.onPeerFound,
       onPeerLost: (pkHex) => {
@@ -620,6 +642,7 @@ export class NidoMessenger {
   async disconnectPeer(peerPkHex: string): Promise<void> {
     this.assertLive();
     await this.transport.disconnect(peerPkHex);
+    this.handleDisconnect(peerPkHex);
   }
 
   /**
@@ -1184,8 +1207,8 @@ export class NidoMessenger {
     // Solo arranca si el peer también lo tiene; si no, todo sigue igual.
     // Síncrono a propósito: nada de await antes de registrar la candidata,
     // o el session_confirm del peer podría llegar sin sesión que lo abra.
-    session.enableV5(isFeatureEnabled("p2p.ratchetV5"));
     const key = peerPkHex.toLowerCase();
+    session.enableV5(isFeatureEnabled("p2p.ratchetV5"), this.v5Chains?.get(key) ?? []);
     // H-8: candidata, no sustitución. La sesión viva sigue en `sessions`.
     this.pendingSessions.set(key, session);
     // Confirmación de sesión: un frame autenticado que demuestra al peer
@@ -1216,6 +1239,15 @@ export class NidoMessenger {
     this.reassemblers.get(key)?.reset();
     this.lastInboundAt.delete(key);
     this.peerSendsHeartbeat.delete(key);
+    // La sesión muere con su conexión: la siguiente siempre negocia otra. Antes
+    // se quedaba como «viva» y lo escrito justo al reconectar salía con la clave
+    // vieja; el otro teléfono ya no la abría y el mensaje tardaba 30 s más.
+    // Un aviso tardío del socket anterior no toca la ruta nueva.
+    if (this.transport.connectedPeers && !this.connectedNow(key)) this.sessions.delete(key);
+  }
+
+  private connectedNow(key: string): boolean {
+    return (this.transport.connectedPeers?.() ?? []).some((k) => k.toLowerCase() === key);
   }
 
   /** Crea mi par efímero para iniciar un handshake (el transporte lo envía). */
@@ -1337,6 +1369,7 @@ export class NidoMessenger {
       this.scheduleHoldFlush(key, session);
       return false;
     }
+    if (await this.classicRefused(key, session)) return false;
     try {
       const envelope = makeEnvelope(
         msg.type as P2PMessageType,
@@ -1695,6 +1728,7 @@ export class NidoMessenger {
       return null;
     }
     this.lastInboundAt.set(key, Date.now());
+    if (session) await this.recordV5Chain(key, session);
     if (env.type === "ping") {
       // 0.1.145: el latido solo prueba que el contacto sigue ahí. Ni va al
       // inbox ni tiene más efectos.
@@ -1711,6 +1745,10 @@ export class NidoMessenger {
       await this.processDeliveryAck(key, env, session);
       return env;
     }
+    // Un contacto bloqueado no nos hace llegar NADA. Antes esta puerta estaba
+    // después de los ajustes, los sobres, las tareas, la negociación (que lleva
+    // texto libre) y los paquetes: bloqueado, seguía pudiendo escribir por ahí.
+    if (env.type !== "session_confirm" && (await isContactBlocked(key))) return null;
     if (env.type === "settings") {
       // 0.1.46: aviso de ajustes del contacto (temporizador de la conversación).
       this.assertLive();
@@ -1799,7 +1837,6 @@ export class NidoMessenger {
     // N6 y legada de chat, agent_task, agent_result y receipt; los
     // canales de protocolo (negociación, paquetes) no son contenido del
     // usuario y siguen su propia máquina de estados.
-    if (await isContactBlocked(key)) return null;
     const payload = env.payload as unknown as AgentTaskPayload & { message_id?: unknown; text?: unknown };
     if (N6_ACK_TYPES.has(env.type)) {
       // N6 §5.1: el message_id del payload (estable entre reintentos);
@@ -1808,6 +1845,7 @@ export class NidoMessenger {
         typeof payload.message_id === "string" && payload.message_id.length > 0
           ? payload.message_id
           : env.id;
+      if (messageId.length > MAX_WIRE_ID_CHARS) return null;
       const known =
         (await messageExists(messageId)) || (await getDeliveryAckLogEntry(messageId)) !== null;
       this.assertLive();
@@ -1847,8 +1885,9 @@ export class NidoMessenger {
         inboundQuota.noteOversizedText();
         return null;
       }
-      if (!inboundQuota.tryPersist(key, new TextEncoder().encode(text).length)) return null;
     }
+    // La cuota cuenta para TODO lo que deja una fila, no solo el chat.
+    if (!inboundQuota.tryPersist(key, new TextEncoder().encode(text).length + ROW_OVERHEAD_BYTES)) return null;
     const legacyTimer = env.type === "chat" ? incomingTimer(env.payload) : null;
     // T-12 (m-47): el temporizador de la conversación manda también aquí.
     const legacyTtlSec =
@@ -1905,12 +1944,13 @@ export class NidoMessenger {
       return null;
     }
     // T-12 (M-24 capa 3): cuota de volumen persistido por par y ventana.
-    if (
-      env.type === "chat" &&
-      !inboundQuota.tryPersist(key, new TextEncoder().encode(text).length)
-    ) {
+    // Una tarea también: con la cuota solo en el chat, un contacto llenaba el
+    // teléfono a unos 500 MB por minuto con tareas de 250 KB.
+    if (env.type === "agent_task" && text.length > MAX_TASK_TEXT_CHARS) {
+      inboundQuota.noteOversizedText();
       return null;
     }
+    if (!inboundQuota.tryPersist(key, new TextEncoder().encode(text).length + ROW_OVERHEAD_BYTES)) return null;
     const tag = session.sessionTag;
     // 0.1.46: temporizador del mensaje, guardado en el mismo insert.
     const timer = env.type === "chat" ? incomingTimer(env.payload) : null;
@@ -2169,7 +2209,56 @@ export class NidoMessenger {
     }
   }
 
-  /** Espera (como mucho V5_HOLD_MS) a que arranque v5 antes de un envío directo. */
+  /**
+   * Nada con contenido sale en clásico hacia un contacto que tiene v5 y no lo
+   * ha apagado. Antes se esperaban 5 s y se mandaba igual, con un aviso: a un
+   * atacante le bastaba tirar UN frame en el aire para que la conversación
+   * fuera solo con X25519 y poder abrirla con un ordenador cuántico futuro.
+   * Ahora el mensaje se queda en cola, y si v5 no arranca se corta la ruta
+   * para que la reconexión de siempre lo intente otra vez desde cero.
+   */
+  private async classicRefused(key: string, session: P2PSession): Promise<boolean> {
+    if (!isFeatureEnabled("p2p.ratchetV5") || session.usesV5 || session.peerDeclinedV5) return false;
+    let capable = false;
+    try {
+      capable = await isContactV5Capable(key);
+    } catch {
+      return false;
+    }
+    if (!capable || session.usesV5) return false;
+    if (!session.v5Overdue) {
+      this.scheduleHoldFlush(key, session);
+    } else if (!this.v5Dropped.has(session)) {
+      this.v5Dropped.add(session);
+      await this.transport.disconnect(key).catch(() => {}); // silencio-justificado: si la ruta ya no está, no hay nada que cortar
+    }
+    return true;
+  }
+
+  /** Guarda las claves para la próxima conexión y avisa si faltaba la anterior. */
+  private async recordV5Chain(key: string, session: P2PSession): Promise<void> {
+    const status = session.v5Chain;
+    const next = status ? session.takeNextV5Chains() : null;
+    if (!next) return;
+    const known = this.v5Chains !== null;
+    (this.v5Chains ??= new Map()).set(key, next);
+    try {
+      await saveV5Chains(key, next, known && status === "missing");
+    } catch {
+      /* sin guardar, la próxima conexión usa la anterior: los dos lados la conservan */
+    }
+  }
+
+  /** ¿La última conexión no reconoció la clave de la anterior? Se quita al volver a comparar. */
+  async chainAlert(peerPkHex: string): Promise<boolean> {
+    try {
+      return await hasV5ChainAlert(peerPkHex);
+    } catch {
+      return false;
+    }
+  }
+
+  /** Espera a que arranque v5 antes de un envío directo. */
   private async waitForV5Hold(session: P2PSession): Promise<void> {
     while (session.holdForV5) {
       await new Promise((r) => setTimeout(r, Math.min(100, session.v5HoldRemainingMs + 10)));
@@ -2271,6 +2360,7 @@ export class NidoMessenger {
     const session = this.sessions.get(key);
     if (!session || !session.isPeerLive || !this.transport.available) return false;
     await this.waitForV5Hold(session);
+    if (await this.classicRefused(key, session)) return false;
     this.assertLive();
     try {
       const envelope = makeEnvelope(
@@ -2311,6 +2401,7 @@ export class NidoMessenger {
     const session = this.sessions.get(key);
     if (!session || !session.isPeerLive || !this.transport.available) return false;
     await this.waitForV5Hold(session);
+    if (await this.classicRefused(key, session)) return false;
     this.assertLive();
     try {
       const envelope = makeEnvelope(
@@ -2350,6 +2441,7 @@ export class NidoMessenger {
     const session = this.sessions.get(key);
     if (!session || !session.isPeerLive || !this.transport.available) return false;
     await this.waitForV5Hold(session);
+    if (await this.classicRefused(key, session)) return false;
     this.assertLive();
     try {
       const envelope = makeEnvelope(
@@ -2406,7 +2498,7 @@ export class NidoMessenger {
       this.holdTimers.delete(key);
       if (this.destroyed) return;
       void this.flushOutbox(key).catch(() => {});
-    }, session.v5HoldRemainingMs + 50);
+    }, session.holdForV5 ? session.v5HoldRemainingMs + 50 : 1000);
     if (typeof (t as unknown as { unref?: () => void }).unref === "function") {
       (t as unknown as { unref: () => void }).unref();
     }
@@ -2538,6 +2630,7 @@ export class NidoMessenger {
         this.scheduleHoldFlush(key, session);
         continue;
       }
+      if (await this.classicRefused(key, session)) continue;
       await this.relaySync(key, session);
     }
   }
@@ -2664,6 +2757,7 @@ export class NidoMessenger {
       this.scheduleHoldFlush(key, session);
       return;
     }
+    if (await this.classicRefused(key, session)) return;
     // 0.1.46: aviso de temporizador pendiente (el usuario lo cambió).
     await this.sendPendingTimerNotice(key, session);
     // De amigo en amigo: mi clave de buzón y los sobres que le tocan (solo si cambió algo).
