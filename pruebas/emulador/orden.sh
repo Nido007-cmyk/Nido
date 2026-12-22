@@ -1,5 +1,5 @@
-# e5map-163610
-[ "$GITHUB_SHA" = "6ec1ef4bf570d60eff9833acdc2b4f7692ed62da" ] || { echo 'orden de otra tablet'; exit 0; }
+# gap-163945
+[ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,12 +159,18 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+
+import base64,gzip,json
 X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-m=lambda: X("adb shell 'cat /proc/$(pidof team.nido.app)/maps | grep -E \"gguf|\\.bin\" | sed \"s/.*files/files/\" | sort | uniq -c; grep -E \"VmRSS|VmSwap\" /proc/$(pidof team.nido.app)/status; free -m | head -2; ls -la /data/data/team.nido.app/files/models'")
-print(m()); nuevo(); di('Qué hago si alguien se atraganta',tope=60,n=2,ancho=120); print(m())
-for q in('Qué hago si alguien se está ahogando con comida','Me quemé la mano','Qué hago si me muerde una víbora','Tengo dolor en el pecho'):
-    nuevo(); di(q,tope=60,n=2,ancho=160)
+open('/tmp/gv/gap.mjs','wb').write(base64.b64decode("aW1wb3J0IHsgcmVhZEZpbGVTeW5jLCB3cml0ZUZpbGVTeW5jIH0gZnJvbSAibm9kZTpmcyI7IGltcG9ydCB7IERhdGFiYXNlU3luYyB9IGZyb20gIm5vZGU6c3FsaXRlIjsgaW1wb3J0IHBhdGggZnJvbSAibm9kZTpwYXRoIjsgaW1wb3J0IHsgY3JlYXRlUmVxdWlyZSB9IGZyb20gIm5vZGU6bW9kdWxlIjsKY29uc3Qgcm9vdD0iL3RtcC9ndiIsIEQ9Mzg0OyBjb25zdCBQPVsiZXNlbmNpYWwiLCJuaW5vcyIsImNhbXBvIiwiY3Jpc2lzIiwiZGVzYXN0cmVzIiwiaG9nYXIiLCJsb2NhbCIsInNpbi1zZXJ2aWNpb3MiLCJ2aWFqZSJdOwpjb25zdCBwYWNrcz1QLm1hcCgoaWQpPT57Y29uc3QgZGI9bmV3IERhdGFiYXNlU3luYyhwYXRoLmpvaW4ocm9vdCwiYXNzZXRzIiwiYnVuZGxlZC1wYWNrcyIsYG5pZG8tJHtpZH0tZTUuc3FsaXRlYCkse3JlYWRPbmx5OnRydWV9KTsgY29uc3Qgcm93cz1kYi5wcmVwYXJlKCJTRUxFQ1QgaWQsIHRpdGxlLCB2ZWMgRlJPTSBjaHVua3MiKS5hbGwoKTsgZGIuY2xvc2UoKTsgcmV0dXJuIHtpZCxyb3dzOnJvd3MubWFwKHI9Pih7aWQ6ci5pZCx2ZWM6bmV3IEludDhBcnJheShyLnZlYy5idWZmZXIsci52ZWMuYnl0ZU9mZnNldCxEKX0pKX07fSk7CmNvbnN0IGNvcz0oYSxiKT0+e2xldCBhYj0wLGFhPTAsYmI9MDtmb3IobGV0IGk9MDtpPEQ7aSsrKXthYis9YVtpXSpiW2ldO2FhKz1hW2ldKmFbaV07YmIrPWJbaV0qYltpXTt9cmV0dXJuIGFiL01hdGguc3FydChhYSpiYik7fTsKY29uc3QgeyBnZXRMbGFtYSB9ID0gYXdhaXQgaW1wb3J0KCJub2RlLWxsYW1hLWNwcCIpOyBjb25zdCBsbGFtYT1hd2FpdCBnZXRMbGFtYSh7Z3B1OmZhbHNlLGxvZ0xldmVsOiJlcnJvciJ9KTsgY29uc3QgbW9kZWw9YXdhaXQgbGxhbWEubG9hZE1vZGVsKHttb2RlbFBhdGg6Ii90bXAvdi9lNS5nZ3VmIn0pOyBjb25zdCBjdHg9YXdhaXQgbW9kZWwuY3JlYXRlRW1iZWRkaW5nQ29udGV4dCh7Y29udGV4dFNpemU6NTEyfSk7CmNvbnN0IG91dD1bXTsgZm9yIChjb25zdCBbbGFuZyxraW5kLHFdIG9mIEpTT04ucGFyc2UocmVhZEZpbGVTeW5jKHBhdGguam9pbihyb290LCJzcmMvcmFnL19fZml4dHVyZXNfXy9ndWlhc1lBcnRpY3Vsb3MuanNvbiIpLCJ1dGY4IikpKSB7IGNvbnN0IHt2ZWN0b3J9PWF3YWl0IGN0eC5nZXRFbWJlZGRpbmdGb3IoYHF1ZXJ5OiAke3F9YCk7IG91dC5wdXNoKFtsYW5nLGtpbmQscSxwYWNrcy5tYXAocD0+e2NvbnN0IHM9cC5yb3dzLm1hcChyPT5bci5pZCxjb3ModmVjdG9yLHIudmVjKV0pLnNvcnQoKGEsYik9PmJbMV0tYVsxXSk7IGNvbnN0IG49cy5sZW5ndGg7IGNvbnN0IGJnPW4+NTA/cy5zbGljZSgxMCw1MCkucmVkdWNlKCh0LHgpPT50K3hbMV0sMCkvNDA6bnVsbDsgcmV0dXJuIFtuLE1hdGgucm91bmQoc1swXVsxXSoxZTQpLGJnPT09bnVsbD9udWxsOk1hdGgucm91bmQoYmcqMWU0KSxzLnNsaWNlKDAsMTIpLm1hcCh4PT5beFswXSxNYXRoLnJvdW5kKHhbMV0qMWU0KV0pXTt9KV0pOyB9CndyaXRlRmlsZVN5bmMoIi90bXAvZ2FwLmpzb24iLEpTT04uc3RyaW5naWZ5KG91dCkpOyBjb25zb2xlLmxvZyhvdXQubGVuZ3RoLCBwYWNrcy5tYXAocD0+cC5pZCsiOiIrcC5yb3dzLmxlbmd0aCkuam9pbigiICIpKTsgcHJvY2Vzcy5leGl0KDApOwo="))
+node=X("ls -d /opt/hostedtoolcache/node/24*/x64/bin/node | tail -1") or 'node'
+print(X(f"cd /tmp/gv && {node} gap.mjs 2>&1 | tail -5",900))
+d=base64.b64encode(gzip.compress(open('/tmp/gap.json','rb').read(),9)).decode(); t=int(time.time())
+for k in range(0,len(d),60000):
+    c={"name":f"gap@{t}x#{k//60000:02d}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":"gap","summary":"medida de la búsqueda","text":d[k:k+60000]}}
+    subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True)
+print('trozos',len(d)//60000+1)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e5map-163610')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('gap-163945')" 2>&1 | tail -3
