@@ -1,4 +1,4 @@
-# w3-052742
+# w4-052806
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -102,7 +102,9 @@ def errores():
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(textos(hasta=1900)[17:60]); desliza(1500,500); foto(); atras(2); foto(); print(textos(hasta=1900)[:4],'...',len(textos(hasta=1900)))
+toca('Leer las guías',espera=4); foto(); T=textos(hasta=1900); print(len(T),T[:30]); 
+toca(T[8] if len(T)>8 else T[-1],parte=True,espera=4); foto(); print(textos(hasta=1900)[:12]); atras(2); foto(); atras(2)
+print(textos(hasta=1900)[:3]); toca('Continuar',espera=3); foto(); print(textos(hasta=1900))
 
 mosaico(); errores()
 PYORD
