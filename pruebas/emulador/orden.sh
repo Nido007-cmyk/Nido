@@ -1,5 +1,5 @@
-# mira-160521
-[ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
+# arr9-161513
+[ "$GITHUB_SHA" = "6ec1ef4bf570d60eff9833acdc2b4f7692ed62da" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,8 +159,25 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run("for f in /tmp/enapp-*.log /tmp/bes.log /tmp/bpt.log; do [ -f $f ] && echo == $f && grep -v onnx $f | tail -4 | cut -c1-210; done; uptime",shell=True,capture_output=True,text=True).stdout)
+import os,glob
+R='/tmp/nidorepo'; X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+print(X('adb shell getprop persist.sys.locale; adb shell getprop ro.product.locale'))
+subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
+node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
+t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],stdout=log,stderr=subprocess.STDOUT)
+while p.poll() is None and time.time()-t0<500: time.sleep(3)
+print('USB',p.poll(),f'{time.time()-t0:.0f} s',X('tail -4 /tmp/usb.log')); p.kill()
+for q in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+q)
+time.sleep(3); foto('fin-usb'); print(textos(desde=0,hasta=1900)[:12])
+toca('Empezar',calla=True,espera=4)
+for b in('Saltar','Omitir'):
+    if toca(b,calla=True): break
+time.sleep(2); foto('chat')
+X('adb root'); time.sleep(3); X('adb wait-for-device'); print(X("adb shell 'ls /data/data/team.nido.app/files/corpus'"))
+for s in('¿Qué hago si alguien se atraganta?','¿Cómo trato una quemadura?','quien fue frida khalo','quien es shaquira','¿Quién fue Zorbinho Kastrelli?'):
+    di(s,tope=150,n=7); foto()
+print(X("adb shell 'ls /data/data/team.nido.app/files/corpus'"))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 40 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mira-160521')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('arr9-161513')" 2>&1 | tail -3
