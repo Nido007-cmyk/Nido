@@ -1,5 +1,4 @@
-# r15-recordatorio
+# r16-aviso
 rm -f /tmp/fs/*
-adb shell input keyevent 111; sleep 1; python3 /tmp/ver.py "Cerrar"; sleep 1
-T0=$(date +%s%3N); python3 /tmp/ver.py "Enviar mensaje"
-for i in $(seq 1 20); do python3 /tmp/ver.py > /tmp/n.txt; [ $(grep -ci "basura" /tmp/n.txt) -gt 2 ] && break; sleep 1; done; echo "respuesta en $(( $(date +%s%3N)-T0 )) ms"; bash /tmp/clic.sh 1; cut -c1-260 /tmp/n.txt | sed -n 6,34p
+adb shell input keyevent 3; for i in $(seq 1 40); do adb shell dumpsys notification --noredact 2>/dev/null | grep -q "sacar la basura" && break; sleep 5; done; adb shell date; adb shell cmd statusbar expand-notifications; sleep 2; bash /tmp/clic.sh 1; python3 /tmp/ver.py | cut -c1-160 | head -30
+adb shell dumpsys notification --noredact | grep -A3 "sacar la basura" | cut -c1-200 | head -8
