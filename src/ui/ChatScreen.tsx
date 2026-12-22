@@ -40,7 +40,7 @@ import { refreshDevicePressure } from "../inference/devicePressure";
 import { embeddingEngine } from "../rag/embed";
 import { embeddingIdleUnloadDue } from "../rag/embedPolicy";
 import { isNativeGateTaken } from "../inference/nativeGate";
-import { handleMemoryPressure } from "../inference/memoryPressure";
+import { createLowMemoryWatch, handleMemoryPressure } from "../inference/memoryPressure";
 import {
   isEmergencyText,
 } from "../routing/emergencyGate";
@@ -92,6 +92,7 @@ import { UserGuideScreen } from "./UserGuideScreen";
 import { GuideOnboarding } from "./GuideOnboarding";
 import { ProcessingStatus } from "./ProcessingIndicator";
 import { Drawer, DrawerItem } from "./Drawer";
+import { useStable } from "./useStable";
 import { AboutScreen } from "./AboutScreen";
 import { KnowledgeBaseScreen } from "./KnowledgeBaseScreen";
 import { MapScreen } from "./MapScreen";
@@ -109,9 +110,8 @@ import { Toast } from "./Toast";
 import { ModelLoadErrorCard } from "./components/ModelLoadErrorCard";
 import { SourceReader } from "./components/SourceReader";
 import { onLaunchAction, registerShortcuts, takeLaunchAction } from "../services/launchActions";
-import { startAppMemoryTracking } from "../services/telemetry";
 import { recordRouterSample, type StageDropReason } from "../services/routerStats";
-import { addMemoryPressureListener } from "ram-monitor";
+import { addMemoryPressureListener, getAvailableMemory } from "ram-monitor";
 
 import { useTheme } from "./theme";
 import { spacing } from "./theme/spacing";
@@ -127,7 +127,7 @@ import { resolveActiveModel, embeddingLoadFailureNote, llmLoadFailureNote } from
 import type { Message } from "./chat/chatScreenModel";
 import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { renderChatHome } from "./chat/ChatHome";
-import { renderChatComposer } from "./chat/ChatComposer";
+import { ChatComposer } from "./chat/ChatComposer";
 import { useHandsFree } from "./chat/useHandsFree";
 import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
 import { runScheduledCheck } from "./chat/scheduledCheck";
@@ -314,7 +314,6 @@ export function ChatScreen({
   const [processing, setProcessing] = useState<{ messageId: string; status: ProcessingStatus; label?: string; icon?: IconName } | null>(null);
   const [deepResearchActive, setDeepResearchActive] = useState(false);
   const [deepResearchEnabled, setDeepResearchEnabled] = useState(false);
-  const [liveTokPerSec, setLiveTokPerSec] = useState<number | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeModel, setActiveModel] = useState<CatalogModel | null>(null);
@@ -333,7 +332,7 @@ export function ChatScreen({
   // V-3: el estado del modo conversación, espejado en una ref
   // para que toggleListen (definido antes que el gancho) lo vea.
   const handsFreeStateRef = useRef<HandsFreeState>("idle");
-  const toggleListen = useCallback((id: string, text: string) => {
+  const toggleListen = useStable((id: string, text: string) => {
     // V-3: con el modo conversación vivo, «Escuchar» no compite:
     // su lectura cortaba la del bucle y el bucle abría la escucha
     // con esta sonando. El botón además se pinta deshabilitado.
@@ -353,7 +352,7 @@ export function ChatScreen({
         if (key) voiceNoticeRef.current?.(t(`chatScreen.voiceNotice.${key}`));
       },
     });
-  }, [speakingId, t]);
+  });
   // Assistant messages whose model reasoning (<think>…</think>) is expanded.
   const [shownReasoning, setShownReasoning] = useState<Set<string>>(new Set());
   const toggleReasoning = useCallback((id: string) => {
@@ -811,7 +810,6 @@ export function ChatScreen({
       // su degradación a búsqueda léxica si la carga falla), y el
       // LLM sigue siendo residente bajo demanda (ensureChatModel).
       lastChatActivityRef.current = Date.now();
-      startAppMemoryTracking();
       setLoadStatus(null);
       setReady(true);
 
@@ -942,9 +940,14 @@ export function ChatScreen({
   useEffect(() => {
     const LLM_IDLE_MS = 180_000;
     const EMBED_IDLE_MS = 600_000;
+    const lowMemory = createLowMemoryWatch(getAvailableMemory);
     const tick = () => {
       if (generatingRef.current) return;
       const now = Date.now();
+      if ((llamaEngine.isLoaded || embeddingEngine.isLoaded) && !isNativeGateTaken() && lowMemory()) {
+        void handleMemoryPressure({ generating: false }, { llm: llamaEngine, embedding: embeddingEngine });
+        return;
+      }
       if (
         llamaEngine.isLoaded &&
         lastChatActivityRef.current > 0 &&
@@ -1326,7 +1329,7 @@ export function ChatScreen({
   );
 
   const send = useCallback(async (override?: { text: string; draft: string }) => {
-    return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, cancelBackgroundTask, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setLiveTokPerSec, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, backgroundTaskRef, activeSessionIdRef });
+    return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, cancelBackgroundTask, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, backgroundTaskRef, activeSessionIdRef });
   }, [input, generating, ready, activeSessionId, cancelBackgroundTask, refreshSessions, updateInput, t, i18n, ensureChatModel]);
 
   // send() itself isn't awaited by its callers (onPress/onSubmitEditing) —
@@ -1486,7 +1489,10 @@ export function ChatScreen({
 
   // FASE D6: Retry explícito para mensajes de error. Busca el último mensaje
   // del usuario y lo reenvía sin que el usuario tenga que reescribirlo.
-  const retryLastMessage = useCallback(() => {
+  // Fija (useStable): depende de los mensajes y del texto escrito, y como
+  // useCallback cambiaba con cada trozo de respuesta y con cada tecla. Va en
+  // el contexto de todas las burbujas, así que las repintaba todas.
+  const retryLastMessage = useStable(() => {
     const plan = planRetry(messages);
     if (plan && !generating) {
       // Auditoría 0.1.79: la pregunta fallida y su error salen de la
@@ -1507,7 +1513,7 @@ export function ChatScreen({
         });
       }, 50);
     }
-  }, [messages, generating, send, scrollToBottom]);
+  });
 
   // Cerrar Ajustes: lo que antes hacía solo su botón LISTO, ahora también
   // al cambiar de pestaña (voz, investigación profunda, modelo elegido).
@@ -1564,6 +1570,35 @@ export function ChatScreen({
   };
 
   selectTabRef.current = selectTab;
+  const openTab = useStable(selectTab);
+  const openEmergency = useStable(() => selectTab("emergency"));
+  const openDrawer = useStable(() => {
+    void refreshSessions();
+    setDrawerOpen(true);
+  });
+  // 0.1.46: el botón de pánico va en la cabecera principal y en la de NIDO
+  // (que sustituye a esta pantalla mientras está abierta).
+  const afterWipe = useStable(() => onRelaunchWizard?.());
+  const panicNode = useMemo(
+    () =>
+      panicEnabled ? <PanicButton onWiped={afterWipe} onError={(msg) => setToast(`${t("panic.failedTitle")}: ${msg}`)} /> : null,
+    [panicEnabled, afterWipe, setToast, t],
+  );
+  const closeDrawer = useStable(() => setDrawerOpen(false));
+  const newChat = useStable(resetToNewChat);
+  const openSession = useStable(selectSession);
+  const askRemoveSession = useStable(removeSession);
+  const composerActions = {
+    runStaged: useStable(runStaged),
+    handleSend: useStable(handleSend),
+    stopGeneration: useStable(stopGeneration),
+    cycleTone: useStable(cycleTone),
+    toggleDeepResearch: useStable(toggleDeepResearch),
+    pickPhoto: useStable(pickPhoto),
+    handleEmergencySend: useStable(handleEmergencySend),
+    startHandsFree: useStable(() => handsFree.start()),
+    endHandsFree: useStable(() => handsFree.end()),
+  };
   // 0.1.55 (auditoría): «Atrás» de Android cierra lo que está abierto y luego
   // vuelve al Chat; antes salía de la app desde cualquier pantalla. Las
   // pantallas con su propio manejador (diálogos de clave) se registran después
@@ -1592,28 +1627,28 @@ export function ChatScreen({
   const withTabs = (node: React.ReactNode) => (
     <View style={styles.flex}>
       <View style={styles.flex}>{node}</View>
-      <BottomTabBar active={effectiveTab} onSelect={selectTab} />
+      <BottomTabBar active={effectiveTab} onSelect={openTab} />
     </View>
   );
 
-  const drawerItems: DrawerItem[] = [
-    { key: "emergency", icon: "warning", label: t("tabs.emergency"), onPress: () => selectTab("emergency") },
+  const drawerItems: DrawerItem[] = useMemo(() => [
+    { key: "emergency", icon: "warning", label: t("tabs.emergency"), onPress: () => openTab("emergency") },
     { key: "guide", icon: "compass", label: t("guide.drawer"), onPress: () => setShowGuide(true) },
     // Mapas sin red: comparte el icono de brújula con la guía hasta que
     // exista un glifo propio en tokens/nido.icons.json (común con NIDO PC).
     { key: "map", icon: "compass", label: t("chatScreen.drawerItems.map"), onPress: () => setShowMap(true) },
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
     { key: "knowledge", icon: "knowledge", label: t("chatScreen.drawerItems.myDocuments"), onPress: () => {
-      selectTab("library");
-      // Después de selectTab (que vuelve a «Packs» al entrar): el último set gana.
+      openTab("library");
+      // Después de openTab (que vuelve a «Packs» al entrar): el último set gana.
       setLibrarySection("documents");
     } },
     { key: "memory", icon: "memory", label: t("chatScreen.drawerItems.memory"), onPress: () => setShowMemoryManager(true) },
-    { key: "settings", icon: "settings", label: t("chatScreen.drawerItems.settings"), onPress: () => selectTab("settings") },
+    { key: "settings", icon: "settings", label: t("chatScreen.drawerItems.settings"), onPress: () => openTab("settings") },
     { key: "telemetry", icon: "telemetry", label: t("chatScreen.drawerItems.telemetry"), onPress: () => setShowExecutionTelemetry(true) },
-    { key: "nido", icon: "pairing", label: "NIDO", onPress: () => selectTab("nido") },
+    { key: "nido", icon: "pairing", label: "NIDO", onPress: () => openTab("nido") },
     { key: "about", icon: "info", label: t("chatScreen.drawerItems.about"), onPress: () => setShowAbout(true) },
-  ];
+  ], [t, openTab]);
 
   if (deviceEvalRequest) {
     return (
@@ -1662,15 +1697,6 @@ export function ChatScreen({
       </ReadingColumn>
     );
   }
-
-  // 0.1.46: el botón de pánico va en la cabecera principal y en la de NIDO
-  // (que sustituye a esta pantalla mientras está abierta).
-  const panicNode = panicEnabled ? (
-    <PanicButton
-      onWiped={() => onRelaunchWizard?.()}
-      onError={(msg) => setToast(`${t("panic.failedTitle")}: ${msg}`)}
-    />
-  ) : null;
 
   if (showAbout) {
     return <AboutScreen onClose={() => setShowAbout(false)} />;
@@ -1748,7 +1774,7 @@ export function ChatScreen({
   // valores que antes leían en línea, en el mismo render.
   const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, handsFreeActive: handsFree.state !== "idle", copyMessage, copiedMessageId };
   const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide };
-  const composerCtx = { styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, runStaged, ready, generating, recordChipDrop, setStaged, cycleTone, personalityId, deepResearchEnabled, toggleDeepResearch, pickPhoto, dictating, voiceInputEnabled, voiceAvailable, setDictating, inputValueRef, updateInput, inputRef, input, handleSend, stopGeneration, stopping, i18n, handleEmergencySend, handsFreeState: handsFree.state, startHandsFree: handsFree.start, endHandsFree: () => handsFree.end() };
+  const composerCtx = { ...composerActions, styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, ready, generating, recordChipDrop, setStaged, personalityId, deepResearchEnabled, dictating, voiceInputEnabled, voiceAvailable, setDictating, inputValueRef, updateInput, inputRef, input, stopping, i18n, handsFreeState: handsFree.state };
 
   return (
     <LinearGradient
@@ -1762,13 +1788,10 @@ export function ChatScreen({
         <ChatHeader
           deepResearchActive={isDeepActive}
           activeModelLabel={activeModel?.label}
-          onOpenDrawer={() => {
-            refreshSessions();
-            setDrawerOpen(true);
-          }}
-          onNewChat={resetToNewChat}
+          onOpenDrawer={openDrawer}
+          onNewChat={newChat}
           panicSlot={panicNode}
-          onOpenEmergency={() => selectTab("emergency")}
+          onOpenEmergency={openEmergency}
         />
 
         {/* Deep Research Mode Banner */}
@@ -1854,7 +1877,7 @@ export function ChatScreen({
           onScroll={onListScroll}
           scrollEventThrottle={100}
           renderItem={({ item }) => <ChatMessageRow item={item} ctx={messageRowCtx} />}
-          ListEmptyComponent={renderChatHome(homeCtx)}
+          ListEmptyComponent={messages.length === 0 ? renderChatHome(homeCtx) : null}
           // Auditoría 0.1.146 (C-01): la página anterior, a petición.
           ListHeaderComponent={
             hasEarlier ? (
@@ -1892,7 +1915,7 @@ export function ChatScreen({
         </View>
 
         {/* Input Bar */}
-        {renderChatComposer(composerCtx)}
+        <ChatComposer ctx={composerCtx} />
 
         {showOnboarding && (
           <GuideOnboarding
@@ -1917,18 +1940,18 @@ export function ChatScreen({
         )}
       </View>
 
-      {keyboardHeight === 0 && <BottomTabBar active="chat" onSelect={selectTab} />}
+      {keyboardHeight === 0 && <BottomTabBar active="chat" onSelect={openTab} />}
       <SourceReader chunkId={guideReaderChunkId} onClose={() => setGuideReaderChunkId(null)} />
 
       <Drawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeDrawer}
         items={drawerItems}
         sessions={sessions}
         activeSessionId={activeSessionId}
-        onNewChat={resetToNewChat}
-        onSelectSession={selectSession}
-        onDeleteSession={removeSession}
+        onNewChat={newChat}
+        onSelectSession={openSession}
+        onDeleteSession={askRemoveSession}
       />
 
       {toast && <Toast message={toast.message} icon={toast.icon} onHide={() => setToast(null)} />}

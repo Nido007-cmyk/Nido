@@ -9,6 +9,7 @@
  * foto, dictado, tono, investigación, enviar y emergencia.
  */
 
+import { memo } from "react";
 import { View, Text, ActivityIndicator, Image } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { PrivateTextInput as TextInput } from "../components/PrivateTextInput";
@@ -76,6 +77,17 @@ const HANDS_FREE_ICON: Record<Exclude<HandsFreeState, "idle">, IconName> = {
   thinking: "thinking",
   speaking: "play",
 };
+
+/**
+ * La barra de escritura. Se repinta si cambia algo de lo que enseña, no con
+ * cada trozo de la respuesta que se está escribiendo (2026-12-21).
+ */
+export const ChatComposer = memo(
+  function ChatComposer({ ctx }: { ctx: ChatComposerContext }) {
+    return renderChatComposer(ctx);
+  },
+  (a, b) => (Object.keys(b.ctx) as Array<keyof ChatComposerContext>).every((k) => Object.is(a.ctx[k], b.ctx[k])),
+);
 
 export function renderChatComposer(ctx: ChatComposerContext) {
   const {

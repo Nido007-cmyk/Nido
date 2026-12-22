@@ -166,9 +166,16 @@ function CodeBlockView({
   );
 }
 
-export function MarkdownMessage({ content, isStreaming, citationColors, verbatimSpans }: Props) {
+/**
+ * Una línea de la respuesta. Memorizada: mientras se escribe solo cambia la
+ * última, y las de arriba no se vuelven a trocear ni a pintar.
+ */
+const MarkdownLine = React.memo(function MarkdownLine({
+  line,
+  citationColors,
+  verbatimSpans,
+}: Pick<Props, "citationColors" | "verbatimSpans"> & { line: string }) {
   const { colors, typography } = useTheme();
-  const blocks = parseBlocks(content);
 
   const renderInlineParts = (text: string, keyPrefix: string) => {
     const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\[\d+\])/g);
@@ -279,6 +286,70 @@ export function MarkdownMessage({ content, isStreaming, citationColors, verbatim
     return out;
   };
 
+  const trimmed = line.trim();
+  if (trimmed.startsWith("### ")) {
+    return (
+      <Text
+        style={[
+          typography.ui.titleSm,
+          { color: kitColors(colors.id).accentText, marginTop: 4, marginBottom: 2 },
+        ]}
+      >
+        {trimmed.slice(4)}
+      </Text>
+    );
+  }
+  if (trimmed.startsWith("## ")) {
+    return (
+      <Text
+        style={[
+          typography.ui.title,
+          { color: colors.text.heading, marginTop: 6, marginBottom: 2 },
+        ]}
+      >
+        {trimmed.slice(3)}
+      </Text>
+    );
+  }
+  if (trimmed.startsWith("# ")) {
+    return (
+      <Text
+        style={[
+          typography.ui.titleLg,
+          { color: colors.text.heading, marginTop: 8, marginBottom: 4 },
+        ]}
+      >
+        {trimmed.slice(2)}
+      </Text>
+    );
+  }
+  if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+    return (
+      <View style={styles.bulletRow}>
+        <Text
+          style={[
+            typography.ui.body,
+            { color: kitColors(colors.id).accentText, fontWeight: "800" },
+          ]}
+        >
+          •
+        </Text>
+        <Text style={styles.bulletText}>{renderInline(trimmed.slice(2))}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <Text style={[typography.ui.bodyLg, { color: colors.text.primary }]}>
+      {renderInline(line)}
+    </Text>
+  );
+});
+
+export function MarkdownMessage({ content, isStreaming, citationColors, verbatimSpans }: Props) {
+  const { colors, typography } = useTheme();
+  const blocks = parseBlocks(content);
+
   return (
     <View style={styles.container}>
       {blocks.map((block, idx) => {
@@ -297,69 +368,9 @@ export function MarkdownMessage({ content, isStreaming, citationColors, verbatim
         const lines = block.content.split("\n");
         return (
           <View key={idx} style={styles.paragraphContainer}>
-            {lines.map((line, lineIdx) => {
-              const trimmed = line.trim();
-              if (trimmed.startsWith("### ")) {
-                return (
-                  <Text
-                    key={lineIdx}
-                    style={[
-                      typography.ui.titleSm,
-                      { color: kitColors(colors.id).accentText, marginTop: 4, marginBottom: 2 },
-                    ]}
-                  >
-                    {trimmed.slice(4)}
-                  </Text>
-                );
-              }
-              if (trimmed.startsWith("## ")) {
-                return (
-                  <Text
-                    key={lineIdx}
-                    style={[
-                      typography.ui.title,
-                      { color: colors.text.heading, marginTop: 6, marginBottom: 2 },
-                    ]}
-                  >
-                    {trimmed.slice(3)}
-                  </Text>
-                );
-              }
-              if (trimmed.startsWith("# ")) {
-                return (
-                  <Text
-                    key={lineIdx}
-                    style={[
-                      typography.ui.titleLg,
-                      { color: colors.text.heading, marginTop: 8, marginBottom: 4 },
-                    ]}
-                  >
-                    {trimmed.slice(2)}
-                  </Text>
-                );
-              }
-              if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
-                return (
-                  <View key={lineIdx} style={styles.bulletRow}>
-                    <Text
-                      style={[
-                        typography.ui.body,
-                        { color: kitColors(colors.id).accentText, fontWeight: "800" },
-                      ]}
-                    >
-                      •
-                    </Text>
-                    <Text style={styles.bulletText}>{renderInline(trimmed.slice(2))}</Text>
-                  </View>
-                );
-              }
-
-              return (
-                <Text key={lineIdx} style={[typography.ui.bodyLg, { color: colors.text.primary }]}>
-                  {renderInline(line)}
-                </Text>
-              );
-            })}
+            {lines.map((line, lineIdx) => (
+              <MarkdownLine key={lineIdx} line={line} citationColors={citationColors} verbatimSpans={verbatimSpans} />
+            ))}
           </View>
         );
       })}

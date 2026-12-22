@@ -80,21 +80,27 @@ fun main() {
 
   // El parseo de /proc: kB a bytes, la primera coincidencia,
   // y los ceros honestos.
-  val status = listOf(
-    "Name:\tnido",
-    "VmRSS:\t  204800 kB",
-    "VmHWM:\t  409600 kB",
-    "Threads:\t12",
-  )
+  val status = "Name:\tnido\nVmHWM:\t  409600 kB\nVmRSS:\t  204800 kB\nThreads:\t12\n"
   check("VmRSS sale en bytes", C.procFieldBytes(status, "VmRSS:") == 204800L * 1024L)
   check("VmHWM sale en bytes", C.procFieldBytes(status, "VmHWM:") == 409600L * 1024L)
   check("un campo ausente da 0", C.procFieldBytes(status, "VmSwap:") == 0L)
   check(
     "la primera coincidencia manda",
-    C.procFieldBytes(listOf("SwapTotal: 100 kB", "SwapTotal: 200 kB"), "SwapTotal:") == 100L * 1024L,
+    C.procFieldBytes("SwapTotal: 100 kB\nSwapTotal: 200 kB\n", "SwapTotal:") == 100L * 1024L,
   )
-  check("una línea sin cifra da 0", C.procFieldBytes(listOf("SwapFree: kB"), "SwapFree:") == 0L)
-  check("la lista vacía da 0", C.procFieldBytes(emptyList(), "VmRSS:") == 0L)
+  check("una línea sin cifra da 0", C.procFieldBytes("SwapFree: kB\n", "SwapFree:") == 0L)
+  check("el texto vacío da 0", C.procFieldBytes("", "VmRSS:") == 0L)
+  check("solo cuenta al principio de la línea", C.procFieldBytes("NoVmRSS: 5 kB\n", "VmRSS:") == 0L)
+  check("sin salto al final también", C.procFieldBytes("VmRSS: 7 kB", "VmRSS:") == 7L * 1024L)
+  check("una cifra imposible da 0", C.procFieldBytes("VmRSS: 99999999999999999999 kB", "VmRSS:") == 0L)
+  // Contra el /proc de verdad de esta máquina, si lo hay.
+  val real = java.io.File("/proc/self/status")
+  if (real.canRead()) {
+    val text = String(java.io.FileInputStream(real).use { it.readBytes() }, Charsets.US_ASCII)
+    val rss = C.procFieldBytes(text, "VmRSS:")
+    check("el RSS de este proceso es creíble", rss in (1L shl 20)..(64L shl 30))
+    check("el pico no es menor que el RSS", C.procFieldBytes(text, "VmHWM:") >= rss)
+  }
 
   // La extracción de imprimibles: corridas de 6+, el binario
   // fuera, y el tope manda.

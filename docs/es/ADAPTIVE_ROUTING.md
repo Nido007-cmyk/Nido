@@ -180,7 +180,7 @@ secuencialmente.
 `modules/ram-monitor` (módulo nativo) expone `getMemoryInfo()` (RSS del
 proceso) y `getDeviceTotalRamBytes()`. `src/services/telemetry.ts` ya
 rastrea pico RSS por consulta (`trackPeakRss`) y pico RSS de vida de la
-app (`startAppMemoryTracking`), además de stats por consulta (tokens
+app (`getAppPeakRssBytes`, el pico que guarda el kernel), además de stats por consulta (tokens
 generados, duración, tiempo al primer token, tokens/seg) vía
 `recordQueryStats`/`getLastQueryStats`. **Esta es infraestructura real
 sobre la que el `ExecutionTelemetry` de la Fase 7 debería construir, no

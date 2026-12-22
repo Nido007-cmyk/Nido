@@ -156,7 +156,7 @@ singletons. Multi-model routing plans execute sequentially.
 `modules/ram-monitor` (native module) exposes `getMemoryInfo()` (process RSS)
 and `getDeviceTotalRamBytes()`. `src/services/telemetry.ts` already tracks
 peak RSS per-query (`trackPeakRss`) and app-lifetime peak RSS
-(`startAppMemoryTracking`), plus per-query stats (tokens generated, duration,
+(`getAppPeakRssBytes`, the kernel's own high-water mark), plus per-query stats (tokens generated, duration,
 time-to-first-token, tokens/sec) via `recordQueryStats`/`getLastQueryStats`.
 **This is real infrastructure Phase 7's `ExecutionTelemetry` should build on,
 not duplicate** — token/sec and TTFT are already measured per-generation in

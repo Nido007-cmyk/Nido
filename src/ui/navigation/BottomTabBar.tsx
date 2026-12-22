@@ -25,7 +25,7 @@ import { MAIN_TABS, TAB_ICON, TAB_LABEL_KEY, tabColors, type MainTab } from "./t
 /** Cuánto puede encogerse la etiqueta para caber entera (ver comentario abajo). */
 export const TAB_LABEL_MIN_FONT_SCALE = 0.55;
 
-export function BottomTabBar({ active, onSelect }: { active: MainTab; onSelect: (tab: MainTab) => void }) {
+export const BottomTabBar = React.memo(function BottomTabBar({ active, onSelect }: { active: MainTab; onSelect: (tab: MainTab) => void }) {
   const kit = useKit();
   const { t } = useTranslation();
 
@@ -75,7 +75,7 @@ export function BottomTabBar({ active, onSelect }: { active: MainTab; onSelect: 
       })}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   bar: {

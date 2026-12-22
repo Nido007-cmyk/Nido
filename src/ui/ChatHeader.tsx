@@ -38,7 +38,7 @@ interface Props {
  * ChatHeader: Calm Agent top bar.
  * NIDO mascot, offline status, deep research indicator, quick actions.
  */
-export function ChatHeader({
+export const ChatHeader = React.memo(function ChatHeader({
   deepResearchActive,
   activeModelLabel,
   onOpenDrawer,
@@ -136,7 +136,7 @@ export function ChatHeader({
       </View>
     </View>
   );
-}
+});
 
 // UI común (fase 2, chat): acentos del kit y botones de la barra con la
 // zona táctil mínima del móvil (antes 38 px más hitSlop).

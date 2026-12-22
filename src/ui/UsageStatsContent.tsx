@@ -25,6 +25,7 @@ import {
   getDeviceRamInfo,
   getCpuMaxFreqsKHz,
   getDeviceIdentity,
+  getStorageInfo,
   type DeviceIdentity,
   type DeviceRamInfo,
 } from "ram-monitor";
@@ -158,18 +159,17 @@ export function UsageStatsContent() {
           /* no index / unreadable: nothing to add */
         }
 
-        let freeBytes = 0;
-        try {
-          freeBytes = await FileSystem.getFreeDiskStorageAsync();
-        } catch {
-          freeBytes = 0;
+        // Las cifras de Android en Ajustes; sin ellas, la partición de datos.
+        let disk = getStorageInfo();
+        if (!disk) {
+          try {
+            disk = { totalBytes: await FileSystem.getTotalDiskCapacityAsync(), freeBytes: await FileSystem.getFreeDiskStorageAsync() };
+          } catch {
+            /* sin lectura: la fila no sale */
+          }
         }
-        try {
-          const total = await FileSystem.getTotalDiskCapacityAsync();
-          if (!cancelled && Number.isFinite(total) && total > 0) setDiskTotal(total);
-        } catch {
-          /* sin lectura: la fila no sale */
-        }
+        const freeBytes = disk?.freeBytes ?? 0;
+        if (!cancelled && disk && Number.isFinite(disk.totalBytes) && disk.totalBytes > 0) setDiskTotal(disk.totalBytes);
 
         // 0.1.118: «Datos de la app» enseñaba el modelo de búsqueda
         // (el resto del catálogo). Los datos de verdad — la base cifrada
