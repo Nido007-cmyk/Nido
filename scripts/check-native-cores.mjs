@@ -113,6 +113,18 @@ const SUITES = [
     args: [],
   },
   {
+    // 2026-12-21: la red de calles, las rutas y la búsqueda de nombres.
+    // Contra TypeScript, número a número: check-streets-parity.mjs.
+    name: "check-street-engine",
+    sources: [
+      "modules/nido-geo/android/src/main/java/expo/modules/nidogeo/StreetGraph.kt",
+      "modules/nido-geo/android/src/main/java/expo/modules/nidogeo/StreetEngine.kt",
+      "modules/nido-geo/jvm-check/StreetEngineCheck.kt",
+    ],
+    main: "expo.modules.nidogeo.StreetEngineCheckKt",
+    args: [],
+  },
+  {
     // H-M5: las decisiones del motor de avisos (programar, al sonar
     // la alarma, alarma exacta y las tablas de expo), extraídas a su
     // núcleo sin Android; NotifyEngine delega en él.

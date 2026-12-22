@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["expo.modules.nidogeo.NidoGeoModule"]
+    "modules": ["expo.modules.nidogeo.NidoGeoModule", "expo.modules.nidogeo.NidoStreetsModule"]
   }
 }

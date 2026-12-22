@@ -237,23 +237,34 @@ export function edgeSeconds(g: StreetGraph, e: number, meters: number, mode: Tra
 /** Índice de rejilla de los tramos, para pegar un punto a la calle más cercana. */
 export interface EdgeIndex {
   cell: number;
-  cells: Map<string, number[]>;
+  cells: Map<number, number[]>;
 }
 
 const CELL_DEG = 0.004;
+/** Fila y columna de la rejilla en un solo número (caben de sobra las del mundo entero). */
+const cellKey = (row: number, col: number): number => (row + 100_000) * 200_000 + (col + 100_000);
 
 export function indexEdges(g: StreetGraph): EdgeIndex {
-  const cells = new Map<string, number[]>();
+  const cells = new Map<number, number[]>();
   const ne = g.eFrom.length;
   for (let e = 0; e < ne; e++) {
-    const seen = new Set<string>();
-    for (const [la, lo] of edgePoints(g, e)) {
-      const key = `${Math.floor(la / CELL_DEG)}:${Math.floor(lo / CELL_DEG)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const list = cells.get(key);
-      if (list) list.push(e);
-      else cells.set(key, [e]);
+    const seen = new Set<number>();
+    const pts = edgePoints(g, e);
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [la0, lo0] = pts[k];
+      const [la1, lo1] = pts[k + 1];
+      // También por el medio: una carretera recta de kilómetros no tiene
+      // puntos entre sus extremos, y quien estaba a mitad «no tenía calle».
+      const steps = Math.max(1, Math.floor(Math.max(Math.abs(la1 - la0), Math.abs(lo1 - lo0)) / (CELL_DEG / 2)) + 1);
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const key = cellKey(Math.floor((la0 + t * (la1 - la0)) / CELL_DEG), Math.floor((lo0 + t * (lo1 - lo0)) / CELL_DEG));
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const list = cells.get(key);
+        if (list) list.push(e);
+        else cells.set(key, [e]);
+      }
     }
   }
   return { cell: CELL_DEG, cells };
@@ -279,62 +290,119 @@ function local(lat0: number) {
   };
 }
 
-/**
- * La calle más cercana por la que se puede ir en `mode`, a menos de
- * `maxM` metros. null si no hay.
- */
-export function snapToStreet(
-  g: StreetGraph,
-  idx: EdgeIndex,
-  lat: number,
-  lon: number,
-  mode: TravelMode,
-  maxM = 400,
-): Snap | null {
+/** Todas las calles por las que se puede ir en `mode` a menos de `maxM` metros, de cerca a lejos. */
+function snapsWithin(g: StreetGraph, idx: EdgeIndex, lat: number, lon: number, mode: TravelMode, maxM: number): Snap[] {
   const L = local(lat);
   const px = L.x(lon);
   const py = L.y(lat);
   const ci = Math.floor(lat / idx.cell);
   const cj = Math.floor(lon / idx.cell);
   const reach = Math.max(1, Math.ceil(maxM / 111195 / idx.cell / Math.max(0.2, Math.cos((lat * Math.PI) / 180))));
-  let best: Snap | null = null;
+  const found: Snap[] = [];
   const seen = new Set<number>();
   for (let di = -reach; di <= reach; di++) {
     for (let dj = -reach; dj <= reach; dj++) {
-      for (const e of idx.cells.get(`${ci + di}:${cj + dj}`) ?? []) {
+      for (const e of idx.cells.get(cellKey(ci + di, cj + dj)) ?? []) {
         if (seen.has(e)) continue;
         seen.add(e);
         if (!canGo(g, e, mode, true) && !canGo(g, e, mode, false)) continue;
         const pts = edgePoints(g, e);
         let walked = 0;
+        let best: Snap | null = null;
         for (let k = 0; k + 1 < pts.length; k++) {
           const ax = L.x(pts[k][1]);
           const ay = L.y(pts[k][0]);
-          const bx = L.x(pts[k + 1][1]);
-          const by = L.y(pts[k + 1][0]);
-          const dx = bx - ax;
-          const dy = by - ay;
+          const dx = L.x(pts[k + 1][1]) - ax;
+          const dy = L.y(pts[k + 1][0]) - ay;
           const seg = Math.hypot(dx, dy);
           const t = seg > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (seg * seg))) : 0;
-          const qx = ax + t * dx;
-          const qy = ay + t * dy;
-          const off = Math.hypot(px - qx, py - qy);
-          if (off <= maxM && (!best || off < best.offM)) {
-            const lat2 = pts[k][0] + t * (pts[k + 1][0] - pts[k][0]);
-            const lon2 = pts[k][1] + t * (pts[k + 1][1] - pts[k][1]);
-            best = { edge: e, along: walked + t * seg, lat: lat2, lon: lon2, offM: off };
+          const off = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+          if (!best || off < best.offM) {
+            best = {
+              edge: e,
+              along: walked + t * seg,
+              lat: pts[k][0] + t * (pts[k + 1][0] - pts[k][0]),
+              lon: pts[k][1] + t * (pts[k + 1][1] - pts[k][1]),
+              offM: off,
+            };
           }
           walked += seg;
         }
+        if (!best || best.offM > maxM) continue;
+        // El largo guardado manda (haversine); se reescala lo recorrido.
+        best.along = walked > 0 ? (best.along / walked) * g.eLen[e] : 0;
+        found.push(best);
       }
     }
   }
-  if (best) {
-    // El largo guardado manda (haversine); se reescala lo recorrido.
-    const geomLen = polylineMeters(edgePoints(g, best.edge));
-    if (geomLen > 0) best.along = (best.along / geomLen) * g.eLen[best.edge];
+  return found.sort((p, q) => p.offM - q.offM || p.edge - q.edge);
+}
+
+/**
+ * La calle más cercana por la que se puede ir en `mode`, a menos de
+ * `maxM` metros. null si no hay.
+ */
+export function snapToStreet(g: StreetGraph, idx: EdgeIndex, lat: number, lon: number, mode: TravelMode, maxM = 400): Snap | null {
+  return snapsWithin(g, idx, lat, lon, mode, maxM)[0] ?? null;
+}
+
+/** La red de un pack montada en JavaScript: la usan las pruebas y un build sin la parte nativa. */
+export interface StreetNetwork {
+  graph: StreetGraph;
+  adj: Adjacency;
+  index: EdgeIndex;
+  /** Por modo, los cruces de la parte principal de la red (1) y los de un patio cerrado (0). */
+  main: Record<TravelMode, Uint8Array>;
+}
+
+/** Los cruces unidos a la mayor parte de la red: se puede llegar a ellos desde casi cualquier sitio. */
+export function mainNetwork(g: StreetGraph, mode: TravelMode): Uint8Array {
+  const nv = g.vLat.length;
+  const parent = new Int32Array(nv);
+  for (let v = 0; v < nv; v++) parent[v] = v;
+  const root = (v: number): number => {
+    while (parent[v] !== v) {
+      parent[v] = parent[parent[v]];
+      v = parent[v];
+    }
+    return v;
+  };
+  for (let e = 0; e < g.eFrom.length; e++) {
+    if (!canGo(g, e, mode, true) && !canGo(g, e, mode, false)) continue;
+    const a = root(g.eFrom[e]);
+    const b = root(g.eTo[e]);
+    if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
   }
-  return best;
+  const size = new Int32Array(nv);
+  let best = -1;
+  for (let v = 0; v < nv; v++) {
+    const r = root(v);
+    parent[v] = r;
+    size[r]++;
+    if (best < 0 || size[r] > size[best]) best = r;
+  }
+  return Uint8Array.from(parent, (r) => (r === best ? 1 : 0));
+}
+
+export function buildNetwork(graph: StreetGraph): StreetNetwork {
+  return {
+    graph,
+    adj: buildAdjacency(graph),
+    index: indexEdges(graph),
+    main: { foot: mainNetwork(graph, "foot"), car: mainNetwork(graph, "car") },
+  };
+}
+
+/**
+ * Las `few` calles más cercanas y las `few` más cercanas de la red principal.
+ * Con una sola, un destino pegado a un aparcamiento cerrado daba «no hay ruta»
+ * aunque la calle de al lado llegara.
+ */
+export function snapCandidates(net: StreetNetwork, lat: number, lon: number, mode: TravelMode, maxM: number, few = 4): Snap[] {
+  const found = snapsWithin(net.graph, net.index, lat, lon, mode, maxM);
+  const main = found.filter((s) => net.main[mode][net.graph.eFrom[s.edge]] === 1).slice(0, few);
+  const out = new Map([...found.slice(0, few), ...main].map((s) => [s.edge, s]));
+  return [...out.values()].sort((p, q) => p.offM - q.offM || p.edge - q.edge);
 }
 
 function polylineMeters(pts: Array<[number, number]>): number {
@@ -454,127 +522,125 @@ export interface RouteStep {
   lon: number;
 }
 
+/** Ir campo a través hasta la calle cuesta el triple que andar: gana la calle de al lado salvo que no lleve a ningún sitio. */
+const OFF_ROAD_S_PER_M = 3 / FOOT_MPS;
+/** Cada cuántos cruces se da la oportunidad de ceder el hilo o de rendirse. */
+const VISITS_PER_BREATH = 1024;
+
 /**
- * La ruta más rápida entre dos puntos pegados a la calle, o null si no
- * están conectados para ese modo. `maxVisits` evita que una zona enorme
- * congele la pantalla.
+ * La ruta más rápida (A*) entre las calles cercanas al origen y las cercanas
+ * al destino, o null si no están unidas para ese modo. Es un generador para
+ * que quien la use reparta el trabajo: la pantalla no se para, y «no hay
+ * ruta» solo se dice cuando no la hay. Hasta el 2026-12-21 se rendía a los
+ * 250 ms, y en un teléfono eso eran los trayectos largos.
+ *
+ * Es la misma búsqueda que StreetEngine.kt; scripts/check-streets-parity.mjs
+ * exige que las dos den lo mismo.
  */
-export function findRoute(
+export function* searchRoute(
   g: StreetGraph,
   adj: Adjacency,
-  a: Snap,
-  b: Snap,
+  from: readonly Snap[],
+  to: readonly Snap[],
+  target: { lat: number; lon: number },
   mode: TravelMode,
-  maxVisits = 600_000,
-  maxMs = 250,
-): Route | null {
-  // Mismo tramo y se puede ir directo.
-  if (a.edge === b.edge && canGo(g, a.edge, mode, b.along >= a.along)) {
-    const direct = assemble(g, mode, [{ edge: a.edge, from: a.along, to: b.along }]);
-    // M-109: una «ruta» de menos de 2 puntos no es ruta (origen y
-    // destino en el mismo punto del tramo): null, y la guía cae a
-    // línea recta señalando al lugar.
-    return direct && direct.points.length >= 2 ? direct : null;
-  }
-  // M-103: presupuesto de tiempo además del de visitas. La búsqueda
-  // corre síncrona en el hilo de JS y maxVisits (600.000) supera los
-  // cruces del pack: una ruta patológica podía comerse segundos de
-  // hilo antes de rendirse. Al agotarse el tiempo se devuelve null
-  // (la pantalla ya sabe decir «sin ruta para este modo» y la guía
-  // sigue en línea recta): degradación honesta en vez de pantalla
-  // congelada. El reloj se consulta cada 4.096 visitas, no en cada
-  // paso, y la ruta que hoy sale en tiempo sale idéntica.
-  const nowMs = () =>
-    typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
-  const deadline = nowMs() + maxMs;
+): Generator<number, Leg[] | null, void> {
   const nv = g.vLat.length;
   const dist = new Float64Array(nv).fill(Infinity);
   const prevEdge = new Int32Array(nv).fill(-1);
   const done = new Uint8Array(nv);
-  const maxSpeed = mode === "foot" ? FOOT_MPS : MAX_CAR_MPS;
-  const h = (v: number) => distanceM(g.vLat[v], g.vLon[v], b.lat, b.lon) / maxSpeed;
+  let farLat = 0;
+  for (let v = 0; v < nv; v++) farLat = Math.max(farLat, Math.abs(g.vLat[v]));
+  const m = 111195.0798;
+  // Cota inferior de la distancia que falta; nunca la sobrestima.
+  const kx = m * Math.cos((farLat * Math.PI) / 180);
+  const scale = 0.999 / (mode === "foot" ? FOOT_MPS : MAX_CAR_MPS);
+  const h = (v: number) => Math.hypot((g.vLon[v] - target.lon) * kx, (g.vLat[v] - target.lat) * m) * scale;
   const heap = new Heap();
   const START = -2;
-  const ea = a.edge;
-  const lenA = g.eLen[ea];
-  // Desde el punto de origen hacia los dos extremos de su tramo.
-  if (canGo(g, ea, mode, false)) {
-    const t = edgeSeconds(g, ea, a.along, mode);
-    const v = g.eFrom[ea];
-    if (t < dist[v]) {
-      dist[v] = t;
-      prevEdge[v] = START - 0;
-      heap.push(t + h(v), v);
+  const relax = (v: number, cost: number, via: number) => {
+    if (cost < dist[v]) {
+      dist[v] = cost;
+      prevEdge[v] = via;
+      heap.push(cost + h(v), v);
     }
-  }
-  if (canGo(g, ea, mode, true)) {
-    const t = edgeSeconds(g, ea, lenA - a.along, mode);
-    const v = g.eTo[ea];
-    if (t < dist[v]) {
-      dist[v] = t;
-      prevEdge[v] = START - 1;
-      heap.push(t + h(v), v);
-    }
-  }
-  const eb = b.edge;
-  const lenB = g.eLen[eb];
-  // Llegar al destino desde sus extremos.
-  const endViaFrom = canGo(g, eb, mode, true) ? edgeSeconds(g, eb, b.along, mode) : Infinity;
-  const endViaTo = canGo(g, eb, mode, false) ? edgeSeconds(g, eb, lenB - b.along, mode) : Infinity;
+  };
   let best = Infinity;
   let bestVertex = -1;
+  let bestEnd = -1;
+  let direct: Leg | null = null;
+  for (const s of from) {
+    for (const t of to) {
+      if (s.edge !== t.edge || !canGo(g, s.edge, mode, t.along >= s.along)) continue;
+      const c = (s.offM + t.offM) * OFF_ROAD_S_PER_M + edgeSeconds(g, s.edge, Math.abs(t.along - s.along), mode);
+      if (c < best) {
+        best = c;
+        direct = { edge: s.edge, from: s.along, to: t.along };
+      }
+    }
+  }
+  from.forEach((s, i) => {
+    const base = s.offM * OFF_ROAD_S_PER_M;
+    if (canGo(g, s.edge, mode, false)) relax(g.eFrom[s.edge], base + edgeSeconds(g, s.edge, s.along, mode), START - 2 * i);
+    if (canGo(g, s.edge, mode, true)) relax(g.eTo[s.edge], base + edgeSeconds(g, s.edge, g.eLen[s.edge] - s.along, mode), START - 2 * i - 1);
+  });
+  // Los finales: por qué cruce se entra al tramo del destino, y cuánto cuesta desde ahí.
+  const ends: Array<{ vertex: number; cost: number; snap: Snap; at: number }> = [];
+  for (const t of to) {
+    const base = t.offM * OFF_ROAD_S_PER_M;
+    if (canGo(g, t.edge, mode, true)) ends.push({ vertex: g.eFrom[t.edge], cost: base + edgeSeconds(g, t.edge, t.along, mode), snap: t, at: 0 });
+    if (canGo(g, t.edge, mode, false))
+      ends.push({ vertex: g.eTo[t.edge], cost: base + edgeSeconds(g, t.edge, g.eLen[t.edge] - t.along, mode), snap: t, at: g.eLen[t.edge] });
+  }
   let visits = 0;
   while (heap.size > 0) {
     const u = heap.pop();
     if (done[u]) continue;
     done[u] = 1;
-    if (++visits > maxVisits) break;
-    if (visits % 4096 === 0 && nowMs() > deadline) return null;
-    if (dist[u] + h(u) >= best) break;
-    if (u === g.eFrom[eb] && dist[u] + endViaFrom < best) {
-      best = dist[u] + endViaFrom;
-      bestVertex = u;
-    }
-    if (u === g.eTo[eb] && dist[u] + endViaTo < best) {
-      best = dist[u] + endViaTo;
-      bestVertex = u;
+    if (++visits % VISITS_PER_BREATH === 0) yield visits;
+    const du = dist[u];
+    if (du + h(u) >= best) break;
+    for (let k = 0; k < ends.length; k++) {
+      if (ends[k].vertex === u && du + ends[k].cost < best) {
+        best = du + ends[k].cost;
+        bestVertex = u;
+        bestEnd = k;
+        direct = null;
+      }
     }
     for (let k = adj.start[u]; k < adj.start[u + 1]; k++) {
       const e = adj.edges[k];
       const forward = g.eFrom[e] === u;
       if (!canGo(g, e, mode, forward)) continue;
       const w = forward ? g.eTo[e] : g.eFrom[e];
-      if (done[w]) continue;
-      const nd = dist[u] + edgeSeconds(g, e, g.eLen[e], mode);
-      if (nd < dist[w]) {
-        dist[w] = nd;
-        prevEdge[w] = e;
-        heap.push(nd + h(w), w);
-      }
+      if (!done[w]) relax(w, du + edgeSeconds(g, e, g.eLen[e], mode), e);
     }
   }
+  if (direct) return [direct];
   if (bestVertex < 0) return null;
   // Reconstrucción: del destino hacia atrás.
-  const legs: Leg[] = [];
-  if (bestVertex === g.eFrom[eb] && dist[bestVertex] + endViaFrom === best) legs.push({ edge: eb, from: 0, to: b.along });
-  else legs.push({ edge: eb, from: lenB, to: b.along });
+  const end = ends[bestEnd];
+  const legs: Leg[] = [{ edge: end.snap.edge, from: end.at, to: end.snap.along }];
   let v = bestVertex;
   for (let guard = 0; guard < nv + 2; guard++) {
     const e = prevEdge[v];
-    if (e === START) {
-      legs.push({ edge: ea, from: a.along, to: 0 });
-      break;
+    if (e <= START) {
+      const s = from[Math.floor((START - e) / 2)];
+      legs.push({ edge: s.edge, from: s.along, to: (START - e) % 2 === 0 ? 0 : g.eLen[s.edge] });
+      return legs.reverse();
     }
-    if (e === START - 1) {
-      legs.push({ edge: ea, from: a.along, to: lenA });
-      break;
-    }
-    if (e < 0) return null;
     const forward = g.eTo[e] === v;
     legs.push({ edge: e, from: forward ? 0 : g.eLen[e], to: forward ? g.eLen[e] : 0 });
     v = forward ? g.eFrom[e] : g.eTo[e];
   }
-  legs.reverse();
+  return null;
+}
+
+/**
+ * De los tramos recorridos a la ruta con sus puntos y sus pasos. null si no
+ * queda ni un trozo de camino (origen y destino en el mismo punto).
+ */
+export function routeFromLegs(g: StreetGraph, mode: TravelMode, legs: Leg[]): Route | null {
   // M-109: el filtro de tramos sub-centímetro puede vaciar la lista
   // (origen y destino pegados al mismo vértice por dos lados, a menos
   // de 1 cm cada uno): se conserva el tramo de mayor recorrido en vez
@@ -587,6 +653,96 @@ export function findRoute(
   }
   const route = assemble(g, mode, kept);
   return route && route.points.length >= 2 ? route : null;
+}
+
+/** La ruta entre dos puntos ya pegados a la calle, de una sentada. Para las pruebas y los ordenadores. */
+export function findRoute(g: StreetGraph, adj: Adjacency, a: Snap, b: Snap, mode: TravelMode): Route | null {
+  const search = searchRoute(g, adj, [a], [b], b, mode);
+  for (;;) {
+    const step = search.next();
+    if (step.done) return step.value ? routeFromLegs(g, mode, step.value) : null;
+  }
+}
+
+export type RouteOutcome = { status: "ready"; route: Route } | { status: "off-network" | "no-route" };
+
+export interface GeoPoint {
+  lat: number;
+  lon: number;
+}
+
+/**
+ * La ruta entre dos puntos cualesquiera del mapa. `breathe` se espera entre
+ * tandas: ahí se cede el hilo.
+ */
+export async function routeBetween(
+  net: StreetNetwork,
+  from: GeoPoint,
+  to: GeoPoint,
+  mode: TravelMode,
+  breathe: () => Promise<void> | null = () => null,
+): Promise<RouteOutcome> {
+  // Primero lo cercano; si de ahí no se puede salir o llegar, un poco más lejos.
+  for (const wide of [false, true]) {
+    const a = snapCandidates(net, from.lat, from.lon, mode, wide ? 800 : 300, wide ? 24 : 4);
+    const b = snapCandidates(net, to.lat, to.lon, mode, wide ? 1000 : 400, wide ? 24 : 4);
+    if (!wide && (a.length === 0 || b.length === 0)) return { status: "off-network" };
+    const search = searchRoute(net.graph, net.adj, a, b, to, mode);
+    let step = search.next();
+    while (!step.done) {
+      await breathe();
+      step = search.next();
+    }
+    if (!step.value) continue;
+    const route = routeFromLegs(net.graph, mode, step.value);
+    return route ? { status: "ready", route } : { status: "no-route" };
+  }
+  return { status: "no-route" };
+}
+
+/**
+ * Los tramos que devuelve la parte nativa, hechos una red mínima: así los
+ * pasos «gira a la derecha en…» los escribe el mismo código para las dos.
+ * Formato en StreetEngine.kt (Result).
+ */
+export function routeFromNative(mode: TravelMode, legs: readonly number[], points: readonly number[], names: readonly string[]): Route | null {
+  const n = Math.floor(legs.length / 6);
+  if (n === 0 || names.length !== n) return null;
+  const g: StreetGraph = {
+    vLat: new Float64Array(2 * n),
+    vLon: new Float64Array(2 * n),
+    eFrom: new Int32Array(n),
+    eTo: new Int32Array(n),
+    eName: new Int32Array(n),
+    eGeomStart: new Int32Array(n),
+    eGeomCount: new Int32Array(n),
+    eClass: new Uint8Array(n),
+    eFlags: new Uint8Array(n),
+    eLen: new Float32Array(n),
+    geom: Float64Array.from(points),
+    names: [...names],
+  };
+  const out: Leg[] = [];
+  let at = 0;
+  for (let i = 0; i < n; i++) {
+    const count = legs[6 * i + 5];
+    if (!(count >= 2) || 2 * (at + count) > points.length) return null;
+    g.eFrom[i] = 2 * i;
+    g.eTo[i] = 2 * i + 1;
+    g.vLat[2 * i] = points[2 * at];
+    g.vLon[2 * i] = points[2 * at + 1];
+    g.vLat[2 * i + 1] = points[2 * (at + count - 1)];
+    g.vLon[2 * i + 1] = points[2 * (at + count - 1) + 1];
+    g.eName[i] = names[i] ? i : -1;
+    g.eGeomStart[i] = at + 1;
+    g.eGeomCount[i] = count - 2;
+    g.eLen[i] = legs[6 * i + 2];
+    g.eClass[i] = legs[6 * i + 3];
+    g.eFlags[i] = legs[6 * i + 4];
+    out.push({ edge: i, from: legs[6 * i], to: legs[6 * i + 1] });
+    at += count;
+  }
+  return routeFromLegs(g, mode, out);
 }
 
 /** Los puntos de un trozo de tramo, en el sentido en que se recorre. */
