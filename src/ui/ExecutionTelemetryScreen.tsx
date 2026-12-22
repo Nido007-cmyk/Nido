@@ -5,8 +5,9 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Switch } from "react-native";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
 import { Alert } from "./kit/alert";
+import { Switch } from "./kit/Switch";
 import { TopBar } from "./kit/TopBar";
 import { Pressable } from "./components/Pressable";
 import { copySecret } from "../utils/secretClipboard";
@@ -450,10 +451,6 @@ function MissedCard({
           <Switch
             value={on}
             onValueChange={onToggle}
-            trackColor={{ false: colors.text.dim, true: kc.accent }}
-            thumbColor={on ? kc.accentText : colors.text.secondary}
-            ios_backgroundColor={colors.text.dim}
-            accessibilityRole="switch"
             accessibilityLabel={t("executionTelemetry.missed.toggle")}
             testID="missed-phrases-toggle"
           />

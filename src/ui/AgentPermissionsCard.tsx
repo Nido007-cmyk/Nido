@@ -13,8 +13,9 @@
  * por completo; no hay modo «permitir sin preguntar».
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, Switch } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { Alert } from "./kit/alert";
+import { Switch } from "./kit/Switch";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
@@ -309,8 +310,6 @@ export function AgentPermissionsCard() {
               onValueChange={(v) => toggle(tool.name, v)}
               disabled={permState !== "loaded"}
               accessibilityLabel={t("agentPermissions.toggleLabel", { tool: agentToolLabel(t, tool.name) })}
-              trackColor={{ false: colors.border.elevated, true: kc.accent }}
-              thumbColor={colors.bg.card}
             />
           </View>
         );

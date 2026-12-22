@@ -17,10 +17,10 @@ import { kitColors, kitText } from "./theme";
 
 const ROOT = join(__dirname, "..", "..", "..");
 
-describe("un solo aspecto para todos los diálogos", () => {
-  it("nadie usa el Alert gris de Android: el de la app está en kit/alert.tsx", () => {
+describe("un solo aspecto para diálogos e interruptores", () => {
+  it("nadie usa el Alert ni el interruptor de Android: los de la app están en el kit", () => {
     const files = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "src/*.ts", "src/*.tsx", "App.tsx"], { cwd: ROOT, encoding: "utf8" }).trim().split("\n");
-    const bad = files.filter((f) => !/\.test\.tsx?$/.test(f) && f !== "src/ui/kit/alert.tsx" && existsSync(join(ROOT, f)) && /import \{[^}]*\bAlert\b[^}]*\} from "react-native"/.test(readFileSync(join(ROOT, f), "utf8")));
+    const bad = files.filter((f) => !/\.test\.tsx?$/.test(f) && f !== "src/ui/kit/alert.tsx" && existsSync(join(ROOT, f)) && /import \{[^}]*\b(Alert|Switch)\b[^}]*\} from "react-native"/.test(readFileSync(join(ROOT, f), "utf8")));
     expect(bad).toEqual([]);
   });
 
