@@ -1,4 +1,4 @@
-# wsp-130806
+# wsp2-130924
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,11 +158,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-def r(c,t=400): 
-    o=subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t); return (o.stdout+o.stderr)[-1500:]
-print(r('sudo ip link >/dev/null; mkdir -p /tmp/wm; cd /tmp/wm; for f in ggml-base.bin ggml-small-q5_1.bin; do curl -sfL -o $f https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$f; stat -c "%n %s" $f; sha256sum $f; done; curl -s https://huggingface.co/api/models/ggerganov/whisper.cpp | python3 -c "import json,sys;d=json.load(sys.stdin);print(d[\'sha\'],d.get(\'cardData\'))"'))
-print(r('cd /tmp/wm; [ -d w ] || git clone -q --depth 1 https://github.com/ggml-org/whisper.cpp w; cd w; cmake -B build -DWHISPER_BUILD_TESTS=OFF >/dev/null 2>&1; cmake --build build -j4 --target whisper-cli >/dev/null 2>&1; ls build/bin; for m in base small-q5_1; do /usr/bin/time -f "$m maxrss KB %M s %e" build/bin/whisper-cli -m ../ggml-$m.bin -l en -nt -np -bs 5 -f samples/jfk.wav; done',900))
+print(subprocess.run('cd /tmp/wm; ls -l *.bin; sha256sum *.bin; curl -s "https://huggingface.co/api/models/ggerganov/whisper.cpp/revision/main" | python3 -c "import json,sys;d=json.load(sys.stdin);print(d[\'sha\'],d[\'tags\'])"; curl -s "https://huggingface.co/api/models/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1" | python3 -c "import json,sys;[print(f[\'path\'],f[\'size\'],f.get(\'lfs\',{}).get(\'oid\')) for f in json.load(sys.stdin) if f[\'path\'] in (\'ggml-small-q5_1.bin\',\'ggml-base.bin\')]"',shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 480 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('wsp-130806')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('wsp2-130924')" 2>&1 | tail -3
