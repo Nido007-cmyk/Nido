@@ -16,7 +16,7 @@
  * Un arranque cortado a medias sigue donde se quedó.
  */
 import * as FileSystem from "expo-file-system/legacy";
-import { CORPUS_CATALOG } from "../models/manifest";
+import { CORPUS_CATALOG, RETIRED_CORPUS_PACKS } from "../models/manifest";
 import {
   deleteSeedPrefix,
   ESSENTIALS_KEY,
@@ -52,7 +52,6 @@ const LANGS_KEY = "essentials_langs";
  * los cinco textos en inglés sobre la propia app, y los dos conjuntos
  * descargables, 1.000 y 4.000 artículos en inglés elegidos al azar.
  */
-export const RETIRED_CORPUS_PACKS: readonly string[] = ["corpus-standard", "corpus-full"];
 const RETIRED_PREFIXES = ["wiki-min-", "app-", ...RETIRED_CORPUS_PACKS.map((id) => `wiki-${id}-`)];
 
 export interface SeedProgress {

@@ -9,7 +9,7 @@
  * evaluation). Run with: npm run eval:local
  *
  * Runs the fixed EVAL_SET against the bundled 300-article corpus
- * (assets/corpus/corpus.json) through the local lexical path
+ * (eval/corpus/corpus.json) through the local lexical path
  * (src/eval/localRetrieval.pure.ts), at topK=6 and topK=4. The 6-vs-4
  * comparison exists to measure the retrieval topK change with our own
  * numbers instead of adopting it blindly.
@@ -31,7 +31,7 @@ import {
   type LocalRetrievalRow,
 } from "./localRetrieval.pure";
 
-const CORPUS_ID = "assets/corpus/corpus.json";
+const CORPUS_ID = "eval/corpus/corpus.json";
 const TOP_KS = [6, 4];
 
 function loadBundledCorpus(): LocalCorpusDoc[] {

@@ -21,9 +21,9 @@ import * as FileSystem from "expo-file-system/legacy";
 import { File } from "expo-file-system";
 import { copyBundledAssetToFile } from "bundled-assets";
 import index from "../../assets/essentials/vectors/index.json";
+import type { EssentialsLang } from "./essentialIds";
 
-export type EssentialsLang = "es" | "en" | "pt";
-export const ESSENTIALS_LANGS: readonly EssentialsLang[] = ["es", "en", "pt"];
+export * from "./essentialIds";
 
 /** Cuándo se tomaron los textos de Wikipedia. */
 export const ESSENTIALS_DATE = "2026-12-22";
@@ -38,22 +38,6 @@ export interface EssentialEntry {
   b: string;
   a: string[];
 }
-
-export const essentialChunkId = (lang: EssentialsLang, q: string): string => `wiki-${lang}-${q}`;
-
-/** Idioma y número de una entrada, o null si el trozo no es de aquí. */
-export function parseEssentialId(chunkId: string | undefined | null): { lang: EssentialsLang; q: string } | null {
-  const m = /^wiki-(es|en|pt)-(Q\d+)$/.exec(chunkId ?? "");
-  return m ? { lang: m[1] as EssentialsLang, q: m[2] } : null;
-}
-
-export const essentialSource = (lang: EssentialsLang, title: string): string =>
-  `Wikipedia — https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
-
-export const toEssentialsLang = (l: string | null | undefined): EssentialsLang => {
-  const s = (l ?? "").slice(0, 2).toLowerCase();
-  return s === "es" || s === "pt" ? s : "en";
-};
 
 /**
  * Copia un fichero de los que viajan en el APK a la caché, lo lee y lo borra.

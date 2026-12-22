@@ -13,13 +13,17 @@
 //   node scripts/build-essentials.mjs            escribe es.json, en.json y pt.json
 //   node scripts/build-essentials.mjs --vital    añade a topics.txt los que falten del nivel 3 de artículos vitales
 //
+// Junto a topics.txt: names.json (nombres de la calle que Wikipedia no tiene:
+// «infarto», «celular», «llanta») y fixes.json (los pocos textos que aquel día
+// estaban rotos en Wikipedia).
+//
 // Texto de Wikipedia, CC BY-SA 4.0. Cada entrada: {q, t, b, a}: su número en
 // Wikidata, título, texto y otros nombres. La fuente se compone con el idioma
 // y el título (src/rag/essentials.ts).
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanIntro, pickAliases } from "./lib/essentials-lib.mjs";
+import { entries, MIN_BODY, toJson } from "./lib/essentials-lib.mjs";
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "essentials");
 const TOPICS = path.join(DIR, "topics.txt");
@@ -43,19 +47,28 @@ async function api(host, params, attempt = 1) {
 const chunk = (xs, n) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const readTopics = () => readFileSync(TOPICS, "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
 
-/** Título en inglés → número de Wikidata, siguiendo redirecciones. */
-async function wikidataIds(titles) {
+/** Título → número de Wikidata, siguiendo redirecciones. En topics.txt van en inglés; «es:» y «pt:» son de esa Wikipedia. */
+async function wikidataIds(topics) {
+  const out = new Map();
+  for (const lang of LANGS) {
+    const own = topics.filter((t) => (/^(es|pt):/.exec(t)?.[1] ?? "en") === lang);
+    for (const [t, q] of await idsIn(lang, own.map((t) => t.replace(/^(?:es|pt):/, "")))) out.set(lang === "en" ? t : `${lang}:${t}`, q);
+  }
+  return out;
+}
+
+async function idsIn(lang, titles) {
   const out = new Map();
   for (const part of chunk(titles, 50)) {
-    const { query } = await api("en.wikipedia.org", { action: "query", titles: part.join("|"), redirects: "1", prop: "pageprops", ppprop: "wikibase_item|disambiguation" });
+    const { query } = await api(`${lang}.wikipedia.org`, { action: "query", titles: part.join("|"), redirects: "1", prop: "pageprops", ppprop: "wikibase_item|disambiguation" });
     const to = new Map([...(query.normalized ?? []), ...(query.redirects ?? [])].map((r) => [r.from, r.to]));
     const page = new Map(query.pages.map((p) => [p.title, p]));
     for (const t of part) {
       let name = t;
       for (let i = 0; i < 4 && to.has(name); i++) name = to.get(name);
       const p = page.get(name);
-      if (!p?.pageprops?.wikibase_item) console.log(`sin artículo: ${t}`);
-      else if ("disambiguation" in p.pageprops) console.log(`desambiguación: ${t}`);
+      if (!p?.pageprops?.wikibase_item) console.log(`sin artículo: ${lang}:${t}`);
+      else if ("disambiguation" in p.pageprops) console.log(`desambiguación: ${lang}:${t}`);
       else out.set(t, p.pageprops.wikibase_item);
     }
   }
@@ -87,6 +100,14 @@ async function intros(lang, titles) {
     } while (cont);
     await sleep(60);
   }
+  // A unas pocas páginas el primer servicio les devuelve el texto vacío: el resumen sí lo trae.
+  for (const [title, e] of out) {
+    if (e.text.trim().length >= MIN_BODY) continue;
+    const res = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`, { headers: UA }).catch(() => null);
+    const page = res?.ok ? await res.json().catch(() => null) : null;
+    if (page?.type === "standard" && page.extract) e.text = page.extract;
+    await sleep(120);
+  }
   return out;
 }
 
@@ -111,26 +132,18 @@ async function main() {
   if (process.argv.includes("--vital")) await vital();
   const topics = readTopics();
   const ids = await wikidataIds(topics);
+  if (process.argv.includes("--raw")) writeFileSync("ids.json", JSON.stringify([...ids]));
+  const [names, fixes] = ["names.json", "fixes.json"].map((f) => JSON.parse(readFileSync(path.join(DIR, f), "utf8")));
   const order = [...new Set(topics.map((t) => ids.get(t)).filter(Boolean))];
   const titles = await siteTitles(order);
   for (const lang of LANGS) {
     const of = order.filter((q) => titles.get(q)?.[lang]);
     const texts = await intros(lang, of.map((q) => titles.get(q)[lang]));
+    const items = of.map((q) => [q, titles.get(q)[lang], texts.get(titles.get(q)[lang])]);
     // --raw: también los textos sin limpiar, para afinar la limpieza sin volver a bajarlos.
-    if (process.argv.includes("--raw")) writeFileSync(`${lang}.raw.json`, JSON.stringify(of.map((q) => [q, titles.get(q)[lang], texts.get(titles.get(q)[lang])])));
-    const taken = new Set(of.map((q) => titles.get(q)[lang].toLowerCase()));
-    const rows = [];
-    for (const q of of) {
-      const t = titles.get(q)[lang];
-      const e = texts.get(t);
-      const b = cleanIntro(e?.text ?? "");
-      if (b.length < 90) {
-        console.log(`${lang}: texto corto: ${t} (${b.length})`);
-        continue;
-      }
-      rows.push({ q, t, b, a: pickAliases(t, e.names, taken) });
-    }
-    const json = `[\n${rows.map((r) => JSON.stringify(r)).join(",\n")}\n]\n`;
+    if (process.argv.includes("--raw")) writeFileSync(`${lang}.raw.json`, JSON.stringify(items));
+    const rows = entries(items, lang, { ids: [...ids], names: names[lang], fixes: fixes[lang], warn: (m) => console.log(`${lang}: ${m}`) });
+    const json = toJson(rows);
     writeFileSync(path.join(DIR, `${lang}.json`), json);
     console.log(`${lang}: ${rows.length} artículos de ${order.length}, ${(json.length / 1e6).toFixed(2)} MB`);
   }

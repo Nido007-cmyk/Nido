@@ -256,10 +256,8 @@
       "modelRecommendedForDevice": "Recomendado para este dispositivo",
       "modelRam": "precisa de cerca de {{ram}} de RAM",
       "tierName": {
-        "minimum": "Mínimo",
-        "standard": "Padrão",
-        "full": "Completo",
-        "encyclopedia": "Enciclopédia"
+        "standard": "O que já vem",
+        "encyclopedia": "Com a Wikipédia ampliada"
       }
     },
     "step3": {
@@ -2686,8 +2684,6 @@
     "lfm2-vl-450m-q4_0": "Responde a perguntas sobre uma foto em celulares pequenos, em espanhol e inglês.",
     "lfm2-vl-450m-mmproj-q8_0": "Os olhos do modelo pequeno de fotos: baixe junto com esse modelo para que ele possa ver as suas fotos.",
     "gemma-4-e4b-it-mmproj": "Trabalha junto com o modelo Gemma para que ele possa responder a perguntas sobre fotos em espanhol, inglês e português.",
-    "corpus-standard": "Mais 1.000 temas tirados da Wikipédia, para responder sem internet.",
-    "corpus-full": "Mais 4.000 temas tirados da Wikipédia, para responder sem internet.",
     "wiki-vital5": "As introduções dos ~50.000 Artigos Vitais da Wikipédia (nível 5), para buscar sem conexão. ~164 MB.",
     "wiki-vital5-e5": "As introduções dos ~50.000 Artigos Vitais da Wikipédia, para buscar sem conexão em espanhol, português e inglês. ~164 MB.",
     "nido-esencial": "174 guias sem conexão (58 em cada idioma: espanhol, inglês e português) de primeiros socorros, saúde em casa, desastres e sobrevivência. ~1,23 MB.",
@@ -2708,10 +2704,8 @@
     "nido-campo-e5": "18 guias sem conexão para a vida no campo e com animais, para buscar em espanhol, português e inglês. ~0,3 MB.",
     "nido-viaje": "18 guias sem conexão (6 em cada idioma: espanhol, inglês e português) para a estrada e as viagens de carro. ~0,2 MB.",
     "nido-viaje-e5": "18 guias sem conexão para a estrada e as viagens de carro, para buscar em espanhol, português e inglês. ~0,2 MB.",
-    "minimum": "Só os modelos. Usa a base de conhecimento integrada de 858 temas (cópia da Wikipédia de 1º de novembro de 2026), sem transferências extras.",
-    "standard": "+ 1.000 temas tirados da Wikipédia e os guias de primeiros socorros, desastres e sobrevivência do NIDO (~1,87 MB de transferência extra).",
-    "full": "+ 5.000 temas tirados da Wikipédia no total e os guias de primeiros socorros, desastres e sobrevivência do NIDO (~4,40 MB de transferência extra).",
-    "encyclopedia": "Completo, mais os ~50.000 Artigos Vitais da Wikipédia (~169 MB de transferência extra).",
+    "standard": "Cerca de 3.000 temas de enciclopédia e 122 guias de primeiros socorros, desastres, casa e viagens, em português, espanhol e inglês. Vêm dentro do app: não baixa mais nada.",
+    "encyclopedia": "Acrescenta o começo de cerca de 50.000 artigos da Wikipédia, escritos em inglês, para temas menos comuns.",
     "kokoro-82m-fp16": "Lê as respostas em voz alta com uma voz natural, em espanhol, inglês e português. Funciona sem conexão. Precisa da voz do seu idioma.",
     "kokoro-voice-es": "A voz em espanhol para o Kokoro.",
     "kokoro-voice-en": "A voz em inglês para o Kokoro.",

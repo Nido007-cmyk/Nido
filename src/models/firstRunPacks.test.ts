@@ -25,14 +25,14 @@ describe("installBundledPacks (0.1.95: NIDO sirve sin red y sin modelo)", () => 
   it("con búsqueda en inglés instala NIDO Essentials y NIDO Local en su variante bge", async () => {
     const seen: string[] = [];
     const r = await run(DEFAULT_EMBEDDING_ID, async (a) => void seen.push(a.id));
-    expect(seen).toEqual(["nido-esencial", "nido-local"]);
-    expect(r).toEqual({ installed: ["nido-esencial", "nido-local"], failed: [] });
+    expect(seen).toEqual([...BUNDLED_PACK_BASE_IDS]);
+    expect(r).toEqual({ installed: [...BUNDLED_PACK_BASE_IDS], failed: [] });
   });
 
   it("con búsqueda multilingüe instala la variante e5, no una copia que nadie pidió", async () => {
     const seen: string[] = [];
     await run(MULTILINGUAL_EMBEDDING_ID, async (a) => void seen.push(a.id));
-    expect(seen).toEqual(["nido-esencial-e5", "nido-local-e5"]);
+    expect(seen).toEqual(BUNDLED_PACK_BASE_IDS.map((id) => `${id}-e5`));
   });
 
   it("cada pack se verifica con su entrada del catálogo firmado (mismo sha256 y tamaño)", async () => {
@@ -49,7 +49,7 @@ describe("installBundledPacks (0.1.95: NIDO sirve sin red y sin modelo)", () => 
     const r = await run(DEFAULT_EMBEDDING_ID, async (a) => {
       if (a.id === "nido-esencial") throw new Error("SHA-256 verification failed");
     });
-    expect(r.installed).toEqual(["nido-local"]);
+    expect(r.installed).toEqual(BUNDLED_PACK_BASE_IDS.filter((id) => id !== "nido-esencial"));
     expect(r.failed).toEqual([{ id: "nido-esencial", error: "SHA-256 verification failed" }]);
   });
 
@@ -57,12 +57,13 @@ describe("installBundledPacks (0.1.95: NIDO sirve sin red y sin modelo)", () => 
     const catalog = MODEL_CATALOG.filter((m) => m.id !== "nido-local");
     const seen: string[] = [];
     const r = await run(DEFAULT_EMBEDDING_ID, async (a) => void seen.push(a.id), catalog);
-    expect(seen).toEqual(["nido-esencial"]);
+    expect(seen).toEqual(BUNDLED_PACK_BASE_IDS.filter((id) => id !== "nido-local"));
     expect(r.failed.map((f) => f.id)).toEqual(["nido-local"]);
   });
 
-  it("los packs base son los dos de primer arranque", () => {
-    expect([...BUNDLED_PACK_BASE_IDS]).toEqual(["nido-esencial", "nido-local"]);
+  it("viajan todas las guías de NIDO que hay en el catálogo", () => {
+    const own = MODEL_CATALOG.filter((m) => m.kind === "corpus" && m.id.startsWith("nido-") && !m.id.endsWith("-e5")).map((m) => m.id);
+    expect([...BUNDLED_PACK_BASE_IDS].sort()).toEqual(own.sort());
   });
 });
 

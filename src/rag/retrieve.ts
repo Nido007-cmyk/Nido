@@ -22,7 +22,7 @@ import {
   pruneSemanticByMargin,
 } from "./pure";
 import { BGE_SMALL_EN_PROFILE, embeddingProfileForSha, semanticFloor, type EmbeddingProfile } from "./embeddingProfile";
-import type { EssentialsLang } from "./essentials";
+import { toEssentialsLang, type EssentialsLang } from "./essentialIds";
 import type { RetrievedChunk } from "./retrieve.types";
 import { searchPacks } from "./packs";
 import { dropUnrelated, preferLanguage } from "./aboutness";
@@ -111,6 +111,11 @@ async function lexicalSearch(query: string, limit: number, lang: string | null):
 /** Los otros nombres del tema, para contar coincidencias; solo si los trae. */
 const withKeys = <T extends { title: string; names: string }>(r: T): T & { keys?: string } =>
   r.names === r.title ? r : { ...r, keys: r.names };
+
+async function appLanguage(): Promise<string | null> {
+  const i18n = (await import("../i18n").catch(() => null))?.default; // silencio-justificado: sin textos cargados no hay idioma que preferir
+  return i18n ? toEssentialsLang(i18n.resolvedLanguage ?? i18n.language) : null;
+}
 
 /** Se pregunta en un idioma cuya enciclopedia no está en la base: entra en segundo plano para la próxima. */
 async function ensureLanguage(lang: EssentialsLang): Promise<void> {
@@ -302,9 +307,10 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
     if (!/native embedding unavailable/i.test(msg) && !/model not loaded/i.test(msg)) throw err;
     // Sin embeddings: solo búsqueda léxica (built-in + packs).
   }
-  // Con pocas palabras no hay veredicto firme: vale la pista de la búsqueda.
+  // Con pocas palabras no hay veredicto firme: vale la pista de la búsqueda y,
+  // si tampoco, el idioma de la app.
   const sure = detectTextLang(query);
-  const lang = sure ?? detectLexicalLang(query);
+  const lang = sure ?? detectLexicalLang(query) ?? (await appLanguage());
   if (sure) void ensureLanguage(sure);
   const [lexical, semantic, packs] = await Promise.all([
     lexicalSearch(query, topK * 2, lang),

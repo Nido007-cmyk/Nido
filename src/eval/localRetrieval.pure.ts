@@ -9,7 +9,7 @@
  *
  * WHAT IT MEASURES
  * The fixed EVAL_SET (src/eval/evalSet.ts) is run against the bundled
- * 300-article corpus (assets/corpus/corpus.json) using the SAME
+ * 300-article corpus (eval/corpus/corpus.json) using the SAME
  * query-reduction and relevance-gate code the device uses:
  * buildLexicalQuery + filterByTermCoverage from src/rag/pure.ts.
  *

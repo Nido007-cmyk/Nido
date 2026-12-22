@@ -15,9 +15,9 @@
  * descargable). Los documentos de la persona y las guías de NIDO tienen sus
  * propias puertas y pasan tal cual.
  */
-import { buildLexicalQuery, countMatchedTerms, type LexicalTerm } from "./pure";
+import { buildLexicalQuery, countExactMatchedTerms, countMatchedTerms, type LexicalTerm } from "./pure";
 import { detectTextLang } from "./grounding";
-import { parseEssentialId } from "./essentials";
+import { parseEssentialId } from "./essentialIds";
 import type { RetrievedChunk } from "./retrieve.types";
 
 /** ¿Es un trozo de enciclopedia, y no de la persona ni de una guía? */
@@ -25,9 +25,9 @@ export function isEncyclopediaChunk(c: Pick<RetrievedChunk, "chunkId" | "collect
   return !c.collectionId && (parseEssentialId(c.chunkId) !== null || c.chunkId.startsWith("pack:wiki-"));
 }
 
-/** «¿Cómo quito…?», «how do I…»: pide pasos, y un artículo cuenta qué es una cosa. */
-const HOW_TO_RE =
-  /^[\s¿¡]*(?:c[oó]mo (?!(?:funciona|es|son|era|fue|se (?:forma|llama|produce|origin)|surgi|naci|muri))|qu[eé] (?:hago|puedo hacer|debo hacer)|how (?:do|can|should|would) (?:i|you|we)|how to|como (?!(?:funciona|é|e|são|era|foi|se (?:forma|chama|produz)|surgi|nasce|morre))|o que (?:faço|posso fazer|devo fazer))(?![\p{L}])/iu;
+/** «¿Cómo quito…?», «escribe un correo…», «dame una receta…»: pide pasos o una obra, y un artículo cuenta qué es una cosa. */
+const DOING_RE =
+  /^[\s¿¡]*(?:c[oó]mo (?!(?:funciona|es|son|era|fue|se (?:forma|llama|produce|origin)|surgi|naci|muri))|qu[eé] (?:hago|puedo hacer|debo hacer)|how (?:do|can|should|would) (?:i|you|we)|how to|como (?!(?:funciona|é|e|são|era|foi|se (?:forma|chama|produz)|surgi|nasce|morre))|o que (?:faço|posso fazer|devo fazer)|(?:me )?(?:ay[uú]da|ajud[ae]|help|escr[ií]be|escreva|write|redact[ae]|draft|traduce|traduz|traduza|translate|resume|resuma|summari[sz]e|inventa|invent[ae]?|crea|crie|create|haz|faça|make|dame|give|dê|recomienda|recomi[eé]nda|recomende|recommend|sugiere|sugi[eé]re|sugira|suggest|corrige|corrija|mejora|melhore|improve|necesito|quiero|preciso|quero|i need|i want)(?:me|nos)?)(?![\p{L}])/iu;
 
 interface Reading {
   /** Qué términos de la pregunta nombra el título (o uno de sus otros nombres). */
@@ -41,12 +41,17 @@ function read(terms: LexicalTerm[], c: Pick<RetrievedChunk, "title" | "body" | "
   for (const name of [c.title, ...(c.keys ?? "").split("\n")]) {
     const words = buildLexicalQuery(name.replace(/\s*\([^)]*\)/g, ""))?.terms ?? [];
     if (words.length === 0) continue;
-    const hit = new Set(terms.flatMap((t, i) => (countMatchedTerms(name, [t]) > 0 ? [i] : [])));
+    const hit = new Set(terms.flatMap((t, i) => (countExactMatchedTerms(name, [t]) > 0 ? [i] : [])));
     // «Benito Juárez» para «Juárez» sí; «Trabajo infantil en la minería» para «trabajo», no.
     if (hit.size > named.size && words.length - hit.size <= 1) named = hit;
   }
+  // En la misma frase: el artículo de Harry Potter dice «descubrió» y dice
+  // «Brasil», pero no cuenta quién descubrió Brasil.
   const need = terms.length <= 2 ? terms.length : Math.ceil(terms.length * 0.75);
-  return { named, covers: countMatchedTerms(`${c.title} ${c.body}`, terms) >= need };
+  // Con un solo término no basta un parecido: «hipoteca» no es «hipótesis».
+  const long = terms.map((t) => (terms.length === 1 || (t.prefix && t.prefix.length < 5) ? { forms: t.forms } : t));
+  const covers = c.body.split(/(?<=[.!?])\s+/).some((s) => countMatchedTerms(`${c.title} ${s}`, long) >= need);
+  return { named, covers };
 }
 
 /**
@@ -59,7 +64,7 @@ function read(terms: LexicalTerm[], c: Pick<RetrievedChunk, "title" | "body" | "
 export function dropUnrelated<T extends RetrievedChunk>(query: string, chunks: T[], lang: string | null): T[] {
   const terms = buildLexicalQuery(query)?.terms ?? [];
   if (terms.length === 0) return chunks;
-  const howTo = HOW_TO_RE.test(query);
+  const doing = DOING_RE.test(query);
   const readings = new Map<T, Reading>();
   for (const c of chunks) {
     if (!isEncyclopediaChunk(c)) continue;
@@ -70,7 +75,7 @@ export function dropUnrelated<T extends RetrievedChunk>(query: string, chunks: T
   return chunks.filter((c) => {
     const r = readings.get(c);
     if (!r || r.covers) return true;
-    if (howTo || r.named.size === 0) return false;
+    if (doing || r.named.size === 0) return false;
     return ![...readings.values()].some((o) => more(r, o));
   });
 }

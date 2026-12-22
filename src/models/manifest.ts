@@ -43,7 +43,7 @@ import { DownloadFailure } from "./downloadErrors";
  * ni en la búsqueda: solo lo abre la pantalla del mapa.
  */
 export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map";
-export type SetupTier = "minimum" | "standard" | "full" | "encyclopedia";
+export type SetupTier = "standard" | "encyclopedia";
 
 /**
  * VEL-5 (0.1.110, acto 3): la cuantización GGUF de una entrada,
@@ -1397,6 +1397,15 @@ export const MODEL_CATALOG: CatalogModel[] = [
 
 export const REQUIRED_MODELS = MODEL_CATALOG.filter((m) => m.required);
 export const CORPUS_CATALOG = MODEL_CATALOG.filter((m) => m.kind === "corpus");
+/**
+ * 1.000 y 4.000 artículos en inglés elegidos al azar. Los sustituye la
+ * enciclopedia que trae la app (src/rag/essentials.ts): no se ofrecen, y quien
+ * los tenía deja de tenerlos (src/rag/seedCorpus.ts). Siguen en el catálogo
+ * porque las versiones publicadas los descargan.
+ */
+export const RETIRED_CORPUS_PACKS: readonly string[] = ["corpus-standard", "corpus-full"];
+/** Los paquetes de la biblioteca que se ofrecen. */
+export const OFFERED_CORPUS = CORPUS_CATALOG.filter((m) => !RETIRED_CORPUS_PACKS.includes(m.id));
 /** Mapas sin red: los packs de mapa del catálogo firmado (src/maps/). */
 export const MAP_CATALOG = MODEL_CATALOG.filter((m) => m.kind === "map");
 
@@ -1427,30 +1436,22 @@ export interface TierDefinition {
   corpusPackIds: string[];
 }
 
+/**
+ * Lo que la app ya trae dentro (la enciclopedia de src/rag/essentials.ts y las
+ * guías de firstRunPacks.ts) no se descarga: el primer nivel no baja nada.
+ */
 export const TIERS: TierDefinition[] = [
   {
-    id: "minimum",
-    label: "Minimum",
-    description: "Models only. Uses the built-in 858-topic knowledge base (Wikipedia snapshot of 1 November 2026); no extra download.",
+    id: "standard",
+    label: "What NIDO already has",
+    description: "About 3,000 encyclopedia topics and 122 guides (first aid, disasters, home, travel) in Spanish, English and Portuguese. They come inside the app: nothing else to download.",
     corpusPackIds: [],
   },
   {
-    id: "standard",
-    label: "Standard",
-    description: "+ 1,000 more Wikipedia-derived topics and NIDO's first aid, disaster and survival guides (~1.91MB extra download).",
-    corpusPackIds: ["corpus-standard", "nido-esencial"],
-  },
-  {
-    id: "full",
-    label: "Full",
-    description: "+ 5,000 more Wikipedia-derived topics total and NIDO's first aid, disaster and survival guides (~4.44MB extra download).",
-    corpusPackIds: ["corpus-standard", "corpus-full", "nido-esencial"],
-  },
-  {
     id: "encyclopedia",
-    label: "Encyclopedia",
-    description: "Full, plus Wikipedia's ~50,000 Vital Articles (~169MB extra download).",
-    corpusPackIds: ["corpus-standard", "corpus-full", "nido-esencial", "wiki-vital5"],
+    label: "With the larger Wikipedia",
+    description: "Adds the beginning of some 50,000 Wikipedia articles, written in English, for less common topics.",
+    corpusPackIds: ["wiki-vital5"],
   },
 ];
 

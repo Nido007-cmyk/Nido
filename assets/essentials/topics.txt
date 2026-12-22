@@ -2291,7 +2291,6 @@ International Women's Day
 Hanukkah
 Ramadan
 Chinese New Year
-San Fermín
 La Tomatina
 Zodiac
 Astrology
@@ -2839,7 +2838,6 @@ Nicolaus Copernicus
 Nile
 Non-fiction
 North America
-Nuclear power
 Number theory
 Nursing
 Nutrition
@@ -3018,3 +3016,998 @@ Yangtze
 Year
 Zoology
 Zoroastrianism
+
+# Más temas
+Stock exchange
+History of Mexico
+History of Spain
+History of Brazil
+History of the United States
+History of Argentina
+History of Colombia
+History of Peru
+History of Cuba
+History of Portugal
+Independence of Mexico
+Discovery of the Americas
+es:Hipoteca
+es:Llanta
+es:Descubrimiento de América
+es:Bolsa de valores
+es:Independencia de México
+es:Tortas ahogadas
+es:Agua de Jamaica
+es:Curandero
+es:Refrán
+pt:Descobrimento do Brasil
+pt:Saudade
+pt:Independência do Brasil
+pt:Brasileiros
+pt:Festa junina
+pt:Acarajé
+pt:Moqueca
+pt:Vestibular
+pt:Bolsa Família
+pt:Sistema Único de Saúde
+pt:Cadastro de Pessoas Físicas
+Brazilian real
+Colombian peso
+Argentine peso
+Green card
+Naturalization
+IRS tax forms
+Internal Revenue Service
+Fireworks
+Heartburn
+Hangover
+Nosebleed
+Fainting
+Heat stroke
+Hypothermia
+Frostbite
+Heimlich maneuver
+Snakebite
+Bee sting
+Choking
+Poison
+Concussion
+Tooth extraction
+Dental braces
+Eyeglasses
+Contact lens
+Wheelchair
+Hearing aid
+Blood sugar level
+Electrolyte
+Creatine
+Probiotic
+Gluten
+Lactose
+Sweetener
+Glucose
+Starch
+Metabolic syndrome
+Uric acid
+Bilirubin
+Hemoglobin
+Lymph node
+Tonsil
+Diaphragm (anatomy)
+Achilles tendon
+Rib
+Pelvis
+Hand
+Foot
+Breast
+Uterus
+Ovary
+Testicle
+Penis
+Vagina
+Sperm
+Placenta
+Embryo
+Twin
+Left-handedness
+Colour blindness
+Stuttering
+Amnesia
+Coma
+Autopsy
+Euthanasia
+Cremation
+Funeral
+Mourning
+
+# Estados de Brasil y comunidades de España
+Acre (state)
+Alagoas
+Amapá
+Amazonas (Brazilian state)
+Bahia
+Ceará
+Federal District (Brazil)
+Espírito Santo
+Goiás
+Maranhão
+Mato Grosso
+Mato Grosso do Sul
+Minas Gerais
+Pará
+Paraíba
+Paraná (state)
+Pernambuco
+Piauí
+Rio de Janeiro (state)
+Rio Grande do Norte
+Rio Grande do Sul
+Rondônia
+Roraima
+Santa Catarina (state)
+São Paulo (state)
+Sergipe
+Tocantins
+Andalusia
+Aragon
+Asturias
+Cantabria
+Castile and León
+Castilla–La Mancha
+Catalonia
+Community of Madrid
+Extremadura
+Galicia (Spain)
+La Rioja (Spain)
+Region of Murcia
+Navarre
+Basque Country (autonomous community)
+Valencian Community
+
+# Como se llaman en español
+es:Perro
+es:Elefante
+es:Riñón
+es:Delfín
+es:Conejo
+es:Ballena
+es:Autismo
+es:Trigo
+es:Zanahoria
+es:Calabacín
+es:Pimiento
+es:Azafrán
+es:Melón
+es:Guayaba
+es:Chile habanero
+es:Vainilla
+es:Coatí
+es:Alpaca
+es:Ratón
+es:Rata
+es:Guacamaya
+es:Gaviota
+es:Pavo real
+es:Cuervo
+es:Serpiente de cascabel
+es:Gecko
+es:Sapo
+es:Salmón
+es:Lombriz de tierra
+es:Cucaracha
+es:Saltamontes
+es:Grillo
+es:Ciprés
+es:Césped
+es:Cambio climático
+es:Incendio forestal
+es:Linux
+es:Cámara fotográfica
+es:Pólvora
+es:Acción (finanzas)
+es:Pequeña y mediana empresa
+es:Ciudadanía
+es:Acoso escolar
+es:Profesor
+es:Misa
+es:Naipe
+es:Penalti (fútbol)
+es:Alquiler
+es:Número de teléfono de emergencias
+es:Soledad
+es:Niño
+es:Etnia
+es:Humano
+es:Lesión
+es:Batalla de Normandía
+es:Enfermedad por reflujo gastroesofágico
+es:Alopecia
+es:Hipoacusia
+es:Electrocardiograma
+es:Aceite
+es:Aceite vegetal
+es:Acoso sexual
+es:Actor
+es:Ahorro
+es:Albañil
+es:Etanol
+es:Bebida alcohólica
+es:Almendra
+es:Altitud
+es:Ambulancia
+es:Ángel
+es:Ansiedad
+es:Antena
+es:Antídoto
+es:Apnea del sueño
+es:Atún
+es:Bandera
+es:Bicarbonato de sodio
+es:Billar
+es:Boda
+es:Toxina botulínica
+es:Buey
+es:Bulimia
+es:Anorexia nerviosa
+es:Búho
+es:Cacao
+es:Calambre
+es:Calculadora
+es:Vela (iluminación)
+es:Cara
+es:Cartílago
+es:Casino
+es:Celos
+es:Goma de mascar
+es:Ciclón
+es:Cigarrillo
+es:Cine
+es:Circo
+es:Cirrosis hepática
+es:Clonación
+es:Cocodrilo
+es:Cólico
+es:Colonoscopia
+es:Columna vertebral
+es:Conmoción cerebral
+es:Conciencia
+es:Convulsión
+es:Creatina
+es:Cremación
+es:Crucifijo
+es:Currículum vitae
+es:Daltonismo
+es:Dieta (alimentación)
+es:Dólar estadounidense
+es:Embolia
+es:Embrión
+es:Empatía
+es:Escalofrío
+es:Espejo
+es:Esperma
+es:Estornudo
+es:Eutanasia
+es:Faraón
+es:Feto
+es:Fibra alimentaria
+es:Flúor
+es:Fobia
+es:Foca
+es:Fractura
+es:Frío
+es:Gelatina
+es:Glucosa
+es:Gluten
+es:Gonorrea
+es:Hambre
+es:Hielo
+es:Hipnosis
+es:Hipopótamo
+es:Horóscopo
+es:Ictericia
+es:Inca
+es:Independencia
+es:Inmigración
+es:Intestino
+es:Invento
+es:Invierno
+es:Primavera
+es:Verano
+es:Otoño
+es:IPhone
+es:Jirafa
+es:Laberinto
+es:Lactancia materna
+es:Ley
+es:Longitud
+es:Machismo
+es:Magia
+es:Mariposa
+es:Menstruación
+es:Metástasis
+es:Milagro
+es:Moho
+es:Mosca
+es:Mosquito
+es:Narcisismo
+es:Nazismo
+es:Nopal
+es:Olfato
+es:Juegos Olímpicos
+es:Orgasmo
+es:Ortografía
+es:Objeto volador no identificado
+es:Palomitas de maíz
+es:Panda gigante
+es:Parásito
+es:Patente
+es:Píldora anticonceptiva
+es:Pirata
+es:Placenta
+es:Polen
+es:Presidente
+es:Próstata
+es:Quiropráctica
+es:Radiación
+es:Relámpago
+es:Respiración
+es:Retina
+es:Reumatismo
+es:Revolución
+es:Salmonella
+es:Satélite artificial
+es:Siglo
+es:Sonambulismo
+es:Taxi
+es:Psicoterapia
+es:Terapia
+es:Tomate
+es:Triglicérido
+es:Tumor
+es:Úlcera péptica
+es:Útero
+es:Varices
+es:Veneno
+es:Vesícula biliar
+es:Vitíligo
+es:Vudú
+es:Yeso
+es:Pueblo zapoteco
+es:Zombi
+es:Zorro
+es:Servicio de red social
+es:Imperio romano
+es:Calentamiento global
+es:Cadena perpetua
+es:Luna de miel
+es:Cuenta corriente (banca)
+es:Seguridad social
+es:Jubilación
+es:Medio ambiente
+es:Mal de ojo
+es:Dolor de espalda
+es:Control remoto
+es:Carta astral
+es:Narcotráfico
+es:Lavado de dinero
+es:Inmueble
+es:Inteligencia emocional
+es:Kilómetro
+es:Grado Fahrenheit
+es:Grado Celsius
+es:Decibelio
+es:Hercio
+es:Tacaño
+es:Clave Única de Registro de Población
+es:Registro Federal de Contribuyentes (México)
+es:Instituto Mexicano del Seguro Social
+es:Documento Nacional de Identidad (España)
+es:Tequio
+es:Chupacabras
+es:Alebrije
+es:Rebozo
+es:Sarape
+es:Temazcal
+es:Molcajete
+es:Comal
+es:Metate
+es:Gordita
+es:Sope
+es:Tostada
+es:Birria
+es:Carnitas
+es:Cochinita pibil
+es:Chiles en nogada
+es:Aguachile
+es:Menudo (gastronomía)
+es:Buñuelo
+es:Champurrado
+es:Concha (pan)
+es:Lomo saltado
+es:Bandeja paisa
+es:Sancocho
+es:Mofongo
+es:Gallo pinto
+es:Baleada
+es:Nacatamal
+es:Pabellón criollo
+es:Hallaca
+es:Cachapa
+es:Chimichurri
+es:Milanesa
+es:Humita
+es:Locro
+es:Curanto
+es:Pastel de choclo
+es:Cocido
+es:Fabada asturiana
+es:Salmorejo
+es:Turrón
+es:Polvorón
+
+# Como se llaman en portugués
+pt:Rim
+pt:Autismo
+pt:Rato
+pt:Ratazana
+pt:Corvo
+pt:Gambá
+pt:Caranguejo
+pt:Gafanhoto
+pt:Motor de busca
+pt:Relógio
+pt:Pólvora
+pt:Juros
+pt:Taxa de juros
+pt:Juros compostos
+pt:Fundo de investimento
+pt:Pequena empresa
+pt:Cumbia
+pt:Missa
+pt:Dia do Trabalhador
+pt:Carta de baralho
+pt:Caminhada
+pt:Halterofilismo
+pt:Luto
+pt:Proteína
+pt:Pressão arterial
+pt:Eletrocardiograma
+pt:Nariz
+pt:Piolho
+pt:Coco
+pt:Melão
+pt:Noz
+pt:Açafrão
+pt:Mirtilo
+pt:Presunto
+pt:Churrasco
+pt:Flamingo
+pt:Abutre
+pt:Urubu
+pt:Tomate
+pt:Elefante
+pt:Mosquito
+pt:Pernilongo
+pt:Cachorro
+pt:Cachaça
+pt:Coxinha
+pt:Tapioca
+pt:Farofa
+pt:Açaí
+pt:Guaraná
+pt:Cuscuz
+pt:Vatapá
+pt:Pamonha
+pt:Quindim
+pt:Romeu e Julieta (sobremesa)
+pt:Pastel de nata
+pt:Bacalhau
+pt:Francesinha
+pt:Futebol de salão
+pt:Clube de Regatas do Flamengo
+pt:Sport Club Corinthians Paulista
+pt:São Paulo Futebol Clube
+pt:Sociedade Esportiva Palmeiras
+pt:Santos Futebol Clube
+pt:Seleção Brasileira de Futebol
+pt:Copa do Mundo FIFA
+pt:Campeonato Brasileiro de Futebol
+pt:Lampião (cangaceiro)
+pt:Cangaço
+pt:Quilombo
+pt:Lei Áurea
+pt:Golpe de Estado no Brasil em 1964
+pt:Constituição brasileira de 1988
+pt:Diretas Já
+pt:Semana de Arte Moderna
+pt:Cinema Novo
+pt:Tropicalismo
+pt:Funk carioca
+pt:Música sertaneja
+pt:Axé (gênero musical)
+pt:Choro
+pt:Frevo
+pt:Saci
+pt:Curupira
+pt:Iara
+pt:Folclore brasileiro
+pt:Nossa Senhora Aparecida
+pt:Iemanjá
+pt:Petrobras
+pt:Rio Amazonas
+pt:Rio São Francisco
+pt:Usina Hidrelétrica de Itaipu
+pt:Cristo Redentor
+pt:Pão de Açúcar
+pt:Mata Atlântica
+pt:Cerrado
+pt:Caatinga
+pt:Onça-pintada
+pt:Boto-cor-de-rosa
+pt:Tucano
+pt:Preguiça
+pt:Dengue
+pt:Depressão nervosa
+pt:Ansiedade
+pt:Enxaqueca
+pt:Insônia
+pt:Tosse
+pt:Febre
+
+# Lo que más se pregunta y faltaba
+es:Torta (gastronomía mexicana)
+es:Plaza de la Constitución (Ciudad de México)
+es:Talpidae
+es:Pharomachrus mocinno
+es:Quetzal (moneda)
+es:Medusa (mitología)
+es:Bomba (explosivo)
+es:Bomba hidráulica
+es:Herpes simple
+es:Herpes zóster
+es:Iglesia (organización)
+es:Iglesia (edificio)
+es:Arecaceae
+es:Pirámides de Egipto
+es:Pirámide (arquitectura)
+es:Esquema de pirámide
+es:Pirámide alimentaria
+es:Silencio (sonido)
+es:Cártel (organización ilícita)
+es:Huarache (calzado)
+es:Huarache (comida)
+es:Barbacoa (México)
+es:Ajiaco (Colombia)
+es:Alfajor (Hispanoamérica)
+es:Alcoholemia
+es:Green Card
+es:Completo (gastronomía)
+es:Senderismo
+es:Mephitidae
+es:Elecciones
+es:Vaccinium corymbosum
+Festival of San Fermín
+pt:Camomila-vulgar
+pt:Munguzá
+pt:Beijinho (doce)
+pt:Pagode (estilo musical)
+pt:Carteira de Identidade Nacional
+pt:Lenda do boto
+pt:Otite média
+Omeprazole
+Loratadine
+Metformin
+Losartan
+Naproxen
+Diclofenac
+Salbutamol
+Cetirizine
+Ranitidine
+Dexamethasone
+Prednisone
+Azithromycin
+Ciprofloxacin
+Clonazepam
+Diazepam
+Alprazolam
+Fluoxetine
+Sertraline
+Tramadol
+Morphine
+Metamizole
+Atorvastatin
+Enalapril
+Levothyroxine
+Warfarin
+Heparin
+Oral rehydration therapy
+Folate
+Sildenafil
+Semaglutide
+Naloxone
+Diphenhydramine
+Loperamide
+Laxative
+Antacid
+Collagen
+Hydrochlorothiazide
+Amlodipine
+Simvastatin
+Clopidogrel
+Pantoprazole
+Cefalexin
+Clindamycin
+Doxycycline
+Metronidazole
+Fluconazole
+Aciclovir
+Ivermectin
+Albendazole
+Hydrocortisone
+Betamethasone
+Ketorolac
+Celecoxib
+Codeine
+Oxycodone
+Hydrocodone
+Gabapentin
+Pregabalin
+Carbamazepine
+Quetiapine
+Risperidone
+Methylphenidate
+Zolpidem
+Escitalopram
+Citalopram
+Paroxetine
+Venlafaxine
+Amitriptyline
+Furosemide
+Spironolactone
+Propranolol
+Tadalafil
+Finasteride
+Minoxidil
+Emergency contraception
+Dizziness
+Vomiting
+Edema
+Fatigue
+Syncope (medicine)
+Hepatitis A
+Hepatitis B
+Hepatitis C
+Chlamydia
+Cystitis
+Colitis
+Pre-eclampsia
+Postpartum period
+Baby colic
+Melanoma
+Lymphoma
+Medical ultrasound
+Radiography
+Creatinine
+Shock (circulatory)
+Tourniquet
+Botulism
+Norovirus
+Itch
+Rash
+Bruise
+Blister
+Ingrown nail
+Bunion
+Varicose veins
+Tendinitis
+Carpal tunnel syndrome
+Whiplash (medicine)
+Dry eye syndrome
+Stye
+Mouth ulcer
+Halitosis
+Toothache
+Wisdom tooth
+Erectile dysfunction
+Tubal ligation
+Intrauterine device
+Asylum seeker
+Deportation
+Deferred Action for Childhood Arrivals
+Temporary protected status
+U.S. Immigration and Customs Enforcement
+U.S. Citizenship and Immigration Services
+U.S. Customs and Border Protection
+Supplemental Nutrition Assistance Program
+Individual Taxpayer Identification Number
+Tax return
+Federal Emergency Management Agency
+Central Intelligence Agency
+Drug Enforcement Administration
+Interpol
+Miranda warning
+Habeas corpus
+Child support
+Child custody
+Power of attorney
+Notary public
+Bail
+Lawsuit
+Rape
+Robbery
+Scam
+Identity theft
+Credit bureau
+Credit history
+Cheque
+Wire transfer
+Automated teller machine
+Ethereum
+Christmas bonus
+Unemployment benefits
+Gratuity
+Surplus value
+Monopoly
+Startup company
+Limited liability company
+Joint-stock company
+PDF
+ChatGPT
+Claude (language model)
+Gemini (chatbot)
+Server (computing)
+Mac (computer)
+Samsung
+Twitter
+Amazon (company)
+Uber
+Spamming
+Ransomware
+Computer programming
+HTML
+Graphics card
+Electric generator
+Power inverter
+Alternating current
+Direct current
+Voltage
+Ampere
+Watt
+Kilowatt-hour
+Ohm
+Fuse (electrical)
+Circuit breaker
+Automatic transmission
+Airbag
+Motor oil
+Spark plug
+Alternator
+Radiator (engine cooling)
+Diesel fuel
+Clothes iron
+es:Licuadora
+Stove
+Television set
+Xbox
+Nintendo
+Roblox
+Fortnite
+Pokémon
+Bad Bunny
+Taylor Swift
+LeBron James
+Mike Tyson
+Sergio Pérez
+Lewis Hamilton
+Simone Biles
+Beyoncé
+Rihanna
+Eminem
+John Lennon
+Luis Miguel
+José José
+Karol G
+es:Peso Pluma (cantante)
+Rosalía
+Salma Hayek
+Eugenio Derbez
+Leonardo DiCaprio
+Tom Cruise
+Will Smith
+Dwayne Johnson
+Jennifer Lopez
+Ricky Martin
+Daddy Yankee
+J Balvin
+Maluma
+Marc Anthony
+Romeo Santos
+Juanes
+Maná
+Los Tigres del Norte
+Joan Sebastian
+Rocío Dúrcal
+Julio Iglesias
+Enrique Iglesias
+Christian Nodal
+Natanael Cano
+Bruno Mars
+Lady Gaga
+Drake (musician)
+Kanye West
+Justin Bieber
+Billie Eilish
+Ariana Grande
+Adele
+Metallica
+Nirvana (band)
+Pink Floyd
+Led Zeppelin
+AC/DC
+Coldplay
+BTS
+Keanu Reeves
+Robert De Niro
+Al Pacino
+Morgan Freeman
+Denzel Washington
+Brad Pitt
+Angelina Jolie
+Arnold Schwarzenegger
+Sylvester Stallone
+Bruce Lee
+Jackie Chan
+Christopher Nolan
+Quentin Tarantino
+Pope Francis
+Pope Leo XIV
+Nicolás Maduro
+Mark Twain
+Ernest Hemingway
+Stephen King
+Theodore Roosevelt
+Barack Obama
+Donald Trump
+Joe Biden
+Bill Clinton
+Hillary Clinton
+Ronald Reagan
+Richard Nixon
+George W. Bush
+Kamala Harris
+JD Vance
+Andrés Manuel López Obrador
+Claudia Sheinbaum
+Enrique Peña Nieto
+Vicente Fox
+Felipe Calderón
+Carlos Salinas de Gortari
+Ernesto Zedillo
+Luiz Inácio Lula da Silva
+Dilma Rousseff
+Jair Bolsonaro
+Javier Milei
+Cristina Fernández de Kirchner
+Gabriel Boric
+José Antonio Kast
+Gustavo Petro
+Álvaro Uribe
+Nayib Bukele
+Daniel Ortega
+Miguel Díaz-Canel
+Raúl Castro
+Pedro Sánchez
+Felipe VI
+Vladimir Putin
+Volodymyr Zelenskyy
+Xi Jinping
+Kim Jong Un
+Emmanuel Macron
+Angela Merkel
+Benjamin Netanyahu
+Narendra Modi
+Charles III
+Elon Musk
+Mark Zuckerberg
+Jeff Bezos
+Sam Altman
+Warren Buffett
+Carlos Slim
+Joaquín "El Chapo" Guzmán
+Pablo Escobar
+Al Capone
+Osama bin Laden
+Saddam Hussein
+Attila
+Spartacus
+Hannibal
+Pythagoras
+Hypatia
+Johannes Kepler
+J. Robert Oppenheimer
+Niels Bohr
+Werner Heisenberg
+Erwin Schrödinger
+Richard Feynman
+Jacques Cousteau
+Lautaro (toqui)
+Tupac Amaru II
+Vicente Guerrero
+Agustín de Iturbide
+Star Wars
+Titanic
+The Simpsons
+Dragon Ball
+Atlético Madrid
+Cruz Azul
+Manchester United F.C.
+National Football League
+Ultimate Fighting Championship
+World Boxing Council
+
+# Casa, oficios, campo y medidas
+pt:Pix
+es:Tortilla de maíz
+es:Tortilla de patatas
+es:Lucha libre mexicana
+es:Lucha libre profesional
+Alimony
+Limited company
+es:Bienes raíces
+Real estate
+es:Agente inmobiliario
+Food poisoning
+Spider bite
+Scorpion sting
+Bedbug
+Mold
+Water purification
+Well
+Septic tank
+Water heater
+Pipe (fluid conveyance)
+Faucet
+Drywall
+Brick
+Saw
+Wrench
+Welding
+Carpentry
+Electrician
+Mechanic
+Truck driver
+Farmer
+Police officer
+Soldier
+Accountant
+Engineer
+Architect
+Chef
+Hairdresser
+Housekeeping
+Babysitting
+Greenhouse
+Pruning
+Tent
+Knot
+Bonfire
+Latitude
+Longitude
+Avalanche
+Storm surge
+Thunderstorm
+Humidity
+Heat index
+Wind chill
+UV index
+Beaufort scale
+Saffir–Simpson scale
+Fahrenheit
+Celsius
+Pound (mass)
+Ounce
+Mile
+Foot (unit)
+Inch
+Gallon
+Acre
+Hectare

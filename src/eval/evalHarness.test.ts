@@ -113,7 +113,7 @@ describe("eval set", () => {
   });
 
   it("only expects corpus articles that actually exist in the bundled corpus", () => {
-    const dir = join(__dirname, "../../assets/corpus");
+    const dir = join(__dirname, "../../eval/corpus");
     const titles = new Set(
       ["corpus.json", "corpus-standard.json", "corpus-full.json"].flatMap((f) =>
         (JSON.parse(readFileSync(join(dir, f), "utf8")) as Array<{ title: string }>).map((d) => d.title)

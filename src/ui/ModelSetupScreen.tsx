@@ -25,7 +25,7 @@ import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType, se
 import { displayLang, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { NidoMascot } from "./components/calm/NidoMascot";
-import { MODEL_CATALOG, CatalogModel, AssetKind, CORPUS_CATALOG, htpAcceleratesQuant, isListedModel } from "../models/manifest";
+import { MODEL_CATALOG, CatalogModel, AssetKind, OFFERED_CORPUS, htpAcceleratesQuant, isListedModel } from "../models/manifest";
 import type { ModelBenchReport } from "../inference/modelBench";
 import { defaultLlmForDevice } from "../models/defaultModel";
 import { llamaEngine, BenchUnavailableError } from "../inference/LlamaEngine";
@@ -783,7 +783,7 @@ export function ModelSetupScreen(props: Props) {
       <View style={styles.container}>
         <ScrollView contentContainerStyle={styles.accordionScroll}>
           <CorpusSettingsTab
-            corpusItems={CORPUS_CATALOG}
+            corpusItems={OFFERED_CORPUS}
             getRow={getRow}
             download={download}
             remove={remove}
@@ -1112,7 +1112,7 @@ export function ModelSetupScreen(props: Props) {
         {match(t("modelSetupScreen.sections.knowledgeBase"), t("corpusSettingsTab.downloadablePacks"), t("multilingual.title"), t("corpusSettingsTab.yourDocuments")) && (
           <AccordionSection key={`5-${searchKey}`} defaultOpen={searching} icon="knowledge" title={t("modelSetupScreen.sections.knowledgeBase")}>
             <CorpusSettingsTab
-              corpusItems={CORPUS_CATALOG}
+              corpusItems={OFFERED_CORPUS}
               getRow={getRow}
               download={download}
               remove={remove}

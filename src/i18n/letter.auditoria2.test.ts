@@ -15,16 +15,11 @@
  *   el grupo se llama «Backup» en en y pt pero «Respaldo» en
  *   es (settingsGroups.backup): la guía en español nombraba
  *   una sección que no existe con ese nombre.
- * - S-E4: catalogDescriptions.corpus-full decía «~2,4 MB»
- *   y el manifiesto fija el paquete en 2.530.725 B: la cifra
- *   escrita quedaba un 5,2 % POR DEBAJO de la suma real. La
- *   doctrina de la casa para una cifra con «~» es la del
- *   trinquete D-2 de los niveles (manifest.test.ts): nunca
- *   por debajo de la suma real y nunca más de un 5 % por
- *   encima; a un decimal, eso es «~2,6 MB». La otra mitad de
- *   la sospecha (encyclopedia «~169 MB» contra 168.078.441 B
- *   de suma) NO era defecto bajo esa misma doctrina: 169 es
- *   el techo válido, y así se asienta aquí como candado.
+ * - S-E4: una cifra con «~» de una descripción nunca queda por
+ *   debajo del tamaño real ni más de un 5 % por encima
+ *   (trinquete D-2). La tarjeta enseña al lado el tamaño de
+ *   verdad, así que hoy los textos de los niveles no llevan
+ *   cifra; si alguna vuelve, tiene que ser honesta.
  */
 import { describe, expect, it } from "vitest";
 import { MODEL_CATALOG, TIERS } from "../models/manifest";
@@ -48,38 +43,22 @@ describe("0.1.132 S-E2 · la guía nombra la sección de respaldo como se llama 
 });
 
 describe("0.1.132 S-E4 · las cifras de catálogo cumplen la doctrina del «~» (trinquete D-2)", () => {
-  const packBytes = (id: string) => MODEL_CATALOG.find((m) => m.id === id)?.sizeBytes ?? 0;
   /** La cifra «~X MB» de una descripción, en bytes decimales. */
   const writtenBytes = (d: string) => {
     const m = d.match(/~([\d.,]+)\s?MB/);
     return m ? Number(m[1].replace(",", ".")) * 1_000_000 : null;
   };
-  const honestFigure = (d: string, real: number, nombre: string) => {
-    const w = writtenBytes(d);
-    expect(w, nombre).not.toBeNull();
-    expect(w!, `${nombre}: por debajo de la suma real`).toBeGreaterThanOrEqual(real);
-    expect(w!, `${nombre}: más de un 5 % por encima`).toBeLessThanOrEqual(real * 1.05);
-  };
-  it("corpus-full: la cifra escrita no promete menos de los 2.530.725 B reales", () => {
-    expect(packBytes("corpus-full")).toBe(2_530_725);
-    const source = MODEL_CATALOG.find((m) => m.id === "corpus-full")?.description ?? "";
-    honestFigure(source, 2_530_725, "manifiesto");
-    // Desde la 0.1.157 los textos no llevan cifra: la tarjeta enseña al lado el
-    // tamaño real («2.4 MiB») y el texto decía otro («~2.6MB»). Si alguna
-    // vuelve, tiene que ser honesta.
-    for (const [nombre, loc] of LOCALES) {
-      const d = (loc as { catalogDescriptions: { "corpus-full": string } }).catalogDescriptions["corpus-full"];
-      if (writtenBytes(d) !== null) honestFigure(d, 2_530_725, nombre);
-    }
-  });
-  it("encyclopedia: «~169 MB» es el techo válido de su suma (168.049.769 B) y se queda", () => {
-    const tier = TIERS.find((t) => t.id === "encyclopedia");
-    const total = (tier?.corpusPackIds ?? []).reduce((s, id) => s + packBytes(id), 0);
-    expect(total).toBe(168_049_769);
-    honestFigure(tier?.description ?? "", total, "manifiesto");
-    for (const [nombre, loc] of LOCALES) {
-      const d = (loc as { catalogDescriptions: { encyclopedia: string } }).catalogDescriptions.encyclopedia;
-      honestFigure(d, total, nombre);
+  it("cada nivel del asistente: sin cifra, o con una que no promete menos de lo que baja", () => {
+    for (const tier of TIERS) {
+      const real = tier.corpusPackIds.reduce((sum, id) => sum + (MODEL_CATALOG.find((m) => m.id === id)?.sizeBytes ?? 0), 0);
+      const texts = [["manifiesto", tier.description] as const, ...LOCALES.map(([l, loc]) => [l, loc.catalogDescriptions[tier.id]] as const)];
+      for (const [where, text] of texts) {
+        expect(text, `${tier.id} ${where}`).toBeTruthy();
+        const w = writtenBytes(text);
+        if (w === null) continue;
+        expect(w, `${tier.id} ${where}: por debajo de la suma real`).toBeGreaterThanOrEqual(real);
+        expect(w, `${tier.id} ${where}: más de un 5 % por encima`).toBeLessThanOrEqual(real * 1.05);
+      }
     }
   });
 });

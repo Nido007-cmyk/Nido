@@ -20,6 +20,13 @@ describe("cleanIntro", () => {
     ["Es el profeta del judaísmo\n, libertador del pueblo.", "Es el profeta del judaísmo, libertador del pueblo."],
     ["Virginia (oficialmente Mancomunidad (en inglés: Commonwealth of Virginia), es un estado.", "Virginia (oficialmente Mancomunidad (en inglés: Commonwealth of Virginia)), es un estado."],
     ['The movement for "universal [male] suffrage" began.', 'The movement for "universal male suffrage" began.'],
+    ["Argentina (pronunciado em espanhol: [aɾxenˈtina] () oficialmente República Argentina, é o segundo maior país.", "Argentina oficialmente República Argentina, é o segundo maior país."],
+    ["Dakota do Norte (em inglês: North Dakota (pronunciado [/nɔːrθ dəˈkoʊtə/] ()) é um dos 50 Estados.", "Dakota do Norte (em inglês: North Dakota) é um dos 50 Estados."],
+    ["Fue un [[Prelatura\n|prelado]] católico salvadoreño.", "Fue un prelado católico salvadoreño."],
+    ["[[File:QR.png|thumb|280px|Link]]\nCódigo QR é um código de barras.", "Código QR é um código de barras."],
+    ["Guillermo del Toro (Guadalajara, 9 de outubro de 1964) é um\ncineasta mexicano.", "Guillermo del Toro (Guadalajara, 9 de outubro de 1964) é um cineasta mexicano."],
+    ["Bruxelas (em francês: Bruxelles bʁysɛl; em neerlandês: Brussel) é uma cidade.", "Bruxelas (em francês: Bruxelles; em neerlandês: Brussel) é uma cidade."],
+    ["La horchata puede denominarse:", "La horchata puede denominarse."],
   ])("%s", (raw, clean) => expect(cleanIntro(raw)).toBe(clean));
 
   it("lo que un paréntesis explica se queda", () => {
