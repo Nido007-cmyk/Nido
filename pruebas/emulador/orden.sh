@@ -1,4 +1,4 @@
-# hum8-153527
+# hum8-153553
 [ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -169,10 +169,14 @@ for p in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','
 def boton_micro():
     N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz')]
     return centro(N[0]['b']) if N else None
-def prepara(nombre,texto):
-    f=f'/tmp/{nombre}.wav'; graba_voz(texto,'es','/tmp/_v.wav'); R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB,apad=pad_dur=0.4 -ac 1 -ar 16000 -c:a pcm_s16le {f}; adb push {f} /data/local/tmp/{nombre}.wav'); return dura(f)
-T={'corta':'Recuérdame llamar a mi mamá mañana a las cinco.','larga':'Construimos nuestras casas a partir de las plantas y con ellas también fabricamos ropa. La mayoría de los alimentos que comemos son plantas. Sin ellas, los animales no sobrevivirían.'}
-D={k:prepara(k,v) for k,v in T.items()}; print(D)
+import importlib.util
+R('rm -rf /tmp/dicr; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicr')
+sp=importlib.util.spec_from_file_location('b','/tmp/dicr/scripts/dictation-bench.py'); B=importlib.util.module_from_spec(sp); sp.loader.exec_module(B)
+W='/tmp/nido-dictation-bench'; os.makedirs(W,exist_ok=True); t0=time.time(); G=B.people('es',W); print('voces',round(time.time()-t0),'s')
+D={}
+for k,i in(('corta',0),('larga',1)):
+    R(f'ffmpeg -y -v error -i {G[i][0]} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/{k}.wav; adb push /tmp/{k}.wav /data/local/tmp/{k}.wav'); D[k]=dura(f'/tmp/{k}.wav')
+print(D)
 sh('am','force-stop','team.nido.app'); time.sleep(1); vuelve(); time.sleep(6); pestana('chat'); time.sleep(4)
 if busca('Descartar'): toca('Descartar',espera=2)
 sh('settings','put','global','animator_duration_scale','1')
@@ -197,4 +201,4 @@ for nombre in('corta','larga'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum8-153527')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum8-153553')" 2>&1 | tail -3
