@@ -1,4 +1,4 @@
-# hum3-133529
+# hum3-133838
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -197,23 +197,23 @@ def dist(a,b):
 
 print(subprocess.run('adb root; sleep 3; adb wait-for-device; command -v ffmpeg || (sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; command -v ffmpeg)',shell=True,capture_output=True,text=True).stdout[-120:])
 for p in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+p)
-toca('Empezar',calla=True); time.sleep(3)
+print('carga',sh('cat','/proc/loadavg')); toca('Empezar',calla=True); time.sleep(3)
 for b in('Saltar','Omitir'):
     if toca(b,calla=True): break
 time.sleep(2); print(textos(desde=0,hasta=1900,ancho=50)[:8])
 b=boton_micro(); print('micro',b)
-rows=[x.split('\t') for x in open('/tmp/hum/es.pick').read().split('\n')][:10]
+rows=[x.split('\t') for x in open('/tmp/hum/es.pick').read().split('\n')][:3]
 e=n=0
 for i,(f,t) in enumerate(rows):
     R(f'ffmpeg -y -v error -i /tmp/hum/es/{f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h{i}.wav; adb push /tmp/h{i}.wav /data/local/tmp/h{i}.wav')
-    try: x=dicta(f'h{i}',boton_micro() or b,espera=60)
+    try: x=dicta(f'h{i}',boton_micro() or b,espera=240)
     except Exception as z: print('!',z); continue
     d=dist(norm(t),norm(x)); e+=d; n+=len(norm(t)); print(i,d,'|',t,'|',x,flush=True)
-    escribe('',caja()) if False else None
     c=caja()
-    if c and c['t']: sh('input','tap',*map(str,centro(c['b']))); sh('input','keyevent','KEYCODE_MOVE_END'); R("adb shell 'for i in $(seq 1 260); do echo; done | wc -l; input keyevent --longpress $(printf \"67 %.0s\" $(seq 1 250))'"); atras(1)
+    if c and x: sh('input','tap',*map(str,centro(c['b']))); time.sleep(.6); sh('input','keycombination','113','29'); time.sleep(.3); sh('input','keyevent','67'); time.sleep(.4); atras(1)
+    print('   caja tras borrar:',repr((caja() or {}).get('t'))[:60]); print(R("adb logcat -d | grep -iE 'whisper|ReactNativeJS' | tail -6")[:700],flush=True)
 print(f'DENTRO DE LA APP, español, modelo de serie: err {100*e/max(1,n):.1f}% en {n} palabras')
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum3-133529')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hum3-133838')" 2>&1 | tail -3
