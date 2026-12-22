@@ -1,4 +1,4 @@
-# hoy3-124235
+# hoy3-124431
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,11 +158,11 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+sh('pm','grant','team.nido.app','android.permission.POST_NOTIFICATIONS'); toca('Allow',calla=True)
 toca('Empezar',calla=True); time.sleep(3)
 for b in ('Saltar','Omitir'):
     if toca(b,calla=True): break
 time.sleep(2)
-for q in ('¿Por qué el cielo es azul?','why do cats purr?'): di(q,tope=60,ancho=420)
 def ve(): return ' '.join(textos(desde=0,hasta=1920,ancho=200))
 print(sh('am','start','-a','android.intent.action.SEND','-t','text/plain','--es','android.intent.extra.TEXT','TEXTOCOMPARTIDO','-n','team.nido.app/.MainActivity')[-200:]); time.sleep(8)
 print('1 compartido en pantalla:','TEXTOCOMPARTIDO' in ve(),'| caja:',caja())
@@ -172,4 +172,4 @@ v=ve(); print('2 desde Recientes, ¿vuelve a entrar?:','TEXTOCOMPARTIDO' in v,'|
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 170 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hoy3-124235')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 170 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hoy3-124431')" 2>&1 | tail -3
