@@ -1,4 +1,4 @@
-# k2-072121
+# t1-073101
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,10 +158,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-vuelve(); pestana('chat')
-for q in ('traduce buenos días al inglés','escribe un correo a mi jefe pidiendo un día libre','dame una receta de pollo','explícame la fotosíntesis','qué hago en un terremoto','estoy triste','cómo preparo una entrevista de trabajo'):
-    nuevo(); di(q,tope=230,ancho=1500,n=14)
+nuevo(); di('qué hago en un terremoto',maxi=90); foto()
+recorre(9); foto()
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('k2-072121')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('t1-073101')" 2>&1 | tail -3
