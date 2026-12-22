@@ -1,4 +1,4 @@
-# v20-075951
+# v21-080403
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -191,7 +191,7 @@ FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-pestana('chat'); foto('0')
+print('micro del anfitrión:',R('adb emu avd hostmicon')); time.sleep(1); pestana('chat')
 if busca('Prueba preguntar'): pulsa(75,1708); toca('Descartar',calla=True)
 time.sleep(1); foto('a')
 N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']); print(b)
@@ -215,4 +215,4 @@ dicta('¿Qué hora es en Tokio?')
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v20-075951')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v21-080403')" 2>&1 | tail -3
