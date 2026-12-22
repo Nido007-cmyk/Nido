@@ -1,4 +1,4 @@
-# usb1-112234
+# usb1-112636
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,6 +158,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+import os
+subprocess_ok=os.system('python3 -c "import PIL" 2>/dev/null || pip install -q --break-system-packages pillow'); open('/tmp/foto.sh','w').write('adb exec-out screencap -p > captura.png\n'); os.makedirs('/tmp/fs',exist_ok=True)
 import subprocess,glob,threading
 R='/tmp/nidorepo'
 subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
@@ -183,4 +185,4 @@ time.sleep(3); foto(); print('AL TERMINAR',textos(desde=0,hasta=1900,ancho=120))
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 470 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('usb1-112234')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 250 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('usb1-112636')" 2>&1 | tail -3
