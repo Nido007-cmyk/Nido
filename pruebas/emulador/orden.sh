@@ -1,4 +1,4 @@
-# emer9-165305
+# emer9-165402
 [ "$GITHUB_SHA" = "6ec1ef4bf570d60eff9833acdc2b4f7692ed62da" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -159,14 +159,12 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-pestana('emergencia'); T=textos(desde=0,hasta=1900,ancho=70); print(T[:30])
-for q in('ahoga','atragant','Quemad','sangr','respira','RCP'):
-    N=busca(q,parte=True); print(q,[(x['t'][:60],x['c']) for x in N][:4])
-for q in('atragant','ahoga','Quemad'):
-    pestana('emergencia'); time.sleep(1)
-    if toca(q,parte=True,calla=True,espera=2):
-        d,seg=espera_respuesta(60); r=[x['t'].replace('\n',' / ')[:170] for x in d if x['t'].strip() and 100<x['b'][1]<1500]; print(q,round(seg),r[:7])
+nuevo()
+for q in('Atragantamiento','Quemaduras','RCP','Hemorragia'):
+    pestana('emergencia'); time.sleep(1.5); arriba(2); print(q,toca(q,espera=9))
+    d=dump(); r=[x['t'].replace('\n',' / ')[:200] for x in d if x['t'].strip() and 100<x['b'][1]<1500]; print('   ',r[:5])
+    toca('Ir al final',parte=True,calla=True); r=[x['t'].replace('\n',' / ')[:200] for x in dump() if x['t'].strip() and 100<x['b'][1]<1500]; print('   ',r[:4]); nuevo()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 240 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('emer9-165305')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 240 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('emer9-165402')" 2>&1 | tail -3
