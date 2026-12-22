@@ -1,4 +1,4 @@
-# v19-075835
+# v20-075951
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -191,17 +191,28 @@ FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-sh('input','tap','1091','1288'); time.sleep(2); print(textos(desde=0,hasta=1900)[:14])
-for k in('Permitir','PERMITIR','Encender','Activar','Confirmar','CONFIRMAR','Sí, permitir','Permitir capturas'):
-    if busca(k) and k!='Permitir capturas de pantalla': toca(k,calla=True); break
-print([(x['t'],x['ck']) for x in dump() if x['cls']=='Switch'])
-R('adb root'); time.sleep(3); R('adb wait-for-device')
-pestana('chat'); N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']) if N else (158,1670); foto('a')
-R('adb logcat -c'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.2); foto('b'); time.sleep(2); foto('c')
-print(sh('ls','-la','/data/data/team.nido.app/cache/').strip()[-300:]); time.sleep(3); foto('d')
-print(textos(desde=0,hasta=1900)[:14])
-pid=sh('pidof','team.nido.app').strip(); print('pid',pid); print(R(f"adb logcat -d -v time | grep -E '{pid}|peech|ecogni' | grep -vE 'EGL_emul|oneway' | tail -40 | cut -c1-230"))
+pestana('chat'); foto('0')
+if busca('Prueba preguntar'): pulsa(75,1708); toca('Descartar',calla=True)
+time.sleep(1); foto('a')
+N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']); print(b)
+def dicta(frase,l='es',corta=True,tope=90):
+    c=caja()
+    if c and c['t'] and not c['t'].startswith('Pregunta'): pulsa(*centro(c['b']),e=.6); sh('input','keycombination','113','29'); sh('input','keyevent','67'); sh('input','keyevent','111'); time.sleep(1)
+    n=[x for x in dump() if x['t']=='Dictar por voz']; bb=centro(n[0]['b']) if n else b
+    f=graba_voz(frase,l,'/tmp/d.wav'); sh('input','tap',str(bb[0]),str(bb[1])); time.sleep(1.3)
+    if frase.startswith('Recuérdame llamar'): foto('grabando')
+    subprocess.run(['paplay','--device=voz',f]); time.sleep(.4)
+    R("adb shell 'cp /data/data/team.nido.app/cache/dictation-*.wav /sdcard/copia.wav'"); R('adb pull /sdcard/copia.wav /tmp/copia.wav')
+    sh('input','tap',str(bb[0]),str(bb[1])); t0=time.time(); r=''
+    while time.time()-t0<tope:
+        c=caja(); r=c['t'] if c else ''
+        if r and not r.startswith(('Pregunta','Ask','Pergunte')): break
+        time.sleep(.4)
+    R('ffmpeg -y -v error -f s16le -ar 16000 -ac 1 -i /tmp/copia.wav /tmp/copia2.wav')
+    print(f'▶ [{l}] {frase}\n    voz {dura(f):.1f} s · texto a los {time.time()-t0:.1f} s: {r!r}\n    lo grabado: {volumen("/tmp/copia2.wav")} dB, otro oído: {transcribe("/tmp/copia2.wav",l)!r}'); return r
+dicta('Recuérdame llamar a mamá mañana a las cinco de la tarde'); foto('b')
+dicta('¿Qué hora es en Tokio?')
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v19-075835')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v20-075951')" 2>&1 | tail -3
