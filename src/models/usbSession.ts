@@ -52,7 +52,7 @@ async function choose(note: UsbNote): Promise<void> {
   }
   if (await have(note.model)) await setActiveModelId("llm", note.model!);
   // El buscador, como en el asistente de inicio: solo si todavía no hay ninguno en uso.
-  if (!(await getActiveModelId("embedding").catch(() => null))) {
+  if (!(await getActiveModelId("embedding").catch(() => null))) { // silencio-justificado: sin poder leerlo se trata como el asistente, sin buscador en uso
     const { countChunkVectors, resetEmbeddingsForModel } = await import("../rag/db");
     const search = V.embeddingModelById(V.defaultEmbeddingIdForLanguage(i18n.language));
     if (search && (await have(search.id)) && (await countChunkVectors()).withVector === 0) {
