@@ -524,6 +524,31 @@ describe("App · lector de guías sin modelo (integración)", () => {
     }
   });
 
+  it("con el aviso de permiso de Android abierto al salir y al volver (el caso del teléfono recién instalado), también", async () => {
+    const guard = jest.requireActual("./src/p2p/permissionGuard") as typeof import("./src/p2p/permissionGuard");
+    await renderApp();
+    await screen.findByText("WIZARD-MARKER");
+    let answer: () => void = () => {};
+    void guard.withPermissionRequest(() => new Promise<void>((r) => (answer = r)));
+    mockLockNow.mockClear();
+    mockUsb.note = { transfer: "t3", language: "es", model: null, files: [] };
+    try {
+      await act(async () => { fireAppState("background"); await Promise.resolve(); });
+      await act(async () => { fireAppState("active"); await Promise.resolve(); });
+      expect(await screen.findByText("USB-MARKER")).toBeTruthy();
+      expect(mockLockNow).not.toHaveBeenCalled(); // fue por esta rama, no por el bloqueo
+    } finally {
+      mockUsb.note = null;
+      const now = Date.now();
+      answer();
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      // La gracia de 5 s del permiso no se queda abierta para la prueba siguiente.
+      const spy = jest.spyOn(Date, "now").mockReturnValue(now + 10_000);
+      guard.isPermissionFlowActive();
+      spy.mockRestore();
+    }
+  });
+
   it("con modelos listos, el desbloqueo va al chat como siempre (flujo intacto)", async () => {
     mockState.modelsReady = true;
     await renderApp();
