@@ -147,6 +147,7 @@ export function cleanForSpeech(text: string): string {
   return stripThinking(text)
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`([^`]+)`/g, "$1")
+    .replace(/(^|\s)https?:\/\/\S+/g, "$1") // una dirección se ve; deletreada en voz alta no sirve
     .replace(/[#*_>~]/g, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/\n{2,}/g, ". ")
