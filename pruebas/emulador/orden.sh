@@ -1,109 +1,46 @@
-# p02-051843
-cat > /tmp/lib.py <<'PYLIB'
-import subprocess,re,time,sys,html,os
-BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
-def sh(*a,t=90):
-    try: return subprocess.run(['adb','shell',*a],capture_output=True,text=True,timeout=t).stdout
-    except Exception as e: return ''
-def dump():
-    x=''
-    for _ in range(5):
-        sh('rm','-f','/sdcard/u.xml'); sh('uiautomator','dump','/sdcard/u.xml'); x=sh('cat','/sdcard/u.xml')
-        if '<node' in x: break
-        time.sleep(1)
+# w1-prepara
+cat > /tmp/foto.sh <<'F'
+rm -f /tmp/f/*.png; mkdir -p /tmp/f; adb emu screenrecord screenshot /tmp/f/x.png >/dev/null; sleep 1; cp /tmp/f/*.png captura.png 2>/dev/null || adb exec-out screencap -p > captura.png
+F
+cat > /tmp/ver.py <<'P'
+import sys,re,subprocess
+def ver():
+    subprocess.run(["adb","shell","rm","-f","/sdcard/v.xml"],capture_output=True)
+    for _ in range(3):
+        o=subprocess.run(["adb","shell","uiautomator","dump","/sdcard/v.xml"],capture_output=True,text=True)
+        if "dumped" in o.stdout+o.stderr: break
+    x=subprocess.run(["adb","exec-out","cat","/sdcard/v.xml"],capture_output=True,text=True).stdout
     r=[]
-    for m in re.finditer(r'<node ([^>]*)>',x):
-        a=dict(re.findall(r'([\w-]+)="([^"]*)"',m[1])); b=[int(v) for v in re.findall(r'-?\d+',a.get('bounds','[0,0][0,0]'))]
-        r.append(dict(t=html.unescape(a.get('text') or a.get('content-desc') or ''),d=html.unescape(a.get('content-desc') or ''),b=b,c=a.get('clickable')=='true',cls=a.get('class','').split('.')[-1],en=a.get('enabled')=='true',sel=a.get('selected')=='true',ck=a.get('checked')=='true',sc=a.get('scrollable')=='true',f=a.get('focused')=='true'))
+    for m in re.finditer(r'<node [^>]*>',x):
+        n=m[0]; g=lambda k:(re.search(k+'="([^"]*)"',n) or [0,''])[1]
+        b=list(map(int,re.findall(r'-?\d+',g('bounds')))); t=g('text') or g('content-desc')
+        if t: r.append((t,b,g('clickable')=='true',g('enabled')=='true',g('content-desc')))
     return r
-def centro(b): return (b[0]+b[2])//2,(b[1]+b[3])//2
-def busca(t,parte=False,d=None):
-    N=[x for x in (d or dump()) if x['t'] and (t.lower() in x['t'].lower() if parte else x['t']==t)]
-    return [x for x in N if x['c']] or N
-def toca(t,parte=False,n=0,espera=1.5,calla=False):
-    N=busca(t,parte)
-    if len(N)<=n:
-        if not calla: print('  (no está: '+t+')')
-        return False
-    x,y=centro(N[n]['b']); sh('input','tap',str(x),str(y)); time.sleep(espera); return True
-def pulsa(x,y,e=1.2): sh('input','tap',str(x),str(y)); time.sleep(e)
-def desliza(y1,y2,x=600,ms=350,e=1.2): sh('input','swipe',str(x),str(y1),str(x),str(y2),str(ms)); time.sleep(e)
-def atras(e=1.5): sh('input','keyevent','4'); time.sleep(e)
-def textos(d=None,desde=130,hasta=1700,ancho=260):
-    v=[]
-    for x in (d or dump()):
-        s=x['t'].strip().replace('\n',' / ')
-        if s and desde<=x['b'][1]<hasta and s not in v: v.append(s)
-    v=[q for q in v if not any(q!=o and q in o for o in v)]
-    return [s[:ancho] for s in v]
-def teclado(): return 'mInputShown=true' in sh('dumpsys','input_method')
-def pestana(n):
-    if teclado(): sh('input','keyevent','111'); time.sleep(1)
-    pulsa({'chat':120,'emergencia':360,'biblioteca':600,'nido':840,'ajustes':1080}[n],1812,2.2)
-def norm(s): return re.sub(r'[^a-z0-9]+',' ',s.lower().translate(str.maketrans('áéíóúüñ','aeiouun'))).strip()
-def caja():
-    E=[x for x in dump() if x['cls']=='EditText' and x['en']]
-    return max(E,key=lambda x:x['b'][1]) if E else None
-def escribe(s,c=None):
-    """Escribe en la caja y comprueba que quedó lo escrito."""
-    for k in range(3):
-        c=caja()
-        if not c: return False
-        pulsa(*centro(c['b']),e=.4)
-        for _ in range(12):
-            if teclado(): break
-            time.sleep(.4)
-        time.sleep(.5); sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.3)
-        sh('input','text',"'"+s.replace("'","").replace(' ','%s')+"'"); time.sleep(.7)
-        c=caja()
-        if c and norm(c['t'])==norm(s): return True
-    print('  (la caja quedó en: '+(c['t'][:80] if c else '-')+')'); return False
-def espera_respuesta(tope=170):
-    t0=time.time(); quieto=0; antes=None; d=[]
-    while time.time()-t0<tope:
-        d=dump(); gen=not d or any(x['t'].startswith(('Detener la gen','Pensando')) for x in d); f=[x['t'] for x in d]
-        quieto=quieto+1 if (not gen and f==antes) else 0; antes=f
-        if quieto>=1: break
-        time.sleep(.5)
-    return d,time.time()-t0
-def di(s,tope=170,muestra=True,ancho=420,n=8):
-    if not caja(): pestana('chat')
-    if not escribe(s): print('▶',s,'  SIN CAJA:',textos()[:5]); return []
-    if not toca('Enviar mensaje',espera=.6,calla=True) and not toca('Enviar como emergencia',espera=.6,calla=True): print('  sin botón de enviar'); return []
-    d,seg=espera_respuesta(tope)
-    if teclado(): sh('input','keyevent','111'); time.sleep(.8); d=dump()
-    K=[k for k,x in enumerate(d) if norm(x['t']) and norm(s)[:40]==norm(x['t'])[:40]]; i=K[-1] if K else -1; r=[]
-    for x in d[i+1:]:
-        q=x['t'].strip().replace('\n',' / ')
-        if q and 100<x['b'][1]<1530 and q not in r and not q.startswith(BOTON): r.append(q)
-    r=[q for q in r if not any(q!=o and q in o for o in r)]
-    if muestra:
-        print(f'▶ {s}  [{seg:.0f} s]'+('' if K else '  (pregunta fuera de la vista)')); [print('    ',q[:ancho]) for q in r[:n]]
-    return r
-def nuevo():
-    pestana('chat')
-    if not toca('Nuevo chat',calla=True,espera=2): print('  (sin Nuevo chat)')
-    if busca('Cerrar'): toca('Cerrar',calla=True)
-_n=[0]
-def foto(n=None):
-    _n[0]+=1; n=n or f'{_n[0]:02d}'
-    os.makedirs('/tmp/fs',exist_ok=True); subprocess.run(['bash','/tmp/foto.sh'],capture_output=True); subprocess.run(['cp','captura.png',f'/tmp/fs/{n}.png'])
-def limpia():
-    subprocess.run('rm -f /tmp/fs/*',shell=True); subprocess.run(['adb','logcat','-c'])
-def mosaico(): subprocess.run(['python3','/tmp/mosaico.py'])
-def errores():
-    o=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout; v=[]
-    for l in o.split('\n'):
-        if re.search(r' [EW] ReactNativeJS|FATAL EXCEPTION|ANR in|nido-notify|AndroidRuntime.* E |CrashGuard|Fatal signal',l) and not re.search('deprecated|extracted',l):
-            q=re.sub(r'^\S+ \S+ +\d+ +\d+ ','',l)[:240]
-            if q not in v: v.append(q)
-    for q in v[-14:]: print('  !',q)
-    if not v: print('  (registro limpio)')
-PYLIB
-cat > /tmp/a.py <<'PYORD'
-import sys; sys.path.insert(0,'/tmp'); from lib import *
-limpia(); toca('Detener la generación',calla=True,espera=3); nuevo()
-for q in ['anota que el codigo del gimnasio es azul 7','que notas tengo','lee la nota del gimnasio','recuerda que mi hermana se llama Laura','como se llama mi hermana','mi color favorito es el verde','cual es mi color favorito','el cumple de Laura es el 3 de marzo','cuando es el cumple de Laura','que sabes de mi']: di(q,tope=60)
-foto(); errores(); mosaico()
-PYORD
-timeout 420 python3 -u /tmp/a.py 2>&1
+def tocar(que,n=0,parte=False):
+    for t,b,c,e,d in ver():
+        if (que in t or que in d) if parte else (t==que or d==que):
+            if n==0: subprocess.run(["adb","shell","input","tap",str((b[0]+b[2])//2),str((b[1]+b[3])//2)]); return True
+            n-=1
+    print("no está:",que); return False
+if __name__=="__main__":
+    if len(sys.argv)>1: tocar(sys.argv[1],int(sys.argv[2]) if len(sys.argv)>2 else 0,len(sys.argv)>3)
+    else:
+        for t,b,c,e,d in ver(): print(b,'·',t[:110].replace('&#10;',' / '),'| toca' if c else '','' if e else '| apagado')
+P
+adb shell "su 0 setprop persist.sys.locale es-MX; su 0 setprop ctl.restart zygote" ; sleep 25; adb wait-for-device; adb shell 'while [ "$(getprop init.svc.bootanim)" != stopped ]; do sleep 1; done'; sleep 8
+adb logcat -c; adb shell am start -W -n team.nido.app/.MainActivity | grep Time; sleep 8; python3 /tmp/ver.py | head -8; adb shell getprop persist.sys.locale; bash /tmp/foto.sh
+adb logcat -d | grep "ReactNativeJS" | grep -v "deprecated\|extracted" | cut -c1-600 | tail -6
+cat > /tmp/clic.sh <<'F'
+bash /tmp/foto.sh; mkdir -p /tmp/fs; cp captura.png /tmp/fs/$1.png
+F
+cat > /tmp/mosaico.py <<'P'
+import glob,sys
+from PIL import Image
+fs=sorted(glob.glob('/tmp/fs/*.png')); ims=[Image.open(f).convert('RGB') for f in fs]
+if ims:
+    h=1000; ims=[i.resize((round(i.width*h/i.height),h)) for i in ims]
+    w=sum(i.width for i in ims)+12*(len(ims)-1); m=Image.new('RGB',(w,h),'#ff00aa'); x=0
+    for i in ims: m.paste(i,(x,0)); x+=i.width+12
+    m.save('captura.png')
+P
+python3 -c "import PIL" 2>/dev/null || pip install -q pillow --break-system-packages 2>&1 | tail -1
