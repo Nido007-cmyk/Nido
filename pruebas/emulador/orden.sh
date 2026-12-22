@@ -1,2 +1,4 @@
-# p18 brujula
-sleep 4; python3 /tmp/ver.py | grep -i "norte\|°"; adb emu sensor set magnetic-field 0:-20:-40 ; adb emu sensor set acceleration 0:0:9.8; sleep 3; python3 /tmp/ver.py | grep -i "norte\|°"; adb emu sensor set magnetic-field 20:10:-40; sleep 3; python3 /tmp/ver.py | grep -i "norte\|°"; bash /tmp/foto.sh
+# p19 nido y ajustes
+python3 /tmp/ver.py "LISTO"; sleep 2; python3 /tmp/ver.py "NIDO" 1; sleep 1; bash /tmp/foto.sh; cp captura.png /tmp/g1.png
+python3 /tmp/ver.py "Ajustes"; sleep 4; bash /tmp/foto.sh; cp captura.png /tmp/g2.png; python3 /tmp/ver.py | head -60
+for i in 1 2; do convert /tmp/g$i.png -resize 480x /tmp/n$i.png; done; convert /tmp/n1.png /tmp/n2.png +append captura.png
