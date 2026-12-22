@@ -2,11 +2,12 @@
 import json, os, re, subprocess, sys, time, urllib.request
 LG = sys.argv[1]
 sh = lambda c: subprocess.run(c, shell=True, check=True)
-rel = json.load(urllib.request.urlopen("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest"))
-url = next(a["browser_download_url"] for a in rel["assets"] if re.search(r"bin-ubuntu-x64\.(zip|tar\.gz)$", a["name"]))
-print("llama.cpp", rel["tag_name"], url)
-sh(f"mkdir -p /tmp/ll; cd /tmp/ll; curl -fsSL -o l.pkg {url}; (tar xzf l.pkg || unzip -q l.pkg)")
-srv = subprocess.run("find /tmp/ll -name llama-server -type f | head -1", shell=True, capture_output=True, text=True).stdout.strip()
+rels = json.load(urllib.request.urlopen("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30"))
+urls = [a["browser_download_url"] for r in rels for a in r["assets"] if re.search(r"ubuntu(-\d[\d.]*)?-x64\.(zip|tar\.gz)$", a["name"])]
+print("llama.cpp", urls[:1] or [a["name"] for a in rels[0]["assets"]][:12], flush=True)
+if urls: sh(f"mkdir -p /tmp/ll; cd /tmp/ll; curl -fsSL -o l.pkg {urls[0]}; (tar xzf l.pkg 2>/dev/null || unzip -q l.pkg)")
+else: sh("git clone -q --depth 1 https://github.com/ggml-org/llama.cpp /tmp/ll; cd /tmp/ll; cmake -B build -DLLAMA_CURL=OFF > /dev/null; cmake --build build -j --target llama-server > /dev/null")
+srv = subprocess.run("find /tmp/ll -name llama-server -type f | head -1", shell=True, capture_output=True, text=True).stdout.strip(); print(srv, flush=True)
 M = {
     "1.5B": "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
     "0.5B": "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
