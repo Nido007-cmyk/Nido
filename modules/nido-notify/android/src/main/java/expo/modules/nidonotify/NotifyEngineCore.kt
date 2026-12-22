@@ -50,8 +50,11 @@ internal object NotifyEngineCore {
     /** No hay entrada guardada: nada que hacer. */
     NOOP,
 
-    /** La entrada no decodifica: se olvida (si se quedara, reintentaría en cada disparo). */
-    FORGET,
+    /**
+     * La entrada está pero no se puede leer: se avisa sin texto y se olvida (si se
+     * quedara, reintentaría en cada disparo). La persona pidió que sonara: callar no vale.
+     */
+    POST_WITHOUT_TEXT_AND_FORGET,
 
     /** Decodifica y se repite: se muestra y se programa la siguiente. */
     POST_AND_RESCHEDULE,
@@ -63,10 +66,18 @@ internal object NotifyEngineCore {
   /** El plan de onAlarm() según el estado de la entrada guardada. */
   fun planOnAlarm(entryPresent: Boolean, entryDecodes: Boolean, repeats: Boolean): AlarmPlan = when {
     !entryPresent -> AlarmPlan.NOOP
-    !entryDecodes -> AlarmPlan.FORGET
+    !entryDecodes -> AlarmPlan.POST_WITHOUT_TEXT_AND_FORGET
     repeats -> AlarmPlan.POST_AND_RESCHEDULE
     else -> AlarmPlan.POST_AND_FORGET
   }
+
+  /**
+   * Al volver a programar (teléfono encendido, app actualizada, hora cambiada):
+   * ¿es un aviso de una sola vez cuya hora pasó sin que sonara? Se enseña ya:
+   * hasta la 0.1.156 se cancelaba, y lo de las 8:00 se perdía si el teléfono
+   * estaba apagado a las 8:00.
+   */
+  fun missed(once: Boolean, atMillis: Long, nowMillis: Long): Boolean = once && atMillis <= nowMillis
 
   /**
    * ¿La alarma puede ser exacta? Antes de Android 12 (API 31) el

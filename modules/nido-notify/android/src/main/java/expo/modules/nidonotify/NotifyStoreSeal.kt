@@ -6,7 +6,6 @@
 
 package expo.modules.nidonotify
 
-import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -20,8 +19,9 @@ import javax.crypto.spec.GCMParameterSpec
  * recordatorios del usuario. El propio módulo borraba el almacén legado
  * de expo por ese mismo motivo sin aplicárselo al suyo.
  *
- * Esto es la parte pura del arreglo: AES-256-GCM con IV aleatorio de
- * 12 bytes por entrada y el identificador del aviso como datos asociados
+ * Esto es la parte pura del arreglo: AES-256-GCM con un IV aleatorio de
+ * 12 bytes por entrada, que pone el propio cifrador, y el identificador
+ * del aviso como datos asociados
  * (un sobre trasplantado a otra entrada no abre). Solo usa `javax.crypto`
  * (API de plataforma, sin dependencias nuevas), así que la misma clase se
  * comprueba en la JVM con jvm-check/NotifyStoreSealCheck.kt. La clave la
@@ -44,11 +44,19 @@ object NotifyStoreSeal {
 
   fun isSealed(value: String): Boolean = value.startsWith(PREFIX)
 
+  /**
+   * El IV lo pone el cifrador, no nosotros. El Android Keystore rechaza uno de
+   * fuera («Caller-provided IV not permitted»): de la 0.1.99 a la 0.1.156 el
+   * sellado falló en todos los teléfonos, el aviso no se guardaba y, al llegar
+   * su hora, no había nada que enseñar. En la JVM del arnés sí se admitía, así
+   * que nada lo vio hasta crear un recordatorio en una tablet emulada
+   * (2026-12-22). NotifyStoreSealCheck repite ahora la regla del Keystore.
+   */
   fun seal(key: SecretKey, associatedData: ByteArray, plaintext: ByteArray): String {
-    val iv = ByteArray(IV_BYTES)
-    SecureRandom().nextBytes(iv)
     val cipher = Cipher.getInstance(TRANSFORMATION)
-    cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
+    cipher.init(Cipher.ENCRYPT_MODE, key)
+    val iv = cipher.iv
+    check(iv.size == IV_BYTES) { "IV de ${iv.size} bytes" }
     cipher.updateAAD(associatedData)
     val ct = cipher.doFinal(plaintext)
     return PREFIX + toHex(iv + ct)

@@ -195,9 +195,9 @@ export async function runStartupRoutines(): Promise<void> {
           // instante due_at tenga en la zona actual: tras un cambio
           // de zona, el aviso se quedaba en otra hora del reloj
           // mientras la lista seguía enseñando la pedida.
-          await scheduleReminderNotification(r.id, r.text, dateWithReminderClock(new Date(r.due_at), r.minute_of_day), r.repeat);
+          await scheduleReminderNotification(r.id, r.text, dateWithReminderClock(new Date(r.due_at), r.minute_of_day), r.repeat, { restoring: true });
         } else if (new Date(r.due_at).getTime() > nowMs) {
-          await scheduleReminderNotification(r.id, r.text, new Date(r.due_at), null);
+          await scheduleReminderNotification(r.id, r.text, new Date(r.due_at), null, { restoring: true });
         }
       }
     } catch {
@@ -205,26 +205,23 @@ export async function runStartupRoutines(): Promise<void> {
     }
   }
 
-  // 0.1.96: NIDO deja expo-notifications por su módulo propio. La primera
-  // vez que arranca tras actualizar, lo que expo tenía programado ya no
-  // sonará (sus alarmas apuntan a un receptor que no existe): se programa
-  // de nuevo una vez, con el mismo identificador, lo que el bloque de
-  // arriba no cubre.
-  if (notifyOk && (await consumeEngineMigration())) {
+  // Y los avisos de las tareas programadas, también en cada arranque (0.1.157):
+  // hasta la 0.1.156 solo se rehacían al estrenar el módulo propio de avisos, y
+  // los que el teléfono no llegó a guardar no volvían nunca.
+  if (notifyOk) {
+    // 0.1.96: borra el almacén que dejó expo-notifications, si queda.
+    await consumeEngineMigration();
     try {
       const { listTasks } = await import("../agent/scheduled/taskStore");
-      const [pending, tasks] = await Promise.all([listReminders(200), listTasks()]);
       const strings = taskNotifyStrings();
-      await resyncAfterEngineChange({
-        reminders: pending,
-        tasks,
+      await resyncTasks({
+        tasks: await listTasks(),
         now: Date.now(),
-        scheduleReminder: (r) => scheduleReminderNotification(r.id, r.text, new Date(r.due_at as string), null),
         scheduleTask: (t) =>
           scheduleTaskNotification(t.id, strings.dueTitle(t.name), strings.dueBody, new Date(t.nextRunAt as number)),
       });
     } catch {
-      // Sin memoria todavía: los vencidos se avisan al abrir, como siempre.
+      // Sin memoria todavía: las tareas siguen guardadas y se reintenta al abrir.
     }
   }
 
@@ -248,32 +245,19 @@ function taskNotifyStrings(): { dueTitle(name: string): string; dueBody: string 
   }
 }
 
-/**
- * Parte pura de la migración de 0.1.96 (para los tests): vuelve a programar
- * los recordatorios de una sola vez que aún no han llegado y los avisos de
- * las tareas activas. Los repetidos ya los programa cada arranque.
- */
-export async function resyncAfterEngineChange(deps: {
-  reminders: ReadonlyArray<{ id: string; text: string; due_at?: string | null; repeat?: string | null }>;
+/** Parte pura (para los tests): vuelve a programar los avisos de las tareas activas que aún no han llegado. */
+export async function resyncTasks(deps: {
   tasks: ReadonlyArray<{ id: string; name: string; enabled: boolean; nextRunAt: number | null }>;
   now: number;
-  scheduleReminder: (r: { id: string; text: string; due_at?: string | null }) => Promise<unknown>;
   scheduleTask: (t: { id: string; name: string; nextRunAt: number | null }) => Promise<unknown>;
-}): Promise<{ reminders: number; tasks: number }> {
-  let reminders = 0;
-  let tasks = 0;
-  for (const r of deps.reminders) {
-    if (r.repeat || !r.due_at) continue;
-    if (new Date(r.due_at).getTime() <= deps.now) continue;
-    await deps.scheduleReminder(r).catch(() => {});
-    reminders += 1;
-  }
+}): Promise<number> {
+  let scheduled = 0;
   for (const t of deps.tasks) {
     if (!t.enabled || !t.nextRunAt || t.nextRunAt <= deps.now) continue;
-    await deps.scheduleTask(t).catch(() => {});
-    tasks += 1;
+    await deps.scheduleTask(t).catch(() => {}); // silencio-justificado: una que no se deja programar no frena a las demás
+    scheduled += 1;
   }
-  return { reminders, tasks };
+  return scheduled;
 }
 
 /**

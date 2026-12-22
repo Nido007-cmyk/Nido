@@ -226,7 +226,7 @@ export function useMemoryExport(): { card: React.ReactElement; layer: React.Reac
       );
       if (!confirmed) return;
       const { scheduleReminderNotification } = await import("../notify/notifications");
-      const result = await importMemory(memory, (id, text, at, repeat) => scheduleReminderNotification(id, text, at, repeat));
+      const result = await importMemory(memory, (id, text, at, repeat) => scheduleReminderNotification(id, text, at, repeat, { restoring: true }));
       closeImport();
       Alert.alert(
         t("memoryExport.importedTitle"),

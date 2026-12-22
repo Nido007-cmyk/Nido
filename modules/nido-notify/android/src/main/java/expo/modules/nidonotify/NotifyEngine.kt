@@ -75,6 +75,10 @@ object NotifyEngine {
   const val EXTRA_IDENTIFIER = "identifier"
   /** Mismo id que expo (ANDROID_NOTIFICATION_ID): la etiqueta distingue. */
   const val NOTIFY_ID = 0
+  /** El verde de la marca (tokens/nido.tokens.json, pine.600). */
+  private const val NIDO_GREEN = 0xFF1E5B45.toInt()
+  /** El canal de los recordatorios (lo crea src/notify/notifications.ts). */
+  private const val REMINDERS_CHANNEL_ID = "nido-reminders"
   /** El canal de respaldo de expo: mismo id, así no aparece uno nuevo en Ajustes. */
   const val FALLBACK_CHANNEL_ID = "expo_notifications_fallback_notification_channel"
 
@@ -246,13 +250,12 @@ object NotifyEngine {
   private fun save(ctx: Context, r: NotifyRequest) {
     val sealed = sealFor(r.identifier, toJson(r))
     if (sealed == null) {
-      // Sin clave no se guarda en claro jamás (m-58). La alarma de esta
-      // sesión ya la pone schedule(); lo que se pierde es solo la
-      // persistencia tras reinicio, y queda dicho en el log.
-      Log.w(TAG, "Aviso ${r.identifier} no persistido: almacén sellado no disponible")
-      return
+      // Sin clave no se guarda el texto en claro jamás (m-58), pero el aviso
+      // tiene que sonar igual: onAlarm() lee de aquí. Queda su hora, sin una
+      // palabra de lo que dice.
+      Log.w(TAG, "Aviso ${r.identifier} guardado sin su texto: almacén sellado no disponible")
     }
-    prefs(ctx).edit().putString(r.identifier, sealed).apply()
+    prefs(ctx).edit().putString(r.identifier, sealed ?: toJson(r.copy(title = null, body = null))).apply()
   }
 
   private fun forget(ctx: Context, identifier: String) {
@@ -364,7 +367,10 @@ object NotifyEngine {
       )
     ) {
       NotifyEngineCore.AlarmPlan.NOOP -> Unit
-      NotifyEngineCore.AlarmPlan.FORGET -> forget(ctx, identifier)
+      NotifyEngineCore.AlarmPlan.POST_WITHOUT_TEXT_AND_FORGET -> {
+        post(ctx, NotifyRequest(identifier, title = null, body = null, channelId = REMINDERS_CHANNEL_ID, trigger = null, sound = true))
+        forget(ctx, identifier)
+      }
       NotifyEngineCore.AlarmPlan.POST_AND_RESCHEDULE -> {
         post(ctx, request!!)
         schedule(ctx, request)
@@ -376,11 +382,16 @@ object NotifyEngine {
     }
   }
 
-  /** Tras reiniciar el teléfono o actualizar la app: todo de nuevo. */
+  /** Tras reiniciar el teléfono, actualizar la app o permitir alarmas exactas: todo de nuevo. */
   fun rescheduleAll(ctx: Context) {
     for (r in stored(ctx)) {
       try {
-        schedule(ctx, r)
+        if (NotifyEngineCore.missed(r.trigger?.repeats == false, r.trigger?.timestamp ?: 0L, System.currentTimeMillis())) {
+          post(ctx, r)
+          forget(ctx, r.identifier)
+        } else {
+          schedule(ctx, r)
+        }
       } catch (e: Exception) {
         Log.w(TAG, "No se pudo reprogramar ${r.identifier}: ${e.message}")
       }
@@ -392,7 +403,19 @@ object NotifyEngine {
   private fun notificationManager(ctx: Context) =
     ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
+  /**
+   * El icono de NIDO (lo trae el módulo nido-p2p); si faltara, el de la app. Android
+   * pinta de un color todo lo que no es transparente: con el de la app, que es una
+   * imagen llena, el recordatorio salía con un círculo vacío (2026-12-22).
+   */
+  private fun smallIcon(ctx: Context): Int =
+    ctx.resources.getIdentifier("ic_stat_nido", "drawable", ctx.packageName).takeIf { it != 0 } ?: ctx.applicationInfo.icon
+
   fun post(ctx: Context, request: NotifyRequest) {
+    // Sin título ni cuerpo es un aviso cuyo texto no se pudo guardar cifrado (save).
+    val plain = request.title == null && request.body == null
+    val title = if (plain) ctx.getString(R.string.nido_notify_plain_title) else request.title
+    val body = if (plain) ctx.getString(R.string.nido_notify_plain_body) else request.body
     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       Notification.Builder(ctx, resolveChannel(ctx, request.channelId))
     } else {
@@ -422,12 +445,12 @@ object NotifyEngine {
       )
     }
     builder
-      // Como expo sin icono configurado: el icono de la app.
-      .setSmallIcon(ctx.applicationInfo.icon)
+      .setSmallIcon(smallIcon(ctx))
+      .setColor(NIDO_GREEN)
       .setAutoCancel(true)
-      .setContentTitle(request.title)
-      .setContentText(request.body)
-      .setStyle(Notification.BigTextStyle().bigText(request.body))
+      .setContentTitle(title)
+      .setContentText(body)
+      .setStyle(Notification.BigTextStyle().bigText(body))
       // Auditoría 2026-12-15 (MS1): oculto en la pantalla de bloqueo en
       // CADA aviso. La visibilidad SECRET de los canales no basta: muchas
       // versiones de Android solo la respetan si la persona la fijó a mano

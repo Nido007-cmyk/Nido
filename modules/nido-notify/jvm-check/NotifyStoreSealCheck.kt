@@ -18,11 +18,24 @@
 //     trasplantado a otra entrada no abre;
 //  5. otra clave → rechazo;
 //  6. lo que no lleva el formato (el legado en claro) no se abre como
-//     sellado ni cuenta como sellado.
+//     sellado ni cuenta como sellado;
+//  7. con la regla del Android Keystore puesta (al cifrar, el IV lo pone él:
+//     «Caller-provided IV not permitted»), sella y abre. Sin esta, de la 0.1.99
+//     a la 0.1.156 ningún recordatorio se guardó en un teléfono de verdad.
 
 import expo.modules.nidonotify.NotifyStoreSeal
+import java.security.AlgorithmParameters
+import java.security.InvalidAlgorithmParameterException
+import java.security.Key
+import java.security.Provider
+import java.security.SecureRandom
+import java.security.Security
+import java.security.spec.AlgorithmParameterSpec
+import javax.crypto.Cipher
+import javax.crypto.CipherSpi
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 private var failures = 0
 private var checks = 0
@@ -39,6 +52,44 @@ private fun newKey(): SecretKey {
   val gen = KeyGenerator.getInstance("AES")
   gen.init(256)
   return gen.generateKey()
+}
+
+/** Como las claves del Android Keystore: se usa, pero no enseña sus bytes. */
+class KeystoreKey(val inner: SecretKey) : SecretKey {
+  override fun getAlgorithm() = "AES"
+  override fun getFormat(): String? = null
+  override fun getEncoded(): ByteArray? = null
+}
+
+/** AES/GCM con la regla del Android Keystore: al cifrar, el IV lo pone él. */
+class KeystoreGcm : CipherSpi() {
+  private val c = Cipher.getInstance("AES/GCM/NoPadding", "SunJCE")
+  private fun inner(key: Key) = (key as KeystoreKey).inner
+  override fun engineSetMode(mode: String) = Unit
+  override fun engineSetPadding(padding: String) = Unit
+  override fun engineGetBlockSize() = c.blockSize
+  override fun engineGetOutputSize(inputLen: Int) = c.getOutputSize(inputLen)
+  override fun engineGetIV(): ByteArray? = c.iv
+  override fun engineGetParameters(): AlgorithmParameters? = c.parameters
+  override fun engineInit(opmode: Int, key: Key, random: SecureRandom?) = c.init(opmode, inner(key))
+  override fun engineInit(opmode: Int, key: Key, params: AlgorithmParameterSpec?, random: SecureRandom?) {
+    if (opmode == Cipher.ENCRYPT_MODE && params != null) throw InvalidAlgorithmParameterException("Caller-provided IV not permitted")
+    c.init(opmode, inner(key), params)
+  }
+  override fun engineInit(opmode: Int, key: Key, params: AlgorithmParameters?, random: SecureRandom?) =
+    engineInit(opmode, key, params?.getParameterSpec(GCMParameterSpec::class.java) as AlgorithmParameterSpec?, random)
+  override fun engineUpdateAAD(src: ByteArray, offset: Int, len: Int) = c.updateAAD(src, offset, len)
+  override fun engineUpdate(input: ByteArray, offset: Int, len: Int): ByteArray? = c.update(input, offset, len)
+  override fun engineUpdate(input: ByteArray, offset: Int, len: Int, output: ByteArray, outOffset: Int) = c.update(input, offset, len, output, outOffset)
+  override fun engineDoFinal(input: ByteArray?, offset: Int, len: Int): ByteArray = if (input == null) c.doFinal() else c.doFinal(input, offset, len)
+  override fun engineDoFinal(input: ByteArray, offset: Int, len: Int, output: ByteArray, outOffset: Int) = c.doFinal(input, offset, len, output, outOffset)
+}
+
+private class KeystoreProvider : Provider("KeystoreDePrueba", "1", "AES/GCM con las reglas del Android Keystore") {
+  init {
+    put("Cipher.AES/GCM/NoPadding", KeystoreGcm::class.java.name)
+    put("Cipher.AES/GCM/NoPadding SupportedKeyClasses", KeystoreKey::class.java.name)
+  }
 }
 
 fun main() {
@@ -88,6 +139,25 @@ fun main() {
   // Texto vacío: abre a vacío (un aviso sin cuerpo es legítimo).
   val emptySealed = NotifyStoreSeal.seal(key, aad, ByteArray(0))
   check(NotifyStoreSeal.open(key, aad, emptySealed)?.size == 0) { "texto vacío: ida y vuelta" }
+
+  // 7. Las reglas del Android Keystore, con su control: un IV de fuera se rechaza.
+  Security.insertProviderAt(KeystoreProvider(), 1)
+  val phoneKey = KeystoreKey(newKey())
+  val rejected = try {
+    Cipher.getInstance("AES/GCM/NoPadding").init(Cipher.ENCRYPT_MODE, phoneKey, GCMParameterSpec(128, ByteArray(12) { 7 }))
+    false
+  } catch (e: InvalidAlgorithmParameterException) {
+    e.message == "Caller-provided IV not permitted"
+  }
+  check(rejected) { "el Keystore de prueba rechaza un IV de fuera" }
+  val phoneSealed = try {
+    NotifyStoreSeal.seal(phoneKey, aad, plain)
+  } catch (e: Exception) {
+    check(false) { "sellar con una clave del Android Keystore: ${e.message}" }
+    ""
+  }
+  check(NotifyStoreSeal.open(phoneKey, aad, phoneSealed)?.contentEquals(plain) == true) { "clave del Keystore: ida y vuelta" }
+  check(NotifyStoreSeal.seal(phoneKey, aad, plain) != phoneSealed) { "clave del Keystore: cada sellado, su IV" }
 
   if (failures > 0) {
     println("check-notify-store-seal: FAIL $failures de $checks")
