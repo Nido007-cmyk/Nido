@@ -1,4 +1,4 @@
-# v9-072726
+# v10-073353
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -190,23 +190,20 @@ adb exec-out screencap -p > captura.png
 FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-def dicta(frase,l='es',tope=70,espera=.8):
-    pestana('chat'); c=caja(); 
-    if c and c['t'] and not c['t'].startswith('Pregunta'): pulsa(*centro(c['b']),e=.4); sh('input','keycombination','113','29'); sh('input','keyevent','67'); 
-    if teclado(): sh('input','keyevent','111'); time.sleep(.8)
-    f=graba_voz(frase,l,'/tmp/d.wav')
-    if not toca('Dictar por voz',espera=espera): print(textos(hasta=1900)[-12:]); return None
-    T0=textos(hasta=1900)[-6:]; subprocess.run(['paplay','--device=voz',f]); t0=time.time(); r=''
-    while time.time()-t0<tope:
-        c=caja(); r=c['t'] if c else ''
-        if r and not r.startswith(('Pregunta','Escuch','Habla')): break
-        time.sleep(.7)
-    print(f'▶ [{l}] {frase}\n    voz {dura(f):.1f} s, texto a los {time.time()-t0:.1f} s: {r!r}   (mientras: {T0})'); return r
-print(subprocess.run('pactl list short source-outputs',shell=True,capture_output=True,text=True).stdout)
-dicta('Recuérdame llamar a mamá mañana a las cinco de la tarde'); foto()
-dicta('¿Qué hora es en Tokio?'); foto()
-dicta('Agrega leche, huevos y pan a la lista de compras'); foto()
+def graba(): 
+    r=sh('dumpsys','audio'); i=r.find('Recording activity'); return ' | '.join(x.strip() for x in r[i:i+900].splitlines()[:8])[:500]
+def fuentes(): return subprocess.run('pactl list short source-outputs; pactl list short sources | cut -c1-90',shell=True,capture_output=True,text=True).stdout
+pestana('chat')
+d=dump(); print([ (t['t'],t['b']) for t in d if 'ictar' in t['t'] or 'icr' in t['t'] or 'nviar' in t['t']][:6])
+f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav')
+print('toca:',toca('Dictar por voz',espera=.5))
+for i in range(4): print(i,textos(desde=0,hasta=1900)[:40]); time.sleep(.8)
+print('ANTES', graba()); print(fuentes())
+subprocess.run(['paplay','--device=voz',f])
+for i in range(12): print('+',i*2,textos(desde=0,hasta=1900)[-14:]); time.sleep(1.5)
+print('DESPUÉS', graba())
+print(sh('logcat','-d','-t','400')[-6000:])
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v9-072726')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v10-073353')" 2>&1 | tail -3
