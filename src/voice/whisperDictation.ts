@@ -89,15 +89,19 @@ const WHISPER_PHANTOMS: ReadonlySet<string> = new Set([
  * vienen (órdenes y preguntas), con sus tildes y sus números. Solo hay guía en
  * los tres idiomas de NIDO. Cuánto ayuda: scripts/dictation-bench.py, con sus
  * resultados en eval/dictation/results.json. Al cambiarla hay que repetirlo.
- *
- * Sin búsqueda ancha (beamSize): lo que gana y lo que cuesta sale en la misma
- * medición.
  */
 export const WHISPER_GUIDE: Record<"es" | "en" | "pt", string> = {
   es: "Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?",
   en: "Hello, NIDO. Remind me to pay the electric bill on Friday at 9. Let me know in an hour. Note: take the car to the shop. What is 15 times 4? Who was Frida Kahlo? How do I make rice?",
   pt: "Olá, NIDO. Me lembre de pagar a luz na sexta-feira às 9. Me avise em uma hora. Anote: levar o carro à oficina. Quanto é 15 vezes 4? Quem foi Frida Kahlo? Como se faz arroz?",
 };
+
+/**
+ * Candidatos que Whisper sigue a la vez antes de quedarse con una frase. En la
+ * misma medición, cinco quitan de una de cada cien palabras a tres de cada cien
+ * frente a quedarse siempre con la más probable, por un cuarto más de tiempo.
+ */
+export const WHISPER_BEAM = 5;
 
 const words = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
@@ -234,6 +238,7 @@ export async function transcribeWithWhisper(
         language: lang,
         translate: false,
         ...(lang === "auto" ? {} : { prompt: WHISPER_GUIDE[lang] }),
+        beamSize: WHISPER_BEAM,
         maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)),
       });
       const result = await finishOrStop(promise, stop, opts.signal);

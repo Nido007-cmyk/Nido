@@ -31,6 +31,7 @@ import {
   whisperAsset,
   whisperFitsNow,
   whisperLanguageFor,
+  WHISPER_BEAM,
   WHISPER_MAX_TRANSCRIBE_MS,
   type WhisperRuntime,
 } from "./whisperDictation";
@@ -133,8 +134,7 @@ describe("0.1.125 — transcribeWithWhisper", () => {
       "Recuérdame comprar pan",
     );
     expect(trust.checked).toEqual(["whisper-base"]);
-    expect(r.calls[0].opts).toMatchObject({ language: "es", translate: false, prompt: WHISPER_GUIDE.es });
-    expect(r.calls[0].opts).not.toHaveProperty("beamSize");
+    expect(r.calls[0].opts).toMatchObject({ language: "es", translate: false, prompt: WHISPER_GUIDE.es, beamSize: WHISPER_BEAM });
     // whisper.cpp recibe una ruta del sistema de ficheros, sin «file://».
     expect(r.calls[0].path).toBe("/cache/d.wav");
     expect(r.released()).toBe(1);
