@@ -2424,8 +2424,12 @@
   "exactAlarm": {
     "title": "Lembretes na hora exata",
     "ok": "Os lembretes chegam na hora exata.",
-    "off": "O Android pode atrasar seus lembretes alguns minutos quando o telefone está em repouso. Para chegarem na hora exata, permita “Alarmes e lembretes” para o NIDO.",
-    "allow": "Permitir alarmes exatos"
+    "off": "O Android pode atrasar seus lembretes em até uma hora para poupar bateria. Para que cheguem na hora, permita “Alarmes e lembretes” para o NIDO.",
+    "allow": "Permitir alarmes exatos",
+    "offerTitle": "Tocar na hora exata?",
+    "offerBody": "O Android pode atrasar os avisos em até uma hora para poupar bateria. Se você permitir “Alarmes e lembretes” para o NIDO, este e os outros vão tocar na hora.",
+    "offerAllow": "Permitir",
+    "offerLater": "Agora não"
   },
   "dailySummary": {
     "title": "Resumo diário",

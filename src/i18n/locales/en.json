@@ -2424,8 +2424,12 @@
   "exactAlarm": {
     "title": "Reminders on time",
     "ok": "Reminders arrive at the exact time.",
-    "off": "Android may delay your reminders by a few minutes while the phone is idle. To get them at the exact time, allow “Alarms & reminders” for NIDO.",
-    "allow": "Allow exact alarms"
+    "off": "Android can delay your reminders by up to an hour to save battery. To get them on time, allow “Alarms & reminders” for NIDO.",
+    "allow": "Allow exact alarms",
+    "offerTitle": "Ring at the exact time?",
+    "offerBody": "Android can delay notifications by up to an hour to save battery. If you allow “Alarms & reminders” for NIDO, this one and the rest will ring on time.",
+    "offerAllow": "Allow",
+    "offerLater": "Not now"
   },
   "dailySummary": {
     "title": "Daily summary",

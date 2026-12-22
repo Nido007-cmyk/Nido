@@ -196,7 +196,9 @@ export async function scheduleReminderNotification(
   reminderId: string,
   text: string,
   at: Date,
-  repeat?: "day" | "week" | "month" | "year" | null
+  repeat?: "day" | "week" | "month" | "year" | null,
+  /** `restoring`: no lo acaba de pedir la persona (arranque, respaldo): se programa sin ofrecer nada. */
+  { restoring = false }: { restoring?: boolean } = {}
 ): Promise<boolean> {
   // S11: una fecha inválida no se rechaza sola en ninguna comparación
   // (NaN < x es falso): sin esta puerta, el aviso se «programaba» con
@@ -235,9 +237,21 @@ export async function scheduleReminderNotification(
       });
       return true;
     })();
-    return await withTimeout(scheduled, SCHEDULE_TIMEOUT_MS, false);
+    const ok = await withTimeout(scheduled, SCHEDULE_TIMEOUT_MS, false);
+    if (ok && !restoring) void offerOnTime();
+    return ok;
   } catch {
     return false;
+  }
+}
+
+/** Ofrece una vez que suene a su hora. El recordatorio ya está puesto: un fallo aquí no lo toca. */
+async function offerOnTime(): Promise<void> {
+  try {
+    const { offerExactAlarms } = await import("./exactAlarms");
+    await offerExactAlarms();
+  } catch (e) {
+    console.warn(`[notify] no se pudieron ofrecer las alarmas exactas: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
