@@ -1,4 +1,4 @@
-# m3-063131
+# m4-063230
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -146,13 +146,14 @@ def vuelve():
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-subprocess.run(['adb','emu','geo','fix','-110.9747','32.2226']); vuelve(); pestana('chat')
-toca('Historial de chats y atajos',espera=3); toca('Mapa y brújula',espera=7); foto()
-print('\n'.join(textos(hasta=1900,ancho=140)[:16]))
-toca('Hospital',espera=5); foto(); print('--- hospital:'); print('\n'.join(textos(hasta=1900,ancho=200)[:30]))
-B=[x for x in dump() if x['c'] and re.search(r'\d (km|m|mi)\b',x['t'])]; print('se tocan:',[x['t'][:80] for x in B][:6])
-if B: pulsa(*centro(B[0]['b']),e=8); foto(); print('--- ruta:'); print('\n'.join(textos(hasta=1900,ancho=220)[:34]))
+print([x['t'][:40] for x in dump() if x['c'] and x['t']][:40])
+for b in ('Empezar','Iniciar ruta','Iniciar','Ir','Guiarme','Guíame'):
+    if busca(b,parte=True): toca(b,parte=True,espera=5); print('tocado',b); break
+foto(); print('\n'.join(textos(hasta=1900,ancho=220)[:24]))
+for i in range(4):
+    subprocess.run(['adb','emu','geo','fix',str(-110.9747+0.0008*(i+1)),'32.2226']); time.sleep(3)
+foto(); print('---',textos(hasta=1900,ancho=220)[:14]); atras(2); foto(); print('--- atrás:',textos(hasta=1900,ancho=160)[:8])
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 240 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('m3-063131')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 240 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('m4-063230')" 2>&1 | tail -3
