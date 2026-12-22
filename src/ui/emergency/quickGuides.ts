@@ -27,10 +27,10 @@ export interface QuickGuide {
 }
 
 export const QUICK_GUIDES: readonly QuickGuide[] = [
-  { key: "cpr", icon: "activity", urgent: true, guideKey: "esencial-rcp-adultos" },
-  { key: "bleeding", icon: "warning", urgent: true, guideKey: "esencial-hemorragias-graves" },
-  { key: "choking", icon: "warning", urgent: true, guideKey: "esencial-atragantamiento" },
-  { key: "burns", icon: "warning", urgent: true, guideKey: "esencial-quemaduras" },
-  { key: "earthquake", icon: "compass", urgent: false },
-  { key: "hurricane", icon: "compass", urgent: false },
+  { key: "cpr", icon: "heart-pulse", urgent: true, guideKey: "esencial-rcp-adultos" },
+  { key: "bleeding", icon: "drop", urgent: true, guideKey: "esencial-hemorragias-graves" },
+  { key: "choking", icon: "choking", urgent: true, guideKey: "esencial-atragantamiento" },
+  { key: "burns", icon: "flame", urgent: true, guideKey: "esencial-quemaduras" },
+  { key: "earthquake", icon: "earthquake", urgent: false },
+  { key: "hurricane", icon: "hurricane", urgent: false },
 ];

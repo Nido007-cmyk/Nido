@@ -192,11 +192,10 @@ describe("NidoScreen · red de montaje (m-95)", () => {
     expect(screen.getByText("nido.noContactsBody")).toBeTruthy();
   });
 
-  it("el botón de cierre invoca onClose", async () => {
-    const onClose = jest.fn();
-    await render(<NidoScreen onClose={onClose} />);
-    await fireEvent.press(screen.getByLabelText("common.done"));
-    expect(onClose).toHaveBeenCalledTimes(1);
+  it("es una pestaña: sin botón de cierre junto a la barra que ya lleva a las demás", async () => {
+    await render(<NidoScreen onClose={() => {}} />);
+    expect(await screen.findByText("nido.noContactsTitle")).toBeTruthy();
+    expect(screen.queryByLabelText("common.done")).toBeNull();
   });
 
   it("con un contacto en el store, la lista lo pinta", async () => {

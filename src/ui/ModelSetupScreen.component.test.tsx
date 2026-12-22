@@ -193,7 +193,7 @@ jest.mock("./components/PrivateTextInput", () => {
 
 async function renderModelsSection() {
   const { ModelSetupScreen } = require("./ModelSetupScreen");
-  await render(<ModelSetupScreen mode="optional" onClose={() => {}} />);
+  await render(<ModelSetupScreen mode="optional" />);
   // La sección de modelos nace cerrada (acordeón real): se abre
   // tocando su cabecera, como hace la persona en la app.
   await fireEvent.press(screen.getByLabelText("modelSetupScreen.sections.models"));
