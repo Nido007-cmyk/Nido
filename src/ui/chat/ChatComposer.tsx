@@ -70,6 +70,9 @@ export interface ChatComposerContext {
   handsFreeState: HandsFreeState;
   startHandsFree: () => void;
   endHandsFree: () => void;
+  /** Un aviso breve en la pantalla de chat. */
+  showNotice: (text: string) => void;
+  openVoiceSettings: () => void;
 }
 
 const HANDS_FREE_ICON: Record<Exclude<HandsFreeState, "idle">, IconName> = {
@@ -108,6 +111,8 @@ export function renderChatComposer(ctx: ChatComposerContext) {
     deepResearchEnabled,
     toggleDeepResearch,
     pickPhoto,
+    showNotice,
+    openVoiceSettings,
     dictating,
     voiceInputEnabled,
     voiceAvailable,
@@ -295,6 +300,8 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           <VoiceInputButton
             disabled={!ready || generating || handsFreeState !== "idle"}
             onBusyChange={setDictating}
+            onNotice={showNotice}
+            onOpenVoiceSettings={openVoiceSettings}
             onTranscript={(text) => {
               // 0.1.38: el micrófono del chat es entrada de órdenes (dictado).
               const prev = inputValueRef.current;
