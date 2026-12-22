@@ -1,4 +1,4 @@
-# v18-075720
+# v19-075835
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -191,10 +191,17 @@ FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-pestana('ajustes'); print(textos(desde=0,hasta=1900)[:30])
-c=caja(); print('buscador',c and c['t']); escribe('capturas'); time.sleep(1.5); sh('input','keyevent','111'); time.sleep(1); print(textos(desde=0,hasta=1900)[:20])
-N=[(x['t'],x['b'],x['cls'],x['ck']) for x in dump() if 'aptura' in x['t'] or x['cls']=='Switch']; print(N)
+sh('input','tap','1091','1288'); time.sleep(2); print(textos(desde=0,hasta=1900)[:14])
+for k in('Permitir','PERMITIR','Encender','Activar','Confirmar','CONFIRMAR','Sí, permitir','Permitir capturas'):
+    if busca(k) and k!='Permitir capturas de pantalla': toca(k,calla=True); break
+print([(x['t'],x['ck']) for x in dump() if x['cls']=='Switch'])
+R('adb root'); time.sleep(3); R('adb wait-for-device')
+pestana('chat'); N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']) if N else (158,1670); foto('a')
+R('adb logcat -c'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.2); foto('b'); time.sleep(2); foto('c')
+print(sh('ls','-la','/data/data/team.nido.app/cache/').strip()[-300:]); time.sleep(3); foto('d')
+print(textos(desde=0,hasta=1900)[:14])
+pid=sh('pidof','team.nido.app').strip(); print('pid',pid); print(R(f"adb logcat -d -v time | grep -E '{pid}|peech|ecogni' | grep -vE 'EGL_emul|oneway' | tail -40 | cut -c1-230"))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 90 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v18-075720')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v19-075835')" 2>&1 | tail -3
