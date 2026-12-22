@@ -1,4 +1,4 @@
-# v25-081258
+# v26-082128
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -210,35 +210,25 @@ FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-sh('sync'); print(R('adb emu kill',20)[:100]); time.sleep(8)
-print(R("sudo pkill -9 strace; sudo pkill -9 -f '/emulator/'; sudo pkill -9 qemu-system; sleep 2; pgrep -af 'qemu|emulator' | cut -c1-120"))
-R('rm -rf ~/.android/avd/tablet.avd/*.lock'); print(R('pgrep -af Xvfb') or 'sin pantalla'); 
-if not R('pgrep Xvfb'): subprocess.Popen(['Xvfb',':7','-screen','0','1280x2000x24'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); time.sleep(2)
-env=dict(os.environ,DISPLAY=':7',PULSE_SERVER='unix:/run/user/1001/pulse/native',ANDROID_AVD_HOME=os.path.expanduser('~/.android/avd'),XDG_RUNTIME_DIR='/run/user/1001')
-log=open('/tmp/emu7.log','w')
-subprocess.Popen([os.environ['ANDROID_HOME']+'/emulator/emulator','-avd','tablet','-audio','pa','-allow-host-audio','-no-boot-anim','-gpu','swiftshader_indirect','-no-snapshot','-camera-back','none','-camera-front','none','-no-metrics','-feature','-VirtioSndCard'],stdout=log,stderr=log,env=env,start_new_session=True)
-print(R("timeout 240 adb wait-for-device shell 'while [ \"$(getprop sys.boot_completed)\" != 1 ]; do sleep 2; done; echo arrancada'",260))
-print(R('grep -iE "audio driver|error|fatal|xcb|audio" /tmp/emu7.log | head; tail -3 /tmp/emu7.log; pgrep -af qemu-system | cut -c1-150; pactl list short clients; pactl list short sink-inputs; pactl list short source-outputs'))
-time.sleep(15); sh('settings','put','global','window_animation_scale','0'); sh('settings','put','global','transition_animation_scale','0'); sh('settings','put','global','animator_duration_scale','0')
-sh('monkey','-p','team.nido.app','-c','android.intent.category.LAUNCHER','1'); time.sleep(25); print(textos(desde=0,hasta=1900)[:20])
-toca('Continuar sin puerta',calla=True,espera=10); R('adb root'); time.sleep(3); R('adb wait-for-device'); print('micro',R('adb emu avd hostmicon'))
-if busca('Prueba preguntar'): toca('Descartar',calla=True)
-f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav')
-def prueba(como):
-    N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']) if N else (158,1670); R('adb logcat -c')
-    sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.2)
-    if como=='pulse': subprocess.run(['paplay','--device=voz',f])
-    else: al_micro(f)
-    time.sleep(.3); R("adb shell 'cp /data/data/team.nido.app/cache/dictation-*.wav /sdcard/copia.wav'"); R('rm -f /tmp/copia.wav; adb pull /sdcard/copia.wav /tmp/copia.wav'); sh('input','tap',str(b[0]),str(b[1])); t0=time.time(); r=''
-    R('ffmpeg -y -v error -f s16le -ar 16000 -ac 1 -i /tmp/copia.wav /tmp/copia2.wav'); print(como,'lo grabado', volumen('/tmp/copia2.wav'), dura('/tmp/copia2.wav'), transcribe('/tmp/copia2.wav'))
-    while time.time()-t0<60:
-        c=caja(); r=c['t'] if c else ''
-        if r and not r.startswith(('Pregunta','Ask','Pergunte')): break
-        time.sleep(.4)
-    print('NIDO escribió a los',round(time.time()-t0,1),repr(r))
-prueba('pulse'); foto('a'); prueba('grpc')
-print(R("adb logcat -d -v time | grep -iE 'ranchu|goldfish|audio_hw' | tail -5 | cut -c1-200"))
+import base64
+R('adb root'); time.sleep(2); R('adb wait-for-device'); pestana('chat'); foto('0')
+for k in('Descartar','Cerrar','CERRAR','Entendido'): 
+    if busca(k): toca(k,calla=True); break
+f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav'); R('ffmpeg -y -v error -i /tmp/d.wav -af volume=-9dB /tmp/d2.wav')
+N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']) if N else (158,1670); print(b,len(N)); R('adb logcat -c')
+sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.2); foto('grabando'); subprocess.run(['paplay','--device=voz','/tmp/d2.wav']); time.sleep(.3)
+R("adb shell 'cp /data/data/team.nido.app/cache/dictation-*.wav /sdcard/copia.wav'"); R('rm -f /tmp/copia.wav; adb pull /sdcard/copia.wav /tmp/copia.wav'); sh('input','tap',str(b[0]),str(b[1])); t0=time.time(); r=''
+R('ffmpeg -y -v error -f s16le -ar 16000 -ac 1 -i /tmp/copia.wav /tmp/copia2.wav')
+print(R('ffmpeg -hide_banner -i /tmp/copia2.wav -af "asetnsamples=8000,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level" -f null - 2>&1 | grep RMS_level= | cut -d= -f2 | tr "\n" " "'))
+print('oído', repr(transcribe('/tmp/copia2.wav'))); R('ffmpeg -y -v error -i /tmp/copia2.wav -c:a libopus -b:a 16k /tmp/copia.ogg'); print('B64', base64.b64encode(open('/tmp/copia.ogg','rb').read()).decode())
+time.sleep(3); foto('tras parar')
+while time.time()-t0<70:
+    c=caja(); r=c['t'] if c else ''
+    if r and not r.startswith(('Pregunta','Ask','Pergunte')): break
+    time.sleep(.4)
+print('NIDO escribió a los',round(time.time()-t0,1),repr(r)); foto('fin')
+print(R("adb logcat -d -v time | grep -iE 'ranchu|goldfish|whisper|ReactNativeJS' | tail -8 | cut -c1-200"))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v25-081258')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 180 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v26-082128')" 2>&1 | tail -3
