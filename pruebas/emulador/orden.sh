@@ -1,4 +1,4 @@
-# m2-062557
+# m3-062959
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -146,17 +146,13 @@ def vuelve():
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(sh('content','query','--uri','content://com.android.calendar/calendars','--projection','_id:account_name:calendar_displayName:visible:deleted')[:600]); print(sh('content','query','--uri','content://com.android.calendar/events','--projection','_id:calendar_id:title:dtstart')[:600])
-subprocess.run(['adb','emu','geo','fix','-110.9747','32.2226']); vuelve()
-if not busca('Descargar (254 MiB): Mapa de Tucson'): atras(1); vuelve(); pestana('chat'); toca('Historial de chats y atajos',espera=3); toca('Mapa y brújula',espera=5)
-desliza(400,1500); toca('Descargar (254 MiB): Mapa de Tucson',espera=4); foto(); print(textos(hasta=1900,ancho=260)[:14])
-t0=time.time()
-while time.time()-t0<420:
-    subprocess.run(['adb','emu','geo','fix','-110.9747','32.2226']); T=textos(hasta=1900,ancho=200)
-    if T and not any(k in ' '.join(T) for k in ('Descargando','Comprobando','Instalando','%')): break
-    time.sleep(8)
-print('mapa listo en',round(time.time()-t0),'s'); foto(); print('\n'.join(T[:40]))
+subprocess.run(['adb','emu','geo','fix','-110.9747','32.2226']); vuelve(); foto()
+toca('Hospital',espera=4); foto(); print('--- hospital:'); print('\n'.join(textos(hasta=1900,ancho=200)[:26]))
+B=[x for x in dump() if x['c'] and re.search(r'(?i)hospital|center|medical|km|mi,',x['t']) and x['b'][1]>330]; print('se tocan:',[x['t'][:60] for x in B][:6])
+if B: pulsa(*centro(B[0]['b']),e=6); foto(); print('--- ruta:'); print('\n'.join(textos(hasta=1900,ancho=220)[:30]))
+for b in ('En coche','Coche','Conduciendo','Empezar','Iniciar','Ir'):
+    if busca(b): print('hay',b)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 520 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('m2-062557')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 240 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('m3-062959')" 2>&1 | tail -3
