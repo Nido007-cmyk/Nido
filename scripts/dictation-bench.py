@@ -4,7 +4,7 @@
 # See LICENSE file for details.
 """Cuántas palabras escribe mal el dictado.
 
-    python3 scripts/dictation-bench.py [--out eval/dictation/results.json]
+    python3 scripts/dictation-bench.py [--langs es,en,pt] [--out eval/dictation/results.json]
 
 Necesita Linux con git, cmake, un compilador, curl, ffmpeg, pip e internet. Todo
 lo que baja va fijado. Mide con dos juegos de grabaciones por idioma:
@@ -14,13 +14,14 @@ lo que baja va fijado. Mide con dos juegos de grabaciones por idioma:
   sintéticas libres (Piper) y el ruido de un cuarto. La guía existe para estas.
 
 La frase guía sale de src/voice/whisperDictation.ts y las opciones son las que
-la app deja por defecto en whisper.rn: voraz, cinco candidatos solo si el primer
-intento falla, y con marcas de tiempo.
+la app deja por defecto en whisper.rn: cinco candidatos solo si el primer intento
+falla, y con marcas de tiempo. Cada modelo se mide voraz y con búsqueda ancha.
 
 El error es el de palabras (WER): cambios, faltas y sobras, sin mayúsculas ni
 puntuación. «Cinco» y «5» son lo mismo («same», en phrases.json). De FLEURS se
 saltan las frases con cifras y las de más de 14 segundos. Los tiempos son de la
-máquina que lo corre, no de un teléfono.
+máquina que lo corre, no de un teléfono. Con un idioma solo, los otros que ya
+haya en el fichero se conservan si se midieron con lo mismo.
 """
 import argparse, hashlib, json, os, re, subprocess, sys, time, unicodedata, wave
 
@@ -53,8 +54,8 @@ VOICES = {
         "pt_BR-jeff-medium": "82ddcdb01a0342f078bd89ce2815eda27185818d15e15f06fb9a72ac3bce94e1",
     },
 }
-# (nombre, modelo, con guía)
-RUNS = [("base, sin guía", "base", False), ("base", "base", True), ("small-q5_1", "small-q5_1", True)]
+# modelo, con guía, ancho de la búsqueda (1: voraz)
+RUNS = [("base", False, 1), ("base", True, 1), ("base", True, 5), ("small-q5_1", True, 1), ("small-q5_1", True, 5)]
 PHRASES = json.load(open(f"{ROOT}/eval/dictation/phrases.json", encoding="utf8"))
 
 
@@ -134,6 +135,7 @@ def to_nido(lang, w):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default=f"{ROOT}/eval/dictation/results.json")
+    p.add_argument("--langs", default=",".join(SETS))
     p.add_argument("--work", default="/tmp/nido-dictation-bench")
     a = p.parse_args()
     w = a.work
@@ -143,21 +145,25 @@ def main():
     for f, sha in MODELS.values():
         fetch(f"{HF}/ggerganov/whisper.cpp/resolve/{MODEL_REV}/{f}", f"{w}/{f}", sha)
     guide = guides()
-    result = {"whisperCpp": WHISPER_CPP, "modelRevision": MODEL_REV, "fleurs": FLEURS, "voices": VOICES_REV, "guide": guide, "results": []}
-    for lang in SETS:
+    result = {"whisperCpp": WHISPER_CPP, "modelRevision": MODEL_REV, "fleurs": FLEURS, "voices": VOICES_REV, "guide": guide}
+    langs = a.langs.split(",")
+    before = json.load(open(a.out, encoding="utf8")) if os.path.exists(a.out) else {}
+    same = all(before.get(k) == v for k, v in result.items())
+    result["results"] = [r for r in before["results"] if r["lang"] not in langs] if same else []
+    for lang in langs:
         for kind, recordings in (("personas", people(lang, w)), ("frases a NIDO", to_nido(lang, w))):
             files = [f for f, _ in recordings]
-            for label, model, guided in RUNS:
+            for model, guided, beam in RUNS:
                 t = time.time()
-                cmd = [f"{w}/cpp/build/bin/whisper-cli", "-m", f"{w}/{MODELS[model][0]}", "-l", lang, "-np", "-otxt", "-t", "4", "-bs", "1", "-bo", "5", "-nfa"]
+                cmd = [f"{w}/cpp/build/bin/whisper-cli", "-m", f"{w}/{MODELS[model][0]}", "-l", lang, "-np", "-otxt", "-t", "4", "-bs", str(beam), "-bo", "5", "-nfa"]
                 subprocess.run(cmd + (["--prompt", guide[lang]] if guided else []) + files, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 secs = (time.time() - t) / len(files)
                 rows = [{"file": os.path.basename(f), "said": said, "heard": " ".join(open(f + ".txt", encoding="utf8").read().split())} for f, said in recordings]
                 pairs = [(words(r["said"], lang), words(r["heard"], lang)) for r in rows]
                 total = sum(len(s) for s, _ in pairs)
-                r = {"lang": lang, "set": kind, "run": label, "wer": round(100 * sum(distance(s, h) for s, h in pairs) / total, 1), "words": total, "recordings": len(rows), "exact": sum(s == h for s, h in pairs), "secondsEach": round(secs, 1), "rows": rows}
+                r = {"lang": lang, "set": kind, "model": model, "guide": guided, "beam": beam, "wer": round(100 * sum(distance(s, h) for s, h in pairs) / total, 1), "words": total, "recordings": len(rows), "exact": sum(s == h for s, h in pairs), "secondsEach": round(secs, 1), "rows": rows}
                 result["results"].append(r)
-                print(f"{lang} {kind}, {label}: {r['wer']} % de {total} palabras; {r['exact']} de {len(rows)} sin un error; {secs:.1f} s cada una", flush=True)
+                print(f"{lang} {kind}, {model}, {'con' if guided else 'sin'} guía, ancho {beam}: {r['wer']} % de {total} palabras; {r['exact']} de {len(rows)} sin un error; {secs:.1f} s cada una", flush=True)
                 os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
                 with open(a.out, "w", encoding="utf8") as o:
                     json.dump(result, o, ensure_ascii=False, indent=1)
