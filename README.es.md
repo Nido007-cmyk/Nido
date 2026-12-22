@@ -80,10 +80,12 @@ ayudar a que siga.
 - **Actúa cuando se lo pides**: recordatorios (una vez, o cada día, semana,
   mes o año, con «posponer» y «hecho» en el aviso), cuentas atrás, notas,
   listas, eventos de calendario y abrir enlaces. NIDO pide tu confirmación
-  antes de mandar, guardar o borrar algo fuera de la app. También abre tus
-  aplicaciones, pone una alarma en el reloj del teléfono y maneja la
-  linterna, el volumen y la música en cuanto se lo pides, y eso se puede
-  apagar (0.1.157). El texto que pegas o compartes desde otra app nunca se
+  antes de mandar, guardar o borrar algo fuera de la app. En cuanto se
+  lo pides también abre una aplicación instalada, la cámara, las alarmas del
+  reloj o una pantalla de Ajustes, pone una alarma en el reloj y maneja la
+  linterna, el volumen y la música; eso se puede apagar. Y te dice la batería,
+  el espacio libre y el modelo del teléfono, que no cambia nada y funciona
+  siempre (0.1.157). El texto que pegas o compartes desde otra app nunca se
   toma como una orden, y si un mensaje trae más de una petición, NIDO muestra
   la orden como un botón y espera a que lo toques.
 - **Contesta al momento lo de todos los días**, sin el modelo de lenguaje, en

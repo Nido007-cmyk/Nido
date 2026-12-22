@@ -1762,7 +1762,7 @@
       },
       "phone_controls": {
         "label": "Mandar en el teléfono",
-        "description": "Abre aplicaciones y pantallas de Ajustes, pone alarmas en el reloj, enciende la linterna y maneja el volumen y la música, cuando se lo dices con todas las letras. El modelo no puede hacerlo por su cuenta."
+        "description": "Abre una aplicación instalada, la cámara, las alarmas del reloj o una pantalla de Ajustes, pone una alarma en el reloj y maneja la linterna, el volumen y la música, cuando se lo dices con todas las letras. El modelo no puede hacerlo por su cuenta. Con esto apagado, NIDO aún te dice la batería, el espacio libre y el modelo del teléfono."
       },
       "send_sms": {
         "label": "Preparar un SMS",
