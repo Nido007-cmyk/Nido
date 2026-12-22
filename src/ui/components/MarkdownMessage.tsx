@@ -29,7 +29,7 @@ interface Props {
    * T-17 (0.1.99): los tramos del texto que son CITA literal (la
    * guía tal cual, o la frase que el juez sustituyó por la fuente),
    * calculados por provenance.verbatimSpans contra el texto
-   * guardado. Un tramo se pinta con comilla de apertura y fondo
+   * guardado. Un tramo se pinta entre comillas y con fondo
    * sutil del color de su fuente. Sin la prop, el render es el de
    * siempre, byte a byte. Un tramo que no se encuentra tal cual en
    * la línea que se pinta no se marca: sin marca, nunca marca falsa.
@@ -281,6 +281,7 @@ const MarkdownLine = React.memo(function MarkdownLine({
         <Text key={`v${i}`} style={{ backgroundColor }}>
           <Text style={[typography.ui.bodyLg, { color: colors.text.primary }]}>«</Text>
           {renderInlineParts(seg.text, `v${i}-`)}
+          <Text style={[typography.ui.bodyLg, { color: colors.text.primary }]}>»</Text>
         </Text>,
       );
     });
