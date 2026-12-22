@@ -1,4 +1,4 @@
-# c1-053233
+# c2-053333
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -118,11 +118,12 @@ def sube(orden):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-sh('settings','put','global','transition_animation_scale','0'); sh('settings','put','global','animator_duration_scale','0'); sh('settings','put','global','window_animation_scale','0')
-toca('Empezar a chatear',espera=5); foto(); print('\n'.join(textos(hasta=1900,ancho=200)))
-sh('input','keyevent','3'); time.sleep(2); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4); print('--- tras salir y volver:', textos(hasta=1900)[:5])
-sh('am','force-stop','team.nido.app'); time.sleep(1); print(sh('am','start','-W','-n','team.nido.app/.MainActivity').split('\n')[4:6]); time.sleep(6); foto(); print('--- tras cerrarla del todo:', textos(hasta=1900)[:6])
+toca('Siguiente',espera=2); foto(); print(textos(hasta=1900)); toca('Siguiente',espera=2) ; foto(); T=textos(hasta=1900); print(T)
+for b in ('Empezar','Entendido','Listo','Comenzar','Hecho'):
+    if busca(b): toca(b,espera=3); break
+foto(); print('---',textos(hasta=1900))
+toca('¿Primera vez?',parte=True,espera=3); foto(); print('--- guía:'); print('\n'.join(textos(hasta=1900,ancho=160)))
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c1-053233')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c2-053333')" 2>&1 | tail -3
