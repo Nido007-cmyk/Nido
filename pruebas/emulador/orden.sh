@@ -1,4 +1,4 @@
-# hoy3-124546
+# usb3-124719
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,18 +158,15 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-sh('pm','grant','team.nido.app','android.permission.POST_NOTIFICATIONS'); toca('Allow',calla=True)
-toca('Empezar',calla=True); time.sleep(3)
-for b in ('Saltar','Omitir'):
-    if toca(b,calla=True): break
-time.sleep(2)
-def ve(): return ' '.join(textos(desde=0,hasta=1920,ancho=200))
-print(sh('am','start','-a','android.intent.action.SEND','-t','text/plain','--es','android.intent.extra.TEXT','TEXTOCOMPARTIDO','-n','team.nido.app/.MainActivity')[-200:]); time.sleep(8); toca('Continuar sin puerta',calla=True); time.sleep(5)
-print('1 compartido en pantalla:','TEXTOCOMPARTIDO' in ve(),'| caja:',caja())
-sh('input','keyevent','KEYCODE_HOME'); time.sleep(4); sh('am','kill','team.nido.app'); time.sleep(2); print('proceso tras matar:',repr(sh('pidof','team.nido.app')))
-sh('input','keyevent','KEYCODE_APP_SWITCH'); time.sleep(4); print('recientes:',ve()[:120]); pulsa(600,900,12); toca('Continuar sin puerta',calla=True); time.sleep(6)
-v=ve(); print('2 desde Recientes, ¿vuelve a entrar?:','TEXTOCOMPARTIDO' in v,'|',v[:260])
+import os,glob
+R='/tmp/nidorepo'
+subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
+node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
+sh('svc','wifi','disable'); sh('svc','data','disable'); sh('cmd','connectivity','airplane-mode','enable')
+t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],stdout=log,stderr=subprocess.STDOUT)
+while p.poll() is None and time.time()-t0<420: time.sleep(4)
+print('SALIDA',p.poll(),f'{time.time()-t0:.0f} s, sin tocar la tablet'); p.kill(); print(open('/tmp/usb.log').read()[-700:]); print('PANTALLA',textos(desde=0,hasta=1920,ancho=70)[:6])
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 170 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('hoy3-124546')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 440 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('usb3-124719')" 2>&1 | tail -3
