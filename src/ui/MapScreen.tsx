@@ -34,10 +34,12 @@ import { cardinalOf } from "../maps/heading";
 import { roundedAccuracyM, type GeoStatus } from "../maps/geoStatus";
 import { TileMapView } from "./maps/TileMapView";
 import { CompassRose } from "./maps/CompassRose";
-import { GuideCard, LegendCard, PlacesCard, SearchCard, placeTitle, spokenDistance, stepText } from "./maps/PlacesPanel";
+import { NavigationView } from "./maps/NavigationView";
+import { cameraHeading, splitRouteAt } from "../maps/navMath";
+import { LegendCard, PlacesCard, SearchCard, placeTitle, spokenDistance, stepText } from "./maps/PlacesPanel";
 import { streetIndex } from "../maps/search";
 import { useGuideAwake } from "./maps/useGuideAwake";
-import { useNavigation } from "./maps/useNavigation";
+import { fixIsStale, useNavigation } from "./maps/useNavigation";
 import type { TravelMode } from "../maps/routing";
 import { speakAloud, stopSpeaking } from "../voice/tts";
 import { arrived, builderVersionOf, distanceM, type Place } from "../maps/places";
@@ -109,7 +111,6 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const [voiceGuide, setVoiceGuide] = useState(false);
   const voiceRef = useRef(voiceGuide);
   voiceRef.current = voiceGuide;
-  const scrollRef = useRef<ScrollView | null>(null);
   const { height: windowHeight } = useWindowDimensions();
   // El mapa ocupa algo más de la mitad de la pantalla (antes 340 fijos).
   const mapHeight = Math.max(340, Math.round(windowHeight * 0.55));
@@ -387,6 +388,29 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
   const reached = !!(target && fix && arrived(distanceM(fix.latitude, fix.longitude, target.lat, target.lon), fix.accuracyM ?? null));
   useGuideAwake(target !== null && !reached, fix);
   useEffect(() => () => stopSpeaking(), []);
+  // La navegación: la cámara sigue a la persona hasta que arrastra el mapa.
+  // De fábrica el norte queda arriba (los nombres de las calles van dibujados
+  // en el mapa y girados se leerían al revés); girar es una elección.
+  const [following, setFollowing] = useState(true);
+  const [headingUp, setHeadingUp] = useState(false);
+  useEffect(() => {
+    if (target) setFollowing(true);
+  }, [target]);
+  const camera = useRef<number | null>(null);
+  camera.current = headingUp ? cameraHeading(camera.current, headingDeg, travelMode, fix?.speedMps) : null;
+  const canFollow = target !== null && following && fix !== null && !outside && !fixIsStale(navFix);
+  const rotateDeg = canFollow ? camera.current : null;
+  const follow = useMemo(() => (canFollow ? { rotateDeg } : null), [canFollow, rotateDeg]);
+  // El corte entre lo andado y lo que falta avanza de cinco en cinco metros:
+  // no se repinta la ruta entera con cada posición.
+  const alongStep = nav.progress ? Math.floor(nav.progress.along / 5) * 5 : 0;
+  const routePoints = nav.route?.points ?? null;
+  const parts = useMemo(() => (routePoints ? splitRouteAt(routePoints, alongStep) : null), [routePoints, alongStep]);
+  const breakFollow = useCallback(() => setFollowing(false), []);
+  // Los créditos viven en la pantalla del mapa, fuera de la navegación.
+  const openCredits = useCallback(() => {
+    Alert.alert(t("mapScreen.credits.title"), t("mapScreen.credits.body"));
+  }, [t]);
   const compassUnsure = heading && (heading.accuracy === "unreliable" || heading.accuracy === "low");
 
   const statusAction = (() => {
@@ -420,7 +444,64 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
 
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.body}>
+      {target && pack ? (
+        <NavigationView
+          target={target}
+          fix={navFix}
+          headingDeg={headingDeg}
+          lang={lang}
+          nav={nav}
+          mode={travelMode}
+          onMode={(m) => {
+            impact(ImpactFeedbackStyle.Light);
+            setTravelMode(m);
+          }}
+          voice={voiceGuide}
+          onVoice={(on) => {
+            impact(ImpactFeedbackStyle.Light);
+            setVoiceGuide(on);
+            if (!on) stopSpeaking();
+          }}
+          onStop={() => {
+            impact(ImpactFeedbackStyle.Light);
+            setTarget(null);
+            stopSpeaking();
+          }}
+          following={following}
+          onResume={() => {
+            impact(ImpactFeedbackStyle.Light);
+            setFollowing(true);
+          }}
+          headingUp={headingUp}
+          onHeadingUp={
+            geo.hasCompass
+              ? (on) => {
+                  impact(ImpactFeedbackStyle.Light);
+                  setHeadingUp(on);
+                  if (on) setFollowing(true);
+                }
+              : undefined
+          }
+          mapTurnedDeg={rotateDeg}
+        >
+          <TileMapView
+            pack={pack}
+            fix={fix}
+            headingDeg={headingDeg}
+            recenterSignal={0}
+            attribution={t("mapScreen.attribution")}
+            onOpenCredits={openCredits}
+            target={target}
+            focusSignal={focus}
+            route={parts?.left ?? null}
+            routeDone={parts?.done ?? null}
+            follow={follow}
+            onFollowBreak={breakFollow}
+            goalPin
+          />
+        </NavigationView>
+      ) : (
+      <ScrollView contentContainerStyle={styles.body}>
         {pack && (pack.meta.poiCount != null || pack.meta.graphVersion != null) ? (
           <SearchCard
             places={places}
@@ -442,32 +523,6 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
             }}
           />
         ) : null}
-        {target && pack ? (
-          <GuideCard
-            target={target}
-            fix={navFix}
-            headingDeg={headingDeg}
-            lang={lang}
-            nav={nav}
-            mode={travelMode}
-            onMode={(m) => {
-              impact(ImpactFeedbackStyle.Light);
-              setTravelMode(m);
-            }}
-            voice={voiceGuide}
-            onVoice={(on) => {
-              impact(ImpactFeedbackStyle.Light);
-              setVoiceGuide(on);
-              if (!on) stopSpeaking();
-            }}
-            onStop={() => {
-              impact(ImpactFeedbackStyle.Light);
-              setTarget(null);
-              stopSpeaking();
-            }}
-            onShow={() => setFocus((n) => n + 1)}
-          />
-        ) : null}
         <View style={[styles.mapBox, { height: mapHeight }]}>
           {pack ? (
             <TileMapView
@@ -477,14 +532,10 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               recenterSignal={recenter}
               attribution={t("mapScreen.attribution")}
               onOpenCredits={() => setShowCredits(true)}
-              target={target}
-              focusSignal={focus}
-              route={nav.route?.points ?? null}
               onLongPress={(lat, lon) => {
                 impact(ImpactFeedbackStyle.Medium);
                 setTarget({ kind: "pin", name: t("mapScreen.search.pin"), lat, lon });
                 setFocus((n) => n + 1);
-                scrollRef.current?.scrollTo({ y: 0, animated: true });
               }}
             />
           ) : (
@@ -545,7 +596,6 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
               impact(ImpactFeedbackStyle.Medium);
               setTarget(p);
               setFocus((n) => n + 1);
-              scrollRef.current?.scrollTo({ y: 0, animated: true });
             }}
           />
         ) : null}
@@ -707,6 +757,7 @@ export function MapScreen({ onClose }: { onClose: () => void }) {
 
         <Text style={styles.offline}>{t("mapScreen.offline")}</Text>
       </ScrollView>
+      )}
       <Toast message={toast} onHide={() => setToast(null)} />
     </View>
   );

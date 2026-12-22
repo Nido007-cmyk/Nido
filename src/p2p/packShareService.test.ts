@@ -491,7 +491,7 @@ describe("PackShareService: cuota de ofertas por contacto", () => {
 });
 
 describe("VA-02 · recepciones aceptadas: caducidad por inactividad y limpieza terminal", () => {
-  const sent: Array<{ action: string; sessionId: string }> = [];
+  const sent: Array<{ action: string; sessionId: string; index?: unknown }> = [];
   let events: any[] = [];
 
   // Pack de N trozos válidos contra el anuncio (la geometría de
@@ -518,8 +518,10 @@ describe("VA-02 · recepciones aceptadas: caducidad por inactividad y limpieza t
       hash: "",
     };
   }
+  // Trozos distintos confirmados: el receptor repite su último acuse cuando el
+  // emisor se calla, y esa repetición no es un trozo nuevo.
   const acksFor = (sessionId: string) =>
-    sent.filter((m) => m.action === "CHUNK_ACK" && m.sessionId === sessionId).length;
+    new Set(sent.filter((m) => m.action === "CHUNK_ACK" && m.sessionId === sessionId).map((m) => m.index)).size;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -528,8 +530,8 @@ describe("VA-02 · recepciones aceptadas: caducidad por inactividad y limpieza t
     packShareService.setLocalIdentity(RECEIVER_PK);
     sent.length = 0;
     events = [];
-    packShareService.setSendFunction(async (_peer: string, action: string, sessionId: string) => {
-      sent.push({ action, sessionId });
+    packShareService.setSendFunction(async (_peer: string, action: string, sessionId: string, data?: Record<string, unknown>) => {
+      sent.push({ action, sessionId, index: data?.index });
     });
     packShareService.subscribe((e) => events.push(e));
   });

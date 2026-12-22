@@ -57,6 +57,7 @@ export function PackShareCard({
   const progressPct = Math.round(transfer.progress * 100);
 
   const stateLabel = useMemo(() => {
+    if (transfer.waiting) return t("packshare.waiting");
     switch (transfer.state) {
       case "offered":
         return isSender ? t("packshare.sentOffer") : t("packshare.receivedOffer");
@@ -64,6 +65,8 @@ export function PackShareCard({
         return t("packshare.sending");
       case "receiving":
         return t("packshare.receiving");
+      case "verifying":
+        return t("packshare.verifying");
       case "complete":
         return t("packshare.complete");
       case "declined":
@@ -75,7 +78,7 @@ export function PackShareCard({
       default:
         return transfer.state;
     }
-  }, [transfer.state, isSender, t]);
+  }, [transfer.state, transfer.waiting, isSender, t]);
 
   const showProgress = transfer.state === "sending" || transfer.state === "receiving";
   const showAcceptDecline = transfer.state === "offered" && !isSender && onAccept && onDecline;
@@ -87,7 +90,8 @@ export function PackShareCard({
     switch (transfer.state) {
       case "offered": return kc.warningText;
       case "sending":
-      case "receiving": return kc.accentText;
+      case "receiving":
+      case "verifying": return kc.accentText;
       case "complete": return kc.accentText;
       case "failed": return kc.dangerText;
       default: return colors.text.dim;
@@ -123,8 +127,10 @@ export function PackShareCard({
         </View>
       )}
 
-      {transfer.state === "failed" && transfer.error && (
-        <Text style={[typo.ui.caption, styles.errorText]}>{transfer.error}</Text>
+      {transfer.state === "failed" && (transfer.errorCode || transfer.error) && (
+        <Text style={[typo.ui.caption, styles.errorText]}>
+          {transfer.errorCode ? t(`packshare.error.${transfer.errorCode}`) : transfer.error}
+        </Text>
       )}
 
       {(showAcceptDecline || showCancel || showRetry) && (

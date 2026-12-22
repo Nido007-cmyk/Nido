@@ -49,6 +49,10 @@ import {
   markChunkAcked,
   nextChunkToSend,
   isSendSessionTimedOut,
+  isFileOffer,
+  receivedCount,
+  ackedCount,
+  createFileSendSession,
 } from "./packSharing";
 import { globalRevocationRegistry } from "./replayProtection";
 import { randomNonce, toHex } from "./crypto";
@@ -73,12 +77,41 @@ export type PackImporter = (
   base64Data: string
 ) => Promise<boolean>;
 
+/**
+ * Disco para los paquetes grandes y los mapas (modo `file`). La app lo
+ * cablea en packShareFiles.ts; nada de esto pasa entero por la memoria.
+ */
+export interface PackFileStore {
+  /** El fichero instalado y probado contra el catálogo, o null si este id no viaja así. */
+  describe(packId: string): Promise<{ id: string; name: string; description: string; sizeBytes: number; sha256: string } | null>;
+  readChunk(packId: string, index: number): Promise<string>;
+  /** Prepara el hueco: desde qué trozo falta, o por qué no se puede. */
+  prepare(adv: PackAdvertisement): Promise<{ ok: true; next: number } | { ok: false; code: PackShareErrorCode }>;
+  writeChunk(adv: PackAdvertisement, index: number, base64: string): Promise<void>;
+  /** Comprueba el SHA-256 contra el catálogo firmado e instala. */
+  finish(adv: PackAdvertisement): Promise<"ok" | "integrity" | "import">;
+  /** Borra lo recibido a medias. */
+  discard(adv: PackAdvertisement): Promise<void>;
+}
+
+/** Por qué falló, para que la pantalla lo diga en el idioma de la persona. */
+export type PackShareErrorCode =
+  | "incomplete"
+  | "integrity"
+  | "import"
+  | "timeout"
+  | "no-space"
+  | "already"
+  | "busy"
+  | "storage";
+
 /** Estados unificados para la UI. */
 export type PackTransferState =
   | "offered"      // Oferta pendiente (receiver) o enviada (sender)
   | "declined"
   | "sending"
   | "receiving"
+  | "verifying"    // Todo recibido; se comprueba antes de instalar
   | "complete"
   | "cancelled"
   | "failed";
@@ -98,6 +131,9 @@ export interface PackTransferInfo {
 
   /** Error si state=failed */
   error?: string;
+  errorCode?: PackShareErrorCode;
+  /** Sin noticias del otro teléfono: sigue solo cuando vuelva. */
+  waiting?: boolean;
   updatedAt: number;
 }
 
@@ -132,7 +168,18 @@ export const OFFER_TTL_MS = 30 * 60 * 1000;
  */
 export const RECEIVE_IDLE_TTL_MS = 30 * 60 * 1000;
 /** Cada cuánto corre el barrido de recepciones aceptadas mudas. */
-const RECEIVE_SWEEP_MS = 60 * 1000;
+const RECEIVE_SWEEP_MS = 15 * 1000;
+/** Sin un trozo nuevo en este tiempo, el receptor vuelve a pedirlo. */
+export const RECEIVE_NUDGE_MS = 20 * 1000;
+/** Un acuse repetido no reenvía un trozo que salió hace menos de esto. */
+const RESEND_GUARD_MS = 10 * 1000;
+/**
+ * Paso mínimo entre trozos de un fichero: 1.500 por minuto, por debajo de los
+ * 2.000 frames por minuto que admite el receptor (inboundQuota.ts).
+ */
+export const FILE_CHUNK_PACE_MS = 40;
+/** Un mapa son miles de trozos: la pantalla se refresca una vez por segundo. */
+const PROGRESS_EMIT_MS = 1000;
 
 class PackShareService {
   private static instance: PackShareService | null = null;
@@ -153,6 +200,8 @@ class PackShareService {
   private sendFn: PackShareSendFn | null = null;
   private dataProvider: PackDataProvider | null = null;
   private importer: PackImporter | null = null;
+  private fileStore: PackFileStore | null = null;
+  private lastProgressEmit = new Map<string, number>();
   /** 0.1.55: qué ofertas se enseñan (la app: solo packs del catálogo). */
   private offerFilter: ((adv: PackAdvertisement) => boolean) | null = null;
   /**
@@ -207,6 +256,11 @@ class PackShareService {
   /** La capa de datos inyecta el importador de packs verificados. */
   setImporter(importer: PackImporter): void {
     this.importer = importer;
+  }
+
+  /** Disco para mapas y paquetes grandes; sin él, esas ofertas se ignoran. */
+  setFileStore(store: PackFileStore | null): void {
+    this.fileStore = store;
   }
 
   /**
@@ -266,6 +320,32 @@ class PackShareService {
     return result.sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
+  /**
+   * Aviso al otro teléfono que puede perderse sin daño: si no sale, el
+   * receptor lo repite (nudgeStalledReceives) o la sesión caduca y se dice.
+   */
+  private async sendQuietly(
+    peerPkHex: string,
+    action: PackSharePayload["action"],
+    sessionId: string,
+    data: Record<string, unknown>
+  ): Promise<void> {
+    try {
+      await this.sendFn?.(peerPkHex, action, sessionId, data);
+    } catch {
+      // ver arriba
+    }
+  }
+
+  /** Avance: siempre el primero y el último; en medio, como mucho uno por segundo. */
+  private emitProgress(info: PackTransferInfo, throttle: boolean): void {
+    const now = Date.now();
+    const last = this.lastProgressEmit.get(info.sessionId) ?? 0;
+    if (throttle && info.progress < 1 && now - last < PROGRESS_EMIT_MS) return;
+    this.lastProgressEmit.set(info.sessionId, now);
+    this.emit({ type: "transfer_updated", info });
+  }
+
   private sendSessionToInfo(s: PackSendSession): PackTransferInfo {
     const stateMap: Record<PackSendSession["state"], PackTransferState> = {
       OFFERED: "offered",
@@ -275,7 +355,7 @@ class PackShareService {
       CANCELLED: "cancelled",
       FAILED: "failed",
     };
-    const total = s.chunks.length;
+    const total = s.advertisement.chunkCount;
     return {
       sessionId: s.sessionId,
       packId: s.packId,
@@ -283,8 +363,10 @@ class PackShareService {
       peerPkHex: s.peerPkHex,
       direction: "send",
       state: stateMap[s.state],
-      progress: total === 0 ? 1 : s.acked.size / total,
+      progress: total === 0 ? 1 : ackedCount(s) / total,
       sizeBytes: s.advertisement.sizeBytes,
+      errorCode: s.error as PackShareErrorCode | undefined,
+      waiting: s.state === "ACCEPTED" && Date.now() - s.lastActivityAt > RECEIVE_NUDGE_MS,
       updatedAt: s.lastActivityAt,
     };
   }
@@ -294,11 +376,14 @@ class PackShareService {
     s: PackShareSession
   ): PackTransferInfo {
     const total = s.advertisement.chunkCount;
-    const received = s.received.size;
+    const received = receivedCount(s);
+    const accepted = this.acceptedReceives.has(sessionId);
     // Determinar estado por progreso
     let state: PackTransferState = "receiving";
-    if (received === 0) state = "offered";
-    else if (received === total) state = "complete";
+    // Aceptada y sin trozos ya no es una oferta (volvía a enseñar «Aceptar»), y
+    // con todos los trozos aún falta comprobarla: «completado» se dice al instalar.
+    if (received === 0 && !accepted) state = "offered";
+    else if (received === total) state = "verifying";
     return {
       sessionId,
       packId: s.packId,
@@ -308,6 +393,7 @@ class PackShareService {
       state,
       progress: total === 0 ? 1 : received / total,
       sizeBytes: s.advertisement.sizeBytes,
+      waiting: accepted && received < total && Date.now() - s.lastActivityAt > RECEIVE_NUDGE_MS,
       updatedAt: s.startedAt,
     };
   }
@@ -326,9 +412,6 @@ class PackShareService {
     // Verificar que el peer no está revocado
     if (globalRevocationRegistry.isPeerRevoked(peerPkHex)) return null;
 
-    const packData = await this.dataProvider(packId);
-    if (!packData) return null;
-
     // T-16 (m-01): la parte impredecible del id sale del CSPRNG de la
     // casa (128 bits). Antes salía del generador no criptográfico del
     // lenguaje, en base 36 y recortado a 6 caracteres: unos 31 bits, con
@@ -336,17 +419,25 @@ class PackShareService {
     // (los registros y la depuración los usan).
     const sessionId = `ps-${Date.now()}-${toHex(randomNonce(16))}`;
 
-    // Importar createSendSession dinámicamente para evitar ciclos
-    const { createSendSession } = await import("./packSharing");
-    const session = await createSendSession(
-      sessionId,
-      packId,
-      packData.name,
-      packData.description,
-      packData.base64Data,
-      this.myPkHex,
-      peerPkHex
-    );
+    let session: PackSendSession | null;
+    const file = this.fileStore ? await this.fileStore.describe(packId) : null;
+    if (file) {
+      session = createFileSendSession(sessionId, file, this.myPkHex, peerPkHex);
+    } else {
+      const packData = await this.dataProvider(packId);
+      if (!packData) return null;
+      // Importar createSendSession dinámicamente para evitar ciclos
+      const { createSendSession } = await import("./packSharing");
+      session = await createSendSession(
+        sessionId,
+        packId,
+        packData.name,
+        packData.description,
+        packData.base64Data,
+        this.myPkHex,
+        peerPkHex
+      );
+    }
     if (!session) return null;
 
     this.sendSessions.set(sessionId, session);
@@ -376,7 +467,7 @@ class PackShareService {
 
     session.state = "CANCELLED";
     session.lastActivityAt = Date.now();
-    await this.sendFn(session.peerPkHex, "CANCEL", sessionId, {}).catch(() => {});
+    await this.sendQuietly(session.peerPkHex, "CANCEL", sessionId, {});
     this.emit({ type: "transfer_updated", info: this.sendSessionToInfo(session) });
   }
 
@@ -394,7 +485,10 @@ class PackShareService {
     if (!session || !this.sendFn) return false;
 
     const senderPkHex = session.advertisement.senderId;
+    // Un segundo toque no vuelve a preparar lo que ya está en marcha.
+    if (this.acceptedReceives.has(sessionId)) return true;
     this.acceptedReceives.add(sessionId);
+    if (session.file) return this.acceptFileOffer(sessionId, session, senderPkHex);
     // El plazo de inactividad corre desde la aceptación, no desde la oferta.
     session.lastActivityAt = Date.now();
     this.armReceiveSweep();
@@ -415,8 +509,15 @@ class PackShareService {
     if (!session || !this.sendFn) return false;
 
     const senderPkHex = session.advertisement.senderId;
-    await this.sendFn(senderPkHex, "DECLINE", sessionId, {}).catch(() => {});
+    // A media transferencia es un CANCEL: el emisor ignora un DECLINE de algo
+    // ya aceptado y se quedaba «enviando» sin fin.
+    const started = this.acceptedReceives.has(sessionId);
     this.removeReceiveSession(sessionId);
+    await this.sendQuietly(senderPkHex, started ? "CANCEL" : "DECLINE", sessionId, {});
+    // Cancelar a mano libera lo recibido a medias; un corte lo conserva.
+    if (started && session.file) {
+      await this.fileStore?.discard(session.advertisement).catch(() => {}); // silencio-justificado: si no se puede borrar ahora, lo recoge la limpieza del arranque
+    }
     this.emit({
       type: "offer_declined",
       info: {
@@ -432,6 +533,108 @@ class PackShareService {
       },
     });
     return true;
+  }
+
+  /** Mapas y paquetes grandes: hueco en disco primero, y desde el trozo que falte. */
+  private async acceptFileOffer(sessionId: string, session: PackShareSession, senderPkHex: string): Promise<boolean> {
+    session.lastActivityAt = Date.now();
+    // Dos emisores del mismo mapa escribirían en el mismo fichero.
+    const sameRunning = [...this.receiveSessions].some(
+      ([id, s]) => id !== sessionId && s.file && s.packId === session.packId && this.acceptedReceives.has(id)
+    );
+    const slot = sameRunning
+      ? ({ ok: false, code: "busy" } as const)
+      : this.fileStore
+        ? await this.fileStore.prepare(session.advertisement).catch(() => ({ ok: false, code: "storage" }) as const)
+        : ({ ok: false, code: "storage" } as const);
+    // Pudo cancelarse mientras se miraba el disco.
+    if (this.receiveSessions.get(sessionId) !== session) return false;
+    if (!slot.ok) {
+      this.failReceive(sessionId, session, `No se puede recibir: ${slot.code}`, slot.code);
+      await this.sendQuietly(senderPkHex, "CANCEL", sessionId, {});
+      return false;
+    }
+    session.file = { next: slot.next, busy: false };
+    this.armReceiveSweep();
+    await this.sendQuietly(senderPkHex, "ACCEPT", sessionId, { fromIndex: slot.next });
+    this.emit({ type: "transfer_updated", info: this.receiveSessionToInfo(sessionId, session) });
+    if (slot.next === session.advertisement.chunkCount) void this.finishFileReceive(sessionId, session);
+    return true;
+  }
+
+  /** Todo en disco: se comprueba contra el catálogo y se instala. */
+  private async finishFileReceive(sessionId: string, session: PackShareSession): Promise<void> {
+    if (!session.file || session.file.busy || !this.fileStore) return;
+    session.file.busy = true;
+    const result = await this.fileStore.finish(session.advertisement).catch(() => "import" as const);
+    if (this.receiveSessions.get(sessionId) !== session) return;
+    if (result !== "ok") {
+      this.failReceive(sessionId, session, `No se instaló: ${result}`, result);
+      return;
+    }
+    const info = this.receiveSessionToInfo(sessionId, session);
+    info.state = "complete";
+    info.progress = 1;
+    info.updatedAt = Date.now();
+    this.removeReceiveSession(sessionId);
+    this.emit({ type: "transfer_complete", info });
+  }
+
+  private async handleFileChunk(sessionId: string, senderPkHex: string, session: PackShareSession, chunk: PackChunk): Promise<void> {
+    const file = session.file;
+    if (!file || !this.fileStore || !this.sendFn) return;
+    // El anterior repetido: se perdió su acuse. Se confirma sin escribir otra vez.
+    if (chunk.index === file.next - 1) {
+      await this.sendQuietly(senderPkHex, "CHUNK_ACK", sessionId, { index: chunk.index });
+      return;
+    }
+    // En orden y de uno en uno: lo escrito es siempre un prefijo del fichero.
+    if (chunk.index !== file.next || file.busy) return;
+    file.busy = true;
+    try {
+      await this.fileStore.writeChunk(session.advertisement, chunk.index, chunk.data);
+    } catch {
+      file.busy = false;
+      if (this.receiveSessions.get(sessionId) !== session) return;
+      this.failReceive(sessionId, session, "No se pudo escribir en el almacenamiento", "storage");
+      await this.sendQuietly(senderPkHex, "CANCEL", sessionId, {});
+      return;
+    }
+    file.busy = false;
+    if (this.receiveSessions.get(sessionId) !== session) {
+      // Cancelada mientras se escribía: no se deja el resto en el disco.
+      await this.fileStore.discard(session.advertisement).catch(() => {}); // silencio-justificado: si no se puede borrar ahora, lo recoge la limpieza del arranque
+      return;
+    }
+    file.next += 1;
+    session.lastActivityAt = Date.now();
+    await this.sendQuietly(senderPkHex, "CHUNK_ACK", sessionId, { index: chunk.index });
+    this.emitProgress(this.receiveSessionToInfo(sessionId, session), true);
+    // Sin esperar al COMPLETE (puede perderse) y sin frenar el resto de mensajes.
+    if (file.next === session.advertisement.chunkCount) void this.finishFileReceive(sessionId, session);
+  }
+
+  /**
+   * El trozo o su acuse se perdieron (fuera de alcance, reconexión): el
+   * receptor repite su última palabra y el emisor sigue desde ahí. Antes una
+   * sola pérdida dejaba la transferencia parada hasta caducar.
+   */
+  private nudgeStalledReceives(now = Date.now()): void {
+    for (const [id, s] of this.receiveSessions) {
+      const idle = now - s.lastActivityAt;
+      if (!this.acceptedReceives.has(id) || idle < RECEIVE_NUDGE_MS) continue;
+      if (receivedCount(s) >= s.advertisement.chunkCount) continue;
+      // Cada vez más espaciado (20 s, 40 s, 80 s… hasta 5 min): no gasta batería
+      // llamando a un teléfono que se fue.
+      const lastNudge = Math.max(s.lastNudgeAt ?? 0, s.lastActivityAt);
+      if (now - lastNudge < Math.min(5 * 60_000, Math.max(RECEIVE_NUDGE_MS, lastNudge - s.lastActivityAt))) continue;
+      s.lastNudgeAt = now;
+      const to = s.advertisement.senderId;
+      if (s.file) void this.sendQuietly(to, "ACCEPT", id, { fromIndex: s.file.next });
+      else if (s.received.size === 0) void this.sendQuietly(to, "ACCEPT", id, {});
+      else void this.sendQuietly(to, "CHUNK_ACK", id, { index: Math.max(...s.received.keys()) });
+      this.emit({ type: "transfer_updated", info: this.receiveSessionToInfo(id, s) });
+    }
   }
 
   // ==========================================================================
@@ -458,7 +661,7 @@ class PackShareService {
         await this.handleOffer(env, sessionId, data);
         break;
       case "ACCEPT":
-        await this.handleAccept(sessionId, senderPkHex);
+        await this.handleAccept(sessionId, senderPkHex, data);
         break;
       case "DECLINE":
         this.handleDecline(sessionId, senderPkHex);
@@ -467,7 +670,7 @@ class PackShareService {
         await this.handleChunk(sessionId, senderPkHex, data);
         break;
       case "CHUNK_ACK":
-        await this.handleChunkAck(sessionId, data);
+        await this.handleChunkAck(sessionId, senderPkHex, data);
         break;
       case "COMPLETE":
         await this.handleComplete(sessionId, senderPkHex);
@@ -491,6 +694,7 @@ class PackShareService {
 
     // Verificar que el senderId del advertisement coincide con el remitente
     if (adv.senderId.toLowerCase() !== env.from.toLowerCase()) return;
+    if (isFileOffer(adv) && !this.fileStore) return;
 
     // No aceptar ofertas duplicadas
     if (this.receiveSessions.has(sessionId)) return;
@@ -568,16 +772,31 @@ class PackShareService {
 
   private async handleAccept(
     sessionId: string,
-    senderPkHex: string
+    senderPkHex: string,
+    data: Record<string, unknown>
   ): Promise<void> {
     const session = this.sendSessions.get(sessionId);
     if (!session) return;
-    if (session.state !== "OFFERED") return; // Solo se acepta una oferta pendiente
     if (session.peerPkHex !== senderPkHex) return; // Solo el peer destinatario
+    // Un ACCEPT repetido es el receptor pidiendo seguir: solo vale con la
+    // transferencia ya parada, nunca para abrir un segundo chorro.
+    const resuming = session.state === "ACCEPTED" && Date.now() - (session.lastSentAt ?? 0) >= RESEND_GUARD_MS;
+    if (session.state !== "OFFERED" && !resuming) return;
+    if (session.file) {
+      const from = data.fromIndex;
+      if (typeof from !== "number" || !Number.isInteger(from) || from < 0 || from > session.advertisement.chunkCount) return;
+      session.file.next = from;
+    } else if (resuming && session.acked.size > 0) {
+      return;
+    }
 
     session.state = "ACCEPTED";
     session.lastActivityAt = Date.now();
     this.emit({ type: "transfer_updated", info: this.sendSessionToInfo(session) });
+    if (session.file && session.file.next === session.advertisement.chunkCount) {
+      await this.completeSend(sessionId, session);
+      return;
+    }
 
     // Empezar a enviar chunks
     await this.sendNextChunks(sessionId);
@@ -614,6 +833,10 @@ class PackShareService {
     // contra el anuncio. El contenido se verifica al final con el hash del
     // pack entero (handleComplete), no trozo a trozo.
     if (!isValidChunk(chunk, session.advertisement)) return;
+    if (session.file) {
+      await this.handleFileChunk(sessionId, senderPkHex, session, chunk);
+      return;
+    }
 
     // addChunk rechaza los índices repetidos (no se sobrescribe nada).
     const complete = await addChunk(session, chunk);
@@ -639,30 +862,41 @@ class PackShareService {
 
   private async handleChunkAck(
     sessionId: string,
+    senderPkHex: string,
     data: Record<string, unknown>
   ): Promise<void> {
     const session = this.sendSessions.get(sessionId);
     if (!session) return;
     if (session.state !== "ACCEPTED") return;
+    // Misma ligadura que ACCEPT y DECLINE: solo confirma el destinatario.
+    if (session.peerPkHex !== senderPkHex) return;
 
     const index = data.index as number;
     if (typeof index !== "number") return;
 
-    const allAcked = markChunkAcked(session, index);
-    this.emit({ type: "transfer_updated", info: this.sendSessionToInfo(session) });
-
-    if (allAcked) {
-      // Todos confirmados: enviar COMPLETE
-      if (this.sendFn) {
-        await this.sendFn(session.peerPkHex, "COMPLETE", sessionId, {}).catch(() => {});
-      }
-      session.state = "COMPLETE";
+    let done: boolean;
+    if (session.file) {
+      if (index !== session.file.next) return; // repetido o fuera de orden
+      session.file.next += 1;
       session.lastActivityAt = Date.now();
-      this.emit({ type: "transfer_complete", info: this.sendSessionToInfo(session) });
+      done = session.file.next === session.advertisement.chunkCount;
     } else {
-      // Enviar el siguiente chunk
-      await this.sendNextChunks(sessionId);
+      // Acuse repetido con un trozo todavía de camino: no se abre otro chorro.
+      if (session.acked.has(index) && Date.now() - (session.lastSentAt ?? 0) < RESEND_GUARD_MS) return;
+      done = markChunkAcked(session, index);
     }
+    this.emitProgress(this.sendSessionToInfo(session), Boolean(session.file));
+
+    if (done) await this.completeSend(sessionId, session);
+    else await this.sendNextChunks(sessionId);
+  }
+
+  /** Todos confirmados. */
+  private async completeSend(sessionId: string, session: PackSendSession): Promise<void> {
+    await this.sendQuietly(session.peerPkHex, "COMPLETE", sessionId, {});
+    session.state = "COMPLETE";
+    session.lastActivityAt = Date.now();
+    this.emit({ type: "transfer_complete", info: this.sendSessionToInfo(session) });
   }
 
   private async handleComplete(
@@ -673,18 +907,19 @@ class PackShareService {
     if (!session) return;
     if (session.advertisement.senderId.toLowerCase() !== senderPkHex) return;
     if (!this.acceptedReceives.has(sessionId)) return;
+    if (session.file) return; // termina con su último trozo (finishFileReceive)
 
     // Reensamblar y verificar SHA-256
     const chunks = Array.from(session.received.values());
     const reassembled = reassembleChunks(chunks);
     if (!reassembled) {
-      this.failReceive(sessionId, session, "Chunks incompletos o desordenados");
+      this.failReceive(sessionId, session, "Chunks incompletos o desordenados", "incomplete");
       return;
     }
 
     const actualHash = await hashPackData(reassembled);
     if (actualHash !== session.advertisement.hash.toLowerCase()) {
-      this.failReceive(sessionId, session, "Hash mismatch: integridad comprometida");
+      this.failReceive(sessionId, session, "Hash mismatch: integridad comprometida", "integrity");
       return;
     }
 
@@ -692,7 +927,7 @@ class PackShareService {
     // 0.1.55: sin importador NO se anuncia «completado»: antes se decía que
     // el pack había llegado aunque no se guardaba en ninguna parte.
     if (!this.importer) {
-      this.failReceive(sessionId, session, "Error al importar el pack");
+      this.failReceive(sessionId, session, "Error al importar el pack", "import");
       return;
     }
     let imported = false;
@@ -702,7 +937,7 @@ class PackShareService {
       imported = false;
     }
     if (!imported) {
-      this.failReceive(sessionId, session, "Error al importar el pack");
+      this.failReceive(sessionId, session, "Error al importar el pack", "import");
       return;
     }
 
@@ -742,11 +977,14 @@ class PackShareService {
   private failReceive(
     sessionId: string,
     session: PackShareSession,
-    error: string
+    error: string,
+    code: PackShareErrorCode
   ): void {
     const info = this.receiveSessionToInfo(sessionId, session);
     info.state = "failed";
+    info.waiting = false;
     info.error = error;
+    info.errorCode = code;
     info.updatedAt = Date.now();
     this.removeReceiveSession(sessionId);
     this.emit({ type: "transfer_failed", info, error });
@@ -765,6 +1003,7 @@ class PackShareService {
   private removeReceiveSession(sessionId: string): void {
     this.receiveSessions.delete(sessionId);
     this.acceptedReceives.delete(sessionId);
+    this.lastProgressEmit.delete(sessionId);
     if (this.acceptedReceives.size === 0) this.disarmReceiveSweep();
   }
 
@@ -777,18 +1016,23 @@ class PackShareService {
   private expireStaleReceives(now = Date.now()): void {
     const stale: Array<[string, PackShareSession]> = [];
     for (const [id, s] of this.receiveSessions) {
+      // Con todo recibido, lo que corre es la comprobación: no caduca.
+      if (s.file && receivedCount(s) >= s.advertisement.chunkCount) continue;
       if (this.acceptedReceives.has(id) && now - s.lastActivityAt > RECEIVE_IDLE_TTL_MS) {
         stale.push([id, s]);
       }
     }
     for (const [id, s] of stale) {
-      this.failReceive(id, s, "Timeout: sin actividad del emisor");
+      this.failReceive(id, s, "Timeout: sin actividad del emisor", "timeout");
     }
   }
 
   private armReceiveSweep(): void {
     if (this.receiveSweepTimer !== null) return;
-    this.receiveSweepTimer = setInterval(() => this.expireStaleReceives(), RECEIVE_SWEEP_MS);
+    this.receiveSweepTimer = setInterval(() => {
+      this.expireStaleReceives();
+      this.nudgeStalledReceives();
+    }, RECEIVE_SWEEP_MS);
     // En Node el temporizador no debe sujetar el proceso; en RN no
     // hay unref y el ?. lo deja en paz.
     (this.receiveSweepTimer as unknown as { unref?: () => void }).unref?.();
@@ -810,26 +1054,45 @@ class PackShareService {
     if (!session || !this.sendFn) return;
     if (session.state !== "ACCEPTED") return;
 
-    // Verificar timeout
     if (isSendSessionTimedOut(session)) {
-      session.state = "FAILED";
-      this.emit({
-        type: "transfer_failed",
-        info: this.sendSessionToInfo(session),
-        error: "Timeout: sin actividad del receiver",
-      });
+      this.failSend(session, "Timeout: sin actividad del receiver", "timeout");
       return;
     }
 
-    const chunk = nextChunkToSend(session);
+    let chunk: PackChunk | null;
+    if (session.file) {
+      const index = session.file.next;
+      const wait = (session.lastSentAt ?? 0) + FILE_CHUNK_PACE_MS - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      try {
+        if (!this.fileStore) throw new Error("sin almacén");
+        const data = await this.fileStore.readChunk(session.packId, index);
+        chunk = { packId: session.packId, index, total: session.advertisement.chunkCount, data, hash: "" };
+      } catch {
+        this.failSend(session, "No se pudo leer el fichero", "storage");
+        await this.sendQuietly(session.peerPkHex, "CANCEL", sessionId, {});
+        return;
+      }
+      // Cancelada mientras se leía.
+      if ((session.state as PackSendSession["state"]) !== "ACCEPTED" || !this.sendFn) return;
+    } else {
+      chunk = nextChunkToSend(session);
+    }
     if (!chunk) return; // Todos enviados, esperando ACKs
 
+    session.lastSentAt = Date.now();
     await this.sendFn(session.peerPkHex, "CHUNK", sessionId, {
       chunk,
     }).catch(() => {
-      // Error de envío: se reintentará cuando llegue el próximo ACK
-      // o cuando la UI reintente manualmente
+      // Si no salió, el receptor lo vuelve a pedir (nudgeStalledReceives).
     });
+  }
+
+  private failSend(session: PackSendSession, error: string, code: PackShareErrorCode): void {
+    session.state = "FAILED";
+    const info = { ...this.sendSessionToInfo(session), error, errorCode: code };
+    session.error = code;
+    this.emit({ type: "transfer_failed", info, error });
   }
 
   /** Borra las ofertas que nadie aceptó en OFFER_TTL_MS. */
@@ -846,9 +1109,14 @@ class PackShareService {
     const oneHour = 3600000;
     const now = Date.now();
     for (const [id, s] of this.sendSessions) {
+      // El otro teléfono no volvió: se dice, en vez de «enviando» para siempre.
+      if (s.state === "ACCEPTED" && isSendSessionTimedOut(s, now)) {
+        this.failSend(s, "Timeout: sin actividad del receiver", "timeout");
+      }
       if ((s.state === "COMPLETE" || s.state === "CANCELLED" || s.state === "FAILED" || s.state === "DECLINED") &&
           now - s.lastActivityAt > oneHour) {
         this.sendSessions.delete(id);
+        this.lastProgressEmit.delete(id);
       }
     }
     // Las sesiones de recepción se limpian al completarse/fallir
@@ -873,6 +1141,8 @@ class PackShareService {
     this.sendFn = null;
     this.dataProvider = null;
     this.importer = null;
+    this.fileStore = null;
+    this.lastProgressEmit.clear();
     this.offerFilter = null;
     this.offerGate = null;
     this.offerLabelResolver = null;

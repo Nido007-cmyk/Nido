@@ -374,7 +374,17 @@ about 1.1 MB) to a connected contact over Bluetooth or local Wi-Fi: Packs tab
   anything fails, the previous pack stays in place.
 - The two phones must run versions with the same catalog: a pack from a
   different catalog version is refused.
-- Packs larger than 100 MB (the Wikipedia packs) cannot be shared this way.
+- **Maps and packs over 100 MB** travel straight from disk to disk instead
+  of through memory. If the connection drops, the transfer resumes from the
+  last whole piece, even after closing the app (unfinished files are kept
+  for a week). The receiver checks free space first and installs only if the
+  whole file matches the SHA-256 in its own signed catalog.
+- **How long it takes:** a map is hundreds of megabytes. Over Bluetooth expect
+  an hour or more; that is an estimate from typical Bluetooth speeds, not a
+  measurement. Local Wi-Fi is much faster. NIDO has to stay open on both
+  phones.
+- Older NIDO versions ignore offers of maps and large packs: both phones need
+  a version that includes this.
 
 ## How the app searches a pack
 
