@@ -1,4 +1,4 @@
-# c2-053333
+# g1-053445
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -118,12 +118,10 @@ def sube(orden):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-toca('Siguiente',espera=2); foto(); print(textos(hasta=1900)); toca('Siguiente',espera=2) ; foto(); T=textos(hasta=1900); print(T)
-for b in ('Empezar','Entendido','Listo','Comenzar','Hecho'):
-    if busca(b): toca(b,espera=3); break
-foto(); print('---',textos(hasta=1900))
-toca('¿Primera vez?',parte=True,espera=3); foto(); print('--- guía:'); print('\n'.join(textos(hasta=1900,ancho=160)))
+toca('LISTO',calla=True,espera=2); nuevo()
+for q in ['hola','gracias','como estas?','que hora es','cuanto es 245 * 38','cuanto es (100 + 50) * 2','convierte 5 metros a pies','cuantos dias faltan para Navidad?','que dia cae el 25 de diciembre?','que numero llamo en una emergencia en Mexico?']: di(q,tope=60)
+foto()
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c2-053333')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g1-053445')" 2>&1 | tail -3
