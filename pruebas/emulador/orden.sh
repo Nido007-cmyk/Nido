@@ -1,4 +1,4 @@
-# vis5-145552
+# vis6-150144
 [ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -159,15 +159,10 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-pestana('chat'); time.sleep(2)
-if busca('Descartar'): foto('carrusel'); toca('Descartar')
-di('Guarda una nota: comprar leche y pan',tope=40,n=4); foto('chat-nota')
-print('borrar:',di('Borra la nota de comprar leche',tope=40,n=4)); time.sleep(1); foto('dialogo-borrar'); print(textos(desde=0,hasta=1900)[:12]); atras(1.5)
-di('Llama al 555 123 4567',tope=40,n=4); time.sleep(1); foto('dialogo-llamar'); atras(1.5)
-di('¿Cómo trato una quemadura?',tope=60,n=3); foto('chat-guia')
-arriba(2); foto('chat-guia-2')
-toca('Historial de chats y atajos',espera=2); foto('cajon'); print(textos(desde=0,hasta=1900)[:30])
+print(app(), textos(desde=0,hasta=1900,ancho=300)[:20]); foto('estado'); print(sh('cat','/proc/loadavg'), subprocess.run('uptime',capture_output=True,text=True).stdout)
+print(subprocess.run("adb shell 'top -b -n1 -m 8 | tail -9'",shell=True,capture_output=True,text=True).stdout)
+print(subprocess.run('ps aux --sort=-%cpu | head -6 | cut -c1-130',shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 330 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('vis5-145552')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('vis6-150144')" 2>&1 | tail -3
