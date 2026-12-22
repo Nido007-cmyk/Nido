@@ -375,7 +375,7 @@ Medicare (United States)
 Medicaid
 Thanksgiving (United States)
 Independence Day (United States)
-Hollywood
+Hollywood, Los Angeles
 NASA
 Mexican Americans
 Hispanic and Latino Americans
@@ -683,7 +683,7 @@ Alfonso Cuarón
 Alejandro González Iñárritu
 Luis Barragán
 Mario Molina
-Hugo Sánchez (footballer, born 1958)
+Hugo Sánchez
 Julio César Chávez
 Canelo Álvarez
 Fernando Valenzuela
@@ -993,7 +993,7 @@ Hemorrhoid
 Kidney stone disease
 Urinary tract infection
 Chronic kidney disease
-Dialysis
+Kidney dialysis
 Anemia
 Hemophilia
 Leukemia
@@ -1274,7 +1274,7 @@ Mezcal
 Pulque
 Atole
 Horchata
-Flan
+Crème caramel
 Churro
 Tres leches cake
 Rosca de reyes
@@ -1348,7 +1348,7 @@ Zucchini
 Eggplant
 Bell pepper
 Mushroom
-Prickly pear
+Opuntia
 Olive
 Olive oil
 Vinegar
@@ -1502,7 +1502,7 @@ Humpback whale
 Orca
 Dolphin
 Vaquita
-Seal
+Pinniped
 Sea lion
 Manatee
 Otter
@@ -1611,10 +1611,10 @@ Rose
 Sunflower
 Tulip
 Orchid
-Marigold
+Tagetes
 Poinsettia
 Dahlia
-Daisy
+Bellis perennis
 Jasmine
 Lavender
 Chamomile
@@ -1709,7 +1709,7 @@ Inertia
 Newton's laws of motion
 Theory of relativity
 Quantum mechanics
-Nuclear energy
+Nuclear power
 Radioactive decay
 Laser
 Sun
@@ -1950,7 +1950,7 @@ Camera
 Photography
 Printer (computing)
 3D printing
-Drone
+Unmanned aerial vehicle
 Electric battery
 Lithium-ion battery
 Solar panel
@@ -2019,7 +2019,7 @@ Mexican peso
 Euro
 Inflation
 Deflation
-Interest
+Interest (finance)
 Interest rate
 Compound interest
 Loan
@@ -2291,7 +2291,7 @@ International Women's Day
 Hanukkah
 Ramadan
 Chinese New Year
-Fiestas de San Fermín
+San Fermín
 La Tomatina
 Zodiac
 Astrology
@@ -2512,3 +2512,509 @@ Mindfulness
 Grief
 Loneliness
 Addiction
+
+# Artículos vitales de Wikipedia, nivel 3
+0
+Abiogenesis
+Abortion
+Abraham
+Abstract algebra
+Abstract art
+Achaemenid Empire
+Adam Smith
+Adi Shankara
+Adolescence
+Adult
+Aesthetics
+Africa
+African traditional religions
+Afterlife
+Age of Discovery
+Age of Enlightenment
+Aircraft
+Akbar
+Al-Khwarizmi
+Alcoholic beverage
+Ali
+Alloy
+Amazon River
+Amazon rainforest
+Analytical chemistry
+Anatomy
+Ancient Greece
+Ancient history
+Andean civilizations
+Andes
+Anger
+Angle
+Animal
+Animal husbandry
+Antarctica
+Antoine Lavoisier
+Arabic numerals
+Archaea
+Archimedes
+Arctic
+Arctic Ocean
+Area
+Arithmetic
+Armour
+Art
+Arthropod
+Ashoka
+Asia
+Astronomy
+Authoritarianism
+Avicenna
+Beauty
+Belief
+Bengali language
+Biochemistry
+Biological sex
+Biology
+Biotechnology
+Board game
+Botany
+Brain
+British Empire
+Broadcasting
+Bronze
+Bronze Age
+Building
+Byzantine Empire
+Calligraphy
+Canal
+Card game
+Cardiovascular disease
+Carl Friedrich Gauss
+Caspian Sea
+Catalysis
+Cereal
+Charlemagne
+Chemical bond
+Chemical compound
+Chemistry
+Child
+Chinese folk religion
+Cicero
+City
+Civil engineering
+Civilization
+Classical antiquity
+Classical mechanics
+Cognition
+Cold War
+Colonialism
+Communication
+Community
+Complex number
+Computer science
+Confucianism
+Consciousness
+Construction
+Cooking
+Corporation
+Country
+Crustacean
+Cryptography
+Cyrus the Great
+Day
+Decolonization
+Deity
+Design
+Digestion
+Diplomacy
+Disability
+Discrete mathematics
+Disease
+Dmitri Mendeleev
+Domestication
+Drawing
+Drink
+Drug
+E (mathematical constant)
+Early modern period
+Earth science
+East Asia
+Eastern Orthodox Church
+Eastern philosophy
+Ecology
+Egg
+Electrical engineering
+Electromagnetic radiation
+Electromagnetism
+Electronics
+Elizabeth I
+Engine
+Engineering
+Entertainment
+Epistemology
+Equation
+Erosion
+Ethnicity
+Euclid
+Eukaryote
+Europe
+European colonization of the Americas
+Exercise
+Explosive
+Exponentiation
+Eye
+Famine
+Festival
+Fiction
+Finance
+Fire
+Firearm
+Florence Nightingale
+Folk music
+Folklore
+Food
+Fortification
+Fossil fuel
+Free will
+French Revolution
+Function (mathematics)
+Gambling
+Game
+Ganges
+Gas
+Gender
+Genocide
+Geography
+Geology
+Good and evil
+Goods
+Government
+Grammar
+Grassland
+Greek language
+Gupta Empire
+Hammurabi
+Han dynasty
+Health
+Health care
+Heredity
+Himalayas
+Hindustani language
+Hippocrates
+History
+History of Africa
+History of Asia
+History of Earth
+History of Europe
+History of North America
+History of South America
+History of agriculture
+History of architecture
+History of art
+History of life
+History of literature
+History of mathematics
+History of medicine
+History of music
+History of philosophy
+History of religion
+History of science
+History of technology
+Hokusai
+Holy Roman Empire
+Home
+Homicide
+Human
+Human behavior
+Human history
+Human settlement
+Human sexuality
+Hydropower
+Ibn Khaldun
+Ideology
+Imagination
+Imperialism
+Indian Ocean
+Indigenous peoples
+Indus Valley Civilisation
+Industrial Revolution
+Infant
+Information
+Information Age
+Infrastructure
+Injury
+Inorganic chemistry
+Integer
+Intellectual disability
+Intelligence
+Internal structure of Earth
+Iron Age
+Islamic Golden Age
+Jainism
+Jakarta
+James Clerk Maxwell
+Japanese language
+Java
+Jewellery
+Johannes Gutenberg
+John Locke
+Journalism
+Justice
+Knife
+Knowledge
+Land
+Laozi
+Learning
+Lens
+Leonhard Euler
+Lever
+Li Bai
+Liberty
+Life
+Limit (mathematics)
+Line (geometry)
+Linear algebra
+Linguistics
+Lipid
+Liquid
+Literature
+Logarithm
+Logogram
+Louis Armstrong
+Machine
+Macroeconomics
+Mahayana
+Mail
+Malay language
+Mali Empire
+Man
+Management
+Mansa Musa
+Manufacturing
+Map
+Martial arts
+Mary Wollstonecraft
+Masonry
+Mass media
+Mathematical analysis
+Mathematical proof
+Matter
+Measurement
+Meat
+Mechanical engineering
+Medication
+Medicine
+Mental disorder
+Mental health
+Mesoamerica
+Metal
+Metallurgy
+Metaphysics
+Michael Faraday
+Microeconomics
+Middle Ages
+Military
+Military history
+Mind
+Mining
+Modern era
+Modernism
+Mollusca
+Mongol Empire
+Morality
+Motion
+Mughal Empire
+Murasaki Shikibu
+Myth
+Narrative
+Nation
+Nationalism
+Natural disaster
+Natural number
+Natural resource
+Natural rubber
+Natural satellite
+Nature
+Navigation
+Neolithic Revolution
+Niccolò Machiavelli
+Nicolaus Copernicus
+Nile
+Non-fiction
+North America
+Nuclear power
+Number theory
+Nursing
+Nutrition
+Oceania
+Old age
+Ontology
+Optics
+Oral tradition
+Orchestra
+Organic chemistry
+Organism
+Outer space
+Paleontology
+Parenting
+Particle physics
+Peace
+Perception
+Performing arts
+Personal name
+Personality
+Phoenicia
+Photon
+Physical chemistry
+Physical cosmology
+Physical disability
+Physics
+Physiology
+Planet
+Plasma (physics)
+Play (activity)
+Political science
+Politics
+Polygon
+Polynesia
+Popular culture
+Post-classical history
+Pottery
+Power (political science)
+Prayer
+Pre-Columbian era
+Prehistory
+Primate
+Printing
+Privacy
+Property
+Publishing
+Qin Shi Huang
+RNA
+Rabindranath Tagore
+Real number
+Realism (arts)
+Reality
+Reason
+Reformation
+Reproduction
+Research
+Retail
+Rhythm
+Ritual
+Road
+Rocky Mountains
+Rodent
+Romanticism
+Rumi
+Russian language
+Sadness
+Sahara
+Salt (chemistry)
+Sanitation
+Sanskrit
+Science
+Scientific Revolution
+Scramble for Africa
+Secularism
+Semiconductor
+Sense
+Series (mathematics)
+Service (economics)
+Set (mathematics)
+Sexual intercourse
+Sexual orientation
+Shamanism
+Shen Kuo
+Shia Islam
+Shinto
+Sikhism
+Silicon
+Silk Road
+Simple machine
+Smoking
+Social class
+Social equality
+Social science
+Soil
+Solid
+Soul
+South America
+South Asia
+Southeast Asia
+Soviet Union
+Space
+Space exploration
+Spaceflight
+Species
+Speech
+Spice
+Spirituality
+Sport of athletics
+Standard Model
+State (polity)
+State of matter
+Steam engine
+Stone Age
+Strong interaction
+Sub-Saharan Africa
+Subatomic particle
+Substance (chemistry)
+Suicide
+Suleiman the Magnificent
+Sunni Islam
+Swahili
+Swimming
+Tang dynasty
+Taoism
+Taxonomy (biology)
+Technology
+Telecommunications
+Textile
+The Buddha
+The arts
+Theology
+Theravada
+Thermodynamics
+Thought
+Three-dimensional space
+Time
+Timur
+Tool
+Topology
+Town
+Trade
+Tradition
+Transport
+Trigonometry
+Truth
+Urbanization
+Vacuum
+Variable (mathematics)
+Vedas
+Vegetable
+Vehicle
+Velocity
+Video
+Viking Age
+Village
+Violence
+Virgil
+Visual arts
+Vitamin
+Volume
+War
+Waste
+Wave
+Weak interaction
+Weapon
+Welfare spending
+Western philosophy
+Woman
+Wood
+Word
+Work (human activity)
+World War I
+World War II
+Writing system
+Yangtze
+Year
+Zoology
+Zoroastrianism

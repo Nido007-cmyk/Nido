@@ -14,7 +14,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
-      - run: node scripts/build-essentials.mjs --vital | tee registro.txt
+      - run: set -o pipefail; node scripts/build-essentials.mjs 2>&1 | tee registro.txt
+        shell: bash
       - run: |
           git add assets/essentials registro.txt
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "Textos de la enciclopedia"

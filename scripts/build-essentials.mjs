@@ -28,7 +28,7 @@ const UA = { "User-Agent": "NIDO-essentials/1.0 (https://github.com/Nido007-cmyk
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function api(host, params, attempt = 1) {
-  const url = `https://${host}/w/api.php?${new URLSearchParams({ format: "json", formatversion: "2", maxlag: "5", ...params })}`;
+  const url = `https://${host}/w/api.php?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`;
   try {
     const res = await fetch(url, { headers: UA });
     const data = res.ok ? await res.json() : null;
