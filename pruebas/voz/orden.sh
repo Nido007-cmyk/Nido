@@ -1,4 +1,4 @@
-# v22-080825
+# v23-080906
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -191,17 +191,14 @@ FS
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav'); print('voz', volumen(f))
-def graba(dev,o): return subprocess.Popen(['parecord','--device='+dev,'--file-format=wav',o])
-N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']) if N else (158,1670)
-sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.5)
-print(R('pactl list source-outputs')); print(R('pactl list sources | grep -E "Name|State|Mute|Volume|Monitor"'))
-p=[graba('micro','/tmp/m1.wav'),graba('voz.monitor','/tmp/m2.wav')]; time.sleep(.5); subprocess.run(['paplay','--device=voz',f]); time.sleep(.3)
-for x in p: x.terminate(); x.wait()
-print('micro',volumen('/tmp/m1.wav'),'voz.monitor',volumen('/tmp/m2.wav'))
-sh('input','tap',str(b[0]),str(b[1])); print(R('grep -iE "audio|pulse|mic" /tmp/emu6.log | tail -5'))
-print(R('adb emu help-verbose 2>&1 | grep -iE "mic|audio"; adb emu avd help 2>&1 | head -30'))
+f=graba_voz('Recuérdame llamar a mamá mañana a las cinco de la tarde','es','/tmp/d.wav')
+N=[x for x in dump() if x['t']=='Dictar por voz']; b=centro(N[0]['b']) if N else (158,1670); R('adb logcat -c')
+sh('input','tap',str(b[0]),str(b[1])); time.sleep(1.2); subprocess.run(['paplay','--device=voz',f]); time.sleep(.3); sh('input','tap',str(b[0]),str(b[1])); time.sleep(1)
+print(R("adb logcat -d -v time | grep -iE 'ranchu|audiorecord|AudioFlinger|audio_hw|APM_|AudioPolicy|record' | grep -viE 'AiAi|MediaSession|AconfigFlags' | tail -30 | cut -c1-230"))
+print(R("adb shell 'dumpsys media.audio_flinger | grep -iE \"input|record|mic|silenc\" | head -40'"))
+print(R("adb shell 'dumpsys audio | grep -iE \"micro|silenced|recording\" | head -20'"))
+print(R('ls ~/.android/avd/running/ 2>/dev/null; cat ~/.android/avd/running/*.ini 2>/dev/null | cut -c1-120; ls $ANDROID_HOME/emulator/lib/*.proto; python3 -c "import grpc; print(grpc.__version__)"; pip download grpcio-tools 2>&1 | tail -1'))
 
 errores()
 PYORD
-mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 80 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v22-080825')" 2>&1 | tail -3
+mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 80 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('v23-080906')" 2>&1 | tail -3
