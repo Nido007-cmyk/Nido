@@ -43,9 +43,6 @@ jest.mock("../rag/packs", () => ({
 jest.mock("../inference/LlamaEngine", () => ({ llamaEngine: { load: mockLlamaLoad } }));
 jest.mock("../rag/embed", () => ({ embeddingEngine: { load: mockEmbeddingLoad } }));
 jest.mock("./ChatScreen", () => ({ ChatScreen: () => null }));
-const mockSpeak = jest.fn<(text: string, done: () => void) => Promise<void>>(async () => {});
-const mockStop = jest.fn();
-jest.mock("../voice/tts", () => ({ speakAloud: (t: string, d: () => void) => mockSpeak(t, d), stopSpeaking: () => mockStop() }));
 jest.mock("./theme", () => ({
   __esModule: true,
   useTheme: () => ({
@@ -251,12 +248,16 @@ describe("GuideLibraryScreen", () => {
   });
 
   it("«Escuchar» lee la guía entera; otra vez, o volver a la lista, para", async () => {
+    const mockSpeak = jest.fn<(text: string, done: () => void) => Promise<void>>(async () => {});
+    const mockStop = jest.fn();
+    const load = jest.fn(async () => ({ speakAloud: mockSpeak, stopSpeaking: mockStop }));
+    require("./useReadAloud").provideReadingVoice(load);
     mockState.guidesByPack["pack-1"] = [{ id: 1, key: "cpr", lang: "es", title: "CPR for adults", category: "", region: "", sources: "", verified: "" }];
     const { GuideLibraryScreen } = require("./GuideLibraryScreen");
     await render(<GuideLibraryScreen onClose={() => {}} />);
     await fireEvent.press(await screen.findByText("CPR for adults"));
     await screen.findByText(/Check response first/);
-    expect(mockSpeak).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled(); // abrir la guía no carga la voz
     await fireEvent.press(screen.getByLabelText("guideLibrary.listen"));
     await waitFor(() => expect(mockSpeak).toHaveBeenCalledTimes(1));
     expect(mockSpeak.mock.calls[0]![0]).toBe("CPR for adults.\n\nCheck response first.\n\nPush in the center.");

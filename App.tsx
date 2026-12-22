@@ -33,6 +33,7 @@ import { MANIFEST_SIGNATURE_BASE64 } from "./src/models/manifestSignature";
 import { ThemeProvider } from "./src/ui/theme";
 import { AlertHost, Button, dismissAlerts, fontFace, useKit } from "./src/ui/kit";
 import { useDialogStyle } from "./src/ui/kit/dialogStyle";
+import { provideReadingVoice } from "./src/ui/useReadAloud";
 import { NidoIcon } from "./src/ui/components/icons/NidoIcon";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
@@ -975,6 +976,9 @@ function AppContent() {
     </SafeAreaView>
   );
 }
+
+// «Escuchar» en el lector de guías: la voz se carga al tocarlo, nunca al abrir una guía.
+provideReadingVoice(() => import("./src/voice/tts"));
 
 export default function App() {
   return (

@@ -6,10 +6,24 @@
 
 /**
  * «Escuchar» en una pantalla de lectura: tocar lee, tocar otra vez para, y
- * salir de la pantalla también para. La voz se carga al pedirla: abrir una
- * guía no toca ningún motor.
+ * salir de la pantalla también para.
+ *
+ * La voz la pone App (provideReadingVoice) y se carga al tocar «Escuchar». El
+ * lector no la importa: abrir una guía no puede alcanzar ningún motor
+ * (guideLibraryImportGraph.test.ts).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+
+export interface ReadingVoice {
+  speakAloud(text: string, onEnd: () => void): Promise<void>;
+  stopSpeaking(): void;
+}
+
+let loadVoice: (() => Promise<ReadingVoice>) | null = null;
+
+export function provideReadingVoice(load: () => Promise<ReadingVoice>): void {
+  loadVoice = load;
+}
 
 export function useReadAloud(): { reading: boolean; toggle: (text: string) => void; stop: () => void } {
   const [reading, setReading] = useState(false);
@@ -20,11 +34,12 @@ export function useReadAloud(): { reading: boolean; toggle: (text: string) => vo
     if (turn.current === 0) return;
     turn.current = 0;
     setReading(false);
-    void import("../voice/tts").then(({ stopSpeaking }) => stopSpeaking());
+    void loadVoice?.().then((v) => v.stopSpeaking());
   }, []);
   const toggle = useCallback(
     (text: string) => {
       if (turn.current !== 0) return stop();
+      if (!loadVoice) return;
       const mine = ++count.current;
       const done = () => {
         if (turn.current !== mine) return;
@@ -33,8 +48,8 @@ export function useReadAloud(): { reading: boolean; toggle: (text: string) => vo
       };
       turn.current = mine;
       setReading(true);
-      void import("../voice/tts")
-        .then(({ speakAloud }) => (turn.current === mine ? speakAloud(text, done) : undefined))
+      loadVoice()
+        .then((v) => (turn.current === mine ? v.speakAloud(text, done) : undefined))
         .catch(done);
     },
     [stop],
