@@ -65,11 +65,13 @@ jest.mock("react-i18next", () => ({
 }));
 
 const GB = 1024 * 1024 * 1024;
+const mockStorage = { value: null as { totalBytes: number; freeBytes: number } | null };
 jest.mock("ram-monitor", () => ({
   // Un aparato de 8 GB con 1,2 GB residentes del proceso. (No es la Tab A9+
   // del dueño: esa tiene 3416 MiB de RAM total real, la de sus fotos.)
   getMemoryInfo: () => ({ rssBytes: 1.2 * GB, totalPssBytes: 1.3 * GB }),
   getDeviceTotalRamBytes: () => 8 * GB,
+  getStorageInfo: () => mockStorage.value,
 }));
 
 jest.mock("expo-file-system/legacy", () => ({
@@ -170,6 +172,45 @@ describe("DrawerFooterStats · la cifra nunca se recorta (0.1.151)", () => {
       let row: any = value.parent;
       while (row && flat(row).flexDirection !== "row") row = row.parent;
       expect(flat(row).flexWrap).toBe("wrap");
+    }
+  });
+
+  it("el tamaño y lo libre son los que dice Android en Ajustes; sin ellos, la partición de datos", async () => {
+    mockStorage.value = { totalBytes: 256 * GB, freeBytes: 200 * GB };
+    const ui = await render(<DrawerFooterStats />);
+    expect(await screen.findByText(/56.*256/)).toBeTruthy();
+    await ui.unmount();
+    mockStorage.value = null;
+    await render(<DrawerFooterStats />);
+    expect(await screen.findByText(/28.*128/)).toBeTruthy();
+  });
+
+  it("con el menú cerrado no se mide nada; al abrirlo, sí", async () => {
+    const { getMemoryInfo } = jest.requireMock("ram-monitor") as { getMemoryInfo: () => unknown };
+    const mod = jest.requireMock("ram-monitor") as Record<string, unknown>;
+    const counted = jest.fn(getMemoryInfo);
+    mod.getMemoryInfo = counted;
+    jest.useFakeTimers();
+    try {
+      const ui = await render(<DrawerFooterStats visible={false} />);
+      await act(async () => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(counted).not.toHaveBeenCalled();
+      await ui.rerender(<DrawerFooterStats visible />);
+      await act(async () => {
+        jest.advanceTimersByTime(5_100);
+      });
+      expect(counted.mock.calls.length).toBeGreaterThanOrEqual(2);
+      await ui.rerender(<DrawerFooterStats visible={false} />);
+      const settled = counted.mock.calls.length;
+      await act(async () => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(counted.mock.calls.length).toBe(settled);
+    } finally {
+      jest.useRealTimers();
+      mod.getMemoryInfo = getMemoryInfo;
     }
   });
 });

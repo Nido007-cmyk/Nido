@@ -195,7 +195,7 @@ describe("mover el mapa", () => {
     expect(Math.abs((y + 0.5) * tile - w.y)).toBeLessThanOrEqual(tile);
     waiting.forEach((go) => go());
     await settle();
-    expect(images().every((im: { props: { style: unknown } }) => Number(flat(im as never).width) === tile + 1)).toBe(true);
+    expect(images().every((im) => Number(flat(im).width) === tile + 1)).toBe(true);
   });
 
   it("las imágenes que llegan juntas se pintan de una vez", async () => {

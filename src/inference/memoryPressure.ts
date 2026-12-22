@@ -30,6 +30,27 @@ export interface MemoryPressureEngines {
   embedding: { isLoaded: boolean; unload: () => Promise<void> };
 }
 
+/**
+ * El aviso que Android ya no da (2026-12-21). Desde Android 14 el sistema no
+ * llama a la app en uso con RUNNING_CRITICAL, y onLowMemory no llega nunca:
+ * en un teléfono nuevo NIDO no se enteraba de que faltaba memoria y no soltaba
+ * los motores. Aquí se le pregunta (ActivityManager.MemoryInfo.lowMemory) en
+ * cada pulso del chat, y solo cuenta si lo dice `readings` veces seguidas: un
+ * bajón de un momento, al abrir la cámara por ejemplo, no descarga nada.
+ */
+export function createLowMemoryWatch(
+  read: () => { lowMemory: boolean } | null,
+  readings = 2,
+): () => boolean {
+  let low = 0;
+  return () => {
+    low = read()?.lowMemory ? low + 1 : 0;
+    if (low < readings) return false;
+    low = 0;
+    return true;
+  };
+}
+
 export async function handleMemoryPressure(
   state: { generating: boolean },
   engines: MemoryPressureEngines,

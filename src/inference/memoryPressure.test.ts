@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { handleMemoryPressure, type MemoryPressureEngines } from "./memoryPressure";
+import { createLowMemoryWatch, handleMemoryPressure, type MemoryPressureEngines } from "./memoryPressure";
 
 function fakeEngines(llmLoaded: boolean, embLoaded: boolean) {
   const calls: string[] = [];
@@ -107,5 +107,23 @@ describe("P-36 (auditoría 2026-11-13, F3-18): el nivel del evento manda", () =>
     const { engines, calls } = fakeEngines(true, true);
     await handleMemoryPressure({ generating: false }, engines, undefined);
     expect(calls).toEqual(["llm", "embedding"]);
+  });
+});
+
+describe("createLowMemoryWatch: preguntar lo que Android 14 ya no avisa", () => {
+  const watch = (...answers: Array<boolean | null>) => {
+    const read = () => {
+      const a = answers.shift() ?? false;
+      return a === null ? null : { lowMemory: a };
+    };
+    return createLowMemoryWatch(read);
+  };
+  it("un bajón de un momento no suelta nada; dos seguidos, sí", () => {
+    const w = watch(true, false, true, true);
+    expect([w(), w(), w(), w()]).toEqual([false, false, false, true]);
+  });
+  it("tras soltar empieza a contar de nuevo, y sin lectura no hace nada", () => {
+    const w = watch(true, true, true, null, true, true);
+    expect([w(), w(), w(), w(), w(), w()]).toEqual([false, true, false, false, false, true]);
   });
 });

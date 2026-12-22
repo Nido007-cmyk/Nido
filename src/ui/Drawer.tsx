@@ -50,7 +50,12 @@ function formatTimestamp(ms: number, t: { (key: string): string; (key: string, o
   return t("time.daysAgo", { count: Math.floor(diffHr / 24) });
 }
 
-export function Drawer({
+/**
+ * Vive montado aunque esté cerrado, para abrirse al momento. Con las mismas
+ * props no se repinta: el chat se pinta diez veces por segundo mientras
+ * contesta, y el menú iba detrás con todas sus conversaciones.
+ */
+export const Drawer = React.memo(function Drawer({
   open,
   onClose,
   items,
@@ -238,11 +243,11 @@ export function Drawer({
           </View>
         </ScrollView>
 
-        <DrawerFooterStats />
+        <DrawerFooterStats visible={open} />
       </Animated.View>
     </View>
   );
-}
+});
 
 const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);

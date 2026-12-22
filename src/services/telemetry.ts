@@ -137,42 +137,22 @@ export function trackPeakRss(sampleFn: () => number, intervalMs = 400) {
   };
 }
 
+let appPeakRssBytes = 0;
+
 /**
  * App-lifetime peak RSS (process resident set size), not just during a
- * single query — tracks the high-water mark from the moment the app
- * started polling (typically once a model is loaded), so "was this app
- * ever over 12GB" is answerable even between queries. Started once,
- * lazily, on first read/poll — see startAppMemoryTracking().
+ * single query, so "was this app ever over 12GB" is answerable at any time.
+ *
+ * The kernel keeps it (VmHWM), exact and for free, so it is read when
+ * somebody asks. Until 2026-12-21 a timer also sampled it every 2 s for as
+ * long as the app was open, and each sample blocked the JavaScript thread.
  */
-let appPeakRssBytes = 0;
-let trackingStarted = false;
-
-export function startAppMemoryTracking(intervalMs = 2000): void {
-  if (trackingStarted) return;
-  trackingStarted = true;
-  const poll = () => {
-    try {
-      const info = getMemoryInfo();
-      // 0.1.118: el pico del kernel (VmHWM) cuando el build lo trae; el
-      // muestreo cada 2 s se perdía los picos cortos de una carga.
-      const peak = Math.max(info.rssBytes, info.peakRssBytes ?? 0);
-      if (peak > appPeakRssBytes) appPeakRssBytes = peak;
-    } catch {
-      // native module not linked; leave peak at whatever we've seen
-    }
-  };
-  poll();
-  setInterval(poll, intervalMs);
-}
-
 export function getAppPeakRssBytes(): number {
-  // 0.1.118: se relee el pico del kernel al consultarlo, para que la
-  // pantalla no espere al siguiente muestreo.
   try {
-    const hwm = getMemoryInfo().peakRssBytes ?? 0;
-    if (hwm > appPeakRssBytes) appPeakRssBytes = hwm;
+    const info = getMemoryInfo();
+    appPeakRssBytes = Math.max(appPeakRssBytes, info.rssBytes, info.peakRssBytes ?? 0);
   } catch {
-    // sin módulo nativo: el pico muestreado
+    // sin módulo nativo: lo último que se leyó
   }
   return appPeakRssBytes;
 }
