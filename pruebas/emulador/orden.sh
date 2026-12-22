@@ -1,4 +1,4 @@
-# res2-145054
+# matab-145151
 [ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -159,15 +159,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import gzip,base64,json
-print(subprocess.run('cat /tmp/res2.log | grep -v onnx; uptime',shell=True,capture_output=True,text=True).stdout)
-if os.path.exists('/tmp/res2.json'):
-    b=base64.b64encode(gzip.compress(open('/tmp/res2.json','rb').read(),9)).decode()
-    for k in range(0,len(b),60000):
-        c={"name":f"res2#{k//60000:02d}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":"res2","summary":"datos","text":b[k:k+60000]}}
-        subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True)
-    print('trozos',len(b)//60000+1)
+print(subprocess.run('pkill -f dictation-bench; pkill whisper-cli; sleep 1; uptime',shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('res2-145054')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('matab-145151')" 2>&1 | tail -3
