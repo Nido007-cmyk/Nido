@@ -617,7 +617,7 @@ describe("ESC-M1 · identidad con la vía SQL y el empate", () => {
     w.vm.setVectorMatrixTestHooks(null);
   });
 
-  it("R13: deleteSeedChunks (el sitio que PC no tiene) avanza la época y la matriz se reconstruye sin la semilla", async () => {
+  it("R13: deleteSeedPrefix (el sitio que PC no tiene) avanza la época y la matriz se reconstruye sin la semilla", async () => {
     const w = world!;
     await seedChunkQ(w, "r13-semilla", vecAtCos(0.9));
     await seedChunkQ(w, "r13-propio", vecAtCos(0.87));
@@ -626,9 +626,9 @@ describe("ESC-M1 · identidad con la vía SQL y el empate", () => {
     let hits = await w.ret.retrieve("q-r13", 6);
     expect(hits.map((h) => h.chunkId)).toEqual(["r13-semilla", "r13-propio"]);
     const epochBefore = w.dbm.getVectorEpoch();
-    // La forma del móvil: la barrida recibe la lista de ids y borra
-    // los trozos integrados (collection_id NULL) nombrados.
-    await w.dbm.deleteSeedChunks(["r13-semilla"]);
+    // La forma del móvil: la barrida borra los trozos integrados
+    // (collection_id NULL) cuyo id empieza así.
+    await w.dbm.deleteSeedPrefix("r13-semilla");
     expect(w.dbm.getVectorEpoch()).toBe(epochBefore + 1);
     hits = await w.ret.retrieve("q-r13", 6);
     expect(hits.map((h) => h.chunkId)).toEqual(["r13-propio"]);
@@ -748,7 +748,7 @@ describe("ESC-M1 · el techo del teléfono", () => {
     ]);
     await w.ret.retrieve("q-t2", 6);
     expect(await w.vm.getOwnVectorMatrix(db)).toBeNull();
-    await w.dbm.deleteSeedChunks(["t2-gigante"]);
+    await w.dbm.deleteSeedPrefix("t2-gigante");
     const before = w.vm.getVectorMatrixBuildCount();
     const hits = await w.ret.retrieve("q-t2", 6);
     expect(hits.map((h) => h.chunkId)).toEqual(["t2-normal"]);

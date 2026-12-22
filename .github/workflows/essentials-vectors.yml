@@ -1,28 +1,26 @@
-# Los vectores de los textos que trae la app (assets/corpus/vectors), hechos con
-# los mismos dos modelos de búsqueda del teléfono.
+# Los vectores de la enciclopedia que trae la app (assets/essentials/vectors),
+# hechos con los mismos dos modelos de búsqueda del teléfono.
 #   - En un PR que toque los textos, los vectores o cómo se calculan: se
 #     recalcula uno de cada 40 y se compara con lo guardado.
 #   - Al subir a una rama vectores/**: se calculan todos y se guardan en ella.
-name: Corpus vectors
+name: Essentials vectors
 
 on:
   push:
     branches: ['vectores/**']
   pull_request:
     paths:
-      - 'assets/corpus/**'
-      - 'assets/packs/corpus-*.json'
-      - 'src/rag/appTopicDocs.ts'
+      - 'assets/essentials/**'
       - 'src/rag/embedWindow.ts'
-      - 'scripts/build-corpus-vectors.mjs'
+      - 'scripts/build-essentials-vectors.mjs'
       - 'scripts/lib/knowledge-pack-lib.mjs'
-      - '.github/workflows/corpus-vectors.yml'
+      - '.github/workflows/essentials-vectors.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: corpus-vectors-${{ github.ref }}
+  group: essentials-vectors-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,14 +42,14 @@ jobs:
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/e5.gguf" https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf
       - name: Compute
         if: github.event_name == 'push'
-        run: node scripts/build-corpus-vectors.mjs "bge=$RUNNER_TEMP/bge.gguf" "e5=$RUNNER_TEMP/e5.gguf"
+        run: node scripts/build-essentials-vectors.mjs "bge=$RUNNER_TEMP/bge.gguf" "e5=$RUNNER_TEMP/e5.gguf"
       - name: Check a sample against the stored ones
-        run: node scripts/build-corpus-vectors.mjs --check "bge=$RUNNER_TEMP/bge.gguf" "e5=$RUNNER_TEMP/e5.gguf"
+        run: node scripts/build-essentials-vectors.mjs --check "bge=$RUNNER_TEMP/bge.gguf" "e5=$RUNNER_TEMP/e5.gguf"
       - name: Keep them in the branch
         if: github.event_name == 'push'
         run: |
-          git add assets/corpus/vectors
+          git add assets/essentials/vectors
           git diff --cached --quiet || {
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Vectores de los textos que trae la app"
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Vectores de la enciclopedia que trae la app"
             git push
           }

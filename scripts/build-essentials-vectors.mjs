@@ -5,41 +5,38 @@
  * See LICENSE file for details.
  */
 
-// Calcula los vectores de los textos que trae la app, para que el teléfono no
-// tenga que hacerlo (src/rag/shippedVectors.ts). Mismos modelos, mismo prefijo,
-// mismo recorte a la ventana (src/rag/embedWindow.ts) y mismo int8 que la app.
+// Calcula los vectores de la enciclopedia que trae la app (assets/essentials),
+// para que el teléfono no tenga que hacerlo (src/rag/essentials.ts). Mismos
+// modelos, mismo prefijo, mismo recorte a la ventana (src/rag/embedWindow.ts) y
+// mismo int8 que la app.
 //
-//   node scripts/build-corpus-vectors.mjs bge=ruta.gguf e5=ruta.gguf    calcula y escribe
-//   node scripts/build-corpus-vectors.mjs --check bge=… e5=…            recalcula uno de cada 40 y compara
+//   node scripts/build-essentials-vectors.mjs bge=ruta.gguf e5=ruta.gguf    calcula y escribe
+//   node scripts/build-essentials-vectors.mjs --check bge=… e5=…            recalcula uno de cada 40 y compara
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { APP_TOPIC_DOCS } from "../src/rag/appTopicDocs.ts";
 import { EMBED_WINDOW, fitToWindow } from "../src/rag/embedWindow.ts";
 import { embeddingInput, quantizeInt8 } from "./lib/knowledge-pack-lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = path.join(root, "assets", "corpus", "vectors");
+const DIR = path.join(root, "assets", "essentials");
+const OUT = path.join(DIR, "vectors");
 const DIMS = 384;
+/** bge solo sabe inglés: con él se buscan los textos en inglés y ninguno más. */
 const MODELS = {
-  bge: { sha256: "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514", passagePrefix: "" },
-  e5: { sha256: "802c868f57ccddd2e0c80645c3db1cb96a1aa50986a057cbaee2526f6e474cde", passagePrefix: "passage: " },
+  bge: { sha256: "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514", passagePrefix: "", langs: ["en"] },
+  e5: { sha256: "802c868f57ccddd2e0c80645c3db1cb96a1aa50986a057cbaee2526f6e474cde", passagePrefix: "passage: ", langs: ["es", "en", "pt"] },
 };
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
-const corpus = (file) => JSON.parse(readFileSync(path.join(root, file), "utf8"));
 
-/** Los conjuntos, en el mismo orden en que los lee src/rag/seedCorpus.ts. */
-export function corpora() {
-  return {
-    base: [...APP_TOPIC_DOCS, ...corpus("assets/corpus/corpus.json")],
-    "corpus-standard": corpus("assets/packs/corpus-standard.json"),
-    "corpus-full": corpus("assets/packs/corpus-full.json"),
-  };
+/** Los textos de cada idioma, en el orden en que los lee src/rag/seedCorpus.ts. */
+export function essentials() {
+  return Object.fromEntries(["es", "en", "pt"].map((l) => [l, JSON.parse(readFileSync(path.join(DIR, `${l}.json`), "utf8")).map((d) => ({ title: d.t, body: d.b, names: d.a }))]));
 }
 
 /** La huella de los textos: si cambia uno, hay que volver a calcular. */
-export const textsDigest = (docs) => sha256(docs.map((d) => `${d.title}\n${d.body}`).join("\0"));
+export const textsDigest = (docs) => sha256(docs.map((d) => `${d.title}\n${d.body}\n${d.names.join("|")}`).join("\0"));
 
 function cosine(a, b) {
   let ab = 0, aa = 0, bb = 0;
@@ -50,7 +47,7 @@ function cosine(a, b) {
 async function main(argv) {
   const check = argv.includes("--check");
   const paths = Object.fromEntries(argv.filter((a) => a.includes("=")).map((a) => [a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1)]));
-  const packs = corpora();
+  const sets = essentials();
   const old = existsSync(path.join(OUT, "index.json")) ? JSON.parse(readFileSync(path.join(OUT, "index.json"), "utf8")) : null;
   const files = { ...old?.files };
   const { getLlama } = await import("node-llama-cpp");
@@ -68,8 +65,9 @@ async function main(argv) {
       if (vector.length !== DIMS) throw new Error(`${key}: ${vector.length} dimensiones`);
       return quantizeInt8(Float32Array.from(vector), DIMS).data;
     };
-    for (const [pack, docs] of Object.entries(packs)) {
-      const name = `${pack}.${key}.i8`;
+    for (const lang of model.langs) {
+      const docs = sets[lang];
+      const name = `${lang}.${key}.i8`;
       if (check) {
         const stored = new Int8Array(readFileSync(path.join(OUT, name)));
         let worst = 1;
@@ -91,10 +89,12 @@ async function main(argv) {
   }
   if (check) process.exit(bad === 0 ? 0 : 1);
   const index = {
-    id: sha256(JSON.stringify(Object.entries(files).sort())).slice(0, 12),
+    // Cambia con los vectores y con los textos: los nombres también van a la base.
+    id: sha256(JSON.stringify([Object.entries(files).sort(), Object.values(sets).map(textsDigest)])).slice(0, 12),
     dims: DIMS,
     models: Object.fromEntries(Object.entries(MODELS).map(([key, m]) => [m.sha256, key])),
-    packs: Object.fromEntries(Object.entries(packs).map(([pack, docs]) => [pack, { count: docs.length, texts: textsDigest(docs) }])),
+    counts: Object.fromEntries(Object.entries(sets).map(([lang, docs]) => [lang, docs.length])),
+    texts: Object.fromEntries(Object.entries(sets).map(([lang, docs]) => [lang, textsDigest(docs)])),
     files: Object.fromEntries(Object.entries(files).sort()),
   };
   writeFileSync(path.join(OUT, "index.json"), JSON.stringify(index, null, 2) + "\n");

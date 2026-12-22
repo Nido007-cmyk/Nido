@@ -86,8 +86,6 @@
     "loadingModel": "Loading model…",
     "selectUse": "Select & Use",
     "indexedNote": "In your knowledge base",
-    "indexingNote": "Downloaded · indexing for search {{done}} / {{total}} (keep NIDO open)",
-    "downloadedNote": "Downloaded",
     "activeNote": "Currently in use",
     "deleteAccessibility": "Delete model asset",
     "badge": {

@@ -86,8 +86,6 @@
     "loadingModel": "Carregando modelo…",
     "selectUse": "Selecionar e Usar",
     "indexedNote": "Na sua base de conhecimento",
-    "indexingNote": "Baixado · indexando para busca {{done}} / {{total}} (deixe o NIDO aberto)",
-    "downloadedNote": "Baixado",
     "activeNote": "Em uso no momento",
     "deleteAccessibility": "Excluir recurso do modelo",
     "badge": {

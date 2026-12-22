@@ -116,12 +116,14 @@ async function main() {
   for (const lang of LANGS) {
     const of = order.filter((q) => titles.get(q)?.[lang]);
     const texts = await intros(lang, of.map((q) => titles.get(q)[lang]));
+    // --raw: también los textos sin limpiar, para afinar la limpieza sin volver a bajarlos.
+    if (process.argv.includes("--raw")) writeFileSync(`${lang}.raw.json`, JSON.stringify(of.map((q) => [q, titles.get(q)[lang], texts.get(titles.get(q)[lang])])));
     const taken = new Set(of.map((q) => titles.get(q)[lang].toLowerCase()));
     const rows = [];
     for (const q of of) {
       const t = titles.get(q)[lang];
       const e = texts.get(t);
-      const b = cleanIntro(e?.text ?? "", lang);
+      const b = cleanIntro(e?.text ?? "");
       if (b.length < 90) {
         console.log(`${lang}: texto corto: ${t} (${b.length})`);
         continue;

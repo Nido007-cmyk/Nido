@@ -10,38 +10,121 @@
 /** Tope del texto de una entrada: se lee de un vistazo y cabe entero en la ventana del buscador. */
 export const MAX_BODY = 1000;
 
-const IPA = "ˈˌəɪʊɛɔæʃʒθðŋɾβɣʎɲʁɐɨʉɡɫχʰʲːˑʌɑɒɜɹɻɟʝɕʑɦʔ̩̃";
+const IPA = "ˈˌɪʊɛɔæʃʒθðŋɾβɣʎɲʁɐɨʉɡɫχʰʲːˑʌɑɒɜɹɻɟʝɕʑɦʔ̩̃";
+
+const LANGUAGES = "(?:alem[áa]n|alem[ãa]o|german|ingl[éêe]s|english|espa[ñn]ol|castellano|spanish|espanhol|castelhano|franc[ée]s|franc[êe]s|french|italiano|italian|portugu[ée]s|portugu[êe]s|portuguese|lat[íi]n|latim|ruso|russo|russian|[áa]rabe|arabic|griego|grego|greek|hebreo|hebraico|hebrew|japon[ée]s|japon[êe]s|japanese|chino|chin[êe]s|chinese|neerland[ée]s|holand[êe]s|dutch|catal[áa]n|catal[ãa]o|catalan|polaco|polon[êe]s|polish|sueco|swedish|dan[ée]s|danish|noruego|norwegian|turco|turkish|n[áa]huatl|quechua|guaran[íi]|cherokee|navajo)(?: (?:europeo|europeu|brasile[ñnir]+[oa]|brasileiro|cl[áa]sico|american[oa]?|brit[áa]nico|local|sudamericano|rioplatense))?";
+const JUNK = [
+  /^[\s\p{P}\p{S}]*$/u,
+  /^(?:o|or|ou|y|and|e|also|también|também)$/iu,
+  // «pronunciado en inglés», «IPA», «escuchar», «US».
+  /^(?:(?:pronunciad[oa]|pron(?:unciaci[óo]n|unciation|ounced|úncia|\.)?|se pronuncia|ipa|afi|api|us|uk|listen|escuchar|ouvir|audio|locally|localmente|aproximadamente)(?![\p{L}]))(?!.*\d{3})[^()]{0,60}$/iu,
+  // «GWAH-də-lə-HAR-ə», «sur-VAN-teez».
+  /^[^\d]*(?:\p{Lu}{2,}-\p{L}|\p{L}-\p{Lu}{2,})[^\d]*$/u,
+  // Lo que queda de ellas: «-teez», «(t)suu-».
+  /^(?:-[^\d\s]{1,14}|[^\d\s]{1,14}-)$/u,
+  // Un idioma suelto, sin la palabra que anunciaba.
+  new RegExp(`^(?:(?:en|em|in|from|del?|do)\\s+)?${LANGUAGES}\\s*[:,]?\\s*(?:escuchar|ouvir|listen|audio)?$`, "iu"),
+  new RegExp(`^[^\\s]{0,40}[${IPA}][^\\n]{0,60}$`, "u"),
+];
+const isJunk = (piece) => JUNK.some((re) => re.test(piece.trim()));
+
+/** Ordena lo que va entre paréntesis: fuera la pronunciación, los audios y lo que quedó vacío. */
+function tidyParens(s) {
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] !== "(") {
+      out += s[i];
+      continue;
+    }
+    let depth = 0;
+    let end = -1;
+    for (let k = i; k < s.length && k < i + 900; k++) {
+      if (s[k] === "\n") break;
+      if (s[k] === "(") depth++;
+      else if (s[k] === ")" && --depth === 0) {
+        end = k;
+        break;
+      }
+    }
+    if (end < 0) {
+      out += s[i];
+      continue;
+    }
+    const inner = tidyParens(s.slice(i + 1, end));
+    const pieces = splitTop(inner, ";")
+      .map((p) => {
+        const parts = splitTop(p, ",");
+        // Dentro de un trozo, «GWAH…, US, escuchar» se quita; una lista normal se queda.
+        const kept = parts.filter((x) => !isJunk(x));
+        return kept.length === parts.length ? p.trim() : kept.join(",").trim();
+      })
+      .filter((p) => p && !isJunk(p));
+    if (pieces.length) out += `(${pieces.join("; ")})`;
+    else out = out.replace(/\s+$/, "");
+    i = end;
+  }
+  return out;
+}
+
+/** Separa por un signo sin entrar en los paréntesis de dentro. */
+function splitTop(s, sep) {
+  const parts = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "(") depth++;
+    else if (s[i] === ")") depth--;
+    else if (s[i] === sep && depth === 0) {
+      parts.push(s.slice(from, i));
+      from = i + 1;
+    }
+  }
+  parts.push(s.slice(from));
+  return parts;
+}
 
 /** Los símbolos de pronunciación, los audios y los restos que dejan no son para leer. */
-export function cleanIntro(text, lang = "en", max = MAX_BODY) {
-  let s = String(text ?? "").replace(/\r/g, "").replace(/\u00ad|\u200b|\u200e|\u200f|\ufeff/g, "").replace(/[\u00a0\u2009\u202f\u200a]/g, " ");
-  // Pronunciación: entre corchetes o entre barras, y con «escuchar».
-  s = s.replace(new RegExp(`\\[[^\\]\\n]{0,80}[${IPA}][^\\]\\n]{0,80}\\]`, "gu"), "");
-  s = s.replace(new RegExp(`/[^/\\n]{0,60}[${IPA}][^/\\n]{0,60}/`, "gu"), "");
-  s = s.replace(/ⓘ|\(\s*(?:listen|escuchar|ouvir|audio)\s*\)|🔊/gi, "");
-  s = s.replace(/\[(?:\d+|cita requerida|citation needed|note \d+|nota \d+)\]/gi, "");
-  s = s.replace(/\{\\displaystyle[^}]*\}?/g, "");
-  // Lo que queda colgando dentro de un paréntesis.
-  for (let i = 0; i < 3; i++) {
-    s = s
-      .replace(/(?:\b(?:pronunciad[oa]|pronunciación(?: en [\p{L}]+)?|pronounced|pronunciation|pronúncia(?: em [\p{L}]+)?|AFI|IPA|API|AFI local|locally|localmente|also|US|UK)\s*:?\s*)(?=[,;)]|\s*(?:o|or|ou)\s*[,;)])/giu, "")
-      .replace(/([(;,])\s*(?:[\p{L}][\p{L} ]{1,24}:\s*)(?=[;,)])/gu, "$1")
-      .replace(/\(\s*[,;:·–-]\s*/g, "(")
-      .replace(/[,;:]\s*(?=[,;)])/g, "")
-      .replace(/\(\s+/g, "(")
-      .replace(/\s+\)/g, ")")
-      .replace(/\s*\(\s*(?:o|or|ou|y|and|e)?\s*\)/g, "");
-  }
+export function cleanIntro(text, max = MAX_BODY) {
+  let s = String(text ?? "").replace(/\r/g, "").replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, "").replace(/[\u00a0\u2009\u202f\u200a]/g, " ");
   s = s
+    .replace(/\{\\displaystyle[^\n]*?\}+/g, "")
+    .replace(/\{\{|\}\}/g, "")
+    .replace(/\(\d{4}-\d{2}-\d{2}\)/g, "")
+    .replace(/ⓘ|🔊/g, "")
+    // «[1]», «[cita requerida]», «[carece de fontes]?», una pronunciación o una transcripción.
+    .replace(/\[(\p{Ll}[\p{Ll} ]{0,20})\](?!\?)/gu, (m, w) => (/requerida|needed|fontes|fuente|quien|quién|who|when|cu[áa]ndo/i.test(w) ? "" : w))
+    .replace(/\s?\[[^\]\n]{0,80}\]\??/g, "")
+    .replace(new RegExp(`/[^/\\n()]{0,60}[${IPA}ə][^/\\n()]{0,60}/`, "gu"), "")
+    .replace(/\n\s*([,.;:)])/g, "$1");
+  s = tidyParens(s);
+  const paragraphs = s
     .split(/\n+/)
-    .map((p) => p.replace(/[ \t]+/g, " ").replace(/\s+([,.;:!?)])/g, "$1").trim())
-    .filter((p) => p.length > 0 && !/^(?:Coordenadas|Coordinates)\b/.test(p));
-  return cutAtSentence(s, max, lang);
+    .map((p) =>
+      p
+        .replace(/[ \t]+/g, " ")
+        .replace(/\s+([,.;:!?)])/g, "$1")
+        .replace(/([,;:])(?:\s*[,;:])+/g, "$1")
+        .replace(/\(\s+/g, "(")
+        .replace(/([.!?])\d{1,2}$/g, "$1")
+        .trim(),
+    )
+    .map(closeParen)
+    .filter((p) => p.length > 0 && !/^(?:Coordenadas|Coordinates)\s*:/.test(p));
+  return cutAtSentence(paragraphs, max);
+}
+
+/** «Virginia (oficialmente … (en inglés: …), es uno»: en el original falta cerrar. */
+function closeParen(p) {
+  const open = (p.match(/\(/g) ?? []).length;
+  const close = (p.match(/\)/g) ?? []).length;
+  if (open !== close + 1 || close === 0) return p;
+  const at = p.indexOf(")", p.lastIndexOf("(", p.length));
+  return at < 0 ? p : `${p.slice(0, at + 1)})${p.slice(at + 1)}`;
 }
 
 const ABBREV = /(?:^|[\s(])(?:\p{L}|Sr|Sra|Dr|Dra|St|Mr|Mrs|Ms|Jr|Sr|Prof|Gral|Cía|Inc|Ltd|etc|aprox|ca|cf|vs|núm|no|pág|art|ed|op|cit|lat|gr|ej|EE|UU|a|d|C|b|c|s|v|U|S|D|p|Fr|Gen|Lt|Col|Capt|Sgt|e\.g|i\.e|a\.k\.a|al)\.$/u;
 
-/** Corta entre frases, nunca a mitad de una; si la primera ya no cabe, entra entera. */
+/** Corta entre frases, nunca a mitad de una; si la primera ya no cabe, entra entera. Lo que no acaba en frase («son:») no entra. */
 function cutAtSentence(paragraphs, max) {
   let out = "";
   for (const p of paragraphs) {
@@ -53,7 +136,8 @@ function cutAtSentence(paragraphs, max) {
       parts.push(p.slice(from, end).trim());
       from = end;
     }
-    parts.push(p.slice(from).trim());
+    const rest = p.slice(from).trim();
+    if (/[.!?…»”"')\]]$/.test(rest) || (!out && parts.length === 0)) parts.push(rest);
     let first = true;
     for (const s of parts) {
       if (!s) continue;

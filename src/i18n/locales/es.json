@@ -71,8 +71,6 @@
     "verifyingAsset": "Verificando",
     "eta": "ETA: {{eta}}",
     "indexedNote": "En tu base de conocimiento",
-    "indexingNote": "Descargado · indexando para búsqueda {{done}} / {{total}} (deja NIDO abierto)",
-    "downloadedNote": "Descargado",
     "kind": {
       "corpus": "Conocimiento",
       "embedding": "Embedding",
