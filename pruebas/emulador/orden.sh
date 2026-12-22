@@ -1,4 +1,4 @@
-# pico1-150626
+# pico1-150751
 [ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -163,7 +163,7 @@ import glob
 R=lambda c,t=900: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
 node=os.path.dirname(sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]); os.environ['PATH']=node+':'+os.environ['PATH']; t0=time.time()
 print(R('''mkdir -p /tmp/v; cd /tmp/v; [ -d nido ] || git clone -q --depth 1 -b biblioteca/esenciales https://github.com/Nido007-cmyk/Nido nido; rm -rf emu; git clone -q --depth 1 -b pruebas/emulador https://github.com/Nido007-cmyk/Nido emu
-[ -d node_modules/node-llama-cpp ] || (npm init -y > /dev/null; npm i --silent node-llama-cpp@3.22.4); python3 -c "import numpy" 2>/dev/null || pip install -q --break-system-packages numpy
+[ -d node_modules/node-llama-cpp ] || (npm init -y > /dev/null; npm i --silent node-llama-cpp@3.22.4); python3 -c "import numpy" 2>/dev/null || python3 -m pip install -q --break-system-packages numpy pillow 2>&1 | tail -2
 [ -s e5.gguf ] || curl -fsSL --retry 5 -o e5.gguf https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf
 [ -s bge.gguf ] || curl -fsSL --retry 5 -o bge.gguf https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/d32f8c040ea3b516330eeb75b72bcc2d3a780ab7/bge-small-en-v1.5-q8_0.gguf
 sha256sum e5.gguf bge.gguf | cut -c1-20'''),round(time.time()-t0),'s')
@@ -178,7 +178,8 @@ for (const [k, prefix, langs] of [["e5", "query: ", null], ["bge", "", ["en"]]])
 process.exit(0);
 ''')
 print(R('cd /tmp/v && node a.mjs'),round(time.time()-t0),'s')
-exec('''
+
+print(sys.executable)
 import json,sqlite3,collections,re,os
 import numpy as np
 D='/tmp/v/nido/assets/'
@@ -197,7 +198,7 @@ def mejor(i,modelo='e5'):
         s=V@q; k=int(s.argmax())
         if b is None or s[k]>b[0]: b=(float(s[k]),n,r[k][1],r[k][3],r[k][4])
     d,V=X[l]; s=V@q; k=int(s.argmax()); return b,(float(s[k]),d[k]['t'])
-''')
+
 for modelo in('e5','bge'):
     I=[i for i,q in enumerate(Q) if modelo=='e5' or q[0]=='en']; M={i:mejor(i,modelo) for i in I}
     print('=====',modelo)
@@ -209,4 +210,4 @@ for modelo in('e5','bge'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pico1-150626')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pico1-150751')" 2>&1 | tail -3
