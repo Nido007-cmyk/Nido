@@ -1,4 +1,4 @@
-# a3-064546
+# a4-064819
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,13 +158,12 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 vuelve(); pestana('ajustes'); arriba(4)
-for s in ('Tu biblioteca','Lo que recuerdo','Apariencia','Idioma','Voz','Respaldo y recuperación','Mediciones'):
+for s in ('Diagnóstico de fallos','Comprobación de seguridad y registro de red','Acerca de NIDO','Zona de peligro'):
     print('=====',s)
-    if not toca(s,espera=3): desliza(1500,700); toca(s,espera=3)
+    desliza(1500,500); toca(s,espera=3)
     recorre(9); atras(2)
-    if not busca('Buscar en ajustes'): arriba(5)
-    if not busca('Buscar en ajustes'): pestana('chat'); pestana('ajustes'); arriba(4)
+    if not busca('Acerca de NIDO'): pestana('chat'); pestana('ajustes'); arriba(4)
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('a3-064546')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('a4-064819')" 2>&1 | tail -3
