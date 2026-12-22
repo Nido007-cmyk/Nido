@@ -1766,7 +1766,7 @@
       },
       "phone_controls": {
         "label": "Control the phone",
-        "description": "Opens apps and settings screens, sets alarms in the clock, turns on the flashlight and handles volume and music, when you say so in plain words. The model can't do it on its own."
+        "description": "Opens an installed app, the camera, the clock's alarms or a settings screen, sets an alarm in the clock, and handles the flashlight, the volume and the music, when you say so in plain words. The model can't do it on its own. With this off, NIDO still tells you the battery, the free space and the phone's model."
       },
       "send_sms": {
         "label": "Prepare a text message",

@@ -1766,7 +1766,7 @@
       },
       "phone_controls": {
         "label": "Mandar no telefone",
-        "description": "Abre aplicativos e telas de Ajustes, cria alarmes no relógio, liga a lanterna e cuida do volume e da música, quando você pede com todas as letras. O modelo não pode fazer isso por conta própria."
+        "description": "Abre um aplicativo instalado, a câmera, os alarmes do relógio ou uma tela de Ajustes, cria um alarme no relógio e cuida da lanterna, do volume e da música, quando você pede com todas as letras. O modelo não pode fazer isso por conta própria. Com isto desligado, o NIDO ainda diz a bateria, o espaço livre e o modelo do celular."
       },
       "send_sms": {
         "label": "Preparar um SMS",
