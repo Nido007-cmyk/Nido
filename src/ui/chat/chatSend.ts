@@ -38,6 +38,7 @@ import { errorReason } from "../userFacingError";
 import { classifyIntent } from "../../agent/loop/intent";
 import { isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
 import { beginUserTurn, choiceTurnKind, resetConversationState } from "../../agent/loop/toolRouter";
+import { answersOpenQuestion, directTurn } from "../../agent/instant/turn";
 import { planSend } from "../../agent/input/sendPlan";
 import { gateActionClaims } from "../../agent/loop/actionClaims";
 import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsGroundingNet } from "../../agent/loop/agentLoop";
@@ -82,6 +83,7 @@ import { ProcessingStatus } from "../ProcessingIndicator";
 import { SendGuard } from "../sendGuard";
 import type { useTranslation } from "react-i18next";
 import type { MemorySettings } from "../../models/settings";
+import type { Place } from "../../maps/places";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 type I18nInstance = ReturnType<typeof useTranslation>["i18n"];
@@ -127,6 +129,8 @@ export interface ChatSendContext {
   setActiveModel: Dispatch<SetStateAction<CatalogModel | null>>;
   backgroundTaskRef: RefObject<Promise<void> | null>;
   activeSessionIdRef: RefObject<string | null>;
+  /** Abre el mapa, con un punto señalado o sin él. */
+  openMap: (at: Place | null) => void;
 }
 
 export async function runChatSend(override: { text: string; draft: string } | undefined, ctx: ChatSendContext) {
@@ -171,6 +175,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
     setActiveModel,
     backgroundTaskRef,
     activeSessionIdRef,
+    openMap,
   } = ctx;
     // 0.1.126: con una foto elegida y sin texto, la pregunta por defecto.
     const photoTurn = !override && pendingPhotoRef.current !== null;
@@ -382,6 +387,18 @@ export async function runChatSend(override: { text: string; draft: string } | un
     const guideHit = guideTopic
       ? composeGuideAnswer(guideTopic, { t: t as never, exists: (k) => i18n.exists(k) }, getDisabledTools())
       : null;
+    // Al momento (2026-12-22): fechas, horas de otras ciudades, cuentas
+    // dichas con palabras, el teléfono, el mapa y las listas se contestan
+    // aquí, sin modelo ni espera. Va detrás de todo lo que puede salvar una
+    // vida y de la guía, y cede si el mensaje contesta una pregunta abierta.
+    const directHit =
+      safetyHit === null && kbQueryMeta === null && smallTalkHit === null && factsHit === null && crisisText === null && guideHit === null &&
+      !inertRouting && !turnIsEmergency && !photoTurn && !answersOpenQuestion(query, choiceStoreRef.current.current)
+        ? await directTurn(query, uiLang).catch((e: unknown) => {
+            console.warn(`[chat] respuesta al momento: ${e instanceof Error ? e.message : String(e)}`);
+            return null;
+          })
+        : null;
     let numberHit = safetyHit !== null && safetyHit.kind === "emergency-number" && factsHit === null ? safetyHit : null;
     if (numberHit?.countryUnknown) {
       // Lote de la casa, L-4 (el fork §2.4 de PREP-AJ1): si la pregunta
@@ -430,7 +447,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
       numberText: numberHit?.text ?? null,
       guideAnswer: kbQueryMeta?.answer ?? null,
       smallTalkText: smallTalkHit?.text ?? null,
-      factsText: factsHit?.text ?? crisisText ?? guideHit?.text ?? null,
+      factsText: factsHit?.text ?? crisisText ?? guideHit?.text ?? directHit?.text ?? null,
     });
     const kbAnswer = photoRoute.route === "vision" ? null : photoRoute.text;
     if (kbAnswer !== null) {
@@ -445,7 +462,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId
-            ? { ...m, text: kbAnswer, calls: kbQueryMeta === null && !smallTalkHit ? factsHit?.calls : undefined }
+            ? { ...m, text: kbAnswer, calls: kbQueryMeta === null && !smallTalkHit ? factsHit?.calls : undefined, map: directHit?.openMap ? undefined : directHit?.map }
             : m
         )
       );
@@ -496,7 +513,9 @@ export async function runChatSend(override: { text: string; draft: string } | un
             ? factsHit.title
             : guideHit
               ? guideHit.title
-            : knowledgeSessionTitle(query, kbLocale);
+              : directHit
+                ? directHit.title
+                : knowledgeSessionTitle(query, kbLocale);
         await setSessionTitle(sid, kbTitle);
         await refreshSessions();
       }
@@ -504,6 +523,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
       setGeneratingNow(false);
       setStopping(false);
       setProcessing(null);
+      if (directHit?.openMap) openMap(directHit.map?.at ?? null);
       // Lectura en voz alta (Fase C): solo si el usuario la activó.
       if (kbAnswer.trim().length > 0) {
         getReadAloudEnabled()

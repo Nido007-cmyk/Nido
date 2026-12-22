@@ -76,11 +76,21 @@ going.
   travels between the phone and NIDO PC: a full backup only restores on
   the platform that made it.
 - **Acts on your requests**: reminders (once, or every day, week, month or
-  year), countdowns, notes, calendar events, unit conversions, arithmetic,
-  opening links. Anything with an effect outside the app asks for your
-  confirmation first. Text you paste or share from another app is never
+  year, with snooze and "done" on the notification), countdowns, notes,
+  lists, calendar events and opening links. NIDO asks for your confirmation
+  before it sends, saves or deletes anything outside the app. It also opens
+  your apps, sets an alarm in your phone's clock, and handles the
+  flashlight, the volume and the music as soon as you ask, and you can turn
+  that off (0.1.157). Text you paste or share from another app is never
   taken as a command, and when a message holds more than one request, NIDO
   shows the command as a button and waits for your tap.
+- **Answers everyday questions at once**, without the language model, in
+  Spanish, English and Portuguese (0.1.157): the time in another city, dates
+  and holidays, sunrise, sunset and the moon, arithmetic and percentages,
+  units, capitals and countries, phrases for a trip in six languages, and
+  where you are, what is nearby and how to get there with a downloaded map.
+  When something needs the internet, like the weather or the news, it says
+  so instead of making it up.
 - **Answers from your documents**: import `.txt`, `.md`, `.csv`, `.json` or
   `.pdf` files, and images and scanned PDFs too, whose text NIDO reads on
   the phone itself in Spanish, English or Portuguese, and NIDO indexes them

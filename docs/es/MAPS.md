@@ -33,15 +33,16 @@ ninguna conexión.
 
 ## Privacidad
 
-- La ubicación solo se usa con Mapa y brújula abierto y la app en primer
-  plano. Al salir de la pantalla, o al mandar la app al fondo, el GPS y la
-  brújula se paran.
+- La ubicación solo se usa con Mapa y brújula abierto, o cuando la persona
+  la pide en el chat («¿dónde estoy?», «el hospital más cercano»), siempre
+  con la app en primer plano. Al salir de la pantalla, o al mandar la app al
+  fondo, el GPS y la brújula se paran. En el chat se lee una sola vez.
 - La posición vive en memoria. No se envía a ningún sitio, no se guarda y
-  no se escribe en la conversación, en la memoria ni en ningún registro.
-  Dos cosas la sacan de ahí, y las dos son un toque de la propia persona:
-  copiar las coordenadas, y **Enviar mi ubicación** a un contacto, que la
-  manda una vez, cifrada, y la deja en esa conversación como cualquier otro
-  mensaje.
+  no se escribe en la memoria ni en ningún registro. Tres cosas la sacan de
+  ahí, y las tres las pide la propia persona: copiar las coordenadas,
+  **Enviar mi ubicación** a un contacto, que la manda una vez, cifrada, y la
+  deja en esa conversación como cualquier otro mensaje, y preguntar en el
+  chat dónde está, cuya respuesta queda en ese chat, cifrada en el teléfono.
 - El permiso se pide la primera vez que la persona toca «Permitir
   ubicación». Si lo niega, los mapas descargados y la brújula siguen
   funcionando. La ubicación «aproximada» no le basta al GPS, y la

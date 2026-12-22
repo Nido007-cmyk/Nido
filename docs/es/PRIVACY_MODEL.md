@@ -50,7 +50,7 @@ ausencia de terceros*, no anonimato frente a un observador radio.
 
 ## 4. Consentimiento y confirmación humana
 
-La app **nunca** actúa hacia fuera sin confirmación explícita del usuario:
+La app **nunca** manda, guarda ni borra nada fuera de sí misma sin confirmación explícita del usuario:
 
 - Llamadas, SMS, mensajes a contactos externos, eventos de calendario.
 - Compartir, exportar o borrar información.
@@ -60,6 +60,10 @@ La app **nunca** actúa hacia fuera sin confirmación explícita del usuario:
 
 El texto de cada confirmación está en lenguaje humano (qué se va a hacer, con quién,
 qué riesgo tiene), no en jerga técnica.
+
+Abrir una aplicación instalada o una pantalla de Ajustes, poner una alarma en el
+reloj, la linterna, el volumen y la música se hacen en cuanto la persona lo pide con
+todas las letras, y nunca por decisión del modelo. No mandan nada a ningún sitio.
 
 ## 5. Superficies de fuga involuntaria (estado y plan)
 

@@ -3,7 +3,7 @@ NIDO is a private AI assistant that runs entirely on your Android phone. The lan
 WHAT NIDO DOES
 • Offline chat with a language model that runs on the phone itself.
 • Encrypted memory for facts, notes and reminders (SQLCipher, key held in the Android Keystore).
-• Actions with your permission: reminders, countdowns, notes, calendar events, unit conversions and arithmetic. Anything with an effect outside the app asks for confirmation first.
+• Actions with your permission: reminders, countdowns, notes, calendar events, unit conversions and arithmetic. NIDO asks before it sends, saves or deletes anything outside the app.
 • Answers from your own files (.txt, .md, .csv, .json, .pdf), including photos and scanned PDFs, whose text is recognised on the device.
 • Offline knowledge: a built-in knowledge base, an optional Wikipedia pack (about 50,000 articles) and nine guide packs written by NIDO, from first aid to disasters, with emergency numbers for 69 countries checked against official sources.
 • Emergency tab with your country's numbers, each with its official source and check date. "Call" opens the dialer with the number typed in; you press call.

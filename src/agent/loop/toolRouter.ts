@@ -27,6 +27,7 @@
 import { classifyPeelingCourtesy, isContentIntroducerTail, isPureCourtesy } from "./courtesy";
 import { mentionsTerm } from "./memoryEquiv";
 import { nextOccurrence } from "../memory/reminderRepeat";
+import { clockLabel, singularOne } from "../instant/clock";
 import { convertUnits, ConvertError, convertErrorMessage, type ConvertErrorCode } from "../tools/convert";
 import {
   extractCalcAction,
@@ -2029,9 +2030,9 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     pt: "Um temporizador pode durar de alguns segundos até 24 horas, então não o coloquei. Para algo mais distante, peça um lembrete (por exemplo: “me lembre na sexta às 9 de …”).",
   },
   timerSet: {
-    es: "Temporizador puesto{{when}}.",
-    en: "Timer set{{when}}.",
-    pt: "Temporizador definido{{when}}.",
+    es: "Temporizador de {{dur}} en marcha. Suena{{when}}.",
+    en: "Timer set for {{dur}}. It rings{{when}}.",
+    pt: "Temporizador de {{dur}} ligado. Toca{{when}}.",
   },
   timerLabel: {
     es: " Para: {{label}}.",
@@ -2054,12 +2055,13 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     pt: " Também criei um lembrete para essa data.",
   },
   timeNow: { es: "Son las {{time}} ({{day}}).", en: "It's {{time}} ({{day}}).", pt: "São {{time}} ({{day}})." },
-  // ROMPER F2-8: la hora de otra ciudad no se inventa: sin conexión
-  // solo se sabe la de aquí.
+  // ROMPER F2-8: la hora de otra ciudad no se inventa. Las ciudades que
+  // conoce las contesta instant/zones.ts con los husos del teléfono; aquí
+  // llega solo el nombre que no está en su tabla.
   timeOtherCity: {
-    es: "No puedo saber la hora de {{city}}: sin conexión solo sé la hora de aquí, la de este teléfono.",
-    en: "I can't know the time in {{city}}: offline I only know the local time, the one on this phone.",
-    pt: "Não consigo saber as horas de {{city}}: sem conexão só sei a hora daqui, a deste telefone.",
+    es: "No reconozco «{{city}}», así que no te voy a dar una hora inventada. Prueba con el país o con una ciudad grande que esté cerca: «qué hora es en Madrid».",
+    en: "I don't recognize “{{city}}”, so I won't make up a time. Try the country or a big city nearby: “what time is it in Madrid”.",
+    pt: "Não reconheço “{{city}}”, então não vou inventar uma hora. Tente o país ou uma cidade grande por perto: “que horas são em Lisboa”.",
   },
   // ROMPER F2-6: avisos del hueco y del solape del cambio de horario.
   dstGapNote: {
@@ -2219,13 +2221,22 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
   },
 };
 
-/** " el viernes, 17 de octubre a las 10:00" / " on Friday, October 17 at 10:00 AM" / " na sexta-feira…" */
-export function reminderWhen(iso: string, lang: RouterLang): string {
+/**
+ * " el viernes, 17 de octubre a las 10:00" / " on Friday, October 17 at 10:00 AM" / " na sexta-feira…".
+ * Hoy y mañana se dicen por su nombre: «hoy a las 17:00», «mañana, miércoles, a las 9:00».
+ */
+export function reminderWhen(iso: string, lang: RouterLang, now: Date = new Date()): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  if (lang === "en") return ` on ${formatDay(d, lang)} at ${formatTime(d, lang)}`;
-  if (lang === "pt") return ` em ${formatDay(d, lang)} às ${formatTime(d, lang)}`;
-  return ` el ${formatDay(d, lang)} a las ${formatTime(d, lang)}`;
+  const days = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000);
+  if (days === 0) return singularOne(lang === "en" ? ` today at ${formatTime(d, lang)}` : lang === "pt" ? ` hoje às ${formatTime(d, lang)}` : ` hoy a las ${formatTime(d, lang)}`);
+  if (days === 1) {
+    const day = DAYS[lang][d.getDay()];
+    return singularOne(lang === "en" ? ` tomorrow, ${day}, at ${formatTime(d, lang)}` : lang === "pt" ? ` amanhã, ${day}, às ${formatTime(d, lang)}` : ` mañana, ${day}, a las ${formatTime(d, lang)}`);
+  }
+  if (lang === "en") return singularOne(` on ${formatDay(d, lang)} at ${formatTime(d, lang)}`);
+  if (lang === "pt") return singularOne(` em ${formatDay(d, lang)} às ${formatTime(d, lang)}`);
+  return singularOne(` el ${formatDay(d, lang)} a las ${formatTime(d, lang)}`);
 }
 
 /** 0.1.32: « cada lunes a las 9:00» / « every day at 9:00» / « toda segunda-feira às 9:00». */
@@ -2237,21 +2248,21 @@ export function reminderRepeatWhen(iso: string, repeat: "day" | "week" | "month"
   // 0.1.35: cada mes / cada año.
   if (repeat === "month") {
     const n = d.getDate();
-    if (lang === "en") return ` every month on the ${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"} at ${time}`;
-    if (lang === "pt") return ` todo mês no dia ${n} às ${time}`;
-    return ` cada mes el día ${n} a las ${time}`;
+    if (lang === "en") return singularOne(` every month on the ${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"} at ${time}`);
+    if (lang === "pt") return singularOne(` todo mês no dia ${n} às ${time}`);
+    return singularOne(` cada mes el día ${n} a las ${time}`);
   }
   if (repeat === "year") {
     const m = MONTHS[lang][d.getMonth()];
-    if (lang === "en") return ` every year on ${m} ${d.getDate()} at ${time}`;
-    if (lang === "pt") return ` todo ano em ${d.getDate()} de ${m} às ${time}`;
-    return ` cada año el ${d.getDate()} de ${m} a las ${time}`;
+    if (lang === "en") return singularOne(` every year on ${m} ${d.getDate()} at ${time}`);
+    if (lang === "pt") return singularOne(` todo ano em ${d.getDate()} de ${m} às ${time}`);
+    return singularOne(` cada año el ${d.getDate()} de ${m} a las ${time}`);
   }
   if (lang === "en") return repeat === "day" ? ` every day at ${time}` : ` every ${day} at ${time}`;
   if (lang === "pt") {
-    if (repeat === "day") return ` todos os dias às ${time}`;
+    if (repeat === "day") return singularOne(` todos os dias às ${time}`);
     // sábado e domingo são masculinos.
-    return ` ${d.getDay() === 0 || d.getDay() === 6 ? "todo" : "toda"} ${day} às ${time}`;
+    return singularOne(` ${d.getDay() === 0 || d.getDay() === 6 ? "todo" : "toda"} ${day} às ${time}`);
   }
   return repeat === "day" ? ` cada día a las ${time}` : ` cada ${day} a las ${time}`;
 }
@@ -2294,12 +2305,7 @@ export function formatDay(d: Date, lang: RouterLang): string {
 }
 
 export function formatTime(d: Date, lang: RouterLang): string {
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  if (lang === "en") {
-    const h = d.getHours();
-    return `${h % 12 === 0 ? 12 : h % 12}:${mm} ${h < 12 ? "AM" : "PM"}`;
-  }
-  return `${d.getHours()}:${mm}`;
+  return clockLabel(d.getHours() * 60 + d.getMinutes(), lang);
 }
 
 // ------------------------------------------------------------- ejecución
@@ -2778,12 +2784,21 @@ function localizeCalendarList(text: string, label: CalendarRange, lang: RouterLa
  * Ejecuta una ToolAction. Nunca lanza: los errores se convierten en una
  * respuesta honesta en el idioma del usuario.
  */
+/**
+ * Cómo empieza el texto de una herramienta que no pudo. El corte es
+ * «no sigue otra letra» y no \b: tras la «é» de «No encontré», \b no ve
+ * frontera, y «No encontré ningún calendario» contaba como éxito: NIDO
+ * decía «Listo, agendé» sin haber guardado nada (2026-12-22).
+ */
+export const HANDLER_FAILED_RE =
+  /^(?:error|erro|no pude|no encontr[eé]|no hay|nido no|i couldn'?t|i didn'?t find|there (?:is|are) no|nido can'?t|n[ãa]o consegui|n[ãa]o encontrei|n[ãa]o h[áa]|o nido n[ãa]o)(?!\p{L})/iu;
+
 export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): Promise<ToolRouterOutcome> {
   const { lang } = action;
   const now = deps.now?.() ?? new Date();
   const tool = toolForAction(action);
   const uses: ToolRouterOutcome["toolUses"] = [];
-  const say = (response: string) => ({ response, toolUses: uses });
+  const say = (response: string) => ({ response: singularOne(response), toolUses: uses });
 
   if (deps.isDisabled(tool)) return say(routerMessage(offKey(deps, tool), lang, { tool }));
 
@@ -2796,7 +2811,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
     if (out.status === "executed" && /no hice nada|did nothing|n[aã]o fiz nada/i.test(text)) {
       return { status: "cancelled" as DispatchStatus, text: out.text, ok: false };
     }
-    const handlerFailed = out.status === "executed" && /^(?:error|erro|no pude|no encontr[eé]|nido no|i couldn'?t|i didn'?t find|nido can'?t|n[ãa]o consegui|n[ãa]o encontrei|o nido n[ãa]o)\b/i.test(text);
+    const handlerFailed = out.status === "executed" && HANDLER_FAILED_RE.test(text);
     return { ...out, ok: out.status === "executed" && !handlerFailed };
   };
   const failure = (out: { status: DispatchStatus; text: string }) => {

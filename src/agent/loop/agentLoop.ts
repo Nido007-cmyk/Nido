@@ -23,6 +23,7 @@
  * herramienta toca la red.
  */
 
+import { durationLabel } from "../instant/clock";
 import { didSomething, gateActionClaims } from "./actionClaims";
 import { expandReminders, multiReminderText } from "./reminderMulti";
 import { normalizeForRouting } from "./routingText";
@@ -609,7 +610,7 @@ async function runAgentLoopCore(
     const when = reminderWhen(dueAt, timerLang);
     return {
       response:
-        routerMessage("timerSet", timerLang, { when }) +
+        routerMessage("timerSet", timerLang, { when, dur: durationLabel(timerAction.durationMs, timerLang) }) +
         (timerAction.label ? routerMessage("timerLabel", timerLang, { label: timerAction.label }) : "") +
         aviso,
       intent,
