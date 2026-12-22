@@ -1,5 +1,5 @@
-# lento-144804
-[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
+# res2-145054
+[ "$GITHUB_SHA" = "bc8cb02fcd55df8942a1815afb4e9fb307e7156a" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,21 +159,15 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-R=lambda c,t=1200: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-sh('am','force-stop','team.nido.app')
-W='/tmp/nido-dictation-bench'; print(R('uptime; grep -m1 "model name" /proc/cpuinfo; grep -m1 flags /proc/cpuinfo | grep -oE "avx2|f16c|fma|avx512f" | sort -u | tr "\\n" " "'))
-t0=time.time()
-print(R(f'cd {W}/cpp && cmake -B sse -DWHISPER_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BMI2=OFF -DGGML_SSE42=ON > /tmp/c.log 2>&1; cmake --build sse -j4 --target whisper-cli > /tmp/c2.log 2>&1; ls -la sse/bin/whisper-cli | cut -c1-60'),round(time.time()-t0),'s')
-G="Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?"
-F=W+'/es/7285658688146080595.wav'
-def mide(n,b,extra):
-    t=time.time(); o=subprocess.run([f'{W}/cpp/{b}/bin/whisper-cli','-m',f'{W}/ggml-base.bin','-l','es','-np','-nfa',*extra,F],capture_output=True,text=True,timeout=900); print(f'{n}: {time.time()-t:.1f} s | {o.stdout.strip()[:120]}',flush=True)
-for th in('4','2'):
-    mide(f'como en el catálogo de pruebas (AVX2), {th} hilos, voraz con guía','build',['-t',th,'-bs','1','-bo','5','--prompt',G])
-    mide(f'como la app en x86 (SSE4.2), {th} hilos, voraz con guía','sse',['-t',th,'-bs','1','-bo','5','--prompt',G])
-mide('como la app en x86, 4 hilos, voraz sin guía','sse',['-t','4','-bs','1','-bo','5'])
-mide('como la app en x86, 4 hilos, ancha (5) con guía','sse',['-t','4','-bs','5','-bo','5','--prompt',G])
+import gzip,base64,json
+print(subprocess.run('cat /tmp/res2.log | grep -v onnx; uptime',shell=True,capture_output=True,text=True).stdout)
+if os.path.exists('/tmp/res2.json'):
+    b=base64.b64encode(gzip.compress(open('/tmp/res2.json','rb').read(),9)).decode()
+    for k in range(0,len(b),60000):
+        c={"name":f"res2#{k//60000:02d}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":"res2","summary":"datos","text":b[k:k+60000]}}
+        subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True)
+    print('trozos',len(b)//60000+1)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('lento-144804')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('res2-145054')" 2>&1 | tail -3
