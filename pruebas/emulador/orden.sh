@@ -1,4 +1,4 @@
-# vis2-145304
+# vis3-145400
 [ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -159,18 +159,11 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Permitir capturas y mirar pantallas
-pestana('ajustes'); toca('Seguridad y privacidad',espera=2.5)
-for _ in range(8):
-    if busca('capturas',parte=True): break
-    desliza(1500,1000)
-N=busca('capturas',parte=True); print([(x['t'][:70],x['cls'],x['c'],x['ck'],x['b']) for x in N][:4])
-if N:
-    x=N[0]; pulsa(*centro(x['b']),e=2); print('tras tocar:',[(x['t'][:50],x['ck']) for x in busca('capturas',parte=True)][:3]); d=dump()
-    if dialogo(d): print('diálogo',textos(d)[:6]); si()
-foto('ajustes-seguridad')
-arriba(3); foto('ajustes-arriba')
+print(app(), textos(desde=0,hasta=1900,ancho=70)[:14])
+pestana('ajustes'); arriba(4); print(textos(desde=0,hasta=1900,ancho=70)[:14])
+N=busca('Seguridad y privacidad'); print(N[:2])
+toca('Seguridad y privacidad',espera=3); print(textos(desde=0,hasta=1900,ancho=70)[:30])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('vis2-145304')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('vis3-145400')" 2>&1 | tail -3
