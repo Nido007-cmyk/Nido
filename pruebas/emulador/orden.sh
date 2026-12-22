@@ -1,4 +1,4 @@
-# usb3-124719
+# wsp-130806
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -158,15 +158,11 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import os,glob
-R='/tmp/nidorepo'
-subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
-node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
-sh('svc','wifi','disable'); sh('svc','data','disable'); sh('cmd','connectivity','airplane-mode','enable')
-t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],stdout=log,stderr=subprocess.STDOUT)
-while p.poll() is None and time.time()-t0<420: time.sleep(4)
-print('SALIDA',p.poll(),f'{time.time()-t0:.0f} s, sin tocar la tablet'); p.kill(); print(open('/tmp/usb.log').read()[-700:]); print('PANTALLA',textos(desde=0,hasta=1920,ancho=70)[:6])
+def r(c,t=400): 
+    o=subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t); return (o.stdout+o.stderr)[-1500:]
+print(r('sudo ip link >/dev/null; mkdir -p /tmp/wm; cd /tmp/wm; for f in ggml-base.bin ggml-small-q5_1.bin; do curl -sfL -o $f https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$f; stat -c "%n %s" $f; sha256sum $f; done; curl -s https://huggingface.co/api/models/ggerganov/whisper.cpp | python3 -c "import json,sys;d=json.load(sys.stdin);print(d[\'sha\'],d.get(\'cardData\'))"'))
+print(r('cd /tmp/wm; [ -d w ] || git clone -q --depth 1 https://github.com/ggml-org/whisper.cpp w; cd w; cmake -B build -DWHISPER_BUILD_TESTS=OFF >/dev/null 2>&1; cmake --build build -j4 --target whisper-cli >/dev/null 2>&1; ls build/bin; for m in base small-q5_1; do /usr/bin/time -f "$m maxrss KB %M s %e" build/bin/whisper-cli -m ../ggml-$m.bin -l en -nt -np -bs 5 -f samples/jfk.wav; done',900))
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 440 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('usb3-124719')" 2>&1 | tail -3
+rm -f /tmp/fs/*; timeout 480 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('wsp-130806')" 2>&1 | tail -3
