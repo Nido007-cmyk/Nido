@@ -504,6 +504,9 @@ describe("N6 adversarial — los ACK inválidos mueren fail-closed", () => {
     drain(bob); // ACK perdido
     expect((await alice.as(() => getOutboundMessage(id)))?.status).toBe("sent");
 
+    // Este arnés va en clásico (ver beforeEach): contacto con un QR de antes,
+    // sin huella poscuántica. Con huella, v5 iría aunque esté apagado.
+    for (const c of [...memA.contacts, ...memB.contacts]) c.pq_pin = null;
     // Crash: la instancia muere; una nueva comparte la MISMA base (mismo dispositivo).
     await alice.as(() => alice.m.destroy());
     const { outbox: outbox2, transport: t2 } = makeScriptTransport();

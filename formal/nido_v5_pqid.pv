@@ -1,0 +1,152 @@
+(*
+  MIT License
+  Copyright (c) 2026 NIDO contributors
+  See LICENSE file for details.
+
+  NIDO P2P v5 — identidad poscuántica en el QR (2026-12-21).
+
+  Pregunta: un atacante ACTIVO que ya rompió toda la criptografía clásica
+  ¿puede hacerse pasar por un contacto, o leer lo que se envía, en la PRIMERA
+  conexión, si los dos escanearon el QR del otro con la huella ML-DSA-65?
+
+  Fuente: src/p2p/pqIdentity.ts (pqTranscript, pqProve, pqVerify) y
+  src/p2p/ratchet.ts (createOffer, acceptOffer, open, checkHighProof).
+
+  Lo que tiene el atacante, desde el principio:
+  - controla la red;
+  - ELIGE la clave de sesión clásica de cada lado (sk entra por el canal), la
+    misma en los dos o distinta: es quien está en medio con las firmas
+    Ed25519 y los X25519 rotos;
+  - es además un contacto legítimo de los dos: C, con su propia clave
+    poscuántica, y habla con A y con B en los dos papeles.
+
+  Lo que no tiene: las semillas ML-DSA de A y de B. La huella del QR se modela
+  como conocer la clave pública auténtica (el hash cubre la clave entera y el
+  algoritmo, y se escanea en persona).
+
+  Control: el mismo intercambio SIN las firmas (el QR de antes). Ahí el
+  atacante debe ganar; si no, el modelo estaría mal hecho.
+*)
+
+type key.
+type kemsk.
+type kemrand.
+type nonce.
+type sskey.
+type spkey.
+type id.
+
+free c: channel.
+free A, B, C: id.
+free lowT, highT: bitstring.
+
+fun kempk(kemsk): bitstring.
+fun kemct(bitstring, kemrand): bitstring.
+fun kemss(bitstring, kemrand): key.
+reduc forall dk: kemsk, r: kemrand; kemdec(dk, kemct(kempk(dk), r)) = kemss(kempk(dk), r).
+
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+reduc forall m: bitstring, k: sskey; checksign(sign(m, k), spk(k)) = m.
+
+fun kdf5(key, key, bitstring): key.          (* raíz: SK, ss, transcripción *)
+fun kHL(key): key.                           (* primer mensaje de H a L *)
+fun kLH(key): key.                           (* primer mensaje de L a H *)
+fun senc(bitstring, key): bitstring.
+reduc forall m: bitstring, k: key; sdec(senc(m, k), k) = m.
+
+(* Lo que se escriben A y B. Privadas: el atacante no las puede formar. *)
+fun msgH(nonce): bitstring [private].
+fun msgL(nonce): bitstring [private].
+fun msgNo(nonce): bitstring [private].
+fun toC(nonce): bitstring.                   (* lo que se le escribe a C *)
+
+event SentH(id, id, bitstring).
+event RecvL(id, id, bitstring).
+event SentL(id, id, bitstring).
+event RecvH(id, id, bitstring).
+event SentNo(bitstring).
+event RecvNo(bitstring).
+
+(* 1. Lo que L acepta de H lo mandó H, a L, una sola vez. Verdadero. *)
+query m: bitstring; inj-event(RecvL(A, B, m)) ==> inj-event(SentH(A, B, m)).
+(* 2. Lo que H manda a L es secreto. Verdadero. *)
+query n: nonce; attacker(msgH(n)).
+(* 3. Lo que H acepta de L lo mandó L, a H, una sola vez. Verdadero. *)
+query m: bitstring; inj-event(RecvH(A, B, m)) ==> inj-event(SentL(A, B, m)).
+(* 4. Lo que L manda a H es secreto. Verdadero. *)
+query n: nonce; attacker(msgL(n)).
+(* 5. Control: sin las firmas, el atacante suplanta a H. Falso. *)
+query m: bitstring; event(RecvNo(m)) ==> event(SentNo(m)).
+(* 6. Control: sin las firmas, el atacante lee lo que manda H. Falso. *)
+query n: nonce; attacker(msgNo(n)).
+
+(* me es la clave menor (L); peer, la mayor (H). *)
+let Low(me: id, skme: sskey, peer: id, pkpeer: spkey) =
+  in(c, sk: key);
+  new dk: kemsk;
+  new dhL: bitstring;
+  let ek = kempk(dk) in
+  out(c, (dhL, ek, spk(skme), sign((lowT, me, peer, sk, dhL, ek), skme)));
+  in(c, (ct: bitstring, dhH: bitstring, box: bitstring));
+  let root = kdf5(sk, kemdec(dk, ct), (me, peer, ek, ct)) in
+  let (sH: bitstring, m: bitstring) = sdec(box, kHL(root)) in
+  let (=highT, =me, =peer, =sk, =dhL, =ek, =ct, =dhH) = checksign(sH, pkpeer) in
+  event RecvL(me, peer, m);
+  new n: nonce;
+  if peer = C then
+    out(c, senc(toC(n), kLH(root)))
+  else
+    event SentL(me, peer, msgL(n));
+    out(c, senc(msgL(n), kLH(root))).
+
+(* peer es la clave menor (L); me, la mayor (H). *)
+let High(me: id, skme: sskey, peer: id, pkpeer: spkey) =
+  in(c, sk: key);
+  in(c, (dhL: bitstring, ek: bitstring, sL: bitstring));
+  let (=lowT, =peer, =me, =sk, =dhL, =ek) = checksign(sL, pkpeer) in
+  new r: kemrand;
+  new dhH: bitstring;
+  new n: nonce;
+  let ct = kemct(ek, r) in
+  let root = kdf5(sk, kemss(ek, r), (peer, me, ek, ct)) in
+  let sH = sign((highT, peer, me, sk, dhL, ek, ct, dhH), skme) in
+  if peer = C then
+    out(c, (ct, dhH, senc((sH, toC(n)), kHL(root))))
+  else
+    event SentH(peer, me, msgH(n));
+    out(c, (ct, dhH, senc((sH, msgH(n)), kHL(root))));
+    in(c, box: bitstring);
+    let m: bitstring = sdec(box, kLH(root)) in
+    event RecvH(peer, me, m).
+
+let LowNo =
+  in(c, sk: key);
+  new dk: kemsk;
+  out(c, kempk(dk));
+  in(c, (ct: bitstring, box: bitstring));
+  let root = kdf5(sk, kemdec(dk, ct), (A, B, kempk(dk), ct)) in
+  let m: bitstring = sdec(box, kHL(root)) in
+  event RecvNo(m).
+
+let HighNo =
+  in(c, sk: key);
+  in(c, ek: bitstring);
+  new r: kemrand;
+  new n: nonce;
+  let ct = kemct(ek, r) in
+  let root = kdf5(sk, kemss(ek, r), (A, B, ek, ct)) in
+  event SentNo(msgNo(n));
+  out(c, (ct, senc(msgNo(n), kHL(root)))).
+
+process
+  new skA: sskey;
+  new skB: sskey;
+  new skC: sskey;
+  out(c, (spk(skA), spk(skB), skC));
+  (
+    (!Low(A, skA, B, spk(skB))) | (!High(B, skB, A, spk(skA)))
+  | (!Low(A, skA, C, spk(skC))) | (!High(A, skA, C, spk(skC)))
+  | (!Low(B, skB, C, spk(skC))) | (!High(B, skB, C, spk(skC)))
+  | (!LowNo) | (!HighNo)
+  )

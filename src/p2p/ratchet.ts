@@ -21,9 +21,11 @@
  *    La raíz del ratchet mezcla la clave de sesión X25519 con un secreto
  *    ML-KEM-768. Quien grabe hoy el tráfico para descifrarlo con un
  *    ordenador cuántico futuro necesitaría romper también ML-KEM.
- *    La autenticación sigue siendo la de siempre (Ed25519 del handshake),
- *    igual que en PQXDH de Signal: protege contra "grabar ahora, descifrar
- *    después", no contra un atacante cuántico activo hoy.
+ *    Contra un atacante cuántico ACTIVO hay dos defensas más: la firma
+ *    ML-DSA-65 cuya huella va en el QR (pqIdentity.ts, desde la primera
+ *    conexión) y la cadena entre conexiones (más abajo, desde la segunda).
+ *    Con un contacto escaneado antes de que el QR llevara la huella, la
+ *    primera conexión solo tuvo las firmas Ed25519 de siempre.
  *
  * Arranque (sin tocar el handshake ni el cable del HELLO/CONFIRM):
  * - L = identidad con pk menor; H = la mayor.
@@ -41,6 +43,8 @@
  * La clave de cada mensaje se liga a la cabecera completa:
  *   k = HKDF(sal = mk, ikm = cabecera, info = "nido-v5-msg")
  * Cambiar un solo bit de la cabecera da otra clave y el frame no abre.
+ * flags&2 (2026-12-21): el texto cifrado empieza por la prueba ML-DSA de H.
+ * Solo en su primer frame y solo si L dijo en la oferta que la entiende.
  *
  * 0.1.50 — CABECERAS CIFRADAS (por encima de Signal, que las manda en claro).
  * Si los dos lados lo soportan, cada frame v5 va entero dentro de otra caja:
@@ -63,6 +67,15 @@
 
 import nacl from "tweetnacl";
 import { hkdfSha512, randomNonce, sha512, toHex, utf8Encode, type KeyPair } from "./crypto";
+import { decodeBase64, encodeBase64 } from "./base64";
+import {
+  PQ_PROOF_BYTES,
+  newPqAuth,
+  pqProve,
+  pqTranscript,
+  pqVerify,
+  type PqAuth,
+} from "./pqIdentity";
 import {
   KEM_CIPHERTEXT_BYTES,
   KEM_PUBLIC_KEY_BYTES,
@@ -76,6 +89,7 @@ export const V5_MARKER = 0x05;
 /** 0.1.50: frame v5 con la cabecera cifrada (ver arriba). */
 export const V5_HE_MARKER = 0x06;
 const FLAG_HAS_CT = 0x01;
+const FLAG_HAS_PROOF = 0x02;
 const DH_BYTES = 32;
 const HEADER_BYTES = 1 + 1 + DH_BYTES + 4 + 4;
 const NONCE_BYTES = nacl.secretbox.nonceLength;
@@ -100,6 +114,10 @@ export interface V5Offer {
   he?: 1;
   /** Cadena entre conexiones: ids (hex) de las claves que L guarda de este contacto. */
   pc?: string[];
+  /** L entiende la prueba ML-DSA de H (flags&2). */
+  pa?: 1;
+  /** Prueba ML-DSA de L en base64: clave pública + firma (ver pqIdentity.ts). */
+  pq?: string;
 }
 
 /**
@@ -234,6 +252,16 @@ function mixChain(rk0: Uint8Array, chain: Uint8Array | null, lowPkHex: string, h
   return hkdfSha512(chain, rk0, concat(T_CHAIN_MIX, utf8Encode(`|${lowPkHex}|${highPkHex}`)), 32);
 }
 
+/** Lo que firma L: su clave de ratchet, su clave ML-KEM y las opciones de la oferta. */
+function lowTranscript(sessionKey: Uint8Array, low: string, high: string, dhL: Uint8Array, ek: Uint8Array, he: boolean, pc: readonly string[]): Uint8Array {
+  return pqTranscript("low", sessionKey, low, high, [dhL, ek], `he=${he ? 1 : 0}|pc=${pc.join(",")}`);
+}
+
+/** Lo que firma H: la oferta que contesta, el cifrado ML-KEM y su clave de ratchet. */
+function highTranscript(sessionKey: Uint8Array, low: string, high: string, dhL: Uint8Array, ek: Uint8Array, ct: Uint8Array, dhH: Uint8Array): Uint8Array {
+  return pqTranscript("high", sessionKey, low, high, [dhL, ek, ct, dhH], "");
+}
+
 /* ---------- utilidades de estado ---------- */
 
 function cloneState(s: State): State {
@@ -301,6 +329,8 @@ interface ParsedV5 {
   pn: number;
   n: number;
   ct: Uint8Array | null;
+  /** El texto cifrado empieza por la prueba ML-DSA de H. */
+  hasProof: boolean;
   nonce: Uint8Array;
   boxed: Uint8Array;
 }
@@ -310,8 +340,10 @@ export function parseV5Body(body: Uint8Array): ParsedV5 | null {
   if (body.length < HEADER_BYTES + NONCE_BYTES + MAC_BYTES) return null;
   if (body[0] !== V5_MARKER) return null;
   const flags = body[1];
-  if ((flags & ~FLAG_HAS_CT) !== 0) return null;
+  if ((flags & ~(FLAG_HAS_CT | FLAG_HAS_PROOF)) !== 0) return null;
   const hasCt = (flags & FLAG_HAS_CT) !== 0;
+  const hasProof = (flags & FLAG_HAS_PROOF) !== 0;
+  if (hasProof && !hasCt) return null; // la prueba solo acompaña al arranque
   const headerLen = HEADER_BYTES + (hasCt ? KEM_CIPHERTEXT_BYTES : 0);
   if (body.length < headerLen + NONCE_BYTES + MAC_BYTES) return null;
   const dhPub = body.slice(2, 2 + DH_BYTES);
@@ -324,6 +356,7 @@ export function parseV5Body(body: Uint8Array): ParsedV5 | null {
     pn,
     n,
     ct,
+    hasProof,
     nonce: body.slice(headerLen, headerLen + NONCE_BYTES),
     boxed: body.slice(headerLen + NONCE_BYTES),
   };
@@ -435,6 +468,10 @@ export class V5Ratchet {
   private chainConfirmed = false;
   private chainSaved: "no" | "tentative" | "firm" = "no";
 
+  /** Prueba ML-DSA de H: sale una sola vez, en su primer frame. */
+  private proofToSend: Uint8Array | null = null;
+  private pq: PqAuth = newPqAuth();
+
   private constructor(role: V5Role, sessionKey: Uint8Array, lowPk: string, highPk: string) {
     this.role = role;
     // Copia propia: P2PSession conserva la suya para el modo clásico.
@@ -455,6 +492,7 @@ export class V5Ratchet {
     lowPk: string,
     highPk: string,
     chains: ChainKeys = NO_CHAIN,
+    pq: PqAuth = newPqAuth(),
   ): { ratchet: V5Ratchet; offer: V5Offer } {
     const r = new V5Ratchet("low", sessionKey, lowPk, highPk);
     const dhKp = nacl.box.keyPair();
@@ -463,19 +501,42 @@ export class V5Ratchet {
     r.he = null; // se sabrá con el primer frame v5 de H
     r.chains = usableChains(chains.keys);
     r.chainsFirm = chains.firm;
+    r.pq = pq;
     const pc = r.chains.map((c) => chainId(c, r.lowPk, r.highPk));
-    return {
-      ratchet: r,
-      offer: { v: 1, dh: toHex(dhKp.publicKey), ek: toHex(kem.publicKey), he: 1, ...(pc.length ? { pc } : {}) },
-    };
+    const offer: V5Offer = { v: 1, dh: toHex(dhKp.publicKey), ek: toHex(kem.publicKey), he: 1, ...(pc.length ? { pc } : {}), pa: 1 };
+    // La prueba va siempre: L no sabe si H escaneó su QR nuevo. Una versión
+    // anterior ignora el campo.
+    if (pq.self) {
+      offer.pq = encodeBase64(pqProve(pq.self, lowTranscript(r.sessionKey, r.lowPk, r.highPk, dhKp.publicKey, kem.publicKey, true, pc)));
+    }
+    return { ratchet: r, offer };
   }
 
   /** H: acepta la oferta de L y arranca como Alice. null si la oferta no es válida. */
-  static acceptOffer(sessionKey: Uint8Array, lowPk: string, highPk: string, offer: unknown, chains: ChainKeys = NO_CHAIN): V5Ratchet | null {
+  static acceptOffer(
+    sessionKey: Uint8Array,
+    lowPk: string,
+    highPk: string,
+    offer: unknown,
+    chains: ChainKeys = NO_CHAIN,
+    pq: PqAuth = newPqAuth(),
+  ): V5Ratchet | null {
     const parsed = parseOffer(offer);
     if (!parsed) return null;
     try {
       const r = new V5Ratchet("high", sessionKey, lowPk, highPk);
+      r.pq = pq;
+      if (pq.peerPin) {
+        // Se comprueba ANTES de encapsular: a una clave ML-KEM que no firmó el
+        // contacto del QR no se le manda nada.
+        const said = lowTranscript(r.sessionKey, r.lowPk, r.highPk, parsed.dh, parsed.ek, parsed.he, parsed.pc);
+        if (!parsed.proof || !pqVerify(pq.peerPin, parsed.proof, said)) {
+          pq.refused = parsed.proof ? "invalid" : "missing";
+          r.sessionKey.fill(0);
+          return null;
+        }
+        pq.verified = true;
+      }
       const { cipherText, sharedSecret } = kemEncapsulate(parsed.ek);
       const base = deriveV5Root(r.sessionKey, sharedSecret, r.lowPk, r.highPk, parsed.ek, cipherText);
       sharedSecret.fill(0);
@@ -491,6 +552,9 @@ export class V5Ratchet {
       const dhs = nacl.box.keyPair();
       const [rk, cks] = kdfRk(rk0, dh(dhs.secretKey, parsed.dh));
       rk0.fill(0);
+      if (pq.self && parsed.pa) {
+        r.proofToSend = pqProve(pq.self, highTranscript(r.sessionKey, r.lowPk, r.highPk, parsed.dh, parsed.ek, cipherText, dhs.publicKey));
+      }
       r.state = {
         rk,
         dhs,
@@ -515,6 +579,11 @@ export class V5Ratchet {
   /** ¿Puede ya cifrar en v5? (H: siempre tras aceptar; L: tras el primer v5 de H.) */
   get canSend(): boolean {
     return this.state !== null && this.state.cks !== null;
+  }
+
+  /** Bytes de más que llevará el próximo frame (la prueba de H, una vez). */
+  get pendingProofBytes(): number {
+    return this.proofToSend?.length ?? 0;
   }
 
   /** ¿Llegó ya un frame v5 válido del peer? Desde entonces no se acepta el modo clásico. */
@@ -552,9 +621,12 @@ export class V5Ratchet {
     if (!s || !s.cks) throw new Error("v5: todavía no se puede cifrar.");
     const [next, mk] = kdfCk(s.cks);
     const hasCt = s.ctToSend !== null;
+    const proof = hasCt ? this.proofToSend : null;
+    if (proof) plaintext = concat(proof, plaintext);
+    this.proofToSend = null;
     const header = new Uint8Array(HEADER_BYTES + (hasCt ? KEM_CIPHERTEXT_BYTES : 0));
     header[0] = V5_MARKER;
-    header[1] = hasCt ? FLAG_HAS_CT : 0;
+    header[1] = (hasCt ? FLAG_HAS_CT : 0) | (proof ? FLAG_HAS_PROOF : 0);
     header.set(s.dhs.publicKey, 2);
     putU32(header, 2 + DH_BYTES, s.pn);
     putU32(header, 2 + DH_BYTES + 4, s.ns);
@@ -653,6 +725,7 @@ export class V5Ratchet {
         }
         base.fill(0);
         if (!opened) return null;
+        if (this.pq.peerPin && !this.checkHighProof(p, plain!)) return null;
         s = opened.s;
         this.chainUsed = opened.used;
         this.chainState = opened.used ? "matched" : this.chains.length && this.chainsFirm ? "missing" : "none";
@@ -660,6 +733,10 @@ export class V5Ratchet {
         s = cloneState(this.state);
         plain = this.openWithState(s, p);
         if (!plain) return null;
+      }
+      if (p.hasProof) {
+        if (this.role !== "low" || plain!.length < PQ_PROOF_BYTES) return null;
+        plain = plain!.slice(PQ_PROOF_BYTES);
       }
       // 0.1.50: L decide con el primer frame auténtico de H si hay cabeceras
       // cifradas (lo hay si H mandó la caja), y desde entonces no cambia.
@@ -690,6 +767,20 @@ export class V5Ratchet {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * L: el primer frame de H, que ya abrió, ¿trae la firma del contacto del QR
+   * sobre este mismo intercambio? Si no, no se arranca y queda anotado.
+   */
+  private checkHighProof(p: ParsedV5, plain: Uint8Array): boolean {
+    const said = highTranscript(this.sessionKey, this.lowPk, this.highPk, this.offer!.dh.publicKey, this.offer!.kem.publicKey, p.ct!, p.dh);
+    if (p.hasProof && pqVerify(this.pq.peerPin!, plain.slice(0, PQ_PROOF_BYTES), said)) {
+      this.pq.verified = true;
+      return true;
+    }
+    this.pq.refused = p.hasProof ? "invalid" : "missing";
+    return false;
   }
 
   private openWithState(s: State, p: ParsedV5): Uint8Array | null {
@@ -734,7 +825,30 @@ export function unwrapHeaderForTests(r: V5Ratchet, body: Uint8Array): Uint8Array
   return (r as unknown as { unwrapHeader(b: Uint8Array): Uint8Array | null }).unwrapHeader(body);
 }
 
-function parseOffer(offer: unknown): { dh: Uint8Array; ek: Uint8Array; he: boolean; pc: string[] } | null {
+interface ParsedOffer {
+  dh: Uint8Array;
+  ek: Uint8Array;
+  he: boolean;
+  pc: string[];
+  pa: boolean;
+  proof: Uint8Array | null;
+}
+
+/** Longitud exacta del base64 de una prueba: nada más grande llega a decodificarse. */
+const PROOF_B64_CHARS = Math.ceil(PQ_PROOF_BYTES / 3) * 4;
+
+function parseProof(raw: unknown): Uint8Array | null {
+  if (typeof raw !== "string") return null;
+  // Algo que no mide lo que una prueba cuenta como prueba mala, no como ausente.
+  if (raw.length !== PROOF_B64_CHARS || !/^[A-Za-z0-9+/]+=*$/.test(raw)) return new Uint8Array(0);
+  try {
+    return decodeBase64(raw);
+  } catch {
+    return new Uint8Array(0);
+  }
+}
+
+function parseOffer(offer: unknown): ParsedOffer | null {
   if (typeof offer !== "object" || offer === null) return null;
   const o = offer as Record<string, unknown>;
   if (o.v !== 1 || typeof o.dh !== "string" || typeof o.ek !== "string") return null;
@@ -747,5 +861,5 @@ function parseOffer(offer: unknown): { dh: Uint8Array; ek: Uint8Array; he: boole
   const pc = Array.isArray(o.pc)
     ? o.pc.slice(0, 2).filter((x): x is string => typeof x === "string" && /^[0-9a-f]{32}$/.test(x))
     : [];
-  return { dh: dhBytes, ek, he: o.he === 1, pc };
+  return { dh: dhBytes, ek, he: o.he === 1, pc, pa: o.pa === 1, proof: parseProof(o.pq) };
 }

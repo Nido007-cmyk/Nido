@@ -17,6 +17,7 @@
  */
 
 import { fromHex, toHex } from "./crypto";
+import { parsePqPin } from "./pqIdentity";
 
 /**
  * P5 (auditoría 2026-10-10): caracteres que un nombre de contacto no puede
@@ -57,6 +58,11 @@ export interface PairingPayload {
    * campo. "c4" = saludo sellado; "cf2" = CONFIRM v2.
    */
   caps?: string[];
+  /**
+   * 2026-12-21: huella de la clave poscuántica (`mldsa65:<hex>`, ver
+   * pqIdentity.ts). Un NIDO viejo ignora el campo.
+   */
+  pq?: string;
 }
 
 /**
@@ -75,7 +81,7 @@ export const PAIRING_CAPS: readonly string[] = ["c4", "cf2", "r5"];
  * Codifica el payload para mostrarlo como QR (siempre v2).
  * Formato: "NIDO1:" + JSON (prefijo para que el escáner lo reconozca).
  */
-export function encodePairingPayload(name: string, publicKey: Uint8Array, signingPublicKey: Uint8Array): string {
+export function encodePairingPayload(name: string, publicKey: Uint8Array, signingPublicKey: Uint8Array, pqPin?: string): string {
   const clean = name.trim().slice(0, 40);
   if (!clean) throw new Error("Ponle un nombre a tu NIDO para emparejar.");
   if (!isSafeContactName(clean)) throw new Error("El nombre de tu NIDO tiene caracteres no permitidos.");
@@ -89,6 +95,10 @@ export function encodePairingPayload(name: string, publicKey: Uint8Array, signin
     spk: toHex(signingPublicKey),
     caps: [...PAIRING_CAPS],
   };
+  if (pqPin !== undefined) {
+    if (!parsePqPin(pqPin)) throw new Error("Huella poscuántica inválida.");
+    payload.pq = pqPin;
+  }
   return "NIDO1:" + JSON.stringify(payload);
 }
 
@@ -96,7 +106,7 @@ export function encodePairingPayload(name: string, publicKey: Uint8Array, signin
  * Decodifica y valida el QR escaneado. Lanza si no es un QR de NIDO válido.
  * Verifica: prefijo, JSON, versión, app, nombre y clave de 32 bytes.
  */
-/** Un código de emparejamiento real ocupa ~250 caracteres. */
+/** Un código de emparejamiento real ocupa ~350 caracteres. */
 export const MAX_PAIRING_TEXT_CHARS = 2048;
 
 export function decodePairingPayload(qrText: string): PairingPayload {
@@ -162,5 +172,12 @@ export function decodePairingPayload(qrText: string): PairingPayload {
   }
   const out: PairingPayload = { v: p.v as 1 | 2, app: "nido", name: p.name.trim().slice(0, 40), pk: toHex(pk), spk };
   if (caps) out.caps = caps;
+  // Una huella rota o de un algoritmo que no conocemos no se ignora: ignorarla
+  // sería emparejar sin la protección que el QR anuncia.
+  if (p.pq !== undefined) {
+    const pin = parsePqPin(p.pq);
+    if (!pin) throw new Error("El QR de NIDO está dañado.");
+    out.pq = pin;
+  }
   return out;
 }

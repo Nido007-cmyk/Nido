@@ -12,8 +12,10 @@ Este documento describe con precisión el protocolo implementado hoy,
 sus garantías, sus límites y la ruta de migración. No se afirma
 auditoría externa: no existe. Entre dos NIDO que admiten el protocolo v5 (§13),
 las claves de los mensajes suman ML-KEM-768 a X25519, así que romper solo X25519
-no abre el tráfico grabado. Las firmas de identidad siguen siendo Ed25519, que
-no es poscuántica. §4 se conserva como referencia v2; §4bis
+no abre el tráfico grabado. Las firmas del saludo son Ed25519, que
+no es poscuántica; los contactos emparejados con un QR que lleva la clave ML-DSA-65
+(2026-12-21) se autentican además con ella en cada conexión, ver
+[HANDSHAKE_THREAT_MODEL.md](HANDSHAKE_THREAT_MODEL.md). §4 se conserva como referencia v2; §4bis
 describe el handshake R4 vigente (KDF, QR y framing sin cambios).
 
 ## 1. Versión del protocolo y domain separation
@@ -301,7 +303,7 @@ para las listas completas de verificado y no cubierto.
   [HANDSHAKE_THREAT_MODEL.md](HANDSHAKE_THREAT_MODEL.md#p2p-v5-0146-clave-nueva-por-mensaje-y-ml-kem-en-cada-conexión).
 - **Relleno**: el texto de la sesión (el sobre JSON) se rellena con espacios
   hasta 512 B, 1 KB, 2 KB … 16 KB y luego múltiplos de 16 KB; el
-  `session_confirm` mide siempre 4 KB. `JSON.parse` ignora los espacios, así
+  `session_confirm` mide siempre 12 KB. `JSON.parse` ignora los espacios, así
   que las versiones anteriores leen los frames rellenos.
 - **Mensajes temporales**: temporizador por conversación con número de
   versión (gana la versión mayor; si empatan, el temporizador más largo),

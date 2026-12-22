@@ -90,9 +90,9 @@ what risk it has), not technical jargon.
   observers. NIDO doesn't anonymize the radio layer.
 - **No "unhackable":** a rooted device or malware with privileges
   defeats app defenses (T-04). We document it instead of promising the impossible.
-- **No "quantum-proof":** the harvest-now-decrypt-later risk exists in theory and is
-  accepted until X-1 meets its criteria (see CRYPTO_ARCHITECTURE.md §9 and
-  SECURITY_ROADMAP.md X-1).
+- **No "quantum-proof":** messages between two current NIDOs use ML-KEM-768 and
+  ML-DSA-65 against quantum computers (see THREAT_MODEL.md T-14), but nobody can
+  promise that no future attack exists, and older versions do not have all of it.
 - **No "biometric encryption"** (yet): the current biometric prompt is a UX gate; the
   cryptographic guarantee requires the future native module (H-6).
 - **Tests aren't an audit.** 423 green tests ≠ external cryptographic review.

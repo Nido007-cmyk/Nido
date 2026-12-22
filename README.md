@@ -521,7 +521,10 @@ carry. Get the newest Windows version from the
   default between two NIDOs that support them: the first messages are
   sealed so nobody nearby can see who is calling ("Private hello"), every
   message gets its own key (Double Ratchet, as in Signal) and each
-  connection adds ML-KEM-768 against future quantum computers. With an older
+  connection adds ML-KEM-768 against future quantum computers. The pairing QR
+  also carries the fingerprint of a post-quantum signature key (ML-DSA-65),
+  checked on every connection; if it does not match, NIDO does not connect.
+  With an older
   NIDO on the other side, the connection falls back to what that phone
   supports. Messages are padded to fixed sizes. The handshake is checked
   with formal verification (`formal/`).

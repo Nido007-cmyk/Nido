@@ -80,6 +80,7 @@ const mockMessenger = {
   sessionUsesV5: jest.fn(() => false),
   sessionV5Warning: jest.fn(async () => false),
   chainAlert: jest.fn(async () => false),
+  pqStatus: jest.fn(() => "none"),
   getDisappearingTimer: jest.fn(async () => 0),
 };
 jest.mock("../services/nidoMessenger", () => ({

@@ -1118,6 +1118,9 @@
     "disappearShort": "Temporal: {{value}}",
     "v5Active": "clave por mensaje",
     "v5Missing": "Esta conexión no usa la clave por mensaje ni la protección cuántica, aunque este contacto las tiene. Tus mensajes esperan aquí sin enviarse y NIDO vuelve a intentarlo. Si sigue igual, puede que alguien la esté bloqueando: hablad en persona.",
+    "pqActive": "clave por mensaje · firma poscuántica comprobada",
+    "pqFailed": "La última conexión no pudo probar la clave poscuántica del código QR de {{name}}, así que NIDO la cortó. Por ella no se envió ningún mensaje. Puede que alguien se haga pasar por {{name}}: compruébalo en persona. Si reinstaló NIDO, borra el contacto y vuelvan a escanear sus códigos.",
+    "pqWaiting": "{{name}} tiene apagada la protección poscuántica. Tus mensajes esperan aquí sin enviarse. Pídele que la active en Ajustes o que escanee tu código otra vez.",
     "oldNidoWarning": "Saludo privado aún sin confirmar con este contacto: hasta que se conecten con NIDO 0.1.49 o posterior en los dos teléfonos, quien esté cerca puede ver que le llamas.",
     "info": {
       "btNoPermissionLan": "Sin permiso de Bluetooth: NIDO usará solo la Wi-Fi local.",
@@ -1442,7 +1445,7 @@
     "sealedHelloTitle": "Saludo privado",
     "sealedHelloDesc": "Cuando este teléfono llama a un NIDO emparejado que lo soporta, los primeros mensajes van sellados y nadie cerca puede ver quién llama. Activado por defecto; con un NIDO viejo no cambia nada.",
     "ratchetV5Title": "Clave nueva por mensaje + resistencia cuántica",
-    "ratchetV5Desc": "Cada mensaje usa su propia clave, como el Double Ratchet de Signal: una clave robada hoy no abre los mensajes anteriores. Además la sesión mezcla ML-KEM-768, para que el tráfico grabado hoy siga cerrado ante computadoras cuánticas futuras. Activado por defecto; se usa cuando los dos teléfonos lo tienen. Vale desde la siguiente conexión.",
+    "ratchetV5Desc": "Cada mensaje usa su propia clave, como el Double Ratchet de Signal: una clave robada hoy no abre los mensajes anteriores. Además la sesión mezcla ML-KEM-768, para que el tráfico grabado hoy siga cerrado ante computadoras cuánticas futuras. Activado por defecto; se usa cuando los dos teléfonos lo tienen. Con los códigos QR nuevos, además, cada conexión comprueba una firma poscuántica (ML-DSA-65) desde la primera; para los contactos que ya tenías, vuelvan a escanear sus códigos en persona. Con los contactos de código nuevo queda siempre activada. Vale desde la siguiente conexión.",
     "privateHelloOnlyTitle": "Solo saludo privado",
     "privateHelloOnlyDesc": "Al llamar, tu teléfono nunca dice en claro quién eres: no llama a contactos con un NIDO antiguo (anterior a la 0.1.49) ni a dispositivos que no son tus contactos. Viene encendido; si lo apagas, podrás llamar también a quien no haya actualizado. Si lo enciendes tú mismo aquí, tampoco contesta los saludos en claro que le lleguen.",
     "recoveredTitle": "Ajustes restablecidos",

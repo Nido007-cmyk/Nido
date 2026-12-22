@@ -90,9 +90,9 @@ qué riesgo tiene), no en jerga técnica.
   cercanos. NIDO no anonimiza la capa radio.
 - **No "imposible de hackear":** un dispositivo rooteado o con malware con privilegios
   derrota las defensas de app (T-04). Lo documentamos en lugar de prometer lo imposible.
-- **No "quantum-proof":** el riesgo harvest-now-decrypt-later existe en teoría y está
-  aceptado hasta que X-1 cumpla sus criterios (ver CRYPTO_ARCHITECTURE.md §9 y
-  SECURITY_ROADMAP.md X-1).
+- **No "quantum-proof":** los mensajes entre dos NIDO actuales usan ML-KEM-768 y
+  ML-DSA-65 frente a computadoras cuánticas (ver THREAT_MODEL.md T-14), pero nadie puede
+  prometer que no exista un ataque futuro, y las versiones anteriores no lo tienen todo.
 - **No "cifrado biométrico"** (todavía): el prompt biométrico actual es gate UX; la
   garantía criptográfica requiere el módulo nativo futuro (H-6).
 - **Los tests no son una auditoría.** 423 tests verdes ≠ revisión criptográfica externa.

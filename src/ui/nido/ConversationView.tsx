@@ -37,6 +37,7 @@ export interface ConversationContext {
   sessionV5: boolean;
   v5Warning: boolean;
   chainAlert: boolean;
+  pqStatus: "verified" | "failed" | "waiting" | "pinned" | "none";
   setShowTimerPicker: Dispatch<SetStateAction<boolean>>;
   timerLabel: (sec: number) => string;
   disappearSec: number;
@@ -69,6 +70,7 @@ export function renderConversation(ctx: ConversationContext) {
     sessionV5,
     v5Warning,
     chainAlert,
+    pqStatus,
     setShowTimerPicker,
     timerLabel,
     disappearSec,
@@ -113,9 +115,11 @@ export function renderConversation(ctx: ConversationContext) {
           </View>
           <Text style={styles.peerSub}>
             {isOnline ? t("nido.online") : t("nido.offlineQueued")}
-            {isOnline && sessionV5 ? ` · ${t("nido.v5Active")}` : ""}
+            {isOnline && sessionV5 ? ` · ${t(pqStatus === "verified" ? "nido.pqActive" : "nido.v5Active")}` : ""}
           </Text>
-          {isOnline && v5Warning ? <Text style={styles.v5Warning}>{t("nido.v5Missing")}</Text> : null}
+          {pqStatus === "failed" ? <Text style={styles.v5Warning}>{t("nido.pqFailed", { name: peer.name })}</Text> : null}
+          {pqStatus === "waiting" ? <Text style={styles.v5Warning}>{t("nido.pqWaiting", { name: peer.name })}</Text> : null}
+          {isOnline && v5Warning && pqStatus !== "failed" ? <Text style={styles.v5Warning}>{t("nido.v5Missing")}</Text> : null}
           {chainAlert ? <Text style={styles.v5Warning}>{t("nido.chainMissing", { name: peer.name })}</Text> : null}
         </View>
         <Pressable

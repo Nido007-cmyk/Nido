@@ -71,6 +71,8 @@ export const P2P_SK_ALIAS = "nido_p2p_sk";
  * (P2PIdentityKeyLossError) con el alias exacto que falta.
  */
 export const P2P_SIGN_SK_ALIAS = "nido_p2p_sign_sk";
+/** Semilla de la identidad poscuántica (ML-DSA-65, ver p2p/pqIdentity.ts). */
+export const P2P_PQ_SEED_ALIAS = "nido_p2p_pq_seed";
 
 declare const __DEV__: boolean | undefined;
 function isDev(): boolean {
@@ -674,6 +676,39 @@ export async function deleteP2PSigningKey(): Promise<void> {
   const backend = realBackend();
   if (!backend) return;
   await backend.deleteItemAsync(P2P_SIGN_SK_ALIAS).catch(() => {});
+}
+
+/** Guarda la semilla de la identidad poscuántica en el Keystore. */
+export async function storeP2PPqSeed(seedHex: string): Promise<void> {
+  const backend = realBackend();
+  if (!backend) throw new Error("keyManager: SecureStore no disponible.");
+  if (!/^[0-9a-f]{64}$/i.test(seedHex)) throw new Error("keyManager: semilla poscuántica inválida.");
+  await backend.setItemAsync(P2P_PQ_SEED_ALIAS, seedHex.toLowerCase());
+}
+
+/** Lee la semilla poscuántica (null si no existe). Falla cerrado como loadP2PSigningKey. */
+export async function loadP2PPqSeed(): Promise<string | null> {
+  const backend = realBackend();
+  if (!backend) return null;
+  let v: string | null;
+  try {
+    v = await backend.getItemAsync(P2P_PQ_SEED_ALIAS);
+  } catch (e) {
+    failClosed(P2P_PQ_SEED_ALIAS, keyStoreStrings().p2pSignKeyReadFailed, "p2p-pq/read-throw", e);
+  }
+  if (v !== null && !/^[0-9a-f]{64}$/i.test(v)) {
+    failClosed(P2P_PQ_SEED_ALIAS, keyStoreStrings().p2pSignKeyCorrupt, "p2p-pq/read-corrupt");
+  }
+  return v ? v.toLowerCase() : null;
+}
+
+/** Borra la semilla poscuántica del Keystore. */
+export async function deleteP2PPqSeed(): Promise<void> {
+  const backend = realBackend();
+  if (!backend) return;
+  // silencio-justificado: borrar lo que no existe no es un fallo; el borrado
+  // total vuelve a leer y lo denuncia si sobrevivió (appReset, survivors).
+  await backend.deleteItemAsync(P2P_PQ_SEED_ALIAS).catch(() => {}); // silencio-justificado: ver arriba
 }
 
 /**

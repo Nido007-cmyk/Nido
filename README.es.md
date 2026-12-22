@@ -557,7 +557,9 @@ computadora sí puede cargar. Consigue la versión más nueva de Windows en la
   defecto entre dos NIDO que lo soportan: los primeros mensajes van sellados
   y nadie cerca puede ver quién llama («Saludo privado»), cada mensaje usa
   su propia clave (Double Ratchet, como en Signal) y cada conexión añade
-  ML-KEM-768 frente a ordenadores cuánticos futuros. Con un NIDO más viejo
+  ML-KEM-768 frente a ordenadores cuánticos futuros. El QR de emparejamiento
+  lleva además la huella de una clave de firma poscuántica (ML-DSA-65), que se
+  comprueba en cada conexión; si no coincide, NIDO no conecta. Con un NIDO más viejo
   al otro lado, la conexión usa lo que ese teléfono soporte. Los mensajes se
   rellenan hasta tamaños fijos. El saludo está comprobado con verificación
   formal (`formal/`).

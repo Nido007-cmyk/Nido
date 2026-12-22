@@ -12,16 +12,21 @@
  */
 
 import type { ChainKeys } from "./ratchet";
+import { pqIdentityFromSeed, type PqIdentity } from "./pqIdentity";
 import { DEFAULT_P2P_NAME } from "./defaultNames";
 import { getMemoryDb, getMemoryDbEpoch, writeMemoryTransaction } from "../agent/memory/memoryStore";
 import {
   deleteP2PPrivateKey,
+  deleteP2PPqSeed,
   deleteP2PSigningKey,
   loadP2PPrivateKey,
+  loadP2PPqSeed,
   loadP2PSigningKey,
+  P2P_PQ_SEED_ALIAS,
   P2P_SIGN_SK_ALIAS,
   P2P_SK_ALIAS,
   storeP2PPrivateKey,
+  storeP2PPqSeed,
   storeP2PSigningKey,
 } from "../privacy/keyManager";
 import { boxKeypairFromSecretKey, fromHex, randomNonce, signingKeypairFromSeed, generateSigningKeypair, toHex, type KeyPair } from "./crypto";
@@ -339,6 +344,10 @@ async function migrateOn(db: Awaited<ReturnType<typeof getMemoryDb>>): Promise<v
     // y si la última no las reconoció.
     "ALTER TABLE p2p_contacts ADD COLUMN v5_chain TEXT",
     "ALTER TABLE p2p_contacts ADD COLUMN v5_chain_alert INTEGER NOT NULL DEFAULT 0",
+    // 2026-12-21: huella poscuántica del QR del contacto, y la propia (la
+    // semilla vive en el Keystore; ver pqIdentity.ts).
+    "ALTER TABLE p2p_contacts ADD COLUMN pq_pin TEXT",
+    "ALTER TABLE p2p_identity ADD COLUMN pq_pin TEXT",
     "ALTER TABLE p2p_messages ADD COLUMN ttl_sec INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE p2p_messages ADD COLUMN ttl_v INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE p2p_messages ADD COLUMN expires_at INTEGER",
@@ -433,6 +442,58 @@ export async function getSigningKeypair(): Promise<KeyPair> {
     ]);
   }
   return kp;
+}
+
+/**
+ * Identidad poscuántica (ML-DSA-65) de este NIDO. Se crea la primera vez que
+ * hace falta, también en identidades que ya existían. Mismas reglas que la
+ * clave de firma: si la huella ya constaba y la semilla falta o es otra, es
+ * pérdida de clave y no se fabrica una nueva en silencio (los contactos que
+ * escanearon el QR la rechazarían).
+ *
+ * Todo dentro de la transacción: dos llamadas a la vez no crean dos semillas.
+ */
+export async function getPqIdentity(): Promise<PqIdentity> {
+  let out: PqIdentity | null = null;
+  await writeMemoryTransaction(async (db) => {
+    await migrateOn(db);
+    const row = await db.getFirstAsync<{ pk_hex: string; pq_pin?: string | null }>(
+      "SELECT pk_hex, pq_pin FROM p2p_identity LIMIT 1",
+    );
+    if (!row) throw new Error("Primero crea tu identidad NIDO.");
+    const saved = await loadP2PPqSeed();
+    if (!saved && row.pq_pin) throw p2pIdentityKeyLost(P2P_PQ_SEED_ALIAS, row.pk_hex);
+    const seedHex = saved ?? toHex(randomNonce(32));
+    const id = pqIdentityFromSeed(fromHex(seedHex));
+    if (row.pq_pin && row.pq_pin !== id.pin) throw p2pIdentityKeyMismatch(P2P_PQ_SEED_ALIAS, row.pk_hex);
+    if (!saved) await storeP2PPqSeed(seedHex);
+    if (!row.pq_pin) await db.runAsync("UPDATE p2p_identity SET pq_pin = ? WHERE pk_hex = ?", [id.pin, row.pk_hex]);
+    out = id;
+  });
+  return out!;
+}
+
+/** Huellas poscuánticas de los contactos vivos que las traían en su QR. */
+export async function loadPqPins(): Promise<Map<string, string>> {
+  await migrate();
+  const db = await getMemoryDb();
+  const rows = await db.getAllAsync<{ pk_hex: string; pq_pin?: string | null }>(
+    "SELECT pk_hex, pq_pin FROM p2p_contacts WHERE superseded_by IS NULL AND pq_pin IS NOT NULL",
+  );
+  // Tal cual está guardada: una huella ilegible no se descarta (el contacto
+  // pasaría a no tener protección); no cuadrará con nada y no conectará.
+  return new Map(rows.filter((r) => r.pq_pin != null).map((r) => [r.pk_hex.toLowerCase(), String(r.pq_pin)]));
+}
+
+/** Huella poscuántica de un contacto vivo, o null si su QR no la traía. */
+export async function getContactPqPin(pkHex: string): Promise<string | null> {
+  await migrate();
+  const db = await getMemoryDb();
+  const row = await db.getFirstAsync<{ pq_pin?: string | null }>(
+    "SELECT pq_pin FROM p2p_contacts WHERE pk_hex = ? AND superseded_by IS NULL LIMIT 1",
+    [pkHex.toLowerCase()],
+  );
+  return row?.pq_pin ?? null;
 }
 
 /**
@@ -532,6 +593,7 @@ export async function deleteIdentity(): Promise<void> {
     await db.runAsync("DELETE FROM hello_nonce_cache");
     await deleteP2PPrivateKey();
     await deleteP2PSigningKey();
+    await deleteP2PPqSeed();
   });
 }
 
@@ -577,6 +639,7 @@ export async function archiveAndClearP2PIdentity(
     await db.runAsync("DELETE FROM hello_nonce_cache");
     await deleteP2PPrivateKey();
     await deleteP2PSigningKey();
+    await deleteP2PPqSeed();
   });
   return record;
 }
@@ -804,6 +867,8 @@ export interface RepairCommit {
   name: string;
   /** Spk Ed25519 del contacto nuevo (QR v2); null = QR v1. */
   sigPkHex?: string | null;
+  /** Huella poscuántica del QR; sin ella se conserva la que hubiera. */
+  pqPin?: string | null;
   /** Epoch ms (tests); por defecto Date.now(). */
   nowMs?: number;
 }
@@ -894,17 +959,19 @@ export async function commitRepair(c: RepairCommit): Promise<{ superseded: strin
       }
     }
     await db.runAsync(
-      "INSERT INTO p2p_contacts (pk_hex, name, verified, sig_pk) VALUES (?, ?, 0, ?) " +
+      "INSERT INTO p2p_contacts (pk_hex, name, verified, sig_pk, pq_pin) VALUES (?, ?, 0, ?, ?) " +
         // CRYPTO-AUDIT-2026-10-11: un QR v1 (sin clave de firma) nunca borra
         // la clave de firma ya verificada de un contacto (degradación).
         "ON CONFLICT(pk_hex) DO UPDATE SET name=excluded.name, " +
         // Lecciones de Signal/Briar (2026-10-29): re-emparejar no verifica.
         // Se conserva la verificación solo si la clave de firma no cambia.
         "verified=CASE WHEN COALESCE(excluded.sig_pk, p2p_contacts.sig_pk) IS p2p_contacts.sig_pk " +
+        "AND (p2p_contacts.pq_pin IS NULL OR COALESCE(excluded.pq_pin, p2p_contacts.pq_pin) IS p2p_contacts.pq_pin) " +
         "THEN p2p_contacts.verified ELSE 0 END, " +
         "sig_pk=COALESCE(excluded.sig_pk, p2p_contacts.sig_pk), " +
+        "pq_pin=COALESCE(excluded.pq_pin, p2p_contacts.pq_pin), " +
         "superseded_by=NULL, superseded_at=NULL",
-      [newPk, label, sig],
+      [newPk, label, sig, c.pqPin ?? null],
     );
     if (olds.length > 0) {
       await db.runAsync(

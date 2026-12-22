@@ -76,6 +76,9 @@ function emit(p: Phone, event: string, payload: unknown): void {
   });
 }
 
+/** Teléfonos de la prueba en curso: se apagan al acabar, o seguirían reconectando. */
+let alive: Phone[] = [];
+
 function makePhone(name: string, mac: string): Phone {
   const ctx: PhoneCtx = { name, mem: makeP2PMem(), backend: createMemorySecureBackend() };
   const listeners = new Map<string, Listener[]>();
@@ -116,6 +119,7 @@ function makePhone(name: string, mac: string): Phone {
   phone.run = <T,>(fn: () => Promise<T>) => als.run(ctx, fn);
   phone.transport = new NidoBluetoothTransport(phone.bindings, { nonceCache: makeMemoryHelloNonceCache() });
   phone.m = new NidoMessenger(phone.transport as unknown as P2PTransport);
+  alive.push(phone);
   return phone;
 }
 
@@ -131,20 +135,42 @@ async function until(cond: () => Promise<boolean> | boolean, what: string, ms = 
 /** Bytes de un frame del cable (base64 → bytes). */
 const bytes = (b64: string) => decodeBase64(b64);
 
-async function pairAndConnect(): Promise<{ ana: Phone; beto: Phone }> {
+/** El QR de una versión anterior: el mismo, sin la huella poscuántica. */
+const oldQr = (code: string) => {
+  const p = JSON.parse(code.slice("NIDO1:".length)) as Record<string, unknown>;
+  delete p.pq;
+  return "NIDO1:" + JSON.stringify(p);
+};
+
+type PairOpts = {
+  /** Contacto de antes: su código no traía la huella poscuántica. */
+  anaScansOld?: boolean;
+  betoScansOld?: boolean;
+  /** Quién es L (la clave menor). Sin decirlo, lo que toque. */
+  low?: "ana" | "beto";
+  /** Se ejecuta después de emparejar y antes de conectar. */
+  before?: (ana: Phone, beto: Phone) => Promise<void>;
+  /** No esperar a que se conecten. */
+  noWait?: boolean;
+};
+
+async function pairAndConnect(o: PairOpts = {}): Promise<{ ana: Phone; beto: Phone }> {
   const ana = makePhone("Ana", "AA:AA:AA:AA:AA:01");
   const beto = makePhone("Beto", "BB:BB:BB:BB:BB:02");
   ana.partner = beto;
   beto.partner = ana;
   ana.pk = (await ana.run(() => ana.m.ensureIdentity("Ana"))).pkHex;
   beto.pk = (await beto.run(() => beto.m.ensureIdentity("Beto"))).pkHex;
+  if (o.low && ana.pk < beto.pk !== (o.low === "ana")) return pairAndConnect(o);
   const codeAna = await ana.run(() => ana.m.myPairingCode());
   const codeBeto = await beto.run(() => beto.m.myPairingCode());
-  expect(await ana.run(() => ana.m.pairWith(codeBeto))).not.toBeNull();
-  expect(await beto.run(() => beto.m.pairWith(codeAna))).not.toBeNull();
+  expect(await ana.run(() => ana.m.pairWith(o.anaScansOld ? oldQr(codeBeto) : codeBeto))).not.toBeNull();
+  expect(await beto.run(() => beto.m.pairWith(o.betoScansOld ? oldQr(codeAna) : codeAna))).not.toBeNull();
+  await o.before?.(ana, beto);
   await ana.run(() => ana.m.startLink());
   await beto.run(() => beto.m.startLink());
   await ana.run(() => ana.m.connectPeer(beto.mac, { targetPkHex: beto.pk }));
+  if (o.noWait) return { ana, beto };
   await until(
     async () =>
       (await ana.run(async () => ana.m.connectedPeers().includes(beto.pk))) &&
@@ -171,7 +197,9 @@ beforeEach(() => {
   setTestSecureBackend(routed);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  for (const p of alive) await p.run(async () => p.m.destroy()).catch(() => {});
+  alive = [];
   setP2PMemResolver(null);
   setTestSecureBackend(null);
 });
@@ -246,7 +274,7 @@ describe("dos teléfonos NIDO de punta a punta", () => {
 
   it("con v5 apagado por el usuario: sigue conectando y chateando (modo clásico)", async () => {
     setFeatureOverrideForTests("p2p.ratchetV5", false);
-    const { ana, beto } = await pairAndConnect();
+    const { ana, beto } = await pairAndConnect({ anaScansOld: true, betoScansOld: true });
     await ana.run(() => ana.m.sendChat("Beto", "clásico"));
     await until(async () => (await inboxTexts(beto)).includes("clásico"), "Beto recibe en clásico");
     await beto.run(() => beto.m.sendChat("Ana", "también"));
@@ -265,5 +293,131 @@ describe("dos teléfonos NIDO de punta a punta", () => {
     const { ana, beto } = await pairAndConnect();
     await ana.run(() => ana.m.sendChat("Beto", "sin sellar"));
     await until(async () => (await inboxTexts(beto)).includes("sin sellar"), "Beto recibe");
+  }, 30000);
+});
+
+/* ---------- identidad poscuántica en el QR ---------- */
+
+const pqOf = (p: Phone, peer: string) => p.run(async () => p.m.pqStatus(peer));
+
+/**
+ * Beto deja de ser Beto: conserva sus claves X25519 y Ed25519 (lo que tendría
+ * quien las rompa con un ordenador cuántico) pero no la semilla ML-DSA. Se
+ * crea otra, como haría el atacante.
+ */
+async function becomeQuantumImpostor(p: Phone): Promise<void> {
+  await p.run(async () => {
+    await p.ctx.backend.deleteItemAsync("nido_p2p_pq_seed");
+    p.ctx.mem.identity[0].pq_pin = null;
+    (p.m as unknown as { pqSelf: unknown }).pqSelf = null;
+  });
+}
+
+describe("huella poscuántica en el QR", () => {
+  for (const low of ["ana", "beto"] as const) {
+    it(`primera conexión: los dos comprueban la firma del otro (menor: ${low})`, async () => {
+      const { ana, beto } = await pairAndConnect({ low });
+      await ana.run(() => ana.m.sendChat("Beto", "hola"));
+      await until(async () => (await inboxTexts(beto)).includes("hola"), "Beto recibe");
+      await beto.run(() => beto.m.sendChat("Ana", "qué tal"));
+      await until(async () => (await inboxTexts(ana)).includes("qué tal"), "Ana recibe");
+      expect(await pqOf(ana, beto.pk)).toBe("verified");
+      expect(await pqOf(beto, ana.pk)).toBe("verified");
+    }, 30000);
+
+    it(`quien rompió X25519 y Ed25519 de Beto no puede ser Beto (menor: ${low})`, async () => {
+      const { ana, beto } = await pairAndConnect({ low, noWait: true, before: (_a, b) => becomeQuantumImpostor(b) });
+      await ana.run(() => ana.m.sendChat("Beto", "secreto para Beto"));
+      await until(async () => (await pqOf(ana, beto.pk)) === "failed", "Ana detecta que no es Beto");
+      // El atacante también intenta escribirle.
+      await beto.run(() => beto.m.sendChat("Ana", "soy Beto, de verdad"));
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(await inboxTexts(beto)).toEqual([]);
+      expect(await inboxTexts(ana)).toEqual([]);
+      expect(await ana.run(async () => ana.m.sessionUsesV5(beto.pk))).toBe(false);
+      expect((await ana.run(() => ana.m.pendingOutbox())).map((m) => m.text)).toContain("secreto para Beto");
+    }, 30000);
+
+    it(`control: con el QR de antes, ese mismo atacante SÍ entraba (menor: ${low})`, async () => {
+      const { ana, beto } = await pairAndConnect({ low, anaScansOld: true, before: (_a, b) => becomeQuantumImpostor(b) });
+      await ana.run(() => ana.m.sendChat("Beto", "secreto"));
+      await until(async () => (await inboxTexts(beto)).includes("secreto"), "el atacante lee");
+      expect(await pqOf(ana, beto.pk)).toBe("none");
+    }, 30000);
+
+    it(`contactos de antes (sin huella en ninguno) siguen igual (menor: ${low})`, async () => {
+      const { ana, beto } = await pairAndConnect({ low, anaScansOld: true, betoScansOld: true });
+      await ana.run(() => ana.m.sendChat("Beto", "uno"));
+      await until(async () => (await inboxTexts(beto)).includes("uno"), "Beto recibe");
+      await beto.run(() => beto.m.sendChat("Ana", "dos"));
+      await until(async () => (await inboxTexts(ana)).includes("dos"), "Ana recibe");
+      expect(await ana.run(async () => ana.m.sessionUsesV5(beto.pk))).toBe(true);
+      expect(await pqOf(ana, beto.pk)).toBe("none");
+    }, 30000);
+
+    it(`solo uno escaneó el código nuevo: él comprueba y los dos hablan (menor: ${low})`, async () => {
+      const { ana, beto } = await pairAndConnect({ low, betoScansOld: true });
+      await ana.run(() => ana.m.sendChat("Beto", "uno"));
+      await until(async () => (await inboxTexts(beto)).includes("uno"), "Beto recibe");
+      await beto.run(() => beto.m.sendChat("Ana", "dos"));
+      await until(async () => (await inboxTexts(ana)).includes("dos"), "Ana recibe");
+      expect(await pqOf(ana, beto.pk)).toBe("verified");
+      expect(await pqOf(beto, ana.pk)).toBe("none");
+    }, 30000);
+  }
+
+  it("volver a escanear el código nuevo sube a un contacto de antes, y la conexión siguiente ya comprueba", async () => {
+    const { ana, beto } = await pairAndConnect({ anaScansOld: true, betoScansOld: true });
+    const [codeAna, codeBeto] = [await ana.run(() => ana.m.myPairingCode()), await beto.run(() => beto.m.myPairingCode())];
+    await ana.run(() => ana.m.pairWith(codeBeto));
+    await beto.run(() => beto.m.pairWith(codeAna));
+    expect(ana.ctx.mem.contacts[0].pq_pin).toMatch(/^mldsa65:[0-9a-f]{64}$/);
+    await until(async () => (await ana.run(async () => ana.m.connectedPeers())).length === 0, "se cortó la conexión sin comprobar");
+    // El corte de Beto puede caer en mitad del saludo: se reintenta, como hace la app.
+    await until(async () => {
+      try {
+        await ana.run(() => ana.m.connectPeer(beto.mac, { targetPkHex: beto.pk }));
+      } catch {
+        return false;
+      }
+      return true;
+    }, "volver a conectar");
+    await ana.run(() => ana.m.sendChat("Beto", "ya"));
+    await until(async () => (await inboxTexts(beto)).includes("ya"), "Beto recibe");
+    await until(async () => (await pqOf(ana, beto.pk)) === "verified", "Ana comprobó");
+    await until(async () => (await pqOf(beto, ana.pk)) === "verified", "Beto comprobó");
+    // Un código de antes, escaneado después, no quita la protección.
+    await ana.run(() => ana.m.pairWith(oldQr(codeBeto)));
+    expect(ana.ctx.mem.contacts[0].pq_pin).toMatch(/^mldsa65:/);
+  }, 40000);
+
+  it("el mismo contacto con OTRA huella no se acepta en silencio", async () => {
+    const { ana, beto } = await pairAndConnect();
+    const code = await beto.run(() => beto.m.myPairingCode());
+    const p = JSON.parse(code.slice(6)) as { pq: string };
+    const forged = "NIDO1:" + JSON.stringify({ ...p, pq: "mldsa65:" + "ab".repeat(32) });
+    await expect(ana.run(() => ana.m.pairWith(forged))).rejects.toMatchObject({ code: "NIDO_PAIR_KEY_CHANGED" });
+    expect(ana.ctx.mem.contacts[0].pq_pin).toBe(p.pq);
+  }, 30000);
+
+  it("con v5 apagado en los dos, un contacto de código nuevo sigue protegido y sigue hablando", async () => {
+    setFeatureOverrideForTests("p2p.ratchetV5", false);
+    const { ana, beto } = await pairAndConnect();
+    await ana.run(() => ana.m.sendChat("Beto", "hola"));
+    await until(async () => (await inboxTexts(beto)).includes("hola"), "Beto recibe");
+    expect(await pqOf(ana, beto.pk)).toBe("verified");
+  }, 30000);
+
+  it("«no tengo v5» no abre la puerta al modo clásico: el mensaje espera y se avisa", async () => {
+    setFeatureOverrideForTests("p2p.ratchetV5", false);
+    // Beto escaneó un código de antes y tiene v5 apagado: contesta en clásico.
+    const { ana, beto } = await pairAndConnect({ betoScansOld: true });
+    await until(async () => (await pqOf(ana, beto.pk)) === "waiting", "Ana lo sabe");
+    await ana.run(() => ana.m.sendChat("Beto", "no en clásico"));
+    await beto.run(() => beto.m.sendChat("Ana", "tampoco"));
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(await inboxTexts(beto)).toEqual([]);
+    expect(await inboxTexts(ana)).toEqual([]);
+    expect((await ana.run(() => ana.m.pendingOutbox())).map((m) => m.text)).toContain("no en clásico");
   }, 30000);
 });

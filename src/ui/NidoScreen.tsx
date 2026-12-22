@@ -49,7 +49,7 @@ import {
   type P2PStoredMessage,
 } from "../p2p/store";
 import { getP2pTermsAccepted, setP2pTermsAccepted } from "../models/settings";
-import { DEDUP_RETENTION_DAYS } from "../p2p/messenger";
+import { DEDUP_RETENTION_DAYS, type NidoMessenger } from "../p2p/messenger";
 import {
   runPairingCeremony,
   type PairingCollisionCandidate,
@@ -215,6 +215,7 @@ export function NidoScreen({
   const [v5Warning, setV5Warning] = useState(false);
   /** La última conexión no reconoció la clave guardada de la anterior. */
   const [chainAlert, setChainAlert] = useState(false);
+  const [pqStatus, setPqStatus] = useState<ReturnType<NidoMessenger["pqStatus"]>>("none");
   const [messages, setMessages] = useState<P2PStoredMessage[]>([]);
   /** ESC-M2: página ya asentada por loadConversation (guarda del sondeo de 4 s). */
   const settledConvRef = useRef<{ pkHex: string; ids: string[] } | null>(null);
@@ -405,6 +406,7 @@ export function NidoScreen({
       setSessionV5(mRef.current.sessionUsesV5(pkHex));
       setV5Warning(await mRef.current.sessionV5Warning(pkHex).catch(() => false));
       setChainAlert(await mRef.current.chainAlert(pkHex));
+      setPqStatus(mRef.current.pqStatus(pkHex));
     } catch (e) {
       // FIX 2026-10-09 (UI-AUDIT/F4): error visible en vez de silencio.
       // Auditoría 2026-10-12: por el mapeo localizado, no el mensaje crudo.
@@ -1368,7 +1370,7 @@ export function NidoScreen({
   if (peer) {
     const isOnline = online.has(peer.pkHex.toLowerCase());
     return (
-      renderConversation({ styles, keyboardHeight, readingGutter, setPeer, t, isOnline, colors, peer, sessionV5, v5Warning, chainAlert, setShowTimerPicker, timerLabel, disappearSec, panicSlot, showTimerPicker, chooseTimer, notice, setNotice, contacts, handleVerifyContact, listRef, messages, renderMessage, draft, setDraft, handleSend, sending })
+      renderConversation({ styles, keyboardHeight, readingGutter, setPeer, t, isOnline, colors, peer, sessionV5, v5Warning, chainAlert, pqStatus, setShowTimerPicker, timerLabel, disappearSec, panicSlot, showTimerPicker, chooseTimer, notice, setNotice, contacts, handleVerifyContact, listRef, messages, renderMessage, draft, setDraft, handleSend, sending })
     );
   }
 

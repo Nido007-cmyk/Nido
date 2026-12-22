@@ -55,7 +55,24 @@ Lo único que no tiene es la clave que dejó la conexión anterior.
 | 3–4 | Control: sin cadena (primera conexión), ese atacante suplanta y lee | ❌ ataque encontrado (esperado) |
 
 El control dice también el límite: la **primera** conexión con un contacto no
-tiene esta protección, y NIDO avisa si falta la cadena, pero no corta.
+tiene esta protección, y NIDO avisa si falta la cadena, pero no corta. La
+primera conexión la cubre el modelo siguiente.
+
+### `nido_v5_pqid.pv`: huella ML-DSA-65 en el QR (2026-12-21)
+
+El mismo atacante, y más: elige la clave de sesión clásica de cada lado y es
+además contacto legítimo de los dos, con su propia clave poscuántica. No tiene
+las semillas ML-DSA de A ni de B, cuya huella va en el QR.
+
+| # | Propiedad (desde la primera conexión) | Resultado esperado |
+|---|-----------|-----------|
+| 1–2 | Lo que H manda a L es auténtico y secreto | ✅ demostrado |
+| 3–4 | Lo que L manda a H es auténtico y secreto | ✅ demostrado |
+| 5–6 | Control: sin las firmas (QR de antes), ese atacante suplanta y lee | ❌ ataque encontrado (esperado) |
+
+El QR se modela como un canal auténtico: si el código se manda por un medio
+que el atacante puede cambiar, en vez de escanearlo en persona, esto no lo
+cubre.
 
 ## El ataque de CONFIRM v1: "unknown key share" (y cómo se cerró)
 
