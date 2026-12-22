@@ -511,6 +511,19 @@ describe("App · lector de guías sin modelo (integración)", () => {
     }
   });
 
+  it("recién instalado, con el permiso de notificaciones a medias, lo que llega por USB sale al volver, sin bloqueo de por medio", async () => {
+    await renderApp();
+    await screen.findByText("WIZARD-MARKER");
+    mockUsb.note = { transfer: "t2", language: "es", model: null, files: [] };
+    try {
+      await act(async () => fireAppState("inactive"));
+      await act(async () => fireAppState("active"));
+      expect(await screen.findByText("USB-MARKER")).toBeTruthy();
+    } finally {
+      mockUsb.note = null;
+    }
+  });
+
   it("con modelos listos, el desbloqueo va al chat como siempre (flujo intacto)", async () => {
     mockState.modelsReady = true;
     await renderApp();

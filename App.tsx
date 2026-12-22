@@ -460,6 +460,20 @@ function AppContent() {
     setScreen(note ? "usb-import" : modelsReady ? "chat" : "required-setup");
   };
 
+  /**
+   * De vuelta sin pasar por el bloqueo. En un teléfono recién instalado, el
+   * aviso de permiso de notificaciones evita el bloqueo, y lo que la computadora
+   * mandaba se quedaba esperando un desbloqueo que no llegaba (tablet emulada).
+   */
+  const lookForUsb = async () => {
+    const open = () => screenRef.current === "chat" || screenRef.current === "required-setup";
+    if (!open()) return;
+    const note = await usbWaiting();
+    if (!note || !open()) return;
+    setUsbNote(note);
+    setScreen("usb-import");
+  };
+
   /** Lo de USB quedó en su sitio, o se dejó para luego. */
   const leaveUsbImport = async () => {
     const ready = await modelManager.requiredModelsPresentBySize().catch(() => false); // silencio-justificado: sin poder leer los modelos, el asistente lo explica y ofrece bajarlos
@@ -791,13 +805,13 @@ function AppContent() {
           // Fuera más del tope: se bloquea como cualquier vuelta.
           permissionFlow = false;
         }
-        if (permissionFlow) return;
+        if (permissionFlow) return void lookForUsb();
         const inactiveAt = lastInactiveAtRef.current;
         lastInactiveAtRef.current = 0;
         // Si venimos de un "inactive" breve, fue un overlay transitorio del
         // sistema: no re-bloquear ni resetear la navegación.
         if (inactiveAt && Date.now() - inactiveAt < TRANSIENT_INACTIVE_GRACE_MS) {
-          return;
+          return void lookForUsb();
         }
         lockNow();
         if (screenRef.current === "chat" || screenRef.current === "required-setup" || screenRef.current === "usb-import") {
