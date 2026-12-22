@@ -45,19 +45,28 @@ async function api(host, params, attempt = 1) {
 const chunk = (xs, n) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const readTopics = () => readFileSync(TOPICS, "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
 
-/** Título en inglés → número de Wikidata, siguiendo redirecciones. */
-async function wikidataIds(titles) {
+/** Título → número de Wikidata, siguiendo redirecciones. En topics.txt van en inglés; «es:» y «pt:» son de esa Wikipedia. */
+async function wikidataIds(topics) {
+  const out = new Map();
+  for (const lang of LANGS) {
+    const own = topics.filter((t) => (/^(es|pt):/.exec(t)?.[1] ?? "en") === lang);
+    for (const [t, q] of await idsIn(lang, own.map((t) => t.replace(/^(?:es|pt):/, "")))) out.set(lang === "en" ? t : `${lang}:${t}`, q);
+  }
+  return out;
+}
+
+async function idsIn(lang, titles) {
   const out = new Map();
   for (const part of chunk(titles, 50)) {
-    const { query } = await api("en.wikipedia.org", { action: "query", titles: part.join("|"), redirects: "1", prop: "pageprops", ppprop: "wikibase_item|disambiguation" });
+    const { query } = await api(`${lang}.wikipedia.org`, { action: "query", titles: part.join("|"), redirects: "1", prop: "pageprops", ppprop: "wikibase_item|disambiguation" });
     const to = new Map([...(query.normalized ?? []), ...(query.redirects ?? [])].map((r) => [r.from, r.to]));
     const page = new Map(query.pages.map((p) => [p.title, p]));
     for (const t of part) {
       let name = t;
       for (let i = 0; i < 4 && to.has(name); i++) name = to.get(name);
       const p = page.get(name);
-      if (!p?.pageprops?.wikibase_item) console.log(`sin artículo: ${t}`);
-      else if ("disambiguation" in p.pageprops) console.log(`desambiguación: ${t}`);
+      if (!p?.pageprops?.wikibase_item) console.log(`sin artículo: ${lang}:${t}`);
+      else if ("disambiguation" in p.pageprops) console.log(`desambiguación: ${lang}:${t}`);
       else out.set(t, p.pageprops.wikibase_item);
     }
   }

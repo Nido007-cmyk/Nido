@@ -20,6 +20,7 @@ const JUNK = [
   /^(?:(?:pronunciad[oa]|pron(?:unciaci[óo]n|unciation|ounced|úncia|\.)?|se pronuncia|ipa|afi|api|us|uk|listen|escuchar|ouvir|audio|locally|localmente|aproximadamente)(?![\p{L}]))(?!.*\d{3})[^()]{0,60}$/iu,
   // «GWAH-də-lə-HAR-ə», «sur-VAN-teez».
   /^[^\d]*(?:\p{Lu}{2,}-\p{L}|\p{L}-\p{Lu}{2,})[^\d]*$/u,
+  new RegExp(`^(?:y|e|and|o|or|ou)\\s+(?:en|em|in)\\s+${LANGUAGES}$`, "iu"),
   // Lo que queda de ellas: «-teez», «(t)suu-».
   /^(?:-[^\d\s]{1,14}|[^\d\s]{1,14}-)$/u,
   // Un idioma suelto, sin la palabra que anunciaba.
@@ -134,10 +135,14 @@ export function cleanIntro(text, max = MAX_BODY) {
         .trim(),
     )
     .map(closeParen)
+    .map((p) => p.replace(HATNOTE, "").trim())
     .filter((p) => p.length > 0 && !/^(?:Coordenadas|Coordinates)\s*:/.test(p));
   const out = cutAtSentence(paragraphs, max);
   return !out || /[.!?…»”"')\]]$/.test(out) ? out : `${out.replace(/[\s,;:]+$/, "")}.`;
 }
+
+/** «No confundir con…»: un aviso para quien navega, no parte del artículo. */
+const HATNOTE = /^(?:No (?:debe )?confundir(?:se)? con|Para otros usos|Véase también|Este artículo trata|Not to be confused with|For other uses|This article is about|Não confundir com|Para outros significados|Nota:)[^.]*\.\s*/;
 
 /** «Virginia (oficialmente … (en inglés: …), es uno»: en el original falta cerrar. */
 function closeParen(p) {
