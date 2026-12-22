@@ -1,0 +1,40 @@
+# Vectores de pruebas/textos.json con los modelos de búsqueda de la app.
+# Vive solo en la rama pruebas/emulador: no se fusiona ni publica nada.
+name: Vectores
+on:
+  push:
+    branches: [pruebas/emulador]
+    paths: ['pruebas/textos.json', '.github/workflows/embeber.yml']
+permissions:
+  contents: read
+jobs:
+  embeber:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          mkdir -p /tmp/v && cd /tmp/v && npm init -y > /dev/null && npm i --silent node-llama-cpp@3.22.4
+          curl -fsSL --retry 5 -o e5.gguf https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf
+          curl -fsSL --retry 5 -o bge.gguf https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/d32f8c040ea3b516330eeb75b72bcc2d3a780ab7/bge-small-en-v1.5-q8_0.gguf
+          echo "802c868f57ccddd2e0c80645c3db1cb96a1aa50986a057cbaee2526f6e474cde  e5.gguf
+          ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514  bge.gguf" | sha256sum -c
+          cat > a.mjs <<'J'
+          import { readFileSync, writeFileSync } from "node:fs"; import { getLlama } from "node-llama-cpp";
+          const Q = JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE + "/pruebas/textos.json", "utf8")); const llama = await getLlama({ gpu: false, logLevel: "error" });
+          for (const [k, prefix, langs] of [["e5", "query: ", null], ["bge", "Represent this sentence for searching relevant passages: ", ["en"]], ["bge0", "", ["en"]]]) {
+            const m = await llama.loadModel({ modelPath: `/tmp/v/${k.slice(0, 3).replace(/0$/, "")}.gguf` }); const c = await m.createEmbeddingContext({ contextSize: 512 });
+            const sel = Q.map((q, i) => [i, q]).filter(([, q]) => !langs || langs.includes(q[0])); const out = new Float32Array(sel.length * 384);
+            let n = 0; for (const [, q] of sel) { const { vector } = await c.getEmbeddingFor(prefix + q[2]); out.set(vector, 384 * n++); }
+            writeFileSync(`/tmp/v/out-${k}.f32`, Buffer.from(out.buffer)); console.log(k, n);
+          }
+          process.exit(0);
+          J
+          time node a.mjs; mkdir -p "$GITHUB_WORKSPACE/salida"; cp out-*.f32 "$GITHUB_WORKSPACE/salida/"; cp "$GITHUB_WORKSPACE/pruebas/textos.json" "$GITHUB_WORKSPACE/salida/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vectores
+          path: salida
