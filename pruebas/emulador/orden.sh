@@ -1,4 +1,4 @@
-# mira-155535
+# mira8-155557
 [ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -159,8 +159,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run("for f in /tmp/enapp-*.log /tmp/bes.log /tmp/bpt.log; do [ -f $f ] && echo == $f && grep -v onnx $f | tail -${N:-12} | cut -c1-210; done; uptime",shell=True,capture_output=True,text=True).stdout)
+print(subprocess.run("tail -5 /tmp/enapp-es.log | cut -c1-160; adb logcat -d | grep -iE 'whisper|voice|ReactNativeJS|fallback' | tail -25 | cut -c1-260",shell=True,capture_output=True,text=True).stdout)
+foto('a'); print([ (x['t'][:60],x['b']) for x in dump() if x['t']][:30])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 40 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mira-155535')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mira8-155557')" 2>&1 | tail -3
