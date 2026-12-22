@@ -73,6 +73,7 @@ import { resetConversationState, type ChoiceStore } from "../agent/loop/toolRout
 import { applyEdit, createBurstState, type BurstState, type InputSource, type Segment } from "../agent/input/provenance";
 import { toFallbackLang } from "../agent/loop/fallbackText";
 import { getPersonality, PersonalityId, PERSONALITIES } from "../constants/personalities";
+import { catalogName } from "../models/catalogName";
 import {
   updateAssistantDraft,
   deleteMessage,
@@ -596,14 +597,7 @@ export function ChatScreen({
         } else if (seenDownloadingRef.current.has(assetId)) {
           seenDownloadingRef.current.delete(assetId);
           if (!dl.error && !showSettingsRef.current) {
-            const known = assetLabelsRef.current[assetId];
-            if (known) {
-              setToast(t("chatScreen.modelDownloadComplete", { label: known }), "success");
-            } else {
-              // Unknown asset id (shouldn't happen: every downloadable asset
-              // is in the catalog); fall back to the raw id.
-              setToast(t("chatScreen.modelDownloadComplete", { label: assetId }), "success");
-            }
+            setToast(t("chatScreen.modelDownloadComplete", { label: catalogName(t, { id: assetId, label: assetLabelsRef.current[assetId] }) }), "success");
           }
         }
       }

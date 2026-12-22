@@ -36,6 +36,8 @@ import { fileShareable } from "../p2p/packShareFiles";
 import { displayLang, formatBytes } from "../utils/safeFormat";
 import { useTransferAwake } from "./useTransferAwake";
 import type { CatalogModel } from "../models/manifest";
+import { catalogName } from "../models/catalogName";
+import { catalogDescription } from "../models/catalogDescription";
 
 /** A partir de aquí se avisa de que tarda y de que puede cortarse sin perder nada. */
 const LARGE_TRANSFER_BYTES = 50 * 1024 * 1024;
@@ -230,10 +232,10 @@ export function PacksTab({ peers, getPeerName }: Props) {
           <View key={pack.id} style={styles.packRow}>
             <View style={styles.packInfo}>
               <Text style={[typo.ui.body, styles.packName]}>
-                {pack.label}
+                {catalogName(t, pack)}
               </Text>
               <Text style={[typo.ui.caption, styles.packMeta]}>
-                {pack.description || t("packshare.noDescription")}
+                {catalogDescription(t, pack) || t("packshare.noDescription")}
               </Text>
               <Text style={[typo.ui.caption, styles.packMeta]}>{formatBytes(pack.sizeBytes, lang)}</Text>
             </View>
