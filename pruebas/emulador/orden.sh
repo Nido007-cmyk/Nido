@@ -1,5 +1,5 @@
-# humes-142258
-[ "$GITHUB_SHA" = "7e79bd9b7306f2fa291dc88b8624a0328b98f893" ] || { echo 'orden de otra tablet'; exit 0; }
+# vis1-144456
+[ "$GITHUB_SHA" = "d9e8df58c3e26617645acb4a8ef4800844893826" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,70 +159,25 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import re,unicodedata,os
-LENGUA='es'; N_P=8; ELIGE=[0, 3, 7, 12, 15, 45, 61, 68, 81, 110]; EMPIEZA=False; TOPE=1300
-R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-ULT=[0]
-def dura(f):
-    o=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout.strip(); return float(o or 0)
-print('la medición de fuera corría aquí:',R('pgrep -fa "dictation-bench|whisper-cli" | cut -c1-90; pkill -f dictation-bench; pkill whisper-cli; sleep 1; uptime; tail -4 /tmp/res2.log'))
-CACHE='/data/data/team.nido.app/cache'
-def prepara_voz(nombre,texto=None,l='es',seg=None):
-    """Una voz (o silencio) en 16 kHz mono, dentro de la tablet."""
-    f=f'/tmp/{nombre}.wav'
-    if texto: graba_voz(texto,l,'/tmp/_v.wav'); R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB,apad=pad_dur=0.4 -ac 1 -ar 16000 -c:a pcm_s16le {f}')
-    else: R(f'ffmpeg -y -v error -f lavfi -i anullsrc=r=16000:cl=mono -t {seg or 3} -c:a pcm_s16le {f}')
-    R(f'adb push {f} /data/local/tmp/{nombre}.wav'); return dura(f)
-def boton_micro():
-    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz')]
-    return centro(N[0]['b']) if N else None
-def dicta(nombre,b,espera=90,guarda=None,hablando=2.0):
-    """Toca el micrófono, para, y pone en el fichero grabado la voz `nombre`: lo demás es NIDO entero."""
-    R('adb logcat -c'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(hablando)
-    sh('input','tap',str(b[0]),str(b[1])); t0=time.time()
-    if guarda: R(f"adb shell 'cp {CACHE}/dictation-*.wav /data/local/tmp/copia.wav'"); 
-    c_=(R(f"adb shell 'for f in {CACHE}/dictation-*.wav; do cat /data/local/tmp/{nombre}.wav > $f && ls -la $f; done'"), round(time.time()-t0,2),'s')
-    if guarda: R(f'adb pull /data/local/tmp/copia.wav {guarda}')
-    r=''; time.sleep(1.5)
-    while time.time()-t0<espera:
-        try: c=caja()
-        except Exception as e: c=None
-        r=c['t'] if c else ''
-        if r and not r.startswith(('Pregunta','Ask','Pergunte')): break
-        r=''; time.sleep(.5)
-    ULT[0]=time.time()-t0; resto=R(f"adb shell 'ls {CACHE} | grep dictation'")
-    if resto: print('queda en la caché:',resto)
-    return r
-
-
-import importlib.util
-def trae(t=900):
-    """La medición de la rama, con sus frases, sus voces y su manera de contar."""
-    R('rm -rf /tmp/dicr; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicr')
-    sp=importlib.util.spec_from_file_location('b','/tmp/dicr/scripts/dictation-bench.py'); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
-W='/tmp/nido-dictation-bench'; os.makedirs(W,exist_ok=True)
-print(subprocess.run('adb root; sleep 3; adb wait-for-device; command -v ffmpeg || (sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; command -v ffmpeg)',shell=True,capture_output=True,text=True).stdout[-120:])
-for p in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+p)
-B=trae(); LG=LENGUA; t0=time.time(); G=B.people(LG,W)[:N_P]; print('personas',len(G),round(time.time()-t0),'s',flush=True); K=B.to_nido(LG,W); K=[K[i] for i in ELIGE]; print('a NIDO',len(K),round(time.time()-t0),'s',flush=True)
-if EMPIEZA:
-    toca('Empezar',calla=True); time.sleep(3)
-    for b in('Saltar','Omitir'):
-        if toca(b,calla=True): break
-    time.sleep(2)
-print(textos(desde=0,hasta=1900,ancho=50)[:8]); b=boton_micro(); print('micro',b,'carga',sh('cat','/proc/loadavg'))
-tot={}
-for juego,L in(('personas',G),('a NIDO',K)):
-    for i,(f,t) in enumerate(L):
-        if time.time()-t0>TOPE: print('hasta aquí'); break
-        R(f'ffmpeg -y -v error -i {f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h.wav; adb push /tmp/h.wav /data/local/tmp/h.wav'); seg=dura('/tmp/h.wav'); a=time.time()
-        try: x=dicta('h',boton_micro() or b,espera=240)
-        except Exception as z: print('!',z); continue
-        d=B.distance(B.words(t,LG),B.words(x,LG)); n=len(B.words(t,LG)); q=tot.setdefault(juego,[0,0,0,0]); q[0]+=d; q[1]+=n; q[2]+=1; q[3]+=ULT[0]
-        print(f'{juego} {i}: {d} de {n}, audio {seg:.1f} s, texto a los {ULT[0]:.1f} s | {t} | {x}',flush=True)
-        c=caja()
-        if c and x: sh('input','tap',*map(str,centro(c['b']))); time.sleep(.6); sh('input','keycombination','113','29'); time.sleep(.3); sh('input','keyevent','67'); time.sleep(.4); atras(1)
-for k,(d,n,m,s) in tot.items(): print(f'DENTRO DE LA APP, {LG}, {k}: {100*d/max(1,n):.1f} % de {n} palabras, {m} grabaciones, {s/max(1,m):.1f} s hasta el texto')
+import os,glob
+R='/tmp/nidorepo'
+subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
+node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
+t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],stdout=log,stderr=subprocess.STDOUT)
+while p.poll() is None and time.time()-t0<420: time.sleep(4)
+print('USB',p.poll(),f'{time.time()-t0:.0f} s'); p.kill()
+for q in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+q)
+toca('Empezar',calla=True,espera=4)
+for b in('Saltar','Omitir'):
+    if toca(b,calla=True): break
+pestana('ajustes'); print(textos()[:12])
+toca('Seguridad y privacidad',parte=True,calla=True) or toca('Seguridad',parte=True)
+time.sleep(1.5); T=textos(desde=0,hasta=1800,ancho=60); print(T)
+for _ in range(6):
+    if busca('capturas',parte=True): break
+    desliza(1500,900)
+print([ (x['t'][:60],x['cls'],x['c'],x['ck']) for x in busca('capturas',parte=True)][:4])
 
 errores()
 PYORD
-rm -f /tmp/fs/*; timeout 1420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('humes-142258')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 520 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('vis1-144456')" 2>&1 | tail -3
