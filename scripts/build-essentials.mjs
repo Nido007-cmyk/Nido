@@ -24,6 +24,8 @@ import { cleanIntro, pickAliases } from "./lib/essentials-lib.mjs";
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "essentials");
 const TOPICS = path.join(DIR, "topics.txt");
 const LANGS = ["es", "en", "pt"];
+/** Con menos, no hay artículo que contar. */
+const MIN_BODY = 60;
 const UA = { "User-Agent": "NIDO-essentials/1.0 (https://github.com/Nido007-cmyk/Nido)" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -87,6 +89,14 @@ async function intros(lang, titles) {
     } while (cont);
     await sleep(60);
   }
+  // A unas pocas páginas el primer servicio les devuelve el texto vacío: el resumen sí lo trae.
+  for (const [title, e] of out) {
+    if (e.text.trim().length >= MIN_BODY) continue;
+    const res = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`, { headers: UA }).catch(() => null);
+    const page = res?.ok ? await res.json().catch(() => null) : null;
+    if (page?.type === "standard" && page.extract) e.text = page.extract;
+    await sleep(120);
+  }
   return out;
 }
 
@@ -124,7 +134,7 @@ async function main() {
       const t = titles.get(q)[lang];
       const e = texts.get(t);
       const b = cleanIntro(e?.text ?? "");
-      if (b.length < 90) {
+      if (b.length < MIN_BODY) {
         console.log(`${lang}: texto corto: ${t} (${b.length})`);
         continue;
       }

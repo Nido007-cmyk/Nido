@@ -23,10 +23,26 @@ const JUNK = [
   // Lo que queda de ellas: «-teez», «(t)suu-».
   /^(?:-[^\d\s]{1,14}|[^\d\s]{1,14}-)$/u,
   // Un idioma suelto, sin la palabra que anunciaba.
-  new RegExp(`^(?:(?:en|em|in|from|del?|do)\\s+)?${LANGUAGES}\\s*[:,]?\\s*(?:escuchar|ouvir|listen|audio)?$`, "iu"),
+  new RegExp(`^(?:(?:en|em|in|from|del?|do)\\s+)?${LANGUAGES}\\s*[:,]?\\s*(?:escuchar|ouvir|listen|audio|pronunciad[oa]|pronunciation)?:?$`, "iu"),
   new RegExp(`^[^\\s]{0,40}[${IPA}][^\\n]{0,60}$`, "u"),
 ];
 const isJunk = (piece) => JUNK.some((re) => re.test(piece.trim()));
+
+const count = (s, c) => s.split(c).length - 1;
+
+/** Una palabra escrita con signos de pronunciación, sin corchetes que la delaten. */
+const IPA_WORD = /[ʃʒʁɹʊɪˈˌɾβɣʎʔɑɒʌɜɐ]/u;
+const bareIpa = (piece) => {
+  const at = piece.indexOf(":");
+  const said = (at < 0 ? piece : piece.slice(at + 1)).trim().split(/\s+/).filter(Boolean);
+  const odd = said.filter((w) => IPA_WORD.test(w) || /^[a-zæðŋɔəɛθø]*[æðɔəɛθ][a-zæðŋɔəɛθø]*$/u.test(w));
+  if (odd.length === 0) return piece;
+  const rest = said.filter((w) => !odd.includes(w) && !/^(?:o|or|ou|y|and|e)$/.test(w));
+  return rest.length === 0 && odd.some((w) => IPA_WORD.test(w) || said.length <= 3) ? "" : odd.every((w) => IPA_WORD.test(w)) ? piece.replace(new RegExp(odd.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gu"), "").replace(/\s+/g, " ").trim() : piece;
+};
+
+/** «Kýpros pronunciado:» → «Kýpros». */
+const TAIL_SAID = /\s*(?:pronunciad[oa]|pronounced|pronunciation|pronúncia(?: nativa)?|pronuncia-se|pronunciación(?: en \p{L}+)?)\s*:?\s*$/iu;
 
 /** Ordena lo que va entre paréntesis: fuera la pronunciación, los audios y lo que quedó vacío. */
 function tidyParens(s) {
@@ -56,7 +72,7 @@ function tidyParens(s) {
         const parts = splitTop(p, ",");
         // Dentro de un trozo, «GWAH…, US, escuchar» se quita; una lista normal se queda.
         const kept = parts.filter((x) => !isJunk(x));
-        return kept.length === parts.length ? p.trim() : kept.join(",").trim();
+        return bareIpa((kept.length === parts.length ? p : kept.join(",")).trim()).replace(TAIL_SAID, "").trim();
       })
       .filter((p) => p && !isJunk(p));
     if (pieces.length) out += `(${pieces.join("; ")})`;
@@ -87,6 +103,10 @@ function splitTop(s, sep) {
 export function cleanIntro(text, max = MAX_BODY) {
   let s = String(text ?? "").replace(/\r/g, "").replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, "").replace(/[\u00a0\u2009\u202f\u200a]/g, " ");
   s = s
+    // Restos de la página: imágenes, enlaces sin deshacer y un enlace partido.
+    .replace(/\[\[(?:File|Image|Archivo|Imagen|Ficheiro|Imagem):[^\]]*\]\]\s*/gi, "")
+    .replace(/\[\[[^[\]|]*\|([^[\]]*)\]\]/g, "$1")
+    .replace(/\n\|[^\]]*\]\][^.\n]*\.?/g, "")
     .replace(/\{\\displaystyle[^\n]*?\}+/g, "")
     .replace(/\{\{|\}\}/g, "")
     .replace(/\(\d{4}-\d{2}-\d{2}\)/g, "")
@@ -94,7 +114,12 @@ export function cleanIntro(text, max = MAX_BODY) {
     // «[1]», «[cita requerida]», «[carece de fontes]?», una pronunciación o una transcripción.
     .replace(/\[(\p{Ll}[\p{Ll} ]{0,20})\](?!\?)/gu, (m, w) => (/requerida|needed|fontes|fuente|quien|quién|who|when|cu[áa]ndo/i.test(w) ? "" : w))
     .replace(/\s?\[[^\]\n]{0,80}\]\??/g, "")
-    .replace(new RegExp(`/[^/\\n()]{0,60}[${IPA}ə][^/\\n()]{0,60}/`, "gu"), "")
+    .replace(/^[^\n]*\]/gm, (line) => line.replace(/(?<!\[[^\]]*)\]/g, ""))
+    .replace(new RegExp(`/(?:[^/\\n()]|\\([^()\\n]{0,8}\\)){0,60}[${IPA}ə](?:[^/\\n()]|\\([^()\\n]{0,8}\\)){0,60}/`, "gu"), "")
+    // «(pronunciado em inglês: [...] ()» es un paréntesis que no se cerró.
+    .split("\n").map((line) => (count(line, "(") > count(line, ")") ? line.replace(/\s*\(\s*\)/, ")") : line)).join("\n")
+    // Una frase partida en dos renglones.
+    .replace(/([\p{L}\p{N},;)])[ \t]*\n+[ \t]*(?=\p{Ll})/gu, "$1 ")
     .replace(/\n\s*([,.;:)])/g, "$1");
   s = tidyParens(s);
   const paragraphs = s
@@ -110,7 +135,8 @@ export function cleanIntro(text, max = MAX_BODY) {
     )
     .map(closeParen)
     .filter((p) => p.length > 0 && !/^(?:Coordenadas|Coordinates)\s*:/.test(p));
-  return cutAtSentence(paragraphs, max);
+  const out = cutAtSentence(paragraphs, max);
+  return !out || /[.!?…»”"')\]]$/.test(out) ? out : `${out.replace(/[\s,;:]+$/, "")}.`;
 }
 
 /** «Virginia (oficialmente … (en inglés: …), es uno»: en el original falta cerrar. */
