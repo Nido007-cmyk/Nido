@@ -1418,8 +1418,8 @@ export function ChatScreen({
     },
     send: (question, guideKey, draft) => {
       pendingGuideKeyRef.current = guideKey ? { text: question, guideKey } : null;
-      followBottom.current = true;
-      scrollToBottom(true);
+      // En una emergencia, más que nunca: la guía se lee desde su primer paso.
+      startAsking();
       sendTaskRef.current = send({ text: question, draft: draft.text, segments: draft.segments }).finally(() => {
         sendTaskRef.current = null;
       });
@@ -1942,7 +1942,7 @@ export function ChatScreen({
           // The list gets shorter when the keyboard opens; keep the end in view.
           onLayout={(e) => {
             if (messages.length === 0) setHomeRoom(Math.floor(e.nativeEvent.layout.height));
-            if (followBottom.current) scrollToBottom();
+            if (followBottom.current) followAnswer();
           }}
           onScroll={onListScroll}
           scrollEventThrottle={100}
