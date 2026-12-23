@@ -1076,6 +1076,13 @@ const UNMARKED_Q_RE =
   /^(?:(?:y|e|and|oye|hey|ei|nido)[,\s]+)*(?:(?:a|de|con|en|desde|por|para|em|com|from|to|in|with)\s+)?(?:qu[eé]|qui[eé]n(?:es)?|cu[aá]l(?:es)?|d[oó]nde|cu[aá]nt[oa]s?|what(?:['’]?s)?|who(?:['’]?s)?|whose|which|where(?:['’]?s)?|qual|quais|quem|onde|quant[oa]s?|o que)\s/i;
 const UNMARKED_WHEN_RE = /^(?:(?:y|e|and|oye|hey|ei|nido)[,\s]+)*(?:cu[aá]ndo|c[oó]mo|when(?:['’]?s)?|how|quando)\s/i;
 
+/**
+ * «¿Qué hago si me quemo la mano?» pide una guía, no un dato guardado: con un
+ * «me quemé la mano el lunes» en la memoria, la respuesta era esa frase.
+ */
+const ASKS_ADVICE_RE =
+  /^\s*¿?(?:(?:y|e|and)\s+)?(?:qu[eé] (?:hago|debo hacer|puedo hacer|deber[ií]a hacer)|what (?:do|should|can|must) i do|o que (?:eu )?(?:fa[çc]o|devo fazer|posso fazer))(?!\p{L})/iu;
+
 export function asksSomething(text: string): boolean {
   const t = (text ?? "").trim();
   if (/^¿/.test(t) || /\?$/.test(t) || UNMARKED_Q_RE.test(t)) return true;
@@ -1227,7 +1234,7 @@ export function isGenericMemoryQuestionShape(userText: string): boolean {
   // «mi» tras des-fusionar), igual que isMemoryStyleQuery.
   const t = unfuseMi((userText ?? "").trim());
   if (!t) return false;
-  return asksSomething(t) && FIRST_PERSON_RE.test(t);
+  return asksSomething(t) && FIRST_PERSON_RE.test(t) && !ASKS_ADVICE_RE.test(t);
 }
 
 /**
