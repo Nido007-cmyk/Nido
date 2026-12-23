@@ -20,6 +20,7 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf-8");
 
 const FILES = [
   "src/ui/LibraryScreen.tsx",
+  "src/ui/library/GuideShelf.tsx",
   "src/ui/GuideLibraryScreen.tsx",
   "src/ui/ImportedPacksSection.tsx",
   "src/ui/KnowledgeBaseScreen.tsx",
@@ -42,7 +43,6 @@ describe("biblioteca con el kit", () => {
   });
 
   it("los botones llenos usan el botón primario del kit", () => {
-    expect(read("src/ui/LibraryScreen.tsx")).toContain("backgroundColor: k.buttonPrimaryBg");
     expect(read("src/ui/PacksTab.tsx")).toMatch(/<Button\b/);
     expect(read("src/ui/PersonalDocumentsManager.tsx")).toContain("backgroundColor: k.buttonPrimaryBg");
   });

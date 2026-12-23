@@ -14,6 +14,7 @@
 // reales de los tres idiomas, incluida la larga en cada uno.
 import { jest, describe, it, expect } from "@jest/globals";
 import React from "react";
+import { StyleSheet } from "react-native";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 
 jest.mock("./theme", () => ({
@@ -41,9 +42,7 @@ const TABS_ES = [
   { key: "packs", label: "Packs" },
 ];
 
-function flatStyle(style: any) {
-  return Object.assign({}, ...(Array.isArray(style) ? style : [style]).filter(Boolean));
-}
+const flatStyle = (style: any) => StyleSheet.flatten(style) as any;
 
 function anyNode(node: any, pred: (n: any) => boolean): boolean {
   if (!node || typeof node !== "object") return false;
