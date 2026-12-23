@@ -271,7 +271,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderTopRightRadius: 24,
     borderBottomRightRadius: 24,
   },
-  scrollArea: { flex: 1 },
+  // La barra de desplazarse va por la orilla del panel, no encima de los botones.
+  scrollArea: { flex: 1, marginRight: -12 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 16 },
   brandText: { flex: 1, flexShrink: 1 },
   brandMascot: { width: 44, height: 44, borderRadius: 14 },
@@ -305,7 +306,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   sessionList: {},
   showAllBtn: { minHeight: 48, justifyContent: "center", paddingHorizontal: 12, borderRadius: 12 },
   showAllLabel: { ...typography.ui.body, color: k.accentText, fontWeight: "600" },
-  scrollContent: { paddingBottom: 24 },
+  scrollContent: { paddingBottom: 24, paddingRight: 12 },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -320,7 +321,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   searchInput: { flex: 1, ...typography.ui.body, color: colors.text.primary, paddingVertical: 8 },
   noMatches: { ...typography.ui.subtext, color: colors.text.secondary, marginLeft: 4, marginBottom: 6 },
-  deleteBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  deleteBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   sessionRow: {
     flexDirection: "row",
     alignItems: "center",

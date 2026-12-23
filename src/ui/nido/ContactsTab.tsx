@@ -112,7 +112,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
               accessibilityRole="button"
               accessibilityLabel={t("common.retry")}
             >
-              <Text>{t("common.retry")}</Text>
+              <Text style={styles.secondaryBtnText}>{t("common.retry")}</Text>
             </Pressable>
           </View>
         ) : (

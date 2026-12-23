@@ -30,6 +30,17 @@ describe("el pasaje de la fuente principal", () => {
     expect(card.highlight).toBe("The lemon tree gets 12 liters every Tuesday.");
   });
 
+  // En la tablet emulada la guía de atragantamiento empezaba dos veces: en la
+  // tarjeta y en la respuesta. Los pasos quedaban fuera de la vista (2026-12-23).
+  it("si la respuesta es la guía tal como está escrita, no se repite encima", () => {
+    const body = "Si no puede hablar, es grave.\n\nAtragantamiento leve\n- Anímala a seguir tosiendo.\n- No le des golpes ni agua.";
+    const q = "se atraganta";
+    const shown = `Guía «Atragantamiento» de NIDO Esencial, tal como está escrita (sin modelo):\n\n${body}`;
+    expect(buildEvidenceCard([chunk("Atragantamiento", body)], q, 0, { servedText: shown })).toBeNull();
+    const told = "Anímala a toser y no le des agua [1].";
+    expect(buildEvidenceCard([chunk("Atragantamiento", body)], q, 0, { servedText: told })?.title).toBe("Atragantamiento");
+  });
+
   it("en todas las guías que van dentro de la app, la frase en negrita está en el pasaje", () => {
     for (const id of ["nido-esencial", "nido-ninos", "nido-hogar", "nido-crisis"]) {
       const db = new DatabaseSync(`assets/bundled-packs/${id}.sqlite`, { readOnly: true });
@@ -39,6 +50,7 @@ describe("el pasaje de la fuente principal", () => {
       for (const r of rows) {
         const card = buildEvidenceCard([chunk(r.title, r.body)], r.title);
         if (!card) continue;
+        expect(buildEvidenceCard([chunk(r.title, r.body)], r.title, 0, { servedText: `${r.title}\n\n${r.body}\n\nFuentes` }), r.title).toBeNull();
         expect(card.excerpt).toContain(card.highlight);
         expect(card.excerpt).not.toMatch(/\n|: :|(?:^|[.:;] )[-*•] /);
       }

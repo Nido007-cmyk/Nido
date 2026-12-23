@@ -36,7 +36,7 @@ Drawer es un overlay `Animated` personalizado.
 | ChatHeader | Barra superior: drawer, marca, píldora offline, etiqueta de modelo, tono/nuevo-chat, toggle de deep-research, tok/s en vivo | BUILT | Props conectadas; 2 codificadas: "el proyecto original", "tok/s" |
 | Drawer | Lista de sesiones + nuevo chat + nav (Prompts, Mis documentos, Ajustes, Telemetría, NIDO, About) + stats de pie | BUILT | Lista real de sesiones; 1 codificada: "el proyecto original" |
 | DrawerFooterStats | Barras de RAM/disco en vivo + tok/s de la última consulta | BUILT | Sondea stats nativas reales; se degrada si el módulo no está enlazado; 0 codificadas |
-| PromptIdeasCarousel | Carrusel descartable de prompts demo | BUILT | Persiste el descarte; **12 cadenas en inglés codificadas** (no en i18n) |
+| PromptIdeas | Seis preguntas de ejemplo, en una lista | BUILT | Persiste el descarte; textos en i18n (es/en/pt) |
 | ProcessingIndicator | Animación de estado recuperando/pensando/generando | BUILT | Presentacional; 0 codificadas |
 | MarkdownMessage | Markdown de chat + bloques de código con copiar/compartir | BUILT | Parseo real + `Share.share`; 2 codificadas: "COPY / SHARE", "✓ SHARED" |
 | ReasoningPeek | Ticker colapsable de razonamiento en vivo | BUILT | Timer real + texto peek; 0 codificadas |
