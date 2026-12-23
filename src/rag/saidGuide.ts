@@ -33,7 +33,7 @@ const BITER_ES = "(?:abeja|avispa|alacran|escorpion|arana|medusa|garrapata|serpi
 /** La clave de la guía de NIDO Esencial o NIDO Niños, y cómo lo dice la gente, sin acentos. Gana la primera. */
 const SAID: ReadonlyArray<readonly [string, string, "manda"?]> = [
   ["esencial-rcp-adultos", "(?:no|ya no) respira(?! (?:bien|mejor))|no esta respirando|(?:dejo|paro) de respirar|(?:not|isnt|isn t|stopped) breathing(?! (?:well|right))|nao (?:esta )?respira(?:ndo)?(?! (?:bem|direito))|parou de respirar"],
-  ["esencial-atragantamiento", "atragant|heimlich|(?:is|am|are) choking|engasgad[oa]|(?:se |esta )engasg"],
+  ["esencial-atragantamiento", "atragant|heimlich|(?:is|am|are) choking|engasgad[oa]|(?:se |esta )engasg|no (?:puede|puedo|logra) (?:ni )?toser|(?:cannot|cant|can t|can not) (?:even )?cough|nao (?:consegue|consigo|pode) (?:nem )?tossir"],
   ["esencial-ahogamiento", "ahogando en (?:el|la|un|una) (?:agua|mar|rio|playa|alberca|piscina|lago|tina)|(?:is|are|am) drowning|afogando|se afogou"],
   ["esencial-intoxicaciones-y-monoxido", `(?:trago|tomo|bebio|comio|trague|tome|bebi) (?:\\p{L}+ ){0,2}${TOXIC_ES}|(?:swallowed|drank|ate) (?:\\p{L}+ ){0,2}${TOXIC_EN}|took (?:\\p{L}+ )?(?:too many|a lot of|a bunch of) (?:pills|tablets|medicines?)|(?:engoliu|bebeu|tomou|comeu|engoli|bebi|tomei) (?:\\p{L}+ ){0,2}${TOXIC_PT}`, "manda"],
   ["esencial-intoxicaciones-y-monoxido", "intoxic|envenen|sobredosis|poisoned|overdosed?"],
