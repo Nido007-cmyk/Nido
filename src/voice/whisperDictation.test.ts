@@ -4,7 +4,8 @@
  * See LICENSE file for details.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fs = vi.hoisted(() => ({ deleted: [] as string[] }));
 vi.mock("expo-file-system/legacy", () => ({
@@ -27,13 +28,19 @@ import {
   cleanWhisperText,
   dictationWavPath,
   transcribeWithWhisper,
-  whisperAsset,
+  WHISPER_GUIDE,
+  whisperAssets,
+  whisperToUse,
+  WHISPER_SMALL_MEMORY_BYTES,
   whisperFitsNow,
   whisperLanguageFor,
+  WHISPER_BEAM,
+  WHISPER_MAX_TRANSCRIBE_MS,
   type WhisperRuntime,
 } from "./whisperDictation";
 
 const MiB = 1024 * 1024;
+const [small, base] = whisperAssets();
 
 beforeEach(() => {
   fs.deleted.length = 0;
@@ -43,7 +50,7 @@ beforeEach(() => {
 
 describe("0.1.125 — dictado con Whisper (piezas)", () => {
   it("el catálogo trae el modelo de voz multilingüe base, opcional", () => {
-    const a = whisperAsset();
+    const a = base;
     expect(a?.id).toBe("whisper-base");
     expect(a?.kind).toBe("speech");
     expect(a?.required).toBe(false);
@@ -54,11 +61,24 @@ describe("0.1.125 — dictado con Whisper (piezas)", () => {
   it("solo se intenta si cabe en la memoria de AHORA (cifra publicada de whisper.cpp base)", () => {
     const need = WHISPER_BASE_MEMORY_BYTES + WHISPER_LIVE_MARGIN_BYTES;
     const snap = (avail: number) => ({ totalRamBytes: 3416 * MiB, rssBytes: 0, availBytes: avail, lowMemThresholdBytes: 216 * MiB });
-    expect(whisperFitsNow(snap(need + 216 * MiB), 147951465)).toBe(true);
-    expect(whisperFitsNow(snap(need + 216 * MiB - 1), 147951465)).toBe(false);
+    expect(whisperFitsNow(snap(need + 216 * MiB), base)).toBe(true);
+    expect(whisperFitsNow(snap(need + 216 * MiB - 1), base)).toBe(false);
     // Sin lectura de memoria no se arriesga.
-    expect(whisperFitsNow(null, 147951465)).toBe(false);
-    expect(whisperFitsNow({ totalRamBytes: 1, rssBytes: 0 }, 147951465)).toBe(false);
+    expect(whisperFitsNow(null, base)).toBe(false);
+    expect(whisperFitsNow({ totalRamBytes: 1, rssBytes: 0 }, base)).toBe(false);
+  });
+
+  it("el preciso, si está y cabe; si no cabe, el normal; si nada cabe, el reconocedor de Android", () => {
+    expect([small.id, base.id, small.required]).toEqual(["whisper-small-q5", "whisper-base", false]);
+    const snap = (works: number) => ({ totalRamBytes: 8192 * MiB, rssBytes: 0, availBytes: works + WHISPER_LIVE_MARGIN_BYTES + 216 * MiB, lowMemThresholdBytes: 216 * MiB });
+    expect(whisperToUse([small, base], snap(WHISPER_SMALL_MEMORY_BYTES))?.id).toBe("whisper-small-q5");
+    expect(whisperToUse([small, base], snap(WHISPER_SMALL_MEMORY_BYTES - 1))?.id).toBe("whisper-base");
+    expect(whisperToUse([base], snap(WHISPER_SMALL_MEMORY_BYTES))?.id).toBe("whisper-base");
+    expect(whisperToUse([small, base], snap(WHISPER_BASE_MEMORY_BYTES - 1))).toBeNull();
+    expect(whisperToUse([small, base], null)).toBeNull();
+    // Teléfono modesto: el ligero, aunque el preciso esté y quepa.
+    const modest = { ...snap(WHISPER_SMALL_MEMORY_BYTES), totalRamBytes: 3800 * MiB };
+    expect(whisperToUse([small, base], modest)?.id).toBe("whisper-base");
   });
 
   it("idioma según la interfaz; el resto, autodetección", () => {
@@ -90,6 +110,39 @@ describe("0.1.125 — dictado con Whisper (piezas)", () => {
   });
 });
 
+describe("la frase guía", () => {
+  it("sin voz, lo que Whisper repite de ella no se escribe", () => {
+    for (const g of Object.values(WHISPER_GUIDE)) {
+      expect(cleanWhisperText(g)).toBe("");
+      const sentences = g.split(/(?<=[.?]) /);
+      for (const s of sentences) expect(cleanWhisperText(s), s).toBe("");
+      expect(cleanWhisperText(sentences.slice(2, 4).join(" "))).toBe("");
+    }
+  });
+
+  it("lo que alguien sí dicta, aunque se parezca, se escribe", () => {
+    for (const s of ["Avísame en una hora.", "Enciende la luz.", "Baja el volumen.", "Abre Telegram", "Turn on the light.", "Call my aunt.", "Ligue a luz.", "Hola", "Hola, NIDO, ¿qué hora es?"]) expect(cleanWhisperText(s)).toBe(s);
+  });
+
+  it("«recuerda me» es recuérdame", () => {
+    expect(cleanWhisperText("Recuerda me llamar a mamá mañana a las 5 de la tarde.")).toBe("Recuérdame llamar a mamá mañana a las 5 de la tarde.");
+    expect(cleanWhisperText("cuerda, me comprar pan")).toBe("recuérdame comprar pan");
+    expect(cleanWhisperText("¿Qué me recuerda? Me gusta el mar")).toBe("¿Qué me recuerda? Me gusta el mar");
+  });
+
+  it("cabe en lo que Whisper lee antes: 223 fichas", () => {
+    // A tres letras por ficha, de sobra: en español salen a unas cuatro.
+    for (const g of Object.values(WHISPER_GUIDE)) expect(g.length / 3).toBeLessThan(223);
+  });
+
+  it("ninguna de sus frases es de las que miden el dictado", () => {
+    const measured = Object.values(JSON.parse(readFileSync("eval/dictation/phrases.json", "utf8")) as Record<string, { phrases: string[] }>).flatMap((l) => l.phrases ?? []);
+    expect(measured.length).toBe(120);
+    const guide = Object.values(WHISPER_GUIDE).join(" ").toLowerCase();
+    for (const p of measured) expect(guide, p).not.toContain(p.toLowerCase().replace(/[¿?¡!.]/g, ""));
+  });
+});
+
 describe("0.1.125 — transcribeWithWhisper", () => {
   const runtime = (result: string | Error) => {
     const calls: { path: string; opts: Record<string, unknown> }[] = [];
@@ -98,7 +151,7 @@ describe("0.1.125 — transcribeWithWhisper", () => {
       initWhisper: async () => ({
         transcribe: (path, opts) => {
           calls.push({ path, opts });
-          return { promise: result instanceof Error ? Promise.reject(result) : Promise.resolve({ result }) };
+          return { stop: async () => {}, promise: result instanceof Error ? Promise.reject(result) : Promise.resolve({ result }) };
         },
         release: async () => {
           released++;
@@ -110,34 +163,105 @@ describe("0.1.125 — transcribeWithWhisper", () => {
 
   it("pasa por la puerta de confianza, transcribe en el idioma de la interfaz, libera y BORRA el audio", async () => {
     const r = runtime(" Recuérdame comprar pan ");
-    await expect(transcribeWithWhisper("file:///cache/d.wav", { uiLanguage: "es", runtime: r.rt })).resolves.toBe(
+    await expect(transcribeWithWhisper("file:///cache/d.wav", base, { uiLanguage: "es", runtime: r.rt })).resolves.toBe(
       "Recuérdame comprar pan",
     );
     expect(trust.checked).toEqual(["whisper-base"]);
-    expect(r.calls[0].opts).toMatchObject({ language: "es", translate: false });
+    expect(r.calls[0].opts).toMatchObject({ language: "es", translate: false, prompt: WHISPER_GUIDE.es, beamSize: 5 });
     // whisper.cpp recibe una ruta del sistema de ficheros, sin «file://».
     expect(r.calls[0].path).toBe("/cache/d.wav");
     expect(r.released()).toBe(1);
     expect(fs.deleted).toEqual(["file:///cache/d.wav"]);
   });
 
+  it("el ancho de la búsqueda es el que mejor midió en cada idioma", async () => {
+    for (const lang of ["es", "en", "pt"] as const) {
+      const r = runtime("ok");
+      await transcribeWithWhisper("file:///cache/d.wav", base, { uiLanguage: lang, runtime: r.rt });
+      // Sin `beamSize`, whisper.rn se queda siempre con la palabra más probable.
+      expect(r.calls[0].opts.beamSize, lang).toBe(WHISPER_BEAM[lang] > 1 ? WHISPER_BEAM[lang] : undefined);
+    }
+  });
+
   it("si Whisper falla, lanza, libera y también borra el audio", async () => {
     const r = runtime(new Error("boom"));
-    await expect(transcribeWithWhisper("file:///cache/e.wav", { runtime: r.rt })).rejects.toThrow("boom");
+    await expect(transcribeWithWhisper("file:///cache/e.wav", base, { runtime: r.rt })).rejects.toThrow("boom");
     expect(r.released()).toBe(1);
     expect(fs.deleted).toEqual(["file:///cache/e.wav"]);
   });
 
+  describe("nunca se queda transcribiendo para siempre", () => {
+    /** Un Whisper que solo acaba cuando se le pide parar; `deaf`, ni así. */
+    const endless = (deaf = false) => {
+      const log: string[] = [];
+      const rt: WhisperRuntime = {
+        initWhisper: async () => ({
+          transcribe: () => {
+            log.push("transcribe");
+            let end = (_: { result: string }) => {};
+            const promise = new Promise<{ result: string }>((r) => (end = r));
+            return {
+              promise,
+              stop: async () => {
+                log.push("para");
+                if (!deaf) end({ result: "a medias" });
+              },
+            };
+          },
+          release: async () => {
+            log.push("suelta");
+            if (deaf) await new Promise(() => {});
+          },
+        }),
+      };
+      return { rt, log };
+    };
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it.each([false, true])("pasado el tope la para y falla, y el audio se borra (no responde: %s)", async (deaf) => {
+      const w = endless(deaf);
+      const p = transcribeWithWhisper("file:///cache/g.wav", base, { runtime: w.rt });
+      const failed = expect(p).rejects.toThrow("not finished after 90 s");
+      await vi.advanceTimersByTimeAsync(WHISPER_MAX_TRANSCRIBE_MS - 1);
+      expect(w.log).toEqual(["transcribe"]);
+      await vi.advanceTimersByTimeAsync(11_000);
+      await failed;
+      expect(w.log).toEqual(["transcribe", "para", "suelta"]);
+      expect(fs.deleted).toEqual(["file:///cache/g.wav"]);
+    });
+
+    it("si la persona la corta, para al momento y no escribe lo que llevaba", async () => {
+      const w = endless();
+      const cut = new AbortController();
+      const p = transcribeWithWhisper("file:///cache/h.wav", base, { runtime: w.rt, signal: cut.signal });
+      await vi.advanceTimersByTimeAsync(2_000);
+      cut.abort();
+      await expect(p).resolves.toBe("");
+      expect(w.log).toEqual(["transcribe", "para", "suelta"]);
+      expect(fs.deleted).toEqual(["file:///cache/h.wav"]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("cortada antes de empezar, no transcribe", async () => {
+      const w = endless();
+      const cut = new AbortController();
+      cut.abort();
+      await expect(transcribeWithWhisper("file:///cache/i.wav", base, { runtime: w.rt, signal: cut.signal })).resolves.toBe("");
+      expect(w.log).toEqual(["suelta"]);
+    });
+  });
+
   it("una ruta desnuda también se borra, como URI file:// (deleteAsync solo acepta URIs)", async () => {
     const r = runtime("hola");
-    await transcribeWithWhisper("/data/user/0/team.nido.app/cache/dictation-9.wav", { runtime: r.rt });
+    await transcribeWithWhisper("/data/user/0/team.nido.app/cache/dictation-9.wav", base, { runtime: r.rt });
     expect(fs.deleted).toEqual(["file:///data/user/0/team.nido.app/cache/dictation-9.wav"]);
   });
 
   it("un modelo que no pasa la puerta de confianza no se abre, y el audio se borra igual", async () => {
     trust.fail = true;
     const r = runtime("x");
-    await expect(transcribeWithWhisper("file:///cache/f.wav", { runtime: r.rt })).rejects.toThrow("untrusted");
+    await expect(transcribeWithWhisper("file:///cache/f.wav", base, { runtime: r.rt })).rejects.toThrow("untrusted");
     expect(r.calls).toHaveLength(0);
     expect(fs.deleted).toEqual(["file:///cache/f.wav"]);
   });
