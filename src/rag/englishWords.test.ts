@@ -7,9 +7,9 @@ import { detectLexicalLang } from "./pure";
 const DETECTORS = [["el del juez y la voz", detectTextLang], ["el de la búsqueda", detectLexicalLang]] as const;
 
 describe.each(DETECTORS)("el idioma de una pregunta en inglés: %s", (_name, langOf) => {
-  it("las 493 preguntas en inglés de la prueba de primeros auxilios nunca se leen como portuguesas ni españolas", () => {
+  it("las 566 preguntas en inglés de la prueba de primeros auxilios nunca se leen como portuguesas ni españolas", () => {
     const rows = JSON.parse(readFileSync("src/rag/__fixtures__/auxilioEnIngles.json", "utf8")) as string[][];
-    expect(rows.length).toBe(493);
+    expect(rows.length).toBe(566);
     expect(rows.map((r) => r[1]).filter((q) => !["en", null].includes(langOf(q)))).toEqual([]);
   });
 
