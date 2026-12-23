@@ -203,9 +203,10 @@ beforeEach(() => {
 
 describe("M-01 · disco lleno a mitad de restaurar: los datos actuales no se pierden", () => {
   const POINTS = [
-    ["la copia previa de la memoria", "nido_memory.db.pre-restore-"],
+    // SN-4: las copias previas se escriben primero a su temporal.
+    ["la copia previa de la memoria", "nido-restore-copy-m-"],
     ["el reemplazo de la memoria", "nido-restore-2"],
-    ["la copia previa de los documentos", "nido_knowledge.db.pre-restore-"],
+    ["la copia previa de los documentos", "nido-restore-copy-k-"],
     ["el reemplazo de los documentos", "nido-restore-k-"],
   ] as const;
 
@@ -227,7 +228,7 @@ describe("M-01 · disco lleno a mitad de restaurar: los datos actuales no se pie
 
   it("si ni renombrar se puede, la copia y el marcador se quedan y el arranque ofrece volver", async () => {
     await seed();
-    store.fillOn = "nido_knowledge.db.pre-restore-";
+    store.fillOn = "nido-restore-copy-k-";
     store.moveFails = "nido_memory.db.pre-restore-";
     await expect(restoreBackup(DEST)).rejects.toMatchObject({ code: "rollbackPending" });
     expect(store.files.has(MARK)).toBe(true);

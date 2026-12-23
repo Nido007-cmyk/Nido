@@ -1547,7 +1547,8 @@
       "keyFormat": "La clave del respaldo debe tener 64 caracteres hexadecimales.",
       "noDeviceKey": "Este teléfono no tiene una clave de cifrado disponible. Usa «Restaurar con la clave del respaldo».",
       "wrongKey": "La clave no abre este respaldo. Revisa que sea la clave que guardaste al crearlo.",
-      "authCancelled": "Autenticación cancelada."
+      "authCancelled": "Autenticación cancelada.",
+      "busy": "Una base de datos estaba en uso y no se pudo cerrar a tiempo. No se cambió nada. Espera a que NIDO termine lo que está haciendo y vuelve a intentarlo."
     },
     "createNow": "Crear respaldo ahora",
     "showKey": "Ver mi clave de cifrado",

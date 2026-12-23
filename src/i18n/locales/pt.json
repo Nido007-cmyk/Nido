@@ -1547,7 +1547,8 @@
       "keyFormat": "A chave do backup deve ter 64 caracteres hexadecimais.",
       "noDeviceKey": "Este telefone não tem uma chave de criptografia disponível. Use “Restaurar com a chave do backup”.",
       "wrongKey": "A chave não abre este backup. Verifique se é a chave que você guardou ao criá-lo.",
-      "authCancelled": "Autenticação cancelada."
+      "authCancelled": "Autenticação cancelada.",
+      "busy": "Uma base de dados estava em uso e não pôde ser fechada a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
     },
     "createNow": "Criar backup agora",
     "showKey": "Ver minha chave de criptografia",

@@ -101,8 +101,11 @@ export async function runStartupRoutines(): Promise<void> {
   // sobre la mezcla. Nunca bloquea el arranque: si no puede, la
   // comprobación de salud de la interfaz ofrece la vuelta atrás.
   try {
-    const { resolveInterruptedRestore } = await import("../security/backup");
+    const { resolveInterruptedRestore, sweepOrphanRestoreTemps } = await import("../security/backup");
     await resolveInterruptedRestore();
+    // S14 (resto): los temporales nido-restore-* de una restauración
+    // muerta (incluida la copia recifrada de «Restaurar con clave»).
+    await sweepOrphanRestoreTemps();
   } catch {
     // El barrido nunca impide arrancar.
   }

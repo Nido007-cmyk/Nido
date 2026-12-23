@@ -577,10 +577,104 @@ async function restoreMarkerUri(): Promise<string | null> {
   return dir ? `${dir}SQLite/${RESTORE_MARKER_NAME}` : null;
 }
 
-async function writeRestoreMarker(startedAt: string): Promise<void> {
+/**
+ * SN-4 (auditoría 2026-12-23): el marcador lista las copias previas que
+ * están COMPLETAS (nombre y tamaño). Cada copia previa se escribe a un
+ * temporal «nido-restore-copy-…» y solo se renombra a «….pre-restore-…»
+ * cuando la copia terminó y su tamaño es el de la base; después se anota
+ * aquí. El barrido del arranque solo vuelve atrás las bases cuya copia
+ * figure en el marcador y siga con ese tamaño: antes tomaba la copia más
+ * reciente por su nombre, y una muerte durante la copia previa de los
+ * documentos ponía una copia a medias encima de la base viva intacta.
+ */
+type RestoreBase = "memory" | "knowledge";
+interface RestoreCopy {
+  name: string;
+  size: number;
+}
+interface RestoreMarker {
+  startedAt: string;
+  copies?: Partial<Record<RestoreBase, RestoreCopy>>;
+}
+
+async function writeRestoreMarker(startedAt: string, copies: Partial<Record<RestoreBase, RestoreCopy>>): Promise<void> {
   const uri = await restoreMarkerUri();
   if (!uri) throw new BackupError("storage", "No se pudo acceder al almacenamiento.");
-  await FileSystem.writeAsStringAsync(uri, JSON.stringify({ startedAt }));
+  const marker: RestoreMarker = { startedAt, copies };
+  // Temporal y renombrado: un marcador a medias no se puede leer, y el
+  // temporal lleva el prefijo nido-restore- que barren el arranque y el
+  // borrado total.
+  const tmp = uri.replace(RESTORE_MARKER_NAME, RESTORE_MARKER_TMP_NAME);
+  await FileSystem.writeAsStringAsync(tmp, JSON.stringify(marker));
+  await FileSystem.moveAsync({ from: tmp, to: uri });
+}
+
+const RESTORE_MARKER_TMP_NAME = "nido-restore-marker.tmp";
+
+/** null = no hay marcador; «legacy» = marcador sin lista de copias (0.1.157 o antes) o ilegible. */
+async function readRestoreMarker(sqliteDir: string): Promise<RestoreMarker | "legacy" | null> {
+  let raw: string;
+  try {
+    raw = await FileSystem.readAsStringAsync(`${sqliteDir}${RESTORE_MARKER_NAME}`);
+  } catch {
+    return "legacy";
+  }
+  try {
+    const parsed = JSON.parse(raw) as RestoreMarker;
+    return parsed && typeof parsed === "object" && parsed.copies && typeof parsed.copies === "object" ? parsed : "legacy";
+  } catch {
+    return "legacy";
+  }
+}
+
+/**
+ * SN-4: las bases que tienen una copia previa en la que se puede confiar.
+ * Con el marcador nuevo, solo las que el marcador anota y cuyo fichero
+ * sigue ahí con el tamaño anotado. Con un marcador antiguo (sin lista),
+ * como antes: las que tienen alguna copia con nombre de copia previa (hoy
+ * ese nombre solo lo recibe una copia terminada, por renombrado).
+ */
+async function trustedRestoreCopies(sqliteDir: string, names: string[]): Promise<RestoreBase[]> {
+  const marker = await readRestoreMarker(sqliteDir);
+  const out: RestoreBase[] = [];
+  const prefixOf = (b: RestoreBase) => `${b === "memory" ? DB_NAME : KNOWLEDGE_DB_NAME}.pre-restore-`;
+  for (const base of ["memory", "knowledge"] as const) {
+    if (marker === null || marker === "legacy") {
+      if (names.some((n) => n.startsWith(prefixOf(base)))) out.push(base);
+      continue;
+    }
+    const c = marker.copies?.[base];
+    if (!c || typeof c.name !== "string" || typeof c.size !== "number") continue;
+    if (!c.name.startsWith(prefixOf(base)) || c.name.includes("/") || !names.includes(c.name)) continue;
+    const info = await FileSystem.getInfoAsync(`${sqliteDir}${c.name}`).catch(() => null); // silencio-justificado: una copia que no se puede medir no es de fiar y no se usa
+    if (info?.exists && (info as { size?: number }).size === c.size) out.push(base);
+  }
+  return out;
+}
+
+/**
+ * SN-4: copia previa completa. Se copia a un temporal, se comprueba que
+ * mide lo mismo que la base (cerrada) y solo entonces se renombra al
+ * nombre de copia previa. Devuelve lo que se anota en el marcador. Si
+ * algo falla, no queda nada con nombre de copia previa.
+ */
+async function writeSafetyCopy(live: string, safetyCopy: string, tmp: string): Promise<RestoreCopy> {
+  try {
+    const liveInfo = await FileSystem.getInfoAsync(live);
+    const expected = (liveInfo as { size?: number }).size;
+    await FileSystem.copyAsync({ from: live, to: tmp });
+    const got = await FileSystem.getInfoAsync(tmp);
+    const size = (got as { size?: number }).size;
+    if (!got.exists || typeof size !== "number" || (typeof expected === "number" && size !== expected)) {
+      throw new Error(`la copia previa salió incompleta (${size ?? "?"} de ${expected ?? "?"} bytes)`);
+    }
+    await FileSystem.moveAsync({ from: tmp, to: safetyCopy });
+    return { name: safetyCopy.slice(safetyCopy.lastIndexOf("/") + 1), size };
+  } catch (e) {
+    await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => undefined); // silencio-justificado: limpiar el temporal a medias; el fallo que importa se relanza
+    await FileSystem.deleteAsync(safetyCopy, { idempotent: true }).catch(() => undefined); // silencio-justificado: una copia que no se terminó no es una red
+    throw e;
+  }
 }
 
 async function clearRestoreMarker(): Promise<void> {
@@ -609,11 +703,10 @@ export async function resolveInterruptedRestore(): Promise<boolean> {
     const sqliteDir = `${dir}SQLite/`;
     const names = await FileSystem.readDirectoryAsync(sqliteDir).catch(() => [] as string[]);
     if (!(await restoreMarkerIn(names))) return false;
-    const hasMemory = names.some((n) => n.startsWith(`${DB_NAME}.pre-restore-`));
-    const hasKnowledge = names.some((n) => n.startsWith(`${KNOWLEDGE_DB_NAME}.pre-restore-`));
-    const bases: Array<"memory" | "knowledge"> = [];
-    if (hasMemory) bases.push("memory");
-    if (hasKnowledge) bases.push("knowledge");
+    // SN-4: solo las bases con una copia previa completa y anotada. Una
+    // base cuya copia no llegó a terminar no se sustituyó todavía (la
+    // copia va antes del reemplazo): su fichero vivo es el bueno.
+    const bases = await trustedRestoreCopies(sqliteDir, names);
     if (bases.length === 0) {
       // Marcador sin copias: nada que proteger; no debe quedarse
       // bloqueando cada arranque.
@@ -624,6 +717,39 @@ export async function resolveInterruptedRestore(): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * S14 (resto, auditoría 2026-12-23): los temporales de una restauración
+ * que murió a mitad. «Restaurar con clave» deja en SQLite/ una copia
+ * completa del respaldo ya recifrada con la DEK de este teléfono
+ * (nido-restore-<n>.db y su .knowledge.db); su finally no corre si el
+ * proceso muere, y hasta ahora solo la quitaba «Borrar todo». Igual los
+ * temporales del reemplazo, de las copias previas (SN-4) y de la vuelta
+ * atrás. Al arrancar no hay ninguna restauración en curso, así que todo
+ * nido-restore-* es huérfano; el marcador se queda (lo trata
+ * resolveInterruptedRestore). Devuelve cuántos quitó. Nunca lanza.
+ */
+export async function sweepOrphanRestoreTemps(): Promise<number> {
+  try {
+    const dir = FileSystem.documentDirectory;
+    if (!dir) return 0;
+    const sqliteDir = `${dir}SQLite/`;
+    const names = await FileSystem.readDirectoryAsync(sqliteDir).catch(() => [] as string[]); // silencio-justificado: sin listado no hay nada que barrer
+    let removed = 0;
+    for (const name of names) {
+      if (!name.startsWith("nido-restore-") || name === RESTORE_MARKER_NAME) continue;
+      try {
+        await FileSystem.deleteAsync(`${sqliteDir}${name}`, { idempotent: true });
+        removed++;
+      } catch {
+        // Uno que no se deja borrar no frena a los demás; el próximo arranque lo reintenta.
+      }
+    }
+    return removed;
+  } catch {
+    return 0;
   }
 }
 
@@ -646,9 +772,8 @@ export async function checkRestoredDatabases(): Promise<RestoreHealth> {
     // separado, abra sana. No se limpia nada y se ofrece la vuelta
     // atrás de las bases que tienen copia, como un caso no sano.
     if (await restoreMarkerIn(names)) {
-      const withCopy: Array<"memory" | "knowledge"> = [];
-      if (memoryCopies.length > 0) withCopy.push("memory");
-      if (knowledgeCopies.length > 0) withCopy.push("knowledge");
+      // SN-4: solo se ofrece volver a una copia completa y anotada.
+      const withCopy = await trustedRestoreCopies(sqliteDir, names);
       return withCopy.length > 0 ? { state: "unhealthy", bases: withCopy } : { state: "none" };
     }
     // Solo si CADA base con copias pendientes abre y se puede leer
@@ -739,19 +864,24 @@ async function rollbackBases(
     const copies = names.filter((n) => n.startsWith(prefix)).sort();
     const latest = copies[copies.length - 1];
     if (!latest) throw new BackupError("rollback", `No hay copia previa de la base ${base} para volver atrás.`);
+    // SN-3: cierre estricto también al volver atrás: renombrar la copia
+    // previa debajo de una conexión viva perdería lo que esta escriba.
     if (base === "memory") {
-      try {
-        await closeDatabase();
-      } catch { /* se intenta igual */ }
+      await closeForRestore(() => closeDatabase({ strict: true }));
     } else {
       // SP3-S1-N1: la misma ventana que en la restauración — entre
       // el cierre y el renombrado, ninguna apertura nueva puede
       // caer sobre el fichero viejo.
       beginRestoreGate();
       try {
-        const { closeDb } = await import("../rag/db");
-        await closeDb();
-      } catch { /* se intenta igual */ }
+        await closeForRestore(async () => {
+          const { closeDb } = await import("../rag/db");
+          await closeDb({ strict: true });
+        });
+      } catch (e) {
+        endRestoreGate();
+        throw e;
+      }
     }
     for (const suffix of ["-wal", "-shm"]) {
       await FileSystem.deleteAsync(`${live}${suffix}`, { idempotent: true }).catch(() => undefined);
@@ -1618,6 +1748,22 @@ async function undoRestore(
   throw new BackupError(code, `${what} y se revirtió: ${why}`);
 }
 
+/**
+ * SN-3: un cierre estricto que no cierra se convierte en BackupError
+ * «busy» (la pantalla lo dice en el idioma de la app). Cualquier otro
+ * error sale tal cual.
+ */
+async function closeForRestore(close: () => Promise<void>): Promise<void> {
+  try {
+    await close();
+  } catch (e) {
+    if (e instanceof Error && e.name === "DbCloseError") {
+      throw new BackupError("busy", `No se restauró: ${e.message}`);
+    }
+    throw e;
+  }
+}
+
 async function restoreExtractedValidated(actualUri: string): Promise<void> {
   const dbPath = await getDbPath();
 
@@ -1658,10 +1804,23 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
   // final. Al cerrar, SQLite aplica el checkpoint del WAL (la
   // última conexión lo vuelca al archivo), así que la copia del
   // paso 3 ya lo lleva todo.
-  try {
-    await closeDatabase();
-  } catch {
-    // Best-effort: si no se puede cerrar, continuamos.
+  // SN-3 (auditoría 2026-12-23): cierre ESTRICTO de las dos bases
+  // que se van a sustituir, antes de copiar o borrar nada. Antes el
+  // cierre era de mejor esfuerzo y, desde de678793, nunca fallaba:
+  // con una consulta en vuelo la conexión seguía abierta, se borraban
+  // sus -wal/-shm y la copia previa salía sin lo que aún vivía en el
+  // WAL. Ahora se espera a la transacción en curso, se reintenta, y si
+  // una base sigue ocupada la restauración sale con «busy» sin haber
+  // tocado nada. La de conocimiento se cierra aquí también (no en el
+  // paso 5) para que un «busy» no llegue con la principal ya
+  // sustituida; la barrera de restauración impide que nadie la
+  // reabra entre medias.
+  await closeForRestore(() => closeDatabase({ strict: true }));
+  if (knowledgeBackupUri) {
+    await closeForRestore(async () => {
+      const { closeDb } = await import("../rag/db");
+      await closeDb({ strict: true });
+    });
   }
   for (const suffix of ["-wal", "-shm"]) {
     try {
@@ -1677,16 +1836,18 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
   // reemplazo fallaba después, no quedaba rollback posible.
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   const safetyCopy = `${dbPath}.pre-restore-${timestamp}`;
+  const sqliteDirOfDb = dbPath.slice(0, dbPath.lastIndexOf("/") + 1);
   let hasSafetyCopy = false;
+  // SN-4: lo que el marcador anota como copia completa.
+  const markerCopies: Partial<Record<RestoreBase, RestoreCopy>> = {};
   try {
     const info = await FileSystem.getInfoAsync(dbPath);
     if (info.exists) {
-      await FileSystem.copyAsync({ from: dbPath, to: safetyCopy });
+      markerCopies.memory = await writeSafetyCopy(dbPath, safetyCopy, `${sqliteDirOfDb}nido-restore-copy-m-${timestamp}.part`);
       hasSafetyCopy = true;
     }
   } catch (e) {
-    // Una copia a medias no es una red: fuera, para que nadie la ofrezca.
-    await FileSystem.deleteAsync(safetyCopy, { idempotent: true }).catch(() => undefined); // silencio-justificado: limpiar la copia a medias; el fallo que importa se lanza abajo
+    // writeSafetyCopy ya quitó lo que quedara a medias.
     throw new BackupError(
       "storage",
       `No se pudo guardar una copia de la base actual antes de restaurar: ${e instanceof Error ? e.message : String(e)}`,
@@ -1696,7 +1857,14 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
   // S14: el marcador durable va ANTES del primer renombrado. Si no
   // se puede escribir, se aborta aquí, con las bases aún intactas:
   // renombrar sin marcador dejaría una muerte a mitad sin señal.
-  await writeRestoreMarker(timestamp);
+  // SN-4: anota la copia de la memoria ya terminada; la de los
+  // documentos se añade cuando termine, antes de sustituirlos.
+  try {
+    await writeRestoreMarker(timestamp, markerCopies);
+  } catch (e) {
+    if (e instanceof BackupError) throw e;
+    throw new BackupError("storage", `No se pudo anotar la restauración: ${e instanceof Error ? e.message : String(e)}`);
+  }
 
   // 4. Reemplazar el archivo. Si falla, rollback automático (BK-3).
   // Auditoría completa 2026-10-31 (F3-04): el reemplazo ya no copia
@@ -1750,10 +1918,7 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
       // nueva atraviesa esta ventana; la barrera exterior de
       // restoreBackup la cubre desde antes del primer cierre hasta
       // el último renombrado.
-      try {
-        const { closeDb } = await import("../rag/db");
-        await closeDb();
-      } catch { /* best-effort, como el cierre de memoria */ }
+      // SN-3: la conexión ya se cerró en el paso 2, en modo estricto.
       for (const suffix of ["-wal", "-shm"]) {
         try {
           await FileSystem.deleteAsync(`${knowledgeDbPath}${suffix}`, { idempotent: true });
@@ -1761,12 +1926,27 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
       }
       const curInfo = await FileSystem.getInfoAsync(knowledgeDbPath);
       if (curInfo.exists) {
-        knowledgeSafetyCopy = `${knowledgeDbPath}.pre-restore-${timestamp}`;
+        const kCopy = `${knowledgeDbPath}.pre-restore-${timestamp}`;
         try {
-          await FileSystem.copyAsync({ from: knowledgeDbPath, to: knowledgeSafetyCopy });
+          // SN-4: temporal, tamaño comprobado y renombrado; y se anota en
+          // el marcador ANTES de sustituir la base de documentos. Si el
+          // proceso muere a mitad de esta copia (cientos de MB), el
+          // marcador no la nombra y el arranque deja esta base en paz.
+          markerCopies.knowledge = await writeSafetyCopy(
+            knowledgeDbPath,
+            kCopy,
+            `${dirForKnowledge}SQLite/nido-restore-copy-k-${timestamp}.part`,
+          );
+          knowledgeSafetyCopy = kCopy;
+          await writeRestoreMarker(timestamp, markerCopies);
         } catch (e) {
-          // La copia a medias se quita: el arranque la tomaría por red.
-          await FileSystem.deleteAsync(knowledgeSafetyCopy, { idempotent: true }).catch(() => undefined); // silencio-justificado: limpiar la copia a medias; undoRestore lanza el fallo
+          // writeSafetyCopy ya quitó lo que quedara a medias. Si lo que
+          // falló fue anotarla, la base de documentos sigue intacta: su
+          // copia sobra.
+          if (knowledgeSafetyCopy) {
+            await FileSystem.deleteAsync(knowledgeSafetyCopy, { idempotent: true }).catch(() => undefined); // silencio-justificado: la base viva no se tocó; una copia que quede la limpia el arranque al verla sana
+            knowledgeSafetyCopy = null;
+          }
           await undoRestore(
             [{ copy: hasSafetyCopy ? safetyCopy : null, live: dbPath }],
             e,
@@ -1838,6 +2018,15 @@ async function restoreExtractedValidated(actualUri: string): Promise<void> {
   try {
     const { cancelAllReminderNotifications } = await import("../notify/notifications");
     await cancelAllReminderNotifications();
+  } catch {
+    // La restauración manda; los avisos se resincronizan al arrancar.
+  }
+  // S7 (resto, auditoría 2026-12-23): también los de las tareas
+  // programadas de la base sustituida; el arranque programa los de la
+  // restaurada.
+  try {
+    const { cancelAllTaskNotifications } = await import("../notify/notifications");
+    await cancelAllTaskNotifications();
   } catch {
     // La restauración manda; los avisos se resincronizan al arrancar.
   }
