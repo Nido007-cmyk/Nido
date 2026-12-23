@@ -69,6 +69,20 @@ describe("BackgroundSummary", () => {
     expect(work).not.toHaveBeenCalled();
   });
 
+  it("con la app fuera de la vista o el modelo descargado, tampoco", async () => {
+    const model = new FakeModel(1000);
+    let can = false;
+    const summary = new BackgroundSummary(model.stop, () => can);
+    const work = vi.fn(() => model.generate(3));
+    summary.start(work);
+    await pass(QUIET_MS + 1000);
+    expect(work).not.toHaveBeenCalled();
+    can = true;
+    summary.start(work);
+    await pass(QUIET_MS + 1000);
+    expect(work).toHaveBeenCalledTimes(1);
+  });
+
   it("quien va a usar el modelo espera a que suelte lo que tiene a medias, no al resumen entero", async () => {
     for (const startMs of [0, 700]) {
       const model = new FakeModel(4000, startMs);

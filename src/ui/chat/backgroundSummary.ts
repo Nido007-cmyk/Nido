@@ -52,7 +52,14 @@ export class BackgroundSummary {
   /** Hasta qué mensaje llega el resumen, y de qué conversación. */
   private covered: { conversation: string; id: string } | null = null;
 
-  constructor(private readonly stopModel: () => Promise<void>) {}
+  /**
+   * `canStart`: con la app fuera de la vista o el modelo ya descargado no se empieza;
+   * lo que falte queda para la próxima.
+   */
+  constructor(
+    private readonly stopModel: () => Promise<void>,
+    private readonly canStart: () => boolean = () => true,
+  ) {}
 
   /** Para dentro de un rato; si queda otro a medias, después de que suelte el modelo. */
   start(work: (alive: () => boolean) => Promise<void>): void {
@@ -60,7 +67,7 @@ export class BackgroundSummary {
     const quiet = pause(QUIET_MS);
     const job: Job = { alive: true, wake: quiet.cut, done: Promise.resolve() };
     job.done = Promise.all([this.current?.done, quiet.over])
-      .then(() => (job.alive ? work(() => job.alive) : undefined))
+      .then(() => (job.alive && this.canStart() ? work(() => job.alive) : undefined))
       .catch((e: unknown) => console.warn("[chat] resumen en segundo plano:", e instanceof Error ? e.message : String(e)))
       .finally(() => {
         if (this.current === job) this.current = null;
