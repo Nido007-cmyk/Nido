@@ -205,6 +205,15 @@ ayudar a que siga.
   no en horas, el dictado escucha en el idioma de NIDO, y lo que escribes
   ya no llega al registro del sistema de Android. El código de
   emparejamiento hace poscuántica también la primera conexión.
+- **Emergencia al primer toque, y un dictado que se puede cortar** (0.1.157):
+  los botones de Emergencia contestan en tu idioma con un solo toque, y
+  los primeros auxilios encuentran su guía (de 1.261 preguntas en tres
+  idiomas, 136 se quedaban sin ninguna y ahora son 2). Una fuga de gas y
+  una descarga eléctrica tienen su propia respuesta, escrita a partir de
+  fuentes oficiales. El dictado acierta más palabras en los tres idiomas
+  con el mismo modelo, dice qué está haciendo y se puede cortar. Un
+  recordatorio se puede posponer desde su aviso, y todo lo que NIDO
+  pregunta sale en el mismo diálogo, con un botón que dice qué va a pasar.
 - **Se acabó el congelarse con los mapas, y un punto para encontrarse**
   (0.1.156): la 0.1.155 podía quedarse congelada varios minutos al
   agregar un mapa. Comprobar un fichero grande y calcular una ruta

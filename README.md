@@ -182,6 +182,15 @@ going.
   minutes instead of hours, dictation listens in NIDO's language, and
   what you write no longer reaches Android's system log. Your pairing
   code now makes the first connection post-quantum too.
+- **Emergency at the first tap, and dictation you can stop** (0.1.157):
+  the Emergency buttons answer in your language with one tap, and first
+  aid finds its guide (of 1,261 questions in three languages, 136 got
+  none before and 2 do now). A gas leak and an electric shock have their
+  own answer, written from official sources. Dictation gets more words
+  right in the three languages with the same model, says what it is
+  doing and can be stopped. A reminder can be snoozed from its
+  notification, and every question NIDO asks uses the same dialog, with
+  a button that says what will happen.
 - **No more freezing with maps, and a place to meet** (0.1.156):
   0.1.155 could freeze for minutes after adding a map. Checking a large
   file and working out a route now run in native code, off the thread

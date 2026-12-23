@@ -12,18 +12,45 @@ All notable changes to NIDO are recorded here. Versions follow
 not ring at their time on any phone. After updating, open NIDO once and
 everything you had pending is set again.
 
-We installed NIDO on an emulated Android tablet and used it the way a
-new person would, in Spanish. Most of what follows only happens with a
-real Android underneath, which is why our tests had missed it.
+We installed NIDO on emulated Android tablets and used it the way a
+person would, in Spanish, English and Portuguese. Most of what we fixed
+only shows with a real Android underneath, which is why our tests had
+missed it.
+
+### Emergencies
+
+- **The Emergency buttons answer in your language, at the first tap.** In
+  Spanish and Portuguese, choking, burns, CPR and bleeding opened the
+  English guide. That had been so since 0.1.110. In every language, you
+  also had to tap send.
+- **First aid finds its guide.** Of 1,261 first-aid questions in the
+  three languages, 136 got no guide in 0.1.156. Now it is 2, and NIDO
+  has a fixed answer for both.
+- **What to do about a gas leak or an electric shock**, written from
+  official sources and shown without the model, with the emergency
+  number of the country you chose. "It smells like gas at home" used to
+  open the carbon monoxide guide, which says it has no smell.
+- **Crisis support recognizes more ways of saying it**, in the three
+  languages.
+- **Emergency opens from the lock screen**, without your PIN: the numbers
+  for your country and the guides NIDO signs. What you imported stays
+  behind the lock.
+- **The first-aid guides that come inside the app are installed.** Since
+  0.1.95 that copy failed on every phone. Until you downloaded the packs
+  yourself, Emergency only knew the numbers of 8 countries, the library
+  was empty and the chat answered without the guides. Now all nine
+  collections come inside the app.
+- **Each guide in one language, from its first step.** Four guides came
+  out in two languages at once, and a long answer was shown by its end.
 
 ### Security
 
 - **The first connection is post-quantum too.** Your pairing code now
-  carries the fingerprint of an ML-DSA-65 key, and every connection
-  has to prove it. Someone who one day breaks today's signatures could
-  not pose as your contact, not even the first time. If the proof does
-  not match, NIDO does not connect and tells you. Contacts you already
-  have keep working; scan each other's code again to add it.
+  carries the fingerprint of an ML-DSA-65 key, and every connection has
+  to prove it. Someone who one day breaks today's signatures could not
+  pose as your contact, not even the first time. If the proof does not
+  match, NIDO does not connect and tells you. Contacts you already have
+  keep working; scan each other's code again to add it.
 - **What you write to NIDO no longer reaches Android's system log.** The
   engine that runs the models wrote there every text it read, your
   questions and your documents included, as numbers that the model's
@@ -32,6 +59,41 @@ real Android underneath, which is why our tests had missed it.
   whoever receives a bug report from your phone. On Android 11 and later
   those lines are dropped before they are written. One of our security
   documents said this did not happen. It was wrong and is corrected.
+- **A key press can no longer accept a permission by accident.** With a
+  keyboard connected, the space of whoever was typing could press the
+  button of a question that had just appeared. On Android 11 and
+  earlier, another app could also cover that question and let your tap
+  through.
+
+### Added
+
+- **Everyday questions, answered at once.** Dates and holidays, the time
+  in other cities, sums, tips, discounts, conversions, the sun and the
+  moon, capitals, your lists and a stopwatch no longer wait for the
+  model. What only the internet knows, such as the weather or a price,
+  NIDO says so instead of guessing.
+- **NIDO can use the phone when you say so.** It opens an app, the
+  camera, the clock's alarms or a settings screen, sets an alarm, and
+  handles the flashlight, the volume and the music. That is the whole
+  list. The model cannot do any of it on its own, one switch in Settings
+  turns it off, and sending, saving or deleting anything outside NIDO
+  still asks first.
+- **NIDO's own encyclopedia.** 3,806 topics in Spanish, 3,855 in English
+  and 3,717 in Portuguese, chosen by what people ask. It comes inside the
+  app, ready to search, and replaces 858 articles, a third of them picked
+  at random and in English. "What is inflation?" answers at once, and a
+  misspelled name finds its article. When the library has nothing on a
+  name, NIDO says which one instead of inventing.
+- **Set up over USB, with no internet on the phone.** A computer
+  downloads the models, packs and maps you pick and sends them over the
+  cable. NIDO only takes what is in its signed catalog and checks every
+  file again. The guide has a lesson for it.
+- **Snooze.** A reminder now has two buttons: snooze 10 minutes, and done.
+  You can also say "move the water reminder to 11".
+- **Search the map for a place by its name.** Maps built from now on
+  carry their parks, beaches, museums, hospitals, border crossings and
+  shops by name. The two maps available today do not have that list;
+  their new editions will.
 
 ### Fixed
 
@@ -39,53 +101,65 @@ real Android underneath, which is why our tests had missed it.
   reminder is stored encrypted, and Android rejected the way we did it.
   The reminder was never saved, so when its time came there was nothing
   to show. This affected reminders, timers, birthdays, scheduled tasks
-  and the daily summary; what was overdue only appeared when you opened
-  the app. A reminder whose time passes while the phone is off now shows
-  when you turn it on. Android can also hold a notification for up to an
-  hour to save battery: the first time you create a reminder, NIDO
-  offers to let it ring at the exact time.
-- **The first-aid guides that come inside the app are installed.** Since
-  0.1.95 that copy failed on every phone. Until you downloaded the packs
-  yourself, Emergency only knew the numbers of 8 countries, the library
-  was empty and the chat answered without the guides.
-- **Getting started takes minutes, not hours.** NIDO prepared its 858
+  and the daily summary. A reminder whose time passes while the phone is
+  off now shows when you turn it on. Android can also hold a
+  notification for up to an hour to save battery: the first time you
+  create a reminder, NIDO offers to let it ring at the exact time.
+- **What you saved is found without question marks.** "Where do I live"
+  or "who is my sister" only looked in your memory if you typed the
+  question mark. Without it, the model answered.
+- **Saving someone as family** ("save Ana as my sister"), a phrase the
+  guide teaches, went to the model and answered with someone else.
+- **Adding an event with no calendar on the phone said "Done"** and saved
+  nothing.
+- **Getting started takes minutes, not hours.** NIDO prepared its
   built-in articles for search on the phone before answering anything.
-  They now come ready inside the app. On the emulated tablet, with the
-  smallest model, that went from more than an hour to about two minutes,
-  downloads included.
+  They now come ready inside the app.
 - **Long texts could be searched with another text's data.** The search
   models read a limited amount at a time. When a text did not fit, the
   engine returned the result of the previous one without saying so. It
-  affected 373 of the 858 built-in articles, the long passages of your
-  own documents and very long questions. NIDO now trims what does not
-  fit, and repairs what was already stored by itself.
+  affected the long passages of your own documents and very long
+  questions. NIDO now trims what does not fit, and repairs what was
+  already stored by itself.
 - **Coming back to NIDO on the first day showed the setup again**, with
   the models already downloaded.
 - **NIDO locked itself when you answered a permission or picked a file**,
   and what you had chosen was lost.
-- **Dictation listens in NIDO's language.** It used the phone's, so with
-  the phone in English and NIDO in Spanish your words came out as
-  English. When dictation fails, NIDO now says why. Before, the
-  microphone just went off.
+- **Something you had shared with NIDO could come back** into the box when
+  you reopened the app.
+- **On Android 15, the last word of some buttons and titles was missing.**
 - **The suggestions no longer cover your last answer** when you reopen
   NIDO.
-- **A guide reads clean.** Every sentence started with a stray quote
-  mark.
+- **Reading aloud a very long number** no longer stops the screen for a
+  moment.
+
+### Dictation
+
+- **It listens in NIDO's language.** It used the phone's, so with the
+  phone in English and NIDO in Spanish your words came out as English.
+- **It gets more words right, with the same model.** With 40 phrases per
+  language said to NIDO by synthetic voices, the words written wrong fell
+  from 27 to 19 in every hundred in Spanish, from 36 to 27 in Portuguese
+  and from 6 to 3 in English.
+- **It says what it is doing, and you can stop it.** It could keep
+  transcribing without end, and the microphone stayed open if you left
+  the chat while talking. When it fails, it now says why.
 
 ### Changed
 
-- **Emergency opens from the lock screen**, without your PIN: the numbers
-  for your country and the guides NIDO signs. What you imported stays
-  behind the lock.
-- **Search the map for a place by its name.** Maps built from now on
-  carry their parks, beaches, museums, hospitals, border crossings and
-  shops by name. The two maps available today do not have that list;
-  their new editions will.
-- Packs, maps and voices are named in your language, and the library
-  shows the guides in your language first.
+- **A calmer, more even look.** One dialog of NIDO's own for every
+  question, with a button that says what will happen; one header on every
+  screen; lighter buttons under each answer; and a switch whose whole row
+  responds.
+- **Guides read better.** Headings, search inside the guide, and a button
+  to listen to it.
+- Hours, decimals and distances follow your phone: 12 or 24 hours, comma
+  or point, miles or kilometers.
+- Packs, maps, voices and themes are named in your language, and the
+  library shows the guides in your language first.
 - Importing a document no longer asks you to name it.
-- Every section and quick guide has its own icon, reminders carry NIDO's,
-  and "Execution telemetry" is now called "Measurements".
+- Every section and quick guide has its own icon, and reminders carry
+  NIDO's.
 
 ## 0.1.156-alpha - 2026-12-21
 
