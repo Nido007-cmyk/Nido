@@ -1,5 +1,5 @@
-# fin57d-050625
-[ "$GITHUB_SHA" = "f6e11a1720714d7572d4f1e050557d0d74527c0c" ] || { echo 'orden de otra tablet'; exit 0; }
+# fin60-050853
+[ "$GITHUB_SHA" = "f664419986eeb97c42211901a8727adc99d51498" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -272,34 +272,17 @@ def fin_borrado(q,tope=90):
         if any('dispositivo' in t or 'Idioma' in t or 'Your device' in t or 'Paso 1' in t or 'Tu dispositivo' in t or 'Language' in t for t in T) and not any('Confirmar rest' in t or 'Ajustes'==t for t in T): break
         time.sleep(1)
     print('   ['+q+'] a los',round(time.time()-t0),'s:',T[:8]); foto(q); estado(q)
-def permisos():
-    for q in('Allow','Permitir','While using the app','Mientras se usa la app','Ahora no'): toca(q,calla=True,espera=1)
-def version(): return re.findall(r'versionName=(\S+)',sh('dumpsys','package','team.nido.app'))[:1]
-def alarmas():
-    o=sh('dumpsys','alarm'); v=[l.strip()[:150] for l in o.split('\n') if 'team.nido.app' in l and ('RTC' in l or 'tag=' in l or 'Alarm{' in l)]; return len(v),v[:4]
-def avisos(): 
-    o=sh('dumpsys','notification','--noredact'); return re.findall(r'android\.(?:title|text)=\S+ \(([^)]*)\)',o)[:10]
-print('versión instalada:',version()); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4)
-def entra():
-    for _ in range(4):
-        if dentro(): return True
-        toca('Continuar sin puerta',espera=3,calla=True); toca('Ahora no',calla=True)
-    return dentro()
-t0=time.time(); print('entra:',entra(),round(time.time()-t0),'s:',textos(desde=0,hasta=1900,ancho=70)[:10]); foto('B-primera'); permisos(); print('alarmas:',alarmas())
-nuevo(); a=di('lee la nota del garaje',tope=60,n=3,ancho=200); nuevo(); b=di('como se llama mi perro',tope=60,n=3,ancho=200); print('   ¿VUELVE LA NOTA?','verde' in ' '.join(a or []),' ¿Y EL PERRO?','Bruno' in ' '.join(b or []))
-nuevo(); di('que recordatorios tengo',tope=60,n=4,ancho=200); foto('C-recordatorios')
-nuevo(); di('recuerdame en 3 minutos cerrar la ventana',tope=60,n=2,ancho=200); toca('Ahora no',calla=True); t1=time.time()
-busca_guias(); nuevo(); di('mi hijo se atraganta',tope=60,n=2,ancho=120); nuevo(); di('mi papa esta inconsciente',tope=60,n=2,ancho=120)
-ajustes('modelos'); print('modelos:',textos(desde=300,hasta=1800,ancho=80)[:12]); pestana('chat'); toca('Historial de chats y atajos',espera=2,calla=True); print('historial:',textos(desde=0,hasta=1900,ancho=60)[:16]); foto('D-historial'); atras()
-pestana('biblioteca'); print('biblioteca:',textos(desde=0,hasta=1800,ancho=80)[:16]); foto('E-biblioteca')
-for _ in range(80):
-    A=avisos()
-    if any('ventana' in a for a in A): print('SUENA a los',round(time.time()-t1),'s de pedirlo (180 s):',[a for a in A if 'ventana' in a][:2]); break
-    time.sleep(3)
-else: print('NO SONÓ:',avisos())
-nuevo(); di('que es la fotosintesis',tope=170,n=4,ancho=300)
-print('caídas:',caidas(),'| salidas:',re.findall(r'reason=(\d+ \([^)]*\)*)',sh('dumpsys','activity','exit-info','team.nido.app'))[:4])
+asistente(); capturas('capturas','Permitir capturas de pantalla')
+for q in('tengo hambre','tengo mucho frio','estoy cansado','que calor','tengo sed','hipotermia','golpe de calor','como purifico agua','mi hija tiene calentura','tengo mucha fiebre'):
+    nuevo(); di(q,tope=60,n=3,ancho=230); toca('Ahora no',calla=True)
+    if q in('tengo hambre','tengo mucho frio'): foto('q-'+q.replace(' ','-'))
+for q in("i'm hungry","i'm so tired","it's too hot",'my daughter has a fever','estou com fome','estou com frio','minha filha esta com febre'):
+    nuevo(); di(q,tope=60,n=3,ancho=230); toca('Ahora no',calla=True)
+nuevo(); di('despiertame en 20 minutos',tope=60,n=3,ancho=230); toca('Ahora no',calla=True)
+nuevo(); di('que hago con huevos papas y cebolla',tope=200,n=9,ancho=600); foto('q-receta')
+reabre(); time.sleep(4); print('al volver:',textos(desde=0,hasta=1900,ancho=80)[:8])
+print('caídas:',caidas(),'| versión',re.findall(r'versionName=(\S+)',sh('dumpsys','package','team.nido.app'))[:1])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin57d-050625')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin60-050853')" 2>&1 | tail -3
