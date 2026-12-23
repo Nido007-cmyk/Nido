@@ -1,4 +1,4 @@
-# ve22c-185335
+# c21-185603
 [ "$GITHUB_SHA" = "ea3b1c5f1a77cb850b0d473956fb7ee466127c4c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -165,22 +165,18 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-subprocess.run(['pkill','-f','[e]napp.py']); t0=time.time()
-while time.time()-t0<75:
-    if not any('ranscrib' in x['t'] for x in dump()): break
-    time.sleep(2)
-def cj(m):
-    for x in dump():
-        if x['cls']=='EditText': print(m,x['b'],repr(x['t'][:200]))
-cj('como estaba')
-print(subprocess.run("adb shell dumpsys activity top | grep -A3 -i -E 'ReactEditText|mText' | head -20",shell=True,capture_output=True,text=True).stdout[:2500])
-sh('input','tap','600','1612'); time.sleep(1.5); cj('tocada'); sh('input','text','abc'); time.sleep(1.2); cj('con abc')
-sh('input','keycombination','113','29'); time.sleep(.3); sh('input','keyevent','67'); time.sleep(1); cj('borrada')
-if teclado(): sh('input','keyevent','4'); time.sleep(1)
-cj('sin teclado')
-N=[x for x in dump() if x['t']=='Dictate by voice']; b=centro(N[0]['b']); o=subprocess.run(f"adb shell 'sh /data/local/tmp/dicta.sh {b[0]} {b[1]}'",shell=True,capture_output=True,text=True).stdout; print(o); time.sleep(2); cj('tras dictar'); time.sleep(6); cj('8 s despues')
-print([x['t'] for x in dump() if x['t'] and x['b'][1]>1200 and x['b'][1]<1760])
+import json
+rows=json.load(open('/tmp/enapp-en.json')); print(len(rows)); 
+for r in rows[19:23]: print(r['file'],r['said'][:200],'|',r['app'][:80])
+f=[r for r in rows if r['app']=='']; print(len(f),'vacias')
+import glob
+W='/tmp/nido-dictation-bench'; k='6817878979697223927.wav'; g=glob.glob(W+'/**/'+k,recursive=True); print(g)
+subprocess.run(f'ffmpeg -y -v error -i {g[0]} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h.wav; adb push /tmp/h.wav /data/local/tmp/h.wav',shell=True)
+c=caja(); sh('input','tap',*map(str,centro(c['b']))); time.sleep(.6); sh('input','keycombination','113','29'); time.sleep(.2); sh('input','keyevent','67'); time.sleep(.4)
+if teclado(): sh('input','keyevent','4'); time.sleep(.6)
+N=[x for x in dump() if x['t']=='Dictate by voice']; b=centro(N[0]['b']); print(subprocess.run(f"adb shell 'sh /data/local/tmp/dicta.sh {b[0]} {b[1]}'",shell=True,capture_output=True,text=True).stdout); time.sleep(2)
+sh('rm','-f','/sdcard/u.xml'); sh('uiautomator','dump','/sdcard/u.xml'); x=sh('cat','/sdcard/u.xml'); i=x.find('EditText'); print(repr(x[max(0,i-900):i+200]))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ve22c-185335')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c21-185603')" 2>&1 | tail -3
