@@ -30,6 +30,12 @@ python scripts/mascot3d/empaqueta.py /tmp/piezas
 | `piezas.py` | Pinta cada pieza con el mismo encuadre, recortada por lo que la tapa |
 | `empaqueta.py` | Peina la pelusa, comprueba las caras, recorta y escribe `assets/mascot` y `src/ui/mascot/*.generated.ts` |
 
+Los brazos se pintan en seis posturas: caídos, delante (para sujetar algo con
+las dos manos), arriba y tres más entre el brazo caído y el brazo en alto. Al
+saludar, la app las enseña una tras otra (`src/ui/mascot/armSteps.ts`). Las que
+levantan el brazo salen con el hombro entero, porque van por detrás del cuerpo.
+Para pintar solo unas posturas: `--posturas lift1,lift2,lift3,up`.
+
 `empaqueta.py` se niega a terminar si algún sombrero tapa los ojos o las cejas
 de alguna cara, si una prenda tapa la boca o si algo se saldría del NIDO
 pequeño.

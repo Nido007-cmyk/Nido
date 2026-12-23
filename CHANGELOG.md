@@ -52,8 +52,13 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   NIDO opened in the light theme and stayed there.
 - **Small phones and large text.** No word is cut in half to fit its
   button, the text box keeps its one line, and the five tabs of the NIDO
-  screen fit side by side. On some screens a button could also lose its last
-  letter, and "SOS" read "SO"; now every button shows its whole text.
+  screen fit side by side.
+- **Short texts are shown whole.** On some phones the last letter or the last
+  word of a button or a title could disappear: "SOS" read "SO", and "How can I
+  help today?" stopped at "help". Now every one of them has the room it needs.
+- **"Based on these sources" lists the ones it used.** Under an answer, NIDO
+  also listed guides it had only looked at: after a question about rainbows,
+  one about grief. Now you see the ones the answer comes from.
 - **The chat stays where you are reading.** From the second long answer on,
   NIDO left you at the end of the one before, with the new one below, out of
   sight. And when you came back to the chat from another tab, it was at its

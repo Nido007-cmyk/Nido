@@ -8,7 +8,7 @@ import math
 import random
 
 import bpy
-from mathutils import Vector, noise
+from mathutils import Quaternion, Vector, noise
 
 import modelo as M
 
@@ -302,11 +302,28 @@ CAMINO = {
 }
 
 
+# Del brazo caído al brazo en alto: cuánto lleva hecho cada postura del medio.
+SUBIDA = {"sube1": 0.25, "sube2": 0.5, "sube3": 0.75}
+
 BRAZO = 0.045
 
 
+def huesos(s, off, pose):
+    """Hombro, codo y muñeca. A medio subir giran el hombro y el codo, y cada tramo conserva su largo."""
+    de = lambda k: [P.around_body(FRENTE + s * a, z, o + off) for a, z, o in CAMINO[k]]  # noqa: E731
+    if pose not in SUBIDA:
+        return de(pose)
+    t, a, b = SUBIDA[pose], de("lado"), de("arriba")
+    out = [a[0].lerp(b[0], t)]
+    for i in (0, 1):
+        u, v = a[i + 1] - a[i], b[i + 1] - b[i]
+        giro = Quaternion().slerp(u.rotation_difference(v), t)
+        out.append(out[-1] + (giro @ u.normalized()) * (u.length + (v.length - u.length) * t))
+    return out
+
+
 def eje(s, off=0.0):
-    return P.resample([P.around_body(FRENTE + s * a, z, o + off) for a, z, o in CAMINO[POSE[s]]], 0.012)
+    return P.resample(huesos(s, off, POSE[s]), 0.012)
 
 
 def r_brazo(t):

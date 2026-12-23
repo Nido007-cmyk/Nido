@@ -13,10 +13,32 @@ export const GRID = 720;
 export const SHOULDERS = {
   "rest-left": { x: 165.62, y: 471.54 },
   "rest-right": { x: 554.38, y: 471.54 },
+  "lift1-left": { x: 166.02, y: 473.48 },
+  "lift1-right": { x: 553.98, y: 473.48 },
+  "lift2-left": { x: 166.42, y: 475.41 },
+  "lift2-right": { x: 553.58, y: 475.41 },
+  "lift3-left": { x: 166.83, y: 477.35 },
+  "lift3-right": { x: 553.17, y: 477.35 },
   "up-left": { x: 167.23, y: 479.28 },
   "up-right": { x: 552.77, y: 479.28 },
   "front-left": { x: 165.68, y: 473.53 },
   "front-right": { x: 554.32, y: 473.53 },
+} as const;
+
+/** El centro de la mano, en cada postura: por ahí se empalman al subir el brazo. */
+export const HANDS = {
+  "rest-left": { x: 143.1, y: 536.57 },
+  "rest-right": { x: 576.9, y: 536.57 },
+  "lift1-left": { x: 107.83, y: 502.51 },
+  "lift1-right": { x: 612.17, y: 502.51 },
+  "lift2-left": { x: 85.65, y: 460.59 },
+  "lift2-right": { x: 634.35, y: 460.59 },
+  "lift3-left": { x: 83.47, y: 425.3 },
+  "lift3-right": { x: 636.53, y: 425.3 },
+  "up-left": { x: 101.43, y: 407.57 },
+  "up-right": { x: 618.57, y: 407.57 },
+  "front-left": { x: 212.2, y: 560.94 },
+  "front-right": { x: 507.8, y: 560.94 },
 } as const;
 
 /** Los ojos y las cejas: desde aquí crecen y giran. */

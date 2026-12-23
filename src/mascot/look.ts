@@ -190,12 +190,15 @@ export const REACH = { face: { x: 3, y: 2 }, mouth: { x: 4, y: 2 }, shines: { x:
 
 // ---------- las capas ----------
 
-/** Cada brazo tiene tres posturas pintadas: en reposo, arriba (saluda) y delante (sujeta algo con las dos manos). */
-export type ArmPose = "rest" | "up" | "front";
+/** Del brazo caído al brazo en alto: las posturas pintadas por las que pasa, en orden. */
+export const RAISING = ["rest", "lift1", "lift2", "lift3", "up"] as const;
+export type Raised = Exclude<(typeof RAISING)[number], "rest">;
+/** Las posturas de cada brazo; delante, sujeta algo con las dos manos. */
+export type ArmPose = (typeof RAISING)[number] | "front";
 export type Side = "left" | "right";
 
 /** Con qué se mueve cada pieza. */
-export type LayerGroup = "sprout" | "body" | "face" | "eyes" | "pupils" | "shines" | "brow-left" | "brow-right" | "mouth" | "chest" | "hat" | "held" | `arm-${Side}` | `arm-${Side}-up` | `shade-${Side}`;
+export type LayerGroup = "sprout" | "body" | "face" | "eyes" | "pupils" | "shines" | "brow-left" | "brow-right" | "mouth" | "chest" | "hat" | "held" | `arm-${Side}` | `arm-${Side}-${Raised}` | `shade-${Side}`;
 
 /** Objetos que se sujetan con las dos manos. */
 export const TWO_HANDED: ReadonlySet<string> = new Set(["map", "book"]);
@@ -221,6 +224,8 @@ export function layersOf(look: MascotLook, face: MascotFace = look.face, raised:
   const add = (name: string, group: LayerGroup) => L.push({ name, group });
   const f = FACES[face];
   const eyes = (["left", "right"] as const).filter((side) => f[side] === "open");
+  // El brazo que se levanta pasa por detrás del cuerpo: el hombro queda tapado y, gire lo que gire, no se despega.
+  for (const side of raised) for (const pose of RAISING) if (pose !== "rest") for (const n of arm(look, side, pose)) add(n, `arm-${side}-${pose}`);
   add(`sprout-${look.sprout}`, "sprout");
   if (!BARE_HEAD.has(look.hat)) add(`back-${look.hat}`, "hat");
   add(`body-${look.wool}`, "body");
@@ -245,7 +250,6 @@ export function layersOf(look: MascotLook, face: MascotFace = look.face, raised:
     for (const n of arm(look, side, pose)) add(n, `arm-${side}`);
   }
   if (look.object !== "none") add(`object-${look.object}`, both ? "held" : "arm-right");
-  for (const side of raised) for (const n of arm(look, side, "up")) add(n, `arm-${side}-up`);
   return L;
 }
 

@@ -785,7 +785,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
     modalCancel: {
       padding: 10,
     },
-    modalCancelText: { ...typography.ui.body, color: colors.text.secondary, ...SPARE },
+    modalCancelText: {
+      color: colors.text.secondary,
+      fontFamily: fontFamilies.sans,
+      fontSize: scaledFont(typography, 14),
+      ...SPARE,
+    },
     modalSend: {
       backgroundColor: k.accent,
       borderRadius: 8,
