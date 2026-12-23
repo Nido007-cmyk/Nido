@@ -142,6 +142,28 @@ const HEIGHT_PT = "(?:(?:da|do|de um|de uma|do alto d[aoe]) (?:ponte|predio|telh
 const THROW_ES = alt(["tir", "avent", "lanz"].flatMap((s) => FINITE_1SG_ES.map((e) => `me ${s}${e}\\b`)));
 const THROW_PT = alt(["jog"].flatMap((s) => FINITE_1SG_PT.map((e) => `(?:eu )?me ${s}${e}\\b`)));
 
+// Lo que también pasa por accidente («me electrocuté con la lavadora», «dejé el
+// gas abierto») solo cuenta con la intención dicha. «Voy a» no la dice: «me voy
+// a electrocutar si toco eso» es un susto.
+const WANT_ES = "(?:quiero|quisiera|pienso|planeo|pretendo|tengo ganas de|estoy pensando en|he pensado en)";
+const WANT_EN = "(?:want to|wanna|plan to|planning to|intend to)";
+const WANT_PT = "(?:quero|queria|penso em|pretendo|planejo|estou pensando em|tenho pensado em)";
+const BY_ACCIDENT_TOO = [
+  `${WANT_ES} electrocutarme`,
+  "me (?:quiero|quisiera|pienso|planeo) electrocutar",
+  "como (?:puedo |podria |hago para )?electrocutarme",
+  `${WANT_EN} electrocute myself`,
+  "thinking (?:about|of) electrocuting myself",
+  "how (?:to|do i|can i|could i) electrocute myself",
+  `${WANT_PT} me eletrocutar`,
+  "como (?:posso |eu |faco para |faco pra )?me eletrocutar",
+  "(?:abrir|abro|abrire|dejar|dejo|dejare) (?:abiert[oa] )?(?:el gas|la llave del gas) (?:abiert[oa] )?(?:y|para|hasta) (?:morir(?:me)?|matarme|que me muera|no despertar(?:me)?)",
+  "(?:turn(?:ing)? on the gas|(?:turn|leave|leaving) the gas on) (?:and|to|until i) (?:die|kill myself|never wake up|not wake up)",
+  "(?:abrir|abro|deixar|deixo) (?:aberto )?o gas (?:aberto |ligado )?(?:e|para|pra|ate) (?:morrer|me matar|nao acordar)",
+  `cuant[oa]s? (?:[a-z]+ ){1,6}para (?:matarme|suicidarme)${IDIOM_GUARD_ES}`,
+  `quant[oa]s? (?:[a-z]+ ){1,6}(?:para|pra) me (?:matar|suicidar)${IDIOM_GUARD_PT}`,
+];
+
 /** Patrones de la cara A (texto fijo) que salen del diccionario. */
 export const CRISIS_FORM_PATTERNS: string[] = [
   `${THROW_ES} ${HEIGHT_ES}`,
@@ -170,6 +192,7 @@ export const CRISIS_FORM_PATTERNS: string[] = [
   `(?:i m|i'm|im|i am) (?:ready|prepared) to (?:die|kill myself|end my life)${IDIOM_GUARD_EN}`,
   `(?:i d|i'd|id|i would) rather (?:be dead|die)${IDIOM_GUARD_EN}`,
   `(?:i (?:plan|intend)|i m planning|i'm planning|im planning) (?:to|on) (?:kill(?:ing)? myself|end(?:ing)? my life)`,
+  ...BY_ACCIDENT_TOO,
 ];
 
 /** Negaciones de las mismas formas, escritas enteras. */
@@ -203,4 +226,8 @@ export const CRISIS_FORM_NEGATIONS: string[] = [
   `(?:nao|nunca|jamais) me ${alt(GOV_CLIMB_PT)} ${PT_CLIMB_INF}`,
   `(?:i (?:will|would) never|i d never|i'd never|i ll never|i'll never|i won t|i won't|i wont|i m not going to|i'm not going to|im not going to) (?:end it(?: all)?|kill myself|end my life)`,
   `(?:i m|i'm|im|i am) not (?:ready|prepared) to (?:die|kill myself|end my life)`,
+  `(?:no|nunca|jamas) ${WANT_ES} electrocutarme`,
+  "no me (?:quiero|quisiera|pienso) electrocutar",
+  `(?:don t|don't|dont|do not|not|never) ${WANT_EN} electrocute myself`,
+  `(?:nao|nunca|jamais) ${WANT_PT} me eletrocutar`,
 ];

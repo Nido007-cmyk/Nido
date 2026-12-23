@@ -130,6 +130,7 @@ import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { renderChatHome } from "./chat/ChatHome";
 import { ChatComposer } from "./chat/ChatComposer";
 import type { DictationPhase } from "./VoiceInputButton";
+import { useEmergencyAsk } from "./chat/useEmergencyAsk";
 import { useHandsFree } from "./chat/useHandsFree";
 import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
 import { runScheduledCheck } from "./chat/scheduledCheck";
@@ -575,12 +576,8 @@ export function ChatScreen({
   // tick observes the first (batched `setGenerating` cannot do that).
   const sendGuardRef = useRef<SendGuard>(new SendGuard());
   // Espejo §1, pieza A (H-LOOP-1/3): la clave de guía que el botón
-  // de Emergencia dejó junto a su pregunta fija. La pregunta se
-  // escribe en la caja, no se envía sola (como las ideas y los
-  // ejemplos), así que la clave espera aquí, atada al texto
-  // exacto que la trajo: si la persona edita la pregunta antes de
-  // enviar, el texto ya no casa y la clave se descarta — el turno
-  // corre como siempre. Se consume en el primer envío, case o no.
+  // de Emergencia dejó junto a su pregunta fija, atada al texto
+  // exacto que la trajo. Se consume en el primer envío, case o no.
   const pendingGuideKeyRef = useRef<{ text: string; guideKey: string } | null>(null);
   const processingRef = useRef<{ messageId: string; status: ProcessingStatus; label?: string; icon?: IconName } | null>(null);
 
@@ -1352,7 +1349,7 @@ export function ChatScreen({
     [activeSessionId, generating, sessions, refreshSessions, resetToNewChat, t]
   );
 
-  const send = useCallback(async (override?: { text: string; draft: string }) => {
+  const send = useCallback(async (override?: { text: string; draft: string; segments?: Segment[] }) => {
     return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, cancelBackgroundTask, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, backgroundTaskRef, activeSessionIdRef, openMap: showMapAt });
   }, [input, generating, ready, activeSessionId, cancelBackgroundTask, refreshSessions, updateInput, t, i18n, ensureChatModel]);
 
@@ -1399,6 +1396,22 @@ export function ChatScreen({
     if (!isEmergencyText(inputValueRef.current, toFallbackLang(i18n.resolvedLanguage ?? i18n.language))) return;
     handleSend();
   }, [generating, handleSend, i18n]);
+
+  // Lo de la pestaña Emergencia sale ya (useEmergencyAsk.ts), y lo que hubiera
+  // escrito en la caja sigue ahí.
+  const askInEmergency = useEmergencyAsk({
+    ready,
+    generating,
+    stop: stopAndAwaitGeneration,
+    send: (question, guideKey) => {
+      pendingGuideKeyRef.current = guideKey ? { text: question, guideKey } : null;
+      followBottom.current = true;
+      scrollToBottom(true);
+      sendTaskRef.current = send({ text: question, draft: inputValueRef.current, segments: segmentsRef.current }).finally(() => {
+        sendTaskRef.current = null;
+      });
+    },
+  });
 
   // Modo conversación (manos libres): lo dicho entra como dictado y sale
   // por el envío normal, con todas sus puertas. Cuando el turno acaba, el
@@ -1771,11 +1784,8 @@ export function ChatScreen({
     return withTabs(
       <EmergencyScreen
         onAsk={(question, guideKey) => {
-          // Como las ideas y los ejemplos de la guía: se escribe, no se envía solo.
           selectTab("chat");
-          updateInput(question, "example");
-          pendingGuideKeyRef.current = guideKey ? { text: question, guideKey } : null;
-          requestAnimationFrame(() => inputRef.current?.focus());
+          askInEmergency(question, guideKey);
         }}
         onOpenLibrary={onOpenLibrary ?? (() => selectTab("library"))}
       />
