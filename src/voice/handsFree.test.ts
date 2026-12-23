@@ -246,6 +246,14 @@ describe("el bucle de la conversación", () => {
     }
   });
 
+  it("VN-16: con el dictado de NIDO descargado pero sin dictar, el aviso dice por qué", async () => {
+    for (const [held, notice] of [["memory", "languageMissingMemory"], ["suspended", "languageMissingSuspended"], ["failed", "languageMissingFailed"]] as const) {
+      const { deps } = fakes([{ events: [{ type: "error", code: "13", message: "no es-US", whisperHeld: held }], text: null }]);
+      await expect(startHandsFree(deps).done).resolves.toBe("failed");
+      expect(deps.spoken).toEqual([`[${notice}]`]);
+    }
+  });
+
   it("un error suelto entre silencios no gasta la cuenta de silencios (V-2)", async () => {
     const err: Heard = { events: [{ type: "error", code: "ERROR_AUDIO", message: "audio" }], text: null };
     const { deps } = fakes([err, { events: [{ type: "noSpeech" }], text: null }, "uno"]);

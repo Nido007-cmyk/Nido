@@ -55,7 +55,18 @@ export type HandsFreeTurn =
   | { kind: "none" };
 
 /** Avisos que el modo dice en voz alta (la pantalla da el texto traducido). */
-export type HandsFreeNotice = "goodbye" | "silence" | "needsTap" | "failed" | "micDenied" | "listenFailed" | "languageMissing";
+export type HandsFreeNotice =
+  | "goodbye"
+  | "silence"
+  | "needsTap"
+  | "failed"
+  | "micDenied"
+  | "listenFailed"
+  | "languageMissing"
+  // VN-16: el dictado de NIDO está descargado pero no dictó (memoria, pausa, fallo).
+  | "languageMissingMemory"
+  | "languageMissingSuspended"
+  | "languageMissingFailed";
 
 export interface HandsFreeDeps {
   /** Una escucha que termina sola (startListening con handsFree). */
@@ -247,11 +258,20 @@ export function startHandsFree(deps: HandsFreeDeps): HandsFreeSession {
       setState("listening");
       let micDenied = false;
       let listenFailed = false;
-      let languageMissing = false;
+      let languageMissing: HandsFreeNotice | null = null;
       const text = await deps.listen((e) => {
         if (e.type === "error" && e.code === "E_PERMISSION_DENIED") micDenied = true;
         // 0.1.157: el reconocedor no tiene el idioma. Volver a escuchar no lo arregla.
-        else if (e.type === "error" && dictationProblem(e.code) === "language") languageMissing = true;
+        else if (e.type === "error" && dictationProblem(e.code) === "language") {
+          languageMissing =
+            e.whisperHeld === "memory"
+              ? "languageMissingMemory"
+              : e.whisperHeld === "suspended"
+                ? "languageMissingSuspended"
+                : e.whisperHeld === "failed"
+                  ? "languageMissingFailed"
+                  : "languageMissing";
+        }
         // V-2 (caza de errores de la casa, 2026-12-16): un error del
         // reconocedor (ocupado, audio) también resuelve null, igual que
         // el silencio, y contarlo como «nadie habló» cerraba la sesión
@@ -262,7 +282,7 @@ export function startHandsFree(deps: HandsFreeDeps): HandsFreeSession {
       });
       if (!active) return;
       if (micDenied) return sayAndFinish("micDenied", "micDenied");
-      if (languageMissing) return sayAndFinish("failed", "languageMissing");
+      if (languageMissing) return sayAndFinish("failed", languageMissing);
       const said = (text ?? "").trim();
       if (!said && listenFailed) {
         failures++;

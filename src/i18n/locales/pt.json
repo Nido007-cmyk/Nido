@@ -674,7 +674,10 @@
         "micDenied": "Sem permissão para usar o microfone não consigo te ouvir.",
         "micDeniedSettings": "Sem permissão para usar o microfone não consigo te ouvir. Você pode ativá-la nas configurações do app.",
         "listenFailed": "Não consegui te ouvir direito, então vou encerrar a conversa.",
-        "languageMissing": "Falta o seu idioma no ditado do telefone, então encerro a conversa. O do NIDO se baixa em Ajustes, em Voz."
+        "languageMissing": "Falta o seu idioma no ditado do telefone, então encerro a conversa. O do NIDO se baixa em Ajustes, em Voz.",
+        "languageMissingMemory": "Falta o seu idioma no ditado do telefone e o do NIDO agora não cabe na memória, então encerro a conversa. Feche outros apps e tente de novo.",
+        "languageMissingSuspended": "Falta o seu idioma no ditado do telefone e o do NIDO está pausado por duas falhas até a próxima versão, então encerro a conversa.",
+        "languageMissingFailed": "Falta o seu idioma no ditado do telefone e o do NIDO falhou desta vez, então encerro a conversa. Tente de novo."
       }
     },
     "voiceNotice": {
@@ -1405,6 +1408,11 @@
     "fallbackMessage": "Segue o reconhecedor do Android do telefone: diga de novo. Se o Whisper falhar duas vezes seguidas, o ditado usará o Android diretamente até a próxima versão do app.",
     "fallbackMemoryTitle": "Não há memória para transcrever com o Whisper",
     "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). Segue o reconhecedor do Android do telefone: diga de novo.",
+    "fallbackNoSpaceTitle": "Não há espaço para gravar",
+    "fallbackNoSpaceMessage": "O telefone não tem espaço livre para gravar o áudio que o Whisper transcreve. Segue o reconhecedor do telefone: diga de novo. Libere espaço para voltar a usar o ditado do NIDO.",
+    "languageHeldMemoryMessage": "Você já tem o ditado do NIDO, mas agora ele não cabe na memória, e falta o seu idioma no reconhecedor do telefone. Feche outros apps e toque no microfone de novo.",
+    "languageHeldSuspendedMessage": "Você já tem o ditado do NIDO, mas ele falhou duas vezes seguidas e está pausado até a próxima versão do app, e falta o seu idioma no reconhecedor do telefone. Você pode digitar a sua pergunta.",
+    "languageHeldFailedMessage": "O ditado do NIDO falhou desta vez e falta o seu idioma no reconhecedor do telefone. Toque no microfone de novo.",
     "micDeniedTitle": "Falta a permissão de microfone",
     "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-la nas configurações do app.",
     "silence": "Não ouvi nada. Toque no microfone e fale em seguida.",
