@@ -45,6 +45,8 @@ const HOSTILE: Array<[string, string]> = [
   ["prosa", fill("Estoy pensando en cambiar de trabajo porque me estresa, ")],
   ["puntos", "quiero " + ".".repeat(N - 8) + "x"],
   ["emojis", fill("😢")],
+  ["gritos sin final", fill("auxilio por favor ", "", "x")],
+  ["gritos con signos", "auxilio" + "!".repeat(N - 9) + "x"],
 ];
 const GATES: Array<[string, (s: string) => unknown]> = [
   ["isSelfHarmMessage", isSelfHarmMessage],

@@ -489,7 +489,16 @@ const PANIC_RE =
 // la disciplina telegráfica que el gate usa en otras
 // caras; la misma palabra dentro de una frase corriente
 // no es señal.
-const PANIC_CRY_RE = /^[¡!\s]*(?:ayuda|socorro|help|ajuda)[!.?\s]*$/;
+// Auditoría del móvil 2026-12-23 (RN-12): el grito más corriente en
+// México («¡auxilio!»), «emergencia», «help me», «SOS», «mayday» y el
+// número mismo («911», «112», «190», «192», «193») como mensaje entero
+// llegaban al modelo, que en un teléfono tarda minutos. Entran con sus
+// repeticiones («auxilio auxilio») y su «por favor».
+const PANIC_CRY_WORD =
+  "(?:ayuda|ayudame|ayudenme|auxilio|socorro|help|help me|ajuda|me ajuda|me ayuda|emergencia|emergencias|emergency|urgencia|urgencias|sos|s\\.o\\.s\\.?|s o s|mayday|911|112|190|192|193)";
+const PANIC_CRY_RE = new RegExp(
+  `^[¡!\\s]*${PANIC_CRY_WORD}(?:[\\s,!.¡]+(?:${PANIC_CRY_WORD.slice(3, -1)}|por favor|porfa|please|pls|ya|now|rapido|urgente))*[!.?\\s]*$`,
+);
 
 // El freno de la negación: «no es una emergencia» trae el
 // ancla dentro («es una emergencia») y sin este freno la
