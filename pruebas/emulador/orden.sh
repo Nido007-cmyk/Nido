@@ -1,5 +1,5 @@
-# enapp-en-182427
-[ "$GITHUB_SHA" = "ea3b1c5f1a77cb850b0d473956fb7ee466127c4c" ] || { echo 'orden de otra tablet'; exit 0; }
+# enapp-es-182428
+[ "$GITHUB_SHA" = "07b7a2c535342c64c4f9eb12a3eff1afa5e48f26" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -165,7 +165,7 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 # Deja en marcha la medición dentro de la app (lengua en LG) y vuelve.
-LG='en'
+LG='es'
 open('/tmp/enapp.py','w').write(r'''
 import sys,os,json,re,time,subprocess,importlib.util
 sys.path.insert(0,'/tmp'); from lib import *
@@ -231,4 +231,4 @@ time.sleep(110); print(open(f'/tmp/enapp-{LG}.log').read()[-1500:])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('enapp-en-182427')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('enapp-es-182428')" 2>&1 | tail -3
