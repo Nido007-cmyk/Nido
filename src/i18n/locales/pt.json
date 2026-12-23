@@ -2568,6 +2568,26 @@
     "danger": "Zona de perigo"
   },
   "settingsSearch": {
+    "words": {
+      "security": "PIN digital impressão bloqueio senha privacidade proteger",
+      "tone": "personalidade tom estilo respostas curtas longas",
+      "agent": "permissões ferramentas ações",
+      "tasks": "programar automático todo dia",
+      "delegation": "delegar outro NIDO",
+      "models": "modelo inteligência artificial baixar rápido lento RAM",
+      "library": "guias pacotes mapas enciclopédia Wikipédia documentos PDF baixar",
+      "memory": "lembranças avisos notificações lembretes alarmes chats",
+      "look": "tema modo escuro claro noite letra tamanho fonte cor vibração",
+      "language": "português inglês espanhol english español",
+      "voice": "microfone ditado ditar falar ler áudio",
+      "backup": "cópia de segurança backup exportar importar salvar dados",
+      "metrics": "desempenho velocidade consumo estatísticas",
+      "crash": "erro fecha relatório",
+      "check": "rede wifi bluetooth conexões internet",
+      "help": "guia tutorial lições como usar",
+      "about": "versão licenças créditos atualizar",
+      "danger": "apagar tudo excluir dados redefinir reiniciar"
+    },
     "placeholder": "Buscar nos ajustes",
     "label": "Buscar nos ajustes",
     "empty": "Nenhum ajuste corresponde a “{{query}}”.",

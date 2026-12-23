@@ -12,6 +12,11 @@ All notable changes to NIDO are recorded here. Versions follow
 not ring at their time on any phone. After updating, open NIDO once and
 everything you had pending is set again.
 
+**If you have a backup, keep it.** Until now, no version could restore the
+file NIDO shares as a backup: it said the file was not valid, although it
+was complete. This version restores it, on the same phone or on another
+one with its key.
+
 We installed NIDO on emulated Android tablets and used it the way a
 person would, in Spanish, English and Portuguese. Most of what we fixed
 only shows with a real Android underneath, which is why our tests had
@@ -138,6 +143,10 @@ missed it.
   failed.
 - **You can import .csv files.** NIDO said so, but Android showed them
   grayed out.
+- **Backups can be restored.** Each one carries a fingerprint of your key.
+  It came out empty, and restoring asked for it. NIDO now writes it, and
+  accepts the backups already made without it. The buttons also show when
+  they are working: checking a large backup takes a while.
 - **Saving a backup to a folder works again.** In 0.1.155 and 0.1.156 it
   ended in "The backup could not be saved". The button also opens a folder
   where Android lets you save, and creating a backup says that the file is
@@ -145,6 +154,8 @@ missed it.
   last 30 days, so it may not have let you turn it on either.
 - **The guide's directions lead where they say.** Some pointed to sections
   of Settings that had moved.
+- **Searching in Settings finds what is there.** "Export memory",
+  "dictation" or "dark mode" answered that no setting matched.
 - **On Android 15, the last word of some buttons and titles was missing.**
 - **The suggestions no longer cover your last answer** when you reopen
   NIDO.

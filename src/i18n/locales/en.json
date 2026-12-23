@@ -2568,6 +2568,26 @@
     "danger": "Danger zone"
   },
   "settingsSearch": {
+    "words": {
+      "security": "PIN fingerprint lock password privacy protect",
+      "tone": "personality tone style short long answers",
+      "agent": "permissions tools actions",
+      "tasks": "schedule automatic every day",
+      "delegation": "delegate another NIDO",
+      "models": "model artificial intelligence download fast slow RAM",
+      "library": "guides packs maps encyclopedia Wikipedia documents PDF download",
+      "memory": "memories alerts notifications reminders alarms chats",
+      "look": "theme dark light mode night font text size color vibration",
+      "language": "Spanish English Portuguese español português",
+      "voice": "microphone dictation dictate speak read aloud audio",
+      "backup": "back up copy export import save data",
+      "metrics": "performance speed usage statistics",
+      "crash": "error closes report",
+      "check": "network wifi bluetooth connections internet",
+      "help": "guide tutorial lessons how to use",
+      "about": "version licenses credits update",
+      "danger": "delete everything erase data reset restart"
+    },
     "placeholder": "Search settings",
     "label": "Search settings",
     "empty": "No setting matches “{{query}}”.",
