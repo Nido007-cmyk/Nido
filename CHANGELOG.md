@@ -43,6 +43,8 @@ missed it.
   collections come inside the app.
 - **Each guide in one language, from its first step.** Four guides came
   out in two languages at once, and a long answer was shown by its end.
+- **The source of each emergency number, in your language**, with the day
+  it was checked. It came out in Spanish for everyone.
 
 ### Security
 
@@ -106,6 +108,10 @@ missed it.
   off now shows when you turn it on. Android can also hold a
   notification for up to an hour to save battery: the first time you
   create a reminder, NIDO offers to let it ring at the exact time.
+- **Many questions in English were read as Portuguese.** "What do I do
+  if" has a word that is also Portuguese. NIDO then looked for texts in
+  that language first, and could read the answer aloud with its voice. Of
+  343 first-aid questions in English, 95 were read that way. Now none is.
 - **What you saved is found without question marks.** "Where do I live"
   or "who is my sister" only looked in your memory if you typed the
   question mark. Without it, the model answered.
@@ -128,6 +134,14 @@ missed it.
   and what you had chosen was lost.
 - **Something you had shared with NIDO could come back** into the box when
   you reopened the app.
+- **The list of packs to share showed each one twice**, and one of the two
+  failed.
+- **You can import .csv files.** NIDO said so, but Android showed them
+  grayed out.
+- **Saving a backup to a folder works again.** In 0.1.155 and 0.1.156 it
+  ended in "Could not save the backup". The button also opens a folder where
+  Android lets you save, and creating a backup says that the file is still
+  inside NIDO.
 - **On Android 15, the last word of some buttons and titles was missing.**
 - **The suggestions no longer cover your last answer** when you reopen
   NIDO.
@@ -138,10 +152,10 @@ missed it.
 
 - **It listens in NIDO's language.** It used the phone's, so with the
   phone in English and NIDO in Spanish your words came out as English.
-- **It gets more words right, with the same model.** With 40 phrases per
-  language said to NIDO by synthetic voices, the words written wrong fell
-  from 27 to 19 in every hundred in Spanish, from 36 to 27 in Portuguese
-  and from 6 to 3 in English.
+- **It gets more words right, with the same model.** Measured on a
+  computer, with 40 phrases per language said to NIDO by synthetic voices,
+  the words written wrong fell from 27 to 19 in every hundred in Spanish,
+  from 36 to 27 in Portuguese and from 6 to 3 in English.
 - **A larger dictation model, if you want it.** 190 MB, in Settings,
   under Voice, for phones with 6 GB of memory or more. Inside the app,
   with 80 recordings per language, it made about half as many mistakes in
