@@ -110,13 +110,15 @@ it("las descargas son las mismas de Ajustes, sin repetir las guías ni los docum
 });
 
 // Auditoría de UI 2026-12-15 (familia del fallo de Contactos): en un tercio
-// de 360 dp, «Meus documentos»/«Mis documentos» se cortaba con «…». Las
-// etiquetas del selector pueden usar dos líneas centradas.
-it("cada etiqueta del selector admite dos líneas y va centrada", async () => {
+// de 360 dp, «Meus documentos»/«Mis documentos» se cortaba con «…». Y con la letra
+// al 130 % salía «Documento / s» (tablet emulada, 2026-12-23): una palabra sola se
+// encoge; dos o más usan dos líneas (kit.component.test.tsx).
+it("ninguna etiqueta del selector se corta ni se parte, y van centradas", async () => {
   await render(<LibraryScreen {...nothing} />);
   for (const text of [es.library.tabGuides, es.library.tabDocuments, es.library.tabPacks]) {
     const label = screen.getByText(text);
-    expect(label.props.numberOfLines).toBe(2);
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
     expect(StyleSheet.flatten(label.props.style).textAlign).toBe("center");
   }
 });
