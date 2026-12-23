@@ -3094,7 +3094,7 @@
         "foot": "Não há rota a pé pelas ruas até este lugar: a seta guia você em linha reta.",
         "car": "Não há rota de carro até este lugar. Tente a pé."
       },
-      "summary": "{{minutes}} min · {{distance}}",
+      "summary": "{{time}} · {{distance}}",
       "then": "Depois: {{text}}",
       "voice": "Instruções em voz alta",
       "in": "Em {{distance}}",

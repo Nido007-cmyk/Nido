@@ -6,6 +6,11 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### Maps
+
+- A long trip is told in hours: "6 hr 26 min" instead of "386 min", on the
+  map and in the chat.
+
 ## 0.1.157-alpha - 2026-12-23
 
 **If you use reminders, please update.** From 0.1.99 to 0.1.156 they did

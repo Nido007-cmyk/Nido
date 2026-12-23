@@ -3094,7 +3094,7 @@
         "foot": "There is no walking route by street to this place: the arrow guides you in a straight line.",
         "car": "There is no driving route to this place. Try walking."
       },
-      "summary": "{{minutes}} min · {{distance}}",
+      "summary": "{{time}} · {{distance}}",
       "then": "Then: {{text}}",
       "voice": "Spoken directions",
       "in": "In {{distance}}",
