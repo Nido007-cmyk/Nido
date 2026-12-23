@@ -148,7 +148,7 @@ describe("ExecutionTelemetryScreen · 0.1.39 frases no reconocidas (opcional)", 
     const { ExecutionTelemetryScreen } = require("./ExecutionTelemetryScreen");
     await render(<ExecutionTelemetryScreen onClose={() => {}} />);
     expect(await screen.findByText("executionTelemetry.missed.title")).toBeTruthy();
-    expect(screen.getByTestId("missed-phrases-toggle").props.value).toBe(false);
+    expect(screen.getByTestId("missed-phrases-toggle").props.accessibilityState.checked).toBe(false);
     expect(screen.queryByText(/NO DEBE VERSE/)).toBeNull();
   });
 
@@ -173,7 +173,7 @@ describe("ExecutionTelemetryScreen · 0.1.39 frases no reconocidas (opcional)", 
     const { ExecutionTelemetryScreen } = require("./ExecutionTelemetryScreen");
     await render(<ExecutionTelemetryScreen onClose={() => {}} />);
     const toggle = await screen.findByTestId("missed-phrases-toggle");
-    await fireEvent(toggle, "valueChange", true);
+    await fireEvent.press(toggle);
     await waitFor(() => expect(mockMissed.setCalls).toEqual([true]));
   });
 });

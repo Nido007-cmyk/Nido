@@ -103,19 +103,19 @@ export function readAmount(raw: string, l: Lang): Amount | null {
 
 const LEAD: Record<Lang, string> = {
   es: "(?:convierte(?:me)?|convertir|conversion de|pasa(?:me)?|pasar|cambia|transforma|cuant[oa]s? (?:es|son|seria|serian|equivalen?|miden?|pesan?)|a (?:cuanto|cuantos|cuantas) equivalen?|dime)",
-  en: "(?:convert|change|turn|how much (?:is|are)|what(?:s| is| are)|whats)",
+  en: "(?:convert|change|turn|how (?:much|tall|long|far|heavy|hot|cold|big) (?:is|are)|what(?:s| is| are)|whats)",
   pt: "(?:convert[ae]|converter|passa|passe|mude|muda|transforme|quant[oa]s? (?:e|sao|da|seria|equivale))",
 };
 const TO: Record<Lang, string> = { es: "(?:a|en|son|equivale a)", en: "(?:to|in|into|as)", pt: "(?:para|em|a)" };
 const MANY: Record<Lang, RegExp> = {
-  es: /^cuant[oa]s /,
+  es: /^(?:a )?cuant[oa]s /,
   en: /^how (?:many|much) /,
-  pt: /^quant[oa]s /,
+  pt: /^(?:a )?quant[oa]s /,
 };
 const LINK: Record<Lang, string> = {
-  es: "(?:son|es|hay en|tiene|tienen|equivalen? a|caben en|hacen|trae|mide|miden|pesa|pesan|dura|duran|lleva)",
+  es: "(?:son|es|hay en|tiene|tienen|equivalen?(?: a)?|caben en|hacen|trae|mide|miden|pesa|pesan|dura|duran|lleva)",
   en: "(?:are there in|are in|are|is in|is|in|does|do|per|equals?|equal|make|makes)",
-  pt: "(?:sao|e|ha em|tem|tem em|equivalem? a|cabem em|da|dao|faz|fazem|pesa|mede|dura)",
+  pt: "(?:sao|e|ha em|tem|tem em|equivalem?(?: a)?|cabem em|da|dao|faz|fazem|pesa|mede|dura)",
 };
 const EN_TAIL = /(?: have| has| make| makes| weigh| equal| hold| last)$/;
 const OVEN = /(?: (?:para|en|del|no|do) (?:el |o )?(?:horno|forno)| (?:for|in) (?:the |my )?oven)$/;

@@ -12,7 +12,7 @@
  * suma, no una opinión.
  */
 import {
-  addDays, addMonths, away, breakdown, DAYS, daysBetween, findHoliday, holidaysOn, isLeap, isoWeek, joinAnd, lastOf, longDate, midnight, MONTHS,
+  addDays, addMonths, away, breakdown, DAYS, daysBetween, findHoliday, holidayCountry, holidaysOn, isLeap, isoWeek, joinAnd, lastOf, longDate, midnight, MONTHS,
   nDays, nextOf, nHours, nMinutes, nMonths, nWeeks, nYears, readDate, ruleFor, shortDate, easter, type Holiday,
 } from "./calendar";
 import { clockLabel } from "./clock";
@@ -196,6 +196,15 @@ export const DATE_RULES: InstantRule[] = [
     run: (m, ctx, l) => seasonAnswer(m[1], ctx, l, !ENDS.test(m[0])),
   },
   {
+    kind: "today",
+    re: {
+      es: [/^(?:(?:a |en )?que (?:dia|fecha) (?:estamos|tenemos)(?: hoy)?|a (?:cuantos?|como|que) estamos(?: hoy)?|(?:dime |cual es )?(?:la )?fecha(?: de hoy| actual))$/],
+      en: [/^(?:what (?:day|date) (?:are we(?: on| at)?|do we have)(?: today)?|(?:tell me )?(?:todays|the) date(?: today)?)$/],
+      pt: [/^(?:(?:em )?que (?:dia|data) (?:estamos|temos)(?: hoje)?|a quantos estamos(?: hoje)?|(?:me diga )?(?:a )?data (?:de hoje|atual))$/],
+    },
+    run: (_m, { now }, l) => tr(l, `Hoy es ${longDate(now, l)}.`, `Today is ${longDate(now, l)}.`, `Hoje é ${longDate(now, l)}.`),
+  },
+  {
     kind: "yearNow",
     re: {
       es: [/^(?:en )?(?:que|cual es el) (ano|mes) (?:es|estamos|es este|actual)(?: hoy| ahora)?$/],
@@ -325,7 +334,7 @@ export const DATE_RULES: InstantRule[] = [
       const name = MONTHS[l][idx];
       const cap = name.charAt(0).toUpperCase() + name.slice(1);
       if (idx === 1) {
-        return tr(l, `${cap} de ${y} tiene ${n} días${n === 29 ? ", porque es bisiesto" : ". Los años bisiestos tiene 29"}.`, `${cap} ${y} has ${n} days${n === 29 ? ", because it's a leap year" : ". In leap years it has 29"}.`, `${cap} de ${y} tem ${n} dias${n === 29 ? ", porque é bissexto" : ". Nos anos bissextos tem 29"}.`);
+        return tr(l, `${cap} de ${y} tiene ${n} días${n === 29 ? ", porque es bisiesto" : ". En los bisiestos tiene 29"}.`, `${cap} ${y} has ${n} days${n === 29 ? ", because it's a leap year" : ". In leap years it has 29"}.`, `${cap} de ${y} tem ${n} dias${n === 29 ? ", porque é bissexto" : ". Nos anos bissextos tem 29"}.`);
       }
       return tr(l, `${cap} tiene ${n} días.`, `${cap} has ${n} days.`, `${cap} tem ${n} dias.`);
     },
@@ -359,12 +368,14 @@ export const DATE_RULES: InstantRule[] = [
       if (n < 2) return `${longDate(d, l).replace(/^./, (c) => c.toUpperCase())}: ${away(d, ctx.now, l)}.`;
       const b = breakdown(midnight(ctx.now), d, l);
       const label = r.holiday ? r.holiday.label[l] : tr(l, `el ${shortDate(d, l)}`, shortDate(d, l), `${shortDate(d, l)}`);
+      const w = Math.floor(n / 7);
+      const weeks = unit && /^(?:semanas|weeks)$/.test(unit) && w > 0 ? tr(l, ` ${w === 1 ? "Es" : "Son"} ${nWeeks(w, l)}${n % 7 ? ` y ${nDays(n % 7, l)}` : ""}.`, ` That's ${nWeeks(w, l)}${n % 7 ? ` and ${nDays(n % 7, l)}` : ""}.`, ` ${w === 1 ? "É" : "São"} ${nWeeks(w, l)}${n % 7 ? ` e ${nDays(n % 7, l)}` : ""}.`) : "";
       const hours = unit && /^(?:horas|hours)$/.test(unit) ? tr(l, ` Son unas ${n * 24 - ctx.now.getHours()} horas.`, ` That's about ${n * 24 - ctx.now.getHours()} hours.`, ` São umas ${n * 24 - ctx.now.getHours()} horas.`) : "";
       return tr(
         l,
-        `Faltan ${nDays(n, l)}${b ? ` (${b})` : ""} para ${label.replace(/^El /, "el ")}: ${longDate(d, l)}.${hours}`,
-        `${nDays(n, l)}${b ? ` (${b})` : ""} until ${label}: ${longDate(d, l)}.${hours}`,
-        `Faltam ${nDays(n, l)}${b ? ` (${b})` : ""} para ${label.replace(/^O /, "o ").replace(/^A /, "a ")}: ${longDate(d, l)}.${hours}`,
+        `Faltan ${nDays(n, l)}${b ? ` (${b})` : ""} para ${label.replace(/^El /, "el ")}: ${longDate(d, l)}.${weeks}${hours}`,
+        `${nDays(n, l)}${b ? ` (${b})` : ""} until ${label}: ${longDate(d, l)}.${weeks}${hours}`,
+        `Faltam ${nDays(n, l)}${b ? ` (${b})` : ""} para ${label.replace(/^O /, "o ").replace(/^A /, "a ")}: ${longDate(d, l)}.${weeks}${hours}`,
       );
     },
   },
@@ -487,12 +498,14 @@ export const DATE_RULES: InstantRule[] = [
       pt: [/^(?:quando|que (?:dia|data)(?: da semana)?|em que (?:dia|data)) (?:e|cai|sera|foi|se comemora) (.+?)(?: (?:(?:de|em) )?(\d{4}|este ano|deste ano|(?:o )?ano que vem|proximo ano))?$/],
     },
     run: (m, ctx, l) => {
-      const h = findHoliday(m[1], l);
-      if (!h) return null;
+      // «El Día de las Madres en México»: la fecha de ese país, no la de aquí.
+      const there = findHoliday(m[1], l) ? null : holidayCountry(m[1], l);
+      const h = findHoliday(there ? there.name : m[1], l);
+      if (!h || (there && h.byRegion && !ruleFor(h, there.region).known)) return null;
       const y0 = ctx.now.getFullYear();
       const y = m[2] ? (/^\d/.test(m[2]) ? Number(m[2]) : /proximo|que v|next/.test(m[2]) ? y0 + 1 : y0) : null;
       if (y !== null && (y < 1900 || y > 2200)) return null;
-      return holidayAnswer(h, y, ctx, l);
+      return holidayAnswer(h, y, there ? { ...ctx, region: there.region } : ctx, l);
     },
   },
 ];

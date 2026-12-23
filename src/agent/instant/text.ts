@@ -68,7 +68,7 @@ export function strip(p: string, lang: Lang): string {
     if (!n || n === t) break;
     t = n;
   }
-  const tail = { es: /[\s,]+(?:por favor|porfa|porfavor|gracias|nido)$/, en: /[\s,]+(?:please|thanks|thank you|nido)$/, pt: /[\s,]+(?:por favor|obrigad[oa]|nido)$/ }[lang];
+  const tail = { es: /[\s,]+(?:por favor|porfa|porfavor|nido)$|(?<! de)[\s,]+(?:(?:muchas|mil) )?gracias$/, en: /[\s,]+(?:please|thanks|thank you|nido)$/, pt: /[\s,]+(?:por favor|obrigad[oa]|nido)$/ }[lang];
   for (let i = 0; i < 2; i++) {
     const n = t.replace(tail, "").trim();
     if (!n || n === t) break;
@@ -120,7 +120,8 @@ export function wordsToDigits(p: string, lang: Lang): string {
   while (i < words.length) {
     const tail = /[,.;:]$/.exec(words[i])?.[0] ?? "";
     const w0 = tail ? words[i].slice(0, -1) : words[i];
-    if (!isNum(w0)) {
+    // «50 por ciento»: aquí «ciento» es el signo, no cien.
+    if (!isNum(w0) || (/^cent?o$|^ciento$/.test(w0) && words[i - 1] === "por")) {
       out.push(words[i++]);
       continue;
     }

@@ -5,7 +5,7 @@
  */
 
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Switch } from "react-native";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 import { setHidePromptIdeas } from "../models/settings";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
+import { Checkbox } from "./kit/Checkbox";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { spacing, radii } from "./theme/spacing";
@@ -122,19 +123,9 @@ export function PromptIdeasCarousel({ onUsePrompt, onDismiss }: Props) {
         </View>
 
         <View style={styles.dismissRow}>
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: dontShowAgain }} accessibilityLabel={t("promptIdeasCarousel.dontShowAgain")}
-            style={styles.checkboxRow}
-            onPress={() => setDontShowAgain((v) => !v)}
-            hitSlop={8}
-          >
-            <Switch
-              value={dontShowAgain}
-              onValueChange={setDontShowAgain}
-              trackColor={{ false: colors.border.elevated, true: kc.accent }}
-              thumbColor={dontShowAgain ? kc.accentText : colors.text.dim}
-            />
-            <Text style={styles.dismissLabel}>{t("promptIdeasCarousel.dontShowAgain")}</Text>
-          </Pressable>
+          <View style={styles.checkboxRow}>
+            <Checkbox checked={dontShowAgain} onChange={setDontShowAgain} label={t("promptIdeasCarousel.dontShowAgain")} />
+          </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.dismiss")} onPress={dismiss} hitSlop={8}>
             <Text style={styles.dismissBtn}>{t("common.dismiss")}</Text>
           </Pressable>
@@ -277,15 +268,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
   },
-  checkboxRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  dismissLabel: {
-    ...typography.ui.caption,
-    color: colors.text.dim,
-  },
+  checkboxRow: { flex: 1 },
   dismissBtn: {
     ...typography.ui.caption,
     color: k.dangerText,

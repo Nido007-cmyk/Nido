@@ -1,6 +1,6 @@
 {
   "common": {
-    "done": "DONE",
+    "done": "Done",
     "cancel": "Cancel",
     "close": "Close",
     "remove": "Remove",
@@ -12,7 +12,11 @@
     "no": "No",
     "delete": "Delete",
     "deny": "Deny",
-    "send": "Send"
+    "send": "Send",
+    "understood": "Got it",
+    "add": "Add",
+    "update": "Update",
+    "continue": "Continue"
   },
   "time": {
     "justNow": "just now",
@@ -719,8 +723,8 @@
     "titlePartial": "Based on these sources · unsupported sentences removed",
     "titleAbstained": "Sources found, but they don't answer this exactly",
     "titleUnverified": "Sources consulted · not auto-checked (different language)",
-    "localIndex": "Local index",
-    "relevanceCaption": "Numbers are absolute match strength against the offline index, not confidence.",
+    "localIndex": "On your phone",
+    "relevanceCaption": "The percentage says how closely each source matches your question, not whether it is right.",
     "readWhole": "Read the whole guide",
     "evidenceFirst": "Main source",
     "numberConflict": "One figure in the answer does not match the source, which says: “{{source}}”"
@@ -945,7 +949,6 @@
       "btServerDown": "Bluetooth didn't get ready to receive. Close this screen and open it again.",
       "badFrame": "A message from the other NIDO couldn't be read. If it keeps happening, disconnect and connect again."
     },
-    "back": "‹ Back",
     "online": "within reach",
     "offline": "out of reach",
     "offlineQueued": "out of reach · messages are queued encrypted",
@@ -1978,7 +1981,7 @@
           {
             "id": "emergency",
             "title": "Emergencies",
-            "what": "The $t(tabs.emergency) tab holds your country's checked numbers and quick first-aid guides: one tap away, no internet and no need to open the chat.",
+            "what": "The $t(tabs.emergency) tab holds your country's checked numbers and quick first-aid guides: one tap away, no internet needed.",
             "steps": [
               "Pick your country with $t(emergency.pickCountry): the numbers come from the Local guide stored on your phone, with its source and check date on show.",
               "Tap the big number or a service in the grid: your phone's dialer opens with the number typed in. You make the call by pressing call.",
@@ -2518,7 +2521,10 @@
     "fallbackBody": "Until there's a pack with your country's numbers, these come built into the app, checked against an official source. Choose your country.",
     "fallbackInstallFailed": "The emergency pack that comes with the app couldn't be installed. Here is the built-in backup list. If this keeps happening, reinstall the app or download NIDO Local from the Library.",
     "callNumber": "Call {{number}}",
-    "callFailed": "The dialer couldn't be opened. Dial {{number}} yourself."
+    "callFailed": "The dialer couldn't be opened. Dial {{number}} yourself.",
+    "searchCountry": "Search for a country",
+    "phoneCountry": "This phone’s country",
+    "noCountry": "Not in the list."
   },
   "library": {
     "title": "Library",
@@ -2584,7 +2590,11 @@
       "en_other": "Also in English, {{count}} guides",
       "pt_one": "Also in Portuguese, {{count}} guide",
       "pt_other": "Also in Portuguese, {{count}} guides"
-    }
+    },
+    "search": "Search the guides",
+    "noMatch": "No guide has “{{query}}” in its title.",
+    "listen": "Listen to the guide",
+    "stopListening": "Stop listening"
   },
   "sourceReader": {
     "title": "Source",

@@ -11,17 +11,20 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Pressable } from "./Pressable";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme";
 import { kitColors } from "../kit/colors";
+import { TopBar } from "../kit/TopBar";
 import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
 import { radii, spacing } from "../theme/spacing";
 import type { PackSourceDoc } from "../../rag/packSource";
 import { useReadingGutter } from "../useReadingGutter";
 import { displaySourceTitle } from "../sourceTitle";
+import { guideMarkdown } from "../guideText";
+import { useReadAloud } from "../useReadAloud";
+import { MarkdownMessage } from "./MarkdownMessage";
 
 interface Props {
   /** chunkId del trozo usado (`pack:<id>:<fila>`); null = cerrado. */
@@ -43,8 +46,10 @@ export function SourceReader({ chunkId, onClose }: Props) {
   const { t } = useTranslation();
   const [doc, setDoc] = useState<PackSourceDoc | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+  const { reading, toggle, stop } = useReadAloud();
 
   useEffect(() => {
+    stop();
     if (!chunkId) return;
     let cancelled = false;
     setState("loading");
@@ -62,19 +67,12 @@ export function SourceReader({ chunkId, onClose }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [chunkId]);
+  }, [chunkId, stop]);
 
   return (
     <Modal visible={chunkId !== null} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.screen, { paddingTop: spacing.lg + insets.top, paddingHorizontal: readingGutter }]}>
-        <View style={styles.header}>
-          <Text style={styles.title} numberOfLines={2}>
-            {doc?.title ? displaySourceTitle(doc.title) : t("sourceReader.title")}
-          </Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("sourceReader.close")} hitSlop={8}>
-            <Text style={styles.close}>{t("sourceReader.close")}</Text>
-          </Pressable>
-        </View>
+        <TopBar title={doc?.title ? displaySourceTitle(doc.title) : t("sourceReader.title")} backLabel={t("sourceReader.close")} onBack={onClose} actions={doc ? [{ icon: reading ? "stop" : "speaker", accessibilityLabel: t(reading ? "guideLibrary.stopListening" : "guideLibrary.listen"), onPress: () => toggle(doc.parts.map((p) => p.body).join("\n\n")) }] : []} />
         {state === "loading" ? (
           <ActivityIndicator style={{ marginTop: spacing.lg }} />
         ) : state === "missing" || !doc ? (
@@ -85,9 +83,7 @@ export function SourceReader({ chunkId, onClose }: Props) {
             {doc.parts.map((p) => (
               <View key={p.id} style={p.used ? styles.usedPart : styles.part}>
                 {p.used ? <Text style={styles.usedLabel}>{t("sourceReader.usedPart")}</Text> : null}
-                <Text style={styles.body} selectable>
-                  {p.body}
-                </Text>
+                <MarkdownMessage content={guideMarkdown(p.body)} />
               </View>
             ))}
             {doc.source ? (
@@ -105,18 +101,6 @@ export function SourceReader({ chunkId, onClose }: Props) {
 const getStyles = (colors: Colors, typography: Typography) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bg.black, paddingTop: spacing.lg },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: spacing.sm,
-      paddingHorizontal: spacing.md,
-      paddingBottom: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border.subtle,
-    },
-    title: { ...typography.ui.title, color: colors.text.heading, flex: 1 },
-    close: { ...typography.ui.body, color: kitColors(colors.id).accentText, fontWeight: "700" },
     scroll: { padding: spacing.md, gap: spacing.sm },
     hint: { ...typography.ui.caption, color: colors.text.dim },
     part: { paddingVertical: 2 },

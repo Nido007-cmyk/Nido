@@ -106,7 +106,9 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
           {t("sourceFootnotes.numberConflict", { source: conflict.sourceSentence })}
         </Text>
       ))}
-      <Text style={styles.relevanceCaption}>{t("sourceFootnotes.relevanceCaption")}</Text>
+      {citations.some((c) => c.rawScore != null) ? (
+        <Text style={styles.relevanceCaption}>{t("sourceFootnotes.relevanceCaption")}</Text>
+      ) : null}
 
       {/* 0.1.117 (UI nueva): las fuentes en una fila de tarjetas que se
           desliza; al tocar una, su extracto se abre debajo de la fila. Las
@@ -183,9 +185,6 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
           <View style={styles.snippetBox}>
             <View style={styles.snippetMeta}>
               <Text style={styles.snippetPackTag}>{`${expandedIndex + 1} · ${t("sourceFootnotes.localIndex")}`}</Text>
-              <Text style={styles.snippetDocId} numberOfLines={1}>
-                {c.docId || displaySourceTitle(c.title)}
-              </Text>
             </View>
             <Text style={styles.snippetText} numberOfLines={6}>
               {c.body}
@@ -330,12 +329,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     ...typography.ui.caption,
     color: kitColors(colors.id).accentText,
     fontWeight: "700",
-  },
-  snippetDocId: {
-    ...typography.ui.caption,
-    color: colors.text.dim,
-    flex: 1,
-    textAlign: "right",
   },
   snippetText: {
     ...typography.ui.caption,

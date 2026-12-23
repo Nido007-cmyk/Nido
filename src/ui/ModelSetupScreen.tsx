@@ -7,18 +7,9 @@
 import { discardPickedFiles } from "../services/pickedFileCleanup";
 import { errorReason } from "./userFacingError";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  ScrollView,
-  Modal,
-  ActivityIndicator,
-  Switch,
-  Alert,
-  BackHandler,
-} from "react-native";
+import { View, Text, StyleSheet, FlatList, ScrollView, Modal, ActivityIndicator, BackHandler } from "react-native";
+import { Alert } from "./kit/alert";
+import { ListRow } from "./kit/ListRow";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType, setHapticsEnabledCache } from "../services/haptics";
@@ -842,71 +833,11 @@ export function ModelSetupScreen(props: Props) {
         {match(t("modelSetupScreen.sections.security"), t("vault.title"), t("vault.strictTitle"), t("settings.sealedHelloTitle"), t("settings.privateHelloOnlyTitle"), t("settings.ratchetV5Title"), t("panic.settingTitle"), t("settings.screenCaptureTitle")) && (
           <AccordionSection key={`1-${searchKey}`} defaultOpen={searching} icon="security" title={t("modelSetupScreen.sections.security")}>
             <HardwareProtectionCard />
-            <View style={styles.hapticRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.hapticRowLabel}>{t("settings.sealedHelloTitle")}</Text>
-                <Text style={styles.hapticRowValue}>{t("settings.sealedHelloDesc")}</Text>
-              </View>
-              <Switch
-                value={sealedHelloEnabled}
-                onValueChange={toggleSealedHello}
-                accessibilityLabel={t("settings.sealedHelloTitle")}
-                trackColor={{ false: colors.border.elevated, true: kc.accent }}
-                thumbColor={colors.bg.card}
-              />
-            </View>
-            <View style={styles.hapticRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.hapticRowLabel}>{t("settings.privateHelloOnlyTitle")}</Text>
-                <Text style={styles.hapticRowValue}>{t("settings.privateHelloOnlyDesc")}</Text>
-              </View>
-              <Switch
-                value={privateHelloOnly}
-                onValueChange={togglePrivateHelloOnly}
-                accessibilityLabel={t("settings.privateHelloOnlyTitle")}
-                trackColor={{ false: colors.border.elevated, true: kc.accent }}
-                thumbColor={colors.bg.card}
-              />
-            </View>
-            <View style={styles.hapticRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.hapticRowLabel}>{t("settings.ratchetV5Title")}</Text>
-                <Text style={styles.hapticRowValue}>{t("settings.ratchetV5Desc")}</Text>
-              </View>
-              <Switch
-                value={ratchetV5Enabled}
-                onValueChange={toggleRatchetV5}
-                accessibilityLabel={t("settings.ratchetV5Title")}
-                trackColor={{ false: colors.border.elevated, true: kc.accent }}
-                thumbColor={colors.bg.card}
-              />
-            </View>
-            <View style={styles.hapticRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.hapticRowLabel}>{t("panic.settingTitle")}</Text>
-                <Text style={styles.hapticRowValue}>{t("panic.settingDesc")}</Text>
-              </View>
-              <Switch
-                value={panicEnabled}
-                onValueChange={togglePanic}
-                accessibilityLabel={t("panic.settingTitle")}
-                trackColor={{ false: colors.border.elevated, true: kc.danger }}
-                thumbColor={colors.bg.card}
-              />
-            </View>
-            <View style={styles.hapticRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.hapticRowLabel}>{t("settings.screenCaptureTitle")}</Text>
-                <Text style={styles.hapticRowValue}>{t("settings.screenCaptureDesc")}</Text>
-              </View>
-              <Switch
-                value={screenCaptureAllowed}
-                onValueChange={toggleScreenCapture}
-                accessibilityLabel={t("settings.screenCaptureTitle")}
-                trackColor={{ false: colors.border.elevated, true: kc.warningIcon }}
-                thumbColor={colors.bg.card}
-              />
-            </View>
+            <ListRow title={t("settings.sealedHelloTitle")} subtitle={t("settings.sealedHelloDesc")} toggle={{ value: sealedHelloEnabled, onValueChange: toggleSealedHello }} />
+            <ListRow title={t("settings.privateHelloOnlyTitle")} subtitle={t("settings.privateHelloOnlyDesc")} toggle={{ value: privateHelloOnly, onValueChange: togglePrivateHelloOnly }} />
+            <ListRow title={t("settings.ratchetV5Title")} subtitle={t("settings.ratchetV5Desc")} toggle={{ value: ratchetV5Enabled, onValueChange: toggleRatchetV5 }} />
+            <ListRow title={t("panic.settingTitle")} subtitle={t("panic.settingDesc")} toggle={{ value: panicEnabled, onValueChange: togglePanic, tone: "danger" }} />
+            <ListRow title={t("settings.screenCaptureTitle")} subtitle={t("settings.screenCaptureDesc")} toggle={{ value: screenCaptureAllowed, onValueChange: toggleScreenCapture, tone: "warning" }} />
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.assistant")}</Text>}
@@ -928,46 +859,18 @@ export function ModelSetupScreen(props: Props) {
         )}
         {match(t("settings.delegationTitle")) && (
           <AccordionSection key={`3-${searchKey}`} defaultOpen={searching} icon="flask" title={t("settings.delegationTitle")}>
-            <View style={styles.hapticRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.hapticRowLabel}>{t("settings.delegationTitle")}</Text>
-                <Text style={styles.hapticRowValue}>{t("settings.delegationDesc")}</Text>
-              </View>
-              <Switch accessibilityLabel={t("settings.delegationTitle")}
-                value={delegationEnabled}
-                onValueChange={toggleDelegation}
-                trackColor={{ false: colors.border.elevated, true: kc.accent }}
-                thumbColor={colors.bg.card}
-              />
-            </View>
+            <ListRow title={t("settings.delegationTitle")} subtitle={t("settings.delegationDesc")} toggle={{ value: delegationEnabled, onValueChange: toggleDelegation }} />
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.models")}</Text>}
         {match(t("modelSetupScreen.sections.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), specDeviceOk ? t("settings.specTitle") : "") && (
           <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
-            <View style={styles.hapticRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.hapticRowLabel}>{t("settings.gpuAccelTitle")}</Text>
-                <Text style={styles.hapticRowValue}>{t("settings.gpuAccelDesc")}</Text>
-              </View>
-            </View>
+            <ListRow title={t("settings.gpuAccelTitle")} subtitle={t("settings.gpuAccelDesc")} />
             {npuDevice !== null && (
               <>
-                <View style={styles.hapticRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.hapticRowLabel}>{t("settings.npuAccelTitle")}</Text>
-                    <Text style={styles.hapticRowValue}>{t("settings.npuAccelDesc")}</Text>
-                  </View>
-                  <Switch
-                    value={npuEnabled}
-                    onValueChange={toggleNpu}
-                    accessibilityLabel={t("settings.npuAccelTitle")}
-                    trackColor={{ false: colors.border.elevated, true: kc.accent }}
-                    thumbColor={colors.bg.card}
-                  />
-                </View>
-                <Text style={styles.hapticRowValue}>{t("settings.npuAccelModels", { models: NPU_ACCELERATED_LABELS })}</Text>
-                <Text style={styles.hapticRowValue}>{t("settings.npuAccelOthers", { models: NPU_SKIPPED_LABELS })}</Text>
+                <ListRow title={t("settings.npuAccelTitle")} subtitle={t("settings.npuAccelDesc")} toggle={{ value: npuEnabled, onValueChange: toggleNpu }} />
+                <Text style={styles.note}>{t("settings.npuAccelModels", { models: NPU_ACCELERATED_LABELS })}</Text>
+                <Text style={styles.note}>{t("settings.npuAccelOthers", { models: NPU_SKIPPED_LABELS })}</Text>
               </>
             )}
             {/* 0.1.127 (etapa 3): decodificación especulativa, apagada por
@@ -975,19 +878,7 @@ export function ModelSetupScreen(props: Props) {
                 en un aparato de menos de 8 GB (o sin lectura de RAM) la fila
                 NI SE PINTA; no se ofrece en gris. */}
             {specDeviceOk && (
-              <View style={styles.hapticRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.hapticRowLabel}>{t("settings.specTitle")}</Text>
-                  <Text style={styles.hapticRowValue}>{t("settings.specDesc")}</Text>
-                </View>
-                <Switch
-                  value={specEnabled}
-                  onValueChange={toggleSpec}
-                  accessibilityLabel={t("settings.specTitle")}
-                  trackColor={{ false: colors.border.elevated, true: kc.accent }}
-                  thumbColor={colors.bg.card}
-                />
-              </View>
+              <ListRow title={t("settings.specTitle")} subtitle={t("settings.specDesc")} toggle={{ value: specEnabled, onValueChange: toggleSpec }} />
             )}
             <Text style={styles.sectionHeading}>{t("modelSetupScreen.installedModels")}</Text>
             <FlatList
@@ -1023,7 +914,7 @@ export function ModelSetupScreen(props: Props) {
             {/* 0.1.126 (etapa 3): preguntar sobre fotos, con las mismas
                 tarjetas y acciones que el resto del catálogo. */}
             <Text style={styles.sectionHeading}>{t("modelSetupScreen.photoTitle")}</Text>
-            <Text style={styles.hapticRowValue}>{t("modelSetupScreen.photoDesc")}</Text>
+            <Text style={styles.note}>{t("modelSetupScreen.photoDesc")}</Text>
             <FlatList
               data={MODEL_CATALOG.filter(
                 (m) =>
@@ -1051,7 +942,7 @@ export function ModelSetupScreen(props: Props) {
               )}
             />
             <Text style={styles.sectionHeading}>{t("modelSetupScreen.benchTitle")}</Text>
-            <Text style={styles.hapticRowValue}>{t("modelSetupScreen.benchDesc")}</Text>
+            <Text style={styles.note}>{t("modelSetupScreen.benchDesc")}</Text>
             <Pressable
               style={[styles.wizardBtn, (benchBusy || residentInfo == null) && { opacity: 0.4 }]}
               onPress={() => void runBench()}
@@ -1061,20 +952,20 @@ export function ModelSetupScreen(props: Props) {
             >
               <Text style={styles.wizardBtnText}>{benchBusy ? t("modelSetupScreen.benchRunning") : t("modelSetupScreen.benchRun")}</Text>
             </Pressable>
-            {benchBusy && <Text style={styles.hapticRowValue}>{t("modelSetupScreen.benchExpectation")}</Text>}
-            {benchIdleNote === "noModel" && <Text style={styles.hapticRowValue}>{t("modelSetupScreen.benchNoModel")}</Text>}
-            {benchIdleNote === "failed" && <Text style={styles.hapticRowValue}>{t("modelSetupScreen.benchFailed")}</Text>}
-            {benchIdleNote === "unavailable" && <Text style={styles.hapticRowValue}>{t("modelSetupScreen.benchUnavailable")}</Text>}
+            {benchBusy && <Text style={styles.note}>{t("modelSetupScreen.benchExpectation")}</Text>}
+            {benchIdleNote === "noModel" && <Text style={styles.note}>{t("modelSetupScreen.benchNoModel")}</Text>}
+            {benchIdleNote === "failed" && <Text style={styles.note}>{t("modelSetupScreen.benchFailed")}</Text>}
+            {benchIdleNote === "unavailable" && <Text style={styles.note}>{t("modelSetupScreen.benchUnavailable")}</Text>}
             {benchReport !== null && (
               <View>
-                <Text style={styles.hapticRowValue}>
+                <Text style={styles.note}>
                   {t("modelSetupScreen.benchExecuted", {
                     model: benchReport.modelFilename.split("/").pop() ?? benchReport.modelFilename,
                     device: benchReport.executed,
                   })}
                 </Text>
                 {benchReport.runs.map((r) => (
-                  <Text key={`${r.pp}-${r.tg}`} style={styles.hapticRowValue}>
+                  <Text key={`${r.pp}-${r.tg}`} style={styles.note}>
                     {/* 0.1.121: media y, si hubo repeticiones, su rango. */}
                     {r.ppStats && r.tgStats
                       ? t("modelSetupScreen.benchRunRange", {
@@ -1096,12 +987,12 @@ export function ModelSetupScreen(props: Props) {
                   </Text>
                 ))}
                 {benchReport.loadMs !== null && (
-                  <Text style={styles.hapticRowValue}>
+                  <Text style={styles.note}>
                     {t("modelSetupScreen.benchLoad", { s: formatDecimal(benchReport.loadMs / 1000, lang, 1) })}
                   </Text>
                 )}
                 {benchReport.peakRssBytes !== null && (
-                  <Text style={styles.hapticRowValue}>
+                  <Text style={styles.note}>
                     {t("modelSetupScreen.benchPeak", { mb: Math.round(benchReport.peakRssBytes / (1024 * 1024)) })}
                   </Text>
                 )}
@@ -1144,18 +1035,7 @@ export function ModelSetupScreen(props: Props) {
             <View style={styles.themeSectionWrapper}>
               <ThemeSelector />
             </View>
-            <View style={styles.hapticRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.hapticRowLabel}>{t("interfaceSettings.hapticFeedbackLabel")}</Text>
-                <Text style={styles.hapticRowValue}>{t("interfaceSettings.hapticFeedbackValue")}</Text>
-              </View>
-              <Switch accessibilityLabel={t("interfaceSettings.hapticFeedbackLabel")}
-                value={hapticsEnabled}
-                onValueChange={toggleHaptics}
-                trackColor={{ false: colors.border.elevated, true: kc.accent }}
-                thumbColor={colors.bg.card}
-              />
-            </View>
+            <ListRow title={t("interfaceSettings.hapticFeedbackLabel")} subtitle={t("interfaceSettings.hapticFeedbackValue")} toggle={{ value: hapticsEnabled, onValueChange: toggleHaptics }} />
           </AccordionSection>
         )}
         {match(t("modelSetupScreen.sections.language")) && (
@@ -1667,9 +1547,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
     color: colors.text.secondary,
     fontWeight: "700",
     letterSpacing: 0.2,
-    marginTop: 14,
+    marginTop: calmSpacing.airy,
     marginBottom: 2,
-    marginLeft: 4,
+    // A plomo con el título de las tarjetas de debajo.
+    marginHorizontal: calmSpacing.comfortable + 4,
   },
   searchBox: {
     flexDirection: "row",
@@ -1714,17 +1595,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     paddingHorizontal: calmSpacing.comfortable,
     paddingVertical: calmSpacing.tight,
   },
-  hapticRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: calmSpacing.cozy,
-    paddingHorizontal: calmSpacing.comfortable,
-    paddingVertical: calmSpacing.cozy,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
-  },
-  hapticRowLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
-  hapticRowValue: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
+  note: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2, paddingHorizontal: calmSpacing.comfortable },
   recoveryContainer: {
     padding: calmSpacing.comfortable,
     gap: calmSpacing.comfortable,

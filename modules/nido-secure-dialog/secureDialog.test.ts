@@ -40,9 +40,9 @@ describe("R3 — native dialog-window FLAG_SECURE (build-time assertion)", () =>
     const src = readFileSync(KOTLIN_PATH, "utf8");
     const flagCall =
       "dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)";
-    const flagIdx = src.indexOf(flagCall);
-    const showIdx = src.indexOf("dialog.show()");
-    const createIdx = src.indexOf(".create()");
+    const flagIdx = at(src, flagCall);
+    const showIdx = at(src, "dialog.show()");
+    const createIdx = at(src, ".create()");
     expect(flagIdx).toBeGreaterThan(-1);
     // flag set after create() (window exists) and before show()
     expect(flagIdx).toBeGreaterThan(createIdx);
@@ -67,6 +67,23 @@ describe("R3 — native dialog-window FLAG_SECURE (build-time assertion)", () =>
     // single-settlement guard: button handlers and onDismiss cannot
     // resolve the promise twice
     expect(src).toMatch(/AtomicBoolean|compareAndSet/);
+  });
+
+  it("con el aspecto de NIDO, solo el botón que acepta contesta que sí, y otra app encima no puede tocarlo", () => {
+    const src = readFileSync(KOTLIN_PATH, "utf8");
+    expect(src.match(/settle\(true\)/g)).toHaveLength(2); // el de NIDO y el de Android
+    expect(src).toMatch(/NidoDialogView\.Action\(cancelLabel,[^{]*\) \{ shown\?\.dismiss\(\) \}/);
+    expect(src).toContain("dialog.window?.decorView?.filterTouchesWhenObscured = true");
+  });
+
+  it("con un teclado, el foco empieza en Cancelar: un espacio de quien estaba escribiendo no acepta nada", () => {
+    const src = readFileSync(KOTLIN_PATH, "utf8");
+    const view = readFileSync(String(KOTLIN_PATH).replace("SecureDialogModule", "NidoDialogView").replace(/^file:\/\//, ""), "utf8");
+    expect(src).toMatch(/dialog\.show\(\)[\s\S]*findViewWithTag<View>\(NidoDialogView\.FIRST_FOCUS\)\?\.requestFocus\(\)/);
+    expect(view).toMatch(/val last = i == actions\.size - 1/);
+    expect(view).toMatch(/if \(last\) tag = FIRST_FOCUS/);
+    // Y la última es Cancelar.
+    expect(src).toMatch(/NidoDialogView\.Action\(cancelLabel,[^\n]*\n\s*\),/);
   });
 
   it("rejects (fail-closed) when there is no activity", () => {
@@ -112,6 +129,7 @@ vi.mock("expo-modules-core", () => ({
 
 import { requireNativeModule } from "expo-modules-core";
 import { showSecureAlert } from "./index";
+import { at } from "../../src/testing/at";
 
 const mockedRequire = requireNativeModule as unknown as ReturnType<typeof vi.fn>;
 
@@ -178,7 +196,7 @@ describe("R3 — TS wrapper fail-closed behavior", () => {
     ).resolves.toBe(false);
   });
 
-  it("defaults cancelable to true", async () => {
+  it("defaults cancelable to true, and danger to false", async () => {
     const fn = vi.fn(async () => true);
     mockedRequire.mockReturnValue({ showSecureAlert: fn });
     await showSecureAlert({
@@ -187,7 +205,7 @@ describe("R3 — TS wrapper fail-closed behavior", () => {
       cancelLabel: "Cancel",
       confirmLabel: "OK",
     });
-    expect(fn).toHaveBeenCalledWith("t", "m", "Cancel", "OK", true);
+    expect(fn).toHaveBeenCalledWith("t", "m", "Cancel", "OK", true, false);
   });
 });
 

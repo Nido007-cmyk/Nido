@@ -14,7 +14,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { NidoIcon, type IconName } from "../components/icons/NidoIcon";
-import { Switch } from "./Switch";
+import { Switch, type SwitchProps } from "./Switch";
 import { space, useKit } from "./theme";
 
 export type ListRowProps = {
@@ -22,7 +22,7 @@ export type ListRowProps = {
   subtitle?: string;
   icon?: IconName;
   value?: string;
-  toggle?: { value: boolean; onValueChange: (v: boolean) => void };
+  toggle?: { value: boolean; onValueChange: (v: boolean) => void; tone?: SwitchProps["tone"] };
   onPress?: () => void;
   divider?: boolean;
   disabled?: boolean;
@@ -42,7 +42,7 @@ export function ListRow({ title, subtitle, icon, value, toggle, onPress, divider
       {value ? <Text style={[kit.text("body"), styles.value, { color: kit.c.textSecondary }]}>{value}</Text> : null}
       {toggle ? (
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Switch value={toggle.value} onValueChange={toggle.onValueChange} accessibilityLabel={title} disabled={disabled} />
+          <Switch value={toggle.value} onValueChange={toggle.onValueChange} accessibilityLabel={title} disabled={disabled} tone={toggle.tone} />
         </View>
       ) : null}
       {onPress && !toggle ? <NidoIcon name="chev-right" size={20} color={kit.c.textTertiary} goldColor={kit.c.textTertiary} /> : null}
