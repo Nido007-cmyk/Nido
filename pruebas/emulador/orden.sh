@@ -1,4 +1,4 @@
-# borra48-010317
+# borra48b-010347
 [ "$GITHUB_SHA" = "8061d867f442caa9e6df68498123bf1fdcb600c2" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,13 +166,10 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# ¿Se borró de verdad? ¿Qué dice el registro mientras tanto?
-print('delante:',app()); print(textos(desde=0,hasta=1900,ancho=90)[:9]); print('foco:',re.search(r'mCurrentFocus=(.*)',sh('dumpsys','window'))[1][-80:])
-o=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout.split('\n')
-v=[l for l in o if re.search(r'ReactNativeJS|nido|wipe|borrad|BiometricPrompt|KeyguardManager|ConfirmDevice|AndroidRuntime|FATAL',l) and not re.search('AccessibilityNodeInfo|ImeTracker|PackageConfig|InputMethod|FrameTracker|InsetsSource',l)]
-print('\n'.join(re.sub(r'^\S+ ','',x)[:230] for x in v[-60:]))
-e=sh('dumpsys','activity','exit-info','team.nido.app'); print(re.findall(r'timestamp=(\S+ \S+).*?reason=(\d+ \([^)]*\)*)',e,re.S)[:3])
+foto('0-antes'); atras(3); print('tras Atrás:',textos(desde=0,hasta=1900,ancho=90)[:9]); foto('1-atras')
+toca('Cancelar',calla=True,espera=3); print('tras Cancelar:',textos(desde=0,hasta=1900,ancho=90)[:9]); foto('2-cancelar')
+w=sh('dumpsys','window','windows'); print([l.strip()[:120] for l in w.split('\n') if 'team.nido.app' in l and 'Window #' in l])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('borra48-010317')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('borra48b-010347')" 2>&1 | tail -3
