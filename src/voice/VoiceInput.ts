@@ -432,7 +432,8 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         // La URI que creó esta sesión (file://…), no la ruta que devuelve el
         // nativo: con ella se transcribe y, sobre todo, se BORRA (deleteAsync
         // de expo solo acepta URIs file://).
-        const text = await transcribeWithWhisper(wavPath ?? rec.path, asset, { uiLanguage: i18n.language, signal: abort.signal });
+        // VN-11: el pico de la grabación dice si hubo voz (eco de la guía o no).
+        const text = await transcribeWithWhisper(wavPath ?? rec.path, asset, { uiLanguage: i18n.language, signal: abort.signal, peak: rec.peak });
         // Cortada por la persona: ni acierto ni fallo.
         if (abort.signal.aborted) return done(null);
         await noteWhisperSuccess();

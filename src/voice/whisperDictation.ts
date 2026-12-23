@@ -107,9 +107,11 @@ const WHISPER_PHANTOMS: ReadonlySet<string> = new Set([
 /**
  * Lo que Whisper «oyó antes» de la persona: le dice qué clase de frases
  * vienen (órdenes y preguntas), con sus tildes y sus números. Solo hay guía en
- * los tres idiomas de NIDO. Cada frase lleva algo que nadie va a dictar igual:
- * sin voz, Whisper puede repetir una, y así se reconoce (echoesGuide). Cuánto
- * ayuda: scripts/dictation-bench.py, con sus resultados en
+ * los tres idiomas de NIDO. Sin voz, Whisper puede repetir una frase de la
+ * guía (echoesGuide). VN-11: casi todas son frases que alguien sí dice
+ * («Hola, NIDO.», «Enciende la luz del patio.»), así que repetir la guía solo
+ * se toma por eco cuando la grabación apenas tuvo voz. Cuánto ayuda la guía:
+ * scripts/dictation-bench.py, con sus resultados en
  * eval/dictation/results.json. Al cambiarla hay que repetirlo.
  */
 export const WHISPER_GUIDE: Record<"es" | "en" | "pt", string> = {
@@ -129,13 +131,28 @@ export const WHISPER_BEAM: Record<"es" | "en" | "pt" | "auto", number> = { es: 5
 
 const words = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** Sin voz, Whisper puede repetir la guía: una de sus frases entera, o un trozo que coge de dos. */
-export function echoesGuide(text: string): boolean {
+/**
+ * VN-11: el pico de una grabación por debajo del cual no hubo voz clara
+ * (−30 dBFS). La voz cerca del teléfono pasa de sobra; el ruido de un
+ * cuarto se queda debajo. Con ese audio, repetir la guía es un eco.
+ */
+export const WHISPER_ECHO_MAX_PEAK = 1036;
+
+/**
+ * Sin voz, Whisper puede repetir la guía: una de sus frases entera, o un trozo
+ * que coge de dos. VN-11: como casi todas son frases que alguien dice de
+ * verdad, solo cuenta como eco si la grabación apenas tuvo voz (`weakVoice`)
+ * o si repite tres frases enteras de la guía o más, que nadie dicta seguidas.
+ */
+export function echoesGuide(text: string, opts: { weakVoice?: boolean } = {}): boolean {
   const said = words(text);
-  return said !== "" && Object.values(WHISPER_GUIDE).some((g) => {
+  if (said === "") return false;
+  return Object.values(WHISPER_GUIDE).some((g) => {
     const sentences = g.split(/(?<=[.?]) /).map(words);
-    if (sentences.includes(said)) return true;
-    return ` ${words(g)} `.includes(` ${said} `) && !sentences.some((s) => ` ${s} `.includes(` ${said} `));
+    const echo = sentences.includes(said) || ` ${words(g)} `.includes(` ${said} `);
+    if (!echo) return false;
+    const whole = sentences.filter((s) => ` ${said} `.includes(` ${s} `)).length;
+    return whole >= 3 || opts.weakVoice === true;
   });
 }
 
@@ -144,16 +161,23 @@ export function echoesGuide(text: string): boolean {
  * escribe entre corchetes o paréntesis ([BLANK_AUDIO], (música), [Música])
  * y espacios sobrantes. Una salida que solo era eso queda vacía.
  */
-export function cleanWhisperText(raw: string | null | undefined): string {
+export function cleanWhisperText(raw: string | null | undefined, audio: { peak?: number } = {}): string {
   if (!raw) return "";
   const cleaned = raw
     .replace(/\[[^\]]{1,40}\]/g, " ")
     .replace(/\((?:m[uú]sica|music|música|aplausos|applause|risas|laughter|silencio|silence|ruido|noise)\)/gi, " ")
     // «Recuerda me llamar a mamá»: así lo escribe Whisper, y no se entendía como orden.
-    .replace(/(?<!\p{L})(?:re)?cu[eé]rda[, ]+me(?=[ ,]+\p{L})[, ]*/giu, (m) => (/^\p{Lu}/u.test(m) ? "Recuérdame " : "recuérdame "))
+    // VN-12: solo ante un infinitivo o «que» («recuerda me comprar pan»), y no
+    // tras un artículo: «Con la cuerda me hice un torniquete» habla de una
+    // cuerda, y «Recuerda, me duele el pecho» es un síntoma, no una orden.
+    .replace(
+      /(?<!\p{L})(?<!\b(?:la|una|esa|esta|mi|tu|su|de|con|otra|cada|sin|por)\s)(?:re)?cu[eé]rda[, ]+me(?=[ ,]+(?:que\b|\p{L}+(?:ar|er|ir|ír)(?:lo|la|los|las|le|les|se)?(?!\p{L})))[, ]*/giu,
+      (m) => (/^\p{Lu}/u.test(m) ? "Recuérdame " : "recuérdame "),
+    )
     .replace(/\s+/g, " ")
     .trim();
-  if (echoesGuide(cleaned)) return "";
+  const weakVoice = audio.peak !== undefined && audio.peak < WHISPER_ECHO_MAX_PEAK;
+  if (echoesGuide(cleaned, { weakVoice })) return "";
   // V-11: texto fantasma conocido, entero, fuera.
   const normalized = cleaned
     .toLowerCase()
@@ -243,7 +267,7 @@ async function finishOrStop<T>(promise: Promise<T>, stop: () => Promise<void>, s
 export async function transcribeWithWhisper(
   wavPath: string,
   asset: CatalogModel,
-  opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime; signal?: AbortSignal } = {},
+  opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime; signal?: AbortSignal; peak?: number } = {},
 ): Promise<string> {
   try {
     const { assertTrustedModelFile } = await import("../models/modelTrust");
@@ -262,7 +286,7 @@ export async function transcribeWithWhisper(
         maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)),
       });
       const result = await finishOrStop(promise, stop, opts.signal);
-      return opts.signal?.aborted ? "" : cleanWhisperText(result?.result);
+      return opts.signal?.aborted ? "" : cleanWhisperText(result?.result, { peak: opts.peak });
     } finally {
       await within(ctx.release(), WHISPER_STOP_MS);
     }
