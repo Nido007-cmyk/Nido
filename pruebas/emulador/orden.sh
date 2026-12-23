@@ -1,4 +1,4 @@
-# fin57c-044109
+# fin57d-050625
 [ "$GITHUB_SHA" = "f6e11a1720714d7572d4f1e050557d0d74527c0c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -279,36 +279,27 @@ def alarmas():
     o=sh('dumpsys','alarm'); v=[l.strip()[:150] for l in o.split('\n') if 'team.nido.app' in l and ('RTC' in l or 'tag=' in l or 'Alarm{' in l)]; return len(v),v[:4]
 def avisos(): 
     o=sh('dumpsys','notification','--noredact'); return re.findall(r'android\.(?:title|text)=\S+ \(([^)]*)\)',o)[:10]
-print('versión instalada:',version()); t0=time.time(); print('ahora:',textos(desde=0,hasta=1900,ancho=60)[:8])
-while time.time()-t0<1000:
-    T=[x['t'] for x in dump()]
-    if W['done'] in T or dentro(): break
-    time.sleep(5)
-print('listo tras otros',round(time.time()-t0),'s:',T[:6]); toca(W['done'],espera=6,calla=True)
-for k in range(3):
-    if not toca(W['nxt'],calla=True,espera=2): break
-toca(W['start'],calla=True,espera=2); permisos(); capturas('capturas','Permitir capturas de pantalla'); print('dentro:',textos(desde=0,hasta=1900,ancho=60)[:8])
-nuevo(); di('nota: el codigo del garaje es verde',tope=60,n=2); di('recuerda que mi perro se llama Bruno',tope=60,n=2); permisos()
-nuevo(); di('recuerdame manana a las 9 regar las plantas',tope=60,n=2); permisos(); t1=time.time(); di('recuerdame en 7 minutos apagar el horno',tope=60,n=2); permisos()
-nuevo(); di('que es la fotosintesis',tope=90,n=2,ancho=120); foto('A-antes')
-print('alarmas antes:',alarmas()); print('ficheros:',subprocess.run("adb root >/dev/null; sleep 2; adb wait-for-device; adb shell 'cd /data/data/team.nido.app/files && du -sk * | sort -n | tail -6'",shell=True,capture_output=True,text=True).stdout)
-print('== actualizar encima'); t0=time.time(); r=subprocess.run('adb install -r apk-nueva/app-release.apk',shell=True,capture_output=True,text=True); print(r.stdout[-200:],r.stderr[-300:]); print('versión instalada:',version(),'en',round(time.time()-t0),'s'); print('alarmas tras actualizar, sin abrir:',alarmas())
-sh('logcat','-c'); t0=time.time(); sh('am','start','-n','team.nido.app/.MainActivity')
-for _ in range(60):
-    if dentro(): break
-    time.sleep(1)
-print('abre a los',round(time.time()-t0),'s:',textos(desde=0,hasta=1900,ancho=70)[:12]); foto('B-primera'); permisos(); time.sleep(3); print('alarmas tras abrir:',alarmas())
-comprueba(); nuevo(); di('que recordatorios tengo',tope=60,n=4,ancho=200); foto('C-recordatorios')
-print('falta para el aviso:',round(7*60-(time.time()-t1)),'s')
-for _ in range(100):
+print('versión instalada:',version()); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4)
+def entra():
+    for _ in range(4):
+        if dentro(): return True
+        toca('Continuar sin puerta',espera=3,calla=True); toca('Ahora no',calla=True)
+    return dentro()
+t0=time.time(); print('entra:',entra(),round(time.time()-t0),'s:',textos(desde=0,hasta=1900,ancho=70)[:10]); foto('B-primera'); permisos(); print('alarmas:',alarmas())
+nuevo(); a=di('lee la nota del garaje',tope=60,n=3,ancho=200); nuevo(); b=di('como se llama mi perro',tope=60,n=3,ancho=200); print('   ¿VUELVE LA NOTA?','verde' in ' '.join(a or []),' ¿Y EL PERRO?','Bruno' in ' '.join(b or []))
+nuevo(); di('que recordatorios tengo',tope=60,n=4,ancho=200); foto('C-recordatorios')
+nuevo(); di('recuerdame en 3 minutos cerrar la ventana',tope=60,n=2,ancho=200); toca('Ahora no',calla=True); t1=time.time()
+busca_guias(); nuevo(); di('mi hijo se atraganta',tope=60,n=2,ancho=120); nuevo(); di('mi papa esta inconsciente',tope=60,n=2,ancho=120)
+ajustes('modelos'); print('modelos:',textos(desde=300,hasta=1800,ancho=80)[:12]); pestana('chat'); toca('Historial de chats y atajos',espera=2,calla=True); print('historial:',textos(desde=0,hasta=1900,ancho=60)[:16]); foto('D-historial'); atras()
+pestana('biblioteca'); print('biblioteca:',textos(desde=0,hasta=1800,ancho=80)[:16]); foto('E-biblioteca')
+for _ in range(80):
     A=avisos()
-    if any('horno' in a for a in A): print('SUENA a los',round(time.time()-t1),'s de pedirlo (420 s):',[a for a in A if 'horno' in a][:2]); break
+    if any('ventana' in a for a in A): print('SUENA a los',round(time.time()-t1),'s de pedirlo (180 s):',[a for a in A if 'ventana' in a][:2]); break
     time.sleep(3)
 else: print('NO SONÓ:',avisos())
-busca_guias(); nuevo(); di('mi hijo se atraganta',tope=60,n=2,ancho=120)
-ajustes('modelos'); print('modelos:',textos(desde=300,hasta=1800,ancho=80)[:12]); toca('Historial de chats y atajos',calla=True); pestana('chat'); toca('Historial de chats y atajos',espera=2,calla=True); print('historial:',textos(desde=0,hasta=1900,ancho=60)[:16]); foto('D-historial'); atras()
+nuevo(); di('que es la fotosintesis',tope=170,n=4,ancho=300)
 print('caídas:',caidas(),'| salidas:',re.findall(r'reason=(\d+ \([^)]*\)*)',sh('dumpsys','activity','exit-info','team.nido.app'))[:4])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1480 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin57c-044109')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin57d-050625')" 2>&1 | tail -3
