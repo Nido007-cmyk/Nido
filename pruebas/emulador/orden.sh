@@ -1,8 +1,8 @@
-# enapp-pt-182429
-[ "$GITHUB_SHA" = "e1e54361268f24f8fba190c4a8e02d295129f772" ] || { echo 'orden de otra tablet'; exit 0; }
+# u1-182511
+[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
-BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
+BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
 def sh(*a,t=90):
     try: return subprocess.run(['adb','shell',*a],capture_output=True,text=True,timeout=t).stdout
     except Exception as e: return ''
@@ -63,7 +63,7 @@ def escribe(s,c=None):
 def espera_respuesta(tope=170):
     t0=time.time(); quieto=0; antes=None; d=[]
     while time.time()-t0<tope:
-        d=dump(); gen=not d or any(x['t'].startswith(('Detener la gen','Pensando')) for x in d); f=[x['t'] for x in d]
+        d=dump(); gen=not d or any(x['t'].startswith(('Detener la gen','Pensando','Stop gen','Thinking','Parar a ger','Pensando')) for x in d); f=[x['t'] for x in d]
         quieto=quieto+1 if (not gen and f==antes) else 0; antes=f
         if quieto>=1: break
         time.sleep(.5)
@@ -73,7 +73,7 @@ def espera_respuesta(tope=170):
 def di(s,tope=170,muestra=True,ancho=420,n=8):
     if not caja(): pestana('chat')
     if not escribe(s): print('▶',s,'  SIN CAJA:',textos()[:5]); return []
-    if not toca('Enviar mensaje',espera=.6,calla=True) and not toca('Enviar como emergencia',espera=.6,calla=True): print('  sin botón de enviar'); return []
+    if not any(toca(q,espera=.6,calla=True) for q in('Enviar mensaje','Send message','Enviar mensagem','Enviar como emergencia','Send as emergency','Enviar como emergência')): print('  sin botón de enviar'); return []
     d,seg=espera_respuesta(tope)
     if dialogo(d):
         r=[x['t'].replace('\n',' / ') for x in d if x['t'].strip()]; r=r[-9:]
@@ -98,8 +98,9 @@ def para():
     if not d: pulsa(1123,1297 if teclado() else 1670,3)
 def nuevo():
     para(); pestana('chat')
-    if not toca('Nuevo chat',calla=True,espera=2): print('  (sin Nuevo chat)')
-    if busca('Cerrar'): toca('Cerrar',calla=True)
+    if not any(toca(q,calla=True,espera=2) for q in('Nuevo chat','New chat','Novo chat')): print('  (sin Nuevo chat)')
+    for q in('Cerrar','Close','Fechar'):
+        if toca(q,calla=True): break
 _n=[0]
 def foto(n=None):
     _n[0]+=1; n=n or f'{_n[0]:02d}'
@@ -164,71 +165,15 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Deja en marcha la medición dentro de la app (lengua en LG) y vuelve.
-LG='pt'
-open('/tmp/enapp.py','w').write(r'''
-import sys,os,json,re,time,subprocess,importlib.util
-sys.path.insert(0,'/tmp'); from lib import *
-LG=sys.argv[1]; N=int(sys.argv[2]) if len(sys.argv)>2 else 40; OUT=f'/tmp/enapp-{LG}.json'
-R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-CACHE='/data/data/team.nido.app/cache'
-sp=importlib.util.spec_from_file_location('b','/tmp/dicr/scripts/dictation-bench.py'); B=importlib.util.module_from_spec(sp); sp.loader.exec_module(B)
-W='/tmp/nido-dictation-bench'; P=B.people(LG,W)[:N]; K=B.to_nido(LG,W); K=[K[i+40*(i%3)] for i in range(N)]
-open('/tmp/dicta.sh','w').write("""#!/system/bin/sh
-# dicta.sh X Y : toca; con la grabación abierta, pone otro fichero con la voz en su misma ruta (la app sigue escribiendo en el viejo, ya sin nombre); toca otra vez
-C=/data/data/team.nido.app/cache
-rm -f $C/dictation-*.wav
-input tap $1 $2
-n=0; F=
-while [ $n -lt 100 ]; do F=$(ls $C/dictation-*.wav 2>/dev/null | head -1); [ -n "$F" ] && break; n=$((n+1)); sleep 0.05; done
-[ -n "$F" ] || { echo SIN; exit; }
-sleep 1; O=$(stat -c %u:%g $F); rm -f $F; cat /data/local/tmp/h.wav > $F; chown $O $F; chmod 600 $F; restorecon $F
-sleep 0.3; input tap $1 $2
-k=0; while [ -f $F ] && [ $k -lt 4700 ]; do sleep 0.2; k=$((k+1)); done
-[ -f $F ] && echo COLGADA $n $k || echo ya $n $((k*2))
-""")
-R('adb push /tmp/dicta.sh /data/local/tmp/dicta.sh; adb shell chmod 755 /data/local/tmp/dicta.sh')
-def boton_micro():
-    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz','Voice dictation')]
-    return centro(N[0]['b']) if N else None
-VACIO=('Pregunta','Ask','Pergunte')
-def limpia_caja():
-    for _ in range(4):
-        c=caja()
-        if not c or not c['t'] or c['t'].startswith(VACIO): return True
-        sh('input','tap',*map(str,centro(c['b']))); time.sleep(.5); sh('input','keycombination','113','29'); time.sleep(.2); sh('input','keyevent','67'); time.sleep(.3)
-        if teclado(): sh('input','keyevent','4'); time.sleep(.5)
-    return False
-rows=json.load(open(OUT)) if os.path.exists(OUT) else []
-# El micrófono de la tableta emulada da silencio, y NIDO no transcribe un micrófono mudo: que oiga un tono.
-R('adb shell setprop ro.boot.audio.tinyalsa.simulate_input 1')
-hechas={r['file'] for r in rows}; b=None; seguidas=0
-for _ in range(6):
-    if boton_micro(): break
-    time.sleep(3)
-for q in('Cerrar','Close','Fechar'):
-    if busca(q): toca(q,calla=True); time.sleep(1); break
-b=boton_micro(); print('micro',b,flush=True)
-for juego,L in (('personas',P),('frases a NIDO',K)):
-    for f,t in L:
-        k=os.path.basename(f)
-        if k in hechas: continue
-        R(f'ffmpeg -y -v error -i {f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h.wav; adb push /tmp/h.wav /data/local/tmp/h.wav')
-        limpia_caja(); b=boton_micro() or b
-        o=R(f"adb shell 'sh /data/local/tmp/dicta.sh {b[0]} {b[1]}'",1000).split(); time.sleep(1.2); c=caja(); x=(c or {}).get('t') or ''; x='' if x.startswith(VACIO) else x
-        if o[:1]!=['ya']:
-            seguidas+=1; print('!',k,o,flush=True)
-            if seguidas>3: print('paro',[z['t'][:50] for z in dump() if z['t']][:14]); break
-            continue
-        seguidas=0; h,s=B.words(x,LG),B.words(t,LG); r=dict(set=juego,file=k,said=t,app=x,errors=B.distance(s,h),words=len(s),seconds=int(o[2])/10); rows.append(r); json.dump(rows,open(OUT,'w'),ensure_ascii=False)
-        print(len(rows),juego,k,f"{r['errors']}/{r['words']}",f"{r['seconds']} s",x[:90],flush=True)
-for juego in('personas','frases a NIDO'):
-    v=[r for r in rows if r['set']==juego]; w=sum(r['words'] for r in v)
-    if w: print('TOTAL',LG,juego,len(v),f"{100*sum(r['errors'] for r in v)/w:.1f} % de {w}",flush=True)
-''')
-subprocess.run('pkill -f [e]napp.py; pkill -f ruido.wav; pkill paplay; rm -f /tmp/enapp-'+LG+'.json; adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(8); subprocess.Popen(f'nohup python3 -u /tmp/enapp.py {LG} > /tmp/enapp-{LG}.log 2>&1 &',shell=True,start_new_session=True)
-time.sleep(110); print(open(f'/tmp/enapp-{LG}.log').read()[-1500:])
+vuelve(); toca('Descartar',calla=True)
+pestana('ajustes'); arriba(3); c=caja(); print('buscador',c and c['t']); escribe('capturas'); time.sleep(1.2); sh('input','keyevent','111'); time.sleep(1); print(textos(desde=0,hasta=1900)[:14])
+for t in('Permitir capturas de pantalla',):
+    N=busca(t,parte=True); print([(x['t'][:60],x['cls'],x['c'],x['ck'],x['b']) for x in N][:4])
+    if N: pulsa(*centro(N[0]['b']),e=2.5)
+print('tras el primer toque:',textos(desde=0,hasta=1900)[:14])
+N=[x for x in dump() if x['cls'] in('Switch','CheckBox') or 'capturas' in x['t'].lower()]; print([(x['t'][:60],x['cls'],x['ck'],x['b']) for x in N])
+foto('a1')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('enapp-pt-182429')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('u1-182511')" 2>&1 | tail -3
