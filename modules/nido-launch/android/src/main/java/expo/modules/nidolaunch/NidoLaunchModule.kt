@@ -84,6 +84,23 @@ class NidoLaunchModule : Module() {
       p
     }
 
+    /**
+     * Cierra NIDO del todo y lo abre como recién tocado el icono, tras borrar
+     * todo o restaurar un respaldo: nada de lo de antes sigue en memoria. Si se
+     * pudo, este proceso acaba aquí; si no, devuelve false.
+     */
+    Function("restart") {
+      val launcher = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component
+      if (launcher == null) {
+        false
+      } else {
+        context.startActivity(Intent.makeRestartActivityTask(launcher).setPackage(context.packageName))
+        // exit y no killProcess: Android lo apunta como salida propia, no como caída.
+        Runtime.getRuntime().exit(0)
+        true
+      }
+    }
+
     /** Atajos del icono, con los textos ya traducidos por la app. */
     Function("setShortcuts") { items: List<Map<String, String>> ->
       try {

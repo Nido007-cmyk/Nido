@@ -467,6 +467,14 @@ async function resetAllAppDataInner(): Promise<void> {
   } catch {
     /* sin módulo: nada en memoria */
   }
+  // Las guías que trae la app se borraron con el resto. Si se sigue en este
+  // mismo proceso, hay que volver a ponerlas: con «ya están» en memoria, «cómo
+  // curo una quemadura» se quedaba sin su guía (tablet emulada, 2026-12-23).
+  try {
+    (await import("./packsInUse")).forgetPlacedPacks();
+  } catch {
+    /* sin módulo (tests): nada en memoria */
+  }
   // Carril F-REV: el registro del CrashGuard también vive en memoria
   // en el singleton del motor; sin este olvido, la siguiente carga lo
   // reescribiría al disco ya borrado con el conteo del mundo anterior.

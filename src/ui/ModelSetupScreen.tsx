@@ -39,6 +39,7 @@ import {
   subscribeDownloads,
 } from "../services/downloadManager";
 import { resetAllAppData, wipeInterrupted } from "../services/appReset";
+import { relaunchApp } from "../services/launchActions";
 import { CatalogItemCard, CatalogRowState } from "./CatalogItemCard";
 import { modelSpeedSummaries, type ModelSpeedSummary } from "../inference/telemetry";
 import { CorpusSettingsTab } from "./CorpusSettingsTab";
@@ -248,6 +249,23 @@ export function ModelSetupScreen(props: Props) {
       ),
     );
 
+  /** Restaurado: solo falta abrir NIDO de nuevo, y se hace desde el mismo aviso. */
+  const tellRestored = (note: string | null) =>
+    Alert.alert(
+      t("backup.restoreDoneTitle"),
+      note ? `${t("backup.restoreDoneBody")}\n\n${note}` : t("backup.restoreDoneBody"),
+      [
+        {
+          text: t("backup.restartNow"),
+          onPress: () =>
+            void relaunchApp().then((ok) => {
+              if (!ok) setToast(t("backup.restartByHand"));
+            }),
+        },
+      ],
+      { cancelable: false },
+    );
+
   const createBackupNow = async () => {
     const { createBackupFile } = await import("./backupShare");
     const { path, key, noLock } = await createBackupFile(t("backup.createButton"));
@@ -302,11 +320,7 @@ export function ModelSetupScreen(props: Props) {
       const { unlockForSecret } = await import("../security/biometricGate");
       await unlockForSecret(t("backup.restoreTitle"));
       const { knowledgeIncluded } = await restoreBackup(uri);
-      Alert.alert(
-        t("backup.restoreDoneTitle"),
-        knowledgeIncluded ? t("backup.restoreDoneBody") : `${t("backup.restoreDoneBody")}\n\n${t("backup.restoreWithoutDocuments")}`,
-        [{ text: t("backup.ok") }],
-      );
+      tellRestored(knowledgeIncluded ? null : t("backup.restoreWithoutDocuments"));
     } finally {
       // MS3: la copia del selector se borra al terminar, por cualquier salida.
       void discardPickedFiles([uri]);
@@ -368,11 +382,7 @@ export function ModelSetupScreen(props: Props) {
       const { knowledgeSkipped } = await restoreBackupWithKey(uri, restoreKeyText);
       setRestoreKeyVisible(false);
       setRestoreKeyText("");
-      Alert.alert(
-        t("backup.restoreDoneTitle"),
-        knowledgeSkipped ? `${t("backup.restoreDoneBody")}\n\n${t("backup.restoreKnowledgeSkipped")}` : t("backup.restoreDoneBody"),
-        [{ text: t("backup.ok") }],
-      );
+      tellRestored(knowledgeSkipped ? t("backup.restoreKnowledgeSkipped") : null);
     } catch (e) {
       console.warn("[backup] restaurar con clave:", e instanceof Error ? e.message : String(e));
       Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.restoreFailed"));

@@ -57,7 +57,7 @@ const REQUIRED_KEYS = [
   "backup.restoreFailed",
   "backup.pickerFailed",
   "backup.cancel",
-  "backup.ok",
+  "backup.restartNow",
   "backup.sectionDesc",
   "backup.screenTitle",
   "backup.screenDesc",

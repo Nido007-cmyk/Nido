@@ -30,8 +30,8 @@ let queue: Promise<void> = Promise.resolve();
 /** El buscador para el que ya están puestas todas en esta sesión. */
 let placedFor: string | null = null;
 
-/** Solo para pruebas: como recién arrancada. */
-export function __forgetPlacedForTests(): void {
+/** Las guías ya no están puestas: se borró todo, o empieza una prueba. */
+export function forgetPlacedPacks(): void {
   placedFor = null;
 }
 
