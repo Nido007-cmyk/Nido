@@ -1,5 +1,5 @@
-# crash1-191934
-[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
+# cuenta-200144
+[ "$GITHUB_SHA" = "a5627fdaaf4d8fedb1df1773c423594e7069d9d5" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,11 +166,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(X("adb logcat -d -b crash | grep -v '^$' | cut -c1-190 | head -60"))
-print('--- camara'); print(X("adb shell cmd package query-activities --brief -a android.media.action.STILL_IMAGE_CAMERA")[-400:])
-X("adb logcat -b crash -c"); print(X("adb shell am start -W -a android.media.action.STILL_IMAGE_CAMERA")[-400:]); time.sleep(7); print('delante:',app()); foto('camara'); print(X("adb logcat -d -b crash | cut -c1-190 | head -20")); vuelve()
+print(subprocess.run("tail -n 3 /tmp/enapp-*.log; ls /tmp/enapp-*.json; date",shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('crash1-191934')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cuenta-200144')" 2>&1 | tail -3
