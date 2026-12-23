@@ -631,6 +631,7 @@
     "researchOn": "Deep research on",
     "researchOff": "Deep research off",
     "openFullGuide": "Open the full guide",
+    "seeOnMap": "See on the map",
     "home": {
       "title": "How can I help today?",
       "guideLead": "First time?",
@@ -1772,6 +1773,10 @@
         "label": "Prepare a call",
         "description": "Opens the dialer with the number ready. You place the call."
       },
+      "phone_controls": {
+        "label": "Control the phone",
+        "description": "Opens an installed app, the camera, the clock's alarms or a settings screen, sets an alarm in the clock, and handles the flashlight, the volume and the music, when you say so in plain words. The model can't do it on its own. With this off, NIDO still tells you the battery, the free space and the phone's model."
+      },
       "send_sms": {
         "label": "Prepare a text message",
         "description": "Opens messages with the recipient and the text ready. You send it."
@@ -2877,10 +2882,10 @@
     },
     "gps": {
       "satellites": "{{used}} of {{visible}} satellites",
-      "accuracy": "Accuracy: {{meters}} m",
-      "altitudeMsl": "Altitude: {{meters}} m above sea level",
-      "altitudeEllipsoid": "GPS height: {{meters}} m (above the ellipsoid, not above sea level)",
-      "speed": "Speed: {{kmh}} km/h"
+      "accuracy": "Accuracy: {{length}}",
+      "altitudeMsl": "Altitude: {{length}} above sea level",
+      "altitudeEllipsoid": "GPS height: {{length}} (above the ellipsoid, not above sea level)",
+      "speed": "Speed: {{speed}}"
     },
     "compass": {
       "title": "Compass",
@@ -3078,6 +3083,9 @@
       "voiceIn": "In {{distance}}, {{text}}",
       "meters": "{{n}} meters",
       "km": "{{n}} kilometers",
+      "feet": "{{n}} feet",
+      "mile": "one mile",
+      "miles": "{{n}} miles",
       "step": {
         "depart": "Head to the destination",
         "departNamed": "Head along {{street}}",
@@ -3125,7 +3133,7 @@
       "wait": "Your position is out of date. As soon as the GPS places you again you can send it.",
       "meet": "Let's meet here: {{name}}",
       "meetPin": "Let's meet here",
-      "here": "I am here, give or take {{meters}} m ({{when}})",
+      "here": "I am here, give or take {{length}} ({{when}})",
       "sent": "Sent to {{name}}.",
       "queued": "Saved. {{name}} will get it when their NIDO is in range.",
       "none": "You have no contacts yet. Pair with someone in the NIDO tab and you can send them points on the map.",

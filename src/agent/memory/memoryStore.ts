@@ -933,6 +933,13 @@ export async function getNote(id: string): Promise<AgentNote | null> {
   return row ? collapseTitleBody(row) : null;
 }
 
+/** Cambia el texto de una nota sin tocar su título ni su fecha de creación (las listas). */
+export async function updateNoteBody(id: string, body: string): Promise<void> {
+  await writeOwnTransaction(async (db) => {
+    await db.runAsync("UPDATE agent_notes SET body = ?, updated_at = ? WHERE id = ?;", [body, new Date().toISOString(), id]);
+  });
+}
+
 /** Elimina una nota por id. */
 export async function deleteNote(id: string): Promise<void> {
   await writeOwnTransaction(async (db) => {
@@ -1068,6 +1075,33 @@ export async function completeReminder(id: string, now: Date = new Date()): Prom
     }
     await db.runAsync("UPDATE agent_reminders SET done = 1 WHERE id = ?;", [id]);
   });
+}
+
+/**
+ * Cambia la hora de un recordatorio (o lo vuelve a abrir si ya había
+ * sonado). El que se repite sigue repitiéndose, desde la hora nueva.
+ */
+export async function moveReminder(id: string, dueAt: string): Promise<void> {
+  const at = new Date(dueAt);
+  if (Number.isNaN(at.getTime())) throw new Error("NIDO: invalid reminder date");
+  await writeOwnTransaction(async (db) => {
+    await db.runAsync("UPDATE agent_reminders SET due_at = ?, done = 0 WHERE id = ?;", [dueAt, id]);
+    await db.runAsync("UPDATE agent_reminder_clock SET minute_of_day = ? WHERE reminder_id = ?;", [at.getHours() * 60 + at.getMinutes(), id]);
+  });
+}
+
+/** Cuánto tiempo después de sonar se entiende «pospón el recordatorio» como ese. */
+const RUNG_RECENTLY_MS = 6 * 3_600_000;
+
+/** El último recordatorio de una vez que sonó hace poco, o null. */
+export async function lastRungReminder(now: Date = new Date()): Promise<AgentReminder | null> {
+  const db = await getMemoryDb();
+  return (
+    (await db.getFirstAsync<AgentReminder>(
+      `SELECT ${REMINDER_COLS} FROM ${REMINDER_FROM} WHERE r.done = 1 AND r.due_at IS NOT NULL AND r.due_at <= ? AND r.due_at >= ? ORDER BY r.due_at DESC LIMIT 1;`,
+      [now.toISOString(), new Date(now.getTime() - RUNG_RECENTLY_MS).toISOString()]
+    )) ?? null
+  );
 }
 
 /** Elimina un recordatorio por id. */

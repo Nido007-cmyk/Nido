@@ -84,6 +84,7 @@ async function importTranspiled(url, tag, extraDeps = []) {
 // specifiers resolve inside the temp dir. Type-only imports are elided
 // by transpileModule and need nothing.
 const MANIFEST_DEPS = [
+  { url: new URL("src/utils/phoneFormat.ts", ROOT), tag: "phoneFormat" },
   { url: new URL("src/utils/safeFormat.ts", ROOT), tag: "safeFormat" },
   {
     url: new URL("src/models/downloadErrors.ts", ROOT),

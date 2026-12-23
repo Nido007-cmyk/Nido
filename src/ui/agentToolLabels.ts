@@ -9,8 +9,17 @@
 // descripción que lee el modelo, escrita solo en español, también a quien
 // usa la app en inglés o portugués. Aquí se resuelve el nombre y la
 // descripción para personas; agentToolLabels.test.ts exige las tres
-// lenguas para cada herramienta de LOCAL_TOOLS.
+// lenguas para cada una de AGENT_SWITCHES.
+import { PHONE_TOOL } from "../agent/instant/phone";
+import { LOCAL_TOOLS } from "../agent/tools/manifest";
+
 type T = (key: string, options: { defaultValue: string }) => string;
+
+/**
+ * Lo que la persona puede apagar: las herramientas del modelo y, antes, mandar
+ * en el teléfono, que solo hacen las reglas fijas (el modelo no la conoce).
+ */
+export const AGENT_SWITCHES: readonly string[] = [PHONE_TOOL, ...LOCAL_TOOLS.map((t) => t.name)];
 
 /** Nombre legible de una herramienta; el interno solo si ya no existe. */
 export function agentToolLabel(t: T, name: string): string {

@@ -206,9 +206,14 @@ export function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: n
 /**
  * Una barra de escala «redonda»: el mayor valor 1, 2 o 5 × 10^n metros
  * que cabe en `maxPx` píxeles. Devuelve metros y su ancho en píxeles.
+ * Con `unitM`, la cuenta redonda es en esa unidad (un pie, una milla).
  */
-export function niceScale(metersPerPx: number, maxPx: number): { meters: number; px: number } {
+export function niceScale(metersPerPx: number, maxPx: number, unitM = 1): { meters: number; px: number } {
   if (!(metersPerPx > 0) || !(maxPx > 0)) return { meters: 0, px: 0 };
+  if (unitM !== 1) {
+    const r = niceScale(metersPerPx / unitM, maxPx);
+    return { meters: r.meters * unitM, px: r.px };
+  }
   const maxM = metersPerPx * maxPx;
   const pow = Math.pow(10, Math.floor(Math.log10(maxM)));
   const steps = [5, 2, 1];

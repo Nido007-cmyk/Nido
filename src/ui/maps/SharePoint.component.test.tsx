@@ -79,7 +79,7 @@ describe("SharePoint", () => {
     expect(meetingPointIn(mockSend.mock.calls[0][1])).toMatchObject({
       lat: 32.1,
       name: "",
-      note: 'mapScreen.share.here:{"meters":8,"when":"21/12/2026 21:52"}',
+      note: 'mapScreen.share.here:{"length":"8 m","when":"21/12/2026 21:52"}',
     });
     jest.restoreAllMocks();
   });

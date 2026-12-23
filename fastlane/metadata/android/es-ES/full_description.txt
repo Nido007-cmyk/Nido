@@ -3,7 +3,7 @@ NIDO es un asistente de IA privado que funciona entero en tu teléfono Android. 
 QUÉ HACE NIDO
 • Chat sin conexión con un modelo de lenguaje que corre en el propio teléfono.
 • Memoria cifrada para datos, notas y recordatorios (SQLCipher, con la llave en el Android Keystore).
-• Acciones con tu permiso: recordatorios, cuentas atrás, notas, eventos de calendario, conversiones y cálculos. Todo lo que tiene efecto fuera de la app pide confirmación.
+• Acciones con tu permiso: recordatorios, cuentas atrás, notas, eventos de calendario, conversiones y cálculos. NIDO pregunta antes de mandar, guardar o borrar algo fuera de la app.
 • Respuestas a partir de tus archivos (.txt, .md, .csv, .json, .pdf), incluidas fotos y PDF escaneados, cuyo texto se reconoce en el aparato.
 • Conocimiento sin conexión: una base integrada, un paquete opcional de Wikipedia (unos 50.000 artículos) y nueve paquetes de guías escritas por NIDO, de primeros auxilios a desastres, con números de emergencia de 69 países comprobados en fuentes oficiales.
 • Pestaña de Emergencia con los números de tu país, cada uno con su fuente oficial y su fecha de comprobación. «Llamar» abre el marcador con el número escrito; tú pulsas llamar.

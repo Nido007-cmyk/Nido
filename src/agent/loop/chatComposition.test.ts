@@ -986,7 +986,7 @@ describe("composición — ADV2-10: el espejo aprende la cobertura total de la s
     const t = await send("¿Dónde está la clave del wifi?", "es", engine);
     expect(t.route).toBe("agent");
     expect(t.netted).toBeFalsy();
-    expect(t.response).toBe("Según lo que me contaste: «La clave del wifi está apuntada en un papel: 4829».");
+    expect(t.response).toBe("La clave del wifi está apuntada en un papel: 4829.");
     expect(engine.calls).toHaveLength(0);
   });
 

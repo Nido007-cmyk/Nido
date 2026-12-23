@@ -854,13 +854,29 @@ function withDstNote(action: ReminderAction | null): ReminderAction | null {
  * una hora con minutos; se leía «14» y el aviso sonaba media hora antes.
  */
 export function normalizeReminderForms(text: string): string {
-  return text
+  // «me lembre as 11», sin el acento grave, como se escribe en el teléfono.
+  // Solo si detrás no viene lo que se cuenta: «comprar as 5 maçãs» no es una hora.
+  const graved = /lembr|alarme|acord|avis[ae]/i.test(text)
+    ? text.replace(/(?<!\p{L})as\s+(?=\d{1,2}(?:\s?h(?:\s?\d{2})?|:\d{2}|\s+horas?)?\s*(?:$|[.,!?]|d[ae]\s+(?:manh|tarde|noite|madrugada)|(?:de\s+)?\p{L}+(?:ar|er|ir)(?!\p{L})))/giu, "às ")
+    : text;
+  return graved
     .replace(/(?<![\p{L}\d])(\d{1,2})\s?h\s?(\d{2})(?!\d)/giu, "$1:$2")
-    .replace(/^\s*(?:una\s+)?alarma\s+(?=(?:a|para)\s+las?\s)/iu, "ponme una alarma ")
-    .replace(/^\s*(?:an?\s+)?alarm\s+(?=(?:at|for)\s)/iu, "set an alarm ")
-    .replace(/^\s*(?:um\s+)?alarme\s+(?=(?:[àa]s?|para)\s)/iu, "coloca um alarme ")
+    // También con el verbo y sin el «una». Con el día detrás del «para» («una alarma
+    // para mañana a las 7», «para el viernes a las 6») no se entendía y contestaba el modelo.
+    .replace(/^\s*(?:(?:pon(?:me)?|programa(?:me)?|activa(?:me)?|crea(?:me)?|quiero|necesito)\s+)?(?:una\s+)?alarma\s+(?=(?:a|para)\s+las?\s)/iu, "pon una alarma ")
+    .replace(/^\s*(?:(?:pon(?:me)?|programa(?:me)?|activa(?:me)?|crea(?:me)?|quiero|necesito)\s+)?(?:una\s+)?alarma\s+para\s+(?=(?:ma[ñn]ana|hoy|pasado\s+ma[ñn]ana|el|este|esta)\s)/iu, "ponme una alarma ")
+    .replace(/^\s*(?:(?:pon(?:me)?|programa(?:me)?|activa(?:me)?|crea(?:me)?|quiero|necesito)\s+)?alarma\s+(?=(?:ma[ñn]ana|hoy|pasado\s+ma[ñn]ana|el|este|esta)\s)/iu, "ponme una alarma ")
+    .replace(/^\s*(?:(?:set|create|add)\s+)?(?:an?\s+)?alarm\s+(?=(?:at|for)\s)/iu, "set an alarm ")
+    .replace(/^\s*(?:(?:colo(?:ca|que)|p[õo]e|ponha|programe|cri[ae])\s+)?(?:um\s+)?alarme\s+(?=(?:[àa]s?|para)\s)/iu, "coloca um alarme ")
     .replace(/(?<!\p{L})acu[ée]rdame(?=\s+(?:de\s+)?\p{L})/iu, "recuérdame")
     .replace(/(?<!\p{L})n[ãa]o\s+me\s+deix[ea]\s+esquecer(?=\s+(?:de|que)\s)/iu, "me lembre")
+    // «a medio día» (así lo escribe media gente) es el mediodía.
+    .replace(/(?<!\p{L})(a|al)\s+medio\s+d[ií]a(?!\p{L})/iu, "$1 mediodía")
+    // «mañana temprano», «early tomorrow», «amanhã cedo»: a las 8. Sin esto
+    // la palabra se quedaba en el texto del aviso y la hora era la de las 9.
+    .replace(/(?<!\p{L})(ma[ñn]ana|hoy|(?:el\s+)?(?:lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo))\s+(?:bien\s+|muy\s+)?(?:temprano|a\s+primera\s+hora)(?!\p{L})/iu, "$1 a las 8 de la mañana")
+    .replace(/(?<!\p{L})(?:early\s+tomorrow(?:\s+morning)?|tomorrow\s+(?:morning\s+)?early|first\s+thing\s+tomorrow)(?!\p{L})/iu, "tomorrow at 8 am")
+    .replace(/(?<!\p{L})(amanh[ãa])\s+(?:bem\s+|muito\s+)?(?:cedo|cedinho)(?!\p{L})/iu, "$1 às 8 da manhã")
     .replace(
       /^\s*(?:tengo\s+que|hay\s+que|debo)\s+(.{3,160}?)\s*[,;.]\s*(?:y\s+)?recu[ée]rdamelo(?:\s+(.{1,60}))?\s*$/iu,
       (_m, task: string, when?: string) => `recuérdame ${task}${when ? ` ${when}` : ""}`,
@@ -1224,6 +1240,8 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
     if (dueAt) lastMissingText = dueAt;
     return null;
   }
+  // «ponme una alarma para tomar la pastilla a las 9»: el aviso es «tomar la pastilla».
+  text = text.replace(/^alarma\s+para\s+(?!(?:las?|los|el)$)(?=\p{L}{2,})/iu, "");
   // «ponme una alarma a las 7»: el título que queda es la palabra sola.
   if (/^(?:alarma|alarm|alarme)$/i.test(text)) text = text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
   if (recurrenceRequested) {
@@ -1604,7 +1622,10 @@ const TIMER_FORMS: Array<{ re: RegExp }> = [
   // PT: «coloca um temporizador de 10 minutos (para a massa)»
   // 0.1.133 (hallazgo 7): «em» entra junto a «de» y «para»
   // («coloca o temporizador em 3 minutos» daba null).
-  { re: /^(?:coloca|inicia|come[çc]a|ativa|p[õo]e|ponha|bota|bote|marca|marque)\s+(?:(?:um|o)\s+)?(?:temporizador|cron[ôo]metro|timer)\s+(?:(?:de|para|em|por)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
+  { re: /^(?:coloca|coloque|inicia|inicie|come[çc]a|comece|ativa|ative|liga|ligue|cria|crie|faz|fa[çc]a|defina|programe|ajuste|p[õo]e|ponha|bota|bote|marca|marque)\s+(?:(?:um|o)\s+)?(?:temporizador|cron[ôo]metro|timer)\s+(?:(?:de|para|em|por)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
+  // «avísame en 5 minutos»: no dice de qué, así que es una cuenta atrás.
+  // Antes el aviso se llamaba «avísame en 5 minutos».
+  { re: /^(?:av[íi]same|notif[íi]came|al[ée]rtame|notify\s+me|alert\s+me|let\s+me\s+know|me\s+avis[ae]|avisa-me)\s+(?:en|in|em|dentro\s+de|daqui\s+a)\s+(.+)$/i },
   // 0.1.42 (barrido): «cuenta 3 minutos», «cronometra 5 minutos».
   { re: /^(?:cuenta(?:\s+(?:atr[aá]s|regresiva)(?:\s+de)?)?|cronometra|count(?:\s+down)?(?:\s+from)?|conta(?:gem\s+regressiva(?:\s+de)?)?)\s+(\d+\s*(?:segundos?|seconds?|minutos?|minutes?|min|horas?|hours?))(?:\s+(?:para|de|for)\s+(.+))?$/i },
   { re: /^(?:temporizador|cron[ôo]metro)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
