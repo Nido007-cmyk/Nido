@@ -38,7 +38,8 @@ describe("V-6: el trabajo largo de Kokoro no corre en la cola del módulo", () =
 
   it("load, speak y unload corren por el hilo de trabajo", () => {
     expect(bodyOf("AsyncFunction(\"load\")", 200)).toContain("onWorker(promise, \"KOKORO_LOAD_FAILED\"");
-    expect(bodyOf("AsyncFunction(\"speak\")", 200)).toContain("onWorker(promise, \"KOKORO_SPEAK_FAILED\"");
+    // VN-19: speak anota antes el número de paradas (una línea), por eso la ventana es mayor.
+    expect(bodyOf("AsyncFunction(\"speak\")", 300)).toContain("onWorker(promise, \"KOKORO_SPEAK_FAILED\"");
     expect(bodyOf("AsyncFunction(\"unload\")", 200)).toContain("onWorker(promise, \"KOKORO_UNLOAD_FAILED\"");
   });
 
@@ -56,5 +57,22 @@ describe("V-6: el trabajo largo de Kokoro no corre en la cola del módulo", () =
     const asyncBodies = withoutWorker.slice(withoutWorker.indexOf("override fun definition"));
     const destroyAt = asyncBodies.indexOf("OnDestroy");
     expect(asyncBodies.slice(0, destroyAt)).not.toContain("awaitSynth()");
+  });
+});
+
+describe("VN-19 (auditoría del 23 dic): «parar» mientras speak aún prepara sí para", () => {
+  it("stop sube el número de paradas y speak lo anota al llegar, en la cola de Expo", () => {
+    const stop = bodyOf("AsyncFunction(\"stop\")", 200);
+    expect(stop).toContain("stopEpoch++");
+    const speak = bodyOf("AsyncFunction(\"speak\")", 300);
+    // Se anota ANTES de pasar al hilo propio: así respeta el orden de las llamadas.
+    expect(speak.indexOf("val epoch = synchronized(lock) { stopEpoch }")).toBeGreaterThan(-1);
+    expect(speak.indexOf("val epoch")).toBeLessThan(speak.indexOf("onWorker("));
+  });
+
+  it("speak no arranca la lectura si hubo un stop entre medias", () => {
+    const speak = bodyOf("AsyncFunction(\"speak\")", 1600);
+    expect(speak).toMatch(/if \(stopEpoch != epoch\) false else \{\s*job = next/);
+    expect(speak).toContain("if (go) next.start()");
   });
 });
