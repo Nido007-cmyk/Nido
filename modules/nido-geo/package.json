@@ -1,0 +1,7 @@
+{
+  "name": "nido-geo",
+  "version": "0.1.0",
+  "description": "Local Expo module: on-device GPS position (GPS provider only, no network location, no Google Play services) and compass heading (rotation vector sensor) for NIDO's offline map. Nothing it reads leaves the phone.",
+  "main": "index.ts",
+  "license": "MIT"
+}

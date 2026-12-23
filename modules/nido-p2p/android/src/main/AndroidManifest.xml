@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MIT License
+  Copyright (c) 2026 NIDO contributors
+  See LICENSE file for details. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Los permisos en tiempo de ejecución se piden desde el módulo;
+       las declaraciones en app.json los fusionan al manifiesto final. -->
+
+  <!-- Foreground service para el servidor P2P: mantiene el proceso vivo
+       (exento del freezer de Android) mientras el servidor Bluetooth está
+       activo. Sin esto, accept() deja de responder ~30s después del
+       background aunque el kernel siga aceptando conexiones. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <!-- POST_NOTIFICATIONS es necesario en Android 13+ para mostrar la
+       notificación persistente del foreground service. Se pide en tiempo
+       de ejecución junto con los permisos Bluetooth. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- WAKE_LOCK para el wake lock parcial que protege el handshake de Doze. -->
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <!-- 0.1.15: pedir quedar fuera del ahorro de batería (diálogo del sistema
+       que el usuario acepta o no). Sin esto Android congela NIDO en segundo
+       plano al rato y el enlace P2P se corta. Es un permiso normal. -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+  <!-- Respaldo por Wi-Fi local (NidoLanManager): sockets TCP y mDNS/NSD
+       SOLO en la red local (la app rechaza IPs que no sean privadas o
+       link-local). Todos son permisos normales: no hay diálogo en tiempo de
+       ejecución. CHANGE_WIFI_MULTICAST_STATE además habilita el foreground
+       service connectedDevice en Android 14+ cuando Bluetooth está apagado. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
+  <application>
+    <service
+      android:name="expo.modules.nidop2p.NidoP2PService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice" />
+  </application>
+</manifest>

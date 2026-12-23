@@ -1,0 +1,1478 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * Model + corpus catalog. Every asset the app can use is declared here with
+ * an expected sha256 so ModelManager can verify integrity and the total
+ * footprint can be audited against the 50GB storage cap.
+ *
+ * `required: true` entries are the default LLM + embedding model. They are
+ * NOT bundled inside the app build (that keeps the installable app small
+ * and fast to build/ship — the config plugin that once baked them in,
+ * plugins/withBundledModels.js, was retired in 0.1.99 because it copied
+ * the weights without verifying them at copy time). Instead, on first launch the app shows a mandatory setup
+ * screen (src/ui/ModelSetupScreen.tsx in "required" mode) that downloads
+ * them — the ONLY time the app needs network access. Once downloaded, the
+ * app works fully offline from then on, matching the bounty's "work
+ * completely offline once installed" requirement (installed = app +
+ * one-time model setup complete).
+ *
+ * `required: false` entries are optional extras a user can fetch later from
+ * the same Models/Settings screen in its normal (non-blocking) mode — either
+ * an alternate LLM, or a corpus pack (see TIERS below).
+ */
+
+import type { ModelCapabilities } from "../routing/types";
+import { DownloadFailure } from "./downloadErrors";
+
+/**
+ * 0.1.125 (etapa 3, dictado): "speech" es el modelo de voz a texto
+ * (whisper.cpp, src/voice/whisperDictation.ts). No entra en el chat ni en
+ * la búsqueda: solo lo usa el dictado.
+ *
+ * Voz Kokoro (lectura en voz alta en el teléfono): "tts" es el modelo de
+ * texto a voz y "voice" cada voz (una por idioma, id kokoro-voice-<idioma>).
+ * Tampoco entran en el chat: solo los usa la lectura (src/voice/kokoro).
+ */
+/**
+ * Mapas sin red: "map" es un pack de mapa (MBTiles con teselas raster de
+ * OpenStreetMap, formato "mbtiles-raster", src/maps/). No entra en el chat
+ * ni en la búsqueda: solo lo abre la pantalla del mapa.
+ */
+export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map";
+export type SetupTier = "standard" | "encyclopedia";
+
+/**
+ * VEL-5 (0.1.110, acto 3): la cuantización GGUF de una entrada,
+ * declarada como DATO del catálogo (no parseada del nombre de
+ * fichero en tiempo de ejecución, que es la forma de PocketPal para
+ * ficheros ajenos; este catálogo es cerrado y firmado y sabe lo que
+ * sirve). La consume la opción de NPU: el HTP de Hexagon solo
+ * descarga de verdad los formatos de HTP_ACCELERATED_QUANTS (la
+ * lista del upstream que PREP-VELOCIDAD §5 cobró), así que una
+ * entrada Q4_K_M no se acelera aunque la opción esté encendida — y
+ * la letra de Ajustes lo dice antes, no después. Un test de
+ * integridad cruza esta declaración contra el token de cuantización
+ * del propio fichero fijado, para que el dato no pueda pudrirse en
+ * silencio.
+ */
+export type ModelQuant = "Q4_K_M" | "Q5_K_M" | "Q4_0" | "Q8_0";
+
+/** Los formatos que el backend Hexagon (HTP) descarga de verdad. */
+export const HTP_ACCELERATED_QUANTS: readonly ModelQuant[] = ["Q4_0", "Q8_0"];
+
+/** ¿El HTP acelera de verdad una entrada con esta cuantización? */
+export function htpAcceleratesQuant(quant: ModelQuant | undefined): boolean {
+  return quant !== undefined && HTP_ACCELERATED_QUANTS.includes(quant);
+}
+
+/**
+ * 0.1.111 (auditoría de la 0.1.110, §7b.4): la misma condición para
+ * la GPU. PocketPal documentó que en OpenCL solo Q4_0 y Q6_K
+ * aceleran, y que con otros formatos la ejecución cae a CPU EN
+ * SILENCIO: la carga diría «GPU» y correría en CPU. La puerta de
+ * GPU de VEL-5 no condicionaba por formato (la del NPU sí, desde el
+ * acto 3), así que una entrada Q4_K_M se intentaba en GPU sin
+ * saber si el backend la descarga de verdad. Q6_K no es hoy un
+ * formato del catálogo (ModelQuant no lo declara): si una entrada
+ * Q6_K llega algún día, el tipo y esta lista crecen juntos, y el
+ * test de integridad del dato `quant` guarda la declaración.
+ */
+export const OPENCL_ACCELERATED_QUANTS: readonly ModelQuant[] = ["Q4_0"];
+
+/** ¿El backend OpenCL acelera de verdad una entrada con esta cuantización? */
+export function openClAcceleratesQuant(quant: ModelQuant | undefined): boolean {
+  return quant !== undefined && OPENCL_ACCELERATED_QUANTS.includes(quant);
+}
+
+export interface CatalogModel {
+  id: string;
+  kind: AssetKind;
+  label: string;
+  /** Relative path under FileSystem.documentDirectory once installed */
+  filename: string;
+  sizeBytes: number;
+  sha256: string;
+  sourceUrl: string;
+  /**
+   * NIDO: pinned upstream revision (commit hash) for the file behind
+   * sourceUrl. Applies ONLY to branch-pointer source contracts — a
+   * `/resolve/main/` (Hugging Face) or `/main/` (raw.githubusercontent.com)
+   * URL can serve different bytes tomorrow, so when set, ModelManager
+   * downloads from `pinnedSourceUrl()` instead. NOT applicable to
+   * `github-release-asset` contracts: those are immutable publish artifacts
+   * and the field is ignored for them (see SourceContract).
+   */
+  revision?: string;
+  license: string;
+  description: string;
+  /** Must be downloaded before the app can be used; the default model for its kind. */
+  required: boolean;
+  /**
+   * Ships inside the app build itself. The GGUF path that used this flag
+   * (plugins/withBundledModels.js) was retired in 0.1.99; today only the
+   * corpus packs ship bundled, via plugins/withBundledPacks.js.
+   */
+  bundled?: boolean;
+  /**
+   * Retired from new picks: the entry stays in the catalog (its file,
+   * pin and signature are untouched) but the model lists only show it
+   * to a phone that already has it downloaded — see isListedModel.
+   * The way to deprecate a model without stranding its installs.
+   * Nothing `required`, and nothing the setup offers, may be hidden;
+   * a guard test pins that.
+   */
+  hidden?: boolean;
+  /**
+   * Which adaptive-routing roles this model is hand-curated as suitable
+   * for (see src/routing/types.ts's ModelCapabilities doc comment — a
+   * maintainer's judgment call based on parameter count/class, not a
+   * benchmark result). Absent/undefined for entries added before this field
+   * existed — routing resolution must treat "no capabilities" as "not yet
+   * assessed", never assume a role.
+   */
+  capabilities?: ModelCapabilities;
+  /**
+   * Transformer architecture profile for the RAM pre-flight
+   * (src/inference/ramBudget.ts): layer count, GQA KV-head count and head
+   * dimension drive the KV-cache term. Verified against the model's
+   * config.json. When absent, the pre-flight falls back to the bundled
+   * default's profile — fine for the catalog's historical entries, but every
+   * model that can become the active default MUST declare it.
+   */
+  arch?: { nLayer: number; nKvHeads: number; headDim: number };
+  /**
+   * VEL-5 (0.1.110, acto 3): la cuantización GGUF declarada de la
+   * entrada (ver ModelQuant). La declaran las entradas que son un
+   * modelo GGUF (llm y embedding); los paquetes de corpus no la
+   * llevan. Sin declaración, la opción de NPU no intenta acelerar la
+   * entrada: lo no declarado no se promete.
+   */
+  quant?: ModelQuant;
+  /**
+   * Recommended llama.cpp context length for this model. The engine uses it
+   * when the caller doesn't pass an explicit nCtx (see LlamaEngine.load).
+   * Smaller models ship with a smaller default: context is the second
+   * biggest RAM term after the weights, and short on-device chat doesn't
+   * need 4k.
+   */
+  defaultNCtx?: number;
+  /**
+   * For kind "corpus": "json" (default) is a list of documents indexed on the
+   * phone after download; "sqlite-pack" is a knowledge pack built on a computer
+   * (scripts/build-knowledge-pack.mjs) with its own search index and
+   * embeddings, opened directly (src/rag/packs.ts).
+   */
+  /**
+   * 0.1.126 (fotos): solo en las entradas de tipo "projector": el id del
+   * modelo al que da vista (su mmproj). Dentro de la firma (SIGNED_FIELDS).
+   */
+  projectorFor?: string;
+  /**
+   * Mapas sin red: solo en las entradas de tipo "map", la zona que cubre el
+   * pack (oeste, sur, este, norte, en grados) para decir antes de bajarlo si
+   * cubre a la persona. Dentro de la firma (SIGNED_FIELDS). La zona que
+   * manda al abrirlo es la de los metadatos del propio pack.
+   */
+  mapBounds?: readonly [number, number, number, number];
+  /**
+   * Mapas sin red: para kind "map", "mbtiles-raster" es un pack de mapa
+   * construido en un ordenador (scripts/build-map-pack.py) y abierto tal cual
+   * por src/maps/mbtiles.ts tras comprobar su SHA-256.
+   */
+  format?: "json" | "sqlite-pack" | "mbtiles-raster";
+}
+
+export const STORAGE_BUDGET_BYTES = 50 * 1024 * 1024 * 1024; // 50GB
+export const RAM_BUDGET_BYTES = 12 * 1024 * 1024 * 1024; // 12GB
+
+/**
+ * NIDO: the URL actually fetched for an asset. If the entry pins a
+ * revision, the `/resolve/main/` branch pointer (Hugging Face) or the
+ * `/main/` branch pointer (raw.githubusercontent.com) is replaced with the
+ * pinned commit so downloads are reproducible and match the sha256.
+ */
+export function pinnedSourceUrl(asset: CatalogModel): string {
+  if (!asset.revision) return asset.sourceUrl;
+  return asset.sourceUrl
+    .replace("/resolve/main/", `/resolve/${asset.revision}/`)
+    .replace(
+      /^(https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/)main\//,
+      `$1${asset.revision}/`
+    );
+}
+
+/**
+ * Source contracts (R1, 2026-09-28). The C/F2 immutable-source guard must
+ * not treat every catalog entry identically: a Hugging Face model served
+ * through a mutable branch pointer and a GitHub release asset are not the
+ * same source contract.
+ *
+ * - "hf-branch": `huggingface.co/…/resolve/main/…` — a MUTABLE branch
+ *   pointer. Immutable only when the catalog entry pins a `revision`
+ *   commit; the downloader fetches `/resolve/<revision>/` instead.
+ * - "hf-commit": `huggingface.co/…/resolve/<40-hex commit>/…` — already
+ *   immutable in the URL itself (auditoría 0.1.146, E-B2: the catalog now
+ *   writes its Hugging Face URLs this way). Accepted only when the entry's
+ *   signed `revision` is exactly that commit, so the URL and the revision
+ *   can never disagree.
+ * - "github-raw-branch": `raw.githubusercontent.com/<org>/<repo>/main/…` —
+ *   a MUTABLE branch pointer. Same pinning requirement as "hf-branch".
+ * - "github-release-asset":
+ *   `github.com/<org>/<repo>/releases/download/<tag>/<file>` — a PUBLISHED
+ *   artifact. A release asset is NOT immutable the way a commit-pinned
+ *   URL is: whoever controls the publishing account can replace the file
+ *   under the same tag and this URL will serve the new bytes with no
+ *   visible change here (audit 2026-11-14, F-09 — an earlier version of
+ *   this comment claimed otherwise). What actually protects this
+ *   contract is not the host: it is the catalog's signed sha256,
+ *   verified post-download by ModelManager for EVERY asset — replaced
+ *   bytes fail verification and are never installed. `revision` is not
+ *   applicable here; the hash pin is the control.
+ * - "unknown": anything else — fail closed, never downloaded.
+ */
+export type SourceContract =
+  | "hf-branch"
+  | "hf-commit"
+  | "github-raw-branch"
+  | "github-release-asset"
+  | "unknown";
+
+const HF_RESOLVE_MAIN_RE = /\/resolve\/main\//;
+const HF_RESOLVE_COMMIT_RE = /\/resolve\/([0-9a-f]{40})\//;
+const RAW_GITHUB_MAIN_RE = /^\/[^/]+\/[^/]+\/main\//;
+const GITHUB_RELEASE_ASSET_RE = /^\/[^/]+\/[^/]+\/releases\/download\/[^/]+\/[^/]+$/;
+
+/**
+ * Classifies a source URL into its immutability contract. Pure function —
+ * the URL is the ground truth (no separate field to drift out of sync).
+ * Anything unrecognized is "unknown" (fail closed).
+ */
+export function sourceContractOf(sourceUrl: string): SourceContract {
+  let url: URL;
+  try {
+    url = new URL(sourceUrl);
+  } catch {
+    return "unknown";
+  }
+  if (url.protocol !== "https:") return "unknown";
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname;
+  if (
+    (host === "huggingface.co" || host.endsWith(".huggingface.co")) &&
+    HF_RESOLVE_MAIN_RE.test(path)
+  ) {
+    return "hf-branch";
+  }
+  if ((host === "huggingface.co" || host.endsWith(".huggingface.co")) && HF_RESOLVE_COMMIT_RE.test(path)) {
+    return "hf-commit";
+  }
+  if (host === "raw.githubusercontent.com" && RAW_GITHUB_MAIN_RE.test(path)) {
+    return "github-raw-branch";
+  }
+  if (host === "github.com" && GITHUB_RELEASE_ASSET_RE.test(path)) {
+    return "github-release-asset";
+  }
+  return "unknown";
+}
+
+/**
+ * Pinned download origins (T-09 / M-34, audit 2026-11-14, F-02).
+ *
+ * The source contracts above validate the SHAPE of a URL. Shape alone
+ * lets any well-formed repo on a known host through — including one
+ * NIDO never chose. This list pins the exact origins (host + org/repo)
+ * the catalog may download from: the third-party model repos NIDO
+ * deliberately ships (bartowski, unsloth, CompendiumLabs, LiquidAI, ggml-org,
+ * google) and NIDO's own repo for packs and release assets. The
+ * pre-network gate refuses anything else, so a catalog entry that was
+ * signed by mistake pointing at a stranger's repo still cannot be
+ * fetched. Adding an origin is a deliberate code change here plus the
+ * catalog entry; the census test in downloadSourceGate.test.ts proves
+ * this list and the real catalog's origins are exactly equal.
+ */
+export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = {
+  "huggingface.co": [
+    "bartowski/Phi-3.5-mini-instruct-GGUF",
+    "CompendiumLabs/bge-small-en-v1.5-gguf",
+    "bartowski/Qwen2.5-1.5B-Instruct-GGUF",
+    "bartowski/Qwen2.5-0.5B-Instruct-GGUF",
+    "unsloth/Qwen3-0.6B-GGUF",
+    "bartowski/Qwen2.5-7B-Instruct-GGUF",
+    "LiquidAI/LFM2.5-8B-A1B-GGUF",
+    "google/gemma-4-E4B-it-qat-q4_0-gguf",
+    // 2026-12-16: Gemma 4 E2B (GGUF de ggml-org desde el QAT de Google).
+    "ggml-org/gemma-4-E2B-it-GGUF",
+    // 0.1.125: el modelo de voz a texto del dictado (whisper-base).
+    "ggerganov/whisper.cpp",
+    // 0.1.126: el modelo de fotos para aparatos pequeños y su proyector.
+    "LiquidAI/LFM2-VL-450M-GGUF",
+    // Voz Kokoro: las voces de lectura (una por idioma).
+    "onnx-community/Kokoro-82M-v1.0-ONNX",
+  ],
+  "raw.githubusercontent.com": ["Nido007-cmyk/Nido"],
+  // Voz Kokoro: el modelo de texto a voz (fp16), publicado como fichero
+  // de una release de kokoro-onnx; el sha256 y el tamaño lo fijan.
+  "github.com": ["Nido007-cmyk/Nido", "thewh1teagle/kokoro-onnx"],
+};
+
+/**
+ * Whether a source URL's origin (exact host + org/repo, case-insensitive)
+ * is one of the pinned download origins. Subdomains of a pinned host are
+ * NOT pinned: the host must match exactly.
+ */
+export function isPinnedSourceOrigin(sourceUrl: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(sourceUrl);
+  } catch {
+    return false;
+  }
+  const repos = PINNED_SOURCE_REPOS[url.hostname.toLowerCase()];
+  if (!repos) return false;
+  const repo = url.pathname.split("/").filter(Boolean).slice(0, 2).join("/").toLowerCase();
+  return repos.some((r) => r.toLowerCase() === repo);
+}
+
+export interface ImmutableSourceGate {
+  /** The recognized source contract — never "unknown" on success. */
+  readonly contract: Exclude<SourceContract, "unknown">;
+  /**
+   * The exact URL the downloader may fetch. For branch-pointer contracts
+   * this is the revision-pinned URL (no branch pointer survives); for
+   * release assets it is the sourceUrl unchanged.
+   */
+  readonly fetchUrl: string;
+}
+
+/**
+ * The single pre-network source gate for catalog downloads (R1, 2026-09-28).
+ *
+ * ModelManager.downloadCatalogModel() — the path SetupWizard actually uses —
+ * calls this FIRST, before any journal record or network I/O.
+ *
+ * - "hf-branch" / "github-raw-branch": mutable branch pointer; the entry
+ *   MUST pin a `revision`, or this throws a permanent
+ *   DownloadFailure("unpinnedSource") before anything is written or fetched.
+ * - "github-release-asset": published artifact; no revision is
+ *   applicable. Its integrity rests on the catalog sha256, verified
+ *   post-download by ModelManager like every other asset (see the
+ *   SourceContract note: a release asset is replaceable by whoever
+ *   controls the account, so the hash pin is the real control).
+ * - anything else: throws a permanent
+ *   DownloadFailure("unknownSourceContract").
+ *
+ * T-09 (M-34): on top of the contract shape, the gate requires the
+ * origin to be one of PINNED_SOURCE_REPOS — a well-formed URL pointing
+ * at a repo NIDO never pinned is refused with the same
+ * "unknownSourceContract" code, before any network I/O. This is
+ * deliberately stricter than the R1 guard: it can reject a well-formed
+ * entry the old guard passed, when that entry's origin was never
+ * approved in code.
+ */
+export function assertImmutableSourcePreDownload(
+  asset: CatalogModel
+): ImmutableSourceGate {
+  // T-09 (M-34): the origin must be pinned in code, not merely
+  // well-formed. Checked at each return point below — after the
+  // contract and revision checks, so the failure codes for unknown
+  // contracts and missing revisions keep their established meaning.
+  const assertPinnedOrigin = (): void => {
+    if (!isPinnedSourceOrigin(asset.sourceUrl)) {
+      throw new DownloadFailure({
+        code: "unknownSourceContract",
+        kind: "permanent",
+        canResume: false, // nothing was written; there is nothing to resume
+        assetId: asset.id,
+        bytesReceived: 0,
+        bytesExpected: asset.sizeBytes,
+        detail: `asset ${asset.id} source origin is not a pinned NIDO source (${asset.sourceUrl}) — refusing to download`,
+      });
+    }
+  };
+  const contract = sourceContractOf(asset.sourceUrl);
+  if (contract === "hf-branch" || contract === "github-raw-branch") {
+    if (!asset.revision) {
+      throw new DownloadFailure({
+        code: "unpinnedSource",
+        kind: "permanent",
+        canResume: false, // nothing was written; there is nothing to resume
+        assetId: asset.id,
+        bytesReceived: 0,
+        bytesExpected: asset.sizeBytes,
+        detail: `asset ${asset.id} points at a mutable branch URL with no pinned revision — refusing to download`,
+      });
+    }
+    const fetchUrl = pinnedSourceUrl(asset);
+    // Defense in depth: pinning is pointless if a branch pointer survived
+    // in the exact position the revision was supposed to replace.
+    if (
+      HF_RESOLVE_MAIN_RE.test(fetchUrl) ||
+      /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/main\//.test(fetchUrl)
+    ) {
+      throw new DownloadFailure({
+        code: "unpinnedSource",
+        kind: "permanent",
+        canResume: false,
+        assetId: asset.id,
+        bytesReceived: 0,
+        bytesExpected: asset.sizeBytes,
+        detail: `asset ${asset.id} claims revision ${asset.revision} but a branch pointer survived in the pinned URL — refusing to download`,
+      });
+    }
+    assertPinnedOrigin();
+    return { contract, fetchUrl };
+  }
+  if (contract === "hf-commit") {
+    // E-B2: the commit in the URL must be the entry's signed revision.
+    const inUrl = HF_RESOLVE_COMMIT_RE.exec(new URL(asset.sourceUrl).pathname)?.[1];
+    if (!asset.revision || inUrl !== asset.revision.toLowerCase()) {
+      throw new DownloadFailure({
+        code: "unpinnedSource",
+        kind: "permanent",
+        canResume: false, // nothing was written; there is nothing to resume
+        assetId: asset.id,
+        bytesReceived: 0,
+        bytesExpected: asset.sizeBytes,
+        detail: `asset ${asset.id} URL commit ${inUrl} does not match its signed revision ${asset.revision ?? "(none)"}: refusing to download`,
+      });
+    }
+    assertPinnedOrigin();
+    return { contract, fetchUrl: asset.sourceUrl };
+  }
+  if (contract === "github-release-asset") {
+    assertPinnedOrigin();
+    return { contract, fetchUrl: asset.sourceUrl };
+  }
+  throw new DownloadFailure({
+    code: "unknownSourceContract",
+    kind: "permanent",
+    canResume: false, // nothing was written; there is nothing to resume
+    assetId: asset.id,
+    bytesReceived: 0,
+    bytesExpected: asset.sizeBytes,
+    detail: `asset ${asset.id} source URL is not a recognized immutable-source contract (${asset.sourceUrl}) — refusing to download`,
+  });
+}
+
+/**
+ * See docs/MODELS.md for the rationale behind each pick (licensing,
+ * size/RAM tradeoffs). Model checksums verified against the files fetched
+ * by scripts/setup-models.sh; corpus pack checksums verified against files
+ * built by scripts/build-corpus-tier.mjs and committed to this repo (hosted
+ * for download via raw.githubusercontent.com — no separate server needed).
+ */
+export const MODEL_CATALOG: CatalogModel[] = [
+  {
+    id: "phi-3.5-mini-instruct-q4km",
+    kind: "llm",
+    label: "Phi-3.5-mini-instruct (Q4_K_M)",
+    quant: "Q4_K_M",
+    filename: "models/primary-llm.gguf",
+    sizeBytes: 2393232672,
+    sha256: "e4165e3a71af97f1b4820da61079826d8752a2088e313af0c7d346796c38eff5",
+    sourceUrl:
+      "https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF/resolve/6d70da17e749a471ccb62ade694486011a75cda3/Phi-3.5-mini-instruct-Q4_K_M.gguf",
+    // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
+    // match the sha256/sizeBytes above — LFS oid verified via the HF API at
+    // that commit. The downloader fetches /resolve/<revision>/, never the
+    // mutable /resolve/main/ branch pointer (since E-B2 the URL above names
+    // the commit itself).
+    revision: "6d70da17e749a471ccb62ade694486011a75cda3",
+    license: "MIT",
+    description: "Powerful. Best for complex reasoning and detailed analysis. Slower, uses more storage (~2.4GB).",
+    required: false,
+    // Retired from new picks (2026-12-09): the heaviest KV cache in the
+    // catalog (see the arch note below) and the slowest chat model we
+    // list; the Qwen choices replaced it as the recommendation long
+    // ago. Hidden, not removed: a phone that already downloaded it
+    // keeps seeing and using it (isListedModel).
+    hidden: true,
+    // RAM pre-flight profile (verified against microsoft/Phi-3.5-mini-
+    // instruct config.json): 32 layers, plain multi-head attention —
+    // 32 KV heads, NO GQA — head dim 96. Its KV cache is the heaviest
+    // per token in the catalog (~1.5 GiB at 4096 in fp16): without this
+    // declaration the pre-flight fell back to the light default profile
+    // and underestimated it ~13x, admitting loads RAM cannot sustain.
+    arch: { nLayer: 32, nKvHeads: 32, headDim: 96 },
+    defaultNCtx: 4096,
+    // usesChatTemplate: it HAS routing roles, so the adaptive executor
+    // must give it its own <|user|>/<|assistant|> template like the
+    // direct-chat route already does — not the hand-built plain prompt
+    // with foreign stop strings.
+    capabilities: { roles: ["general", "reasoning"], usesChatTemplate: true },
+  },
+  {
+    id: "bge-small-en-v1.5-q8",
+    kind: "embedding",
+    label: "bge-small-en-v1.5 (Q8_0)",
+    quant: "Q8_0",
+    filename: "models/embedding.gguf",
+    sizeBytes: 36806944,
+    sha256: "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514",
+    sourceUrl:
+      "https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/d32f8c040ea3b516330eeb75b72bcc2d3a780ab7/bge-small-en-v1.5-q8_0.gguf",
+    // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
+    // match the sha256/sizeBytes above (LFS oid verified via the HF API).
+    revision: "d32f8c040ea3b516330eeb75b72bcc2d3a780ab7",
+    license: "MIT",
+    description: "Finds the passages that answer your question, in English. The standard search model.",
+    required: true,
+    capabilities: { roles: ["embedding"] },
+  },
+  {
+    // Multilingual search (docs/design/BUSQUEDA_MULTILINGUE.md). Optional:
+    // Settings → Knowledge base, or the default for new installs in es/pt.
+    // Converted by NIDO's CI (.github/workflows/multilingual-e5.yml) from
+    // intfloat/multilingual-e5-small @ 614241f622f53c4eeff9890bdc4f31cfecc418b3
+    // with the llama.cpp that llama.rn 0.13.0-rc.6 vendors (b11192), checked
+    // against the original model (cosine >= 0.999 on every test text).
+    id: "multilingual-e5-small-q8",
+    kind: "embedding",
+    label: "multilingual-e5-small (Q8_0)",
+    quant: "Q8_0",
+    filename: "models/embedding-multilingual.gguf",
+    sizeBytes: 132441664,
+    sha256: "802c868f57ccddd2e0c80645c3db1cb96a1aa50986a057cbaee2526f6e474cde",
+    sourceUrl:
+      "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf",
+    license: "MIT",
+    description: "Finds the passages that answer your question, in Spanish, Portuguese and English.",
+    required: false,
+    capabilities: { roles: ["embedding"] },
+  },
+  {
+    // 0.1.125 (etapa 3, decisión del dueño: «Base» —dicha como «~145 MB»;
+    // el fichero real son 147.951.465 bytes, unos 148 MB— y «Whisper
+    // primero, Android de respaldo»). Whisper base MULTILINGÜE (no el
+    // «.en»): entiende español, inglés y portugués. Lo usa solo el
+    // dictado, en el teléfono y sin internet (whisper.rn, MIT). Opcional:
+    // sin él, el dictado sigue con el reconocedor de Android en el teléfono.
+    // Fijado al commit de Hugging Face cuyos bytes coinciden con el
+    // sha256/sizeBytes (oid LFS leído de su API, 2026-11-28).
+    id: "whisper-base",
+    kind: "speech",
+    label: "Whisper base (multilingual)",
+    filename: "models/whisper-base.bin",
+    sizeBytes: 147951465,
+    sha256: "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+    sourceUrl:
+      "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
+    revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
+    license: "MIT",
+    description: "Turns your voice into text when you dictate, in Spanish, English and Portuguese. Works offline.",
+    required: false,
+  },
+  {
+    // Dictado más preciso (opcional; el dueño lo aprobó como opcional el
+    // 2026-12-22). Whisper small cuantizado. De cada cien palabras dichas a NIDO
+    // escribe mal 12,8 en español, 13,7 en portugués y 2,8 en inglés; «base», 18,8,
+    // 26,7 y 3,0 (eval/dictation/results.json, medido fuera de la app). Tarda unas
+    // cinco veces más. Mismo commit de Hugging Face; sha256 y tamaño comprobados
+    // con el fichero bajado y con el oid LFS de su API.
+    id: "whisper-small-q5",
+    kind: "speech",
+    label: "Whisper small (multilingual, Q5_1)",
+    filename: "models/whisper-small-q5_1.bin",
+    sizeBytes: 190085487,
+    sha256: "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+    sourceUrl:
+      "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin",
+    revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
+    license: "MIT",
+    description: "Optional, for phones with 6 GB of memory or more. Writes down what you dictate with fewer mistakes, but takes about five times longer. If memory is short, NIDO uses the normal one.",
+    required: false,
+  },
+  {
+    // Voz Kokoro (Kokoro-82M v1.0): lee las respuestas en voz alta con una
+    // voz neuronal, en el teléfono y sin internet (src/voice/kokoro, ONNX
+    // Runtime en el módulo nativo nido-kokoro). Opcional: sin él, la
+    // lectura sigue con la voz del sistema. Es la versión fp16: la int8
+    // (92 MB) daba muestras NaN y fuera de rango en un tercio de las
+    // frases de prueba, y la fp16 ninguna (docs/KOKORO_DESIGN.md). Pesos
+    // Apache-2.0; el fichero es una release de kokoro-onnx (MIT), fijada
+    // por sha256 y tamaño.
+    id: "kokoro-82m-fp16",
+    kind: "tts",
+    label: "Kokoro (natural voice)",
+    filename: "models/kokoro-v1.0-fp16.onnx",
+    sizeBytes: 177464787,
+    sha256: "c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204",
+    sourceUrl: "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.fp16.onnx",
+    license: "Apache-2.0",
+    description: "Reads answers aloud with a natural voice, in Spanish, English and Portuguese. Works offline. Needs the voice for your language.",
+    required: false,
+  },
+  {
+    // Voz Kokoro en español (ef_dora). Del repositorio ONNX de Kokoro en
+    // Hugging Face, fijada al commit cuyos bytes coinciden.
+    id: "kokoro-voice-es",
+    kind: "voice",
+    label: "Kokoro voice: Spanish",
+    filename: "models/kokoro-voice-ef_dora.bin",
+    sizeBytes: 522240,
+    sha256: "f66ec66bd295acb18372e37008533a9a3228483ccd294e7538d5d9294ac9a532",
+    sourceUrl:
+      "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/ef_dora.bin",
+    revision: "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    license: "Apache-2.0",
+    description: "The Spanish voice for Kokoro.",
+    required: false,
+  },
+  {
+    // Voz Kokoro en inglés (af_heart), misma fuente y commit.
+    id: "kokoro-voice-en",
+    kind: "voice",
+    label: "Kokoro voice: English",
+    filename: "models/kokoro-voice-af_heart.bin",
+    sizeBytes: 522240,
+    sha256: "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b",
+    sourceUrl:
+      "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/af_heart.bin",
+    revision: "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    license: "Apache-2.0",
+    description: "The English voice for Kokoro.",
+    required: false,
+  },
+  {
+    // Voz Kokoro en portugués de Brasil (pf_dora), misma fuente y commit.
+    id: "kokoro-voice-pt",
+    kind: "voice",
+    label: "Kokoro voice: Portuguese",
+    filename: "models/kokoro-voice-pf_dora.bin",
+    sizeBytes: 522240,
+    sha256: "3da7b5b2d91847ebf5646f57631af6ececae3c29a89cd300f06edf9aa6cfe9ee",
+    sourceUrl:
+      "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/pf_dora.bin",
+    revision: "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    license: "Apache-2.0",
+    description: "The Brazilian Portuguese voice for Kokoro.",
+    required: false,
+  },
+  {
+    // 0.1.126 (etapa 3, decisión del dueño: «LFM2-VL-450M»). Modelo SOLO
+    // para preguntas sobre fotos en aparatos pequeños (cabe en 4 GB con su
+    // proyector). Responde en español e inglés; el portugués no figura en
+    // su ficha. No aparece como modelo de chat. Fijado al commit de Hugging
+    // Face cuyos bytes coinciden (oid LFS leído de su API, 2026-11-28);
+    // arch leída de su cabecera GGUF (16 capas; head_count_kv 8 en las de
+    // atención: cota alta, como el LFM2.5).
+    id: "lfm2-vl-450m-q4_0",
+    kind: "vision",
+    label: "LFM2-VL-450M (photos)",
+    quant: "Q4_0",
+    filename: "models/lfm2-vl-450m-q4_0.gguf",
+    sizeBytes: 219307424,
+    sha256: "1fbf4797e8669cdeabd97fa1d31ab046907cb1fc78b1c3d4bda1ba879574e5d7",
+    sourceUrl: "https://huggingface.co/LiquidAI/LFM2-VL-450M-GGUF/resolve/7cf9679aa137039135e342aa77014f7b5f2bef73/LFM2-VL-450M-Q4_0.gguf",
+    revision: "7cf9679aa137039135e342aa77014f7b5f2bef73",
+    license: "LFM Open License v1.0",
+    description: "Answers questions about a photo on small phones, in Spanish and English.",
+    required: false,
+    arch: { nLayer: 16, nKvHeads: 8, headDim: 64 },
+    defaultNCtx: 2048,
+  },
+  {
+    // 0.1.126: el proyector de visión (mmproj) de LFM2-VL-450M.
+    id: "lfm2-vl-450m-mmproj-q8_0",
+    kind: "projector",
+    projectorFor: "lfm2-vl-450m-q4_0",
+    label: "LFM2-VL-450M vision projector",
+    filename: "models/lfm2-vl-450m-mmproj-q8_0.gguf",
+    sizeBytes: 103890016,
+    sha256: "a6a813fae4ba3f90852a990fdd4786a017dba0e80e599a366853ba539ee2b5ef",
+    sourceUrl: "https://huggingface.co/LiquidAI/LFM2-VL-450M-GGUF/resolve/7cf9679aa137039135e342aa77014f7b5f2bef73/mmproj-LFM2-VL-450M-Q8_0.gguf",
+    revision: "7cf9679aa137039135e342aa77014f7b5f2bef73",
+    license: "LFM Open License v1.0",
+    description: "The eyes of the small photo model: download it together with that model so it can see your photos.",
+    required: false,
+  },
+  {
+    // 0.1.126 (decisión del dueño: «Sí, también»): el proyector de visión
+    // del Gemma 4 E4B del catálogo, del mismo repositorio y commit de
+    // Google. Con él, Gemma 4 contesta sobre fotos en los tres idiomas en
+    // los aparatos donde Gemma 4 ya cabe.
+    id: "gemma-4-e4b-it-mmproj",
+    kind: "projector",
+    projectorFor: "gemma-4-e4b-it-q4_0",
+    label: "Gemma 4 E4B vision projector",
+    filename: "models/gemma-4-e4b-it-mmproj.gguf",
+    sizeBytes: 991552256,
+    sha256: "7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578",
+    sourceUrl: "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B-it-mmproj.gguf",
+    revision: "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
+    license: "Apache-2.0",
+    description: "Works together with the Gemma model so it can answer questions about photos in Spanish, English and Portuguese.",
+    required: false,
+  },
+  {
+    id: "qwen2.5-1.5b-instruct-q4km",
+    kind: "llm",
+    label: "Qwen2.5-1.5B-Instruct (Q4_K_M)",
+    quant: "Q4_K_M",
+    filename: "models/qwen2.5-1.5b-instruct-q4km.gguf",
+    sizeBytes: 986048768,
+    sha256: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370",
+    sourceUrl:
+      "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
+    // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
+    // match the sha256/sizeBytes above (LFS oid verified via the HF API).
+    revision: "9eadc66189c7641e1ddd226b8267a9119b2ce2d4",
+    license: "Apache-2.0",
+    description: "Fast. Perfect for daily tasks. Light and quick, stays on your device (~1.0GB).",
+    required: true,
+    // RAM pre-flight profile (verified against config.json): 28 layers,
+    // GQA with 2 KV heads, head dim 128. Declared so estimateContextBytes
+    // uses this model's real architecture instead of the fallback.
+    arch: { nLayer: 28, nKvHeads: 2, headDim: 128 },
+    // Real-device Phase 9 test ("whats up?" -> a long, rambling,
+    // free-associated multi-question response) traced to the app's
+    // hand-built "Question: ...\n\nAnswer:" prompt shape being outside
+    // Qwen2.5-Instruct's own fine-tuned ChatML template — see
+    // routing/types.ts's ModelCapabilities.usesChatTemplate doc comment.
+    capabilities: { roles: ["fast"], usesChatTemplate: true, sampling: { topP: 0.8, topK: 20 } },
+  },
+  {
+    id: "qwen2.5-0.5b-instruct-q4km",
+    kind: "llm",
+    label: "Qwen2.5-0.5B-Instruct (Q4_K_M)",
+    quant: "Q4_K_M",
+    filename: "models/qwen2.5-0.5b-instruct-q4km.gguf",
+    sizeBytes: 397808192,
+    sha256: "6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653",
+    sourceUrl:
+      "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
+    // C/F2 (2026-10-05): pinned to the Hugging Face commit whose file bytes
+    // match the sha256/sizeBytes above (LFS oid verified via the HF API at
+    // that commit). The downloader fetches /resolve/<revision>/, never the
+    // mutable /resolve/main/ branch pointer (since E-B2 the URL above names
+    // the commit itself).
+    revision: "41ba88dbac95fed2528c92514c131d73eb5a174b",
+    license: "Apache-2.0",
+    description:
+      "Light. The fastest on-device chat, for phones with less RAM (~0.4GB). Best for quick everyday questions; weaker at complex reasoning.",
+    required: false,
+    // RAM pre-flight profile (verified against config.json): 24 layers,
+    // GQA with 2 KV heads, head dim 64.
+    arch: { nLayer: 24, nKvHeads: 2, headDim: 64 },
+    // 4096 para el agent-loop: el system prompt con las 24 herramientas ocupa
+    // ~2k tokens, y con n_ctx=2048 el prompt desbordaba antes de generar
+    // ("Context is full" en dispositivo, T-contexto-2026-10-06). KV cache:
+    // 2*24 capas*2 KV heads*64 head dim*2 bytes*4096 ≈ 48 MiB (+128 MiB de
+    // cómputo); sigue cabiendo en teléfonos de gama baja con margen.
+    // Qwen2.5 soporta nativamente hasta 32K, así que 4096 no es problema
+    // para el modelo ni para llama.cpp/llama.rn.
+    defaultNCtx: 4096,
+    // Same Qwen2.5 family as the 1.5B default: same ChatML template and
+    // stop sequences, so the existing prompt engineering applies unchanged.
+    capabilities: { roles: ["fast"], usesChatTemplate: true, sampling: { topP: 0.8, topK: 20 } },
+  },
+  {
+    // P2.1 (2026-10-08): Q5_K_M variant of the 0.5B for the Q4-vs-Q5 A/B.
+    // A/B CANDIDATE ONLY — not the shipped default. The shipped default stays
+    // LIGHT_LLM_ID (Q4_K_M) until device evidence (npm run eval:device) shows
+    // a measurable quality gain worth ~22 MB. LFS oid verified via the HF
+    // API at the pinned commit below (same commit as the Q4 entry).
+    id: "qwen2.5-0.5b-instruct-q5km",
+    kind: "llm",
+    label: "Qwen2.5-0.5B-Instruct (Q5_K_M) [A/B]",
+    quant: "Q5_K_M",
+    filename: "models/qwen2.5-0.5b-instruct-q5km.gguf",
+    sizeBytes: 420086336,
+    sha256: "a0a413dcbb4676f21d4c951b98a393324694edb1a20a4f9547d1de8d2919ff3b",
+    sourceUrl:
+      "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q5_K_M.gguf",
+    revision: "41ba88dbac95fed2528c92514c131d73eb5a174b",
+    license: "Apache-2.0",
+    description:
+      "The light model saved with a bit more detail, for testing. Still being checked on real phones; not a standard choice.",
+    required: false,
+    // Same arch as the Q4 0.5B (verified against config.json): 24 layers,
+    // GQA with 2 KV heads, head dim 64.
+    arch: { nLayer: 24, nKvHeads: 2, headDim: 64 },
+    // Same n_ctx as the Q4 0.5B so the A/B compares quantization only.
+    defaultNCtx: 4096,
+    capabilities: { roles: ["fast"], usesChatTemplate: true, sampling: { topP: 0.8, topK: 20 } },
+  },
+  {
+    // 2026-10-12: Qwen3-0.6B, added at the owner's request. The successor
+    // generation to the light 0.5B: Apache-2.0 (passes the license audit),
+    // official GGUF exists but only at Q8_0 (639 MB — too heavy for the
+    // light tier), and bartowski's repo does not answer anonymous HF API
+    // calls, so its bytes cannot be verified/pinned the way this catalog
+    // requires. unsloth's Q4_K_M is used instead: LFS oid and size
+    // verified via the HF API at the pinned commit below.
+    // NOT a default and no routing roles yet. Qwen3's chat template
+    // thinks by default (<think> blocks): the noThink capability below
+    // makes LlamaEngine pass enable_thinking=false on the jinja path
+    // (and strip any leaked block from the final text), so it answers
+    // directly like the Qwen2.5 models. Remaining caution for the
+    // device eval: its KV cache is ~9x heavier per token than
+    // Qwen2.5-0.5B's (8 KV heads x 128 head dim vs 2 x 64) — hence
+    // defaultNCtx 3072 instead of 4096, and on low-RAM devices the
+    // pre-flight will shrink it further. Offered as an optional
+    // download ("Select & Use") until the eval proves it earns a
+    // default path. Sampling: Qwen's non-thinking recommendation
+    // (temp 0.7) matches the existing "chat" preset, so no per-model
+    // preset was added.
+    id: "qwen3-0.6b-q4km",
+    kind: "llm",
+    label: "Qwen3-0.6B (Q4_K_M)",
+    quant: "Q4_K_M",
+    filename: "models/qwen3-0.6b-q4km.gguf",
+    sizeBytes: 396705472,
+    sha256: "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+    sourceUrl:
+      "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/50968a4468ef4233ed78cd7c3de230dd1d61a56b/Qwen3-0.6B-Q4_K_M.gguf",
+    revision: "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
+    license: "Apache-2.0",
+    description:
+      "New generation of the light model: follows instructions better than Qwen2.5-0.5B at the same size (~0.4GB). Optional download while it is evaluated on real devices.",
+    required: false,
+    // RAM pre-flight profile (verified against Qwen/Qwen3-0.6B
+    // config.json): 28 layers, GQA with 8 KV heads, head dim 128.
+    arch: { nLayer: 28, nKvHeads: 8, headDim: 128 },
+    defaultNCtx: 3072,
+    capabilities: { roles: [], usesChatTemplate: true, noThink: true, sampling: { topP: 0.8, topK: 20 } },
+  },
+  {
+    id: "qwen2.5-7b-instruct-q4km",
+    kind: "llm",
+    label: "Qwen2.5-7B-Instruct (Q4_K_M)",
+    quant: "Q4_K_M",
+    filename: "models/qwen2.5-7b-instruct-q4km.gguf",
+    sizeBytes: 4683074240,
+    sha256: "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423",
+    sourceUrl:
+      "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/8911e8a47f92bac19d6f5c64a2e2095bd2f7d031/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
+    // match the sha256/sizeBytes above (LFS oid verified via the HF API).
+    revision: "8911e8a47f92bac19d6f5c64a2e2095bd2f7d031",
+    license: "Apache-2.0",
+    description: "Powerful. Strongest reasoning for complex tasks. Needs more resources (~4.7GB).",
+    required: false,
+    // RAM pre-flight profile (verified against Qwen/Qwen2.5-7B-Instruct
+    // config.json): 28 layers, GQA with 4 KV heads, head dim 128. Its
+    // KV cache is ~224 MiB at 4096 — without this declaration the
+    // pre-flight estimated half of that on the heaviest model we ship.
+    arch: { nLayer: 28, nKvHeads: 4, headDim: 128 },
+    // Same ChatML family as the 1.5B/0.5B: with routing roles assigned,
+    // the adaptive executor must use its real chat template too.
+    capabilities: { roles: ["reasoning", "verifier"], usesChatTemplate: true, sampling: { topP: 0.8, topK: 20 } },
+  },
+  // Tested on a real phone (docs/DEVICE_EVALUATION.md) and offered as suggestions so users
+  // don't have to search for them. No routing roles yet: they're used when picked with
+  // "Select & Use" (adaptive routing off). Filenames match what the Hugging Face browser
+  // saves for the same file, so a copy downloaded through search counts as installed.
+  {
+    id: "lfm2.5-8b-a1b-q4km",
+    kind: "llm",
+    label: "LFM2.5-8B-A1B (Q4_K_M)",
+    quant: "Q4_K_M",
+    filename: "models/hf-liquidai-lfm2-5-8b-a1b-gguf-lfm2-5-8b-a1b-q4-k-m-gguf.gguf",
+    sizeBytes: 5155564768,
+    sha256: "4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0",
+    sourceUrl: "https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF/resolve/49c14831707011e64d70b2ebd8462ba08d608434/LFM2.5-8B-A1B-Q4_K_M.gguf",
+    // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
+    // match the sha256/sizeBytes above (LFS oid verified via the HF API).
+    revision: "49c14831707011e64d70b2ebd8462ba08d608434",
+    license: "LFM Open License v1.0",
+    description:
+      "The biggest model we offer, and the best at hard questions. Very fast in our tests, but it thinks for a while before it starts answering, so give it room. For powerful phones (~5.2GB).",
+    required: false,
+    // RAM pre-flight profile (verified against LiquidAI/LFM2.5-8B-A1B):
+    // 24 layers but only 6 are attention (GQA 8 KV heads, head dim
+    // 64); the naive layers x KV formula therefore OVERestimates its
+    // KV ~4x (~192 MiB vs ~48 MiB real at 4096) — a deliberate,
+    // documented conservative bound, the safe direction.
+    arch: { nLayer: 24, nKvHeads: 8, headDim: 64 },
+    // Estudio de modelos (2026-10-12): este modelo es razonamiento
+    // puro — cada respuesta abre con <think> y su plantilla no tiene
+    // interruptor (verificado; la eval de BOAR del mismo GGUF midió
+    // ~85% de la salida en razonamiento y 4/17 respuestas ausentes con
+    // presupuestos de 512). Tratamiento: su plantilla propia, la
+    // receta oficial de LiquidAI como capa bajo los presets
+    // (temp 0.2, top_k 80, rep 1.05), piso de 2048 tokens en las rutas
+    // de respuesta final, y la cadena se retira del texto asentado
+    // (stripReasoning) para que historial y memoria guarden la
+    // respuesta. Sin roles: sigue siendo selección manual.
+    capabilities: {
+      roles: [],
+      usesChatTemplate: true,
+      stripReasoning: true,
+      minGenerationTokens: 2048,
+      sampling: { temperature: 0.2, topK: 80, repeatPenalty: 1.05 },
+    },
+  },
+  {
+    id: "gemma-4-e4b-it-q4_0",
+    kind: "llm",
+    label: "Gemma 4 E4B (QAT Q4_0)",
+    quant: "Q4_0",
+    filename: "models/hf-google-gemma-4-e4b-it-qat-q4-0-gguf-gemma-4-e4b-q4-0-it-gguf.gguf",
+    sizeBytes: 5154941280,
+    sha256: "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+    sourceUrl: "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf",
+    // C/F2 (2026-09-28): pinned to the Hugging Face commit whose file bytes
+    // match the sha256/sizeBytes above (LFS oid verified via the HF API).
+    revision: "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
+    license: "Apache-2.0",
+    description: "Private Local. Google's on-device model. Balanced performance and privacy (~5.2GB).",
+    required: false,
+    // RAM pre-flight profile (verified against google/gemma-4-E4B-it):
+    // 42 text layers, 2 KV heads, head dim 320. This is an UPPER BOUND:
+    // most layers use a 512-token sliding window and layers share KV,
+    // so llama.cpp's real allocation is lower — the naive formula
+    // overestimates, which is the safe direction for a pre-flight. Its
+    // thinking mode is opt-in via a <|think|> system token this app
+    // never sends, so no reasoning handling is needed. Text-only: the
+    // catalog ships no mmproj, vision/audio are not supported.
+    arch: { nLayer: 42, nKvHeads: 2, headDim: 320 },
+    // Google's published sampling (top_p 0.95 / top_k 64) as the
+    // under-preset layer. Temperature deliberately NOT declared: the
+    // official 1.0 targets open chat; this app's cooler task presets
+    // are a product choice for a factual assistant.
+    capabilities: { roles: [], sampling: { topP: 0.95, topK: 64 } },
+  },
+  {
+    // 2026-12-16 (pieza 3 del informe comparativo, aprobada por el dueño):
+    // Gemma 4 E2B, el hermano pequeño del E4B, para teléfonos medios.
+    // GGUF de ggml-org convertido desde el checkpoint QAT q4_0 de Google
+    // (su .src_sha nombra google/gemma-4-E2B-it-qat-q4_0-unquantized), así
+    // que conserva el entrenamiento consciente de la cuantización y pesa
+    // ~0,5 GB menos que el GGUF QAT de Google (3,35 GB). Fijado al commit
+    // de abajo: tamaño y sha256 son los del LFS de ese commit (API de
+    // árbol de Hugging Face). Misma arquitectura gemma4 que el E4B, que
+    // la versión de llama.rn del repo ya carga.
+    id: "gemma-4-e2b-it-q4_0",
+    kind: "llm",
+    label: "Gemma 4 E2B (Q4_0)",
+    quant: "Q4_0",
+    filename: "models/gemma-4-e2b-it-q4_0.gguf",
+    sizeBytes: 2841481184,
+    sha256: "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+    sourceUrl: "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/6938c58e698502037401a5f19f6905f2fb2f7dee/gemma-4-E2B-it-Q4_0.gguf",
+    revision: "6938c58e698502037401a5f19f6905f2fb2f7dee",
+    license: "Apache-2.0",
+    description:
+      "Google's smaller on-device model, for mid-range phones (6 GB of RAM or more). Lighter than Gemma 4 E4B (~2.8GB).",
+    required: false,
+    // RAM pre-flight profile (verified against google/gemma-4-E2B-it
+    // config.json): 35 text layers, 1 KV head; 28 sliding layers with
+    // head dim 256 and 7 global layers with head dim 512 (mean 307.2),
+    // declared as 320 like the E4B. UPPER BOUND: the sliding layers keep
+    // a 512-token window and 20 of the 35 layers reuse earlier KV, so
+    // llama.cpp allocates less; the naive formula overestimates, the
+    // safe direction for a pre-flight. Thinking is opt-in via the same
+    // <|think|> system token the app never sends, and for E2B/E4B the
+    // template leaves no empty thought block when it is off.
+    arch: { nLayer: 35, nKvHeads: 1, headDim: 320 },
+    // Google's published sampling, same as the E4B (temperature left to
+    // the app's task presets, as there).
+    capabilities: { roles: [], sampling: { topP: 0.95, topK: 64 } },
+  },
+  {
+    id: "corpus-standard",
+    kind: "corpus",
+    label: "Standard knowledge base (+1,000 topics)",
+    filename: "corpus/corpus-standard.json",
+    sizeBytes: 614084,
+    sha256: "2aeff76db48098851e1304fb37dc8013d9facf9214395897e7e05f276f85d2ff",
+    sourceUrl:
+      "https://raw.githubusercontent.com/Nido007-cmyk/Nido/main/assets/packs/corpus-standard.json",
+    // NIDO-hosted (Fase 2, 2026-10-05): CC BY-SA 4.0 Wikipedia content,
+    // redistributed with attribution (assets/packs/ATTRIBUTION.txt).
+    // Pinned to the NIDO commit whose file bytes match the sha256 above.
+    // Integrity does not depend on the host: ModelManager verifies sha256
+    // after download.
+    revision: "d1e9cb7b1ba331c524cecdb85270e8f86954e814",
+    license: "CC BY-SA 4.0 (Wikipedia)",
+    description: "1,000 additional Wikipedia-derived topics for local RAG. ~600KB.",
+    required: false,
+  },
+  {
+    id: "corpus-full",
+    kind: "corpus",
+    label: "Full knowledge base (+4,000 topics)",
+    filename: "corpus/corpus-full.json",
+    sizeBytes: 2530725,
+    sha256: "6d602003bb9da59200e3e55b75b9e15bb073a4b9b1357da2c2d47b2803c570be",
+    sourceUrl:
+      "https://raw.githubusercontent.com/Nido007-cmyk/Nido/main/assets/packs/corpus-full.json",
+    // NIDO-hosted (Fase 2, 2026-10-05): CC BY-SA 4.0 Wikipedia content,
+    // redistributed with attribution (assets/packs/ATTRIBUTION.txt).
+    // Pinned to the NIDO commit whose file bytes match the sha256 above.
+    // Integrity does not depend on the host: ModelManager verifies sha256
+    // after download.
+    revision: "d1e9cb7b1ba331c524cecdb85270e8f86954e814",
+    license: "CC BY-SA 4.0 (Wikipedia)",
+    description: "4,000 more Wikipedia-derived topics for local RAG. ~2.6MB.",
+    required: false,
+  },
+  {
+    // Built by scripts/build-knowledge-pack.mjs (docs/KNOWLEDGE_PACKS.md) and
+    // published as a GitHub Release asset; too large for the repository.
+    id: "wiki-vital5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "Wikipedia Vital Articles (~50,000 articles)",
+    filename: "corpus/wiki-vital5.sqlite",
+    sizeBytes: 163647488,
+    sha256: "c5f32a6ed86aa5d0ec7211ae53ac52811b8b63f74ba52232d1aea97ac98d2996",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v17/wiki-vital5.sqlite",
+    // NIDO-hosted (Fase 2, 2026-10-05): CC BY-SA 4.0 Wikipedia content,
+    // redistributed with attribution (ATTRIBUTION.txt in release assets).
+    // Release assets are immutable per tag. Integrity does not depend on
+    // the host: ModelManager verifies sha256 after download.
+    license: "CC BY-SA 4.0 (Wikipedia)",
+    description: "Introductions of Wikipedia's ~50,000 Vital Articles (level 5), searchable offline. ~164MB.",
+    required: false,
+  },
+  {
+    // Multilingual search (docs/design/BUSQUEDA_MULTILINGUE.md): the same
+    // text as wiki-vital5, with vectors from multilingual-e5-small, built by
+    // .github/workflows/multilingual-e5.yml. Offered instead of wiki-vital5
+    // when multilingual search is on (src/rag/embeddingSwitch.ts).
+    id: "wiki-vital5-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "Wikipedia Vital Articles (~50,000 articles, multilingual search)",
+    filename: "corpus/wiki-vital5-e5.sqlite",
+    sizeBytes: 163647488,
+    sha256: "15cd1b2a2b5e3ec141778a1b5fe943f0f1bbe91bcf5131df86ab36274b74e4d2",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v17/wiki-vital5-e5.sqlite",
+    // Compiled by NIDO from Wikipedia: CC BY-SA 4.0 (ShareAlike, so not MIT).
+    // Notice inside the file (meta: license, attribution) and in
+    // LICENSE-ATTRIBUTION.txt next to the download.
+    license: "CC BY-SA 4.0 (Wikipedia; compiled by NIDO)",
+    description:
+      "Introductions of Wikipedia's ~50,000 Vital Articles, searchable offline in Spanish, Portuguese and English. ~164MB.",
+    required: false,
+  },
+  {
+    // NIDO Esencial: 58 guides in each of Spanish, English and Portuguese
+    // (first aid, health
+    // at home, disasters, survival) written by NIDO from IFRC, Red Cross, AHA,
+    // WHO, UNICEF, CDC, Ready.gov and other public guidance
+    // (knowledge-packs/nido-esencial, built and checked by
+    // .github/workflows/knowledge-pack.yml).
+    id: "nido-esencial",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Essentials: first aid, health, disasters, survival",
+    filename: "corpus/nido-esencial.sqlite",
+    sizeBytes: 1257472,
+    sha256: "61bc7849968089caa8a0404970878cb23bfd3f9033aee47699f4483f8669b3f9",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v18/nido-esencial.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description: "174 offline guides (58 each in Spanish, English and Portuguese) on first aid, health at home, disasters and survival. ~1.25MB.",
+    required: false,
+  },
+  {
+    // Same guides with multilingual-e5 vectors, offered instead of
+    // nido-esencial when multilingual search is on (src/rag/embeddingSwitch.ts).
+    id: "nido-esencial-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Essentials (multilingual search)",
+    filename: "corpus/nido-esencial-e5.sqlite",
+    sizeBytes: 1257472,
+    sha256: "b92856391635dfa6b5aba87e3087447549bfb066f1b591eee8d3b2f792491d98",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v18/nido-esencial-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "174 offline guides on first aid, health at home, disasters and survival, searchable in Spanish, Portuguese and English. ~1.25MB.",
+    required: false,
+  },
+  {
+    // NIDO Local (0.1.55; grown in 0.1.65): guides by country in Spanish +
+    // English for 69 countries — checked emergency numbers (facts table
+    // with source, quote and date: pack format v2) and what each official
+    // alert means. knowledge-packs/nido-local, built and checked by
+    // .github/workflows/knowledge-pack.yml. Corrected edition in
+    // 0.1.66 (knowledge-packs-v7): the Argentina 107 and Philippines
+    // 911 facts are backed by reachable official sources, and three
+    // facts that cited press reports now cite the official source.
+    // Corrected edition in 0.1.67 (knowledge-packs-v8): the Portugal
+    // fact now quotes its source's exact phrase. Trilingual edition
+    // in 0.1.68 (knowledge-packs-v9): the 23 country guides now
+    // exist in Portuguese too, digit parity with the Spanish
+    // originals checked guide by guide.
+    id: "nido-local",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Local: emergency numbers and alerts by country",
+    filename: "corpus/nido-local.sqlite",
+    sizeBytes: 376832,
+    sha256: "df5f050bd96600d825dc6e1263673a93863973a63714fc9c744558c884957ddc",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v9/nido-local.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "Checked emergency numbers for 69 countries in the Americas, Europe, Africa, Asia and Oceania, each with its official source, plus what official alerts mean. Spanish, English and Portuguese. ~0.4MB.",
+    required: false,
+  },
+  {
+    // Same guides with multilingual-e5 vectors (src/rag/embeddingSwitch.ts).
+    id: "nido-local-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Local (multilingual search)",
+    filename: "corpus/nido-local-e5.sqlite",
+    sizeBytes: 376832,
+    sha256: "1647431996507545093904985af807b318d6127935b311c51dbab01cde22aa3c",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v9/nido-local-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "Checked emergency numbers for 69 countries, each with its official source, plus what official alerts mean; searchable in Spanish, Portuguese and English. ~0.4MB.",
+    required: false,
+  },
+  {
+    // NIDO Niños (0.1.65): first aid and health for babies and children,
+    // organised by age, in Spanish, English and Portuguese.
+    // knowledge-packs/nido-ninos, built and checked by
+    // .github/workflows/knowledge-pack.yml.
+    id: "nido-ninos",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Children and Babies: first aid and health by age",
+    filename: "corpus/nido-ninos.sqlite",
+    sizeBytes: 290816,
+    sha256: "d9c767a807fb5a59de9f638f7bb58bf690d1fe6e297a57d1ab251cff03969b9a",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-ninos.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "18 offline guides (6 each in Spanish, English and Portuguese) on first aid and health for babies and children, organised by age. ~0.3MB.",
+    required: false,
+  },
+  {
+    // Same guides with multilingual-e5 vectors (src/rag/embeddingSwitch.ts).
+    id: "nido-ninos-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Children and Babies (multilingual search)",
+    filename: "corpus/nido-ninos-e5.sqlite",
+    sizeBytes: 290816,
+    sha256: "aa95a7c44271b634b8d8eb1ed45ddb6bb77be89c1fe5a85af999479495af2343",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-ninos-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "18 offline guides on first aid and health for babies and children, organised by age, searchable in Spanish, Portuguese and English. ~0.3MB.",
+    required: false,
+  },
+  {
+    // NIDO Crisis (0.1.65): guides for the hardest moments and verified
+    // crisis lines for 14 countries (facts table with source, quote and
+    // date: pack format v2). knowledge-packs/nido-crisis, built and
+    // checked by .github/workflows/knowledge-pack.yml. Search
+    // metadata of the grief guide corrected in 0.1.66
+    // (knowledge-packs-v7).
+    id: "nido-crisis",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Crisis: support in the hardest moments",
+    filename: "corpus/nido-crisis.sqlite",
+    sizeBytes: 233472,
+    sha256: "2169f1290a2f696039697ffcb276536fef59c73281b987aab559973e88cde627",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v7/nido-crisis.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "12 offline guides (4 each in Spanish, English and Portuguese) for the hardest moments: when someone talks about dying, panic attacks and grief, with verified crisis lines for 14 countries. ~0.2MB.",
+    required: false,
+  },
+  {
+    // Same guides with multilingual-e5 vectors (src/rag/embeddingSwitch.ts).
+    id: "nido-crisis-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Crisis (multilingual search)",
+    filename: "corpus/nido-crisis-e5.sqlite",
+    sizeBytes: 233472,
+    sha256: "70e73fa2dc80f80bb699702af4ff958818d63373160853f3138b090602f6a5e3",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v7/nido-crisis-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "12 offline guides for the hardest moments: when someone talks about dying, panic attacks and grief, with verified crisis lines for 14 countries; searchable in Spanish, Portuguese and English. ~0.2MB.",
+    required: false,
+  },
+  {
+    // NIDO Sin Servicios (0.1.65): living at home without water,
+    // electricity or gas, in Spanish, English and Portuguese.
+    // knowledge-packs/nido-sin-servicios, built and checked by
+    // .github/workflows/knowledge-pack.yml.
+    id: "nido-sin-servicios",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Without Utilities: at home when services fail",
+    filename: "corpus/nido-sin-servicios.sqlite",
+    sizeBytes: 270336,
+    sha256: "fee95e7e61e2d9ad81e9d3a94aa1ca7f21904cce698e19257a4b73e6455710fe",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-sin-servicios.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "18 offline guides (6 each in Spanish, English and Portuguese) on living at home when the services fail: without water, electricity or gas. ~0.3MB.",
+    required: false,
+  },
+  {
+    // Same guides with multilingual-e5 vectors (src/rag/embeddingSwitch.ts).
+    id: "nido-sin-servicios-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Without Utilities (multilingual search)",
+    filename: "corpus/nido-sin-servicios-e5.sqlite",
+    sizeBytes: 270336,
+    sha256: "43ac93c2041ebc003bd220c0361e40f1efd8c7ac376e550a3a1e37b4f7c6dac1",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-sin-servicios-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "18 offline guides on living at home when the services fail: without water, electricity or gas; searchable in Spanish, Portuguese and English. ~0.3MB.",
+    required: false,
+  },
+  {
+    // NIDO Hogar Seguro (0.1.65): preventing and answering the dangers
+    // of the house, in Spanish, English and Portuguese.
+    // knowledge-packs/nido-hogar, built and checked by
+    // .github/workflows/knowledge-pack.yml.
+    id: "nido-hogar",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Safe Home: preventing dangers at home",
+    filename: "corpus/nido-hogar.sqlite",
+    sizeBytes: 290816,
+    sha256: "c9cab0fdb26a6a3640f0d24322c163d798ba971b992abf50410d0e6f69065c5c",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-hogar.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "21 offline guides (7 each in Spanish, English and Portuguese) on preventing and answering the dangers of the house. ~0.3MB.",
+    required: false,
+  },
+  {
+    // Same guides with multilingual-e5 vectors (src/rag/embeddingSwitch.ts).
+    id: "nido-hogar-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Safe Home (multilingual search)",
+    filename: "corpus/nido-hogar-e5.sqlite",
+    sizeBytes: 290816,
+    sha256: "61099ad28c98a79c7ca919ba8a5c1f564e6137371290371d644c378ef3e29966",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-hogar-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "21 offline guides on preventing and answering the dangers of the house, searchable in Spanish, Portuguese and English. ~0.3MB.",
+    required: false,
+  },
+  {
+    // NIDO Desastres (0.1.65): specific disasters by region, in Spanish,
+    // English and Portuguese. knowledge-packs/nido-desastres, built and
+    // checked by .github/workflows/knowledge-pack.yml.
+    id: "nido-desastres",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Disasters: guides by region",
+    filename: "corpus/nido-desastres.sqlite",
+    sizeBytes: 294912,
+    sha256: "c9241f9fcdde9c8c74844cd7df15a13857d77e406c7780b7b73a9ffb9a93923a",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-desastres.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "18 offline guides (6 each in Spanish, English and Portuguese) on specific disasters by region, beyond the Essentials pack. ~0.3MB.",
+    required: false,
+  },
+  {
+    // Same guides with multilingual-e5 vectors (src/rag/embeddingSwitch.ts).
+    id: "nido-desastres-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Disasters (multilingual search)",
+    filename: "corpus/nido-desastres-e5.sqlite",
+    sizeBytes: 294912,
+    sha256: "3bde004bb81546bdd80d4574d4035b4d3d68031afe83fc7dbb2454b27b52f739",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-desastres-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "18 offline guides on specific disasters by region, beyond the Essentials pack, searchable in Spanish, Portuguese and English. ~0.3MB.",
+    required: false,
+  },
+  {
+    // NIDO Campo (0.1.65): life in the country and with animals, in
+    // Spanish, English and Portuguese. knowledge-packs/nido-campo, built
+    // and checked by .github/workflows/knowledge-pack.yml.
+    id: "nido-campo",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Field and Animals: country life and animals",
+    filename: "corpus/nido-campo.sqlite",
+    sizeBytes: 327680,
+    sha256: "5f62d994843d599cef77c43688759730420d2539d7aa231b4454208e349c34cc",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-campo.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description: "18 offline guides (6 each in Spanish, English and Portuguese) on life in the country and with animals. ~0.3MB.",
+    required: false,
+  },
+  {
+    // Same guides with multilingual-e5 vectors (src/rag/embeddingSwitch.ts).
+    id: "nido-campo-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Field and Animals (multilingual search)",
+    filename: "corpus/nido-campo-e5.sqlite",
+    sizeBytes: 327680,
+    sha256: "644196d28a0e030c9fe1551146c25e96fa37b282dd1ba504c99829d71f751139",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v6/nido-campo-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "18 offline guides on life in the country and with animals, searchable in Spanish, Portuguese and English. ~0.3MB.",
+    required: false,
+  },
+  {
+    // NIDO Viaje (0.1.65): the road and car travel, in Spanish, English
+    // and Portuguese. knowledge-packs/nido-viaje, built and checked by
+    // .github/workflows/knowledge-pack.yml. Search metadata of the
+    // minor crash guide corrected in 0.1.66 (knowledge-packs-v7).
+    id: "nido-viaje",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Road Travel: the road and car trips",
+    filename: "corpus/nido-viaje.sqlite",
+    sizeBytes: 241664,
+    sha256: "051b11805f154b84da4f7d88664428cb991ed18d0ae920dae67971074d95f791",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v7/nido-viaje.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description: "18 offline guides (6 each in Spanish, English and Portuguese) for the road and car travel. ~0.2MB.",
+    required: false,
+  },
+  {
+    // Same guides with multilingual-e5 vectors (src/rag/embeddingSwitch.ts).
+    id: "nido-viaje-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "NIDO Road Travel (multilingual search)",
+    filename: "corpus/nido-viaje-e5.sqlite",
+    sizeBytes: 241664,
+    sha256: "28c4bf3996b10d8bdc09f8b8470eb0a9606d90f8d2236b82b3ffa7975a038709",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v7/nido-viaje-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description: "18 offline guides for the road and car travel, searchable in Spanish, Portuguese and English. ~0.2MB.",
+    required: false,
+  },
+  {
+    // Mapa sin red de Tucson: pack MBTiles construido por
+    // scripts/build-map-pack.py (constructor 6: puntos de emergencia
+    // cuadrados y ninguno azul, para que no se confundan con el punto
+    // de la posición; solo refugios para personas; red de calles para
+    // las rutas sin red) y publicado en la release map-packs-v2.
+    // Datos de OpenStreetMap del 2026-12-16 (extracto de Arizona de
+    // Geofabrik; su huella va en los metadatos del pack), bajo ODbL-1.0
+    // y con la atribución dentro del propio pack. La app comprueba el
+    // SHA-256 contra esta entrada firmada antes de abrirlo (src/maps/).
+    // La casa verificó el fichero servido (tamaño, huella, integridad
+    // de la base y censo de lugares) antes de firmar esta entrada.
+    id: "map-tucson",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Tucson (offline map)",
+    filename: "maps/map-tucson.mbtiles",
+    sizeBytes: 266375168,
+    sha256: "2530a72fd5073f820fca58ab2cd14e5e59ad44ccfe7bf58cdb2ad895b56138dd",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v2/map-tucson.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Tucson, Arizona: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~266MB.",
+    required: false,
+    mapBounds: [-111.15, 31.95, -110.75, 32.35],
+  },
+  {
+    // Mapa sin red de San Diego y Tijuana: pack MBTiles construido por
+    // scripts/build-map-pack.py (constructor 11: los dos lados de la
+    // frontera desde dos extractos, y los lugares con su nombre) y
+    // publicado en la release map-packs-v4. Datos de OpenStreetMap del
+    // 2026-12-21 (extractos del sur de California y de México de Geofabrik;
+    // sus huellas van en los metadatos del pack), bajo ODbL-1.0 y con la
+    // atribución dentro del propio pack. La app comprueba el SHA-256 contra
+    // esta entrada firmada antes de abrirlo (src/maps/). Sustituye al mapa
+    // de San Diego de map-packs-v3: mismo id, para que a quien lo tenga se
+    // le ofrezca actualizarlo.
+    id: "map-san-diego",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "San Diego–Tijuana (offline map)",
+    filename: "maps/map-san-diego.mbtiles",
+    sizeBytes: 642007040,
+    sha256: "d08d1012360b4073d5df3aee9d9f84dcc020a1f65be685470383bec7f712055b",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v4/map-san-diego.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of San Diego and Tijuana: streets, places by name, drinking water, hospitals and other help points, with offline routes on foot and by car that cross the border, zooms 10 to 16. ~642MB.",
+    required: false,
+    mapBounds: [-117.3, 32.4, -116.88, 33.15],
+  },
+  // Add more tested candidates / corpus packs here later (each needs a
+  // unique `id` and `filename`). They ship with `required: false` and
+  // appear in the Settings screen as optional downloads.
+];
+
+export const REQUIRED_MODELS = MODEL_CATALOG.filter((m) => m.required);
+export const CORPUS_CATALOG = MODEL_CATALOG.filter((m) => m.kind === "corpus");
+/**
+ * 1.000 y 4.000 artículos en inglés elegidos al azar. Los sustituye la
+ * enciclopedia que trae la app (src/rag/essentials.ts): no se ofrecen, y quien
+ * los tenía deja de tenerlos (src/rag/seedCorpus.ts). Siguen en el catálogo
+ * porque las versiones publicadas los descargan.
+ */
+export const RETIRED_CORPUS_PACKS: readonly string[] = ["corpus-standard", "corpus-full"];
+/** Los paquetes de la biblioteca que se ofrecen. */
+export const OFFERED_CORPUS = CORPUS_CATALOG.filter((m) => !RETIRED_CORPUS_PACKS.includes(m.id));
+/** Mapas sin red: los packs de mapa del catálogo firmado (src/maps/). */
+export const MAP_CATALOG = MODEL_CATALOG.filter((m) => m.kind === "map");
+
+/**
+ * Whether a catalog entry belongs in the model lists for this phone:
+ * everything is listed, except a `hidden` (retired) entry, which is
+ * listed only when the phone has something of it on disk — the
+ * verified file itself (`present`: its owner keeps seeing and using
+ * it; nobody new is offered it), or bytes that still need managing
+ * (`hasOrphanBytes`, auditoría de la 0.1.143): an outdated file from
+ * an older pin, which statusOf never deletes, or a paused partial
+ * download. Without the card those gigabytes are stranded — no way
+ * to resume the download or delete the file from the app.
+ */
+export function isListedModel(
+  model: Pick<CatalogModel, "hidden">,
+  present: boolean,
+  hasOrphanBytes = false,
+): boolean {
+  return !model.hidden || present || hasOrphanBytes;
+}
+
+export interface TierDefinition {
+  id: SetupTier;
+  label: string;
+  description: string;
+  /** ids of CORPUS_CATALOG entries this tier downloads, in addition to the required models. */
+  corpusPackIds: string[];
+}
+
+/**
+ * Lo que la app ya trae dentro (la enciclopedia de src/rag/essentials.ts y las
+ * guías de firstRunPacks.ts) no se descarga: el primer nivel no baja nada.
+ */
+export const TIERS: TierDefinition[] = [
+  {
+    id: "standard",
+    label: "What NIDO already has",
+    description: "An encyclopedia (3,806 topics in Spanish, 3,855 in English, 3,717 in Portuguese) and 122 guides in each language (first aid, disasters, home, travel). They come inside the app: nothing else to download.",
+    corpusPackIds: [],
+  },
+  {
+    id: "encyclopedia",
+    label: "With the larger Wikipedia",
+    description: "Adds the beginning of some 50,000 Wikipedia articles, written in English, for less common topics (~164MB extra download).",
+    corpusPackIds: ["wiki-vital5"],
+  },
+];
+
+export function totalManifestBytes(models: CatalogModel[]): number {
+  return models.reduce((sum, m) => sum + m.sizeBytes, 0);
+}

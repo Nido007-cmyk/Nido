@@ -1,0 +1,23 @@
+NIDO's built-in encyclopedia
+
+Text by Wikipedia contributors, https://www.wikipedia.org
+3,806 entries in Spanish, 3,855 in English and 3,717 in Portuguese.
+
+Licensed under Creative Commons Attribution-ShareAlike 4.0 International
+(CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
+
+Source: each entry is the beginning of one Wikipedia article, read on
+2026-12-22. Its title ("t") and language give the article's address,
+https://<language>.wikipedia.org/wiki/<title>, where the authors are listed
+in the page history. NIDO shows that address with every answer that uses it.
+
+Changes made by NIDO: only the introduction is kept; pronunciations, notes and
+leftover formatting were removed, lists were joined into sentences, some
+entries were shortened, and common names were added for searching. The search
+vectors next to the texts were computed from them.
+
+These files are shared under the same license, CC BY-SA 4.0. If you share or
+adapt them, credit Wikipedia and NIDO (as compiler), link the license, say
+what you changed and keep CC BY-SA 4.0.
+
+NIDO is not affiliated with or endorsed by the Wikimedia Foundation.

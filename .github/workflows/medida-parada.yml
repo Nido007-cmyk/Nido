@@ -1,0 +1,42 @@
+name: Medida de la parada
+
+# Rama de prueba, nunca contra main. Mide en un procesador ARM de 64 bits
+# cuánto tarda en pararse la lectura de la pregunta con n_batch 512 frente
+# a n_batch igual a n_ubatch, con el llama.cpp que trae llama.rn 0.13.0-rc.12
+# y el modelo de siempre del catálogo (Qwen2.5-1.5B Q4_K_M).
+
+on:
+  push:
+    branches: [pruebas/medida-parada]
+
+permissions:
+  contents: read
+
+jobs:
+  medida:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: llama.cpp de llama.rn 0.13.0-rc.12
+        run: |
+          mkdir -p /tmp/llrn && cd /tmp/llrn
+          npm pack llama.rn@0.13.0-rc.12 --ignore-scripts
+          tar xzf llama.rn-0.13.0-rc.12.tgz
+      - name: Modelo del catálogo, con su huella
+        run: |
+          curl -sSL -o /tmp/qwen15.gguf "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"
+          echo "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370  /tmp/qwen15.gguf" | sha256sum -c
+      - name: Compilar
+        run: |
+          cmake -S pruebas/medida-parada -B /tmp/b -DLLAMA_DIR=/tmp/llrn/package/vendor/llama.cpp -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/b -j4 --target medida
+      - name: Medir
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)|Flags" | cut -c1-200
+          for vuelta in 1 2; do
+            for par in "512 256" "256 256" "384 192" "192 192" "256 128" "128 128"; do
+              /tmp/b/medida /tmp/qwen15.gguf $par 4 3 1500 | tee -a /tmp/medida.txt
+            done
+          done
+          { echo '```'; cat /tmp/medida.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,145 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * Modo conversación (manos libres) en el chat: une el bucle puro de
+ * src/voice/handsFree.ts con las piezas de verdad (dictado, lectura en voz
+ * alta, pantalla encendida, memoria) y con el envío del chat.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import {
+  startHandsFree,
+  type HandsFreeEndReason,
+  type HandsFreeSession,
+  type HandsFreeState,
+  type HandsFreeTurn,
+} from "../../voice/handsFree";
+import { cancelListening, startListening } from "../../voice/VoiceInput";
+import { speakAloud, speakGeneration, stopSpeaking, whenSpeechIdle } from "../../voice/tts";
+import { ensureMicPermission } from "../../voice/micPermission";
+
+export const HANDS_FREE_KEEP_AWAKE_TAG = "nido-hands-free";
+
+/**
+ * Antes de cada escucha: si Whisper está descargado pero no cabe en la
+ * memoria de ahora, suelta la voz Kokoro (se vuelve a abrir al hablar), para
+ * que el dictado use Whisper y no el reconocedor del teléfono.
+ */
+export async function makeRoomForListening(): Promise<void> {
+  const { installedWhisper } = await import("../../voice/VoiceInput");
+  const installed = await installedWhisper();
+  if (installed.length === 0) return;
+  const { whisperToUse } = await import("../../voice/whisperDictation");
+  const { readRamSnapshot } = await import("../../inference/ramBudget");
+  if (whisperToUse(installed, readRamSnapshot())) return;
+  const { kokoroEngine } = await import("../../voice/kokoro/engine");
+  await kokoroEngine.unload();
+}
+
+export interface UseHandsFreeOptions {
+  /** Envía lo dicho como un mensaje dictado y resuelve con cómo acabó el turno. */
+  submit: (text: string) => Promise<HandsFreeTurn>;
+  /** El dictado ocupa el micrófono y la memoria: el envío normal espera. */
+  setDictating: (busy: boolean) => void;
+  /** Texto de un aviso hablado, ya traducido. */
+  notice: (key: string) => string;
+}
+
+export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptions) {
+  const [state, setState] = useState<HandsFreeState>("idle");
+  const sessionRef = useRef<HandsFreeSession | null>(null);
+  // Las piezas cambian con cada render; el bucle siempre usa las últimas.
+  const submitRef = useRef(submit);
+  const noticeRef = useRef(notice);
+  submitRef.current = submit;
+  noticeRef.current = notice;
+
+  const end = useCallback((reason: HandsFreeEndReason = "user") => {
+    sessionRef.current?.end(reason);
+  }, []);
+
+  const starting = useRef(false);
+  const start = useCallback(() => {
+    if (sessionRef.current?.isActive() || starting.current) return;
+    starting.current = true;
+    // Pasada como usuario (2026-12-16): el permiso de micrófono se pide ANTES
+    // de abrir la conversación. El diálogo es otra actividad de Android y
+    // cuenta como segundo plano: con la conversación ya abierta, la cerraba en
+    // el acto la primera vez que alguien la usaba.
+    void ensureMicPermission()
+      .then((result) => {
+        if (result === "granted") begin();
+        // Sin permiso no se abre nada: se dice por qué, como lo diría
+        // el modo. V-8: si el sistema ya no muestra el diálogo
+        // (never_ask_again), el aviso dice dónde activarlo.
+        else if (result === "never") void speakAloud(noticeRef.current("chatScreen.handsFree.notice.micDeniedSettings"));
+        else void speakAloud(noticeRef.current("chatScreen.handsFree.notice.micDenied"));
+      })
+      .finally(() => {
+        starting.current = false;
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setDictating]);
+
+  const begin = () => {
+    if (sessionRef.current?.isActive()) return;
+    const session = startHandsFree({
+      listen: async (onEvent) => {
+        setDictating(true);
+        try {
+          return await startListening(onEvent, { handsFree: true });
+        } finally {
+          setDictating(false);
+        }
+      },
+      cancelListen: cancelListening,
+      submit: (text) => submitRef.current(text),
+      speak: async (text) => {
+        // V-3: si otra lectura corta la del bucle (su onEnd salta
+        // igual al pararse el motor), la escucha no se abre hasta
+        // que esa otra lectura acabe: antes el bucle daba su
+        // lectura por terminada y escuchaba con la otra sonando.
+        let cutByNewer = false;
+        await new Promise<void>((resolve) => {
+          const gen0 = speakGeneration();
+          void speakAloud(text, () => {
+            cutByNewer = speakGeneration() > gen0;
+            resolve();
+          });
+        });
+        if (cutByNewer) await whenSpeechIdle();
+      },
+      stopSpeaking,
+      notice: (key) => noticeRef.current(`chatScreen.handsFree.notice.${key}`),
+      prepareToListen: makeRoomForListening,
+      keepAwake: (on) => {
+        if (on) void activateKeepAwakeAsync(HANDS_FREE_KEEP_AWAKE_TAG).catch(() => {}); // silencio-justificado: sin bloqueo de pantalla el modo sigue; solo puede apagarse la pantalla
+        else void Promise.resolve(deactivateKeepAwake(HANDS_FREE_KEEP_AWAKE_TAG)).catch(() => {}); // silencio-justificado: soltar un bloqueo que no estaba no tiene nada que avisar
+      },
+      onState: setState,
+      onEnd: () => {
+        if (sessionRef.current === session) sessionRef.current = null;
+      },
+    });
+    sessionRef.current = session;
+  };
+
+  // En segundo plano no se escucha: el micrófono es de quien está delante.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active") sessionRef.current?.end("background");
+    });
+    return () => {
+      sub?.remove();
+      sessionRef.current?.end("unmount");
+    };
+  }, []);
+
+  return { state, start, end };
+}

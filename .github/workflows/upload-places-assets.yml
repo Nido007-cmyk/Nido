@@ -1,0 +1,46 @@
+name: Upload Places assets
+
+# Manual: download the Arizona places pack from its Drive staging
+# copy, verify size and sha256 against the pin recorded in the
+# NIDO PC catalog (entry places-arizona), and attach it to the
+# release places-packs-v1. The release is already published by the
+# house; this flow only attaches and lists what landed.
+# Publishing is not a step here.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload-places:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the pack from Drive and verify it
+        env:
+          PACK_ID: 1sgx7a7O6Y3br6v9MXBe6ksbbi1qWryay
+          PACK_SHA: b64ea7b7dd4e89e6ef423f54960baba93add825577893eebcf3aa6a49e6f67ce
+        run: |
+          set -euo pipefail
+          pip install gdown
+          gdown "https://drive.google.com/uc?id=${PACK_ID}" -O places-arizona.sqlite
+          test "$(stat -c%s places-arizona.sqlite)" = "860160"
+          echo "${PACK_SHA}  places-arizona.sqlite" | sha256sum -c -
+
+      - name: Upload to the release and list what landed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: "469923461"
+        run: |
+          set -euo pipefail
+          curl -sf -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary "@places-arizona.sqlite" \
+            "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets?name=places-arizona.sqlite" \
+            | python3 -c "import json,sys; a=json.load(sys.stdin); print(a['name'], a['size'], a['state'])"
+          curl -sf \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets" \
+            | python3 -c "import json,sys; [print(a['name'], a['size']) for a in json.load(sys.stdin)]"

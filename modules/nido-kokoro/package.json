@@ -1,0 +1,1 @@
+{"description":"Local Expo module: the Kokoro neural voice on the phone (ONNX Runtime, no network). Consumed via src/voice/kokoro/engine.ts.","license":"MIT","main":"index.ts","name":"nido-kokoro","version":"0.1.0"}

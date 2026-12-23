@@ -1,0 +1,95 @@
+(*
+  MIT License
+  Copyright (c) 2026 NIDO contributors
+  See LICENSE file for details.
+
+  NIDO P2P v5 — cadena entre conexiones (2026-12-21).
+
+  Pregunta: un atacante ACTIVO que ya rompió toda la criptografía clásica
+  (X25519 y Ed25519: aquí conoce la clave de sesión SK y puede firmar como
+  cualquiera) ¿puede hacerse pasar por un contacto, o leer lo que se envía,
+  si los dos teléfonos ya se conectaron una vez antes?
+
+  Fuente: src/p2p/ratchet.ts (createOffer con pc, acceptOffer, open, mixChain).
+
+  Partida: K es la clave que dejó la conexión anterior. Sale de una raíz que
+  mezcló ML-KEM y es secreta por nido_v5_pq.pv (consulta 1). El atacante
+  controla la red desde el principio y SK va en claro.
+
+  Control: el mismo intercambio SIN cadena (la primera conexión). Ahí el
+  atacante debe ganar; si no, el modelo estaría mal hecho.
+*)
+
+type key.
+type kemsk.
+type kemrand.
+
+free c: channel.
+
+fun kempk(kemsk): bitstring.
+fun kemct(bitstring, kemrand): bitstring.
+fun kemss(bitstring, kemrand): key.
+reduc forall dk: kemsk, r: kemrand; kemdec(dk, kemct(kempk(dk), r)) = kemss(kempk(dk), r).
+
+fun kdf5(key, key, bitstring): key.          (* raíz: SK, ss, transcripción *)
+fun mix(key, key): key.                      (* mixChain: cadena, raíz *)
+fun hid(key): bitstring.                     (* chainId *)
+fun hmk(key, bitstring): key.                (* clave de mensaje ligada a la cabecera *)
+fun senc(bitstring, key): bitstring.
+reduc forall m: bitstring, k: key; sdec(senc(m, k), k) = m.
+
+free SK: key.                                (* clásica: el atacante la conoce *)
+free K: key [private].                       (* cadena de la conexión anterior *)
+fun msgOf(kemrand): bitstring [private].
+fun plainOf(kemrand): bitstring [private].
+
+
+event Sent(bitstring).
+event Recv(bitstring).
+event SentNo(bitstring).
+event RecvNo(bitstring).
+
+(* 1. Lo que L acepta como «matched» lo mandó H. Esperado: verdadero. *)
+query m: bitstring; inj-event(Recv(m)) ==> inj-event(Sent(m)).
+(* 2. Lo que H manda con la cadena sigue secreto. Esperado: verdadero. *)
+query attacker(msgOf(new r)).
+(* 3. Control: sin cadena, el atacante suplanta a H. Esperado: falso. *)
+query m: bitstring; event(RecvNo(m)) ==> event(SentNo(m)).
+(* 4. Control: sin cadena, el atacante lee lo que manda H. Esperado: falso. *)
+query attacker(plainOf(new rn)).
+
+let Low =
+  new dk: kemsk;
+  out(c, (kempk(dk), hid(K)));
+  in(c, (ct: bitstring, box: bitstring));
+  let root = mix(K, kdf5(SK, kemdec(dk, ct), (kempk(dk), ct))) in
+  let m: bitstring = sdec(box, hmk(root, ct)) in
+  event Recv(m).
+
+let High =
+  new r: kemrand;
+  in(c, (ek: bitstring, id: bitstring));
+  if id = hid(K) then
+  let ct = kemct(ek, r) in
+  let root = mix(K, kdf5(SK, kemss(ek, r), (ek, ct))) in
+  event Sent(msgOf(r));
+  out(c, (ct, senc(msgOf(r), hmk(root, ct)))).
+
+let LowNo =
+  new dk: kemsk;
+  out(c, kempk(dk));
+  in(c, (ct: bitstring, box: bitstring));
+  let root = kdf5(SK, kemdec(dk, ct), (kempk(dk), ct)) in
+  let m: bitstring = sdec(box, hmk(root, ct)) in
+  event RecvNo(m).
+
+let HighNo =
+  new rn: kemrand;
+  in(c, ek: bitstring);
+  let ct = kemct(ek, rn) in
+  let root = kdf5(SK, kemss(ek, rn), (ek, ct)) in
+  event SentNo(plainOf(rn));
+  out(c, (ct, senc(plainOf(rn), hmk(root, ct)))).
+
+process
+  (!Low) | (!High) | (!LowNo) | (!HighNo)

@@ -1,0 +1,76 @@
+{"geometry": {"coordinates": [[0.0, 0.003], [0.006, 0.004], [0.011, 0.0035], [0.02, 0.0045]], "type": "LineString"}, "properties": {"name": "Río de Prueba", "waterway": "river"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.013, 0.007], [0.018, 0.007], [0.018, 0.0105], [0.013, 0.0105], [0.013, 0.007]], [[0.015, 0.0082], [0.016, 0.0082], [0.016, 0.0092], [0.015, 0.0092], [0.015, 0.0082]]], "type": "Polygon"}, "properties": {"name": "Lago Sintético", "natural": "water"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.004, 0.0], [0.005, 0.0029]], "type": "LineString"}, "properties": {"waterway": "stream"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.002, 0.006], [0.006, 0.006], [0.006, 0.0095], [0.002, 0.0095], [0.002, 0.006]]], "type": "Polygon"}, "properties": {"leisure": "park", "name": "Parque Central"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.016, 0.0], [0.02, 0.0], [0.02, 0.003], [0.016, 0.003], [0.016, 0.0]]], "type": "Polygon"}, "properties": {"landuse": "forest"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0, 0.005], [0.02, 0.0055]], "type": "LineString"}, "properties": {"highway": "primary", "name": "Avenida Mayor"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.01, 0.0], [0.01, 0.012]], "type": "LineString"}, "properties": {"highway": "secondary", "name": "Calle Larga"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0065, 0.0065], [0.0125, 0.0065]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Calle 1"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0065, 0.0075], [0.0125, 0.0075]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Calle 2"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0065, 0.0085], [0.0125, 0.0085]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Calle 3"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.007, 0.0058], [0.007, 0.0095]], "type": "LineString"}, "properties": {"highway": "residential"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0085, 0.0058], [0.0085, 0.0095]], "type": "LineString"}, "properties": {"highway": "residential"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.012, 0.0058], [0.012, 0.0095]], "type": "LineString"}, "properties": {"highway": "residential"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0, 0.011], [0.02, 0.01]], "type": "LineString"}, "properties": {"highway": "tertiary"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0105, 0.006], [0.0105, 0.0068]], "type": "LineString"}, "properties": {"highway": "service"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.003, 0.0062], [0.005, 0.009]], "type": "LineString"}, "properties": {"highway": "footway"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0, 0.002], [0.02, 0.0015]], "type": "LineString"}, "properties": {"railway": "rail"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0, 0.009], [0.02, 0.0092]], "type": "LineString"}, "properties": {"highway": "motorway", "tunnel": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0068, 0.0068], [0.0073999999999999995, 0.0068], [0.0073999999999999995, 0.0070999999999999995], [0.0068, 0.0070999999999999995], [0.0068, 0.0068]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0078, 0.0068], [0.0084, 0.0068], [0.0084, 0.0070999999999999995], [0.0078, 0.0070999999999999995], [0.0078, 0.0068]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.008799999999999999, 0.0068], [0.009399999999999999, 0.0068], [0.009399999999999999, 0.0070999999999999995], [0.008799999999999999, 0.0070999999999999995], [0.008799999999999999, 0.0068]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0098, 0.0068], [0.0104, 0.0068], [0.0104, 0.0070999999999999995], [0.0098, 0.0070999999999999995], [0.0098, 0.0068]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0108, 0.0068], [0.0114, 0.0068], [0.0114, 0.0070999999999999995], [0.0108, 0.0070999999999999995], [0.0108, 0.0068]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0068, 0.007299999999999999], [0.0073999999999999995, 0.007299999999999999], [0.0073999999999999995, 0.007599999999999999], [0.0068, 0.007599999999999999], [0.0068, 0.007299999999999999]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0078, 0.007299999999999999], [0.0084, 0.007299999999999999], [0.0084, 0.007599999999999999], [0.0078, 0.007599999999999999], [0.0078, 0.007299999999999999]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.008799999999999999, 0.007299999999999999], [0.009399999999999999, 0.007299999999999999], [0.009399999999999999, 0.007599999999999999], [0.008799999999999999, 0.007599999999999999], [0.008799999999999999, 0.007299999999999999]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0098, 0.007299999999999999], [0.0104, 0.007299999999999999], [0.0104, 0.007599999999999999], [0.0098, 0.007599999999999999], [0.0098, 0.007299999999999999]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0108, 0.007299999999999999], [0.0114, 0.007299999999999999], [0.0114, 0.007599999999999999], [0.0108, 0.007599999999999999], [0.0108, 0.007299999999999999]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0068, 0.0078], [0.0073999999999999995, 0.0078], [0.0073999999999999995, 0.0081], [0.0068, 0.0081], [0.0068, 0.0078]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0078, 0.0078], [0.0084, 0.0078], [0.0084, 0.0081], [0.0078, 0.0081], [0.0078, 0.0078]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.008799999999999999, 0.0078], [0.009399999999999999, 0.0078], [0.009399999999999999, 0.0081], [0.008799999999999999, 0.0081], [0.008799999999999999, 0.0078]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0098, 0.0078], [0.0104, 0.0078], [0.0104, 0.0081], [0.0098, 0.0081], [0.0098, 0.0078]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0108, 0.0078], [0.0114, 0.0078], [0.0114, 0.0081], [0.0108, 0.0081], [0.0108, 0.0078]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0068, 0.0083], [0.0073999999999999995, 0.0083], [0.0073999999999999995, 0.0086], [0.0068, 0.0086], [0.0068, 0.0083]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0078, 0.0083], [0.0084, 0.0083], [0.0084, 0.0086], [0.0078, 0.0086], [0.0078, 0.0083]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.008799999999999999, 0.0083], [0.009399999999999999, 0.0083], [0.009399999999999999, 0.0086], [0.008799999999999999, 0.0086], [0.008799999999999999, 0.0083]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0098, 0.0083], [0.0104, 0.0083], [0.0104, 0.0086], [0.0098, 0.0086], [0.0098, 0.0083]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0108, 0.0083], [0.0114, 0.0083], [0.0114, 0.0086], [0.0108, 0.0086], [0.0108, 0.0083]]], "type": "Polygon"}, "properties": {"building": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0095, 0.0072], "type": "Point"}, "properties": {"name": "Villa Prueba", "place": "town", "population": "12000"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.008, 0.0105], "type": "Point"}, "properties": {"name": "Barrio Norte", "place": "suburb"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.011, 0.0062], "type": "Point"}, "properties": {"amenity": "hospital", "name": "Hospital de Prueba"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.009, 0.008], "type": "Point"}, "properties": {"amenity": "pharmacy"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0075, 0.006], "type": "Point"}, "properties": {"amenity": "police"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0118, 0.008], [0.0122, 0.008], [0.0122, 0.0084], [0.0118, 0.0084], [0.0118, 0.008]]], "type": "Polygon"}, "properties": {"amenity": "fire_station"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.003, 0.007], "type": "Point"}, "properties": {"amenity": "drinking_water"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.005, 0.005], "type": "Point"}, "properties": {"name": "No se dibuja", "shop": "bakery"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0075, 0.0068], "type": "Point"}, "properties": {"emergency": "defibrillator"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0045, 0.0072], "type": "Point"}, "properties": {"emergency": "assembly_point", "name": "Punto de Encuentro"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0175, 0.0055], "type": "Point"}, "properties": {"amenity": "shelter", "shelter_type": "basic_hut", "name": "Refugio Sintético"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.012, 0.0052], "type": "Point"}, "properties": {"amenity": "shelter", "shelter_type": "public_transport"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.005, 0.0085], "type": "Point"}, "properties": {"amenity": "toilets"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0145, 0.0048], "type": "Point"}, "properties": {"amenity": "fuel", "name": "Gasolinera Prueba"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0088, 0.0072], "type": "Point"}, "properties": {"shop": "supermarket", "name": "Súper Prueba"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.012, 0.0015], [0.014, 0.0015], [0.016, 0.0015]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Camino Real"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.014, 0.0005], [0.014, 0.0015], [0.014, 0.0025]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Paseo Sur"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.012, 0.0025], [0.014, 0.0025]], "type": "LineString"}, "properties": {"highway": "residential", "name": "Calle Única", "oneway": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.012, 0.0015], [0.012, 0.0025]], "type": "LineString"}, "properties": {"highway": "footway"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.006, 0.006], [0.0125, 0.006], [0.0125, 0.0095], [0.006, 0.0095], [0.006, 0.006]]], "type": "Polygon"}, "properties": {"landuse": "residential", "name": "Barrio Sintético"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0005, 0.0095], [0.0035, 0.0095], [0.0035, 0.0115], [0.0005, 0.0115], [0.0005, 0.0095]]], "type": "Polygon"}, "properties": {"amenity": "school", "name": "Escuela Prueba"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0165, 0.006], [0.0195, 0.006], [0.0195, 0.0068], [0.0165, 0.0068], [0.0165, 0.006]]], "type": "Polygon"}, "properties": {"landuse": "industrial"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0, 0.0], [0.003, 0.0], [0.003, 0.0025], [0.0, 0.0025], [0.0, 0.0]]], "type": "Polygon"}, "properties": {"natural": "scrub"}, "type": "Feature"}
+{"geometry": {"coordinates": [[0.0, 0.0115], [0.02, 0.0112]], "type": "LineString"}, "properties": {"highway": "motorway", "ref": "I 10", "name": "Autopista Prueba", "oneway": "yes"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0105, 0.0028], [0.0112, 0.0028], [0.0112, 0.0034], [0.0105, 0.0034], [0.0105, 0.0028]]], "type": "Polygon"}, "properties": {"building": "yes", "amenity": "fire_station", "name": "Estación de Bomberos 2"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0035, 0.0105], "type": "Point"}, "properties": {"place": "neighbourhood", "name": "Barrio Doble"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0025, 0.0098], [0.0048, 0.0098], [0.0048, 0.0114], [0.0025, 0.0114], [0.0025, 0.0098]]], "type": "Polygon"}, "properties": {"place": "neighbourhood", "name": "Barrio Doble"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0165, 0.0045], "type": "Point"}, "properties": {"amenity": "shelter"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0035, 0.0075], "type": "Point"}, "properties": {"amenity": "shelter", "shelter_type": "picnic_shelter", "name": "Ramada"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0052, 0.0031], "type": "Point"}, "properties": {"tourism": "museum", "name": "Museo de la Villa"}, "type": "Feature"}
+{"geometry": {"coordinates": [[[0.0046, 0.0026], [0.0054, 0.0026], [0.0054, 0.0034000000000000002], [0.0046, 0.0034000000000000002], [0.0046, 0.0026]]], "type": "Polygon"}, "properties": {"tourism": "museum", "building": "yes", "name": "Museo de la Villa", "name:en": "Village Museum", "old_name": "Casa del Conde; Palacio Viejo"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.012, 0.01], "type": "Point"}, "properties": {"aeroway": "aerodrome", "name": "Aeródromo Ñandú", "iata": "NDU"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.018, 0.002], "type": "Point"}, "properties": {"barrier": "border_control", "name": "Garita del Este"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0081, 0.0061], "type": "Point"}, "properties": {"amenity": "restaurant", "name": "Tacos El Güero"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.015, 0.0061], "type": "Point"}, "properties": {"amenity": "restaurant", "name": "Tacos El Güero"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0082, 0.0062], "type": "Point"}, "properties": {"amenity": "restaurant"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.03, 0.0061], "type": "Point"}, "properties": {"amenity": "cafe", "name": "Café de fuera"}, "type": "Feature"}
+{"geometry": {"coordinates": [0.0021, 0.0101], "type": "Point"}, "properties": {"historic": "no", "name": "Nada"}, "type": "Feature"}

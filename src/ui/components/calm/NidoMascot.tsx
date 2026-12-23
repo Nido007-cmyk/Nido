@@ -1,0 +1,86 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * NidoMascot — la mascota de NIDO con roles consistentes.
+ *
+ * La mascota es identidad de producto, no decoración: cada aparición tiene
+ * un rol definido. Esto evita el uso arbitrario ("pegar la mascota en todas
+ * las pantallas") y mantiene el tono adulto, calmado y profesional de NIDO.
+ *
+ * Roles:
+ * - brand:      marca pequeña en headers (identidad, no mensaje).
+ * - welcome:    bienvenida / onboarding / primer contacto. Saluda.
+ * - guide:      orientación en empty states (qué aparecerá, siguiente paso).
+ * - waiting:    espera / procesando (momentos de pausa del agente). Piensa.
+ * - success:    confirmación sutil de un logro. Da un par de saltos.
+ * - recovery:   problema / recuperación / "reintentar" (tono honesto, calmado).
+ * - connection: momentos NIDO↔NIDO (pairing, negociación, pack sharing).
+ *
+ * Sale con la ropa que eligió la persona (Ajustes › Aspecto › Tu mascota). En
+ * pequeño es una sola imagen; desde FIGURE_FROM, la figura viva. Siempre entero:
+ * ni recortado ni dentro de un círculo.
+ * Decorativa para accesibilidad: el texto adyacente siempre lleva el mensaje.
+ */
+
+import React from "react";
+import { Image } from "react-native";
+import { isOfficial } from "../../../mascot/look";
+import { avatarUri } from "../../mascot/avatar";
+import { useMascotLook } from "../../mascot/lookStore";
+import { MascotFigure, type MascotMood } from "../../mascot/MascotFigure";
+
+export type MascotRole =
+  | "brand"
+  | "welcome"
+  | "guide"
+  | "waiting"
+  | "success"
+  | "recovery"
+  | "connection";
+
+/** Tamaño por defecto de cada rol (se puede override con `size`). */
+const ROLE_SIZE: Record<MascotRole, number> = {
+  brand: 28,
+  welcome: 132,
+  guide: 112,
+  waiting: 72,
+  success: 140,
+  recovery: 64,
+  connection: 112,
+};
+
+/** Lo que hace NIDO en cada momento. */
+const ROLE_MOOD: Record<MascotRole, MascotMood> = {
+  brand: "calm",
+  welcome: "waving",
+  guide: "calm",
+  waiting: "thinking",
+  success: "happy",
+  recovery: "sorry",
+  connection: "waving",
+};
+
+/** Desde aquí se distinguen las piezas y se mueve; por debajo, una sola imagen. */
+export const FIGURE_FROM = 56;
+
+interface Props {
+  role?: MascotRole;
+  /** Override del tamaño por defecto del rol. */
+  size?: number;
+  /** Override de lo que está haciendo. */
+  mood?: MascotMood;
+  /** Salta y sonríe al tocarla. Se apaga donde el toque ya hace otra cosa. */
+  playful?: boolean;
+  onTouch?: () => void;
+}
+
+export function NidoMascot({ role = "guide", size, mood, playful = role !== "recovery", onTouch }: Props) {
+  const look = useMascotLook();
+  const s = size ?? ROLE_SIZE[role];
+  if (s >= FIGURE_FROM) return <MascotFigure look={look} size={s} mood={mood ?? ROLE_MOOD[role]} playful={playful} onTouch={onTouch} />;
+  return <Image source={isOfficial(look) ? require("../../../../assets/mascot/nido.webp") : { uri: avatarUri(look) }} style={{ width: s, height: s }} resizeMode="contain" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors />;
+}

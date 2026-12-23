@@ -1,0 +1,23 @@
+{
+  "attribution": "© OpenStreetMap contributors",
+  "bounds": "0.000000,0.000000,0.020000,0.012000",
+  "center": "0.010000,0.006000,14",
+  "description": "Mapa sin red de Villa Prueba para NIDO",
+  "format": "png",
+  "license": "Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: https://www.openstreetmap.org/copyright",
+  "maxzoom": "17",
+  "minzoom": "12",
+  "name": "Villa Prueba",
+  "nido_format": "nido-map-pack",
+  "nido_format_version": "1",
+  "nido_graph": "1",
+  "nido_graph_edges": "19",
+  "nido_named": "12",
+  "nido_pois": "12",
+  "osm_data_date": "2026-12-01",
+  "source": "Datos sintéticos de prueba, no son de OpenStreetMap",
+  "tile_count": "59",
+  "tile_size": "512",
+  "type": "baselayer",
+  "version": "1"
+}
