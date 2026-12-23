@@ -538,6 +538,14 @@
     "sosA11y": "Abrir Emergência: números e guias rápidos"
   },
   "chatScreen": {
+    "more": {
+      "title": "Mais opções",
+      "photo": "Adicionar uma foto",
+      "photoHint": "Pergunte sobre o que aparece nela.",
+      "research": "Pesquisar a fundo",
+      "researchHint": "Procura em mais fontes e demora mais.",
+      "tone": "Tom do NIDO"
+    },
     "reuseMessageA11y": "Reutilizar esta mensagem",
     "roleAssistant": "NIDO",
     "a11yAnswerReady": "O NIDO respondeu. Deslize até a última mensagem para ouvi-la.",

@@ -18,6 +18,10 @@ All notable changes to NIDO are recorded here. Versions follow
 - **The home screen fits on one screen.** NIDO greets you, and four short
   buttons show you where to start. The line about privacy was written
   three times; now it is only where you write.
+- **Writing takes one line.** The three buttons that sat above the text
+  box now live in its "+": add a photo, deep research and the tone. What
+  you turn on stays visible. While the box is empty, the round button
+  starts a voice conversation; as soon as you write, it sends.
 
 ## 0.1.157-alpha - 2026-12-23
 

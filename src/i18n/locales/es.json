@@ -115,6 +115,14 @@
     "sosA11y": "Abrir Emergencia: números y guías rápidas"
   },
   "chatScreen": {
+    "more": {
+      "title": "Más opciones",
+      "photo": "Añadir una foto",
+      "photoHint": "Pregunta sobre lo que se ve en ella.",
+      "research": "Investigar a fondo",
+      "researchHint": "Busca en más fuentes y tarda más.",
+      "tone": "Tono de NIDO"
+    },
     "reuseMessageA11y": "Reutilizar este mensaje",
     "roleAssistant": "NIDO",
     "a11yAnswerReady": "NIDO ha respondido. Desliza hasta el último mensaje para oírlo.",
