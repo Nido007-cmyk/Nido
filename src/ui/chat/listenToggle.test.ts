@@ -29,7 +29,7 @@ function slowKokoro() {
       return new Promise((resolve) => {
         releases.push(() => {
           if (mine === gen) {
-            ends.push(() => onEnd?.());
+            ends.push(() => onEnd?.({ outcome: "done", played: true }));
             resolve({ started: true as const });
           } else resolve({ started: false as const, reason: "cancelled" as const });
         });
