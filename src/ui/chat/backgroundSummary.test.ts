@@ -10,6 +10,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { at } from "../../testing/at";
 import { BackgroundSummary, QUIET_MS } from "./backgroundSummary";
 
 /** Un modelo que solo suelta al acabar lo que tiene a medias, y al que parar antes de empezar no le hace nada. */
@@ -151,28 +152,27 @@ describe("BackgroundSummary", () => {
 
 describe("el envío (chatSend.ts)", () => {
   const src = readFileSync(join(__dirname, "chatSend.ts"), "utf8");
-  const body = src.slice(src.indexOf("export async function runChatSend("));
+  const body = src.slice(at(src, "export async function runChatSend("));
+  const WAIT = "await background.free();";
 
   it("corta el resumen sin esperarlo, y la pregunta se ve antes de esperar a nada nativo", () => {
-    const shown = body.indexOf("setMessages((prev) => [...prev, userMsg,");
-    expect(body.indexOf("background.drop();")).toBeLessThan(shown);
-    expect(body.indexOf("background.drop();")).toBeGreaterThan(0);
-    const inTurn = body.slice(body.indexOf("background.drop();"), shown);
-    expect(inTurn).not.toContain("background.free()");
+    const toShown = body.slice(0, at(body, "setMessages((prev) => [...prev, userMsg,"));
+    expect(toShown).toContain("background.drop();");
+    // Lo único que lo espera hasta ahí es la función que pide el modelo, sin llamarla.
+    expect(toShown.split(WAIT)).toHaveLength(2);
+    expect(toShown).toMatch(/const requireChatModel = async \(\): Promise<void> => \{\s*await background\.free\(\);/);
+    expect(toShown).not.toContain("requireChatModel();");
   });
 
   it("la guía de un botón de Emergencia no espera; todo lo que usa el modelo o el buscador, sí", () => {
-    const forced = body.indexOf("await answerFromGuideKey(");
-    expect(body.indexOf("if (!forcedGuide) await background.free();")).toBeGreaterThan(forced);
-    expect(body.indexOf("if (!forcedGuide) await background.free();")).toBeLessThan(body.indexOf("await answerFromGuide(query"));
-    expect(body).toMatch(/const requireChatModel = async \(\): Promise<void> => \{\s*await background.free\(\);/);
-    const photo = body.indexOf("await askAboutPhoto(");
-    expect(body.lastIndexOf("await background.free();", photo)).toBeGreaterThan(body.indexOf('import("../../vision/photoQuestion")', photo - 400));
-    // El modelo solo se llama desde aquí, y siempre después de pedirlo.
+    const forced = at(body, "await answerFromGuideKey(");
+    const wait = at(body, `if (!forcedGuide) ${WAIT}`);
+    expect(wait).toBeGreaterThan(forced);
+    expect(wait).toBeLessThan(at(body, "await answerFromGuide(query"));
+    const photo = body.slice(at(body, "const { askAboutPhoto }"), at(body, "await askAboutPhoto("));
+    expect(photo).toContain(WAIT);
     for (const call of ["await runDeepResearch(", "await runAdaptiveChat(", "await llamaEngine.generate(genInput)"]) {
-      const at = body.indexOf(call);
-      expect(at, call).toBeGreaterThan(0);
-      expect(body.lastIndexOf("await requireChatModel();", at), call).toBeGreaterThan(0);
+      expect(body.slice(0, at(body, call)), call).toContain("await requireChatModel();");
     }
   });
 });

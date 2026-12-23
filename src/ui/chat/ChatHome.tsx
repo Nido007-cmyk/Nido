@@ -13,7 +13,7 @@
  */
 
 import { useState, type Dispatch, type RefObject, type SetStateAction } from "react";
-import { View, Text } from "react-native";
+import { View, Text, useWindowDimensions } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { NidoIcon } from "../components/icons/NidoIcon";
@@ -23,6 +23,7 @@ import { PrivateTextInput as TextInput } from "../components/PrivateTextInput";
 import { type InputSource } from "../../agent/input/provenance";
 import type { ChatScreenStyles } from "../ChatScreen.styles";
 import { greetingAt, HomeMascot } from "./HomeMascot";
+import { oneButtonPerRow } from "./homeFit";
 import type { useTranslation } from "react-i18next";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
@@ -39,6 +40,13 @@ export interface ChatHomeContext {
   room: number;
 }
 
+const STARTS = [
+  ["bell", "reminder"],
+  ["edit", "note"],
+  ["knowledge", "documents"],
+  ["chat", "message"],
+] as const;
+
 export function ChatHome({ ctx }: { ctx: ChatHomeContext }) {
   const {
     styles,
@@ -51,6 +59,13 @@ export function ChatHome({ ctx }: { ctx: ChatHomeContext }) {
     room,
   } = ctx;
   const [texts, setTexts] = useState(0);
+  const { width, fontScale } = useWindowDimensions();
+  const alone = oneButtonPerRow({
+    width,
+    fontSize: Number(styles.suggestionTitle.fontSize),
+    fontScale,
+    labels: STARTS.map(([, key]) => t(`chatScreen.suggestions.${key}.title`)),
+  });
   // UI común (fase 2, chat): las cuatro sugerencias comparten el acento del
   // kit. Antes «ideas» iba en ámbar, el color de aviso, sin serlo.
   const k = kitColors(colors.id);
@@ -65,21 +80,14 @@ export function ChatHome({ ctx }: { ctx: ChatHomeContext }) {
           {t("chatScreen.home.title")}
         </Text>
         <View style={styles.suggestions}>
-          {(
-            [
-              ["bell", "reminder"],
-              ["edit", "note"],
-              ["knowledge", "documents"],
-              ["chat", "message"],
-            ] as const
-          ).map(([icon, key]) => (
+          {STARTS.map(([icon, key]) => (
             <Pressable
               key={key}
               onPress={() => {
                 updateInput(t(`chatScreen.suggestions.${key}.prompt`), "example");
                 requestAnimationFrame(() => inputRef.current?.focus());
               }}
-              style={[styles.suggestion, { backgroundColor: k.cardBg, borderColor: k.cardBorder }]}
+              style={[styles.suggestion, alone && styles.suggestionAlone, { backgroundColor: k.cardBg, borderColor: k.cardBorder }]}
               accessibilityRole="button"
               accessibilityLabel={t(`chatScreen.suggestions.${key}.title`)}
               accessibilityHint={t(`chatScreen.suggestions.${key}.hint`)}
