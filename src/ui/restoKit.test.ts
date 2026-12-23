@@ -28,7 +28,7 @@ const FILES = [
   "src/ui/UsageStatsContent.tsx",
   "src/ui/CatalogItemCard.tsx",
   "src/ui/NegotiationsTab.tsx",
-  "src/ui/PromptIdeasCarousel.tsx",
+  "src/ui/PromptIdeas.tsx",
   "src/ui/Drawer.tsx",
   "src/ui/DrawerFooterStats.tsx",
   "src/ui/NidoTabBar.tsx",

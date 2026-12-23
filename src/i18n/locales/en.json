@@ -746,9 +746,6 @@
   },
   "promptIdeasCarousel": {
     "title": "Try asking",
-    "prev": "Prev",
-    "usePrompt": "Use this prompt",
-    "next": "Next",
     "dontShowAgain": "Don't show again",
     "items": [
       {

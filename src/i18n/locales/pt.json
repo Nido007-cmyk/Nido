@@ -746,9 +746,6 @@
   },
   "promptIdeasCarousel": {
     "title": "Experimente perguntar",
-    "prev": "Anterior",
-    "usePrompt": "Usar esta sugestão",
-    "next": "Próximo",
     "dontShowAgain": "Não mostrar novamente",
     "items": [
       {

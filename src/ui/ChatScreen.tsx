@@ -87,7 +87,7 @@ import {
   setMessageReported,
   ChatSession,
 } from "../services/chatHistory";
-import { PromptIdeasCarousel } from "./PromptIdeasCarousel";
+import { PromptIdeas } from "./PromptIdeas";
 import { UserGuideScreen } from "./UserGuideScreen";
 import { GuideOnboarding } from "./GuideOnboarding";
 import { ProcessingStatus } from "./ProcessingIndicator";
@@ -1999,7 +1999,7 @@ export function ChatScreen({
         )}
 
         {showPromptIdeas && (
-          <PromptIdeasCarousel
+          <PromptIdeas
             onDismiss={() => setShowPromptIdeas(false)}
             onUsePrompt={(prompt) => {
               updateInput(prompt, "example");

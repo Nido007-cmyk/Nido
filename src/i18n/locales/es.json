@@ -781,10 +781,7 @@
   },
   "promptIdeasCarousel": {
     "dontShowAgain": "No mostrar de nuevo",
-    "next": "Siguiente",
-    "prev": "Anterior",
     "title": "Prueba preguntar",
-    "usePrompt": "Usar esta sugerencia",
     "items": [
       {
         "category": "Memoria privada",
