@@ -213,6 +213,8 @@ jest.mock("../security/biometricGate", () => ({
   ...(jest.requireActual("../security/biometricGate") as object),
   unlockForSecret: async () => "ok",
 }));
+const mockRelaunch = jest.fn<() => Promise<boolean>>();
+jest.mock("../services/launchActions", () => ({ relaunchApp: () => mockRelaunch() }));
 const mockDiscard = jest.fn();
 jest.mock("../services/pickedFileCleanup", () => ({ discardPickedFiles: async (uris: string[]) => mockDiscard(uris) }));
 
@@ -371,6 +373,10 @@ describe("ModelSetupScreen · respaldo: se ve que está trabajando y dice cómo 
     expect(mockAlerts.at(-1)?.slice(0, 2)).toEqual(["backup.restoreDoneTitle", "backup.restoreDoneBody"]);
     for (const label of LABELS) expect(state(label)).toMatchObject({ busy: false, disabled: false });
     expect(mockDiscard).toHaveBeenCalledWith(["/cache/respaldo.json"]);
+    // El mismo aviso reinicia NIDO: con los datos de antes en memoria no se sigue.
+    mockRelaunch.mockResolvedValue(true);
+    await answer("backup.restartNow");
+    expect(mockRelaunch).toHaveBeenCalledTimes(1);
   });
 
   it("si se cancela, no toca nada, borra la copia y los botones vuelven", async () => {

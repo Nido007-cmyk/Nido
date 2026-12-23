@@ -42,6 +42,7 @@ export function parseLaunchAction(raw: unknown): LaunchAction | null {
 
 interface NativeLaunch {
   getPendingAction(): unknown;
+  restart?(): boolean;
   setShortcuts(items: Array<{ id: string; label: string }>): boolean;
   addListener(event: "onLaunchAction", listener: () => void): { remove(): void };
 }
@@ -62,6 +63,23 @@ export function takeLaunchAction(): LaunchAction | null {
     return parseLaunchAction(native()?.getPendingAction());
   } catch {
     return null;
+  }
+}
+
+/**
+ * Cierra NIDO del todo y lo abre como recién tocado el icono: tras borrar todo o
+ * restaurar un respaldo, nada de lo de antes puede seguir en memoria. Antes se
+ * sueltan los modelos, que son código nativo. Solo vuelve, con false, si no se pudo.
+ */
+export async function relaunchApp(n: Pick<NativeLaunch, "restart"> | null = native()): Promise<boolean> {
+  try {
+    if (typeof n?.restart !== "function") return false;
+    const [{ llamaEngine }, { embeddingEngine }] = await Promise.all([import("../inference/LlamaEngine"), import("../rag/embed")]);
+    await Promise.allSettled([llamaEngine.unload(), embeddingEngine.unload()]);
+    return n.restart() === true;
+  } catch (e) {
+    console.warn("[relaunch]", e instanceof Error ? e.message : String(e));
+    return false;
   }
 }
 
