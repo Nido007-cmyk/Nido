@@ -2530,11 +2530,11 @@
     "noCountryTitle": "{{name}} aún no está en NIDO Local",
     "noCountryBody": "Elige otro país o pregunta en el chat.",
     "pickCountry": "Elegir país",
+    "whatsHappening": "¿Qué está pasando?",
     "describeLabel": "Describe lo que pasa",
-    "describePlaceholder": "Ej.: mi hijo se está atragantando",
+    "describePlaceholder": "Ej.: mi hijo se atraganta",
     "describeHint": "NIDO responde con las guías del teléfono, sin internet.",
     "ask": "Preguntar",
-    "quickGuides": "Guías rápidas",
     "disclaimer": "Si alguien está en peligro, llama primero. NIDO no sustituye a los servicios de emergencia.",
     "close": "Cerrar",
     "guides": {

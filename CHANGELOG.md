@@ -6,6 +6,14 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### Emergency
+
+- **Calling comes first.** The whole top of the screen used to be red, and
+  the call button was a white card inside it. Now the only solid red is the
+  button that calls. Right below: what is happening, with the six guides at
+  one tap, and one line to describe it. On most phones all of that fits
+  without scrolling.
+
 ## 0.1.158-alpha - 2026-12-23
 
 **NIDO has a new look, and it is yours to dress.** This version is about
