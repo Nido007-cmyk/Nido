@@ -177,25 +177,20 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     // en un teléfono de 360 dp y «Copiar» quedaba fuera de la pantalla.
     // La fila baja a una segunda línea en vez de salirse, como en PC.
     flexWrap: "wrap",
-    rowGap: 6,
-    gap: 6,
-    marginTop: 6,
-    paddingTop: 2,
-    borderTopWidth: 0,
+    marginTop: 4,
+    // El icono, y no el borde de su zona táctil, se alinea con el texto.
+    marginLeft: -10,
   },
   footerBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
-    // Auditoría 2026-12-15 (MA7): 36 + 6 de hitSlop por lado = 48 de
-    // zona táctil también a lo ancho (antes un icono solo daba 26 + 12).
-    minHeight: TOUCH - 12,
-    minWidth: TOUCH - 12,
-    paddingHorizontal: 7,
-    paddingVertical: 12,
-    borderRadius: radii.xs,
-    borderWidth: 1,
+    gap: 6,
+    // Auditoría 2026-12-15 (MA7): 40 + 4 de hitSlop por lado = 48 de zona táctil.
+    minHeight: TOUCH - 8,
+    minWidth: TOUCH - 8,
+    paddingHorizontal: 10,
+    borderRadius: 9999,
   },
   footerBtnLabel: {
     ...typography.ui.micro,
@@ -211,9 +206,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderLeftWidth: 2,
     paddingLeft: 8,
     marginBottom: 8,
-  },
-  footerSpacer: {
-    flex: 1,
   },
   groundingBadge: {
     flexDirection: "row",

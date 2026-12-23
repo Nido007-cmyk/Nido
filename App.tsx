@@ -31,7 +31,9 @@ import {
 import { MODEL_CATALOG } from "./src/models/manifest";
 import { MANIFEST_SIGNATURE_BASE64 } from "./src/models/manifestSignature";
 import { ThemeProvider } from "./src/ui/theme";
-import { Button, fontFace, useKit } from "./src/ui/kit";
+import { AlertHost, Button, dismissAlerts, fontFace, resumeAlerts, useKit } from "./src/ui/kit";
+import { useDialogStyle } from "./src/ui/kit/dialogStyle";
+import { provideReadingVoice } from "./src/ui/useReadAloud";
 import { NidoIcon } from "./src/ui/components/icons/NidoIcon";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
@@ -403,6 +405,9 @@ function AppContent() {
     if (screen !== "required-setup") setEmergencyOpen(false);
   }, [screen]);
   const isLocked = screen === "locked" || screen === "vault-locked";
+  useEffect(() => {
+    if (screen === "chat" || screen === "required-setup") resumeAlerts();
+  }, [screen]);
   // La tecla Atrás de Android cierra la capa de Emergencia y vuelve a la
   // pantalla de debajo, en vez de sacar a la persona de la app. La hoja de
   // países, si está abierta, es un Modal y se cierra antes por sí sola. La
@@ -417,6 +422,7 @@ function AppContent() {
   }, [emergencyOpen]);
   const { t } = useTranslation();
   const kit = useKit();
+  useDialogStyle();
   const insets = useSafeAreaInsets();
   // Lo que queda debajo de una capa tampoco se lee: sin esto, el lector de
   // pantalla seguía recorriendo el asistente por detrás de Emergencia.
@@ -776,6 +782,7 @@ function AppContent() {
           return;
         }
         lockNow();
+        dismissAlerts();
         if (screenRef.current === "chat" || screenRef.current === "required-setup") {
           setScreen("locked");
         }
@@ -968,9 +975,13 @@ function AppContent() {
       {__DEV__ && devPreview && (
         <DevPreviewHost onClose={() => setDevPreview(false)} />
       )}
+      <AlertHost />
     </SafeAreaView>
   );
 }
+
+// «Escuchar» en el lector de guías: la voz se carga al tocarlo, nunca al abrir una guía.
+provideReadingVoice(() => import("./src/voice/tts"));
 
 export default function App() {
   return (

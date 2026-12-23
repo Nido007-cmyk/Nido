@@ -9,11 +9,14 @@ package expo.modules.nidosecuredialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -38,11 +41,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * FLAG_SECURE on the DIALOG's own window before showing it — the only
  * surface the flag can land on to protect that dialog's pixels.
  *
- * Scope: used ONLY for the agent-confirmation dialog (ChatScreen) and the
- * pairing-fingerprint ceremony dialog (NidoScreen). All other UI is
- * untouched.
+ * It looks like the rest of NIDO (NidoDialogView), in the theme the app sends
+ * with setDialogStyle; the look never changes what a tap means.
  */
 class SecureDialogModule : Module() {
+  @Volatile private var style: DialogStyle? = null
+
   /**
    * Offensive audit (0.1.18): the backup key was copied with a plain
    * clipboard write, so it showed in the keyboard's clipboard preview and
@@ -159,12 +163,23 @@ class SecureDialogModule : Module() {
       }
     }
 
+    /** El tema de NIDO para sus diálogos. Uno incompleto no cambia nada: se queda el anterior. */
+    Function("setDialogStyle") { values: Map<String, Any?> ->
+      try {
+        style = DialogStyle(values)
+        true
+      } catch (_: RuntimeException) {
+        false
+      }
+    }
+
     AsyncFunction("showSecureAlert") {
         title: String,
         message: String,
         cancelLabel: String,
         confirmLabel: String,
         cancelable: Boolean,
+        danger: Boolean,
         promise: Promise ->
       val activity = appContext.currentActivity
       if (activity == null) {
@@ -183,14 +198,35 @@ class SecureDialogModule : Module() {
               promise.resolve(value)
             }
           }
-          val dialog =
-            AlertDialog.Builder(activity)
+          val builder = AlertDialog.Builder(activity).setCancelable(cancelable)
+          val look = style
+          var shown: AlertDialog? = null
+          if (look != null) {
+            // Con el aspecto de NIDO. Cancelar no contesta aquí: cierra, y cerrar es «no».
+            builder.setView(
+              NidoDialogView.build(
+                activity, look, title, message,
+                listOf(
+                  NidoDialogView.Action(
+                    confirmLabel, if (danger) look.danger else look.primary, if (danger) look.onDanger else look.onPrimary, null,
+                  ) {
+                    settle(true)
+                    shown?.dismiss()
+                  },
+                  NidoDialogView.Action(cancelLabel, Color.TRANSPARENT, look.quiet, look.quietBorder) { shown?.dismiss() },
+                ),
+              ),
+            )
+          } else {
+            // Antes de que la app mande su tema: el diálogo de Android.
+            builder
               .setTitle(title)
               .setMessage(message)
-              .setCancelable(cancelable)
               .setNegativeButton(cancelLabel) { _, _ -> settle(false) }
               .setPositiveButton(confirmLabel) { _, _ -> settle(true) }
-              .create()
+          }
+          val dialog = builder.create()
+          shown = dialog
           // R3: the flag lands on the DIALOG window's own flags. Setting it
           // on the activity window (P-F2) does not propagate to Dialog
           // windows — each Window carries independent flags.
@@ -199,6 +235,20 @@ class SecureDialogModule : Module() {
           // same contract as the previous Alert.alert call sites.
           dialog.setOnDismissListener { settle(false) }
           dialog.show()
+          // Android 11 y anteriores: si otra app lo tapa, los toques no cuentan
+          // (en 12+ sus ventanas ya se ocultan). Esta ventana no hereda lo de la app.
+          dialog.window?.decorView?.filterTouchesWhenObscured = true
+          // Con teclado, el foco empieza en Cancelar. Con el dedo no cambia nada.
+          dialog.window?.decorView?.findViewWithTag<View>(NidoDialogView.FIRST_FOCUS)?.requestFocus()
+          if (look != null) {
+            val metrics = activity.resources.displayMetrics
+            val room = metrics.widthPixels - (2 * NidoDialogView.MARGIN_DP * metrics.density).toInt()
+            dialog.window?.apply {
+              setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+              setDimAmount(look.dim)
+              setLayout(minOf(room, (NidoDialogView.MAX_WIDTH_DP * metrics.density).toInt()), ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+          }
         } catch (e: Exception) {
           promise.reject("DIALOG_ERROR", "NidoSecureDialog: ${e.message}", e)
         }

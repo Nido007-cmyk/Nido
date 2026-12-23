@@ -11,10 +11,11 @@
  * persona pide.
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, Switch } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
+import { Switch } from "./kit/Switch";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { MIN_TOUCH } from "./theme/surfaces";
@@ -63,8 +64,6 @@ export function DailySummaryCard() {
         <Switch
           value={enabled}
           onValueChange={toggle}
-          trackColor={{ false: colors.border.elevated, true: kc.accent }}
-          thumbColor={colors.bg.card}
           accessibilityLabel={t("dailySummary.label")}
         />
       </View>

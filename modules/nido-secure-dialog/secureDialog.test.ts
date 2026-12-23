@@ -69,6 +69,23 @@ describe("R3 — native dialog-window FLAG_SECURE (build-time assertion)", () =>
     expect(src).toMatch(/AtomicBoolean|compareAndSet/);
   });
 
+  it("con el aspecto de NIDO, solo el botón que acepta contesta que sí, y otra app encima no puede tocarlo", () => {
+    const src = readFileSync(KOTLIN_PATH, "utf8");
+    expect(src.match(/settle\(true\)/g)).toHaveLength(2); // el de NIDO y el de Android
+    expect(src).toMatch(/NidoDialogView\.Action\(cancelLabel,[^{]*\) \{ shown\?\.dismiss\(\) \}/);
+    expect(src).toContain("dialog.window?.decorView?.filterTouchesWhenObscured = true");
+  });
+
+  it("con un teclado, el foco empieza en Cancelar: un espacio de quien estaba escribiendo no acepta nada", () => {
+    const src = readFileSync(KOTLIN_PATH, "utf8");
+    const view = readFileSync(String(KOTLIN_PATH).replace("SecureDialogModule", "NidoDialogView").replace(/^file:\/\//, ""), "utf8");
+    expect(src).toMatch(/dialog\.show\(\)[\s\S]*findViewWithTag<View>\(NidoDialogView\.FIRST_FOCUS\)\?\.requestFocus\(\)/);
+    expect(view).toMatch(/val last = i == actions\.size - 1/);
+    expect(view).toMatch(/if \(last\) tag = FIRST_FOCUS/);
+    // Y la última es Cancelar.
+    expect(src).toMatch(/NidoDialogView\.Action\(cancelLabel,[^\n]*\n\s*\),/);
+  });
+
   it("rejects (fail-closed) when there is no activity", () => {
     const src = readFileSync(KOTLIN_PATH, "utf8");
     expect(src).toMatch(/NO_ACTIVITY/);
@@ -179,7 +196,7 @@ describe("R3 — TS wrapper fail-closed behavior", () => {
     ).resolves.toBe(false);
   });
 
-  it("defaults cancelable to true", async () => {
+  it("defaults cancelable to true, and danger to false", async () => {
     const fn = vi.fn(async () => true);
     mockedRequire.mockReturnValue({ showSecureAlert: fn });
     await showSecureAlert({
@@ -188,7 +205,7 @@ describe("R3 — TS wrapper fail-closed behavior", () => {
       cancelLabel: "Cancel",
       confirmLabel: "OK",
     });
-    expect(fn).toHaveBeenCalledWith("t", "m", "Cancel", "OK", true);
+    expect(fn).toHaveBeenCalledWith("t", "m", "Cancel", "OK", true, false);
   });
 });
 

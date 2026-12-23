@@ -34,7 +34,7 @@ describe("biblioteca con el kit", () => {
     expect(src).not.toMatch(/colors\.(emerald|crimson|amber|cyan|frontier)\b/);
     expect(src).not.toMatch(/text\.accent(Emerald|Cyan|Amber|Violet)/);
     expect(src).not.toMatch(/text\.inverse/);
-    expect(src).toMatch(/kitColors/);
+    expect(src).toMatch(/kitColors|useKit/);
   });
 
   it.each(FILES)("%s no deja botones por debajo de 48", (rel) => {

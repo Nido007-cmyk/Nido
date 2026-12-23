@@ -9,7 +9,7 @@
  * call), "describe what's happening" into the chat, and quick guides.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, Linking, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
@@ -23,9 +23,9 @@ import { loadAllPackFacts } from "../rag/packs";
 import { countryLabel, crisisCard, emergencyCard, emergencyRegions, outdatedPackNote, type FactLang, type PackFact, type PackRegion } from "../rag/packFacts";
 import { getEmergencyRegion, setEmergencyRegion } from "../models/settings";
 import { QUICK_GUIDES } from "./emergency/quickGuides";
+import { CountryPicker } from "./emergency/CountryPicker";
 import { CprPractice } from "./emergency/CprPractice";
 import { fontFamilies } from "./theme/typography";
-import { READING_MAX_DP } from "./theme/layout";
 import { emergencyRed, emergencyRedText, ON_EMERGENCY_RED } from "./theme/emergencyRed";
 import { useReadingGutter } from "./useReadingGutter";
 import { kitColors } from "./kit/colors";
@@ -421,33 +421,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
 
       <CprPractice visible={cprPractice} onClose={() => setCprPractice(false)} />
 
-      <Modal visible={picking} transparent animationType="slide" onRequestClose={() => setPicking(false)}>
-        <View style={styles.sheetBackdrop}>
-          <View style={[styles.sheet, { paddingBottom: 12 + insets.bottom }]}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.cardTitle}>{t("emergency.chooseCountry")}</Text>
-              <Pressable onPress={() => setPicking(false)} accessibilityRole="button" accessibilityLabel={t("emergency.close")} style={styles.sheetClose}>
-                <NidoIcon name="close" size={18} color={colors.text.primary} />
-              </Pressable>
-            </View>
-            <FlatList
-              data={countries}
-              keyExtractor={(c) => c.code}
-              renderItem={({ item }) => (
-                <Pressable
-                  onPress={() => choose(item.code)}
-                  style={styles.countryRow}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: item.code === code }}
-                >
-                  <Text style={styles.countryRowText}>{item.label}</Text>
-                  {item.code === code ? <NidoIcon name="check" size={16} color={kc.accent} /> : null}
-                </Pressable>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
+      <CountryPicker visible={picking} countries={countries} selected={code} onChoose={choose} onClose={() => setPicking(false)} />
     </View>
   );
 }
@@ -461,12 +435,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
     // (emergencyRed.ts; AA comprobado en los dos temas).
     hero: {
       backgroundColor: emergencyRed(colors),
-      paddingHorizontal: 16,
-      paddingTop: 14,
-      paddingBottom: 20,
+      // Una tarjeta entera: antes salía cortada contra la barra de la hora.
+      marginHorizontal: 12,
+      marginTop: 8,
+      padding: 16,
       gap: 16,
-      borderBottomLeftRadius: 24,
-      borderBottomRightRadius: 24,
+      borderRadius: 24,
     },
     header: { flexDirection: "row", alignItems: "center", gap: 8 },
     title: { ...typography.ui.headline, color: ON_EMERGENCY_RED, flex: 1 },
@@ -619,20 +593,5 @@ const getStyles = (colors: Colors, typography: Typography) => {
     guideIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: k.accentSoft },
     guideIconUrgent: { backgroundColor: k.dangerSoft },
     guideText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
-    sheetBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.bg.modalOverlay },
-    // Tablet: la hoja se centra en la columna de lectura (theme/layout.ts).
-    sheet: { maxHeight: "75%", backgroundColor: colors.bg.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 12, width: "100%", maxWidth: READING_MAX_DP, alignSelf: "center" },
-    sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
-    sheetClose: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-    countryRow: {
-      minHeight: 52,
-      paddingHorizontal: 16,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border.subtle,
-    },
-    countryRowText: { ...typography.ui.bodyLg, color: colors.text.primary },
   });
 };

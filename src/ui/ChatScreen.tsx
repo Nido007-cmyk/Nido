@@ -9,7 +9,6 @@ import {
   View,
   Text,
   FlatList,
-  Keyboard,
   ActivityIndicator,
   Animated,
   AppState,
@@ -134,6 +133,7 @@ import { useHandsFree } from "./chat/useHandsFree";
 import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
 import { runScheduledCheck } from "./chat/scheduledCheck";
 import { runChatSend } from "./chat/chatSend";
+import { useKeyboardHeight } from "./useKeyboardHeight";
 import { pickFiles } from "../utils/systemDialogs";
 
 export { embeddingLoadFailureNote, llmLoadFailureNote };
@@ -229,7 +229,7 @@ export function ChatScreen({
             title: tRef.current("settings.recoveredTitle"),
             message: tRef.current("settings.recoveredNotice"),
             cancelLabel: tRef.current("common.close"),
-            confirmLabel: tRef.current("common.done"),
+            confirmLabel: tRef.current("common.understood"),
           }).catch(() => {});
         }
       })
@@ -253,6 +253,7 @@ export function ChatScreen({
           message: tRef.current("settings.versionNotice"),
           cancelLabel: tRef.current("common.close"),
           confirmLabel: tRef.current("settings.versionReset"),
+          danger: true,
         }).catch(() => false);
         if (reset) await clearSettings().catch(() => {}); // silencio-justificado: el restablecimiento es de mejor esfuerzo desde el aviso; si falla, el marcador y el aviso quedan para el próximo arranque
       })
@@ -327,7 +328,7 @@ export function ChatScreen({
   // send() reads the loaded model for telemetry without re-creating itself on every model change.
   const activeModelRef = useRef<CatalogModel | null>(null);
   activeModelRef.current = activeModel;
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const keyboardHeight = useKeyboardHeight();
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   // 0.1.117: respuesta que se está leyendo con «Escuchar» (una a la vez).
   const [speakingId, setSpeakingId] = useState<string | null>(null);
@@ -591,19 +592,6 @@ export function ChatScreen({
   useEffect(() => {
     activeSessionIdRef.current = activeSessionId;
   }, [activeSessionId]);
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
-      setKeyboardHeight(e.endCoordinates.height);
-    });
-    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
-      setKeyboardHeight(0);
-    });
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
 
   // Labels for download toasts: the catalog is the only source of models now
   // (the Hugging Face browser was removed for privacy), and assetLabelsRef
@@ -1347,6 +1335,7 @@ export function ChatScreen({
           message: t("drawer.deleteBody", { title }),
           cancelLabel: t("common.cancel"),
           confirmLabel: t("drawer.deleteConfirm"),
+          danger: true,
         });
       } catch {
         ok = false;
