@@ -1,4 +1,4 @@
-# borra48c-010437
+# borra48d-010530
 [ "$GITHUB_SHA" = "8061d867f442caa9e6df68498123bf1fdcb600c2" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -188,19 +188,17 @@ def capturas(palabra,titulo):
     ajustes(palabra); N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith(titulo) and x['b'][2]-x['b'][0]>300]
     if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
 
-print(textos(desde=0,hasta=1900,ancho=90)[:8])
-toca('Eliminar todos los datos y restablecer',espera=2); t0=time.time(); toca('Confirmar el borrado de todos los datos',calla=True,espera=.5); f=foco(); print('foco:',f)
-time.sleep(2); f=foco(); print('foco:',f)
-if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.5); sh('input','keyevent','66')
-for k in range(40):
-    time.sleep(.7); D=dump(); T=[x['t'] for x in D]
-    b=[x for x in D if x['t']=='Confirmar el borrado de todos los datos']; ocup=not any('Eliminar todos los datos'==x['t'] for x in D)
-    if k<6 or k%6==0: print('  ',round(time.time()-t0,1),'s ocupado:',ocup,[t for t in T if t][:3])
-    if not ocup and k>2: break
-sh('input','keyevent','4'); time.sleep(.4)
-for _ in range(4): print('   detrás:',[t for t in textos(desde=0,hasta=1900,ancho=400) if re.search('pudo|rror|borr|cancel',t)][:6]); time.sleep(.6)
-print('todo:',textos(desde=0,hasta=1900,ancho=300)[:14])
+
+subprocess.run('adb logcat -c',shell=True)
+toca('Eliminar todos los datos y restablecer',espera=2); toca('Confirmar el borrado de todos los datos',calla=True,espera=.5); time.sleep(1.5); f=foco()
+if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.4); sh('input','keyevent','66')
+t0=time.time(); time.sleep(.8); sh('input','keyevent','4')
+for k in range(9):
+    T=textos(desde=0,hasta=1900,ancho=700); print('  ',round(time.time()-t0,1),'s:',[t for t in T if t not in('Ajustes','NIDO. Tu agente. Tu mundo.','eliminar todos','Borrar la búsqueda','Zona de peligro','Chat','Emergencia','Biblioteca','NIDO','Eliminar todos los datos y restablecer') and not t.startswith('Elimina permanentemente')][:5])
+    if k in(1,3): foto(f't{k}')
+o=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout.split('\n')
+print('\n'.join(l[:300] for l in o if 'ReactNative' in l or 'expo' in l.lower() or 'WipeVer' in l)[:4000])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('borra48c-010437')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('borra48d-010530')" 2>&1 | tail -3
