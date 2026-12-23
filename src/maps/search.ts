@@ -8,11 +8,13 @@
  * Mapas sin red, búsqueda (2026-12-16, el dueño: «el mejor mapa del
  * mercado»). Busca, sin red, entre los lugares del pack (por su nombre o
  * por su clase: «hospital», «agua») y entre los nombres de calle de su red
- * («speedway»). Sin acentos ni mayúsculas, y el más cercano primero entre
- * los que casan igual de bien.
+ * («speedway»). Sin acentos ni mayúsculas; si lo escrito es una clase, los
+ * de esa clase van primero, y entre los que casan igual de bien, el más
+ * cercano.
  */
 
-import { distanceM, type Place } from "./places";
+import { kindAsked } from "./kindWords";
+import { distanceM, POI_KINDS, type Place } from "./places";
 import { edgePoints, type StreetGraph } from "./routing";
 
 export interface SearchHit {
@@ -53,6 +55,25 @@ function matchScoreFolded(t: string, q: string): number {
   if (q.length >= 3 && t.includes(q)) return 1;
   return 0;
 }
+
+/**
+ * Lo que se busca es una clase («hospital», «gasolinera»): las de esa clase
+ * van delante de cualquier nombre que empiece igual, y la más cercana la
+ * primera. Al escribir «hospital» salía antes el parque «Hospitality Point»,
+ * a 32 km, que el hospital a 800 m (tablet emulada, 2026-12-23).
+ */
+export const ASKED_SCORE = 5;
+
+/** Un nombre plegado: 4 es ese, 3,5 empieza con esas palabras; el resto, como `matchScore`. */
+export function nameScore(t: string, q: string): number {
+  if (t === q && q) return 4;
+  if (q && t.startsWith(`${q} `)) return 3.5;
+  return matchScoreFolded(t, q);
+}
+
+const HELP_KINDS: ReadonlySet<string> = new Set(POI_KINDS.map((k) => k.id));
+/** Con estas letras de la palabra ya se entiende qué punto de ayuda se busca: «hosp», «farm». */
+const HELP_PREFIX = 4;
 
 /**
  * M-102: el pliegue del corpus se calcula una vez por identidad de
@@ -125,20 +146,23 @@ export function searchScored(
 ): ScoredHit[] {
   const q = fold(query);
   if (!isSearchable(query)) return [];
-  // Las clases son pocas (una docena): su pliegue se calcula una vez
-  // por búsqueda y con la etiqueta del idioma de ESTA llamada.
-  const kindF = new Map<string, string>();
-  const kindFolded = (kind: string): string => {
-    let v = kindF.get(kind);
+  // Las clases son pocas (una docena): se puntúan una vez por búsqueda y
+  // con la etiqueta del idioma de ESTA llamada.
+  const asked = kindAsked(q);
+  const kindScores = new Map<string, number>();
+  const kindScore = (kind: string): number => {
+    let v = kindScores.get(kind);
     if (v === undefined) {
-      v = fold(kindLabel(kind));
-      kindF.set(kind, v);
+      const label = fold(kindLabel(kind));
+      const helps = q.length >= HELP_PREFIX && HELP_KINDS.has(kind) && label.startsWith(q);
+      v = kind === asked || helps ? ASKED_SCORE : matchScoreFolded(label, q) - 0.5;
+      kindScores.set(kind, v);
     }
     return v;
   };
   const scored: ScoredHit[] = [];
   for (const row of foldedPlaces(places)) {
-    const score = Math.max(matchScoreFolded(row.nameF, q), matchScoreFolded(kindFolded(row.place.kind), q) - 0.5);
+    const score = Math.max(nameScore(row.nameF, q), kindScore(row.place.kind));
     if (score <= 0) continue;
     scored.push({
       score,
@@ -146,7 +170,7 @@ export function searchScored(
     });
   }
   for (const row of foldedStreets(streets)) {
-    const score = matchScoreFolded(row.nameF, q);
+    const score = nameScore(row.nameF, q);
     if (score <= 0) continue;
     scored.push({
       score,

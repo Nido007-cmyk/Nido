@@ -15,7 +15,8 @@
  * solo llegan las que casan. La clave de cada fila ya viene plegada con las
  * mismas reglas que `fold`.
  */
-import { fold, type ScoredHit } from "./search";
+import { kindAsked } from "./kindWords";
+import { ASKED_SCORE, fold, nameScore, type ScoredHit } from "./search";
 
 /** Las clases, por importancia: a igual nombre, un barrio antes que una tienda. */
 export const NAMED_KINDS = [
@@ -45,7 +46,7 @@ const weight = (kind: string) => {
 /** Cuánto se parece: igual, empieza igual, está entre sus palabras o es otro de sus nombres. */
 export function namedScore(row: NamedRow, q: string): number {
   const name = fold(row.name);
-  const base = name === q ? 3.5 : name.startsWith(q) ? 3 : ` ${name}`.includes(` ${q}`) ? 2 : ` ${row.key} `.includes(` ${q} `) ? 2 : 1;
+  const base = Math.max(nameScore(name, q), ` ${name}`.includes(` ${q}`) || ` ${row.key} `.includes(` ${q} `) ? 2 : 1);
   return base + weight(row.kind);
 }
 
@@ -71,7 +72,8 @@ export async function searchNamed(
     `${cols} ${words.map(() => "key LIKE ?").join(" AND ")} ORDER BY key LIKE ? DESC, ${from ? near : "length(name)"} LIMIT ${FEW}`,
     [...words.map((w) => `% ${w}%`), ` ${q}%`, ...(from ? where : [])],
   );
-  const kinds = q.length >= 3 ? NAMED_KINDS.filter((k) => ` ${fold(kindLabel(k))}`.includes(` ${q}`)) : [];
+  const asked = kindAsked(q);
+  const kinds = NAMED_KINDS.filter((k) => k === asked || (q.length >= 3 && ` ${fold(kindLabel(k))}`.includes(` ${q}`)));
   const byKind = kinds.length > 0
     ? run(`${cols} kind IN (${kinds.map(() => "?").join(",")}) ORDER BY ${from ? near : "length(name)"} LIMIT ${FEW}`, [...kinds, ...(from ? where : [])])
     : Promise.resolve([]);
@@ -82,7 +84,7 @@ export async function searchNamed(
     out.set(id, { score, hit: { kind: row.kind, name: row.name, lat: row.lat, lon: row.lon, source: "place", distanceM: null } });
   };
   for (const row of await byName) add(row, namedScore(row, q));
-  // Como con los puntos de ayuda: la clase cuenta algo menos que el nombre.
-  for (const row of await byKind) add(row, 1.5);
+  // Como con los puntos de ayuda: la clase que se pide va delante; la que solo se parece, detrás del nombre.
+  for (const row of await byKind) add(row, row.kind === asked ? ASKED_SCORE : 1.5);
   return [...out.values()];
 }
