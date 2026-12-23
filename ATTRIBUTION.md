@@ -13,6 +13,7 @@ The copyright notice and the MIT license text are preserved in `LICENSE`.
 - Local document importer (`src/services/documentImporter.ts`)
 - Base UI: chat, drawer, themes, components (`src/ui/`)
 - Native modules: `ram-monitor`, `download-wake-lock`
+- Typo-tolerant names (`src/agent/instant/spelling.ts`, from its `NothingRelevant.kt`, with Spanish and Portuguese sounds)
 
 ## What changed in NIDO (full privacy + agent)
 - New agent layer: `src/agent/` (encrypted persistent memory,

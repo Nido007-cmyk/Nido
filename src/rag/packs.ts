@@ -243,13 +243,17 @@ export interface PackGuideByKey {
  * filas — el llamante degrada a su camino normal, sin servir
  * nada a medias. Solo lectura, como `listPackGuides`.
  */
-export async function resolvePackGuideByKey(packId: string, guideKey: string): Promise<PackGuideByKey | null> {
+export async function resolvePackGuideByKey(packId: string, guideKey: string, lang: string): Promise<PackGuideByKey | null> {
   const pack = (await knowledgePacks()).find((p) => p.id === packId);
   if (!pack) return null;
   const open = await openPack(pack);
   if (!open || open.formatVersion < 2) return null;
   const entry = await open.db
-    .getFirstAsync<{ id: number; title: string }>("SELECT id, title FROM guides WHERE key = ?", [guideKey])
+    .getFirstAsync<{ id: number; title: string }>(
+      // La misma clave está una vez en cada idioma: primero el de la persona y, si ese falta, el inglés.
+      "SELECT id, title FROM guides WHERE key = ? ORDER BY lang = ? DESC, lang = 'en' DESC, id LIMIT 1",
+      [guideKey, lang],
+    )
     .catch(() => null);
   if (!entry) return null;
   type ChunkRow = { id: number; title: string; body: string; source: string };
@@ -273,6 +277,16 @@ export async function resolvePackGuideByKey(packId: string, guideKey: string): P
     chunkId: `pack:${packId}:${row.id}`,
     chunk: { title: row.title, body: row.body, source: row.source ?? "" },
   };
+}
+
+/** Los de la guía de ese fragmento. Null si el paquete no los trae o no se puede leer. */
+export async function namesOfGuide(chunkId: string): Promise<GuideNames | null> {
+  const ref = parsePackChunkId(chunkId);
+  const pack = ref && (await knowledgePacks()).find((p) => p.id === ref.packId);
+  const open = pack ? await openPack(pack) : null;
+  if (!ref || !open || open.formatVersion < 2) return null;
+  const names = await guideNames(open, ref.rowId).catch(() => []); // silencio-justificado: sin los nombres se decide como antes, solo por parecido
+  return names.length > 0 ? names : null;
 }
 
 export async function closePack(id: string): Promise<void> {
@@ -388,13 +402,29 @@ async function packRowCounts(
   };
 }
 
-type PackRow = { id: number; title: string; body: string; keys?: string; vec: Uint8Array; rank: number };
+type PackRow = { id: number; title: string; body: string; keys?: string; guideKey?: string; vec: Uint8Array; rank: number };
+
+/** Los títulos y las preguntas apuntadas de una guía, en todos sus idiomas. */
+export type GuideNames = ReadonlyArray<{ title: string; keys?: string | null }>;
 
 export interface PackSearchOptions {
+  /**
+   * ¿Vale una guía de NIDO que no destaca sobre las demás? Lo pone retrieve.ts
+   * (guideFit.ts): este módulo lo usa el lector de guías, que no arrastra motores.
+   */
+  fits?: (query: string, names: GuideNames) => boolean;
   /** Search settings of the model that embedded the question. */
   profile?: EmbeddingProfile;
   /** That model's catalog SHA-256; packs made with another model are keyword-only. */
   modelSha256?: string | null;
+}
+
+function guideNames(open: OpenPack, chunkId: number): Promise<Array<{ title: string; keys: string }>> {
+  return open.db.getAllAsync<{ title: string; keys: string }>(
+    `SELECT c.title, c.keys FROM chunks c JOIN guides g ON g.id = c.guide
+     WHERE g.key = (SELECT o.key FROM guides o JOIN chunks b ON b.guide = o.id WHERE b.id = ?)`,
+    [chunkId]
+  );
 }
 
 /** Exact search over a small pack's vectors (no index yet), or null for a big pack. */
@@ -445,7 +475,8 @@ export async function searchPacks(
       // Same model AND same vector size as the question (a pack that
       // declares another size is never scored against it).
       const vectorsMatch = open.modelSha256 === modelSha256 && (!queryVec || queryVec.length === open.dims);
-      const toChunk = (r: { id: number; title: string; body: string; keys?: string }, score: number, matchType: RetrievedChunk["matchType"], termCoverage?: number): RetrievedChunk => ({
+      const guideKey = open.formatVersion >= 2 && /^nido-/.test(pack.id) ? "(SELECT g.key FROM guides g WHERE g.id = chunks.guide) AS guideKey," : "";
+      const toChunk = (r: { id: number; title: string; body: string; keys?: string; guideKey?: string }, score: number, matchType: RetrievedChunk["matchType"], termCoverage?: number): RetrievedChunk => ({
         chunkId: `pack:${pack.id}:${r.id}`,
         docId: `pack:${pack.id}:${r.title}`,
         title: r.title,
@@ -456,6 +487,7 @@ export async function searchPacks(
         // cuenta como texto, igual que la puerta de cobertura de
         // esta búsqueda (sin esto, el mapeo las dejaba en la fila).
         ...(r.keys ? { keys: r.keys } : {}),
+        ...(r.guideKey ? { guideKey: r.guideKey } : {}),
         // R-03: provenance for the fusion's personal-corpus reserve.
         sourceKind: "pack" as const,
         score,
@@ -463,7 +495,7 @@ export async function searchPacks(
       });
       const rows = lexicalQuery
         ? await db.getAllAsync<PackRow>(
-            `SELECT c.id, c.title, c.body, ${open.formatVersion >= 2 ? "c.keys," : ""} c.vec, bm25(chunks_fts) AS rank
+            `SELECT c.id, c.title, c.body, ${open.formatVersion >= 2 ? "c.keys," : ""} ${guideKey.replace("chunks.", "c.")} c.vec, bm25(chunks_fts) AS rank
              FROM chunks_fts f JOIN chunks c ON c.id = f.rowid
              WHERE chunks_fts MATCH ? ORDER BY rank LIMIT ?`,
             [lexicalQuery.match, PACK_CANDIDATES]
@@ -515,6 +547,10 @@ export async function searchPacks(
             const top = await search(-1, DISTINCT_BG_TO + 1);
             if (top && top.scores.length > 0) {
               floor = distinctFloor(floor, [...top.scores].sort((a, b) => b - a), profile.packDistinctGap);
+              // Una guía de NIDO no tiene que destacar si la pregunta es de las suyas (guideFit.ts).
+              const at = top.scores.indexOf(Math.max(...top.scores));
+              const hidden = top.scores[at] < floor && top.scores[at] >= profile.packMinSimilarity;
+              if (hidden && open.formatVersion >= 2 && /^nido-/.test(pack.id) && options.fits?.(query, await guideNames(open, top.ids[at]))) floor = profile.packMinSimilarity;
             }
           }
           const hits = await search(floor, limit);
@@ -524,8 +560,10 @@ export async function searchPacks(
             const kept = pruneVectorHits(hits, profile.margin);
             const ids = kept.map((h) => h.id);
             const placeholders = ids.map(() => "?").join(",");
-            const texts = await db.getAllAsync<{ id: number; title: string; body: string }>(
-              `SELECT id, title, body FROM chunks WHERE id IN (${placeholders})`,
+            // Con sus preguntas apuntadas, como las que llegan por palabras: con ellas se
+            // decide qué guía contesta (guideAnswer.ts).
+            const texts = await db.getAllAsync<{ id: number; title: string; body: string; keys?: string; guideKey?: string }>(
+              `SELECT ${guideKey} id, title, body${open.formatVersion >= 2 ? ", keys" : ""} FROM chunks WHERE id IN (${placeholders})`,
               ids
             );
             const byId = new Map(texts.map((t) => [t.id, t]));

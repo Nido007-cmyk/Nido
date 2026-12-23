@@ -39,7 +39,7 @@ beforeEach(async () => {
   log.length = 0;
   embedding = null;
   vi.resetModules();
-  ensure = (await import("./bundledPacks")).ensureBundledPacks;
+  ensure = (await import("./packsInUse")).ensureBundledPacks;
 });
 
 describe("las guías del APK van en la variante del buscador en uso", () => {

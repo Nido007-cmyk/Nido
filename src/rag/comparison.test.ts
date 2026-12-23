@@ -36,6 +36,8 @@ const all = Object.fromEntries((["es", "en", "pt"] as const).map((l) => [l, JSON
 const deps = {
   topics: async (words: string[], l: "es" | "en" | "pt") =>
     all[l].map((e) => ({ id: `wiki-${l}-${e.q}`, title: e.t, names: [e.t, ...(e.n ?? [])], body: e.b })).filter((t) => words.every((w) => ` ${foldName(t.names.join(" "))} `.includes(` ${w}`))),
+  known: async () => true,
+  names: async () => [],
 } as unknown as DefineDeps;
 const lookup = (l: "es" | "en" | "pt") => (name: string) => topicNamed(name, l, deps);
 const chunk = (id: string, sourceKind: "user" | "builtin" = "builtin"): RetrievedChunk => ({ chunkId: id, docId: id, title: id, body: id, score: 0.4, matchType: "lexical", sourceKind });

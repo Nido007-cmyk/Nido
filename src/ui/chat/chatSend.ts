@@ -1288,7 +1288,9 @@ export async function runChatSend(override: { text: string; draft: string } | un
           // 0.1.34: sin fuentes, el preset de charla (con penalización de
           // repetición). Antes no se pasaba ninguno y el 0.5B corría sin
           // penalización: bucle «las aluminosas, las aluminosas…».
-          const sampling = { samplingPreset: c.length > 0 ? ("factual" as const) : ("chat" as const) };
+          // El nombre que la biblioteca no trae pide lo mismo que una fuente: no inventar.
+          const absent = noSources && (await (await import("../../rag/essentialsLookup")).noSourcesNote(query, uiLang));
+          const sampling = { samplingPreset: c.length > 0 || typeof absent === "string" ? ("factual" as const) : ("chat" as const) };
           // R-01 (ronda física 0.1.68): el presupuesto se calcula ANTES de
           // ensamblar y llega a las dos vías. Antes esta ruta llamaba sin
           // `budget` y el único control era la aserción final: con una
@@ -1316,11 +1318,11 @@ export async function runChatSend(override: { text: string; draft: string } | un
             fittedChunks = fitted;
           };
           const directMessages = useChatTemplate
-            ? assembleChatMessages(query, c, systemPrompt, history, styleReminder, noSources, budget, onFitted)
+            ? assembleChatMessages(query, c, systemPrompt, history, styleReminder, absent, budget, onFitted)
             : undefined;
           const directPrompt = useChatTemplate
             ? undefined
-            : assemblePrompt(query, c, systemPrompt, history, styleReminder, noSources, budget, onFitted);
+            : assemblePrompt(query, c, systemPrompt, history, styleReminder, absent, budget, onFitted);
           const promptText = useChatTemplate ? directMessages!.map((m) => m.content).join("\n") : directPrompt!;
           // R-01: suelo de generación degradable — si tras el recorte el
           // prompt no deja 512 tokens, el suelo baja por peldaños
@@ -1379,7 +1381,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
           try {
             await requireChatModel();
             const result = await runAdaptiveChat(
-              { query, systemPrompt, styleReminder, history },
+              { query, systemPrompt, styleReminder, history, uiLang },
               maxTokens,
               {
                 onToken,

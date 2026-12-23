@@ -38,7 +38,7 @@ import { AlertHost, Button, dismissAlerts, fontFace, useKit } from "./src/ui/kit
 import { useDialogStyle } from "./src/ui/kit/dialogStyle";
 import { provideReadingVoice } from "./src/ui/useReadAloud";
 import { NidoIcon } from "./src/ui/components/icons/NidoIcon";
-import { ensureBundledPacks } from "./src/services/bundledPacks";
+import { ensureBundledPacks } from "./src/services/packsInUse";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
 import { wipeInterrupted, recoverInterruptedWipe } from "./src/services/appReset";

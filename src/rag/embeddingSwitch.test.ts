@@ -55,7 +55,7 @@ vi.mock("./packs", () => ({
   closeAllPacks: async () => W().log.push("closePacks"),
   prepareVectorIndexes: async () => W().log.push("prepareIndexes"),
 }));
-vi.mock("../services/bundledPacks", () => ({ ensureBundledPacks: async () => void W().log.push("guías del APK") }));
+vi.mock("../services/packsInUse", () => ({ ensureBundledPacks: async () => void W().log.push("guías del APK") }));
 vi.mock("./seedCorpus", () => ({ seedKnowledgeBaseIfEmpty: async () => void W().log.push("textos de la app") }));
 vi.mock("./reembed", () => ({
   reembedMissing: async () => W().log.push("reembed"),

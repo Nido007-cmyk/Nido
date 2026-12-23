@@ -11,7 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { define, foldName, life, readDefinition, type DefineDeps, type LibraryTopic } from "./define";
+import { absentNote, define, foldName, life, readDefinition, type DefineDeps, type LibraryTopic } from "./define";
 import type { Lang } from "./text";
 
 const LIB = Object.fromEntries(
@@ -27,8 +27,15 @@ const LIB = Object.fromEntries(
   ]),
 ) as Record<Lang, Array<LibraryTopic & { words: Set<string> }>>;
 
+/** Todas las palabras de los textos de cada idioma. */
+const KNOWN = Object.fromEntries(
+  (["es", "en", "pt"] as const).map((l) => [l, new Set(LIB[l].flatMap((e) => foldName([...e.names, e.body].join(" ").replace(/[()]/g, " ")).split(" ")))]),
+) as Record<Lang, Set<string>>;
+
 const deps = (over: Partial<DefineDeps> = {}): DefineDeps => ({
   topics: async (words, lang) => LIB[lang].filter((e) => words.every((w) => e.words.has(w))).sort((a, b) => a.title.length - b.title.length),
+  known: async (word, lang) => KNOWN[lang].has(word),
+  names: async (lang) => LIB[lang],
   inOwnDocuments: async () => false,
   guideTitles: async () => [],
   date: "2026-12-22",
@@ -88,6 +95,71 @@ describe("«¿qué es…?»: el artículo de ese tema, tal como está escrito y 
 
   it("si los documentos de la persona hablan de eso, contesta el modelo con ellos", async () => {
     expect(await ask("¿qué es la inflación?", "es", { inOwnDocuments: async () => true })).toBeNull();
+  });
+});
+
+describe("un nombre con erratas también se contesta al momento", () => {
+  it.each<[Lang, string, string]>([
+    ["es", "¿quién fue Benito Juares?", "Benito Juárez"],
+    ["es", "quien es mesi", "Lionel Messi"],
+    ["es", "quien es shaquira", "Shakira"],
+    ["es", "quien fue martin luter king", "Martin Luther King"],
+    ["es", "quien fue leonardo da binci", "Leonardo da Vinci"],
+    ["es", "que es la fotocintesis", "Fotosíntesis"],
+    ["es", "que es la democrasia", "Democracia"],
+    ["es", "que es el covit", "COVID-19"],
+    ["es", "que es un uracan", "Ciclón tropical"],
+    ["es", "que es un aujero negro", "Agujero negro"],
+    ["en", "who is beyonse", "Beyoncé"],
+    ["en", "who is taylor swiff", "Taylor Swift"],
+    ["pt", "quem foi santos dumon", "Santos Dumont"],
+    ["pt", "o que é a fotosintese", "Fotossíntese"],
+  ])("%s · %s", async (lang, q, title) => {
+    const r = await ask(q, lang);
+    expect(r?.title).toBe(title.replace(/ \(.*/, ""));
+    // Se dice qué se entendió: si no era eso, se ve enseguida.
+    const guess = { es: `Creo que preguntas por ${r?.title}.`, en: `I think you mean ${r?.title}.`, pt: `Acho que você quer saber de ${r?.title}.` }[lang];
+    expect(r?.text.startsWith(`${guess}\n\n${body(lang, title)}`)).toBe(true);
+  });
+
+  it("y las fechas también", async () => {
+    expect((await ask("cuando nacio emiliano sapata"))?.text).toContain("Emiliano Zapata nació el 8 de agosto de 1879");
+  });
+
+  it("si solo cambia un espacio o un apóstrofo, no hace falta decir qué se entendió", async () => {
+    expect((await ask("quien fue leonardo davinci"))?.text.startsWith(body("es", "Leonardo da Vinci"))).toBe(true);
+  });
+
+  it.each<[Lang, string]>([
+    ["es", "¿qué es un zapote?"], // no es Zapata
+    ["es", "que es el mesquite"], // ni la mezquita
+    ["pt", "o que é paçoca"], // «pacova», otro nombre del plátano
+    ["es", "que es Madagastar"], // nadie cambia una c por una t
+    ["es", "¿quién fue Zorbinho Kastrelli?"],
+    ["en", "what is a sopaipilla"],
+  ])("otra palabra que se parece no cuenta · %s · %s", async (lang, q) => {
+    expect(await ask(q, lang)).toBeNull();
+  });
+
+  it("si dos temas quedan igual de cerca, ninguno", async () => {
+    const two = (["Mareta", "Moreta"] as const).map((title, i) => ({ id: `x${i}`, title, names: [title], body: `${title} es algo.` }));
+    const over = { names: async () => two, topics: async (w: string[]) => two.filter((t) => foldName(t.title) === w.join(" ")), known: async () => false };
+    expect(await ask("¿qué es mereta?", "es", over)).toBeNull();
+    expect((await ask("¿qué es marreta?", "es", over))?.title).toBe("Mareta");
+  });
+});
+
+describe("lo que la biblioteca no trae se le dice al modelo por su nombre", () => {
+  const note = (q: string, lang: Lang = "es") => absentNote(q, lang, deps());
+  it("con las letras de la pregunta y en su idioma", async () => {
+    expect(await note("¿Quién fue Zorbinho Kastrelli?")).toMatch(/^La biblioteca de NIDO no tiene nada sobre «Zorbinho Kastrelli»: .*di que no lo sabes/);
+    expect(await note("¿Cuándo nació Zorbinho Kastrelli?")).toContain("«Zorbinho Kastrelli»");
+    expect(await note("who was Glenda Murovska?")).toMatch(/^NIDO's library has nothing on “Glenda Murovska”/);
+    expect(await note("quem foi Joaquim Trebantes?", "pt")).toMatch(/^A biblioteca do NIDO não tem nada sobre «Joaquim Trebantes»/);
+  });
+
+  it.each(["¿quién es mi mamá?", "¿qué es un zapote?", "¿cómo preparo una entrevista de trabajo?", "what is my dentist's numberr", "hola"])("sin un nombre que señalar no dice nada · %s", async (q) => {
+    expect(await note(q)).toBeNull();
   });
 });
 

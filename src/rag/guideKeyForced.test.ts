@@ -26,6 +26,7 @@ vi.mock("./retrieve", () => ({
 vi.mock("./packs", () => ({
   knowledgePacks: (...a: unknown[]) => knowledgePacksMock(...a),
   resolvePackGuideByKey: (...a: unknown[]) => resolvePackGuideByKeyMock(...a),
+  namesOfGuide: async () => null,
   readPackSource: (...a: unknown[]) => readPackSourceMock(...a),
 }));
 vi.mock("../services/packImporter", () => ({ verifiedImportedPacks: async () => new Map() }));
@@ -62,7 +63,7 @@ beforeEach(() => {
 describe("espejo §1 pieza A · la guía forzada por la clave del botón", () => {
   it("la clave sirve el texto literal de su guía, con su fragmento como fuente", async () => {
     const answer = await answerFromGuideKey("esencial-rcp-adultos", "es");
-    expect(resolvePackGuideByKeyMock).toHaveBeenCalledWith("nido-esencial-e5", "esencial-rcp-adultos");
+    expect(resolvePackGuideByKeyMock).toHaveBeenCalledWith("nido-esencial-e5", "esencial-rcp-adultos", "es");
     expect(answer).not.toBeNull();
     expect(answer?.text).toContain("Empuja fuerte y rápido en el centro del pecho");
     expect(answer?.text).toContain("RCP (reanimación) en adultos y niños mayores");

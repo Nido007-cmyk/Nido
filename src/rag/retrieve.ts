@@ -25,6 +25,7 @@ import { BGE_SMALL_EN_PROFILE, embeddingProfileForSha, semanticFloor, type Embed
 import { toEssentialsLang, type EssentialsLang } from "./essentialIds";
 import type { RetrievedChunk } from "./retrieve.types";
 import { searchPacks } from "./packs";
+import { fitsWithoutStandingOut } from "./guideFit";
 import { dropUnrelated, preferLanguage } from "./aboutness";
 import { comparedSides, withBothSides } from "./comparison";
 import { dedupeArticleCopies } from "./dedupe";
@@ -322,7 +323,7 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
     lexicalSearch(query, topK * 2, lang),
     queryVec ? semanticSearch(query, queryVec, topK * 2, profile, lang) : [],
     // Downloaded knowledge packs (src/rag/packs.ts); a failing pack is skipped, never fatal.
-    searchPacks(query, queryVec, topK * 2, { profile, modelSha256 }).catch(() => ({ lexical: [], semantic: [] })),
+    searchPacks(query, queryVec, topK * 2, { profile, modelSha256, fits: fitsWithoutStandingOut }).catch(() => ({ lexical: [], semantic: [] })),
   ]);
 
   lastRetrievalProfile = profile;

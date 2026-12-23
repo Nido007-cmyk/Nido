@@ -8,14 +8,16 @@
  * unrelated section never appears as source 1). Never throws.
  */
 import { retrieve, activeRetrievalProfile } from "./retrieve";
-import { knowledgePacks, readPackSource, resolvePackGuideByKey } from "./packs";
+import { knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
+import { mayAnswerLiterally } from "./guideFit";
 import { guideTitleOf, parsePackChunkId } from "./packSource";
+import { guideForStatement } from "./saidGuide";
 import { ANSWER_CONTEXT_CHUNKS, buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
 import { GUIDE_PICK_CHUNKS, buildGuidePickCandidates } from "./guidePickCandidates";
 import type { RetrievedChunk } from "./retrieve.types";
 import { detectTextLang, type GroundingLang, type GroundingResult } from "./grounding";
 import type { SentenceProvenance } from "./provenance";
-import { composeGuideAnswer, isLiteralGuideChunk, isLiteralGuidePack, pickGuideChunk, pickIsSignDenied, stripShortRequest, wantsShortGuide, type LiteralRouteContext } from "./guideAnswer";
+import { composeGuideAnswer, isEssentialsChunk, isLiteralGuideChunk, isLiteralGuidePack, pickGuideChunk, pickIsSignDenied, stripShortRequest, wantsShortGuide, type LiteralRouteContext } from "./guideAnswer";
 import { verifiedImportedPacks } from "../services/packImporter";
 import { isEmergencySituation } from "../routing/emergencyGate";
 
@@ -45,7 +47,7 @@ export async function answerFromGuideKey(guideKey: string, lang: GroundingLang):
     const packs = await knowledgePacks().catch(() => []);
     for (const pack of packs) {
       if (!isLiteralGuidePack(pack.id)) continue;
-      const hit = await resolvePackGuideByKey(pack.id, guideKey).catch(() => null);
+      const hit = await resolvePackGuideByKey(pack.id, guideKey, lang).catch(() => null);
       if (!hit) continue;
       const doc = await readPackSource(hit.chunkId);
       if (!doc) continue;
@@ -90,6 +92,10 @@ export async function answerFromGuide(
   try {
     // 0.1.60: «resúmeme la guía de RCP» busca por «la guía de RCP».
     const short = wantsShortGuide(query);
+    // Quien se tragó algo o tiene fuego en casa va derecho a su guía (saidGuide.ts).
+    const first = short ? null : guideForStatement(query, true);
+    const answer = first ? await answerFromGuideKey(first, lang) : null;
+    if (answer) return { answer, retrieved };
     retrieved = await retrieve(short ? stripShortRequest(query) : (retrievalQuery ?? query), ANSWER_CONTEXT_CHUNKS);
     // 0.1.86: packs the signed door imported and verified also travel the
     // literal route (their text passed the door's signature check, the same
@@ -167,7 +173,11 @@ export async function answerFromGuide(
       // sirve su guía; si tampoco elige, null como siempre: el suelo
       // no baja jamás.
       const rescued = await electOnAsked();
-      if (!rescued) return { answer: null, retrieved };
+      if (!rescued) {
+        // Una urgencia dicha en cuatro palabras no destaca en la búsqueda (saidGuide.ts).
+        const said = guideForStatement(query);
+        return { answer: said ? await answerFromGuideKey(said, lang) : null, retrieved };
+      }
       pick = rescued.pick;
       candidates = rescued.candidates;
     }
@@ -237,6 +247,14 @@ export async function answerFromGuide(
         }
       }
     }
+    // Parecerse no basta para enseñarla tal cual (guideFit.ts). Con arrastre, vale el tema que se trae.
+    const chosen = pick;
+    const names = !short && isEssentialsChunk(chosen.chunkId) ? await namesOfGuide(chosen.chunkId) : null;
+    if (names && ![query, searchedQuery].some((q) => mayAnswerLiterally(q, names, chosen.body))) return { answer: null, retrieved };
+    // Elegida en otro idioma (lleva apuntada la pregunta, o es la que más se parece): la misma guía, en el de la persona.
+    const written = chosen.guideKey ? detectTextLang(`${chosen.title}. ${chosen.body}`) : null;
+    const own = written && written !== lang && !short ? await answerFromGuideKey(chosen.guideKey as string, lang) : null;
+    if (own) return { answer: own, retrieved };
     const doc = await readPackSource(pick.chunkId);
     if (!doc) return { answer: null, retrieved };
     // Los otros trozos de esta misma guía, no los de su gemela en otro idioma.

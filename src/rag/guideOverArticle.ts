@@ -18,6 +18,10 @@
  * del mismo tema y sin pedir un dato. «¿Qué es la hipotermia?» y «¿a qué
  * distancia está la Luna?» son del artículo.
  *
+ * Lo mismo pasa con las otras guías de NIDO, que desde el 2026-12-22 vienen todas
+ * puestas: «Primeros auxilios para perros y gatos» no le quita el sitio a la de
+ * atragantamiento de personas.
+ *
  * Medido con las 1.261 preguntas de guideOverArticle.test.ts.
  */
 import { readDefinition } from "../agent/instant/define";
@@ -29,6 +33,8 @@ import type { RetrievedChunk } from "./retrieve.types";
 /** Cuánto más puede parecerse el artículo sin quitarle el sitio a la guía. */
 const LAG_HEALTH = 0.05;
 const LAG_TOPIC = 0.04;
+/** Lo que separa a dos guías que valen igual. */
+const LAG_SISTER = 0.012;
 
 /** Pide un dato («¿cuánto…?», «¿qué comen…?»), no qué hacer. */
 const FACT_RE =
@@ -57,4 +63,16 @@ export function guideOverArticle(query: string, guide: Chunk, article: Chunk, la
     const words = termsOf(name.replace(/\s*\([^)]*\)/g, ""));
     return words.length > 0 && countMatchedTerms(guide.title, words) === words.length;
   });
+}
+
+/**
+ * ¿Sigue en su sitio la guía aunque otra de NIDO, de las que no se enseñan tal
+ * cual, se parezca un poco más? Por un pelo, sí. Por más, solo si la pregunta es
+ * de las que la guía lleva apuntadas: a «huele a gas» no le contesta la del agua.
+ */
+export function guideOverSister(query: string, guide: Chunk, sister: Chunk): boolean {
+  const lag = (sister.rawScore ?? 0) - (guide.rawScore ?? 0);
+  if (lag <= LAG_SISTER) return true;
+  const terms = termsOf(query);
+  return lag <= LAG_HEALTH && terms.length > 0 && [guide.title, ...(guide.keys ?? "").split("\n")].some((k) => countMatchedTerms(k, terms) >= requiredTermMatches(terms.length));
 }
