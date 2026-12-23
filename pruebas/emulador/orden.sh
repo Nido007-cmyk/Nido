@@ -1,5 +1,5 @@
-# b774a-184258
-[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
+# cuenta-185107
+[ "$GITHUB_SHA" = "a5627fdaaf4d8fedb1df1773c423594e7069d9d5" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,17 +165,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Batería final de la #774 en español, parte 1: fechas, cuentas, cultura, teléfono
-vuelve(); toca('Descartar',calla=True); nuevo()
-Q=['que dia es hoy','que hora es','cuanto falta para navidad','que dia cae el 5 de mayo de 2027','cuando es semana santa','cuando empieza la primavera','que hora es en tokio','a que hora sale el sol manana','que fase tiene la luna hoy',
-'propina del 15 de 84','propina del 18 por ciento de 120 entre 4 personas','cuanto es el 20% de 350','descuento del 30 por ciento en 45','cuanto es quince por cuarenta y siete','raiz cuadrada de 144','100 f en c','cuanto son 5 millas en km','cuantas calorias tiene un platano',
-'capital de mongolia','cual es el simbolo del oro','quien escribio el quijote','como se dice gracias en frances','cuantos planetas hay',
-'cuanta bateria tengo','cuanto espacio me queda','que telefono tengo','que tiempo hace hoy','a cuanto esta el dolar hoy','quien gano el partido de anoche']
-for i,q in enumerate(Q[12:]):
-    if i and i%8==0: foto(); nuevo()
-    di(q,tope=60,ancho=230,n=3)
-foto()
+print(subprocess.run("tail -n 3 /tmp/enapp-*.log; ls /tmp/enapp-*.json; date",shell=True,capture_output=True,text=True).stdout)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b774a-184258')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 40 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cuenta-185107')" 2>&1 | tail -3
