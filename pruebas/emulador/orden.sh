@@ -1,4 +1,4 @@
-# resp3-221336
+# resp4-221759
 [ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -181,14 +181,15 @@ def abre():
 def ajustes(q):
     pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
     if teclado(): sh('input','keyevent','111'); time.sleep(1)
-print('dentro:',abre()); toca('Entendido',calla=True); ajustes('respaldo')
+subprocess.run('adb shell am force-stop com.google.android.documentsui; adb shell am force-stop team.nido.app',shell=True); time.sleep(1); print('dentro:',abre()); toca('Entendido',calla=True); ajustes('respaldo')
 toca('Guardar en Descargas',espera=4); print('carpeta:',foco(),textos(desde=0,hasta=1900,ancho=60)[:12]); foto('s1')
+toca('Documents',espera=2.5); print('Documents:',textos(desde=0,hasta=1900,ancho=60)[-4:]); foto('s1b')
 for q in('Usar esta carpeta','USE THIS FOLDER','Use this folder','USAR ESTA CARPETA'):
     if toca(q,espera=2.5,calla=True): break
 for q in('Permitir','ALLOW','Allow','PERMITIR'):
     if toca(q,espera=6,calla=True): break
 print('tras guardar:',foco(),textos(desde=0,hasta=1900,ancho=160)[:8]); foto('s2'); toca('OK',calla=True) or toca('Entendido',calla=True)
-print(sh('ls','-la','/sdcard/Download/'))
+print(sh('ls','-la','/sdcard/Documents/'))
 if not dentro(): print('de vuelta:',abre())
 nuevo(); r=di('borra la nota del garaje',tope=40,n=3); print('si',si(3)); di('lee la nota del garaje',tope=40,n=3)
 ajustes('respaldo'); toca('Restaurar con la clave del respaldo',espera=3); print('restaurar:',textos(desde=0,hasta=1900,ancho=200)[:10]); foto('s3')
@@ -204,4 +205,4 @@ if E:
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('resp3-221336')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('resp4-221759')" 2>&1 | tail -3
