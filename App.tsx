@@ -16,6 +16,7 @@ import { ChatScreen } from "./src/ui/ChatScreen";
 import { ModelSetupScreen } from "./src/ui/ModelSetupScreen";
 import { EmergencyScreen } from "./src/ui/EmergencyScreen";
 import { GuideLibraryScreen } from "./src/ui/GuideLibraryScreen";
+import type { GuideTarget } from "./src/ui/library/useGuideSections";
 import { UsbImportScreen } from "./src/ui/UsbImportScreen";
 import { usbWaiting } from "./src/models/usbSession";
 import type { UsbNote } from "./src/models/usbImport";
@@ -351,7 +352,7 @@ function AppContent() {
   // Lector de guías como documentos (2026-11-08): capa propia sobre el
   // wizard o el chat. Abrirla no monta ChatScreen ni carga el modelo: la
   // lectura de guías solo usa el almacén local de packs.
-  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState<GuideTarget | "all" | null>(null);
   // 0.1.95: Emergencia antes del modelo. En el asistente de instalación, y
   // desde la 0.1.157 también con NIDO bloqueado, la pestaña de Emergencia
   // (números comprobados del país, llamar, práctica de RCP) se abre como capa
@@ -365,7 +366,7 @@ function AppContent() {
   // 2026-11-08, «al re-bloquear…»).
   // Con NIDO bloqueado las dos se pueden abrir después, desde Emergencia.
   useEffect(() => {
-    if (screen !== "chat" && screen !== "required-setup") setLibraryOpen(false);
+    if (screen !== "chat" && screen !== "required-setup") setLibraryOpen(null);
     if (screen !== "required-setup") setEmergencyOpen(false);
   }, [screen]);
   const isLocked = screen === "locked" || screen === "vault-locked";
@@ -390,7 +391,7 @@ function AppContent() {
   const insets = useSafeAreaInsets();
   // Lo que queda debajo de una capa tampoco se lee: sin esto, el lector de
   // pantalla seguía recorriendo el asistente por detrás de Emergencia.
-  const under = libraryOpen || emergencyOpen ? ("no-hide-descendants" as const) : ("auto" as const);
+  const under = libraryOpen !== null || emergencyOpen ? ("no-hide-descendants" as const) : ("auto" as const);
   const screenRef = useRef(screen);
   screenRef.current = screen;
   // C1-2026-10-06: timestamp del último "inactive" para la ventana de gracia
@@ -895,7 +896,7 @@ function AppContent() {
               setScreen("chat");
             }}
             onOpenEmergency={() => setEmergencyOpen(true)}
-            onOpenLibrary={() => setLibraryOpen(true)}
+            onOpenLibrary={() => setLibraryOpen("all")}
             onKeyLossError={(e) => {
               // N4: el indexado del wizard detectó pérdida de clave — la misma
               // pantalla honesta de recuperación que usa el gate de arranque.
@@ -919,7 +920,7 @@ function AppContent() {
             <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.dangerText }]}>{t("emergency.title")}</Text>
           </Pressable>
           <Pressable
-            onPress={() => setLibraryOpen(true)}
+            onPress={() => setLibraryOpen("all")}
             accessibilityRole="button"
             accessibilityLabel={t("guideLibrary.open")}
             style={styles.setupEntry}
@@ -951,14 +952,14 @@ function AppContent() {
             </Pressable>
           </View>
           {/* La biblioteca se pone delante y, al cerrarla, se vuelve aquí. */}
-          <EmergencyScreen onOpenLibrary={() => setLibraryOpen(true)} />
+          <EmergencyScreen onOpenLibrary={() => setLibraryOpen("all")} />
         </View>
       )}
       {screen === "chat" && !devPreview && (
         <View style={styles.container} importantForAccessibility={under}>
           <ChatScreen
             onRelaunchWizard={() => void afterWipe()}
-            onOpenLibrary={() => setLibraryOpen(true)}
+            onOpenLibrary={(target) => setLibraryOpen(target ?? "all")}
           />
         </View>
       )}
@@ -969,7 +970,7 @@ function AppContent() {
       {libraryOpen && (screen === "chat" || screen === "required-setup" || (isLocked && emergencyOpen)) && (
         <View style={styles.libraryOverlay}>
           <ReadingColumn>
-            <GuideLibraryScreen onClose={() => setLibraryOpen(false)} catalogOnly={isLocked} />
+            <GuideLibraryScreen onClose={() => setLibraryOpen(null)} catalogOnly={isLocked} initial={libraryOpen === "all" ? undefined : libraryOpen} />
           </ReadingColumn>
         </View>
       )}
