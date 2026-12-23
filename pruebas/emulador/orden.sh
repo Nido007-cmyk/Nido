@@ -1,4 +1,4 @@
-# caida43-235207
+# caida43b-235230
 [ "$GITHUB_SHA" = "6d06fcb87f2bf250c34a9ab2029bd586d854f844" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,13 +166,10 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-o=subprocess.run(['adb','logcat','-b','crash','-d'],capture_output=True,text=True,errors='replace').stdout
-print('CRASH',len(o)); print(o[-7000:])
-e=sh('dumpsys','activity','exit-info','team.nido.app'); print(e[:3500])
-o=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout.split('\n')
-v=[l for l in o if re.search(r'ReactNativeJS|SQLite|sqlite|nido|SIG|tombstone|DEBUG|backup|libc  ',l) and not re.search('PackageManager|artd|dex2oat',l)]
-print('\n'.join(x[:260] for x in v[-70:]))
+o=subprocess.run(['adb','logcat','-b','crash','-d'],capture_output=True,text=True,errors='replace').stdout.split('\n')
+for l in o:
+    if re.search(r'Abort message|signal 6|#0\d pc|#1[0-6] pc|Cmdline|name:',l): print(re.sub(r'^.*?F (DEBUG|libc) *: *','',l)[:420])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('caida43-235207')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('caida43b-235230')" 2>&1 | tail -3
