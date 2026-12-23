@@ -1,5 +1,5 @@
-# cuenta-202535
-[ "$GITHUB_SHA" = "eca72c15b5c8194bb47e783b03b0d4d1479b7d12" ] || { echo 'orden de otra tablet'; exit 0; }
+# dia1-203022
+[ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,8 +166,34 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run("tail -n 3 /tmp/enapp-*.log; ls /tmp/enapp-*.json; date",shell=True,capture_output=True,text=True).stdout)
+# Primer día en la tablet nueva: cada paso del asistente con su foto (LG: es, en o pt)
+LG='es'
+W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'),en=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start'),pt=dict(lang='Português',go='Continuar',dl='Iniciar transferência',done='Começar a conversar',nxt='Próximo',start='Começar'))[LG]
+sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
+for q in('Allow','Permitir','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
+time.sleep(2); foto('a-inicio'); print('inicio',textos(hasta=1900)[:20])
+for _ in range(3):
+    if toca(W['lang'],calla=True,espera=2.5): break
+    desliza(1500,600)
+arriba(3); foto('b-paso1'); print('paso1',textos(hasta=1900)[:20]); desliza(1500,600); foto('c-paso1b')
+for _ in range(4):
+    if toca(W['go'],calla=True,espera=2.5): break
+    desliza(1500,600)
+foto('d-paso2'); print('paso2',textos(hasta=1900)); desliza(1500,600); foto('e-paso2b'); print('paso2b',textos(hasta=1900))
+B=[x['t'] for x in dump() if x['c'] and x['t']]; print('botones',B[-6:])
+t0=time.time(); 
+if not toca(W['dl'],calla=True,espera=5): print('sin botón de descarga',B)
+foto('f-paso3'); print('paso3',textos(hasta=1900))
+while time.time()-t0<900:
+    T=[x['t'] for x in dump()]
+    if W['done'] in T: break
+    time.sleep(5)
+print('listo a los',round(time.time()-t0),'s'); foto('g-paso4'); print('paso4',textos(hasta=1900)[:12]); toca(W['done'],espera=6)
+for k in range(3):
+    foto(f'h-consejo{k+1}'); print('consejo',textos(hasta=1900)[:12]); 
+    if not toca(W['nxt'],calla=True,espera=2): break
+toca(W['start'],calla=True,espera=2); foto('i-chat'); print('chat',textos(hasta=1900)[:16])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cuenta-202535')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('dia1-203022')" 2>&1 | tail -3
