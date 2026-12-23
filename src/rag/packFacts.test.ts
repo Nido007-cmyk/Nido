@@ -100,7 +100,7 @@ describe("datos verificados de los packs (0.1.55)", () => {
     expect(lines[1]).toBe("• 131: emergencias médicas");
     expect(a.text).toContain("Otros números:");
     expect(a.text).toContain("• 133: policía");
-    expect(a.text).toMatch(/Fuente: Gobierno de Australia \(Smartraveller\), consejos de viaje \(Chile\) \(comprobado el \d{4}-\d{2}-\d{2}\)\./);
+    expect(a.text).toMatch(/Fuente: Gobierno de Australia \(Smartraveller\), consejos de viaje \(Chile\) \(comprobado el \d{1,2} de [a-z]+ de \d{4}\)\./);
     expect(a.title).toBe("Emergencias en Chile");
     expect(a.calls.map((c) => c.tel)).toEqual(["tel:131", "tel:133", "tel:132"]);
   });
@@ -386,7 +386,7 @@ describe("líneas de crisis (familia crisis.*): el consumidor que faltaba", () =
     expect(a.region).toBe("ES");
     expect(a.text.split("\n")[0]).toBe("Línea de crisis en España:");
     expect(a.text).toContain("• 024: línea de atención a la conducta suicida");
-    expect(a.text).toContain("Fuente: Ministerio de Sanidad (comprobado el 2026-10-30).");
+    expect(a.text).toContain("Fuente: Ministerio de Sanidad (comprobado el 30 de octubre de 2026).");
     expect(a.title).toBe("Línea de crisis en España");
     expect(a.calls).toEqual([{ value: "024", label: "línea de atención a la conducta suicida", tel: "tel:024" }]);
     const us = composeCrisisAnswer("suicide hotline in the United States", "en", crisisRegions, crisisFacts)!;
@@ -451,7 +451,7 @@ describe("respuestas desde un pack desactualizado (0.1.57)", () => {
     const m = markOutdated(a, "es", "NIDO Local");
     expect(m.outdated).toBe(true);
     expect(m.text.startsWith(a.text)).toBe(true);
-    expect(m.text).toMatch(/comprobado el \d{4}-\d{2}-\d{2}/);
+    expect(m.text).toMatch(/comprobado el \d{1,2} de [a-z]+ de \d{4}/);
     expect(m.text).toContain("versión anterior del pack «NIDO Local»");
     expect(m.calls).toEqual(a.calls);
     expect(markOutdated(a, "en", "NIDO Local").text).toContain("older version of the “NIDO Local” pack");

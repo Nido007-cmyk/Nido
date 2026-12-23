@@ -13,6 +13,7 @@
  */
 
 import { CRISIS_WITHOUT_LINE_TEXT, lifeScopeVeto } from "../agent/loop/crisisHabla";
+import { dayInWords, factSourceTitle } from "./factSources";
 
 export type FactLang = "es" | "en" | "pt";
 
@@ -467,12 +468,7 @@ function composeForRegion(kind: ServiceKind, region: PackRegion, lang: FactLang,
   } else {
     out.push(t.all(where), ...[...first, ...rest].map((f) => line(f, lang)));
   }
-  const sources = new Map<string, string>();
-  for (const f of mine) {
-    const prev = sources.get(f.sourceTitle);
-    if (!prev || f.checked < prev) sources.set(f.sourceTitle, f.checked);
-  }
-  out.push("", ...[...sources].map(([title, checked]) => `${t.source}: ${title} (${t.checked} ${checked}).`));
+  out.push("", ...factSources(mine, lang, name).map((s) => `${t.source}: ${s.title} (${t.checked} ${dayInWords(s.checked, lang)}).`));
   const ordered = [...first, ...rest];
   const calls = ordered.map((f) => ({ value: f.value, label: f.label[lang] ?? f.label.en ?? f.key, tel: telUri(f.value) }));
   return { text: out.join("\n"), calls, region: region.code, facts: mine, title: t.title(name) };
@@ -528,12 +524,6 @@ export function emergencyCard(code: string, lang: FactLang, regions: PackRegion[
     return i === -1 ? CARD_ORDER.length : i;
   };
   const sorted = [...mine].sort((a, b) => rank(a.key) - rank(b.key));
-  const sources: EmergencyCard["sources"] = [];
-  for (const f of sorted) {
-    const prev = sources.find((s) => s.title === f.sourceTitle);
-    if (!prev) sources.push({ title: f.sourceTitle, url: f.sourceUrl, checked: f.checked });
-    else if (f.checked < prev.checked) prev.checked = f.checked;
-  }
   return {
     code,
     name: region.names[lang] ?? region.names.en ?? code,
@@ -545,7 +535,7 @@ export function emergencyCard(code: string, lang: FactLang, regions: PackRegion[
       note: f.note[lang] ?? null,
       tel: telUri(f.value),
     })),
-    sources,
+    sources: factSources(sorted, lang, region.names[lang] ?? region.names.en ?? code),
   };
 }
 
@@ -1132,14 +1122,15 @@ const CT: Record<
   },
 };
 
-function factSources(facts: PackFact[]): Array<{ title: string; url: string; checked: string }> {
-  const sources: Array<{ title: string; url: string; checked: string }> = [];
+/** Las fuentes de esos datos, una vez cada una, con su fecha más antigua y dichas en `lang`. */
+function factSources(facts: PackFact[], lang: FactLang, country: string): Array<{ title: string; url: string; checked: string }> {
+  const sources = new Map<string, { title: string; url: string; checked: string }>();
   for (const f of facts) {
-    const prev = sources.find((s) => s.title === f.sourceTitle);
-    if (!prev) sources.push({ title: f.sourceTitle, url: f.sourceUrl, checked: f.checked });
+    const prev = sources.get(f.sourceTitle);
+    if (!prev) sources.set(f.sourceTitle, { title: factSourceTitle(f.sourceTitle, lang, country), url: f.sourceUrl, checked: f.checked });
     else if (f.checked < prev.checked) prev.checked = f.checked;
   }
-  return sources;
+  return [...sources.values()];
 }
 
 /**
@@ -1164,7 +1155,7 @@ export function composeCrisisAnswer(
   const where = region.phrases[lang] ?? region.names[lang] ?? region.code;
   const name = region.names[lang] ?? region.code;
   const out: string[] = [t.head(where), ...mine.map((f) => line(f, lang)), "", t.care];
-  out.push("", ...factSources(mine).map((s) => `${t.source}: ${s.title} (${t.checked} ${s.checked}).`));
+  out.push("", ...factSources(mine, lang, name).map((s) => `${t.source}: ${s.title} (${t.checked} ${dayInWords(s.checked, lang)}).`));
   const calls = mine.map((f) => ({ value: f.value, label: f.label[lang] ?? f.label.en ?? f.key, tel: telUri(f.value) }));
   return { text: out.join("\n"), calls, region: region.code, facts: mine, title: t.title(name) };
 }
@@ -1198,6 +1189,6 @@ export function crisisCard(code: string, lang: FactLang, regions: PackRegion[], 
       note: f.note[lang] ?? null,
       tel: telUri(f.value),
     })),
-    sources: factSources(mine),
+    sources: factSources(mine, lang, region.names[lang] ?? region.names.en ?? code),
   };
 }

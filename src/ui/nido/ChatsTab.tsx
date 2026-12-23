@@ -43,8 +43,8 @@ export function renderChatsTab(ctx: ChatsTabContext) {
       {contacts.length === 0 ? (
         <View style={[styles.card, styles.emptyCard]}>
           <NidoMascot role="guide" size={100} />
-          <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.noContactsTitle")}</Text>
-          <Text style={styles.paragraph}>{t("nido.noContactsBody")}</Text>
+          <Text accessibilityRole="header" style={[styles.cardTitle, styles.emptyText]}>{t("nido.noContactsTitle")}</Text>
+          <Text style={[styles.paragraph, styles.emptyText]}>{t("nido.noContactsBody")}</Text>
         </View>
       ) : (
         contacts.map((c) => {

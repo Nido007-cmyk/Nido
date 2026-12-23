@@ -30,7 +30,7 @@ jest.mock("../rag/packFacts", () => ({
   emergencyCard: () => ({
     name: "United States",
     numbers: [{ label: "Emergency", value: "911", tel: "tel:911" }],
-    sources: ["PHMSA"],
+    sources: [{ title: "PHMSA", url: "https://www.phmsa.dot.gov/", checked: "2026-10-28" }],
   }),
   crisisCard: () => null,
   outdatedPackNote: () => null,

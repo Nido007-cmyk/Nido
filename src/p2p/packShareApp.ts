@@ -12,10 +12,11 @@
  */
 import * as FileSystem from "expo-file-system/legacy";
 import { packShareService } from "./packShareService";
-import { isAcceptableOffer, makePackDataProvider, makePackImporter, offerLabelFor, type PackShareDeps } from "./packShareWiring";
+import { isAcceptableOffer, makePackDataProvider, makePackImporter, offerLabelFor, shareablePack, type PackShareDeps } from "./packShareWiring";
 import { fileShareable, makePackFileStore, matchFileOffer, sweepStaleParts, type PackFileDeps } from "./packShareFiles";
 import { isFileOffer } from "./packSharing";
 import { mapPacks } from "../maps/mapPacks";
+import { oneVariantEach } from "../rag/packVariants";
 import type { CatalogModel } from "../models/manifest";
 
 /** Lo mínimo del messenger que hace falta (NidoMessenger.sendPackShare). */
@@ -127,17 +128,22 @@ function appFileDeps(): PackFileDeps {
 }
 
 /**
- * Mapas y paquetes grandes instalados en este teléfono, para la lista de
- * «Compartir». Mira solo el tamaño; la prueba contra el catálogo se hace al
- * ofrecer (leer 400 MB para pintar una lista sería absurdo).
+ * Lo que este teléfono puede compartir ahora: solo lo que tiene, y cada
+ * colección una vez. La lista enseñaba los dos ficheros de cada colección
+ * (uno por modelo de búsqueda), y el que no estaba aquí fallaba al ofrecerlo.
+ * Mira solo el tamaño; la prueba contra el catálogo se hace al ofrecer (leer
+ * 400 MB para pintar una lista sería absurdo).
  */
-export async function installedFileShares(): Promise<CatalogModel[]> {
-  const deps = appFileDeps();
-  const out: CatalogModel[] = [];
+export async function packsToShare(): Promise<CatalogModel[]> {
+  const files = appFileDeps();
+  const list = await appDeps().listPacks();
+  const here: CatalogModel[] = [];
   for (const e of fileEntries()) {
-    if (fileShareable(fileEntries(), e.id) && (await deps.sizeOf(deps.pathOf(e)).catch(() => null)) === e.sizeBytes) out.push(e); // silencio-justificado: un fichero que no se puede mirar no se ofrece
+    if (!fileShareable([e], e.id) && !shareablePack(list, e.id)) continue;
+    if ((await files.sizeOf(files.pathOf(e)).catch(() => null)) === e.sizeBytes) here.push(e); // silencio-justificado: un fichero que no se puede mirar no se ofrece
   }
-  return out;
+  const { activeEmbeddingModel } = await import("../rag/embeddingSwitch");
+  return oneVariantEach(here, (await activeEmbeddingModel()).id);
 }
 
 /**
