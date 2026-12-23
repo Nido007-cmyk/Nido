@@ -24,7 +24,7 @@
  */
 
 import { durationLabel } from "../instant/clock";
-import { didSomething, gateActionClaims } from "./actionClaims";
+import { gateActionClaims } from "./actionClaims";
 import { expandReminders, multiReminderText } from "./reminderMulti";
 import { normalizeForRouting } from "./routingText";
 import { readNumbers } from "./numberReading";
@@ -1155,7 +1155,7 @@ async function runAgentLoopCore(
   // T-10 (0.1.99).
   const closeTurn = (): AgentLoopResult => {
     const base = appendMutationConfirmation(
-      gateActionClaims(finalizeResponse(lastText) ?? safeFallback(), userText, didSomething(toolUses), options.lang),
+      gateActionClaims(finalizeResponse(lastText) ?? safeFallback(), userText, toolUses, options.lang),
       toolUses,
       options.lang ?? "es",
     );
@@ -1384,7 +1384,7 @@ async function runAgentLoopCore(
         continue;
       }
       const final = finalizeResponse(text);
-      if (final !== null) return { response: appendMutationConfirmation(gateActionClaims(final, userText, didSomething(toolUses), options.lang), toolUses, options.lang ?? "es"), intent, toolUses };
+      if (final !== null) return { response: appendMutationConfirmation(gateActionClaims(final, userText, toolUses, options.lang), toolUses, options.lang ?? "es"), intent, toolUses };
       // T-echo-2026-10-06: el modelo solo repitió la directiva interna.
       // Un único reintento con instrucción mínima; si falla, respuesta segura.
       // m-28 (T-10, 0.1.99): la regeneración puede traer la llamada que
