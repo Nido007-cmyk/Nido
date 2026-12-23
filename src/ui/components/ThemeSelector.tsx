@@ -100,12 +100,12 @@ export function ThemeSelector({ compact = false }: Props) {
                 <NidoIcon
                   name={iconName}
                   size={20}
-                  color={isSelected ? t.text.heading : colors.text.secondary}
+                  color={isSelected ? t.text.heading : t.text.secondary}
                 />
                 <Text
                   style={[
                     styles.themeName,
-                    { color: isSelected ? t.text.heading : colors.text.secondary },
+                    { color: isSelected ? t.text.heading : t.text.secondary },
                     isSelected && { fontWeight: "800" },
                   ]}
                   numberOfLines={2}

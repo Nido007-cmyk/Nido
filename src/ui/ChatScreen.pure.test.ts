@@ -11,7 +11,7 @@
 // «al final»; a 120 o más, el botón aparece. Un solo umbral, una sola
 // fuente de verdad para las dos cosas.
 import { describe, expect, it } from "vitest";
-import { AWAY_FROM_BOTTOM_PX, READING_MAX_DP, distanceToBottomPx, isAwayFromBottom, lastQuestionIndex, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
+import { AWAY_FROM_BOTTOM_PX, NIDO_COLUMN, READING_MAX_DP, TO_BOTTOM_SIZE, distanceToBottomPx, isAwayFromBottom, lastQuestionIndex, readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 
 describe("ChatScreen.pure: el botón de ir al final (0.1.108)", () => {
   it("la distancia al final es contenido menos vista menos desplazamiento", () => {
@@ -19,6 +19,19 @@ describe("ChatScreen.pure: el botón de ir al final (0.1.108)", () => {
     expect(distanceToBottomPx({ contentOffsetY: 1200, contentHeight: 2000, layoutHeight: 800 })).toBe(0);
     // Contenido más corto que la vista: ya estás al final (distancia 0, nunca negativa).
     expect(distanceToBottomPx({ contentOffsetY: 0, contentHeight: 500, layoutHeight: 800 })).toBe(0);
+  });
+
+  // En la tablet emulada la flecha tapaba la palabra «not» de «Do not hit their back
+  // or give water», en la guía de atragantamiento (2026-12-23).
+  it("no tapa ninguna palabra: cabe entera en la columna de NIDO, a la izquierda del texto", () => {
+    for (const width of [320, 360, 411, 480, 600, 800, 1280]) {
+      const gutter = readingGutter(width, 12);
+      const left = toBottomLeft(gutter);
+      expect(left, `${width} dp`).toBeGreaterThanOrEqual(0);
+      expect(left + TO_BOTTOM_SIZE, `${width} dp`).toBeLessThan(gutter + NIDO_COLUMN.inset + NIDO_COLUMN.avatar + NIDO_COLUMN.gap);
+      // Ni la burbuja de la persona, que va a la derecha y no pasa del 78 %.
+      expect(left + TO_BOTTOM_SIZE, `${width} dp`).toBeLessThan(width - gutter - (width - 2 * gutter) * 0.78);
+    }
   });
 
   it("el umbral es el de followBottom: menos de 120 px es «al final», 120 o más es «lejos»", () => {

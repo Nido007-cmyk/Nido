@@ -20,6 +20,7 @@ export const CHAT_SCREEN_PARTS = [
   "chat/ChatMessageRow.tsx",
   "chat/ChatHome.tsx",
   "chat/ChatComposer.tsx",
+  "chat/ComposerMenu.tsx",
   "ChatScreen.styles.ts",
 ] as const;
 

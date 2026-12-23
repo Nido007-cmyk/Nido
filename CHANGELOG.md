@@ -6,6 +6,121 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.158-alpha - 2026-12-23
+
+**NIDO has a new look, and it is yours to dress.** This version is about
+how NIDO looks and feels: a new character, a home screen that fits, a
+simpler place to write, clearer Emergency and Library screens, and a map
+that crosses the border. We went through it on an emulated Android tablet
+and at phone size. If something looks wrong on your phone, tell us and we
+will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
+
+### Your mascot
+
+- **NIDO is now a small 3D character.** It breathes, blinks, looks around,
+  waves, hops when you touch it, and falls asleep if nobody writes. If
+  your phone removes animations, or a screen reader is on, it stays still.
+- **You choose what it wears.** In "Dress me", on the home screen, or in
+  Settings, "Your mascot". There are 13 ready-made outfits, or you go
+  piece by piece: 30 garments, 18 hats, 11 things to carry, 11 faces, 6
+  kinds of leaves, glasses or a neck warmer, and 5 colors each for its
+  light, its eyes and its wool.
+- All of it comes inside the app. Nothing is downloaded and no account is
+  needed.
+
+### The app
+
+- **The home screen fits on one screen.** NIDO greets you, and four short
+  buttons show you where to start. The line about privacy was written
+  three times; now it is only where you write.
+- **Writing takes one line.** The three buttons that sat above the text
+  box now live in its "+": add a photo, deep research and the tone. What
+  you turn on stays visible. While the box is empty, the round button
+  starts a voice conversation; as soon as you write, it sends.
+- **A phone without a screen lock is told so.** NIDO used to open with
+  "NIDO locked" and "Continue without gate", when nothing was locked. It
+  now says the phone has no PIN, pattern or fingerprint, that your data
+  stays encrypted, and the button opens NIDO. You only see it once.
+- **Settings is easier to read.** Your mascot comes first, and each group is
+  one card with its sections inside, instead of twenty loose cards.
+  Everything is where it was, and the search box still finds it. The name of
+  the dark theme could hardly be read on its own background; now it can.
+- **The ideas to ask are all in sight.** They came one by one, with five
+  buttons. Now it is a list: tap one and it is ready to send.
+- **NIDO follows your phone's light or dark theme when you come back.** If
+  you left with the Back button and the phone went dark in the meantime,
+  NIDO opened in the light theme and stayed there.
+- **Small phones and large text.** No word is cut in half to fit its
+  button, the text box keeps its one line, and the five tabs of the NIDO
+  screen fit side by side.
+- **You can change your phone's display size with NIDO open.** Until now, some
+  buttons and titles lost their last letters until you closed the app: "SOS"
+  read "SO". Now every text is measured again.
+- **"Based on these sources" lists the ones it used.** Under an answer, NIDO
+  also listed guides it had only looked at: after a question about rainbows,
+  one about grief. Now you see the ones the answer comes from.
+- **The chat stays where you are reading.** From the second long answer on,
+  NIDO left you at the end of the one before, with the new one below, out of
+  sight. And when you came back to the chat from another tab, it was at its
+  first message. Now you read each answer from its start, and you come back
+  to where you were.
+- **Less work in the background.** In a long chat, NIDO went over the whole
+  conversation again after every answer. Now it reads each message once, and
+  only after 15 quiet seconds, so the phone works less. "New chat" and opening
+  another chat no longer wait for it.
+- **A tap stays inside the button.** On a round button or a card, the touch
+  showed four grey corners outside its shape. Now it follows the shape.
+- **Nothing covers what you read.** The button that takes you to the end of
+  the chat floated over the text: in the choking guide it could hide the
+  "not" of "Do not hit their back". It now sits under NIDO's picture, where
+  there are no words.
+
+### Emergency
+
+- **Calling comes first.** The whole top of the screen used to be red, and
+  the call button was a white card inside it. Now the only solid red is the
+  button that calls. Right below: what is happening, with the six guides at
+  one tap, and one line to describe it. On most phones all of that fits
+  without scrolling.
+- **A guide no longer waits.** From the seventh question on in the same chat,
+  NIDO kept working in the background after each answer to summarize the
+  conversation, and what you asked next waited for it, first aid too. On our
+  emulated tablet, a guide stayed in the text box for more than a minute.
+  Now a guide you tap shows up at once. If NIDO is still busy with another
+  answer after two seconds, the guide opens on its own.
+- **A guide opens at its first step.** From the Emergency tab, tapping
+  "Choking" left you at the end of the guide, with the first steps above,
+  out of sight. Now you read it from the top, also when it is the second or
+  tenth one you open. The card above it that repeated its first lines is
+  gone, so the steps start right away. And if you open that chat another
+  day, the guide keeps its headings; it came back as one long block.
+- "Go to the Library", when your country's numbers are missing, now goes to
+  the downloads. It opened the guide reader, where nothing is downloaded.
+
+### Library
+
+- **It starts with the guides.** The tab opened on a card about the search
+  model and a list of downloads, and reading a guide was a line at the
+  bottom. Now you search a guide by its name or its topic, or go in by
+  collection: first aid, children, no power or water, travel and more.
+- **Downloads have their own tab**, with what is missing first and what is
+  already on the phone below.
+
+### Maps
+
+- **The San Diego map now reaches Tijuana.** One map, San Diego–Tijuana,
+  covers both sides of the border, from Escondido to Playas de Tijuana and
+  Tecate, with its streets, its places and walking or driving routes, all
+  without internet. If you had the San Diego map, NIDO offers the update
+  (612 MB).
+- **Search for "hospital" and the nearest one comes first.** The search box of
+  the map put first any name that began the same way: in Tijuana, a park called
+  Hospitality Point, 20 miles away, came before the hospital half a mile away.
+  Now, if you write a kind of place, NIDO lists those, nearest first. It also
+  understands everyday words for them, like "gas station" or "restroom".
+- A long trip is told in hours: "6 hr 26 min" instead of "386 min", on the
+  map and in the chat.
+
 ## 0.1.157-alpha - 2026-12-23
 
 **If you use reminders, please update.** From 0.1.99 to 0.1.156 they did

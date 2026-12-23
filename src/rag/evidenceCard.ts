@@ -164,18 +164,23 @@ export function servedSourceIndex(
   return best;
 }
 
+/** Las letras y los números de un texto, seguidos: lo que se lee, sin signos ni saltos. */
+const letters = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
 /**
  * La tarjeta de evidencia de una respuesta: la fuente en la que la
  * respuesta servida se basa (preferredIndex, el de servedSourceIndex)
  * o, sin ella, la de mayor rango de la recuperación; su frase que
  * mejor responde y el pasaje que la rodea. null sin fuentes o con la
- * fuente elegida vacía — la tarjeta no finge lo que no hay.
+ * fuente elegida vacía — la tarjeta no finge lo que no hay — y cuando
+ * lo servido ya dice ese pasaje palabra por palabra: una guía tal como
+ * está escrita empezaba dos veces, y los pasos quedaban más abajo.
  */
 export function buildEvidenceCard(
   chunks: readonly RetrievedChunk[],
   query: string,
   preferredIndex?: number | null,
-  opts?: { servedFixedText?: boolean },
+  opts?: { servedFixedText?: boolean; servedText?: string },
 ): EvidenceCardData | null {
   // 0.1.106 (Defecto B, foto del dueño 07:39): lo servido es un texto
   // fijo de la casa (el texto seguro de salud que sustituye a la
@@ -220,6 +225,7 @@ export function buildEvidenceCard(
     }
   }
   const excerpt = joinPassage(sentences.slice(lo, hi + 1));
+  if (opts?.servedText && letters(opts.servedText).includes(letters(excerpt))) return null;
   return {
     chunkId: top.chunkId, index, title: top.title, highlight: highlight.replace(MARK, ""), excerpt, truncated: top.truncated ?? false,
   };

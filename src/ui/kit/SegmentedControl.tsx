@@ -52,7 +52,10 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
             ]}
           >
             <Text
-              numberOfLines={2}
+              // Una palabra sola se encoge antes que partirse («Documento / s», con la letra grande).
+              numberOfLines={/\s/.test(o.label.trim()) ? 2 : 1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
               style={[kit.text("body"), selected && fontFace("sans", 700), styles.text, { color: selected ? kit.c.textPrimary : kit.c.textSecondary }]}
             >
               {o.label}
