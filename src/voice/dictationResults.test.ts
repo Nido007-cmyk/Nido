@@ -84,12 +84,12 @@ describe("la medición del dictado", () => {
     }
   });
 
-<<<<<<< HEAD
   it("el preciso se equivoca menos que el normal en los tres idiomas, con gente y con frases a NIDO", () => {
     for (const lang of LANGS)
       for (const set of ["personas", "frases a NIDO"] as const)
         expect(run(lang, set, "small-q5_1", true, WHISPER_BEAM[lang]).wer, `${lang} ${set}`).toBeLessThan(run(lang, set, "base", true, WHISPER_BEAM[lang]).wer);
-=======
+  });
+
   // Las mismas grabaciones, puestas en el fichero que la app acaba de grabar y
   // leídas del cuadro de texto, en una tablet emulada.
   it.each(readdirSync("eval/dictation").filter((f) => f.startsWith("in-app-")))("dentro de la app escribe lo mismo que fuera: %s", (file) => {
@@ -108,7 +108,6 @@ describe("la medición del dictado", () => {
       expect(r.rows.filter((x) => plain(x.app) === plain(outside.get(x.file)!)).length, name).toBe(r.sameText);
       expect(r.sameText, name).toBeGreaterThanOrEqual(35);
     }
->>>>>>> origin/voz/dictado-mas-preciso
   });
 
   it("la guía ayuda en los tres", () => {
