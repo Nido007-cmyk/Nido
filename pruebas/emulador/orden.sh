@@ -1,5 +1,5 @@
-# avisos51-015241
-[ "$GITHUB_SHA" = "c1afabd3e7fabb57a48fc76df49800e67df69db2" ] || { echo 'orden de otra tablet'; exit 0; }
+# fin53-020158
+[ "$GITHUB_SHA" = "af5d5debe2ef7f05b8d777c25f329fc98d33fa6c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,23 +166,72 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-def avisos():
-    N=sh('dumpsys','notification','--noredact'); b=[x for x in N.split('NotificationRecord(')[1:] if 'pkg=team.nido.app' in x[:200]]
-    v=[]
-    for x in b:
-        t=re.search(r'android\.title=\S+ \((.*?)\)\n',x); q=re.search(r'android\.text=\S+ \((.*?)\)\n',x); a=re.findall(r'"(Posponer[^"]*|Hecho|Snooze[^"]*|Done)"',x); w=re.search(r'when=(\d+)',x); v.append(((t[1] if t else '')[:60],(q[1] if q else '')[:60],a[:3]))
+sh('settings','put','system','font_scale','1.15')
+# Primer día en la tablet nueva: cada paso del asistente con su foto (LG: es, en o pt)
+LG='en'
+W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'),en=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start'),pt=dict(lang='Português',go='Continuar',dl='Iniciar transferência',done='Começar a conversar',nxt='Próximo',start='Começar'))[LG]
+sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
+for q in('Allow','Permitir','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
+time.sleep(2); foto('a-inicio'); print('inicio',textos(hasta=1900)[:20])
+for _ in range(3):
+    if toca(W['lang'],calla=True,espera=2.5): break
+    desliza(1500,600)
+arriba(3); foto('b-paso1'); print('paso1',textos(hasta=1900)[:20]); desliza(1500,600); foto('c-paso1b')
+for _ in range(4):
+    if toca(W['go'],calla=True,espera=2.5): break
+    desliza(1500,600)
+foto('d-paso2'); print('paso2',textos(hasta=1900)); desliza(1500,600); foto('e-paso2b'); print('paso2b',textos(hasta=1900))
+B=[x['t'] for x in dump() if x['c'] and x['t']]; print('botones',B[-6:])
+t0=time.time(); 
+if not toca(W['dl'],calla=True,espera=5): print('sin botón de descarga',B)
+foto('f-paso3'); print('paso3',textos(hasta=1900))
+while time.time()-t0<900:
+    T=[x['t'] for x in dump()]
+    if W['done'] in T: break
+    time.sleep(5)
+print('listo a los',round(time.time()-t0),'s'); foto('g-paso4'); print('paso4',textos(hasta=1900)[:12]); toca(W['done'],espera=6)
+for k in range(3):
+    foto(f'h-consejo{k+1}'); print('consejo',textos(hasta=1900)[:12]); 
+    if not toca(W['nxt'],calla=True,espera=2): break
+toca(W['start'],calla=True,espera=2); foto('i-chat'); print('chat',textos(hasta=1900)[:16])
+
+def foco():
+    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
+def mete():
+    time.sleep(2.5); f=foco(); print('   foco:',f)
+    if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.8); sh('input','keyevent','66'); time.sleep(3.5)
+def dentro(): return any(x['t'] in('Chat','Ajustes','Settings') for x in dump())
+def abre():
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); mete()
+    for k in range(3):
+        if dentro(): return True
+        toca('Reintentar',espera=.5,calla=True); mete()
+    return dentro()
+def ajustes(q):
+    pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+def seg():
+    o=sh('dumpsys','window','windows'); v=[]
+    for b in o.split('Window #')[1:]:
+        if 'team.nido.app' in b.split('\n')[0]:
+            m=re.search(r'fl=([^\n]*)',b); v.append(('SECURE' if 'SECURE' in (m[1] if m else '') else 'libre'))
     return v
-print('hora',sh('date').strip()); print('lo de antes (tomar agua, 8:44):',avisos())
-A=sh('dumpsys','alarm'); print('alarmas de NIDO:',[l.strip()[:150] for l in A.split('\n') if 'team.nido.app' in l and ('origWhen' in l or 'RTC' in l or 'tag=' in l)][:6]); print('permiso exacto:',sh('appops','get','team.nido.app','SCHEDULE_EXACT_ALARM').strip())
-sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4); f=re.search(r'mCurrentFocus=(.*)',sh('dumpsys','window'))[1]
-if 'Biometric' in f: sh('input','text','1234'); time.sleep(.5); sh('input','keyevent','66'); time.sleep(3)
-toca('Ahora no',calla=True); print(textos(ancho=60)[:4])
-sh('appops','set','team.nido.app','SCHEDULE_EXACT_ALARM','allow'); nuevo(); di('recuerdame sacar la basura en 1 minuto',tope=40,n=3); toca('Ahora no',calla=True); h=sh('date').strip(); sh('input','keyevent','3'); 
-for k in range(9):
-    time.sleep(10); v=avisos()
-    if any('basura' in (a+b) for a,b,_ in v): break
-print('pedido a las',h,'; ahora',sh('date').strip()); print('exacto:',v); sh('cmd','statusbar','expand-notifications'); time.sleep(2); foto('aviso'); print([x['t'] for x in dump() if re.search('osponer|echo|basura|agua',x['t'])][:8]); sh('cmd','statusbar','collapse')
+def capturas(palabra,titulo):
+    ajustes(palabra); N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith(titulo) and x['b'][2]-x['b'][0]>300]
+    if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
+    print('capturas:',seg())
+
+
+def caidas(): return subprocess.run('adb logcat -b crash -d | grep -c "Fatal signal"',shell=True,capture_output=True,text=True).stdout.strip()
+capturas('screenshots','Allow screenshots'); toca('Not now',calla=True)
+print('== Settings search')
+for q in('export memory','dictation','dark mode','fingerprint','back up','delete everything'): ajustes(q); print('  ',q,'→',textos(desde=330,hasta=1700,ancho=60)[:3])
+print('== chat')
+for q in('note: the garage code is green','remember that my dog is called Bruno','what is my dog called','read the garage note','what do i do if i burn my hand','my son is choking','i smell gas at home','what is inflation','what is 15% of 340','what time is it in tokyo','how many days until christmas','remind me to water the plants tomorrow at 9','turn on the flashlight','how long do i boil an egg'):
+    nuevo(); di(q,tope=150,n=3,ancho=200); toca('Not now',calla=True)
+for n in('emergencia','biblioteca','nido','ajustes','chat'): pestana(n); foto('p-'+n); print(n+':',textos(desde=0,hasta=1760,ancho=60)[:12])
+print('caídas:',caidas())
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('avisos51-015241')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin53-020158')" 2>&1 | tail -3
