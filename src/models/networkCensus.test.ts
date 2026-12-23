@@ -140,3 +140,29 @@ describe("E-2 y E-3: docs/NETWORK_AUDIT.md (en y es) dice lo que trae el catálo
     for (const doc of Object.values(docs)) expect(doc).toContain("ggerganov/whisper.cpp");
   });
 });
+
+/**
+ * K-6 (auditorías del 19 y del 23 dic): PRIVACY.md decía que el modelo
+ * Kokoro era «la única excepción» a «los modelos bajan de Hugging Face»,
+ * pero el e5 multilingüe también baja de una release de GitHub. La guarda
+ * cuenta los modelos (todo lo que no es pack, corpus ni mapa) que no bajan
+ * de Hugging Face y exige que la política los nombre, en sus dos idiomas.
+ */
+describe("K-6: PRIVACY.md nombra cada modelo que no baja de Hugging Face", () => {
+  const privacy = readFileSync(join(REPO_ROOT, "PRIVACY.md"), "utf8");
+  const notHf = MODEL_CATALOG.filter((m) => m.kind !== "corpus" && m.kind !== "map" && new URL(m.sourceUrl).host !== "huggingface.co");
+
+  it("los modelos fuera de Hugging Face son los que la política nombra", () => {
+    expect(notHf.map((m) => m.id).sort()).toEqual(["kokoro-82m-fp16", "multilingual-e5-small-q8"]);
+    expect(privacy).not.toMatch(/the one exception|La excepción es/);
+    expect(privacy).toContain("with two exceptions that come from GitHub releases");
+    expect(privacy).toContain("con dos excepciones que bajan de releases de GitHub");
+    for (const name of ["kokoro-onnx", "multilingual e5", "e5 multilingüe"]) expect(privacy).toContain(name);
+  });
+
+  it("los mapas sin red también se nombran entre las descargas de GitHub", () => {
+    expect(MODEL_CATALOG.some((m) => m.kind === "map")).toBe(true);
+    expect(privacy).toContain("Knowledge packs, offline maps and the built-in corpus");
+    expect(privacy).toContain("Paquetes de conocimiento, mapas sin red y el corpus integrado");
+  });
+});
