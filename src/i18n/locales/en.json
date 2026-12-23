@@ -2566,7 +2566,7 @@
   "library": {
     "title": "Library",
     "tabGuides": "Guides",
-    "tabDocuments": "My documents",
+    "tabDocuments": "Documents",
     "tabPacks": "Downloads",
     "searchPlaceholder": "Fever, burn, power cut…",
     "guideCount_one": "{{count}} guide",

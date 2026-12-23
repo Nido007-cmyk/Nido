@@ -2566,7 +2566,7 @@
   "library": {
     "title": "Biblioteca",
     "tabGuides": "Guias",
-    "tabDocuments": "Meus documentos",
+    "tabDocuments": "Documentos",
     "tabPacks": "Downloads",
     "searchPlaceholder": "Febre, queimadura, apagão…",
     "guideCount_one": "{{count}} guia",
