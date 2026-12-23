@@ -1473,7 +1473,7 @@
   },
   "backup": {
     "dekTitle": "Respaldo creado",
-    "dekSavedIn": "Guardado en:",
+    "dekSavedIn": "{{file}}\nEstá dentro de NIDO: si borras la app, se va con ella. Sácalo del teléfono con «{{save}}» o «{{share}}».",
     "dekCopyPrompt": "TU CLAVE (cópiala y guárdala separada del respaldo):",
     "dekWarning": "Sin esta clave el respaldo es inútil.",
     "copyKey": "Copiar clave",

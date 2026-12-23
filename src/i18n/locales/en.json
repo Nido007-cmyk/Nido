@@ -1473,7 +1473,7 @@
   },
   "backup": {
     "dekTitle": "Backup created",
-    "dekSavedIn": "Saved to:",
+    "dekSavedIn": "{{file}}\nIt is inside NIDO: if you uninstall the app, it goes with it. Take it out with “{{save}}” or “{{share}}”.",
     "dekCopyPrompt": "YOUR KEY (copy it and store it separately from the backup):",
     "dekWarning": "Without this key the backup is useless.",
     "copyKey": "Copy key",

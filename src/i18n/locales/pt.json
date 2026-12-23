@@ -1473,7 +1473,7 @@
   },
   "backup": {
     "dekTitle": "Backup criado",
-    "dekSavedIn": "Salvo em:",
+    "dekSavedIn": "{{file}}\nEle está dentro do NIDO: se você apagar o app, ele vai junto. Tire-o do telefone com «{{save}}» ou «{{share}}».",
     "dekCopyPrompt": "SUA CHAVE (copie e guarde separada do backup):",
     "dekWarning": "Sem esta chave o backup é inútil.",
     "copyKey": "Copiar chave",
