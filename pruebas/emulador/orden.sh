@@ -1,5 +1,5 @@
-# b774b-190416
-[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
+# instala-190923
+[ "$GITHUB_SHA" = "6ec1ef4bf570d60eff9833acdc2b4f7692ed62da" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,24 +166,15 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Parte 2: lo que actúa en el teléfono, listas, recordatorios, contactos
-R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-vuelve(); nuevo()
-def vol(): return R("adb shell 'cmd media_session volume --stream 3 --get'")[-60:]
-for q in('enciende la linterna','apaga la linterna','sube el volumen','pon el volumen al 50 por ciento','pausa la musica'):
-    di(q,tope=40,ancho=200,n=2); print('      volumen:',vol())
-for q in('abre los ajustes de wifi','abre la camara','abre las alarmas','abre youtube','abre whatsapp','pon una alarma a las 7 y media'):
-    di(q,tope=40,ancho=200,n=2); time.sleep(1.5); print('      delante:',app()); foto(); vuelve()
-nuevo()
-for q in('agrega leche, pan y huevos a la lista de compras','que hay en la lista de compras','quita la leche de la lista de compras','que hay en la lista de compras','borra la lista de compras'):
-    r=di(q,tope=40,ancho=200,n=3)
-    if dialogo(dump()): print('      si:',si()); print('     ',textos()[-3:])
-foto(); nuevo()
-for q in('empieza el cronometro','cuanto lleva el cronometro','para el cronometro','guarda a Ana como mi hermana','quien es mi hermana','me llamo Aldo','como me llamo','quien te creo'):
-    r=di(q,tope=40,ancho=200,n=3)
-    if dialogo(dump()): print('      si:',si()); print('     ',textos()[-3:])
-foto()
+import glob
+X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+print(X('adb shell getprop ro.product.cpu.abilist; adb shell dumpsys package team.nido.app | grep -m1 versionName'))
+R='/tmp/usbrepo'; print(X(f'rm -rf {R}; git clone -q --depth 1 -b instalacion/por-usb https://github.com/Nido007-cmyk/Nido {R}; cd {R}; git log --oneline -1',200))
+print(X('adb uninstall team.nido.app'))
+node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
+t0=time.time(); print(X(f'cd {R}; timeout 500 {node} scripts/usb-setup.mjs --yes --install --language es 2>&1 | tail -25',560)); print(f'{time.time()-t0:.0f} s')
+print(X('adb shell dumpsys package team.nido.app | grep -m1 versionName; ls -la ~/nido-usb | head'))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b774b-190416')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('instala-190923')" 2>&1 | tail -3
