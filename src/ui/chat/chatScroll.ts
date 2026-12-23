@@ -52,6 +52,8 @@ export const SETTLE_MS = 120;
 export const SETTLE_TRIES = 25;
 /** Al volver al chat, lo que se intenta dejarlo donde estaba. */
 export const RESTORE_MS = 900;
+/** Dos altos que solo se separan en esto son el mismo, redondeado. */
+const SAME_HEIGHT = 2;
 
 export class ChatScroll {
   mode: ChatScrollMode = "end";
@@ -60,6 +62,8 @@ export class ChatScroll {
   /** El final queda lejos: hay más por debajo. */
   away = false;
   private viewport = 0;
+  /** El alto de lo que hay dentro, el último que se supo. */
+  private content = 0;
   /** La pregunta que ya estaba al preguntar otra: hasta que llegue la nueva no se salta. */
   private previous: string | null = null;
   private reached = false;
@@ -114,6 +118,7 @@ export class ChatScroll {
 
   /** Cambió el alto de lo que hay dentro: una pregunta, una respuesta que crece, una tarjeta que se abre. */
   grew(contentHeight: number, animated: boolean): void {
+    this.content = contentHeight;
     if (this.deps.empty()) return this.home();
     if (this.restoring !== null) {
       const most = Math.max(0, contentHeight - this.viewport);
@@ -137,14 +142,20 @@ export class ChatScroll {
   }
 
   /** La lista se movió. `away`: el final queda lejos. */
-  moved(offset: number, away: boolean): void {
+  moved(offset: number, away: boolean, contentHeight: number): void {
+    const still = offset === this.offset;
+    // Un aviso puede traer el alto nuevo antes de que se anuncie: lo que hay creció, no se movió nadie.
+    const known = Math.abs(contentHeight - this.content) <= SAME_HEIGHT;
+    this.content = contentHeight;
     if (this.restoring !== null) return;
     this.offset = offset;
     this.away = away;
     if (this.settling) return this.settleSoon();
+    if (still || !known) return;
     if (this.mode !== "question") this.mode = away ? "free" : "end";
     // La respuesta ya no cabe debajo de su pregunta: a partir de aquí se baja leyendo.
-    else if (away) this.hold();
+    // Con una comprobación pendiente, el movimiento es nuestro: ella decide.
+    else if (away && !this.cancelCheck) this.hold();
   }
 
   dispose(): void {
