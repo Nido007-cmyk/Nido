@@ -70,6 +70,7 @@ export interface ChatMessageRowContext {
 /**
  * Una acción del pie de la respuesta: solo el icono. El texto sale cuando
  * hay un estado que contar («Copiado», «Útil», «Parar»), con su color.
+ * «Reportar» lo lleva siempre, sin resaltar.
  */
 function FooterAction(p: {
   styles: ChatScreenStyles;
@@ -80,7 +81,7 @@ function FooterAction(p: {
   state?: string;
   expanded?: boolean;
   danger?: boolean;
-  /** El estado no se resalta (una respuesta ya reportada). */
+  /** El texto no se resalta (reportar, y una respuesta ya reportada). */
   quiet?: boolean;
   disabled?: boolean;
   onPress: () => void;
@@ -442,14 +443,15 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           )}
           {/* Cierre Play (tanda 2): «Reportar» vive en todas las
               respuestas, no solo tras un pulgar abajo: cualquier
-              contenido de la IA se puede señalar. Si ya se
+              contenido de la IA se puede señalar. Una bandera sola
+              no dice qué hace: lleva siempre su palabra. Si ya se
               reportó, el botón enseña el estado y no reenvía. */}
           <FooterAction
             {...foot}
             icon="flag"
             name={item.reported ? t("chatScreen.reportAnswerDone") : t("chatScreen.reportAnswer")}
             hint={t("chatScreen.reportAnswerHint")}
-            state={item.reported ? t("chatScreen.reportAnswerDone") : undefined}
+            state={item.reported ? t("chatScreen.reportAnswerDone") : t("chatScreen.reportAnswer")}
             quiet
             onPress={() => { if (!item.reported) reportMessage(item.id); }}
           />

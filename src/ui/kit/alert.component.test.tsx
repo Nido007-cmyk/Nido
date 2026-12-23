@@ -8,7 +8,7 @@ import React from "react";
 import { Alert as NativeAlert } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import i18n from "../../i18n";
-import { Alert, AlertHost, dismissAlerts } from "./alert";
+import { Alert, AlertHost, dismissAlerts, resumeAlerts } from "./alert";
 
 jest.mock("../../services/haptics", () => ({ selection: jest.fn(), impact: jest.fn(), notification: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
 
@@ -64,6 +64,46 @@ describe("los avisos de la app, con el diálogo del kit", () => {
     await pressBack();
     expect(screen.getByText("elige")).toBeTruthy();
     expect(buttons()).toEqual(["B", "A"]); // la última de Android es la principal
+  });
+
+  it("con `cancelable: false`, «Atrás» no cierra ni un aviso de un botón", async () => {
+    await render(<AlertHost />);
+    const ok = jest.fn();
+    await act(async () => Alert.alert("Pon un bloqueo de pantalla", undefined, [{ text: "Entendido", onPress: ok }], { cancelable: false }));
+    await pressBack();
+    expect(screen.getByText("Pon un bloqueo de pantalla")).toBeTruthy();
+    expect(ok).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText("Entendido"));
+    expect(ok).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("nido-alert")).toBeNull();
+  });
+
+  it("lo que no se puede cerrar sin contestar se esconde al bloquear y vuelve al desbloquear", async () => {
+    await render(<AlertHost />);
+    const no = jest.fn();
+    await act(async () => {
+      Alert.alert("¿seguro?", undefined, [{ text: "Cancelar", style: "cancel", onPress: no }, { text: "Vale" }]);
+      Alert.alert("importante", undefined, [{ text: "Entendido" }], { cancelable: false });
+    });
+    await act(async () => dismissAlerts());
+    expect(no).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("nido-alert")).toBeNull();
+    // Uno nuevo, de la propia pantalla de bloqueo, sí se ve.
+    await act(async () => Alert.alert("PIN incorrecto"));
+    expect(screen.getByText("PIN incorrecto")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Entendido"));
+    await act(async () => resumeAlerts());
+    expect(screen.getByText("importante")).toBeTruthy();
+    expect(screen.queryByText("¿seguro?")).toBeNull();
+    await fireEvent.press(screen.getByText("Entendido"));
+    await act(async () => resumeAlerts());
+    expect(screen.queryByTestId("nido-alert")).toBeNull();
+  });
+
+  it("ningún botón se pierde, aunque sean cuatro", async () => {
+    await render(<AlertHost />);
+    await act(async () => Alert.alert("elige", undefined, [{ text: "Cancelar", style: "cancel" }, { text: "A" }, { text: "B" }, { text: "C" }]));
+    expect(buttons()).toEqual(["C", "B", "A", "Cancelar"]);
   });
 
   it("el segundo espera al primero; al bloquear se van todos, contestados que no", async () => {

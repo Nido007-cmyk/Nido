@@ -5,9 +5,9 @@
  */
 
 /**
- * Diálogo modal: título, texto y de una a tres acciones apiladas (la
- * principal arriba). Sirve para confirmar (dos acciones) y para aprobar
- * con tres (quien llama da los textos). Atrás de Android lo cierra con
+ * Diálogo modal: título, texto y las acciones apiladas (la principal
+ * arriba). Sirve para confirmar (dos acciones) y para aprobar con tres
+ * (quien llama da los textos). Más de tres caben, pero cuestan de leer. Atrás de Android lo cierra con
  * onDismiss. Funde al abrir; con «Quitar animaciones» aparece sin más.
  */
 import React from "react";
@@ -22,7 +22,7 @@ export type DialogProps = {
   visible: boolean;
   title: string;
   message?: string;
-  actions: [DialogAction] | [DialogAction, DialogAction] | [DialogAction, DialogAction, DialogAction];
+  actions: [DialogAction, ...DialogAction[]];
   onDismiss: () => void;
   children?: React.ReactNode;
   testID?: string;
