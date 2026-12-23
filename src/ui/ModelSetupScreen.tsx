@@ -1050,7 +1050,7 @@ export function ModelSetupScreen(props: Props) {
             {(() => {
               // 0.1.125: Whisper (dictado sin internet) vive en Voz, con la
               // misma tarjeta y las mismas acciones que el resto del catálogo.
-              const whisper = MODEL_CATALOG.find((m) => m.kind === "speech");
+              const whisper = MODEL_CATALOG.filter((m) => m.kind === "speech");
               // Voz Kokoro: el modelo y las tres voces, con las mismas
               // tarjetas. La lectura la usa cuando están el modelo y la voz
               // del idioma de la app.
@@ -1090,21 +1090,24 @@ export function ModelSetupScreen(props: Props) {
                       </>
                     ) : undefined
                   }
-                  whisperPresent={whisper ? (getRow(whisper)?.present ?? false) : false}
+                  whisperPresent={whisper.some((m) => getRow(m)?.present)}
                   whisperCard={
-                    whisper ? (
-                      <CatalogItemCard
-                        item={whisper}
-                        row={getRow(whisper)}
-                        isActive={false}
-                        onDownload={download}
-                        onUse={useModel}
-                        onRemove={remove}
-                        onDiscardPartial={discardPartial}
-                        activating={false}
-                        busy={activatingId !== null}
-                      />
-                    ) : undefined
+                    <>
+                      {whisper.map((item) => (
+                        <CatalogItemCard
+                          key={item.id}
+                          item={item}
+                          row={getRow(item)}
+                          isActive={false}
+                          onDownload={download}
+                          onUse={useModel}
+                          onRemove={remove}
+                          onDiscardPartial={discardPartial}
+                          activating={false}
+                          busy={activatingId !== null}
+                        />
+                      ))}
+                    </>
                   }
                 />
               );

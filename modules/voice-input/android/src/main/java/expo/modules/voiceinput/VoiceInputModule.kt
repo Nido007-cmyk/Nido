@@ -70,6 +70,7 @@ class VoiceInputModule : Module() {
   private class RecordSession(val path: String, val startedAt: Long) {
     val active = AtomicBoolean(true)
     val finished = CountDownLatch(1)
+    @Volatile var peak = 0
   }
   @Volatile private var session: RecordSession? = null
   private var recordThread: Thread? = null
@@ -101,8 +102,8 @@ class VoiceInputModule : Module() {
       withMicPermission(promise) { beginRecording(path, maxMs, vad, promise) }
     }
 
-    // Para la grabación y resuelve con { path, durationMs } (o null si no
-    // había ninguna).
+    // Para la grabación y resuelve con { path, durationMs, peak } (o null si
+    // no había ninguna).
     AsyncFunction("stopRecording") { promise: Promise ->
       val current = session
       if (current == null) {
@@ -122,7 +123,7 @@ class VoiceInputModule : Module() {
           return@Thread
         }
         if (session === current) session = null
-        promise.resolve(mapOf("path" to current.path, "durationMs" to (System.currentTimeMillis() - current.startedAt).toDouble()))
+        promise.resolve(mapOf("path" to current.path, "durationMs" to (System.currentTimeMillis() - current.startedAt).toDouble(), "peak" to current.peak))
       }.start()
     }
 
@@ -389,6 +390,7 @@ class VoiceInputModule : Module() {
             readErrors = 0
             out.write(buf, 0, n)
             dataBytes += n
+            rec.peak = maxOf(rec.peak, VoiceVad.loudest(buf, n))
             if (vad != null) {
               heard = vad.feed(buf, n)
               if (heard != VoiceVad.Verdict.CONTINUE) break
