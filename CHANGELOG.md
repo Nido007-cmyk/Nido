@@ -95,8 +95,9 @@ missed it.
 - **Everyday questions, answered at once.** Dates and holidays, the time
   in other cities, sums, tips, discounts, conversions, the sun and the
   moon, capitals, your lists and a stopwatch no longer wait for the
-  model. What only the internet knows, such as the weather or a price,
-  NIDO says so instead of guessing.
+  model. "I'm hungry" or "I'm cold" get a short, useful answer too. What
+  only the internet knows, such as the weather or a price, NIDO says so
+  instead of guessing.
 - **NIDO can use the phone when you say so.** It opens an app, the
   camera, the clock's alarms or a settings screen, sets an alarm, and
   handles the flashlight, the volume and the music. That is the whole
