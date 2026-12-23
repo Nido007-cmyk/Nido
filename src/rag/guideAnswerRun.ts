@@ -11,7 +11,7 @@ import { retrieve, activeRetrievalProfile } from "./retrieve";
 import { knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
 import { isAllAboutIt, mayAnswerLiterally } from "./guideFit";
 import { guideTitleOf, parsePackChunkId } from "./packSource";
-import { guideForStatement } from "./saidGuide";
+import { guideForStatement, hasNoGuide } from "./saidGuide";
 import { ANSWER_CONTEXT_CHUNKS, buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
 import { GUIDE_PICK_CHUNKS, buildGuidePickCandidates } from "./guidePickCandidates";
 import type { RetrievedChunk } from "./retrieve.types";
@@ -106,6 +106,8 @@ export async function answerFromGuide(
     const answer = first ? await answerFromGuideKey(first, lang) : null;
     if (answer) return { answer, retrieved };
     retrieved = await retrieve(short ? stripShortRequest(query) : (retrievalQuery ?? query), ANSWER_CONTEXT_CHUNKS);
+    // Una molestia de la que no habla ninguna guía: ni se enseña la más parecida ni se le da al modelo.
+    if (hasNoGuide(query)) return { answer: null, retrieved: retrieved.filter((c) => !isEssentialsChunk(c.chunkId)) };
     // 0.1.86: packs the signed door imported and verified also travel the
     // literal route (their text passed the door's signature check, the same
     // trust bar as the built-in list). Read fresh each turn: the registry
@@ -263,7 +265,10 @@ export async function answerFromGuide(
     // Parecerse no basta para enseñarla tal cual (guideFit.ts). Con arrastre, vale el tema que se trae.
     const chosen = pick;
     const names = !short && isEssentialsChunk(chosen.chunkId) ? await namesOfGuide(chosen.chunkId) : null;
-    if (names && ![query, searchedQuery].some((q) => mayAnswerLiterally(q, names, chosen.body))) return { answer: null, retrieved };
+    if (names && ![query, searchedQuery].some((q) => mayAnswerLiterally(q, names, chosen.body))) {
+      const said = guideForStatement(query);
+      return { answer: said ? await answerFromGuideKey(said, lang) : null, retrieved };
+    }
     // Elegida en otro idioma (lleva apuntada la pregunta, o es la que más se parece): la misma guía, en el de la persona.
     const written = chosen.guideKey ? detectTextLang(`${chosen.title}. ${chosen.body}`) : null;
     const own = written && written !== lang && !short ? await answerFromGuideKey(chosen.guideKey as string, lang) : null;
