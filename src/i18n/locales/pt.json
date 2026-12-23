@@ -2871,7 +2871,8 @@
       "outside": "Você está fora deste mapa. Toque nele em um ponto de partida para ver a rota pelas ruas.",
       "waiting": "Para ver a rota agora, toque no mapa em um ponto de partida.",
       "useGps": "Partir da minha posição",
-      "steps": "Ver os passos"
+      "steps": "Ver os passos",
+      "lostTarget": "A orientação até «{{place}}» parou: esse lugar fica fora do mapa «{{map}}» que foi aberto."
     },
     "title": "Mapa e bússola",
     "offline": "Funciona sem internet: o mapa vem do pacote baixado e a posição, do GPS do telefone. Sua posição não é enviada nem guardada, a menos que você mesmo a envie para um contato.",
@@ -2940,7 +2941,8 @@
       "tileUnavailable": "Bloco do mapa indisponível",
       "tapHint": "Toque em um ponto do mapa para ir até lá.",
       "goHere": "Ir até aqui",
-      "clearPoint": "Remover o ponto"
+      "clearPoint": "Remover o ponto",
+      "outsideOld": "Você está fora da versão do mapa «{{map}}» que você tem. A versão nova chega até aqui: atualize o mapa para vê-lo."
     },
     "packs": {
       "title": "Mapas para baixar",
@@ -2971,7 +2973,8 @@
       "addNotPack": "Esse arquivo não é um pacote de mapa do NIDO. Nada foi instalado.",
       "addDamaged": "Não foi possível ler esse arquivo; pode estar danificado. Nada foi instalado.",
       "addTooLarge": "Esse arquivo é grande demais para ser um mapa do NIDO. Nada foi instalado.",
-      "addFailed": "Não foi possível adicionar o mapa. Confira se o telefone tem espaço livre e tente de novo. Seus mapas continuam como estavam."
+      "addFailed": "Não foi possível adicionar o mapa. Confira se o telefone tem espaço livre e tente de novo. Seus mapas continuam como estavam.",
+      "readyLater": "O mapa «{{name}}» já está pronto. Ele não é aberto agora para não interromper a orientação: você o encontra na lista de mapas."
     },
     "credits": {
       "title": "Dados do mapa",
@@ -3126,7 +3129,8 @@
         "arrive": "Você chega ao destino",
         "arriveNamed": "Você chega a {{street}}",
         "offRoad": "Saia da rua: {{street}} fica a {{distance}} em linha reta"
-      }
+      },
+      "graphFailed": "Não foi possível ler a rede de ruas deste mapa: a seta guia você em linha reta."
     },
     "permission": {
       "settingsTitle": "Falta a localização precisa",
@@ -3140,7 +3144,8 @@
       "pin": "Ponto no mapa",
       "title": "Para onde você quer ir?",
       "hintStreets": "Escreva o nome de um lugar ou de uma rua.",
-      "loading": "Procurando no mapa."
+      "loading": "Procurando no mapa.",
+      "streetsFailed": "Não foi possível ler a rede de ruas deste mapa. Por enquanto a busca não encontra ruas e a orientação vai em linha reta. Para tentar de novo, feche o mapa e abra-o outra vez."
     },
     "share": {
       "button": "Compartilhar",
@@ -3159,7 +3164,8 @@
       "open": "Ver no mapa",
       "point": "Ponto de encontro",
       "otherMap": "Esse ponto está no mapa «{{map}}», que você ainda não baixou. Ele está mais abaixo, nos mapas.",
-      "noMap": "Esse ponto ({{point}}) não está em nenhum dos mapas do NIDO."
+      "noMap": "Esse ponto ({{point}}) não está em nenhum dos mapas do NIDO.",
+      "oldMap": "Esse ponto fica fora da versão do mapa «{{map}}» que você tem. A versão nova o cobre: atualize o mapa para vê-lo."
     }
   },
   "downloadingNotice": {

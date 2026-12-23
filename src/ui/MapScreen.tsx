@@ -30,8 +30,9 @@ import type { CatalogModel } from "../models/manifest";
 import { useGeo, type HeadingState } from "../maps/useGeo";
 import { derivedSource, useSource, type Source } from "../maps/source";
 import { openMapPack, type OpenMapPack } from "../maps/mbtiles";
-import { mapPacks, packCovers, rankMapPacks } from "../maps/mapPacks";
-import { boundsContain } from "../maps/tileMath";
+import { mapPackBounds, mapPacks, packCovers, rankMapPacks } from "../maps/mapPacks";
+import { boundsContain, type Bounds } from "../maps/tileMath";
+import type { ScoredHit } from "../maps/search";
 import { formatShortLength, formatSpeed } from "../maps/distance";
 import { formatDecimal as formatLatLon, formatDms } from "../maps/coords";
 import { cardinalOf } from "../maps/heading";
@@ -141,6 +142,14 @@ export function MapScreen({
   const [reopen, setReopen] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [open, setOpen] = useState<OpenState>({ kind: "none" });
+  // MN-6: la zona que trae de verdad el fichero de cada pack ya abierto. Con
+  // una versión vieja instalada, la del catálogo (la nueva) puede ser mayor:
+  // decir «cubre el lugar» o abrir un punto con ella sería prometer de más.
+  const [fileBounds, setFileBounds] = useState<Record<string, Bounds>>({});
+  // M-114: el destino de una guía que se paró porque el mapa que se abrió no lo cubre.
+  const [lostTarget, setLostTarget] = useState<{ place: Place; map: CatalogModel } | null>(null);
+  // MN-2: el pack trae red de calles y no se pudo leer (se dice, no se calla).
+  const [streetsBroken, setStreetsBroken] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [showCredits, setShowCredits] = useState(false);
   // La leyenda va pegada al mapa, bajo su botón; nace abierta.
@@ -170,11 +179,26 @@ export function MapScreen({
 
   const catalog = useMemo(() => mapPacks(), []);
   const here = geo.fix ? { lat: geo.fix.latitude, lon: geo.fix.longitude } : null;
+  // MN-6: la zona de un pack es la de su fichero si ya se abrió; si no, la del catálogo.
+  const zoneOf = useCallback((p: CatalogModel): Bounds | null => fileBounds[p.id] ?? mapPackBounds(p), [fileBounds]);
+  const covers = useCallback(
+    (p: CatalogModel, lat: number, lon: number) => {
+      const b = fileBounds[p.id];
+      return b ? boundsContain(b, lon, lat) : packCovers(p, lat, lon);
+    },
+    [fileBounds]
+  );
+  // MN-6: la versión nueva del pack cubre el punto y la que hay en el
+  // teléfono, no: hay que actualizarlo para verlo.
+  const updateCovers = useCallback(
+    (p: CatalogModel, lat: number, lon: number) => outdated[p.id] === true && !!fileBounds[p.id] && !covers(p, lat, lon) && packCovers(p, lat, lon),
+    [outdated, fileBounds, covers]
+  );
   const ranked = useMemo(
-    () => rankMapPacks(catalog, here),
+    () => rankMapPacks(catalog, here, zoneOf),
     // Reordenar solo cuando la posición cambia de verdad (cada ~0,01°).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [catalog, here ? Math.round(here.lat * 100) : null, here ? Math.round(here.lon * 100) : null]
+    [catalog, zoneOf, here ? Math.round(here.lat * 100) : null, here ? Math.round(here.lon * 100) : null]
   );
 
   const refreshPresence = useCallback(async () => {
@@ -211,8 +235,19 @@ export function MapScreen({
 
   // Sin elección del usuario, se enseña el primer pack descargado según el
   // orden (el que cubre dónde estás, si lo hay).
-  const askedPack = asked ? catalog.find((p) => packCovers(p, asked.lat, asked.lon)) : undefined;
-  const shownId = (askedPack && present[askedPack.id] ? askedPack.id : null) ?? selectedId ?? ranked.find((p) => present[p.id])?.id ?? null;
+  const askedPack = asked ? catalog.find((p) => covers(p, asked.lat, asked.lon)) : undefined;
+  const autoId = (askedPack && present[askedPack.id] ? askedPack.id : null) ?? selectedId ?? ranked.find((p) => present[p.id])?.id ?? null;
+  // M-114 y MN-3: con un destino elegido (o una guía en marcha), el mapa en
+  // pantalla no cambia solo: ni porque la posición entre en otro mapa, ni
+  // porque acabe de bajarse otro. Solo cambia si el que se enseña desaparece.
+  const heldRef = useRef<string | null>(null);
+  const held = target !== null && heldRef.current !== null && present[heldRef.current] === true ? heldRef.current : null;
+  const shownId = held ?? autoId;
+  heldRef.current = shownId;
+  const targetRef = useRef(target);
+  targetRef.current = target;
+  const shownRef = useRef(shownId);
+  shownRef.current = shownId;
 
   useEffect(() => {
     let cancelled = false;
@@ -233,10 +268,24 @@ export function MapScreen({
       if (res.ok) {
         openRef.current = res.pack;
         setOpen({ kind: "open", pack: res.pack });
+        const fileZone = res.pack.meta.bounds;
+        setFileBounds((m) => {
+          const b = m[asset.id];
+          return b && b.west === fileZone.west && b.south === fileZone.south && b.east === fileZone.east && b.north === fileZone.north
+            ? m
+            : { ...m, [asset.id]: fileZone };
+        });
+        setStreetsBroken(false);
         // M-114: cambiar de pack no corta la guía si el destino sigue
         // dentro del mapa nuevo; se limpia solo si queda fuera (guiar
-        // hacia un punto que el mapa nuevo no cubre sería la mentira).
-        const inside = <P extends GeoPoint>(p: P | null) => (p && boundsContain(res.pack.meta.bounds, p.lon, p.lat) ? p : null);
+        // hacia un punto que el mapa nuevo no cubre sería la mentira), y
+        // entonces se dice, para que la guía no desaparezca sin más.
+        const inside = <P extends GeoPoint>(p: P | null) => (p && boundsContain(fileZone, p.lon, p.lat) ? p : null);
+        const lost = targetRef.current && !inside(targetRef.current) ? targetRef.current : null;
+        if (lost) {
+          stopSpeaking();
+          setLostTarget({ place: lost, map: asset });
+        }
         setTarget(inside);
         setStart(inside);
         setMarked(null);
@@ -273,11 +322,20 @@ export function MapScreen({
       const error = await downloadUntilSettled(asset);
       await refreshPresence();
       if (!error) {
-        setSelectedId(asset.id);
-        setReopen((n) => n + 1);
+        if (shownRef.current === asset.id) {
+          // El mapa en pantalla es el que se actualizó: se relee el fichero nuevo.
+          setReopen((n) => n + 1);
+        } else if (targetRef.current !== null) {
+          // MN-3: a mitad de una guía, otro mapa que acaba de bajarse no
+          // se pone en pantalla ni la corta: se avisa y queda en la lista.
+          setToast(t("mapScreen.packs.readyLater", { name: catalogName(t, asset) }));
+        } else {
+          setSelectedId(asset.id);
+          setReopen((n) => n + 1);
+        }
       }
     },
-    [refreshPresence]
+    [refreshPresence, t]
   );
 
   const remove = useCallback(
@@ -446,7 +504,8 @@ export function MapScreen({
   });
   // N-10: la guía no se calla porque se apague la pantalla a mitad de camino.
   const reached = !!(target && fix && arrived(distanceM(fix.latitude, fix.longitude, target.lat, target.lon), fix.accuracyM ?? null));
-  useGuideAwake(target !== null && !start && !reached, fix);
+  // MN-5: fuera del mapa no hay guía que seguir (falta tocar la salida): la pantalla se apaga como siempre.
+  useGuideAwake(target !== null && !start && !reached && !outside, fix);
   useEffect(() => () => stopSpeaking(), []);
   // La navegación: la cámara sigue a la persona hasta que arrastra el mapa.
   // De fábrica el norte queda arriba (los nombres de las calles van dibujados
@@ -484,6 +543,7 @@ export function MapScreen({
 
   const goTo = useCallback((place: Place) => {
     impact(ImpactFeedbackStyle.Medium);
+    setLostTarget(null);
     setMarked(null);
     setStart(null);
     setSharing(null);
@@ -491,16 +551,28 @@ export function MapScreen({
     setFocus((n) => n + 1);
   }, []);
   const mapCenter = useCallback(() => centerRef.current?.() ?? null, []);
-  const warmStreets = useCallback(() => void pack?.router(), [pack]);
+  // MN-2: un pack que trae red de calles y devuelve null es que no se pudo leer.
+  const streetsOf = useCallback(async () => {
+    if (!pack) return null;
+    const router = await pack.router();
+    if (openRef.current === pack) setStreetsBroken(router === null && pack.meta.graphVersion != null);
+    return router;
+  }, [pack]);
+  const warmStreets = useCallback(() => void streetsOf(), [streetsOf]);
   const searchPack = useCallback(
-    async (query: string, near: GeoPoint | null, limit: number) => {
-      const [streets, named] = await Promise.all([
-        pack?.router().then((r) => r?.searchStreets(query, near, limit)),
-        pack?.named(query, (k) => t(`mapScreen.poi.${k}`), near),
-      ]);
-      return [...(named ?? []), ...(streets ?? [])];
+    async (query: string, near: GeoPoint | null, limit: number, onNamed?: (hits: ScoredHit[]) => void) => {
+      if (!pack) return [];
+      // MN-9: los nombres (SQLite, al momento) no esperan a que se monte la
+      // red de calles, y un fallo de las calles no se lleva los nombres.
+      const named = pack.named(query, (k) => t(`mapScreen.poi.${k}`), near);
+      void named.then((hits) => onNamed?.(hits), () => undefined);
+      const [byName, streets] = await Promise.allSettled([named, streetsOf().then((r) => r?.searchStreets(query, near, limit) ?? [])]);
+      if (streets.status === "rejected") {
+        console.warn(`[maps] calles: ${streets.reason instanceof Error ? streets.reason.message : String(streets.reason)}`);
+      }
+      return [...(byName.status === "fulfilled" ? byName.value : []), ...(streets.status === "fulfilled" ? streets.value : [])];
     },
-    [pack, t]
+    [pack, t, streetsOf]
   );
   const pinName = t("mapScreen.search.pin");
   const goToPoint = useCallback((lat: number, lon: number) => goTo({ kind: "pin", name: pinName, lat, lon }), [goTo, pinName]);
@@ -527,6 +599,7 @@ export function MapScreen({
   // cosa de la persona, no de quien se lo mandó.
   useEffect(() => {
     if (!asked || !pack || !boundsContain(pack.meta.bounds, asked.lon, asked.lat)) return;
+    // El punto queda marcado en el mapa que lo trae de verdad (MN-6).
     setSelectedId(pack.id);
     setMarked(asked);
     setFocus((n) => n + 1);
@@ -562,6 +635,9 @@ export function MapScreen({
   // Sin ningún mapa en el teléfono, lo primero es la lista para bajar uno: antes
   // un marco vacío ocupaba la pantalla y la lista quedaba fuera de la vista.
   const noMap = open.kind === "none";
+  const shownAsset = pack ? catalog.find((p) => p.id === pack.id) : undefined;
+  // MN-6: el punto de un mensaje cae en la versión nueva de un mapa que está instalado en su versión vieja.
+  const askedOld = asked ? catalog.find((p) => present[p.id] && updateCovers(p, asked.lat, asked.lon)) : undefined;
   const packsCard = (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>{t("mapScreen.packs.title")}</Text>
@@ -570,13 +646,14 @@ export function MapScreen({
       {ranked.map((asset) => {
         const dl = getDownloadState(asset.id);
         const isPresent = present[asset.id] ?? false;
-        const covers = here ? packCovers(asset, here.lat, here.lon) : false;
+        // MN-6: «cubre el lugar» con la zona del fichero que hay, no la del catálogo nuevo.
+        const coversHere = here ? covers(asset, here.lat, here.lon) : false;
         const showing = shownId === asset.id && open.kind === "open";
         return (
           <View key={asset.id} style={styles.packRow}>
             <Text style={styles.packName}>{catalogName(t, asset)}</Text>
             {asset.description ? <Text style={styles.muted}>{catalogDescription(t, asset)}</Text> : null}
-            {covers ? <Text style={styles.covers}>{t("mapScreen.packs.covers")}</Text> : null}
+            {coversHere ? <Text style={styles.covers}>{t("mapScreen.packs.covers")}</Text> : null}
             {dl?.downloading ? (
               <Text style={styles.muted}>{t("mapScreen.packs.downloading", { percent: Math.round((dl.progress ?? 0) * 100) })}</Text>
             ) : null}
@@ -719,6 +796,9 @@ export function MapScreen({
         </NavigationView>
       ) : (
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {streetsBroken ? (
+          <Text style={styles.notice} accessibilityLiveRegion="polite">{t("mapScreen.search.streetsFailed")}</Text>
+        ) : null}
         {pack && (pack.meta.poiCount != null || pack.meta.graphVersion != null) ? (
           <DestinationCard
             places={places}
@@ -780,12 +860,19 @@ export function MapScreen({
         {sharing && sharing !== "me" ? <SharePoint what={sharing} onClose={closeSharing} /> : null}
         {asked && !(askedPack && present[askedPack.id]) ? (
           <Text style={styles.notice} accessibilityLiveRegion="polite">
-            {askedPack
-              ? t("mapScreen.share.otherMap", { map: catalogName(t, askedPack) })
-              : t("mapScreen.share.noMap", { point: formatLatLon(asked.lat, asked.lon) })}
+            {askedOld
+              ? t("mapScreen.share.oldMap", { map: catalogName(t, askedOld) })
+              : askedPack
+                ? t("mapScreen.share.otherMap", { map: catalogName(t, askedPack) })
+                : t("mapScreen.share.noMap", { point: formatLatLon(asked.lat, asked.lon) })}
           </Text>
         ) : null}
-        {outside ? <Text style={styles.notice}>{t("mapScreen.map.outside")}</Text> : null}
+        {outside ? (
+          <Text style={styles.notice}>{shownAsset && fix && updateCovers(shownAsset, fix.latitude, fix.longitude) ? t("mapScreen.map.outsideOld", { map: catalogName(t, shownAsset) }) : t("mapScreen.map.outside")}</Text>
+        ) : null}
+        {lostTarget ? (
+          <Text style={styles.notice} accessibilityLiveRegion="polite">{t("mapScreen.nav.lostTarget", { place: placeTitle(lostTarget.place, (k) => t(k)), map: catalogName(t, lostTarget.map) })}</Text>
+        ) : null}
 
         {pack ? (
           <>

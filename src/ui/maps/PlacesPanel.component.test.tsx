@@ -245,6 +245,14 @@ describe("NavigationView · auditoría 2026-12-23 (MN)", () => {
     expect(screen.queryByText("mapScreen.route.noRoute.foot")).toBeNull();
   });
 
+  it("MN-2: una red que trae el mapa y no se pudo leer se dice así, no «este mapa no la trae»", async () => {
+    await render(
+      <NavigationView target={target} fix={fix} heading={north} lang="es" nav={{ status: "graph-failed", route: null, progress: null }} mode="foot" onMode={() => {}} onStop={() => {}} />
+    );
+    expect(screen.getByText("mapScreen.route.graphFailed")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.route.noGraph")).toBeNull();
+  });
+
   it("MN-7: la calle acaba lejos del destino: el paso lo dice con lo que falta en recto, y no «Llegas a…»", async () => {
     // La calle acaba a 300 m del destino: el resto, en recto (withTail).
     const route = {

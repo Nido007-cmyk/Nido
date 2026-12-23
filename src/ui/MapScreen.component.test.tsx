@@ -17,9 +17,11 @@ import { Alert } from "react-native";
 const mockPresent = new Map<string, boolean>();
 const mockDl = new Map<string, { downloading: boolean; progress?: number; error?: string }>();
 let mockListener: (() => void) | null = null;
+// MN-6: un pack de una versión anterior instalado: no «present», pero sí «outdated».
+const mockOutdated = new Set<string>();
 const mockStatusOf = jest.fn(async (asset: { id: string }) => ({
   present: mockPresent.get(asset.id) ?? false,
-  outdated: false,
+  outdated: mockOutdated.has(asset.id),
 }));
 const mockDeleteModel = jest.fn(async (_asset: unknown) => undefined);
 const mockDiscard = jest.fn(async (_asset: unknown) => undefined);
@@ -45,7 +47,13 @@ jest.mock("react-i18next", () => ({
 }));
 
 jest.mock("./components/icons/NidoIcon", () => ({ NidoIcon: () => null }));
-jest.mock("./Toast", () => ({ Toast: () => null }));
+const mockToast = { last: null as string | null };
+jest.mock("./Toast", () => ({
+  Toast: ({ message }: { message: string | null }) => {
+    if (message) mockToast.last = message;
+    return null;
+  },
+}));
 jest.mock("../services/haptics", () => ({
   impact: jest.fn(),
   notification: jest.fn(),
@@ -117,6 +125,7 @@ interface PackDouble {
 }
 const mockPackDoubles = new Map<string, PackDouble>();
 const mockRouter = jest.fn(async (): Promise<unknown> => null);
+const mockNamed = jest.fn(async (..._args: unknown[]): Promise<unknown[]> => []);
 const mockOpenMapPack = jest.fn(async (asset: { id: string }) => {
   const d = mockPackDoubles.get(asset.id);
   if (!d) return { ok: false, reason: "missing" };
@@ -127,7 +136,7 @@ const mockOpenMapPack = jest.fn(async (asset: { id: string }) => {
       meta: d.meta,
       places: async () => d.placesList,
       router: mockRouter,
-      named: async () => [],
+      named: (...args: unknown[]) => mockNamed(...args),
       tile: async () => null,
       close: async () => undefined,
     },
@@ -138,10 +147,24 @@ jest.mock("../maps/mbtiles", () => ({
 }));
 
 const mockCatalog: Array<Record<string, unknown>> = [];
+type ZoneDouble = { west: number; south: number; east: number; north: number };
+const mockInZone = (z: ZoneDouble | null | undefined, lat: number, lon: number) => !!z && lon >= z.west && lon <= z.east && lat >= z.south && lat <= z.north;
 jest.mock("../maps/mapPacks", () => ({
   mapPacks: () => mockCatalog,
-  packCovers: (p: { covers?: boolean }) => p.covers === true,
-  rankMapPacks: (c: unknown) => c,
+  // `covers` lo cubre todo; `zone` es la zona del catálogo (MN-6, M-114).
+  packCovers: (p: { covers?: boolean; zone?: ZoneDouble }, lat: number, lon: number) => p.covers === true || mockInZone(p.zone, lat, lon),
+  mapPackBounds: (p: { zone?: ZoneDouble }) => p.zone ?? null,
+  // Primero los que cubren la posición, con la zona que la pantalla les da (la del fichero si lo abrió).
+  rankMapPacks: (c: Array<{ zone?: ZoneDouble }>, here: { lat: number; lon: number } | null, zoneOf?: (p: unknown) => ZoneDouble | null) =>
+    here ? [...c].sort((a, b) => Number(mockInZone(zoneOf?.(b) ?? b.zone, here.lat, here.lon)) - Number(mockInZone(zoneOf?.(a) ?? a.zone, here.lat, here.lon))) : c,
+}));
+const mockAwake = { on: 0 };
+jest.mock("expo-keep-awake", () => ({
+  activateKeepAwake: () => {
+    mockAwake.on += 1;
+    return Promise.resolve();
+  },
+  deactivateKeepAwake: () => Promise.resolve(),
 }));
 
 jest.mock("../voice/tts", () => ({ speakAloud: jest.fn(async () => undefined), stopSpeaking: jest.fn() }));
@@ -162,14 +185,14 @@ jest.mock("./maps/SharePoint", () => ({
     return null;
   },
 }));
-const mockNav = { calls: [] as unknown[][] };
+const mockNav = { calls: [] as unknown[][], state: null as unknown };
 jest.mock("./maps/useNavigation", () => ({
   // El doble del hook; las funciones puras del módulo (fixIsStale,
   // que la tarjeta de guía usa desde M-104/#650) son las reales.
   ...(jest.requireActual("./maps/useNavigation") as object),
   useNavigation: (...args: unknown[]) => {
     mockNav.calls.push(args);
-    return { status: "idle", route: null, progress: null };
+    return mockNav.state ?? { status: "idle", route: null, progress: null };
   },
 }));
 
@@ -216,6 +239,13 @@ beforeEach(() => {
   mockImportMap.mockClear();
   mockImportMap.mockImplementation(async () => ({ status: "cancelled" }));
   mockRouter.mockClear();
+  mockRouter.mockImplementation(async () => null);
+  mockNamed.mockReset();
+  mockNamed.mockImplementation(async () => []);
+  mockOutdated.clear();
+  mockToast.last = null;
+  mockAwake.on = 0;
+  mockNav.state = null;
   mockGeo.fix = null;
   mockGeo.fixLive = false;
   mockHeading.value = null;
@@ -460,6 +490,8 @@ describe("MapScreen · G-M5", () => {
     await drop("pack-b");
     expect(mockOpenMapPack.mock.calls.at(-1)?.[0].id).toBe("pack-c");
     expect(screen.queryByLabelText(/mapScreen\.guide\.noFix/)).toBeNull();
+    // ...y se dice por qué, en vez de desaparecer sin más.
+    expect(screen.getByText('mapScreen.nav.lostTarget:{"place":"Banner","map":"Pack C"}')).toBeTruthy();
   });
 
   it("navegación: terminar vuelve a la pantalla de siempre", async () => {
@@ -652,5 +684,224 @@ describe("MapScreen · ir a un sitio, sin trabas (2026-12-21)", () => {
     });
     expect(mockRouter).toHaveBeenCalledTimes(1);
     mockRouter.mockImplementation(async () => null);
+  });
+});
+
+describe("MapScreen · auditoría 2026-12-23 (MN)", () => {
+  const hospital = { kind: "hospital", name: "Banner", lat: 32.22, lon: -110.97 };
+  const TUCSON = { west: -111.5, south: 32.0, east: -110.5, north: 32.5 };
+  async function guideTo(name = "banner", label = /Banner, mapScreen\.poi\.hospital/) {
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), name);
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(label));
+    });
+    await flush();
+  }
+
+  it("MN-3: acabar la descarga de otro mapa a mitad de la guía no cambia el mapa ni corta la guía, y avisa", async () => {
+    const { downloadUntilSettled } = jest.requireMock("../services/downloadManager") as {
+      downloadUntilSettled: jest.Mock<(a: unknown) => Promise<unknown>>;
+    };
+    let finish: (v: unknown) => void = () => {};
+    downloadUntilSettled.mockImplementationOnce(() => new Promise((res) => { finish = res; }));
+    mockCatalog.push(asset("pack-a", "Pack A"), asset("pack-b", "Pack B"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [hospital] });
+    mockPackDoubles.set("pack-b", { id: "pack-b", meta: meta({ bounds: { west: -117.3, south: 32.4, east: -116.88, north: 33.15 } }), placesList: [] });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/mapScreen\.packs\.download.*Pack B/));
+    });
+    await guideTo();
+    expect(screen.getByTestId("map-navigation")).toBeTruthy();
+    mockPresent.set("pack-b", true);
+    await act(async () => {
+      finish(null);
+    });
+    await flush();
+    await flush();
+    expect(mockOpenMapPack.mock.calls.at(-1)?.[0].id).toBe("pack-a");
+    expect(screen.getByTestId("map-navigation")).toBeTruthy();
+    expect(mockToast.last).toBe('mapScreen.packs.readyLater:{"name":"Pack B"}');
+    // Al terminar la guía, el mapa sigue siendo el mismo; el nuevo espera en la lista.
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.guide.stop"));
+    });
+    await flush();
+    expect(mockOpenMapPack.mock.calls.at(-1)?.[0].id).toBe("pack-a");
+    expect(screen.getByLabelText("mapScreen.packs.use: Pack B")).toBeTruthy();
+  });
+
+  it("M-114: guiando, entrar con la posición en otro mapa no cambia el de la pantalla", async () => {
+    const SOUTH = { west: -111.5, south: 31.0, east: -110.5, north: 32.1 };
+    mockCatalog.push({ ...asset("pack-a", "Pack A"), zone: TUCSON }, { ...asset("pack-s", "Pack S"), zone: SOUTH });
+    mockPresent.set("pack-a", true);
+    mockPresent.set("pack-s", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [hospital] });
+    mockPackDoubles.set("pack-s", { id: "pack-s", meta: meta({ bounds: SOUTH }), placesList: [] });
+    mockGeo.fix = { latitude: 32.3, longitude: -110.97, accuracyM: 5, live: true };
+    mockGeo.fixLive = true;
+    const ui = await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(mockOpenMapPack.mock.calls.at(-1)?.[0].id).toBe("pack-a");
+    await guideTo();
+    expect(screen.getByTestId("map-navigation")).toBeTruthy();
+    // La persona camina hacia el sur y entra en la zona que solo cubre el pack S.
+    mockGeo.fix = { latitude: 31.5, longitude: -110.97, accuracyM: 5, live: true };
+    await ui.rerender(<MapScreen onClose={() => {}} />);
+    await flush();
+    await flush();
+    expect(mockOpenMapPack.mock.calls.at(-1)?.[0].id).toBe("pack-a");
+    expect(screen.getByTestId("map-navigation")).toBeTruthy();
+  });
+
+  it("MN-5: fuera del mapa y con destino, la pantalla no se queda encendida", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [hospital] });
+    mockGeo.fix = { latitude: 32.7, longitude: -117.1, accuracyM: 5, live: true };
+    mockGeo.fixLive = true;
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    await guideTo();
+    expect(screen.getByTestId("nav-start-from").props.children).toBe("mapScreen.nav.outside");
+    expect(mockAwake.on).toBe(0);
+  });
+
+  it("MN-5 (control): dentro del mapa y guiando, sí se queda encendida", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [hospital] });
+    mockGeo.fix = { latitude: 32.3, longitude: -110.9, accuracyM: 5, live: true };
+    mockGeo.fixLive = true;
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    await guideTo();
+    expect(mockAwake.on).toBeGreaterThan(0);
+  });
+
+  describe("MN-6: el San Diego viejo instalado, con el catálogo de San Diego–Tijuana", () => {
+    const NEW = { west: -117.3, south: 32.4, east: -116.88, north: 33.15 };
+    const OLD = { west: -117.28, south: 32.53, east: -116.92, north: 33.05 };
+    const tijuana = { latitude: 32.48, longitude: -117.0, accuracyM: 5, live: true };
+    function oldSanDiego() {
+      mockCatalog.push({ ...asset("map-san-diego", "San Diego–Tijuana"), zone: NEW });
+      mockOutdated.add("map-san-diego");
+      mockPackDoubles.set("map-san-diego", { id: "map-san-diego", meta: meta({ bounds: OLD }), placesList: [] });
+    }
+
+    it("en Tijuana no dice «cubre el lugar» y avisa de que la versión nueva sí llega", async () => {
+      oldSanDiego();
+      mockGeo.fix = tijuana;
+      mockGeo.fixLive = true;
+      await render(<MapScreen onClose={() => {}} />);
+      for (let i = 0; i < 3; i++) await flush();
+      expect(mockOpenMapPack.mock.calls.at(-1)?.[0].id).toBe("map-san-diego");
+      expect(screen.queryByText("mapScreen.packs.covers")).toBeNull();
+      expect(screen.getByText('mapScreen.map.outsideOld:{"map":"San Diego–Tijuana"}')).toBeTruthy();
+      expect(screen.queryByText("mapScreen.map.outside")).toBeNull();
+    });
+
+    it("dentro de lo que trae el fichero, sí lo cubre y no hay aviso", async () => {
+      oldSanDiego();
+      mockGeo.fix = { latitude: 32.72, longitude: -117.16, accuracyM: 5, live: true };
+      mockGeo.fixLive = true;
+      await render(<MapScreen onClose={() => {}} />);
+      for (let i = 0; i < 3; i++) await flush();
+      expect(screen.getByText("mapScreen.packs.covers")).toBeTruthy();
+      expect(screen.queryByText(/^mapScreen\.map\.outside/)).toBeNull();
+    });
+
+    it("un punto de Tijuana recibido por mensaje no se queda en silencio: pide actualizar", async () => {
+      oldSanDiego();
+      const point = { kind: "pin", name: "La plaza", lat: 32.48, lon: -117.0 };
+      await render(<MapScreen onClose={() => {}} openAt={point} />);
+      for (let i = 0; i < 4; i++) await flush();
+      expect(mockMap.props?.marked ?? null).toBeNull();
+      expect(screen.getByText('mapScreen.share.oldMap:{"map":"San Diego–Tijuana"}')).toBeTruthy();
+    });
+  });
+
+  describe("MN-9 y MN-2: la búsqueda y la red de calles", () => {
+    const balboa = { score: 3, hit: { kind: "park", name: "Balboa Park", lat: 32.22, lon: -110.97, source: "place", distanceM: null } };
+    async function openSearch() {
+      mockCatalog.push(asset("pack-a", "Pack A"));
+      mockPresent.set("pack-a", true);
+      mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta({ namedCount: 1 }), placesList: [] });
+      await render(<MapScreen onClose={() => {}} />);
+      await flush();
+    }
+    const typeAndWait = async (q: string) => {
+      await act(async () => {
+        fireEvent.changeText(screen.getByLabelText("mapScreen.search.placeholder"), q);
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 200));
+      });
+      await flush();
+    };
+
+    it("MN-9: los nombres salen sin esperar a que se monte la red de calles", async () => {
+      mockNamed.mockImplementation(async () => [balboa]);
+      mockRouter.mockImplementation(() => new Promise(() => {}));
+      await openSearch();
+      await typeAndWait("balboa");
+      expect(screen.getByLabelText(/Balboa Park/)).toBeTruthy();
+    });
+
+    it("MN-9: un fallo de las calles no se lleva los nombres", async () => {
+      mockNamed.mockImplementation(async () => [balboa]);
+      mockRouter.mockImplementation(async () => ({
+        searchStreets: async () => {
+          throw new Error("red suelta");
+        },
+      }));
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      await openSearch();
+      await typeAndWait("balboa");
+      expect(screen.getByLabelText(/Balboa Park/)).toBeTruthy();
+      warn.mockRestore();
+    });
+
+    it("MN-2: si el mapa trae red de calles y no se pudo leer, se dice", async () => {
+      mockRouter.mockImplementation(async () => null);
+      await openSearch();
+      expect(screen.queryByText("mapScreen.search.streetsFailed")).toBeNull();
+      await act(async () => {
+        fireEvent(screen.getByLabelText("mapScreen.search.placeholder"), "focus");
+      });
+      await flush();
+      expect(screen.getByText("mapScreen.search.streetsFailed")).toBeTruthy();
+    });
+  });
+
+  it("MN-7: el trozo final en recto llega al mapa para dibujarlo aparte", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [hospital] });
+    const tail = { lat: hospital.lat, lon: hospital.lon, meters: 190, seconds: 141 };
+    mockNav.state = {
+      status: "ready",
+      route: {
+        mode: "foot",
+        legs: [],
+        points: [
+          { lat: 32.21, lon: -110.98, at: 0 },
+          { lat: 32.218, lon: -110.98, at: 890 },
+        ],
+        meters: 1080,
+        seconds: 800,
+        steps: [],
+        tail,
+      },
+      progress: { along: 0, offM: 0, remaining: 1080, next: null, toNext: 0 },
+    };
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    await guideTo();
+    expect(mockMap.props?.routeTail).toEqual(tail);
   });
 });

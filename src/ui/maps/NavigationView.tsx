@@ -189,6 +189,8 @@ export function NavigationView({
         return t("mapScreen.route.computing");
       case "no-graph":
         return t("mapScreen.route.noGraph");
+      case "graph-failed":
+        return t("mapScreen.route.graphFailed");
       case "off-network":
         return t("mapScreen.route.offNetwork");
       case "no-route":
