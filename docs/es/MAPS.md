@@ -152,7 +152,8 @@ previa. No te sigue ni habla.
 
 ### Por qué la pantalla no se para
 
-La red de calles de San Diego tiene 420.229 tramos y su pack ocupa 398 MB.
+La red de calles de San Diego–Tijuana tiene 598.737 tramos y su pack ocupa
+642 MB.
 Nada de ese tamaño puede ir en el hilo que mueve la pantalla:
 
 - **Comprobar un mapa** (SHA-256 del fichero entero) va en código nativo

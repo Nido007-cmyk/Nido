@@ -147,8 +147,8 @@ preview. It does not follow you or speak.
 
 ### What keeps the screen moving
 
-The street network of San Diego has 420,229 pieces and its pack takes
-398 MB. Nothing that size may run on the thread that moves the screen:
+The street network of San Diego–Tijuana has 598,737 pieces and its pack
+takes 642 MB. Nothing that size may run on the thread that moves the screen:
 
 - **Checking a map** (SHA-256 of the whole file) runs in native code
   (`modules/download-wake-lock`, `FileHashCore.kt`), on its own thread and
