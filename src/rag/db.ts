@@ -826,14 +826,16 @@ export async function insertChunk(
   vectorEpoch += 1;
 }
 
-/** Qué vectores de los que trae la app están puestos: «modelo:versión de los archivos» (seedCorpus.ts). */
-export const SHIPPED_VECTORS_KEY = "shipped_vectors";
+/** Qué hay puesto de la enciclopedia que trae la app, por idioma: «essentials.es» → versión y modelo de búsqueda (seedCorpus.ts). */
+export const ESSENTIALS_KEY = "essentials.";
 
 export interface SeedRow {
   chunkId: string;
   title: string;
   body: string;
   source?: string;
+  /** Los otros nombres del tema: se busca por ellos, no se enseñan. */
+  names?: readonly string[];
   /** El vector que trae la app, en int8 (el lector distingue cada fila por su tamaño), o null: lo pondrá reembed.ts. */
   vector: Uint8Array | null;
 }
@@ -856,7 +858,8 @@ export async function insertSeedChunks(rows: readonly SeedRow[], modelSha256: st
     );
     await txn.runAsync(
       `INSERT INTO chunks_fts (chunk_id, doc_id, title, body) VALUES ${marks(rows.length, 4)}`,
-      rows.flatMap((r) => [r.chunkId, r.chunkId, r.title, r.body])
+      // El título de la tabla de búsqueda lleva detrás los otros nombres, uno por línea.
+      rows.flatMap((r) => [r.chunkId, r.chunkId, [r.title, ...(r.names ?? [])].join("\n"), r.body])
     );
     const known = rows.filter((r) => r.vector !== null);
     if (known.length > 0 && (await stampedFor(txn, modelSha256))) {
@@ -892,19 +895,18 @@ export async function replaceSeedVectors(rows: readonly SeedRow[], modelSha256: 
 }
 
 /**
- * Borra filas del corpus incluido/descargado (sin collection_id) por id.
- * Lo usa seedCorpus para limpiar el índice de un paquete que el usuario
- * quitó del teléfono (deleteModel borra el archivo, no sus filas).
+ * Borra de una vez los textos de la app cuyo id empieza por `prefix`. En una
+ * sola pasada: chunk_id no está indexado en la tabla de búsqueda, y borrar
+ * 5.000 filas de una en una la recorría 5.000 veces.
  * Nunca toca colecciones importadas por el usuario.
  */
-export async function deleteSeedChunks(ids: readonly string[], opts?: WriteOptions): Promise<void> {
-  if (ids.length === 0) return;
+export async function deleteSeedPrefix(prefix: string, opts?: WriteOptions): Promise<void> {
+  const like = `${prefix.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   await writeTransaction(async (txn) => {
-    for (const id of ids) {
-      await txn.runAsync(`DELETE FROM chunk_embeddings WHERE chunk_id = ?`, [id]);
-      await txn.runAsync(`DELETE FROM chunks_fts WHERE chunk_id = ?`, [id]);
-      await txn.runAsync(`DELETE FROM chunks WHERE chunk_id = ? AND collection_id IS NULL`, [id]);
-    }
+    const mine = `SELECT chunk_id FROM chunks WHERE collection_id IS NULL AND chunk_id LIKE ? ESCAPE '\\'`;
+    await txn.runAsync(`DELETE FROM chunk_embeddings WHERE chunk_id IN (${mine})`, [like]);
+    await txn.runAsync(`DELETE FROM chunks_fts WHERE chunk_id IN (${mine})`, [like]);
+    await txn.runAsync(`DELETE FROM chunks WHERE collection_id IS NULL AND chunk_id LIKE ? ESCAPE '\\'`, [like]);
   }, opts);
   // ESC-M1: la barrida borra vectores: la época avanza al resolver
   // (con la lista vacía la función ya salió arriba sin tocar nada).
@@ -970,7 +972,8 @@ export async function resetEmbeddingsForModel(sha256: string, opts?: WriteOption
   await writeTransaction(async (txn) => {
     await txn.runAsync(`DELETE FROM chunk_embeddings`);
     await txn.runAsync("INSERT OR REPLACE INTO meta (key, value) VALUES ('embedding_model_sha256', ?);", [sha256]);
-    await txn.runAsync("DELETE FROM meta WHERE key = ?;", [SHIPPED_VECTORS_KEY]);
+    // La enciclopedia sigue puesta; sus vectores son de otro modelo (seedCorpus.ts los cambia).
+    await txn.runAsync("UPDATE meta SET value = replace(value, substr(value, instr(value, ':')), ':') WHERE key LIKE ? AND instr(value, ':') > 0;", [`${ESSENTIALS_KEY}%`]);
   }, opts);
   // ESC-M1: el cambio de modelo vacía la tabla: la época de contenido
   // avanza al resolver, y ninguna puntuación vieja se sirve después.

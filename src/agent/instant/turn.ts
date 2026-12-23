@@ -18,6 +18,7 @@ import { normalizeForRouting } from "../loop/routingText";
 import { choiceTurnKind, extractToolAction, type PendingChoice } from "../loop/toolRouter";
 import { isToolDisabled } from "../tools/toolPermissions";
 import { singularOne } from "./clock";
+import { define } from "./define";
 import { instantAnswer } from "./index";
 import { extractListAction, runListAction } from "./lists";
 import { appNotFound, extractPhoneAction, PHONE_TOOL, runPhoneAction, type PhoneDeps } from "./phone";
@@ -242,7 +243,14 @@ export async function directTurn(query: string, uiLang: Lang): Promise<DirectTur
   if (phone) return phone;
   const map = await mapTurn(query, ctx, mapDeps);
   if (map) return { text: map.text, title: tr(map.lang, "Mapa", "Map", "Mapa"), kind: "map", map: map.map, openMap: map.open };
-  return (await listTurn(query, uiLang)) ?? reminderTurn(query, ctx);
+  return (await listTurn(query, uiLang)) ?? (await reminderTurn(query, ctx)) ?? defineTurn(query, uiLang);
+}
+
+/** «¿Quién fue…?»: el tema tal como lo cuenta la enciclopedia de la app. */
+async function defineTurn(query: string, uiLang: Lang): Promise<DirectTurn | null> {
+  const { defineDeps } = await import("../../rag/essentialsLookup");
+  const hit = await define(query, uiLang, defineDeps);
+  return hit && { text: hit.text, title: hit.title, kind: "define" };
 }
 
 function titleFor(kind: string, l: Lang): string {

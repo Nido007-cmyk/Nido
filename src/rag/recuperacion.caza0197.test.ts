@@ -3,7 +3,7 @@
  *
  * Qué corre aquí: la búsqueda REAL de retrieve() en su rama léxica,
  * replicada con las funciones exactas de la casa sobre los datos reales:
- *  - corpus integrado: assets/corpus/{corpus,corpus-standard,corpus-full}.json
+ *  - corpus integrado: eval/corpus/{corpus,corpus-standard,corpus-full}.json
  *    indexado en FTS5 (node:sqlite, mismo patrón que retrieve.lexical.test.ts),
  *    con buildLexicalQuery + filterByTermCoverage + dropUnfoundedCorpus +
  *    normalizeCorpusScores de pure.ts, como en retrieve.ts › lexicalSearch.
@@ -201,7 +201,7 @@ beforeAll(() => {
   corpusDb = new DatabaseSync(":memory:");
   corpusDb.exec("CREATE VIRTUAL TABLE chunks_fts USING fts5(chunk_id UNINDEXED, title, body, source UNINDEXED)");
   const insert = corpusDb.prepare("INSERT INTO chunks_fts (chunk_id, title, body, source) VALUES (?, ?, ?, ?)");
-  const corpusDir = join(__dirname, "../../assets/corpus");
+  const corpusDir = join(__dirname, "../../eval/corpus");
   for (const file of ["corpus.json", "corpus-standard.json", "corpus-full.json"]) {
     const docs = JSON.parse(readFileSync(join(corpusDir, file), "utf8")) as Array<{ title: string; body: string; source: string }>;
     docs.forEach((d, i) => insert.run(`${file}:${i}`, d.title, d.body, d.source ?? ""));

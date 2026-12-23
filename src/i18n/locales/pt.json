@@ -90,8 +90,6 @@
     "loadingModel": "Carregando modelo…",
     "selectUse": "Selecionar e Usar",
     "indexedNote": "Na sua base de conhecimento",
-    "indexingNote": "Baixado · indexando para busca {{done}} / {{total}} (deixe o NIDO aberto)",
-    "downloadedNote": "Baixado",
     "activeNote": "Em uso no momento",
     "deleteAccessibility": "Excluir recurso do modelo",
     "badge": {
@@ -264,10 +262,8 @@
       "knowledgeSubtitle": "Guias e artigos para responder sem internet.",
       "modelRam": "precisa de cerca de {{ram}} de RAM",
       "tierName": {
-        "minimum": "Mínimo",
-        "standard": "Padrão",
-        "full": "Completo",
-        "encyclopedia": "Enciclopédia"
+        "standard": "O que já vem",
+        "encyclopedia": "Com a Wikipédia ampliada"
       }
     },
     "step3": {
@@ -2224,7 +2220,7 @@
             "title": "A biblioteca: pacotes e guias",
             "what": "Na $t(tabs.library) você baixa pacotes de conhecimento, adiciona um pacote assinado a partir de um arquivo e lê qualquer guia do começo ao fim.",
             "steps": [
-              "Em «$t(library.tabPacks)» baixe os pacotes que quiser. Os dois pacotes básicos já vêm dentro do app.",
+              "Em «$t(library.tabPacks)» baixe os pacotes que quiser. As nove coleções de guias já vêm dentro do app.",
               "Se você tem um pacote num arquivo, toque em «$t(packImport.addButton)»: o NIDO confere a assinatura antes de copiar qualquer coisa e recusa o pacote que não passar.",
               "Lá embaixo, «$t(guideLibrary.open)» abre qualquer guia dos pacotes instalados, inteiro, como um documento."
             ],
@@ -2472,7 +2468,7 @@
     "modelsTitle": "Modelos de IA e pacotes de conhecimento",
     "modelsBody": "Não vêm dentro do app: são baixados de quem os publica quando você os escolhe, e cada um mantém sua licença.",
     "knowledgeTitle": "Texto da Wikipédia",
-    "knowledgeBody": "O app traz 858 introduções de artigos da Wikipédia, e os pacotes de conhecimento opcionais trazem mais. Texto dos colaboradores da Wikipédia (wikipedia.org), sob a licença CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). Toda resposta que o usa mostra a URL do artigo. Os pacotes da Wikipédia compilados pelo NIDO são compartilhados com a mesma licença; os guias NIDO Essencial, escritos pelo NIDO, têm licença CC BY 4.0. O NIDO não é afiliado à Fundação Wikimedia.",
+    "knowledgeBody": "O começo de 3.806 artigos da Wikipédia em espanhol, 3.855 em inglês e 3.717 em português vem dentro do app, e os pacotes opcionais trazem mais. Texto dos colaboradores da Wikipédia (wikipedia.org), sob a licença CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). O NIDO deixou só as introduções, tirou pronúncias, notas e restos de formatação, e encurtou algumas. Toda resposta que o usa mostra a URL do artigo. Estes textos e os pacotes da Wikipédia compilados pelo NIDO são compartilhados com a mesma licença; os guias escritos pelo NIDO têm licença CC BY 4.0. O NIDO não é afiliado à Fundação Wikimedia.",
     "embeddingNote": "O modelo de busca multilíngue (multilingual-e5-small, da intfloat) é MIT, Copyright (c) Microsoft Corporation; o NIDO publica a conversão para GGUF com esse aviso.",
     "thirdPartyTitle": "Software de terceiros",
     "thirdPartyBody_one": "{{count}} pacote de código aberto. Toque em um para ver a licença.",
@@ -2717,8 +2713,6 @@
     "lfm2-vl-450m-q4_0": "Responde a perguntas sobre uma foto em celulares pequenos, em espanhol e inglês.",
     "lfm2-vl-450m-mmproj-q8_0": "Os olhos do modelo pequeno de fotos: baixe junto com esse modelo para que ele possa ver as suas fotos.",
     "gemma-4-e4b-it-mmproj": "Trabalha junto com o modelo Gemma para que ele possa responder a perguntas sobre fotos em espanhol, inglês e português.",
-    "corpus-standard": "Mais 1.000 temas tirados da Wikipédia, para responder sem internet.",
-    "corpus-full": "Mais 4.000 temas tirados da Wikipédia, para responder sem internet.",
     "wiki-vital5": "As introduções dos ~50.000 Artigos Vitais da Wikipédia (nível 5), para buscar sem conexão. ~164 MB.",
     "wiki-vital5-e5": "As introduções dos ~50.000 Artigos Vitais da Wikipédia, para buscar sem conexão em espanhol, português e inglês. ~164 MB.",
     "nido-esencial": "174 guias sem conexão (58 em cada idioma: espanhol, inglês e português) de primeiros socorros, saúde em casa, desastres e sobrevivência. ~1,23 MB.",
@@ -2739,16 +2733,16 @@
     "nido-campo-e5": "18 guias sem conexão para a vida no campo e com animais, para buscar em espanhol, português e inglês. ~0,3 MB.",
     "nido-viaje": "18 guias sem conexão (6 em cada idioma: espanhol, inglês e português) para a estrada e as viagens de carro. ~0,2 MB.",
     "nido-viaje-e5": "18 guias sem conexão para a estrada e as viagens de carro, para buscar em espanhol, português e inglês. ~0,2 MB.",
-    "minimum": "Só os modelos. Usa a base de conhecimento integrada de 858 temas (cópia da Wikipédia de 1º de novembro de 2026), sem transferências extras.",
-    "standard": "+ 1.000 temas tirados da Wikipédia e os guias de primeiros socorros, desastres e sobrevivência do NIDO (~1,87 MB de transferência extra).",
-    "full": "+ 5.000 temas tirados da Wikipédia no total e os guias de primeiros socorros, desastres e sobrevivência do NIDO (~4,40 MB de transferência extra).",
-    "encyclopedia": "Completo, mais os ~50.000 Artigos Vitais da Wikipédia (~169 MB de transferência extra).",
+    "standard": "Uma enciclopédia (3.806 temas em espanhol, 3.855 em inglês e 3.717 em português) e 122 guias em cada idioma: primeiros socorros, desastres, casa e viagens. Vêm dentro do app: não baixa mais nada.",
+    "encyclopedia": "Acrescenta o começo de cerca de 50.000 artigos da Wikipédia, escritos em inglês, para temas menos comuns.",
     "kokoro-82m-fp16": "Lê as respostas em voz alta com uma voz natural, em espanhol, inglês e português. Funciona sem conexão. Precisa da voz do seu idioma.",
     "kokoro-voice-es": "A voz em espanhol para o Kokoro.",
     "kokoro-voice-en": "A voz em inglês para o Kokoro.",
     "kokoro-voice-pt": "A voz em português do Brasil para o Kokoro.",
     "map-tucson": "Mapa sem conexão de Tucson, Arizona: ruas, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro, e zooms de 10 a 16. ~266 MB.",
-    "map-san-diego": "Mapa sem conexão de San Diego, Califórnia: ruas, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro, e zooms de 10 a 16. ~398 MB."
+    "map-san-diego": "Mapa sem conexão de San Diego, Califórnia: ruas, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro, e zooms de 10 a 16. ~398 MB.",
+    "corpus-standard": "Mais 1.000 temas tirados da Wikipédia, para responder sem internet.",
+    "corpus-full": "Mais 4.000 temas tirados da Wikipédia, para responder sem internet."
   },
   "groundingBadge": {
     "verified": "Conferida com as fontes",

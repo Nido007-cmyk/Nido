@@ -51,24 +51,15 @@ file `bge-small-en-v1.5-q8_0.gguf` (~35MB, sha256 below).
   (`chunk_embeddings` table). Fine at the corpus scale a phone can hold within the
   storage budget; revisit with a proper ANN index (e.g. quantized HNSW) only if
   corpus size makes brute-force too slow on-device.
-- **Corpus source**: `assets/corpus/corpus.json` — 858 docs: ~58 curated article
-  summaries covering AI/systems topics relevant to the bounty's own eval questions
-  (MoE, quantization, RAG, BM25, mmap, transformers) plus general research topics
-  across science, history, geography, biology, and economics, topped up with
-  random **Wikipedia** (CC BY-SA 4.0) articles to reach 858. Built by
-  `scripts/build-corpus.mjs` + `scripts/build-corpus-tier.mjs` (dev-machine-only,
-  online, run once to curate/update the corpus — not run by the shipped app).
-  ~1.4MB of text; embeddings are computed on-device at first launch via
-  `src/rag/seedCorpus.ts`, not precomputed, so they always match whatever
-  embedding model ships.
-- **Attribution**: per Wikipedia's CC BY-SA 4.0 license, each stored chunk keeps a
-  `source` field linking back to its origin article
-  (`https://en.wikipedia.org/wiki/<Title>`), surfaced to the user as a citation.
-- **Known limitation**: still just Wikipedia lead-paragraph summaries, not full
-  article text or non-Wikipedia sources — sufficient to demonstrate the RAG
-  pipeline and answer the eval questions in `docs/EVAL_QUERIES.md`, but growing
-  it further (fuller article text, other sources) would meaningfully improve
-  real-world usefulness.
+- **Built-in encyclopedia**: `assets/essentials/`, the beginning of 3,806
+  **Wikipedia** articles in Spanish, 3,855 in English and 3,717 in Portuguese
+  (CC BY-SA 4.0), chosen by hand in `topics.txt`. `scripts/build-essentials.mjs`
+  rebuilds the texts and `.github/workflows/essentials-vectors.yml` their
+  search vectors, one per text and model; the phone computes none of them.
+- **Attribution**: each entry links to its article, and every answer that uses
+  it shows that link. See `assets/essentials/ATTRIBUTION.txt` and
+  [ATTRIBUTION.md](../ATTRIBUTION.md).
+- **Known limitation**: only the introductions, not the full articles.
 
 ## Language scope: multilingual search (optional, since 0.1.11)
 
@@ -149,32 +140,18 @@ Sizes and SHA-256 checksums are in `src/models/manifest.ts`. Switching models re
 inference engine (`LlamaEngine`/`EmbeddingEngine` now release their previous
 context before loading a new one, avoiding a native memory leak on switch).
 
-## Setup tiers and corpus packs
+## Setup choices
 
-First run offers four tiers (`src/models/manifest.ts` `TIERS`, picked in
-`ModelSetupScreen`'s wizard) — all download the same required models, only
-the knowledge base differs, and higher tiers are strict supersets:
+First run offers two (`TIERS` in `src/models/manifest.ts`). Both download the
+same required models; only the knowledge changes:
 
-| Tier | Knowledge base | Extra download |
+| Choice | Knowledge | Extra download |
 |---|---|---|
-| Minimum | The built-in 858-topic knowledge base (in the app, no download) | none |
-| Standard | + 1,000 more Wikipedia-derived topics, and NIDO's Essentials guides | ~1.91MB |
-| Full | + 5,000 more Wikipedia-derived topics in total, and the Essentials guides | ~4.44MB total |
-| Encyclopedia | Full, plus Wikipedia's ~50,000 Vital Articles | ~169MB |
+| What NIDO already has | The built-in encyclopedia and the nine guide packs | none |
+| With the larger Wikipedia | The above, plus the beginning of Wikipedia's ~50,000 Vital Articles, in English | ~164MB |
 
-Corpus packs (`corpus-standard`, `corpus-full`) are built by
-`scripts/build-corpus-tier.mjs`, which uses MediaWiki's batched
-`generator=random` API (20 articles/request) rather than one-by-one summary
-calls — far fewer HTTP round-trips for a given count. They're committed to
-this repo and downloaded via a `raw.githubusercontent.com` URL (no separate
-hosting needed) through the same `ModelManager.downloadCatalogModel` path as
-everything else, verified by sha256.
-
-**Honest scope note**: "Full" is not literally the entire English Wikipedia —
-that's a different scale of engineering (dump processing, compression, a real
-ANN index) not attempted here. The architecture is designed so more packs can
-be added later within the 50GB storage budget without changing how any of
-this works — `MODEL_CATALOG`/`TIERS` are meant to grow.
+The old `corpus-standard` and `corpus-full` sets (random articles, in English)
+are no longer offered, and a phone that had them removes them on update.
 
 ## "Deep Research Mode" — honest scope note
 

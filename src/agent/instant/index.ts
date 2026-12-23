@@ -29,6 +29,7 @@ import { extractCalcAction } from "../loop/actionRouter";
 import { atlasAnswer } from "./atlas";
 import { clockChangeAnswer, clockText, DATE_RULES, readClock } from "./dates";
 import { knownAnswer } from "./known";
+import { whyAnswer } from "./whys";
 import { aboutAnswer, liveAnswer } from "./live";
 import { CURRENCY, discountAnswer, MATH_RULES, tipAnswer } from "./math";
 import { findMany, findPlace } from "./places";
@@ -267,7 +268,7 @@ function inLang(p: string, raw: string, ctx: InstantCtx, l: Lang): InstantHit | 
     const said = c?.expression.match(/\d+(?:[.,]\d+)*/g) ?? [];
     if (c && Number.isFinite(c.result) && (said.length > 1 || readNumber(said[0] ?? "") !== c.result)) return hit("calcWords", `${signs(c.expression)} = ${show(c.result, commaStyle(raw, l, ctx.region), 6)}`);
   }
-  const fact = atlasAnswer(s, l) ?? knownAnswer(s, l);
+  const fact = atlasAnswer(s, l) ?? knownAnswer(s, l) ?? whyAnswer(s, l);
   if (fact) return hit(fact.kind, fact.text);
   const live = liveAnswer(s, l);
   if (live) return hit(`live:${live.kind}`, live.text);
