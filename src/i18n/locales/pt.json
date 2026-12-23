@@ -2380,6 +2380,19 @@
             "tip": "Se as respostas demoram muito ou o app fecha, tente um modelo menor."
           },
           {
+            "id": "usb",
+            "title": "Instalar sem internet, por USB",
+            "what": "Um computador baixa os modelos, os pacotes e os mapas e manda tudo para o NIDO pelo cabo. O telefone não se conecta à internet em momento nenhum. Também serve quando um modelo grande demoraria demais na conexão do telefone.",
+            "steps": [
+              "É preciso Android 11 ou mais novo, um cabo que passe dados e um computador com Windows, macOS ou Linux.",
+              "No computador, abra a página do NIDO no GitHub (Nido007-cmyk/Nido) e siga o guia «NIDO por USB», em inglês ou espanhol. Ele diz o que instalar antes e o que digitar.",
+              "No telefone, ligue a depuração USB. Ela fica nas opções do desenvolvedor do Android, que aparecem ao tocar sete vezes no número da versão em «Sobre o telefone».",
+              "O programa recomenda o que combina com o seu telefone e pergunta. Nada é baixado nem enviado até você dizer que sim.",
+              "Deixe o NIDO aberto e desbloqueado até aparecer «$t(usbImport.doneTitle)». Depois você pode desligar a depuração USB e ativar o modo avião."
+            ],
+            "tip": "Só entra o que está no catálogo assinado do NIDO, e o NIDO confere cada arquivo ao guardar. Suas conversas e sua memória não são tocadas."
+          },
+          {
             "id": "accel",
             "title": "Aceleração: GPU e NPU",
             "what": "Seu telefone pode dividir o trabalho do modelo entre três lugares: o processador de sempre, o chip gráfico (a GPU) e, em alguns telefones, um chip de IA (o NPU). A GPU entra sozinha quando pode: não tem botão. A NPU é um interruptor experimental que só aparece se o seu telefone tiver esse chip.",

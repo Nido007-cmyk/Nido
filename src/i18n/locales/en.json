@@ -2380,6 +2380,19 @@
             "tip": "If answers take too long or the app closes, try a smaller model."
           },
           {
+            "id": "usb",
+            "title": "Install without internet, over USB",
+            "what": "A computer downloads the models, packs and maps and sends them to NIDO over the cable. The phone never goes online. It also helps when a large model would take too long on the phone's connection.",
+            "steps": [
+              "You need Android 11 or later, a cable that carries data and a computer with Windows, macOS or Linux.",
+              "On the computer, open NIDO's page on GitHub (Nido007-cmyk/Nido) and follow the guide “NIDO over USB”. It says what to install first and what to type.",
+              "On the phone, turn on USB debugging. It's in Android's developer options, which appear after you tap the build number seven times in “About phone”.",
+              "The program recommends what suits your phone, and asks. Nothing is downloaded or sent until you say yes.",
+              "Keep NIDO open and unlocked until it says “$t(usbImport.doneTitle)”. Then you can turn off USB debugging and switch on airplane mode."
+            ],
+            "tip": "Only what's in NIDO's signed catalog gets in, and NIDO checks every file as it saves it. Your chats and your memory aren't touched."
+          },
+          {
             "id": "accel",
             "title": "Acceleration: GPU and NPU",
             "what": "Your phone can share the model's work between three places: the regular processor, the graphics chip (the GPU) and, on some phones, an AI chip (the NPU). The GPU joins in on its own when it can: there is no switch. The NPU is an experimental switch that only shows up if your phone has that chip.",
