@@ -268,7 +268,7 @@
     "close": "Cerrar",
     "deny": "Denegar",
     "dismiss": "Descartar",
-    "done": "LISTO",
+    "done": "Listo",
     "remove": "Eliminar",
     "retry": "Reintentar",
     "languageSection": "IDIOMA",
@@ -276,7 +276,11 @@
     "yes": "Sí",
     "no": "No",
     "delete": "Borrar",
-    "send": "Enviar"
+    "send": "Enviar",
+    "understood": "Entendido",
+    "add": "Añadir",
+    "update": "Actualizar",
+    "continue": "Continuar"
   },
   "corpusSettingsTab": {
     "downloadablePacks": "Paquetes de conocimiento descargables",
@@ -865,13 +869,13 @@
     }
   },
   "sourceFootnotes": {
-    "localIndex": "Índice local",
+    "localIndex": "En tu teléfono",
     "title": "Fuentes consultadas sin conexión",
     "titleGrounded": "Basada en estas fuentes sin conexión",
     "titlePartial": "Basada en estas fuentes · se quitaron frases sin respaldo",
     "titleAbstained": "Hay fuentes, pero no responden exactamente a esto",
     "titleUnverified": "Fuentes consultadas · sin verificación automática (otro idioma)",
-    "relevanceCaption": "Los números indican fuerza de coincidencia absoluta con el índice sin conexión, no confianza.",
+    "relevanceCaption": "El porcentaje dice cuánto se parece cada fuente a tu pregunta, no si es cierta.",
     "readWhole": "Leer la guía entera",
     "evidenceFirst": "Fuente principal",
     "numberConflict": "Una cifra de la respuesta no coincide con la fuente, que dice: «{{source}}»"
@@ -948,7 +952,6 @@
       "btServerDown": "El Bluetooth no quedó listo para recibir. Cierra esta pantalla y vuelve a abrirla.",
       "badFrame": "Llegó un mensaje del otro NIDO que no se pudo leer. Si se repite, desconecta y vuelve a conectar."
     },
-    "back": "‹ Atrás",
     "online": "al alcance",
     "offline": "fuera de alcance",
     "offlineQueued": "fuera de alcance · los mensajes se encolan cifrados",
@@ -1977,7 +1980,7 @@
           {
             "id": "emergency",
             "title": "Emergencias",
-            "what": "La pestaña $t(tabs.emergency) trae los números comprobados de tu país y guías rápidas de primeros auxilios: a un toque, sin internet y sin abrir el chat.",
+            "what": "La pestaña $t(tabs.emergency) trae los números comprobados de tu país y guías rápidas de primeros auxilios: a un toque y sin internet.",
             "steps": [
               "Elige tu país con $t(emergency.pickCountry): los números salen de la guía Local guardada en tu teléfono, con su fuente y su fecha a la vista.",
               "Toca el número grande o un servicio del mosaico: se abre el marcador del teléfono con el número escrito. La llamada la haces tú pulsando llamar.",
@@ -2517,7 +2520,10 @@
     "fallbackBody": "Mientras no haya un paquete con los números de tu país, estos vienen dentro de la app, comprobados en una fuente oficial. Elige tu país.",
     "fallbackInstallFailed": "No se pudo instalar el paquete de emergencias que trae la app. Te mostramos la lista fija de respaldo. Si el problema sigue, reinstala la app o descarga NIDO Local desde la Biblioteca.",
     "callNumber": "Llamar al {{number}}",
-    "callFailed": "No se pudo abrir el marcador. Marca {{number}} a mano."
+    "callFailed": "No se pudo abrir el marcador. Marca {{number}} a mano.",
+    "searchCountry": "Buscar un país",
+    "phoneCountry": "El de este teléfono",
+    "noCountry": "No está en la lista."
   },
   "library": {
     "title": "Biblioteca",
@@ -2583,7 +2589,11 @@
       "en_other": "También en inglés, {{count}} guías",
       "pt_one": "También en portugués, {{count}} guía",
       "pt_other": "También en portugués, {{count}} guías"
-    }
+    },
+    "search": "Buscar una guía",
+    "noMatch": "No hay ninguna guía con «{{query}}» en el título.",
+    "listen": "Escuchar la guía",
+    "stopListening": "Dejar de escuchar"
   },
   "sourceReader": {
     "title": "Fuente",

@@ -15,6 +15,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beginRekeyGate, endRekeyGate, getRekeyGate } from "./secureDatabase";
+import { at } from "../testing/at";
 
 afterEach(() => {
   endRekeyGate();
@@ -71,7 +72,7 @@ describe("cableado de la barrera de rekey (sondas)", () => {
     const content = read("./keyRotation.ts");
     expect(content).toContain("beginRekeyGate()");
     expect(content).toContain("endRekeyGate()");
-    expect(content.indexOf("beginRekeyGate()")).toBeLessThan(content.indexOf("await closeLiveDatabases();"));
-    expect(content.indexOf("endRekeyGate()")).toBeLessThan(content.indexOf("await reopenLiveDatabases()"));
+    expect(at(content, "beginRekeyGate()")).toBeLessThan(at(content, "await closeLiveDatabases();"));
+    expect(at(content, "endRekeyGate()")).toBeLessThan(at(content, "await reopenLiveDatabases()"));
   });
 });

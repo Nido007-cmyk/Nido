@@ -5,7 +5,9 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, Switch, Alert } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import { Alert } from "./kit/alert";
+import { Switch } from "./kit/Switch";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
@@ -83,8 +85,6 @@ export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
         <Switch accessibilityLabel={t("memorySettings.autoSummarizeLabel")}
           value={settings.autoSummarize}
           onValueChange={(v) => update({ autoSummarize: v })}
-          trackColor={{ false: colors.border.elevated, true: kc.accent }}
-            thumbColor={colors.bg.card}
         />
       </View>
 
@@ -130,8 +130,6 @@ export function MemorySettings({ onCleared }: { onCleared?: () => void }) {
         <Switch accessibilityLabel={t("memorySettings.autoTitlesLabel")}
           value={settings.autoGenerateTitles}
           onValueChange={(v) => update({ autoGenerateTitles: v })}
-          trackColor={{ false: colors.border.elevated, true: kc.accent }}
-            thumbColor={colors.bg.card}
         />
       </View>
 

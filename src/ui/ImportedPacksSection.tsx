@@ -5,7 +5,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { Alert } from "./kit/alert";
 import { Pressable } from "./components/Pressable";
 import { type DisplayLang, displayLang, formatBytes } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
@@ -86,7 +87,7 @@ export function ImportedPacksSection() {
           t("packImport.confirmBody", { origin: PACK_ORIGIN_LABEL[origin] }),
           [
             { text: t("common.cancel"), style: "cancel", onPress: () => resolve(false) },
-            { text: t("common.confirm"), onPress: () => resolve(true) },
+            { text: t("common.add"), onPress: () => resolve(true) },
           ],
           { onDismiss: () => resolve(false) }
         );

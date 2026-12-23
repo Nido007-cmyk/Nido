@@ -151,6 +151,19 @@ describe("kit · componentes", () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
+  it("Switch: dice si está encendido, no solo con el color, y apagado no responde si está bloqueado", async () => {
+    const change = jest.fn();
+    const view = await render(<kit.Switch value={false} onValueChange={change} accessibilityLabel="Voz" />);
+    const sw = () => screen.getByRole("switch", { name: "Voz" });
+    expect(sw().props.accessibilityState).toEqual({ checked: false, disabled: false });
+    await fireEvent.press(sw());
+    expect(change).toHaveBeenCalledWith(true);
+    await view.rerender(<kit.Switch value onValueChange={change} accessibilityLabel="Voz" disabled />);
+    expect(sw().props.accessibilityState).toEqual({ checked: true, disabled: true });
+    await fireEvent.press(sw());
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
   it("ListRow con interruptor: toda la fila es el interruptor", async () => {
     const onValueChange = jest.fn();
     await render(<kit.ListRow title="Sonido" toggle={{ value: true, onValueChange }} />);

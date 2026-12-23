@@ -85,6 +85,7 @@ import {
   type VoiceEvent,
 } from "./VoiceInput";
 import { transcribeWithWhisper } from "./whisperDictation";
+import { at } from "../testing/at";
 
 /** Espera a que el dictado arranque por uno de los dos motores (hay imports dinámicos por medio). */
 const flush = () =>
@@ -375,7 +376,7 @@ describe("0.1.128 — auditoría profunda (H-1, H-6, H-7)", () => {
     expect(stop).toContain('promise.reject("E_RECORD_NOT_FINISHED"');
     // La cuenta atrás del cerrojo va DESPUÉS de escribir la cabecera y cerrar.
     const fin = kt.slice(kt.indexOf("writeWavHeader(out, dataBytes, rate)"));
-    expect(fin.indexOf("out.close()")).toBeLessThan(fin.indexOf("rec.finished.countDown()"));
+    expect(at(fin, "out.close()")).toBeLessThan(at(fin, "rec.finished.countDown()"));
     expect(kt).toContain("while (rec.active.get())");
   });
 });
@@ -473,7 +474,7 @@ describe("modo conversación (manos libres): la escucha termina sola", () => {
     expect(kt).toContain("heard = vad.feed(buf, n)");
     // El aviso sale DESPUÉS de cerrar el WAV: stopRecording lo entrega al instante.
     const fin = kt.slice(kt.indexOf("writeWavHeader(out, dataBytes, rate)"));
-    expect(fin.indexOf("rec.finished.countDown()")).toBeLessThan(fin.indexOf('sendEvent("onRecordSilence"'));
+    expect(at(fin, "rec.finished.countDown()")).toBeLessThan(at(fin, 'sendEvent("onRecordSilence"'));
   });
 });
 

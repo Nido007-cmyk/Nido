@@ -67,7 +67,7 @@ describe("Calm-migrated screens", () => {
     const { AboutScreen } = require("./AboutScreen");
     await render(<AboutScreen onClose={() => {}} />);
     // Should have a close button with accessibility label
-    expect(screen.getByLabelText("common.done")).toBeTruthy();
+    expect(screen.getByLabelText("kit.back")).toBeTruthy();
   });
 
   // 0.1.40: Acerca de → Licencias.
@@ -114,7 +114,7 @@ describe("Calm-migrated screens", () => {
     await render(<KnowledgeBaseScreen onClose={onClose} />);
     expect(screen.getByText("knowledgeBaseScreen.title")).toBeTruthy();
     expect(screen.getByTestId("personal-documents-manager")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("common.done"));
+    await fireEvent.press(screen.getByLabelText("kit.back"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

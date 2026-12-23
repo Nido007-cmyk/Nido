@@ -39,6 +39,7 @@ jest.mock("../rag/packFacts", () => ({
 jest.mock("../models/settings", () => ({
   getEmergencyRegion: async () => null,
   setEmergencyRegion: async () => {},
+  deviceRegion: () => "VE",
 }));
 
 jest.mock("../services/haptics", () => ({
