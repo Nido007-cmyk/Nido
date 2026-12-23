@@ -24,6 +24,12 @@ describe("el pasaje de la fuente principal", () => {
     expect(buildEvidenceCard([chunk("Mochila", "Qué llevar\n- agua\n- linterna de mano")], "linterna")!.highlight).toBe("linterna de mano");
   });
 
+  it("en un documento Markdown no se ven las almohadillas", () => {
+    const card = buildEvidenceCard([chunk("garden-notes", "# Garden notes\n\n## Watering\nThe lemon tree gets 12 liters every Tuesday.\n\n## Fertilizer\n- March: 40 grams\n- June: compost")], "how much water does the lemon tree get")!;
+    expect(card.excerpt).toBe("Garden notes: Watering: The lemon tree gets 12 liters every Tuesday. Fertilizer: March: 40 grams; June: compost");
+    expect(card.highlight).toBe("The lemon tree gets 12 liters every Tuesday.");
+  });
+
   it("en todas las guías que van dentro de la app, la frase en negrita está en el pasaje", () => {
     for (const id of ["nido-esencial", "nido-ninos", "nido-hogar", "nido-crisis"]) {
       const db = new DatabaseSync(`assets/bundled-packs/${id}.sqlite`, { readOnly: true });

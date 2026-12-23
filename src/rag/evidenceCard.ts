@@ -90,6 +90,8 @@ export function bestPassageSentence(body: string, query: string): string {
 
 const EXCERPT_MAX_CHARS = 320;
 const BULLET = /^[-*•]\s+/;
+/** Lo que el Markdown pone delante de una línea: viñeta o almohadillas de título. Se lee sin ello. */
+const MARK = /^(?:[-*•]|#{1,6})\s+/;
 
 /**
  * Las frases seguidas, como se leen: un apartado y su texto van en líneas
@@ -100,7 +102,7 @@ const BULLET = /^[-*•]\s+/;
 function joinPassage(sentences: readonly string[]): string {
   let out = "";
   sentences.forEach((s, i) => {
-    const text = s.replace(BULLET, "");
+    const text = s.replace(MARK, "");
     if (i === 0) {
       out = text;
       return;
@@ -219,7 +221,7 @@ export function buildEvidenceCard(
   }
   const excerpt = joinPassage(sentences.slice(lo, hi + 1));
   return {
-    chunkId: top.chunkId, index, title: top.title, highlight: highlight.replace(BULLET, ""), excerpt, truncated: top.truncated ?? false,
+    chunkId: top.chunkId, index, title: top.title, highlight: highlight.replace(MARK, ""), excerpt, truncated: top.truncated ?? false,
   };
 }
 
