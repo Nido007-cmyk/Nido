@@ -1,4 +1,4 @@
-# capt-203819
+# vis31-203926
 [ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,14 +166,16 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Permite las capturas (Ajustes) para poder mirar la interfaz
-vuelve(); pestana('ajustes'); arriba(3); escribe('capturas'); time.sleep(1.2); sh('input','keyevent','111'); time.sleep(1)
-N=busca('Permitir capturas de pantalla',parte=True) or busca('capturas',parte=True); print([(x['t'][:60],x['cls'],x['c'],x['ck']) for x in N][:4])
-if N: pulsa(*centro(N[0]['b']),e=2.5)
-print(textos(desde=0,hasta=1900)[:12])
-if dialogo(dump()): print('si',si())
-S=[x for x in dump() if x['cls'] in('Switch','CheckBox')]; print([(x['t'][:50],x['ck']) for x in S]); foto('ajustes')
+# Mirada a la interfaz con todo junto: chat, emergencia, biblioteca, NIDO, ajustes
+vuelve(); nuevo(); foto('01-inicio')
+for q in('que hago si me quemo la mano','cuanto es el 15% de 80','quien es mi hermana'):
+    di(q,tope=60,ancho=200,n=4)
+foto('02-chat'); nuevo(); di('guarda a Ana como mi hermana',tope=40,n=3); di('quien es mi hermana',tope=40,n=3); di('pon el volumen al 50 por ciento',tope=40,n=3); di('donde vivo',tope=60,n=3); foto('03-chat2')
+pestana('emergencia'); time.sleep(1); foto('04-emergencia'); desliza(1500,500); foto('05-emergencia2')
+pestana('biblioteca'); time.sleep(2); foto('06-biblioteca'); desliza(1500,500); foto('07-biblioteca2')
+pestana('nido'); time.sleep(1.5); foto('08-nido')
+pestana('ajustes'); time.sleep(1); arriba(3); foto('09-ajustes'); desliza(1500,500); foto('10-ajustes2'); desliza(1500,500); foto('11-ajustes3')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('capt-203819')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('vis31-203926')" 2>&1 | tail -3
