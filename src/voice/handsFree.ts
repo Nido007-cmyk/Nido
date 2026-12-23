@@ -118,18 +118,20 @@ export function normalizeUtterance(text: string): string {
  * dicho no siempre es el de la app.
  */
 const STOP_PHRASES = new Set([
-  // es (H-9: «para» y «sal» ya no paran como frase suelta: «para»
-  // es de las palabras más comunes del dictado y «sal» es
-  // ambigua; quedan «parar», «párate» y «salir», que sí son
-  // órdenes de cierre sin otro uso corriente)
+  // es (H-9: ninguna palabra suelta que sea también respuesta corriente.
+  // «para» es de las palabras más comunes del dictado, «sal» es ambigua,
+  // «fin» y «cierra» contestan a una pregunta («¿cómo acaba?», «¿abro o
+  // cierro?») y «pare» es también subjuntivo («que pare la lluvia»).
+  // Quedan «parar», «párate», «salir» y «cerrar», órdenes de cierre sin
+  // otro uso corriente, y las frases largas)
   "terminar", "termina", "terminamos", "parar", "parate", "basta", "salir",
-  "adios", "fin", "se acabo", "ya esta", "eso es todo", "nada mas", "hasta luego", "cierra",
+  "adios", "se acabo", "ya esta", "eso es todo", "nada mas", "hasta luego",
   "cerrar", "deja de escuchar", "termina la conversacion", "terminar conversacion",
-  // en
-  "stop", "end", "exit", "quit", "goodbye", "bye", "bye bye", "that's all", "thats all",
+  // en (H-9: «end» suelto es una respuesta, «the end?»; queda «end conversation»)
+  "stop", "exit", "quit", "goodbye", "bye", "bye bye", "that's all", "thats all",
   "that's it", "thats it", "stop listening", "end conversation", "end the conversation",
-  // pt
-  "pare", "sair", "tchau", "chega", "encerrar", "encerra", "acabou", "e so isso", "so isso",
+  // pt (H-9: «pare» suelto también es subjuntivo en español; queda «pode parar»)
+  "sair", "tchau", "chega", "encerrar", "encerra", "acabou", "e so isso", "so isso",
   "terminar a conversa", "pode parar",
 ]);
 const FILLERS = new Set([

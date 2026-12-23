@@ -83,6 +83,8 @@ describe("frases de parada", () => {
   it.each([
     "Terminar", "¡Basta!", "adiós", "vale, terminar", "Terminar, gracias", "Stop", "goodbye", "That's all",
     "ok bye", "tchau", "pode parar", "Chega", "eso es todo", "salir", "parar",
+    // H-9: las órdenes largas que quedan en lugar de las palabras sueltas.
+    "cerrar", "end conversation", "terminar a conversa",
     // V-3: «ya está» es frase de parada aunque «ya» sea también relleno.
     "ya está", "bueno, ya está", "ya está, gracias",
   ])("«%s» cierra la conversación", (t) => {
@@ -100,6 +102,10 @@ describe("frases de parada", () => {
     // «sal» puede ser la sal de una receta que se está dictando, y «para»
     // es demasiado común como palabra entera. «parar» y «salir» siguen.
     "para.", "nido, para", "sal", "sal, por favor",
+    // H-9 (resto): «fin», «cierra», «end» y «pare» sueltas son también
+    // respuestas corrientes («¿cómo acaba?», «¿abro o cierro?», «que pare»)
+    // y no cierran; las órdenes largas sí («cerrar», «end conversation»).
+    "fin", "Fin.", "cierra", "cierra, por favor", "end", "End.", "pare", "pare, gracias",
   ])("«%s» no la cierra", (t) => {
     expect(isStopPhrase(t)).toBe(false);
   });
