@@ -135,6 +135,12 @@ describe("una pregunta de primeros auxilios enseña su guía", () => {
     ]) expect(of(q), q).toBe(key);
   });
 
+  it("con el filtro de la 0.1.156, NIDO Esencial escondía su guía en 136 de 1.261", () => {
+    const hidden = aid.filter((r) => r[6].find(([id]) => id[0] === "e")![1] / 1e4 < floorOf(r[2], "e", r[6], false)).map((r) => r[2]);
+    expect(hidden).toHaveLength(136);
+    expect(hidden).toEqual(expect.arrayContaining(["una persona no responde y no respira, qué hago", "she does not respond and is not breathing", "alguém desmaiou e não responde, o que eu faço"]));
+  });
+
   it("sin tener que destacar se eligen 11 más; el resto lo pone el rescate", () => {
     expect(aid.filter((r) => !pick(r, false))).toHaveLength(27);
     expect(aid.filter((r) => !pick(r))).toHaveLength(16);
