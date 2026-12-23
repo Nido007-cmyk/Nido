@@ -1012,7 +1012,9 @@ const CAL_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(?:put|add)\s+(.+?\s+(?:on|to|in)\s+(?:my|the)\s+(?:calendar|agenda|schedule)\s+(?!of\b|in\b|for the\b).+)$/i, lang: "en" },
   { re: /^(?:pon|agrega|a[ñn]ade|apunta|anota)\s+(.+?\s+en\s+(?:el|mi|la)\s+(?:calendario|agenda)\s+(?!del?\b).+)$/i, lang: "es" },
   { re: /^(?:coloca|coloque|p[õo]e|adiciona|adicione|bota)\s+(.+?\s+(?:no|na)\s+(?:meu\s+|minha\s+)?(?:calend[aá]rio|agenda)\s+(?!d[aeo]s?\b).+)$/i, lang: "pt" },
-  { re: new RegExp(`^${POLITE}(?:ag[eé]ndame|agenda|crea(?: un)? evento|crea una cita|a[ñn]ade (?:un |una )?(?:evento|cita)|agrega (?:un |una )?(?:evento|cita)|pon en (?:mi |el )?calendario)(?: (?:al|en (?:mi|el)) calendario)?(?::)?\\s+(.+)$`, "is"), lang: "es" },
+  // IN-13 (auditoría 2026-12-23): «agenda uma reunião…» es portugués
+  // (el artículo lo dice); la regla de abajo lo recoge con su idioma.
+  { re: new RegExp(`^${POLITE}(?:ag[eé]ndame|agenda(?!\\s+(?:um|uma)\\s)|crea(?: un)? evento|crea una cita|a[ñn]ade (?:un |una )?(?:evento|cita)|agrega (?:un |una )?(?:evento|cita)|pon en (?:mi |el )?calendario)(?: (?:al|en (?:mi|el)) calendario)?(?::)?\\s+(.+)$`, "is"), lang: "es" },
   // 0.1.35 (barrido de paridad): «agrega una reunión el lunes a las 9» y
   // «adiciona uma reunião segunda às 9» (el inglés ya casaba).
   { re: new RegExp(`^${POLITE}(?:agrega|a[ñn]ade|pon|crea)\\s+(?:una?\\s+)?((?:reuni[oó]n|cita|llamada|junta)\\s+.+)$`, "is"), lang: "es" },
@@ -1024,7 +1026,7 @@ const CAL_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   // «create a meeting…» daba null mientras «create an event» sí vivía.
   { re: new RegExp(`^${POLITE}(?:add|create)\\s+(?:a|an)\\s+((?:meeting|call|appointment|event)\\s+.+)$`, "is"), lang: "en" },
   { re: new RegExp(`^${POLITE}(?:marca|marque|agenda)\\s+(?:uma\\s+|um\\s+)?((?:reuni[aã]o|consulta|encontro|compromisso)\\s+.+)$`, "is"), lang: "pt" },
-  { re: new RegExp(`^${POLITE}(?:agende|marca um compromisso|marque um compromisso|cria um evento|crie um evento|adiciona um evento|adicione um evento)(?::)?\\s+(.+)$`, "is"), lang: "pt" },
+  { re: new RegExp(`^${POLITE}(?:agende|agenda(?=\\s+(?:um|uma)\\s)|marca um compromisso|marque um compromisso|cria um evento|crie um evento|adiciona um evento|adicione um evento)(?::)?\\s+(.+)$`, "is"), lang: "pt" },
 ];
 
 export function calendarRange(

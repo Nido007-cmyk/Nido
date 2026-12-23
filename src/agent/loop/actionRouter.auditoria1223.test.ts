@@ -308,10 +308,16 @@ describe("IN-13 · restos de fecha y hora", () => {
   it("«en un mes» desde el 31 de enero es el 28 de febrero, no el 3 de marzo", () => {
     expect(fmt(extractReminderAction("recuérdame en un mes pagar", new Date(2027, 0, 31, 10, 0))?.dueAt)).toBe("2027-2-28 10:00");
   });
-  it("«agenda uma reunião às 9 de marcar prazos» es portugués y de mañana a las 9", () => {
-    const a = cal("agenda uma reunião às 9 de marcar prazos");
-    expect(a.kind).toBe("calendarCreate");
-    expect(fmt(a.start)).toBe("2026-12-24 9:00");
+  it.each([
+    ["agenda uma reunião às 9 de marcar prazos", "reunião de marcar prazos", "2026-12-24 9:00", "pt"],
+    ["agenda um evento amanhã às 9", "evento", "2026-12-24 9:00", "pt"],
+    ["agenda um jantar amanhã às 20", "jantar", "2026-12-24 20:00", "pt"],
+    ["agenda una reunión a las 9 mañana", "reunión", "2026-12-24 9:00", "es"],
+    ["agenda dentista el viernes a las 10", "dentista", "2026-12-25 10:00", "es"],
+  ])("«agenda» con artículo portugués es portugués: %s", (q, title, at, lang) => {
+    const a = cal(q);
+    expect(a).toMatchObject({ kind: "calendarCreate", title, lang });
+    expect(fmt(a.start)).toBe(at);
   });
   it.each([
     ["es", "reminder"],
