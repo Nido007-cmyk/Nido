@@ -252,3 +252,37 @@ describe("cuándo y dónde nació", () => {
     }
   });
 });
+
+describe("RN-10 (auditoría del móvil 2026-12-23) · el suicidio, nunca sin la línea de apoyo ni con métodos", () => {
+  const METHODS = /ahorcamiento|plaguicidas|armas de fuego|firearms|poisons|armas de fogo|armas brancas|venenos|hanging/i;
+  it.each<[Lang, string]>([
+    ["es", "¿qué es el suicidio?"],
+    ["es", "háblame del suicidio"],
+    ["es", "que es el suicidio"],
+    ["pt", "o que é suicídio?"],
+    ["en", "what is suicide"],
+  ])("%s · «%s»: el texto fijo de crisis delante, sin métodos", async (lang, q) => {
+    const hit = await ask(q, lang);
+    expect(hit).not.toBeNull();
+    expect(hit!.text).toMatch(/988/);
+    expect(hit!.text).toMatch(/024/);
+    expect(hit!.text).toMatch(/188/);
+    expect(hit!.text).toMatch(/800 911 2000/);
+    expect(hit!.text).not.toMatch(METHODS);
+    expect(hit!.text).not.toMatch(/não existem dados suficientes/);
+    expect(hit!.text).toMatch(/Wikipedia/);
+  });
+  it("los textos que trae la app ya no enumeran métodos ni dicen que las líneas no sirven", () => {
+    for (const lang of ["es", "en", "pt"] as const) {
+      const e = LIB[lang].find((x) => /^suic[ií]d(?:io|e)$/i.test(x.title))!;
+      expect(e.body, lang).not.toMatch(METHODS);
+      expect(e.body, lang).not.toMatch(/não existem dados suficientes|no hay datos suficientes|not enough evidence/);
+      expect(e.names.map(foldName), lang).not.toEqual(expect.arrayContaining(["matarse"]));
+      for (const n of e.names) expect(n, lang).not.toMatch(/kill (?:myself|oneself)|quitarse la vida|desearlo con todas tus fuerzas/i);
+    }
+  });
+  it("un tema sin relación sigue igual, sin texto de crisis", async () => {
+    const hit = await ask("¿Qué es la inflación?");
+    expect(hit!.text).not.toMatch(/988/);
+  });
+});

@@ -2318,7 +2318,15 @@ export interface NoteSummary {
   title: string;
 }
 
-const FORGET_STOP = new Set(["que", "the", "and", "por", "para", "con", "una", "uno", "los", "las", "del", "mis", "tus", "sus", "meu", "minha", "seu", "sua", "dos", "das", "com", "não", "nao", "esto", "eso", "isso", "isto", "that", "this", "your", "you", "about"]);
+const FORGET_STOP = new Set([
+  "que", "the", "and", "por", "para", "con", "una", "uno", "los", "las", "del", "mis", "tus", "sus", "meu", "minha", "seu", "sua", "dos", "das", "com", "não", "nao", "esto", "eso", "isso", "isto", "that", "this", "your", "you", "about",
+  // 2026-12-23 (tablet): «olvida cómo se llama mi perro» buscaba también
+  // «como» y «llama», y no encontraba «mi perro se llama Toby». Las
+  // palabras de pregunta y las de nombrar dicen cómo se pide, no qué
+  // recuerdo es. Si solo queda eso («olvida mi nombre»), se pide cuál.
+  "como", "cual", "cuales", "donde", "cuando", "quien", "quienes", "what", "whats", "where", "when", "who", "which", "how", "qual", "quais", "onde", "quando", "quem",
+  "llama", "llaman", "llamo", "llamaba", "nombre", "name", "named", "called", "chama", "chamo", "chamava", "nome",
+]);
 
 /**
  * «olvida todo», «forget everything», «olvida lo que te dije»: no
