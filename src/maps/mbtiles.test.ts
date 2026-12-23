@@ -114,7 +114,7 @@ describe("openMapPack", () => {
     const r = await openMapPack(ASSET);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(sqlite.open).toHaveBeenCalledWith("test.mbtiles", { useNewConnection: true }, "/docs/maps");
+    expect(sqlite.open).toHaveBeenCalledWith("test.mbtiles", { useNewConnection: true, finalizeUnusedStatementsBeforeClosing: false }, "/docs/maps");
     // XYZ (2, 1, 1) es TMS (2, 1, 2).
     const uri = await r.pack.tile(2, 1, 1);
     expect(uri).toBe(`data:image/png;base64,${Buffer.from(PNG).toString("base64")}`);

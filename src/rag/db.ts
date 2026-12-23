@@ -6,6 +6,7 @@
 
 import * as SQLite from "expo-sqlite";
 import * as FileSystem from "expo-file-system/legacy";
+import { closeOrWarn } from "../utils/closeOrWarn";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import {
   assertDbHandleShape,
@@ -300,14 +301,9 @@ export async function closeDb(): Promise<void> {
   const oldDbPromise = dbPromise;
   dbPromise = null;
   dbOpenEpoch = -1;
-  if (oldDbPromise) {
-    try {
-      const db = await oldDbPromise;
-      await db.closeAsync();
-    } catch {
-      /* best-effort: el reemplazo atómico decide el resultado */
-    }
-  }
+  // Una apertura que falló no deja nada que cerrar; el reemplazo atómico decide el resultado.
+  const db = await oldDbPromise?.catch(() => null); // silencio-justificado: quien la pidió ya recibió ese error
+  if (db) await closeOrWarn(db, "los documentos");
 }
 
 /**
@@ -366,14 +362,8 @@ export async function resetDatabase(): Promise<void> {
   // transacción del ciclo anterior siga abierta (ver punto 2 del comentario).
   // El cierre best-effort aborta esa transacción cuando el driver lo permite;
   // la terminalidad la garantizan el bump síncrono + unlink + checkGone.
-  if (oldDbPromise) {
-    try {
-      const db = await oldDbPromise;
-      await db.closeAsync();
-    } catch {
-      /* best-effort: el borrado + la verificación deciden el resultado */
-    }
-  }
+  const old = await oldDbPromise?.catch(() => null); // silencio-justificado: una apertura que falló no deja nada que cerrar
+  if (old) await closeOrWarn(old, "los documentos");
   // Durante la transición se borran ambos nombres: si la migración de
   // fichero nunca llegó a ejecutarse, el fichero heredado seguiría ahí.
   for (const name of [DB_NAME, LEGACY_DB_NAME]) {
