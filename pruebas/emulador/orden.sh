@@ -1,5 +1,5 @@
-# trae-202141
-[ "$GITHUB_SHA" = "8db3ca296530713af418f9e4abc6a5e432ce1881" ] || { echo 'orden de otra tablet'; exit 0; }
+# trae-202156
+[ "$GITHUB_SHA" = "07b7a2c535342c64c4f9eb12a3eff1afa5e48f26" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -172,4 +172,4 @@ print(subprocess.run("tail -n 2 /tmp/enapp-*.log",shell=True,capture_output=True
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('trae-202141')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('trae-202156')" 2>&1 | tail -3
