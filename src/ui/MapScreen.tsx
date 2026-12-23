@@ -25,7 +25,7 @@ import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
 import { catalogDescription } from "../models/catalogDescription";
 import { catalogName } from "../models/catalogName";
-import { displayLang } from "../utils/safeFormat";
+import { displayLang, formatInt } from "../utils/safeFormat";
 import type { CatalogModel } from "../models/manifest";
 import { useGeo, type CompassState, type HeadingState } from "../maps/useGeo";
 import { derivedSource, useSource, type Source } from "../maps/source";
@@ -1014,6 +1014,12 @@ export function MapScreen({
                 <Text style={styles.muted}>{t("mapScreen.credits.pack")}</Text>
                 <Text style={styles.muted} selectable>{pack.meta.attribution}</Text>
                 <Text style={styles.muted} selectable>{pack.meta.license}</Text>
+                {/* B-14: la procedencia que trae el pack (docs/MAPS.md dice que se enseña). */}
+                {pack.meta.source ? <Text style={styles.muted} selectable>{t("mapScreen.credits.source", { source: pack.meta.source })}</Text> : null}
+                {pack.meta.builder ? <Text style={styles.muted} selectable>{t("mapScreen.credits.builder", { builder: pack.meta.builder })}</Text> : null}
+                {pack.meta.tileCount != null ? (
+                  <Text style={styles.muted}>{t("mapScreen.credits.tiles", { tiles: formatInt(pack.meta.tileCount, lang) })}</Text>
+                ) : null}
               </>
             ) : null}
             <Pressable onPress={() => setShowCredits(false)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.action.closeCredits")}>

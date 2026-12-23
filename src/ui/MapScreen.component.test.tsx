@@ -909,7 +909,7 @@ describe("MapScreen · auditoría 2026-12-23 (MN)", () => {
   });
 });
 
-describe("MapScreen · auditoría del 19 dic: lo viejo de la pantalla (B-2, B-3, B-11, B-12)", () => {
+describe("MapScreen · auditoría del 19 dic: lo viejo de la pantalla (B-2, B-3, B-11, B-12, B-14)", () => {
   it("B-3: mientras el mapa se abre dice «Abriendo el mapa», y la brújula sin lectura dice que espera, no «Comprobando el GPS»", async () => {
     mockCatalog.push(asset("pack-a", "Pack A"));
     mockPresent.set("pack-a", true);
@@ -996,4 +996,21 @@ describe("MapScreen · auditoría del 19 dic: lo viejo de la pantalla (B-2, B-3,
     warn.mockRestore();
   });
 
+  it("B-14: los créditos enseñan el origen, el constructor y las imágenes del pack", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", {
+      id: "pack-a",
+      meta: meta({ source: "Geofabrik, arizona-latest", builder: "NIDO build-map-pack.py 11", tileCount: 12345 }),
+      placesList: [],
+    });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.action.credits"));
+    });
+    expect(screen.getByText('mapScreen.credits.source:{"source":"Geofabrik, arizona-latest"}')).toBeTruthy();
+    expect(screen.getByText('mapScreen.credits.builder:{"builder":"NIDO build-map-pack.py 11"}')).toBeTruthy();
+    expect(screen.getByText('mapScreen.credits.tiles:{"tiles":"12.345"}')).toBeTruthy();
+  });
 });

@@ -2989,7 +2989,10 @@
       "body": "Dados do mapa © colaboradores do OpenStreetMap, sob a licença Open Database License (ODbL) 1.0. O NIDO desenha as imagens do mapa a partir desses dados.",
       "date": "Dados do OpenStreetMap de {{date}}.",
       "where": "Licença e créditos completos: openstreetmap.org/copyright",
-      "pack": "O que o próprio mapa diz:"
+      "pack": "O que o próprio mapa diz:",
+      "source": "Origem dos dados: {{source}}",
+      "builder": "Feito com: {{builder}}",
+      "tiles": "Imagens do mapa: {{tiles}}"
     },
     "attribution": "© colaboradores do OpenStreetMap",
     "poi": {
