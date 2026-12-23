@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import en from "../i18n/locales/en.json";
 import es from "../i18n/locales/es.json";
 import pt from "../i18n/locales/pt.json";
+import { at } from "../testing/at";
 import { FABRIC_COLOR, FACES, freeArms, HATS, isOfficial, layersOf, lookKey, MASCOT_PARTS, MASCOT_SETS, OFFICIAL_LOOK, OUTFITS, PART_ORDER, readLook, sameLook, SET_ORDER, splitOption, surpriseLook, wearSet, wearsSet, type MascotFace, type MascotLook } from "./look";
 
 const EVERY_FACE = Object.keys(FACES) as MascotFace[];
@@ -31,9 +32,9 @@ describe("las piezas", () => {
   it("los lentes van bajo la ropa y el sombrero; los brazos, por encima de todo, con el objeto en la mano", () => {
     const order = (l: Partial<MascotLook>) => layersOf({ ...OFFICIAL_LOOK, ...l }).map((x) => x.name);
     const glasses = order({ extra: "glasses" });
-    expect(glasses.indexOf("extra-glasses")).toBeGreaterThan(glasses.indexOf("eyes-amber-right"));
-    expect(glasses.indexOf("extra-glasses")).toBeLessThan(glasses.indexOf("outfit-knit-sage"));
-    expect(glasses.indexOf("sleeve-knit-sage-rest-left")).toBeGreaterThan(glasses.indexOf("hat-felt-cream"));
+    expect(at(glasses, "extra-glasses")).toBeGreaterThan(at(glasses, "eyes-amber-right"));
+    expect(at(glasses, "extra-glasses")).toBeLessThan(at(glasses, "outfit-knit-sage"));
+    expect(at(glasses, "sleeve-knit-sage-rest-left")).toBeGreaterThan(at(glasses, "hat-felt-cream"));
     expect(order({ object: "mug" }).at(-1)).toBe("object-mug");
     expect(layersOf({ ...OFFICIAL_LOOK, object: "mug" }).at(-1)?.group).toBe("arm-right");
   });
@@ -46,7 +47,7 @@ describe("las piezas", () => {
         const [glass, pupil, shine] = [`eyes-amber-${side}`, `pupils-${side}`, `shines-${side}`].map((n) => names.indexOf(n));
         if (open) expect(glass >= 0 && pupil > glass && shine > pupil, `${f} ${side}`).toBe(true);
         else expect([glass, pupil, shine], `${f} ${side}`).toEqual([-1, -1, -1]);
-        if (FACES[f].brows) expect(names.indexOf(`brows-${side}`), f).toBeGreaterThan(names.indexOf("extra-glasses"));
+        if (FACES[f].brows) expect(at(names, `brows-${side}`), f).toBeGreaterThan(at(names, "extra-glasses"));
       }
     }
   });
@@ -55,7 +56,7 @@ describe("las piezas", () => {
     for (const hat of MASCOT_PARTS.hat) {
       const names = layersOf({ ...OFFICIAL_LOOK, hat }).map((x) => x.name);
       expect(names.filter((n) => n.startsWith("back-")), hat).toEqual(hat === "none" || hat === "headphones" ? [] : [`back-${hat}`]);
-      if (hat !== "none" && hat !== "headphones") expect(names.indexOf(`back-${hat}`)).toBeLessThan(names.indexOf("body-cream"));
+      if (hat !== "none" && hat !== "headphones") expect(at(names, `back-${hat}`)).toBeLessThan(at(names, "body-cream"));
     }
   });
 

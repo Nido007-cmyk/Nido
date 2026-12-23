@@ -235,6 +235,7 @@ jest.mock("./src/models/settings", () => ({
   getEmergencyRegion: async () => null,
   deviceRegion: () => null,
   setEmergencyRegion: async () => {},
+  getMascotLook: async () => null,
   getNoGateAccepted: async () => mockState.noGateAccepted,
   getGuideOnboardingDone: async () => mockState.onboardingDone,
   setNoGateAccepted: async (v: boolean) => {
