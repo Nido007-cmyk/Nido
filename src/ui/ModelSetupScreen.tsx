@@ -916,6 +916,8 @@ export function ModelSetupScreen(props: Props) {
     if (ok) matched += 1;
     return ok;
   };
+  /** Los modelos y las voces también se buscan por su nombre. */
+  const namesOf = (...kinds: AssetKind[]) => MODEL_CATALOG.filter((m) => kinds.includes(m.kind)).map((m) => catalogName(t, m)).join(" ");
 
   // Optional mode: Settings Screen
   return (
@@ -950,7 +952,7 @@ export function ModelSetupScreen(props: Props) {
 
       <ScrollView contentContainerStyle={styles.accordionScroll} keyboardShouldPersistTaps="handled">
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.security")}</Text>}
-        {match(t("modelSetupScreen.sections.security"), t("vault.title"), t("vault.strictTitle"), t("settings.sealedHelloTitle"), t("settings.privateHelloOnlyTitle"), t("settings.ratchetV5Title"), t("panic.settingTitle"), t("settings.screenCaptureTitle")) && (
+        {match(t("modelSetupScreen.sections.security"), t("settingsSearch.words.security"), t("vault.title"), t("vault.strictTitle"), t("settings.sealedHelloTitle"), t("settings.privateHelloOnlyTitle"), t("settings.ratchetV5Title"), t("panic.settingTitle"), t("settings.screenCaptureTitle")) && (
           <AccordionSection key={`1-${searchKey}`} defaultOpen={searching} icon="security" title={t("modelSetupScreen.sections.security")}>
             <HardwareProtectionCard />
             <ListRow title={t("settings.sealedHelloTitle")} subtitle={t("settings.sealedHelloDesc")} toggle={{ value: sealedHelloEnabled, onValueChange: toggleSealedHello }} />
@@ -961,29 +963,29 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.assistant")}</Text>}
-        {match(t("modelSetupScreen.sections.tone"), t("personalitySettings.title"), t("personalitySettings.deepResearchTitle"), t("personalitySettings.adaptiveRoutingTitle"), t("personalitySettings.maxOutputTokens")) && (
+        {match(t("modelSetupScreen.sections.tone"), t("settingsSearch.words.tone"), t("personalitySettings.title"), t("personalitySettings.deepResearchTitle"), t("personalitySettings.adaptiveRoutingTitle"), t("personalitySettings.maxOutputTokens")) && (
           <AccordionSection key={`2-${searchKey}`} defaultOpen={searching} icon="chat" title={t("modelSetupScreen.sections.tone")}>
             <PersonalitySettings />
           </AccordionSection>
         )}
-        {match(t("settingsMore.agentSection"), t("agentPermissions.toolsTitle"), t("agentPermissions.historyTitle"), t("skillsCard.title")) && (
+        {match(t("settingsMore.agentSection"), t("settingsSearch.words.agent"), t("agentPermissions.toolsTitle"), t("agentPermissions.historyTitle"), t("agentPermissions.clearTitle"), t("skillsCard.title")) && (
           <AccordionSection key={`102-${searchKey}`} defaultOpen={searching} icon="eye" title={t("settingsMore.agentSection")}>
             <AgentPermissionsCard />
             <SkillsCard />
           </AccordionSection>
         )}
-        {match(t("scheduledTasks.title")) && (
+        {match(t("scheduledTasks.title"), t("settingsSearch.words.tasks"), t("scheduledTasks.add")) && (
           <AccordionSection key={`103-${searchKey}`} defaultOpen={searching} icon="clock" title={t("scheduledTasks.title")}>
             <ScheduledTasksCard />
           </AccordionSection>
         )}
-        {match(t("settings.delegationTitle")) && (
+        {match(t("settings.delegationTitle"), t("settingsSearch.words.delegation")) && (
           <AccordionSection key={`3-${searchKey}`} defaultOpen={searching} icon="flask" title={t("settings.delegationTitle")}>
             <ListRow title={t("settings.delegationTitle")} subtitle={t("settings.delegationDesc")} toggle={{ value: delegationEnabled, onValueChange: toggleDelegation }} />
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.models")}</Text>}
-        {match(t("modelSetupScreen.sections.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), specDeviceOk ? t("settings.specTitle") : "") && (
+        {match(t("modelSetupScreen.sections.models"), t("settingsSearch.words.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("modelSetupScreen.benchRun"), namesOf("llm", "embedding"), specDeviceOk ? t("settings.specTitle") : "") && (
           <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
             <ListRow title={t("settings.gpuAccelTitle")} subtitle={t("settings.gpuAccelDesc")} />
             {npuDevice !== null && (
@@ -1120,7 +1122,7 @@ export function ModelSetupScreen(props: Props) {
             )}
           </AccordionSection>
         )}
-        {match(t("modelSetupScreen.sections.knowledgeBase"), t("corpusSettingsTab.downloadablePacks"), t("multilingual.title"), t("corpusSettingsTab.yourDocuments")) && (
+        {match(t("modelSetupScreen.sections.knowledgeBase"), t("settingsSearch.words.library"), t("corpusSettingsTab.downloadablePacks"), t("multilingual.title"), t("corpusSettingsTab.yourDocuments"), t("guideLibrary.open")) && (
           <AccordionSection key={`5-${searchKey}`} defaultOpen={searching} icon="knowledge" title={t("modelSetupScreen.sections.knowledgeBase")}>
             <CorpusSettingsTab
               corpusItems={OFFERED_CORPUS}
@@ -1132,7 +1134,7 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.memory")}</Text>}
-        {match(t("modelSetupScreen.sections.memory"), t("memorySettings.title"), t("exactAlarm.title"), t("dailySummary.title"), t("settingsMore.openMemory")) && (
+        {match(t("modelSetupScreen.sections.memory"), t("settingsSearch.words.memory"), t("memorySettings.title"), t("memorySettings.autoTitlesLabel"), t("memorySettings.autoSummarizeLabel"), t("memorySettings.maxSavedSessions"), t("memorySettings.turnsBeforeSummarizing"), t("memorySettings.clearAllChatHistory"), t("exactAlarm.title"), t("exactAlarm.allow"), t("dailySummary.title"), t("dailySummary.label"), t("settingsMore.openMemory")) && (
           <AccordionSection key={`6-${searchKey}`} defaultOpen={searching} icon="memory" title={t("modelSetupScreen.sections.memory")}>
             {(props as OptionalProps).onOpenMemory && (
               <View style={styles.guideCard}>
@@ -1150,7 +1152,7 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.appearance")}</Text>}
-        {match(t("modelSetupScreen.sections.displayTheme"), t("themeSelector.paletteTitle"), t("themeSelector.textTitle"), t("interfaceSettings.hapticFeedbackLabel")) && (
+        {match(t("modelSetupScreen.sections.displayTheme"), t("settingsSearch.words.look"), t("themeSelector.paletteTitle"), t("themeSelector.textTitle"), t("interfaceSettings.hapticFeedbackLabel")) && (
           <AccordionSection key={`7-${searchKey}`} defaultOpen={searching} icon="appearance" title={t("modelSetupScreen.sections.displayTheme")}>
             <View style={styles.themeSectionWrapper}>
               <ThemeSelector />
@@ -1158,14 +1160,14 @@ export function ModelSetupScreen(props: Props) {
             <ListRow title={t("interfaceSettings.hapticFeedbackLabel")} subtitle={t("interfaceSettings.hapticFeedbackValue")} toggle={{ value: hapticsEnabled, onValueChange: toggleHaptics }} />
           </AccordionSection>
         )}
-        {match(t("modelSetupScreen.sections.language")) && (
+        {match(t("modelSetupScreen.sections.language"), t("settingsSearch.words.language")) && (
           <AccordionSection key={`8-${searchKey}`} defaultOpen={searching} icon="language" title={t("modelSetupScreen.sections.language")}>
             <View style={styles.themeSectionWrapper}>
               <LanguageSelector />
             </View>
           </AccordionSection>
         )}
-        {match(t("modelSetupScreen.sections.voice"), t("voiceSettings.title"), t("voiceSettings.readAloudLabel"), t("voiceSettings.kokoroLabel")) && (
+        {match(t("modelSetupScreen.sections.voice"), t("settingsSearch.words.voice"), t("voiceSettings.title"), t("voiceSettings.enabledLabel"), t("voiceSettings.readAloudLabel"), t("voiceSettings.readAloudEngineLabel"), t("voiceSettings.kokoroLabel"), t("voiceSettings.whisperLabel"), t("voiceSettings.speechEngineLabel"), t("voiceSettings.onDeviceOnlyLabel"), namesOf("speech", "tts")) && (
           <AccordionSection key={`9-${searchKey}`} defaultOpen={searching} icon="mic" title={t("modelSetupScreen.sections.voice")}>
             {(() => {
               // 0.1.125: Whisper (dictado sin internet) vive en Voz, con la
@@ -1235,7 +1237,7 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.backup")}</Text>}
-        {match(t("backup.screenTitle"), t("backup.createButton"), t("backup.restoreButton"), t("backup.showKey"), t("backup.rotateKey")) && (
+        {match(t("backup.screenTitle"), t("settingsSearch.words.backup"), ...BACKUP_ACTIONS.map((a) => t(a.label)), t("backup.restoreWithKeyButton"), t("backup.showKey"), t("backup.rotateKey"), t("settingsMore.openBackupKey"), t("memoryExport.title"), t("memoryExport.exportButton"), t("memoryExport.importButton")) && (
           <AccordionSection key={`104-${searchKey}`} defaultOpen={searching} icon="backup" title={t("backup.screenTitle")}>
             <View style={styles.recoveryContainer}>
               {/* BACKUP 2026-10-07: respaldo y restauración de la base cifrada. */}
@@ -1290,7 +1292,7 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.diagnostics")}</Text>}
-        {match(t("modelSetupScreen.sections.telemetry"), t("settingsMore.openTelemetry"), t("executionTelemetry.title")) && (
+        {match(t("modelSetupScreen.sections.telemetry"), t("settingsSearch.words.metrics"), t("settingsMore.openTelemetry"), t("executionTelemetry.title")) && (
           <AccordionSection key={`10-${searchKey}`} defaultOpen={searching} icon="telemetry" title={t("modelSetupScreen.sections.telemetry")}>
             {(props as OptionalProps).onOpenTelemetry && (
               <View style={styles.guideCard}>
@@ -1303,7 +1305,7 @@ export function ModelSetupScreen(props: Props) {
             <UsageStatsContent />
           </AccordionSection>
         )}
-        {match(t("settingsMore.crashSection"), t("crashReport.title")) && (
+        {match(t("settingsMore.crashSection"), t("settingsSearch.words.crash"), t("crashReport.title")) && (
           <AccordionSection key={`105-${searchKey}`} defaultOpen={searching} icon="error" title={t("settingsMore.crashSection")}>
             <CrashReportCard />
           </AccordionSection>
@@ -1314,14 +1316,14 @@ export function ModelSetupScreen(props: Props) {
             quita: la sección es la misma, con las mismas tarjetas, y su
             match suma el nombre del grupo nuevo para seguir
             encontrándola también por él. */}
-        {match(t("settingsMore.checkSection"), t("securityStatus.title"), t("networkLog.title"), t("settingsGroups.diagnostics")) && (
+        {match(t("settingsMore.checkSection"), t("settingsSearch.words.check"), t("securityStatus.title"), t("securityStatus.run"), t("networkLog.title"), t("settingsGroups.diagnostics")) && (
           <AccordionSection key={`101-${searchKey}`} defaultOpen={searching} icon="success" title={t("settingsMore.checkSection")}>
             <SecurityStatusCard />
             <NetworkAuditCard />
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.help")}</Text>}
-        {match(t("guide.helpSection"), t("guide.helpButton")) && (
+        {match(t("guide.helpSection"), t("settingsSearch.words.help"), t("guide.helpButton")) && (
           <AccordionSection key={`11-${searchKey}`} defaultOpen={searching} icon="compass" title={t("guide.helpSection")}>
             <View style={styles.guideCard}>
               <Text style={styles.guideBody}>{t("guide.helpBody")}</Text>
@@ -1336,7 +1338,7 @@ export function ModelSetupScreen(props: Props) {
             </View>
           </AccordionSection>
         )}
-        {match(t("settingsMore.aboutSection"), t("modelSetupScreen.recovery.wizardTitle"), t("aboutScreen.licensesTitle")) && (
+        {match(t("settingsMore.aboutSection"), t("settingsSearch.words.about"), t("modelSetupScreen.recovery.wizardTitle"), t("modelSetupScreen.recovery.wizardButton"), t("settingsMore.openAbout"), t("aboutScreen.licensesTitle")) && (
           <AccordionSection key={`106-${searchKey}`} defaultOpen={searching} icon="info" title={t("settingsMore.aboutSection")}>
             <View style={styles.recoveryContainer}>
               {/* Setup Wizard Shortcut */}
@@ -1370,7 +1372,7 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.danger")}</Text>}
-        {match(t("settingsGroups.danger"), t("modelSetupScreen.recovery.dangerButton")) && (
+        {match(t("settingsGroups.danger"), t("settingsSearch.words.danger"), t("modelSetupScreen.recovery.dangerButton")) && (
           <AccordionSection key={`107-${searchKey}`} defaultOpen={searching} icon="warning" title={t("settingsGroups.danger")}>
             <View style={styles.recoveryContainer}>
               {/* Danger Zone Card */}
