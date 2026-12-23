@@ -13,6 +13,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -23,6 +24,7 @@ import android.util.Log
 import org.json.JSONObject
 import java.security.KeyStore
 import java.util.Calendar
+import java.util.Locale
 import java.util.UUID
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -69,6 +71,9 @@ object NotifyEngine {
    * al arrancar.
    */
   private const val DELIVERED_STORE = "nido.notify.delivered"
+  /** El idioma de NIDO («es», «en» o «pt»), que puede no ser el del teléfono. */
+  private const val WORDS_STORE = "nido.notify.words"
+  private const val WORDS_LANG = "lang"
   /** El almacén que dejaba expo-notifications (texto de los avisos en claro). */
   const val LEGACY_EXPO_STORE = "expo.modules.notifications.SharedPreferencesNotificationsStore"
   const val ACTION_FIRE = "expo.modules.nidonotify.FIRE"
@@ -352,6 +357,7 @@ object NotifyEngine {
     prefs(ctx).edit().clear().commit()
     // La constancia de entregas también: cancelar todo es empezar de cero.
     deliveredPrefs(ctx).edit().clear().apply()
+    wordsPrefs(ctx).edit().clear().apply()
     // El almacén viejo de expo también lleva texto de avisos: fuera.
     deleteLegacyStore(ctx)
   }
@@ -437,11 +443,29 @@ object NotifyEngine {
   private fun smallIcon(ctx: Context): Int =
     ctx.resources.getIdentifier("ic_stat_nido", "drawable", ctx.packageName).takeIf { it != 0 } ?: ctx.applicationInfo.icon
 
+  private fun wordsPrefs(ctx: Context) = ctx.getSharedPreferences(WORDS_STORE, Context.MODE_PRIVATE)
+
+  fun setLanguage(ctx: Context, lang: String) {
+    wordsPrefs(ctx).edit().putString(WORDS_LANG, lang).apply()
+  }
+
+  /**
+   * Los textos que pone el propio aviso, en el idioma de NIDO. Con el del
+   * teléfono, un recordatorio en español salía con «Snooze» y «Done».
+   */
+  private fun words(ctx: Context): Context {
+    val lang = wordsPrefs(ctx).getString(WORDS_LANG, null) ?: return ctx
+    val conf = Configuration(ctx.resources.configuration)
+    conf.setLocale(Locale.forLanguageTag(lang))
+    return ctx.createConfigurationContext(conf)
+  }
+
   fun post(ctx: Context, request: NotifyRequest) {
+    val words = words(ctx)
     // Sin título ni cuerpo es un aviso cuyo texto no se pudo guardar cifrado (save).
     val plain = request.title == null && request.body == null
-    val title = if (plain) ctx.getString(R.string.nido_notify_plain_title) else request.title
-    val body = if (plain) ctx.getString(R.string.nido_notify_plain_body) else request.body
+    val title = if (plain) words.getString(R.string.nido_notify_plain_title) else request.title
+    val body = if (plain) words.getString(R.string.nido_notify_plain_body) else request.body
     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       Notification.Builder(ctx, resolveChannel(ctx, request.channelId))
     } else {
@@ -483,9 +507,9 @@ object NotifyEngine {
       // en Ajustes, y el aviso salía con su texto visible sin desbloquear.
       .setVisibility(Notification.VISIBILITY_SECRET)
     if (NotifyEngineCore.hasButtons(request.identifier)) {
-      val snooze = ctx.getString(R.string.nido_notify_snooze, NotifyEngineCore.SNOOZE_MINUTES)
+      val snooze = words.getString(R.string.nido_notify_snooze, NotifyEngineCore.SNOOZE_MINUTES)
       builder.addAction(Notification.Action.Builder(null, snooze, buttonIntent(ctx, ACTION_SNOOZE, request)).build())
-      builder.addAction(Notification.Action.Builder(null, ctx.getString(R.string.nido_notify_done), buttonIntent(ctx, ACTION_DONE, request)).build())
+      builder.addAction(Notification.Action.Builder(null, words.getString(R.string.nido_notify_done), buttonIntent(ctx, ACTION_DONE, request)).build())
     }
     try {
       notificationManager(ctx).notify(request.identifier, NOTIFY_ID, builder.build())
