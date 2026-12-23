@@ -1,4 +1,4 @@
-# borra48d-010530
+# borra48e-010617
 [ "$GITHUB_SHA" = "8061d867f442caa9e6df68498123bf1fdcb600c2" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -189,10 +189,14 @@ def capturas(palabra,titulo):
     if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
 
 
-subprocess.run('adb logcat -c',shell=True)
+subprocess.run('adb logcat -c',shell=True); sh('input','keyevent','4'); time.sleep(1.5); print(textos(desde=0,hasta=1900,ancho=60)[:8])
 toca('Eliminar todos los datos y restablecer',espera=2); toca('Confirmar el borrado de todos los datos',calla=True,espera=.5); time.sleep(1.5); f=foco()
 if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.4); sh('input','keyevent','66')
-t0=time.time(); time.sleep(.8); sh('input','keyevent','4')
+t0=time.time()
+for _ in range(30):
+    if 'Biometric' not in foco(): break
+    time.sleep(.15)
+print('la petición del PIN se fue a los',round(time.time()-t0,1)); time.sleep(1.2); sh('input','keyevent','4')
 for k in range(9):
     T=textos(desde=0,hasta=1900,ancho=700); print('  ',round(time.time()-t0,1),'s:',[t for t in T if t not in('Ajustes','NIDO. Tu agente. Tu mundo.','eliminar todos','Borrar la búsqueda','Zona de peligro','Chat','Emergencia','Biblioteca','NIDO','Eliminar todos los datos y restablecer') and not t.startswith('Elimina permanentemente')][:5])
     if k in(1,3): foto(f't{k}')
@@ -201,4 +205,4 @@ print('\n'.join(l[:300] for l in o if 'ReactNative' in l or 'expo' in l.lower() 
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('borra48d-010530')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('borra48e-010617')" 2>&1 | tail -3
