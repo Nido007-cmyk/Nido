@@ -128,6 +128,21 @@ const FILLERS = new Set([
 
 const STOP_MAX_WORDS = Math.max(...[...STOP_PHRASES].map((p) => p.split(" ").length));
 
+/**
+ * V-11: un «gracias» suelto (o «thank you», «obrigado»). Es lo que Whisper
+ * más se inventa con ruido, y en el modo conversación entraba como
+ * mensaje: el modelo contestaba sin que nadie hubiera dicho nada. Si la
+ * persona lo dijo de verdad, no se pierde nada por no mandarlo: el modo
+ * sigue escuchando como tras un silencio.
+ */
+const COURTESY = new Set(["gracias", "muchas", "thanks", "thank", "you", "obrigado", "obrigada", "muito", "nido", "ok", "vale"]);
+const COURTESY_CORE = new Set(["gracias", "thanks", "thank", "obrigado", "obrigada"]);
+export function isCourtesyOnly(text: string): boolean {
+  const words = normalizeUtterance(text).split(" ").filter(Boolean);
+  if (words.length === 0 || words.length > 4) return false;
+  return words.every((w) => COURTESY.has(w)) && words.some((w) => COURTESY_CORE.has(w));
+}
+
 export function isStopPhrase(text: string): boolean {
   const words = normalizeUtterance(text).split(" ").filter(Boolean);
   // Se prueba cada ventana que sale de quitar relleno de los extremos,
@@ -259,7 +274,8 @@ export function startHandsFree(deps: HandsFreeDeps): HandsFreeSession {
         continue;
       }
       failures = 0;
-      if (!said) {
+      // V-11: «Gracias.» suelto cuenta como una escucha sin voz.
+      if (!said || isCourtesyOnly(said)) {
         misses++;
         if (misses >= HANDS_FREE_MAX_MISSES) return sayAndFinish("silence", "silence");
         await wait(HANDS_FREE_GAP_MS);

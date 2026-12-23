@@ -10,6 +10,7 @@ import {
   __resetHandsFreeForTests,
   HANDS_FREE_MAX_MISSES,
   isHandsFreeActive,
+  isCourtesyOnly,
   isStopPhrase,
   normalizeUtterance,
   startHandsFree,
@@ -346,5 +347,27 @@ describe("un ruido largo no congela las manos libres (auditoría 2026-12-21)", (
     expect(isStopPhrase("you ".repeat(20_000))).toBe(false);
     expect(isStopPhrase(`${"you ".repeat(5_000)}stop listening${" please".repeat(5_000)}`)).toBe(true);
     expect(performance.now() - t).toBeLessThan(2_000); // antes: minutos
+  });
+});
+
+describe("V-11 (auditoría del 23 dic): un «gracias» suelto no entra como mensaje", () => {
+  it("se reconoce en los tres idiomas, y no dentro de una frase", () => {
+    for (const t of ["Gracias.", "¡Muchas gracias!", "Gracias, NIDO.", "Thank you.", "Thanks", "Obrigado.", "Muito obrigada"]) expect(isCourtesyOnly(t), t).toBe(true);
+    for (const t of ["Gracias por la receta, ¿y el postre?", "Thank you, now set an alarm", "Obrigado, e amanhã?", "Nido", "ok", ""]) expect(isCourtesyOnly(t), t).toBe(false);
+  });
+
+  it("en el modo conversación cuenta como silencio: no se manda y se vuelve a escuchar", async () => {
+    const { deps } = fakes(["Gracias.", "¿Qué hora es?"]);
+    const session = startHandsFree(deps);
+    await vi.waitFor(() => expect(deps.submitted).toEqual(["¿Qué hora es?"]));
+    session.end();
+    await session.done;
+  });
+
+  it("dos «gracias» seguidos cierran como dos silencios", async () => {
+    const { deps } = fakes(["Gracias.", "Thank you."]);
+    const session = startHandsFree(deps);
+    expect(await session.done).toBe("silence");
+    expect(deps.submitted).toEqual([]);
   });
 });
