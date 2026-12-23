@@ -98,3 +98,28 @@ describe("K-4: al perder el foco (llamada entrante) la lectura calla en el acto"
     expect(at(fin, "silence(t)")).toBeLessThan(at(fin, "t.stop()"));
   });
 });
+
+describe("K-11: la lectura abierta (speakFirst y append)", () => {
+  it("speakFirst respeta el orden con stop (VN-19) y abre la lectura", () => {
+    const sf = bodyOf("AsyncFunction(\"speakFirst\")", 1600);
+    expect(at(sf, "val epoch = synchronized(lock) { stopEpoch }")).toBeLessThan(at(sf, "onWorker("));
+    expect(sf).toContain("open = true");
+    expect(sf).toMatch(/if \(stopEpoch != epoch\) false else \{\s*job = next/);
+  });
+
+  it("append no espera a ninguna síntesis y solo toca la lectura en curso", () => {
+    const ap = bodyOf("AsyncFunction(\"append\")", 400);
+    expect(ap).not.toContain("onWorker");
+    expect(ap).not.toContain("awaitSynth");
+    expect(ap).toContain("current.requestId == requestId");
+  });
+
+  it("la síntesis sigue pidiendo frases hasta la marca de fin, y speak llega ya cerrada", () => {
+    const synth = bodyOf("private fun runSynth()", 500);
+    expect(synth).toContain("lines.poll(200, TimeUnit.MILLISECONDS)");
+    expect(synth).toContain("if (ids === linesEnd) break");
+    expect(kt).toContain("if (!open) add(linesEnd)");
+    // La marca existe antes de llenar la cola (orden de inicialización).
+    expect(at(kt, "private val linesEnd = IntArray(0)")).toBeLessThan(at(kt, "private val lines = LinkedBlockingQueue"));
+  });
+});

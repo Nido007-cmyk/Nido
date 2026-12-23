@@ -7,6 +7,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   chunkPhonemes,
+  FIRST_BATCH_UTTERANCES,
   FIRST_CHUNK_SOFT_LIMIT,
   splitLongSentence,
   splitSentences,
@@ -103,5 +104,37 @@ describe("voz Kokoro: preparar sin congelar la pantalla", () => {
   it("el inglés pide el pronunciador cargado antes de empezar", () => {
     expect(() => [...utteranceSteps("hi", "en")]).toThrow("englishPhonemizerMissing");
     expect([...utteranceSteps("hi", "en", () => "ˈhaɪ")].flat().map((u) => u.phonemes)).toEqual(["hˈI"]);
+  });
+});
+
+describe("K-11: el principio de la lectura llega antes de preparar el resto", () => {
+  it("onFirst recibe los primeros trozos en cuanto están, y son el principio exacto del total", async () => {
+    let clock = 0;
+    let pauses = 0;
+    let pausesAtFirst = -1;
+    let first: { ids: number[]; text: string }[] = [];
+    const sentence = "El paciente debe beber agua cada hora y descansar a la sombra. ";
+    const all = await textToUtterances(sentence.repeat(40), "es", {
+      yieldToUi: async () => {
+        pauses++;
+      },
+      now: () => (clock += 10),
+      onFirst: (f) => {
+        first = f;
+        pausesAtFirst = pauses;
+      },
+    });
+    expect(first.length).toBe(FIRST_BATCH_UTTERANCES);
+    expect(all.slice(0, first.length)).toEqual(first);
+    // Llegó al principio, no al final: quedaban casi todas las pausas.
+    expect(pausesAtFirst).toBeGreaterThanOrEqual(0);
+    expect(pausesAtFirst).toBeLessThan(pauses / 4);
+  });
+
+  it("con menos trozos que el lote, onFirst llega una vez con todos", async () => {
+    const onFirst = vi.fn();
+    const all = await textToUtterances("Hola.", "es", { onFirst });
+    expect(onFirst).toHaveBeenCalledTimes(1);
+    expect(onFirst.mock.calls[0][0]).toEqual(all);
   });
 });

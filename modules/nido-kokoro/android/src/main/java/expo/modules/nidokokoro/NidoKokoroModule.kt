@@ -32,6 +32,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  *    mientras suena la primera. Al acabar emite onKokoroDone; si se
  *    para, onKokoroStopped; si algo falla, onKokoroError. Cada evento
  *    lleva su requestId: una lectura vieja no puede cerrar una nueva.
+ *  - speakFirst(requestId, utterances, voicePath, speed): igual, pero la
+ *    lectura queda abierta y espera más frases (K-11: una respuesta larga
+ *    empieza a sonar sin esperar a que JS la pase entera a fonemas).
+ *  - append(requestId, utterances, last): más frases para la lectura
+ *    abierta; `last` la cierra. Si `requestId` ya no es la lectura en
+ *    curso (se paró o la sustituyó otra), no hace nada.
  *  - stop(): corta la lectura en curso.
  *  - unload(): suelta el modelo y su memoria.
  *
@@ -119,6 +125,41 @@ class NidoKokoroModule : Module() {
       }
     }
 
+    // K-11: como speak, con la lectura abierta a más frases (append).
+    AsyncFunction("speakFirst") { requestId: String, utterances: List<List<Int>>, vPath: String, speed: Double, promise: Promise ->
+      val epoch = synchronized(lock) { stopEpoch }
+      onWorker(promise, "KOKORO_SPEAK_FAILED", "Couldn't start the Kokoro voice") {
+        val (s, v) = synchronized(lock) {
+          val s = synth ?: throw IllegalStateException("model not loaded")
+          if (voicePath != vPath || voice == null) {
+            voice = KokoroSynth.readVoice(vPath)
+            voicePath = vPath
+          }
+          s to voice!!
+        }
+        val lines = utterances.map { it.toIntArray() }.filter { it.isNotEmpty() }
+        stopCurrent(emit = true)?.awaitSynth()
+        val next = SpeakJob(requestId, s, v, lines, KokoroCore.clampSpeed(speed), open = true)
+        // VN-19: se pidió parar mientras se preparaba: no suena.
+        val go = synchronized(lock) {
+          if (stopEpoch != epoch) false else {
+            job = next
+            true
+          }
+        }
+        if (go) next.start()
+      }
+    }
+
+    // K-11: en la cola de Expo, sin esperas: solo añade a la lectura en curso.
+    AsyncFunction("append") { requestId: String, utterances: List<List<Int>>, last: Boolean, promise: Promise ->
+      val current = synchronized(lock) { job }
+      if (current != null && current.requestId == requestId) {
+        current.append(utterances.map { it.toIntArray() }.filter { it.isNotEmpty() }, last)
+      }
+      promise.resolve(null)
+    }
+
     AsyncFunction("stop") { promise: Promise ->
       synchronized(lock) { stopEpoch++ }
       stopCurrent(emit = true)
@@ -194,9 +235,21 @@ class NidoKokoroModule : Module() {
     val requestId: String,
     private val synth: KokoroSynth,
     private val voice: FloatArray,
-    private val lines: List<IntArray>,
+    initial: List<IntArray>,
     private val speed: Float,
+    open: Boolean = false,
   ) {
+    /** K-11: marca de «no hay más frases» (las frases vacías no llegan aquí). */
+    private val linesEnd = IntArray(0)
+    /**
+     * K-11: las frases por sintetizar. Una lectura abierta (speakFirst)
+     * recibe más por `append` y se cierra con `linesEnd`; la de `speak`
+     * llega ya cerrada.
+     */
+    private val lines = LinkedBlockingQueue<IntArray>().apply {
+      addAll(initial)
+      if (!open) add(linesEnd)
+    }
     private val cancelled = AtomicBoolean(false)
     private val finished = AtomicBoolean(false)
     private val queue = LinkedBlockingQueue<ShortArray>(4)
@@ -245,10 +298,19 @@ class NidoKokoroModule : Module() {
       }
     }
 
+    /** K-11: más frases para esta lectura; `last` la cierra. */
+    fun append(more: List<IntArray>, last: Boolean) {
+      if (cancelled.get()) return
+      lines.addAll(more)
+      if (last) lines.add(linesEnd)
+    }
+
     private fun runSynth() {
       try {
-        for (ids in lines) {
+        while (true) {
           if (cancelled.get()) return
+          val ids = lines.poll(200, TimeUnit.MILLISECONDS) ?: continue
+          if (ids === linesEnd) break
           val wave = synth.synthesize(ids, voice, speed)
           if (cancelled.get()) return
           queue.put(KokoroCore.toPcm16(wave))
