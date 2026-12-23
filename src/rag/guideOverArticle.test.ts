@@ -25,7 +25,7 @@ import { essentialChunkId, type EssentialsLang } from "./essentialIds";
 import { pickGuideChunk } from "./guideAnswer";
 import { fitsWithoutStandingOut, mayAnswerLiterally } from "./guideFit";
 import { foldText } from "./packFacts";
-import { guideForStatement } from "./saidGuide";
+import { guideForStatement, hasNoGuide } from "./saidGuide";
 import type { RetrievedChunk } from "./retrieve.types";
 
 type Near = Array<[string, number]>;
@@ -96,6 +96,7 @@ function pick(r: Row, exempt = true): RetrievedChunk | null {
 }
 /** Lo que se ve al final: primero las frases que mandan, luego la elegida y, si no hay, el rescate (guideAnswerRun.ts). */
 function shown(r: Row): string | null {
+  if (hasNoGuide(r[2])) return null;
   const best = pick(r);
   return guideForStatement(r[2], true) ?? (best ? best.guideKey! : guideForStatement(r[2]));
 }
@@ -144,16 +145,10 @@ describe("una pregunta de primeros auxilios enseña su guía", () => {
       "mi hijo se electrocutó → ninos-quemaduras",
       "mi esposa tiene una reacción alérgica → esencial-alergia-grave-anafilaxia",
       "minha esposa está tendo uma reação alérgica → esencial-alergia-grave-anafilaxia",
-      "mi hija se quemó → ninos-quemaduras",
-      "minha filha se queimou → ninos-quemaduras",
       "mi hija se golpeó la cabeza → esencial-golpe-en-la-cabeza-y-columna",
       "minha filha bateu a cabeça → ninos-golpes-caidas",
-      "mi hijo se tragó unas pastillas → esencial-intoxicaciones-y-monoxido",
-      "meu filho engoliu comprimidos → esencial-intoxicaciones-y-monoxido",
       "creo que me está dando un infarto → esencial-dolor-de-pecho-infarto",
       "acho que estou tendo um infarto → esencial-dolor-de-pecho-infarto",
-      "me está dando un ataque de pánico → esencial-salud-mental-y-estres",
-      "estou tendo um ataque de pânico → esencial-salud-mental-y-estres",
       "mi hija no para de vomitar → ninos-deshidratacion",
       "minha filha não para de vomitar → esencial-diarrea-vomitos-y-suero-oral",
     ]);
@@ -165,9 +160,9 @@ describe("una pregunta de primeros auxilios enseña su guía", () => {
     expect(hidden).toEqual(expect.arrayContaining(["una persona no responde y no respira, qué hago", "she does not respond and is not breathing", "alguém desmaiou e não responde, o que eu faço"]));
   });
 
-  it("sin tener que destacar se eligen 11 más; el resto lo pone el rescate", () => {
-    expect(aid.filter((r) => !pick(r, false))).toHaveLength(27);
-    expect(aid.filter((r) => !pick(r))).toHaveLength(16);
+  it("sin tener que destacar se eligen 10 más; el resto lo pone el rescate", () => {
+    expect(aid.filter((r) => !pick(r, false))).toHaveLength(36);
+    expect(aid.filter((r) => !pick(r))).toHaveLength(26);
   }, 30_000);
 
   it("en 42 un artículo se parece más que cualquier guía, y entre ellas están las que no pueden fallar", () => {
@@ -191,7 +186,6 @@ describe("y a lo que no es de primeros auxilios no le contesta una guía", () =>
     // Las que hablan de la app («cómo me llamo», «qué puedes hacer») y las listas se contestan antes de buscar.
     expect(rows.filter((r) => r[1] === "otra" && shown(r)).map((r) => `${r[2]} → ${shown(r)}`)).toEqual([
       "háblame sobre Salud mental → esencial-salud-mental-y-estres",
-      "qué hay en la lista de compras → esencial-mochila-de-emergencia",
       "soy alérgico a los cacahuates → esencial-alergia-grave-anafilaxia",
       "a qué soy alérgico → esencial-alergia-grave-anafilaxia",
       "cómo me llamo → esencial-comunicarse-sin-internet",
@@ -199,8 +193,6 @@ describe("y a lo que no es de primeros auxilios no le contesta una guía", () =>
       "qué puedes hacer → esencial-hipotermia-y-congelacion",
       "estoy triste → esencial-salud-mental-y-estres",
       "estoy estresado → esencial-salud-mental-y-estres",
-      "cuánto dura el pollo en el refrigerador → esencial-comida-en-emergencias",
-      "me duele la cabeza qué hago → esencial-golpe-en-la-cabeza-y-columna",
       "tengo fiebre → esencial-fiebre",
       "cómo bajar la fiebre → esencial-fiebre",
       "me corté el dedo → esencial-heridas-y-cortes",
@@ -211,17 +203,16 @@ describe("y a lo que no es de primeros auxilios no le contesta una guía", () =>
       "tengo dolor de pecho → esencial-dolor-de-pecho-infarto",
       "cuánto ibuprofeno puedo tomar → esencial-fiebre",
       "puedo tomar ibuprofeno con alcohol → esencial-botiquin",
-      "cómo sé si estoy deshidratado → ninos-deshidratacion",
-      "cuánta agua debo tomar al día → esencial-agua-potable",
+      "no puedo dormir → esencial-salud-mental-y-estres",
+      "cómo sé si estoy deshidratado → esencial-diarrea-vomitos-y-suero-oral",
+      "me siento mareado → esencial-shock-y-desmayos",
       "cómo purificar agua → esencial-agua-potable",
       "cómo hacer fuego sin encendedor → esencial-fuego",
       "qué hago en un terremoto → esencial-terremoto",
       "qué hago si se va la luz → esencial-apagon",
       "mochila de emergencia qué lleva → esencial-mochila-de-emergencia",
-      "cómo destapar un baño → esencial-saneamiento-de-emergencia",
       "qué hago si me pierdo en el bosque → esencial-perdido-y-senales-de-socorro",
       "qué hago si me quedo atrapado en la nieve → esencial-calor-y-frio-extremos",
-      "temperatura del sol → esencial-orientarse-sin-gps",
       "do you work without internet → esencial-comunicarse-sin-internet",
       "I'm sad → esencial-salud-mental-y-estres",
       "is there traffic → esencial-accidente-de-trafico",

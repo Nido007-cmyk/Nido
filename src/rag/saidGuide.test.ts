@@ -5,7 +5,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { guideForStatement } from "./saidGuide";
+import { guideForStatement, hasNoGuide } from "./saidGuide";
 
 /** [guía, inglés, español, portugués]. Medidas el 2026-12-23: 74 urgencias en los tres idiomas. */
 const DECLARED: ReadonlyArray<readonly [string, string, string, string]> = [
@@ -72,6 +72,47 @@ const RESCUED: ReadonlyArray<readonly [string, string, string, string]> = [
   ["esencial-como-actuar-en-una-emergencia", "my grandma is not responding", "mi abuela no responde", "minha avó não responde"],
   ["esencial-fracturas-y-esguinces", "my son broke his arm", "mi hijo se rompió el brazo", "meu filho quebrou o braço"],
   ["esencial-atragantamiento", "my son is choking", "mi hijo se está atragantando", "meu filho está engasgado"],
+  ["esencial-diarrea-vomitos-y-suero-oral", "i keep throwing up", "estoy vomitando", "estou vomitando"],
+  ["esencial-diarrea-vomitos-y-suero-oral", "i feel nauseous", "tengo náuseas", "estou com enjoo"],
+  ["esencial-shock-y-desmayos", "i feel dizzy", "estoy mareado", "estou tonto"],
+  ["esencial-salud-mental-y-estres", "i can't sleep", "no puedo dormir", "não consigo dormir"],
+  ["esencial-salud-mental-y-estres", "i feel anxious", "tengo ansiedad", "estou com ansiedade"],
+  ["esencial-heridas-y-cortes", "i have a blister", "tengo una ampolla", "estou com uma bolha no pé"],
+  ["esencial-mordeduras-y-picaduras", "i have mosquito bites", "me picaron los mosquitos", "os mosquitos me picaram"],
+  ["esencial-terremoto", "what do I do in an earthquake?", "¿qué hago en un terremoto?", "o que faço num terremoto?"],
+  ["esencial-incendio-forestal", "what do I do in a wildfire", "qué hago en un incendio forestal", "o que faço num incêndio florestal"],
+  ["esencial-apagon", "what do we do in a blackout", "qué hacemos si se va la luz", "o que fazer num apagão"],
+  ["esencial-fuego", "how do I start a campfire", "cómo hago una fogata", "como faço uma fogueira"],
+  ["ninos-quemaduras", "my daughter got burned", "mi hija se quemó", "minha filha se queimou"],
+];
+/** Molestias de todos los días de las que no habla ninguna guía de NIDO. */
+const NO_GUIDE: ReadonlyArray<readonly [string, string, string]> = [
+  ["i have a headache", "me duele la cabeza", "estou com dor de cabeça"],
+  ["my head hurts a lot", "me duele mucho la cabeza", "minha cabeça dói muito"],
+  ["i have a migraine", "tengo migraña", "estou com enxaqueca"],
+  ["i have a sore throat", "me duele la garganta", "estou com dor de garganta"],
+  ["my back hurts", "me duele la espalda", "estou com dor nas costas"],
+  ["my neck hurts", "me duele el cuello", "meu pescoço dói"],
+  ["i have a toothache", "me duele una muela", "estou com dor de dente"],
+  ["my stomach hurts", "me duele el estómago", "estou com dor de estômago"],
+  ["my ear hurts", "me duele el oído", "estou com dor de ouvido"],
+  ["my knee hurts", "me duele la rodilla", "meu joelho dói"],
+  ["i have a cough", "tengo tos", "estou com tosse"],
+  ["i have the flu", "tengo gripe", "estou com gripe"],
+  ["i have a cold", "estoy resfriado", "estou resfriado"],
+  ["i'm very tired", "estoy muy cansado", "estou muito cansado"],
+  ["i got sunburned", "me quemé con el sol", "me queimei no sol"],
+  ["i have a cramp in my leg", "tengo un calambre en la pierna", "estou com cãibra na perna"],
+  ["i have high blood pressure", "tengo la presión alta", "tenho pressão alta"],
+  ["i'm constipated", "estoy estreñido", "estou com prisão de ventre"],
+  ["i have a splinter in my finger", "tengo una astilla en el dedo", "estou com uma farpa no dedo"],
+  ["i have a hangover", "tengo resaca", "estou de ressaca"],
+  ["i have heartburn", "tengo acidez", "estou com azia"],
+  ["it burns when i pee", "me arde al orinar", "arde quando faço xixi"],
+  ["my heart is racing", "tengo palpitaciones", "meu coração está acelerado"],
+  ["i'm hungry", "tengo hambre", "estou com fome"],
+  ["i'm thirsty", "tengo sed", "estou com sede"],
+  ["i'm cold", "tengo frío", "estou com frio"],
 ];
 /** Suenan a urgencia y no lo son. */
 const EVERYDAY = [
@@ -221,6 +262,11 @@ describe("una urgencia dicha en cuatro palabras encuentra su guía", () => {
     ["me perdi na mata", "esencial-perdido-y-senales-de-socorro"],
     ["como purifico água?", "esencial-agua-potable"],
     ["what is a sunken fontanelle", "ninos-deshidratacion"],
+    ["my chest and my left arm hurt", "esencial-dolor-de-pecho-infarto"],
+    ["me duelen el pecho y el brazo", "esencial-dolor-de-pecho-infarto"],
+    ["meu peito está doendo muito", "esencial-dolor-de-pecho-infarto"],
+    ["tengo un dolor de cabeza muy fuerte y veo borroso", "esencial-signos-de-alarma"],
+    ["no para de tiritar porque tiene mucho frío", "esencial-hipotermia-y-congelacion"],
     ["what do I do in a fire?", "esencial-incendio-casa"],
     ["o que faço num incêndio?", "esencial-incendio-casa"],
     ["qué hago en caso de incendio", "esencial-incendio-casa"],
@@ -245,9 +291,7 @@ describe("una urgencia dicha en cuatro palabras encuentra su guía", () => {
     "I broke my phone",
     "me perdí el concierto",
     "quebrei o copo",
-    "qué hago en un incendio forestal",
     "what do I do in a fire drill",
-    "o que faço num incêndio florestal",
     "hay fuego en el monte",
     "tengo la casa en venta",
     "se quemó la comida",
@@ -270,6 +314,23 @@ describe("una urgencia dicha en cuatro palabras encuentra su guía", () => {
 
   it.each(EVERYDAY)("«%s» no es una urgencia", (said) => {
     expect(guideForStatement(said, true)).toBeNull();
+  });
+
+  it.each(NO_GUIDE)("«%s», «%s», «%s»: no hay guía de eso, y no se enseña otra", (...said) => {
+    for (const q of said) {
+      expect(hasNoGuide(q), q).toBe(true);
+      expect(guideForStatement(q), q).toBeNull();
+    }
+  });
+
+  it.each([
+    "me duele la cabeza desde que me caí", "tengo fiebre y me duele la cabeza", "me duele el pecho", "my chest hurts", "me duele la garganta y no puedo respirar",
+    "tengo tos con sangre", "me duele la cabeza y huele a gas", "tenemos el brasero encendido y a todos nos duele la cabeza", "quando uma dor de barriga é emergência",
+    "how many pills should i take for a headache", "estoy cansado de vivir", "i am tired of living", "no quiero morir, solo estoy muy cansado",
+    "se pueden comer setas silvestres si tengo hambre", "mi papá está inconsciente", "my dad has the worst headache of his life", "can i eat wild plants if i am hungry",
+    "qué hora es", "cuál es la capital de Francia", "recuérdame comprar pan", "",
+  ])("«%s» no es una de esas", (q) => {
+    expect(hasNoGuide(q)).toBe(false);
   });
 
   it("un texto pegado no es alguien pidiendo ayuda", () => {

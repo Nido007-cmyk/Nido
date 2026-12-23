@@ -64,6 +64,15 @@ describe("answerFromGuide (F6-09)", () => {
     expect(readPackSourceMock).not.toHaveBeenCalled();
   });
 
+  it("un dolor de espalda no enseña la guía que más se le parece, ni se la da al modelo", async () => {
+    const other = chunk("pack:nido-esencial-e5:89", "Salud mental, estrés y crisis — Duelo", "No hay una forma correcta de vivir una pérdida.", 0.95);
+    retrieveMock.mockResolvedValue([other, OTHER]);
+    const out = await answerFromGuide("me duele la espalda", "es");
+    expect(out.answer).toBeNull();
+    expect(out.retrieved).toEqual([OTHER]);
+    expect(readPackSourceMock).not.toHaveBeenCalled();
+  });
+
   it("con guía clara pero sin fuente legible: answer null, sin lanzar", async () => {
     retrieveMock.mockResolvedValue([BEST]);
     readPackSourceMock.mockResolvedValue(null);
