@@ -853,6 +853,11 @@ function healthTermHits(folded: string): number {
   return all.filter((t) => !all.some((o) => o !== t && o.includes(t))).length;
 }
 
+/** ¿Nombra algo de salud, aunque no sea una consulta («reacción alérgica fuerte»)? */
+export function namesHealthTerm(text: string): boolean {
+  return healthTermHits(foldText(text ?? "")) > 0;
+}
+
 /**
  * Tanda de puertas (19-dic, familia F-RPC del barrido
  * §1.10): la pregunta por la sigla TRANSPUESTA con su

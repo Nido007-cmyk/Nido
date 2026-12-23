@@ -302,6 +302,10 @@ export async function executeRoutingPlan(
         const noSourcesFoundNote =
           retrievalAttempted && citations.length === 0 && (await (await import("../rag/essentialsLookup")).noSourcesNote(input.query, input.uiLang ?? "es"));
 
+        // Con fuentes, o con el nombre que la biblioteca no trae, el muestreo más
+        // sobrio: de 40 nombres inventados, el 1.5B se inventó 1 en español (5 con el de charla).
+        const samplingPreset = citations.length > 0 || typeof noSourcesFoundNote === "string" ? ("factual" as const) : ("chat" as const);
+
         // 0.1.102 (turno desfondado): el presupuesto de ensamblado es la
         // ventana CARGADA, no la del catálogo. Con el modelo servido a
         // 1024 por la escalera de RAM y el catálogo diciendo 4096, el
@@ -335,7 +339,7 @@ export async function executeRoutingPlan(
               // RAG-GROUNDING 2026-10-11: con fuentes, muestreo factual
               // (0.3) en vez del 0.7 de charla: menos "creatividad" = menos
               // datos inventados alrededor de la fuente.
-              samplingPreset: citations.length > 0 ? ("factual" as const) : ("chat" as const),
+              samplingPreset,
             })
           : await llamaEngine.generate({
               // La ruta sin plantilla tampoco ensamblaba con presupuesto:
@@ -353,7 +357,7 @@ export async function executeRoutingPlan(
               // RAG-GROUNDING 2026-10-11: con fuentes, muestreo factual
               // (0.3) en vez del 0.7 de charla: menos "creatividad" = menos
               // datos inventados alrededor de la fuente.
-              samplingPreset: citations.length > 0 ? ("factual" as const) : ("chat" as const),
+              samplingPreset,
             });
 
         const genEnd = performance.now();

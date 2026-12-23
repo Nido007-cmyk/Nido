@@ -698,7 +698,8 @@ function isDefinitionalFrame(query: string): boolean {
   if (/^(y |e |and )?(o )?que (es|son|significa|significan|e|sao)\b/.test(s)) return true;
   if (/^(and )?what (is|are)\b/.test(s)) return true;
   if (/^what does\b/.test(s) && /\bmean\b/.test(s)) return true;
-  return false;
+  // «¿Quién fue Marie Curie?» trae su tema. «¿Quién es el autor?», no: ese viene de antes.
+  return /^(?:y |e |and )?(?:quien(?:es)?|who|quem) (?:es|fue|era|son|fueron|is|was|are|were|e|foi|era|sao|foram) (?!(?:el|la|los|las|un|una|su|mi|tu|the|an?|his|her|its|their|my|your|o|os|as|um|uma|seu|sua|meu|minha)\b)\S/.test(s);
 }
 
 /**

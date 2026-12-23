@@ -33,6 +33,7 @@ vi.mock("../inference/LlamaEngine", () => ({
   },
 }));
 vi.mock("../rag/retrieve", () => ({ retrieve: (q: string) => retrieveMock(q) }));
+vi.mock("../rag/essentialsLookup", () => ({ noSourcesNote: async () => true }));
 vi.mock("../models/ModelManager", () => ({
   ModelManager: class {
     async statusOf(asset: any) {

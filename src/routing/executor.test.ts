@@ -151,9 +151,12 @@ describe("executeRoutingPlan", () => {
     const promptArg = generateMock.mock.calls[0][0].prompt as string;
     expect(promptArg).toContain("No relevant sources were found in the offline index");
     expect(promptArg).not.toContain("nada sobre");
+    expect(generateMock.mock.calls[0][0].samplingPreset).toBe("chat");
     // Y si la biblioteca no trae ni el nombre, lo lee al lado de la pregunta.
     await executeRoutingPlan(p, { query: "¿Quién fue Zorbinho?", uiLang: "pt" }, resolveModel);
     expect(generateMock.mock.calls[1][0].prompt as string).toMatch(/Question: ¿Quién fue Zorbinho\?\n\n\(pt: nada sobre «Zorbinho»\)\n\nAnswer:$/);
+    // Con el muestreo sobrio: con el de charla se inventaba más.
+    expect(generateMock.mock.calls[1][0].samplingPreset).toBe("factual");
   });
 
   it("reports retrievalAttempted:false when no retrieve step ran — no dishonest no-result note", async () => {

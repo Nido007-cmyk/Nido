@@ -22,10 +22,10 @@ import { guideTitleOf, parsePackChunkId, type PackSourceDoc } from "./packSource
 import { detectTextLang, splitSentences, type GroundingLang } from "./grounding";
 import type { SentenceProvenance } from "./provenance";
 import { BGE_SMALL_EN_PROFILE, guideMinScore, type EmbeddingProfile } from "./embeddingProfile";
-import { buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
+import { buildLexicalQuery, countExactMatchedTerms, countMatchedTerms, requiredTermMatches } from "./pure";
 import { isEmergencySituation } from "../routing/emergencyGate";
 import { isEncyclopediaChunk } from "./aboutness";
-import { guideOverArticle } from "./guideOverArticle";
+import { guideOverArticle, guideOverSister } from "./guideOverArticle";
 
 /**
  * Packs whose guides are shown word for word (both embedding variants),
@@ -388,10 +388,34 @@ const CHILD_MENTION_WORDS = [
   "lactante", "infant", "newborn", "hijo", "hija", "filho", "filha",
   "son", "daughter", "menino", "menina", "boy", "girl", "nene", "nena", "nenem",
 ];
+/** O lo dice con su edad («my 8 month old», «mi peque de 3 años») o con algo que solo tiene un bebé. */
+const CHILD_AGE_RE = /\b\d{1,2} (?:meses|mes|months?|semanas?|weeks?)\b|\b(?:[1-9]|1[0-4]) (?:anos? de edad|years? old)\b|\bde (?:[1-9]|1[0-4]) anos\b|\b(?:denticion|denticao|teething|fontanela|fontanelle?|mollera|moleira)\b/;
 
 function queryNamesChild(query: string): boolean {
   const words = foldForSense(query).split(/[^a-z0-9]+/).filter(Boolean);
-  return words.some((w) => CHILD_MENTION_WORDS.some((s) => w === s || w === `${s}s` || w === `${s}es`));
+  return words.some((w) => CHILD_MENTION_WORDS.some((s) => w === s || w === `${s}s` || w === `${s}es`)) || CHILD_AGE_RE.test(words.join(" "));
+}
+
+/**
+ * La pregunta es, palabra por palabra, una de las que una guía lleva apuntadas:
+ * es de esa guía, aunque otra se le parezca más. La misma guía la puede llevar en
+ * varios idiomas, y no en el de la persona: guideAnswerRun.ts se la enseña en el
+ * suyo. Si la llevan dos guías, decide el parecido.
+ */
+function pickByOwnQuestion(chunks: RetrievedChunk[], query: string, lang: GroundingLang): RetrievedChunk | null {
+  const terms = buildLexicalQuery(query)?.terms ?? [];
+  if (terms.length < 2) return null;
+  const guideOf = (c: RetrievedChunk) => `${parsePackChunkId(c.chunkId)?.packId ?? ""}|${c.guideKey ?? guideTitleOf(c.title)}`;
+  const own = chunks.filter(
+    (c) =>
+      isEssentialsChunk(c.chunkId) &&
+      (c.keys ?? "").split("\n").some((k) => countExactMatchedTerms(k, terms) === terms.length && (buildLexicalQuery(k)?.terms.length ?? 0) <= terms.length),
+  );
+  if (new Set(own.map(guideOf)).size !== 1) return null;
+  const all = chunks.filter((c) => guideOf(c) === guideOf(own[0]) && !isClosingSection(c) && typeof c.rawScore === "number");
+  const mine = all.filter((c) => detectTextLang(`${c.title}. ${c.body}`) === lang);
+  const parts = mine.length > 0 ? mine : all;
+  return parts.length > 0 ? parts.reduce((a, b) => ((b.rawScore as number) > (a.rawScore as number) ? b : a)) : own[0];
 }
 
 export function pickGuideChunk(
@@ -401,6 +425,8 @@ export function pickGuideChunk(
   opts?: GuidePickOptions,
 ): RetrievedChunk | null {
   const profile = opts?.profile ?? BGE_SMALL_EN_PROFILE;
+  const own = pickByOwnQuestion(chunks, opts?.query ?? "", lang);
+  if (own) return own;
   const scored = chunks.filter(
     (c) =>
       typeof c.rawScore === "number" &&
@@ -450,8 +476,12 @@ export function pickGuideChunk(
   // esta regla, y vetaba a la guía de atragantamiento con su artículo. La
   // regla se juzga sin ella; si un artículo se parece más que la guía, decide
   // guideOverArticle.
+  // Y desde ese día vienen puestas las nueve colecciones de guías: las que no se
+  // enseñan tal cual tampoco vetan a las de primeros auxilios.
+  const isSister = (c: RetrievedChunk) => /^nido-/.test(parsePackChunkId(c.chunkId)?.packId ?? "") && !isLiteralGuideChunk(c.chunkId, route);
   const article = highest(inScope.filter(isEncyclopediaChunk));
-  const rivals = inScope.filter((c) => !isEncyclopediaChunk(c));
+  const sister = highest(inScope.filter(isSister));
+  const rivals = inScope.filter((c) => !isEncyclopediaChunk(c) && !isSister(c));
   const globalBestChunk = highest(rivals);
   const rivalBest = globalBestChunk ? (globalBestChunk.rawScore as number) : Number.NEGATIVE_INFINITY;
   const eligible = inScope.filter((c) => {
@@ -464,6 +494,8 @@ export function pickGuideChunk(
       // capa B, «el mejor» es el mejor de la competencia en curso.)
       if ((c.rawScore as number) < GUIDE_MIN_SCORE) return false;
       if (article && (article.rawScore as number) > (c.rawScore as number) && !guideOverArticle(query, c, article, lang)) return false;
+      // A quien huele a gas no le contesta la del monóxido, que dice que no huele.
+      if (sister && (sister.rawScore as number) > (c.rawScore as number) && (!guideOverSister(query, c, sister) || pickIsSignDenied(inScope, c, query))) return false;
       if (c === globalBestChunk) return true;
       return globalBestChunk !== null && isLiteralGuideChunk(globalBestChunk.chunkId, route) && rivalBest - (c.rawScore as number) <= 0.03;
     }
@@ -483,13 +515,17 @@ export function pickGuideChunk(
     return pickLexicalGuideChunk(chunks, lang, route, opts?.query ?? "");
   }
   const best = eligible.reduce((a, b) => ((b.rawScore as number) > (a.rawScore as number) ? b : a));
-  const close = eligible.filter((c) => (best.rawScore as number) - (c.rawScore as number) <= 0.03);
+  let close = eligible.filter((c) => (best.rawScore as number) - (c.rawScore as number) <= 0.03);
+  // Si nadie nombra a un niño y la guía de adultos también contesta, es la suya:
+  // «¿cuánto ibuprofeno puedo tomar?» abría la dosis por edad de los niños.
+  const adults = close.filter((c) => !isKidsGuideChunk(c.chunkId));
+  if (isKidsGuideChunk(best.chunkId) && adults.length > 0 && !queryNamesChild(query)) close = adults;
   const prefs: GroundingLang[] = lang === "pt" ? ["pt", "es"] : [lang];
   for (const want of prefs) {
     const hit = close.find((c) => detectTextLang(`${c.title}. ${c.body}`) === want);
     if (hit) return hit;
   }
-  return best;
+  return highest(close) ?? best;
 }
 
 const HEAD: Record<GroundingLang, (title: string, pack: string) => string> = {

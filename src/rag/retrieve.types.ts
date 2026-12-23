@@ -50,6 +50,8 @@ export interface RetrievedChunk extends ChunkRecord {
    * silently narrows that path to title+body.
    */
   keys?: string;
+  /** Clave de su guía, la misma en los tres idiomas (guides.key). Solo en los paquetes de NIDO. */
+  guideKey?: string;
   /**
    * Adversaria H-07: este fragmento es un RESTO — fitChunksToBudget lo
    * truncó por frases para que el prompt cupiera en la ventana. Sin la
