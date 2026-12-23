@@ -119,3 +119,4 @@ jobs:
           cd "$RUNNER_TEMP/puente" && python3 pruebas/emulador/puente.py
 # 18:00 tableta en español
 # 18:00 tableta en inglés
+# 18:00 tableta en portugués
