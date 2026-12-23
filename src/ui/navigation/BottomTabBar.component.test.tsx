@@ -11,6 +11,7 @@ import { jest, describe, it, expect, beforeEach } from "@jest/globals";
 import React from "react";
 import { StyleSheet } from "react-native";
 import { render, screen, fireEvent } from "@testing-library/react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
 jest.mock("../theme/ThemeContext", () => ({
   useTheme: () => ({ themeId: "daylight", fontScale: "standard" }),
@@ -48,6 +49,22 @@ describe("BottomTabBar con el kit", () => {
     fireEvent.press(await screen.findByTestId("tab-emergency"));
     fireEvent.press(await screen.findByTestId("tab-chat"));
     expect(onSelect.mock.calls).toEqual([["emergency"]]);
+  });
+});
+
+// Tablet emulada, 2026-12-22: bajo la barra se veía una tira del color de la
+// página, donde Android pinta la raya de los gestos.
+describe("BottomTabBar · llega hasta el borde de abajo", () => {
+  it("pinta la franja de los gestos con su mismo color; sin franja, nada", async () => {
+    const bar = <BottomTabBar active="chat" onSelect={() => {}} />;
+    const { rerender } = await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 24, bottom: 48, left: 0, right: 0 }}>{bar}</SafeAreaInsetsContext.Provider>,
+    );
+    const under = StyleSheet.flatten(screen.getByTestId("tab-bar-under", { includeHiddenElements: true }).props.style);
+    const own = StyleSheet.flatten(screen.getByTestId("tab-bar").props.style);
+    expect(under).toMatchObject({ position: "absolute", top: "100%", height: 48, backgroundColor: own.backgroundColor });
+    await rerender(bar);
+    expect(screen.queryByTestId("tab-bar-under", { includeHiddenElements: true })).toBeNull();
   });
 });
 
