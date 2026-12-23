@@ -76,7 +76,7 @@ const StepList = React.memo(function StepList({ route, destination, lang }: { ro
       {route.steps.map((s, i) => (
         <View key={`${s.at}|${i}`} style={styles.stepRow} accessible>
           <ManeuverIcon kind={s.kind} size={28} color={s.kind === "arrive" ? GOAL_RED : colors.text.heading} />
-          <Text style={[styles.text, styles.stepText]}>{stepText(s, (k, o) => (o ? t(k, o) : t(k)), destination)}</Text>
+          <Text style={[styles.text, styles.stepText]}>{stepText(s, (k, o) => (o ? t(k, o) : t(k)), destination, (m) => formatDistance(m, lang))}</Text>
           <Text style={styles.muted}>{i === 0 ? "" : formatDistance(s.at - route.steps[i - 1].at, lang)}</Text>
         </View>
       ))}
@@ -156,14 +156,18 @@ export function NavigationView({
       // no las produce; esto blinda contra cualquier ruta construida
       // por otro camino.
       if (routed.route.points.length === 0) return near;
-      const ahead = routed.route.points.find((q) => q.at > routed.p.along + 15) ?? routed.route.points[routed.route.points.length - 1];
+      const next = routed.route.points.find((q) => q.at > routed.p.along + 15);
+      // MN-7: pasado el final de la calle, lo que queda va en recto al lugar.
+      if (!next && routed.route.tail) return near;
+      const ahead = next ?? routed.route.points[routed.route.points.length - 1];
       return nearestPlaces([{ kind: target.kind, name: "", lat: ahead.lat, lon: ahead.lon }], fix.latitude, fix.longitude, { limit: 1 })[0];
     }
     return near;
   })();
   const cardinal = near ? t(`mapScreen.cardinal.${cardinalOf(near.bearingDeg)}`) : "";
   const distance = routed ? formatDistance(routed.p.remaining, lang) : near ? formatDistance(near.distanceM, lang) : "";
-  const nextText = routed?.p.next ? stepText(routed.p.next, tt, title) : "";
+  const say = (m: number) => formatDistance(m, lang);
+  const nextText = routed?.p.next ? stepText(routed.p.next, tt, title, say) : "";
   const nextDistance = routed?.p.next ? formatDistance(routed.p.toNext, lang) : "";
   const later = routed?.p.next ? routed.route.steps.find((s) => s.at > (routed.p.next as RouteStep).at) : undefined;
   const minutes = routed ? Math.max(1, Math.round(remainingSeconds(routed.route, routed.p.remaining) / 60)) : 0;
@@ -178,6 +182,8 @@ export function NavigationView({
   const startText =
     from === "chosen" ? t("mapScreen.nav.preview") : from === "outside" ? t("mapScreen.nav.outside") : from === "waiting" ? t("mapScreen.nav.waiting") : null;
   const statusText = (() => {
+    // MN-1: ya en el sitio no hay ruta que buscar: «Ya llegaste» basta.
+    if (done) return null;
     switch (nav?.status) {
       case "computing":
         return t("mapScreen.route.computing");
@@ -234,7 +240,7 @@ export function NavigationView({
               <>
                 <Text style={styles.big}>{t("mapScreen.route.in", { distance: nextDistance })}</Text>
                 <Text style={styles.step}>{nextText}</Text>
-                {later ? <Text style={styles.muted}>{t("mapScreen.route.then", { text: stepText(later, tt, title) })}</Text> : null}
+                {later ? <Text style={styles.muted}>{t("mapScreen.route.then", { text: stepText(later, tt, title, say) })}</Text> : null}
               </>
             ) : (
               <>

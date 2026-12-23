@@ -436,7 +436,7 @@ export function MapScreen({
     // Mirando una ruta de antemano no se da ninguna indicación en voz alta.
     if (!voiceRef.current || !target || start) return;
     const tt = (k: string, o?: Record<string, unknown>) => (o ? t(k, o) : t(k));
-    const text = stepText(step, tt, placeTitle(target, (k) => t(k)));
+    const text = stepText(step, tt, placeTitle(target, (k) => t(k)), (m) => spokenDistance(m, lang, tt));
     const said = distance > 15 ? t("mapScreen.route.voiceIn", { distance: spokenDistance(distance, lang, tt), text }) : text;
     // V-7: los avisos de ruta van con la voz del sistema, como la
     // práctica de RCP: con Kokoro, el reposo de 45 s del motor
@@ -711,6 +711,7 @@ export function MapScreen({
             focusSignal={focus}
             route={routePoints}
             routeDone={walked}
+            routeTail={nav.route?.tail ?? null}
             follow={follow}
             onFollowBreak={breakFollow}
             onTap={from === "gps" ? undefined : pickStart}

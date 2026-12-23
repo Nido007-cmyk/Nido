@@ -14,7 +14,7 @@
  */
 import type * as NidoGeo from "nido-geo";
 import { makeYielder } from "../models/fileHash";
-import { buildNetwork, routeBetween, routeFromNative, type GeoPoint, type RouteOutcome, type StreetGraph, type TravelMode } from "./routing";
+import { buildNetwork, routeBetween, routeFromNative, withTail, type GeoPoint, type RouteOutcome, type StreetGraph, type TravelMode } from "./routing";
 import { searchScored, streetIndex, type ScoredHit } from "./search";
 
 export interface PackRouter {
@@ -33,7 +33,8 @@ export async function openNativeRouter(geo: typeof NidoGeo, pack: string): Promi
       if (r.status === "cancelled") return { status: "superseded" };
       if (r.status !== "ok") return { status: r.status };
       const route = routeFromNative(mode, r.legs, r.points, r.names);
-      return route ? { status: "ready", route } : { status: "no-route" };
+      // MN-7: el motor nativo pega el destino a una calle hasta a 1 km, como el de aquí.
+      return route ? { status: "ready", route: withTail(route, to) } : { status: "no-route" };
     },
     async searchStreets(query, from, limit) {
       const hits = await geo.searchStreetNames(pack, query, from, limit);

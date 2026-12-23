@@ -3124,7 +3124,8 @@
         "u-turn": "Da la vuelta",
         "u-turnNamed": "Da la vuelta hacia {{street}}",
         "arrive": "Llegas al destino",
-        "arriveNamed": "Llegas a {{street}}"
+        "arriveNamed": "Llegas a {{street}}",
+        "offRoad": "Deja la calle: {{street}} está a {{distance}} en línea recta"
       }
     },
     "permission": {

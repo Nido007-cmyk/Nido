@@ -233,6 +233,45 @@ describe("NavigationView con ruta por calles (constructor 4)", () => {
   });
 });
 
+describe("NavigationView · auditoría 2026-12-23 (MN)", () => {
+  const target = { kind: "hospital", name: "Banner", lat: 32.2245, lon: -110.97 };
+
+  it("MN-1: en el punto exacto dice «Ya llegaste» y no «No hay ruta»", async () => {
+    const here = { latitude: target.lat, longitude: target.lon, accuracyM: 5 };
+    await render(
+      <NavigationView target={target} fix={here} heading={north} lang="es" nav={{ status: "no-route", route: null, progress: null }} mode="foot" onMode={() => {}} onStop={() => {}} />
+    );
+    expect(screen.getByText("mapScreen.guide.arrivedShort")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.route.noRoute.foot")).toBeNull();
+  });
+
+  it("MN-7: la calle acaba lejos del destino: el paso lo dice con lo que falta en recto, y no «Llegas a…»", async () => {
+    // La calle acaba a 300 m del destino: el resto, en recto (withTail).
+    const route = {
+      mode: "foot" as const,
+      legs: [],
+      points: [
+        { lat: 32.2217, lon: -110.9742, at: 0 },
+        { lat: 32.2217, lon: -110.97, at: 395 },
+      ],
+      meters: 395 + 311,
+      seconds: 293 + 230,
+      steps: [
+        { kind: "depart" as const, street: "Calle 0", at: 0, lat: 32.2217, lon: -110.9742 },
+        { kind: "straight" as const, street: "", at: 395, lat: 32.2217, lon: -110.97, offRoadM: 311 },
+        { kind: "arrive" as const, street: "", at: 706, lat: target.lat, lon: target.lon },
+      ],
+      tail: { lat: target.lat, lon: target.lon, meters: 311, seconds: 230 },
+    };
+    const nav = { status: "ready" as const, route, progress: { along: 380, offM: 0, remaining: 326, next: route.steps[1], toNext: 15 } };
+    await render(<NavigationView target={target} fix={fix} heading={north} lang="es" nav={nav} mode="foot" onMode={() => {}} onStop={() => {}} />);
+    expect(screen.getByText('mapScreen.route.step.offRoad:{"street":"Banner","distance":"310 m"}')).toBeTruthy();
+    expect(screen.queryByText(/^mapScreen\.route\.step\.arriveNamed/)).toBeNull();
+    // Lo que falta cuenta el trozo en recto.
+    expect(screen.getByText('mapScreen.route.summary:{"minutes":4,"distance":"325 m"}')).toBeTruthy();
+  });
+});
+
 describe("textos de pasos", () => {
   const { stepText, spokenDistance } = require("./PlacesPanel");
   const t = (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k);
@@ -240,6 +279,10 @@ describe("textos de pasos", () => {
     expect(stepText({ kind: "right", street: "Speedway", at: 0, lat: 0, lon: 0 }, t, "X")).toBe('mapScreen.route.step.rightNamed:{"street":"Speedway"}');
     expect(stepText({ kind: "right", street: "", at: 0, lat: 0, lon: 0 }, t, "X")).toBe("mapScreen.route.step.right");
     expect(stepText({ kind: "arrive", street: "", at: 0, lat: 0, lon: 0 }, t, "Banner")).toBe('mapScreen.route.step.arriveNamed:{"street":"Banner"}');
+    // MN-7: dejar la calle dice el destino y lo que falta en recto, con la medida que se le pase.
+    expect(stepText({ kind: "straight", street: "", at: 0, lat: 0, lon: 0, offRoadM: 190 }, t, "Banner", (m: number) => `${m} metros`)).toBe(
+      'mapScreen.route.step.offRoad:{"street":"Banner","distance":"190 metros"}'
+    );
   });
   it("distancias para la voz", () => {
     expect(spokenDistance(37, "es", t)).toBe('mapScreen.route.meters:{"n":35}');

@@ -3124,7 +3124,8 @@
         "u-turn": "Make a U-turn",
         "u-turnNamed": "Make a U-turn onto {{street}}",
         "arrive": "You arrive at the destination",
-        "arriveNamed": "You arrive at {{street}}"
+        "arriveNamed": "You arrive at {{street}}",
+        "offRoad": "Leave the street: {{street}} is {{distance}} away in a straight line"
       }
     },
     "permission": {

@@ -50,6 +50,9 @@ import { GOAL_RED, MapPin, pinWidth } from "./MapPin";
  * recolocaba las 20 o 40 imágenes y todos los trozos de la ruta.
  */
 
+/** MN-7: los puntos del trozo final en línea recta: tamaño y separación, en puntos de pantalla. */
+const TAIL_DOT = 7;
+const TAIL_GAP = 14;
 const DISPLAY_TILE = 256;
 const DOUBLE_TAP_MS = 300;
 /** Teselas que se piden fuera de la vista, en puntos: al arrastrar ya están. */
@@ -101,6 +104,12 @@ export interface TileMapViewProps {
   route?: ReadonlyArray<GeoPoint> | null;
   /** El tramo ya andado, en gris, por encima de `route`. */
   routeDone?: ReadonlyArray<GeoPoint> | null;
+  /**
+   * MN-7: el destino, cuando la ruta acaba en una calle lejos de él. Ese
+   * resto no es calle: se dibuja en línea recta y de puntos, para que no se
+   * confunda con la ruta.
+   */
+  routeTail?: GeoPoint | null;
   onTap?: (at: MapTap) => void;
   /**
    * Mantener pulsado un punto del mapa (medio segundo sin mover): «llévame
@@ -390,6 +399,7 @@ function TileMapViewBase({
   focusSignal = 0,
   route = null,
   routeDone = null,
+  routeTail = null,
   onTap,
   onLongPress,
   follow = null,
@@ -768,6 +778,28 @@ function TileMapViewBase({
       );
     }
   }
+  // MN-7: del final de la calle al destino, de puntos: es línea recta, no calle.
+  let tail: React.ReactNode = null;
+  if (hasRoute && routeTail && route && size.width > 0) {
+    const a = onStage(route[route.length - 1]);
+    const b = onStage(routeTail);
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len > 8 && len < 40000) {
+      const dots: React.ReactNode[] = [];
+      const n = Math.min(400, Math.floor(len / TAIL_GAP));
+      for (let i = 1; i < n; i++) {
+        const k = i / n;
+        dots.push(
+          <View key={`t${i}`} style={[styles.tailDot, { left: a.x + (b.x - a.x) * k - TAIL_DOT / 2, top: a.y + (b.y - a.y) * k - TAIL_DOT / 2 }]} />
+        );
+      }
+      tail = (
+        <View pointerEvents="none" testID="route-tail" style={StyleSheet.absoluteFill}>
+          {dots}
+        </View>
+      );
+    }
+  }
   const startAt = start && size.width > 0 ? onStage(start) : null;
   const pinAt = size.width > 0 ? (target ?? marked) : null;
 
@@ -820,6 +852,7 @@ function TileMapViewBase({
           ) : null}
         </View>
         {straight}
+        {tail}
         {startAt ? <View testID="route-start" style={[styles.start, { left: startAt.x - START / 2, top: startAt.y - START / 2 }]} /> : null}
         {pinAt ? <Pin testID={target ? "goal-pin" : "marked-pin"} {...onStage(pinAt)} turnedDeg={rotateDeg ?? 0} /> : null}
         {dot}
@@ -877,6 +910,15 @@ const styles = StyleSheet.create({
   },
   routeCasing: { position: "absolute", height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.9)" },
   routeLine: { position: "absolute", height: 3, borderRadius: 1.5, backgroundColor: GOAL_RED },
+  tailDot: {
+    position: "absolute",
+    width: TAIL_DOT,
+    height: TAIL_DOT,
+    borderRadius: TAIL_DOT / 2,
+    backgroundColor: GOAL_RED,
+    borderWidth: 1.5,
+    borderColor: "#FFFFFF",
+  },
   start: {
     position: "absolute",
     width: START,
