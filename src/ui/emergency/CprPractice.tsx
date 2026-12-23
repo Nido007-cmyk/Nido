@@ -65,6 +65,7 @@ import { fontFamilies } from "../theme/typography";
 import { kitColors } from "../kit/colors";
 import { emergencyRed, emergencyRedText, ON_EMERGENCY_RED } from "../theme/emergencyRed";
 import { useReadingGutter } from "../useReadingGutter";
+import { dayInWords } from "../../rag/factSources";
 import { scaledFont } from "../theme/scaledFont";
 import { withPermissionRequest } from "../../p2p/permissionGuard";
 
@@ -86,7 +87,8 @@ export function CprPractice({ visible, onClose }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t, i18n } = useTranslation();
-  const guide = CPR_GUIDE[cprLangOf(i18n.resolvedLanguage ?? i18n.language)];
+  const lang = cprLangOf(i18n.resolvedLanguage ?? i18n.language);
+  const guide = CPR_GUIDE[lang];
 
   const [mode, setMode] = useState<CprMode>("continuous");
   const [running, setRunning] = useState(false);
@@ -442,7 +444,7 @@ export function CprPractice({ visible, onClose }: Props) {
           {showStop ? guide.stop.map((l) => <Text key={l} style={styles.line}>{`• ${l}`}</Text>) : null}
 
           <Text style={styles.source}>
-            {t("cpr.source", { title: guide.title, sources: guide.sources, verified: guide.verified })}
+            {t("cpr.source", { title: guide.title, sources: guide.sources, verified: dayInWords(guide.verified, lang) })}
           </Text>
           <Text style={styles.note}>{t("cpr.notForBabies")}</Text>
         </ScrollView>

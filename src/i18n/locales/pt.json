@@ -1473,7 +1473,7 @@
   },
   "backup": {
     "dekTitle": "Backup criado",
-    "dekSavedIn": "Salvo em:",
+    "dekSavedIn": "{{file}}\nEle está dentro do NIDO: se você apagar o app, ele vai junto. Tire-o do telefone com «{{save}}» ou «{{share}}».",
     "dekCopyPrompt": "SUA CHAVE (copie e guarde separada do backup):",
     "dekWarning": "Sem esta chave o backup é inútil.",
     "copyKey": "Copiar chave",
@@ -1550,7 +1550,7 @@
     "createNow": "Criar backup agora",
     "showKey": "Ver minha chave de criptografia",
     "rotateKey": "Trocar chave de criptografia",
-    "saveToDownloads": "Salvar em Downloads",
+    "saveToDownloads": "Salvar em uma pasta",
     "close": "Fechar",
     "lastBackup": "Último backup: {{path}}",
     "warning": "Importante: guarde o arquivo de backup e sua chave em lugares diferentes. Se perder a chave, ninguém (nem NIDO) pode recuperar seus dados.",

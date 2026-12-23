@@ -15,25 +15,22 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { Alert } from "./kit/alert";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
-import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
 import { calmSpacing } from "./theme/calm";
 import { spacing, radii } from "./theme/spacing";
 import { EmptyState } from "./components/calm/EmptyState";
 import { PackShareCard } from "./components/calm/PackShareCard";
-import { NidoIcon } from "./components/icons/NidoIcon";
+import { Button } from "./kit/Button";
 import {
   packShareService,
   type PackTransferInfo,
   type PackShareEvent,
 } from "../p2p/packShareService";
-import { knowledgePacks } from "../rag/packs";
-import { installedFileShares } from "../p2p/packShareApp";
-import { fileShareable } from "../p2p/packShareFiles";
+import { packsToShare } from "../p2p/packShareApp";
 import { displayLang, formatBytes } from "../utils/safeFormat";
 import { useTransferAwake } from "./useTransferAwake";
 import type { CatalogModel } from "../models/manifest";
@@ -57,14 +54,14 @@ interface Props {
 
 export function PacksTab({ peers, getPeerName }: Props) {
   const { colors, typography: typo } = useTheme();
-  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { t, i18n } = useTranslation();
   const lang = displayLang(i18n.language);
   const [transfers, setTransfers] = useState<PackTransferInfo[]>(() =>
     packShareService.listTransfers()
   );
-  const [packs, setPacks] = useState<CatalogModel[]>([]);
+  /** null: aún mirando qué hay en este teléfono. */
+  const [packs, setPacks] = useState<CatalogModel[] | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
   /**
    * T-13 (M-23): remitentes con una oferta retenida por la huella sin
@@ -79,10 +76,7 @@ export function PacksTab({ peers, getPeerName }: Props) {
 
   const loadPacks = useCallback(async () => {
     try {
-      // Los mapas y los paquetes grandes solo salen si están en este teléfono.
-      const list = await knowledgePacks();
-      const files = await installedFileShares().catch(() => []); // silencio-justificado: sin esa lista quedan los paquetes de siempre
-      setPacks([...files, ...list.filter((p) => !fileShareable(list, p.id))]);
+      setPacks(await packsToShare());
     } catch {
       setPacks([]);
     }
@@ -226,10 +220,10 @@ export function PacksTab({ peers, getPeerName }: Props) {
         );
       })}
       <Text style={[typo.ui.title, styles.sectionTitle]}>{t("packshare.availablePacks")}</Text>
-      {packs.length === 0 ? (
+      {packs?.length === 0 ? (
         <Text style={[typo.ui.body, styles.emptyText]}>{t("packshare.noPacks")}</Text>
       ) : (
-        packs.map((pack) => (
+        packs?.map((pack) => (
           <View key={pack.id} style={styles.packRow}>
             <View style={styles.packInfo}>
               <Text style={[typo.ui.body, styles.packName]}>
@@ -240,15 +234,15 @@ export function PacksTab({ peers, getPeerName }: Props) {
               </Text>
               <Text style={[typo.ui.caption, styles.packMeta]}>{formatBytes(pack.sizeBytes, lang)}</Text>
             </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("packshare.share")}
-              style={styles.shareButton}
+            <Button
+              variant="secondary"
+              icon="external"
+              label={t("packshare.share")}
+              accessibilityHint={catalogName(t, pack)}
               onPress={() => handleSharePack(pack.id)}
-              disabled={processingId === pack.id}
+              loading={processingId === pack.id}
               testID={`packshare-share-${pack.id}`}
-            >
-              <NidoIcon name="external" size={16} color={kc.buttonPrimaryText} />
-              <Text style={[typo.ui.body, styles.shareText]}>{t("packshare.share")}</Text>
-            </TouchableOpacity>
+            />
           </View>
         ))
       )}
@@ -286,7 +280,7 @@ export function PacksTab({ peers, getPeerName }: Props) {
         </>
       )}
 
-      {transfers.length === 0 && packs.length === 0 && (
+      {transfers.length === 0 && packs?.length === 0 && (
         <EmptyState
           title={t("packshare.emptyTitle")}
           description={t("packshare.emptyMessage")}
@@ -298,7 +292,6 @@ export function PacksTab({ peers, getPeerName }: Props) {
 }
 
 function getStyles(colors: Colors) {
-  const k = kitColors(colors.id);
   return StyleSheet.create({
     container: {
       flex: 1,
@@ -335,19 +328,6 @@ function getStyles(colors: Colors) {
     packMeta: {
       color: colors.text.secondary,
       marginTop: 2,
-    },
-    shareButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: k.buttonPrimaryBg,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderRadius: radii.md,
-      gap: spacing.xs,
-    },
-    shareText: {
-      color: k.buttonPrimaryText,
-      fontWeight: "600",
     },
   });
 }

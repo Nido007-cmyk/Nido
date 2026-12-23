@@ -20,6 +20,7 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { loadAllPackFacts } from "../rag/packs";
+import { dayInWords } from "../rag/factSources";
 import { countryLabel, crisisCard, emergencyCard, emergencyRegions, outdatedPackNote, type FactLang, type PackFact, type PackRegion } from "../rag/packFacts";
 import { getEmergencyRegion, setEmergencyRegion } from "../models/settings";
 import { QUICK_GUIDES } from "./emergency/quickGuides";
@@ -301,7 +302,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
 
         {source && (
           <Text style={styles.source}>
-            {t("emergency.checked", { date: source.checked, source: source.title })}
+            {t("emergency.checked", { date: dayInWords(source.checked, lang), source: source.title })}
           </Text>
         )}
 
@@ -331,7 +332,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
               </Pressable>
             ))}
             {crisis.sources[0] && (
-              <Text style={styles.source}>{t("emergency.checked", { date: crisis.sources[0].checked, source: crisis.sources[0].title })}</Text>
+              <Text style={styles.source}>{t("emergency.checked", { date: dayInWords(crisis.sources[0].checked, lang), source: crisis.sources[0].title })}</Text>
             )}
           </View>
         )}

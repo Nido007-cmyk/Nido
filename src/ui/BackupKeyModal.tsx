@@ -36,6 +36,7 @@ import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
 import { makeSurfaces } from "./theme/surfaces";
 import { copySecret } from "../utils/secretClipboard";
+import { fileNameOf } from "../utils/fileName";
 import { useSecureScreen } from "./useSecureScreen";
 import { scaledFont } from "./theme/scaledFont";
 
@@ -128,7 +129,9 @@ export function BackupKeyModal({ dek, dest, onClose }: BackupKeyModalProps) {
           {dest ? t("backup.dekTitle") : t("backup.keyTitle")}
         </Text>
         <Text style={[styles.modalText, { color: colors.text.primary }]}>
-          {dest ? `${t("backup.dekSavedIn")}\n${dest}\n\n` : ""}
+          {dest
+            ? `${t("backup.dekSavedIn", { file: fileNameOf(dest), save: t("backup.saveToDownloads"), share: t("backup.shareButton") })}\n\n`
+            : ""}
           {t("backup.dekCopyPrompt")}
           {"\n\n"}
         </Text>

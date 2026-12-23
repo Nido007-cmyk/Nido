@@ -18,6 +18,11 @@
  *  - Borrar todos los datos lo vuelve a apagar.
  *  - Si algo falla (sin módulo nativo, sin actividad), la ventana se
  *    queda como estaba al arrancar: protegida.
+ *  - Cambiar el tamaño de la letra o el idioma del teléfono hace que
+ *    Android cree la ventana de nuevo con NIDO abierto, y la nueva nace
+ *    protegida. Aquí se recordaba «ya está abierta» y no se volvía a
+ *    pedir: las capturas permitidas salían en negro hasta reabrir NIDO.
+ *    `recheck()` no se fía de lo aplicado antes y lo pide otra vez.
  */
 
 export type SecureWindowBackend = (secure: boolean) => Promise<boolean | null>;
@@ -30,6 +35,8 @@ export function windowShouldBeSecure(allowed: boolean, holds: number): boolean {
 export interface ScreenCaptureController {
   /** Aplica la preferencia guardada (al arrancar). */
   setAllowed(allowed: boolean): Promise<void>;
+  /** La ventana puede ser otra: vuelve a pedir el estado que toca, sin fiarse de lo aplicado antes. */
+  recheck(): Promise<void>;
   /** Una pantalla con secretos a la vista: protege hasta que se suelte. */
   hold(): () => void;
   /** Estado aplicado a la ventana (true = protegida). */
@@ -43,16 +50,19 @@ export function createScreenCaptureController(backend: SecureWindowBackend): Scr
   let holds = 0;
   // La ventana nace protegida (FLAG_SECURE en onCreate).
   let applied = true;
+  // ¿Se sabe de verdad cómo está la ventana? Si no, se pide aunque parezca que ya está.
+  let known = true;
   // Los cambios se aplican en orden: el último pedido es el que queda.
   let chain: Promise<void> = Promise.resolve();
 
   const sync = (): Promise<void> => {
     chain = chain.then(async () => {
       const want = windowShouldBeSecure(allowed, holds);
-      if (want === applied) return;
+      if (known && want === applied) return;
       const got = await backend(want).catch(() => null);
-      // Sin confirmación del nativo, no se sabe: se asume protegida para
-      // volver a intentarlo la próxima vez que haga falta quitarla.
+      // Sin confirmación del nativo, no se sabe: se asume protegida y se
+      // vuelve a pedir la próxima vez, para quitarla o para ponerla.
+      known = got !== null;
       applied = got === null ? true : got;
     });
     return chain;
@@ -61,6 +71,12 @@ export function createScreenCaptureController(backend: SecureWindowBackend): Scr
   return {
     setAllowed(next) {
       allowed = next;
+      return sync();
+    },
+    recheck() {
+      chain = chain.then(() => {
+        known = false;
+      });
       return sync();
     },
     hold() {
@@ -80,6 +96,7 @@ export function createScreenCaptureController(backend: SecureWindowBackend): Scr
 }
 
 let shared: ScreenCaptureController | null = null;
+const RETRY_MS = 1500;
 
 /** El controlador de la app, sobre el módulo nativo NidoSecureDialog. */
 export function screenCapture(): ScreenCaptureController {
@@ -92,11 +109,19 @@ export function screenCapture(): ScreenCaptureController {
   return shared;
 }
 
-/** Al arrancar: lee la preferencia y la aplica. Nunca lanza. */
+/** Al montarse la app (al arrancar, o si Android crea la pantalla de nuevo): lee la preferencia y la aplica. Nunca lanza. */
 export async function initScreenCapture(): Promise<void> {
   try {
     const { getScreenCaptureAllowed } = await import("../models/settings");
-    await screenCapture().setAllowed(await getScreenCaptureAllowed());
+    const allowed = await getScreenCaptureAllowed();
+    const c = screenCapture();
+    await c.setAllowed(allowed);
+    await c.recheck();
+    if (!allowed || !c.applied()) return;
+    // Permitidas y la ventana sigue protegida: hay un secreto a la vista, o
+    // Android aún no tenía lista la pantalla nueva. Un segundo intento.
+    await new Promise((done) => setTimeout(done, RETRY_MS));
+    await c.recheck();
   } catch {
     // Fallo leyendo la preferencia: la ventana sigue protegida.
   }

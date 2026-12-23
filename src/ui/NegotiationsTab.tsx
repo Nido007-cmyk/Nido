@@ -336,7 +336,7 @@ export function NegotiationsTab() {
 
   if (activeSessions.length === 0 && acceptedSessions.length === 0 && !showPropose) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, styles.emptyBox]}>
         <EmptyState
           title={t("negotiations.emptyTitle")}
           description={t("negotiations.emptyDescription")}
@@ -583,6 +583,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       flex: 1,
       backgroundColor: colors.bg.black,
     },
+    emptyBox: { paddingHorizontal: calmSpacing.comfortable },
     list: {
       padding: calmSpacing.comfortable,
       gap: calmSpacing.comfortable,

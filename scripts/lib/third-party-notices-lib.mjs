@@ -223,8 +223,8 @@ export function renderMarkdown(notices) {
   lines.push("");
   lines.push(
     "AI models are not part of the app: they are downloaded separately and keep their own licenses. " +
-      "Two of NIDO's own knowledge packs ship inside the APK since 0.1.95 (NIDO Essentials and NIDO Local, " +
-      "CC BY 4.0); the other packs are downloaded separately. All of them keep their own licenses " +
+      "NIDO's nine guide collections (CC BY 4.0) and its encyclopedia, with text from Wikipedia (CC BY-SA 4.0), " +
+      "ship inside the APK since 0.1.157; the other packs and the maps are downloaded separately. All of them keep their own licenses " +
       "(see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). " +
       "Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher, ONNX Runtime and their dependencies) " +
       "do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as " +
