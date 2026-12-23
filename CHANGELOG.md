@@ -55,6 +55,9 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   button that calls. Right below: what is happening, with the six guides at
   one tap, and one line to describe it. On most phones all of that fits
   without scrolling.
+- **A guide opens at its first step.** From the Emergency tab, tapping
+  "Choking" left you at the end of the guide, with the first steps above,
+  out of sight. Now you read it from the top. The chat already did.
 - "Go to the Library", when your country's numbers are missing, now goes to
   the downloads. It opened the guide reader, where nothing is downloaded.
 
