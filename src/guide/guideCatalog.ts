@@ -136,7 +136,7 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
 ];
 
 /** Onboarding screen 2 examples, in order. */
-export const ONBOARDING_ROUTES: GuideRoute[] = ["smallTalk", "calc", "reminderCreate"];
+export const ONBOARDING_ROUTES: GuideRoute[] = ["knowledge", "calc", "reminderCreate"];
 
 export function allLessonIds(): string[] {
   return GUIDE_MODULES.flatMap((m) => m.lessons.map((l) => `${m.id}.${l.id}`));

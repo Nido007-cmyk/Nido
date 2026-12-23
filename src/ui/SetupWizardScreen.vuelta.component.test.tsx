@@ -120,6 +120,14 @@ describe("SetupWizardScreen · volver a la app", () => {
     expect(screen.getByText(w.step1.title)).toBeTruthy();
   });
 
+  it("el modelo y el conocimiento son dos grupos, cada uno con su título", async () => {
+    await render(<SetupWizardScreen onReady={() => {}} />);
+    await settle();
+    await fireEvent.press(screen.getByText(w.step1.continue));
+    expect(screen.getByText(w.step2.modelTitle)).toBeTruthy();
+    expect(screen.getByText(w.step2.knowledgeTitle)).toBeTruthy();
+  });
+
   it("los modelos se llaman por su nombre, sin la variante ni la cuantización", () => {
     expect(plainModelName("Qwen2.5-1.5B-Instruct (Q4_K_M)")).toBe("Qwen2.5 1.5B");
     expect(plainModelName("Qwen3-0.6B (Q4_K_M)")).toBe("Qwen3 0.6B");

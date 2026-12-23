@@ -307,7 +307,7 @@ export function UsageStatsContent() {
             />
           </View>
           <View style={styles.gaugeScaleRow}>
-            <Text style={styles.gaugeScaleText}>0 GB</Text>
+            <Text style={styles.gaugeScaleText}>0</Text>
             <Text style={styles.gaugeScaleText}>{formatGB(ramScale / 2, lang)}</Text>
             <Text style={styles.gaugeScaleText}>{formatGB(ramScale, lang)}</Text>
           </View>

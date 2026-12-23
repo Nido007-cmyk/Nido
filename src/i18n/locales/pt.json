@@ -193,7 +193,7 @@
     "recovery": {
       "wizardTitle": "Assistente de configuração",
       "wizardDesc": "Execute a configuração novamente para verificar seu dispositivo ou trocar de modelo.",
-      "wizardButton": "Reabrir o assistente →",
+      "wizardButton": "Reabrir o assistente",
       "dangerBadge": "Zona de perigo",
       "dangerDesc": "Exclui permanentemente todos os modelos baixados, sua base de conhecimento e suas conversas deste dispositivo.",
       "dangerButton": "Excluir todos os dados e redefinir"
@@ -258,6 +258,8 @@
       "modelTitle": "Escolha seu modelo",
       "modelSubtitle": "O modelo inicial é escolhido conforme a RAM do seu telefone. Você pode mudar depois em Ajustes.",
       "modelRecommendedForDevice": "Recomendado para este dispositivo",
+      "knowledgeTitle": "Escolha o conhecimento",
+      "knowledgeSubtitle": "Guias e artigos para responder sem internet.",
       "modelRam": "precisa de cerca de {{ram}} de RAM",
       "tierName": {
         "standard": "O que já vem",
@@ -270,7 +272,7 @@
       "downloading": "Baixando… {{done}} de {{total}}",
       "timeLeft": "Cerca de {{time}} restantes",
       "timeUnknown": "Calculando quanto falta…",
-      "keepOpen": "Você pode deixar o app aberto; ele continuará.",
+      "keepOpen": "Você pode trocar de app: a transferência continua.",
       "assetCounter": "Arquivo {{current}} de {{total}}",
       "errorTitle": "A transferência foi interrompida.",
       "errorText": "Verifique sua conexão e tente novamente. Nada foi instalado ainda.",
@@ -520,7 +522,7 @@
     "proposalLabel": "Proposta:",
     "deleteButton": "Apagar",
     "deleteTitle": "Apagar esta negociação?",
-    "deleteBody": "Ela é apagada só deste tablet. A outra pessoa não é avisada; para avisá-la, use Recusar antes de apagar.",
+    "deleteBody": "Ela é apagada só deste telefone. A outra pessoa não é avisada; para avisá-la, use Recusar antes de apagar.",
     "deleteConfirm": "Apagar",
     "deleteBusy": "Uma resposta está sendo enviada. Aguarde um momento e tente de novo.",
     "notLinked": "Primeiro conecte-se com este contato no NIDO a NIDO."
@@ -1072,16 +1074,16 @@
     "revocationRecoveryFailed": "Não foi possível redefinir a lista. Tente novamente.",
     "connecting": "Conectando…",
     "noNearbyForPaired": "Nenhum dispositivo próximo encontrado. Verifique se o Bluetooth está ligado e se o outro NIDO está por perto.",
-    "pairedNotFound": "Não foi possível conectar a {{name}}. Verifique se o outro tablet está com o NIDO aberto em Mensagens NIDO e com a tela ligada, e tente de novo.",
-    "waitingForPeer": "Aguardando {{name}} conectar… Se não chamar em alguns segundos, este tablet chama.",
+    "pairedNotFound": "Não foi possível conectar a {{name}}. Verifique se o outro telefone está com o NIDO aberto em Mensagens NIDO e com a tela ligada, e tente de novo.",
+    "waitingForPeer": "Aguardando {{name}} conectar… Se não chamar em alguns segundos, este telefone chama.",
     "troubleshootTitle": "Problemas para conectar?",
-    "troubleshootBody": "Se não conectar, tente nesta ordem:\n\n1. Abra o NIDO nesta tela nos dois tablets e toque em Conectar em qualquer um.\n2. Ligue o Bluetooth nos dois. Se o Bluetooth falhar, coloque os dois na mesma rede Wi-Fi (não precisa de internet): o NIDO usa o Wi-Fi local como reserva.\n3. Reinicie os dois tablets.\n4. Em Configurações do Android → Bluetooth, emparelhe os tablets entre si.\n5. Se desconectar em segundo plano: Configurações → Apps → NIDO → Bateria → Sem restrições.",
+    "troubleshootBody": "Se não conectar, tente nesta ordem:\n\n1. Abra o NIDO nesta tela nos dois telefones e toque em Conectar em qualquer um.\n2. Ligue o Bluetooth nos dois. Se o Bluetooth falhar, coloque os dois na mesma rede Wi-Fi (não precisa de internet): o NIDO usa o Wi-Fi local como reserva.\n3. Reinicie os dois telefones.\n4. Em Configurações do Android → Bluetooth, emparelhe os telefones entre si.\n5. Se desconectar em segundo plano: Configurações → Apps → NIDO → Bateria → Sem restrições.",
     "deleteContactTitle": "Excluir “{{name}}”?",
     "deleteContactConfirm": "Isso remove o contato e toda a conversa com ele deste dispositivo. Para falar de novo será preciso emparelhar escaneando o código QR. Não pode ser desfeito.",
     "deleteContactLabel": "Excluir o contato {{name}}",
     "contactDeleted": "“{{name}}” foi excluído.",
     "deleteContactFailed": "Não foi possível excluir o contato.",
-    "dialingInstead": "{{name}} não chamou: conectando a partir deste tablet…",
+    "dialingInstead": "{{name}} não chamou: conectando a partir deste telefone…",
     "pairKeyChanged": "A chave de segurança de «{{name}}» mudou. Se você não esperava isso, NÃO continue: alguém pode estar se passando pelo seu contato. Se você sabe que ele reinstalou o NIDO, apague-o dos contatos e emparelhe de novo comparando a impressão digital pessoalmente. Nada foi salvo.",
     "batteryHintTitle": "Para as mensagens chegarem com o NIDO fechado",
     "batteryHintBody": "O Android coloca o NIDO em repouso depois de um tempo para economizar bateria, e a conexão com seus contatos cai até você abri-lo de novo. Permita que o NIDO funcione em segundo plano (gasta muito pouca bateria).",
@@ -1222,8 +1224,12 @@
   },
   "themeSelector": {
     "paletteTitle": "Tema de cor",
-    "paletteSubtitle": "Como o sistema segue o telefone; Daylight para o dia e Night Garden para pouca luz.",
+    "paletteSubtitle": "Como o sistema segue o telefone. Luz do dia é o tema claro e Jardim noturno, o escuro.",
     "systemName": "Como o sistema",
+    "themeName": {
+      "daylight": "Luz do dia",
+      "nightgarden": "Jardim noturno"
+    },
     "textTitle": "Tamanho do texto",
     "textSubtitle": "Deixe o texto menor ou maior em todo o app.",
     "previewTitle": "Prévia",
@@ -1853,14 +1859,14 @@
   },
   "vault": {
     "offerTitle": "Proteja seus dados com sua digital ou PIN",
-    "offerBody": "Ative a proteção por hardware: a chave dos seus dados fica no chip de segurança do tablet e só abre com seu PIN, padrão ou digital. É a proteção mais forte do NIDO.",
+    "offerBody": "Ative a proteção por hardware: a chave dos seus dados fica no chip de segurança do telefone e só abre com seu PIN, padrão ou digital. É a proteção mais forte do NIDO.",
     "offerActivate": "Ativar",
     "offerLater": "Agora não",
     "offerNever": "Não perguntar de novo",
     "offerConfirmHint": "Antes de confirmar: se um dia você remover o bloqueio de tela, o NIDO não poderá abrir seus dados sem um backup e sua chave. Por isso é preciso um backup dos últimos 30 dias, guardado numa pasta fora do app e com a chave guardada, antes de ativá-la (Sobre → Abrir backup).",
     "offerConfirm": "Confirmar e ativar",
     "title": "Proteção por hardware",
-    "body": "Protege os dados do NIDO com o chip de segurança do tablet: só abrem com seu PIN, padrão ou digital. Se alguém levar o tablet desligado ou reiniciado, não consegue ler seus dados do NIDO mesmo extraindo-os.",
+    "body": "Protege os dados do NIDO com o chip de segurança do telefone: só abrem com seu PIN, padrão ou digital. Se alguém levar o telefone desligado ou reiniciado, não consegue ler seus dados do NIDO mesmo extraindo-os.",
     "statusActive": "Ativa · chave em {{level}}",
     "statusInactive": "Desativada",
     "activate": "Ativar proteção",
@@ -1869,13 +1875,13 @@
     "promptTitle": "Proteger seus dados do NIDO",
     "promptSubtitle": "Confirme com seu PIN ou digital",
     "confirmTitle": "Ativar a proteção por hardware?",
-    "confirmBody": "Seus dados do NIDO só abrirão com o PIN, padrão ou digital deste tablet.\n\nImportante: se um dia você REMOVER o bloqueio de tela do tablet, o Android apaga esta chave e o NIDO não conseguirá abrir seus dados; só será possível recuperá-los com um backup e sua chave.\n\nPor isso é preciso um backup dos últimos 30 dias, com a chave guardada (Sobre → Abrir backup).",
+    "confirmBody": "Seus dados do NIDO só abrirão com o PIN, padrão ou digital deste telefone.\n\nImportante: se um dia você REMOVER o bloqueio de tela do telefone, o Android apaga esta chave e o NIDO não conseguirá abrir seus dados; só será possível recuperá-los com um backup e sua chave.\n\nPor isso é preciso um backup dos últimos 30 dias, com a chave guardada (Sobre → Abrir backup).",
     "confirmActivate": "Ativar",
     "activated": "Proteção ativada.",
     "deactivateTitle": "Desativar a proteção por hardware?",
     "deactivateBody": "A chave dos seus dados voltará a ser guardada sem exigir seu PIN ou digital.",
     "deactivated": "Proteção desativada.",
-    "errNoLock": "Defina um PIN, padrão ou senha no tablet para ativar a proteção por hardware.",
+    "errNoLock": "Defina um PIN, padrão ou senha no telefone para ativar a proteção por hardware.",
     "errNeedBackup": "Primeiro crie um backup e guarde-o numa pasta (Sobre → Abrir backup), e guarde a chave num lugar seguro. Sem um backup guardado fora do app nos últimos 30 dias, a proteção por hardware não é ativada: se um dia você removesse o bloqueio de tela, perderia seus dados.",
     "errUnavailable": "A proteção por hardware não está disponível nesta versão do NIDO.",
     "errStatus": "Não foi possível verificar a proteção por hardware neste dispositivo: {{reason}}",
@@ -1889,7 +1895,7 @@
     "rewrapProtect": "Confirme para proteger a nova chave",
     "rewrapVerify": "Confirme mais uma vez para verificá-la",
     "strictTitle": "Modo de segurança máxima",
-    "strictBody": "Se você sair do NIDO (ou desligar a tela) por mais do que o tempo escolhido, o NIDO fecha por completo e apaga a chave e seus dados da memória. Assim, mesmo que roubem o tablet ligado, não sobra nada para extrair. Enquanto estiver fechado você não recebe Mensagens NIDO: seus contatos as guardam e elas chegam ao abrir o NIDO de novo.",
+    "strictBody": "Se você sair do NIDO (ou desligar a tela) por mais do que o tempo escolhido, o NIDO fecha por completo e apaga a chave e seus dados da memória. Assim, mesmo que roubem o telefone ligado, não sobra nada para extrair. Enquanto estiver fechado você não recebe Mensagens NIDO: seus contatos as guardam e elas chegam ao abrir o NIDO de novo.",
     "strictOff": "Desativado",
     "strictSeconds": "{{n}} s",
     "strictMinutes": "{{n}} min",
@@ -1951,12 +1957,12 @@
       "s2Body": "Toque um exemplo: ele é escrito no chat e você decide quando enviar.",
       "s2Wait": "A primeira resposta pode levar alguns segundos enquanto me preparo.",
       "s2Examples": [
-        "olá",
-        "quanto é 245 * 38",
+        "o que faço se queimar a mão",
+        "quanto é 15% de 80",
         "me lembra de beber água em 1 hora"
       ],
       "s3Title": "Isto é só o começo",
-      "s3Body": "Busco na Wikipedia sem internet, leio seus documentos, te lembro das coisas, falo com outro NIDO por Bluetooth e protejo seus dados com o chip de segurança do seu tablet."
+      "s3Body": "Busco na Wikipedia sem internet, leio seus documentos, te lembro das coisas, falo com outro NIDO por Bluetooth e protejo seus dados com o chip de segurança do seu telefone."
     },
     "modules": [
       {
@@ -1968,7 +1974,7 @@
             "title": "Falar com o NIDO",
             "what": "Converse como com qualquer pessoa. Cumprimentos e conversa curta têm resposta na hora.",
             "steps": [
-              "Com o chat vazio você verá seis ideias para começar: ao tocar em uma, ela é escrita no campo, e quem envia é você.",
+              "Com o chat vazio você verá algumas ideias para começar: ao tocar em uma, ela é escrita no campo, e quem envia é você.",
               "O link «$t(chatScreen.home.guideLead)» lá embaixo abre este guia."
             ],
             "examples": [
@@ -2246,7 +2252,7 @@
             "title": "NIDO para NIDO",
             "what": "Mensagens criptografadas direto para outro NIDO por Bluetooth ou Wi-Fi local, sem internet nem servidores.",
             "steps": [
-              "Abra o menu → NIDO nos dois tablets.",
+              "Abra o menu → NIDO nos dois telefones.",
               "Na aba $t(nido.tabContacts), mostre seu código QR e cole o código do outro como texto.",
               "Confiram juntos a impressão digital de verificação.",
               "Na aba $t(nido.tabLink) toque em $t(nido.connectButton) em qualquer um e escreva em $t(nido.tabChats).",
@@ -2327,16 +2333,16 @@
           {
             "id": "hardware",
             "title": "Proteção por hardware",
-            "what": "Tranque seus dados com o chip de segurança do tablet: só abrem com seu PIN ou sua digital.",
+            "what": "Tranque seus dados com o chip de segurança do telefone: só abrem com seu PIN ou sua digital.",
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.security) → $t(vault.title) → $t(vault.activate)."
             ],
-            "tip": "O tablet precisa ter PIN, padrão ou senha. Faça um backup antes de ativar."
+            "tip": "O telefone precisa ter PIN, padrão ou senha. Faça um backup antes de ativar."
           },
           {
             "id": "backup",
             "title": "Cópia de segurança",
-            "what": "Guarde uma cópia criptografada dos seus dados para não perdê-los se trocar de tablet.",
+            "what": "Guarde uma cópia criptografada dos seus dados para não perdê-los se trocar de telefone.",
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.recovery) → Backup → $t(backup.createButton).",
               "Copie e guarde a chave mostrada: sem ela o backup não pode ser aberto.",
@@ -2420,7 +2426,7 @@
             "title": "Tema, texto e idioma",
             "what": "Ajuste como o NIDO aparece e em que idioma ele fala com você.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.displayTheme): escolha o $t(themeSelector.paletteTitle) (Daylight para o dia, Night Garden para pouca luz) e o $t(themeSelector.textTitle).",
+              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.displayTheme): escolha o $t(themeSelector.paletteTitle) (Luz do dia, claro; Jardim noturno, para pouca luz) e o $t(themeSelector.textTitle).",
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.language): español, English ou português."
             ],
             "tip": "O tamanho do texto muda no app inteiro, não só no chat."

@@ -147,7 +147,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     title: ui.sectionLabel,
     body: ui.body,
     status: {
-      ...typography.mono.xs,
+      ...typography.ui.caption,
       color: colors.text.secondary,
       marginTop: calmSpacing.tight,
     },
