@@ -147,6 +147,10 @@ missed it.
   It came out empty, and restoring asked for it. NIDO now writes it, and
   accepts the backups already made without it. The buttons also show when
   they are working: checking a large backup takes a while.
+- **NIDO no longer shuts down halfway through a restore, or when you change
+  the encryption key.** When it closed the database of your documents, a
+  library freed the same memory twice and Android stopped the app. Your
+  data stayed as it was, but nothing was restored or changed.
 - **Saving a backup to a folder works again.** In 0.1.155 and 0.1.156 it
   ended in "The backup could not be saved". The button also opens a folder
   where Android lets you save, and creating a backup says that the file is
