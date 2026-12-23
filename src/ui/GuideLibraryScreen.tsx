@@ -32,38 +32,15 @@ import { useReadAloud } from "./useReadAloud";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
-import { isCatalogPack, knowledgePacks, listPackGuides, readPackGuide } from "../rag/packs";
+import { readPackGuide } from "../rag/packs";
 import { catalogName } from "../models/catalogName";
+import { collectionName } from "./library/collections";
 import type { PackGuideDoc, PackGuideEntry } from "../rag/packs";
+import { byLanguage, useGuideSections, type GuideTarget } from "./library/useGuideSections";
 
-interface PackSection {
-  packId: string;
-  label: string;
-  guides: PackGuideEntry[];
-}
+export { byLanguage };
 
 type Selection = { packId: string; guideId: number } | null;
-
-/**
- * Las guías en el idioma de la app, juntas por tema, y aparte las de cada otro
- * idioma. Un pack trae la misma guía en tres idiomas, y salían las 58 en inglés
- * antes que ninguna en español (tablet emulada, 2026-12-21). Si no hay ninguna
- * en este idioma, se enseñan todas.
- */
-export function byLanguage(
-  guides: readonly PackGuideEntry[],
-  lang: string,
-): { mine: PackGuideEntry[]; others: Array<[string, PackGuideEntry[]]> } {
-  const together = (list: readonly PackGuideEntry[]) => {
-    const order = [...new Set(list.map((g) => g.category))];
-    return order.flatMap((c) => list.filter((g) => g.category === c));
-  };
-  const own = guides.filter((g) => !g.lang || g.lang === lang);
-  if (own.length === 0) return { mine: together(guides), others: [] };
-  const rest = guides.filter((g) => g.lang && g.lang !== lang);
-  const codes = [...new Set(rest.map((g) => g.lang))];
-  return { mine: together(own), others: codes.map((c) => [c, together(rest.filter((g) => g.lang === c))]) };
-}
 
 /**
  * Tope de pintado del lector (RED TEAM 2026-11-08): montar un texto
@@ -81,9 +58,11 @@ interface Props {
   onClose: () => void;
   /** Solo las guías del catálogo firmado (con NIDO bloqueado): lo importado es de su dueño. */
   catalogOnly?: boolean;
+  /** Abrir directamente una colección, o una guía suya. Cerrar vuelve a donde se tocó. */
+  initial?: GuideTarget;
 }
 
-export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
+export function GuideLibraryScreen({ onClose, catalogOnly = false, initial }: Props) {
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -101,45 +80,24 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
   // línea de la guía leída hasta el final quedaba cortada por la
   // barra del sistema (foto del dueño, Tab A9+, 2026-11-09).
   const rootStyle = [styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }];
-  const [sections, setSections] = useState<PackSection[] | null>(null);
-  // Paso 9-bis (espejo de E-EST-6): el fallo de la carga tiene su
-  // propio estado; sin él, el catch asentaba la lista vacía y la
-  // pantalla pintaba «no hay guías» sobre un fallo del canal.
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [selection, setSelection] = useState<Selection>(null);
+  // Paso 9-bis (espejo de E-EST-6): el fallo de la carga tiene su propio
+  // estado; sin él se pintaba «no hay guías» sobre un fallo del canal.
+  const { sections: all, failed: loadFailed } = useGuideSections(catalogOnly);
+  const sections = useMemo(() => (initial ? (all?.filter((s) => s.packId === initial.packId) ?? null) : all), [all, initial]);
+  const direct = initial?.guideId !== undefined ? { packId: initial.packId, guideId: initial.guideId } : null;
+  const [selection, setSelection] = useState<Selection>(direct);
   const [openLangs, setOpenLangs] = useState<ReadonlySet<string>>(new Set());
   const [doc, setDoc] = useState<PackGuideDoc | null>(null);
   const [docState, setDocState] = useState<"idle" | "loading" | "ready" | "missing">("idle");
   const [query, setQuery] = useState("");
   const { reading, toggle: toggleReading, stop: stopReading } = useReadAloud();
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve()
-      .then(async () => {
-        const packs = (await knowledgePacks()).filter((p) => !catalogOnly || isCatalogPack(p.id));
-        const found: PackSection[] = [];
-        for (const pack of packs) {
-          const guides = await listPackGuides(pack.id).catch(() => [] as PackGuideEntry[]);
-          if (guides.length > 0) found.push({ packId: pack.id, label: pack.label, guides });
-        }
-        if (!cancelled) setSections(found);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadFailed(true);
-          setSections([]);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [catalogOnly]);
-
   // Atrás vuelve de la guía a la lista, y de la lista a donde se estaba. Sin
   // esto sacaba de NIDO (tablet emulada, 2026-12-21).
   const backRef = useRef<() => void>(onClose);
-  backRef.current = selection ? () => setSelection(null) : onClose;
+  // Si se abrió una guía suelta, su lista nunca se vio: se vuelve a donde se tocó.
+  const leaveGuide = direct ? onClose : () => setSelection(null);
+  backRef.current = selection ? leaveGuide : onClose;
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       backRef.current();
@@ -206,7 +164,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
         <TopBar
           title={doc?.title ?? t("guideLibrary.title")}
           backLabel={t("guideLibrary.back")}
-          onBack={() => setSelection(null)}
+          onBack={leaveGuide}
           actions={doc ? [{ icon: reading ? "stop" : "speaker", accessibilityLabel: t(reading ? "guideLibrary.stopListening" : "guideLibrary.listen"), onPress: () => toggleReading(`${doc.title}.\n\n${doc.body}`) }] : []}
         />
         {docState === "loading" ? (
@@ -232,9 +190,9 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
 
   return (
     <View style={rootStyle}>
-      <TopBar title={t("guideLibrary.title")} onBack={onClose} />
+      <TopBar title={initial ? collectionName(t, initial.packId, sections?.[0]?.label) : t("guideLibrary.title")} onBack={onClose} />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text style={styles.intro}>{t("guideLibrary.intro")}</Text>
+        {initial ? null : <Text style={styles.intro}>{t("guideLibrary.intro")}</Text>}
         {sections && sections.length > 0 ? (
           <TextField variant="search" label={t("guideLibrary.search")} value={query} onChangeText={setQuery} autoCorrect={false} />
         ) : null}
@@ -254,7 +212,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
             const { mine, others } = byLanguage(section.guides, lang);
             return (
               <View key={section.packId} style={styles.packBlock}>
-                <Text style={styles.packLabel} accessibilityRole="header">{catalogName(t, { id: section.packId, label: section.label })}</Text>
+                {initial ? null : <Text style={styles.packLabel} accessibilityRole="header">{catalogName(t, { id: section.packId, label: section.label })}</Text>}
                 {guideRows(section.packId, mine)}
                 {others.map(([code, guides]) => {
                   const key = `${section.packId}:${code}`;

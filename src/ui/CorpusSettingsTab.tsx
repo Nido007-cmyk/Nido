@@ -27,17 +27,13 @@ interface Props {
   download: (item: CatalogModel) => void;
   remove: (item: CatalogModel) => void;
   /**
-   * 0.1.86: abre el lector de guías (la capa de App, sobre el chat).
-   * La pasa el sitio de Ajustes (y el asistente la suya en App):
-   * es la ÚNICA entrada del lector de esa superficie. La pestaña
-   * Biblioteca no la pasa: la suya es la banda final de
-   * LibraryScreen (0.1.88), y esta sección llega allí con
-   * libraryEntryInside en falso para no repetir la apertura.
-   * Hasta la 0.1.87 la prop viajaba también a la Biblioteca y la
-   * pantalla enseñaba tres botones iguales; la foto del dueño las
-   * contó y mandó dejar una sola, abajo.
+   * 0.1.86: abre el lector de guías (la capa de App, sobre el chat). Es la
+   * única entrada del lector en Ajustes. La pestaña Biblioteca no la pasa:
+   * allí las guías son su primera sección.
    */
   onOpenLibrary?: () => void;
+  /** Dentro de la pestaña Biblioteca: los documentos propios son la sección de al lado y aquí no se repiten. */
+  inLibrary?: boolean;
 }
 
 /**
@@ -46,7 +42,7 @@ interface Props {
  * PersonalDocumentsManager (also reachable on its own from the drawer as
  * KnowledgeBaseScreen — same component, not duplicated).
  */
-export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpenLibrary }: Props) {
+export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpenLibrary, inLibrary = false }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(typography), [typography]);
   const kc = kitColors(colors.id);
@@ -73,31 +69,47 @@ export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpe
   const usable = new Set(corpusItems.filter((item) => !otherModel(item) && getRow(item).present).map(base));
   const spare = (item: CatalogModel) => usable.has(base(item)) && (BUNDLED_PACK_BASE_IDS as readonly string[]).includes(base(item));
   const visible = corpusItems.filter((item) => !otherModel(item) || (getRow(item).present && !spare(item)));
+  // Lo que falta por descargar, delante: a eso se viene aquí. Lo que ya está
+  // en el teléfono, debajo y aparte.
+  const installed = visible.filter((item) => getRow(item).present);
+  const missing = visible.filter((item) => !getRow(item).present);
+  const list = (items: CatalogModel[]) => (
+    <FlatList
+      data={items}
+      keyExtractor={(m) => m.id}
+      scrollEnabled={false}
+      contentContainerStyle={styles.list}
+      renderItem={({ item }) => (
+        <View>
+          <CatalogItemCard
+            item={item}
+            row={getRow(item)}
+            isActive={getRow(item).present}
+            onDownload={download}
+            onUse={() => {}}
+            onRemove={remove}
+          />
+          {otherModel(item) && (
+            <Text style={[styles.note, { color: colors.text.secondary }]}>{t("multilingual.packOtherModel")}</Text>
+          )}
+        </View>
+      )}
+    />
+  );
   return (
     <View style={{ gap: 4 }}>
-      <MultilingualSearchCard onChanged={refreshEmbedding} />
-      <Text style={[styles.sectionHeading, { color: colors.text.dim }]}>{t("corpusSettingsTab.downloadablePacks")}</Text>
-      <FlatList
-        data={visible}
-        keyExtractor={(m) => m.id}
-        scrollEnabled={false}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <View>
-            <CatalogItemCard
-              item={item}
-              row={getRow(item)}
-              isActive={getRow(item).present}
-              onDownload={download}
-              onUse={() => {}}
-              onRemove={remove}
-            />
-            {otherModel(item) && (
-              <Text style={[styles.note, { color: colors.text.secondary }]}>{t("multilingual.packOtherModel")}</Text>
-            )}
-          </View>
-        )}
-      />
+      {missing.length > 0 ? (
+        <>
+          <Text style={[styles.sectionHeading, { color: colors.text.dim }]} accessibilityRole="header">{t("corpusSettingsTab.downloadablePacks")}</Text>
+          {list(missing)}
+        </>
+      ) : null}
+      {installed.length > 0 ? (
+        <>
+          <Text style={[styles.sectionHeading, { color: colors.text.dim }]} accessibilityRole="header">{t("corpusSettingsTab.installedPacks")}</Text>
+          {list(installed)}
+        </>
+      ) : null}
 
       {/* 0.1.86: la entrada al lector de guías en uso normal. Hasta
           aquí el lector solo se abría desde la franja del asistente
@@ -121,8 +133,14 @@ export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpe
           notes; packs enter only with our signature). */}
       <ImportedPacksSection />
 
-      <Text style={[styles.sectionHeading, { color: colors.text.dim }]}>{t("corpusSettingsTab.yourDocuments")}</Text>
-      <PersonalDocumentsManager />
+      <MultilingualSearchCard onChanged={refreshEmbedding} />
+
+      {inLibrary ? null : (
+        <>
+          <Text style={[styles.sectionHeading, { color: colors.text.dim }]} accessibilityRole="header">{t("corpusSettingsTab.yourDocuments")}</Text>
+          <PersonalDocumentsManager />
+        </>
+      )}
     </View>
   );
 }

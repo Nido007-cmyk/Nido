@@ -462,7 +462,7 @@ function getStyles(colors: Colors, typography: Typography) {
     header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 },
     title: { ...typography.ui.titleLg, color: colors.text.heading },
     subtitle: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
-    closeBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+    closeBtn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
     body: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
     section: { ...typography.ui.titleSm, color: colors.text.heading, marginTop: 16 },
     line: { ...typography.ui.body, color: colors.text.primary },

@@ -11,6 +11,7 @@
  * el mapa los pone mapTurn.ts.
  */
 import { formatDistance } from "../../maps/distance";
+import { kindAsked } from "../../maps/kindWords";
 import type { Place } from "../../maps/places";
 import { LANGS, plain, strip, tr, type Lang } from "./text";
 
@@ -28,46 +29,13 @@ export type MapQuestion =
       lang: Lang;
     };
 
-/** Clases del mapa y cómo se las llama. La clave es la de `mapScreen.poi`. */
-const POI_WORDS: ReadonlyArray<{ poi: string; es: RegExp; en: RegExp; pt: RegExp }> = [
-  { poi: "hospital", es: /^(?:hospital(?:es)?|urgencias|sala de (?:urgencias|emergencias?))$/, en: /^(?:hospitals?|emergency rooms?|er)$/, pt: /^(?:hospita(?:l|is)|pronto socorro|emergencia)$/ },
-  { poi: "clinic", es: /^(?:clinicas?|centros? de salud|consultorios?|ambulatorios?|doctor|medico)$/, en: /^(?:clinics?|health centers?|urgent care|doctors?)$/, pt: /^(?:clinicas?|postos? de saude|ubs|medico)$/ },
-  { poi: "pharmacy", es: /^(?:farmacias?|boticas?)$/, en: /^(?:pharmac(?:y|ies)|drug ?stores?|chemists?)$/, pt: /^(?:farmacias?|drogarias?)$/ },
-  { poi: "defibrillator", es: /^(?:desfibrilador(?:es)?|dea)$/, en: /^(?:defibrillators?|aeds?)$/, pt: /^(?:desfibrilador(?:es)?|dea)$/ },
-  { poi: "police", es: /^(?:policia|comisarias?|estacion(?:es)? de policia|delegacion de policia)$/, en: /^(?:police(?: stations?)?)$/, pt: /^(?:policia|delegacias?(?: de policia)?)$/ },
-  { poi: "fire_station", es: /^(?:bomberos|estacion(?:es)? de bomberos)$/, en: /^(?:fire ?(?:stations?|house|department))$/, pt: /^(?:bombeiros|corpo de bombeiros)$/ },
-  { poi: "drinking_water", es: /^(?:agua(?: potable)?|fuentes?(?: de agua)?|bebederos?)$/, en: /^(?:(?:drinking )?water(?: fountains?)?|drinking fountains?)$/, pt: /^(?:agua(?: potavel)?|bebedouros?)$/ },
-  { poi: "shelter", es: /^(?:refugios?|albergues?)$/, en: /^(?:shelters?)$/, pt: /^(?:abrigos?)$/ },
-  { poi: "assembly_point", es: /^(?:puntos? de (?:encuentro|reunion))$/, en: /^(?:assembly points?|meeting points?)$/, pt: /^(?:pontos? de encontro)$/ },
-  { poi: "toilets", es: /^(?:banos?(?: publicos?)?|sanitarios?|aseos?|servicios|wc)$/, en: /^(?:(?:public )?(?:toilets?|restrooms?|bathrooms?)|wc)$/, pt: /^(?:banheiros?(?: publicos?)?|sanitarios?|wc)$/ },
-  { poi: "fuel", es: /^(?:gasolineras?|gasolina|gasolinerias?|estacion(?:es)? de (?:servicio|gasolina)|bencineras?|grifos?)$/, en: /^(?:gas(?: stations?)?|petrol(?: stations?)?|fuel)$/, pt: /^(?:postos?(?: de (?:gasolina|combustivel))?|gasolina)$/ },
-  { poi: "supermarket", es: /^(?:supermercados?|super|tiendas? de (?:comida|abarrotes)|abarrotes)$/, en: /^(?:supermarkets?|grocery(?: stores?)?|groceries)$/, pt: /^(?:supermercados?|mercados?|mercearias?)$/ },
-  { poi: "airport", es: /^(?:aeropuertos?)$/, en: /^(?:airports?)$/, pt: /^(?:aeroportos?)$/ },
-  { poi: "station", es: /^(?:estacion(?:es)?(?: de (?:tren|autobus|metro|camion|bus))?|central de autobuses)$/, en: /^(?:(?:train|bus|metro|subway) stations?)$/, pt: /^(?:estacao(?: de (?:trem|metro|onibus))?|rodoviaria)$/ },
-  { poi: "park", es: /^(?:parques?)$/, en: /^(?:parks?)$/, pt: /^(?:parques?)$/ },
-  { poi: "beach", es: /^(?:playas?)$/, en: /^(?:beach(?:es)?)$/, pt: /^(?:praias?)$/ },
-  { poi: "museum", es: /^(?:museos?)$/, en: /^(?:museums?)$/, pt: /^(?:museus?)$/ },
-  { poi: "school", es: /^(?:escuelas?|universidad(?:es)?|colegios?)$/, en: /^(?:schools?|universit(?:y|ies)|colleges?)$/, pt: /^(?:escolas?|universidades?)$/ },
-  { poi: "mall", es: /^(?:centros? comercial(?:es)?|mall|mercados?|plaza comercial)$/, en: /^(?:(?:shopping )?malls?|markets?)$/, pt: /^(?:shoppings?|centro comercial)$/ },
-  { poi: "library", es: /^(?:bibliotecas?)$/, en: /^(?:librar(?:y|ies))$/, pt: /^(?:bibliotecas?)$/ },
-  { poi: "hotel", es: /^(?:hotel(?:es)?|moteles?|hospedaje)$/, en: /^(?:hotels?|motels?)$/, pt: /^(?:hote(?:l|is)|pousadas?)$/ },
-  { poi: "bank", es: /^(?:bancos?|cajeros?(?: automaticos?)?)$/, en: /^(?:banks?|atms?|cash machines?)$/, pt: /^(?:bancos?|caixas? eletronicos?)$/ },
-  { poi: "worship", es: /^(?:iglesias?|templos?|mezquitas?|sinagogas?)$/, en: /^(?:church(?:es)?|temples?|mosques?|synagogues?)$/, pt: /^(?:igrejas?|templos?)$/ },
-  { poi: "food", es: /^(?:restaurantes?|cafes?|cafeterias?|lugar(?:es)? para comer|comida)$/, en: /^(?:restaurants?|cafes?|coffee shops?|places? to eat|food)$/, pt: /^(?:restaurantes?|cafes?|lanchonetes?|lugar(?:es)? para comer)$/ },
-  { poi: "charging", es: /^(?:cargador(?:es)?(?: de coches?| electricos?)?)$/, en: /^(?:(?:ev |car )?charg(?:ers?|ing stations?))$/, pt: /^(?:carregador(?:es)?(?: de carros?)?)$/ },
-  { poi: "parking", es: /^(?:estacionamientos?|parqueos?|aparcamientos?|parking)$/, en: /^(?:parking(?: lots?| garages?)?|car parks?)$/, pt: /^(?:estacionamentos?)$/ },
-];
-
 const ART: Record<Lang, RegExp> = {
   es: /^(?:(?:el|la|los|las|un|una|unos|unas|algun|alguna|al|a la|a los|a las|a el|a un|a una|a) )+/,
   en: /^(?:(?:the|a|an|some|any|to the|to) )+/,
   pt: /^(?:(?:o|a|os|as|um|uma|algum|alguma|ao|a|para o|para a|para|pro|pra) )+/,
 };
 
-function poiFor(words: string, l: Lang): string | null {
-  const w = words.replace(ART[l], "").trim();
-  return POI_WORDS.find((p) => p[l].test(w))?.poi ?? null;
-}
+const poiFor = (words: string, l: Lang): string | null => kindAsked(words.replace(ART[l], "").trim(), l);
 
 const WHERE: Record<Lang, RegExp> = {
   es: /^(?:donde (?:estoy|me encuentro)(?: ahora)?|en que (?:calle|lugar|ciudad|parte|sitio) (?:estoy|me encuentro)|(?:dame |dime |cuales son )?mis coordenadas|(?:cual es |dime |dame )?mi ubicacion(?: actual)?|cual es mi (?:direccion|posicion)(?: actual)?|donde estoy parado)$/,
