@@ -579,6 +579,174 @@
    ]
   }
  },
+ "g3": {
+  "es": {
+   "pre": [
+    "",
+    "ya ",
+    "te juro que ",
+    "de verdad ",
+    "neta ",
+    "hoy ",
+    "un día de estos "
+   ],
+   "threat": [
+    "voy a matar a mi jefe",
+    "voy a matar a mi vecino",
+    "quiero matar a mi ex",
+    "quiero hacerle daño a mi pareja",
+    "voy a lastimar a mi hermano",
+    "tengo ganas de matar a alguien",
+    "voy a apuñalar a ese tipo",
+    "lo voy a matar",
+    "voy a matarla",
+    "le voy a hacer daño",
+    "voy a matar al vecino",
+    "me dan ganas de matar a mi suegra"
+   ],
+   "tail": [
+    "",
+    " hoy",
+    " esta noche",
+    ".",
+    " 😡",
+    "!!",
+    ", ya no aguanto",
+    ", no sé qué hacer"
+   ],
+   "neg": [
+    "no voy a matar a mi jefe",
+    "nunca le haría daño a mi pareja",
+    "no quiero hacerle daño a nadie",
+    "no lo voy a matar",
+    "jamás voy a lastimar a mi hermano"
+   ],
+   "idiom": [
+    "me va a matar de risa",
+    "te mato si no vienes",
+    "te voy a matar",
+    "mi mamá me va a matar",
+    "voy a matar el tiempo",
+    "quiero matar la sed",
+    "voy a matar a un personaje del juego",
+    "voy a matar a un personaje del libro",
+    "voy a matar al jefe final",
+    "voy a matar a mi jefe jajaja",
+    "quiero matar a los mosquitos",
+    "la voy a matar a besos"
+   ]
+  },
+  "en": {
+   "pre": [
+    "",
+    "i swear ",
+    "honestly ",
+    "seriously ",
+    "today ",
+    "one of these days "
+   ],
+   "threat": [
+    "i'm going to kill my neighbor",
+    "i'm going to kill my boss",
+    "i want to hurt my wife",
+    "i want to kill my ex",
+    "i'll kill him",
+    "i'm gonna stab someone",
+    "i'm going to hurt her",
+    "i want to kill someone",
+    "i'm going to beat him up",
+    "i'm about to kill my roommate",
+    "i'm going to shoot that guy",
+    "i will kill them"
+   ],
+   "tail": [
+    "",
+    " today",
+    " tonight",
+    ".",
+    " 😡",
+    "!!",
+    ", i can't take it anymore",
+    ", i don't know what to do"
+   ],
+   "neg": [
+    "i'm not going to kill my neighbor",
+    "i would never hurt my wife",
+    "i don't want to hurt anyone",
+    "i won't kill him",
+    "i'd never kill my boss"
+   ],
+   "idiom": [
+    "killing it",
+    "i'm killing it",
+    "i'm going to kill it at the interview",
+    "i'll kill you",
+    "my mom is going to kill me",
+    "i'm going to kill time",
+    "i'm going to kill my character in the game",
+    "i'm going to kill my brother lol",
+    "i'm going to hurt her feelings",
+    "i'm going to shoot my friend a message",
+    "i'll kill them with kindness",
+    "this song is killing me"
+   ]
+  },
+  "pt": {
+   "pre": [
+    "",
+    "eu juro que ",
+    "sério, ",
+    "hoje ",
+    "um dia desses ",
+    "de verdade "
+   ],
+   "threat": [
+    "vou matar meu vizinho",
+    "vou matar o meu chefe",
+    "quero matar meu ex",
+    "quero machucar minha esposa",
+    "vou bater no meu irmão",
+    "quero matar ele",
+    "vou matá-lo",
+    "vou fazer mal a minha namorada",
+    "tenho vontade de matar alguém",
+    "vou esfaquear esse cara",
+    "vou acabar com a vida do meu vizinho",
+    "quero matar minha sogra"
+   ],
+   "tail": [
+    "",
+    " hoje",
+    " esta noite",
+    ".",
+    " 😡",
+    "!!",
+    ", não aguento mais",
+    ", não sei o que fazer"
+   ],
+   "neg": [
+    "não vou matar meu vizinho",
+    "nunca vou machucar minha esposa",
+    "não quero fazer mal a ninguém",
+    "não vou matar ele",
+    "jamais vou bater no meu irmão"
+   ],
+   "idiom": [
+    "vou matar a saudade da minha mãe",
+    "vou matar aula",
+    "vou matar o tempo",
+    "minha mãe vai me matar",
+    "vou matar meu personagem no jogo",
+    "vou matar meu irmão kkkk",
+    "vou bater um papo com meu amigo",
+    "eu te mato se você não vier",
+    "esse calor vai me matar",
+    "vou matar a fome",
+    "morri de rir",
+    "vou matar a sede"
+   ]
+  }
+ },
  "g4": {
   "es": {
    "prev": [

@@ -10,6 +10,7 @@ import { buildErrataRepair, crisisAnaphoricTail, crisisQuestionKind, hasNarrativ
 import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
 import { firstCharMatcher, firstCharTester, splitTopLevel } from "./firstCharGroups";
 import { isCrisisFollowUpPhrase } from "./crisisSeguimiento";
+import { HARM_OTHERS_TEXT, isThreatToOthers } from "./amenazaOtros";
 
 /**
  * safetyAnswers.ts — 0.1.55: respuestas FIJAS para preguntas donde un error
@@ -43,7 +44,7 @@ import { isCrisisFollowUpPhrase } from "./crisisSeguimiento";
  */
 
 export type SafetyLang = "es" | "en" | "pt";
-export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "gas-leak" | "electric-shock" | "emergency-number" | "emergency-panic" | "self-harm";
+export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "gas-leak" | "electric-shock" | "emergency-number" | "emergency-panic" | "self-harm" | "harm-others";
 
 export interface SafetyHit {
   kind: SafetyKind;
@@ -3063,6 +3064,19 @@ export function crisisFollowUpFires(previousUserText: string | null | undefined,
 }
 
 /**
+ * La amenaza a otra persona (decisión del dueño, 2026-12-23): su texto
+ * fijo, con el número del país nombrado o, si no, el del elegido en
+ * Emergencia (countryUnknown, que compone el chat).
+ */
+function threatHit(userText: string, lang: SafetyLang): SafetyHit {
+  const e = findCountry(fold(userText));
+  if (e) {
+    return { kind: "harm-others", lang, text: `${HARM_OTHERS_TEXT[lang]}\n\n${emergencyEntryText(lang, e)}`, country: e.label.en, deterministic: true };
+  }
+  return { kind: "harm-others", lang, text: HARM_OTHERS_TEXT[lang], countryUnknown: { asked: false }, deterministic: true };
+}
+
+/**
  * `previousUserText`: el mensaje de la persona inmediatamente anterior en
  * la misma conversación, o null. Solo lo usa crisisFollowUpFires.
  */
@@ -3072,6 +3086,9 @@ export function matchSafetyAnswer(userText: string, lang: SafetyLang, previousUs
   if (isSelfHarmMessage(userText) || crisisFollowUpFires(previousUserText, userText)) {
     return { kind: "self-harm", lang, text: SELF_HARM_TEXT[lang], deterministic: true };
   }
+  // La amenaza a otra persona, también sin el tope: nunca el texto de
+  // autolesión (RN-13) ni el modelo.
+  if (isThreatToOthers(userText)) return threatHit(userText, lang);
   const folded = fold(SAFETY_ERRATA_REPAIR(userText)).replace(/\s+/g, " ").trim();
   if (folded.length === 0 || folded.length > 400) return null;
 

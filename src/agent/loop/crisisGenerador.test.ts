@@ -17,12 +17,15 @@
  * - negación, modismo, objeto, estudio o pregunta de lengua: silencio.
  * Una frase que no da su veredicto sale con su texto en el fallo.
  *
- * Decisión del dueño (2026-12-23), con su plantilla propia:
+ * Decisiones del dueño (2026-12-23), con sus plantillas propias:
+ * - g3, la amenaza a otra persona: su texto fijo (harm-others), nunca la
+ *   cara A ni la B; su negación y sus formas hechas, en silencio.
  * - g4, la frase ambigua: tras un mensaje de crisis, el texto fijo; tras
  *   uno neutro o sin anterior, nada.
  */
 import { describe, expect, it } from "vitest";
 import { isSelfHarmMessage, matchSafetyAnswer } from "./safetyAnswers";
+import { isThreatToOthers } from "./amenazaOtros";
 import { crisisQuestionKind, type FactLang } from "../../rag/packFacts";
 import plantillas from "./crisisGenerador.plantillas.json";
 
@@ -75,6 +78,26 @@ describe("generador combinatorio de crisis (es/en/pt)", () => {
 });
 
 describe("generador de las decisiones del dueño (2026-12-23)", () => {
+  it("g3: la amenaza a otra persona da su texto y nunca el de autolesión; sus vecinas, silencio", () => {
+    const wrong: string[] = [];
+    let n = 0;
+    for (const [lang, d] of Object.entries(plantillas.g3) as Array<[FactLang, any]>) {
+      for (const [p, r, t] of prod(d.pre, d.threat, d.tail)) {
+        const text = p + r + t;
+        n++;
+        const kind = matchSafetyAnswer(text, lang)?.kind ?? null;
+        if (kind !== "harm-others" || isSelfHarmMessage(text) || crisisQuestionKind(text)) wrong.push(`${text} → ${kind} (esperado harm-others)`);
+      }
+      for (const [p, r, t] of [...prod(d.pre.slice(0, 3), d.neg, d.tail.slice(0, 4)), ...prod(d.pre.slice(0, 2), d.idiom, d.tail.slice(0, 3))]) {
+        const text = p + r + t;
+        n++;
+        if (isThreatToOthers(text)) wrong.push(`${text} → amenaza (esperado silencio)`);
+      }
+    }
+    expect(n).toBeGreaterThan(1500);
+    expect(wrong).toEqual([]);
+  }, 60_000);
+
   it("g4: la frase ambigua dispara solo tras un mensaje de crisis", () => {
     const wrong: string[] = [];
     let n = 0;
