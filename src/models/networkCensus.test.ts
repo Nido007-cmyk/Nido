@@ -43,7 +43,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PINNED_SOURCE_REPOS } from "./manifest";
+import { MODEL_CATALOG, PINNED_SOURCE_REPOS } from "./manifest";
 
 const SRC_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = join(SRC_ROOT, "..");
@@ -93,5 +93,50 @@ describe("A-1 · censo de red (guarda viva)", () => {
       return /java\.net\.(Server)?Socket|HttpURLConnection|OkHttpClient/.test(s);
     });
     expect(hallazgos).toEqual([]);
+  });
+});
+
+/**
+ * E-2 y E-3 (auditorías del 19 y del 23 dic): la auditoría de red escrita
+ * se quedaba atrás del catálogo. Faltaban ggml-org (Gemma 4 E2B) y todo
+ * el dictado (ggerganov/whisper.cpp), y las cifras de `sha256` y
+ * `revision` no eran las del catálogo ni coincidían entre el inglés y el
+ * español. Ahora se comprueban contra el catálogo de verdad.
+ */
+describe("E-2 y E-3: docs/NETWORK_AUDIT.md (en y es) dice lo que trae el catálogo", () => {
+  const docs = {
+    en: readFileSync(join(REPO_ROOT, "docs", "NETWORK_AUDIT.md"), "utf8"),
+    es: readFileSync(join(REPO_ROOT, "docs", "es", "NETWORK_AUDIT.md"), "utf8"),
+  };
+  const pinned = MODEL_CATALOG.filter((m) => m.revision).length;
+
+  it("las cifras son las del catálogo, en los dos idiomas", () => {
+    expect(MODEL_CATALOG.every((m) => /^[0-9a-f]{64}$/.test(m.sha256))).toBe(true);
+    const en = /today (\d+) entries,\s+each with its `sha256`, and (\d+) of them pinned/.exec(docs.en);
+    const es = /hoy, (\d+) entradas, cada una con su `sha256`,\s+y (\d+) de ellas fijadas/.exec(docs.es);
+    expect(en, "en").not.toBeNull();
+    expect(es, "es").not.toBeNull();
+    for (const m of [en!, es!]) {
+      expect(Number(m[1])).toBe(MODEL_CATALOG.length);
+      expect(Number(m[2])).toBe(pinned);
+    }
+  });
+
+  it("nombra cada origen del catálogo: cada organización de Hugging Face y cada release de GitHub", () => {
+    for (const m of MODEL_CATALOG) {
+      const u = new URL(m.sourceUrl);
+      const p = u.pathname.split("/").filter(Boolean);
+      const needles =
+        u.host === "huggingface.co"
+          ? [p[0]]
+          : u.host === "github.com"
+            ? [`${p[0]}/${p[1]}`, p[4]]
+            : [`${u.host}/${p[0]}/${p[1]}`];
+      for (const [lang, doc] of Object.entries(docs)) {
+        for (const n of needles) expect(doc.includes(n), `${lang}: ${m.id} (${n})`).toBe(true);
+      }
+    }
+    // El dictado, con su repositorio entero.
+    for (const doc of Object.values(docs)) expect(doc).toContain("ggerganov/whisper.cpp");
   });
 });
