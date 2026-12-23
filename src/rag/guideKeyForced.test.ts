@@ -62,7 +62,7 @@ beforeEach(() => {
 describe("espejo §1 pieza A · la guía forzada por la clave del botón", () => {
   it("la clave sirve el texto literal de su guía, con su fragmento como fuente", async () => {
     const answer = await answerFromGuideKey("esencial-rcp-adultos", "es");
-    expect(resolvePackGuideByKeyMock).toHaveBeenCalledWith("nido-esencial-e5", "esencial-rcp-adultos");
+    expect(resolvePackGuideByKeyMock).toHaveBeenCalledWith("nido-esencial-e5", "esencial-rcp-adultos", "es");
     expect(answer).not.toBeNull();
     expect(answer?.text).toContain("Empuja fuerte y rápido en el centro del pecho");
     expect(answer?.text).toContain("RCP (reanimación) en adultos y niños mayores");
