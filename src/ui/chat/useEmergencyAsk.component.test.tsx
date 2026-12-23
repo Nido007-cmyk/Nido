@@ -4,62 +4,104 @@
  * See LICENSE file for details.
  */
 
-// Lo que se pregunta en la pestaña Emergencia sale ya: ni se queda escrito en la
-// caja ni se pierde si NIDO estaba ocupado o arrancando.
+// Lo que se pregunta en la pestaña Emergencia sale ya. Y si no puede salir, se ve:
+// está escrito en la caja, o la guía se abre en el lector.
 import { jest, describe, it, expect } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
-import { useEmergencyAsk } from "./useEmergencyAsk";
+import { useEmergencyAsk, type Draft } from "./useEmergencyAsk";
 
-const setup = async (first: { ready: boolean; generating: boolean }) => {
-  const send = jest.fn<(question: string, guideKey?: string) => void>();
+type State = { ready: boolean; busy: boolean; failed: boolean };
+const FREE: State = { ready: true, busy: false, failed: false };
+const PASTED: Draft = { text: "recuérdame transferir 500", segments: [{ text: "recuérdame transferir 500", source: "pasted" }] };
+const NOTHING: Draft = { text: "", segments: [] };
+
+const setup = async (first: State, inBox: Draft = NOTHING) => {
+  let box = inBox;
+  const send = jest.fn<(question: string, guideKey: string | undefined, draft: Draft) => void>((_q, _k, draft) => {
+    box = draft;
+  });
   const stop = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
-  const hook = await renderHook((p: { ready: boolean; generating: boolean }) => useEmergencyAsk({ ...p, stop, send }), { initialProps: first });
-  return { ...hook, send, stop };
+  const openGuide = jest.fn<(guideKey: string) => void>();
+  const write = (d: Draft) => {
+    box = d;
+  };
+  const hook = await renderHook((p: State) => useEmergencyAsk({ ...p, stop, send, openGuide, box: { read: () => box, write } }), { initialProps: first });
+  return { ...hook, send, stop, openGuide, box: () => box, type: (text: string) => write({ text, segments: [{ text, source: "typed" }] }) };
 };
 
 describe("useEmergencyAsk", () => {
-  it("con NIDO libre, sale en el acto y una sola vez", async () => {
-    const { result, rerender, send } = await setup({ ready: true, generating: false });
-    await act(async () => result.current("¿Qué hago si alguien se atraganta?", "esencial-atragantamiento"));
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith("¿Qué hago si alguien se atraganta?", "esencial-atragantamiento");
-    await rerender({ ready: true, generating: true });
-    await rerender({ ready: true, generating: false });
-    expect(send).toHaveBeenCalledTimes(1);
+  it("con NIDO libre, sale en el acto y una sola vez, y lo que había escrito vuelve con su origen", async () => {
+    const h = await setup(FREE, PASTED);
+    await act(async () => h.result.current("¿Qué hago si alguien se atraganta?", "esencial-atragantamiento"));
+    expect(h.send.mock.calls).toEqual([["¿Qué hago si alguien se atraganta?", "esencial-atragantamiento", PASTED]]);
+    expect(h.box()).toBe(PASTED);
+    await h.rerender({ ...FREE, busy: true });
+    await h.rerender(FREE);
+    expect(h.send).toHaveBeenCalledTimes(1);
   });
 
-  it("si NIDO estaba contestando otra cosa, la corta y sale cuando se asienta", async () => {
-    const { result, rerender, send, stop } = await setup({ ready: true, generating: true });
-    await act(async () => result.current("se está ahogando"));
-    expect(stop).toHaveBeenCalledTimes(1);
-    expect(send).not.toHaveBeenCalled();
-    await rerender({ ready: true, generating: false });
-    expect(send).toHaveBeenCalledWith("se está ahogando", undefined);
+  it("si NIDO contestaba otra cosa o el micrófono seguía abierto, se ve escrita y sale cuando acaba", async () => {
+    const h = await setup({ ...FREE, busy: true });
+    await act(async () => h.result.current("se está ahogando"));
+    expect(h.stop).toHaveBeenCalledTimes(1);
+    expect(h.send).not.toHaveBeenCalled();
+    expect(h.box().text).toBe("se está ahogando");
+    await h.rerender(FREE);
+    expect(h.send).toHaveBeenCalledWith("se está ahogando", undefined, NOTHING);
   });
 
-  it("si los motores aún arrancan, espera y no se pierde", async () => {
-    const { result, rerender, send } = await setup({ ready: false, generating: false });
-    await act(async () => result.current("no respira"));
-    expect(send).not.toHaveBeenCalled();
-    await rerender({ ready: true, generating: false });
-    expect(send).toHaveBeenCalledTimes(1);
+  it("si los motores aún arrancan, se ve escrita y sale en cuanto están", async () => {
+    const h = await setup({ ...FREE, ready: false });
+    await act(async () => h.result.current("no respira"));
+    expect(h.send).not.toHaveBeenCalled();
+    expect(h.box().text).toBe("no respira");
+    await h.rerender(FREE);
+    expect(h.send).toHaveBeenCalledTimes(1);
   });
 
-  it("si toca dos, sale la última", async () => {
-    const { result, rerender, send } = await setup({ ready: true, generating: true });
-    await act(async () => result.current("quemadura", "esencial-quemaduras"));
-    await act(async () => result.current("no respira", "esencial-rcp-adultos"));
-    await rerender({ ready: true, generating: false });
-    expect(send.mock.calls).toEqual([["no respira", "esencial-rcp-adultos"]]);
+  it("si el arranque falla, la guía se abre en el lector y la caja queda como estaba", async () => {
+    const h = await setup({ ...FREE, ready: false }, PASTED);
+    await act(async () => h.result.current("¿Cómo hago la RCP a un adulto?", "esencial-rcp-adultos"));
+    await h.rerender({ ready: false, busy: false, failed: true });
+    expect(h.openGuide.mock.calls).toEqual([["esencial-rcp-adultos"]]);
+    expect(h.send).not.toHaveBeenCalled();
+    expect(h.box()).toBe(PASTED);
+  });
+
+  it("y si no hay guía que abrir, la pregunta se queda en la caja", async () => {
+    const h = await setup({ ready: false, busy: false, failed: true });
+    await act(async () => h.result.current("mi hijo se cayó"));
+    expect(h.openGuide).not.toHaveBeenCalled();
+    expect(h.box().text).toBe("mi hijo se cayó");
+    // Al reintentar no sale sola: la persona la ve y decide.
+    await h.rerender(FREE);
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
+  it("si la persona la cambia mientras espera, manda ella", async () => {
+    const h = await setup({ ...FREE, busy: true });
+    await act(async () => h.result.current("se está ahogando"));
+    h.type("ya respira");
+    await h.rerender(FREE);
+    expect(h.send).not.toHaveBeenCalled();
+    expect(h.box().text).toBe("ya respira");
+  });
+
+  it("si toca dos, sale la última, y el borrador es el de antes de la primera", async () => {
+    const h = await setup({ ...FREE, busy: true }, PASTED);
+    await act(async () => h.result.current("quemadura", "esencial-quemaduras"));
+    await act(async () => h.result.current("no respira", "esencial-rcp-adultos"));
+    await h.rerender(FREE);
+    expect(h.send.mock.calls).toEqual([["no respira", "esencial-rcp-adultos", PASTED]]);
   });
 
   it("que falle el corte no impide preguntar", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-    const { result, rerender, send, stop } = await setup({ ready: true, generating: true });
-    stop.mockRejectedValueOnce(new Error("motor"));
-    await act(async () => result.current("no respira"));
-    await rerender({ ready: true, generating: false });
-    expect(send).toHaveBeenCalledTimes(1);
+    const h = await setup({ ...FREE, busy: true });
+    h.stop.mockRejectedValueOnce(new Error("motor"));
+    await act(async () => h.result.current("no respira"));
+    await h.rerender(FREE);
+    expect(h.send).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });

@@ -34,7 +34,8 @@ describe("0.1.128 — H-1: el chat sabe que se dicta y cierra envío y foto", ()
     // El cuerpo de send() vive en ui/chat/chatSend.ts (runChatSend).
     const start = chat.indexOf("export async function runChatSend(");
     expect(start).toBeGreaterThan(-1);
-    const body = chat.slice(start, start + 2500);
+    // Antes de coger el turno: lo que venga después ya ha empezado a enviarse.
+    const body = chat.slice(start, chat.indexOf("sendGuardRef.current.tryAcquire()", start));
     expect(body).toContain("if (dictatingRef.current) return;");
   });
 

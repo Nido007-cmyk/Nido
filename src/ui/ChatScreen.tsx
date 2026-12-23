@@ -134,6 +134,7 @@ import { useEmergencyAsk } from "./chat/useEmergencyAsk";
 import { useHandsFree } from "./chat/useHandsFree";
 import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
 import { runScheduledCheck } from "./chat/scheduledCheck";
+import { chunkOfGuide } from "../rag/guideAnswerRun";
 import { runChatSend } from "./chat/chatSend";
 import { useKeyboardHeight } from "./useKeyboardHeight";
 import { pickFiles } from "../utils/systemDialogs";
@@ -1397,19 +1398,31 @@ export function ChatScreen({
     handleSend();
   }, [generating, handleSend, i18n]);
 
-  // Lo de la pestaña Emergencia sale ya (useEmergencyAsk.ts), y lo que hubiera
-  // escrito en la caja sigue ahí.
+  // Lo de la pestaña Emergencia sale ya (useEmergencyAsk.ts).
   const askInEmergency = useEmergencyAsk({
     ready,
-    generating,
+    busy: generating || dictating,
+    failed: loadError !== null,
     stop: stopAndAwaitGeneration,
-    send: (question, guideKey) => {
+    box: {
+      read: () => ({ text: inputValueRef.current, segments: segmentsRef.current }),
+      write: (draft) => {
+        updateInput(draft.text, "typed");
+        segmentsRef.current = draft.segments;
+      },
+    },
+    send: (question, guideKey, draft) => {
       pendingGuideKeyRef.current = guideKey ? { text: question, guideKey } : null;
       followBottom.current = true;
       scrollToBottom(true);
-      sendTaskRef.current = send({ text: question, draft: inputValueRef.current, segments: segmentsRef.current }).finally(() => {
+      sendTaskRef.current = send({ text: question, draft: draft.text, segments: draft.segments }).finally(() => {
         sendTaskRef.current = null;
       });
+    },
+    openGuide: (guideKey) => {
+      chunkOfGuide(guideKey, toFallbackLang(i18n.resolvedLanguage ?? i18n.language))
+        .then((id) => id && setGuideReaderChunkId(id))
+        .catch((e: unknown) => console.warn("[emergency] guía:", e instanceof Error ? e.message : String(e)));
     },
   });
 

@@ -27,6 +27,15 @@ export interface GuideAnswer {
   chunks: RetrievedChunk[];
 }
 
+/** El fragmento por el que se abre esa guía en el lector, en el idioma de la persona. */
+export async function chunkOfGuide(guideKey: string, lang: GroundingLang): Promise<string | null> {
+  for (const pack of await knowledgePacks()) {
+    const hit = isLiteralGuidePack(pack.id) ? await resolvePackGuideByKey(pack.id, guideKey, lang) : null;
+    if (hit) return hit.chunkId;
+  }
+  return null;
+}
+
 /**
  * La guía de una clave, servida tal cual, SIN pasar por la
  * elección (espejo §1, pieza A — H-LOOP-1/3): el botón de
