@@ -268,7 +268,7 @@ const CAP_IS: Record<Lang, RegExp> = {
   pt: /^(?:de que pais e a capital|(.+?) e (?:a )?capital de que pais) ?(.*)$/,
 };
 const EL_NAME: Record<Lang, RegExp> = {
-  es: /^(?:(?:cual es (?:el )?|dime (?:el )?|que )?(?:tabla periodica )?(?:el )?(simbolo(?: quimico)?|numero atomico|peso atomico|masa atomica)(?: tiene)?(?: del?| de la)? (.+))$/,
+  es: /^(?:(?:cual es (?:el )?|dime (?:el )?|que (?:es (?:el )?)?)?(?:tabla periodica )?(?:el )?(simbolo(?: quimico)?|numero atomico|peso atomico|masa atomica)(?: tiene)?(?: del?| de la)? (.+))$/,
   en: /^(?:(?:whats|what is) (?:the )?)?(?:chemical )?(symbol|atomic number|atomic weight|atomic mass) (?:of|for) (.+)$/,
   pt: /^(?:(?:qual (?:e )?(?:o |a )?))?(simbolo(?: quimico)?|numero atomico|peso atomico|massa atomica) d[aeo] (.+)$/,
 };

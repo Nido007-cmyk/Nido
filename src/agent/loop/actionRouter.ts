@@ -861,9 +861,13 @@ export function normalizeReminderForms(text: string): string {
     : text;
   return graved
     .replace(/(?<![\p{L}\d])(\d{1,2})\s?h\s?(\d{2})(?!\d)/giu, "$1:$2")
-    .replace(/^\s*(?:una\s+)?alarma\s+(?=(?:a|para)\s+las?\s)/iu, "ponme una alarma ")
-    .replace(/^\s*(?:an?\s+)?alarm\s+(?=(?:at|for)\s)/iu, "set an alarm ")
-    .replace(/^\s*(?:um\s+)?alarme\s+(?=(?:[àa]s?|para)\s)/iu, "coloca um alarme ")
+    // También con el verbo y sin el «una». Con el día detrás del «para» («una alarma
+    // para mañana a las 7», «para el viernes a las 6») no se entendía y contestaba el modelo.
+    .replace(/^\s*(?:(?:pon(?:me)?|programa(?:me)?|activa(?:me)?|crea(?:me)?|quiero|necesito)\s+)?(?:una\s+)?alarma\s+(?=(?:a|para)\s+las?\s)/iu, "pon una alarma ")
+    .replace(/^\s*(?:(?:pon(?:me)?|programa(?:me)?|activa(?:me)?|crea(?:me)?|quiero|necesito)\s+)?(?:una\s+)?alarma\s+para\s+(?=(?:ma[ñn]ana|hoy|pasado\s+ma[ñn]ana|el|este|esta)\s)/iu, "ponme una alarma ")
+    .replace(/^\s*(?:(?:pon(?:me)?|programa(?:me)?|activa(?:me)?|crea(?:me)?|quiero|necesito)\s+)?alarma\s+(?=(?:ma[ñn]ana|hoy|pasado\s+ma[ñn]ana|el|este|esta)\s)/iu, "ponme una alarma ")
+    .replace(/^\s*(?:(?:set|create|add)\s+)?(?:an?\s+)?alarm\s+(?=(?:at|for)\s)/iu, "set an alarm ")
+    .replace(/^\s*(?:(?:colo(?:ca|que)|p[õo]e|ponha|programe|cri[ae])\s+)?(?:um\s+)?alarme\s+(?=(?:[àa]s?|para)\s)/iu, "coloca um alarme ")
     .replace(/(?<!\p{L})acu[ée]rdame(?=\s+(?:de\s+)?\p{L})/iu, "recuérdame")
     .replace(/(?<!\p{L})n[ãa]o\s+me\s+deix[ea]\s+esquecer(?=\s+(?:de|que)\s)/iu, "me lembre")
     // «a medio día» (así lo escribe media gente) es el mediodía.
@@ -1236,6 +1240,8 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
     if (dueAt) lastMissingText = dueAt;
     return null;
   }
+  // «ponme una alarma para tomar la pastilla a las 9»: el aviso es «tomar la pastilla».
+  text = text.replace(/^alarma\s+para\s+(?!(?:las?|los|el)$)(?=\p{L}{2,})/iu, "");
   // «ponme una alarma a las 7»: el título que queda es la palabra sola.
   if (/^(?:alarma|alarm|alarme)$/i.test(text)) text = text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
   if (recurrenceRequested) {

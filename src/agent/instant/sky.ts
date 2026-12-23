@@ -170,6 +170,12 @@ function localDay(ms: number, ctx: InstantCtx): { day: Date; min: number } {
   return { day: new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()), min: d.getUTCHours() * 60 + d.getUTCMinutes() };
 }
 
+/** «¿Hay luna llena hoy?»: sí, si la fase cae en el día de hoy; si no, cómo está y cuándo toca. */
+export function moonIsAnswer(q: 0 | 1 | 2 | 3, ctx: InstantCtx, l: Lang): string {
+  const today = daysBetween(localDay(nextPhase(q, ctx.now.getTime() - DAY_MS), ctx).day, ctx.now) === 0;
+  return `${today ? tr(l, "Sí.", "Yes.", "Sim.") : tr(l, "No.", "No.", "Não.")} ${moonAnswer(ctx, l)}`;
+}
+
 /** «¿Qué fase de la luna hay hoy?» */
 export function moonAnswer(ctx: InstantCtx, l: Lang): string {
   const t = ctx.now.getTime();

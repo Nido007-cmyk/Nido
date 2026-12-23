@@ -8,7 +8,7 @@
     ["es", "alarma para las 8 de la noche", {"kind": "alarm", "hour": 20, "minute": 0, "days": [], "label": "", "lang": "es"}],
     ["es", "pon una alarma los lunes y miércoles a las 7", {"kind": "alarm", "hour": 7, "minute": 0, "days": [1, 3], "label": "", "lang": "es"}],
     ["es", "despiértame mañana a las 7", null],
-    ["es", "despiértame mañana a las 5", null],
+    ["es", "despiértame mañana a las 5", {"kind": "alarm", "hour": 5, "minute": 0, "days": [], "label": "", "lang": "es"}],
     ["es", "despiértame a las 6 y media de lunes a viernes", {"kind": "alarm", "hour": 6, "minute": 30, "days": [1, 2, 3, 4, 5], "label": "", "lang": "es"}],
     ["es", "cancela la alarma", {"kind": "showAlarms", "lang": "es"}],
     ["es", "qué alarmas tengo", {"kind": "showAlarms", "lang": "es"}],

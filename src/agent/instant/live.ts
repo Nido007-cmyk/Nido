@@ -27,8 +27,8 @@ const LIVE: Array<{ kind: LiveKind; lang: Lang; re: RegExp }> = [
   { kind: "weather", lang: "es", re: new RegExp(`^(?:(?:va a|ira a) (?:llover|nevar|hacer (?:frio|calor|sol|viento))|(?:llovera|nevara|hara (?:frio|calor|sol|viento))|(?:esta|estara) (?:lloviendo|nevando|nublado|soleado)|(?:que|como) (?:clima|tiempo|temperatura|pronostico) (?:hace|hay|esta|va a hacer|hara|habra|tenemos|tendremos)|como (?:esta|va a estar|estara) (?:el )?(?:clima|tiempo|dia)|(?:cual es |dime |dame )?(?:el |la )?(?:(?:clima|pronostico)(?: de [a-z ]{2,30})?|pronostico del (?:tiempo|clima)|temperatura(?: actual)?|estado del tiempo|reporte del clima)|(?:a )?cuantos grados (?:hace|hay|estamos)|necesito (?:paraguas|abrigo|chamarra|chaqueta)|(?:llevo|debo llevar) (?:paraguas|abrigo|chamarra|chaqueta))${WHEN_ES}${WHERE_ES}${WHEN_ES}$`) },
   { kind: "weather", lang: "en", re: new RegExp(`^(?:(?:is it|will it|is it going to|its going to|will it be) (?:rain|raining|snow|snowing|cold|hot|sunny|windy|cloudy|be (?:cold|hot|sunny|windy|cloudy|rainy))|(?:whats|what is|hows|how is|show me|give me|check)? ?(?:the )?(?:weather|forecast|temperature|weather forecast)(?: like| going to be)?|how (?:cold|hot|warm) is it|do i need (?:an umbrella|a jacket|a coat)|should i (?:take|bring|wear) (?:an umbrella|a jacket|a coat))${WHEN_EN}${WHERE_EN}${WHEN_EN}$`) },
   { kind: "weather", lang: "pt", re: new RegExp(`^(?:(?:vai|ira) (?:chover|nevar|fazer (?:frio|calor|sol))|(?:esta|ta) (?:chovendo|nublado|frio|calor|quente)|(?:como (?:esta|vai estar|fica) |qual (?:e )?|que )(?:o |a )?(?:clima|tempo|previsao(?: do tempo)?|temperatura)(?: faz| esta fazendo)?|(?:o |a )?(?:clima|previsao(?: do tempo)?|temperatura)|quantos graus (?:faz|esta|estao)|preciso de (?:guarda-chuva|guarda chuva|casaco)|(?:levo|devo levar) (?:guarda-chuva|guarda chuva|casaco))${WHEN_PT}${WHERE_PT}${WHEN_PT}$`) },
-  { kind: "news", lang: "es", re: /^(?:(?:cuales son|dame|dime|que|lee|muestrame|ponme)? ?(?:las |los )?(?:ultimas |principales )?(?:noticias|titulares|novedades)(?: (?:de hoy|del dia|hoy|recientes|de [a-z ]{2,30}|en [a-z ]{2,30}|hay|hay hoy))*|que (?:esta pasando|paso|ha pasado|hay de nuevo) (?:hoy |en )?(?:el mundo|en el mundo|en las noticias|el pais)(?: hoy)?)$/ },
-  { kind: "news", lang: "en", re: /^(?:(?:whats|what is|give me|show me|read|tell me|any)? ?(?:the |todays )?(?:latest |top |breaking )?(?:news|headlines)(?: (?:today|for today|of the day|about [a-z ]{2,30}|in [a-z ]{2,30}|from [a-z ]{2,30}))*|whats (?:happening|going on) in the (?:world|news)(?: today)?)$/ },
+  { kind: "news", lang: "es", re: /^(?:(?:cuales son|dame|dime|que|lee|muestrame|ponme)? ?(?:las |los )?(?:ultimas |principales )?(?:noticias|titulares|novedades)(?: (?:de hoy|del dia|hoy|recientes|de [a-z ]{2,30}|en [a-z ]{2,30}|hay|hay hoy))*|que (?:hay|dicen|sale|salio) (?:hoy )?(?:en )?las noticias(?: (?:de )?hoy)?|que (?:esta pasando|paso|ha pasado|hay de nuevo) (?:hoy |en )?(?:el mundo|en el mundo|en las noticias|el pais)(?: hoy)?)$/ },
+  { kind: "news", lang: "en", re: /^(?:(?:whats|what is|give me|show me|read|tell me|any)? ?(?:the |todays )?(?:latest |top |breaking )?(?:news|headlines)(?: (?:today|for today|of the day|about [a-z ]{2,30}|in [a-z ]{2,30}|from [a-z ]{2,30}))*|whats (?:(?:happening|going on) )?(?:in|on) the (?:world|news)(?: today)?)$/ },
   { kind: "news", lang: "pt", re: /^(?:(?:quais sao|me de|diga|que|leia|mostre)? ?(?:as |os )?(?:ultimas |principais )?(?:noticias|manchetes)(?: (?:de hoje|do dia|hoje|recentes|de [a-z ]{2,30}|do [a-z ]{2,30}))*|o que (?:esta acontecendo|aconteceu) no mundo(?: hoje)?)$/ },
   { kind: "scores", lang: "es", re: /^(?:quien (?:gano|va ganando|esta ganando|juega)(?: (?:hoy|ayer|el (?:partido|juego|clasico|mundial|super bowl|torneo)(?: de [a-z ]{2,30})?|entre [a-z ]{2,40}))*|como (?:quedo|va|van|quedaron|salio|termino)(?: (?:el|la|los|las))? (?:partido|juego|marcador|clasico|liga|[a-z]+ (?:contra|vs) [a-z ]+)(?: [a-z ]{2,30})?|a que hora juega(?:n)? .{2,40}|cuando juega(?:n)? .{2,40}|(?:el )?marcador(?: del? .{2,40})?|resultados? (?:de(?:l| la| los)?) (?:futbol|partido|liga|nba|nfl|mlb|beisbol|loteria|juego)(?: .{2,30})?)$/ },
   { kind: "scores", lang: "en", re: /^(?:who (?:won|is winning|plays|is playing)(?: (?:today|tonight|yesterday|last night|the (?:game|match|super bowl|world series|election)(?: [a-z ]{2,30})?))+|whats the score(?: .{2,40})?|(?:when|what time) (?:do|does|is) .{2,40} (?:play|playing)(?: (?:today|next|tonight))?|(?:nba|nfl|mlb|soccer|football|baseball|lottery) (?:scores?|results?)(?: .{2,30})?)$/ },
@@ -87,6 +87,19 @@ export function liveAnswer(p: string, l: Lang): { kind: LiveKind; text: string }
 
 const OTHERS = "(?:chat ?gpt|gpt|open ?ai|gemini|google(?: assistant)?|siri|alexa|claude|copilot|bard|meta ai|grok|cortana|bixby|deepseek)";
 const ABOUT: Array<{ kind: string; re: Record<Lang, RegExp>; text: Record<Lang, string> }> = [
+  {
+    kind: "here",
+    re: {
+      es: /^(?:estas (?:ahi|aqui|despierto|disponible)|sigues ahi|me (?:oyes|escuchas|lees|puedes (?:ayudar|oir|escuchar)|ayudas)|puedes ayudarme|necesito (?:tu )?ayuda con algo)$/,
+      en: /^(?:(?:are )?you (?:there|here|awake|available)|are you still there|can you (?:help(?: me)?|hear me)|(?:i )?need (?:your |some )?help with something|do you hear me)$/,
+      pt: /^(?:(?:voce |vc |ainda )?esta (?:ai|aqui|acordado|disponivel)|(?:voce |vc )?(?:me ouve|(?:pode|consegue) (?:me )?(?:ajudar|ouvir)(?: me)?)|preciso de (?:sua )?ajuda com (?:algo|uma coisa))$/,
+    },
+    text: {
+      es: "Aquí estoy. Dime qué necesitas: una pregunta, un recordatorio, una nota, una cuenta, una guía de emergencia o algo de tus documentos.",
+      en: "I'm here. Tell me what you need: a question, a reminder, a note, some math, an emergency guide or something from your documents.",
+      pt: "Estou aqui. Diga do que precisa: uma pergunta, um lembrete, uma nota, uma conta, um guia de emergência ou algo dos seus documentos.",
+    },
+  },
   {
     kind: "maker",
     re: {

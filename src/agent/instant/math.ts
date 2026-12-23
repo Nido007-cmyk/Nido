@@ -56,7 +56,12 @@ export function tipAnswer(p: string, raw: string, l: Lang): string | null {
   const pm = new RegExp(PCT).exec(t);
   const pct = pm ? readNumber(pm[1]) : null;
   if (pm) t = t.replace(pm[0], " ");
-  const sm = new RegExp(SPLIT_BY).exec(t);
+  // «Propina del 15 de 84»: sin el «por ciento», el primero es el porcentaje.
+  const bare = pct === null && isTip ? new RegExp(`^(.*?\\b(?:propina|gorjeta|tip)s? (?:del? )?)(\\d{1,2}) (de|para|en|sobre|em|on|of) (${NUM})\\s*$`).exec(t.trim()) : null;
+  if (bare) return tipAnswer(`${bare[1]}${bare[2]}% ${bare[3]} ${bare[4]}`, raw, l);
+  let sm = new RegExp(SPLIT_BY).exec(t);
+  // «Propina para 84»: con un solo número, es la cuenta y no la gente.
+  if (isTip && sm && (t.match(new RegExp(NUM, "g")) ?? []).length === 1) sm = null;
   const people = sm ? Number(sm[1] ?? sm[2]) : null;
   if (sm) t = t.replace(sm[0], " ");
   const nums = t.match(new RegExp(NUM, "g")) ?? [];
@@ -83,6 +88,32 @@ export function tipAnswer(p: string, raw: string, l: Lang): string | null {
   return tr(l, `El ${show(pct, comma)}% de ${$(total)} son ${$(tip)}. Total con propina: ${$(sum)}.${each}`, `A ${show(pct, comma)}% tip on ${$(total)} is ${$(tip)}. Total with tip: ${$(sum)}.${each}`, `${show(pct, comma)}% de ${$(total)} são ${$(tip)}. Total com gorjeta: ${$(sum)}.${each}`);
 }
 
+const PRICE_KEY: Record<Lang, RegExp> = { es: /\b(?:descuento|rebaja|oferta)\b/, en: /\b(?:off|discount)\b/, pt: /\bdesconto\b/ };
+const PRICE_WORDS: Record<Lang, Set<string>> = {
+  es: setOf("si algo un una unos unas el la los las que y a con de del por en para me lo le se tiene tienen trae traen hay esta estan cuesta cuestan vale valen costaba valia precio original descuento rebaja oferta cuanto cuanta es son seria sale queda quedaria pago pagar pagaria pagaria cuesta final total entonces ya dan hacen aplican aplico calcula dime producto articulo cosa"),
+  en: setOf("if something an a the it its is are was with has have and at of for on to in get i there costs cost costing price original discount off sale how much whats what do does would will should pay be final total then item thing after that takes calculate"),
+  pt: setOf("se algo um uma uns umas o a os as que e com de do da por em para me tem ha esta estao custa custam vale valem custava preco original desconto oferta quanto quanta sao seria sai fica ficaria pago pagar pagaria final total entao calcule diga produto artigo coisa dao"),
+};
+/** «Si algo cuesta 80 y tiene 25 % de descuento, ¿cuánto pago?»: precio y porcentaje en cualquier orden. */
+export function discountAnswer(p: string, raw: string, l: Lang): string | null {
+  if (!PRICE_KEY[l].test(p)) return null;
+  let t = ` ${p.replace(CURRENCY, " ").replace(/\s+/g, " ")} `;
+  const pm = new RegExp(PCT).exec(t);
+  if (!pm) return null;
+  t = t.replace(pm[0], " ");
+  const nums = t.match(new RegExp(NUM, "g")) ?? [];
+  // El nombre de lo que se compra puede ser cualquiera: «unos zapatos», «a jacket».
+  const rest = t.replace(nums[0] ?? "", " ").replace({ es: /\b(?:un|una|unos|unas|el|la|los|las) (?!precio|descuento|total|rebaja|oferta)[a-zñ]+/, en: /\b(?:an?|the|some) (?!price|discount|total|sale)[a-z]+/, pt: /\b(?:um|uma|uns|umas|o|a|os|as) (?!preco|desconto|total)[a-z]+/ }[l], " ");
+  if (nums.length !== 1 || !onlyWords(rest, PRICE_WORDS[l])) return null;
+  return discountText(readNumber(nums[0]!), readNumber(pm[1]), l, raw);
+}
+function discountText(price: number | null, pct: number | null, l: Lang, raw: string): string | null {
+  if (pct === null || price === null || pct > 100) return null;
+  const $ = moneyFormat(raw, usesComma(raw));
+  const off = (price * pct) / 100;
+  return tr(l, `Queda en ${$(price - off)}. El ${show(pct)}% de ${$(price)} son ${$(off)} de descuento.`, `It comes to ${$(price - off)}. ${show(pct)}% of ${$(price)} is ${$(off)} off.`, `Fica em ${$(price - off)}. ${show(pct)}% de ${$(price)} são ${$(off)} de desconto.`);
+}
+
 const TAX = { es: "(?: de)?(?: (?:el )?(?:iva|impuestos?|igv|itbis))?", en: "(?: (?:sales )?(?:tax|taxes|vat))?", pt: "(?: de)?(?: (?:impostos?|iva|icms))?" };
 
 interface R {
@@ -106,20 +137,15 @@ export const MATH_RULES: R[] = [
     run: (m, l, raw) => {
       // En la primera forma va antes el porcentaje; en las demás, el precio.
       const pctFirst = new RegExp(`${PCT}.*\\d`).test(m[0]) && m[0].indexOf(m[1]) < m[0].indexOf(m[2], m[0].indexOf(m[1]) + m[1].length) && new RegExp(`(?:^|\\s)${m[1].replace(/[.,]/g, "\\$&")} ?(?:%|por ciento|por cento|percent|pct)`).test(m[0]);
-      const pct = readNumber(pctFirst ? m[1] : m[2]);
-      const price = readNumber(pctFirst ? m[2] : m[1]);
-      if (pct === null || price === null || pct > 100) return null;
-      const $ = moneyFormat(raw, usesComma(raw));
-      const off = (price * pct) / 100;
-      return tr(l, `Queda en ${$(price - off)}. El ${show(pct)}% de ${$(price)} son ${$(off)} de descuento.`, `It comes to ${$(price - off)}. ${show(pct)}% of ${$(price)} is ${$(off)} off.`, `Fica em ${$(price - off)}. ${show(pct)}% de ${$(price)} são ${$(off)} de desconto.`);
+      return discountText(readNumber(pctFirst ? m[2] : m[1]), readNumber(pctFirst ? m[1] : m[2]), l, raw);
     },
   },
   {
     kind: "plusTax",
     re: {
-      es: [new RegExp(`^${Q_ES} ?(${NUM}) (?:mas|con|y) (?:el |un )?(?:iva |impuesto )?(?:del? )?${PCT}${TAX.es}$`)],
-      en: [new RegExp(`^${Q_EN} ?(${NUM}) (?:plus|with|and|\\+) (?:a )?${PCT}${TAX.en}$`)],
-      pt: [new RegExp(`^${Q_PT} ?(${NUM}) (?:mais|com|e) (?:o |um )?(?:imposto )?(?:de )?${PCT}${TAX.pt}$`)],
+      es: [new RegExp(`^${Q_ES} ?(${NUM}) (?:mas|con|y) (?:el |un )?(?:iva |impuesto )?(?:del? )?${PCT}${TAX.es}$`), new RegExp(`^${Q_ES} ?(${NUM}) (?:mas|con) (?:el )?(?:iva|igv|itbis|impuestos?) (?:del? |al )?(${NUM})$`)],
+      en: [new RegExp(`^${Q_EN} ?(${NUM}) (?:plus|with|and|\\+) (?:a )?${PCT}${TAX.en}$`), new RegExp(`^${Q_EN} ?(${NUM}) (?:plus|with) (?:sales )?(?:tax|vat) (?:of |at )?(${NUM})$`)],
+      pt: [new RegExp(`^${Q_PT} ?(${NUM}) (?:mais|com|e) (?:o |um )?(?:imposto )?(?:de )?${PCT}${TAX.pt}$`), new RegExp(`^${Q_PT} ?(${NUM}) (?:mais|com) (?:o )?(?:iva|icms|impostos?) (?:de |a )?(${NUM})$`)],
     },
     run: (m, l, raw) => {
       const a = readNumber(m[1]);
@@ -128,6 +154,59 @@ export const MATH_RULES: R[] = [
       const $ = moneyFormat(raw, usesComma(raw));
       const x = (a * q) / 100;
       return tr(l, `${$(a)} más el ${show(q)}% son ${$(a + x)} (el ${show(q)}% son ${$(x)}).`, `${$(a)} plus ${show(q)}% is ${$(a + x)} (${show(q)}% is ${$(x)}).`, `${$(a)} mais ${show(q)}% são ${$(a + x)} (${show(q)}% são ${$(x)}).`);
+    },
+  },
+  {
+    kind: "fraction",
+    re: {
+      es: [new RegExp(`^${Q_ES} ?(un|dos|1|2) (tercios?) del? (${NUM})$`), new RegExp(`^${Q_ES} ?(?:la )?(un|una|tres|1|3) (cuart[oa]s?(?: partes?)?) del? (${NUM})$`)],
+      en: [new RegExp(`^${Q_EN} ?(an?|one|two|1|2) (thirds?) of (${NUM})$`), new RegExp(`^${Q_EN} ?(an?|one|three|1|3) (quarters?|fourths?) of (${NUM})$`)],
+      pt: [new RegExp(`^${Q_PT} ?(um|dois|1|2) (tercos?) de (${NUM})$`), new RegExp(`^${Q_PT} ?(um|tres|1|3) (quartos?) de (${NUM})$`)],
+    },
+    run: (m, l, raw) => {
+      const top = /^(?:dos|dois|two|2)$/.test(m[1]) ? 2 : /^(?:tres|three|3)$/.test(m[1]) ? 3 : 1;
+      const by = /^t/.test(m[2]) ? 3 : 4;
+      const x = readNumber(m[3]);
+      if (x === null) return null;
+      const c = usesComma(raw);
+      const [a, b] = [show(x, c), show((x * top) / by, c)];
+      const i = by === 3 ? top - 1 : top === 1 ? 2 : 3; // 1/3, 2/3, 1/4, 3/4
+      const es = ["Un tercio", "Dos tercios", "Un cuarto", "Tres cuartos"][i];
+      const en = ["A third", "Two thirds", "A quarter", "Three quarters"][i];
+      const pt = ["Um terço", "Dois terços", "Um quarto", "Três quartos"][i];
+      return tr(l, `${es} de ${a} son ${b}.`, `${en} of ${a} is ${b}.`, `${pt} de ${a} são ${b}.`);
+    },
+  },
+  {
+    kind: "power",
+    re: {
+      es: [new RegExp(`^${Q_ES} ?(?:potencia )?(?:de )?(\\d{1,6}) a la (?:potencia )?(?:de )?(\\d{1,3})$`)],
+      en: [new RegExp(`^${Q_EN} ?(\\d{1,6}) to the (?:power (?:of )?)?(\\d{1,3})(?:st|nd|rd|th)(?: power)?$`)],
+      pt: [new RegExp(`^${Q_PT} ?(\\d{1,6}) (?:a|na) potencia (?:de )?(\\d{1,3})$`)],
+    },
+    run: (m) => {
+      const x = Number(m[1]) ** Number(m[2]);
+      return Number.isSafeInteger(x) ? `${m[1]} ^ ${m[2]} = ${show(x)}` : null;
+    },
+  },
+  {
+    kind: "circle",
+    re: {
+      es: [new RegExp(`^(?:cuanto es |cual es |calcula )?(?:el )?(area|superficie|perimetro|circunferencia)(?: de(?:l| un)? (?:circulo|circunferencia))? (?:de|con) (?:un )?(radio|diametro)(?: de| es| igual a)? (${NUM})(?: ?(m|cm|mm|km|metros?|centimetros?))?$`)],
+      en: [new RegExp(`^(?:whats |what is |calculate )?(?:the )?(area|circumference|perimeter)(?: of (?:an? |the )?circle)? (?:with|of) (?:an? )?(radius|diameter)(?: of| is)? (${NUM})(?: ?(m|cm|mm|km|ft|in|inches|feet|meters?))?$`)],
+      pt: [new RegExp(`^(?:quanto e |qual (?:e )?|calcule |calcula )?(?:a |o )?(area|superficie|perimetro|circunferencia)(?: d[eo](?: um)? (?:circulo|circunferencia))? (?:de|com) (?:um )?(raio|diametro)(?: de| e| igual a)? (${NUM})(?: ?(m|cm|mm|km|metros?|centimetros?))?$`)],
+    },
+    run: (m, l, raw) => {
+      const x = readNumber(m[3]);
+      if (!x) return null;
+      const r = /^d/.test(m[2]) ? x / 2 : x;
+      const area = /^(?:area|sup)/.test(m[1]);
+      const c = usesComma(raw);
+      const u = m[4] ? ` ${m[4]}${area ? (/^(?:m|cm|mm|km|ft|in)$/.test(m[4]) ? "²" : tr(l, " cuadrados", " squared", " quadrados")) : ""}` : "";
+      const v = show(area ? Math.PI * r * r : 2 * Math.PI * r, c);
+      return area
+        ? tr(l, `Unos ${v}${u}. Es π por el radio al cuadrado: π × ${show(r, c)}².`, `About ${v}${u}. It's π times the radius squared: π × ${show(r, c)}².`, `Cerca de ${v}${u}. É π vezes o raio ao quadrado: π × ${show(r, c)}².`)
+        : tr(l, `Unos ${v}${u}. Es π por el diámetro: π × ${show(r * 2, c)}.`, `About ${v}${u}. It's π times the diameter: π × ${show(r * 2, c)}.`, `Cerca de ${v}${u}. É π vezes o diâmetro: π × ${show(r * 2, c)}.`);
     },
   },
   {
