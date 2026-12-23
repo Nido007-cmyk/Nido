@@ -1,5 +1,5 @@
-# rest43b-233640
-[ "$GITHUB_SHA" = "6d06fcb87f2bf250c34a9ab2029bd586d854f844" ] || { echo 'orden de otra tablet'; exit 0; }
+# mem41c-233702
+[ "$GITHUB_SHA" = "210f73769078c39e4c4e917de0fa37662736f957" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,7 +166,6 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import json,re,glob
 def foco():
     o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
 def mete():
@@ -189,9 +188,9 @@ def capturas(palabra,titulo):
     if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
 def elige(cual,previa='z'):
     """En el selector del sistema, el archivo que contenga ese texto; espera a la pregunta y dice cuánto tardó."""
-    if not [x for x in dump() if x['t'].startswith(cual)]:
+    if not [x for x in dump() if cual in x['t']]:
         toca('Show roots',espera=1.5,calla=True); toca('Documents',espera=2.5,calla=True) or toca('sdk_gphone64_x86_64',espera=2.5,calla=True); toca('Documents',espera=2.5,calla=True)
-    f=[x for x in dump() if x['t'].startswith(cual)]; print('   en el selector:',[x['t'] for x in f][:3])
+    f=[x for x in dump() if cual in x['t']]; print('   en el selector:',[x['t'] for x in f][:3])
     if not f: foto(previa+'-selector'); return False
     t0=time.time(); pulsa(*centro(f[0]['b']),e=1); foto(previa+'-comprobando')
     for _ in range(60):
@@ -224,14 +223,41 @@ def guarda():
     print('tras guardar:',T[:4]); toca('Entendido',calla=True) or toca('OK',calla=True)
 
 
-subprocess.run('adb shell am force-stop com.google.android.documentsui',shell=True); print('dentro:',reabre()); time.sleep(1)
-print('== A. mismo teléfono, respaldo de esta versión'); nuevo(); di('lee la nota del garaje',tope=40,n=2); ajustes('respaldo'); toca('Restaurar respaldo',espera=4)
-if elige('nido-backup','a'): acepta('a'); print('abre:',reabre()); comprueba()
-print('== B. mismo teléfono, respaldo sin huella como los de antes'); borra(); ajustes('respaldo'); toca('Restaurar respaldo',espera=4)
-if elige('antiguo-sin-huella','b'): acepta('b'); print('abre:',reabre()); comprueba()
-print('== G. mismo teléfono, la base suelta que guardaban las versiones hasta la 0.1.154'); borra(); ajustes('respaldo'); toca('Restaurar respaldo',espera=4)
-if elige('suelta-antigua','g'): acepta('g'); print('abre:',reabre()); comprueba()
+import glob
+def baja(t):
+    for _ in range(6):
+        if busca(t): return True
+        desliza(1450,800)
+    return False
+sh('rm','-f','/sdcard/Documents/nido-memory-2026-12-23.json.age'); subprocess.run('adb shell am force-stop com.google.android.documentsui',shell=True); print('dentro:',reabre()); capturas('capturas','Permitir capturas de pantalla'); nuevo(); di('nota: el codigo del garaje es verde',tope=40,n=2); di('recuerda que mi perro se llama Bruno',tope=40,n=2); di('recuerdame regar las plantas manana a las 9',tope=40,n=3); toca('Ahora no',calla=True)
+ajustes('respaldo'); print('a la vista:',baja('Exportar memoria')); toca('Exportar memoria',espera=1); print('PIN:',mete())
+for _ in range(30):
+    T=textos(desde=0,hasta=1900,ancho=700); C=[re.search(r'AGE-SECRET-KEY-1[0-9A-Z]+',t) for t in T]; CLAVE=next((m[0] for m in C if m),'')
+    if CLAVE: break
+    time.sleep(1)
+print('clave:',CLAVE[:20],len(CLAVE)); print([t for t in T if 'exportaron' in t][:1]); foto('m1')
+toca('Guardar en una carpeta',espera=4)
+for q in('USE THIS FOLDER','Use this folder','USAR ESTA CARPETA','Usar esta carpeta'):
+    if toca(q,espera=2.5,calla=True): break
+for q in('ALLOW','Allow','PERMITIR','Permitir'):
+    if toca(q,espera=3,calla=True): break
+time.sleep(3); print('tras guardar:',textos(desde=0,hasta=1900,ancho=200)[:5]); foto('m2'); print(sh('ls','-la','/sdcard/Documents/'))
+toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1); toca('Hecho',calla=True); time.sleep(1)
+borra(); di('borra todos mis recordatorios',tope=40,n=3); print('si:',si()); di('que recordatorios tengo',tope=40,n=3)
+ajustes('respaldo'); print('a la vista:',baja('Importar memoria')); toca('Importar memoria',espera=4)
+f=[x for x in dump() if '.age' in x['t'] and not x['t'].startswith('Preview')]
+if not f: toca('Show roots',espera=1.5,calla=True); toca('Documents',espera=2.5,calla=True) or toca('sdk_gphone64_x86_64',espera=2.5,calla=True); toca('Documents',espera=2.5,calla=True); f=[x for x in dump() if '.age' in x['t'] and not x['t'].startswith('Preview')]
+print('en el selector:',[x['t'] for x in f][:3]); foto('m3')
+if f:
+    pulsa(*centro(f[0]['b']),e=4); mete(); E=[x for x in dump() if x['cls']=='EditText']; print('caja:',[x['t'] for x in E][:3])
+    pulsa(*centro(E[-1]['b']),e=1); sh('input','text',CLAVE); time.sleep(1); sh('input','keyevent','111'); time.sleep(1); toca('Importar',espera=3); print('pregunta:',[t for t in textos(desde=0,hasta=1900,ancho=400) if 'archivo tiene' in t or 'clave' in t][:2]); foto('m4')
+    B=[x for x in dump() if x['t']=='Importar' and x['c']]; pulsa(*centro(B[-1]['b']),e=4)
+    for _ in range(20):
+        T=textos(desde=0,hasta=1900,ancho=400)
+        if any('importada' in t or 'No se pudo' in t for t in T): break
+        time.sleep(1)
+    print('fin:',[t for t in T if 'añadieron' in t or 'No se pudo' in t][:2]); foto('m5'); toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1); comprueba(); di('que recordatorios tengo',tope=40,n=3)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rest43b-233640')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mem41c-233702')" 2>&1 | tail -3
