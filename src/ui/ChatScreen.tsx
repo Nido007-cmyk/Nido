@@ -64,7 +64,7 @@ import {
   clearSettings,
 } from "../models/settings";
 import { speakAloud, stopSpeaking } from "../voice/tts";
-import { voiceInputAvailability } from "../voice/VoiceInput";
+import { useVoiceAvailable } from "./chat/useVoiceAvailable";
 import { takeVoiceNotice } from "../voice/voiceNotice";
 import { showSecureAlert } from "nido-secure-dialog";
 // NIDO agent: loop agéntico local con herramientas (Fase A).
@@ -300,16 +300,6 @@ export function ChatScreen({
   }, []);
   const [showNido, setShowNido] = useState(false);
   const [voiceInputEnabled, setVoiceInputEnabledState] = useState(true);
-  // V-9: la disponibilidad real de la entrada de voz (la misma que
-  // usa el botón de dictado): el chip de conversación no se pinta
-  // si en este teléfono no hay forma de dictar. Hasta saberlo, se
-  // pinta como siempre.
-  const [voiceAvailable, setVoiceAvailable] = useState(true);
-  useEffect(() => {
-    voiceInputAvailability()
-      .then((a) => setVoiceAvailable(a.available))
-      .catch(() => setVoiceAvailable(false));
-  }, []);
   const showSettingsRef = useRef(false);
   showSettingsRef.current = showSettings;
   // 0.1.55: selectTab and the Android back action are rebuilt every render;
@@ -1599,6 +1589,8 @@ export function ChatScreen({
   useEffect(() => {
     if (!chatOnScreen) endHandsFreeSession("unmount");
   }, [chatOnScreen, endHandsFreeSession]);
+  // V-9 y VN-14: si se puede dictar, mirado otra vez cada vez que vuelve el chat.
+  const voiceAvailable = useVoiceAvailable(chatOnScreen);
 
   const selectTab = (tab: MainTab) => {
     if (tab !== "settings") setSettingsSearch("");
