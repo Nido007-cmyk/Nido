@@ -1,5 +1,5 @@
-# fin84b-150947
-[ "$GITHUB_SHA" = "910ba12bb5fd6ce951715d9a0ea6d1577e07d68c" ] || { echo 'orden de otra tablet'; exit 0; }
+# fin84-150949
+[ "$GITHUB_SHA" = "fdc3d66775e493a8c458fdba431e26b6b33fd97f" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -463,4 +463,4 @@ memoria('al final'); print('MAL:',MAL or 'nada')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin84b-150947')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin84-150949')" 2>&1 | tail -3
