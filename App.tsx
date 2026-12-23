@@ -42,6 +42,7 @@ import { ensureBundledPacks } from "./src/services/packsInUse";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
 import { wipeInterrupted, recoverInterruptedWipe } from "./src/services/appReset";
+import { relaunchApp } from "./src/services/launchActions";
 import { initScreenCapture } from "./src/security/screenCapture";
 import { sweepOrphanedCollectionExports } from "./src/services/documentImporter";
 import { getDatabaseKeyHex, KeyLossError } from "./src/privacy/keyManager";
@@ -628,6 +629,9 @@ function AppContent() {
         setScreen("wipe-recovering");
         await recoverInterruptedWipe();
       }
+      // Como recién instalada: un proceso nuevo, sin nada de lo de antes.
+      if (await relaunchApp()) return;
+      await ensureBundledPacks();
       setScreen("required-setup");
     } catch (e) {
       setWipeError(e instanceof Error ? e.message : String(e));

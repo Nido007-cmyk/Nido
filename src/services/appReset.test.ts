@@ -66,6 +66,8 @@ const fsx = vi.hoisted(() => {
 });
 
 const usb = vi.hoisted(() => ({ files: [] as string[] }));
+const packsInUse = vi.hoisted(() => ({ forgetPlacedPacks: vi.fn() }));
+vi.mock("./packsInUse", () => packsInUse);
 vi.mock("../../modules/bundled-assets/usbImport", () => ({
   usbFolder: { list: async () => usb.files.map((name) => ({ name, size: 1 })), remove: async (n: string) => !!usb.files.splice(usb.files.indexOf(n), 1) },
 }));
@@ -493,6 +495,14 @@ describe("resetAllAppData (Clear All Data)", () => {
 
   it("no falla en un dispositivo ya vacío", async () => {
     await expect(resetAllAppData()).resolves.toBeUndefined();
+  });
+
+  it("olvida que las guías de la app ya estaban puestas", async () => {
+    packsInUse.forgetPlacedPacks.mockClear();
+    await seedKeys();
+    seedFullDevice();
+    await resetAllAppData();
+    expect(packsInUse.forgetPlacedPacks).toHaveBeenCalledTimes(1);
   });
 
   it("la carpeta de caché vuelve a existir, y vacía no cuenta como resto", async () => {

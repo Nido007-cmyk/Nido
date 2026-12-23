@@ -146,7 +146,8 @@ missed it.
 - **Backups can be restored.** Each one carries a fingerprint of your key.
   It came out empty, and restoring asked for it. NIDO now writes it, and
   accepts the backups already made without it. The buttons also show when
-  they are working: checking a large backup takes a while.
+  they are working: checking a large backup takes a while. When it is
+  done, NIDO restarts from the message itself.
 - **NIDO no longer shuts down halfway through a restore, or when you change
   the encryption key.** When it closed the database of your documents, a
   library freed the same memory twice and Android stopped the app. Your
