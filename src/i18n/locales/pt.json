@@ -533,7 +533,6 @@
     "cycleTone": "Alternar tom do assistente",
     "newChatSession": "Novo chat",
     "deepResearch": "Pesquisa profunda",
-    "deepResearchActive": "Pesquisa profunda ativa",
     "statusLine": "Sem conexão · privado",
     "sos": "SOS",
     "sosA11y": "Abrir Emergência: números e guias rápidos"
@@ -747,9 +746,6 @@
   },
   "promptIdeasCarousel": {
     "title": "Experimente perguntar",
-    "prev": "Anterior",
-    "usePrompt": "Usar esta sugestão",
-    "next": "Próximo",
     "dontShowAgain": "Não mostrar novamente",
     "items": [
       {
@@ -2566,7 +2562,7 @@
   "library": {
     "title": "Biblioteca",
     "tabGuides": "Guias",
-    "tabDocuments": "Meus documentos",
+    "tabDocuments": "Documentos",
     "tabPacks": "Downloads",
     "searchPlaceholder": "Febre, queimadura, apagão…",
     "guideCount_one": "{{count}} guia",
@@ -2636,7 +2632,8 @@
     "openBackupKey": "Ver minha chave ou trocá-la",
     "aboutSection": "Sobre o NIDO",
     "aboutDesc": "Versão, privacidade, limites, código aberto e licenças.",
-    "openAbout": "Abrir Sobre"
+    "openAbout": "Abrir Sobre",
+    "eraseSection": "Apagar tudo"
   },
   "answering": {
     "title": "NIDO está respondendo…",

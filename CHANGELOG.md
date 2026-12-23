@@ -41,6 +41,12 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   "NIDO locked" and "Continue without gate", when nothing was locked. It
   now says the phone has no PIN, pattern or fingerprint, that your data
   stays encrypted, and the button opens NIDO. You only see it once.
+- **Settings is easier to read.** Your mascot comes first, and each group is
+  one card with its sections inside, instead of twenty loose cards.
+  Everything is where it was, and the search box still finds it. The name of
+  the dark theme could hardly be read on its own background; now it can.
+- **The ideas to ask are all in sight.** They came one by one, with five
+  buttons. Now it is a list: tap one and it is ready to send.
 
 ### Emergency
 

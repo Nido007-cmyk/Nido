@@ -533,7 +533,6 @@
     "cycleTone": "Cycle Assistant Tone",
     "newChatSession": "New chat",
     "deepResearch": "Deep Research",
-    "deepResearchActive": "Deep Research Active",
     "statusLine": "Offline · private",
     "sos": "SOS",
     "sosA11y": "Open Emergency: numbers and quick guides"
@@ -747,9 +746,6 @@
   },
   "promptIdeasCarousel": {
     "title": "Try asking",
-    "prev": "Prev",
-    "usePrompt": "Use this prompt",
-    "next": "Next",
     "dontShowAgain": "Don't show again",
     "items": [
       {
@@ -2566,7 +2562,7 @@
   "library": {
     "title": "Library",
     "tabGuides": "Guides",
-    "tabDocuments": "My documents",
+    "tabDocuments": "Documents",
     "tabPacks": "Downloads",
     "searchPlaceholder": "Fever, burn, power cut…",
     "guideCount_one": "{{count}} guide",
@@ -2636,7 +2632,8 @@
     "openBackupKey": "See my key or rotate it",
     "aboutSection": "About NIDO",
     "aboutDesc": "Version, privacy, limits, open source and licenses.",
-    "openAbout": "Open About"
+    "openAbout": "Open About",
+    "eraseSection": "Erase everything"
   },
   "answering": {
     "title": "NIDO is answering…",

@@ -21,6 +21,7 @@ import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { Pressable } from "./components/Pressable";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { Button } from "./kit/Button";
+import { useReducedMotion } from "./kit/useReducedMotion";
 import { fontFace, radius, space, TOUCH, useKit } from "./kit/theme";
 import { Toast } from "./kit/Toast";
 import { TopBar } from "./kit/TopBar";
@@ -100,16 +101,7 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
       <View style={wide ? styles.row : styles.column}>
         {scene}
         <View style={wide ? styles.fill : undefined}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabBar} contentContainerStyle={styles.tabs} accessibilityRole="tablist" accessibilityLabel={t("mascot.partsLabel")}>
-            {TABS.map((p) => {
-              const selected = p === tab;
-              return (
-                <Pressable key={p} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={t(`mascot.parts.${p}`)} onPress={() => setTab(p)} style={[styles.tab, selected && { borderBottomColor: kit.c.accent }]}>
-                  <Text style={[kit.text("label"), selected && fontFace("sans", 700), { color: selected ? kit.c.textPrimary : kit.c.textSecondary }]}>{t(`mascot.parts.${p}`)}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <PartTabs tab={tab} onPick={setTab} />
           <View style={wide ? styles.fill : { height: shelf }}>{tab === "sets" ? <Sets look={look} room={room} onWear={wear} /> : <Options key={tab} part={tab} look={look} room={room} onWear={wear} />}</View>
           <View style={[styles.actions, { borderTopColor: kit.c.divider, paddingBottom: space[3] + insets.bottom }]}>
             <Button label={t("mascot.surprise")} icon="wizard" variant="secondary" onPress={() => wear(surpriseLook(look))} style={styles.action} />
@@ -119,6 +111,54 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
       </View>
       {failed && <Toast message={t("mascot.notSaved")} onHide={() => setFailed(false)} />}
     </View>
+  );
+}
+
+/** Las pestañas. La que se toca queda centrada: si asomaba por el borde, se ve entera y se ve que hay más. */
+function PartTabs({ tab, onPick }: { tab: Tab; onPick: (tab: Tab) => void }) {
+  const kit = useKit();
+  const { t } = useTranslation();
+  const still = useReducedMotion();
+  const row = useRef<ScrollView>(null);
+  const width = useRef(0);
+  const places = useRef(new Map<Tab, { x: number; width: number }>());
+  const pick = (p: Tab) => {
+    onPick(p);
+    const at = places.current.get(p);
+    if (at) row.current?.scrollTo({ x: Math.max(0, at.x - (width.current - at.width) / 2), animated: !still });
+  };
+  return (
+    <ScrollView
+      ref={row}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tabBar}
+      contentContainerStyle={styles.tabs}
+      onLayout={(e) => {
+        width.current = e.nativeEvent.layout.width;
+      }}
+      accessibilityRole="tablist"
+      accessibilityLabel={t("mascot.partsLabel")}
+    >
+      {TABS.map((p) => {
+        const selected = p === tab;
+        return (
+          <Pressable
+            key={p}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            accessibilityLabel={t(`mascot.parts.${p}`)}
+            onPress={() => pick(p)}
+            onLayout={(e) => {
+              places.current.set(p, e.nativeEvent.layout);
+            }}
+            style={[styles.tab, selected && { borderBottomColor: kit.c.accent }]}
+          >
+            <Text style={[kit.text("label"), selected && fontFace("sans", 700), { color: selected ? kit.c.textPrimary : kit.c.textSecondary }]}>{t(`mascot.parts.${p}`)}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 

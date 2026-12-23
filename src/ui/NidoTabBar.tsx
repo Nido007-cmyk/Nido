@@ -29,6 +29,7 @@ import { ScrollView, StyleSheet, Text } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
+import { radius, TOUCH } from "./kit/theme";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmShadows, calmSpacing } from "./theme/calm";
@@ -62,6 +63,8 @@ export function NidoTabBar({ tabs, activeKey, onSelect }: NidoTabBarProps) {
             key={key}
             onPress={() => onSelect(key)}
             style={[styles.tab, active && styles.tabActive]}
+            // El segmento mide TOUCH - 4 dentro de una pista con 2 de relleno: el toque alcanza 48.
+            hitSlop={{ top: 2, bottom: 2 }}
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected: active }}
@@ -81,27 +84,34 @@ const getStyles = (colors: Colors, typography: Typography) => {
   return StyleSheet.create({
     // El marco (fondo, radio y márgenes) va en la ventana del
     // ScrollView: queda fijo mientras el contenido se desplaza.
+    // No se encoge: con un aviso largo encima, la fila salía cortada por la mitad.
     frame: {
       flexGrow: 0,
-      backgroundColor: colors.bg.cardElevated,
-      borderRadius: 13,
+      flexShrink: 0,
+      backgroundColor: k.bgSunken,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: k.borderDefault,
       marginHorizontal: calmSpacing.comfortable,
       marginVertical: calmSpacing.cozy,
     },
-    tabs: { flexDirection: "row", flexGrow: 1, padding: 3 },
+    tabs: { flexDirection: "row", flexGrow: 1, padding: 2, gap: 2 },
     tab: {
       flexGrow: 1,
       flexBasis: "auto",
       flexShrink: 0,
-      minHeight: 48,
+      minHeight: TOUCH - 4,
       paddingVertical: calmSpacing.cozy,
       paddingHorizontal: calmSpacing.comfortable,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: "transparent",
     },
-    tabActive: { backgroundColor: colors.bg.card, ...calmShadows.whisper },
-    tabText: { ...typography.ui.subtext, fontWeight: "600", color: colors.text.secondary },
-    tabTextActive: { color: colors.text.primary },
+    // La elegida se ve igual que en el control segmentado del kit.
+    tabActive: { backgroundColor: k.bgSurface, borderColor: k.borderElevated, ...calmShadows.whisper },
+    tabText: { ...typography.ui.subtext, color: colors.text.secondary },
+    tabTextActive: { color: colors.text.primary, fontWeight: "700" },
   });
 };

@@ -106,7 +106,6 @@
   "chatHeader": {
     "cycleTone": "Cambiar el tono del asistente",
     "deepResearch": "Investigación profunda",
-    "deepResearchActive": "Investigación profunda activa",
     "localLlmCore": "Modelo local",
     "newChatSession": "Nuevo chat",
     "openDrawer": "Historial de chats y atajos",
@@ -782,10 +781,7 @@
   },
   "promptIdeasCarousel": {
     "dontShowAgain": "No mostrar de nuevo",
-    "next": "Siguiente",
-    "prev": "Anterior",
     "title": "Prueba preguntar",
-    "usePrompt": "Usar esta sugerencia",
     "items": [
       {
         "category": "Memoria privada",
@@ -2566,7 +2562,7 @@
   "library": {
     "title": "Biblioteca",
     "tabGuides": "Guías",
-    "tabDocuments": "Mis documentos",
+    "tabDocuments": "Documentos",
     "tabPacks": "Descargas",
     "searchPlaceholder": "Fiebre, quemadura, apagón…",
     "guideCount_one": "{{count}} guía",
@@ -2636,7 +2632,8 @@
     "openBackupKey": "Ver mi clave o rotarla",
     "aboutSection": "Acerca de NIDO",
     "aboutDesc": "Versión, privacidad, límites, código abierto y licencias.",
-    "openAbout": "Abrir Acerca de"
+    "openAbout": "Abrir Acerca de",
+    "eraseSection": "Borrar todo"
   },
   "answering": {
     "title": "NIDO está respondiendo…",
