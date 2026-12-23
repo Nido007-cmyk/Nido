@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.json", "compilerOptions": { "noEmit": true, "paths": { "nido-secure-dialog": ["./modules/nido-secure-dialog"], "nido-notify": ["./modules/nido-notify"] } } }

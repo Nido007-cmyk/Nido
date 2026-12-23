@@ -101,7 +101,7 @@ export async function answerFromGuide(
   try {
     // 0.1.60: «resúmeme la guía de RCP» busca por «la guía de RCP».
     const short = wantsShortGuide(query);
-    // Quien se tragó algo o tiene fuego en casa va derecho a su guía (saidGuide.ts).
+    // Quien dice lo que le pasa a alguien va derecho a su guía (saidGuide.ts).
     const first = short ? null : guideForStatement(query, true);
     const answer = first ? await answerFromGuideKey(first, lang) : null;
     if (answer) return { answer, retrieved };

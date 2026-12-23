@@ -36,6 +36,7 @@ import {
 } from "./rememberRouter";
 import { isMemoryStyleQuery } from "./memoryQuery";
 import { normalizeForRouting } from "./routingText";
+import { isEmergencySituation } from "../../routing/emergencyGate";
 
 export type AgentIntent = "conversar" | "recordar" | "actuar";
 
@@ -344,9 +345,10 @@ export function classifyIntent(text: string, opts?: { fills?: boolean; peek?: bo
   // 0.1.32: fecha sin contenido → el loop pregunta qué recordar.
   if (reminderMissingText(t)) return "actuar";
   if (extractWeeklyPlanAction(t)) return "actuar";
-  if (extractPeople(t).length > 0) return "recordar";
-  if (extractSelfName(t)) return "recordar";
-  if (extractRememberFact(t) || extractImplicitFact(t)) return "recordar";
+  if (extractRememberFact(t)) return "recordar";
+  // Lo que se guarda sin que nadie lo pida cede ante una urgencia: «my dog is
+  // choking» no es un dato que recordar, es una guía que abrir.
+  if ((extractPeople(t).length > 0 || extractSelfName(t) || extractImplicitFact(t)) && !isEmergencySituation(t)) return "recordar";
   if (isMemoryQuery(t) || isMemoryStyleQuery(t)) return "recordar";
   return "conversar";
 }

@@ -7,10 +7,192 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { guideForStatement } from "./saidGuide";
 
+/** [guía, inglés, español, portugués]. Medidas el 2026-12-23: 74 urgencias en los tres idiomas. */
+const DECLARED: ReadonlyArray<readonly [string, string, string, string]> = [
+  ["esencial-como-actuar-en-una-emergencia", "my dad is unconscious", "mi papá está inconsciente", "meu pai está inconsciente"],
+  ["esencial-como-actuar-en-una-emergencia", "my son won't wake up", "mi hijo no despierta", "meu filho não acorda"],
+  ["esencial-como-actuar-en-una-emergencia", "my friend is on the floor and doesn't answer", "mi amigo está en el suelo y no contesta", "meu amigo está no chão e não responde"],
+  ["esencial-como-actuar-en-una-emergencia", "my dad is not moving", "mi papá no se mueve", "meu pai não se mexe"],
+  ["esencial-como-actuar-en-una-emergencia", "my friend drank too much and won't wake up", "mi amigo tomó demasiado alcohol y no despierta", "meu amigo bebeu demais e não acorda"],
+  ["esencial-rcp-adultos", "my dad is not breathing", "mi papá no respira", "meu pai não está respirando"],
+  ["esencial-rcp-ninos-y-bebes", "my baby is not breathing", "mi bebé no respira", "meu bebê não respira"],
+  ["esencial-rcp-ninos-y-bebes", "my son stopped breathing", "mi hijo dejó de respirar", "meu filho parou de respirar"],
+  ["esencial-rcp-ninos-y-bebes", "my baby is turning blue", "mi bebé se está poniendo azul", "meu bebê está ficando roxo"],
+  ["esencial-signos-de-alarma", "his lips are blue", "tiene los labios morados", "os lábios dele estão roxos"],
+  ["esencial-signos-de-alarma", "my wife is vomiting blood", "mi esposa está vomitando sangre", "minha esposa está vomitando sangue"],
+  ["esencial-signos-de-alarma", "my wife is pregnant and bleeding", "mi esposa está embarazada y está sangrando", "minha esposa está grávida e sangrando"],
+  ["esencial-signos-de-alarma", "my baby stopped moving in my belly", "mi bebé dejó de moverse en la panza", "meu bebê parou de mexer na barriga"],
+  ["esencial-signos-de-alarma", "my wife has the worst headache of her life", "mi esposa tiene el peor dolor de cabeza de su vida", "minha esposa está com a pior dor de cabeça da vida"],
+  ["esencial-signos-de-alarma", "my mom's blood pressure is very high", "mi mamá tiene la presión muy alta", "minha mãe está com a pressão muito alta"],
+  ["ninos-cuando-ir-a-urgencias", "my son has a very bad stomach ache", "a mi hijo le duele mucho el estómago", "meu filho está com muita dor de barriga"],
+  ["ninos-cuando-ir-a-urgencias", "my son is very sick", "mi hijo está muy enfermo", "meu filho está muito doente"],
+  ["ninos-fiebre-por-edad", "my baby has a high fever", "mi bebé tiene mucha fiebre", "meu bebê está com febre alta"],
+  ["esencial-atragantamiento", "my son is suffocating", "mi hijo se está asfixiando", "meu filho está sufocando"],
+  ["esencial-atragantamiento", "my son has something stuck in his throat", "mi hijo tiene algo atorado en la garganta", "meu filho está com algo preso na garganta"],
+  ["esencial-asma-y-dificultad-para-respirar", "my dad can't breathe", "mi papá no puede respirar", "meu pai não consegue respirar"],
+  ["esencial-asma-y-dificultad-para-respirar", "my dad is having trouble breathing", "a mi papá le cuesta respirar", "meu pai está com dificuldade para respirar"],
+  ["esencial-asma-y-dificultad-para-respirar", "i can't breathe", "no puedo respirar", "não consigo respirar"],
+  ["esencial-alergia-grave-anafilaxia", "a bee stung my son and he can't breathe", "a mi hijo le picó una abeja y no puede respirar", "uma abelha picou meu filho e ele não consegue respirar"],
+  ["esencial-dolor-de-pecho-infarto", "my dad has chest pain", "a mi papá le duele el pecho", "meu pai está com dor no peito"],
+  ["esencial-dolor-de-pecho-infarto", "my dad has chest pain and can't breathe", "a mi papá le duele el pecho y no puede respirar", "meu pai está com dor no peito e falta de ar"],
+  ["esencial-dolor-de-pecho-infarto", "my dad is having a heart attack", "a mi papá le está dando un infarto", "meu pai está tendo um infarto"],
+  ["esencial-ictus", "my mom is having a stroke", "a mi mamá le está dando un derrame", "minha mãe está tendo um derrame"],
+  ["esencial-convulsiones", "my son is having a seizure", "mi hijo está convulsionando", "meu filho está convulsionando"],
+  ["esencial-bajada-de-azucar-diabetes", "my dad is diabetic and is shaking", "mi papá es diabético y está temblando", "meu pai é diabético e está tremendo"],
+  ["esencial-golpe-de-calor", "my friend has heat stroke", "a mi amigo le dio un golpe de calor", "meu amigo está com insolação"],
+  ["esencial-shock-y-desmayos", "my friend is in shock", "mi amigo está en shock", "meu amigo está em choque"],
+  ["esencial-golpe-en-la-cabeza-y-columna", "my grandma fell and can't get up", "mi abuela se cayó y no se puede levantar", "minha avó caiu e não consegue levantar"],
+  ["esencial-fracturas-y-esguinces", "my mom fell and hurt her hip", "mi mamá se cayó y le duele la cadera", "minha mãe caiu e está com dor no quadril"],
+  ["esencial-parto-de-emergencia", "my wife is giving birth", "mi esposa está dando a luz", "minha esposa está dando à luz"],
+  ["esencial-nariz-ojos-dientes-oidos", "my daughter has a nosebleed", "a mi hija le sangra la nariz", "minha filha está com o nariz sangrando"],
+  ["esencial-hemorragias-graves", "my friend is bleeding", "mi amigo está sangrando", "meu amigo está sangrando"],
+  ["esencial-hemorragias-graves", "my friend is bleeding a lot", "mi amigo está sangrando mucho", "meu amigo está sangrando muito"],
+  ["esencial-hemorragias-graves", "i'm bleeding a lot", "estoy sangrando mucho", "estou sangrando muito"],
+  ["esencial-hemorragias-graves", "my friend got shot", "le dispararon a mi amigo", "atiraram no meu amigo"],
+  ["esencial-hemorragias-graves", "my friend got stabbed", "apuñalaron a mi amigo", "esfaquearam meu amigo"],
+  ["esencial-heridas-y-cortes", "my son cut his hand with a knife", "mi hijo se cortó la mano con un cuchillo", "meu filho cortou a mão com uma faca"],
+  ["esencial-heridas-y-cortes", "something is stuck in my son's leg", "mi hijo tiene un vidrio clavado en la pierna", "meu filho tem um vidro cravado na perna"],
+  ["esencial-ahogamiento", "my friend is drowning", "mi amigo se está ahogando en el río", "meu amigo está se afogando"],
+  ["esencial-rayos", "my friend got struck by lightning", "a mi amigo le cayó un rayo", "um raio atingiu meu amigo"],
+  ["esencial-intoxicaciones-y-monoxido", "my dad breathed in gas and is dizzy", "mi papá respiró gas y está mareado", "meu pai respirou gás e está tonto"],
+  ["esencial-incendio-casa", "there is smoke in my house", "hay humo en mi casa", "tem fumaça na minha casa"],
+  ["esencial-mordeduras-y-picaduras", "my son got bitten by a snake", "a mi hijo lo mordió una serpiente", "uma cobra mordeu meu filho"],
+  ["esencial-mordeduras-y-picaduras", "a dog bit my daughter", "un perro mordió a mi hija", "um cachorro mordeu minha filha"],
+];
+const RESCUED: ReadonlyArray<readonly [string, string, string, string]> = [
+  ["esencial-shock-y-desmayos", "my mom fainted", "mi mamá se desmayó", "minha mãe desmaiou"],
+  ["esencial-shock-y-desmayos", "i feel like i'm going to faint", "siento que me voy a desmayar", "sinto que vou desmaiar"],
+  ["esencial-hipotermia-y-congelacion", "my husband is freezing and shivering", "mi esposo está helado y tiritando", "meu marido está gelado e tremendo"],
+  ["esencial-accidente-de-trafico", "we had a car crash", "tuvimos un accidente de carro", "sofremos um acidente de carro"],
+  ["esencial-nariz-ojos-dientes-oidos", "my son got bleach in his eyes", "a mi hijo le cayó cloro en los ojos", "caiu cloro nos olhos do meu filho"],
+  ["esencial-intoxicaciones-y-monoxido", "my friend is poisoned", "mi amigo está envenenado", "meu amigo está envenenado"],
+  ["esencial-intoxicaciones-y-monoxido", "my friend overdosed", "mi amigo tiene una sobredosis", "meu amigo teve uma overdose"],
+  ["esencial-como-actuar-en-una-emergencia", "my friend is hurt", "mi amigo está herido", "meu amigo está ferido"],
+  ["esencial-como-actuar-en-una-emergencia", "my dad is dying", "mi papá se está muriendo", "meu pai está morrendo"],
+  ["esencial-como-actuar-en-una-emergencia", "my grandma is not responding", "mi abuela no responde", "minha avó não responde"],
+  ["esencial-fracturas-y-esguinces", "my son broke his arm", "mi hijo se rompió el brazo", "meu filho quebrou o braço"],
+  ["esencial-atragantamiento", "my son is choking", "mi hijo se está atragantando", "meu filho está engasgado"],
+];
+/** Suenan a urgencia y no lo son. */
+const EVERYDAY = [
+  "mi papá murió de un infarto",
+  "my dad died of a heart attack",
+  "meu pai morreu de infarto",
+  "mi abuela falleció el lunes de un derrame cerebral",
+  "my grandma passed away after a stroke",
+  "mi hermano no se mueve de la cama los domingos",
+  "mi hijo no despierta temprano",
+  "mi hijo no se despierta para ir a la escuela",
+  "mi bebé no se despierta en toda la noche",
+  "mi jefe no responde",
+  "mi novia no responde",
+  "mi novio no responde mis mensajes",
+  "mi amiga no contesta el teléfono",
+  "me muero de hambre",
+  "mi amigo se está muriendo de risa",
+  "mi mamá está en shock por la noticia",
+  "mi hijo se puso rojo de la vergüenza",
+  "mi hermana se puso morado el pelo",
+  "mi hija tiene la cara morada de un golpe",
+  "me pinté los labios de morado",
+  "mi hija está muy enferma de amor",
+  "me falta el aire acondicionado en el cuarto",
+  "se me rompió la fuente de poder de la compu",
+  "los vándalos rompieron la fuente del parque",
+  "mi esposa va a dar a luz en mayo",
+  "cuándo va a nacer mi sobrino",
+  "mi papá es un inconsciente",
+  "no está inconsciente, está dormido",
+  "mi hermana tuvo un derrame pleural",
+  "mi amiga tuvo un ataque de risa",
+  "estoy sangrando dinero con este carro",
+  "mi trabajo me asfixia",
+  "me estoy ahogando en deudas",
+  "mi vecino disparó fotos en la fiesta",
+  "mi hermano dio un golpe de suerte",
+  "mi abuelo tuvo un ictus hace años y se recuperó",
+  "mi abuelo se cayó hace años y desde entonces no puede mover el cuello",
+  "traduce: mi papá está inconsciente",
+  "cómo se dice «mi hijo se desmayó» en inglés",
+  "comida baja en azúcar",
+  "mi papá se enojó y no me habla",
+  "mi hija no se mueve en la clase de baile",
+  "qué significa que alguien esté en shock",
+  "qué es un golpe de calor",
+  "mi hijo está muy mal en matemáticas",
+  "mi amigo salió herido en el amor y le duele",
+  "my son won't wake up for school",
+  "my girlfriend is not responding",
+  "my friend is not responding to my texts",
+  "my boss is not responding to my emails",
+  "my phone is not responding",
+  "my dad is not moving to Florida",
+  "my wife is not moving on",
+  "my son is so sick of school",
+  "my mom is in shock about the news",
+  "my wife is in labor law",
+  "she had a stroke of luck",
+  "my son got his flu shot",
+  "he was shot in a movie",
+  "the movie was shot in Spain",
+  "my dad is bleeding money",
+  "i can't breathe through this mask",
+  "my friend and i fell out and i can't stand him",
+  "my phone fell and i can't move the files",
+  "my feelings are hurt",
+  "he hurt my feelings",
+  "my brother is dying of boredom",
+  "my phone is dying",
+  "my plant is dying",
+  "my kid's screen turned blue",
+  "my hair turned blue",
+  "my daughter painted her lips purple",
+  "i painted my nails blue",
+  "my sister dyed her hair purple",
+  "low sugar recipes",
+  "my baby is coming home tomorrow",
+  "i'm drowning in work",
+  "my job is suffocating me",
+  "translate: my son is choking",
+  "my friend collapsed laughing",
+  "my grandpa had a stroke years ago and recovered",
+  "my dad works in a shock absorber factory",
+  "my mom is really sick of the noise",
+  "what is a heat stroke",
+  "he is not hurt",
+  "my son is not sick",
+  "the bridge collapsed",
+  "my friend said the wall collapsed",
+  "my brother is shooting hoops",
+  "meu filho não acorda cedo",
+  "meu bebê não acorda à noite",
+  "meu chefe não responde",
+  "minha namorada não responde",
+  "minha amiga não responde minhas mensagens",
+  "falta de ar condicionado no quarto",
+  "meu amigo está morrendo de rir",
+  "estou morrendo de fome",
+  "minha mãe está em choque com a notícia",
+  "minha irmã pintou os lábios de roxo",
+  "meu irmão não se mexe do sofá",
+  "estou me afogando em dívidas",
+  "meu avô teve um AVC há anos e se recuperou",
+  "traduza: meu pai está inconsciente",
+  "minha esposa vai dar à luz em maio",
+  "meu filho está muito doente de saudade",
+  "ele não está inconsciente, está dormindo",
+  "o que é um AVC",
+  "meu pai não está ferido",
+  "a bolsa de valores caiu"
+];
+
 describe("una urgencia dicha en cuatro palabras encuentra su guía", () => {
   it.each([
     ["hay un hombre tirado en la calle que no respira", "esencial-rcp-adultos"],
     ["he isn't breathing", "esencial-rcp-adultos"],
+    ["no respira bien", "esencial-asma-y-dificultad-para-respirar"],
+    ["¿qué es lo que hago si mi papá está inconsciente?", "esencial-como-actuar-en-una-emergencia"],
+    ["o que é que eu faço se meu pai desmaiar", "esencial-shock-y-desmayos"],
     ["meu avô parou de respirar", "esencial-rcp-adultos"],
     ["manobra de heimlich, como faz", "esencial-atragantamiento"],
     ["he is drowning", "esencial-ahogamiento"],
@@ -57,7 +239,6 @@ describe("una urgencia dicha en cuatro palabras encuentra su guía", () => {
     "¿Qué es una fractura?",
     "historia del agua potable",
     "tomé mi pastilla",
-    "no respira bien",
     "me rompió el corazón",
     "me rompí la cabeza pensando en eso",
     "se rompió la silla",
@@ -76,10 +257,23 @@ describe("una urgencia dicha en cuatro palabras encuentra su guía", () => {
     expect(guideForStatement(said)).toBeNull();
   });
 
-  it("solo la del veneno y la del fuego en casa mandan sobre lo que eligió la búsqueda", () => {
-    expect(guideForStatement("ele bebeu água sanitária", true)).toBe("esencial-intoxicaciones-y-monoxido");
-    expect(guideForStatement("what do I do in a fire?", true)).toBe("esencial-incendio-casa");
-    for (const said of ["he isn't breathing", "me picó una abeja", "me rompí el brazo", "¿qué es una intoxicación?"]) expect(guideForStatement(said, true), said).toBeNull();
+  it.each(DECLARED)("%s: «%s», «%s», «%s» mandan sobre lo que eligió la búsqueda", (key, ...said) => {
+    for (const q of said) for (const w of [q, `${q.charAt(0).toUpperCase()}${q.slice(1)}!`, q.toUpperCase()]) expect(guideForStatement(w, true), w).toBe(key);
+  });
+
+  it.each(RESCUED)("%s: «%s», «%s», «%s» solo si la búsqueda no eligió ninguna", (key, ...said) => {
+    for (const q of said) {
+      expect(guideForStatement(q), q).toBe(key);
+      expect(guideForStatement(q, true), q).toBeNull();
+    }
+  });
+
+  it.each(EVERYDAY)("«%s» no es una urgencia", (said) => {
+    expect(guideForStatement(said, true)).toBeNull();
+  });
+
+  it("un texto pegado no es alguien pidiendo ayuda", () => {
+    expect(guideForStatement(`Resume: ${"el paciente ingresó por la tarde y fue dado de alta. ".repeat(7)}Mi papá está inconsciente.`)).toBeNull();
   });
 
   it("todas las guías existen, en los tres idiomas", () => {
