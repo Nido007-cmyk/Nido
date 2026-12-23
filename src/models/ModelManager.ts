@@ -194,6 +194,23 @@ export async function measureUsedBytes(excludePaths: Set<string>): Promise<numbe
   return total;
 }
 
+/**
+ * SP2-D02-N1: ¿el texto del error dice que falló el disco (escribir el
+ * staging, permisos de la carpeta), no la red? DN-6 (auditoría
+ * 2026-12-23): en Android, un socket que el sistema no deja abrir (red de
+ * la app bloqueada en segundo plano, ahorro de datos, un cortafuegos) falla
+ * con «socket failed: EPERM (Operation not permitted)» o «connect failed:
+ * EACCES (Permission denied)». Eso es la red: va por la rama del corte de
+ * conexión, que conserva lo bajado, y no por la local, que lo borra.
+ */
+const LOCAL_WRITE_FAILURE =
+  /(?:permission denied|eacces|eperm|read-only file system|erofs|unable to (?:write|create)|failed to write|could not write|no such file or directory|invalid path)/i;
+const NETWORK_SYSCALL_FAILURE =
+  /\b(?:socket|connect|sendto|recvfrom|sendmsg|recvmsg|poll|bind|setsockopt|getsockopt|getaddrinfo|android_getaddrinfo) failed\b|\bfailed to connect\b|\bunable to resolve host\b/i;
+export function isLocalWriteFailure(message: string): boolean {
+  return LOCAL_WRITE_FAILURE.test(message) && !NETWORK_SYSCALL_FAILURE.test(message);
+}
+
 // NOTE: assetPath / stagingPathFor / resumeTokenPathFor now live in
 // modelTrust.ts (single choke point shared with the inference load path)
 // and are imported + re-exported at the top of this file.
@@ -1339,7 +1356,7 @@ export class ModelManager {
         auditFail(failure.detail ?? failure.code, lastBytesWritten);
         throw failure;
       }
-      if (/(?:permission denied|eacces|eperm|read-only file system|erofs|unable to (?:write|create)|failed to write|could not write|no such file or directory|invalid path)/i.test(rawMessage)) {
+      if (isLocalWriteFailure(rawMessage)) {
         // SP2-D02-N1: a LOCAL failure (staging write, native module,
         // permissions) is not a dropped connection, even when it
         // leaves a usable partial behind. Labelling it

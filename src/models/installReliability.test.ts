@@ -90,6 +90,7 @@ type Behavior =
   | { kind: "stallAfter"; bytes: number } // writes `bytes`, then stalls (pause keeps partial staging)
   | { kind: "throw"; afterBytes: number; message: string }
   | { kind: "throwNow"; message: string } // throws before a single byte lands (D-02: the honest zero case)
+  | { kind: "refuseConnect"; message: string } // DN-6: la conexión no llega a abrirse; el nativo no toca el fichero (call.execute() lanza antes del FileOutputStream)
   | { kind: "throwSilent"; afterBytes: number; message: string } // bytes land WITHOUT any progress callback, then throws (N-5: no live token, savable() still empty)
   | { kind: "wrongBytes" }
   | { kind: "truncate"; atBytes: number }
@@ -176,6 +177,7 @@ class FakeResumable {
       }
       return { uri: this.fileUri, status: b.status };
     }
+    if (b.kind === "refuseConnect") throw new Error(b.message);
     if (b.kind === "throwNow") {
       // The connection dies before the first byte: the destination file
       // exists (native creates it) but holds nothing resumable.
@@ -359,6 +361,7 @@ vi.mock("../privacy/networkAudit", () => ({
 import {
   ModelManager,
   measureUsedBytes,
+  isLocalWriteFailure,
   resetDownloadOwnershipForTests,
   stagingPathFor,
   resumeTokenPathFor,
@@ -512,6 +515,57 @@ describe("interrupted download", () => {
     expect(f.detail).toMatch(/local failure/i);
     expect(files.has(stagingPathFor(asset))).toBe(false);
     expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+  });
+
+  // DN-6 (auditoría 2026-12-23): un socket que Android no deja abrir falla
+  // con EPERM o EACCES en el texto. Es la red, no el disco: lo bajado se
+  // conserva y el reintento reanuda.
+  for (const message of [
+    "socket failed: EPERM (Operation not permitted)",
+    "failed to connect to huggingface.co/18.239.50.80 (port 443) from /:: (port 0) after 60000ms: connect failed: EACCES (Permission denied)",
+    "connect failed: EPERM (Operation not permitted)",
+  ]) {
+    it(`DN-6: «${message.slice(0, 32)}…» mid-transfer is a dropped connection: partial kept, canResume=true`, async () => {
+      const asset = makeAsset("dl-dn6-mid", 4096);
+      serverSize = 4096;
+      behavior = { kind: "throw", afterBytes: 1024, message };
+      const mgr = newManager([asset]);
+      const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+      expect(f.code).toBe("connectionLost");
+      expect(f.canResume).toBe(true);
+      expect(files.get(stagingPathFor(asset))?.length).toBe(1024);
+      expect((await getInstallRecord(asset.id))?.status).toBe("paused");
+    });
+
+    it(`DN-6: «${message.slice(0, 32)}…» when a resume cannot connect keeps every byte already downloaded`, async () => {
+      const asset = makeAsset("dl-dn6-resume", 4096);
+      serverSize = 4096;
+      behavior = { kind: "stallAfter", bytes: 2048 };
+      const mgr = newManager([asset]);
+      expect((await expectDownloadFailure(mgr.downloadCatalogModel(asset))).code).toBe("stalled");
+      expect(files.get(stagingPathFor(asset))?.length).toBe(2048);
+
+      behavior = { kind: "refuseConnect", message };
+      const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+      expect(f.canResume).toBe(true);
+      expect(files.get(stagingPathFor(asset))?.length).toBe(2048);
+
+      // Con la red de vuelta, reanuda y queda instalado.
+      callLog.length = 0;
+      behavior = { kind: "ok", status: 206 };
+      await mgr.downloadCatalogModel(asset);
+      expect(callLog).toContain("resumeAsync");
+      expect(shaOf(files.get(finalPath("dl-dn6-resume"))!)).toBe(asset.sha256);
+    });
+  }
+
+  it("DN-6: the local classification itself still catches disk causes and not socket ones", () => {
+    expect(isLocalWriteFailure("Unable to write file: permission denied")).toBe(true);
+    expect(isLocalWriteFailure("open failed: EACCES (Permission denied)")).toBe(true);
+    expect(isLocalWriteFailure("write failed: EROFS (Read-only file system)")).toBe(true);
+    expect(isLocalWriteFailure("socket failed: EPERM (Operation not permitted)")).toBe(false);
+    expect(isLocalWriteFailure("connect failed: EACCES (Permission denied)")).toBe(false);
+    expect(isLocalWriteFailure("sendto failed: EPERM (Operation not permitted)")).toBe(false);
   });
 
   it("D-02: a throw before any byte lands keeps the honest old path: interrupted, canResume=false, staging deleted", async () => {
