@@ -27,7 +27,7 @@ vi.mock("../notify/notifications", () => ({
   refreshBriefingNotifications: async () => {},
   nextBriefingTimes: () => [new Date(2026, 11, 16, 8, 0)],
   cancelBriefingNotification: async () => {},
-  cancelReminderNotification: async () => {},
+  cancelReminderAlarm: async () => {},
   scheduleReminderNotification: async (id: string, text: string, at: Date, repeat?: string | null, opts?: unknown) => {
     state.scheduledReminders.push([id, text, at.getTime(), repeat, opts]);
     return true;

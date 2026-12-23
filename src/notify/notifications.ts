@@ -21,6 +21,8 @@ import * as Notifications from "nido-notify";
 import { withPermissionRequest } from "../p2p/permissionGuard";
 
 const REMINDER_PREFIX = "nido-reminder-";
+/** El aviso que vuelve tras tocar «Posponer» (lo programa nido-notify, sin abrir la app). */
+const SNOOZE_PREFIX = "nido-snooze-";
 const BRIEFING_IDENTIFIER = "nido-daily-briefing";
 /** Tope para programar un aviso (ms): nunca bloquear la respuesta del chat. */
 export const SCHEDULE_TIMEOUT_MS = 5_000;
@@ -85,6 +87,64 @@ export function reminderNotificationTitle(): string {
   return notifyStrings().reminderTitle;
 }
 
+/** El idioma en el que habla NIDO, que puede no ser el del teléfono. */
+function appLanguage(): string {
+  try {
+    return (require("../i18n").default as { language: string }).language.slice(0, 2);
+  } catch {
+    return "en";
+  }
+}
+
+/**
+ * Los canales y los botones de los avisos, en el idioma de NIDO. Va antes de
+ * pedir el permiso: a quien lo daba más tarde, desde Ajustes, los recordatorios
+ * le llegaban por el canal de respaldo, que se llama «Miscellaneous» (tablet
+ * emulada, 2026-12-22).
+ */
+async function prepareChannels(): Promise<void> {
+  await Notifications.setLanguageAsync(appLanguage());
+  await Notifications.setNotificationChannelAsync("nido-reminders", {
+    name: notifyStrings().reminderChannel,
+    importance: Notifications.AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 250, 250],
+    sound: "default",
+    // M-1: el contenido (textos de recordatorios) no debe leerse en la
+    // pantalla de bloqueo sin pasar la puerta biométrica de NIDO.
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.SECRET,
+  });
+  await Notifications.setNotificationChannelAsync("nido-briefing", {
+    name: notifyStrings().briefingChannel,
+    importance: Notifications.AndroidImportance.DEFAULT,
+    // M-1: el resumen diario incluye eventos del calendario y datos de
+    // memoria; oculto en la pantalla de bloqueo por defecto.
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.SECRET,
+  });
+  // 0.1.47: mensajes de otro NIDO. El aviso no lleva remitente ni texto,
+  // y además se oculta en la pantalla de bloqueo.
+  await Notifications.setNotificationChannelAsync("nido-messages", {
+    name: notifyStrings().messagesChannel,
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: "default",
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.SECRET,
+  });
+}
+
+/** Al cambiar el idioma de NIDO cambian con él los nombres de los canales y los botones. */
+let followingLanguage = false;
+function followAppLanguage(): void {
+  if (followingLanguage) return;
+  try {
+    const i18n = require("../i18n").default as { on(event: "languageChanged", f: () => void): void };
+    i18n.on("languageChanged", () => {
+      prepareChannels().catch(() => {}); // silencio-justificado: el próximo arranque los vuelve a preparar.
+    });
+    followingLanguage = true;
+  } catch {
+    // Las pruebas unitarias no cargan la cadena de idiomas.
+  }
+}
+
 /** Permisos + canales. Llamar una vez al arrancar la app. */
 // FIX 2026-10-09 (N2): guard contra doble inicialización (Fast Refresh,
 // re-init). Sin esto se apilan listeners duplicados.
@@ -99,32 +159,10 @@ export async function initNotifications(): Promise<boolean> {
     // Con la app abierta, el aviso se muestra igual que cerrada (banner,
     // lista y sonido, sin número en el icono): lo que respondía el
     // setNotificationHandler de expo lo hace ya el lado nativo.
+    await prepareChannels();
+    followAppLanguage();
     const { status } = await withPermissionRequest(() => Notifications.requestPermissionsAsync());
     if (status !== "granted") return false;
-    await Notifications.setNotificationChannelAsync("nido-reminders", {
-      name: notifyStrings().reminderChannel,
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 250, 250],
-      sound: "default",
-      // M-1: el contenido (textos de recordatorios) no debe leerse en la
-      // pantalla de bloqueo sin pasar la puerta biométrica de NIDO.
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.SECRET,
-    });
-    await Notifications.setNotificationChannelAsync("nido-briefing", {
-      name: notifyStrings().briefingChannel,
-      importance: Notifications.AndroidImportance.DEFAULT,
-      // M-1: el resumen diario incluye eventos del calendario y datos de
-      // memoria; oculto en la pantalla de bloqueo por defecto.
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.SECRET,
-    });
-    // 0.1.47: mensajes de otro NIDO. El aviso no lleva remitente ni texto,
-    // y además se oculta en la pantalla de bloqueo.
-    await Notifications.setNotificationChannelAsync("nido-messages", {
-      name: notifyStrings().messagesChannel,
-      importance: Notifications.AndroidImportance.HIGH,
-      sound: "default",
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.SECRET,
-    });
     // FIX 2026-10-08: marcar el recordatorio como completado cuando su
     // notificación programada se entrega. Antes nada lo marcaba: al
     // reiniciar la app, getDueReminders() lo encontraba pendiente+vencido
@@ -225,7 +263,7 @@ export async function scheduleReminderNotification(
     const trigger = reminderTrigger(at, repeat);
     Notifications.toNativeTrigger(trigger);
     const scheduled = (async () => {
-      await cancelReminderNotification(reminderId);
+      await cancelReminderAlarm(reminderId);
       await Notifications.scheduleNotificationAsync({
         identifier: REMINDER_PREFIX + reminderId,
         content: {
@@ -317,7 +355,7 @@ export async function cancelAllReminderNotifications(): Promise<void> {
   try {
     const all = await Notifications.getAllScheduledNotificationsAsync();
     for (const n of all) {
-      if (n.identifier.startsWith(REMINDER_PREFIX)) {
+      if (n.identifier.startsWith(REMINDER_PREFIX) || n.identifier.startsWith(SNOOZE_PREFIX)) {
         try {
           await Notifications.cancelScheduledNotificationAsync(n.identifier);
         } catch {
@@ -330,10 +368,26 @@ export async function cancelAllReminderNotifications(): Promise<void> {
   }
 }
 
-/** Cancela el aviso programado de un recordatorio. */
+/**
+ * Quita el aviso programado de un recordatorio que la persona borra o cambia,
+ * y también el pospuesto si lo hay.
+ */
 export async function cancelReminderNotification(reminderId: string): Promise<void> {
+  await cancelReminderAlarm(reminderId);
+  await cancelQuietly(SNOOZE_PREFIX + reminderId);
+}
+
+/**
+ * Solo la alarma del propio recordatorio (al arrancar o al volver a
+ * programarlo): si la persona tocó «Posponer», ese aviso sigue en pie.
+ */
+export async function cancelReminderAlarm(reminderId: string): Promise<void> {
+  await cancelQuietly(REMINDER_PREFIX + reminderId);
+}
+
+async function cancelQuietly(identifier: string): Promise<void> {
   try {
-    await Notifications.cancelScheduledNotificationAsync(REMINDER_PREFIX + reminderId);
+    await Notifications.cancelScheduledNotificationAsync(identifier);
   } catch {
     // No estaba programado: nada que hacer.
   }

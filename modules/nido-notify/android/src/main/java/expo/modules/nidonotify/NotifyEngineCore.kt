@@ -89,6 +89,28 @@ internal object NotifyEngineCore {
   fun planExactAlarm(sdkInt: Int, canScheduleExact: Boolean): Boolean =
     sdkInt < 31 || canScheduleExact
 
+  /** Lo que llevan delante los identificadores (los pone src/notify/notifications.ts). */
+  const val REMINDER_PREFIX = "nido-reminder-"
+
+  /** El aviso que vuelve tras «Posponer». Aparte del suyo: uno que se repite sigue en su hora. */
+  const val SNOOZE_PREFIX = "nido-snooze-"
+
+  /** Minutos que se pospone con el botón del aviso. */
+  const val SNOOZE_MINUTES = 10
+
+  /** ¿Lleva «Posponer» y «Hecho»? Solo los recordatorios, y los ya pospuestos. */
+  fun hasButtons(identifier: String): Boolean =
+    identifier.startsWith(REMINDER_PREFIX) || identifier.startsWith(SNOOZE_PREFIX)
+
+  /** Con qué identificador vuelve: el mismo recordatorio pospuesto dos veces es un solo aviso. */
+  fun snoozedIdentifier(identifier: String): String? = when {
+    identifier.startsWith(SNOOZE_PREFIX) -> identifier
+    identifier.startsWith(REMINDER_PREFIX) -> SNOOZE_PREFIX + identifier.removePrefix(REMINDER_PREFIX)
+    else -> null
+  }
+
+  fun snoozeUntil(nowMillis: Long): Long = nowMillis + SNOOZE_MINUTES * 60_000L
+
   // Los enteros de Android como constantes nombradas del núcleo
   // (NotificationManager.IMPORTANCE_* y Notification.VISIBILITY_*),
   // para que la JVM los afirme sin el framework.
