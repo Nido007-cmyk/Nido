@@ -1,4 +1,4 @@
-# visen3-212418
+# prep-212903
 [ "$GITHUB_SHA" = "d90f544241172291195bac17da1e3c756f71f586" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,24 +166,14 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Oscuro y letra grande, mirando en cada paso si la ventana sigue protegida
-from PIL import Image
-def seg():
-    o=sh('dumpsys','window','windows'); v=[]
-    for b in o.split('Window #')[1:]:
-        if 'team.nido.app' in b.split('\n')[0]:
-            m=re.search(r'fl=([^\n]*)',b); v.append(('SECURE' if 'SECURE' in (m[1] if m else '') else 'libre'))
-    return v
-def f(n):
-    foto(n); e=Image.open(f'/tmp/fs/{n}.png').convert('L').getextrema(); print('  ',n,'NEGRA' if e[1]<8 else 'se ve',seg())
-subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(1); print('al abrir',seg()); time.sleep(5); print('a los 6 s',seg())
-for q in('Not now','Dismiss','Got it','Close'): toca(q,calla=True)
-nuevo(); f('01-inicio'); di('what is 15% of 80',tope=40,n=2); di('how do i treat a burn',tope=60,n=2,ancho=160); f('02-chat')
-pestana('emergencia'); time.sleep(1); f('03-emergencia'); pestana('biblioteca'); time.sleep(2); f('04-biblioteca')
-pestana('nido'); time.sleep(1.5); f('05-nido'); pestana('ajustes'); time.sleep(1); arriba(3); f('06-ajustes'); desliza(1500,500); f('07-ajustes2')
-nuevo(); di('note: buy milk and bread',tope=30,n=2); di('delete the note about milk',tope=30,n=3); f('08-dialogo'); toca('Delete note',n=1,calla=True) or toca('Delete note',calla=True); time.sleep(1.5); f('09-borrada'); print(textos()[:6])
-sh('settings','put','system','font_scale','1.15'); time.sleep(5); f('10-otra-letra'); print('letra',seg()); sh('settings','put','system','font_scale','1.3'); time.sleep(5); f('11-letra-de-vuelta')
+# ¿Avanza «Preparing search» o se queda parado?
+vuelve(); pestana('biblioteca'); time.sleep(2)
+for k in range(4):
+    T=textos(desde=0,hasta=1900); print(time.strftime('%H:%M:%S'),[t for t in T if re.search(r'\d[\d,.]* / \d|reparando|Preparing|index|pausa|paus',t)][:5]); time.sleep(35)
+print(T[:14])
+o=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout
+print([l[-200:] for l in o.split('\n') if 'ReactNativeJS' in l][-8:])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 480 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('visen3-212418')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 240 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('prep-212903')" 2>&1 | tail -3
