@@ -1,4 +1,4 @@
-# capRen80-g-140726
+# capes80-g-141233
 [ "$GITHUB_SHA" = "5d565293ef64f1f96a116c898b8b75b23a0ac327" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='capRen80-140726'; ARGS='en'.split()
+ORDEN='capes80-141233'; ARGS='es'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -223,22 +223,16 @@ def manda(orden,n):
             time.sleep(6)
         else: print('   no subió el trozo',i,r.stderr[:160])
         time.sleep(.55)
-import json
-W=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start')
-def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
-def geo(lon,lat): subprocess.run(['adb','emu','geo','fix',str(lon),str(lat)])
-def tbz0():
-    D=dump(); H=max([x['b'][3] for x in D] or [1900]); N=[x for x in D if x['t'].split(',')[0]=='Settings' and x['b'][1]>H*.86]
-    (pulsa(*centro(N[-1]['b']),e=2.2) if N else print('  sin Ajustes'))
+def aj(n):
+    D=dump(); H=max([x['b'][3] for x in D] or [1900]); N=[x for x in D if x['t'].split(',')[0]==n and x['b'][1]>H*.86]
+    return (pulsa(*centro(N[-1]['b']),e=2.2) or True) if N else False
 sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); [toca(q,calla=True,espera=3) for q in('Open NIDO','Continue without gate')]
-if any('Try asking' in t for t in todo()): toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1.5)
-def capturas():
-    tbz0(); arriba(3); escribe('screenshots'); time.sleep(1.2)
+if aj('Settings'):
+    arriba(3); escribe('language'); time.sleep(1.2)
     if teclado(): sh('input','keyevent','111'); time.sleep(1)
-    N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith('Allow screenshots')]; print('capturas:',[(x['t'][:40],x['ck'],x['b']) for x in N])
-    if N and not N[-1]['ck']: pulsa(*centro(N[-1]['b']),e=2)
-    print('capturas ya:',[x['ck'] for x in dump() if x['cls']=='Switch' and x['t'].startswith('Allow screenshots')]); toca('Clear search',calla=True); arriba(3)
-capturas(); sh('rm','-f','/sdcard/pr.png'); sh('screencap','-p','/sdcard/pr.png'); print('   captura de Ajustes, bytes:',sh('stat','-c','%s','/sdcard/pr.png').strip()); pestana('chat')
+    print('ajustes:',[(x['t'][:40],x['cls'][-12:]) for x in dump() if x['t'].strip()][:16])
+    if not toca('Español',espera=3): toca('Language',parte=True,espera=2.5); print([(x['t'][:40]) for x in dump() if x['t'].strip()][:20]); toca('Español',espera=3)
+    foto('idioma'); print('ahora:',[x['t'][:30] for x in dump() if x['t'].strip()][:10])
 # Capturas de verdad para la portada del README, a tamaño de teléfono. ARGS: es | en
 from PIL import Image
 L=dict(es=dict(chat='Chat',sos='Emergencia',nuevo='Nuevo chat',ropa='Vestir a tu mascota',guia='Atragantamiento',enviar='Enviar mensaje',biblio='Biblioteca',conj='Explorador',orig='Como de fábrica',cierra=('No mostrar de nuevo','Cerrar','Ahora no','Entendido')),
@@ -264,13 +258,10 @@ def limpia():
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device; adb shell am force-stop com.google.android.dialer',shell=True)
 sh('settings','put','global','auto_time','0'); sh('settings','put','global','auto_time_zone','0'); sh('cmd','alarm','set-timezone','America/Los_Angeles')
 sh('wm','size','1080x2340'); sh('wm','density','420'); sh('settings','put','secure','show_ime_with_hard_keyboard','0'); time.sleep(3); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(5); [toca(q,calla=True,espera=3) for q in('Abrir NIDO','Open NIDO','Continuar sin puerta','Continue without gate')]; hora('09:41:00'); barra('0941',False); demo('command','network','-e','mobile','hide'); time.sleep(2); [toca(q,calla=True,espera=3) for q in('Abrir NIDO','Open NIDO')]
-limpia(); sh('input','keyevent','111') if teclado() else None; time.sleep(4); alta('inicio'); print(todo(50,2340)[:12])
-tbz(L['sos']); alta('emergencia'); tbz(L['biblio']); alta('biblioteca')
+limpia(); time.sleep(3); alta('inicio')
 limpia(); tbz(L['sos']); toca(L['guia'],espera=9); alta('respuesta'); print(todo(80,2340)[:10])
-tbz('Settings' if G=='en' else 'Ajustes'); arriba(3); toca('Your mascot' if G=='en' else 'Tu mascota',parte=True,espera=3.5); N=[x for x in dump() if x['t'].endswith(': '+L['conj'])]; print('conjunto:',[x['t'] for x in N][:2]); (pulsa(*centro(N[0]['b']),e=2.5) if N else None); alta('armario'); toca(L['orig'],calla=True,espera=1.5); atras(2)
-sh('cmd','uimode','night','yes'); time.sleep(3.5); limpia(); time.sleep(2); alta('oscuro'); sh('cmd','uimode','night','no'); time.sleep(2)
 demo('command','exit'); sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(3); print('delante:',app())
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('capRen80-g-140726')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('capes80-g-141233')" 2>&1 | tail -3
