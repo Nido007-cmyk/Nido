@@ -75,10 +75,16 @@ const DEFAULT_UNLOCK_REASON = "Rotar clave de cifrado";
  * hace antes de reemplazar archivos (BK-2).
  */
 async function closeLiveDatabases(): Promise<void> {
+  // SN-3 (auditoría 2026-12-23): cierre estricto. Desde de678793 un
+  // cierre normal no falla nunca (solo avisa en el registro) y la
+  // rotación seguía recifrando con la conexión vieja abierta. El
+  // estricto espera a la transacción en curso, reintenta y, si la
+  // base sigue ocupada, lanza DbCloseError: la rotación sale con
+  // «busy» sin haber tocado ninguna base.
   const { closeDatabase } = await import("./databaseManager");
-  await closeDatabase();
+  await closeDatabase({ strict: true });
   const { closeDb } = await import("../rag/db");
-  await closeDb();
+  await closeDb({ strict: true });
 }
 
 /**
@@ -214,9 +220,23 @@ export async function rotateAllDatabaseKeys(
     beginRekeyGate();
     // S5: antes del primer rekey se cierran las conexiones vivas
     // de la app; si un cierre falla, la rotación no sigue (el
-    // catch de fuera lo devuelve como error y el finally reabre).
-    await closeLiveDatabases();
+    // catch de fuera lo devuelve como «busy» y el finally reabre).
+    // SN-3: ese «si falla» vuelve a ser verdad con el cierre
+    // estricto. liveClosed va antes: si la memoria cerró y los
+    // documentos no, la memoria también se reabre.
     liveClosed = true;
+    try {
+      await closeLiveDatabases();
+    } catch (e) {
+      if (e instanceof Error && e.name === "DbCloseError") {
+        // Ninguna base se tocó: el staging sobra.
+        try {
+          await FS.deleteAsync(staging, { idempotent: true });
+        } catch { /* noop: la recuperación del arranque lo trata */ }
+        return { ok: false, error: e.message, code: "busy" };
+      }
+      throw e;
+    }
     for (const dbPath of dbPaths) {
       const db = await openDb(dbPath, oldDekHex);
       openedDbs.push(db);

@@ -45,7 +45,7 @@ interface SQLiteDatabase {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
   closeAsync(): Promise<void>;
 }
-import { closeOrWarn } from "../utils/closeOrWarn";
+import { DbCloseError, closeOrThrow, closeOrWarn, createInFlight } from "../utils/closeOrWarn";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import {
   assertDbHandleShape,
@@ -207,6 +207,13 @@ let dbPromise: Promise<SQLiteDatabase> | null = null;
 let openEpoch = -1;
 let currentEpoch = 0;
 let writeChain: Promise<unknown> = Promise.resolve();
+/**
+ * SN-3: las transacciones que ya tienen la conexión en la mano. El cierre
+ * estricto (rotar la clave, restaurar) las espera antes de cerrar.
+ */
+const inFlight = createInFlight();
+/** SN-3: cuánto espera el cierre estricto a una transacción en curso. */
+export const STRICT_CLOSE_DRAIN_MS = 10_000;
 
 /** Devuelve el epoch actual (para tests). */
 export function getDatabaseEpoch(): number {
@@ -355,15 +362,17 @@ export function writeTransaction<T>(
     }
     const db = await getDatabaseForEpoch(scheduledEpoch);
     let result: T;
-    await db.withTransactionAsync(async () => {
-      const prev = ambientTx;
-      ambientTx = { db, epoch: scheduledEpoch };
-      try {
-        result = await work(db);
-      } finally {
-        ambientTx = prev;
-      }
-    });
+    await inFlight.run(() =>
+      db.withTransactionAsync(async () => {
+        const prev = ambientTx;
+        ambientTx = { db, epoch: scheduledEpoch };
+        try {
+          result = await work(db);
+        } finally {
+          ambientTx = prev;
+        }
+      })
+    );
     return result!;
   });
   writeChain = run.catch(() => {});
@@ -373,15 +382,43 @@ export function writeTransaction<T>(
 /**
  * Cierra la conexión real y avanza el epoch.
  * Después de esto, getDatabase() reabre limpiamente.
+ *
+ * SN-3 (auditoría 2026-12-23): con `strict`, el cierre no puede fallar en
+ * silencio. Desde de678793 SQLite ya no finaliza a la fuerza las consultas
+ * abiertas (eso mataba la app con FTS5), así que una conexión ocupada se
+ * niega a cerrar; closeOrWarn solo lo anotaba y la rotación o la
+ * restauración seguían con la conexión viva. En modo estricto se espera a
+ * la transacción que tiene la conexión en la mano (antes de invalidar el
+ * epoch, para que termine con normalidad), se reintenta el cierre y, si no
+ * cierra, la conexión vuelve a ser la de la app y se lanza DbCloseError.
+ * Lo usan quienes llaman con su barrera subida (rotación y restauración).
  */
-export async function closeDatabase(): Promise<void> {
+export async function closeDatabase(opts: { strict?: boolean } = {}): Promise<void> {
+  if (opts.strict && !(await inFlight.drain(STRICT_CLOSE_DRAIN_MS))) {
+    throw new DbCloseError("la memoria", new Error("una operación en curso no terminó a tiempo"));
+  }
   currentEpoch++;
   const old = dbPromise;
   dbPromise = null;
   openEpoch = -1;
   // Una apertura que falló no deja nada que cerrar.
   const db = await old?.catch(() => null); // silencio-justificado: quien la pidió ya recibió ese error
-  if (db) await closeOrWarn(db, "la memoria");
+  if (!db) return;
+  if (!opts.strict) {
+    await closeOrWarn(db, "la memoria");
+    return;
+  }
+  try {
+    await closeOrThrow(db, "la memoria", inFlight, { drainMs: STRICT_CLOSE_DRAIN_MS });
+  } catch (e) {
+    // Sigue abierta: la app la sigue usando en vez de dejarla huérfana y
+    // abrir otra al lado.
+    if (!dbPromise) {
+      dbPromise = Promise.resolve(db);
+      openEpoch = currentEpoch;
+    }
+    throw e;
+  }
 }
 
 /**
