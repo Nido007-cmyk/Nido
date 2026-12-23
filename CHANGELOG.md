@@ -139,9 +139,12 @@ missed it.
 - **You can import .csv files.** NIDO said so, but Android showed them
   grayed out.
 - **Saving a backup to a folder works again.** In 0.1.155 and 0.1.156 it
-  ended in "Could not save the backup". The button also opens a folder where
-  Android lets you save, and creating a backup says that the file is still
-  inside NIDO.
+  ended in "The backup could not be saved". The button also opens a folder
+  where Android lets you save, and creating a backup says that the file is
+  still inside NIDO. Hardware protection asks for a saved backup from the
+  last 30 days, so it may not have let you turn it on either.
+- **The guide's directions lead where they say.** Some pointed to sections
+  of Settings that had moved.
 - **On Android 15, the last word of some buttons and titles was missing.**
 - **The suggestions no longer cover your last answer** when you reopen
   NIDO.
