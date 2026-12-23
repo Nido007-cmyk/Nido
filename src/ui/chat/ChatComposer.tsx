@@ -10,16 +10,18 @@
  */
 
 import { memo } from "react";
-import { View, Text, ActivityIndicator, Image } from "react-native";
+import { View, Text, ActivityIndicator, Image, StyleSheet } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { PrivateTextInput as TextInput } from "../components/PrivateTextInput";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import { isEmergencyText } from "../../routing/emergencyGate";
 import { isBlankMessageText } from "./blankText";
 import { toFallbackLang } from "../../agent/loop/fallbackText";
+import { ComposerMenu } from "./ComposerMenu";
 import { VoiceInputButton, type DictationPhase } from "../VoiceInputButton";
 import type { Colors } from "../theme/colors";
 import { kitColors } from "../kit/colors";
+import { roughWidth } from "../textFit";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { type InputSource } from "../../agent/input/provenance";
 import { PersonalityId } from "../../constants/personalities";
@@ -38,6 +40,8 @@ export interface ChatComposerContext {
   styles: ChatScreenStyles;
   colors: Colors;
   gutter: number;
+  /** Lo que cabe en una línea, en dp de letra sin agrandar. */
+  lineRoom: number;
   pendingPhoto: { uri: string; name: string; } | null;
   t: TFunction;
   dropPhoto: () => void;
@@ -99,6 +103,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
     styles,
     colors,
     gutter,
+    lineRoom,
     pendingPhoto,
     t,
     dropPhoto,
@@ -135,6 +140,11 @@ export function renderChatComposer(ctx: ChatComposerContext) {
   } = ctx;
   // UI común (fase 2, chat): chips y botones con los colores del kit.
   const k = kitColors(colors.id);
+  // Con la caja vacía, el botón redondo abre la conversación por voz; en cuanto hay algo que enviar, envía.
+  const talk = voiceInputEnabled && voiceAvailable && handsFreeState === "idle" && !pendingPhoto && input.length === 0;
+  const hint = t("chatScreen.privacyHint");
+  const hintInOneLine = roughWidth(hint, Number(StyleSheet.flatten(styles.privacyHintText).fontSize)) + 16 <= lineRoom;
+
   return (
     <View
       style={[
@@ -228,58 +238,25 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           </Pressable>
         </View>
       )}
-      {/* 0.1.55: tono e investigación, junto a donde se escribe (antes, en la cabecera y en Ajustes). */}
-      <View style={styles.modeChips}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("chatHeader.cycleTone")}
-          onPress={cycleTone}
-          disabled={generating}
-          hitSlop={4}
-          style={[styles.modeChip, { borderColor: k.borderStrong, backgroundColor: k.bgSurface }]}
-        >
-          <Text style={[styles.modeChipText, { color: colors.text.primary }]} numberOfLines={1}>
-            {t("chatScreen.toneChip", { tone: t(`personalities.${personalityId}.label`) })}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: deepResearchEnabled }}
-          accessibilityLabel={t("chatHeader.deepResearch")}
-          onPress={() => void toggleDeepResearch()}
-          disabled={generating}
-          hitSlop={4}
-          style={[
-            styles.modeChip,
-            deepResearchEnabled
-              ? { borderColor: k.accent, backgroundColor: k.accentSoft }
-              : { borderColor: k.borderStrong, backgroundColor: k.bgSurface },
-          ]}
-        >
-          <NidoIcon name="deep-research" size={14} />
-          <Text style={[styles.modeChipText, { color: deepResearchEnabled ? k.accentText : k.textPrimary }]}>
-            {t("chatScreen.researchChip")}
-          </Text>
-        </Pressable>
-        {voiceInputEnabled && voiceAvailable && handsFreeState === "idle" && (
+      {/* Lo que está encendido se ve y se apaga aquí; lo demás vive en el «+». */}
+      {deepResearchEnabled && (
+        <View style={styles.modeChips}>
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("chatScreen.handsFree.chipA11y")}
-            onPress={startHandsFree}
-            disabled={!ready || generating || dictating}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: true, disabled: generating }}
+            accessibilityLabel={t("chatHeader.deepResearch")}
+            onPress={() => void toggleDeepResearch()}
+            disabled={generating}
             hitSlop={4}
-            testID="hands-free-start"
-            style={[
-              styles.modeChip,
-              { borderColor: k.borderStrong, backgroundColor: k.bgSurface },
-              (!ready || generating || dictating) && { opacity: 0.4 },
-            ]}
+            testID="composer-research-on"
+            style={[styles.modeChip, { borderColor: k.accent, backgroundColor: k.accentSoft }]}
           >
-            <NidoIcon name="loop" size={14} />
-            <Text style={[styles.modeChipText, { color: colors.text.primary }]}>{t("chatScreen.handsFree.chip")}</Text>
+            <NidoIcon name="deep-research" size={14} />
+            <Text style={[styles.modeChipText, { color: k.accentText }]}>{t("chatScreen.researchChip")}</Text>
+            <NidoIcon name="close" size={14} color={k.accentText} />
           </Pressable>
-        )}
-      </View>
+        </View>
+      )}
       {/* N-11: la caja corta en 4000 caracteres; lo pegado de más se perdía sin decirlo. */}
       {input.length >= MAX_INPUT_CHARS && (
         <Text style={[styles.chatFullText, { color: colors.text.secondary, paddingBottom: 6 }]} accessibilityLiveRegion="polite" testID="chat-input-full">
@@ -287,31 +264,16 @@ export function renderChatComposer(ctx: ChatComposerContext) {
         </Text>
       )}
       <View style={[styles.inputRow, { backgroundColor: colors.bg.input, borderColor: colors.border.default }]}>
-        {/* 0.1.126: añadir una foto para preguntar sobre ella. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("chatScreen.photo.add")}
-          onPress={() => void pickPhoto()}
-          disabled={!ready || generating || dictating}
-          hitSlop={8}
-          style={[styles.photoBtn, (!ready || generating || dictating) && { opacity: 0.4 }]}
-          testID="chat-add-photo"
-        >
-          <NidoIcon name="add" size={20} color={k.accentText} />
-        </Pressable>
-        {voiceInputEnabled && (
-          <VoiceInputButton
-            disabled={!ready || generating || handsFreeState !== "idle"}
-            onBusyChange={setDictating}
-            onNotice={showNotice}
-            onOpenVoiceSettings={openVoiceSettings}
-            onTranscript={(text) => {
-              // 0.1.38: el micrófono del chat es entrada de órdenes (dictado).
-              const prev = inputValueRef.current;
-              updateInput(prev ? `${prev} ${text}` : text, "dictated");
-            }}
-          />
-        )}
+        <ComposerMenu
+          busy={generating || dictating}
+          canPhoto={ready}
+          styles={styles}
+          tone={t(`personalities.${personalityId}.label`)}
+          research={deepResearchEnabled}
+          onPhoto={() => void pickPhoto()}
+          onResearch={() => void toggleDeepResearch()}
+          onTone={() => void cycleTone()}
+        />
         <TextInput
           ref={inputRef}
           style={[styles.input, { color: colors.text.primary }]}
@@ -330,6 +292,19 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           multiline={true}
           maxLength={MAX_INPUT_CHARS}
         />
+        {voiceInputEnabled && (
+          <VoiceInputButton
+            disabled={!ready || generating || handsFreeState !== "idle"}
+            onBusyChange={setDictating}
+            onNotice={showNotice}
+            onOpenVoiceSettings={openVoiceSettings}
+            onTranscript={(text) => {
+              // 0.1.38: el micrófono del chat es entrada de órdenes (dictado).
+              const prev = inputValueRef.current;
+              updateInput(prev ? `${prev} ${text}` : text, "dictated");
+            }}
+          />
+        )}
         {generating && (
           <Pressable accessibilityRole="button"
             style={styles.stopBtn}
@@ -359,7 +334,20 @@ export function renderChatComposer(ctx: ChatComposerContext) {
             <NidoIcon name="send" size={16} color={k.buttonDangerText} />
           </Pressable>
         ) : null}
-        {!generating && (
+        {!generating && talk && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("chatScreen.handsFree.chipA11y")}
+            onPress={startHandsFree}
+            disabled={!ready || dictating}
+            hitSlop={8}
+            testID="hands-free-start"
+            style={[styles.sendBtn, (!ready || dictating) && styles.sendBtnDisabled]}
+          >
+            <NidoIcon name="voice" size={20} color={k.buttonPrimaryText} />
+          </Pressable>
+        )}
+        {!generating && !talk && (
           <Pressable accessibilityRole="button"
             style={[styles.sendBtn, (!ready || dictating || (isBlankMessageText(input) && !pendingPhoto)) && styles.sendBtnDisabled]}
             onPress={handleSend}
@@ -372,9 +360,10 @@ export function renderChatComposer(ctx: ChatComposerContext) {
         )}
       </View>
       <View style={styles.privacyHint}>
-        <NidoIcon name="security" size={11} color={colors.text.dim} />
+        {/* En dos líneas (letra grande) el escudo se quedaba solo en la orilla. */}
+        {hintInOneLine && <NidoIcon name="security" size={11} color={colors.text.dim} />}
         <Text style={[styles.privacyHintText, { color: colors.text.dim }]}>
-          {t("chatScreen.privacyHint")}
+          {hint}
         </Text>
       </View>
     </View>

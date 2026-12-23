@@ -5,7 +5,7 @@
  */
 
 /**
- * distance.ts: las distancias del mapa, escritas y habladas. En Estados
+ * distance.ts: las distancias y los tiempos de viaje del mapa. En Estados
  * Unidos y el Reino Unido, en pies y millas (utils/phoneFormat.ts).
  */
 import { formatDecimal, type DisplayLang } from "../utils/safeFormat";
@@ -49,6 +49,15 @@ export function spokenDistance(meters: number, lang: DisplayLang, t: T): string 
   }
   if (meters < 1000) return t("mapScreen.route.meters", { n: meters < 100 ? near(meters, 5) : Math.round(meters / 10) * 10 });
   return t("mapScreen.route.km", { n: formatDecimal(meters / 1000, lang, 1) });
+}
+
+/** Lo que se tarda en llegar: «9 min», «1 h», «6 h 26 min». */
+export function formatTravelTime(seconds: number, lang: DisplayLang): string {
+  if (!Number.isFinite(seconds)) return "?";
+  const all = Math.max(1, Math.round(seconds / 60));
+  const [h, min] = [Math.floor(all / 60), all % 60];
+  const hours = `${h} ${lang === "en" ? "hr" : "h"}`;
+  return h === 0 ? `${min} min` : min === 0 ? hours : `${hours} ${min} min`;
 }
 
 export function formatSpeed(mps: number): string {

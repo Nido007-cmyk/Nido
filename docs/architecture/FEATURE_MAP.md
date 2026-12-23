@@ -35,7 +35,7 @@ custom `Animated` overlay.
 | ChatHeader | Top bar: drawer, brand, offline pill, model label, tone/new-chat, deep-research toggle, live tok/s | BUILT | Props wired; 2 hard-coded: "the upstream project", "tok/s" |
 | Drawer | Sessions list + new chat + nav (Prompts, My Documents, Settings, Telemetry, NIDO, About) + footer stats | BUILT | Real session list; 1 hard-coded: "the upstream project" |
 | DrawerFooterStats | Live RAM/disk bars + last-query tok/s | BUILT | Polls real native stats; degrades if module unlinked; 0 hard-coded |
-| PromptIdeasCarousel | Dismissible demo-prompt carousel | BUILT | Persists dismissal; **12 hard-coded English strings** (not in i18n) |
+| PromptIdeas | Six example questions, shown as a list | BUILT | Persists dismissal; texts in i18n (es/en/pt) |
 | ProcessingIndicator | Retrieving/thinking/generating status animation | BUILT | Presentational; 0 hard-coded |
 | MarkdownMessage | Chat markdown + code blocks with copy/share | BUILT | Real parse + `Share.share`; 2 hard-coded: "COPY / SHARE", "✓ SHARED" |
 | ReasoningPeek | Collapsible live reasoning ticker | BUILT | Real timer + peek text; 0 hard-coded |

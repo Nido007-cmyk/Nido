@@ -5,6 +5,7 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
+import { readLook, type MascotLook } from "../mascot/look";
 import { AssetKind } from "./manifest";
 import { PersonalityId, DEFAULT_PERSONALITY_ID } from "../constants/personalities";
 import { ModelRole, RoutingPreset } from "../routing/types";
@@ -67,6 +68,8 @@ interface Settings {
   autoGenerateTitles?: boolean;
   deepResearchMode?: boolean;
   themeId?: ThemePref;
+  /** Cómo viste la mascota (src/mascot/look.ts). Sin él, la oficial. */
+  mascotLook?: MascotLook;
   fontScale?: FontScale;
   languageId?: LanguageId;
   // 0.1.111: routingPreset / modelRoleAssignments retired from the
@@ -1198,6 +1201,18 @@ export async function getThemePref(): Promise<ThemePref> {
 export async function setThemePref(theme: ThemePref): Promise<void> {
   return mutateSettings((s) => {
     s.themeId = theme;
+  });
+}
+
+/** Cómo viste la mascota, o null si nadie la ha tocado; lo que no se reconoce vuelve a lo de fábrica. */
+export async function getMascotLook(): Promise<MascotLook | null> {
+  const saved = (await readSettings()).mascotLook;
+  return saved === undefined ? null : readLook(saved);
+}
+
+export async function setMascotLook(look: MascotLook): Promise<void> {
+  return mutateSettings((s) => {
+    s.mascotLook = look;
   });
 }
 

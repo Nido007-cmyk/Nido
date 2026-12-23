@@ -88,7 +88,9 @@ export const ICON_NAMES = [
   "more",
   "nest",
   "phone",
+  "photo",
   "share",
+  "shirt",
   "snowflake",
   "speaker",
   "summary",
@@ -100,6 +102,7 @@ export const ICON_NAMES = [
   "thumb-up",
   "upload",
   "user",
+  "voice",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -132,6 +135,8 @@ export const TWO_TONE_ICONS: ReadonlySet<IconName> = new Set<IconName>([
   "lock",
   "map",
   "nest",
+  "photo",
+  "shirt",
   "summary",
   "thinking",
 ]);
@@ -203,7 +208,9 @@ const INK: Record<IconName, ImageRequireSource> = {
   "more": require("../../../../assets/icons/ink/nido-more.png"),
   "nest": require("../../../../assets/icons/ink/nido-nest.png"),
   "phone": require("../../../../assets/icons/ink/nido-phone.png"),
+  "photo": require("../../../../assets/icons/ink/nido-photo.png"),
   "share": require("../../../../assets/icons/ink/nido-share.png"),
+  "shirt": require("../../../../assets/icons/ink/nido-shirt.png"),
   "snowflake": require("../../../../assets/icons/ink/nido-snowflake.png"),
   "speaker": require("../../../../assets/icons/ink/nido-speaker.png"),
   "summary": require("../../../../assets/icons/ink/nido-summary.png"),
@@ -215,6 +222,7 @@ const INK: Record<IconName, ImageRequireSource> = {
   "thumb-up": require("../../../../assets/icons/ink/nido-thumb-up.png"),
   "upload": require("../../../../assets/icons/ink/nido-upload.png"),
   "user": require("../../../../assets/icons/ink/nido-user.png"),
+  "voice": require("../../../../assets/icons/ink/nido-voice.png"),
 };
 
 const GOLD: Record<IconName, ImageRequireSource> = {
@@ -244,6 +252,8 @@ const GOLD: Record<IconName, ImageRequireSource> = {
   "lock": require("../../../../assets/icons/gold/nido-lock.png"),
   "map": require("../../../../assets/icons/gold/nido-map.png"),
   "nest": require("../../../../assets/icons/gold/nido-nest.png"),
+  "photo": require("../../../../assets/icons/gold/nido-photo.png"),
+  "shirt": require("../../../../assets/icons/gold/nido-shirt.png"),
   "summary": require("../../../../assets/icons/gold/nido-summary.png"),
   "thinking": require("../../../../assets/icons/gold/nido-thinking.png"),
 } as Record<IconName, ImageRequireSource>;

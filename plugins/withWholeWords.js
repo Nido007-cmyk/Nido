@@ -15,8 +15,17 @@
  * La cura es que las dos cuentas sean la misma: el estilo por defecto de los
  * textos de la app apaga useBoundsForWidth. El atributo existe desde la API
  * 35, así que va en values-v35; antes de eso el estilo no cambia nada.
+ *
+ * Segunda parte (0.1.158): lo mismo al cambiar el tamaño de la pantalla en los
+ * ajustes del teléfono con NIDO abierto. React Native guarda lo que mide cada
+ * texto sin apuntar con cuántos píxeles por punto lo midió, y reutiliza esas
+ * medidas con la pantalla nueva: «SOS» se leía «SO» y «How can I help today?»,
+ * sin «today?» (tablet emulada, 2026-12-23). La clave de esas medidas sí lleva
+ * el tamaño de letra del sistema: a cada pantalla distinta que ve el proceso se
+ * le suma a ese tamaño una pizca que no se nota, y se mide todo de nuevo. Con
+ * la pantalla de siempre no se toca nada.
  */
-const { withDangerousMod, withAndroidStyles, AndroidConfig } = require("@expo/config-plugins");
+const { withDangerousMod, withAndroidStyles, withMainActivity, AndroidConfig } = require("@expo/config-plugins");
 const fs = require("fs");
 const path = require("path");
 
@@ -55,7 +64,41 @@ function pointThemeAtStyle(styles) {
   return styles;
 }
 
+const MARKER = "NIDO plugins/withWholeWords.js";
+const FRESH_SIZES = `
+  // ${MARKER}: con otra pantalla, los textos se miden de nuevo.
+  override fun attachBaseContext(newBase: android.content.Context) {
+    val now = newBase.resources.configuration
+    val turn = screens.indexOf(now.densityDpi).let { if (it >= 0) it else { screens.add(now.densityDpi); screens.size - 1 } }
+    if (turn == 0) {
+      super.attachBaseContext(newBase)
+      return
+    }
+    val letters = android.content.res.Configuration()
+    letters.fontScale = now.fontScale + 0.006f * (1 + (turn - 1) % 4)
+    super.attachBaseContext(newBase.createConfigurationContext(letters))
+  }
+
+  private companion object {
+    /** Las pantallas que ha visto este proceso, por sus píxeles por punto. */
+    val screens = ArrayList<Int>()
+  }
+`;
+
+/** Lo pone al principio de MainActivity. Lanza si no encuentra dónde o si ya hay otro attachBaseContext: en silencio volverían las letras perdidas. */
+function measureAgainOnNewScreen(kotlin) {
+  if (kotlin.includes(MARKER)) return kotlin;
+  if (/\battachBaseContext\b|\bcompanion object\b/.test(kotlin)) throw new Error("[withWholeWords] MainActivity ya trae attachBaseContext o companion object: hay que unirlos a mano.");
+  const opening = /^class MainActivity\b[^{]*\{[ \t]*$/m;
+  if (!opening.test(kotlin)) throw new Error("[withWholeWords] no se encontró la clase MainActivity: ¿cambió la plantilla de Expo?");
+  return kotlin.replace(opening, (line) => line + FRESH_SIZES.trimEnd());
+}
+
 function withWholeWords(config) {
+  config = withMainActivity(config, (c) => {
+    c.modResults.contents = measureAgainOnNewScreen(c.modResults.contents);
+    return c;
+  });
   config = withAndroidStyles(config, (c) => {
     c.modResults = pointThemeAtStyle(c.modResults);
     return c;
@@ -72,3 +115,4 @@ function withWholeWords(config) {
 module.exports = withWholeWords;
 module.exports.writeStyles = writeStyles;
 module.exports.pointThemeAtStyle = pointThemeAtStyle;
+module.exports.measureAgainOnNewScreen = measureAgainOnNewScreen;
