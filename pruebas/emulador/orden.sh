@@ -1,4 +1,4 @@
-# fin62c-073458
+# fin62d-074837
 [ "$GITHUB_SHA" = "f3aaaaa3ab84b3d1809f3572a337192fac68e3a8" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -344,17 +344,17 @@ def puerta():
         if dentro(): break
         time.sleep(1)
 def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(6); puerta(); toca('Ahora no',calla=True); sin_consejo(); print('   dentro:',dentro()); return dentro()
-print('== 2. la nueva encima'); t0=time.time(); r=subprocess.run('adb install -r apk-nueva/app-release.apk',shell=True,capture_output=True,text=True); print(r.stdout[-60:],r.stderr[-200:]); print('versión:',version(),'en',round(time.time()-t0),'s')
-reabre(); permisos(); al_mapa(); foto('ofrece'); v=lee_mapa('tras actualizar la app',6); print('   ¿ofrece actualizar?',[t for t in v if 'ersión nueva de este mapa' in t or t.startswith('Actualizar')][:4]); busca_lugar('Balboa Park')
-print('== 3. actualizar el mapa desde el enlace real'); baja_mapa(r'^Actualizar.*San Diego'); time.sleep(4); foto('nuevo'); lee_mapa('mapa nuevo',5)
-print('== 4. buscar y rutas'); 
-for q in('Balboa Park','Hospital General de Tijuana','Zona Rio','San Ysidro','Chula Vista','Tecate','Playas de Tijuana','Escondido'): busca_lugar(q)
-ruta('Aeropuerto Internacional de Tijuana'); al_mapa(); ruta('Hospital General de Tijuana'); al_mapa(-117.0382,32.5149); ruta('Balboa Park',lon=-117.0382,lat=32.5149)
-print('== 5. moverse'); al_mapa(-117.0382,32.5149); tirones('Tijuana'); foto('movido'); al_mapa(); tirones('San Diego')
-print('== 6. sin red'); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(3); reabre(); al_mapa(-117.0382,32.5149); foto('sin-red'); ruta('Hospital General de Tijuana',lon=-117.0382,lat=32.5149)
-pestana('chat'); nuevo(); geo(-117.0382,32.5149); di('donde estoy',tope=60,n=3,ancho=200); di('hospital mas cercano',tope=60,n=3,ancho=200); foto('chat'); sh('cmd','connectivity','airplane-mode','disable')
-print('ficheros:',subprocess.run("adb root >/dev/null; sleep 2; adb wait-for-device; adb shell 'cd /data/data/team.nido.app/files && du -sk * | sort -n | tail -6; ls -la maps* 2>/dev/null | head'",shell=True,capture_output=True,text=True).stdout); print('caídas:',caidas(),'| salidas:',re.findall(r'reason=(\d+ \([^)]*\)*)',sh('dumpsys','activity','exit-info','team.nido.app'))[:4])
+
+def limpio():
+    subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); return reabre()
+sh('cmd','connectivity','airplane-mode','disable'); time.sleep(4)
+print('== coche por la frontera'); limpio(); al_mapa(-117.1611,32.7157); toca('En coche',calla=True); ruta('Aeropuerto Internacional de Tijuana'); foto('coche'); toca('En coche',calla=True,espera=6); foto('coche2'); print(todo()[:14])
+limpio(); al_mapa(-117.1611,32.7157); ruta('Chula Vista'); foto('chula')
+print('== sin red, por chat'); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(3); limpio(); geo(-117.0382,32.5149)
+sh('pm','grant','team.nido.app','android.permission.ACCESS_FINE_LOCATION'); sh('pm','grant','team.nido.app','android.permission.ACCESS_COARSE_LOCATION')
+for q in ('donde estoy','hospital mas cercano','farmacia mas cercana','llevame al hospital general de tijuana'):
+    geo(-117.0382,32.5149); pregunta(q,120); foto('chat-'+q[:12].replace(' ','-'))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin62c-073458')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin62d-074837')" 2>&1 | tail -3
