@@ -111,8 +111,8 @@ export function fileUriToPath(uri: string): string {
   const path = uri.replace(/^file:\/\//, "");
   try {
     return decodeURIComponent(path);
-  } catch {
-    return path; // silencio-justificado: una URI con un '%' suelto no venía codificada; se usa tal cual
+  } catch { // silencio-justificado: una URI con un '%' suelto no venía codificada; se usa tal cual
+    return path;
   }
 }
 
@@ -237,11 +237,11 @@ async function reconcileInstallState(catalog: CatalogModel[]): Promise<void> {
     // salen en ninguna pantalla). Aquí no corre ninguna descarga todavía:
     // si el staging desapareció justo al restaurarla y el token la respalda,
     // la instantánea vuelve a ser el staging; en cualquier otro caso sobra.
-    const snapshotInfo = await FileSystem.getInfoAsync(resumeSnapshotPathFor(asset)).catch(() => null);
+    const snapshotInfo = await FileSystem.getInfoAsync(resumeSnapshotPathFor(asset)).catch(() => null); // silencio-justificado: sin instantánea legible no hay nada que restaurar; se sigue con el staging tal cual
     if (snapshotInfo?.exists && !snapshotInfo.isDirectory) {
       const snapSize = snapshotInfo.size ?? 0;
-      const stagingBefore = await FileSystem.getInfoAsync(stagingPathFor(asset)).catch(() => null);
-      const tokenBefore = await FileSystem.getInfoAsync(resumeTokenPathFor(asset)).catch(() => null);
+      const stagingBefore = await FileSystem.getInfoAsync(stagingPathFor(asset)).catch(() => null); // silencio-justificado: sin stat se toma como que no hay staging y se restaura la instantánea
+      const tokenBefore = await FileSystem.getInfoAsync(resumeTokenPathFor(asset)).catch(() => null); // silencio-justificado: sin stat se toma como que no hay ficha de reanudación
       if (!stagingBefore?.exists && !!tokenBefore?.exists && snapSize > 0 && snapSize <= asset.sizeBytes) {
         await FileSystem.moveAsync({ from: resumeSnapshotPathFor(asset), to: stagingPathFor(asset) }).catch(() => {}); // silencio-justificado: si no se mueve, el stat de abajo dice que no hay staging y se descarta como intento muerto
         dlog(asset.id, `reconcile: restored the resume snapshot (${snapSize} bytes) as the staging file`);
