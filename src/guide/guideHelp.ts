@@ -31,6 +31,7 @@ export type GuideTopic =
   | "panic"
   | "lock"
   | "models"
+  | "usb"
   | "accel"
   | "appearance"
   | "tone"
@@ -103,6 +104,14 @@ const TOPICS: ReadonlyArray<{ topic: GuideTopic; when: readonly RegExp[]; framel
     when: [
       ask(`${ON_OFF}|${ADD}`, "huella|bloqueo(?: con (?:huella|pin))?|bloqueo de la app|pin|fingerprint(?: lock)?|app lock|biometrics?|impressao digital|bloqueio"),
       /\b(?:bloque[a-z]*|proteg[a-z]*|protej[a-z]*|lock|protect|trav[a-z]*) (?:a )?(?:nido|la app|the app|o app|o nido)\b/,
+    ],
+  },
+  {
+    topic: "usb",
+    when: [
+      /\b(?:instal|install|pas|mand|envi|carg|met|transfer|send|load|put|copy|copi|mov|coloc|agreg|anad|add)[a-z]* .*\b(?:nido|model[a-z]*|paquetes?|packs?|pacotes?|mapas?|maps?|guias?|guides?) (?:.* )?(?:por|con|via|over|with|using|through|pelo|com) (?:el |un |the |a |o |um )?(?:cable|usb|cabo)\b/,
+      /\binstal[a-z]* (?:a |o )?(?:nido|la app|the app|o app|modelos?|models?|(?:un|a|um) model[oe]?) (?:sin|without|sem) (?:usar |using )?(?:internet|conexion|a connection|conexao|wifi)\b/,
+      /\b(?:pas|mand|envi|send|copi|copy|transfer|mov)[a-z]* (?:los |las |unos |un |el |the |a |o |os |um )?(?:modelos?|models?|paquetes?|packs?|mapas?|maps?|pacotes?) (?:desde|from|d[ao]|a partir d[ao]|de) (?:la |mi |una |un |my |a |the |o |meu |um )?(?:computadora|compu|pc|computer|ordenador|computador|notebook)\b/,
     ],
   },
   { topic: "accel", when: [ask(ON_OFF, "gpu|npu|aceleracion|acceleration|aceleracao")] },
@@ -202,6 +211,7 @@ const ALSO: Partial<Record<GuideTopic, string>> = {
   panic: "panico emergencia borrar rapido urgente panic",
   lock: "huella pin bloqueo contrasena seguridad fingerprint lock password biometria bloqueio senha digital",
   models: "modelo ia cerebro inteligente rapido model ai brain faster smarter gemma qwen llama modelo inteligencia",
+  usb: "usb cable computadora sin internet instalar pasar modelos computer without internet install send models offline computador cabo sem instalar",
   accel: "gpu npu rapido velocidad lento bateria speed fast slow velocidade",
   appearance: "tema oscuro claro color letra tamano idioma lenguaje dark light theme font size language escuro lingua letra cor",
   tone: "personalidad corto largo breve instrucciones personality short long instructions tom personalidade curto",
