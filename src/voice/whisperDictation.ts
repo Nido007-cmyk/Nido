@@ -32,7 +32,7 @@ export function whisperAssets(): CatalogModel[] {
 
 /**
  * Por debajo de esto manda el modelo ligero aunque el preciso esté descargado y
- * quepa: ahí la espera sería larga (condición de la casa, 2026-12-22). Un
+ * quepa: ahí la espera sería larga. Un
  * teléfono «de 6 GB» declara unos 5,5 GiB.
  */
 export const WHISPER_PRECISE_MIN_RAM_BYTES = 5.2 * 1024 ** 3;
