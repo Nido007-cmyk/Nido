@@ -207,7 +207,13 @@
     "home": {
       "title": "¿En qué te ayudo hoy?",
       "guideLead": "¿Primera vez?",
-      "guideBody": "La guía te enseña todo lo que NIDO sabe hacer."
+      "guideBody": "La guía te enseña todo lo que NIDO sabe hacer.",
+      "guideOpen": "Abre la guía",
+      "greeting": {
+        "morning": "Buenos días",
+        "afternoon": "Buenas tardes",
+        "night": "Buenas noches"
+      }
     },
     "listen": "Escuchar",
     "stopListening": "Parar",
@@ -2587,7 +2593,8 @@
       "check": "red wifi bluetooth conexiones internet",
       "help": "guía tutorial lecciones cómo se usa",
       "about": "versión licencias créditos actualizar",
-      "danger": "borrar todo eliminar datos restablecer reiniciar"
+      "danger": "borrar todo eliminar datos restablecer reiniciar",
+      "mascot": "mascota muñeco bufanda gorro vestir personalizar lentes audífonos"
     },
     "placeholder": "Buscar en ajustes",
     "label": "Buscar en ajustes",
@@ -3187,5 +3194,164 @@
     "noSpace": "No hay sitio: hacen falta {{size}} libres. Borra algo del teléfono y vuelve a intentarlo.",
     "retry": "Intentar otra vez",
     "later": "Dejarlo para luego"
+  },
+  "mascot": {
+    "title": "Tu mascota",
+    "subtitle": "Tócalo para que salte. Los cambios se guardan solos.",
+    "open": "Vestir a tu mascota",
+    "openDesc": "Ponle ropa, sombrero, unos lentes o algo en la mano. Lo verás así en toda la app.",
+    "partsLabel": "Qué quieres cambiar",
+    "surprise": "Sorpréndeme",
+    "reset": "Como de fábrica",
+    "notSaved": "No se pudo guardar el cambio.",
+    "parts": {
+      "sets": "Conjuntos",
+      "outfit": "Ropa",
+      "hat": "Sombrero",
+      "object": "En la mano",
+      "face": "Cara",
+      "sprout": "Brote",
+      "extra": "Detalle",
+      "light": "Luz",
+      "eyes": "Ojos",
+      "wool": "Lana"
+    },
+    "options": {
+      "outfit": {
+        "knit": "Suéter",
+        "hoodie": "Sudadera",
+        "overalls": "Overol",
+        "raincoat": "Impermeable",
+        "ranger": "Chaleco",
+        "puffer": "Chamarra",
+        "rescue": "Rescate",
+        "pajamas": "Pijama",
+        "apron": "Delantal",
+        "scarf": "Bufanda"
+      },
+      "hat": {
+        "felt": "Fieltro",
+        "beanie": "Gorro",
+        "mushroom": "Hongo",
+        "acorn": "Bellota",
+        "cap": "Gorra",
+        "straw": "Paja",
+        "ranger": "Campo",
+        "rain": "Lluvia",
+        "helmet": "Casco",
+        "chef": "Cocina",
+        "nightcap": "De dormir",
+        "santa": "Navidad",
+        "headphones": "Audífonos",
+        "none": "Nada"
+      },
+      "object": {
+        "none": "Nada",
+        "lantern": "Farol",
+        "mug": "Taza",
+        "map": "Mapa",
+        "book": "Libro",
+        "notebook": "Libreta",
+        "magnifier": "Lupa",
+        "compass": "Brújula",
+        "firstaid": "Botiquín",
+        "plant": "Maceta",
+        "spoon": "Cuchara",
+        "gift": "Regalo"
+      },
+      "face": {
+        "smile": "Sonrisa",
+        "cheerful": "Alegre",
+        "joyful": "Feliz",
+        "wink": "Guiño",
+        "curious": "Curioso",
+        "playful": "Pícaro",
+        "brave": "Valiente",
+        "surprised": "Asombrado",
+        "starry": "Con estrellas",
+        "loving": "Enamorado",
+        "sleepy": "Dormido"
+      },
+      "sprout": {
+        "leaves": "Hojas",
+        "autumn": "Otoño",
+        "daisy": "Margarita",
+        "blossom": "Cerezo",
+        "clover": "Trébol",
+        "star": "Estrella"
+      },
+      "extra": {
+        "none": "Nada",
+        "glasses": "Lentes",
+        "neckwarmer": "Cuello"
+      },
+      "light": {
+        "amber": "Ámbar",
+        "mint": "Menta",
+        "sky": "Cielo",
+        "rose": "Rosa",
+        "violet": "Violeta"
+      },
+      "eyes": {
+        "amber": "Ámbar",
+        "green": "Verde",
+        "blue": "Azul",
+        "hazel": "Avellana",
+        "violet": "Violeta"
+      },
+      "wool": {
+        "cream": "Crema",
+        "cinnamon": "Canela",
+        "rose": "Rosa",
+        "gray": "Gris",
+        "cocoa": "Cacao"
+      }
+    },
+    "dressMe": "Vísteme",
+    "color": "Color",
+    "sets": {
+      "home": "De casa",
+      "explorer": "Explorador",
+      "winter": "Invierno",
+      "garden": "Huerto",
+      "rescue": "Rescate",
+      "reader": "Lector",
+      "music": "Música",
+      "detective": "Detective",
+      "notes": "Apuntes",
+      "kitchen": "Cocina",
+      "rain": "Lluvia",
+      "night": "A dormir",
+      "holidays": "Fiestas"
+    },
+    "colors": {
+      "sage": "salvia",
+      "mustard": "mostaza",
+      "cherry": "cereza",
+      "sky": "cielo",
+      "coral": "coral",
+      "blue": "azul",
+      "green": "verde",
+      "lilac": "lila",
+      "denim": "mezclilla",
+      "clay": "barro",
+      "slate": "pizarra",
+      "yellow": "amarillo",
+      "red": "rojo",
+      "khaki": "caqui",
+      "olive": "oliva",
+      "forest": "bosque",
+      "plum": "ciruela",
+      "sand": "arena",
+      "orange": "naranja",
+      "night": "noche",
+      "mint": "menta",
+      "linen": "lino",
+      "honey": "miel",
+      "cream": "crema",
+      "moss": "musgo",
+      "cocoa": "cacao",
+      "rust": "óxido"
+    }
   }
 }

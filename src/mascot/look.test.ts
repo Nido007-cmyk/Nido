@@ -1,0 +1,150 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/** Cómo viste NIDO: cada opción tiene sus piezas pintadas, y lo guardado siempre se puede poner. */
+import { readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import en from "../i18n/locales/en.json";
+import es from "../i18n/locales/es.json";
+import pt from "../i18n/locales/pt.json";
+import { FABRIC_COLOR, FACES, freeArms, HATS, isOfficial, layersOf, lookKey, MASCOT_PARTS, MASCOT_SETS, OFFICIAL_LOOK, OUTFITS, PART_ORDER, readLook, sameLook, SET_ORDER, splitOption, surpriseLook, wearSet, wearsSet, type MascotFace, type MascotLook } from "./look";
+
+const EVERY_FACE = Object.keys(FACES) as MascotFace[];
+/** Un aspecto por cada opción de cada pieza. */
+const EVERY: MascotLook[] = PART_ORDER.flatMap((p) => MASCOT_PARTS[p].map((o) => ({ ...OFFICIAL_LOOK, [p]: o }) as MascotLook));
+
+describe("las piezas", () => {
+  it("todas las que puede pedir un aspecto están pintadas, y no sobra ninguna", () => {
+    // Cada prenda y cada lana, con las dos manos libres, con una y con ninguna.
+    const looks = MASCOT_PARTS.wool.flatMap((wool) => MASCOT_PARTS.outfit.flatMap((outfit) => (["none", "mug", "map"] as const).map((object) => ({ ...OFFICIAL_LOOK, wool, outfit, object }) as MascotLook)));
+    const wanted = new Set([...EVERY, ...looks].flatMap((l) => EVERY_FACE.flatMap((f) => layersOf(l, f, freeArms(l)).map((x) => x.name))));
+    for (const p of ["outfit", "hat", "object", "extra", "sprout", "eyes", "face"] as const) for (const o of MASCOT_PARTS[p]) if (o !== "none") wanted.add(`thumb-${p}-${o}`);
+    for (const s of SET_ORDER) wanted.add(`thumb-set-${s}`);
+    const drawn = new Set(readdirSync("assets/mascot").map((f) => f.replace(/\.webp$/, "")));
+    expect([...wanted].filter((n) => !drawn.has(n))).toEqual([]);
+    expect([...drawn].filter((n) => !wanted.has(n)).sort()).toEqual(["glow", "nido", "shadow"]);
+  });
+
+  it("los lentes van bajo la ropa y el sombrero; los brazos, por encima de todo, con el objeto en la mano", () => {
+    const order = (l: Partial<MascotLook>) => layersOf({ ...OFFICIAL_LOOK, ...l }).map((x) => x.name);
+    const glasses = order({ extra: "glasses" });
+    expect(glasses.indexOf("extra-glasses")).toBeGreaterThan(glasses.indexOf("eyes-amber-right"));
+    expect(glasses.indexOf("extra-glasses")).toBeLessThan(glasses.indexOf("outfit-knit-sage"));
+    expect(glasses.indexOf("sleeve-knit-sage-rest-left")).toBeGreaterThan(glasses.indexOf("hat-felt-cream"));
+    expect(order({ object: "mug" }).at(-1)).toBe("object-mug");
+    expect(layersOf({ ...OFFICIAL_LOOK, object: "mug" }).at(-1)?.group).toBe("arm-right");
+  });
+
+  it("dentro de cada ojo abierto van su pupila y sus brillos, y las cejas se ven también con lentes", () => {
+    for (const f of EVERY_FACE) {
+      const names = layersOf({ ...OFFICIAL_LOOK, extra: "glasses" }, f).map((x) => x.name);
+      for (const side of ["left", "right"] as const) {
+        const open = FACES[f][side] === "open";
+        const [glass, pupil, shine] = [`eyes-amber-${side}`, `pupils-${side}`, `shines-${side}`].map((n) => names.indexOf(n));
+        if (open) expect(glass >= 0 && pupil > glass && shine > pupil, `${f} ${side}`).toBe(true);
+        else expect([glass, pupil, shine], `${f} ${side}`).toEqual([-1, -1, -1]);
+        if (FACES[f].brows) expect(names.indexOf(`brows-${side}`), f).toBeGreaterThan(names.indexOf("extra-glasses"));
+      }
+    }
+  });
+
+  it("detrás de la cabeza asoma el forro del sombrero que lleva, y de ningún otro", () => {
+    for (const hat of MASCOT_PARTS.hat) {
+      const names = layersOf({ ...OFFICIAL_LOOK, hat }).map((x) => x.name);
+      expect(names.filter((n) => n.startsWith("back-")), hat).toEqual(hat === "none" || hat === "headphones" ? [] : [`back-${hat}`]);
+      if (hat !== "none" && hat !== "headphones") expect(names.indexOf(`back-${hat}`)).toBeLessThan(names.indexOf("body-cream"));
+    }
+  });
+
+  it("con algo entre las dos manos los brazos van delante y no saluda; con una ocupada saluda con la otra", () => {
+    const map = { ...OFFICIAL_LOOK, object: "map" } as MascotLook;
+    expect(freeArms(map)).toEqual([]);
+    expect(layersOf(map).filter((l) => l.name.includes("-rest-"))).toEqual([]);
+    expect(layersOf(map).at(-1)).toEqual({ name: "object-map", group: "held" });
+    expect(freeArms({ ...OFFICIAL_LOOK, object: "mug" })).toEqual(["left"]);
+    expect(freeArms(OFFICIAL_LOOK)).toEqual(["left", "right"]);
+  });
+
+  it("la bufanda deja los brazos al aire, y sin sombrero no hay sombra en la frente", () => {
+    const scarf = layersOf({ ...OFFICIAL_LOOK, outfit: "scarf-sage" }).map((l) => l.name);
+    expect(scarf.some((n) => n.startsWith("sleeve-"))).toBe(false);
+    expect(scarf).toContain("hand-cream-bare-rest-left");
+    for (const hat of ["none", "headphones"] as const) expect(layersOf({ ...OFFICIAL_LOOK, hat }).map((l) => l.name)).not.toContain("shade-hat");
+  });
+});
+
+describe("los conjuntos", () => {
+  it("cada uno existe, es distinto de los demás y deja como estaban la lana, los ojos y la luz", () => {
+    const mine = { ...OFFICIAL_LOOK, wool: "cocoa", eyes: "green", light: "mint", sprout: "daisy" } as MascotLook;
+    const worn = SET_ORDER.map((s) => wearSet(mine, s));
+    for (const [i, l] of worn.entries()) {
+      expect(readLook(l), SET_ORDER[i]).toEqual(l);
+      expect(l).toMatchObject({ wool: "cocoa", eyes: "green", light: "mint", sprout: "daisy" });
+      expect(SET_ORDER.filter((s) => wearsSet(l, s))).toEqual([SET_ORDER[i]]);
+    }
+    expect(new Set(worn.map(lookKey)).size).toBe(SET_ORDER.length);
+  });
+
+  it("el primero es el de fábrica", () => {
+    expect(wearsSet(OFFICIAL_LOOK, SET_ORDER[0])).toBe(true);
+    expect(MASCOT_SETS.home.outfit).toBe(OFFICIAL_LOOK.outfit);
+  });
+});
+
+it("cada color de cada tela tiene su muestra", () => {
+  for (const [kind, colors] of [...Object.entries(OUTFITS), ...Object.entries(HATS)] as Array<[string, readonly string[]]>)
+    for (const c of colors) {
+      expect(FABRIC_COLOR[`${kind}-${c}`], `${kind}-${c}`).toMatch(/^#[0-9a-f]{6}$/);
+      expect(splitOption(`${kind}-${c}`)).toEqual({ kind, color: c });
+    }
+});
+
+describe("lo guardado", () => {
+  it("lo que no existe vuelve a lo de fábrica, pieza a pieza", () => {
+    expect(readLook(undefined)).toEqual(OFFICIAL_LOOK);
+    expect(readLook("roto")).toEqual(OFFICIAL_LOOK);
+    expect(readLook({ outfit: "hoodie-blue", hat: "corona", eyes: 7, otra: "x" })).toEqual({ ...OFFICIAL_LOOK, outfit: "hoodie-blue" });
+    for (const l of EVERY) expect(readLook(JSON.parse(JSON.stringify(l)))).toEqual(l);
+  });
+
+  it("cada aspecto tiene su clave", () => {
+    const looks = EVERY.filter((l, i) => EVERY.findIndex((x) => sameLook(x, l)) === i);
+    expect(new Set(looks.map(lookKey)).size).toBe(looks.length);
+    expect(isOfficial(readLook({}))).toBe(true);
+  });
+});
+
+it("«Sorpréndeme» siempre cambia algo y siempre es un aspecto que existe", () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let look: MascotLook = OFFICIAL_LOOK;
+  for (let i = 0; i < 300; i++) {
+    const next = surpriseLook(look, random);
+    expect(sameLook(next, look)).toBe(false);
+    expect(readLook(next)).toEqual(next);
+    look = next;
+  }
+  // Un azar atascado tampoco lo deja igual.
+  const first = readLook(Object.fromEntries(PART_ORDER.map((p) => [p, MASCOT_PARTS[p][0]])));
+  expect(sameLook(surpriseLook(first, () => 0), first)).toBe(false);
+  expect(readLook(surpriseLook(first, () => 1))).toEqual(surpriseLook(first, () => 1));
+});
+
+it("cada pieza, cada conjunto y cada opción tienen nombre en los tres idiomas", () => {
+  for (const [lang, texts] of Object.entries({ es, en, pt })) {
+    const m = texts.mascot as unknown as { parts: Record<string, string>; sets: Record<string, string>; colors: Record<string, string>; options: Record<string, Record<string, string>> };
+    expect(Object.keys(m.parts).sort(), lang).toEqual(["sets", ...PART_ORDER].sort());
+    expect(Object.keys(m.sets).sort(), lang).toEqual([...SET_ORDER].sort());
+    const colors = [...Object.values(OUTFITS), ...Object.values(HATS)].flat() as string[];
+    expect(Object.keys(m.colors).sort(), lang).toEqual([...new Set(colors)].sort());
+    const options: Record<string, readonly string[]> = { ...MASCOT_PARTS, outfit: Object.keys(OUTFITS), hat: Object.keys(HATS) };
+    for (const p of PART_ORDER) {
+      expect(Object.keys(m.options[p]).sort(), `${lang} ${p}`).toEqual([...options[p]].sort());
+      const names = Object.values(m.options[p]);
+      expect(new Set(names).size, `${lang} ${p}`).toBe(names.length);
+    }
+  }
+});
