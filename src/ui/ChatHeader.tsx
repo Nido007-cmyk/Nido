@@ -253,7 +253,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
   deepResearchText: {
     flexShrink: 1,
-    ...typography.mono.xs,
+    ...typography.ui.caption,
     color: colors.text.muted,
     fontWeight: "600",
   },

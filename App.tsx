@@ -16,6 +16,9 @@ import { ChatScreen } from "./src/ui/ChatScreen";
 import { ModelSetupScreen } from "./src/ui/ModelSetupScreen";
 import { EmergencyScreen } from "./src/ui/EmergencyScreen";
 import { GuideLibraryScreen } from "./src/ui/GuideLibraryScreen";
+import { UsbImportScreen } from "./src/ui/UsbImportScreen";
+import { usbWaiting } from "./src/models/usbSession";
+import type { UsbNote } from "./src/models/usbImport";
 import { ReadingColumn } from "./src/ui/ReadingColumn";
 // DEV-ONLY: V42 idle character PoC (Phase 1, Option D). Removable: delete
 // src/ui/dev/ + assets/poc/ and the __DEV__ block below.
@@ -75,7 +78,7 @@ const modelManager = new ModelManager();
  */
 const TRANSIENT_INACTIVE_GRACE_MS = 3_000;
 
-type Screen = "checking" | "wipe-recovering" | "wipe-blocked" | "startup-error" | "key-loss" | "vault-locked" | "locked" | "required-setup" | "chat";
+type Screen = "checking" | "wipe-recovering" | "wipe-blocked" | "startup-error" | "key-loss" | "vault-locked" | "locked" | "usb-import" | "required-setup" | "chat";
 
 /**
  * T-17 (P-40): anfitrión de la pantalla dev del PoC V42. El require
@@ -375,6 +378,8 @@ function scheduleRotatingReverify(onCorrupt: () => void): void {
 function AppContent() {
   const [screen, setScreen] = useState<Screen>("checking");
   const [modelsReady, setModelsReady] = useState(false);
+  // Lo que mandó una computadora por el cable y todavía no se guarda (usbImport.ts).
+  const [usbNote, setUsbNote] = useState<UsbNote | null>(null);
   // R13: si la recuperación de un wipe interrumpido falla, la app no entra
   // en estado normal: se muestra el error y la opción de reintentar.
   const [wipeError, setWipeError] = useState<string | null>(null);
@@ -451,6 +456,36 @@ function AppContent() {
   const leaveChatForMissingModel = () => {
     setModelsReady(false);
     if (screenRef.current === "chat") setScreen("required-setup");
+  };
+
+  /** Desbloqueado: lo que llegó por USB va antes que el asistente o el chat. */
+  const enterApp = async () => {
+    const note = await usbWaiting();
+    if (screenRef.current !== "locked") return; // se volvió a bloquear mientras se miraba la carpeta
+    setUsbNote(note);
+    setScreen(note ? "usb-import" : modelsReady ? "chat" : "required-setup");
+  };
+
+  /**
+   * De vuelta sin pasar por el bloqueo. En un teléfono recién instalado, el
+   * aviso de permiso de notificaciones evita el bloqueo, y lo que la computadora
+   * mandaba se quedaba esperando un desbloqueo que no llegaba (tablet emulada).
+   */
+  const lookForUsb = async () => {
+    const open = () => screenRef.current === "chat" || screenRef.current === "required-setup";
+    if (!open()) return;
+    const note = await usbWaiting();
+    if (!note || !open()) return;
+    setUsbNote(note);
+    setScreen("usb-import");
+  };
+
+  /** Lo de USB quedó en su sitio, o se dejó para luego. */
+  const leaveUsbImport = async () => {
+    const ready = await modelManager.requiredModelsPresentBySize().catch(() => false); // silencio-justificado: sin poder leer los modelos, el asistente lo explica y ofrece bajarlos
+    setModelsReady(ready);
+    setUsbNote(null);
+    setScreen(ready ? "chat" : "required-setup");
   };
 
   /** Arranque normal: rutinas, modelos y gate biométrico. */
@@ -776,17 +811,17 @@ function AppContent() {
           // Fuera más del tope: se bloquea como cualquier vuelta.
           permissionFlow = false;
         }
-        if (permissionFlow) return;
+        if (permissionFlow) return void lookForUsb();
         const inactiveAt = lastInactiveAtRef.current;
         lastInactiveAtRef.current = 0;
         // Si venimos de un "inactive" breve, fue un overlay transitorio del
         // sistema: no re-bloquear ni resetear la navegación.
         if (inactiveAt && Date.now() - inactiveAt < TRANSIENT_INACTIVE_GRACE_MS) {
-          return;
+          return void lookForUsb();
         }
         lockNow();
         dismissAlerts();
-        if (screenRef.current === "chat" || screenRef.current === "required-setup") {
+        if (screenRef.current === "chat" || screenRef.current === "required-setup" || screenRef.current === "usb-import") {
           setScreen("locked");
         }
       }
@@ -859,7 +894,7 @@ function AppContent() {
       {screen === "locked" && (
         <ReadingColumn>
           <LockScreen
-            onUnlocked={() => setScreen(modelsReady ? "chat" : "required-setup")}
+            onUnlocked={() => void enterApp()}
             onOpenEmergency={() => setEmergencyOpen(true)}
           />
         </ReadingColumn>
@@ -875,6 +910,7 @@ function AppContent() {
           />
         </ReadingColumn>
       )}
+      {screen === "usb-import" && usbNote && <UsbImportScreen note={usbNote} onClose={() => void leaveUsbImport()} />}
       {screen === "required-setup" && (
         <View style={styles.container} importantForAccessibility={under}>
           <ModelSetupScreen
