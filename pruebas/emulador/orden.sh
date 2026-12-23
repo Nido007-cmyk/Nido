@@ -1,4 +1,4 @@
-# mira63-091932
+# ev63-092112
 [ "$GITHUB_SHA" = "4aa1ea8513a2e1f523e74f1a69fc78fbb9270c88" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,9 +166,14 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-foto('p1'); print(subprocess.run('adb shell "rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml; ls -la /sdcard/u.xml"',shell=True,capture_output=True,text=True))
-print(app()); print(textos(desde=0,hasta=1900,ancho=60)[:20]); print(sh('dumpsys','gfxinfo','team.nido.app')[:900])
+o=subprocess.run('adb shell "timeout 6 uiautomator events"',shell=True,capture_output=True,text=True).stdout.split('\n'); print(len(o),'eventos en 6 s'); 
+import collections
+C=collections.Counter()
+for l in o:
+    m=re.search(r'EventType: (\w+).*?ContentChangeTypes: \[?([\w ,|]*)',l); k=re.search(r'ClassName: ([\w.]+)',l); C[(m[1] if m else l[:60],m[2] if m else '',k[1] if k else '')]+=1
+for k,v in C.most_common(12): print(v,k)
+print('\n'.join(x[:700] for x in o[3:7]))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 90 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mira63-091932')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ev63-092112')" 2>&1 | tail -3
