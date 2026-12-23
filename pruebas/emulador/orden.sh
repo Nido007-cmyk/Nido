@@ -1,4 +1,4 @@
-# suena-200755
+# canales-200826
 [ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -167,12 +167,8 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(X("adb logcat -d -b crash | grep -A1 'FATAL' | grep Process | sort | uniq -c"))
-print(X("adb shell cmd media_session volume --stream 5 --get | tail -1")); print(X("adb shell dumpsys notification | grep -iE 'zen|mSoundNotif|Interruption|effects' | head -12"))
-print(X("adb shell dumpsys notification --noredact | grep -A40 'pkg=team.nido.app' | grep -iE 'channel|sound|import|vibr' | head -20"))
-print(X("adb shell dumpsys audio | grep -iE 'NOTIFICATION' | tail -20 | cut -c1-220"))
-print(X("pactl list short sinks; pactl list short sink-inputs; ps aux | grep -E 'emulator|qemu' | grep -v grep | cut -c1-300 | head -3"))
+print(X("adb shell dumpsys notification | grep -A60 'AppSettings: team.nido.app' | grep -E 'AppSettings|NotificationChannel' | cut -c1-260 | head -14"))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('suena-200755')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('canales-200826')" 2>&1 | tail -3
