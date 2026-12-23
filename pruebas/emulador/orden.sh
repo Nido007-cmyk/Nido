@@ -1,5 +1,5 @@
-# arr-es-180911
-[ "$GITHUB_SHA" = "a5627fdaaf4d8fedb1df1773c423594e7069d9d5" ] || { echo 'orden de otra tablet'; exit 0; }
+# arr-pt-180912
+[ "$GITHUB_SHA" = "8db3ca296530713af418f9e4abc6a5e432ce1881" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -164,7 +164,7 @@ R='/tmp/nidorepo'; X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subpro
 print(X('adb shell getprop persist.sys.locale; adb shell getprop ro.product.locale'))
 subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
 node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
-t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],stdout=log,stderr=subprocess.STDOUT)
+t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','pt'],stdout=log,stderr=subprocess.STDOUT)
 while p.poll() is None and time.time()-t0<500: time.sleep(3)
 print('USB',p.poll(),f'{time.time()-t0:.0f} s',X('tail -4 /tmp/usb.log')); p.kill()
 for q in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+q)
@@ -180,4 +180,4 @@ for k in('window_animation_scale','transition_animation_scale','animator_duratio
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('arr-es-180911')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('arr-pt-180912')" 2>&1 | tail -3
