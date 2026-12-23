@@ -1,5 +1,5 @@
-# rest43-231751
-[ "$GITHUB_SHA" = "6d06fcb87f2bf250c34a9ab2029bd586d854f844" ] || { echo 'orden de otra tablet'; exit 0; }
+# rest44-231825
+[ "$GITHUB_SHA" = "c832f853db0324132b6ad0b380957f12851818cc" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Guardar un respaldo en una carpeta y restaurarlo en el mismo teléfono: el de ahora y uno sin huella (como hasta la 0.1.156)
+# Restaurar en otro teléfono (la app se desinstala y se vuelve a instalar: clave nueva): el de ahora y uno sin huella (como hasta la 0.1.156)
 import json,re
 LG='es'
 W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'))[LG]
@@ -258,13 +258,23 @@ subprocess.run('rm -rf /tmp/doc; adb pull /sdcard/Documents /tmp/doc',shell=True
 import glob
 f=glob.glob('/tmp/doc/nido-backup*')[0]; b=json.load(open(f)); print('fichero',os.path.basename(f),os.path.getsize(f),'bytes; huella de la clave:',str(b['manifest'].get('dekFingerprint'))[:16],'…; app',b['manifest'].get('appVersion'))
 b['manifest']['dekFingerprint']=None; json.dump(b,open('/tmp/sin-huella.json','w')); subprocess.run('adb push /tmp/sin-huella.json /sdcard/Documents/antiguo-sin-huella.nidobackup.json',shell=True,capture_output=True); import base64; open('/tmp/suelta.db','wb').write(base64.b64decode(b['db'])); subprocess.run('adb push /tmp/suelta.db /sdcard/Documents/suelta-antigua.db',shell=True,capture_output=True); print(sh('ls','-la','/sdcard/Documents/'))
-print('== A. mismo teléfono, respaldo de esta versión'); borra(); ajustes('respaldo'); toca('Restaurar respaldo',espera=4)
-if elige('nido-backup','a'): acepta('a'); print('abre:',reabre()); comprueba()
-print('== B. mismo teléfono, respaldo sin huella como los de antes'); borra(); ajustes('respaldo'); toca('Restaurar respaldo',espera=4)
-if elige('antiguo-sin-huella','b'): acepta('b'); print('abre:',reabre()); comprueba()
-print('== G. mismo teléfono, la base suelta que guardaban las versiones hasta la 0.1.154'); borra(); ajustes('respaldo'); toca('Restaurar respaldo',espera=4)
-if elige('suelta-antigua','g'): acepta('g'); print('abre:',reabre()); comprueba()
+
+apk=[x for x in glob.glob('*.apk')+glob.glob('/home/runner/work/Nido/Nido/*.apk')]; print('apk',apk[:2])
+print(subprocess.run('adb uninstall team.nido.app',shell=True,capture_output=True,text=True).stdout.strip()); print(subprocess.run(f'adb install {apk[0]}',shell=True,capture_output=True,text=True).stdout.strip()[-60:])
+print('== otro teléfono: instalación nueva, clave nueva'); asistente(); mete(); toca('Ahora no',calla=True); capturas('capturas','Permitir capturas de pantalla'); comprueba()
+def con_clave(clave,cual,previa):
+    ajustes('respaldo'); toca('Restaurar con la clave del respaldo',espera=3); E=[x for x in dump() if x['cls']=='EditText' and x['t'].startswith('Clave del respaldo')]
+    if not E: print('   sin la caja de la clave:',textos()[:5]); return False
+    pulsa(*centro(E[0]['b']),e=1); sh('input','text',clave); time.sleep(1); sh('input','keyevent','111'); time.sleep(1); toca('Elegir archivo',espera=4); return elige(cual,previa)
+print('== C. con «Restaurar respaldo», sin su clave'); ajustes('respaldo'); toca('Restaurar respaldo',espera=4); elige('nido-backup','c'); toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1)
+print('== D. con una clave que no es la suya'); con_clave('ab'*32,'nido-backup','d'); toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1); toca('Cancelar',calla=True); time.sleep(1)
+print('== E. con su clave')
+if con_clave(CLAVE,'nido-backup','e'): acepta('e'); print('abre:',reabre()); comprueba()
+print('== F. sin huella (como hasta la 0.1.156), con su clave'); borra()
+if con_clave(CLAVE,'antiguo-sin-huella','f'): acepta('f'); print('abre:',reabre()); comprueba()
+print('== G. la base suelta que guardaban las versiones hasta la 0.1.154, con su clave'); borra()
+if con_clave(CLAVE,'suelta-antigua','g'): acepta('g'); print('abre:',reabre()); comprueba()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rest43-231751')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rest44-231825')" 2>&1 | tail -3
