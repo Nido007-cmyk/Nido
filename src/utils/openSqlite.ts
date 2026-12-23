@@ -17,6 +17,10 @@
  *
  * Con la opción apagada, SQLite cierra primero sus índices y luego la conexión.
  * NIDO no deja consultas abiertas: expo-sqlite cierra las de cada llamada.
+ *
+ * En el primer arranque se abren dos bases a la vez y las dos crean la carpeta.
+ * La que llega segunda fallaba con «Couldn't create directory», aunque la
+ * carpeta ya estaba (tablet emulada, 2026-12-23): se vuelve a intentar una vez.
  */
 import * as SQLite from "expo-sqlite";
 
@@ -25,8 +29,17 @@ export const SQLITE_OPEN_OPTIONS = {
   finalizeUnusedStatementsBeforeClosing: false,
 } as const;
 
+/** Lo que dice expo-sqlite cuando otra apertura creó la carpeta antes que ella. */
+export const FOLDER_RACE = "Couldn't create directory";
+
 /** Abre la base de esa ruta en una conexión propia. */
 export async function openSqlite(path: string): Promise<SQLite.SQLiteDatabase> {
   const slash = path.lastIndexOf("/");
-  return SQLite.openDatabaseAsync(path.slice(slash + 1), SQLITE_OPEN_OPTIONS, path.slice(0, slash));
+  const open = () => SQLite.openDatabaseAsync(path.slice(slash + 1), SQLITE_OPEN_OPTIONS, path.slice(0, slash));
+  try {
+    return await open();
+  } catch (err) {
+    if (!String(err).includes(FOLDER_RACE)) throw err;
+    return open();
+  }
 }
