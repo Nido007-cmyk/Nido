@@ -165,6 +165,74 @@ const ABOUT: Array<{ kind: string; re: Record<Lang, RegExp>; text: Record<Lang, 
       pt: "Sinto muito que você esteja passando por isso. Não precisa resolver tudo hoje.\n\nÀs vezes algo pequeno ajuda: ligar para alguém de confiança, sair para tomar um ar, comer alguma coisa ou dormir cedo. Se quiser colocar em palavras, escreva aqui: fica neste telefone.\n\nSe já faz dias que está assim, ou você sente que não aguenta mais, fale com um profissional ou com uma linha de ajuda: procure a do seu país na aba Emergência.",
     },
   },
+  // Lo que se dice al pasar. El modelo pequeño lo repetía («Tengo hambre,
+  // necesito comer algo») tras casi tres minutos (tablet emulada, 2026-12-23).
+  // El calor, el frío y el agua salen de las guías de NIDO Esencial.
+  {
+    kind: "hungry",
+    re: {
+      es: /^(?:(?:ya |ay )?(?:tengo|me (?:dio|esta dando|muero de)) (?:mucha |un poco de |tanta )?hambre|(?:estoy|ando) (?:muy )?hambrient[oa]|que (?:cocino|ceno|almuerzo|desayuno|hago de (?:comer|comida|cenar|cena|almorzar|desayunar|desayuno))(?: hoy| ahora| rapido)?)$/,
+      en: /^(?:(?:im|i am|i feel|im feeling) (?:so |very |really |a bit |a little )?(?:hungry|starving)|what (?:should|can|do) i (?:cook|(?:have|make) for (?:breakfast|lunch|dinner))(?: today| tonight| now)?)$/,
+      pt: /^(?:(?:eu )?(?:estou|to|tou) (?:com (?:muita |um pouco de )?fome|(?:muito )?faminto|morrendo de fome)|(?:o )?que (?:eu )?(?:cozinho|faco para (?:comer|jantar|almocar|o jantar|o almoco)|janto|almoco)(?: hoje| agora)?)$/,
+    },
+    text: {
+      es: "Algo rápido y sin receta:\n• huevos revueltos con tortilla o pan\n• atún con galletas y limón\n• arroz con frijoles\n• avena con fruta\n• un sándwich con lo que haya\n\nSi dudas de si algo sigue bueno, pregúntame «cuánto dura el pollo en el refrigerador» o «cuánto dura el arroz cocido».",
+      en: "Something quick, no recipe needed:\n• scrambled eggs with toast or a tortilla\n• tuna with crackers\n• rice and beans\n• oatmeal with fruit\n• a sandwich with whatever's there\n\nNot sure if something is still good? Ask me “how long does chicken last in the fridge” or “how long does cooked rice last”.",
+      pt: "Algo rápido e sem receita:\n• ovos mexidos com pão\n• atum com biscoito salgado\n• arroz com feijão\n• aveia com fruta\n• um sanduíche com o que tiver\n\nSe não sabe se algo ainda está bom, pergunte «quanto dura o frango na geladeira» ou «quanto dura o arroz cozido».",
+    },
+  },
+  {
+    kind: "thirsty",
+    re: {
+      es: /^(?:(?:ya |ay )?(?:tengo|me (?:dio|muero de)) (?:mucha |un poco de |tanta )?sed|(?:estoy|ando) (?:muy )?sedient[oa])$/,
+      en: /^(?:im|i am|i feel|im feeling) (?:so |very |really |a bit |a little )?thirsty$/,
+      pt: /^(?:eu )?(?:estou|to|tou) (?:com (?:muita |um pouco de )?sede|sedent[oa]|morrendo de sede)$/,
+    },
+    text: {
+      es: "Toma agua. Si hace calor, bebe a menudo aunque no tengas sed.\n\n¿No sabes si la que tienes es segura? Pregúntame «cómo purifico agua» y te muestro la guía, paso a paso y sin internet.",
+      en: "Have some water. If it's hot, drink often even when you aren't thirsty.\n\nNot sure the water you have is safe? Ask me “how do I purify water” and I'll show you the guide, step by step and offline.",
+      pt: "Tome água. Se estiver calor, beba com frequência mesmo sem sede.\n\nNão sabe se a que você tem é segura? Pergunte «como purifico água» e eu mostro o guia, passo a passo e sem internet.",
+    },
+  },
+  {
+    kind: "tired",
+    re: {
+      es: /^(?:(?:ya |ay |hoy )?(?:estoy|me siento|ando) (?:muy |bien |un poco |algo |tan |super )?(?:cansad[oa]|agotad[oa]|rendid[oa]|muert[oa] de (?:sueno|cansancio)|desvelad[oa]|somnolient[oa])|(?:tengo|me (?:dio|esta dando|muero de)) (?:mucho |un poco de |tanto )?sueno)$/,
+      en: /^(?:im|i am|i feel|im feeling) (?:so |very |really |a bit |a little |super )?(?:tired|sleepy|exhausted|worn out|drowsy)$/,
+      pt: /^(?:(?:hoje )?(?:eu )?(?:estou|to|tou|me sinto) (?:muito |um pouco |meio |tao )?(?:cansad[oa]|exaust[oa]|sonolent[oa]|com (?:muito )?sono|morrendo de sono|morto de sono|morta de sono)|(?:eu )?(?:tenho|estou com) (?:muito )?sono)$/,
+    },
+    text: {
+      es: "Si puedes, para un rato. Con una siesta corta ya se nota: dime «despiértame en 20 minutos» y te aviso.\n\nSi vas a manejar, duerme antes o deja que maneje otra persona: con sueño se reacciona tarde.",
+      en: "If you can, stop for a while. Even a short nap helps: say “wake me up in 20 minutes” and I'll let you know.\n\nIf you're about to drive, sleep first or let someone else drive: when you're sleepy you react late.",
+      pt: "Se puder, pare um pouco. Um cochilo curto já ajuda: diga «me acorde em 20 minutos» e eu aviso.\n\nSe for dirigir, durma antes ou deixe outra pessoa dirigir: com sono a gente reage tarde.",
+    },
+  },
+  {
+    kind: "cold",
+    re: {
+      es: /^(?:(?:ya |ay )?(?:tengo|me (?:dio|muero de)) (?:mucho |un poco de |tanto )?frio|(?:que|hace(?: mucho)?) frio(?: hace| tengo)?|como (?:me quito el frio|entro en calor|me caliento))$/,
+      en: /^(?:(?:im|i am|i feel|im feeling) (?:so |very |really |a bit |a little )?(?:cold|freezing)|its (?:so |very |really )?(?:cold|freezing)|how (?:do|can) i (?:warm up|get warm))$/,
+      pt: /^(?:(?:eu )?(?:estou|to|tou) (?:com (?:muito |um pouco de )?frio|congelando|morrendo de frio)|(?:que|esta(?: muito)?|ta(?: muito)?) frio|como (?:eu )?me (?:aqueco|esquento))$/,
+    },
+    text: {
+      es: "Vístete por capas, cúbrete la cabeza, las manos y los pies, y cambia la ropa mojada. Come y toma algo caliente, sin alcohol: da sensación de calor, pero enfría.\n\nNo calientes la casa con brasero, parrilla ni el horno de gas: sueltan monóxido de carbono, que no se huele.\n\nSi alguien tiembla mucho, está torpe o confuso, escribe «hipotermia» y te muestro qué hacer.",
+      en: "Dress in layers, cover your head, hands and feet, and change out of anything wet. Eat and drink something hot, but no alcohol: it feels warm and cools you down.\n\nDon't heat the house with a grill, a camp stove or the gas oven: they give off carbon monoxide, which you can't smell.\n\nIf someone is shivering hard, clumsy or confused, type “hypothermia” and I'll show you what to do.",
+      pt: "Vista-se em camadas, cubra a cabeça, as mãos e os pés, e troque a roupa molhada. Coma e beba algo quente, sem álcool: dá sensação de calor, mas esfria.\n\nNão aqueça a casa com braseiro, churrasqueira nem forno a gás: eles soltam monóxido de carbono, que não tem cheiro.\n\nSe alguém treme muito, está desajeitado ou confuso, escreva «hipotermia» e eu mostro o que fazer.",
+    },
+  },
+  {
+    kind: "hot",
+    re: {
+      es: /^(?:(?:ya |ay )?(?:tengo|me (?:dio|muero de)) (?:mucho |un poco de |tanto )?calor|(?:que|hace(?: mucho)?) calor(?: hace| tengo)?|como me (?:refresco|quito el calor))$/,
+      en: /^(?:(?:im|i am|i feel|im feeling) (?:so |very |really |a bit |a little |too )?hot|its (?:so |very |really |too )?hot|how (?:do|can) i cool (?:down|off))$/,
+      pt: /^(?:(?:eu )?(?:estou|to|tou) (?:com (?:muito |um pouco de )?calor|morrendo de calor)|(?:que|esta(?: muito)?|ta(?: muito)?) calor|como (?:eu )?me refresco)$/,
+    },
+    text: {
+      es: "Busca el lugar más fresco que tengas, ponte ropa ligera y toma agua a menudo aunque no tengas sed. Una ducha o un paño con agua fresca ayudan. Deja el ejercicio para cuando baje el sol.\n\nSi alguien está confuso, se desmaya o tiene la piel muy caliente, escribe «golpe de calor» y te muestro qué hacer: es una emergencia.",
+      en: "Find the coolest place you have, wear something light and drink water often, even if you aren't thirsty. A shower or a cloth with cool water helps. Leave exercise for when the sun goes down.\n\nIf someone is confused, faints or has very hot skin, type “heat stroke” and I'll show you what to do: it's an emergency.",
+      pt: "Procure o lugar mais fresco que tiver, use roupa leve e beba água com frequência, mesmo sem sede. Um banho ou um pano com água fresca ajudam. Deixe o exercício para quando o sol baixar.\n\nSe alguém está confuso, desmaia ou tem a pele muito quente, escreva «insolação» e eu mostro o que fazer: é uma emergência.",
+    },
+  },
   {
     kind: "stressed",
     re: {
