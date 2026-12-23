@@ -56,3 +56,25 @@ describe("dos recordatorios iguales", () => {
     expect(await runReminderEdit(readReminderEdit("cambia el recordatorio del agua a las 11 de la noche", "es")!, one.s, NOW)).not.toContain("otro");
   });
 });
+
+// «The water reminder»: en inglés el nombre va delante. Es como se dice, y se
+// iba al modelo (2026-12-22).
+describe("«the water reminder»", () => {
+  const list: EditableReminder[] = [{ id: "agua", text: "drink water", dueAt: at(10, 15) }, { id: "banco", text: "call the bank", dueAt: at(12, 0) }];
+  it.each([
+    ["move the water reminder to 11 pm", "agua 23"],
+    ["change my water reminder to 5 pm", "agua 17"],
+    ["reschedule the bank reminder to 6 pm", "banco 18"],
+    ["snooze the water reminder 20 minutes", "agua 9"],
+    ["mark the bank reminder as done", "banco hecho"],
+  ])("«%s»", async (order, expected) => {
+    const { s, moved } = store(list);
+    await runReminderEdit(readReminderEdit(order, "en")!, s, NOW);
+    expect(moved).toEqual([expected]);
+  });
+  it("lo que ya se entendía sigue igual", () => {
+    expect(readReminderEdit("move the reminder to pay rent to tomorrow at 9", "en")).toMatchObject({ kind: "move", rest: "pay rent to tomorrow at 9", sure: true });
+    expect(readReminderEdit("snooze the reminder 10 minutes", "en")).toMatchObject({ kind: "snooze", name: "" });
+    for (const order of ["change the time of the reminder to 5", "move the last reminder to 5"]) expect(readReminderEdit(order, "en"), order).toMatchObject({ kind: "move", rest: "5", sure: true });
+  });
+});
