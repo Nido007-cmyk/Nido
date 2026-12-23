@@ -1,4 +1,4 @@
-# fin54-031929
+# fin54b-033449
 [ "$GITHUB_SHA" = "8d713b57b6fe6315982b7dd98e9e62eba5fb95ea" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,35 +166,6 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-sh('settings','put','system','font_scale','1.15')
-# Primer día en la tablet nueva: cada paso del asistente con su foto (LG: es, en o pt)
-LG='en'
-W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'),en=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start'),pt=dict(lang='Português',go='Continuar',dl='Iniciar transferência',done='Começar a conversar',nxt='Próximo',start='Começar'))[LG]
-sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
-for q in('Allow','Permitir','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
-time.sleep(2); pass
-for _ in range(3):
-    if toca(W['lang'],calla=True,espera=2.5): break
-    desliza(1500,600)
-arriba(3); desliza(1500,600); pass
-for _ in range(4):
-    if toca(W['go'],calla=True,espera=2.5): break
-    desliza(1500,600)
-desliza(1500,600)
-B=[x['t'] for x in dump() if x['c'] and x['t']]; pass
-t0=time.time(); 
-if not toca(W['dl'],calla=True,espera=5): print('sin botón de descarga',B)
-pass
-while time.time()-t0<900:
-    T=[x['t'] for x in dump()]
-    if W['done'] in T: break
-    time.sleep(5)
-print('listo a los',round(time.time()-t0),'s'); toca(W['done'],espera=6)
-for k in range(3):
-    
-    if not toca(W['nxt'],calla=True,espera=2): break
-toca(W['start'],calla=True,espera=2); print('chat',textos(hasta=1900)[:16])
-
 def foco():
     o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
 def mete():
@@ -223,21 +194,18 @@ def capturas(palabra,titulo):
 
 
 def caidas(): return subprocess.run('adb logcat -b crash -d | grep -c "Fatal signal"',shell=True,capture_output=True,text=True).stdout.strip()
-capturas('screenshots','Allow screenshots'); toca('Not now',calla=True)
 
 def registro(q):
     o=subprocess.run("adb logcat -d | grep -E 'ReactNativeJS' | grep -E 'getDb|SQLite|sqlite|error|Error' | tail -8",shell=True,capture_output=True,text=True).stdout
     print('   registro ['+q+']:',[l[60:330] for l in o.strip().split(chr(10)) if l][:8])
-registro('tras el asistente')
-print('== urgencias en ingles')
-for q in('my son is choking','my dad is unconscious','my wife is giving birth','my baby is turning blue','my friend got shot','my dad is having trouble breathing','a bee stung my son and he cant breathe','my grandma fell and cant get up','my friend is bleeding a lot','my dog is choking','my mom is having a stroke','my wife is pregnant and bleeding','my son cut his hand with a knife','we had a car crash','MY SON IS CHOKING'):
-    nuevo(); di(q,tope=60,n=2,ancho=110); toca('Not now',calla=True)
+abre()
+for q in('MY SON IS CHOKING','we had a car crash'): nuevo(); di(q,tope=60,n=2,ancho=110); toca('Not now',calla=True)
 foto('guia')
 print('== nombres y datos')
 for q in('my sister is Ana','what is my sister called','remember that my son is allergic to nuts','what is my son allergic to','my brother is sick','my dog is sick','i hurt myself playing soccer','my daughter is cutting herself','my friend is dying of laughter'):
-    nuevo(); di(q,tope=120,n=2,ancho=170); toca('Not now',calla=True)
-registro('al final'); print('caídas:',caidas())
+    nuevo(); di(q,tope=120,n=3,ancho=230); toca('Not now',calla=True)
+foto('datos'); registro('al final'); print('caídas:',caidas())
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin54-031929')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin54b-033449')" 2>&1 | tail -3
