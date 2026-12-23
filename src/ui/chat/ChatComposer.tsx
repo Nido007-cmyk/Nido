@@ -10,7 +10,7 @@
  */
 
 import { memo } from "react";
-import { View, Text, ActivityIndicator, Image } from "react-native";
+import { View, Text, ActivityIndicator, Image, StyleSheet } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { PrivateTextInput as TextInput } from "../components/PrivateTextInput";
 import { NidoIcon } from "../components/icons/NidoIcon";
@@ -21,6 +21,7 @@ import { ComposerMenu } from "./ComposerMenu";
 import { VoiceInputButton, type DictationPhase } from "../VoiceInputButton";
 import type { Colors } from "../theme/colors";
 import { kitColors } from "../kit/colors";
+import { roughWidth } from "../textFit";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { type InputSource } from "../../agent/input/provenance";
 import { PersonalityId } from "../../constants/personalities";
@@ -39,6 +40,8 @@ export interface ChatComposerContext {
   styles: ChatScreenStyles;
   colors: Colors;
   gutter: number;
+  /** Lo que cabe en una línea, en dp de letra sin agrandar. */
+  lineRoom: number;
   pendingPhoto: { uri: string; name: string; } | null;
   t: TFunction;
   dropPhoto: () => void;
@@ -100,6 +103,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
     styles,
     colors,
     gutter,
+    lineRoom,
     pendingPhoto,
     t,
     dropPhoto,
@@ -138,6 +142,9 @@ export function renderChatComposer(ctx: ChatComposerContext) {
   const k = kitColors(colors.id);
   // Con la caja vacía, el botón redondo abre la conversación por voz; en cuanto hay algo que enviar, envía.
   const talk = voiceInputEnabled && voiceAvailable && handsFreeState === "idle" && !pendingPhoto && input.length === 0;
+  const hint = t("chatScreen.privacyHint");
+  const hintInOneLine = roughWidth(hint, Number(StyleSheet.flatten(styles.privacyHintText).fontSize)) + 16 <= lineRoom;
+
   return (
     <View
       style={[
@@ -353,9 +360,10 @@ export function renderChatComposer(ctx: ChatComposerContext) {
         )}
       </View>
       <View style={styles.privacyHint}>
-        <NidoIcon name="security" size={11} color={colors.text.dim} />
+        {/* En dos líneas (letra grande) el escudo se quedaba solo en la orilla. */}
+        {hintInOneLine && <NidoIcon name="security" size={11} color={colors.text.dim} />}
         <Text style={[styles.privacyHintText, { color: colors.text.dim }]}>
-          {t("chatScreen.privacyHint")}
+          {hint}
         </Text>
       </View>
     </View>

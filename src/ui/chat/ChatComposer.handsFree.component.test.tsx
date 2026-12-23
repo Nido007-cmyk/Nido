@@ -28,6 +28,7 @@ function ctx(over: Record<string, unknown> = {}) {
     styles: getStyles(daylightTheme, getTypography("large")),
     colors: daylightTheme,
     gutter: 16,
+    lineRoom: 380,
     pendingPhoto: null,
     t: (k: string) => k,
     dropPhoto: noop,

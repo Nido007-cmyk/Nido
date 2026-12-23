@@ -25,7 +25,7 @@
  * tenga su regresión de componente directa.
  */
 import React, { useMemo } from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
@@ -49,6 +49,9 @@ export function NidoTabBar({ tabs, activeKey, onSelect }: NidoTabBarProps) {
   const { colors, typography } = useTheme();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  // En un teléfono las cinco caben más juntas; con el aire de una tableta,
+  // «Paquetes» quedaba fuera sin que nada lo dijera.
+  const snug = useWindowDimensions().width < 440;
   return (
     <ScrollView
       horizontal
@@ -62,7 +65,7 @@ export function NidoTabBar({ tabs, activeKey, onSelect }: NidoTabBarProps) {
           <Pressable
             key={key}
             onPress={() => onSelect(key)}
-            style={[styles.tab, active && styles.tabActive]}
+            style={[styles.tab, snug && styles.tabSnug, active && styles.tabActive]}
             // El segmento mide TOUCH - 4 dentro de una pista con 2 de relleno: el toque alcanza 48.
             hitSlop={{ top: 2, bottom: 2 }}
             accessibilityRole="button"
@@ -109,6 +112,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderWidth: 1,
       borderColor: "transparent",
     },
+    tabSnug: { paddingHorizontal: 6, minWidth: TOUCH },
     // La elegida se ve igual que en el control segmentado del kit.
     tabActive: { backgroundColor: k.bgSurface, borderColor: k.borderElevated, ...calmShadows.whisper },
     tabText: { ...typography.ui.subtext, color: colors.text.secondary },

@@ -24,6 +24,7 @@ import { dayInWords } from "../rag/factSources";
 import { countryLabel, crisisCard, emergencyCard, emergencyRegions, outdatedPackNote, type FactLang, type PackFact, type PackRegion } from "../rag/packFacts";
 import { getEmergencyRegion, setEmergencyRegion } from "../models/settings";
 import { QUICK_GUIDES } from "./emergency/quickGuides";
+import { GRID_GAP, ROOMY, SIDE, SNUG, tileLayout } from "./emergency/tileFit";
 import { CountryPicker } from "./emergency/CountryPicker";
 import { CprPractice } from "./emergency/CprPractice";
 import { fontFamilies } from "./theme/typography";
@@ -61,13 +62,19 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const insets = useSafeAreaInsets();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  // En un teléfono estrecho, o con la letra grande, «Atragantamiento» no cabe
-  // al lado de su icono: el icono pasa arriba y la palabra sale entera.
-  const { width, fontScale } = useWindowDimensions();
-  const stacked = width < 400 || fontScale > 1.15;
   const kc = useMemo(() => kitColors(colors.id), [colors.id]);
   const { t, i18n } = useTranslation();
   const lang = toFactLang(i18n.resolvedLanguage ?? i18n.language);
+  // «Atragantamiento» no cabe al lado de su icono en un teléfono estrecho ni con
+  // la letra grande: el icono pasa arriba y la palabra sale entera.
+  const { width, fontScale } = useWindowDimensions();
+  const { snug, stacked } = tileLayout({
+    width,
+    gutter: readingGutter,
+    fontSize: Number(typography.ui.titleSm.fontSize),
+    fontScale,
+    labels: QUICK_GUIDES.map((g) => t(`emergency.guides.${g.key}`)),
+  });
   // Auditoría 2026-12-15 (MA1): la etiqueta del botón sustituye a su texto
   // para el lector de pantalla, así que la nota del número (p. ej. «solo
   // desde fijo») tiene que ir en la etiqueta o no se oye nunca.
@@ -322,10 +329,10 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
               <Pressable
                 key={g.key}
                 onPress={() => (onAsk ? ask(t(`emergency.questions.${g.key}`), g.guideKey) : onOpenLibrary())}
-                style={[styles.guide, stacked && styles.guideStacked]}
+                style={[styles.guide, snug && styles.guideSnug, stacked && styles.guideStacked]}
                 accessibilityRole="button"
               >
-                <View style={[styles.guideIcon, g.urgent ? styles.guideIconUrgent : null]}>
+                <View style={[styles.guideIcon, snug && !stacked && styles.guideIconSnug, g.urgent ? styles.guideIconUrgent : null]}>
                   <NidoIcon name={g.icon} size={22} color={g.urgent ? emergencyRedText(colors) : kc.accentText} />
                 </View>
                 <Text style={styles.guideText}>{t(`emergency.guides.${g.key}`)}</Text>
@@ -429,7 +436,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
     scroll: { paddingBottom: 24 },
-    hero: { paddingHorizontal: 16, paddingTop: 8, gap: 12 },
+    hero: { paddingHorizontal: SIDE, paddingTop: 8, gap: 12 },
     header: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 56 },
     title: { ...typography.ui.headline, color: colors.text.heading, flex: 1 },
     countryBtn: {
@@ -449,7 +456,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: colors.bg.surface,
     },
     countryText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
-    body: { padding: 16, paddingTop: 16, gap: 14 },
+    body: { padding: SIDE, gap: 14 },
     card: {
       backgroundColor: colors.bg.surface,
       borderWidth: 1,
@@ -510,7 +517,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     bigCallNumber: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 28), lineHeight: scaledFont(typography, 34), fontWeight: "700", color: ON_EMERGENCY_RED, fontVariant: ["tabular-nums"] },
     bigCallLabel: { ...typography.ui.subtext, color: ON_EMERGENCY_RED },
     bigCallNote: { ...typography.ui.caption, color: ON_EMERGENCY_RED },
-    grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: GRID_GAP },
     tile: {
       flexGrow: 1,
       flexBasis: "45%",
@@ -557,16 +564,18 @@ const getStyles = (colors: Colors, typography: Typography) => {
       minHeight: 68,
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 12,
+      gap: ROOMY.gap,
+      paddingHorizontal: ROOMY.pad,
       paddingVertical: 10,
       borderRadius: 18,
       borderWidth: 1,
       borderColor: colors.border.default,
       backgroundColor: colors.bg.surface,
     },
+    guideSnug: { gap: SNUG.gap, paddingHorizontal: SNUG.pad },
     guideStacked: { flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 8, paddingVertical: 12 },
-    guideIcon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: k.accentSoft },
+    guideIcon: { width: ROOMY.icon, height: ROOMY.icon, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: k.accentSoft },
+    guideIconSnug: { width: SNUG.icon, height: SNUG.icon, borderRadius: 12 },
     guideIconUrgent: { backgroundColor: k.dangerSoft },
     guideText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
     practiceBtn: {

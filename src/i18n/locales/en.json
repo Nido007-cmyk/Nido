@@ -534,6 +534,7 @@
     "newChatSession": "New chat",
     "deepResearch": "Deep Research",
     "statusLine": "Offline · private",
+    "statusShort": "Offline",
     "sos": "SOS",
     "sosA11y": "Open Emergency: numbers and quick guides"
   },

@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 import React, { useMemo } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, useWindowDimensions } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
@@ -18,6 +18,7 @@ import { spacing } from "./theme/spacing";
 import { fontFamilies } from "./theme/typography";
 import { emergencyRed, ON_EMERGENCY_RED } from "./theme/emergencyRed";
 import { scaledFont } from "./theme/scaledFont";
+import { roughWidth } from "./textFit";
 
 interface Props {
   activeModelLabel?: string;
@@ -37,6 +38,9 @@ interface Props {
  * ChatHeader: Calm Agent top bar.
  * NIDO mascot, offline status, quick actions.
  */
+/** Lo que ocupan en la fila los márgenes, el menú, NIDO, el punto, SOS y «nuevo chat», en dp. */
+const TAKEN_BY_THE_ROW = 270;
+
 export const ChatHeader = React.memo(function ChatHeader({
   activeModelLabel,
   onOpenDrawer,
@@ -47,6 +51,12 @@ export const ChatHeader = React.memo(function ChatHeader({
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  // En un teléfono estrecho «Sin conexión · privado» no cabe en una línea junto a
+  // los botones: se queda en «Sin conexión». La lectura en voz alta no cambia.
+  const { width, fontScale } = useWindowDimensions();
+  const room = width - TAKEN_BY_THE_ROW - (panicSlot ? TOUCH + 8 : 0);
+  const statusLine = t("chatHeader.statusLine");
+  const status = roughWidth(statusLine, Number(typography.ui.subtext.fontSize), fontScale) <= room ? statusLine : t("chatHeader.statusShort");
 
   const handlePress = (callback: () => void, feedback: ImpactFeedbackStyle = ImpactFeedbackStyle.Light) => {
     impact(feedback);
@@ -78,11 +88,11 @@ export const ChatHeader = React.memo(function ChatHeader({
             <View
               style={styles.statusRow}
               accessible
-              accessibilityLabel={`${t("chatHeader.statusLine")}. ${activeModelLabel ?? t("chatHeader.localLlmCore")}`}
+              accessibilityLabel={`${statusLine}. ${activeModelLabel ?? t("chatHeader.localLlmCore")}`}
             >
               <View style={styles.offlineDot} />
               <Text style={styles.statusText} numberOfLines={2}>
-                {t("chatHeader.statusLine")}
+                {status}
               </Text>
             </View>
           </View>

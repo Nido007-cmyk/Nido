@@ -299,7 +299,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
     borderWidth: 1,
     borderRadius: 28,
     paddingVertical: 6,
@@ -313,7 +313,8 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: "transparent",
     borderWidth: 0,
     backgroundColor: "transparent",
-    paddingHorizontal: 6,
+    // Lo justo para que «Pregunta lo que sea…» quepa en una línea en 360 dp.
+    paddingHorizontal: 4,
     paddingVertical: 8,
     ...typography.ui.body,
     fontSize: scaledFont(typography, 16),

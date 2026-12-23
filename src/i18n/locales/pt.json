@@ -534,6 +534,7 @@
     "newChatSession": "Novo chat",
     "deepResearch": "Pesquisa profunda",
     "statusLine": "Sem conexão · privado",
+    "statusShort": "Sem conexão",
     "sos": "SOS",
     "sosA11y": "Abrir Emergência: números e guias rápidos"
   },
@@ -570,7 +571,7 @@
       "about": "Sobre & Informações",
       "map": "Mapa e bússola"
     },
-    "inputPlaceholder": "Pergunte qualquer coisa…",
+    "inputPlaceholder": "Pergunte algo…",
     "scrollToBottom": "Ir para o fim da conversa",
     "noRelevantOfflineSources": "Nenhuma fonte relevante sem conexão encontrada para esta pergunta.",
     "stopGeneration": "Parar geração",

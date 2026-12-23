@@ -13,8 +13,6 @@ import {
   Animated,
   AppState,
   BackHandler,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
   Linking,
   useWindowDimensions,
 } from "react-native";
@@ -24,7 +22,7 @@ import { VaultOfferBanner } from "./VaultOfferBanner";
 import { RestoreHealthBanner } from "./RestoreHealthBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
-import { distanceToBottomPx, isAwayFromBottom, lastQuestionIndex, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
+import { readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
@@ -134,6 +132,7 @@ import { ChatComposer } from "./chat/ChatComposer";
 import type { DictationPhase } from "./VoiceInputButton";
 import { useEmergencyAsk } from "./chat/useEmergencyAsk";
 import { useHandsFree } from "./chat/useHandsFree";
+import { useChatScroll } from "./chat/useChatScroll";
 import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
 import { runScheduledCheck } from "./chat/scheduledCheck";
 import { chunkOfGuide } from "../rag/guideAnswerRun";
@@ -388,7 +387,6 @@ export function ChatScreen({
   );
   voiceNoticeRef.current = (message: string) => setToast(message);
 
-  const listRef = useRef<FlatList<Message>>(null);
   // Auditoría 0.1.146 (C-01): la conversación abierta se carga por
   // páginas; el cursor apunta al mensaje más antiguo cargado.
   const earlierRef = useRef<ChatPageCursor | null>(null);
@@ -397,70 +395,9 @@ export function ChatScreen({
   const [chatSpace, setChatSpace] = useState<ChatSpace | null>(null);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   // Columna de lectura en pantallas grandes (ChatScreen.pure.ts).
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const gutter = readingGutter(windowWidth, spacing.md);
   const [homeRoom, setHomeRoom] = useState(0);
-  // Keep the newest text in view while the reply streams, unless the user
-  // scrolled up to read something; scrolling back near the bottom resumes it.
-  const followBottom = useRef(true);
-  const scrollToBottom = useCallback((animated = false) => {
-    // Deferred a frame: on Android the content size reported to
-    // onContentSizeChange can still be the previous one, leaving the end of
-    // the reply cut off at the bottom of the list.
-    requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated }));
-  }, []);
-  // La respuesta se lee desde el principio (2026-12-22): cuando es más larga
-  // que la pantalla, la pregunta se queda arriba y el resto se baja leyendo.
-  // Ir siempre al final enseñaba las últimas líneas de una guía de
-  // emergencia y escondía su primer paso. Una respuesta que cabe se ve
-  // entera: Android no deja desplazar más allá del final.
-  const asking = useRef(false);
-  const followAnswer = useCallback(
-    (animated = false) => {
-      if (!asking.current) return scrollToBottom(animated);
-      requestAnimationFrame(() => {
-        const index = lastQuestionIndex(messagesRef.current);
-        try {
-          if (index >= 0) listRef.current?.scrollToIndex({ index, viewOffset: 8, animated });
-        } catch {
-          // silencio-justificado: la lista acaba de cambiar (chat nuevo) y ya no tiene esa fila; no hay nada que seguir
-        }
-      });
-    },
-    [scrollToBottom],
-  );
-  const startAsking = useCallback(() => {
-    asking.current = true;
-    followBottom.current = true;
-    scrollToBottom(true);
-  }, [scrollToBottom]);
-  // 0.1.108: el botón flotante de ir al final se alimenta de la
-  // MISMA cuenta que followBottom (ChatScreen.pure, umbral de
-  // 120 px): el estado solo cambia al cruzar el umbral, con espejo
-  // en ref para no re-renderizar en cada evento de scroll.
-  const [awayFromBottom, setAwayFromBottom] = useState(false);
-  const awayFromBottomRef = useRef(false);
-  const onListScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-    const distance = distanceToBottomPx({
-      contentOffsetY: contentOffset.y,
-      contentHeight: contentSize.height,
-      layoutHeight: layoutMeasurement.height,
-    });
-    followBottom.current = !isAwayFromBottom(distance);
-    const away = isAwayFromBottom(distance);
-    if (away !== awayFromBottomRef.current) {
-      awayFromBottomRef.current = away;
-      setAwayFromBottom(away);
-    }
-  }, []);
-  const goToBottom = useCallback(() => {
-    asking.current = false;
-    followBottom.current = true;
-    awayFromBottomRef.current = false;
-    setAwayFromBottom(false);
-    scrollToBottom(true);
-  }, [scrollToBottom]);
   const inputRef = useRef<TextInput>(null);
   // Labels for whatever's downloadable — the built-in catalog (sync,
   // available immediately).
@@ -573,6 +510,9 @@ export function ChatScreen({
   }, [recordChipDrop]);
   const sessionSummaryRef = useRef<string | null>(null);
   const messagesRef = useRef<Message[]>([]);
+  // Por dónde se lee: lo recién preguntado, desde su principio (chat/chatScroll.ts).
+  const { scroll: chatScroll, awayFromBottom, goToBottom, listProps } = useChatScroll(messagesRef);
+  const startAsking = useCallback(() => chatScroll.asked(), [chatScroll]);
   // Auditoría 2026-12-15 (MA2): aviso al lector de pantalla al terminar.
   useAnswerAnnouncement(generating, messagesRef, t("chatScreen.a11yAnswerReady"));
   const backgroundTaskRef = useRef<Promise<void> | null>(null);
@@ -662,7 +602,7 @@ export function ChatScreen({
           const latest = ss[0];
           const page = await getMessagesPage(latest.id);
           restoredMessages = page.messages.length;
-          followBottom.current = true;
+          chatScroll.opened();
           setMessages(page.messages.map(recordToMessage));
           earlierRef.current = page.hasEarlier ? page.cursor : null;
           setHasEarlier(page.hasEarlier);
@@ -1264,8 +1204,7 @@ export function ChatScreen({
     await stopAndAwaitGeneration();
     await cancelBackgroundTask();
     const page = await getMessagesPage(id);
-    asking.current = false; // Una conversación de antes se abre por el final.
-    followBottom.current = true;
+    chatScroll.opened(); // Una conversación de antes se abre por el final.
     setMessages(page.messages.map(recordToMessage));
     earlierRef.current = page.hasEarlier ? page.cursor : null;
     setHasEarlier(page.hasEarlier);
@@ -1309,7 +1248,7 @@ export function ChatScreen({
     try {
       const page = await getMessagesPage(sid, { before });
       if (activeSessionIdRef.current !== sid) return;
-      followBottom.current = false;
+      chatScroll.hold();
       setMessages((prev) => {
         const known = new Set(prev.map((m) => m.id));
         return [...page.messages.filter((m) => !known.has(m.id)).map(recordToMessage), ...prev];
@@ -1843,7 +1782,7 @@ export function ChatScreen({
   // valores que antes leían en línea, en el mismo render.
   const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, handsFreeActive: handsFree.state !== "idle", copyMessage, copiedMessageId, showMapAt };
   const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide, openMascot: () => setShowMascot(true), room: homeRoom };
-  const composerCtx = { ...composerActions, styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, ready, generating, recordChipDrop, setStaged, personalityId, deepResearchEnabled, dictating, dictationPhase, voiceInputEnabled, voiceAvailable, setDictating, inputValueRef, updateInput, inputRef, input, stopping, i18n, handsFreeState: handsFree.state };
+  const composerCtx = { ...composerActions, styles, colors, gutter, lineRoom: (windowWidth - 2 * gutter) / fontScale, pendingPhoto, t, dropPhoto, staged, ready, generating, recordChipDrop, setStaged, personalityId, deepResearchEnabled, dictating, dictationPhase, voiceInputEnabled, voiceAvailable, setDictating, inputValueRef, updateInput, inputRef, input, stopping, i18n, handsFreeState: handsFree.state };
 
   return (
     <LinearGradient
@@ -1919,7 +1858,6 @@ export function ChatScreen({
             de ir al final flote sobre ella, abajo a la derecha. */}
         <View style={styles.flex}>
         <FlatList
-          ref={listRef}
           style={styles.flex}
           data={messages}
           keyExtractor={(m) => m.id}
@@ -1929,23 +1867,16 @@ export function ChatScreen({
               ? [styles.list, styles.listEmpty, { paddingHorizontal: gutter }]
               : [styles.list, { paddingHorizontal: gutter }]
           }
-          // Animated scrolling during active streaming fires on nearly every
-          // token — each call starts a new scroll animation before the last
-          // one finishes, so they fight each other and the view visibly
-          // lags behind the growing text until generation stops and the
-          // final call actually completes. Snap instantly while generating;
-          // animate only for the normal (new message / not streaming) case.
-          onContentSizeChange={() => {
-            if (followBottom.current) followAnswer(!generating);
-          }}
-          onScrollToIndexFailed={() => scrollToBottom()}
-          // The list gets shorter when the keyboard opens; keep the end in view.
+          // Al escribirse la respuesta se salta sin animar: cada trozo empezaba un
+          // desplazamiento antes de que acabara el anterior, y la vista se quedaba atrás.
+          {...listProps(!generating)}
           onLayout={(e) => {
-            if (messages.length === 0) setHomeRoom(Math.floor(e.nativeEvent.layout.height));
-            if (followBottom.current) followAnswer();
+            // También con mensajes: medido solo con el chat vacío, se quedaba con el hueco
+            // de cuando el teclado estaba abierto y el chat nuevo salía sin NIDO.
+            setHomeRoom(Math.floor(e.nativeEvent.layout.height));
+            // Con el teclado abierto se está escribiendo: a la vista queda el final.
+            chatScroll.resized(e.nativeEvent.layout.height, keyboardHeight > 0);
           }}
-          onScroll={onListScroll}
-          scrollEventThrottle={100}
           renderItem={({ item }) => <ChatMessageRow item={item} ctx={messageRowCtx} />}
           ListEmptyComponent={messages.length === 0 ? <ChatHome ctx={homeCtx} /> : null}
           // Auditoría 0.1.146 (C-01): la página anterior, a petición.

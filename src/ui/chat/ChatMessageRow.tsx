@@ -234,8 +234,9 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               <Text style={[styles.userText, { color: k.textOnAccent }]}>{shownText}</Text>
             ) : (
               <MarkdownMessage
-                // Una guía tal cual está escrita: sus apartados se ven como títulos.
-                content={item.guideChunkId ? guideMarkdown(shownText) : shownText}
+                // Una guía tal cual está escrita: sus apartados se ven como títulos,
+                // también al abrir el chat otro día, cuando solo queda la procedencia.
+                content={item.guideChunkId || item.provenance?.some((p) => p.origin.kind === "guide") ? guideMarkdown(shownText) : shownText}
                 isStreaming={isStreamingThis}
                 citationColors={item.citations?.map((_, i) => sourceAccent(colors, i).solid)}
                 verbatimSpans={
