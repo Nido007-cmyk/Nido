@@ -18,7 +18,6 @@ import { useTheme } from "./theme/ThemeContext";
 import { kitColors } from "./kit/colors";
 import { fontFamilies } from "./theme/typography";
 import { openAndExpectReturn } from "../utils/systemDialogs";
-import { SPARE } from "./kit/theme";
 
 /** Lo que hace el micrófono ahora mismo. */
 export type DictationPhase = "listening" | "transcribing" | null;
@@ -285,7 +284,7 @@ const styles = StyleSheet.create({
   },
   btnDisabled: { opacity: 0.4 },
   spinner: { position: "absolute" },
-  icon: { fontFamily: fontFamilies.sans, fontSize: 16, color: "#fff", ...SPARE },
+  icon: { fontFamily: fontFamilies.sans, fontSize: 16, color: "#fff" },
   ring: {
     position: "absolute",
     width: 40,

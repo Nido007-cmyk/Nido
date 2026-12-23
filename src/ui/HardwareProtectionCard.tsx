@@ -35,7 +35,6 @@ import {
   vaultStatus,
   type VaultStatus,
 } from "../security/keyVault";
-import { SPARE } from "./kit/theme";
 
 export function HardwareProtectionCard() {
   const { colors, typography } = useTheme();
@@ -301,7 +300,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     secondaryBtnText: {
       ...ui.primaryButtonText,
       color: colors.text.secondary,
-      ...SPARE,
     },
   });
 };

@@ -33,7 +33,6 @@ import {
   type NativeSessionRecord,
 } from "../diagnostics/nativeSession";
 import appConfig from "../../app.json";
-import { SPARE } from "./kit/theme";
 
 export function CrashReportCard() {
   const { colors, typography } = useTheme();
@@ -163,7 +162,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     secondaryBtnText: {
       ...ui.primaryButtonText,
       color: colors.text.secondary,
-      ...SPARE,
     },
   });
 };

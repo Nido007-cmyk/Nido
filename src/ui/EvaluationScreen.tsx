@@ -30,7 +30,7 @@ import { NidoIcon } from "./components/icons/NidoIcon";
 import { Checkbox } from "./kit/Checkbox";
 import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
 import { scaledFont } from "./theme/scaledFont";
-import { TOUCH, SPARE } from "./kit/theme";
+import { TOUCH } from "./kit/theme";
 
 interface Props {
   onClose?: () => void;
@@ -413,7 +413,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...calmShadows.none,
   },
   // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
-  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600", flexShrink: 1, ...SPARE },
+  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "600", flexShrink: 1 },
   stopBtn: { borderColor: k.danger, backgroundColor: k.dangerSoft },
   stopBtnText: { color: k.dangerText },
   disabled: { opacity: 0.4 },
@@ -439,7 +439,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: calmSpacing.cozy },
   rowTitle: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
-  outcome: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "600", ...SPARE },
+  outcome: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "600" },
   meta: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim },
   answer: { ...typography.ui.subtext, color: colors.text.primary },
 });

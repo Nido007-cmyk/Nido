@@ -28,7 +28,6 @@ import type { TaskScope } from "../../../p2p/taskProtocol";
 import { fontFamilies } from "../../theme/typography";
 import type { Typography } from "../../theme/typography";
 import { scaledFont } from "../../theme/scaledFont";
-import { SPARE } from "../../kit/theme";
 
 export interface TaskApprovalRequest {
   taskId: string;
@@ -214,12 +213,10 @@ function getStyles(colors: Colors, typography: Typography) {
     denyText: {
       color: colors.text.primary,
       fontWeight: "600",
-      ...SPARE,
     },
     allowText: {
       color: colors.text.primary,
       fontWeight: "700",
-      ...SPARE,
     },
   });
 }

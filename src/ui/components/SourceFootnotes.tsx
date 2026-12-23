@@ -25,7 +25,6 @@ import type { NumberConflict } from "../../rag/sourceCheck";
 import { fontFamilies } from "../theme/typography";
 import { displaySourceTitle } from "../sourceTitle";
 import { scaledFont } from "../theme/scaledFont";
-import { SPARE } from "../kit/theme";
 
 interface Props {
   citations: RetrievedChunk[];
@@ -259,7 +258,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     ...typography.ui.caption,
     color: kitColors(colors.id).accentText,
     fontWeight: "700",
-    ...SPARE,
   },
   relevanceCaption: {
     ...typography.ui.caption,
@@ -321,7 +319,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     includeFontPadding: false,
     textAlign: "center",
     textAlignVertical: "center",
-    ...SPARE,
   },
   chipTitle: {
     ...typography.ui.caption,
@@ -335,7 +332,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     // BUG-7-2026-10-06: sin flexShrink:0 el porcentaje se deforma/apreta
     // cuando el título es largo.
     flexShrink: 0,
-    ...SPARE,
   },
   snippetBox: {
     backgroundColor: colors.bg.terminal,
@@ -357,7 +353,6 @@ const getStyles = (colors: Colors, typography: Typography) => StyleSheet.create(
     ...typography.ui.caption,
     color: kitColors(colors.id).accentText,
     fontWeight: "700",
-    ...SPARE,
   },
   snippetText: {
     ...typography.ui.caption,

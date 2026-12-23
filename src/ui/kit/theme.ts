@@ -64,7 +64,6 @@ export const space = nidoTokens.space;
 export const radius = nidoTokens.radius;
 /** Zona táctil mínima del móvil. */
 export const TOUCH = nidoTokens.touch.mobile;
-export { SPARE } from "./spare";
 export const motion = nidoTokens.motion;
 
 /** La sombra de una elevación; en oscuro no hay sombras (sube la superficie). */

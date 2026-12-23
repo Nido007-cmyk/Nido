@@ -68,7 +68,6 @@ import { useReadingGutter } from "../useReadingGutter";
 import { dayInWords } from "../../rag/factSources";
 import { scaledFont } from "../theme/scaledFont";
 import { withPermissionRequest } from "../../p2p/permissionGuard";
-import { SPARE } from "../kit/theme";
 
 const KEEP_AWAKE_TAG = "nido-cpr-practice";
 
@@ -465,9 +464,9 @@ function getStyles(colors: Colors, typography: Typography) {
     subtitle: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
     closeBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
     body: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
-    section: { ...typography.ui.titleSm, color: colors.text.heading, marginTop: 16, ...SPARE },
+    section: { ...typography.ui.titleSm, color: colors.text.heading, marginTop: 16 },
     line: { ...typography.ui.body, color: colors.text.primary },
-    note: { ...typography.ui.caption, color: colors.text.dim, marginTop: 8, ...SPARE },
+    note: { ...typography.ui.caption, color: colors.text.dim, marginTop: 8 },
     source: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 20 },
     option: {
       borderWidth: 1,
@@ -478,7 +477,7 @@ function getStyles(colors: Colors, typography: Typography) {
       gap: 4,
     },
     optionOn: { borderColor: k.accent, backgroundColor: k.accentSoft },
-    optionTitle: { ...typography.ui.titleSm, color: colors.text.primary, ...SPARE },
+    optionTitle: { ...typography.ui.titleSm, color: colors.text.primary },
     optionTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     checkBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
     flexText: { flexShrink: 1 },
@@ -491,7 +490,7 @@ function getStyles(colors: Colors, typography: Typography) {
       alignItems: "center",
       justifyContent: "center",
     },
-    startText: { ...typography.ui.title, color: ON_EMERGENCY_RED, ...SPARE },
+    startText: { ...typography.ui.title, color: ON_EMERGENCY_RED },
     center: { alignItems: "center", marginTop: 12, gap: 8 },
     beat: {
       width: 220,
@@ -505,12 +504,12 @@ function getStyles(colors: Colors, typography: Typography) {
     },
     beatOn: { backgroundColor: emergencyRed(colors), transform: [{ scale: 0.94 }] },
     beatBreaths: { borderColor: k.accent, backgroundColor: k.accentSoft },
-    beatCount: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 72), fontWeight: "700", color: colors.text.heading, ...SPARE },
+    beatCount: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 72), fontWeight: "700", color: colors.text.heading },
     // Con el latido encendido el fondo es rojo: el número va en blanco (antes
     // tinta oscura sobre rojo, bajo 3:1 en claro).
     beatCountOn: { color: ON_EMERGENCY_RED },
-    beatLabel: { ...typography.ui.titleSm, color: colors.text.secondary, ...SPARE },
-    elapsed: { ...typography.ui.title, color: colors.text.secondary, fontVariant: ["tabular-nums"], ...SPARE },
+    beatLabel: { ...typography.ui.titleSm, color: colors.text.secondary },
+    elapsed: { ...typography.ui.title, color: colors.text.secondary, fontVariant: ["tabular-nums"] },
     row: { flexDirection: "row", gap: 12, marginTop: 12 },
     secondaryBtn: {
       flex: 1,
@@ -523,7 +522,7 @@ function getStyles(colors: Colors, typography: Typography) {
       justifyContent: "center",
     },
     stopBtn: { backgroundColor: k.textPrimary, borderColor: k.textPrimary },
-    secondaryText: { ...typography.ui.titleSm, color: colors.text.primary, ...SPARE },
+    secondaryText: { ...typography.ui.titleSm, color: colors.text.primary },
     disclosure: { minHeight: 48, justifyContent: "center" },
     disclosureRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 6 },
     // La cabecera lleva marginTop 16; el icono baja lo mismo para quedar a su altura.
@@ -548,8 +547,8 @@ function getStyles(colors: Colors, typography: Typography) {
       borderColor: colors.border.default,
       alignSelf: "stretch",
     },
-    rateValue: { ...typography.ui.title, color: colors.text.heading, fontVariant: ["tabular-nums"], ...SPARE },
-    rateVerdict: { ...typography.ui.titleSm, ...SPARE },
-    rateHint: { ...typography.ui.caption, color: colors.text.secondary, textAlign: "center", ...SPARE },
+    rateValue: { ...typography.ui.title, color: colors.text.heading, fontVariant: ["tabular-nums"] },
+    rateVerdict: { ...typography.ui.titleSm },
+    rateHint: { ...typography.ui.caption, color: colors.text.secondary, textAlign: "center" },
   });
 }

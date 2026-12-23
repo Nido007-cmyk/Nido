@@ -21,7 +21,6 @@ import type { Typography } from "./theme/typography";
 import { MIN_TOUCH } from "./theme/surfaces";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { getDailySummaryEnabled, setDailySummaryEnabled } from "../models/settings";
-import { SPARE } from "./kit/theme";
 
 export function DailySummaryCard() {
   const { t } = useTranslation();
@@ -77,7 +76,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   return StyleSheet.create({
     card: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
     titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", ...SPARE },
+    title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
     row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: MIN_TOUCH },
     rowLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
     rowValue: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },

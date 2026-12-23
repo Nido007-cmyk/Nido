@@ -18,7 +18,6 @@ import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { Button, radius, scrim, space, useKit, type Kit } from "./kit";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
-import { SPARE } from "./kit/theme";
 
 interface Props {
   /** Closes the onboarding (it won't show again). */
@@ -159,6 +158,6 @@ const getStyles = (kit: Kit) =>
       borderColor: kit.c.borderDefault,
       backgroundColor: kit.c.bgRaised,
     },
-    exampleText: { ...kit.text("body"), color: kit.c.textPrimary, flexShrink: 1, ...SPARE },
+    exampleText: { ...kit.text("body"), color: kit.c.textPrimary, flexShrink: 1 },
     guideBtn: { alignSelf: "flex-start", marginTop: space[1] },
   });

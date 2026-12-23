@@ -52,7 +52,6 @@ import {
 import { fontFamilies } from "./theme/typography";
 import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
 import { scaledFont } from "./theme/scaledFont";
-import { SPARE } from "./kit/theme";
 
 interface Props {
   onClose?: () => void;
@@ -598,7 +597,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     minHeight: 48,
     justifyContent: "center",
   },
-  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700", ...SPARE },
+  actionBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
   clearBtn: { borderColor: k.danger, backgroundColor: k.dangerSoft },
   clearBtnText: { color: k.dangerText },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: calmSpacing.spacious },
@@ -616,12 +615,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   modelLabel: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
-  outcomeLabel: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "800", ...SPARE },
+  outcomeLabel: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "800" },
   // Auditoría UI (2026-12-15): con las etiquetas traducidas («Investigación ·
   // Ya cargado · Ruta adaptativa») la línea no cabe en 360 dp; envuelve.
   rowMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: calmSpacing.cozy },
-  metaText: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim, ...SPARE },
-  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), ...SPARE },
+  metaText: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), color: colors.text.dim },
+  metaDot: { color: colors.text.dim, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12) },
   adaptiveTag: { flexDirection: "row", alignItems: "center", gap: calmSpacing.tight },
   // 0.1.119 (foto del dueño, Tab A9+ con letra grande): las etiquetas
   // (monoespaciada de 8 px, sin ancho) se salían de su casilla y se
@@ -640,7 +639,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   missedText: { ...typography.ui.subtext, color: colors.text.primary },
   missedActions: { flexDirection: "row", gap: calmSpacing.cozy },
   toggleRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.tight },
-  toggleState: { ...typography.ui.caption, color: colors.text.dim, fontWeight: "700", ...SPARE },
+  toggleState: { ...typography.ui.caption, color: colors.text.dim, fontWeight: "700" },
   toggleStateOn: { color: k.accentText },
 });
 };

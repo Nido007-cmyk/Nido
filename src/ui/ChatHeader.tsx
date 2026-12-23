@@ -9,7 +9,7 @@ import { Pressable } from "./components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
-import { kitColors, SPARE, TOUCH } from "./kit/theme";
+import { kitColors, TOUCH } from "./kit/theme";
 import type { Colors } from "./theme/colors";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
@@ -150,7 +150,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     color: ON_EMERGENCY_RED,
     fontWeight: "700",
     letterSpacing: 0.4,
-    ...SPARE,
   },
   headerContainer: {
     backgroundColor: colors.bg.black,
@@ -164,7 +163,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   statusRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 1 },
   // Auditoría de UI 2026-12-15: sin encoger, «Sin conexión · privado» se
   // salía de su columna y se metía bajo los botones de la derecha.
-  statusText: { ...typography.ui.subtext, color: colors.text.secondary, flexShrink: 1, ...SPARE },
+  statusText: { ...typography.ui.subtext, color: colors.text.secondary, flexShrink: 1 },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -195,7 +194,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.title,
     color: colors.text.heading,
     letterSpacing: 0.5,
-    ...SPARE,
   },
   offlineDot: {
     width: 6,

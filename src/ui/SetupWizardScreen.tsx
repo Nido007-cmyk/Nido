@@ -70,7 +70,6 @@ import { LanguageSelector } from "./components/LanguageSelector";
 import { displayLang, formatInt, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
 import { errorReason } from "./userFacingError";
 import { useReadingGutter } from "./useReadingGutter";
-import { SPARE } from "./kit/theme";
 
 const modelManager = new ModelManager();
 
@@ -1147,7 +1146,6 @@ function makeStyles(kit: Kit) {
     cardHead: {
       ...strong,
       color: c.textPrimary,
-      ...SPARE,
     },
     cardSub: {
       ...kit.text("body"),
@@ -1189,7 +1187,6 @@ function makeStyles(kit: Kit) {
       ...strong,
       color: c.textPrimary,
       flexShrink: 1,
-      ...SPARE,
     },
     recommendedPill: {
       backgroundColor: c.bgSurface,
@@ -1203,7 +1200,6 @@ function makeStyles(kit: Kit) {
       ...kit.text("caption"),
       ...fontFace("sans", 700),
       color: c.accentText,
-      ...SPARE,
     },
     radio: {
       width: 26,
@@ -1245,7 +1241,6 @@ function makeStyles(kit: Kit) {
       flexShrink: 1,
       ...strong,
       color: c.textPrimary,
-      ...SPARE,
     },
     statusSub: {
       ...kit.text("body"),
@@ -1278,7 +1273,6 @@ function makeStyles(kit: Kit) {
       ...strong,
       color: c.dangerText,
       flexShrink: 1,
-      ...SPARE,
     },
     errorText: {
       ...kit.text("body"),

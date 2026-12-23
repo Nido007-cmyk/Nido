@@ -16,7 +16,6 @@ import { createSource, derivedSource, useSource, type Source } from "../../maps/
 import { formatClock, type DisplayLang } from "../../utils/safeFormat";
 import { Pressable } from "../components/Pressable";
 import { kitColors } from "../kit/colors";
-import { SPARE } from "../kit/theme";
 import { useTheme } from "../theme";
 import { calmSpacing } from "../theme/calm";
 import type { Colors } from "../theme/colors";
@@ -63,7 +62,7 @@ function NorthMark({ turned }: { turned: Source<number | null> }) {
       <View style={{ transform: [{ rotate: `${-deg}deg` }] }}>
         <Arrow angle={0} size={26} color={GOAL_RED} />
       </View>
-      <Text style={{ ...typography.ui.caption, color: colors.text.secondary, fontWeight: "700", ...SPARE }}>{t("mapScreen.nav.north")}</Text>
+      <Text style={{ ...typography.ui.caption, color: colors.text.secondary, fontWeight: "700" }}>{t("mapScreen.nav.north")}</Text>
     </View>
   );
 }
@@ -309,9 +308,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     bottomBody: { padding: calmSpacing.comfortable, gap: calmSpacing.cozy },
     row: { flexDirection: "row", alignItems: "center", gap: calmSpacing.comfortable },
     text: { flex: 1, minWidth: 0, gap: 2 },
-    big: { ...typography.ui.title, fontSize: scaledFont(typography, 26), lineHeight: scaledFont(typography, 32), color: colors.text.heading, ...SPARE },
+    big: { ...typography.ui.title, fontSize: scaledFont(typography, 26), lineHeight: scaledFont(typography, 32), color: colors.text.heading },
     step: { ...typography.ui.title, color: colors.text.heading },
-    muted: { ...typography.ui.caption, color: colors.text.secondary, ...SPARE },
+    muted: { ...typography.ui.caption, color: colors.text.secondary },
     stepRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -335,6 +334,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderColor: colors.border.default,
     },
     pillOn: { backgroundColor: k.accentSoft, borderColor: k.accentText },
-    pillText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700", ...SPARE },
+    pillText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
   });
 };

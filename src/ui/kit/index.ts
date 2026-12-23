@@ -9,7 +9,7 @@
  * mismos estados que el kit de NIDO PC (app/src/kit). Las pantallas se
  * rehacen solo con estas piezas.
  */
-export { useKit, kitText, kitColors, fontFace, scrim, space, radius, motion, SPARE, TOUCH } from "./theme";
+export { useKit, kitText, kitColors, fontFace, scrim, space, radius, motion, TOUCH } from "./theme";
 export type { Kit, KitColors, TypeRole } from "./theme";
 export { useReducedMotion, motionMs, motionDistance } from "./useReducedMotion";
 export { Button } from "./Button";

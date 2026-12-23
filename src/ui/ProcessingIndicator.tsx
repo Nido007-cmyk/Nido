@@ -15,7 +15,6 @@ import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import { kitColors } from "./kit/colors";
 import { useReducedMotion } from "./kit/useReducedMotion";
 import { scaledFont } from "./theme/scaledFont";
-import { SPARE } from "./kit/theme";
 
 export type ProcessingStatus =
   | "idle"
@@ -191,7 +190,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   label: {
     ...typography.ui.body,
     fontSize: scaledFont(typography, 13),
-    ...SPARE,
   },
   labelDefault: {
     color: k.textSecondary,

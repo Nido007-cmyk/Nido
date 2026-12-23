@@ -15,7 +15,7 @@ import { spacing, radii } from "./theme/spacing";
 import { calmSpacing, calmRadii, calmType, calmShadows } from "./theme/calm";
 import { fontFamilies } from "./theme/typography";
 import { kitColors } from "./kit/colors";
-import { SPARE, TOUCH } from "./kit/theme";
+import { TOUCH } from "./kit/theme";
 import { scaledFont } from "./theme/scaledFont";
 
 // UI común (fase 2, chat): los colores con significado salen de los tokens
@@ -53,7 +53,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     flexShrink: 1,
     fontSize: scaledFont(typography, 12),
     color: colors.text.secondary,
-    ...SPARE,
   },
   // Auditoría 0.1.146 (C-01): «Ver mensajes anteriores», 48 de alto.
   chatFull: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
@@ -68,7 +67,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   loadEarlierText: {
     ...typography.ui.body,
     fontWeight: "600",
-    ...SPARE,
   },
   loadingBanner: {
     flexDirection: "row",
@@ -84,7 +82,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.caption,
     color: colors.text.secondary,
     fontWeight: "500",
-    ...SPARE,
   },
   list: {
     padding: spacing.md,
@@ -101,10 +98,10 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
   },
   homeTexts: { alignSelf: "stretch", alignItems: "center" },
-  homeGreeting: { ...typography.ui.body, fontSize: scaledFont(typography, 18), lineHeight: scaledFont(typography, 26), textAlign: "center", ...SPARE },
-  homeTitle: { ...calmType.hero, fontSize: scaledFont(typography, calmType.hero.fontSize), lineHeight: scaledFont(typography, calmType.hero.lineHeight), textAlign: "center", ...SPARE },
+  homeGreeting: { ...typography.ui.body, fontSize: scaledFont(typography, 18), lineHeight: scaledFont(typography, 26), textAlign: "center" },
+  homeTitle: { ...calmType.hero, fontSize: scaledFont(typography, calmType.hero.fontSize), lineHeight: scaledFont(typography, calmType.hero.lineHeight), textAlign: "center" },
   homeGuideLink: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, paddingHorizontal: 12 },
-  homeGuideText: { ...typography.ui.subtext, flexShrink: 1, ...SPARE },
+  homeGuideText: { ...typography.ui.subtext, flexShrink: 1 },
   homeGuideLead: { fontWeight: "700" },
   bubble: {
     paddingVertical: calmSpacing.cozy,
@@ -147,8 +144,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: 12,
   },
   userBody: {},
-  // La burbuja mide lo que su texto: sin el punto de sobra podía perder la última palabra.
-  userText: { ...typography.ui.bodyLg, ...SPARE },
+  userText: { ...typography.ui.bodyLg },
   suggestions: { alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 18 },
   suggestion: {
     flexGrow: 1,
@@ -167,7 +163,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   privacyHint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 6 },
   // Auditoría UI (2026-12-15): con letra grande del sistema la frase de
   // privacidad no cabe en una línea; antes se salía por los lados.
-  privacyHintText: { ...typography.ui.micro, fontWeight: "400", flexShrink: 1, textAlign: "center", ...SPARE },
+  privacyHintText: { ...typography.ui.micro, fontWeight: "400", flexShrink: 1, textAlign: "center" },
   bubbleFooter: {
     flexDirection: "row",
     alignItems: "center",
@@ -196,7 +192,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     fontSize: scaledFont(typography, 12),
     fontWeight: "600",
     letterSpacing: 0.2,
-    ...SPARE,
   },
   reasoningText: {
     fontFamily: fontFamilies.sans,
@@ -222,7 +217,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.subtext,
     fontWeight: "700",
     flexShrink: 1,
-    ...SPARE,
   },
   stoppedBadge: {
     marginTop: 4,
@@ -241,7 +235,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     flexShrink: 1,
     color: colors.text.secondary,
     fontWeight: "600",
-    ...SPARE,
   },
   retryBtn: {
     marginTop: 8,
@@ -257,7 +250,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   retryBtnText: {
     ...typography.ui.body,
     fontWeight: "600",
-    ...SPARE,
   },
   stoppedBadgeRow: {
     flexDirection: "row",
@@ -284,14 +276,14 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
-  stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), fontWeight: "600", ...SPARE },
+  stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), fontWeight: "600" },
   stagedDismiss: { padding: 4 },
   photoThumb: { width: 36, height: 36, borderRadius: 8 },
   photoBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   stagedHint: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), paddingHorizontal: 4 },
   callRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   callBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  callBtnText: { ...typography.ui.titleSm, ...SPARE },
+  callBtnText: { ...typography.ui.titleSm },
   modeChips: { flexDirection: "row", gap: 8, marginBottom: 8, flexWrap: "wrap" },
   modeChip: {
     minHeight: 48,
@@ -303,7 +295,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderWidth: 1,
     maxWidth: "70%",
   },
-  modeChipText: { ...typography.ui.subtext, fontWeight: "600", ...SPARE },
+  modeChipText: { ...typography.ui.subtext, fontWeight: "600" },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",

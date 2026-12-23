@@ -53,9 +53,9 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
 - **Small phones and large text.** No word is cut in half to fit its
   button, the text box keeps its one line, and the five tabs of the NIDO
   screen fit side by side.
-- **Short texts are shown whole.** On some phones the last letter or the last
-  word of a button or a title could disappear: "SOS" read "SO", and "How can I
-  help today?" stopped at "help". Now every one of them has the room it needs.
+- **You can change your phone's display size with NIDO open.** Until now, some
+  buttons and titles lost their last letters until you closed the app: "SOS"
+  read "SO". Now every text is measured again.
 - **"Based on these sources" lists the ones it used.** Under an answer, NIDO
   also listed guides it had only looked at: after a question about rainbows,
   one about grief. Now you see the ones the answer comes from.

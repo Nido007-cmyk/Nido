@@ -35,7 +35,7 @@ import type { Fact, Person } from "../agent/memory/types";
 import { fontFamilies } from "./theme/typography";
 import type { Typography } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
-import { TOUCH, SPARE } from "./kit/theme";
+import { TOUCH } from "./kit/theme";
 
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -389,7 +389,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontFamily: fontFamilies.sans,
       fontSize: scaledFont(typography, 14),
       fontWeight: "600",
-      ...SPARE,
     },
     tabTextActive: {
       color: k.accentText,
@@ -471,7 +470,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontFamily: fontFamilies.sans,
       fontSize: scaledFont(typography, 14),
       color: colors.text.primary,
-      ...SPARE,
     },
   });
 };

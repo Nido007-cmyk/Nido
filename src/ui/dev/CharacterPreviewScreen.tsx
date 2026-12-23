@@ -13,7 +13,6 @@ import { frameIndexAtTime, frameOffset, SpriteSheetLayout } from "./spriteSheet"
 import type { Typography } from "../theme/typography";
 import { useTheme } from "../theme";
 import { scaledFont } from "../theme/scaledFont";
-import { SPARE } from "../kit/theme";
 
 /**
  * DEV-ONLY PoC screen — V42 idle character preview (Phase 1, Option D).
@@ -137,9 +136,9 @@ const getStyles = (typography: Typography) =>
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  title: { fontSize: scaledFont(typography, 14), fontWeight: "700", letterSpacing: 1, ...SPARE },
+  title: { fontSize: scaledFont(typography, 14), fontWeight: "700", letterSpacing: 1 },
   close: { paddingVertical: 8, paddingHorizontal: 12 },
-  closeText: { fontSize: scaledFont(typography, 14), fontWeight: "600", ...SPARE },
+  closeText: { fontSize: scaledFont(typography, 14), fontWeight: "600" },
   stage: {
     flex: 1,
     alignItems: "center",
@@ -155,6 +154,6 @@ const getStyles = (typography: Typography) =>
     borderWidth: 1,
     alignItems: "center",
   },
-  switchText: { fontSize: scaledFont(typography, 14), fontWeight: "600", ...SPARE },
+  switchText: { fontSize: scaledFont(typography, 14), fontWeight: "600" },
   caption: { fontSize: scaledFont(typography, 12), textAlign: "center" },
 });
