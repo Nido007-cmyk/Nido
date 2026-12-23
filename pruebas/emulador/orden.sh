@@ -1,5 +1,5 @@
-# fin60-053919
-[ "$GITHUB_SHA" = "f664419986eeb97c42211901a8727adc99d51498" ] || { echo 'orden de otra tablet'; exit 0; }
+# fin61-062212
+[ "$GITHUB_SHA" = "96eae866fdaea2782bac4a0c74a7f87654d79970" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -273,16 +273,13 @@ def fin_borrado(q,tope=90):
         time.sleep(1)
     print('   ['+q+'] a los',round(time.time()-t0),'s:',T[:8]); foto(q); estado(q)
 asistente(); capturas('capturas','Permitir capturas de pantalla')
-for q in('tengo hambre','tengo mucho frio','estoy cansado','que calor','tengo sed','hipotermia','golpe de calor','como purifico agua','mi hija tiene calentura','tengo mucha fiebre'):
-    nuevo(); di(q,tope=60,n=3,ancho=230); toca('Ahora no',calla=True)
-    if q in('tengo hambre','tengo mucho frio'): foto('q-'+q.replace(' ','-'))
-for q in("i'm hungry","i'm so tired","it's too hot",'my daughter has a fever','estou com fome','estou com frio','minha filha esta com febre'):
-    nuevo(); di(q,tope=60,n=3,ancho=230); toca('Ahora no',calla=True)
-nuevo(); di('despiertame en 20 minutos',tope=60,n=3,ancho=230); toca('Ahora no',calla=True)
-nuevo(); di('que hago con huevos papas y cebolla',tope=200,n=9,ancho=600); foto('q-receta')
-reabre(); time.sleep(4); print('al volver:',textos(desde=0,hasta=1900,ancho=80)[:8])
+for q in('hipotermia','golpe de calor','infarto','derrame','atragantamiento','terremoto','fiebre','que es un infarto','que es la hipotermia','corte'):
+    nuevo(); di(q,tope=60,n=3,ancho=170); toca('Ahora no',calla=True)
+    if q in('hipotermia','infarto'): foto('q-'+q)
+for q in('heat stroke','choking','seizure','stroke','what is a stroke','engasgo','avc','insolacao','tengo hambre','me duele la espalda','mi papa esta inconsciente'):
+    nuevo(); di(q,tope=60,n=3,ancho=170); toca('Ahora no',calla=True)
 print('caídas:',caidas(),'| versión',re.findall(r'versionName=(\S+)',sh('dumpsys','package','team.nido.app'))[:1])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin60-053919')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin61-062212')" 2>&1 | tail -3
