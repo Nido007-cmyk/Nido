@@ -18,6 +18,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { at } from "../testing/at";
 
 const kt = readFileSync(
   join(__dirname, "../../modules/nido-kokoro/android/src/main/java/expo/modules/nidokokoro/NidoKokoroModule.kt"),
@@ -66,8 +67,7 @@ describe("VN-19 (auditoría del 23 dic): «parar» mientras speak aún prepara s
     expect(stop).toContain("stopEpoch++");
     const speak = bodyOf("AsyncFunction(\"speak\")", 300);
     // Se anota ANTES de pasar al hilo propio: así respeta el orden de las llamadas.
-    expect(speak.indexOf("val epoch = synchronized(lock) { stopEpoch }")).toBeGreaterThan(-1);
-    expect(speak.indexOf("val epoch")).toBeLessThan(speak.indexOf("onWorker("));
+    expect(at(speak, "val epoch = synchronized(lock) { stopEpoch }")).toBeLessThan(at(speak, "onWorker("));
   });
 
   it("speak no arranca la lectura si hubo un stop entre medias", () => {
