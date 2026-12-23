@@ -3226,6 +3226,10 @@
     "surprise": "Surprise me",
     "reset": "Back to original",
     "notSaved": "The change could not be saved.",
+    "hide": {
+      "title": "Hide NIDO",
+      "desc": "It won't show in the chat or anywhere else in the app. You can turn it back on here."
+    },
     "parts": {
       "sets": "Outfits",
       "outfit": "Clothes",

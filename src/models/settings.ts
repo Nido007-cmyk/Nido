@@ -64,6 +64,8 @@ interface Settings {
   themeId?: ThemePref;
   /** Cómo viste la mascota (src/mascot/look.ts). Sin él, la oficial. */
   mascotLook?: MascotLook;
+  /** 2026-12-23: esconder a NIDO en toda la app (Ajustes › Tu mascota). Sin él, se ve. */
+  mascotHidden?: boolean;
   fontScale?: FontScale;
   languageId?: LanguageId;
   // 0.1.111: routingPreset / modelRoleAssignments retired from the
@@ -1187,6 +1189,17 @@ export async function getMascotLook(): Promise<MascotLook | null> {
 export async function setMascotLook(look: MascotLook): Promise<void> {
   return mutateSettings((s) => {
     s.mascotLook = look;
+  });
+}
+
+/** ¿Pidió la persona esconder a NIDO? De fábrica, no: NIDO se ve. */
+export async function getMascotHidden(): Promise<boolean> {
+  return (await readSettings()).mascotHidden === true;
+}
+
+export async function setMascotHidden(hidden: boolean): Promise<void> {
+  return mutateSettings((s) => {
+    s.mascotHidden = hidden;
   });
 }
 
