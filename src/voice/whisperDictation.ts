@@ -37,10 +37,15 @@ export function whisperAssets(): CatalogModel[] {
  */
 export const WHISPER_PRECISE_MIN_RAM_BYTES = 5.2 * 1024 ** 3;
 
-/** El modelo descargado con el que dictar ahora: el preciso si el teléfono va sobrado; si no, el ligero. */
-export function whisperToUse(installed: readonly CatalogModel[], snapshot: RamSnapshot | null): CatalogModel | null {
+/**
+ * El modelo descargado con el que dictar ahora: el preciso si el teléfono va
+ * sobrado; si no, el ligero. VN-13: `slow` son los modelos que en este
+ * teléfono no acabaron a tiempo; se dejan de lado mientras quede otro.
+ */
+export function whisperToUse(installed: readonly CatalogModel[], snapshot: RamSnapshot | null, slow: readonly string[] = []): CatalogModel | null {
+  const pool = installed.some((m) => !slow.includes(m.id)) ? installed.filter((m) => !slow.includes(m.id)) : installed;
   const roomy = (snapshot?.totalRamBytes ?? 0) >= WHISPER_PRECISE_MIN_RAM_BYTES;
-  const order = roomy ? installed : [...installed].sort((a, b) => a.sizeBytes - b.sizeBytes);
+  const order = roomy ? pool : [...pool].sort((a, b) => a.sizeBytes - b.sizeBytes);
   return order.find((m) => whisperFitsNow(snapshot, m)) ?? null;
 }
 
@@ -198,6 +203,21 @@ export function whisperSuspended(record: { count: number; appVersion: string } |
   return record !== null && record.appVersion === appVersion && record.count >= WHISPER_SUSPEND_AFTER;
 }
 
+/**
+ * VN-13: los modelos que en este teléfono pasaron del tope de tiempo, en esta
+ * versión de la app. Solo cuentan en la versión en que se anotaron (una
+ * versión nueva puede traer un Whisper más rápido).
+ */
+export function whisperSlowIn(record: { ids: string[]; appVersion: string } | null, appVersion: string): string[] {
+  return record && record.appVersion === appVersion ? record.ids : [];
+}
+
+/** El registro tras un tope superado: añade el modelo en la misma versión, empieza de nuevo en otra. */
+export function afterWhisperSlow(record: { ids: string[]; appVersion: string } | null, id: string, appVersion: string) {
+  const ids = whisperSlowIn(record, appVersion);
+  return { ids: ids.includes(id) ? ids : [...ids, id], appVersion };
+}
+
 /** El registro tras un fallo: suma en la misma versión, empieza de 1 en otra. */
 export function afterWhisperFailure(record: { count: number; appVersion: string } | null, appVersion: string) {
   return { count: record && record.appVersion === appVersion ? record.count + 1 : 1, appVersion };
@@ -219,6 +239,14 @@ export function dictationWavPath(cacheDir: string, now: number = Date.now()): st
  * sigue el reconocedor de Android, como con cualquier otro fallo.
  */
 export const WHISPER_MAX_TRANSCRIBE_MS = 90_000;
+
+/** Whisper no acabó en WHISPER_MAX_TRANSCRIBE_MS: lento, no roto (VN-13). */
+export class WhisperTimeoutError extends Error {
+  constructor() {
+    super(`whisper: not finished after ${WHISPER_MAX_TRANSCRIBE_MS / 1000} s`);
+    this.name = "WhisperTimeoutError";
+  }
+}
 /** Lo que se le da para parar cuando se le pide. */
 const WHISPER_STOP_MS = 5_000;
 
@@ -251,7 +279,7 @@ async function finishOrStop<T>(promise: Promise<T>, stop: () => Promise<void>, s
     // Parar es pedirlo: el motor lo mira entre cálculo y cálculo. Si ni así
     // responde, no se le espera más.
     await within(stop().then(() => promise), WHISPER_STOP_MS);
-    if (first === "late") throw new Error(`whisper: not finished after ${WHISPER_MAX_TRANSCRIBE_MS / 1000} s`);
+    if (first === "late") throw new WhisperTimeoutError();
     return null;
   } finally {
     clearTimeout(timer);
@@ -267,7 +295,7 @@ async function finishOrStop<T>(promise: Promise<T>, stop: () => Promise<void>, s
 export async function transcribeWithWhisper(
   wavPath: string,
   asset: CatalogModel,
-  opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime; signal?: AbortSignal; peak?: number } = {},
+  opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime; signal?: AbortSignal; peak?: number; keepWav?: boolean } = {},
 ): Promise<string> {
   try {
     const { assertTrustedModelFile } = await import("../models/modelTrust");
@@ -292,8 +320,11 @@ export async function transcribeWithWhisper(
     }
   } finally {
     // deleteAsync de expo solo acepta URIs: una ruta desnuda fallaría en
-    // silencio y el audio se quedaría en la caché.
-    const uri = wavPath.startsWith("file://") ? wavPath : `file://${wavPath}`;
-    await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+    // silencio y el audio se quedaría en la caché. Con `keepWav` (VN-13)
+    // lo borra quien llama, tras probar con el modelo ligero.
+    if (!opts.keepWav) {
+      const uri = wavPath.startsWith("file://") ? wavPath : `file://${wavPath}`;
+      await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+    }
   }
 }
