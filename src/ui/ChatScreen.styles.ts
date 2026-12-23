@@ -159,6 +159,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
+  suggestionAlone: { flexBasis: "100%" },
   suggestionIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   suggestionTitle: { ...typography.ui.subtext, color: colors.text.primary, fontWeight: "700", flex: 1 },
   privacyHint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 6 },

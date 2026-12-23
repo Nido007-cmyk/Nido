@@ -19,16 +19,31 @@ export const ROOMY = { pad: 12, icon: 42, gap: 12 };
 export const SNUG = { pad: 10, icon: 36, gap: 8 };
 const BORDER = 1;
 
+const tileWidth = (width: number, gutter: number) => (width - 2 * gutter - 2 * SIDE - GRID_GAP) / 2 - 2 * BORDER;
+
 /** Lo que le queda a la palabra, con el icono a su lado. */
 export function roomForWord(width: number, gutter: number, snug: boolean): number {
-  const tile = (width - 2 * gutter - 2 * SIDE - GRID_GAP) / 2;
   const { pad, icon, gap } = snug ? SNUG : ROOMY;
-  return tile - 2 * BORDER - 2 * pad - icon - gap;
+  return tileWidth(width, gutter) - 2 * pad - icon - gap;
 }
 
-/** `snug`: ficha ceñida. `stacked`: ni así cabe, y el icono pasa arriba. */
-export function tileLayout(o: { width: number; gutter: number; fontSize: number; fontScale: number; labels: readonly string[] }): { snug: boolean; stacked: boolean } {
+/** Y con el icono arriba: la ficha entera. */
+export function roomUnderIcon(width: number, gutter: number): number {
+  return tileWidth(width, gutter) - 2 * SNUG.pad;
+}
+
+export interface TileLayout {
+  /** Ficha ceñida. */
+  snug: boolean;
+  /** Ni así cabe, y el icono pasa arriba. */
+  stacked: boolean;
+  /** Ni debajo del icono: una ficha por fila, como con la letra al doble. */
+  alone: boolean;
+}
+
+export function tileLayout(o: { width: number; gutter: number; fontSize: number; fontScale: number; labels: readonly string[] }): TileLayout {
   const word = roughWidth(longestWord(o.labels), o.fontSize, o.fontScale, "bold");
+  if (word > roomUnderIcon(o.width, o.gutter)) return { snug: false, stacked: false, alone: true };
   const snug = word > roomForWord(o.width, o.gutter, false);
-  return { snug, stacked: snug && word > roomForWord(o.width, o.gutter, true) };
+  return { snug, stacked: snug && word > roomForWord(o.width, o.gutter, true), alone: false };
 }
