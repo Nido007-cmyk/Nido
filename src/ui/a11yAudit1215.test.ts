@@ -79,7 +79,7 @@ describe("lector de pantalla", () => {
     const src = read("chat/ChatMessageRow.tsx");
     expect(src).toMatch(/accessibilityRole=\{item\.role === "user" \? "button" : undefined\}/);
     expect(src).toMatch(/accessibilityActions=\{item\.role === "user" \? \[\{ name: "longpress"/);
-    expect(src).toMatch(/accessibilityState=\{\{ expanded: reasoningShown \}\}/);
+    // El razonamiento abierto o cerrado y los 48 del pie: ChatMessageRow.footer.component.test.tsx.
     const nido = read("NidoScreen.tsx");
     expect(nido).toMatch(/accessibilityActions=\{\[\{ name: "longpress", label: t\("nido\.deleteMessageTitle"\) \}\]\}/);
     expect(nido).toMatch(/onAccessibilityAction=/);
@@ -96,11 +96,13 @@ describe("lector de pantalla", () => {
       ["ExecutionTelemetryScreen.tsx", 't("executionTelemetry.title")'],
       ["NegotiationsTab.tsx", 't("negotiations.activeTitle")'],
     ];
+    expect(read("kit/TopBar.tsx")).toMatch(/<Text accessibilityRole="header"/);
     for (const [f, key] of titles) {
-      const line = read(f)
-        .split("\n")
-        .find((l) => l.includes(key) && l.includes("<Text"));
-      expect(line, f).toMatch(/accessibilityRole="header"/);
+      const src = read(f);
+      // La barra del kit anuncia su título; un <Text> suelto lo declara él.
+      const bar = src.split("<TopBar").slice(1).some((b) => b.slice(0, b.indexOf("/>")).includes(key));
+      const line = src.split("\n").find((l) => l.includes(key) && l.includes("<Text"));
+      expect(bar || /accessibilityRole="header"/.test(line ?? ""), f).toBe(true);
     }
   });
 
@@ -134,7 +136,6 @@ describe("letra grande sin recortes", () => {
   });
 
   it("MA7: los botones pequeños llegan a 48 de zona táctil", () => {
-    expect(read("ChatScreen.styles.ts")).toMatch(/footerBtn: \{[\s\S]*?minHeight: TOUCH - 12,\s*minWidth: TOUCH - 12/);
     expect(read("ImportedPacksSection.tsx")).toMatch(/removeBtn: \{[\s\S]*?minHeight: 48/);
     expect(read("MemoryManagerScreen.tsx")).toMatch(/ {4}tab: \{[\s\S]*?minHeight: TOUCH/);
     expect(read("EvaluationScreen.tsx")).toMatch(/actionBtn: \{[\s\S]*?minHeight: TOUCH/);

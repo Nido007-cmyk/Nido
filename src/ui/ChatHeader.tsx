@@ -118,7 +118,7 @@ export const ChatHeader = React.memo(function ChatHeader({
             hitSlop={6}
             accessibilityLabel={t("chatHeader.newChatSession")}
           >
-            <NidoIcon name="new-chat" size={18} color={kitColors(colors.id).accentText} />
+            <NidoIcon name="add" size={20} color={kitColors(colors.id).accentText} />
           </Pressable>
         </View>
       </View>

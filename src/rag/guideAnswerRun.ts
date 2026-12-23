@@ -13,7 +13,7 @@ import { guideTitleOf, parsePackChunkId } from "./packSource";
 import { ANSWER_CONTEXT_CHUNKS, buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
 import { GUIDE_PICK_CHUNKS, buildGuidePickCandidates } from "./guidePickCandidates";
 import type { RetrievedChunk } from "./retrieve.types";
-import type { GroundingLang, GroundingResult } from "./grounding";
+import { detectTextLang, type GroundingLang, type GroundingResult } from "./grounding";
 import type { SentenceProvenance } from "./provenance";
 import { composeGuideAnswer, isLiteralGuideChunk, isLiteralGuidePack, pickGuideChunk, pickIsSignDenied, stripShortRequest, wantsShortGuide, type LiteralRouteContext } from "./guideAnswer";
 import { verifiedImportedPacks } from "../services/packImporter";
@@ -23,6 +23,15 @@ export interface GuideAnswer {
   text: string;
   /** Sources to show: the parts of the guide that matched. */
   chunks: RetrievedChunk[];
+}
+
+/** El fragmento por el que se abre esa guía en el lector, en el idioma de la persona. */
+export async function chunkOfGuide(guideKey: string, lang: GroundingLang): Promise<string | null> {
+  for (const pack of await knowledgePacks()) {
+    const hit = isLiteralGuidePack(pack.id) ? await resolvePackGuideByKey(pack.id, guideKey, lang) : null;
+    if (hit) return hit.chunkId;
+  }
+  return null;
 }
 
 /**
@@ -45,7 +54,7 @@ export async function answerFromGuideKey(guideKey: string, lang: GroundingLang):
     const packs = await knowledgePacks().catch(() => []);
     for (const pack of packs) {
       if (!isLiteralGuidePack(pack.id)) continue;
-      const hit = await resolvePackGuideByKey(pack.id, guideKey).catch(() => null);
+      const hit = await resolvePackGuideByKey(pack.id, guideKey, lang).catch(() => null);
       if (!hit) continue;
       const doc = await readPackSource(hit.chunkId);
       if (!doc) continue;
@@ -229,7 +238,7 @@ export async function answerFromGuide(
     // aquí rompía: medido en la CI de esta tanda (6 casos).
     // Sin emergencia declarada, este bloque no corre.
     if (isEmergencySituation(query)) {
-      const elected = electGuideByIdentity(candidates, query, route);
+      const elected = electGuideByIdentity(candidates, query, lang, route);
       if (elected) {
         const pickGuideKey = `${parsePackChunkId(pick.chunkId)?.packId ?? ""}|${guideTitleOf(pick.title)}`;
         if (`${elected.packId}|${elected.title}` !== pickGuideKey) {
@@ -239,7 +248,11 @@ export async function answerFromGuide(
     }
     const doc = await readPackSource(pick.chunkId);
     if (!doc) return { answer: null, retrieved };
-    const sameGuide = candidates.filter((c) => c !== pick && guideTitleOf(c.title) === doc.title);
+    // Los otros trozos de esta misma guía, no los de su gemela en otro idioma.
+    const rowsShown = new Set(doc.parts.map((p) => p.id));
+    const sameGuide = candidates.filter(
+      (c) => c !== pick && guideTitleOf(c.title) === doc.title && rowsShown.has(parsePackChunkId(c.chunkId)?.rowId ?? -1),
+    );
     return {
       answer: { text: composeGuideAnswer(doc, lang, { short, packId: parsePackChunkId(pick.chunkId)?.packId, route }), chunks: [pick, ...sameGuide] },
       retrieved,
@@ -276,6 +289,7 @@ interface GuideIdentityGroup {
 function electGuideByIdentity(
   candidates: RetrievedChunk[],
   query: string,
+  lang: GroundingLang,
   route?: LiteralRouteContext,
 ): GuideIdentityGroup | null {
   const lexical = buildLexicalQuery(query);
@@ -295,7 +309,10 @@ function electGuideByIdentity(
     }
     g.chunks.push(c);
     const cov = countMatchedTerms(c.keys ? `${c.title} ${c.body} ${c.keys}` : `${c.title} ${c.body}`, lexical.terms);
-    if (cov > g.chunkCoverage) {
+    // «Terremoto» se titula igual en dos idiomas: a igual cobertura, el trozo
+    // en el idioma de quien pregunta, que decide en cuál se lee la guía.
+    const mine = (x: RetrievedChunk): boolean => detectTextLang(x.body) === lang;
+    if (cov > g.chunkCoverage || (cov === g.chunkCoverage && !mine(g.best) && mine(c))) {
       g.chunkCoverage = cov;
       g.best = c;
     }
@@ -385,7 +402,7 @@ export async function coherenceSubstitute(input: {
     // entre las citadas: en la pasada ni siquiera fue citada).
     const wide = await retrieve(input.query, GUIDE_PICK_CHUNKS).catch(() => null);
     const candidates = buildGuidePickCandidates([...input.sources], wide ?? []);
-    const winner = electGuideByIdentity(candidates, input.query, route);
+    const winner = electGuideByIdentity(candidates, input.query, input.lang, route);
     if (!winner) return null;
 
     const guideKeyOf = (c: RetrievedChunk): string => `${parsePackChunkId(c.chunkId)?.packId ?? ""}|${guideTitleOf(c.title)}`;

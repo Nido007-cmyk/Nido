@@ -6,6 +6,7 @@
 
 import { describe, it, expect } from "vitest";
 import { formatCrashReport, interruptionCause, latestFailure, isFailureExit, maskCrashCrumbs, type CrashReportLike } from "./crashReport";
+import { at } from "../testing/at";
 
 const base = { status: 0, importance: 100, pssKb: 0, rssKb: 0, trace: null, description: null };
 
@@ -34,7 +35,7 @@ describe("crashReport", () => {
   it("formatCrashReport incluye dispositivo, motivos ordenados, traza y fallo JS", () => {
     const text = formatCrashReport(report, "1.0.0");
     expect(text).toContain("NIDO 1.0.0 · samsung SM-X210 · Android SDK 35");
-    expect(text.indexOf("CRASH_NATIVE")).toBeLessThan(text.indexOf("LOW_MEMORY"));
+    expect(at(text, "CRASH_NATIVE")).toBeLessThan(at(text, "LOW_MEMORY"));
     expect(text).toContain("RSS 2000 MiB");
     expect(text).toContain("libsqlcipher.so");
     expect(text).toContain("JavascriptException: boom");

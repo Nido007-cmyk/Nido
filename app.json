@@ -107,6 +107,7 @@
       "./plugins/withLlamaTrim",
       "./plugins/withBundledPacks",
       "./plugins/withNidoFonts",
+      "./plugins/withWholeWords",
       [
         "expo-build-properties",
         {

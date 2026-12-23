@@ -47,6 +47,17 @@ fun main() {
     val failed = try { BundledAssetsCore.copy(cut, dest); false } catch (_: IOException) { true }
     check("si se corta, lanza", failed)
     check("si se corta, lo anterior sigue y no queda .part", dest.length() == 3L && !File("${dest.path}.part").exists())
+    // Lo que llega por USB entra solo si es lo que dice el catálogo.
+    val sha = java.security.MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+    val seen = mutableListOf<Long>()
+    val pushed = File(dir, "files/models/modelo.gguf")
+    check("con su huella, entra", BundledAssetsCore.copy(ByteArrayInputStream(data), pushed, sha.uppercase()) { seen += it } == data.size.toLong())
+    check("y se cuenta hasta el final", seen.last() == data.size.toLong())
+    val refused = try { BundledAssetsCore.copy(ByteArrayInputStream(data.copyOf(data.size - 1)), pushed, sha); false } catch (_: BundledAssetsCore.Mismatch) { true }
+    check("con otra huella, no", refused)
+    check("y lo que había sigue, sin restos", pushed.readBytes().contentEquals(data) && !File("${pushed.path}.part").exists())
+    check("solo nombres, sin carpetas", listOf("qwen2.5-0.5b.gguf", "import.json").all(BundledAssetsCore::plainName) && listOf("../x", "a/b", "..", "", ".oculto", "a..b", "a b").none(BundledAssetsCore::plainName))
+    check("dentro de su carpeta, y no fuera", BundledAssetsCore.inside(dir, pushed) && !BundledAssetsCore.inside(File(dir, "files"), File(dir, "files/../otra/x")) && !BundledAssetsCore.inside(dir, dir))
     val file = File(dir, "un-fichero").apply { writeText("x") }
     val blocked = try { BundledAssetsCore.copy(ByteArrayInputStream(data), File(file, "x.bin")); false } catch (_: IOException) { true }
     check("si la carpeta no se puede crear, lo dice", blocked)
