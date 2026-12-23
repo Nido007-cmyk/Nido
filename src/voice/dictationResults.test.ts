@@ -10,7 +10,7 @@
  * El error es el de palabras (WER): de cada cien palabras dichas, cuántas salen
  * mal (cambiadas, de menos o de más).
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MODEL_CATALOG } from "../models/manifest";
 import { WHISPER_BEAM, WHISPER_GUIDE } from "./whisperDictation";
@@ -84,10 +84,31 @@ describe("la medición del dictado", () => {
     }
   });
 
+<<<<<<< HEAD
   it("el preciso se equivoca menos que el normal en los tres idiomas, con gente y con frases a NIDO", () => {
     for (const lang of LANGS)
       for (const set of ["personas", "frases a NIDO"] as const)
         expect(run(lang, set, "small-q5_1", true, WHISPER_BEAM[lang]).wer, `${lang} ${set}`).toBeLessThan(run(lang, set, "base", true, WHISPER_BEAM[lang]).wer);
+=======
+  // Las mismas grabaciones, puestas en el fichero que la app acaba de grabar y
+  // leídas del cuadro de texto, en una tablet emulada.
+  it.each(readdirSync("eval/dictation").filter((f) => f.startsWith("in-app-")))("dentro de la app escribe lo mismo que fuera: %s", (file) => {
+    const inApp = JSON.parse(readFileSync(`eval/dictation/${file}`, "utf8")) as { model: string; results: Array<{ lang: Lang; set: Run["set"]; beam: number; wer: number; outsideWer: number; words: number; recordings: number; sameText: number; rows: Array<{ file: string; said: string; app: string }> }> };
+    expect(inApp.results).toHaveLength(6);
+    for (const r of inApp.results) {
+      const name = `${r.lang} ${r.set}`;
+      const outside = new Map(run(r.lang, r.set, inApp.model, true, r.beam).rows.map((x) => [x.file, x.heard]));
+      const count = (text: (x: { file: string; app: string }) => string) => r.rows.reduce((n, x) => n + distance(words(x.said, r.lang), words(text(x), r.lang)), 0);
+      const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, " ").trim();
+      expect(r.beam, name).toBe(WHISPER_BEAM[r.lang]);
+      expect(r.rows, name).toHaveLength(40);
+      expect(r.recordings, name).toBe(40);
+      expect((100 * count((x) => x.app)) / r.words, name).toBeCloseTo(r.wer, 0);
+      expect((100 * count((x) => outside.get(x.file)!)) / r.words, name).toBeCloseTo(r.outsideWer, 0);
+      expect(r.rows.filter((x) => plain(x.app) === plain(outside.get(x.file)!)).length, name).toBe(r.sameText);
+      expect(r.sameText, name).toBeGreaterThanOrEqual(35);
+    }
+>>>>>>> origin/voz/dictado-mas-preciso
   });
 
   it("la guía ayuda en los tres", () => {
