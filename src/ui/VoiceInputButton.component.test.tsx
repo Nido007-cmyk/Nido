@@ -117,6 +117,27 @@ describe("VoiceInputButton: con el dictado de NIDO se ve qué hace y se puede co
     expect(v.notice).not.toHaveBeenCalled();
   });
 
+  it("al salir del chat hablando, el micrófono se cierra", async () => {
+    Object.assign(mockVoice, { whisper: "pan", cut: jest.fn() });
+    const { VoiceInputButton } = require("./VoiceInputButton");
+    const phase = jest.fn();
+    const view = await render(<VoiceInputButton onTranscript={() => {}} onBusyChange={(_: boolean, p: string | null) => phase(p)} />);
+    void fireEvent.press(await screen.findByLabelText("voiceInputAlert.startLabel"));
+    await screen.findByLabelText("voiceInputAlert.stopLabel");
+    await view.unmount();
+    expect(mockVoice.cut).toHaveBeenCalledTimes(1);
+    expect(phase).toHaveBeenLastCalledWith(null);
+  });
+
+  it("y si no estaba escuchando, no se toca nada", async () => {
+    Object.assign(mockVoice, { whisper: "pan", cut: jest.fn() });
+    const { VoiceInputButton } = require("./VoiceInputButton");
+    const view = await render(<VoiceInputButton onTranscript={() => {}} />);
+    await screen.findByLabelText("voiceInputAlert.startLabel");
+    await view.unmount();
+    expect(mockVoice.cut).not.toHaveBeenCalled();
+  });
+
   it("si no se dijo nada, lo dice", async () => {
     const v = await toTranscribing("");
     mockVoice.stop();

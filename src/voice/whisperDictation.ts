@@ -87,33 +87,34 @@ const WHISPER_PHANTOMS: ReadonlySet<string> = new Set([
 /**
  * Lo que Whisper «oyó antes» de la persona: le dice qué clase de frases
  * vienen (órdenes y preguntas), con sus tildes y sus números. Solo hay guía en
- * los tres idiomas de NIDO. Cuánto ayuda: scripts/dictation-bench.py, con sus
- * resultados en eval/dictation/results.json. Al cambiarla hay que repetirlo.
+ * los tres idiomas de NIDO. Cada frase lleva algo que nadie va a dictar igual:
+ * sin voz, Whisper puede repetir una, y así se reconoce (echoesGuide). Cuánto
+ * ayuda: scripts/dictation-bench.py, con sus resultados en
+ * eval/dictation/results.json. Al cambiarla hay que repetirlo.
  */
 export const WHISPER_GUIDE: Record<"es" | "en" | "pt", string> = {
-  es: "Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?",
-  en: "Hello, NIDO. Remind me to pay the electric bill on Friday at 9. Let me know in an hour. Note: take the car to the shop. What is 15 times 4? Who was Frida Kahlo? How do I make rice?",
-  pt: "Olá, NIDO. Me lembre de pagar a luz na sexta-feira às 9. Me avise em uma hora. Anote: levar o carro à oficina. Quanto é 15 vezes 4? Quem foi Frida Kahlo? Como se faz arroz?",
+  es: "Hola, NIDO. Recuérdame pagar la luz el viernes a las 9 y 20. Avísame en una hora y cuarto. Pon una alarma a las 7 menos 10. Anota: llevar el coche azul al taller. Borra la nota del garaje. Abre Telegram y Spotify. Enciende la luz del patio. Baja el volumen al 3. Llama a mi tía Lupe. Mándale un mensaje a Laura Ibarra. Muéstrame los recordatorios del domingo. ¿Cuánto es 15 por 47? ¿Quién fue Rosario Castellanos? ¿Cómo se hace el arroz con leche?",
+  en: "Hello, NIDO. Remind me to pay the electric bill on Friday at 9:20. Let me know in an hour and a quarter. Set an alarm for 10 to 7. Note: take the blue car to the shop. Delete the garage note. Open Telegram and Spotify. Turn on the patio light. Turn the volume down to 3. Call my aunt Lucy. Text Laura Ibarra. Show me Sunday's reminders. What is 15 times 47? Who was Rosario Castellanos? How do I make rice pudding?",
+  pt: "Olá, NIDO. Me lembre de pagar a luz na sexta-feira às 9 e 20. Me avise em uma hora e quinze. Coloque um alarme para as 7 e 10. Anote: levar o carro azul à oficina. Apague a nota da garagem. Abra o Telegram e o Spotify. Ligue a luz do quintal. Abaixe o volume para 3. Ligue para a minha tia Lúcia. Mande uma mensagem para a Laura Ibarra. Mostre os lembretes de domingo. Quanto é 15 vezes 47? Quem foi Rosario Castellanos? Como se faz arroz-doce?",
 };
 
 /**
- * Candidatos que Whisper sigue a la vez antes de quedarse con una frase. En la
- * misma medición, cinco quitan de una de cada cien palabras a tres de cada cien
- * frente a quedarse siempre con la más probable, por un cuarto más de tiempo.
+ * Candidatos que Whisper sigue a la vez antes de quedarse con una frase, según lo
+ * que mejor midió en cada idioma. Son palabras mal escritas de cada cien (WER) con
+ * las frases que se le dicen a NIDO: con cinco candidatos en vez de uno, el español
+ * baja de 24,2 a 18,8 y el portugués de 32,5 a 26,7; el inglés no mejora (3,0 con
+ * uno, 3,7 con cinco). Lo vigila dictationResults.test.ts.
  */
-export const WHISPER_BEAM = 5;
+export const WHISPER_BEAM: Record<"es" | "en" | "pt" | "auto", number> = { es: 5, en: 1, pt: 5, auto: 5 };
 
 const words = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/**
- * Sin voz, Whisper puede repetir la guía. Una frase suelta de ella sí se puede
- * dictar («¿quién fue Frida Kahlo?»); el saludo o dos seguidas, no.
- */
+/** Sin voz, Whisper puede repetir la guía: una de sus frases entera, o un trozo que coge de dos. */
 export function echoesGuide(text: string): boolean {
   const said = words(text);
   return said !== "" && Object.values(WHISPER_GUIDE).some((g) => {
     const sentences = g.split(/(?<=[.?]) /).map(words);
-    if (said === sentences[0]) return true;
+    if (sentences.includes(said)) return true;
     return ` ${words(g)} `.includes(` ${said} `) && !sentences.some((s) => ` ${s} `.includes(` ${said} `));
   });
 }
@@ -238,7 +239,7 @@ export async function transcribeWithWhisper(
         language: lang,
         translate: false,
         ...(lang === "auto" ? {} : { prompt: WHISPER_GUIDE[lang] }),
-        beamSize: WHISPER_BEAM,
+        ...(WHISPER_BEAM[lang] > 1 ? { beamSize: WHISPER_BEAM[lang] } : {}),
         maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)),
       });
       const result = await finishOrStop(promise, stop, opts.signal);

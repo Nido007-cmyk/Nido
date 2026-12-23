@@ -110,7 +110,17 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
   useEffect(() => {
     onBusyChangeRef.current?.(phase !== null, phase);
   }, [phase]);
-  useEffect(() => () => onBusyChangeRef.current?.(false, null), []);
+  // Al salir del chat el micrófono se cierra: nadie habla a una pantalla que ya no
+  // está. Lo que ya se estaba transcribiendo termina y queda escrito en la caja.
+  const listeningRef = useRef(false);
+  listeningRef.current = listening;
+  useEffect(
+    () => () => {
+      onBusyChangeRef.current?.(false, null);
+      if (listeningRef.current) void cancelListening();
+    },
+    [],
+  );
 
   useEffect(() => {
     voiceInputAvailability()
