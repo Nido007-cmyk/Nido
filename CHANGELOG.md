@@ -6,15 +6,30 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.158-alpha - 2026-12-23
+
+**NIDO has a new look, and it is yours to dress.** This version is about
+how NIDO looks and feels: a new character, a home screen that fits, a
+simpler place to write, clearer Emergency and Library screens, and a map
+that crosses the border. We went through it on an emulated Android tablet
+and at phone size. If something looks wrong on your phone, tell us and we
+will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
+
+### Your mascot
+
+- **NIDO is now a small 3D character.** It breathes, blinks, looks around,
+  waves, hops when you touch it, and falls asleep if nobody writes. If
+  your phone removes animations, or a screen reader is on, it stays still.
+- **You choose what it wears.** In "Dress me", on the home screen, or in
+  Settings, "Your mascot". There are 13 ready-made outfits, or you go
+  piece by piece: 30 garments, 18 hats, 11 things to carry, 11 faces, 6
+  kinds of leaves, glasses or a neck warmer, and 5 colors each for its
+  light, its eyes and its wool.
+- All of it comes inside the app. Nothing is downloaded and no account is
+  needed.
+
 ### The app
 
-- **NIDO has a new look, and you can dress it.** It is now a small 3D
-  character: it breathes, blinks, looks around, waves, hops when you touch
-  it and falls asleep if nobody writes. In Settings, "Your mascot", or in
-  "Dress me" on the home screen, you choose its clothes, its hat, what it
-  carries, its face, its leaves, its light, its eyes and its wool. There
-  are 13 ready-made outfits, or you go piece by piece. All of it comes
-  inside the app, and if your phone removes animations, NIDO stays still.
 - **The home screen fits on one screen.** NIDO greets you, and four short
   buttons show you where to start. The line about privacy was written
   three times; now it is only where you write.
@@ -27,8 +42,32 @@ All notable changes to NIDO are recorded here. Versions follow
   now says the phone has no PIN, pattern or fingerprint, that your data
   stays encrypted, and the button opens NIDO. You only see it once.
 
+### Emergency
+
+- **Calling comes first.** The whole top of the screen used to be red, and
+  the call button was a white card inside it. Now the only solid red is the
+  button that calls. Right below: what is happening, with the six guides at
+  one tap, and one line to describe it. On most phones all of that fits
+  without scrolling.
+- "Go to the Library", when your country's numbers are missing, now goes to
+  the downloads. It opened the guide reader, where nothing is downloaded.
+
+### Library
+
+- **It starts with the guides.** The tab opened on a card about the search
+  model and a list of downloads, and reading a guide was a line at the
+  bottom. Now you search a guide by its name or its topic, or go in by
+  collection: first aid, children, no power or water, travel and more.
+- **Downloads have their own tab**, with what is missing first and what is
+  already on the phone below.
+
 ### Maps
 
+- **The San Diego map now reaches Tijuana.** One map, San Diego–Tijuana,
+  covers both sides of the border, from Escondido to Playas de Tijuana and
+  Tecate, with its streets, its places and walking or driving routes, all
+  without internet. If you had the San Diego map, NIDO offers the update
+  (612 MB).
 - A long trip is told in hours: "6 hr 26 min" instead of "386 min", on the
   map and in the chat.
 

@@ -122,7 +122,8 @@ import { displayLang, formatInt } from "../utils/safeFormat";
 import { BottomTabBar } from "./navigation/BottomTabBar";
 import type { MainTab } from "./navigation/tabs";
 import { EmergencyScreen } from "./EmergencyScreen";
-import { LibraryScreen } from "./LibraryScreen";
+import { LibraryScreen, type LibrarySection } from "./LibraryScreen";
+import type { GuideTarget } from "./library/useGuideSections";
 import { planRetry } from "./chatRetry";
 import { getStyles } from "./ChatScreen.styles";
 import { resolveActiveModel, embeddingLoadFailureNote, llmLoadFailureNote } from "./chat/chatScreenModel";
@@ -154,7 +155,8 @@ export function ChatScreen({
 }: {
   onRelaunchWizard?: () => void;
   /** 0.1.86: abre el lector de guías (la capa vive en App). */
-  onOpenLibrary?: () => void;
+  /** Abre el lector de guías: entero, en una colección o en una guía. */
+  onOpenLibrary?: (target?: GuideTarget) => void;
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -214,7 +216,7 @@ export function ChatScreen({
   // pestañas nuevas. La pestaña visible sale de effectiveTab, más abajo.
   const [activeTab, setActiveTab] = useState<MainTab>("chat");
   // Auditoría 0.1.55: «Mis documentos» del menú abre la Biblioteca en Mis documentos.
-  const [librarySection, setLibrarySection] = useState<"documents" | "learn" | "packs">("packs");
+  const [librarySection, setLibrarySection] = useState<LibrarySection>("guides");
   // 0.1.46: botón de pánico (opt-in en Ajustes). Se relee al cerrar Ajustes.
   // Cargar los interruptores aquí, al arrancar, también deja listos los del
   // P2P (saludo privado, v5) antes de la primera reconexión.
@@ -1616,7 +1618,7 @@ export function ChatScreen({
     setShowAbout(false);
     setShowMascot(false);
     setDrawerOpen(false);
-    if (tab === "library" && activeTab !== "library") setLibrarySection("packs");
+    if (tab === "library" && activeTab !== "library") setLibrarySection("guides");
     setActiveTab(tab);
   };
 
@@ -1696,7 +1698,7 @@ export function ChatScreen({
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
     { key: "knowledge", icon: "knowledge", label: t("chatScreen.drawerItems.myDocuments"), onPress: () => {
       openTab("library");
-      // Después de openTab (que vuelve a «Packs» al entrar): el último set gana.
+      // Después de openTab (que vuelve a «Guías» al entrar): el último set gana.
       setLibrarySection("documents");
     } },
     { key: "memory", icon: "memory", label: t("chatScreen.drawerItems.memory"), onPress: () => setShowMemoryManager(true) },
@@ -1772,7 +1774,7 @@ export function ChatScreen({
           setShowGuide(true);
         }}
         onRelaunchWizard={onRelaunchWizard}
-        onOpenLibrary={onOpenLibrary}
+        onOpenLibrary={onOpenLibrary && (() => onOpenLibrary())}
         onOpenMemory={() => setShowMemoryManager(true)}
         onOpenTelemetry={() => setShowExecutionTelemetry(true)}
         onOpenAbout={() => setShowAbout(true)}
@@ -1810,7 +1812,12 @@ export function ChatScreen({
           selectTab("chat");
           askInEmergency(question, guideKey);
         }}
-        onOpenLibrary={onOpenLibrary ?? (() => selectTab("library"))}
+        // A descargar los números del país: antes abría el lector de guías,
+        // donde no se descarga nada.
+        onOpenLibrary={() => {
+          selectTab("library");
+          setLibrarySection("packs");
+        }}
       />
     );
   }
@@ -1821,7 +1828,7 @@ export function ChatScreen({
         <LibraryScreen
           key={librarySection}
           initialSection={librarySection}
-          onOpenLibrary={onOpenLibrary}
+          onOpenLibrary={(target) => onOpenLibrary?.(target)}
           onOpenGuide={() => setShowGuide(true)}
           onOpenPromptIdeas={() => {
             selectTab("chat");

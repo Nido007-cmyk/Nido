@@ -9,7 +9,7 @@
  * call), "describe what's happening" into the chat, and quick guides.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
@@ -61,6 +61,10 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const insets = useSafeAreaInsets();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  // En un teléfono estrecho, o con la letra grande, «Atragantamiento» no cabe
+  // al lado de su icono: el icono pasa arriba y la palabra sale entera.
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width < 400 || fontScale > 1.15;
   const kc = useMemo(() => kitColors(colors.id), [colors.id]);
   const { t, i18n } = useTranslation();
   const lang = toFactLang(i18n.resolvedLanguage ?? i18n.language);
@@ -152,272 +156,265 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   return (
     <View style={[styles.container, { paddingHorizontal: readingGutter }]}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-      {/* 0.1.117 (UI nueva): cabecera roja con el título, el país y el
-          número principal a un toque. Las mismas opciones que antes. */}
-      <View style={styles.hero} testID="emergency-hero">
-        <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
-            {t("emergency.title")}
-          </Text>
-          {hasPack && (
+        {/* Lo primero, llamar: el único rojo lleno de la pantalla. Antes iba en
+            rojo la cabecera entera, y el botón de llamar era una tarjeta blanca
+            dentro: lo que más pesaba a la vista no se podía tocar. */}
+        <View style={styles.hero} testID="emergency-hero">
+          <View style={styles.header}>
+            <Text style={styles.title} accessibilityRole="header">
+              {t("emergency.title")}
+            </Text>
+            {hasPack && (
+              <Pressable
+                onPress={() => setPicking(true)}
+                style={styles.countryBtn}
+                accessibilityRole="button"
+                accessibilityLabel={code ? t("emergency.changeCountry", { name: countryName }) : t("emergency.pickCountry")}
+              >
+                <Text style={styles.countryText} numberOfLines={2}>
+                  {code ? countryShort : t("emergency.pickCountry")}
+                </Text>
+                <NidoIcon name="chev-down" size={14} color={colors.text.secondary} goldColor={colors.text.secondary} />
+              </Pressable>
+            )}
+          </View>
+
+          {first && (
             <Pressable
-              onPress={() => setPicking(true)}
-              style={styles.countryBtn}
+              onPress={() => call(first.tel)}
+              style={styles.bigCall}
               accessibilityRole="button"
-              accessibilityLabel={code ? t("emergency.changeCountry", { name: countryName }) : t("emergency.pickCountry")}
+              accessibilityLabel={callLabel(first)}
+              testID="emergency-call-primary"
             >
-              <Text style={styles.countryText} numberOfLines={2}>
-                {code ? countryShort : t("emergency.pickCountry")}
-              </Text>
-              <NidoIcon name="chev-down" size={14} color={ON_EMERGENCY_RED} />
+              <View style={styles.bigCallIcon}>
+                <NidoIcon name="phone" size={26} color={emergencyRed(colors)} goldColor={emergencyRed(colors)} />
+              </View>
+              <View style={styles.bigCallText}>
+                <Text style={styles.bigCallNumber}>{t("emergency.callNumber", { number: first.value })}</Text>
+                <Text style={styles.bigCallLabel}>{first.label}</Text>
+                {first.note ? <Text style={styles.bigCallNote}>{first.note}</Text> : null}
+              </View>
             </Pressable>
           )}
+          <Text style={styles.note}>{t("emergency.disclaimer")}</Text>
         </View>
 
-        {first && (
-          <Pressable
-            onPress={() => call(first.tel)}
-            style={styles.bigCall}
-            accessibilityRole="button"
-            accessibilityLabel={callLabel(first)}
-            testID="emergency-call-primary"
-          >
-            <View style={styles.bigCallText}>
-              <Text style={styles.bigCallNumber}>{first.value}</Text>
-              <Text style={styles.bigCallLabel}>{first.label}</Text>
-              {first.note ? <Text style={styles.bigCallNote}>{first.note}</Text> : null}
+        <View style={styles.body}>
+          {callFailed && (
+            <View style={styles.outdated} testID="emergency-call-failed" accessibilityLiveRegion="assertive">
+              <NidoIcon name="warning" size={14} color={kc.warningText} />
+              <Text style={styles.outdatedText}>{t("emergency.callFailed", { number: callFailed })}</Text>
             </View>
-            <View style={styles.bigCallActionPill}>
-              <Text style={styles.bigCallAction}>{t("emergency.call")}</Text>
-            </View>
-          </Pressable>
-        )}
-      </View>
+          )}
 
-      <View style={styles.body}>
-        {callFailed && (
-          <View style={styles.outdated} testID="emergency-call-failed" accessibilityLiveRegion="assertive">
-            <NidoIcon name="warning" size={14} color={kc.warningText} />
-            <Text style={styles.outdatedText}>{t("emergency.callFailed", { number: callFailed })}</Text>
-          </View>
-        )}
-
-        {data && !hasPack && (
-          <View style={styles.card} testID="emergency-fallback">
-            {showInstallWarning && (
-              <View style={styles.outdated} testID="emergency-install-warning">
-                <NidoIcon name="warning" size={14} color={kc.warningText} />
-                <Text style={styles.outdatedText}>{t("emergency.fallbackInstallFailed")}</Text>
+          {data && !hasPack && (
+            <View style={styles.card} testID="emergency-fallback">
+              {showInstallWarning && (
+                <View style={styles.outdated} testID="emergency-install-warning">
+                  <NidoIcon name="warning" size={14} color={kc.warningText} />
+                  <Text style={styles.outdatedText}>{t("emergency.fallbackInstallFailed")}</Text>
+                </View>
+              )}
+              <Text style={styles.cardTitle}>{t("emergency.fallbackTitle", { n: fallback.length })}</Text>
+              <Text style={styles.note}>{t("emergency.fallbackBody")}</Text>
+              <View style={styles.grid}>
+                {fallback.map((e) => (
+                  <Pressable
+                    key={e.code}
+                    onPress={() => choose(e.code)}
+                    style={[styles.fallbackChip, e.code === code && styles.fallbackChipOn]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: e.code === code }}
+                    testID={`emergency-fallback-${e.code}`}
+                  >
+                    <Text style={styles.fallbackChipText}>{e.name}</Text>
+                  </Pressable>
+                ))}
               </View>
-            )}
-            <Text style={styles.cardTitle}>{t("emergency.fallbackTitle", { n: fallback.length })}</Text>
-            <Text style={styles.note}>{t("emergency.fallbackBody")}</Text>
+              {fallbackPick && (
+                <View style={styles.fallbackPick} testID="emergency-fallback-pick">
+                  <Text style={styles.note}>{fallbackPick.text}</Text>
+                  <View style={styles.grid}>
+                    {fallbackPick.dial.map((n) => (
+                      <Pressable
+                        key={n}
+                        onPress={() => call(`tel:${n}`)}
+                        style={styles.callBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("emergency.callA11y", { number: n, label: fallbackPick.name })}
+                        testID={`emergency-fallback-call-${n}`}
+                      >
+                        <NidoIcon name="phone" size={18} color={ON_EMERGENCY_RED} goldColor={ON_EMERGENCY_RED} />
+                        <Text style={styles.callBtnText}>{t("emergency.callNumber", { number: n })}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </View>
+          )}
+
+          {data && !hasPack && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{t("emergency.noPackTitle")}</Text>
+              <Text style={styles.note}>{t("emergency.noPackBody")}</Text>
+              {/* 0.1.95: sin chat (asistente de instalación) onOpenLibrary abre
+                  el lector de guías, que no descarga nada: el botón «Ir a la
+                  Biblioteca» llevaría a un sitio donde no se puede hacer lo que
+                  dice. En el asistente la descarga es la del propio asistente. */}
+              {onAsk && (
+                <Pressable onPress={onOpenLibrary} style={styles.primaryBtn} accessibilityRole="button" testID="emergency-open-library">
+                  <Text style={styles.primaryBtnText}>{t("emergency.openLibrary")}</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          {hasPack && !card && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>
+                {code ? t("emergency.noCountryTitle", { name: countryName }) : t("emergency.chooseCountry")}
+              </Text>
+              <Text style={styles.note}>{t("emergency.noCountryBody")}</Text>
+              <Pressable onPress={() => setPicking(true)} style={styles.primaryBtn} accessibilityRole="button">
+                <Text style={styles.primaryBtnText}>{t("emergency.pickCountry")}</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {rest.length > 0 && (
             <View style={styles.grid}>
-              {fallback.map((e) => (
+              {rest.map((n) => (
                 <Pressable
-                  key={e.code}
-                  onPress={() => choose(e.code)}
-                  style={[styles.fallbackChip, e.code === code && styles.fallbackChipOn]}
+                  key={n.key}
+                  onPress={() => call(n.tel)}
+                  style={styles.tile}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: e.code === code }}
-                  testID={`emergency-fallback-${e.code}`}
+                  accessibilityLabel={callLabel(n)}
                 >
-                  <Text style={styles.fallbackChipText}>{e.name}</Text>
+                  <View style={styles.tileText}>
+                    <Text style={styles.tileLabel}>{n.label}</Text>
+                    <Text style={styles.tileNumber}>{n.value}</Text>
+                    {n.note ? <Text style={styles.tileNote}>{n.note}</Text> : null}
+                  </View>
+                  <NidoIcon name="phone" size={18} color={emergencyRedText(colors)} goldColor={emergencyRedText(colors)} />
                 </Pressable>
               ))}
             </View>
-            {fallbackPick && (
-              <View style={styles.fallbackPick} testID="emergency-fallback-pick">
-                <Text style={styles.note}>{fallbackPick.text}</Text>
-                <View style={styles.grid}>
-                  {fallbackPick.dial.map((n) => (
-                    <Pressable
-                      key={n}
-                      onPress={() => call(`tel:${n}`)}
-                      style={styles.primaryBtn}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("emergency.callA11y", { number: n, label: fallbackPick.name })}
-                      testID={`emergency-fallback-call-${n}`}
-                    >
-                      <Text style={styles.primaryBtnText}>{t("emergency.callNumber", { number: n })}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            )}
-          </View>
-        )}
+          )}
 
-        {data && !hasPack && (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{t("emergency.noPackTitle")}</Text>
-            <Text style={styles.note}>{t("emergency.noPackBody")}</Text>
-            {/* 0.1.95: sin chat (asistente de instalación) onOpenLibrary abre
-                el lector de guías, que no descarga nada: el botón «Ir a la
-                Biblioteca» llevaría a un sitio donde no se puede hacer lo que
-                dice. En el asistente la descarga es la del propio asistente. */}
-            {onAsk && (
-              <Pressable onPress={onOpenLibrary} style={styles.primaryBtn} accessibilityRole="button" testID="emergency-open-library">
-                <Text style={styles.primaryBtnText}>{t("emergency.openLibrary")}</Text>
-              </Pressable>
-            )}
-          </View>
-        )}
-
-        {hasPack && !card && (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>
-              {code ? t("emergency.noCountryTitle", { name: countryName }) : t("emergency.chooseCountry")}
-            </Text>
-            <Text style={styles.note}>{t("emergency.noCountryBody")}</Text>
-            <Pressable onPress={() => setPicking(true)} style={styles.primaryBtn} accessibilityRole="button">
-              <Text style={styles.primaryBtnText}>{t("emergency.pickCountry")}</Text>
+          {card && data && data.outdatedPacks.length > 0 && (
+            // 0.1.57: the numbers come from an older pack kept on the phone.
+            <Pressable onPress={onOpenLibrary} style={styles.outdated} accessibilityRole="button" testID="emergency-outdated">
+              <NidoIcon name="warning" size={14} color={kc.warningText} />
+              <Text style={styles.outdatedText}>{data.outdatedPacks.map((p) => outdatedPackNote(lang, p)).join("\n")}</Text>
             </Pressable>
-          </View>
-        )}
+          )}
 
-        {rest.length > 0 && (
+          {/* Lo segundo, qué hacer: las guías a un toque y, si no está la suya,
+              una línea para contarlo. */}
+          <Text style={styles.section} accessibilityRole="header">
+            {t("emergency.whatsHappening")}
+          </Text>
           <View style={styles.grid}>
-            {rest.map((n) => (
+            {QUICK_GUIDES.map((g) => (
               <Pressable
-                key={n.key}
-                onPress={() => call(n.tel)}
-                style={styles.tile}
+                key={g.key}
+                onPress={() => (onAsk ? ask(t(`emergency.questions.${g.key}`), g.guideKey) : onOpenLibrary())}
+                style={[styles.guide, stacked && styles.guideStacked]}
                 accessibilityRole="button"
-                accessibilityLabel={callLabel(n)}
               >
-                <Text style={styles.tileLabel}>
-                  {n.label}
-                </Text>
-                <Text style={styles.tileNumber}>{n.value}</Text>
-                {n.note ? (
-                  <Text style={styles.tileNote}>
-                    {n.note}
-                  </Text>
-                ) : null}
-              </Pressable>
-            ))}
-          </View>
-        )}
-
-        {source && (
-          <Text style={styles.source}>
-            {t("emergency.checked", { date: dayInWords(source.checked, lang), source: source.title })}
-          </Text>
-        )}
-
-        {crisis && (
-          <View style={styles.card} testID="emergency-crisis">
-            <Text style={styles.cardTitle}>{t("emergency.crisisTitle")}</Text>
-            {crisis.lines.map((n) => (
-              <Pressable
-                key={n.key}
-                onPress={() => call(n.tel)}
-                style={styles.crisisRow}
-                accessibilityRole="button"
-                accessibilityLabel={callLabel(n)}
-              >
-                <View style={styles.crisisText}>
-                  <Text style={styles.tileLabel}>
-                    {n.label}
-                  </Text>
-                  <Text style={styles.tileNumber}>{n.value}</Text>
-                  {n.note ? (
-                    <Text style={styles.tileNote}>
-                      {n.note}
-                    </Text>
-                  ) : null}
+                <View style={[styles.guideIcon, g.urgent ? styles.guideIconUrgent : null]}>
+                  <NidoIcon name={g.icon} size={22} color={g.urgent ? emergencyRedText(colors) : kc.accentText} />
                 </View>
-                <Text style={styles.crisisCall}>{t("emergency.call")}</Text>
+                <Text style={styles.guideText}>{t(`emergency.guides.${g.key}`)}</Text>
               </Pressable>
             ))}
-            {crisis.sources[0] && (
-              <Text style={styles.source}>{t("emergency.checked", { date: dayInWords(crisis.sources[0].checked, lang), source: crisis.sources[0].title })}</Text>
-            )}
           </View>
-        )}
 
-        {card && data && data.outdatedPacks.length > 0 && (
-          // 0.1.57: the numbers come from an older pack kept on the phone.
-          <Pressable onPress={onOpenLibrary} style={styles.outdated} accessibilityRole="button" testID="emergency-outdated">
-            <NidoIcon name="warning" size={14} color={kc.warningText} />
-            <Text style={styles.outdatedText}>{data.outdatedPacks.map((p) => outdatedPackNote(lang, p)).join("\n")}</Text>
-          </Pressable>
-        )}
-
-        <Text style={styles.disclaimer}>{t("emergency.disclaimer")}</Text>
-
-        {onAsk && (
-        <View style={styles.card} testID="emergency-describe-card">
-          <Text style={styles.cardTitle} nativeID="emergency-describe">
-            {t("emergency.describeLabel")}
-          </Text>
-          <View style={styles.askRow}>
-            <TextInput
-              value={question}
-              onChangeText={setQuestion}
-              placeholder={t("emergency.describePlaceholder")}
-              placeholderTextColor={colors.text.muted}
-              style={styles.input}
-              accessibilityLabelledBy="emergency-describe"
-              returnKeyType="send"
-              onSubmitEditing={() => ask(question)}
-            />
-            <Pressable
-              onPress={() => ask(question)}
-              style={[styles.askBtn, !question.trim() && styles.askBtnDisabled]}
-              disabled={!question.trim()}
-              accessibilityRole="button"
-              accessibilityLabel={t("emergency.ask")}
-            >
-              <NidoIcon name="send" size={18} color={kc.buttonPrimaryText} />
-            </Pressable>
-          </View>
-          <Text style={styles.note}>{t("emergency.describeHint")}</Text>
-        </View>
-        )}
-
-
-        <Text style={styles.section} accessibilityRole="header">
-          {t("emergency.quickGuides")}
-        </Text>
-        <View style={styles.grid}>
-          {QUICK_GUIDES.map((g) => (
-            <Pressable
-              key={g.key}
-              onPress={() => (onAsk ? ask(t(`emergency.questions.${g.key}`), g.guideKey) : onOpenLibrary())}
-              style={styles.guide}
-              accessibilityRole="button"
-            >
-              <View style={[styles.guideIcon, g.urgent ? styles.guideIconUrgent : null]}>
-                <NidoIcon name={g.icon} size={18} color={g.urgent ? emergencyRedText(colors) : kc.accentText} />
+          {onAsk && (
+            <View style={styles.describe} testID="emergency-describe-card">
+              <View style={styles.askRow}>
+                <TextInput
+                  value={question}
+                  onChangeText={setQuestion}
+                  placeholder={t("emergency.describePlaceholder")}
+                  placeholderTextColor={colors.text.muted}
+                  style={styles.input}
+                  accessibilityLabel={t("emergency.describeLabel")}
+                  accessibilityHint={t("emergency.describeHint")}
+                  returnKeyType="send"
+                  onSubmitEditing={() => ask(question)}
+                />
+                <Pressable
+                  onPress={() => ask(question)}
+                  style={[styles.askBtn, !question.trim() && styles.askBtnDisabled]}
+                  disabled={!question.trim()}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("emergency.ask")}
+                >
+                  <NidoIcon name="send" size={18} color={kc.buttonPrimaryText} />
+                </Pressable>
               </View>
-              <Text style={styles.guideText}>
-                {t(`emergency.guides.${g.key}`)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+              <Text style={styles.source}>{t("emergency.describeHint")}</Text>
+            </View>
+          )}
 
-        <Pressable
-          onPress={() => {
-            impact(ImpactFeedbackStyle.Light);
-            setCprPractice(true);
-          }}
-          style={styles.practiceBtn}
-          accessibilityRole="button"
-          accessibilityHint={t("cpr.practice.openHint")}
-          testID="emergency-cpr-practice"
-        >
-          <View style={styles.practiceIcon}>
-            <NidoIcon name="heart-pulse" size={20} color={emergencyRedText(colors)} />
-          </View>
-          <View style={styles.practiceBtnText}>
-            <Text style={styles.practiceBtnTitle}>{t("cpr.practice.open")}</Text>
-            <Text style={styles.practiceBtnHint}>{t("cpr.practice.openHint")}</Text>
-          </View>
-        </Pressable>
-      </View>
+          {crisis && (
+            <View style={styles.card} testID="emergency-crisis">
+              <Text style={styles.cardTitle}>{t("emergency.crisisTitle")}</Text>
+              {crisis.lines.map((n) => (
+                <Pressable
+                  key={n.key}
+                  onPress={() => call(n.tel)}
+                  style={styles.crisisRow}
+                  accessibilityRole="button"
+                  accessibilityLabel={callLabel(n)}
+                >
+                  <View style={styles.crisisText}>
+                    <Text style={styles.tileNumber}>{n.value}</Text>
+                    <Text style={styles.tileLabel}>{n.label}</Text>
+                    {n.note ? <Text style={styles.tileNote}>{n.note}</Text> : null}
+                  </View>
+                  <View style={styles.crisisCall}>
+                    <NidoIcon name="phone" size={16} color={kc.accentText} goldColor={kc.accentText} />
+                    <Text style={styles.crisisCallText}>{t("emergency.call")}</Text>
+                  </View>
+                </Pressable>
+              ))}
+              {crisis.sources[0] && (
+                <Text style={styles.source}>{t("emergency.checked", { date: dayInWords(crisis.sources[0].checked, lang), source: crisis.sources[0].title })}</Text>
+              )}
+            </View>
+          )}
+
+          <Pressable
+            onPress={() => {
+              impact(ImpactFeedbackStyle.Light);
+              setCprPractice(true);
+            }}
+            style={styles.practiceBtn}
+            accessibilityRole="button"
+            accessibilityHint={t("cpr.practice.openHint")}
+            testID="emergency-cpr-practice"
+          >
+            <View style={[styles.guideIcon, styles.guideIconUrgent]}>
+              <NidoIcon name="heart-pulse" size={22} color={emergencyRedText(colors)} />
+            </View>
+            <View style={styles.practiceBtnText}>
+              <Text style={styles.practiceBtnTitle}>{t("cpr.practice.open")}</Text>
+              <Text style={styles.practiceBtnHint}>{t("cpr.practice.openHint")}</Text>
+            </View>
+            <NidoIcon name="chev-right" size={18} color={colors.text.muted} goldColor={colors.text.muted} />
+          </Pressable>
+
+          {source && (
+            <Text style={styles.source}>
+              {t("emergency.checked", { date: dayInWords(source.checked, lang), source: source.title })}
+            </Text>
+          )}
+        </View>
       </ScrollView>
 
       <CprPractice visible={cprPractice} onClose={() => setCprPractice(false)} />
@@ -431,20 +428,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
-    scroll: { paddingBottom: 16 },
-    // 0.1.117 (UI nueva): cabecera roja de emergencia con texto blanco
-    // (emergencyRed.ts; AA comprobado en los dos temas).
-    hero: {
-      backgroundColor: emergencyRed(colors),
-      // Una tarjeta entera: antes salía cortada contra la barra de la hora.
-      marginHorizontal: 12,
-      marginTop: 8,
-      padding: 16,
-      gap: 16,
-      borderRadius: 24,
-    },
-    header: { flexDirection: "row", alignItems: "center", gap: 8 },
-    title: { ...typography.ui.headline, color: ON_EMERGENCY_RED, flex: 1 },
+    scroll: { paddingBottom: 24 },
+    hero: { paddingHorizontal: 16, paddingTop: 8, gap: 12 },
+    header: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 56 },
+    title: { ...typography.ui.headline, color: colors.text.heading, flex: 1 },
     countryBtn: {
       // Auditoría 0.1.146 (D-01): 48, la zona táctil que la app promete.
       minHeight: 48,
@@ -455,19 +442,20 @@ const getStyles = (colors: Colors, typography: Typography) => {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      paddingHorizontal: 12,
-      borderRadius: 22,
+      paddingHorizontal: 14,
+      borderRadius: 24,
       borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.6)",
+      borderColor: k.borderStrong,
+      backgroundColor: colors.bg.surface,
     },
-    countryText: { ...typography.ui.titleSm, color: ON_EMERGENCY_RED, flexShrink: 1 },
+    countryText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
     body: { padding: 16, paddingTop: 16, gap: 14 },
     card: {
       backgroundColor: colors.bg.surface,
       borderWidth: 1,
       borderColor: colors.border.default,
-      borderRadius: 16,
-      padding: 14,
+      borderRadius: 18,
+      padding: 16,
       gap: 8,
     },
     cardTitle: { ...typography.ui.title, color: colors.text.heading },
@@ -497,102 +485,104 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fallbackPick: { gap: 10 },
     primaryBtn: {
       minHeight: 48,
-      borderRadius: 12,
+      borderRadius: 24,
       backgroundColor: k.buttonPrimaryBg,
       alignItems: "center",
       justifyContent: "center",
-      paddingHorizontal: 16,
+      paddingHorizontal: 20,
     },
     primaryBtnText: { ...typography.ui.titleSm, color: k.buttonPrimaryText },
+    // Lo rojo lleno es siempre llamar, también con la lista de respaldo.
+    callBtn: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, borderRadius: 26, backgroundColor: emergencyRed(colors) },
+    callBtnText: { ...typography.ui.titleSm, color: ON_EMERGENCY_RED },
     bigCall: {
-      minHeight: 88,
-      borderRadius: 20,
-      backgroundColor: colors.bg.surface,
+      minHeight: 92,
+      borderRadius: 24,
+      backgroundColor: emergencyRed(colors),
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: 18,
-      gap: 12,
+      paddingVertical: 14,
+      gap: 16,
     },
-    bigCallText: { flex: 1, paddingVertical: 12, gap: 2 },
-    bigCallLabel: { ...typography.ui.subtext, color: colors.text.secondary },
-    bigCallNumber: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 34), lineHeight: scaledFont(typography, 40), fontWeight: "700", color: emergencyRedText(colors), fontVariant: ["tabular-nums"] },
-    bigCallNote: { ...typography.ui.caption, color: colors.text.secondary },
-    bigCallActionPill: {
-      minHeight: 48,
-      paddingHorizontal: 16,
-      borderRadius: 24,
-      backgroundColor: emergencyRed(colors),
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    bigCallAction: { ...typography.ui.titleSm, color: ON_EMERGENCY_RED, fontWeight: "700" },
+    bigCallIcon: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: ON_EMERGENCY_RED },
+    bigCallText: { flex: 1, gap: 2 },
+    bigCallNumber: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 28), lineHeight: scaledFont(typography, 34), fontWeight: "700", color: ON_EMERGENCY_RED, fontVariant: ["tabular-nums"] },
+    bigCallLabel: { ...typography.ui.subtext, color: ON_EMERGENCY_RED },
+    bigCallNote: { ...typography.ui.caption, color: ON_EMERGENCY_RED },
     grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
     tile: {
       flexGrow: 1,
       flexBasis: "45%",
       minHeight: 76,
-      borderRadius: 16,
+      borderRadius: 18,
       borderWidth: 1,
       borderColor: colors.border.default,
       backgroundColor: colors.bg.surface,
-      padding: 12,
-      gap: 2,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
     },
+    tileText: { flex: 1, gap: 2 },
     tileLabel: { ...typography.ui.subtext, color: colors.text.secondary },
-    tileNumber: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 24), lineHeight: scaledFont(typography, 30), fontWeight: "800", color: colors.text.primary, fontVariant: ["tabular-nums"] },
+    tileNumber: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 24), lineHeight: scaledFont(typography, 30), fontWeight: "700", color: colors.text.primary, fontVariant: ["tabular-nums"] },
     tileNote: { ...typography.ui.caption, color: colors.text.secondary },
     crisisRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
     crisisText: { flex: 1, gap: 2 },
-    crisisCall: { ...typography.ui.titleSm, color: emergencyRedText(colors) },
+    crisisCall: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: 24, backgroundColor: k.accentSoft },
+    crisisCallText: { ...typography.ui.titleSm, color: k.accentText },
     source: { ...typography.ui.caption, color: colors.text.secondary },
-    disclaimer: { ...typography.ui.caption, color: colors.text.secondary },
-    askRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    input: {
-      flex: 1,
-      minHeight: 48,
+    describe: { gap: 6 },
+    askRow: {
+      minHeight: 56,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingLeft: 18,
+      paddingRight: 4,
       borderWidth: 1,
       borderColor: k.fieldBorder,
-      borderRadius: 10,
-      paddingHorizontal: 10,
-      color: colors.text.primary,
+      borderRadius: 28,
       backgroundColor: k.fieldBg,
-      ...typography.ui.body,
     },
+    input: { flex: 1, minHeight: 48, paddingHorizontal: 0, color: colors.text.primary, ...typography.ui.body },
     askBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: k.buttonPrimaryBg, alignItems: "center", justifyContent: "center" },
     askBtnDisabled: { opacity: 0.45 },
-    section: { ...typography.ui.title, color: colors.text.heading, marginTop: 4 },
-    practiceBtn: {
-      marginTop: 12,
-      minHeight: 52,
-      borderRadius: 14,
-      paddingHorizontal: 16,
+    section: { ...typography.ui.title, color: colors.text.heading, marginTop: 6 },
+    guide: {
+      flexGrow: 1,
+      flexBasis: "45%",
+      minHeight: 68,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 12,
       paddingVertical: 10,
+      borderRadius: 18,
       borderWidth: 1,
       borderColor: colors.border.default,
-      backgroundColor: colors.bg.card,
+      backgroundColor: colors.bg.surface,
+    },
+    guideStacked: { flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 8, paddingVertical: 12 },
+    guideIcon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: k.accentSoft },
+    guideIconUrgent: { backgroundColor: k.dangerSoft },
+    guideText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
+    practiceBtn: {
+      minHeight: 68,
+      borderRadius: 18,
+      paddingHorizontal: 12,
+      paddingVertical: 12,
+      borderWidth: 1,
+      borderColor: colors.border.default,
+      backgroundColor: colors.bg.surface,
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
     },
-    practiceIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: k.dangerSoft },
     practiceBtnText: { flex: 1, gap: 2 },
     practiceBtnTitle: { ...typography.ui.titleSm, color: colors.text.primary },
     practiceBtnHint: { ...typography.ui.caption, color: colors.text.secondary },
-    guide: {
-      flexGrow: 1,
-      flexBasis: "45%",
-      minHeight: 60,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      paddingHorizontal: 12,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: colors.border.default,
-      backgroundColor: colors.bg.surface,
-    },
-    guideIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: k.accentSoft },
-    guideIconUrgent: { backgroundColor: k.dangerSoft },
-    guideText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
   });
 };

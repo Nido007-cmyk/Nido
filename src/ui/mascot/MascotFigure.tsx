@@ -10,7 +10,8 @@
  * Respira, parpadea, mira alrededor, mece el brote, le late la luz, saluda con
  * el brazo que tenga libre y, si nadie hace nada, se le ocurre algún gesto.
  * Todo corre en el hilo nativo (Animated con useNativeDriver): JS solo decide
- * cuándo. Con «Quitar animaciones» se queda quieto.
+ * cuándo. Entre respiración y respiración no se mueve nada, y con «Quitar
+ * animaciones» o con un lector de pantalla se queda quieto.
  *
  * Es decorativo para TalkBack: lo que hay que saber lo dice el texto de al lado.
  */
@@ -19,6 +20,7 @@ import { Animated, Easing, Image, PixelRatio, StyleSheet, View, type ImageStyle 
 import { FACES, freeArms, layersOf, LIGHT_COLOR, REACH, splitOption, TWO_HANDED, type LayerGroup, type MascotFace, type MascotLook, type Side } from "../../mascot/look";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useReducedMotion } from "../kit/useReducedMotion";
+import { useScreenReader } from "../kit/useScreenReader";
 import { MASCOT_GLOW, MASCOT_LAYERS, MASCOT_SHADOW, type LayerName } from "./layers.generated";
 import { BROW_AT, EYE_AT, GRID, LIGHT_AT, SHOULDERS, SPROUT_AT } from "./measures.generated";
 import { placed, type Box, type Point } from "./placed";
@@ -48,7 +50,6 @@ const EYES: Point = { x: 360, y: EYE_AT.left.y };
 
 const soft = Easing.inOut(Easing.sin);
 const go = (v: Animated.Value, toValue: number, duration: number, easing = soft) => Animated.timing(v, { toValue, duration, easing, useNativeDriver: true });
-const tide = (v: Animated.Value, ms: number) => Animated.loop(Animated.sequence([go(v, 1, ms / 2), go(v, 0, ms / 2)]));
 
 type Moves = Array<Record<string, unknown>>;
 const NOWHERE: Point = { x: 0, y: 0 };
@@ -78,15 +79,29 @@ const newMotion = (): Motion => ({
   right: new Animated.Value(0),
 });
 
-/** Cuánto dura cada vaivén, según lo que esté haciendo. */
-const TEMPO: Record<MascotMood, { breath: number; sway: number; pulse: number }> = {
-  calm: { breath: 3800, sway: 4600, pulse: 3000 },
-  waving: { breath: 3400, sway: 3600, pulse: 2600 },
-  thinking: { breath: 3000, sway: 2200, pulse: 1100 },
-  asleep: { breath: 6400, sway: 7600, pulse: 6400 },
-  happy: { breath: 2600, sway: 1800, pulse: 1600 },
-  sorry: { breath: 4400, sway: 6000, pulse: 4200 },
+/**
+ * El compás de cada estado: lo que dura una respiración y la pausa que le sigue.
+ * Todo lo que se mueve solo cabe dentro de la respiración, y en la pausa no se
+ * mueve nada: el teléfono deja de dibujar y a los servicios de accesibilidad no
+ * les llega ningún aviso. Sin esa pausa la app no se quedaba quieta nunca
+ * (tablet emulada, 2026-12-23: 42.000 cuadros y unos 12.000 avisos en 25 min).
+ */
+export const TEMPO: Record<MascotMood, { move: number; rest: number }> = {
+  calm: { move: 3400, rest: 1200 },
+  waving: { move: 3200, rest: 1100 },
+  thinking: { move: 2200, rest: 900 },
+  asleep: { move: 5200, rest: 2600 },
+  happy: { move: 2400, rest: 900 },
+  sorry: { move: 4000, rest: 1500 },
 };
+
+/** Una respiración: sube y baja el cuerpo, el brote va y viene y la luz late. Acaba donde empezó. */
+const oneBreath = (m: Motion, move: number, quick: boolean) =>
+  Animated.parallel([
+    Animated.sequence([go(m.breath, 1, move * 0.45), go(m.breath, 0, move * 0.55)]),
+    Animated.sequence([go(m.sway, 1, move * 0.25), go(m.sway, 0, move * 0.5), go(m.sway, 0.5, move * 0.25)]),
+    Animated.sequence((quick ? [1, 0, 1, 0] : [1, 0]).map((to, _, all) => go(m.pulse, to, move / all.length))),
+  ]);
 
 /** Un salto: se agacha, sube, cae y se acomoda. */
 const hop = (m: Motion) =>
@@ -124,91 +139,96 @@ const celebrate = (m: Motion, arms: readonly Side[]) =>
 const HELD_AT: Point = { x: 0.85, y: 0.8 };
 const READING: Point = { x: 0, y: 1 };
 
+/** Cada cuántas respiraciones se le ocurre algo, sin compás fijo. */
+const untilFidget = () => 2 + Math.floor(Math.random() * 3);
+
+const fidget = (m: Motion) => {
+  const dice = Math.random();
+  if (dice < 0.45) return tilt(m, Math.random() < 0.5 ? 1 : -1);
+  if (dice < 0.75) return Animated.sequence([go(m.squash, -0.7, 420), Animated.delay(140), go(m.squash, 0, 360)]);
+  return hop(m);
+};
+
 function useMotion(mood: MascotMood, still: boolean, arms: readonly Side[], rest: Point, held: Point | null, fidgety: boolean): Motion {
   const ref = useRef<Motion | null>(null);
   const m = (ref.current ??= newMotion());
   const free = arms.join();
 
-  // Lo que va y viene sin parar: respirar, mecer el brote y el latido de la luz.
+  // Lo que hace al empezar cada estado: saludar o celebrar.
   useEffect(() => {
+    if (still) return;
+    const hands = (free ? free.split(",") : []) as Side[];
+    const act = mood === "waving" ? greet(m, hands) : mood === "happy" ? celebrate(m, hands) : null;
+    act?.start();
+    return () => {
+      act?.stop();
+      [m.jump, m.squash, m.lean, m.wag, m.left, m.right].forEach((v) => v.setValue(0));
+    };
+  }, [m, mood, still, free]);
+
+  // De una respiración en otra. En cada una parpadea, a veces mira a otro lado y
+  // de vez en cuando hace algún gesto; siempre dentro, para que la pausa sea pausa.
+  const { x: restX, y: restY } = rest;
+  const { x: heldX, y: heldY } = held ?? NOWHERE;
+  useEffect(() => {
+    m.blink.setValue(0);
     if (still) {
       m.breath.setValue(0);
       m.sway.setValue(0.5);
       m.pulse.setValue(0.6);
+      m.gazeX.setValue(restX);
+      m.gazeY.setValue(restY);
       return;
     }
-    const t = TEMPO[mood];
-    const loops = [tide(m.breath, t.breath), tide(m.sway, t.sway), tide(m.pulse, t.pulse)];
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [m, mood, still]);
-
-  // Lo que hace al empezar cada estado y, en calma, algún gesto suelto de vez en cuando.
-  useEffect(() => {
-    if (still) return;
-    const hands = (free ? free.split(",") : []) as Side[];
-    let act: Animated.CompositeAnimation | null = mood === "waving" ? greet(m, hands) : mood === "happy" ? celebrate(m, hands) : null;
-    act?.start();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    if (fidgety && (mood === "calm" || mood === "waving")) {
-      const fidget = () => {
-        const dice = Math.random();
-        const side = Math.random() < 0.5 ? 1 : -1;
-        act = dice < 0.45 ? tilt(m, side) : dice < 0.75 ? Animated.sequence([go(m.squash, -0.7, 420), Animated.delay(140), go(m.squash, 0, 360)]) : hop(m);
-        act.start();
-        timer = setTimeout(fidget, 9000 + Math.random() * 8000);
-      };
-      timer = setTimeout(fidget, 8000 + Math.random() * 5000);
-    }
-    return () => {
-      clearTimeout(timer);
-      act?.stop();
-      [m.jump, m.squash, m.lean, m.wag, m.left, m.right].forEach((v) => v.setValue(0));
+    const { move, rest: pause } = TEMPO[mood];
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const later = (ms: number, what: () => void) => {
+      const id = setTimeout(() => {
+        timers.delete(id);
+        what();
+      }, ms);
+      timers.add(id);
     };
-  }, [m, mood, still, free, fidgety]);
-
-  // Parpadear y mirar: a ratos, nunca con el mismo compás.
-  const { x: restX, y: restY } = rest;
-  const { x: heldX, y: heldY } = held ?? NOWHERE;
-  useEffect(() => {
-    if (still || mood === "asleep") {
-      m.blink.setValue(0);
-      m.gazeX.setValue(still ? restX : 0);
-      m.gazeY.setValue(still ? restY : 0);
-      return;
-    }
-    let blinkTimer: ReturnType<typeof setTimeout>;
-    let gazeTimer: ReturnType<typeof setTimeout>;
+    const playing = new Set<Animated.CompositeAnimation>();
+    const play = (act: Animated.CompositeAnimation, done?: () => void) => {
+      playing.add(act);
+      act.start(({ finished }) => {
+        playing.delete(act);
+        if (finished) done?.();
+      });
+    };
+    const look = (x: number, y: number) => play(Animated.parallel([go(m.gazeX, x, 360), go(m.gazeY, y, 360)]));
     const blink = () => {
-      const one = [go(m.blink, 1, 70), go(m.blink, 0, 110)];
-      Animated.sequence(Math.random() < 0.18 ? [...one, Animated.delay(60), go(m.blink, 1, 70), go(m.blink, 0, 110)] : one).start();
-      blinkTimer = setTimeout(blink, 2400 + Math.random() * 3800);
+      const one = () => [go(m.blink, 1, 70), go(m.blink, 0, 110)];
+      play(Animated.sequence(Math.random() < 0.18 ? [...one(), Animated.delay(60), ...one()] : one()));
     };
-    const look = (x: number, y: number) => Animated.parallel([go(m.gazeX, x, 360), go(m.gazeY, y, 360)]).start();
     let away = false;
     const gaze = () => {
-      if (mood === "thinking") {
-        const side = Math.random() < 0.5 ? -1 : 1;
-        look(side * (0.35 + Math.random() * 0.45), -0.9);
-        gazeTimer = setTimeout(gaze, 1500 + Math.random() * 1300);
-        return;
-      }
-      away = !away;
-      const curious = heldY !== 0 && Math.random() < 0.5;
+      if (mood === "thinking") return look((Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.45), -0.9);
+      away = !away && Math.random() < 0.6;
+      if (!away) return look(restX, restY);
       // Lo que lleva entre las dos manos lo lee: de un lado al otro.
-      if (away && curious) look(heldX || (Math.random() < 0.5 ? -0.5 : 0.5), heldY);
-      else if (away) look((Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6), -0.4 + Math.random() * 0.7);
-      else look(restX, restY);
-      gazeTimer = setTimeout(gaze, away ? (curious ? 1600 : 900) + Math.random() * 1300 : 3200 + Math.random() * 4600);
+      if (heldY !== 0 && Math.random() < 0.5) return look(heldX || (Math.random() < 0.5 ? -0.5 : 0.5), heldY);
+      look((Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6), -0.4 + Math.random() * 0.7);
     };
-    look(restX, restY);
-    blinkTimer = setTimeout(blink, 1200 + Math.random() * 1600);
-    gazeTimer = setTimeout(gaze, mood === "thinking" ? 60 : 2600);
+    let left = untilFidget();
+    const beat = () => {
+      play(oneBreath(m, move, mood === "thinking"), () => later(pause, beat));
+      if (mood === "asleep") return;
+      if (Math.random() < 0.8) later(move * (0.1 + Math.random() * 0.65), blink);
+      later(move * (0.05 + Math.random() * 0.6), gaze);
+      if (fidgety && (mood === "calm" || mood === "waving") && --left === 0) {
+        left = untilFidget();
+        play(fidget(m));
+      }
+    };
+    if (mood === "asleep") look(0, 0);
+    beat();
     return () => {
-      clearTimeout(blinkTimer);
-      clearTimeout(gazeTimer);
+      timers.forEach(clearTimeout);
+      playing.forEach((act) => act.stop());
     };
-  }, [m, mood, still, restX, restY, heldX, heldY]);
+  }, [m, mood, still, fidgety, restX, restY, heldX, heldY]);
 
   return m;
 }
@@ -335,7 +355,10 @@ const FIDGET_FROM = 100;
 
 export function MascotFigure({ look, size, mood = "calm", playful = false, onTouch, cheer, still = false, testID }: Props) {
   const reduced = useReducedMotion();
-  const quiet = still || reduced;
+  // Con un lector de pantalla cada movimiento le avisa de que algo cambió, y NIDO
+  // aquí es un adorno: se queda quieto y el lector va más ligero.
+  const reader = useScreenReader();
+  const quiet = still || reduced || reader;
   const k = size / GRID;
 
   const [touched, setTouched] = useState<MascotFace | null>(null);
