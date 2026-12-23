@@ -14,16 +14,24 @@ import { render, screen, fireEvent } from "@testing-library/react-native";
 
 type VoiceEvent = { type: string; code?: string; message?: string };
 /** El fallo con el que termina la escucha; con `untilStop`, solo cuando la persona la para. */
-const mockVoice = { code: "", untilStop: false, stop: () => {} };
+const mockVoice = { code: "", untilStop: false, stop: () => {}, cut: () => {}, whisper: null as string | null };
 
 jest.mock("../voice/VoiceInput", () => ({
   voiceInputAvailability: async () => ({ available: true, onDevice: true }),
   startListening: async (onEvent: (e: VoiceEvent) => void) => {
+    if (mockVoice.whisper !== null) {
+      await new Promise<void>((resolve) => (mockVoice.stop = resolve));
+      onEvent({ type: "transcribing" });
+      if (await new Promise<boolean>((resolve) => Object.assign(mockVoice, { stop: () => resolve(false), cut: () => resolve(true) }))) return null;
+      onEvent({ type: "result", text: mockVoice.whisper } as VoiceEvent);
+      return mockVoice.whisper || null;
+    }
     if (mockVoice.untilStop) await new Promise<void>((resolve) => (mockVoice.stop = resolve));
     onEvent({ type: "error", code: mockVoice.code, message: "" });
     return null;
   },
   stopListening: async () => mockVoice.stop(),
+  cancelListening: async () => mockVoice.cut(),
 }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock("./theme/ThemeContext", () => ({
@@ -41,7 +49,7 @@ describe("VoiceInputButton: cada fallo del dictado se explica", () => {
   });
 
   async function dictateAndFail(code: string, props: { onNotice?: (t: string) => void; onOpenVoiceSettings?: () => void } = {}, stopFirst = false) {
-    Object.assign(mockVoice, { code, untilStop: stopFirst });
+    Object.assign(mockVoice, { code, untilStop: stopFirst, whisper: null });
     const { VoiceInputButton } = require("./VoiceInputButton");
     await render(<VoiceInputButton onTranscript={() => {}} {...props} />);
     const listening = fireEvent.press(await screen.findByLabelText("voiceInputAlert.startLabel"));
@@ -75,5 +83,66 @@ describe("VoiceInputButton: cada fallo del dictado se explica", () => {
     await dictateAndFail("5", { onNotice: notice }, true);
     expect(alert).not.toHaveBeenCalled();
     expect(notice).not.toHaveBeenCalled();
+  });
+});
+
+describe("VoiceInputButton: con el dictado de NIDO se ve qué hace y se puede cortar", () => {
+  async function toTranscribing(text: string) {
+    Object.assign(mockVoice, { whisper: text });
+    const seen = { text: jest.fn(), phase: jest.fn(), notice: jest.fn() };
+    const { VoiceInputButton } = require("./VoiceInputButton");
+    await render(<VoiceInputButton onTranscript={seen.text} onNotice={seen.notice} onBusyChange={(_: boolean, p: string | null) => seen.phase(p)} />);
+    const run = fireEvent.press(await screen.findByLabelText("voiceInputAlert.startLabel"));
+    await fireEvent.press(await screen.findByLabelText("voiceInputAlert.stopLabel"));
+    const cut = await screen.findByLabelText("voiceInputAlert.cancelTranscribing");
+    return { ...seen, cut, run };
+  }
+
+  it("escucha, transcribe, escribe y termina", async () => {
+    const v = await toTranscribing("pan y leche");
+    mockVoice.stop();
+    await v.run;
+    await screen.findByLabelText("voiceInputAlert.startLabel");
+    expect(v.text).toHaveBeenCalledWith("pan y leche");
+    expect(v.phase.mock.calls.map((c) => c[0])).toEqual([null, "listening", "transcribing", null]);
+    expect(v.notice).not.toHaveBeenCalled();
+  });
+
+  it("un toque mientras transcribe la corta, sin texto ni aviso", async () => {
+    const v = await toTranscribing("pan y leche");
+    await fireEvent.press(v.cut);
+    await v.run;
+    await screen.findByLabelText("voiceInputAlert.startLabel");
+    expect(v.text).not.toHaveBeenCalled();
+    expect(v.notice).not.toHaveBeenCalled();
+  });
+
+  it("al salir del chat hablando, el micrófono se cierra", async () => {
+    Object.assign(mockVoice, { whisper: "pan", cut: jest.fn() });
+    const { VoiceInputButton } = require("./VoiceInputButton");
+    const phase = jest.fn();
+    const view = await render(<VoiceInputButton onTranscript={() => {}} onBusyChange={(_: boolean, p: string | null) => phase(p)} />);
+    void fireEvent.press(await screen.findByLabelText("voiceInputAlert.startLabel"));
+    await screen.findByLabelText("voiceInputAlert.stopLabel");
+    await view.unmount();
+    expect(mockVoice.cut).toHaveBeenCalledTimes(1);
+    expect(phase).toHaveBeenLastCalledWith(null);
+  });
+
+  it("y si no estaba escuchando, no se toca nada", async () => {
+    Object.assign(mockVoice, { whisper: "pan", cut: jest.fn() });
+    const { VoiceInputButton } = require("./VoiceInputButton");
+    const view = await render(<VoiceInputButton onTranscript={() => {}} />);
+    await screen.findByLabelText("voiceInputAlert.startLabel");
+    await view.unmount();
+    expect(mockVoice.cut).not.toHaveBeenCalled();
+  });
+
+  it("si no se dijo nada, lo dice", async () => {
+    const v = await toTranscribing("");
+    mockVoice.stop();
+    await v.run;
+    expect(v.notice).toHaveBeenCalledWith("voiceInputAlert.silence");
+    expect(v.text).not.toHaveBeenCalled();
   });
 });

@@ -13,6 +13,7 @@ El aviso de copyright y el texto de la licencia MIT se conservan en `LICENSE`.
 - Importador de documentos locales (`src/services/documentImporter.ts`)
 - UI base: chat, drawer, temas, componentes (`src/ui/`)
 - Módulos nativos: `ram-monitor`, `download-wake-lock`
+- Nombres con erratas (`src/agent/instant/spelling.ts`, de su `NothingRelevant.kt`, con los sonidos del español y del portugués)
 
 ## Qué cambió en NIDO (privacidad total + agente)
 - Capa de agente nueva: `src/agent/` (memoria persistente cifrada,
@@ -23,9 +24,11 @@ El aviso de copyright y el texto de la licencia MIT se conservan en `LICENSE`.
 - Eliminado: buscador de modelos en Hugging Face (filtraba intereses por red)
   y pantallas de desarrollo. La telemetría es solo local: tiempos y
   cuentas en la base cifrada, que nunca se envían a ningún sitio
-- La entrada de voz usa el SpeechRecognizer integrado de Android con la
-  opción de preferir offline (no es un modelo incluido: la disponibilidad y
-  el comportamiento sin conexión dependen del servicio del dispositivo)
+- La entrada de voz usa Whisper base (whisper.cpp mediante `whisper.rn`) en el
+  teléfono si la persona descargó su modelo (0.1.125); si no, el
+  SpeechRecognizer integrado de Android con la opción de preferir offline, cuya
+  disponibilidad y comportamiento sin conexión dependen del servicio del
+  dispositivo
 - Idiomas español y portugués además del inglés (`src/i18n/locales/`)
 
 ## Licencias de modelos y datos
@@ -43,14 +46,19 @@ licencias de abajo se verificaron en su origen el 2026-10-14 (ver
 | Gemma 4 E2B (Google) | Apache-2.0 | GGUF de ggml-org, convertido desde el checkpoint QAT de Google (licencia comprobada en la fuente el 2026-12-16) |
 | Kokoro-82M v1.0 (hexgrad), voz de lectura | Apache-2.0 | modelo ONNX fp16 de la release del proyecto kokoro-onnx (su código es MIT); las voces es, en y pt de onnx-community/Kokoro-82M-v1.0-ONNX (licencias comprobadas en la fuente el 2026-12-16) |
 | Phi-3.5-mini-instruct (Microsoft) | MIT | GGUF de bartowski |
+| Whisper base (OpenAI), dictado | MIT | GGML de ggerganov (whisper.cpp) |
 | bge-small-en-v1.5 (BAAI) | MIT | GGUF de CompendiumLabs |
 | multilingual-e5-small (intfloat; Wang et al., arXiv:2402.05672) | MIT, Copyright (c) Microsoft Corporation | el GGUF del release `knowledge-packs-v2` es la conversión de NIDO; el aviso MIT va en `LICENSE-ATTRIBUTION.txt` junto a él |
 | LFM2.5-8B-A1B (Liquid AI) | LFM Open License v1.0 | no es Apache/MIT: el uso comercial solo se licencia a entidades con menos de 10 millones de USD de ingresos anuales (§5); redistribuirlo exige entregar copia de la licencia (§4). NIDO no lo redistribuye: la app lo descarga del repositorio de Liquid AI |
 
 **Texto de Wikipedia (CC BY-SA 4.0).** La app *sí* lleva texto de Wikipedia:
-**858 introducciones de artículos** dentro del APK (`assets/corpus/corpus.json`),
-además de los paquetes opcionales que se descargan (`corpus-standard`,
-`corpus-full`, `wiki-vital5`, `wiki-vital5-e5`). Texto de los colaboradores
+el principio de **3.806 artículos en español, 3.855 en inglés y 3.717 en
+portugués**, dentro del APK (`assets/essentials/`, leídos el 2026-12-22),
+además de los paquetes opcionales que se descargan (`wiki-vital5`,
+`wiki-vital5-e5`). NIDO dejó solo las introducciones, quitó pronunciaciones,
+notas y restos de formato, unió las listas en frases y acortó algunas
+entradas. Las versiones anteriores también podían descargar `corpus-standard`
+y `corpus-full`. Texto de los colaboradores
 de Wikipedia, https://www.wikipedia.org, con licencia Creative Commons
 Atribución-CompartirIgual 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 Cada entrada conserva la URL de su artículo. Los paquetes compilados por NIDO
@@ -58,18 +66,20 @@ se comparten con la misma licencia CC BY-SA 4.0 (por el «compartir igual» no
 pueden ser MIT): si los compartes o adaptas, da crédito a **NIDO** (como
 compilador) y a **Wikipedia**, enlaza la licencia, indica qué cambiaste y
 mantén CC BY-SA 4.0. El aviso va también dentro de cada paquete (tabla
-`meta`), en `assets/packs/ATTRIBUTION.txt` y en los archivos
+`meta`), junto a los textos integrados (`assets/essentials/ATTRIBUTION.txt`),
+en `assets/packs/ATTRIBUTION.txt` y en los archivos
 `LICENSE-ATTRIBUTION.txt` / `ATTRIBUTION.txt` de los releases. NIDO no está
 afiliado a la Fundación Wikimedia ni cuenta con su respaldo.
 
 
-**Paquetes de guías propios de NIDO (CC BY 4.0).** Desde la 0.1.95 el APK
-lleva también dos paquetes de conocimiento escritos por NIDO: NIDO
-Essentials (primeros auxilios, salud, desastres, supervivencia) y NIDO Local
-(números de emergencia y alertas por país, cada dato con su fuente oficial y
-su fecha), en `assets/bundled-packs/`. Tienen licencia CC BY 4.0: si los
+**Paquetes de guías propios de NIDO (CC BY 4.0).** El APK lleva también los
+nueve paquetes de conocimiento escritos por NIDO: Esencial (primeros auxilios,
+salud, desastres, supervivencia), Local (números de emergencia y alertas por
+país, cada dato con su fuente oficial y su fecha), Niños y Bebés, Crisis, Sin
+Servicios, Hogar Seguro, Desastres, Campo y Animales, y Viaje, en
+`assets/bundled-packs/` (los dos primeros desde la 0.1.95). Tienen licencia CC BY 4.0: si los
 compartes o adaptas, cita a **NIDO**. Son los mismos archivos publicados en
-los releases `knowledge-packs-v18` y `knowledge-packs-v9`, y la app
+los releases `knowledge-packs`, y la app
 comprueba cada uno contra el catálogo firmado antes de usarlo.
 **Datos de mapa de OpenStreetMap (ODbL 1.0).** Los mapas sin red (Mapa y
 brújula) se dibujan con datos de OpenStreetMap: © colaboradores de
@@ -82,6 +92,11 @@ en el release y en pantalla: la app enseña siempre «© colaboradores de
 OpenStreetMap» sobre el mapa y abre los créditos completos al tocarlo. NIDO
 no está afiliado a la OpenStreetMap Foundation ni cuenta con su respaldo. Ver
 [`docs/es/MAPS.md`](docs/es/MAPS.md).
+
+**Frases de prueba del dictado (CC BY 4.0).** `eval/dictation/results.json` cita
+120 frases de FLEURS (Google, https://huggingface.co/datasets/google/fleurs,
+CC BY 4.0) junto a lo que el dictado escribió con cada una. Están solo en el
+repositorio, no en la app, y no se incluye ninguna grabación.
 
 **Software de terceros.** Los paquetes npm que se compilan dentro de la app y
 los textos de sus licencias están en

@@ -16,7 +16,7 @@ import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType, se
 import { displayLang, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { NidoMascot } from "./components/calm/NidoMascot";
-import { MODEL_CATALOG, CatalogModel, AssetKind, CORPUS_CATALOG, htpAcceleratesQuant, isListedModel } from "../models/manifest";
+import { MODEL_CATALOG, CatalogModel, AssetKind, OFFERED_CORPUS, htpAcceleratesQuant, isListedModel } from "../models/manifest";
 import type { ModelBenchReport } from "../inference/modelBench";
 import { defaultLlmForDevice } from "../models/defaultModel";
 import { llamaEngine, BenchUnavailableError } from "../inference/LlamaEngine";
@@ -774,7 +774,7 @@ export function ModelSetupScreen(props: Props) {
       <View style={styles.container}>
         <ScrollView contentContainerStyle={styles.accordionScroll}>
           <CorpusSettingsTab
-            corpusItems={CORPUS_CATALOG}
+            corpusItems={OFFERED_CORPUS}
             getRow={getRow}
             download={download}
             remove={remove}
@@ -1003,7 +1003,7 @@ export function ModelSetupScreen(props: Props) {
         {match(t("modelSetupScreen.sections.knowledgeBase"), t("corpusSettingsTab.downloadablePacks"), t("multilingual.title"), t("corpusSettingsTab.yourDocuments")) && (
           <AccordionSection key={`5-${searchKey}`} defaultOpen={searching} icon="knowledge" title={t("modelSetupScreen.sections.knowledgeBase")}>
             <CorpusSettingsTab
-              corpusItems={CORPUS_CATALOG}
+              corpusItems={OFFERED_CORPUS}
               getRow={getRow}
               download={download}
               remove={remove}
@@ -1050,7 +1050,7 @@ export function ModelSetupScreen(props: Props) {
             {(() => {
               // 0.1.125: Whisper (dictado sin internet) vive en Voz, con la
               // misma tarjeta y las mismas acciones que el resto del catálogo.
-              const whisper = MODEL_CATALOG.find((m) => m.kind === "speech");
+              const whisper = MODEL_CATALOG.filter((m) => m.kind === "speech");
               // Voz Kokoro: el modelo y las tres voces, con las mismas
               // tarjetas. La lectura la usa cuando están el modelo y la voz
               // del idioma de la app.
@@ -1090,21 +1090,24 @@ export function ModelSetupScreen(props: Props) {
                       </>
                     ) : undefined
                   }
-                  whisperPresent={whisper ? (getRow(whisper)?.present ?? false) : false}
+                  whisperPresent={whisper.some((m) => getRow(m)?.present)}
                   whisperCard={
-                    whisper ? (
-                      <CatalogItemCard
-                        item={whisper}
-                        row={getRow(whisper)}
-                        isActive={false}
-                        onDownload={download}
-                        onUse={useModel}
-                        onRemove={remove}
-                        onDiscardPartial={discardPartial}
-                        activating={false}
-                        busy={activatingId !== null}
-                      />
-                    ) : undefined
+                    <>
+                      {whisper.map((item) => (
+                        <CatalogItemCard
+                          key={item.id}
+                          item={item}
+                          row={getRow(item)}
+                          isActive={false}
+                          onDownload={download}
+                          onUse={useModel}
+                          onRemove={remove}
+                          onDiscardPartial={discardPartial}
+                          activating={false}
+                          busy={activatingId !== null}
+                        />
+                      ))}
+                    </>
                   }
                 />
               );

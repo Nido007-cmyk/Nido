@@ -36,13 +36,9 @@ export const OUT_STATUS_ICON: Record<OutStatus, IconName> = {
 
 export type Tab = "chats" | "contactos" | "enlace" | "negociaciones" | "packs";
 
-/** MA13 (auditoría 2026-12-15): la hora en el formato del idioma (2:05 PM en inglés). */
+/** MA13 (auditoría 2026-12-15): la hora como la escribe el teléfono (2:05 PM, 14:05). */
 export function fmtTime(ts: number, lang: DisplayLang = "es"): string {
-  const d = new Date(ts);
-  if (lang === "en") return formatClock(d, "en");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
+  return formatClock(new Date(ts), lang);
 }
 
 /**

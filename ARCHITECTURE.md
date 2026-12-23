@@ -88,13 +88,15 @@ build it, read `AGENTS.md`.
 
 ## Knowledge
 
-- A starter corpus of 858 topics ships inside the app
-  (`assets/corpus/corpus.json`) and is indexed on first launch, so
+- An encyclopedia ships inside the app (`assets/essentials/`): 3,806 topics
+  in Spanish, 3,855 in English and 3,717 in Portuguese, with their search
+  vectors. The app's language goes in on first launch and the others the
+  first time someone asks in them, so
   the app answers knowledge questions offline from the first minute.
 - **Knowledge packs** are SQLite files holding texts, an FTS5 index
-  and embeddings. The setup offers four tiers (minimum, standard,
-  full, encyclopedia). Two packs, NIDO Essentials and NIDO Local,
-  travel inside the APK and are installed on first launch; the rest
+  and embeddings. The setup offers two choices: what NIDO already
+  has, or that plus the larger Wikipedia. The nine guide packs written by
+  NIDO travel inside the APK and are installed on first launch; the rest
   download on demand. Every pack is verified by SHA-256 against a
   signed catalog before it is accepted (`src/models/manifest.ts`,
   `src/models/manifestSignature.ts`).

@@ -220,6 +220,7 @@ jest.mock("./src/models/ModelManager", () => ({
     requiredModelsPresent = async () => (mockState.verifiedReady ? mockState.verifiedReady : mockState.modelsReady);
     requiredModelsPresentBySize = async () => mockState.modelsReady;
     installBundled = (...args: unknown[]) => mockInstallBundled(...args);
+    statusOf = async () => ({ present: false });
   },
 }));
 jest.mock("./src/models/manifestTrust", () => ({
@@ -350,6 +351,7 @@ async function renderApp(lang: "en" | "es" | "pt" = "en") {
 }
 
 async function renderAppToWizard(lang: "en" | "es" | "pt" = "en") {
+  require("./src/services/packsInUse").__forgetPlacedForTests();
   await renderApp(lang);
   // El arranque termina en el gate (desbloqueo mockeado: pasa) y sin
   // modelo el destino es el wizard de instalación requerida.
@@ -695,11 +697,11 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
     appStateSpy.mockRestore();
   });
 
-  it("el arranque instala desde el APK los dos packs de primer arranque, de la carpeta packs/", async () => {
+  it("el arranque instala desde el APK los nueve packs de primer arranque, de la carpeta packs/", async () => {
     await renderAppToWizard();
     const ids = mockInstallBundled.mock.calls.map((c) => (c[0] as { id: string }).id);
     // Instalación nueva en inglés: la variante bge, la misma que elegirá el asistente.
-    expect(ids).toEqual(["nido-esencial", "nido-local"]);
+    expect(ids).toEqual(["nido-esencial", "nido-local", "nido-ninos", "nido-crisis", "nido-sin-servicios", "nido-hogar", "nido-desastres", "nido-campo", "nido-viaje"]);
     for (const c of mockInstallBundled.mock.calls) expect(c[1]).toBe("packs");
   });
 
@@ -719,7 +721,7 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
   it("instalación nueva en español: la variante multilingüe, no una copia que nadie pidió", async () => {
     await renderAppToWizard("es");
     const ids = mockInstallBundled.mock.calls.map((c) => (c[0] as { id: string }).id);
-    expect(ids).toEqual(["nido-esencial-e5", "nido-local-e5"]);
+    expect(ids).toEqual(["nido-esencial-e5", "nido-local-e5", "nido-ninos-e5", "nido-crisis-e5", "nido-sin-servicios-e5", "nido-hogar-e5", "nido-desastres-e5", "nido-campo-e5", "nido-viaje-e5"]);
   });
 
   it("la tecla Atrás de Android cierra Emergencia y vuelve al asistente, sin salir de la app", async () => {

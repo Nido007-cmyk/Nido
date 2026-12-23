@@ -36,7 +36,7 @@ beforeAll(() => {
   db = new DatabaseSync(":memory:");
   db.exec("CREATE VIRTUAL TABLE chunks_fts USING fts5(chunk_id UNINDEXED, title, body)");
   const insert = db.prepare("INSERT INTO chunks_fts (chunk_id, title, body) VALUES (?, ?, ?)");
-  const corpusDir = join(__dirname, "../../assets/corpus");
+  const corpusDir = join(__dirname, "../../eval/corpus");
   for (const file of ["corpus.json", "corpus-standard.json", "corpus-full.json"]) {
     const docs = JSON.parse(readFileSync(join(corpusDir, file), "utf8")) as Array<{ title: string; body: string }>;
     docs.forEach((d, i) => insert.run(`${file}:${i}`, d.title, d.body));

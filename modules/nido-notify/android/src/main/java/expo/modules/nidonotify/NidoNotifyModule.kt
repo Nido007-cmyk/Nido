@@ -80,6 +80,11 @@ class NidoNotifyModule : Module() {
       }
     }
 
+    // El idioma de la app, para los textos que pone el propio aviso.
+    AsyncFunction("setLanguageAsync") { lang: String ->
+      NotifyEngine.setLanguage(context, lang)
+    }
+
     AsyncFunction("setNotificationChannelAsync") { id: String, options: Map<String, Any?> ->
       NotifyEngine.setChannel(
         context,

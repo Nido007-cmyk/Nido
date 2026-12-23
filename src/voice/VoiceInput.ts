@@ -6,6 +6,7 @@
 
 import { requireOptionalNativeModule, EventSubscription } from "expo-modules-core";
 import { getVoiceOnDeviceOnly } from "../models/settings";
+import type { CatalogModel } from "../models/manifest";
 import { ensureMicPermission } from "./micPermission";
 import { chooseSpeechLanguage, LANGUAGE_NOT_INSTALLED, type SpeechLanguage } from "./speechLanguage";
 import { parseEngineState, voiceAvailability, type VoiceAvailability, type VoiceEngineState } from "./voicePolicy";
@@ -43,7 +44,8 @@ interface VoiceInputNativeModule {
    * frase (onRecordSilence) o si nadie habla (onRecordNoSpeech).
    */
   startRecordingHandsFree?(path: string, maxMs: number, silenceMs: number, noSpeechMs: number): Promise<void>;
-  stopRecording?(): Promise<{ path: string; durationMs: number } | null>;
+  /** `peak`: la muestra más fuerte, de 0 a 32768. */
+  stopRecording?(): Promise<{ path: string; durationMs: number; peak?: number } | null>;
   addListener(eventName: string, listener: (event: any) => void): EventSubscription;
 }
 
@@ -70,16 +72,23 @@ export async function voiceEngineState(): Promise<VoiceEngineState> {
  * lo comprueba de verdad antes de abrirlo, en transcribeWithWhisper.)
  */
 export async function whisperModelPresent(): Promise<boolean> {
-  if (!VoiceInputNative?.startRecording) return false;
+  return (await installedWhisper()).length > 0;
+}
+
+/** Los modelos de dictado descargados, el más preciso primero. */
+export async function installedWhisper(): Promise<CatalogModel[]> {
+  if (!VoiceInputNative?.startRecording) return [];
   try {
-    const { whisperAsset } = await import("./whisperDictation");
-    const asset = whisperAsset();
-    if (!asset) return false;
+    const { whisperAssets } = await import("./whisperDictation");
     const FileSystem = await import("expo-file-system/legacy");
-    const info = await FileSystem.getInfoAsync(`${FileSystem.documentDirectory}${asset.filename}`);
-    return info.exists && (info as { size?: number }).size === asset.sizeBytes;
+    const out: CatalogModel[] = [];
+    for (const asset of whisperAssets()) {
+      const info = await FileSystem.getInfoAsync(`${FileSystem.documentDirectory}${asset.filename}`);
+      if (info.exists && (info as { size?: number }).size === asset.sizeBytes) out.push(asset);
+    }
+    return out;
   } catch {
-    return false;
+    return [];
   }
 }
 
@@ -151,6 +160,10 @@ const ANDROID_NO_SPEECH_CODES = new Set(["6", "7"]);
  * Modo conversación: `cancel` la para sin transcribir y borra el audio.
  */
 let whisperSession: { stop: () => void; cancel: () => void } | null = null;
+/** Por debajo de −60 dBFS no hay ni ruido de cuarto: el micrófono está mudo. */
+const SILENT_PEAK = 33;
+/** La transcripción en curso, para poder cortarla (cancelListening). */
+let transcription: AbortController | null = null;
 
 /**
  * 0.1.128 (auditoría profunda H-7): hay como mucho UNA sesión de dictado a
@@ -217,15 +230,15 @@ async function startListeningSession(onEvent: ((event: VoiceEvent) => void) | un
   // E-2: barre los WAV que quedaron de una sesión cortada (proceso muerto
   // grabando): el audio no sobrevive a la sesión que lo grabó.
   await sweepDictationWavs();
-  if (await whisperModelPresent()) {
-    const { whisperAsset, whisperFitsNow, whisperSuspended } = await import("./whisperDictation");
+  const installed = await installedWhisper();
+  if (installed.length > 0) {
+    const { whisperToUse, whisperSuspended } = await import("./whisperDictation");
     const { readRamSnapshot } = await import("../inference/ramBudget");
     const { getWhisperFailures } = await import("../models/settings");
     const { APP_VERSION } = await import("../security/backup");
-    const asset = whisperAsset();
     const suspended = whisperSuspended(await getWhisperFailures().catch(() => null), APP_VERSION);
     if (cancelPending) return null;
-    if (asset && !suspended && whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) {
+    if (!suspended && whisperToUse(installed, readRamSnapshot())) {
       return listenWithWhisper(onEvent, opts);
     }
   }
@@ -361,7 +374,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       if (stopping || finished) return;
       stopping = true;
       if (whisperSession === mine) whisperSession = null;
-      let rec: { path: string; durationMs: number } | null;
+      let rec: { path: string; durationMs: number; peak?: number } | null;
       try {
         rec = await native.stopRecording!();
       } catch (e) {
@@ -382,15 +395,23 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         await deleteWav();
         return done(null);
       }
+      // Micrófono mudo (apagado en Android, o en una llamada): no hay nada que
+      // transcribir, y con silencio Whisper tarda más que con una frase.
+      if (rec.peak !== undefined && rec.peak < SILENT_PEAK) {
+        await deleteWav();
+        onEvent?.({ type: "result", text: "" });
+        return done(null);
+      }
       // H-1 (auditoría profunda): la puerta de memoria se cobró al empezar
       // a grabar, pero los ~388 MB se gastan AHORA, hasta 30 s después
       // (puede haber un turno generando o un modelo de fotos cargado): se
       // vuelve a cobrar con la memoria de este momento.
+      let asset: CatalogModel | null = null;
       try {
-        const { whisperAsset, whisperFitsNow } = await import("./whisperDictation");
+        const { whisperToUse } = await import("./whisperDictation");
         const { readRamSnapshot } = await import("../inference/ramBudget");
-        const asset = whisperAsset();
-        if (!asset || !whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) {
+        asset = whisperToUse(await installedWhisper(), readRamSnapshot());
+        if (!asset) {
           await deleteWav();
           return fallBackForMemory();
         }
@@ -403,19 +424,26 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         return done(null);
       }
       onEvent?.({ type: "transcribing" });
+      const abort = new AbortController();
+      transcription = abort;
       try {
         const { transcribeWithWhisper } = await import("./whisperDictation");
         const i18n = (await import("../i18n")).default as { language?: string };
         // La URI que creó esta sesión (file://…), no la ruta que devuelve el
         // nativo: con ella se transcribe y, sobre todo, se BORRA (deleteAsync
         // de expo solo acepta URIs file://).
-        const text = await transcribeWithWhisper(wavPath ?? rec.path, { uiLanguage: i18n.language });
+        const text = await transcribeWithWhisper(wavPath ?? rec.path, asset, { uiLanguage: i18n.language, signal: abort.signal });
+        // Cortada por la persona: ni acierto ni fallo.
+        if (abort.signal.aborted) return done(null);
         await noteWhisperSuccess();
         onEvent?.({ type: "result", text });
         done(text.length > 0 ? text : null);
       } catch (e) {
         await deleteWav();
+        if (abort.signal.aborted) return done(null);
         return fallBackToAndroid("transcribe", e);
+      } finally {
+        if (transcription === abort) transcription = null;
       }
     };
     void (async () => {
@@ -576,14 +604,19 @@ export async function stopListening(): Promise<void> {
 }
 
 /**
- * Modo conversación: corta la escucha en curso sin usar lo grabado. Con
- * Whisper para la grabación, borra el audio y no transcribe; con el
- * reconocedor de Android lo para (quien escucha descarta lo que llegue).
+ * Corta la escucha en curso sin usar lo grabado. Con Whisper para la
+ * grabación, borra el audio y no transcribe, o corta la transcripción si ya
+ * había empezado; con el reconocedor de Android lo para (quien escucha
+ * descarta lo que llegue).
  */
 export async function cancelListening(): Promise<void> {
   if (!VoiceInputNative) return;
   if (whisperSession) {
     whisperSession.cancel();
+    return;
+  }
+  if (transcription) {
+    transcription.abort();
     return;
   }
   // Aún arrancando: cada paso del arranque verá la marca.

@@ -15,7 +15,10 @@
  *   - NIDO Essentials: 174 guías de primeros auxilios, salud, desastres y
  *     supervivencia (58 en cada idioma);
  *   - NIDO Local: los números de emergencia comprobados de 69 países, con
- *     su fuente y su fecha.
+ *     su fuente y su fecha;
+ *   - y, desde la 0.1.157, las otras siete colecciones de guías (niños,
+ *     crisis, sin servicios, hogar, desastres, campo y viaje): pesan menos
+ *     de 2 MB entre todas, y quien las necesita puede no tener internet.
  *
  * Integridad: no hay camino de confianza nuevo. Cada archivo se copia con
  * ModelManager.installBundled, que comprueba tamaño y SHA-256 contra la
@@ -29,7 +32,17 @@
 import type { CatalogModel } from "./manifest";
 
 /** Packs base que viajan en el APK (sus dos variantes, en assets/bundled-packs/). */
-export const BUNDLED_PACK_BASE_IDS = ["nido-esencial", "nido-local"] as const;
+export const BUNDLED_PACK_BASE_IDS = [
+  "nido-esencial",
+  "nido-local",
+  "nido-ninos",
+  "nido-crisis",
+  "nido-sin-servicios",
+  "nido-hogar",
+  "nido-desastres",
+  "nido-campo",
+  "nido-viaje",
+] as const;
 
 /** Carpeta dentro de los assets del APK (la llena plugins/withBundledPacks.js). */
 export const BUNDLED_PACK_ASSET_DIR = "packs";

@@ -36,7 +36,7 @@ import {
   type OpenAppRejectReason,
 } from "./externalLink";
 import { CalcError, evaluateExpression, formatNumber, isApproximate } from "./calc";
-import { convertUnits, ConvertError, convertErrorMessage } from "./convert";
+import { conversionText, convertUnits, ConvertError, convertErrorMessage } from "./convert";
 import { loadSkill, listSkills } from "../skills/registry";
 import { analyzeTable } from "./analyze";
 import { NidoMessenger, PairingDisambiguationRequiredError } from "../../p2p/messenger";
@@ -262,7 +262,9 @@ const readNoteHandler: ToolHandler = async (args) => {
   if (!id) return L("Error: falta el id de la nota.", "Error: the note id is missing.", "Erro: falta o id da nota.");
   const note = await getNote(id);
   if (!note) return L(`No encontré ninguna nota con id ${id}.`, `I couldn't find any note with id ${id}.`, `Não encontrei nenhuma nota com id ${id}.`);
-  return `«${note.title}» (${fmtDateTime(note.created_at)}):\n${note.body || L("(sin contenido)", "(empty)", "(sem conteúdo)")}`;
+  // Una nota corta es solo su título: decir «(sin contenido)» debajo parecía un fallo.
+  if (!note.body) return `«${note.title}» (${fmtDateTime(note.created_at)})`;
+  return `«${note.title}» (${fmtDateTime(note.created_at)}):\n${note.body}`;
 };
 
 /**
@@ -959,11 +961,9 @@ const convertUnitsHandler: ToolHandler = async (args) => {
   if (!from || !to) return L("Error: indica la unidad de origen y la de destino.", "Error: give the source unit and the target unit.", "Erro: indica a unidade de origem e a de destino.");
   try {
     const r = convertUnits(value, from, to);
-    // 0.1.31 (auditoría del loop): «5 km = 3.1068559612 mi» → «3.1069 mi».
-    // Cuatro decimales bastan para una conversión cotidiana; cantidades muy
-    // pequeñas conservan 4 cifras significativas.
-    const shown = Math.abs(r.value) >= 0.01 || r.value === 0 ? Number(r.value.toFixed(4)) : Number(r.value.toPrecision(4));
-    return `${formatNumber(value)} ${r.from} = ${formatNumber(shown)} ${r.to}`;
+    // Dicho como lo diría una persona: «5 km son 3.11 millas», no
+    // «5 km = 3.1069 mi» ni «100 f = 37.7778 c» (2026-12-22).
+    return conversionText(value, r, uiLang());
   } catch (e) {
     // ROMPER F2-3: la redacción del error vive en convert.ts
     // (convertErrorMessage) y la comparte la vía determinista.
@@ -1031,7 +1031,12 @@ const createCalendarEventHandler: ToolHandler = async (args) => {
   }
   try {
     const cal = await pickWritableCalendar();
-    if (!cal) return L("No encontré ningún calendario donde escribir eventos.", "I didn't find any calendar I can write events to.", "Não encontrei nenhum calendário onde escrever eventos.");
+    if (!cal)
+      return L(
+        "No encontré ningún calendario en este teléfono donde guardar eventos. Abre tu app de calendario y añade una cuenta, o pídemelo como recordatorio: «recuérdame…» y la hora.",
+        "I didn't find any calendar on this phone where I can save events. Open your calendar app and add an account, or ask me for a reminder: “remind me to…” and the time.",
+        "Não encontrei nenhum calendário neste telefone onde guardar eventos. Abra seu app de calendário e adicione uma conta, ou peça um lembrete: «me lembre de…» e a hora.",
+      );
     await cal.createEvent({
       title,
       startDate: start,

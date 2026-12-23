@@ -203,7 +203,7 @@
 
 import { buildErrataRepair, crisisQuestionKind, emergencyQuestionKind, foldText, type FactLang } from "../rag/packFacts";
 import { parsePackChunkId } from "../rag/packSource";
-import type { RetrievedChunk } from "../rag/retrieve";
+import type { RetrievedChunk } from "../rag/retrieve.types";
 import { matchSafetyAnswer } from "../agent/loop/safetyAnswers";
 import { allFrom, type SentenceProvenance } from "../rag/provenance";
 import { splitSentences } from "../rag/grounding";
@@ -851,6 +851,11 @@ function healthTermHits(folded: string): number {
   }
   const all = [...hits];
   return all.filter((t) => !all.some((o) => o !== t && o.includes(t))).length;
+}
+
+/** ¿Nombra algo de salud, aunque no sea una consulta («reacción alérgica fuerte»)? */
+export function namesHealthTerm(text: string): boolean {
+  return healthTermHits(foldText(text ?? "")) > 0;
 }
 
 /**

@@ -78,11 +78,23 @@ ayudar a que siga.
   También es el camino de tu memoria entre el teléfono y NIDO PC: un
   respaldo completo solo se restaura en la plataforma que lo hizo.
 - **Actúa cuando se lo pides**: recordatorios (una vez, o cada día, semana,
-  mes o año), cuentas atrás, notas, eventos de calendario, conversión de
-  unidades, cálculos, abrir enlaces. Todo lo que tiene efecto fuera de la
-  app pide antes tu confirmación. El texto que pegas o compartes desde otra
-  app nunca se toma como una orden, y si un mensaje trae más de una petición,
-  NIDO muestra la orden como un botón y espera a que lo toques.
+  mes o año, con «posponer» y «hecho» en el aviso), cuentas atrás, notas,
+  listas, eventos de calendario y abrir enlaces. NIDO pide tu confirmación
+  antes de mandar, guardar o borrar algo fuera de la app. En cuanto se
+  lo pides también abre una aplicación instalada, la cámara, las alarmas del
+  reloj o una pantalla de Ajustes, pone una alarma en el reloj y maneja la
+  linterna, el volumen y la música; eso se puede apagar. Y te dice la batería,
+  el espacio libre y el modelo del teléfono, que no cambia nada y funciona
+  siempre (0.1.157). El texto que pegas o compartes desde otra app nunca se
+  toma como una orden, y si un mensaje trae más de una petición, NIDO muestra
+  la orden como un botón y espera a que lo toques.
+- **Contesta al momento lo de todos los días**, sin el modelo de lenguaje, en
+  español, inglés y portugués (0.1.157): la hora en otra ciudad, fechas y
+  festivos, el amanecer, el anochecer y la luna, cuentas y porcentajes,
+  unidades, capitales y países, frases de viaje en seis idiomas, y dónde
+  estás, qué tienes cerca y cómo llegar con un mapa descargado. Lo que
+  necesita internet, como el tiempo o las noticias, lo dice en vez de
+  inventarlo.
 - **Responde con tus documentos**: importa archivos `.txt`, `.md`, `.csv`,
   `.json` o `.pdf`, y también imágenes y PDF escaneados, cuyo texto NIDO
   lee en el propio teléfono en español, inglés o portugués, y NIDO los

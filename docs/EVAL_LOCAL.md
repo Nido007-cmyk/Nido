@@ -1,7 +1,7 @@
 # NIDO local retrieval eval (`npm run eval:local`)
 
 Runs the fixed evaluation set (`src/eval/evalSet.ts`) against the bundled
-300-article corpus (`assets/corpus/corpus.json`) **on this machine** — no
+300-article corpus (`eval/corpus/corpus.json`) **on this machine** — no
 device, no network, no native modules. It measures the **lexical retrieval
 channel only**.
 

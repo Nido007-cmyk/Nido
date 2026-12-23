@@ -13,6 +13,7 @@ The copyright notice and the MIT license text are preserved in `LICENSE`.
 - Local document importer (`src/services/documentImporter.ts`)
 - Base UI: chat, drawer, themes, components (`src/ui/`)
 - Native modules: `ram-monitor`, `download-wake-lock`
+- Typo-tolerant names (`src/agent/instant/spelling.ts`, from its `NothingRelevant.kt`, with Spanish and Portuguese sounds)
 
 ## What changed in NIDO (full privacy + agent)
 - New agent layer: `src/agent/` (encrypted persistent memory,
@@ -45,31 +46,37 @@ Licenses below were verified at the source on 2026-10-14 (see
 | Gemma 4 E2B (Google) | Apache-2.0 | GGUF by ggml-org, converted from Google's QAT checkpoint (license verified at the source on 2026-12-16) |
 | Kokoro-82M v1.0 (hexgrad), reading voice | Apache-2.0 | fp16 ONNX model from the kokoro-onnx project's release (its code is MIT); the es, en and pt voices from onnx-community/Kokoro-82M-v1.0-ONNX (licenses verified at the source on 2026-12-16) |
 | Phi-3.5-mini-instruct (Microsoft) | MIT | GGUF by bartowski |
+| Whisper base (OpenAI), dictation | MIT | GGML by ggerganov (whisper.cpp) |
 | bge-small-en-v1.5 (BAAI) | MIT | GGUF by CompendiumLabs |
 | multilingual-e5-small (intfloat; Wang et al., arXiv:2402.05672) | MIT, Copyright (c) Microsoft Corporation | the GGUF in the `knowledge-packs-v2` release is NIDO's conversion; the MIT notice travels in `LICENSE-ATTRIBUTION.txt` next to it |
 | LFM2.5-8B-A1B (Liquid AI) | LFM Open License v1.0 | not Apache/MIT: commercial use is licensed only to entities under USD 10M annual revenue (§5); redistributing it requires giving a copy of the license (§4). NIDO does not redistribute it: the app downloads it from Liquid AI's own repository |
 
-**Wikipedia text (CC BY-SA 4.0).** The app *does* ship Wikipedia text: **858
-article introductions** bundled in the APK (`assets/corpus/corpus.json`), plus
-the optional downloadable packs (`corpus-standard`, `corpus-full`,
-`wiki-vital5`, `wiki-vital5-e5`). Text by Wikipedia contributors,
+**Wikipedia text (CC BY-SA 4.0).** The app *does* ship Wikipedia text: the
+beginning of **3,806 articles in Spanish, 3,855 in English and 3,717 in
+Portuguese**, bundled in the APK (`assets/essentials/`, read on 2026-12-22),
+plus the optional downloadable packs (`wiki-vital5`, `wiki-vital5-e5`). NIDO
+kept only the introductions, removed pronunciations, notes and leftover
+formatting, joined lists into sentences and shortened some entries. Earlier
+versions could also download `corpus-standard` and `corpus-full`. Text by Wikipedia contributors,
 https://www.wikipedia.org, licensed under Creative Commons
 Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 Each entry keeps its source article URL. The packs compiled by NIDO are
 shared under the same CC BY-SA 4.0 terms (ShareAlike: they can't be MIT): if
 you share or adapt them, credit **NIDO** (as compiler) and **Wikipedia**,
 link the license, say what you changed and keep CC BY-SA 4.0. The notice is
-also inside each pack (`meta` table), in `assets/packs/ATTRIBUTION.txt` and
+also inside each pack (`meta` table), next to the built-in texts
+(`assets/essentials/ATTRIBUTION.txt`), in `assets/packs/ATTRIBUTION.txt` and
 in the `LICENSE-ATTRIBUTION.txt` / `ATTRIBUTION.txt` release assets. NIDO is
 not affiliated with or endorsed by the Wikimedia Foundation.
 
-**NIDO's own guide packs (CC BY 4.0).** Since 0.1.95 the APK also ships
-two knowledge packs written by NIDO: NIDO Essentials (first aid, health,
-disasters, survival) and NIDO Local (emergency numbers and alerts by
-country, each fact with its official source and date), in
-`assets/bundled-packs/`. They are licensed CC BY 4.0: credit **NIDO** if
+**NIDO's own guide packs (CC BY 4.0).** The APK also ships the nine
+knowledge packs written by NIDO: Essentials (first aid, health, disasters,
+survival), Local (emergency numbers and alerts by country, each fact with its
+official source and date), Children and Babies, Crisis, Without Utilities,
+Safe Home, Disasters, Field and Animals, and Road Travel, in
+`assets/bundled-packs/` (the first two since 0.1.95). They are licensed CC BY 4.0: credit **NIDO** if
 you share or adapt them. They are the same files published in the
-`knowledge-packs-v18` and `knowledge-packs-v9` releases, and the app
+`knowledge-packs` releases, and the app
 checks each one against the signed catalog before using it.
 
 **OpenStreetMap map data (ODbL 1.0).** The offline maps (Map and compass)
@@ -82,6 +89,11 @@ release asset next to it, and on screen: the app always shows
 "© OpenStreetMap contributors" on the map and opens the full credits when it
 is tapped. NIDO is not affiliated with or endorsed by the OpenStreetMap
 Foundation. See [`docs/MAPS.md`](docs/MAPS.md).
+
+**Dictation test sentences (CC BY 4.0).** `eval/dictation/results.json` quotes
+120 sentences of FLEURS (Google, https://huggingface.co/datasets/google/fleurs,
+CC BY 4.0) next to what the dictation wrote for each one. They are in the
+repository only, not in the app, and no recording is included.
 
 **Third-party software.** The npm packages compiled into the app and their
 license texts are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md),

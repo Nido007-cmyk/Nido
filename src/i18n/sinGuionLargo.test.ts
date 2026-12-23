@@ -69,10 +69,12 @@ describe("textos sin guion largo", () => {
  * - las carpetas de evaluación, datos de prueba y herramientas de prueba;
  * - DASH_DATA_FORMAT: código que LEE el separador de los títulos de los
  *   packs («Guía — Apartado», scripts/build-knowledge-pack.mjs). Al
- *   pintarlo, ui/sourceTitle.ts lo cambia por « · ».
+ *   pintarlo, ui/sourceTitle.ts lo cambia por « · ». define.ts lee las rayas
+ *   de las fechas de Wikipedia, y essentialIds.ts escribe el origen con el
+ *   mismo formato que los packs.
  */
 
-const DASH_DATA_FORMAT = new Set(["src/rag/packSource.ts", "src/rag/grounding.ts"]);
+const DASH_DATA_FORMAT = new Set(["src/rag/packSource.ts", "src/rag/grounding.ts", "src/rag/essentialIds.ts", "src/agent/instant/define.ts"]);
 
 function srcFiles(dir: string): string[] {
   const out: string[] = [];

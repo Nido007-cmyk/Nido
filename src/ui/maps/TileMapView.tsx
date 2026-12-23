@@ -28,6 +28,9 @@ import {
   type TileRange,
 } from "../../maps/tileMath";
 import { Pressable } from "../components/Pressable";
+import { M_PER_FOOT, M_PER_MILE } from "../../maps/distance";
+import { usesMiles } from "../../utils/phoneFormat";
+import { displayLang, type DisplayLang } from "../../utils/safeFormat";
 import { useTheme } from "../theme";
 import { scaledFont } from "../theme/scaledFont";
 import { GOAL_RED, MapPin, pinWidth } from "./MapPin";
@@ -125,8 +128,17 @@ interface ViewState {
   zoom: number;
 }
 
-function formatScale(meters: number): string {
-  return meters >= 1000 ? `${meters / 1000} km` : `${meters} m`;
+/** La escala, en la unidad del teléfono: metros y kilómetros, o pies y millas. */
+function mapScale(mpp: number, maxPx: number, lang: DisplayLang): { px: number; label: string } {
+  if (!usesMiles()) {
+    const s = niceScale(mpp, maxPx);
+    return { px: s.px, label: s.meters >= 1000 ? `${s.meters / 1000} km` : `${s.meters} m` };
+  }
+  const miles = mpp * maxPx >= M_PER_MILE;
+  const unit = miles ? M_PER_MILE : M_PER_FOOT;
+  const s = niceScale(mpp, maxPx, unit);
+  const n = Math.round(s.meters / unit);
+  return { px: s.px, label: `${n} ${miles ? "mi" : lang === "es" ? "pies" : lang === "pt" ? "pés" : "ft"}` };
 }
 
 /**
@@ -388,7 +400,7 @@ function TileMapViewBase({
   longPressRef.current = onLongPress;
   const tapRef = useRef(onTap);
   tapRef.current = onTap;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { typography } = useTheme();
   const smallFont = { fontSize: scaledFont(typography, 12) };
   const meta = pack.meta;
@@ -706,7 +718,7 @@ function TileMapViewBase({
   const reachX = ANCHOR_STEP + Math.ceil(stage.width * Math.SQRT2);
   const reachY = ANCHOR_STEP + Math.ceil(stage.height * Math.SQRT2);
   const mpp = metersPerPixel(following ? fix.latitude : view.lat, view.zoom, DISPLAY_TILE);
-  const scale = niceScale(mpp, 96);
+  const scale = mapScale(mpp, 96, displayLang(i18n.language));
 
   let dot: React.ReactNode = null;
   if (fix && size.width > 0) {
@@ -815,7 +827,7 @@ function TileMapViewBase({
       {scale.px > 0 ? (
         <View pointerEvents="none" style={styles.scale}>
           <View style={[styles.scaleBar, { width: scale.px }]} />
-          <Text style={[styles.scaleText, smallFont]}>{formatScale(scale.meters)}</Text>
+          <Text style={[styles.scaleText, smallFont]}>{scale.label}</Text>
         </View>
       ) : null}
       {/* ODbL: la atribución se ve siempre que se ve el mapa. */}

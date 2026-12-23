@@ -100,14 +100,15 @@ saber qué hace, lee `README.es.md`; para compilarla, `AGENTS.es.md`.
 
 ## Conocimiento
 
-- Dentro de la app viaja un corpus inicial de 858 temas
-  (`assets/corpus/corpus.json`) que se indexa en el primer
-  arranque, así que la app responde preguntas de conocimiento sin
+- Dentro de la app viaja una enciclopedia (`assets/essentials/`): 3.806
+  temas en español, 3.855 en inglés y 3.717 en portugués, con sus vectores
+  de búsqueda. El idioma de la app entra en el primer arranque y los demás
+  la primera vez que se pregunta en ellos, así que la app responde preguntas de conocimiento sin
   conexión desde el primer minuto.
 - **Los paquetes de conocimiento** son ficheros SQLite con los
   textos, un índice FTS5 y los embeddings. La configuración ofrece
-  cuatro niveles (mínimo, estándar, completo, enciclopedia). Dos
-  paquetes, NIDO Esencial y NIDO Local, viajan dentro del APK y se
+  dos opciones: lo que NIDO ya trae, o eso más la Wikipedia ampliada. Los
+  nueve paquetes de guías escritos por NIDO viajan dentro del APK y se
   instalan en el primer arranque; el resto se descarga cuando se
   pide. Cada paquete se verifica por SHA-256 contra un catálogo
   firmado antes de aceptarse (`src/models/manifest.ts`,

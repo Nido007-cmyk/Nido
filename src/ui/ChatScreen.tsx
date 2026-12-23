@@ -129,6 +129,7 @@ import type { Message } from "./chat/chatScreenModel";
 import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { renderChatHome } from "./chat/ChatHome";
 import { ChatComposer } from "./chat/ChatComposer";
+import type { DictationPhase } from "./VoiceInputButton";
 import { useEmergencyAsk } from "./chat/useEmergencyAsk";
 import { useHandsFree } from "./chat/useHandsFree";
 import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
@@ -200,6 +201,7 @@ export function ChatScreen({
   /** El mapa abierto, y el punto que hay que enseñar si vino en un mensaje. */
   const [openMap, setOpenMap] = useState<{ at: Place | null } | null>(null);
   const showMap = openMap !== null;
+  const showMapAt = useStable((at: Place | null) => setOpenMap({ at }));
   const [showMemoryManager, setShowMemoryManager] = useState(false);
   const [showExecutionTelemetry, setShowExecutionTelemetry] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -492,10 +494,12 @@ export function ChatScreen({
   // tanto el envío y la foto se cierran: la transcripción de Whisper gasta
   // ~388 MB y no puede coincidir con la carga de un modelo ni con un turno.
   const [dictating, setDictatingState] = useState(false);
+  const [dictationPhase, setDictationPhase] = useState<DictationPhase>(null);
   const dictatingRef = useRef(false);
-  const setDictating = useCallback((busy: boolean) => {
+  const setDictating = useCallback((busy: boolean, phase: DictationPhase = null) => {
     dictatingRef.current = busy;
     setDictatingState(busy);
+    setDictationPhase(phase);
   }, []);
   // 0.1.126: quitar la foto elegida también borra su copia de la caché.
   const dropPhoto = useCallback(() => {
@@ -1347,7 +1351,7 @@ export function ChatScreen({
   );
 
   const send = useCallback(async (override?: { text: string; draft: string; segments?: Segment[] }) => {
-    return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, cancelBackgroundTask, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, backgroundTaskRef, activeSessionIdRef });
+    return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, cancelBackgroundTask, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, backgroundTaskRef, activeSessionIdRef, openMap: showMapAt });
   }, [input, generating, ready, activeSessionId, cancelBackgroundTask, refreshSessions, updateInput, t, i18n, ensureChatModel]);
 
   // send() itself isn't awaited by its callers (onPress/onSubmitEditing) —
@@ -1822,9 +1826,9 @@ export function ChatScreen({
 
   // Contextos de las piezas de render partidas (ui/chat/*): los mismos
   // valores que antes leían en línea, en el mismo render.
-  const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, handsFreeActive: handsFree.state !== "idle", copyMessage, copiedMessageId };
+  const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, handsFreeActive: handsFree.state !== "idle", copyMessage, copiedMessageId, showMapAt };
   const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide };
-  const composerCtx = { ...composerActions, styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, ready, generating, recordChipDrop, setStaged, personalityId, deepResearchEnabled, dictating, voiceInputEnabled, voiceAvailable, setDictating, inputValueRef, updateInput, inputRef, input, stopping, i18n, handsFreeState: handsFree.state };
+  const composerCtx = { ...composerActions, styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, ready, generating, recordChipDrop, setStaged, personalityId, deepResearchEnabled, dictating, dictationPhase, voiceInputEnabled, voiceAvailable, setDictating, inputValueRef, updateInput, inputRef, input, stopping, i18n, handsFreeState: handsFree.state };
 
   return (
     <LinearGradient

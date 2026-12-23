@@ -29,6 +29,7 @@ vi.mock("../inference/LlamaEngine", () => ({
   },
 }));
 
+vi.mock("../rag/essentialsLookup", () => ({ noSourcesNote: async () => true }));
 vi.mock("../rag/retrieve", () => ({
   retrieve: (query: string) => retrieveMock(query),
 }));

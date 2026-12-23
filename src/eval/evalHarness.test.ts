@@ -33,6 +33,7 @@ vi.mock("../inference/LlamaEngine", () => ({
   },
 }));
 vi.mock("../rag/retrieve", () => ({ retrieve: (q: string) => retrieveMock(q) }));
+vi.mock("../rag/essentialsLookup", () => ({ noSourcesNote: async () => true }));
 vi.mock("../models/ModelManager", () => ({
   ModelManager: class {
     async statusOf(asset: any) {
@@ -113,7 +114,7 @@ describe("eval set", () => {
   });
 
   it("only expects corpus articles that actually exist in the bundled corpus", () => {
-    const dir = join(__dirname, "../../assets/corpus");
+    const dir = join(__dirname, "../../eval/corpus");
     const titles = new Set(
       ["corpus.json", "corpus-standard.json", "corpus-full.json"].flatMap((f) =>
         (JSON.parse(readFileSync(join(dir, f), "utf8")) as Array<{ title: string }>).map((d) => d.title)

@@ -33,14 +33,16 @@ connection at all.
 
 ## Privacy
 
-- Location is used only while Map and compass is open and the app is in
-  the foreground. Leaving the screen, or sending the app to the
-  background, stops the GPS and the compass.
+- Location is used only while Map and compass is open, or when the person
+  asks for it in the chat ("where am I", "nearest hospital"), always with
+  the app in the foreground. Leaving the screen, or sending the app to the
+  background, stops the GPS and the compass. In the chat it is read once.
 - The position lives in memory. It is not sent anywhere, not saved, not
-  written to the conversation, memory or any log. Two things take it out
-  of there, and both are the person's own tap: copying the coordinates,
-  and **Send my location** to a contact, which sends it once, encrypted,
-  and keeps it in that conversation like any other message.
+  written to memory or any log. Three things take it out of there, all
+  asked for by the person: copying the coordinates, **Send my location** to
+  a contact, which sends it once, encrypted, and keeps it in that
+  conversation like any other message, and asking where they are in the
+  chat, whose answer stays in that chat, encrypted on the phone.
 - The permission is asked the first time the person taps "Allow
   location". Refusing it leaves the downloaded maps and the compass
   working. "Approximate" location is not enough for the GPS, and the
