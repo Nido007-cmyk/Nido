@@ -40,9 +40,9 @@ describe("R3 — native dialog-window FLAG_SECURE (build-time assertion)", () =>
     const src = readFileSync(KOTLIN_PATH, "utf8");
     const flagCall =
       "dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)";
-    const flagIdx = src.indexOf(flagCall);
-    const showIdx = src.indexOf("dialog.show()");
-    const createIdx = src.indexOf(".create()");
+    const flagIdx = at(src, flagCall);
+    const showIdx = at(src, "dialog.show()");
+    const createIdx = at(src, ".create()");
     expect(flagIdx).toBeGreaterThan(-1);
     // flag set after create() (window exists) and before show()
     expect(flagIdx).toBeGreaterThan(createIdx);
@@ -112,6 +112,7 @@ vi.mock("expo-modules-core", () => ({
 
 import { requireNativeModule } from "expo-modules-core";
 import { showSecureAlert } from "./index";
+import { at } from "../../src/testing/at";
 
 const mockedRequire = requireNativeModule as unknown as ReturnType<typeof vi.fn>;
 

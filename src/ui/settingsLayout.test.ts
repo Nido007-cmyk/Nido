@@ -13,6 +13,7 @@ import es from "../i18n/locales/es.json";
 import en from "../i18n/locales/en.json";
 import pt from "../i18n/locales/pt.json";
 import { readChatScreenSource } from "./chatScreenSource.testkit";
+import { at } from "../testing/at";
 
 const SETTINGS = readFileSync(new URL("./ModelSetupScreen.tsx", import.meta.url), "utf8");
 const ABOUT = readFileSync(new URL("./AboutScreen.tsx", import.meta.url), "utf8");
@@ -82,9 +83,9 @@ describe("Ajustes por grupos (0.1.55)", () => {
     expect(CHAT).toContain("onOpenTelemetry={() => setShowExecutionTelemetry(true)}");
     expect(CHAT).toContain("onOpenAbout={() => setShowAbout(true)}");
     // Las pantallas que se abren desde Ajustes van antes que Ajustes (vuelven a Ajustes al cerrar).
-    expect(CHAT.indexOf("if (showMemoryManager)")).toBeLessThan(CHAT.indexOf("  if (showSettings) {"));
-    expect(CHAT.indexOf("if (showAbout)")).toBeLessThan(CHAT.indexOf("  if (showSettings) {"));
-    expect(CHAT.indexOf("if (showExecutionTelemetry)")).toBeLessThan(CHAT.indexOf("  if (showSettings) {"));
+    expect(at(CHAT, "if (showMemoryManager)")).toBeLessThan(at(CHAT, "  if (showSettings) {"));
+    expect(at(CHAT, "if (showAbout)")).toBeLessThan(at(CHAT, "  if (showSettings) {"));
+    expect(at(CHAT, "if (showExecutionTelemetry)")).toBeLessThan(at(CHAT, "  if (showSettings) {"));
   });
 
   it("la Biblioteca muestra los paquetes con la misma lógica que Ajustes", () => {
@@ -106,8 +107,8 @@ describe("Ajustes por grupos (0.1.55)", () => {
 });
 
 describe("pulido 2026-12-08 (P3): el registro de red vive en Diagnóstico y avanzado", () => {
-  const heading = (g: string) => SETTINGS.indexOf(`{t("settingsGroups.${g}")}</Text>`);
-  const checkAt = SETTINGS.indexOf('match(t("settingsMore.checkSection")');
+  const heading = (g: string) => at(SETTINGS, `{t("settingsGroups.${g}")}</Text>`);
+  const checkAt = at(SETTINGS, 'match(t("settingsMore.checkSection")');
 
   it("la sección sigue existiendo una sola vez, con sus dos tarjetas", () => {
     expect(checkAt).toBeGreaterThan(-1);
@@ -142,7 +143,7 @@ describe("pulido 2026-12-08 (P3): el registro de red vive en Diagnóstico y avan
 
 describe("auditoría 0.1.55: orden de las respuestas fijas de seguridad", () => {
   it("monóxido primero; números: pack verificado antes que la tabla fija", () => {
-    const i = (s: string) => CHAT.indexOf(s);
+    const i = (s: string) => at(CHAT, s);
     // Auditoría 2026-12-15: «let», porque la cara de pánico sin país
     // se compone después con la región elegida.
     expect(i("let coHit")).toBeGreaterThan(-1);

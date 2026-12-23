@@ -7,6 +7,7 @@
 /** Auditoría profesional 2026-12-15 (MF1, MF8): la revisión de tareas del chat. */
 import { describe, expect, it, vi } from "vitest";
 import { runScheduledCheck, type ScheduledCheckDeps } from "./scheduledCheck";
+import { at } from "../../testing/at";
 
 function deps(over: Partial<ScheduledCheckDeps> = {}) {
   const log: string[] = [];
@@ -38,7 +39,7 @@ describe("runScheduledCheck", () => {
   it("MF1: carga el modelo cuando hay tareas vencidas y no estaba residente", async () => {
     const { d, log } = deps();
     expect(await runScheduledCheck(d)).toBe(true);
-    expect(log.indexOf("ensure")).toBeLessThan(log.indexOf("run"));
+    expect(at(log, "ensure")).toBeLessThan(at(log, "run"));
   });
 
   it("sin tareas vencidas no carga el modelo", async () => {

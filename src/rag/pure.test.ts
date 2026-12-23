@@ -20,6 +20,7 @@ import {
 import { assertPromptBudget, estimatePromptTokens } from "../agent/loop/agentLoop";
 import { classifyTask, isRetrievalIrrelevant } from "../routing/classify";
 import type { RetrievedChunk } from "./retrieve.types";
+import { at } from "../testing/at";
 
 describe("cosineSimilarity", () => {
   it("is 1 for identical vectors", () => {
@@ -284,7 +285,7 @@ describe("assembleChatMessages", () => {
     expect(last.role).toBe("user");
     expect(last.content).toContain("[1] Doc One");
     expect(last.content).toContain("Body one.");
-    expect(last.content.indexOf("Body one.")).toBeLessThan(last.content.indexOf("Question: What is X?"));
+    expect(at(last.content, "Body one.")).toBeLessThan(at(last.content, "Question: What is X?"));
   });
 
   it("never tells the model to fall back on general knowledge when there are sources (fotosíntesis evidence)", () => {
