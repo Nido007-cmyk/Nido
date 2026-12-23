@@ -566,7 +566,7 @@ function AppContent() {
       const { checkStaleRekeyStaging } = await import("./src/security/keyRotation");
       const FS = await import("expo-file-system/legacy");
       const stagingPath = `${FS.documentDirectory}rekey-staging.json`;
-      const SQLite = await import("expo-sqlite");
+      const { openSqlite } = await import("./src/utils/openSqlite");
       const { applyDatabaseKey } = await import("./src/privacy/keyManager");
       const result = await checkStaleRekeyStaging(
         stagingPath,
@@ -577,12 +577,7 @@ function AppContent() {
           await storeDatabaseKeyHex(dekHex);
         },
         async (path: string, dekHex: string) => {
-          const slash = path.lastIndexOf("/");
-          const db = await SQLite.openDatabaseAsync(
-            path.slice(slash + 1),
-            { useNewConnection: true },
-            path.slice(0, slash)
-          );
+          const db = await openSqlite(path);
           await applyDatabaseKey(db as any, dekHex, "rekey-recovery");
           return {
             exec: async (sql: string) => { await (db as any).execAsync(sql); },

@@ -48,6 +48,7 @@
  */
 
 import * as SQLite from "expo-sqlite";
+import { openSqlite } from "../utils/openSqlite";
 import * as FileSystem from "expo-file-system/legacy";
 import { applyDatabaseKey, getDatabaseKeyHex, registerKeyLossProbe } from "../privacy/keyManager";
 
@@ -604,12 +605,7 @@ function prodDriver(): SecureDbDriver {
       },
       holdForScrub: (path: string) => holdWithExpoFile(path),
       openDb: async (path: string): Promise<SecureDbHandle> => {
-        const slash = path.lastIndexOf("/");
-        const db = await SQLite.openDatabaseAsync(
-          path.slice(slash + 1),
-          { useNewConnection: true },
-          path.slice(0, slash),
-        );
+        const db = await openSqlite(path);
         // DIAGNOSTIC (2026-10-06): verificación explícita de que el objeto
         // devuelto expone las APIs que NIDO utiliza. El build d830374 falló
         // en openAndMigrate() con "undefined is not a function" porque el

@@ -9,7 +9,8 @@ import { placesFromRows, type Place } from "./places";
 import type { ScoredHit } from "./search";
 import { createJsRouter, openNativeRouter, type PackRouter } from "./packRouter";
 import { decodeGraph } from "./routing";
-import * as SQLite from "expo-sqlite";
+import type * as SQLite from "expo-sqlite";
+import { openSqlite } from "../utils/openSqlite";
 import type { CatalogModel } from "../models/manifest";
 import { assetPath, checkModelTrust } from "../models/modelTrust";
 import { bytesToBase64, isPng } from "./base64";
@@ -142,8 +143,7 @@ export async function openMapPack(asset: CatalogModel): Promise<OpenMapResult> {
   let db: SQLite.SQLiteDatabase | null = null;
   try {
     const path = assetPath(asset).replace(/^file:\/\//, "");
-    const slash = path.lastIndexOf("/");
-    db = await SQLite.openDatabaseAsync(path.slice(slash + 1), { useNewConnection: true }, path.slice(0, slash));
+    db = await openSqlite(path);
     const rows = await db.getAllAsync<{ name: string; value: string }>("SELECT name, value FROM metadata");
     const parsed = parseMapPackMeta(Object.fromEntries(rows.map((r) => [String(r.name), String(r.value)])));
     if (!parsed.ok) {

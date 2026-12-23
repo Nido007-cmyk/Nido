@@ -14,7 +14,9 @@
  * those are compared with the question's embedding. Scanning every embedding
  * of a large pack on each question would take seconds on the phone's JS engine.
  */
-import * as SQLite from "expo-sqlite";
+import type * as SQLite from "expo-sqlite";
+import { closeOrWarn } from "../utils/closeOrWarn";
+import { openSqlite } from "../utils/openSqlite";
 import * as FileSystem from "expo-file-system/legacy";
 import { CORPUS_CATALOG, MODEL_CATALOG, CatalogModel } from "../models/manifest";
 import { packFileState } from "../models/modelTrust";
@@ -293,7 +295,7 @@ export async function closePack(id: string): Promise<void> {
   const open = openPacks.get(id);
   openPacks.delete(id);
   factsCache.delete(id);
-  await open?.db.closeAsync().catch(() => {});
+  if (open) await closeOrWarn(open.db, `el paquete ${id}`);
 }
 
 export async function closeAllPacks(): Promise<void> {
@@ -327,9 +329,7 @@ async function openPack(pack: CatalogModel): Promise<OpenPack | null> {
   const state = await packFileState(pack).catch(() => "unusable" as const);
   if (state === "unusable") return null;
 
-  const path = uri.replace(/^file:\/\//, "");
-  const slash = path.lastIndexOf("/");
-  const db = await SQLite.openDatabaseAsync(path.slice(slash + 1), { useNewConnection: true }, path.slice(0, slash));
+  const db = await openSqlite(uri.replace(/^file:\/\//, ""));
   const meta = await db
     .getAllAsync<{ key: string; value: string }>("SELECT key, value FROM meta")
     .then((rows) => Object.fromEntries(rows.map((r) => [r.key, r.value])))

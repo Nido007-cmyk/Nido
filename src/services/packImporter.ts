@@ -50,7 +50,8 @@
  */
 import * as FileSystem from "expo-file-system/legacy";
 import { promoteVerified } from "../models/promoteVerified";
-import * as SQLite from "expo-sqlite";
+import type * as SQLite from "expo-sqlite";
+import { openSqlite } from "../utils/openSqlite";
 import { pickFiles } from "../utils/systemDialogs";
 import {
   PACK_IMPORT_MAX_BYTES,
@@ -234,11 +235,10 @@ export async function listImportedPacks(): Promise<ImportedPackItem[]> {
 /** Reads a picked file's meta table with the same path handling packs.ts uses. */
 async function readPackMeta(uri: string): Promise<Record<string, string> | null> {
   const path = uri.replace(/^file:\/\//, "");
-  const slash = path.lastIndexOf("/");
-  if (slash < 0) return null;
+  if (!path.includes("/")) return null;
   let db: SQLite.SQLiteDatabase | null = null;
   try {
-    db = await SQLite.openDatabaseAsync(path.slice(slash + 1), { useNewConnection: true }, path.slice(0, slash));
+    db = await openSqlite(path);
     const rows = await db.getAllAsync<{ key: string; value: string }>("SELECT key, value FROM meta");
     return Object.fromEntries(rows.map((r) => [r.key, r.value]));
   } catch {
@@ -257,11 +257,10 @@ async function readPackMeta(uri: string): Promise<Record<string, string> | null>
  */
 async function readPackSchema(uri: string): Promise<PackSchemaDescriptor | null> {
   const path = uri.replace(/^file:\/\//, "");
-  const slash = path.lastIndexOf("/");
-  if (slash < 0) return null;
+  if (!path.includes("/")) return null;
   let db: SQLite.SQLiteDatabase | null = null;
   try {
-    db = await SQLite.openDatabaseAsync(path.slice(slash + 1), { useNewConnection: true }, path.slice(0, slash));
+    db = await openSqlite(path);
     const database = db;
     const tables: Record<string, string[]> = {};
     for (const table of ["meta", "chunks", "guides", "regions", "facts"]) {

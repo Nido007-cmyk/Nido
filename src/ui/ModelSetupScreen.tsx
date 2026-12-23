@@ -80,6 +80,20 @@ import { scaledFont } from "./theme/scaledFont";
 import { pickFiles } from "../utils/systemDialogs";
 
 const modelManager = new ModelManager();
+
+type BackupAction = "create" | "share" | "save" | "restore";
+/** Los botones de «Respaldo y recuperación», en su orden. */
+const BACKUP_ACTIONS: { id: BackupAction; label: string }[] = [
+  { id: "create", label: "backup.createButton" },
+  { id: "share", label: "backup.shareButton" },
+  { id: "save", label: "backup.saveToDownloads" },
+  { id: "restore", label: "backup.restoreButton" },
+];
+const BACKUP_FAILED = {
+  create: "backup.createFailed",
+  save: "backup.saveFailed",
+  restore: "backup.restoreFailed",
+} as const;
 const LLM_EMBEDDING_KINDS: AssetKind[] = ["llm", "embedding"];
 
 // VEL-5 (0.1.110, acto 3): las dos mitades de la letra honesta de la
@@ -196,6 +210,7 @@ export function ModelSetupScreen(props: Props) {
   const [restoreKeyVisible, setRestoreKeyVisible] = useState(false);
   const [restoreKeyText, setRestoreKeyText] = useState("");
   const [restoreKeyBusy, setRestoreKeyBusy] = useState(false);
+  const [backupBusy, setBackupBusy] = useState<BackupAction | null>(null);
   // 0.1.32: la capa de «restaurar con clave» ya no es un <Modal>: Atrás la
   // cierra (antes lo hacía onRequestClose del Modal).
   useEffect(() => {
@@ -208,9 +223,117 @@ export function ModelSetupScreen(props: Props) {
     return () => sub.remove();
   }, [restoreKeyVisible]);
 
+  /** El archivo elegido, o null: no se eligió ninguno, o el selector no se abrió (y se dice). */
+  const pickBackup = async (): Promise<string | null> => {
+    try {
+      const result = await pickFiles({ type: "*/*", copyToCacheDirectory: true });
+      return result.canceled ? null : result.assets[0].uri;
+    } catch {
+      Alert.alert(t("backup.errorTitle"), t("backup.pickerFailed"));
+      return null;
+    }
+  };
+
+  /** Restaurar reemplaza todo: se pregunta siempre, en las dos formas de hacerlo. */
+  const confirmRestore = (body: string) =>
+    new Promise<boolean>((resolve) =>
+      Alert.alert(
+        t("backup.restoreTitle"),
+        body,
+        [
+          { text: t("backup.cancel"), style: "cancel", onPress: () => resolve(false) },
+          { text: t("backup.restoreConfirmButton"), style: "destructive", onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      ),
+    );
+
+  const createBackupNow = async () => {
+    const { createBackupFile } = await import("./backupShare");
+    const { path, key, noLock } = await createBackupFile(t("backup.createButton"));
+    setLastBackupPath(path);
+    // m-65: sin bloqueo de pantalla el respaldo se crea igual, pero la clave
+    // no sale (key es null) y se dice qué hace falta para verla.
+    if (noLock || key === null) {
+      Alert.alert(t("backup.keyNeedsLockTitle"), t("backup.keyNeedsLockBody"), [{ text: t("backup.understood") }], { cancelable: false });
+    } else {
+      // La clave va en el modal copiable: el texto de una alerta no se copia.
+      setBackupKeyModal({ dek: key, dest: path });
+    }
+  };
+
+  const shareLatestBackup = async () => {
+    const { findLatestBackup, shareBackupFile } = await import("./backupShare");
+    const latest = await findLatestBackup();
+    if (!latest) {
+      Alert.alert(t("backup.noBackupsTitle"), t("backup.noBackupsBody"));
+      return;
+    }
+    await shareBackupFile(latest);
+  };
+
+  // El menú Compartir de Android no ofrece guardar en archivos: por eso está aparte.
+  const saveLatestBackup = async () => {
+    const { findLatestBackup, saveBackupToFolder } = await import("./backupShare");
+    const src = lastBackupPath ?? (await findLatestBackup());
+    if (!src) {
+      Alert.alert(t("backup.noBackupsTitle"), t("backup.noBackupsBody"));
+      return;
+    }
+    const copied = await saveBackupToFolder(src);
+    if (copied === null) Alert.alert(t("backup.cancelledTitle"), t("backup.noPermission"));
+    else Alert.alert(t("backup.savedTitle"), t("backup.savedBody", { files: copied.join("\n") }));
+  };
+
+  const restoreFromFile = async () => {
+    const uri = await pickBackup();
+    if (!uri) return;
+    try {
+      const { validateBackup, restoreBackup } = await import("../security/backup");
+      const v = await validateBackup(uri);
+      if (!v.valid) {
+        // Bloque 8 (0.1.112): el motivo, traducido; nunca el texto interno.
+        Alert.alert(t("backup.invalidTitle"), invalidBackupText(v.reasonCode, t));
+        return;
+      }
+      const { restoreConfirmText } = await import("../security/restoreNotice");
+      if (!(await confirmRestore(restoreConfirmText(t, v.info, i18n.language)))) return;
+      // RESTORE-BIOMETRIC: reemplaza todos los datos, así que pide desbloqueo.
+      const { unlockForSecret } = await import("../security/biometricGate");
+      await unlockForSecret(t("backup.restoreTitle"));
+      const { knowledgeIncluded } = await restoreBackup(uri);
+      Alert.alert(
+        t("backup.restoreDoneTitle"),
+        knowledgeIncluded ? t("backup.restoreDoneBody") : `${t("backup.restoreDoneBody")}\n\n${t("backup.restoreWithoutDocuments")}`,
+        [{ text: t("backup.ok") }],
+      );
+    } finally {
+      // MS3: la copia del selector se borra al terminar, por cualquier salida.
+      void discardPickedFiles([uri]);
+    }
+  };
+
+  const runBackupAction = async (id: BackupAction) => {
+    if (backupBusy) return;
+    setBackupBusy(id);
+    try {
+      await { create: createBackupNow, share: shareLatestBackup, save: saveLatestBackup, restore: restoreFromFile }[id]();
+    } catch (e) {
+      console.warn(`[backup] ${id}:`, e instanceof Error ? e.message : String(e));
+      const text =
+        id === "share"
+          ? t(e instanceof Error && e.message === "sharing-unavailable" ? "backup.sharingUnavailable" : "backup.shareFailed")
+          : backupErrorText(e, t, BACKUP_FAILED[id]);
+      Alert.alert(t("backup.errorTitle"), text);
+    } finally {
+      setBackupBusy(null);
+    }
+  };
+
   const handleRestoreWithKey = async () => {
     const { normalizeBackupKey, restoreBackupWithKey } = await import("../security/backup");
-    if (!normalizeBackupKey(restoreKeyText)) {
+    const key = normalizeBackupKey(restoreKeyText);
+    if (!key) {
       Alert.alert(t("backup.errorTitle"), t("backup.keyInvalid"));
       return;
     }
@@ -218,29 +341,25 @@ export function ModelSetupScreen(props: Props) {
     // Auditoría 2026-12-15 (MS3): la copia del selector se borra al terminar.
     let pickedUri: string | null = null;
     try {
-      const result = await pickFiles({ type: "*/*", copyToCacheDirectory: true });
-      if (result.canceled) return;
-      const uri = result.assets[0].uri;
+      const uri = await pickBackup();
+      if (!uri) return;
       pickedUri = uri;
       // Auditoría 2026-10-29: antes de reemplazar nada, decir de cuándo es el
       // respaldo y qué vuelve. Solo un respaldo portable trae su manifest
       // dentro; con un .db suelto el aviso va sin fecha.
-      const { validateBackup } = await import("../security/backup");
+      const { isPortableBundle, validateBackup } = await import("../security/backup");
       const { restoreConfirmText } = await import("../security/restoreNotice");
-      const { isPortableBundle } = await import("../security/backup");
-      const info = (await isPortableBundle(uri)) ? (await validateBackup(uri)).info : undefined;
-      const confirmed = await new Promise<boolean>((resolve) =>
+      const v = (await isPortableBundle(uri)) ? await validateBackup(uri, key) : null;
+      if (v && !v.valid) {
+        // Un archivo que no sirve, o una clave que no es la suya, se dice antes
+        // de preguntar si se reemplaza todo.
         Alert.alert(
-          t("backup.restoreTitle"),
-          restoreConfirmText(t, info, i18n.language),
-          [
-            { text: t("backup.cancel"), style: "cancel", onPress: () => resolve(false) },
-            { text: t("backup.restoreConfirmButton"), style: "destructive", onPress: () => resolve(true) },
-          ],
-          { cancelable: true, onDismiss: () => resolve(false) },
-        ),
-      );
-      if (!confirmed) return;
+          t("backup.invalidTitle"),
+          v.reasonCode === "otherInstall" ? t("backup.errors.wrongKey") : invalidBackupText(v.reasonCode, t),
+        );
+        return;
+      }
+      if (!(await confirmRestore(restoreConfirmText(t, v?.info, i18n.language)))) return;
       // 0.1.29 (B-2): misma política que el resto de puertas de respaldo:
       // sin PIN en el teléfono no hay nada que la puerta pueda proteger y
       // bloquear dejaba al usuario sin poder restaurar nunca.
@@ -255,6 +374,7 @@ export function ModelSetupScreen(props: Props) {
         [{ text: t("backup.ok") }],
       );
     } catch (e) {
+      console.warn("[backup] restaurar con clave:", e instanceof Error ? e.message : String(e));
       Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.restoreFailed"));
     } finally {
       setRestoreKeyBusy(false);
@@ -1127,163 +1247,30 @@ export function ModelSetupScreen(props: Props) {
                 <Text style={styles.recoveryDesc}>
                   {t("backup.sectionDesc")}
                 </Text>
-                <Pressable accessibilityLabel={t("backup.createButton")}
-                  style={styles.wizardBtn}
-                  onPress={async () => {
-                    try {
-                      // TESTFIX-2026-10-08 (Fix 6): lógica extraída a
-                      // backupShare.ts para sacar el archivo de la carpeta
-                      // privada del app.
-                      const { createBackupFile } = await import("./backupShare");
-                      const { path, key, noLock } = await createBackupFile(t("backup.createButton"));
-                      // 2026-10-12: la clave se muestra en el modal copiable
-                      // compartido (BackupKeyModal), igual que en la pantalla
-                      // de respaldo. Antes salía en una alerta del sistema
-                      // cuyo texto no se puede copiar: el usuario solo podía
-                      // anotarla o fotografiarla (evidencia física). Compartir
-                      // sigue disponible en su propio botón de esta tarjeta.
-                      setLastBackupPath(path);
-                      // T-03 de la 0.1.99 (m-65, decisión del dueño):
-                      // sin bloqueo del dispositivo, el respaldo se
-                      // creó igual pero la clave no sale (createBackupFile
-                      // ni la exporta: key es null). Se avisa de que
-                      // hace falta un bloqueo de pantalla para verla.
-                      if (noLock || key === null) {
-                        Alert.alert(
-                          t("backup.keyNeedsLockTitle"),
-                          t("backup.keyNeedsLockBody"),
-                          [{ text: t("backup.understood") }],
-                          { cancelable: false },
-                        );
-                      } else {
-                        setBackupKeyModal({ dek: key, dest: path });
-                      }
-                    } catch (e) {
-                      Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.createFailed"));
-                    }
-                  }}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.wizardBtnText}>{t("backup.createButton")}</Text>
-                </Pressable>
-                <Pressable accessibilityLabel={t("backup.shareButton")}
-                  style={[styles.wizardBtn, { marginTop: 8 }]}
-                  onPress={async () => {
-                    try {
-                      const { findLatestBackup, shareBackupFile } = await import("./backupShare");
-                      const latest = await findLatestBackup();
-                      if (!latest) {
-                        Alert.alert(t("backup.noBackupsTitle"), t("backup.noBackupsBody"));
-                        return;
-                      }
-                      await shareBackupFile(latest);
-                    } catch (e) {
-                      Alert.alert(t("backup.errorTitle"), e instanceof Error && e.message === "sharing-unavailable"
-                        ? t("backup.sharingUnavailable")
-                        : t("backup.shareFailed"));
-                    }
-                  }}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.wizardBtnText}>{t("backup.shareButton")}</Text>
-                </Pressable>
-                {/* 2026-10-12: guardar en una carpeta también desde
-                    Ajustes; el menú Compartir de Android no ofrece guardar en
-                    archivos. Misma rutina que la pantalla de respaldo. */}
-                <Pressable accessibilityLabel={t("backup.saveToDownloads")}
-                  style={[styles.wizardBtn, { marginTop: 8 }]}
-                  onPress={async () => {
-                    try {
-                      const { findLatestBackup, saveBackupToFolder } = await import("./backupShare");
-                      const src = lastBackupPath ?? (await findLatestBackup());
-                      if (!src) {
-                        Alert.alert(t("backup.noBackupsTitle"), t("backup.noBackupsBody"));
-                        return;
-                      }
-                      const copied = await saveBackupToFolder(src);
-                      if (copied === null) {
-                        Alert.alert(t("backup.cancelledTitle"), t("backup.noPermission"));
-                        return;
-                      }
-                      Alert.alert(t("backup.savedTitle"), t("backup.savedBody", { files: copied.join("\n") }));
-                    } catch (e) {
-                      Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.saveFailed"));
-                    }
-                  }}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.wizardBtnText}>{t("backup.saveToDownloads")}</Text>
-                </Pressable>
-                <Pressable accessibilityLabel={t("backup.restoreButton")}
-                  style={[styles.wizardBtn, { marginTop: 8 }]}
-                  onPress={async () => {
-                    try {
-                      const result = await pickFiles({
-                        type: "*/*",
-                        copyToCacheDirectory: true,
-                      });
-                      if (result.canceled) return;
-                      const uri = result.assets[0].uri;
-                      // Auditoría 2026-12-15 (MS3): la copia del selector se borra
-                      // en cuanto el flujo termina, por cualquier salida.
-                      const discard = () => void discardPickedFiles([uri]);
-                      const { validateBackup, restoreBackup } = await import("../security/backup");
-                      const v = await validateBackup(uri).catch((e: unknown) => {
-                        discard();
-                        throw e;
-                      });
-                      if (!v.valid) {
-                        discard();
-                        // Bloque 8 (0.1.112): el motivo, traducido; nunca el texto
-                        // interno en español.
-                        Alert.alert(t("backup.invalidTitle"), invalidBackupText(v.reasonCode, t));
-                        return;
-                      }
-                      const { restoreConfirmText } = await import("../security/restoreNotice");
-                      Alert.alert(
-                        t("backup.restoreTitle"),
-                        restoreConfirmText(t, v.info, i18n.language),
-                        [
-                          { text: t("backup.cancel"), style: "cancel", onPress: discard },
-                          {
-                            text: t("backup.restoreConfirmButton"),
-                            style: "destructive",
-                            onPress: async () => {
-                              try {
-                                // FIX 2026-10-09 (RESTORE-BIOMETRIC): restauración es
-                                // destructiva (reemplaza todos los datos) → requiere
-                                // autenticación biométrica.
-                                const { unlockForSecret } = await import("../security/biometricGate");
-                                await unlockForSecret(t("backup.restoreTitle"));
-                                const { knowledgeIncluded } = await restoreBackup(uri);
-                                Alert.alert(
-                                  t("backup.restoreDoneTitle"),
-                                  knowledgeIncluded
-                                    ? t("backup.restoreDoneBody")
-                                    : `${t("backup.restoreDoneBody")}\n\n${t("backup.restoreWithoutDocuments")}`,
-                                  [{ text: t("backup.ok") }]
-                                );
-                              } catch (e) {
-                                Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.restoreFailed"));
-                              } finally {
-                                discard();
-                              }
-                            },
-                          },
-                        ],
-                        { cancelable: true, onDismiss: discard }
-                      );
-                    } catch (e) {
-                      Alert.alert(t("backup.errorTitle"), backupErrorText(e, t, "backup.pickerFailed"));
-                    }
-                  }}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.wizardBtnText}>{t("backup.restoreButton")}</Text>
-                </Pressable>
+                {/* Mientras NIDO trabaja, el botón tocado gira y los demás esperan:
+                    comprobar un respaldo grande lleva unos segundos, y sin señal
+                    parecía que el toque no había hecho nada. */}
+                {BACKUP_ACTIONS.map(({ id, label }) => (
+                  <Pressable
+                    key={id}
+                    style={[styles.wizardBtn, styles.backupButton, backupBusy !== null && backupBusy !== id && styles.modalConfirmBtnDisabled]}
+                    onPress={() => void runBackupAction(id)}
+                    disabled={backupBusy !== null}
+                    accessibilityRole="button"
+                    accessibilityLabel={t(label)}
+                    accessibilityState={{ disabled: backupBusy !== null, busy: backupBusy === id }}
+                  >
+                    {backupBusy === id ? (
+                      <ActivityIndicator color={colors.text.primary} size="small" />
+                    ) : (
+                      <Text style={styles.wizardBtnText}>{t(label)}</Text>
+                    )}
+                  </Pressable>
+                ))}
                 <Pressable
-                  style={styles.wizardBtn}
+                  style={[styles.wizardBtn, styles.backupButton, backupBusy !== null && styles.modalConfirmBtnDisabled]}
                   onPress={() => setRestoreKeyVisible(true)}
+                  disabled={backupBusy !== null}
                   accessibilityRole="button"
                   accessibilityLabel={t("backup.restoreWithKeyButton")}
                 >
@@ -1440,24 +1427,30 @@ export function ModelSetupScreen(props: Props) {
             />
             <View style={styles.modalActions}>
               <Pressable
-                style={styles.modalCancelBtn}
+                style={[styles.modalCancelBtn, restoreKeyBusy && styles.modalConfirmBtnDisabled]}
                 onPress={() => {
                   setRestoreKeyVisible(false);
                   setRestoreKeyText("");
                 }}
+                disabled={restoreKeyBusy}
                 accessibilityRole="button"
                 accessibilityLabel={t("backup.cancel")}
               >
                 <Text style={styles.modalCancelText}>{t("backup.cancel")}</Text>
               </Pressable>
               <Pressable
-                style={[styles.restoreKeyConfirm, restoreKeyBusy && styles.modalConfirmBtnDisabled]}
-                onPress={handleRestoreWithKey}
+                style={styles.restoreKeyConfirm}
+                onPress={() => void handleRestoreWithKey()}
                 disabled={restoreKeyBusy}
                 accessibilityRole="button"
                 accessibilityLabel={t("backup.chooseFile")}
+                accessibilityState={{ disabled: restoreKeyBusy, busy: restoreKeyBusy }}
               >
-                <Text style={styles.modalConfirmText}>{t("backup.chooseFile")}</Text>
+                {restoreKeyBusy ? (
+                  <ActivityIndicator color={kc.buttonPrimaryText} size="small" />
+                ) : (
+                  <Text style={styles.modalConfirmText}>{t("backup.chooseFile")}</Text>
+                )}
               </Pressable>
             </View>
           </View>
@@ -1687,6 +1680,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   modalConfirmBtn: { ...ui.primaryButton, flex: 1, backgroundColor: k.buttonDangerBg, borderColor: k.danger },
   restoreKeyInput: { ...ui.input, width: "100%", minHeight: 88, fontFamily: "monospace", textAlignVertical: "top" },
   restoreKeyConfirm: { ...ui.primaryButton, flex: 1 },
+  backupButton: { marginTop: 8 },
   modalConfirmBtnDisabled: {
     opacity: 0.5,
   },
