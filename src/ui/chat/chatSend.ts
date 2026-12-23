@@ -710,12 +710,12 @@ export async function runChatSend(override: { text: string; draft: string; segme
     let careWarning: Promise<string | null> = Promise.resolve(null);
     const careTurn = agentIntent === "conversar" && !inertRouting && asksSomething(query) && (turnIsEmergency || isCareQuestion(query));
     if (careTurn) {
-      const snap = await loadMemorySnapshot().catch(() => null);
+      const snap = await loadMemorySnapshot().catch(() => null); // silencio-justificado: sin la memoria el turno de cuidado sigue sin contexto guardado ni advertencia
       careContext = careContextBlock(careContextFacts(query, snap), uiLang);
       careWarning = snap
         ? import("../../rag/essentialsLookup")
             .then(({ essentialByName }) => allergyWarning(query, snap, uiLang, essentialByName))
-            .catch(() => null)
+            .catch(() => null) // silencio-justificado: sin la guía de NIDO Esencial la respuesta sale sin advertencia
         : careWarning;
     } else if (
       agentIntent === "conversar" &&

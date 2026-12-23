@@ -143,7 +143,7 @@ export async function allergyWarning(
     // Algo distinto de lo que provoca la alergia y que la enciclopedia relaciona con ello.
     for (const w of words) {
       if (w.startsWith(stem)) continue;
-      const entry = await lookup(w, lang).catch(() => null);
+      const entry = await lookup(w, lang).catch(() => null); // silencio-justificado: sin la guía de NIDO Esencial no hay frase que citar; la respuesta sigue sin advertencia
       if (!entry) continue;
       const sentence = relatingSentence(entry.body, stem);
       if (sentence) {

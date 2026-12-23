@@ -62,9 +62,9 @@ describe("IN-12 · una pregunta de cuidado no se contesta con lo guardado", () =
   });
 
   it("la advertencia de alergia se añade al final, tras el juez y la tarjeta, y se guarda con el mensaje", () => {
-    const note = body.indexOf("const careNote = await careWarning;");
-    expect(note).toBeGreaterThan(body.indexOf("const evidenceFirst ="));
-    expect(note).toBeLessThan(body.indexOf("await finishAssistantMessage(sessionId, assistantId, assistantText, provenance);"));
+    const note = at(body, "const careNote = await careWarning;");
+    expect(note).toBeGreaterThan(at(body, "const evidenceFirst ="));
+    expect(note).toBeLessThan(at(body, "await finishAssistantMessage(sessionId, assistantId, assistantText, provenance);"));
   });
 });
 
