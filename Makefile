@@ -1,10 +1,11 @@
-.PHONY: help setup install check-android start run-android build-eas test typecheck clean knowledge-pack knowledge-pack-small
+.PHONY: help usb setup install check-android start run-android build-eas test typecheck clean knowledge-pack knowledge-pack-small
 
 help:
 	@echo "NIDO - Your Offline Agent"
 	@echo "-----------------------------------"
 	@echo "make setup        - Guided setup: install the app, build it, developer mode, knowledge packs"
 	@echo "make install      - Just install npm dependencies (checks for the Android SDK too)"
+	@echo "make usb          - Set up a phone over USB, without internet on the phone"
 	@echo "make start        - Start Expo dev server"
 	@echo "make run-android  - Build & run on connected Android device (needs Android SDK)"
 	@echo "make build-eas    - Build APK via Expo EAS Cloud (no local Android SDK needed)"
@@ -13,6 +14,9 @@ help:
 	@echo "make clean        - Remove generated native folders & build caches"
 	@echo "make knowledge-pack        - Build the Wikipedia Vital Articles pack (~50k articles, hours)"
 	@echo "make knowledge-pack-small  - Build a smaller pack (Vital Articles level 4, ~10k articles)"
+
+usb:
+	@node scripts/usb-setup.mjs
 
 setup:
 	@node scripts/setup.mjs

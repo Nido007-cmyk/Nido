@@ -502,18 +502,24 @@ export function readProcessorCount(): number | null {
  */
 export class RamBudgetError extends Error {
   readonly code = "ram_budget";
-  constructor(
-    message: string,
-    readonly needBytes: number,
-    readonly freeBytes: number,
-    readonly totalBytes: number,
-    /** Contexto: de cuánto a cuánto se bajó para intentar que cupiera (o null). */
-    readonly steppedFrom: number | null,
-    readonly steppedTo: number | null,
-    /** Presupuesto reducido tras un cierre por memoria (0–1), o null. */
-    readonly crashSafety: number | null,
-  ) {
+  readonly needBytes: number;
+  readonly freeBytes: number;
+  readonly totalBytes: number;
+  /** Contexto: de cuánto a cuánto se bajó para intentar que cupiera (o null). */
+  readonly steppedFrom: number | null;
+  readonly steppedTo: number | null;
+  /** Presupuesto reducido tras un cierre por memoria (0–1), o null. */
+  readonly crashSafety: number | null;
+  // Campos escritos uno a uno: Node lee este fichero sin compilar (scripts/usb-setup.mjs)
+  // y desde la versión 26 no acepta «constructor(readonly x)».
+  constructor(message: string, needBytes: number, freeBytes: number, totalBytes: number, steppedFrom: number | null, steppedTo: number | null, crashSafety: number | null) {
     super(message);
+    this.needBytes = needBytes;
+    this.freeBytes = freeBytes;
+    this.totalBytes = totalBytes;
+    this.steppedFrom = steppedFrom;
+    this.steppedTo = steppedTo;
+    this.crashSafety = crashSafety;
     this.name = "RamBudgetError";
   }
 }

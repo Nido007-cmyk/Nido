@@ -2383,6 +2383,19 @@
             "tip": "Si una respuesta tarda mucho o la app se cierra, prueba un modelo más pequeño."
           },
           {
+            "id": "usb",
+            "title": "Instalar sin internet, por USB",
+            "what": "Una computadora baja los modelos, los paquetes y los mapas, y se los manda a NIDO por el cable. El teléfono no se conecta a internet en ningún momento. También sirve cuando un modelo grande tardaría demasiado con la conexión del teléfono.",
+            "steps": [
+              "Hace falta Android 11 o posterior, un cable que pase datos y una computadora con Windows, macOS o Linux.",
+              "En la computadora, abre la página de NIDO en GitHub (Nido007-cmyk/Nido) y sigue la guía «NIDO por USB». Dice qué instalar antes y qué escribir.",
+              "En el teléfono, enciende la depuración por USB. Está en las opciones para desarrolladores de Android, que aparecen al tocar siete veces el número de compilación en «Acerca del teléfono».",
+              "El programa recomienda lo que le va a tu teléfono y pregunta. No baja ni manda nada hasta que dices que sí.",
+              "Deja NIDO abierto y desbloqueado hasta que diga «$t(usbImport.doneTitle)». Después puedes apagar la depuración por USB y poner el modo avión."
+            ],
+            "tip": "Solo entra lo que está en el catálogo firmado de NIDO, y NIDO comprueba cada archivo al guardarlo. Tus chats y tu memoria no se tocan."
+          },
+          {
             "id": "accel",
             "title": "Aceleración: GPU y NPU",
             "what": "Tu teléfono puede repartir el trabajo del modelo entre tres sitios: el procesador de siempre, el chip gráfico (la GPU) y, en algunos teléfonos, un chip de IA (el NPU). La GPU entra sola cuando puede: no hay botón. El NPU es un interruptor experimental que solo aparece si tu teléfono trae ese chip.",
@@ -3120,5 +3133,27 @@
     "title": "Descargando en NIDO",
     "text": "La descarga sigue aunque cambies de app.",
     "channel": "Descargas"
+  },
+  "usbImport": {
+    "title": "Recibiendo de tu computadora",
+    "body": "Tu computadora mandó modelos y paquetes por el cable. NIDO revisa cada uno antes de guardarlo. Deja el teléfono conectado y esta pantalla abierta.",
+    "reading": "Mirando lo que llegó",
+    "preparing": "Preparando la biblioteca",
+    "count": "{{done}} de {{total}}",
+    "doneTitle": "Todo en su sitio",
+    "doneBody": "NIDO ya tiene lo que necesita. Puedes desconectar el cable y poner el modo avión: no va a pedir internet.",
+    "start": "Empezar",
+    "leftOutTitle": "Esto no entró",
+    "leftOut": {
+      "missing": "no llegó al teléfono",
+      "unknown": "no es del catálogo de NIDO",
+      "size": "llegó incompleto",
+      "damaged": "llegó dañado y se borró",
+      "failed": "no se pudo guardar"
+    },
+    "failedTitle": "No se pudo terminar",
+    "noSpace": "No hay sitio: hacen falta {{size}} libres. Borra algo del teléfono y vuelve a intentarlo.",
+    "retry": "Intentar otra vez",
+    "later": "Dejarlo para luego"
   }
 }
