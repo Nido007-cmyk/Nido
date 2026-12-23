@@ -25,7 +25,7 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
-import { createSha256 } from "../models/sha256";
+import { createSha256, sha256Hex } from "../models/sha256";
 import { hashFileNatively, makeYielder } from "../models/fileHash";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import { WAL_CHECKPOINT_SQL, beginRestoreGate, endRestoreGate } from "./secureDatabase";
@@ -197,6 +197,16 @@ async function assertDiskRoomFor(neededBytes: number): Promise<void> {
  * Los manifests nuevos llevan `sha256Kind: "bytes"`; los viejos se siguen
  * comprobando con legacySha256File.
  */
+/**
+ * La huella de una clave: dice de quién es un respaldo sin enseñar la clave.
+ * Se hace con el SHA-256 de la casa. Antes se pedía a expo-crypto por un
+ * «default» que esa librería no tiene: fallaba en silencio, y la huella de
+ * todos los respaldos salió vacía (tablet emulada, 2026-12-22).
+ */
+function keyFingerprint(keyHex: string): string {
+  return sha256Hex(new TextEncoder().encode(keyHex.toLowerCase()));
+}
+
 async function sha256File(uri: string): Promise<string | null> {
   try {
     // F6-5: hash incremental por bloques (el mismo createSha256 puro
@@ -424,18 +434,8 @@ async function createBackupInner(destinationUri: string, tmpDest: string): Promi
 
   // 4. Crear manifest con metadata y checksum.
   const dekHex = await getDatabaseKeyHex().catch(() => null);
-  let dekFingerprint: string | null = null;
-  if (dekHex) {
-    try {
-      const { default: Crypto } = await import("expo-crypto");
-      // Fingerprint del DEK (no el DEK): permite detectar backups de otra instalación.
-      dekFingerprint = await Crypto.digestStringAsync(
-        Crypto.CryptoDigestAlgorithm.SHA256,
-        dekHex,
-        { encoding: Crypto.CryptoEncoding.HEX }
-      );
-    } catch { /* noop */ }
-  }
+  // Fingerprint del DEK (no el DEK): permite detectar backups de otra instalación.
+  const dekFingerprint = dekHex ? keyFingerprint(dekHex) : null;
   const manifest = {
     version: BACKUP_VERSION,
     createdAt: new Date().toISOString(),
@@ -1145,7 +1145,7 @@ async function openChunkWriter(uri: string): Promise<ChunkWriter> {
   return { writeText: (s) => writeBytes(encoder.encode(s)), writeBytes, written: () => total, close: () => handle.close() };
 }
 
-async function validateBundle(bundleUri: string): Promise<BackupValidation> {
+async function validateBundle(bundleUri: string, keyHex?: string): Promise<BackupValidation> {
   const info = await FileSystem.getInfoAsync(bundleUri);
   if (!info.exists) {
     return { valid: false, reason: "El archivo no existe.", reasonCode: "notFound" };
@@ -1207,7 +1207,12 @@ async function validateBundle(bundleUri: string): Promise<BackupValidation> {
     return { valid: false, reason: "El bundle no tiene base de datos válida.", reasonCode: "noDatabase" };
   }
   const m = manifestParsed as Record<string, unknown>;
-  if (typeof m.sha256 !== "string" || typeof m.dekFingerprint !== "string") {
+  // Hasta la 0.1.156 la huella de la clave salía vacía (null) y aquí se
+  // exigía: ningún respaldo portable se podía restaurar. Sin ella el respaldo
+  // sigue siendo comprobable: el SHA dice si está entero, y la clave, al
+  // abrirlo, si es la suya. Se acepta, y solo se rechaza lo que no es texto.
+  const fingerprint = m.dekFingerprint ?? null;
+  if (typeof m.sha256 !== "string" || (fingerprint !== null && typeof fingerprint !== "string")) {
     return { valid: false, reason: "El manifest está incompleto (falta SHA o fingerprint).", reasonCode: "manifestIncomplete" };
   }
   const mInfo = backupManifestInfo(m);
@@ -1233,21 +1238,12 @@ async function validateBundle(bundleUri: string): Promise<BackupValidation> {
       return { valid: false, reason: "El respaldo de conocimiento está corrupto (SHA-256 no coincide).", reasonCode: "corrupt" };
     }
   }
-  try {
-    const currentDek = await getDatabaseKeyHex().catch(() => null); // silencio-justificado: sin DEK legible no hay fingerprint que comparar y la puerta sigue fail-closed (bundle inválido), que es la conducta segura
-    if (currentDek) {
-      const { default: Crypto } = await import("expo-crypto");
-      const currentFp = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, currentDek, {
-        encoding: Crypto.CryptoEncoding.HEX,
-      });
-      if (currentFp.toLowerCase() !== (m.dekFingerprint as string).toLowerCase()) {
-        return { valid: false, reason: "Este backup es de otra instalación (clave distinta). No se puede restaurar.", reasonCode: "otherInstall" };
-      }
-    }
-  } catch {
-    // Sin forma de calcular la huella de este teléfono no se finge
-    // una comparación: el SHA de arriba ya se comprobó, y la
-    // restauración repetirá la comparación con su camino de siempre.
+  // Con la clave que lo va a abrir: la de este teléfono o, al restaurar con
+  // clave, la que escribió la persona. Comparar siempre con la del teléfono
+  // haría imposible traer un respaldo de otro.
+  const openWith = keyHex ?? (await getDatabaseKeyHex().catch(() => null)); // silencio-justificado: sin clave legible no hay huella que comparar; el SHA de arriba ya se comprobó y la apertura decide
+  if (fingerprint && openWith && keyFingerprint(openWith) !== fingerprint.toLowerCase()) {
+    return { valid: false, reason: "Este backup es de otra instalación (clave distinta).", reasonCode: "otherInstall" };
   }
 
   return { valid: true, sizeBytes: size, info: mInfo };
@@ -1321,12 +1317,13 @@ export async function isPortableBundle(uri: string): Promise<boolean> {
   }
 }
 
-export async function validateBackup(uri: string): Promise<BackupValidation> {
+/** `keyHex`: la clave que lo va a abrir, si no es la de este teléfono (restaurar con clave). */
+export async function validateBackup(uri: string, keyHex?: string): Promise<BackupValidation> {
   try {
     // FIX 2026-10-09 (NEW-CR-1): si es un bundle, validar el contenido extraído.
     // Antes rechazaba el bundle por no tener header SQLite.
     if (await isPortableBundle(uri)) {
-      return await validateBundle(uri);
+      return await validateBundle(uri, keyHex);
     }
     const info = await FileSystem.getInfoAsync(uri);
     if (!info.exists) {
@@ -1460,16 +1457,8 @@ export async function validateBackup(uri: string): Promise<BackupValidation> {
             return { valid: false, reason: "El manifest tiene fingerprint inválido.", reasonCode: "corrupt" };
           }
           const currentDek = await getDatabaseKeyHex().catch(() => null);
-          if (currentDek) {
-            const { default: Crypto } = await import("expo-crypto");
-            const currentFp = await Crypto.digestStringAsync(
-              Crypto.CryptoDigestAlgorithm.SHA256,
-              currentDek,
-              { encoding: Crypto.CryptoEncoding.HEX }
-            );
-            if (currentFp.toLowerCase() !== manifest.dekFingerprint.toLowerCase()) {
-              return { valid: false, reason: "Este backup es de otra instalación (clave distinta). No se puede restaurar.", reasonCode: "otherInstall" };
-            }
+          if (currentDek && keyFingerprint(currentDek) !== manifest.dekFingerprint.toLowerCase()) {
+            return { valid: false, reason: "Este backup es de otra instalación (clave distinta). No se puede restaurar.", reasonCode: "otherInstall" };
           }
         }
         manifestVerified = true;
@@ -2077,7 +2066,10 @@ export async function restoreBackupWithKey(
   let sourceUri = backupUri;
   const extracted: string[] = [];
   if (await isPortableBundle(backupUri)) {
-    const v = await validateBackup(backupUri);
+    const v = await validateBackup(backupUri, backupKey);
+    if (v.reasonCode === "otherInstall") {
+      throw new BackupError("wrongKey", "La clave no es la de este respaldo. Revisa que sea la clave que guardaste al crearlo.");
+    }
     if (!v.valid) throw new BackupError("invalid", `Backup inválido: ${v.reason}`, v.reasonCode);
     sourceUri = await extractPortableBundle(backupUri, dir);
     extracted.push(sourceUri, `${sourceUri}.manifest.json`, knowledgeBackupUriFor(sourceUri));
