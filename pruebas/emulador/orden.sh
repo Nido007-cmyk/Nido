@@ -1,5 +1,5 @@
-# docu2-215030
-[ "$GITHUB_SHA" = "d90f544241172291195bac17da1e3c756f71f586" ] || { echo 'orden de otra tablet'; exit 0; }
+# ajus3-215757
+[ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,47 +166,37 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Documentos: importar txt, md, csv, docx y pdf, preguntar por ellos y borrarlos (en inglés)
-import zipfile
-T={'manual-caldera.txt':"Boiler manual, model Aurora 300.\n\nPressure\nThe normal pressure of the Aurora 300 boiler is between 1.2 and 1.8 bar when cold. If it drops below 0.8 bar, open the blue filling valve until the needle reaches 1.5 bar.\n\nError codes\nError E17 means that the flue is blocked. Turn the boiler off and call the technician, Marta Quiroga, at extension 4471.\n\nMaintenance\nThe filter is cleaned every 6 months with warm water.\n",
- 'garden-notes.md':"# Garden notes\n\n## Watering\nThe lemon tree gets 12 liters every Tuesday. The rosemary gets water once a month.\n\n## Fertilizer\n- March: 40 grams of potassium\n- June: compost\n",
- 'expenses.csv':"month,category,amount\nJanuary,rent,900\nJanuary,food,310\nFebruary,rent,900\nFebruary,food,280\nFebruary,bike repair,75\n"}
-for n,t in T.items(): open('/tmp/'+n,'w').write(t)
-with zipfile.ZipFile('/tmp/club-rules.docx','w') as z:
-    z.writestr('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
-    z.writestr('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
-    P=''.join(f'<w:p><w:r><w:t>{x}</w:t></w:r></w:p>' for x in('Rules of the Cobalto chess club','Fees','The yearly fee is 48 dollars, and members under 18 pay half.','Opening hours','The club opens on Thursdays from 6 to 9 in the evening.','The key is kept by Ramiro Castell.'))
-    z.writestr('word/document.xml',f'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{P}</w:body></w:document>')
-def pdf(path,lineas):
-    c='BT /F1 12 Tf 60 760 Td 16 TL '+' '.join(f'({l}) Tj T*' for l in lineas)+' ET'; O=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',f'<< /Length {len(c)} >>\nstream\n{c}\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
-    b='%PDF-1.4\n'; X=[]
-    for i,o in enumerate(O): X.append(len(b)); b+=f'{i+1} 0 obj\n{o}\nendobj\n'
-    x=len(b); b+=f'xref\n0 {len(O)+1}\n0000000000 65535 f \n'+''.join(f'{k:010d} 00000 n \n' for k in X)+f'trailer << /Size {len(O)+1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF'; open(path,'w').write(b)
-pdf('/tmp/warranty.pdf',['Warranty of the Tundra washing machine','The warranty lasts 30 months from the date of purchase.','It does not cover damage caused by moving the machine.','To claim it, write to the workshop in Hermosillo with the receipt.'])
-F=['manual-caldera.txt','garden-notes.md','expenses.csv','club-rules.docx','warranty.pdf']
-for f in F: subprocess.run(['adb','push','/tmp/'+f,'/sdcard/Download/'+f],capture_output=True)
-sh('content','call','--uri','content://media','--method','scan_volume','--arg','external_primary'); time.sleep(2)
-subprocess.run('adb shell am force-stop com.google.android.documentsui; adb shell am force-stop com.android.documentsui; adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve()
-def ve(): pestana('biblioteca'); time.sleep(1); toca('My documents',espera=2)
-ve(); foto('01-documentos'); print('  antes:',textos()[:12])
-for f in F:
-    ve(); B=[x['t'] for x in dump() if x['c'] and re.search('(?i)add|import|choose|pick',x['t'])]; print('  botones:',B[:5])
-    if not B: continue
-    toca(B[0],espera=3.5); d=dump(); print('  selector:',[t for t in textos(d,desde=0,hasta=1900,ancho=60)][:14])
-    if not busca(f,d=d):
-        toca('Show roots',espera=1.5,calla=True); toca('Downloads',espera=2.5,calla=True)
-    if not toca(f,espera=4): print('  NO SALE',f); foto('no-'+f[:8]); atras(); continue
-    for _ in range(40):
-        d=dump(); 
-        if dialogo(d) or any(re.search('(?i)added|imported|ready|saved|failed|could',x['t']) for x in d): break
-        time.sleep(1)
-    print('  tras elegir',f,':',textos(d,desde=0,hasta=1900,ancho=140)[:14]); foto('imp-'+f[:9])
-    if dialogo(d): print('  si',si(4))
-ve(); foto('02-lista'); print('  lista:',textos()[:24])
-nuevo()
-for q in('what is the normal pressure of the aurora 300 boiler','what does error E17 mean','how much water does the lemon tree get','how much is the yearly fee of the cobalto chess club','who keeps the key of the chess club','how long is the warranty of the tundra washing machine','how much did i spend on the bike repair'): di(q,tope=170,ancho=300,n=5)
-foto('03-respuestas')
+# Interruptores pequeños (voz, cómo te hablo, lo que recuerdo, modelos) y luego el respaldo entero
+def todos(d): return [x for x in d if x['cls'] in('Switch','CheckBox','RadioButton') and x['b'][1]>170 and x['b'][3]<1735]
+def abre(q):
+    pestana('ajustes'); arriba(4); escribe(q); time.sleep(1.2)
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+vuelve()
+for q in('te hablo','voz','lo que recuerdo','modelos de ia','actividad del agente'):
+    abre(q); print('##',q); hechos=set(); prev=None
+    for paso in range(8):
+        d=dump()
+        for x in todos(d):
+            k=(x['t'][:40],x['cls'])
+            if k in hechos or x['cls']!='Switch': continue
+            hechos.add(k); a=x['ck']; pulsa(*centro(x['b']),e=1.8); e=dump(); y=[z for z in todos(e) if (z['t'][:40],z['cls'])==k]; b=y[0]['ck'] if y else None; extra=''
+            if dialogo(e): extra=' DIÁLOGO: '+' | '.join(z['t'][:80] for z in e if z['t'].strip())[-300:]; toca('Cancelar',calla=True) or toca('Ahora no',calla=True)
+            if b is not None and b!=a: pulsa(*centro(y[0]['b']),e=1.6); w=[z for z in todos(dump()) if (z['t'][:40],z['cls'])==k]; c=w[0]['ck'] if w else None
+            else: c=b
+            print('  ',k[0],'|',a,'→',b,'→',c,extra or ('' if (b!=a and c==a) else '  <<<<'))
+        T=textos(d,hasta=1700)
+        if T==prev: break
+        prev=T; desliza(1400,700,e=1)
+# Respaldo: una nota, respaldo, borrar la nota, restaurar, ¿vuelve?
+nuevo(); di('nota: el codigo del garaje es verde',tope=40,n=2); di('recuerda que mi perro se llama Bruno',tope=40,n=2)
+abre('respaldo'); print('RESPALDO:',textos()[:22]); foto('r1')
+if toca('Crear respaldo',espera=6): 
+    for _ in range(20):
+        d=dump(); T=textos(d,desde=0,hasta=1900,ancho=200)
+        if any(re.search('(?i)clave|listo|creado|guard',t) for t in T): break
+        time.sleep(2)
+    print('tras crear:',T[:20]); foto('r2')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('docu2-215030')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ajus3-215757')" 2>&1 | tail -3
