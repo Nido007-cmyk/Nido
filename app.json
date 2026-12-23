@@ -31,7 +31,7 @@
         "android.permission.READ_CONTACTS"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#0A0E0A",
+        "backgroundColor": "#1E5B45",
         "foregroundImage": "./assets/android-icon-foreground-nido.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
