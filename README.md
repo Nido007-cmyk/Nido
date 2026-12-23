@@ -200,9 +200,10 @@ going.
   none before and 2 do now). A gas leak and an electric shock have their
   own answer, written from official sources. Dictation gets more words
   right in the three languages with the same model, says what it is
-  doing and can be stopped. A reminder can be snoozed from its
-  notification, and every question NIDO asks uses the same dialog, with
-  a button that says what will happen.
+  doing and can be stopped, and there is a larger, more accurate model to
+  download if the phone has 6 GB of memory. A reminder can be snoozed
+  from its notification, and every question NIDO asks uses the same
+  dialog, with a button that says what will happen.
 - **No more freezing with maps, and a place to meet** (0.1.156):
   0.1.155 could freeze for minutes after adding a map. Checking a large
   file and working out a route now run in native code, off the thread

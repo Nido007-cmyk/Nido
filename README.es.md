@@ -223,9 +223,11 @@ ayudar a que siga.
   idiomas, 136 se quedaban sin ninguna y ahora son 2). Una fuga de gas y
   una descarga eléctrica tienen su propia respuesta, escrita a partir de
   fuentes oficiales. El dictado acierta más palabras en los tres idiomas
-  con el mismo modelo, dice qué está haciendo y se puede cortar. Un
-  recordatorio se puede posponer desde su aviso, y todo lo que NIDO
-  pregunta sale en el mismo diálogo, con un botón que dice qué va a pasar.
+  con el mismo modelo, dice qué está haciendo y se puede cortar, y hay un
+  modelo más grande y más certero para descargar si el teléfono tiene
+  6 GB de memoria. Un recordatorio se puede posponer desde su aviso, y
+  todo lo que NIDO pregunta sale en el mismo diálogo, con un botón que
+  dice qué va a pasar.
 - **Se acabó el congelarse con los mapas, y un punto para encontrarse**
   (0.1.156): la 0.1.155 podía quedarse congelada varios minutos al
   agregar un mapa. Comprobar un fichero grande y calcular una ruta

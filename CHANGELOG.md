@@ -25,7 +25,8 @@ missed it.
   also had to tap send.
 - **First aid finds its guide.** Of 1,261 first-aid questions in the
   three languages, 136 got no guide in 0.1.156. Now it is 2, and NIDO
-  has a fixed answer for both.
+  has a fixed answer for both. NIDO in English searches with a model of
+  its own: there, 4 of 343 are left without one.
 - **What to do about a gas leak or an electric shock**, written from
   official sources and shown without the model, with the emergency
   number of the country you chose. "It smells like gas at home" used to
@@ -141,6 +142,11 @@ missed it.
   language said to NIDO by synthetic voices, the words written wrong fell
   from 27 to 19 in every hundred in Spanish, from 36 to 27 in Portuguese
   and from 6 to 3 in English.
+- **A larger dictation model, if you want it.** 190 MB, in Settings,
+  under Voice, for phones with 6 GB of memory or more. Inside the app,
+  with 80 recordings per language, it made about half as many mistakes in
+  Spanish and Portuguese and about a fifth fewer in English. It takes
+  longer to write what you said, and NIDO never downloads it on its own.
 - **It says what it is doing, and you can stop it.** It could keep
   transcribing without end, and the microphone stayed open if you left
   the chat while talking. When it fails, it now says why.
