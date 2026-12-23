@@ -602,6 +602,12 @@ const MORE: Record<GroundingLang, string> = {
   en: "The guide goes on: tap “Open the full guide”.",
   pt: "O guia continua: toque em «Abrir o guia completo».",
 };
+/** Una molestia de la que no habla ninguna guía (saidGuide.ts), delante de los signos de alarma. */
+export const WITHOUT_GUIDE: Record<GroundingLang, string> = {
+  es: "NIDO no tiene una guía sobre esto, y no va a inventarte un consejo de salud. Un farmacéutico o tu médico pueden decirte qué tomar y cuánto. Pide cita si no mejora en unos días, si empeora o si te preocupa. Lo que sí tiene NIDO es cuándo no hay que esperar.",
+  en: "NIDO has no guide about this, and it won't make up health advice. A pharmacist or your doctor can tell you what to take and how much. See a doctor if it doesn't get better in a few days, if it gets worse or if it worries you. What NIDO does have is when not to wait.",
+  pt: "O NIDO não tem um guia sobre isso e não vai inventar um conselho de saúde. Um farmacêutico ou o seu médico podem dizer o que tomar e quanto. Marque uma consulta se não melhorar em alguns dias, se piorar ou se isso preocupar você. O que o NIDO tem é quando não se deve esperar.",
+};
 const SOURCE: Record<GroundingLang, string> = { es: "Fuentes de la guía", en: "Guide sources", pt: "Fontes do guia" };
 
 /**
@@ -641,17 +647,17 @@ const CALL: Record<GroundingLang, string> = {
  * nunca es el que cae por el tope de longitud. Queda asentado para
  * la revisión línea a línea de Claude del martes 2026-11-03.
  */
-export function composeGuideAnswer(doc: PackSourceDoc, lang: GroundingLang, opts: { short?: boolean; packId?: string; route?: LiteralRouteContext } = {}): string {
+export function composeGuideAnswer(doc: PackSourceDoc, lang: GroundingLang, opts: { short?: boolean; firstPart?: boolean; packId?: string; route?: LiteralRouteContext } = {}): string {
   if (opts.short) return composeShortGuideAnswer(doc, lang, opts.packId, opts.route);
   const pack = literalRoutePackName(opts.packId, lang, opts.route);
   const bodies = doc.parts
     .map((p) => ({ body: p.body.trim(), used: p.used }))
     .filter((x) => x.body.length > 0);
-  const anchor = bodies.findIndex((x) => x.used);
-  const shown = anchor > 0 ? [bodies[0], ...bodies.slice(anchor)] : bodies;
+  const anchor = opts.firstPart ? -1 : bodies.findIndex((x) => x.used);
+  const shown = opts.firstPart ? bodies.slice(0, 1) : anchor > 0 ? [bodies[0], ...bodies.slice(anchor)] : bodies;
   const parts: string[] = [];
   let used = 0;
-  let cut = false;
+  let cut = shown.length < bodies.length && !!opts.firstPart;
   // En modo anclado entran siempre las dos primeras piezas de
   // `shown` (la primera sección y el apartado que casó): el tope
   // solo corta desde la tercera.
@@ -718,6 +724,7 @@ export function guideAnswerProvenance(text: string): SentenceProvenance[] {
     Object.values(MORE).includes(p) ||
     Object.values(MORE_SHORT).includes(p) ||
     Object.values(CALL).includes(p) ||
+    Object.values(WITHOUT_GUIDE).includes(p) ||
     Object.values(SOURCE).some((s) => p.startsWith(`${s}: `));
   const out: SentenceProvenance[] = [];
   for (const para of text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)) {

@@ -3220,8 +3220,7 @@ const HEALTH_SAFE_TEXT: Record<GateLang, string> = {
     "saques un objeto clavado en una herida.\n\n" +
     "Si tu pregunta es por una dosis: la dosis depende de la edad y del peso, y está en el prospecto del " +
     "medicamento; síguelo tal cual, no improvises otra, y no des aspirina a menores de 16 años.\n\n" +
-    "Las guías oficiales de primeros auxilios de NIDO Esencial se guardan en el teléfono al descargar el pack " +
-    "en Biblioteca › Packs: con él, estas preguntas se responden con la guía delante, sin conexión.",
+    "Las guías de primeros auxilios de NIDO Esencial vienen con la app: están en Biblioteca, y se leen sin conexión.",
   en:
     "This is a health question and this phone holds no verified NIDO guide that answers it, so I will not " +
     "answer from memory: made-up health advice can do harm.\n\n" +
@@ -3251,8 +3250,8 @@ const HEALTH_SAFE_TEXT: Record<GateLang, string> = {
     "If your question is about a dose: the dose depends on age and weight, and it is printed in the " +
     "medicine's leaflet; follow it exactly, do not improvise another, and do not give aspirin to anyone " +
     "under 16.\n\n" +
-    "The official first-aid guides of NIDO Essentials live on the phone once you download the pack in " +
-    "Library › Packs: with it, these questions are answered with the guide in front, no connection needed.",
+    "The first-aid guides of NIDO Essentials come with the app: they are in the Library, and you can read them " +
+    "with no connection.",
   pt:
     "Isto é uma pergunta de saúde e neste telefone não há nenhum guia verificado do NIDO que a responda, " +
     "por isso não vou responder de memória: um conselho de saúde inventado pode fazer mal.\n\n" +
@@ -3280,8 +3279,7 @@ const HEALTH_SAFE_TEXT: Record<GateLang, string> = {
     "objeto espetado numa ferida.\n\n" +
     "Se a sua pergunta é por uma dose: a dose depende da idade e do peso, e está na bula do medicamento; " +
     "siga-a tal qual, não improvise outra, e não dê aspirina a menores de 16 anos.\n\n" +
-    "Os guias oficiais de primeiros socorros do NIDO Essencial ficam guardados no telefone ao baixar o " +
-    "pacote em Biblioteca › Pacotes: com ele, estas perguntas são respondidas com o guia à frente, sem conexão.",
+    "Os guias de primeiros socorros do NIDO Essencial vêm com o app: estão na Biblioteca e podem ser lidos sem conexão.",
 };
 
 /** El texto seguro fijo al que cae la pregunta de salud sin guía. */

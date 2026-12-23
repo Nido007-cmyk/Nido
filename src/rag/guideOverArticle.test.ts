@@ -25,7 +25,7 @@ import { essentialChunkId, type EssentialsLang } from "./essentialIds";
 import { pickGuideChunk } from "./guideAnswer";
 import { fitsWithoutStandingOut, mayAnswerLiterally } from "./guideFit";
 import { foldText } from "./packFacts";
-import { guideForStatement, hasNoGuide } from "./saidGuide";
+import { guideForStatement, withoutGuide } from "./saidGuide";
 import type { RetrievedChunk } from "./retrieve.types";
 
 type Near = Array<[string, number]>;
@@ -96,7 +96,8 @@ function pick(r: Row, exempt = true): RetrievedChunk | null {
 }
 /** Lo que se ve al final: primero las frases que mandan, luego la elegida y, si no hay, el rescate (guideAnswerRun.ts). */
 function shown(r: Row): string | null {
-  if (hasNoGuide(r[2])) return null;
+  // Sin guía propia se dice, con los signos de alarma (guideAnswerRun.ts).
+  if (withoutGuide(r[2])) return null;
   const best = pick(r);
   return guideForStatement(r[2], true) ?? (best ? best.guideKey! : guideForStatement(r[2]));
 }
