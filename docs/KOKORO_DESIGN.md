@@ -53,7 +53,7 @@ about 3 MB compressed to the JavaScript bundle. `phonemize` also declares
 `pinyin-pro` (MIT, Chinese), so it is in `package-lock.json` and in
 `THIRD_PARTY_NOTICES.md`, but only phonemize's Chinese entry points use it:
 the root entry NIDO imports does not reach it, and it is not in the bundle
-(`src/voice/kokoro/phonemizeBundle.test.ts` guards that). Hermes compiles it
+(`src/voice/kokoro/phonemizeSinChino.test.ts` guards that). Hermes compiles it
 (`hermesc` from `hermes-compiler`, the phone's compiler, accepts the whole
 bundle including its look-behind regular expressions).
 
