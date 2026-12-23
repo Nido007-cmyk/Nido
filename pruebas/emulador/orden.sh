@@ -1,5 +1,5 @@
-# cuenta-200150
-[ "$GITHUB_SHA" = "e1e54361268f24f8fba190c4a8e02d295129f772" ] || { echo 'orden de otra tablet'; exit 0; }
+# log11-200319
+[ "$GITHUB_SHA" = "eca72c15b5c8194bb47e783b03b0d4d1479b7d12" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,8 +166,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run("tail -n 3 /tmp/enapp-*.log; ls /tmp/enapp-*.json; date",shell=True,capture_output=True,text=True).stdout)
+X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+print(X("grep -v '^$' /tmp/enapp-en.log | cut -c1-230 | tail -30")); print(textos()[:14]); foto('ahora'); print(X("adb logcat -d | grep -iE 'whisper|dictat|ReactNativeJS|lowmemory|am_kill|OutOfMemory' | tail -25 | cut -c1-230"))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cuenta-200150')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('log11-200319')" 2>&1 | tail -3
