@@ -121,3 +121,25 @@ describe("MarkdownMessage: citas literales en el párrafo (T-17)", () => {
     expect(screen.getByText(/Otra cosa distinta/)).toBeTruthy();
   });
 });
+
+describe("MarkdownMessage: pasos y apartados", () => {
+  it("el número va en su columna y el título se anuncia como encabezado", async () => {
+    await render(<MarkdownMessage content={"### Pasos\n1. Enciéndelo.\n12) Pega los **parches**."} />);
+    expect(screen.getByRole("header")).toHaveTextContent("Pasos");
+    expect(screen.getByText("1.")).toBeTruthy();
+    expect(screen.getByText("Enciéndelo.")).toBeTruthy();
+    expect(screen.getByText("12)")).toBeTruthy();
+    expect(screen.getByText("parches")).toBeTruthy();
+  });
+
+  it("una cita que empieza en el número del paso se sigue marcando", async () => {
+    await render(<MarkdownMessage content={"1. Aleja a la persona. Y espera."} verbatimSpans={[{ text: "1. Aleja a la persona." }]} />);
+    expect(screen.getByText("Aleja a la persona.")).toBeTruthy();
+    expect(screen.getByText("«")).toBeTruthy();
+  });
+
+  it("2024 no es un paso", async () => {
+    await render(<MarkdownMessage content={"2024. Un año largo."} />);
+    expect(screen.getByText("2024. Un año largo.")).toBeTruthy();
+  });
+});

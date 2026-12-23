@@ -39,6 +39,12 @@ export function isAwayFromBottom(distanceToBottom: number): boolean {
   return distanceToBottom >= AWAY_FROM_BOTTOM_PX;
 }
 
+/** La última pregunta de la conversación, o -1: desde ella se lee su respuesta. */
+export function lastQuestionIndex(messages: ReadonlyArray<{ role: string }>): number {
+  for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === "user") return i;
+  return -1;
+}
+
 /**
  * Revisión senior (2026-12-08) · pantallas grandes. Con target 36,
  * Android 16 ignora `orientation: portrait` en pantallas de 600 dp o

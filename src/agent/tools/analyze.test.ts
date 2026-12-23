@@ -6,6 +6,7 @@
 
 import { describe, it, expect } from "vitest";
 import { parseTable, analyzeTable } from "./analyze";
+import { at } from "../../testing/at";
 
 const CSV = `fecha,producto,unidades,importe
 2026-01-05,pan,10,100
@@ -56,8 +57,8 @@ describe("analyzeTable", () => {
   it("combina filtros con AND y ordena", () => {
     const r = analyzeTable(CSV, { filter: "producto=pan;unidades>=8", sortBy: "-unidades" });
     expect(r).toContain("2 filas");
-    const idx10 = r.indexOf("2026-01-05");
-    const idx8 = r.indexOf("2026-01-07");
+    const idx10 = at(r, "2026-01-05");
+    const idx8 = at(r, "2026-01-07");
     expect(idx10).toBeLessThan(idx8);
   });
 

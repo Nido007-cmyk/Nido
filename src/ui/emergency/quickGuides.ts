@@ -17,13 +17,12 @@ export interface QuickGuide {
   /** Life-threatening right now: shown in red. */
   urgent: boolean;
   /**
-   * La clave de SU guía en el pack Esencial (`guides.key`), cuando
-   * el tema la tiene: viaja con la pregunta hasta el turno y la
-   * guía servida es esa, sin pasar por la elección (espejo §1,
-   * pieza A — H-LOOP-1/3). Terremoto y huracanes no la traen: su
-   * turno sigue el camino de siempre.
+   * La clave de SU guía en el pack Esencial (`guides.key`): viaja
+   * con la pregunta hasta el turno y la guía servida es esa, en el
+   * idioma de la persona, sin pasar por la elección (espejo §1,
+   * pieza A — H-LOOP-1/3).
    */
-  guideKey?: string;
+  guideKey: string;
 }
 
 export const QUICK_GUIDES: readonly QuickGuide[] = [
@@ -31,6 +30,6 @@ export const QUICK_GUIDES: readonly QuickGuide[] = [
   { key: "bleeding", icon: "drop", urgent: true, guideKey: "esencial-hemorragias-graves" },
   { key: "choking", icon: "choking", urgent: true, guideKey: "esencial-atragantamiento" },
   { key: "burns", icon: "flame", urgent: true, guideKey: "esencial-quemaduras" },
-  { key: "earthquake", icon: "earthquake", urgent: false },
-  { key: "hurricane", icon: "hurricane", urgent: false },
+  { key: "earthquake", icon: "earthquake", urgent: false, guideKey: "esencial-terremoto" },
+  { key: "hurricane", icon: "hurricane", urgent: false, guideKey: "esencial-huracanes" },
 ];

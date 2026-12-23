@@ -15,7 +15,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import { Alert } from "./kit/alert";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";

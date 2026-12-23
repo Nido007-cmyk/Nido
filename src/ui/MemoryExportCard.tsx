@@ -20,7 +20,8 @@
  * and validated whole → confirm with the counts → merge.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, Alert, BackHandler, ScrollView, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, BackHandler, ScrollView, ActivityIndicator } from "react-native";
+import { Alert } from "./kit/alert";
 import { PrivateTextInput } from "./components/PrivateTextInput";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";

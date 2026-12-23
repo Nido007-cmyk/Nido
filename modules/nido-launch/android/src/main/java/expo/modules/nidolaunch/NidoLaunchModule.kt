@@ -38,6 +38,9 @@ class NidoLaunchModule : Module() {
      */
     fun capture(intent: Intent?): Boolean {
       if (intent == null) return false
+      // Reabierta desde Recientes con el proceso ya muerto, Android entrega otra
+      // vez la intención original: lo compartido ayer volvía a entrar hoy.
+      if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
       if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.takeCodePoints(MAX_SHARED_CHARS)?.trim()
         intent.action = Intent.ACTION_MAIN

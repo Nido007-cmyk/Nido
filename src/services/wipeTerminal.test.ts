@@ -205,6 +205,7 @@ const fx = vi.hoisted(() => {
   };
 });
 
+vi.mock("../../modules/bundled-assets/usbImport", () => ({ usbFolder: null }));
 vi.mock("expo-sqlite", () => ({
   deleteDatabaseAsync: async (name: string) => {
     fx.deletedNames.push(name);

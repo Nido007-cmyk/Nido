@@ -34,6 +34,7 @@ import {
   type PhotoEngine,
 } from "./photoQuestion";
 import { readChatScreenSource } from "../ui/chatScreenSource.testkit";
+import { at } from "../testing/at";
 
 const byId = (id: string) => MODEL_CATALOG.find((m) => m.id === id)!;
 const GEMMA = byId("gemma-4-e4b-it-q4_0");
@@ -349,6 +350,6 @@ describe("0.1.128 — auditoría profunda H-2/H-3/H-4", () => {
     expect(block).toContain('if (e?.code === "photo_stopped")');
     expect(block).toContain("tokPerSec: tokensGenerated > 0 ? (llamaEngine.lastVisibleGeneration?.tokensPerSec ?? 0) : 0,");
     // Y la cifra del motor se vació al empezar el turno (antes de la rama de la foto).
-    expect(src.indexOf("llamaEngine.beginVisibleTurn();")).toBeLessThan(start);
+    expect(at(src, "llamaEngine.beginVisibleTurn();")).toBeLessThan(start);
   });
 });

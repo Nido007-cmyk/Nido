@@ -20,11 +20,12 @@
  * (P-21).
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, Switch, AppState } from "react-native";
+import { View, Text, StyleSheet, AppState } from "react-native";
 import { displayLang, formatInt } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
+import { Switch } from "./kit/Switch";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
@@ -123,8 +124,6 @@ export function RelayCard() {
           disabled={busy || usage === null}
           onValueChange={(v) => void toggle(v)}
           accessibilityLabel={t("nido.relay.toggle")}
-          trackColor={{ false: colors.border.elevated, true: kc.accent }}
-          thumbColor={colors.bg.card}
         />
       </View>
       <View style={[styles.row, styles.rowSpaced]}>
@@ -137,8 +136,6 @@ export function RelayCard() {
           disabled={sendBusy}
           onValueChange={(v) => void toggleSend(v)}
           accessibilityLabel={t("nido.relay.sendToggle")}
-          trackColor={{ false: colors.border.elevated, true: kc.accent }}
-          thumbColor={colors.bg.card}
         />
       </View>
       {usage?.sealMiss === "store_full" ? <Text style={styles.rowDesc}>{t("nido.relay.storeFull")}</Text> : null}
