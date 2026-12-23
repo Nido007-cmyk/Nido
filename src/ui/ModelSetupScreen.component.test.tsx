@@ -19,7 +19,7 @@
 // sección de modelos y el acordeón real.
 import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 // La sonda de NPU que el motor «detecta» en cada prueba: null = el
 // teléfono no trae chip que la puerta reconozca.
@@ -191,6 +191,29 @@ jest.mock("./components/PrivateTextInput", () => {
   return { PrivateTextInput: TextInput };
 });
 
+// Respaldo: el archivo elegido y lo que tarda en comprobarse los decide cada prueba.
+const mockAlerts: unknown[][] = [];
+jest.mock("./kit/alert", () => ({ Alert: { alert: (...args: unknown[]) => void mockAlerts.push(args) } }));
+const mockPick = jest.fn<() => Promise<unknown>>();
+jest.mock("../utils/systemDialogs", () => ({ pickFiles: () => mockPick() }));
+const mockValidate = jest.fn<(uri: string, key?: string) => Promise<unknown>>();
+const mockRestore = jest.fn<(uri: string) => Promise<unknown>>();
+const mockRestoreWithKey = jest.fn<(uri: string, key: string) => Promise<unknown>>();
+jest.mock("../security/backup", () => ({
+  validateBackup: (uri: string, key?: string) => mockValidate(uri, key),
+  restoreBackup: (uri: string) => mockRestore(uri),
+  restoreBackupWithKey: (uri: string, key: string) => mockRestoreWithKey(uri, key),
+  isPortableBundle: async () => true,
+  normalizeBackupKey: (k: string) => (/^[0-9a-f]{64}$/i.test(k.trim()) ? k.trim().toLowerCase() : null),
+}));
+jest.mock("../security/restoreNotice", () => ({ restoreConfirmText: () => "aviso" }));
+jest.mock("../security/biometricGate", () => ({
+  ...(jest.requireActual("../security/biometricGate") as object),
+  unlockForSecret: async () => "ok",
+}));
+const mockDiscard = jest.fn();
+jest.mock("../services/pickedFileCleanup", () => ({ discardPickedFiles: async (uris: string[]) => mockDiscard(uris) }));
+
 async function renderModelsSection() {
   const { ModelSetupScreen } = require("./ModelSetupScreen");
   await render(<ModelSetupScreen mode="optional" />);
@@ -307,5 +330,85 @@ describe("ModelSetupScreen · medir velocidad (tanda too-heavy, 0.1.115)", () =>
     const btn = screen.getByLabelText("modelSetupScreen.benchRun");
     expect(btn.props.disabled ?? btn.props.accessibilityState?.disabled ?? false).toBe(false);
     expect(screen.queryByText("modelSetupScreen.benchNoModel")).toBeNull();
+  });
+});
+
+describe("ModelSetupScreen · respaldo: se ve que está trabajando y dice cómo acabó", () => {
+  const PICKED = { canceled: false, assets: [{ uri: "/cache/respaldo.json" }] };
+  const KEY = "ab".repeat(32);
+  const LABELS = ["backup.createButton", "backup.shareButton", "backup.saveToDownloads", "backup.restoreButton"];
+  /** Contesta la última pregunta con el botón que se diga. */
+  const answer = async (label: string) => {
+    const buttons = mockAlerts.at(-1)?.[2] as { text: string; onPress?: () => void }[];
+    await act(async () => buttons.find((b) => b.text === label)?.onPress?.());
+  };
+  const state = (label: string) => screen.getByLabelText(label).props.accessibilityState as { disabled?: boolean; busy?: boolean };
+
+  beforeEach(async () => {
+    mockAlerts.length = 0;
+    for (const m of [mockPick, mockValidate, mockRestore, mockRestoreWithKey, mockDiscard]) m.mockReset();
+    mockPick.mockResolvedValue(PICKED);
+    const { ModelSetupScreen } = require("./ModelSetupScreen");
+    await render(<ModelSetupScreen mode="optional" initialQuery="backup.restoreButton" />);
+  });
+
+  it("mientras comprueba el archivo gira ese botón y los demás esperan", async () => {
+    let done!: (v: unknown) => void;
+    mockValidate.mockReturnValue(new Promise((resolve) => (done = resolve)));
+    await fireEvent.press(screen.getByLabelText("backup.restoreButton"));
+    expect(state("backup.restoreButton")).toMatchObject({ busy: true, disabled: true });
+    for (const label of LABELS.slice(0, 3)) expect(state(label)).toMatchObject({ busy: false, disabled: true });
+    await fireEvent.press(screen.getByLabelText("backup.createButton"));
+    expect(mockPick).toHaveBeenCalledTimes(1);
+    mockRestore.mockResolvedValue({ knowledgeIncluded: true });
+    await act(async () => done({ valid: true }));
+    expect(mockAlerts.at(-1)?.[0]).toBe("backup.restoreTitle");
+    expect(mockRestore).not.toHaveBeenCalled();
+    await answer("backup.restoreConfirmButton");
+    expect(mockRestore).toHaveBeenCalledWith("/cache/respaldo.json");
+    expect(mockAlerts.at(-1)?.slice(0, 2)).toEqual(["backup.restoreDoneTitle", "backup.restoreDoneBody"]);
+    for (const label of LABELS) expect(state(label)).toMatchObject({ busy: false, disabled: false });
+    expect(mockDiscard).toHaveBeenCalledWith(["/cache/respaldo.json"]);
+  });
+
+  it("si se cancela, no toca nada, borra la copia y los botones vuelven", async () => {
+    mockValidate.mockResolvedValue({ valid: true });
+    await fireEvent.press(screen.getByLabelText("backup.restoreButton"));
+    await answer("backup.cancel");
+    expect(mockRestore).not.toHaveBeenCalled();
+    expect(mockDiscard).toHaveBeenCalledWith(["/cache/respaldo.json"]);
+    expect(state("backup.restoreButton")).toMatchObject({ busy: false, disabled: false });
+  });
+
+  it("un archivo que no sirve, un fallo al restaurar y un selector que no abre se dicen", async () => {
+    mockValidate.mockResolvedValue({ valid: false, reasonCode: "corrupt" });
+    await fireEvent.press(screen.getByLabelText("backup.restoreButton"));
+    expect(mockAlerts.at(-1)?.[0]).toBe("backup.invalidTitle");
+    mockValidate.mockResolvedValue({ valid: true });
+    mockRestore.mockRejectedValue(new Error("disco"));
+    await fireEvent.press(screen.getByLabelText("backup.restoreButton"));
+    await answer("backup.restoreConfirmButton");
+    expect(mockAlerts.at(-1)?.slice(0, 2)).toEqual(["backup.errorTitle", "backup.restoreFailed"]);
+    mockPick.mockRejectedValue(new Error("sin selector"));
+    await fireEvent.press(screen.getByLabelText("backup.restoreButton"));
+    expect(mockAlerts.at(-1)?.slice(0, 2)).toEqual(["backup.errorTitle", "backup.pickerFailed"]);
+    expect(state("backup.restoreButton")).toMatchObject({ busy: false, disabled: false });
+  });
+
+  it("con la clave: se comprueba con la clave escrita, y si no es la suya se dice sin preguntar", async () => {
+    await fireEvent.press(screen.getByLabelText("backup.restoreWithKeyButton"));
+    await fireEvent.changeText(screen.getByLabelText("backup.keyPlaceholder"), KEY.toUpperCase());
+    mockValidate.mockResolvedValue({ valid: false, reasonCode: "otherInstall" });
+    await fireEvent.press(screen.getByLabelText("backup.chooseFile"));
+    expect(mockValidate).toHaveBeenCalledWith("/cache/respaldo.json", KEY);
+    expect(mockAlerts.at(-1)?.slice(0, 2)).toEqual(["backup.invalidTitle", "backup.errors.wrongKey"]);
+    expect(mockRestoreWithKey).not.toHaveBeenCalled();
+    mockValidate.mockResolvedValue({ valid: true });
+    mockRestoreWithKey.mockResolvedValue({ knowledgeSkipped: false });
+    await fireEvent.press(screen.getByLabelText("backup.chooseFile"));
+    await answer("backup.restoreConfirmButton");
+    expect(mockRestoreWithKey).toHaveBeenCalledTimes(1);
+    expect(mockAlerts.at(-1)?.[0]).toBe("backup.restoreDoneTitle");
+    expect(screen.queryByLabelText("backup.keyPlaceholder")).toBeNull();
   });
 });
