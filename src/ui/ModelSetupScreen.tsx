@@ -38,7 +38,7 @@ import {
   isDownloading,
   subscribeDownloads,
 } from "../services/downloadManager";
-import { resetAllAppData } from "../services/appReset";
+import { resetAllAppData, wipeInterrupted } from "../services/appReset";
 import { CatalogItemCard, CatalogRowState } from "./CatalogItemCard";
 import { modelSpeedSummaries, type ModelSpeedSummary } from "../inference/telemetry";
 import { CorpusSettingsTab } from "./CorpusSettingsTab";
@@ -848,6 +848,8 @@ export function ModelSetupScreen(props: Props) {
       const { unlockForSecret } = await import("../security/biometricGate");
       await unlockForSecret(t("modelSetupScreen.dangerModal.title"));
     } catch {
+      // El aviso sale en la pantalla: con el diálogo abierto quedaba detrás.
+      setDangerModalVisible(false);
       setToast(t("modelSetupScreen.toasts.resetCancelled"));
       return;
     }
@@ -857,9 +859,14 @@ export function ModelSetupScreen(props: Props) {
       await resetAllAppData();
       setDangerModalVisible(false);
       onRelaunchWizard?.();
-    } catch (e: any) {
+    } catch (e) {
+      console.warn("[borrado] no terminó:", e instanceof Error ? e.message : String(e));
       setResetting(false);
-      setToast(t("modelSetupScreen.toasts.resetFailed", { error: errorReason(t, e, i18n.language) }));
+      setDangerModalVisible(false);
+      // Empezado y sin terminar: App lo termina antes de dejar seguir. Si ni
+      // siquiera empezó, no se borró nada y se dice por qué.
+      if (await wipeInterrupted().catch(() => true)) onRelaunchWizard?.(); // silencio-justificado: sin poder leer el marcador se trata como a medias, que es lo seguro
+      else setToast(t("modelSetupScreen.toasts.resetFailed", { error: errorReason(t, e, i18n.language) }));
     }
   };
 
