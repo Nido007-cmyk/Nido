@@ -1,4 +1,4 @@
-# barra67-114602
+# fondo67-114801
 [ "$GITHUB_SHA" = "fa5412c7abac73df09c72c983a7b744cb90071e1" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,20 +166,18 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-def pt(n):
-    D=dump(); H=max([x['b'][3] for x in D] or [1700]); N=[x for x in D if x['t'].split(',')[0]==n and x['b'][1]>H*.8]
-    if N: pulsa(*centro(N[-1]['b']),e=2.2); return True
-    print('  sin pestaña',n); return False
-def abre_nuevo():
-    subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(9); toca('Abrir NIDO',calla=True,espera=3)
-print('== arrancada ya a 412 dp'); sh('wm','size','824x1784'); sh('wm','density','320'); time.sleep(3); abre_nuevo()
-for n in('Chat','Emergencia','Biblioteca','NIDO','Ajustes'): pt(n); foto('n1-'+norm(n))
-print('== arrancada a 360 dp'); sh('wm','size','720x1560'); time.sleep(3); abre_nuevo()
-for n in('Chat','Biblioteca','Ajustes'): pt(n); foto('n2-'+norm(n))
-print('== arrancada en tableta'); sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(3); abre_nuevo()
-for n in('Chat','Biblioteca','Ajustes'): pt(n); foto('n3-'+norm(n))
-print(app())
+def frente(): sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4)
+def color(q):
+    subprocess.run("adb exec-out screencap -p > /tmp/k.png",shell=True); from PIL import Image; i=Image.open('/tmp/k.png').convert('RGB'); p=i.getpixel((i.width//2,int(i.height*.5))); r=i.getpixel((8,int(i.height*.5))); print('   ['+q+'] sistema:',sh('cmd','uimode','night').strip(),'| fondo de la app:',r,'→','oscura' if sum(r)<200 else 'clara','| delante:',app().split('/')[0]); foto(re.sub(r'\W+','-',norm(q)))
+sh('cmd','uimode','night','no'); time.sleep(2); frente(); color('de dia, delante')
+sh('input','keyevent','3'); time.sleep(2); sh('cmd','uimode','night','yes'); time.sleep(3); frente(); color('cambio a noche estando detras')
+sh('input','keyevent','3'); time.sleep(2); sh('cmd','uimode','night','no'); time.sleep(3); frente(); color('cambio a dia estando detras')
+sh('input','keyevent','4'); time.sleep(1); sh('input','keyevent','4'); time.sleep(2); print('   tras dos atrás:',app()); sh('cmd','uimode','night','yes'); time.sleep(3); frente(); color('cambio a noche tras salir con atras')
+sh('input','keyevent','4'); time.sleep(1); sh('input','keyevent','4'); time.sleep(2); sh('cmd','uimode','night','no'); time.sleep(3); frente(); color('cambio a dia tras salir con atras')
+sh('input','keyevent','26'); time.sleep(2); sh('cmd','uimode','night','yes'); time.sleep(3); sh('input','keyevent','224'); time.sleep(1); sh('wm','dismiss-keyguard'); time.sleep(3); color('cambio a noche con la pantalla apagada')
+sh('cmd','uimode','night','no'); time.sleep(3); color('cambio a dia delante')
+sh('cmd','uimode','night','yes'); time.sleep(3); color('noche delante'); sh('cmd','uimode','night','no'); time.sleep(.3); sh('wm','size','1784x824'); sh('wm','density','320'); time.sleep(4); color('cambio a dia y de tamano a la vez'); sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(3); color('vuelto a tableta')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('barra67-114602')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fondo67-114801')" 2>&1 | tail -3
