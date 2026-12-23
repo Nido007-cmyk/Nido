@@ -613,6 +613,25 @@ export class ModelManager {
     });
   }
 
+  /**
+   * Instala un fichero que una computadora mandó por el cable (usbImport.ts).
+   * `take` lo copia comprobando la huella del catálogo y solo lo pone en su
+   * sitio si es esa (BundledAssetsCore.copy): lo que hubiera antes con ese
+   * nombre sigue ahí si no lo es. Aquí se apunta como instalado y verificado.
+   */
+  async installFromUsb(asset: CatalogModel, take: (destination: string, sha256: string) => Promise<number>): Promise<void> {
+    if (!asset.sha256) throw new Error(`${asset.id} declares no expected SHA-256`);
+    const destPath = assetPath(asset);
+    const written = await take(destPath, asset.sha256);
+    if (written !== asset.sizeBytes) throw new Error(`${asset.id}: ${written} bytes, expected ${asset.sizeBytes}`);
+    await recordInstall(asset.id, {
+      status: "installed",
+      sizeBytes: asset.sizeBytes,
+      sha256: asset.sha256,
+      mtimeMs: (await currentMtimeMs(destPath)) ?? undefined,
+    });
+  }
+
   async installAllBundled(): Promise<void> {
     const bundled = this.catalog.filter((m) => m.bundled);
     for (const asset of bundled) {

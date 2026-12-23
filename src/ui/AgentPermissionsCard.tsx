@@ -220,7 +220,7 @@ export function AgentPermissionsCard() {
                   {e.undone
                     ? t("agentPermissions.undone")
                     : t(`agentPermissions.outcome.${e.outcome}`)}
-                  {e.confirmed ? ` · ${t("agentPermissions.confirmed")}` : ""}
+                  {e.confirmed && e.outcome !== "cancelled" ? ` · ${t("agentPermissions.confirmed")}` : ""}
                 </Text>
               </View>
               {storedEntry && canUndo(storedEntry) ? (
@@ -343,7 +343,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     undoBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
     clearBtnText: { ...typography.ui.caption, color: k.dangerText, fontWeight: "700" },
     rowName: {
-      ...typography.mono.xs,
+      ...typography.ui.caption,
       color: colors.text.primary,
       fontWeight: "700",
     },

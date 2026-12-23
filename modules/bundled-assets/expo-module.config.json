@@ -1,6 +1,9 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["expo.modules.bundledassets.BundledAssetsModule"]
+    "modules": [
+      "expo.modules.bundledassets.BundledAssetsModule",
+      "expo.modules.bundledassets.UsbImportModule"
+    ]
   }
 }

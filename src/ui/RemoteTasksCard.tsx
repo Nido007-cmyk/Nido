@@ -122,7 +122,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: colors.bg.cardElevated,
     },
     title: {
-      ...typography.mono.xs,
+      ...typography.ui.caption,
       color: k.accentText,
       fontWeight: "800",
       letterSpacing: 0.5,
