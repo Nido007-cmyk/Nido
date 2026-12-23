@@ -138,29 +138,6 @@ vi.mock("./databaseManager", () => ({
   }),
 }));
 
-// Auditoría 2026-10-31 (F3-08): expo-crypto determinista para poder
-// fijar huellas SHA en las pruebas (la real depende del nativo).
-const cryptox = vi.hoisted(() => ({
-  digestBytes: (bytes: Uint8Array): ArrayBuffer => {
-    const out = new Uint8Array(32);
-    bytes.forEach((b, i) => {
-      out[i % 32] = (out[i % 32] + b * 7 + i) & 0xff;
-    });
-    return out.buffer as ArrayBuffer;
-  },
-  hexOf: (bytes: Uint8Array): string =>
-    [...bytes].map((b) => b.toString(16).padStart(2, "0")).join(""),
-}));
-vi.mock("expo-crypto", () => ({
-  default: {
-    CryptoDigestAlgorithm: { SHA256: "SHA256" },
-    CryptoEncoding: { HEX: "HEX" },
-    digest: async (_algo: string, bytes: Uint8Array) => cryptox.digestBytes(bytes),
-    digestStringAsync: async (_algo: string, s: string) =>
-      cryptox.hexOf(new Uint8Array(cryptox.digestBytes(new TextEncoder().encode(s)))),
-  },
-}));
-
 // Auditoría 2026-10-31 (F3-03): la conexión de la base de conocimiento
 // es la de rag/db; su checkpoint se registra aquí. T-03 de la 0.1.99
 // (M-31): la limpieza post-restauración también lee su
@@ -906,9 +883,7 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-08): huella del conoc
       appVersion: "0.1.65",
       sha256: shaOfB64(MAIN_B64),
       sha256Kind: "bytes",
-      dekFingerprint: cryptox.hexOf(
-        new Uint8Array(cryptox.digestBytes(new TextEncoder().encode("ab".repeat(32)))),
-      ),
+      dekFingerprint: createHash("sha256").update("ab".repeat(32)).digest("hex"),
       knowledgeSha256: kbSha,
     });
   }

@@ -139,19 +139,6 @@ vi.mock("expo-file-system", () => ({
   },
 }));
 
-vi.mock("expo-crypto", () => ({
-  default: {
-    CryptoDigestAlgorithm: { SHA256: "SHA256" },
-    CryptoEncoding: { HEX: "HEX" },
-    digest: async (_a: string, data: Uint8Array) => {
-      const d = createHash("sha256").update(data).digest();
-      return d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
-    },
-    digestStringAsync: async (_a: string, s: string) =>
-      createHash("sha256").update(s, "utf8").digest("hex"),
-  },
-}));
-
 vi.mock("../privacy/keyManager", async () => {
   const { backupKeyManagerModule } = await import("./secureDbTestHarness");
   return backupKeyManagerModule({ dekHex: "ab".repeat(32) });
@@ -331,5 +318,61 @@ describe("N-01 · el respaldo portable se reconoce por su contenido, no por su n
     store.files.set("/mock/suelta.db", get(DEST)!);
     await expect(restoreBackup("/mock/suelta.db")).resolves.toEqual({ knowledgeIncluded: false });
     expect(get(KB)).toEqual(NOW_KB);
+  });
+});
+
+/**
+ * La huella de la clave salía vacía en todos los respaldos hasta la 0.1.156, y
+ * al restaurar se exigía: ninguno se podía restaurar desde la pantalla (tablet
+ * emulada, 2026-12-22). Las pruebas no lo veían porque simulaban un expo-crypto
+ * con un «default» que el de verdad no tiene. Aquí no se simula.
+ */
+describe("la huella de la clave no impide restaurar", () => {
+  const PICKED = "/mock/cache/DocumentPicker/0b1c2d3e-1111-4222-8333-444455556666.json";
+  const OTHER_KEY = "cd".repeat(32);
+  const print = (key: string) => createHash("sha256").update(key, "utf8").digest("hex");
+
+  /** El respaldo portable, con la huella que se diga (undefined: sin ella). */
+  async function pickedWith(fingerprint: unknown): Promise<void> {
+    await seed();
+    const bundle = JSON.parse(dec(get(await createPortableBundle(DEST))!)) as { manifest: Record<string, unknown> };
+    if (fingerprint === undefined) delete bundle.manifest.dekFingerprint;
+    else bundle.manifest.dekFingerprint = fingerprint;
+    store.files.set(PICKED, enc(JSON.stringify(bundle)));
+  }
+
+  it("un respaldo nuevo lleva la huella de su clave", async () => {
+    await seed();
+    const manifest = JSON.parse(dec(get(`${DEST}.manifest.json`)!)) as { dekFingerprint: string };
+    expect(manifest.dekFingerprint).toBe(print(DEK_HEX));
+  });
+
+  it.each([["vacía, como hasta la 0.1.156", null], ["sin ponerla", undefined]])("un respaldo con la huella %s se restaura", async (_n, fingerprint) => {
+    await pickedWith(fingerprint);
+    expect(await validateBackup(PICKED)).toMatchObject({ valid: true });
+    await restoreBackup(PICKED);
+    expect(get(MEM)).toEqual(OLD_MEM);
+    expect(get(KB)).toEqual(OLD_KB);
+    store.files.set(MEM, NOW_MEM);
+    await expect(restoreBackupWithKey(PICKED, OTHER_KEY)).resolves.toEqual({ knowledgeSkipped: false });
+    expect(get(MEM)).toEqual(OLD_MEM);
+  });
+
+  it("el de otro teléfono: con su clave entra, sin ella dice cuál hace falta, y con otra no toca nada", async () => {
+    await pickedWith(print(OTHER_KEY));
+    expect(await validateBackup(PICKED)).toMatchObject({ valid: false, reasonCode: "otherInstall" });
+    await expect(restoreBackup(PICKED)).rejects.toMatchObject({ name: "BackupError" });
+    await expect(restoreBackupWithKey(PICKED, "ef".repeat(32))).rejects.toMatchObject({ code: "wrongKey" });
+    expect(get(MEM)).toEqual(NOW_MEM);
+    expect(get(KB)).toEqual(NOW_KB);
+    expect(await validateBackup(PICKED, OTHER_KEY)).toMatchObject({ valid: true });
+    await expect(restoreBackupWithKey(PICKED, OTHER_KEY.toUpperCase())).resolves.toEqual({ knowledgeSkipped: false });
+    expect(get(MEM)).toEqual(OLD_MEM);
+    expect(get(KB)).toEqual(OLD_KB);
+  });
+
+  it("una huella que no es texto se rechaza", async () => {
+    await pickedWith(7);
+    expect(await validateBackup(PICKED)).toMatchObject({ valid: false, reasonCode: "manifestIncomplete" });
   });
 });
