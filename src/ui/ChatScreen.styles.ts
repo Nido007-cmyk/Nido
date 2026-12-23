@@ -17,6 +17,7 @@ import { fontFamilies } from "./theme/typography";
 import { kitColors } from "./kit/colors";
 import { TOUCH } from "./kit/theme";
 import { scaledFont } from "./theme/scaledFont";
+import { NIDO_COLUMN } from "./ChatScreen.pure";
 
 // UI común (fase 2, chat): los colores con significado salen de los tokens
 // del kit (acento, aviso, peligro y botones), no de la paleta suelta.
@@ -125,12 +126,12 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   // rhythm, no chrome.
   assistantContainer: {
     paddingVertical: calmSpacing.cozy,
-    paddingHorizontal: calmSpacing.tight,
+    paddingHorizontal: NIDO_COLUMN.inset,
     maxWidth: "100%",
     alignSelf: "stretch",
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 9,
+    gap: NIDO_COLUMN.gap,
   },
   /** Mientras trabaja, la mascota es más alta que la línea que la acompaña. */
   assistantBusy: { alignItems: "center" },
