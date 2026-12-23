@@ -338,9 +338,10 @@ describe("TESTFIX-2026-10-08: tiempos relativos y hora suelta", () => {
   });
 
   it("'en 0 minutos' no crea recordatorio en el pasado", () => {
-    const r = extractReminderAction("recuérdame en 0 minutos algo");
-    expect(r).not.toBeNull();
-    expect(r!.dueAt).toBeNull();
+    // I-06 (auditoría del 19 dic): ni en el pasado ni guardado sin fecha
+    // con «en 0 minutos» en el título; se dice que esa hora no vale.
+    expect(extractReminderAction("recuérdame en 0 minutos algo")).toBeNull();
+    expect(reminderInvalidWhen("recuérdame en 0 minutos algo")).toBe(true);
   });
 
   it("sin tiempo → dueAt null (pregunta de seguimiento honesta)", () => {
@@ -594,7 +595,9 @@ describe("N-01 (auditoría 2026-11-01) — el «que» complementante no es una p
   });
 
   it("la costura con recordar: el mismo marco CON evento en primera persona sí crea aquí", () => {
-    const r = extractReminderAction("Recuérdame que tengo la cita el 15 de marzo");
+    // Fecha fija: con el reloj real, la semana siguiente a un 15 de marzo
+    // esa fecha ya pasó y se pregunta (IN-4, auditoría 2026-12-23).
+    const r = extractReminderAction("Recuérdame que tengo la cita el 15 de marzo", new Date(2026, 0, 10, 10, 0));
     expect(r).not.toBeNull();
     expect(r!.text).toBe("tengo la cita");
     const d = new Date(r!.dueAt!);

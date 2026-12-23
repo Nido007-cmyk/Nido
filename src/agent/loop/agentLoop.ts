@@ -53,6 +53,7 @@ import {
   choiceTurnKind,
   resolveChoiceReply,
   routerMessage,
+  invalidWhenMessage,
   runToolAction,
   toolForAction,
   type RouterLang,
@@ -357,7 +358,7 @@ async function runAgentLoopCore(
   // como la solución más confiable para modelos sub-1B.
   // ACTION-ROUTER 2026-10-07: calculadora y recordatorios antes que memoria
   // (el modelo 0.5B no siempre genera el tool call para acciones simples).
-  const { extractCalcAction, extractReminderAction, reminderMissingText, reminderInvalidWhen, extractTimerAction, timerOutOfRange, extractWeeklyPlanAction, generateWeeklyPlan, detectReminderRepeat } = await import("./actionRouter");
+  const { extractCalcAction, extractReminderAction, reminderMissingText, reminderInvalidReason, extractTimerAction, timerOutOfRange, extractWeeklyPlanAction, generateWeeklyPlan, detectReminderRepeat } = await import("./actionRouter");
   // Permisos del usuario: con la herramienta apagada no hay atajo; el turno
   // sigue al modelo y el despachador la rechaza.
   const fastPathAllowed = (tool: string): boolean =>
@@ -678,8 +679,11 @@ async function runAgentLoopCore(
   if (!reminderAction && fastPathAllowed("create_reminder")) {
     // «recuérdame a las 25:00…», «el 31 de febrero…»: no se guarda un
     // aviso sin hora que nunca sonaría; se dice y se pide de nuevo.
-    if (reminderInvalidWhen(userText)) {
-      return { response: routerMessage("reminderInvalidWhen", reminderLang), intent, toolUses: [], deterministic: true };
+    // Auditoría 2026-12-23: y se dice por qué (ya pasó, el día de la
+    // semana no casa, otra zona horaria…), no siempre «no la reconozco».
+    const invalidReason = reminderInvalidReason(userText);
+    if (invalidReason) {
+      return { response: invalidWhenMessage(invalidReason, reminderLang, "reminder"), intent, toolUses: [], deterministic: true };
     }
     const missingDue = reminderMissingText(userText);
     if (missingDue) {
@@ -767,11 +771,14 @@ async function runAgentLoopCore(
           actual: reminderAction.dstNote.actual,
         })
       : "";
+    // IN-4 (auditoría 2026-12-23): la fecha sin año que ya pasó este año
+    // queda para el que viene, y se dice.
+    const yearNote = reminderAction.nextYear ? routerMessage("whenNextYearNote", reminderLang, { year: String(reminderAction.nextYear) }) : "";
     return {
       response:
         (dateStr
           ? routerMessage("reminderSet", reminderLang, { when: dateStr, text: reminder.text }) + aviso
-          : routerMessage("reminderSavedAskWhen", reminderLang, { text: reminder.text })) + oneTimeNote + dstNote,
+          : routerMessage("reminderSavedAskWhen", reminderLang, { text: reminder.text })) + oneTimeNote + dstNote + yearNote,
       intent,
       toolUses: [
         {

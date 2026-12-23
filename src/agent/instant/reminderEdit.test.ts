@@ -78,3 +78,26 @@ describe("«the water reminder»", () => {
     for (const order of ["change the time of the reminder to 5", "move the last reminder to 5"]) expect(readReminderEdit(order, "en"), order).toMatchObject({ kind: "move", rest: "5", sure: true });
   });
 });
+
+// Auditoría 2026-12-23: una hora nueva que no vale (ya pasó, el día de la
+// semana no casa, otra zona horaria) se dice; antes la frase entera se
+// tomaba por el nombre y la respuesta era «No tengo ningún recordatorio de
+// «pagar la luz a hoy»».
+describe("una hora nueva que no vale", () => {
+  const AT10 = new Date(2026, 11, 23, 10, 0);
+  const list: EditableReminder[] = [{ id: "luz", text: "pagar la luz", dueAt: new Date(2026, 11, 24, 9, 0).toISOString() }];
+  it.each([
+    ["es", "cambia el recordatorio de pagar la luz a hoy a las 9 de la mañana", "Esa hora ya pasó"],
+    ["en", "move the reminder to pagar la luz to today at 9 am", "That time has passed"],
+    ["pt", "mude o lembrete de pagar la luz para hoje às 9 da manhã", "Essa hora já passou"],
+    ["es", "pospón el recordatorio de pagar la luz hasta el martes 28 a las 9", "no cae en ese día de la semana"],
+    ["es", "cambia el recordatorio de pagar la luz a las 9 hora de Madrid", "hora de tu teléfono"],
+    ["en", "change the reminder to pagar la luz to 9 am EST", "your phone's time"],
+    ["es", "cambia el recordatorio de pagar la luz a las 25", "No entiendo esa fecha u hora"],
+  ] as Array<[Lang, string, string]>)("%s · %s", async (lang, order, says) => {
+    const { s, moved } = store(list);
+    const answer = await runReminderEdit(readReminderEdit(order, lang)!, s, AT10);
+    expect(answer).toContain(says);
+    expect(moved).toEqual([]);
+  });
+});

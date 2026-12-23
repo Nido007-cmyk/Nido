@@ -11,7 +11,7 @@
  * borrarlo y crearlo otra vez.
  */
 import type { ReminderRepeat } from "../memory/reminderRepeat";
-import { extractReminderAction } from "../loop/actionRouter";
+import { extractReminderAction, reminderInvalidReason, stripDateWords, stripNamedTimeZone, type InvalidWhen } from "../loop/actionRouter";
 import { reminderWhen } from "../loop/toolRouter";
 import { LANGS, plain, strip, tr, wordsToDigits, type Lang } from "./text";
 
@@ -108,8 +108,16 @@ const CLOCK = /(?:^|\s)(?:a la?s?|at|as|by) \d|\d{1,2}(?::\d\d| ?(?:am|pm|h|hs|h
 const SPAN = /^(?:(?:en|dentro de|in|for|por|unos|unas|daqui a|em) )*(\d+|un|una|uno|a|an|um|uma|media|half an|half a|meia) ?(minutos?|mins?|min|horas?|hours?|hrs?|h|minutes?|dias?|days?|semanas?|weeks?)(?: (?:mas|more|mais))?$/;
 const LATER = /^(?:(?:para |until |ate )?(?:mas tarde|luego|un rato|en un rato|despues|later|a bit|a while|mais tarde|depois|um pouco))?$/;
 
+/**
+ * Un momento dicho que no vale (auditoría 2026-12-23): «a hoy a las 9 de
+ * la mañana» a las 10, «al martes 28» cuando el 28 es lunes. Antes no se
+ * reconocía como momento y la respuesta era «No tengo ningún recordatorio
+ * de «pagar la luz a hoy»».
+ */
+export type WhenRead = { at: Date; clock: boolean; problem?: undefined } | { problem: InvalidWhen; at?: undefined; clock?: undefined };
+
 /** Cuándo, y si dijo la hora. null si el texto no es un momento. */
-export function readWhen(when: string, l: Lang, now: Date): { at: Date; clock: boolean } | null {
+export function readWhen(when: string, l: Lang, now: Date): WhenRead | null {
   const w = wordsToDigits(when.replace(/^(?:hasta|para|until|till|to|ate|por|for|unos|unas) /, "").trim(), l);
   const span = SPAN.exec(w) ?? SPAN.exec(when.trim());
   if (span) {
@@ -125,7 +133,13 @@ export function readWhen(when: string, l: Lang, now: Date): { at: Date; clock: b
   const what = tr(l, "esto", "to do this", "de fazer isto");
   for (const text of [`${lead} ${spoken} ${what}`, `${lead} ${what} ${spoken}`, `${lead} ${tr(l, "a", "at", "a")} ${spoken} ${what}`]) {
     const r = extractReminderAction(text, now);
-    if (!r?.dueAt || r.repeat) continue;
+    if (!r) {
+      // Lo dicho es entero un momento (no queda nada al quitar la fecha y la hora), pero no vale.
+      const why = reminderInvalidReason(text, now);
+      if (why && !plain(stripDateWords(stripNamedTimeZone(spoken))).replace(/(?:^|\s)(?:a|al|el|la|on|to|at|em|no|na|para)(?=\s|$)/g, " ").replace(/[^\p{L}\p{N}]+/gu, "")) return { problem: why };
+      continue;
+    }
+    if (!r.dueAt || r.repeat) continue;
     // Lo que sobra del texto tiene que ser solo «esto»: si no, no era un momento.
     if (!/^(?:esto|(?:to )?(?:do )?this|(?:de )?(?:fazer )?isto)$/.test(plain(r.text))) continue;
     return { at: new Date(r.dueAt), clock: CLOCK.test(` ${w}`) || /^(?:at|a|as) /.test(w) };
@@ -213,6 +227,7 @@ export async function runReminderEdit(e: ReminderEdit, store: ReminderStore, now
     if (!r) return tr(l, "No tienes recordatorios que posponer.", "You have no reminders to snooze.", "Você não tem lembretes para adiar.");
     const w = e.when ? readWhen(e.when, l, now) : { at: new Date(now.getTime() + SNOOZE_MINUTES * 60_000), clock: true };
     if (!w) return null;
+    if (w.problem) return badWhen(w.problem, l);
     const at = keepClock(w, r);
     if (at.getTime() <= now.getTime()) return tr(l, "Esa hora ya pasó. Dime otra.", "That time has passed. Give me another one.", "Essa hora já passou. Diga outra.");
     const iso = at.toISOString();
@@ -243,12 +258,28 @@ export async function runReminderEdit(e: ReminderEdit, store: ReminderStore, now
   if (found.length > 1) return which(found, l, now, moved);
   const r = found[0];
   const w = when ? readWhen(when, l, now) : null;
+  if (w?.problem) return badWhen(w.problem, l);
   if (!w) return e.sure ? tr(l, `¿Para cuándo lo paso? Dímelo así: «cambia el recordatorio de ${r.text} a mañana a las 9».`, `When should I move it to? Say it like this: “move the reminder to ${r.text} to tomorrow at 9”.`, `Para quando eu passo? Diga assim: «mude o lembrete de ${r.text} para amanhã às 9».`) : null;
   const at = keepClock(w, r);
   if (at.getTime() <= now.getTime()) return tr(l, "Esa hora ya pasó. Dime otra.", "That time has passed. Give me another one.", "Essa hora já passou. Diga outra.");
   const iso = at.toISOString();
   await store.move(r, iso);
   return tr(l, `Listo: «${r.text}» ahora suena${reminderWhen(iso, l, now)}.`, `Done: “${r.text}” now rings${reminderWhen(iso, l, now)}.`, `Pronto: «${r.text}» agora toca${reminderWhen(iso, l, now)}.`) + twinLeft(all, r, l, now);
+}
+
+/** Por qué la nueva hora no vale, sin tocar el recordatorio. */
+function badWhen(p: InvalidWhen, l: Lang): string {
+  switch (p.kind) {
+    case "past":
+    case "needTime":
+      return tr(l, "Esa hora ya pasó. Dime otra.", "That time has passed. Give me another one.", "Essa hora já passou. Diga outra.");
+    case "weekdayMismatch":
+      return tr(l, "Ese día del mes no cae en ese día de la semana, así que no lo he cambiado. Dime la fecha de nuevo.", "That date doesn't fall on that weekday, so I didn't change it. Tell me the date again.", "Esse dia do mês não cai nesse dia da semana, então não mudei. Diga a data de novo.");
+    case "zone":
+      return tr(l, "Solo puedo usar la hora de tu teléfono, así que no lo he cambiado. Dime la hora como la marca tu teléfono.", "I can only use your phone's time, so I didn't change it. Tell me the time as your phone shows it.", "Só consigo usar a hora do seu telefone, então não mudei. Diga a hora como o seu telefone mostra.");
+    default:
+      return tr(l, "No entiendo esa fecha u hora, así que no lo he cambiado. Dímela de nuevo, por ejemplo: «mañana a las 9».", "I can't read that date or time, so I didn't change it. Tell me again, for example: “tomorrow at 9”.", "Não entendo essa data ou hora, então não mudei. Diga de novo, por exemplo: «amanhã às 9».");
+  }
 }
 
 /** «a mañana», sin hora: la misma hora que tenía. */
