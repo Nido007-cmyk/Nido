@@ -19,5 +19,7 @@ describe("núcleos por frecuencia (0.1.121)", () => {
   it("núcleos sin lectura no cuentan; sin datos, nada", () => {
     expect(cpuClusters([0, 2000000, -1])).toEqual([{ count: 1, maxGHz: 2 }]);
     expect(cpuClusters(null)).toEqual([]);
+    // Un teléfono que no dice su velocidad salía como «4 × 0,0 GHz».
+    expect(cpuClusters([1000, 1000, 1000, 1000])).toEqual([]);
   });
 });

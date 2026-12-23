@@ -68,7 +68,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       gap: 2,
     },
     rowName: {
-      ...typography.mono.xs,
+      ...typography.ui.caption,
       color: colors.text.primary,
       fontWeight: "700",
     },

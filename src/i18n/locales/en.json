@@ -195,7 +195,7 @@
     "recovery": {
       "wizardTitle": "Setup wizard",
       "wizardDesc": "Re-run the setup to check your device again or change your model.",
-      "wizardButton": "Reopen setup wizard →",
+      "wizardButton": "Reopen setup wizard",
       "dangerBadge": "Danger zone",
       "dangerDesc": "Permanently deletes all downloaded models, your knowledge base, and your chats from this device.",
       "dangerButton": "Delete all data & reset app"
@@ -260,6 +260,8 @@
       "modelTitle": "Choose your model",
       "modelSubtitle": "The default is picked for your phone's RAM. You can switch later in Settings.",
       "modelRecommendedForDevice": "Recommended for this device",
+      "knowledgeTitle": "Choose what it knows",
+      "knowledgeSubtitle": "Guides and articles to answer without internet.",
       "modelRam": "needs about {{ram}} of RAM",
       "tierName": {
         "minimum": "Minimum",
@@ -274,7 +276,7 @@
       "downloading": "Downloading… {{done}} of {{total}}",
       "timeLeft": "About {{time}} left",
       "timeUnknown": "Working out the time left…",
-      "keepOpen": "You can leave the app open; it will continue.",
+      "keepOpen": "You can switch to another app: the download keeps going.",
       "assetCounter": "File {{current}} of {{total}}",
       "errorTitle": "The download was interrupted.",
       "errorText": "Check your connection and try again. Nothing was installed yet.",
@@ -524,7 +526,7 @@
     "proposalLabel": "Proposal:",
     "deleteButton": "Delete",
     "deleteTitle": "Delete this negotiation?",
-    "deleteBody": "It is only removed from this tablet. The other person is not notified; to let them know, use Decline before deleting.",
+    "deleteBody": "It is only removed from this phone. The other person is not notified; to let them know, use Decline before deleting.",
     "deleteConfirm": "Delete",
     "deleteBusy": "A response is being sent. Wait a moment and try again.",
     "notLinked": "First connect with this contact in NIDO to NIDO."
@@ -1001,7 +1003,7 @@
     "howItWorksTitle": "How it works",
     "howItWorksBody": "Messages are encrypted on your phone and travel straight to the other NIDO over Bluetooth: no internet, no servers. If your contact isn’t within reach, the message stays in an encrypted queue and is sent only when they appear.",
     "troubleshootTitle": "Trouble connecting?",
-    "troubleshootBody": "If it won’t connect, try in this order:\n\n1. Open NIDO on this screen on both tablets and tap Connect on either one.\n2. Turn on Bluetooth on both. If Bluetooth fails, put both on the same Wi-Fi network (no internet needed): NIDO uses local Wi-Fi as a fallback.\n3. Restart both tablets.\n4. In Android Settings → Bluetooth, pair the tablets with each other.\n5. If it disconnects in background: Settings → Apps → NIDO → Battery → Unrestricted.",
+    "troubleshootBody": "If it won’t connect, try in this order:\n\n1. Open NIDO on this screen on both phones and tap Connect on either one.\n2. Turn on Bluetooth on both. If Bluetooth fails, put both on the same Wi-Fi network (no internet needed): NIDO uses local Wi-Fi as a fallback.\n3. Restart both phones.\n4. In Android Settings → Bluetooth, pair the phones with each other.\n5. If it disconnects in background: Settings → Apps → NIDO → Battery → Unrestricted.",
     "myCodeTitle": "My code",
     "myCodeBody": "Show this QR to your contact to pair. Read the fingerprint aloud to each other before trusting it.",
     "copyCode": "Copy code as text",
@@ -1037,8 +1039,8 @@
     "revocationRecoveryDone": "Revocation list reset. Review your contacts and revoke again where appropriate.",
     "revocationRecoveryFailed": "Could not reset the list. Try again.",
     "noNearbyForPaired": "No nearby devices found. Make sure Bluetooth is on and the other NIDO is close.",
-    "pairedNotFound": "Could not connect to {{name}}. Make sure the other tablet has NIDO open on the NIDO messages screen with the screen on, then try again.",
-    "waitingForPeer": "Waiting for {{name}} to connect… If it doesn’t call in a few seconds, this tablet will.",
+    "pairedNotFound": "Could not connect to {{name}}. Make sure the other phone has NIDO open on the NIDO messages screen with the screen on, then try again.",
+    "waitingForPeer": "Waiting for {{name}} to connect… If it doesn’t call in a few seconds, this phone will.",
     "privacyTitle": "Privacy",
     "privacyBody": "NIDO uses no internet: discovery and messages use only classic Bluetooth between your devices and your contacts’. Nothing ever reaches a server.",
     "messagePlaceholder": "Encrypted message…",
@@ -1084,7 +1086,7 @@
     "deleteContactLabel": "Delete contact {{name}}",
     "contactDeleted": "“{{name}}” was deleted.",
     "deleteContactFailed": "Could not delete the contact.",
-    "dialingInstead": "{{name}} didn’t call: connecting from this tablet…",
+    "dialingInstead": "{{name}} didn’t call: connecting from this phone…",
     "pairKeyChanged": "The security key for “{{name}}” changed. If you didn’t expect this, do NOT continue: someone could be impersonating your contact. If you know they reinstalled NIDO, delete them from your contacts and pair again, comparing the fingerprint in person. Nothing was saved.",
     "batteryHintTitle": "So messages arrive while NIDO is closed",
     "batteryHintBody": "Android puts NIDO to sleep after a while to save battery, and the link with your contacts drops until you open it again. Let NIDO run in the background (it uses very little battery).",
@@ -1225,8 +1227,12 @@
   },
   "themeSelector": {
     "paletteTitle": "Color theme",
-    "paletteSubtitle": "Match system follows your phone; Daylight for the day, Night Garden for low light.",
+    "paletteSubtitle": "Match system follows your phone. Daylight is the light theme and Night Garden the dark one.",
     "systemName": "Match system",
+    "themeName": {
+      "daylight": "Daylight",
+      "nightgarden": "Night Garden"
+    },
     "textTitle": "Text size",
     "textSubtitle": "Make text smaller or larger across the app.",
     "previewTitle": "Preview",
@@ -1852,14 +1858,14 @@
   },
   "vault": {
     "offerTitle": "Protect your data with your fingerprint or PIN",
-    "offerBody": "Turn on hardware protection: the key to your data stays in the tablet's security chip and only opens with your PIN, pattern or fingerprint. It is NIDO's strongest protection.",
+    "offerBody": "Turn on hardware protection: the key to your data stays in the phone's security chip and only opens with your PIN, pattern or fingerprint. It is NIDO's strongest protection.",
     "offerActivate": "Turn on",
     "offerLater": "Not now",
     "offerNever": "Don't ask again",
     "offerConfirmHint": "Before you confirm: if you ever remove the screen lock, NIDO cannot open your data without a backup and its key. That is why a backup from the last 30 days, saved to a folder outside the app with its key saved, is required before turning it on (About → Open backup).",
     "offerConfirm": "Confirm and turn on",
     "title": "Hardware protection",
-    "body": "Protects NIDO's data with the tablet's security chip: it only opens with your PIN, pattern or fingerprint. If someone takes the tablet powered off or rebooted, they can't read your NIDO data even if they extract it.",
+    "body": "Protects NIDO's data with the phone's security chip: it only opens with your PIN, pattern or fingerprint. If someone takes the phone powered off or rebooted, they can't read your NIDO data even if they extract it.",
     "statusActive": "On · key in {{level}}",
     "statusInactive": "Off",
     "activate": "Turn on protection",
@@ -1868,13 +1874,13 @@
     "promptTitle": "Protect your NIDO data",
     "promptSubtitle": "Confirm with your PIN or fingerprint",
     "confirmTitle": "Turn on hardware protection?",
-    "confirmBody": "Your NIDO data will only open with this tablet's PIN, pattern or fingerprint.\n\nImportant: if you ever REMOVE the tablet's screen lock, Android deletes this key and NIDO won't be able to open your data; you can only recover it from a backup and its key.\n\nThat is why a backup from the last 30 days, saved to a folder outside the app with its key saved, is required (About → Open backup).",
+    "confirmBody": "Your NIDO data will only open with this phone's PIN, pattern or fingerprint.\n\nImportant: if you ever REMOVE the phone's screen lock, Android deletes this key and NIDO won't be able to open your data; you can only recover it from a backup and its key.\n\nThat is why a backup from the last 30 days, saved to a folder outside the app with its key saved, is required (About → Open backup).",
     "confirmActivate": "Turn on",
     "activated": "Protection turned on.",
     "deactivateTitle": "Turn off hardware protection?",
     "deactivateBody": "Your data's key will be stored again without requiring your PIN or fingerprint.",
     "deactivated": "Protection turned off.",
-    "errNoLock": "Set a PIN, pattern or password on the tablet to turn on hardware protection.",
+    "errNoLock": "Set a PIN, pattern or password on the phone to turn on hardware protection.",
     "errNeedBackup": "First create a backup and save it to a folder (About → Open backup), and keep its key somewhere safe. Without a backup saved outside the app in the last 30 days, hardware protection won’t turn on: if you ever removed the screen lock, you would lose your data.",
     "errUnavailable": "Hardware protection isn't available in this build of NIDO.",
     "errStatus": "Couldn't check hardware protection on this device: {{reason}}",
@@ -1888,7 +1894,7 @@
     "rewrapProtect": "Confirm to protect the new key",
     "rewrapVerify": "Confirm once more to verify it",
     "strictTitle": "Maximum security mode",
-    "strictBody": "If you leave NIDO (or turn the screen off) for longer than the chosen time, NIDO closes completely and wipes the key and your data from memory. So even if the tablet is stolen while on, there's nothing left to extract. While closed you won't receive NIDO messages: your contacts keep them and they arrive when you open NIDO again.",
+    "strictBody": "If you leave NIDO (or turn the screen off) for longer than the chosen time, NIDO closes completely and wipes the key and your data from memory. So even if the phone is stolen while on, there's nothing left to extract. While closed you won't receive NIDO messages: your contacts keep them and they arrive when you open NIDO again.",
     "strictOff": "Off",
     "strictSeconds": "{{n}} s",
     "strictMinutes": "{{n}} min",
@@ -1950,12 +1956,12 @@
       "s2Body": "Tap an example: it's typed into the chat and you decide when to send it.",
       "s2Wait": "The first answer can take a few seconds while I get ready.",
       "s2Examples": [
-        "hello",
-        "what is 245 * 38",
+        "what do I do if I burn my hand",
+        "what is 15% of 80",
         "remind me to drink water in 1 hour"
       ],
       "s3Title": "This is just the start",
-      "s3Body": "I search Wikipedia without internet, read your documents, remind you of things, talk to another NIDO over Bluetooth and protect your data with your tablet's security chip."
+      "s3Body": "I search Wikipedia without internet, read your documents, remind you of things, talk to another NIDO over Bluetooth and protect your data with your phone's security chip."
     },
     "modules": [
       {
@@ -1967,7 +1973,7 @@
             "title": "Talk to NIDO",
             "what": "Chat like you would with anyone. Greetings and small talk get an instant answer.",
             "steps": [
-              "With an empty chat you'll see six ideas to start with: tapping one types it into the box, and you send it.",
+              "With an empty chat you'll see some ideas to start with: tapping one types it into the box, and you send it.",
               "The “$t(chatScreen.home.guideLead)” link below opens this guide."
             ],
             "examples": [
@@ -2245,10 +2251,10 @@
             "title": "NIDO to NIDO",
             "what": "Encrypted messages straight to another NIDO over Bluetooth or local Wi-Fi, without internet or servers.",
             "steps": [
-              "Open the menu → NIDO on both tablets.",
+              "Open the menu → NIDO on both phones.",
               "In the $t(nido.tabContacts) tab, show your QR code and paste the other one as text.",
               "Check the verification fingerprint together.",
-              "In the $t(nido.tabLink) tab tap $t(nido.connectButton) on either tablet and write in $t(nido.tabChats).",
+              "In the $t(nido.tabLink) tab tap $t(nido.connectButton) on either phone and write in $t(nido.tabChats).",
               "If a contact assigns you a task, you can see it on the NIDO screen and also ask here: “do I have any pending tasks?”. Approving a task runs nothing on your phone: it only records your yes, and before you decide you see who is asking, what they ask for, and when it arrived. No task is ever approved or run on its own.",
               "Inside a conversation, tap the timer and choose the time: new messages disappear on their own on both phones once that time passes. For you it counts from when you send; for your contact, from when they see it, and their NIDO adopts your setting with your next message. Nobody can stop a photo of the screen taken with another camera."
             ],
@@ -2326,16 +2332,16 @@
           {
             "id": "hardware",
             "title": "Hardware protection",
-            "what": "Lock your data with your tablet's security chip: it only opens with your PIN or fingerprint.",
+            "what": "Lock your data with your phone's security chip: it only opens with your PIN or fingerprint.",
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.security) → $t(vault.title) → $t(vault.activate)."
             ],
-            "tip": "Your tablet needs a PIN, pattern or password. Make a backup before turning it on."
+            "tip": "Your phone needs a PIN, pattern or password. Make a backup before turning it on."
           },
           {
             "id": "backup",
             "title": "Backup",
-            "what": "Keep an encrypted copy of your data so you don't lose it if you change tablets.",
+            "what": "Keep an encrypted copy of your data so you don't lose it if you change phones.",
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.recovery) → Backup → $t(backup.createButton).",
               "Copy and keep the key it shows you: without it the backup can't be opened.",
