@@ -1,4 +1,4 @@
-# mira60-053053
+# red60-053210
 [ "$GITHUB_SHA" = "f664419986eeb97c42211901a8727adc99d51498" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,12 +166,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print('ahora:',textos(desde=0,hasta=1900,ancho=160)[:24])
-o=sh('logcat','-d','-v','time'); L=[l for l in o.split('\n') if 'ReactNativeJS' in l]
-print(len(L)); print('\n'.join(l[:260] for l in L[:12])); print('…'); print('\n'.join(l[:260] for l in L[-14:]))
-print(subprocess.run("adb root >/dev/null; sleep 2; adb shell 'ls -la /data/data/team.nido.app/files/models /data/data/team.nido.app/files/SQLite; df -h /data | tail -1'",shell=True,capture_output=True,text=True).stdout[:900])
-print(subprocess.run("adb shell 'for i in 1 2 3; do ls -la /data/data/team.nido.app/files/models | tail -2; sleep 6; done'; curl -s -o /dev/null -w '%{speed_download} %{http_code} %{time_total}\\n' -m 20 -L https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",shell=True,capture_output=True,text=True).stdout[:900])
+print(subprocess.run("""for i in 1 2 3; do curl -s -o /dev/null -w '%{speed_download} %{http_code} %{size_download} %{time_total} %{remote_ip}\n' -m 15 -L https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf; done; curl -sI -m 15 https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf | grep -i -E 'http|location|x-cache|retry|x-error' | cut -c1-160; curl -s -o /dev/null -w 'github %{speed_download} %{http_code}\n' -m 15 -L https://github.com/Nido007-cmyk/Nido/releases/download/v0.1.156-alpha/app-release.apk; curl -s -m 10 https://ipinfo.io/region""",shell=True,capture_output=True,text=True).stdout[:1500])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mira60-053053')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('red60-053210')" 2>&1 | tail -3
