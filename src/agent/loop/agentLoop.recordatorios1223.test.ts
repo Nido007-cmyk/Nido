@@ -46,6 +46,10 @@ describe("lo que no se crea se dice con su causa, sin llamar al modelo", () => {
     ["recuérdame hoy a las 9 de la mañana comprar pan", "es", "Esa fecha u hora ya pasó"],
     ["remind me today at 9 am to buy bread", "en", "has already passed"],
     ["lembre-me hoje às 9 da manhã de comprar pão", "pt", "já passou"],
+    // Dicho de otra forma («me puedes recordar…», «avísame…»), la hora pasada
+    // también se dice en vez de ir al modelo.
+    ["me puedes recordar hoy a las 9 de la mañana comprar pan", "es", "Esa fecha u hora ya pasó"],
+    ["avísame hoy a las 9 de la mañana que tengo que llamar a mi tía", "es", "Esa fecha u hora ya pasó"],
     ["recuérdame hoy comprar pan", "es", "¿A qué hora de hoy?"],
     ["recuérdame el 22 de diciembre llamar", "es", "Esa fecha u hora ya pasó"],
     ["recuérdame el martes 28 a las 9 llamar", "es", "El 28 no es martes, es lunes"],
