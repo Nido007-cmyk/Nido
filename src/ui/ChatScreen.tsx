@@ -520,7 +520,7 @@ export function ChatScreen({
   // Auditoría 2026-12-15 (MA2): aviso al lector de pantalla al terminar.
   useAnswerAnnouncement(generating, messagesRef, t("chatScreen.a11yAnswerReady"));
   // El resumen de lo antiguo, por detrás (chat/backgroundSummary.ts).
-  const [background] = useState(() => new BackgroundSummary(() => llamaEngine.stop()));
+  const [background] = useState(() => new BackgroundSummary(() => llamaEngine.stop(), () => llamaEngine.isLoaded && AppState.currentState === "active"));
   const sendTaskRef = useRef<Promise<void> | null>(null);
   // N3 (2026-09-28): synchronous in-flight guard for send(). Consulted at
   // entry before any await; set synchronously so a second tap in the same
