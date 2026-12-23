@@ -224,3 +224,46 @@ describe("SourceFootnotes: el título de la tarjeta va entero, por palabras (0.1
     expect(screen.getByText("88%")).toBeTruthy();
   });
 });
+
+// Una tablet emulada, 2026-12-23: «explícame cómo se forma un arcoíris» acababa
+// con «Basada en estas fuentes · 2», y la segunda era una guía de duelo que la
+// respuesta no usaba.
+describe("SourceFootnotes: solo las fuentes de las que sale la respuesta", () => {
+  const two = [
+    { chunkId: "wiki:1", docId: "w", title: "Arcoíris", body: "La luz se descompone…", score: 1, rawScore: 0.89, matchType: "semantic" },
+    { chunkId: "pack:nido-crisis:7", docId: "c", title: "Duelo", body: "Acompañar…", score: 0.4, matchType: "lexical" },
+  ];
+  const from = (n: number) => [
+    { text: "Una frase.", origin: { kind: "source", n, support: 0.9 } },
+    { text: "(Quité 1 frase.)", origin: { kind: "fixed" } },
+  ];
+  const titles = async (provenance?: unknown, answer?: string) => {
+    await render(<SourceFootnotes citations={two} grounding="partial" provenance={provenance} answer={answer} />);
+    return screen.getAllByRole("button").length;
+  };
+
+  it("la que nadie cita no sale, y la cuenta lo dice", async () => {
+    expect(await titles(from(1))).toBe(1);
+    expect(screen.getByText("Arcoíris")).toBeTruthy();
+    expect(screen.queryByText("Duelo")).toBeNull();
+    // El número de su tarjeta y la cuenta.
+    expect(screen.getAllByText("1").length).toBe(2);
+  });
+
+  it("cada una conserva el número con el que la cita el texto", async () => {
+    expect(await titles(from(2))).toBe(1);
+    expect(screen.getByText("Duelo")).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy();
+  });
+
+  it("la que el texto cita con su número sale, aunque la frase cuente como de otra", async () => {
+    expect(await titles(from(1), "La luz se descompone [1][2].")).toBe(2);
+  });
+
+  it("si ninguna frase dice de cuál sale, o es una guía entera, van todas", async () => {
+    expect(await titles([])).toBe(2);
+    expect(await titles([{ text: "Tal cual.", origin: { kind: "guide", chunkId: "wiki:1" } }])).toBe(2);
+    // Un número que no está en la lista no esconde nada.
+    expect(await titles(from(9))).toBe(2);
+  });
+});

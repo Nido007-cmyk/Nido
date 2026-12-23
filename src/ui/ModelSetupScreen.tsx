@@ -15,7 +15,7 @@ import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType, setHapticsEnabledCache } from "../services/haptics";
 import { displayLang, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
-import { NidoMascot } from "./components/calm/NidoMascot";
+import { MascotCard } from "./MascotCard";
 import { MODEL_CATALOG, CatalogModel, AssetKind, OFFERED_CORPUS, htpAcceleratesQuant, isListedModel } from "../models/manifest";
 import type { ModelBenchReport } from "../inference/modelBench";
 import { defaultLlmForDevice } from "../models/defaultModel";
@@ -49,6 +49,7 @@ import { VoiceSettings } from "./VoiceSettings";
 import { kokoroEngine, kokoroLangFor, kokoroModelAsset, kokoroVoiceAsset, kokoroVoiceAssets } from "../voice/kokoro/engine";
 import { MemorySettings } from "./MemorySettings";
 import { AccordionSection } from "./AccordionSection";
+import { SettingsGroup } from "./SettingsGroup";
 import { HardwareProtectionCard } from "./HardwareProtectionCard";
 import { BackupKeyModal } from "./BackupKeyModal";
 import { useMemoryExport } from "./MemoryExportCard";
@@ -126,17 +127,12 @@ type OptionalProps = {
   onOpenGuide?: () => void;
   /** 0.1.86: abre el lector de guías desde Ajustes > Biblioteca. */
   onOpenLibrary?: () => void;
-  /**
-   * 0.1.88: el sitio que embebe la sección de conocimiento decide
-   * si la entrada del lector vive DENTRO de la sección (Ajustes: su
-   * única entrada es la de CorpusSettingsTab) o FUERA (la pestaña
-   * Biblioteca: su única entrada es la banda final de LibraryScreen,
-   * y la sección va sin la prop para no repetirla).
-   */
-  libraryEntryInside?: boolean;
+  /** La sección de conocimiento va dentro de la pestaña Biblioteca, que ya tiene las guías y los documentos al lado. */
+  inLibrary?: boolean;
   onOpenMemory?: () => void;
   onOpenTelemetry?: () => void;
   onOpenAbout?: () => void;
+  onOpenMascot?: () => void;
   /** 0.1.55: only the knowledge packs (the Library tab embeds them). */
   section?: "knowledge";
   /** Abre Ajustes con esta búsqueda ya hecha: lleva directo a lo que falta. */
@@ -915,7 +911,8 @@ export function ModelSetupScreen(props: Props) {
             getRow={getRow}
             download={download}
             remove={remove}
-            onOpenLibrary={(props as OptionalProps).libraryEntryInside === false ? undefined : (props as OptionalProps).onOpenLibrary}
+            onOpenLibrary={(props as OptionalProps).inLibrary ? undefined : (props as OptionalProps).onOpenLibrary}
+            inLibrary={(props as OptionalProps).inLibrary}
           />
         </ScrollView>
         {toast && <Toast message={toast} onHide={() => setToast(null)} />}
@@ -939,16 +936,7 @@ export function ModelSetupScreen(props: Props) {
   // Optional mode: Settings Screen
   return (
     <View style={styles.container}>
-      {/* Settings Top Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <NidoMascot role="brand" size={36} />
-          <View>
-            <Text style={styles.title} accessibilityRole="header">{t("modelSetupScreen.header.title")}</Text>
-            <Text style={styles.subtitle}>{t("modelSetupScreen.header.subtitle")}</Text>
-          </View>
-        </View>
-      </View>
+      <Text style={styles.screenTitle} accessibilityRole="header">{t("modelSetupScreen.header.title")}</Text>
       <View style={styles.searchBox}>
         <NidoIcon name="search" size={16} color={colors.text.dim} />
         <TextInput
@@ -968,251 +956,278 @@ export function ModelSetupScreen(props: Props) {
       </View>
 
       <ScrollView contentContainerStyle={styles.accordionScroll} keyboardShouldPersistTaps="handled">
-        {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.security")}</Text>}
-        {match(t("modelSetupScreen.sections.security"), t("settingsSearch.words.security"), t("vault.title"), t("vault.strictTitle"), t("settings.sealedHelloTitle"), t("settings.privateHelloOnlyTitle"), t("settings.ratchetV5Title"), t("panic.settingTitle"), t("settings.screenCaptureTitle")) && (
-          <AccordionSection key={`1-${searchKey}`} defaultOpen={searching} icon="security" title={t("modelSetupScreen.sections.security")}>
-            <HardwareProtectionCard />
-            <ListRow title={t("settings.sealedHelloTitle")} subtitle={t("settings.sealedHelloDesc")} toggle={{ value: sealedHelloEnabled, onValueChange: toggleSealedHello }} />
-            <ListRow title={t("settings.privateHelloOnlyTitle")} subtitle={t("settings.privateHelloOnlyDesc")} toggle={{ value: privateHelloOnly, onValueChange: togglePrivateHelloOnly }} />
-            <ListRow title={t("settings.ratchetV5Title")} subtitle={t("settings.ratchetV5Desc")} toggle={{ value: ratchetV5Enabled, onValueChange: toggleRatchetV5 }} />
-            <ListRow title={t("panic.settingTitle")} subtitle={t("panic.settingDesc")} toggle={{ value: panicEnabled, onValueChange: togglePanic, tone: "danger" }} />
-            <ListRow title={t("settings.screenCaptureTitle")} subtitle={t("settings.screenCaptureDesc")} toggle={{ value: screenCaptureAllowed, onValueChange: toggleScreenCapture, tone: "warning" }} />
-          </AccordionSection>
+        {match(t("mascot.title"), t("mascot.open"), t("mascot.openDesc"), t("settingsSearch.words.mascot")) && (
+          <MascotCard onPress={(props as OptionalProps).onOpenMascot} />
         )}
-        {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.assistant")}</Text>}
-        {match(t("modelSetupScreen.sections.tone"), t("settingsSearch.words.tone"), t("personalitySettings.title"), t("personalitySettings.deepResearchTitle"), t("personalitySettings.adaptiveRoutingTitle"), t("personalitySettings.maxOutputTokens")) && (
-          <AccordionSection key={`2-${searchKey}`} defaultOpen={searching} icon="chat" title={t("modelSetupScreen.sections.tone")}>
-            <PersonalitySettings />
-          </AccordionSection>
-        )}
-        {match(t("settingsMore.agentSection"), t("settingsSearch.words.agent"), t("agentPermissions.toolsTitle"), t("agentPermissions.historyTitle"), t("agentPermissions.clearTitle"), t("skillsCard.title")) && (
-          <AccordionSection key={`102-${searchKey}`} defaultOpen={searching} icon="eye" title={t("settingsMore.agentSection")}>
-            <AgentPermissionsCard />
-            <SkillsCard />
-          </AccordionSection>
-        )}
-        {match(t("scheduledTasks.title"), t("settingsSearch.words.tasks"), t("scheduledTasks.add")) && (
-          <AccordionSection key={`103-${searchKey}`} defaultOpen={searching} icon="clock" title={t("scheduledTasks.title")}>
-            <ScheduledTasksCard />
-          </AccordionSection>
-        )}
-        {match(t("settings.delegationTitle"), t("settingsSearch.words.delegation")) && (
-          <AccordionSection key={`3-${searchKey}`} defaultOpen={searching} icon="flask" title={t("settings.delegationTitle")}>
-            <ListRow title={t("settings.delegationTitle")} subtitle={t("settings.delegationDesc")} toggle={{ value: delegationEnabled, onValueChange: toggleDelegation }} />
-          </AccordionSection>
-        )}
-        {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.models")}</Text>}
-        {match(t("modelSetupScreen.sections.models"), t("settingsSearch.words.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("modelSetupScreen.benchRun"), namesOf("llm", "embedding"), specDeviceOk ? t("settings.specTitle") : "") && (
-          <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
-            <ListRow title={t("settings.gpuAccelTitle")} subtitle={t("settings.gpuAccelDesc")} />
-            {npuDevice !== null && (
-              <>
-                <ListRow title={t("settings.npuAccelTitle")} subtitle={t("settings.npuAccelDesc")} toggle={{ value: npuEnabled, onValueChange: toggleNpu }} />
-                <Text style={styles.note}>{t("settings.npuAccelModels", { models: NPU_ACCELERATED_LABELS })}</Text>
-                <Text style={styles.note}>{t("settings.npuAccelOthers", { models: NPU_SKIPPED_LABELS })}</Text>
-              </>
-            )}
-            {/* 0.1.127 (etapa 3): decodificación especulativa, apagada por
-                defecto. Auditoría de la casa F-1: como la puerta de la NPU,
-                en un aparato de menos de 8 GB (o sin lectura de RAM) la fila
-                NI SE PINTA; no se ofrece en gris. */}
-            {specDeviceOk && (
-              <ListRow title={t("settings.specTitle")} subtitle={t("settings.specDesc")} toggle={{ value: specEnabled, onValueChange: toggleSpec }} />
-            )}
-            <Text style={styles.sectionHeading}>{t("modelSetupScreen.installedModels")}</Text>
-            <FlatList
-              data={[
-                ...MODEL_CATALOG.filter(
+        <SettingsGroup heading={searching ? null : t("settingsGroups.security")}>
+          {match(t("modelSetupScreen.sections.security"), t("settingsSearch.words.security"), t("vault.title"), t("vault.strictTitle"), t("settings.sealedHelloTitle"), t("settings.privateHelloOnlyTitle"), t("settings.ratchetV5Title"), t("panic.settingTitle"), t("settings.screenCaptureTitle")) && (
+            <AccordionSection key={`1-${searchKey}`} defaultOpen={searching} icon="security" title={t("modelSetupScreen.sections.security")}>
+              <HardwareProtectionCard />
+              <ListRow title={t("settings.sealedHelloTitle")} subtitle={t("settings.sealedHelloDesc")} toggle={{ value: sealedHelloEnabled, onValueChange: toggleSealedHello }} />
+              <ListRow title={t("settings.privateHelloOnlyTitle")} subtitle={t("settings.privateHelloOnlyDesc")} toggle={{ value: privateHelloOnly, onValueChange: togglePrivateHelloOnly }} />
+              <ListRow title={t("settings.ratchetV5Title")} subtitle={t("settings.ratchetV5Desc")} toggle={{ value: ratchetV5Enabled, onValueChange: toggleRatchetV5 }} />
+              <ListRow title={t("panic.settingTitle")} subtitle={t("panic.settingDesc")} toggle={{ value: panicEnabled, onValueChange: togglePanic, tone: "danger" }} />
+              <ListRow title={t("settings.screenCaptureTitle")} subtitle={t("settings.screenCaptureDesc")} toggle={{ value: screenCaptureAllowed, onValueChange: toggleScreenCapture, tone: "warning" }} />
+            </AccordionSection>
+          )}
+        </SettingsGroup>
+        <SettingsGroup heading={searching ? null : t("settingsGroups.assistant")}>
+          {match(t("modelSetupScreen.sections.tone"), t("settingsSearch.words.tone"), t("personalitySettings.title"), t("personalitySettings.deepResearchTitle"), t("personalitySettings.adaptiveRoutingTitle"), t("personalitySettings.maxOutputTokens")) && (
+            <AccordionSection key={`2-${searchKey}`} defaultOpen={searching} icon="chat" title={t("modelSetupScreen.sections.tone")}>
+              <PersonalitySettings />
+            </AccordionSection>
+          )}
+          {match(t("settingsMore.agentSection"), t("settingsSearch.words.agent"), t("agentPermissions.toolsTitle"), t("agentPermissions.historyTitle"), t("agentPermissions.clearTitle"), t("skillsCard.title")) && (
+            <AccordionSection key={`102-${searchKey}`} defaultOpen={searching} icon="eye" title={t("settingsMore.agentSection")}>
+              <AgentPermissionsCard />
+              <SkillsCard />
+            </AccordionSection>
+          )}
+          {match(t("scheduledTasks.title"), t("settingsSearch.words.tasks"), t("scheduledTasks.add")) && (
+            <AccordionSection key={`103-${searchKey}`} defaultOpen={searching} icon="clock" title={t("scheduledTasks.title")}>
+              <ScheduledTasksCard />
+            </AccordionSection>
+          )}
+          {match(t("settings.delegationTitle"), t("settingsSearch.words.delegation")) && (
+            <AccordionSection key={`3-${searchKey}`} defaultOpen={searching} icon="flask" title={t("settings.delegationTitle")}>
+              <ListRow title={t("settings.delegationTitle")} subtitle={t("settings.delegationDesc")} toggle={{ value: delegationEnabled, onValueChange: toggleDelegation }} />
+            </AccordionSection>
+          )}
+        </SettingsGroup>
+        <SettingsGroup heading={searching ? null : t("settingsGroups.models")}>
+          {match(t("modelSetupScreen.sections.models"), t("settingsSearch.words.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("modelSetupScreen.benchRun"), namesOf("llm", "embedding"), specDeviceOk ? t("settings.specTitle") : "") && (
+            <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
+              <ListRow title={t("settings.gpuAccelTitle")} subtitle={t("settings.gpuAccelDesc")} />
+              {npuDevice !== null && (
+                <>
+                  <ListRow title={t("settings.npuAccelTitle")} subtitle={t("settings.npuAccelDesc")} toggle={{ value: npuEnabled, onValueChange: toggleNpu }} />
+                  <Text style={styles.note}>{t("settings.npuAccelModels", { models: NPU_ACCELERATED_LABELS })}</Text>
+                  <Text style={styles.note}>{t("settings.npuAccelOthers", { models: NPU_SKIPPED_LABELS })}</Text>
+                </>
+              )}
+              {/* 0.1.127 (etapa 3): decodificación especulativa, apagada por
+                  defecto. Auditoría de la casa F-1: como la puerta de la NPU,
+                  en un aparato de menos de 8 GB (o sin lectura de RAM) la fila
+                  NI SE PINTA; no se ofrece en gris. */}
+              {specDeviceOk && (
+                <ListRow title={t("settings.specTitle")} subtitle={t("settings.specDesc")} toggle={{ value: specEnabled, onValueChange: toggleSpec }} />
+              )}
+              <Text style={styles.sectionHeading}>{t("modelSetupScreen.installedModels")}</Text>
+              <FlatList
+                data={[
+                  ...MODEL_CATALOG.filter(
+                    (m) =>
+                      m.kind === "llm" &&
+                      isListedModel(m, presence[m.id] ?? false, (outdatedIds[m.id] ?? false) || (partialById[m.id] ?? 0) > 0)
+                  ),
+                ]}
+                keyExtractor={(m) => m.id}
+                scrollEnabled={false}
+                contentContainerStyle={styles.list}
+                renderItem={({ item }) => (
+                  <CatalogItemCard
+                    item={item}
+                    row={getRow(item)}
+                    isActive={activeIds[item.kind] === item.id}
+                    onDownload={download}
+                    onUse={useModel}
+                    onRemove={remove}
+                    onDiscardPartial={discardPartial}
+                    activating={activatingId === item.id}
+                    busy={activatingId !== null}
+                    residentLoad={residentLoad}
+                    residentLoaded={residentInfo != null}
+                    speedSummary={speedByModel[item.filename.split("/").pop() ?? item.filename] ?? null}
+                    provenCtx={provenByModel[item.filename.split("/").pop() ?? item.filename] ?? null}
+                    crashSafety={crashSafety}
+                  />
+                )}
+              />
+              {/* 0.1.126 (etapa 3): preguntar sobre fotos, con las mismas
+                  tarjetas y acciones que el resto del catálogo. */}
+              <Text style={styles.sectionHeading}>{t("modelSetupScreen.photoTitle")}</Text>
+              <Text style={styles.note}>{t("modelSetupScreen.photoDesc")}</Text>
+              <FlatList
+                data={MODEL_CATALOG.filter(
                   (m) =>
-                    m.kind === "llm" &&
+                    (m.kind === "vision" || m.kind === "projector") &&
                     isListedModel(m, presence[m.id] ?? false, (outdatedIds[m.id] ?? false) || (partialById[m.id] ?? 0) > 0)
-                ),
-              ]}
-              keyExtractor={(m) => m.id}
-              scrollEnabled={false}
-              contentContainerStyle={styles.list}
-              renderItem={({ item }) => (
-                <CatalogItemCard
-                  item={item}
-                  row={getRow(item)}
-                  isActive={activeIds[item.kind] === item.id}
-                  onDownload={download}
-                  onUse={useModel}
-                  onRemove={remove}
-                  onDiscardPartial={discardPartial}
-                  activating={activatingId === item.id}
-                  busy={activatingId !== null}
-                  residentLoad={residentLoad}
-                  residentLoaded={residentInfo != null}
-                  speedSummary={speedByModel[item.filename.split("/").pop() ?? item.filename] ?? null}
-                  provenCtx={provenByModel[item.filename.split("/").pop() ?? item.filename] ?? null}
-                  crashSafety={crashSafety}
-                />
-              )}
-            />
-            {/* 0.1.126 (etapa 3): preguntar sobre fotos, con las mismas
-                tarjetas y acciones que el resto del catálogo. */}
-            <Text style={styles.sectionHeading}>{t("modelSetupScreen.photoTitle")}</Text>
-            <Text style={styles.note}>{t("modelSetupScreen.photoDesc")}</Text>
-            <FlatList
-              data={MODEL_CATALOG.filter(
-                (m) =>
-                  (m.kind === "vision" || m.kind === "projector") &&
-                  isListedModel(m, presence[m.id] ?? false, (outdatedIds[m.id] ?? false) || (partialById[m.id] ?? 0) > 0)
-              )}
-              keyExtractor={(m) => m.id}
-              scrollEnabled={false}
-              contentContainerStyle={styles.list}
-              renderItem={({ item }) => (
-                <CatalogItemCard
-                  item={item}
-                  row={getRow(item)}
-                  isActive={false}
-                  onDownload={download}
-                  onUse={useModel}
-                  onRemove={remove}
-                  onDiscardPartial={discardPartial}
-                  activating={false}
-                  busy={activatingId !== null}
-                  residentLoad={residentLoad}
-                  residentLoaded={residentInfo != null}
-                  crashSafety={crashSafety}
-                />
-              )}
-            />
-            <Text style={styles.sectionHeading}>{t("modelSetupScreen.benchTitle")}</Text>
-            <Text style={styles.note}>{t("modelSetupScreen.benchDesc")}</Text>
-            <Pressable
-              style={[styles.wizardBtn, (benchBusy || residentInfo == null) && { opacity: 0.4 }]}
-              onPress={() => void runBench()}
-              disabled={benchBusy || residentInfo == null}
-              accessibilityRole="button"
-              accessibilityLabel={t("modelSetupScreen.benchRun")}
-            >
-              <Text style={styles.wizardBtnText}>{benchBusy ? t("modelSetupScreen.benchRunning") : t("modelSetupScreen.benchRun")}</Text>
-            </Pressable>
-            {benchBusy && <Text style={styles.note}>{t("modelSetupScreen.benchExpectation")}</Text>}
-            {benchIdleNote === "noModel" && <Text style={styles.note}>{t("modelSetupScreen.benchNoModel")}</Text>}
-            {benchIdleNote === "failed" && <Text style={styles.note}>{t("modelSetupScreen.benchFailed")}</Text>}
-            {benchIdleNote === "unavailable" && <Text style={styles.note}>{t("modelSetupScreen.benchUnavailable")}</Text>}
-            {benchReport !== null && (
-              <View>
-                <Text style={styles.note}>
-                  {t("modelSetupScreen.benchExecuted", {
-                    model: benchReport.modelFilename.split("/").pop() ?? benchReport.modelFilename,
-                    device: benchReport.executed,
-                  })}
-                </Text>
-                {benchReport.runs.map((r) => (
-                  <Text key={`${r.pp}-${r.tg}`} style={styles.note}>
-                    {/* 0.1.121: media y, si hubo repeticiones, su rango. */}
-                    {r.ppStats && r.tgStats
-                      ? t("modelSetupScreen.benchRunRange", {
-                          pp: r.pp,
-                          tg: r.tg,
-                          speedPp: formatDecimal(r.speedPp, lang, 1),
-                          speedTg: formatDecimal(r.speedTg, lang, 1),
-                          ppMin: formatDecimal(r.ppStats.min, lang, 1),
-                          ppMax: formatDecimal(r.ppStats.max, lang, 1),
-                          tgMin: formatDecimal(r.tgStats.min, lang, 1),
-                          tgMax: formatDecimal(r.tgStats.max, lang, 1),
-                        })
-                      : t("modelSetupScreen.benchRunResult", {
-                          pp: r.pp,
-                          tg: r.tg,
-                          speedPp: formatDecimal(r.speedPp, lang, 1),
-                          speedTg: formatDecimal(r.speedTg, lang, 1),
-                        })}
-                  </Text>
-                ))}
-                {benchReport.loadMs !== null && (
-                  <Text style={styles.note}>
-                    {t("modelSetupScreen.benchLoad", { s: formatDecimal(benchReport.loadMs / 1000, lang, 1) })}
-                  </Text>
                 )}
-                {benchReport.peakRssBytes !== null && (
-                  <Text style={styles.note}>
-                    {t("modelSetupScreen.benchPeak", { mb: Math.round(benchReport.peakRssBytes / (1024 * 1024)) })}
-                  </Text>
+                keyExtractor={(m) => m.id}
+                scrollEnabled={false}
+                contentContainerStyle={styles.list}
+                renderItem={({ item }) => (
+                  <CatalogItemCard
+                    item={item}
+                    row={getRow(item)}
+                    isActive={false}
+                    onDownload={download}
+                    onUse={useModel}
+                    onRemove={remove}
+                    onDiscardPartial={discardPartial}
+                    activating={false}
+                    busy={activatingId !== null}
+                    residentLoad={residentLoad}
+                    residentLoaded={residentInfo != null}
+                    crashSafety={crashSafety}
+                  />
                 )}
-              </View>
-            )}
-          </AccordionSection>
-        )}
-        {match(t("modelSetupScreen.sections.knowledgeBase"), t("settingsSearch.words.library"), t("corpusSettingsTab.downloadablePacks"), t("multilingual.title"), t("corpusSettingsTab.yourDocuments"), t("guideLibrary.open")) && (
-          <AccordionSection key={`5-${searchKey}`} defaultOpen={searching} icon="knowledge" title={t("modelSetupScreen.sections.knowledgeBase")}>
-            <CorpusSettingsTab
-              corpusItems={OFFERED_CORPUS}
-              getRow={getRow}
-              download={download}
-              remove={remove}
-              onOpenLibrary={(props as OptionalProps).onOpenLibrary}
-            />
-          </AccordionSection>
-        )}
-        {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.memory")}</Text>}
-        {match(t("modelSetupScreen.sections.memory"), t("settingsSearch.words.memory"), t("memorySettings.title"), t("memorySettings.autoTitlesLabel"), t("memorySettings.autoSummarizeLabel"), t("memorySettings.maxSavedSessions"), t("memorySettings.turnsBeforeSummarizing"), t("memorySettings.clearAllChatHistory"), t("exactAlarm.title"), t("exactAlarm.allow"), t("dailySummary.title"), t("dailySummary.label"), t("settingsMore.openMemory")) && (
-          <AccordionSection key={`6-${searchKey}`} defaultOpen={searching} icon="memory" title={t("modelSetupScreen.sections.memory")}>
-            {(props as OptionalProps).onOpenMemory && (
-              <View style={styles.guideCard}>
-              <Text style={styles.guideBody}>{t("settingsMore.openMemoryDesc")}</Text>
-              <Pressable style={styles.wizardBtn} onPress={(props as OptionalProps).onOpenMemory} accessibilityRole="button" accessibilityLabel={t("settingsMore.openMemory")}>
-                <Text style={styles.wizardBtnText}>{t("settingsMore.openMemory")}</Text>
+              />
+              <Text style={styles.sectionHeading}>{t("modelSetupScreen.benchTitle")}</Text>
+              <Text style={styles.note}>{t("modelSetupScreen.benchDesc")}</Text>
+              <Pressable
+                style={[styles.wizardBtn, (benchBusy || residentInfo == null) && { opacity: 0.4 }]}
+                onPress={() => void runBench()}
+                disabled={benchBusy || residentInfo == null}
+                accessibilityRole="button"
+                accessibilityLabel={t("modelSetupScreen.benchRun")}
+              >
+                <Text style={styles.wizardBtnText}>{benchBusy ? t("modelSetupScreen.benchRunning") : t("modelSetupScreen.benchRun")}</Text>
               </Pressable>
+              {benchBusy && <Text style={styles.note}>{t("modelSetupScreen.benchExpectation")}</Text>}
+              {benchIdleNote === "noModel" && <Text style={styles.note}>{t("modelSetupScreen.benchNoModel")}</Text>}
+              {benchIdleNote === "failed" && <Text style={styles.note}>{t("modelSetupScreen.benchFailed")}</Text>}
+              {benchIdleNote === "unavailable" && <Text style={styles.note}>{t("modelSetupScreen.benchUnavailable")}</Text>}
+              {benchReport !== null && (
+                <View>
+                  <Text style={styles.note}>
+                    {t("modelSetupScreen.benchExecuted", {
+                      model: benchReport.modelFilename.split("/").pop() ?? benchReport.modelFilename,
+                      device: benchReport.executed,
+                    })}
+                  </Text>
+                  {benchReport.runs.map((r) => (
+                    <Text key={`${r.pp}-${r.tg}`} style={styles.note}>
+                      {/* 0.1.121: media y, si hubo repeticiones, su rango. */}
+                      {r.ppStats && r.tgStats
+                        ? t("modelSetupScreen.benchRunRange", {
+                            pp: r.pp,
+                            tg: r.tg,
+                            speedPp: formatDecimal(r.speedPp, lang, 1),
+                            speedTg: formatDecimal(r.speedTg, lang, 1),
+                            ppMin: formatDecimal(r.ppStats.min, lang, 1),
+                            ppMax: formatDecimal(r.ppStats.max, lang, 1),
+                            tgMin: formatDecimal(r.tgStats.min, lang, 1),
+                            tgMax: formatDecimal(r.tgStats.max, lang, 1),
+                          })
+                        : t("modelSetupScreen.benchRunResult", {
+                            pp: r.pp,
+                            tg: r.tg,
+                            speedPp: formatDecimal(r.speedPp, lang, 1),
+                            speedTg: formatDecimal(r.speedTg, lang, 1),
+                          })}
+                    </Text>
+                  ))}
+                  {benchReport.loadMs !== null && (
+                    <Text style={styles.note}>
+                      {t("modelSetupScreen.benchLoad", { s: formatDecimal(benchReport.loadMs / 1000, lang, 1) })}
+                    </Text>
+                  )}
+                  {benchReport.peakRssBytes !== null && (
+                    <Text style={styles.note}>
+                      {t("modelSetupScreen.benchPeak", { mb: Math.round(benchReport.peakRssBytes / (1024 * 1024)) })}
+                    </Text>
+                  )}
+                </View>
+              )}
+            </AccordionSection>
+          )}
+          {match(t("modelSetupScreen.sections.knowledgeBase"), t("settingsSearch.words.library"), t("corpusSettingsTab.downloadablePacks"), t("multilingual.title"), t("corpusSettingsTab.yourDocuments"), t("guideLibrary.open")) && (
+            <AccordionSection key={`5-${searchKey}`} defaultOpen={searching} icon="knowledge" title={t("modelSetupScreen.sections.knowledgeBase")}>
+              <CorpusSettingsTab
+                corpusItems={OFFERED_CORPUS}
+                getRow={getRow}
+                download={download}
+                remove={remove}
+                onOpenLibrary={(props as OptionalProps).onOpenLibrary}
+              />
+            </AccordionSection>
+          )}
+        </SettingsGroup>
+        <SettingsGroup heading={searching ? null : t("settingsGroups.memory")}>
+          {match(t("modelSetupScreen.sections.memory"), t("settingsSearch.words.memory"), t("memorySettings.title"), t("memorySettings.autoTitlesLabel"), t("memorySettings.autoSummarizeLabel"), t("memorySettings.maxSavedSessions"), t("memorySettings.turnsBeforeSummarizing"), t("memorySettings.clearAllChatHistory"), t("exactAlarm.title"), t("exactAlarm.allow"), t("dailySummary.title"), t("dailySummary.label"), t("settingsMore.openMemory")) && (
+            <AccordionSection key={`6-${searchKey}`} defaultOpen={searching} icon="memory" title={t("modelSetupScreen.sections.memory")}>
+              {(props as OptionalProps).onOpenMemory && (
+                <View style={styles.guideCard}>
+                <Text style={styles.guideBody}>{t("settingsMore.openMemoryDesc")}</Text>
+                <Pressable style={styles.wizardBtn} onPress={(props as OptionalProps).onOpenMemory} accessibilityRole="button" accessibilityLabel={t("settingsMore.openMemory")}>
+                  <Text style={styles.wizardBtnText}>{t("settingsMore.openMemory")}</Text>
+                </Pressable>
+                </View>
+              )}
+              <MemorySettings />
+              {/* 0.1.32: ¿los recordatorios llegan a tiempo? (Android 12+) */}
+              <ExactAlarmCard />
+              {/* 0.1.60: el resumen diario es opcional (apagado por defecto). */}
+              <DailySummaryCard />
+            </AccordionSection>
+          )}
+        </SettingsGroup>
+        <SettingsGroup heading={searching ? null : t("settingsGroups.appearance")}>
+          {match(t("modelSetupScreen.sections.displayTheme"), t("settingsSearch.words.look"), t("themeSelector.paletteTitle"), t("themeSelector.textTitle"), t("interfaceSettings.hapticFeedbackLabel")) && (
+            <AccordionSection key={`7-${searchKey}`} defaultOpen={searching} icon="appearance" title={t("modelSetupScreen.sections.displayTheme")}>
+              <View style={styles.themeSectionWrapper}>
+                <ThemeSelector />
               </View>
-            )}
-            <MemorySettings />
-            {/* 0.1.32: ¿los recordatorios llegan a tiempo? (Android 12+) */}
-            <ExactAlarmCard />
-            {/* 0.1.60: el resumen diario es opcional (apagado por defecto). */}
-            <DailySummaryCard />
-          </AccordionSection>
-        )}
-        {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.appearance")}</Text>}
-        {match(t("modelSetupScreen.sections.displayTheme"), t("settingsSearch.words.look"), t("themeSelector.paletteTitle"), t("themeSelector.textTitle"), t("interfaceSettings.hapticFeedbackLabel")) && (
-          <AccordionSection key={`7-${searchKey}`} defaultOpen={searching} icon="appearance" title={t("modelSetupScreen.sections.displayTheme")}>
-            <View style={styles.themeSectionWrapper}>
-              <ThemeSelector />
-            </View>
-            <ListRow title={t("interfaceSettings.hapticFeedbackLabel")} subtitle={t("interfaceSettings.hapticFeedbackValue")} toggle={{ value: hapticsEnabled, onValueChange: toggleHaptics }} />
-          </AccordionSection>
-        )}
-        {match(t("modelSetupScreen.sections.language"), t("settingsSearch.words.language")) && (
-          <AccordionSection key={`8-${searchKey}`} defaultOpen={searching} icon="language" title={t("modelSetupScreen.sections.language")}>
-            <View style={styles.themeSectionWrapper}>
-              <LanguageSelector />
-            </View>
-          </AccordionSection>
-        )}
-        {match(t("modelSetupScreen.sections.voice"), t("settingsSearch.words.voice"), t("voiceSettings.title"), t("voiceSettings.enabledLabel"), t("voiceSettings.readAloudLabel"), t("voiceSettings.readAloudEngineLabel"), t("voiceSettings.kokoroLabel"), t("voiceSettings.whisperLabel"), t("voiceSettings.speechEngineLabel"), t("voiceSettings.onDeviceOnlyLabel"), namesOf("speech", "tts")) && (
-          <AccordionSection key={`9-${searchKey}`} defaultOpen={searching} icon="mic" title={t("modelSetupScreen.sections.voice")}>
-            {(() => {
-              // 0.1.125: Whisper (dictado sin internet) vive en Voz, con la
-              // misma tarjeta y las mismas acciones que el resto del catálogo.
-              const whisper = MODEL_CATALOG.filter((m) => m.kind === "speech");
-              // Voz Kokoro: el modelo y las tres voces, con las mismas
-              // tarjetas. La lectura la usa cuando están el modelo y la voz
-              // del idioma de la app.
-              const kokoroModel = kokoroModelAsset();
-              const kokoroLang = kokoroLangFor(i18n.language);
-              const kokoroVoice = kokoroLang ? kokoroVoiceAsset(kokoroLang) : undefined;
-              const kokoroItems = [kokoroModel, ...kokoroVoiceAssets()].filter((m): m is CatalogModel => m !== undefined);
-              return (
-                <VoiceSettings
-                  kokoroReady={
-                    !!kokoroModel &&
-                    !!kokoroVoice &&
-                    (getRow(kokoroModel)?.present ?? false) &&
-                    (getRow(kokoroVoice)?.present ?? false) &&
-                    // K-3 (auditoría en solo lectura, 2026-12-16): apartado
-                    // tras dos fallos, lee la voz del sistema y el ajuste
-                    // no puede decir que el texto no sale del teléfono.
-                    !kokoroEngine.isSuspended()
-                  }
-                  kokoroCards={
-                    kokoroItems.length > 0 ? (
+              <ListRow title={t("interfaceSettings.hapticFeedbackLabel")} subtitle={t("interfaceSettings.hapticFeedbackValue")} toggle={{ value: hapticsEnabled, onValueChange: toggleHaptics }} />
+            </AccordionSection>
+          )}
+          {match(t("modelSetupScreen.sections.language"), t("settingsSearch.words.language")) && (
+            <AccordionSection key={`8-${searchKey}`} defaultOpen={searching} icon="language" title={t("modelSetupScreen.sections.language")}>
+              <View style={styles.themeSectionWrapper}>
+                <LanguageSelector />
+              </View>
+            </AccordionSection>
+          )}
+          {match(t("modelSetupScreen.sections.voice"), t("settingsSearch.words.voice"), t("voiceSettings.title"), t("voiceSettings.enabledLabel"), t("voiceSettings.readAloudLabel"), t("voiceSettings.readAloudEngineLabel"), t("voiceSettings.kokoroLabel"), t("voiceSettings.whisperLabel"), t("voiceSettings.speechEngineLabel"), t("voiceSettings.onDeviceOnlyLabel"), namesOf("speech", "tts")) && (
+            <AccordionSection key={`9-${searchKey}`} defaultOpen={searching} icon="mic" title={t("modelSetupScreen.sections.voice")}>
+              {(() => {
+                // 0.1.125: Whisper (dictado sin internet) vive en Voz, con la
+                // misma tarjeta y las mismas acciones que el resto del catálogo.
+                const whisper = MODEL_CATALOG.filter((m) => m.kind === "speech");
+                // Voz Kokoro: el modelo y las tres voces, con las mismas
+                // tarjetas. La lectura la usa cuando están el modelo y la voz
+                // del idioma de la app.
+                const kokoroModel = kokoroModelAsset();
+                const kokoroLang = kokoroLangFor(i18n.language);
+                const kokoroVoice = kokoroLang ? kokoroVoiceAsset(kokoroLang) : undefined;
+                const kokoroItems = [kokoroModel, ...kokoroVoiceAssets()].filter((m): m is CatalogModel => m !== undefined);
+                return (
+                  <VoiceSettings
+                    kokoroReady={
+                      !!kokoroModel &&
+                      !!kokoroVoice &&
+                      (getRow(kokoroModel)?.present ?? false) &&
+                      (getRow(kokoroVoice)?.present ?? false) &&
+                      // K-3 (auditoría en solo lectura, 2026-12-16): apartado
+                      // tras dos fallos, lee la voz del sistema y el ajuste
+                      // no puede decir que el texto no sale del teléfono.
+                      !kokoroEngine.isSuspended()
+                    }
+                    kokoroCards={
+                      kokoroItems.length > 0 ? (
+                        <>
+                          {kokoroItems.map((item) => (
+                            <CatalogItemCard
+                              key={item.id}
+                              item={item}
+                              row={getRow(item)}
+                              isActive={false}
+                              onDownload={download}
+                              onUse={useModel}
+                              onRemove={remove}
+                              onDiscardPartial={discardPartial}
+                              activating={false}
+                              busy={activatingId !== null}
+                            />
+                          ))}
+                        </>
+                      ) : undefined
+                    }
+                    whisperPresent={whisper.some((m) => getRow(m)?.present)}
+                    whisperCard={
                       <>
-                        {kokoroItems.map((item) => (
+                        {whisper.map((item) => (
                           <CatalogItemCard
                             key={item.id}
                             item={item}
@@ -1227,196 +1242,181 @@ export function ModelSetupScreen(props: Props) {
                           />
                         ))}
                       </>
-                    ) : undefined
-                  }
-                  whisperPresent={whisper.some((m) => getRow(m)?.present)}
-                  whisperCard={
-                    <>
-                      {whisper.map((item) => (
-                        <CatalogItemCard
-                          key={item.id}
-                          item={item}
-                          row={getRow(item)}
-                          isActive={false}
-                          onDownload={download}
-                          onUse={useModel}
-                          onRemove={remove}
-                          onDiscardPartial={discardPartial}
-                          activating={false}
-                          busy={activatingId !== null}
-                        />
-                      ))}
-                    </>
-                  }
-                />
-              );
-            })()}
-          </AccordionSection>
-        )}
-        {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.backup")}</Text>}
-        {match(t("backup.screenTitle"), t("settingsSearch.words.backup"), ...BACKUP_ACTIONS.map((a) => t(a.label)), t("backup.restoreWithKeyButton"), t("backup.showKey"), t("backup.rotateKey"), t("settingsMore.openBackupKey"), t("memoryExport.title"), t("memoryExport.exportButton"), t("memoryExport.importButton")) && (
-          <AccordionSection key={`104-${searchKey}`} defaultOpen={searching} icon="backup" title={t("backup.screenTitle")}>
-            <View style={styles.recoveryContainer}>
-              {/* BACKUP 2026-10-07: respaldo y restauración de la base cifrada. */}
-              <View style={styles.recoveryCard}>
-                <View style={styles.recoveryHeader}>
-                  <NidoIcon name="security" size={18} />
-                  <Text style={styles.recoveryTitle}>{t("backup.screenTitle")}</Text>
-                </View>
-                <Text style={styles.recoveryDesc}>
-                  {t("backup.sectionDesc")}
-                </Text>
-                {/* Mientras NIDO trabaja, el botón tocado gira y los demás esperan:
-                    comprobar un respaldo grande lleva unos segundos, y sin señal
-                    parecía que el toque no había hecho nada. */}
-                {BACKUP_ACTIONS.map(({ id, label }) => (
+                    }
+                  />
+                );
+              })()}
+            </AccordionSection>
+          )}
+        </SettingsGroup>
+        <SettingsGroup heading={searching ? null : t("settingsGroups.backup")}>
+          {match(t("backup.screenTitle"), t("settingsSearch.words.backup"), ...BACKUP_ACTIONS.map((a) => t(a.label)), t("backup.restoreWithKeyButton"), t("backup.showKey"), t("backup.rotateKey"), t("settingsMore.openBackupKey"), t("memoryExport.title"), t("memoryExport.exportButton"), t("memoryExport.importButton")) && (
+            <AccordionSection key={`104-${searchKey}`} defaultOpen={searching} icon="backup" title={t("backup.screenTitle")}>
+              <View style={styles.recoveryContainer}>
+                {/* BACKUP 2026-10-07: respaldo y restauración de la base cifrada. */}
+                <View style={styles.recoveryCard}>
+                  <View style={styles.recoveryHeader}>
+                    <NidoIcon name="security" size={18} />
+                    <Text style={styles.recoveryTitle}>{t("backup.screenTitle")}</Text>
+                  </View>
+                  <Text style={styles.recoveryDesc}>
+                    {t("backup.sectionDesc")}
+                  </Text>
+                  {/* Mientras NIDO trabaja, el botón tocado gira y los demás esperan:
+                      comprobar un respaldo grande lleva unos segundos, y sin señal
+                      parecía que el toque no había hecho nada. */}
+                  {BACKUP_ACTIONS.map(({ id, label }) => (
+                    <Pressable
+                      key={id}
+                      style={[styles.wizardBtn, styles.backupButton, backupBusy !== null && backupBusy !== id && styles.modalConfirmBtnDisabled]}
+                      onPress={() => void runBackupAction(id)}
+                      disabled={backupBusy !== null}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(label)}
+                      accessibilityState={{ disabled: backupBusy !== null, busy: backupBusy === id }}
+                    >
+                      {backupBusy === id ? (
+                        <ActivityIndicator color={colors.text.primary} size="small" />
+                      ) : (
+                        <Text style={styles.wizardBtnText}>{t(label)}</Text>
+                      )}
+                    </Pressable>
+                  ))}
                   <Pressable
-                    key={id}
-                    style={[styles.wizardBtn, styles.backupButton, backupBusy !== null && backupBusy !== id && styles.modalConfirmBtnDisabled]}
-                    onPress={() => void runBackupAction(id)}
+                    style={[styles.wizardBtn, styles.backupButton, backupBusy !== null && styles.modalConfirmBtnDisabled]}
+                    onPress={() => setRestoreKeyVisible(true)}
                     disabled={backupBusy !== null}
                     accessibilityRole="button"
-                    accessibilityLabel={t(label)}
-                    accessibilityState={{ disabled: backupBusy !== null, busy: backupBusy === id }}
+                    accessibilityLabel={t("backup.restoreWithKeyButton")}
                   >
-                    {backupBusy === id ? (
-                      <ActivityIndicator color={colors.text.primary} size="small" />
-                    ) : (
-                      <Text style={styles.wizardBtnText}>{t(label)}</Text>
-                    )}
+                    <Text style={styles.wizardBtnText}>{t("backup.restoreWithKeyButton")}</Text>
                   </Pressable>
-                ))}
-                <Pressable
-                  style={[styles.wizardBtn, styles.backupButton, backupBusy !== null && styles.modalConfirmBtnDisabled]}
-                  onPress={() => setRestoreKeyVisible(true)}
-                  disabled={backupBusy !== null}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("backup.restoreWithKeyButton")}
-                >
-                  <Text style={styles.wizardBtnText}>{t("backup.restoreWithKeyButton")}</Text>
-                </Pressable>
-                {/* 2026-12-05: la memoria como archivo cifrado con age,
-                    que se abre fuera de NIDO (docs/MEMORY_EXPORT.md). */}
-                {memoryExport.card}
-              </View>
-              <View style={styles.recoveryCard}>
-                <Text style={styles.recoveryDesc}>{t("settingsMore.backupKeyDesc")}</Text>
-                <Pressable style={styles.wizardBtn} onPress={() => setShowBackupScreen(true)} accessibilityRole="button" accessibilityLabel={t("settingsMore.openBackupKey")}>
-                  <Text style={styles.wizardBtnText}>{t("settingsMore.openBackupKey")}</Text>
-                </Pressable>
-              </View>
-            </View>
-          </AccordionSection>
-        )}
-        {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.diagnostics")}</Text>}
-        {match(t("modelSetupScreen.sections.telemetry"), t("settingsSearch.words.metrics"), t("settingsMore.openTelemetry"), t("executionTelemetry.title")) && (
-          <AccordionSection key={`10-${searchKey}`} defaultOpen={searching} icon="telemetry" title={t("modelSetupScreen.sections.telemetry")}>
-            {(props as OptionalProps).onOpenTelemetry && (
-              <View style={styles.guideCard}>
-              <Text style={styles.guideBody}>{t("settingsMore.openTelemetryDesc")}</Text>
-              <Pressable style={styles.wizardBtn} onPress={(props as OptionalProps).onOpenTelemetry} accessibilityRole="button" accessibilityLabel={t("settingsMore.openTelemetry")}>
-                <Text style={styles.wizardBtnText}>{t("settingsMore.openTelemetry")}</Text>
-              </Pressable>
-            </View>
-            )}
-            <UsageStatsContent />
-          </AccordionSection>
-        )}
-        {match(t("settingsMore.crashSection"), t("settingsSearch.words.crash"), t("crashReport.title")) && (
-          <AccordionSection key={`105-${searchKey}`} defaultOpen={searching} icon="error" title={t("settingsMore.crashSection")}>
-            <CrashReportCard />
-          </AccordionSection>
-        )}
-        {/* Pulido 2026-12-08: la comprobación de seguridad y el registro
-            de red vivían en el grupo de Seguridad; son diagnóstico, y
-            aquí quedan junto a las mediciones y los fallos. Nada se
-            quita: la sección es la misma, con las mismas tarjetas, y su
-            match suma el nombre del grupo nuevo para seguir
-            encontrándola también por él. */}
-        {match(t("settingsMore.checkSection"), t("settingsSearch.words.check"), t("securityStatus.title"), t("securityStatus.run"), t("networkLog.title"), t("settingsGroups.diagnostics")) && (
-          <AccordionSection key={`101-${searchKey}`} defaultOpen={searching} icon="success" title={t("settingsMore.checkSection")}>
-            <SecurityStatusCard />
-            <NetworkAuditCard />
-          </AccordionSection>
-        )}
-        {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.help")}</Text>}
-        {match(t("guide.helpSection"), t("settingsSearch.words.help"), t("guide.helpButton")) && (
-          <AccordionSection key={`11-${searchKey}`} defaultOpen={searching} icon="compass" title={t("guide.helpSection")}>
-            <View style={styles.guideCard}>
-              <Text style={styles.guideBody}>{t("guide.helpBody")}</Text>
-              <Pressable
-                style={styles.wizardBtn}
-                onPress={() => (props as { onOpenGuide?: () => void }).onOpenGuide?.()}
-                accessibilityRole="button"
-                accessibilityLabel={t("guide.helpButton")}
-              >
-                <Text style={styles.wizardBtnText}>{t("guide.helpButton")}</Text>
-              </Pressable>
-            </View>
-          </AccordionSection>
-        )}
-        {match(t("settingsMore.aboutSection"), t("settingsSearch.words.about"), t("modelSetupScreen.recovery.wizardTitle"), t("modelSetupScreen.recovery.wizardButton"), t("settingsMore.openAbout"), t("aboutScreen.licensesTitle")) && (
-          <AccordionSection key={`106-${searchKey}`} defaultOpen={searching} icon="info" title={t("settingsMore.aboutSection")}>
-            <View style={styles.recoveryContainer}>
-              {/* Setup Wizard Shortcut */}
-              <View style={styles.recoveryCard}>
-                <View style={styles.recoveryHeader}>
-                  <NidoIcon name="wizard" size={18} />
-                  <Text style={styles.recoveryTitle}>{t("modelSetupScreen.recovery.wizardTitle")}</Text>
+                  {/* 2026-12-05: la memoria como archivo cifrado con age,
+                      que se abre fuera de NIDO (docs/MEMORY_EXPORT.md). */}
+                  {memoryExport.card}
                 </View>
-                <Text style={styles.recoveryDesc}>{t("modelSetupScreen.recovery.wizardDesc")}</Text>
+                <View style={styles.recoveryCard}>
+                  <Text style={styles.recoveryDesc}>{t("settingsMore.backupKeyDesc")}</Text>
+                  <Pressable style={styles.wizardBtn} onPress={() => setShowBackupScreen(true)} accessibilityRole="button" accessibilityLabel={t("settingsMore.openBackupKey")}>
+                    <Text style={styles.wizardBtnText}>{t("settingsMore.openBackupKey")}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </AccordionSection>
+          )}
+        </SettingsGroup>
+        <SettingsGroup heading={searching ? null : t("settingsGroups.diagnostics")}>
+          {match(t("modelSetupScreen.sections.telemetry"), t("settingsSearch.words.metrics"), t("settingsMore.openTelemetry"), t("executionTelemetry.title")) && (
+            <AccordionSection key={`10-${searchKey}`} defaultOpen={searching} icon="telemetry" title={t("modelSetupScreen.sections.telemetry")}>
+              {(props as OptionalProps).onOpenTelemetry && (
+                <View style={styles.guideCard}>
+                <Text style={styles.guideBody}>{t("settingsMore.openTelemetryDesc")}</Text>
+                <Pressable style={styles.wizardBtn} onPress={(props as OptionalProps).onOpenTelemetry} accessibilityRole="button" accessibilityLabel={t("settingsMore.openTelemetry")}>
+                  <Text style={styles.wizardBtnText}>{t("settingsMore.openTelemetry")}</Text>
+                </Pressable>
+              </View>
+              )}
+              <UsageStatsContent />
+            </AccordionSection>
+          )}
+          {match(t("settingsMore.crashSection"), t("settingsSearch.words.crash"), t("crashReport.title")) && (
+            <AccordionSection key={`105-${searchKey}`} defaultOpen={searching} icon="error" title={t("settingsMore.crashSection")}>
+              <CrashReportCard />
+            </AccordionSection>
+          )}
+          {/* Pulido 2026-12-08: la comprobación de seguridad y el registro
+              de red vivían en el grupo de Seguridad; son diagnóstico, y
+              aquí quedan junto a las mediciones y los fallos. Nada se
+              quita: la sección es la misma, con las mismas tarjetas, y su
+              match suma el nombre del grupo nuevo para seguir
+              encontrándola también por él. */}
+          {match(t("settingsMore.checkSection"), t("settingsSearch.words.check"), t("securityStatus.title"), t("securityStatus.run"), t("networkLog.title"), t("settingsGroups.diagnostics")) && (
+            <AccordionSection key={`101-${searchKey}`} defaultOpen={searching} icon="success" title={t("settingsMore.checkSection")}>
+              <SecurityStatusCard />
+              <NetworkAuditCard />
+            </AccordionSection>
+          )}
+        </SettingsGroup>
+        <SettingsGroup heading={searching ? null : t("settingsGroups.help")}>
+          {match(t("guide.helpSection"), t("settingsSearch.words.help"), t("guide.helpButton")) && (
+            <AccordionSection key={`11-${searchKey}`} defaultOpen={searching} icon="compass" title={t("guide.helpSection")}>
+              <View style={styles.guideCard}>
+                <Text style={styles.guideBody}>{t("guide.helpBody")}</Text>
                 <Pressable
                   style={styles.wizardBtn}
-                  onPress={() => onRelaunchWizard?.()}
-                  disabled={!onRelaunchWizard}
+                  onPress={() => (props as { onOpenGuide?: () => void }).onOpenGuide?.()}
                   accessibilityRole="button"
-                  accessibilityLabel={t("modelSetupScreen.recovery.wizardButton")}
-                  accessibilityState={{ disabled: !onRelaunchWizard }}
+                  accessibilityLabel={t("guide.helpButton")}
                 >
-                  <Text style={styles.wizardBtnText}>{t("modelSetupScreen.recovery.wizardButton")}</Text>
+                  <Text style={styles.wizardBtnText}>{t("guide.helpButton")}</Text>
                 </Pressable>
               </View>
-
-            </View>
-            {(props as OptionalProps).onOpenAbout && (
-              <View style={styles.guideCard}>
-              <Text style={styles.guideBody}>{t("settingsMore.aboutDesc")}</Text>
-              <Pressable style={styles.wizardBtn} onPress={(props as OptionalProps).onOpenAbout} accessibilityRole="button" accessibilityLabel={t("settingsMore.openAbout")}>
-                <Text style={styles.wizardBtnText}>{t("settingsMore.openAbout")}</Text>
-              </Pressable>
-            </View>
-            )}
-          </AccordionSection>
-        )}
-        {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.danger")}</Text>}
-        {match(t("settingsGroups.danger"), t("settingsSearch.words.danger"), t("modelSetupScreen.recovery.dangerButton")) && (
-          <AccordionSection key={`107-${searchKey}`} defaultOpen={searching} icon="warning" title={t("settingsGroups.danger")}>
-            <View style={styles.recoveryContainer}>
-              {/* Danger Zone Card */}
-              <View style={styles.dangerZoneCard}>
-                <View style={styles.dangerHeader}>
-                  <View style={styles.dangerBadge}>
-                    <Text style={styles.dangerBadgeText}>{t("modelSetupScreen.recovery.dangerBadge")}</Text>
+            </AccordionSection>
+          )}
+          {match(t("settingsMore.aboutSection"), t("settingsSearch.words.about"), t("modelSetupScreen.recovery.wizardTitle"), t("modelSetupScreen.recovery.wizardButton"), t("settingsMore.openAbout"), t("aboutScreen.licensesTitle")) && (
+            <AccordionSection key={`106-${searchKey}`} defaultOpen={searching} icon="info" title={t("settingsMore.aboutSection")}>
+              <View style={styles.recoveryContainer}>
+                {/* Setup Wizard Shortcut */}
+                <View style={styles.recoveryCard}>
+                  <View style={styles.recoveryHeader}>
+                    <NidoIcon name="wizard" size={18} />
+                    <Text style={styles.recoveryTitle}>{t("modelSetupScreen.recovery.wizardTitle")}</Text>
                   </View>
+                  <Text style={styles.recoveryDesc}>{t("modelSetupScreen.recovery.wizardDesc")}</Text>
+                  <Pressable
+                    style={styles.wizardBtn}
+                    onPress={() => onRelaunchWizard?.()}
+                    disabled={!onRelaunchWizard}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("modelSetupScreen.recovery.wizardButton")}
+                    accessibilityState={{ disabled: !onRelaunchWizard }}
+                  >
+                    <Text style={styles.wizardBtnText}>{t("modelSetupScreen.recovery.wizardButton")}</Text>
+                  </Pressable>
                 </View>
-                <Text style={styles.dangerDesc}>{t("modelSetupScreen.recovery.dangerDesc")}</Text>
-                <Pressable
-                  style={styles.dangerActionBtn}
-                  onPress={() => {
-                    impact(ImpactFeedbackStyle.Heavy);
-                    setDangerModalVisible(true);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("modelSetupScreen.recovery.dangerButton")}
-                  accessibilityHint={t("modelSetupScreen.recovery.dangerDesc")}
-                >
-                  <Text style={styles.dangerActionBtnText}>{t("modelSetupScreen.recovery.dangerButton")}</Text>
+
+              </View>
+              {(props as OptionalProps).onOpenAbout && (
+                <View style={styles.guideCard}>
+                <Text style={styles.guideBody}>{t("settingsMore.aboutDesc")}</Text>
+                <Pressable style={styles.wizardBtn} onPress={(props as OptionalProps).onOpenAbout} accessibilityRole="button" accessibilityLabel={t("settingsMore.openAbout")}>
+                  <Text style={styles.wizardBtnText}>{t("settingsMore.openAbout")}</Text>
                 </Pressable>
               </View>
+              )}
+            </AccordionSection>
+          )}
+        </SettingsGroup>
+        <SettingsGroup heading={searching ? null : t("settingsGroups.danger")}>
+          {match(t("settingsGroups.danger"), t("settingsMore.eraseSection"), t("settingsSearch.words.danger"), t("modelSetupScreen.recovery.dangerButton")) && (
+            <AccordionSection key={`107-${searchKey}`} defaultOpen={searching} icon="warning" title={t("settingsMore.eraseSection")}>
+              <View style={styles.recoveryContainer}>
+                {/* Danger Zone Card */}
+                <View style={styles.dangerZoneCard}>
+                  <View style={styles.dangerHeader}>
+                    <View style={styles.dangerBadge}>
+                      <Text style={styles.dangerBadgeText}>{t("modelSetupScreen.recovery.dangerBadge")}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.dangerDesc}>{t("modelSetupScreen.recovery.dangerDesc")}</Text>
+                  <Pressable
+                    style={styles.dangerActionBtn}
+                    onPress={() => {
+                      impact(ImpactFeedbackStyle.Heavy);
+                      setDangerModalVisible(true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("modelSetupScreen.recovery.dangerButton")}
+                    accessibilityHint={t("modelSetupScreen.recovery.dangerDesc")}
+                  >
+                    <Text style={styles.dangerActionBtnText}>{t("modelSetupScreen.recovery.dangerButton")}</Text>
+                  </Pressable>
+                </View>
 
-            </View>
-          </AccordionSection>
-        )}
+              </View>
+            </AccordionSection>
+          )}
+        </SettingsGroup>
         {searching && matched === 0 && (
           <Text style={styles.searchEmpty}>{t("settingsSearch.empty", { query: settingsQuery.trim() })}</Text>
         )}
@@ -1563,17 +1563,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const ui = makeSurfaces(colors, typography);
   const k = kitColors(colors.id);
   return StyleSheet.create({
-  groupHeading: {
-    // 0.1.118 (UI nueva): rótulo en minúscula de frase, como surfaces.sectionLabel.
-    ...typography.ui.caption,
-    color: colors.text.secondary,
-    fontWeight: "700",
-    letterSpacing: 0.2,
-    marginTop: calmSpacing.airy,
-    marginBottom: 2,
-    // A plomo con el título de las tarjetas de debajo.
-    marginHorizontal: calmSpacing.comfortable + 4,
-  },
+  screenTitle: { ...typography.ui.headline, color: colors.text.heading, paddingHorizontal: calmSpacing.comfortable, paddingTop: 14, paddingBottom: 4 },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -1591,15 +1581,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   searchClear: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   searchEmpty: { ...typography.ui.body, color: colors.text.secondary, textAlign: "center", marginTop: 24 },
   container: ui.page,
-  header: ui.topBar,
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flex: 1,
-  },
-  title: ui.topBarTitle,
-  subtitle: { ...typography.ui.caption, color: colors.text.secondary },
   accordionScroll: {
     paddingBottom: calmSpacing.generous,
   },

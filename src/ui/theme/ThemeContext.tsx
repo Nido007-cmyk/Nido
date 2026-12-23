@@ -5,7 +5,6 @@
  */
 
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
-import { useColorScheme } from "react-native";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import {
   ThemeId,
@@ -20,6 +19,7 @@ import {
 import { getThemeColors, daylightTheme, Colors } from "./colors";
 import { syncWindowBackground } from "../../services/systemUi";
 import { getTypography, Typography } from "./typography";
+import { useSystemScheme } from "./useSystemScheme";
 
 interface ThemeContextType {
   /** El tema que se pinta, con «Como el sistema» ya resuelto. */
@@ -47,7 +47,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themePref, setThemePrefState] = useState<ThemePref>("system");
   // El esquema del teléfono (claro u oscuro); cambia en vivo cuando la
   // persona lo cambia en Android, y «Como el sistema» lo sigue.
-  const scheme = useColorScheme();
+  const scheme = useSystemScheme();
   const themeId = resolveThemeId(themePref, scheme);
   const [fontScale, setFontScaleState] = useState<FontScale>("standard");
 

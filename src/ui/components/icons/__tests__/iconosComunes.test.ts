@@ -27,7 +27,7 @@ const raw = readFileSync(join(ROOT, "tokens", "nido.icons.json"));
 const icons = JSON.parse(raw.toString("utf8")) as { version: number; glyphs: Record<string, { twoTone: boolean; markup: string }> };
 const registry = readFileSync(join(ROOT, "src", "ui", "components", "icons", "iconRegistry.ts"), "utf8");
 
-const HUELLA_ICONOS = "20c58d9aef36d0529804f209ae97a0a4d7d4ffac0fbc59a581a49466c6089b8c";
+const HUELLA_ICONOS = "7dbd6d3dca2f2d8c060a7430d0f80b2f13680ad89d8f5e156185079a5777435c";
 
 function pngSize(path: string): { w: number; h: number } {
   const b = readFileSync(path);

@@ -26,7 +26,7 @@ const at = (l: Locale, key: string): unknown => key.split(".").reduce<unknown>((
 const screen = readFileSync("src/ui/ModelSetupScreen.tsx", "utf8");
 /** Lo que se lee en la lista de Ajustes: las secciones y los títulos de grupo. */
 const sections = [...screen.matchAll(/<AccordionSection [^\n]*title=\{t\("([^"]+)"\)\}/g)].map((m) => m[1]);
-const groups = [...screen.matchAll(/styles\.groupHeading\}[^\n]*\{t\("([^"]+)"\)\}/g)].map((m) => m[1]);
+const groups = [...screen.matchAll(/<SettingsGroup heading=\{searching \? null : t\("([^"]+)"\)\}/g)].map((m) => m[1]);
 
 describe.each(Object.entries(LOCALES))("los caminos de la guía en %s", (_lang, locale) => {
   const modules = (locale.guide as { modules: Array<{ lessons: Array<{ id: string; steps?: string[]; tip?: string }> }> }).modules;

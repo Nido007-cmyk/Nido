@@ -235,6 +235,7 @@ jest.mock("./src/models/settings", () => ({
   getEmergencyRegion: async () => null,
   deviceRegion: () => null,
   setEmergencyRegion: async () => {},
+  getMascotLook: async () => null,
   getNoGateAccepted: async () => mockState.noGateAccepted,
   getGuideOnboardingDone: async () => mockState.onboardingDone,
   setNoGateAccepted: async (v: boolean) => {
@@ -828,7 +829,11 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
     };
     try {
       const first = await render(<App />);
-      await fireEvent.press(await screen.findByText(en.lockScreen.continueWithoutGate, {}, { timeout: 8000 }));
+      expect(await screen.findByText(en.lockScreen.noGateTitle, {}, { timeout: 8000 })).toBeTruthy();
+      // Nada está bloqueado: no se dice «NIDO bloqueado» ni se pide autenticarse.
+      expect(screen.queryByText(en.lockScreen.title)).toBeNull();
+      expect(screen.queryByText(en.lockScreen.subtitle)).toBeNull();
+      await fireEvent.press(screen.getByText(en.lockScreen.continueWithoutGate));
       expect(await screen.findByText("CHAT-MARKER")).toBeTruthy();
       expect(mockState.noGateAccepted).toBe(true);
       // Sale y vuelve: la puerta que no protege nada ya no se interpone.

@@ -192,7 +192,7 @@ describe("NavigationView con ruta por calles (constructor 4)", () => {
     );
     expect(screen.getByText('mapScreen.route.step.leftNamed:{"street":"Avenida 2"}')).toBeTruthy();
     expect(screen.getByText('mapScreen.route.in:{"distance":"395 m"}')).toBeTruthy();
-    expect(screen.getByText('mapScreen.route.summary:{"minutes":9,"distance":"705 m"}')).toBeTruthy();
+    expect(screen.getByText('mapScreen.route.summary:{"time":"9 min","distance":"705 m"}')).toBeTruthy();
     expect(screen.getByText(/mapScreen\.route\.then.*arriveNamed.*Banner/)).toBeTruthy();
   });
 
