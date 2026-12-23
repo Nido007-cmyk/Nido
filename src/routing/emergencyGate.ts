@@ -203,7 +203,7 @@
 
 import { buildErrataRepair, crisisQuestionKind, emergencyQuestionKind, foldText, type FactLang } from "../rag/packFacts";
 import { parsePackChunkId } from "../rag/packSource";
-import type { RetrievedChunk } from "../rag/retrieve";
+import type { RetrievedChunk } from "../rag/retrieve.types";
 import { matchSafetyAnswer } from "../agent/loop/safetyAnswers";
 import { allFrom, type SentenceProvenance } from "../rag/provenance";
 import { splitSentences } from "../rag/grounding";

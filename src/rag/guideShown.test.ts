@@ -14,6 +14,7 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { QUICK_GUIDES } from "../ui/emergency/quickGuides";
 import { MULTILINGUAL_E5_SMALL_PROFILE, MULTILINGUAL_E5_SMALL_SHA256 } from "./embeddingProfile";
+import { fitsWithoutStandingOut } from "./guideFit";
 import { guideTitleOf } from "./packSource";
 import type { RetrievedChunk } from "./retrieve.types";
 
@@ -137,7 +138,7 @@ describe("y las preguntas también", () => {
 });
 
 describe("la búsqueda dentro del paquete", () => {
-  const opts = { profile: MULTILINGUAL_E5_SMALL_PROFILE, modelSha256: MULTILINGUAL_E5_SMALL_SHA256 };
+  const opts = { profile: MULTILINGUAL_E5_SMALL_PROFILE, modelSha256: MULTILINGUAL_E5_SMALL_SHA256, fits: fitsWithoutStandingOut };
   const search = async (query: string, best: string) => {
     const { chunkId } = part(best, 0);
     // Todo se parece a todo: la mejor queda a menos de 0,03 del resto.

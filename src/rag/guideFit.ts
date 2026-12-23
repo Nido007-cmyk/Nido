@@ -21,10 +21,8 @@
 import { isEmergencySituation, isHealthQuestion, namesHealthTerm } from "../routing/emergencyGate";
 import { buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
 import { foldText } from "./packFacts";
+import type { GuideNames } from "./packs";
 import { guideForStatement } from "./saidGuide";
-
-/** Los títulos y las preguntas apuntadas de una guía, en todos sus idiomas. */
-export type GuideNames = ReadonlyArray<{ title: string; keys?: string | null }>;
 
 /** De lo que se pregunta, cuántas palabras lleva el título o la pregunta apuntada que más se le parece. */
 function named(query: string, names: GuideNames, body = ""): { of: number; most: number; health: () => boolean } {

@@ -21,7 +21,6 @@ import { packFileState } from "../models/modelTrust";
 import { readImportedPacks } from "../models/importedPacksRegistry";
 import { PACK_MAX_CHUNKS, PACK_MAX_FACTS, PACK_MAX_GUIDES, PACK_MAX_REGIONS } from "../models/packImport";
 import { buildLexicalQuery, cosineSimilarityInt8, countMatchedTerms, distinctFloor, DISTINCT_BG_TO, EXACT_SEARCH_MAX_ROWS, exactVectorSearch, dropUnfoundedCorpus, filterByMinScore, filterByTermCoverage, MIN_SEMANTIC_SIMILARITY, MIN_SEMANTIC_SIMILARITY_SINGLE_TERM, normalizeCorpusScores, pruneSemanticByMargin, pruneVectorHits } from "./pure";
-import { fitsWithoutStandingOut, type GuideNames } from "./guideFit";
 import type { RetrievedChunk } from "./retrieve.types";
 import { guideTitleOf, markUsedPart, MAX_SOURCE_PARTS, parsePackChunkId, sectionLikePattern, type PackSourceDoc } from "./packSource";
 import { BGE_SMALL_EN_PROFILE, packSemanticFloor, type EmbeddingProfile } from "./embeddingProfile";
@@ -274,8 +273,7 @@ export async function namesOfGuide(chunkId: string): Promise<GuideNames | null> 
   const pack = ref && (await knowledgePacks()).find((p) => p.id === ref.packId);
   const open = pack ? await openPack(pack) : null;
   if (!ref || !open || open.formatVersion < 2) return null;
-  // silencio-justificado: sin los nombres se decide como antes, solo por parecido
-  const names = await guideNames(open, ref.rowId).catch(() => []);
+  const names = await guideNames(open, ref.rowId).catch(() => []); // silencio-justificado: sin los nombres se decide como antes, solo por parecido
   return names.length > 0 ? names : null;
 }
 
@@ -394,7 +392,15 @@ async function packRowCounts(
 
 type PackRow = { id: number; title: string; body: string; keys?: string; guideKey?: string; vec: Uint8Array; rank: number };
 
+/** Los títulos y las preguntas apuntadas de una guía, en todos sus idiomas. */
+export type GuideNames = ReadonlyArray<{ title: string; keys?: string | null }>;
+
 export interface PackSearchOptions {
+  /**
+   * ¿Vale una guía de NIDO que no destaca sobre las demás? Lo pone retrieve.ts
+   * (guideFit.ts): este módulo lo usa el lector de guías, que no arrastra motores.
+   */
+  fits?: (query: string, names: GuideNames) => boolean;
   /** Search settings of the model that embedded the question. */
   profile?: EmbeddingProfile;
   /** That model's catalog SHA-256; packs made with another model are keyword-only. */
@@ -532,7 +538,7 @@ export async function searchPacks(
               // Una guía de NIDO no tiene que destacar si la pregunta es de las suyas (guideFit.ts).
               const at = top.scores.indexOf(Math.max(...top.scores));
               const hidden = top.scores[at] < floor && top.scores[at] >= profile.packMinSimilarity;
-              if (hidden && open.formatVersion >= 2 && /^nido-/.test(pack.id) && fitsWithoutStandingOut(query, await guideNames(open, top.ids[at]))) floor = profile.packMinSimilarity;
+              if (hidden && open.formatVersion >= 2 && /^nido-/.test(pack.id) && options.fits?.(query, await guideNames(open, top.ids[at]))) floor = profile.packMinSimilarity;
             }
           }
           const hits = await search(floor, limit);
