@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MIT License
+  Copyright (c) 2026 NIDO contributors
+  See LICENSE file for details. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  package="expo.modules.nidophone">
+
+  <!-- Poner una alarma en el reloj del teléfono. Permiso normal: no lee ni
+       borra alarmas, solo pide al reloj que cree una. -->
+  <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+  <queries>
+    <!-- «Abre WhatsApp»: las aplicaciones que salen en el menú del teléfono.
+         No es QUERY_ALL_PACKAGES: solo se ven las que se pueden abrir. -->
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.LAUNCHER" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SET_ALARM" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SHOW_ALARMS" />
+    </intent>
+    <intent>
+      <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
+    </intent>
+  </queries>
+</manifest>

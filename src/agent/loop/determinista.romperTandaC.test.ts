@@ -227,12 +227,15 @@ describe("F2-8 · la hora de otra ciudad: honestidad determinista", () => {
       expect(a?.kind === "timeOtherCity" && a.city).toBe(city);
     }
   });
-  it("la respuesta dice que sin conexión no puede saberla", async () => {
-    const a = extractToolAction("qué hora es en Tokio", NOW);
+  // Tokio y las demás las contesta instant/zones.ts con los husos del
+  // teléfono; aquí llega solo el nombre que no está en su tabla.
+  it("de un sitio que no conoce no se inventa la hora", async () => {
+    const a = extractToolAction("qué hora es en Nárnia", NOW);
     if (a?.kind !== "timeOtherCity") throw new Error("sin acción");
     const out = await runToolAction(a, deps);
-    expect(out.response).toContain("Tokio");
-    expect(out.response).toContain("sin conexión");
+    expect(out.response).toContain("Nárnia");
+    expect(out.response).toContain("inventada");
+    expect(out.response).not.toMatch(/\d:\d\d/);
   });
   it("control: «qué hora es» local sigue enrutando a time", () => {
     expect(extractToolAction("qué hora es", NOW)?.kind).toBe("time");

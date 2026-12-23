@@ -22,6 +22,7 @@
  */
 
 import { extractDateISO } from "./rememberRouter";
+import { toSecondPerson } from "./secondPerson";
 import { formatDay } from "./toolRouter";
 import { mentionsTerm } from "./memoryEquiv";
 
@@ -866,6 +867,11 @@ function birthdayCountdown(iso: string, who: string | null, lang: MemoryQueryLan
   return `Falta${days === 1 ? "" : "n"} ${days} día${days === 1 ? "" : "s"} para ${whose} (${day}).`;
 }
 
+/** El recuerdo dicho a quien lo contó («Vives en Valencia»); si no se puede decir bien, se cita. */
+function factAnswer(fact: string, lang: MemoryQueryLang): string {
+  return toSecondPerson(fact, lang) ?? msg("factQuote", lang, { fact });
+}
+
 function birthdayAnswer(fact: string, who: string | null, lang: MemoryQueryLang): string {
   const iso = extractDateISO(fact, lang);
   if (iso) {
@@ -874,7 +880,7 @@ function birthdayAnswer(fact: string, who: string | null, lang: MemoryQueryLang)
       ? msg("birthday", lang, { who, day })
       : msg("yourBirthday", lang, { day });
   }
-  return msg("factQuote", lang, { fact });
+  return factAnswer(fact, lang);
 }
 
 const STOPWORDS = new Set([
@@ -990,6 +996,12 @@ const REL_NAME_Q_RES: RegExp[] = [
   // clases (cu[aá]l, (?:é|e)) y la des-fusión previa (unfuseMi).
   /¿?cu[aá]l es el nombre de mi ([a-záéíóúñü ]+?)(?:[,\s]+(?:por favor|porfa))?\??$/i,
   /qual (?:é|e) o nome d[aeo] (?:minha?|meu) ([a-záéíóúãõçô ]+?)(?:[,\s]+por favor)?\??$/i,
+  // Tablet emulada, 2026-12-22: tras «guarda a Ana como mi hermana», que la
+  // guía enseña, «quién es mi hermana» se iba al modelo. Una o dos palabras:
+  // lo que sigue es una persona, no otra pregunta.
+  /^\s*¿?(?:y )?qui[eé]n es mi ([a-záéíóúñü]+(?: [a-záéíóúñü]+)?)(?:[,\s]+(?:por favor|porfa))?\??$/i,
+  /^\s*(?:and )?who(?:['’]?s| is) my ([a-z-]+(?: [a-z-]+)?)(?:[,\s]+please)?\??$/i,
+  /^\s*(?:e )?quem (?:é|e) (?:[ao] )?(?:minha?|meu) ([a-záéíóúãõçêô]+(?: [a-záéíóúãõçêô]+)?)(?:[,\s]+por favor)?\??$/i,
 ];
 const SELF_NAME_Q_RES: RegExp[] = [
   /¿?c[oó]mo me llamo\??$/i,
@@ -1054,6 +1066,29 @@ const ABOUT_ME_Q_RES: RegExp[] = [
  * coche?», «¿dónde estacioné?»). Con «u» y límites por letra: con \b, la
  * «é» final de «dejé» no cerraba la palabra y la forma nunca casaba.
  */
+/**
+ * ¿Pregunta algo? En el teléfono casi nadie escribe los signos: «donde vivo» o
+ * «cual es mi color favorito» se iban al modelo con el dato guardado. «Cuando»
+ * y «como» también empiezan frases que no preguntan, así que solo cuentan en
+ * un mensaje corto; y quien decide sigue siendo el dato, no la forma.
+ */
+const UNMARKED_Q_RE =
+  /^(?:(?:y|e|and|oye|hey|ei|nido)[,\s]+)*(?:(?:a|de|con|en|desde|por|para|em|com|from|to|in|with)\s+)?(?:qu[eé]|qui[eé]n(?:es)?|cu[aá]l(?:es)?|d[oó]nde|cu[aá]nt[oa]s?|what(?:['’]?s)?|who(?:['’]?s)?|whose|which|where(?:['’]?s)?|qual|quais|quem|onde|quant[oa]s?|o que)\s/i;
+const UNMARKED_WHEN_RE = /^(?:(?:y|e|and|oye|hey|ei|nido)[,\s]+)*(?:cu[aá]ndo|c[oó]mo|when(?:['’]?s)?|how|quando)\s/i;
+
+/**
+ * «¿Qué hago si me quemo la mano?» pide una guía, no un dato guardado: con un
+ * «me quemé la mano el lunes» en la memoria, la respuesta era esa frase.
+ */
+const ASKS_ADVICE_RE =
+  /^\s*¿?(?:(?:y|e|and)\s+)?(?:qu[eé] (?:hago|debo hacer|puedo hacer|deber[ií]a hacer)|what (?:do|should|can|must) i do|o que (?:eu )?(?:fa[çc]o|devo fazer|posso fazer))(?!\p{L})/iu;
+
+export function asksSomething(text: string): boolean {
+  const t = (text ?? "").trim();
+  if (/^¿/.test(t) || /\?$/.test(t) || UNMARKED_Q_RE.test(t)) return true;
+  return UNMARKED_WHEN_RE.test(t) && t.split(/\s+/).length <= 8;
+}
+
 const FIRST_PERSON_RE =
   /(?<![\p{L}])(?:mi|mis|me|my|mine|i|meu|minha|meus|minhas|soy|sou|estoy|estou|tengo|vivo|trabajo|tenho|moro|chamo|dej[eé]|puse|guard[eé]|estacion[eé]|aparqu[eé]|deixei|estacionei)(?![\p{L}])/iu;
 
@@ -1077,8 +1112,7 @@ const FIRST_PERSON_RE =
 export function memoryFullCoverageHit(userText: string, mem: MemoryQueryData): boolean {
   const t = (userText ?? "").trim();
   if (!t || !mem.facts.length) return false;
-  const isQuestion = /^\s*¿/.test(t) || /\?\s*$/.test(t);
-  if (!isQuestion) return false;
+  if (!asksSomething(t)) return false;
   const { score, tokenCount } = scoreMemoryFacts(mem, t);
   return tokenCount >= 2 && score === tokenCount;
 }
@@ -1200,8 +1234,7 @@ export function isGenericMemoryQuestionShape(userText: string): boolean {
   // «mi» tras des-fusionar), igual que isMemoryStyleQuery.
   const t = unfuseMi((userText ?? "").trim());
   if (!t) return false;
-  const isQuestion = /^\s*¿/.test(t) || /\?\s*$/.test(t);
-  return isQuestion && FIRST_PERSON_RE.test(t);
+  return asksSomething(t) && FIRST_PERSON_RE.test(t) && !ASKS_ADVICE_RE.test(t);
 }
 
 /**
@@ -1524,14 +1557,14 @@ export function answerMemoryQuery(
   // (0.1.23), para que puerta y respuesta nunca discrepen.
   if (isGenericMemoryQuestionShape(t)) {
     const { fact } = scoreMemoryFacts(mem, t);
-    if (fact) return msg("factQuote", lang, { fact });
+    if (fact) return factAnswer(fact, lang);
     return msg("notKnown", lang);
   }
   // 0.1.42: la otra puerta de la sonda (memoryFullCoverageHit), con la
   // misma regla, para que puerta y respuesta tampoco discrepen aquí.
   if (memoryFullCoverageHit(t, mem)) {
     const { fact } = scoreMemoryFacts(mem, t);
-    if (fact) return msg("factQuote", lang, { fact });
+    if (fact) return factAnswer(fact, lang);
   }
 
   return null;

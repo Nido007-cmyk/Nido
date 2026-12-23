@@ -54,6 +54,7 @@ import {
 } from "./src/security/biometricGate";
 import { isPermissionFlowActive, permissionAwayExpired } from "./src/p2p/permissionGuard";
 import { loadFeatureFlags } from "./src/config/featureFlags";
+import { followPhoneFormat } from "./src/utils/phoneFormatSync";
 import { fontFamilies } from "./src/ui/theme/typography";
 
 // Auditoría completa 2026-10-31 (F1 B-9): la carga arranca en el
@@ -64,6 +65,8 @@ import { fontFamilies } from "./src/ui/theme/typography";
 // arrancar, antes de cualquier reconexión P2P: un handshake lee el de v5 de
 // forma síncrona y no debe ver todavía los valores por defecto.
 const featureFlagsReady: Promise<void> = loadFeatureFlags();
+
+followPhoneFormat();
 
 const modelManager = new ModelManager();
 

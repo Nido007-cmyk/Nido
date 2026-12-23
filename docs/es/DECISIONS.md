@@ -179,9 +179,13 @@ archivo (y la [constitución](NIDO_CONSTITUTION.md) si toca una regla firme).
 - **Lo pegado en trozos cortos cuenta como escrito.** Android no avisa a una
   app de que se pegó texto. NIDO toma como pegado un bloque de 24 caracteres
   o más con espacios (y lo aparta del enrutador), así que pegar unas pocas
-  palabras cada vez parece escribir. Toda acción con efecto fuera de la app
-  sigue pidiendo confirmación (regla firme R4), así que ese borde no puede
-  actuar solo. Bajar el umbral apartaría lo escrito de verdad con teclados
+  palabras cada vez parece escribir. Toda acción que mande, guarde o borre
+  algo fuera de la app sigue pidiendo confirmación (regla firme R4). Lo que un
+  pegado corto podría hacer en el momento es la lista corta y cerrada de la R4
+  (abrir una aplicación instalada, la cámara, las alarmas del reloj o una
+  pantalla de Ajustes; leer la batería, el espacio libre y el modelo del
+  teléfono; poner una alarma en el reloj; la linterna, el volumen y la música).
+  Bajar el umbral apartaría lo escrito de verdad con teclados
   de gestos.
 - ~~El dictado por voz~~ y ~~el archivo de la rotación de clave~~: cerrados el
   mismo día (ver D12).

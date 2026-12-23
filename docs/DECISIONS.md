@@ -168,9 +168,12 @@ rule).
 - **Short pastes count as typed.** Android doesn't tell an app that text was
   pasted. NIDO treats a block of 24 or more characters with spaces as pasted
   (and fences it from the router), so pasting a few words at a time looks
-  like typing. Every action with effects outside the app still asks for
-  confirmation (firm rule R4), so the edge can't act on its own. Lowering
-  the threshold would fence real typing from gesture keyboards.
+  like typing. Every action that sends, saves or deletes something outside
+  the app still asks for confirmation (firm rule R4); what a short paste
+  could do straight away is the short closed list of rule R4 (open an
+  installed app, the camera, the clock's alarms or a settings screen; read the
+  battery, the free space and the phone's model; set an alarm in the clock; the
+  flashlight, the volume and the music). Lowering the threshold would fence real typing from gesture keyboards.
 - ~~Voice dictation~~ and ~~the key rotation file~~: closed the same day
   (see D12).
 - **Revisit when:** Android or React Native expose a paste event.

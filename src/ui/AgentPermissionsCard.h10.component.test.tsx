@@ -60,7 +60,7 @@ import {
   resetToolPermissionsForTests,
   setDisabledTools,
 } from "../agent/tools/toolPermissions";
-import { LOCAL_TOOLS } from "../agent/tools/manifest";
+import { AGENT_SWITCHES } from "./agentToolLabels";
 
 const switches = () => screen.getAllByLabelText("agentPermissions.toggleLabel");
 
@@ -76,7 +76,7 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     expect(screen.getByText("agentPermissions.permsPending")).toBeTruthy();
     expect(screen.queryByTestId("tool-permissions-retry")).toBeNull();
     const sw = switches();
-    expect(sw.length).toBe(LOCAL_TOOLS.length);
+    expect(sw.length).toBe(AGENT_SWITCHES.length);
     for (const s of sw) {
       expect(s.props.accessibilityState.checked).toBe(false);
       expect(s.props.accessibilityState.disabled).toBe(true);
@@ -91,16 +91,16 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
 
   it("ilegible: ofrece reintentar; si la lectura vuelve, aplica la lista y desbloquea", async () => {
     markToolPermissionsUnreadable();
-    const [first, second] = LOCAL_TOOLS;
-    mockSettings.getDisabledToolNames.mockResolvedValue([first!.name]);
+    const [first, second] = AGENT_SWITCHES;
+    mockSettings.getDisabledToolNames.mockResolvedValue([first!]);
     await render(<AgentPermissionsCard />);
     expect(screen.getByText("agentPermissions.permsUnreadable")).toBeTruthy();
     await act(async () => {
       await fireEvent.press(screen.getByTestId("tool-permissions-retry"));
     });
     expect(getToolPermissionsState()).toBe("loaded");
-    expect(isToolDisabled(first!.name)).toBe(true);
-    expect(isToolDisabled(second!.name)).toBe(false);
+    expect(isToolDisabled(first!)).toBe(true);
+    expect(isToolDisabled(second!)).toBe(false);
     expect(screen.queryByTestId("tool-permissions-not-read")).toBeNull();
     const sw = switches();
     expect(sw[0]!.props.accessibilityState.checked).toBe(false);
@@ -139,7 +139,7 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     await act(async () => {
       await fireEvent.press(screen.getByTestId("tool-permissions-start-all-off"));
     });
-    const all = LOCAL_TOOLS.map((tool) => tool.name);
+    const all = [...AGENT_SWITCHES];
     expect(mockSettings.setDisabledToolNames).toHaveBeenCalledWith(all);
     expect(getToolPermissionsState()).toBe("loaded");
     for (const name of all) expect(isToolDisabled(name)).toBe(true);

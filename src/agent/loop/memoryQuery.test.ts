@@ -7,6 +7,7 @@
 import { describe, it, expect } from "vitest";
 import {
   answerMemoryQuery,
+  asksSomething,
   factHasDatumInstance,
   isGenericMemoryQuestionShape,
   isMemoryStyleQuery,
@@ -57,7 +58,7 @@ describe("0.1.20 (M1) — consultas de memoria deterministas", () => {
   });
 
   it("búsqueda genérica en hechos", () => {
-    expect(answerMemoryQuery("¿cuál es mi color favorito?", MEM, "es")).toContain("mi color favorito es el azul");
+    expect(answerMemoryQuery("¿cuál es mi color favorito?", MEM, "es")).toBe("Tu color favorito es el azul.");
     expect(answerMemoryQuery("¿qué coche tengo?", MEM, "es")).toContain("Toyota");
     expect(answerMemoryQuery("¿dónde vivo?", MEM, "es")).toContain("Tucson");
   });
@@ -1790,5 +1791,39 @@ describe("C1-H2: «de mim» en portugués y la pregunta de sí/no en los tres id
   it("sin abrir la ruta a otra cosa: un tercero o una cosa no es «de mim»", () => {
     expect(isMemoryStyleQuery("você lembra do filme?")).toBe(false);
     expect(isMemoryStyleQuery("do you remember the movie?")).toBe(false);
+  });
+});
+
+// Tablet emulada, 2026-12-22: en el teléfono casi nadie escribe los signos de
+// pregunta, y sin ellos lo guardado no se miraba: contestaba el modelo.
+describe("la pregunta sin signos encuentra lo guardado", () => {
+  const saved: MemoryQueryData = {
+    facts: ["Mi color favorito es el verde", "Vivo en Valencia", "Meu carro é um Gol prata", "I parked my bike on level 3"].map((content) => ({ content, category: "general" })),
+    people: [{ name: "Ana", relationship: "hermana" }],
+  };
+
+  it.each([
+    ["quien es mi hermana", "es", "Ana"],
+    ["¿quién es mi hermana?", "es", "Ana"],
+    ["y quien es mi hermana por favor", "es", "Ana"],
+    ["who is my sister", "en", "Ana"],
+    ["who's my sister?", "en", "Ana"],
+    ["quem é minha irmã", "pt", "Ana"],
+    ["quem é a minha irmã?", "pt", "Ana"],
+    ["cual es mi color favorito", "es", "verde"],
+    ["donde vivo", "es", "Valencia"],
+    ["where is my bike", "en", "level 3"],
+    ["qual é o meu carro", "pt", "Gol prata"],
+  ] as const)("«%s»", (q, lang, has) => {
+    expect(isMemoryStyleQuery(q) || (isGenericMemoryQuestionShape(q) && memoryGateHit(q, saved))).toBe(true);
+    expect(answerMemoryQuery(q, saved, lang)).toContain(has);
+  });
+
+  it("si no lo sabe, lo dice; y lo que no pregunta sigue su camino", () => {
+    expect(answerMemoryQuery("quien es mi jefe", saved, "es")).toContain("No lo encuentro");
+    for (const s of ["mi color favorito es el rojo", "vivo en Lima desde enero", "cuando vivo solo en otra ciudad cocino mucho más que en casa de mis padres", "as I said my car is new"]) expect(asksSomething(s), s).toBe(false);
+    for (const s of ["qué hago si me quemo la mano", "¿qué hago si me quemo la mano?", "what should I do if I burn my hand", "o que eu faço se queimar a minha mão"]) expect(isGenericMemoryQuestionShape(s), s).toBe(false);
+    expect(isGenericMemoryQuestionShape("¿qué tengo que hacer mañana?")).toBe(true);
+    for (const s of ["quien es mi hermana la que vive en otra ciudad", "who is my neighbor according to the bible"]) expect(isMemoryStyleQuery(s), s).toBe(false);
   });
 });

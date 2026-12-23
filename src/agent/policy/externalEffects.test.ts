@@ -15,6 +15,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { PHONE_TOOL } from "../instant/phone";
 import { LOCAL_TOOLS } from "../tools/manifest";
 import { IRREVERSIBLE_TOOLS_CANONICAL } from "./authorization";
 
@@ -76,5 +77,16 @@ describe("R4: confirmación antes de cualquier efecto fuera de la app", () => {
 
   it.each(EXTERNAL)("%s pide confirmación (política o diálogo propio)", (tool) => {
     expect(IRREVERSIBLE_TOOLS_CANONICAL.has(tool) || confirmedInHandler(tool)).toBe(true);
+  });
+});
+
+describe("mandar en el teléfono (R4, 0.1.157)", () => {
+  it("no es una herramienta del modelo y su lista es corta y cerrada", () => {
+    expect(LOCAL_TOOLS.map((t) => t.name)).not.toContain(PHONE_TOOL);
+    const src = readFileSync(fileURLToPath(new URL("../instant/phone.ts", import.meta.url)), "utf8");
+    const type = /export type PhoneAction =([\s\S]*?);\n\n/.exec(src)![1];
+    const kinds = [...type.matchAll(/kind: ((?:"\w+"(?: \| )?)+)/g)].flatMap((m) => m[1].match(/\w+/g)!);
+    // Una clase nueva hace fallar esto hasta que alguien decida, a propósito, si puede hacerse sin preguntar.
+    expect([...new Set(kinds)].sort()).toEqual(["alarm", "battery", "camera", "device", "media", "openApp", "settings", "showAlarms", "storage", "torch", "volume"]);
   });
 });

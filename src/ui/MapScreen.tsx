@@ -32,6 +32,7 @@ import { derivedSource, useSource, type Source } from "../maps/source";
 import { openMapPack, type OpenMapPack } from "../maps/mbtiles";
 import { mapPacks, packCovers, rankMapPacks } from "../maps/mapPacks";
 import { boundsContain } from "../maps/tileMath";
+import { formatShortLength, formatSpeed } from "../maps/distance";
 import { formatDecimal as formatLatLon, formatDms } from "../maps/coords";
 import { cardinalOf } from "../maps/heading";
 import { roundedAccuracyM, type GeoStatus } from "../maps/geoStatus";
@@ -819,14 +820,14 @@ export function MapScreen({
             <>
               <Text style={styles.coords} selectable>{formatLatLon(fix.latitude, fix.longitude)}</Text>
               <Text style={styles.cardText} selectable>{formatDms(fix.latitude, fix.longitude)}</Text>
-              <Text style={styles.muted}>{t("mapScreen.gps.accuracy", { meters: roundedAccuracyM(fix.accuracyM) })}</Text>
+              <Text style={styles.muted}>{t("mapScreen.gps.accuracy", { length: formatShortLength(roundedAccuracyM(fix.accuracyM), lang) })}</Text>
               {typeof fix.mslAltitudeM === "number" ? (
-                <Text style={styles.muted}>{t("mapScreen.gps.altitudeMsl", { meters: Math.round(fix.mslAltitudeM) })}</Text>
+                <Text style={styles.muted}>{t("mapScreen.gps.altitudeMsl", { length: formatShortLength(fix.mslAltitudeM, lang) })}</Text>
               ) : typeof fix.ellipsoidAltitudeM === "number" ? (
-                <Text style={styles.muted}>{t("mapScreen.gps.altitudeEllipsoid", { meters: Math.round(fix.ellipsoidAltitudeM) })}</Text>
+                <Text style={styles.muted}>{t("mapScreen.gps.altitudeEllipsoid", { length: formatShortLength(fix.ellipsoidAltitudeM, lang) })}</Text>
               ) : null}
               {typeof fix.speedMps === "number" && fix.speedMps > 0.5 ? (
-                <Text style={styles.muted}>{t("mapScreen.gps.speed", { kmh: Math.round(fix.speedMps * 3.6) })}</Text>
+                <Text style={styles.muted}>{t("mapScreen.gps.speed", { speed: formatSpeed(fix.speedMps) })}</Text>
               ) : null}
               <View style={styles.packActions}>
                 <Pressable onPress={() => void copyCoords()} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.action.copy")}>

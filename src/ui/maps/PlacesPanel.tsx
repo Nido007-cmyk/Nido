@@ -13,7 +13,6 @@ import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
 import { calmSpacing } from "../theme/calm";
 import { kindsPresent, legendFor, type Place } from "../../maps/places";
-import { formatDecimal, type DisplayLang } from "../../utils/safeFormat";
 import { POI_SYMBOLS, POI_SYMBOLS_V2 } from "./poiSymbols";
 import {
   SampleAccuracy,
@@ -44,12 +43,7 @@ import { MapPin } from "./MapPin";
  * su leyenda antigua, solo de color. Elegir a dónde ir: DestinationCard.
  */
 
-export function formatDistance(meters: number, lang: DisplayLang): string {
-  if (!Number.isFinite(meters)) return "?";
-  if (meters < 1000) return `${Math.max(1, Math.round(meters / 5) * 5)} m`;
-  if (meters < 10000) return `${formatDecimal(meters / 1000, lang, 1)} km`;
-  return `${Math.round(meters / 1000)} km`;
-}
+export { formatDistance, spokenDistance } from "../../maps/distance";
 
 type T = (k: string, o?: Record<string, unknown>) => string;
 
@@ -59,15 +53,6 @@ export function stepText(step: RouteStep, t: T, destination: string): string {
   return step.street
     ? t(`mapScreen.route.step.${step.kind}Named`, { street: step.street })
     : t(`mapScreen.route.step.${step.kind}`);
-}
-
-/** La distancia dicha en voz alta: «120 metros», «1,5 kilómetros». */
-export function spokenDistance(meters: number, lang: DisplayLang, t: T): string {
-  if (meters < 1000) {
-    const n = meters < 100 ? Math.max(5, Math.round(meters / 5) * 5) : Math.round(meters / 10) * 10;
-    return t("mapScreen.route.meters", { n });
-  }
-  return t("mapScreen.route.km", { n: formatDecimal(meters / 1000, lang, 1) });
 }
 
 export function placeTitle(p: Place, t: (k: string) => string): string {

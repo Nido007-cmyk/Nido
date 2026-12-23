@@ -19,6 +19,7 @@ import { type GroundingStatus } from "../../rag/grounding";
 import { type SentenceProvenance } from "../../rag/provenance";
 import { type EvidenceCardData } from "../../rag/evidenceCard";
 import { type NumberConflict } from "../../rag/sourceCheck";
+import type { Place } from "../../maps/places";
 import { getCrashReport } from "ram-monitor";
 
 /** El informe de cierres de Android, leído una vez por proceso (barato y no cambia mientras corre). */
@@ -72,6 +73,8 @@ export interface Message {
   reported?: boolean;
   /** 0.1.55: "Call" buttons under an emergency-number answer (verified facts). */
   calls?: Array<{ value: string; label: string; tel: string }>;
+  /** «Ver en el mapa» bajo la respuesta (2026-12-22). `at` null: el mapa, sin un punto. En memoria. */
+  map?: { at: Place | null };
   /** 0.1.59: answer shown verbatim from this NIDO Essentials guide chunk ("Open the full guide"). */
   guideChunkId?: string;
   /** 0.1.61: where each sentence comes from (src/rag/provenance.ts). CM-1: ahora se persiste en chat_messages y se restaura al reabrir. */
