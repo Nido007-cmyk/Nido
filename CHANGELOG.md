@@ -154,6 +154,8 @@ missed it.
   last 30 days, so it may not have let you turn it on either.
 - **The guide's directions lead where they say.** Some pointed to sections
   of Settings that had moved.
+- **Searching in Settings finds what is there.** "Export memory",
+  "dictation" or "dark mode" answered that no setting matched.
 - **On Android 15, the last word of some buttons and titles was missing.**
 - **The suggestions no longer cover your last answer** when you reopen
   NIDO.
