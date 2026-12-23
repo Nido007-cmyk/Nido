@@ -1,5 +1,5 @@
-# quema-201304
-[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
+# b774d-201552
+[ "$GITHUB_SHA" = "a5627fdaaf4d8fedb1df1773c423594e7069d9d5" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,10 +166,22 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+# Lo que quedó a medias en la c: recordatorios que se cambian, y el mapa con permiso de ubicación
+X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+X('adb shell pm grant team.nido.app android.permission.ACCESS_FINE_LOCATION; adb shell pm grant team.nido.app android.permission.ACCESS_COARSE_LOCATION; adb emu geo fix -110.9747 32.2226')
+for _ in range(3): X('adb shell input keyevent 4'); time.sleep(1)
 vuelve(); nuevo()
-for q in('qué hago si me quemo la mano','what do i do if i burn my hand','o que faço se queimar a mão'):
-    di(q,tope=60,ancho=260,n=4); nuevo()
+for q in('recuerdame tomar agua en 30 minutos','que recordatorios tengo','cambia el recordatorio del agua a las 11 de la noche','que recordatorios tengo','pospon el recordatorio del agua 10 minutos','borra el recordatorio del agua','que recordatorios tengo','recuerdame ir al dentista todos los lunes a las 9','quien es mi hermana','guarda a Ana como mi hermana','como se llama mi hermana'):
+    r=di(q,tope=40,ancho=230,n=3)
+    if dialogo(dump()):
+        if busca('Ahora no'): toca('Ahora no',calla=True); time.sleep(1); print('      (ahora no)',textos()[:4])
+        else: print('      si:',si()); print('     ',textos()[-3:])
+foto(); nuevo()
+for q in('donde estoy','farmacia mas cercana','como llego al aeropuerto'):
+    r=di(q,tope=40,ancho=230,n=3); time.sleep(4); print('      delante:',app(), textos()[:8]); foto()
+    if dialogo(dump()): print('      si:',si()); print('     ',textos()[-3:])
+    vuelve(); pestana('chat')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 260 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('quema-201304')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b774d-201552')" 2>&1 | tail -3
