@@ -1,4 +1,4 @@
-# resp4-221759
+# logres-222402
 [ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,43 +166,11 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Guardar el respaldo en Descargas, borrar la nota, restaurar con la clave y ver si vuelve
-CLAVE='d6f64219728227671845fe571783c864d197857c87d00a509292e48e2ede60a4'
-def foco():
-    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
-def mete(): time.sleep(2.5); f=foco(); print('   foco:',f); ('Biometric' in f or 'Confirm' in f) and (sh('input','text','1234'),time.sleep(.8),sh('input','keyevent','66'),time.sleep(3.5))
-def dentro(): return any(x['t'] in('Chat','Ajustes') for x in dump())
-def abre():
-    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); mete()
-    for k in range(3):
-        if dentro(): return True
-        toca('Reintentar',espera=.5,calla=True); mete()
-    return dentro()
-def ajustes(q):
-    pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
-    if teclado(): sh('input','keyevent','111'); time.sleep(1)
-subprocess.run('adb shell am force-stop com.google.android.documentsui; adb shell am force-stop team.nido.app',shell=True); time.sleep(1); print('dentro:',abre()); toca('Entendido',calla=True); ajustes('respaldo')
-toca('Guardar en Descargas',espera=4); print('carpeta:',foco(),textos(desde=0,hasta=1900,ancho=60)[:12]); foto('s1')
-toca('Documents',espera=2.5); print('Documents:',textos(desde=0,hasta=1900,ancho=60)[-4:]); foto('s1b')
-for q in('Usar esta carpeta','USE THIS FOLDER','Use this folder','USAR ESTA CARPETA'):
-    if toca(q,espera=2.5,calla=True): break
-for q in('Permitir','ALLOW','Allow','PERMITIR'):
-    if toca(q,espera=6,calla=True): break
-print('tras guardar:',foco(),textos(desde=0,hasta=1900,ancho=160)[:8]); foto('s2'); toca('OK',calla=True) or toca('Entendido',calla=True)
-print(sh('ls','-la','/sdcard/Documents/'))
-if not dentro(): print('de vuelta:',abre())
-nuevo(); r=di('borra la nota del garaje',tope=40,n=3); print('si',si(3)); di('lee la nota del garaje',tope=40,n=3)
-ajustes('respaldo'); toca('Restaurar con la clave del respaldo',espera=3); print('restaurar:',textos(desde=0,hasta=1900,ancho=200)[:10]); foto('s3')
-E=[x for x in dump() if x['cls']=='EditText']; print([ (x['t'][:30],x['b']) for x in E])
-if E:
-    pulsa(*centro(E[-1]['b']),e=1); sh('input','text',CLAVE); time.sleep(1); sh('input','keyevent','111'); time.sleep(1); foto('s4')
-    toca('Elegir archivo',espera=4); print('selector:',textos(desde=0,hasta=1900,ancho=60)[:14]); f=[x for x in dump() if x['t'].startswith('nido-backup')]
-    print([x['t'] for x in f]); 
-    if f: pulsa(*centro(f[0]['b']),e=6)
-    print('tras elegir:',foco(),textos(desde=0,hasta=1900,ancho=400)[:10]); foto('s5')
-    print('si',si(8)); print('tras restaurar:',textos(desde=0,hasta=1900,ancho=300)[:8]); foto('s6'); toca('OK',calla=True) or toca('Entendido',calla=True)
-    subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); print('abre:',abre()); nuevo(); di('lee la nota del garaje',tope=40,n=3); di('como se llama mi perro',tope=60,n=3)
+# ¿Por qué falló guardar el respaldo en Documentos?
+o=subprocess.run(['adb','logcat','-d','-v','time'],capture_output=True,text=True,errors='replace').stdout.split('\n')
+print(len(o)); P=[l for l in o if re.search(r'(?i)fdsan|EBADF|bad file|ExternalStorageProv|DocumentsProvider|SecurityException|FileNotFound|ENOENT|EACCES|EPERM|StrictMode|resource failed|team\.nido.*(error|exception)|expo\.modules|FileSystem',l)]
+print(len(P)); print('\n'.join(l[:230] for l in P[-45:]))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('resp4-221759')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('logres-222402')" 2>&1 | tail -3
