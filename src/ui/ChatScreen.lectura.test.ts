@@ -26,8 +26,8 @@ describe("cada forma de preguntar empieza a leer por el principio", () => {
     }
   });
 
-  it("al cambiar de alto la lista (se cierra el teclado) no se salta al final", () => {
-    expect(CHAT).toContain("if (followBottom.current) followAnswer();");
+  it("al cerrarse el teclado la lista crece y no se salta al final", () => {
+    expect(CHAT).toContain("if (followBottom.current) (keyboardHeight > 0 ? scrollToBottom : followAnswer)();");
     expect(CHAT).not.toContain("if (followBottom.current) scrollToBottom();");
   });
 });

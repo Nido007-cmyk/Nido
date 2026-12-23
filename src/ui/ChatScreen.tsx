@@ -1939,10 +1939,11 @@ export function ChatScreen({
             if (followBottom.current) followAnswer(!generating);
           }}
           onScrollToIndexFailed={() => scrollToBottom()}
-          // The list gets shorter when the keyboard opens; keep the end in view.
+          // Con el teclado abierto se está escribiendo, y a la vista queda el final. Al
+          // cerrarse, la lista crece y se vuelve a la pregunta que se está leyendo.
           onLayout={(e) => {
             if (messages.length === 0) setHomeRoom(Math.floor(e.nativeEvent.layout.height));
-            if (followBottom.current) followAnswer();
+            if (followBottom.current) (keyboardHeight > 0 ? scrollToBottom : followAnswer)();
           }}
           onScroll={onListScroll}
           scrollEventThrottle={100}
