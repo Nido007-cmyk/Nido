@@ -1,4 +1,4 @@
-# micro1-182349
+# enapp-en-182424
 [ "$GITHUB_SHA" = "eca72c15b5c8194bb47e783b03b0d4d1479b7d12" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -164,21 +164,71 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+# Deja en marcha la medición dentro de la app (lengua en LG) y vuelve.
+LG='en'
+open('/tmp/enapp.py','w').write(r'''
+import sys,os,json,re,time,subprocess,importlib.util
+sys.path.insert(0,'/tmp'); from lib import *
+LG=sys.argv[1]; N=int(sys.argv[2]) if len(sys.argv)>2 else 40; OUT=f'/tmp/enapp-{LG}.json'
 R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(R('pkill -f enapp.py; pkill -f ruido.wav; pkill paplay; adb emu avd hostmicon')); C='/data/data/team.nido.app/cache'
-subprocess.Popen('while true; do paplay --device=voz /tmp/ruido.wav; done',shell=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
-print('suena:',R('pactl list short sink-inputs; pactl list short source-outputs; paplay --device=voz /tmp/no.wav; ls -la /tmp/ruido.wav'))
-print('prop:',R("adb root; sleep 2; adb wait-for-device; adb shell 'setprop ro.boot.audio.tinyalsa.simulate_input 1; getprop ro.boot.audio.tinyalsa.simulate_input; getprop | grep -i audio | head; strings -n 8 /vendor/lib64/hw/android.hardware.audio@7.1-impl.ranchu.so | grep -i -E \"simulate|tinyalsa|generated|boot\" | head -20'"))
-N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Ditar por voz')]; b=centro(N[0]['b']); print(b)
-R('adb logcat -c'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(2.5)
-print(R(f"adb shell 'ls -la {C}'")); print('oye:',R('pactl list short source-outputs'))
-R(f"adb shell 'cp {C}/dictation-*.wav /data/local/tmp/copia.wav'; adb pull /data/local/tmp/copia.wav /tmp/copia.wav")
-sh('input','tap',str(b[0]),str(b[1])); time.sleep(1); print(textos(desde=1200,hasta=1900)[:14])
-time.sleep(4); print(textos(desde=1200,hasta=1900)[:14]); print(R(f"adb shell 'ls -la {C}'"))
-raw=open('/tmp/copia.wav','rb').read()[44:] if os.path.exists('/tmp/copia.wav') else b''
-import array; a=array.array('h'); a.frombytes(raw[:len(raw)//2*2]); print('muestras',len(a),'pico',max(map(abs,a)) if a else None)
-print(R("adb logcat -d | grep -v -E 'AccessibilityNodeInfoDumper|TinyalsaSource' | grep -i -E 'ReactNativeJS|voice|whisper|AudioRecord|audio' | cut -c1-200 | tail -25"))
+CACHE='/data/data/team.nido.app/cache'
+sp=importlib.util.spec_from_file_location('b','/tmp/dicr/scripts/dictation-bench.py'); B=importlib.util.module_from_spec(sp); sp.loader.exec_module(B)
+W='/tmp/nido-dictation-bench'; P=B.people(LG,W)[:N]; K=B.to_nido(LG,W); K=[K[i+40*(i%3)] for i in range(N)]
+open('/tmp/dicta.sh','w').write("""#!/system/bin/sh
+# dicta.sh X Y : toca; con la grabación abierta, pone otro fichero con la voz en su misma ruta (la app sigue escribiendo en el viejo, ya sin nombre); toca otra vez
+C=/data/data/team.nido.app/cache
+rm -f $C/dictation-*.wav
+input tap $1 $2
+n=0; F=
+while [ $n -lt 100 ]; do F=$(ls $C/dictation-*.wav 2>/dev/null | head -1); [ -n "$F" ] && break; n=$((n+1)); sleep 0.05; done
+[ -n "$F" ] || { echo SIN; exit; }
+sleep 1; O=$(stat -c %u:%g $F); rm -f $F; cat /data/local/tmp/h.wav > $F; chown $O $F; chmod 600 $F; restorecon $F
+sleep 0.3; input tap $1 $2
+k=0; while [ -f $F ] && [ $k -lt 4700 ]; do sleep 0.2; k=$((k+1)); done
+[ -f $F ] && echo COLGADA $n $k || echo ya $n $((k*2))
+""")
+R('adb push /tmp/dicta.sh /data/local/tmp/dicta.sh; adb shell chmod 755 /data/local/tmp/dicta.sh')
+def boton_micro():
+    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz','Voice dictation')]
+    return centro(N[0]['b']) if N else None
+VACIO=('Pregunta','Ask','Pergunte')
+def limpia_caja():
+    for _ in range(4):
+        c=caja()
+        if not c or not c['t'] or c['t'].startswith(VACIO): return True
+        sh('input','tap',*map(str,centro(c['b']))); time.sleep(.5); sh('input','keycombination','113','29'); time.sleep(.2); sh('input','keyevent','67'); time.sleep(.3)
+        if teclado(): sh('input','keyevent','4'); time.sleep(.5)
+    return False
+rows=json.load(open(OUT)) if os.path.exists(OUT) else []
+# El micrófono de la tableta emulada da silencio, y NIDO no transcribe un micrófono mudo: que oiga un tono.
+R('adb shell setprop ro.boot.audio.tinyalsa.simulate_input 1')
+hechas={r['file'] for r in rows}; b=None; seguidas=0
+for _ in range(6):
+    if boton_micro(): break
+    time.sleep(3)
+for q in('Cerrar','Close','Fechar'):
+    if busca(q): toca(q,calla=True); time.sleep(1); break
+b=boton_micro(); print('micro',b,flush=True)
+for juego,L in (('personas',P),('frases a NIDO',K)):
+    for f,t in L:
+        k=os.path.basename(f)
+        if k in hechas: continue
+        R(f'ffmpeg -y -v error -i {f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h.wav; adb push /tmp/h.wav /data/local/tmp/h.wav')
+        limpia_caja(); b=boton_micro() or b
+        o=R(f"adb shell 'sh /data/local/tmp/dicta.sh {b[0]} {b[1]}'",1000).split(); time.sleep(1.2); c=caja(); x=(c or {}).get('t') or ''; x='' if x.startswith(VACIO) else x
+        if o[:1]!=['ya']:
+            seguidas+=1; print('!',k,o,flush=True)
+            if seguidas>3: print('paro',[z['t'][:50] for z in dump() if z['t']][:14]); break
+            continue
+        seguidas=0; h,s=B.words(x,LG),B.words(t,LG); r=dict(set=juego,file=k,said=t,app=x,errors=B.distance(s,h),words=len(s),seconds=int(o[2])/10); rows.append(r); json.dump(rows,open(OUT,'w'),ensure_ascii=False)
+        print(len(rows),juego,k,f"{r['errors']}/{r['words']}",f"{r['seconds']} s",x[:90],flush=True)
+for juego in('personas','frases a NIDO'):
+    v=[r for r in rows if r['set']==juego]; w=sum(r['words'] for r in v)
+    if w: print('TOTAL',LG,juego,len(v),f"{100*sum(r['errors'] for r in v)/w:.1f} % de {w}",flush=True)
+''')
+subprocess.run('pkill -f [e]napp.py; pkill -f ruido.wav; pkill paplay; rm -f /tmp/enapp-'+LG+'.json; adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(8); subprocess.Popen(f'nohup python3 -u /tmp/enapp.py {LG} > /tmp/enapp-{LG}.log 2>&1 &',shell=True,start_new_session=True)
+time.sleep(110); print(open(f'/tmp/enapp-{LG}.log').read()[-1500:])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('micro1-182349')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('enapp-en-182424')" 2>&1 | tail -3
