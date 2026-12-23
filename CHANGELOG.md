@@ -167,14 +167,18 @@ missed it.
 - **It listens in NIDO's language.** It used the phone's, so with the
   phone in English and NIDO in Spanish your words came out as English.
 - **It gets more words right, with the same model.** Measured on a
-  computer, with 40 phrases per language said to NIDO by synthetic voices,
-  the words written wrong fell from 27 to 19 in every hundred in Spanish,
-  from 36 to 27 in Portuguese and from 6 to 3 in English.
+  computer, with 40 phrases per language, each said to NIDO by three
+  synthetic voices, the words written wrong fell from 27 to 19 in every
+  hundred in Spanish, from 36 to 27 in Portuguese and from 6 to 3 in
+  English.
 - **A larger dictation model, if you want it.** 190 MB, in Settings,
   under Voice, for phones with 6 GB of memory or more. Inside the app,
   with 80 recordings per language, it made about half as many mistakes in
-  Spanish and Portuguese and about a fifth fewer in English. It takes
-  longer to write what you said, and NIDO never downloads it on its own.
+  Spanish and Portuguese. In English it is not worth it for short
+  phrases: with people reading aloud, the words written wrong fell from 8
+  to 6 in every hundred, but with phrases said to NIDO they went from 2
+  to 4. It takes longer to write what you said, and NIDO never downloads
+  it on its own.
 - **It says what it is doing, and you can stop it.** It could keep
   transcribing without end, and the microphone stayed open if you left
   the chat while talking. When it fails, it now says why.
