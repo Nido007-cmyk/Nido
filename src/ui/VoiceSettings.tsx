@@ -26,6 +26,7 @@ import {
   getReadAloudEnabled,
   setReadAloudEnabled,
 } from "../models/settings";
+import { SPARE } from "./kit/theme";
 
 // Haptic feedback is an app-wide setting (src/services/haptics.ts), not
 // voice-specific — its toggle lives in the Display & Theme section now
@@ -195,7 +196,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     // Va dentro de una sección plegable que ya es la tarjeta: sin borde propio.
     card: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
     titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
+    title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", ...SPARE },
     row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: MIN_TOUCH },
     rowLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
     rowValue: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },

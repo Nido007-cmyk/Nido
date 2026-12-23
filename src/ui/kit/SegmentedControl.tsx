@@ -12,7 +12,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../components/Pressable";
-import { fontFace, radius, space, TOUCH, useKit } from "./theme";
+import { fontFace, radius, space, TOUCH, useKit, SPARE } from "./theme";
 
 export type SegmentOption<T extends string> = { value: T; label: string; testID?: string };
 
@@ -80,5 +80,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[2],
     overflow: "hidden",
   },
-  text: { textAlign: "center" },
+  text: { textAlign: "center", ...SPARE },
 });

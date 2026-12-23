@@ -15,6 +15,7 @@ import { displayLang, formatDateTime } from "../../utils/safeFormat";
 import { formatShortLength } from "../../maps/distance";
 import { Pressable } from "../components/Pressable";
 import { kitColors } from "../kit/colors";
+import { SPARE } from "../kit/theme";
 import { useTheme } from "../theme";
 import { calmSpacing } from "../theme/calm";
 import type { Colors } from "../theme/colors";
@@ -150,7 +151,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderRadius: 9999,
       backgroundColor: k.accentSoft,
     },
-    personText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    personText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700", ...SPARE },
     off: { opacity: 0.5 },
     close: { minHeight: 48, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: calmSpacing.tight },
   });

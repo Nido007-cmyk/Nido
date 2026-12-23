@@ -17,6 +17,7 @@ import { NidoIcon, isIconName, type IconName } from "./components/icons/NidoIcon
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
 import { InSettingsGroup } from "./SettingsGroup";
+import { SPARE } from "./kit/theme";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -100,7 +101,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     justifyContent: "center",
   },
-  headerIcon: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 16) },
+  headerIcon: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 16), ...SPARE },
   headerTitle: {
     ...typography.ui.body,
     color: colors.text.primary,

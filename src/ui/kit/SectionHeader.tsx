@@ -11,14 +11,14 @@
  */
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { radius, space, useKit } from "./theme";
+import { radius, space, useKit, SPARE } from "./theme";
 
 export function SectionHeader({ title, testID }: { title: string; testID?: string }) {
   const kit = useKit();
   return (
     <View style={styles.row}>
       <View style={[styles.rule, { backgroundColor: kit.c.accentGold }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden />
-      <Text accessibilityRole="header" testID={testID} style={[kit.text("label"), { color: kit.c.textSecondary }]}>
+      <Text accessibilityRole="header" testID={testID} style={[kit.text("label"), SPARE, { color: kit.c.textSecondary }]}>
         {title}
       </Text>
     </View>

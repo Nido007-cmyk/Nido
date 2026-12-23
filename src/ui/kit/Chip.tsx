@@ -13,7 +13,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { NidoIcon, type IconName } from "../components/icons/NidoIcon";
-import { radius, space, TOUCH, useKit, type KitColors } from "./theme";
+import { radius, space, SPARE, TOUCH, useKit, type KitColors } from "./theme";
 
 export type ChipProps = {
   label: string;
@@ -39,7 +39,7 @@ export function Chip({ label, icon, selected = false, onPress, testID }: ChipPro
       ]}
     >
       <NidoIcon name={selected ? "check" : icon} size={16} color={selected ? kit.c.accentText : undefined} goldColor={selected ? kit.c.accentText : undefined} />
-      <Text style={[kit.text("label"), { color: selected ? kit.c.accentText : kit.c.textPrimary }]}>{label}</Text>
+      <Text style={[kit.text("label"), SPARE, { color: selected ? kit.c.accentText : kit.c.textPrimary }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -67,7 +67,7 @@ export function StatusPill({ label, tone = "neutral", icon, testID }: { label: s
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={label} testID={testID} style={[styles.pill, { borderColor: col.border, backgroundColor: col.bg }]}>
       <NidoIcon name={icon ?? PILL_ICON[tone]} size={14} color={col.fg} goldColor={col.fg} />
-      <Text style={[kit.text("caption"), { color: col.fg }]}>{label}</Text>
+      <Text style={[kit.text("caption"), SPARE, { color: col.fg }]}>{label}</Text>
     </View>
   );
 }

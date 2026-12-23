@@ -32,6 +32,7 @@ import {
 } from "./LegendSamples";
 import type { RouteStep } from "../../maps/routing";
 import { MapPin } from "./MapPin";
+import { SPARE } from "../kit/theme";
 
 /**
  * Mapas sin red, 0.1.151 (pasada del dueño en la Tab A9+: «dónde están las
@@ -289,8 +290,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
       // leyenda (que no se tocan) midan 44.
       minHeight: 48,
     },
-    legendGroupTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
-    legendChevron: { ...typography.ui.body, color: colors.text.secondary },
+    legendGroupTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", ...SPARE },
+    legendChevron: { ...typography.ui.body, color: colors.text.secondary, ...SPARE },
     legendSubTitle: {
       ...typography.ui.caption,
       color: colors.text.secondary,

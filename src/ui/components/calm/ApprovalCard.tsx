@@ -25,6 +25,7 @@ import type { Colors } from "../../theme/colors";
 import type { Typography } from "../../theme/typography";
 import { spacing, radii } from "../../theme/spacing";
 import { NidoIcon } from "../icons/NidoIcon";
+import { SPARE } from "../../kit/theme";
 
 export interface ApprovalRequest {
   /** Human-readable action title, e.g. "Send a message" */
@@ -160,6 +161,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.caption,
       color: colors.text.dim,
       minWidth: 80,
+      ...SPARE,
     },
     detailValue: {
       ...typography.ui.subtext,
@@ -200,6 +202,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.body,
       color: colors.text.secondary,
       fontWeight: "500",
+      ...SPARE,
     },
     approveButton: {
       backgroundColor: k.buttonPrimaryBg,
@@ -213,6 +216,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.body,
       color: k.buttonPrimaryText,
       fontWeight: "600",
+      ...SPARE,
     },
     approveTextHighRisk: {
       color: k.buttonDangerText,

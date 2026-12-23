@@ -27,6 +27,7 @@ import type { Colors } from "../../theme/colors";
 import { spacing, radii } from "../../theme/spacing";
 import { NidoIcon } from "../icons/NidoIcon";
 import type { PackTransferInfo } from "../../../p2p/packShareService";
+import { SPARE } from "../../kit/theme";
 
 interface Props {
   transfer: PackTransferInfo;
@@ -212,6 +213,7 @@ function getStyles(colors: Colors) {
     },
     size: {
       color: colors.text.secondary,
+      ...SPARE,
     },
     stateRow: {
       flexDirection: "row",
@@ -231,6 +233,7 @@ function getStyles(colors: Colors) {
     progressText: {
       color: colors.text.primary,
       fontWeight: "600",
+      ...SPARE,
     },
     progressBar: {
       height: 6,
@@ -267,6 +270,7 @@ function getStyles(colors: Colors) {
     acceptText: {
       color: k.buttonPrimaryText,
       fontWeight: "600",
+      ...SPARE,
     },
     declineButton: {
       backgroundColor: colors.bg.card,
@@ -277,6 +281,7 @@ function getStyles(colors: Colors) {
     },
     declineText: {
       color: colors.text.primary,
+      ...SPARE,
     },
     cancelButton: {
       backgroundColor: colors.bg.card,
@@ -287,6 +292,7 @@ function getStyles(colors: Colors) {
     },
     cancelText: {
       color: colors.text.secondary,
+      ...SPARE,
     },
     retryButton: {
       backgroundColor: k.buttonPrimaryBg,
@@ -296,6 +302,7 @@ function getStyles(colors: Colors) {
     retryText: {
       color: k.buttonPrimaryText,
       fontWeight: "600",
+      ...SPARE,
     },
   });
 }

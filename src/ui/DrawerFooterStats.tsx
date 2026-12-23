@@ -18,6 +18,7 @@ import type { Typography } from "./theme/typography";
 import { radii } from "./theme/spacing";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
+import { SPARE } from "./kit/theme";
 
 function formatGB(bytes: number, lang: DisplayLang): string {
   return formatGiB(bytes, lang, 1);
@@ -197,6 +198,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     // encoger, y la barra y el valor ceden lo que haga falta.
     flexShrink: 0,
     fontWeight: "700",
+    ...SPARE,
   },
   track: {
     alignSelf: "stretch",
@@ -240,6 +242,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "600",
+    ...SPARE,
   },
 });
 };

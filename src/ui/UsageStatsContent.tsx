@@ -40,6 +40,7 @@ import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { spacing, radii } from "./theme/spacing";
 import { scaledFont } from "./theme/scaledFont";
+import { SPARE } from "./kit/theme";
 
 const modelManager = new ModelManager();
 
@@ -663,6 +664,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     color: colors.text.heading,
     fontWeight: "700",
     letterSpacing: 0.6,
+    ...SPARE,
   },
   statusPill: {
     flexDirection: "row",
@@ -696,6 +698,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.mono.xs,
     fontSize: scaledFont(typography, 12),
     fontWeight: "800",
+    ...SPARE,
   },
   statusTextEmerald: {
     color: k.accentText,
@@ -714,12 +717,14 @@ const getStyles = (colors: Colors, typography: Typography) => {
   gaugeLabel: {
     ...typography.ui.caption,
     color: colors.text.muted,
+    ...SPARE,
   },
   gaugeValue: {
     ...typography.mono.sm,
     color: colors.text.primary,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
+    ...SPARE,
   },
   gaugeTrack: {
     height: 10,
@@ -752,6 +757,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   gaugeScaleText: {
     ...typography.ui.caption,
     color: colors.text.dim,
+    ...SPARE,
   },
   statsTable: {
     backgroundColor: colors.bg.terminal,
@@ -773,12 +779,14 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.subtext,
     color: colors.text.secondary,
     flexShrink: 1,
+    ...SPARE,
   },
   rowValue: {
     ...typography.mono.sm,
     color: colors.text.heading,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
+    ...SPARE,
   },
   segmentedBarContainer: {
     gap: 6,
@@ -828,6 +836,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     color: colors.text.heading,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
+    ...SPARE,
   },
   emptyNotice: {
     ...typography.ui.subtext,

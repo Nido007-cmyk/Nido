@@ -20,7 +20,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { Pressable } from "../components/Pressable";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
-import { fontFace, radius, space, TOUCH, useKit } from "../kit/theme";
+import { fontFace, radius, space, SPARE, TOUCH, useKit } from "../kit/theme";
 import { MAIN_TABS, TAB_ICON, TAB_LABEL_KEY, tabColors, type MainTab } from "./tabs";
 
 /** Cuánto puede encogerse la etiqueta para caber entera (ver comentario abajo). */
@@ -72,7 +72,7 @@ export const BottomTabBar = React.memo(function BottomTabBar({ active, onSelect 
                 caber, que con las etiquetas de hoy nunca baja de 12 px
                 (tabBarLabels.test.ts vigila que sigan siendo cortas). */}
             <Text
-              style={[kit.text("caption"), { color: col.label }, selected && fontFace("sans", 700)]}
+              style={[kit.text("caption"), SPARE, { color: col.label }, selected && fontFace("sans", 700)]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={TAB_LABEL_MIN_FONT_SCALE}

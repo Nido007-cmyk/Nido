@@ -13,6 +13,7 @@ import { fontFamilies } from "./theme/typography";
 import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import type { Typography } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
+import { SPARE } from "./kit/theme";
 
 /**
  * Simple auto-dismissing toast. Renders nothing when `message` is null.
@@ -68,6 +69,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       gap: 8,
       maxWidth: "90%",
     },
-    text: { color: k.buttonPrimaryText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 13), fontWeight: "600", flexShrink: 1 },
+    text: { color: k.buttonPrimaryText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 13), fontWeight: "600", flexShrink: 1, ...SPARE },
   });
 };

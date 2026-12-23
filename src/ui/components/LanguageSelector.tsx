@@ -15,6 +15,7 @@ import { useLanguage, LANGUAGES } from "../../i18n/LanguageContext";
 import { fontFamilies } from "../theme/typography";
 import type { Typography } from "../theme/typography";
 import { scaledFont } from "../theme/scaledFont";
+import { SPARE } from "../kit/theme";
 
 interface Props {
   compact?: boolean;
@@ -57,7 +58,7 @@ export function LanguageSelector({ compact = false }: Props) {
               <Text style={styles.flag}>{lang.icon}</Text>
               <Text
                 style={[
-                  typography.ui.caption,
+                  typography.ui.caption, SPARE,
                   { color: isSelected ? kc.accentText : colors.text.secondary },
                   isSelected && { fontWeight: "800" },
                 ]}
@@ -88,5 +89,5 @@ const getStyles = (typography: Typography) =>
     borderRadius: radii.md,
     borderWidth: 1,
   },
-  flag: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 15) },
+  flag: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 15), ...SPARE },
 });

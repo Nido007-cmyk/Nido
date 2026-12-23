@@ -18,6 +18,7 @@ import type { Colors } from "./colors";
 import type { Typography } from "./typography";
 import { READING_MAX_DP } from "./layout";
 import { kitColors } from "../kit/colors";
+import { SPARE } from "../kit/spare";
 
 /** Alto mínimo de cualquier control táctil (guía de accesibilidad de Android). */
 export const MIN_TOUCH = 48;
@@ -61,6 +62,7 @@ export function makeSurfaces(colors: Colors, typography: Typography): Surfaces {
   const buttonText: TextStyle = {
     ...typography.ui.body,
     fontWeight: "600",
+    ...SPARE,
   };
   return {
     // Columna de lectura en pantallas grandes (theme/layout.ts): en un

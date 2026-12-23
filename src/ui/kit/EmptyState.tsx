@@ -11,7 +11,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Button } from "./Button";
-import { space, useKit } from "./theme";
+import { space, useKit, SPARE } from "./theme";
 
 export type EmptyStateProps = {
   title: string;
@@ -38,5 +38,5 @@ export function EmptyState({ title, message, art, action, testID }: EmptyStatePr
 
 const styles = StyleSheet.create({
   wrap: { alignItems: "center", gap: space[3], padding: space[8] },
-  center: { textAlign: "center", maxWidth: 420 },
+  center: { textAlign: "center", maxWidth: 420, ...SPARE },
 });

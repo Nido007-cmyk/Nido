@@ -48,6 +48,7 @@ import { fixIsStale, useNavigation } from "./maps/useNavigation";
 import type { GeoPoint, TravelMode } from "../maps/routing";
 import { speakAloud, stopSpeaking } from "../voice/tts";
 import { arrived, builderVersionOf, distanceM, nearestPlaces, type Place } from "../maps/places";
+import { SPARE } from "./kit/theme";
 
 /**
  * Mapas sin red: la pantalla. El mapa sale de un pack descargado (MBTiles
@@ -936,7 +937,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: k.accentSoft,
       marginBottom: calmSpacing.generous,
     },
-    recenterText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    recenterText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700", ...SPARE },
     card: {
       padding: calmSpacing.comfortable,
       borderRadius: 16,
@@ -948,9 +949,9 @@ const getStyles = (colors: Colors, typography: Typography) => {
     cardTitle: { ...typography.ui.title, color: colors.text.heading },
     cardText: { ...typography.ui.body, color: colors.text.primary },
     coords: { ...typography.ui.title, color: colors.text.heading },
-    muted: { ...typography.ui.caption, color: colors.text.secondary },
+    muted: { ...typography.ui.caption, color: colors.text.secondary, ...SPARE },
     notice: { ...typography.ui.caption, color: k.accentText },
-    covers: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    covers: { ...typography.ui.caption, color: k.accentText, fontWeight: "700", ...SPARE },
     actionBtn: {
       alignSelf: "flex-start",
       minHeight: 48,
@@ -959,13 +960,13 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderRadius: 9999,
       backgroundColor: k.accentSoft,
     },
-    actionText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    actionText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700", ...SPARE },
     legendBtnRow: { flexDirection: "row", justifyContent: "flex-end" },
     packRow: { gap: calmSpacing.tight, paddingTop: calmSpacing.cozy, borderTopWidth: 1, borderTopColor: colors.border.default },
     packName: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
     packActions: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.cozy, alignItems: "center" },
     linkBtn: { minHeight: 48, justifyContent: "center", alignSelf: "flex-start" },
-    linkText: { ...typography.ui.caption, color: k.accentText, textDecorationLine: "underline" },
+    linkText: { ...typography.ui.caption, color: k.accentText, textDecorationLine: "underline", ...SPARE },
     offline: { ...typography.ui.caption, color: colors.text.secondary },
   });
 };
