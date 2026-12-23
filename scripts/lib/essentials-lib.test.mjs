@@ -47,4 +47,8 @@ describe("pickAliases", () => {
     expect(pickAliases("Flamenco", ["Baile flamenco"], new Set(["baile flamenco"]))).toEqual([]);
   });
   it("fold no distingue acentos ni signos", () => expect(fold("¡Benito  Juárez!")).toBe("benito juarez"));
+  it("una frase de crisis no es otro nombre del tema (RN-10)", () => {
+    expect(pickAliases("Suicidio", ["Matarse", "Quitarse la vida", "Desearlo con todas tus fuerzas", "Conducta suicida"])).toEqual(["Conducta suicida"]);
+    expect(pickAliases("Suicide", ["Kill myself", "Kill oneself", "Self-murder"])).toEqual(["Self-murder"]);
+  });
 });
