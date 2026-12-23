@@ -2898,7 +2898,8 @@
       "copied": "Coordinates copied",
       "recenter": "Center on me",
       "credits": "Map credits",
-      "closeCredits": "Close credits"
+      "closeCredits": "Close credits",
+      "reopen": "Open the map again"
     },
     "gps": {
       "satellites": "{{used}} of {{visible}} satellites",
@@ -2946,7 +2947,9 @@
       "goHere": "Go here",
       "clearPoint": "Remove the point",
       "outsideOld": "You are outside the version of the map “{{map}}” that you have. The new version does reach this place: update the map to see it.",
-      "opening": "Opening the map."
+      "opening": "Opening the map.",
+      "openError": "This map could not be opened right now. It is still on the phone: try again.",
+      "openMissing": "This map is no longer on the phone. Download it again."
     },
     "packs": {
       "title": "Maps to download",
@@ -2978,7 +2981,8 @@
       "addDamaged": "That file could not be read; it may be damaged. Nothing was installed.",
       "addTooLarge": "That file is too large to be a NIDO map. Nothing was installed.",
       "addFailed": "The map could not be added. Check that the phone has free space and try again. Your maps are as they were.",
-      "readyLater": "The map “{{name}}” is ready. It is not opened now so guidance is not cut off: you will find it in the list of maps."
+      "readyLater": "The map “{{name}}” is ready. It is not opened now so guidance is not cut off: you will find it in the list of maps.",
+      "removeFailed": "The map could not be deleted. It is still on the phone: try again."
     },
     "credits": {
       "title": "Map data",

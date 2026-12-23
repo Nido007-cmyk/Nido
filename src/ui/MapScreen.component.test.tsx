@@ -909,7 +909,7 @@ describe("MapScreen · auditoría 2026-12-23 (MN)", () => {
   });
 });
 
-describe("MapScreen · auditoría del 19 dic: lo viejo de la pantalla (B-2, B-3)", () => {
+describe("MapScreen · auditoría del 19 dic: lo viejo de la pantalla (B-2, B-3, B-11, B-12)", () => {
   it("B-3: mientras el mapa se abre dice «Abriendo el mapa», y la brújula sin lectura dice que espera, no «Comprobando el GPS»", async () => {
     mockCatalog.push(asset("pack-a", "Pack A"));
     mockPresent.set("pack-a", true);
@@ -932,6 +932,68 @@ describe("MapScreen · auditoría del 19 dic: lo viejo de la pantalla (B-2, B-3)
     await flush();
     expect(screen.getByText("mapScreen.compass.none")).toBeTruthy();
     expect(screen.queryByText("mapScreen.compass.waiting")).toBeNull();
+  });
+
+  it("B-11: si borrar falla, se dice y la fila queda como está el teléfono", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [] });
+    mockDeleteModel.mockImplementationOnce(async () => {
+      throw new Error("EACCES");
+    });
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/mapScreen\.packs\.remove/));
+    });
+    const buttons = (alertSpy.mock.calls[0]?.[2] ?? []) as Array<{ style?: string; onPress?: () => void }>;
+    const statusCalls = mockStatusOf.mock.calls.length;
+    await act(async () => {
+      buttons.find((b) => b.style === "destructive")?.onPress?.();
+    });
+    await flush();
+    expect(mockToast.last).toBe("mapScreen.packs.removeFailed");
+    expect(mockStatusOf.mock.calls.length).toBeGreaterThan(statusCalls);
+    expect(screen.getByLabelText(/mapScreen\.packs\.remove/)).toBeTruthy();
+    alertSpy.mockRestore();
+    warn.mockRestore();
+  });
+
+  it("B-12: un fallo pasajero al abrir no pide borrar el mapa: ofrece volver a abrirlo", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockPackDoubles.set("pack-a", { id: "pack-a", meta: meta(), placesList: [] });
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockOpenMapPack.mockImplementationOnce(async () => ({ ok: false, reason: "error" }) as never);
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.getByText("mapScreen.map.openError")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.map.openFailed")).toBeNull();
+    const opens = mockOpenMapPack.mock.calls.length;
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("mapScreen.action.reopen"));
+    });
+    await flush();
+    expect(mockOpenMapPack.mock.calls.length).toBe(opens + 1);
+    expect(screen.queryByText("mapScreen.map.openError")).toBeNull();
+    warn.mockRestore();
+  });
+
+  it("B-12: un fichero que ya no está no pide borrarlo, y la fila se pone al día", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    // La primera comprobación lo ve; al abrirlo ya no está (sin doble: «missing»).
+    mockStatusOf.mockImplementationOnce(async () => ({ present: true, outdated: false }));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    await flush();
+    expect(mockOpenMapPack).toHaveBeenCalled();
+    expect(mockStatusOf.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("mapScreen.map.openFailed")).toBeNull();
+    expect(screen.getByLabelText(/mapScreen\.packs\.download/)).toBeTruthy();
+    warn.mockRestore();
   });
 
 });

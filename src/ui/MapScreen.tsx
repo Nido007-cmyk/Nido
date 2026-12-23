@@ -63,7 +63,7 @@ type OpenState =
   | { kind: "none" }
   | { kind: "opening"; id: string }
   | { kind: "open"; pack: OpenMapPack }
-  | { kind: "failed"; id: string };
+  | { kind: "failed"; id: string; reason: "missing" | "untrusted" | "not-a-map-pack" | "error" };
 
 const STATUS_KEY: Record<GeoStatus, string> = {
   checking: "mapScreen.status.checking",
@@ -306,13 +306,16 @@ export function MapScreen({
         });
       } else {
         console.warn(`[maps] no se pudo abrir ${asset.id}: ${res.reason}${res.detail ? ` (${res.detail})` : ""}`);
-        setOpen({ kind: "failed", id: asset.id });
+        setOpen({ kind: "failed", id: asset.id, reason: res.reason });
+        // B-12: si el fichero ya no está (o no pasa la puerta), la fila de
+        // la lista se pone al día y ofrece bajarlo, en vez de «Borrar».
+        if (res.reason === "missing" || res.reason === "untrusted") void refreshPresence();
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [shownId, catalog, reopen]);
+  }, [shownId, catalog, reopen, refreshPresence]);
 
   useEffect(
     () => () => {
@@ -352,22 +355,31 @@ export function MapScreen({
   const remove = useCallback(
     async (asset: CatalogModel) => {
       impact(ImpactFeedbackStyle.Light);
-      if (open.kind === "open" && open.pack.id === asset.id) {
-        openRef.current = null;
-        await open.pack.close();
-        setOpen({ kind: "none" });
+      // B-11: el borrado se llama con `void` desde la alerta: un fallo
+      // aquí no lo veía nadie y el mapa seguía en la lista sin decir por qué.
+      try {
+        if (open.kind === "open" && open.pack.id === asset.id) {
+          openRef.current = null;
+          await open.pack.close();
+          setOpen({ kind: "none" });
+        }
+        if (selectedId === asset.id) setSelectedId(null);
+        // M-106 + D-08: primero se descarta el parcial (cancela la
+        // descarga del asset aunque la lanzara otra pantalla, borra su
+        // staging y suelta su wake lock); luego el borrado por la vía de
+        // descargas, que limpia el reintento y el estado. Sin lo primero,
+        // la descarga huérfana acababa en sizeMismatch sobre un pack ya
+        // borrado.
+        await discardPartialDownload(asset);
+        await deleteDownloadedModel(asset);
+        setToast(t("mapScreen.packs.removed"));
+      } catch (e) {
+        console.warn(`[maps] no se pudo borrar ${asset.id}: ${e instanceof Error ? e.message : String(e)}`);
+        setToast(t("mapScreen.packs.removeFailed"));
+      } finally {
+        // Lo que haya quedado en el teléfono, tal cual: la fila no miente.
+        await refreshPresence().catch(() => undefined); // silencio-justificado: refreshPresence ya avisa de cada mapa que no pudo comprobar
       }
-      if (selectedId === asset.id) setSelectedId(null);
-      // M-106 + D-08: primero se descarta el parcial (cancela la
-      // descarga del asset aunque la lanzara otra pantalla, borra su
-      // staging y suelta su wake lock); luego el borrado por la vía de
-      // descargas, que limpia el reintento y el estado. Sin lo primero,
-      // la descarga huérfana acababa en sizeMismatch sobre un pack ya
-      // borrado.
-      await discardPartialDownload(asset);
-      await deleteDownloadedModel(asset);
-      await refreshPresence();
-      setToast(t("mapScreen.packs.removed"));
     },
     [open, selectedId, refreshPresence, t]
   );
@@ -842,10 +854,23 @@ export function MapScreen({
             />
           ) : (
             <View style={styles.mapEmpty}>
-              {/* B-3: abriendo el mapa no es «Comprobando el GPS.». */}
+              {/* B-3: abriendo el mapa no es «Comprobando el GPS.». B-12: un fallo
+                  pasajero no pide borrar el mapa: se ofrece volver a abrirlo. */}
               <Text style={styles.muted} accessibilityLiveRegion="polite">
-                {open.kind === "failed" ? t("mapScreen.map.openFailed") : t("mapScreen.map.opening")}
+                {open.kind === "failed"
+                  ? t(open.reason === "error" ? "mapScreen.map.openError" : open.reason === "missing" ? "mapScreen.map.openMissing" : "mapScreen.map.openFailed")
+                  : t("mapScreen.map.opening")}
               </Text>
+              {open.kind === "failed" && open.reason === "error" ? (
+                <Pressable
+                  onPress={() => setReopen((n) => n + 1)}
+                  style={styles.actionBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("mapScreen.action.reopen")}
+                >
+                  <Text style={styles.actionText}>{t("mapScreen.action.reopen")}</Text>
+                </Pressable>
+              ) : null}
             </View>
           )}
           <View style={styles.overlay} pointerEvents="box-none">

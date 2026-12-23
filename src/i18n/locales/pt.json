@@ -2898,7 +2898,8 @@
       "copied": "Coordenadas copiadas",
       "recenter": "Centralizar em mim",
       "credits": "Créditos do mapa",
-      "closeCredits": "Fechar créditos"
+      "closeCredits": "Fechar créditos",
+      "reopen": "Abrir o mapa de novo"
     },
     "gps": {
       "satellites": "{{used}} de {{visible}} satélites",
@@ -2946,7 +2947,9 @@
       "goHere": "Ir até aqui",
       "clearPoint": "Remover o ponto",
       "outsideOld": "Você está fora da versão do mapa «{{map}}» que você tem. A versão nova chega até aqui: atualize o mapa para vê-lo.",
-      "opening": "Abrindo o mapa."
+      "opening": "Abrindo o mapa.",
+      "openError": "Não foi possível abrir este mapa agora. Ele continua no telefone: tente de novo.",
+      "openMissing": "Este mapa não está mais no telefone. Baixe de novo."
     },
     "packs": {
       "title": "Mapas para baixar",
@@ -2978,7 +2981,8 @@
       "addDamaged": "Não foi possível ler esse arquivo; pode estar danificado. Nada foi instalado.",
       "addTooLarge": "Esse arquivo é grande demais para ser um mapa do NIDO. Nada foi instalado.",
       "addFailed": "Não foi possível adicionar o mapa. Confira se o telefone tem espaço livre e tente de novo. Seus mapas continuam como estavam.",
-      "readyLater": "O mapa «{{name}}» já está pronto. Ele não é aberto agora para não interromper a orientação: você o encontra na lista de mapas."
+      "readyLater": "O mapa «{{name}}» já está pronto. Ele não é aberto agora para não interromper a orientação: você o encontra na lista de mapas.",
+      "removeFailed": "Não foi possível apagar o mapa. Ele continua no telefone: tente de novo."
     },
     "credits": {
       "title": "Dados do mapa",
