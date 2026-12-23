@@ -1,5 +1,5 @@
-# instala-190923
-[ "$GITHUB_SHA" = "6ec1ef4bf570d60eff9833acdc2b4f7692ed62da" ] || { echo 'orden de otra tablet'; exit 0; }
+# crash1-191934
+[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,15 +166,11 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import glob
 X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(X('adb shell getprop ro.product.cpu.abilist; adb shell dumpsys package team.nido.app | grep -m1 versionName'))
-R='/tmp/usbrepo'; print(X(f'rm -rf {R}; git clone -q --depth 1 -b instalacion/por-usb https://github.com/Nido007-cmyk/Nido {R}; cd {R}; git log --oneline -1',200))
-print(X('adb uninstall team.nido.app'))
-node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
-t0=time.time(); print(X(f'cd {R}; timeout 500 {node} scripts/usb-setup.mjs --yes --install --language es 2>&1 | tail -25',560)); print(f'{time.time()-t0:.0f} s')
-print(X('adb shell dumpsys package team.nido.app | grep -m1 versionName; ls -la ~/nido-usb | head'))
+print(X("adb logcat -d -b crash | grep -v '^$' | cut -c1-190 | head -60"))
+print('--- camara'); print(X("adb shell cmd package query-activities --brief -a android.media.action.STILL_IMAGE_CAMERA")[-400:])
+X("adb logcat -b crash -c"); print(X("adb shell am start -W -a android.media.action.STILL_IMAGE_CAMERA")[-400:]); time.sleep(7); print('delante:',app()); foto('camara'); print(X("adb logcat -d -b crash | cut -c1-190 | head -20")); vuelve()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('instala-190923')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('crash1-191934')" 2>&1 | tail -3
