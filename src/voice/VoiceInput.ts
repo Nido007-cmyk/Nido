@@ -44,7 +44,8 @@ interface VoiceInputNativeModule {
    * frase (onRecordSilence) o si nadie habla (onRecordNoSpeech).
    */
   startRecordingHandsFree?(path: string, maxMs: number, silenceMs: number, noSpeechMs: number): Promise<void>;
-  stopRecording?(): Promise<{ path: string; durationMs: number } | null>;
+  /** `peak`: la muestra más fuerte, de 0 a 32768. */
+  stopRecording?(): Promise<{ path: string; durationMs: number; peak?: number } | null>;
   addListener(eventName: string, listener: (event: any) => void): EventSubscription;
 }
 
@@ -159,6 +160,10 @@ const ANDROID_NO_SPEECH_CODES = new Set(["6", "7"]);
  * Modo conversación: `cancel` la para sin transcribir y borra el audio.
  */
 let whisperSession: { stop: () => void; cancel: () => void } | null = null;
+/** Por debajo de −60 dBFS no hay ni ruido de cuarto: el micrófono está mudo. */
+const SILENT_PEAK = 33;
+/** La transcripción en curso, para poder cortarla (cancelListening). */
+let transcription: AbortController | null = null;
 
 /**
  * 0.1.128 (auditoría profunda H-7): hay como mucho UNA sesión de dictado a
@@ -369,7 +374,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       if (stopping || finished) return;
       stopping = true;
       if (whisperSession === mine) whisperSession = null;
-      let rec: { path: string; durationMs: number } | null;
+      let rec: { path: string; durationMs: number; peak?: number } | null;
       try {
         rec = await native.stopRecording!();
       } catch (e) {
@@ -388,6 +393,13 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       // entera para tirar el texto.
       if (cancelPending) {
         await deleteWav();
+        return done(null);
+      }
+      // Micrófono mudo (apagado en Android, o en una llamada): no hay nada que
+      // transcribir, y con silencio Whisper tarda más que con una frase.
+      if (rec.peak !== undefined && rec.peak < SILENT_PEAK) {
+        await deleteWav();
+        onEvent?.({ type: "result", text: "" });
         return done(null);
       }
       // H-1 (auditoría profunda): la puerta de memoria se cobró al empezar
@@ -412,19 +424,26 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         return done(null);
       }
       onEvent?.({ type: "transcribing" });
+      const abort = new AbortController();
+      transcription = abort;
       try {
         const { transcribeWithWhisper } = await import("./whisperDictation");
         const i18n = (await import("../i18n")).default as { language?: string };
         // La URI que creó esta sesión (file://…), no la ruta que devuelve el
         // nativo: con ella se transcribe y, sobre todo, se BORRA (deleteAsync
         // de expo solo acepta URIs file://).
-        const text = await transcribeWithWhisper(wavPath ?? rec.path, asset, { uiLanguage: i18n.language });
+        const text = await transcribeWithWhisper(wavPath ?? rec.path, asset, { uiLanguage: i18n.language, signal: abort.signal });
+        // Cortada por la persona: ni acierto ni fallo.
+        if (abort.signal.aborted) return done(null);
         await noteWhisperSuccess();
         onEvent?.({ type: "result", text });
         done(text.length > 0 ? text : null);
       } catch (e) {
         await deleteWav();
+        if (abort.signal.aborted) return done(null);
         return fallBackToAndroid("transcribe", e);
+      } finally {
+        if (transcription === abort) transcription = null;
       }
     };
     void (async () => {
@@ -585,14 +604,19 @@ export async function stopListening(): Promise<void> {
 }
 
 /**
- * Modo conversación: corta la escucha en curso sin usar lo grabado. Con
- * Whisper para la grabación, borra el audio y no transcribe; con el
- * reconocedor de Android lo para (quien escucha descarta lo que llegue).
+ * Corta la escucha en curso sin usar lo grabado. Con Whisper para la
+ * grabación, borra el audio y no transcribe, o corta la transcripción si ya
+ * había empezado; con el reconocedor de Android lo para (quien escucha
+ * descarta lo que llegue).
  */
 export async function cancelListening(): Promise<void> {
   if (!VoiceInputNative) return;
   if (whisperSession) {
     whisperSession.cancel();
+    return;
+  }
+  if (transcription) {
+    transcription.abort();
     return;
   }
   // Aún arrancando: cada paso del arranque verá la marca.

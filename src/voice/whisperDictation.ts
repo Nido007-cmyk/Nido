@@ -106,29 +106,33 @@ const WHISPER_PHANTOMS: ReadonlySet<string> = new Set([
 
 /**
  * Lo que Whisper «oyó antes» de la persona: le dice qué clase de frases
- * vienen (órdenes y preguntas), con sus tildes y sus números. Medido con 200
- * frases dictadas (2026-12-22): junto con una búsqueda más ancha, las palabras
- * mal escritas bajan de 27,7 a 21,3 % en español, de 7,2 a 5,5 % en inglés y
- * de 26,1 a 19,1 % en portugués, por 0,2 s más en la máquina de pruebas.
+ * vienen (órdenes y preguntas), con sus tildes y sus números. Solo hay guía en
+ * los tres idiomas de NIDO. Cada frase lleva algo que nadie va a dictar igual:
+ * sin voz, Whisper puede repetir una, y así se reconoce (echoesGuide). Cuánto
+ * ayuda: scripts/dictation-bench.py, con sus resultados en
+ * eval/dictation/results.json. Al cambiarla hay que repetirlo.
  */
 export const WHISPER_GUIDE: Record<"es" | "en" | "pt", string> = {
-  es: "Hola, NIDO. Recuérdame pagar la luz el viernes a las 9. Avísame en una hora. Anota: llevar el coche al taller. ¿Cuánto es 15 por 4? ¿Quién fue Frida Kahlo? ¿Cómo se hace el arroz?",
-  en: "Hello, NIDO. Remind me to pay the electric bill on Friday at 9. Let me know in an hour. Note: take the car to the shop. What is 15 times 4? Who was Frida Kahlo? How do I make rice?",
-  pt: "Olá, NIDO. Me lembre de pagar a luz na sexta-feira às 9. Me avise em uma hora. Anote: levar o carro à oficina. Quanto é 15 vezes 4? Quem foi Frida Kahlo? Como se faz arroz?",
+  es: "Hola, NIDO. Recuérdame pagar la luz el viernes a las 9 y 20. Avísame en una hora y cuarto. Pon una alarma a las 7 menos 10. Anota: llevar el coche azul al taller. Borra la nota del garaje. Abre Telegram y Spotify. Enciende la luz del patio. Baja el volumen al 3. Llama a mi tía Lupe. Mándale un mensaje a Laura Ibarra. Muéstrame los recordatorios del domingo. ¿Cuánto es 15 por 47? ¿Quién fue Rosario Castellanos? ¿Cómo se hace el arroz con leche?",
+  en: "Hello, NIDO. Remind me to pay the electric bill on Friday at 9:20. Let me know in an hour and a quarter. Set an alarm for 10 to 7. Note: take the blue car to the shop. Delete the garage note. Open Telegram and Spotify. Turn on the patio light. Turn the volume down to 3. Call my aunt Lucy. Text Laura Ibarra. Show me Sunday's reminders. What is 15 times 47? Who was Rosario Castellanos? How do I make rice pudding?",
+  pt: "Olá, NIDO. Me lembre de pagar a luz na sexta-feira às 9 e 20. Me avise em uma hora e quinze. Coloque um alarme para as 7 e 10. Anote: levar o carro azul à oficina. Apague a nota da garagem. Abra o Telegram e o Spotify. Ligue a luz do quintal. Abaixe o volume para 3. Ligue para a minha tia Lúcia. Mande uma mensagem para a Laura Ibarra. Mostre os lembretes de domingo. Quanto é 15 vezes 47? Quem foi Rosario Castellanos? Como se faz arroz-doce?",
 };
-export const WHISPER_BEAMS = 5;
+
+/**
+ * Candidatos que Whisper sigue a la vez antes de quedarse con una frase. En la
+ * misma medición, cinco quitan de una de cada cien palabras a tres de cada cien
+ * frente a quedarse siempre con la más probable, por un cuarto más de tiempo.
+ */
+export const WHISPER_BEAM = 5;
 
 const words = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/**
- * Sin voz, Whisper puede repetir la guía. Una frase suelta de ella sí se puede
- * dictar («¿quién fue Frida Kahlo?»); el saludo o dos seguidas, no.
- */
+/** Sin voz, Whisper puede repetir la guía: una de sus frases entera, o un trozo que coge de dos. */
 export function echoesGuide(text: string): boolean {
   const said = words(text);
   return said !== "" && Object.values(WHISPER_GUIDE).some((g) => {
     const sentences = g.split(/(?<=[.?]) /).map(words);
-    if (said === sentences[0]) return true;
+    if (sentences.includes(said)) return true;
     return ` ${words(g)} `.includes(` ${said} `) && !sentences.some((s) => ` ${s} `.includes(` ${said} `));
   });
 }
@@ -183,22 +187,61 @@ export function dictationWavPath(cacheDir: string, now: number = Date.now()): st
   return `${cacheDir}dictation-${now}.wav`;
 }
 
+/**
+ * Lo más que se espera a Whisper. Una grabación de 30 s puede pasar de medio
+ * minuto en un teléfono lento; al minuto y medio ya no es lentitud. Se para y
+ * sigue el reconocedor de Android, como con cualquier otro fallo.
+ */
+export const WHISPER_MAX_TRANSCRIBE_MS = 90_000;
+/** Lo que se le da para parar cuando se le pide. */
+const WHISPER_STOP_MS = 5_000;
+
 export interface WhisperRuntime {
   initWhisper: (o: { filePath: string }) => Promise<{
-    transcribe: (path: string, o: Record<string, unknown>) => { promise: Promise<{ result: string }> };
+    transcribe: (path: string, o: Record<string, unknown>) => { stop: () => Promise<void>; promise: Promise<{ result: string }> };
     release: () => Promise<void>;
   }>;
 }
 
+/** Espera a que acabe, bien o mal, pero no más de `ms`. */
+async function within(p: Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([p.then(() => {}, () => {}), new Promise<void>((r) => (timer = setTimeout(r, ms)))]); // silencio-justificado: aquí solo cuenta que haya acabado
+  clearTimeout(timer);
+}
+
+/** Espera a Whisper hasta que acaba, hasta que lo cortan (null) o hasta su tope (lanza). */
+async function finishOrStop<T>(promise: Promise<T>, stop: () => Promise<void>, signal?: AbortSignal): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+  const cut = new Promise<"cut" | "late">((resolve) => {
+    timer = setTimeout(() => resolve("late"), WHISPER_MAX_TRANSCRIBE_MS);
+    onAbort = () => resolve("cut");
+    signal?.addEventListener("abort", onAbort);
+  });
+  try {
+    const first = await Promise.race([promise.then((value) => ({ value })), cut]);
+    if (typeof first === "object") return first.value;
+    // Parar es pedirlo: el motor lo mira entre cálculo y cálculo. Si ni así
+    // responde, no se le espera más.
+    await within(stop().then(() => promise), WHISPER_STOP_MS);
+    if (first === "late") throw new Error(`whisper: not finished after ${WHISPER_MAX_TRANSCRIBE_MS / 1000} s`);
+    return null;
+  } finally {
+    clearTimeout(timer);
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 /**
  * Transcribe el WAV con Whisper y lo borra SIEMPRE al acabar. Devuelve el
- * texto limpio ("" si no se dijo nada). Lanza si Whisper falla: quien
- * llama decide el respaldo.
+ * texto limpio ("" si no se dijo nada, o si `signal` lo cortó). Lanza si
+ * Whisper falla o no acaba a tiempo: quien llama decide el respaldo.
  */
 export async function transcribeWithWhisper(
   wavPath: string,
   asset: CatalogModel,
-  opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime } = {},
+  opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime; signal?: AbortSignal } = {},
 ): Promise<string> {
   try {
     const { assertTrustedModelFile } = await import("../models/modelTrust");
@@ -208,17 +251,18 @@ export async function transcribeWithWhisper(
     try {
       const lang = whisperLanguageFor(opts.uiLanguage);
       // whisper.cpp abre una ruta del sistema de ficheros, sin «file://».
-      const { promise } = ctx.transcribe(wavPath.replace(/^file:\/\//, ""), {
+      if (opts.signal?.aborted) return "";
+      const { stop, promise } = ctx.transcribe(wavPath.replace(/^file:\/\//, ""), {
         language: lang,
         translate: false,
-        beamSize: WHISPER_BEAMS,
         ...(lang === "auto" ? {} : { prompt: WHISPER_GUIDE[lang] }),
+        beamSize: WHISPER_BEAM,
         maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)),
       });
-      const result = await promise;
-      return cleanWhisperText(result?.result);
+      const result = await finishOrStop(promise, stop, opts.signal);
+      return opts.signal?.aborted ? "" : cleanWhisperText(result?.result);
     } finally {
-      await ctx.release().catch(() => {});
+      await within(ctx.release(), WHISPER_STOP_MS);
     }
   } finally {
     // deleteAsync de expo solo acepta URIs: una ruta desnuda fallaría en
