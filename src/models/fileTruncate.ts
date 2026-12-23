@@ -5,7 +5,7 @@
  */
 
 /**
- * fileTruncate.ts — recortar un fichero en nativo (DN-1, auditoría 2026-12-23).
+ * fileTruncate.ts: recortar un fichero en nativo (DN-1, auditoría 2026-12-23).
  *
  * Para qué: una reanudación que el servidor contesta con un error ya ha
  * añadido el cuerpo del error al parcial (D-03). Antes, para poder deshacerlo,

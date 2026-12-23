@@ -1234,7 +1234,7 @@ export class ModelManager {
     const truncateOnBadStatus = !!resuming && !stagedComplete && stagedBytes > 0 && canTruncate;
     if (truncateOnBadStatus) dlog(asset.id, `resume guard: truncate back to ${stagedBytes} bytes on an error status (no copy)`);
     else if (resuming && !stagedComplete && stagedBytes > 0 && !snapshotFits) {
-      dlog(asset.id, "resume guard: no room for a snapshot copy and no native truncate — resuming without one");
+      dlog(asset.id, "resume guard: no room for a snapshot copy and no native truncate, resuming without one");
     } else if (resuming && !stagedComplete && stagedBytes > 0) {
       try {
         await FileSystem.copyAsync({ from: stagingPath, to: resumeSnapshotPath });
