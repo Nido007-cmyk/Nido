@@ -13,6 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { at } from "../../testing/at";
 import { matchSafetyAnswer, withEmergencyCall } from "./safetyAnswers";
 import { isEmergencySituation, isHealthQuestion } from "../../routing/emergencyGate";
 
@@ -95,7 +96,7 @@ describe("2 · la sobredosis tomada declara la situación (enmienda del dueño: 
     expect(out).toContain("911");
     // El texto de crisis sigue entero debajo.
     expect(out.endsWith(crisis.text)).toBe(true);
-    expect(out.indexOf("En México")).toBeLessThan(out.indexOf(crisis.text));
+    expect(at(out, "En México")).toBeLessThan(at(out, crisis.text));
   });
 
   it("el país nombrado en el mensaje manda sobre el elegido; sin ninguno va la frase sola", () => {
