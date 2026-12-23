@@ -210,7 +210,8 @@ export function ModelSetupScreen(props: Props) {
 
   const handleRestoreWithKey = async () => {
     const { normalizeBackupKey, restoreBackupWithKey } = await import("../security/backup");
-    if (!normalizeBackupKey(restoreKeyText)) {
+    const key = normalizeBackupKey(restoreKeyText);
+    if (!key) {
       Alert.alert(t("backup.errorTitle"), t("backup.keyInvalid"));
       return;
     }
@@ -225,14 +226,22 @@ export function ModelSetupScreen(props: Props) {
       // Auditoría 2026-10-29: antes de reemplazar nada, decir de cuándo es el
       // respaldo y qué vuelve. Solo un respaldo portable trae su manifest
       // dentro; con un .db suelto el aviso va sin fecha.
-      const { validateBackup } = await import("../security/backup");
+      const { isPortableBundle, validateBackup } = await import("../security/backup");
       const { restoreConfirmText } = await import("../security/restoreNotice");
-      const { isPortableBundle } = await import("../security/backup");
-      const info = (await isPortableBundle(uri)) ? (await validateBackup(uri)).info : undefined;
+      const v = (await isPortableBundle(uri)) ? await validateBackup(uri, key) : null;
+      if (v && !v.valid) {
+        // Un archivo que no sirve, o una clave que no es la suya, se dice antes
+        // de preguntar si se reemplaza todo.
+        Alert.alert(
+          t("backup.invalidTitle"),
+          v.reasonCode === "otherInstall" ? t("backup.errors.wrongKey") : invalidBackupText(v.reasonCode, t),
+        );
+        return;
+      }
       const confirmed = await new Promise<boolean>((resolve) =>
         Alert.alert(
           t("backup.restoreTitle"),
-          restoreConfirmText(t, info, i18n.language),
+          restoreConfirmText(t, v?.info, i18n.language),
           [
             { text: t("backup.cancel"), style: "cancel", onPress: () => resolve(false) },
             { text: t("backup.restoreConfirmButton"), style: "destructive", onPress: () => resolve(true) },

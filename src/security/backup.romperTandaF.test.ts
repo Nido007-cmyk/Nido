@@ -143,19 +143,6 @@ vi.mock("expo-file-system", () => ({
   },
 }));
 
-vi.mock("expo-crypto", () => ({
-  default: {
-    CryptoDigestAlgorithm: { SHA256: "SHA256" },
-    CryptoEncoding: { HEX: "HEX" },
-    digest: async (_a: string, data: Uint8Array) => {
-      const d = createHash("sha256").update(data).digest();
-      return d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
-    },
-    digestStringAsync: async (_a: string, s: string) =>
-      createHash("sha256").update(s, "utf8").digest("hex"),
-  },
-}));
-
 vi.mock("../privacy/keyManager", async () => {
   const { backupKeyManagerModule } = await import("./secureDbTestHarness");
   return backupKeyManagerModule({ dekHex: "ab".repeat(32) });

@@ -91,18 +91,6 @@ vi.mock("expo-file-system", () => ({
     }
   },
 }));
-vi.mock("expo-crypto", () => ({
-  default: {
-    CryptoDigestAlgorithm: { SHA256: "SHA-256" },
-    CryptoEncoding: { HEX: "hex" },
-    digest: async (_a: string, data: Uint8Array) => {
-      const d = createHash("sha256").update(data).digest();
-      return d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
-    },
-    // Como el módulo nativo: la cadena se codifica en UTF-8.
-    digestStringAsync: async (_a: string, s: string) => createHash("sha256").update(s, "utf8").digest("hex"),
-  },
-}));
 // keyManager: el compuesto nombrado del arnés (B-01, paso 4), sin clave
 // en el teléfono: la validación del .db se apoya en el manifest, y el
 // handshake queda como doble mudo DECLARADO en el arnés.

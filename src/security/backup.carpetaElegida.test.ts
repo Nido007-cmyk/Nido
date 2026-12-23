@@ -84,7 +84,6 @@ vi.mock("expo-file-system", () => ({
     }
   },
 }));
-vi.mock("expo-crypto", () => ({}));
 vi.mock("./secureDatabase", () => ({}));
 vi.mock("../rag/db", () => ({}));
 

@@ -166,8 +166,7 @@
       "telemetry": "Medições",
       "displayTheme": "Aparência",
       "language": "Idioma",
-      "voice": "Voz",
-      "recovery": "Backups e recuperação"
+      "voice": "Voz"
     },
     "installedModels": "Modelos instalados",
     "benchTitle": "Medir a velocidade neste telefone",
@@ -2146,7 +2145,7 @@
               "como as plantas fazem sua comida?",
               "o que é inflação?"
             ],
-            "tip": "Pergunte normalmente; se não encontrar nada, tente a palavra-chave. Para ter 50.000 artigos baixe “Wikipedia Vital” em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase)."
+            "tip": "Pergunte normalmente; se não encontrar nada, tente a palavra-chave. Para ter 50.000 artigos baixe “$t(catalogNames.wiki-vital5)” em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase)."
           },
           {
             "id": "research",
@@ -2254,7 +2253,7 @@
             "title": "NIDO para NIDO",
             "what": "Mensagens criptografadas direto para outro NIDO por Bluetooth ou Wi-Fi local, sem internet nem servidores.",
             "steps": [
-              "Abra o menu → NIDO nos dois telefones.",
+              "Abra a aba NIDO nos dois telefones.",
               "Na aba $t(nido.tabContacts), mostre seu código QR e cole o código do outro como texto.",
               "Confiram juntos a impressão digital de verificação.",
               "Na aba $t(nido.tabLink) toque em $t(nido.connectButton) em qualquer um e escreva em $t(nido.tabChats).",
@@ -2287,7 +2286,7 @@
             "steps": [
               "Compartilhar → NIDO: selecione texto em qualquer app, toque em Compartilhar e escolha NIDO. Abre um chat novo com o texto escrito, sem enviar.",
               "Mantenha pressionado o ícone do NIDO para ver Novo chat e Mensagens NIDO.",
-              "Adicione o bloco “Ask NIDO” às suas configurações rápidas (editar configurações rápidas)."
+              "Adicione o bloco “Perguntar ao NIDO” às suas configurações rápidas (editar configurações rápidas)."
             ]
           },
           {
@@ -2310,7 +2309,7 @@
             "title": "Perguntar sobre uma foto",
             "what": "Escolha uma foto e pergunte o que tem nela, sem internet.",
             "steps": [
-              "Primeiro baixe um modelo de fotos: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.photoTitle). Em telefones pequenos, o LFM2-VL-450M e a parte de visão dele; com o Gemma 4 E4B, a parte de visão dele.",
+              "Primeiro baixe um modelo de fotos: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models) → $t(modelSetupScreen.photoTitle). Em telefones pequenos, o LFM2-VL-450M e a parte de visão dele; com o Gemma 4 E4B, a parte de visão dele.",
               "No chat, toque em «+» ao lado da caixa de texto e escolha uma foto.",
               "Escreva a sua pergunta (por exemplo «o que diz esta placa?») ou envie sem texto para receber uma descrição.",
               "A foto é apagada do telefone assim que chega a resposta; na conversa fica só a sua pergunta."
@@ -2346,9 +2345,9 @@
             "title": "Cópia de segurança",
             "what": "Guarde uma cópia criptografada dos seus dados para não perdê-los se trocar de telefone.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.recovery) → Backup → $t(backup.createButton).",
+              "$t(chatScreen.drawerItems.settings) → Backup → $t(backup.screenTitle) → $t(backup.createButton).",
               "Copie e guarde a chave mostrada: sem ela o backup não pode ser aberto.",
-              "Compartilhe o arquivo para um lugar seguro."
+              "Tire o arquivo do NIDO com “$t(backup.saveToDownloads)” ou “$t(backup.shareButton)”. Se ficar dentro, ele se apaga com o app."
             ]
           },
           {
@@ -2356,7 +2355,7 @@
             "title": "Apagar tudo",
             "what": "Apague todos os seus dados do dispositivo e comece do zero.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.recovery) → $t(modelSetupScreen.recovery.dangerBadge)."
+              "$t(chatScreen.drawerItems.settings) → $t(settingsGroups.danger) → $t(modelSetupScreen.recovery.dangerButton)."
             ],
             "tip": "Não pode ser desfeito. Se quiser manter algo, faça um backup antes."
           },
@@ -2438,7 +2437,7 @@
             "title": "Se algo falhar",
             "what": "Se o NIDO fechar sozinho, na próxima vez você pode ver o motivo e copiá-lo para reportar.",
             "steps": [
-              "$t(chatScreen.drawerItems.about) → $t(crashReport.title).",
+              "$t(chatScreen.drawerItems.settings) → $t(settingsMore.crashSection).",
               "Reporte o problema no GitHub, nas Issues do repositório do NIDO."
             ]
           }
