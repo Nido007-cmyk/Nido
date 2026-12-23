@@ -1,4 +1,4 @@
-# ficha41-225706
+# mem41-231106
 [ "$GITHUB_SHA" = "210f73769078c39e4c4e917de0fa37662736f957" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,11 +166,93 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import json,glob
-subprocess.run('rm -rf /tmp/doc; adb pull /sdcard/Documents /tmp/doc',shell=True,capture_output=True)
-for f in glob.glob('/tmp/doc/*nidobackup*'):
-    b=json.load(open(f)); print(json.dumps(b['manifest'],indent=1)); print([ (k,type(v).__name__) for k,v in b.items()])
+def foco():
+    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
+def mete():
+    time.sleep(2.5); f=foco()
+    if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.8); sh('input','keyevent','66'); time.sleep(3.5); return True
+    return False
+def dentro(): return any(x['t'] in('Chat','Ajustes','Settings') for x in dump())
+def abre():
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); mete()
+    for k in range(3):
+        if dentro(): return True
+        toca('Reintentar',espera=.5,calla=True); mete()
+    return dentro()
+def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); r=abre(); toca('Ahora no',calla=True); return r
+def ajustes(q):
+    pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+def capturas(palabra,titulo):
+    ajustes(palabra); N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith(titulo) and x['b'][2]-x['b'][0]>300]
+    if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
+def elige(cual,previa='z'):
+    """En el selector del sistema, el archivo que contenga ese texto; espera a la pregunta y dice cuánto tardó."""
+    if not [x for x in dump() if cual in x['t']]:
+        toca('Show roots',espera=1.5,calla=True); toca('Documents',espera=2.5,calla=True) or toca('sdk_gphone64_x86_64',espera=2.5,calla=True); toca('Documents',espera=2.5,calla=True)
+    f=[x for x in dump() if cual in x['t']]; print('   en el selector:',[x['t'] for x in f][:3])
+    if not f: foto(previa+'-selector'); return False
+    t0=time.time(); pulsa(*centro(f[0]['b']),e=1); foto(previa+'-comprobando')
+    for _ in range(60):
+        D=dump(); q=[x['t'] for x in D if 'eemplazar' in x['t'] or 'no es un respaldo' in x['t'] or 'No se pudo' in x['t'] or 'no abre' in x['t']]
+        if q: break
+        time.sleep(1)
+    print('   a los',round(time.time()-t0),'s:',q[0][:330] if q else textos(desde=0,hasta=1900,ancho=200)[:5]); foto(previa+'-pregunta'); return bool(q) and 'eemplazar' in q[0]
+def acepta(previa='z'):
+    R=[x for x in dump() if x['t']=='Restaurar' and x['c']]
+    if not R: print('   sin botón Restaurar'); return
+    t0=time.time(); pulsa(*centro(R[-1]['b']),e=1.5); print('   pidió el PIN:',mete())
+    for _ in range(80):
+        T=textos(desde=0,hasta=1900,ancho=300)
+        if any(re.search('Restaurado|Error|no quedó bien|No se pudo',t) for t in T): break
+        time.sleep(1)
+    print('   fin a los',round(time.time()-t0),'s:',[t for t in T if re.search('estaur|Error|pudo',t)][:4]); foto(previa+'-fin'); toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1)
+def borra():
+    nuevo(); di('borra la nota del garaje',tope=40,n=2); toca('Borrar nota',n=1,calla=True) or toca('Borrar nota',calla=True); time.sleep(2); di('lee la nota del garaje',tope=40,n=2); di('olvida como se llama mi perro',tope=40,n=2); toca('Olvidar',calla=True); time.sleep(1); di('como se llama mi perro',tope=60,n=2)
+def comprueba(): nuevo(); a=di('lee la nota del garaje',tope=40,n=2); b=di('como se llama mi perro',tope=60,n=2); print('   ¿VUELVE LA NOTA?','verde' in ' '.join(a),' ¿Y EL PERRO?','Bruno' in ' '.join(b))
+def guarda():
+    toca('Entendido',espera=2); toca('Guardar en una carpeta',espera=4)
+    for q in('USE THIS FOLDER','Use this folder','USAR ESTA CARPETA','Usar esta carpeta'):
+        if toca(q,espera=2.5,calla=True): break
+    for q in('ALLOW','Allow','PERMITIR','Permitir'):
+        if toca(q,espera=3,calla=True): break
+    for _ in range(40):
+        T=textos(desde=0,hasta=1900,ancho=200)
+        if any('Guardado' in t or 'Error' in t for t in T): break
+        time.sleep(1)
+    print('tras guardar:',T[:4]); toca('Entendido',calla=True) or toca('OK',calla=True)
+
+
+import glob
+print('dentro:',reabre()); capturas('capturas','Permitir capturas de pantalla'); nuevo(); di('nota: el codigo del garaje es verde',tope=40,n=2); di('recuerda que mi perro se llama Bruno',tope=40,n=2); di('recuerdame regar las plantas manana a las 9',tope=40,n=3); toca('Ahora no',calla=True)
+ajustes('exportar memoria'); toca('Exportar memoria',espera=1); print('PIN:',mete())
+for _ in range(30):
+    T=textos(desde=0,hasta=1900,ancho=700); C=[re.search(r'AGE-SECRET-KEY-1[0-9A-Z]+',t) for t in T]; CLAVE=next((m[0] for m in C if m),'')
+    if CLAVE: break
+    time.sleep(1)
+print('clave:',CLAVE[:20],len(CLAVE)); print([t for t in T if 'exportaron' in t][:1]); foto('m1')
+toca('Guardar en una carpeta',espera=4)
+for q in('USE THIS FOLDER','Use this folder','USAR ESTA CARPETA','Usar esta carpeta'):
+    if toca(q,espera=2.5,calla=True): break
+for q in('ALLOW','Allow','PERMITIR','Permitir'):
+    if toca(q,espera=3,calla=True): break
+time.sleep(3); print('tras guardar:',textos(desde=0,hasta=1900,ancho=200)[:5]); foto('m2'); print(sh('ls','-la','/sdcard/Documents/'))
+toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1); toca('Hecho',calla=True); time.sleep(1)
+borra(); di('borra todos mis recordatorios',tope=40,n=3); print('si:',si()); di('que recordatorios tengo',tope=40,n=3)
+ajustes('importar memoria'); toca('Importar memoria',espera=4)
+f=[x for x in dump() if '.age' in x['t']]
+if not f: toca('Show roots',espera=1.5,calla=True); toca('Documents',espera=2.5,calla=True) or toca('sdk_gphone64_x86_64',espera=2.5,calla=True); toca('Documents',espera=2.5,calla=True); f=[x for x in dump() if '.age' in x['t']]
+print('en el selector:',[x['t'] for x in f][:3]); foto('m3')
+if f:
+    pulsa(*centro(f[0]['b']),e=4); mete(); E=[x for x in dump() if x['cls']=='EditText']; print('caja:',[x['t'] for x in E][:3])
+    pulsa(*centro(E[-1]['b']),e=1); sh('input','text',CLAVE); time.sleep(1); sh('input','keyevent','111'); time.sleep(1); toca('Importar',espera=3); print('pregunta:',[t for t in textos(desde=0,hasta=1900,ancho=400) if 'archivo tiene' in t or 'clave' in t][:2]); foto('m4')
+    B=[x for x in dump() if x['t']=='Importar' and x['c']]; pulsa(*centro(B[-1]['b']),e=4)
+    for _ in range(20):
+        T=textos(desde=0,hasta=1900,ancho=400)
+        if any('importada' in t or 'No se pudo' in t for t in T): break
+        time.sleep(1)
+    print('fin:',[t for t in T if 'añadieron' in t or 'No se pudo' in t][:2]); foto('m5'); toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1); comprueba(); di('que recordatorios tengo',tope=40,n=3)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ficha41-225706')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mem41-231106')" 2>&1 | tail -3
