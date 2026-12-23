@@ -1,4 +1,4 @@
-# fin85-g-145127
+# fin84b-150947
 [ "$GITHUB_SHA" = "910ba12bb5fd6ce951715d9a0ea6d1577e07d68c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,63 +166,6 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='fin85-145127'; ARGS=''.split()
-# Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
-import datetime,json,base64,threading
-H0=720; V0=1560
-def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
-def geo(lon,lat): subprocess.run(['adb','emu','geo','fix',str(lon),str(lat)])
-def hora(h):
-    sh('date','@'+str(int(datetime.datetime.fromisoformat('2026-12-23T'+h+'-08:00').timestamp()))); sh('am','broadcast','-a','android.intent.action.TIME_SET')
-def demo(*a): sh('am','broadcast','-a','com.android.systemui.demo','-e',*a)
-def barra(reloj='0941',avion=False):
-    sh('settings','put','global','sysui_demo_allowed','1'); demo('command','enter'); demo('command','clock','-e','hhmm',reloj); demo('command','battery','-e','level','100','-e','plugged','false'); demo('command','notifications','-e','visible','false')
-    demo('command','network','-e','airplane','show' if avion else 'hide','-e','wifi','hide' if avion else 'show','-e','level','4','-e','mobile','hide' if avion else 'show','-e','datatype','none','-e','fully','true')
-def telefono():
-    sh('wm','size',f'{H0}x{V0}'); sh('wm','density','280'); sh('settings','put','secure','show_ime_with_hard_keyboard','0'); time.sleep(4)
-def tb(n,e=2):
-    D=dump(); N=[x for x in D if x['t'].split(',')[0]==n and x['b'][1]>1340]
-    if N: pulsa(*centro(N[-1]['b']),e=e); return True
-    print('  sin pestaña',n,todo(40)[-8:]); return False
-def p(rx,n=0,todos=False,cls=None):
-    """Centro de lo que case, para tocarlo luego sin volcar la pantalla."""
-    N=[x for x in dump() if (cls and x['cls']==cls) or (not cls and x['t'] and re.search(rx,x['t']))]; N=[x for x in N if x['c']] or N
-    if not N: print('  (sin posición para',rx,')'); return None
-    return [centro(x['b']) for x in N] if todos else centro(N[n]['b'])
-def avisos_():
-    o=sh('dumpsys','notification','--noredact'); return re.findall(r'android\.(?:title|text)=\S+ \(([^)]*)\)',o)[:8]
-class Toma:
-    def __init__(s,n,seg): s.n=n; s.seg=seg; s.ev=[]
-    def __enter__(s):
-        sh('rm','-f','/sdcard/rec.mp4'); s.q=subprocess.Popen(['adb','shell','screenrecord','--size',f'{H0}x{V0}','--bit-rate','24000000','--time-limit',str(s.seg),'/sdcard/rec.mp4']); time.sleep(1.6); s.t0=time.time()-1.3; return s
-    def t(s): return round(time.time()-s.t0,2)
-    def toca(s,q,e=1.0,que=''):
-        if not q: return
-        s.ev.append(['toca',s.t(),round(q[0]/H0,4),round(q[1]/V0,4),que]); sh('input','tap',str(q[0]),str(q[1])); time.sleep(e)
-    def teclea(s,x,trozo=2,e=0.03):
-        s.ev.append(['escribe',s.t(),x]); T=[x[i:i+trozo] for i in range(0,len(x),trozo)]
-        sh('; '.join("input text '"+k.replace(' ','%s').replace("'","")+"'"+(f'; sleep {e}' if e else '') for k in T)); s.ev.append(['escrito',s.t()])
-    def desliza(s,y1,y2,ms=600,x=360,e=.8): s.ev.append(['desliza',s.t()]); sh('input','swipe',str(x),str(y1),str(x),str(y2),str(ms)); time.sleep(e)
-    def nota(s,q): s.ev.append([q,s.t()])
-    def corta(s): sh('pkill','-INT','screenrecord')
-    def __exit__(s,*a):
-        if s.t()<s.seg: s.corta()
-        try: s.q.wait(timeout=25)
-        except Exception: s.q.kill()
-        time.sleep(1.5); os.makedirs('/tmp/rec',exist_ok=True); subprocess.run(['adb','pull','/sdcard/rec.mp4',f'/tmp/rec/{s.n}.crudo.mp4'],capture_output=True)
-        o=subprocess.run(['ffprobe','-v','error','-count_frames','-select_streams','v:0','-show_entries','stream=nb_read_frames,duration,width,height','-of','csv=p=0',f'/tmp/rec/{s.n}.crudo.mp4'],capture_output=True,text=True).stdout.strip(); print('  toma',s.n,'|',o); json.dump(s.ev,open(f'/tmp/rec/{s.n}.json','w')); print('   ',json.dumps(s.ev)[:900])
-def manda(orden,n):
-    """El video, vuelto a comprimir, sube en trozos (cada uno en su check)."""
-    f=f'/tmp/rec/{n}.mp4'; subprocess.run(['ffmpeg','-v','error','-y','-i',f'/tmp/rec/{n}.crudo.mp4','-vf','fps=30','-c:v','libx264','-preset','slow','-crf','20','-pix_fmt','yuv420p','-an',f]); b=base64.b64encode(open(f,'rb').read()).decode(); T=[b[i:i+62000] for i in range(0,len(b),62000)]
-    print('  sube',n,round(len(b)*.75/1e6,2),'MB en',len(T),'trozos'); 
-    for i,x in enumerate(T):
-        c={"name":f"{orden}#{n}.{i:03d}de{len(T)}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":n,"summary":"video","text":x}}
-        for _ in range(4):
-            r=subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True)
-            if r.returncode==0: break
-            time.sleep(6)
-        else: print('   no subió el trozo',i,r.stderr[:160])
-        time.sleep(.55)
 # Guardar un respaldo en una carpeta y restaurarlo en el mismo teléfono: el de ahora y uno sin huella (como hasta la 0.1.156)
 import json,re
 LG='es'
@@ -468,59 +411,56 @@ def chat(tit):
 for q in('BLUETOOTH_CONNECT','BLUETOOTH_SCAN','BLUETOOTH_ADVERTISE','NEARBY_WIFI_DEVICES','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+q)
 asistente(); al_frente(); ideas_fuera(); capturas('capturas','Permitir capturas de pantalla'); pt('NIDO'); toca('Entiendo y acepto',calla=True,espera=3)
 
-import base64
-def letras(p):
-    for n in('Chat','Emergencia','Biblioteca','NIDO','Ajustes'): pt(n); foto(p+'-'+norm(n))
-    pt('Chat'); toca('Historial de chats y atajos',espera=2.5); foto(p+'-cajon'); atras(1.5)
-
-print('== a tamaño de teléfono, con el código que se publica'); telefono(); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); al_frente(); ideas_fuera(); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); al_frente(); print('   ideas a la vista:',any('Prueba preguntar' in x['t'] for x in dump())); subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
 def quieta():
+    """Lo que se ve cuando la lista ya no se mueve: dos volcados iguales."""
     a=None
     for _ in range(8):
         b=vista()
         if a==b: return b
         a=b; time.sleep(1)
     return a
-FL='Ir al final del chat'
-def flecha(tit):
-    """La flecha de ir al final no toca ningún texto de la conversación."""
-    D=dump(); F=[x for x in D if x['c'] and re.search('final|último mensaje',x['t']) and x['b'][2]-x['b'][0]<220]
-    if not F: print('   (sin flecha:',tit,')'); return
-    f=F[0]['b']; E=[x for x in D if x['cls']=='EditText']; tope=E[0]['b'][1] if E else 9999
-    T=[x for x in D if x['cls']=='TextView' and x['t'].strip() and x['b'][3]>f[1] and x['b'][1]<f[3] and x['b'][2]>f[0] and x['b'][0]<f[2] and x['b'][1]<tope]
-    bien(tit+' la flecha no tapa texto',not T,f'flecha {f} | {[ (x["t"][:40],x["b"]) for x in T][:3]}')
-def una_vez(tit):
-    T=[x['t'] for x in dump()]; bien(tit+' sin tarjeta repetida',not any('Fuente principal' in t for t in T)); 
-SEIS=[('Atragantamiento','Atragantamiento'),('RCP','RCP'),('Hemorragia','Hemorragia'),('Quemaduras','Quemaduras'),('Terremoto','Terremoto'),('Huracán','Hurac')]
 def tanda(tit,L):
     print('== '+tit)
-    for q,p_ in L: pt('Emergencia'); toca(q,espera=6); guia_arriba(tit+' '+q,p_); flecha(tit+' '+q); una_vez(tit+' '+q)
-tanda('teléfono',SEIS); nuevo_(); tanda('del revés, en un chat nuevo',SEIS[::-1])
-print('== el brazo y los toques'); hora('09:41:00'); barra('0941',False); demo('command','network','-e','mobile','hide')
-pt('Chat'); pregunta('que hago si alguien se atraganta'); D=dump(); N=[x for x in D if x['t']=='Nuevo chat' and x['b'][0]>200]; NC=centro(N[-1]['b'])
-with Toma('saludo',7) as g: time.sleep(.6); g.toca(NC,4.6,'nuevo chat')
-foto('saludo-fin'); manda(ORDEN,'saludo')
-V=p('Vestir a tu mascota'); pulsa(*V,e=2.5); O={k:p('^Conjuntos: '+k) for k in('Explorador','Invierno','Rescate','Lector')}; S=p('^Sorpréndeme$'); atras(2)
-with Toma('vestir',16) as g:
-    time.sleep(.8); g.toca(V,3.6,'abrir')
-    for k in('Rescate','Invierno'): g.toca(O[k],2.0,k)
-    for k in range(2): g.toca(S,1.8,'sorpresa')
-foto('vestir-fin'); toca('Como de fábrica',calla=True,espera=1.5); atras(2); manda(ORDEN,'vestir')
-nuevo_(); D=dump(); Q=lambda t:[centro(x['b']) for x in D if x['t'].split(',')[0]==t and x['c']]; TQ=[('nota',Q('Guarda una nota')),('sos',[centro(x['b']) for x in D if x['c'] and 'Abrir Emergencia' in x['t']]),('chat',Q('Chat')),('bib',Q('Biblioteca')),('nido',Q('NIDO')),('aju',Q('Ajustes'))]; print([ (a,len(b)) for a,b in TQ])
-with Toma('toques',16) as g:
-    time.sleep(.6)
-    for a,b in TQ:
-        if b: g.toca(b[-1],2.1,a)
-manda(ORDEN,'toques'); demo('command','exit')
-print('== todas las pestañas, con la letra a 1, 1,3 y 2')
-def cinco(p_):
-    for n in('Chat','Emergencia','Biblioteca','NIDO','Ajustes'): pt(n); foto(p_+'-'+norm(n))
-    pt('Chat'); toca('Historial de chats y atajos',espera=2); foto(p_+'-cajon'); atras(1.2)
-for fs,n in(('1.0','f1'),('1.3','f13'),('2.0','f2')):
-    sh('settings','put','system','font_scale',fs); time.sleep(4); al_frente(); nuevo_(); cinco(n)
-sh('settings','put','system','font_scale','1.0'); time.sleep(3)
-sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(3); al_frente(); memoria('al final'); print('MAL:',MAL or 'nada')
+    for q,p in L: pt('Emergencia'); toca(q,espera=6); guia_arriba(tit+' '+q,p)
+
+SEIS=[('Atragantamiento','Atragantamiento'),('RCP','RCP'),('Hemorragia','Hemorragia'),('Quemaduras','Quemaduras'),('Terremoto','Terremoto'),('Huracán','Hurac')]
+def cpu():
+    o=sh('top','-b','-n','1','-m','6'); m=re.search(r'(\d+(?:\.\d+)?)\s+\S+\s+\S+\s+team\.nido',o); return m[1] if m else re.findall(r'.*team\.nido.*',o)[:1]
+def guia(tit,q,palabra,tope=40):
+    """Desde el toque hasta ver su cabecera, y dónde queda cuando la lista se asienta."""
+    pt('Emergencia'); N=[x for x in dump() if x['t']==q and x['c']] or [x for x in dump() if x['t']==q]
+    if not N: bien(f'[{tit} {q}] el botón está',False); return
+    pulsa(*centro(N[0]['b']),e=0); t0=time.time(); y=None; H=1900
+    while time.time()-t0<tope:
+        D=dump(); H=max([x['b'][3] for x in D] or [1900]); M=[x for x in D if 'Guía «' in x['t'][:60] and palabra.lower() in x['t'][:120].lower() and x['b'][1]<H*.8]
+        if M: y=M[-1]['b'][1]; break
+        if any(x['t']=='Guía completa' or 'Cerrar la guía' in x['t'] for x in D): print('   se abrió en el lector'); foto('lector'); atras(1.5); return
+    t=time.time()-t0; time.sleep(2.5); D=dump(); M=[x for x in D if 'Guía «' in x['t'][:60] and palabra.lower() in x['t'][:120].lower()]; y=M[-1]['b'][1] if M else None
+    caja_=[x['t'] for x in D if x['cls']=='EditText']; bien(f'[{tit} {q}] empieza arriba',y is not None and y<H*.42,f'y={y} de {H}, a los {t:.1f} s, cpu {cpu()}, caja {caja_[:1]}')
+    if y is None or y>=H*.42: foto('mal-'+norm(tit+q).replace(' ','-')[:20])
+subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); al_frente(); ideas_fuera(); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); al_frente(); print('   ideas a la vista:',any('Prueba preguntar' in x['t'] for x in dump()))
+print('== catorce guías seguidas en el mismo chat')
+for k,(q,p_) in enumerate((SEIS+SEIS[::-1]+SEIS[1:3])): guia(str(k+1),q,p_)
+print('== con NIDO resumiendo por detrás'); 
+for k in range(2): time.sleep(24); print('   cpu antes de tocar:',cpu()); guia('resumiendo '+str(k+1),*SEIS[k])
+time.sleep(24); print('   cpu antes de escribir:',cpu()); pt('Chat'); t0=time.time(); pregunta('mi hijo se atraganta',espera=.2); 
+for _ in range(40):
+    D=dump(); M=[x for x in D if x['t'].lower().startswith('mi hijo se atraganta') and x['cls']!='EditText']
+    if M: break
+print(f'   escrita: la pregunta se ve a los {time.time()-t0:.1f} s'); 
+while time.time()-t0<150:
+    if any('Guía «' in x['t'][:60] and 'Atraganta' in x['t'][:120] and x['b'][1]<900 for x in dump()): break
+    time.sleep(1)
+print(f'   y su guía a los {time.time()-t0:.1f} s'); foto('escrita')
+print('== chat nuevo'); time.sleep(20); t0=time.time(); pt('Chat'); D=dump(); N=[x for x in D if x['t']=='Nuevo chat' and x['b'][0]>200]; pulsa(*centro(N[-1]['b']),e=0); 
+while time.time()-t0<60 and not any('Vestir a tu mascota' in x['t'] for x in dump()): pass
+bien('chat nuevo en el acto',time.time()-t0<12,f'{time.time()-t0:.1f} s')
+for k,(q,p_) in enumerate(SEIS): guia('nuevo '+str(k+1),q,p_)
+print('== volver al chat'); H=alto()
+for k,(y1,y2) in enumerate(((.62,.3),(.35,.7),(.35,.7),(.7,.35),(.6,.4))):
+    sh('input','swipe','400',str(int(H*y1)),'400',str(int(H*y2)),str((500,120,120,500,150)[k])); time.sleep(1.5); a=quieta(); pt(('Biblioteca','NIDO','Emergencia','Ajustes','Biblioteca')[k]); pt('Chat'); time.sleep(2); b=quieta(); bien(f'al volver {k+1}, donde estaba',a==b,f'{a} → {b}')
+memoria('al final'); print('MAL:',MAL or 'nada')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin85-g-145127')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin84b-150947')" 2>&1 | tail -3
