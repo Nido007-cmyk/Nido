@@ -22,7 +22,7 @@ describe("0.1.128 — H-1: el chat sabe que se dicta y cierra envío y foto", ()
     expect(button).toContain("onBusyChange?: (busy: boolean, phase: DictationPhase) => void;");
     expect(button).toContain('const phase: DictationPhase = transcribing ? "transcribing" : listening ? "listening" : null;');
     expect(button).toContain("onBusyChangeRef.current?.(phase !== null, phase);");
-    expect(button).toContain("useEffect(() => () => onBusyChangeRef.current?.(false, null), []);");
+    expect(button).toContain("onBusyChangeRef.current?.(false, null);\n      if (listeningRef.current) void cancelListening();");
   });
 
   it("la pantalla recibe el aviso en un ref síncrono", () => {
