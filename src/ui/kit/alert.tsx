@@ -14,7 +14,11 @@
  * <AlertHost /> (el arranque) y en las pruebas que montan una pantalla suelta.
  *
  * «Atrás» es lo mismo que cancelar. En un aviso de un solo botón, cerrarlo es
- * tocar ese botón. Sin botón de cancelar, solo cierra si es `cancelable`.
+ * tocar ese botón. Sin botón de cancelar, solo cierra si es `cancelable`. Con
+ * `cancelable: false` no cierra nunca: hay que tocar un botón.
+ *
+ * Con un teclado conectado, el foco empieza donde no pasa nada (Dialog.tsx). El
+ * diálogo de respaldo es el de Android y pone el foco donde Android quiere.
  */
 import React, { useEffect, useRef, useState } from "react";
 import { Alert as NativeAlert, type AlertButton, type AlertOptions } from "react-native";
@@ -39,15 +43,28 @@ export const Alert = {
   },
 };
 
-/** Al bloquearse, ninguna pregunta se queda encima de la pantalla de bloqueo. Cuentan como no contestadas. */
+/**
+ * Al bloquearse, ninguna pregunta se queda encima de la pantalla de bloqueo. Cuentan
+ * como no contestadas; las que no se pueden cerrar sin contestar esperan a que se
+ * desbloquee (resumeAlerts).
+ */
 export function dismissAlerts(): void {
   clearHost?.();
+}
+
+let afterUnlock: Request[] = [];
+
+export function resumeAlerts(): void {
+  const again = afterUnlock;
+  afterUnlock = [];
+  again.forEach((r) => host?.(r));
 }
 
 const isCancel = (b: AlertButton) => b.style === "cancel";
 
 /** Lo que pasa al cerrar sin elegir. null: no se puede cerrar así. */
 function closing({ buttons, options }: Request): (() => void) | null {
+  if (options?.cancelable === false) return null;
   const cancel = buttons.find(isCancel) ?? (buttons.length <= 1 ? (buttons[0] ?? {}) : undefined);
   if (cancel) return () => (cancel.onPress ? cancel.onPress() : options?.onDismiss?.());
   return options?.cancelable ? () => options.onDismiss?.() : null;
@@ -67,6 +84,7 @@ export function AlertHost() {
     clearHost = () => {
       const unanswered = waiting.current;
       update([]);
+      afterUnlock.push(...unanswered.filter((r) => !closing(r)));
       unanswered.forEach((r) => closing(r)?.());
     };
     return () => {
@@ -85,7 +103,7 @@ export function AlertHost() {
   const buttons = now.buttons.length > 0 ? now.buttons : [{}];
   // En Android la acción principal va la última; aquí, arriba. Cancelar, abajo.
   const ordered = [...buttons.filter((b) => !isCancel(b)).reverse(), ...buttons.filter(isCancel)];
-  const actions = ordered.slice(0, 3).map(
+  const actions = ordered.map(
     (b, i): DialogAction => ({
       label: b.text ?? t("common.understood"),
       variant: b.style === "destructive" ? "danger" : i === 0 && !isCancel(b) ? "primary" : "secondary",
@@ -98,7 +116,7 @@ export function AlertHost() {
       visible
       title={now.title}
       message={now.message}
-      actions={actions as [DialogAction]}
+      actions={actions as [DialogAction, ...DialogAction[]]}
       onDismiss={() => {
         if (close) finish(close)();
       }}

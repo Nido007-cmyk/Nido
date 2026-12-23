@@ -96,7 +96,8 @@ describe("Pie de la respuesta: nunca se sale de la pantalla", () => {
       expect(Math.min(minHeight, minWidth) + 2 * slop).toBeGreaterThanOrEqual(48);
     }
     expect(screen.getByLabelText("chatScreen.showReasoning").props.accessibilityState).toEqual({ expanded: false });
-    expect(screen.queryAllByText(/^chatScreen\./)).toHaveLength(0);
+    // Una bandera sola no dice qué hace: «Reportar» lleva siempre su palabra.
+    expect(screen.queryAllByText(/^chatScreen\./).map((n) => n.props.children)).toEqual(["chatScreen.reportAnswer"]);
   });
 
   it("V-3: con el modo conversación vivo, «Escuchar» queda deshabilitado", async () => {

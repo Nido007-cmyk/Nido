@@ -26,7 +26,7 @@ export { Checkbox } from "./Checkbox";
 export { Chip, StatusPill } from "./Chip";
 export { Banner } from "./Banner";
 export { Dialog } from "./Dialog";
-export { Alert, AlertHost, dismissAlerts } from "./alert";
+export { Alert, AlertHost, dismissAlerts, resumeAlerts } from "./alert";
 export type { DialogAction } from "./Dialog";
 export { Sheet } from "./Sheet";
 export { Toast } from "./Toast";

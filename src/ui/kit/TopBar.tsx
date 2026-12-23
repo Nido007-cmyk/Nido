@@ -19,7 +19,7 @@ export type TopBarAction = Pick<IconButtonProps, "icon" | "accessibilityLabel" |
 
 export type TopBarProps = {
   title: string;
-  /** Una línea debajo del título, solo si dice algo que cambia. */
+  /** Lo que va debajo del título, solo si dice algo que cambia. Una línea; dos con la letra grande. */
   subtitle?: string;
   onBack?: () => void;
   /** Nombre accesible del botón atrás; por defecto «Atrás». */
@@ -70,6 +70,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: space[1],
+    // Con la letra grande, título y línea de debajo ocupan dos líneas cada uno.
+    paddingVertical: space[1],
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   gutter: { width: space[3] },
