@@ -1,5 +1,5 @@
-# ajus3-215757
-[ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
+# docu3-220229
+[ "$GITHUB_SHA" = "d90f544241172291195bac17da1e3c756f71f586" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,37 +166,19 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Interruptores pequeños (voz, cómo te hablo, lo que recuerdo, modelos) y luego el respaldo entero
-def todos(d): return [x for x in d if x['cls'] in('Switch','CheckBox','RadioButton') and x['b'][1]>170 and x['b'][3]<1735]
-def abre(q):
-    pestana('ajustes'); arriba(4); escribe(q); time.sleep(1.2)
-    if teclado(): sh('input','keyevent','111'); time.sleep(1)
-vuelve()
-for q in('te hablo','voz','lo que recuerdo','modelos de ia','actividad del agente'):
-    abre(q); print('##',q); hechos=set(); prev=None
-    for paso in range(8):
+# Con el manual y las notas ya dentro: el PDF y las preguntas (inglés)
+subprocess.run('adb shell am force-stop com.google.android.documentsui; adb shell am force-stop com.android.documentsui; adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(4)
+def ve(): pestana('biblioteca'); time.sleep(1); toca('My documents',espera=2)
+ve(); toca('Choose files',espera=4); f='warranty.pdf'
+if toca(f,espera=5):
+    for _ in range(40):
         d=dump()
-        for x in todos(d):
-            k=(x['t'][:40],x['cls'])
-            if k in hechos or x['cls']!='Switch': continue
-            hechos.add(k); a=x['ck']; pulsa(*centro(x['b']),e=1.8); e=dump(); y=[z for z in todos(e) if (z['t'][:40],z['cls'])==k]; b=y[0]['ck'] if y else None; extra=''
-            if dialogo(e): extra=' DIÁLOGO: '+' | '.join(z['t'][:80] for z in e if z['t'].strip())[-300:]; toca('Cancelar',calla=True) or toca('Ahora no',calla=True)
-            if b is not None and b!=a: pulsa(*centro(y[0]['b']),e=1.6); w=[z for z in todos(dump()) if (z['t'][:40],z['cls'])==k]; c=w[0]['ck'] if w else None
-            else: c=b
-            print('  ',k[0],'|',a,'→',b,'→',c,extra or ('' if (b!=a and c==a) else '  <<<<'))
-        T=textos(d,hasta=1700)
-        if T==prev: break
-        prev=T; desliza(1400,700,e=1)
-# Respaldo: una nota, respaldo, borrar la nota, restaurar, ¿vuelve?
-nuevo(); di('nota: el codigo del garaje es verde',tope=40,n=2); di('recuerda que mi perro se llama Bruno',tope=40,n=2)
-abre('respaldo'); print('RESPALDO:',textos()[:22]); foto('r1')
-if toca('Crear respaldo',espera=6): 
-    for _ in range(20):
-        d=dump(); T=textos(d,desde=0,hasta=1900,ancho=200)
-        if any(re.search('(?i)clave|listo|creado|guard',t) for t in T): break
-        time.sleep(2)
-    print('tras crear:',T[:20]); foto('r2')
+        if any(x['t'].startswith('warranty') for x in d) and any(x['t']=='Choose files' for x in d): break
+        time.sleep(1.5)
+    print('tras el PDF:',textos(d,ancho=110)[:18])
+nuevo()
+for q in('what is the normal pressure of the aurora 300 boiler','what does error E17 mean','who do i call for the boiler','how much water does the lemon tree get','how long is the warranty of the tundra washing machine','how do i boil an egg'): di(q,tope=200,ancho=330,n=6); foto()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ajus3-215757')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('docu3-220229')" 2>&1 | tail -3
