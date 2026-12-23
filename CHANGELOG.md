@@ -44,10 +44,11 @@ missed it.
   languages, "remember that my son is allergic to nuts" now saves that,
   not a person called "Is Allergic".
 - **A backache no longer opens a guide about something else.** NIDO has
-  no first-aid guide for everyday aches, a cough or heartburn. It showed
-  the one that looked closest: for a toothache, the mental health guide.
-  Now it does not. Chest pain, or a headache with blurred vision, still
-  goes straight to its guide.
+  no guide for everyday aches, a cough or heartburn. It showed the one
+  that looked closest: for a toothache, the mental health guide. Now it
+  says so at once, and shows the warning signs that mean you should not
+  wait. Chest pain, or a headache with blurred vision, still goes
+  straight to its guide.
 - **What to do about a gas leak or an electric shock**, written from
   official sources and shown without the model, with the emergency
   number of the country you chose. "It smells like gas at home" used to
