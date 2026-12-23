@@ -18,6 +18,7 @@
 import { classifyPeelingCourtesy } from "./courtesy";
 import { nextOccurrence, type ReminderRepeat } from "../memory/reminderRepeat";
 import { CalcError, evaluateExpression } from "../tools/calc";
+import { wordsToDigits } from "../instant/text";
 
 /** Resultado de una acción de calculadora. */
 export interface CalcAction {
@@ -712,7 +713,16 @@ const REPEAT_NIGHT_RE =
 const REPEAT_DAY_RE =
   /(?<![\p{L}])(?:cada\s+d[ií]a|todos\s+los\s+d[ií]as|diariamente|a\s+diario|every\s*day|each\s+day|daily|todo\s+dia|todos\s+os\s+dias)(?![\p{L}])/iu;
 
-interface RepeatSpec { repeat: ReminderRepeat; weekday?: number; monthDay?: number; cleaned: string; defaultHour: number; period?: "am" | "pm" }
+interface RepeatSpec {
+  repeat: ReminderRepeat;
+  weekday?: number;
+  monthDay?: number;
+  cleaned: string;
+  defaultHour: number;
+  period?: "am" | "pm";
+  /** IN-3: dijo un día de cada mes que no se puede leer («el último día de cada mes», «el 40 de cada mes»): se pregunta, no se inventa. */
+  unreadMonthDay?: true;
+}
 
 // 0.1.35: cada mes / cada año (cumpleaños, alquiler, facturas).
 const REPEAT_YEAR_RE =
@@ -792,11 +802,57 @@ const WEEKDAY_PLURAL_RE = new RegExp(
   "giu",
 );
 
+// IN-3 (auditoría 2026-12-23): el día dicho JUSTO delante de «de cada
+// mes»: «todos los 5 de cada mes», «los días 5 de cada mes», «todo dia
+// 10 de cada mês», «o 5 de cada mês», «pagar 5 de cada mes». Antes solo
+// se leía con «el (día)» delante y el aviso caía el día de hoy con
+// «todos los 5» en el título.
+const DAY_BEFORE_EACH_MONTH_RE =
+  /(?<![\p{L}\d])(?:(?:todos\s+)?(?:los|os)\s+(?:d[ií]as\s+)?|todo\s+dia\s+|(?:el|o)\s+(?:d[ií]a\s+)?|(?:no\s+)?dia\s+)?(\d{1,2})(?:º|°)?\s+(?:de|do)\s+(?:cada|todos\s+(?:los|os))\s+m[eê]s(?:es)?(?![\p{L}])/iu;
+/** «el quince de cada mes», «todo dia dez do mês», «os dias cinco de cada mês». */
+const WORD_DAY_BEFORE_EACH_MONTH_RE =
+  /(?<![\p{L}\d])(?:(?:todos\s+)?(?:los|os)\s+(?:d[ií]as\s+)?|todo\s+dia\s+|(?:el|o)\s+(?:d[ií]a\s+)?|(?:no\s+)?dia\s+)(\p{L}{3,14}(?:\s+(?:y|e)\s+\p{L}{2,6})?)\s+(?:(?:de|do)\s+(?:cada|todos\s+(?:los|os))\s+m[eê]s(?:es)?|do\s+m[eê]s)(?![\p{L}])/iu;
+// «el primero de cada mes», «the first of every month», «o primeiro dia
+// de cada mês»: el día 1. «El último día de cada mes» no se puede
+// programar (la repetición es por número de día): se pregunta.
+const FIRST_OF_EACH_MONTH_RE =
+  /(?<![\p{L}])(?:on\s+)?(?:(?:el|the|o|todos\s+los|todos\s+os)\s+)?(?:primer(?:o|os)?|first|primeiro|primeiros)(?:\s+(?:d[ií]as?|day|dias?))?\s+(?:de|of|do)\s+(?:cada|every|each|todos\s+(?:los|os))\s+(?:mes|month|m[eê]s)(?![\p{L}])/iu;
+const LAST_OF_EACH_MONTH_RE =
+  /(?<![\p{L}])(?:[úu]ltimo|last|pen[úu]ltimo)(?:\s+(?:d[ií]a|day|dia))?\s+(?:de|of|do)\s+(?:cada|every|each|todos\s+(?:los|os)|the)\s+(?:mes|month|m[eê]s)(?![\p{L}])/iu;
+// IN-2: «todo dia 10» (pt), «cada día 5», «todos los días 5»: en Brasil
+// y en el habla de muchos países es «cada mes el día 10». Se crean
+// mensuales solo si el número va pegado y detrás viene la tarea, una
+// hora o el final: «cada día 2 pastillas» o «cada día 5 minutos» siguen
+// siendo diarios.
+const EVERY_DAY_N_RE =
+  /(?<![\p{L}])(?:todo\s+dia|cada\s+d[ií]a|todos\s+los\s+d[ií]as|todos\s+os\s+dias)\s+(\d{1,2})(?:º|°)?(?:\s+(?:de|do|del)\s+(?:cada\s+)?m[eê]s(?![\p{L}]))?(?![\d:.,]\d)(?=\s*(?:$|[,.;!?]|(?:a\s+las?|a\s+la|at|[àa]s?)\s|(?:de|do|del)\s+(?:cada\s+)?m[eê]s(?![\p{L}])|(?:de|para|que)\s+\p{L}+(?:ar|er|ir)(?![\p{L}])|\p{L}*(?:ar|er|ir)(?![\p{L}])))/iu;
+
 /** Detecta una repetición soportada y devuelve la frase sin ella. */
 export function detectReminderRepeat(text: string): RepeatSpec | null {
   const tidy = (s: string) => s.replace(/\s{2,}/g, " ").replace(/(?<!\s)\s+([,.!?])/g, "$1").trim();
   const yr = REPEAT_YEAR_RE.exec(text);
   if (yr) return { repeat: "year", defaultHour: 9, cleaned: tidy(text.replace(REPEAT_YEAR_RE, " ")) };
+  if (LAST_OF_EACH_MONTH_RE.test(text)) return { repeat: "month", defaultHour: 9, cleaned: tidy(text), unreadMonthDay: true };
+  const first = FIRST_OF_EACH_MONTH_RE.exec(text);
+  if (first) {
+    return { repeat: "month", monthDay: 1, defaultHour: 9, cleaned: tidy(text.slice(0, first.index) + " " + text.slice(first.index + first[0].length)) };
+  }
+  const worded = WORD_DAY_BEFORE_EACH_MONTH_RE.exec(text);
+  if (worded) {
+    const plainWord = worded[1].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const digits = [wordsToDigits(plainWord, "es"), wordsToDigits(plainWord, "pt")].find((x) => /^\d{1,2}$/.test(x));
+    if (digits !== undefined) {
+      const n = Number(digits);
+      if (n < 1 || n > 31) return { repeat: "month", defaultHour: 9, cleaned: tidy(text), unreadMonthDay: true };
+      return { repeat: "month", monthDay: n, defaultHour: 9, cleaned: tidy(text.slice(0, worded.index) + " " + text.slice(worded.index + worded[0].length)) };
+    }
+  }
+  const before = DAY_BEFORE_EACH_MONTH_RE.exec(text);
+  if (before) {
+    const n = Number(before[1]);
+    if (n < 1 || n > 31) return { repeat: "month", defaultHour: 9, cleaned: tidy(text), unreadMonthDay: true };
+    return { repeat: "month", monthDay: n, defaultHour: 9, cleaned: tidy(text.slice(0, before.index) + " " + text.slice(before.index + before[0].length)) };
+  }
   const mo0 = REPEAT_MONTH_RE.exec(text);
   if (mo0) {
     let cleaned = text.replace(REPEAT_MONTH_RE, " ");
@@ -808,6 +864,13 @@ export function detectReminderRepeat(text: string): RepeatSpec | null {
       cleaned = cleaned.slice(0, dm.index) + " " + cleaned.slice(dm.index + dm[0].length);
     }
     return { repeat: "month", monthDay, defaultHour: 9, cleaned: tidy(cleaned) };
+  }
+  const everyN = EVERY_DAY_N_RE.exec(text);
+  if (everyN) {
+    const n = Number(everyN[1]);
+    if (n >= 1 && n <= 31) {
+      return { repeat: "month", monthDay: n, defaultHour: 9, cleaned: tidy(text.slice(0, everyN.index) + " " + text.slice(everyN.index + everyN[0].length)) };
+    }
   }
   const wd = REPEAT_WEEKDAY_RE.exec(text);
   // «on monday» es UNA vez; solo el plural («on mondays») se repite.
@@ -900,6 +963,10 @@ function extractReminderActionCore(rawText: string, now: Date): ReminderAction |
   if (hasUnsupportedInterval(userText)) return withDstNote(extractReminderCore(userText, now));
   const spec = detectReminderRepeat(userText.trim());
   if (!spec) return withDstNote(extractReminderCore(userText, now));
+  if (spec.unreadMonthDay) {
+    lastInvalidWhen = true;
+    return null;
+  }
   const res = extractReminderCore(spec.cleaned, now);
   if (!res) return null;
   // Hora: la que dijo el usuario o la por defecto del ritmo. «cada noche a
