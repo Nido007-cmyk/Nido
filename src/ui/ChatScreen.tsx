@@ -22,7 +22,7 @@ import { VaultOfferBanner } from "./VaultOfferBanner";
 import { RestoreHealthBanner } from "./RestoreHealthBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
-import { readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
+import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
@@ -131,6 +131,7 @@ import { ChatHome } from "./chat/ChatHome";
 import { ChatComposer } from "./chat/ChatComposer";
 import type { DictationPhase } from "./VoiceInputButton";
 import { useEmergencyAsk } from "./chat/useEmergencyAsk";
+import { BackgroundSummary } from "./chat/backgroundSummary";
 import { useHandsFree } from "./chat/useHandsFree";
 import { useChatScroll } from "./chat/useChatScroll";
 import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
@@ -512,10 +513,14 @@ export function ChatScreen({
   const messagesRef = useRef<Message[]>([]);
   // Por dónde se lee: lo recién preguntado, desde su principio (chat/chatScroll.ts).
   const { scroll: chatScroll, awayFromBottom, goToBottom, listProps } = useChatScroll(messagesRef);
+  // Otra conversación es otra lista: la de React Native recuerda hasta qué fila midió, y con
+  // las filas de la anterior daba por medidas las de la nueva y saltaba a donde no era.
+  const [listKey, setListKey] = useState(0);
   const startAsking = useCallback(() => chatScroll.asked(), [chatScroll]);
   // Auditoría 2026-12-15 (MA2): aviso al lector de pantalla al terminar.
   useAnswerAnnouncement(generating, messagesRef, t("chatScreen.a11yAnswerReady"));
-  const backgroundTaskRef = useRef<Promise<void> | null>(null);
+  // El resumen de lo antiguo, por detrás (chat/backgroundSummary.ts).
+  const [background] = useState(() => new BackgroundSummary(() => llamaEngine.stop(), () => llamaEngine.isLoaded && AppState.currentState === "active"));
   const sendTaskRef = useRef<Promise<void> | null>(null);
   // N3 (2026-09-28): synchronous in-flight guard for send(). Consulted at
   // entry before any await; set synchronously so a second tap in the same
@@ -1083,13 +1088,6 @@ export function ChatScreen({
     await llamaEngine.stop();
   }, [t]);
 
-  const cancelBackgroundTask = useCallback(async () => {
-    if (!backgroundTaskRef.current) return;
-    await llamaEngine.stop();
-    await backgroundTaskRef.current.catch(() => {});
-    backgroundTaskRef.current = null;
-  }, []);
-
   /**
    * Stops whatever's actively generating (single-pass or Deep Research) and
    * waits for send()'s own promise to fully settle — including its finally
@@ -1143,7 +1141,8 @@ export function ChatScreen({
 
   const resetToNewChat = useCallback(async () => {
     await stopAndAwaitGeneration();
-    await cancelBackgroundTask();
+    background.drop();
+    if (messagesRef.current.length > 0) setListKey((n) => n + 1);
     setMessages([]);
     earlierRef.current = null;
     setHasEarlier(false);
@@ -1162,7 +1161,7 @@ export function ChatScreen({
     recordChipDrop("new_chat");
     setStaged(null);
     impact(ImpactFeedbackStyle.Medium);
-  }, [stopAndAwaitGeneration, cancelBackgroundTask, recordChipDrop, dropPhoto]);
+  }, [stopAndAwaitGeneration, background, recordChipDrop, dropPhoto]);
 
   // 0.1.10: NIDO desde fuera de la app (Compartir → NIDO, atajos del
   // icono, acceso rápido). La acción espera en el módulo nativo hasta que el
@@ -1202,9 +1201,10 @@ export function ChatScreen({
 
   const selectSession = useCallback(async (id: string) => {
     await stopAndAwaitGeneration();
-    await cancelBackgroundTask();
+    background.drop();
     const page = await getMessagesPage(id);
     chatScroll.opened(); // Una conversación de antes se abre por el final.
+    setListKey((n) => n + 1);
     setMessages(page.messages.map(recordToMessage));
     earlierRef.current = page.hasEarlier ? page.cursor : null;
     setHasEarlier(page.hasEarlier);
@@ -1218,7 +1218,7 @@ export function ChatScreen({
     setStaged(null);
     const session = sessions.find((s) => s.id === id);
     sessionSummaryRef.current = session?.summary ?? null;
-  }, [stopAndAwaitGeneration, cancelBackgroundTask, sessions, recordChipDrop, dropPhoto]);
+  }, [stopAndAwaitGeneration, background, sessions, recordChipDrop, dropPhoto]);
 
   // N-11: se mide al abrir la conversación y al terminar cada respuesta.
   useEffect(() => {
@@ -1295,8 +1295,8 @@ export function ChatScreen({
   );
 
   const send = useCallback(async (override?: { text: string; draft: string; segments?: Segment[] }) => {
-    return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, cancelBackgroundTask, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, backgroundTaskRef, activeSessionIdRef, openMap: showMapAt });
-  }, [input, generating, ready, activeSessionId, cancelBackgroundTask, refreshSessions, updateInput, t, i18n, ensureChatModel]);
+    return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, background, activeSessionIdRef, openMap: showMapAt });
+  }, [input, generating, ready, activeSessionId, background, refreshSessions, updateInput, t, i18n, ensureChatModel]);
 
   // send() itself isn't awaited by its callers (onPress/onSubmitEditing) —
   // stopAndAwaitGeneration needs a handle on the in-flight promise so a
@@ -1363,10 +1363,15 @@ export function ChatScreen({
         sendTaskRef.current = null;
       });
     },
-    openGuide: (guideKey) => {
-      chunkOfGuide(guideKey, toFallbackLang(i18n.resolvedLanguage ?? i18n.language))
-        .then((id) => id && setGuideReaderChunkId(id))
-        .catch((e: unknown) => console.warn("[emergency] guía:", e instanceof Error ? e.message : String(e)));
+    openGuide: async (guideKey) => {
+      try {
+        const id = await chunkOfGuide(guideKey, toFallbackLang(i18n.resolvedLanguage ?? i18n.language));
+        if (id) setGuideReaderChunkId(id);
+        return Boolean(id);
+      } catch (e: unknown) {
+        console.warn("[emergency] guía:", e instanceof Error ? e.message : String(e));
+        return false;
+      }
     },
   });
 
@@ -1855,9 +1860,10 @@ export function ChatScreen({
         )}
 
         {/* 0.1.108: la lista vive en su propio flex para que el botón
-            de ir al final flote sobre ella, abajo a la derecha. */}
+            de ir al final flote sobre ella, abajo, en la columna de NIDO. */}
         <View style={styles.flex}>
         <FlatList
+          key={listKey}
           style={styles.flex}
           data={messages}
           keyExtractor={(m) => m.id}
@@ -1910,6 +1916,7 @@ export function ChatScreen({
         />
         <ScrollToBottomButton
           visible={awayFromBottom}
+          left={toBottomLeft(gutter)}
           onPress={goToBottom}
           accessibilityLabel={t("chatScreen.scrollToBottom")}
         />

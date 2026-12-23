@@ -321,7 +321,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
   },
   searchInput: { flex: 1, ...typography.ui.body, color: colors.text.primary, paddingVertical: 8 },
   noMatches: { ...typography.ui.subtext, color: colors.text.secondary, marginLeft: 4, marginBottom: 6 },
-  deleteBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  deleteBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   sessionRow: {
     flexDirection: "row",
     alignItems: "center",

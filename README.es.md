@@ -17,9 +17,9 @@ Un asistente de IA privado que funciona por completo en tu teléfono Android.</p
 </p>
 
 <p align="center">
-  <img src="docs/visual/ui-chat-design.png" alt="Diseño de la interfaz de NIDO: inicio del chat, una respuesta con fuentes, tema oscuro y la pestaña Emergencia" width="820">
+  <img src="docs/visual/app-es.png" alt="Cuatro pantallas de NIDO: el inicio con su mascota, Emergencia con el botón de llamar y seis guías, una guía tal como está escrita y el guardarropa de la mascota" width="820">
 </p>
-<p align="center"><sub>Diseño de referencia de la interfaz que trae la app (no son capturas). Las pantallas publicadas pueden diferir en detalles.</sub></p>
+<p align="center"><sub>Pantallas de la versión 0.1.158 en un Android emulado, a tamaño de teléfono.</sub></p>
 
 ## Qué es NIDO
 

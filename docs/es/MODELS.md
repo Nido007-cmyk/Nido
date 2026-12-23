@@ -171,14 +171,14 @@ en un resumen continuo (antepuesto al prompt junto a los últimos 3 intercambios
 conservados verbatim — ver el parámetro `history` de `assemblePrompt` en
 `src/rag/pure.ts`), en lugar de enviar toda la transcripción cada vez.
 
-**Restricción de concurrencia que vale la pena explicitar**: la generación de títulos
-y la resumización son llamadas LLM a través del *mismo* contexto `llamaEngine` que
-el chat principal — los contextos de `llama.cpp` solo ejecutan una completion a la
-vez. Corren como tareas background fire-and-forget tras terminar una respuesta (sin
-bloquear literalmente el hilo UI), pero si el usuario envía un mensaje nuevo mientras
-una sigue en vuelo, `ChatScreen` llama a `llamaEngine.stop()` y lo espera antes de
-empezar la siguiente generación (`cancelBackgroundTask`) — si no, el mensaje nuevo
-quedaría silenciosamente en cola detrás de la tarea background en el mismo contexto.
+**Restricción de concurrencia que vale la pena explicitar**: resumir es una llamada
+al LLM por el *mismo* contexto `llamaEngine` que el chat principal — los contextos de
+`llama.cpp` solo ejecutan una completion a la vez. Corre por detrás
+(`src/ui/chat/backgroundSummary.ts`), cuando la conversación lleva 15 segundos quieta,
+y cada mensaje se resume una vez. Un mensaje nuevo nunca espera por él: se le dice que
+pare y el mensaje se ve en el acto. Solo espera lo que necesita el modelo o el buscador
+por significado, justo antes de usarlo, a que el modelo suelte el trozo que estaba
+leyendo. Una guía abierta desde Emergencia no usa ninguno de los dos y sale enseguida.
 
 ## Decisiones de dependencias de UI
 

@@ -64,6 +64,16 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   sight. And when you came back to the chat from another tab, it was at its
   first message. Now you read each answer from its start, and you come back
   to where you were.
+- **Less work in the background.** In a long chat, NIDO went over the whole
+  conversation again after every answer. Now it reads each message once, and
+  only after 15 quiet seconds, so the phone works less. "New chat" and opening
+  another chat no longer wait for it.
+- **A tap stays inside the button.** On a round button or a card, the touch
+  showed four grey corners outside its shape. Now it follows the shape.
+- **Nothing covers what you read.** The button that takes you to the end of
+  the chat floated over the text: in the choking guide it could hide the
+  "not" of "Do not hit their back". It now sits under NIDO's picture, where
+  there are no words.
 
 ### Emergency
 
@@ -72,11 +82,18 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   button that calls. Right below: what is happening, with the six guides at
   one tap, and one line to describe it. On most phones all of that fits
   without scrolling.
+- **A guide no longer waits.** From the seventh question on in the same chat,
+  NIDO kept working in the background after each answer to summarize the
+  conversation, and what you asked next waited for it, first aid too. On our
+  emulated tablet, a guide stayed in the text box for more than a minute.
+  Now a guide you tap shows up at once. If NIDO is still busy with another
+  answer after two seconds, the guide opens on its own.
 - **A guide opens at its first step.** From the Emergency tab, tapping
   "Choking" left you at the end of the guide, with the first steps above,
   out of sight. Now you read it from the top, also when it is the second or
-  third one you open. And if you open that chat another day, the guide
-  keeps its headings; it came back as one long block.
+  tenth one you open. The card above it that repeated its first lines is
+  gone, so the steps start right away. And if you open that chat another
+  day, the guide keeps its headings; it came back as one long block.
 - "Go to the Library", when your country's numbers are missing, now goes to
   the downloads. It opened the guide reader, where nothing is downloaded.
 

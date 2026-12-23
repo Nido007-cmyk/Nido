@@ -10,21 +10,20 @@ import { isAwayFromBottom } from "../ChatScreen.pure";
  * Por dónde se lee el chat.
  *
  * Lo recién preguntado se lee desde el principio: la pregunta arriba y la respuesta
- * debajo. Antes, si seguir o no lo decidía cada aviso de desplazamiento, y uno
- * atrasado (el de un salto nuestro, que llegaba con la respuesta ya puesta) parecía
- * de alguien que se había alejado. La guía recién pedida en Emergencia se quedaba
- * debajo, fuera de la vista, con el final de la anterior en pantalla (tablet
- * emulada, 2026-12-23).
- *
- * Tres modos:
+ * debajo. Tres modos:
  *  - «question»: la última pregunta va arriba, y al crecer la respuesta sigue ahí.
  *  - «end»: a la vista, lo último.
  *  - «free»: la persona lee por su cuenta y nada se mueve solo.
  *
- * Al preguntar, al abrir una conversación y al volver al chat, la lista se está
- * asentando (`settling`): los avisos de desplazamiento no deciden nada y se insiste
- * hasta verla quieta en su sitio dos veces seguidas. Después, quien la mueve es la
- * persona, con el dedo o con TalkBack.
+ * Mandar un salto no es haber saltado. En Android las órdenes a la lista se cumplen
+ * antes de montar lo que acaba de crecer (MountItemDispatcher.kt): un salto a la
+ * respuesta que llega se recorta al final de lo de antes, y la guía recién pedida se
+ * quedaba debajo, fuera de la vista (tablet emulada, 2026-12-23). Por eso cada salto
+ * se comprueba con lo que la lista dice después, y se repite hasta verla en su sitio:
+ * al preguntar, al abrir una conversación y al volver al chat donde se dejó.
+ *
+ * Mientras se comprueba (`settling`), los avisos de desplazamiento no deciden nada.
+ * Después, quien la mueve es la persona, con el dedo o con TalkBack.
  */
 export type ChatScrollMode = "question" | "end" | "free";
 
@@ -46,35 +45,49 @@ export interface ChatScrollDeps {
   wait(ms: number, run: () => void): () => void;
 }
 
-/** Entre una comprobación y la siguiente de que la lista se quedó en su sitio. */
+/** Entre una comprobación y la siguiente de que la lista está en su sitio. */
 export const SETTLE_MS = 120;
-/** Comprobaciones seguidas, como mucho: unos tres segundos. */
+/** En su sitio y sin cambios estas comprobaciones seguidas, y ya no se insiste. */
+const SURE = 2;
+/** Sin saber si llegó, se insiste hasta que nada cambie en tantas seguidas: unos tres segundos. */
 export const SETTLE_TRIES = 25;
-/** Al volver al chat, lo que se intenta dejarlo donde estaba. */
-export const RESTORE_MS = 900;
+/** Dos medidas que solo se separan en esto son la misma, redondeada. */
+const SAME = 2;
 
 export class ChatScroll {
   mode: ChatScrollMode = "end";
-  private settling = false;
-  private offset = 0;
   /** El final queda lejos: hay más por debajo. */
   away = false;
+  private offset = 0;
   private viewport = 0;
+  /** El alto de lo que hay dentro, el último que se anunció. */
+  private content = 0;
+  private settling = false;
+  /** Al volver al chat, el sitio donde se estaba leyendo. */
+  private place: number | null = null;
   /** La pregunta que ya estaba al preguntar otra: hasta que llegue la nueva no se salta. */
   private previous: string | null = null;
+  /** La lista se acaba de montar: está arriba del todo, no donde se leía. */
+  private fresh = false;
+  /** El salto a la pregunta se pudo mandar… */
   private reached = false;
-  private seenAt: number | null = null;
-  private tries = 0;
+  /** …y la lista dijo después que se movió sin toparse con el final. */
+  private landed = false;
+  /** Comprobaciones seguidas sin que nada cambie. */
+  private calm = 0;
+  /** La lista se movió desde la última comprobación. */
+  private stirred = false;
   private cancelCheck: (() => void) | null = null;
-  private restoring: number | null = null;
-  private cancelRestore: (() => void) | null = null;
 
   constructor(private readonly deps: ChatScrollDeps) {}
 
   /** Se acaba de preguntar algo, desde donde sea. */
   asked(): void {
     this.previous = this.deps.lastQuestion()?.id ?? null;
+    const justMounted = this.fresh && this.settling;
     this.settleIn("question");
+    this.fresh = justMounted;
+    this.settleSoon();
   }
 
   /** Se abre una conversación guardada: por el final. */
@@ -92,82 +105,94 @@ export class ChatScroll {
 
   /** Nada se mueve solo: la persona lee por su cuenta, o llegan mensajes anteriores por arriba. */
   hold(): void {
-    this.stopSettling();
-    this.stopRestoring();
+    this.stop();
     this.mode = "free";
   }
 
   /** La persona pone el dedo en la lista. */
   grabbed(): void {
-    this.stopRestoring();
-    if (this.settling || this.mode === "question") this.hold();
+    if (this.settling || this.cancelCheck || this.mode === "question") this.hold();
   }
 
   /** La lista se monta otra vez, al volver de otra pestaña: en su sitio, o donde se dejó. */
   mounted(): void {
-    if (this.mode !== "free") return this.settleIn(this.mode);
-    if (this.offset <= 0) return;
-    this.restoring = this.offset;
-    this.cancelRestore?.();
-    this.cancelRestore = this.deps.wait(RESTORE_MS, () => this.stopRestoring());
+    const left = this.offset;
+    this.offset = 0;
+    if (this.mode === "free" && left <= 0) return;
+    this.settleIn(this.mode);
+    if (this.mode === "free") this.place = left;
+    this.fresh = true;
   }
 
   /** Cambió el alto de lo que hay dentro: una pregunta, una respuesta que crece, una tarjeta que se abre. */
   grew(contentHeight: number, animated: boolean): void {
+    this.content = contentHeight;
+    this.calm = 0;
     if (this.deps.empty()) return this.home();
-    if (this.restoring !== null) {
-      const most = Math.max(0, contentHeight - this.viewport);
-      this.deps.list.toOffset(Math.min(this.restoring, most));
-      if (most >= this.restoring) this.stopRestoring();
-      return;
-    }
-    this.away = isAwayFromBottom(contentHeight - this.viewport - this.offset);
+    this.away = isAwayFromBottom(this.below());
     this.pull(animated && !this.settling);
-    // Si la pregunta ya estaba arriba, el salto no mueve nada y no llega aviso: se mira aquí.
-    if (this.settling || (this.mode === "question" && this.away)) this.settleSoon();
+    this.settleSoon();
   }
 
   /** Cambió el alto de la lista. Con el teclado abierto se está escribiendo, y a la vista queda el final. */
   resized(height: number, typing: boolean): void {
     this.viewport = height;
-    if (this.deps.empty() || this.restoring !== null || this.mode === "free") return;
+    if (this.deps.empty() || this.place !== null || this.mode === "free") return;
     if (typing) this.deps.list.toEnd(false);
     else this.pull(false);
     if (this.settling) this.settleSoon();
   }
 
-  /** La lista se movió. `away`: el final queda lejos. */
-  moved(offset: number, away: boolean): void {
-    if (this.restoring !== null) return;
+  /** La lista se movió: dónde está, lo que queda por debajo y el alto de lo que hay dentro en ese momento. */
+  moved(offset: number, below: number, contentHeight: number): void {
+    const still = offset === this.offset;
+    const up = offset < this.offset;
+    // Un aviso puede traer un alto que no es el anunciado: lo que hay cambió, no se movió nadie.
+    const known = Math.abs(contentHeight - this.content) <= SAME;
     this.offset = offset;
-    this.away = away;
-    if (this.settling) return this.settleSoon();
-    if (this.mode !== "question") this.mode = away ? "free" : "end";
-    // La respuesta ya no cabe debajo de su pregunta: a partir de aquí se baja leyendo.
-    else if (away) this.hold();
+    this.away = isAwayFromBottom(below);
+    if (!still) {
+      this.calm = 0;
+      this.stirred = true;
+      this.landed = this.reached && below > SAME;
+    }
+    // Con una comprobación pendiente, el movimiento es nuestro: ella decide.
+    if (this.settling || this.cancelCheck) return this.settleSoon();
+    if (still || !known) return;
+    if (this.mode === "question") {
+      if (this.away) this.hold();
+    } else if (this.mode === "end") {
+      // Bajar hacia el final no es alejarse de él.
+      if (this.away && up) this.mode = "free";
+    } else if (!this.away) this.mode = "end";
   }
 
   dispose(): void {
-    this.stopSettling();
-    this.stopRestoring();
+    this.stop();
+  }
+
+  /** Lo que queda por debajo de lo que se ve. */
+  private below(): number {
+    return this.content - this.viewport - this.offset;
   }
 
   /** Chat nuevo: el inicio no tiene un final al que ir, ni sitio al que volver. */
   private home(): void {
-    this.stopRestoring();
     this.offset = 0;
     this.away = false;
-    if (this.mode === "free") this.mode = "end";
+    if (this.mode !== "free") return;
+    this.stop();
+    this.mode = "end";
   }
 
-  private settleIn(mode: "question" | "end"): void {
-    this.stopSettling();
-    this.stopRestoring();
+  private settleIn(mode: ChatScrollMode): void {
+    this.stop();
     this.mode = mode;
     this.settling = true;
     this.reached = false;
-    this.seenAt = null;
-    this.tries = 0;
+    this.landed = false;
+    this.stirred = false;
+    this.calm = 0;
   }
 
   /** La pregunta nueva ya está en la lista. */
@@ -176,47 +201,68 @@ export class ChatScroll {
     return q && q.id !== this.previous ? q : null;
   }
 
-  private pull(animated: boolean): void {
-    if (this.mode === "end") return this.deps.list.toEnd(animated);
-    if (this.mode !== "question") return;
+  /** A dónde va la lista ahora, o nada si la lleva la persona. */
+  private target(): { row: number } | "place" | "end" | null {
+    if (this.place !== null) return "place";
+    if (this.mode === "end") return "end";
+    if (this.mode === "free") return null;
     const q = this.arrived();
-    // Saltar a la pregunta de antes sería enseñar otra cosa.
-    if (!q) return;
-    this.reached = this.deps.list.toRow(q.index);
+    if (q) return { row: q.index };
+    // Saltar a la pregunta de antes sería enseñar otra cosa. Recién montada, la lista
+    // está en el primer mensaje: mientras llega la nueva, mejor el final.
+    return this.fresh ? "end" : null;
+  }
+
+  private pull(animated: boolean): void {
+    const { list } = this.deps;
+    const to = this.target();
+    if (to === null) return;
+    if (to === "end") return list.toEnd(animated);
+    // Lo que hay puede no llegar todavía tan abajo: la lista se para donde puede, y se insiste.
+    if (to === "place") return list.toOffset(this.place!);
+    this.fresh = false;
+    this.reached = list.toRow(to.row);
+    // La primera fila ya está arriba si no se ha bajado: no hay salto que comprobar.
+    if (this.reached && to.row === 0 && this.offset <= SAME) this.landed = true;
     // Sin medir no se puede saltar a ella: yendo al final, la lista la monta.
-    if (!this.reached) this.deps.list.toEnd(false);
+    if (!this.reached) list.toEnd(false);
+  }
+
+  /** En su sitio, por lo que dijo la lista. */
+  private there(): boolean {
+    const to = this.target();
+    if (to === "place") return Math.abs(this.offset - this.place!) <= SAME;
+    if (to === "end") return this.below() <= SAME;
+    return this.reached && this.landed;
   }
 
   private settleSoon(): void {
-    if (this.cancelCheck || (this.mode === "question" && !this.arrived())) return;
-    if (this.tries >= SETTLE_TRIES) {
-      this.settling = false;
-      return;
-    }
-    this.tries++;
+    if (this.cancelCheck || this.target() === null) return;
     this.cancelCheck = this.deps.wait(SETTLE_MS, () => {
       this.cancelCheck = null;
-      const there = this.mode === "question" ? this.reached : !this.away;
-      if (there && this.seenAt === this.offset) {
-        this.settling = false;
-        if (this.mode === "question" && this.away) this.hold();
-        return;
-      }
-      this.seenAt = this.offset;
-      this.pull(false);
+      const to = this.target();
+      if (to === null || this.deps.empty()) return;
+      this.calm++;
+      if (this.calm >= (this.there() ? SURE : SETTLE_TRIES)) return this.settled();
+      // Yendo al final puede ir con su animación: no se corta.
+      if (to !== "end" || !this.stirred) this.pull(false);
+      this.stirred = false;
       this.settleSoon();
     });
   }
 
-  private stopSettling(): void {
+  private settled(): void {
     this.settling = false;
-    this.cancelCheck?.();
-    this.cancelCheck = null;
+    this.place = null;
+    // La respuesta ya no cabe debajo de su pregunta: a partir de aquí se baja leyendo.
+    if (this.mode === "question" && this.arrived() && this.away) this.hold();
   }
 
-  private stopRestoring(): void {
-    this.restoring = null;
-    this.cancelRestore?.();
-    this.cancelRestore = null;
+  private stop(): void {
+    this.settling = false;
+    this.place = null;
+    this.fresh = false;
+    this.cancelCheck?.();
+    this.cancelCheck = null;
   }
 }

@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   tabs: { paddingHorizontal: space[3] },
   tab: { minHeight: TOUCH, paddingHorizontal: space[3], justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
   colors: { minHeight: TOUCH + space[1], flexDirection: "row", alignItems: "center", paddingHorizontal: space[4], borderBottomWidth: StyleSheet.hairlineWidth },
-  dotTouch: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
+  dotTouch: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: "center", justifyContent: "center" },
   dotRing: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: StyleSheet.hairlineWidth },
   grid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: space[3] },

@@ -17,6 +17,7 @@ import { fontFamilies } from "./theme/typography";
 import { kitColors } from "./kit/colors";
 import { TOUCH } from "./kit/theme";
 import { scaledFont } from "./theme/scaledFont";
+import { NIDO_COLUMN } from "./ChatScreen.pure";
 
 // UI común (fase 2, chat): los colores con significado salen de los tokens
 // del kit (acento, aviso, peligro y botones), no de la paleta suelta.
@@ -125,12 +126,12 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   // rhythm, no chrome.
   assistantContainer: {
     paddingVertical: calmSpacing.cozy,
-    paddingHorizontal: calmSpacing.tight,
+    paddingHorizontal: NIDO_COLUMN.inset,
     maxWidth: "100%",
     alignSelf: "stretch",
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 9,
+    gap: NIDO_COLUMN.gap,
   },
   /** Mientras trabaja, la mascota es más alta que la línea que la acompaña. */
   assistantBusy: { alignItems: "center" },
@@ -158,6 +159,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
+  suggestionAlone: { flexBasis: "100%" },
   suggestionIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   suggestionTitle: { ...typography.ui.subtext, color: colors.text.primary, fontWeight: "700", flex: 1 },
   privacyHint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 6 },
@@ -279,7 +281,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), fontWeight: "600" },
   stagedDismiss: { padding: 4 },
   photoThumb: { width: 36, height: 36, borderRadius: 8 },
-  photoBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  photoBtn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   stagedHint: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), paddingHorizontal: 4 },
   callRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   callBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },

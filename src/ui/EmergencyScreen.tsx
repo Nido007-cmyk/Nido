@@ -66,9 +66,10 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
   const { t, i18n } = useTranslation();
   const lang = toFactLang(i18n.resolvedLanguage ?? i18n.language);
   // «Atragantamiento» no cabe al lado de su icono en un teléfono estrecho ni con
-  // la letra grande: el icono pasa arriba y la palabra sale entera.
+  // la letra grande: el icono pasa arriba y la palabra sale entera. Con la letra al
+  // doble, una ficha por fila.
   const { width, fontScale } = useWindowDimensions();
-  const { snug, stacked } = tileLayout({
+  const { snug, stacked, alone } = tileLayout({
     width,
     gutter: readingGutter,
     fontSize: Number(typography.ui.titleSm.fontSize),
@@ -168,7 +169,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
             dentro: lo que más pesaba a la vista no se podía tocar. */}
         <View style={styles.hero} testID="emergency-hero">
           <View style={styles.header}>
-            <Text style={styles.title} accessibilityRole="header">
+            <Text style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
               {t("emergency.title")}
             </Text>
             {hasPack && (
@@ -329,7 +330,7 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
               <Pressable
                 key={g.key}
                 onPress={() => (onAsk ? ask(t(`emergency.questions.${g.key}`), g.guideKey) : onOpenLibrary())}
-                style={[styles.guide, snug && styles.guideSnug, stacked && styles.guideStacked]}
+                style={[styles.guide, snug && styles.guideSnug, stacked && styles.guideStacked, alone && styles.guideAlone]}
                 accessibilityRole="button"
               >
                 <View style={[styles.guideIcon, snug && !stacked && styles.guideIconSnug, g.urgent ? styles.guideIconUrgent : null]}>
@@ -574,6 +575,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     guideSnug: { gap: SNUG.gap, paddingHorizontal: SNUG.pad },
     guideStacked: { flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 8, paddingVertical: 12 },
+    guideAlone: { flexBasis: "100%" },
     guideIcon: { width: ROOMY.icon, height: ROOMY.icon, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: k.accentSoft },
     guideIconSnug: { width: SNUG.icon, height: SNUG.icon, borderRadius: 12 },
     guideIconUrgent: { backgroundColor: k.dangerSoft },
