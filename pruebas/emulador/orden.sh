@@ -1,5 +1,5 @@
-# fin60b-053401
-[ "$GITHUB_SHA" = "f664419986eeb97c42211901a8727adc99d51498" ] || { echo 'orden de otra tablet'; exit 0; }
+# red57-053417
+[ "$GITHUB_SHA" = "f6e11a1720714d7572d4f1e050557d0d74527c0c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,133 +166,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Guardar un respaldo en una carpeta y restaurarlo en el mismo teléfono: el de ahora y uno sin huella (como hasta la 0.1.156)
-import json,re
-LG='es'
-W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'))[LG]
-def asistente(ya=False):
-    if not ya: sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
-    for q in('Allow','Permitir','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
-    time.sleep(2)
-    for _ in range(3):
-        if toca(W['lang'],calla=True,espera=2.5): break
-        desliza(1500,600)
-    arriba(3); desliza(1500,600)
-    for _ in range(4):
-        if toca(W['go'],calla=True,espera=2.5): break
-        desliza(1500,600)
-    desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5)
-    while time.time()-t0<900:
-        if W['done'] in [x['t'] for x in dump()]: break
-        time.sleep(5)
-    print('listo a los',round(time.time()-t0),'s'); toca(W['done'],espera=6)
-    for k in range(3):
-        if not toca(W['nxt'],calla=True,espera=2): break
-    toca(W['start'],calla=True,espera=2)
-def foco():
-    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
-def mete():
-    time.sleep(2.5); f=foco()
-    if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.8); sh('input','keyevent','66'); time.sleep(3.5); return True
-    return False
-def dentro(): return any(x['t'] in('Chat','Ajustes','Settings') for x in dump())
-def abre():
-    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); mete()
-    for k in range(3):
-        if dentro(): return True
-        toca('Reintentar',espera=.5,calla=True); mete()
-    return dentro()
-def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); r=abre(); toca('Ahora no',calla=True); return r
-def ajustes(q):
-    pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
-    if teclado(): sh('input','keyevent','111'); time.sleep(1)
-def capturas(palabra,titulo):
-    ajustes(palabra); N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith(titulo) and x['b'][2]-x['b'][0]>300]
-    if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
-def elige(cual,previa='z'):
-    """En el selector del sistema, el archivo que contenga ese texto; espera a la pregunta y dice cuánto tardó."""
-    if not [x for x in dump() if x['t'].startswith(cual)]:
-        toca('Show roots',espera=1.5,calla=True); toca('Documents',espera=2.5,calla=True) or toca('sdk_gphone64_x86_64',espera=2.5,calla=True); toca('Documents',espera=2.5,calla=True)
-    f=[x for x in dump() if x['t'].startswith(cual)]; print('   en el selector:',[x['t'] for x in f][:3])
-    if not f: foto(previa+'-selector'); return False
-    t0=time.time(); pulsa(*centro(f[0]['b']),e=1); foto(previa+'-comprobando')
-    for _ in range(60):
-        D=dump(); q=[x['t'] for x in D if 'eemplazar' in x['t'] or 'no es un respaldo' in x['t'] or 'No se pudo' in x['t'] or 'no abre' in x['t']]
-        if q: break
-        time.sleep(1)
-    print('   a los',round(time.time()-t0),'s:',q[0][:330] if q else textos(desde=0,hasta=1900,ancho=200)[:5]); foto(previa+'-pregunta'); return bool(q) and 'eemplazar' in q[0]
-def acepta(previa='z'):
-    R=[x for x in dump() if x['t']=='Restaurar' and x['c']]
-    if not R: print('   sin botón Restaurar'); return
-    t0=time.time(); pulsa(*centro(R[-1]['b']),e=1.5); print('   pidió el PIN:',mete())
-    for _ in range(80):
-        T=textos(desde=0,hasta=1900,ancho=300)
-        if any(re.search('Restaurado|Error|no quedó bien|No se pudo',t) for t in T): break
-        time.sleep(1)
-    print('   fin a los',round(time.time()-t0),'s:',[t for t in T if re.search('estaur|Error|pudo',t)][:4]); foto(previa+'-fin'); toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1)
-def borra():
-    nuevo(); di('borra la nota del garaje',tope=40,n=2); toca('Borrar nota',n=1,calla=True) or toca('Borrar nota',calla=True); time.sleep(2); di('lee la nota del garaje',tope=40,n=2); di('olvida que mi perro se llama Bruno',tope=40,n=2); toca('Olvidar',calla=True); time.sleep(1); di('como se llama mi perro',tope=60,n=2)
-def comprueba(): nuevo(); a=di('lee la nota del garaje',tope=40,n=2); b=di('como se llama mi perro',tope=60,n=2); print('   ¿VUELVE LA NOTA?','verde' in ' '.join(a),' ¿Y EL PERRO?','Bruno' in ' '.join(b))
-def guarda():
-    toca('Entendido',espera=2); toca('Guardar en una carpeta',espera=4)
-    for q in('USE THIS FOLDER','Use this folder','USAR ESTA CARPETA','Usar esta carpeta'):
-        if toca(q,espera=2.5,calla=True): break
-    for q in('ALLOW','Allow','PERMITIR','Permitir'):
-        if toca(q,espera=3,calla=True): break
-    for _ in range(40):
-        T=textos(desde=0,hasta=1900,ancho=200)
-        if any('Guardado' in t or 'Error' in t for t in T): break
-        time.sleep(1)
-    print('tras guardar:',T[:4]); toca('Entendido',calla=True) or toca('OK',calla=True)
-
-
-def teclea(s,quien):
-    """Escribe por trozos en la caja cuyo texto empieza por «quien» y comprueba lo escrito."""
-    for v in range(4):
-        E=[x for x in dump() if x['cls']=='EditText' and (x['t'].startswith(quien) or (v and x['t'][:6]==s[:6]))]
-        if not E: print('   sin la caja',quien); return False
-        pulsa(*centro(E[0]['b']),e=.8); sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.4)
-        for k in range(0,len(s),8): sh('input','text',s[k:k+8]); time.sleep(.25+.15*v)
-        time.sleep(.8)
-        if any(x['t']==s for x in dump() if x['cls']=='EditText'): sh('input','keyevent','111'); time.sleep(1); return True
-    print('   la caja no quedó igual:',[(len(x['t'])) for x in dump() if x['cls']=='EditText']); return False
-
-def caidas(): return subprocess.run('adb logcat -b crash -d | grep -c "Fatal signal"',shell=True,capture_output=True,text=True).stdout.strip()
-def busca_guias(): nuevo(); di('como curo una quemadura',tope=60,n=1,ancho=90); di('que es la fotosintesis',tope=60,n=1,ancho=90)
-def estado(q): print('   ['+q+'] caídas nativas:',caidas(),'| delante:',app().split('/')[0])
-
-def disco(q):
-    print('   ['+q+'] en el disco:'); subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-    print(subprocess.run("adb shell 'cd /data/data/team.nido.app && find . -type f -size +0 | grep -v shared_prefs | xargs ls -la'",shell=True,capture_output=True,text=True).stdout[:1800])
-def fin_borrado(q,tope=90):
-    t0=time.time()
-    for k in range(int(tope/2.5)):
-        T=textos(desde=0,hasta=1900,ancho=90)
-        if k<3 or k%6==0: print('  ',round(time.time()-t0),'s:',T[:4])
-        if any('dispositivo' in t or 'Idioma' in t or 'Your device' in t or 'Paso 1' in t or 'Tu dispositivo' in t or 'Language' in t for t in T) and not any('Confirmar rest' in t or 'Ajustes'==t for t in T): break
-        time.sleep(1)
-    print('   ['+q+'] a los',round(time.time()-t0),'s:',T[:8]); foto(q); estado(q)
-t0=time.time(); atras()
-while time.time()-t0<600:
-    T=[x['t'] for x in dump()]
-    if W['done'] in T: break
-    if 'Reintentar' in T: toca('Reintentar',calla=True,espera=2); print('reintento a los',round(time.time()-t0),'s:',[t for t in T if 'MiB' in t][:2])
-    if 'Buscar una guía' in T: atras()
-    time.sleep(8)
-print('fin del asistente a los',round(time.time()-t0),'s:',W['done'] in [x['t'] for x in dump()]); toca(W['done'],espera=6)
-for k in range(3):
-    if not toca(W['nxt'],calla=True,espera=2): break
-toca(W['start'],calla=True,espera=2); capturas('capturas','Permitir capturas de pantalla')
-for q in('tengo hambre','tengo mucho frio','estoy cansado','que calor','tengo sed','hipotermia','golpe de calor','como purifico agua','mi hija tiene calentura','tengo mucha fiebre'):
-    nuevo(); di(q,tope=60,n=3,ancho=230); toca('Ahora no',calla=True)
-    if q in('tengo hambre','tengo mucho frio'): foto('q-'+q.replace(' ','-'))
-for q in("i'm hungry","i'm so tired","it's too hot",'my daughter has a fever','estou com fome','estou com frio','minha filha esta com febre'):
-    nuevo(); di(q,tope=60,n=3,ancho=230); toca('Ahora no',calla=True)
-nuevo(); di('despiertame en 20 minutos',tope=60,n=3,ancho=230); toca('Ahora no',calla=True)
-nuevo(); di('que hago con huevos papas y cebolla',tope=200,n=9,ancho=600); foto('q-receta')
-reabre(); time.sleep(4); print('al volver:',textos(desde=0,hasta=1900,ancho=80)[:8])
-print('caídas:',caidas(),'| versión',re.findall(r'versionName=(\S+)',sh('dumpsys','package','team.nido.app'))[:1])
+print(subprocess.run("""for i in 1 2 3; do curl -s -o /dev/null -w '%{speed_download} %{http_code} %{size_download} %{time_total} %{remote_ip}\n' -m 15 -L https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf; done; curl -sI -m 15 https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf | grep -i -E 'http|location|x-cache|retry|x-error' | cut -c1-160; curl -s -o /dev/null -w 'github %{speed_download} %{http_code}\n' -m 15 -L https://github.com/Nido007-cmyk/Nido/releases/download/v0.1.156-alpha/app-release.apk; curl -s -m 10 https://ipinfo.io/region""",shell=True,capture_output=True,text=True).stdout[:1500])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin60b-053401')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 90 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('red57-053417')" 2>&1 | tail -3
