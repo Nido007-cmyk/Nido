@@ -217,6 +217,41 @@ describe("el bucle de la conversación", () => {
     expect(log.filter((l) => l === "listen")).toHaveLength(1);
   });
 
+  it("H-8: Terminar mientras piensa corta también la respuesta en curso", async () => {
+    const { deps } = fakes(["hola"]);
+    deps.stopThinking = vi.fn();
+    deps.submit = vi.fn(() => new Promise<HandsFreeTurn>(() => {}));
+    const s = startHandsFree(deps);
+    await vi.waitFor(() => expect(deps.submit).toHaveBeenCalled());
+    s.end();
+    await expect(s.done).resolves.toBe("user");
+    expect(deps.stopThinking).toHaveBeenCalledTimes(1);
+  });
+
+  it("H-8: al pasar a segundo plano o salir del chat la respuesta sigue (no se corta)", async () => {
+    for (const reason of ["background", "unmount"] as const) {
+      __resetHandsFreeForTests();
+      const { deps } = fakes(["hola"]);
+      deps.stopThinking = vi.fn();
+      deps.submit = vi.fn(() => new Promise<HandsFreeTurn>(() => {}));
+      const s = startHandsFree(deps);
+      await vi.waitFor(() => expect(deps.submit).toHaveBeenCalled());
+      s.end(reason);
+      await expect(s.done).resolves.toBe(reason);
+      expect(deps.stopThinking, reason).not.toHaveBeenCalled();
+    }
+  });
+
+  it("H-8: Terminar mientras escucha o habla no corta ningún turno", async () => {
+    const { deps } = fakes([]);
+    deps.stopThinking = vi.fn();
+    const s = startHandsFree(deps);
+    await vi.waitFor(() => expect(deps.listen).toHaveBeenCalled());
+    s.end();
+    await s.done;
+    expect(deps.stopThinking).not.toHaveBeenCalled();
+  });
+
   it("una frase de parada se despide y cierra sin enviarla", async () => {
     const { deps } = fakes(["Terminar, gracias"]);
     const s = startHandsFree(deps);
@@ -352,6 +387,15 @@ describe("cableado en la pantalla del chat", () => {
     expect(block).toContain("turnOutcome(messages, waiting.before, staged != null)");
     // Con un turno en curso no se envía nada.
     expect(block).toMatch(/if \(generating \|\| inputValueRef\.current !== pending\.text\)/);
+  });
+
+  it("H-8: Terminar mientras piensa corta el turno con la parada normal (y lo que aún no entró ya no entra)", () => {
+    const src = read("ui", "ChatScreen.tsx");
+    const block = src.slice(src.indexOf("const stopHandsFreeTurn"), src.indexOf("const handsFree = useHandsFree"));
+    expect(block).toContain("handsFreeSubmitRef.current = null");
+    expect(block).toContain('pending.resolve({ kind: "stopped" })');
+    expect(block).toContain("void stopGeneration()");
+    expect(src).toMatch(/useHandsFree\(\{[^}]*stopTurn: stopHandsFreeTurn/);
   });
 });
 

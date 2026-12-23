@@ -14,8 +14,9 @@
  * Nunca escucha mientras habla: así no se oye a sí mismo.
  *
  * Termina:
- *  - con el botón «Terminar»;
- *  - si dices solo una frase de parada («terminar», «para», «adiós»…);
+ *  - con el botón «Terminar» (si NIDO está pensando, también corta esa
+ *    respuesta, como el botón de parar);
+ *  - si dices solo una frase de parada («terminar», «parar», «adiós»…);
  *  - tras dos escuchas seguidas en las que nadie habló;
  *  - si algo necesita un toque (un botón de llamada, un chip que confirmar):
  *    lee la respuesta, avisa y se cierra, porque un toque es lo que el
@@ -78,6 +79,13 @@ export interface HandsFreeDeps {
   /** Lee en voz alta y resuelve cuando la lectura acaba o se para. */
   speak(text: string): Promise<void>;
   stopSpeaking(): void;
+  /**
+   * H-8: corta el turno que se está generando. Se llama cuando la persona
+   * pulsa «Terminar» mientras NIDO piensa: sin esto la respuesta seguía
+   * generándose y, con la lectura automática encendida, se leía en voz alta
+   * cuando el modo ya estaba cerrado.
+   */
+  stopThinking?(): void;
   /** Texto del aviso, en el idioma de la app. */
   notice(key: HandsFreeNotice): string;
   /** Antes de cada escucha (por ejemplo, soltar memoria para Whisper). */
@@ -236,6 +244,10 @@ export function startHandsFree(deps: HandsFreeDeps): HandsFreeSession {
     activeCount = Math.max(0, activeCount - 1);
     if (was === "listening") void deps.cancelListen().catch(() => {}); // silencio-justificado: cortar una escucha que ya acabó no tiene nada que avisar
     if (was === "speaking") deps.stopSpeaking();
+    // H-8: solo el botón «Terminar» corta la respuesta en curso. Al pasar a
+    // segundo plano o al salir del chat la respuesta sigue, como en el
+    // envío normal (docs/ADAPTIVE_ROUTING.md: no se cancela al salir).
+    if (was === "thinking" && reason === "user") deps.stopThinking?.();
     deps.keepAwake(false);
     state = "idle";
     deps.onState("idle");
