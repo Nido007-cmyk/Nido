@@ -505,7 +505,7 @@ export function NegotiationsTab() {
                 style={styles.modalCancel}
                 onPress={() => setShowPropose(false)}
               >
-                <Text>{t("common.cancel")}</Text>
+                <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button"
                 style={styles.modalSend}
@@ -557,7 +557,7 @@ export function NegotiationsTab() {
                 style={styles.modalCancel}
                 onPress={() => setShowTaskModal(false)}
               >
-                <Text>{t("tasks.taskCancel")}</Text>
+                <Text style={styles.modalCancelText}>{t("tasks.taskCancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button"
                 style={styles.modalSend}
@@ -779,6 +779,11 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     modalCancel: {
       padding: 10,
+    },
+    modalCancelText: {
+      color: colors.text.secondary,
+      fontFamily: fontFamilies.sans,
+      fontSize: scaledFont(typography, 14),
     },
     modalSend: {
       backgroundColor: k.accent,

@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 import React, { useMemo } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, useWindowDimensions } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
@@ -14,13 +14,13 @@ import type { Colors } from "./theme/colors";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
 import type { Typography } from "./theme/typography";
-import { spacing, radii } from "./theme/spacing";
+import { spacing } from "./theme/spacing";
 import { fontFamilies } from "./theme/typography";
 import { emergencyRed, ON_EMERGENCY_RED } from "./theme/emergencyRed";
 import { scaledFont } from "./theme/scaledFont";
+import { roughWidth } from "./textFit";
 
 interface Props {
-  deepResearchActive: boolean;
   activeModelLabel?: string;
   onOpenDrawer: () => void;
   onNewChat: () => void;
@@ -36,10 +36,12 @@ interface Props {
 
 /**
  * ChatHeader: Calm Agent top bar.
- * NIDO mascot, offline status, deep research indicator, quick actions.
+ * NIDO mascot, offline status, quick actions.
  */
+/** Lo que ocupan en la fila los márgenes, el menú, NIDO, el punto, SOS y «nuevo chat», en dp. */
+const TAKEN_BY_THE_ROW = 270;
+
 export const ChatHeader = React.memo(function ChatHeader({
-  deepResearchActive,
   activeModelLabel,
   onOpenDrawer,
   onNewChat,
@@ -49,6 +51,12 @@ export const ChatHeader = React.memo(function ChatHeader({
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
+  // En un teléfono estrecho «Sin conexión · privado» no cabe en una línea junto a
+  // los botones: se queda en «Sin conexión». La lectura en voz alta no cambia.
+  const { width, fontScale } = useWindowDimensions();
+  const room = width - TAKEN_BY_THE_ROW - (panicSlot ? TOUCH + 8 : 0);
+  const statusLine = t("chatHeader.statusLine");
+  const status = roughWidth(statusLine, Number(typography.ui.subtext.fontSize), fontScale) <= room ? statusLine : t("chatHeader.statusShort");
 
   const handlePress = (callback: () => void, feedback: ImpactFeedbackStyle = ImpactFeedbackStyle.Light) => {
     impact(feedback);
@@ -56,12 +64,7 @@ export const ChatHeader = React.memo(function ChatHeader({
   };
 
   return (
-    <View
-      style={[
-        styles.headerContainer,
-        deepResearchActive && styles.headerContainerDeepResearch,
-      ]}
-    >
+    <View style={styles.headerContainer}>
       <View style={styles.topRow}>
         {/* Drawer Hamburger */}
         <Pressable accessibilityRole="button"
@@ -75,7 +78,7 @@ export const ChatHeader = React.memo(function ChatHeader({
 
         {/* Brand & Mascot (rol: brand — identidad, no mensaje) */}
         <View style={styles.brandContainer}>
-          <NidoMascot role="brand" size={34} />
+          <NidoMascot role="brand" size={42} />
           <View style={styles.titleColumn}>
             <View style={styles.titleRow}>
               <Text style={styles.titleText}>NIDO</Text>
@@ -85,11 +88,11 @@ export const ChatHeader = React.memo(function ChatHeader({
             <View
               style={styles.statusRow}
               accessible
-              accessibilityLabel={`${t("chatHeader.statusLine")}. ${activeModelLabel ?? t("chatHeader.localLlmCore")}`}
+              accessibilityLabel={`${statusLine}. ${activeModelLabel ?? t("chatHeader.localLlmCore")}`}
             >
               <View style={styles.offlineDot} />
               <Text style={styles.statusText} numberOfLines={2}>
-                {t("chatHeader.statusLine")}
+                {status}
               </Text>
             </View>
           </View>
@@ -121,18 +124,6 @@ export const ChatHeader = React.memo(function ChatHeader({
             <NidoIcon name="add" size={20} color={kitColors(colors.id).accentText} />
           </Pressable>
         </View>
-      </View>
-
-      {/* Sub-bar: Telemetry & Deep Research Indicator / Toggle */}
-      <View style={styles.subBar}>
-        {deepResearchActive ? (
-          <View style={[styles.deepResearchPill, styles.deepResearchPillActive]}>
-            <NidoIcon name="deep-research" size={14} />
-            <Text style={[styles.deepResearchText, styles.deepResearchTextActive]}>
-              {t("chatHeader.deepResearchActive")}
-            </Text>
-          </View>
-        ) : null}
       </View>
     </View>
   );
@@ -173,10 +164,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   // Auditoría de UI 2026-12-15: sin encoger, «Sin conexión · privado» se
   // salía de su columna y se metía bajo los botones de la derecha.
   statusText: { ...typography.ui.subtext, color: colors.text.secondary, flexShrink: 1 },
-  headerContainerDeepResearch: {
-    backgroundColor: k.accentSoft,
-    borderBottomColor: k.accent,
-  },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -192,9 +179,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
   brandContainer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     flex: 1,
-    marginLeft: 8,
   },
   titleColumn: {
     flex: 1,
@@ -229,37 +215,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderWidth: 0,
     alignItems: "center",
     justifyContent: "center",
-  },
-  subBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  deepResearchPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.bg.subtle,
-    borderColor: colors.border.subtle,
-    borderWidth: 1,
-    borderRadius: radii.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    gap: 5,
-  },
-  deepResearchPillActive: {
-    backgroundColor: k.accentSoft,
-    borderColor: k.accent,
-  },
-  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
-  deepResearchText: {
-    flexShrink: 1,
-    ...typography.ui.caption,
-    color: colors.text.muted,
-    fontWeight: "600",
-  },
-  deepResearchTextActive: {
-    color: k.accentText,
-    fontWeight: "700",
   },
 });
 };

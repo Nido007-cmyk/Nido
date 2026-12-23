@@ -91,6 +91,27 @@ describe("#116 · el resumen re-comprueba su vida tras la espera", () => {
   });
 });
 
+describe("el resumen se guarda pasada a pasada", () => {
+  it("cada una dice cuántos turnos recoge, y al cortar solo se pierde la que iba a medias", async () => {
+    const turns = manyTurns();
+    const steps: Array<[string, number]> = [];
+    let call = 0;
+    generateMock.mockImplementation(async () => `pasada ${++call}`);
+    const onStep = async (summary: string, n: number) => void steps.push([summary, n]);
+    expect(await summarizeConversation(turns, null, "es", { isCurrent: () => true, onStep })).toBe(steps.at(-1)![0]);
+    expect(steps.length).toBeGreaterThan(1);
+    expect(steps.at(-1)![1]).toBe(turns.length);
+    expect(steps.every(([, n], i) => i === 0 || n > steps[i - 1][1])).toBe(true);
+
+    call = 0;
+    const first = steps[0];
+    steps.length = 0;
+    generateMock.mockImplementation(async () => `pasada ${++call}`);
+    expect(await summarizeConversation(turns, null, "es", { isCurrent: () => call < 2, onStep })).toBeNull();
+    expect(steps).toEqual([first]);
+  });
+});
+
 describe("#116 · el fallo al asentar no toca lo ya servido", () => {
   it("una pasada tardía que falla no deja escapar ningún resumen parcial", async () => {
     let call = 0;
