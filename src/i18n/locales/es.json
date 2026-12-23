@@ -3109,7 +3109,7 @@
         "foot": "No hay ruta a pie por calles hasta este lugar: la flecha te guía en línea recta.",
         "car": "No hay ruta en coche hasta este lugar. Prueba a pie."
       },
-      "summary": "{{minutes}} min · {{distance}}",
+      "summary": "{{time}} · {{distance}}",
       "then": "Después: {{text}}",
       "voice": "Indicaciones en voz alta",
       "in": "En {{distance}}",
