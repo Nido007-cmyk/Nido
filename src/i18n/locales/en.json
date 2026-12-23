@@ -166,8 +166,7 @@
       "telemetry": "Measurements",
       "displayTheme": "Appearance",
       "language": "Language",
-      "voice": "Voice",
-      "recovery": "Backups & recovery"
+      "voice": "Voice"
     },
     "installedModels": "Installed models",
     "benchTitle": "Measure speed on this phone",

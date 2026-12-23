@@ -166,8 +166,7 @@
       "telemetry": "Medições",
       "displayTheme": "Aparência",
       "language": "Idioma",
-      "voice": "Voz",
-      "recovery": "Backups e recuperação"
+      "voice": "Voz"
     },
     "installedModels": "Modelos instalados",
     "benchTitle": "Medir a velocidade neste telefone",
