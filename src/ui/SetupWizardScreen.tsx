@@ -166,7 +166,9 @@ function SegProgress({
       {labels.map((label, i) => {
         const done = i < current;
         const active = i === current;
-        const fill = done ? 1 : active ? progress ?? 0 : 0;
+        // Los pasos sin cuenta propia enseñan el suyo a medias: con 0 no se
+        // sabía en cuál estabas.
+        const fill = done ? 1 : active ? progress ?? 0.5 : 0;
         return (
           <View key={label} style={segStyles.seg}>
             <View style={[segStyles.track, { backgroundColor: kit.c.borderDefault }]}>
@@ -623,7 +625,9 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
 
   const renderStep1 = () => (
     <ScrollView contentContainerStyle={styles.stepContent} showsVerticalScrollIndicator={false}>
-      <NidoMascot role="welcome" size={120} />
+      <View style={styles.mascot}>
+        <NidoMascot role="welcome" size={120} />
+      </View>
       <Text style={[styles.h1, styles.center]}>{t("setupWizard.step1.title")}</Text>
       <Text style={[styles.lead, styles.center]}>{t("setupWizard.step1.subtitle")}</Text>
 
@@ -784,6 +788,12 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
 
       {renderModelPicker()}
 
+      {/* Sin su título, los dos grupos parecían una sola lista con dos
+          marcadas. */}
+      <View>
+        <Text style={[styles.sectionTitle]}>{t("setupWizard.step2.knowledgeTitle")}</Text>
+        <Text style={[styles.sectionSub]}>{t("setupWizard.step2.knowledgeSubtitle")}</Text>
+      </View>
       {TIERS.map((tier) => {
         const isSelected = selectedTier === tier.id;
         return (
@@ -948,7 +958,9 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
       // Tier 2 frame 11 — the ready celebration. Frozen copy, do not reword.
       return (
         <ScrollView contentContainerStyle={[styles.stepContent, styles.readyContent]} showsVerticalScrollIndicator={false}>
-          <NidoMascot role="success" size={140} />
+          <View style={styles.mascot}>
+            <NidoMascot role="success" size={140} />
+          </View>
           <Text style={[styles.h1, styles.center]}>{t("setupWizard.step4.readyTitle")}</Text>
           <Text style={[styles.lead, styles.center]}>{t("setupWizard.step4.readyText")}</Text>
           <View style={styles.footer}>
@@ -1107,6 +1119,7 @@ function makeStyles(kit: Kit) {
       color: c.textSecondary,
       marginTop: -space[2],
     },
+    mascot: { alignItems: "center" },
     center: {
       textAlign: "center",
     },

@@ -5,7 +5,7 @@
  */
 
 // UI común (2026-12-12, aprobada por Aldo el 2026-12-11): el selector de
-// tema ofrece «Como el sistema» además de Daylight y Night Garden. Aquí se
+// tema ofrece «Como el sistema» además del tema claro y el oscuro. Aquí se
 // prueba que las tres opciones existen, que la elegida se marca como
 // seleccionada y que tocar una guarda esa preferencia.
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
@@ -54,8 +54,8 @@ describe("ThemeSelector · Como el sistema", () => {
     await render(<ThemeSelector compact />);
     const system = await screen.findByLabelText("Como el sistema");
     expect(system.props.accessibilityState).toMatchObject({ selected: true });
-    expect((await screen.findByLabelText("Daylight")).props.accessibilityState).toMatchObject({ selected: false });
-    expect((await screen.findByLabelText("Night Garden")).props.accessibilityState).toMatchObject({ selected: false });
+    expect((await screen.findByLabelText("themeSelector.themeName.daylight")).props.accessibilityState).toMatchObject({ selected: false });
+    expect((await screen.findByLabelText("themeSelector.themeName.nightgarden")).props.accessibilityState).toMatchObject({ selected: false });
   });
 
   it("tocar una opción guarda esa preferencia", async () => {
@@ -63,7 +63,7 @@ describe("ThemeSelector · Como el sistema", () => {
     await render(<ThemeSelector compact />);
     await fireEvent.press(await screen.findByLabelText("Como el sistema"));
     expect(mockSetTheme).toHaveBeenCalledWith("system");
-    await fireEvent.press(await screen.findByLabelText("Night Garden"));
+    await fireEvent.press(await screen.findByLabelText("themeSelector.themeName.nightgarden"));
     expect(mockSetTheme).toHaveBeenCalledWith("nightgarden");
   });
 });

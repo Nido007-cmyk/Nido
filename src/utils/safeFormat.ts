@@ -15,6 +15,8 @@
  * getters and plain string work: same output on every phone, testable.
  */
 
+import { clockLabel, decimalComma } from "./phoneFormat";
+
 export type DisplayLang = "es" | "en" | "pt";
 
 export function displayLang(tag: string | null | undefined): DisplayLang {
@@ -26,15 +28,10 @@ export function displayLang(tag: string | null | undefined): DisplayLang {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** "14:05" (es/pt) / "2:05 PM" (en), local time. */
+/** "14:05" or "2:05 p. m." / "2:05 PM": whatever the phone's own clock uses. */
 export function formatClock(d: Date, lang: DisplayLang): string {
   if (Number.isNaN(d.getTime())) return "";
-  const mm = pad(d.getMinutes());
-  if (lang === "en") {
-    const h = d.getHours();
-    return `${h % 12 === 0 ? 12 : h % 12}:${mm} ${h < 12 ? "AM" : "PM"}`;
-  }
-  return `${d.getHours()}:${mm}`;
+  return clockLabel(d.getHours() * 60 + d.getMinutes(), lang);
 }
 
 /** "12/10/2026" (es/pt, day first) / "10/12/2026" (en), local date. */
@@ -52,16 +49,16 @@ export function formatDateTime(value: number | string | Date, lang: DisplayLang)
   return `${formatShortDate(d, lang)} ${formatClock(d, lang)}`;
 }
 
-/** Integer with thousands separators: "1.300" (es/pt) / "1,300" (en). */
+/** Integer with thousands separators: "1.300" or "1,300", as written in the phone's country. */
 export function formatInt(n: number, lang: DisplayLang): string {
   if (!Number.isFinite(n)) return String(n);
   const sign = n < 0 ? "-" : "";
   const digits = String(Math.trunc(Math.abs(n)));
-  const sep = lang === "en" ? "," : ".";
+  const sep = decimalComma(lang) ? "." : ",";
   return sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 }
 
-/** Up to `decimals` decimals, trailing zeros removed: "1.234,5" (es/pt) / "1,234.5" (en). */
+/** Up to `decimals` decimals, trailing zeros removed: "1.234,5" or "1,234.5", as in the phone's country. */
 export function formatDecimal(n: number, lang: DisplayLang, decimals = 4): string {
   if (!Number.isFinite(n)) return String(n);
   // Solo se quitan ceros de la parte decimal: con 0 decimales, «100» no
@@ -72,7 +69,7 @@ export function formatDecimal(n: number, lang: DisplayLang, decimals = 4): strin
   const sign = n < 0 && Number(fixed) !== 0 ? "-" : "";
   const intPart = formatInt(Number(int), lang);
   if (!frac) return sign + intPart;
-  return `${sign}${intPart}${lang === "en" ? "." : ","}${frac}`;
+  return `${sign}${intPart}${decimalComma(lang) ? "," : "."}${frac}`;
 }
 
 /**

@@ -578,6 +578,23 @@ export function extractPeople(userText: string): PersonExtraction[] {
     /** El nombre debe venir capitalizado en el original (inversa EN). */
     upperFirst?: boolean;
   }> = [
+    // «guarda a Ana como mi hermana» (2026-12-22): es la frase que enseña la
+    // guía integrada, y caía al modelo, que contestaba con otra cosa.
+    {
+      re: new RegExp(`^(?:gu[áa]rda(?:me)?|agr[ée]ga|a[ñn]ade|registra|anota|apunta|recuerda|pon) a (?!mis? )(${NAME_SRC}) como (?:mi|una?|un[oa] de mis) (mejor )?(${ES_REL})(?![\\p{L}-])`, "giu"),
+      nameGroup: 1,
+      rel: (m) => (m[2] ? `mejor ${m[3].toLowerCase()}` : canonRel(m[3])),
+    },
+    {
+      re: new RegExp(`^(?:save|add|remember|store|note) (?!my )(${NAME_SRC}) as my (${EN_REL})(?![\\p{L}-])`, "giu"),
+      nameGroup: 1,
+      rel: (m) => m[2].toLowerCase(),
+    },
+    {
+      re: new RegExp(`^(?:salv[ae]|guard[ae]|adicion[ae]|registr[ae]|lembr[ae]) (?:[oa] )?(?!meu |minha )(${NAME_SRC}) como (meu|minha) (${PT_REL})(?![\\p{L}-])`, "giu"),
+      nameGroup: 1,
+      rel: (m) => canonRelPt(m[3], m[2]),
+    },
     // "mi mejor amigo se llama Diego"
     {
       re: new RegExp(`${lead}mi mejor (amigo|amiga) se llama (${NAME_SRC})`, "gi"),

@@ -83,7 +83,7 @@ describe("SetupWizardScreen · volver a la app", () => {
     await fireEvent.press(screen.getByText(w.step1.continue));
     // Elige otro modelo y otro conjunto que los marcados: tampoco se olvidan.
     await fireEvent.press(await screen.findByText("Qwen2.5 0.5B"));
-    await fireEvent.press(screen.getByText(w.step2.tierName.minimum));
+    await fireEvent.press(screen.getByText(w.step2.tierName.encyclopedia));
     await fireEvent.press(screen.getByText(w.step2.startDownload));
     await settle();
     expect(screen.queryByText(w.step1.title)).toBeNull();
@@ -118,6 +118,14 @@ describe("SetupWizardScreen · volver a la app", () => {
     await render(<SetupWizardScreen onReady={onReady} />);
     await settle();
     expect(screen.getByText(w.step1.title)).toBeTruthy();
+  });
+
+  it("el modelo y el conocimiento son dos grupos, cada uno con su título", async () => {
+    await render(<SetupWizardScreen onReady={() => {}} />);
+    await settle();
+    await fireEvent.press(screen.getByText(w.step1.continue));
+    expect(screen.getByText(w.step2.modelTitle)).toBeTruthy();
+    expect(screen.getByText(w.step2.knowledgeTitle)).toBeTruthy();
   });
 
   it("los modelos se llaman por su nombre, sin la variante ni la cuantización", () => {

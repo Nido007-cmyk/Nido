@@ -8,6 +8,8 @@ import { describe, it, expect } from "vitest";
 import {
   assertImmutableSourcePreDownload,
   CORPUS_CATALOG,
+  OFFERED_CORPUS,
+  RETIRED_CORPUS_PACKS,
   isPinnedSourceOrigin,
   MODEL_CATALOG,
   REQUIRED_MODELS,
@@ -186,11 +188,14 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
     // standard) dejaba la firma y toda la suite en verde, y el
     // nivel instalaría sin lo que su descripción promete.
     expect(TIERS.map((t) => [t.id, t.corpusPackIds])).toEqual([
-      ["minimum", []],
-      ["standard", ["corpus-standard", "nido-esencial"]],
-      ["full", ["corpus-standard", "corpus-full", "nido-esencial"]],
-      ["encyclopedia", ["corpus-standard", "corpus-full", "nido-esencial", "wiki-vital5"]],
+      // Lo que trae la app no se descarga (firstRunPacks.ts y essentials.ts).
+      ["standard", []],
+      ["encyclopedia", ["wiki-vital5"]],
     ]);
+    // Los conjuntos de artículos al azar ni se ofrecen ni se descargan.
+    expect(TIERS.flatMap((t) => t.corpusPackIds).filter((id) => RETIRED_CORPUS_PACKS.includes(id))).toEqual([]);
+    expect(OFFERED_CORPUS.map((m) => m.id).filter((id) => id.startsWith("corpus-"))).toEqual([]);
+    expect(CORPUS_CATALOG.map((m) => m.id)).toEqual(expect.arrayContaining([...RETIRED_CORPUS_PACKS]));
   });
 
   it("auditoría 2026-10-31 (F5-01): licencias y capabilities fijadas (hoy también dentro de la firma)", () => {

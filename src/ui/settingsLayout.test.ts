@@ -159,7 +159,7 @@ describe("auditoría 0.1.55: orden de las respuestas fijas de seguridad", () => 
     // sede nueva, con ChatScreen componiendo la llamada.
     expect(CHAT).toContain("decidePhotoRoute({");
     expect(CHAT).toContain("smallTalkText: smallTalkHit?.text ?? null");
-    expect(CHAT).toContain("factsText: factsHit?.text ?? crisisText ?? guideHit?.text ?? null");
+    expect(CHAT).toContain("factsText: factsHit?.text ?? crisisText ?? guideHit?.text ?? directHit?.text ?? null");
     expect(CHAT).toContain("numberText: numberHit?.text ?? null");
     expect(PHOTO_ROUTE).toContain(
       "hits.guideAnswer ?? hits.smallTalkText ?? hits.factsText ?? hits.numberText ?? null",

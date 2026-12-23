@@ -12,6 +12,7 @@ import {
   cosineSimilarity,
   countMatchedTerms,
   cosineSimilarityInt8,
+  detectLexicalLang,
   distinctFloor,
   dropUnfoundedCorpus,
   filterByMinScore,
@@ -21,9 +22,14 @@ import {
   pruneSemanticByMargin,
 } from "./pure";
 import { BGE_SMALL_EN_PROFILE, embeddingProfileForSha, semanticFloor, type EmbeddingProfile } from "./embeddingProfile";
+import { toEssentialsLang, type EssentialsLang } from "./essentialIds";
 import type { RetrievedChunk } from "./retrieve.types";
 import { searchPacks } from "./packs";
+import { fitsWithoutStandingOut } from "./guideFit";
+import { dropUnrelated, preferLanguage } from "./aboutness";
+import { comparedSides, withBothSides } from "./comparison";
 import { dedupeArticleCopies } from "./dedupe";
+import { detectTextLang } from "./grounding";
 import { seedingInFlight } from "./seedFlight";
 import type { SecureDbHandle } from "../security/secureDatabase";
 import { scoreOwnSemantic, type OwnScoredChunk } from "./vectorMatrix";
@@ -41,7 +47,7 @@ const LEXICAL_CANDIDATE_MULTIPLIER = 4;
  * coverage rule is this search's relevance gate. No numeric bm25 floor is
  * applied: bm25's scale depends on the corpus and query.
  */
-async function lexicalSearch(query: string, limit: number): Promise<RetrievedChunk[]> {
+async function lexicalSearch(query: string, limit: number, lang: string | null): Promise<RetrievedChunk[]> {
   const lexicalQuery = buildLexicalQuery(query);
   if (!lexicalQuery) return [];
   const db = await getDb();
@@ -49,12 +55,14 @@ async function lexicalSearch(query: string, limit: number): Promise<RetrievedChu
     chunk_id: string;
     doc_id: string;
     title: string;
+    names: string;
     body: string;
     collection_id: string | null;
     collection_name: string | null;
     rank: number;
   }>(
-    `SELECT f.chunk_id, f.doc_id, f.title, f.body, c.collection_id, cc.name AS collection_name, bm25(chunks_fts) AS rank
+    // La tabla de búsqueda lleva en el título los otros nombres del tema (insertSeedChunks).
+    `SELECT f.chunk_id, f.doc_id, c.title, f.title AS names, f.body, c.collection_id, cc.name AS collection_name, bm25(chunks_fts) AS rank
      FROM chunks_fts f
      JOIN chunks c ON c.chunk_id = f.chunk_id
      LEFT JOIN custom_collections cc ON cc.id = c.collection_id
@@ -67,8 +75,9 @@ async function lexicalSearch(query: string, limit: number): Promise<RetrievedChu
   // nothing, so the honest no-source fall downstream can be reached
   // instead of a plausible neighbour being cited. Signal B exempts the
   // user's own documents: they can carry the datum without naming it.
-  const gated = filterByTermCoverage(rows, lexicalQuery.terms, lexicalQuery.lang);
-  const founded = dropUnfoundedCorpus(rows, gated, lexicalQuery.terms, {
+  const mine = preferLanguage(rows.map(withKeys), (r) => r.chunk_id, lang);
+  const gated = filterByTermCoverage(mine, lexicalQuery.terms, lexicalQuery.lang);
+  const founded = dropUnfoundedCorpus(mine, gated, lexicalQuery.terms, {
     query,
     servedFromUser: gated.map((r) => r.collection_id !== null),
   });
@@ -81,6 +90,7 @@ async function lexicalSearch(query: string, limit: number): Promise<RetrievedChu
       docId: r.doc_id,
       title: r.title,
       body: r.body,
+      keys: r.keys,
       // R-03: provenance for the fusion's personal-corpus reserve.
       sourceKind: r.collection_id ? ("user" as const) : ("builtin" as const),
       // L-13 (gemela de R15 H-2): el trozo lleva su colección:
@@ -92,12 +102,30 @@ async function lexicalSearch(query: string, limit: number): Promise<RetrievedChu
       collectionName: r.collection_name ?? undefined,
       // CL-12: cobertura absoluta para la puerta post-fusión.
       termCoverage: lexicalQuery.terms.length > 0
-        ? countMatchedTerms(`${r.title} ${r.body}`, lexicalQuery.terms) / lexicalQuery.terms.length
+        ? countMatchedTerms(`${r.title} ${r.body} ${r.keys ?? ""}`, lexicalQuery.terms) / lexicalQuery.terms.length
         : undefined,
       score: -r.rank, // bm25() returns lower-is-better; invert for consistent "higher is better"
       matchType: "lexical" as const,
     }))
   );
+}
+
+/** Los otros nombres del tema, para contar coincidencias; solo si los trae. */
+const withKeys = <T extends { title: string; names: string }>(r: T): T & { keys?: string } =>
+  r.names === r.title ? r : { ...r, keys: r.names };
+
+async function appLanguage(): Promise<string | null> {
+  const i18n = (await import("../i18n").catch(() => null))?.default; // silencio-justificado: sin textos cargados no hay idioma que preferir
+  return i18n ? toEssentialsLang(i18n.resolvedLanguage ?? i18n.language) : null;
+}
+
+/** Se pregunta en un idioma cuya enciclopedia no está en la base: entra en segundo plano para la próxima. */
+async function ensureLanguage(lang: EssentialsLang): Promise<void> {
+  try {
+    await (await import("./seedCorpus")).ensureEssentials(lang);
+  } catch (e) {
+    console.warn(`[essentials] ${lang}:`, e instanceof Error ? e.message : String(e));
+  }
 }
 
 /**
@@ -182,7 +210,8 @@ async function semanticSearch(
   query: string,
   queryVec: Float32Array,
   limit: number,
-  profile: EmbeddingProfile
+  profile: EmbeddingProfile,
+  lang: string | null
 ): Promise<RetrievedChunk[]> {
   const db = await getDb();
 
@@ -193,6 +222,7 @@ async function semanticSearch(
     (await scoreOwnSemantic(db, queryVec)) ?? (await scoreOwnSemanticSql(db, queryVec));
 
   scored.sort((a, b) => b.score - a.score);
+  const mine = preferLanguage(scored, (s) => s.chunkId, lang);
   // H1-2026-10-06: umbral más alto para queries de un solo término.
   // 0.2.0: los umbrales son del modelo cargado (embeddingProfile.ts); para
   // bge son los mismos de siempre (0.60 / 0.70, margen 0.4).
@@ -200,10 +230,10 @@ async function semanticSearch(
   // fondo (distintividad; 0 en bge = sin cambio).
   const floor = distinctFloor(
     semanticFloor(profile, query),
-    scored.map((s) => s.score),
+    mine.map((s) => s.score),
     profile.distinctGap
   );
-  const gated = filterByMinScore(scored, floor);
+  const gated = filterByMinScore(mine, floor);
   // BUG-2-2026-10-06 (structural): poda por margen sobre cosenos crudos.
   // El gap predice relevancia mejor que el valor absoluto. La poda y el
   // corte trabajan sobre puntuaciones: la lógica no cambia por no
@@ -249,6 +279,11 @@ export function activeRetrievalProfile(): EmbeddingProfile {
   return lastRetrievalProfile;
 }
 
+const topicIn = (lang: EssentialsLang) => async (name: string) => {
+  const [{ topicNamed }, { defineDeps }] = await Promise.all([import("../agent/instant/define"), import("./essentialsLookup")]);
+  return topicNamed(name, lang, defineDeps);
+};
+
 export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[]> {
   // SP3-ARR-M1-N1: si la siembra inicial está en vuelo (la ventana
   // entre el ready y el fin de seedKnowledgeBaseIfEmpty, que corre
@@ -279,11 +314,16 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
     if (!/native embedding unavailable/i.test(msg) && !/model not loaded/i.test(msg)) throw err;
     // Sin embeddings: solo búsqueda léxica (built-in + packs).
   }
+  // Con pocas palabras no hay veredicto firme: vale la pista de la búsqueda y,
+  // si tampoco, el idioma de la app.
+  const sure = detectTextLang(query);
+  const lang = sure ?? detectLexicalLang(query) ?? (await appLanguage());
+  if (sure) void ensureLanguage(sure);
   const [lexical, semantic, packs] = await Promise.all([
-    lexicalSearch(query, topK * 2),
-    queryVec ? semanticSearch(query, queryVec, topK * 2, profile) : [],
+    lexicalSearch(query, topK * 2, lang),
+    queryVec ? semanticSearch(query, queryVec, topK * 2, profile, lang) : [],
     // Downloaded knowledge packs (src/rag/packs.ts); a failing pack is skipped, never fatal.
-    searchPacks(query, queryVec, topK * 2, { profile, modelSha256 }).catch(() => ({ lexical: [], semantic: [] })),
+    searchPacks(query, queryVec, topK * 2, { profile, modelSha256, fits: fitsWithoutStandingOut }).catch(() => ({ lexical: [], semantic: [] })),
   ]);
 
   lastRetrievalProfile = profile;
@@ -296,7 +336,11 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
   );
   // Dedupe cross-library copies (upstream item 20): same article in multiple
   // sources should appear once, not waste context.
-  const deduped = dedupeArticleCopies(fused);
+  const related = dropUnrelated(query, dedupeArticleCopies(fused), lang);
+  const deduped = comparedSides(query) ? await withBothSides(query, related, topK, topicIn(toEssentialsLang(lang))).catch((e: unknown) => {
+    console.warn("[retrieve] comparación:", e instanceof Error ? e.message : String(e)); // se sigue con la búsqueda de siempre, y se sabe por qué
+    return related;
+  }) : related;
   // L-13 (gemela de R15 H-2, segunda pata): el uso se toca.
   // El presupuesto de documentos expulsa por último uso
   // (last_accessed) y su toque no tenía ningún llamador: la

@@ -10,7 +10,7 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
-jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: "es" } }) }));
 jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: {},
   NotificationFeedbackType: {},

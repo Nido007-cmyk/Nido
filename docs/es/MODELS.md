@@ -53,24 +53,15 @@ archivo `bge-small-en-v1.5-q8_0.gguf` (~35MB, sha256 abajo).
   sostener dentro del presupuesto de almacenamiento; reconsiderar con un índice ANN
   de verdad (p. ej. HNSW cuantizado) solo si el tamaño del corpus hace la fuerza bruta
   demasiado lenta en el dispositivo.
-- **Fuente del corpus**: `assets/corpus/corpus.json` — 858 docs: ~58 resúmenes de
-  artículos curados sobre temas de IA/sistemas relevantes para las propias preguntas
-  de eval del bounty (MoE, cuantización, RAG, BM25, mmap, transformers) más temas
-  generales de investigación en ciencia, historia, geografía, biología y economía,
-  completados con artículos aleatorios de **Wikipedia** (CC BY-SA 4.0) hasta 858.
-  Construido por `scripts/build-corpus.mjs` + `scripts/build-corpus-tier.mjs`
-  (solo máquina de desarrollo, online, se ejecuta una vez para curar/actualizar el
-  corpus — no lo ejecuta la app distribuida). ~1,4 MB de texto; los embeddings se
-  calculan en el dispositivo en el primer arranque vía `src/rag/seedCorpus.ts`,
-  no precomputados, así que siempre coinciden con el modelo de embeddings distribuido.
-- **Atribución**: según la licencia CC BY-SA 4.0 de Wikipedia, cada fragmento guardado
-  conserva un campo `source` que enlaza a su artículo de origen
-  (`https://en.wikipedia.org/wiki/<Title>`), mostrado al usuario como cita.
-- **Limitación conocida**: siguen siendo solo resúmenes de párrafos introductorios de
-  Wikipedia, no texto completo de artículos ni fuentes no-Wikipedia — suficiente para
-  demostrar el pipeline RAG y responder las preguntas de eval en `docs/EVAL_QUERIES.md`,
-  pero crecerlo (texto de artículo más completo, otras fuentes) mejoraría
-  significativamente la utilidad real.
+- **Enciclopedia integrada**: `assets/essentials/`, el principio de 3.806
+  artículos de **Wikipedia** en español, 3.855 en inglés y 3.717 en portugués
+  (CC BY-SA 4.0), elegidos a mano en `topics.txt`. `scripts/build-essentials.mjs`
+  rehace los textos y `.github/workflows/essentials-vectors.yml` sus vectores
+  de búsqueda, uno por texto y modelo; el teléfono no calcula ninguno.
+- **Atribución**: cada entrada enlaza a su artículo, y toda respuesta que la usa
+  enseña ese enlace. Ver `assets/essentials/ATTRIBUTION.txt` y
+  [ATTRIBUTION.es.md](../../ATTRIBUTION.es.md).
+- **Limitación conocida**: solo las introducciones, no los artículos enteros.
 
 ## Alcance de idioma: búsqueda multilingüe (opcional, desde la 0.1.11)
 
@@ -132,32 +123,18 @@ Tamaños y checksums SHA-256 en `src/models/manifest.ts`. Cambiar de modelo reca
 motor de inferencia (`LlamaEngine`/`EmbeddingEngine` ahora liberan su contexto
 previo antes de cargar uno nuevo, evitando una fuga de memoria nativa al cambiar).
 
-## Tiers de configuración y packs de corpus
+## Opciones al empezar
 
-La primera ejecución ofrece cuatro tiers (`src/models/manifest.ts` `TIERS`, elegidos en
-el wizard de `ModelSetupScreen`) — todos descargan los mismos modelos requeridos, solo
-la base de conocimiento difiere, y los tiers superiores son superconjuntos estrictos:
+El primer arranque ofrece dos (`TIERS` en `src/models/manifest.ts`). Las dos
+descargan los mismos modelos; solo cambia lo que NIDO sabe:
 
-| Tier | Knowledge base | Extra download |
+| Opción | Qué trae | Descarga extra |
 |---|---|---|
-| Minimum | The built-in 858-topic knowledge base (in the app, no download) | none |
-| Standard | + 1,000 more Wikipedia-derived topics, and NIDO's Essentials guides | ~1.91MB |
-| Full | + 5,000 more Wikipedia-derived topics in total, and the Essentials guides | ~4.44MB total |
-| Encyclopedia | Full, plus Wikipedia's ~50,000 Vital Articles | ~169MB |
+| Lo que NIDO ya trae | La enciclopedia integrada y los nueve paquetes de guías | ninguna |
+| Con la Wikipedia ampliada | Lo anterior, más el principio de los ~50.000 Artículos Vitales de Wikipedia, en inglés | ~164MB |
 
-Los packs de corpus (`corpus-standard`, `corpus-full`) los construye
-`scripts/build-corpus-tier.mjs`, que usa la API `generator=random` por lotes de
-MediaWiki (20 artículos/petición) en lugar de llamadas de resumen una por una —
-muchos menos round-trips HTTP para una cantidad dada. Están commiteados en
-este repo y se descargan vía URL `raw.githubusercontent.com` (sin hosting
-separado necesario) por la misma ruta `ModelManager.downloadCatalogModel` que
-todo lo demás, verificados por sha256.
-
-**Nota honesta de alcance**: "Full" no es literalmente toda la Wikipedia en inglés —
-esa es una escala de ingeniería distinta (procesado de dumps, compresión, un índice
-ANN de verdad) no intentada aquí. La arquitectura está diseñada para que más packs
-puedan añadirse después dentro del presupuesto de 50GB de almacenamiento sin cambiar
-cómo funciona nada de esto — `MODEL_CATALOG`/`TIERS` están pensados para crecer.
+Los conjuntos `corpus-standard` y `corpus-full` (artículos al azar, en inglés)
+ya no se ofrecen, y un teléfono que los tenía los quita al actualizar.
 
 ## "Deep Research Mode" — nota honesta de alcance
 

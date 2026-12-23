@@ -76,7 +76,9 @@ const RULES: Array<{ kind: SmallTalkKind; re: RegExp }> = [
   // 0.1.8 (evidencia: "Been y tu?" — el corrector cambió "Bien"): cualquier
   // respuesta corta (hasta 3 palabras) que termine devolviendo la pregunta
   // recibe una respuesta neutra, sin suponer cómo está el usuario.
-  { kind: "andYou", re: new RegExp(`^(?:\\S+ ){1,3}${AND_YOU}$`) },
+  // Sin el «you» suelto: «who made you» recibía «muy bien, gracias por
+  // preguntar» (tablet emulada, 2026-12-22).
+  { kind: "andYou", re: new RegExp(`^(?:\\S+ ){1,3}(?!you$)${AND_YOU}$`) },
   // "ok" / "perfecto" son acuse, no "estoy bien": va antes que "fine".
   {
     kind: "ack",
@@ -170,6 +172,22 @@ function detectLang(n: string, uiLang: SmallTalkLang | null): SmallTalkLang {
   return "es";
 }
 
+/** «Buenos días» se contesta con «¡Buenos días!», no con «¡Hola!». */
+const ECHO: Array<{ re: RegExp; lang: SmallTalkLang; text: string }> = [
+  { re: /buen(?:os)? dias?/, lang: "es", text: "¡Buenos días! ¿En qué te ayudo?" },
+  { re: /buenas tardes/, lang: "es", text: "¡Buenas tardes! ¿En qué te ayudo?" },
+  { re: /buenas noches/, lang: "es", text: "¡Buenas noches! Si te vas a dormir, que descanses. Si no, dime en qué te ayudo." },
+  { re: /good morning/, lang: "en", text: "Good morning! What can I do for you?" },
+  { re: /good afternoon/, lang: "en", text: "Good afternoon! What can I do for you?" },
+  { re: /good evening/, lang: "en", text: "Good evening! What can I do for you?" },
+  { re: /bom dia/, lang: "pt", text: "Bom dia! Como posso ajudar?" },
+  { re: /boa tarde/, lang: "pt", text: "Boa tarde! Como posso ajudar?" },
+  { re: /boa noite/, lang: "pt", text: "Boa noite! Se for dormir, descanse bem. Se não, diga como posso ajudar." },
+];
+function echoGreeting(n: string, lang: SmallTalkLang): string | null {
+  return ECHO.find((e) => e.lang === lang && e.re.test(n))?.text ?? null;
+}
+
 /**
  * Devuelve una respuesta determinista para charla básica, o null para que
  * el mensaje siga su camino normal (agente, RAG, modelo).
@@ -191,6 +209,7 @@ export function matchSmallTalk(
       const hi = lang === "en" ? "Hi! " : lang === "pt" ? "Olá! " : "¡Hola! ";
       text = hi + text;
     }
+    if (kind === "greeting") text = echoGreeting(n, lang) ?? text;
     return { kind, lang, text, deterministic: true };
   }
   return null;

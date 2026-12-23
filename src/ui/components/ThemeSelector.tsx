@@ -64,7 +64,7 @@ export function ThemeSelector({ compact = false }: Props) {
           const isSelected = themePref === opt.id;
           // «Como el sistema» se pinta con el tema que tiene ahora el teléfono.
           const t = opt.id === "system" ? (themeId === "daylight" ? daylightTheme : nightGardenTheme) : opt.theme;
-          const name = opt.id === "system" ? tr("themeSelector.systemName") : opt.theme.name;
+          const name = tr(opt.id === "system" ? "themeSelector.systemName" : `themeSelector.themeName.${opt.id}`);
           const iconName: IconName = opt.id === "system" ? "theme-system" : opt.theme.icon;
           return (
             <Pressable accessibilityRole="button"
@@ -194,9 +194,9 @@ export function ThemeSelector({ compact = false }: Props) {
             </View>
             <Text style={[styles.previewBadge, { color: kc.accentText }]}>
               {t("themeSelector.previewBadge", {
-                theme: (themeId === "daylight" ? daylightTheme : nightGardenTheme).name,
+                theme: t(`themeSelector.themeName.${themeId}`),
                 size: t(`themeSelector.fontScale.${fontScale}`),
-              }).toUpperCase()}
+              })}
             </Text>
           </View>
 

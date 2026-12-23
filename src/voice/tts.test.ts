@@ -570,3 +570,10 @@ describe("V-15: una respuesta mezclada se lee párrafo a párrafo en su idioma",
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("cleanForSpeech: las direcciones web", () => {
+  it("se ven, pero no se deletrean: el crédito de Wikipedia se lee sin su enlace", () => {
+    expect(cleanForSpeech("La inflación es…\n\nWikipedia, 22 de diciembre de 2026 (CC BY-SA 4.0)\nhttps://es.wikipedia.org/wiki/Inflación")).toBe("La inflación es…. Wikipedia, 22 de diciembre de 2026 (CC BY-SA 4.0)");
+    expect(cleanForSpeech("Mira [la guía](https://a.b/c) y ya")).toBe("Mira la guía y ya");
+  });
+});

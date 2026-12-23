@@ -61,10 +61,15 @@ vi.mock("./embed", () => ({
   },
 }));
 
+const packs = vi.hoisted(() => ({ options: undefined as { fits?: unknown } | undefined }));
 vi.mock("./packs", () => ({
-  searchPacks: async () => ({ lexical: [], semantic: [] }),
+  searchPacks: async (_query: string, _vec: unknown, _limit: number, options: { fits?: unknown }) => {
+    packs.options = options;
+    return { lexical: [], semantic: [] };
+  },
 }));
 
+import { fitsWithoutStandingOut } from "./guideFit";
 import { retrieve } from "./retrieve";
 
 function ftsRow(collectionId: string | null) {
@@ -111,5 +116,12 @@ describe("L-16 · el trozo lleva el nombre de su colección", () => {
     // soltaba el id hasta L-13: la cita no puede nombrar
     // su colección cuando dos títulos colisionan.
     expect((out[0] as { collectionName?: string }).collectionName).toBe("Clínica");
+  });
+});
+
+describe("las guías que no destacan (guideFit.ts)", () => {
+  it("la búsqueda le dice a los paquetes cuándo vale una", async () => {
+    await retrieve("¿qué hago si alguien se atraganta?", 6);
+    expect(packs.options?.fits).toBe(fitsWithoutStandingOut);
   });
 });

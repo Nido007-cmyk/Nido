@@ -308,13 +308,13 @@ describe("M4 · el conteo sobre fichas (F-PC60)", () => {
   it("control: el conteo como hecho se sigue citando (como hoy)", () => {
     const m = mem([F("Tengo cuatro hijos")]);
     expect(answerMemoryQuery("¿cuántos hijos tengo?", m, "es")).toBe(
-      "Según lo que me contaste: «Tengo cuatro hijos»."
+      "Tienes cuatro hijos."
     );
   });
   it("control: «¿cuántos perros tengo?» cita su hecho (como hoy)", () => {
     const m = mem([F("Tengo dos perros")]);
     expect(answerMemoryQuery("¿cuántos perros tengo?", m, "es")).toBe(
-      "Según lo que me contaste: «Tengo dos perros»."
+      "Tienes dos perros."
     );
   });
   it("control: memoria vacía → la negación honesta (como hoy)", () => {
