@@ -1,5 +1,5 @@
-# fin67c-113332
-[ "$GITHUB_SHA" = "fa5412c7abac73df09c72c983a7b744cb90071e1" ] || { echo 'orden de otra tablet'; exit 0; }
+# fin68a-114029
+[ "$GITHUB_SHA" = "bb685d484ee4a4fbe261c3cc3b175335fedb2d62" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -172,7 +172,7 @@ LG='es'
 W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'))[LG]
 def asistente(ya=False):
     if not ya: sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
-    for q in('Allow','Permitir','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
+    for q in('Allow','Permitir','Continue without gate','Continuar sin puerta','Abrir NIDO','Open NIDO'): toca(q,calla=True)
     time.sleep(2)
     for _ in range(3):
         if toca(W['lang'],calla=True,espera=2.5): break
@@ -183,7 +183,8 @@ def asistente(ya=False):
         desliza(1500,600)
     desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5)
     while time.time()-t0<3300:
-        if W['done'] in [x['t'] for x in dump()]: break
+        T=[x['t'] for x in dump()]
+        if W['done'] in T or any(t in('Saltar','Skip') or t.startswith('Pregunta lo que') for t in T): break
         time.sleep(5)
     print('listo a los',round(time.time()-t0),'s'); toca(W['done'],espera=6)
     for k in range(3):
@@ -340,7 +341,7 @@ def tirones(q):
 
 def puerta():
     for _ in range(6):
-        if toca('Continuar sin puerta',calla=True,espera=2.5): break
+        if toca('Abrir NIDO',calla=True,espera=2.5) or toca('Continuar sin puerta',calla=True,espera=2.5): break
         if dentro(): break
         time.sleep(1)
 def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(6); puerta(); toca('Ahora no',calla=True); sin_consejo(); print('   dentro:',dentro()); return dentro()
@@ -364,6 +365,8 @@ def ve(q,espera=1.6,**k): r=toca(q,espera=espera,**k); print('  ',q,'→',r); re
 def ideas_fuera():
     if any('Prueba preguntar' in t for t in todo()): foto('ideas-al-abrir'); toca('No mostrar de nuevo',calla=True,espera=.6); toca('Cerrar',calla=True,espera=1.5)
 
+def arriba_guia(q):
+    d=dump(); N=[x for x in d if 'Guía «' in x['t'] or 'Guide “' in x['t']]; P=[x for x in d if x['t'].strip()==q or x['t'].startswith('¿')]; y=min([x['b'][1] for x in N],default=None); print('   ['+q+'] la guía empieza en y =',y,'|',(N[0]['t'][:90] if N else 'SIN GUÍA A LA VISTA'),'| bien' if y is not None and 60<y<600 else '| MAL'); foto('g-'+norm(q).replace(' ','-')[:22])
 
 def al_frente():
     """NIDO delante de verdad: sin el marcador ni un diálogo del sistema encima."""
@@ -376,31 +379,16 @@ def al_frente():
             return True
         else: sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4)
     print('   NIDO NO ESTÁ DELANTE:',app()); foto('no-delante'); return False
-def pt(n):
-    D=dump(); H=max([x['b'][3] for x in D] or [1700]); W=max([x['b'][2] for x in D] or [1000])
-    N=[x for x in D if x['t'].split(',')[0]==n and (x['b'][1]>H*.8 or x['b'][2]<W*.16)]
-    if N: pulsa(*centro(N[-1]['b']),e=2.2); return True
-    print('  sin pestaña',n); return False
-def fuera_de_sitio(p):
-    """Textos que se salen de la pantalla por la derecha o quedan sin alto."""
-    D=dump(); W=max([x['b'][2] for x in D] or [0]); M=[(x['t'][:40],x['b']) for x in D if x['t'].strip() and (x['b'][2]-x['b'][0]<6 or x['b'][3]-x['b'][1]<6) and x['b'][3]>x['b'][1]]
-    if M: print('   ['+p+'] sin sitio:',M[:5])
-def vueltas(p):
-    al_frente()
-    for n in('Chat','Emergencia','Biblioteca','NIDO','Ajustes'):
-        if not pt(n): al_frente(); pt(n)
-        if n=='NIDO': toca('Entiendo y acepto',calla=True,espera=3); al_frente()
-        foto(p+'-'+norm(n)); fuera_de_sitio(p+' '+n)
-    pt('Chat')
-al_frente(); nuevo(); capturas('capturas','Permitir capturas de pantalla') if False else None
-print('== dormido'); pt('Chat'); time.sleep(62); foto('c00-dormido'); eventos('NIDO dormido'); cuadros('dormido',s=10); print('   delante:',app())
-tam(824,1784,320,'teléfono de 412'); vueltas('c1'); toca('Más opciones',espera=1.5); foto('c1-mas'); toca('Cerrar',calla=True); toca('Vestir a tu mascota',calla=True,espera=2.5) or (pt('Ajustes'),toca('Vestir a tu mascota',parte=True,espera=2.5)); foto('c1-armario'); atras(1.5); al_frente(); pt('Chat'); toca('Historial de chats y atajos',espera=2); foto('c1-cajon'); atras(1.2)
-tam(720,1280,320,'teléfono bajito de 360'); vueltas('c2'); toca('Vestir a tu mascota',calla=True,espera=2.5); foto('c2-armario'); atras(1.5)
-tam(824,1784,320,'412 con la letra al 1,3'); sh('settings','put','system','font_scale','1.3'); time.sleep(4); vueltas('c3'); toca('Más opciones',espera=1.5); foto('c3-mas'); toca('Cerrar',calla=True); sh('settings','put','system','font_scale','1.0'); time.sleep(3)
-print('== oscuro'); sh('cmd','uimode','night','yes'); time.sleep(3); vueltas('c4'); toca('Vestir a tu mascota',calla=True,espera=2.5); foto('c4-armario'); atras(1.5); sh('cmd','uimode','night','no'); time.sleep(2)
-print('== acostado'); tam(1784,824,320,'412 acostado'); vueltas('c5'); toca('Vestir a tu mascota',calla=True,espera=2.5); foto('c5-armario'); atras(1.5)
-sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(3); al_frente(); print('   delante:',app()); memoria('al final')
+for q in('BLUETOOTH_CONNECT','BLUETOOTH_SCAN','BLUETOOTH_ADVERTISE','NEARBY_WIFI_DEVICES','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+q)
+asistente(); al_frente(); ideas_fuera(); capturas('capturas','Permitir capturas de pantalla')
+print('== guías desde Emergencia')
+for q in('Atragantamiento','RCP','Hemorragia','Quemaduras','Terremoto','Huracán'): pestana('emergencia'); toca(q,espera=9); arriba_guia(q)
+pestana('emergencia'); escribe('se quemo con aceite'); toca('Preguntar',espera=9); arriba_guia('se quemo con aceite')
+print('== desde el chat'); nuevo(); escribe('que hago si alguien se atraganta'); toca('Enviar mensaje',espera=9) or toca('Enviar como emergencia',espera=9); arriba_guia('que hago si alguien se atraganta'); (sh('input','keyevent','111') if teclado() else None); time.sleep(1.5); arriba_guia('con el teclado cerrado')
+print('== aviso de verdad'); nuevo(); di('recuerdame tomar agua en 1 minuto',tope=40,n=3); toca('Ahora no',calla=True); time.sleep(75); print('   avisos:',avisos())
+print('== NIDO'); pestana('nido'); toca('Entiendo y acepto',calla=True,espera=4); foto('n1'); print(todo(70)[:12]); ve('Contactos',espera=3); foto('n2'); print(todo(70)[:14]); ve('Enlace',espera=3); foto('n3'); ve('Paquetes',espera=3); foto('n4')
+memoria('al final')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin67c-113332')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin68a-114029')" 2>&1 | tail -3
