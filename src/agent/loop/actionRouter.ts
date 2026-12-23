@@ -1290,7 +1290,7 @@ const WEEKDAY_NUMBER_RE =
 // desnuda («el 15 ene») también es fecha con mes y manda sobre
 // el día de la semana, como la de «de». La frontera tras el mes
 // ya la exigía el patrón («15 marcos» no casa).
-const MONTH_DATE_RE = /\d{1,2}\s+(?:(?:de|of)\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|janeiro|fevereiro|março|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|ene|feb|mar|abr|mai|jun|jul|ago|sep|sept|set|oct|out|nov|dic|jan|fev|apr|aug|dec|dez)(?![\p{L}])|(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}/iu;
+const MONTH_DATE_RE = /\d{1,2}\s+(?:(?:de|of)\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|janeiro|fevereiro|março|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|ene|feb|mar|abr|mai|jun|jul|ago|sep|sept|set|oct|out|nov|dic|jan|fev|apr|aug|dec|dez)(?![\p{L}])|(?<![\p{L}])(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}/iu;
 const DAY_AFTER_TOMORROW_RE = /(?<![\p{L}])(?:pasado\s+ma[ñn]ana|the\s+day\s+after\s+tomorrow|depois\s+de\s+amanh[ãa])(?![\p{L}])/iu;
 /** «el 15» / «on the 15th» / «no dia 15», sin mes detrás ni forma de hora.
  *  0.1.99 (A-C1): un «/N» detrás ya no es «el día suelto»: es la fecha
@@ -1322,7 +1322,9 @@ export function stripDateWords(input: string): string {
   // Solo sale la que readNumericDate fija: la fracción de cocina y
   // la ambigua (que no creó nada) se quedan como texto del usuario.
   const noNumeric = input.replace(/(?<![\p{L}\d])(\d{1,2})\s?h\s?(\d{2})(?!\d)/giu, "$1:$2").replace(
-    /(?:(?<![\p{L}])(?:el|on|no|em)\s+)?(?<![\d/])\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?![\d/])/giu,
+    // IN-13: «no dia 24/12», «el día 24/12»: el «dia» sale con la fecha
+    // (quedaba «no dia jantar» de título).
+    /(?:(?<![\p{L}])(?:el|on|no|em|o)\s+)?(?:(?<![\p{L}])d[ií]a\s+)?(?<![\d/])\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?![\d/])/giu,
     (match) => {
       const r = readNumericDate(match);
       return r && !r.ambiguous && !r.impossible ? "" : match;
@@ -2053,15 +2055,20 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
     // con «de» queda como estaba.
     const MESES_DIA_RE =
       "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|janeiro|fevereiro|março|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|ene|feb|mar|abr|mai|jun|jul|ago|sep|sept|set|oct|out|nov|dic|jan|fev|apr|aug|dec|dez";
+    // IN-1 (auditoría 2026-12-23): la rama con «de» también exige la
+    // frontera tras el mes. Sin ella, «às 19 de jantar» era el 19 de
+    // enero («jan»), «a las 10 de abrir la tienda» el 10 de abril y
+    // «às 9 de juntar» el 9 de junio: el aviso de esta noche no sonaba
+    // y aparecía otro meses después.
     const mEs = new RegExp(
-      `(\\d{1,2})\\s+(?:de|of)\\s+(${MESES_DIA_RE})(?:\\s+de(?:l)?\\s+(\\d{4}))?|(\\d{1,2})\\s+(${MESES_DIA_RE})\\.?(?![\\p{L}])(?:\\s+de(?:l)?\\s+(\\d{4}))?`,
+      `(?<![\\d])(\\d{1,2})\\s+(?:de|of)\\s+(${MESES_DIA_RE})\\.?(?![\\p{L}])(?:\\s+de(?:l)?\\s+(\\d{4})(?!\\d))?|(?<![\\d])(\\d{1,2})\\s+(${MESES_DIA_RE})\\.?(?![\\p{L}])(?:\\s+de(?:l)?\\s+(\\d{4})(?!\\d))?`,
       "iu",
     ).exec(t);
     // 0.1.99 (T-28, H-Z4-3): la abreviatura EN con punto («Jan. 15»,
     // «Sept. 15», la forma corriente en EE. UU.) parsea igual que sin
     // punto; el punto quedaba entre el mes y el día y la vía de
     // recordatorio no veía la fecha (dueAt null, la sordera de M-08).
-    const mEn = /(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/i.exec(t);
+    const mEn = /(?<![\p{L}])(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?!\d)(?:,?\s+(\d{4})(?!\d))?/iu.exec(t);
     let month: number | undefined, day: number | undefined, year: number | undefined;
     let bareNamedDate = false;
     if (mEs) {
