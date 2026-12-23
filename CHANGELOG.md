@@ -50,7 +50,8 @@ missed it.
   dad is unconscious"). Not counting electric shock, which has a fixed
   answer, in 0.1.156 130 of 219 opened no guide, even with the guides
   downloaded, and 31 opened one that fit worse. In Spanish, a baby
-  turning blue got the fever guide. Now each opens its own.
+  turning blue got the fever guide. Now each opens its own, and one word
+  is enough: "choking", "stroke", "earthquake".
 - **In English, an emergency was saved as someone's name.** "My son is
   choking" was answered "Done, I'll remember Choking (son)", because since
   0.1.20 any word after "my son is" was taken for a name. In the three

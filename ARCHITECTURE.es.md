@@ -43,7 +43,7 @@ saber qué hace, lee `README.es.md`; para compilarla, `AGENTS.es.md`.
 
 - **Carcasa**: Expo (React Native 0.86, React 19) con TypeScript,
   compilada como app nativa a medida. No puede correr en Expo Go:
-  la app trae dieciséis módulos nativos propios (abajo) además de la
+  la app trae diecisiete módulos nativos propios (abajo) además de la
   inferencia nativa.
 - **Inferencia**: `llama.rn` (los bindings de llama.cpp para React
   Native) ejecuta modelos GGUF en el aparato, con los pesos
@@ -176,7 +176,7 @@ aprobación: nada de otro teléfono se ejecuta sin aprobación.
 
 ## Módulos nativos
 
-Dieciséis módulos locales bajo `modules/` cubren lo que React Native
+Diecisiete módulos locales bajo `modules/` cubren lo que React Native
 no alcanza: `bundled-assets` (copia a disco los paquetes que viajan
 en el APK), `download-wake-lock`, `exact-alarm`, `nido-cpr` (el
 metrónomo de la práctica de RCP y el medidor de ritmo por cámara),
@@ -185,7 +185,9 @@ se envía ni se guarda nada), `nido-keyvault`, `nido-kokoro` (la voz de
 lectura Kokoro, sintetizada en el teléfono), `nido-launch` (accesos directos, destino de
 compartir y el mosaico de ajustes rápidos), `nido-notify`,
 `nido-ocr`, `nido-p2p` (el transporte Bluetooth; la criptografía
-vive en `src/p2p/`), `nido-pdf-text`, `nido-secure-dialog`,
+vive en `src/p2p/`), `nido-pdf-text`, `nido-phone` (abre una app o
+una pantalla de Ajustes, pone una alarma y maneja la linterna, el volumen
+y la música cuando la persona lo pide), `nido-secure-dialog`,
 `nido-vectors`, `ram-monitor` (la memoria real del proceso que
 enseña el monitor del sistema) y `voice-input` (reconocimiento de
 voz sin conexión mediante el reconocedor propio del aparato).
@@ -195,12 +197,12 @@ voz sin conexión mediante el reconocedor propio del aparato).
 Cada pull request corre en CI el comprobador de tipos y la suite
 automática entera, además del escaneo de secretos y la paridad de
 movimiento de la práctica de RCP. La corrida que construyó la
-0.1.153 desde el commit publicado pasó la batería automática entera sin
-ningún fallo: vitest 13.289 pasadas, 0 fallidas, 1 fallo esperado y 4
-omitidas de 13.294, y jest 326 de 326 (orden: `npm test` + `npm run test:components`;
+0.1.157 desde el commit publicado pasó la batería automática entera sin
+ningún fallo: vitest 16.924 pasadas, 0 fallidas, 1 fallo esperado y 4
+omitidas de 16.929, y jest 464 de 464 (orden: `npm test` + `npm run test:components`;
 entorno: CI, ubuntu-24.04 20261129.29.1, Node 24.22.3; corrida: Android
-APK https://github.com/Nido007-cmyk/Nido/actions/runs/50676409537 sobre
-55424fe9). Las reglas de comportamiento que nunca deben cambiar en
+APK https://github.com/Nido007-cmyk/Nido/actions/runs/51342498560 sobre
+c9798ca3). Las reglas de comportamiento que nunca deben cambiar en
 silencio están escritas en la constitución
 (`docs/NIDO_CONSTITUTION.md`) y se comprueban por script;
 `conformance/` y `formal/` guardan el material de conformidad y el
@@ -227,7 +229,7 @@ src/
   services/               historial de chat, importación de documentos, citas, investigación
   voice/ cpr/ notify/     voz de entrada y salida, práctica de RCP, notificaciones
   maps/                   mapas sin red: lector de packs, cálculo de teselas, estado del GPS y la brújula
-modules/                  los dieciséis módulos nativos locales
+modules/                  los diecisiete módulos nativos locales
 knowledge-packs/          las fuentes de los paquetes y el libro de releases
 assets/corpus/            el corpus inicial integrado
 docs/                     documentos de diseño, seguridad y producto

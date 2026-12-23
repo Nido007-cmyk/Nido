@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { MAP_CATALOG, MODEL_CATALOG } from "./manifest";
-import { MAP_IMPORT_MAX_BYTES, catalogMapForHash, classifyMapInstall } from "./mapPackImport";
+import { catalogMapForHash, classifyMapInstall, mapImportMaxBytes } from "./mapPackImport";
 
 /**
  * La puerta «Agregar mapa» decide por la huella: estos casos atan
@@ -18,7 +18,7 @@ import { MAP_IMPORT_MAX_BYTES, catalogMapForHash, classifyMapInstall } from "./m
  */
 
 const TUCSON_SHA = "2530a72fd5073f820fca58ab2cd14e5e59ad44ccfe7bf58cdb2ad895b56138dd";
-const SAN_DIEGO_SHA = "6200864c4af4557b3de0b37c8a249fce8a6d4b8e5b297b6e3ca8af292b97f808";
+const SAN_DIEGO_SHA = "d08d1012360b4073d5df3aee9d9f84dcc020a1f65be685470383bec7f712055b";
 
 describe("catalogMapForHash: la huella decide contra el catálogo firmado real", () => {
   it("el pin de Tucson nombra su mapa", () => {
@@ -57,7 +57,7 @@ describe("catalogMapForHash: la huella decide contra el catálogo firmado real",
   it("el tope de la puerta cubre todos los mapas del catálogo: ninguno firmado queda fuera por tamaño", () => {
     const maps = MAP_CATALOG.filter((a) => a.kind === "map");
     expect(maps.length).toBeGreaterThan(0);
-    for (const m of maps) expect(MAP_IMPORT_MAX_BYTES).toBeGreaterThanOrEqual(m.sizeBytes);
+    for (const m of maps) expect(mapImportMaxBytes()).toBeGreaterThanOrEqual(m.sizeBytes);
   });
 });
 
