@@ -1,5 +1,5 @@
-# fin58-042304
-[ "$GITHUB_SHA" = "cf14845636bef0af9f3fb78a78e1b6e7da4f2560" ] || { echo 'orden de otra tablet'; exit 0; }
+# fin59-042804
+[ "$GITHUB_SHA" = "5706beac9d36a61b88b858cdee8a65def97305ce" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -273,15 +273,20 @@ def fin_borrado(q,tope=90):
         time.sleep(1)
     print('   ['+q+'] a los',round(time.time()-t0),'s:',T[:8]); foto(q); estado(q)
 asistente(); capturas('capturas','Permitir capturas de pantalla')
-for q in('me duele la espalda','mi hijo tiene tos','tengo acidez','estoy vomitando','me duelen el pecho y el brazo','mi papa esta inconsciente','me siento mal','que es la fotosintesis','nota: comprar leche','cuanto es 15% de 80'):
-    nuevo(); di(q,tope=90,n=4,ancho=260); toca('Ahora no',calla=True)
-nuevo(); di('me duele la cabeza',tope=60,n=3,ancho=200); foto('A-molestia'); desliza(1400,500); foto('B-molestia')
-ajustes('idioma'); toca('English',espera=3); pestana('chat')
-for q in('my back hurts','i have a cough','my son is choking'): nuevo(); di(q,tope=60,n=2,ancho=200); toca('Not now',calla=True)
-ajustes('language'); toca('Português',espera=3); pestana('chat')
-for q in('estou com dor de cabeca','minha filha esta com febre','meu pai esta inconsciente'): nuevo(); di(q,tope=60,n=2,ancho=200); toca('Agora não',calla=True)
-print('caídas:',caidas())
+nuevo(); di('recuerdame en 4 minutos sacar la basura',tope=60,n=2,ancho=160); t1=time.time()
+for q in('hola','me duele la espalda','mi papa esta inconsciente','que es la inflacion','cuanto es 15% de 80','que hora es en tokio'):
+    nuevo(); di(q,tope=60,n=3,ancho=200); toca('Ahora no',calla=True)
+for _ in range(80):
+    o=sh('dumpsys','notification','--noredact')
+    if 'sacar la basura' in o: print('SUENA a los',round(time.time()-t1),'s (240 s)'); break
+    time.sleep(3)
+else: print('NO SONÓ')
+for q in('tengo hambre','cuanto dura el pollo en el refrigerador'):
+    nuevo(); di(q,tope=170,n=9,ancho=500); toca('Ahora no',calla=True)
+foto('A-modelo')
+for n in('emergencia','biblioteca','nido','ajustes','chat'): pestana(n); foto('p-'+n); print(n+':',textos(desde=0,hasta=1760,ancho=60)[:10])
+print('caídas:',caidas(),'| versión',re.findall(r'versionName=(\S+)',sh('dumpsys','package','team.nido.app'))[:1])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin58-042304')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin59-042804')" 2>&1 | tail -3
