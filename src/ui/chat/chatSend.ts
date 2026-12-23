@@ -46,7 +46,7 @@ import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsG
 import { buildToolHandlers, searchPhoneContacts } from "../../agent/tools/handlers";
 import { matchSmallTalk, smallTalkSessionTitle } from "../../agent/loop/smallTalk";
 import { leaveInBox } from "./leaveInBox";
-import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
+import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText, withCountryNumber, withEmergencyCall } from "../../agent/loop/safetyAnswers";
 import { agentFallbackText, generationCutNote, toFallbackLang } from "../../agent/loop/fallbackText";
 import { confirmVerb, describePolicyConfirmation } from "../../agent/policy/confirmText";
 import { verifyGroundedAnswer, noSourcesAnswer, type GroundingStatus } from "../../rag/grounding";
@@ -388,9 +388,18 @@ export async function runChatSend(override: { text: string; draft: string; segme
     const packCrisisHit = packFactsHit !== null && packFactsHit.facts.some((f) => f.key.startsWith("crisis."));
     const firstAid =
       coHit?.kind === "self-harm" || crisisLineText !== null || packCrisisHit ? await crisisFirstAid(query, uiLang) : null;
-    if (coHit?.kind === "self-harm" && firstAid) coHit = { ...coHit, text: withFirstAid(coHit.text, firstAid) };
-    const factsHit = packFactsHit && packCrisisHit ? { ...packFactsHit, text: withFirstAid(packFactsHit.text, firstAid) } : packFactsHit;
-    const crisisText = crisisLineText === null ? null : withFirstAid(crisisLineText, firstAid);
+    // Enmienda del dueño (2026-12-23): «una sobredosis es urgencia médica».
+    // Si la puerta declara una emergencia viva (la toma masiva ya tomada,
+    // el ahorcado, los cortes que sangran) y el turno recibe un texto fijo
+    // de crisis, ese texto abre con la ayuda de urgencia: llamar ya y el
+    // número del país nombrado o del elegido en Emergencia
+    // (withEmergencyCall). El texto de crisis y la guía van debajo.
+    const urgentCrisis = turnIsEmergency && (coHit?.kind === "self-harm" || packCrisisHit || crisisLineText !== null);
+    const urgencyRegion = urgentCrisis ? await getChosenEmergencyRegion().catch(() => null) : null; // silencio-justificado: sin región legible la urgencia va con la frase de llamar sola
+    const urgent = (text: string): string => (urgentCrisis ? withEmergencyCall(text, uiLang, query, urgencyRegion) : text);
+    if (coHit?.kind === "self-harm") coHit = { ...coHit, text: urgent(firstAid ? withFirstAid(coHit.text, firstAid) : coHit.text) };
+    const factsHit = packFactsHit && packCrisisHit ? { ...packFactsHit, text: urgent(withFirstAid(packFactsHit.text, firstAid)) } : packFactsHit;
+    const crisisText = crisisLineText === null ? null : urgent(withFirstAid(crisisLineText, firstAid));
     // La guía que contesta (2026-12-21): «¿cómo hago un respaldo?» se
     // responde con la lección de la guía integrada, sin modelo. Va detrás
     // de todo lo que puede salvar una vida y nunca en una emergencia.

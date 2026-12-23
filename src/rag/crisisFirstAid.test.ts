@@ -120,7 +120,8 @@ describe("RN-11 · con una foto, el texto de crisis no se salta", () => {
     const src = readFileSync("src/ui/chat/chatSend.ts", "utf8");
     expect(src).toContain("crisisText: (packCrisisHit ? factsHit?.text : null) ?? crisisText,");
     expect(src).toContain("? await crisisFirstAid(query, uiLang)");
-    expect(src).toContain('if (coHit?.kind === "self-harm" && firstAid) coHit = { ...coHit, text: withFirstAid(coHit.text, firstAid) };');
+    // 2026-12-23: la urgencia (withEmergencyCall) envuelve el texto con su guía.
+    expect(src).toContain('if (coHit?.kind === "self-harm") coHit = { ...coHit, text: urgent(firstAid ? withFirstAid(coHit.text, firstAid) : coHit.text) };');
     const crisisLine = src.slice(src.indexOf("const crisisLineText ="), src.indexOf("crisisWithoutLine(query, uiLang)"));
     expect(crisisLine).not.toContain("turnIsEmergency");
   });

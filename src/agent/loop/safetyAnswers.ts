@@ -429,6 +429,24 @@ export function withCountryNumber(hit: SafetyHit, lang: SafetyLang, chosen: stri
   return number ? { ...hit, text: `${hit.text}\n\n${number.text}` } : hit;
 }
 
+/**
+ * Auditoría del móvil 2026-12-23 (decisión del dueño: «una sobredosis es
+ * urgencia médica»). Cuando la puerta declara una emergencia viva y el
+ * turno recibe un texto fijo de crisis (la toma masiva de pastillas, el
+ * ahorcado, los cortes que sangran), el texto abre también con la ayuda
+ * de urgencia: la frase de llamar ya y el número del país nombrado en el
+ * mensaje o, si no nombra ninguno, del elegido en Emergencia. Sin país
+ * servible va la frase sola, como en la cara de pánico: a quien está en
+ * peligro no se le pregunta el país. El texto de crisis y la guía siguen
+ * debajo, tal cual. Llamar va primero: es la primera frase útil cuando
+ * alguien está en peligro (la constitución, «Emergencies first»).
+ */
+export function withEmergencyCall(text: string, lang: SafetyLang, userText: string, chosen: string | null): string {
+  const e = findCountry(fold(userText)) ?? (chosen ? (EMERGENCY_NUMBERS.find((x) => x.code === chosen) ?? null) : null);
+  const head = e ? `${EMERGENCY_NOW_TEXT[lang]}\n\n${emergencyEntryText(lang, e)}` : EMERGENCY_NOW_TEXT[lang];
+  return `${head}\n\n${text}`;
+}
+
 function emergencyText(lang: SafetyLang, folded: string): SafetyHit {
   const e = findCountry(folded);
   if (e) {
