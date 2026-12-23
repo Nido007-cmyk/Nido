@@ -3033,6 +3033,21 @@ function allergySwellingDeclares(folded: string): boolean {
   return nearPair(hay, LIPS_THROAT, SWELL, 6) || nearPair(hay, FACE, SWELL, 6) || nearPair(hay, "(?:throat|garganta)", TIGHT, 4);
 }
 
+// ------------------------------------------------- el ahorcado
+/**
+ * Auditoría del móvil 2026-12-23 (RN-3): «encontré a mi hermano colgado»,
+ * "i found my dad hanging", «encontrei meu irmão enforcado» no declaraban
+ * situación: hay que llamar, bajarlo y empezar la RCP. La toma masiva de
+ * pastillas NO entra aquí: la batería B-4 de la 0.1.132 la sella en la cara
+ * de salud («se tomó un frasco de pastillas» → salud, no situación), y el
+ * chat ya le da el texto de crisis con la guía de intoxicaciones debajo.
+ */
+const HANGING_FOUND_RE =
+  / (?:encontre|encontramos|halle|found|encontrei|achei) (?:a )?(?:\S+ ){0,2}(?:colgad[oa]|ahorcad[oa]|hanging|hanged|enforcad[oa])(?! (?:out|around|up|with|del telefono|al telefono|en el sofa) )| (?<!(?:no|nao|not|never|nunca) )(?:se ahorco|se enforcou|hanged (?:himself|herself|themselves)) /;
+function crisisInjuryDeclares(folded: string): boolean {
+  return HANGING_FOUND_RE.test(` ${folded.trim()} `);
+}
+
 export function isEmergencySituation(text: string): boolean {
   if (!text) return false;
   // 0.1.130 (H-1): como en la cara de salud, el tramo del
@@ -3109,7 +3124,8 @@ export function isEmergencySituation(text: string): boolean {
     stemHitIsTelegraphic(folded, /[?¿]/.test(text)) ||
     // F-03: las familias vecinas de ingesta y anafilaxia.
     ingestionFamilyDeclares(folded, "situation") ||
-    allergySwellingDeclares(folded)
+    allergySwellingDeclares(folded) ||
+    crisisInjuryDeclares(folded)
   );
 }
 
