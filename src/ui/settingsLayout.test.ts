@@ -99,9 +99,11 @@ describe("Ajustes por grupos (0.1.55)", () => {
     expect(CHAT).toContain("Linking.openURL(c.tel)");
   });
 
-  it("tono e investigación están junto al cuadro de texto", () => {
-    expect(CHAT).toContain("chatScreen.toneChip");
-    expect(CHAT).toContain("chatScreen.researchChip");
+  it("tono e investigación están en el «+» del cuadro de texto, y lo encendido se ve", () => {
+    expect(CHAT).toContain("<ComposerMenu");
+    expect(CHAT).toContain("chatScreen.more.tone");
+    expect(CHAT).toContain("chatScreen.more.research");
+    expect(CHAT).toContain('testID="composer-research-on"');
     expect(CHAT).toContain("setDeepResearchMode(next)");
   });
 });

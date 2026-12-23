@@ -75,7 +75,7 @@ export const ChatHeader = React.memo(function ChatHeader({
 
         {/* Brand & Mascot (rol: brand — identidad, no mensaje) */}
         <View style={styles.brandContainer}>
-          <NidoMascot role="brand" size={34} />
+          <NidoMascot role="brand" size={42} />
           <View style={styles.titleColumn}>
             <View style={styles.titleRow}>
               <Text style={styles.titleText}>NIDO</Text>
@@ -192,9 +192,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
   brandContainer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     flex: 1,
-    marginLeft: 8,
   },
   titleColumn: {
     flex: 1,

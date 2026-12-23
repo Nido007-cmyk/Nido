@@ -538,6 +538,14 @@
     "sosA11y": "Open Emergency: numbers and quick guides"
   },
   "chatScreen": {
+    "more": {
+      "title": "More options",
+      "photo": "Add a photo",
+      "photoHint": "Ask about what it shows.",
+      "research": "Deep research",
+      "researchHint": "Looks through more sources and takes longer.",
+      "tone": "NIDO’s tone"
+    },
     "reuseMessageA11y": "Reuse this message",
     "roleAssistant": "NIDO",
     "a11yAnswerReady": "NIDO answered. Swipe to the last message to hear it.",
@@ -630,7 +638,13 @@
     "home": {
       "title": "How can I help today?",
       "guideLead": "First time?",
-      "guideBody": "The guide shows you everything NIDO can do."
+      "guideBody": "The guide shows you everything NIDO can do.",
+      "guideOpen": "Open the guide",
+      "greeting": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "night": "Good evening"
+      }
     },
     "listen": "Listen",
     "stopListening": "Stop",
@@ -2587,7 +2601,8 @@
       "check": "network wifi bluetooth connections internet",
       "help": "guide tutorial lessons how to use",
       "about": "version licenses credits update",
-      "danger": "delete everything erase data reset restart"
+      "danger": "delete everything erase data reset restart",
+      "mascot": "mascot character scarf hat dress customize glasses headphones"
     },
     "placeholder": "Search settings",
     "label": "Search settings",
@@ -3094,7 +3109,7 @@
         "foot": "There is no walking route by street to this place: the arrow guides you in a straight line.",
         "car": "There is no driving route to this place. Try walking."
       },
-      "summary": "{{minutes}} min · {{distance}}",
+      "summary": "{{time}} · {{distance}}",
       "then": "Then: {{text}}",
       "voice": "Spoken directions",
       "in": "In {{distance}}",
@@ -3187,5 +3202,164 @@
     "noSpace": "There isn't enough room: {{size}} must be free. Delete something from the phone and try again.",
     "retry": "Try again",
     "later": "Leave it for later"
+  },
+  "mascot": {
+    "title": "Your mascot",
+    "subtitle": "Tap it to make it hop. Changes save on their own.",
+    "open": "Dress up your mascot",
+    "openDesc": "Give it clothes, a hat, glasses or something to hold. You'll see it like that across the app.",
+    "partsLabel": "What to change",
+    "surprise": "Surprise me",
+    "reset": "Back to original",
+    "notSaved": "The change could not be saved.",
+    "parts": {
+      "sets": "Outfits",
+      "outfit": "Clothes",
+      "hat": "Hat",
+      "object": "In hand",
+      "face": "Face",
+      "sprout": "Sprout",
+      "extra": "Extra",
+      "light": "Light",
+      "eyes": "Eyes",
+      "wool": "Wool"
+    },
+    "options": {
+      "outfit": {
+        "knit": "Sweater",
+        "hoodie": "Hoodie",
+        "overalls": "Overalls",
+        "raincoat": "Raincoat",
+        "ranger": "Vest",
+        "puffer": "Puffer",
+        "rescue": "Rescue",
+        "pajamas": "Pajamas",
+        "apron": "Apron",
+        "scarf": "Scarf"
+      },
+      "hat": {
+        "felt": "Felt",
+        "beanie": "Beanie",
+        "mushroom": "Mushroom",
+        "acorn": "Acorn",
+        "cap": "Cap",
+        "straw": "Straw",
+        "ranger": "Ranger",
+        "rain": "Rain",
+        "helmet": "Helmet",
+        "chef": "Chef",
+        "nightcap": "Nightcap",
+        "santa": "Santa",
+        "headphones": "Headphones",
+        "none": "None"
+      },
+      "object": {
+        "none": "Nothing",
+        "lantern": "Lantern",
+        "mug": "Mug",
+        "map": "Map",
+        "book": "Book",
+        "notebook": "Notebook",
+        "magnifier": "Magnifier",
+        "compass": "Compass",
+        "firstaid": "First aid",
+        "plant": "Plant",
+        "spoon": "Spoon",
+        "gift": "Gift"
+      },
+      "face": {
+        "smile": "Smile",
+        "cheerful": "Cheerful",
+        "joyful": "Joyful",
+        "wink": "Wink",
+        "curious": "Curious",
+        "playful": "Playful",
+        "brave": "Brave",
+        "surprised": "Surprised",
+        "starry": "Starry-eyed",
+        "loving": "In love",
+        "sleepy": "Sleepy"
+      },
+      "sprout": {
+        "leaves": "Leaves",
+        "autumn": "Autumn",
+        "daisy": "Daisy",
+        "blossom": "Blossom",
+        "clover": "Clover",
+        "star": "Star"
+      },
+      "extra": {
+        "none": "Nothing",
+        "glasses": "Glasses",
+        "neckwarmer": "Neck warmer"
+      },
+      "light": {
+        "amber": "Amber",
+        "mint": "Mint",
+        "sky": "Sky",
+        "rose": "Rose",
+        "violet": "Violet"
+      },
+      "eyes": {
+        "amber": "Amber",
+        "green": "Green",
+        "blue": "Blue",
+        "hazel": "Hazel",
+        "violet": "Violet"
+      },
+      "wool": {
+        "cream": "Cream",
+        "cinnamon": "Cinnamon",
+        "rose": "Rose",
+        "gray": "Gray",
+        "cocoa": "Cocoa"
+      }
+    },
+    "dressMe": "Dress me up",
+    "color": "Color",
+    "sets": {
+      "home": "At home",
+      "explorer": "Explorer",
+      "winter": "Winter",
+      "garden": "Garden",
+      "rescue": "Rescue",
+      "reader": "Reader",
+      "music": "Music",
+      "detective": "Detective",
+      "notes": "Notes",
+      "kitchen": "Kitchen",
+      "rain": "Rain",
+      "night": "Bedtime",
+      "holidays": "Holidays"
+    },
+    "colors": {
+      "sage": "sage",
+      "mustard": "mustard",
+      "cherry": "cherry",
+      "sky": "sky",
+      "coral": "coral",
+      "blue": "blue",
+      "green": "green",
+      "lilac": "lilac",
+      "denim": "denim",
+      "clay": "clay",
+      "slate": "slate",
+      "yellow": "yellow",
+      "red": "red",
+      "khaki": "khaki",
+      "olive": "olive",
+      "forest": "forest",
+      "plum": "plum",
+      "sand": "sand",
+      "orange": "orange",
+      "night": "night",
+      "mint": "mint",
+      "linen": "linen",
+      "honey": "honey",
+      "cream": "cream",
+      "moss": "moss",
+      "cocoa": "cocoa",
+      "rust": "rust"
+    }
   }
 }

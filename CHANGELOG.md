@@ -6,6 +6,28 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### The app
+
+- **NIDO has a new look, and you can dress it.** It is now a small 3D
+  character: it breathes, blinks, looks around, waves, hops when you touch
+  it and falls asleep if nobody writes. In Settings, "Your mascot", or in
+  "Dress me" on the home screen, you choose its clothes, its hat, what it
+  carries, its face, its leaves, its light, its eyes and its wool. There
+  are 13 ready-made outfits, or you go piece by piece. All of it comes
+  inside the app, and if your phone removes animations, NIDO stays still.
+- **The home screen fits on one screen.** NIDO greets you, and four short
+  buttons show you where to start. The line about privacy was written
+  three times; now it is only where you write.
+- **Writing takes one line.** The three buttons that sat above the text
+  box now live in its "+": add a photo, deep research and the tone. What
+  you turn on stays visible. While the box is empty, the round button
+  starts a voice conversation; as soon as you write, it sends.
+
+### Maps
+
+- A long trip is told in hours: "6 hr 26 min" instead of "386 min", on the
+  map and in the chat.
+
 ## 0.1.157-alpha - 2026-12-23
 
 **If you use reminders, please update.** From 0.1.99 to 0.1.156 they did

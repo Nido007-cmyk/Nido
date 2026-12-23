@@ -94,6 +94,7 @@ import { ProcessingStatus } from "./ProcessingIndicator";
 import { Drawer, DrawerItem } from "./Drawer";
 import { useStable } from "./useStable";
 import { AboutScreen } from "./AboutScreen";
+import { MascotScreen } from "./MascotScreen";
 import { KnowledgeBaseScreen } from "./KnowledgeBaseScreen";
 import { MapScreen } from "./MapScreen";
 import type { Place } from "../maps/places";
@@ -127,7 +128,7 @@ import { getStyles } from "./ChatScreen.styles";
 import { resolveActiveModel, embeddingLoadFailureNote, llmLoadFailureNote } from "./chat/chatScreenModel";
 import type { Message } from "./chat/chatScreenModel";
 import { ChatMessageRow } from "./chat/ChatMessageRow";
-import { renderChatHome } from "./chat/ChatHome";
+import { ChatHome } from "./chat/ChatHome";
 import { ChatComposer } from "./chat/ChatComposer";
 import type { DictationPhase } from "./VoiceInputButton";
 import { useEmergencyAsk } from "./chat/useEmergencyAsk";
@@ -197,6 +198,7 @@ export function ChatScreen({
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showMascot, setShowMascot] = useState(false);
   const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
   /** El mapa abierto, y el punto que hay que enseñar si vino en un mensaje. */
   const [openMap, setOpenMap] = useState<{ at: Place | null } | null>(null);
@@ -395,6 +397,7 @@ export function ChatScreen({
   // Columna de lectura en pantallas grandes (ChatScreen.pure.ts).
   const { width: windowWidth } = useWindowDimensions();
   const gutter = readingGutter(windowWidth, spacing.md);
+  const [homeRoom, setHomeRoom] = useState(0);
   // Keep the newest text in view while the reply streams, unless the user
   // scrolled up to read something; scrolling back near the bottom resumes it.
   const followBottom = useRef(true);
@@ -1594,7 +1597,7 @@ export function ChatScreen({
   // escuchando y enviando por detrás. Ahora se cierra al salir del chat.
   const chatOnScreen =
     effectiveTab === "chat" &&
-    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout);
+    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot);
   const endHandsFreeSession = handsFree.end;
   useEffect(() => {
     if (!chatOnScreen) endHandsFreeSession("unmount");
@@ -1611,6 +1614,7 @@ export function ChatScreen({
     setShowMemoryManager(false);
     setShowExecutionTelemetry(false);
     setShowAbout(false);
+    setShowMascot(false);
     setDrawerOpen(false);
     if (tab === "library" && activeTab !== "library") setLibrarySection("packs");
     setActiveTab(tab);
@@ -1661,13 +1665,14 @@ export function ChatScreen({
       setDrawerOpen(false);
       return true;
     }
-    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout) {
+    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot) {
       setShowGuide(false);
       setShowExecutionTelemetry(false);
       setShowKnowledgeBase(false);
       setOpenMap(null);
       setShowMemoryManager(false);
       setShowAbout(false);
+      setShowMascot(false);
       return true;
     }
     if (showSettings || showNido || activeTab !== "chat") {
@@ -1748,6 +1753,10 @@ export function ChatScreen({
     );
   }
 
+  if (showMascot) {
+    return <MascotScreen onClose={() => setShowMascot(false)} />;
+  }
+
   if (showAbout) {
     return <AboutScreen onClose={() => setShowAbout(false)} />;
   }
@@ -1767,6 +1776,7 @@ export function ChatScreen({
         onOpenMemory={() => setShowMemoryManager(true)}
         onOpenTelemetry={() => setShowExecutionTelemetry(true)}
         onOpenAbout={() => setShowAbout(true)}
+        onOpenMascot={() => setShowMascot(true)}
       />
     );
   }
@@ -1827,7 +1837,7 @@ export function ChatScreen({
   // Contextos de las piezas de render partidas (ui/chat/*): los mismos
   // valores que antes leían en línea, en el mismo render.
   const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, handsFreeActive: handsFree.state !== "idle", copyMessage, copiedMessageId, showMapAt };
-  const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide };
+  const homeCtx = { styles, colors, t, updateInput, inputRef, setShowGuide, openMascot: () => setShowMascot(true), room: homeRoom };
   const composerCtx = { ...composerActions, styles, colors, gutter, pendingPhoto, t, dropPhoto, staged, ready, generating, recordChipDrop, setStaged, personalityId, deepResearchEnabled, dictating, dictationPhase, voiceInputEnabled, voiceAvailable, setDictating, inputValueRef, updateInput, inputRef, input, stopping, i18n, handsFreeState: handsFree.state };
 
   return (
@@ -1926,13 +1936,14 @@ export function ChatScreen({
           }}
           onScrollToIndexFailed={() => scrollToBottom()}
           // The list gets shorter when the keyboard opens; keep the end in view.
-          onLayout={() => {
+          onLayout={(e) => {
+            if (messages.length === 0) setHomeRoom(Math.floor(e.nativeEvent.layout.height));
             if (followBottom.current) scrollToBottom();
           }}
           onScroll={onListScroll}
           scrollEventThrottle={100}
           renderItem={({ item }) => <ChatMessageRow item={item} ctx={messageRowCtx} />}
-          ListEmptyComponent={messages.length === 0 ? renderChatHome(homeCtx) : null}
+          ListEmptyComponent={messages.length === 0 ? <ChatHome ctx={homeCtx} /> : null}
           // Auditoría 0.1.146 (C-01): la página anterior, a petición.
           ListHeaderComponent={
             hasEarlier ? (

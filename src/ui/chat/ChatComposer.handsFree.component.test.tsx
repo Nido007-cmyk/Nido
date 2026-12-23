@@ -63,7 +63,7 @@ function ctx(over: Record<string, unknown> = {}) {
 }
 
 describe("Modo conversación en la barra del chat", () => {
-  it("el chip Conversación abre el modo", async () => {
+  it("con la caja vacía, el botón redondo abre la conversación", async () => {
     const start = jest.fn();
     await render(<>{renderChatComposer(ctx({ startHandsFree: start }))}</>);
     expect(screen.queryByTestId("hands-free-banner")).toBeNull();
@@ -71,9 +71,25 @@ describe("Modo conversación en la barra del chat", () => {
     expect(start).toHaveBeenCalledTimes(1);
   });
 
-  it("sin dictado activado, no hay chip", async () => {
+  it("sin dictado activado, ese sitio es el de enviar", async () => {
     await render(<>{renderChatComposer(ctx({ voiceInputEnabled: false }))}</>);
     expect(screen.queryByTestId("hands-free-start")).toBeNull();
+    expect(screen.getByLabelText("chatScreen.sendMessage")).toBeTruthy();
+  });
+
+  it("con algo escrito o una foto puesta, se envía; no se abre la conversación", async () => {
+    for (const over of [{ input: "hola" }, { pendingPhoto: { uri: "file:///f.jpg", name: "f.jpg" } }]) {
+      const { unmount } = await render(<>{renderChatComposer(ctx(over))}</>);
+      expect(screen.queryByTestId("hands-free-start")).toBeNull();
+      expect(screen.getByLabelText("chatScreen.sendMessage")).toBeTruthy();
+      await unmount();
+    }
+  });
+
+  it("mientras contesta, ese sitio es el de parar", async () => {
+    await render(<>{renderChatComposer(ctx({ generating: true }))}</>);
+    expect(screen.queryByTestId("hands-free-start")).toBeNull();
+    expect(screen.getByLabelText("chatScreen.stopGeneration")).toBeTruthy();
   });
 
   it("V-9: sin entrada de voz disponible en el teléfono, no hay chip", async () => {
@@ -82,10 +98,9 @@ describe("Modo conversación en la barra del chat", () => {
   });
 
   it.each([
-    [{ generating: true }],
     [{ dictating: true }],
     [{ ready: false }],
-  ])("con %o el chip no abre nada", async (over) => {
+  ])("con %o no abre nada", async (over) => {
     const start = jest.fn();
     await render(<>{renderChatComposer(ctx({ startHandsFree: start, ...over }))}</>);
     fireEvent.press(screen.getByTestId("hands-free-start"));
