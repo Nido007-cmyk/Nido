@@ -1,5 +1,5 @@
-# logres-222453
-[ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
+# final41-224131
+[ "$GITHUB_SHA" = "210f73769078c39e4c4e917de0fa37662736f957" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,11 +166,89 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-o=subprocess.run(['adb','logcat','-d','-v','time'],capture_output=True,text=True,errors='replace').stdout.split('\n')
-o=[l for l in o if 'AccessibilityNodeInfo' not in l and 'uiautomator' not in l.lower()]
-P=[l for l in o if re.search(r'(?i)fdsan|EBADF|bad file|ExternalStorageProv|DocumentsProv|SecurityExc|FileNotFound|ENOENT|EACCES|ParcelFile|CloseGuard|resource failed|A resource|System\.err|documentsui|DocumentsContract|createDocument|openDocument|nido-backup',l)]
-print(len(o),len(P)); print('\n'.join(l[:260] for l in P[-60:]))
+# Primer día en la tablet nueva: cada paso del asistente con su foto (LG: es, en o pt)
+LG='es'
+W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'),en=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start'),pt=dict(lang='Português',go='Continuar',dl='Iniciar transferência',done='Começar a conversar',nxt='Próximo',start='Começar'))[LG]
+sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
+for q in('Allow','Permitir','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
+time.sleep(2); foto('a-inicio'); print('inicio',textos(hasta=1900)[:20])
+for _ in range(3):
+    if toca(W['lang'],calla=True,espera=2.5): break
+    desliza(1500,600)
+arriba(3); foto('b-paso1'); print('paso1',textos(hasta=1900)[:20]); desliza(1500,600); foto('c-paso1b')
+for _ in range(4):
+    if toca(W['go'],calla=True,espera=2.5): break
+    desliza(1500,600)
+foto('d-paso2'); print('paso2',textos(hasta=1900)); desliza(1500,600); foto('e-paso2b'); print('paso2b',textos(hasta=1900))
+B=[x['t'] for x in dump() if x['c'] and x['t']]; print('botones',B[-6:])
+t0=time.time(); 
+if not toca(W['dl'],calla=True,espera=5): print('sin botón de descarga',B)
+foto('f-paso3'); print('paso3',textos(hasta=1900))
+while time.time()-t0<900:
+    T=[x['t'] for x in dump()]
+    if W['done'] in T: break
+    time.sleep(5)
+print('listo a los',round(time.time()-t0),'s'); foto('g-paso4'); print('paso4',textos(hasta=1900)[:12]); toca(W['done'],espera=6)
+for k in range(3):
+    foto(f'h-consejo{k+1}'); print('consejo',textos(hasta=1900)[:12]); 
+    if not toca(W['nxt'],calla=True,espera=2): break
+toca(W['start'],calla=True,espera=2); foto('i-chat'); print('chat',textos(hasta=1900)[:16])
+
+def foco():
+    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
+def mete():
+    time.sleep(2.5); f=foco(); print('   foco:',f)
+    if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.8); sh('input','keyevent','66'); time.sleep(3.5)
+def dentro(): return any(x['t'] in('Chat','Ajustes','Settings') for x in dump())
+def abre():
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); mete()
+    for k in range(3):
+        if dentro(): return True
+        toca('Reintentar',espera=.5,calla=True); mete()
+    return dentro()
+def ajustes(q):
+    pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+def seg():
+    o=sh('dumpsys','window','windows'); v=[]
+    for b in o.split('Window #')[1:]:
+        if 'team.nido.app' in b.split('\n')[0]:
+            m=re.search(r'fl=([^\n]*)',b); v.append(('SECURE' if 'SECURE' in (m[1] if m else '') else 'libre'))
+    return v
+def capturas(palabra,titulo):
+    ajustes(palabra); N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith(titulo) and x['b'][2]-x['b'][0]>300]
+    if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
+    print('capturas:',seg())
+
+capturas('capturas','Permitir capturas de pantalla')
+nuevo(); di('nota: el codigo del garaje es verde',tope=40,n=2); di('recuerda que mi perro se llama Bruno',tope=40,n=2)
+sh('locksettings','set-pin','1234'); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); print('con PIN, dentro:',abre())
+ajustes('respaldo'); toca('Crear respaldo',espera=1); mete(); time.sleep(4); T=textos(desde=0,hasta=1900,ancho=500); print('tras crear:',T[:7]); foto('r1')
+C=[re.search(r'[0-9a-f]{64}',t) for t in T]; CLAVE=next((m[0] for m in C if m),''); print('clave de prueba:',len(CLAVE))
+toca('Entendido',espera=2); toca('Guardar en una carpeta',espera=4); print('carpeta:',textos(desde=0,hasta=1900,ancho=60)[-6:]); foto('r2')
+for q in('USE THIS FOLDER','Use this folder','USAR ESTA CARPETA','Usar esta carpeta'):
+    if toca(q,espera=2.5,calla=True): break
+for q in('ALLOW','Allow','PERMITIR','Permitir'):
+    if toca(q,espera=8,calla=True): break
+print('tras guardar:',textos(desde=0,hasta=1900,ancho=200)[:6]); foto('r3'); print(sh('ls','-la','/sdcard/Documents/'))
+import json,base64,hashlib,glob
+subprocess.run('rm -rf /tmp/doc; adb pull /sdcard/Documents /tmp/doc',shell=True,capture_output=True)
+for f in glob.glob('/tmp/doc/*nidobackup*'):
+    b=json.load(open(f)); M=b['manifest']; db=base64.b64decode(b['db']); k=base64.b64decode(b['knowledge']) if b.get('knowledge') else b''
+    H={n:hashlib.sha256(x).hexdigest() for n,x in(('db',db),('knowledge',k))}; print('  el fichero se lee entero:',os.path.getsize(f),'bytes; base',len(db),'documentos',len(k)); print('  huellas en la ficha:',{n:(h in json.dumps(M)) for n,h in H.items()},list(M)[:14])
+toca('Entendido',calla=True) or toca('OK',calla=True)
+if not dentro(): print('de vuelta:',abre())
+nuevo(); di('borra la nota del garaje',tope=40,n=3); print('si:',toca('Borrar nota',n=1,calla=True) or toca('Borrar nota',calla=True)); time.sleep(2); di('lee la nota del garaje',tope=40,n=3); di('olvida como se llama mi perro',tope=40,n=3); toca('Olvidar',calla=True); time.sleep(1)
+ajustes('respaldo'); toca('Restaurar con la clave del respaldo',espera=3); E=[x for x in dump() if x['cls']=='EditText' and x['t'].startswith('Clave del respaldo')]
+if E:
+    pulsa(*centro(E[0]['b']),e=1); sh('input','text',CLAVE); time.sleep(1); sh('input','keyevent','111'); time.sleep(1); toca('Elegir archivo',espera=4); foto('r4')
+    if not [x for x in dump() if x['t'].startswith('nido-backup')]:
+        toca('Show roots',espera=1.5,calla=True); toca('Documents',espera=2.5,calla=True) or toca('sdk_gphone64_x86_64',espera=2.5,calla=True); toca('Documents',espera=2.5,calla=True)
+    f=[x for x in dump() if x['t'].startswith('nido-backup')]; print('en el selector:',[x['t'] for x in f][:3])
+    if f: pulsa(*centro(f[0]['b']),e=8)
+    print('tras elegir:',textos(desde=0,hasta=1900,ancho=300)[:6]); foto('r5'); print('si:',toca('Restaurar',n=0,calla=True)); time.sleep(12); mete(); print('tras restaurar:',textos(desde=0,hasta=1900,ancho=300)[:5]); foto('r6'); toca('Entendido',calla=True) or toca('OK',calla=True)
+    subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); print('abre:',abre()); nuevo(); di('lee la nota del garaje',tope=40,n=3); di('como se llama mi perro',tope=60,n=3); foto('r7')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('logres-222453')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('final41-224131')" 2>&1 | tail -3
