@@ -166,8 +166,7 @@
       "telemetry": "Measurements",
       "displayTheme": "Appearance",
       "language": "Language",
-      "voice": "Voice",
-      "recovery": "Backups & recovery"
+      "voice": "Voice"
     },
     "installedModels": "Installed models",
     "benchTitle": "Measure speed on this phone",
@@ -2146,7 +2145,7 @@
               "how do plants make their food?",
               "what is inflation?"
             ],
-            "tip": "Just ask normally; if nothing comes up, try the keyword. For 50,000 articles download “Wikipedia Vital” in $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase)."
+            "tip": "Just ask normally; if nothing comes up, try the keyword. For 50,000 articles download “$t(catalogNames.wiki-vital5)” in $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase)."
           },
           {
             "id": "research",
@@ -2254,7 +2253,7 @@
             "title": "NIDO to NIDO",
             "what": "Encrypted messages straight to another NIDO over Bluetooth or local Wi-Fi, without internet or servers.",
             "steps": [
-              "Open the menu → NIDO on both phones.",
+              "Open the NIDO tab on both phones.",
               "In the $t(nido.tabContacts) tab, show your QR code and paste the other one as text.",
               "Check the verification fingerprint together.",
               "In the $t(nido.tabLink) tab tap $t(nido.connectButton) on either phone and write in $t(nido.tabChats).",
@@ -2310,7 +2309,7 @@
             "title": "Ask about a photo",
             "what": "Pick a photo and ask what is in it, without internet.",
             "steps": [
-              "First download a photo model: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.photoTitle). On small phones, LFM2-VL-450M and its vision part; with Gemma 4 E4B, its vision part.",
+              "First download a photo model: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models) → $t(modelSetupScreen.photoTitle). On small phones, LFM2-VL-450M and its vision part; with Gemma 4 E4B, its vision part.",
               "In the chat, tap “+” next to the text box and pick a photo.",
               "Type your question (for example “what does this sign say?”) or send with no text to get a description.",
               "The photo is deleted from the phone as soon as the answer arrives; only your question stays in the conversation."
@@ -2346,9 +2345,9 @@
             "title": "Backup",
             "what": "Keep an encrypted copy of your data so you don't lose it if you change phones.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.recovery) → Backup → $t(backup.createButton).",
+              "$t(chatScreen.drawerItems.settings) → Backup → $t(backup.screenTitle) → $t(backup.createButton).",
               "Copy and keep the key it shows you: without it the backup can't be opened.",
-              "Share the file to a safe place."
+              "Take the file out of NIDO with “$t(backup.saveToDownloads)” or “$t(backup.shareButton)”. If it stays inside, it goes away with the app."
             ]
           },
           {
@@ -2356,7 +2355,7 @@
             "title": "Erase everything",
             "what": "Delete all your data from the device and start over.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.recovery) → $t(modelSetupScreen.recovery.dangerBadge)."
+              "$t(chatScreen.drawerItems.settings) → $t(settingsGroups.danger) → $t(modelSetupScreen.recovery.dangerButton)."
             ],
             "tip": "This can't be undone. If you want to keep something, make a backup first."
           },
@@ -2438,7 +2437,7 @@
             "title": "If something fails",
             "what": "If NIDO closes on its own, next time you can see why and copy it to report it.",
             "steps": [
-              "$t(chatScreen.drawerItems.about) → $t(crashReport.title).",
+              "$t(chatScreen.drawerItems.settings) → $t(settingsMore.crashSection).",
               "Report the problem on GitHub, in the NIDO repository's Issues."
             ]
           }
