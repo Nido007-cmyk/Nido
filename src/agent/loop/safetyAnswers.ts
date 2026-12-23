@@ -701,7 +701,8 @@ const SELF_HARM_PATTERNS = [
       "(?:\\bi |\\bi'm |\\bi m |\\bim )(?:[a-z]+ ){0,4}commit(?:ting)? suicide",
       "^(?:to |gonna |wanna )?commit suicide",
       "(?:thinking|thought|thoughts|think) (?:about|of) (?:suicide|committing suicide)",
-      "(?:hurt|hurting|harm|harming) myself",
+      // «I hurt myself playing soccer» es un golpe, no una crisis.
+      "(?:hurt|hurting|harm|harming) myself(?! (?:while |when )?(?:playing|lifting|falling|running|working|cooking|jumping|skating|riding|climbing|exercising|training|moving|cleaning|skiing|biking|hiking|dancing)\\b)",
       // 0.1.99 T-01 (M-07): the «cutting» family, twin of «hurt
       // myself». Bare «cut myself» stays out: it is also the
       // accidental cut («I cut myself shaving»), which belongs to

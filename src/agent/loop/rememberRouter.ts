@@ -21,6 +21,7 @@
  * Puro, sin dependencias, 100% testeable.
  */
 
+import { isNeverAName, isPassing, looksLikeName } from "./firstNames";
 import { classifyPeelingCourtesy } from "./courtesy";
 import { INTERROGATIVE_START_RE, isOrderLead, stripDateWords } from "./actionRouter";
 
@@ -423,7 +424,7 @@ function validName(raw: string): string | null {
   if (words.length > 1) {
     if (STARTS_UPPER.test(words[1])) {
       while (keep < words.length && keep < 3 && STARTS_UPPER.test(words[keep])) keep++;
-    } else if (!NAME_STOP_SECOND.test(words[1])) {
+    } else if (!NAME_STOP_SECOND.test(words[1]) && !isNeverAName(words[1])) {
       keep = 2;
     }
   }
@@ -577,6 +578,8 @@ export function extractPeople(userText: string): PersonExtraction[] {
     notes?: boolean;
     /** El nombre debe venir capitalizado en el original (inversa EN). */
     upperFirst?: boolean;
+    /** Hueco donde también cabe lo que le pasa a esa persona: hay que probar que es un nombre. */
+    open?: "is" | "after";
   }> = [
     // «guarda a Ana como mi hermana» (2026-12-22): es la frase que enseña la
     // guía integrada, y caía al modelo, que contestaba con otra cosa.
@@ -615,6 +618,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
       nameGroup: 3,
       rel: (m) => canonRel(m[2]),
       notes: true,
+      open: "after",
     },
     // "my mom's name is Mary", "my brother is called John"
     // B12 (barrido «revisa todo», clase 1): la lista gana los parentescos
@@ -630,6 +634,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
       ),
       nameGroup: 2,
       rel: (m) => m[1].toLowerCase(),
+      open: "is",
     },
     // ROMPER F4-5 (2026-12-21): la familia sin verbo era solo-española:
     // «remember my brother John» y «lembra que meu irmão João» no
@@ -650,6 +655,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
       nameGroup: 3,
       rel: (m) => m[2].toLowerCase(),
       notes: true,
+      open: "after",
     },
     {
       re: new RegExp(
@@ -659,12 +665,14 @@ export function extractPeople(userText: string): PersonExtraction[] {
       nameGroup: 3,
       rel: (m) => canonRelPt(m[2], m[1]),
       notes: true,
+      open: "after",
     },
     // F-PC43: "my best friend is called Sam"
     {
       re: new RegExp(`${lead}my best friend is (?:called )?(${NAME_SRC})`, "gi"),
       nameGroup: 1,
       rel: () => "best friend",
+      open: "is",
     },
     // "se llama [Nombre], es mi [relación]"
     {
@@ -695,6 +703,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
       nameGroup: 1,
       rel: (m) => m[2].toLowerCase(),
       upperFirst: true,
+      open: "after",
     },
     // PT: "minha mãe se chama Maria", "meu irmão chama-se João"
     // F-PC58 (serie de curas): el artículo delante del posesivo entra,
@@ -725,10 +734,14 @@ export function extractPeople(userText: string): PersonExtraction[] {
     while ((m = s.re.exec(trimmed)) !== null) {
       const raw = m[s.nameGroup];
       const name = raw ? validName(raw) : null;
+      // «is called» y «'s name is» ya dicen que viene un nombre.
+      const said = /\bis called\b|'s name is\b/i.test(m[0]);
+      const from = m.index + m[0].lastIndexOf(raw ?? "") + (raw ?? "").trim().split(/\s+/)[0].length;
       if (
         raw &&
         name &&
-        !(s.upperFirst && !STARTS_UPPER.test(raw.charAt(0)))
+        !(s.upperFirst && !STARTS_UPPER.test(raw.charAt(0))) &&
+        (!s.open || said || looksLikeName(raw, { text: trimmed, after: trimmed.slice(from), afterIs: s.open === "is" }))
       ) {
         push(m.index, raw, s.rel(m), s.notes ? trimmed : undefined);
         // La captura de nombre puede comerse el puente hacia la
@@ -1031,6 +1044,7 @@ function extractImplicitFactCore(userText: string): RememberExtraction | null {
     /^(?:(?:o|a)\s+)?(meu|minha)\s+(carro|telefone|celular|banco|correio|endereço|endereco|time|cachorro|gato|cidade|trabalho)\s+(?:é|e|se chama)\s+(.+)$/i.exec(t);
   if (noun) {
     if (SENSITIVE_NOUN.test(noun[2])) return null;
+    if (/^my$/i.test(noun[1]) && isPassing(noun[3])) return null;
     // El valor debe ser un dato (nombre/marca/lugar), no una descripción:
     // «mi perro es un pastor alemán» sí; «mi perro es muy bonito y
     // juega mucho en el parque» es charla, no un hecho durable.
