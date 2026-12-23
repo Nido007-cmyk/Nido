@@ -1,5 +1,5 @@
-# capRen72-g-124055
-[ "$GITHUB_SHA" = "5c02ca2b8abc15dec36fa5ff067e23bccb180c57" ] || { echo 'orden de otra tablet'; exit 0; }
+# capRes-g-124321
+[ "$GITHUB_SHA" = "26ad24d6afd7cd8a7ec4c10974dfc5d2c8a626a4" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='capRen72-124055'; ARGS='en'.split()
+ORDEN='capRes-124321'; ARGS='es'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -257,4 +257,4 @@ demo('command','exit'); sh('wm','size','reset'); sh('wm','density','reset'); tim
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('capRen72-g-124055')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('capRes-g-124321')" 2>&1 | tail -3
