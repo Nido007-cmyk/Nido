@@ -959,7 +959,7 @@ function AppContent() {
         <View style={styles.container} importantForAccessibility={under}>
           <ChatScreen
             onRelaunchWizard={() => void afterWipe()}
-            onOpenLibrary={(target) => setLibraryOpen(target ?? "all")}
+            onOpenLibrary={(target) => setLibraryOpen(target?.packId ? target : "all")}
           />
         </View>
       )}

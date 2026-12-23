@@ -6,39 +6,20 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
-### Emergency
-
-- **Calling comes first.** The whole top of the screen used to be red, and
-  the call button was a white card inside it. Now the only solid red is the
-  button that calls. Right below: what is happening, with the six guides at
-  one tap, and one line to describe it. On most phones all of that fits
-  without scrolling.
-- "Go to the Library", when your country's numbers are missing, now goes to
-  the downloads. It opened the guide reader, where nothing is downloaded.
-
-### Library
-
-- **It starts with the guides.** The tab opened on a card about the search
-  model and a list of downloads, and reading a guide was a line at the
-  bottom. Now you search a guide by its name or its topic, or go in by
-  collection: first aid, children, no power or water, travel and more.
-- **Downloads have their own tab**, with what is missing first and what is
-  already on the phone below.
-
 ## 0.1.158-alpha - 2026-12-23
 
 **NIDO has a new look, and it is yours to dress.** This version is about
 how NIDO looks and feels: a new character, a home screen that fits, a
-simpler place to write, and a map that crosses the border. We went through
-it on an emulated Android tablet and at phone size. If something looks
-wrong on your phone, tell us and we will fix it:
-<https://github.com/Nido007-cmyk/Nido/issues>.
+simpler place to write, clearer Emergency and Library screens, and a map
+that crosses the border. We went through it on an emulated Android tablet
+and at phone size. If something looks wrong on your phone, tell us and we
+will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
 
 ### Your mascot
 
 - **NIDO is now a small 3D character.** It breathes, blinks, looks around,
   waves, hops when you touch it, and falls asleep if nobody writes. If
-  your phone removes animations, it stays still.
+  your phone removes animations, or a screen reader is on, it stays still.
 - **You choose what it wears.** In "Dress me", on the home screen, or in
   Settings, "Your mascot". There are 13 ready-made outfits, or you go
   piece by piece: 30 garments, 18 hats, 11 things to carry, 11 faces, 6
@@ -60,6 +41,25 @@ wrong on your phone, tell us and we will fix it:
   "NIDO locked" and "Continue without gate", when nothing was locked. It
   now says the phone has no PIN, pattern or fingerprint, that your data
   stays encrypted, and the button opens NIDO. You only see it once.
+
+### Emergency
+
+- **Calling comes first.** The whole top of the screen used to be red, and
+  the call button was a white card inside it. Now the only solid red is the
+  button that calls. Right below: what is happening, with the six guides at
+  one tap, and one line to describe it. On most phones all of that fits
+  without scrolling.
+- "Go to the Library", when your country's numbers are missing, now goes to
+  the downloads. It opened the guide reader, where nothing is downloaded.
+
+### Library
+
+- **It starts with the guides.** The tab opened on a card about the search
+  model and a list of downloads, and reading a guide was a line at the
+  bottom. Now you search a guide by its name or its topic, or go in by
+  collection: first aid, children, no power or water, travel and more.
+- **Downloads have their own tab**, with what is missing first and what is
+  already on the phone below.
 
 ### Maps
 

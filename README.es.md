@@ -213,8 +213,10 @@ ayudar a que siga.
   NIDO es ahora un personaje en 3D que respira, mira a su alrededor,
   saluda y se queda dormido, y tú eliges su ropa, su sombrero, su cara,
   sus colores y lo que lleva en la mano. El inicio cabe en una pantalla, y
-  para escribir basta una línea, con todo lo demás en su «+». El mapa de
-  San Diego llega ahora hasta Tijuana y Tecate, en un solo mapa.
+  para escribir basta una línea, con todo lo demás en su «+». Emergencia
+  empieza por llamar y por lo que está pasando; la Biblioteca, por las
+  guías, por tema y con buscador. El mapa de San Diego llega ahora hasta
+  Tijuana y Tecate, en un solo mapa.
 - **Recordatorios que suenan, y un primer día sin tropiezos** (0.1.157):
   los recordatorios no sonaban a su hora desde la 0.1.99; ahora sí, con
   NIDO cerrado y después de reiniciar el teléfono. Las guías de primeros

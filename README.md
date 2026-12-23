@@ -190,8 +190,10 @@ going.
   a small 3D character that breathes, looks around, waves and falls
   asleep, and you choose its clothes, its hat, its face, its colors and
   what it carries. The home screen fits on one screen, and writing takes
-  a single line, with everything else in its "+". The San Diego map now
-  reaches Tijuana and Tecate, in one map.
+  a single line, with everything else in its "+". Emergency starts with
+  the call button and what is happening; the Library starts with the
+  guides, by topic and with a search box. The San Diego map now reaches
+  Tijuana and Tecate, in one map.
 - **Reminders that ring, and a first day that works** (0.1.157):
   reminders did not ring at their time from 0.1.99 on; now they do,
   with NIDO closed and after restarting the phone. The first-aid guides
