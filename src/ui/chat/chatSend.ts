@@ -36,7 +36,8 @@ import { tokensPerSecond } from "../../eval/evalHarness.pure";
 import { showSecureAlert } from "nido-secure-dialog";
 import { errorReason } from "../userFacingError";
 import { classifyIntent } from "../../agent/loop/intent";
-import { asksSomething, isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
+import { asksSomething, isCareQuestion, isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
+import { allergyWarning, careContextBlock, careContextFacts } from "../../agent/loop/careMemory";
 import { beginUserTurn, choiceTurnKind, resetConversationState } from "../../agent/loop/toolRouter";
 import { answersOpenQuestion, directTurn } from "../../agent/instant/turn";
 import { planSend } from "../../agent/input/sendPlan";
@@ -698,7 +699,25 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // dato pedido. Los turnos que el clasificador ruta «recordar»
     // conservan el testigo de H-06 sin tocar.
     let probeWitness = true;
-    if (
+    // IN-12 (auditoría 2026-12-23): una pregunta de cuidado (gravedad,
+    // dosis, cuándo ir, «¿puedo tomar…?») o una urgencia NO se contesta
+    // con lo guardado («¿es grave la fiebre de mi hija?» → «Tu hija tiene
+    // fiebre desde ayer.»): sigue el flujo normal, con sus guías y su
+    // puerta de salud, y lo guardado entra como contexto del prompt. Si
+    // hay una alergia guardada que la enciclopedia relaciona con lo que
+    // se pregunta, la respuesta lo advierte (careMemory.ts).
+    let careContext = "";
+    let careWarning: Promise<string | null> = Promise.resolve(null);
+    const careTurn = agentIntent === "conversar" && !inertRouting && asksSomething(query) && (turnIsEmergency || isCareQuestion(query));
+    if (careTurn) {
+      const snap = await loadMemorySnapshot().catch(() => null);
+      careContext = careContextBlock(careContextFacts(query, snap), uiLang);
+      careWarning = snap
+        ? import("../../rag/essentialsLookup")
+            .then(({ essentialByName }) => allergyWarning(query, snap, uiLang, essentialByName))
+            .catch(() => null)
+        : careWarning;
+    } else if (
       agentIntent === "conversar" &&
       !inertRouting &&
       !deepResearchModeRef.current &&
@@ -1027,7 +1046,9 @@ export async function runChatSend(override: { text: string; draft: string; segme
         getCustomSystemPrompt(),
       ]);
       const personality = getPersonality(activePersonalityId);
-      const systemPrompt = activePersonalityId === "custom" ? customPrompt : personality.systemPrompt;
+      const baseSystemPrompt = activePersonalityId === "custom" ? customPrompt : personality.systemPrompt;
+      // IN-12: lo guardado que importa a una pregunta de cuidado, como datos.
+      const systemPrompt = careContext ? `${baseSystemPrompt}\n\n${careContext}` : baseSystemPrompt;
       const styleReminder = activePersonalityId === "custom" ? undefined : personality.styleReminder;
 
       const priorMessages = historyForModel(messagesRef.current);
@@ -1785,11 +1806,19 @@ export async function runChatSend(override: { text: string; draft: string; segme
             ].slice(0, 2)
           : [];
 
+      // IN-12: la advertencia de alergia va al final, como texto de la
+      // casa, tras el juez, la tarjeta y la caja de cifras (no se juzga
+      // contra las fuentes ni cambia la procedencia de lo de arriba).
+      const careNote = await careWarning;
+      const careNoted = !!careNote && !wasStopped && assistantText.trim().length > 0;
+      if (careNoted) assistantText = `${assistantText}\n\n${careNote}`;
+
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId
             ? {
                 ...m,
+                ...(careNoted ? { text: assistantText } : {}),
                 citations: cardChunks,
                 stopped: wasStopped,
                 noSourcesFound,

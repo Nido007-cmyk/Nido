@@ -48,6 +48,26 @@ describe("I-09 · si el guardado del turno falla, el borrador vuelve a la caja",
   });
 });
 
+describe("IN-12 · una pregunta de cuidado no se contesta con lo guardado", () => {
+  it("la urgencia o la pregunta de cuidado no pasan por la sonda: van al chat con lo guardado como contexto", () => {
+    const care = body.indexOf("const careTurn = ");
+    const probe = body.indexOf("isGenericMemoryQuestionShape(query) && memoryGateHit(query, snap)");
+    expect(care).toBeGreaterThan(-1);
+    expect(care).toBeLessThan(probe);
+    expect(body.slice(care, care + 220)).toContain("(turnIsEmergency || isCareQuestion(query))");
+    // La sonda que promueve a «recordar» va en la otra rama (else if).
+    expect(body.slice(care, probe)).toContain("} else if (");
+    expect(body).toContain("careContextBlock(careContextFacts(query, snap), uiLang)");
+    expect(body).toContain("const systemPrompt = careContext ? `${baseSystemPrompt}\\n\\n${careContext}` : baseSystemPrompt;");
+  });
+
+  it("la advertencia de alergia se añade al final, tras el juez y la tarjeta, y se guarda con el mensaje", () => {
+    const note = body.indexOf("const careNote = await careWarning;");
+    expect(note).toBeGreaterThan(body.indexOf("const evidenceFirst ="));
+    expect(note).toBeLessThan(body.indexOf("await finishAssistantMessage(sessionId, assistantId, assistantText, provenance);"));
+  });
+});
+
 describe("I-14 · el envío usa la misma decisión de vacío que el botón", () => {
   it("el texto del turno pasa por isBlankMessageText antes de fijarse", () => {
     expect(body).toContain("isBlankMessageText(trimmedInput) ? \"\" : trimmedInput");
