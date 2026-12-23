@@ -1,4 +1,4 @@
-# fin57-034818
+# fin57b-041349
 [ "$GITHUB_SHA" = "f6e11a1720714d7572d4f1e050557d0d74527c0c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -182,7 +182,7 @@ def asistente(ya=False):
         if toca(W['go'],calla=True,espera=2.5): break
         desliza(1500,600)
     desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5)
-    while time.time()-t0<900:
+    while time.time()-t0<3300:
         if W['done'] in [x['t'] for x in dump()]: break
         time.sleep(5)
     print('listo a los',round(time.time()-t0),'s'); toca(W['done'],espera=6)
@@ -279,7 +279,7 @@ def alarmas():
     o=sh('dumpsys','alarm'); v=[l.strip()[:150] for l in o.split('\n') if 'team.nido.app' in l and ('RTC' in l or 'tag=' in l or 'Alarm{' in l)]; return len(v),v[:4]
 def avisos(): 
     o=sh('dumpsys','notification','--noredact'); return re.findall(r'android\.(?:title|text)=\S+ \(([^)]*)\)',o)[:10]
-print('versión instalada:',version()); asistente(); permisos(); capturas('capturas','Permitir capturas de pantalla'); print('dentro:',textos(desde=0,hasta=1900,ancho=60)[:8])
+print(subprocess.run('adb uninstall team.nido.app; adb install apk-vieja/app-release.apk',shell=True,capture_output=True,text=True).stdout[-120:]); print('versión instalada:',version()); asistente(); permisos(); capturas('capturas','Permitir capturas de pantalla'); print('dentro:',textos(desde=0,hasta=1900,ancho=60)[:8])
 nuevo(); di('nota: el codigo del garaje es verde',tope=60,n=2); di('recuerda que mi perro se llama Bruno',tope=60,n=2); permisos()
 nuevo(); di('recuerdame manana a las 9 regar las plantas',tope=60,n=2); permisos(); t1=time.time(); di('recuerdame en 7 minutos apagar el horno',tope=60,n=2); permisos()
 nuevo(); di('que es la fotosintesis',tope=90,n=2,ancho=120); foto('A-antes')
@@ -303,4 +303,4 @@ print('caídas:',caidas(),'| salidas:',re.findall(r'reason=(\d+ \([^)]*\)*)',sh(
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin57-034818')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 5000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin57b-041349')" 2>&1 | tail -3
