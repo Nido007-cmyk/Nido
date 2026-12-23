@@ -33,7 +33,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - { nombre: vieja, version: v0.1.156-alpha }
+          - { nombre: vieja, version: v0.1.157-alpha }
           - { nombre: nueva, version: pruebas/todo-junto }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -124,3 +124,4 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           python3 pruebas/emulador/puente.py
+# 06:43 actualizar el mapa de San Diego al de San Diego–Tijuana
