@@ -28,10 +28,8 @@
  *    "mándale un mensaje a Ana" es ambiguo entre SMS y mensaje NIDO y sigue
  *    su camino actual.
  *
- * Puro, 100% testeable (solo el corte de texto de utils/textCut).
+ * Puro, sin dependencias, 100% testeable.
  */
-
-import { cutText } from "../../utils/textCut";
 
 export type RouterLang = "es" | "en" | "pt";
 
@@ -469,9 +467,6 @@ function searchFailureText(
   return contactMessage("failed", lang, { reason: res.message });
 }
 
-/** El tope del parámetro contact_name de place_call y send_sms (manifest.ts). */
-const MAX_CONTACT_NAME_ARG = 120;
-
 const normName = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
 const wordsOf = (s: string) => normName(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
@@ -647,10 +642,10 @@ export async function runContactAction(
       contactName = chosen.name;
     }
 
-    // IN-11: el diálogo y la respuesta dicen a QUIÉN, no solo el número.
-    const named = contactName ? { contact_name: cutText(contactName, MAX_CONTACT_NAME_ARG) } : {};
+    // IN-11: la respuesta dice a QUIÉN, no solo el número; el diálogo de
+    // confirmación lo saca de la misma búsqueda (handlers.contactNameForPhone).
     const args: Record<string, unknown> =
-      action.kind === "call" ? { phone, ...named } : { phone, message: action.message as string, ...named };
+      action.kind === "call" ? { phone } : { phone, message: action.message as string };
     const out = await deps.dispatch(tool, args);
     toolUses.push({ name: tool, result: out.text });
     // Los handlers de llamada/SMS devuelven texto también al fallar

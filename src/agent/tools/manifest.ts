@@ -196,8 +196,6 @@ export const LOCAL_TOOLS: ToolDefinition[] = [
     description: "Abre el marcador del teléfono con el número listo (el usuario confirma la llamada).",
     parameters: {
       phone: { type: "string", description: "Número de teléfono", required: true },
-      // IN-11: la confirmación enseña a quién se llama, no solo el número.
-      contact_name: { type: "string", description: "Nombre del contacto, si salió de la agenda", maxLength: 120 },
     },
   },
   {
@@ -206,7 +204,6 @@ export const LOCAL_TOOLS: ToolDefinition[] = [
     parameters: {
       phone: { type: "string", description: "Número de teléfono", required: true },
       message: { type: "string", description: "Texto del mensaje", required: true },
-      contact_name: { type: "string", description: "Nombre del contacto, si salió de la agenda", maxLength: 120 },
     },
   },
   {

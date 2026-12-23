@@ -651,7 +651,7 @@ export function buildToolHandlers(opts?: {
       opts?.requestConfirm,
       (args) => {
         const t = agentConfirmT();
-        // IN-11: con el contacto resuelto, el diálogo dice a quién, no solo
+        // IN-11: con el contacto buscado, el diálogo dice a quién, no solo
         // el número: «Ana» que resultó ser «Mariana López» se ve aquí.
         const name = confirmContactName(args);
         const phone = cleanPhone(String(args.phone ?? ""));
@@ -1214,6 +1214,7 @@ export async function searchPhoneContacts(query: string): Promise<ContactSearchR
     if (needsFullContactRead(native.length, matches)) {
       matches = filterContacts(await getAllDetails(fields, { limit: 5000 }), q, 5, unnamed);
     }
+    rememberContactNames(matches);
     return { ok: true, matches };
   } catch (e) {
     return { ok: false, message: `${L("No pude buscar contactos: ", "I couldn't search contacts: ", "Não consegui buscar contatos: ")}${e instanceof Error ? e.message : String(e)}` };
@@ -1231,9 +1232,41 @@ const findContactHandler: ToolHandler = async (args) => {
   );
 };
 
-/** IN-11: el nombre del contacto que el router resolvió, limpio para el diálogo. */
+/**
+ * IN-11: el nombre de la agenda para un número, de lo que devolvieron las
+ * últimas búsquedas de contactos (solo en memoria, nunca en disco). El
+ * diálogo de llamada y de SMS lo enseña junto al número: «Ana» que resultó
+ * ser «Mariana López» se ve antes de marcar. Sale de la agenda, no de lo
+ * que escriba el modelo. Un número con dos nombres distintos no da ninguno.
+ */
+const recentContactNames = new Map<string, string>();
+const MAX_RECENT_CONTACT_NAMES = 50;
+const phoneKey = (raw: string) => raw.replace(/\D/g, "");
+
+export function rememberContactNames(matches: readonly ContactMatch[]): void {
+  for (const m of matches) {
+    const name = sanitizeUntrustedTitle(m.name);
+    if (!name) continue;
+    for (const p of m.phones) {
+      const key = phoneKey(p);
+      if (key.length < 4) continue;
+      const known = recentContactNames.get(key);
+      recentContactNames.delete(key);
+      recentContactNames.set(key, known !== undefined && known !== name ? "" : name);
+    }
+  }
+  while (recentContactNames.size > MAX_RECENT_CONTACT_NAMES) {
+    recentContactNames.delete(recentContactNames.keys().next().value as string);
+  }
+}
+
+/** El nombre de la agenda para ese número, o "" si no se buscó o es ambiguo. */
+export function contactNameForPhone(phone: string): string {
+  return recentContactNames.get(phoneKey(phone)) ?? "";
+}
+
 function confirmContactName(args: Record<string, unknown>): string {
-  return typeof args.contact_name === "string" ? sanitizeUntrustedTitle(args.contact_name) : "";
+  return contactNameForPhone(String(args.phone ?? ""));
 }
 
 function cleanPhone(raw: string): string {

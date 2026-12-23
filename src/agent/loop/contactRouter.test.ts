@@ -240,7 +240,7 @@ describe("runContactAction", () => {
   it('"llama a Ruben": busca → un resultado → place_call con SU número por la compuerta', async () => {
     const { d, dispatched } = deps({ contacts: [{ name: "Rubén", phones: ["555 111 2222"] }] });
     const out = await runContactAction({ kind: "call", target: "Ruben", lang: "es" }, d);
-    expect(dispatched).toEqual([{ name: "place_call", args: { phone: "555 111 2222", contact_name: "Rubén" } }]);
+    expect(dispatched).toEqual([{ name: "place_call", args: { phone: "555 111 2222" } }]);
     expect(out.response).toBe("Abrí el marcador para llamar a Rubén (555 111 2222). Pulsa llamar para confirmar.");
   });
 
@@ -264,7 +264,7 @@ describe("runContactAction", () => {
     await runContactAction({ kind: "call", target: "Ana", lang: "es" }, d);
     expect(dispatched).toHaveLength(0);
     const out = await runContactAction({ kind: "call", target: "Mariana", lang: "es" }, d);
-    expect(dispatched).toEqual([{ name: "place_call", args: { phone: "555-0101", contact_name: "Mariana López" } }]);
+    expect(dispatched).toEqual([{ name: "place_call", args: { phone: "555-0101" } }]);
     expect(out.response).toContain("Mariana López");
     expect(out.response).toContain("555-0101");
   });
@@ -358,7 +358,7 @@ describe("runContactAction", () => {
       { kind: "sms", target: "Ana", message: "llego tarde 🙏", lang: "es" },
       d,
     );
-    expect(dispatched).toEqual([{ name: "send_sms", args: { phone: "555 000 1111", message: "llego tarde 🙏", contact_name: "Ana" } }]);
+    expect(dispatched).toEqual([{ name: "send_sms", args: { phone: "555 000 1111", message: "llego tarde 🙏" } }]);
     expect(out.response).toContain("Ana (555 000 1111)");
     expect(out.response).toContain("Tú decides si lo envías");
   });

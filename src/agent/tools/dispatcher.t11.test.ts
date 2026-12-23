@@ -61,7 +61,7 @@ vi.mock("../../services/nidoMessenger", () => ({
   }),
 }));
 
-import { buildToolHandlers } from "./handlers";
+import { buildToolHandlers, contactNameForPhone, rememberContactNames } from "./handlers";
 import { dispatchToolCallDetailed, type DispatchOptions } from "./dispatcher";
 import type { PolicyDecision } from "../policy/policyEngine";
 
@@ -198,15 +198,13 @@ describe("m-54: place_call y send_sms se confirman en el handler, con el payload
     expect(openURLCalls[0]).toContain(encodeURIComponent("texto íntegro del SMS"));
   });
 
-  it("IN-11: con el contacto resuelto, el diálogo enseña nombre y número (llamada y SMS)", async () => {
+  it("IN-11: con el contacto buscado, el diálogo enseña nombre y número (llamada y SMS)", async () => {
+    // El nombre sale de lo que devolvió la búsqueda en la agenda, no de los argumentos.
+    rememberContactNames([{ name: "Mariana\u202E López", phones: ["555-0101"] }]);
     const w = makeWorld();
+    await dispatchToolCallDetailed({ name: "place_call", arguments: { phone: "555-0101" } }, w.handlers, { onConfirm: w.onConfirm });
     await dispatchToolCallDetailed(
-      { name: "place_call", arguments: { phone: "555-0101", contact_name: "Mariana\u202E López" } },
-      w.handlers,
-      { onConfirm: w.onConfirm },
-    );
-    await dispatchToolCallDetailed(
-      { name: "send_sms", arguments: { phone: "555-0101", message: "hola", contact_name: "Mariana López" } },
+      { name: "send_sms", arguments: { phone: "5550101", message: "hola" } },
       w.handlers,
       { onConfirm: w.onConfirm },
     );
@@ -216,6 +214,11 @@ describe("m-54: place_call y send_sms se confirman en el handler, con el payload
       expect(ask.message).toContain("5550101");
       expect(ask.message).not.toContain("\u202E");
     }
+  });
+
+  it("IN-11: un número con dos nombres distintos en la agenda no enseña ninguno", async () => {
+    rememberContactNames([{ name: "Ana", phones: ["555 777 0000"] }, { name: "Beto", phones: ["5557770000"] }]);
+    expect(contactNameForPhone("+555-777-0000")).toBe("");
   });
 
   it("place_call rechazada en el diálogo: el marcador NO se abre", async () => {
