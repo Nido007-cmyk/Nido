@@ -1,5 +1,5 @@
-# ajus-213211
-[ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
+# nidotab-213225
+[ "$GITHUB_SHA" = "d90f544241172291195bac17da1e3c756f71f586" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,45 +166,32 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Cada interruptor de Ajustes, ida y vuelta, con lo que sale al tocarlo
-S=['Seguridad','Cómo te hablo','Permisos y actividad del agente','Tareas programadas','Modelos de IA','Tu biblioteca','Lo que recuerdo','Apariencia','Voz','Respaldo y recuperación','Mediciones','Diagnóstico de fallos','Comprobación de seguridad y registro de red']
-def halla(t,maxi=9):
-    arriba(5); time.sleep(.5)
-    for _ in range(maxi):
-        N=[x for x in busca(t) if 170<x['b'][1]<1600]
-        if N: return N[0]
-        desliza(1400,800,e=.9)
-def filas(d): return [x for x in d if x['cls']=='Switch' and x['b'][2]-x['b'][0]>300 and x['b'][1]>170 and x['b'][3]<1735]
-def uno(n): 
-    N=[x for x in filas(dump()) if x['t'][:44]==n]; return N[0] if N else None
-vuelve(); pestana('ajustes'); arriba(3)
-for q in('Cerrar','Entendido','Ahora no'): toca(q,calla=True)
-for s in S:
-    h=halla(s)
-    if not h: print('##',s,': NO ESTÁ'); continue
-    pulsa(*centro(h['b']),e=1.6); hechos=set(); print('##',s); quieto=0; prev=None
-    for paso in range(9):
-        for x in filas(dump()):
-            n=x['t'][:44]
-            if n in hechos: continue
-            hechos.add(n); y=uno(n)
-            if not y: continue
-            a=y['ck']; pulsa(*centro(y['b']),e=1.8); d=dump(); extra=''
-            if dialogo(d): 
-                extra=' DIÁLOGO: '+' | '.join(z['t'][:90] for z in d if z['t'].strip())[-420:]
-                for q in('Cancelar','Ahora no','No'):
-                    if toca(q,calla=True): break
-            z=uno(n); b=z['ck'] if z else None
-            if b is not None and b!=a: pulsa(*centro(z['b']),e=1.6); w=uno(n); c=w['ck'] if w else None
-            else: c=b
-            if c is None and dialogo(dump()): extra+=' DIÁLOGO al volver: '+' | '.join(textos(desde=0,hasta=1900))[-300:]; atras()
-            print('  ',n,'|',a,'→',b,'→',c,extra or ('' if (b!=a and c==a) else '  <<<<'))
-        T=textos(hasta=1700); 
-        if T==prev: break
-        prev=T; desliza(1400,800,e=1)
-    h=halla(s); 
-    if h: pulsa(*centro(h['b']),e=1)
+# La pestaña NIDO entera, en inglés: términos, contactos, código, enlace, negociaciones y paquetes
+def mira(n): 
+    foto(n); print('  ['+n+']',' | '.join(textos(desde=60,hasta=1760,ancho=150))[:1500])
+sh('settings','put','system','font_scale','1.0'); time.sleep(4)
+subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(6)
+pestana('nido'); time.sleep(1.5); toca('I understand and accept',espera=2.5,calla=True); mira('01-chats')
+for q in('Contacts','Link','Negotiations','Packs'):
+    toca(q,espera=2.5); mira('02-'+q.lower())
+    if q=='Contacts':
+        desliza(1500,700); mira('03-contacts-abajo'); desliza(700,1500)
+    if q=='Packs':
+        desliza(1500,700); mira('04-packs-abajo'); desliza(700,1500)
+toca('Contacts',espera=2); 
+for b in [x['t'] for x in dump() if x['c'] and x['t'] and 200<x['b'][1]<1750 and x['t'] not in('Chats','Contacts','Link','Negotiations','Packs')][:12]:
+    if re.search('(?i)delete|erase|remove|block|scan|camera',b): print('  (no se toca: '+b[:50]+')'); continue
+    toca(b,espera=2.2,calla=True); d=dump(); print('  >>',b[:60],'→',' | '.join(textos(d,desde=60,hasta=1800,ancho=120))[:900]); foto('05-'+re.sub('[^a-z]+','-',b.lower())[:18])
+    if dialogo(d): toca('Cancel',calla=True)
+    if not any(x['t']=='Contacts' for x in dump()): atras()
+    pestana('nido'); toca('Contacts',espera=1.5,calla=True)
+toca('Link',espera=2)
+for b in [x['t'] for x in dump() if x['c'] and x['t'] and 200<x['b'][1]<1750 and x['t'] not in('Chats','Contacts','Link','Negotiations','Packs')][:8]:
+    toca(b,espera=3,calla=True); d=dump(); print('  >>',b[:60],'→',' | '.join(textos(d,desde=60,hasta=1800,ancho=140))[:900]); foto('06-'+re.sub('[^a-z]+','-',b.lower())[:18])
+    if dialogo(d): toca('Cancel',calla=True) or atras()
+    if not any(x['t']=='Contacts' for x in dump()): atras()
+    pestana('nido'); toca('Link',espera=1.5,calla=True)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ajus-213211')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('nidotab-213225')" 2>&1 | tail -3
