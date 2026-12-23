@@ -1,5 +1,5 @@
-# pospon-200349
-[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
+# b774c-200350
+[ "$GITHUB_SHA" = "a5627fdaaf4d8fedb1df1773c423594e7069d9d5" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,50 +166,21 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# #775: el aviso suena, se pospone diez minutos desde el propio aviso, vuelve a sonar y «Hecho» lo quita
-X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-def avisos():
-    o=X("adb shell dumpsys notification --noredact",60); r=[]
-    for b in o.split('NotificationRecord(')[1:]:
-        if 'pkg=team.nido.app' in b[:200]:
-            t=re.search(r'android\.title=String \((.*?)\)',b); x=re.search(r'android\.text=String \((.*?)\)',b); a=re.findall(r'\[\d+\] "(.*?)" -> ',b); r.append((t and t[1],x and x[1],a))
-    return r
-def alarmas():
-    o=X("adb shell dumpsys alarm",60); return [l.strip()[:150] for l in o.split('\n') if 'team.nido.app' in l and ('RTC' in l or 'whenElapsed' in l)][:4]
-class Oye:
-    def __enter__(s): s.p=subprocess.Popen(['parecord','--device=altavoz.monitor','--file-format=wav','/tmp/alt.wav']); time.sleep(.3); return s
-    def __exit__(s,*a): s.p.terminate(); s.p.wait()
-def fuerte(): 
-    o=X('ffmpeg -i /tmp/alt.wav -af volumedetect -f null - 2>&1 | grep max_volume'); return o[-40:]
-X('adb root'); time.sleep(3); X('adb wait-for-device'); vuelve(); nuevo()
-r=di('recuerdame tomar agua en 1 minuto',tope=40,n=3)
-if dialogo(dump()): print('dialogo:',textos()[-6:]); foto('dialogo'); print(si())
-time.sleep(1); print(textos()[:3]); d=dump()
-for q in('Ahora no','Permitir','Activar','Abrir ajustes'):
-    if busca(q): print('hay:',q,textos()[-6:]); foto('exactas'); toca('Ahora no',calla=True); break
-print('alarmas',alarmas())
-with Oye():
-    t0=time.time()
-    while time.time()-t0<100 and not any('agua' in str(a) for a in avisos()): time.sleep(2)
-    time.sleep(4)
-print('sono a los',round(time.time()-t0),'s',avisos(),'| volumen',fuerte())
-X('adb shell cmd statusbar expand-notifications'); time.sleep(2); foto('aviso'); print([x['t'] for x in dump() if x['t']][:24])
-if not busca('Posponer 10 min'):
-    for x in dump():
-        if x['t'] in('Expand','Expandir'): pulsa(*centro(x['b'])); time.sleep(1); break
-print('pospone:',toca('Posponer 10 min',espera=3)); print('quedan',avisos()); print('alarmas',alarmas()); foto('pospuesto')
-X('adb shell cmd statusbar collapse'); X("adb shell 'settings put global auto_time 0; date @$(( $(date +%s) + 595 ))'"); print('reloj +595 s',sh('date').strip())
-with Oye():
-    t0=time.time()
-    while time.time()-t0<60 and not any('agua' in str(a) for a in avisos()): time.sleep(2)
-    time.sleep(3)
-print('volvio a los',round(time.time()-t0),'s',avisos(),'| volumen',fuerte())
-X('adb shell cmd statusbar expand-notifications'); time.sleep(2); foto('aviso2')
-if not busca('Hecho'):
-    for x in dump():
-        if x['t'] in('Expand','Expandir'): pulsa(*centro(x['b'])); time.sleep(1); break
-print('hecho:',toca('Hecho',espera=3)); print('quedan',avisos()); X('adb shell cmd statusbar collapse'); vuelve(); di('que recordatorios tengo',tope=30,n=3)
+# Parte 3: recordatorios que se cambian, mapa, enciclopedia y lo que solo sabe internet
+vuelve(); nuevo()
+for q in('recuerdame tomar agua en 30 minutos','que recordatorios tengo','cambia el recordatorio del agua a las 11 de la noche','que recordatorios tengo','pospon el recordatorio del agua 10 minutos','borra el recordatorio del agua','que recordatorios tengo','recuerdame ir al dentista todos los lunes a las 9'):
+    r=di(q,tope=40,ancho=230,n=3)
+    if dialogo(dump()): print('      si:',si()); print('     ',textos()[-3:])
+foto(); nuevo()
+for q in('donde estoy','farmacia mas cercana','como llego al aeropuerto'):
+    r=di(q,tope=40,ancho=230,n=3); print('      delante:',app(), textos()[:3])
+    if dialogo(dump()): print('      si:',si()); print('     ',textos()[-3:])
+    vuelve(); pestana('chat')
+foto()
+for q in('por que el cielo es azul','que es la inflacion','quien fue benito juarez','cuando nacio frida kahlo','como quito una mancha de cafe','que comen los pandas'):
+    nuevo(); di(q,tope=120,ancho=260,n=4); foto()
+nuevo(); di('me queme la mano',tope=60,ancho=120,n=2); di('quien es shaquira',tope=120,ancho=260,n=4); foto()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pospon-200349')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b774c-200350')" 2>&1 | tail -3
