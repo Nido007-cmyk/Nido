@@ -118,3 +118,4 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           cd "$RUNNER_TEMP/puente" && python3 pruebas/emulador/puente.py
 # 18:00 tableta en español
+# 18:00 tableta en inglés
