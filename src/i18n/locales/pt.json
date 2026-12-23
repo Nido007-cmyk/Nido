@@ -302,7 +302,8 @@
     "adaptiveRoutingNote": "Classifica cada mensagem e escolhe qual modelo baixado responde a ela (ex.: um modelo leve para conversa casual, um mais forte para perguntas de pesquisa/comparação), alternando entre eles conforme necessário. Ativado por padrão e independente da Pesquisa Profunda. Se falhar por qualquer motivo, o chat volta automaticamente ao seu modelo ativo normal, nunca deixando você sem resposta."
   },
   "corpusSettingsTab": {
-    "downloadablePacks": "Pacotes de conhecimento para transferência",
+    "downloadablePacks": "Para baixar",
+    "installedPacks": "Neste celular",
     "yourDocuments": "Seus documentos"
   },
   "packImport": {
@@ -2564,13 +2565,26 @@
   },
   "library": {
     "title": "Biblioteca",
+    "tabGuides": "Guias",
     "tabDocuments": "Meus documentos",
-    "tabLearn": "Aprender",
-    "tabPacks": "Pacotes",
+    "tabPacks": "Downloads",
+    "searchPlaceholder": "Febre, queimadura, apagão…",
+    "guideCount_one": "{{count}} guia",
+    "guideCount_other": "{{count}} guias",
     "learnTitle": "Aprenda a usar o NIDO",
-    "learnBody": "Um guia curto com exemplos que você pode tocar para testar cada função.",
-    "openGuide": "Abrir o guia",
-    "promptIdeas": "Ideias para perguntar"
+    "learnBody": "Um guia curto, com exemplos para testar cada função.",
+    "promptIdeas": "Ideias para perguntar",
+    "collections": {
+      "nido-esencial": "Primeiros socorros e desastres",
+      "nido-ninos": "Crianças e bebês",
+      "nido-crisis": "Momentos difíceis",
+      "nido-sin-servicios": "Sem luz nem água",
+      "nido-hogar": "Casa segura",
+      "nido-desastres": "Desastres por região",
+      "nido-campo": "Campo e animais",
+      "nido-viaje": "Viagens e carro",
+      "nido-local": "Números e alertas por país"
+    }
   },
   "settingsGroups": {
     "security": "Segurança e privacidade",

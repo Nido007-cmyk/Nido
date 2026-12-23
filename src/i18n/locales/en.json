@@ -302,7 +302,8 @@
     "adaptiveRoutingNote": "Classifies each message and picks which downloaded model answers it (e.g. a lightweight model for small talk, a stronger one for research/comparison questions), switching between them as needed. On by default and independent from Deep Research. If it fails for any reason, chat falls back to your normal active model automatically, it never leaves you without a response."
   },
   "corpusSettingsTab": {
-    "downloadablePacks": "Downloadable knowledge packs",
+    "downloadablePacks": "To download",
+    "installedPacks": "On this phone",
     "yourDocuments": "Your documents"
   },
   "packImport": {
@@ -2564,13 +2565,26 @@
   },
   "library": {
     "title": "Library",
+    "tabGuides": "Guides",
     "tabDocuments": "My documents",
-    "tabLearn": "Learn",
-    "tabPacks": "Packs",
+    "tabPacks": "Downloads",
+    "searchPlaceholder": "Fever, burn, power cut…",
+    "guideCount_one": "{{count}} guide",
+    "guideCount_other": "{{count}} guides",
     "learnTitle": "Learn to use NIDO",
-    "learnBody": "A short guide with examples you can tap to try each feature.",
-    "openGuide": "Open the guide",
-    "promptIdeas": "Things to ask"
+    "learnBody": "A short guide, with examples to try each feature.",
+    "promptIdeas": "Things to ask",
+    "collections": {
+      "nido-esencial": "First aid and disasters",
+      "nido-ninos": "Children and babies",
+      "nido-crisis": "Difficult moments",
+      "nido-sin-servicios": "No power or water",
+      "nido-hogar": "Safe home",
+      "nido-desastres": "Disasters by region",
+      "nido-campo": "Countryside and animals",
+      "nido-viaje": "Travel and car",
+      "nido-local": "Numbers and alerts by country"
+    }
   },
   "settingsGroups": {
     "security": "Security and privacy",

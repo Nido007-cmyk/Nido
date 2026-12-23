@@ -296,7 +296,8 @@
     "continue": "Continuar"
   },
   "corpusSettingsTab": {
-    "downloadablePacks": "Paquetes de conocimiento descargables",
+    "downloadablePacks": "Para descargar",
+    "installedPacks": "En este teléfono",
     "yourDocuments": "Tus documentos"
   },
   "packImport": {
@@ -2564,13 +2565,26 @@
   },
   "library": {
     "title": "Biblioteca",
+    "tabGuides": "Guías",
     "tabDocuments": "Mis documentos",
-    "tabLearn": "Aprender",
-    "tabPacks": "Paquetes",
+    "tabPacks": "Descargas",
+    "searchPlaceholder": "Fiebre, quemadura, apagón…",
+    "guideCount_one": "{{count}} guía",
+    "guideCount_other": "{{count}} guías",
     "learnTitle": "Aprende a usar NIDO",
-    "learnBody": "Una guía corta con ejemplos que puedes tocar para probar cada función.",
-    "openGuide": "Abrir la guía",
-    "promptIdeas": "Ideas para preguntar"
+    "learnBody": "Una guía corta, con ejemplos para probar cada función.",
+    "promptIdeas": "Ideas para preguntar",
+    "collections": {
+      "nido-esencial": "Primeros auxilios y desastres",
+      "nido-ninos": "Niños y bebés",
+      "nido-crisis": "Momentos difíciles",
+      "nido-sin-servicios": "Sin luz ni agua",
+      "nido-hogar": "Hogar seguro",
+      "nido-desastres": "Desastres por región",
+      "nido-campo": "Campo y animales",
+      "nido-viaje": "Viajes y coche",
+      "nido-local": "Números y alertas por país"
+    }
   },
   "settingsGroups": {
     "security": "Seguridad y privacidad",

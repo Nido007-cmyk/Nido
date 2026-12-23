@@ -13,6 +13,17 @@ All notable changes to NIDO are recorded here. Versions follow
   button that calls. Right below: what is happening, with the six guides at
   one tap, and one line to describe it. On most phones all of that fits
   without scrolling.
+- "Go to the Library", when your country's numbers are missing, now goes to
+  the downloads. It opened the guide reader, where nothing is downloaded.
+
+### Library
+
+- **It starts with the guides.** The tab opened on a card about the search
+  model and a list of downloads, and reading a guide was a line at the
+  bottom. Now you search a guide by its name or its topic, or go in by
+  collection: first aid, children, no power or water, travel and more.
+- **Downloads have their own tab**, with what is missing first and what is
+  already on the phone below.
 
 ## 0.1.158-alpha - 2026-12-23
 
