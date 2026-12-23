@@ -2661,20 +2661,21 @@
     "bge-small-en-v1_5-q8": "Busca em inglês (bge-small)",
     "multilingual-e5-small-q8": "Busca em português, espanhol e inglês (e5-small)",
     "whisper-base": "Ditado por voz (Whisper)",
+    "whisper-small-q5": "Ditado mais preciso, mais lento (Whisper)",
     "kokoro-82m-fp16": "Voz natural (Kokoro)",
     "kokoro-voice-es": "Voz em espanhol",
     "kokoro-voice-en": "Voz em inglês",
     "kokoro-voice-pt": "Voz em português",
     "lfm2-vl-450m-q4_0": "Fotos, modelo pequeno (LFM2-VL)",
     "lfm2-vl-450m-mmproj-q8_0": "Fotos, os olhos do modelo pequeno (LFM2-VL)",
-    "gemma-4-e4b-it-mmproj": "Fotos, os olhos do Gemma 4",
-    "whisper-small-q5": "Ditado mais preciso, mais lento (Whisper)"
+    "gemma-4-e4b-it-mmproj": "Fotos, os olhos do Gemma 4"
   },
   "catalogDescriptions": {
     "phi-3_5-mini-instruct-q4km": "Potente. O melhor para raciocinar a fundo e analisar com detalhe. Mais lento e ocupa mais espaço (~2,4 GB).",
     "bge-small-en-v1_5-q8": "Encontra os trechos que respondem à sua pergunta, em inglês. É o modelo de busca padrão.",
     "multilingual-e5-small-q8": "Encontra os trechos que respondem à sua pergunta, em espanhol, português e inglês.",
     "whisper-base": "Transforma a sua voz em texto quando você dita, em espanhol, inglês e português. Funciona sem conexão.",
+    "whisper-small-q5": "Opcional, para celulares com 6 GB de memória ou mais. Escreve o que você dita com menos erros, mas demora umas cinco vezes mais. Se faltar memória, o NIDO usa o normal.",
     "qwen2_5-1_5b-instruct-q4km": "Rápido. Ideal para o dia a dia. Leve e ágil, fica no seu dispositivo (~1,0 GB).",
     "qwen2_5-0_5b-instruct-q4km": "Leve. O chat mais rápido no dispositivo, para celulares com menos RAM (~0,4 GB). Melhor para perguntas rápidas do dia a dia; mais fraco em raciocínios complexos.",
     "qwen2_5-0_5b-instruct-q5km": "O modelo leve salvo com um pouco mais de detalhe, para testes. Ainda está sendo verificado em celulares reais; não é uma opção padrão.",
@@ -2717,8 +2718,7 @@
     "kokoro-voice-en": "A voz em inglês para o Kokoro.",
     "kokoro-voice-pt": "A voz em português do Brasil para o Kokoro.",
     "map-tucson": "Mapa sem conexão de Tucson, Arizona: ruas, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro, e zooms de 10 a 16. ~266 MB.",
-    "map-san-diego": "Mapa sem conexão de San Diego, Califórnia: ruas, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro, e zooms de 10 a 16. ~398 MB.",
-    "whisper-small-q5": "Opcional, para celulares com 6 GB de memória ou mais. Escreve o que você dita com menos erros, mas demora umas cinco vezes mais. Se faltar memória, o NIDO usa o normal."
+    "map-san-diego": "Mapa sem conexão de San Diego, Califórnia: ruas, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro, e zooms de 10 a 16. ~398 MB."
   },
   "groundingBadge": {
     "verified": "Conferida com as fontes",
