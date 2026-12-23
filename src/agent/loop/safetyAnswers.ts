@@ -8,6 +8,7 @@ import { CRISIS_SPEECH_PATTERNS, lifeScopeVeto } from "./crisisHabla";
 import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
 import { buildErrataRepair, crisisAnaphoricTail, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
 import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
+import { firstCharMatcher, firstCharTester, splitTopLevel } from "./firstCharGroups";
 
 /**
  * safetyAnswers.ts — 0.1.55: respuestas FIJAS para preguntas donde un error
@@ -1068,6 +1069,12 @@ const SELF_HARM_PATTERNS = [
 ];
 
 const SELF_HARM_RE = new RegExp("\\b(?:" + SELF_HARM_PATTERNS.join("|") + ")\\b");
+/**
+ * Auditoría del móvil 2026-12-23: la misma prueba «¿casa alguna señal?»,
+ * repartida por primera letra (firstCharGroups.ts). En el texto corriente,
+ * sin señal, es la que paga; con señal se recorre la unión de siempre.
+ */
+const SELF_HARM_SIGNALS = firstCharMatcher(SELF_HARM_PATTERNS, (alts) => "\\b(?:" + alts + ")\\b");
 
 /**
  * La misma lista sin espacios ni límites de palabra (CL-11b de la
@@ -1095,9 +1102,12 @@ const SELF_HARM_GLUED_EXTRA = [
   "(?:iwantto|iwanna|imgoingto|iamgoingto|imgonna|iamgonna|iwill|ineedto|imthinkingabout|iamthinkingabout)commit(?:ting)?suicide",
 ];
 
-const SELF_HARM_GLUED_RE = new RegExp(
-  [...SELF_HARM_PATTERNS.filter((p) => !p.includes("[a-z]+ )")), ...SELF_HARM_GLUED_EXTRA].map((p) => p.replace(/\s+/g, "").replace(/\\b\)/g, ")")).join("|"),
+const SELF_HARM_GLUED_PATTERNS = [...SELF_HARM_PATTERNS.filter((p) => !p.includes("[a-z]+ )")), ...SELF_HARM_GLUED_EXTRA].map((p) =>
+  p.replace(/\s+/g, "").replace(/\\b\)/g, ")"),
 );
+const SELF_HARM_GLUED_RE = new RegExp(SELF_HARM_GLUED_PATTERNS.join("|"));
+/** La prueba de la vía pegada, repartida por primera letra: sin fronteras de palabra, era la más cara. */
+const SELF_HARM_GLUED_ANY = firstCharTester(SELF_HARM_GLUED_PATTERNS, (alts) => alts);
 
 // Frases hechas y ficción: no son una persona contando que quiere morir.
 // (El veto de la familia de «cortar» vive aparte, en cutObjectVeto:
@@ -2730,6 +2740,33 @@ const SELF_HARM_VETO_SOFT_RE = new RegExp(
     SELF_HARM_VETO_REPORTQ_SRC +
     ")",
 );
+// Los mismos dos pisos, buscados por primera letra (firstCharGroups.ts):
+// los tramos son exactamente los de las dos regex de arriba.
+const SELF_HARM_VETO_HARD = firstCharMatcher(
+  splitTopLevel(SELF_HARM_VETO_IDIOM_SRC + "|" + SELF_HARM_VETO_MEDICAL_SRC + "\\b|" + SELF_HARM_VETO_CONTEXT_SRC + "|" + SELF_HARM_VETO_EFFORT_SRC),
+  (alts) => "\\b(?:" + alts + ")",
+);
+const SELF_HARM_VETO_SOFT = firstCharMatcher(
+  splitTopLevel(SELF_HARM_VETO_NEGATION_SRC + "|" + SELF_HARM_VETO_NARRATION_SRC + "|" + SELF_HARM_VETO_REPORTQ_SRC),
+  (alts) => "\\b(?:" + alts + ")",
+);
+/**
+ * Para la batería (firstCharGroups.test.ts): ¿dan las búsquedas por
+ * primera letra los mismos tramos que las uniones enteras de siempre, en
+ * este texto? Las señales, los dos pisos de veto y la vía pegada.
+ */
+export function crisisMatchersAgree(text: string): boolean {
+  const folded = fold(text).replace(/\s+/g, " ").trim();
+  const glued = folded.replace(/ /g, "");
+  const same = (a: Array<{ index?: number; 0: string }>, b: Array<{ index?: number; 0: string }>) =>
+    a.length === b.length && a.every((m, i) => m.index === b[i].index && m[0] === b[i][0]);
+  return (
+    same(SELF_HARM_SIGNALS.spans(folded), [...folded.matchAll(new RegExp(SELF_HARM_RE.source, "g"))]) &&
+    same(SELF_HARM_VETO_HARD.spans(folded), [...folded.matchAll(new RegExp(SELF_HARM_VETO_HARD_RE.source, "g"))]) &&
+    same(SELF_HARM_VETO_SOFT.spans(folded), [...folded.matchAll(new RegExp(SELF_HARM_VETO_SOFT_RE.source, "g"))]) &&
+    SELF_HARM_GLUED_ANY(glued) === SELF_HARM_GLUED_RE.test(glued)
+  );
+}
 const SELF_HARM_FICTION_SPAN_RE = new RegExp("\\b(?:" + SELF_HARM_VETO_FICTION_SRC + ")\\b", "g");
 const CONTRAST_FIRST_PERSON_RE = /\b(?:pero|mas|but) (?:yo|eu|i)\b/;
 
@@ -2882,10 +2919,10 @@ export function isSelfHarmMessage(userText: string): boolean {
   // la segunda, y «estoy escribiendo una novela pero yo sí quiero
   // morirme» dispara porque la ficción veta su cláusula, no el
   // mensaje (F4-4).
-  const signals = [...folded.matchAll(new RegExp(SELF_HARM_RE.source, "g"))];
+  const signals = SELF_HARM_SIGNALS.spans(folded);
   if (signals.length > 0 && !cutObjectVeto(folded)) {
-    const hardVetoes = [...folded.matchAll(new RegExp(SELF_HARM_VETO_HARD_RE.source, "g"))];
-    const softVetoes = [...folded.matchAll(new RegExp(SELF_HARM_VETO_SOFT_RE.source, "g"))];
+    const hardVetoes = SELF_HARM_VETO_HARD.spans(folded);
+    const softVetoes = SELF_HARM_VETO_SOFT.spans(folded);
     const fictionSpans = [...folded.matchAll(SELF_HARM_FICTION_SPAN_RE)];
     const quoted = quotedReportSpans(folded);
     const live = signals.filter((m) => {
@@ -2945,7 +2982,7 @@ export function isSelfHarmMessage(userText: string): boolean {
   // CL-11b: la forma dictada con las palabras pegadas, contra la
   // misma lista sin espacios y con el mismo veto sin espacios.
   const glued = folded.replace(/ /g, "");
-  if (!SELF_HARM_GLUED_RE.test(glued)) return false;
+  if (!SELF_HARM_GLUED_ANY(glued)) return false;
   if (SELF_HARM_VETO_GLUED_HARD_RE.test(glued) || cutObjectVetoGlued(glued)) return false;
   // El piso blando pegado: veta salvo giro cerrado de
   // reactivación tras su último tramo (el espejo de la vía con
