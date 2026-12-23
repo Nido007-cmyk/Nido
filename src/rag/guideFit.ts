@@ -15,14 +15,14 @@
  *
  * Aquí basta con otra prueba: la pregunta es de salud o de urgencia, o la guía
  * lleva apuntada una pregunta con esas palabras. De 1.261 preguntas de primeros
- * auxilios se quedaban sin guía 27 y se quedan 16; el rescate de saidGuide.ts las
+ * auxilios se quedaban sin guía 36 y se quedan 26; el rescate de saidGuide.ts las
  * deja en 2 (guideOverArticle.test.ts).
  */
 import { isEmergencySituation, isHealthQuestion, namesHealthTerm } from "../routing/emergencyGate";
 import { buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
 import { foldText } from "./packFacts";
 import type { GuideNames } from "./packs";
-import { guideForStatement } from "./saidGuide";
+import { ABOUT_WORDS } from "./saidGuide";
 
 /** De lo que se pregunta, cuántas palabras lleva el título o la pregunta apuntada que más se le parece. */
 function named(query: string, names: GuideNames, body = ""): { of: number; most: number; health: () => boolean } {
@@ -47,9 +47,6 @@ export function isAllAboutIt(query: string, names: GuideNames): boolean {
   return of > 0 && (most === of || health());
 }
 
-/** Pide otra cosa con esas palabras: «traduce: I need a doctor», «sinónimo de rápido». */
-const ABOUT_WORDS = /^ (?:(?:me )?(?:traduce(?:me)?|traducir|traduza|traduz|translate)|como se (?:dice|escribe|diz|escreve)|how do (?:you|i) (?:say|spell)|(?:un |el |um |o |a |an |the )?(?:sinonimos?|antonimos?|synonyms?|antonyms?|opposite)) /;
-
 export function fitsWithoutStandingOut(query: string, names: GuideNames): boolean {
   if (isHealthQuestion(query) || isEmergencySituation(query)) return true;
   const { of, most } = named(query, names);
@@ -60,13 +57,14 @@ export function fitsWithoutStandingOut(query: string, names: GuideNames): boolea
  * ¿Se puede enseñar esa guía tal cual, sin modelo? Parecerse no basta: «how do I
  * boil an egg» abría la de quemaduras, «sinónimo de feliz» la de supervivencia y
  * «cómo quito una mancha de vino» la de venenos. Fuera de una urgencia, el título o
- * una pregunta apuntada tiene que llevar la mitad de sus palabras, o la palabra de
- * salud que trae (también vale en el fragmento elegido: `body`). Si no, contesta el
- * modelo, con la guía entre sus fuentes.
+ * una pregunta apuntada tiene que llevar más de la mitad de sus palabras, o la
+ * palabra de salud que trae (también vale en el fragmento elegido: `body`). Con la
+ * mitad justa, «temperatura del sol» abría la de orientarse sin GPS. Si no, contesta
+ * el modelo, con la guía entre sus fuentes.
  */
 export function mayAnswerLiterally(query: string, names: GuideNames, body: string): boolean {
   if (ABOUT_WORDS.test(foldText(query))) return false;
-  if (isEmergencySituation(query) || guideForStatement(query) !== null) return true;
+  if (isEmergencySituation(query)) return true;
   const { of, most, health } = named(query, names, body);
-  return most * 2 >= of || health();
+  return most * 2 > of || health();
 }

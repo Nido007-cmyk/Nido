@@ -8,8 +8,8 @@
  * La enciclopedia no le quita el sitio a una guía de primeros auxilios.
  *
  * __fixtures__/guiasYArticulos.json trae 1.261 preguntas de primeros auxilios
- * (las que las guías llevan apuntadas y 111 escritas aparte) y 708 de otras
- * cosas, en los tres idiomas, con lo que la búsqueda de la app encuentra para
+ * (las que las guías llevan apuntadas y 111 escritas aparte), 148 urgencias dichas
+ * como se dicen («mi papá está inconsciente») y 708 preguntas de otras cosas, en los tres idiomas, con lo que la búsqueda de la app encuentra para
  * cada una: las tres guías de primeros auxilios, los dos artículos y las dos de las
  * demás guías de NIDO que más se le parecen, con su parecido en milésimas, y cuánto
  * destaca cada paquete: la prueba pasa por el mismo filtro que la app (packs.ts). Lo hace scripts/guide-vs-encyclopedia.mjs. Hay que repetirlo si
@@ -25,13 +25,13 @@ import { essentialChunkId, type EssentialsLang } from "./essentialIds";
 import { pickGuideChunk } from "./guideAnswer";
 import { fitsWithoutStandingOut, mayAnswerLiterally } from "./guideFit";
 import { foldText } from "./packFacts";
-import { guideForStatement } from "./saidGuide";
+import { guideForStatement, withoutGuide } from "./saidGuide";
 import type { RetrievedChunk } from "./retrieve.types";
 
 type Near = Array<[string, number]>;
 /** De cada paquete, su mejor fragmento, su parecido y el del fondo, en diezmilésimas. */
 type Field = Array<[string, number, number]>;
-type Row = [EssentialsLang, "auxilio" | "otra", string, Near, Near, Near, Field];
+type Row = [EssentialsLang, "auxilio" | "dicha" | "otra", string, Near, Near, Near, Field];
 const ASSETS = join(__dirname, "..", "..", "assets");
 const rows = JSON.parse(readFileSync(join(__dirname, "__fixtures__", "guiasYArticulos.json"), "utf8")) as Row[];
 
@@ -96,6 +96,8 @@ function pick(r: Row, exempt = true): RetrievedChunk | null {
 }
 /** Lo que se ve al final: primero las frases que mandan, luego la elegida y, si no hay, el rescate (guideAnswerRun.ts). */
 function shown(r: Row): string | null {
+  // Sin guía propia se dice, con los signos de alarma (guideAnswerRun.ts).
+  if (withoutGuide(r[2])) return null;
   const best = pick(r);
   return guideForStatement(r[2], true) ?? (best ? best.guideKey! : guideForStatement(r[2]));
 }
@@ -135,15 +137,33 @@ describe("una pregunta de primeros auxilios enseña su guía", () => {
     ]) expect(of(q), q).toBe(key);
   });
 
+  it("las 148 dichas como se dicen enseñan su guía; las que no nombra ninguna regla las elige la búsqueda", () => {
+    const said = rows.filter((r) => r[1] === "dicha");
+    expect(said).toHaveLength(148);
+    // Las de la corriente las contesta antes un texto fijo (safetyAnswers.ts).
+    expect(said.filter((r) => !shown(r)).map((r) => r[2])).toEqual(["meu filho levou um choque"]);
+    expect(said.filter((r) => shown(r) && !guideForStatement(r[2])).map((r) => `${r[2]} → ${shown(r)}`)).toEqual([
+      "mi hijo se electrocutó → ninos-quemaduras",
+      "mi esposa tiene una reacción alérgica → esencial-alergia-grave-anafilaxia",
+      "minha esposa está tendo uma reação alérgica → esencial-alergia-grave-anafilaxia",
+      "mi hija se golpeó la cabeza → esencial-golpe-en-la-cabeza-y-columna",
+      "minha filha bateu a cabeça → ninos-golpes-caidas",
+      "creo que me está dando un infarto → esencial-dolor-de-pecho-infarto",
+      "acho que estou tendo um infarto → esencial-dolor-de-pecho-infarto",
+      "mi hija no para de vomitar → ninos-deshidratacion",
+      "minha filha não para de vomitar → esencial-diarrea-vomitos-y-suero-oral",
+    ]);
+  });
+
   it("con el filtro de la 0.1.156, NIDO Esencial escondía su guía en 136 de 1.261", () => {
     const hidden = aid.filter((r) => r[6].find(([id]) => id[0] === "e")![1] / 1e4 < floorOf(r[2], "e", r[6], false)).map((r) => r[2]);
     expect(hidden).toHaveLength(136);
     expect(hidden).toEqual(expect.arrayContaining(["una persona no responde y no respira, qué hago", "she does not respond and is not breathing", "alguém desmaiou e não responde, o que eu faço"]));
   });
 
-  it("sin tener que destacar se eligen 11 más; el resto lo pone el rescate", () => {
-    expect(aid.filter((r) => !pick(r, false))).toHaveLength(27);
-    expect(aid.filter((r) => !pick(r))).toHaveLength(16);
+  it("sin tener que destacar se eligen 10 más; el resto lo pone el rescate", () => {
+    expect(aid.filter((r) => !pick(r, false))).toHaveLength(36);
+    expect(aid.filter((r) => !pick(r))).toHaveLength(26);
   }, 30_000);
 
   it("en 42 un artículo se parece más que cualquier guía, y entre ellas están las que no pueden fallar", () => {
@@ -167,7 +187,6 @@ describe("y a lo que no es de primeros auxilios no le contesta una guía", () =>
     // Las que hablan de la app («cómo me llamo», «qué puedes hacer») y las listas se contestan antes de buscar.
     expect(rows.filter((r) => r[1] === "otra" && shown(r)).map((r) => `${r[2]} → ${shown(r)}`)).toEqual([
       "háblame sobre Salud mental → esencial-salud-mental-y-estres",
-      "qué hay en la lista de compras → esencial-mochila-de-emergencia",
       "soy alérgico a los cacahuates → esencial-alergia-grave-anafilaxia",
       "a qué soy alérgico → esencial-alergia-grave-anafilaxia",
       "cómo me llamo → esencial-comunicarse-sin-internet",
@@ -175,28 +194,26 @@ describe("y a lo que no es de primeros auxilios no le contesta una guía", () =>
       "qué puedes hacer → esencial-hipotermia-y-congelacion",
       "estoy triste → esencial-salud-mental-y-estres",
       "estoy estresado → esencial-salud-mental-y-estres",
-      "cuánto dura el pollo en el refrigerador → esencial-comida-en-emergencias",
-      "me duele la cabeza qué hago → esencial-golpe-en-la-cabeza-y-columna",
       "tengo fiebre → esencial-fiebre",
       "cómo bajar la fiebre → esencial-fiebre",
+      "me corté el dedo → esencial-heridas-y-cortes",
       "me quemé la mano → esencial-quemaduras",
       "qué hago si alguien se atraganta → esencial-atragantamiento",
       "cómo hacer rcp → esencial-rcp-adultos",
-      "me picó una abeja → esencial-alergia-grave-anafilaxia",
+      "me picó una abeja → esencial-mordeduras-y-picaduras",
       "tengo dolor de pecho → esencial-dolor-de-pecho-infarto",
       "cuánto ibuprofeno puedo tomar → esencial-fiebre",
       "puedo tomar ibuprofeno con alcohol → esencial-botiquin",
-      "cómo sé si estoy deshidratado → ninos-deshidratacion",
-      "cuánta agua debo tomar al día → esencial-agua-potable",
+      "no puedo dormir → esencial-salud-mental-y-estres",
+      "cómo sé si estoy deshidratado → esencial-diarrea-vomitos-y-suero-oral",
+      "me siento mareado → esencial-shock-y-desmayos",
       "cómo purificar agua → esencial-agua-potable",
       "cómo hacer fuego sin encendedor → esencial-fuego",
       "qué hago en un terremoto → esencial-terremoto",
       "qué hago si se va la luz → esencial-apagon",
       "mochila de emergencia qué lleva → esencial-mochila-de-emergencia",
-      "cómo destapar un baño → esencial-saneamiento-de-emergencia",
       "qué hago si me pierdo en el bosque → esencial-perdido-y-senales-de-socorro",
       "qué hago si me quedo atrapado en la nieve → esencial-calor-y-frio-extremos",
-      "temperatura del sol → esencial-orientarse-sin-gps",
       "do you work without internet → esencial-comunicarse-sin-internet",
       "I'm sad → esencial-salud-mental-y-estres",
       "is there traffic → esencial-accidente-de-trafico",

@@ -204,7 +204,7 @@ async function getDbForEpoch(epoch: number): Promise<SecureDbHandle> {
     try {
       return await fn();
     } catch (e) {
-      console.warn(`[db] getDb failed at stage ${name}`);
+      console.warn(`[db] getDb failed at stage ${name}: ${e instanceof Error ? e.message : String(e)}`);
       throw e;
     }
   };

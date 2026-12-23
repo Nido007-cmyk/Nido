@@ -42,6 +42,7 @@ import { ensureBundledPacks } from "./src/services/packsInUse";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
 import { wipeInterrupted, recoverInterruptedWipe } from "./src/services/appReset";
+import { relaunchApp } from "./src/services/launchActions";
 import { initScreenCapture } from "./src/security/screenCapture";
 import { sweepOrphanedCollectionExports } from "./src/services/documentImporter";
 import { getDatabaseKeyHex, KeyLossError } from "./src/privacy/keyManager";
@@ -616,6 +617,28 @@ function AppContent() {
     await finishStartup();
   };
 
+  /**
+   * Tras «Borrar todo» o el botón de pánico. Si el borrado quedó a medias se
+   * termina aquí mismo, con la misma pantalla que al arrancar: antes el aviso
+   * salía detrás del diálogo y parecía que no había pasado nada.
+   */
+  const afterWipe = async () => {
+    setWipeError(null);
+    try {
+      if (await wipeInterrupted()) {
+        setScreen("wipe-recovering");
+        await recoverInterruptedWipe();
+      }
+      // Como recién instalada: un proceso nuevo, sin nada de lo de antes.
+      if (await relaunchApp()) return;
+      await ensureBundledPacks();
+      setScreen("required-setup");
+    } catch (e) {
+      setWipeError(e instanceof Error ? e.message : String(e));
+      setScreen("wipe-blocked");
+    }
+  };
+
   const runStartupGate = async () => {
     // R13 fail-closed: si el marcador de wipe no se puede ni comprobar, no
     // se entra a la UI normal. El reintento vuelve a comprobar primero: un
@@ -943,7 +966,7 @@ function AppContent() {
       {screen === "chat" && !devPreview && (
         <View style={styles.container} importantForAccessibility={under}>
           <ChatScreen
-            onRelaunchWizard={() => setScreen("required-setup")}
+            onRelaunchWizard={() => void afterWipe()}
             onOpenLibrary={() => setLibraryOpen(true)}
           />
         </View>

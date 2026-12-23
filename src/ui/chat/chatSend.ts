@@ -1382,7 +1382,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           try {
             await requireChatModel();
             const result = await runAdaptiveChat(
-              { query, systemPrompt, styleReminder, history, uiLang },
+              { query, systemPrompt, styleReminder, history, uiLang, retrieved: preRetrieved },
               maxTokens,
               {
                 onToken,

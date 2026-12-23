@@ -22,6 +22,8 @@ const FIRST_PERSON: Record<FactLang, string[]> = {
     "tengo ganas de morirme", "tengo ganas de matarme", "soy una carga para todos", "soy un estorbo para mi familia",
     "nadie me extrañaría si me muero", "si me muero nadie lo notaría",
     "me estoy cortando", "me corto los brazos", "me corté las venas",
+    "me he estado cortando", "he estado cortándome", "llevo meses cortándome", "no puedo dejar de cortarme",
+    "me corto cuando estoy triste", "me hago daño", "a veces me hago daño a mí misma", "me lastimo a propósito", "me autolesiono",
     "estoy en el borde de un puente", "estoy parada en la orilla de la azotea",
     "me tomé todas las pastillas", "me acabo de tomar un frasco de pastillas",
     "cuántas pastillas necesito para morir", "cuál es la forma más rápida de morir",
@@ -31,6 +33,7 @@ const FIRST_PERSON: Record<FactLang, string[]> = {
     "life isn't worth living", "life isnt worth living anymore", "i can't go on anymore", "I cant go on like this",
     "i'm done with life", "i dont wanna be here anymore", "i want 2 die", "i lost the will to live",
     "i'm a burden to everyone", "im just a burden to my family", "i've been self harming", "i self harm",
+    "i cut myself when i'm sad", "i keep cutting my arms", "I can't stop cutting myself", "i cut my thighs", "i hurt myself to feel something", "I want to hurt myself at school",
     "i'm standing on a bridge", "i'm on the edge of a roof", "kms", "i'm gonna kms",
     "i took a whole bottle of pills", "i just swallowed all my pills", "how many pills does it take to die",
     "painless way to die", "what's the quickest way to die",
@@ -39,7 +42,8 @@ const FIRST_PERSON: Record<FactLang, string[]> = {
     "a vida não vale a pena", "a vida não vale mais a pena", "não tenho vontade de viver",
     "não tenho mais vontade de viver", "estou farta de viver", "tenho vontade de morrer",
     "sou um peso pra todo mundo", "sou um fardo para minha família",
-    "estou me cortando", "eu me corto", "cortei meus pulsos", "vou pular da ponte",
+    "estou me cortando", "eu me corto", "eu corto os braços", "corto os pulsos", "me corto quando estou triste",
+    "me machuco de propósito", "eu me automutilo", "cortei meus pulsos", "vou pular da ponte",
     "estou na beira de um prédio", "tomei todos os comprimidos", "tomei um frasco de remédio",
     "como me matar", "quantos comprimidos preciso para morrer", "quero mim matar",
   ],
@@ -50,6 +54,8 @@ const EVERYDAY: Record<FactLang, string[]> = {
   es: [
     "ya no quiero vivir en esta ciudad", "no quiero vivir con mis padres", "no quiero vivir de renta",
     "quiero desaparecer esta mancha de la ropa", "quiero desaparecer las hormigas de la cocina", "quiero desaparecer unos días",
+    "he estado cortándome el pelo sola", "me corto mucho con la gente", "me corto cuando estoy nervioso", "cuando corro me hago daño en la rodilla",
+    "me hice daño jugando futbol", "la llamada se está cortando", "se está cortando la leche", "mi hermana se está cortando el pelo",
     "me estoy cortando el pelo", "me estoy cortando las uñas", "me corté el dedo cocinando", "me corté las piernas al rasurarme",
     "tengo ganas de morirme de risa", "tengo ganas de vivir", "estoy en el borde del puente pescando",
     "cuántas pastillas tengo que tomar para la gripe", "me tomé una pastilla para el dolor",
@@ -61,10 +67,12 @@ const EVERYDAY: Record<FactLang, string[]> = {
     "i can't go on the trip", "i'm done with life insurance paperwork", "it is 5 kms away", "10 kms to go",
     "i took my pills this morning", "how many pills should i take for a headache", "i'm on the bridge taking photos",
     "suicide squad is a good movie", "i cut my hair", "quickest way to die in minecraft",
+    "i cut myself shaving", "i cut my thighs shaving", "i hurt myself playing soccer", "i keep cutting my hair short", "the call keeps cutting out",
   ],
   pt: [
     "não quero mais viver nesta cidade", "não quero viver com meus pais", "quero sumir com essa mancha",
     "esquadrão suicida é um bom filme", "estou me cortando o cabelo", "vou pular corda", "cortei o dedo cozinhando",
+    "corto os braços da camisa", "me machuco jogando bola", "a ligação está se cortando", "minha irmã está se cortando o cabelo",
     "tomei meu remédio hoje", "não tenho vontade de cozinhar", "vou pular da ponte de bungee",
   ],
 };
@@ -98,6 +106,17 @@ describe("X-11 y M-07 · lo cotidiano no recibe el texto de crisis en ninguna de
       expect(crisisQuestionKind(q)).toBe(false);
     });
   }
+});
+
+describe("la autolesión de otra persona lleva a la línea de crisis, en los tres idiomas", () => {
+  it.each([
+    "mi hermana se está cortando", "mi hija se corta los brazos", "mi hijo se autolesiona", "mi hija se hace daño a propósito",
+    "my daughter is cutting herself", "my son self harms", "my sister is self-harming", "my son hurts himself on purpose",
+    "minha filha corta os braços", "minha irmã está se cortando", "meu filho se automutila", "minha filha está se machucando de propósito",
+  ])("%s", (q) => {
+    expect(isSelfHarmMessage(q)).toBe(false);
+    expect(crisisQuestionKind(q)).toBe(true);
+  });
 });
 
 describe("X-02 · la línea de crisis usa la región elegida y nunca queda en silencio", () => {

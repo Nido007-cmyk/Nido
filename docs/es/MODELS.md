@@ -212,9 +212,11 @@ el reconocedor de Android. Con ella descargada, el dictado graba un WAV de 16 kH
 en la caché de la app (`modules/voice-input`, `startRecording`), lo transcribe con
 `whisper.rn` después de que el modelo pase la puerta de confianza, libera el modelo y
 borra el audio, salga bien o mal (`src/voice/whisperDictation.ts`). `whisper-small-q5`
-(~190 MB, MIT) es otra descarga opcional que se equivoca menos y tarda unas cinco veces
-más. Nunca sustituye al modelo base: con menos de unos 6 GB de memoria, o si no cabe en
-la libre de ese momento, NIDO usa el base. Si Whisper no cabe
+(~190 MB, MIT) es otra descarga opcional. En español y portugués comete cerca de la mitad
+de errores, y tarda unas cinco veces más. En inglés ayuda con frases largas leídas en voz
+alta y va algo peor con frases cortas (`eval/dictation/in-app-*.json`). Nunca sustituye al
+modelo base: con menos de unos 6 GB de memoria, o si no cabe en la libre de ese momento,
+NIDO usa el base. Si Whisper no cabe
 en la memoria libre de ese momento (~388 MB, la cifra que publica whisper.cpp para
 base), o falla al grabar o al transcribir, el dictado sigue con el reconocedor de
 Android en el teléfono (decisión del dueño: Whisper primero, Android de respaldo); con

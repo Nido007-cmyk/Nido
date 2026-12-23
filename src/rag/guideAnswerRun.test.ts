@@ -64,6 +64,15 @@ describe("answerFromGuide (F6-09)", () => {
     expect(readPackSourceMock).not.toHaveBeenCalled();
   });
 
+  it("tener hambre no enseña la guía que más se le parece, ni se la da al modelo", async () => {
+    const other = chunk("pack:nido-esencial-e5:89", "Comida en emergencias", "Raciona desde el primer día.", 0.95);
+    retrieveMock.mockResolvedValue([other, OTHER]);
+    const out = await answerFromGuide("tengo hambre", "es");
+    expect(out.answer).toBeNull();
+    expect(out.retrieved).toEqual([OTHER]);
+    expect(readPackSourceMock).not.toHaveBeenCalled();
+  });
+
   it("con guía clara pero sin fuente legible: answer null, sin lanzar", async () => {
     retrieveMock.mockResolvedValue([BEST]);
     readPackSourceMock.mockResolvedValue(null);

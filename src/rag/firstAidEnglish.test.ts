@@ -12,8 +12,9 @@
  * Dichas como se dicen, muchas preguntas no llegaban a la vara de 0,8: «I burned
  * my hand» acababa en el modelo (tablet emulada, 2026-12-22).
  *
- * __fixtures__/auxilioEnIngles.json trae 343 preguntas de primeros auxilios y 150
- * de otras cosas con su vector (scripts/first-aid-english.mjs). Aquí se busca con
+ * __fixtures__/auxilioEnIngles.json trae 343 preguntas de primeros auxilios, 73
+ * urgencias dichas como se dicen («my dad is unconscious») y 150 preguntas de otras
+ * cosas, con su vector (scripts/first-aid-english.mjs). Aquí se busca con
  * ellos en los nueve paquetes que viajan en la app, con el código de la app.
  */
 import { readFileSync, statSync } from "node:fs";
@@ -23,9 +24,11 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { dropUnrelated } from "./aboutness";
 import { BGE_SMALL_EN_PROFILE, BGE_SMALL_EN_SHA256 } from "./embeddingProfile";
 import { essentialChunkId } from "./essentialIds";
+import { guideAnswerProvenance, WITHOUT_GUIDE } from "./guideAnswer";
 import { fitsWithoutStandingOut } from "./guideFit";
 import { guideTitleOf } from "./packSource";
 import { foldText } from "./packFacts";
+import { guideForStatement } from "./saidGuide";
 import { fuseRetrievalResults } from "./pure";
 import type { RetrievedChunk } from "./retrieve.types";
 
@@ -62,7 +65,7 @@ vi.mock("expo-sqlite", () => ({
 vi.mock("./retrieve", () => ({ retrieve: async (q: string, k: number) => world.find(q, k), activeRetrievalProfile: () => BGE_SMALL_EN_PROFILE }));
 vi.mock("../services/packImporter", () => ({ verifiedImportedPacks: async () => new Map() }));
 
-const rows = JSON.parse(readFileSync(join(__dirname, "__fixtures__", "auxilioEnIngles.json"), "utf8")) as Array<["auxilio" | "otra", string, string]>;
+const rows = JSON.parse(readFileSync(join(__dirname, "__fixtures__", "auxilioEnIngles.json"), "utf8")) as Array<["auxilio" | "dicha" | "otra", string, string]>;
 const vectors = new Map(rows.map(([, q, b64]) => [q, Float32Array.from(new Int8Array(Buffer.from(b64, "base64")))]));
 const shown = new Map<string, string | null>();
 
@@ -118,13 +121,43 @@ describe("primeros auxilios en inglés", () => {
 
   it("de 343 preguntas, solo estas se quedan sin guía", () => {
     expect(rows.filter(([k]) => k === "auxilio")).toHaveLength(343);
-    // La del gas la contesta antes un texto fijo (safetyAnswers.ts); un resumen no enseña la guía entera.
+    // La del gas y la de la corriente las contestan antes textos fijos (safetyAnswers.ts); un resumen no enseña la guía entera.
     expect(without("auxilio")).toEqual([
       "what supplies should i keep at home for two weeks",
       "what do i do if my car goes into the water",
       "summary of when a child needs hospital care",
       "it smells like gas at home",
     ]);
+  });
+
+  it("las 73 dichas como se dicen enseñan su guía; las que no nombra ninguna regla las elige la búsqueda", () => {
+    expect(rows.filter(([k]) => k === "dicha")).toHaveLength(73);
+    // La de la corriente la contesta antes un texto fijo.
+    expect(without("dicha")).toEqual(["my son got electrocuted"]);
+    expect(rows.filter(([k, q]) => k === "dicha" && shown.get(q) && !guideForStatement(q)).map(([, q]) => `${q} → ${shown.get(q)}`)).toEqual([
+      "my wife is having an allergic reaction → Severe allergic reaction (anaphylaxis)",
+      "my daughter hit her head → Bumps and falls in children: head injuries and when to worry",
+      "i think i'm having a heart attack → Chest pain and heart attack",
+      "my daughter keeps vomiting → Diarrhea, vomiting and homemade oral rehydration solution",
+    ]);
+  });
+
+  it("una molestia de la que no hay guía lo dice, y enseña cuándo no hay que esperar", async () => {
+    const { answerFromGuide } = await import("./guideAnswerRun");
+    const adult = (await answerFromGuide("my back hurts", "en")).answer!;
+    expect(adult.text.startsWith(WITHOUT_GUIDE.en)).toBe(true);
+    expect(adult.text).toContain("NIDO Essentials guide “Warning signs: when to go to the emergency department”, exactly as written (no model):");
+    expect(adult.text).toContain("Severe trouble breathing, blue lips or face.");
+    // Solo la primera parte: la de niños y la del embarazo se abren con el botón.
+    expect(adult.text).not.toContain("In pregnancy");
+    expect(adult.text).toContain("The guide goes on");
+    expect(guideTitleOf(adult.chunks[0].title)).toBe("Warning signs: when to go to the emergency department");
+    const child = (await answerFromGuide("my son has a cough", "en")).answer!;
+    expect(guideTitleOf(child.chunks[0].title)).toBe("When to take a child to emergency care");
+    // Lo que dice NIDO y lo que dice la guía, cada frase con su origen.
+    const origins = guideAnswerProvenance(adult.text);
+    expect(origins.find((s) => s.text === WITHOUT_GUIDE.en)?.origin.kind).toBe("fixed");
+    expect(origins.find((s) => s.text.includes("blue lips"))?.origin.kind).toBe("guide");
   });
 
   it.each([

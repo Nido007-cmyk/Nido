@@ -251,6 +251,27 @@ async function checkGone(path: string, survivors: string[]): Promise<void> {
 }
 
 /**
+ * Los ficheros que quedan dentro de una carpeta; una carpeta vacía no es un
+ * resto. La de caché no se puede comprobar por su ausencia: Android la vuelve a
+ * crear en cuanto algo pregunta por ella. Así «Borrar todo» y el botón de pánico
+ * lo borraban todo y acababan siempre en fallo (tablet emulada, 2026-12-23).
+ */
+async function checkEmpty(dir: string, survivors: string[]): Promise<void> {
+  try {
+    const info = await FileSystem.getInfoAsync(dir);
+    if (!info.exists) return;
+    if (!info.isDirectory) {
+      survivors.push(dir);
+      return;
+    }
+    const base = dir.replace(/\/$/, "");
+    for (const name of await FileSystem.readDirectoryAsync(dir)) await checkEmpty(`${base}/${name}`, survivors);
+  } catch {
+    survivors.push(`${dir} (no verificable)`);
+  }
+}
+
+/**
  * Notificaciones del SO (nido-notify): el borrado cancela las
  * programadas Y despide las ya entregadas (bandeja); la verificación
  * cuenta cuántas quedan de cada clase.
@@ -446,6 +467,14 @@ async function resetAllAppDataInner(): Promise<void> {
   } catch {
     /* sin módulo: nada en memoria */
   }
+  // Las guías que trae la app se borraron con el resto. Si se sigue en este
+  // mismo proceso, hay que volver a ponerlas: con «ya están» en memoria, «cómo
+  // curo una quemadura» se quedaba sin su guía (tablet emulada, 2026-12-23).
+  try {
+    (await import("./packsInUse")).forgetPlacedPacks();
+  } catch {
+    /* sin módulo (tests): nada en memoria */
+  }
   // Carril F-REV: el registro del CrashGuard también vive en memoria
   // en el singleton del motor; sin este olvido, la siguiente carga lo
   // reescribiría al disco ya borrado con el conteo del mundo anterior.
@@ -482,10 +511,10 @@ async function resetAllAppDataInner(): Promise<void> {
     CORPUS_DIR,
     MAPS_DIR,
     EVAL_DIR,
-    CACHE_DIR,
   ]) {
     await checkGone(p, survivors);
   }
+  await checkEmpty(CACHE_DIR, survivors);
   for (const f of (await usbFolder?.list()) ?? []) survivors.push(`usb-import/${f.name}`);
   await checkLeftovers(survivors);
   if ((await peekDatabaseKey()) !== null) survivors.push("keystore:nido_db_key");

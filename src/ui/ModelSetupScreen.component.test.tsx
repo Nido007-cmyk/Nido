@@ -121,8 +121,10 @@ jest.mock("../services/downloadManager", () => ({
   subscribeDownloads: () => () => {},
 }));
 
+const mockWipe = { run: async (): Promise<void> => {}, pending: false };
 jest.mock("../services/appReset", () => ({
-  resetAllAppData: async () => {},
+  resetAllAppData: () => mockWipe.run(),
+  wipeInterrupted: async () => mockWipe.pending,
 }));
 
 jest.mock("../rag/seedCorpus", () => ({
@@ -211,6 +213,8 @@ jest.mock("../security/biometricGate", () => ({
   ...(jest.requireActual("../security/biometricGate") as object),
   unlockForSecret: async () => "ok",
 }));
+const mockRelaunch = jest.fn<() => Promise<boolean>>();
+jest.mock("../services/launchActions", () => ({ relaunchApp: () => mockRelaunch() }));
 const mockDiscard = jest.fn();
 jest.mock("../services/pickedFileCleanup", () => ({ discardPickedFiles: async (uris: string[]) => mockDiscard(uris) }));
 
@@ -369,6 +373,10 @@ describe("ModelSetupScreen · respaldo: se ve que está trabajando y dice cómo 
     expect(mockAlerts.at(-1)?.slice(0, 2)).toEqual(["backup.restoreDoneTitle", "backup.restoreDoneBody"]);
     for (const label of LABELS) expect(state(label)).toMatchObject({ busy: false, disabled: false });
     expect(mockDiscard).toHaveBeenCalledWith(["/cache/respaldo.json"]);
+    // El mismo aviso reinicia NIDO: con los datos de antes en memoria no se sigue.
+    mockRelaunch.mockResolvedValue(true);
+    await answer("backup.restartNow");
+    expect(mockRelaunch).toHaveBeenCalledTimes(1);
   });
 
   it("si se cancela, no toca nada, borra la copia y los botones vuelven", async () => {
@@ -410,5 +418,46 @@ describe("ModelSetupScreen · respaldo: se ve que está trabajando y dice cómo 
     expect(mockRestoreWithKey).toHaveBeenCalledTimes(1);
     expect(mockAlerts.at(-1)?.[0]).toBe("backup.restoreDoneTitle");
     expect(screen.queryByLabelText("backup.keyPlaceholder")).toBeNull();
+  });
+});
+
+describe("ModelSetupScreen · borrar todo: nunca se queda el diálogo sin decir nada", () => {
+  const relaunch = jest.fn();
+  const open = async () => {
+    const { ModelSetupScreen } = require("./ModelSetupScreen");
+    await render(<ModelSetupScreen mode="optional" initialQuery="modelSetupScreen.recovery.dangerButton" onRelaunchWizard={relaunch} />);
+    await fireEvent.press(screen.getByLabelText("modelSetupScreen.recovery.dangerButton"));
+  };
+  const confirm = () => fireEvent.press(screen.getByLabelText("modelSetupScreen.dangerModal.confirm"));
+  const dialog = () => screen.queryByLabelText("modelSetupScreen.dangerModal.confirm");
+
+  beforeEach(() => {
+    relaunch.mockReset();
+    mockWipe.run = async () => {};
+    mockWipe.pending = false;
+  });
+
+  it("al terminar cierra el diálogo y sigue al asistente", async () => {
+    await open();
+    await confirm();
+    expect(relaunch).toHaveBeenCalledTimes(1);
+    expect(dialog()).toBeNull();
+  });
+
+  it("a medias cierra el diálogo y deja que App lo termine", async () => {
+    mockWipe.run = async () => Promise.reject(new Error("quedó un resto"));
+    mockWipe.pending = true;
+    await open();
+    await confirm();
+    expect(relaunch).toHaveBeenCalledTimes(1);
+    expect(dialog()).toBeNull();
+  });
+
+  it("si ni siquiera empezó, cierra el diálogo y no hace como si hubiera borrado", async () => {
+    mockWipe.run = async () => Promise.reject(new Error("disco lleno"));
+    await open();
+    await confirm();
+    expect(relaunch).not.toHaveBeenCalled();
+    expect(dialog()).toBeNull();
   });
 });

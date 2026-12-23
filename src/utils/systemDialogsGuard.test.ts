@@ -94,6 +94,7 @@ describe("las pantallas del sistema tienen una sola puerta", () => {
     //  NidoPhoneModule  turn.ts: cámara, ajustes y reloj (openAndExpectReturn). Abrir una aplicación
     //                   no espera la vuelta: quien se va a YouTube encuentra NIDO con llave al volver.
     //  AskNidoTile      abre NIDO desde los ajustes rápidos; no sale de NIDO
+    //  NidoLaunchModule reinicia NIDO tras borrar todo o restaurar (relaunchApp); no sale de NIDO
     expect(found).toEqual({
       "NidoP2PModule.kt": 3,
       "VoiceInputModule.kt": 2,
@@ -103,6 +104,7 @@ describe("las pantallas del sistema tienen una sola puerta", () => {
       "ExactAlarmModule.kt": 1,
       "NidoPhoneModule.kt": 1,
       "AskNidoTileService.kt": 2,
+      "NidoLaunchModule.kt": 1,
     });
   });
 });
