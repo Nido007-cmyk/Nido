@@ -29,10 +29,11 @@
  *         --pc-sha256 <hex del .exe.sha256 de la release del PC> \
  *         --site-dir ../salvorapacks-site
  *     Además de lo anterior comprueba: los README del PC (insignia,
- *     portada, instalador nombrado, huella y el enlace al móvil), el
+ *     portada, instalador nombrado, huella y el enlace a la página de
+ *     versiones del móvil, nunca a una release concreta), el
  *     README del repo de desarrollo del PC en su rama viva (instalador,
  *     release y huella), el
- *     enlace del móvil al PC, la portada de la web (versión actual de
+ *     enlace del móvil a la página de versiones del PC, la portada de la web (versión actual de
  *     Android y del PC) y la página de instalación (versión y huella del
  *     APK, también en el texto de respaldo sin JavaScript).
  *     Las huellas se copian del .sha256 de cada release, nunca de memoria.
@@ -78,6 +79,27 @@ function stalePcReleaseLinks(text, pcVersion) {
 }
 
 /**
+ * Las dos apps se enlazan por su página de versiones, no por una release
+ * concreta (M-08 y P-07, 2026-12-21): una versión nombrada de la otra app
+ * queda en falso en cuanto esa app publica.
+ */
+const SIBLING_PAGE = {
+  pc: "https://github.com/Nido007-cmyk/Nido008/releases",
+  mobile: "https://github.com/Nido007-cmyk/Nido/releases",
+};
+
+/** Enlaza la página de versiones misma, no una release que cuelga de ella. */
+function linksReleasesPage(text, page) {
+  return new RegExp(`${esc(page)}(?!/tag/)`).test(text);
+}
+
+/** Versiones de las releases concretas de `repo` que enlaza el texto. */
+function releaseTags(text, repo) {
+  const re = new RegExp(`Nido007-cmyk/${esc(repo)}/releases/tag/v(\\d+\\.\\d+\\.\\d+)-alpha`, "g");
+  return [...new Set([...text.matchAll(re)].map((m) => m[1]))];
+}
+
+/**
  * Lo que vive en este repo. `read(rel)` devuelve el texto o null; así se
  * prueba sin disco.
  */
@@ -95,9 +117,11 @@ export function checkMobileRepo(read, version, pcVersion) {
     const stale = staleMobileReleaseLinks(t, version);
     if (stale.length) problems.push(`${file}: enlaza releases anteriores del móvil (${stale.join(", ")})`);
     if (pcVersion) {
-      const pcStale = stalePcReleaseLinks(t, pcVersion);
-      if (pcStale.length) problems.push(`${file}: enlaza releases anteriores del PC (${pcStale.join(", ")})`);
-      if (!t.includes(`Nido008/releases/tag/v${pcVersion}-alpha`)) problems.push(`${file}: no enlaza la release del PC v${pcVersion}-alpha`);
+      // M-08 (2026-12-21): el README no fija la versión del PC; enlaza su
+      // página de versiones (lo guarda src/config/readmeHermana.test.ts).
+      const pcTags = releaseTags(t, "Nido008");
+      if (pcTags.length) problems.push(`${file}: enlaza una release concreta del PC (${pcTags.join(", ")}), no su página de versiones`);
+      if (!linksReleasesPage(t, SIBLING_PAGE.pc)) problems.push(`${file}: no enlaza la página de versiones del PC`);
     }
   }
   for (const [file, label] of [
@@ -137,9 +161,11 @@ export function checkPcReadmes(read, { mobileVersion, pcVersion, pcSha256 }) {
     const hashes = [...t.matchAll(/\b[0-9a-f]{64}\b/gi)].map((m) => m[0].toLowerCase());
     const otherHashes = [...new Set(hashes.filter((h) => !pcSha256 || h !== pcSha256.toLowerCase()))];
     if (pcSha256 && otherHashes.length) problems.push(`PC ${file}: imprime otras huellas (${otherHashes.map((h) => `${h.slice(0, 12)}…`).join(", ")})`);
-    const staleMobile = staleMobileReleaseLinks(t, mobileVersion);
-    if (staleMobile.length) problems.push(`PC ${file}: enlaza releases anteriores del móvil (${staleMobile.join(", ")})`);
-    if (!t.includes(`Nido007-cmyk/Nido/releases/tag/v${mobileVersion}-alpha`)) problems.push(`PC ${file}: no enlaza la release del móvil v${mobileVersion}-alpha`);
+    // P-07 (2026-12-21): el README del PC no fija la versión del móvil;
+    // enlaza su página de versiones.
+    const mobileTags = releaseTags(t, "Nido");
+    if (mobileTags.length) problems.push(`PC ${file}: enlaza una release concreta del móvil (${mobileTags.join(", ")}), no su página de versiones`);
+    if (!linksReleasesPage(t, SIBLING_PAGE.mobile)) problems.push(`PC ${file}: no enlaza la página de versiones del móvil`);
   }
   return problems;
 }
