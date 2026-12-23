@@ -190,15 +190,15 @@ into a running summary (prepended to the prompt alongside the last 3
 exchanges kept verbatim — see `assemblePrompt`'s `history` param in
 `src/rag/pure.ts`), instead of sending the whole transcript every time.
 
-**Concurrency constraint worth being explicit about**: title generation and
-summarization are themselves LLM calls through the *same* `llamaEngine`
-context as the main chat — `llama.cpp` contexts only run one completion at
-a time. These run as fire-and-forget background tasks after a response
-finishes (not literally blocking the UI thread), but if the user sends a
-new message while one is still in flight, `ChatScreen` calls
-`llamaEngine.stop()` and awaits it before starting the next generation
-(`cancelBackgroundTask`) — otherwise the new message would silently queue
-behind the background task on the same context.
+**Concurrency constraint worth being explicit about**: summarization is
+itself an LLM call through the *same* `llamaEngine` context as the main
+chat — `llama.cpp` contexts only run one completion at a time. It runs in
+the background (`src/ui/chat/backgroundSummary.ts`), once the conversation
+has been quiet for 15 seconds, and each message is summarized once. A new
+message never waits for it: the summary is told to stop and the message is
+shown right away. Only what needs the model or the search by meaning waits,
+right before using it, until the model lets go of the piece it was reading.
+A guide opened from the Emergency tab uses neither, so it is shown at once.
 
 ## UI dependency choices
 

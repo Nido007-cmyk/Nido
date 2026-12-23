@@ -13,8 +13,8 @@ import { ConversationTurn } from "../rag/pure";
  * safe to run concurrently with the main chat generation. Callers
  * (ChatScreen) are responsible for treating it as a cancellable
  * background task: if the user sends a new message while it is
- * still running, call llamaEngine.stop() first (see ChatScreen's
- * backgroundTaskRef handling). (El motor además serializa los
+ * still running, it is dropped, and whoever needs the model waits
+ * for it to let go (ui/chat/backgroundSummary.ts). (El motor además serializa los
  * generate() desde la auditoría de 2026-10-31, M-6.)
  *
  * Auditoría completa 2026-10-31 (I-1): generateSessionTitle, la
@@ -72,22 +72,22 @@ const SUMMARY_TEXT: Record<SummaryLang, { instruction: string; existingLabel: st
 // lo que cambia con N-09 es que acota CADA TROZO, no el total.
 const MAX_TRANSCRIPT_CHARS = 6000; // ~1500 tokens
 
-/** Parte las líneas del transcript en trozos de ≤ MAX desde el principio. */
-function chunkTranscriptLines(lines: string[]): string[] {
-  const chunks: string[] = [];
+/** Parte las líneas del transcript en trozos de ≤ MAX desde el principio; cada línea es un turno. */
+function chunkTranscriptLines(lines: string[]): { text: string; turns: number }[] {
+  const chunks: { text: string; turns: number }[] = [];
   let current: string[] = [];
   let currentLen = 0;
   for (const line of lines) {
     const piece = line.length > MAX_TRANSCRIPT_CHARS ? line.slice(0, MAX_TRANSCRIPT_CHARS) : line;
     if (current.length > 0 && currentLen + piece.length + 1 > MAX_TRANSCRIPT_CHARS) {
-      chunks.push(current.join("\n"));
+      chunks.push({ text: current.join("\n"), turns: current.length });
       current = [];
       currentLen = 0;
     }
     current.push(piece);
     currentLen += piece.length + 1;
   }
-  if (current.length > 0) chunks.push(current.join("\n"));
+  if (current.length > 0) chunks.push({ text: current.join("\n"), turns: current.length });
   return chunks;
 }
 
@@ -102,6 +102,8 @@ function chunkTranscriptLines(lines: string[]): string[] {
  */
 export interface SummarizeLifecycle {
   isCurrent: () => boolean;
+  /** Cada pasada terminada: el resumen, y cuántos turnos de los recibidos recoge ya. */
+  onStep?: (summary: string, turns: number) => Promise<void>;
 }
 
 export async function summarizeConversation(
@@ -115,12 +117,13 @@ export async function summarizeConversation(
   const chunks = chunkTranscriptLines(lines);
   // Sin líneas (nadie llama así hoy; el llamante guarda la lista
   // vacía) se conserva la conducta anterior: una pasada vacía.
-  const effectiveChunks = chunks.length > 0 ? chunks : [""];
+  const effectiveChunks = chunks.length > 0 ? chunks : [{ text: "", turns: 0 }];
 
   if (lifecycle && !lifecycle.isCurrent()) return null;
   let running: string | null = previousSummary ?? null;
+  let covered = 0;
   for (const chunk of effectiveChunks) {
-    const userContent = `${running ? `${txt.existingLabel}\n${running}\n\n` : ""}${chunk}`;
+    const userContent = `${running ? `${txt.existingLabel}\n${running}\n\n` : ""}${chunk.text}`;
     // P1.4: messages+jinja when the GGUF ships a template, else the legacy
     // hand-built prompt.
     const promptParams = llamaEngine.hasEmbeddedChatTemplate()
@@ -138,6 +141,9 @@ export async function summarizeConversation(
     // un resumen sin casa no se encadena ni se devuelve.
     if (lifecycle && !lifecycle.isCurrent()) return null;
     running = text.trim();
+    covered += chunk.turns;
+    await lifecycle?.onStep?.(running, covered);
+    if (lifecycle && !lifecycle.isCurrent()) return null;
   }
   return (running ?? "").trim();
 }

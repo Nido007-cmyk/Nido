@@ -11,9 +11,10 @@
  *
  * Mientras no puede salir (NIDO contesta otra cosa, el micrófono sigue abierto o
  * los motores arrancan), la pregunta está escrita en la caja, a la vista, y sale
- * sola en cuanto puede. Si la persona la cambia, manda ella. Si el arranque falla,
- * se abre la guía en el lector, que no necesita motores, y la pregunta sin guía se
- * queda en la caja. Lo que hubiera escrito antes vuelve a la caja al salir.
+ * sola en cuanto puede. Si la persona la cambia, manda ella. Si el arranque falla, o
+ * si pasan dos segundos sin poder salir, se abre la guía en el lector, que no necesita
+ * motores; la pregunta sin guía se queda en la caja. Lo que hubiera escrito antes
+ * vuelve a la caja al salir.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Segment } from "../../agent/input/provenance";
@@ -34,8 +35,12 @@ export interface EmergencyAskOptions {
   stop: () => Promise<void>;
   box: { read: () => Draft; write: (draft: Draft) => void };
   send: (question: string, guideKey: string | undefined, draft: Draft) => void;
-  openGuide: (guideKey: string) => void;
+  /** Abre la guía en el lector; falso si no pudo. */
+  openGuide: (guideKey: string) => Promise<boolean>;
 }
+
+/** Lo más que una guía espera a que NIDO suelte lo que hacía. */
+export const GUIDE_PATIENCE_MS = 2000;
 
 const asTyped = (text: string): Draft => ({ text, segments: text ? [{ text, source: "typed" }] : [] });
 
@@ -54,13 +59,27 @@ export function useEmergencyAsk(options: EmergencyAskOptions): (question: string
       setWaiting(null);
       if (!guideKey) return;
       o.current.box.write(draft);
-      o.current.openGuide(guideKey);
+      void o.current.openGuide(guideKey);
       return;
     }
     if (!ready || busy) return;
     setWaiting(null);
     if (o.current.box.read().text === question) o.current.send(question, guideKey, draft);
   }, [waiting, ready, busy, failed]);
+
+  useEffect(() => {
+    if (!waiting?.guideKey || (ready && !busy)) return;
+    const { question, guideKey, draft } = waiting;
+    const timer = setTimeout(() => {
+      if (o.current.box.read().text !== question) return;
+      void o.current.openGuide(guideKey).then((opened) => {
+        if (!opened || waitingRef.current !== waiting) return;
+        setWaiting(null);
+        o.current.box.write(draft);
+      });
+    }, GUIDE_PATIENCE_MS);
+    return () => clearTimeout(timer);
+  }, [waiting, ready, busy]);
 
   return useCallback((question, guideKey) => {
     // Con dos toques seguidos, el borrador es el de antes del primero.

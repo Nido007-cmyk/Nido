@@ -7,7 +7,7 @@
 /** La lista del chat, con lo que decide por dónde se lee (chatScroll.ts). */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import { distanceToBottomPx, isAwayFromBottom, lastQuestionIndex } from "../ChatScreen.pure";
+import { distanceToBottomPx, lastQuestionIndex } from "../ChatScreen.pure";
 import { ChatScroll } from "./chatScroll";
 
 type Row = { id: string; role: string };
@@ -60,16 +60,15 @@ export function useChatScroll<M extends Row>(messagesRef: RefObject<readonly M[]
     },
     [scroll],
   );
+  const showButton = useCallback(() => setAwayFromBottom(scroll.mode !== "end" && scroll.away), [scroll]);
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-      const away = isAwayFromBottom(
-        distanceToBottomPx({ contentOffsetY: contentOffset.y, contentHeight: contentSize.height, layoutHeight: layoutMeasurement.height }),
-      );
-      scroll.moved(contentOffset.y, away, contentSize.height);
-      setAwayFromBottom(away);
+      const below = distanceToBottomPx({ contentOffsetY: contentOffset.y, contentHeight: contentSize.height, layoutHeight: layoutMeasurement.height });
+      scroll.moved(contentOffset.y, below, contentSize.height);
+      showButton();
     },
-    [scroll],
+    [scroll, showButton],
   );
   const goToBottom = useCallback(() => {
     scroll.goToEnd();
@@ -82,8 +81,11 @@ export function useChatScroll<M extends Row>(messagesRef: RefObject<readonly M[]
     /** Lo que la lista necesita, en una pieza; el alto de la lista lo avisa la pantalla, con `scroll.resized`. */
     listProps: (animated: boolean) => ({
       ref: attach,
+      // Sin espaciar los avisos (`scrollEventThrottle`): Android tira los que caen dentro del
+      // plazo, también el último, y no se sabría dónde se quedó la lista.
       onScroll,
-      scrollEventThrottle: 100,
+      onScrollEndDrag: onScroll,
+      onMomentumScrollEnd: onScroll,
       onScrollBeginDrag: () => scroll.grabbed(),
       onScrollToIndexFailed: () => {
         unmeasured.current = true;
@@ -91,7 +93,7 @@ export function useChatScroll<M extends Row>(messagesRef: RefObject<readonly M[]
       onContentSizeChange: (_width: number, height: number) => {
         scroll.grew(height, animated);
         // Una respuesta larga que empieza arriba no mueve la lista: el botón sale igual.
-        setAwayFromBottom(scroll.mode !== "end" && scroll.away);
+        showButton();
       },
     }),
   };
