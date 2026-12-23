@@ -137,6 +137,33 @@ describe("y las preguntas también", () => {
   });
 });
 
+// Tablet emulada, 2026-12-22: «qué hago si me quemo la mano», el primer ejemplo
+// que la app enseña, abría «Quemaduras en niños».
+describe("si nadie nombra a un niño, la guía es la de adultos", () => {
+  const kids = (guideKey: string): RetrievedChunk =>
+    ({ chunkId: "pack:nido-ninos-e5:1", guideKey, title: `${guideKey} — Cómo medir la gravedad`, body: "La mano del niño sirve de medida.", keys: "", docId: "", source: "", score: 0.87, rawScore: 0.87, matchType: "semantic" }) as unknown as RetrievedChunk;
+
+  it.each([
+    ["es", "qué hago si me quemo la mano"],
+    ["en", "what do I do if I burn my hand"],
+    ["pt", "o que faço se queimar a mão"],
+  ] as const)("%s: «%s»", async (lang, query) => {
+    world.found = [kids("ninos-quemaduras")];
+    expect(shownTitle((await run.answerFromGuide(query, lang)).answer)).toBe(titleIn(lang, "esencial-quemaduras"));
+  });
+
+  it("a quien nombra a un niño no se la cambia", async () => {
+    world.found = [kids("ninos-quemaduras")];
+    for (const q of ["mi hijo se quemó la mano", "un bebé de 8 meses se quemó"]) expect(shownTitle((await run.answerFromGuide(q, "es")).answer), q).not.toBe(titleIn("es", "esencial-quemaduras"));
+  });
+
+  it("cada una lleva a una guía que existe en los tres idiomas", () => {
+    for (const key of ["esencial-quemaduras", "esencial-atragantamiento", "esencial-fiebre", "esencial-golpe-en-la-cabeza-y-columna", "esencial-signos-de-alarma"]) {
+      for (const lang of ["es", "en", "pt"]) expect(titleIn(lang, key), `${key} ${lang}`).toBeTruthy();
+    }
+  });
+});
+
 describe("la búsqueda dentro del paquete", () => {
   const opts = { profile: MULTILINGUAL_E5_SMALL_PROFILE, modelSha256: MULTILINGUAL_E5_SMALL_SHA256, fits: fitsWithoutStandingOut };
   const search = async (query: string, best: string) => {

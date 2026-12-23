@@ -397,6 +397,27 @@ function queryNamesChild(query: string): boolean {
 }
 
 /**
+ * La guía de NIDO Esencial que habla de lo mismo que una de NIDO Niños. A quien
+ * no nombra a un niño se le enseña esta: «qué hago si me quemo la mano» abría
+ * «Quemaduras en niños», que habla de la mano y se parecía más, y la de adultos
+ * ni salía entre las encontradas (tablet emulada, 2026-12-22). Si la pregunta es,
+ * palabra por palabra, una de las que la de niños lleva apuntadas, es la suya.
+ * La deshidratación no tiene gemela.
+ */
+const ADULT_GUIDE: Readonly<Record<string, string>> = {
+  "ninos-quemaduras": "esencial-quemaduras",
+  "ninos-atragantamiento-por-edades": "esencial-atragantamiento",
+  "ninos-fiebre-por-edad": "esencial-fiebre",
+  "ninos-golpes-caidas": "esencial-golpe-en-la-cabeza-y-columna",
+  "ninos-cuando-ir-a-urgencias": "esencial-signos-de-alarma",
+};
+
+export function adultGuideFor(pick: RetrievedChunk, chunks: RetrievedChunk[], query: string, lang: GroundingLang): string | null {
+  if (!isKidsGuideChunk(pick.chunkId) || queryNamesChild(query)) return null;
+  return pickByOwnQuestion(chunks, query, lang) ? null : (ADULT_GUIDE[pick.guideKey ?? ""] ?? null);
+}
+
+/**
  * La pregunta es, palabra por palabra, una de las que una guía lleva apuntadas:
  * es de esa guía, aunque otra se le parezca más. La misma guía la puede llevar en
  * varios idiomas, y no en el de la persona: guideAnswerRun.ts se la enseña en el
