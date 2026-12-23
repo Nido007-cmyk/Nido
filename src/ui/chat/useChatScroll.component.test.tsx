@@ -64,6 +64,17 @@ describe("useChatScroll", () => {
     expect(screen.getByTestId("button").props.children).toBe("true");
   });
 
+  it("un chat nuevo no enseña el botón de ir al final", async () => {
+    const view = await render(<Chat rows={[{ id: "q1", role: "user" }, { id: "a1", role: "assistant" }]} />);
+    await act(async () => fireEvent(screen.getByTestId("list"), "layout", { nativeEvent: { layout: { height: 800 } } }));
+    await act(async () => fireEvent(screen.getByTestId("list"), "scrollBeginDrag", event(0, 5000)));
+    await act(async () => fireEvent.scroll(screen.getByTestId("list"), event(1300, 5000)));
+    expect(screen.getByTestId("button").props.children).toBe("true");
+    await view.rerender(<Chat rows={[]} />);
+    await act(async () => fireEvent(screen.getByTestId("list"), "contentSizeChange", 400, 700));
+    expect(screen.getByTestId("button").props.children).toBe("false");
+  });
+
   it("al volver a la pestaña, la lista nueva se pone donde estaba", async () => {
     const rows: Row[] = [{ id: "q1", role: "user" }, { id: "a1", role: "assistant" }];
     const view = await render(<Chat rows={rows} />);

@@ -170,21 +170,22 @@ describe("lo recién preguntado se lee desde su pregunta", () => {
     expect(list.y).toBe(list.top(2));
   });
 
-  it("una conversación con más filas de las que se montan de golpe", () => {
-    list.rows = Array.from({ length: 30 }, (_, i) => (i % 2 ? a(`a${i}`, 500) : q(`q${i}`)));
+  it("una conversación larga: la lista solo monta lo que tiene cerca, y hay que llevarla", () => {
+    list.rows = Array.from({ length: 30 }, (_, i) => (i % 2 ? a(`a${i}`, 1500) : q(`q${i}`)));
     list.scroll.asked();
     list.y = 0;
     list.measured = 12;
     list.scroll.mounted();
     list.rows.push(q("nueva"), a("suya", 1800));
+    // Como la de React Native: más filas solo si lo montado acaba a menos de cuatro pantallas.
     const mounting = setInterval(() => {
+      if (list.measured === list.rows.length || list.height - (list.y + VIEW) > 4 * VIEW) return;
       list.measured = Math.min(list.rows.length, list.measured + 8);
       list.scroll.grew(list.height, false);
     }, 50);
     list.scroll.resized(VIEW, false);
-    settle(400);
-    clearInterval(mounting);
     settle();
+    clearInterval(mounting);
     expect(list.y).toBe(list.top(30));
   });
 });
@@ -314,6 +315,33 @@ describe("abrir, volver y escribir", () => {
     list.scroll.grew(1200, true);
     settle();
     expect(list.jumps).toEqual([]);
+  });
+
+  it("un chat nuevo olvida dónde se leía el anterior: ni botón de ir al final ni sitio al que volver", () => {
+    list.rows = [q("q1"), a("a1", 2400)];
+    list.mount();
+    settle();
+    list.drag(700);
+    expect([list.scroll.mode, list.scroll.away]).toEqual(["free", true]);
+    list.rows = [];
+    list.measured = 0;
+    list.scroll.grew(500, true);
+    expect([list.scroll.mode, list.scroll.away]).toEqual(["end", false]);
+    list.jumps = [];
+    list.mount();
+    settle();
+    expect(list.jumps).toEqual([]);
+  });
+
+  it("y si justo se acaba de preguntar en él, la pregunta sigue mandando", () => {
+    list.scroll.asked();
+    list.scroll.grew(500, true);
+    expect(list.scroll.mode).toBe("question");
+    list.mount();
+    list.add(q("q1"), a("a1", 2400));
+    settle();
+    expect(list.y).toBe(0);
+    expect(list.scroll.away).toBe(true);
   });
 
   it("los mensajes anteriores entran por arriba sin mover nada", () => {
