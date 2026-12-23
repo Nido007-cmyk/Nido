@@ -109,6 +109,26 @@ describe("GuideLibraryScreen", () => {
     expect(await screen.findByText("Burns")).toBeTruthy();
   });
 
+  it("abierto en una colección, enseña solo esa, con su nombre arriba", async () => {
+    mockState.packs = [{ id: "pack-1", label: "Pack Uno" }, { id: "pack-2", label: "Pack Dos" }];
+    mockState.guidesByPack["pack-2"] = [{ id: 5, key: "flood", lang: "es", title: "Inundación", category: "", region: "", sources: "", verified: "" }];
+    const { GuideLibraryScreen } = require("./GuideLibraryScreen");
+    await render(<GuideLibraryScreen onClose={() => {}} initial={{ packId: "pack-2" }} />);
+    expect(await screen.findByText("Inundación")).toBeTruthy();
+    expect(screen.getByText("Pack Dos")).toBeTruthy();
+    expect(screen.queryByText("Burns")).toBeNull();
+    expect(screen.queryByText("guideLibrary.intro")).toBeNull();
+  });
+
+  it("abierto en una guía, la enseña ya, y volver cierra: su lista nunca se vio", async () => {
+    const onClose = jest.fn();
+    const { GuideLibraryScreen } = require("./GuideLibraryScreen");
+    await render(<GuideLibraryScreen onClose={onClose} initial={{ packId: "pack-1", guideId: 1 }} />);
+    expect(await screen.findByText(/Check response first/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("guideLibrary.back"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("sin packs con guías enseña el estado vacío honesto", async () => {
     mockState.packs = [];
     const { GuideLibraryScreen } = require("./GuideLibraryScreen");

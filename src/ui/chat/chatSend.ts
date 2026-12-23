@@ -58,6 +58,7 @@ import { guideAnswerProvenance } from "../../rag/guideAnswer";
 import { getPersonality } from "../../constants/personalities";
 import { createSession, addMessage as persistMessage, addAssistantDraft, finishAssistantMessage, deleteMessage, setSessionTitle, setSessionSummary, pruneSessions } from "../../services/chatHistory";
 import { summarizeConversation } from "../../services/summarize";
+import type { BackgroundSummary } from "./backgroundSummary";
 import { titleFromQuestion } from "../../services/sessionTitle";
 import { stripThinking } from "../../services/thinking";
 import { buildEvidenceCard, servedSourceIndex, abstentionGuideChunkId } from "../../rag/evidenceCard";
@@ -108,7 +109,6 @@ export interface ChatSendContext {
   i18n: I18nInstance;
   deepResearchModeRef: RefObject<boolean>;
   pendingGuideKeyRef: RefObject<{ text: string; guideKey: string; } | null>;
-  cancelBackgroundTask: () => Promise<void>;
   stagedRef: RefObject<{ text: string; lang: string; deep: boolean; label: string; runText: string; draft: string; } | null>;
   updateInput: (next: string, source?: InputSource | undefined) => void;
   setGeneratingNow: (value: boolean) => void;
@@ -130,7 +130,7 @@ export interface ChatSendContext {
   sessionSummaryRef: RefObject<string | null>;
   setDeepResearchActive: Dispatch<SetStateAction<boolean>>;
   setActiveModel: Dispatch<SetStateAction<CatalogModel | null>>;
-  backgroundTaskRef: RefObject<Promise<void> | null>;
+  background: BackgroundSummary;
   activeSessionIdRef: RefObject<string | null>;
   /** Abre el mapa, con un punto señalado o sin él. */
   openMap: (at: Place | null) => void;
@@ -154,7 +154,6 @@ export async function runChatSend(override: { text: string; draft: string; segme
     i18n,
     deepResearchModeRef,
     pendingGuideKeyRef,
-    cancelBackgroundTask,
     stagedRef,
     updateInput,
     setGeneratingNow,
@@ -176,7 +175,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     sessionSummaryRef,
     setDeepResearchActive,
     setActiveModel,
-    backgroundTaskRef,
+    background,
     activeSessionIdRef,
     openMap,
   } = ctx;
@@ -228,6 +227,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     lastChatActivityRef.current = Date.now();
     let turnModelLoadMs = 0;
     const requireChatModel = async (): Promise<void> => {
+      await background.free();
       if (llamaEngine.isLoaded) return;
       const loadT0 = performance.now();
       const ok = await ensureChatModel();
@@ -265,7 +265,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // para el turno siguiente.
     beginUserTurn();
 
-    await cancelBackgroundTask();
+    // El resumen de lo antiguo se corta, y no se espera: una guía no usa el modelo.
+    background.drop();
 
     // Tras el toque de un chip, lo demás vuelve a la caja como borrador.
     segmentsRef.current = [];
@@ -568,6 +569,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
       let photoModelId: string | undefined = baseModelId;
       try {
         const { askAboutPhoto } = await import("../../vision/photoQuestion");
+        await background.free();
         const active = await resolveActiveModel("llm").catch(() => undefined);
         const answer = await askAboutPhoto({
           imageUri: photo.uri,
@@ -1184,6 +1186,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // cuando la elección no puede elegir. Si la clave no
           // resuelve, la elección de siempre corre igual que hoy.
           const forcedGuide = turnGuideKey ? await answerFromGuideKey(turnGuideKey, uiLang) : null;
+          // Servida por su clave no usa ni el buscador ni el modelo. De aquí en adelante, sí.
+          if (!forcedGuide) await background.free();
           const g = forcedGuide
             ? { answer: forcedGuide, retrieved: null }
             : await answerFromGuide(query, uiLang, retrievalQuery);
@@ -1755,6 +1759,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
               // mayor rango de la recuperación (en la foto, la crecida
               // sobre el texto seguro del atragantamiento).
               servedFixedText: assistantText === healthSafeText(uiLang),
+              servedText: assistantText,
             })
           : null;
 
@@ -1883,14 +1888,13 @@ export async function runChatSend(override: { text: string; draft: string; segme
         // el siguiente turno que sí genere.
         const totalTurns = Math.floor(allMessages.length / 2);
         if (totalTurns > settings.historyTurnThreshold) {
-          const olderMessages = allMessages.slice(0, -VERBATIM_MESSAGE_COUNT);
-          if (olderMessages.length > 0) {
-            const sid = sessionId;
-            const turnsToSummarize: ConversationTurn[] = olderMessages.map((m) => ({
+          const sid = sessionId;
+          const older = background.pending(sid, allMessages.slice(0, -VERBATIM_MESSAGE_COUNT));
+          if (older.length > 0) {
+            const turnsToSummarize: ConversationTurn[] = older.map((m) => ({
               role: m.role,
               text: m.role === "assistant" ? stripThinking(m.text) : m.text,
             }));
-            const previousSummary = sessionSummaryRef.current;
             // Núcleo 3 · N-09: el resumen se calcula en segundo plano
             // tras la respuesta, así que el turno SIGUIENTE usa este
             // resumen y el de ESTE turno es el de la ronda anterior —
@@ -1899,30 +1903,32 @@ export async function runChatSend(override: { text: string; draft: string; segme
             // conversación (uiLang), no siempre inglés.
             // Lote de la casa, L-10 (#116): el resumen re-comprueba su
             // vida tras la espera — si la persona cambió de conversación
-            // mientras se generaba, se descarta y no se escribe (la
-            // escritura en memoria es la de la conversación viva).
-            backgroundTaskRef.current = summarizeConversation(turnsToSummarize, previousSummary, uiLang, {
-              isCurrent: () => activeSessionIdRef.current === sid,
-            })
-              .then(async (summary) => {
-                if (summary === null) {
-                  // Auditoría 0.1.146 (C-05): el descarte por cambio de
-                  // conversación (diseño L-10) ya no pasa sin rastro: queda
-                  // una fila local en la telemetría de ejecución (sin texto
-                  // de la conversación). El resumen se pone al día en el
-                  // siguiente turno de esa conversación.
-                  void recordExecution({
-                    taskType: "summary",
-                    adaptiveRoutingUsed: false,
-                    outcome: "cancelled",
-                    reasonCodes: ["session_switch"],
-                  }).catch(() => {});
-                  return;
-                }
-                sessionSummaryRef.current = summary;
-                await setSessionSummary(sid, summary);
-              })
-              .catch((e: unknown) => {
+            // o preguntó otra cosa mientras se generaba, se descarta y no se
+            // escribe (la escritura en memoria es la de la conversación viva).
+            // Lo que ya terminó de resumir queda guardado (onStep).
+            const isCurrent = (alive: () => boolean) => alive() && activeSessionIdRef.current === sid;
+            background.start(async (alive) => {
+              try {
+                const summary = await summarizeConversation(turnsToSummarize, sessionSummaryRef.current, uiLang, {
+                  isCurrent: () => isCurrent(alive),
+                  onStep: async (soFar, turns) => {
+                    sessionSummaryRef.current = soFar;
+                    background.keep(sid, older[turns - 1].id);
+                    await setSessionSummary(sid, soFar);
+                  },
+                });
+                if (summary !== null) return;
+                // Auditoría 0.1.146 (C-05): el descarte ya no pasa sin rastro:
+                // queda una fila local en la telemetría de ejecución (sin texto
+                // de la conversación). El resumen se pone al día en el
+                // siguiente turno de esa conversación.
+                void recordExecution({
+                  taskType: "summary",
+                  adaptiveRoutingUsed: false,
+                  outcome: "cancelled",
+                  reasonCodes: [alive() ? "session_switch" : "new_turn"],
+                }).catch(() => {});
+              } catch (e: unknown) {
                 // C-05: un fallo del resumen tampoco se traga en silencio.
                 console.warn("[chat] resumen en segundo plano:", e);
                 void recordExecution({
@@ -1931,10 +1937,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
                   outcome: "failure",
                   errorMessage: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
                 }).catch(() => {});
-              })
-              .finally(() => {
-                backgroundTaskRef.current = null;
-              });
+              }
+            });
           }
         }
       }

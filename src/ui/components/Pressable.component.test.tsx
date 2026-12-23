@@ -10,7 +10,7 @@ import { describe, it, expect } from "@jest/globals";
 import React from "react";
 import { Text } from "react-native";
 import { render, screen } from "@testing-library/react-native";
-import { Pressable, pressedStyle, rippleFor, PRESSED_OPACITY, RIPPLE_COLOR } from "./Pressable";
+import { Pressable, pressedStyle, rippleFor, shapeOf, PRESSED_OPACITY, RIPPLE_COLOR } from "./Pressable";
 
 const flat = (s: unknown): Record<string, unknown> =>
   Array.isArray(s) ? Object.assign({}, ...s.flat(Infinity).filter(Boolean).map(flat)) : ((s as Record<string, unknown>) ?? {});
@@ -35,6 +35,18 @@ describe("Pressable con respuesta al toque", () => {
     expect(rippleFor(undefined, false)).toEqual({ color: RIPPLE_COLOR, foreground: true });
     expect(rippleFor({ color: "#f00" }, false)).toEqual({ color: "#f00" });
     expect(rippleFor(undefined, true)).toBeUndefined();
+  });
+
+  it("la onda no se sale de las esquinas redondas", async () => {
+    expect(shapeOf({ borderRadius: 18 })).toEqual({ overflow: "hidden" });
+    expect(shapeOf([{ padding: 4 }, { borderTopLeftRadius: 9 }])).toEqual({ overflow: "hidden" });
+    // Sin esquinas redondas no hay nada que recortar; y lo que sobresale a propósito se respeta.
+    expect(shapeOf({ padding: 4 })).toBeUndefined();
+    expect(shapeOf({ borderRadius: 0 })).toBeUndefined();
+    expect(shapeOf({ borderRadius: 18, overflow: "visible" })).toBeUndefined();
+    expect(shapeOf(undefined)).toBeUndefined();
+    await render(<Pressable accessibilityRole="button" style={{ borderRadius: 24 }}><Text>Redondo</Text></Pressable>);
+    expect(flat(screen.getByRole("button").props.style)).toMatchObject({ borderRadius: 24, overflow: "hidden" });
   });
 
   it("sigue siendo un botón que se pulsa", async () => {
