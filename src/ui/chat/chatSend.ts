@@ -46,7 +46,7 @@ import { matchSmallTalk, smallTalkSessionTitle } from "../../agent/loop/smallTal
 import { leaveInBox } from "./leaveInBox";
 import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
 import { agentFallbackText, generationCutNote, toFallbackLang } from "../../agent/loop/fallbackText";
-import { describePolicyConfirmation } from "../../agent/policy/confirmText";
+import { confirmVerb, describePolicyConfirmation } from "../../agent/policy/confirmText";
 import { verifyGroundedAnswer, noSourcesAnswer, type GroundingStatus } from "../../rag/grounding";
 import { buildJudgeSemanticContext } from "../../rag/semanticContext";
 import { snapshot as loadMemorySnapshot } from "../../agent/memory/memoryStore";
@@ -730,13 +730,16 @@ export async function runChatSend(override: { text: string; draft: string; segme
         // confirmación explícita con un diálogo nativo antes de ejecutarse.
         // R3: diálogo con FLAG_SECURE en la propia ventana del Dialog
         // (el flag de MainActivity no cubre Dialog windows).
-        const requestConfirm = (req: { title: string; message: string }) =>
-          showSecureAlert({
+        const requestConfirm = (req: { tool?: string; title: string; message: string }) => {
+          const verb = confirmVerb(req.tool, uiLang);
+          return showSecureAlert({
             title: req.title,
             message: req.message,
             cancelLabel: t("common.cancel"),
-            confirmLabel: t("common.confirm"),
+            confirmLabel: verb.label,
+            danger: verb.danger,
           });
+        };
         // FASE D7: Wire Policy Engine ASK → UI. Si el Policy Engine decide
         // que una acción requiere confirmación humana, mostrar diálogo real.
         // Sin esto, las acciones ASK se bloqueaban silenciosamente (fail-closed
@@ -753,11 +756,13 @@ export async function runChatSend(override: { text: string; draft: string; segme
             action,
             uiLang
           );
+          const verb = confirmVerb(action?.tool, uiLang);
           return showSecureAlert({
             title: dialog.title,
             message: dialog.message,
             cancelLabel: t("common.cancel"),
-            confirmLabel: t("common.confirm"),
+            confirmLabel: verb.label,
+            danger: verb.danger,
           });
         };
         // T-10 (0.1.99, M-20): un AbortController por turno del

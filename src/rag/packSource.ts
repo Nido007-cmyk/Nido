@@ -46,6 +46,20 @@ export interface PackSourceDoc {
 /** Tope de partes que se enseñan (una guía de NIDO Esencial tiene pocas). */
 export const MAX_SOURCE_PARTS = 200;
 
+/**
+ * Las filas que van seguidas a la usada. Un pack se escribe guía por guía:
+ * otra guía con el mismo título (la de otro idioma) está en otro tramo.
+ */
+export function runAround<T extends { id: number }>(rows: readonly T[], id: number): T[] {
+  const at = rows.findIndex((r) => r.id === id);
+  if (at < 0) return [];
+  let from = at;
+  let to = at;
+  while (from > 0 && rows[from - 1].id === rows[from].id - 1) from--;
+  while (to < rows.length - 1 && rows[to + 1].id === rows[to].id + 1) to++;
+  return rows.slice(from, to + 1);
+}
+
 /** Marca la parte usada; si no está entre las leídas, la doc no vale. */
 export function markUsedPart(
   title: string,

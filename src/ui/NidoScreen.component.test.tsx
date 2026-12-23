@@ -195,7 +195,7 @@ describe("NidoScreen · red de montaje (m-95)", () => {
   it("es una pestaña: sin botón de cierre junto a la barra que ya lleva a las demás", async () => {
     await render(<NidoScreen onClose={() => {}} />);
     expect(await screen.findByText("nido.noContactsTitle")).toBeTruthy();
-    expect(screen.queryByLabelText("common.done")).toBeNull();
+    expect(screen.queryByLabelText("kit.back")).toBeNull();
   });
 
   it("con un contacto en el store, la lista lo pinta", async () => {

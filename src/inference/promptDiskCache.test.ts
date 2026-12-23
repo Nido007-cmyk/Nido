@@ -23,6 +23,7 @@ import {
   publicSliceFromFormatted,
   textFingerprint,
 } from "./promptDiskCache";
+import { atLast } from "../testing/at";
 
 const INTENTS = ["actuar", "recordar", "conversar"] as const;
 const LEVELS = ["full", "minimal", "none"] as const;
@@ -60,7 +61,7 @@ describe("0.1.122 — tramo público del prompt del agente", () => {
 
   it("la pista de intención sigue siendo lo último que lee el modelo", () => {
     const { full } = buildSystemPromptParts("actuar", SECRET, "es", "full");
-    expect(full.lastIndexOf("Lucía")).toBeLessThan(full.length - 1);
+    expect(atLast(full, "Lucía")).toBeLessThan(full.length - 1);
     expect(full.trimEnd().split("\n").pop()).not.toContain("Lucía");
   });
 });

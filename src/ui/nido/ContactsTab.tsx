@@ -258,6 +258,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
                       message: t(blocking ? "nido.blockConfirm" : "nido.unblockConfirm"),
                       cancelLabel: t("common.cancel"),
                       confirmLabel: t(blocking ? "nido.block" : "nido.unblock"),
+                      danger: blocking,
                       cancelable: true,
                     });
                     if (ok) {
@@ -340,6 +341,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
                       message: t("nido.revokeConfirm"),
                       cancelLabel: t("common.cancel"),
                       confirmLabel: t("nido.revoke"),
+                      danger: true,
                       cancelable: true,
                     });
                     if (ok) {
@@ -370,6 +372,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
                       message: t("nido.deleteContactConfirm"),
                       cancelLabel: t("common.cancel"),
                       confirmLabel: t("common.delete"),
+                      danger: true,
                       cancelable: true,
                     });
                     if (ok) {

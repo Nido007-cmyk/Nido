@@ -22,7 +22,7 @@ import { readImportedPacks } from "../models/importedPacksRegistry";
 import { PACK_MAX_CHUNKS, PACK_MAX_FACTS, PACK_MAX_GUIDES, PACK_MAX_REGIONS } from "../models/packImport";
 import { buildLexicalQuery, cosineSimilarityInt8, countMatchedTerms, distinctFloor, DISTINCT_BG_TO, EXACT_SEARCH_MAX_ROWS, exactVectorSearch, dropUnfoundedCorpus, filterByMinScore, filterByTermCoverage, MIN_SEMANTIC_SIMILARITY, MIN_SEMANTIC_SIMILARITY_SINGLE_TERM, normalizeCorpusScores, pruneSemanticByMargin, pruneVectorHits } from "./pure";
 import type { RetrievedChunk } from "./retrieve.types";
-import { guideTitleOf, markUsedPart, MAX_SOURCE_PARTS, parsePackChunkId, sectionLikePattern, type PackSourceDoc } from "./packSource";
+import { guideTitleOf, markUsedPart, MAX_SOURCE_PARTS, parsePackChunkId, runAround, sectionLikePattern, type PackSourceDoc } from "./packSource";
 import { BGE_SMALL_EN_PROFILE, packSemanticFloor, type EmbeddingProfile } from "./embeddingProfile";
 import { packIndexIfReady, releaseAllIndexes, searchPackIndex } from "./vectorIndex";
 import { isNativeGateTaken } from "../inference/nativeGate";
@@ -117,18 +117,30 @@ export async function readPackSource(chunkId: string): Promise<PackSourceDoc | n
   if (!pack) return null;
   const open = await openPack(pack);
   if (!open) return null;
-  const head = await open.db.getFirstAsync<{ title: string; source: string | null }>(
-    "SELECT title, source FROM chunks WHERE id = ?",
+  const head = await open.db.getFirstAsync<{ title: string; source: string | null; guide?: number | null }>(
+    `SELECT title, source${open.formatVersion < 2 ? "" : ", guide"} FROM chunks WHERE id = ?`,
     [ref.rowId],
   );
   if (!head) return null;
-  // La guía entera: el trozo sin apartado («Guía») y todos sus apartados
-  // («Guía — Apartado»), en orden.
   const guide = guideTitleOf(head.title);
-  const rows = await open.db.getAllAsync<{ id: number; body: string }>(
-    "SELECT id, body FROM chunks WHERE title = ? OR title LIKE ? ESCAPE '\\' ORDER BY id LIMIT ?",
-    [guide, sectionLikePattern(guide), MAX_SOURCE_PARTS],
-  );
+  // Las filas de ESTA guía, por su número y no por su título: «Terremoto»,
+  // «Tsunami», «Tornados» y «Alergia grave (anafilaxia)» se escriben igual
+  // en dos idiomas, y juntarlas por el título metía el portugués a mitad de
+  // la guía en español (visto en la tablet, 2026-12-22).
+  let rows: Array<{ id: number; body: string }> = [];
+  if (typeof head.guide === "number")
+    rows = await open.db.getAllAsync("SELECT id, body FROM chunks WHERE guide = ? ORDER BY id LIMIT ?", [head.guide, MAX_SOURCE_PARTS]);
+  if (!rows.some((r) => r.id === ref.rowId)) {
+    // Pack sin ese enlace: el trozo sin apartado («Guía») y sus apartados
+    // («Guía — Apartado»), solo los que van seguidos al que se usó.
+    rows = runAround(
+      await open.db.getAllAsync<{ id: number; body: string }>(
+        "SELECT id, body FROM chunks WHERE title = ? OR title LIKE ? ESCAPE '\\' ORDER BY id",
+        [guide, sectionLikePattern(guide)],
+      ),
+      ref.rowId,
+    );
+  }
   return markUsedPart(guide, head.source ?? "", rows, ref.rowId);
 }
 

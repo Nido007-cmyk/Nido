@@ -5,12 +5,13 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, Switch } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
+import { Switch } from "./kit/Switch";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { makeSurfaces, MIN_TOUCH } from "./theme/surfaces";
@@ -161,8 +162,6 @@ export function PersonalitySettings() {
           <Switch accessibilityLabel={t("personalitySettings.deepResearchTitle")}
             value={deepResearch}
             onValueChange={toggleDeepResearch}
-            trackColor={{ false: colors.border.elevated, true: kc.accent }}
-            thumbColor={colors.bg.card}
           />
         </View>
       </View>
@@ -179,8 +178,6 @@ export function PersonalitySettings() {
           <Switch accessibilityLabel={t("personalitySettings.adaptiveRoutingTitle")}
             value={adaptiveRouting}
             onValueChange={toggleAdaptiveRouting}
-            trackColor={{ false: colors.border.elevated, true: kc.accent }}
-            thumbColor={colors.bg.card}
           />
         </View>
     </View>

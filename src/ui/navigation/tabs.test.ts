@@ -11,6 +11,7 @@ import en from "../../i18n/locales/en.json";
 import es from "../../i18n/locales/es.json";
 import pt from "../../i18n/locales/pt.json";
 import { readChatScreenSource } from "../chatScreenSource.testkit";
+import { at } from "../../testing/at";
 
 // iconRegistry require()s PNG files, which the test runner can't load: read the names from its source.
 const REGISTRY = readFileSync(new URL("../components/icons/iconRegistry.ts", import.meta.url), "utf8");
@@ -74,7 +75,7 @@ describe("auditoría 0.1.55: navegación entre pestañas", () => {
 
   it("«Mis documentos» del menú abre la Biblioteca en Mis documentos", () => {
     const item = body('key: "knowledge"', "},\n");
-    expect(item.indexOf('selectTab("library")')).toBeLessThan(item.indexOf('setLibrarySection("documents")'));
+    expect(at(item, 'openTab("library")')).toBeLessThan(at(item, 'setLibrarySection("documents")'));
     expect(src).toContain("initialSection={librarySection}");
   });
 });
