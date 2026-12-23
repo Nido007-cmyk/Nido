@@ -142,6 +142,16 @@ describe("kit · componentes", () => {
     expect(onChange).toHaveBeenCalledWith("b");
   });
 
+  it("SegmentedControl: una palabra sola se encoge antes que partirse; dos o más usan dos líneas", async () => {
+    await render(
+      <kit.SegmentedControl options={[{ value: "a", label: "Documentos" }, { value: "b", label: "Mis documentos" }]} value="a" onChange={() => {}} />,
+    );
+    const one = screen.getByText("Documentos").props;
+    expect([one.numberOfLines, one.adjustsFontSizeToFit]).toEqual([1, true]);
+    expect(one.minimumFontScale).toBeGreaterThanOrEqual(0.7);
+    expect(screen.getByText("Mis documentos").props.numberOfLines).toBe(2);
+  });
+
   it("Checkbox: casilla de verdad, marcada o no", async () => {
     const onChange = jest.fn();
     await render(<kit.Checkbox checked={false} onChange={onChange} label="Recordar" />);

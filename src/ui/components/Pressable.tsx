@@ -21,6 +21,7 @@
 import React, { forwardRef } from "react";
 import {
   Pressable as RNPressable,
+  StyleSheet,
   type PressableProps,
   type PressableStateCallbackType,
   type StyleProp,
@@ -52,6 +53,22 @@ export function rippleFor(
   return disabled ? undefined : { color: RIPPLE_COLOR, foreground: true };
 }
 
+const SHAPE: ViewStyle = { overflow: "hidden" };
+const RADIUS = /^border\w*Radius$/;
+
+/**
+ * Android pinta la onda sobre el rectángulo entero del botón, y solo la recorta a
+ * sus esquinas redondas si el botón recorta lo que lleva dentro: sin esto, al
+ * tocar una tarjeta o un botón redondo asomaban cuatro esquinas grises por fuera
+ * (tablet emulada, 2026-12-23). Si algo sobresale a propósito, el estilo lo dice
+ * con `overflow: "visible"`.
+ */
+export function shapeOf(style: StyleProp<ViewStyle>): ViewStyle | undefined {
+  const s = StyleSheet.flatten(style) as Record<string, unknown> | undefined;
+  if (!s || s.overflow !== undefined) return undefined;
+  return Object.keys(s).some((k) => RADIUS.test(k) && !!s[k]) ? SHAPE : undefined;
+}
+
 export const Pressable = forwardRef<View, PressableProps>(function NidoPressable(props, ref) {
   const { style, android_ripple, disabled, ...rest } = props;
   const isDisabled = disabled === true;
@@ -60,7 +77,11 @@ export const Pressable = forwardRef<View, PressableProps>(function NidoPressable
       ref={ref}
       disabled={disabled}
       android_ripple={rippleFor(android_ripple, isDisabled)}
-      style={(state) => pressedStyle(style, state, isDisabled)}
+      style={(state) => {
+        const own = pressedStyle(style, state, isDisabled);
+        const shape = shapeOf(own);
+        return shape ? [own, shape] : own;
+      }}
       {...rest}
     />
   );

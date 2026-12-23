@@ -12,6 +12,7 @@
 // toque; no visible no pinta nada.
 import { jest, describe, it, expect } from "@jest/globals";
 import React from "react";
+import { StyleSheet } from "react-native";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 
 jest.mock("../theme", () => ({
@@ -42,15 +43,15 @@ const { ScrollToBottomButton } = require("./ScrollToBottomButton");
 describe("ScrollToBottomButton (0.1.108)", () => {
   it("visible: un botón con su etiqueta de accesibilidad; el toque llama a onPress", async () => {
     const onPress = jest.fn();
-    await render(<ScrollToBottomButton visible onPress={onPress} accessibilityLabel="Ir al final" />);
+    await render(<ScrollToBottomButton visible left={10} onPress={onPress} accessibilityLabel="Ir al final" />);
     const btn = await screen.findByLabelText("Ir al final");
-    expect(btn).toBeTruthy();
+    expect(StyleSheet.flatten(btn.props.style)).toMatchObject({ left: 10, width: 48, height: 48 });
     await fireEvent.press(btn);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   it("no visible (ya estás al final): no pinta nada", async () => {
-    await render(<ScrollToBottomButton visible={false} onPress={() => {}} accessibilityLabel="Ir al final" />);
+    await render(<ScrollToBottomButton visible={false} left={10} onPress={() => {}} accessibilityLabel="Ir al final" />);
     expect(screen.queryByLabelText("Ir al final")).toBeNull();
   });
 });
