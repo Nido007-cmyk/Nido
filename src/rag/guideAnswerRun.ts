@@ -9,7 +9,7 @@
  */
 import { retrieve, activeRetrievalProfile } from "./retrieve";
 import { knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
-import { mayAnswerLiterally } from "./guideFit";
+import { isAllAboutIt, mayAnswerLiterally } from "./guideFit";
 import { guideTitleOf, parsePackChunkId } from "./packSource";
 import { guideForStatement } from "./saidGuide";
 import { ANSWER_CONTEXT_CHUNKS, buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
@@ -17,7 +17,7 @@ import { GUIDE_PICK_CHUNKS, buildGuidePickCandidates } from "./guidePickCandidat
 import type { RetrievedChunk } from "./retrieve.types";
 import { detectTextLang, type GroundingLang, type GroundingResult } from "./grounding";
 import type { SentenceProvenance } from "./provenance";
-import { composeGuideAnswer, isEssentialsChunk, isLiteralGuideChunk, isLiteralGuidePack, pickGuideChunk, pickIsSignDenied, stripShortRequest, wantsShortGuide, type LiteralRouteContext } from "./guideAnswer";
+import { adultGuideFor, composeGuideAnswer, isEssentialsChunk, isLiteralGuideChunk, isLiteralGuidePack, pickGuideChunk, pickIsSignDenied, stripShortRequest, wantsShortGuide, type LiteralRouteContext } from "./guideAnswer";
 import { verifiedImportedPacks } from "../services/packImporter";
 import { isEmergencySituation } from "../routing/emergencyGate";
 
@@ -184,7 +184,7 @@ export async function answerFromGuide(
       const rescued = await electOnAsked();
       if (!rescued) {
         // Una urgencia dicha en cuatro palabras no destaca en la búsqueda (saidGuide.ts).
-        const said = guideForStatement(query);
+        const said = guideForStatement(query) ?? (await nearestNamedGuide(candidates, query, lang));
         return { answer: said ? await answerFromGuideKey(said, lang) : null, retrieved };
       }
       pick = rescued.pick;
@@ -256,6 +256,10 @@ export async function answerFromGuide(
         }
       }
     }
+    // Nadie nombra a un niño: la de adultos sobre lo mismo, desde su primer paso.
+    const adults = short ? null : adultGuideFor(pick, candidates, query, lang);
+    const forAdults = adults ? await answerFromGuideKey(adults, lang) : null;
+    if (forAdults) return { answer: forAdults, retrieved };
     // Parecerse no basta para enseñarla tal cual (guideFit.ts). Con arrastre, vale el tema que se trae.
     const chosen = pick;
     const names = !short && isEssentialsChunk(chosen.chunkId) ? await namesOfGuide(chosen.chunkId) : null;
@@ -279,6 +283,28 @@ export async function answerFromGuide(
     console.warn("[guideAnswer]", e instanceof Error ? e.message : String(e));
     return { answer: null, retrieved };
   }
+}
+
+/** Desde qué parecido cuenta, con el buscador inglés, una guía que además habla de lo que se pregunta. */
+const ENGLISH_NAMED_SCORE = 0.65;
+
+/**
+ * El rescate del buscador inglés (el de quien usa NIDO en inglés). Su vara de 0,8
+ * se calibró con preguntas largas, y dichas como se dicen no llegaban: «I burned
+ * my hand» se parece un 0,69 a la guía de quemaduras, y lo que no es de primeros
+ * auxilios casi nunca pasa de 0,65. Cuando ninguna salió elegida, vale la que más
+ * se parece si además nombra lo que se pregunta (guideFit.ts).
+ */
+async function nearestNamedGuide(candidates: RetrievedChunk[], query: string, lang: GroundingLang): Promise<string | null> {
+  if (activeRetrievalProfile().id !== "bge-small-en") return null;
+  const near = candidates
+    .filter((c) => isEssentialsChunk(c.chunkId) && c.guideKey && (c.rawScore ?? 0) >= ENGLISH_NAMED_SCORE)
+    .sort((a, b) => (b.rawScore as number) - (a.rawScore as number));
+  for (const c of near.slice(0, 3)) {
+    const names = await namesOfGuide(c.chunkId);
+    if (names && isAllAboutIt(query, names) && mayAnswerLiterally(query, names, c.body)) return adultGuideFor(c, candidates, query, lang) ?? (c.guideKey as string);
+  }
+  return null;
 }
 
 interface GuideIdentityGroup {

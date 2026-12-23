@@ -124,13 +124,14 @@ describe("0.1.125 — dictado: Whisper primero, Android de respaldo", () => {
     await expect(p).resolves.toBe("hola desde whisper");
     expect(events.map((e) => e.type)).toEqual(["start", "end", "transcribing", "result"]);
     expect(vi.mocked(transcribeWithWhisper).mock.calls[0][0]).toMatch(/^file:\/\/\/cache\/dictation-\d+\.wav$/);
-    expect(vi.mocked(transcribeWithWhisper).mock.calls[0][1]).toMatchObject({ uiLanguage: "es" });
+    expect(vi.mocked(transcribeWithWhisper).mock.calls[0][1]).toMatchObject({ id: "whisper-base" });
+    expect(vi.mocked(transcribeWithWhisper).mock.calls[0][2]).toMatchObject({ uiLanguage: "es" });
   });
 
   it("mientras transcribe se puede cortar: sin texto, sin respaldo y sin contar como fallo ni acierto", async () => {
     env.failures = { count: 1, appVersion: "0.1.125" };
     let given: AbortSignal | undefined;
-    vi.mocked(transcribeWithWhisper).mockImplementationOnce(async (_path, opts) => {
+    vi.mocked(transcribeWithWhisper).mockImplementationOnce(async (_path, _asset, opts) => {
       given = opts?.signal;
       await new Promise((r) => given?.addEventListener("abort", r));
       return "";

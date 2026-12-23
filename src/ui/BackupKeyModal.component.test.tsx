@@ -42,7 +42,7 @@ jest.mock("./theme/surfaces", () => ({
 
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, values?: Record<string, string>) => (values ? `${key} ${Object.values(values).join(" | ")}` : key),
   }),
 }));
 
@@ -53,6 +53,13 @@ jest.mock("../utils/secretClipboard", () => ({
 describe("BackupKeyModal", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("dice el nombre del respaldo y cómo sacarlo, no la carpeta de dentro de Android", async () => {
+    const { BackupKeyModal } = require("./BackupKeyModal");
+    await render(<BackupKeyModal dek="clave-de-prueba-123" dest="file:///data/user/0/team.nido.app/files/nido-backup-x.db" onClose={() => {}} />);
+    expect(screen.getByText(/backup\.dekSavedIn nido-backup-x\.db \| backup\.saveToDownloads \| backup\.shareButton/)).toBeTruthy();
+    expect(screen.queryByText(/file:\/\/|\/data\//)).toBeNull();
   });
 
   it("muestra la clave y el botón de copiar cuando hay clave", async () => {

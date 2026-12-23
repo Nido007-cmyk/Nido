@@ -60,15 +60,6 @@ function apply(contents) {
 }
 
 describe("withReleaseSigning (NIDO identity)", () => {
-  it("firma aunque otro plugin haya nombrado antes la llave (el escudo de publicación, en cualquier orden)", () => {
-    const { SHIELD } = require("./withReleaseShield.js");
-    for (const out of [apply(GRADLE_FIXTURE + SHIELD), apply(GRADLE_FIXTURE) + SHIELD]) {
-      expect(out).toContain("storeFile file(NIDO_UPLOAD_STORE_FILE)");
-      expect(out).toContain("? signingConfigs.release : signingConfigs.debug");
-      expect(out).toContain(SHIELD);
-    }
-  });
-
   it("injects the release signingConfig block with NIDO_UPLOAD_* names", () => {
     const out = apply(GRADLE_FIXTURE);
     expect(out).toContain("if (project.hasProperty('NIDO_UPLOAD_STORE_FILE'))");
@@ -97,7 +88,10 @@ describe("withReleaseSigning (NIDO identity)", () => {
   });
 
   it("is a no-op when the block is already present (guard)", () => {
-    const already = apply(GRADLE_FIXTURE);
+    const already = GRADLE_FIXTURE.replace(
+      "signingConfigs {",
+      "signingConfigs {\n        // NIDO_UPLOAD_STORE_FILE already here"
+    );
     expect(apply(already)).toBe(already);
   });
 });

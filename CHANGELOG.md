@@ -6,16 +6,6 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
-## 0.1.157-alpha - 2026-12-22
-
-**If you use reminders, please update.** From 0.1.99 to 0.1.156 they did
-not ring at their time on any phone. After updating, open NIDO once and
-everything you had pending is set again.
-
-We installed NIDO on an emulated Android tablet and used it the way a
-new person would, in Spanish. Most of what follows only happens with a
-real Android underneath, which is why our tests had missed it.
-
 ### Security
 
 - **The first connection is post-quantum too.** Your pairing code now
@@ -24,68 +14,6 @@ real Android underneath, which is why our tests had missed it.
   not pose as your contact, not even the first time. If the proof does
   not match, NIDO does not connect and tells you. Contacts you already
   have keep working; scan each other's code again to add it.
-- **What you write to NIDO no longer reaches Android's system log.** The
-  engine that runs the models wrote there every text it read, your
-  questions and your documents included, as numbers that the model's
-  public vocabulary turns back into words. Other apps cannot read that
-  log, but a computer connected in developer mode can, and so can
-  whoever receives a bug report from your phone. On Android 11 and later
-  those lines are dropped before they are written. One of our security
-  documents said this did not happen. It was wrong and is corrected.
-
-### Fixed
-
-- **Reminders ring at their time.** Since 0.1.99 the text of each
-  reminder is stored encrypted, and Android rejected the way we did it.
-  The reminder was never saved, so when its time came there was nothing
-  to show. This affected reminders, timers, birthdays, scheduled tasks
-  and the daily summary; what was overdue only appeared when you opened
-  the app. A reminder whose time passes while the phone is off now shows
-  when you turn it on. Android can also hold a notification for up to an
-  hour to save battery: the first time you create a reminder, NIDO
-  offers to let it ring at the exact time.
-- **The first-aid guides that come inside the app are installed.** Since
-  0.1.95 that copy failed on every phone. Until you downloaded the packs
-  yourself, Emergency only knew the numbers of 8 countries, the library
-  was empty and the chat answered without the guides.
-- **Getting started takes minutes, not hours.** NIDO prepared its 858
-  built-in articles for search on the phone before answering anything.
-  They now come ready inside the app. On the emulated tablet, with the
-  smallest model, that went from more than an hour to about two minutes,
-  downloads included.
-- **Long texts could be searched with another text's data.** The search
-  models read a limited amount at a time. When a text did not fit, the
-  engine returned the result of the previous one without saying so. It
-  affected 373 of the 858 built-in articles, the long passages of your
-  own documents and very long questions. NIDO now trims what does not
-  fit, and repairs what was already stored by itself.
-- **Coming back to NIDO on the first day showed the setup again**, with
-  the models already downloaded.
-- **NIDO locked itself when you answered a permission or picked a file**,
-  and what you had chosen was lost.
-- **Dictation listens in NIDO's language.** It used the phone's, so with
-  the phone in English and NIDO in Spanish your words came out as
-  English. When dictation fails, NIDO now says why. Before, the
-  microphone just went off.
-- **The suggestions no longer cover your last answer** when you reopen
-  NIDO.
-- **A guide reads clean.** Every sentence started with a stray quote
-  mark.
-
-### Changed
-
-- **Emergency opens from the lock screen**, without your PIN: the numbers
-  for your country and the guides NIDO signs. What you imported stays
-  behind the lock.
-- **Search the map for a place by its name.** Maps built from now on
-  carry their parks, beaches, museums, hospitals, border crossings and
-  shops by name. The two maps available today do not have that list;
-  their new editions will.
-- Packs, maps and voices are named in your language, and the library
-  shows the guides in your language first.
-- Importing a document no longer asks you to name it.
-- Every section and quick guide has its own icon, reminders carry NIDO's,
-  and "Execution telemetry" is now called "Measurements".
 
 ## 0.1.156-alpha - 2026-12-21
 

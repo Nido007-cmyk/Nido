@@ -49,7 +49,7 @@ export const MAX_BUNDLE_BYTES = 1024 * 1024 * 1024;
 /** Lo que crece un respaldo al ir en un solo fichero (base64 + JSON). */
 const BUNDLE_GROWTH = 1.4;
 // A14: misma versión que package.json y el tag del release.
-export const APP_VERSION = "0.1.157";
+export const APP_VERSION = "0.1.156";
 // SQLCipher magic header: "SQLite format 3\0" — los primeros 16 bytes
 const SQLITE_MAGIC = "SQLite format 3\0";
 
@@ -1082,8 +1082,13 @@ async function scanBundle(bundleUri: string, sink?: ScanSink): Promise<BundleSca
 interface ChunkWriter {
   writeText(s: string): void;
   writeBytes(b: Uint8Array): void;
+  /** Bytes pedidos hasta ahora. */
+  written(): number;
   close(): void;
 }
+
+/** Lo que se junta antes de abrir un documento elegido: el respaldo más grande son 100 aperturas. */
+const DOCUMENT_BLOCK_BYTES = 1024 * 1024;
 
 async function openChunkWriter(uri: string): Promise<ChunkWriter> {
   // Import diferido de la API nueva, como holdWithExpoFile en
@@ -1093,24 +1098,51 @@ async function openChunkWriter(uri: string): Promise<ChunkWriter> {
   // bundle de verdad.
   const { File, FileMode } = await import("expo-file-system");
   const file = new File(uri);
+  const encoder = new TextEncoder();
+  if (uri.startsWith("content://")) {
+    // Un documento de una carpeta elegida no se escribe con open(): en
+    // Android, expo-file-system se queda con el descriptor pero suelta a su
+    // dueño, y en cuanto pasa el recolector de basura la escritura falla a
+    // mitad. Con eso, guardar el respaldo en una carpeta falló en la 0.1.155
+    // y la 0.1.156 (tablet emulada, 2026-12-22). Cada bloque abre el
+    // documento, añade lo suyo y lo cierra.
+    let parts: Uint8Array[] = [];
+    let held = 0;
+    let total = 0;
+    const flush = () => {
+      if (held === 0) return;
+      const block = new Uint8Array(held);
+      let at = 0;
+      for (const part of parts) {
+        block.set(part, at);
+        at += part.length;
+      }
+      parts = [];
+      held = 0;
+      file.write(block, { append: true });
+    };
+    const writeBytes = (b: Uint8Array) => {
+      if (b.length === 0) return;
+      parts.push(b);
+      held += b.length;
+      total += b.length;
+      if (held >= DOCUMENT_BLOCK_BYTES) flush();
+    };
+    return { writeText: (s) => writeBytes(encoder.encode(s)), writeBytes, written: () => total, close: flush };
+  }
   try {
     file.create();
   } catch {
     /* ya existe: Truncate lo deja a cero al abrir */
   }
   const handle = file.open(FileMode.Truncate);
-  const encoder = new TextEncoder();
-  return {
-    writeText(s: string) {
-      if (s) handle.writeBytes(encoder.encode(s));
-    },
-    writeBytes(b: Uint8Array) {
-      if (b.length) handle.writeBytes(b);
-    },
-    close() {
-      handle.close();
-    },
+  let total = 0;
+  const writeBytes = (b: Uint8Array) => {
+    if (b.length === 0) return;
+    handle.writeBytes(b);
+    total += b.length;
   };
+  return { writeText: (s) => writeBytes(encoder.encode(s)), writeBytes, written: () => total, close: () => handle.close() };
 }
 
 async function validateBundle(bundleUri: string): Promise<BackupValidation> {
@@ -1904,6 +1936,14 @@ export async function writePortableBundle(backupUri: string, targetUri: string, 
     writer.writeText("}");
   } finally {
     writer.close();
+  }
+  if (ownDisk) return;
+  // En una carpeta de fuera manda otra app: si no guardó todos los bloques, se
+  // dice ahora y no el día de restaurar. Un 0 es que aún no sabe el tamaño.
+  const placed = await FileSystem.getInfoAsync(targetUri);
+  const size = placed.exists ? ((placed as { size?: number }).size ?? 0) : 0;
+  if (size > 0 && size !== writer.written()) {
+    throw new Error(`El respaldo quedó a medias: ${size} de ${writer.written()} bytes.`);
   }
 }
 

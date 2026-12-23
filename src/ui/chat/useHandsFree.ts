@@ -32,12 +32,12 @@ export const HANDS_FREE_KEEP_AWAKE_TAG = "nido-hands-free";
  * que el dictado use Whisper y no el reconocedor del teléfono.
  */
 export async function makeRoomForListening(): Promise<void> {
-  const { whisperModelPresent } = await import("../../voice/VoiceInput");
-  if (!(await whisperModelPresent())) return;
-  const { whisperAsset, whisperFitsNow } = await import("../../voice/whisperDictation");
+  const { installedWhisper } = await import("../../voice/VoiceInput");
+  const installed = await installedWhisper();
+  if (installed.length === 0) return;
+  const { whisperToUse } = await import("../../voice/whisperDictation");
   const { readRamSnapshot } = await import("../../inference/ramBudget");
-  const asset = whisperAsset();
-  if (!asset || whisperFitsNow(readRamSnapshot(), asset.sizeBytes)) return;
+  if (whisperToUse(installed, readRamSnapshot())) return;
   const { kokoroEngine } = await import("../../voice/kokoro/engine");
   await kokoroEngine.unload();
 }

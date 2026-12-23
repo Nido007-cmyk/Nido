@@ -57,6 +57,9 @@ describe("la medición del dictado", () => {
     const sha = MODEL_CATALOG.find((m) => m.id === "whisper-base")!.sha256;
     expect(script).toContain(`"base": ("ggml-base.bin", "${sha}")`);
     expect(script).toContain(`MODEL_REV = "${results.modelRevision}"`);
+    const precise = MODEL_CATALOG.find((m) => m.id === "whisper-small-q5")!;
+    expect(script).toContain(`"small-q5_1": ("ggml-small-q5_1.bin", "${precise.sha256}")`);
+    expect(precise.revision).toBe(results.modelRevision);
   });
 
   it("están los tres idiomas, con gente y con frases a NIDO, y las cuentas salen", () => {
@@ -79,6 +82,12 @@ describe("la medición del dictado", () => {
       const wer = (beam: number) => run(lang, "frases a NIDO", "base", true, beam).wer;
       expect(wer(WHISPER_BEAM[lang]), lang).toBe(Math.min(wer(1), wer(5)));
     }
+  });
+
+  it("el preciso se equivoca menos que el normal en los tres idiomas, con gente y con frases a NIDO", () => {
+    for (const lang of LANGS)
+      for (const set of ["personas", "frases a NIDO"] as const)
+        expect(run(lang, set, "small-q5_1", true, WHISPER_BEAM[lang]).wer, `${lang} ${set}`).toBeLessThan(run(lang, set, "base", true, WHISPER_BEAM[lang]).wer);
   });
 
   // Las mismas grabaciones, puestas en el fichero que la app acaba de grabar y

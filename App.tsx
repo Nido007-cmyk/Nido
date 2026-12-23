@@ -337,13 +337,13 @@ function scheduleRotatingReverify(onCorrupt: () => void): void {
 function AppContent() {
   const [screen, setScreen] = useState<Screen>("checking");
   const [modelsReady, setModelsReady] = useState(false);
-  // Lo que mandó una computadora por el cable y todavía no se guarda (usbImport.ts).
-  const [usbNote, setUsbNote] = useState<UsbNote | null>(null);
   // En el asistente se elige idioma, y con él el buscador: al llegar al chat,
   // las guías que trae la app van en su variante.
   useEffect(() => {
     if (screen === "chat") void ensureBundledPacks();
   }, [screen]);
+  // Lo que mandó una computadora por el cable y todavía no se guarda (usbImport.ts).
+  const [usbNote, setUsbNote] = useState<UsbNote | null>(null);
   // R13: si la recuperación de un wipe interrumpido falla, la app no entra
   // en estado normal: se muestra el error y la opción de reintentar.
   const [wipeError, setWipeError] = useState<string | null>(null);

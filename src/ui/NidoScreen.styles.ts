@@ -161,6 +161,8 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: calmSpacing.spacious,
     gap: calmSpacing.comfortable,
   },
+  /** Bajo la mascota, que va centrada. */
+  emptyText: { alignSelf: "center", textAlign: "center" },
   cardTitle: { ...typography.ui.titleSm, color: colors.text.primary, alignSelf: "flex-start" },
   paragraph: { ...typography.ui.body, color: colors.text.secondary, alignSelf: "flex-start" },
   error: { ...typography.ui.body, color: k.dangerText, alignSelf: "flex-start" },

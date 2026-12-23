@@ -166,6 +166,7 @@ export async function saveBackupToFolder(sourcePath: string): Promise<string[] |
   try {
     await writePortableBundle(sourcePath, destUri, false);
   } catch (e) {
+    console.warn("[backup] guardar en una carpeta:", e instanceof Error ? e.message : String(e));
     // Un respaldo a medias no se deja en la carpeta con nombre bueno.
     await FS.deleteAsync(destUri, { idempotent: true }).catch(() => undefined); // silencio-justificado: limpiar el fichero a medias; el fallo real se relanza
     throw e;

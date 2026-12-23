@@ -187,7 +187,7 @@ export function ModelSetupScreen(props: Props) {
   // de rotar). El usuario escribe la clave que guardó al crear el respaldo.
   // 2026-10-12: la tarjeta de respaldo muestra la clave en el modal
   // copiable compartido (antes una alerta del sistema no copiable) y
-  // recuerda el último backup creado para «Guardar en Descargas».
+  // recuerda el último backup creado para «Guardar en una carpeta».
   const [backupKeyModal, setBackupKeyModal] = useState<{ dek: string; dest: string } | null>(null);
   // 2026-12-05: exportar/importar la memoria cifrada (la capa de la
   // clave se monta en la raíz, como BackupKeyModal).
@@ -1050,7 +1050,7 @@ export function ModelSetupScreen(props: Props) {
             {(() => {
               // 0.1.125: Whisper (dictado sin internet) vive en Voz, con la
               // misma tarjeta y las mismas acciones que el resto del catálogo.
-              const whisper = MODEL_CATALOG.find((m) => m.kind === "speech");
+              const whisper = MODEL_CATALOG.filter((m) => m.kind === "speech");
               // Voz Kokoro: el modelo y las tres voces, con las mismas
               // tarjetas. La lectura la usa cuando están el modelo y la voz
               // del idioma de la app.
@@ -1090,21 +1090,24 @@ export function ModelSetupScreen(props: Props) {
                       </>
                     ) : undefined
                   }
-                  whisperPresent={whisper ? (getRow(whisper)?.present ?? false) : false}
+                  whisperPresent={whisper.some((m) => getRow(m)?.present)}
                   whisperCard={
-                    whisper ? (
-                      <CatalogItemCard
-                        item={whisper}
-                        row={getRow(whisper)}
-                        isActive={false}
-                        onDownload={download}
-                        onUse={useModel}
-                        onRemove={remove}
-                        onDiscardPartial={discardPartial}
-                        activating={false}
-                        busy={activatingId !== null}
-                      />
-                    ) : undefined
+                    <>
+                      {whisper.map((item) => (
+                        <CatalogItemCard
+                          key={item.id}
+                          item={item}
+                          row={getRow(item)}
+                          isActive={false}
+                          onDownload={download}
+                          onUse={useModel}
+                          onRemove={remove}
+                          onDiscardPartial={discardPartial}
+                          activating={false}
+                          busy={activatingId !== null}
+                        />
+                      ))}
+                    </>
                   }
                 />
               );
@@ -1184,7 +1187,7 @@ export function ModelSetupScreen(props: Props) {
                 >
                   <Text style={styles.wizardBtnText}>{t("backup.shareButton")}</Text>
                 </Pressable>
-                {/* 2026-10-12: guardar en una carpeta (Descargas) también desde
+                {/* 2026-10-12: guardar en una carpeta también desde
                     Ajustes; el menú Compartir de Android no ofrece guardar en
                     archivos. Misma rutina que la pantalla de respaldo. */}
                 <Pressable accessibilityLabel={t("backup.saveToDownloads")}

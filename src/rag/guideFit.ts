@@ -36,6 +36,17 @@ function named(query: string, names: GuideNames, body = ""): { of: number; most:
   };
 }
 
+/**
+ * La pregunta es de salud o de urgencia, trae una palabra de salud que la guía
+ * también trae («asthma attack no inhaler»), o la guía nombra todo lo que se
+ * pregunta, no la mitad: «how long do I boil pasta» no es de agua potable.
+ */
+export function isAllAboutIt(query: string, names: GuideNames): boolean {
+  if (isHealthQuestion(query) || isEmergencySituation(query)) return true;
+  const { of, most, health } = named(query, names);
+  return of > 0 && (most === of || health());
+}
+
 /** Pide otra cosa con esas palabras: «traduce: I need a doctor», «sinónimo de rápido». */
 const ABOUT_WORDS = /^ (?:(?:me )?(?:traduce(?:me)?|traducir|traduza|traduz|translate)|como se (?:dice|escribe|diz|escreve)|how do (?:you|i) (?:say|spell)|(?:un |el |um |o |a |an |the )?(?:sinonimos?|antonimos?|synonyms?|antonyms?|opposite)) /;
 

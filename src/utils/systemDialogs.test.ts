@@ -23,7 +23,10 @@ const h = vi.hoisted(() => ({
 vi.mock("expo-document-picker", () => ({ getDocumentAsync: h.getDocumentAsync }));
 vi.mock("expo-sharing", () => ({ shareAsync: h.shareAsync, isAvailableAsync: async () => true }));
 vi.mock("expo-file-system/legacy", () => ({
-  StorageAccessFramework: { requestDirectoryPermissionsAsync: h.requestDirectoryPermissionsAsync },
+  StorageAccessFramework: {
+    requestDirectoryPermissionsAsync: h.requestDirectoryPermissionsAsync,
+    getUriForDirectoryInRoot: (folder: string) => `tree:${folder}`,
+  },
 }));
 vi.mock("react-native", () => ({
   AppState: {
@@ -87,6 +90,12 @@ describe("mientras la pantalla del sistema está abierta, el viaje es de ida y v
       expect(isPermissionFlowActive()).toBe(false);
     });
   }
+
+  it("elegir una carpeta se abre en Documentos: en la raíz y en Descargas, Android no deja guardar", async () => {
+    h.requestDirectoryPermissionsAsync.mockResolvedValueOnce({ granted: false });
+    await pickFolder();
+    expect(h.requestDirectoryPermissionsAsync).toHaveBeenLastCalledWith("tree:Documents");
+  });
 
   it("si el selector falla, lo dice y no deja el viaje abierto", async () => {
     h.getDocumentAsync.mockRejectedValueOnce(new Error("sin sitio"));

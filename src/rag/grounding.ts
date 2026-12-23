@@ -72,6 +72,7 @@
  */
 
 import { copyContradiction } from "./copyContradiction";
+import { foreignHintWords } from "./englishWords";
 import type { SentenceProvenance } from "./provenance";
 import { evidenceNumberValues, evidenceQuantities, evidenceRanges, isJudged, numberTokens, parseNumberToken, quantitiesOf, quantityConflict, sentenceNumbersSupported, sentenceWordReadings, wordNumberValue } from "./evidenceNumbers";
 import { dateConflictForSentence, parseSourceDateSentences } from "./dates";
@@ -241,11 +242,12 @@ function hasPortugueseEnding(text: string, wordCount: number): boolean {
 export function detectTextLang(text: string): GroundingLang | null {
   const ws = words(text);
   if (ws.length < 4) return null;
+  const foreign = foreignHintWords(ws);
   let best: GroundingLang | null = null;
   let bestScore = 0;
   let second = 0;
   for (const lang of ["en", "es", "pt"] as GroundingLang[]) {
-    const score = ws.filter((w) => LANG_HINTS[lang].has(w)).length / ws.length;
+    const score = (lang === "en" ? ws : foreign).filter((w) => LANG_HINTS[lang].has(w)).length / ws.length;
     if (score > bestScore) {
       second = bestScore;
       bestScore = score;
