@@ -616,6 +616,25 @@ function AppContent() {
     await finishStartup();
   };
 
+  /**
+   * Tras «Borrar todo» o el botón de pánico. Si el borrado quedó a medias se
+   * termina aquí mismo, con la misma pantalla que al arrancar: antes el aviso
+   * salía detrás del diálogo y parecía que no había pasado nada.
+   */
+  const afterWipe = async () => {
+    setWipeError(null);
+    try {
+      if (await wipeInterrupted()) {
+        setScreen("wipe-recovering");
+        await recoverInterruptedWipe();
+      }
+      setScreen("required-setup");
+    } catch (e) {
+      setWipeError(e instanceof Error ? e.message : String(e));
+      setScreen("wipe-blocked");
+    }
+  };
+
   const runStartupGate = async () => {
     // R13 fail-closed: si el marcador de wipe no se puede ni comprobar, no
     // se entra a la UI normal. El reintento vuelve a comprobar primero: un
@@ -943,7 +962,7 @@ function AppContent() {
       {screen === "chat" && !devPreview && (
         <View style={styles.container} importantForAccessibility={under}>
           <ChatScreen
-            onRelaunchWizard={() => setScreen("required-setup")}
+            onRelaunchWizard={() => void afterWipe()}
             onOpenLibrary={() => setLibraryOpen(true)}
           />
         </View>

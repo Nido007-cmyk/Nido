@@ -60,9 +60,13 @@ export function PanicButton({ onWiped, onError }: Props) {
       await resetAllAppData();
       onWiped();
     } catch (e) {
+      console.warn("[pánico] el borrado no terminó:", e instanceof Error ? e.message : String(e));
       setWiping(false);
       progress.setValue(0);
-      onError?.(userFacingError(t, e, i18n.language));
+      // Empezado y sin terminar: App lo termina antes de dejar seguir.
+      const pending = await import("../../services/appReset").then((m) => m.wipeInterrupted()).catch(() => true); // silencio-justificado: sin poder leer el marcador se trata como a medias, que es lo seguro
+      if (pending) onWiped();
+      else onError?.(userFacingError(t, e, i18n.language));
     }
   }, [onWiped, onError, progress, t, i18n]);
 
