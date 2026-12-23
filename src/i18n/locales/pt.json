@@ -334,7 +334,7 @@
       "ocrFailed": "“{{name}}” não pôde ser lido nem com o reconhecimento de texto (OCR).",
       "unsupported": "“{{name}}” é um tipo de arquivo que o NIDO não consegue importar: arquivos compactados e documentos do Office não podem ser lidos como texto."
     },
-    "hint": "Importe suas próprias notas em .txt, .md, .csv, .json ou .pdf, ou imagens de texto impresso, indexadas apenas neste aparelho, nunca enviadas a lugar nenhum. As páginas digitalizadas dos PDFs e as imagens são lidas com reconhecimento de texto (OCR) no próprio aparelho, e PDFs protegidos por senha não são aceitos.",
+    "hint": "Importe suas próprias notas em .txt, .md, .csv, .tsv, .json, .html, .xml, .log ou .pdf, ou imagens de texto impresso, indexadas apenas neste aparelho, nunca enviadas a lugar nenhum. As páginas digitalizadas dos PDFs e as imagens são lidas com reconhecimento de texto (OCR) no próprio aparelho, e PDFs protegidos por senha não são aceitos.",
     "importFailedTitle": "Falha na importação",
     "exportFailedTitle": "Falha na exportação",
     "removeConfirmTitle": "Remover esta coleção?",
