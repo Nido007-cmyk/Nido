@@ -35,9 +35,9 @@ missed it.
 - **An emergency said in a few words opens its guide.** We measured 74
   emergencies in the three languages, said the way people say them ("my
   dad is unconscious"). Not counting electric shock, which has a fixed
-  answer, 85 of 219 opened no guide and 43 opened one that fit worse. In
-  Spanish, a baby turning blue got the fever guide. Now each opens its
-  own.
+  answer, in 0.1.156 130 of 219 opened no guide, even with the guides
+  downloaded, and 31 opened one that fit worse. In Spanish, a baby
+  turning blue got the fever guide. Now each opens its own.
 - **In English, an emergency was saved as someone's name.** "My son is
   choking" was answered "Done, I'll remember Choking (son)", because since
   0.1.20 any word after "my son is" was taken for a name. In the three
