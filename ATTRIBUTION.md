@@ -45,6 +45,7 @@ Licenses below were verified at the source on 2026-10-14 (see
 | Gemma 4 E2B (Google) | Apache-2.0 | GGUF by ggml-org, converted from Google's QAT checkpoint (license verified at the source on 2026-12-16) |
 | Kokoro-82M v1.0 (hexgrad), reading voice | Apache-2.0 | fp16 ONNX model from the kokoro-onnx project's release (its code is MIT); the es, en and pt voices from onnx-community/Kokoro-82M-v1.0-ONNX (licenses verified at the source on 2026-12-16) |
 | Phi-3.5-mini-instruct (Microsoft) | MIT | GGUF by bartowski |
+| Whisper base (OpenAI), dictation | MIT | GGML by ggerganov (whisper.cpp) |
 | bge-small-en-v1.5 (BAAI) | MIT | GGUF by CompendiumLabs |
 | multilingual-e5-small (intfloat; Wang et al., arXiv:2402.05672) | MIT, Copyright (c) Microsoft Corporation | the GGUF in the `knowledge-packs-v2` release is NIDO's conversion; the MIT notice travels in `LICENSE-ATTRIBUTION.txt` next to it |
 | LFM2.5-8B-A1B (Liquid AI) | LFM Open License v1.0 | not Apache/MIT: commercial use is licensed only to entities under USD 10M annual revenue (§5); redistributing it requires giving a copy of the license (§4). NIDO does not redistribute it: the app downloads it from Liquid AI's own repository |
@@ -82,6 +83,11 @@ release asset next to it, and on screen: the app always shows
 "© OpenStreetMap contributors" on the map and opens the full credits when it
 is tapped. NIDO is not affiliated with or endorsed by the OpenStreetMap
 Foundation. See [`docs/MAPS.md`](docs/MAPS.md).
+
+**Dictation test sentences (CC BY 4.0).** `eval/dictation/results.json` quotes
+120 sentences of FLEURS (Google, https://huggingface.co/datasets/google/fleurs,
+CC BY 4.0) next to what the dictation wrote for each one. They are in the
+repository only, not in the app, and no recording is included.
 
 **Third-party software.** The npm packages compiled into the app and their
 license texts are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md),

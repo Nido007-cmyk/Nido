@@ -23,9 +23,11 @@ El aviso de copyright y el texto de la licencia MIT se conservan en `LICENSE`.
 - Eliminado: buscador de modelos en Hugging Face (filtraba intereses por red)
   y pantallas de desarrollo. La telemetría es solo local: tiempos y
   cuentas en la base cifrada, que nunca se envían a ningún sitio
-- La entrada de voz usa el SpeechRecognizer integrado de Android con la
-  opción de preferir offline (no es un modelo incluido: la disponibilidad y
-  el comportamiento sin conexión dependen del servicio del dispositivo)
+- La entrada de voz usa Whisper base (whisper.cpp mediante `whisper.rn`) en el
+  teléfono si la persona descargó su modelo (0.1.125); si no, el
+  SpeechRecognizer integrado de Android con la opción de preferir offline, cuya
+  disponibilidad y comportamiento sin conexión dependen del servicio del
+  dispositivo
 - Idiomas español y portugués además del inglés (`src/i18n/locales/`)
 
 ## Licencias de modelos y datos
@@ -43,6 +45,7 @@ licencias de abajo se verificaron en su origen el 2026-10-14 (ver
 | Gemma 4 E2B (Google) | Apache-2.0 | GGUF de ggml-org, convertido desde el checkpoint QAT de Google (licencia comprobada en la fuente el 2026-12-16) |
 | Kokoro-82M v1.0 (hexgrad), voz de lectura | Apache-2.0 | modelo ONNX fp16 de la release del proyecto kokoro-onnx (su código es MIT); las voces es, en y pt de onnx-community/Kokoro-82M-v1.0-ONNX (licencias comprobadas en la fuente el 2026-12-16) |
 | Phi-3.5-mini-instruct (Microsoft) | MIT | GGUF de bartowski |
+| Whisper base (OpenAI), dictado | MIT | GGML de ggerganov (whisper.cpp) |
 | bge-small-en-v1.5 (BAAI) | MIT | GGUF de CompendiumLabs |
 | multilingual-e5-small (intfloat; Wang et al., arXiv:2402.05672) | MIT, Copyright (c) Microsoft Corporation | el GGUF del release `knowledge-packs-v2` es la conversión de NIDO; el aviso MIT va en `LICENSE-ATTRIBUTION.txt` junto a él |
 | LFM2.5-8B-A1B (Liquid AI) | LFM Open License v1.0 | no es Apache/MIT: el uso comercial solo se licencia a entidades con menos de 10 millones de USD de ingresos anuales (§5); redistribuirlo exige entregar copia de la licencia (§4). NIDO no lo redistribuye: la app lo descarga del repositorio de Liquid AI |
@@ -82,6 +85,11 @@ en el release y en pantalla: la app enseña siempre «© colaboradores de
 OpenStreetMap» sobre el mapa y abre los créditos completos al tocarlo. NIDO
 no está afiliado a la OpenStreetMap Foundation ni cuenta con su respaldo. Ver
 [`docs/es/MAPS.md`](docs/es/MAPS.md).
+
+**Frases de prueba del dictado (CC BY 4.0).** `eval/dictation/results.json` cita
+120 frases de FLEURS (Google, https://huggingface.co/datasets/google/fleurs,
+CC BY 4.0) junto a lo que el dictado escribió con cada una. Están solo en el
+repositorio, no en la app, y no se incluye ninguna grabación.
 
 **Software de terceros.** Los paquetes npm que se compilan dentro de la app y
 los textos de sus licencias están en

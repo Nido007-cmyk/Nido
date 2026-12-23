@@ -151,11 +151,20 @@ describe("0.1.125 — transcribeWithWhisper", () => {
       "Recuérdame comprar pan",
     );
     expect(trust.checked).toEqual(["whisper-base"]);
-    expect(r.calls[0].opts).toMatchObject({ language: "es", translate: false, prompt: WHISPER_GUIDE.es, beamSize: WHISPER_BEAM });
+    expect(r.calls[0].opts).toMatchObject({ language: "es", translate: false, prompt: WHISPER_GUIDE.es, beamSize: 5 });
     // whisper.cpp recibe una ruta del sistema de ficheros, sin «file://».
     expect(r.calls[0].path).toBe("/cache/d.wav");
     expect(r.released()).toBe(1);
     expect(fs.deleted).toEqual(["file:///cache/d.wav"]);
+  });
+
+  it("el ancho de la búsqueda es el que mejor midió en cada idioma", async () => {
+    for (const lang of ["es", "en", "pt"] as const) {
+      const r = runtime("ok");
+      await transcribeWithWhisper("file:///cache/d.wav", { uiLanguage: lang, runtime: r.rt });
+      // Sin `beamSize`, whisper.rn se queda siempre con la palabra más probable.
+      expect(r.calls[0].opts.beamSize, lang).toBe(WHISPER_BEAM[lang] > 1 ? WHISPER_BEAM[lang] : undefined);
+    }
   });
 
   it("si Whisper falla, lanza, libera y también borra el audio", async () => {

@@ -99,11 +99,13 @@ export const WHISPER_GUIDE: Record<"es" | "en" | "pt", string> = {
 };
 
 /**
- * Candidatos que Whisper sigue a la vez antes de quedarse con una frase. En la
- * misma medición, cinco quitan de una de cada cien palabras a tres de cada cien
- * frente a quedarse siempre con la más probable, por un cuarto más de tiempo.
+ * Candidatos que Whisper sigue a la vez antes de quedarse con una frase, según lo
+ * que mejor midió en cada idioma. Son palabras mal escritas de cada cien (WER) con
+ * las frases que se le dicen a NIDO: con cinco candidatos en vez de uno, el español
+ * baja de 24,2 a 18,8 y el portugués de 32,5 a 26,7; el inglés no mejora (3,0 con
+ * uno, 3,7 con cinco). Lo vigila dictationResults.test.ts.
  */
-export const WHISPER_BEAM = 5;
+export const WHISPER_BEAM: Record<"es" | "en" | "pt" | "auto", number> = { es: 5, en: 1, pt: 5, auto: 5 };
 
 const words = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
@@ -237,7 +239,7 @@ export async function transcribeWithWhisper(
         language: lang,
         translate: false,
         ...(lang === "auto" ? {} : { prompt: WHISPER_GUIDE[lang] }),
-        beamSize: WHISPER_BEAM,
+        ...(WHISPER_BEAM[lang] > 1 ? { beamSize: WHISPER_BEAM[lang] } : {}),
         maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)),
       });
       const result = await finishOrStop(promise, stop, opts.signal);
