@@ -1986,7 +1986,7 @@
           {
             "id": "emergency",
             "title": "Emergencias",
-            "what": "La pestaña $t(tabs.emergency) trae los números comprobados de tu país y guías rápidas de primeros auxilios: a un toque, sin internet y sin abrir el chat.",
+            "what": "La pestaña $t(tabs.emergency) trae los números comprobados de tu país y guías rápidas de primeros auxilios: a un toque y sin internet.",
             "steps": [
               "Elige tu país con $t(emergency.pickCountry): los números salen de la guía Local guardada en tu teléfono, con su fuente y su fecha a la vista.",
               "Toca el número grande o un servicio del mosaico: se abre el marcador del teléfono con el número escrito. La llamada la haces tú pulsando llamar.",
@@ -2387,6 +2387,19 @@
               "En teléfonos de 8 GB o más, el interruptor «$t(settings.specTitle)» (apagado por defecto) usa Qwen2.5-0.5B como borrador de Qwen2.5-7B: el modelo grande decide cada token, y la velocidad sube sobre todo en listas y números. En $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). En $t(modelSetupScreen.sections.telemetry) verás cuántos tokens del borrador se aceptaron."
             ],
             "tip": "Si una respuesta tarda mucho o la app se cierra, prueba un modelo más pequeño."
+          },
+          {
+            "id": "usb",
+            "title": "Instalar sin internet, por USB",
+            "what": "Una computadora baja los modelos, los paquetes y los mapas, y se los manda a NIDO por el cable. El teléfono no se conecta a internet en ningún momento. También sirve cuando un modelo grande tardaría demasiado con la conexión del teléfono.",
+            "steps": [
+              "Hace falta Android 11 o posterior, un cable que pase datos y una computadora con Windows, macOS o Linux.",
+              "En la computadora, abre la página de NIDO en GitHub (Nido007-cmyk/Nido) y sigue la guía «NIDO por USB». Dice qué instalar antes y qué escribir.",
+              "En el teléfono, enciende la depuración por USB. Está en las opciones para desarrolladores de Android, que aparecen al tocar siete veces el número de compilación en «Acerca del teléfono».",
+              "El programa recomienda lo que le va a tu teléfono y pregunta. No baja ni manda nada hasta que dices que sí.",
+              "Deja NIDO abierto y desbloqueado hasta que diga «$t(usbImport.doneTitle)». Después puedes apagar la depuración por USB y poner el modo avión."
+            ],
+            "tip": "Solo entra lo que está en el catálogo firmado de NIDO, y NIDO comprueba cada archivo al guardarlo. Tus chats y tu memoria no se tocan."
           },
           {
             "id": "accel",
@@ -3126,5 +3139,27 @@
     "title": "Descargando en NIDO",
     "text": "La descarga sigue aunque cambies de app.",
     "channel": "Descargas"
+  },
+  "usbImport": {
+    "title": "Recibiendo de tu computadora",
+    "body": "Tu computadora mandó modelos y paquetes por el cable. NIDO revisa cada uno antes de guardarlo. Deja el teléfono conectado y esta pantalla abierta.",
+    "reading": "Mirando lo que llegó",
+    "preparing": "Preparando la biblioteca",
+    "count": "{{done}} de {{total}}",
+    "doneTitle": "Todo en su sitio",
+    "doneBody": "NIDO ya tiene lo que necesita. Puedes desconectar el cable y poner el modo avión: no va a pedir internet.",
+    "start": "Empezar",
+    "leftOutTitle": "Esto no entró",
+    "leftOut": {
+      "missing": "no llegó al teléfono",
+      "unknown": "no es del catálogo de NIDO",
+      "size": "llegó incompleto",
+      "damaged": "llegó dañado y se borró",
+      "failed": "no se pudo guardar"
+    },
+    "failedTitle": "No se pudo terminar",
+    "noSpace": "No hay sitio: hacen falta {{size}} libres. Borra algo del teléfono y vuelve a intentarlo.",
+    "retry": "Intentar otra vez",
+    "later": "Dejarlo para luego"
   }
 }

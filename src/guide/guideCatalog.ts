@@ -131,7 +131,7 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
   },
   {
     id: "personalize",
-    lessons: [{ id: "models" }, { id: "accel" }, { id: "tone" }, { id: "appearance" }, { id: "problems" }],
+    lessons: [{ id: "models" }, { id: "usb" }, { id: "accel" }, { id: "tone" }, { id: "appearance" }, { id: "problems" }],
   },
 ];
 
@@ -149,6 +149,7 @@ export const GUIDE_TOPIC_LESSONS: Record<GuideTopic, string> = {
   panic: "privacy.panic",
   lock: "privacy.hardware",
   models: "personalize.models",
+  usb: "personalize.usb",
   accel: "personalize.accel",
   appearance: "personalize.appearance",
   tone: "personalize.tone",

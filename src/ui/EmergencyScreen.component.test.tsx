@@ -113,7 +113,7 @@ describe("EmergencyScreen", () => {
 // biblioteca, que lee las guías sin modelo. Llamar sigue igual.
 describe("EmergencyScreen sin chat (asistente, 0.1.95)", () => {
   const { EmergencyScreen } = require("./EmergencyScreen");
-  it("con chat: la caja de describir está y las guías rápidas escriben en el chat", async () => {
+  it("con chat: la caja de describir está y las guías rápidas preguntan en el chat", async () => {
     const onAsk = jest.fn();
     const onOpenLibrary = jest.fn();
     await render(<EmergencyScreen onAsk={onAsk} onOpenLibrary={onOpenLibrary} />);

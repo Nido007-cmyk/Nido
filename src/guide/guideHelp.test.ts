@@ -13,6 +13,8 @@ const OURS: ReadonlyArray<readonly [GuideTopic, string]> = [
   ["panic", "¿qué es el botón de pánico?"], ["panic", "what does the panic button do"],
   ["lock", "cómo pongo la huella"], ["lock", "how do I lock the app"], ["lock", "como ativo o bloqueio"],
   ["models", "cómo cambio el modelo"], ["models", "how do I download another model"], ["models", "como mudo o modelo de ia"],
+  ["usb", "cómo instalo NIDO sin internet"], ["usb", "how do I install NIDO without internet"], ["usb", "como instalo o NIDO sem internet"], ["usb", "cómo paso modelos desde la computadora"], ["usb", "how do I send models from my computer"],
+  ["usb", "cómo meto un modelo por USB"], ["usb", "como mando modelos pelo cabo USB"], ["usb", "how can I add a model over USB"],
   ["accel", "cómo activo la GPU"], ["accel", "how do I turn on the NPU"],
   ["appearance", "cómo cambio el tema oscuro"], ["appearance", "how do I change the language"], ["appearance", "cómo pongo la letra más grande"], ["appearance", "como mudo o idioma"], ["appearance", "how do I make the text bigger"],
   ["tone", "cómo cambio el tono"], ["tone", "how can I get shorter answers"],
@@ -45,6 +47,7 @@ const NOT_OURS = [
   "cómo borro mis datos de Facebook", "how do I delete my Google data", "por qué el cielo es azul", "por qué el internet va lento", "why is my car so slow",
   "cómo saco una foto con poca luz", "how do I take a photo of the moon", "cómo mando un paquete por correo", "how do I send a package to Mexico", "cómo envío un paquete a mi madre",
   "how do I add fractions", "dónde está el hospital más cercano", "cómo hablo con mi jefe", "how do I contact the police", "cómo uso un torniquete", "se puede tomar ibuprofeno con alcohol",
+  "cómo cargo el teléfono con el cable", "how do I charge my phone with a cable", "cómo paso fotos desde la computadora", "cómo mando un archivo a la impresora por USB",
   "cómo quito el pin de la tarjeta sim", "how do I share my feelings", "cómo descargo el estrés", "qué es una copia de seguridad", "cómo guardo la calma", "cómo pongo una inyección",
 ];
 

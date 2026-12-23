@@ -5,7 +5,7 @@ Spanish translations mirror this tree under [`es/`](es/).
 ## Using NIDO
 - [Release notes and known limitations](ALPHA_RELEASE_NOTES.md)
 - [Bluetooth pairing and messaging](BLUETOOTH.md) · [troubleshooting](P2P_TROUBLESHOOTING.md)
-- [Models](MODELS.md) · [knowledge packs](KNOWLEDGE_PACKS.md)
+- [Models](MODELS.md) · [knowledge packs](KNOWLEDGE_PACKS.md) · [setting up a phone over USB, without internet](USB_SETUP.md)
 
 ## Privacy and security
 - [Privacy](PRIVACY.md) · [privacy model](PRIVACY_MODEL.md) · [metadata privacy](METADATA_PRIVACY.md)

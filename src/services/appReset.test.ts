@@ -63,6 +63,10 @@ const fsx = vi.hoisted(() => {
   };
 });
 
+const usb = vi.hoisted(() => ({ files: [] as string[] }));
+vi.mock("../../modules/bundled-assets/usbImport", () => ({
+  usbFolder: { list: async () => usb.files.map((name) => ({ name, size: 1 })), remove: async (n: string) => !!usb.files.splice(usb.files.indexOf(n), 1) },
+}));
 vi.mock("expo-file-system/legacy", () => ({
   documentDirectory: fsx.DOC,
   cacheDirectory: fsx.CACHE,
@@ -252,6 +256,16 @@ afterEach(() => {
 });
 
 describe("resetAllAppData (Clear All Data)", () => {
+  it("vacía lo que llegó por USB y no se guardó: la app recién borrada no lo vuelve a instalar", async () => {
+    await seedKeys();
+    seedFullDevice();
+    fsx.files.set(`${DOC}usb-import-put-off`, "t1");
+    usb.files.push("import.json", "status.json", "wiki-vital5.sqlite");
+    await resetAllAppData();
+    expect(usb.files).toEqual([]);
+    expect(fsx.files.has(`${DOC}usb-import-put-off`)).toBe(false);
+  });
+
   it("destruye las dos bases con sidecars y marcadores", async () => {
     await seedKeys();
     seedFullDevice();

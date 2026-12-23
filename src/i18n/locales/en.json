@@ -1986,7 +1986,7 @@
           {
             "id": "emergency",
             "title": "Emergencies",
-            "what": "The $t(tabs.emergency) tab holds your country's checked numbers and quick first-aid guides: one tap away, no internet and no need to open the chat.",
+            "what": "The $t(tabs.emergency) tab holds your country's checked numbers and quick first-aid guides: one tap away, no internet needed.",
             "steps": [
               "Pick your country with $t(emergency.pickCountry): the numbers come from the Local guide stored on your phone, with its source and check date on show.",
               "Tap the big number or a service in the grid: your phone's dialer opens with the number typed in. You make the call by pressing call.",
@@ -2387,6 +2387,19 @@
               "On phones with 8 GB or more, the “$t(settings.specTitle)” switch (off by default) uses Qwen2.5-0.5B as a draft for Qwen2.5-7B: the big model decides every token, and speed goes up mostly on lists and numbers. In $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models). $t(modelSetupScreen.sections.telemetry) shows how many draft tokens were accepted."
             ],
             "tip": "If answers take too long or the app closes, try a smaller model."
+          },
+          {
+            "id": "usb",
+            "title": "Install without internet, over USB",
+            "what": "A computer downloads the models, packs and maps and sends them to NIDO over the cable. The phone never goes online. It also helps when a large model would take too long on the phone's connection.",
+            "steps": [
+              "You need Android 11 or later, a cable that carries data and a computer with Windows, macOS or Linux.",
+              "On the computer, open NIDO's page on GitHub (Nido007-cmyk/Nido) and follow the guide “NIDO over USB”. It says what to install first and what to type.",
+              "On the phone, turn on USB debugging. It's in Android's developer options, which appear after you tap the build number seven times in “About phone”.",
+              "The program recommends what suits your phone, and asks. Nothing is downloaded or sent until you say yes.",
+              "Keep NIDO open and unlocked until it says “$t(usbImport.doneTitle)”. Then you can turn off USB debugging and switch on airplane mode."
+            ],
+            "tip": "Only what's in NIDO's signed catalog gets in, and NIDO checks every file as it saves it. Your chats and your memory aren't touched."
           },
           {
             "id": "accel",
@@ -3126,5 +3139,27 @@
     "title": "Downloading in NIDO",
     "text": "The download keeps going if you switch apps.",
     "channel": "Downloads"
+  },
+  "usbImport": {
+    "title": "Receiving from your computer",
+    "body": "Your computer sent models and packs over the cable. NIDO checks each one before keeping it. Leave the phone plugged in and this screen open.",
+    "reading": "Looking at what arrived",
+    "preparing": "Setting up the library",
+    "count": "{{done}} of {{total}}",
+    "doneTitle": "Everything is in place",
+    "doneBody": "NIDO has what it needs. You can unplug the cable and turn on airplane mode: it won't ask for the internet.",
+    "start": "Get started",
+    "leftOutTitle": "These didn't get in",
+    "leftOut": {
+      "missing": "didn't reach the phone",
+      "unknown": "isn't in NIDO's catalogue",
+      "size": "arrived incomplete",
+      "damaged": "arrived damaged and was deleted",
+      "failed": "couldn't be saved"
+    },
+    "failedTitle": "Couldn't finish",
+    "noSpace": "There isn't enough room: {{size}} must be free. Delete something from the phone and try again.",
+    "retry": "Try again",
+    "later": "Leave it for later"
   }
 }
