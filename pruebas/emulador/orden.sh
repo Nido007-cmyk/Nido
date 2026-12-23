@@ -1,4 +1,4 @@
-# tema67-114526
+# barra67-114602
 [ "$GITHUB_SHA" = "fa5412c7abac73df09c72c983a7b744cb90071e1" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,11 +166,20 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print('uimode:',sh('cmd','uimode','night').strip(),'|',sh('settings','get','secure','ui_night_mode').strip()); foto('t0')
-for q in('yes','no','yes','no'):
-    print('pongo',q,'→',sh('cmd','uimode','night',q).strip()); time.sleep(4); foto('t-'+q); print('  ',re.findall(r'mNightMode=\S+|mComputedNightMode=\S+|mCurUiMode=\S+',sh('dumpsys','uimode'))[:4])
-sh('settings','put','system','accelerometer_rotation','0'); print(app()); print(todo(60)[:12] if 'todo' in globals() else textos(desde=0,hasta=1900,ancho=60)[:12])
+def pt(n):
+    D=dump(); H=max([x['b'][3] for x in D] or [1700]); N=[x for x in D if x['t'].split(',')[0]==n and x['b'][1]>H*.8]
+    if N: pulsa(*centro(N[-1]['b']),e=2.2); return True
+    print('  sin pestaña',n); return False
+def abre_nuevo():
+    subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(9); toca('Abrir NIDO',calla=True,espera=3)
+print('== arrancada ya a 412 dp'); sh('wm','size','824x1784'); sh('wm','density','320'); time.sleep(3); abre_nuevo()
+for n in('Chat','Emergencia','Biblioteca','NIDO','Ajustes'): pt(n); foto('n1-'+norm(n))
+print('== arrancada a 360 dp'); sh('wm','size','720x1560'); time.sleep(3); abre_nuevo()
+for n in('Chat','Biblioteca','Ajustes'): pt(n); foto('n2-'+norm(n))
+print('== arrancada en tableta'); sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(3); abre_nuevo()
+for n in('Chat','Biblioteca','Ajustes'): pt(n); foto('n3-'+norm(n))
+print(app())
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('tema67-114526')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('barra67-114602')" 2>&1 | tail -3
