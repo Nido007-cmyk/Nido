@@ -63,7 +63,8 @@ import {
   takeSettingsVersionNotice,
   clearSettings,
 } from "../models/settings";
-import { speakAloud, stopSpeaking } from "../voice/tts";
+import { speakAloud, stopSpeaking, type VoiceUsed } from "../voice/tts";
+import { createListenToggle, type ListenToggle } from "./chat/listenToggle";
 import { useVoiceAvailable } from "./chat/useVoiceAvailable";
 import { takeVoiceNotice } from "../voice/voiceNotice";
 import { showSecureAlert } from "nido-secure-dialog";
@@ -334,26 +335,29 @@ export function ChatScreen({
   // V-3: el estado del modo conversación, espejado en una ref
   // para que toggleListen (definido antes que el gancho) lo vea.
   const handsFreeStateRef = useRef<HandsFreeState>("idle");
+  // 0.1.151: si sonó la voz del sistema con la voz NIDO instalada, se
+  // dice por qué (una vez por motivo y sesión).
+  const onVoiceRef = useRef<(v: VoiceUsed) => void>(() => {});
+  onVoiceRef.current = (v) => {
+    const key = takeVoiceNotice(v);
+    if (key) voiceNoticeRef.current?.(t(`chatScreen.voiceNotice.${key}`));
+  };
+  // VN-18: cada lectura lleva su número (listenToggle.ts).
+  const listenToggleRef = useRef<ListenToggle | null>(null);
+  if (!listenToggleRef.current) {
+    listenToggleRef.current = createListenToggle({
+      speak: (text, onEnd) => void speakAloud(text, onEnd, { onVoice: (v) => onVoiceRef.current(v) }),
+      stop: stopSpeaking,
+      onChange: setSpeakingId,
+    });
+  }
   const toggleListen = useStable((id: string, text: string) => {
     // V-3: con el modo conversación vivo, «Escuchar» no compite:
     // su lectura cortaba la del bucle y el bucle abría la escucha
     // con esta sonando. El botón además se pinta deshabilitado.
     if (handsFreeStateRef.current !== "idle") return;
     impact(ImpactFeedbackStyle.Light);
-    if (speakingId === id) {
-      stopSpeaking();
-      setSpeakingId(null);
-      return;
-    }
-    setSpeakingId(id);
-    void speakAloud(text, () => setSpeakingId((cur) => (cur === id ? null : cur)), {
-      // 0.1.151: si sonó la voz del sistema con la voz NIDO instalada, se
-      // dice por qué (una vez por motivo y sesión).
-      onVoice: (v) => {
-        const key = takeVoiceNotice(v);
-        if (key) voiceNoticeRef.current?.(t(`chatScreen.voiceNotice.${key}`));
-      },
-    });
+    listenToggleRef.current?.toggle(id, text);
   });
   // Assistant messages whose model reasoning (<think>…</think>) is expanded.
   const [shownReasoning, setShownReasoning] = useState<Set<string>>(new Set());
