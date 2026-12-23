@@ -40,7 +40,7 @@ build it, read `AGENTS.md`.
 
 - **App shell**: Expo (React Native 0.86, React 19) with TypeScript,
   built as a custom native app. It cannot run in Expo Go: the app
-  ships sixteen local native modules (below) plus native inference.
+  ships seventeen local native modules (below) plus native inference.
 - **Inference**: `llama.rn` (React Native bindings for llama.cpp)
   running GGUF models on the device, with memory-mapped weights and
   streaming output (`src/inference/LlamaEngine.ts`). A routing layer
@@ -159,7 +159,7 @@ approval inbox: nothing from another phone runs unapproved.
 
 ## Native modules
 
-Sixteen local modules under `modules/` cover what React Native
+Seventeen local modules under `modules/` cover what React Native
 cannot: `bundled-assets` (copies the packs baked into the APK to
 disk), `download-wake-lock`, `exact-alarm`, `nido-cpr` (the CPR
 practice metronome and camera rate meter), `nido-geo` (offline maps:
@@ -168,7 +168,9 @@ kept), `nido-keyvault`, `nido-kokoro` (the Kokoro reading voice,
 synthesized on the phone),
 `nido-launch` (shortcuts, share target and the Quick Settings tile),
 `nido-notify`, `nido-ocr`, `nido-p2p` (Bluetooth transport; the
-cryptography lives in `src/p2p/`), `nido-pdf-text`,
+cryptography lives in `src/p2p/`), `nido-pdf-text`, `nido-phone`
+(opens an app or a settings screen, sets an alarm and handles the
+flashlight, the volume and the music when the person asks),
 `nido-secure-dialog`, `nido-vectors`, `ram-monitor` (the real process
 memory the system monitor shows) and `voice-input` (offline speech
 recognition through the device's own recogniser).
@@ -177,13 +179,13 @@ recognition through the device's own recogniser).
 
 Every pull request runs the type checker and the full automated
 suite in CI, plus secret scanning and the CPR motion parity check.
-The run that built 0.1.153 from the published commit passed the full
-automated suite with no failures: vitest 13,289 passed, 0 failed, 1
-expected failure and 4 skipped of 13,294, and jest 326 of 326 (command: `npm test` + `npm run
+The run that built 0.1.157 from the published commit passed the full
+automated suite with no failures: vitest 16,924 passed, 0 failed, 1
+expected failure and 4 skipped of 16,929, and jest 464 of 464 (command: `npm test` + `npm run
 test:components`; environment: CI, ubuntu-24.04 20261129.29.1, Node
 24.22.3; run: Android APK
-https://github.com/Nido007-cmyk/Nido/actions/runs/50676409537 on
-55424fe9). Behaviour rules that must never change quietly are written
+https://github.com/Nido007-cmyk/Nido/actions/runs/51342498560 on
+c9798ca3). Behaviour rules that must never change quietly are written
 in the constitution (`docs/NIDO_CONSTITUTION.md`) and checked by
 script; `conformance/` and `formal/` hold the conformance and formal
 material. Automated tests do not replace a real phone: versions
@@ -213,7 +215,7 @@ src/
   services/               chat history, document import, citations, research
   voice/ cpr/ notify/     voice in and out, CPR practice, notifications
   maps/                   offline maps: pack reader, tile maths, GPS and compass state
-modules/                  the sixteen local native modules
+modules/                  the seventeen local native modules
 knowledge-packs/          pack sources and the release ledger
 assets/corpus/            the bundled starter corpus
 docs/                     design, security and product documents
