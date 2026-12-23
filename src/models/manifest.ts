@@ -1384,31 +1384,29 @@ export const MODEL_CATALOG: CatalogModel[] = [
     mapBounds: [-111.15, 31.95, -110.75, 32.35],
   },
   {
-    // Mapa sin red de San Diego: pack MBTiles construido por
-    // scripts/build-map-pack.py (constructor 8: el mar y la bahía se
-    // dibujan desde la línea de costa, y las etiquetas y los símbolos
-    // se colocan sin encimes, por prioridad y zoom) y publicado en la
-    // release map-packs-v3. Datos de OpenStreetMap del 2026-12-20
-    // (extracto del sur de California de Geofabrik; su huella va en
-    // los metadatos del pack), bajo ODbL-1.0 y con la atribución
-    // dentro del propio pack. La app comprueba el SHA-256 contra
-    // esta entrada firmada antes de abrirlo (src/maps/). La casa
-    // verificó el fichero servido (tamaño, huella por tres rutas,
-    // integridad de la base y censo de lugares) y miró las teselas
-    // antes de firmar esta entrada.
+    // Mapa sin red de San Diego y Tijuana: pack MBTiles construido por
+    // scripts/build-map-pack.py (constructor 11: los dos lados de la
+    // frontera desde dos extractos, y los lugares con su nombre) y
+    // publicado en la release map-packs-v4. Datos de OpenStreetMap del
+    // 2026-12-21 (extractos del sur de California y de México de Geofabrik;
+    // sus huellas van en los metadatos del pack), bajo ODbL-1.0 y con la
+    // atribución dentro del propio pack. La app comprueba el SHA-256 contra
+    // esta entrada firmada antes de abrirlo (src/maps/). Sustituye al mapa
+    // de San Diego de map-packs-v3: mismo id, para que a quien lo tenga se
+    // le ofrezca actualizarlo.
     id: "map-san-diego",
     kind: "map",
     format: "mbtiles-raster",
-    label: "San Diego (offline map)",
+    label: "San Diego–Tijuana (offline map)",
     filename: "maps/map-san-diego.mbtiles",
-    sizeBytes: 398426112,
-    sha256: "6200864c4af4557b3de0b37c8a249fce8a6d4b8e5b297b6e3ca8af292b97f808",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v3/map-san-diego.mbtiles",
+    sizeBytes: 642007040,
+    sha256: "d08d1012360b4073d5df3aee9d9f84dcc020a1f65be685470383bec7f712055b",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v4/map-san-diego.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
-      "Offline map of San Diego, California: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~398MB.",
+      "Offline map of San Diego and Tijuana: streets, places by name, drinking water, hospitals and other help points, with offline routes on foot and by car that cross the border, zooms 10 to 16. ~642MB.",
     required: false,
-    mapBounds: [-117.28, 32.53, -116.92, 33.05],
+    mapBounds: [-117.3, 32.4, -116.88, 33.15],
   },
   // Add more tested candidates / corpus packs here later (each needs a
   // unique `id` and `filename`). They ship with `required: false` and

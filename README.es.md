@@ -104,9 +104,8 @@ ayudar a que siga.
   de guías escritos por NIDO (Esencial, NIDO Local (emergencias por país), Niños y
   bebés, Crisis y salud mental, Vivir sin servicios, Hogar seguro,
   Desastres, Campo y animales, Carretera y viaje), con números de
-  emergencia verificados de 69 países. Esencial y NIDO Local
-  van dentro de la app desde la 0.1.95; los otros siete son descargas
-  opcionales. Con la búsqueda
+  emergencia verificados de 69 países. Los nueve van dentro de la app desde
+  la 0.1.157. Con la búsqueda
   multilingüe activada puedes preguntar en español, portugués o inglés, y las
   respuestas muestran los artículos de donde salen, con una línea que cuenta
   qué frases salen de ellos y cuáles del modelo sin fuente; si nada de la base
@@ -693,7 +692,7 @@ Los modelos de IA se descargan aparte y conservan sus licencias
 (Apache-2.0, MIT, la LFM Open License v1.0 de LFM2.5). Los paquetes de
 conocimiento también conservan las suyas: CC BY-SA 4.0 para el texto de
 Wikipedia, parte del cual va dentro de la app, y CC BY 4.0 para los
-paquetes de guías propios de NIDO, dos de los cuales (NIDO Essentials y
-NIDO Local) van dentro de la app desde la 0.1.95. Los paquetes de código abierto compilados en la app están, con los
+paquetes de guías propios de NIDO, que van todos dentro de la app desde la
+0.1.157. Los paquetes de código abierto compilados en la app están, con los
 textos de sus licencias, en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 Todo se puede leer también dentro de la app, en Acerca de → Licencias.

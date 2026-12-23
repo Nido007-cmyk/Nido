@@ -17,6 +17,7 @@
  * mandan, elige la búsqueda. Si la frase pregunta qué es una cosa, ninguna: eso es
  * de la enciclopedia.
  */
+import { guideForWord } from "./guideWords";
 import { foldText } from "./packFacts";
 
 const LIMB_ES = "(?:brazo|pierna|mano|pie|muneca|tobillo|dedos?|hueso|costillas?|clavicula|codo|rodilla|cadera|nariz)";
@@ -170,6 +171,8 @@ const ruleFor = (t: string) => (t.length > MAX_CHARS || ABOUT_WORDS.test(t) || N
 
 /** `leads`: solo las que mandan también sobre la guía que eligió la búsqueda. */
 export function guideForStatement(text: string, leads = false): string | null {
+  const word = guideForWord(text);
+  if (word) return word;
   const t = foldText((text ?? "").slice(0, MAX_CHARS + 1));
   const hit = ruleFor(t);
   if (!hit?.key || (leads && !hit.leads)) return null;

@@ -88,6 +88,15 @@ describe("«¿qué es…?»: el artículo de ese tema, tal como está escrito y 
     expect(r?.text).toContain("También está «Mercurio (");
   });
 
+  it("la palabra sola de una urgencia cede el paso a su guía; preguntar qué es, no", async () => {
+    const guideTitles = async () => ["Terremoto"];
+    expect(await ask("terremoto", "es", { guideTitles })).toBeNull();
+    expect(await ask("¿Un terremoto?", "es", { guideTitles })).toBeNull();
+    expect((await ask("¿qué es un terremoto?", "es", { guideTitles }))?.text).toContain("Terremoto");
+    // Sin guías en el teléfono, al menos qué es.
+    expect(await ask("terremoto", "es")).not.toBeNull();
+  });
+
   it("una guía de NIDO dice qué hacer: la nombra", async () => {
     const r = await ask("¿qué es un terremoto?", "es", { guideTitles: async () => ["Huracán: antes y durante", "Terremoto: qué hacer"] });
     expect(r?.text).toContain("«Terremoto: qué hacer», en Biblioteca");
