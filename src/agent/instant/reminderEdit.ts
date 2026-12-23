@@ -156,12 +156,29 @@ function matching(all: readonly EditableReminder[], name: string): EditableRemin
   const q = keyOf(name);
   if (!q) return [];
   const exact = all.filter((r) => keyOf(r.text) === q);
-  if (exact.length > 0) return exact;
+  if (exact.length > 0) return soonestOfTwins(exact);
   const words = q.split(" ").filter((w) => w.length > 2);
-  return all.filter((r) => {
-    const t = keyOf(r.text);
-    return t.includes(q) || (words.length > 0 && words.every((w) => t.split(" ").some((x) => x.startsWith(w.slice(0, Math.max(4, w.length - 1))))));
-  });
+  return soonestOfTwins(
+    all.filter((r) => {
+      const t = keyOf(r.text);
+      return t.includes(q) || (words.length > 0 && words.every((w) => t.split(" ").some((x) => x.startsWith(w.slice(0, Math.max(4, w.length - 1))))));
+    }),
+  );
+}
+
+/**
+ * Dos recordatorios con el mismo texto no se distinguen por el nombre: pedir
+ * «el nombre entero» era un callejón (tablet emulada, 2026-12-22). Se toma el
+ * que suena antes, y la respuesta dice cuál queda (`twinLeft`).
+ */
+function soonestOfTwins(found: EditableReminder[]): EditableReminder[] {
+  if (found.length < 2 || found.some((r) => keyOf(r.text) !== keyOf(found[0].text))) return found;
+  return [...found].sort((a, b) => (a.dueAt ?? "9").localeCompare(b.dueAt ?? "9")).slice(0, 1);
+}
+
+function twinLeft(all: readonly EditableReminder[], r: EditableReminder, l: Lang, now: Date): string {
+  const other = all.find((x) => x.id !== r.id && x.dueAt && keyOf(x.text) === keyOf(r.text));
+  return other?.dueAt ? tr(l, ` Tienes otro igual${reminderWhen(other.dueAt, l, now)}.`, ` You have another one like it${reminderWhen(other.dueAt, l, now)}.`, ` Você tem outro igual${reminderWhen(other.dueAt, l, now)}.`) : "";
 }
 
 /** Varios encajan: se enseñan y se da la orden ya escrita con el nombre entero del primero. */
@@ -195,16 +212,17 @@ export async function runReminderEdit(e: ReminderEdit, store: ReminderStore, now
     if (r.repeat) await store.again(r.text, iso);
     else await store.move(r, iso);
     const near = at.getTime() - now.getTime() < 60 * 60_000 ? tr(l, ` en ${mins(at, now, l)}`, ` in ${mins(at, now, l)}`, ` em ${mins(at, now, l)}`) : reminderWhen(iso, l, now);
-    return tr(l, `Vuelvo a avisarte${near}: «${r.text}».`, `I'll remind you again${near}: “${r.text}”.`, `Aviso de novo${near}: «${r.text}».`);
+    return tr(l, `Vuelvo a avisarte${near}: «${r.text}».`, `I'll remind you again${near}: “${r.text}”.`, `Aviso de novo${near}: «${r.text}».`) + twinLeft(all, r, l, now);
   }
   if (e.kind === "done") {
     const found = matching(all, e.name);
     if (found.length === 0) return e.sure ? none(e.name, l) : null;
     if (found.length > 1) return which(found, l, now, (n) => tr(l, `marca ${n} como hecho`, `mark ${n} as done`, `marque ${n} como feito`));
     const next = await store.complete(found[0]);
-    return next
+    const left = twinLeft(all, found[0], l, now);
+    return (next
       ? tr(l, `Hecho por hoy: «${found[0].text}». La próxima vez es${reminderWhen(next, l, now)}.`, `Done for now: “${found[0].text}”. Next time is${reminderWhen(next, l, now)}.`, `Feito por agora: «${found[0].text}». A próxima vez é${reminderWhen(next, l, now)}.`)
-      : tr(l, `Hecho: «${found[0].text}». Lo quité de tus pendientes.`, `Done: “${found[0].text}”. I removed it from your list.`, `Feito: «${found[0].text}». Tirei da sua lista.`);
+      : tr(l, `Hecho: «${found[0].text}». Lo quité de tus pendientes.`, `Done: “${found[0].text}”. I removed it from your list.`, `Feito: «${found[0].text}». Tirei da sua lista.`)) + left;
   }
   const { name, when } = splitWhen(e.rest, l, now);
   const moved = (n: string) => tr(l, `cambia el recordatorio de ${n} a ${(when || "mañana a las 9").replace(/^a /, "")}`, `move the reminder to ${n} to ${(when || "tomorrow at 9").replace(/^to /, "")}`, `mude o lembrete de ${n} para ${(when || "amanhã às 9").replace(/^para /, "")}`);
@@ -223,7 +241,7 @@ export async function runReminderEdit(e: ReminderEdit, store: ReminderStore, now
   if (at.getTime() <= now.getTime()) return tr(l, "Esa hora ya pasó. Dime otra.", "That time has passed. Give me another one.", "Essa hora já passou. Diga outra.");
   const iso = at.toISOString();
   await store.move(r, iso);
-  return tr(l, `Listo: «${r.text}» ahora suena${reminderWhen(iso, l, now)}.`, `Done: “${r.text}” now rings${reminderWhen(iso, l, now)}.`, `Pronto: «${r.text}» agora toca${reminderWhen(iso, l, now)}.`);
+  return tr(l, `Listo: «${r.text}» ahora suena${reminderWhen(iso, l, now)}.`, `Done: “${r.text}” now rings${reminderWhen(iso, l, now)}.`, `Pronto: «${r.text}» agora toca${reminderWhen(iso, l, now)}.`) + twinLeft(all, r, l, now);
 }
 
 /** «a mañana», sin hora: la misma hora que tenía. */
