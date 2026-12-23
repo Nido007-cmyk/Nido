@@ -46,6 +46,7 @@ vi.mock("expo-file-system/legacy", () => ({
   readAsStringAsync: async () => "",
   writeAsStringAsync: async () => {},
   StorageAccessFramework: {
+    getUriForDirectoryInRoot: (folder: string) => `tree:${folder}`,
     requestDirectoryPermissionsAsync: vi.fn(async () => ({ granted: false })),
     createFileAsync: vi.fn(async () => ""),
   },

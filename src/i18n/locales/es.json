@@ -1550,7 +1550,7 @@
     "createNow": "Crear respaldo ahora",
     "showKey": "Ver mi clave de cifrado",
     "rotateKey": "Rotar clave de cifrado",
-    "saveToDownloads": "Guardar en Descargas",
+    "saveToDownloads": "Guardar en una carpeta",
     "close": "Cerrar",
     "lastBackup": "Último respaldo: {{path}}",
     "warning": "Importante: guarda el archivo de respaldo y tu clave en lugares diferentes. Si pierdes la clave, nadie (ni NIDO) puede recuperar tus datos.",

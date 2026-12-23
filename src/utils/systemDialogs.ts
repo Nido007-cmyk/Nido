@@ -35,11 +35,16 @@ export function pickFiles(options: DocumentPickerOptions): Promise<DocumentPicke
   });
 }
 
-/** El selector de carpetas del sistema: dónde guardar. */
+/**
+ * El selector de carpetas del sistema: dónde guardar. Se abre en Documentos,
+ * que se acepta con un toque. Desde Android 11 no se puede dar permiso sobre
+ * la raíz del teléfono ni sobre Descargas: abierto en la raíz, lo primero que
+ * se leía era «No se puede usar esta carpeta».
+ */
 export function pickFolder(): Promise<{ granted: true; directoryUri: string } | { granted: false }> {
   return withPermissionRequest(async () => {
-    const FS = await import("expo-file-system/legacy");
-    return FS.StorageAccessFramework.requestDirectoryPermissionsAsync();
+    const { StorageAccessFramework: SAF } = await import("expo-file-system/legacy");
+    return SAF.requestDirectoryPermissionsAsync(SAF.getUriForDirectoryInRoot("Documents"));
   });
 }
 
