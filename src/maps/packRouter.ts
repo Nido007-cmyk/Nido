@@ -24,18 +24,19 @@ export interface PackRouter {
   searchStreets(query: string, from: GeoPoint | null, limit: number): Promise<ScoredHit[]>;
 }
 
-export async function openNativeRouter(geo: typeof NidoGeo, path: string): Promise<PackRouter> {
-  await geo.openStreets(path);
+/** `pack` es la llave de la apertura (MN-8, attachStreets), no la ruta del fichero. */
+export async function openNativeRouter(geo: typeof NidoGeo, pack: string): Promise<PackRouter> {
+  await geo.openStreets(pack);
   return {
     async route(from, to, mode) {
-      const r = await geo.streetRoute(path, from, to, mode);
+      const r = await geo.streetRoute(pack, from, to, mode);
       if (r.status === "cancelled") return { status: "superseded" };
       if (r.status !== "ok") return { status: r.status };
       const route = routeFromNative(mode, r.legs, r.points, r.names);
       return route ? { status: "ready", route } : { status: "no-route" };
     },
     async searchStreets(query, from, limit) {
-      const hits = await geo.searchStreetNames(path, query, from, limit);
+      const hits = await geo.searchStreetNames(pack, query, from, limit);
       return hits.map((h) => ({
         score: h.score,
         hit: { kind: "street", name: h.name, lat: h.lat, lon: h.lon, source: "street" as const, distanceM: null },
