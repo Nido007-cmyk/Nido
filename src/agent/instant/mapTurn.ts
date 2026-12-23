@@ -10,6 +10,7 @@
  */
 import { formatDistance, formatShortLength } from "../../maps/distance";
 import { mapPacks, packCovers } from "../../maps/mapPacks";
+import { boundsContain } from "../../maps/tileMath";
 import type { OpenMapPack } from "../../maps/mbtiles";
 import { bearingDeg, distanceM, nearestPlaces, type Place } from "../../maps/places";
 import { orderHits, searchScored } from "../../maps/search";
@@ -123,7 +124,20 @@ export async function answerMapQuestion(q: MapQuestion, deps: MapDeps): Promise<
     if (far) return { lang: l, text: far };
   }
   const { asset, have } = await packFor(deps, at);
-  const pack = asset && have ? await deps.openPack(asset) : null;
+  const opened = asset && have ? await deps.openPack(asset) : null;
+  // La zona del catálogo puede ser más grande que la del fichero que hay en el
+  // teléfono (un mapa de una versión anterior). Se mira la del fichero abierto:
+  // si no llega hasta aquí, no se busca en él y se dice que hay que actualizarlo.
+  const outdated = !!opened && !!opened.meta?.bounds && !boundsContain(opened.meta.bounds, at.lon, at.lat);
+  if (outdated) await opened!.close().catch(() => undefined); // silencio-justificado: cerrar el mapa que no se usa es de mejor esfuerzo
+  const pack = outdated ? null : opened;
+  const updateLine = (a: CatalogModel) =>
+    tr(
+      l,
+      `Tu «${deps.mapName(a, l)}» es de una versión anterior que no llega hasta aquí. Actualízalo en Mapas para que cubra este lugar.`,
+      `Your “${deps.mapName(a, l)}” is an older version that doesn't reach this spot. Update it in Maps so it covers this place.`,
+      `Seu «${deps.mapName(a, l)}» é de uma versão anterior que não chega até aqui. Atualize-o em Mapas para cobrir este lugar.`
+    );
   try {
     if (q.kind === "where") {
       const street = pack ? await streetNear(pack, at) : null;
@@ -133,9 +147,11 @@ export async function answerMapQuestion(q: MapQuestion, deps: MapDeps): Promise<
       const lines: string[] = [];
       if (street) lines.push(tr(l, `Estás cerca de **${street}**${area ? `, por ${area.name}` : ""}.`, `You're near **${street}**${area ? `, around ${area.name}` : ""}.`, `Você está perto de **${street}**${area ? `, na região de ${area.name}` : ""}.`));
       lines.push(tr(l, `Tus coordenadas: **${coords}**, con un margen de ${margin}.`, `Your coordinates: **${coords}**, give or take ${margin}.`, `Suas coordenadas: **${coords}**, com margem de ${margin}.`));
-      if (!pack && asset) lines.push(tr(l, `Con «${deps.mapName(asset, l)}» descargado también te digo la calle.`, `With “${deps.mapName(asset, l)}” downloaded I can also tell you the street.`, `Com «${deps.mapName(asset, l)}» baixado também digo a rua.`));
+      if (outdated && asset) lines.push(updateLine(asset));
+      else if (!pack && asset) lines.push(tr(l, `Con «${deps.mapName(asset, l)}» descargado también te digo la calle.`, `With “${deps.mapName(asset, l)}” downloaded I can also tell you the street.`, `Com «${deps.mapName(asset, l)}» baixado também digo a rua.`));
       return { lang: l, text: lines.join("\n"), map: { at: { kind: "pin", name: "", ...at } } };
     }
+    if (outdated && asset) return { lang: l, text: updateLine(asset), map: { at: null } };
     if (!pack) return { lang: l, text: mapFailText("no-map", l, asset ? { map: deps.mapName(asset, l) } : {}), map: { at: null } };
     if (q.kind === "nearest" || q.poi) {
       const poi = q.poi!;
