@@ -1,4 +1,4 @@
-# enaux-205659
+# visen2-211501
 [ "$GITHUB_SHA" = "d90f544241172291195bac17da1e3c756f71f586" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,12 +166,14 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Inglés con su propio buscador: ¿sale la guía?
-for q in ('screen capture',): pass
-vuelve()
-for q in('what do i do if i burn my hand','i burned my hand','how do i treat a burn','someone is choking what do i do','my dad is having a heart attack','how do i stop heavy bleeding'):
-    nuevo(); di(q,tope=25,ancho=170,n=3)
+# Oscuro y letra grande, otra vez, con la app recién abierta (al recrearse la pantalla se pierde el permiso de capturas)
+subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(6)
+for q in('Not now','Dismiss','Got it','Close'): toca(q,calla=True)
+nuevo(); foto('01-inicio'); di('what is 15% of 80',tope=40,n=2); di('how do i treat a burn',tope=60,n=3); foto('02-chat')
+pestana('emergencia'); time.sleep(1); foto('03-emergencia'); pestana('biblioteca'); time.sleep(2); foto('04-biblioteca')
+pestana('nido'); time.sleep(1.5); foto('05-nido'); pestana('ajustes'); time.sleep(1); arriba(3); foto('06-ajustes'); desliza(1500,500); foto('07-ajustes2')
+nuevo(); di('delete the note about milk',tope=30,n=3); foto('08-dialogo'); toca('Delete note',n=1,calla=True) or toca('Delete note',calla=True); time.sleep(1.5); foto('09-borrada'); print(textos()[:6])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('enaux-205659')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('visen2-211501')" 2>&1 | tail -3
