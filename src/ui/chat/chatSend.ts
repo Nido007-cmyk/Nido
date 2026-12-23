@@ -46,7 +46,9 @@ import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsG
 import { buildToolHandlers, searchPhoneContacts } from "../../agent/tools/handlers";
 import { matchSmallTalk, smallTalkSessionTitle } from "../../agent/loop/smallTalk";
 import { leaveInBox } from "./leaveInBox";
-import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
+import { emergencyTableTextForRegion, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
+// IN-15: la tabla de seguridad, una vez por texto (la puerta de Investigar y el compositor la piden también).
+import { matchSafetyAnswer } from "../../agent/loop/safetyAnswerOnce";
 import { agentFallbackText, generationCutNote, toFallbackLang } from "../../agent/loop/fallbackText";
 import { confirmVerb, describePolicyConfirmation } from "../../agent/policy/confirmText";
 import { verifyGroundedAnswer, noSourcesAnswer, type GroundingStatus } from "../../rag/grounding";
@@ -1133,7 +1135,9 @@ export async function runChatSend(override: { text: string; draft: string; segme
       // La vía de «emergencia primero» (handleEmergencySend) desemboca
       // en este mismo send(), así que aterriza protegida por la misma
       // decisión.
-      const gateHit = gatePreemptsDeepResearch(query, uiLang);
+      // IN-15: la puerta solo decide si Investigar está puesto; sin él no
+      // cambia nada y era una pasada más de todas las tablas sobre el texto.
+      const gateHit = deepResearchModeRef.current && gatePreemptsDeepResearch(query, uiLang);
       let deepTurn = deepResearchModeRef.current && !gateHit;
       let deepServed = false;
       if (deepTurn) {
