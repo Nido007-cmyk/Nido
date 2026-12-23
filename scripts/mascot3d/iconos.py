@@ -5,7 +5,11 @@
 Los iconos adaptable y monocromo de Android con el NIDO de fábrica, entero
 dentro de la zona segura (un círculo de 66 dp en un lienzo de 108 dp).
 
-Uso: python iconos.py <nido de fábrica a 720 px> <primer plano.png> <monocromo.png> <vista previa.png>
+Uso: python iconos.py <nido de fábrica a 720 px> <primer plano.png> <monocromo.png> <vista previa.png> [icono.png]
+
+Con el quinto argumento escribe también el icono cuadrado de siempre (Android 7
+y las pantallas Acerca de y del menú): NIDO sobre verde pino, con un radio de
+0,36 del lado, que cabe entero aunque se le redondeen las esquinas.
 
 El NIDO de fábrica se compone con las piezas de assets/mascot en la cuadrícula
 de 720 (layers.generated.ts), en el orden de layersOf(OFFICIAL_LOOK).
@@ -48,3 +52,8 @@ sheet = Image.new("RGBA", (256 * 4, 512), (230, 230, 230, 255))
 for i, t in enumerate(tiles): sheet.paste(t, ((i % 4) * 256, (i // 4) * 256))
 sheet.convert("RGB").save(prev)
 print("lejos:", far, "fg bbox:", fg.getbbox(), "mono bbox:", Image.fromarray(white).getbbox())
+
+if len(sys.argv) > 5:
+    sq = Image.new("RGBA", (1024, 1024), "#1E5B45")
+    sq.alpha_composite(place(1024, 1024 * 0.36))
+    sq.convert("RGB").save(sys.argv[5])
