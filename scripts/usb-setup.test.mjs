@@ -8,7 +8,7 @@
 // parte que habla con el teléfono se prueba con un adb de mentira hasta el
 // resumen; la descarga, el cable y NIDO guardándolo, en la tablet emulada.
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -156,14 +156,19 @@ it("los tres idiomas dicen lo mismo: las mismas frases, con los mismos datos, ni
 describe("el programa entero, con Node a secas y un adb de mentira", () => {
   const dir = mkdtempSync(join(tmpdir(), "usb-setup-test-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
-  /** `phone`: lo que contesta el teléfono a cada orden (por un trozo de la orden). */
+  /**
+   * `phone`: lo que contesta el teléfono a cada orden (por un trozo de la orden).
+   * `curl` también es de mentira: con el de verdad, el caso de la firma ajena
+   * bajaba un modelo entero en cada pasada (373 segundos con la red lenta).
+   */
   function run(args, phone) {
     const bin = mkdtempSync(join(dir, "bin-"));
     const cases = Object.entries(phone).map(([k, v]) => `*'${k}'*) printf '%s\\n' '${v}';;`).join("\n");
     writeFileSync(join(bin, "adb"), `#!/bin/sh\ncase "$*" in\n${cases}\nesac\n`);
-    chmodSync(join(bin, "adb"), 0o755);
+    writeFileSync(join(bin, "curl"), `#!/bin/sh\necho "$*" >> "${join(bin, "curl.log")}"\nexit 22\n`);
+    for (const f of ["adb", "curl"]) chmodSync(join(bin, f), 0o755);
     const r = spawnSync(process.execPath, [join(import.meta.dirname, "usb-setup.mjs"), ...args], { encoding: "utf8", env: { PATH: `${bin}:/usr/bin:/bin`, HOME: bin, LANG: "C" } });
-    return { code: r.status, out: r.stdout + r.stderr };
+    return { code: r.status, out: r.stdout + r.stderr, asked: existsSync(join(bin, "curl.log")) ? readFileSync(join(bin, "curl.log"), "utf8").trim().split("\n") : [] };
   }
   const phone = {
     "ro.product.model": "Tab A9",
@@ -189,18 +194,32 @@ describe("el programa entero, con Node a secas y un adb de mentira", () => {
 
   it("dice qué pasa con el teléfono, y no manda nada", () => {
     const es = (over) => run(["--yes", "--language", "es"], { ...over, ...phone, ...over });
+    const stopped = (over) => {
+      const r = es(over);
+      expect(r.code, r.out).toBe(1);
+      expect(r.asked, "paró antes de bajar nada").toEqual([]);
+      return r.out;
+    };
     const t = TEXT.es;
-    expect(es({ devices: "List of devices attached" }).out).toContain(t.noPhone);
-    expect(es({ devices: "List of devices attached\nABC123\tunauthorized" }).out).toContain(t.unauthorized);
-    expect(es({ devices: "List of devices attached\nABC123\tdevice\nDEF456\tdevice" }).out).toContain(t.manyPhones);
-    expect(es({ "version.sdk": "29", "version.release": "10" }).out).toContain(t.oldAndroid("10"));
-    expect(es({ versionName: "" }).out).toContain(t.needsApp);
-    expect(es({ versionName: "versionName=0.1.156-alpha" }).out).toContain(t.tooOld("0.1.156-alpha"));
-    expect(es({ "get-app-links": "Signatures: [" + "AA:".repeat(31) + "AA]" }).out).toContain(t.notSigned);
-    const full = es({ "df -k": "/dev/fuse 110000000 10000 1000 99% /storage/emulated" });
-    expect(full.out).toContain(t.signed);
+    expect(stopped({ devices: "List of devices attached" })).toContain(t.noPhone);
+    expect(stopped({ devices: "List of devices attached\nABC123\tunauthorized" })).toContain(t.unauthorized);
+    expect(stopped({ devices: "List of devices attached\nABC123\tdevice\nDEF456\tdevice" })).toContain(t.manyPhones);
+    expect(stopped({ "version.sdk": "29", "version.release": "10" })).toContain(t.oldAndroid("10"));
+    expect(stopped({ versionName: "" })).toContain(t.needsApp);
+    expect(stopped({ versionName: "versionName=0.1.156-alpha" })).toContain(t.tooOld("0.1.156-alpha"));
+    const full = stopped({ "df -k": "/dev/fuse 110000000 10000 1000 99% /storage/emulated" });
+    expect(full).toContain(t.signed);
     // 844 MB por mandar, 398 MB de la copia más grande y 524 MB de margen.
-    expect(full.out).toContain(t.noRoom("1,8 GB"));
-    expect(full.code).toBe(1);
+    expect(full).toContain(t.noRoom("1,8 GB"));
   }, 90_000);
+
+  it("un NIDO firmado por otro se avisa y se sigue; si la descarga falla, no manda nada", () => {
+    const r = run(["--yes", "--language", "es"], { ...phone, "get-app-links": "Signatures: [" + "AA:".repeat(31) + "AA]" });
+    expect(r.out).toContain(TEXT.es.notSigned);
+    expect(r.asked).toHaveLength(1);
+    expect(r.asked[0]).toMatch(/ https:\/\//);
+    expect(r.out).toContain(TEXT.es.stopped);
+    expect(r.out).not.toContain(TEXT.es.sending);
+    expect(r.code).toBe(1);
+  }, 60_000);
 });
