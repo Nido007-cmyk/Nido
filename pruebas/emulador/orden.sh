@@ -1,5 +1,5 @@
-# barra67d-120042
-[ "$GITHUB_SHA" = "fa5412c7abac73df09c72c983a7b744cb90071e1" ] || { echo 'orden de otra tablet'; exit 0; }
+# vuelve68-120232
+[ "$GITHUB_SHA" = "bb685d484ee4a4fbe261c3cc3b175335fedb2d62" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,41 +166,27 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-from PIL import Image
 for q in('BLUETOOTH_CONNECT','BLUETOOTH_SCAN','BLUETOOTH_ADVERTISE','NEARBY_WIFI_DEVICES'): sh('pm','grant','team.nido.app','android.permission.'+q)
-def pt(n):
-    D=dump(); H=max([x['b'][3] for x in D] or [1700]); N=[x for x in D if x['t'].split(',')[0]==n and x['b'][1]>H*.8]
-    if N: pulsa(*centro(N[-1]['b']),e=2); return N[-1]['b']
-    print('  sin pestaña',n,app()); return None
-def mira(q,n):
-    if not pt(n): foto('sin'); return
-    subprocess.run("adb exec-out screencap -p > /tmp/k.png",shell=True); i=Image.open('/tmp/k.png').convert('RGB'); w,h=i.size
-    # busca la franja de la marca dorada y mira si sus dos esquinas de abajo están redondeadas; y la de la pastilla
-    oro=[(x,y) for y in range(int(h*.8),h,1) for x in range(0,w,2) if abs(i.getpixel((x,y))[0]-168)<22 and abs(i.getpixel((x,y))[1]-125)<22 and i.getpixel((x,y))[2]<75]
-    if not oro: print('   ['+q+'] '+n,'sin marca'); return
-    y0=min(p[1] for p in oro); fila=[p for p in oro if p[1]==y0]; xs=[p[0] for p in fila]; cx=(min(xs)+max(xs))//2
-    # color de la pastilla: baja desde la marca hasta que cambia el blanco
-    y=y0+20; base=i.getpixel((cx-50 if w<1000 else cx-60,y0+12)); 
-    col=None
-    for yy in range(y0+8,y0+90):
-        c=i.getpixel((cx,yy))
-        if sum(abs(c[k]-base[k]) for k in range(3))>20: col=c; y=yy; break
-    if not col: print('   ['+q+'] '+n,'sin pastilla'); return
-    y+=3; izq=cx
-    while izq>0 and sum(abs(i.getpixel((izq,y+20))[k]-base[k]) for k in range(3))>20: izq-=1
-    esq=i.getpixel((izq+3,y)); print('   ['+q+'] '+n,'→','CUADRADA' if sum(abs(esq[k]-col[k]) for k in range(3))<12 else 'redonda','| pastilla',col,'esquina',esq,'ancho',2*(cx-izq)); 
-    i.crop((0,y0-20,w,y0+130)).save('/tmp/rec.png'); foto(re.sub(r'\W+','-',norm(q+' '+n)))
-sh('cmd','uimode','night','no')
-def arranca(w,h,d,r=None):
-    if r: sh('setprop','debug.hwui.renderer',r)
-    sh('wm','size',f'{w}x{h}'); sh('wm','density',str(d)); time.sleep(2.5); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(8); toca('Abrir NIDO',calla=True,espera=3); print('==',r or '',w,h,d,'→',round(w*160/d),'dp')
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-arranca(824,1784,320); mira('primera','Biblioteca'); mira('luego','NIDO'); mira('otra vez','Biblioteca'); mira('luego','Emergencia')
-arranca(1000,1784,320); mira('500 dp','Biblioteca'); mira('500 dp','Ajustes')
-arranca(1200,1920,320); mira('600 dp','Biblioteca')
-for r in('skiavk','skiagl'): arranca(824,1784,320,r); mira(r,'Biblioteca'); mira(r,'Ajustes'); print('   pintor:',re.findall(r'Pipeline=[^\n]*',sh('dumpsys','gfxinfo','team.nido.app'))[:1])
-sh('setprop','debug.hwui.renderer',''); sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(2); print(app())
+def al_frente():
+    subprocess.run('adb shell am force-stop com.google.android.dialer',shell=True)
+    for k in range(8):
+        a=app()
+        if 'permissioncontroller' in a: toca('Don’t allow',calla=True,espera=2) or atras(1.5)
+        elif 'team.nido.app' in a:
+            if toca('Abrir NIDO',calla=True,espera=3): continue
+            return True
+        else: sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4)
+    return False
+sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(2); al_frente(); pestana('chat'); nuevo()
+def pregunta(s): 
+    print('escribe:',escribe(s)); (sh('input','keyevent','111') if teclado() else None); time.sleep(1.5); print('enviar:',toca('Enviar mensaje',espera=7) or toca('Enviar como emergencia',espera=7))
+def arriba_de_todo(q): d=dump(); v=[x['t'].replace('\n',' / ')[:70] for x in sorted(d,key=lambda x:x['b'][1]) if x['t'].strip() and 150<x['b'][1]<1500]; print('   ['+q+']',v[:3]); foto(re.sub(r'\W+','-',norm(q)))
+pregunta('que hago si alguien se atraganta'); arriba_de_todo('primera guia'); pregunta('como curo una quemadura'); arriba_de_todo('segunda guia')
+sh('input','swipe','600','1300','600','700','400'); time.sleep(1.5); arriba_de_todo('leyendo la segunda')
+pestana('biblioteca'); time.sleep(1); pestana('chat'); time.sleep(2); arriba_de_todo('al volver de la biblioteca')
+pestana('emergencia'); toca('RCP',espera=8); arriba_de_todo('RCP desde Emergencia')
+nuevo(); time.sleep(2); arriba_de_todo('chat nuevo')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('barra67d-120042')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('vuelve68-120232')" 2>&1 | tail -3
