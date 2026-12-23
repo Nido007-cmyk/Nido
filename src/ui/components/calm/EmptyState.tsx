@@ -19,7 +19,6 @@ import type { Colors } from "../../theme/colors";
 import type { Typography } from "../../theme/typography";
 import { spacing, radii } from "../../theme/spacing";
 import { NidoMascot, type MascotRole } from "./NidoMascot";
-import { SPARE } from "../../kit/theme";
 
 interface Props {
   /** Main heading, e.g. "Nothing here yet" */
@@ -100,7 +99,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       color: colors.text.secondary,
       textAlign: "center",
       marginBottom: spacing.lg,
-      ...SPARE,
     },
     actionButton: {
       backgroundColor: colors.bg.subtle,
@@ -114,7 +112,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.body,
       color: colors.text.primary,
       fontWeight: "500",
-      ...SPARE,
     },
   });
 };

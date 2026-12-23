@@ -12,7 +12,7 @@
  */
 import React, { useEffect, useRef } from "react";
 import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View, type DimensionValue } from "react-native";
-import { radius, space, useKit, SPARE } from "./theme";
+import { radius, space, useKit } from "./theme";
 import { useReducedMotion } from "./useReducedMotion";
 
 /** Fracción segura entre 0 y 1. */
@@ -66,7 +66,7 @@ export function Spinner({ label, testID }: { label: string; testID?: string }) {
   return (
     <View testID={testID} accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.spinner}>
       <ActivityIndicator color={kit.c.accent} />
-      <Text style={[kit.text("body"), SPARE, { color: kit.c.textSecondary }]}>{label}</Text>
+      <Text style={[kit.text("body"), { color: kit.c.textSecondary }]}>{label}</Text>
     </View>
   );
 }

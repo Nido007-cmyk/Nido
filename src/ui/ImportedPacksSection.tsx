@@ -26,7 +26,6 @@ import {
 import { activeEmbeddingModel } from "../rag/embeddingSwitch";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
-import { SPARE } from "./kit/theme";
 
 function formatMB(bytes: number, lang: DisplayLang): string {
   return formatBytes(bytes, lang, 1);
@@ -197,7 +196,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       letterSpacing: 0.2,
       marginHorizontal: 16,
       marginTop: 12,
-      ...SPARE,
     },
     headingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 16 },
     list: { padding: 12, gap: 10 },
@@ -240,7 +238,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.caption,
       color: k.dangerText,
       fontWeight: "600",
-      ...SPARE,
     },
     addBtn: {
       backgroundColor: k.accentSoft,
@@ -257,7 +254,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.titleSm,
       fontSize: scaledFont(typography, 12),
       color: k.accentText,
-      ...SPARE,
     },
     disabled: { opacity: 0.4 },
   });

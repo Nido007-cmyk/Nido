@@ -19,7 +19,6 @@ import type { IconName } from "./icons/iconRegistry";
 import { kitColors } from "../kit/colors";
 import type { Typography } from "../theme/typography";
 import { scaledFont } from "../theme/scaledFont";
-import { SPARE } from "../kit/theme";
 
 /** Las tres opciones de tema: seguir al teléfono, o uno de los dos fijos. */
 const THEME_OPTIONS: Array<{ id: "system" } | { id: (typeof THEMES)[number]["id"]; theme: (typeof THEMES)[number] }> = [
@@ -300,12 +299,10 @@ const getStyles = (typography: Typography) =>
   },
   fontSample: {
     fontWeight: "900",
-    ...SPARE,
   },
   fontLabel: {
     fontFamily: fontFamilies.sans,
     fontSize: scaledFont(typography, 12),
-    ...SPARE,
   },
   previewContainer: {
     marginTop: spacing.md,
@@ -334,13 +331,11 @@ const getStyles = (typography: Typography) =>
     fontSize: scaledFont(typography, 12),
     fontWeight: "800",
     letterSpacing: 0.5,
-    ...SPARE,
   },
   previewBadge: {
     fontFamily: fontFamilies.sans,
     fontSize: scaledFont(typography, 12),
     fontWeight: "700",
-    ...SPARE,
   },
   previewBubble: {
     borderRadius: radii.sm,

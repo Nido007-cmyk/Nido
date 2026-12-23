@@ -11,7 +11,6 @@ import { useTranslation } from "react-i18next";
 import { NidoIcon } from "./icons/NidoIcon";
 import { diagnose } from "./modelLoadDiagnosis";
 import { Button, radius, space, useKit, type Kit } from "../kit";
-import { SPARE } from "../kit/theme";
 
 export interface ModelLoadErrorCardProps {
   error: string;
@@ -115,7 +114,6 @@ const getStyles = (kit: Kit) => StyleSheet.create({
   title: {
     ...kit.text("title"),
     flexShrink: 1,
-    ...SPARE,
   },
   detailText: {
     ...kit.text("body"),

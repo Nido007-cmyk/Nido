@@ -40,7 +40,6 @@ import { displayLang, formatInt } from "../utils/safeFormat";
 import { errorReason } from "./userFacingError";
 import { computeCompatibility } from "../models/compatibility";
 import { getDeviceTotalRamBytes } from "ram-monitor";
-import { SPARE } from "./kit/theme";
 
 const modelManager = new ModelManager();
 
@@ -207,7 +206,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     secondaryBtnText: {
       ...ui.primaryButtonText,
       color: colors.text.secondary,
-      ...SPARE,
     },
   });
 };

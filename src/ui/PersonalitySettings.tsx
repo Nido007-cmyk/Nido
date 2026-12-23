@@ -30,7 +30,6 @@ import {
   MAX_CUSTOM_SYSTEM_PROMPT_CHARS,
 } from "../models/settings";
 import { NidoIcon } from "./components/icons/NidoIcon";
-import { SPARE } from "./kit/theme";
 
 /**
  * "Assistant Tone & Response Style" section of the Settings screen. Purely
@@ -204,7 +203,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     card: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
     titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
-    title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1, ...SPARE },
+    title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1 },
     subheading: { ...ui.sectionLabel, marginTop: 4 },
     note: { ...typography.ui.caption, color: colors.text.muted },
     deepResearchRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: MIN_TOUCH },
@@ -228,13 +227,13 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: k.accent },
     optionHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-    optionLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600", ...SPARE },
+    optionLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
     optionDescription: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
     customInput: { ...ui.input, minHeight: 80, textAlignVertical: "top" },
     tokenRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
     tokenPill: pill,
     tokenPillSelected: { backgroundColor: k.buttonPrimaryBg },
-    tokenPillText: { ...typography.ui.caption, color: colors.text.secondary, ...SPARE },
+    tokenPillText: { ...typography.ui.caption, color: colors.text.secondary },
     tokenPillTextSelected: { color: k.buttonPrimaryText, fontWeight: "700" },
   });
 };

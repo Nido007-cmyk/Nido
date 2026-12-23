@@ -28,7 +28,6 @@ import { SourceReader } from "./SourceReader";
 import { sourceAccent } from "./sourceColors";
 import { displaySourceTitle } from "../sourceTitle";
 import { scaledFont } from "../theme/scaledFont";
-import { SPARE } from "../kit/theme";
 
 interface Props {
   card: EvidenceCardData;
@@ -133,7 +132,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       includeFontPadding: false,
       textAlign: "center",
       textAlignVertical: "center",
-      ...SPARE,
     },
     headerText: {
       flex: 1,

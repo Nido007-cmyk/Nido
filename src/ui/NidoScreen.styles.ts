@@ -15,7 +15,6 @@ import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { fontFamilies } from "./theme/typography";
 import { kitColors } from "./kit/colors";
 import { scaledFont } from "./theme/scaledFont";
-import { SPARE } from "./kit/theme";
 
 export const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
@@ -32,7 +31,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   screenTitle: { ...typography.ui.headline, color: colors.text.heading, flex: 1 },
   title: { ...typography.ui.titleLg, color: colors.text.primary },
   peerTitleWrap: { flex: 1, marginHorizontal: calmSpacing.tight },
-  peerName: { ...typography.ui.titleSm, color: colors.text.primary, ...SPARE },
+  peerName: { ...typography.ui.titleSm, color: colors.text.primary },
   peerSub: { ...typography.ui.caption, color: colors.text.muted },
   v5Warning: { ...typography.ui.caption, color: k.dangerText, paddingHorizontal: calmSpacing.comfortable, paddingBottom: calmSpacing.tight },
   timerBtn: {
@@ -43,7 +42,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderWidth: 1,
     borderColor: colors.border.default,
   },
-  timerBtnText: { ...typography.ui.caption, color: colors.text.secondary, ...SPARE },
+  timerBtnText: { ...typography.ui.caption, color: colors.text.secondary },
   timerPicker: {
     paddingHorizontal: calmSpacing.comfortable,
     paddingVertical: calmSpacing.tight,
@@ -61,7 +60,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: colors.border.default,
   },
   timerChipActive: { backgroundColor: k.accentSoft, borderColor: k.accent },
-  timerChipText: { ...typography.ui.caption, color: colors.text.secondary, ...SPARE },
+  timerChipText: { ...typography.ui.caption, color: colors.text.secondary },
   timerChipTextActive: { color: k.accentText, fontWeight: "700" },
   timerPickerHint: { ...typography.ui.caption, color: colors.text.muted },
   linkBar: {
@@ -69,7 +68,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: calmSpacing.tight,
     backgroundColor: colors.bg.terminal,
   },
-  linkStatus: { ...typography.ui.caption, color: colors.text.secondary, ...SPARE },
+  linkStatus: { ...typography.ui.caption, color: colors.text.secondary },
   noticeRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -82,7 +81,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.caption,
     color: colors.text.primary,
     flexShrink: 1,
-    ...SPARE,
   },
   unverifiedBanner: {
     backgroundColor: colors.bg.card,
@@ -114,9 +112,9 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     minHeight: 48,
     justifyContent: "center",
   },
-  batteryHintButtonText: { ...typography.ui.caption, fontWeight: "700", color: k.buttonPrimaryText, ...SPARE },
+  batteryHintButtonText: { ...typography.ui.caption, fontWeight: "700", color: k.buttonPrimaryText },
   batteryHintLater: { paddingHorizontal: 12, minHeight: 48, justifyContent: "center" },
-  batteryHintLaterText: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "600", ...SPARE },
+  batteryHintLaterText: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "600" },
   revocationAlert: {
     backgroundColor: k.dangerSoft,
     borderLeftWidth: 4,
@@ -147,7 +145,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.body,
     fontWeight: "700",
     color: k.buttonDangerText,
-    ...SPARE,
   },
   // La fila de pestañas (control segmentado) vive en NidoTabBar
   // desde la 0.1.89, con sus estilos.
@@ -167,9 +164,9 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   },
   /** Bajo la mascota, que va centrada. */
   emptyText: { alignSelf: "center", textAlign: "center" },
-  cardTitle: { ...typography.ui.titleSm, color: colors.text.primary, alignSelf: "flex-start", ...SPARE },
-  paragraph: { ...typography.ui.body, color: colors.text.secondary, alignSelf: "flex-start", ...SPARE },
-  error: { ...typography.ui.body, color: k.dangerText, alignSelf: "flex-start", ...SPARE },
+  cardTitle: { ...typography.ui.titleSm, color: colors.text.primary, alignSelf: "flex-start" },
+  paragraph: { ...typography.ui.body, color: colors.text.secondary, alignSelf: "flex-start" },
+  error: { ...typography.ui.body, color: k.dangerText, alignSelf: "flex-start" },
   qrBox: {
     backgroundColor: "#fff",
     borderRadius: calmRadii.subtle,
@@ -182,7 +179,6 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     color: colors.text.primary,
     textAlign: "center",
     letterSpacing: 1,
-    ...SPARE,
   },
   contactRow: {
     flexDirection: "row",
@@ -216,7 +212,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     marginTop: calmSpacing.cozy,
   },
   keyLossButtonDisabled: { opacity: 0.6 },
-  keyLossButtonText: { ...typography.ui.body, color: k.buttonPrimaryText, fontWeight: "600", ...SPARE },
+  keyLossButtonText: { ...typography.ui.body, color: k.buttonPrimaryText, fontWeight: "600" },
   // minWidth: suelo para que la fila de acciones de ContactsTab no
   // exprima el nombre/estado hasta una columna de un carácter (los
   // botones no encogen; el texto es el único hijo flexible).
@@ -238,7 +234,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     justifyContent: "center",
     backgroundColor: k.fieldBg,
   },
-  contactAvatarText: { ...typography.ui.title, color: colors.text.primary, fontWeight: "700", ...SPARE },
+  contactAvatarText: { ...typography.ui.title, color: colors.text.primary, fontWeight: "700" },
   contactStatusRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   contactKey: { ...typography.ui.caption, color: colors.text.muted, fontFamily: "monospace" },
   contactActions: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.tight },
@@ -247,8 +243,8 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   contactBtnQuietText: { color: colors.text.primary },
   contactBtnNoIndent: { marginLeft: 0, minHeight: 48 },
   contactName: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
-  contactSub: { ...typography.ui.caption, color: colors.text.muted, ...SPARE },
-  chevron: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 20), color: colors.text.muted, ...SPARE },
+  contactSub: { ...typography.ui.caption, color: colors.text.muted },
+  chevron: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 20), color: colors.text.muted },
   primaryBtn: {
     backgroundColor: k.buttonPrimaryBg,
     minHeight: 48,
@@ -259,7 +255,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     alignItems: "center",
     alignSelf: "stretch",
   },
-  primaryBtnText: { ...typography.ui.body, color: k.buttonPrimaryText, fontWeight: "600", ...SPARE },
+  primaryBtnText: { ...typography.ui.body, color: k.buttonPrimaryText, fontWeight: "600" },
   secondaryBtn: {
     borderWidth: 1,
     borderColor: colors.border.subtle,
@@ -272,7 +268,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     justifyContent: "center",
     gap: calmSpacing.tight,
   },
-  secondaryBtnText: { ...typography.ui.body, color: colors.text.secondary, ...SPARE },
+  secondaryBtnText: { ...typography.ui.body, color: colors.text.secondary },
   smallBtn: {
     backgroundColor: k.buttonPrimaryBg,
     minHeight: 48,
@@ -281,7 +277,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: calmSpacing.tight,
     paddingHorizontal: calmSpacing.comfortable,
   },
-  smallBtnText: { ...typography.ui.caption, color: k.buttonPrimaryText, fontWeight: "600", ...SPARE },
+  smallBtnText: { ...typography.ui.caption, color: k.buttonPrimaryText, fontWeight: "600" },
   btnDisabled: { opacity: 0.5 },
   revokeBtn: {
     backgroundColor: "transparent",
@@ -331,7 +327,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   dangerBtn: { backgroundColor: k.buttonDangerBg },
   dangerBtnText: { color: k.buttonDangerText },
   modalCancelBtn: { paddingVertical: calmSpacing.cozy, alignItems: "center" },
-  modalCancelText: { ...typography.ui.body, color: colors.text.secondary, ...SPARE },
+  modalCancelText: { ...typography.ui.body, color: colors.text.secondary },
   chatList: { padding: calmSpacing.comfortable, gap: calmSpacing.cozy },
   bubble: {
     maxWidth: "80%",
@@ -343,10 +339,10 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   },
   bubbleIn: { alignSelf: "flex-start", backgroundColor: colors.bg.card },
   bubbleOut: { alignSelf: "flex-end", backgroundColor: k.accent },
-  bubbleText: { ...typography.ui.body, color: colors.text.primary, ...SPARE },
+  bubbleText: { ...typography.ui.body, color: colors.text.primary },
   bubbleTextOut: { color: k.textOnAccent },
   bubbleMetaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 4, marginTop: 2 },
-  bubbleMeta: { ...typography.ui.caption, color: colors.text.muted, textAlign: "right", ...SPARE },
+  bubbleMeta: { ...typography.ui.caption, color: colors.text.muted, textAlign: "right" },
   bubbleMetaOut: { color: k.textOnAccent, opacity: 0.85 },
   // N6 §10: acción explícita de reintento en mensajes 'failed'.
   retryAction: {
@@ -370,7 +366,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: colors.border.default,
     backgroundColor: colors.bg.cardElevated,
   },
-  retryActionText: { ...typography.ui.caption, color: colors.text.primary, fontWeight: "600", ...SPARE },
+  retryActionText: { ...typography.ui.caption, color: colors.text.primary, fontWeight: "600" },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",

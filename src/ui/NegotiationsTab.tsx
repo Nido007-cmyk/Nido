@@ -40,7 +40,6 @@ import { fontFamilies } from "./theme/typography";
 import { READING_MAX_DP } from "./theme/layout";
 import type { Typography } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
-import { SPARE } from "./kit/theme";
 
 interface P2PContact {
   pkHex: string;
@@ -611,7 +610,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontFamily: fontFamilies.sans,
       fontSize: scaledFont(typography, 13),
       fontWeight: "600",
-      ...SPARE,
     },
     outgoingCard: {
       backgroundColor: colors.bg.card,
@@ -663,7 +661,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontFamily: fontFamilies.sans,
       fontSize: scaledFont(typography, 14),
       marginBottom: 4,
-      ...SPARE,
     },
     activeDesc: {
       color: colors.text.secondary,
@@ -691,7 +688,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
       fontSize: scaledFont(typography, 13),
-      ...SPARE,
     },
     taskResultCard: {
       backgroundColor: colors.bg.card,
@@ -717,7 +713,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     proposeButtonText: {
       color: k.buttonPrimaryText,
       fontWeight: "600",
-      ...SPARE,
     },
     modalOverlay: {
       flex: 1,
@@ -789,7 +784,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       color: colors.text.secondary,
       fontFamily: fontFamilies.sans,
       fontSize: scaledFont(typography, 14),
-      ...SPARE,
     },
     modalSend: {
       backgroundColor: k.accent,

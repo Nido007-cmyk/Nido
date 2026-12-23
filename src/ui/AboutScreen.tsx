@@ -21,7 +21,6 @@ import { BackupScreen } from "./BackupScreen";
 import { LicensesScreen } from "./LicensesScreen";
 import QRCode from "qrcode";
 import { SUPPORT_ADDRESSES, copySupportAddress, type SupportAddress } from "./aboutSupport";
-import { SPARE } from "./kit/theme";
 
 /**
  * Cierre Play (tanda 2): la política de privacidad publicada. La fuente
@@ -278,12 +277,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
     heroTitle: {
       ...typography.ui.headline,
       color: colors.text.heading,
-      ...SPARE,
     },
     heroSubtitle: {
       ...typography.ui.body,
       color: colors.text.secondary,
-      ...SPARE,
     },
     versionBadge: {
       backgroundColor: k.accentSoft,
@@ -296,7 +293,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.micro,
       color: k.accentText,
       fontWeight: "700",
-      ...SPARE,
     },
     card: ui.card,
     cardTitle: ui.sectionLabel,

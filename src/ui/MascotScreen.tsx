@@ -22,7 +22,7 @@ import { Pressable } from "./components/Pressable";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { Button } from "./kit/Button";
 import { useReducedMotion } from "./kit/useReducedMotion";
-import { fontFace, radius, space, TOUCH, useKit, SPARE } from "./kit/theme";
+import { fontFace, radius, space, TOUCH, useKit } from "./kit/theme";
 import { Toast } from "./kit/Toast";
 import { TopBar } from "./kit/TopBar";
 import { MASCOT_THUMBS } from "./mascot/layers.generated";
@@ -253,7 +253,7 @@ function Options({ part, look, room, onWear }: { part: MascotPart; look: MascotL
             );
           })
         ) : (
-          <Text style={[kit.text("label"), SPARE, { color: kit.c.textSecondary }]}>{t(`mascot.options.${part}.${worn.kind}`)}</Text>
+          <Text style={[kit.text("label"), { color: kit.c.textSecondary }]}>{t(`mascot.options.${part}.${worn.kind}`)}</Text>
         )}
       </View>
       <Shelf room={room} ideal={PIECES_IDEAL} least={PIECES_LEAST} at={Object.keys(kinds).indexOf(worn.kind)}>
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   garment: { width: "100%", height: "100%" },
   whole: { width: "92%", height: "92%" },
   badge: { position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  name: { marginTop: space[1], textAlign: "center", ...SPARE },
+  name: { marginTop: space[1], textAlign: "center" },
   actions: { flexDirection: "row", gap: space[2], paddingHorizontal: space[4], paddingTop: space[3], borderTopWidth: StyleSheet.hairlineWidth },
   action: { flex: 1 },
 });

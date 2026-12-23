@@ -16,7 +16,6 @@ import type { DisplayLang } from "../../utils/safeFormat";
 import { Pressable } from "../components/Pressable";
 import { PrivateTextInput } from "../components/PrivateTextInput";
 import { kitColors } from "../kit/colors";
-import { SPARE } from "../kit/theme";
 import { useTheme } from "../theme";
 import { calmSpacing } from "../theme/calm";
 import type { Colors } from "../theme/colors";
@@ -337,7 +336,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderColor: colors.border.default,
     },
     chipOn: { backgroundColor: k.accentSoft, borderColor: k.accentText },
-    chipText: { ...typography.ui.caption, color: colors.text.primary, ...SPARE },
+    chipText: { ...typography.ui.caption, color: colors.text.primary },
     chipTextOn: { color: k.accentText, fontWeight: "700" },
     row: {
       minHeight: 56,
@@ -359,7 +358,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderRadius: 9999,
       backgroundColor: k.accentSoft,
     },
-    goText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700", ...SPARE },
+    goText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
     foot: {
       minHeight: 72,
       flexDirection: "row",
@@ -381,6 +380,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     footRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
     clear: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-    clearText: { ...typography.ui.title, color: colors.text.secondary, ...SPARE },
+    clearText: { ...typography.ui.title, color: colors.text.secondary },
   });
 };

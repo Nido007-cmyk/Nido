@@ -27,7 +27,6 @@ import {
   type SecurityDiagnostics,
   type VerifyState,
 } from "../diagnostics/security";
-import { SPARE } from "./kit/theme";
 
 async function runDiagnostics(): Promise<SecurityDiagnostics> {
   const [SecureStore, LocalAuth, dbManager] = await Promise.all([
@@ -176,12 +175,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
       color: colors.text.primary,
       fontWeight: "600",
       flexShrink: 1,
-      ...SPARE,
     },
     rowState: {
       ...typography.ui.caption,
       fontWeight: "700",
-      ...SPARE,
     },
     button: ui.secondaryButton,
     buttonText: ui.secondaryButtonText,

@@ -22,7 +22,6 @@ import { filterByTitle } from "./navigation/search";
 import { drawerWidthFor, visibleSessions } from "./drawerLayout";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
-import { SPARE } from "./kit/theme";
 
 export interface DrawerItem {
   key: string;
@@ -293,7 +292,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     backgroundColor: k.buttonPrimaryBg,
     marginBottom: 16,
   },
-  newChatLabel: { ...typography.ui.body, color: k.buttonPrimaryText, fontWeight: "600", ...SPARE },
+  newChatLabel: { ...typography.ui.body, color: k.buttonPrimaryText, fontWeight: "600" },
   sectionHeading: {
     // 0.1.118 (UI nueva): rótulo en minúscula de frase, como surfaces.sectionLabel.
     ...typography.ui.caption,
@@ -345,6 +344,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     paddingHorizontal: 12,
     borderRadius: 12,
   },
-  itemLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "500", flexShrink: 1, ...SPARE },
+  itemLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "500", flexShrink: 1 },
 });
 };

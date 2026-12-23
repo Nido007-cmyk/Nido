@@ -24,7 +24,6 @@ import { impact, ImpactFeedbackStyle, notification, NotificationFeedbackType } f
 import { userFacingError } from "../userFacingError";
 import { fontFamilies } from "../theme/typography";
 import { scaledFont } from "../theme/scaledFont";
-import { SPARE } from "../kit/theme";
 
 export const PANIC_HOLD_MS = 3000;
 
@@ -101,7 +100,7 @@ export function PanicButton({ onWiped, onError }: Props) {
           paddingHorizontal: 10,
         },
         fill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: kc.danger },
-        label: { color: crimsonTextColor, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "700", ...SPARE },
+        label: { color: crimsonTextColor, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "700" },
       }),
     [colors, typography],
   );

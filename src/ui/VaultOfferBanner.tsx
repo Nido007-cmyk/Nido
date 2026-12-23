@@ -31,7 +31,6 @@ import { makeSurfaces } from "./theme/surfaces";
 import { activateVault } from "../security/keyVault";
 import { neverOfferVault, snoozeVaultOffer } from "../models/settings";
 import { shouldOfferVault, VAULT_OFFER_SNOOZE_MS } from "../security/vaultOffer";
-import { SPARE } from "./kit/theme";
 
 export function VaultOfferBanner() {
   const { colors, typography } = useTheme();
@@ -169,7 +168,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     secondaryText: {
       ...ui.primaryButtonText,
       color: colors.text.secondary,
-      ...SPARE,
     },
   });
 };
