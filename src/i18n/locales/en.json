@@ -2886,7 +2886,8 @@
       "searching": "Looking for satellites. Outdoors under a clear sky it is quicker.",
       "lastKnown": "Last known position. Waiting for a new one.",
       "live": "GPS position",
-      "error": "The GPS did not respond. Close the map and open it again."
+      "error": "The GPS did not respond. Close the map and open it again.",
+      "unavailable": "This installation of NIDO cannot use the phone's GPS or compass. Downloaded maps still show."
     },
     "action": {
       "allow": "Allow location",
@@ -2913,7 +2914,9 @@
       "magneticNorth": "Magnetic north. Without a position it cannot be corrected to true north.",
       "calibrate": "The compass is unsure. Move the phone in a figure eight and keep it away from metal and magnets.",
       "none": "This phone has no compass.",
-      "a11y": "Compass: {{degrees}} degrees, {{cardinal}}"
+      "a11y": "Compass: {{degrees}} degrees, {{cardinal}}",
+      "waiting": "Waiting for the compass.",
+      "failed": "The compass did not respond. Close the map and open it again."
     },
     "cardinal": {
       "n": "N",
@@ -2942,7 +2945,8 @@
       "tapHint": "Tap a spot on the map to go there.",
       "goHere": "Go here",
       "clearPoint": "Remove the point",
-      "outsideOld": "You are outside the version of the map “{{map}}” that you have. The new version does reach this place: update the map to see it."
+      "outsideOld": "You are outside the version of the map “{{map}}” that you have. The new version does reach this place: update the map to see it.",
+      "opening": "Opening the map."
     },
     "packs": {
       "title": "Maps to download",

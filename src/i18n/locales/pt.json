@@ -2886,7 +2886,8 @@
       "searching": "Procurando satélites. Ao ar livre e com céu limpo é mais rápido.",
       "lastKnown": "Última posição conhecida. Esperando uma nova.",
       "live": "Posição do GPS",
-      "error": "O GPS não respondeu. Feche o mapa e abra de novo."
+      "error": "O GPS não respondeu. Feche o mapa e abra de novo.",
+      "unavailable": "Esta instalação do NIDO não consegue usar o GPS nem a bússola do telefone. Os mapas baixados aparecem do mesmo jeito."
     },
     "action": {
       "allow": "Permitir localização",
@@ -2913,7 +2914,9 @@
       "magneticNorth": "Norte magnético. Sem posição não dá para corrigir para o verdadeiro.",
       "calibrate": "A bússola não está segura. Mova o telefone desenhando um oito no ar e afaste-o de metais e ímãs.",
       "none": "Este telefone não tem bússola.",
-      "a11y": "Bússola: {{degrees}} graus, {{cardinal}}"
+      "a11y": "Bússola: {{degrees}} graus, {{cardinal}}",
+      "waiting": "Esperando a bússola.",
+      "failed": "A bússola não respondeu. Feche o mapa e abra de novo."
     },
     "cardinal": {
       "n": "N",
@@ -2942,7 +2945,8 @@
       "tapHint": "Toque em um ponto do mapa para ir até lá.",
       "goHere": "Ir até aqui",
       "clearPoint": "Remover o ponto",
-      "outsideOld": "Você está fora da versão do mapa «{{map}}» que você tem. A versão nova chega até aqui: atualize o mapa para vê-lo."
+      "outsideOld": "Você está fora da versão do mapa «{{map}}» que você tem. A versão nova chega até aqui: atualize o mapa para vê-lo.",
+      "opening": "Abrindo o mapa."
     },
     "packs": {
       "title": "Mapas para baixar",

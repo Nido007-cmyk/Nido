@@ -109,6 +109,7 @@ const mockGeo = {
   status: "live" as const,
   heading: { get: () => mockHeading.value, subscribe: (fn: () => void) => { mockHeading.heard.add(fn); return () => mockHeading.heard.delete(fn); } },
   hasCompass: true,
+  compass: "waiting" as string,
   fixLive: false,
   fixAgeMs: null as number | null,
   preciseBlocked: false,
@@ -248,6 +249,8 @@ beforeEach(() => {
   mockNav.state = null;
   mockGeo.fix = null;
   mockGeo.fixLive = false;
+  mockGeo.hasCompass = true;
+  mockGeo.compass = "waiting";
   mockHeading.value = null;
   mockNav.calls = [];
   mockShare.what = null;
@@ -904,4 +907,31 @@ describe("MapScreen · auditoría 2026-12-23 (MN)", () => {
     await guideTo();
     expect(mockMap.props?.routeTail).toEqual(tail);
   });
+});
+
+describe("MapScreen · auditoría del 19 dic: lo viejo de la pantalla (B-2, B-3)", () => {
+  it("B-3: mientras el mapa se abre dice «Abriendo el mapa», y la brújula sin lectura dice que espera, no «Comprobando el GPS»", async () => {
+    mockCatalog.push(asset("pack-a", "Pack A"));
+    mockPresent.set("pack-a", true);
+    mockOpenMapPack.mockImplementationOnce(() => new Promise(() => {}));
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.getByText("mapScreen.map.opening")).toBeTruthy();
+    expect(screen.getByText("mapScreen.compass.waiting")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.status.checking")).toBeNull();
+  });
+
+  it("B-2: si la brújula no arrancó, o el sensor no está, la tarjeta lo dice", async () => {
+    mockGeo.compass = "failed";
+    const ui = await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.getByText("mapScreen.compass.failed")).toBeTruthy();
+    await ui.unmount();
+    mockGeo.compass = "none";
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.getByText("mapScreen.compass.none")).toBeTruthy();
+    expect(screen.queryByText("mapScreen.compass.waiting")).toBeNull();
+  });
+
 });

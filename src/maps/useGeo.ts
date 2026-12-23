@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, PermissionsAndroid, Platform } from "react-native";
 import * as NidoGeo from "nido-geo";
 import type { GeoFix, GpsStatus, CompassAccuracy } from "nido-geo";
-import { geoStatusOf, permissionFromAndroid, type GeoStatus, type PermissionState, type StartResult } from "./geoStatus";
+import { geoStatusOf, permissionFromAndroid, rereadPermission, type GeoStatus, type PermissionState, type StartResult } from "./geoStatus";
 import { signedDelta, smoothHeading, trueHeading } from "./heading";
 import { createSource, type Source } from "./source";
 import { askPermissions, openAndExpectReturn } from "../utils/systemDialogs";
@@ -38,7 +38,12 @@ export interface GeoState {
   /** El rumbo, como fuente: solo se repinta quien lo lee (ver source.ts). */
   heading: Source<HeadingState | null>;
   hasCompass: boolean;
-  /** Pide el permiso (precisa y aproximada juntas, como exige Android 12+). */
+  /**
+   * B-2: en qué punto está la brújula. «waiting» mientras no llega la
+   * primera lectura; «none» si el aparato no tiene sensor (o el build no
+   * trae el módulo); «failed» si el sensor no arrancó.
+   */
+  compass: CompassState;
   /**
    * Pide el permiso. "needs-settings" si Android ya no enseña el diálogo
    * y solo los ajustes de la app lo arreglan: la pantalla lo explica y
@@ -62,6 +67,15 @@ export interface GeoState {
    * un teléfono con la hora mal puesta mentiría siempre).
    */
   fixAgeMs: number | null;
+}
+
+export type CompassState = "off" | "waiting" | "none" | "failed";
+
+/** B-2: lo que devolvió startHeading(), en el estado que la pantalla enseña. */
+export function compassStateOf(started: NidoGeo.StartHeadingResult): CompassState {
+  if (started === "started") return "waiting";
+  if (started === "no-sensor" || started === "unavailable") return "none";
+  return "failed";
 }
 
 const FINE = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
@@ -100,6 +114,11 @@ export function useGeo(active: boolean): GeoState {
   const [heading] = useState(() => createSource<HeadingState | null>(null));
   const [foreground, setForeground] = useState(AppState.currentState === "active");
   const [hasCompass] = useState(() => NidoGeo.hasCompass());
+  const [compass, setCompass] = useState<CompassState>(hasCompass ? "off" : "none");
+  // B-5: si el GPS está encendido se pregunta al módulo nativo (síncrono)
+  // una vez al arrancar el GPS y al volver a primer plano, no en cada
+  // render; después lo dice el propio receptor (onGpsStatus).
+  const [gpsProbe, setGpsProbe] = useState<boolean | null>(null);
   const declination = useRef<number>(Number.NaN);
   const lastDeclAt = useRef<{ lat: number; lon: number } | null>(null);
   const smooth = useRef<{ mag: number | null }>({ mag: null });
@@ -118,7 +137,7 @@ export function useGeo(active: boolean): GeoState {
     if (!active || !foreground) return;
     let cancelled = false;
     void currentPermission().then((p) => {
-      if (!cancelled) setPermission(p);
+      if (!cancelled) setPermission((prev) => rereadPermission(prev, p));
     });
     return () => {
       cancelled = true;
@@ -131,6 +150,7 @@ export function useGeo(active: boolean): GeoState {
   useEffect(() => {
     if (!running || permission !== "granted") {
       setStart(null);
+      setGpsProbe(null);
       return;
     }
     const subs = [
@@ -150,6 +170,7 @@ export function useGeo(active: boolean): GeoState {
       NidoGeo.addGpsStatusListener(setGps),
     ];
     setStart(NidoGeo.startLocation(1000));
+    setGpsProbe(NidoGeo.isGpsEnabled());
     return () => {
       NidoGeo.stopLocation();
       for (const s of subs) s.remove();
@@ -174,10 +195,13 @@ export function useGeo(active: boolean): GeoState {
       lastHeading.current = { magneticDeg: mag, accuracy: r.accuracy };
       heading.set(corrected(lastHeading.current, declination.current));
     });
-    NidoGeo.startHeading();
+    // B-2: si el sensor no arranca, la tarjeta lo dice en vez de quedarse esperando.
+    const started = compassStateOf(NidoGeo.startHeading());
+    setCompass(started);
     return () => {
       NidoGeo.stopHeading();
       sub.remove();
+      setCompass((c) => (c === "waiting" ? "off" : c));
       smooth.current.mag = null;
       lastHeading.current = null;
     };
@@ -233,7 +257,7 @@ export function useGeo(active: boolean): GeoState {
     });
   }, []);
 
-  const gpsEnabled = gps ? gps.enabled : running && permission === "granted" ? NidoGeo.isGpsEnabled() : null;
+  const gpsEnabled = gps ? gps.enabled : running && permission === "granted" ? gpsProbe : null;
   const status = geoStatusOf({
     permission,
     start: NidoGeo.isAvailable() ? start : "unavailable",
@@ -250,6 +274,7 @@ export function useGeo(active: boolean): GeoState {
     gps,
     heading,
     hasCompass,
+    compass,
     requestPermission,
     openGpsSettings,
     openAppSettings,

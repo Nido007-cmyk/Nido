@@ -27,7 +27,7 @@ import { catalogDescription } from "../models/catalogDescription";
 import { catalogName } from "../models/catalogName";
 import { displayLang } from "../utils/safeFormat";
 import type { CatalogModel } from "../models/manifest";
-import { useGeo, type HeadingState } from "../maps/useGeo";
+import { useGeo, type CompassState, type HeadingState } from "../maps/useGeo";
 import { derivedSource, useSource, type Source } from "../maps/source";
 import { openMapPack, type OpenMapPack } from "../maps/mbtiles";
 import { mapPackBounds, mapPacks, packCovers, rankMapPacks } from "../maps/mapPacks";
@@ -72,6 +72,7 @@ const STATUS_KEY: Record<GeoStatus, string> = {
   "approximate-only": "mapScreen.status.approximateOnly",
   "gps-off": "mapScreen.status.gpsOff",
   "no-gps": "mapScreen.status.noGps",
+  unavailable: "mapScreen.status.unavailable",
   searching: "mapScreen.status.searching",
   "last-known": "mapScreen.status.lastKnown",
   live: "mapScreen.status.live",
@@ -85,17 +86,27 @@ const TAP_REACH = 24;
 /** Las distancias de la lista se rehacen al moverse esto, no con cada temblor del GPS. */
 const STEADY_M = 10;
 
+/** B-2 y B-4: lo que dice la brújula mientras no hay lectura. */
+function roseState(hasCompass: boolean, compass: CompassState | undefined): "waiting" | "none" | "failed" {
+  if (!hasCompass || compass === "none") return "none";
+  return compass === "failed" ? "failed" : "waiting";
+}
+
 /** La rosa y la tarjeta de la brújula: lo único de esta pantalla que cambia con cada giro. */
-function LiveRose({ heading }: { heading: Source<number | null> }) {
-  return <CompassRose headingDeg={useSource(heading)} size={80} />;
+function LiveRose({ heading, state }: { heading: Source<number | null>; state: "waiting" | "none" | "failed" }) {
+  return <CompassRose headingDeg={useSource(heading)} size={80} unknown={state} />;
 }
 
 type Styles = ReturnType<typeof getStyles>;
 
-function CompassReading({ heading, styles }: { heading: Source<HeadingState | null>; styles: Styles }) {
+function CompassReading({ heading, state, styles }: { heading: Source<HeadingState | null>; state: "waiting" | "none" | "failed"; styles: Styles }) {
   const { t } = useTranslation();
   const h = useSource(heading);
-  if (!h) return <Text style={styles.muted}>{t("mapScreen.status.checking")}</Text>;
+  // B-2 y B-3: sin lectura, lo que pasa con la brújula (no «Comprobando el GPS.»).
+  if (!h) {
+    const key = state === "none" ? "mapScreen.compass.none" : state === "failed" ? "mapScreen.compass.failed" : "mapScreen.compass.waiting";
+    return <Text style={state === "waiting" ? styles.muted : styles.cardText}>{t(key)}</Text>;
+  }
   return (
     <>
       <Text style={styles.coords}>
@@ -831,16 +842,15 @@ export function MapScreen({
             />
           ) : (
             <View style={styles.mapEmpty}>
-              <Text style={styles.muted}>
-                {open.kind === "failed"
-                  ? t("mapScreen.map.openFailed")
-                  : t("mapScreen.status.checking")}
+              {/* B-3: abriendo el mapa no es «Comprobando el GPS.». */}
+              <Text style={styles.muted} accessibilityLiveRegion="polite">
+                {open.kind === "failed" ? t("mapScreen.map.openFailed") : t("mapScreen.map.opening")}
               </Text>
             </View>
           )}
           <View style={styles.overlay} pointerEvents="box-none">
             <View style={styles.roseWrap}>
-              <LiveRose heading={heading} />
+              <LiveRose heading={heading} state={roseState(geo.hasCompass, geo.compass)} />
             </View>
             {pack && fix ? (
               <Pressable
@@ -960,8 +970,8 @@ export function MapScreen({
           ) : (
             <>
               {/* Con un mapa abierto, la rosa va encima de él. */}
-              {noMap ? <LiveRose heading={heading} /> : null}
-              <CompassReading heading={geo.heading} styles={styles} />
+              {noMap ? <LiveRose heading={heading} state={roseState(geo.hasCompass, geo.compass)} /> : null}
+              <CompassReading heading={geo.heading} state={roseState(geo.hasCompass, geo.compass)} styles={styles} />
             </>
           )}
         </View>
