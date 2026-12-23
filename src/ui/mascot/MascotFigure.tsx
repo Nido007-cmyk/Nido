@@ -155,14 +155,16 @@ const fidget = (m: Motion) => {
   return hop(m);
 };
 
-function useMotion(mood: MascotMood, still: boolean, arms: readonly Side[], rest: Point, held: Point | null, fidgety: boolean): Motion {
+/** `set`: los brazos que se levantan ya están pintados. */
+function useMotion(mood: MascotMood, still: boolean, set: boolean, arms: readonly Side[], rest: Point, held: Point | null, fidgety: boolean): Motion {
   const ref = useRef<Motion | null>(null);
   const m = (ref.current ??= newMotion());
   const free = arms.join();
 
-  // Lo que hace al empezar cada estado: saludar o celebrar.
+  // Lo que hace al empezar cada estado: saludar o celebrar, cuando el brazo que
+  // va a levantar está entero. En un Android lento saludaba con la manga a medias.
   useEffect(() => {
-    if (still) return;
+    if (still || !set) return;
     const hands = (free ? free.split(",") : []) as Side[];
     const act = mood === "waving" ? greet(m, hands) : mood === "happy" ? celebrate(m, hands) : null;
     act?.start();
@@ -170,7 +172,7 @@ function useMotion(mood: MascotMood, still: boolean, arms: readonly Side[], rest
       act?.stop();
       [m.jump, m.squash, m.lean, m.wag, m.left, m.right].forEach((v) => v.setValue(0));
     };
-  }, [m, mood, still, free]);
+  }, [m, mood, still, set, free]);
 
   // De una respiración en otra. En cada una parpadea, a veces mira a otro lado y
   // de vez en cuando hace algún gesto; siempre dentro, para que la pausa sea pausa.
@@ -340,7 +342,7 @@ function box(b: Box, k: number): ImageStyle {
 }
 
 /** Una pieza. Al cambiarla, la anterior se queda debajo hasta que la nueva está pintada. */
-function Piece({ name, look, face, k, onReady }: { name: LayerName; look: MascotLook; face: MascotFace; k: number; onReady: () => void }) {
+function Piece({ name, look, face, k, onReady }: { name: LayerName; look: MascotLook; face: MascotFace; k: number; onReady: (name: LayerName) => void }) {
   const [shown, setShown] = useState<{ name: LayerName; look: MascotLook }>({ name, look });
   const draw = (n: LayerName, l: MascotLook, onLoad?: () => void) => <Image key={n} source={MASCOT_LAYERS[n].src} onLoad={onLoad} fadeDuration={0} resizeMode="stretch" style={box(placed(n, MASCOT_LAYERS[n], l, face), k)} />;
   return (
@@ -348,10 +350,44 @@ function Piece({ name, look, face, k, onReady }: { name: LayerName; look: Mascot
       {shown.name !== name && draw(shown.name, shown.look)}
       {draw(name, look, () => {
         setShown({ name, look });
-        onReady();
+        onReady(name);
       })}
     </>
   );
+}
+
+const RAISED_PIECE = /-(?:lift\d|up)-(?:left|right)$/;
+/** Lo más que se espera para enseñarlo si alguna pieza no llega. */
+const SHOW_BY_MS = 1200;
+
+/**
+ * Se enseña entero o no se enseña: las piezas no aparecen una a una. Lo que se ve
+ * en reposo no espera a los brazos que se levantan; y ellos, hasta estar enteros,
+ * no se mueven.
+ */
+function usePainted(layers: ReadonlyArray<{ name: string }>): { ready: boolean; set: boolean; onReady: (name: LayerName) => void } {
+  const [ready, setReady] = useState(false);
+  const [set, setSet] = useState(false);
+  const painted = useRef(new Set<string>());
+  const wanted = useRef(layers);
+  wanted.current = layers;
+  const done = useCallback((raised: boolean) => wanted.current.every((l) => RAISED_PIECE.test(l.name) !== raised || painted.current.has(l.name)), []);
+  const onReady = useCallback(
+    (name: LayerName) => {
+      painted.current.add(name);
+      const raised = RAISED_PIECE.test(name);
+      if (done(raised)) (raised ? setSet : setReady)(true);
+    },
+    [done],
+  );
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), SHOW_BY_MS);
+    return () => clearTimeout(t);
+  }, []);
+  // Los de arriba van y vienen con lo que esté haciendo; los que ya se pintaron no avisan otra vez.
+  const raises = layers.some((l) => RAISED_PIECE.test(l.name));
+  useEffect(() => setSet(raises && done(true)), [raises, done]);
+  return { ready, set: ready && (set || !raises), onReady };
 }
 
 /** Las caras que pone al tocarlo, una tras otra. */
@@ -372,7 +408,11 @@ export function MascotFigure({ look, size, mood = "calm", playful = false, onTou
   const face: MascotFace = touched ?? FACE[mood] ?? look.face;
   const arms = useMemo(() => freeArms(look), [look]);
   const held = look.object === "none" ? null : TWO_HANDED.has(look.object) ? READING : HELD_AT;
-  const m = useMotion(mood, quiet, arms, FACES[face].gaze ?? NOWHERE, held, playful && size >= FIDGET_FROM);
+  // Los brazos de arriba solo se cargan donde de verdad se van a levantar.
+  const raises = !quiet && (mood === "waving" || mood === "happy");
+  const layers = layersOf(look, face, raises ? (mood === "waving" ? arms.slice(0, 1) : arms) : []);
+  const { ready, set, onReady } = usePainted(layers);
+  const m = useMotion(mood, quiet, set, arms, FACES[face].gaze ?? NOWHERE, held, playful && size >= FIDGET_FROM);
   const move = useGroupStyles(m, k, look, face);
 
   const calm = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -401,23 +441,6 @@ export function MascotFigure({ look, size, mood = "calm", playful = false, onTou
     smile(TOUCHED[touches.current++ % TOUCHED.length]);
     onTouch?.();
   };
-
-  // Los brazos de arriba solo se cargan donde de verdad se van a levantar.
-  const raises = !quiet && (mood === "waving" || mood === "happy");
-  const layers = layersOf(look, face, raises ? (mood === "waving" ? arms.slice(0, 1) : arms) : []);
-
-  // Se enseña entero o no se enseña: las piezas no aparecen una a una.
-  const [ready, setReady] = useState(false);
-  const painted = useRef(0);
-  const total = useRef(layers.length);
-  const onReady = useCallback(() => {
-    painted.current += 1;
-    if (painted.current >= total.current) setReady(true);
-  }, []);
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 450);
-    return () => clearTimeout(t);
-  }, []);
 
   const figure = (
     <View style={{ width: size, height: size, opacity: ready ? 1 : 0 }} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" testID={testID}>

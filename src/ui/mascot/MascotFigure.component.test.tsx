@@ -10,9 +10,10 @@
  * los servicios de accesibilidad (tablet emulada, 2026-12-23).
  */
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { act, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import { OFFICIAL_LOOK } from "../../mascot/look";
+import { MASCOT_LAYERS } from "./layers.generated";
 import { MascotFigure, TEMPO } from "./MascotFigure";
 
 const reader = (on: boolean) => jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(on);
@@ -53,5 +54,32 @@ describe("NIDO se queda quieto a ratos", () => {
     expect(await moves()).toBeGreaterThan(0);
     reader(true);
     expect(await moves()).toBe(0);
+  });
+});
+
+/**
+ * En un Android lento NIDO saludaba con la manga a medio cargar: se le veía el
+ * brazo de debajo, sin pintar (tablet emulada, 2026-12-23).
+ */
+describe("NIDO saluda cuando el brazo está entero", () => {
+  const RAISED = /-(?:lift\d|up)-/;
+  const NAMES = new Map(Object.entries(MASCOT_LAYERS).map(([name, l]) => [JSON.stringify(l.src), name]));
+
+  it("espera a la última pieza del brazo, y no a la primera", async () => {
+    reader(false);
+    const timing = jest.spyOn(Animated, "timing");
+    const raised = () => timing.mock.calls.filter(([, c]) => c.duration === 540).length;
+    const view = await render(<MascotFigure look={OFFICIAL_LOOK} size={200} mood="waving" />);
+    await act(async () => { await Promise.resolve(); });
+    const all = view.container.queryAll((n) => n.type === "Image" && NAMES.has(JSON.stringify(n.props.source)));
+    const arm = all.filter((n) => RAISED.test(NAMES.get(JSON.stringify(n.props.source))!));
+    // Cuatro posturas, y en cada una la mano, la manga y lo que asoma.
+    expect(arm.length).toBe(12);
+    for (const n of all) if (n !== arm[0]) await fireEvent(n, "load");
+    await act(async () => { jest.advanceTimersByTime(3000); });
+    expect(raised()).toBe(0);
+    await fireEvent(arm[0], "load");
+    expect(raised()).toBeGreaterThan(0);
+    await view.unmount();
   });
 });
