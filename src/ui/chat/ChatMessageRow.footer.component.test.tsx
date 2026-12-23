@@ -78,6 +78,28 @@ describe("Pie de la respuesta: nunca se sale de la pantalla", () => {
     expect(style.flexWrap).toBe("wrap");
   });
 
+  it("cada acción: 48 de zona táctil, su nombre siempre y el texto solo con algo que decir", async () => {
+    const item = { id: "a", role: "assistant", text: "<think>x</think>Respuesta." };
+    await render(<>{renderChatMessage(item, ctx({ shownReasoning: new Set(), speakingId: null, copiedMessageId: null }))}</>);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((b) => b.props.accessibilityLabel)).toEqual([
+      "chatScreen.listenA11y",
+      "chatScreen.copyResponse",
+      "chatScreen.rateUp",
+      "chatScreen.rateDown",
+      "chatScreen.showReasoning",
+      "chatScreen.reportAnswer",
+    ]);
+    for (const b of buttons) {
+      const { minHeight, minWidth } = StyleSheet.flatten(b.props.style) as { minHeight: number; minWidth: number };
+      const slop = typeof b.props.hitSlop === "number" ? b.props.hitSlop : b.props.hitSlop.top;
+      expect(Math.min(minHeight, minWidth) + 2 * slop).toBeGreaterThanOrEqual(48);
+    }
+    expect(screen.getByLabelText("chatScreen.showReasoning").props.accessibilityState).toEqual({ expanded: false });
+    // Una bandera sola no dice qué hace: «Reportar» lleva siempre su palabra.
+    expect(screen.queryAllByText(/^chatScreen\./).map((n) => n.props.children)).toEqual(["chatScreen.reportAnswer"]);
+  });
+
   it("V-3: con el modo conversación vivo, «Escuchar» queda deshabilitado", async () => {
     const item = { id: "a", role: "assistant", text: "Respuesta." };
     await render(<>{renderChatMessage(item, ctx({ handsFreeActive: true }))}</>);

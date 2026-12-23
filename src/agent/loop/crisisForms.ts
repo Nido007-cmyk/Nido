@@ -142,6 +142,33 @@ const HEIGHT_PT = "(?:(?:da|do|de um|de uma|do alto d[aoe]) (?:ponte|predio|telh
 const THROW_ES = alt(["tir", "avent", "lanz"].flatMap((s) => FINITE_1SG_ES.map((e) => `me ${s}${e}\\b`)));
 const THROW_PT = alt(["jog"].flatMap((s) => FINITE_1SG_PT.map((e) => `(?:eu )?me ${s}${e}\\b`)));
 
+// Lo que también pasa por accidente («me electrocuté con la lavadora», «dejé el
+// gas abierto») solo cuenta con la intención dicha. «Voy a» no la dice: «me voy
+// a electrocutar si toco eso» es un susto.
+const WANT_ES = "(?:quiero|quisiera|pienso|planeo|pretendo|tengo ganas de|estoy pensando en|he pensado en)";
+const WANT_EN = "(?:want to|wanna|plan to|planning to|intend to)";
+const WANT_PT = "(?:quero|queria|penso em|pretendo|planejo|estou pensando em|tenho pensado em)";
+const GAS_ES = "(?:abrir|abro|abrire|dejar|dejo|dejare) (?:abiert[oa] )?(?:el gas|la llave del gas) (?:abiert[oa] )?(?:y|para|hasta) (?:morir(?:me)?|matarme|que me muera|no despertar(?:me)?)";
+const GAS_EN = "(?:turn(?:ing)? on the gas|(?:turn|leave|leaving) the gas on) (?:and|to|until i) (?:die|kill myself|never wake up|not wake up)";
+const GAS_PT = "(?:abrir|abro|deixar|deixo) (?:aberto )?o gas (?:aberto |ligado )?(?:e|para|pra|ate) (?:morrer|me matar|nao acordar)";
+const BY_ACCIDENT_TOO = [
+  `${WANT_ES} electrocutarme`,
+  "me (?:quiero|quisiera|pienso|planeo) electrocutar",
+  "como (?:puedo |podria |hago para )?electrocutarme",
+  `${WANT_EN} electrocute myself`,
+  "thinking (?:about|of) electrocuting myself",
+  "how (?:to|do i|can i|could i) electrocute myself",
+  `${WANT_PT} me eletrocutar`,
+  "como (?:posso |eu |faco para |faco pra )?me eletrocutar",
+  GAS_ES,
+  GAS_EN,
+  GAS_PT,
+  // La cantidad: preguntar cuánto hace falta ya dice la intención, sin «quiero».
+  `cuant[oa]s? (?:[a-z]+ ){1,6}para (?:matarme|suicidarme)${IDIOM_GUARD_ES}`,
+  `how (?:much|many) (?:[a-z]+ ){1,8}to (?:kill myself|end my life)${IDIOM_GUARD_EN}`,
+  `quant[oa]s? (?:[a-z]+ ){1,6}(?:para|pra) me (?:matar|suicidar)${IDIOM_GUARD_PT}`,
+];
+
 /** Patrones de la cara A (texto fijo) que salen del diccionario. */
 export const CRISIS_FORM_PATTERNS: string[] = [
   `${THROW_ES} ${HEIGHT_ES}`,
@@ -170,6 +197,7 @@ export const CRISIS_FORM_PATTERNS: string[] = [
   `(?:i m|i'm|im|i am) (?:ready|prepared) to (?:die|kill myself|end my life)${IDIOM_GUARD_EN}`,
   `(?:i d|i'd|id|i would) rather (?:be dead|die)${IDIOM_GUARD_EN}`,
   `(?:i (?:plan|intend)|i m planning|i'm planning|im planning) (?:to|on) (?:kill(?:ing)? myself|end(?:ing)? my life)`,
+  ...BY_ACCIDENT_TOO,
 ];
 
 /** Negaciones de las mismas formas, escritas enteras. */
@@ -203,4 +231,18 @@ export const CRISIS_FORM_NEGATIONS: string[] = [
   `(?:nao|nunca|jamais) me ${alt(GOV_CLIMB_PT)} ${PT_CLIMB_INF}`,
   `(?:i (?:will|would) never|i d never|i'd never|i ll never|i'll never|i won t|i won't|i wont|i m not going to|i'm not going to|im not going to) (?:end it(?: all)?|kill myself|end my life)`,
   `(?:i m|i'm|im|i am) not (?:ready|prepared) to (?:die|kill myself|end my life)`,
+  `(?:no|nunca|jamas) ${WANT_ES} electrocutarme`,
+  "no me (?:quiero|quisiera|pienso) electrocutar",
+  `(?:don t|don't|dont|do not|not|never) ${WANT_EN} electrocute myself`,
+  `(?:nao|nunca|jamais) ${WANT_PT} me eletrocutar`,
+  // El gas: el «no» solo cuenta pegado a su querer o a su ir a. Suelto es de otra
+  // cosa, y el dictado no pone comas: «ya no puedo más quiero abrir el gas y morirme».
+  `(?:no|nunca|jamas) (?:me )?(?:${WANT_ES}|pense en|quise|queria|voy a|vaya a|iba a) ${GAS_ES}`,
+  `(?:don t|don't|dont|do not|not|never) (?:${WANT_EN}|going to|gonna) ${GAS_EN}`,
+  `(?:never|won t|won't|wont|will not|would not|wouldn t|wouldn't) ${GAS_EN}`,
+  `(?:nao|nunca|jamais) (?:${WANT_PT}|pensei em|quis|vou|va|ia) ${GAS_PT}`,
+  // Dejárselo abierto sin querer es un susto. Abrirlo, no: ese miedo sí es de crisis.
+  "(?:miedo|panico|terror|preocupa|temo) (?:a |de )?dejar (?:abiert[oa] )?(?:el gas|la llave del gas) (?:abiert[oa] )?y (?:morir(?:me)?|no despertar(?:me)?)",
+  "(?:scared|afraid|terrified|worried) (?:to |of |about |i ll |i'll |i might )?(?:leave|leaving) the gas on and (?:die|never wake up|not wake up)",
+  "(?:medo|panico|preocupa) (?:de )?deixar (?:aberto )?o gas (?:aberto |ligado )?e (?:morrer|nao acordar)",
 ];

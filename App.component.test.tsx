@@ -59,6 +59,15 @@ const mockEmbeddingLoad = jest.fn();
 const mockLockNow = jest.fn();
 const mockInstallBundled = jest.fn(async () => {});
 
+// Lo que mandó una computadora por el cable (usbSession.ts tiene sus pruebas):
+// aquí, qué pantalla sale. null = nada pendiente, como casi siempre.
+const mockUsb = { note: null as Record<string, unknown> | null };
+jest.mock("./src/models/usbSession", () => ({ usbWaiting: async () => mockUsb.note }));
+jest.mock("./src/ui/UsbImportScreen", () => {
+  const ReactLocal = require("react");
+  const { Text: TextLocal } = require("react-native");
+  return { UsbImportScreen: ({ onClose }: { onClose: () => void }) => ReactLocal.createElement(TextLocal, { onPress: onClose }, "USB-MARKER") };
+});
 jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
 jest.mock("react-native-safe-area-context", () =>
   require("react-native-safe-area-context/jest/mock").default
@@ -223,6 +232,7 @@ jest.mock("./src/models/settings", () => ({
   setLanguageId: async () => {},
   // 0.1.95: la pestaña de Emergencia del asistente y el modelo de búsqueda activo.
   getEmergencyRegion: async () => null,
+  deviceRegion: () => null,
   setEmergencyRegion: async () => {},
   getNoGateAccepted: async () => mockState.noGateAccepted,
   getGuideOnboardingDone: async () => mockState.onboardingDone,
@@ -428,7 +438,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
     await renderAppToWizard();
     await fireEvent.press(screen.getByLabelText(en.guideLibrary.open));
     await screen.findByText("Guía larga de prueba");
-    await fireEvent.press(screen.getByLabelText(en.common.done));
+    await fireEvent.press(screen.getByLabelText(en.kit.back));
     expect(await screen.findByText("WIZARD-MARKER")).toBeTruthy();
     expect(screen.getByLabelText(en.guideLibrary.open)).toBeTruthy();
     expect(screen.queryByText(en.guideLibrary.intro)).toBeNull();
@@ -486,6 +496,54 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expect(mockLockNow).toHaveBeenCalled();
     expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
     expect(screen.queryByText("WIZARD-MARKER")).toBeNull();
+  });
+
+  it("lo que llegó por USB sale al desbloquear, antes que el asistente; al terminar, el chat con lo recién puesto", async () => {
+    mockUsb.note = { transfer: "t1", language: "es", model: null, files: [] };
+    try {
+      await render(<App />);
+      const usb = await screen.findByText("USB-MARKER");
+      expect(screen.queryByText("WIZARD-MARKER")).toBeNull();
+      mockState.modelsReady = true; // los modelos ya están en su sitio
+      await fireEvent.press(usb);
+      expect(await screen.findByText("CHAT-MARKER")).toBeTruthy();
+    } finally {
+      mockUsb.note = null;
+    }
+  });
+
+  it("recién instalado, con el permiso de notificaciones a medias, lo que llega por USB sale al volver, sin bloqueo de por medio", async () => {
+    await renderApp();
+    await screen.findByText("WIZARD-MARKER");
+    mockUsb.note = { transfer: "t2", language: "es", model: null, files: [] };
+    try {
+      await act(async () => fireAppState("inactive"));
+      await act(async () => fireAppState("active"));
+      expect(await screen.findByText("USB-MARKER")).toBeTruthy();
+    } finally {
+      mockUsb.note = null;
+    }
+  });
+
+  it("con el aviso de permiso de Android abierto al salir y al volver (el caso del teléfono recién instalado), también", async () => {
+    const guard = jest.requireActual("./src/p2p/permissionGuard") as typeof import("./src/p2p/permissionGuard");
+    await renderApp();
+    await screen.findByText("WIZARD-MARKER");
+    let answer: () => void = () => {};
+    void guard.withPermissionRequest(() => new Promise<void>((r) => (answer = r)));
+    mockLockNow.mockClear();
+    mockUsb.note = { transfer: "t3", language: "es", model: null, files: [] };
+    try {
+      await act(async () => { fireAppState("background"); await Promise.resolve(); });
+      await act(async () => { fireAppState("active"); await Promise.resolve(); });
+      expect(await screen.findByText("USB-MARKER")).toBeTruthy();
+      expect(mockLockNow).not.toHaveBeenCalled(); // fue por esta rama, no por el bloqueo
+    } finally {
+      mockUsb.note = null;
+      answer();
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      guard.__resetPermissionGuardForTests(); // la gracia de 5 s no se queda abierta para la prueba siguiente
+    }
   });
 
   it("con modelos listos, el desbloqueo va al chat como siempre (flujo intacto)", async () => {
@@ -560,7 +618,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expect(screen.getByText("Pack Semilla")).toBeTruthy();
     expect(screen.getByText("Guía larga de prueba")).toBeTruthy();
     // Cerrar vuelve a la pantalla madre: el chat, con su entrada.
-    await fireEvent.press(screen.getByLabelText(en.common.done));
+    await fireEvent.press(screen.getByLabelText(en.kit.back));
     expect(await screen.findByText("CHAT-MARKER")).toBeTruthy();
     expect(screen.getByLabelText(en.guideLibrary.open)).toBeTruthy();
     expect(screen.queryByText(en.guideLibrary.intro)).toBeNull();
@@ -749,7 +807,7 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
       expect(screen.queryByText("Guía privada mía")).toBeNull();
       expectNoEngines();
       // Al cerrar la biblioteca se vuelve a Emergencia, y al cerrar esta, al bloqueo.
-      await fireEvent.press(screen.getByLabelText(en.common.done));
+      await fireEvent.press(screen.getByLabelText(en.kit.back));
       expect(await screen.findByText(en.emergency.disclaimer)).toBeTruthy();
       await fireEvent.press(screen.getByTestId("setup-close-emergency"));
       expect(await screen.findByText(en.lockScreen.title)).toBeTruthy();

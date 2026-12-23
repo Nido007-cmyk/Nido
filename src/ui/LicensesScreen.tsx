@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
+import { TopBar } from "./kit/TopBar";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing } from "./theme/calm";
@@ -31,7 +32,6 @@ import { assetLicenseRows, packageLicenseLabel, THIRD_PARTY, type ThirdPartyPack
 
 export function LicensesScreen({ onClose }: { onClose: () => void }) {
   const { colors, typography } = useTheme();
-  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   const { t } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
@@ -124,21 +124,7 @@ export function LicensesScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.title}>{t("licenses.title")}</Text>
-        <Pressable
-          onPress={() => {
-            impact(ImpactFeedbackStyle.Light);
-            onClose();
-          }}
-          hitSlop={8}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.done")}
-        >
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
-      </View>
+      <TopBar title={t("licenses.title")} onBack={onClose} />
       <FlatList
         data={THIRD_PARTY.packages}
         keyExtractor={(p) => `${p.name}@${p.version}`}
@@ -157,10 +143,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
     container: ui.page,
-    header: ui.topBar,
-    title: ui.topBarTitle,
-    closeBtn: ui.topBarAction,
-    closeBtnText: ui.topBarActionText,
     body: { paddingHorizontal: calmSpacing.comfortable, paddingTop: calmSpacing.cozy, paddingBottom: calmSpacing.generous },
     sections: { gap: 12, marginBottom: calmSpacing.cozy },
     card: ui.card,

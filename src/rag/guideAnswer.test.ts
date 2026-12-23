@@ -10,6 +10,7 @@ import { describe, it, expect } from "vitest";
 import { composeGuideAnswer, guideAnswerProvenance, GUIDE_MAX_CHARS, isEssentialsChunk, isLiteralGuideChunk, pickGuideChunk, type LiteralRouteContext } from "./guideAnswer";
 import { closestSourceSentence, negationCount, verifyGroundedAnswer } from "./grounding";
 import { buildLexicalQuery, countMatchedTerms } from "./pure";
+import { at } from "../testing/at";
 
 const CHEST = `Qué hacer
 1. Llama de inmediato al número de emergencias.
@@ -160,7 +161,7 @@ describe("respuesta desde la guía, sin modelo (0.1.59)", () => {
     // diciendo que el texto que responde es el del apartado anclado,
     // y el orden es primera sección, apartado que casó y el resto.
     expect(text).toContain("Si tragó un tóxico");
-    expect(text.indexOf("Si tragó un tóxico")).toBeLessThan(text.indexOf("Síntomas del monóxido de carbono"));
+    expect(at(text, "Si tragó un tóxico")).toBeLessThan(at(text, "Síntomas del monóxido de carbono"));
     expect(text).toContain("Síntomas del monóxido de carbono\nDolor de cabeza, mareo, náuseas y confusión.");
     expect(text).toContain("Qué hacer ante el monóxido");
     expect(text).toContain("Fuentes de la guía: NIDO · Intoxicaciones");
@@ -205,7 +206,7 @@ describe("respuesta desde la guía, sin modelo (0.1.59)", () => {
       expect(text.split("\n")[0]).toContain(c.cabecera);
       expect(text).toContain(c.primera);
       expect(text).toContain(c.pedida);
-      expect(text.indexOf(c.primera)).toBeLessThan(text.indexOf(c.pedida));
+      expect(at(text, c.primera)).toBeLessThan(at(text, c.pedida));
       expect(text).not.toContain("Otro apartado");
     }
   });

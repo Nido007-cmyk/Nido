@@ -22,9 +22,15 @@ import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
+import { TextField } from "./kit/TextField";
+import { TopBar } from "./kit/TopBar";
+import { NidoIcon } from "./components/icons/NidoIcon";
+import { MarkdownMessage } from "./components/MarkdownMessage";
+import { guideMarkdown } from "./guideText";
+import { matchesSearch } from "./navigation/search";
+import { useReadAloud } from "./useReadAloud";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
-import { NidoIcon } from "./components/icons/NidoIcon";
 import { calmSpacing, calmRadii } from "./theme/calm";
 import { isCatalogPack, knowledgePacks, listPackGuides, readPackGuide } from "../rag/packs";
 import { catalogName } from "../models/catalogName";
@@ -104,6 +110,8 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
   const [openLangs, setOpenLangs] = useState<ReadonlySet<string>>(new Set());
   const [doc, setDoc] = useState<PackGuideDoc | null>(null);
   const [docState, setDocState] = useState<"idle" | "loading" | "ready" | "missing">("idle");
+  const [query, setQuery] = useState("");
+  const { reading, toggle: toggleReading, stop: stopReading } = useReadAloud();
 
   useEffect(() => {
     let cancelled = false;
@@ -141,6 +149,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
   }, []);
 
   useEffect(() => {
+    stopReading();
     if (!selection) return;
     let cancelled = false;
     setDocState("loading");
@@ -158,7 +167,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [selection]);
+  }, [selection, stopReading]);
 
   const lang = (i18n.resolvedLanguage ?? i18n.language ?? "es").slice(0, 2);
   const guideRows = (packId: string, guides: PackGuideEntry[]) => {
@@ -185,39 +194,28 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
     });
   };
 
-  const handleClose = () => {
-    impact(ImpactFeedbackStyle.Light);
-    onClose();
-  };
+  // Buscar mira el título y el tema, sin acentos, y también en los otros idiomas.
+  const searching = query.trim() !== "";
+  const shown = (sections ?? [])
+    .map((s) => ({ ...s, guides: s.guides.filter((g) => matchesSearch(query, g.title, g.category)) }))
+    .filter((s) => s.guides.length > 0);
 
   if (selection) {
     return (
       <View style={rootStyle}>
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <Text accessibilityRole="header" style={styles.title} numberOfLines={2}>
-              {doc?.title ?? t("guideLibrary.title")}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => setSelection(null)}
-            hitSlop={8}
-            style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t("guideLibrary.back")}
-          >
-            <Text style={styles.closeBtnText}>{t("guideLibrary.back")}</Text>
-          </Pressable>
-        </View>
+        <TopBar
+          title={doc?.title ?? t("guideLibrary.title")}
+          backLabel={t("guideLibrary.back")}
+          onBack={() => setSelection(null)}
+          actions={doc ? [{ icon: reading ? "stop" : "speaker", accessibilityLabel: t(reading ? "guideLibrary.stopListening" : "guideLibrary.listen"), onPress: () => toggleReading(`${doc.title}.\n\n${doc.body}`) }] : []}
+        />
         {docState === "loading" ? (
           <ActivityIndicator style={{ marginTop: calmSpacing.generous }} color={kc.accent} />
         ) : docState === "missing" || !doc ? (
           <Text style={styles.bodyText}>{t("guideLibrary.readError")}</Text>
         ) : (
           <ScrollView contentContainerStyle={styles.body}>
-            <Text style={styles.bodyText} selectable>
-              {doc.body.length > MAX_PAINTED_BODY_CHARS ? doc.body.slice(0, MAX_PAINTED_BODY_CHARS) : doc.body}
-            </Text>
+            <MarkdownMessage content={guideMarkdown(doc.body.slice(0, MAX_PAINTED_BODY_CHARS))} />
             {doc.body.length > MAX_PAINTED_BODY_CHARS ? (
               <Text style={styles.truncatedNote}>{t("guideLibrary.truncated")}</Text>
             ) : null}
@@ -234,23 +232,12 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
 
   return (
     <View style={rootStyle}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <NidoIcon name="knowledge" size={20} />
-          <Text accessibilityRole="header" style={styles.title}>{t("guideLibrary.title")}</Text>
-        </View>
-        <Pressable
-          onPress={handleClose}
-          hitSlop={8}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.done")}
-        >
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={styles.body}>
+      <TopBar title={t("guideLibrary.title")} onBack={onClose} />
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={styles.intro}>{t("guideLibrary.intro")}</Text>
+        {sections && sections.length > 0 ? (
+          <TextField variant="search" label={t("guideLibrary.search")} value={query} onChangeText={setQuery} autoCorrect={false} />
+        ) : null}
         {sections === null ? (
           <>
             <ActivityIndicator style={{ marginTop: calmSpacing.comfortable }} color={kc.accent} />
@@ -263,7 +250,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
             <Text style={styles.bodyText}>{t("guideLibrary.noPacks")}</Text>
           )
         ) : (
-          sections.map((section) => {
+          shown.map((section) => {
             const { mine, others } = byLanguage(section.guides, lang);
             return (
               <View key={section.packId} style={styles.packBlock}>
@@ -271,7 +258,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
                 {guideRows(section.packId, mine)}
                 {others.map(([code, guides]) => {
                   const key = `${section.packId}:${code}`;
-                  const open = openLangs.has(key);
+                  const open = openLangs.has(key) || searching;
                   return (
                     <React.Fragment key={key}>
                       <Pressable
@@ -288,7 +275,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
                         }}
                       >
                         <Text style={styles.langText}>{t(`guideLibrary.also.${code}`, { count: guides.length, defaultValue: code })}</Text>
-                        <Text style={styles.langText}>{open ? "▾" : "▸"}</Text>
+                        <NidoIcon name={open ? "chev-up" : "chev-down"} size={16} color={kc.accentText} />
                       </Pressable>
                       {open ? guideRows(section.packId, guides) : null}
                     </React.Fragment>
@@ -298,6 +285,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false }: Props) {
             );
           })
         )}
+        {searching && shown.length === 0 ? <Text style={styles.bodyText}>{t("guideLibrary.noMatch", { query: query.trim() })}</Text> : null}
       </ScrollView>
     </View>
   );
@@ -307,27 +295,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg.black },
-    header: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: calmSpacing.comfortable,
-      paddingVertical: calmSpacing.comfortable,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border.default,
-      backgroundColor: colors.bg.cardElevated,
-    },
-    headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, flex: 1 },
-    title: { ...typography.ui.title, color: colors.text.heading, flexShrink: 1 },
-    closeBtn: {
-      paddingHorizontal: calmSpacing.cozy,
-      paddingVertical: calmSpacing.tight,
-      borderRadius: 9999,
-      minHeight: 48,
-      justifyContent: "center",
-      backgroundColor: k.accentSoft,
-    },
-    closeBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
     body: { padding: calmSpacing.comfortable, paddingBottom: calmSpacing.generous, gap: calmSpacing.cozy },
     intro: { ...typography.ui.body, color: colors.text.secondary },
     hint: { ...typography.ui.caption, color: colors.text.dim },
