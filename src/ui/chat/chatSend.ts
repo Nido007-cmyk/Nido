@@ -36,7 +36,7 @@ import { tokensPerSecond } from "../../eval/evalHarness.pure";
 import { showSecureAlert } from "nido-secure-dialog";
 import { errorReason } from "../userFacingError";
 import { classifyIntent } from "../../agent/loop/intent";
-import { isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
+import { asksSomething, isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
 import { beginUserTurn, choiceTurnKind, resetConversationState } from "../../agent/loop/toolRouter";
 import { answersOpenQuestion, directTurn } from "../../agent/instant/turn";
 import { planSend } from "../../agent/input/sendPlan";
@@ -696,7 +696,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
       agentIntent === "conversar" &&
       !inertRouting &&
       !deepResearchModeRef.current &&
-      (isGenericMemoryQuestionShape(query) || /^\s*¿|\?\s*$/.test(query))
+      asksSomething(query)
     ) {
       const snap = await loadMemorySnapshot().catch(() => null);
       // 0.1.42: también una pregunta sin primera persona cuyos términos

@@ -31,11 +31,11 @@ import { clockChangeAnswer, clockText, DATE_RULES, readClock } from "./dates";
 import { knownAnswer } from "./known";
 import { whyAnswer } from "./whys";
 import { aboutAnswer, liveAnswer } from "./live";
-import { CURRENCY, MATH_RULES, tipAnswer } from "./math";
+import { CURRENCY, discountAnswer, MATH_RULES, tipAnswer } from "./math";
 import { findMany, findPlace } from "./places";
-import { moonAnswer, phaseAnswer, sunAnswer } from "./sky";
+import { moonAnswer, moonIsAnswer, phaseAnswer, sunAnswer } from "./sky";
 import { riddleReply, talkAnswer, type TalkKind } from "./talk";
-import { commaStyle, LANGS, plain, show, strip, tr, unhyphenNumbers, wordsToDigits, type InstantCtx, type InstantHit, type Lang } from "./text";
+import { commaStyle, LANGS, plain, readNumber, show, strip, tr, unhyphenNumbers, wordsToDigits, type InstantCtx, type InstantHit, type Lang } from "./text";
 import { unitsAnswer } from "./units";
 import { timeDifference, timeInPlace } from "./zones";
 
@@ -45,7 +45,7 @@ export type { InstantCtx, InstantHit } from "./text";
 const MAX = 180;
 
 const TIME_IN: Record<Lang, RegExp[]> = {
-  es: [/^(?:que hora (?:es|son|sera|tienen|hay)(?: ahora| ahorita| actualmente)?|que horas? son|(?:dime )?(?:la )?hora(?: actual| exacta)?) (?:en|de) (.+?)(?: ahora| ahorita| en este momento)?$/, /^(?:en )(.+?) que hora (?:es|son|sera)(?: ahora)?$/],
+  es: [/^(?:que hora (?:es|son|sera|tienen|hay)(?: ahora| ahorita| actualmente)?|que horas? son|(?:(?:dime|dame|cual es|sabes) )?(?:la )?hora(?: actual| exacta)?(?: es)?) (?:en|de) (.+?)(?: ahora| ahorita| en este momento)?$/, /^(?:en )(.+?) que hora (?:es|son|sera)(?: ahora)?$/],
   en: [/^(?:whats|what is|what)(?: the)? time(?: is it)?(?: right now| now| currently)?(?: is it)? in (.+?)(?: right now| now)?$/, /^(?:the )?(?:current |local )?time in (.+?)(?: now)?$/],
   pt: [/^(?:que horas? (?:sao|e|tem)(?: agora)?|(?:a )?hora(?: atual| certa)?) (?:em|no|na|nos|nas|de|do|da) (.+?)(?: agora)?$/],
 };
@@ -62,7 +62,7 @@ const TIME_DIFF_HERE: Record<Lang, RegExp[]> = {
 /** «Si en Madrid son las 5 de la tarde, ¿qué hora es en Nueva York?» */
 const CONVERT_CLOCK: Record<Lang, RegExp[]> = {
   es: [/^(?:si|cuando) (?:en )?(.+?) (?:son|es) (?:las?|la) (.+?),? (?:que hora|a que hora) (?:es|son|sera) (?:en )?(.+)$/, /^(?:las|la) (.+?) (?:en|de|hora de) (.+?),? (?:que hora|a que hora) (?:es|son|sera|corresponde) (?:en |a )?(.+)$/],
-  en: [/^(?:if|when) its (.+?) in (.+?),? what time is it in (.+)$/, /^(.+?) in (.+?) is what time in (.+)$/],
+  en: [/^(?:if|when) its (.+?) in (.+?),? what time is it in (.+)$/, /^(.+?) in (.+?) is what time in (.+)$/, /^(?:if|when) its (.+?) (here),? what time is it in (.+)$/, /^(.+?) (here) is what time in (.+)$/],
   pt: [/^(?:se|quando) (?:em |no |na )?(.+?) (?:sao|e) (?:as )?(.+?),? que horas? (?:sao|e) (?:em |no |na )?(.+)$/],
 };
 const SUN: Record<Lang, Array<{ re: RegExp; what: "rise" | "set" }>> = {
@@ -80,9 +80,15 @@ const SUN: Record<Lang, Array<{ re: RegExp; what: "rise" | "set" }>> = {
   ],
 };
 const MOON_NOW: Record<Lang, RegExp> = {
-  es: /^(?:(?:en )?(?:que|cual es la) fase(?: de la luna| lunar)?(?: (?:hay|esta|es|tenemos|toca))?(?: la luna)?|como esta la luna|(?:la )?fase (?:de la luna|lunar)|que luna (?:hay|es|tenemos|toca))(?: (?:hoy|esta noche|ahora))?$/,
-  en: /^(?:(?:whats|what is|what) (?:the )?(?:current )?(?:moon phase|phase of the moon|phase is the moon(?: in)?|moon(?: is it| like| today| tonight))|moon phase|phase of the moon|hows the moon)(?: (?:today|tonight|now|right now))?$/,
-  pt: /^(?:(?:qual (?:e )?a|em que|que) fase (?:da lua|lunar)?(?: (?:esta|e|tem))?(?: a lua)?|como esta a lua|(?:a )?fase da lua|que lua (?:e|tem))(?: (?:hoje|esta noite|agora))?$/,
+  es: /^(?:(?:en )?(?:que|cual es la) fase(?: de la luna| lunar)?(?: (?:hay|esta|es|tenemos|toca|tiene|lleva|se encuentra))?(?: la luna)?|como (?:esta|se ve|va) la luna|(?:la )?fase (?:de la luna|lunar)|que luna (?:hay|es|tenemos|toca|tiene))(?: (?:hoy|esta noche|ahora))?$/,
+  en: /^(?:(?:whats|what is|what) (?:the )?(?:current )?(?:moon phase|phase of the moon|phase is the moon(?: in)?|moon(?: is it| like| today| tonight))|moon phase|phase of the moon|(?:hows|how does|how is) the moon(?: look(?:ing)?)?)(?: (?:today|tonight|now|right now))?$/,
+  pt: /^(?:(?:qual (?:e )?a|em que|que) fase(?: da lua| lunar)?(?: (?:esta|e|tem|se encontra))?(?: a lua)?(?: (?:esta|e|tem|se encontra))?|como (?:esta|se ve) a lua|(?:a )?fase da lua|que lua (?:e|tem))(?: (?:hoje|esta noite|agora))?$/,
+};
+/** «¿Hay luna llena hoy?»: un sí o un no, y cómo está. */
+const MOON_IS: Record<Lang, RegExp> = {
+  es: /^(?:(?:hoy|esta noche) )?(?:hay|es|tenemos|toca|habra|va a haber) (?:la )?(luna llena|luna nueva)(?: (?:hoy|esta noche|ahora))?$/,
+  en: /^(?:(?:is|will) (?:there|it|tonight|today)(?: be)?|do we have) (?:an? |the )?(full moon|new moon)(?: (?:today|tonight|now))?$/,
+  pt: /^(?:(?:hoje|esta noite) )?(?:tem|ha|e|temos|teremos|vai ter) (?:a )?(lua cheia|lua nova)(?: (?:hoje|esta noite|agora))?$/,
 };
 const MOON_NEXT: Record<Lang, RegExp> = {
   es: /^(?:(?:cuando|que dia) (?:es|sera|hay|habra|toca|cae) )?(?:la |el )?(?:proxim[ao] )?(luna llena|luna nueva|cuarto creciente|cuarto menguante)$/,
@@ -199,6 +205,8 @@ function skyFamily(t: string, ctx: InstantCtx, l: Lang): { kind: string; text: s
     if (text) return { kind: "sun", text };
   }
   if (MOON_NOW[l].test(t)) return { kind: "moon", text: moonAnswer(ctx, l) };
+  const isIt = MOON_IS[l].exec(t);
+  if (isIt) return { kind: "moon", text: moonIsAnswer(MIDDAY[isIt[1]], ctx, l) };
   const next = MOON_NEXT[l].exec(t);
   if (next) return { kind: "moonPhase", text: phaseAnswer(MIDDAY[next[1]], ctx, l) };
   if (CLOCK_CHANGE[l].test(t)) {
@@ -208,11 +216,19 @@ function skyFamily(t: string, ctx: InstantCtx, l: Lang): { kind: string; text: s
   return null;
 }
 
+/** «2 mas 2» → «2 + 2»: la cuenta, con sus signos. */
+const signs = (x: string): string =>
+  x
+    .replace(/ (?:(?:dividid[oa]|divided) (?:por|entre|by)|entre|over|\/) /g, " ÷ ")
+    .replace(/ (?:(?:multiplicad[oa]|multiplied) (?:por|by)|por|times|vezes|x|\*) /g, " × ")
+    .replace(/ (?:mas|plus|mais) /g, " + ")
+    .replace(/ (?:menos|minus) /g, " − ");
+
 function inLang(p: string, raw: string, ctx: InstantCtx, l: Lang): InstantHit | null {
   const s = strip(l === "en" ? unhyphenNumbers(p) : p, l);
   if (!s) return null;
   // «por ciento» antes que los números: «ciento» también es 100.
-  const digits = wordsToDigits(s.replace(/ ?\b(?:por ciento|por cento|percent)\b/g, "%"), l).replace(/(\d) %/g, "$1%");
+  const digits = wordsToDigits(s.replace(/ ?\b(?:por ciento|por cento|percent)\b/g, " %"), l).replace(/(\d) %/g, "$1%");
   const sums = digits.replace(CURRENCY, " ").replace(/\s+/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
   const hit = (kind: string, text: string): InstantHit => ({ kind, lang: l, text });
 
@@ -238,16 +254,19 @@ function inLang(p: string, raw: string, ctx: InstantCtx, l: Lang): InstantHit | 
       if (text) return hit(r.kind, text);
     }
   }
+  const less = discountAnswer(digits, raw, l);
+  if (less) return hit("discount", less);
   const units = unitsAnswer(digits, raw, ctx, l);
   if (units) return hit("units", units);
 
   // Una cuenta con los números escritos con letra («mil doscientos entre
   // tres») o con la unidad en medio («1500 al mes por 12»).
-  const bare = sums.replace(/\b(?:al mes|al ano|a la semana|al dia|por mes|por semana|mensuales|a month|a week|a year|a day|por ano|por dia|mensais)\b/g, " ").replace(/\s+/g, " ").trim();
+  const bare = sums.replace(/\b(?:al mes|al ano|a la semana|al dia|por mes|por semana|mensuales|a month|a week|a year|a day|por ano|por dia|mensais)\b/g, " ").replace(/\s+/g, " ").trim().replace(/^(?:whats|what is|how much is) /, "");
   if (bare !== s && /\d/.test(bare)) {
     const c = extractCalcAction(bare);
-    // «cuántos dólares son 500 pesos» solo trae un número: no es una cuenta.
-    if (c && Number.isFinite(c.result) && /\S\s*[-+*/×÷^%]/.test(c.expression)) return hit("calcWords", `${c.expression} = ${show(c.result, commaStyle(raw, l, ctx.region), 6)}`);
+    // «cuántos dólares son 500 pesos» solo trae un número y sale él mismo: no es una cuenta.
+    const said = c?.expression.match(/\d+(?:[.,]\d+)*/g) ?? [];
+    if (c && Number.isFinite(c.result) && (said.length > 1 || readNumber(said[0] ?? "") !== c.result)) return hit("calcWords", `${signs(c.expression)} = ${show(c.result, commaStyle(raw, l, ctx.region), 6)}`);
   }
   const fact = atlasAnswer(s, l) ?? knownAnswer(s, l) ?? whyAnswer(s, l);
   if (fact) return hit(fact.kind, fact.text);

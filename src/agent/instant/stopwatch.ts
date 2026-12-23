@@ -21,7 +21,7 @@ export function resetStopwatch(): void {
 const START: Record<Lang, RegExp> = {
   es: /^(?:(?:inicia|empieza|pon|ponme|arranca|activa|comienza|dale(?: al)?|abre) (?:un |el )?)?cronometro$|^(?:reinicia|empieza de nuevo) (?:el )?cronometro$/,
   en: /^(?:(?:start|begin|run|open|set) (?:a |the )?)?stop ?watch$|^(?:restart|reset) (?:the )?stop ?watch$/,
-  pt: /^(?:(?:inici[ae]|comec[ae]|lig(?:a|ue)|abr[ae]|coloc(?:a|ue)) (?:um |o )?)?cronometro$|^(?:reinici[ae]) (?:o )?cronometro$/,
+  pt: /^(?:(?:inici[ae]|comec[ae]|lig(?:a|ue)|abr[ae]|colo(?:ca|que)) (?:um |o )?)?cronometro$|^(?:reinici[ae]) (?:o )?cronometro$/,
 };
 const STOP: Record<Lang, RegExp> = {
   es: /^(?:para|deten|detener|apaga|termina|parar|quita) (?:el )?cronometro$/,
@@ -30,7 +30,7 @@ const STOP: Record<Lang, RegExp> = {
 };
 const READ: Record<Lang, RegExp> = {
   es: /^(?:cuanto (?:tiempo )?(?:lleva|va|marca|ha pasado en)|como va|cuanto tiempo va en|que marca) (?:el )?cronometro$/,
-  en: /^(?:how (?:long|much time)(?: is it| has it been)?(?: on| does)? (?:the )?stop ?watch(?: (?:say|show|running))?|whats (?:on )?the stop ?watch(?: say| at)?|check (?:the )?stop ?watch)$/,
+  en: /^(?:how (?:long|much time)(?: is it| has it been)?(?: on| does)? (?:the )?stop ?watch(?: (?:say|show|running))?|whats (?:on )?the stop ?watch(?: say| at)?|check (?:the )?stop ?watch|how (?:long|much time) has (?:the )?stop ?watch (?:been (?:running|going|on)|run))$/,
   pt: /^(?:quanto (?:tempo )?(?:marca|tem|passou n)?o? ?(?:o )?cronometro|como esta o cronometro)$/,
 };
 

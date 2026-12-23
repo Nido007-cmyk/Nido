@@ -28,6 +28,7 @@ import { classifyPeelingCourtesy, isContentIntroducerTail, isPureCourtesy } from
 import { mentionsTerm } from "./memoryEquiv";
 import { nextOccurrence } from "../memory/reminderRepeat";
 import { clockLabel, singularOne } from "../instant/clock";
+import { listToDelete } from "../instant/lists";
 import { convertUnits, ConvertError, convertErrorMessage, type ConvertErrorCode } from "../tools/convert";
 import {
   extractCalcAction,
@@ -1295,6 +1296,8 @@ function extractDeleteAction(t: string): ToolAction | null {
     if (tt) return { kind: "reminderDelete", target: { type: "one", query: tt.q }, lang: tt.lang };
   }
 
+  const list = listToDelete(t);
+  if (list) return { kind: "noteDelete", target: { type: "one", query: list.title }, lang: list.lang };
   const tr = titleOf(titleRem, t);
   if (tr) return { kind: "reminderDelete", target: { type: "one", query: tr.q }, lang: tr.lang };
   const tn = titleOf(titleNote, t);

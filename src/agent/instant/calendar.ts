@@ -228,6 +228,7 @@ const HOLIDAYS: Holiday[] = [
   { key: "women", names: { es: ["dia de la mujer", "el dia de la mujer"], en: ["womens day", "international womens day"], pt: ["dia da mulher", "o dia da mulher"] }, label: { es: "El Día de la Mujer", en: "International Women's Day", pt: "O Dia da Mulher" }, rule: fixed(2, 8) },
   { key: "cincoMayo", names: { es: ["cinco de mayo", "el cinco de mayo"], en: ["cinco de mayo"], pt: ["cinco de mayo"] }, label: { es: "El Cinco de Mayo", en: "Cinco de Mayo", pt: "O Cinco de Mayo" }, rule: fixed(4, 5) },
   { key: "guadalupe", names: { es: ["dia de la virgen", "dia de la virgen de guadalupe", "el dia de la virgen de guadalupe"], en: [], pt: [] }, label: { es: "El Día de la Virgen de Guadalupe", en: "Our Lady of Guadalupe", pt: "O Dia de Nossa Senhora de Guadalupe" }, rule: fixed(11, 12) },
+  { key: "palm", names: { es: ["semana santa", "la semana santa", "domingo de ramos", "el domingo de ramos"], en: ["holy week", "palm sunday"], pt: ["semana santa", "a semana santa", "domingo de ramos", "o domingo de ramos"] }, label: { es: "El Domingo de Ramos, que abre la Semana Santa", en: "Palm Sunday, the start of Holy Week", pt: "O Domingo de Ramos, que abre a Semana Santa" }, rule: fromEaster(-7) },
   { key: "easter", names: { es: ["pascua", "domingo de pascua", "el domingo de pascua", "domingo de resurreccion"], en: ["easter", "easter sunday"], pt: ["pascoa", "a pascoa", "domingo de pascoa"] }, label: { es: "El Domingo de Pascua", en: "Easter", pt: "A Páscoa" }, rule: fromEaster(0) },
   { key: "goodFriday", names: { es: ["viernes santo", "el viernes santo"], en: ["good friday"], pt: ["sexta-feira santa", "sexta feira santa", "a sexta-feira santa"] }, label: { es: "El Viernes Santo", en: "Good Friday", pt: "A Sexta-feira Santa" }, rule: fromEaster(-2) },
   { key: "ashWednesday", names: { es: ["miercoles de ceniza", "el miercoles de ceniza", "la cuaresma", "cuaresma"], en: ["ash wednesday", "lent"], pt: ["quarta-feira de cinzas", "quarta feira de cinzas", "a quarta-feira de cinzas", "quaresma"] }, label: { es: "El Miércoles de Ceniza", en: "Ash Wednesday", pt: "A Quarta-feira de Cinzas" }, rule: fromEaster(-46) },
@@ -250,6 +251,21 @@ const HOLIDAYS: Holiday[] = [
 export function findHoliday(name: string, lang: Lang): Holiday | null {
   const n = name.trim().replace(/^(?:el|la|los|las|the|o|a|os|as)\s+/, "");
   return HOLIDAYS.find((h) => h.names[lang].some((x) => x === name.trim() || x.replace(/^(?:el|la|los|las|the|o|a|os|as)\s+/, "") === n)) ?? null;
+}
+
+/** Los países de los que la tabla sabe alguna fiesta, como los dice la gente (sin acentos). */
+const COUNTRY: Record<string, string> = {
+  US: "estados unidos|eeuu|ee uu|usa|united states|us|the us|america|eua", MX: "mexico", BR: "brasil|brazil", VE: "venezuela", UY: "uruguay|uruguai", SV: "el salvador|salvador", PY: "paraguay|paraguai", PE: "peru",
+  PA: "panama", NI: "nicaragua", HN: "honduras", GT: "guatemala", EC: "ecuador|equador", DO: "republica dominicana|dominican republic|dominicana", CR: "costa rica", CO: "colombia", CL: "chile", CA: "canada",
+  BO: "bolivia", AR: "argentina", PT: "portugal", IT: "italia|italy", ES: "espana|spain|espanha", CU: "cuba", PR: "puerto rico|porto rico", GB: "reino unido|inglaterra|united kingdom|uk|england", IE: "irlanda|ireland",
+  FR: "francia|france|franca", DE: "alemania|germany|alemanha", AU: "australia", NZ: "nueva zelanda|new zealand|nova zelandia", JP: "japon|japan|japao", IN: "india", PH: "filipinas|philippines", ZA: "sudafrica|south africa|africa do sul",
+};
+
+/** «el dia de las madres en mexico» → la fiesta y MX. */
+export function holidayCountry(said: string, lang: Lang): { name: string; region: string } | null {
+  const m = { es: /^(.+) (?:en|de) (?:el |la |los )?(.+)$/, en: /^(.+) in (?:the )?(.+)$/, pt: /^(.+) (?:em|no|na|nos|do|da|dos|de) (?:o |a |os )?(.+)$/ }[lang].exec(said);
+  const region = m && Object.keys(COUNTRY).find((k) => COUNTRY[k].split("|").includes(m[2].trim()));
+  return m && region ? { name: m[1], region } : null;
 }
 
 /** La regla que vale en esa región; sin región conocida, la primera de la lista. */

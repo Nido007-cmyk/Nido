@@ -85,16 +85,19 @@ const NEAR: Record<Lang, RegExp[]> = {
     /^(?:(?:busca|buscame|encuentra|encuentrame|dime|muestrame|donde (?:esta|estan|hay|queda|quedan|encuentro|puedo (?:encontrar|conseguir|comprar|cargar))|hay|cual es|cuales son|necesito|quiero|que|existe) )?(.+?) (?:mas )?(?:cercan[oa]s?|proxim[oa]s?)(?: (?:a mi|de mi|de aqui|a mi ubicacion))?$/,
     /^(?:(?:busca|buscame|encuentra|encuentrame|dime|muestrame|donde (?:hay|esta|estan|queda|encuentro|puedo (?:encontrar|conseguir|comprar|cargar))|hay|necesito|quiero|que|existe) )?(.+?) (?:mas )?(?:cerca(?: de (?:mi|aqui|donde estoy))?|por aqui(?: cerca)?|por la zona|en la zona|a la redonda)$/,
     /^donde (?:hay|puedo (?:encontrar|conseguir|cargar)|encuentro|queda|esta) (.+)$/,
+    /^(?:busca|buscame|encuentra|encuentrame|localiza) (?:una? |el |la )(.+)$/,
   ],
   en: [
     /^(?:(?:find|find me|show me|wheres?(?: is| are)?|what is|whats|is there|are there|i need|look for|search for) )?(?:the |a |an |any )?(?:nearest|closest) (.+?)(?: to me| from here)?$/,
     /^(?:(?:find|find me|show me|where(?: is| are)|is there|are there|i need|look for|search for|any) )?(.+?) (?:near(?: me| here|by)|close to me|close by|around here|around me)$/,
     /^where can i (?:find|get|buy) (.+)$/,
+    /^(?:find|find me|show me|search for|look for|locate) (?:an? |the |some )(.+)$/,
   ],
   pt: [
     /^(?:(?:busque|procure|encontre|me mostre|onde (?:fica|ficam|tem|ha|esta|encontro|posso encontrar)|tem|ha|qual e|preciso de|quero) )?(.+?) (?:mais )?(?:proxim[oa]s?)(?: (?:de mim|daqui))?$/,
-    /^(?:(?:busque|procure|encontre|me mostre|onde (?:fica|tem|ha|esta|encontro|posso encontrar)|tem|ha|preciso de|quero) )?(.+?) (?:mais )?(?:perto(?: de mim| daqui)?|por aqui|por perto)$/,
+    /^(?:(?:busque|procure|encontre|me mostre|onde (?:fica|tem|ha|esta|encontro|posso encontrar)|tem|ha|preciso de|quero) )?(.+?) (?:mais )?(?:(?:aqui )?perto(?: de mim| daqui)?|por aqui(?: perto)?|por perto)$/,
     /^onde (?:tem|ha|posso encontrar|encontro|fica) (.+)$/,
+    /^(?:busque|busca|procure|procura|encontre|localize) (?:uma? |o |a )(.+)$/,
   ],
 };
 const GO: Record<Lang, RegExp[]> = {

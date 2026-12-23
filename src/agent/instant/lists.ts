@@ -74,8 +74,8 @@ const RULES: Record<Lang, { add: RegExp[]; remove: RegExp[]; bought: RegExp; sho
       /^(?:agr[ée]ga(?:me|le)?|a[ñn][áa]de(?:me|le)?|p[óo]n(?:me|le)?|anota|ap[úu]nta(?:me)?)\s+(?:a|en)\s+(?:la|mi)\s+lista(?:\s+de(?:l)?\s+(?:(?:la|las|los|el)\s+)?([^:]+?))?\s*[:,]\s*(.+)$/iu,
     ],
     remove: [/^(?:qu[ií]ta(?:me|le)?|b[óo]rra(?:me)?|elimina|saca|t[áa]cha|quitar|borrar)\s+(.+?)\s+(?:de|a)\s+(?:la|mi)\s+lista(?:\s+de(?:l)?\s+(?:(?:la|las|los|el)\s+)?(.+?))?[.!]?$/iu],
-    bought: /^ya\s+(?:compr[ée]|tengo|consegu[ií]|hice)\s+(?:el\s+|la\s+|los\s+|las\s+)?(.+?)[.!]?$/iu,
-    show: [new RegExp(`^(?:que (?:hay|tengo|falta|me falta)(?: (?:que )?comprar)?(?: (?:en|de) (?:la|mi) lista${NAME})?|(?:muestrame|ensename|lee|leeme|dime|ver|abre|dame|cual es|revisa) (?:la |mi )?lista${NAME}|(?:la |mi )?lista${NAME})$`)],
+    bought: /^(?:ya\s+(?:compr[ée]|tengo|consegu[ií]|hice)|t[áa]cha(?:me)?|marca)\s+(?:el\s+|la\s+|los\s+|las\s+)?(.+?)[.!]?$/iu,
+    show: [new RegExp(`^(?:que (?:hay|tengo|falta|me falta|necesito|debo)(?: (?:que )?comprar)?(?: (?:en|de) (?:la|mi) lista${NAME})?|(?:muestrame|ensename|lee|leeme|dime|ver|abre|dame|cual es|revisa) (?:la |mi )?lista${NAME}|(?:la |mi )?lista${NAME})$`)],
     create: [/^(?:crea(?:me)?|haz(?:me)?|empieza|inicia|arma(?:me)?|h[áa]game|nueva|quiero|necesito)\s+(?:una\s+|la\s+|mi\s+)?(?:nueva\s+)?lista(?:\s+(?:de(?:l)?|para)\s+(?:(?:la|las|los|el)\s+)?([^:]+?))?(?:\s*(?::|\s+con)\s*(.+))?[.!]?$/iu],
     all: /^(?:que listas tengo|(?:cuales son |muestrame |ver )?mis listas)$/,
   },
@@ -86,19 +86,19 @@ const RULES: Record<Lang, { add: RegExp[]; remove: RegExp[]; bought: RegExp; sho
     ],
     remove: [/^(?:remove|delete|take|cross|check|erase|drop)\s+(?:off\s+)?(.+?)\s+(?:from|off(?:\s+of)?)\s+(?:the|my)\s+(?:(.+?)\s+)?list[.!]?$/iu],
     // «I have a fever» no es una compra: hace falta «already», o haber comprado.
-    bought: /^i\s+(?:already\s+(?:bought|got|have|did)|(?:just\s+)?bought|(?:just\s+)?got)\s+(?:the\s+)?(.+?)(?:\s+already)?[.!]?$/iu,
+    bought: /^(?:i\s+(?:already\s+(?:bought|got|have|did)|(?:just\s+)?bought|(?:just\s+)?got)|(?:cross|check|tick)\s+off)\s+(?:the\s+)?(.+?)(?:\s+already)?[.!]?$/iu,
     show: [/^(?:whats on (?:the|my) (?:(.+?) )?list|(?:show|read|open|see|check|get)(?: me)? (?:the |my )?(?:(.+?) )?list|(?:the |my )?(?:(shopping|grocery|to ?-?do|todo|task) )list|what do i need to buy)$/],
     create: [/^(?:create|make|start|begin|new|i need|i want)\s+(?:me\s+)?(?:an?\s+|the\s+|my\s+)?(?:new\s+)?(?:(.+?)\s+)?list(?:\s*(?::|\s+with)\s*(.+))?[.!]?$/iu],
     all: /^(?:what lists do i have|(?:show )?(?:me )?my lists)$/,
   },
   pt: {
     add: [
-      /^(?:adicion[ae]|acrescent[ae]|coloc(?:a|ue)|p[õo]e|ponha|bot[ae]|anot[ae]|inclu(?:i|a))\s+(.+?)\s+(?:na|à|a|em)\s+(?:minha\s+)?lista(?:\s+d[eoa]s?\s+(.+?))?[.!]?$/iu,
-      /^(?:adicion[ae]|coloc(?:a|ue)|anot[ae])\s+(?:na|à)\s+(?:minha\s+)?lista(?:\s+d[eoa]s?\s+([^:]+?))?\s*[:,]\s*(.+)$/iu,
+      /^(?:adicion[ae]|acrescent[ae]|colo(?:ca|que)|p[õo]e|ponha|bot[ae]|anot[ae]|inclu(?:i|a))\s+(.+?)\s+(?:na|à|a|em)\s+(?:minha\s+)?lista(?:\s+d[eoa]s?\s+(.+?))?[.!]?$/iu,
+      /^(?:adicion[ae]|colo(?:ca|que)|anot[ae])\s+(?:na|à)\s+(?:minha\s+)?lista(?:\s+d[eoa]s?\s+([^:]+?))?\s*[:,]\s*(.+)$/iu,
     ],
-    remove: [/^(?:tir(?:a|e)|remov(?:e|a)|apag(?:a|ue)|risc(?:a|que)|elimin(?:a|e))\s+(.+?)\s+da\s+(?:minha\s+)?lista(?:\s+d[eoa]s?\s+(.+?))?[.!]?$/iu],
-    bought: /^(?:eu\s+)?j[áa]\s+(?:comprei|tenho|peguei|fiz)\s+(?:o\s+|a\s+|os\s+|as\s+)?(.+?)[.!]?$/iu,
-    show: [/^(?:o que (?:tem|falta)(?: comprar)?(?: na (?:minha )?lista(?: d[eoa]s? (.+?))?)?|(?:mostr[ae]|le(?:ia)?|abr[ae]|ver|diga)(?: a| minha)*? lista(?: d[eoa]s? (.+?))?|(?:a |minha )*lista(?: d[eoa]s? (.+?))?)$/],
+    remove: [/^(?:tir(?:a|e)|remov(?:e|a)|apag(?:a|ue)|ris(?:ca|que)|elimin(?:a|e))\s+(.+?)\s+da\s+(?:minha\s+)?lista(?:\s+d[eoa]s?\s+(.+?))?[.!]?$/iu],
+    bought: /^(?:(?:eu\s+)?j[áa]\s+(?:comprei|tenho|peguei|fiz)|ris(?:ca|que)|marqu?[ae])\s+(?:o\s+|a\s+|os\s+|as\s+)?(.+?)[.!]?$/iu,
+    show: [/^(?:o que (?:(?:eu )?(?:preciso|tenho (?:que|de)) comprar|(?:tem|falta)(?: comprar)?)(?: na (?:minha )?lista(?: d[eoa]s? (.+?))?)?|(?:mostr[ae]|le(?:ia)?|abr[ae]|ver|diga)(?: a| minha)*? lista(?: d[eoa]s? (.+?))?|(?:a |minha )*lista(?: d[eoa]s? (.+?))?)$/],
     create: [/^(?:cri[ae]|fa[çc]a|faz|comec[ae]|inici[ae]|nova|quero|preciso de)\s+(?:uma\s+|a\s+)?(?:nova\s+)?lista(?:\s+(?:d[eoa]s?|para)\s+([^:]+?))?(?:\s*(?::|\s+com)\s*(.+))?[.!]?$/iu],
     all: /^(?:que listas (?:eu )?tenho|(?:mostr[ae] )?(?:as )?minhas listas)$/,
   },
@@ -148,6 +148,20 @@ export function extractListAction(raw: string, uiLang: Lang): ListAction | null 
     }
     m = r.bought.exec(text);
     if (m) return { kind: "remove", list: null, items: splitItems(m[1]), lang: l };
+  }
+  return null;
+}
+
+const DROP: Record<Lang, RegExp> = {
+  es: /^(?:b[óo]rra(?:me)?|elimina|quita|vac[íi]a|limpia)\s+(?:toda\s+)?(?:la|mi)\s+lista(?:\s+de(?:l)?\s+(?:(?:la|las|los|el)\s+)?(.+?))?[.!]?$/iu,
+  en: /^(?:delete|remove|erase|clear|empty)\s+(?:the|my)\s+(?:(.+?)\s+)?list[.!]?$/iu,
+  pt: /^(?:apag(?:a|ue)|delet[ae]|exclu[ai]|limp[ae]|esvazi[ae]|remov[ae])\s+(?:a\s+)?(?:minha\s+)?lista(?:\s+d[eoa]s?\s+(.+?))?[.!]?$/iu,
+};
+/** «Borra la lista de compras» es borrar la nota entera: la busca el agente por su título y pide permiso. */
+export function listToDelete(raw: string): { title: string; lang: Lang } | null {
+  for (const l of LANGS) {
+    const m = DROP[l].exec(raw.trim());
+    if (m && plausibleName(m[1])) return { title: titleOf(m[1], l), lang: l };
   }
   return null;
 }
