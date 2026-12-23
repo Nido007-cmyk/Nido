@@ -337,7 +337,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
       })()}
 
       {item.citations && item.citations.length > 0 && (
-        <SourceFootnotes citations={item.citations} grounding={item.grounding} provenance={item.provenance} numberConflicts={item.numberConflicts} />
+        <SourceFootnotes citations={item.citations} grounding={item.grounding} provenance={item.provenance} numberConflicts={item.numberConflicts} answer={shownText} />
       )}
 
       {/* Auditoría 0.1.138 (H-02): una respuesta reabierta trae su

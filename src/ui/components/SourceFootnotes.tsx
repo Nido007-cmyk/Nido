@@ -47,6 +47,8 @@ interface Props {
    * para que el usuario juzgue con ella delante.
    */
   numberConflicts?: NumberConflict[];
+  /** La respuesta tal como se ve: las que cita con su número salen siempre. */
+  answer?: string;
 }
 
 const TITLE_KEY: Record<GroundingStatus, string> = {
@@ -63,7 +65,27 @@ export function sourceChipWidth(systemScale: number, appScale: number): number {
   return Math.round(Math.min(340, Math.max(220, 220 * s)));
 }
 
-export function SourceFootnotes({ citations, grounding, provenance, numberConflicts }: Props) {
+/**
+ * Las fuentes de las que sale lo que dice la respuesta, por su sitio en la lista.
+ * Bajo «Basada en estas fuentes» salían también las que solo se habían consultado:
+ * a «cómo se forma un arcoíris» le seguía una guía de duelo de la que no había
+ * salido ni una frase (tablet emulada, 2026-12-23). Si ninguna frase dice de qué
+ * fuente viene, van todas, como siempre.
+ */
+export function usedSources(citations: readonly RetrievedChunk[], provenance: readonly SentenceProvenance[] | undefined, answer = ""): number[] {
+  const all = citations.map((_, i) => i);
+  const used = new Set<number>();
+  for (const { origin } of provenance ?? []) {
+    if (origin.kind === "source") used.add(origin.n - 1);
+    // Una guía tal como está escrita: sus partes son las fuentes.
+    if (origin.kind === "guide") return all;
+  }
+  if (used.size > 0) for (const m of answer.matchAll(/\[(\d{1,2})\]/g)) used.add(Number(m[1]) - 1);
+  const shown = all.filter((i) => used.has(i));
+  return shown.length > 0 ? shown : all;
+}
+
+export function SourceFootnotes({ citations, grounding, provenance, numberConflicts, answer }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
   // La tarjeta crece con la letra (la del sistema y la que se elige en
@@ -76,6 +98,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
   const [readerChunkId, setReaderChunkId] = useState<string | null>(null);
 
   if (!citations || citations.length === 0) return null;
+  const shown = usedSources(citations, provenance, answer);
 
   const uiLang = (i18n?.language ?? "").slice(0, 2);
   const provLang: ProvenanceLang = uiLang === "es" || uiLang === "pt" ? uiLang : "en";
@@ -93,7 +116,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
           <NidoIcon name="knowledge" size={20} />
           <Text style={styles.headerTitle}>{t(grounding ? TITLE_KEY[grounding] : "sourceFootnotes.title")}</Text>
         </View>
-        <Text style={styles.sourceCountBadge}>{citations.length}</Text>
+        <Text style={styles.sourceCountBadge}>{shown.length}</Text>
       </View>
       {/* Honesty caption (2026-09-28): the number is the raw cosine
           similarity against the local index — an absolute match-strength
@@ -107,7 +130,7 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
           {t("sourceFootnotes.numberConflict", { source: conflict.sourceSentence })}
         </Text>
       ))}
-      {citations.some((c) => c.rawScore != null) ? (
+      {shown.some((i) => citations[i].rawScore != null) ? (
         <Text style={styles.relevanceCaption}>{t("sourceFootnotes.relevanceCaption")}</Text>
       ) : null}
 
@@ -120,7 +143,8 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
         contentContainerStyle={styles.chipsRow}
         testID="source-cards-row"
       >
-        {citations.map((c, i) => {
+        {shown.map((i) => {
+          const c = citations[i];
           const isExpanded = expandedIndex === i;
           // Programa bounty, tanda 1: color por fuente — la píldora de
           // cada fuente lleva su acento, el mismo que tiñe su marcador
@@ -133,9 +157,9 @@ export function SourceFootnotes({ citations, grounding, provenance, numberConfli
           // sin eso, dos tarjetas idénticas no dicen qué
           // cita es de qué colección. Sin colisión, la
           // etiqueta queda como siempre.
-          const collides = citations.some(
-            (o, j) =>
-              j !== i &&
+          const collides = shown.map((j) => citations[j]).some(
+            (o) =>
+              o !== c &&
               o.title === c.title &&
               !!c.collectionName &&
               !!o.collectionName &&
