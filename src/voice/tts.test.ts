@@ -573,7 +573,95 @@ describe("V-15: una respuesta mezclada se lee párrafo a párrafo en su idioma",
 
 describe("cleanForSpeech: las direcciones web", () => {
   it("se ven, pero no se deletrean: el crédito de Wikipedia se lee sin su enlace", () => {
-    expect(cleanForSpeech("La inflación es…\n\nWikipedia, 22 de diciembre de 2026 (CC BY-SA 4.0)\nhttps://es.wikipedia.org/wiki/Inflación")).toBe("La inflación es…. Wikipedia, 22 de diciembre de 2026 (CC BY-SA 4.0)");
+    // Auditoría del 23 dic: un párrafo que acaba en «…» ya no gana otro punto.
+    expect(cleanForSpeech("La inflación es…\n\nWikipedia, 22 de diciembre de 2026 (CC BY-SA 4.0)\nhttps://es.wikipedia.org/wiki/Inflación")).toBe("La inflación es… Wikipedia, 22 de diciembre de 2026 (CC BY-SA 4.0)");
     expect(cleanForSpeech("Mira [la guía](https://a.b/c) y ya")).toBe("Mira la guía y ya");
+  });
+});
+
+describe("auditoría del 23 dic: lo que la voz no debe leer y cómo le llegan las cifras", () => {
+  const speakMock = () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation((_t: string, o: { onDone: () => void }) => o.onDone());
+    return speak;
+  };
+  const said = (speak: ReturnType<typeof vi.fn>) => speak.mock.calls.map((c) => c[0] as string).join(" | ");
+
+  it("VN-9: el razonamiento de varios párrafos no se lee aunque la respuesta mezcle idiomas", async () => {
+    __setKokoroForTests(noKokoro);
+    const speak = speakMock();
+    const text =
+      "<think>\nThe user is asking about a burn and I should be careful here.\n\nI will not mention the secret internal policy number and I will keep the answer short and simple.\n\nOk, answer now.\n</think>\n\nEnfría la quemadura con agua corriente durante veinte minutos y no pongas hielo ni pasta de dientes encima.";
+    await speakAloud(text);
+    expect(said(speak)).not.toMatch(/secret internal policy|careful here|answer now/);
+    expect(said(speak)).toMatch(/Enfría la quemadura/);
+  });
+
+  it("VN-9: un bloque de código de varios párrafos no se lee, cerrado o sin cerrar, en uno o en dos idiomas", async () => {
+    __setKokoroForTests(noKokoro);
+    let speak = speakMock();
+    await speakAloud(
+      "Para guardar la lista usa este comando que te dejo aquí abajo, es muy sencillo de copiar.\n\n```\nfirst line\n\nrm -rf the whole folder now please\n\nlast\n```\n\nThe command above saves the list of supplies to the file and you can open it later.",
+    );
+    expect(said(speak)).not.toMatch(/rm -rf|first line|last/);
+    expect(said(speak)).toMatch(/The command above/);
+    speak = speakMock();
+    await speakAloud("Copia esto en la terminal del ordenador para guardar la lista de provisiones.\n\n```\nlinea uno\n\nborra todo ahora");
+    expect(said(speak)).not.toMatch(/linea uno|borra todo/);
+    speak = speakMock();
+    await speakAloud("<think>Primero pienso esto.\n\nY luego esto otro.</think>\n\nRespuesta en español.\n\n<think>Otra vez pienso.</think>\n\nY sigo.");
+    expect(said(speak)).not.toMatch(/pienso|esto otro/);
+  });
+
+  it("VN-10: una dirección web no se lee, ni entre paréntesis ni sin «https://»", () => {
+    expect(cleanForSpeech("Más en la web de la Cruz Roja (https://www.cruzroja.es/principal/web/cruz-roja/inicio).")).toBe("Más en la web de la Cruz Roja.");
+    expect(cleanForSpeech("Más en www.cdc.gov/disasters/index.html hoy")).toBe("Más en hoy");
+    expect(cleanForSpeech("Más en cdc.gov/disasters hoy")).toBe("Más en hoy");
+    expect(cleanForSpeech("Veja <https://www.gov.br/saude> agora")).toBe("Veja agora");
+    expect(cleanForSpeech("Lee «https://ejemplo.org/x» y ya")).toBe("Lee y ya");
+  });
+
+  it("VN-3: «>» y «~» ante una cifra no son Markdown y llegan a la voz del sistema con palabras", async () => {
+    expect(cleanForSpeech("Si la fiebre es > 39 °C, llama.")).toBe("Si la fiebre es > 39 °C, llama.");
+    expect(cleanForSpeech("Toma ~5 mg cada día.")).toBe("Toma ~5 mg cada día.");
+    expect(cleanForSpeech("> Una cita\n~~tachado~~ y #23-45")).toBe("Una cita\ntachado y #23-45");
+    __setKokoroForTests(noKokoro);
+    const speak = speakMock();
+    await speakAloud("Si la fiebre es > 39 °C o el niño tiene < 2 años, llama. Tome ½ comprimido.");
+    expect(said(speak)).toBe("Si la fiebre es más de 39 °C o el niño tiene menos de 2 años, llama. Tome medio comprimido.");
+  });
+
+  it("VN-5: con la voz del sistema, las líneas de crisis se dicen cifra a cifra", async () => {
+    __setKokoroForTests(noKokoro);
+    const speak = speakMock();
+    await speakAloud("Hay líneas de apoyo:\n- Estados Unidos: 988, por llamada o mensaje de texto.\n- México: Línea de la Vida, 800 911 2000.\n- España: 024.\n- Brasil: CVV, 188.");
+    const out = said(speak);
+    expect(out).toContain("9 8 8");
+    expect(out).toContain("8 0 0, 9 1 1, 2 0 0 0");
+    expect(out).toContain("0 2 4");
+    expect(out).toContain("1 8 8");
+  });
+
+  it("V-12: el árabe y el hebreo van a la voz del sistema con su locale, no con es-MX, y se avisa", async () => {
+    // Con la voz NIDO instalada: no se le pide (no lee esa escritura).
+    const kokoroSpeak = vi.fn(async () => ({ started: true as const }));
+    __setKokoroForTests({ speak: kokoroSpeak, stop: vi.fn(async () => {}) });
+    let speak = speakMock();
+    let voice: unknown = null;
+    await speakAloud("مرحبا بك في نيدو، كيف حالك اليوم؟", undefined, { onVoice: (v) => (voice = v) });
+    expect(kokoroSpeak).not.toHaveBeenCalled();
+    expect((speak.mock.calls[0][1] as { language: string }).language).toBe("ar");
+    expect(voice).toEqual({ engine: "system", reason: "other-script", lang: "ar" });
+    // Sin la voz NIDO, igual.
+    __setKokoroForTests(noKokoro);
+    speak = speakMock();
+    await speakAloud("שלום, מה שלומך היום?", undefined, { onVoice: (v) => (voice = v) });
+    expect((speak.mock.calls[0][1] as { language: string }).language).toBe("he-IL");
+    expect(voice).toEqual({ engine: "system", reason: "other-script", lang: "he-IL" });
+    // Una palabra citada en otra escritura no cambia el idioma de la lectura.
+    speak = speakMock();
+    await speakAloud("La palabra «شكرا» quiere decir gracias en árabe, y se usa mucho.", undefined, { onVoice: (v) => (voice = v) });
+    expect((speak.mock.calls[0][1] as { language: string }).language).toBe("es-MX");
   });
 });

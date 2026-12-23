@@ -27,6 +27,8 @@ describe("voiceNotice: por qué sonó la voz del sistema", () => {
     // V-12: la voz NIDO no pudo fonemizar el texto (su idioma no
     // lo trae): ya no cae a la voz del sistema en silencio.
     expect(voiceNoticeKey({ engine: "system", reason: "nothing-to-say", lang: "es" })).toBe("unreadable");
+    // V-12 (auditoría del 23 dic): otra escritura avisa también sin la voz NIDO.
+    expect(voiceNoticeKey({ engine: "system", reason: "other-script", lang: "ar" })).toBe("otherScript");
     for (const reason of ["load-failed", "untrusted", "speak-failed", "kokoro-error", "unloaded"] as const) {
       expect(voiceNoticeKey({ engine: "system", reason, lang: "es" })).toBe("failed");
     }

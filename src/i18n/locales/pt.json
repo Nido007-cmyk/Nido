@@ -682,7 +682,8 @@
       "suspended": "A voz NIDO falhou duas vezes, então a voz do sistema lê até você reiniciar o NIDO.",
       "failed": "A voz NIDO não abriu desta vez, então a voz do sistema leu.",
       "noVoice": "Você não tem a voz NIDO deste idioma, então a voz do sistema leu. Você pode baixá-la em Voz.",
-      "unreadable": "A voz NIDO não conseguiu ler este texto, talvez pelo idioma, então leu a voz do sistema."
+      "unreadable": "A voz NIDO não conseguiu ler este texto, talvez pelo idioma, então leu a voz do sistema.",
+      "otherScript": "Esta resposta está em uma escrita que a voz NIDO não lê, então a voz do telefone lê se tiver esse idioma. Se não tiver, pode não sair som."
     }
   },
   "aboutScreen": {
