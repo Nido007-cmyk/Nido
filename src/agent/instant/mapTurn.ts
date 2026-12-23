@@ -8,7 +8,7 @@
  * mapTurn.ts: contesta con el mapa descargado y el GPS, sin red. La posición
  * se lee una vez, se usa para la cuenta y no se guarda ni se envía.
  */
-import { formatDistance, formatShortLength } from "../../maps/distance";
+import { formatDistance, formatShortLength, formatTravelTime } from "../../maps/distance";
 import { mapPacks, packCovers } from "../../maps/mapPacks";
 import { boundsContain } from "../../maps/tileMath";
 import type { OpenMapPack } from "../../maps/mbtiles";
@@ -89,8 +89,6 @@ async function named(pack: OpenMapPack, name: string, at: { lat: number; lon: nu
   return hits.map((h) => found({ kind: h.kind, name: h.name, lat: h.lat, lon: h.lon }, at));
 }
 
-const minutes = (s: number) => Math.max(1, Math.round(s / 60));
-
 /** «Por la calle: 3 km, 38 min a pie o 9 min en coche.» */
 async function byStreet(pack: OpenMapPack, at: { lat: number; lon: number }, to: Place, l: Lang): Promise<string> {
   const router = await pack.router().catch(() => null); // silencio-justificado: sin rutas se da la distancia en línea recta
@@ -101,8 +99,8 @@ async function byStreet(pack: OpenMapPack, at: { lat: number; lon: number }, to:
   const c = car?.status === "ready" ? car.route : null;
   if (!f && !c) return "";
   const m = (f ?? c)!.meters;
-  const walk = f && f.seconds < 4 * 3600 ? tr(l, `${minutes(f.seconds)} min a pie`, `${minutes(f.seconds)} min on foot`, `${minutes(f.seconds)} min a pé`) : "";
-  const drive = c ? tr(l, `${minutes(c.seconds)} min en coche`, `${minutes(c.seconds)} min by car`, `${minutes(c.seconds)} min de carro`) : "";
+  const walk = f && f.seconds < 4 * 3600 ? `${formatTravelTime(f.seconds, l)} ${tr(l, "a pie", "on foot", "a pé")}` : "";
+  const drive = c ? `${formatTravelTime(c.seconds, l)} ${tr(l, "en coche", "by car", "de carro")}` : "";
   const both = [walk, drive].filter(Boolean).join(tr(l, " o ", " or ", " ou "));
   return tr(l, `Por la calle son ${formatDistance(m, l)}: ${both}, sin contar el tráfico.`, `By street it's ${formatDistance(m, l)}: ${both}, not counting traffic.`, `Pela rua são ${formatDistance(m, l)}: ${both}, sem contar o trânsito.`);
 }

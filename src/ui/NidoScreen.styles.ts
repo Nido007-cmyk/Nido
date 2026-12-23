@@ -27,7 +27,8 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingHorizontal: calmSpacing.comfortable,
     paddingVertical: calmSpacing.cozy,
   },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
+  // El mismo título que Emergencia, Biblioteca y Ajustes.
+  screenTitle: { ...typography.ui.headline, color: colors.text.heading, flex: 1 },
   title: { ...typography.ui.titleLg, color: colors.text.primary },
   peerTitleWrap: { flex: 1, marginHorizontal: calmSpacing.tight },
   peerName: { ...typography.ui.titleSm, color: colors.text.primary },

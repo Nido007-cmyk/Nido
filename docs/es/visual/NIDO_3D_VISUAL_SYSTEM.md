@@ -2,6 +2,13 @@
 
 # NIDO 3D Visual System — v2.0
 
+> **Desde la 0.1.158 (2026-12-23):** la mascota de la app es otro personaje,
+> elegido por el dueño del proyecto: cuerpo de lana clara, hojas en la cabeza y
+> ropa que se cambia. Sus fuentes están en
+> [`scripts/mascot3d`](../../../scripts/mascot3d/README.md) y sus piezas en
+> `assets/mascot`. Este documento v2.0 describe la anterior, dentro de un nido
+> tejido, y se guarda como historia.
+
 **Versión:** v2.0 (sistema oficial en desarrollo — NO asset final de producción)
 **Estado:** Especificación normativa para revisión y aprobación visual de Arsrs.
 **Source of truth:** `docs/visual/NIDO_3D_Character_Design_System_v2.pdf`

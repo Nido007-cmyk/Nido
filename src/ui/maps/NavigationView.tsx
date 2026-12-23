@@ -9,6 +9,7 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-n
 import { useTranslation } from "react-i18next";
 import { cardinalOf } from "../../maps/heading";
 import { progressFraction } from "../../maps/navMath";
+import { formatTravelTime } from "../../maps/distance";
 import { arrived, arrowAngle, nearestPlaces, type Place } from "../../maps/places";
 import { remainingSeconds, type Route, type RouteStep, type TravelMode } from "../../maps/routing";
 import { createSource, derivedSource, useSource, type Source } from "../../maps/source";
@@ -170,13 +171,13 @@ export function NavigationView({
   const nextText = routed?.p.next ? stepText(routed.p.next, tt, title, say) : "";
   const nextDistance = routed?.p.next ? formatDistance(routed.p.toNext, lang) : "";
   const later = routed?.p.next ? routed.route.steps.find((s) => s.at > (routed.p.next as RouteStep).at) : undefined;
-  const minutes = routed ? Math.max(1, Math.round(remainingSeconds(routed.route, routed.p.remaining) / 60)) : 0;
+  const time = routed ? formatTravelTime(remainingSeconds(routed.route, routed.p.remaining), lang) : "";
   const a11y = !near
     ? t("mapScreen.guide.noFix", { name: title })
     : done
       ? t("mapScreen.guide.arrived", { name: title })
       : routed && nextText
-        ? `${t("mapScreen.route.in", { distance: nextDistance })}: ${nextText}. ${t("mapScreen.route.summary", { minutes, distance })}`
+        ? `${t("mapScreen.route.in", { distance: nextDistance })}: ${nextText}. ${t("mapScreen.route.summary", { time, distance })}`
         : t("mapScreen.guide.a11y", { name: title, distance, cardinal });
   // Sin una salida en este mapa no hay ruta que calcular: se dice cómo darla.
   const startText =
@@ -265,7 +266,7 @@ export function NavigationView({
         {routed && !done ? (
           <>
             <View style={styles.summary}>
-              <Text style={styles.big}>{t("mapScreen.route.summary", { minutes, distance })}</Text>
+              <Text style={styles.big}>{t("mapScreen.route.summary", { time, distance })}</Text>
               {from === "gps" ? <Text style={styles.muted}>{t("mapScreen.nav.eta", { time: eta })}</Text> : null}
             </View>
             <View style={styles.track} testID="nav-progress">

@@ -4,7 +4,7 @@
  * See LICENSE file for details.
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useContext, useMemo, useState } from "react";
 import { View, Text, StyleSheet, LayoutAnimation, Platform, UIManager } from "react-native";
 import { Pressable } from "./components/Pressable";
 import { impact } from "../services/haptics";
@@ -16,6 +16,7 @@ import { spacing, radii } from "./theme/spacing";
 import { NidoIcon, isIconName, type IconName } from "./components/icons/NidoIcon";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
+import { InSettingsGroup } from "./SettingsGroup";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -39,6 +40,7 @@ export function AccordionSection({ icon, title, defaultOpen = false, children }:
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   const [open, setOpen] = useState(defaultOpen);
+  const grouped = useContext(InSettingsGroup);
 
   const toggle = () => {
     impact();
@@ -47,7 +49,7 @@ export function AccordionSection({ icon, title, defaultOpen = false, children }:
   };
 
   return (
-    <View style={styles.container}>
+    <View style={grouped ? null : styles.container}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}

@@ -69,7 +69,7 @@ const MIGRATED = [
   "src/ui/nido/QrGrid.tsx",
   "src/ui/VoiceInputButton.tsx",
   "src/ui/VoiceSettings.tsx",
-  "src/ui/PromptIdeasCarousel.tsx",
+  "src/ui/PromptIdeas.tsx",
   "src/ui/components/ModelLoadErrorCard.tsx",
   "src/ui/SetupWizardScreen.tsx",
   // Emojis → icons lane 2026-12-12.

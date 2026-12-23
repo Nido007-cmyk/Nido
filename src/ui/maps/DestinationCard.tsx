@@ -387,7 +387,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: colors.bg.cardElevated,
     },
     footRow: { flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy },
-    clear: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+    clear: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
     clearText: { ...typography.ui.title, color: colors.text.secondary },
   });
 };

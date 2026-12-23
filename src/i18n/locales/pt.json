@@ -302,7 +302,8 @@
     "adaptiveRoutingNote": "Classifica cada mensagem e escolhe qual modelo baixado responde a ela (ex.: um modelo leve para conversa casual, um mais forte para perguntas de pesquisa/comparação), alternando entre eles conforme necessário. Ativado por padrão e independente da Pesquisa Profunda. Se falhar por qualquer motivo, o chat volta automaticamente ao seu modelo ativo normal, nunca deixando você sem resposta."
   },
   "corpusSettingsTab": {
-    "downloadablePacks": "Pacotes de conhecimento para transferência",
+    "downloadablePacks": "Para baixar",
+    "installedPacks": "Neste celular",
     "yourDocuments": "Seus documentos"
   },
   "packImport": {
@@ -532,12 +533,20 @@
     "cycleTone": "Alternar tom do assistente",
     "newChatSession": "Novo chat",
     "deepResearch": "Pesquisa profunda",
-    "deepResearchActive": "Pesquisa profunda ativa",
     "statusLine": "Sem conexão · privado",
+    "statusShort": "Sem conexão",
     "sos": "SOS",
     "sosA11y": "Abrir Emergência: números e guias rápidos"
   },
   "chatScreen": {
+    "more": {
+      "title": "Mais opções",
+      "photo": "Adicionar uma foto",
+      "photoHint": "Pergunte sobre o que aparece nela.",
+      "research": "Pesquisar a fundo",
+      "researchHint": "Procura em mais fontes e demora mais.",
+      "tone": "Tom do NIDO"
+    },
     "reuseMessageA11y": "Reutilizar esta mensagem",
     "roleAssistant": "NIDO",
     "a11yAnswerReady": "O NIDO respondeu. Deslize até a última mensagem para ouvi-la.",
@@ -562,7 +571,7 @@
       "about": "Sobre & Informações",
       "map": "Mapa e bússola"
     },
-    "inputPlaceholder": "Pergunte qualquer coisa…",
+    "inputPlaceholder": "Pergunte algo…",
     "scrollToBottom": "Ir para o fim da conversa",
     "noRelevantOfflineSources": "Nenhuma fonte relevante sem conexão encontrada para esta pergunta.",
     "stopGeneration": "Parar geração",
@@ -630,7 +639,13 @@
     "home": {
       "title": "Como posso ajudar hoje?",
       "guideLead": "Primeira vez?",
-      "guideBody": "O guia mostra tudo o que o NIDO sabe fazer."
+      "guideBody": "O guia mostra tudo o que o NIDO sabe fazer.",
+      "guideOpen": "Abra o guia",
+      "greeting": {
+        "morning": "Bom dia",
+        "afternoon": "Boa tarde",
+        "night": "Boa noite"
+      }
     },
     "listen": "Ouvir",
     "stopListening": "Parar",
@@ -732,9 +747,6 @@
   },
   "promptIdeasCarousel": {
     "title": "Experimente perguntar",
-    "prev": "Anterior",
-    "usePrompt": "Usar esta sugestão",
-    "next": "Próximo",
     "dontShowAgain": "Não mostrar novamente",
     "items": [
       {
@@ -917,8 +929,9 @@
     "unlocking": "Verificando…",
     "cancelled": "Autenticação cancelada.",
     "failed": "Não foi possível verificar sua identidade. Tente novamente.",
-    "noGate": "Este dispositivo não tem biometria nem PIN configurado: a porta de acesso não pode proteger o app. Seus dados continuam criptografados em repouso.",
-    "continueWithoutGate": "Continuar sem porta",
+    "noGateTitle": "Seu celular não tem bloqueio",
+    "noGate": "O NIDO não pode pedir nada ao abrir porque o celular não tem PIN, padrão nem digital. Se você configurar um nos ajustes do celular, o NIDO vai usá-lo. Seus dados continuam criptografados.",
+    "continueWithoutGate": "Abrir o NIDO",
     "retry": "Tentar novamente"
   },
   "nido": {
@@ -1977,6 +1990,7 @@
             "what": "Converse como com qualquer pessoa. Cumprimentos e conversa curta têm resposta na hora.",
             "steps": [
               "Com o chat vazio você verá algumas ideias para começar: ao tocar em uma, ela é escrita no campo, e quem envia é você.",
+              "Toque no NIDO e ele cumprimenta você. Em «$t(mascot.dressMe)», logo abaixo dele, ou em $t(tabs.settings), bem no alto, você escolhe a roupa, o chapéu, o rosto e o que ele leva.",
               "O link «$t(chatScreen.home.guideLead)» lá embaixo abre este guia."
             ],
             "examples": [
@@ -1992,9 +2006,9 @@
             "what": "A aba $t(tabs.emergency) traz os números verificados do seu país e guias rápidos de primeiros socorros: a um toque e sem internet.",
             "steps": [
               "Escolha seu país em $t(emergency.pickCountry): os números saem do guia Local guardado no seu telefone, com a fonte e a data de verificação à mostra.",
-              "Toque no número grande ou em um serviço do mosaico: o discador do telefone abre com o número digitado. Quem liga é você, ao tocar em ligar.",
-              "Sem sair da aba, escreva o que está acontecendo em «$t(emergency.describeLabel)» e toque em Perguntar: a pergunta vai para o chat e é respondida com os guias do telefone.",
-              "Ou toque em um dos $t(emergency.quickGuides): RCP, hemorragia, engasgo, queimaduras, terremoto e furacão.",
+              "Toque no botão vermelho de ligar, ou no de outro serviço se o seu país tiver vários: o discador do telefone abre com o número digitado. Quem liga é você, ao tocar em ligar.",
+              "Em «$t(emergency.whatsHappening)» toque em um guia: RCP, hemorragia, engasgo, queimaduras, terremoto ou furacão.",
+              "Se o seu caso não estiver ali, conte na caixa logo abaixo e envie: a pergunta vai para o chat e é respondida com os guias do telefone.",
               "No chat, o botão $t(chatHeader.sos) lá em cima abre esta aba na hora."
             ],
             "examples": [
@@ -2153,23 +2167,23 @@
             "title": "Pesquisar a fundo",
             "what": "Um modo do chat para perguntas com várias partes: divide a pergunta em partes, busca cada uma no que o NIDO sabe sem internet e monta uma única resposta com suas fontes. Por isso demora mais que uma resposta normal.",
             "steps": [
-              "Toque no chip «$t(chatScreen.researchChip)», ao lado do campo de escrita: ele fica ligado para suas próximas perguntas e é salvo como qualquer outra configuração.",
+              "Toque no «+» da caixa de texto e ligue «$t(chatScreen.more.research)»: fica ligado para suas próximas perguntas e é salvo como qualquer outra configuração.",
               "Escreva e envie sua pergunta: você verá o trabalho por etapas (dividir a pergunta, pesquisar cada parte e montar a resposta).",
               "Se demorar demais, interrompa com o botão de parar do chat: a mensagem fica marcada como «$t(chatScreen.stoppedByUser)».",
-              "Se com o chip ligado você escrever uma emergência, o NIDO não a pesquisa: ela sai pela rota de emergência, e o chip continua ligado para a próxima pergunta."
+              "Se com a pesquisa ligada você escrever uma emergência, o NIDO não a pesquisa: ela sai pela rota de emergência, e a pesquisa continua ligada para a próxima pergunta."
             ],
             "examples": [
               "por que se formam os furacões e como um furacão se move pelo oceano?",
               "compara o clima de Valência com o de Sevilha no verão"
             ],
-            "tip": "Use para perguntas complexas ou com comparações. Para um dado solto, pergunte sem o chip: o chat normal responde antes."
+            "tip": "Use para perguntas complexas ou com comparações. Para um dado solto, desligue: o chat normal responde antes."
           },
           {
             "id": "documents",
             "title": "Seus documentos",
             "what": "Importe seus documentos e pergunte sobre eles.",
             "steps": [
-              "Vá em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → $t(corpusSettingsTab.yourDocuments).",
+              "Abra $t(tabs.library) e entre em «$t(library.tabDocuments)».",
               "Importe um PDF, .txt ou .md.",
               "Pergunte sobre o conteúdo."
             ],
@@ -2183,7 +2197,7 @@
             "title": "Papéis e fotos: documentos digitalizados",
             "what": "Um PDF digitalizado ou a foto de um papel impresso também podem ser importados: o NIDO lê o texto no seu telefone e depois você pergunta sobre ele como sobre qualquer documento.",
             "steps": [
-              "Vá em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → $t(corpusSettingsTab.yourDocuments), como com qualquer documento.",
+              "Abra $t(tabs.library) e entre em «$t(library.tabDocuments)», como com qualquer documento.",
               "Dê um nome à coleção e importe o PDF digitalizado ou a imagem: você verá a etapa «$t(personalDocumentsManager.stageOcr)» durante a leitura.",
               "Pergunte no chat sobre o conteúdo: a resposta sai do seu documento e mostra a fonte.",
               "PDFs protegidos por senha não podem ser importados: use antes uma cópia sem senha."
@@ -2222,9 +2236,9 @@
             "title": "A biblioteca: pacotes e guias",
             "what": "Na $t(tabs.library) você baixa pacotes de conhecimento, adiciona um pacote assinado a partir de um arquivo e lê qualquer guia do começo ao fim.",
             "steps": [
-              "Em «$t(library.tabPacks)» baixe os pacotes que quiser. As nove coleções de guias já vêm dentro do app.",
+              "Em $t(tabs.library), «$t(library.tabPacks)» tem os pacotes que você pode baixar. As nove coleções de guias já vêm dentro do app.",
               "Se você tem um pacote num arquivo, toque em «$t(packImport.addButton)»: o NIDO confere a assinatura antes de copiar qualquer coisa e recusa o pacote que não passar.",
-              "Lá embaixo, «$t(guideLibrary.open)» abre qualquer guia dos pacotes instalados, inteiro, como um documento."
+              "Em «$t(library.tabGuides)» estão todos os guias do telefone: procure pelo nome ou pelo tema, ou entre por coleção. Cada um é lido inteiro, como um documento."
             ],
             "tip": "Ler um guia não usa internet nem carrega o modelo de IA: funciona mesmo antes de você baixar algum."
           },
@@ -2300,7 +2314,7 @@
               "Com o Whisper, toque no microfone, fale e toque de novo ao terminar (ou espere 30 segundos): você verá «$t(voiceInputAlert.transcribingLabel)» e o texto aparece na caixa. O áudio é apagado no fim.",
               "Para ouvir as respostas: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.readAloudLabel).",
               "Embaixo de cada resposta, «$t(chatScreen.listen)» a lê em voz alta; toque de novo para parar.",
-              "Para conversar falando, toque no chip “$t(chatScreen.handsFree.chip)” na barra do chat: o NIDO escuta, responde em voz alta e volta a escutar, sem você tocar na tela. Diga “pare”, ou toque em “$t(chatScreen.handsFree.end)”, para encerrar.",
+              "Para conversar falando, com a caixa de texto vazia toque no botão redondo dela: o NIDO escuta, responde em voz alta e volta a escutar, sem você tocar na tela. Diga “pare”, ou toque em “$t(chatScreen.handsFree.end)”, para encerrar.",
               "Para uma voz de leitura mais natural, nessa mesma seção de Voz baixe “$t(voiceSettings.kokoroLabel)” (uns 177 MB, mais a voz do seu idioma): com os dois baixados, a leitura em voz alta usa primeiro o Kokoro; se não couber na memória naquele momento, lê a voz do sistema."
             ],
             "tip": "Precisa de permissão de microfone. Com o Whisper baixado, o ditado funciona em qualquer telefone e sem internet; se naquele momento não couber na memória ou falhar, segue o reconhecedor do Android."
@@ -2311,7 +2325,7 @@
             "what": "Escolha uma foto e pergunte o que tem nela, sem internet.",
             "steps": [
               "Primeiro baixe um modelo de fotos: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models) → $t(modelSetupScreen.photoTitle). Em telefones pequenos, o LFM2-VL-450M e a parte de visão dele; com o Gemma 4 E4B, a parte de visão dele.",
-              "No chat, toque em «+» ao lado da caixa de texto e escolha uma foto.",
+              "No chat, toque no «+» da caixa de texto e depois em «$t(chatScreen.more.photo)».",
               "Escreva a sua pergunta (por exemplo «o que diz esta placa?») ou envie sem texto para receber uma descrição.",
               "A foto é apagada do telefone assim que chega a resposta; na conversa fica só a sua pergunta."
             ],
@@ -2356,7 +2370,7 @@
             "title": "Apagar tudo",
             "what": "Apague todos os seus dados do dispositivo e comece do zero.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(settingsGroups.danger) → $t(modelSetupScreen.recovery.dangerButton)."
+              "$t(chatScreen.drawerItems.settings) → $t(settingsMore.eraseSection) → $t(modelSetupScreen.recovery.dangerButton)."
             ],
             "tip": "Não pode ser desfeito. Se quiser manter algo, faça um backup antes."
           },
@@ -2515,11 +2529,11 @@
     "noCountryTitle": "{{name}} ainda não está no NIDO Local",
     "noCountryBody": "Escolha outro país ou pergunte no chat.",
     "pickCountry": "Escolher país",
+    "whatsHappening": "O que está acontecendo?",
     "describeLabel": "Descreva o que está acontecendo",
-    "describePlaceholder": "Ex.: meu filho está engasgando",
+    "describePlaceholder": "Ex.: meu filho engasgou",
     "describeHint": "O NIDO responde com os guias do celular, sem internet.",
     "ask": "Perguntar",
-    "quickGuides": "Guias rápidos",
     "disclaimer": "Se alguém está em perigo, ligue primeiro. O NIDO não substitui os serviços de emergência.",
     "close": "Fechar",
     "guides": {
@@ -2549,13 +2563,26 @@
   },
   "library": {
     "title": "Biblioteca",
-    "tabDocuments": "Meus documentos",
-    "tabLearn": "Aprender",
-    "tabPacks": "Pacotes",
+    "tabGuides": "Guias",
+    "tabDocuments": "Documentos",
+    "tabPacks": "Downloads",
+    "searchPlaceholder": "Febre, queimadura, apagão…",
+    "guideCount_one": "{{count}} guia",
+    "guideCount_other": "{{count}} guias",
     "learnTitle": "Aprenda a usar o NIDO",
-    "learnBody": "Um guia curto com exemplos que você pode tocar para testar cada função.",
-    "openGuide": "Abrir o guia",
-    "promptIdeas": "Ideias para perguntar"
+    "learnBody": "Um guia curto, com exemplos para testar cada função.",
+    "promptIdeas": "Ideias para perguntar",
+    "collections": {
+      "nido-esencial": "Primeiros socorros e desastres",
+      "nido-ninos": "Crianças e bebês",
+      "nido-crisis": "Momentos difíceis",
+      "nido-sin-servicios": "Sem luz nem água",
+      "nido-hogar": "Casa segura",
+      "nido-desastres": "Desastres por região",
+      "nido-campo": "Campo e animais",
+      "nido-viaje": "Viagens e carro",
+      "nido-local": "Números e alertas por país"
+    }
   },
   "settingsGroups": {
     "security": "Segurança e privacidade",
@@ -2587,7 +2614,8 @@
       "check": "rede wifi bluetooth conexões internet",
       "help": "guia tutorial lições como usar",
       "about": "versão licenças créditos atualizar",
-      "danger": "apagar tudo excluir dados redefinir reiniciar"
+      "danger": "apagar tudo excluir dados redefinir reiniciar",
+      "mascot": "mascote boneco cachecol gorro vestir personalizar óculos fones"
     },
     "placeholder": "Buscar nos ajustes",
     "label": "Buscar nos ajustes",
@@ -2606,7 +2634,8 @@
     "openBackupKey": "Ver minha chave ou trocá-la",
     "aboutSection": "Sobre o NIDO",
     "aboutDesc": "Versão, privacidade, limites, código aberto e licenças.",
-    "openAbout": "Abrir Sobre"
+    "openAbout": "Abrir Sobre",
+    "eraseSection": "Apagar tudo"
   },
   "answering": {
     "title": "NIDO está respondendo…",
@@ -3108,7 +3137,7 @@
         "foot": "Não há rota a pé pelas ruas até este lugar: a seta guia você em linha reta.",
         "car": "Não há rota de carro até este lugar. Tente a pé."
       },
-      "summary": "{{minutes}} min · {{distance}}",
+      "summary": "{{time}} · {{distance}}",
       "then": "Depois: {{text}}",
       "voice": "Instruções em voz alta",
       "in": "Em {{distance}}",
@@ -3205,5 +3234,164 @@
     "noSpace": "Falta espaço: é preciso ter {{size}} livres. Apague algo do celular e tente de novo.",
     "retry": "Tentar de novo",
     "later": "Deixar para depois"
+  },
+  "mascot": {
+    "title": "Seu mascote",
+    "subtitle": "Toque para ele pular. As mudanças se salvam sozinhas.",
+    "open": "Vestir seu mascote",
+    "openDesc": "Dê a ele roupa, chapéu, óculos ou algo na mão. Você vai vê-lo assim em todo o app.",
+    "partsLabel": "O que mudar",
+    "surprise": "Me surpreenda",
+    "reset": "Como veio",
+    "notSaved": "Não foi possível salvar a mudança.",
+    "parts": {
+      "sets": "Conjuntos",
+      "outfit": "Roupa",
+      "hat": "Chapéu",
+      "object": "Na mão",
+      "face": "Rosto",
+      "sprout": "Broto",
+      "extra": "Detalhe",
+      "light": "Luz",
+      "eyes": "Olhos",
+      "wool": "Lã"
+    },
+    "options": {
+      "outfit": {
+        "knit": "Suéter",
+        "hoodie": "Moletom",
+        "overalls": "Jardineira",
+        "raincoat": "Capa de chuva",
+        "ranger": "Colete",
+        "puffer": "Jaqueta",
+        "rescue": "Resgate",
+        "pajamas": "Pijama",
+        "apron": "Avental",
+        "scarf": "Cachecol"
+      },
+      "hat": {
+        "felt": "Feltro",
+        "beanie": "Gorro",
+        "mushroom": "Cogumelo",
+        "acorn": "Bolota",
+        "cap": "Boné",
+        "straw": "Palha",
+        "ranger": "Campo",
+        "rain": "Chuva",
+        "helmet": "Capacete",
+        "chef": "Cozinha",
+        "nightcap": "De dormir",
+        "santa": "Natal",
+        "headphones": "Fones",
+        "none": "Nada"
+      },
+      "object": {
+        "none": "Nada",
+        "lantern": "Lampião",
+        "mug": "Caneca",
+        "map": "Mapa",
+        "book": "Livro",
+        "notebook": "Bloco",
+        "magnifier": "Lupa",
+        "compass": "Bússola",
+        "firstaid": "Primeiros socorros",
+        "plant": "Vasinho",
+        "spoon": "Colher",
+        "gift": "Presente"
+      },
+      "face": {
+        "smile": "Sorriso",
+        "cheerful": "Alegre",
+        "joyful": "Feliz",
+        "wink": "Piscadinha",
+        "curious": "Curioso",
+        "playful": "Maroto",
+        "brave": "Valente",
+        "surprised": "Surpreso",
+        "starry": "Deslumbrado",
+        "loving": "Apaixonado",
+        "sleepy": "Dormindo"
+      },
+      "sprout": {
+        "leaves": "Folhas",
+        "autumn": "Outono",
+        "daisy": "Margarida",
+        "blossom": "Cerejeira",
+        "clover": "Trevo",
+        "star": "Estrela"
+      },
+      "extra": {
+        "none": "Nada",
+        "glasses": "Óculos",
+        "neckwarmer": "Gola"
+      },
+      "light": {
+        "amber": "Âmbar",
+        "mint": "Menta",
+        "sky": "Céu",
+        "rose": "Rosa",
+        "violet": "Violeta"
+      },
+      "eyes": {
+        "amber": "Âmbar",
+        "green": "Verde",
+        "blue": "Azul",
+        "hazel": "Avelã",
+        "violet": "Violeta"
+      },
+      "wool": {
+        "cream": "Creme",
+        "cinnamon": "Canela",
+        "rose": "Rosa",
+        "gray": "Cinza",
+        "cocoa": "Cacau"
+      }
+    },
+    "dressMe": "Me vista",
+    "color": "Cor",
+    "sets": {
+      "home": "De casa",
+      "explorer": "Explorador",
+      "winter": "Inverno",
+      "garden": "Horta",
+      "rescue": "Resgate",
+      "reader": "Leitor",
+      "music": "Música",
+      "detective": "Detetive",
+      "notes": "Anotações",
+      "kitchen": "Cozinha",
+      "rain": "Chuva",
+      "night": "Hora de dormir",
+      "holidays": "Festas"
+    },
+    "colors": {
+      "sage": "sálvia",
+      "mustard": "mostarda",
+      "cherry": "cereja",
+      "sky": "céu",
+      "coral": "coral",
+      "blue": "azul",
+      "green": "verde",
+      "lilac": "lilás",
+      "denim": "jeans",
+      "clay": "barro",
+      "slate": "ardósia",
+      "yellow": "amarelo",
+      "red": "vermelho",
+      "khaki": "cáqui",
+      "olive": "oliva",
+      "forest": "floresta",
+      "plum": "ameixa",
+      "sand": "areia",
+      "orange": "laranja",
+      "night": "noite",
+      "mint": "menta",
+      "linen": "linho",
+      "honey": "mel",
+      "cream": "creme",
+      "moss": "musgo",
+      "cocoa": "cacau",
+      "rust": "ferrugem"
+    }
   }
 }
