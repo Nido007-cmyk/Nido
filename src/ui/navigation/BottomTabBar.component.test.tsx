@@ -44,6 +44,20 @@ describe("BottomTabBar con el kit", () => {
     }
   });
 
+  it("la pastilla y la marca existen aunque no se vean: si no, al elegir la pestaña salían cuadradas", async () => {
+    await render(<BottomTabBar active="chat" onSelect={onSelect} />);
+    const round: any[] = [];
+    const walk = (n: any) => {
+      if (typeof n === "string") return;
+      const st: any = StyleSheet.flatten(n.props.style) ?? {};
+      if (st.borderRadius || st.borderBottomLeftRadius) round.push(n);
+      n.children.forEach(walk);
+    };
+    screen.getByTestId("tab-library").children.forEach(walk);
+    expect(round).toHaveLength(2);
+    for (const v of round) expect(v.props.collapsable).toBe(false);
+  });
+
   it("tocar otra pestaña la abre; tocar la elegida no hace nada", async () => {
     await render(<BottomTabBar active="chat" onSelect={onSelect} />);
     fireEvent.press(await screen.findByTestId("tab-emergency"));

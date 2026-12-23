@@ -110,6 +110,7 @@
     "newChatSession": "Nuevo chat",
     "openDrawer": "Historial de chats y atajos",
     "statusLine": "Sin conexión · privado",
+    "statusShort": "Sin conexión",
     "sos": "SOS",
     "sosA11y": "Abrir Emergencia: números y guías rápidas"
   },

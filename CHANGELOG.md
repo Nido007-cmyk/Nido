@@ -47,6 +47,12 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   the dark theme could hardly be read on its own background; now it can.
 - **The ideas to ask are all in sight.** They came one by one, with five
   buttons. Now it is a list: tap one and it is ready to send.
+- **NIDO follows your phone's light or dark theme when you come back.** If
+  you left with the Back button and the phone went dark in the meantime,
+  NIDO opened in the light theme and stayed there.
+- **Small phones and large text.** No word is cut in half to fit its
+  button, the text box keeps its one line, and the five tabs of the NIDO
+  screen fit side by side.
 
 ### Emergency
 
@@ -57,7 +63,9 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   without scrolling.
 - **A guide opens at its first step.** From the Emergency tab, tapping
   "Choking" left you at the end of the guide, with the first steps above,
-  out of sight. Now you read it from the top. The chat already did.
+  out of sight. Now you read it from the top, also when it is the second or
+  third one you open. And if you open that chat another day, the guide
+  keeps its headings; it came back as one long block.
 - "Go to the Library", when your country's numbers are missing, now goes to
   the downloads. It opened the guide reader, where nothing is downloaded.
 
