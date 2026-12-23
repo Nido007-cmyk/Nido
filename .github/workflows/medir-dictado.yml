@@ -1,0 +1,119 @@
+# Medir el dictado dentro de la app, con el modelo de serie y con el opcional (#786).
+#
+# Autorizado por el dueño el 22 de diciembre de 2026, solo para la tablet emulada.
+# El catálogo de #786 está sin firmar y la app se niega a arrancar con él. Aquí se
+# firma con una clave que nace y se destruye en esta máquina: no es la de verdad, no
+# se guarda, y el APK no se sube a ningún sitio. Nada de esto se fusiona ni publica.
+name: Medir dictado
+
+on:
+  push:
+    branches: [pruebas/emulador]
+    paths: ['.github/workflows/medir-dictado.yml']
+
+concurrency:
+  group: medir-dictado-${{ github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGEN: system-images;android-35;google_apis;x86_64
+      PAQUETE: team.nido.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: pruebas/dictado-grande
+          persist-credentials: false
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          docker system prune -af > /dev/null || true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: platform-tools ndk;27.0.12077973
+      - run: npm ci
+      - name: Catálogo que solo vale en esta máquina
+        run: |
+          set -euo pipefail
+          umask 077; K=$(mktemp)
+          PUB=$(node -e 'const c=require("node:crypto"),f=require("node:fs");const k=c.generateKeyPairSync("ed25519");f.writeFileSync(process.argv[1],k.privateKey.export({type:"pkcs8",format:"pem"}));process.stdout.write(k.publicKey.export({type:"spki",format:"der"}).subarray(-32).toString("base64"))' "$K")
+          python3 - "$PUB" <<'PY'
+          import re, sys
+          p = "src/models/manifestTrust.ts"; s = open(p).read()
+          s, n = re.subn(r'(NIDO_MANIFEST_PUBLIC_KEY_BASE64 =\s*)"[^"]+"', lambda m: m[1] + '"' + sys.argv[1] + '"', s); assert n == 1
+          open(p, "w").write(s)
+          # La tablet emulada va unas veinte veces más despacio: se espera más. La decodificación no cambia.
+          p = "src/voice/whisperDictation.ts"; s = open(p).read()
+          s, n = re.subn(r"WHISPER_MAX_TRANSCRIBE_MS = 90_000", "WHISPER_MAX_TRANSCRIBE_MS = 900_000", s); assert n == 1
+          open(p, "w").write(s)
+          PY
+          NIDO_MANIFEST_SIGN_KEY="$K" node scripts/sign-manifest.mjs
+          shred -u "$K"
+          git diff --stat
+      - run: npm run notices
+      - run: npx expo prebuild -p android --clean --non-interactive
+      - working-directory: android
+        run: |
+          set -o pipefail
+          G() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PrnllamaBuildFromSource=false --console=plain | tail -60; }
+          # El repositorio de Gradle falla a veces: otra oportunidad.
+          G || { sleep 60; G; }
+      - name: Dejar solo el APK
+        run: |
+          mv android/app/build/outputs/apk/release/app-release.apk /tmp/app-release.apk
+          rm -rf android ~/.gradle; git clone -q --depth 1 -b pruebas/emulador "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/puente"
+      - name: Aceleración, sitio en el disco y herramientas
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q imagemagick sqlite3 ffmpeg python3-pil pulseaudio > /dev/null
+          df -h / | tail -1; ls -l /dev/kvm; nproc; free -g | head -2
+      - name: Tablet
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          (yes || true) | "$SDK/sdkmanager" "emulator" "platform-tools" "$IMAGEN" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n tablet -k "$IMAGEN" --force
+          cat >> "$HOME/.android/avd/tablet.avd/config.ini" <<'INI'
+          hw.lcd.width=1200
+          hw.lcd.height=1920
+          hw.lcd.density=240
+          hw.ramSize=7168
+          hw.cpu.ncore=4
+          disk.dataPartition.size=12G
+          hw.keyboard=yes
+          hw.gps=yes
+          hw.sensors.magnetic_field=yes
+          INI
+          # Con sonido el micrófono de la tablet da señal; sin él, silencio digital, y la app lo toma por mudo.
+          pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=altavoz > /dev/null; pactl load-module module-null-sink sink_name=voz > /dev/null
+          pactl load-module module-remap-source master=voz.monitor source_name=micro > /dev/null; pactl set-default-sink altavoz; pactl set-default-source micro
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -audio pa -allow-host-audio -no-boot-anim -gpu swiftshader_indirect \
+            -no-snapshot -camera-back none -camera-front none > emulador.log 2>&1 &
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulador.log; exit 1; }
+      - name: Instalar la app
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb install -r /tmp/app-release.apk
+      - name: Órdenes
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          cd "$RUNNER_TEMP/puente" && python3 pruebas/emulador/puente.py
