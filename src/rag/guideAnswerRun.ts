@@ -45,7 +45,7 @@ export async function answerFromGuideKey(guideKey: string, lang: GroundingLang):
     const packs = await knowledgePacks().catch(() => []);
     for (const pack of packs) {
       if (!isLiteralGuidePack(pack.id)) continue;
-      const hit = await resolvePackGuideByKey(pack.id, guideKey).catch(() => null);
+      const hit = await resolvePackGuideByKey(pack.id, guideKey, lang).catch(() => null);
       if (!hit) continue;
       const doc = await readPackSource(hit.chunkId);
       if (!doc) continue;

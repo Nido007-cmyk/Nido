@@ -1977,7 +1977,7 @@
           {
             "id": "emergency",
             "title": "Emergências",
-            "what": "A aba $t(tabs.emergency) traz os números verificados do seu país e guias rápidos de primeiros socorros: a um toque, sem internet e sem abrir o chat.",
+            "what": "A aba $t(tabs.emergency) traz os números verificados do seu país e guias rápidos de primeiros socorros: a um toque e sem internet.",
             "steps": [
               "Escolha seu país em $t(emergency.pickCountry): os números saem do guia Local guardado no seu telefone, com a fonte e a data de verificação à mostra.",
               "Toque no número grande ou em um serviço do mosaico: o discador do telefone abre com o número digitado. Quem liga é você, ao tocar em ligar.",

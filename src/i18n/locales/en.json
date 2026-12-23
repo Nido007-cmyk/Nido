@@ -1977,7 +1977,7 @@
           {
             "id": "emergency",
             "title": "Emergencies",
-            "what": "The $t(tabs.emergency) tab holds your country's checked numbers and quick first-aid guides: one tap away, no internet and no need to open the chat.",
+            "what": "The $t(tabs.emergency) tab holds your country's checked numbers and quick first-aid guides: one tap away, no internet needed.",
             "steps": [
               "Pick your country with $t(emergency.pickCountry): the numbers come from the Local guide stored on your phone, with its source and check date on show.",
               "Tap the big number or a service in the grid: your phone's dialer opens with the number typed in. You make the call by pressing call.",

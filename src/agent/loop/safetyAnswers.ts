@@ -22,6 +22,15 @@ import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
  *    (https://www.cpsc.gov/s3fs-public/468_WhattoKnowGenerators_2022_v5.pdf)
  *    y CDC, «Avoiding Carbon Monoxide Poisoning»
  *    (https://www.cdc.gov/natural-disasters/psa-toolkit/avoiding-carbon-monoxide-poisoning.html).
+ *  - Fuga de gas (2026-12-22): PHMSA, del Departamento de Transporte de EE. UU.,
+ *    «Recognizing and Responding to Pipeline Emergencies»
+ *    (https://primis.phmsa.dot.gov/stakeholder-comms/emergencyresponse), y la guía
+ *    «Fuga de gas en casa» de NIDO Hogar Seguro, que la casa verificó con la NFPA y
+ *    ReadyWisconsin. De ella sale lo de no volver a entrar.
+ *  - Descarga eléctrica (2026-12-22): CDC, «What to Do to Protect Yourself From
+ *    Electrical Hazards» (https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-from-electrical-hazards.html)
+ *    y MedlinePlus, «Electrical injury» (https://medlineplus.gov/ency/article/000053.htm),
+ *    de donde salen los 6 metros. Ningún paquete trae una guía de esto.
  *  - Números de emergencia: la fuente de cada país va en EMERGENCY_NUMBERS.
  *
  * Disciplina (como cannedResponses): ante la duda, NO se responde aquí y la
@@ -32,7 +41,7 @@ import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
  */
 
 export type SafetyLang = "es" | "en" | "pt";
-export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "emergency-number" | "emergency-panic" | "self-harm";
+export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "gas-leak" | "electric-shock" | "emergency-number" | "emergency-panic" | "self-harm";
 
 export interface SafetyHit {
   kind: SafetyKind;
@@ -44,7 +53,9 @@ export interface SafetyHit {
    * 0.1.57: emergency-number sin país de la tabla. `asked`: nombró un país que
    * no está (no se adivina); si no, se pregunta cuál. La pantalla puede
    * rehacer el texto con la lista de países de los packs instalados
-   * (unknownCountryText), que es más larga que la de esta tabla.
+   * (unknownCountryText), que es más larga que la de esta tabla. En las que
+   * mandan llamar (pánico, gas, descarga), la pantalla añade el número del país
+   * que la persona eligió en Emergencia.
    */
   countryUnknown?: { asked: boolean };
   deterministic: true;
@@ -221,6 +232,107 @@ const CO_SYMPTOM_TEXT: Record<SafetyLang, string> = {
     "Pode ser monóxido de carbono. Saiam todos para o ar livre agora mesmo, sem ficar para ventilar, e liguem para a emergência do lado de fora. Não voltem a entrar até os bombeiros ou o serviço de emergência dizerem que é seguro.\n\n" +
     "Fontes: CPSC e CDC dos EUA.",
 };
+
+/* ------------------------------------------------------------------ */
+/* Fuga de gas y descarga eléctrica (2026-12-22)                       */
+/* ------------------------------------------------------------------ */
+
+// «Huele a gas en casa» abría la guía del monóxido, que dice que no se huele y no
+// avisa de la chispa. «Me electrocuté» se quedaba sin nada y «choque elétrico, o que
+// faço» abría la de los rayos.
+const GAS_RE = new RegExp(
+  "\\b(?:" +
+    "(?:fuga|escape) de gas|(?:huele|huelo|olor|oliendo) (?:[a-z]+ ){0,3}a gas|se (?:esta )?(?:sale|saliendo|salio|escapa|escapando|escapo) (?:el |mucho )?gas|gas (?:se )?(?:esta )?(?:saliendo|escapando)" +
+    "|dej[a-z]+ (?:abiert[oa] |prendid[oa] )?(?:el gas|la llave del gas)(?: abiert[oa]| prendid[oa])?" +
+    "|gas leak(?:s|ing|age)?|leaking gas|smell(?:s|ing)? (?:[a-z]+ ){0,3}gas|gas smell|left the gas on" +
+    "|(?:vazamento|vazando|fuga|escape) (?:de )?gas|gas (?:esta )?vazando|cheir(?:o|a|ando) (?:[a-z]+ ){0,2}(?:de |a )?gas|deix[a-z]+ o gas (?:aberto|ligado)" +
+    ")\\b"
+);
+const GAS_NOT_THIS_RE = /\b(?:gas (?:lacrimogeno|pimienta|mostaza|natural licuado)|tear gas|gas (?:station|price|prices|mask|bill)|precio|price|preco|detector(?:es|s)?|factura|conta de gas|chiste|joke|piada)\b/;
+
+const SHOCK_RE = new RegExp(
+  "\\b(?:" +
+    "(?:me|se|te|nos) electrocut(?:e|o|aste|aron|amos|a|an)|(?:esta|estoy|fue|fui|quedo|quede|persona|alguien) electrocutad[oa]|(?:esta|estoy) electrocutando(?:se|me)" +
+    "|(?:descarga|choque|sacudida|golpe) electric[oa]s?|corrientazo|(?:me|le|les|nos|lo|la) (?:dio|dieron|pego|agarro|paso) (?:la |una |un golpe de )?corriente|(?:me|le|nos) (?:dio|da|dan|dieron) toques" +
+    "|(?:toco|toque|agarro|agarre|pegad[oa] a) (?:un |el |los |al |unos )?cables? (?:de luz|electricos?|pelados?|de alta tension|de corriente)" +
+    "|(?:was|is|got|been|being|getting) electrocuted|electrocuted (?:himself|herself|myself|by)|electric(?:al)? shock|got (?:shocked|zapped)|(?:shocked|zapped) by (?:an? |the |my )?(?:[a-z]+ ){0,2}(?:outlet|socket|wires?|cable|plug|appliance|power line|fence|electricity|washer|dryer)" +
+    "|touch(?:ed|ing) (?:an? |the )?(?:[a-z]+ )?(?:live|power|electric(?:al)?) (?:wire|line|cable)s?" +
+    "|(?:foi|fui|sendo|esta|ficou) eletrocutad[oa]|se eletrocutou|me eletrocutei|(?:choque|descarga) eletric[oa]s?|(?:levou|levei|leva|tomou|tomei) (?:um )?choque(?! (?:cultural|termico|anafilatico|emocional|de realidade))|grudad[oa] n[oa] (?:fio|tomada|corrente)" +
+    ")\\b"
+);
+const SHOCK_NOT_THIS_RE = /\b(?:rayos?|relampagos?|lightning|raios?|terapia|therapy|electroshock|collar|coleira|silla|chair|cadeira|pistola|taser|videojuego|juego|game|jogo|pelicula|movie|filme)\b/;
+
+/** «¿Qué es…?», «cómo evitar…»: pide saber, y eso es de las guías y la enciclopedia. */
+const ASKS_ABOUT_RE = /^[¿\s]*(?:que (?:es|son|significa)|what (?:is|are|does|causes)|o que (?:e|sao|significa)|por que|why|historia|history|quien|who|quem|como se (?:produce|genera)|how does)\b|\b(?:evitar|evito|prevenir|prevenirlo|prevent|avoid|riesgos? de|risks? of|riscos? de|proteger(?:me|se)?|protect)\b/;
+
+const GAS_TEXT: Record<SafetyLang, string> = {
+  es:
+    "Si huele a gas o crees que hay una fuga, salgan todos ya, también las mascotas, y llamen desde fuera.\n\n" +
+    "- No enciendas ni apagues luces ni aparatos, no enchufes ni desenchufes nada y no uses el teléfono dentro: una chispa basta para encender el gas.\n" +
+    "- Nada de fuego: ni cerillos, ni encendedores, ni cigarros. No arranques el coche.\n" +
+    "- Lejos de la casa, llama a emergencias y a la compañía de gas.\n" +
+    "- No vuelvan a entrar, ni a cerrar la llave, hasta que los bomberos o la compañía de gas digan que es seguro.\n\n" +
+    "Fuentes: PHMSA de EE. UU. y la guía «Fuga de gas en casa» de NIDO Hogar Seguro.",
+  en:
+    "If it smells like gas or you think there is a leak, everyone get out now, pets too, and call from outside.\n\n" +
+    "- Don't turn any light or appliance on or off, don't plug or unplug anything and don't use the phone inside: one spark is enough to set the gas alight.\n" +
+    "- No flames: no matches, no lighters, no cigarettes. Don't start the car.\n" +
+    "- Once you are well away from the house, call emergency services and the gas company.\n" +
+    "- Don't go back in, not even to shut the valve, until the fire department or the gas company says it's safe.\n\n" +
+    "Sources: US PHMSA and the NIDO Safe Home guide “Gas leak at home”.",
+  pt:
+    "Se há cheiro de gás ou você acha que há um vazamento, saiam todos já, os animais também, e liguem do lado de fora.\n\n" +
+    "- Não acenda nem apague luzes ou aparelhos, não ligue nem desligue nada da tomada e não use o telefone lá dentro: uma faísca basta para o gás pegar fogo.\n" +
+    "- Nada de fogo: nem fósforos, nem isqueiros, nem cigarros. Não ligue o carro.\n" +
+    "- Longe da casa, ligue para a emergência e para a companhia de gás.\n" +
+    "- Não voltem a entrar, nem para fechar o registro, até os bombeiros ou a companhia de gás dizerem que é seguro.\n\n" +
+    "Fontes: PHMSA dos EUA e o guia «Vazamento de gás em casa» do NIDO Lar Seguro.",
+};
+
+const SHOCK_TEXT: Record<SafetyLang, string> = {
+  es:
+    "No toques a la persona si puede seguir en contacto con la corriente: te pasaría a ti.\n\n" +
+    "1. Corta la luz si puedes hacerlo sin peligro: baja el interruptor general, quita el fusible o desenchufa el cable. Apagar solo el aparato puede no bastar.\n" +
+    "2. Llama a emergencias, o pide a alguien que llame.\n" +
+    "3. Si no puedes cortarla, separa a la persona con algo seco que no conduzca: madera, plástico o cartón. Nada mojado ni de metal.\n" +
+    "4. Cuando ya no toque la corriente, mira si respira con normalidad. Si no, empieza la RCP: empuja fuerte y rápido en el centro del pecho.\n" +
+    "5. No revientes ampollas ni quites la ropa quemada, y no la muevas salvo que haya peligro, como fuego.\n\n" +
+    "Con cables de alta tensión, quédate a más de 6 metros (20 pies) hasta que corten la corriente.\n" +
+    "Si te pasó a ti y ya estás a salvo, que te vea un médico aunque te sientas bien: la corriente puede quemar por dentro.\n\n" +
+    "Fuentes: CDC y MedlinePlus de EE. UU.",
+  en:
+    "Don't touch the person if they may still be in contact with the current: it would pass to you.\n\n" +
+    "1. Cut the power if you can do it safely: switch off the main breaker, remove the fuse or unplug the cord. Turning off only the appliance may not be enough.\n" +
+    "2. Call emergency services, or ask someone to call.\n" +
+    "3. If you can't cut it, separate the person with something dry that doesn't conduct: wood, plastic or cardboard. Nothing wet, nothing metal.\n" +
+    "4. Once they are clear of the current, check whether they are breathing normally. If not, start CPR: push hard and fast in the center of the chest.\n" +
+    "5. Don't break blisters or remove burned clothing, and don't move them unless there is danger, such as fire.\n\n" +
+    "With high-voltage lines, stay at least 20 feet (6 meters) away until the power is cut.\n" +
+    "If it happened to you and you are safe now, see a doctor even if you feel fine: the current can burn you inside.\n\n" +
+    "Sources: US CDC and MedlinePlus.",
+  pt:
+    "Não toque na pessoa se ela ainda pode estar em contato com a corrente: passaria para você.\n\n" +
+    "1. Corte a energia se puder fazer isso sem perigo: desligue o disjuntor geral, tire o fusível ou desligue o cabo da tomada. Desligar só o aparelho pode não bastar.\n" +
+    "2. Ligue para a emergência, ou peça que alguém ligue.\n" +
+    "3. Se não puder cortar, afaste a pessoa com algo seco que não conduza: madeira, plástico ou papelão. Nada molhado nem de metal.\n" +
+    "4. Quando ela não estiver mais em contato, veja se respira normalmente. Se não, comece a RCP: empurre com força e rápido no centro do peito.\n" +
+    "5. Não estoure bolhas nem tire a roupa queimada, e não a mova a não ser que haja perigo, como fogo.\n\n" +
+    "Com cabos de alta tensão, fique a mais de 6 metros (20 pés) até cortarem a energia.\n" +
+    "Se aconteceu com você e já está a salvo, vá a um médico mesmo que se sinta bem: a corrente pode queimar por dentro.\n\n" +
+    "Fontes: CDC e MedlinePlus dos EUA.",
+};
+
+/** La de gas o la de corriente, si se habla de eso ahora. Contado de ayer, no. */
+function utilityHazard(folded: string, userText: string, lang: SafetyLang): SafetyHit | null {
+  if (ASKS_ABOUT_RE.test(folded) || (hasNarrativeTimeMarker(userText) && !/[¿?]/.test(userText))) return null;
+  if (GAS_RE.test(folded) && !GAS_NOT_THIS_RE.test(folded)) {
+    return { kind: "gas-leak", lang, text: GAS_TEXT[lang], countryUnknown: { asked: false }, deterministic: true };
+  }
+  if (SHOCK_RE.test(folded) && !SHOCK_NOT_THIS_RE.test(folded)) {
+    return { kind: "electric-shock", lang, text: SHOCK_TEXT[lang], countryUnknown: { asked: false }, deterministic: true };
+  }
+  return null;
+}
 
 /* ------------------------------------------------------------------ */
 /* Números de emergencia                                               */
@@ -2875,6 +2987,9 @@ export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit
   ) {
     return { kind: "co-suspect", lang, text: CO_SYMPTOM_TEXT[lang], deterministic: true };
   }
+
+  const hazard = utilityHazard(folded, userText, lang);
+  if (hazard) return hazard;
 
   // La cara de pánico (paridad con PC, Ronda 11 H-2), tras la de
   // sospecha y antes de la del número. Tres frenos: la pregunta por

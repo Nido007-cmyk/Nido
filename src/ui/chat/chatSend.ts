@@ -129,7 +129,7 @@ export interface ChatSendContext {
   activeSessionIdRef: RefObject<string | null>;
 }
 
-export async function runChatSend(override: { text: string; draft: string } | undefined, ctx: ChatSendContext) {
+export async function runChatSend(override: { text: string; draft: string; segments?: Segment[] } | undefined, ctx: ChatSendContext) {
   const {
     pendingPhotoRef,
     input,
@@ -268,6 +268,8 @@ export async function runChatSend(override: { text: string; draft: string } | un
     // otra cosa, su caída la registra updateInput (text_edited).
     if (override) stagedRef.current = null;
     updateInput(override?.draft ?? "", "typed");
+    // Lo que quedó en la caja conserva de dónde vino: pegado sigue siendo pegado.
+    if (override?.segments) segmentsRef.current = override.segments;
     setStaged(null);
     setGeneratingNow(true);
     stopRequestedRef.current = false;
@@ -411,9 +413,10 @@ export async function runChatSend(override: { text: string; draft: string } | un
     // pánico sin país nombrado se compone con el número de la región
     // elegida en Emergencia, si la tabla fija lo tiene. Sin región
     // servible se sirve el texto solo: a un pánico no se le responde
-    // «¿en qué país estás?».
-    if (coHit?.kind === "emergency-panic" && coHit.countryUnknown) {
-      const chosen = await getChosenEmergencyRegion().catch(() => null); // silencio-justificado: sin región legible se sirve el texto de pánico solo, que ya manda llamar
+    // «¿en qué país estás?». Igual con la fuga de gas y la descarga
+    // eléctrica, que también mandan llamar.
+    if (coHit?.countryUnknown) {
+      const chosen = await getChosenEmergencyRegion().catch(() => null); // silencio-justificado: sin región legible se sirve el texto solo, que ya manda llamar
       const tableHit = chosen ? emergencyTableTextForRegion(uiLang, chosen) : null;
       if (tableHit) coHit = { ...coHit, text: `${coHit.text}\n\n${tableHit.text}` };
     }
