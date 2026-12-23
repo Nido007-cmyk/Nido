@@ -1,5 +1,5 @@
-# enapp-pt-183421
-[ "$GITHUB_SHA" = "e1e54361268f24f8fba190c4a8e02d295129f772" ] || { echo 'orden de otra tablet'; exit 0; }
+# b774a-183509
+[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,72 +165,17 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Deja en marcha la medición dentro de la app (lengua en LG) y vuelve.
-LG='pt'
-open('/tmp/enapp.py','w').write(r'''
-import sys,os,json,re,time,subprocess,importlib.util
-sys.path.insert(0,'/tmp'); from lib import *
-LG=sys.argv[1]; N=int(sys.argv[2]) if len(sys.argv)>2 else 40; OUT=f'/tmp/enapp-{LG}.json'
-R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-CACHE='/data/data/team.nido.app/cache'
-sp=importlib.util.spec_from_file_location('b','/tmp/dicr/scripts/dictation-bench.py'); B=importlib.util.module_from_spec(sp); sp.loader.exec_module(B)
-W='/tmp/nido-dictation-bench'; P=B.people(LG,W)[:N]; K=B.to_nido(LG,W); K=[K[i+40*(i%3)] for i in range(N)]
-open('/tmp/dicta.sh','w').write("""#!/system/bin/sh
-# dicta.sh X Y : toca; con la grabación abierta, pone otro fichero con la voz en su misma ruta (la app sigue escribiendo en el viejo, ya sin nombre); toca otra vez
-C=/data/data/team.nido.app/cache
-rm -f $C/dictation-*.wav
-input tap $1 $2
-n=0; F=
-while [ $n -lt 100 ]; do F=$(ls $C/dictation-*.wav 2>/dev/null | head -1); [ -n "$F" ] && break; n=$((n+1)); sleep 0.05; done
-[ -n "$F" ] || { echo SIN; exit; }
-sleep 1; O=$(stat -c %u:%g $F); rm -f $F; cat /data/local/tmp/h.wav > $F; chown $O $F; chmod 600 $F; restorecon $F
-sleep 0.3; input tap $1 $2
-k=0; while [ -f $F ] && [ $k -lt 4700 ]; do sleep 0.2; k=$((k+1)); done
-[ -f $F ] && echo COLGADA $n $k || echo ya $n $((k*2))
-""")
-R('adb push /tmp/dicta.sh /data/local/tmp/dicta.sh; adb shell chmod 755 /data/local/tmp/dicta.sh')
-def boton_micro():
-    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz','Voice dictation')]
-    return centro(N[0]['b']) if N else None
-VACIO=('Pregunta','Ask','Pergunte')
-def limpia_caja():
-    for _ in range(4):
-        c=caja()
-        if not c or not c['t'] or c['t'].startswith(VACIO): return True
-        sh('input','tap',*map(str,centro(c['b']))); time.sleep(.5); sh('input','keycombination','113','29'); time.sleep(.2); sh('input','keyevent','67'); time.sleep(.3)
-        if teclado(): sh('input','keyevent','4'); time.sleep(.5)
-    return False
-rows=[r for r in (json.load(open(OUT)) if os.path.exists(OUT) else []) if r['seconds']>2]; print('validas',len(rows),flush=True)
-# El micrófono de la tableta emulada da silencio, y NIDO no transcribe un micrófono mudo: que oiga un tono.
-R('adb shell setprop ro.boot.audio.tinyalsa.simulate_input 1')
-hechas={r['file'] for r in rows}; b=None; seguidas=0
-for _ in range(6):
-    if boton_micro(): break
-    time.sleep(3)
-for q in('Cerrar','Close','Fechar'):
-    if busca(q): toca(q,calla=True); time.sleep(1); break
-b=boton_micro(); print('micro',b,flush=True)
-for juego,L in (('personas',P),('frases a NIDO',K)):
-    for f,t in L:
-        k=os.path.basename(f)
-        if k in hechas: continue
-        R(f'ffmpeg -y -v error -i {f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h.wav; adb push /tmp/h.wav /data/local/tmp/h.wav')
-        limpia_caja(); b=boton_micro() or b
-        o=R(f"adb shell 'sh /data/local/tmp/dicta.sh {b[0]} {b[1]}'",1000).split(); time.sleep(1.2); c=caja(); x=(c or {}).get('t') or ''; x='' if x.startswith(VACIO) else x
-        if o[:1]!=['ya']:
-            seguidas+=1; print('!',k,o,flush=True)
-            if seguidas>3: print('paro',[z['t'][:50] for z in dump() if z['t']][:14]); break
-            continue
-        seguidas=0; h,s=B.words(x,LG),B.words(t,LG); r=dict(set=juego,file=k,said=t,app=x,errors=B.distance(s,h),words=len(s),seconds=int(o[2])/10); rows.append(r); json.dump(rows,open(OUT,'w'),ensure_ascii=False)
-        print(len(rows),juego,k,f"{r['errors']}/{r['words']}",f"{r['seconds']} s",x[:90],flush=True)
-for juego in('personas','frases a NIDO'):
-    v=[r for r in rows if r['set']==juego]; w=sum(r['words'] for r in v)
-    if w: print('TOTAL',LG,juego,len(v),f"{100*sum(r['errors'] for r in v)/w:.1f} % de {w}",flush=True)
-''')
-for q in('[e]napp.py','[r]uido.wav','[p]aplay'): subprocess.run(['pkill','-f',q])
-time.sleep(1); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(8); subprocess.Popen(f'nohup python3 -u /tmp/enapp.py {LG} > /tmp/enapp-{LG}.log 2>&1 &',shell=True,start_new_session=True)
-time.sleep(70); print(open(f'/tmp/enapp-{LG}.log').read()[-1500:])
+# Batería final de la #774 en español, parte 1: fechas, cuentas, cultura, teléfono
+vuelve(); toca('Descartar',calla=True); nuevo()
+Q=['que dia es hoy','que hora es','cuanto falta para navidad','que dia cae el 5 de mayo de 2027','cuando es semana santa','cuando empieza la primavera','que hora es en tokio','a que hora sale el sol manana','que fase tiene la luna hoy',
+'propina del 15 de 84','propina del 18 por ciento de 120 entre 4 personas','cuanto es el 20% de 350','descuento del 30 por ciento en 45','cuanto es quince por cuarenta y siete','raiz cuadrada de 144','100 f en c','cuanto son 5 millas en km','cuantas calorias tiene un platano',
+'capital de mongolia','cual es el simbolo del oro','quien escribio el quijote','como se dice gracias en frances','cuantos planetas hay',
+'cuanta bateria tengo','cuanto espacio me queda','que telefono tengo','que tiempo hace hoy','a cuanto esta el dolar hoy','quien gano el partido de anoche']
+for i,q in enumerate(Q):
+    if i and i%8==0: foto(); nuevo()
+    di(q,tope=60,ancho=230,n=3)
+foto()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('enapp-pt-183421')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b774a-183509')" 2>&1 | tail -3
