@@ -341,7 +341,7 @@ async function renderApp(lang: "en" | "es" | "pt" = "en") {
 }
 
 async function renderAppToWizard(lang: "en" | "es" | "pt" = "en") {
-  require("./src/services/bundledPacks").__forgetPlacedForTests();
+  require("./src/services/packsInUse").__forgetPlacedForTests();
   await renderApp(lang);
   // El arranque termina en el gate (desbloqueo mockeado: pasa) y sin
   // modelo el destino es el wizard de instalación requerida.
