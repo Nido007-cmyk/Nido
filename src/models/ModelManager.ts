@@ -184,7 +184,8 @@ export async function measureUsedBytes(excludePaths: Set<string>): Promise<numbe
     const dirPath = `${FileSystem.documentDirectory}${dir}`;
     const names = await FileSystem.readDirectoryAsync(dirPath).catch(() => [] as string[]);
     for (const name of names) {
-      const path = `${dirPath}${name}`;
+      // D-17: el nombre codificado, como assetPath (un pack «pack #1.sqlite»).
+      const path = `${dirPath}${encodeURIComponent(name)}`;
       if (excludePaths.has(path)) continue;
       const info = await FileSystem.getInfoAsync(path).catch(() => null);
       if (info?.exists && !info.isDirectory) total += info.size ?? 0;

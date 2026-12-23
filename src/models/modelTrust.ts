@@ -94,8 +94,30 @@ function dlog(assetId: string, message: string): void {
   console.debug(`[ModelManager:${assetId}] ${message}`);
 }
 
+/**
+ * D-17 (auditoría 2026-12-23): la URI de un fichero bajo documentDirectory,
+ * con cada tramo de la ruta codificado como en packImporter.packFileUri. El
+ * nativo hace Uri.parse(uri).path: con el nombre crudo, un pack importado
+ * como «pack #1.sqlite» se buscaba en «corpus/pack » (corta en '#') y nunca
+ * se abría. Los nombres del catálogo (letras, cifras, '.', '-', '_') se
+ * codifican a sí mismos, así que sus rutas no cambian.
+ */
+export function documentFileUri(relativePath: string): string {
+  return `${FileSystem.documentDirectory}${relativePath.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+/** La ruta de disco de una URI file:// (lo que esperan SQLite y los módulos que leen rutas). */
+export function fileUriToPath(uri: string): string {
+  const path = uri.replace(/^file:\/\//, "");
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path; // silencio-justificado: una URI con un '%' suelto no venía codificada; se usa tal cual
+  }
+}
+
 export function assetPath(asset: Pick<CatalogModel, "filename">): string {
-  return `${FileSystem.documentDirectory}${asset.filename}`;
+  return documentFileUri(asset.filename);
 }
 
 /**
