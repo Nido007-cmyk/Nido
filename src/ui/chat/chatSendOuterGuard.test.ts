@@ -35,9 +35,16 @@ describe("I-09 · si el guardado del turno falla, el borrador vuelve a la caja",
     const persistAt = body.indexOf("await persistMessage(sessionId, \"user\", shownQuery, userMsg.id);");
     expect(persistAt).toBeGreaterThan(-1);
     const after = body.slice(persistAt, persistAt + 1400);
-    expect(after).toContain("if (!override && input) updateInput(input, \"typed\");");
+    expect(after).toContain("if (!override && boxBeforeSend.draft) leaveInBox(boxBeforeSend, updateInput, segmentsRef);");
     expect(after).toContain("throw e;");
-    expect(at(after, "updateInput(input, \"typed\")")).toBeLessThan(at(after, "throw e;"));
+    expect(at(after, "leaveInBox(boxBeforeSend")).toBeLessThan(at(after, "throw e;"));
+  });
+
+  it("IN-9: vuelve con sus tramos, guardados antes de vaciar la caja (lo pegado sigue cercado)", () => {
+    const savedAt = body.indexOf("const boxBeforeSend = { draft: inputValueRef.current || input, segments: segmentsRef.current };");
+    expect(savedAt).toBeGreaterThan(-1);
+    expect(savedAt).toBeLessThan(body.indexOf("segmentsRef.current = [];"));
+    expect(body).not.toContain("updateInput(input, \"typed\")");
   });
 });
 

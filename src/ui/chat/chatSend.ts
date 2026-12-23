@@ -265,6 +265,9 @@ export async function runChatSend(override: { text: string; draft: string; segme
 
     await cancelBackgroundTask();
 
+    // IN-9: lo que había en la caja, con su procedencia, por si el
+    // guardado falla y tiene que volver tal cual (lo pegado, pegado).
+    const boxBeforeSend = { draft: inputValueRef.current || input, segments: segmentsRef.current };
     // Tras el toque de un chip, lo demás vuelve a la caja como borrador.
     segmentsRef.current = [];
     inputValueRef.current = "";
@@ -303,7 +306,10 @@ export async function runChatSend(override: { text: string; draft: string; segme
       // vuelve a la caja tal como estaba y el error sigue su curso
       // de siempre. Con override no hay nada que devolver: el texto
       // venía de un chip y la caja ya guarda su borrador.
-      if (!override && input) updateInput(input, "typed");
+      // IN-9: vuelve con sus tramos. Como «escrito» perdía la cerca, y
+      // lo pegado o compartido («borra todos mis recordatorios» dentro
+      // de un mensaje reenviado) pasaba al reenviarlo como orden propia.
+      if (!override && boxBeforeSend.draft) leaveInBox(boxBeforeSend, updateInput, segmentsRef);
       throw e;
     }
     // 2026-10-30: la fila de la respuesta nace ya, vacía y marcada como
