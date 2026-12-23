@@ -1,4 +1,4 @@
-# caida43b-235230
+# cae43-235354
 [ "$GITHUB_SHA" = "6d06fcb87f2bf250c34a9ab2029bd586d854f844" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,10 +166,60 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-o=subprocess.run(['adb','logcat','-b','crash','-d'],capture_output=True,text=True,errors='replace').stdout.split('\n')
-for l in o:
-    if re.search(r'Abort message|signal 6|#0\d pc|#1[0-6] pc|Cmdline|name:',l): print(re.sub(r'^.*?F (DEBUG|libc) *: *','',l)[:420])
+import json,re,glob
+def foco():
+    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
+def mete():
+    time.sleep(2.5); f=foco()
+    if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.8); sh('input','keyevent','66'); time.sleep(3.5); return True
+    return False
+def dentro(): return any(x['t'] in('Chat','Ajustes','Settings') for x in dump())
+def abre():
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); mete()
+    for k in range(3):
+        if dentro(): return True
+        toca('Reintentar',espera=.5,calla=True); mete()
+    return dentro()
+def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); r=abre(); toca('Ahora no',calla=True); return r
+def ajustes(q):
+    pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+def capturas(palabra,titulo):
+    ajustes(palabra); N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith(titulo) and x['b'][2]-x['b'][0]>300]
+    if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
+
+def caidas(): return subprocess.run('adb logcat -b crash -d | grep -c "Fatal signal"',shell=True,capture_output=True,text=True).stdout.strip()
+def estado(q): print('   '+q+': caídas nativas hasta ahora',caidas(),'| delante:',app()[:60])
+subprocess.run('adb shell am force-stop com.google.android.documentsui; adb logcat -b crash -c',shell=True); print('dentro:',reabre()); nuevo(); di('como curo una quemadura',tope=60,n=2,ancho=120); di('que es la fotosintesis',tope=60,n=2,ancho=120); estado('tras buscar en las guías')
+print('== rotar la clave'); ajustes('rotar clave'); toca('Ver mi clave o rotarla',espera=3); print(textos(ancho=60)[:12])
+if not busca('Rotar clave de cifrado'): desliza(1500,700)
+toca('Rotar clave de cifrado',espera=2); toca('Rotar',espera=2); print('PIN:',mete()); time.sleep(2); mete()
+for _ in range(25):
+    T=textos(desde=0,hasta=1900,ancho=200)
+    if any(re.search('Clave rotada|No se pudo|Error',t) for t in T) or 'nido' not in app(): break
+    time.sleep(1)
+print('  ',[t for t in T if re.search('rotada|pudo|Error',t)][:3]); foto('1-rotar'); estado('tras rotar'); toca('OK',calla=True) or toca('Entendido',calla=True)
+print('abre:',reabre()); nuevo(); di('como se llama mi perro',tope=60,n=2)
+print('== borrar un paquete'); ajustes('paquetes'); 
+for _ in range(12):
+    E=[x for x in dump() if x['t'].startswith('Eliminar recurso') and x['c']]
+    if E: break
+    desliza(1500,700)
+print('   botones de eliminar:',len(E)); 
+if E:
+    pulsa(*centro(E[-1]['b']),e=2); print('   ',textos(desde=0,hasta=1900,ancho=140)[:5]); foto('2-borrar'); toca('Eliminar',calla=True) or toca('Eliminar recurso',n=0,calla=True); time.sleep(6); foto('3-borrado'); estado('tras borrar un paquete')
+print('abre:',reabre())
+print('== borrar todo'); ajustes('eliminar todos')
+for _ in range(8):
+    if busca('Eliminar todos los datos y restablecer'): break
+    desliza(1500,700)
+toca('Eliminar todos los datos y restablecer',espera=2); foto('4-pregunta'); print('   ',textos(desde=0,hasta=1900,ancho=80)[-6:]); toca('Confirmar el borrado de todos los datos',calla=True) or toca('Eliminar todos los datos',calla=True); print('PIN:',mete())
+for k in range(20):
+    time.sleep(2)
+    if 'nido' not in app(): break
+estado('tras borrar todo'); foto('5-borrado'); print(textos(desde=0,hasta=1900,ancho=120)[:8]); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(8); mete(); foto('6-abre'); print('al volver a abrir:',textos(desde=0,hasta=1900,ancho=120)[:8])
+e=sh('dumpsys','activity','exit-info','team.nido.app'); print(re.findall(r'timestamp=(\S+ \S+).*?reason=(\d+ \([^)]*\)*)',e,re.S)[:6])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('caida43b-235230')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cae43-235354')" 2>&1 | tail -3
