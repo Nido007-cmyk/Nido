@@ -1,4 +1,4 @@
-# borra48e-010617
+# cache48-010728
 [ "$GITHUB_SHA" = "8061d867f442caa9e6df68498123bf1fdcb600c2" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,43 +166,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import json,re,glob
-def foco():
-    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
-def mete():
-    time.sleep(2.5); f=foco()
-    if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.8); sh('input','keyevent','66'); time.sleep(3.5); return True
-    return False
-def dentro(): return any(x['t'] in('Chat','Ajustes','Settings') for x in dump())
-def abre():
-    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); mete()
-    for k in range(3):
-        if dentro(): return True
-        toca('Reintentar',espera=.5,calla=True); mete()
-    return dentro()
-def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); r=abre(); toca('Ahora no',calla=True); return r
-def ajustes(q):
-    pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
-    if teclado(): sh('input','keyevent','111'); time.sleep(1)
-def capturas(palabra,titulo):
-    ajustes(palabra); N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith(titulo) and x['b'][2]-x['b'][0]>300]
-    if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
-
-
-subprocess.run('adb logcat -c',shell=True); sh('input','keyevent','4'); time.sleep(1.5); print(textos(desde=0,hasta=1900,ancho=60)[:8])
-toca('Eliminar todos los datos y restablecer',espera=2); toca('Confirmar el borrado de todos los datos',calla=True,espera=.5); time.sleep(1.5); f=foco()
-if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.4); sh('input','keyevent','66')
-t0=time.time()
-for _ in range(30):
-    if 'Biometric' not in foco(): break
-    time.sleep(.15)
-print('la petición del PIN se fue a los',round(time.time()-t0,1)); time.sleep(1.2); sh('input','keyevent','4')
-for k in range(9):
-    T=textos(desde=0,hasta=1900,ancho=700); print('  ',round(time.time()-t0,1),'s:',[t for t in T if t not in('Ajustes','NIDO. Tu agente. Tu mundo.','eliminar todos','Borrar la búsqueda','Zona de peligro','Chat','Emergencia','Biblioteca','NIDO','Eliminar todos los datos y restablecer') and not t.startswith('Elimina permanentemente')][:5])
-    if k in(1,3): foto(f't{k}')
-o=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout.split('\n')
-print('\n'.join(l[:300] for l in o if 'ReactNative' in l or 'expo' in l.lower() or 'WipeVer' in l)[:4000])
+print(subprocess.run('adb root; sleep 3; adb wait-for-device; adb shell id',shell=True,capture_output=True,text=True).stdout)
+print(sh('sh','-c','"ls -laR /data/data/team.nido.app/cache /data/data/team.nido.app/code_cache | head -80"')); print(sh('ls','-la','/data/data/team.nido.app/','/data/data/team.nido.app/files','/data/data/team.nido.app/files/SQLite','/data/data/team.nido.app/databases','/data/data/team.nido.app/shared_prefs'))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('borra48e-010617')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cache48-010728')" 2>&1 | tail -3
