@@ -83,16 +83,18 @@ const newMotion = (): Motion => ({
  * El compás de cada estado: lo que dura una respiración y la pausa que le sigue.
  * Todo lo que se mueve solo cabe dentro de la respiración, y en la pausa no se
  * mueve nada: el teléfono deja de dibujar y a los servicios de accesibilidad no
- * les llega ningún aviso. Sin esa pausa la app no se quedaba quieta nunca
+ * les llega ningún aviso. Android da por quieta una pantalla que pasa un segundo
+ * sin cambios: la pausa es más larga que eso, contando lo que tarda un teléfono
+ * lento en pintar el último cuadro. Sin ella la app no se quedaba quieta nunca
  * (tablet emulada, 2026-12-23: 42.000 cuadros y unos 12.000 avisos en 25 min).
  */
 export const TEMPO: Record<MascotMood, { move: number; rest: number }> = {
-  calm: { move: 3400, rest: 1200 },
-  waving: { move: 3200, rest: 1100 },
-  thinking: { move: 2200, rest: 900 },
-  asleep: { move: 5200, rest: 2600 },
-  happy: { move: 2400, rest: 900 },
-  sorry: { move: 4000, rest: 1500 },
+  calm: { move: 3400, rest: 1800 },
+  waving: { move: 3200, rest: 1700 },
+  thinking: { move: 2200, rest: 1600 },
+  asleep: { move: 5200, rest: 3200 },
+  happy: { move: 2400, rest: 1600 },
+  sorry: { move: 4000, rest: 2000 },
 };
 
 /** Una respiración: sube y baja el cuerpo, el brote va y viene y la luz late. Acaba donde empezó. */
