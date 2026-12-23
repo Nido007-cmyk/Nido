@@ -1,4 +1,4 @@
-# fin62b-072123
+# fin62c-073458
 [ "$GITHUB_SHA" = "f3aaaaa3ab84b3d1809f3572a337192fac68e3a8" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -202,6 +202,10 @@ def abre():
         if dentro(): return True
         toca('Reintentar',espera=.5,calla=True); mete()
     return dentro()
+def sin_consejo():
+    if any('Prueba preguntar' in t for t in todo()):
+        toca('No mostrar de nuevo',calla=True,espera=1); toca('Cerrar',calla=True,espera=2)
+    print('   consejo a la vista:', any('Prueba preguntar' in t for t in todo()))
 def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); r=abre(); toca('Ahora no',calla=True); return r
 def ajustes(q):
     pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
@@ -339,7 +343,7 @@ def puerta():
         if toca('Continuar sin puerta',calla=True,espera=2.5): break
         if dentro(): break
         time.sleep(1)
-def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(6); puerta(); toca('Ahora no',calla=True); print('   dentro:',dentro()); return dentro()
+def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(6); puerta(); toca('Ahora no',calla=True); sin_consejo(); print('   dentro:',dentro()); return dentro()
 print('== 2. la nueva encima'); t0=time.time(); r=subprocess.run('adb install -r apk-nueva/app-release.apk',shell=True,capture_output=True,text=True); print(r.stdout[-60:],r.stderr[-200:]); print('versión:',version(),'en',round(time.time()-t0),'s')
 reabre(); permisos(); al_mapa(); foto('ofrece'); v=lee_mapa('tras actualizar la app',6); print('   ¿ofrece actualizar?',[t for t in v if 'ersión nueva de este mapa' in t or t.startswith('Actualizar')][:4]); busca_lugar('Balboa Park')
 print('== 3. actualizar el mapa desde el enlace real'); baja_mapa(r'^Actualizar.*San Diego'); time.sleep(4); foto('nuevo'); lee_mapa('mapa nuevo',5)
@@ -353,4 +357,4 @@ print('ficheros:',subprocess.run("adb root >/dev/null; sleep 2; adb wait-for-dev
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin62b-072123')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin62c-073458')" 2>&1 | tail -3
