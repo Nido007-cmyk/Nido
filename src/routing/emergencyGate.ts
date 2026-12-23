@@ -204,7 +204,8 @@
 import { buildErrataRepair, crisisQuestionKind, emergencyQuestionKind, foldText, type FactLang } from "../rag/packFacts";
 import { parsePackChunkId } from "../rag/packSource";
 import type { RetrievedChunk } from "../rag/retrieve.types";
-import { matchSafetyAnswer } from "../agent/loop/safetyAnswers";
+import { matchSafetyAnswer } from "../agent/loop/safetyAnswerOnce";
+import { sameTextOnce } from "./sameText";
 import { allFrom, type SentenceProvenance } from "../rag/provenance";
 import { splitSentences } from "../rag/grounding";
 
@@ -224,13 +225,17 @@ export type GateLang = FactLang;
  */
 export function isEmergencyText(text: string, lang: GateLang): boolean {
   if (!text || text.trim().length === 0) return false;
+  return emergencyTextOnce(text, lang);
+}
+/** IN-15: el compositor la pide en cada tecla mientras NIDO escribe; con el mismo texto, una vez. */
+const emergencyTextOnce = sameTextOnce((text: string, lang: GateLang): boolean => {
   return (
     matchSafetyAnswer(text, lang) !== null ||
     emergencyQuestionKind(text) !== null ||
     crisisQuestionKind(text) ||
     isEmergencySituation(text)
   );
-}
+});
 
 // ------------------------------------------------------- puerta de salud
 
@@ -877,6 +882,12 @@ const CPR_TRANSPOSED_Q_RE =
 
 export function isHealthQuestion(text: string): boolean {
   if (!text) return false;
+  return healthOnce(text, "");
+}
+/** IN-15: el envío y la puerta de Investigar la piden sobre el mismo texto. */
+const healthOnce = sameTextOnce((text: string, _lang: ""): boolean => isHealthQuestionEachTime(text));
+
+function isHealthQuestionEachTime(text: string): boolean {
   // 0.1.130 (H-1): los modismos se enmascaran antes de casar;
   // su término no cuenta y su tramo no veta el resto.
   const folded = maskHealthIdioms(foldText(gateErrataRepair(text)));
@@ -3035,6 +3046,11 @@ function allergySwellingDeclares(folded: string): boolean {
 
 export function isEmergencySituation(text: string): boolean {
   if (!text) return false;
+  return situationOnce(text, "");
+}
+const situationOnce = sameTextOnce((text: string, _lang: ""): boolean => isEmergencySituationEachTime(text));
+
+function isEmergencySituationEachTime(text: string): boolean {
   // 0.1.130 (H-1): como en la cara de salud, el tramo del
   // modismo se enmascara: no veta la situación que lo acompaña.
   // 0.1.133 (hallazgo 6): los tramos figurados que solo esta
@@ -3148,6 +3164,10 @@ export function gatePreemptsDeepResearch(text: string, lang: GateLang): boolean 
   // sí sola. isEmergencyText NO cambia: su papel en la pantalla
   // (ofrecer enviar ya el mensaje de emergencia mientras se genera)
   // es otro y sigue igual.
+  return gateOnce(text, lang);
+}
+/** IN-15: sobre el mismo texto, una vez (la tabla de seguridad, salud y urgencia ya vienen recordadas). */
+const gateOnce = sameTextOnce((text: string, lang: GateLang): boolean => {
   const safety = matchSafetyAnswer(text, lang);
   return (
     isHealthQuestion(text) ||
@@ -3155,7 +3175,7 @@ export function gatePreemptsDeepResearch(text: string, lang: GateLang): boolean 
     isEmergencySituation(text) ||
     (safety !== null && safety.kind !== "emergency-number")
   );
-}
+});
 
 // ------------------------------------------------------- texto seguro
 

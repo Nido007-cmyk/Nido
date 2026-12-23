@@ -14,7 +14,7 @@ import { View, Text, ActivityIndicator, Image } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { PrivateTextInput as TextInput } from "../components/PrivateTextInput";
 import { NidoIcon } from "../components/icons/NidoIcon";
-import { isEmergencyText } from "../../routing/emergencyGate";
+import { EmergencySend } from "./EmergencySend";
 import { isBlankMessageText } from "./blankText";
 import { toFallbackLang } from "../../agent/loop/fallbackText";
 import { VoiceInputButton, type DictationPhase } from "../VoiceInputButton";
@@ -349,16 +349,16 @@ export function renderChatComposer(ctx: ChatComposerContext) {
             existe mientras se genera Y lo tecleado es una
             emergencia para las rutas fijas; en cualquier otro
             momento la fila es la de siempre. */}
-        {generating && isEmergencyText(input, toFallbackLang(i18n.resolvedLanguage ?? i18n.language)) ? (
-          <Pressable accessibilityRole="button"
-            style={styles.emergencySendBtn}
-            onPress={() => void handleEmergencySend()}
-            hitSlop={8}
-            accessibilityLabel={t("chatScreen.emergencySend")}
-          >
-            <NidoIcon name="send" size={16} color={k.buttonDangerText} />
-          </Pressable>
-        ) : null}
+        <EmergencySend
+          generating={generating}
+          input={input}
+          lang={toFallbackLang(i18n.resolvedLanguage ?? i18n.language)}
+          onPress={handleEmergencySend}
+          style={styles.emergencySendBtn}
+          label={t("chatScreen.emergencySend")}
+        >
+          <NidoIcon name="send" size={16} color={k.buttonDangerText} />
+        </EmergencySend>
         {!generating && (
           <Pressable accessibilityRole="button"
             style={[styles.sendBtn, (!ready || dictating || (isBlankMessageText(input) && !pendingPhoto)) && styles.sendBtnDisabled]}
