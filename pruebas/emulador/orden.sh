@@ -1,5 +1,5 @@
-# docu3-220229
-[ "$GITHUB_SHA" = "d90f544241172291195bac17da1e3c756f71f586" ] || { echo 'orden de otra tablet'; exit 0; }
+# resp1-220839
+[ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,19 +166,28 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Con el manual y las notas ya dentro: el PDF y las preguntas (inglés)
-subprocess.run('adb shell am force-stop com.google.android.documentsui; adb shell am force-stop com.android.documentsui; adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(4)
-def ve(): pestana('biblioteca'); time.sleep(1); toca('My documents',espera=2)
-ve(); toca('Choose files',espera=4); f='warranty.pdf'
-if toca(f,espera=5):
-    for _ in range(40):
-        d=dump()
-        if any(x['t'].startswith('warranty') for x in d) and any(x['t']=='Choose files' for x in d): break
-        time.sleep(1.5)
-    print('tras el PDF:',textos(d,ancho=110)[:18])
-nuevo()
-for q in('what is the normal pressure of the aurora 300 boiler','what does error E17 mean','who do i call for the boiler','how much water does the lemon tree get','how long is the warranty of the tundra washing machine','how do i boil an egg'): di(q,tope=200,ancho=330,n=6); foto()
+# Respaldo con bloqueo de pantalla puesto: crear, ver la clave y guardar en Descargas
+print(sh('locksettings','set-pin','1234'))
+def pin():
+    for _ in range(6):
+        o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=.*?\{([^}]*)\}',o); w=m[1] if m else ''
+        d=dump(); T=[x['t'] for x in d]
+        if 'team.nido.app/' in w and not any('PIN' in t for t in T): return False
+        if any(re.search('(?i)pin|contraseñ|desbloque|unlock|password',t) for t in T) or 'Biometric' in w or 'ConfirmLock' in w or 'systemui' in w:
+            print('   pide el PIN:',w[-60:],T[:6]); sh('input','text','1234'); time.sleep(.6); sh('input','keyevent','66'); time.sleep(3); return True
+        time.sleep(1)
+    return False
+subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(7)
+print('al abrir:',textos(desde=0,hasta=1900)[:10]); foto('p0')
+if any('Desbloquear' in x['t'] for x in dump()): toca('Desbloquear',parte=True,espera=2)
+pin(); time.sleep(3); print('tras el PIN:',textos(desde=0,hasta=1900)[:10]); foto('p1')
+pestana('ajustes'); arriba(3); escribe('respaldo'); time.sleep(1.2)
+if teclado(): sh('input','keyevent','111'); time.sleep(1)
+toca('Crear respaldo',espera=4); pin(); time.sleep(5); T=textos(desde=0,hasta=1900,ancho=400); print('tras crear:',T); foto('p2')
+for k in range(3):
+    if any(re.search('(?i)clave',t) for t in T): break
+    time.sleep(4); T=textos(desde=0,hasta=1900,ancho=400); print('…',T)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('docu3-220229')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('resp1-220839')" 2>&1 | tail -3
