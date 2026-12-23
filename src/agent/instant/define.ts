@@ -14,6 +14,7 @@
  * de sus otros nombres. «¿Qué es lo que más duele de la inflación?» no es una
  * definición: la contesta el modelo con sus fuentes.
  */
+import { guideForWord } from "../../rag/guideWords";
 import { allowed, typos } from "./spelling";
 import { LANGS, plain, strip, tr, type Lang } from "./text";
 
@@ -230,6 +231,9 @@ export async function topicNamed(name: string, lang: Lang, deps: DefineDeps): Pr
 }
 
 export async function define(query: string, uiLang: Lang, deps: DefineDeps): Promise<{ text: string; title: string; lang: Lang } | null> {
+  // «Infarto», a secas: primero qué hacer (rag/guideWords.ts). Sin guías en el teléfono, qué es.
+  const guides = guideForWord(query) ? await deps.guideTitles(uiLang).catch(() => []) : []; // silencio-justificado: sin poder leer las guías, contesta qué es
+  if (guides.length > 0) return null;
   const dates = await lifeAnswer(query, uiLang, deps);
   if (dates) return dates;
   let q: Definition | null = null;
