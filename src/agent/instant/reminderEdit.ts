@@ -62,6 +62,13 @@ const DONE: Record<Lang, RegExp[]> = {
   en: [/^mark (.+?) (?:as )?(?:done|complete|completed|finished)$/, /^(?:complete|finish|close) ((?:the |my )?reminder .+)$/, /^i(?:ve| have)? (?:already )?(?:did|done|finished|completed) (.+)$/],
   pt: [/^marqu?[ae] (.+?) (?:como )?(?:feit[oa]|pront[oa]|concluid[oa]|terminad[oa])$/, /^(?:conclua|complete|termine|feche) ((?:o |meu )?lembrete .+)$/, /^(?:eu )?ja (?:fiz|terminei|conclui) (.+)$/],
 };
+/**
+ * En inglés el nombre va delante: «the water reminder» → «reminder water»,
+ * que es lo que el resto del fichero sabe leer. Sin esto, «move the water
+ * reminder to 11», la forma más natural, se iba al modelo.
+ */
+const NAME_FIRST = /^((?:snooze|postpone|delay|push back|change|move|reschedule|shift|edit|update|set|bring forward|mark|complete|finish|close) )(?:the |my |that )?(?!(?:the|my|that|this|a|an|last|next|reminder|alert|time|date|day) )((?:(?!to |for |by |at )\S+ ){1,4}?)(reminder|alert)(?= |$)/;
+
 /** «el recordatorio de pagar la luz» → «pagar la luz». */
 const HEAD: Record<Lang, RegExp> = {
   es: new RegExp(`^${NOUN.es}(?: (?:de que|que dice|de|para|del|sobre))? ?`),
@@ -74,7 +81,7 @@ export function readReminderEdit(raw: string, uiLang: Lang): ReminderEdit | null
   if (!raw || raw.length > 160 || /[\n;]/.test(raw)) return null;
   const p = plain(raw);
   for (const l of [uiLang, ...LANGS.filter((x) => x !== uiLang)]) {
-    const s = strip(p, l);
+    const s = l === "en" ? strip(p, l).replace(NAME_FIRST, (_m, verb: string, name: string, noun: string) => `${verb}the ${noun} about ${name.trim()}`) : strip(p, l);
     for (const re of SNOOZE[l]) {
       const m = re.exec(s);
       if (!m) continue;

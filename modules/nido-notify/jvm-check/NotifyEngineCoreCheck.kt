@@ -88,6 +88,16 @@ fun main() {
   check("visibilidad 3 → SECRET (-1)", C.expoVisibility(3) == -1)
   check("visibilidad 99 → null", C.expoVisibility(99) == null)
 
+  // 6 · los botones: solo en los recordatorios, y posponer no pisa el aviso que se repite.
+  check("un recordatorio lleva botones", C.hasButtons("nido-reminder-r1"))
+  check("el pospuesto también", C.hasButtons("nido-snooze-r1"))
+  check("el resumen del día, no", !C.hasButtons("nido-daily-briefing-0"))
+  check("un mensaje de otro NIDO, no", !C.hasButtons("nido-incoming"))
+  check("posponer cambia de identificador", C.snoozedIdentifier("nido-reminder-r1") == "nido-snooze-r1")
+  check("posponer lo pospuesto es el mismo aviso", C.snoozedIdentifier("nido-snooze-r1") == "nido-snooze-r1")
+  check("lo demás no se pospone", C.snoozedIdentifier("nido-daily-briefing-0") == null)
+  check("diez minutos", C.snoozeUntil(1_000L) == 601_000L)
+
   if (failures == 0) println("check-notify-engine: PASS ($checks comprobaciones)")
   else println("check-notify-engine: FAIL ($failures de $checks)")
 }

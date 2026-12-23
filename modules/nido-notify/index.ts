@@ -40,6 +40,7 @@ interface Subscription {
 
 interface NidoNotifyNative {
   requestPermissionsAsync(): Promise<{ status: "granted" | "denied" | "undetermined"; granted: boolean; canAskAgain: boolean }>;
+  setLanguageAsync(lang: string): Promise<void>;
   setNotificationChannelAsync(id: string, options: Record<string, unknown>): Promise<void>;
   scheduleNotificationAsync(request: Record<string, unknown>): Promise<string>;
   cancelScheduledNotificationAsync(identifier: string): Promise<void>;
@@ -79,6 +80,11 @@ export interface DeliveredNotification {
 
 export async function requestPermissionsAsync() {
   return native().requestPermissionsAsync();
+}
+
+/** El idioma de NIDO, que puede no ser el del teléfono: en él salen los botones del aviso. */
+export async function setLanguageAsync(lang: string): Promise<void> {
+  await native().setLanguageAsync(lang);
 }
 
 export async function setNotificationChannelAsync(id: string, channel: ChannelInput): Promise<void> {

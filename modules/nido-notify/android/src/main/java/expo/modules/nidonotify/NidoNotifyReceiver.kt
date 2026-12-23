@@ -31,6 +31,14 @@ class NidoNotifyReceiver : BroadcastReceiver() {
             val id = intent.getStringExtra(NotifyEngine.EXTRA_IDENTIFIER)
             if (id != null) NotifyEngine.onAlarm(context.applicationContext, id)
           }
+          NotifyEngine.ACTION_SNOOZE -> NotifyEngine.snooze(
+            context.applicationContext,
+            intent.getStringExtra(NotifyEngine.EXTRA_IDENTIFIER) ?: return@Thread,
+            intent.getStringExtra(NotifyEngine.EXTRA_TITLE),
+            intent.getStringExtra(NotifyEngine.EXTRA_BODY),
+          )
+          NotifyEngine.ACTION_DONE ->
+            intent.getStringExtra(NotifyEngine.EXTRA_IDENTIFIER)?.let { NotifyEngine.dismiss(context.applicationContext, it) }
           Intent.ACTION_BOOT_COMPLETED,
           Intent.ACTION_REBOOT,
           Intent.ACTION_MY_PACKAGE_REPLACED,

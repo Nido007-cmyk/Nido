@@ -6,4 +6,7 @@
   <!-- Un aviso cuyo texto no se pudo guardar cifrado suena igual, sin decirlo. -->
   <string name="nido_notify_plain_title">Recordatorio de NIDO</string>
   <string name="nido_notify_plain_body">Tienes un recordatorio. Abre NIDO para leerlo.</string>
+  <!-- Los botones de un recordatorio que acaba de sonar. -->
+  <string name="nido_notify_snooze">Posponer %1$d min</string>
+  <string name="nido_notify_done">Hecho</string>
 </resources>

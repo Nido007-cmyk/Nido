@@ -37,7 +37,7 @@ vi.mock("../notify/notifications", () => ({
   refreshBriefingNotifications: async () => {},
   nextBriefingTimes: () => [new Date(2026, 11, 16, 8, 0)],
   cancelBriefingNotification: async () => {},
-  cancelReminderNotification: async (id: string) => { calls.push(`cancelNotif:${id}`); },
+  cancelReminderAlarm: async (id: string) => { calls.push(`cancelNotif:${id}`); },
   scheduleReminderNotification: async (id: string, _text: string, at: Date, repeat?: string | null) => {
     scheduled.push({ id, at, repeat });
   },
