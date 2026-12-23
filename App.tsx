@@ -171,14 +171,14 @@ function LockScreen({ onUnlocked, onOpenEmergency }: { onUnlocked: () => void; o
 
   return (
     <View style={[styles.centered, { backgroundColor: kit.c.bgPage }]}>
-      <NidoMascot role="connection" size={150} mood={busy ? "thinking" : "asleep"} playful={false} />
-      <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>{t("lockScreen.title")}</Text>
-      <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
-        {t("lockScreen.subtitle")}
+      <NidoMascot role="connection" size={150} mood={busy ? "thinking" : noGate ? "calm" : "asleep"} playful={false} />
+      {/* Sin PIN ni huella no hay nada bloqueado: se dice eso, no «NIDO bloqueado». */}
+      <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>
+        {noGate ? t("lockScreen.noGateTitle") : t("lockScreen.title")}
       </Text>
-      {noGate && (
-        <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.warningText }]}>{t("lockScreen.noGate")}</Text>
-      )}
+      <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
+        {noGate ? t("lockScreen.noGate") : t("lockScreen.subtitle")}
+      </Text>
       {error && !noGate && (
         <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{error}</Text>
       )}

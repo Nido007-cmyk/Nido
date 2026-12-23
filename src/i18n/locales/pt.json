@@ -931,8 +931,9 @@
     "unlocking": "Verificando…",
     "cancelled": "Autenticação cancelada.",
     "failed": "Não foi possível verificar sua identidade. Tente novamente.",
-    "noGate": "Este dispositivo não tem biometria nem PIN configurado: a porta de acesso não pode proteger o app. Seus dados continuam criptografados em repouso.",
-    "continueWithoutGate": "Continuar sem porta",
+    "noGateTitle": "Seu celular não tem bloqueio",
+    "noGate": "O NIDO não pode pedir nada ao abrir porque o celular não tem PIN, padrão nem digital. Se você configurar um nos ajustes do celular, o NIDO vai usá-lo. Seus dados continuam criptografados.",
+    "continueWithoutGate": "Abrir o NIDO",
     "retry": "Tentar novamente"
   },
   "nido": {

@@ -931,8 +931,9 @@
     "unlocking": "Verifying…",
     "cancelled": "Authentication cancelled.",
     "failed": "Could not verify your identity. Try again.",
-    "noGate": "This device has no biometrics or PIN set up: the access gate cannot protect the app. Your data remains encrypted at rest.",
-    "continueWithoutGate": "Continue without gate",
+    "noGateTitle": "Your phone has no screen lock",
+    "noGate": "NIDO can't ask who you are because this phone has no PIN, pattern or fingerprint. Set one up in the phone's settings and NIDO will use it. Your data stays encrypted.",
+    "continueWithoutGate": "Open NIDO",
     "retry": "Retry"
   },
   "nido": {

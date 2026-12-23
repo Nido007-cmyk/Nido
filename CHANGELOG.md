@@ -22,6 +22,10 @@ All notable changes to NIDO are recorded here. Versions follow
   box now live in its "+": add a photo, deep research and the tone. What
   you turn on stays visible. While the box is empty, the round button
   starts a voice conversation; as soon as you write, it sends.
+- **A phone without a screen lock is told so.** NIDO used to open with
+  "NIDO locked" and "Continue without gate", when nothing was locked. It
+  now says the phone has no PIN, pattern or fingerprint, that your data
+  stays encrypted, and the button opens NIDO. You only see it once.
 
 ### Maps
 
