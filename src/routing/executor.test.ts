@@ -136,6 +136,22 @@ describe("executeRoutingPlan", () => {
     expect(promptArg).toContain("B");
   });
 
+  it("lo que la vía de la guía ya encontró no se busca otra vez, aunque no encontrara nada", async () => {
+    const chunks = [{ chunkId: "c1", docId: "d1", title: "T", body: "B", score: 1, matchType: "hybrid" as const }];
+    const p = plan({
+      steps: [
+        { id: "retrieve-0", type: "retrieve", required: false },
+        { id: "generate-1", type: "generate", modelId: "phi", required: true },
+      ],
+      selectedModelIds: ["phi"],
+    });
+    expect((await executeRoutingPlan(p, { query: "tengo hambre", retrieved: chunks }, resolveModel)).citations).toEqual(chunks);
+    const none = await executeRoutingPlan(p, { query: "tengo hambre", retrieved: [] }, resolveModel);
+    expect(none.citations).toEqual([]);
+    expect(none.retrievalAttempted).toBe(true);
+    expect(retrieveMock).not.toHaveBeenCalled();
+  });
+
   it("reports retrievalAttempted:true when a retrieve step ran (honest no-result signal)", async () => {
     retrieveMock.mockResolvedValue([]);
     const p = plan({
