@@ -8,8 +8,8 @@
  * La enciclopedia no le quita el sitio a una guía de primeros auxilios.
  *
  * __fixtures__/guiasYArticulos.json trae 1.261 preguntas de primeros auxilios
- * (las que las guías llevan apuntadas y 111 escritas aparte) y 708 de otras
- * cosas, en los tres idiomas, con lo que la búsqueda de la app encuentra para
+ * (las que las guías llevan apuntadas y 111 escritas aparte), 148 urgencias dichas
+ * como se dicen («mi papá está inconsciente») y 708 preguntas de otras cosas, en los tres idiomas, con lo que la búsqueda de la app encuentra para
  * cada una: las tres guías de primeros auxilios, los dos artículos y las dos de las
  * demás guías de NIDO que más se le parecen, con su parecido en milésimas, y cuánto
  * destaca cada paquete: la prueba pasa por el mismo filtro que la app (packs.ts). Lo hace scripts/guide-vs-encyclopedia.mjs. Hay que repetirlo si
@@ -31,7 +31,7 @@ import type { RetrievedChunk } from "./retrieve.types";
 type Near = Array<[string, number]>;
 /** De cada paquete, su mejor fragmento, su parecido y el del fondo, en diezmilésimas. */
 type Field = Array<[string, number, number]>;
-type Row = [EssentialsLang, "auxilio" | "otra", string, Near, Near, Near, Field];
+type Row = [EssentialsLang, "auxilio" | "dicha" | "otra", string, Near, Near, Near, Field];
 const ASSETS = join(__dirname, "..", "..", "assets");
 const rows = JSON.parse(readFileSync(join(__dirname, "__fixtures__", "guiasYArticulos.json"), "utf8")) as Row[];
 
@@ -135,6 +135,30 @@ describe("una pregunta de primeros auxilios enseña su guía", () => {
     ]) expect(of(q), q).toBe(key);
   });
 
+  it("las 148 dichas como se dicen enseñan su guía; las que no nombra ninguna regla las elige la búsqueda", () => {
+    const said = rows.filter((r) => r[1] === "dicha");
+    expect(said).toHaveLength(148);
+    // Las de la corriente las contesta antes un texto fijo (safetyAnswers.ts).
+    expect(said.filter((r) => !shown(r)).map((r) => r[2])).toEqual(["meu filho levou um choque"]);
+    expect(said.filter((r) => shown(r) && !guideForStatement(r[2])).map((r) => `${r[2]} → ${shown(r)}`)).toEqual([
+      "mi hijo se electrocutó → ninos-quemaduras",
+      "mi esposa tiene una reacción alérgica → esencial-alergia-grave-anafilaxia",
+      "minha esposa está tendo uma reação alérgica → esencial-alergia-grave-anafilaxia",
+      "mi hija se quemó → ninos-quemaduras",
+      "minha filha se queimou → ninos-quemaduras",
+      "mi hija se golpeó la cabeza → esencial-golpe-en-la-cabeza-y-columna",
+      "minha filha bateu a cabeça → ninos-golpes-caidas",
+      "mi hijo se tragó unas pastillas → esencial-intoxicaciones-y-monoxido",
+      "meu filho engoliu comprimidos → esencial-intoxicaciones-y-monoxido",
+      "creo que me está dando un infarto → esencial-dolor-de-pecho-infarto",
+      "acho que estou tendo um infarto → esencial-dolor-de-pecho-infarto",
+      "me está dando un ataque de pánico → esencial-salud-mental-y-estres",
+      "estou tendo um ataque de pânico → esencial-salud-mental-y-estres",
+      "mi hija no para de vomitar → ninos-deshidratacion",
+      "minha filha não para de vomitar → esencial-diarrea-vomitos-y-suero-oral",
+    ]);
+  });
+
   it("con el filtro de la 0.1.156, NIDO Esencial escondía su guía en 136 de 1.261", () => {
     const hidden = aid.filter((r) => r[6].find(([id]) => id[0] === "e")![1] / 1e4 < floorOf(r[2], "e", r[6], false)).map((r) => r[2]);
     expect(hidden).toHaveLength(136);
@@ -179,10 +203,11 @@ describe("y a lo que no es de primeros auxilios no le contesta una guía", () =>
       "me duele la cabeza qué hago → esencial-golpe-en-la-cabeza-y-columna",
       "tengo fiebre → esencial-fiebre",
       "cómo bajar la fiebre → esencial-fiebre",
+      "me corté el dedo → esencial-heridas-y-cortes",
       "me quemé la mano → esencial-quemaduras",
       "qué hago si alguien se atraganta → esencial-atragantamiento",
       "cómo hacer rcp → esencial-rcp-adultos",
-      "me picó una abeja → esencial-alergia-grave-anafilaxia",
+      "me picó una abeja → esencial-mordeduras-y-picaduras",
       "tengo dolor de pecho → esencial-dolor-de-pecho-infarto",
       "cuánto ibuprofeno puedo tomar → esencial-fiebre",
       "puedo tomar ibuprofeno con alcohol → esencial-botiquin",

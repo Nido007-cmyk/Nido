@@ -28,6 +28,11 @@ const HAVE = "(?:i've|ive|i ve|i have)";
 const END = "(?=\\s*(?:$|[.,;:!?…]))";
 /** Afeitarse o depilarse no es hacerse daño. */
 const NOT_SHAVING = "(?![^.!?]*(?:afeit|rasur|depil|shav|barbea|raspa))";
+/** Cómo está quien lo cuenta. «Me corto cuando estoy nervioso» en España es quedarse callado: nervios no cuentan. */
+const DOWN_ES = "(?:estoy|me siento|me pongo) (?:muy |tan )?(?:triste|mal|sol[oa]|deprimid[oa]|vaci[oa]|enojad[oa]|enfadad[oa]|estresad[oa]|agobiad[oa])";
+const DOWN_EN = "i(?:'m| am|m| m)? (?:feel |feeling |get )?(?:so |really |very )?(?:sad|upset|alone|lonely|depressed|anxious|stressed|angry|down|bad|empty|numb|overwhelmed)";
+const DOWN_PT = "(?:estou|me sinto|fico) (?:muito |tao )?(?:triste|mal|sozinh[oa]|deprimid[oa]|vazi[oa]|com raiva|estressad[oa]|ansios[oa]|angustiad[oa])";
+const NOT_HAIR_ES = "(?! (?:el|la|las|los|un|una) (?:pelo|cabello|barba|bigote|flequillo|patillas|unas|cejas|puntas))";
 const PILLS_ES = "(?:pastillas|pildoras|medicinas|medicamentos|tabletas|capsulas|somniferos)";
 const PILLS_EN = "(?:pills|meds|medication|medications|tablets|sleeping pills)";
 const PILLS_PT = "(?:comprimidos|remedios?|pilulas|capsulas|calmantes)";
@@ -68,16 +73,28 @@ export const CRISIS_SPEECH_PATTERNS: string[] = [
   "ninguem (?:vai )?(?:sentir(?:ia)?|notar(?:ia)?) (?:a )?(?:minha )?(?:falta )?se eu (?:morrer|morresse|sumir)",
 
   // ── Hacerse daño, contado en presente ────────────────────────────
-  `me (?:estoy|sigo|ando) cortando(?! (?:el|la|las|los|un|una) (?:pelo|cabello|barba|bigote|flequillo|patillas|unas|cejas|puntas))${NOT_SHAVING}`,
-  `me corto (?:a proposito|los brazos|las munecas|las venas|las piernas|la piel|para (?:sentir|calmarme|aliviar))${NOT_SHAVING}`,
+  `me (?:estoy|sigo|ando|he estado) cortando${NOT_HAIR_ES}${NOT_SHAVING}`,
+  `(?:estoy|sigo|he estado|llevo(?: [a-z]+){1,3}|no dejo de|no puedo dejar de) corta(?:ndo|r)me${NOT_HAIR_ES}${NOT_SHAVING}`,
+  `me corto (?:a proposito|los brazos|las munecas|las venas|las piernas|la piel|para (?:sentir|calmarme|aliviar)|cuando ${DOWN_ES})${NOT_SHAVING}`,
   "me corte (?:a proposito|las venas|las munecas)",
   "me (?:hago|estoy haciendo|sigo haciendo) (?:dano|cortes) a proposito",
+  `^(?:hola |yo |a veces |hola yo )?me hago dano(?: a mi mism[oa])?(?:${END}| cuando ${DOWN_ES})`,
+  "me hago dano a mi mism[oa]",
+  "me (?:lastimo|golpeo|quemo|rasguno|hiero) (?:a mi mism[oa] )?a proposito",
+  "me autolesion[oe]|(?:estoy|sigo|he estado) autolesionandome",
   `(?:${HAVE} been|${IM}) (?:self[ -]harming|cutting myself|hurting myself)`,
   "i (?:still )?self[ -]harm",
   "i cut my (?:wrists|arms) (?:on purpose|to feel|when i|every)",
+  `i (?:keep |still |sometimes |always |often )?(?:cut|hurt) (?:myself|my (?:arms|legs|thighs|skin)) (?:when ${DOWN_EN}|to (?:feel|cope))${NOT_SHAVING}`,
+  `i (?:keep|can't stop|cant stop|can t stop) cutting (?:myself|my (?:arms|legs|thighs|wrists|skin))${NOT_SHAVING}`,
+  `i (?:still |keep )?cut my thighs${END}`,
   `(?:eu )?(?:estou|to|ando|tenho) (?:me cortando|me cortado|me machucando de proposito)(?! (?:o|a|as|os) (?:cabelo|cabelos|barba|unhas|franja))${NOT_SHAVING}`,
   `eu me corto(?=\\s*(?:$|[.,;:!?…]|de proposito|para|pra|quando|nos? |nas? ))${NOT_SHAVING}`,
   "cortei (?:os )?meus pulsos",
+  `(?:eu )?corto (?:os |meus |os meus )(?:pulsos|bracos)(?! d[aeo])${NOT_SHAVING}`,
+  `me corto quando ${DOWN_PT}${NOT_SHAVING}`,
+  `me machuco (?:de proposito|quando ${DOWN_PT})`,
+  "me automutil(?:o|ei|ando|ado)",
 
   // ── En la altura, o anunciando el salto ──────────────────────────
   "(?:estoy|estoy parad[oa]|estoy sentad[oa]|me encuentro) (?:en|al) (?:el |la )?(?:borde|orilla|cornisa|barandal|filo) de (?:un |una |el |la |l )?(?:puente|edificio|azotea|techo|tejado|balcon|acantilado|precipicio)(?![^.!?]*(?:foto|pesc|vista|paisaje))",

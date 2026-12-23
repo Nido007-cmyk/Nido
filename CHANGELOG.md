@@ -6,7 +6,7 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
-## 0.1.157-alpha - 2026-12-22
+## 0.1.157-alpha - 2026-12-23
 
 **If you use reminders, please update.** From 0.1.99 to 0.1.156 they did
 not ring at their time on any phone. After updating, open NIDO once and
@@ -32,12 +32,23 @@ missed it.
   three languages, 136 got no guide in 0.1.156. Now it is 2, and NIDO
   has a fixed answer for both. NIDO in English searches with a model of
   its own: there, 4 of 343 are left without one.
+- **An emergency said in a few words opens its guide.** We measured 74
+  emergencies in the three languages, said the way people say them ("my
+  dad is unconscious"). Not counting electric shock, which has a fixed
+  answer, 85 of 219 opened no guide and 43 opened one that fit worse. In
+  Spanish, a baby turning blue got the fever guide. Now each opens its
+  own.
+- **In English, an emergency was saved as someone's name.** "My son is
+  choking" was answered "Done, I'll remember Choking (son)", because since
+  0.1.20 any word after "my son is" was taken for a name. In the three
+  languages, "remember that my son is allergic to nuts" now saves that,
+  not a person called "Is Allergic".
 - **What to do about a gas leak or an electric shock**, written from
   official sources and shown without the model, with the emergency
   number of the country you chose. "It smells like gas at home" used to
   open the carbon monoxide guide, which says it has no smell.
-- **Crisis support recognizes more ways of saying it**, in the three
-  languages.
+- **Crisis support recognizes more ways of saying it**, the same ones in
+  the three languages. "I hurt myself playing soccer" no longer gets it.
 - **Emergency opens from the lock screen**, without your PIN: the numbers
   for your country and the guides NIDO signs. What you imported stays
   behind the lock.

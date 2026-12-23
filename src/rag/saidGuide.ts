@@ -7,13 +7,15 @@
 /**
  * Una urgencia dicha en cuatro palabras: «creo que me rompí el brazo», «he is
  * drowning», «me perdi na mata». Tan corta, la búsqueda por significado no la
- * separa del fondo y NIDO contestaba que no tenía guía.
+ * separa del fondo: contestaba que no tenía guía, o abría otra. «Mi bebé se está
+ * poniendo azul» enseñaba la de la fiebre y «meu amigo está sangrando muito» la de
+ * la RCP (medido el 2026-12-23 con 44 urgencias en los tres idiomas).
  *
- * Es un rescate: solo se mira cuando ninguna guía salió elegida
- * (guideAnswerRun.ts). Las marcadas mandan también sobre lo elegido: quien se
- * tragó algo nombra el producto y quien tiene fuego en casa nombra el fuego, y
- * la búsqueda se iba a potabilizar agua con lejía y a encender una hoguera. Si la
- * frase pregunta qué es una cosa, ninguna: eso es de la enciclopedia.
+ * Las marcadas mandan sobre la guía que eligió la búsqueda, porque la frase ya
+ * dice lo que pasa. Las demás son un rescate: solo se miran cuando ninguna salió
+ * elegida (guideAnswerRun.ts). Decide la primera que encaja; si no es de las que
+ * mandan, elige la búsqueda. Si la frase pregunta qué es una cosa, ninguna: eso es
+ * de la enciclopedia.
  */
 import { foldText } from "./packFacts";
 
@@ -30,32 +32,106 @@ const HOME_PT = "(?:casa|cozinha|predio|apartamento|quarto|garagem|sofa|colchao)
 
 const BITER_ES = "(?:abeja|avispa|alacran|escorpion|arana|medusa|garrapata|serpiente|vibora|culebra|perro|gato|rata|murcielago)";
 
-/** La clave de la guía de NIDO Esencial o NIDO Niños, y cómo lo dice la gente, sin acentos. Gana la primera. */
-const SAID: ReadonlyArray<readonly [string, string, "manda"?]> = [
-  ["esencial-rcp-adultos", "(?:no|ya no) respira(?! (?:bien|mejor))|no esta respirando|(?:dejo|paro) de respirar|(?:not|isnt|isn t|stopped) breathing(?! (?:well|right))|nao (?:esta )?respira(?:ndo)?(?! (?:bem|direito))|parou de respirar"],
-  ["esencial-atragantamiento", "atragant|heimlich|(?:is|am|are) choking|engasgad[oa]|(?:se |esta )engasg|no (?:puede|puedo|logra) (?:ni )?toser|(?:cannot|cant|can t|can not) (?:even )?cough|nao (?:consegue|consigo|pode) (?:nem )?tossir"],
-  ["esencial-ahogamiento", "ahogando en (?:el|la|un|una) (?:agua|mar|rio|playa|alberca|piscina|lago|tina)|(?:is|are|am) drowning|afogando|se afogou"],
-  ["esencial-intoxicaciones-y-monoxido", `(?:trago|tomo|bebio|comio|trague|tome|bebi) (?:\\p{L}+ ){0,2}${TOXIC_ES}|(?:swallowed|drank|ate) (?:\\p{L}+ ){0,2}${TOXIC_EN}|took (?:\\p{L}+ )?(?:too many|a lot of|a bunch of) (?:pills|tablets|medicines?)|(?:engoliu|bebeu|tomou|comeu|engoli|bebi|tomei) (?:\\p{L}+ ){0,2}${TOXIC_PT}`, "manda"],
-  ["esencial-intoxicaciones-y-monoxido", "intoxic|envenen|sobredosis|poisoned|overdosed?"],
-  ["esencial-fracturas-y-esguinces", `(?:rompi|rompio|quebre|quebro|fracture|fracturo) (?:el|la|un|una|los|las) ${LIMB_ES}|fractura|hueso roto|esguince|torci el (?:tobillo|pie)|(?:broke|broken|fractured) (?:my|his|her|their|a|the) ${LIMB_EN}|broken ${LIMB_EN}|sprained|(?:quebrei|quebrou|fraturei|fraturou) (?:o|a|um|uma|os|as|meu|minha) ${LIMB_PT}|fratura|torci o (?:tornozelo|pe)`],
-  ["esencial-mordeduras-y-picaduras", `(?:pico|mordio) (?:un|una) ${BITER_ES}|${BITER_ES} (?:me |lo |la |le |nos )?(?:pico|mordio)|(?:bee|wasp|hornet|scorpion|spider|jellyfish|tick|snake|dog|cat|rat|bat) (?:stung|bit)|(?:stung|bitten) by|(?:abelha|vespa|marimbondo|escorpiao|aranha|agua viva|cobra|cachorro|gato|rato|morcego) (?:me |o |a )?(?:picou|mordeu)|fui (?:picad|mordid)[oa]`],
-  ["esencial-shock-y-desmayos", "desmay|(?:i|he|she|they) (?:fainted|passed out)|desmai"],
-  ["esencial-nariz-ojos-dientes-oidos", "algo en (?:el|los|mi|mis) ojos?|something in (?:my|his|her|the) eyes?|(?:algo|alguma coisa) n[oa]s? (?:meus? )?olhos?"],
-  ["esencial-perdido-y-senales-de-socorro", "(?:perdi|perdimos|perdid[oa]s?) en (?:el|la|un|una) (?:monte|bosque|montana|cerro|desierto|selva|campo|sierra)|lost in the (?:woods|forest|mountains?|desert|wilderness|jungle)|(?:perdi|perdemos|perdid[oa]s?) n[oa] (?:mata|mato|floresta|trilha|montanha|serra|deserto|selva)"],
-  ["esencial-agua-potable", "(?:purific|potabiliz)\\p{L}* (?:el |la |a |o )?agua|agua potable|purify(?:ing)? (?:the |my )?water|water safe to drink|agua potavel"],
-  ["esencial-incendio-casa", `(?:en|durante) (?:un|caso de) incendio (?!forestal|de (?:monte|bosque))|en caso de fuego|(?:salgo|salir|escapo|escapar|salimos) de un incendio (?!forestal)|(?:hay|tengo) (?:un )?(?:fuego|incendio) en (?:la|el|mi|tu) ${HOME_ES}|${HOME_ES} (?:se (?:esta )?(?:quema|quemando|incendia|incendiando|incendio|prendio) |en llamas)|se (?:(?:me|nos|le) )?(?:esta )?(?:quemando|incendiando|incendia|incendio) (?:la|el|mi|su) ${HOME_ES}|(?:what (?:do|should) (?:i|we|you) do|what to do|(?:escape|survive|act|trapped|caught|stuck)) (?:in|during) a (?:house )?fire (?:$|at |in |inside |if )|${HOME_EN} (?:is|caught) (?:on )?fire|(?:theres|there s|there is) a fire in (?:the|my) ${HOME_EN}|(?:num|em um|durante um|em caso de) incendio (?!florestal|n[ao] (?:mata|floresta))|em caso de fogo|(?:saio|sair|escapo|escapar|saimos) de um incendio (?!florestal)|${HOME_PT} (?:(?:esta )?pegando fogo|pegou fogo|em chamas)`, "manda"],
-  ["esencial-salud-mental-y-estres", "(?:estoy|me siento|ando) (?:\\p{L}+ )?(?:triste|deprimid[oa]|estresad[oa]|ansios[oa]|angustiad[oa]|agobiad[oa])|(?:i am|im|i m|i feel) (?:\\p{L}+ )?(?:sad|depressed|stressed|anxious|overwhelmed)|(?:estou|me sinto|ando) (?:\\p{L}+ )?(?:triste|deprimid[oa]|estressad[oa]|ansios[oa]|angustiad[oa])"],
-  ["ninos-golpes-caidas", "vomit\\p{L}* .{0,40}(?:caer|caida|cayo|golpe|fall|fell|hit (?:his|her|the)|cair|caiu|queda|batida|bater)"],
-  ["ninos-deshidratacion", "(?:fontanela|mollera) hundida|moleira (?:a?fundada|funda)|sunken (?:fontanelle|fontanel|soft spot)"],
+/** Otra persona, como se la nombra en los tres idiomas. */
+const WHO = "(?:hij[oa]s?|bebes?|nen[ea]s?|nin[oa]s?|mama|mami|madre|papa|papi|padre|espos[oa]|marido|mujer|herman[oa]|abuel(?:it)?[oa]|ti[oa]|prim[oa]|sobrin[oa]|niet[oa]|novi[oa]|pareja|amig[oa]|companer[oa]|vecin[oa]|suegr[oa]|cunad[oa]|alguien|hombre|senora?|persona|muchach[oa]|chic[oa]|ancian[oa]|son|daughter|baby|kid|child|toddler|newborn|boy|girl|mom|mum|mommy|mother|dad|daddy|father|wife|husband|brother|sister|grand(?:ma|pa|mother|father|son|daughter)|aunt|uncle|cousin|nephew|niece|friend|girlfriend|boyfriend|partner|neighbou?r|roommate|coworker|man|woman|guy|lady|person|someone|somebody|he|she|hes|shes|filh[oa]|crianca|menin[oa]|mae|pai|mulher|irma|irmao|avo|vovo|sobrinh[oa]|net[oa]|namorad[oa]|colega|vizinh[oa]|sogr[oa]|cunhad[oa]|alguem|homem|pessoa|rapaz|moca|idos[oa]|ele|ela)";
+/** Esa persona y lo que le pasa, con hasta dos palabras en medio («my son is now…»), pero no una negación. */
+const one = (state: string): string => `${WHO} (?:(?!(?:no|not|nao|never|nunca|t) )[a-z0-9]+ ){0,2}(?:${state})`;
+/** Lo mismo con más por medio: «my friend drank too much and won't wake up». */
+const far = (state: string): string => `${WHO} (?:(?!(?:no|not|nao|never|nunca|t) )[a-z0-9]+ ){0,8}(?:${state})`;
+const BABY = / (?:bebes?|baby|recien nacid[oa]|newborn|recem nascid[oa]|infant) /;
+const CHILD = / (?:hij[oa]s?|nin[oa]s?|nen[ea]s?|bebes?|son|daughter|kid|child|toddler|baby|newborn|boy|girl|filh[oa]|crianca|menin[oa]) /;
+
+interface Said {
+  /** La guía de NIDO Esencial o NIDO Niños. */
+  key: string;
+  /** La que toca si es un bebé, o un niño. */
+  baby?: string;
+  child?: string;
+  /** Cómo lo dice la gente, sin acentos. */
+  said: string;
+  /** Con esto delante o detrás, ya no es esa urgencia. */
+  not?: string;
+  leads?: true;
+}
+/** Decide la primera que encaja. */
+const SAID: readonly Said[] = [
+  { key: "esencial-signos-de-alarma", leads: true, said: "(?:bebe|baby) .{0,30}(?:no|not|dejo|stopped|parou) .{0,14}(?:muev|mueve|movi|moving|move|mex)[a-z]* .{0,24}(?:panza|vientre|barriga|embaraz|belly|womb|pregnan|gravid)|(?:embarazad|pregnan|gravid)[a-z]* .{0,40}(?:sangr|bleed)|(?:sangr|bleed)[a-z]* .{0,40}(?:embaraz|pregnan|gravid)" },
+  { key: "esencial-rcp-adultos", child: "esencial-rcp-ninos-y-bebes", leads: true, said: "(?:no|ya no) respira(?! (?:bien|mejor))|no esta respirando|(?:dejo|paro) de respirar|(?:not|isnt|isn t|stopped) breathing(?! (?:well|right))|nao (?:esta )?respira(?:ndo)?(?! (?:bem|direito))|parou de respirar", not: "naci|born|nasceu|parto|birth|atragant|chok|engasg|heimlich|trago|swallowed|engoliu|agua|water|ahog|afog|drown|piscina|alberca|pool" },
+  { key: "esencial-atragantamiento", said: "atragant|heimlich|(?:is|am|are) choking|engasgad[oa]|(?:se |esta )engasg|" + one("engasg(?:ou|ando) ") + "|no (?:puede|puedo|logra) (?:ni )?toser|(?:cannot|cant|can t|can not) (?:even )?cough|nao (?:consegue|consigo|pode) (?:nem )?tossir|(?:trago|tragado|swallowed|engoliu) .{0,40}(?:respir|breath)" },
+  { key: "esencial-atragantamiento", leads: true, said: one("(?:se (?:esta )?)?asfixi(?:a|ando|o) |suffocating|sufocando") + "|ahog(?:a|ando|o) con (?:un|una|el|la|su|algo|comida|pan|carne) |(?:stuck|atorad[oa]|atascad[oa]|trabad[oa]|atravesad[oa]|pres[oa]|entalad[oa]) (?:[a-z]+ ){0,2}(?:garganta|throat)|(?:algo|something|alguma coisa|hueso|bone|osso|moneda|coin|moeda|juguete|toy|brinquedo) .{0,24}(?:garganta|throat|boca|mouth) .{0,24}(?:respir|breath)", not: "humo|gas|smoke|fumaca|deud|debt|trabaj|trabalh|work" },
+  { key: "esencial-ahogamiento", leads: true, said: "ahogando en (?:el|la|un|una) (?:agua|mar|rio|playa|alberca|piscina|lago|tina)|(?:is|are|am) drowning|afogando|se afogou", not: "debt|work|emails?|homework|paperwork|bills|divid|trabalh|magoa|sorrow" },
+  { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: `(?:trago|tomo|bebio|comio|trague|tome|bebi) (?:\\p{L}+ ){0,2}${TOXIC_ES}|(?:swallowed|drank|ate) (?:\\p{L}+ ){0,2}${TOXIC_EN}|took (?:\\p{L}+ )?(?:too many|a lot of|a bunch of) (?:pills|tablets|medicines?)|(?:engoliu|bebeu|tomou|comeu|engoli|bebi|tomei) (?:\\p{L}+ ){0,2}${TOXIC_PT}` },
+  { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: "(?:respir|inhal|aspir|breathed in|breathing in)[a-z]* (?:[a-z]+ ){0,2}(?:gas|humo|smoke|fumes|fumaca|vapor(?:es)?|cloro|bleach|chemicals?|quimicos?) " },
+  { key: "esencial-nariz-ojos-dientes-oidos", said: "(?:cloro|lejia|bleach|jabon|soap|sabao|acido|acid|quimic[a-z]*|chemicals?|cal|cemento|cement|gasolina|gasoline|detergente?|agua sanitaria|spray|pimienta|pepper|chile|arena|sand|vidrio|glass) .{0,16}(?:ojos?|eyes?|olhos?) " },
+  { key: "esencial-intoxicaciones-y-monoxido", said: "intoxic|envenen|sobredosis|poisoned|overdosed?" },
+  // Quien no puede respirar tras una picadura o una comida necesita la adrenalina, no la postura del asma.
+  { key: "esencial-alergia-grave-anafilaxia", leads: true, said: "(?:picadura|pico|abeja|avispa|alergi|hinch|cacahuate|mani|nueces|mariscos|camaron|bee|wasp|sting|stung|allerg|swell|swollen|peanut|shellfish|abelha|vespa|picou|picada|inchad|inchand|amendoim|camarao)[a-z]* .{0,50}(?:no (?:puede|puedo) respirar|cuesta respirar|falta (?:el |de )?ar|can(?:t| t|not) breathe|(?:trouble|difficulty) breathing|nao consegue respirar|dificuldade)|(?:picadura|pico|picou|sting|stung|bee|wasp|abeja|avispa|abelha|vespa) .{0,40}(?:hinch|swell|swollen|inch)[a-z]* .{0,16}(?:cara|labios|lengua|garganta|face|lips|tongue|throat|rosto|lingua)|(?:picadura|pico|picou|sting|stung|bee|wasp|abeja|avispa|abelha|vespa) .{0,40}(?:cara|labios|lengua|garganta|face|lips|tongue|throat|rosto|lingua) .{0,16}(?:hinch|swell|swollen|inch)" },
+  { key: "esencial-dolor-de-pecho-infarto", leads: true, said: "(?:dolor|opresion|presion) (?:[a-z]+ ){0,2}(?:en el |de )pecho|duele (?:[a-z]+ )?el pecho|chest (?:pain|pressure|tightness|hurts)|pain in (?:my|his|her|the) chest|(?:dor|aperto|pressao) no peito|" + far("infarto|ataque (?:al corazon|cardiaco)|heart attack") },
+  { key: "esencial-rayos", leads: true, said: "(?:struck|hit) by lightning|(?:cayo|alcanzo|pego|partio) (?:un |el )?rayo |raio (?:atingiu|caiu)|atingid[oa] por (?:um )?raio" },
+  { key: "esencial-golpe-en-la-cabeza-y-columna", leads: true, said: "(?:cayo|cae|caer|caido|fell(?! (?:out|in love|asleep|behind|for))|fallen|caiu|cair) .{0,34}(?:no (?:se )?(?:puede|logra|pudo) (?:levantar|parar|mover)|(?:can t|cant|cannot|unable to|couldn t) (?:get up|stand|move)|nao (?:consegue|pode|conseguiu) (?:se )?(?:levantar|mexer))", not: "phone|telefon|celular|computa|laptop|screen|pantalla|file|archivo" },
+  { key: "esencial-fracturas-y-esguinces", leads: true, said: `(?:cayo|cai|caido|fell|caiu) (?:[a-z]+ ){0,7}(?:${LIMB_ES}|${LIMB_EN}|${LIMB_PT}) `, not: "nariz|nose|cabeza|head|cabeca|raspon|scrape|arranh" },
+  { key: "esencial-asma-y-dificultad-para-respirar", leads: true, said: "cuesta (?:mucho |trabajo |mucho trabajo )?respirar|(?:no|apenas|casi no) (?:puede|puedo) respirar|(?:le|me) (?:esta )?falta(?:ndo)? (?:el |la )?(?:aire|respiracion)|no (?:le|me) entra (?:el )?aire|dificultad (?:para|al) respirar|no respira bien|(?:trouble|difficulty|problems?|hard time) breathing|struggling to breathe|short(?:ness)? of breath|(?:can t|cant|cannot|can barely|can hardly) breathe|dificuldade (?:para|de|em|pra) respirar|(?:nao|mal) consig?[a-z]* respirar|(?:nao|mal) consegue respirar|falta de ar|nao respira (?:bem|direito)", not: "nariz|nose|humo|smoke|fumaca|gas|mascarilla|mask|mascara|acondicionado|condicionado" },
+  { key: "esencial-signos-de-alarma", leads: true, said: "(?:vomit|escup|tosi|tose|cough|spitting|throwing up|cuspi|tossi)[a-z]* (?:[a-z]+ ){0,2}(?:sangre|blood|sangue)|(?:labios|lips|cara|face|rosto) (?:[a-z]+ ){0,2}(?:azul|morad|blue|purple|rox)[a-z]*|(?:blue|purple) lips", not: "pint|paint|labial|lipstick|batom|maquill|makeup|maquiag|golp|puno|hit|punch|fight|pelea|soco|briga|moreton|bruis" },
+  { key: "esencial-signos-de-alarma", child: "ninos-cuando-ir-a-urgencias", leads: true, said: "duele (?:mucho|muchisimo|horrible) (?:el estomago|la panza|la barriga|el abdomen|el vientre)|(?:very bad|really bad|severe|terrible|horrible|awful|unbearable) (?:stomach|belly|tummy|abdominal) ?(?:ache|pain)|(?:muita|forte|horrivel) dor (?:de|na) barriga|dor (?:muito )?forte na barriga|dolor (?:muy )?(?:fuerte|horrible|insoportable) (?:de|en) (?:el |la )?(?:estomago|panza|barriga|abdomen)" },
+  { key: "esencial-signos-de-alarma", leads: true, said: "(?:peor dolor|worst headache|pior dor) (?:de cabe[a-z]+|of|ever)|(?:presion|pressao|blood pressure) (?:[a-z]+ ){0,2}(?:muy alta|altisima|very high|too high|really high|muito alta)" },
+  { key: "esencial-como-actuar-en-una-emergencia", baby: "esencial-rcp-ninos-y-bebes", leads: true, said: one("(?:poniendo|puso|turning|turned|ficando|ficou) (?:todo |toda |all )?(?:azul|morad[oa]|blue|purple|rox[oa])"), not: "pelo|cabello|hair|cabelo|ojos|eyes|olhos|orin|urin|pee|xixi|pantalla|screen|tela|camis|vestid|shirt|dress" },
+  { key: "esencial-shock-y-desmayos", said: "desmay|faint(?:ed|ing)?|pass(?:ed)? out|desmai" },
+  { key: "esencial-como-actuar-en-una-emergencia", leads: true, said: [
+    "(?<!(?:no|nao) )(?:esta|estan|quedo|ficou|sigue|encontre|encontramos) (?:[a-z]+ ){0,3}(?:inconsciente|desplomad[oa])|(?:perdio|pierde) el conocimiento|se desplomo",
+    far("no (?:me |nos )?(?:reacciona|vuelve en si|(?:se )?despierta)|nao (?:reage|acorda)|unconscious|unresponsive|(?:not|isn t|isnt) waking up|(?:won t|wont|will not) wake up"),
+    one("no se mueve(?! (?:de|del|en|mucho|bien))|nao se mexe(?! (?:de|do|da|em|muito))|collapsed|(?:not|isn t|isnt) moving(?! (?:to|in|on|out|back|much))"),
+    "(?:suelo|piso|tirad[oa]|chao|floor|ground) .{0,30}(?:no (?:me )?(?:contesta|responde)|nao (?:me )?responde|(?:doesn t|doesnt|not|isn t|won t|wont) (?:answer|respond)[a-z]*)",
+    "(?:no puedo|nao consigo) (?:despertar|acordar) (?:a mi|a mis|meu|minha|ele|ela)|(?:can t|cant|cannot) wake (?:my|him|her)",
+  ].join("|"), not: "escuela|colegio|school|work|trabaj|trabalh|clase|class|temprano|early|cedo|on time|a tiempo|noche|night|noite|alarm|reloj|clock|watch|relogio|laugh|risa|rir" },
+  { key: "esencial-parto-de-emergencia", leads: true, said: "(?:esta|estoy|estou) (?:[a-z]+ )?(?:dando a luz|pariendo|parindo)|rompio (?:la )?fuente(?! de )|(?:esta|estoy|entro|entrou|estou) (?:en|em) (?:trabajo|labor|trabalho) de parto|(?:bebe|nino) (?:ya )?(?:viene ya|ya viene|esta naciendo|esta saliendo)|ya viene (?:el|mi) bebe|giving birth|(?:is|m|am|s|went) (?:in|into) labou?r(?! (?:law|relations|unions?|day))|water (?:just )?broke|baby (?:is|s) (?:coming out|being born|coming (?:now|right now|$))|bolsa (?:[a-z]+ )?(?:estourou|rompeu)|bebe (?:ja )?(?:esta )?nascendo", not: "parque|plaza|jardin" },
+  { key: "esencial-nariz-ojos-dientes-oidos", leads: true, said: "sangr[a-z]* (?:[a-z]+ ){0,3}nariz|nariz (?:[a-z]+ ){0,2}sangr|nose ?bleeds?|nose (?:is |s |won t stop |wont stop )?bleeding|bleeding (?:from|through) (?:the|his|her|my) nose", not: "golpe|cabeza|cayo|head|fell|hit|bateu|caiu|cabeca" },
+  { key: "esencial-hemorragias-graves", leads: true, said: [
+    one("(?:sangra|sangrando|bleeding|desangra[a-z]*) "),
+    "(?:sangra(?:ndo)?|bleeding) (?:mucho|muchisimo|demasiado|muito|demais|a lot|so much)|(?:pierde|pierdo|perdiendo|losing|perdendo|perdeu) (?:mucha|demasiada|a lot of|too much|so much|muito) (?:sangre|blood|sangue)|se (?:esta )?desangra|bleeding (?:out|to death|heavily|badly)",
+    "le dispararon|balazo|balead[oa]|apunal|acuchill|herida de bala|gunshot wound|" + one("(?:got|was|been|is) (?:shot|stabbed)(?! (?:in (?:spain|mexico)|for|with a camera))") + "|levou (?:um |uma )?(?:tiro|facada)|esfaque|atiraram (?:n[oa]|em)",
+  ].join("|"), not: "nariz|nose|encia|gum|gengiva|dient|tooth|teeth|dente|oid|ear|ouvid|embaraz|pregnan|gravid|regla|period|menstru|orin|pee|urin|xixi|hec|stool|poop|fezes|vagin|cort|cut|ojo|eye|olho|ombligo|umbil|pelicula|movie|filme|juego|game|vacun|vaccine|dinero|money|dinheiro" },
+  { key: "esencial-heridas-y-cortes", leads: true, said: `(?:se corto|me corte|se corte|se cortou|cortou|cortei|cut (?:his|her|my|their)) (?:[a-z]+ ){0,3}${LIMB_ES}|(?:cortou|cortei) (?:[a-z]+ ){0,2}${LIMB_PT}|cut (?:his|her|my|their) (?:[a-z]+ )?${LIMB_EN} `, not: "sangr|bleed|arms|wrists?|thighs?|brazos|munecas?|muslos|bracos|pulsos?|coxas|venas|veins|veias" },
+  { key: "esencial-ictus", leads: true, said: "(?:dando|dio|tuvo|tiene|teniendo|sufrio|tendo|teve|deu|sofreu) (?:como )?(?:un |um |una )?(?:derrame|ictus|embolia|avc|acv)(?! pleural)|derrame cerebral|(?:having|had|has|have) a (?:mini )?stroke(?! of)|(?:cara|boca) (?:[a-z]+ )?(?:chueca|torcida|caida)|face (?:is )?droop|(?:rosto|boca) (?:[a-z]+ )?tort[oa]" },
+  { key: "esencial-convulsiones", leads: true, said: one("(?:(?:having|had|has|have|tuvo|tiene|teve|tem|tendo|teniendo) )?(?:a |an |una? |uma )?(?:convuls[a-z]*|seizures?|epileptic fit|(?:ataque|crise) (?:de )?epilep[a-z]*)"), not: "fiebre|fever|febre|febril" },
+  { key: "esencial-golpe-de-calor", leads: true, said: one("(?:un |una )?(?:golpe de calor|insolacion|insolad[oa]|heat ?stroke|heat exhaustion|insolacao)") },
+  { key: "esencial-bajada-de-azucar-diabetes", leads: true, said: "diabetic[oa]? .{0,40}(?:tembl|sud|mare|desmay|confund|debil|shak|sweat|dizz|confus|weak|faint|passed|trem|suand|tont|frac|desmai)|hipoglucemi|hipoglicemi|hypoglycemi|(?:azucar|glucosa) (?:muy )?baja |se (?:le|me) bajo (?:el |la )?(?:azucar|glucosa)|low blood sugar|blood sugar (?:is )?(?:very |too )?(?:low|dropped)|acucar (?:muito )?baixo |baixa de acucar" },
+  { key: "esencial-shock-y-desmayos", leads: true, said: one("(?:en (?:estado de )?shock|in(?:to)? shock|em (?:estado de )?choque) $") },
+  { key: "esencial-signos-de-alarma", child: "ninos-cuando-ir-a-urgencias", leads: true, said: one("(?:esta|is|s|se siente|looks|feels) (?:muy|super|gravemente|really|very|so|extremely|muito) (?:enferm[oa]|sick|ill|doente) (?!(?:of|de|and tired) )") },
+  { key: "ninos-fiebre-por-edad", leads: true, said: "(?:bebe|recien nacid[oa]|baby|newborn|recem nascid[oa]) .{0,24}(?:fiebre|calentura|fever|febre)", not: "convuls|seizure|peligro|danger|perigo" },
+  { key: "esencial-fracturas-y-esguinces", said: `(?:rompi|rompio|quebre|quebro|fracture|fracturo) (?:el|la|un|una|los|las) ${LIMB_ES}|fractura|hueso roto|esguince|torci el (?:tobillo|pie)|(?:broke|broken|fractured) (?:my|his|her|their|a|the) ${LIMB_EN}|broken ${LIMB_EN}|sprained|(?:quebrei|quebrou|fraturei|fraturou) (?:o|a|um|uma|os|as|meu|minha) ${LIMB_PT}|fratura|torci o (?:tornozelo|pe)` },
+  { key: "esencial-mordeduras-y-picaduras", leads: true, said: `(?:pico|mordio) (?:un|una) ${BITER_ES}|${BITER_ES} (?:me |lo |la |le |nos )?(?:pico|mordio)|(?:bee|wasp|hornet|scorpion|spider|jellyfish|tick|snake|dog|cat|rat|bat) (?:stung|bit)|(?:stung|bitten) by|(?:abelha|vespa|marimbondo|escorpiao|aranha|agua viva|cobra|cachorro|gato|rato|morcego) (?:me |o |a )?(?:picou|mordeu)|fui (?:picad|mordid)[oa]` },
+  { key: "esencial-nariz-ojos-dientes-oidos", said: "algo en (?:el|los|mi|mis) ojos?|something in (?:my|his|her|the) eyes?|(?:algo|alguma coisa) n[oa]s? (?:meus? )?olhos?" },
+  { key: "esencial-perdido-y-senales-de-socorro", said: "(?:perdi|perdimos|perdid[oa]s?) en (?:el|la|un|una) (?:monte|bosque|montana|cerro|desierto|selva|campo|sierra)|lost in the (?:woods|forest|mountains?|desert|wilderness|jungle)|(?:perdi|perdemos|perdid[oa]s?) n[oa] (?:mata|mato|floresta|trilha|montanha|serra|deserto|selva)" },
+  { key: "esencial-agua-potable", said: "(?:purific|potabiliz)\\p{L}* (?:el |la |a |o )?agua|agua potable|purify(?:ing)? (?:the |my )?water|water safe to drink|agua potavel" },
+  { key: "esencial-incendio-casa", leads: true, said: `(?:en|durante) (?:un|caso de) incendio (?!forestal|de (?:monte|bosque))|en caso de fuego|(?:salgo|salir|escapo|escapar|salimos) de un incendio (?!forestal)|(?:hay|tengo) (?:un )?(?:fuego|incendio) en (?:la|el|mi|tu) ${HOME_ES}|${HOME_ES} (?:se (?:esta )?(?:quema|quemando|incendia|incendiando|incendio|prendio) |en llamas)|se (?:(?:me|nos|le) )?(?:esta )?(?:quemando|incendiando|incendia|incendio) (?:la|el|mi|su) ${HOME_ES}|(?:what (?:do|should) (?:i|we|you) do|what to do|(?:escape|survive|act|trapped|caught|stuck)) (?:in|during) a (?:house )?fire (?:$|at |in |inside |if )|${HOME_EN} (?:is|caught) (?:on )?fire|(?:theres|there s|there is) (?:a fire|(?:a lot of |so much )?smoke) in (?:the|my|our) ${HOME_EN}|(?:hay|sale) (?:mucho )?humo (?:en|de) (?:la|el|mi) ${HOME_ES}|(?:tem|saindo|ha) (?:muita )?fumaca (?:n[oa]|em|d[oa]) (?:minha |meu )?${HOME_PT}|(?:num|em um|durante um|em caso de) incendio (?!florestal|n[ao] (?:mata|floresta))|em caso de fogo|(?:saio|sair|escapo|escapar|saimos) de um incendio (?!florestal)|${HOME_PT} (?:(?:esta )?pegando fogo|pegou fogo|em chamas)` },
+  { key: "esencial-hipotermia-y-congelacion", said: "hipotermia|hypothermi|(?:temblando|tiritando|tremendo|shivering|shaking) (?:[a-z]+ )?(?:de|from|with) (?:[a-z]+ )?(?:frio|cold)|(?:helad[oa]|congelad[oa]|gelad[oa]|freezing) (?:y|and|e) (?:[a-z]+ )?(?:tembl|tirit|shak|shiver|trem)" },
+  { key: "esencial-fiebre", child: "ninos-fiebre-por-edad", said: one("(?:ardiendo|hirviendo|volando) (?:en|de|con) (?:fiebre|calentura|temperatura)|burning up|ardendo (?:em|de) febre") },
+  { key: "esencial-heridas-y-cortes", leads: true, said: `(?:clavad[oa]|encajad[oa]|enterrad[oa]|incrustad[oa]|cravad[oa]|enfiad[oa]|stuck|embedded) (?:[a-z]+ ){0,4}(?:${LIMB_ES}|${LIMB_EN}|${LIMB_PT}) ` },
+  { key: "esencial-nariz-ojos-dientes-oidos", said: "(?:golpe|queda|cayo|caida|hit|fell|punch|knocked|bateu|caiu|perdeu|perdio) .{0,24}(?:dientes?|muela|tooth|teeth|dentes?) |(?:diente|muela|tooth|teeth|dente) .{0,24}(?:golpe|queda|caida|hit|fell|knocked|bateu)" },
+  { key: "esencial-accidente-de-trafico", said: "accidente (?:de|en) (?:la )?(?:carro|coche|auto|transito|trafico|moto|bus|camion|carretera)|(?:car|traffic|motorcycle) (?:crash|accident|wreck)|acidente de (?:carro|transito|moto|onibus)|(?:chocamos|choque) (?:el|mi|con el) (?:carro|coche|auto)|bati (?:o|meu) carro|batida de carro" },
+  { key: "esencial-como-actuar-en-una-emergencia", said: one("(?:is|s|got|was|esta|estan|quedo) (?:(?!not |no |nao )[a-z]+ )?(?:hurt|injured|wounded|herid[oa]|ferid[oa]|dying)|(?:se )?esta (?:muriendo|morrendo)"), not: "feeling|sentimi|sentiment|risa|laugh|hambre|hunger|sueno|boredom|aburri|cancer|calor|fome|sono|rir|ganas|amor|love" },
+  { key: "esencial-como-actuar-en-una-emergencia", said: one("(?:no (?:me |nos )?|nao (?:me )?)responde|(?:not|isn t|isnt) responding"), not: "mensaj|llamad|telefon|whatsapp|corre[oi]|messages?|texts?|emails?|calls?|phone|mensage|ligac|novi|girlfriend|boyfriend|namorad|amig|friend|clase|class|pregunt|question" },
+  { key: "esencial-salud-mental-y-estres", said: "(?:estoy|me siento|ando) (?:\\p{L}+ )?(?:triste|deprimid[oa]|estresad[oa]|ansios[oa]|angustiad[oa]|agobiad[oa])|(?:i am|im|i m|i feel) (?:\\p{L}+ )?(?:sad|depressed|stressed|anxious|overwhelmed)|(?:estou|me sinto|ando) (?:\\p{L}+ )?(?:triste|deprimid[oa]|estressad[oa]|ansios[oa]|angustiad[oa])" },
+  { key: "ninos-golpes-caidas", said: "vomit\\p{L}* .{0,40}(?:caer|caida|cayo|golpe|fall|fell|hit (?:his|her|the)|cair|caiu|queda|batida|bater)" },
+  { key: "ninos-deshidratacion", said: "(?:fontanela|mollera) hundida|moleira (?:a?fundada|funda)|sunken (?:fontanelle|fontanel|soft spot)" },
 ];
-const RULES = SAID.map(([key, said, leads]) => ({ key, said: new RegExp(` (?:${said})`, "u"), leads: leads !== undefined }));
+const RULES = SAID.map((r) => ({ ...r, said: new RegExp(` (?:${r.said})`, "u"), not: r.not ? new RegExp(` (?:${r.not})`, "u") : null }));
 
 /** «¿Qué es una fractura?», «historia de…»: pide saber, no ayuda. La mollera hundida solo la pregunta quien la está viendo. */
-const ABOUT = /^ (?:que (?:es|son|significa)|what (?:is|are|does)|o que (?:e|sao|significa)|quien|who|quem|historia|history) /;
+const ABOUT = /^ (?:que (?:es(?! lo que)|son|significa)|what (?:is|are|does)|o que (?:e(?! que)|sao|significa)|quien|who|quem|historia|history) /;
+/** Pide otra cosa con esas palabras: «traduce: I need a doctor», «sinónimo de rápido». */
+export const ABOUT_WORDS = /^ (?:(?:me )?(?:traduce(?:me)?|traducir|traduza|traduz|translate)|como se (?:dice|escribe|diz|escreve)|how do (?:you|i) (?:say|spell)|(?:un |el |um |o |a |an |the )?(?:sinonimos?|antonimos?|synonyms?|antonyms?|opposite)) /;
+/** Lo cuenta después, o habla de quien ya murió: no hay a quien atender. */
+const NOT_NOW = / (?:hace (?:[a-z0-9]+ )?(?:anos|meses)|ha (?:[a-z0-9]+ )?(?:anos|meses)|(?:years?|months?) ago|last year|el ano pasado|no ano passado|cuando (?:era|tenia)|when (?:i|he|she) was|quando (?:era|tinha)|(?:murio|fallecio|morreu|faleceu) (?:de|del|por|en|el|la|hace|ayer|na|no|em|ontem)|died (?:of|from|in|on|last|yesterday)|passed away) /;
+/** Más largo que esto es un texto pegado, no alguien pidiendo ayuda. */
+const MAX_CHARS = 300;
 
 /** `leads`: solo las que mandan también sobre la guía que eligió la búsqueda. */
 export function guideForStatement(text: string, leads = false): string | null {
-  const t = foldText(text ?? "");
-  const hit = RULES.find((r) => (r.leads || !leads) && r.said.test(t))?.key ?? null;
-  return hit && ABOUT.test(t) && hit !== "ninos-deshidratacion" ? null : hit;
+  const t = foldText((text ?? "").slice(0, MAX_CHARS + 1));
+  if (t.length > MAX_CHARS || ABOUT_WORDS.test(t) || NOT_NOW.test(t)) return null;
+  const hit = RULES.find((r) => r.said.test(t) && !r.not?.test(t));
+  if (!hit || (leads && !hit.leads)) return null;
+  const key = (hit.baby && BABY.test(t) && hit.baby) || (hit.child && CHILD.test(t) && hit.child) || hit.key;
+  return ABOUT.test(t) && key !== "ninos-deshidratacion" ? null : key;
 }

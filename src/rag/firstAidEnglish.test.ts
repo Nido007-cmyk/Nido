@@ -12,8 +12,9 @@
  * Dichas como se dicen, muchas preguntas no llegaban a la vara de 0,8: «I burned
  * my hand» acababa en el modelo (tablet emulada, 2026-12-22).
  *
- * __fixtures__/auxilioEnIngles.json trae 343 preguntas de primeros auxilios y 150
- * de otras cosas con su vector (scripts/first-aid-english.mjs). Aquí se busca con
+ * __fixtures__/auxilioEnIngles.json trae 343 preguntas de primeros auxilios, 73
+ * urgencias dichas como se dicen («my dad is unconscious») y 150 preguntas de otras
+ * cosas, con su vector (scripts/first-aid-english.mjs). Aquí se busca con
  * ellos en los nueve paquetes que viajan en la app, con el código de la app.
  */
 import { readFileSync, statSync } from "node:fs";
@@ -26,6 +27,7 @@ import { essentialChunkId } from "./essentialIds";
 import { fitsWithoutStandingOut } from "./guideFit";
 import { guideTitleOf } from "./packSource";
 import { foldText } from "./packFacts";
+import { guideForStatement } from "./saidGuide";
 import { fuseRetrievalResults } from "./pure";
 import type { RetrievedChunk } from "./retrieve.types";
 
@@ -62,7 +64,7 @@ vi.mock("expo-sqlite", () => ({
 vi.mock("./retrieve", () => ({ retrieve: async (q: string, k: number) => world.find(q, k), activeRetrievalProfile: () => BGE_SMALL_EN_PROFILE }));
 vi.mock("../services/packImporter", () => ({ verifiedImportedPacks: async () => new Map() }));
 
-const rows = JSON.parse(readFileSync(join(__dirname, "__fixtures__", "auxilioEnIngles.json"), "utf8")) as Array<["auxilio" | "otra", string, string]>;
+const rows = JSON.parse(readFileSync(join(__dirname, "__fixtures__", "auxilioEnIngles.json"), "utf8")) as Array<["auxilio" | "dicha" | "otra", string, string]>;
 const vectors = new Map(rows.map(([, q, b64]) => [q, Float32Array.from(new Int8Array(Buffer.from(b64, "base64")))]));
 const shown = new Map<string, string | null>();
 
@@ -118,12 +120,27 @@ describe("primeros auxilios en inglés", () => {
 
   it("de 343 preguntas, solo estas se quedan sin guía", () => {
     expect(rows.filter(([k]) => k === "auxilio")).toHaveLength(343);
-    // La del gas la contesta antes un texto fijo (safetyAnswers.ts); un resumen no enseña la guía entera.
+    // La del gas y la de la corriente las contestan antes textos fijos (safetyAnswers.ts); un resumen no enseña la guía entera.
     expect(without("auxilio")).toEqual([
       "what supplies should i keep at home for two weeks",
       "what do i do if my car goes into the water",
       "summary of when a child needs hospital care",
       "it smells like gas at home",
+    ]);
+  });
+
+  it("las 73 dichas como se dicen enseñan su guía; las que no nombra ninguna regla las elige la búsqueda", () => {
+    expect(rows.filter(([k]) => k === "dicha")).toHaveLength(73);
+    // La de la corriente la contesta antes un texto fijo.
+    expect(without("dicha")).toEqual(["my son got electrocuted"]);
+    expect(rows.filter(([k, q]) => k === "dicha" && shown.get(q) && !guideForStatement(q)).map(([, q]) => `${q} → ${shown.get(q)}`)).toEqual([
+      "my wife is having an allergic reaction → Severe allergic reaction (anaphylaxis)",
+      "my daughter got burned → Burns in children: severity and first care",
+      "my daughter hit her head → Bumps and falls in children: head injuries and when to worry",
+      "my son swallowed pills → Poisoning, toxic substances and carbon monoxide",
+      "i think i'm having a heart attack → Chest pain and heart attack",
+      "i'm having a panic attack → Mental health, stress and crisis",
+      "my daughter keeps vomiting → Diarrhea, vomiting and homemade oral rehydration solution",
     ]);
   });
 

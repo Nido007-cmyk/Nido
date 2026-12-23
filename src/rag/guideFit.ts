@@ -22,7 +22,7 @@ import { isEmergencySituation, isHealthQuestion, namesHealthTerm } from "../rout
 import { buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
 import { foldText } from "./packFacts";
 import type { GuideNames } from "./packs";
-import { guideForStatement } from "./saidGuide";
+import { ABOUT_WORDS, guideForStatement } from "./saidGuide";
 
 /** De lo que se pregunta, cuántas palabras lleva el título o la pregunta apuntada que más se le parece. */
 function named(query: string, names: GuideNames, body = ""): { of: number; most: number; health: () => boolean } {
@@ -46,9 +46,6 @@ export function isAllAboutIt(query: string, names: GuideNames): boolean {
   const { of, most, health } = named(query, names);
   return of > 0 && (most === of || health());
 }
-
-/** Pide otra cosa con esas palabras: «traduce: I need a doctor», «sinónimo de rápido». */
-const ABOUT_WORDS = /^ (?:(?:me )?(?:traduce(?:me)?|traducir|traduza|traduz|translate)|como se (?:dice|escribe|diz|escreve)|how do (?:you|i) (?:say|spell)|(?:un |el |um |o |a |an |the )?(?:sinonimos?|antonimos?|synonyms?|antonyms?|opposite)) /;
 
 export function fitsWithoutStandingOut(query: string, names: GuideNames): boolean {
   if (isHealthQuestion(query) || isEmergencySituation(query)) return true;
