@@ -64,6 +64,8 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   sight. And when you came back to the chat from another tab, it was at its
   first message. Now you read each answer from its start, and you come back
   to where you were.
+- **A tap stays inside the button.** On a round button or a card, the touch
+  showed four grey corners outside its shape. Now it follows the shape.
 - **Nothing covers what you read.** The button that takes you to the end of
   the chat floated over the text: in the choking guide it could hide the
   "not" of "Do not hit their back". It now sits under NIDO's picture, where

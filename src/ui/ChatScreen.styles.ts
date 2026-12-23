@@ -280,7 +280,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), fontWeight: "600" },
   stagedDismiss: { padding: 4 },
   photoThumb: { width: 36, height: 36, borderRadius: 8 },
-  photoBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  photoBtn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   stagedHint: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), paddingHorizontal: 4 },
   callRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   callBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
