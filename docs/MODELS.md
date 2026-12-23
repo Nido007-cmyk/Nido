@@ -256,7 +256,7 @@ without the Android recognizer. With it downloaded, dictation records a
 transcribes it with `whisper.rn` after the model passes the trust gate, then
 releases the model and deletes the audio (`src/voice/whisperDictation.ts`).
 `whisper-small-q5` (~190 MB, MIT) is an extra, optional download that makes
-fewer mistakes and takes about four times longer. It never replaces the base
+fewer mistakes and takes about five times longer. It never replaces the base
 model: with less than about 6 GB of RAM, or when it doesn't fit in the memory
 free at that moment, NIDO uses the base model.
 If Whisper does not fit in the memory free at that moment (~388 MB, the

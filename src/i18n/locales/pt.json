@@ -2718,7 +2718,7 @@
     "kokoro-voice-pt": "A voz em português do Brasil para o Kokoro.",
     "map-tucson": "Mapa sem conexão de Tucson, Arizona: ruas, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro, e zooms de 10 a 16. ~266 MB.",
     "map-san-diego": "Mapa sem conexão de San Diego, Califórnia: ruas, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro, e zooms de 10 a 16. ~398 MB.",
-    "whisper-small-q5": "Opcional, para celulares com 6 GB de memória ou mais. Escreve o que você dita com menos erros, mas demora umas quatro vezes mais. Se faltar memória, o NIDO usa o normal."
+    "whisper-small-q5": "Opcional, para celulares com 6 GB de memória ou mais. Escreve o que você dita com menos erros, mas demora umas cinco vezes mais. Se faltar memória, o NIDO usa o normal."
   },
   "groundingBadge": {
     "verified": "Conferida com as fontes",

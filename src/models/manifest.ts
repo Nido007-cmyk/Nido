@@ -568,11 +568,11 @@ export const MODEL_CATALOG: CatalogModel[] = [
   },
   {
     // Dictado más preciso (opcional; el dueño lo aprobó como opcional el
-    // 2026-12-22). Whisper small cuantizado: en 200 frases sintéticas baja las
-    // palabras mal escritas de 21,3 a 15,7 % en español y de 19,1 a 11,2 % en
-    // portugués, y tarda unas cuatro veces más que «base». Mismo commit de
-    // Hugging Face; sha256 y tamaño comprobados con el fichero bajado y con el
-    // oid LFS de su API.
+    // 2026-12-22). Whisper small cuantizado. De cada cien palabras dichas a NIDO
+    // escribe mal 12,8 en español, 13,7 en portugués y 2,8 en inglés; «base», 18,8,
+    // 26,7 y 3,0 (eval/dictation/results.json, medido fuera de la app). Tarda unas
+    // cinco veces más. Mismo commit de Hugging Face; sha256 y tamaño comprobados
+    // con el fichero bajado y con el oid LFS de su API.
     id: "whisper-small-q5",
     kind: "speech",
     label: "Whisper small (multilingual, Q5_1)",
@@ -583,7 +583,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
       "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin",
     revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
     license: "MIT",
-    description: "Optional, for phones with 6 GB of memory or more. Writes down what you dictate with fewer mistakes, but takes about four times longer. If memory is short, NIDO uses the normal one.",
+    description: "Optional, for phones with 6 GB of memory or more. Writes down what you dictate with fewer mistakes, but takes about five times longer. If memory is short, NIDO uses the normal one.",
     required: false,
   },
   {

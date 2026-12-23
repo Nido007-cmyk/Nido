@@ -177,7 +177,7 @@ describe("0.1.125 — transcribeWithWhisper", () => {
   it("el ancho de la búsqueda es el que mejor midió en cada idioma", async () => {
     for (const lang of ["es", "en", "pt"] as const) {
       const r = runtime("ok");
-      await transcribeWithWhisper("file:///cache/d.wav", { uiLanguage: lang, runtime: r.rt });
+      await transcribeWithWhisper("file:///cache/d.wav", base, { uiLanguage: lang, runtime: r.rt });
       // Sin `beamSize`, whisper.rn se queda siempre con la palabra más probable.
       expect(r.calls[0].opts.beamSize, lang).toBe(WHISPER_BEAM[lang] > 1 ? WHISPER_BEAM[lang] : undefined);
     }
