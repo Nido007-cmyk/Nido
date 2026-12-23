@@ -8,6 +8,7 @@
 const sub = { remove: () => {} };
 module.exports = {
   requestPermissionsAsync: jest.fn(async () => ({ status: "granted", granted: true, canAskAgain: true })),
+  setLanguageAsync: jest.fn(async () => {}),
   setNotificationChannelAsync: jest.fn(async () => {}),
   scheduleNotificationAsync: jest.fn(async () => "test-id"),
   cancelScheduledNotificationAsync: jest.fn(async () => {}),

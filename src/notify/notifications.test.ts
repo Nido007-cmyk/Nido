@@ -4,10 +4,13 @@
  * See LICENSE file for details.
  */
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requestPermissionsAsync: vi.fn(),
+  setLanguageAsync: vi.fn(),
   setNotificationChannelAsync: vi.fn(),
   scheduleNotificationAsync: vi.fn(),
   cancelScheduledNotificationAsync: vi.fn(),
@@ -19,6 +22,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("nido-notify", () => ({
   requestPermissionsAsync: mocks.requestPermissionsAsync,
+  setLanguageAsync: mocks.setLanguageAsync,
   setNotificationChannelAsync: mocks.setNotificationChannelAsync,
   scheduleNotificationAsync: mocks.scheduleNotificationAsync,
   cancelScheduledNotificationAsync: mocks.cancelScheduledNotificationAsync,
@@ -86,6 +90,23 @@ describe("initNotifications", () => {
   it("devuelve false si no hay permiso", async () => {
     mocks.requestPermissionsAsync.mockResolvedValue({ status: "denied" });
     expect(await initNotifications()).toBe(false);
+  });
+
+  it("los canales existen aunque el permiso se dé más tarde, desde Ajustes", async () => {
+    mocks.requestPermissionsAsync.mockResolvedValue({ status: "denied" });
+    await initNotifications();
+    expect(mocks.setNotificationChannelAsync.mock.calls.map(([id]) => id)).toEqual(["nido-reminders", "nido-briefing", "nido-messages"]);
+    expect(mocks.setLanguageAsync).toHaveBeenCalledWith("en");
+  });
+});
+
+// Tablet emulada, 2026-12-22: con el teléfono en inglés y NIDO en español, el
+// recordatorio salía en español con los botones «Snooze» y «Done».
+describe("los textos del aviso van en el idioma de NIDO", () => {
+  it("el lado nativo no toma ningún texto con el idioma del teléfono", () => {
+    const engine = readFileSync(join(__dirname, "../../modules/nido-notify/android/src/main/java/expo/modules/nidonotify/NotifyEngine.kt"), "utf8");
+    expect(engine).not.toMatch(/\bctx\.getString\(/);
+    expect(engine).toMatch(/words\.getString\(R\.string\.nido_notify_snooze/);
   });
 });
 
@@ -159,6 +180,18 @@ describe("cancelReminderNotification", () => {
   it("cancela por identificador", async () => {
     await cancelReminderNotification("r9");
     expect(mocks.cancelScheduledNotificationAsync).toHaveBeenCalledWith("nido-reminder-r9");
+  });
+
+  // 2026-12-22: el botón «Posponer» deja otro aviso, con su propio nombre.
+  it("al borrarlo se va también el pospuesto", async () => {
+    await cancelReminderNotification("r9");
+    expect(mocks.cancelScheduledNotificationAsync).toHaveBeenCalledWith("nido-snooze-r9");
+  });
+
+  it("volver a programarlo no quita el pospuesto", async () => {
+    await scheduleReminderNotification("r9", "Pagar la luz", new Date(Date.now() + 3_600_000));
+    expect(mocks.cancelScheduledNotificationAsync).toHaveBeenCalledWith("nido-reminder-r9");
+    expect(mocks.cancelScheduledNotificationAsync).not.toHaveBeenCalledWith("nido-snooze-r9");
   });
 });
 
