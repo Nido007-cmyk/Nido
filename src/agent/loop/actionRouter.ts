@@ -1363,6 +1363,11 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   // 0.1.32: puede haber varios («para el lunes de pagar…» → «para de pagar…»).
   // 0.1.41 (prueba física): «avísame en 20 minutos que saque la ropa» dejaba
   // el título «que saque la ropa»; el «que» de enlace tampoco es contenido.
+  // IN-5 (auditoría 2026-12-23): «recuérdame más tarde llamar a mamá»,
+  // «remind me later to call mom»: «más tarde» no es una hora que se
+  // pueda poner ni parte de lo que hay que recordar. Sin fecha, sale del
+  // título y se pregunta para cuándo.
+  if (!dueAt) text = text.replace(VAGUE_LATER_LEAD_RE, "").replace(VAGUE_LATER_TAIL_RE, "").trim();
   text = text.replace(/^(?:(?:para|de|que|that|to|for|about|sobre|do|da)\s+)+/i, "").trim();
 
   // F6 (auditoría 2026-10-10): "recuérdame mañana" dejaba el texto vacío
@@ -1410,6 +1415,11 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   }
   return withYearNote({ text, dueAt }, when);
 }
+
+/** «más tarde», «luego», «en un rato», «later», «mais tarde», «daqui a pouco»: un cuándo sin hora. */
+const VAGUE_LATER = "m[aá]s\\s+tarde|luego|en\\s+un\\s+rato|dentro\\s+de\\s+un\\s+rato|al\\s+rato|later(?:\\s+on)?|in\\s+a\\s+(?:bit|while)|mais\\s+tarde|daqui\\s+a\\s+pouco|daqui\\s+a\\s+um\\s+tempo|em\\s+breve";
+const VAGUE_LATER_LEAD_RE = new RegExp(`^(?:${VAGUE_LATER})(?![\\p{L}])\\s*,?\\s*`, "iu");
+const VAGUE_LATER_TAIL_RE = new RegExp(`\\s*,?\\s+(?:${VAGUE_LATER})[.!]?$`, "iu");
 
 /** IN-4: la fecha sin año que ya pasó este año queda para el que viene, y se dice. */
 function withYearNote(action: ReminderAction, when: WhenReading | null): ReminderAction {
