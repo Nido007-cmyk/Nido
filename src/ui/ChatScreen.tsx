@@ -9,7 +9,6 @@ import {
   View,
   Text,
   FlatList,
-  Keyboard,
   ActivityIndicator,
   Animated,
   AppState,
@@ -25,7 +24,7 @@ import { VaultOfferBanner } from "./VaultOfferBanner";
 import { RestoreHealthBanner } from "./RestoreHealthBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
-import { distanceToBottomPx, isAwayFromBottom, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
+import { distanceToBottomPx, isAwayFromBottom, lastQuestionIndex, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
@@ -130,10 +129,13 @@ import type { Message } from "./chat/chatScreenModel";
 import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { renderChatHome } from "./chat/ChatHome";
 import { ChatComposer } from "./chat/ChatComposer";
+import { useEmergencyAsk } from "./chat/useEmergencyAsk";
 import { useHandsFree } from "./chat/useHandsFree";
 import { turnOutcome, type HandsFreeState, type HandsFreeTurn } from "../voice/handsFree";
 import { runScheduledCheck } from "./chat/scheduledCheck";
+import { chunkOfGuide } from "../rag/guideAnswerRun";
 import { runChatSend } from "./chat/chatSend";
+import { useKeyboardHeight } from "./useKeyboardHeight";
 import { pickFiles } from "../utils/systemDialogs";
 
 export { embeddingLoadFailureNote, llmLoadFailureNote };
@@ -230,7 +232,7 @@ export function ChatScreen({
             title: tRef.current("settings.recoveredTitle"),
             message: tRef.current("settings.recoveredNotice"),
             cancelLabel: tRef.current("common.close"),
-            confirmLabel: tRef.current("common.done"),
+            confirmLabel: tRef.current("common.understood"),
           }).catch(() => {});
         }
       })
@@ -254,6 +256,7 @@ export function ChatScreen({
           message: tRef.current("settings.versionNotice"),
           cancelLabel: tRef.current("common.close"),
           confirmLabel: tRef.current("settings.versionReset"),
+          danger: true,
         }).catch(() => false);
         if (reset) await clearSettings().catch(() => {}); // silencio-justificado: el restablecimiento es de mejor esfuerzo desde el aviso; si falla, el marcador y el aviso quedan para el próximo arranque
       })
@@ -328,7 +331,7 @@ export function ChatScreen({
   // send() reads the loaded model for telemetry without re-creating itself on every model change.
   const activeModelRef = useRef<CatalogModel | null>(null);
   activeModelRef.current = activeModel;
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const keyboardHeight = useKeyboardHeight();
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   // 0.1.117: respuesta que se está leyendo con «Escuchar» (una a la vez).
   const [speakingId, setSpeakingId] = useState<string | null>(null);
@@ -400,6 +403,31 @@ export function ChatScreen({
     // the reply cut off at the bottom of the list.
     requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated }));
   }, []);
+  // La respuesta se lee desde el principio (2026-12-22): cuando es más larga
+  // que la pantalla, la pregunta se queda arriba y el resto se baja leyendo.
+  // Ir siempre al final enseñaba las últimas líneas de una guía de
+  // emergencia y escondía su primer paso. Una respuesta que cabe se ve
+  // entera: Android no deja desplazar más allá del final.
+  const asking = useRef(false);
+  const followAnswer = useCallback(
+    (animated = false) => {
+      if (!asking.current) return scrollToBottom(animated);
+      requestAnimationFrame(() => {
+        const index = lastQuestionIndex(messagesRef.current);
+        try {
+          if (index >= 0) listRef.current?.scrollToIndex({ index, viewOffset: 8, animated });
+        } catch {
+          // silencio-justificado: la lista acaba de cambiar (chat nuevo) y ya no tiene esa fila; no hay nada que seguir
+        }
+      });
+    },
+    [scrollToBottom],
+  );
+  const startAsking = useCallback(() => {
+    asking.current = true;
+    followBottom.current = true;
+    scrollToBottom(true);
+  }, [scrollToBottom]);
   // 0.1.108: el botón flotante de ir al final se alimenta de la
   // MISMA cuenta que followBottom (ChatScreen.pure, umbral de
   // 120 px): el estado solo cambia al cruzar el umbral, con espejo
@@ -421,6 +449,7 @@ export function ChatScreen({
     }
   }, []);
   const goToBottom = useCallback(() => {
+    asking.current = false;
     followBottom.current = true;
     awayFromBottomRef.current = false;
     setAwayFromBottom(false);
@@ -545,12 +574,8 @@ export function ChatScreen({
   // tick observes the first (batched `setGenerating` cannot do that).
   const sendGuardRef = useRef<SendGuard>(new SendGuard());
   // Espejo §1, pieza A (H-LOOP-1/3): la clave de guía que el botón
-  // de Emergencia dejó junto a su pregunta fija. La pregunta se
-  // escribe en la caja, no se envía sola (como las ideas y los
-  // ejemplos), así que la clave espera aquí, atada al texto
-  // exacto que la trajo: si la persona edita la pregunta antes de
-  // enviar, el texto ya no casa y la clave se descarta — el turno
-  // corre como siempre. Se consume en el primer envío, case o no.
+  // de Emergencia dejó junto a su pregunta fija, atada al texto
+  // exacto que la trajo. Se consume en el primer envío, case o no.
   const pendingGuideKeyRef = useRef<{ text: string; guideKey: string } | null>(null);
   const processingRef = useRef<{ messageId: string; status: ProcessingStatus; label?: string; icon?: IconName } | null>(null);
 
@@ -566,19 +591,6 @@ export function ChatScreen({
   useEffect(() => {
     activeSessionIdRef.current = activeSessionId;
   }, [activeSessionId]);
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
-      setKeyboardHeight(e.endCoordinates.height);
-    });
-    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
-      setKeyboardHeight(0);
-    });
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
 
   // Labels for download toasts: the catalog is the only source of models now
   // (the Hugging Face browser was removed for privacy), and assetLabelsRef
@@ -1244,6 +1256,7 @@ export function ChatScreen({
     await stopAndAwaitGeneration();
     await cancelBackgroundTask();
     const page = await getMessagesPage(id);
+    asking.current = false; // Una conversación de antes se abre por el final.
     followBottom.current = true;
     setMessages(page.messages.map(recordToMessage));
     earlierRef.current = page.hasEarlier ? page.cursor : null;
@@ -1321,6 +1334,7 @@ export function ChatScreen({
           message: t("drawer.deleteBody", { title }),
           cancelLabel: t("common.cancel"),
           confirmLabel: t("drawer.deleteConfirm"),
+          danger: true,
         });
       } catch {
         ok = false;
@@ -1333,7 +1347,7 @@ export function ChatScreen({
     [activeSessionId, generating, sessions, refreshSessions, resetToNewChat, t]
   );
 
-  const send = useCallback(async (override?: { text: string; draft: string }) => {
+  const send = useCallback(async (override?: { text: string; draft: string; segments?: Segment[] }) => {
     return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, cancelBackgroundTask, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, backgroundTaskRef, activeSessionIdRef, openMap: showMapAt });
   }, [input, generating, ready, activeSessionId, cancelBackgroundTask, refreshSessions, updateInput, t, i18n, ensureChatModel]);
 
@@ -1350,12 +1364,11 @@ export function ChatScreen({
     if (generating) return;
     // H-1: ni se envía mientras el dictado graba o transcribe.
     if (dictatingRef.current) return;
-    followBottom.current = true;
-    scrollToBottom(true);
+    startAsking();
     sendTaskRef.current = send().finally(() => {
       sendTaskRef.current = null;
     });
-  }, [send, scrollToBottom, generating]);
+  }, [send, startAsking, generating]);
 
   // Programa bounty, tanda 2 (emergencia primero, pieza 06 de Field
   // Atlas): lo de emergencia no hace cola. Si lo tecleado durante una
@@ -1381,6 +1394,34 @@ export function ChatScreen({
     if (!isEmergencyText(inputValueRef.current, toFallbackLang(i18n.resolvedLanguage ?? i18n.language))) return;
     handleSend();
   }, [generating, handleSend, i18n]);
+
+  // Lo de la pestaña Emergencia sale ya (useEmergencyAsk.ts).
+  const askInEmergency = useEmergencyAsk({
+    ready,
+    busy: generating || dictating,
+    failed: loadError !== null,
+    stop: stopAndAwaitGeneration,
+    box: {
+      read: () => ({ text: inputValueRef.current, segments: segmentsRef.current }),
+      write: (draft) => {
+        updateInput(draft.text, "typed");
+        segmentsRef.current = draft.segments;
+      },
+    },
+    send: (question, guideKey, draft) => {
+      pendingGuideKeyRef.current = guideKey ? { text: question, guideKey } : null;
+      followBottom.current = true;
+      scrollToBottom(true);
+      sendTaskRef.current = send({ text: question, draft: draft.text, segments: draft.segments }).finally(() => {
+        sendTaskRef.current = null;
+      });
+    },
+    openGuide: (guideKey) => {
+      chunkOfGuide(guideKey, toFallbackLang(i18n.resolvedLanguage ?? i18n.language))
+        .then((id) => id && setGuideReaderChunkId(id))
+        .catch((e: unknown) => console.warn("[emergency] guía:", e instanceof Error ? e.message : String(e)));
+    },
+  });
 
   // Modo conversación (manos libres): lo dicho entra como dictado y sale
   // por el envío normal, con todas sus puertas. Cuando el turno acaba, el
@@ -1408,14 +1449,13 @@ export function ChatScreen({
       pending.resolve({ kind: "none" });
       return;
     }
-    followBottom.current = true;
-    scrollToBottom(true);
+    startAsking();
     sendTaskRef.current = send().finally(() => {
       sendTaskRef.current = null;
       handsFreeOutcomeRef.current = { before: pending.before, resolve: pending.resolve };
       setHandsFreeTick((n) => n + 1);
     });
-  }, [handsFreeTick, send, generating, scrollToBottom]);
+  }, [handsFreeTick, send, generating, startAsking]);
   useEffect(() => {
     const waiting = handsFreeOutcomeRef.current;
     if (!waiting || generating) return;
@@ -1470,12 +1510,11 @@ export function ChatScreen({
       setStaged(null);
       return;
     }
-    followBottom.current = true;
-    scrollToBottom(true);
+    startAsking();
     sendTaskRef.current = send({ text: cur.runText, draft: cur.draft }).finally(() => {
       sendTaskRef.current = null;
     });
-  }, [staged, send, scrollToBottom, i18n]);
+  }, [staged, send, startAsking, i18n]);
 
   // Cambio de idioma o de modo (Investigación): el chip preparado cae.
   // 0.1.43: el motivo registrado es el que cambió (si cambian los dos a
@@ -1511,8 +1550,7 @@ export function ChatScreen({
       updateInput(plan.question, "typed");
       // Pequeño delay para que setInput se aplique antes de send()
       setTimeout(() => {
-        followBottom.current = true;
-        scrollToBottom(true);
+        startAsking();
         sendTaskRef.current = send().finally(() => {
           sendTaskRef.current = null;
         });
@@ -1756,11 +1794,8 @@ export function ChatScreen({
     return withTabs(
       <EmergencyScreen
         onAsk={(question, guideKey) => {
-          // Como las ideas y los ejemplos de la guía: se escribe, no se envía solo.
           selectTab("chat");
-          updateInput(question, "example");
-          pendingGuideKeyRef.current = guideKey ? { text: question, guideKey } : null;
-          requestAnimationFrame(() => inputRef.current?.focus());
+          askInEmergency(question, guideKey);
         }}
         onOpenLibrary={onOpenLibrary ?? (() => selectTab("library"))}
       />
@@ -1884,8 +1919,9 @@ export function ChatScreen({
           // final call actually completes. Snap instantly while generating;
           // animate only for the normal (new message / not streaming) case.
           onContentSizeChange={() => {
-            if (followBottom.current) scrollToBottom(!generating);
+            if (followBottom.current) followAnswer(!generating);
           }}
+          onScrollToIndexFailed={() => scrollToBottom()}
           // The list gets shorter when the keyboard opens; keep the end in view.
           onLayout={() => {
             if (followBottom.current) scrollToBottom();

@@ -1798,7 +1798,7 @@ describe("C1-H2: «de mim» en portugués y la pregunta de sí/no en los tres id
 // pregunta, y sin ellos lo guardado no se miraba: contestaba el modelo.
 describe("la pregunta sin signos encuentra lo guardado", () => {
   const saved: MemoryQueryData = {
-    facts: [{ content: "Mi color favorito es el verde" }, { content: "Vivo en Valencia" }, { content: "Meu carro é um Gol prata" }, { content: "I parked my bike on level 3" }],
+    facts: ["Mi color favorito es el verde", "Vivo en Valencia", "Meu carro é um Gol prata", "I parked my bike on level 3"].map((content) => ({ content, category: "general" })),
     people: [{ name: "Ana", relationship: "hermana" }],
   };
 

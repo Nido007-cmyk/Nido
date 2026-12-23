@@ -78,12 +78,12 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     const sw = switches();
     expect(sw.length).toBe(AGENT_SWITCHES.length);
     for (const s of sw) {
-      expect(s.props.value).toBe(false);
-      expect(s.props.disabled).toBe(true);
+      expect(s.props.accessibilityState.checked).toBe(false);
+      expect(s.props.accessibilityState.disabled).toBe(true);
     }
     // Aunque el evento llegara, no cambia nada ni se guarda una lista parcial.
     await act(async () => {
-      await fireEvent(sw[0]!, "valueChange", false);
+      await fireEvent.press(sw[0]!);
     });
     expect(mockSettings.setDisabledToolNames).not.toHaveBeenCalled();
     expect(getToolPermissionsState()).toBe("pending");
@@ -103,9 +103,9 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     expect(isToolDisabled(second!)).toBe(false);
     expect(screen.queryByTestId("tool-permissions-not-read")).toBeNull();
     const sw = switches();
-    expect(sw[0]!.props.value).toBe(false);
-    expect(sw[1]!.props.value).toBe(true);
-    expect(sw[1]!.props.disabled).toBe(false);
+    expect(sw[0]!.props.accessibilityState.checked).toBe(false);
+    expect(sw[1]!.props.accessibilityState.checked).toBe(true);
+    expect(sw[1]!.props.accessibilityState.disabled).toBe(false);
   });
 
   it("ilegible y el reintento vuelve a fallar: sigue cerrado y no guarda nada", async () => {
@@ -129,7 +129,7 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
       setDisabledTools([]);
     });
     expect(screen.queryByTestId("tool-permissions-not-read")).toBeNull();
-    for (const s of switches()) expect(s.props.value).toBe(true);
+    for (const s of switches()) expect(s.props.accessibilityState.checked).toBe(true);
   });
 
   it("0.1.141: ilegible (p. ej. ajustes dañados): «empezar con todas apagadas» guarda la lista y desbloquea con todo apagado", async () => {
@@ -145,8 +145,8 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     for (const name of all) expect(isToolDisabled(name)).toBe(true);
     const sw = switches();
     for (const one of sw) {
-      expect(one.props.value).toBe(false);
-      expect(one.props.disabled).toBe(false);
+      expect(one.props.accessibilityState.checked).toBe(false);
+      expect(one.props.accessibilityState.disabled).toBe(false);
     }
   });
 
@@ -194,7 +194,7 @@ describe("AgentPermissionsCard con permisos sin leer (H-10)", () => {
     await render(<AgentPermissionsCard />);
     expect(screen.queryByTestId("tool-permissions-save-failed")).toBeNull();
     await act(async () => {
-      await fireEvent(switches()[0]!, "valueChange", false);
+      await fireEvent.press(switches()[0]!);
     });
     expect(await screen.findByTestId("tool-permissions-save-failed")).toBeTruthy();
     warn.mockRestore();

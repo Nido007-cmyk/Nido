@@ -11,13 +11,12 @@
 
 import { View, Text, ScrollView, ActivityIndicator } from "react-native";
 import { Pressable } from "../components/Pressable";
-import { NidoIcon } from "../components/icons/NidoIcon";
-import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import type { Colors } from "../theme/colors";
 import type { NidoScreenStyles } from "../NidoScreen.styles";
 import type { useTranslation } from "react-i18next";
 import type { P2PIdentityRecoveryViewModel } from "../p2pIdentityRecovery";
 import { kitColors } from "../kit/colors";
+import { TopBar } from "../kit/TopBar";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
@@ -45,24 +44,7 @@ export function renderIdentityKeyLoss(ctx: IdentityKeyLossContext) {
   } = ctx;
   return (
     <View style={[styles.container, { paddingHorizontal: readingGutter }]}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <NidoIcon name="warning" size={20} />
-          <Text accessibilityRole="header" style={styles.title}>{t(vm.copy.title)}</Text>
-        </View>
-        <Pressable
-          onPress={() => {
-            impact(ImpactFeedbackStyle.Light);
-            onClose();
-          }}
-          hitSlop={8}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.done")}
-        >
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
-      </View>
+      <TopBar title={t(vm.copy.title)} onBack={onClose} />
       <ScrollView contentContainerStyle={styles.keyLossBody}>
         <Text accessibilityRole="header" style={styles.keyLossTitle}>{t(vm.copy.title)}</Text>
         <Text style={styles.keyLossText}>{t(vm.copy.whatHappened)}</Text>

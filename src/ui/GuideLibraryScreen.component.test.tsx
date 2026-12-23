@@ -10,7 +10,7 @@
 // de packs va mockeado: lo que se prueba es la superficie y su aislamiento.
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react-native";
 
 const mockState = {
   failPacks: false,
@@ -172,7 +172,7 @@ describe("GuideLibraryScreen", () => {
     };
     expect(withInset().length).toBe(1);
     expect(screen.getByText("guideLibrary.title")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("common.done"));
+    await fireEvent.press(screen.getByLabelText("kit.back"));
     expect(onClose).toHaveBeenCalledTimes(1);
     // La vista de documento comparte la raíz: el margen sigue ahí.
     await fireEvent.press(await screen.findByText("CPR for adults"));
@@ -226,5 +226,51 @@ describe("GuideLibraryScreen", () => {
     await screen.findByText(/Check response first/);
     expect(mockLlamaLoad).not.toHaveBeenCalled();
     expect(mockEmbeddingLoad).not.toHaveBeenCalled();
+  });
+
+  it("buscar mira el título y el tema, sin acentos, en todos los idiomas; sin nada, lo dice", async () => {
+    mockState.guidesByPack["pack-1"] = [
+      { id: 1, key: "a", lang: "es", title: "Hemorragias graves", category: "Primeros auxilios", region: "", sources: "", verified: "" },
+      { id: 2, key: "b", lang: "es", title: "Quemaduras", category: "Primeros auxilios", region: "", sources: "", verified: "" },
+      { id: 3, key: "b", lang: "pt", title: "Queimaduras graves", category: "Primeiros socorros", region: "", sources: "", verified: "" },
+    ];
+    const { GuideLibraryScreen } = require("./GuideLibraryScreen");
+    await render(<GuideLibraryScreen onClose={() => {}} />);
+    const box = await screen.findByLabelText("guideLibrary.search");
+    expect(screen.queryByText("Queimaduras graves")).toBeNull(); // las de otro idioma, plegadas
+    await fireEvent.changeText(box, "GRÁVES");
+    expect(screen.getByText("Hemorragias graves")).toBeTruthy();
+    expect(screen.getByText("Queimaduras graves")).toBeTruthy();
+    expect(screen.queryByText("Quemaduras")).toBeNull();
+    await fireEvent.changeText(box, "volcán");
+    expect(screen.getByText("guideLibrary.noMatch")).toBeTruthy();
+    expect(screen.queryByText("Pack Uno")).toBeNull();
+  });
+
+  it("«Escuchar» lee la guía entera; otra vez, o volver a la lista, para", async () => {
+    const mockSpeak = jest.fn<(text: string, done: () => void) => Promise<void>>(async () => {});
+    const mockStop = jest.fn();
+    const load = jest.fn(async () => ({ speakAloud: mockSpeak, stopSpeaking: mockStop }));
+    require("./useReadAloud").provideReadingVoice(load);
+    mockState.guidesByPack["pack-1"] = [{ id: 1, key: "cpr", lang: "es", title: "CPR for adults", category: "", region: "", sources: "", verified: "" }];
+    const { GuideLibraryScreen } = require("./GuideLibraryScreen");
+    await render(<GuideLibraryScreen onClose={() => {}} />);
+    await fireEvent.press(await screen.findByText("CPR for adults"));
+    await screen.findByText(/Check response first/);
+    expect(load).not.toHaveBeenCalled(); // abrir la guía no carga la voz
+    await fireEvent.press(screen.getByLabelText("guideLibrary.listen"));
+    await waitFor(() => expect(mockSpeak).toHaveBeenCalledTimes(1));
+    expect(mockSpeak.mock.calls[0]![0]).toBe("CPR for adults.\n\nCheck response first.\n\nPush in the center.");
+    await fireEvent.press(screen.getByLabelText("guideLibrary.stopListening"));
+    await waitFor(() => expect(mockStop).toHaveBeenCalledTimes(1));
+    // Al acabar sola, el botón vuelve a ofrecer escuchar.
+    await fireEvent.press(screen.getByLabelText("guideLibrary.listen"));
+    await waitFor(() => expect(mockSpeak).toHaveBeenCalledTimes(2));
+    await act(async () => mockSpeak.mock.calls[1]![1]());
+    expect(screen.getByLabelText("guideLibrary.listen")).toBeTruthy();
+    // Y salir a media lectura la para.
+    await fireEvent.press(screen.getByLabelText("guideLibrary.listen"));
+    await fireEvent.press(screen.getByLabelText("guideLibrary.back"));
+    await waitFor(() => expect(mockStop).toHaveBeenCalledTimes(2));
   });
 });

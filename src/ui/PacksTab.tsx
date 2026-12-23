@@ -15,7 +15,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { Alert } from "./kit/alert";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";

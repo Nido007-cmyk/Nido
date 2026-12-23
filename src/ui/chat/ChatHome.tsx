@@ -60,10 +60,10 @@ export function renderChatHome(ctx: ChatHomeContext) {
       <View style={styles.suggestions}>
         {(
           [
-            ["ideas", "reminder"],
-            ["memory", "note"],
+            ["bell", "reminder"],
+            ["edit", "note"],
             ["knowledge", "documents"],
-            ["pairing", "message"],
+            ["chat", "message"],
           ] as const
         ).map(([icon, key]) => (
           <Pressable

@@ -11,7 +11,7 @@
 // «al final»; a 120 o más, el botón aparece. Un solo umbral, una sola
 // fuente de verdad para las dos cosas.
 import { describe, expect, it } from "vitest";
-import { AWAY_FROM_BOTTOM_PX, READING_MAX_DP, distanceToBottomPx, isAwayFromBottom, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
+import { AWAY_FROM_BOTTOM_PX, READING_MAX_DP, distanceToBottomPx, isAwayFromBottom, lastQuestionIndex, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
 
 describe("ChatScreen.pure: el botón de ir al final (0.1.108)", () => {
   it("la distancia al final es contenido menos vista menos desplazamiento", () => {
@@ -62,5 +62,13 @@ describe("showIdeasOnStart · las ideas al abrir (0.1.157)", () => {
   it("ni en la bienvenida, ni si la persona las quitó", () => {
     expect(showIdeasOnStart({ ...start, onboarding: true })).toBe(false);
     expect(showIdeasOnStart({ ...start, hidden: true })).toBe(false);
+  });
+});
+
+describe("lastQuestionIndex · la respuesta se lee desde su pregunta", () => {
+  it("la última pregunta, aunque ya tenga respuesta detrás", () => {
+    expect(lastQuestionIndex([{ role: "user" }, { role: "assistant" }, { role: "user" }, { role: "assistant" }])).toBe(2);
+    expect(lastQuestionIndex([{ role: "assistant" }])).toBe(-1);
+    expect(lastQuestionIndex([])).toBe(-1);
   });
 });

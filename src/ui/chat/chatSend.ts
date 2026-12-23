@@ -44,9 +44,10 @@ import { gateActionClaims } from "../../agent/loop/actionClaims";
 import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsGroundingNet } from "../../agent/loop/agentLoop";
 import { buildToolHandlers, searchPhoneContacts } from "../../agent/tools/handlers";
 import { matchSmallTalk, smallTalkSessionTitle } from "../../agent/loop/smallTalk";
-import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText } from "../../agent/loop/safetyAnswers";
+import { leaveInBox } from "./leaveInBox";
+import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
 import { agentFallbackText, generationCutNote, toFallbackLang } from "../../agent/loop/fallbackText";
-import { describePolicyConfirmation } from "../../agent/policy/confirmText";
+import { confirmVerb, describePolicyConfirmation } from "../../agent/policy/confirmText";
 import { verifyGroundedAnswer, noSourcesAnswer, type GroundingStatus } from "../../rag/grounding";
 import { buildJudgeSemanticContext } from "../../rag/semanticContext";
 import { snapshot as loadMemorySnapshot } from "../../agent/memory/memoryStore";
@@ -133,7 +134,7 @@ export interface ChatSendContext {
   openMap: (at: Place | null) => void;
 }
 
-export async function runChatSend(override: { text: string; draft: string } | undefined, ctx: ChatSendContext) {
+export async function runChatSend(override: { text: string; draft: string; segments?: Segment[] } | undefined, ctx: ChatSendContext) {
   const {
     pendingPhotoRef,
     input,
@@ -272,7 +273,7 @@ export async function runChatSend(override: { text: string; draft: string } | un
     // como caída. Sin override no se toca: si había un chip y se envió
     // otra cosa, su caída la registra updateInput (text_edited).
     if (override) stagedRef.current = null;
-    updateInput(override?.draft ?? "", "typed");
+    leaveInBox(override, updateInput, segmentsRef);
     setStaged(null);
     setGeneratingNow(true);
     stopRequestedRef.current = false;
@@ -428,11 +429,11 @@ export async function runChatSend(override: { text: string; draft: string } | un
     // pánico sin país nombrado se compone con el número de la región
     // elegida en Emergencia, si la tabla fija lo tiene. Sin región
     // servible se sirve el texto solo: a un pánico no se le responde
-    // «¿en qué país estás?».
-    if (coHit?.kind === "emergency-panic" && coHit.countryUnknown) {
-      const chosen = await getChosenEmergencyRegion().catch(() => null); // silencio-justificado: sin región legible se sirve el texto de pánico solo, que ya manda llamar
-      const tableHit = chosen ? emergencyTableTextForRegion(uiLang, chosen) : null;
-      if (tableHit) coHit = { ...coHit, text: `${coHit.text}\n\n${tableHit.text}` };
+    // «¿en qué país estás?». Igual con la fuga de gas y la descarga
+    // eléctrica, que también mandan llamar.
+    if (coHit?.countryUnknown) {
+      const chosen = await getChosenEmergencyRegion().catch(() => null); // silencio-justificado: sin región legible se sirve el texto solo, que ya manda llamar
+      coHit = withCountryNumber(coHit, uiLang, chosen);
     }
     // Lote de la casa, L-9 (#115): la precedencia del turno vive en la
     // función pura decidePhotoRoute (vision/photoQuestion), cobrada
@@ -749,13 +750,16 @@ export async function runChatSend(override: { text: string; draft: string } | un
         // confirmación explícita con un diálogo nativo antes de ejecutarse.
         // R3: diálogo con FLAG_SECURE en la propia ventana del Dialog
         // (el flag de MainActivity no cubre Dialog windows).
-        const requestConfirm = (req: { title: string; message: string }) =>
-          showSecureAlert({
+        const requestConfirm = (req: { tool?: string; title: string; message: string }) => {
+          const verb = confirmVerb(req.tool, uiLang);
+          return showSecureAlert({
             title: req.title,
             message: req.message,
             cancelLabel: t("common.cancel"),
-            confirmLabel: t("common.confirm"),
+            confirmLabel: verb.label,
+            danger: verb.danger,
           });
+        };
         // FASE D7: Wire Policy Engine ASK → UI. Si el Policy Engine decide
         // que una acción requiere confirmación humana, mostrar diálogo real.
         // Sin esto, las acciones ASK se bloqueaban silenciosamente (fail-closed
@@ -772,11 +776,13 @@ export async function runChatSend(override: { text: string; draft: string } | un
             action,
             uiLang
           );
+          const verb = confirmVerb(action?.tool, uiLang);
           return showSecureAlert({
             title: dialog.title,
             message: dialog.message,
             cancelLabel: t("common.cancel"),
-            confirmLabel: t("common.confirm"),
+            confirmLabel: verb.label,
+            danger: verb.danger,
           });
         };
         // T-10 (0.1.99, M-20): un AbortController por turno del
