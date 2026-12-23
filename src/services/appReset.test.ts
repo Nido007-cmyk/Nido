@@ -58,7 +58,9 @@ const fsx = vi.hoisted(() => {
     },
     fsInfo: async (path: string) => {
       if (failInfo) throw new Error("EIO simulado en getInfoAsync");
-      return { exists: fsExists(path) };
+      const inside = [...files.keys()].some((f) => f.startsWith(norm(path) + "/"));
+      // Como Android: la carpeta de caché vuelve a existir en cuanto se pregunta por ella.
+      return { exists: fsExists(path) || norm(path) === norm(CACHE), isDirectory: inside || norm(path) === norm(CACHE) };
     },
   };
 });
@@ -491,6 +493,26 @@ describe("resetAllAppData (Clear All Data)", () => {
 
   it("no falla en un dispositivo ya vacío", async () => {
     await expect(resetAllAppData()).resolves.toBeUndefined();
+  });
+
+  it("la carpeta de caché vuelve a existir, y vacía no cuenta como resto", async () => {
+    await seedKeys();
+    seedFullDevice();
+    await expect(resetAllAppData()).resolves.toBeUndefined();
+    expect((await fsx.fsInfo(CACHE)).exists).toBe(true);
+    expect(await wipeInterrupted()).toBe(false);
+  });
+
+  it("un fichero que queda en la caché, por hondo que esté, sí cuenta", async () => {
+    await seedKeys();
+    seedFullDevice();
+    const left = `${CACHE}DocumentPicker/uno/dos/informe.pdf`;
+    fsx.files.set(left, "privado");
+    fsx.noDelete.add(fsx.norm(CACHE));
+    const err = await resetAllAppData().catch((e: unknown) => e);
+    fsx.noDelete.delete(fsx.norm(CACHE));
+    expect((err as WipeVerificationError).survivors).toContain(left);
+    expect(await wipeInterrupted()).toBe(true);
   });
 
   it("falla en voz alta si algo sobrevive: WipeVerificationError lista los supervivientes", async () => {
