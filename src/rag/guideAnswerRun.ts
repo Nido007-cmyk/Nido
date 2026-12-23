@@ -17,7 +17,7 @@ import { GUIDE_PICK_CHUNKS, buildGuidePickCandidates } from "./guidePickCandidat
 import type { RetrievedChunk } from "./retrieve.types";
 import { detectTextLang, type GroundingLang, type GroundingResult } from "./grounding";
 import type { SentenceProvenance } from "./provenance";
-import { composeGuideAnswer, isEssentialsChunk, isLiteralGuideChunk, isLiteralGuidePack, pickGuideChunk, pickIsSignDenied, stripShortRequest, wantsShortGuide, type LiteralRouteContext } from "./guideAnswer";
+import { adultGuideFor, composeGuideAnswer, isEssentialsChunk, isLiteralGuideChunk, isLiteralGuidePack, pickGuideChunk, pickIsSignDenied, stripShortRequest, wantsShortGuide, type LiteralRouteContext } from "./guideAnswer";
 import { verifiedImportedPacks } from "../services/packImporter";
 import { isEmergencySituation } from "../routing/emergencyGate";
 
@@ -256,6 +256,10 @@ export async function answerFromGuide(
         }
       }
     }
+    // Nadie nombra a un niño: la de adultos sobre lo mismo, desde su primer paso.
+    const adults = short ? null : adultGuideFor(pick, candidates, query, lang);
+    const forAdults = adults ? await answerFromGuideKey(adults, lang) : null;
+    if (forAdults) return { answer: forAdults, retrieved };
     // Parecerse no basta para enseñarla tal cual (guideFit.ts). Con arrastre, vale el tema que se trae.
     const chosen = pick;
     const names = !short && isEssentialsChunk(chosen.chunkId) ? await namesOfGuide(chosen.chunkId) : null;
