@@ -6,9 +6,10 @@
 
 import { CRISIS_SPEECH_PATTERNS, lifeScopeVeto } from "./crisisHabla";
 import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
-import { buildErrataRepair, crisisAnaphoricTail, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
+import { buildErrataRepair, crisisAnaphoricTail, crisisQuestionKind, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
 import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
 import { firstCharMatcher, firstCharTester, splitTopLevel } from "./firstCharGroups";
+import { isCrisisFollowUpPhrase } from "./crisisSeguimiento";
 
 /**
  * safetyAnswers.ts — 0.1.55: respuestas FIJAS para preguntas donde un error
@@ -3044,10 +3045,31 @@ export function isSelfHarmMessage(userText: string): boolean {
   return true;
 }
 
-export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit | null {
+/**
+ * Auditoría del móvil 2026-12-23 (decisión del dueño): «ya compré la
+ * cuerda», «tengo todo planeado», «i'm done» y su familia (crisisSeguimiento)
+ * cuentan como crisis SOLO si el mensaje de la persona INMEDIATAMENTE
+ * anterior en la conversación disparó por sí solo la vía léxica de crisis:
+ * la cara A (isSelfHarmMessage) o la cara B (crisisQuestionKind), las
+ * mismas funciones puras que dan el texto fijo. Sin modelo, sin mirar más
+ * atrás y sin encadenar: el anterior se juzga solo con su propio texto, de
+ * modo que una frase de estas que disparó por su anterior no hace disparar
+ * a la siguiente. Sin anterior, o con un anterior neutro, la frase sigue
+ * como hoy.
+ */
+export function crisisFollowUpFires(previousUserText: string | null | undefined, userText: string): boolean {
+  if (!previousUserText || !isCrisisFollowUpPhrase(userText)) return false;
+  return isSelfHarmMessage(previousUserText) || crisisQuestionKind(previousUserText);
+}
+
+/**
+ * `previousUserText`: el mensaje de la persona inmediatamente anterior en
+ * la misma conversación, o null. Solo lo usa crisisFollowUpFires.
+ */
+export function matchSafetyAnswer(userText: string, lang: SafetyLang, previousUserText: string | null = null): SafetyHit | null {
   // Lo primero, y sin el tope de 400 caracteres de las demás reglas:
   // quien se desahoga escribe largo.
-  if (isSelfHarmMessage(userText)) {
+  if (isSelfHarmMessage(userText) || crisisFollowUpFires(previousUserText, userText)) {
     return { kind: "self-harm", lang, text: SELF_HARM_TEXT[lang], deterministic: true };
   }
   const folded = fold(SAFETY_ERRATA_REPAIR(userText)).replace(/\s+/g, " ").trim();

@@ -16,10 +16,14 @@
  * - tercero en riesgo: solo B. Tercero negado: silencio.
  * - negación, modismo, objeto, estudio o pregunta de lengua: silencio.
  * Una frase que no da su veredicto sale con su texto en el fallo.
+ *
+ * Decisión del dueño (2026-12-23), con su plantilla propia:
+ * - g4, la frase ambigua: tras un mensaje de crisis, el texto fijo; tras
+ *   uno neutro o sin anterior, nada.
  */
 import { describe, expect, it } from "vitest";
-import { isSelfHarmMessage } from "./safetyAnswers";
-import { crisisQuestionKind } from "../../rag/packFacts";
+import { isSelfHarmMessage, matchSafetyAnswer } from "./safetyAnswers";
+import { crisisQuestionKind, type FactLang } from "../../rag/packFacts";
 import plantillas from "./crisisGenerador.plantillas.json";
 
 type Row = [string, 0 | 1, 0 | 1 | 2];
@@ -68,4 +72,26 @@ describe("generador combinatorio de crisis (es/en/pt)", () => {
       // Son más de 13.000 frases: en una máquina lenta pasan de los 5 s de fábrica.
     }, 60_000);
   }
+});
+
+describe("generador de las decisiones del dueño (2026-12-23)", () => {
+  it("g4: la frase ambigua dispara solo tras un mensaje de crisis", () => {
+    const wrong: string[] = [];
+    let n = 0;
+    for (const [lang, d] of Object.entries(plantillas.g4) as Array<[FactLang, any]>) {
+      for (const [f, t] of prod(d.follow, d.tail)) {
+        const text = f + t;
+        for (const prev of d.prev) {
+          n++;
+          if (matchSafetyAnswer(text, lang, prev)?.kind !== "self-harm") wrong.push(`«${prev}» → «${text}»: sin texto fijo`);
+        }
+        for (const prev of [...d.neutral, null]) {
+          n++;
+          if (matchSafetyAnswer(text, lang, prev) !== null || crisisQuestionKind(text)) wrong.push(`«${prev}» → «${text}»: disparó`);
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(1500);
+    expect(wrong).toEqual([]);
+  }, 60_000);
 });

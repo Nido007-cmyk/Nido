@@ -73,7 +73,7 @@ import { trimRepetitionLoop } from "../../inference/repetitionGuard";
 import { trimToCompleteSentences } from "../../inference/completeSentences";
 import { getMemoryInfo } from "ram-monitor";
 import { userFacingError } from "../userFacingError";
-import { historyForModel } from "../chatRetry";
+import { historyForModel, previousUserText } from "../chatRetry";
 import { VERBATIM_MESSAGE_COUNT, researchStageLabel, resolveActiveModel } from "./chatScreenModel";
 import type { Message } from "./chatScreenModel";
 import type { IconName } from "../components/icons/iconRegistry";
@@ -211,6 +211,13 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // passes through it, so the button can never be left permanently blocked.
     if (!sendGuardRef.current.tryAcquire()) return;
     try {
+    // Auditoría 2026-12-23 (decisión del dueño): el mensaje de la persona
+    // inmediatamente anterior en esta conversación, leído aquí, antes de
+    // que el turno de ahora entre en la lista. Solo él llega a la decisión
+    // de crisis (matchSafetyAnswer → crisisFollowUpFires), y solo su texto:
+    // se vuelve a juzgar con las mismas funciones puras. Sin conversación
+    // abierta no hay anterior.
+    const priorUserText = activeSessionId ? previousUserText(messagesRef.current) : null;
     // Optimización 2026-11-08 (fase 1): el modelo es residente bajo
     // demanda. 2026-11-11 (carga cuando se necesita): «bajo demanda» es cuando el turno lo NECESITA,
     // no al pulsar enviar. Hasta la 0.1.93 el envío cargaba el modelo
@@ -362,7 +369,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     //    (23 países, con fuente y fecha); 3) la tabla fija de safetyAnswers
     //    (8 países, o «¿en qué país estás?») solo si ningún pack respondió.
     // Lo pegado o compartido (inertRouting) no cuenta como pregunta.
-    const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang);
+    const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang, priorUserText);
     let coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
     const smallTalkHit = safetyHit === null && kbQueryMeta === null ? matchSmallTalk(query, uiLang) : null;
     const packFactsHit =
