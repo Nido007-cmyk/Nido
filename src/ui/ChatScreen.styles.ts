@@ -17,6 +17,7 @@ import { fontFamilies } from "./theme/typography";
 import { kitColors } from "./kit/colors";
 import { TOUCH } from "./kit/theme";
 import { scaledFont } from "./theme/scaledFont";
+import { NIDO_COLUMN } from "./ChatScreen.pure";
 
 // UI común (fase 2, chat): los colores con significado salen de los tokens
 // del kit (acento, aviso, peligro y botones), no de la paleta suelta.
@@ -94,23 +95,14 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     flex: 1,
     justifyContent: "center",
     paddingHorizontal: calmSpacing.cozy,
-    paddingVertical: calmSpacing.comfortable,
-    gap: 6,
-  },
-  homeGreeting: { ...typography.ui.body },
-  homeTitle: { ...calmType.hero, fontSize: scaledFont(typography, calmType.hero.fontSize), lineHeight: scaledFont(typography, calmType.hero.lineHeight) },
-  homeSubtitle: { ...typography.ui.subtext, marginTop: 2 },
-  homeGuideLink: {
-    flexDirection: "row",
+    paddingVertical: calmSpacing.cozy,
     alignItems: "center",
-    gap: 10,
-    marginTop: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    borderWidth: 1,
   },
-  homeGuideText: { ...typography.ui.subtext, flex: 1 },
+  homeTexts: { alignSelf: "stretch", alignItems: "center" },
+  homeGreeting: { ...typography.ui.body, fontSize: scaledFont(typography, 18), lineHeight: scaledFont(typography, 26), textAlign: "center" },
+  homeTitle: { ...calmType.hero, fontSize: scaledFont(typography, calmType.hero.fontSize), lineHeight: scaledFont(typography, calmType.hero.lineHeight), textAlign: "center" },
+  homeGuideLink: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, paddingHorizontal: 12 },
+  homeGuideText: { ...typography.ui.subtext, flexShrink: 1 },
   homeGuideLead: { fontWeight: "700" },
   bubble: {
     paddingVertical: calmSpacing.cozy,
@@ -134,13 +126,15 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   // rhythm, no chrome.
   assistantContainer: {
     paddingVertical: calmSpacing.cozy,
-    paddingHorizontal: calmSpacing.tight,
+    paddingHorizontal: NIDO_COLUMN.inset,
     maxWidth: "100%",
     alignSelf: "stretch",
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 9,
+    gap: NIDO_COLUMN.gap,
   },
+  /** Mientras trabaja, la mascota es más alta que la línea que la acompaña. */
+  assistantBusy: { alignItems: "center" },
   assistantBody: { flex: 1, minWidth: 0 },
   safetyCard: {
     backgroundColor: k.dangerSoft,
@@ -152,19 +146,22 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   },
   userBody: {},
   userText: { ...typography.ui.bodyLg },
-  suggestions: { alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
+  suggestions: { alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 18 },
   suggestion: {
     flexGrow: 1,
     flexBasis: "45%",
-    minHeight: 118,
-    gap: 8,
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     borderWidth: 1,
     borderRadius: 18,
-    padding: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
-  suggestionIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  suggestionTitle: { ...typography.ui.titleSm, fontWeight: "700" },
-  suggestionHint: { ...typography.ui.subtext },
+  suggestionAlone: { flexBasis: "100%" },
+  suggestionIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  suggestionTitle: { ...typography.ui.subtext, color: colors.text.primary, fontWeight: "700", flex: 1 },
   privacyHint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 6 },
   // Auditoría UI (2026-12-15): con letra grande del sistema la frase de
   // privacidad no cabe en una línea; antes se salía por los lados.
@@ -284,7 +281,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   stagedText: { flexShrink: 1, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), fontWeight: "600" },
   stagedDismiss: { padding: 4 },
   photoThumb: { width: 36, height: 36, borderRadius: 8 },
-  photoBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  photoBtn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   stagedHint: { fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), paddingHorizontal: 4 },
   callRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   callBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
@@ -304,7 +301,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
     borderWidth: 1,
     borderRadius: 28,
     paddingVertical: 6,
@@ -318,7 +315,8 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderColor: "transparent",
     borderWidth: 0,
     backgroundColor: "transparent",
-    paddingHorizontal: 6,
+    // Lo justo para que «Pregunta lo que sea…» quepa en una línea en 360 dp.
+    paddingHorizontal: 4,
     paddingVertical: 8,
     ...typography.ui.body,
     fontSize: scaledFont(typography, 16),

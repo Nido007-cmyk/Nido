@@ -6,9 +6,9 @@
 
 // Lo que se pregunta en la pestaña Emergencia sale ya. Y si no puede salir, se ve:
 // está escrito en la caja, o la guía se abre en el lector.
-import { jest, describe, it, expect } from "@jest/globals";
+import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
-import { useEmergencyAsk, type Draft } from "./useEmergencyAsk";
+import { GUIDE_PATIENCE_MS, useEmergencyAsk, type Draft } from "./useEmergencyAsk";
 
 type State = { ready: boolean; busy: boolean; failed: boolean };
 const FREE: State = { ready: true, busy: false, failed: false };
@@ -21,7 +21,7 @@ const setup = async (first: State, inBox: Draft = NOTHING) => {
     box = draft;
   });
   const stop = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
-  const openGuide = jest.fn<(guideKey: string) => void>();
+  const openGuide = jest.fn<(guideKey: string) => Promise<boolean>>().mockResolvedValue(true);
   const write = (d: Draft) => {
     box = d;
   };
@@ -76,6 +76,47 @@ describe("useEmergencyAsk", () => {
     // Al reintentar no sale sola: la persona la ve y decide.
     await h.rerender(FREE);
     expect(h.send).not.toHaveBeenCalled();
+  });
+
+  describe("y si no puede salir pronto", () => {
+    beforeEach(() => void jest.useFakeTimers());
+    afterEach(() => void jest.useRealTimers());
+    const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+
+    // Cortar una respuesta tarda lo que NIDO tarde en soltar lo que está leyendo.
+    it.each([{ ...FREE, busy: true }, { ...FREE, ready: false }])("la guía se abre en el lector: %o", async (state) => {
+      const h = await setup(state, PASTED);
+      await act(async () => h.result.current("¿Cómo hago la RCP a un adulto?", "esencial-rcp-adultos"));
+      await wait(GUIDE_PATIENCE_MS - 100);
+      expect(h.openGuide).not.toHaveBeenCalled();
+      await wait(200);
+      expect(h.openGuide.mock.calls).toEqual([["esencial-rcp-adultos"]]);
+      expect(h.box()).toBe(PASTED);
+      // Y no sale después otra vez.
+      await h.rerender(FREE);
+      expect(h.send).not.toHaveBeenCalled();
+    });
+
+    it("si la guía no se puede abrir todavía, la pregunta sigue esperando su turno", async () => {
+      const h = await setup({ ...FREE, ready: false });
+      h.openGuide.mockResolvedValue(false);
+      await act(async () => h.result.current("¿Cómo hago la RCP a un adulto?", "esencial-rcp-adultos"));
+      await wait(GUIDE_PATIENCE_MS * 3);
+      await h.rerender(FREE);
+      expect(h.send).toHaveBeenCalledTimes(1);
+    });
+
+    it("con NIDO libre no se abre nada más, ni si la persona la cambió", async () => {
+      const h = await setup(FREE);
+      await act(async () => h.result.current("¿Cómo hago la RCP a un adulto?", "esencial-rcp-adultos"));
+      await wait(GUIDE_PATIENCE_MS * 2);
+      const other = await setup({ ...FREE, busy: true });
+      await act(async () => other.result.current("¿Cómo hago la RCP a un adulto?", "esencial-rcp-adultos"));
+      other.type("ya respira");
+      await wait(GUIDE_PATIENCE_MS * 2);
+      expect(h.openGuide).not.toHaveBeenCalled();
+      expect(other.openGuide).not.toHaveBeenCalled();
+    });
   });
 
   it("si la persona la cambia mientras espera, manda ella", async () => {

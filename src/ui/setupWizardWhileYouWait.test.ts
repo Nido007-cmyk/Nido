@@ -77,7 +77,7 @@ describe("P1: el cableado App → ModelSetupScreen → asistente", () => {
 
   it("App las cablea a los mismos estados que su barra inferior, que se conserva", () => {
     expect(appSrc).toContain("onOpenEmergency={() => setEmergencyOpen(true)}");
-    expect(appSrc).toContain("onOpenLibrary={() => setLibraryOpen(true)}");
+    expect(appSrc).toContain('onOpenLibrary={() => setLibraryOpen("all")}');
     expect(appSrc).toContain('testID="setup-open-emergency"');
   });
 });

@@ -99,15 +99,17 @@ describe("Ajustes por grupos (0.1.55)", () => {
     expect(CHAT).toContain("Linking.openURL(c.tel)");
   });
 
-  it("tono e investigación están junto al cuadro de texto", () => {
-    expect(CHAT).toContain("chatScreen.toneChip");
-    expect(CHAT).toContain("chatScreen.researchChip");
+  it("tono e investigación están en el «+» del cuadro de texto, y lo encendido se ve", () => {
+    expect(CHAT).toContain("<ComposerMenu");
+    expect(CHAT).toContain("chatScreen.more.tone");
+    expect(CHAT).toContain("chatScreen.more.research");
+    expect(CHAT).toContain('testID="composer-research-on"');
     expect(CHAT).toContain("setDeepResearchMode(next)");
   });
 });
 
 describe("pulido 2026-12-08 (P3): el registro de red vive en Diagnóstico y avanzado", () => {
-  const heading = (g: string) => at(SETTINGS, `{t("settingsGroups.${g}")}</Text>`);
+  const heading = (g: string) => at(SETTINGS, `<SettingsGroup heading={searching ? null : t("settingsGroups.${g}")}>`);
   const checkAt = at(SETTINGS, 'match(t("settingsMore.checkSection")');
 
   it("la sección sigue existiendo una sola vez, con sus dos tarjetas", () => {

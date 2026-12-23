@@ -10,16 +10,16 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.157-alpha"><img alt="Versión: 0.1.157-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.157--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.158-alpha"><img alt="Versión: 0.1.158-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.158--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
 </p>
 
 <p align="center">
-  <img src="docs/visual/ui-chat-design.png" alt="Diseño de la interfaz de NIDO: inicio del chat, una respuesta con fuentes, tema oscuro y la pestaña Emergencia" width="820">
+  <img src="docs/visual/app-es.png" alt="Cuatro pantallas de NIDO: el inicio con su mascota, Emergencia con el botón de llamar y seis guías, una guía tal como está escrita y el guardarropa de la mascota" width="820">
 </p>
-<p align="center"><sub>Diseño de referencia de la interfaz que trae la app (no son capturas). Las pantallas publicadas pueden diferir en detalles.</sub></p>
+<p align="center"><sub>Pantallas de la versión 0.1.158 en un Android emulado, a tamaño de teléfono.</sub></p>
 
 ## Qué es NIDO
 
@@ -175,8 +175,8 @@ ayudar a que siga.
   portugués de Brasil), que se descarga una vez en Ajustes › Voz. El
   texto no sale del teléfono. Si Kokoro no cabe en la memoria en ese
   momento o falla, lee la voz del sistema, desde donde Kokoro se quedó.
-- **Modo conversación** (0.1.150): toca Conversación en el chat y habla
-  con NIDO sin tocar la pantalla. Escucha, para cuando terminas de
+- **Modo conversación** (0.1.150): toca el botón redondo de la caja de
+  escribir vacía y habla con NIDO sin tocar la pantalla. Escucha, para cuando terminas de
   hablar, contesta en voz alta y vuelve a escuchar, nunca mientras
   habla. Termina si tocas Terminar, dices «terminar», te quedas callado
   dos veces, sales del chat o de la app, o una respuesta necesita un
@@ -209,6 +209,14 @@ ayudar a que siga.
   de todos los días. Comprobada con una lista de más de 13.000 frases en
   cada cambio. Además, descargas más seguras de los modelos grandes y
   restauraciones más seguras.
+- **Una mascota que puedes vestir, y una app más sencilla** (0.1.158):
+  NIDO es ahora un personaje en 3D que respira, mira a su alrededor,
+  saluda y se queda dormido, y tú eliges su ropa, su sombrero, su cara,
+  sus colores y lo que lleva en la mano. El inicio cabe en una pantalla, y
+  para escribir basta una línea, con todo lo demás en su «+». Emergencia
+  empieza por llamar y por lo que está pasando; la Biblioteca, por las
+  guías, por tema y con buscador. El mapa de San Diego llega ahora hasta
+  Tijuana y Tecate, en un solo mapa.
 - **Recordatorios que suenan, y un primer día sin tropiezos** (0.1.157):
   los recordatorios no sonaban a su hora desde la 0.1.99; ahora sí, con
   NIDO cerrado y después de reiniciar el teléfono. Las guías de primeros
@@ -499,9 +507,9 @@ ayudar a que siga.
 - **Tiene una pestaña Emergencia**: los números de emergencia de tu país,
   comprobados en fuentes oficiales (69 países en el pack NIDO Local), cada
   uno con su fuente y su fecha. «Llamar» abre el marcador con el número
-  escrito. Las guías rápidas (RCP, hemorragia, atragantamiento, quemaduras,
-  terremoto, huracán) y «describe lo que pasa» escriben la pregunta en el chat.
-  Las preguntas de primeros auxilios se responden con la guía de NIDO Esencial
+  escrito. Seis guías (RCP, hemorragia, atragantamiento, quemaduras,
+  terremoto, huracán) contestan con un toque, y una caja deja contar lo que
+  pasa. Las preguntas de primeros auxilios se responden con la guía de NIDO Esencial
   tal como está escrita, sin un modelo de IA en medio, también si pides una
   versión corta (recibes el principio de la guía tal cual). Si describes
   síntomas de monóxido de carbono cerca de un calentador, un generador o una
@@ -551,7 +559,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.157-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.157-alpha).
+   [versión v0.1.158-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.158-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
