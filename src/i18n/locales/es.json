@@ -1531,7 +1531,9 @@
       "noKey": "No hay una clave de cifrado activa en este teléfono.",
       "noDatabases": "No se encontraron las bases de datos.",
       "staging": "No se pudo preparar el cambio de clave. No se cambió nada.",
-      "storeFailed": "No se pudo guardar la nueva clave; se dejó la anterior."
+      "storeFailed": "No se pudo guardar la nueva clave; se dejó la anterior.",
+      "storeFailedPending": "No se pudo guardar la nueva clave y una de tus bases no volvió a la anterior. No se ha perdido nada: cierra NIDO y vuelve a abrirlo para que termine el cambio.",
+      "busy": "Una base de datos estaba en uso y no se pudo cerrar a tiempo. No se cambió nada. Espera a que NIDO termine lo que está haciendo y vuelve a intentarlo."
     },
     "keyNeedsLockTitle": "Para ver tu clave necesitas un bloqueo de pantalla",
     "keyNeedsLockBody": "Tu teléfono no tiene PIN, patrón ni huella, así que cualquiera que lo tenga en la mano podría leer la clave. Pon un bloqueo de pantalla en los ajustes de Android y vuelve aquí para verla. Crear respaldos sigue funcionando como siempre. Lo único que queda oculto es la clave.",

@@ -42,7 +42,17 @@ import { openStaging, sealStaging, secureStagingKeyStore, type StagingKeyStore }
 import { requireUnlock } from "./biometricGate";
 import { MANAGED_DB_NAMES, beginRekeyGate, endRekeyGate, getCurrentDriver } from "./secureDatabase";
 
-export type RekeyErrorCode = "authCancelled" | "authFailed" | "noKey" | "noDatabases" | "staging" | "storeFailed";
+export type RekeyErrorCode =
+  | "authCancelled"
+  | "authFailed"
+  | "noKey"
+  | "noDatabases"
+  | "staging"
+  | "storeFailed"
+  // SN-2: el Keystore falló y una base no volvió; el staging queda y el arranque lo completa.
+  | "storeFailedPending"
+  // SN-3: una base viva no se dejó cerrar a tiempo; no se tocó nada.
+  | "busy";
 
 export interface RekeyResult {
   ok: boolean;
@@ -228,11 +238,29 @@ export async function rotateAllDatabaseKeys(
     try {
       await storeDek(newDekHex);
     } catch (storeErr) {
-      // Revertir TODAS las DBs al DEK viejo
+      // Revertir TODAS las DBs al DEK viejo.
+      // SN-2 (auditoría 2026-12-23): el staging solo se borra si TODAS
+      // volvieron. Antes se borraba siempre: una base cuya vuelta atrás
+      // fallaba (disco lleno, base ocupada) se quedaba con la DEK nueva,
+      // el Keystore con la vieja, y la única copia de la nueva se iba
+      // con el staging: base ilegible para siempre. Es la misma cura que
+      // S4 dio a la rama general de abajo: el staging se queda y la
+      // recuperación del siguiente arranque (checkStaleRekeyStaging)
+      // converge cada base hacia la clave nueva.
+      let allReverted = true;
       for (const db of openedDbs) {
         try {
           await db.exec(rekeyBackSql);
-        } catch { /* noop */ }
+        } catch {
+          allReverted = false;
+        }
+      }
+      if (!allReverted) {
+        return {
+          ok: false,
+          error: "No se pudo guardar la nueva clave y una base no volvió a la anterior; el próximo arranque lo completa",
+          code: "storeFailedPending",
+        };
       }
       try {
         await FS.deleteAsync(staging, { idempotent: true });

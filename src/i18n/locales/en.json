@@ -1531,7 +1531,9 @@
       "noKey": "There's no active encryption key on this phone.",
       "noDatabases": "The databases weren't found.",
       "staging": "Couldn't prepare the key change. Nothing was changed.",
-      "storeFailed": "Couldn't save the new key; the previous one was kept."
+      "storeFailed": "Couldn't save the new key; the previous one was kept.",
+      "storeFailedPending": "Couldn't save the new key, and one of your databases didn't go back to the previous one. Nothing is lost: close NIDO and open it again to finish the change.",
+      "busy": "A database was in use and couldn't be closed in time. Nothing was changed. Wait for NIDO to finish what it is doing and try again."
     },
     "keyNeedsLockTitle": "A screen lock is needed to show your key",
     "keyNeedsLockBody": "Your phone has no PIN, pattern or fingerprint set, so anyone holding it could read the key. Set a screen lock in Android settings, then come back here to see it. Creating backups keeps working as always. Only the key stays hidden.",
