@@ -143,15 +143,15 @@ describe("ronda 11 · H-2: la puerta reconoce la frase de la píldora", () => {
 });
 
 describe("auditoría 2026-12-15 · el chat del móvil compone el pánico con la región elegida", () => {
-  it("chatSend compone la cara de pánico sin país con la entrada de la región elegida", async () => {
+  it("chatSend compone la cara de pánico sin país (y la de gas y la de corriente) con la entrada de la región elegida", async () => {
     const { readFileSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
     const src = readFileSync(fileURLToPath(new URL("../../ui/chat/chatSend.ts", import.meta.url)), "utf8");
-    const i = src.indexOf('coHit?.kind === "emergency-panic" && coHit.countryUnknown');
+    const i = src.indexOf("if (coHit?.countryUnknown) {");
     expect(i).toBeGreaterThan(0);
     const block = src.slice(i, i + 400);
     expect(block).toContain("getChosenEmergencyRegion()");
-    expect(block).toContain("emergencyTableTextForRegion(uiLang, chosen)");
+    expect(block).toContain("withCountryNumber(coHit, uiLang, chosen)");
     // La composición va antes de decidir la ruta del turno.
     expect(i).toBeLessThan(src.indexOf("decidePhotoRoute({"));
   });

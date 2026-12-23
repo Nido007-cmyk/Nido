@@ -79,9 +79,11 @@ import multiprocessing
 import os
 import re
 import sqlite3
+import struct
 import sys
 import unicodedata
-from dataclasses import dataclass, field
+from array import array
+from types import MappingProxyType
 
 try:
     from PIL import Image, ImageDraw, ImageFont
@@ -296,15 +298,50 @@ def unproject(x: float, y: float) -> tuple[float, float]:
 
 # ── Lectura y clasificación ────────────────────────────────────────────
 
-@dataclass
+_FORMAS: dict = {}                  # las formas se repiten: cuatro esquinas, un anillo...
+_NADA = MappingProxyType({})        # el `extra` de casi todas: vacío y que nadie puede cambiar
+
+
 class Feature:
-    layer: str                      # green, forest, water, waterline, building, rail, road, path, place, poi
-    kind: str                       # subclase (clase de carretera, tipo de lugar...)
-    rings: list                     # polígonos: [[anillo exterior, huecos...], ...]; líneas: [línea, ...]; punto: [(x, y)]
-    bbox: tuple                     # (minx, miny, maxx, maxy) normalizado
-    name: str = ""
-    rank: float = 0.0
-    extra: dict = field(default_factory=dict)
+    """Una entidad del mapa. Los puntos van empaquetados y se abren al pedirlos.
+
+    Con listas de tuplas, San Diego–Tijuana (3,5 millones de entidades) ocupaba
+    varios gigas, y cada proceso que dibuja acababa con su propia copia: solo
+    con leerlas, Python cambia su cuenta de referencias y el sistema duplica la
+    página. La máquina se quedaba sin memoria a la hora y pico (2026-12-22)."""
+
+    __slots__ = ("layer", "kind", "name", "rank", "extra", "_puntos", "_forma", "_caja")
+
+    def __init__(self, layer: str, kind: str, rings: list, bbox: tuple, name: str = "", rank: float = 0.0,
+                 extra: dict | None = None):
+        self.layer = sys.intern(layer)  # green, forest, water, waterline, building, rail, road, path, place, poi
+        self.kind = sys.intern(kind)    # subclase (clase de carretera, tipo de lugar...)
+        self.name = name
+        self.rank = rank
+        self.extra = extra or _NADA
+        self._caja = struct.pack("4d", *bbox)
+        # Polígonos: [[anillo exterior, huecos...], ...]; líneas: [línea, ...]; punto: [[(x, y)]].
+        hondo = any(isinstance(a, list) for p in rings for a in p[:1])
+        forma = tuple(tuple(map(len, p)) for p in rings) if hondo else tuple(map(len, rings))
+        self._forma = _FORMAS.setdefault(forma, forma)
+        lineas = [a for p in rings for a in p] if hondo else rings
+        self._puntos = array("d", [v for ln in lineas for pt in ln for v in pt]).tobytes()
+
+    @property
+    def bbox(self) -> tuple:
+        """(minx, miny, maxx, maxy) normalizado."""
+        return struct.unpack("4d", self._caja)
+
+    @property
+    def rings(self) -> list:
+        pts = list(struct.iter_unpack("2d", self._puntos))
+        i = 0
+
+        def corta(n: int) -> list:
+            nonlocal i
+            i += n
+            return pts[i - n:i]
+        return [[corta(n) for n in p] if isinstance(p, tuple) else corta(p) for p in self._forma]
 
 
 def _tag_in(tags: dict, table: dict) -> str | None:
@@ -909,7 +946,7 @@ class GridIndex:
     """Índice por celdas a zoom INDEX_Z: qué entidades tocan cada celda."""
 
     def __init__(self, features: list):
-        self.cells: dict = {}
+        self.cells: dict = {}       # celda → números de entidad, cuatro bytes cada uno
         self.count = len(features)
         n = 2 ** INDEX_Z
         for i, f in enumerate(features):
@@ -917,11 +954,11 @@ class GridIndex:
             cx0, cy0 = int(x0 * n), int(y0 * n)
             cx1, cy1 = int(x1 * n), int(y1 * n)
             if (cx1 - cx0 + 1) * (cy1 - cy0 + 1) > 4096:
-                self.cells.setdefault("big", []).append(i)
+                self.cells.setdefault("big", array("I")).append(i)
                 continue
             for cx in range(cx0, cx1 + 1):
                 for cy in range(cy0, cy1 + 1):
-                    self.cells.setdefault((cx, cy), []).append(i)
+                    self.cells.setdefault((cx, cy), array("I")).append(i)
 
     def query(self, x0: float, y0: float, x1: float, y1: float) -> list:
         n = 2 ** INDEX_Z

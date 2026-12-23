@@ -268,7 +268,7 @@
     "close": "Cerrar",
     "deny": "Denegar",
     "dismiss": "Descartar",
-    "done": "LISTO",
+    "done": "Listo",
     "remove": "Eliminar",
     "retry": "Reintentar",
     "languageSection": "IDIOMA",
@@ -276,7 +276,11 @@
     "yes": "Sí",
     "no": "No",
     "delete": "Borrar",
-    "send": "Enviar"
+    "send": "Enviar",
+    "understood": "Entendido",
+    "add": "Añadir",
+    "update": "Actualizar",
+    "continue": "Continuar"
   },
   "corpusSettingsTab": {
     "downloadablePacks": "Paquetes de conocimiento descargables",
@@ -542,7 +546,7 @@
     "proposalLabel": "Propuesta:",
     "deleteButton": "Borrar",
     "deleteTitle": "¿Borrar esta negociación?",
-    "deleteBody": "Se borra solo de esta tablet. La otra persona no recibe aviso; si quieres avisarle, usa Rechazar antes de borrar.",
+    "deleteBody": "Se borra solo de este teléfono. La otra persona no recibe aviso; si quieres avisarle, usa Rechazar antes de borrar.",
     "deleteConfirm": "Borrar",
     "deleteBusy": "Se está enviando una respuesta. Espera un momento e inténtalo de nuevo.",
     "notLinked": "Primero conecta con este contacto en NIDO a NIDO."
@@ -638,7 +642,7 @@
       "dangerBadge": "Zona de peligro",
       "dangerButton": "Eliminar todos los datos y restablecer",
       "dangerDesc": "Elimina permanentemente todos los modelos descargados, tu base de conocimiento y tus chats de este dispositivo.",
-      "wizardButton": "Reabrir el asistente →",
+      "wizardButton": "Reabrir el asistente",
       "wizardDesc": "Vuelve a ejecutar la configuración para revisar tu dispositivo o cambiar de modelo.",
       "wizardTitle": "Asistente de configuración"
     },
@@ -830,6 +834,8 @@
       "modelTitle": "Elige tu modelo",
       "modelSubtitle": "El modelo inicial se elige según la RAM de tu teléfono. Puedes cambiarlo después en Ajustes.",
       "modelRecommendedForDevice": "Recomendado para este dispositivo",
+      "knowledgeTitle": "Elige qué conocimiento lleva",
+      "knowledgeSubtitle": "Guías y artículos para responder sin internet.",
       "modelRam": "necesita unos {{ram}} de RAM",
       "tierName": {
         "minimum": "Mínimo",
@@ -844,7 +850,7 @@
       "downloading": "Descargando… {{done}} de {{total}}",
       "timeLeft": "Unos {{time}} restantes",
       "timeUnknown": "Calculando cuánto falta…",
-      "keepOpen": "Puedes dejar la app abierta; continuará.",
+      "keepOpen": "Puedes cambiar de app: la descarga sigue.",
       "assetCounter": "Archivo {{current}} de {{total}}",
       "errorTitle": "La descarga se interrumpió.",
       "errorText": "Revisa tu conexión e inténtalo de nuevo. Aún no se instaló nada.",
@@ -865,13 +871,13 @@
     }
   },
   "sourceFootnotes": {
-    "localIndex": "Índice local",
+    "localIndex": "En tu teléfono",
     "title": "Fuentes consultadas sin conexión",
     "titleGrounded": "Basada en estas fuentes sin conexión",
     "titlePartial": "Basada en estas fuentes · se quitaron frases sin respaldo",
     "titleAbstained": "Hay fuentes, pero no responden exactamente a esto",
     "titleUnverified": "Fuentes consultadas · sin verificación automática (otro idioma)",
-    "relevanceCaption": "Los números indican fuerza de coincidencia absoluta con el índice sin conexión, no confianza.",
+    "relevanceCaption": "El porcentaje dice cuánto se parece cada fuente a tu pregunta, no si es cierta.",
     "readWhole": "Leer la guía entera",
     "evidenceFirst": "Fuente principal",
     "numberConflict": "Una cifra de la respuesta no coincide con la fuente, que dice: «{{source}}»"
@@ -948,7 +954,6 @@
       "btServerDown": "El Bluetooth no quedó listo para recibir. Cierra esta pantalla y vuelve a abrirla.",
       "badFrame": "Llegó un mensaje del otro NIDO que no se pudo leer. Si se repite, desconecta y vuelve a conectar."
     },
-    "back": "‹ Atrás",
     "online": "al alcance",
     "offline": "fuera de alcance",
     "offlineQueued": "fuera de alcance · los mensajes se encolan cifrados",
@@ -999,7 +1004,7 @@
     "howItWorksTitle": "Cómo funciona",
     "howItWorksBody": "Los mensajes se cifran en tu teléfono y viajan directo al otro NIDO por Bluetooth, sin internet ni servidores. Si tu contacto no está al alcance, el mensaje queda en cola cifrada y se envía solo cuando aparezca.",
     "troubleshootTitle": "¿Problemas para conectar?",
-    "troubleshootBody": "Si no conecta, prueba en este orden:\n\n1. Abre NIDO en esta pantalla en ambas tablets y toca Conectar en cualquiera de las dos.\n2. Activa el Bluetooth en ambas. Si el Bluetooth falla, conecta las dos a la misma red Wi-Fi (no hace falta internet): NIDO usa el Wi-Fi local como respaldo.\n3. Reinicia ambas tablets.\n4. En Ajustes de Android → Bluetooth, empareja las tablets entre sí.\n5. Si se desconecta en segundo plano: Ajustes → Apps → NIDO → Batería → Sin restricciones.",
+    "troubleshootBody": "Si no conecta, prueba en este orden:\n\n1. Abre NIDO en esta pantalla en los dos teléfonos y toca Conectar en cualquiera.\n2. Activa el Bluetooth en los dos. Si el Bluetooth falla, conéctalos a la misma red Wi-Fi (no hace falta internet): NIDO usa el Wi-Fi local como respaldo.\n3. Reinicia los dos teléfonos.\n4. En Ajustes de Android → Bluetooth, empareja los teléfonos entre sí.\n5. Si se desconecta en segundo plano: Ajustes → Apps → NIDO → Batería → Sin restricciones.",
     "myCodeTitle": "Mi código",
     "myCodeBody": "Muestra este QR a tu contacto para emparejarse. Verifiquen la huella leyéndola en voz alta antes de confiar.",
     "copyCode": "Copiar código como texto",
@@ -1035,7 +1040,7 @@
     "revocationRecoveryDone": "Lista de revocaciones restablecida. Revisa tus contactos y revoca de nuevo a quien corresponda.",
     "revocationRecoveryFailed": "No se pudo restablecer la lista. Inténtalo de nuevo.",
     "noNearbyForPaired": "No se encontraron dispositivos cercanos. Asegúrate de que el Bluetooth esté encendido y el otro NIDO esté cerca.",
-    "pairedNotFound": "No se pudo conectar con {{name}}. Asegúrate de que la otra tablet tenga NIDO abierto en Mensajes NIDO, con la pantalla encendida, e inténtalo de nuevo.",
+    "pairedNotFound": "No se pudo conectar con {{name}}. Asegúrate de que el otro teléfono tenga NIDO abierto en Mensajes NIDO, con la pantalla encendida, e inténtalo de nuevo.",
     "waitingForPeer": "Esperando a que {{name}} se conecte… Si no llama en unos segundos, llamo yo.",
     "privacyTitle": "Privacidad",
     "privacyBody": "NIDO no usa internet: la búsqueda de dispositivos y los mensajes usan solo Bluetooth clásico entre tus dispositivos y los de tus contactos. Nada sale a ningún servidor.",
@@ -1081,7 +1086,7 @@
     "deleteContactLabel": "Eliminar el contacto {{name}}",
     "contactDeleted": "«{{name}}» fue eliminado.",
     "deleteContactFailed": "No se pudo eliminar el contacto.",
-    "dialingInstead": "{{name}} no llamó: conectando desde esta tablet…",
+    "dialingInstead": "{{name}} no llamó: conectando desde este teléfono…",
     "pairKeyChanged": "La clave de seguridad de «{{name}}» cambió. Si no lo esperabas, NO continúes: alguien podría estar haciéndose pasar por tu contacto. Si sabes que reinstaló NIDO, bórralo de tus contactos y empareja de nuevo comparando la huella en persona. No se guardó nada.",
     "batteryHintTitle": "Para que los mensajes lleguen con NIDO cerrado",
     "batteryHintBody": "Android pone NIDO en reposo al rato de no usarlo para ahorrar batería, y la conexión con tus contactos se corta hasta que lo vuelves a abrir. Permite que NIDO funcione en segundo plano (gasta muy poca batería).",
@@ -1222,8 +1227,12 @@
   },
   "themeSelector": {
     "paletteTitle": "Tema de color",
-    "paletteSubtitle": "Como el sistema sigue al teléfono; Daylight para el día y Night Garden para poca luz.",
+    "paletteSubtitle": "Como el sistema sigue al teléfono. Luz de día es el tema claro y Jardín de noche, el oscuro.",
     "systemName": "Como el sistema",
+    "themeName": {
+      "daylight": "Luz de día",
+      "nightgarden": "Jardín de noche"
+    },
     "textTitle": "Tamaño del texto",
     "textSubtitle": "Haz el texto más pequeño o más grande en toda la app.",
     "previewTitle": "Vista previa",
@@ -1849,14 +1858,14 @@
   },
   "vault": {
     "offerTitle": "Protege tus datos con tu huella o PIN",
-    "offerBody": "Activa la protección por hardware: la clave de tus datos queda en el chip de seguridad de la tablet y solo se abre con tu PIN, patrón o huella. Es la protección más fuerte de NIDO.",
+    "offerBody": "Activa la protección por hardware: la clave de tus datos queda en el chip de seguridad del teléfono y solo se abre con tu PIN, patrón o huella. Es la protección más fuerte de NIDO.",
     "offerActivate": "Activar",
     "offerLater": "Ahora no",
     "offerNever": "No volver a preguntar",
     "offerConfirmHint": "Antes de confirmar: si un día quitas el bloqueo de pantalla, NIDO no podrá abrir tus datos sin un respaldo y su clave. Por eso hace falta un respaldo de los últimos 30 días, guardado en una carpeta fuera de la app y con su clave guardada, antes de activarla (Acerca de → Abrir respaldo).",
     "offerConfirm": "Confirmar y activar",
     "title": "Protección por hardware",
-    "body": "Protege los datos de NIDO con el chip de seguridad de la tablet: solo se abren con tu PIN, patrón o huella. Si alguien se lleva la tablet apagada o reiniciada, no puede leer tus datos de NIDO aunque los extraiga.",
+    "body": "Protege los datos de NIDO con el chip de seguridad del teléfono: solo se abren con tu PIN, patrón o huella. Si alguien se lleva el teléfono apagado o reiniciado, no puede leer tus datos de NIDO aunque los extraiga.",
     "statusActive": "Activa · clave en {{level}}",
     "statusInactive": "Desactivada",
     "activate": "Activar protección",
@@ -1865,13 +1874,13 @@
     "promptTitle": "Proteger tus datos de NIDO",
     "promptSubtitle": "Confirma con tu PIN o huella",
     "confirmTitle": "¿Activar la protección por hardware?",
-    "confirmBody": "Tus datos de NIDO solo se abrirán con el PIN, patrón o huella de esta tablet.\n\nImportante: si un día QUITAS el bloqueo de pantalla de la tablet, Android borra esta clave y NIDO no podrá abrir tus datos; solo podrás recuperarlos con un respaldo y su clave.\n\nPor eso hace falta un respaldo de los últimos 30 días, con su clave guardada (Acerca de → Abrir respaldo).",
+    "confirmBody": "Tus datos de NIDO solo se abrirán con el PIN, patrón o huella de este teléfono.\n\nImportante: si un día QUITAS el bloqueo de pantalla del teléfono, Android borra esta clave y NIDO no podrá abrir tus datos; solo podrás recuperarlos con un respaldo y su clave.\n\nPor eso hace falta un respaldo de los últimos 30 días, con su clave guardada (Acerca de → Abrir respaldo).",
     "confirmActivate": "Activar",
     "activated": "Protección activada.",
     "deactivateTitle": "¿Desactivar la protección por hardware?",
     "deactivateBody": "La clave de tus datos volverá a guardarse sin exigir tu PIN o huella.",
     "deactivated": "Protección desactivada.",
-    "errNoLock": "Pon un PIN, patrón o contraseña en la tablet para poder activar la protección por hardware.",
+    "errNoLock": "Pon un PIN, patrón o contraseña en el teléfono para poder activar la protección por hardware.",
     "errNeedBackup": "Primero crea un respaldo y guárdalo en una carpeta (Acerca de → Abrir respaldo), y guarda su clave en un lugar seguro. Sin un respaldo guardado fuera de la app en los últimos 30 días, la protección por hardware no se activa: si un día quitaras el bloqueo de pantalla, perderías tus datos.",
     "errUnavailable": "La protección por hardware no está disponible en esta versión de NIDO.",
     "errStatus": "No se pudo comprobar la protección por hardware en este dispositivo: {{reason}}",
@@ -1885,7 +1894,7 @@
     "rewrapProtect": "Confirma para proteger la nueva clave",
     "rewrapVerify": "Confirma otra vez para verificarla",
     "strictTitle": "Modo de máxima seguridad",
-    "strictBody": "Si sales de NIDO (o apagas la pantalla) por más del tiempo elegido, NIDO se cierra por completo y borra la clave y tus datos de la memoria. Así, aunque roben la tablet encendida, no queda nada que extraer. Mientras esté cerrado no recibirás Mensajes NIDO: tus contactos los guardan y te llegan al volver a abrir NIDO.",
+    "strictBody": "Si sales de NIDO (o apagas la pantalla) por más del tiempo elegido, NIDO se cierra por completo y borra la clave y tus datos de la memoria. Así, aunque roben el teléfono encendido, no queda nada que extraer. Mientras esté cerrado no recibirás Mensajes NIDO: tus contactos los guardan y te llegan al volver a abrir NIDO.",
     "strictOff": "Desactivado",
     "strictSeconds": "{{n}} s",
     "strictMinutes": "{{n}} min",
@@ -1947,12 +1956,12 @@
       "s2Body": "Toca un ejemplo: se escribe en el chat y tú decides cuándo enviarlo.",
       "s2Wait": "La primera respuesta puede tardar unos segundos mientras me preparo.",
       "s2Examples": [
-        "hola",
-        "cuánto es 245 * 38",
+        "qué hago si me quemo la mano",
+        "cuánto es el 15 % de 80",
         "recuérdame tomar agua en 1 hora"
       ],
       "s3Title": "Esto es solo el inicio",
-      "s3Body": "Busco en Wikipedia sin internet, leo tus documentos, te recuerdo cosas, hablo con otro NIDO por Bluetooth y protejo tus datos con el chip de seguridad de tu tablet."
+      "s3Body": "Busco en Wikipedia sin internet, leo tus documentos, te recuerdo cosas, hablo con otro NIDO por Bluetooth y protejo tus datos con el chip de seguridad de tu teléfono."
     },
     "modules": [
       {
@@ -1964,7 +1973,7 @@
             "title": "Hablar con NIDO",
             "what": "Conversa como con cualquier persona. Los saludos y la charla corta tienen respuesta al instante.",
             "steps": [
-              "Con el chat vacío verás seis ideas para empezar: al tocar una se escribe en el campo, y la envías tú.",
+              "Con el chat vacío verás unas ideas para empezar: al tocar una, se escribe en el campo, y la envías tú.",
               "El enlace «$t(chatScreen.home.guideLead)» de abajo abre esta guía."
             ],
             "examples": [
@@ -1977,7 +1986,7 @@
           {
             "id": "emergency",
             "title": "Emergencias",
-            "what": "La pestaña $t(tabs.emergency) trae los números comprobados de tu país y guías rápidas de primeros auxilios: a un toque, sin internet y sin abrir el chat.",
+            "what": "La pestaña $t(tabs.emergency) trae los números comprobados de tu país y guías rápidas de primeros auxilios: a un toque y sin internet.",
             "steps": [
               "Elige tu país con $t(emergency.pickCountry): los números salen de la guía Local guardada en tu teléfono, con su fuente y su fecha a la vista.",
               "Toca el número grande o un servicio del mosaico: se abre el marcador del teléfono con el número escrito. La llamada la haces tú pulsando llamar.",
@@ -2242,7 +2251,7 @@
             "title": "NIDO a NIDO",
             "what": "Mensajes cifrados directos a otro NIDO por Bluetooth o por el Wi-Fi local, sin internet ni servidores.",
             "steps": [
-              "Abre el menú → NIDO en las dos tablets.",
+              "Abre el menú → NIDO en los dos teléfonos.",
               "En la pestaña $t(nido.tabContacts), muestra tu código QR y pega el código del otro como texto.",
               "Comprueben juntos la huella de verificación.",
               "En la pestaña $t(nido.tabLink) toca $t(nido.connectButton) en cualquiera de las dos y escribe en $t(nido.tabChats).",
@@ -2323,16 +2332,16 @@
           {
             "id": "hardware",
             "title": "Protección por hardware",
-            "what": "Bloquea tus datos con el chip de seguridad de la tablet: solo se abren con tu PIN o tu huella.",
+            "what": "Bloquea tus datos con el chip de seguridad del teléfono: solo se abren con tu PIN o tu huella.",
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.security) → $t(vault.title) → $t(vault.activate)."
             ],
-            "tip": "Necesita que la tablet tenga PIN, patrón o contraseña. Haz un respaldo antes de activarla."
+            "tip": "Necesita que el teléfono tenga PIN, patrón o contraseña. Haz un respaldo antes de activarla."
           },
           {
             "id": "backup",
             "title": "Respaldo",
-            "what": "Guarda una copia cifrada de tus datos para no perderlos si cambias de tablet.",
+            "what": "Guarda una copia cifrada de tus datos para no perderlos si cambias de teléfono.",
             "steps": [
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.recovery) → Respaldo → $t(backup.createButton).",
               "Copia y guarda la clave que te muestra: sin ella el respaldo no se puede abrir.",
@@ -2380,6 +2389,19 @@
             "tip": "Si una respuesta tarda mucho o la app se cierra, prueba un modelo más pequeño."
           },
           {
+            "id": "usb",
+            "title": "Instalar sin internet, por USB",
+            "what": "Una computadora baja los modelos, los paquetes y los mapas, y se los manda a NIDO por el cable. El teléfono no se conecta a internet en ningún momento. También sirve cuando un modelo grande tardaría demasiado con la conexión del teléfono.",
+            "steps": [
+              "Hace falta Android 11 o posterior, un cable que pase datos y una computadora con Windows, macOS o Linux.",
+              "En la computadora, abre la página de NIDO en GitHub (Nido007-cmyk/Nido) y sigue la guía «NIDO por USB». Dice qué instalar antes y qué escribir.",
+              "En el teléfono, enciende la depuración por USB. Está en las opciones para desarrolladores de Android, que aparecen al tocar siete veces el número de compilación en «Acerca del teléfono».",
+              "El programa recomienda lo que le va a tu teléfono y pregunta. No baja ni manda nada hasta que dices que sí.",
+              "Deja NIDO abierto y desbloqueado hasta que diga «$t(usbImport.doneTitle)». Después puedes apagar la depuración por USB y poner el modo avión."
+            ],
+            "tip": "Solo entra lo que está en el catálogo firmado de NIDO, y NIDO comprueba cada archivo al guardarlo. Tus chats y tu memoria no se tocan."
+          },
+          {
             "id": "accel",
             "title": "Aceleración: GPU y NPU",
             "what": "Tu teléfono puede repartir el trabajo del modelo entre tres sitios: el procesador de siempre, el chip gráfico (la GPU) y, en algunos teléfonos, un chip de IA (el NPU). La GPU entra sola cuando puede: no hay botón. El NPU es un interruptor experimental que solo aparece si tu teléfono trae ese chip.",
@@ -2403,7 +2425,7 @@
             "title": "Tema, texto e idioma",
             "what": "Ajusta cómo se ve NIDO y en qué idioma te habla.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.displayTheme): elige el $t(themeSelector.paletteTitle) (Daylight para el día, Night Garden para poca luz) y el $t(themeSelector.textTitle).",
+              "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.displayTheme): elige el $t(themeSelector.paletteTitle) (Luz de día, claro; Jardín de noche, para poca luz) y el $t(themeSelector.textTitle).",
               "$t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.language): español, English o português."
             ],
             "tip": "El tamaño del texto cambia en toda la app, no solo en el chat."
@@ -2517,7 +2539,10 @@
     "fallbackBody": "Mientras no haya un paquete con los números de tu país, estos vienen dentro de la app, comprobados en una fuente oficial. Elige tu país.",
     "fallbackInstallFailed": "No se pudo instalar el paquete de emergencias que trae la app. Te mostramos la lista fija de respaldo. Si el problema sigue, reinstala la app o descarga NIDO Local desde la Biblioteca.",
     "callNumber": "Llamar al {{number}}",
-    "callFailed": "No se pudo abrir el marcador. Marca {{number}} a mano."
+    "callFailed": "No se pudo abrir el marcador. Marca {{number}} a mano.",
+    "searchCountry": "Buscar un país",
+    "phoneCountry": "El de este teléfono",
+    "noCountry": "No está en la lista."
   },
   "library": {
     "title": "Biblioteca",
@@ -2583,7 +2608,11 @@
       "en_other": "También en inglés, {{count}} guías",
       "pt_one": "También en portugués, {{count}} guía",
       "pt_other": "También en portugués, {{count}} guías"
-    }
+    },
+    "search": "Buscar una guía",
+    "noMatch": "No hay ninguna guía con «{{query}}» en el título.",
+    "listen": "Escuchar la guía",
+    "stopListening": "Dejar de escuchar"
   },
   "sourceReader": {
     "title": "Fuente",
@@ -3110,5 +3139,27 @@
     "title": "Descargando en NIDO",
     "text": "La descarga sigue aunque cambies de app.",
     "channel": "Descargas"
+  },
+  "usbImport": {
+    "title": "Recibiendo de tu computadora",
+    "body": "Tu computadora mandó modelos y paquetes por el cable. NIDO revisa cada uno antes de guardarlo. Deja el teléfono conectado y esta pantalla abierta.",
+    "reading": "Mirando lo que llegó",
+    "preparing": "Preparando la biblioteca",
+    "count": "{{done}} de {{total}}",
+    "doneTitle": "Todo en su sitio",
+    "doneBody": "NIDO ya tiene lo que necesita. Puedes desconectar el cable y poner el modo avión: no va a pedir internet.",
+    "start": "Empezar",
+    "leftOutTitle": "Esto no entró",
+    "leftOut": {
+      "missing": "no llegó al teléfono",
+      "unknown": "no es del catálogo de NIDO",
+      "size": "llegó incompleto",
+      "damaged": "llegó dañado y se borró",
+      "failed": "no se pudo guardar"
+    },
+    "failedTitle": "No se pudo terminar",
+    "noSpace": "No hay sitio: hacen falta {{size}} libres. Borra algo del teléfono y vuelve a intentarlo.",
+    "retry": "Intentar otra vez",
+    "later": "Dejarlo para luego"
   }
 }

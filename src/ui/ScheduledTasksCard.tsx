@@ -13,7 +13,9 @@
  * usuario; el resultado queda aquí y, si se pide, en un aviso.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, Switch, Alert } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import { Alert } from "./kit/alert";
+import { Switch } from "./kit/Switch";
 import { Pressable } from "./components/Pressable";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { useTranslation } from "react-i18next";
@@ -235,8 +237,6 @@ export function ScheduledTasksCard() {
                 value={task.enabled}
                 onValueChange={(v) => void handleToggle(task, v)}
                 accessibilityLabel={t("scheduledTasks.toggleLabel", { name: task.name })}
-                trackColor={{ false: colors.border.elevated, true: kc.accent }}
-                thumbColor={colors.bg.card}
               />
             </View>
             <Text style={styles.rowInstruction}>{task.instruction}</Text>

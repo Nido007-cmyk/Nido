@@ -16,6 +16,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { Pressable } from "../components/Pressable";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
@@ -28,9 +29,15 @@ export const TAB_LABEL_MIN_FONT_SCALE = 0.55;
 export const BottomTabBar = React.memo(function BottomTabBar({ active, onSelect }: { active: MainTab; onSelect: (tab: MainTab) => void }) {
   const kit = useKit();
   const { t } = useTranslation();
+  const under = React.useContext(SafeAreaInsetsContext)?.bottom ?? 0;
 
   return (
-    <View style={[styles.bar, { backgroundColor: kit.c.bgSurface, borderTopColor: kit.c.borderDefault }]} accessibilityRole="tablist">
+    <View style={[styles.bar, { backgroundColor: kit.c.bgSurface, borderTopColor: kit.c.borderDefault }]} accessibilityRole="tablist" testID="tab-bar">
+      {/* La franja de los gestos de Android la pinta la pantalla con el color
+          de la página: bajo la barra se veía una tira de otro color. */}
+      {under > 0 && (
+        <View pointerEvents="none" testID="tab-bar-under" style={[styles.under, { height: under, backgroundColor: kit.c.bgSurface }]} />
+      )}
       {MAIN_TABS.map((tab) => {
         const selected = tab === active;
         const col = tabColors(tab, selected, kit.c);
@@ -83,6 +90,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingBottom: space[2],
   },
+  under: { position: "absolute", top: "100%", left: 0, right: 0 },
   item: {
     flex: 1,
     minHeight: TOUCH + space[4],

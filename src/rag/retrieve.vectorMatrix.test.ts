@@ -53,6 +53,7 @@ import { copyFileSync, existsSync, renameSync, rmSync, mkdtempSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { at } from "../testing/at";
 
 (globalThis as unknown as { __DEV__: boolean }).__DEV__ = false;
 
@@ -569,7 +570,7 @@ describe("ESC-M1 · identidad con la vía SQL y el empate", () => {
     expect(at5.map((h) => h.chunkId)).not.toContain("emp-b");
     const at6 = await w.ret.retrieve("show me how to pair another phone", 6);
     const ids = at6.map((h) => h.chunkId);
-    expect(ids.indexOf("emp-a")).toBeLessThan(ids.indexOf("emp-b"));
+    expect(at(ids, "emp-a")).toBeLessThan(at(ids, "emp-b"));
     expect(at6.find((h) => h.chunkId === "emp-a")!.rawScore).toBe(
       at6.find((h) => h.chunkId === "emp-b")!.rawScore,
     );

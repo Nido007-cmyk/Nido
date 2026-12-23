@@ -11,6 +11,7 @@ import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
+import { TopBar } from "./kit/TopBar";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
@@ -71,7 +72,6 @@ function QrViews({ text, size = 120 }: { text: string; size?: number }) {
 
 export function AboutScreen({ onClose }: { onClose: () => void }) {
   const { colors, typography } = useTheme();
-  const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   const { t } = useTranslation();
@@ -79,10 +79,6 @@ export function AboutScreen({ onClose }: { onClose: () => void }) {
   const [showBackup, setShowBackup] = useState(false);
   // 0.1.40: licencias de la app, de los modelos y de terceros.
   const [showLicenses, setShowLicenses] = useState(false);
-  const handleClose = () => {
-    impact(ImpactFeedbackStyle.Light);
-    onClose();
-  };
 
   // 2026-10-30: confirmación breve tras copiar una dirección de la
   // tarjeta de desarrollo; solo se muestra si el portapapeles aceptó.
@@ -106,20 +102,7 @@ export function AboutScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Text accessibilityRole="header" style={styles.title}>{t("aboutScreen.title")}</Text>
-        </View>
-        <Pressable
-          onPress={handleClose}
-          hitSlop={8}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.done")}
-        >
-          <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-        </Pressable>
-      </View>
+      <TopBar title={t("aboutScreen.title")} onBack={onClose} />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.heroBox}>
           <Image
@@ -274,16 +257,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
     container: ui.page,
-    header: ui.topBar,
-    headerLeft: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: calmSpacing.cozy,
-      flexShrink: 1,
-    },
-    title: ui.topBarTitle,
-    closeBtn: ui.topBarAction,
-    closeBtnText: ui.topBarActionText,
     body: {
       paddingHorizontal: calmSpacing.comfortable,
       paddingTop: calmSpacing.cozy,

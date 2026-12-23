@@ -15,7 +15,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import { Alert } from "./kit/alert";
 import { Pressable } from "./components/Pressable";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "./theme";
@@ -270,7 +271,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     cardTitle: ui.sectionLabel,
     paragraph: ui.body,
     status: {
-      ...typography.mono.xs,
+      ...typography.ui.caption,
       color: colors.text.secondary,
       marginTop: calmSpacing.tight,
     },
@@ -292,7 +293,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       marginTop: calmSpacing.comfortable,
     },
     strictTitle: {
-      ...typography.mono.xs,
+      ...typography.ui.caption,
       color: colors.text.primary,
       marginBottom: calmSpacing.tight,
     },

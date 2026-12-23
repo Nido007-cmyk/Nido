@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { at } from "../../testing/at";
 
 const src = readFileSync(join(__dirname, "chatSend.ts"), "utf8");
 const start = src.indexOf("export async function runChatSend(");
@@ -36,7 +37,7 @@ describe("I-09 · si el guardado del turno falla, el borrador vuelve a la caja",
     const after = body.slice(persistAt, persistAt + 1400);
     expect(after).toContain("if (!override && input) updateInput(input, \"typed\");");
     expect(after).toContain("throw e;");
-    expect(after.indexOf("updateInput(input, \"typed\")")).toBeLessThan(after.indexOf("throw e;"));
+    expect(at(after, "updateInput(input, \"typed\")")).toBeLessThan(at(after, "throw e;"));
   });
 });
 
@@ -57,7 +58,7 @@ describe("MF2 · el envío nunca deja el chat generando", () => {
     const fin = outerTail.slice(outerTail.indexOf("} finally {"));
     for (const call of ["setGeneratingNow(false)", "setStopping(false)", "setProcessing(null)"]) {
       expect(fin, call).toContain(call);
-      expect(fin.indexOf(call), call).toBeLessThan(fin.indexOf("sendGuardRef.current.release()"));
+      expect(at(fin, call), call).toBeLessThan(at(fin, "sendGuardRef.current.release()"));
     }
   });
 });

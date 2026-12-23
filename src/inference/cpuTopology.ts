@@ -30,6 +30,8 @@ export function cpuClusters(freqsKHz: readonly number[] | null): CpuCluster[] {
   for (const f of freqsKHz) {
     if (!Number.isFinite(f) || f <= 0) continue;
     const ghz = Math.round(f / 100_000) / 10;
+    // Una velocidad que redondea a cero no es un dato: salía «4 × 0,0 GHz».
+    if (ghz === 0) continue;
     byGHz.set(ghz, (byGHz.get(ghz) ?? 0) + 1);
   }
   return [...byGHz.entries()].sort((a, b) => b[0] - a[0]).map(([maxGHz, count]) => ({ count, maxGHz }));
