@@ -1,4 +1,4 @@
-# borra48b-010347
+# borra48c-010437
 [ "$GITHUB_SHA" = "8061d867f442caa9e6df68498123bf1fdcb600c2" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,10 +166,41 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-foto('0-antes'); atras(3); print('tras Atrás:',textos(desde=0,hasta=1900,ancho=90)[:9]); foto('1-atras')
-toca('Cancelar',calla=True,espera=3); print('tras Cancelar:',textos(desde=0,hasta=1900,ancho=90)[:9]); foto('2-cancelar')
-w=sh('dumpsys','window','windows'); print([l.strip()[:120] for l in w.split('\n') if 'team.nido.app' in l and 'Window #' in l])
+import json,re,glob
+def foco():
+    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
+def mete():
+    time.sleep(2.5); f=foco()
+    if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.8); sh('input','keyevent','66'); time.sleep(3.5); return True
+    return False
+def dentro(): return any(x['t'] in('Chat','Ajustes','Settings') for x in dump())
+def abre():
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); mete()
+    for k in range(3):
+        if dentro(): return True
+        toca('Reintentar',espera=.5,calla=True); mete()
+    return dentro()
+def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); r=abre(); toca('Ahora no',calla=True); return r
+def ajustes(q):
+    pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+def capturas(palabra,titulo):
+    ajustes(palabra); N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith(titulo) and x['b'][2]-x['b'][0]>300]
+    if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
+
+print(textos(desde=0,hasta=1900,ancho=90)[:8])
+toca('Eliminar todos los datos y restablecer',espera=2); t0=time.time(); toca('Confirmar el borrado de todos los datos',calla=True,espera=.5); f=foco(); print('foco:',f)
+time.sleep(2); f=foco(); print('foco:',f)
+if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.5); sh('input','keyevent','66')
+for k in range(40):
+    time.sleep(.7); D=dump(); T=[x['t'] for x in D]
+    b=[x for x in D if x['t']=='Confirmar el borrado de todos los datos']; ocup=not any('Eliminar todos los datos'==x['t'] for x in D)
+    if k<6 or k%6==0: print('  ',round(time.time()-t0,1),'s ocupado:',ocup,[t for t in T if t][:3])
+    if not ocup and k>2: break
+sh('input','keyevent','4'); time.sleep(.4)
+for _ in range(4): print('   detrás:',[t for t in textos(desde=0,hasta=1900,ancho=400) if re.search('pudo|rror|borr|cancel',t)][:6]); time.sleep(.6)
+print('todo:',textos(desde=0,hasta=1900,ancho=300)[:14])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('borra48b-010347')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('borra48c-010437')" 2>&1 | tail -3
