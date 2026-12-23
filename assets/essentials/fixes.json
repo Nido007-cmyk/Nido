@@ -29,8 +29,32 @@
         "Theodore Roosevelt Jr. (ˈθiːəðɔ: (Nueva York, 27 de octubre de 1858-Oyster Bay, Nueva York; 6 de enero de 1919))",
         "Theodore Roosevelt Jr. (Nueva York, 27 de octubre de 1858-Oyster Bay, Nueva York, 6 de enero de 1919)"
       ]
+    ],
+    "Suicidio": [
+      [
+        "\nLos métodos de suicidio varían por país y están parcialmente relacionados con su disponibilidad. Los más comunes son el ahorcamiento, el envenenamiento con plaguicidas y la manipulación de armas de fuego.",
+        ""
+      ]
     ]
   },
-  "en": {},
-  "pt": {}
+  "en": {
+    "Suicide": [
+      [
+        "limiting access to methods of suicide such as firearms, drugs, and poisons;",
+        "limiting access to the means of suicide;"
+      ]
+    ]
+  },
+  "pt": {
+    "Suicídio": [
+      [
+        "pela restrição do acesso a métodos, como armas de fogo, armas brancas, drogas ou venenos, pelo tratamento",
+        "pela restrição do acesso aos meios de suicídio, pelo tratamento"
+      ],
+      [
+        " Embora seja comum a existência de linhas telefónicas de prevenção do suicídio, não existem dados suficientes que comprovem a sua eficácia.",
+        ""
+      ]
+    ]
+  }
 }

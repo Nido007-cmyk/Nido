@@ -11,7 +11,7 @@ import { retrieve, activeRetrievalProfile } from "./retrieve";
 import { knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
 import { isAllAboutIt, mayAnswerLiterally } from "./guideFit";
 import { guideTitleOf, parsePackChunkId } from "./packSource";
-import { guideForStatement, namesChild, withoutGuide } from "./saidGuide";
+import { crisisGuideFor, guideForStatement, namesChild, withoutGuide } from "./saidGuide";
 import { ANSWER_CONTEXT_CHUNKS, buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
 import { GUIDE_PICK_CHUNKS, buildGuidePickCandidates } from "./guidePickCandidates";
 import type { RetrievedChunk } from "./retrieve.types";
@@ -82,6 +82,18 @@ export async function answerFromGuideKey(guideKey: string, lang: GroundingLang, 
     console.warn("[guideAnswerKey]", e instanceof Error ? e.message : String(e));
     return null;
   }
+}
+
+/**
+ * Auditoría del móvil 2026-12-23 (RN-2, RN-3, RN-8): la guía de primeros
+ * auxilios que va debajo del texto fijo de crisis cuando alguien está en
+ * peligro físico ahora (la sobredosis tomada, el ahorcado, los cortes, el
+ * veneno, la hemorragia). La elige crisisGuideFor (saidGuide.ts) y se sirve
+ * tal cual, por su clave. null si no hay herida que atender o la guía no está.
+ */
+export async function crisisFirstAid(query: string, lang: GroundingLang): Promise<GuideAnswer | null> {
+  const key = crisisGuideFor(query);
+  return key ? answerFromGuideKey(key, lang) : null;
 }
 
 /**
