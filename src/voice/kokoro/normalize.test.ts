@@ -56,6 +56,25 @@ describe("voz Kokoro: entradas raras", () => {
     expect(out.split(" ").length).toBe(4000);
     expect(new Set(out.split(" "))).toEqual(new Set(["siete"]));
   });
+
+  it("leer una tira de cifras cuesta según su largo, no según su cuadrado", () => {
+    // Cada paso que busque un número desde cada cifra tarda cuatro veces más con el
+    // doble de cifras. Hermes, el motor del teléfono, no lo disimula: 160 ms con 4.000.
+    const ms = (n: number) => {
+      const t = performance.now();
+      normalizeForKokoro("1".repeat(n), "es");
+      return performance.now() - t;
+    };
+    ms(20_000);
+    expect(Math.min(ms(80_000), ms(80_000), ms(80_000))).toBeLessThan(1_000);
+  });
+
+  it("los rangos se siguen leyendo igual al lado de otras cifras", () => {
+    expect(normalizeForKokoro("de 1.500-2.000 km", "es")).toBe("de mil quinientos a dos mil kilómetros");
+    expect(normalizeForKokoro("3,5-10 mg", "es")).toBe("tres coma cinco a diez miligramos");
+    expect(normalizeForKokoro("(5-10)", "es")).toBe("(cinco a diez)");
+    expect(normalizeForKokoro("A .5-10", "es")).toContain(" a diez");
+  });
 });
 
 describe("voz Kokoro: clase B de PREP-VOZ (2026-12-19) — el decimal menor que 1 no se lee ×1000", () => {

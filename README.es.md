@@ -502,6 +502,9 @@ ayudar a que siga.
   contacto. Datos del mapa © colaboradores de
   OpenStreetMap (ODbL). Los packs aparecen en esa pantalla a medida que se
   publican ([cómo funciona](docs/es/MAPS.md)).
+- **Se puede preparar por USB, sin internet en el teléfono**: una computadora
+  le manda los modelos y paquetes por el cable, y NIDO comprueba cada uno con
+  su propio catálogo firmado ([cómo se hace](docs/es/USB_SETUP.md)).
 - **Cinco secciones a un toque**: Chat, Emergencia, Biblioteca, NIDO y
   Ajustes, en una barra abajo. Ajustes está agrupado y tiene buscador.
 - **Muestra su uso de red**: cada descarga que hace la app, y cada conexión

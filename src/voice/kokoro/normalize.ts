@@ -306,7 +306,10 @@ export function normalizeForKokoro(text: string, lang: KokoroLang): string {
   // literal al motor («5-10 mg» → «cinco- diez miligramos»). Una
   // cadena de tres o más cifras con guiones NO es un rango
   // («1-0-1», el esquema de tomas; los teléfonos): se deja entera.
-  s = s.replace(/(\d[\d.,]*\d|\d)\s?-\s?(\d[\d.,]*\d|\d)/g, (m, a: string, b: string, offset: number, whole: string) => {
+  // El primer extremo empieza donde empieza el número, como en las
+  // unidades: buscado desde cada cifra, 4.000 seguidas paraban la
+  // pantalla 160 ms en Hermes.
+  s = s.replace(/(?<!\d)(?<!\d[.,])(\d[\d.,]*\d|\d)\s?-\s?(\d[\d.,]*\d|\d)/g, (m, a: string, b: string, offset: number, whole: string) => {
     const before = whole.slice(0, offset);
     const after = whole.slice(offset + m.length);
     if (/\d\s?-\s?$/.test(before) || /^\s?-\s?\d/.test(after)) return m;
