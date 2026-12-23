@@ -1822,6 +1822,8 @@ describe("la pregunta sin signos encuentra lo guardado", () => {
   it("si no lo sabe, lo dice; y lo que no pregunta sigue su camino", () => {
     expect(answerMemoryQuery("quien es mi jefe", saved, "es")).toContain("No lo encuentro");
     for (const s of ["mi color favorito es el rojo", "vivo en Lima desde enero", "cuando vivo solo en otra ciudad cocino mucho más que en casa de mis padres", "as I said my car is new"]) expect(asksSomething(s), s).toBe(false);
+    for (const s of ["qué hago si me quemo la mano", "¿qué hago si me quemo la mano?", "what should I do if I burn my hand", "o que eu faço se queimar a minha mão"]) expect(isGenericMemoryQuestionShape(s), s).toBe(false);
+    expect(isGenericMemoryQuestionShape("¿qué tengo que hacer mañana?")).toBe(true);
     for (const s of ["quien es mi hermana la que vive en otra ciudad", "who is my neighbor according to the bible"]) expect(isMemoryStyleQuery(s), s).toBe(false);
   });
 });
