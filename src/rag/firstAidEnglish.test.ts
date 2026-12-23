@@ -24,6 +24,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { dropUnrelated } from "./aboutness";
 import { BGE_SMALL_EN_PROFILE, BGE_SMALL_EN_SHA256 } from "./embeddingProfile";
 import { essentialChunkId } from "./essentialIds";
+import { guideAnswerProvenance, WITHOUT_GUIDE } from "./guideAnswer";
 import { fitsWithoutStandingOut } from "./guideFit";
 import { guideTitleOf } from "./packSource";
 import { foldText } from "./packFacts";
@@ -139,6 +140,24 @@ describe("primeros auxilios en inglés", () => {
       "i think i'm having a heart attack → Chest pain and heart attack",
       "my daughter keeps vomiting → Diarrhea, vomiting and homemade oral rehydration solution",
     ]);
+  });
+
+  it("una molestia de la que no hay guía lo dice, y enseña cuándo no hay que esperar", async () => {
+    const { answerFromGuide } = await import("./guideAnswerRun");
+    const adult = (await answerFromGuide("my back hurts", "en")).answer!;
+    expect(adult.text.startsWith(WITHOUT_GUIDE.en)).toBe(true);
+    expect(adult.text).toContain("NIDO Essentials guide “Warning signs: when to go to the emergency department”, exactly as written (no model):");
+    expect(adult.text).toContain("Severe trouble breathing, blue lips or face.");
+    // Solo la primera parte: la de niños y la del embarazo se abren con el botón.
+    expect(adult.text).not.toContain("In pregnancy");
+    expect(adult.text).toContain("The guide goes on");
+    expect(guideTitleOf(adult.chunks[0].title)).toBe("Warning signs: when to go to the emergency department");
+    const child = (await answerFromGuide("my son has a cough", "en")).answer!;
+    expect(guideTitleOf(child.chunks[0].title)).toBe("When to take a child to emergency care");
+    // Lo que dice NIDO y lo que dice la guía, cada frase con su origen.
+    const origins = guideAnswerProvenance(adult.text);
+    expect(origins.find((s) => s.text === WITHOUT_GUIDE.en)?.origin.kind).toBe("fixed");
+    expect(origins.find((s) => s.text.includes("blue lips"))?.origin.kind).toBe("guide");
   });
 
   it.each([

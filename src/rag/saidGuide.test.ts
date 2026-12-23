@@ -5,7 +5,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { guideForStatement, hasNoGuide } from "./saidGuide";
+import { guideForStatement, withoutGuide } from "./saidGuide";
 
 /** [guía, inglés, español, portugués]. Medidas el 2026-12-23: 74 urgencias en los tres idiomas. */
 const DECLARED: ReadonlyArray<readonly [string, string, string, string]> = [
@@ -87,6 +87,9 @@ const RESCUED: ReadonlyArray<readonly [string, string, string, string]> = [
 ];
 /** Molestias de todos los días de las que no habla ninguna guía de NIDO. */
 const NO_GUIDE: ReadonlyArray<readonly [string, string, string]> = [
+  ["i'm sick", "estoy enfermo", "estou doente"],
+  ["my mom is sick", "mi mamá está enferma", "minha mãe está doente"],
+  ["i feel ill", "me siento mal", "me sinto mal"],
   ["i have a headache", "me duele la cabeza", "estou com dor de cabeça"],
   ["my head hurts a lot", "me duele mucho la cabeza", "minha cabeça dói muito"],
   ["i have a migraine", "tengo migraña", "estou com enxaqueca"],
@@ -100,7 +103,6 @@ const NO_GUIDE: ReadonlyArray<readonly [string, string, string]> = [
   ["i have a cough", "tengo tos", "estou com tosse"],
   ["i have the flu", "tengo gripe", "estou com gripe"],
   ["i have a cold", "estoy resfriado", "estou resfriado"],
-  ["i'm very tired", "estoy muy cansado", "estou muito cansado"],
   ["i got sunburned", "me quemé con el sol", "me queimei no sol"],
   ["i have a cramp in my leg", "tengo un calambre en la pierna", "estou com cãibra na perna"],
   ["i have high blood pressure", "tengo la presión alta", "tenho pressão alta"],
@@ -110,6 +112,9 @@ const NO_GUIDE: ReadonlyArray<readonly [string, string, string]> = [
   ["i have heartburn", "tengo acidez", "estou com azia"],
   ["it burns when i pee", "me arde al orinar", "arde quando faço xixi"],
   ["my heart is racing", "tengo palpitaciones", "meu coração está acelerado"],
+];
+const NOT_HEALTH: ReadonlyArray<readonly [string, string, string]> = [
+  ["i'm very tired", "estoy muy cansado", "estou muito cansado"],
   ["i'm hungry", "tengo hambre", "estou com fome"],
   ["i'm thirsty", "tengo sed", "estou com sede"],
   ["i'm cold", "tengo frío", "estou com frio"],
@@ -318,9 +323,13 @@ describe("una urgencia dicha en cuatro palabras encuentra su guía", () => {
 
   it.each(NO_GUIDE)("«%s», «%s», «%s»: no hay guía de eso, y no se enseña otra", (...said) => {
     for (const q of said) {
-      expect(hasNoGuide(q), q).toBe(true);
+      expect(withoutGuide(q), q).toBe("health");
       expect(guideForStatement(q), q).toBeNull();
     }
+  });
+
+  it.each(NOT_HEALTH)("«%s», «%s», «%s»: tampoco, pero no es de salud", (...said) => {
+    for (const q of said) expect(withoutGuide(q), q).toBe("other");
   });
 
   it.each([
@@ -330,7 +339,7 @@ describe("una urgencia dicha en cuatro palabras encuentra su guía", () => {
     "se pueden comer setas silvestres si tengo hambre", "mi papá está inconsciente", "my dad has the worst headache of his life", "can i eat wild plants if i am hungry",
     "qué hora es", "cuál es la capital de Francia", "recuérdame comprar pan", "",
   ])("«%s» no es una de esas", (q) => {
-    expect(hasNoGuide(q)).toBe(false);
+    expect(withoutGuide(q)).toBeNull();
   });
 
   it("un texto pegado no es alguien pidiendo ayuda", () => {
