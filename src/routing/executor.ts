@@ -79,6 +79,8 @@ export interface PipelineInput {
   history?: ConversationHistory;
   /** Idioma de la app: manda cuando la pregunta vale en dos. */
   uiLang?: EssentialsLang;
+  /** Lo que la vía de la guía ya encontró para esta misma pregunta: no se busca dos veces. */
+  retrieved?: RetrievedChunk[] | null;
 }
 
 export interface PipelineCallbacks {
@@ -249,7 +251,7 @@ export async function executeRoutingPlan(
         // ("¿En qué sala?") inherits the previous question's terms. The
         // generate step below still uses input.query verbatim: only the
         // search is contextualized, never what the user asked.
-        citations = await retrieve(contextualizeQuery(input.query, input.history), ANSWER_CONTEXT_CHUNKS);
+        citations = input.retrieved ?? (await retrieve(contextualizeQuery(input.query, input.history), ANSWER_CONTEXT_CHUNKS));
         retrievalAttempted = true;
         stepsExecuted++;
         break;
