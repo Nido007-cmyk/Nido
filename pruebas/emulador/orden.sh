@@ -1,5 +1,5 @@
-# fin61-062212
-[ "$GITHUB_SHA" = "96eae866fdaea2782bac4a0c74a7f87654d79970" ] || { echo 'orden de otra tablet'; exit 0; }
+# fin62-065841
+[ "$GITHUB_SHA" = "f3aaaaa3ab84b3d1809f3572a337192fac68e3a8" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -182,7 +182,7 @@ def asistente(ya=False):
         if toca(W['go'],calla=True,espera=2.5): break
         desliza(1500,600)
     desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5)
-    while time.time()-t0<900:
+    while time.time()-t0<3300:
         if W['done'] in [x['t'] for x in dump()]: break
         time.sleep(5)
     print('listo a los',round(time.time()-t0),'s'); toca(W['done'],espera=6)
@@ -272,14 +272,80 @@ def fin_borrado(q,tope=90):
         if any('dispositivo' in t or 'Idioma' in t or 'Your device' in t or 'Paso 1' in t or 'Tu dispositivo' in t or 'Language' in t for t in T) and not any('Confirmar rest' in t or 'Ajustes'==t for t in T): break
         time.sleep(1)
     print('   ['+q+'] a los',round(time.time()-t0),'s:',T[:8]); foto(q); estado(q)
-asistente(); capturas('capturas','Permitir capturas de pantalla')
-for q in('hipotermia','golpe de calor','infarto','derrame','atragantamiento','terremoto','fiebre','que es un infarto','que es la hipotermia','corte'):
-    nuevo(); di(q,tope=60,n=3,ancho=170); toca('Ahora no',calla=True)
-    if q in('hipotermia','infarto'): foto('q-'+q)
-for q in('heat stroke','choking','seizure','stroke','what is a stroke','engasgo','avc','insolacao','tengo hambre','me duele la espalda','mi papa esta inconsciente'):
-    nuevo(); di(q,tope=60,n=3,ancho=170); toca('Ahora no',calla=True)
-print('caídas:',caidas(),'| versión',re.findall(r'versionName=(\S+)',sh('dumpsys','package','team.nido.app'))[:1])
+def permisos():
+    for q in('Allow','Permitir','While using the app','Mientras se usa la app','Ahora no'): toca(q,calla=True,espera=1)
+def version(): return re.findall(r'versionName=(\S+)',sh('dumpsys','package','team.nido.app'))[:1]
+def alarmas():
+    o=sh('dumpsys','alarm'); v=[l.strip()[:150] for l in o.split('\n') if 'team.nido.app' in l and ('RTC' in l or 'tag=' in l or 'Alarm{' in l)]; return len(v),v[:4]
+def avisos(): 
+    o=sh('dumpsys','notification','--noredact'); return re.findall(r'android\.(?:title|text)=\S+ \(([^)]*)\)',o)[:10]
+def geo(lon,lat): subprocess.run(['adb','emu','geo','fix',str(lon),str(lat)])
+def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
+def al_mapa(lon=-117.1611,lat=32.7157):
+    geo(lon,lat); pestana('chat'); toca('Historial de chats y atajos',espera=3); toca('Mapa y brújula',espera=5); permisos(); geo(lon,lat); time.sleep(3)
+def lee_mapa(tit,vueltas=5):
+    v=[]
+    for _ in range(vueltas):
+        for t in todo(220):
+            if t not in v: v.append(t)
+        desliza(1500,500)
+    print('--- '+tit); print('\n'.join('   '+t for t in v)); return v
+def boton(rx,vueltas=7,arr=True):
+    """Baja hasta ver un botón que case y lo devuelve."""
+    if arr: arriba(4)
+    for _ in range(vueltas):
+        N=[x for x in dump() if x['c'] and re.search(rx,x['t']) and 200<centro(x['b'])[1]<1720]
+        if N: return N[0]
+        desliza(1400,700)
+    return None
+def baja_mapa(rx,tope=900):
+    b=boton(rx)
+    if not b: print('   no está el botón',rx); return False
+    print('   botón:',b['t']); t0=time.time(); pulsa(*centro(b['b']),e=3); foto('bajando'); ult=''
+    while time.time()-t0<tope:
+        T=' | '.join(todo(120)); m=re.search(r'Descargando: \d+ %|Comprobando[^|]*|Verificando[^|]*|Instalando[^|]*|La descarga falló[^|]*',T)
+        q=m[0] if m else ''
+        if q and q!=ult and (int(re.sub(r'\D','',q) or 0)%20==0 or 'Descargando' not in q): print('  ',round(time.time()-t0),'s:',q[:120]); 
+        ult=q
+        if not q and time.time()-t0>12: break
+        if 'falló' in q: return False
+        time.sleep(3)
+    print('   terminó a los',round(time.time()-t0),'s'); return True
+def busca_lugar(q,lon=-117.1611,lat=32.7157):
+    arriba(5); geo(lon,lat); E=[x for x in dump() if x['cls']=='EditText']
+    if not E:
+        b=boton('Buscar un lugar|Buscar',3); 
+        if b: pulsa(*centro(b['b']),e=2)
+    t=escribe(q); time.sleep(2.5); 
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+    R=[x for x in dump() if x['c'] and re.search(r'\d (km|m|mi|ft)\b',x['t'])]
+    print('   «'+q+'»:',[x['t'].replace('\n',' / ')[:110] for x in R][:4]); return R
+def ruta(q,**k):
+    R=busca_lugar(q,**k)
+    if not R: foto('sin-'+norm(q).replace(' ','-')); return
+    t0=time.time(); pulsa(*centro(R[0]['b']),e=2)
+    for _ in range(40):
+        T=todo(170)
+        if any(re.search(r'\d+ min|\d+ h|Cómo llegar|Empezar|No hay',t) for t in T): break
+        time.sleep(1)
+    print('   ruta a los',round(time.time()-t0,1),'s:',[t for t in T if re.search(r'\d|ruta|Empez',t)][:14]); foto('ruta-'+norm(q).replace(' ','-')[:24])
+def tirones(q):
+    sh('dumpsys','gfxinfo','team.nido.app','reset')
+    for a,b,c,d in((600,900,300,900),(300,900,800,900),(600,1100,600,700),(600,700,600,1100),(800,900,300,700)): sh('input','swipe',str(a),str(b),str(c),str(d),'260'); time.sleep(.5)
+    o=sh('dumpsys','gfxinfo','team.nido.app'); print('   ['+q+'] cuadros:',re.findall(r'Total frames rendered: (\d+)',o)[:1],'| peor 99%:',re.findall(r'99th percentile: (\d+)ms',o)[:1],'| mitad:',re.findall(r'50th percentile: (\d+)ms',o)[:1])
+print(subprocess.run('adb install -r -d apk-vieja/app-release.apk',shell=True,capture_output=True,text=True).stdout[-60:]); print('versión instalada:',version()); asistente(); permisos(); capturas('capturas','Permitir capturas de pantalla')
+print('== 1. la 0.1.157 con el San Diego de antes'); al_mapa(); baja_mapa(r'^Descargar.*San Diego'); time.sleep(3); foto('viejo'); lee_mapa('mapa viejo',2); busca_lugar('Balboa Park'); busca_lugar('Tijuana')
+print('== 2. la nueva encima'); t0=time.time(); r=subprocess.run('adb install -r apk-nueva/app-release.apk',shell=True,capture_output=True,text=True); print(r.stdout[-60:],r.stderr[-200:]); print('versión:',version(),'en',round(time.time()-t0),'s')
+reabre(); permisos(); al_mapa(); foto('ofrece'); v=lee_mapa('tras actualizar la app',6); print('   ¿ofrece actualizar?',[t for t in v if 'ersión nueva de este mapa' in t or t.startswith('Actualizar')][:4]); busca_lugar('Balboa Park')
+print('== 3. actualizar el mapa desde el enlace real'); baja_mapa(r'^Actualizar.*San Diego'); time.sleep(4); foto('nuevo'); lee_mapa('mapa nuevo',5)
+print('== 4. buscar y rutas'); 
+for q in('Balboa Park','Hospital General de Tijuana','Zona Rio','San Ysidro','Chula Vista','Tecate','Playas de Tijuana','Escondido'): busca_lugar(q)
+ruta('Aeropuerto Internacional de Tijuana'); al_mapa(); ruta('Hospital General de Tijuana'); al_mapa(-117.0382,32.5149); ruta('Balboa Park',lon=-117.0382,lat=32.5149)
+print('== 5. moverse'); al_mapa(-117.0382,32.5149); tirones('Tijuana'); foto('movido'); al_mapa(); tirones('San Diego')
+print('== 6. sin red'); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(3); reabre(); al_mapa(-117.0382,32.5149); foto('sin-red'); ruta('Hospital General de Tijuana',lon=-117.0382,lat=32.5149)
+pestana('chat'); nuevo(); geo(-117.0382,32.5149); di('donde estoy',tope=60,n=3,ancho=200); di('hospital mas cercano',tope=60,n=3,ancho=200); foto('chat'); sh('cmd','connectivity','airplane-mode','disable')
+print('ficheros:',subprocess.run("adb root >/dev/null; sleep 2; adb wait-for-device; adb shell 'cd /data/data/team.nido.app/files && du -sk * | sort -n | tail -6; ls -la maps* 2>/dev/null | head'",shell=True,capture_output=True,text=True).stdout); print('caídas:',caidas(),'| salidas:',re.findall(r'reason=(\d+ \([^)]*\)*)',sh('dumpsys','activity','exit-info','team.nido.app'))[:4])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin61-062212')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin62-065841')" 2>&1 | tail -3
