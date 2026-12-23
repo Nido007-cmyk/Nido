@@ -1,4 +1,4 @@
-# fin62-065841
+# fin62b-072123
 [ "$GITHUB_SHA" = "f3aaaaa3ab84b3d1809f3572a337192fac68e3a8" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -333,8 +333,13 @@ def tirones(q):
     sh('dumpsys','gfxinfo','team.nido.app','reset')
     for a,b,c,d in((600,900,300,900),(300,900,800,900),(600,1100,600,700),(600,700,600,1100),(800,900,300,700)): sh('input','swipe',str(a),str(b),str(c),str(d),'260'); time.sleep(.5)
     o=sh('dumpsys','gfxinfo','team.nido.app'); print('   ['+q+'] cuadros:',re.findall(r'Total frames rendered: (\d+)',o)[:1],'| peor 99%:',re.findall(r'99th percentile: (\d+)ms',o)[:1],'| mitad:',re.findall(r'50th percentile: (\d+)ms',o)[:1])
-print(subprocess.run('adb install -r -d apk-vieja/app-release.apk',shell=True,capture_output=True,text=True).stdout[-60:]); print('versión instalada:',version()); asistente(); permisos(); capturas('capturas','Permitir capturas de pantalla')
-print('== 1. la 0.1.157 con el San Diego de antes'); al_mapa(); baja_mapa(r'^Descargar.*San Diego'); time.sleep(3); foto('viejo'); lee_mapa('mapa viejo',2); busca_lugar('Balboa Park'); busca_lugar('Tijuana')
+
+def puerta():
+    for _ in range(6):
+        if toca('Continuar sin puerta',calla=True,espera=2.5): break
+        if dentro(): break
+        time.sleep(1)
+def reabre(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(6); puerta(); toca('Ahora no',calla=True); print('   dentro:',dentro()); return dentro()
 print('== 2. la nueva encima'); t0=time.time(); r=subprocess.run('adb install -r apk-nueva/app-release.apk',shell=True,capture_output=True,text=True); print(r.stdout[-60:],r.stderr[-200:]); print('versión:',version(),'en',round(time.time()-t0),'s')
 reabre(); permisos(); al_mapa(); foto('ofrece'); v=lee_mapa('tras actualizar la app',6); print('   ¿ofrece actualizar?',[t for t in v if 'ersión nueva de este mapa' in t or t.startswith('Actualizar')][:4]); busca_lugar('Balboa Park')
 print('== 3. actualizar el mapa desde el enlace real'); baja_mapa(r'^Actualizar.*San Diego'); time.sleep(4); foto('nuevo'); lee_mapa('mapa nuevo',5)
@@ -348,4 +353,4 @@ print('ficheros:',subprocess.run("adb root >/dev/null; sleep 2; adb wait-for-dev
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin62-065841')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin62b-072123')" 2>&1 | tail -3
