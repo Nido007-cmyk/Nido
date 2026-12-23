@@ -35,9 +35,9 @@ missed it.
 - **An emergency said in a few words opens its guide.** We measured 74
   emergencies in the three languages, said the way people say them ("my
   dad is unconscious"). Not counting electric shock, which has a fixed
-  answer, 85 of 219 opened no guide and 43 opened one that fit worse. In
-  Spanish, a baby turning blue got the fever guide. Now each opens its
-  own.
+  answer, in 0.1.156 130 of 219 opened no guide, even with the guides
+  downloaded, and 31 opened one that fit worse. In Spanish, a baby
+  turning blue got the fever guide. Now each opens its own.
 - **In English, an emergency was saved as someone's name.** "My son is
   choking" was answered "Done, I'll remember Choking (son)", because since
   0.1.20 any word after "my son is" was taken for a name. In the three
@@ -95,8 +95,9 @@ missed it.
 - **Everyday questions, answered at once.** Dates and holidays, the time
   in other cities, sums, tips, discounts, conversions, the sun and the
   moon, capitals, your lists and a stopwatch no longer wait for the
-  model. What only the internet knows, such as the weather or a price,
-  NIDO says so instead of guessing.
+  model. "I'm hungry" or "I'm cold" get a short, useful answer too. What
+  only the internet knows, such as the weather or a price, NIDO says so
+  instead of guessing.
 - **NIDO can use the phone when you say so.** It opens an app, the
   camera, the clock's alarms or a settings screen, sets an alarm, and
   handles the flashlight, the volume and the music. That is the whole

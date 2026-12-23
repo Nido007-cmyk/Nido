@@ -18,7 +18,7 @@ const sqlite = vi.hoisted(() => ({ open: vi.fn(async (..._args: unknown[]) => ({
 vi.mock("expo-sqlite", () => ({ openDatabaseAsync: sqlite.open }));
 
 import { closeOrWarn } from "./closeOrWarn";
-import { openSqlite, SQLITE_OPEN_OPTIONS } from "./openSqlite";
+import { FOLDER_RACE, openSqlite, SQLITE_OPEN_OPTIONS } from "./openSqlite";
 
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -42,6 +42,20 @@ describe("la única puerta para abrir una base", () => {
     warn.mockRestore();
   });
 
+  it("si otra apertura creó la carpeta a la vez, abre a la segunda", async () => {
+    sqlite.open.mockClear();
+    sqlite.open.mockRejectedValueOnce(new Error("Call to function 'ExpoSQLite.ensureDatabasePathExistsAsync' has been rejected.\n→ Caused by: Could not open database file:///docs/SQLite/a.db. Couldn't create directory '/docs/SQLite'. Path already points to a non-normal file."));
+    await expect(openSqlite("file:///docs/SQLite/a.db")).resolves.toBeDefined();
+    expect(sqlite.open).toHaveBeenCalledTimes(2);
+  });
+
+  it("cualquier otro fallo sale tal cual, sin reintento", async () => {
+    sqlite.open.mockClear();
+    sqlite.open.mockRejectedValueOnce(new Error("file is not a database"));
+    await expect(openSqlite("file:///docs/SQLite/a.db")).rejects.toThrow("file is not a database");
+    expect(sqlite.open).toHaveBeenCalledTimes(1);
+  });
+
   it("nadie abre por otro lado", () => {
     const others = [...files("src"), ...files("modules"), "App.tsx"].filter(
       (f) =>
@@ -50,6 +64,11 @@ describe("la única puerta para abrir una base", () => {
         /\b(?:openDatabase(?:Async|Sync)|withExclusiveTransactionAsync|useSQLiteContext|SQLiteProvider)\s*[(<]/.test(readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")),
     );
     expect(others).toEqual([]);
+  });
+
+  it("la librería instalada sigue diciendo eso cuando la carpeta aparece en medio", () => {
+    const kt = readFileSync("node_modules/expo-sqlite/android/src/main/java/expo/modules/sqlite/SQLiteHelpers.kt", "utf8");
+    expect(kt).toContain(`throw IOException("${FOLDER_RACE} `);
   });
 
   it("la librería instalada sigue leyendo esa opción al cerrar", () => {
