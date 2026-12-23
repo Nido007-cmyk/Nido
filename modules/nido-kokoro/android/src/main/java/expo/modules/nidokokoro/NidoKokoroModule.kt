@@ -220,9 +220,19 @@ class NidoKokoroModule : Module() {
       finished.set(true)
       synthThread?.interrupt()
       playThread?.interrupt()
+      silence(track)
+    }
+
+    /**
+     * Calla la pista YA: pausa y tira lo que queda en el búfer. En modo
+     * stream, `stop()` solo deja de aceptar datos y suena lo ya escrito
+     * (unos 0,5 s), así que toda parada pasa por aquí antes (K-4).
+     */
+    private fun silence(t: AudioTrack?) {
+      if (t == null) return
       try {
-        track?.pause()
-        track?.flush()
+        t.pause()
+        t.flush()
       } catch (_: Throwable) {}
     }
 
@@ -321,6 +331,10 @@ class NidoKokoroModule : Module() {
       } finally {
         val t = built
         if (t != null) {
+          // K-4: si la lectura se cortó (parada, pérdida del foco, fallo),
+          // lo que quedaba en el búfer no suena: sin esto, `stop()` lo
+          // dejaba sonar encima de la llamada entrante.
+          if (cancelled.get()) silence(t)
           try {
             t.stop()
           } catch (_: Throwable) {}
@@ -336,6 +350,11 @@ class NidoKokoroModule : Module() {
       if (!finished.compareAndSet(false, true)) return
       cancelled.set(true)
       synthThread?.interrupt()
+      // K-4: como cancel(), callar la pista en el acto y despertar al
+      // hilo de reproducción; antes solo se cortaba la síntesis y el
+      // búfer seguía sonando sobre la llamada.
+      playThread?.interrupt()
+      silence(track)
       clearJob()
       sendEvent("onKokoroStopped", mapOf("requestId" to requestId))
     }

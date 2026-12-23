@@ -76,3 +76,25 @@ describe("VN-19 (auditoría del 23 dic): «parar» mientras speak aún prepara s
     expect(speak).toContain("if (go) next.start()");
   });
 });
+
+describe("K-4: al perder el foco (llamada entrante) la lectura calla en el acto", () => {
+  it("stopSelf calla la pista y despierta al hilo de reproducción, como cancel", () => {
+    const stopSelf = bodyOf("private fun stopSelf()", 700);
+    expect(stopSelf).toContain("playThread?.interrupt()");
+    expect(stopSelf).toContain("silence(track)");
+    // Antes de avisar a la capa TS, la pista ya está callada.
+    expect(at(stopSelf, "silence(track)")).toBeLessThan(at(stopSelf, "onKokoroStopped"));
+    expect(bodyOf("fun cancel()", 300)).toContain("silence(track)");
+  });
+
+  it("silence pausa y vacía el búfer (stop() en modo stream deja sonar lo escrito)", () => {
+    const silence = bodyOf("private fun silence(t: AudioTrack?)", 200);
+    expect(at(silence, "t.pause()")).toBeLessThan(at(silence, "t.flush()"));
+  });
+
+  it("al salir del hilo de reproducción, una lectura cortada se calla antes de stop()", () => {
+    const fin = bodyOf("val t = built", 500);
+    expect(fin).toContain("if (cancelled.get()) silence(t)");
+    expect(at(fin, "silence(t)")).toBeLessThan(at(fin, "t.stop()"));
+  });
+});
