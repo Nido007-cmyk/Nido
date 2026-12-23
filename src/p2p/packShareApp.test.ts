@@ -62,7 +62,12 @@ vi.mock("../rag/packs", () => ({
   prepareVectorIndexes: vi.fn(),
 }));
 
-import { wirePackShare, type PackShareMessenger } from "./packShareApp";
+const active = vi.hoisted(() => ({ id: "multilingual-e5-small-q8" }));
+vi.mock("../rag/embeddingSwitch", () => ({ activeEmbeddingModel: async () => active }));
+
+import * as FileSystem from "expo-file-system/legacy";
+import { oneVariantEach } from "../rag/packVariants";
+import { packsToShare, wirePackShare, type PackShareMessenger } from "./packShareApp";
 
 describe("wirePackShare (F6-09)", () => {
   beforeEach(() => {
@@ -109,5 +114,27 @@ describe("wirePackShare (F6-09)", () => {
     await wirePackShare(messenger, "pk-mia");
     await expect(registered.send!("peer", "OFFER", "s1", {})).rejects.toThrow("Sin conexión con el contacto");
     await expect(registered.send!("peer", "CHUNK", "s1", {})).resolves.toBeUndefined();
+  });
+});
+
+describe("lo que este teléfono puede compartir", () => {
+  const pack = (id: string, sizeBytes = 10) => ({ id, filename: `corpus/${id}.sqlite`, sha256: "ab".repeat(32), sizeBytes, format: "sqlite-pack", label: id });
+
+  it("solo lo que tiene, y cada colección una vez: la del modelo de búsqueda en uso", async () => {
+    // Los dos ficheros de NIDO Esencial, uno de NIDO Niños, uno a medias, uno que no está y uno hecho a mano.
+    const here: Record<string, number> = { "nido-esencial": 10, "nido-esencial-e5": 10, "nido-ninos": 10, "nido-hogar": 4, "local-mio": 10 };
+    knowledgePacksMock.mockResolvedValue(["nido-esencial", "nido-esencial-e5", "nido-ninos", "nido-ninos-e5", "nido-hogar", "nido-viaje", "local-mio"].map((id) => pack(id)));
+    vi.mocked(FileSystem.getInfoAsync).mockImplementation(async (path) => {
+      const size = here[String(path).split("/").pop()!.replace(".sqlite", "")];
+      return (size === undefined ? { exists: false } : { exists: true, isDirectory: false, size }) as never;
+    });
+    active.id = "multilingual-e5-small-q8";
+    expect((await packsToShare()).map((p) => p.id)).toEqual(["nido-esencial-e5", "nido-ninos"]);
+    active.id = "bge-small-en-v1.5-q8";
+    expect((await packsToShare()).map((p) => p.id)).toEqual(["nido-esencial", "nido-ninos"]);
+  });
+
+  it("un pack sin dos ficheros se queda como está", () => {
+    expect(oneVariantEach([{ id: "map-san-diego" }, { id: "wiki-vital5" }], "multilingual-e5-small-q8").map((p) => p.id)).toEqual(["map-san-diego", "wiki-vital5"]);
   });
 });

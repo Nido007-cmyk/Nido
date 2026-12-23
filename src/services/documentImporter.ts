@@ -72,6 +72,8 @@ export const SUPPORTED_MIME_TYPES = [
   "text/plain",
   "text/markdown",
   "text/csv",
+  // Android llama así a un .csv: sin esta línea, el selector lo enseñaba en gris.
+  "text/comma-separated-values",
   "application/json",
   "application/pdf",
   "image/jpeg",

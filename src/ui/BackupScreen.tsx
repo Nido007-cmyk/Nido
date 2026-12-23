@@ -27,6 +27,7 @@ import { kitColors } from "./kit/colors";
 import { makeSurfaces } from "./theme/surfaces";
 import * as Backup from "../security/backup";
 import { unlockForSecret } from "../security/biometricGate";
+import { fileNameOf } from "../utils/fileName";
 
 export function BackupScreen({ onClose }: { onClose: () => void }) {
   const { colors, typography } = useTheme();
@@ -289,7 +290,7 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
       </Pressable>
 
       {lastBackup && (
-        <Text style={styles.desc}>{t("backup.lastBackup", { path: lastBackup })}</Text>
+        <Text style={styles.desc}>{t("backup.lastBackup", { path: fileNameOf(lastBackup) })}</Text>
       )}
 
       <View style={styles.warning}>

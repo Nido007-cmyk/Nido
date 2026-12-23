@@ -149,6 +149,7 @@ describe("primeros auxilios en inglés", () => {
       "what supplies should i keep at home for two weeks → null (Epidemics and disease outbreaks)",
       "what do i do if my car goes into the water → null (Road traffic crash)",
       "my 3 year old cannot cough or breathe → Choking in adults, children and babies (Choking by age: babies and children)",
+      "how long do I hold a burn under water → Burns (Burns in children: severity and first care)",
       "can you put toothpaste on a burn → Burns (Burns in children: severity and first care)",
       "my child had a seizure with fever what do I do → Seizures and epileptic fits (When to take a child to emergency care)",
       "summary of when a child needs hospital care → null (When to take a child to emergency care)",

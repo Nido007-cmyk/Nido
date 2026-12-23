@@ -187,7 +187,7 @@ export function ModelSetupScreen(props: Props) {
   // de rotar). El usuario escribe la clave que guardó al crear el respaldo.
   // 2026-10-12: la tarjeta de respaldo muestra la clave en el modal
   // copiable compartido (antes una alerta del sistema no copiable) y
-  // recuerda el último backup creado para «Guardar en Descargas».
+  // recuerda el último backup creado para «Guardar en una carpeta».
   const [backupKeyModal, setBackupKeyModal] = useState<{ dek: string; dest: string } | null>(null);
   // 2026-12-05: exportar/importar la memoria cifrada (la capa de la
   // clave se monta en la raíz, como BackupKeyModal).
@@ -1187,7 +1187,7 @@ export function ModelSetupScreen(props: Props) {
                 >
                   <Text style={styles.wizardBtnText}>{t("backup.shareButton")}</Text>
                 </Pressable>
-                {/* 2026-10-12: guardar en una carpeta (Descargas) también desde
+                {/* 2026-10-12: guardar en una carpeta también desde
                     Ajustes; el menú Compartir de Android no ofrece guardar en
                     archivos. Misma rutina que la pantalla de respaldo. */}
                 <Pressable accessibilityLabel={t("backup.saveToDownloads")}

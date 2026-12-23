@@ -89,6 +89,28 @@ export function bestPassageSentence(body: string, query: string): string {
 }
 
 const EXCERPT_MAX_CHARS = 320;
+const BULLET = /^[-*•]\s+/;
+
+/**
+ * Las frases seguidas, como se leen: un apartado y su texto van en líneas
+ * distintas en la guía, y al juntarlos con un espacio salía «Small burns
+ * After cooling…». El apartado lleva dos puntos, y las viñetas sin punto
+ * final se separan con punto y coma.
+ */
+function joinPassage(sentences: readonly string[]): string {
+  let out = "";
+  sentences.forEach((s, i) => {
+    const text = s.replace(BULLET, "");
+    if (i === 0) {
+      out = text;
+      return;
+    }
+    const closed = /[.!?…:;,]["”»)]*$/.test(out);
+    out += closed ? " " : BULLET.test(sentences[i - 1]) && BULLET.test(s) ? "; " : ": ";
+    out += text;
+  });
+  return out;
+}
 
 /**
  * La fuente en la que la respuesta SERVIDA se basa, según la
@@ -195,8 +217,10 @@ export function buildEvidenceCard(
       len += 1 + sentences[lo].length;
     }
   }
-  const excerpt = sentences.slice(lo, hi + 1).join(" ");
-  return { chunkId: top.chunkId, index, title: top.title, highlight, excerpt, truncated: top.truncated ?? false };
+  const excerpt = joinPassage(sentences.slice(lo, hi + 1));
+  return {
+    chunkId: top.chunkId, index, title: top.title, highlight: highlight.replace(BULLET, ""), excerpt, truncated: top.truncated ?? false,
+  };
 }
 
 /**

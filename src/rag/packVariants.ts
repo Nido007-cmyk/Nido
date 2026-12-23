@@ -98,6 +98,19 @@ export function packIdForEmbedding(packId: string, embeddingId: string): string 
   return packId;
 }
 
+/**
+ * De cada colección, un solo fichero: el del modelo de búsqueda en uso y, si
+ * no está en la lista, el que haya. Sus dos ficheros dicen lo mismo, y para
+ * una persona son el mismo paquete.
+ */
+export function oneVariantEach<T extends { id: string }>(packs: readonly T[], embeddingId: string): T[] {
+  const ids = new Set(packs.map((p) => p.id));
+  return packs.filter((p) => {
+    const wanted = packIdForEmbedding(p.id, embeddingId);
+    return wanted === p.id || !ids.has(wanted);
+  });
+}
+
 /** Embedding model a pack's vectors were made with, or null when the pack has one variant only. */
 export function embeddingIdForPack(packId: string): string | null {
   for (const variants of Object.values(PACK_VARIANTS)) {
