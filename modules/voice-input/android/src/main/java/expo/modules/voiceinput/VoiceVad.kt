@@ -29,6 +29,15 @@ import kotlin.math.sqrt
  * no son voz. La voz empieza al juntar la voz acumulada de
  * `START_SPEECH_FRAMES` (un golpe suelto no la junta).
  *
+ * H-10: un ruido fuerte y constante (un ventilador, el motor del coche)
+ * por encima del tope de calibración más el margen pasaba entero por voz:
+ * el ruido no se adaptaba en tramos de voz y nunca llegaba SILENCE hasta
+ * el tope de la grabación. La voz fluctúa (sílabas, pausas) y un ruido
+ * así no: si durante `STEADY_MS` todos los tramos son «voz» y no se
+ * separan más de `STEADY_RANGE_DB`, eso es el fondo. El ruido sube a ese
+ * nivel, esos tramos cuentan como silencio y, si nada pasó del nuevo
+ * umbral desde que la «voz» empezó, la voz se da por no oída.
+ *
  * Sin Android: lo prueba modules/voice-input/jvm-check en la CI.
  */
 class VoiceVad(
@@ -50,6 +59,12 @@ class VoiceVad(
   private var silenceRun = 0
   private var speaking = false
   private var verdict = Verdict.CONTINUE
+  /** H-10: los últimos tramos (en dBFS), para ver si el «habla» es un ruido constante. */
+  private val recent = DoubleArray(STEADY_MS / FRAME_MS)
+  private var recentCount = 0
+  private var recentAt = 0
+  /** H-10: lo más fuerte desde que la voz se dio por empezada. */
+  private var peakSinceSpeech = Double.NEGATIVE_INFINITY
 
   /** ¿Empezó ya la voz en esta grabación? */
   val heardSpeech: Boolean get() = speaking
@@ -89,8 +104,13 @@ class VoiceVad(
       // El ruido baja deprisa (se fue el ruido o la voz del principio).
       noiseDb += (db - noiseDb) * NOISE_DROP
     }
+    recent[recentAt] = db
+    recentAt = (recentAt + 1) % recent.size
+    if (recentCount < recent.size) recentCount++
+    if (frames > CALIBRATION_FRAMES) adaptToSteadyNoise()
     val threshold = max(MIN_SPEECH_DBFS, noiseDb + MARGIN_DB)
     val isSpeech = frames > CALIBRATION_FRAMES / 2 && db >= threshold
+    if (speaking && db > peakSinceSpeech) peakSinceSpeech = db
     if (isSpeech) {
       speechBank += 2
       silenceRun = 0
@@ -99,7 +119,10 @@ class VoiceVad(
       // larga de tramos seguidos no llega nunca (la batería JVM
       // lo mide con la voz desde el principio), pero un golpe o
       // un estallido corto tampoco juntan la acumulada entera.
-      if (speechBank >= START_SPEECH_FRAMES) speaking = true
+      if (speechBank >= START_SPEECH_FRAMES && !speaking) {
+        speaking = true
+        peakSinceSpeech = db
+      }
     } else {
       speechBank = maxOf(0, speechBank - 1)
       if (frames > CALIBRATION_FRAMES && db > noiseDb) noiseDb += (db - noiseDb) * NOISE_ADAPT
@@ -110,6 +133,41 @@ class VoiceVad(
       speaking && silenceRun * FRAME_MS >= silenceMs -> Verdict.SILENCE
       !speaking && elapsedMs >= noSpeechMs -> Verdict.NO_SPEECH
       else -> Verdict.CONTINUE
+    }
+  }
+
+  /**
+   * H-10: si los últimos `STEADY_MS` son todos «voz» y casi del mismo nivel,
+   * son ruido de fondo: el ruido sube a su media y esos tramos pasan a
+   * contar como silencio. Si desde que la «voz» empezó nada pasó del nuevo
+   * umbral, aquella «voz» era este ruido y se olvida.
+   */
+  private fun adaptToSteadyNoise() {
+    if (recentCount < recent.size) return
+    var lo = Double.MAX_VALUE
+    var hi = -Double.MAX_VALUE
+    var sum = 0.0
+    for (v in recent) {
+      if (v < lo) lo = v
+      if (v > hi) hi = v
+      sum += v
+    }
+    val threshold = max(MIN_SPEECH_DBFS, noiseDb + MARGIN_DB)
+    if (lo < threshold || hi - lo > STEADY_RANGE_DB) return
+    noiseDb = sum / recent.size
+    val newThreshold = max(MIN_SPEECH_DBFS, noiseDb + MARGIN_DB)
+    if (speaking && peakSinceSpeech < newThreshold) {
+      // Nunca hubo voz: era el ruido. Vuelve a esperar a alguien.
+      speaking = false
+      speechBank = 0
+      silenceRun = 0
+      peakSinceSpeech = Double.NEGATIVE_INFINITY
+    } else if (speaking) {
+      // Hubo voz y después solo este ruido: ese rato ya era silencio.
+      silenceRun = max(silenceRun, recent.size)
+      speechBank = 0
+    } else {
+      speechBank = 0
     }
   }
 
@@ -133,6 +191,10 @@ class VoiceVad(
     const val NOISE_ADAPT = 0.05
     const val NOISE_DROP = 0.3
     const val NOISE_CAP_DBFS = -40.0
+    /** H-10: cuánto rato de «voz» sin altibajos hace falta para tomarla por ruido. */
+    const val STEADY_MS = 2010
+    /** H-10: separación máxima (dB) entre los tramos de ese rato. La voz real se separa mucho más. */
+    const val STEADY_RANGE_DB = 6.0
     /** Silencio digital: lo más bajo que se mide. */
     const val FLOOR_DBFS = -96.0
 
