@@ -1,4 +1,4 @@
-# trae-203241
+# trae-203415
 [ "$GITHUB_SHA" = "eca72c15b5c8194bb47e783b03b0d4d1479b7d12" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -172,4 +172,4 @@ print(subprocess.run("tail -n 2 /tmp/enapp-*.log",shell=True,capture_output=True
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('trae-203241')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('trae-203415')" 2>&1 | tail -3
