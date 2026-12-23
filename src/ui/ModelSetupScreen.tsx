@@ -16,6 +16,7 @@ import { impact, notification, ImpactFeedbackStyle, NotificationFeedbackType, se
 import { displayLang, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { NidoMascot } from "./components/calm/NidoMascot";
+import { MascotCard } from "./MascotCard";
 import { MODEL_CATALOG, CatalogModel, AssetKind, OFFERED_CORPUS, htpAcceleratesQuant, isListedModel } from "../models/manifest";
 import type { ModelBenchReport } from "../inference/modelBench";
 import { defaultLlmForDevice } from "../models/defaultModel";
@@ -137,6 +138,7 @@ type OptionalProps = {
   onOpenMemory?: () => void;
   onOpenTelemetry?: () => void;
   onOpenAbout?: () => void;
+  onOpenMascot?: () => void;
   /** 0.1.55: only the knowledge packs (the Library tab embeds them). */
   section?: "knowledge";
   /** Abre Ajustes con esta búsqueda ya hecha: lleva directo a lo que falta. */
@@ -942,7 +944,7 @@ export function ModelSetupScreen(props: Props) {
       {/* Settings Top Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <NidoMascot role="brand" size={36} />
+          <NidoMascot role="brand" size={44} />
           <View>
             <Text style={styles.title} accessibilityRole="header">{t("modelSetupScreen.header.title")}</Text>
             <Text style={styles.subtitle}>{t("modelSetupScreen.header.subtitle")}</Text>
@@ -1169,6 +1171,9 @@ export function ModelSetupScreen(props: Props) {
           </AccordionSection>
         )}
         {!searching && <Text style={styles.groupHeading} accessibilityRole="header">{t("settingsGroups.appearance")}</Text>}
+        {match(t("mascot.title"), t("mascot.open"), t("mascot.openDesc"), t("settingsSearch.words.mascot")) && (
+          <MascotCard onPress={(props as OptionalProps).onOpenMascot} />
+        )}
         {match(t("modelSetupScreen.sections.displayTheme"), t("settingsSearch.words.look"), t("themeSelector.paletteTitle"), t("themeSelector.textTitle"), t("interfaceSettings.hapticFeedbackLabel")) && (
           <AccordionSection key={`7-${searchKey}`} defaultOpen={searching} icon="appearance" title={t("modelSetupScreen.sections.displayTheme")}>
             <View style={styles.themeSectionWrapper}>

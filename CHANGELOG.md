@@ -6,8 +6,49 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.158-alpha - 2026-12-23
+
+**NIDO has a new look, and it is yours to dress.** This version is about
+how NIDO looks and feels: a new character, a home screen that fits, a
+simpler place to write, and a map that crosses the border. We went through
+it on an emulated Android tablet and at phone size. If something looks
+wrong on your phone, tell us and we will fix it:
+<https://github.com/Nido007-cmyk/Nido/issues>.
+
+### Your mascot
+
+- **NIDO is now a small 3D character.** It breathes, blinks, looks around,
+  waves, hops when you touch it, and falls asleep if nobody writes. If
+  your phone removes animations, it stays still.
+- **You choose what it wears.** In "Dress me", on the home screen, or in
+  Settings, "Your mascot": its clothes, its hat, what it carries, its
+  face, its leaves, its light, its eyes and its wool. There are 13
+  ready-made outfits, or you go piece by piece: about 169 million
+  combinations.
+- All of it comes inside the app. Nothing is downloaded and no account is
+  needed.
+
+### The app
+
+- **The home screen fits on one screen.** NIDO greets you, and four short
+  buttons show you where to start. The line about privacy was written
+  three times; now it is only where you write.
+- **Writing takes one line.** The three buttons that sat above the text
+  box now live in its "+": add a photo, deep research and the tone. What
+  you turn on stays visible. While the box is empty, the round button
+  starts a voice conversation; as soon as you write, it sends.
+- **A phone without a screen lock is told so.** NIDO used to open with
+  "NIDO locked" and "Continue without gate", when nothing was locked. It
+  now says the phone has no PIN, pattern or fingerprint, that your data
+  stays encrypted, and the button opens NIDO. You only see it once.
+
 ### Maps
 
+- **The San Diego map now reaches Tijuana.** One map, San Diego–Tijuana,
+  covers both sides of the border, from Escondido to Playas de Tijuana and
+  Tecate, with its streets, its places and walking or driving routes, all
+  without internet. If you had the San Diego map, NIDO offers the update
+  (612 MB).
 - A long trip is told in hours: "6 hr 26 min" instead of "386 min", on the
   map and in the chat.
 

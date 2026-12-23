@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { StatusBar } from "expo-status-bar";
-import { AppState, BackHandler, Image, StyleSheet, ActivityIndicator, Text, View } from "react-native";
+import { AppState, BackHandler, StyleSheet, ActivityIndicator, Text, View } from "react-native";
 import { Pressable } from "./src/ui/components/Pressable";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -36,6 +36,7 @@ import { MANIFEST_SIGNATURE_BASE64 } from "./src/models/manifestSignature";
 import { ThemeProvider } from "./src/ui/theme";
 import { AlertHost, Button, dismissAlerts, fontFace, resumeAlerts, useKit } from "./src/ui/kit";
 import { useDialogStyle } from "./src/ui/kit/dialogStyle";
+import { NidoMascot } from "./src/ui/components/calm/NidoMascot";
 import { provideReadingVoice } from "./src/ui/useReadAloud";
 import { NidoIcon } from "./src/ui/components/icons/NidoIcon";
 import { ensureBundledPacks } from "./src/services/packsInUse";
@@ -170,19 +171,14 @@ function LockScreen({ onUnlocked, onOpenEmergency }: { onUnlocked: () => void; o
 
   return (
     <View style={[styles.centered, { backgroundColor: kit.c.bgPage }]}>
-      <Image
-        source={require("./assets/mascot-nido.png")}
-        style={styles.lockMascot}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-      />
-      <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>{t("lockScreen.title")}</Text>
-      <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
-        {t("lockScreen.subtitle")}
+      <NidoMascot role="connection" size={150} mood={busy ? "thinking" : noGate ? "calm" : "asleep"} playful={false} />
+      {/* Sin PIN ni huella no hay nada bloqueado: se dice eso, no «NIDO bloqueado». */}
+      <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>
+        {noGate ? t("lockScreen.noGateTitle") : t("lockScreen.title")}
       </Text>
-      {noGate && (
-        <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.warningText }]}>{t("lockScreen.noGate")}</Text>
-      )}
+      <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>
+        {noGate ? t("lockScreen.noGate") : t("lockScreen.subtitle")}
+      </Text>
       {error && !noGate && (
         <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{error}</Text>
       )}
@@ -268,12 +264,7 @@ function VaultLockScreen({
 
   return (
     <View style={[styles.centered, { backgroundColor: kit.c.bgPage }]}>
-      <Image
-        source={require("./assets/mascot-nido.png")}
-        style={styles.lockMascot}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-      />
+      <NidoMascot role="connection" size={150} mood={busy ? "thinking" : "asleep"} playful={false} />
       <Text accessibilityRole="header" style={[kit.text("titleLg"), styles.lockTitle, { color: kit.c.textPrimary }]}>{t("lockScreen.title")}</Text>
       <Text style={[kit.text("body"), styles.lockSubtitle, { color: kit.c.textSecondary }]}>{t("vault.lockSubtitle")}</Text>
       {error && <Text style={[kit.text("body"), styles.lockWarning, { color: kit.c.dangerText }]}>{error}</Text>}
@@ -1083,6 +1074,7 @@ const styles = StyleSheet.create({
   },
   // UI común: la letra sale del kit (titleLg, body); aquí solo el sitio.
   lockTitle: {
+    marginTop: 16,
     textAlign: "center",
     marginBottom: 8,
   },
@@ -1093,11 +1085,6 @@ const styles = StyleSheet.create({
   lockWarning: {
     textAlign: "center",
     marginBottom: 16,
-  },
-  lockMascot: {
-    width: 112,
-    height: 112,
-    marginBottom: 20,
   },
   lockButton: {
     minWidth: 200,

@@ -44,7 +44,10 @@ describe("0.1.128 — H-1: el chat sabe que se dicta y cierra envío y foto", ()
     expect(hs).toContain("if (dictatingRef.current) return;");
     const pp = chat.slice(chat.indexOf("const pickPhoto = useCallback"), chat.indexOf("const pickPhoto = useCallback") + 300);
     expect(pp).toContain("if (dictatingRef.current) return;");
-    expect(chat).toContain("disabled={!ready || generating || dictating}");
+    // La foto, la investigación y el tono viven en el «+», que se cierra entero.
+    expect(chat).toContain("busy={generating || dictating}");
+    expect(chat).toContain("disabled={busy}");
+    expect(chat).toContain("canPhoto={ready}");
     expect(chat).toContain("disabled={!ready || dictating || (isBlankMessageText(input) && !pendingPhoto)}");
   });
 

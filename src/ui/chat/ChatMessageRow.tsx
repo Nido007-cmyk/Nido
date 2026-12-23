@@ -43,6 +43,9 @@ import type { Place } from "../../maps/places";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
+/** Los estados en los que NIDO está trabajando; en los demás espera o ya terminó. */
+const BUSY: ReadonlySet<ProcessingStatus> = new Set(["retrieving", "thinking", "generating", "working"]);
+
 export interface ChatMessageRowContext {
   processing: { messageId: string; status: ProcessingStatus; label?: string | undefined; icon?: IconName | undefined; } | null;
   generating: boolean;
@@ -174,12 +177,19 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
             ]
           : [
               styles.assistantContainer,
+              showProcessing && styles.assistantBusy,
             ],
       ]}
     >
       {/* Rediseño 2026-10-10: sin etiqueta «Tú» (la posición y el color
           ya dicen quién habla). NIDO lleva su mascota como avatar. */}
-      {item.role === "assistant" && <NidoMascot role="brand" size={26} />}
+      {item.role === "assistant" &&
+        (showProcessing ? (
+          // Mientras trabaja se le ve pensar, a un tamaño en que se distingue.
+          <NidoMascot role="waiting" size={56} mood={BUSY.has(processing!.status) ? "thinking" : "calm"} />
+        ) : (
+          <NidoMascot role="brand" size={36} />
+        ))}
       {/* 0.1.117 (UI nueva): una respuesta fija con números que
           llamar se pinta como tarjeta de emergencia (borde y fondo
           carmesí suaves), para que no se confunda con texto del modelo. */}
