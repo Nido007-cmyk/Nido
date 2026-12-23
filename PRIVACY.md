@@ -2,7 +2,7 @@
 
 *Política de privacidad — versión en español más abajo.*
 
-Last updated: 2026-12-17 (with 0.1.151). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/
+Last updated: 2026-12-22 (with 0.1.157). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/
 
 ## Summary
 
@@ -64,6 +64,7 @@ Read aloud uses the Kokoro voice if you download it (Settings › Voice: the Kok
 - **Camera, only if you turn it on in CPR practice**: to measure the rate of your chest compressions on a cushion or manikin. Each frame is reduced on the spot to a few numbers (how much the picture moved) and dropped. No image is stored, shown or sent, and the camera turns off when the practice stops.
 - **Notifications**: reminders, the optional daily summary, and a notice when a NIDO message arrives with the app in the background. None of them shows on the lock screen: you see them after unlocking the phone. The message notice never shows who wrote or what: only "New NIDO message".
 - **Exact alarms**: so a reminder fires at the time you set, not when Android finds it convenient. Android asks you to allow this in its own settings screen.
+- **Your phone, when you ask NIDO to use it**: to open an app by its name, NIDO reads at that moment the names of the apps in your phone's menu. It does not save that list or send it anywhere. To set an alarm, it asks your phone's clock app (Android grants this at install, with no dialog), and it cannot read or delete the alarms you already have. The flashlight, the volume and the music need no permission. One switch in Settings turns all of this off.
 - **NIDO messages service**: a foreground service, with the ongoing notice "NIDO messages — Ready to receive messages from your contacts", that keeps the Bluetooth and local Wi-Fi listener alive so your contacts' messages can arrive with the app in the background. It starts the first time you open NIDO messages and accept its terms, and from then on it keeps running while the app process lives. Closing the NIDO messages screen does not stop it; deleting all data (Settings → Backups & recovery → Danger zone → Delete all data & reset app) does, and so do force-stopping or uninstalling the app. After a phone restart it stays off until you open NIDO messages again.
 - **"Downloading in NIDO" service**: a foreground service, with the notice "Downloading in NIDO" and below it "The download keeps going if you switch apps.", that keeps a download you started (a model, a knowledge pack or a map) running when you leave the app. It starts with the first download and stops with the last one. Declared to Android as data sync.
 - **"NIDO is answering" service**: a foreground service Android shows while the on-device model finishes an answer with the app in the background; it stops when the answer ends. Declared to Android as a special use, with that sentence as its stated purpose.
@@ -100,7 +101,7 @@ Changes to this policy are made in this file and recorded in the repository hist
 
 # Política de privacidad
 
-Última actualización: 2026-12-17 (con la 0.1.151). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/
+Última actualización: 2026-12-22 (con la 0.1.157). Aplica a la app NIDO para Android compilada desde este repositorio. Esta página también está publicada en https://nido007-cmyk.github.io/Nido/
 
 ## Resumen
 
@@ -162,6 +163,7 @@ La lectura en voz alta usa la voz Kokoro si la descargas (Ajustes › Voz: el mo
 - **Cámara, solo si la activas en la práctica de RCP**: para medir el ritmo de tus compresiones sobre un cojín o un maniquí. Cada fotograma se reduce al momento a unos pocos números (cuánto se movió la imagen) y se descarta. Ninguna imagen se guarda, se muestra ni se envía, y la cámara se apaga cuando la práctica se detiene.
 - **Notificaciones**: recordatorios, el resumen diario si lo activas y un aviso cuando llega un mensaje NIDO con la app en segundo plano. Ninguno sale en la pantalla de bloqueo: los ves al desbloquear el teléfono. El aviso de mensaje nunca muestra quién escribe ni qué: solo «Nuevo mensaje NIDO».
 - **Alarmas exactas**: para que un recordatorio suene a la hora que fijaste, no cuando Android lo crea oportuno. Android te pide permitirlo en su propia pantalla de ajustes.
+- **Tu teléfono, cuando le pides a NIDO que lo use**: para abrir una app por su nombre, NIDO lee en ese momento los nombres de las apps del menú de tu teléfono. No guarda esa lista ni la envía a ningún sitio. Para poner una alarma se lo pide a la app de reloj (Android lo concede al instalar, sin diálogo), y no puede leer ni borrar las alarmas que ya tengas. La linterna, el volumen y la música no necesitan permiso. Un interruptor en Ajustes lo apaga todo.
 - **Servicio de Mensajes NIDO**: un servicio en primer plano, con el aviso fijo «Mensajes NIDO — Listo para recibir mensajes de tus contactos», que mantiene viva la escucha por Bluetooth y Wi-Fi local para que los mensajes de tus contactos lleguen con la app en segundo plano. Arranca la primera vez que abres Mensajes NIDO y aceptas sus condiciones, y desde entonces sigue en marcha mientras viva el proceso de la app. Cerrar la pantalla de Mensajes NIDO no lo detiene; eliminar todos los datos (Ajustes → Respaldos y recuperación → Zona de peligro → Eliminar todos los datos y restablecer) sí, igual que forzar la detención o desinstalar la app. Tras reiniciar el teléfono queda apagado hasta que vuelves a abrir Mensajes NIDO.
 - **Servicio «Descargando en NIDO»**: un servicio en primer plano, con el aviso «Descargando en NIDO» y debajo «La descarga sigue aunque cambies de app.», que mantiene en marcha una descarga que iniciaste (un modelo, un paquete de conocimiento o un mapa) cuando sales de la app. Empieza con la primera descarga y para con la última. Declarado ante Android como sincronización de datos.
 - **Servicio «NIDO está respondiendo»**: un servicio en primer plano que Android muestra mientras el modelo del teléfono termina una respuesta con la app en segundo plano; se detiene cuando la respuesta acaba. Declarado ante Android como uso especial, con esa frase como finalidad escrita.
