@@ -1,4 +1,4 @@
-# resp5-225302
+# ficha41-225706
 [ "$GITHUB_SHA" = "210f73769078c39e4c4e917de0fa37662736f957" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,49 +166,11 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-
-def foco():
-    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
-def mete():
-    time.sleep(2.5); f=foco(); print('   foco:',f)
-    if 'Biometric' in f or 'Confirm' in f: sh('input','text','1234'); time.sleep(.8); sh('input','keyevent','66'); time.sleep(3.5)
-def dentro(): return any(x['t'] in('Chat','Ajustes','Settings') for x in dump())
-def abre():
-    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5); mete()
-    for k in range(3):
-        if dentro(): return True
-        toca('Reintentar',espera=.5,calla=True); mete()
-    return dentro()
-def ajustes(q):
-    pestana('ajustes'); arriba(3); escribe(q); time.sleep(1.2)
-    if teclado(): sh('input','keyevent','111'); time.sleep(1)
-def seg():
-    o=sh('dumpsys','window','windows'); v=[]
-    for b in o.split('Window #')[1:]:
-        if 'team.nido.app' in b.split('\n')[0]:
-            m=re.search(r'fl=([^\n]*)',b); v.append(('SECURE' if 'SECURE' in (m[1] if m else '') else 'libre'))
-    return v
-def capturas(palabra,titulo):
-    ajustes(palabra); N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith(titulo) and x['b'][2]-x['b'][0]>300]
-    if N and not N[0]['ck']: pulsa(*centro(N[0]['b']),e=2)
-    print('capturas:',seg())
-
-CLAVE='72f8330ad78787fb7f39b78f15e66606201b3c047f0e02432c9428f3f8c77ed0'
-subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); print('dentro:',abre()); toca('Ahora no',calla=True); nuevo(); di('lee la nota del garaje',tope=40,n=3)
-ajustes('respaldo'); toca('Restaurar con la clave del respaldo',espera=3); E=[x for x in dump() if x['cls']=='EditText' and x['t'].startswith('Clave del respaldo')]
-pulsa(*centro(E[0]['b']),e=1); sh('input','text',CLAVE); time.sleep(1); sh('input','keyevent','111'); time.sleep(1); toca('Elegir archivo',espera=5)
-f=[x for x in dump() if x['t'].startswith('nido-backup')]; print('en el selector:',[x['t'] for x in f][:3]); pulsa(*centro(f[0]['b']),e=2)
-for _ in range(40):
-    if any(x['t'].startswith('Esto reemplazará') or x['t'].startswith('Este respaldo es del') for x in dump()): break
-    time.sleep(1.5)
-D=dump(); print('pregunta:',[x['t'][:420] for x in D if 'eemplazar' in x['t']]); R=[x for x in D if x['t']=='Restaurar' and x['c']]; print('botones Restaurar:',len(R)); t0=time.time(); pulsa(*centro(R[-1]['b']),e=1.5); mete()
-for _ in range(80):
-    T=textos(desde=0,hasta=1900,ancho=300)
-    if any(re.search('Restaurado|Error|no quedó bien|No se pudo',t) for t in T): break
-    time.sleep(1.5)
-print('fin a los',round(time.time()-t0),'s:',T[:6]); foto('z1'); toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1)
-subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); print('abre:',abre()); toca('Ahora no',calla=True); nuevo(); di('lee la nota del garaje',tope=40,n=3); di('como se llama mi perro',tope=60,n=3); foto('z2')
+import json,glob
+subprocess.run('rm -rf /tmp/doc; adb pull /sdcard/Documents /tmp/doc',shell=True,capture_output=True)
+for f in glob.glob('/tmp/doc/*nidobackup*'):
+    b=json.load(open(f)); print(json.dumps(b['manifest'],indent=1)); print([ (k,type(v).__name__) for k,v in b.items()])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('resp5-225302')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ficha41-225706')" 2>&1 | tail -3
