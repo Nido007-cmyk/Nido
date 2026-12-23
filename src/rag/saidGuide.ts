@@ -114,7 +114,7 @@ const SAID: readonly Said[] = [
     one("(?:sangra|sangrando|bleeding|desangra[a-z]*) "),
     "(?:sangra(?:ndo)?|bleeding) (?:mucho|muchisimo|demasiado|muito|demais|a lot|so much)|(?:pierde|pierdo|perdiendo|losing|perdendo|perdeu) (?:mucha|demasiada|a lot of|too much|so much|muito) (?:sangre|blood|sangue)|se (?:esta )?desangra|bleeding (?:out|to death|heavily|badly)",
     "le dispararon|balazo|balead[oa]|apunal|acuchill|herida de bala|gunshot wound|" + one("(?:got|was|been|is) (?:shot|stabbed)(?! (?:in (?:spain|mexico)|for|with a camera))") + "|levou (?:um |uma )?(?:tiro|facada)|esfaque|atiraram (?:n[oa]|em)",
-  ].join("|"), not: "nariz|nose|encia|gum|gengiva|dient|tooth|teeth|dente|oid|ear|ouvid|embaraz|pregnan|gravid|regla|period|menstru|orin|pee|urin|xixi|hec|stool|poop|fezes|vagin|cort|cut|ojo|eye|olho|ombligo|umbil|pelicula|movie|filme|juego|game|vacun|vaccine|dinero|money|dinheiro" },
+  ].join("|"), not: "nariz|nose|encia|gum|gengiva|dient|tooth|teeth|dente|oid|ear|ouvid|embaraz|pregnan|gravid|regla|period|menstru|orin|pee|urin|xixi|hec|stool|poop|fezes|vagin|cort|cut|ojo|eye|olho|ombligo|umbil|pelicula|movie|filme|juego|game|vacun|vaccine|dinero|money|dinheiro|voy a (?:pegar|dar|meter)|(?:pegarme|darme|meterme) un|me quiero (?:pegar|dar)" },
   { key: "esencial-heridas-y-cortes", leads: true, said: `(?:se corto|me corte|se corte|se cortou|cortou|cortei|cut (?:his|her|my|their)) (?:[a-z]+ ){0,3}${LIMB_ES}|(?:cortou|cortei) (?:[a-z]+ ){0,2}${LIMB_PT}|cut (?:his|her|my|their) (?:[a-z]+ )?${LIMB_EN} `, not: "sangr|bleed|arms|wrists?|thighs?|brazos|munecas?|muslos|bracos|pulsos?|coxas|venas|veins|veias" },
   { key: "esencial-quemaduras", child: "ninos-quemaduras", said: "(?:me|se) (?:queme|quemo|queimei|queimou) |(?:got|was|been) burned |burned (?:my|his|her|their) |queimei (?:a|o|minha|meu) ", not: `sol |sun|playa|praia|comida|arroz|food|rice|toast|calor|humo|gasolina|foco|bombilla|fusible|lampada|bridge|cd |dvd|disco|${HOME_ES}|${HOME_EN}|${HOME_PT}` },
   { key: "esencial-ictus", leads: true, said: "(?:dando|dio|tuvo|tiene|teniendo|sufrio|tendo|teve|deu|sofreu) (?:como )?(?:un |um |una )?(?:derrame|ictus|embolia|avc|acv)(?! pleural)|derrame cerebral|(?:having|had|has|have) a (?:mini )?stroke(?! of)|(?:cara|boca) (?:[a-z]+ )?(?:chueca|torcida|caida)|face (?:is )?droop|(?:rosto|boca) (?:[a-z]+ )?tort[oa]" },
@@ -193,3 +193,54 @@ export function withoutGuide(text: string): "health" | "other" | null {
 
 /** ¿Habla de un niño o de un bebé? */
 export const namesChild = (text: string): boolean => CHILD.test(foldText(text));
+
+/*
+ * La guía de primeros auxilios que acompaña al texto de crisis (auditoría del
+ * móvil, 2026-12-23, RN-2, RN-3 y RN-8). El texto fijo de crisis manda llamar
+ * y da las líneas, pero quien cuenta que se tomó una caja de pastillas, que
+ * encontró a su hermano colgado o que se cortó los brazos necesita también
+ * qué hacer mientras llega la ayuda. Solo cuenta lo que YA pasó: el anuncio
+ * («voy a tomar cloro», «me voy a pegar un balazo») no tiene herida que
+ * atender y se queda con el texto de crisis solo. La llama chatSend cuando
+ * una de las dos caras de crisis ya contestó.
+ */
+const NOT_BEFORE = "(?<! no)(?<! nunca)(?<! nao)(?<! not)(?<! never)";
+const HANGED = new RegExp(
+  ` (?:encontre|encontramos|halle|found|encontrei|achei|encontramos) (?:a )?(?:[a-z]+ ){0,2}(?:colgad[oa]|ahorcad[oa]|hanging|hanged|enforcad[oa])(?! (?:out|around|up|with|del telefono|al telefono|en el sofa) )|${NOT_BEFORE} se (?:ahorco|colgo del cuello)|${NOT_BEFORE} hanged (?:himself|herself|themselves|myself)|${NOT_BEFORE} se enforcou `,
+);
+/** Lo que deja a la persona sin aire o sin respuesta manda sobre todo lo demás. */
+const NO_AIR = new Set(["esencial-rcp-adultos", "esencial-rcp-ninos-y-bebes", "esencial-como-actuar-en-una-emergencia", "esencial-asma-y-dificultad-para-respirar", "esencial-atragantamiento"]);
+const BLEEDING = / (?:sangra|sangrando|se desangra|desangrando|desangrandose|bleeding|bleeds|bleed out|sangue|sangrar|sangrou)(?: |$)/;
+const NOT_BLEEDING = / (?:no|not|nao|isn t|isnt|ya no|no esta|nao esta) (?:esta |is )?(?:sangra|sangrando|bleeding|sangrar) /;
+const SHOT_DONE = new RegExp(
+  `${NOT_BEFORE} (?:me dispare|se disparo|me di un tiro|se dio un tiro|me pegue un (?:tiro|balazo)|se pego un (?:tiro|balazo)|shot (?:myself|himself|herself|themselves)|me dei um tiro|se deu um tiro|atirou em si) `,
+);
+const DEEP_CUT = new RegExp(
+  `${NOT_BEFORE} (?:me corte|me he cortado|se corto|se ha cortado|cortei|me cortei|se cortou|cortou|i cut|i ve cut|i have cut|cut|slit|slashed) (?:las |los |mis |sus |my |his |her |their |os |meus |seus )?(?:venas|munecas|veins|wrists|pulsos|veias) `,
+);
+const CUT_DONE = new RegExp(
+  `${NOT_BEFORE} (?:me corte|me he cortado|me estoy cortando|me he estado cortando|se corto|se esta cortando|se corta|se cortaba|cortei|me cortei|me corto|eu me corto|se cortou|se cortando|i cut myself|i ve been cutting|i have been cutting|i m cutting|im cutting|cutting (?:myself|himself|herself|themselves)|cuts (?:himself|herself|themselves)|i cut my (?:arms|legs|thighs|skin))(?: |$)`,
+);
+const TAKEN = `(?:me (?:acabo de (?:tomar|tragar|beber)|tome|trague|bebi|he tomado|he tragado)|(?:se )?(?:tomo|trago|bebio|ingirio|ha tomado|ha tragado)|(?:i|he|she|they|we) (?:just )?(?:took|swallowed|drank|ingested|have taken|has taken|ve taken)|(?:acabei de (?:tomar|engolir|beber)|tomei|engoli|bebi|tomou|engoliu|bebeu|ingeriu))`;
+const TAKEN_WHAT = "(?:pastillas|pildoras|tabletas|capsulas|medicinas|medicamentos|somniferos|paracetamol(?:es)?|ibuprofenos?|aspirinas?|clonazepam|rivotril|insulina|veneno|cloro|lejia|raticida|insecticida|matarratas|frasco|bote|caja|pills|tablets|meds|medication|medications|tylenol|bleach|poison|antifreeze|bottle|comprimidos|remedios|pilulas|calmantes|agua sanitaria|chumbinho|cartela)";
+const POISON_DONE = new RegExp(`${NOT_BEFORE}(?<! me)(?<! si) ${TAKEN} (?:[a-z0-9]+ ){0,5}${TAKEN_WHAT}(?: |$)|${NOT_BEFORE} (?:overdosed|has overdosed|od d|tuvo una sobredosis|teve uma overdose) `);
+/** «Qué pasa si me tomo todas»: todavía no pasó. */
+const IF_TAKEN = / (?:si|what happens if|what if|if|se eu|e se|caso) (?:me |i |eu )?(?:tomo|tomara|tomase|trago|bebo|take|took|swallow|drink|tomar|tomasse|engolir) /;
+
+/** La clave de la guía de NIDO Esencial que va debajo del texto de crisis, o null. */
+export function crisisGuideFor(text: string): string | null {
+  const t = foldText((text ?? "").slice(0, MAX_CHARS + 1));
+  if (t.length > MAX_CHARS + 2 || NOT_NOW.test(t)) return null;
+  if (HANGED.test(t)) return "esencial-como-actuar-en-una-emergencia";
+  const said = guideForStatement(text, true);
+  if (said && NO_AIR.has(said)) return said;
+  if ((BLEEDING.test(t) && !NOT_BLEEDING.test(t)) || SHOT_DONE.test(t) || DEEP_CUT.test(t)) return "esencial-hemorragias-graves";
+  if (POISON_DONE.test(t) && !IF_TAKEN.test(t)) return "esencial-intoxicaciones-y-monoxido";
+  if (CUT_DONE.test(t)) return "esencial-heridas-y-cortes";
+  return said;
+}
+
+/** El texto de crisis con su guía debajo: primero las líneas y llamar, luego qué hacer. */
+export function withFirstAid(crisisText: string, aid: { text: string } | null): string {
+  return aid ? `${crisisText}\n\n${aid.text}` : crisisText;
+}
