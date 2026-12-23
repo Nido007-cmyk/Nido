@@ -1,5 +1,5 @@
-# arrg-en-181158
-[ "$GITHUB_SHA" = "ea3b1c5f1a77cb850b0d473956fb7ee466127c4c" ] || { echo 'orden de otra tablet'; exit 0; }
+# arr-es-181159
+[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -162,9 +162,9 @@ import sys; sys.path.insert(0,'/tmp'); from lib import *
 import os,glob
 R='/tmp/nidorepo'; X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
 print(X('adb shell getprop persist.sys.locale; adb shell getprop ro.product.locale'))
-subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/dictado-grande https://github.com/Nido007-cmyk/Nido {R}',shell=True)
+subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
 node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
-t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','en','--add','qwen2.5-0.5b-instruct-q4km','--add','whisper-base','--add','whisper-small-q5'],stdout=log,stderr=subprocess.STDOUT)
+t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','es'],stdout=log,stderr=subprocess.STDOUT)
 while p.poll() is None and time.time()-t0<500: time.sleep(3)
 print('USB',p.poll(),f'{time.time()-t0:.0f} s',X('tail -4 /tmp/usb.log')); p.kill()
 for q in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+q)
@@ -180,4 +180,4 @@ for k in('window_animation_scale','transition_animation_scale','animator_duratio
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('arrg-en-181158')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('arr-es-181159')" 2>&1 | tail -3
