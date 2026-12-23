@@ -114,7 +114,7 @@ export class ChatScroll {
 
   /** Cambió el alto de lo que hay dentro: una pregunta, una respuesta que crece, una tarjeta que se abre. */
   grew(contentHeight: number, animated: boolean): void {
-    if (this.deps.empty()) return;
+    if (this.deps.empty()) return this.home();
     if (this.restoring !== null) {
       const most = Math.max(0, contentHeight - this.viewport);
       this.deps.list.toOffset(Math.min(this.restoring, most));
@@ -150,6 +150,14 @@ export class ChatScroll {
   dispose(): void {
     this.stopSettling();
     this.stopRestoring();
+  }
+
+  /** Chat nuevo: el inicio no tiene un final al que ir, ni sitio al que volver. */
+  private home(): void {
+    this.stopRestoring();
+    this.offset = 0;
+    this.away = false;
+    if (this.mode === "free") this.mode = "end";
   }
 
   private settleIn(mode: "question" | "end"): void {
