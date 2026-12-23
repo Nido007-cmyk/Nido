@@ -1,5 +1,5 @@
-# rest48b-004800
-[ "$GITHUB_SHA" = "8061d867f442caa9e6df68498123bf1fdcb600c2" ] || { echo 'orden de otra tablet'; exit 0; }
+# rest49b-004855
+[ "$GITHUB_SHA" = "bb0db1e684a66aefce36cab9022bbe49ab29edbc" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,13 +166,18 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import json,re,glob
-# Guardar un respaldo en una carpeta y restaurarlo en el mismo teléfono: el de ahora y uno sin huella (como hasta la 0.1.156)
+import glob
+# Restaurar en otro teléfono (la app se desinstala y se vuelve a instalar: clave nueva): el de ahora y uno sin huella (como hasta la 0.1.156)
 import json,re
 LG='es'
 W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'))[LG]
 def asistente():
-    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(8); print('   PIN al abrir:',mete())
+    for _ in range(6):
+        T=[x['t'] for x in dump()]
+        if not any(t in('Retry','Reintentar') for t in T): break
+        toca('Retry',espera=1,calla=True) or toca('Reintentar',espera=1,calla=True); print('   PIN otra vez:',mete())
+    time.sleep(3); print('   delante:',textos(ancho=50)[:4])
     for q in('Allow','Permitir','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
     time.sleep(2)
     for _ in range(3):
@@ -262,29 +267,22 @@ def caidas(): return subprocess.run('adb logcat -b crash -d | grep -c "Fatal sig
 def busca_guias(): nuevo(); di('como curo una quemadura',tope=60,n=1,ancho=90); di('que es la fotosintesis',tope=60,n=1,ancho=90)
 def estado(q): print('   ['+q+'] caídas nativas:',caidas(),'| delante:',app().split('/')[0])
 
-CLAVE='8fdbd5fd8fdf79a4db7d755c37ad4117c9256a546067ce237146d3131d48057a'
-print('dentro:',reabre())
-print('== H. rotar la clave, habiendo buscado'); busca_guias(); ajustes('rotar clave'); toca('Ver mi clave o rotarla',espera=3)
-if not busca('Rotar clave de cifrado'): desliza(1500,700)
-toca('Rotar clave de cifrado',espera=2); toca('Rotar',espera=2); print('PIN:',mete()); time.sleep(1); mete()
-for _ in range(40):
-    T=textos(desde=0,hasta=1900,ancho=260)
-    if any(re.search('Clave rotada|No se pudo|Error',t) for t in T) or 'nido' not in app(): break
-    time.sleep(1)
-print('  ',[t for t in T if re.search('rotada|pudo|Error|clave de cifrado nueva',t)][:3]); foto('H-rotar'); estado('tras rotar'); toca('OK',calla=True) or toca('Entendido',calla=True); print('abre:',reabre()); comprueba()
-print('== I. el respaldo de antes de rotar, con su clave'); borra(); ajustes('respaldo'); toca('Restaurar con la clave del respaldo',espera=3); print('escrita:',teclea(CLAVE,'Clave del respaldo')); toca('Elegir archivo',espera=4)
-if elige('nido-backup','I'): acepta('I'); estado('tras restaurar'); print('abre:',reabre()); comprueba()
-print('== J. borrar todo, habiendo buscado'); busca_guias(); ajustes('eliminar todos')
-for _ in range(8):
-    if busca('Eliminar todos los datos y restablecer'): break
-    desliza(1500,700)
-toca('Eliminar todos los datos y restablecer',espera=2); t0=time.time(); toca('Confirmar el borrado de todos los datos',calla=True); print('PIN:',mete())
-for _ in range(60):
-    T=textos(desde=0,hasta=1900,ancho=120)
-    if any('Paso 1' in t or 'soy NIDO' in t for t in T) or 'nido' not in app(): break
-    time.sleep(1)
-print('   a los',round(time.time()-t0),'s:',T[:5]); foto('J-borrado'); estado('tras borrar todo')
+CLAVE='36a2cfcb32dd7d7b7d7b914cdd52a7ad1d817a4b65e8f64efe9143d8f2d9e584'
+subprocess.run('adb shell am force-stop team.nido.app; adb shell am force-stop com.google.android.documentsui',shell=True); time.sleep(1)
+print('== otro teléfono: instalación nueva, clave nueva'); asistente(); toca('Ahora no',calla=True); capturas('capturas','Permitir capturas de pantalla'); comprueba(); busca_guias()
+def con_clave(clave,cual,previa):
+    ajustes('respaldo'); toca('Restaurar con la clave del respaldo',espera=3)
+    if not teclea(clave,'Clave del respaldo'): return False
+    toca('Elegir archivo',espera=4); return elige(cual,previa)
+print('== C. con «Restaurar respaldo», sin su clave'); ajustes('respaldo'); toca('Restaurar respaldo',espera=4); elige('nido-backup','C'); toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1)
+print('== D. con una clave que no es la suya'); con_clave('ab'*32,'nido-backup','D'); toca('OK',calla=True) or toca('Entendido',calla=True); time.sleep(1); toca('Cancelar',calla=True); time.sleep(1)
+print('== E. con su clave')
+if con_clave(CLAVE,'nido-backup','E'): acepta('E'); estado('tras restaurar'); print('abre:',reabre()); comprueba()
+print('== F. sin huella (como hasta la 0.1.156), con su clave'); borra(); busca_guias()
+if con_clave(CLAVE,'antiguo-sin-huella','F'): acepta('F'); estado('tras restaurar'); print('abre:',reabre()); comprueba()
+print('== G. la base suelta que guardaban las versiones hasta la 0.1.154, con su clave'); borra(); busca_guias()
+if con_clave(CLAVE,'suelta-antigua','G'): acepta('G'); estado('tras restaurar'); print('abre:',reabre()); comprueba()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rest48b-004800')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rest49b-004855')" 2>&1 | tail -3
