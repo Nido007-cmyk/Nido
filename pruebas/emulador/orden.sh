@@ -1,5 +1,5 @@
-# fin63b-092522
-[ "$GITHUB_SHA" = "4aa1ea8513a2e1f523e74f1a69fc78fbb9270c88" ] || { echo 'orden de otra tablet'; exit 0; }
+# fin65a-094233
+[ "$GITHUB_SHA" = "c3754cb228247e601f2c7b6f1449e1d09a2addae" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -356,25 +356,43 @@ def cuadros(q,f=None,s=4):
     print('   ['+q+'] cuadros en',s,'s:',re.findall(r'Total frames rendered: (\d+)',o)[:1],'| mitad',re.findall(r'50th percentile: (\d+)',o)[:1],'ms | 95%',re.findall(r'95th percentile: (\d+)',o)[:1],'ms')
 def memoria(q): o=sh('dumpsys','meminfo','team.nido.app'); print('   ['+q+'] memoria:',re.findall(r'TOTAL PSS:\s+(\d+)',o)[:1],'KB | gráficos',re.findall(r'Graphics:\s+(\d+)',o)[:1])
 def mascota_guardada(): return subprocess.run("adb root >/dev/null 2>&1; sleep 1; adb wait-for-device; adb shell cat /data/data/team.nido.app/files/settings.json | grep -o '\"mascotLook\":{[^}]*}'",shell=True,capture_output=True,text=True).stdout.strip()[:330]
-sh('settings','put','global','transition_animation_scale','0'); sh('settings','put','global','window_animation_scale','0'); time.sleep(1); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); asistente(); toca('Cerrar',calla=True); capturas('capturas','Permitir capturas de pantalla'); pestana('chat'); foto('t01-inicio'); print(textos(desde=0,hasta=1900,ancho=70)); memoria('inicio'); cuadros('NIDO vivo en el inicio')
-print('guardado antes de tocar:',mascota_guardada() or '(nada)')
-print('== vestirla desde el inicio'); toca('Vestir a tu mascota',espera=2.5); foto('t02-armario'); print(textos(desde=0,hasta=1900,ancho=50)); cuadros('guardarropa quieto')
-for s in('Explorador','Lector','Rescate'): toca('Conjuntos: '+s,espera=1.6); foto('t03-'+s.lower())
-print('guardado:',mascota_guardada())
-for p,o in(('Ropa','Ropa: Chamarra'),('Sombrero','Sombrero: Casco'),('En la mano','En la mano: Farol'),('Cara','Cara: Enamorado'),('Brote','Brote: Margarita'),('Detalle','Detalle: Lentes'),('Luz','Luz: Menta'),('Ojos','Ojos: Verde'),('Lana','Lana: Cacao')):
-    N=[x for x in dump() if x['t']==p and x['c']]
-    if not N: desliza_x=sh('input','swipe','700','1180','200','1180','250'); time.sleep(1); N=[x for x in dump() if x['t']==p and x['c']]
-    print('  ',p,'| pestaña',bool(N),end=' '); (pulsa(*centro(N[0]['b']),e=1.4) if N else None)
-    V=[x['t'] for x in dump() if x['t'].startswith(p+': ')]; print('| opciones a la vista:',V[:12],'| toca',o,toca(o,calla=True,espera=1.5)); foto('t04-'+norm(p).replace(' ','-'))
-print('guardado:',mascota_guardada()); q=mascota_guardada()
-toca('Sorpréndeme',espera=1.8); foto('t05-sorpresa'); print('sorpresa distinta:',mascota_guardada()!=q)
-toca('Conjuntos',espera=1.2); toca('Conjuntos: Noche',espera=1.5); atras(2); foto('t06-inicio-noche'); print('vuelve al inicio:',textos(desde=0,hasta=1900,ancho=40)[:8])
-print('== cerrar y abrir'); g=mascota_guardada(); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(3); foto('t07-bloqueo'); time.sleep(5); toca('Continuar sin puerta',calla=True,espera=3); toca('Cerrar',calla=True); foto('t08-otra-vez'); print('igual tras reabrir:',mascota_guardada()==g and bool(g))
-print('== la caja'); toca('Más opciones',espera=1.8); foto('t09-mas'); print(textos(desde=0,hasta=1900,ancho=60)[-9:]); toca('Investigar a fondo. Busca en más fuentes y tarda más.',espera=1.5) or toca('Investigar a fondo',parte=True,espera=1.5); foto('t10-mas-on'); atras(1.5); print('pastilla encendida:',[x['t'] for x in dump() if 'nvestiga' in x['t']][:3]); foto('t11-pastilla'); toca('Investigar',espera=1.2,calla=True) or toca('Investigación profunda',espera=1.2); print('apagada:',[x['t'] for x in dump() if 'nvestiga' in x['t']][:3])
-toca('Más opciones',espera=1.5); T1=[x['t'] for x in dump() if x['t'].startswith('Tono')]; toca('Tono',parte=True,espera=1.5); T2=[x['t'] for x in dump() if x['t'].startswith('Tono')]; print('tono:',T1,'→',T2); atras(1.2)
-print('conversación con la caja vacía:',[x['t'] for x in dump() if 'onversación' in x['t']][:2]); escribe('hola'); print('con algo escrito:',[x['t'] for x in dump() if x['t'] in('Enviar mensaje','Conversación') or 'onversación' in x['t']][:3]); foto('t12-escrito'); sh('input','keyevent','111')
-di('cuanto son 5 millas en km',tope=60,n=3); foto('t13-respuesta'); di('recuerdame regar las plantas manana a las 9',tope=60,n=4); foto('t14-respuesta2'); memoria('tras chatear')
+
+def eventos(q,seg=8):
+    o=subprocess.run(f'adb shell "timeout {seg} uiautomator events"',shell=True,capture_output=True,text=True).stdout; t0=time.time(); d=subprocess.run('adb shell "rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml"',shell=True,capture_output=True,text=True); print('   ['+q+'] avisos de accesibilidad en',seg,'s:',o.count('EventType:'),'| volcado en',round(time.time()-t0,1),'s:',(d.stdout+d.stderr).strip()[:60])
+def dentro_app(): return 'team.nido.app' in app()
+def ve(q,espera=1.6,**k): r=toca(q,espera=espera,**k); print('  ',q,'→',r); return r
+def ideas_fuera():
+    if any('Prueba preguntar' in t for t in todo()): foto('ideas-al-abrir'); toca('No mostrar de nuevo',calla=True,espera=.6); toca('Cerrar',calla=True,espera=1.5)
+
+asistente(); ideas_fuera(); capturas('capturas','Permitir capturas de pantalla'); pestana('chat'); time.sleep(2)
+print('== 1. quieta a ratos'); foto('a01-inicio'); eventos('inicio, NIDO despierto'); cuadros('inicio, despierto',s=10); print(todo(60)[:14])
+print('== 2. emergencia'); pestana('emergencia'); foto('a02-emergencia'); print(todo(70)[:22]); ve('Cambiar de país',parte=True) or ve('Elegir país'); foto('a03-paises'); toca('Estados Unidos',calla=True,espera=2) or toca('México',calla=True,espera=2); foto('a04-con-pais'); print(todo(70)[:10])
+N=[x for x in dump() if x['c'] and x['t'].startswith('Llamar al 911')]; print('   botón de llamar:',[x['t'] for x in N][:1]); 
+if N: pulsa(*centro(N[0]['b']),e=3); print('   tras tocarlo:',app()); foto('a05-marcador'); (atras(1.5) if not dentro_app() else None); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(3); puerta()
+pestana('emergencia'); ve('Atragantamiento',espera=9); foto('a06-atragantamiento'); print(todo(110)[:8]); pestana('emergencia'); E=[x for x in dump() if x['cls']=='EditText']; print('   caja:',[x['t'] for x in E]); escribe('se quemo con aceite'); toca('Preguntar',espera=9); foto('a07-describe'); print(todo(110)[:8])
+print('== 3. biblioteca'); pestana('biblioteca'); time.sleep(2); foto('a08-biblioteca'); print(todo(60)[:26]); ve('Sin luz ni agua',parte=True,espera=2.5); foto('a09-coleccion'); print(todo(70)[:10]); ve('Luz segura sin electricidad',espera=2.5); foto('a10-guia'); print(todo(80)[:5]); atras(1.6); print('   atrás →',todo(40)[:3]); atras(1.6); print('   atrás →',todo(40)[:3],'| en la app:',dentro_app())
+escribe('averia'); time.sleep(1.2); foto('a11-busca'); print(todo(80)[:8]); R=[x for x in dump() if x['c'] and 'arretera' in x['t']]; print('   resultado:',[x['t'] for x in R][:2]); 
+if R: pulsa(*centro(R[0]['b']),e=2.5); print('   abre:',todo(80)[:3]); atras(1.6); print('   atrás →',todo(40)[:4])
+ve('Descargas',espera=2.5); foto('a12-descargas'); print(todo(80)[:12]); ve('Documentos',espera=2); foto('a13-documentos'); print(todo(80)[:8]); ve('Guías',espera=1.5); arriba(2); desliza(1500,500); ve('Ideas para preguntar',espera=2.5); foto('a14-ideas'); print(todo(60)[:10]); ve('Cocina creativa',parte=True,espera=2); c=caja(); print('   en la caja:',c and c['t'][:70]); foto('a15-idea-escrita'); toca('Borrar',calla=True); escribe('hola')
+print('== 4. ajustes'); pestana('ajustes'); arriba(4); foto('a16-ajustes'); print(todo(60)[:16]); ve('Vestir a tu mascota',parte=True,espera=2.5); 
+for q in('Detalle','Lana','Ojos','Luz'):
+    print('  ',q,toca(q,espera=1.5),[x['t'] for x in dump() if x['t'].startswith(q+': ')][:6]); foto('a17-'+q.lower())
+atras(2); print('   vuelve a:',todo(30)[:2])
+S=['Seguridad','Cómo te hablo','Permisos y actividad del agente','Tareas programadas','Modelos de IA','Tu biblioteca','Lo que recuerdo','Apariencia','Idioma','Voz','Respaldo y recuperación','Mediciones','Diagnóstico de fallos','Ayuda','Acerca de NIDO','Borrar todo']
+arriba(6); vistos=[]
+for q in S:
+    ok=False
+    for _ in range(7):
+        N=[x for x in dump() if x['c'] and x['t']==q and 260<x['b'][1]<1640]
+        if N: pulsa(*centro(N[0]['b']),e=1.6); ok=True; break
+        desliza(1400,760,e=.8)
+    vistos.append((q,ok,dentro_app()))
+    if ok:
+        foto('s-'+norm(q).replace(' ','-')[:18]); N=[x for x in dump() if x['c'] and x['t']==q]; (pulsa(*centro(N[0]['b']),e=1.2) if N else None)
+print('   secciones:',vistos); arriba(9); escribe('huella'); time.sleep(1); foto('a18-busca-ajuste'); print('   «huella»:',todo(50)[:6])
+print('== 5. NIDO'); pestana('nido'); foto('a19-nido'); toca('Entiendo y acepto',calla=True,espera=3); foto('a20-nido-dentro'); print(todo(70)[:12]); ve('Contactos',espera=2.5); foto('a21-contactos')
+memoria('al final'); 
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin63b-092522')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin65a-094233')" 2>&1 | tail -3
