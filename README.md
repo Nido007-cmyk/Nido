@@ -153,8 +153,8 @@ going.
   Portuguese), downloaded once in Settings › Voice. The text never
   leaves the phone. If Kokoro doesn't fit in memory at that moment or
   fails, the system voice reads instead, from where Kokoro stopped.
-- **Conversation mode** (0.1.150): tap Conversation in the chat and talk
-  to NIDO without touching the screen. It listens, stops when you
+- **Conversation mode** (0.1.150): tap the round button of the empty text
+  box and talk to NIDO without touching the screen. It listens, stops when you
   finish speaking, answers out loud and listens again, never while it
   speaks. It ends when you tap End, say "stop", stay silent twice, leave
   the chat or the app, or when an answer needs a tap.
@@ -474,8 +474,8 @@ going.
 - **Has an Emergency tab**: your country's emergency numbers, checked
   against official sources (69 countries in the NIDO Local pack), each with
   its source and date. "Call" opens the dialer with the number typed in.
-  Quick guides (CPR, bleeding, choking, burns, earthquake, hurricane) and
-  "describe what's happening" write the question into the chat. First aid
+  Six guides (CPR, bleeding, choking, burns, earthquake, hurricane) answer
+  at one tap, and a box lets you say what is happening. First aid
   questions are answered with the NIDO Essentials guide exactly as written,
   with no AI model in between, even when you ask for a short version (you
   get the start of the guide as written). Describing carbon monoxide

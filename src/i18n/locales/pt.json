@@ -1989,6 +1989,7 @@
             "what": "Converse como com qualquer pessoa. Cumprimentos e conversa curta têm resposta na hora.",
             "steps": [
               "Com o chat vazio você verá algumas ideias para começar: ao tocar em uma, ela é escrita no campo, e quem envia é você.",
+              "Toque no NIDO e ele cumprimenta você. Em «$t(mascot.dressMe)», logo abaixo dele, ou em $t(tabs.settings), bem no alto, você escolhe a roupa, o chapéu, o rosto e o que ele leva.",
               "O link «$t(chatScreen.home.guideLead)» lá embaixo abre este guia."
             ],
             "examples": [
@@ -2004,9 +2005,9 @@
             "what": "A aba $t(tabs.emergency) traz os números verificados do seu país e guias rápidos de primeiros socorros: a um toque e sem internet.",
             "steps": [
               "Escolha seu país em $t(emergency.pickCountry): os números saem do guia Local guardado no seu telefone, com a fonte e a data de verificação à mostra.",
-              "Toque no número grande ou em um serviço do mosaico: o discador do telefone abre com o número digitado. Quem liga é você, ao tocar em ligar.",
-              "Sem sair da aba, escreva o que está acontecendo em «$t(emergency.describeLabel)» e toque em Perguntar: a pergunta vai para o chat e é respondida com os guias do telefone.",
-              "Ou toque em um dos $t(emergency.quickGuides): RCP, hemorragia, engasgo, queimaduras, terremoto e furacão.",
+              "Toque no botão vermelho de ligar, ou no de outro serviço se o seu país tiver vários: o discador do telefone abre com o número digitado. Quem liga é você, ao tocar em ligar.",
+              "Em «$t(emergency.whatsHappening)» toque em um guia: RCP, hemorragia, engasgo, queimaduras, terremoto ou furacão.",
+              "Se o seu caso não estiver ali, conte na caixa logo abaixo e envie: a pergunta vai para o chat e é respondida com os guias do telefone.",
               "No chat, o botão $t(chatHeader.sos) lá em cima abre esta aba na hora."
             ],
             "examples": [
@@ -2165,23 +2166,23 @@
             "title": "Pesquisar a fundo",
             "what": "Um modo do chat para perguntas com várias partes: divide a pergunta em partes, busca cada uma no que o NIDO sabe sem internet e monta uma única resposta com suas fontes. Por isso demora mais que uma resposta normal.",
             "steps": [
-              "Toque no chip «$t(chatScreen.researchChip)», ao lado do campo de escrita: ele fica ligado para suas próximas perguntas e é salvo como qualquer outra configuração.",
+              "Toque no «+» da caixa de texto e ligue «$t(chatScreen.more.research)»: fica ligado para suas próximas perguntas e é salvo como qualquer outra configuração.",
               "Escreva e envie sua pergunta: você verá o trabalho por etapas (dividir a pergunta, pesquisar cada parte e montar a resposta).",
               "Se demorar demais, interrompa com o botão de parar do chat: a mensagem fica marcada como «$t(chatScreen.stoppedByUser)».",
-              "Se com o chip ligado você escrever uma emergência, o NIDO não a pesquisa: ela sai pela rota de emergência, e o chip continua ligado para a próxima pergunta."
+              "Se com a pesquisa ligada você escrever uma emergência, o NIDO não a pesquisa: ela sai pela rota de emergência, e a pesquisa continua ligada para a próxima pergunta."
             ],
             "examples": [
               "por que se formam os furacões e como um furacão se move pelo oceano?",
               "compara o clima de Valência com o de Sevilha no verão"
             ],
-            "tip": "Use para perguntas complexas ou com comparações. Para um dado solto, pergunte sem o chip: o chat normal responde antes."
+            "tip": "Use para perguntas complexas ou com comparações. Para um dado solto, desligue: o chat normal responde antes."
           },
           {
             "id": "documents",
             "title": "Seus documentos",
             "what": "Importe seus documentos e pergunte sobre eles.",
             "steps": [
-              "Vá em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → $t(corpusSettingsTab.yourDocuments).",
+              "Abra $t(tabs.library) e entre em «$t(library.tabDocuments)».",
               "Importe um PDF, .txt ou .md.",
               "Pergunte sobre o conteúdo."
             ],
@@ -2195,7 +2196,7 @@
             "title": "Papéis e fotos: documentos digitalizados",
             "what": "Um PDF digitalizado ou a foto de um papel impresso também podem ser importados: o NIDO lê o texto no seu telefone e depois você pergunta sobre ele como sobre qualquer documento.",
             "steps": [
-              "Vá em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → $t(corpusSettingsTab.yourDocuments), como com qualquer documento.",
+              "Abra $t(tabs.library) e entre em «$t(library.tabDocuments)», como com qualquer documento.",
               "Dê um nome à coleção e importe o PDF digitalizado ou a imagem: você verá a etapa «$t(personalDocumentsManager.stageOcr)» durante a leitura.",
               "Pergunte no chat sobre o conteúdo: a resposta sai do seu documento e mostra a fonte.",
               "PDFs protegidos por senha não podem ser importados: use antes uma cópia sem senha."
@@ -2234,9 +2235,9 @@
             "title": "A biblioteca: pacotes e guias",
             "what": "Na $t(tabs.library) você baixa pacotes de conhecimento, adiciona um pacote assinado a partir de um arquivo e lê qualquer guia do começo ao fim.",
             "steps": [
-              "Em «$t(library.tabPacks)» baixe os pacotes que quiser. As nove coleções de guias já vêm dentro do app.",
+              "Em $t(tabs.library), «$t(library.tabPacks)» tem os pacotes que você pode baixar. As nove coleções de guias já vêm dentro do app.",
               "Se você tem um pacote num arquivo, toque em «$t(packImport.addButton)»: o NIDO confere a assinatura antes de copiar qualquer coisa e recusa o pacote que não passar.",
-              "Lá embaixo, «$t(guideLibrary.open)» abre qualquer guia dos pacotes instalados, inteiro, como um documento."
+              "Em «$t(library.tabGuides)» estão todos os guias do telefone: procure pelo nome ou pelo tema, ou entre por coleção. Cada um é lido inteiro, como um documento."
             ],
             "tip": "Ler um guia não usa internet nem carrega o modelo de IA: funciona mesmo antes de você baixar algum."
           },
@@ -2312,7 +2313,7 @@
               "Com o Whisper, toque no microfone, fale e toque de novo ao terminar (ou espere 30 segundos): você verá «$t(voiceInputAlert.transcribingLabel)» e o texto aparece na caixa. O áudio é apagado no fim.",
               "Para ouvir as respostas: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.readAloudLabel).",
               "Embaixo de cada resposta, «$t(chatScreen.listen)» a lê em voz alta; toque de novo para parar.",
-              "Para conversar falando, toque no chip “$t(chatScreen.handsFree.chip)” na barra do chat: o NIDO escuta, responde em voz alta e volta a escutar, sem você tocar na tela. Diga “pare”, ou toque em “$t(chatScreen.handsFree.end)”, para encerrar.",
+              "Para conversar falando, com a caixa de texto vazia toque no botão redondo dela: o NIDO escuta, responde em voz alta e volta a escutar, sem você tocar na tela. Diga “pare”, ou toque em “$t(chatScreen.handsFree.end)”, para encerrar.",
               "Para uma voz de leitura mais natural, nessa mesma seção de Voz baixe “$t(voiceSettings.kokoroLabel)” (uns 177 MB, mais a voz do seu idioma): com os dois baixados, a leitura em voz alta usa primeiro o Kokoro; se não couber na memória naquele momento, lê a voz do sistema."
             ],
             "tip": "Precisa de permissão de microfone. Com o Whisper baixado, o ditado funciona em qualquer telefone e sem internet; se naquele momento não couber na memória ou falhar, segue o reconhecedor do Android."
@@ -2323,7 +2324,7 @@
             "what": "Escolha uma foto e pergunte o que tem nela, sem internet.",
             "steps": [
               "Primeiro baixe um modelo de fotos: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models) → $t(modelSetupScreen.photoTitle). Em telefones pequenos, o LFM2-VL-450M e a parte de visão dele; com o Gemma 4 E4B, a parte de visão dele.",
-              "No chat, toque em «+» ao lado da caixa de texto e escolha uma foto.",
+              "No chat, toque no «+» da caixa de texto e depois em «$t(chatScreen.more.photo)».",
               "Escreva a sua pergunta (por exemplo «o que diz esta placa?») ou envie sem texto para receber uma descrição.",
               "A foto é apagada do telefone assim que chega a resposta; na conversa fica só a sua pergunta."
             ],
@@ -2368,7 +2369,7 @@
             "title": "Apagar tudo",
             "what": "Apague todos os seus dados do dispositivo e comece do zero.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(settingsGroups.danger) → $t(modelSetupScreen.recovery.dangerButton)."
+              "$t(chatScreen.drawerItems.settings) → $t(settingsMore.eraseSection) → $t(modelSetupScreen.recovery.dangerButton)."
             ],
             "tip": "Não pode ser desfeito. Se quiser manter algo, faça um backup antes."
           },

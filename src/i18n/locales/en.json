@@ -1989,6 +1989,7 @@
             "what": "Chat like you would with anyone. Greetings and small talk get an instant answer.",
             "steps": [
               "With an empty chat you'll see some ideas to start with: tapping one types it into the box, and you send it.",
+              "Tap NIDO and it greets you. In “$t(mascot.dressMe)”, right below it, or at the top of $t(tabs.settings), you choose its clothes, its hat, its face and what it carries.",
               "The “$t(chatScreen.home.guideLead)” link below opens this guide."
             ],
             "examples": [
@@ -2004,9 +2005,9 @@
             "what": "The $t(tabs.emergency) tab holds your country's checked numbers and quick first-aid guides: one tap away, no internet needed.",
             "steps": [
               "Pick your country with $t(emergency.pickCountry): the numbers come from the Local guide stored on your phone, with its source and check date on show.",
-              "Tap the big number or a service in the grid: your phone's dialer opens with the number typed in. You make the call by pressing call.",
-              "Right on the tab, type what's happening in “$t(emergency.describeLabel)” and tap Ask: the question goes to the chat and is answered from the guides on your phone.",
-              "Or tap one of the $t(emergency.quickGuides): CPR, bleeding, choking, burns, earthquake and hurricane.",
+              "Tap the red call button, or the one for another service if your country has several: your phone's dialer opens with the number typed in. You make the call by pressing call.",
+              "In “$t(emergency.whatsHappening)” tap a guide: CPR, bleeding, choking, burns, earthquake or hurricane.",
+              "If yours is not there, describe it in the box below and send it: the question goes to the chat and is answered from the guides on your phone.",
               "From the chat, the $t(chatHeader.sos) button at the top opens this tab right away."
             ],
             "examples": [
@@ -2165,23 +2166,23 @@
             "title": "Research in depth",
             "what": "A chat mode for questions with several parts: it splits the question into parts, looks each one up in what NIDO knows offline and puts together a single answer with its sources. That's why it takes longer than a normal answer.",
             "steps": [
-              "Tap the “$t(chatScreen.researchChip)” chip, next to the writing field: it stays on for your next questions, and it is saved like any other setting.",
+              "Tap the “+” in the text box and turn on “$t(chatScreen.more.research)”: it stays on for your next questions, and it is saved like any other setting.",
               "Type and send your question: you'll see the work in stages (breaking the question down, researching each part and putting the answer together).",
               "If it takes too long, stop it with the chat's stop button: the message is marked “$t(chatScreen.stoppedByUser)”.",
-              "If you type an emergency while the chip is on, NIDO doesn't research it: it takes the emergency route, and the chip stays on for your next question."
+              "If you type an emergency while research is on, NIDO doesn't research it: it takes the emergency route, and research stays on for your next question."
             ],
             "examples": [
               "why do hurricanes form and how does a hurricane move across the ocean?",
               "compare summer weather in Valencia and Seville"
             ],
-            "tip": "Use it for complex questions or comparisons. For a single fact, ask without the chip: the normal chat answers sooner."
+            "tip": "Use it for complex questions or comparisons. For a single fact, turn it off: the normal chat answers sooner."
           },
           {
             "id": "documents",
             "title": "Your documents",
             "what": "Import your documents and ask about them.",
             "steps": [
-              "Go to $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → $t(corpusSettingsTab.yourDocuments).",
+              "Open $t(tabs.library) and go to “$t(library.tabDocuments)”.",
               "Import a PDF, .txt or .md file.",
               "Ask about its content."
             ],
@@ -2195,7 +2196,7 @@
             "title": "Paper and photos: scanned documents",
             "what": "A scanned PDF or a photo of a printed page can be imported too: NIDO reads the text on your phone and then you ask about it like any other document.",
             "steps": [
-              "Go to $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.knowledgeBase) → $t(corpusSettingsTab.yourDocuments), just like any document.",
+              "Open $t(tabs.library) and go to “$t(library.tabDocuments)”, just like any document.",
               "Name the collection and import the scanned PDF or the image: you'll see the “$t(personalDocumentsManager.stageOcr)” step while it is read.",
               "Ask in the chat about its content: the answer comes from your document and shows the source.",
               "Password-protected PDFs can't be imported: use an unprotected copy first."
@@ -2234,9 +2235,9 @@
             "title": "The library: packs and guides",
             "what": "In the $t(tabs.library) you download knowledge packs, add a signed one from a file and read any guide from start to finish.",
             "steps": [
-              "In “$t(library.tabPacks)” download the packs you want. The nine guide collections already come inside the app.",
+              "In $t(tabs.library), “$t(library.tabPacks)” has the packs you can download. The nine guide collections already come inside the app.",
               "If you have a pack in a file, tap “$t(packImport.addButton)”: NIDO checks its signature before copying anything and refuses any pack that fails.",
-              "At the very bottom, “$t(guideLibrary.open)” opens any guide from the installed packs, whole, as a document."
+              "“$t(library.tabGuides)” has every guide on the phone: search by name or topic, or go in by collection. Each one is read whole, as a document."
             ],
             "tip": "Reading a guide uses no internet and doesn't load the AI model: it works even before you've downloaded one."
           },
@@ -2312,7 +2313,7 @@
               "With Whisper, tap the microphone, speak and tap it again when you finish (or wait 30 seconds): you will see “$t(voiceInputAlert.transcribingLabel)” and the text appears in the box. The audio is deleted afterwards.",
               "To hear answers: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.voice) → $t(voiceSettings.readAloudLabel).",
               "Under each answer, “$t(chatScreen.listen)” reads it aloud; tap it again to stop.",
-              "For a spoken conversation, tap the “$t(chatScreen.handsFree.chip)” chip in the chat bar: NIDO listens, answers out loud and listens again, without you touching the screen. Say “stop”, or tap “$t(chatScreen.handsFree.end)”, to end it.",
+              "For a spoken conversation, tap the round button of the empty text box: NIDO listens, answers out loud and listens again, without you touching the screen. Say “stop”, or tap “$t(chatScreen.handsFree.end)”, to end it.",
               "For a more natural reading voice, in that same Voice section download “$t(voiceSettings.kokoroLabel)” (about 177 MB, plus the voice for your language): with both downloaded, read-aloud uses Kokoro first; if it does not fit in memory at that moment, the system voice reads."
             ],
             "tip": "Needs microphone permission. With Whisper downloaded, dictation works on any phone and without internet; if it does not fit in memory at that moment or fails, the Android recognizer takes over."
@@ -2323,7 +2324,7 @@
             "what": "Pick a photo and ask what is in it, without internet.",
             "steps": [
               "First download a photo model: $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models) → $t(modelSetupScreen.photoTitle). On small phones, LFM2-VL-450M and its vision part; with Gemma 4 E4B, its vision part.",
-              "In the chat, tap “+” next to the text box and pick a photo.",
+              "In the chat, tap the “+” in the text box and then “$t(chatScreen.more.photo)”.",
               "Type your question (for example “what does this sign say?”) or send with no text to get a description.",
               "The photo is deleted from the phone as soon as the answer arrives; only your question stays in the conversation."
             ],
@@ -2368,7 +2369,7 @@
             "title": "Erase everything",
             "what": "Delete all your data from the device and start over.",
             "steps": [
-              "$t(chatScreen.drawerItems.settings) → $t(settingsGroups.danger) → $t(modelSetupScreen.recovery.dangerButton)."
+              "$t(chatScreen.drawerItems.settings) → $t(settingsMore.eraseSection) → $t(modelSetupScreen.recovery.dangerButton)."
             ],
             "tip": "This can't be undone. If you want to keep something, make a backup first."
           },

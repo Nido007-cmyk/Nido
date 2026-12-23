@@ -175,8 +175,8 @@ ayudar a que siga.
   portugués de Brasil), que se descarga una vez en Ajustes › Voz. El
   texto no sale del teléfono. Si Kokoro no cabe en la memoria en ese
   momento o falla, lee la voz del sistema, desde donde Kokoro se quedó.
-- **Modo conversación** (0.1.150): toca Conversación en el chat y habla
-  con NIDO sin tocar la pantalla. Escucha, para cuando terminas de
+- **Modo conversación** (0.1.150): toca el botón redondo de la caja de
+  escribir vacía y habla con NIDO sin tocar la pantalla. Escucha, para cuando terminas de
   hablar, contesta en voz alta y vuelve a escuchar, nunca mientras
   habla. Termina si tocas Terminar, dices «terminar», te quedas callado
   dos veces, sales del chat o de la app, o una respuesta necesita un
@@ -507,9 +507,9 @@ ayudar a que siga.
 - **Tiene una pestaña Emergencia**: los números de emergencia de tu país,
   comprobados en fuentes oficiales (69 países en el pack NIDO Local), cada
   uno con su fuente y su fecha. «Llamar» abre el marcador con el número
-  escrito. Las guías rápidas (RCP, hemorragia, atragantamiento, quemaduras,
-  terremoto, huracán) y «describe lo que pasa» escriben la pregunta en el chat.
-  Las preguntas de primeros auxilios se responden con la guía de NIDO Esencial
+  escrito. Seis guías (RCP, hemorragia, atragantamiento, quemaduras,
+  terremoto, huracán) contestan con un toque, y una caja deja contar lo que
+  pasa. Las preguntas de primeros auxilios se responden con la guía de NIDO Esencial
   tal como está escrita, sin un modelo de IA en medio, también si pides una
   versión corta (recibes el principio de la guía tal cual). Si describes
   síntomas de monóxido de carbono cerca de un calentador, un generador o una

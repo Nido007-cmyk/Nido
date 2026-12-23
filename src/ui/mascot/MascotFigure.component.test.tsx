@@ -36,8 +36,8 @@ afterEach(() => {
 
 describe("NIDO se queda quieto a ratos", () => {
   it("en cada estado la pausa deja ver la app parada", () => {
-    // Un servicio de accesibilidad espera medio segundo sin cambios, y Android tarda hasta 100 ms en avisar.
-    for (const [mood, t] of Object.entries(TEMPO)) expect({ mood, pausa: t.rest >= 800 }).toEqual({ mood, pausa: true });
+    // Android espera un segundo sin cambios para darla por quieta; en la tablet emulada se van 400 ms en el último cuadro.
+    for (const [mood, t] of Object.entries(TEMPO)) expect({ mood, pausa: t.rest >= 1500 }).toEqual({ mood, pausa: true });
   });
 
   it("lo que hace en una respiración termina dentro de ella", () => {
