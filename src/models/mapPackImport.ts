@@ -44,18 +44,18 @@ import { mapPacks } from "../maps/mapPacks";
 
 /**
  * Tope de tamaño para un mapa ofrecido desde un fichero: la misma
- * vara que la puerta de packs de conocimiento (512 MB). El mapa
- * firmado más grande que la casa ha publicado es San Diego con
- * 398 MB; el tope deja margen sin permitir que un solo toque llene
- * el teléfono con un fichero de varios GB.
+ * vara que la puerta de packs de conocimiento (512 MB), para que un
+ * solo toque no llene el teléfono con un fichero de varios GB. Un mapa
+ * firmado más grande, como el de San Diego–Tijuana, sube el tope hasta
+ * su tamaño (mapImportMaxBytes).
  */
 export const MAP_IMPORT_MAX_BYTES = 512 * 1024 * 1024;
 
 /**
  * El tope que de verdad se aplica. Un mapa del catálogo firmado nunca
- * puede ser «demasiado grande»: con el tope fijo, el pack San
- * Diego–Tijuana preparado para la fase 2 (unos 660 MB) se habría podido
- * descargar pero no agregar desde un fichero (N-05, 2026-12-21).
+ * puede ser «demasiado grande»: con el tope fijo, el de San
+ * Diego–Tijuana (642 MB) se habría podido descargar pero no agregar
+ * desde un fichero (N-05, 2026-12-21).
  */
 export function mapImportMaxBytes(catalog: readonly CatalogModel[] = MAP_CATALOG): number {
   return Math.max(MAP_IMPORT_MAX_BYTES, ...mapPacks(catalog).map((m) => m.sizeBytes));

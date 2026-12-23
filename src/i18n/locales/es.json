@@ -2707,7 +2707,7 @@
     "nido-campo": "NIDO Campo y Animales: la vida en el campo",
     "nido-viaje": "NIDO Viaje: la carretera y el coche",
     "map-tucson": "Mapa de Tucson",
-    "map-san-diego": "Mapa de San Diego",
+    "map-san-diego": "Mapa de San Diego–Tijuana",
     "bge-small-en-v1_5-q8": "Búsqueda en inglés (bge-small)",
     "multilingual-e5-small-q8": "Búsqueda en español, inglés y portugués (e5-small)",
     "whisper-base": "Dictado por voz (Whisper)",
@@ -2764,7 +2764,7 @@
     "kokoro-voice-en": "La voz en inglés para Kokoro.",
     "kokoro-voice-pt": "La voz en portugués de Brasil para Kokoro.",
     "map-tucson": "Mapa sin conexión de Tucson, Arizona: calles, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche, y zooms del 10 al 16. ~266 MB.",
-    "map-san-diego": "Mapa sin conexión de San Diego, California: calles, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche, y zooms del 10 al 16. ~398 MB.",
+    "map-san-diego": "Mapa sin conexión de San Diego y Tijuana: calles, lugares por su nombre, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche que cruzan la frontera, y zooms del 10 al 16. ~642 MB.",
     "corpus-standard": "1.000 temas más sacados de Wikipedia, para responder sin internet.",
     "corpus-full": "4.000 temas más sacados de Wikipedia, para responder sin internet."
   },
