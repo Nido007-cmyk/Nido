@@ -35,6 +35,7 @@ import type { Colors } from "../theme/colors";
 import { kitColors, type KitColors } from "../kit/colors";
 import type { Dispatch, SetStateAction } from "react";
 import type { ChatScreenStyles } from "../ChatScreen.styles";
+import { NIDO_COLUMN } from "../ChatScreen.pure";
 import { crashReportOnce } from "./chatScreenModel";
 import type { Message } from "./chatScreenModel";
 import type { useTranslation } from "react-i18next";
@@ -42,6 +43,9 @@ import { openAndExpectReturn } from "../../utils/systemDialogs";
 import type { Place } from "../../maps/places";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
+
+/** Los estados en los que NIDO está trabajando; en los demás espera o ya terminó. */
+const BUSY: ReadonlySet<ProcessingStatus> = new Set(["retrieving", "thinking", "generating", "working"]);
 
 export interface ChatMessageRowContext {
   processing: { messageId: string; status: ProcessingStatus; label?: string | undefined; icon?: IconName | undefined; } | null;
@@ -174,12 +178,19 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
             ]
           : [
               styles.assistantContainer,
+              showProcessing && styles.assistantBusy,
             ],
       ]}
     >
       {/* Rediseño 2026-10-10: sin etiqueta «Tú» (la posición y el color
           ya dicen quién habla). NIDO lleva su mascota como avatar. */}
-      {item.role === "assistant" && <NidoMascot role="brand" size={26} />}
+      {item.role === "assistant" &&
+        (showProcessing ? (
+          // Mientras trabaja se le ve pensar, a un tamaño en que se distingue.
+          <NidoMascot role="waiting" size={56} mood={BUSY.has(processing!.status) ? "thinking" : "calm"} />
+        ) : (
+          <NidoMascot role="brand" size={NIDO_COLUMN.avatar} />
+        ))}
       {/* 0.1.117 (UI nueva): una respuesta fija con números que
           llamar se pinta como tarjeta de emergencia (borde y fondo
           carmesí suaves), para que no se confunda con texto del modelo. */}
@@ -224,8 +235,9 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               <Text style={[styles.userText, { color: k.textOnAccent }]}>{shownText}</Text>
             ) : (
               <MarkdownMessage
-                // Una guía tal cual está escrita: sus apartados se ven como títulos.
-                content={item.guideChunkId ? guideMarkdown(shownText) : shownText}
+                // Una guía tal cual está escrita: sus apartados se ven como títulos,
+                // también al abrir el chat otro día, cuando solo queda la procedencia.
+                content={item.guideChunkId || item.provenance?.some((p) => p.origin.kind === "guide") ? guideMarkdown(shownText) : shownText}
                 isStreaming={isStreamingThis}
                 citationColors={item.citations?.map((_, i) => sourceAccent(colors, i).solid)}
                 verbatimSpans={
@@ -326,7 +338,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
       })()}
 
       {item.citations && item.citations.length > 0 && (
-        <SourceFootnotes citations={item.citations} grounding={item.grounding} provenance={item.provenance} numberConflicts={item.numberConflicts} />
+        <SourceFootnotes citations={item.citations} grounding={item.grounding} provenance={item.provenance} numberConflicts={item.numberConflicts} answer={shownText} />
       )}
 
       {/* Auditoría 0.1.138 (H-02): una respuesta reabierta trae su

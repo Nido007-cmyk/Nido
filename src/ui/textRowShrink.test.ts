@@ -35,7 +35,6 @@ const SHRINK: Array<[string, string]> = [
   // de respuesta detenida, cortada por tiempo o por falta de memoria.
   ["ChatScreen.styles.ts", "deepBannerText"],
   ["ChatScreen.styles.ts", "stoppedTag"],
-  ["ChatHeader.tsx", "deepResearchText"],
   // Catálogo: píldora de compatibilidad, notas de estado y descarga.
   ["CatalogItemCard.tsx", "compatPill"],
   ["CatalogItemCard.tsx", "compatGreenText"],

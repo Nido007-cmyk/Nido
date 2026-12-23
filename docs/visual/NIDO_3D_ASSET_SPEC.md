@@ -2,6 +2,13 @@
 
 # NIDO 3D Asset Spec — v2.0
 
+> **Since 0.1.158 (2026-12-23):** the mascot in the app is another character,
+> chosen by the project owner: a light wool body, leaves on its head and
+> clothes you can change. Its sources are in
+> [`scripts/mascot3d`](../../scripts/mascot3d/README.md) and its pieces in
+> `assets/mascot`. This v2.0 document describes the earlier one, inside a woven
+> nest, and is kept as history.
+
 **Date:** 2026-09-27
 **Normative:** `NIDO_3D_VISUAL_SYSTEM.md` + `NIDO_3D_Character_Design_System_v2.pdf` (§10–11).
 **Production status:** no production 3D asset exists yet. Everything listed

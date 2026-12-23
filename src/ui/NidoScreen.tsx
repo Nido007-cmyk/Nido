@@ -1365,27 +1365,26 @@ export function NidoScreen({
   return (
     <View style={[styles.container, { paddingHorizontal: readingGutter }]}>
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <NidoIcon name="pairing" size={20} />
-          <Text accessibilityRole="header" style={styles.title}>NIDO</Text>
-        </View>
+        <Text accessibilityRole="header" style={styles.screenTitle}>NIDO</Text>
+        {linkError ? null : (
+          <View>
+            <StatusPill
+              label={linking ? t("nido.linkActive") : t("nido.linkStopped")}
+              tone={linking ? "ok" : "neutral"}
+              icon="link"
+            />
+          </View>
+        )}
         {panicSlot}
       </View>
-
-      <View style={styles.linkBar}>
-        {linkError ? (
+      {linkError ? (
+        <View style={styles.linkBar}>
           <View style={styles.linkErrorRow}>
             <NidoIcon name="warning" size={13} />
             <Text style={styles.linkStatus}>{linkError}</Text>
           </View>
-        ) : (
-          <StatusPill
-            label={linking ? t("nido.linkActive") : t("nido.linkStopped")}
-            tone={linking ? "ok" : "neutral"}
-            icon="link"
-          />
-        )}
-      </View>
+        </View>
+      ) : null}
       {batteryHint ? (
         <View style={styles.batteryHint}>
           <Text style={styles.batteryHintTitle}>{t("nido.batteryHintTitle")}</Text>

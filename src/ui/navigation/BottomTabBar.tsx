@@ -55,8 +55,11 @@ export const BottomTabBar = React.memo(function BottomTabBar({ active, onSelect 
             }}
             style={styles.item}
           >
-            <View style={[styles.mark, { backgroundColor: selected ? kit.c.accentGold : "transparent" }]} />
-            <View style={[styles.pill, { backgroundColor: col.pill }]}>
+            {/* collapsable={false}: Android se ahorra las vistas sin color, y al elegir
+                la pestaña creaba estas dos solo con el color nuevo, sin sus esquinas:
+                la pastilla salía cuadrada (tablet emulada, 2026-12-23). */}
+            <View collapsable={false} style={[styles.mark, { backgroundColor: selected ? kit.c.accentGold : "transparent" }]} />
+            <View collapsable={false} style={[styles.pill, { backgroundColor: col.pill }]}>
               <NidoIcon name={TAB_ICON[tab]} size={24} color={col.icon} />
             </View>
             {/* Auditoría 0.1.79: en pantallas de 320 dp o con letra grande,
