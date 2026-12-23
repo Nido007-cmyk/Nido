@@ -41,8 +41,8 @@ const DOC: PackSourceDoc = {
   title: "Dolor en el pecho",
   source: "https://example.org/fuente",
   parts: [
-    { id: 1, body: "Qué hacer\n1. Llama de inmediato al número de emergencias.\n2. Sienta a la persona semirrecostada.", used: true },
-    { id: 2, body: "Qué no hacer\nNo le des de comer ni de beber.", used: false },
+    { id: 5, body: "Qué hacer\n1. Llama de inmediato al número de emergencias.\n2. Sienta a la persona semirrecostada.", used: true },
+    { id: 6, body: "Qué no hacer\nNo le des de comer ni de beber.", used: false },
   ],
 };
 
