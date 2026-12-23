@@ -394,9 +394,16 @@ async function runAgentLoopCore(
     return { response: msg, intent, toolUses: [{ name: "calc", result: `Sin resultado real: ${calcAction.expression}.` }] };
   }
   if (calcAction) {
-    const { formatNumber, isApproximate } = await import("../tools/calc");
+    const { showCalcResult } = await import("../tools/calc");
+    // I-12 (resto): «100000000000*100000000000» es exacto (sin «≈»), «2^-1074»
+    // no es «5e-324», y en es/pt la notación científica lleva coma y «× 10^n».
+    const shown = showCalcResult(calcAction.result, {
+      expr: calcAction.evaluated,
+      lang: options.lang === "en" || options.lang === "pt" ? options.lang : "es",
+      decimalComma: calcAction.decimalComma,
+    });
     return {
-      response: `${calcAction.expression} ${isApproximate(calcAction.result) ? "≈" : "="} ${calcAction.decimalComma ? formatNumber(calcAction.result).replace(".", ",") : formatNumber(calcAction.result)}`,
+      response: `${calcAction.expression} ${shown.approximate ? "≈" : "="} ${shown.text}`,
       intent,
       toolUses: [
         {

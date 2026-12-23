@@ -35,7 +35,7 @@ import {
   classifyOpenAppTarget,
   type OpenAppRejectReason,
 } from "./externalLink";
-import { CalcError, evaluateExpression, formatNumber, isApproximate } from "./calc";
+import { CalcError, evaluateExpression, showCalcResult } from "./calc";
 import { conversionText, convertUnits, ConvertError, convertErrorMessage } from "./convert";
 import { loadSkill, listSkills } from "../skills/registry";
 import { analyzeTable } from "./analyze";
@@ -961,7 +961,9 @@ const calculateHandler: ToolHandler = async (args) => {
   if (!expr) return L("Error: falta la expresión a calcular.", "Error: the expression to calculate is missing.", "Erro: falta a expressão a calcular.");
   try {
     const value = evaluateExpression(expr);
-    return `${expr} ${isApproximate(value) ? "≈" : "="} ${formatNumber(value)}`;
+    // I-12 (resto): exacto cuando lo es (10^22), «≈» y cifras en el subnormal, × 10^n.
+    const shown = showCalcResult(value, { expr, lang: uiLang(), decimalComma: /\d,\d/.test(expr) });
+    return `${expr} ${shown.approximate ? "≈" : "="} ${shown.text}`;
   } catch (e) {
     return `${L("No pude calcular eso: ", "I couldn't calculate that: ", "Não consegui calcular isso: ")}${calcErrorText(e)}`;
   }
