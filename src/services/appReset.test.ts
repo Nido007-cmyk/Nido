@@ -65,11 +65,23 @@ const fsx = vi.hoisted(() => {
   };
 });
 
-const usb = vi.hoisted(() => ({ files: [] as string[] }));
+const usb = vi.hoisted(() => ({ files: [] as string[], withClear: true }));
 const packsInUse = vi.hoisted(() => ({ forgetPlacedPacks: vi.fn() }));
 vi.mock("./packsInUse", () => packsInUse);
 vi.mock("../../modules/bundled-assets/usbImport", () => ({
-  usbFolder: { list: async () => usb.files.map((name) => ({ name, size: 1 })), remove: async (n: string) => !!usb.files.splice(usb.files.indexOf(n), 1) },
+  // Fiel al nativo (UsbImportModule.kt + UsbFolderCore.kt): remove() solo
+  // acepta nombres de catálogo (BundledAssetsCore.plainName); clear() vacía
+  // la carpeta con cualquier nombre (DN-2). withClear=false: un build sin ella.
+  usbFolder: {
+    list: async () => usb.files.map((name) => ({ name, size: 1 })),
+    remove: async (n: string) => {
+      if (!(/^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$/.test(n) && !n.includes(".."))) throw new Error("not a file name");
+      return !!usb.files.splice(usb.files.indexOf(n), 1);
+    },
+    get clear() {
+      return usb.withClear ? async () => void usb.files.splice(0) : undefined;
+    },
+  },
 }));
 vi.mock("expo-file-system/legacy", () => ({
   documentDirectory: fsx.DOC,
@@ -214,6 +226,8 @@ async function seedKeys(): Promise<void> {
 }
 
 beforeEach(() => {
+  usb.files.length = 0;
+  usb.withClear = true;
   fsx.files.clear();
   fsx.noDelete.clear();
   fsx.setFailInfo(false);
@@ -257,6 +271,47 @@ beforeEach(() => {
 
 afterEach(() => {
   setSecureDbTestDriver(null);
+});
+
+describe("DN-2: nombres «raros» en la carpeta USB no dejan el borrado a medias", () => {
+  const raros = ["modelo (1).gguf", "guía.sqlite", ".DS_Store", "._wiki-vital5.sqlite", "wiki-vital5 - copia.sqlite", "x".repeat(200)];
+
+  it("«Borrar todo» vacía la carpeta con cualquier nombre y termina: sin marcador, sin ajustes", async () => {
+    usb.withClear = true;
+    await seedKeys();
+    seedFullDevice();
+    usb.files.push("import.json", ...raros);
+    await resetAllAppData();
+    expect(usb.files).toEqual([]);
+    expect(fsExists(`${DOC}settings.json`)).toBe(false);
+    expect(await wipeInterrupted()).toBe(false);
+  });
+
+  it("un borrado que se cortó antes con esos nombres se completa al arrancar (no se queda en wipe-blocked)", async () => {
+    usb.withClear = true;
+    await seedKeys();
+    seedFullDevice();
+    usb.files.push(...raros);
+    // El marcador de un borrado a medias, como lo dejaba el fallo.
+    usb.withClear = false;
+    await expect(resetAllAppData()).rejects.toThrow();
+    expect(await wipeInterrupted()).toBe(true);
+    usb.withClear = true;
+    await recoverInterruptedWipe();
+    expect(await wipeInterrupted()).toBe(false);
+    expect(usb.files).toEqual([]);
+  });
+
+  it("con un build sin clear(), el primer nombre raro ya no corta el borrado: el resto se borra y la verificación lo dice", async () => {
+    usb.withClear = false;
+    await seedKeys();
+    seedFullDevice();
+    usb.files.push("import.json", "modelo (1).gguf");
+    await expect(resetAllAppData()).rejects.toBeInstanceOf(WipeVerificationError);
+    // Antes se paraba en el paso 3 y los ajustes seguían ahí.
+    expect(fsExists(`${DOC}settings.json`)).toBe(false);
+    expect(usb.files).toEqual(["modelo (1).gguf"]);
+  });
 });
 
 describe("resetAllAppData (Clear All Data)", () => {

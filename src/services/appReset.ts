@@ -9,6 +9,7 @@ import { beginTelemetryWipe, endTelemetryWipe } from "../inference/telemetry";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Notifications from "nido-notify";
 import { usbFolder } from "../../modules/bundled-assets/usbImport";
+import { clearUsbFolder } from "./usbFolderClear";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { embeddingEngine } from "../rag/embed";
 import { closeAllPacks } from "../rag/packs";
@@ -449,8 +450,10 @@ async function resetAllAppDataInner(): Promise<void> {
   await FileSystem.deleteAsync(EVAL_DIR, { idempotent: true });
   await FileSystem.deleteAsync(CACHE_DIR, { idempotent: true });
   // Lo que mandó una computadora por USB y no se llegó a guardar: sin esto,
-  // la app recién borrada volvía a instalarlo al abrirse.
-  for (const f of (await usbFolder?.list()) ?? []) await usbFolder!.remove(f.name);
+  // la app recién borrada volvía a instalarlo al abrirse. DN-2: con cualquier
+  // nombre dentro («modelo (1).gguf», «.DS_Store»); antes el primero así
+  // cortaba el borrado a medias y dejaba la app en «wipe-blocked».
+  await clearUsbFolder(usbFolder);
   await clearSettings();
   // W-F1: el journal de instalación (nido-install-state.json) también se
   // elimina aquí. Sin esto sobrevivía al Clear All Data y contradecía la
