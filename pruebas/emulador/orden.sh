@@ -1,4 +1,4 @@
-# mide74-131634
+# mide74b-132427
 [ "$GITHUB_SHA" = "141098538d29a7f8da46aba0fe2d269075f9622d" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -181,11 +181,22 @@ def tam(w,h,d): sh('wm','size',f'{w}x{h}'); sh('wm','density',str(d)); time.slee
 def mira(p):
     frente(); tbx('Emergency'); foto(p+'-emergencia'); D=dump(); print('   ',p,[(x['t'],x['b'][2]-x['b'][0]) for x in D if x['t'] in('United States','Bleeding','Burns','CPR','Choking','Earthquake','Hurricane','Call')]); tbx('NIDO'); foto(p+'-nido'); D=dump(); print('   ',[(x['t'][:30],x['b'][2]-x['b'][0]) for x in D if x['t'] in('Before you use NIDO messages','I understand and accept','Link stopped')]); tbx('Chat'); toca('New chat',calla=True,espera=3); foto(p+'-inicio'); D=dump(); print('   ',[(x['t'][:30],x['b'][2]-x['b'][0]) for x in D if x['t'] in('How can I help today?','Dress me up','SOS','NIDO')])
 def cierra(): subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2)
-for q in((720,1600,280),(1080,2340,420)):
-    tam(1200,1920,240); cierra(); frente(); tbx('Emergency'); tbx('NIDO'); tbx('Chat'); print('== vivo, de 240 a',q[2]); tam(*q); mira(f'vivo{q[2]}'); print('== recién abierto a',q[2]); cierra(); mira(f'nuevo{q[2]}')
-print('== vivo, de 450 a 280'); tam(1080,2400,450); cierra(); frente(); tbx('Emergency'); tbx('NIDO'); tbx('Chat'); tam(720,1600,280); mira('vivo450-280'); print('== recién abierto'); cierra(); mira('otra280')
+
+def anchos(p):
+    V={}; frente()
+    for n in('Emergency','Library','NIDO','Settings','Chat'):
+        tbx(n)
+        if n=='Chat': toca('New chat',calla=True,espera=3)
+        foto(p+'-'+n.lower())
+        for x in dump():
+            if x['t'].strip() and len(x['t'])<60 and x['cls'].endswith('TextView'): V.setdefault((n,x['t']),x['b'][2]-x['b'][0])
+    return V
+def compara(q,vivo,nuevo):
+    C=[(k[1],vivo[k],nuevo[k]) for k in nuevo if k in vivo]; print('   ['+q+']',len(C),'comparados | más cortos con el proceso vivo:',[c for c in C if c[1]<c[2]],'| más largos:',len([c for c in C if c[1]>c[2]]))
+for a,b in(((720,1600,280),(1080,2340,420)),((1080,2340,420),(720,1600,280))):
+    tam(*a); cierra(); anchos(f'x{a[2]}'); tam(*b); v=anchos(f'vivo{a[2]}a{b[2]}'); cierra(); n=anchos(f'nuevo{b[2]}'); compara(f'de {a[2]} a {b[2]}',v,n)
 sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(3); cierra(); frente()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mide74-131634')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mide74b-132427')" 2>&1 | tail -3
