@@ -66,7 +66,7 @@ export function useChatScroll<M extends Row>(messagesRef: RefObject<readonly M[]
       const away = isAwayFromBottom(
         distanceToBottomPx({ contentOffsetY: contentOffset.y, contentHeight: contentSize.height, layoutHeight: layoutMeasurement.height }),
       );
-      scroll.moved(contentOffset.y, away);
+      scroll.moved(contentOffset.y, away, contentSize.height);
       setAwayFromBottom(away);
     },
     [scroll],

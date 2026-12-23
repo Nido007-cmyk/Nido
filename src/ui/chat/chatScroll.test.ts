@@ -65,7 +65,7 @@ class FakeList {
     setTimeout(() => this.tell(), LATE);
   }
   tell() {
-    this.scroll.moved(this.y, isAwayFromBottom(this.height - VIEW - this.y));
+    this.scroll.moved(this.y, isAwayFromBottom(this.height - VIEW - this.y), this.height);
   }
   /** Lo que hace la persona: poner el dedo y mover. */
   drag(to: number) {
@@ -152,6 +152,28 @@ describe("lo recién preguntado se lee desde su pregunta", () => {
     list.scroll.grew(list.height, false);
     settle();
     expect(list.y).toBe(list.top(2));
+  });
+
+  it("un aviso con el alto nuevo, antes de que se anuncie, tampoco: nadie movió la lista", () => {
+    // Una segunda vez en la tablet (2026-12-23): dos de seis guías se quedaron debajo.
+    for (const late of [1, 2]) {
+      for (const moved of [0, 30]) {
+        list.rows = [q("q1"), a("a1", 2400)];
+        list.mount();
+        settle();
+        list.scroll.asked();
+        list.add(q("q2"), a("a2", 56));
+        settle();
+        // Quieta en la pregunta, con NIDO pensando debajo: ya no cabe más abajo.
+        expect(list.y).toBe(list.end);
+        list.rows.find((r) => r.id === "a2")!.h = 2600;
+        list.y -= moved;
+        for (let i = 0; i < late; i++) list.tell();
+        list.scroll.grew(list.height, false);
+        settle();
+        expect(list.y, `${late} avisos, ${moved} de más`).toBe(list.top(2));
+      }
+    }
   });
 
   it("si la nueva pregunta tarda en llegar, no salta a la de antes", () => {
@@ -244,7 +266,8 @@ describe("mientras la respuesta se escribe", () => {
   it("TalkBack mueve la lista sin dedo: tampoco se la quita", () => {
     ask();
     list.rows.unshift(q("vieja"), a("vieja-r", 2000));
-    list.measured = 4;
+    list.measureAll();
+    settle();
     list.y = 700;
     list.tell();
     expect(list.scroll.mode).toBe("free");
