@@ -46,7 +46,47 @@ const CHILD = / (?:hij[oa]s?|nin[oa]s?|nen[ea]s?|bebes?|son|daughter|kid|child|t
 const ACHE = "(?:duelen?|dolor(?:es|cito)?|doliendo|dor(?:es)?|doi|doem|doendo|hurts?|hurting|aches?|aching|sore|pain|painful)";
 const PART = "(?:cabeza|espalda|cuello|garganta|muelas?|dientes?|encias?|oidos?|orejas?|estomago|panza|barriga|abdomen|vientre|rodillas?|piernas?|brazos?|manos?|pies?|hombros?|cadera|cintura|munecas?|tobillos?|dedos?|codos?|ojos?|cuerpo|musculos?|huesos?|articulaciones|head|back|neck|throat|tooth|teeth|gums?|ears?|stomach|belly|tummy|knees?|legs?|arms?|hands?|foot|feet|shoulders?|hips?|waist|wrists?|ankles?|fingers?|toes?|elbows?|eyes?|body|muscles?|bones?|joints?|cabeca|costas|pescoco|dentes?|gengivas?|ouvidos?|joelhos?|pernas?|bracos?|maos?|pes?|ombros?|quadril|pulsos?|tornozelos?|olhos?|corpo|juntas)";
 /** Con un golpe, una herida, fiebre, gas o una medicina de por medio, elige la búsqueda. */
-const WITH_MORE = "golp|cai |cayo|caid|caer|choqu|accident|torc|romp|quebr|fractur|cort|quem|pico|mordi|sangr|hinch|entro|clav|hit |fell|fall|crash|twist|sprain|broke|cut |burn|sting|stung|bit |bitten|bleed|swell|swollen|stuck|bati |bateu|caiu|queda|pancad|queim|picou|mordeu|inch|entrou|fiebre|calentura|fever|febre|embaraz|pregnan|gravid|rigid|stiff|perr|bark|cachorr|mover|move|mexer|monox|carbon|gas |alarm|brasero|estufa|calentador|calefac|heater|stove|furnace|aquecedor|fogao|fogoes|generador|generator|gerador|humo|smoke|fumaca|emergenc|urgenc|hospital|grave|serious|doctor|medico|pastilla|pill|comprimid|ibuprofen|paracetamol|acetaminofen|acetaminophen|tylenol|aspirin|remedi|medicin|medicament|morir|morrer|die |matar|vivi|viver|live |tenemos|nos duele|todos|todas|we all|we have|everyone|temos";
+/**
+ * Signos de alarma, como los listan las guías de NIDO Esencial (RN-9): «me duele el
+ * brazo izquierdo y estoy sudando frío» ya no es una molestia de todos los días, es la
+ * guía del infarto. `guide`: el número de la guía; `from`: la palabra de esa guía en
+ * es, en y pt, sin acentos (saidGuide.test.ts comprueba que sigue en ella); `said`:
+ * cómo lo dice la gente. Con uno de estos, la frase no se toma por «sin guía».
+ */
+export const ALARM_SIGNS: ReadonlyArray<{ guide: string; from: readonly [string, string, string]; said?: string }> = [
+  // Infarto: «dolor que se extiende al brazo (sobre todo el izquierdo)… sudor frío, náuseas, mareo».
+  { guide: "14", from: ["sudor", "sweat", "suor"], said: "sud|suand|suei|sweat" },
+  { guide: "14", from: ["izquierdo", "left", "esquerdo"], said: "izquierd|esquerd|left " },
+  { guide: "14", from: ["mandibula", "jaw", "mandibula"], said: "quijada|jaw" },
+  { guide: "14", from: ["nauseas", "nausea", "nauseas"], said: "nause|enjo|ganas de vomitar|vontade de vomitar" },
+  { guide: "14", from: ["mareo", "dizziness", "tontura"], said: "mare|dizz|lightheaded|tont" },
+  { guide: "14", from: ["falta de aire", "shortness of breath", "falta de ar"], said: "short of breath|me ahogo|sin aire|sem ar" },
+  // Ictus: «brazo débil, habla rara, arrastra las palabras, pérdida de visión, de equilibrio».
+  { guide: "15", from: ["arrastra", "slurred", "arrasta"], said: "arrastr|slurr|habla (?:rar|raro|extran|mal)|hablo (?:rar|raro|extran|mal)|(?:fala|falo|falando) (?:estranh|enrolad|mal)|enrolad|(?:can t|cant|cannot) (?:speak|talk)|no (?:puede|puedo) hablar|nao (?:consegue|consigo) falar" },
+  { guide: "15", from: ["vision", "vision", "visao"], said: "no veo|no ve |nao vejo|nao ve |(?:can t|cant|cannot) see|ciego|blind|cego" },
+  { guide: "15", from: ["equilibrio", "balance", "equilibrio"] },
+  { guide: "29", from: ["debil", "weak", "fraco"], said: "debil|weak|fraco|fraca|flojo|floja|floppy|mole " },
+  // Hipotermia y congelación: «confusión, sueño… piel blanca, entumecida».
+  { guide: "19", from: ["confusion", "confusion", "confusao"], said: "confus|confund" },
+  { guide: "19", from: ["somnolienta", "drowsy", "sonolenta"], said: "somnol|drows|sonol" },
+  { guide: "19", from: ["entumecida", "numb", "adormecida"], said: "entumec|numb|adormec|se me (?:durmio|durmieron|duerme)|dormid[oa]s? (?:el|la|los|las|mis?|o|a|os|as|meus?|minhas?) |no (?:me |le )?(?:siento|sientes|siente|sentimos)|nao (?:sinto|sente|sentimos)|(?:can t|cant|cannot) feel" },
+  { guide: "19", from: ["palida", "pale", "palida"], said: "palid|pale " },
+  // Deshidratación grave: «orina escasa y oscura, boca seca, ojos hundidos, llanto sin lágrimas».
+  { guide: "26", from: ["orina", "urine", "urina"], said: "orin|mead|pipi|pee |peed|urin|xixi|mij|panal|diaper|fralda" },
+  { guide: "26", from: ["boca seca", "dry mouth", "boca seca"] },
+  { guide: "26", from: ["ojos hundidos", "sunken eyes", "olhos afundados"], said: "hundid|sunken|afundad" },
+  { guide: "26", from: ["lagrimas", "tears", "lagrimas"] },
+  // Signos de alarma: «vómitos con sangre, vomita todo… no puede beber ni mamar… manchas en la piel».
+  { guide: "29", from: ["vomitos", "vomiting", "vomitos"], said: "vomit|throw(?:ing)? up|threw up" },
+  { guide: "29", from: ["mamar", "breastfeed", "mamar"], said: "mamar|amamant|breastfe|nurs" },
+  { guide: "29", from: ["manchas", "spots", "manchas"] },
+  { guide: "29", from: ["barriga dura", "hard belly", "barriga dura"], said: "(?:panza|vientre|estomago|abdomen) dur|(?:hard|rigid) (?:stomach|tummy|abdomen)" },
+  // Un bebé no espera «unos días»: las guías de bebés (fiebre por edad, RCP, deshidratación) son otras.
+  { guide: "29", from: ["bebes", "babies", "bebes"], said: "bebe|baby|babies|recien nacid|newborn|recem nascid|infant|lactante" },
+];
+const ALARM = ALARM_SIGNS.flatMap((s) => [...s.from, ...(s.said ? [s.said] : [])]).join("|");
+
+const WITH_MORE = ALARM + "|golp|cai |cayo|caid|caer|choqu|accident|torc|romp|quebr|fractur|cort|quem|pico|mordi|sangr|hinch|entro|clav|hit |fell|fall|crash|twist|sprain|broke|cut |burn|sting|stung|bit |bitten|bleed|swell|swollen|stuck|bati |bateu|caiu|queda|pancad|queim|picou|mordeu|inch|entrou|fiebre|calentura|fever|febre|embaraz|pregnan|gravid|rigid|stiff|perr|bark|cachorr|mover|move|mexer|monox|carbon|gas |alarm|brasero|estufa|calentador|calefac|heater|stove|furnace|aquecedor|fogao|fogoes|generador|generator|gerador|humo|smoke|fumaca|emergenc|urgenc|hospital|grave|serious|doctor|medico|pastilla|pill|comprimid|ibuprofen|paracetamol|acetaminofen|acetaminophen|tylenol|aspirin|remedi|medicin|medicament|morir|morrer|die |matar|vivi|viver|live |tenemos|nos duele|todos|todas|we all|we have|everyone|temos";
 
 const HAVE = "(?:tengo|tiene|estoy con|ando con|agarre|me dio|i have|has|i got|i ve got|estou com|esta com|tenho|tem|peguei)";
 const AM = "(?:estoy|ando|me siento|estou|me sinto|i m|im|i am|i feel|feeling)";
@@ -92,6 +132,8 @@ const SAID: readonly Said[] = [
   // Quien no puede respirar tras una picadura o una comida necesita la adrenalina, no la postura del asma.
   { key: "esencial-alergia-grave-anafilaxia", leads: true, said: "(?:picadura|pico|abeja|avispa|alergi|hinch|cacahuate|mani|nueces|mariscos|camaron|bee|wasp|sting|stung|allerg|swell|swollen|peanut|shellfish|abelha|vespa|picou|picada|inchad|inchand|amendoim|camarao)[a-z]* .{0,50}(?:no (?:puede|puedo) respirar|cuesta respirar|falta (?:el |de )?ar|can(?:t| t|not) breathe|(?:trouble|difficulty) breathing|nao consegue respirar|dificuldade)|(?:picadura|pico|picou|sting|stung|bee|wasp|abeja|avispa|abelha|vespa) .{0,40}(?:hinch|swell|swollen|inch)[a-z]* .{0,16}(?:cara|labios|lengua|garganta|face|lips|tongue|throat|rosto|lingua)|(?:picadura|pico|picou|sting|stung|bee|wasp|abeja|avispa|abelha|vespa) .{0,40}(?:cara|labios|lengua|garganta|face|lips|tongue|throat|rosto|lingua) .{0,16}(?:hinch|swell|swollen|inch)" },
   { key: "esencial-dolor-de-pecho-infarto", leads: true, said: "(?:duelen?|dolor|doliendo|opresion|presion|aprieta|pain|pressure|tightness|dor|doi|doem|doendo|aperto|pressao) (?:[a-z]+ ){0,4}(?:pecho|chest|peito) |(?:pecho|chest|peito) (?:[a-z]+ ){0,5}(?:pain|pressure|tightness|tight|hurts?|hurting|aches?|aching|duelen?|aprieta|apretado|doi|doem|doendo|apertado) |" + far("infarto|ataque (?:al corazon|cardiaco)|heart attack"), not: "amamant|breastfe|lactan|dar (?:el )?pecho" },
+  // La guía del infarto: «dolor que se extiende al brazo (sobre todo el izquierdo)… sudor frío, náuseas, mareo» (RN-9).
+  { key: "esencial-dolor-de-pecho-infarto", said: "(?:brazo izquierdo|left arm|braco esquerdo) .{0,50}(?:sud|suand|suor|sweat|nause|enjo|mare|dizz|tontur|falta de a|short(?:ness)? of breath)|(?:sud|suand|suor|sweat|nause|enjo|mare|dizz|tontur)[a-z]* .{0,50}(?:brazo izquierdo|left arm|braco esquerdo)" },
   { key: "esencial-rayos", leads: true, said: "(?:struck|hit) by lightning|(?:cayo|alcanzo|pego|partio) (?:un |el )?rayo |raio (?:atingiu|caiu)|atingid[oa] por (?:um )?raio" },
   { key: "esencial-golpe-en-la-cabeza-y-columna", leads: true, said: "(?:cayo|cae|caer|caido|fell(?! (?:out|in love|asleep|behind|for))|fallen|caiu|cair) .{0,34}(?:no (?:se )?(?:puede|logra|pudo) (?:levantar|parar|mover)|(?:can t|cant|cannot|unable to|couldn t) (?:get up|stand|move)|nao (?:consegue|pode|conseguiu) (?:se )?(?:levantar|mexer))", not: "phone|telefon|celular|computa|laptop|screen|pantalla|file|archivo" },
   { key: "esencial-fracturas-y-esguinces", leads: true, said: `(?:cayo|cai|caido|fell|caiu) (?:[a-z]+ ){0,7}(?:${LIMB_ES}|${LIMB_EN}|${LIMB_PT}) `, not: "nariz|nose|cabeza|head|cabeca|raspon|scrape|arranh" },
@@ -187,9 +229,16 @@ export function guideForStatement(text: string, leads = false): string | null {
  * es de salud («health») o no («tengo hambre»: «other»).
  */
 export function withoutGuide(text: string): "health" | "other" | null {
-  const hit = ruleFor(foldText((text ?? "").slice(0, MAX_CHARS + 1)));
-  return !hit || hit.key ? null : hit.health ? "health" : "other";
+  const t = foldText((text ?? "").slice(0, MAX_CHARS + 1));
+  const hit = ruleFor(t);
+  if (!hit || hit.key) return null;
+  if (hit.health) return "health";
+  // «Tengo hambre» es la frase corta (RN-9): con algo más detrás, «tengo sed y no he
+  // comido nada en dos días», el turno sigue su camino con las guías en el contexto.
+  return t.replace(hit.said, " ").trim().split(" ").filter(Boolean).length <= OTHER_EXTRA_WORDS ? "other" : null;
 }
+/** Lo que cabe alrededor de «tengo hambre» sin que sea otra cosa: «ya», «ahora mismo». */
+const OTHER_EXTRA_WORDS = 2;
 
 /** ¿Habla de un niño o de un bebé? */
 export const namesChild = (text: string): boolean => CHILD.test(foldText(text));
