@@ -1,5 +1,5 @@
-# fin66c-102013
-[ "$GITHUB_SHA" = "5be0c6b35b7758e0cfd29c95de5602ce80a89e4a" ] || { echo 'orden de otra tablet'; exit 0; }
+# fin67a-103415
+[ "$GITHUB_SHA" = "fa5412c7abac73df09c72c983a7b744cb90071e1" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -364,7 +364,6 @@ def ve(q,espera=1.6,**k): r=toca(q,espera=espera,**k); print('  ',q,'→',r); re
 def ideas_fuera():
     if any('Prueba preguntar' in t for t in todo()): foto('ideas-al-abrir'); toca('No mostrar de nuevo',calla=True,espera=.6); toca('Cerrar',calla=True,espera=1.5)
 
-sh('settings','put','global','transition_animation_scale','0'); sh('settings','put','global','window_animation_scale','0'); time.sleep(1); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1)
 asistente(); ideas_fuera(); capturas('capturas','Permitir capturas de pantalla'); pestana('chat'); time.sleep(2)
 print('== 1. quieta a ratos'); foto('a01-inicio'); eventos('inicio, NIDO despierto'); cuadros('inicio, despierto',s=10); print(todo(60)[:14])
 print('== 2. emergencia'); pestana('emergencia'); foto('a02-emergencia'); print(todo(70)[:22]); ve('Cambiar de país',parte=True) or ve('Elegir país'); foto('a03-paises'); toca('Estados Unidos',calla=True,espera=2) or toca('México',calla=True,espera=2); foto('a04-con-pais'); print(todo(70)[:10])
@@ -396,4 +395,4 @@ memoria('al final');
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin66c-102013')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fin67a-103415')" 2>&1 | tail -3
