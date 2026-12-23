@@ -83,6 +83,8 @@ const RESCUED: ReadonlyArray<readonly [string, string, string, string]> = [
   ["esencial-incendio-forestal", "what do I do in a wildfire", "qué hago en un incendio forestal", "o que faço num incêndio florestal"],
   ["esencial-apagon", "what do we do in a blackout", "qué hacemos si se va la luz", "o que fazer num apagão"],
   ["esencial-fuego", "how do I start a campfire", "cómo hago una fogata", "como faço uma fogueira"],
+  ["ninos-fiebre-por-edad", "my daughter has a fever", "mi hija tiene calentura", "minha filha está com febre"],
+  ["esencial-fiebre", "i have a high fever", "tengo mucha fiebre", "estou com febre alta"],
   ["ninos-quemaduras", "my daughter got burned", "mi hija se quemó", "minha filha se queimou"],
 ];
 /** Molestias de todos los días de las que no habla ninguna guía de NIDO. */
