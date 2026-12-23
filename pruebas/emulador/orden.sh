@@ -1,4 +1,4 @@
-# visen2-211501
+# capen-212104
 [ "$GITHUB_SHA" = "d90f544241172291195bac17da1e3c756f71f586" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,14 +166,27 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Oscuro y letra grande, otra vez, con la app recién abierta (al recrearse la pantalla se pierde el permiso de capturas)
-subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(6)
-for q in('Not now','Dismiss','Got it','Close'): toca(q,calla=True)
-nuevo(); foto('01-inicio'); di('what is 15% of 80',tope=40,n=2); di('how do i treat a burn',tope=60,n=3); foto('02-chat')
-pestana('emergencia'); time.sleep(1); foto('03-emergencia'); pestana('biblioteca'); time.sleep(2); foto('04-biblioteca')
-pestana('nido'); time.sleep(1.5); foto('05-nido'); pestana('ajustes'); time.sleep(1); arriba(3); foto('06-ajustes'); desliza(1500,500); foto('07-ajustes2')
-nuevo(); di('delete the note about milk',tope=30,n=3); foto('08-dialogo'); toca('Delete note',n=1,calla=True) or toca('Delete note',calla=True); time.sleep(1.5); foto('09-borrada'); print(textos()[:6])
+# ¿Aguanta «Allow screenshots» un reinicio de la app y un cambio de tema?
+from PIL import Image
+def negra(n):
+    foto(n); e=Image.open(f'/tmp/fs/{n}.png').convert('L').getextrema(); print('  ',n,'NEGRA' if e[1]<8 else 'se ve',e)
+def fila():
+    pestana('ajustes'); arriba(3); escribe('screenshot'); time.sleep(1.2); sh('input','keyevent','111'); time.sleep(1)
+    N=[x for x in dump() if 'Allow screenshots' in x['t'] or x['cls'] in('Switch','CheckBox')]
+    print('  fila:',[(x['t'][:46],x['cls'],x['ck'],x['b']) for x in N][:4]); return N
+def abre():
+    subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(8)
+abre(); negra('a-reabierta'); N=fila()
+S=[x for x in N if x['cls'] in('Switch','CheckBox')]
+if S and not S[0]['ck']:
+    pulsa(*centro(S[0]['b']),e=2.5); print('  tocada'); 
+    if dialogo(dump()): print('  dialogo',textos()[:6]); print('si',si())
+    N=fila(); S=[x for x in N if x['cls'] in('Switch','CheckBox')]
+    if S and not S[0]['ck']: pulsa(S[-1]['b'][2]-40,centro(S[-1]['b'])[1],e=2.5); print('  tocada en el interruptor'); N=fila()
+negra('b-permitida'); abre(); negra('c-tras-reiniciar'); fila()
+sh('cmd','uimode','night','no'); time.sleep(4); negra('d-tras-cambiar-tema'); sh('cmd','uimode','night','yes'); time.sleep(4); negra('e-oscuro-otra-vez')
+abre(); negra('f-reabierta-oscuro')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('visen2-211501')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('capen-212104')" 2>&1 | tail -3
