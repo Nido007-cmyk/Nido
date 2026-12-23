@@ -1,4 +1,4 @@
-# resp1-220839
+# resp2-221033
 [ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,28 +166,26 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Respaldo con bloqueo de pantalla puesto: crear, ver la clave y guardar en Descargas
-print(sh('locksettings','set-pin','1234'))
-def pin():
-    for _ in range(6):
-        o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=.*?\{([^}]*)\}',o); w=m[1] if m else ''
-        d=dump(); T=[x['t'] for x in d]
-        if 'team.nido.app/' in w and not any('PIN' in t for t in T): return False
-        if any(re.search('(?i)pin|contraseñ|desbloque|unlock|password',t) for t in T) or 'Biometric' in w or 'ConfirmLock' in w or 'systemui' in w:
-            print('   pide el PIN:',w[-60:],T[:6]); sh('input','text','1234'); time.sleep(.6); sh('input','keyevent','66'); time.sleep(3); return True
-        time.sleep(1)
-    return False
-subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(7)
-print('al abrir:',textos(desde=0,hasta=1900)[:10]); foto('p0')
-if any('Desbloquear' in x['t'] for x in dump()): toca('Desbloquear',parte=True,espera=2)
-pin(); time.sleep(3); print('tras el PIN:',textos(desde=0,hasta=1900)[:10]); foto('p1')
+# Con PIN: abrir NIDO, crear el respaldo, ver la clave y guardarlo en Descargas
+def foco(): 
+    o=sh('dumpsys','window'); m=re.search(r'mCurrentFocus=(.*)',o); return m[1].strip()[-90:] if m else ''
+def mete():
+    time.sleep(2.5); print('   foco:',foco()); sh('input','text','1234'); time.sleep(.8); sh('input','keyevent','66'); time.sleep(3.5)
+def dentro(): return any(x['t'] in('Chat','Ajustes') for x in dump())
+sh('input','keyevent','82'); time.sleep(1)
+subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(5)
+mete()
+for k in range(3):
+    if dentro(): break
+    print('  sigue bloqueado:',textos(desde=0,hasta=1900)[:6]); foto(f'b{k}'); toca('Reintentar',espera=.5,calla=True); mete()
+print('dentro:',dentro(),textos(desde=0,hasta=1900)[:8]); foto('p1')
 pestana('ajustes'); arriba(3); escribe('respaldo'); time.sleep(1.2)
 if teclado(): sh('input','keyevent','111'); time.sleep(1)
-toca('Crear respaldo',espera=4); pin(); time.sleep(5); T=textos(desde=0,hasta=1900,ancho=400); print('tras crear:',T); foto('p2')
-for k in range(3):
-    if any(re.search('(?i)clave',t) for t in T): break
-    time.sleep(4); T=textos(desde=0,hasta=1900,ancho=400); print('…',T)
+toca('Crear respaldo',espera=1); mete(); T=textos(desde=0,hasta=1900,ancho=500); print('tras crear:',T); foto('p2')
+for k in range(4):
+    if any(re.search('(?i)tu clave|copiar la clave|clave del respaldo',t) for t in T) and k: break
+    time.sleep(4); T=textos(desde=0,hasta=1900,ancho=500); print('…',T)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('resp1-220839')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('resp2-221033')" 2>&1 | tail -3
