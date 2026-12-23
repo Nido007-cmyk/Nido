@@ -198,6 +198,26 @@ describe("m-54: place_call y send_sms se confirman en el handler, con el payload
     expect(openURLCalls[0]).toContain(encodeURIComponent("texto íntegro del SMS"));
   });
 
+  it("IN-11: con el contacto resuelto, el diálogo enseña nombre y número (llamada y SMS)", async () => {
+    const w = makeWorld();
+    await dispatchToolCallDetailed(
+      { name: "place_call", arguments: { phone: "555-0101", contact_name: "Mariana\u202E López" } },
+      w.handlers,
+      { onConfirm: w.onConfirm },
+    );
+    await dispatchToolCallDetailed(
+      { name: "send_sms", arguments: { phone: "555-0101", message: "hola", contact_name: "Mariana López" } },
+      w.handlers,
+      { onConfirm: w.onConfirm },
+    );
+    expect(w.handlerAsks).toHaveLength(2);
+    for (const ask of w.handlerAsks) {
+      expect(ask.message).toContain("Mariana López");
+      expect(ask.message).toContain("5550101");
+      expect(ask.message).not.toContain("\u202E");
+    }
+  });
+
   it("place_call rechazada en el diálogo: el marcador NO se abre", async () => {
     const w = makeWorld({ approveHandler: false });
     await dispatchToolCallDetailed(
