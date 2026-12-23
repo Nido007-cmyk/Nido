@@ -299,6 +299,27 @@ describe("resetAllAppData (Clear All Data)", () => {
     }
   });
 
+  it("SN-6: borra lo recibido a medias de otro teléfono (p2p-parts)", async () => {
+    await seedKeys();
+    seedFullDevice();
+    const part = `${DOC}p2p-parts/${"ab".repeat(32)}.part`;
+    fsx.files.set(part, "medio mapa");
+    await resetAllAppData();
+    expect(fsExists(part)).toBe(false);
+    expect(fsExists(`${DOC}p2p-parts`)).toBe(false);
+  });
+
+  it("SN-6: si p2p-parts sobrevive, el borrado no declara éxito", async () => {
+    await seedKeys();
+    seedFullDevice();
+    fsx.files.set(`${DOC}p2p-parts/${"cd".repeat(32)}.part`, "medio mapa");
+    fsx.noDelete.add(norm(`${DOC}p2p-parts`));
+    const err = await resetAllAppData().catch((e: unknown) => e);
+    fsx.noDelete.delete(norm(`${DOC}p2p-parts`));
+    expect(err).toBeInstanceOf(WipeVerificationError);
+    expect((err as WipeVerificationError).survivors.some((x) => x.includes("p2p-parts"))).toBe(true);
+  });
+
   it("destruye las tres claves del Keystore (DEK + identidad P2P)", async () => {
     await seedKeys();
     seedFullDevice();

@@ -75,7 +75,7 @@ vi.mock("nido-notify", () => ({
   getPresentedNotificationsAsync: async () => [],
 }));
 
-import { DOC_LEFTOVER_FILES, isDocLeftover, isSqliteLeftover } from "./appReset";
+import { DOC_LEFTOVER_FILES, P2P_PARTS_DIR, isDocLeftover, isSqliteLeftover } from "./appReset";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -194,6 +194,69 @@ function classify(name: string): string | null {
   if (name in EXCLUDED) return `excluido (${EXCLUDED[name]})`;
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// SN-6 (auditoría 2026-12-23): censo de CARPETAS bajo documentDirectory
+// ---------------------------------------------------------------------------
+// El censo de ficheros solo ve nombres con extensión conocida: lo recibido a
+// medias por P2P («<sha256>.part» en p2p-parts/) se le escapaba entero. Aquí
+// se buscan las plantillas que terminan en «<carpeta>/» justo detrás de una
+// interpolación (`${root}p2p-parts/`) y cada carpeta debe ser una que el
+// borrado total quita entera, o estar excluida con razón.
+
+const DIR_LITERAL_RE = /`([^`\n]{1,200})`/g;
+const DIR_TAIL_RE = /\}([A-Za-z0-9][A-Za-z0-9._-]*)\/$/;
+
+function dirCensus(): Map<string, Set<string>> {
+  const found = new Map<string, Set<string>>();
+  for (const file of sourceFiles()) {
+    if (!/\.(ts|tsx)$/.test(file)) continue;
+    for (const line of readFileSync(file, "utf8").split("\n")) {
+      for (const m of line.matchAll(DIR_LITERAL_RE)) {
+        const tail = DIR_TAIL_RE.exec(m[1]);
+        if (!tail) continue;
+        const rel = file.slice(ROOT.length + 1);
+        (found.get(tail[1]) ?? found.set(tail[1], new Set()).get(tail[1])!).add(rel);
+      }
+    }
+  }
+  return found;
+}
+
+/** Carpetas que appReset borra enteras (y verifica). */
+const WIPED_DIRS: Record<string, string> = {
+  SQLite: "las bases y sus restos: resetDatabase/clearMemoryDb + deleteLeftovers/checkLeftovers",
+  models: "MODELS_DIR",
+  corpus: "CORPUS_DIR",
+  maps: "MAPS_DIR",
+  eval: "EVAL_DIR",
+  cache: "CACHE_DIR",
+  "p2p-parts": "P2P_PARTS_DIR (SN-6)",
+};
+
+/** Carpetas que no son de los datos de la app en el teléfono, o que cuelgan de otra borrada. */
+const EXCLUDED_DIRS: Record<string, string> = {
+  DocumentPicker: "las copias del selector de archivos: cuelga de cacheDirectory, que el borrado quita entero",
+  requests: "eval/requests (EVAL_REQUESTS_DIR): cuelga de EVAL_DIR, que el borrado quita entero",
+};
+
+describe("SN-6: censo de carpetas del borrado total", () => {
+  it("toda carpeta del código bajo un directorio de la app la quita el borrado, o está excluida con razón", () => {
+    const found = dirCensus();
+    expect(found.has("p2p-parts"), "el censo debe encontrar p2p-parts").toBe(true);
+    expect(found.has("SQLite"), "el censo debe encontrar SQLite").toBe(true);
+    const unclassified = [...found.entries()]
+      .filter(([name]) => !(name in WIPED_DIRS) && !(name in EXCLUDED_DIRS))
+      .map(([name, files]) => `${name}/  ←  ${[...files].sort().join(", ")}`);
+    expect(unclassified, "carpetas sin clasificar:\n" + unclassified.join("\n")).toEqual([]);
+  });
+
+  it("la carpeta de lo recibido a medias es la misma que borra appReset", () => {
+    const app = readFileSync(join(ROOT, "src", "p2p", "packShareApp.ts"), "utf8");
+    expect(app.includes("p2p-parts/")).toBe(true);
+    expect(P2P_PARTS_DIR.endsWith("p2p-parts")).toBe(true);
+  });
+});
 
 describe("guardia de censo del borrado total (carril F-REV)", () => {
   it("todo nombre de fichero del código está recogido por el borrado o clasificado con razón", () => {
