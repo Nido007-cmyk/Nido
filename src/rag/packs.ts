@@ -243,13 +243,17 @@ export interface PackGuideByKey {
  * filas — el llamante degrada a su camino normal, sin servir
  * nada a medias. Solo lectura, como `listPackGuides`.
  */
-export async function resolvePackGuideByKey(packId: string, guideKey: string): Promise<PackGuideByKey | null> {
+export async function resolvePackGuideByKey(packId: string, guideKey: string, lang: string): Promise<PackGuideByKey | null> {
   const pack = (await knowledgePacks()).find((p) => p.id === packId);
   if (!pack) return null;
   const open = await openPack(pack);
   if (!open || open.formatVersion < 2) return null;
   const entry = await open.db
-    .getFirstAsync<{ id: number; title: string }>("SELECT id, title FROM guides WHERE key = ?", [guideKey])
+    .getFirstAsync<{ id: number; title: string }>(
+      // La misma clave está una vez en cada idioma: primero el de la persona y, si ese falta, el inglés.
+      "SELECT id, title FROM guides WHERE key = ? ORDER BY lang = ? DESC, lang = 'en' DESC, id LIMIT 1",
+      [guideKey, lang],
+    )
     .catch(() => null);
   if (!entry) return null;
   type ChunkRow = { id: number; title: string; body: string; source: string };
