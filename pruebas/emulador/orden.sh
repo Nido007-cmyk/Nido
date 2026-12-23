@@ -1,4 +1,4 @@
-# ve22-185220
+# ve22b-185245
 [ "$GITHUB_SHA" = "ea3b1c5f1a77cb850b0d473956fb7ee466127c4c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -165,11 +165,17 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(subprocess.run("tail -n 14 /tmp/enapp-en.log",shell=True,capture_output=True,text=True).stdout); foto('ahora')
-for x in dump():
-    if x['t'] and x['b'][1]>300: print(x['b'],repr(x['t'][:120]))
-print(subprocess.run("adb logcat -d | grep -E 'ReactNativeJS|RNWhisper|whisper|lowmem|onTrimMemory|FATAL' | tail -30 | cut -c1-230; adb shell 'free -m; ls -la /data/data/team.nido.app/cache'",shell=True,capture_output=True,text=True).stdout[-5000:])
+subprocess.run('pkill -STOP -f [e]napp.py',shell=True); t0=time.time()
+while time.time()-t0<75:
+    D=dump(); T=[x['t'] for x in D]
+    if not any('ranscrib' in t for t in T): break
+    time.sleep(2)
+print('espera',round(time.time()-t0)); D=dump()
+for x in D:
+    if x['b'][1]>1400 and (x['t'] or x['cls']=='EditText') and x['b'][1]<1760: print(x['cls'],x['b'],'activo',x['en'],repr(x['t'][:160]))
+print(open('/tmp/enapp-en.log').read()[-300:])
+subprocess.run('pkill -CONT -f [e]napp.py',shell=True)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ve22-185220')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ve22b-185245')" 2>&1 | tail -3
