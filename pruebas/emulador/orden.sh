@@ -1,4 +1,4 @@
-# logres-222402
+# logres-222453
 [ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,11 +166,11 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# ¿Por qué falló guardar el respaldo en Documentos?
 o=subprocess.run(['adb','logcat','-d','-v','time'],capture_output=True,text=True,errors='replace').stdout.split('\n')
-print(len(o)); P=[l for l in o if re.search(r'(?i)fdsan|EBADF|bad file|ExternalStorageProv|DocumentsProvider|SecurityException|FileNotFound|ENOENT|EACCES|EPERM|StrictMode|resource failed|team\.nido.*(error|exception)|expo\.modules|FileSystem',l)]
-print(len(P)); print('\n'.join(l[:230] for l in P[-45:]))
+o=[l for l in o if 'AccessibilityNodeInfo' not in l and 'uiautomator' not in l.lower()]
+P=[l for l in o if re.search(r'(?i)fdsan|EBADF|bad file|ExternalStorageProv|DocumentsProv|SecurityExc|FileNotFound|ENOENT|EACCES|ParcelFile|CloseGuard|resource failed|A resource|System\.err|documentsui|DocumentsContract|createDocument|openDocument|nido-backup',l)]
+print(len(o),len(P)); print('\n'.join(l[:260] for l in P[-60:]))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('logres-222402')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('logres-222453')" 2>&1 | tail -3
