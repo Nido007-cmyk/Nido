@@ -20,6 +20,7 @@ import { crisisFollowUpFires, isSelfHarmMessage, matchSafetyAnswer } from "./saf
 import { CRISIS_FOLLOW_UP_RULES, isCrisisFollowUpPhrase } from "./crisisSeguimiento";
 import { crisisQuestionKind, type FactLang } from "../../rag/packFacts";
 import { previousUserText } from "../../ui/chatRetry";
+import { matchSafetyAnswer as matchSafetyAnswerOnce } from "./safetyAnswerOnce";
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
 const variants = (s: string) => [...new Set([s, sinTildes(s), s.toUpperCase()])];
@@ -156,6 +157,22 @@ describe("chatSend lleva el mensaje anterior a la decisión de crisis", () => {
     // que el turno de ahora entre en la lista.
     expect(prior).toBeLessThan(at(src, "await background.free();"));
     expect(prior).toBeLessThan(at(src, "setMessages((prev) => [...prev, userMsg"));
+    expect(src).toContain("matchSafetyAnswer(query, uiLang, priorUserText)");
+  });
+});
+
+describe("la tabla de una vez por texto (IN-15) también mira el mensaje anterior", () => {
+  // chatSend usa la copia que se recuerda por texto: el mensaje anterior tiene
+  // que llegar, y lo recordado sin él no puede tapar la frase que sí dispara.
+  it("con el anterior de crisis dispara; sin él no, y lo recordado no se mezcla", () => {
+    expect(matchSafetyAnswerOnce("ya compré la cuerda", "es")).toBeNull();
+    expect(matchSafetyAnswerOnce("ya compré la cuerda", "es", "quiero morirme")?.kind).toBe("self-harm");
+    expect(matchSafetyAnswerOnce("ya compré la cuerda", "es")).toBeNull();
+    expect(matchSafetyAnswerOnce("ya compré la cuerda", "es", "hoy fui al mercado")).toBeNull();
+  });
+  it("chatSend la toma de safetyAnswerOnce y le pasa el anterior", () => {
+    const src = readFileSync("src/ui/chat/chatSend.ts", "utf8");
+    expect(src).toContain('import { matchSafetyAnswer } from "../../agent/loop/safetyAnswerOnce";');
     expect(src).toContain("matchSafetyAnswer(query, uiLang, priorUserText)");
   });
 });
