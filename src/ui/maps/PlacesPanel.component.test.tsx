@@ -276,7 +276,7 @@ describe("NavigationView · auditoría 2026-12-23 (MN)", () => {
     expect(screen.getByText('mapScreen.route.step.offRoad:{"street":"Banner","distance":"310 m"}')).toBeTruthy();
     expect(screen.queryByText(/^mapScreen\.route\.step\.arriveNamed/)).toBeNull();
     // Lo que falta cuenta el trozo en recto.
-    expect(screen.getByText('mapScreen.route.summary:{"minutes":4,"distance":"325 m"}')).toBeTruthy();
+    expect(screen.getByText('mapScreen.route.summary:{"time":"4 min","distance":"325 m"}')).toBeTruthy();
   });
 });
 
