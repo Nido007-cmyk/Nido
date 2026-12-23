@@ -2742,7 +2742,7 @@
     "qwen2_5-7b-instruct-q4km": "Powerful. Strong reasoning for complex tasks. Needs more resources (~4.7GB).",
     "lfm2_5-8b-a1b-q4km": "The biggest model we offer, and the best at hard questions. Very fast in our tests, but it thinks for a while before it starts answering, so give it room. For powerful phones (~5.2GB).",
     "gemma-4-e4b-it-q4_0": "Private Local. Google's on-device model. Balanced performance and privacy (~5.2GB).",
-    "gemma-4-e2b-it-q4_0": "Google's smaller on-device model, for mid-range phones (6 GB of RAM or more). Lighter than Gemma 4 E4B (~2.8GB).",
+    "gemma-4-e2b-it-q4_0": "Google's smaller on-device model, for mid-range phones. It fits from about 6 GB of RAM: on a phone with exactly 6 GB it loads with a shorter context. Lighter than Gemma 4 E4B (~2.8GB).",
     "lfm2-vl-450m-q4_0": "Answers questions about a photo on small phones, in Spanish and English.",
     "lfm2-vl-450m-mmproj-q8_0": "The eyes of the small photo model: download it together with that model so it can see your photos.",
     "gemma-4-e4b-it-mmproj": "Works together with the Gemma model so it can answer questions about photos in Spanish, English and Portuguese.",

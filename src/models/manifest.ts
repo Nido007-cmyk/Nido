@@ -958,7 +958,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "6938c58e698502037401a5f19f6905f2fb2f7dee",
     license: "Apache-2.0",
     description:
-      "Google's smaller on-device model, for mid-range phones (6 GB of RAM or more). Lighter than Gemma 4 E4B (~2.8GB).",
+      "Google's smaller on-device model, for mid-range phones. It fits from about 6 GB of RAM: on a phone with exactly 6 GB it loads with a shorter context. Lighter than Gemma 4 E4B (~2.8GB).",
     required: false,
     // RAM pre-flight profile (verified against google/gemma-4-E2B-it
     // config.json): 35 text layers, 1 KV head; 28 sliding layers with
