@@ -1,4 +1,4 @@
-# b774a-183509
+# b774a-184258
 [ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -171,11 +171,11 @@ Q=['que dia es hoy','que hora es','cuanto falta para navidad','que dia cae el 5 
 'propina del 15 de 84','propina del 18 por ciento de 120 entre 4 personas','cuanto es el 20% de 350','descuento del 30 por ciento en 45','cuanto es quince por cuarenta y siete','raiz cuadrada de 144','100 f en c','cuanto son 5 millas en km','cuantas calorias tiene un platano',
 'capital de mongolia','cual es el simbolo del oro','quien escribio el quijote','como se dice gracias en frances','cuantos planetas hay',
 'cuanta bateria tengo','cuanto espacio me queda','que telefono tengo','que tiempo hace hoy','a cuanto esta el dolar hoy','quien gano el partido de anoche']
-for i,q in enumerate(Q):
+for i,q in enumerate(Q[12:]):
     if i and i%8==0: foto(); nuevo()
     di(q,tope=60,ancho=230,n=3)
 foto()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b774a-183509')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b774a-184258')" 2>&1 | tail -3
