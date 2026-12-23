@@ -1,5 +1,5 @@
-# emer9c-165810
-[ "$GITHUB_SHA" = "6ec1ef4bf570d60eff9833acdc2b4f7692ed62da" ] || { echo 'orden de otra tablet'; exit 0; }
+# arr-en-180808
+[ "$GITHUB_SHA" = "eca72c15b5c8194bb47e783b03b0d4d1479b7d12" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,15 +159,25 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import json
-for q in('Atragantamiento','Quemaduras','RCP','Hemorragia','Terremoto'):
-    nuevo(); pestana('emergencia'); time.sleep(1.5); arriba(2); print(q,toca(q,espera=2))
-    c=caja(); print('   caja:',c and c['t'])
-    N=[x for x in dump() if x['c'] and re.search('nviar',x['t'])]; print('   enviar:',[x['t'] for x in N])
-    if N:
-        t0=time.time(); pulsa(*centro(N[-1]['b']),e=1); d,seg=espera_respuesta(90); r=[x['t'].replace('\n',' / ')[:200] for x in d if x['t'].strip() and 100<x['b'][1]<1500]; print('   ',round(seg),r[:4])
-        toca('Ir al final',parte=True,calla=True); r=[x['t'].replace('\n',' / ')[:200] for x in dump() if x['t'].strip() and 100<x['b'][1]<1500]; print('   fin',r[:4])
+import os,glob
+R='/tmp/nidorepo'; X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+print(X('adb shell getprop persist.sys.locale; adb shell getprop ro.product.locale'))
+subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
+node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
+t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','en'],stdout=log,stderr=subprocess.STDOUT)
+while p.poll() is None and time.time()-t0<500: time.sleep(3)
+print('USB',p.poll(),f'{time.time()-t0:.0f} s',X('tail -4 /tmp/usb.log')); p.kill()
+for q in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+q)
+time.sleep(3); foto('fin-usb'); print(textos(desde=0,hasta=1900)[:12])
+for b in('Empezar','Start','Get started','Começar','Comecar'):
+    if toca(b,calla=True,espera=4): break
+for b in('Saltar','Omitir','Skip','Pular'):
+    if toca(b,calla=True): break
+time.sleep(2); foto('chat'); print(textos(desde=0,hasta=1900)[:14])
+X('adb root'); time.sleep(3); X('adb wait-for-device'); print(X("adb shell 'ls /data/data/team.nido.app/files/corpus /data/data/team.nido.app/files/models'"))
+print(X('pip install -q --break-system-packages numpy 2>&1 | tail -1; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicr; cd /tmp/dicr; git log --oneline -1',200))
+for k in('window_animation_scale','transition_animation_scale','animator_duration_scale'): sh('settings','put','global',k,'0')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('emer9c-165810')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('arr-en-180808')" 2>&1 | tail -3
