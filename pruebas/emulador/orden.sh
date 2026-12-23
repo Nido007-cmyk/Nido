@@ -1,5 +1,5 @@
-# promoA-090841
-[ "$GITHUB_SHA" = "36950dbb7b9da034bba76150dd0cbf0b998f8d87" ] || { echo 'orden de otra tablet'; exit 0; }
+# mira63-091932
+[ "$GITHUB_SHA" = "4aa1ea8513a2e1f523e74f1a69fc78fbb9270c88" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,92 +166,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Preparar la tablet para grabar el anuncio: app en inglés desde cero, mapa San Diego–Tijuana, un documento y los avisos
-import json
-W=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start')
-def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
-def geo(lon,lat): subprocess.run(['adb','emu','geo','fix',str(lon),str(lat)])
-def asistente():
-    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
-    for q in('Allow','Permitir','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
-    time.sleep(2)
-    for _ in range(3):
-        if toca(W['lang'],calla=True,espera=2.5): break
-        desliza(1500,600)
-    arriba(3); desliza(1500,600)
-    for _ in range(4):
-        if toca(W['go'],calla=True,espera=2.5): break
-        desliza(1500,600)
-    desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5)
-    while time.time()-t0<1200:
-        if W['done'] in [x['t'] for x in dump()]: break
-        time.sleep(5)
-    print('listo a los',round(time.time()-t0),'s'); toca(W['done'],espera=6)
-    for k in range(3):
-        if not toca(W['nxt'],calla=True,espera=2): break
-    toca(W['start'],calla=True,espera=2)
-sh('wm','size','reset'); sh('wm','density','reset'); subprocess.run('adb shell am force-stop team.nido.app; adb shell pm clear team.nido.app',shell=True); time.sleep(2)
-for q in('POST_NOTIFICATIONS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','RECORD_AUDIO'): sh('pm','grant','team.nido.app','android.permission.'+q)
-asistente(); foto('a1-inicio'); print(todo(60)[:14])
-print('== mapa'); geo(-117.0245,32.5265); pestana('chat'); toca('Chat history and shortcuts',espera=3); foto('a2-cajon'); toca('Map and compass',espera=5); time.sleep(3); foto('a3-mapa'); print(todo(90)[:20])
-def boton(rx,vueltas=7):
-    arriba(4)
-    for _ in range(vueltas):
-        N=[x for x in dump() if x['c'] and re.search(rx,x['t']) and 200<centro(x['b'])[1]<1720]
-        if N: return N[0]
-        desliza(1400,700)
-b=boton(r'Download.*San Diego|San Diego.*Download'); print('botón:',b and b['t']); t0=time.time()
-if b:
-    pulsa(*centro(b['b']),e=3); foto('a4-bajando')
-    while time.time()-t0<420:
-        T=' | '.join(todo(120)); m=re.search(r'Downloading: \d+%|Checking[^|]*|Installing[^|]*|The download failed[^|]*',T)
-        if not m and time.time()-t0>12: break
-        time.sleep(4)
-    print('mapa a los',round(time.time()-t0),'s'); arriba(5); geo(-117.0245,32.5265); time.sleep(3); foto('a5-mapa-listo'); print(todo(100)[:16])
-print('== documento'); open('/tmp/Apartment lease.txt','w').write("Apartment lease\n\nRent\nThe rent is 1,150 dollars a month. It is due on the 5th of every month. After the 8th there is a late fee of 40 dollars.\n\nPets\nOne cat or one small dog is allowed. There is no extra charge.\n\nParking\nParking space number 14 is included with the apartment.\n\nMoving out\nTo move out, give 30 days of written notice.\n")
-subprocess.run(['adb','push','/tmp/Apartment lease.txt','/sdcard/Download/Apartment lease.txt'],capture_output=True); sh('content','call','--uri','content://media','--method','scan_volume','--arg','external_primary'); time.sleep(2)
-pestana('biblioteca'); toca('My documents',espera=2); foto('a6-docs'); toca('Choose files',espera=4); d=dump()
-if not busca('Apartment lease.txt',d=d): toca('Show roots',espera=1.5,calla=True); toca('Downloads',espera=2.5,calla=True)
-print('elige:',toca('Apartment lease.txt',espera=4)); 
-for _ in range(60):
-    d=dump()
-    if any(x['t'].startswith('Apartment lease') for x in d) and any(x['t']=='Choose files' for x in d): break
-    time.sleep(1.5)
-time.sleep(3); foto('a7-doc-listo'); print(todo(100)[:14])
-pestana('chat'); nuevo(); di('when is my rent due',tope=300,ancho=300,n=6); foto('a8-doc-resp')
-nuevo(); di('How do I purify water?',tope=80,ancho=200,n=4); foto('a9-agua'); nuevo(); di('Remind me to call mom at 5 pm',tope=60,n=3); foto('a10-aviso')
-print('== tamaño de teléfono, con todo listo')
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-sh('settings','put','global','auto_time','0'); sh('settings','put','global','auto_time_zone','0'); sh('cmd','alarm','set-timezone','America/Los_Angeles')
-def hora(h): sh('date',"@"+str(int(__import__('datetime').datetime.fromisoformat('2026-12-23T'+h+':00-08:00').timestamp()))); sh('am','broadcast','-a','android.intent.action.TIME_SET'); print('   hora:',sh('date').strip())
-hora('09:41')
-def barra(reloj='0941',avion=True):
-    sh('settings','put','global','sysui_demo_allowed','1'); D=lambda *a: sh('am','broadcast','-a','com.android.systemui.demo','-e',*a)
-    D('command','enter'); D('command','clock','-e','hhmm',reloj); D('command','battery','-e','level','100','-e','plugged','false'); D('command','notifications','-e','visible','false')
-    D('command','network','-e','airplane','show' if avion else 'hide','-e','wifi','hide' if avion else 'show','-e','level','4','-e','mobile','hide' if avion else 'show','-e','datatype','none','-e','fully','true')
-sh('cmd','connectivity','airplane-mode','enable'); time.sleep(2)
-sh('wm','size','720x1560'); sh('wm','density','280'); sh('settings','put','secure','show_ime_with_hard_keyboard','0'); time.sleep(4); barra(); time.sleep(1)
-def tb(n):
-    D=dump(); N=[x for x in D if x['t'].split(',')[0]==n and x['b'][1]>1340]
-    if N: pulsa(*centro(N[-1]['b']),e=2); return True
-    print('  sin pestaña',n,todo(40)[-8:]); return False
-def pos(rx): return [(x['t'].replace('\n',' / ')[:50],x['b'],x['c']) for x in dump() if x['t'] and re.search(rx,x['t'])][:8]
-tb('Chat'); toca('New chat',espera=2); toca('Close',calla=True); foto('b1-inicio'); print(pos('.'))
-tb('Emergency'); foto('b2-emergencia'); print(pos('CPR|Bleeding|Describe')); arr=[x for x in dump() if x['t']=='CPR' and x['c']]
-if arr: pulsa(*centro(arr[0]['b']),e=9); foto('b3-rcp'); print(todo(80,1560)[:12]); sh('input','swipe','360','1100','360','500','400'); time.sleep(1.5); foto('b4-rcp2')
-tb('Chat'); toca('New chat',espera=2); toca('Chat history and shortcuts',espera=2.5); foto('b5-cajon'); toca('Map and compass',espera=5); geo(-117.0245,32.5265); time.sleep(3); foto('b6-mapa'); print(pos('(?i)search|zoom|center|legend|share'))
-E=[x for x in dump() if x['cls']=='EditText']
-if not E: toca('Search',parte=True,espera=2); foto('b7-buscar'); E=[x for x in dump() if x['cls']=='EditText']
-if E:
-    pulsa(*centro(E[0]['b']),e=1); sh('input','text','hospital'); time.sleep(3); foto('b8-hospitales'); R=[x for x in dump() if x['c'] and re.search(r'\d (km|m|mi|ft)\b',x['t'])]; print([x['t'].replace('\n',' / ')[:90] for x in R][:5])
-    if R: pulsa(*centro(R[0]['b']),e=9); foto('b9-ruta'); print(todo(90,1560)[:14]); print(pos('Walk|Drive|Stop|steps'))
-tb('Settings'); foto('b10-ajustes'); print(pos('.')[:10])
-for _ in range(6):
-    if busca('Security check',parte=True): break
-    sh('input','swipe','360','1100','360','500','350'); time.sleep(1.2)
-foto('b11-abajo'); toca('Security check',parte=True,espera=2); sh('input','swipe','360','1000','360','600','350'); time.sleep(1.2); foto('b12-comprobacion'); print(pos('(?i)run|verified|encrypt|check')); toca('Run check',espera=4); foto('b13-comprobado'); print(pos('(?i)verified|encrypt|storage|lock|protect'))
-tb('Chat'); toca('New chat',espera=2,calla=True); toca('Dress me up',espera=2.5); foto('b14-armario'); print(pos('Outfits|Surprise|Back'))
+foto('p1'); print(subprocess.run('adb shell "rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml; ls -la /sdcard/u.xml"',shell=True,capture_output=True,text=True))
+print(app()); print(textos(desde=0,hasta=1900,ancho=60)[:20]); print(sh('dumpsys','gfxinfo','team.nido.app')[:900])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('promoA-090841')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 90 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mira63-091932')" 2>&1 | tail -3
