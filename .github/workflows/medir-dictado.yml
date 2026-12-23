@@ -70,9 +70,9 @@ jobs:
       - working-directory: android
         run: |
           set -o pipefail
-          G() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PrnllamaBuildFromSource=false --console=plain | tail -60; }
+          G() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PrnllamaBuildFromSource=false --console=plain "$@" | tail -60; }
           # El repositorio de Gradle falla a veces: otra oportunidad.
-          G || { sleep 60; G; }
+          G || { sleep 90; G --refresh-dependencies; } || { sleep 240; G --refresh-dependencies; }
       - name: Dejar solo el APK
         run: |
           mv android/app/build/outputs/apk/release/app-release.apk /tmp/app-release.apk
@@ -120,3 +120,4 @@ jobs:
 # 18:00 tableta en español
 # 18:00 tableta en inglés
 # 18:00 tableta en portugués
+# 18:20 portugués, otra vez: el portal de Gradle no contestó
