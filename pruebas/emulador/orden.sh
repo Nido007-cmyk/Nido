@@ -1,5 +1,5 @@
-# arr-pt-180912
-[ "$GITHUB_SHA" = "8db3ca296530713af418f9e4abc6a5e432ce1881" ] || { echo 'orden de otra tablet'; exit 0; }
+# enapp-en-181155
+[ "$GITHUB_SHA" = "eca72c15b5c8194bb47e783b03b0d4d1479b7d12" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta')
@@ -159,25 +159,63 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import os,glob
-R='/tmp/nidorepo'; X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(X('adb shell getprop persist.sys.locale; adb shell getprop ro.product.locale'))
-subprocess.run(f'rm -rf {R}; git clone -q --depth 1 -b pruebas/todo-junto https://github.com/Nido007-cmyk/Nido {R}',shell=True)
-node=sorted(glob.glob('/opt/hostedtoolcache/node/2[2-9]*/x64/bin/node'))[-1]
-t0=time.time(); log=open('/tmp/usb.log','w'); p=subprocess.Popen([node,f'{R}/scripts/usb-setup.mjs','--yes','--language','pt'],stdout=log,stderr=subprocess.STDOUT)
-while p.poll() is None and time.time()-t0<500: time.sleep(3)
-print('USB',p.poll(),f'{time.time()-t0:.0f} s',X('tail -4 /tmp/usb.log')); p.kill()
-for q in('RECORD_AUDIO','POST_NOTIFICATIONS'): sh('pm','grant','team.nido.app','android.permission.'+q)
-time.sleep(3); foto('fin-usb'); print(textos(desde=0,hasta=1900)[:12])
-for b in('Empezar','Start','Get started','Começar','Comecar'):
-    if toca(b,calla=True,espera=4): break
-for b in('Saltar','Omitir','Skip','Pular'):
-    if toca(b,calla=True): break
-time.sleep(2); foto('chat'); print(textos(desde=0,hasta=1900)[:14])
-X('adb root'); time.sleep(3); X('adb wait-for-device'); print(X("adb shell 'ls /data/data/team.nido.app/files/corpus /data/data/team.nido.app/files/models'"))
-print(X('pip install -q --break-system-packages numpy 2>&1 | tail -1; git clone -q --depth 1 -b voz/dictado-mas-preciso https://github.com/Nido007-cmyk/Nido /tmp/dicr; cd /tmp/dicr; git log --oneline -1',200))
-for k in('window_animation_scale','transition_animation_scale','animator_duration_scale'): sh('settings','put','global',k,'0')
+# Deja en marcha la medición dentro de la app (lengua en LG) y vuelve.
+LG='en'
+open('/tmp/enapp.py','w').write(r'''
+import sys,os,json,re,time,subprocess,importlib.util
+sys.path.insert(0,'/tmp'); from lib import *
+LG=sys.argv[1]; N=int(sys.argv[2]) if len(sys.argv)>2 else 40; OUT=f'/tmp/enapp-{LG}.json'
+R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+CACHE='/data/data/team.nido.app/cache'
+sp=importlib.util.spec_from_file_location('b','/tmp/dicr/scripts/dictation-bench.py'); B=importlib.util.module_from_spec(sp); sp.loader.exec_module(B)
+W='/tmp/nido-dictation-bench'; P=B.people(LG,W)[:N]; K=B.to_nido(LG,W); K=[K[i+40*(i%3)] for i in range(N)]
+open('/tmp/dicta.sh','w').write("""#!/system/bin/sh
+# dicta.sh X Y : toca; con la grabación abierta, pone otro fichero con la voz en su misma ruta (la app sigue escribiendo en el viejo, ya sin nombre); toca otra vez
+C=/data/data/team.nido.app/cache
+rm -f $C/dictation-*.wav
+input tap $1 $2
+n=0; F=
+while [ $n -lt 100 ]; do F=$(ls $C/dictation-*.wav 2>/dev/null | head -1); [ -n "$F" ] && break; n=$((n+1)); sleep 0.05; done
+[ -n "$F" ] || { echo SIN; exit; }
+sleep 1; O=$(stat -c %u:%g $F); rm -f $F; cat /data/local/tmp/h.wav > $F; chown $O $F; chmod 600 $F; restorecon $F
+sleep 0.3; input tap $1 $2
+k=0; while [ -f $F ] && [ $k -lt 1400 ]; do sleep 0.2; k=$((k+1)); done
+[ -f $F ] && echo COLGADA $n $k || echo ya $n $((k*2))
+""")
+R('adb push /tmp/dicta.sh /data/local/tmp/dicta.sh; adb shell chmod 755 /data/local/tmp/dicta.sh')
+def boton_micro():
+    N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Voice input','Ditar por voz','Voice dictation')]
+    return centro(N[0]['b']) if N else None
+VACIO=('Pregunta','Ask','Pergunte')
+def limpia_caja():
+    for _ in range(4):
+        c=caja()
+        if not c or not c['t'] or c['t'].startswith(VACIO): return True
+        sh('input','tap',*map(str,centro(c['b']))); time.sleep(.5); sh('input','keycombination','113','29'); time.sleep(.2); sh('input','keyevent','67'); time.sleep(.3)
+        if teclado(): sh('input','keyevent','4'); time.sleep(.5)
+    return False
+rows=json.load(open(OUT)) if os.path.exists(OUT) else []
+hechas={r['file'] for r in rows}; b=None; seguidas=0
+for juego,L in (('personas',P),('frases a NIDO',K)):
+    for f,t in L:
+        k=os.path.basename(f)
+        if k in hechas: continue
+        R(f'ffmpeg -y -v error -i {f} -ac 1 -ar 16000 -c:a pcm_s16le /tmp/h.wav; adb push /tmp/h.wav /data/local/tmp/h.wav')
+        limpia_caja(); b=boton_micro() or b
+        o=R(f"adb shell 'sh /data/local/tmp/dicta.sh {b[0]} {b[1]}'",330).split(); time.sleep(1.2); c=caja(); x=(c or {}).get('t') or ''; x='' if x.startswith(VACIO) else x
+        if o[:1]!=['ya']:
+            seguidas+=1; print('!',k,o,flush=True)
+            if seguidas>3: print('paro',[z['t'][:50] for z in dump() if z['t']][:14]); break
+            continue
+        seguidas=0; h,s=B.words(x,LG),B.words(t,LG); r=dict(set=juego,file=k,said=t,app=x,errors=B.distance(s,h),words=len(s),seconds=int(o[2])/10); rows.append(r); json.dump(rows,open(OUT,'w'),ensure_ascii=False)
+        print(len(rows),juego,k,f"{r['errors']}/{r['words']}",f"{r['seconds']} s",x[:90],flush=True)
+for juego in('personas','frases a NIDO'):
+    v=[r for r in rows if r['set']==juego]; w=sum(r['words'] for r in v)
+    if w: print('TOTAL',LG,juego,len(v),f"{100*sum(r['errors'] for r in v)/w:.1f} % de {w}",flush=True)
+''')
+subprocess.run('pkill -f "enapp.py '+LG+'"; rm -f /tmp/enapp-'+LG+'.json; adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(8); subprocess.Popen(f'nohup python3 -u /tmp/enapp.py {LG} > /tmp/enapp-{LG}.log 2>&1 &',shell=True,start_new_session=True)
+time.sleep(110); print(open(f'/tmp/enapp-{LG}.log').read()[-1500:])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('arr-pt-180912')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('enapp-en-181155')" 2>&1 | tail -3
