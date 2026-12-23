@@ -1,5 +1,5 @@
-# trae-203602
-[ "$GITHUB_SHA" = "eca72c15b5c8194bb47e783b03b0d4d1479b7d12" ] || { echo 'orden de otra tablet'; exit 0; }
+# capt-203819
+[ "$GITHUB_SHA" = "643c26794d6d9fc07c10903dd08cca5e12f4afd3" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,10 +166,14 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import glob
-for f in glob.glob('/tmp/enapp-*.json'): print('JSON '+open(f).read())
-print(subprocess.run("tail -n 2 /tmp/enapp-*.log",shell=True,capture_output=True,text=True).stdout)
+# Permite las capturas (Ajustes) para poder mirar la interfaz
+vuelve(); pestana('ajustes'); arriba(3); escribe('capturas'); time.sleep(1.2); sh('input','keyevent','111'); time.sleep(1)
+N=busca('Permitir capturas de pantalla',parte=True) or busca('capturas',parte=True); print([(x['t'][:60],x['cls'],x['c'],x['ck']) for x in N][:4])
+if N: pulsa(*centro(N[0]['b']),e=2.5)
+print(textos(desde=0,hasta=1900)[:12])
+if dialogo(dump()): print('si',si())
+S=[x for x in dump() if x['cls'] in('Switch','CheckBox')]; print([(x['t'][:50],x['ck']) for x in S]); foto('ajustes')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('trae-203602')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('capt-203819')" 2>&1 | tail -3
