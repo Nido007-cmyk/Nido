@@ -63,11 +63,29 @@ fun main() {
     val blocked = try { BundledAssetsCore.copy(ByteArrayInputStream(data), File(file, "x.bin")); false } catch (_: IOException) { true }
     check("si la carpeta no se puede crear, lo dice", blocked)
     usbFolderChecks(dir, data, sha)
+    partChecks(dir, data)
   } finally {
     dir.deleteRecursively()
   }
   println(if (failures == 0) "check-bundled-assets: PASS ($checks comprobaciones)" else "check-bundled-assets: FAIL ($failures de $checks)")
   if (failures > 0) kotlin.system.exitProcess(1)
+}
+
+/** DN-5: la copia cortada no deja `.part` y el reemplazo es de una vez. */
+private fun partChecks(dir: File, data: ByteArray) {
+  val dest = File(dir, "files/models/otro.gguf")
+  dest.parentFile.mkdirs()
+  dest.writeBytes(byteArrayOf(9, 9, 9))
+  // Lo que dejó una copia que murió a mitad (la app cerrada por Android).
+  val stale = BundledAssetsCore.partOf(dest).apply { writeBytes(ByteArray(10_000) { 1 }) }
+  check("el .part es <destino>.part, junto a él", stale.path == "${dest.path}.part")
+  check("una copia nueva sobre un .part viejo termina con lo nuevo", BundledAssetsCore.copy(ByteArrayInputStream(data), dest) == data.size.toLong() && dest.readBytes().contentEquals(data))
+  check("y no deja .part", !stale.exists())
+  // Un destino que no se puede reemplazar (una carpeta con algo dentro): lo de antes sigue, sin restos.
+  val busy = File(dir, "files/models/ocupado.gguf").apply { mkdirs(); File(this, "dentro").writeText("x") }
+  val refused = try { BundledAssetsCore.copy(ByteArrayInputStream(data), busy); false } catch (_: IOException) { true }
+  check("si no se puede poner en su sitio, lanza", refused)
+  check("y lo de antes sigue, sin .part", File(busy, "dentro").isFile && !BundledAssetsCore.partOf(busy).exists())
 }
 
 /** DN-2 y DN-4: la carpeta usb-import vacía con cualquier nombre y no sigue enlaces. */

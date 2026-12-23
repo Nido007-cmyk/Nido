@@ -378,6 +378,7 @@ import {
   stagingPathFor,
   resumeTokenPathFor,
   resumeSnapshotPathFor,
+  nativeCopyPartFor,
   resetInstallReconcileForTests,
   DownloadProgress,
 } from "./ModelManager";
@@ -1477,6 +1478,48 @@ describe("DN-7: la instantánea .next de una reanudación cortada no se queda", 
     seedOrphan(asset, false, false);
     await newManager([asset]).statusOf(asset);
     expect(await measureUsedBytes(new Set())).toBe(0);
+  });
+});
+
+describe("DN-5: una copia USB cortada no deja .part en models/", () => {
+  it("al arrancar, el .part de una copia que murió a mitad se borra", async () => {
+    const asset = makeAsset("dl-dn5-start", 4096);
+    files.set(nativeCopyPartFor(asset), new Uint8Array(3000));
+    expect(nativeCopyPartFor(asset)).toBe(`${finalPath("dl-dn5-start")}.part`);
+    await newManager([asset]).statusOf(asset);
+    expect(files.has(nativeCopyPartFor(asset))).toBe(false);
+    expect(await measureUsedBytes(new Set())).toBe(0);
+  });
+
+  it("al reintentar, la copia empieza sin el .part anterior y, si falla, no deja el suyo", async () => {
+    const asset = makeAsset("dl-dn5-retry", 4096);
+    const mgr = newManager([asset]);
+    await mgr.statusOf(asset); // la reconciliación de este proceso ya corrió
+    files.set(nativeCopyPartFor(asset), new Uint8Array(3000)); // el de un intento anterior en esta sesión
+    let sawStale = true;
+    const failed = await mgr
+      .installFromUsb(asset, async (dest) => {
+        sawStale = files.has(`${dest}.part`);
+        files.set(`${dest}.part`, new Uint8Array(100)); // la copia nativa empieza a escribir y se corta
+        throw new Error("cable desconectado");
+      })
+      .then(() => false, () => true);
+    expect(failed).toBe(true);
+    expect(sawStale).toBe(false);
+    expect(files.has(nativeCopyPartFor(asset))).toBe(false);
+    expect(files.has(finalPath("dl-dn5-retry"))).toBe(false);
+  });
+
+  it("una copia buena queda instalada y sin .part", async () => {
+    const asset = makeAsset("dl-dn5-ok", 4096);
+    serverSize = 4096;
+    const mgr = newManager([asset]);
+    await mgr.installFromUsb(asset, async (dest) => {
+      files.set(dest, serverBytes(4096, serverSeed));
+      return 4096;
+    });
+    expect(files.has(nativeCopyPartFor(asset))).toBe(false);
+    expect((await getInstallRecord(asset.id))?.status).toBe("installed");
   });
 });
 

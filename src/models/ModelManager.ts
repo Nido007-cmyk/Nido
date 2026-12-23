@@ -41,6 +41,7 @@ import {
   stagingPathFor,
   resumeTokenPathFor,
   resumeSnapshotPathFor,
+  nativeCopyPartFor,
 } from "./modelTrust";
 export {
   VERIFY_CHUNK_BYTES,
@@ -48,6 +49,7 @@ export {
   stagingPathFor,
   resumeTokenPathFor,
   resumeSnapshotPathFor,
+  nativeCopyPartFor,
   resetInstallReconcileForTests,
 } from "./modelTrust";
 
@@ -642,8 +644,19 @@ export class ModelManager {
    */
   async installFromUsb(asset: CatalogModel, take: (destination: string, sha256: string) => Promise<number>): Promise<void> {
     if (!asset.sha256) throw new Error(`${asset.id} declares no expected SHA-256`);
+    // DN-5: la reconciliación (que borra el `.part` de una copia muerta) va
+    // antes de copiar, y un reintento empieza sin el `.part` del anterior;
+    // si esta copia falla, tampoco se queda.
+    await ensureInstallReconciled(this.catalog);
     const destPath = assetPath(asset);
-    const written = await take(destPath, asset.sha256);
+    const part = nativeCopyPartFor(asset);
+    await FileSystem.deleteAsync(part, { idempotent: true }).catch(() => {}); // silencio-justificado: la copia nativa lo borra igual antes de escribir
+    let written: number;
+    try {
+      written = await take(destPath, asset.sha256);
+    } finally {
+      await FileSystem.deleteAsync(part, { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo; la reconciliación del arranque lo vuelve a mirar
+    }
     if (written !== asset.sizeBytes) throw new Error(`${asset.id}: ${written} bytes, expected ${asset.sizeBytes}`);
     await recordInstall(asset.id, {
       status: "installed",

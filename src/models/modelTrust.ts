@@ -138,6 +138,14 @@ export function resumeSnapshotPathFor(asset: Pick<CatalogModel, "filename">): st
   return `${stagingPathFor(asset)}.next`;
 }
 
+/**
+ * El temporal de una copia nativa (USB o desde el APK) junto a su destino:
+ * BundledAssetsCore.partOf, `<destino>.part`.
+ */
+export function nativeCopyPartFor(asset: Pick<CatalogModel, "filename">): string {
+  return `${assetPath(asset)}.part`;
+}
+
 /** Resume-token path for paused downloads (see ModelManager). */
 export function resumeTokenPathFor(asset: Pick<CatalogModel, "filename">): string {
   return `${assetPath(asset)}.resume.json`;
@@ -219,6 +227,11 @@ async function reconcileInstallState(catalog: CatalogModel[]): Promise<void> {
     if (await restoreAsideIfOrphaned(assetPath(asset)).catch(() => false)) {
       dlog(asset.id, "reconcile: restored the previous file left aside by an interrupted promotion");
     }
+    // DN-5 (auditoría 2026-12-23): una copia por USB o desde el APK que
+    // murió a mitad (Android cerró la app) deja `<destino>.part` junto al
+    // fichero bueno, hasta 5 GB que nada más limpia. Aquí no corre ninguna
+    // copia todavía: todas pasan antes por esta reconciliación (statusOf).
+    await FileSystem.deleteAsync(nativeCopyPartFor(asset), { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo; se vuelve a mirar en el próximo arranque y la copia siguiente lo reemplaza
     // DN-7 (auditoría 2026-12-23): una reanudación que el sistema mató deja
     // su instantánea `.next` (una copia de todo lo bajado, hasta 5 GB que no
     // salen en ninguna pantalla). Aquí no corre ninguna descarga todavía:
