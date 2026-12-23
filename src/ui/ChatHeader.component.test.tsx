@@ -26,7 +26,6 @@ jest.mock("./theme", () => {
 });
 
 const base = {
-  deepResearchActive: false,
   onOpenDrawer: () => {},
   onNewChat: () => {},
 };

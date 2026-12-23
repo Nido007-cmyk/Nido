@@ -106,7 +106,6 @@
   "chatHeader": {
     "cycleTone": "Cambiar el tono del asistente",
     "deepResearch": "Investigación profunda",
-    "deepResearchActive": "Investigación profunda activa",
     "localLlmCore": "Modelo local",
     "newChatSession": "Nuevo chat",
     "openDrawer": "Historial de chats y atajos",

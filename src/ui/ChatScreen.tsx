@@ -1839,8 +1839,6 @@ export function ChatScreen({
     );
   }
 
-  const isDeepActive = deepResearchEnabled || deepResearchActive;
-
   // Contextos de las piezas de render partidas (ui/chat/*): los mismos
   // valores que antes leían en línea, en el mismo render.
   const messageRowCtx = { processing, generating, shownReasoning, reuseMessage, styles, colors, toggleReasoning, t, dangerTextColor, setGuideReaderChunkId, warningTextColor, retryLastMessage, rateMessage, reportMessage, toggleListen, speakingId, handsFreeActive: handsFree.state !== "idle", copyMessage, copiedMessageId, showMapAt };
@@ -1857,7 +1855,6 @@ export function ChatScreen({
 
       <View style={[styles.flex, { paddingBottom: keyboardHeight }]}>
         <ChatHeader
-          deepResearchActive={isDeepActive}
           activeModelLabel={activeModel?.label}
           onOpenDrawer={openDrawer}
           onNewChat={newChat}
@@ -1865,8 +1862,8 @@ export function ChatScreen({
           onOpenEmergency={openEmergency}
         />
 
-        {/* Deep Research Mode Banner */}
-        {isDeepActive && (
+        {/* Solo mientras investiga: que está encendido ya lo dice la caja, junto a donde se escribe. */}
+        {deepResearchActive && (
           <View style={styles.deepResearchBanner}>
             <View style={styles.deepBannerPill}>
               <NidoIcon name="deep-research" size={14} />

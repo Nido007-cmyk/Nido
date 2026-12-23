@@ -14,13 +14,12 @@ import type { Colors } from "./theme/colors";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { NidoMascot } from "./components/calm/NidoMascot";
 import type { Typography } from "./theme/typography";
-import { spacing, radii } from "./theme/spacing";
+import { spacing } from "./theme/spacing";
 import { fontFamilies } from "./theme/typography";
 import { emergencyRed, ON_EMERGENCY_RED } from "./theme/emergencyRed";
 import { scaledFont } from "./theme/scaledFont";
 
 interface Props {
-  deepResearchActive: boolean;
   activeModelLabel?: string;
   onOpenDrawer: () => void;
   onNewChat: () => void;
@@ -36,10 +35,9 @@ interface Props {
 
 /**
  * ChatHeader: Calm Agent top bar.
- * NIDO mascot, offline status, deep research indicator, quick actions.
+ * NIDO mascot, offline status, quick actions.
  */
 export const ChatHeader = React.memo(function ChatHeader({
-  deepResearchActive,
   activeModelLabel,
   onOpenDrawer,
   onNewChat,
@@ -56,12 +54,7 @@ export const ChatHeader = React.memo(function ChatHeader({
   };
 
   return (
-    <View
-      style={[
-        styles.headerContainer,
-        deepResearchActive && styles.headerContainerDeepResearch,
-      ]}
-    >
+    <View style={styles.headerContainer}>
       <View style={styles.topRow}>
         {/* Drawer Hamburger */}
         <Pressable accessibilityRole="button"
@@ -122,18 +115,6 @@ export const ChatHeader = React.memo(function ChatHeader({
           </Pressable>
         </View>
       </View>
-
-      {/* Sub-bar: Telemetry & Deep Research Indicator / Toggle */}
-      <View style={styles.subBar}>
-        {deepResearchActive ? (
-          <View style={[styles.deepResearchPill, styles.deepResearchPillActive]}>
-            <NidoIcon name="deep-research" size={14} />
-            <Text style={[styles.deepResearchText, styles.deepResearchTextActive]}>
-              {t("chatHeader.deepResearchActive")}
-            </Text>
-          </View>
-        ) : null}
-      </View>
     </View>
   );
 });
@@ -173,10 +154,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
   // Auditoría de UI 2026-12-15: sin encoger, «Sin conexión · privado» se
   // salía de su columna y se metía bajo los botones de la derecha.
   statusText: { ...typography.ui.subtext, color: colors.text.secondary, flexShrink: 1 },
-  headerContainerDeepResearch: {
-    backgroundColor: k.accentSoft,
-    borderBottomColor: k.accent,
-  },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -228,37 +205,6 @@ const getStyles = (colors: Colors, typography: Typography) => {
     borderWidth: 0,
     alignItems: "center",
     justifyContent: "center",
-  },
-  subBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  deepResearchPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.bg.subtle,
-    borderColor: colors.border.subtle,
-    borderWidth: 1,
-    borderRadius: radii.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    gap: 5,
-  },
-  deepResearchPillActive: {
-    backgroundColor: k.accentSoft,
-    borderColor: k.accent,
-  },
-  // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
-  deepResearchText: {
-    flexShrink: 1,
-    ...typography.ui.caption,
-    color: colors.text.muted,
-    fontWeight: "600",
-  },
-  deepResearchTextActive: {
-    color: k.accentText,
-    fontWeight: "700",
   },
 });
 };
