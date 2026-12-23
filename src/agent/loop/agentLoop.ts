@@ -25,7 +25,7 @@
 
 import { durationLabel } from "../instant/clock";
 import { gateActionClaims } from "./actionClaims";
-import { expandReminders, multiReminderText } from "./reminderMulti";
+import { durationWithoutTime, expandReminders, multiReminderText } from "./reminderMulti";
 import { normalizeForRouting } from "./routingText";
 import { readNumbers } from "./numberReading";
 import { estimateTokens } from "./contextBudget";
@@ -655,7 +655,7 @@ async function runAgentLoopCore(
       return { response: routerMessage("reminderSaveFailed", lang), intent, toolUses: [{ name: "create_reminder", result: "Error: no se guardó ningún recordatorio.", ok: false }] };
     }
     return {
-      response: multiReminderText(done, failed, lang),
+      response: multiReminderText(done, failed, lang, multiReminders.find((a) => a.untilDays)?.untilDays),
       intent,
       toolUses: done.map((d) => ({ name: "create_reminder", result: `Recordatorio creado vía pre-router determinístico: «${d.text}» (${d.when.trim()}).`, ok: true })),
     };
@@ -674,6 +674,12 @@ async function runAgentLoopCore(
     }
   }
   const reminderLang: RouterLang = options.lang === "en" || options.lang === "pt" ? options.lang : "es";
+  // IN-14 (auditoría 2026-12-23): «durante 7 días» sin hora se guardaba
+  // como un aviso de una vez, sin hora y con la duración en el título.
+  if (reminderAction && !reminderAction.dueAt && !fillWithRepeat && !starterFill) {
+    const days = durationWithoutTime(userText);
+    if (days) return { response: routerMessage("reminderDurationAskTime", reminderLang, { days: String(days) }), intent, toolUses: [], deterministic: true };
+  }
   // 0.1.32: fecha sin contenido («ponme un recordatorio para el lunes»):
   // se pregunta qué recordar en vez de mandar el turno al modelo.
   if (!reminderAction && fastPathAllowed("create_reminder")) {

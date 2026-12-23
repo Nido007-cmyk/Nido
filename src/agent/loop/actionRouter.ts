@@ -313,6 +313,12 @@ export interface ReminderAction {
    * este año y el aviso queda para el año que viene: el caller lo dice.
    */
   nextYear?: number;
+  /**
+   * IN-14 (auditoría 2026-12-23): pidió «durante N días» y no caben tantos
+   * avisos sueltos: se crean diarios (sin fin) y el caller DEBE decir que
+   * sonarán hasta que se borren.
+   */
+  untilDays?: number;
 }
 
 const RECURRENCE_RE =

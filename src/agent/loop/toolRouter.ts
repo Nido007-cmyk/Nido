@@ -1889,6 +1889,7 @@ type Key =
   | "whenVague"
   | "whenTooFar"
   | "whenNextYearNote"
+  | "reminderDurationAskTime"
   | "timerLabel"
   | "factSaved"
   | "factReminderNote";
@@ -2175,6 +2176,12 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     es: "Contando desde hoy llego como mucho a un año, así que no he creado {{what}}. Para más adelante, dime la fecha, por ejemplo: «{{exampleDate}}».",
     en: "Counting from today I can go up to one year ahead, so I didn't create {{what}}. For later than that, tell me the date, for example: “{{exampleDate}}”.",
     pt: "Contando a partir de hoje chego no máximo a um ano, então não criei {{what}}. Para mais adiante, diga a data, por exemplo: “{{exampleDate}}”.",
+  },
+  // IN-14: «tomar el antibiótico durante 7 días» sin hora.
+  reminderDurationAskTime: {
+    es: "¿A qué hora? Para avisarte durante {{days}} días necesito la hora, así que no he creado el recordatorio. Dímelo así: «recuérdame tomar el antibiótico a las 8 durante {{days}} días».",
+    en: "What time? To remind you for {{days}} days I need the time, so I didn't create the reminder. Say it like this: “remind me to take the antibiotic at 8 for {{days}} days”.",
+    pt: "Que horas? Para te lembrar durante {{days}} dias preciso da hora, então não criei o lembrete. Diga assim: “me lembre de tomar o antibiótico às 8 durante {{days}} dias”.",
   },
   whenNextYearNote: {
     es: " Ojo: esa fecha ya pasó este año, así que queda para {{year}}.",
