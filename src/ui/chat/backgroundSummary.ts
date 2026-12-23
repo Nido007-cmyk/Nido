@@ -80,7 +80,7 @@ export class BackgroundSummary {
     if (!this.current) return;
     this.current.alive = false;
     this.current.wake();
-    this.stopModel().catch(() => {});
+    this.stopModel().catch(() => {}); // silencio-justificado: a quien espera no le basta con pedirlo una vez (free)
   }
 
   /** Hasta que el modelo queda libre. */
