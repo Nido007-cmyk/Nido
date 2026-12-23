@@ -567,6 +567,26 @@ export const MODEL_CATALOG: CatalogModel[] = [
     required: false,
   },
   {
+    // Dictado más preciso (opcional; el dueño lo aprobó como opcional el
+    // 2026-12-22). Whisper small cuantizado. De cada cien palabras dichas a NIDO
+    // escribe mal 12,8 en español, 13,7 en portugués y 2,8 en inglés; «base», 18,8,
+    // 26,7 y 3,0 (eval/dictation/results.json, medido fuera de la app). Tarda unas
+    // cinco veces más. Mismo commit de Hugging Face; sha256 y tamaño comprobados
+    // con el fichero bajado y con el oid LFS de su API.
+    id: "whisper-small-q5",
+    kind: "speech",
+    label: "Whisper small (multilingual, Q5_1)",
+    filename: "models/whisper-small-q5_1.bin",
+    sizeBytes: 190085487,
+    sha256: "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+    sourceUrl:
+      "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin",
+    revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
+    license: "MIT",
+    description: "Optional, for phones with 6 GB of memory or more. Writes down what you dictate with fewer mistakes, but takes about five times longer. If memory is short, NIDO uses the normal one.",
+    required: false,
+  },
+  {
     // Voz Kokoro (Kokoro-82M v1.0): lee las respuestas en voz alta con una
     // voz neuronal, en el teléfono y sin internet (src/voice/kokoro, ONNX
     // Runtime en el módulo nativo nido-kokoro). Opcional: sin él, la

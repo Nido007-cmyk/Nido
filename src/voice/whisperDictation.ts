@@ -11,7 +11,7 @@
  * catálogo fija sizeBytes 147.951.465; la decisión se dijo como «~145 MB»)
  * y «Whisper primero, Android de respaldo». PocketPal usa whisper.rn para lo mismo;
  * NIDO lo hace con sus propias reglas:
- *  - El modelo es una entrada del catálogo firmado (whisper-base) y pasa
+ *  - El modelo es una entrada del catálogo firmado y pasa
  *    por la puerta de confianza antes de abrirse (assertTrustedModelFile).
  *  - Se carga solo para transcribir y se libera al acabar: en un aparato
  *    de 4 GiB no comparte memoria con el modelo de chat más de lo justo.
@@ -25,9 +25,23 @@ import * as FileSystem from "expo-file-system/legacy";
 import { MODEL_CATALOG, type CatalogModel } from "../models/manifest";
 import type { RamSnapshot } from "../inference/ramBudget";
 
-/** El modelo de voz del catálogo (único de su tipo). */
-export function whisperAsset(): CatalogModel | undefined {
-  return MODEL_CATALOG.find((m) => m.kind === "speech");
+/** Los modelos de dictado del catálogo, el más preciso primero. Con estar descargados, el dictado los toma. */
+export function whisperAssets(): CatalogModel[] {
+  return MODEL_CATALOG.filter((m) => m.kind === "speech").sort((a, b) => b.sizeBytes - a.sizeBytes);
+}
+
+/**
+ * Por debajo de esto manda el modelo ligero aunque el preciso esté descargado y
+ * quepa: ahí la espera sería larga. Un
+ * teléfono «de 6 GB» declara unos 5,5 GiB.
+ */
+export const WHISPER_PRECISE_MIN_RAM_BYTES = 5.2 * 1024 ** 3;
+
+/** El modelo descargado con el que dictar ahora: el preciso si el teléfono va sobrado; si no, el ligero. */
+export function whisperToUse(installed: readonly CatalogModel[], snapshot: RamSnapshot | null): CatalogModel | null {
+  const roomy = (snapshot?.totalRamBytes ?? 0) >= WHISPER_PRECISE_MIN_RAM_BYTES;
+  const order = roomy ? installed : [...installed].sort((a, b) => a.sizeBytes - b.sizeBytes);
+  return order.find((m) => whisperFitsNow(snapshot, m)) ?? null;
 }
 
 /** Tope de una grabación: Whisper trabaja en ventanas de 30 s. */
@@ -40,6 +54,11 @@ export const WHISPER_MAX_RECORD_MS = 30_000;
  * entera, no solo el tamaño del fichero.
  */
 export const WHISPER_BASE_MEMORY_BYTES = 388 * 1000 * 1000;
+/**
+ * La de «small» cuantizado: medida, no publicada. 485 MB de pico con la misma
+ * búsqueda que usa la app (whisper.cpp 1.9.6, 2026-12-22), y un cuarto más.
+ */
+export const WHISPER_SMALL_MEMORY_BYTES = 610 * 1000 * 1000;
 
 /** Margen que se deja libre por encima del umbral de memoria baja. */
 export const WHISPER_LIVE_MARGIN_BYTES = 128 * 1024 * 1024;
@@ -50,10 +69,11 @@ export const WHISPER_LIVE_MARGIN_BYTES = 128 * 1024 * 1024;
  * de whisper.cpp base (o el fichero, si fuera mayor). Sin lectura de
  * memoria, no se arriesga (false → reconocedor de Android).
  */
-export function whisperFitsNow(snapshot: RamSnapshot | null, modelBytes: number): boolean {
+export function whisperFitsNow(snapshot: RamSnapshot | null, model: Pick<CatalogModel, "id" | "sizeBytes">): boolean {
   if (!snapshot || snapshot.availBytes == null || snapshot.lowMemThresholdBytes == null) return false;
   const room = snapshot.availBytes - snapshot.lowMemThresholdBytes - WHISPER_LIVE_MARGIN_BYTES;
-  return room >= Math.max(WHISPER_BASE_MEMORY_BYTES, modelBytes);
+  const works = model.id === "whisper-base" ? WHISPER_BASE_MEMORY_BYTES : WHISPER_SMALL_MEMORY_BYTES;
+  return room >= Math.max(works, model.sizeBytes);
 }
 
 /** Idioma para Whisper según la interfaz: es/en/pt fijos; el resto, autodetección. */
@@ -222,11 +242,10 @@ async function finishOrStop<T>(promise: Promise<T>, stop: () => Promise<void>, s
  */
 export async function transcribeWithWhisper(
   wavPath: string,
+  asset: CatalogModel,
   opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime; signal?: AbortSignal } = {},
 ): Promise<string> {
-  const asset = whisperAsset();
   try {
-    if (!asset) throw new Error("whisper: no speech model in the catalog");
     const { assertTrustedModelFile } = await import("../models/modelTrust");
     await assertTrustedModelFile(asset);
     const runtime: WhisperRuntime = opts.runtime ?? ((await import("whisper.rn/index")) as unknown as WhisperRuntime);
