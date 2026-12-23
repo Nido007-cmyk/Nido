@@ -13,7 +13,7 @@ build/instalación.
 ## El dato que lo cambia todo: esta NO es una app de Expo Go
 
 Los `plugins` de `app.json` **no** incluyen `expo-dev-client` (retirado el 2026-09-27;
-ver `.github/workflows/android-apk.yml`), y este repo tiene dieciséis
+ver `.github/workflows/android-apk.yml`), y este repo tiene diecisiete
 **módulos nativos personalizados** (`modules/bundled-assets`, `modules/download-wake-lock`,
 `modules/exact-alarm`, `modules/nido-cpr`, `modules/nido-geo`, `modules/nido-keyvault`, `modules/nido-kokoro`, `modules/nido-launch`, `modules/nido-notify`,
 `modules/nido-ocr`, `modules/nido-p2p`, `modules/nido-pdf-text`,
