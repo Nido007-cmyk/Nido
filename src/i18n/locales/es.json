@@ -265,7 +265,10 @@
         "micDenied": "Sin permiso para usar el micrófono no puedo escucharte.",
         "micDeniedSettings": "Sin permiso para usar el micrófono no puedo escucharte. Puedes activarlo en los ajustes de la app.",
         "listenFailed": "No pude escucharte bien, así que cierro la conversación.",
-        "languageMissing": "Al dictado del teléfono le falta tu idioma, así que cierro la conversación. El de NIDO se descarga en Ajustes, en Voz."
+        "languageMissing": "Al dictado del teléfono le falta tu idioma, así que cierro la conversación. El de NIDO se descarga en Ajustes, en Voz.",
+        "languageMissingMemory": "Al dictado del teléfono le falta tu idioma y el de NIDO ahora no cabe en la memoria, así que cierro la conversación. Cierra otras apps y vuelve a intentarlo.",
+        "languageMissingSuspended": "Al dictado del teléfono le falta tu idioma y el de NIDO está en pausa por dos fallos hasta la próxima versión, así que cierro la conversación.",
+        "languageMissingFailed": "Al dictado del teléfono le falta tu idioma y el de NIDO falló esta vez, así que cierro la conversación. Vuelve a intentarlo."
       }
     },
     "voiceNotice": {
@@ -273,7 +276,8 @@
       "suspended": "La voz NIDO falló dos veces, así que lee la voz del sistema hasta que reinicies NIDO.",
       "failed": "La voz NIDO no se pudo abrir esta vez, así que leyó la voz del sistema.",
       "noVoice": "No tienes la voz NIDO de este idioma, así que leyó la voz del sistema. Puedes descargarla en Voz.",
-      "unreadable": "La voz NIDO no pudo leer este texto, puede que por el idioma, así que leyó la voz del sistema."
+      "unreadable": "La voz NIDO no pudo leer este texto, puede que por el idioma, así que leyó la voz del sistema.",
+      "otherScript": "Esta respuesta está en una escritura que la voz NIDO no lee, así que la lee la voz del teléfono si tiene ese idioma. Si no lo tiene, puede que no suene."
     }
   },
   "common": {
@@ -1417,6 +1421,11 @@
     "fallbackMessage": "Sigue el reconocedor de Android del teléfono: vuelve a decirlo. Si Whisper falla dos veces seguidas, el dictado usará Android directamente hasta la próxima versión de la app.",
     "fallbackMemoryTitle": "No queda memoria para transcribir con Whisper",
     "fallbackMemoryMessage": "Ahora mismo el teléfono no tiene memoria libre para transcribir con Whisper (hay un modelo trabajando). Sigue el reconocedor de Android del teléfono: vuelve a decirlo.",
+    "fallbackNoSpaceTitle": "No queda espacio para grabar",
+    "fallbackNoSpaceMessage": "El teléfono no tiene sitio libre para grabar el audio que transcribe Whisper. Sigue el reconocedor del teléfono: vuelve a decirlo. Libera espacio para volver a usar el dictado de NIDO.",
+    "languageHeldMemoryMessage": "Ya tienes el dictado de NIDO, pero ahora no cabe en la memoria, y al reconocedor del teléfono le falta tu idioma. Cierra otras apps y vuelve a tocar el micrófono.",
+    "languageHeldSuspendedMessage": "Ya tienes el dictado de NIDO, pero falló dos veces seguidas y está en pausa hasta la próxima versión de la app, y al reconocedor del teléfono le falta tu idioma. Puedes escribir tu pregunta.",
+    "languageHeldFailedMessage": "El dictado de NIDO falló esta vez y al reconocedor del teléfono le falta tu idioma. Vuelve a tocar el micrófono.",
     "micDeniedTitle": "Falta el permiso de micrófono",
     "micDeniedMessage": "NIDO no puede escuchar sin el micrófono. Puedes activarlo en los ajustes de la app.",
     "silence": "No oí nada. Toca el micrófono y habla enseguida.",

@@ -356,16 +356,27 @@ class VoiceInputModule : Module() {
     }
     val file = File(path.removePrefix("file://"))
     file.parentFile?.mkdirs()
+    val limitMs = if (maxMs > 0) maxMs.toLong() else 60_000L
+    // VN-17 (auditoría del 23 dic): sin sitio para el WAV entero (16 kHz,
+    // 16 bits: 32 000 bytes por segundo) más un margen, no se graba. Antes
+    // la grabación moría a medias y se contaba como fallo de Whisper.
+    val needed = limitMs / 1000 * 32_000L + 44L + RECORD_SPACE_MARGIN_BYTES
+    val free = file.parentFile?.usableSpace ?: 0L
+    if (free in 1L until needed) {
+      record.release()
+      promise.reject("E_NO_SPACE", "Not enough free space to record ($free bytes)", null)
+      return
+    }
     val out = try {
       RandomAccessFile(file, "rw").apply { setLength(0); write(ByteArray(44)) }
     } catch (e: Exception) {
       record.release()
-      promise.reject("E_RECORD_FAILED", e.message ?: "Cannot open file", e)
+      promise.reject(if (isNoSpace(e)) "E_NO_SPACE" else "E_RECORD_FAILED", e.message ?: "Cannot open file", e)
       return
     }
     val rec = RecordSession(file.absolutePath, System.currentTimeMillis())
     session = rec
-    val limit = if (maxMs > 0) maxMs.toLong() else 60_000L
+    val limit = limitMs
     recordThread = Thread {
       val buf = ByteArray(minBuf)
       var dataBytes = 0L
@@ -412,17 +423,24 @@ class VoiceInputModule : Module() {
       } finally {
         try { record.stop() } catch (_: Exception) {}
         record.release()
+        // VN-17: si la cabecera no se puede escribir (disco lleno), el WAV no
+        // vale: se avisa como fallo de grabación, no se calla.
         try {
           writeWavHeader(out, dataBytes, rate)
-          out.close()
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+          if (failure == null) failure = e
+        }
+        try { out.close() } catch (_: Exception) {}
         rec.active.set(false)
         // La cabecera ya está escrita y el fichero cerrado: ahora sí.
         rec.finished.countDown()
         when {
           failure != null -> sendEvent(
             "onRecordError",
-            mapOf<String, Any?>("message" to (failure.message ?: failure.javaClass.simpleName)),
+            mapOf<String, Any?>(
+              "message" to (failure.message ?: failure.javaClass.simpleName),
+              "code" to (if (isNoSpace(failure)) "E_NO_SPACE" else "E_RECORD"),
+            ),
           )
           hitLimit -> sendEvent("onRecordLimit", mapOf<String, Any?>())
           heard == VoiceVad.Verdict.SILENCE -> sendEvent("onRecordSilence", mapOf<String, Any?>())
@@ -436,6 +454,19 @@ class VoiceInputModule : Module() {
   private companion object {
     /** Espera máxima de stopRecording a que el hilo cierre el WAV. */
     const val STOP_WAIT_MS = 3000L
+    /** VN-17: sitio libre que se deja además del WAV entero. */
+    const val RECORD_SPACE_MARGIN_BYTES = 1L * 1024 * 1024
+  }
+
+  /** VN-17: ¿el fallo es de disco lleno? (ENOSPC en Android). */
+  private fun isNoSpace(e: Throwable): Boolean {
+    var cur: Throwable? = e
+    while (cur != null) {
+      val m = cur.message ?: ""
+      if (cur is java.io.IOException && (m.contains("ENOSPC") || m.contains("No space", ignoreCase = true))) return true
+      cur = cur.cause
+    }
+    return false
   }
 
   /** Cabecera RIFF/WAVE de 44 bytes para PCM 16 bits mono. */

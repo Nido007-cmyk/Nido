@@ -11,7 +11,7 @@ import { Alert } from "./kit/alert";
 import { Pressable } from "./components/Pressable";
 import { LinearGradient } from "expo-linear-gradient";
 import { NidoIcon } from "./components/icons/NidoIcon";
-import { voiceInputAvailability, cancelListening, startListening, stopListening, VoiceEvent } from "../voice/VoiceInput";
+import { voiceInputAvailability, cancelListening, startListening, stopListening, VoiceEvent, type WhisperHeld } from "../voice/VoiceInput";
 import type { VoiceAvailability } from "../voice/voicePolicy";
 import { dictationProblem } from "../voice/speechLanguage";
 import { useTheme } from "./theme/ThemeContext";
@@ -147,7 +147,7 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
   const stoppedByPerson = useRef(false);
 
   /** Ningún fallo del dictado se queda sin explicación (0.1.157). */
-  const explain = (code: string) => {
+  const explain = (code: string, whisperHeld?: WhisperHeld) => {
     const problem = dictationProblem(code);
     if (problem === "permission") {
       // V-8: sin permiso de micrófono no basta con parar: se
@@ -168,6 +168,11 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
       onNotice?.(t("voiceInputAlert.silence"));
     } else if (problem === "busy") {
       Alert.alert(t("voiceInputAlert.busyTitle"), t("voiceInputAlert.busyMessage"));
+    } else if (problem === "language" && whisperHeld) {
+      // VN-16: el dictado de NIDO ya está descargado; el aviso dice por
+      // qué no dictó esta vez, en vez de ofrecer descargarlo.
+      const held = whisperHeld === "memory" ? "Memory" : whisperHeld === "suspended" ? "Suspended" : "Failed";
+      Alert.alert(t("voiceInputAlert.languageTitle"), t(`voiceInputAlert.languageHeld${held}Message`));
     } else {
       // El dictado de NIDO (Whisper) no depende del reconocedor del teléfono.
       Alert.alert(t(`voiceInputAlert.${problem}Title`), t(`voiceInputAlert.${problem}Message`), [
@@ -203,7 +208,7 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
       const result = await startListening((event: VoiceEvent) => {
         if (event.type === "error") {
           setListening(false);
-          if (!stoppedByPerson.current) explain(event.code);
+          if (!stoppedByPerson.current) explain(event.code, event.whisperHeld);
         }
         if (event.type === "transcribing") {
           setListening(false);
@@ -218,6 +223,9 @@ export function VoiceInputButton({ disabled, onTranscript, onBusyChange, onNotic
           // H-1: si fue por memoria, no es un fallo de Whisper ni cuenta.
           if (event.stage === "memory") {
             Alert.alert(t("voiceInputAlert.fallbackMemoryTitle"), t("voiceInputAlert.fallbackMemoryMessage"));
+          } else if (event.stage === "noSpace") {
+            // VN-17: sin sitio para grabar; no cuenta como fallo de Whisper.
+            Alert.alert(t("voiceInputAlert.fallbackNoSpaceTitle"), t("voiceInputAlert.fallbackNoSpaceMessage"));
           } else {
             Alert.alert(t("voiceInputAlert.fallbackTitle"), t("voiceInputAlert.fallbackMessage"));
           }

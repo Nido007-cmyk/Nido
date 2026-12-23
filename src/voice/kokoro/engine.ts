@@ -410,6 +410,15 @@ export class KokoroEngine {
     };
     try {
       await native.speak(id, utterances, d.pathOf(voice), opts.speed ?? 1);
+      // VN-19 (auditoría del 23 dic): «parar» llegó mientras el nativo aún
+      // preparaba esta lectura (V-6 la pasó a otro hilo). Aquí ya se dio por
+      // parada (su onEnd se llamó en stop), pero el nativo pudo arrancarla
+      // después: se le vuelve a pedir que pare. Si la sustituyó otra lectura,
+      // no se toca: el nativo ya cortó esta al empezar aquella.
+      if (this.current === null && cancelled()) {
+        await native.stop().catch(() => {}); // silencio-justificado: la lectura ya se dio por terminada en stop
+        return { started: true };
+      }
       this.armWatchdog(d, native, id, utterances, opts.speed ?? 1);
       return { started: true };
     } catch {
