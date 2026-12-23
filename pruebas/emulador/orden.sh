@@ -1,5 +1,5 @@
-# b774c-200350
-[ "$GITHUB_SHA" = "a5627fdaaf4d8fedb1df1773c423594e7069d9d5" ] || { echo 'orden de otra tablet'; exit 0; }
+# suena-200755
+[ "$GITHUB_SHA" = "f44f5b0fca745785d23911c616f25382e27e967c" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,21 +166,13 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Parte 3: recordatorios que se cambian, mapa, enciclopedia y lo que solo sabe internet
-vuelve(); nuevo()
-for q in('recuerdame tomar agua en 30 minutos','que recordatorios tengo','cambia el recordatorio del agua a las 11 de la noche','que recordatorios tengo','pospon el recordatorio del agua 10 minutos','borra el recordatorio del agua','que recordatorios tengo','recuerdame ir al dentista todos los lunes a las 9'):
-    r=di(q,tope=40,ancho=230,n=3)
-    if dialogo(dump()): print('      si:',si()); print('     ',textos()[-3:])
-foto(); nuevo()
-for q in('donde estoy','farmacia mas cercana','como llego al aeropuerto'):
-    r=di(q,tope=40,ancho=230,n=3); print('      delante:',app(), textos()[:3])
-    if dialogo(dump()): print('      si:',si()); print('     ',textos()[-3:])
-    vuelve(); pestana('chat')
-foto()
-for q in('por que el cielo es azul','que es la inflacion','quien fue benito juarez','cuando nacio frida kahlo','como quito una mancha de cafe','que comen los pandas'):
-    nuevo(); di(q,tope=120,ancho=260,n=4); foto()
-nuevo(); di('me queme la mano',tope=60,ancho=120,n=2); di('quien es shaquira',tope=120,ancho=260,n=4); foto()
+X=lambda c,t=60:(lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+print(X("adb logcat -d -b crash | grep -A1 'FATAL' | grep Process | sort | uniq -c"))
+print(X("adb shell cmd media_session volume --stream 5 --get | tail -1")); print(X("adb shell dumpsys notification | grep -iE 'zen|mSoundNotif|Interruption|effects' | head -12"))
+print(X("adb shell dumpsys notification --noredact | grep -A40 'pkg=team.nido.app' | grep -iE 'channel|sound|import|vibr' | head -20"))
+print(X("adb shell dumpsys audio | grep -iE 'NOTIFICATION' | tail -20 | cut -c1-220"))
+print(X("pactl list short sinks; pactl list short sink-inputs; ps aux | grep -E 'emulator|qemu' | grep -v grep | cut -c1-300 | head -3"))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('b774c-200350')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('suena-200755')" 2>&1 | tail -3
