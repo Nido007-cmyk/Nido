@@ -1,4 +1,4 @@
-# micro1-182302
+# micro1-182349
 [ "$GITHUB_SHA" = "eca72c15b5c8194bb47e783b03b0d4d1479b7d12" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -168,6 +168,7 @@ R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=T
 print(R('pkill -f enapp.py; pkill -f ruido.wav; pkill paplay; adb emu avd hostmicon')); C='/data/data/team.nido.app/cache'
 subprocess.Popen('while true; do paplay --device=voz /tmp/ruido.wav; done',shell=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
 print('suena:',R('pactl list short sink-inputs; pactl list short source-outputs; paplay --device=voz /tmp/no.wav; ls -la /tmp/ruido.wav'))
+print('prop:',R("adb root; sleep 2; adb wait-for-device; adb shell 'setprop ro.boot.audio.tinyalsa.simulate_input 1; getprop ro.boot.audio.tinyalsa.simulate_input; getprop | grep -i audio | head; strings -n 8 /vendor/lib64/hw/android.hardware.audio@7.1-impl.ranchu.so | grep -i -E \"simulate|tinyalsa|generated|boot\" | head -20'"))
 N=[x for x in dump() if x['t'] in('Dictar por voz','Dictate by voice','Ditar por voz')]; b=centro(N[0]['b']); print(b)
 R('adb logcat -c'); sh('input','tap',str(b[0]),str(b[1])); time.sleep(2.5)
 print(R(f"adb shell 'ls -la {C}'")); print('oye:',R('pactl list short source-outputs'))
@@ -180,4 +181,4 @@ print(R("adb logcat -d | grep -v -E 'AccessibilityNodeInfoDumper|TinyalsaSource'
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('micro1-182302')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('micro1-182349')" 2>&1 | tail -3
